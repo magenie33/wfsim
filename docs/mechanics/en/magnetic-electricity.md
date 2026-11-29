@@ -103,8 +103,9 @@ When a target holds both body-applied and head-applied Electricity stacks, two r
    * Conversely, apply 10 body Electricity procs, then finish with 1 head Electricity proc → **the entire pool (including all 10 earlier body seeds) switches to head landing (`L = 1 + Headshot Damage%`)**, and a lethal tick **counts as a headshot kill**.
 
 #### (3) How Does the 3 m Arc Hit Neighbors?
-* When a host's head-seeded Electricity arcs to neighbors within 3 m, **the arc carries the host's full headshot seed** (neighbors receive the `5.4×` head-seeded arc).
-* Whether the arc also triggers the second head landing multiplier `L` on a neighbor depends on geometry: in most positions it lands on the neighbor's body (`L = 1.0`), with only ~**5%** of angles landing on the neighbor's head.
+* When a host's head-seeded Electricity (or Gas) pulses to neighbors within radius, **the radial pulse carries the host's full consolidated seed** (neighbors receive the `5.4×` head-seeded damage) without adding a status effect to the neighbor's own debuff list.
+* Whether the pulse also triggers the second head landing multiplier `L` on a neighbor depends on 3D geometry from the host's latest proc part to the neighbor's closest hit part: a head-anchored arc lands on a neighbor's head only from angles where that neighbor's head is closest (roughly ~**5%** in typical animated crowd poses), whereas torso-anchored or Magnetic-break arcs land on non-head body parts (`L = 1.0`) on level ground.
+* Because each pulse is emitted by the host on its own tick, **Electricity arcs vanish the moment the host dies**, whereas **Gas clouds remain anchored at the host's position** and keep pulsing through their remaining duration.
 
 ---
 

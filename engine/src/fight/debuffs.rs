@@ -32,25 +32,12 @@ pub(super) struct DebuffState {
     /// between nearby enemies" where "only the original target will be
     /// stunned". SO ONLY THE DoT TRAVELS — the stun, the arcane triggers and
     /// the stack counts stay on the body that was hit.
-    ///
-    /// AN OUTBOX RATHER THAN A THREADED QUEUE: `settle_procs` holds ONE body's
-    /// state and spreading needs every body's, while the DRAIN knows which body
-    /// it is reading. Nothing moves here, so draining a moment later is exact.
-    /// …AND HOW MANY OF THAT EXACT CLOUD. Within one shot every gas proc
-    /// produces the SAME cloud — same value, radius and tick time, from the
-    /// same instant of the same shot — so they are one entry and a COUNT.
-    ///
-    /// It is what makes a crowd affordable: the drain hands each entry to every
-    /// body in radius, a dozen on a 1.5 m grid, and the receiver keeps at most
-    /// its stack cap.
-    pub(super) area_out: Vec<(Dot, f64, u16)>,
-    /// INSTANT area damage this body owes its neighbours — today only a
-    /// simultaneous BLAST detonation. `(damage, radius_m)`.
-    ///
-    /// Separate from `area_out` because a detonation is a HIT and not a DoT: it
-    /// lands once, and it carries no `dtype` for the neighbour to count as a
-    /// status ("inherits no additional status effects"). A one-tick DoT would
-    /// have been both of those things wrongly.
+    /// Host-emitted Electricity / Gas radial pulses produced when this body's
+    /// consolidated tick fired, waiting for `drain_area_procs` to deliver to
+    /// neighbours within radius.
+    pub(super) radial_ticks: Vec<RadialTick>,
+    /// INSTANT area damage this body owes its neighbours — Blast detonations
+    /// and Acid Shells corpse explosions.
     pub(super) area_hit: Vec<AreaHit>,
     /// MICROWAVE — the Nukor family's own status effect, and the only one in
     /// this file that carries no payload at all.
@@ -863,27 +850,9 @@ impl DebuffState {
         self.dots.is_empty() && self.heat.is_none() && self.blast.is_empty()
     }
 
-    pub(super) fn post_area(&mut self, dot: Dot, radius_m: f64, cap: Option<usize>) {
-        let lim = cap.unwrap_or(TEN_STACK_CAP).max(1) as u16;
-        // COALESCED: the same cloud again is the same cloud, and a receiving
-        // body cannot hold more than its cap of them anyway.
-        if let Some((d, r, n)) = self.area_out.last_mut() {
-            if *r == radius_m
-                && d.dtype == dot.dtype
-                && d.ticks_left == dot.ticks_left
-                && (d.snapshot_damage() - dot.snapshot_damage()).abs() < 1e-9
-                && (d.next_tick - dot.next_tick).abs() < 1e-9
-            {
-                *n = (*n + 1).min(lim);
-                return;
-            }
-        }
-        if let Some(c) = cap {
-            while self.area_out.len() >= c.max(1) {
-                self.area_out.remove(0);
-            }
-        }
-        self.area_out.push((dot, radius_m, 1));
+    #[inline]
+    pub(super) fn has_area_pending(&self) -> bool {
+        !self.radial_ticks.is_empty() || !self.area_hit.is_empty()
     }
 
     /// THE ONE PLACE A BODY DIES, and everything a death sets off is set off
@@ -905,7 +874,8 @@ impl DebuffState {
     ) {
         let mut tick_q = std::mem::take(&mut self.tick_q);
         tick_q.clear();
-        let out = std::mem::take(&mut self.area_out);
+        let next_dots_gen = self.dots_gen.wrapping_add(1);
+        let radial_ticks = std::mem::take(&mut self.radial_ticks);
         let mut hits = std::mem::take(&mut self.area_hit);
         // ACID SHELLS: "enemies killed by the Sobek explode, dealing a flat
         // amount of Corrosive damage, plus a percentage of the enemy's maximum
@@ -967,7 +937,8 @@ impl DebuffState {
         let gas_default_source = (!clouds.is_empty()).then_some(self.default_radial_source).flatten();
         *self = DebuffState::default();
         self.tick_q = tick_q;
-        self.area_out = out;
+        self.dots_gen = next_dots_gen;
+        self.radial_ticks = radial_ticks;
         self.area_hit = hits;
         self.dots = clouds;
         self.native_groups = native_groups;
@@ -1151,9 +1122,7 @@ impl DebuffState {
         // `next_tick` and leaves `ticks_left` alone. Gas is the same shape,
         // confirmed in game. IT IS TICK-COUNT NEUTRAL by arithmetic: `k` ticks
         // joining a clock `phi < 1` ahead fires `ceil(k - phi) = k` times, so
-        // what moves is WHEN the damage lands. HERE rather than in `push_dot`,
-        // because a Gas cloud and a Tesla arc reach NEIGHBOURS through
-        // `post_area` and those instances join the neighbour's clock too.
+        // what moves is WHEN the damage lands.
         // The first live clock belongs to the pre-eviction list, including an evicted stack.
         if let Some(shared) = self.first_live_consolidated_clock(dot.dtype) {
             if shared > dot.next_tick { dot.next_tick = shared; }
@@ -1231,86 +1200,6 @@ impl DebuffState {
             self.compact_evicted_dots();
         }
         self.push_dot(dot);
-    }
-
-    pub(super) fn push_dot_capped_n(&mut self, mut dot: Dot, cap: Option<usize>, count: usize) {
-        if count == 0 {
-            return;
-        }
-        if count == 1 || dot.ticks_left == 0 {
-            for _ in 0..count {
-                self.push_dot_capped(dot, cap);
-            }
-            return;
-        }
-        let Some(f) = dot_family_slot(dot.dtype) else {
-            for _ in 0..count {
-                self.push_dot_capped(dot, cap);
-            }
-            return;
-        };
-        match cap {
-            None => {
-                if let Some(shared) = self.first_live_consolidated_clock(dot.dtype) {
-                    if shared > dot.next_tick {
-                        dot.next_tick = shared;
-                    }
-                }
-                self.push_uncapped_dots_same(dot, f, count);
-            }
-            Some(cap_val) if (2..=DOT_CAP_RING_MAX).contains(&cap_val) && self.dot_rings[f].exact => {
-                let cur = self.dot_rings[f].len as usize;
-                if cur + count > cap_val && self.live_dot_counts[f] > 0 {
-                    if let Some(c) = consolidated_slot(dot.dtype) {
-                        if !self.consolidated_clocks[c].shared {
-                            for _ in 0..count {
-                                self.push_dot_capped(dot, cap);
-                            }
-                            return;
-                        }
-                    }
-                }
-                if let Some(shared) = self.first_live_consolidated_clock(dot.dtype) {
-                    if shared > dot.next_tick {
-                        dot.next_tick = shared;
-                    }
-                }
-                if self.active_dot_count() == 0 {
-                    self.clear_all_dots();
-                }
-                let n = count.min(cap_val);
-                let cur = self.dot_rings[f].len as usize;
-                let remove = (cur + n).saturating_sub(cap_val);
-                for _ in 0..remove {
-                    let ring = &mut self.dot_rings[f];
-                    let old_idx = ring.slots[ring.head as usize] as usize;
-                    ring.head = ((ring.head as usize + 1) & (DOT_CAP_RING_MAX - 1)) as u8;
-                    ring.len -= 1;
-                    self.evict_dot_at(old_idx);
-                }
-                if remove > 0 {
-                    if let Some(c) = consolidated_slot(dot.dtype) {
-                        let ring = &self.dot_rings[f];
-                        self.consolidated_clocks[c].head = if ring.len > 0 {
-                            ring.slots[ring.head as usize]
-                        } else {
-                            self.dots.len() as u32
-                        };
-                    }
-                }
-                if self.dot_tombstones >= 64
-                    && (self.dot_tombstones as usize) * 2 >= self.dots.len()
-                {
-                    self.compact_evicted_dots();
-                }
-                self.push_uncapped_dots_same(dot, f, n);
-            }
-            _ => {
-                for _ in 0..count {
-                    self.push_dot_capped(dot, cap);
-                }
-            }
-        }
     }
 
     fn compact_evicted_dots(&mut self) {
@@ -1731,118 +1620,6 @@ impl DebuffState {
         }
         self.dots_gen = self.dots_gen.wrapping_add(1);
         self.dots.push(dot);
-    }
-
-    #[inline(always)]
-    fn push_uncapped_dots_same(&mut self, dot: Dot, f: usize, count: usize) {
-        debug_assert_ne!(dot.dtype, EVICTED_DOT_TYPE);
-        debug_assert!(count >= 1 && dot.ticks_left > 0);
-        let was_empty = self.active_dot_count() == 0;
-        let first_idx = self.dots.len() as u32;
-        let last_idx = first_idx + (count as u32 - 1);
-        if was_empty && self.live_dot_types != u32::MAX {
-            self.live_dot_types = 0;
-        }
-        let single_clock_candidate = consolidated(dot.dtype)
-            && dot.native_group.is_none()
-            && dot.next_tick.is_finite();
-        let shares_clock = if was_empty {
-            single_clock_candidate
-        } else if self.dots_share_clock && single_clock_candidate {
-            let first_active = if self.dot_tombstones == 0 {
-                self.dots.first()
-            } else if self.dot_rings[f].exact && self.dot_rings[f].len > 0 {
-                let ring = &self.dot_rings[f];
-                self.dots.get(ring.slots[ring.head as usize] as usize)
-            } else {
-                self.first_active_dot_slow(dot.dtype)
-            };
-            match first_active {
-                Some(first) => {
-                    first.ticks_left > 0
-                        && first.dtype == dot.dtype
-                        && first.next_tick.to_bits() == dot.next_tick.to_bits()
-                }
-                None => true,
-            }
-        } else {
-            false
-        };
-        self.dots_share_clock = shares_clock;
-        let prev_live = self.live_dot_counts[f];
-        if self.dot_rings[f].exact {
-            if (self.dot_rings[f].len as usize) + count <= DOT_CAP_RING_MAX {
-                let ring = &mut self.dot_rings[f];
-                let head = ring.head as usize;
-                let base_len = ring.len as usize;
-                for k in 0..count {
-                    let pos = (head + base_len + k) & (DOT_CAP_RING_MAX - 1);
-                    ring.slots[pos] = first_idx + k as u32;
-                }
-                ring.len = (base_len + count) as u8;
-            } else {
-                self.dot_rings[f].exact = false;
-                if let Some(c) = consolidated_slot(dot.dtype) {
-                    if prev_live > 0 && !self.consolidated_clocks[c].shared && !self.consolidated_clocks[c].phases_invalid {
-                        let ring_copy = self.dot_rings[f];
-                        self.consolidated_clocks[c].seed_from_ring(&ring_copy, &self.dots, dot.dtype);
-                    }
-                }
-            }
-        }
-        self.live_dot_counts[f] = prev_live + count as u32;
-        if self.live_dot_types != u32::MAX {
-            self.live_dot_types |= 1 << dot.dtype as u32;
-        }
-        if let Some(c) = consolidated_slot(dot.dtype) {
-            let ring_exact = self.dot_rings[f].exact;
-            let slot = &mut self.consolidated_clocks[c];
-            if prev_live == 0 {
-                let clean = dot.native_group.is_none() && dot.next_tick.is_finite();
-                slot.shared = clean;
-                slot.phases_invalid = !clean;
-                slot.next_tick = dot.next_tick;
-                slot.head = first_idx;
-                slot.tail = last_idx;
-            } else if slot.shared {
-                if dot.native_group.is_none() && slot.next_tick.to_bits() == dot.next_tick.to_bits() {
-                    slot.tail = last_idx;
-                } else {
-                    slot.shared = false;
-                    if !ring_exact {
-                        slot.split_from_shared(first_idx, last_idx, &dot);
-                    }
-                }
-            } else if !ring_exact && !slot.phases_invalid {
-                let lp = slot.last_phase as usize;
-                if lp < slot.phases_len as usize
-                    && dot.native_group.is_none()
-                    && slot.phases[lp].next_tick.to_bits() == dot.next_tick.to_bits()
-                {
-                    slot.phases[lp].tail = last_idx;
-                } else {
-                    slot.observe_phase_miss(first_idx, last_idx, &dot);
-                }
-            }
-        }
-        match dot.dtype {
-            DamageType::Electricity => {
-                self.proc_landings[0] = dot.landing;
-                if !dot.has_native_radial_seed() { self.radial_history |= HAD_ELECTRIC_FALLBACK; }
-            }
-            DamageType::Gas => {
-                self.proc_landings[1] = dot.landing;
-                self.radial_history |= HAD_GAS;
-                if !dot.has_native_radial_seed() { self.radial_history |= HAD_GAS_FALLBACK; }
-            }
-            _ => {}
-        }
-        match self.dots_due {
-            Some(due) if due <= dot.next_tick => {}
-            _ => self.dots_due = Some(dot.next_tick),
-        }
-        self.dots_gen = self.dots_gen.wrapping_add(count as u32);
-        self.dots.resize(self.dots.len() + count, dot);
     }
 
     #[inline]

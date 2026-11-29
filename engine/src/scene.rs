@@ -947,6 +947,23 @@ impl Scene {
             .map_or_else(|| self.body_aabb_center(index), |p| p.center)
     }
 
+    /// Nearest ray-enabled hit proxy part on `recipient` to world point `origin` (3D Euclidean).
+    pub fn nearest_part_to(&self, origin: Vec3, recipient: usize) -> u8 {
+        self.bodies
+            .get(recipient)
+            .and_then(|b| {
+                b.proxies
+                    .iter()
+                    .filter(|p| p.proxy.ray_enabled)
+                    .map(|p| {
+                        let d = p.center.minus(origin);
+                        (p.proxy.part, d.dot(d))
+                    })
+                    .min_by(|a, b| a.1.total_cmp(&b.1))
+            })
+            .map_or(0, |(part, _)| part)
+    }
+
     pub fn body_count(&self) -> usize {
         self.bodies.len()
     }

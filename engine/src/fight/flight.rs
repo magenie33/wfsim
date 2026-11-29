@@ -767,12 +767,10 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
     // shot that found no weak point leaves it unarmed.
     me.weakpoint_next_shot_armed = g.r.weakpoint_hits + g.r.headshots_on_others > l.headshots_before;
 
-    // …AND THE CLOUDS AND ARCS THIS SHOT LEFT reach the bodies standing in
-    // them. Once per SHOT, after every instance of it has settled: a gas cloud
-    // posted by the first pellet and one posted by the fourth are the same
-    // instant, and the drain is where a body's outbox becomes its neighbours'
-    // DoTs (`DebuffState::area_out`).
+    // …AND THE RADIAL TICKS AND AREA HITS THIS SHOT LEFT reach the bodies
+    // standing in them (`DebuffState::radial_ticks` and `area_hit`).
     drain_area_procs(
+        &mut me.windows,
         g.bodies,
         me.params,
         active,
@@ -782,7 +780,6 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
         g.r,
         g.rec,
         t,
-        l.shot_head_landing,
         &mut d.arc_landing,
         &mut d.status,
     );

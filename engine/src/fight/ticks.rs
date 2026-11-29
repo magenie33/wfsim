@@ -789,6 +789,7 @@ pub(super) fn process_ticks(
                 let mut expired_in_event = 0u32;
                 let mut first_surviving_idx: Option<u32> = None;
                 let mut last_surviving_idx = 0u32;
+                let mut radial_emit: Option<(f64, u32, u8)> = None;
                 let value = if native_radial {
                     use crate::rules::status::radial::{RadialGroup, RecordContext};
                     let source = crate::fight::dot::Source::at_for(params, p, dtype, now, w);
@@ -842,6 +843,7 @@ pub(super) fn process_ticks(
                                     other => faction_at(f1, other),
                                 };
                                 group.accumulator += (seed as f64 * f_mult) as f32;
+                                group.count = group.count.wrapping_add(1);
                                 last_idx = Some(idx);
                             }
                         } else {
@@ -878,6 +880,7 @@ pub(super) fn process_ticks(
                                     other => faction_at(f1, other),
                                 };
                                 group.accumulator += (seed as f64 * f_mult) as f32;
+                                group.count = group.count.wrapping_add(1);
                                 last_idx = Some(start + off);
                             }
                         }
@@ -892,6 +895,10 @@ pub(super) fn process_ticks(
                         if let Some(li) = last_idx {
                             let last = &debuffs.dots[li];
                             tick_landing = last.landing;
+                            group.part55 = last.native_part.map_or(
+                                if last.landing.head { 1 } else { 0 },
+                                |part| part.0,
+                            );
                             last_bracket = Some(last.bracket);
                             seeded_by = last.cause;
                             dot_owner = last.owner;
@@ -1002,25 +1009,36 @@ pub(super) fn process_ticks(
                         layers
                     });
                     dot_parts = None;
+                    if group.count > 0 {
+                        radial_emit = Some((prepared as f64, group.count, group.part55));
+                    }
                     value
                 } else if is_consolidated {
+                    let mut origin_part = 0u8;
                     for d in &debuffs.dots[start..end_excl] {
                         if d.ticks_left > 0
                             && d.dtype == dtype
                             && (family_shared_clock || (d.native_group == group_id && (d.next_tick - now).abs() < 1e-9))
                         {
                             tick_landing = d.landing;
+                            origin_part = d.native_part.map_or(
+                                if d.landing.head { 1 } else { 0 },
+                                |part| part.0,
+                            );
                             seeded_by = d.cause;
                             dot_owner = d.owner;
                         }
                     }
                     let mut sum = 0.0;
+                    let mut sum_unlanded = 0.0;
+                    let mut active_stacks = 0u32;
                     // ONE ACCUMULATOR FOR THE WHOLE GROUP, taken from whichever
                     // seed joined it first — "they are added to the same
                     // accumulator, so its initial value of 1 is included only
                     // once" (`Dot::accumulator_unit`). Adding it per stack is
                     // the exact mistake the page calls out.
                     let mut unit = 0.0;
+                    let mut unit_unlanded = 0.0;
                     // EACH STACK ITS OWN PART, since the stacks of one group
                     // need not share a seed, a depth or a landing.
                     let mut parts: Vec<crate::record::Part> = Vec::new();
@@ -1033,6 +1051,7 @@ pub(super) fn process_ticks(
                         {
                             d.next_tick += 1.0;
                             d.ticks_left -= 1;
+                            active_stacks = active_stacks.wrapping_add(1);
                             if d.ticks_left == 0 {
                                 any_dot_expired = true;
                                 expired_in_event += 1;
@@ -1051,11 +1070,15 @@ pub(super) fn process_ticks(
                             // was burning is already in it.
                             // M100: the latest application changes the whole
                             // tick's landing without changing any hit seed.
-                            let paid = d.live(&source) * tick_landing.factor;
+                            let live_base = d.live(&source);
+                            let paid = live_base * tick_landing.factor;
+                            sum_unlanded += live_base;
                             sum += paid;
                             let first = unit == 0.0;
                             if first {
-                                unit = d.accumulator_unit(&source) * tick_landing.factor;
+                                let acc_base = d.accumulator_unit(&source);
+                                unit_unlanded = acc_base;
+                                unit = acc_base * tick_landing.factor;
                             }
                             if rec.is_on() {
                                 let (over_seed, over_acc) = d.explain(params, now, w);
@@ -1071,6 +1094,13 @@ pub(super) fn process_ticks(
                         parts.extend(acc_part);
                         parts
                     });
+                    if active_stacks > 0 && source.faction > 0.0 {
+                        radial_emit = Some((
+                            (sum_unlanded + unit_unlanded) / source.faction,
+                            active_stacks,
+                            origin_part,
+                        ));
+                    }
                     sum + unit
                 } else {
                     let d = &mut debuffs.dots[*i];
@@ -1115,6 +1145,42 @@ pub(super) fn process_ticks(
                                 debuffs.consolidated_clocks[c].tail = last_surviving_idx;
                                 debuffs.consolidated_clocks[c].next_tick = debuffs.dots[surv as usize].next_tick;
                             }
+                        }
+                    }
+                }
+                if !params.others.is_empty() {
+                    if let Some((base_damage, active_stacks, origin_part)) = radial_emit {
+                        let radius_m = match dtype {
+                            DamageType::Electricity => TESLA_RADIUS_M,
+                            DamageType::Gas => (GAS_RADIUS_M
+                                + GAS_RADIUS_STEP_M
+                                    * active_stacks.saturating_sub(1).min(TEN_STACK_CAP as u32) as f64)
+                                .min(GAS_RADIUS_MAX_M),
+                            _ => 0.0,
+                        };
+                        if radius_m > 0.0 {
+                            let streak = match params.headshot_streak {
+                                Some(s) if now < w.streak => s.value,
+                                _ => 0.0,
+                            };
+                            let (hb, hi) = if active.headshot_bonus_multiplicative {
+                                (params.arcane.headshot_multiplier_bonus + streak, active.headshot_damage_bonus)
+                            } else {
+                                (
+                                    params.arcane.headshot_multiplier_bonus + streak + active.headshot_damage_bonus,
+                                    0.0,
+                                )
+                            };
+                            debuffs.radial_ticks.push(RadialTick {
+                                owner: dot_owner,
+                                dtype,
+                                at: now,
+                                base_damage,
+                                radius_m,
+                                origin_part,
+                                head_landing: (1.0 + hb) * (1.0 + hi),
+                                cause: seeded_by,
+                            });
                         }
                     }
                 }
@@ -1273,9 +1339,11 @@ pub(super) fn process_ticks(
             if tick_landing.weak_point {
                 weakpoint_kill(params, arc, w, now);
             }
-            // Fresh individual: clean DebuffBar.
-            debuffs.on_death(dot_owner, params.acid_shells, &params.foe);
-            break;
+            // Fresh individual: clean DebuffBar (Gas clouds survive on place).
+            debuffs.on_death(dot_owner, params.acid_shells, p);
+            if debuffs.idle() || !matches!(p.mode, TargetMode::InstantRespawn) {
+                break;
+            }
         }
         // …and the detonation's EXTRA HIT, off the detonation's value. No body
         // part: a detonation struck none.

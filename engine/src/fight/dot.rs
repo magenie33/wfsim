@@ -360,3 +360,30 @@ pub(super) struct AreaHit {
     /// surviving neighbor inside the 5 m detonation sphere.
     pub(super) blast_xh_bracket: f64,
 }
+
+/// ONE HOST-EMITTED RADIAL STATUS PULSE (Electricity 3 m arc or Gas 3.3–6.0 m cloud tick).
+///
+/// Emitted by the host when its consolidated Electricity or Gas tick fires, rather
+/// than copying full multi-tick DoTs into neighbours at proc time:
+/// - When an Electricity host dies, its DoTs are cleared so neighbours immediately
+///   stop taking arc ticks;
+/// - When a Gas host dies, its lingering Gas cloud stays at the host's position
+///   and continues emitting pulses until expiry;
+/// - Neighbours never gain phantom status bits in `live_dot_types` or suffer
+///   cross-cloud stack cap evictions.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct RadialTick {
+    pub(super) owner: Seat,
+    pub(super) dtype: DamageType,
+    pub(super) at: f64,
+    /// Pre-recipient-faction, pre-landing tick damage; each neighbour multiplies
+    /// by its own live faction factor and resolved body-part landing.
+    pub(super) base_damage: f64,
+    pub(super) radius_m: f64,
+    /// Merged host origin part (`0 = TORSO`, `1 = HEAD`, `6 = ANY_PART`).
+    pub(super) origin_part: u8,
+    /// Headshot multiplier bracket `(1 + hb) * (1 + hi)` for neighbours whose
+    /// nearest hit proxy is a head/weakpoint.
+    pub(super) head_landing: f64,
+    pub(super) cause: u32,
+}

@@ -648,13 +648,22 @@ pub fn run_once_traced(
                 &mut me.windows, &mut bodies[0], &mut me.gal, &mut me.arc, l.t + 1e-9,
                 me.params, active, &mut r, rec, &mut me.d.status, &me.params.foe, 0,
             );
+            let mut area_pending = bodies[0].debuffs.has_area_pending();
             if let Some(b) = l.spatial.as_ref().map(|s| s.impact.body).filter(|&b| b > 0 && !bodies[b].debuffs.idle()) {
                 if let Some(spec) = me.params.body(b) {
                     process_ticks(
                         &mut me.windows, &mut bodies[b], &mut me.gal, &mut me.arc, l.t + 1e-9,
                         me.params, active, &mut r, rec, &mut me.d.status, spec.params, b,
                     );
+                    area_pending |= bodies[b].debuffs.has_area_pending();
                 }
+            }
+            if bodies.len() > 1 && area_pending {
+                drain_area_procs(
+                    &mut me.windows, &mut bodies, me.params, active, &area_near,
+                    &mut me.gal, &mut me.arc, &mut r, rec, l.t,
+                    &mut me.d.arc_landing, &mut me.d.status,
+                );
             }
             // …AND EVERY ENTITY OF THIS SEAT DUE BEFORE IT: a pile whose fuse ran
             // out goes off before the round that would have fed it lands.
@@ -817,6 +826,13 @@ pub fn run_once_traced(
             }
             process_ticks(&mut me.windows, &mut bodies[0], &mut me.gal, &mut me.arc, t + 1e-9,
                 me.params, active, &mut r, rec, &mut d.status, &me.params.foe, 0);
+            if bodies.len() > 1 && bodies[0].debuffs.has_area_pending() {
+                drain_area_procs(
+                    &mut me.windows, &mut bodies, me.params, active, &area_near,
+                    &mut me.gal, &mut me.arc, &mut r, rec, t,
+                    &mut d.arc_landing, &mut d.status,
+                );
+            }
             process_entities(&mut entities, t, &mut turn!(me, active, &mut *d), &mut r, rec, &mut bodies);
             if let Some(h) = current_melee_event(active, &me.melee)
                 .filter(|h| h.event_timing.is_some_and(|e| matches!(e.kind, crate::model::MeleeEventKind::Idle))
@@ -945,6 +961,22 @@ pub fn run_once_traced(
             &me.params.foe,
             0,
         );
+        if bodies.len() > 1 && bodies[0].debuffs.has_area_pending() {
+            drain_area_procs(
+                &mut me.windows,
+                &mut bodies,
+                me.params,
+                active,
+                &area_near,
+                &mut me.gal,
+                &mut me.arc,
+                &mut r,
+                rec,
+                t,
+                &mut d.arc_landing,
+                &mut d.status,
+            );
+        }
 
         let power_shot_crit_bonus = if firing_power_shot {
             active.power_shot_crit_per_hit.map_or(0.0, |(per_stack, max_stacks)| {
@@ -1452,24 +1484,43 @@ pub fn run_once_traced(
     // wielder's. It closes inside `process_ticks`, by the tick reading the
     // state of the seat that seeded it.
     let me = &mut seats[Seat::WIELDER.0];
-    process_ticks(
-        &mut me.windows,
-        &mut bodies[0],
-        &mut me.gal,
-        &mut me.arc,
-        end,
-        params,
-        me.fixed.field_active,
-        &mut r,
-        rec,
-        &mut me.d.status,
-        &params.foe,
-        0,
-    );
-    settle_crowd_ticks(
-        &mut me.windows, &mut bodies, &mut me.gal, &mut me.arc, end,
-        params, me.fixed.field_active, &mut r, rec, &mut me.d.status,
-    );
+    for _ in 0..8 {
+        process_ticks(
+            &mut me.windows,
+            &mut bodies[0],
+            &mut me.gal,
+            &mut me.arc,
+            end,
+            params,
+            me.fixed.field_active,
+            &mut r,
+            rec,
+            &mut me.d.status,
+            &params.foe,
+            0,
+        );
+        settle_crowd_ticks(
+            &mut me.windows, &mut bodies, &mut me.gal, &mut me.arc, end,
+            params, me.fixed.field_active, &mut r, rec, &mut me.d.status,
+        );
+        if bodies.len() < 2 || !bodies.iter().any(|b| b.debuffs.has_area_pending()) {
+            break;
+        }
+        drain_area_procs(
+            &mut me.windows,
+            &mut bodies,
+            params,
+            me.fixed.field_active,
+            &area_near,
+            &mut me.gal,
+            &mut me.arc,
+            &mut r,
+            rec,
+            end,
+            &mut me.d.arc_landing,
+            &mut me.d.status,
+        );
+    }
 
     // THE REPLAY COVERS THE WHOLE FIGHT, INCLUDING THE PART WITH NO SHOOTING
     // IN IT. The firing loop `break`s the moment a finite reserve runs dry,
