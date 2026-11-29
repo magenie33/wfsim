@@ -8,8 +8,6 @@ transform_group: xoris
 co_behavior: additive_with_base_damage
 unmodeled:
 - reason: melee_special
-- reason: glaive_throw_tennokai_unmodelled
-- reason: glaive_throw_animosity_unmodelled
 - The Charged Throw's direct damage is the module's, the same as the quick throw's where every other glaive doubles it; unmeasured.
 
 attack:

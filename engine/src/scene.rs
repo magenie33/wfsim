@@ -250,6 +250,7 @@ struct WaveSweep {
     resize: crate::model::WaveResize,
     inv_speed: f64,
     right: Vec3,
+    up: Vec3,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -329,20 +330,32 @@ impl Ray {
         let Some((resize, speed)) = wave.filter(|&(_, v)| v.is_finite() && v > 0.) else {
             return Self::plain(origin, direction, maximum, base_width);
         };
+        let box_diag = resize.box_half_extents_m.map_or(0., |[hx, hy, _]| {
+            let (x, y) = (f64::from(hx), f64::from(hy));
+            libm::sqrt(x * x + y * y)
+        });
         let max_wave = f64::from(
             resize.initial_radius_m.max(resize.final_radius_m)
                 + 0.5 * resize.initial_height_m.max(resize.final_height_m),
-        );
+        )
+        .max(box_diag);
         let right = Vec3([-direction.0[2], 0., direction.0[0]])
             .normalized()
             .unwrap_or(Vec3([1., 0., 0.]));
+        let up = Vec3([
+            right.0[1] * direction.0[2] - right.0[2] * direction.0[1],
+            right.0[2] * direction.0[0] - right.0[0] * direction.0[2],
+            right.0[0] * direction.0[1] - right.0[1] * direction.0[0],
+        ])
+        .normalized()
+        .unwrap_or(Vec3([0., 1., 0.]));
         Self {
             origin,
             direction,
             maximum,
             width: base_width.max(max_wave),
             base_width,
-            wave: Some(WaveSweep { resize, inv_speed: 1. / speed, right }),
+            wave: Some(WaveSweep { resize, inv_speed: 1. / speed, right, up }),
         }
     }
 }
@@ -1001,16 +1014,20 @@ impl Scene {
         }
         let pbase = soa.map(|s| s.body_proxy_base[index] as usize);
         let check_pbox = ray.width >= 0.0 && seg_min[0].is_finite() && seg_max[0].is_finite();
-        let (radius, half_span, right) = if let Some(w) = ray.wave {
-            let along = body.root.minus(ray.origin).dot(ray.direction).clamp(0., ray.maximum);
-            let (r, span) = crate::rules::geometry::ballistics::wave_dimensions(
-                w.resize,
-                (along * w.inv_speed) as f32,
-                1.0,
-            );
-            (ray.base_width.max(f64::from(r)), 0.5 * f64::from(span), w.right)
+        let (radius, half_span, half_vert, right, up) = if let Some(w) = ray.wave {
+            if let Some([hx, hy, _]) = w.resize.box_half_extents_m {
+                (ray.base_width, f64::from(hx), f64::from(hy), w.right, w.up)
+            } else {
+                let along = body.root.minus(ray.origin).dot(ray.direction).clamp(0., ray.maximum);
+                let (r, span) = crate::rules::geometry::ballistics::wave_dimensions(
+                    w.resize,
+                    (along * w.inv_speed) as f32,
+                    1.0,
+                );
+                (ray.base_width.max(f64::from(r)), 0.5 * f64::from(span), 0., w.right, w.up)
+            }
         } else {
-            (ray.width, 0., Vec3([1., 0., 0.]))
+            (ray.width, 0., 0., Vec3([1., 0., 0.]), Vec3([0., 1., 0.]))
         };
         let (mut enter, mut exit, mut proxy, mut part) = (f64::INFINITY, 0.0_f64, 0, 0);
         for (slot, p) in body.proxies.iter().enumerate() {
@@ -1031,7 +1048,8 @@ impl Scene {
                     }
                 }
             }
-            let origin = if half_span > 1e-6 {
+            let mut origin = ray.origin;
+            if half_span > 1e-6 {
                 let (u_min, u_max) = match p.proxy.shape {
                     Shape::Capsule { height, .. } if height > 0. => {
                         let a = p.proxy.world.point(Vec3([0., -0.5 * height, 0.])).minus(ray.origin).dot(right);
@@ -1052,10 +1070,31 @@ impl Scene {
                 } else {
                     half_span
                 };
-                ray.origin.along(right, lateral)
-            } else {
-                ray.origin
-            };
+                origin = origin.along(right, lateral);
+            }
+            if half_vert > 1e-6 {
+                let (v_min, v_max) = match p.proxy.shape {
+                    Shape::Capsule { height, .. } if height > 0. => {
+                        let a = p.proxy.world.point(Vec3([0., -0.5 * height, 0.])).minus(ray.origin).dot(up);
+                        let b = p.proxy.world.point(Vec3([0., 0.5 * height, 0.])).minus(ray.origin).dot(up);
+                        (a.min(b), a.max(b))
+                    }
+                    _ => {
+                        let v = p.center.minus(ray.origin).dot(up);
+                        (v, v)
+                    }
+                };
+                let lo = v_min.max(-half_vert);
+                let hi = v_max.min(half_vert);
+                let vert = if lo <= hi {
+                    0.5 * (lo + hi)
+                } else if v_max < -half_vert {
+                    -half_vert
+                } else {
+                    half_vert
+                };
+                origin = origin.along(up, vert);
+            }
             let expansion = radius / p.collider.scale;
             let shape = match p.proxy.shape {
                 Shape::Sphere { radius } => Shape::Sphere { radius: radius + expansion },
@@ -1526,15 +1565,30 @@ impl Scene {
             self.trace_kinematic_from(&mut flight, phys_origin, line, max_distance, width * 0.5, speed, maximum, eligible);
             return flight;
         }
+        let mut live_life = wave_resize
+            .filter(|w| w.initial_life_seconds > 0.0)
+            .map(|w| f64::from(w.initial_life_seconds));
+        let max_life_s = speed.map_or(self.input.maximum_flight_seconds, |v| {
+            (max_distance / v).min(self.input.maximum_flight_seconds)
+        });
         let ray = Ray::with_wave(phys_origin, line, max_distance, width * 0.5, wave_resize.zip(speed));
         for BodyHit { body, proxy, part, enter, exit } in Self::hits(&self.bodies, &self.bounds, Some(&self.soa), ray) {
             if eligible.get(body) != Some(&true) {
                 continue;
             }
+            let seconds = speed.map_or(0., |v| enter / v);
+            if let Some(limit_s) = live_life {
+                if seconds > limit_s {
+                    flight.stopped_at = Some(phys_origin.along(line, speed.map_or(enter, |v| limit_s * v)));
+                    break;
+                }
+                if let Some(w) = wave_resize {
+                    live_life = Some((limit_s + f64::from(w.life_per_hit_seconds)).min(max_life_s));
+                }
+            }
             let point = phys_origin.along(line, enter);
             let end = phys_origin.along(line, exit);
             let material = end.minus(point).length();
-            let seconds = speed.map_or(0., |v| enter / v);
             let crossing = crate::rules::geometry::penetration::traverse(
                 point.0.map(|v| v as f32),
                 body as u64 + 1,
@@ -1566,6 +1620,14 @@ impl Scene {
             if !crossing.continues {
                 flight.stopped_at = Some(point);
                 break;
+            }
+        }
+        if flight.stopped_at.is_none() {
+            if let (Some(limit_s), Some(v)) = (live_life, speed) {
+                let limit_dist = limit_s * v;
+                if limit_dist < max_distance {
+                    flight.stopped_at = Some(phys_origin.along(line, limit_dist));
+                }
             }
         }
         flight

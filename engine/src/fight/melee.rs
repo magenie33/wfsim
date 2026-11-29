@@ -463,7 +463,7 @@ pub(super) fn after_swing(
         // delay closes one); *"Slams and heavy attacks do not"*. A heavy that
         // CONNECTS spends the pile — *"Whiffing a heavy attack will preserve
         // the critical chance bonus"*.
-        if params.arcane.heavy_crit_per_input > 0.0 {
+        if params.arcane.heavy_crit_per_input > 0.0 && !active.form.is_throw() {
             if active.spends_combo || tennokai_heavy {
                 if landed > 0.0 {
                     melee.animosity_stacks = 0;
@@ -506,7 +506,7 @@ pub(super) fn after_swing(
                 active.tennokai.curse_heat_per_second * active.tennokai.curse_seconds,
             );
         }
-        let heavy = active.spends_combo || tennokai_heavy;
+        let heavy = active.spends_combo || tennokai_heavy || melee.detonating;
         melee.tennokai_input_landed |= landed > 0.0;
         if active.tennokai.enabled
             && input_ends
@@ -537,7 +537,7 @@ pub(super) fn after_swing(
         // on a light combo is one too. On a spending form it is visible
         // only through Melee Combo Efficiency, which is the share of the
         // counter the swing does NOT empty.
-        let earns = !(active.spends_combo || tennokai_heavy);
+        let earns = !(active.spends_combo || tennokai_heavy || melee.detonating);
         let mut gained = 0.0;
         if landed > 0.0 && earns {
             // EVERY LANDED INSTANCE IS A HIT OF ITS OWN: its base points take
@@ -855,7 +855,7 @@ pub(super) fn seconds_to_next_shot(
             // counter rather than from the mode, so a standing heavy and a
             // heavy slam make the same decision and the next weapon needs
             // no field.
-            if active.spends_combo || melee.detonating {
+            if (active.spends_combo || melee.detonating) && !tennokai {
                 heavy_cycle_seconds_for(active, cycle, melee.combo_points.max(MeleeState::maintained_points(active)), initial_now)
             } else {
                 cycle
@@ -886,6 +886,7 @@ pub(super) struct Swung {
     pub(super) combo_multiplier: f64,
     pub(super) tennokai: bool,
     pub(super) tennokai_heavy: bool,
+    pub(super) tennokai_chained: bool,
     pub(super) tennokai_kill_mark: u32,
     pub(super) swing_mult: f64,
     pub(super) melee_struck: Vec<usize>,
@@ -972,7 +973,7 @@ pub(super) fn swing_this_shot(
     // an already-heavy form the other half pays: the swing costs no combo,
     // so the counter it read is there for the next one. ONE WINDOW, ONE
     // SWING either way — the flash goes out with it.
-    let tennokai = melee.input.as_ref().map_or_else(
+    let flash = melee.input.as_ref().map_or_else(
         || active.tennokai.enabled && t < melee.tennokai_until, |i| i.tennokai);
     // **THE LIST DECIDES WHETHER THE SWING CONVERTS**, by the RULE it picks and
     // not by its action: `heavy,if=tennokai` on a light combo is a converted
@@ -985,7 +986,7 @@ pub(super) fn swing_this_shot(
             can_alt_fire: false,
             gauge_pct: 0.0,
             magazine_pct: 1.0,
-            tennokai,
+            tennokai: flash,
             battery_would_empty: false,
             switch_to: None,
             glaive_in_flight: false,
@@ -1006,7 +1007,7 @@ pub(super) fn swing_this_shot(
             can_alt_fire: false,
             gauge_pct: 0.0,
             magazine_pct: 1.0,
-            tennokai,
+            tennokai: flash,
             battery_would_empty: false,
             switch_to: None,
             glaive_in_flight: true,
@@ -1022,6 +1023,9 @@ pub(super) fn swing_this_shot(
     let recalls = active.form.is_throw() && in_flight_action == Some(crate::data::apl::Action::Recall);
     melee.detonating = detonates;
     melee.recalling = recalls;
+    // On a thrown glaive, only the heavy detonation spends the Tennokai window;
+    // an undetonated throw pauses the countdown while the glaive is in flight.
+    let tennokai = if active.form.is_throw() { flash && detonates } else { flash };
     // …AND WHETHER THE ONE BEING SPENT WAS CHAINED, kept because spending
     // it clears the flag and the damage is decided after.
     let tennokai_was_chained = melee.input.as_ref().map_or(tennokai && melee.tennokai_chained, |i| i.chained);
@@ -1031,6 +1035,9 @@ pub(super) fn swing_this_shot(
     if tennokai && melee.input.is_none() {
         melee.tennokai_until = f64::NEG_INFINITY;
         melee.tennokai_chained = false;
+    } else if flash && active.form.is_throw() && !detonates && melee.input.is_none() {
+        let gap = if recalls { active.gap() } else { active.throw_turn_m() };
+        melee.tennokai_until += 2.0 * active.flight_seconds(gap);
     }
     // SEISMIC WAVE IS A MULTIPLIER OF ITS OWN: *"Slam damage bonus is
     // multiplicative to base damage (e.g. Pressure Point)"* (wiki). Killing
@@ -1180,6 +1187,7 @@ pub(super) fn swing_this_shot(
         combo_multiplier,
         tennokai,
         tennokai_heavy,
+        tennokai_chained: tennokai_was_chained,
         tennokai_kill_mark,
         swing_mult,
         melee_struck,

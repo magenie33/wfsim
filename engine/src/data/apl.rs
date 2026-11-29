@@ -485,7 +485,19 @@ pub fn for_fight(inserted: &Apl, shape: &Shape) -> Apl {
     // *"Performing a Heavy Attack or Heavy Slam during this flash"* — one swing
     // converted, and it outranks the combo because it REPLACES it.
     if shape.tennokai_heavy {
-        out.push(rule(Action::Heavy, When::Tennokai));
+        let conv = if matches!(shape.attack, Action::Throw | Action::ChargedThrow) {
+            Action::Detonate
+        } else {
+            Action::Heavy
+        };
+        if !out.iter().any(|r| r.action == conv) {
+            let r = rule(conv, When::Tennokai);
+            if let Some(idx) = out.iter().position(|x| x.action == Action::Recall) {
+                out.insert(idx, r);
+            } else {
+                out.push(r);
+            }
+        }
     }
     if !shape.attack.is_swing() {
         out.push(rule(Action::Reload, When::CannotFire));

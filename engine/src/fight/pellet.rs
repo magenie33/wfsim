@@ -65,6 +65,7 @@ pub(super) struct Strike<'a> {
     pub(super) swing_forced_independent: &'a [&'static str],
     pub(super) tennokai: bool,
     pub(super) tennokai_heavy: bool,
+    pub(super) tennokai_chained: bool,
     /// Does the in-flight explosion go off — see `MeleeState::detonating`.
     pub(super) detonates: bool,
     pub(super) recalls: bool,
@@ -281,6 +282,7 @@ pub(super) fn settle_pellet(
         swing_forced_independent,
         tennokai,
         tennokai_heavy,
+        tennokai_chained,
         detonates,
         recalls,
         melee_struck,
@@ -470,7 +472,7 @@ pub(super) fn settle_pellet(
         + buff_total(active, crate::model::BuffGrant::CritDamage, &mut *buff_stacks, t)
         // DREAMER'S WRATH: `+32% critical damage for Tennokai attacks`
         // — on the one swing the window bought and no other.
-        + if tennokai { active.tennokai.crit_damage } else { 0.0 }
+        + if tennokai && !active.form.is_throw() { active.tennokai.crit_damage } else { 0.0 }
         // CRITICAL MUTATION: "additive with mods such as Target Cracker" (M107).
         + gal.mutation.bonus
         + params.arcane.crit_damage_relative
@@ -1270,7 +1272,16 @@ pub(super) fn settle_pellet(
     } else if matches!(radial_stage, Some(r) if r.blast_kind == crate::model::BlastKind::InFlight) {
         // THE DETONATION TAKES THE COUNTER AND THE THROW DOES NOT — *"Only
         // explosive damage will use the Combo Multiplier"* (wiki, Melee, 26.0.7).
-        swing_mult * combo_multiplier
+        let tk_dmg = if tennokai {
+            1.0 + if active.tennokai.damage_needs_chain && !tennokai_chained {
+                0.0
+            } else {
+                active.tennokai.damage
+            }
+        } else {
+            1.0
+        };
+        swing_mult * combo_multiplier * tk_dmg
     } else {
         swing_mult
     };
@@ -1668,9 +1679,15 @@ pub(super) fn settle_pellet(
                 // No `part.crit_bonus` doubling: that is the crit-
                 // HEADSHOT rule and an explosion has no hit location.
                 // No Cold either: Area of Effect damage (M117).
+                let rad_cd_rel = crit_damage_relative
+                    + if tennokai && active.form.is_throw() && r.blast_kind == crate::model::BlastKind::InFlight {
+                        active.tennokai.crit_damage
+                    } else {
+                        0.0
+                    };
                 let rcd = match r.critical_inputs {
-                    Some(inputs) => inputs.damage(0.0, crit_damage_relative, cd_abs - cold_cd),
-                    None => r.crit_damage + r.base_crit_damage * crit_damage_relative + cd_abs - cold_cd,
+                    Some(inputs) => inputs.damage(0.0, rad_cd_rel, cd_abs - cold_cd),
+                    None => r.crit_damage + r.base_crit_damage * rad_cd_rel + cd_abs - cold_cd,
                 };
                 crate::rules::critical::factor(tier, rcd as f32) as f64
             }

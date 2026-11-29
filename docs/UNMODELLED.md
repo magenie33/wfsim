@@ -595,8 +595,7 @@ Structured reason ids scope the remaining primary modelling limits:
 
 ### Scourge and Scourge Prime — open items
 
-Primary fire collision remains a ray (`scourge_primary_collision`). The
-thrown entry keeps one throw per magazine and the wind-up/reload sequence
+The thrown entry keeps one throw per magazine and the wind-up/reload sequence
 (M42/M43). Gravity, speed decay and throw projectile selection remain
 unmodelled (`scourge_throw`). In 3D, Bullet Attractor applies its 14 m
 pulse every 5 s; bullet redirection and floor attachment remain unmodelled

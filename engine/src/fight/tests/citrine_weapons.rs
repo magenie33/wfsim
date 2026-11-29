@@ -14,14 +14,18 @@ fn steflos_prime_keeps_the_family_projectile_and_its_own_falloff() {
     assert_eq!(prime.modified_base, 480.0);
     assert_eq!(prime.crit_chance, f64::from(0.18_f32));
     assert_eq!(prime.status_chance, f64::from(0.28_f32));
-    assert_eq!(prime.projectile_width_m, 2.0);
+    let wr = prime.ballistics.unwrap().wave_resize.unwrap();
+    assert_eq!(wr.initial_radius_m, 0.1);
+    assert_eq!(wr.final_radius_m, 4.0);
+    assert_eq!(wr.initial_life_seconds, 0.5);
+    assert_eq!(wr.life_per_hit_seconds, 0.3);
     assert!(prime.infinite_body_punch_through);
     assert_eq!(prime.co_behavior, base.co_behavior);
     let p = FightParams::from_panel(&prime, &crate::arena::Arena::training(1.0), &ArcaneFx::none());
     assert_eq!(p.falloff.unwrap().end_m, 24.0);
     assert_eq!(p.falloff.unwrap().keep, 0.375);
     let s = crate::data::weapons::spec("steflos_prime").unwrap();
-    assert!(s.unmodeled.iter().any(|line| line.contains("does not stop")));
+    assert!(s.unmodeled.is_empty());
 }
 
 #[test]

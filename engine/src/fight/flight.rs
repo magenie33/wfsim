@@ -45,6 +45,7 @@ pub(super) struct Landing {
     pub(super) swing_forced_independent: Vec<&'static str>,
     pub(super) tennokai: bool,
     pub(super) tennokai_heavy: bool,
+    pub(super) tennokai_chained: bool,
     pub(super) tennokai_kill_mark: u32,
     /// Is this throw detonated where it arrives — see `MeleeState::detonating`.
     pub(super) detonates: bool,
@@ -488,6 +489,7 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
             swing_forced_independent: &l.swing_forced_independent,
             tennokai: l.tennokai,
             tennokai_heavy: l.tennokai_heavy,
+            tennokai_chained: l.tennokai_chained,
             detonates: l.detonates,
             recalls: l.recalls,
             melee_struck: &l.melee_struck,

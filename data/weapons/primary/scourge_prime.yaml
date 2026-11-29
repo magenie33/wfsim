@@ -52,7 +52,6 @@ co_behavior: additive_with_base_damage
 # holster" edge (docs/UNMODELLED.md); the rest belongs to the thrown entry and
 # is declared there.
 unmodeled:
-- reason: scourge_primary_collision
 - reason: scourge_primary_co
 
 attack:

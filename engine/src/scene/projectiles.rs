@@ -622,6 +622,9 @@ impl Scene {
                 resize_duration_seconds: 0.0,
                 initial_height_m: s.wave_w,
                 final_height_m: s.wave_w,
+                box_half_extents_m: None,
+                initial_life_seconds: 0.0,
+                life_per_hit_seconds: 0.0,
             })
         });
         let width = fallback_half_width.max(0.0);

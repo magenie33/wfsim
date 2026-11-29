@@ -50,7 +50,6 @@ attack:
   trigger: semi_auto
   shot_type: projectile
   projectile_speed_mps: 20
-  projectile_width_m: 2.0
   fire_rate: 3.0
   refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
   multishot: 1.0
@@ -68,9 +67,6 @@ attack:
     end_m: 16.0
     reduction: 0.96875
   damage: { heat: 190, impact: 130 }   # total 320
-
-unmodeled:
-- reason: steflos_projectile_lifetime
 
 bespoke:
   signature:

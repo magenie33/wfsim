@@ -8,8 +8,6 @@ transform_group: halikar
 co_behavior: additive_with_base_damage
 unmodeled:
 - reason: melee_special
-- reason: glaive_throw_tennokai_unmodelled
-- reason: glaive_throw_animosity_unmodelled
 - The quick throw's 450 Blast detonation is the module's, the same as its bounce explosion where every other glaive doubles it; unmeasured.
 
 attack:

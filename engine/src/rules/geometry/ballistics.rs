@@ -9,6 +9,9 @@ pub struct WaveResize {
     pub resize_duration_seconds: f32,
     pub initial_height_m: f32,
     pub final_height_m: f32,
+    pub box_half_extents_m: Option<[f32; 3]>,
+    pub initial_life_seconds: f32,
+    pub life_per_hit_seconds: f32,
 }
 
 /// Forward cone target acquisition on bounce.

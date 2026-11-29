@@ -905,6 +905,7 @@ pub fn run_once_traced(
             combo_multiplier,
             tennokai,
             tennokai_heavy,
+            tennokai_chained,
             tennokai_kill_mark,
             swing_mult,
             melee_struck,
@@ -1003,8 +1004,11 @@ pub fn run_once_traced(
             &mut me.double_tap,
             &me.spool,
             &mut me.bespoke,
-            super::melee::animosity_crit(me.params, &me.melee, active.spends_combo || tennokai_heavy)
-                + power_shot_crit_bonus,
+            super::melee::animosity_crit(
+                me.params,
+                &me.melee,
+                active.spends_combo || tennokai_heavy || active.form.is_throw(),
+            ) + power_shot_crit_bonus,
         );
         me.bespoke.shot_aimed_generation = bodies[0].state.generation;
         if let Some(burst_at) = me.bespoke.empty_reload_burst_at.take() {
@@ -1260,6 +1264,7 @@ pub fn run_once_traced(
             swing_forced_independent,
             tennokai,
             tennokai_heavy,
+            tennokai_chained,
             tennokai_kill_mark,
             detonates,
             recalls,

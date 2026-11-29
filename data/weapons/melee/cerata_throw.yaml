@@ -9,8 +9,6 @@ transform_group: cerata
 co_behavior: additive_with_base_damage
 unmodeled:
 - reason: melee_special
-- reason: glaive_throw_tennokai_unmodelled
-- reason: glaive_throw_animosity_unmodelled
 - On a throw the innate Toxin never combines with modded elements (wiki); here it combines as on a swing.
 
 attack:

@@ -123,7 +123,12 @@ impl FightParams {
                 // with no heavy attack has nothing to convert into.
                 tennokai_heavy: self.tennokai.enabled
                     && !self.spends_combo
-                    && self.heavy.is_some(),
+                    && (self.heavy.is_some()
+                        || (self.form.is_throw()
+                            && self
+                                .radial
+                                .as_ref()
+                                .is_some_and(|r| r.blast_kind == crate::model::BlastKind::InFlight))),
             },
         )
     }

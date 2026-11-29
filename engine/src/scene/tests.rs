@@ -412,3 +412,130 @@ fn guided_grid_clock_and_radial_routing_match_original_open_scene() {
         }
     }
 }
+
+#[test]
+fn box_wave_sweep_respects_asymmetric_horizontal_and_vertical_extents() {
+    let mut input = scene(1, 1, false).input;
+    input.placement = Placement::Supplied;
+    let mut enemy = input.enemies[0].clone();
+    enemy.world = Affine([1., 0., 0., 0., 0., 1., 0., 1.0, 0., 0., 1., 5.0]);
+    enemy.controller.scale = 1.0;
+    enemy.radial_proxy = None;
+    enemy.proxies = vec![Proxy {
+        cache_index: 0,
+        bone_token: 0,
+        part: 0,
+        shape: Shape::Sphere { radius: 0.10 },
+        world: Affine::IDENTITY,
+        ray_enabled: true,
+    }];
+    input.enemies = vec![enemy];
+    input.head_proxy = 0;
+    input.body_proxy = 0;
+    let s = Scene::new(input, 1).unwrap();
+    let box_wave = crate::model::WaveResize {
+        initial_radius_m: 0.0,
+        final_radius_m: 0.0,
+        initial_height_m: 0.0,
+        final_height_m: 0.0,
+        resize_duration_seconds: 0.0,
+        box_half_extents_m: Some([0.02, 0.13, 0.13]),
+        initial_life_seconds: 0.0,
+        life_per_hit_seconds: 0.0,
+    };
+    let dir = Vec3([0.0, 0.0, 1.0]);
+    let ray_vert = Ray::with_wave(Vec3([0.0, 1.20, 0.0]), dir, 20.0, 0.0, Some((box_wave, 100.0)));
+    assert_eq!(
+        Scene::hits(&s.bodies, &s.bounds, Some(&s.soa), ray_vert).len(),
+        1,
+        "0.20m vertical offset is within 0.13m box half-height + 0.10m sphere"
+    );
+    let ray_lat = Ray::with_wave(Vec3([0.20, 1.0, 0.0]), dir, 20.0, 0.0, Some((box_wave, 100.0)));
+    assert!(
+        Scene::hits(&s.bodies, &s.bounds, Some(&s.soa), ray_lat).is_empty(),
+        "0.20m lateral offset exceeds 0.02m box half-width + 0.10m sphere"
+    );
+}
+
+#[test]
+fn wave_hit_lifetime_expires_when_unhit_and_chains_across_hits() {
+    let mut base_input = scene(1, 1, false).input;
+    base_input.placement = Placement::Supplied;
+    base_input.head_proxy = 0;
+    base_input.body_proxy = 0;
+    base_input.player.bones[base_input.player.muzzle.bone] =
+        Affine([1., 0., 0., 0., 0., 1., 0., 1.0, 0., 0., 1., 0.]);
+    let make_enemy = |z: f64| {
+        let mut e = base_input.enemies[0].clone();
+        e.world = Affine([1., 0., 0., 0., 0., 1., 0., 1.0, 0., 0., 1., z]);
+        e.controller.scale = 1.0;
+        e.radial_proxy = None;
+        e.proxies = vec![Proxy {
+            cache_index: 0,
+            bone_token: 0,
+            part: 0,
+            shape: Shape::Sphere { radius: 0.25 },
+            world: Affine::IDENTITY,
+            ray_enabled: true,
+        }];
+        e
+    };
+    let steflos_wave = crate::model::WaveResize {
+        initial_radius_m: 0.1,
+        final_radius_m: 4.0,
+        initial_height_m: 0.0,
+        final_height_m: 0.0,
+        resize_duration_seconds: 1.2,
+        box_half_extents_m: None,
+        initial_life_seconds: 0.5,
+        life_per_hit_seconds: 0.3,
+    };
+
+    let mut far_only = base_input.clone();
+    far_only.enemies = vec![make_enemy(15.0)];
+    let s_far = Scene::new(far_only, 1).unwrap();
+    let f_miss = s_far.trace_for_form(
+        None,
+        false,
+        0.0,
+        0.0,
+        Some(20.0),
+        None,
+        0.0,
+        true,
+        false,
+        0.0,
+        Some(steflos_wave),
+        200.0,
+        &[true],
+        None,
+    );
+    assert!(f_miss.impacts.is_empty(), "15m target at 20 m/s exceeds 0.5s initial life");
+    assert!(f_miss.stopped_at.is_some());
+
+    let both = vec![make_enemy(5.0), make_enemy(15.0)];
+    let mut chained = base_input;
+    chained.enemies = both;
+    let s_chain = Scene::new(chained, 2).unwrap();
+    let f_hit = s_chain.trace_for_form(
+        None,
+        false,
+        0.0,
+        0.0,
+        Some(20.0),
+        None,
+        0.0,
+        true,
+        false,
+        0.0,
+        Some(steflos_wave),
+        200.0,
+        &[true, true],
+        None,
+    );
+    assert_eq!(
+        f_hit.impacts.iter().map(|i| i.body).collect::<Vec<_>>(),
+        vec![0, 1],
+        "5m hit adds +0.3s life (0.8s = 16m), reaching the 15m target"
+    );
+}

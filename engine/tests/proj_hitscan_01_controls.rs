@@ -549,4 +549,26 @@ fn incarnon_and_charged_ballistics_bind_own_forms_and_wide_beams_carry_trace_rad
     let onos_ps = onos_inc.melee_profiles.get("power_shot").expect("onos power_shot");
     assert!(onos_ps.beam_ramp.is_none());
     assert_eq!(onos_ps.projectile_width_m, 0.0);
+
+    // 3D oriented box half-extents and Steflos hit-extended wave lifetime.
+    for (id, want_box) in [
+        ("miter", [0.02_f32, 0.13, 0.13]),
+        ("panthera", [0.005_f32, 0.04, 0.04]),
+        ("panthera_prime", [0.005_f32, 0.04, 0.04]),
+    ] {
+        let wr = WeaponBase::from_data(id, false, &[])
+            .ballistics
+            .and_then(|b| b.wave_resize)
+            .unwrap_or_else(|| panic!("{id} wave_resize"));
+        assert_eq!(wr.box_half_extents_m, Some(want_box), "{id} box extents");
+    }
+    for id in ["steflos", "steflos_prime"] {
+        let bal = WeaponBase::from_data(id, false, &[])
+            .ballistics
+            .unwrap_or_else(|| panic!("{id} ballistics"));
+        assert_eq!(bal.max_life_seconds, 10.0);
+        let wr = bal.wave_resize.unwrap_or_else(|| panic!("{id} wave_resize"));
+        assert_eq!(wr.initial_life_seconds, 0.5);
+        assert_eq!(wr.life_per_hit_seconds, 0.3);
+    }
 }

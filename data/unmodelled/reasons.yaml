@@ -58,8 +58,6 @@ reasons:
 
   melee_special:
     text: "Special attack components retain their declared sequence and modifier rules where selectors, intrinsic multipliers or secondary effects are unverified."
-  scourge_primary_collision:
-    text: "Primary fire uses ray collision; the projectile's collision width is not simulated."
   scourge_field:
     text: "Bullet Attractor applies a CO status via spatial pulses in 3D and on the aimed target in the planar scene. Bullet redirection and floor attachment remain uncalibrated."
   scourge_throw:
@@ -86,10 +84,6 @@ reasons:
     text: "Rebounds use stationary posed surfaces in 3D. Corpse transitions, lifetime resets after impacts and wall geometry remain uncalibrated. The planar scene resolves the first contact."
   melee_attack_unmodelled:
     text: "Not modelled: {attacks}. Of this weapon's attacks, only the swing, the slam and the heavy slam are."
-  glaive_throw_tennokai_unmodelled:
-    text: "Tennokai on a throw is not modelled as the game has it: the window pauses while the glaive flies and only a detonation spends it."
-  glaive_throw_animosity_unmodelled:
-    text: "Melee Animosity counts a throw as a heavy attack that pays its bonus and spends no stack; here a throw is a light input."
   gunblade_heavy_is_a_shot:
     text: "A gunblade's heavy attack fires, which is not modelled, so there is no heavy mode and a Tennokai window converts nothing."
   gunblade_light_shots_unmodelled:
@@ -118,8 +112,6 @@ reasons:
     text: "Its Incarnon evolutions and Incarnon Form are not modelled."
   melee_incarnon_slam_arms_unmodelled:
     text: "A plain slam at the arming combo also activates its Incarnon Form; here only a heavy attack does, so a loop that slams without a heavy arms it later than in a mission, or never."
-  steflos_projectile_lifetime:
-    text: "Projectile lifetime and growth are not modelled: the base lifetime is 0.6 s, each enemy hit adds 50% lifetime up to 10 s, and the projectile grows in size. The simulation uses a fixed 2 m width and does not stop the projectile when its lifetime expires."
   corufell_projectile_timing:
     text: "Both heavy inputs use the configured projectile release event and animation. The configured charge is 2 s, conflicting with the wiki's 1.3 s; the Prime's innate factor divides it by 1.5. Charge and motion timing are not calibrated in game."
   corufell_light_tennokai:

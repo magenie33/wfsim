@@ -41,6 +41,9 @@ struct RawWaveResize {
     resize_duration_seconds: f32,
     initial_height_m: f32,
     final_height_m: f32,
+    box_half_extents_m: Option<[f32; 3]>,
+    initial_life_seconds: f32,
+    life_per_hit_seconds: f32,
 }
 
 #[derive(Deserialize, Default)]
@@ -108,6 +111,9 @@ impl RawProfile {
                 resize_duration_seconds: w.resize_duration_seconds,
                 initial_height_m: w.initial_height_m,
                 final_height_m: w.final_height_m,
+                box_half_extents_m: w.box_half_extents_m,
+                initial_life_seconds: w.initial_life_seconds,
+                life_per_hit_seconds: w.life_per_hit_seconds,
             }),
             bounce_seek: self.bounce_seek.map(|s| BounceSeek {
                 cone_deg: s.cone_deg,

@@ -373,3 +373,125 @@ fn a_glaive_recall_returns_without_detonating() {
         .find(|m| m.id == "throw").unwrap();
     assert_eq!(mode.rules().to_simc(), "recall");
 }
+
+#[test]
+fn thrown_glaive_spends_tennokai_only_on_detonation_and_pauses_window_in_flight() {
+    let mut bare = throw_params("glaive_prime_throw", &[], false, 0.0, &[]);
+    bare.apl_inserted = Apl(vec![Rule { action: Action::Recall, when: When::Always }]);
+    let mut tk = throw_params(
+        "glaive_prime_throw",
+        &["disciplines_merit", "masters_edge"],
+        false,
+        0.0,
+        &[],
+    );
+    tk.apl_inserted = Apl(vec![Rule { action: Action::Recall, when: When::Always }]);
+    assert_eq!(
+        tk.apl().to_simc(),
+        "detonate,if=tennokai\nrecall\nthrow",
+        "Tennokai inserts conditional in-flight detonation ahead of recall"
+    );
+    let s_bare = monte_carlo(&bare, 20, 7);
+    let s_tk = monte_carlo(&tk, 20, 7);
+    assert!(
+        s_tk.mean_damage > s_bare.mean_damage * 1.5,
+        "free Tennokai detonations every 4 throws should boost damage: {} -> {}",
+        s_bare.mean_damage,
+        s_tk.mean_damage
+    );
+
+    // When a list explicitly throws without detonating, an open Tennokai window pauses across flight.
+    let mut no_det = throw_params("glaive_prime_throw", &["disciplines_merit"], false, 20.0, &[]);
+    no_det.apl_inserted = Apl(vec![
+        Rule { action: Action::Recall, when: When::Always },
+        Rule { action: Action::Throw, when: When::Always },
+    ]);
+    let apl = no_det.apl();
+    let mut melee = crate::fight::melee::MeleeState {
+        last_contact_target: None,
+        deployed_until: f64::NEG_INFINITY,
+        combo_points: 0.0,
+        rage_kill_mark: 0,
+        combo_expiry: f64::NEG_INFINITY,
+        combo_spent_t: f64::NEG_INFINITY,
+        swing_idx: 0,
+        heavy_idx: 0,
+        input: None,
+        tennokai_until: 0.25,
+        tennokai_chained: false,
+        tennokai_hits: 0,
+        tennokai_input_landed: false,
+        animosity_stacks: 0,
+        animosity_input_landed: false,
+        detonating: false,
+        recalling: false,
+        locomotion_3d: None,
+    };
+    let qvec = DamageVector::default();
+    let r = RunResult::default();
+    let mut stacks = Vec::new();
+    let swung = crate::fight::melee::swing_this_shot(
+        &apl,
+        &no_det,
+        0.0,
+        &qvec,
+        &qvec,
+        100.0,
+        &mut stacks,
+        &mut melee,
+        0,
+        &r,
+        &[],
+    );
+    assert!(!swung.detonates);
+    assert!(!swung.tennokai, "undetonated throw does not spend Tennokai");
+    // 20m out and back at 40 m/s = 1.0s round-trip pause added to 0.25s -> 1.25s.
+    assert!(
+        (melee.tennokai_until - 1.25).abs() < 1e-9,
+        "Tennokai window should pause across 1.0s round-trip flight: {}",
+        melee.tennokai_until
+    );
+}
+
+#[test]
+fn thrown_glaive_receives_melee_animosity_crit_without_spending_or_building_stacks() {
+    let p_plain = throw_params_with_arcane("glaive_prime_charged_throw", &[], false, 0.0, &[], None);
+    let p_anim = throw_params_with_arcane(
+        "glaive_prime_charged_throw",
+        &[],
+        false,
+        0.0,
+        &[],
+        Some("melee_animosity"),
+    );
+    // Starting at 0 stacks: plain throws neither build nor spend Animosity stacks.
+    let s0_plain = monte_carlo(&p_plain, 10, 11);
+    let s0_anim = monte_carlo(&p_anim, 10, 11);
+    assert!(
+        (s0_anim.mean_damage - s0_plain.mean_damage).abs() < 1e-9,
+        "throws alone do not build light-input Animosity stacks"
+    );
+    // With stacks standing, a throw reads the +42%/stack crit bonus and preserves the stacks.
+    let melee = crate::fight::melee::MeleeState {
+        last_contact_target: None,
+        deployed_until: f64::NEG_INFINITY,
+        combo_points: 0.0,
+        rage_kill_mark: 0,
+        combo_expiry: f64::NEG_INFINITY,
+        combo_spent_t: f64::NEG_INFINITY,
+        swing_idx: 0,
+        heavy_idx: 0,
+        input: None,
+        tennokai_until: f64::NEG_INFINITY,
+        tennokai_chained: false,
+        tennokai_hits: 0,
+        tennokai_input_landed: false,
+        animosity_stacks: 10,
+        animosity_input_landed: false,
+        detonating: false,
+        recalling: false,
+        locomotion_3d: None,
+    };
+    let bonus = crate::fight::melee::animosity_crit(&p_anim, &melee, p_anim.form.is_throw());
+    assert!(bonus > 4.0, "10 stacks grant +420% relative crit chance on throw: {bonus}");
+}

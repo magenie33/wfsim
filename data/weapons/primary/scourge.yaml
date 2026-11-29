@@ -48,12 +48,6 @@ reload_seconds: 2.5
 # into the base-damage bucket.
 co_behavior: additive_with_base_damage
 
-# WHAT THIS ENTRY DOES NOT MODEL. The reload pulse is the standing "no
-# holster" edge (docs/UNMODELLED.md); the rest belongs to the thrown entry and
-# is declared there.
-unmodeled:
-- reason: scourge_primary_collision
-
 attack:
   # see notes: cone_half_angle_from
   spread:

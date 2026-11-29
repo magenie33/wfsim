@@ -8,8 +8,6 @@ transform_group: orvius
 co_behavior: additive_with_base_damage
 unmodeled:
 - reason: melee_special
-- reason: glaive_throw_tennokai_unmodelled
-- reason: glaive_throw_animosity_unmodelled
 - The glaive seeks enemies by itself (wiki, Volatile Rebound); here it flies straight and bounces where reflection takes it.
 
 attack:
