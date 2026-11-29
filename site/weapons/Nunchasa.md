@@ -19,7 +19,7 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 
 ## Not modelled here
 
-- Native projectile callbacks are bound as evidence; unverified callback timing, scaling and secondary effects are not simulated.
+- Unverified projectile callback timing, scaling and secondary effects are not simulated.
 
 ## In WFSim
 

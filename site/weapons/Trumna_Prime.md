@@ -21,7 +21,7 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 
 ## Not modelled here
 
-- Radial critical statistics retain the published rule; the native radial packet's critical-upgrade consumer is unverified.
+- Radial critical statistics retain the published rule; radial critical-upgrade interactions remain unverified.
 
 ## In WFSim
 

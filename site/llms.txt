@@ -17,8 +17,8 @@
 
 - [Beam Weapons (Continuous) Mechanics & Damage Calculation](https://wfsim.app/mechanics/beam-weapons.md): Fire-rate-dependent first-tick pre-advance, 5-stage per-target ramp-up lifecycle, quadratic M² status DoT multishot scaling, center-beam exceptions, terminal-radius Punch Through gate, and Torid Incarnon math.
 - [Magnetic & Electricity Status Mechanics & Calculation (incl. Gas)](https://wfsim.app/mechanics/magnetic-electricity.md): Two-stage Magnetic break formula (0.5%/stack, 2/(1+W) native weakpoint normalization, S² status damage double-dip), all 5 weapon W tiers, and the Electricity/Gas latest-application headshot landing layer L.
-- [Extra Hits & Hidden Physical Panels Mechanics Guide](https://wfsim.app/mechanics/extra-hits.md): Unified Extra Hit formula (Toxic Lash, Xata's Whisper, Resupply, Primary Debilitate, Melee Influence), F³ faction triple-dip, elemental DoT base replacement, and the complete index of 271 projectile & thrown modes with hidden Impact/Puncture/Slash panels.
-- [中文机制参考目录 (Chinese Mechanics Reference)](https://wfsim.app/mechanics/zh.md): Warframe 射线与磁力/电击异常计算机制中文参考文档
+- [Extra Hits Mechanics & Damage Calculation](https://wfsim.app/mechanics/extra-hits.md): Complete Extra Hit guide covering Toxic Lash (271 hidden IPS modes, 1x thrown glaives), Xata's Whisper (projectile direct branch, 5m Blast AoE F³), Elemental Ammo (Resupply, Silken Stride, Reconifex), Primary Debilitate, Melee Duplicate (0% CO), and Melee Influence (0%-share forced procs).
+- [中文机制参考目录 (Chinese Mechanics Reference)](https://wfsim.app/mechanics/zh.md): Warframe 射线、磁力/电击异常与额外打击段计算机制中文参考文档
 
 ## Weapons
 

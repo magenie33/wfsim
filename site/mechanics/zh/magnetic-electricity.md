@@ -3,7 +3,7 @@
 # 【Warframe｜星际战甲】磁力与电击异常计算机制全解析
 
 > **整理与署名**：WFSim（WF模拟）｜[wfsim.app](https://wfsim.app)  
-> **范围**：Warframe 中**磁力**与**电击**异常（及底层同源的**毒气**异常）的伤害结算规则、全武器原生弱点分档与完整算例。
+> **范围**：Warframe 中**磁力**与**电击**异常（及底层同源的**毒气**异常）的伤害结算规则、全武器基础弱点分档与完整算例。
 
 ---
 
@@ -30,7 +30,7 @@
 ```mermaid
 flowchart LR
     A["武器命中触发电击异常"] --> B["保留单层种子 Sᵢ (快照当击基伤/暴击/部位/歧视/异常伤)"]
-    M["磁力层数下击破护盾 / 超宏防护"] --> M1["一次性电击破防包 (池最大值×0.5%×层数, 经原生弱点归一化与异常伤)"]
+    M["磁力层数下击破护盾 / 超宏防护"] --> M1["一次性电击破防包 (池最大值×0.5%×层数, 经基础弱点归一化与异常伤)"]
     M1 --> M2["强制挂 1 层普通电击异常 (身体落点, 再次吃异常伤 → S²)"]
     B --> P["进入目标同一个电击合并池 (每秒统一跳 1 次, 各层独立 6 秒不刷新)"]
     M2 --> P
@@ -105,8 +105,9 @@ Warframe 的持续异常在底层共有**三种**截然不同的结算模型，�
    * 反过来，若先打 10 枪身体，最后补 1 枪头挂上电击 → **全池（包含先前的 10 层身体种子）均切换至头部落点（`L` 升至 `1 + 爆头伤害%`）**，且跳伤击杀**计为爆头击杀**。
 
 #### （3）电弧传给 3 米内邻居怎么算？
-* 宿主身上爆头挂出的电击向 3 米内邻居放电时，**电弧完整保留宿主的爆头种子倍率**（邻居承受的电弧同样包含 `5.4 倍` 头部种子）。
-* 至于电弧落在邻居身上是否触发二次头部落点 `L`，取决于空间相对位置：绝大多数情况下落在邻居身体（`L = 1.0`），仅约 **5%** 的站位角度会落在邻居头部。
+* 宿主身上爆头挂出的电击（及毒气）向范围内邻居结算范围跳伤时，**范围脉冲完整保留宿主的合并种子倍率**（邻居承受的电弧同样包含 `5.4 倍` 头部种子），且不会在邻居自身挂上额外的异常状态计数。
+* 至于范围脉冲落在邻居身上是否触发二次头部落点 `L`，取决于宿主最新一层部位原点到邻居最近受击部位的 3D 空间几何关系：仅当宿主锚定在头部且相对站位使邻居头部最近时，才会命中邻居头部（常规站姿与动画角度下约 **5%** 左右）；若宿主锚定在身体或由磁力破防触发，平地站位下邻居落点恒为非头部（`L = 1.0`）。
+* 由于每次范围跳伤均由宿主按自身跳伤时钟发射，**宿主死亡瞬间电击电弧立刻终止**；而**毒气云留在宿主原地**，继续向范围内邻居跳完剩余持续时间。
 
 ---
 
@@ -134,7 +135,7 @@ Warframe 的持续异常在底层共有**三种**截然不同的结算模型，�
 ```mermaid
 flowchart LR
     A["目标带 N 层磁力 (1~10 层)<br/>护盾与超宏防护易伤 +100% ~ +325%"] -->|"武器 B 击破护盾或超宏防护"| B["快照此刻层数 N 与最大池值<br/>Q = 池最大值 × 0.5% × N"]
-    B --> C["原生弱点归一化与目标系数<br/>归一化 = Q ÷ (1 + W×V)<br/>破防种子 = 归一化 × 异常伤S × 系数A × 终伤"]
+    B --> C["基础弱点归一化与目标系数<br/>归一化 = Q ÷ (1 + W×V)<br/>破防种子 = 归一化 × 异常伤S × 系数A × 终伤"]
     C --> D1["第一段：一次性纯电击破防直伤包<br/>破防种子 × 歧视 × 护甲/抗性<br/>(固定身体落点, 免疫电异常仍吃直伤)"]
     C --> D2["第二段：强制 1 层普通电击异常<br/>异常种子 = 破防种子 × 异常伤S × 歧视<br/>(异常伤害双吃 S², 吃武器B电击%/持续/歧视)"]
     D2 --> E["以身体落点并入普通电击合并池<br/>(切回身体落点; 后续爆头挂电可切回头部)"]
@@ -160,7 +161,7 @@ flowchart LR
 2. **第二段：由该破防包强制挂上的 1 层“普通电击异常”**（直接进入目标的普通电击合并池，持续 6 秒、0 秒立即首跳、3 米范围放电）。
 
 #### 属性归属规则：全部乘区取自击破武器
-哪怕前面是武器 A 给敌人叠了 10 层磁力，只要最后一击是**武器 B 击破了护盾或超宏防护**，这两段破防电的**全部属性上下文（原生弱点加成 `W`、电击元素加成、异常伤害加成、异常持续时间、歧视加成）全部取自击破武器 B**，与此前挂磁力的武器 A 无关。
+哪怕前面是武器 A 给敌人叠了 10 层磁力，只要最后一击是**武器 B 击破了护盾或超宏防护**，这两段破防电的**全部属性上下文（基础弱点加成 `W`、电击元素加成、异常伤害加成、异常持续时间、歧视加成）全部取自击破武器 B**，与此前挂磁力的武器 A 无关。
 
 #### 4 步结算公式
 
@@ -169,8 +170,8 @@ flowchart LR
   ```text
   Q = 最大护盾或超宏防护 × 0.5% × 破防时磁力层数 N
   ```
-* **第 2 步：原生弱点归一化与目标弱点系数**  
-  根据目标弱点部位系数 `(V, A)`（常规人形头部为 `V = 1.0, A = 2.0`），先用**击破武器的原生弱点加成 `W`** 做一次反向归一化，再乘以第一段异常伤害倍率 `S`、目标系数 `A` 与独立终伤：
+* **第 2 步：基础弱点归一化与目标弱点系数**  
+  根据目标弱点部位系数 `(V, A)`（常规人形头部为 `V = 1.0, A = 2.0`），先用**击破武器的基础弱点加成 `W`** 做一次反向归一化，再乘以第一段异常伤害倍率 `S`、目标系数 `A` 与独立终伤：
   ```text
   归一化源值 = Q ÷ (1 + max(W, 0) × V)
   破防基础种子 = 归一化源值 × 异常伤害倍率 S × 目标弱点系数 A × 独立终伤(如月蚀)
@@ -191,19 +192,19 @@ flowchart LR
 
 ---
 
-### 3. 详解“原生弱点加成 W”：全部 5 个档位与代表武器一览
+### 3. 详解“基础弱点加成 W”：全部 5 个档位与代表武器一览
 
-#### （1）什么是武器的“原生弱点加成 `W`”？
+#### （1）什么是武器的“基础弱点加成 `W`”？
 * **`W` 是每把武器自身固有的隐藏弱点加成属性**，与你装备的爆头伤害 Mod、死首赋能、灵化进化爆头词条**毫无关系**（装备再多爆头伤害词条也不会改变 `W`）。
 * **灵化形态与次要开火模式继承基础武器的 `W`**：例如[托里德](https://wfsim.app/weapons/Torid)与[托里德](https://wfsim.app/weapons/Torid)灵化形态同为 `W = 0.2`，[奏凯](https://wfsim.app/weapons/Laetum)与[奏凯](https://wfsim.app/weapons/Laetum)灵化形态同为 `W = 0.5`，[米特尔](https://wfsim.app/weapons/Miter)与[米特尔](https://wfsim.app/weapons/Miter)灵化形态同为 `W = 1.0`。
 * **为什么 `W` 越低，磁力破防电反而越高？**  
   因为在第 2 步结算中，`W` 处在归一化公式的**分母** `1 + max(W, 0) × V` 上，紧接着再乘以目标代理倍率 `A`。对常规人形敌人（`V = 1, A = 2`），净系数就是 **`2 ÷ (1 + W)`**——因此 `W = 0` 的武器能拿到完整的 `2.00 × Q`，而 `W = 1.0` 的武器被除以 `2` 后又乘回 `2`，只剩 `1.00 × Q`，恰好为 `W = 0` 武器的一半。
 
-#### （2）全游戏武器原生弱点加成 `W` 全部 5 档与代表武器表
+#### （2）全游戏武器基础弱点加成 `W` 全部 5 档与代表武器表
 
-| 原生弱点 `W` | 常规人形净倍率 `2÷(1+W)` | 满 10 层等效最大池值% | 所属武器大类规律 | 官方中文代表武器举例 |
+| 基础弱点 `W` | 常规人形净倍率 `2÷(1+W)` | 满 10 层等效最大池值% | 所属武器大类规律 | 官方中文代表武器举例 |
 | :---: | :---: | :---: | --- | --- |
-| **`0.0`** | **`2.00 × Q`** | **10.00%** | **全部近战武器**、大部分重型枪械与同伴利爪；以及无原生弱点加成的射线、能量波、发射器与投掷/泡泡类枪械 | **近战**：全部近战（如[战刃 Prime](https://wfsim.app/weapons/Glaive_Prime)、[驱魔之刃](https://wfsim.app/weapons/Xoris)、[和谐](https://wfsim.app/weapons/Harmony)、[憎恨](https://wfsim.app/weapons/Hate)、[翁 Prime](https://wfsim.app/weapons/Okina_Prime) 等）<br>**主武器**：[安培克斯](https://wfsim.app/weapons/Amprex)、[伊格尼斯·亡魂](https://wfsim.app/weapons/Ignis_Wraith)、[信条·弧电离子枪](https://wfsim.app/weapons/Tenet_Arca_Plasmor)、[赤毒·食人女魔](https://wfsim.app/weapons/Kuva_Ogris)、[赤毒·征服榴炮](https://wfsim.app/weapons/Kuva_Tonkor)、[信条·典客](https://wfsim.app/weapons/Tenet_Envoy)、[钢刃步枪](https://wfsim.app/weapons/Stahlta)、[祸根 Prime](https://wfsim.app/weapons/Scourge_Prime)<br>**副武器**：[赤毒·努寇微波枪](https://wfsim.app/weapons/Kuva_Nukor)、[原子矿融炮](https://wfsim.app/weapons/Atomos)、[咖玛腕甲枪](https://wfsim.app/weapons/Gammacor) / [枢议·咖玛腕甲枪](https://wfsim.app/weapons/Synoid_Gammacor)、[卡帕压力枪 Prime](https://wfsim.app/weapons/Kompressa_Prime)、[光谱切割器·破坏者](https://wfsim.app/weapons/Spectra_Vandal)、[终幕·脓痘](https://wfsim.app/weapons/Coda_Pox)、[棱晶·安格斯壮](https://wfsim.app/weapons/Prisma_Angstrum)<br>**重型枪械**：[葛拉特勒](https://wfsim.app/weapons/Grattler)、[凯旋将军·破坏者](https://wfsim.app/weapons/Imperator_Vandal)、[赤毒·怒雷](https://wfsim.app/weapons/Kuva_Ayanga)、[黑鸦 Prime](https://wfsim.app/weapons/Corvas_Prime) |
+| **`0.0`** | **`2.00 × Q`** | **10.00%** | **全部近战武器**、大部分重型枪械与同伴利爪；以及无基础弱点加成的射线、能量波、发射器与投掷/泡泡类枪械 | **近战**：全部近战（如[战刃 Prime](https://wfsim.app/weapons/Glaive_Prime)、[驱魔之刃](https://wfsim.app/weapons/Xoris)、[和谐](https://wfsim.app/weapons/Harmony)、[憎恨](https://wfsim.app/weapons/Hate)、[翁 Prime](https://wfsim.app/weapons/Okina_Prime) 等）<br>**主武器**：[安培克斯](https://wfsim.app/weapons/Amprex)、[伊格尼斯·亡魂](https://wfsim.app/weapons/Ignis_Wraith)、[信条·弧电离子枪](https://wfsim.app/weapons/Tenet_Arca_Plasmor)、[赤毒·食人女魔](https://wfsim.app/weapons/Kuva_Ogris)、[赤毒·征服榴炮](https://wfsim.app/weapons/Kuva_Tonkor)、[信条·典客](https://wfsim.app/weapons/Tenet_Envoy)、[钢刃步枪](https://wfsim.app/weapons/Stahlta)、[祸根 Prime](https://wfsim.app/weapons/Scourge_Prime)<br>**副武器**：[赤毒·努寇微波枪](https://wfsim.app/weapons/Kuva_Nukor)、[原子矿融炮](https://wfsim.app/weapons/Atomos)、[咖玛腕甲枪](https://wfsim.app/weapons/Gammacor) / [枢议·咖玛腕甲枪](https://wfsim.app/weapons/Synoid_Gammacor)、[卡帕压力枪 Prime](https://wfsim.app/weapons/Kompressa_Prime)、[光谱切割器·破坏者](https://wfsim.app/weapons/Spectra_Vandal)、[终幕·脓痘](https://wfsim.app/weapons/Coda_Pox)、[棱晶·安格斯壮](https://wfsim.app/weapons/Prisma_Angstrum)<br>**重型枪械**：[葛拉特勒](https://wfsim.app/weapons/Grattler)、[凯旋将军·破坏者](https://wfsim.app/weapons/Imperator_Vandal)、[赤毒·怒雷](https://wfsim.app/weapons/Kuva_Ayanga)、[黑鸦 Prime](https://wfsim.app/weapons/Corvas_Prime) |
 | **`0.2`** | **`1.67 × Q`** | **8.33%** | 绝大多数全自动步枪、霰弹枪、全自动副手、守护武器以及部分射线/爆发武器 | **主武器**：[托里德](https://wfsim.app/weapons/Torid)（含灵化）、[信条·冷冻光束步枪](https://wfsim.app/weapons/Tenet_Glaxion)、[幻离子 Prime](https://wfsim.app/weapons/Phantasma_Prime)、[野猪 Prime](https://wfsim.app/weapons/Boar_Prime)、[斯特朗 Prime](https://wfsim.app/weapons/Strun_Prime)、[逐枭](https://wfsim.app/weapons/Felarx)、[塞多 Prime](https://wfsim.app/weapons/Cedo_Prime)、[赤毒·鳄神](https://wfsim.app/weapons/Kuva_Sobek)、[赤毒·布拉玛](https://wfsim.app/weapons/Kuva_Bramma)、[赤毒·沙皇](https://wfsim.app/weapons/Kuva_Zarr)、[赤毒·邪眼](https://wfsim.app/weapons/Kuva_Chakkhurr)、[布莱顿 Prime](https://wfsim.app/weapons/Braton_Prime)、[螺钉步枪 Prime](https://wfsim.app/weapons/Boltor_Prime)、[月神 Prime](https://wfsim.app/weapons/Soma_Prime)<br>**副武器**：[信条·循环离子枪](https://wfsim.app/weapons/Tenet_Cycron)、[视使之触](https://wfsim.app/weapons/Ocucor)、[盗贼](https://wfsim.app/weapons/Furis)、[毒囊双枪](https://wfsim.app/weapons/Dual_Toxocyst)、[葬铭](https://wfsim.app/weapons/Epitaph) / [葬铭 Prime](https://wfsim.app/weapons/Epitaph_Prime)<br>**守护武器**：[冰凇 Prime](https://wfsim.app/weapons/Verglas_Prime)、[赫尔斯壮](https://wfsim.app/weapons/Helstrum) |
 | **`0.4`** | **`1.43 × Q`** | **7.14%** | **仅 6 把传统狙击步枪** | [守望者](https://wfsim.app/weapons/Vectis) / [守望者 Prime](https://wfsim.app/weapons/Vectis_Prime)、[金工火神](https://wfsim.app/weapons/Vulkar) / [金工火神·亡魂](https://wfsim.app/weapons/Vulkar_Wraith)、[狙击特昂](https://wfsim.app/weapons/Snipetron) / [狙击特昂·破坏者](https://wfsim.app/weapons/Snipetron_Vandal) |
 | **`0.5`** | **`1.33 × Q`** | **6.67%** | 半自动/点射精准步枪、精准手枪、多数飞镖/投掷副手与部分灵化武器 | **主武器**：[凤殁](https://wfsim.app/weapons/Phenmor)、[伯斯顿 Prime](https://wfsim.app/weapons/Burston_Prime)、[拉特昂 Prime](https://wfsim.app/weapons/Latron_Prime)、[席芭莉丝 Prime](https://wfsim.app/weapons/Sybaris_Prime)、[狂鲨 Prime](https://wfsim.app/weapons/Tiberon_Prime)、[楞次弓](https://wfsim.app/weapons/Lenz) / [棱晶·楞次弓](https://wfsim.app/weapons/Prisma_Lenz)、[铁晶磁轨炮](https://wfsim.app/weapons/Ferrox)<br>**副武器**：[奏凯](https://wfsim.app/weapons/Laetum)（含灵化）、[雷克斯 Prime](https://wfsim.app/weapons/Lex_Prime)、[暗杀者 Prime](https://wfsim.app/weapons/Sicarus_Prime)、[丧钟 Prime](https://wfsim.app/weapons/Knell_Prime)、[信条·漫射者](https://wfsim.app/weapons/Tenet_Plinx)、[终幕·异化者](https://wfsim.app/weapons/Coda_Catabolyst)、[阿索代 Prime](https://wfsim.app/weapons/Athodai_Prime)、[魔典](https://wfsim.app/weapons/Grimoire)、[玛瑞火枪](https://wfsim.app/weapons/Marelok)<br>**重型枪械**：[惩戒者](https://wfsim.app/weapons/Mausolon)、[合成燃气炮](https://wfsim.app/weapons/Cyngas) |
@@ -250,11 +251,11 @@ flowchart LR
 ### 实例 2：磁力破防超宏防护全流程手算——从裸卡、电击加成、异常伤双吃（`S²`）到破防后拉头
 
 * **目标**：50 级钢铁之路堕落重型机枪手卓越者（已完全剥甲，最大超宏防护 = **`103,623`**，常规人形 `V = 1.0, A = 2.0`），破防瞬间挂满 **10 层磁力**。
-* **击破武器**：**[奏凯](https://wfsim.app/weapons/Laetum)**（原生弱点加成 **`W = 0.5`**，带 `+80%` 爆头伤害、附带 `+200%` 磁力）。
+* **击破武器**：**[奏凯](https://wfsim.app/weapons/Laetum)**（基础弱点加成 **`W = 0.5`**，带 `+80%` 爆头伤害、附带 `+200%` 磁力）。
 * **逐步演算**：
   1. **第 1 步（基础源值 `Q`）**：  
      `Q = 103,623 × 0.5% × 10 =` **5,181.15**
-  2. **第 2 步（原生弱点归一化，与配卡无关）**：  
+  2. **第 2 步（基础弱点归一化，与配卡无关）**：  
      `归一化源值 = 5,181.15 ÷ (1 + 0.5 × 1.0) =` **3,454.1**
   3. **逐步叠加各乘区后的伤害演变**：
      * **① 无电击、无异常伤、无歧视（基础基准）**：
@@ -279,7 +280,7 @@ flowchart LR
 
 ---
 
-### 实例 3：全部 5 档原生弱点 `W` 击破同一护盾的完整横评算例
+### 实例 3：全部 5 档基础弱点 `W` 击破同一护盾的完整横评算例
 
 #### 场景 A：100 级钢铁之路堕落船员（最大护盾 `19,157`，10 层磁力，常规人形 `V = 1.0, A = 2.0`）
 * **基础源值 `Q`**（5 把武器完全相同）：`19,157 × 0.5% × 10 =` **957.85**
@@ -344,7 +345,7 @@ flowchart LR
 | **结算与刷新模型** | 破防时快照层数；强制电并入电击合并池 | 合并跳伤、各层独立过期不刷新 | 合并跳伤、各层独立过期不刷新 |
 | **吃自身元素 Mod** | 破防电不吃磁力%，**吃击破武器电击%** | **吃** `(1 + 电击%)` | **不吃**（火焰/毒素均不加成） |
 | **吃异常伤害加成** | 破防包吃 1 次，强制电异常**双吃（`S²`）** | 吃 1 次（`S`） | 吃 1 次（`S`） |
-| **原生弱点 `W` 影响** | **反向归一化**：常规人形净系数 `2÷(1+W)`，`W` 越低越高 | 无（只吃正常命中部位与 `L`） | 无（只吃正常命中部位与 `L`） |
+| **基础弱点 `W` 影响** | **反向归一化**：常规人形净系数 `2÷(1+W)`，`W` 越低越高 | 无（只吃正常命中部位与 `L`） | 无（只吃正常命中部位与 `L`） |
 | **二次落点倍率 `L`** | 破防强制电默认落身体；并池后受最新层锚定 | **有**（最新一层决定全池 `L` 与爆头击杀） | **有**（最新一层决定全池 `L` 与爆头击杀） |
 | **范围半径** | 强制电继承电击的 3 米放电 | 固定 **3 米**（邻居保留爆头种子，约 5% 落头） | **3 米起**，每多 1 层 `+0.3 米`（上限 **6 米**） |
 | **宿主死亡后残留** | 随电击规则消失 | 消失 | **毒气云留在原地继续跳完剩余时间** |
@@ -355,9 +356,9 @@ flowchart LR
 ## 七、常见误解与核对
 
 1. **误区：“磁力破防电固定按护盾/超宏的 3%/层 计算，且所有武器破同一个盾伤害相同”**  
-   → **实际机制**：基础系数为 **0.5%/层**，并经过 `÷ (1 + max(W, 0) × V) × A` 的原生弱点归一化与目标弱点系数换算；因此击破武器的**原生弱点加成 `W` 越低，磁力破防电反而越高**（常规人形目标上，全部近战及[赤毒·努寇微波枪](https://wfsim.app/weapons/Kuva_Nukor)等 `W = 0` 武器，整整是[兰卡](https://wfsim.app/weapons/Lanka)/[绝路 Prime](https://wfsim.app/weapons/Rubico_Prime) 等 `W = 1.0` 武器的 2 倍）。
+   → **实际机制**：基础系数为 **0.5%/层**，并经过 `÷ (1 + max(W, 0) × V) × A` 的基础弱点归一化与目标弱点系数换算；因此击破武器的**基础弱点加成 `W` 越低，磁力破防电反而越高**（常规人形目标上，全部近战及[赤毒·努寇微波枪](https://wfsim.app/weapons/Kuva_Nukor)等 `W = 0` 武器，整整是[兰卡](https://wfsim.app/weapons/Lanka)/[绝路 Prime](https://wfsim.app/weapons/Rubico_Prime) 等 `W = 1.0` 武器的 2 倍）。
 2. **误区：“装死首赋能或爆头伤害词条会提高 `W`，反而降低磁力破防电”**  
-   → **实际机制**：`W` 是武器底层固有的原生弱点属性，**与任何爆头伤害 Mod、死首赋能或进化爆头词条无关**；装备爆头伤害不会降低磁力破防电，反而能在破防后补打爆头电时把整池破防电拉上更高的二次落点倍率 `L`。
+   → **实际机制**：`W` 是武器底层固有的基础弱点属性，**与任何爆头伤害 Mod、死首赋能或进化爆头词条无关**；装备爆头伤害不会降低磁力破防电，反而能在破防后补打爆头电时把整池破防电拉上更高的二次落点倍率 `L`。
 3. **误区：“磁力破防电吃挂磁力那把武器的属性，而且吃磁力元素加成”**  
    → **实际机制**：全部属性上下文取自**最后一击击破护盾/超宏防护的那把武器**；破防电击异常不吃 `+磁力%`，而是吃击破武器的 **`+电击%`**、异常持续、歧视与异常伤害。
 4. **误区：“磁力破防电只吃一次异常伤害加成”**  

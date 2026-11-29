@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.05543 | Primed Cryo Rounds, Malignant Force, Hellfire, Galvanized Chamber, Heavy Caliber, Serration, Critical Delay, Vital Sense, Primary Compression | 2026-10-24 05:47 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | alternate | 0.1833 | Primed Cryo Rounds, Malignant Force, Hellfire, Galvanized Chamber, Heavy Caliber, Serration, Critical Delay, Vital Sense, Primary Compression | 2026-10-24 05:47 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- Primary fire uses ray collision; the native projectile's collision width is not simulated.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Scourge

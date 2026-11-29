@@ -21,7 +21,7 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 
 ## Not modelled here
 
-- Native projectile callbacks are bound as evidence; unverified callback timing, scaling and secondary effects are not simulated.
+- Unverified projectile callback timing, scaling and secondary effects are not simulated.
 - The projectile explodes on impact or after 15 m (wiki). This entry treats 15 m as the reach, which stops the direct hit correctly but also stops the explosion, so beyond 15 m it deals nothing here while in game it still explodes.
 - Its guaranteed knockback and ragdoll (wiki) are crowd control, not damage, and are not applied. The number is unaffected.
 - Projectiles bounce off surfaces (wiki); there are no walls here.

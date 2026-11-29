@@ -21,7 +21,7 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 
 ## Not modelled here
 
-- Native projectile callbacks are bound as evidence; unverified callback timing, scaling and secondary effects are not simulated.
+- Unverified projectile callback timing, scaling and secondary effects are not simulated.
 - The arrow also throws appendages that grab enemies within 9 m and drag them in, dealing 90 damage each (module). The engine carries one explosion per attack, so neither the pull nor the damage is counted.
 
 ## In WFSim

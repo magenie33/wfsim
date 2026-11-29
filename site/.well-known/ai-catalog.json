@@ -75,7 +75,7 @@
     },
     {
       "identifier": "urn:air:wfsim.app:doc:mechanics-extra-hits",
-      "displayName": "Extra Hits & Hidden Physical Panels Mechanics Guide",
+      "displayName": "Extra Hits Mechanics & Damage Calculation",
       "type": "text/markdown",
       "url": "https://wfsim.app/mechanics/extra-hits.md",
       "representativeQueries": [

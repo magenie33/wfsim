@@ -21,7 +21,7 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 
 ## Not modelled here
 
-- This attack uses the published beacon or orb component; native launch-packet statistics do not establish the scripted damage sequence.
+- This attack uses the published beacon or orb component rather than deriving its scripted damage sequence from launch statistics.
 - Orbs merge, and a full set collapses into a singularity dealing damage over time in 5 m (module). The engine resolves each shot on its own, so neither is counted; this is most of the weapon, and the number reads well low.
 - The Entropy syndicate effect detonates enemies and restores the wielder's Energy (wiki). It runs on a syndicate meter the sim does not track; it is not counted.
 

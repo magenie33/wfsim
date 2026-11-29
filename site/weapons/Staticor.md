@@ -21,8 +21,8 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 
 ## Not modelled here
 
-- Charge time and the selected projectile use parsed inputs. The native charge-cap multiplier consumer is unverified; damage uses the declared packet without multiplying it by that cap.
-- The parsed fire packet's zero ammo requirement does not establish the state or script's resource debit; the declared ammo convention remains in use.
+- Charge time and the selected projectile use the configured values. Any additional charge-cap multiplier behavior is unverified; damage uses the declared profile without multiplying it by that cap.
+- Ammo consumption details for this attack's special resource debit remain unverified; the declared ammo convention remains in use.
 
 ## In WFSim
 

@@ -30,7 +30,7 @@ In Warframe's elemental system, **Electricity** is a primary element and **Magne
 ```mermaid
 flowchart LR
     A["Weapon Hit Procs Electricity"] --> B["Snapshot Stack Seed S(i) (Base × Crit × Hit Part × Faction × Status Dmg)"]
-    M["Shield / Overguard Breaks under Magnetic"] --> M1["One-Shot Electric Break Packet (Max Pool × 0.5% × Stacks, Native Weakness Norm. × Status Dmg)"]
+    M["Shield / Overguard Breaks under Magnetic"] --> M1["One-Shot Electric Break Packet (Max Pool × 0.5% × Stacks, Base Weakness Norm. × Status Dmg)"]
     M1 --> M2["Forced 1 Stack Ordinary Electricity (Body Landing, 2nd Status Dmg → S²)"]
     B --> P["Target's Single Electricity Merged Pool (1 Tick/s, Independent 6s Timers, No Refresh)"]
     M2 --> P
@@ -105,8 +105,9 @@ When a target holds both body-applied and head-applied Electricity stacks, two r
    * Conversely, apply 10 body Electricity procs, then finish with 1 head Electricity proc → **the entire pool (including all 10 earlier body seeds) switches to head landing (`L = 1 + Headshot Damage%`)**, and a lethal tick **counts as a headshot kill**.
 
 #### (3) How Does the 3 m Arc Hit Neighbors?
-* When a host's head-seeded Electricity arcs to neighbors within 3 m, **the arc carries the host's full headshot seed** (neighbors receive the `5.4×` head-seeded arc).
-* Whether the arc also triggers the second head landing multiplier `L` on a neighbor depends on geometry: in most positions it lands on the neighbor's body (`L = 1.0`), with only ~**5%** of angles landing on the neighbor's head.
+* When a host's head-seeded Electricity (or Gas) pulses to neighbors within radius, **the radial pulse carries the host's full consolidated seed** (neighbors receive the `5.4×` head-seeded damage) without adding a status effect to the neighbor's own debuff list.
+* Whether the pulse also triggers the second head landing multiplier `L` on a neighbor depends on 3D geometry from the host's latest proc part to the neighbor's closest hit part: a head-anchored arc lands on a neighbor's head only from angles where that neighbor's head is closest (roughly ~**5%** in typical animated crowd poses), whereas torso-anchored or Magnetic-break arcs land on non-head body parts (`L = 1.0`) on level ground.
+* Because each pulse is emitted by the host on its own tick, **Electricity arcs vanish the moment the host dies**, whereas **Gas clouds remain anchored at the host's position** and keep pulsing through their remaining duration.
 
 ---
 
@@ -134,7 +135,7 @@ Magnetic (Cold + Electricity) must be calculated in two distinct phases: **befor
 ```mermaid
 flowchart LR
     A["Target Has N Magnetic Stacks (1–10)<br/>+100% to +325% vs. Shields & Overguard"] -->|"Weapon B Breaks Shield or Overguard"| B["Snapshot Stack Count N & Max Pool<br/>Q = Max Pool × 0.5% × N"]
-    B --> C["Native Weakness Norm. × Status Dmg S × Factor A<br/>Norm = Q ÷ (1 + max(W,0) × V)<br/>Break Seed = Norm × S (1st) × A × Final Buff"]
+    B --> C["Base Weakness Norm. × Status Dmg S × Factor A<br/>Norm = Q ÷ (1 + max(W,0) × V)<br/>Break Seed = Norm × S (1st) × A × Final Buff"]
     C --> D1["Stage 1: One-Shot Pure Electric Break Packet<br/>Break Seed × Faction × Armor / Resistances<br/>(Body hit; still deals damage if Electric-immune)"]
     C --> D2["Stage 2: Forced 1 Stack Ordinary Electricity<br/>Proc Seed = Break Seed × S (2nd) × Faction<br/>(S² Status Dmg double-dip; uses Weapon B Elec%/Dur/Faction)"]
     D2 --> E["Joins Ordinary Electricity Pool as Body Hit<br/>(Sets pool to body; a later head Electric proc restores head landing)"]
@@ -160,7 +161,7 @@ The instant a target carrying `N` Magnetic stacks (`1 ≤ N ≤ 10`) has its **S
 2. **Stage 2: Forced 1 Stack of Ordinary Electricity Status** (pushed straight into the target's ordinary Electricity merged pool: 6 s duration, 0 s first tick, 3 m arc).
 
 #### Attribution Rule: All Modifiers Come from the Breaking Weapon
-Even if Weapon A stacked 10 Magnetic procs beforehand, whichever **Weapon B lands the breaking blow** supplies the entire modifier context for both stages — **native weakpoint bonus `W`, Electricity mod%, Status Damage, Status Duration, and Faction multipliers** all come from Weapon B.
+Even if Weapon A stacked 10 Magnetic procs beforehand, whichever **Weapon B lands the breaking blow** supplies the entire modifier context for both stages — **base weakpoint bonus `W`, Electricity mod%, Status Damage, Status Duration, and Faction multipliers** all come from Weapon B.
 
 #### 4-Step Calculation
 
@@ -169,7 +170,7 @@ Even if Weapon A stacked 10 Magnetic procs beforehand, whichever **Weapon B land
   ```text
   Q = Max Shield or Overguard × 0.5% × Magnetic Stacks N
   ```
-* **Step 2: Native Weakness Normalization & Target Weakpoint Factor**  
+* **Step 2: Base Weakness Normalization & Target Weakpoint Factor**  
   Using the target's weakpoint factors `(V, A)` (`V = 1.0, A = 2.0` on standard humanoids), divide `Q` by **`1 + max(W, 0) × V`** using the **breaking weapon's innate weakpoint bonus `W`**, then multiply by Status Damage `S` (1st pass), weakpoint factor `A`, and any final buff:
   ```text
   Normalized Source = Q ÷ (1 + max(W, 0) × V)
@@ -191,7 +192,7 @@ Even if Weapon A stacked 10 Magnetic procs beforehand, whichever **Weapon B land
 
 ---
 
-### 3. Understanding Native Weakpoint Bonus `W`: All 5 Weapon Tiers & Representative Weapons
+### 3. Understanding Base Weakpoint Bonus `W`: All 5 Weapon Tiers & Representative Weapons
 
 #### (1) What Exactly Is the Innate Weakpoint Bonus `W`?
 * **`W` is an innate hidden property built into each weapon's base profile** — completely independent of equipped headshot mods, Deadhead arcanes, or Incarnon headshot evolutions (stacking headshot damage never changes `W`).
@@ -254,7 +255,7 @@ Because the forced Electricity proc from a Magnetic break **always enters the sh
 * **Step-by-Step Calculation**:
   1. **Step 1 (Raw Source `Q`)**:  
      `Q = 103,623 × 0.5% × 10 =` **5,181.15**
-  2. **Step 2 (Native Weakness Normalization — independent of mods)**:  
+  2. **Step 2 (Base Weakness Normalization — independent of mods)**:  
      `Normalized = 5,181.15 ÷ (1 + 0.5 × 1.0) =` **3,454.1**
   3. **Progression as Each Multiplier Is Added**:
      * **① No Electricity mod, no Status Damage, no Faction (baseline)**:
@@ -344,7 +345,7 @@ Full comparison across **3 target classes** and **3 weapon `W` tiers** (all post
 | **Pool & Refresh Model** | Snapshots count on break; forced proc joins Elec pool | Merged tick, independent timers (no refresh) | Merged tick, independent timers (no refresh) |
 | **Elemental Mod Scaling** | Ignores Magnetic%; **scales with breaker's Electricity%** | **Yes** `(1 + Electricity%)` | **No** (ignores Heat & Toxin mods) |
 | **Status Damage Scaling** | Packet 1×, forced Electricity proc **double-dips (`S²`)** | 1× (`S`) | 1× (`S`) |
-| **Native Weakpoint `W`** | **Inverse normalization**: `2÷(1+W)` on humanoids (lower `W` = higher dmg) | None (uses normal hit part & `L`) | None (uses normal hit part & `L`) |
+| **Base Weakpoint `W`** | **Inverse normalization**: `2÷(1+W)` on humanoids (lower `W` = higher dmg) | None (uses normal hit part & `L`) | None (uses normal hit part & `L`) |
 | **2nd Landing Layer `L`** | Forced proc enters as body; anchored by latest Elec stack | **Yes** (latest stack decides whole pool's `L` & HS kill) | **Yes** (latest stack decides whole pool's `L` & HS kill) |
 | **Area Radius** | Forced proc inherits Electricity's 3 m arc | Fixed **3 m** (neighbors keep head seed, ~5% head land) | **3 m base**, `+0.3 m`/stack (max **6 m**) |
 | **Persists After Death** | Vanishes with Electricity host | Vanishes on host death | **Cloud stays in place and finishes ticking** |

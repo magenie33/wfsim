@@ -21,7 +21,7 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 
 ## Not modelled here
 
-- The parsed fire packet's zero ammo requirement does not establish the state or script's resource debit; the declared ammo convention remains in use.
+- Ammo consumption details for this attack's special resource debit remain unverified; the declared ammo convention remains in use.
 
 ## In WFSim
 

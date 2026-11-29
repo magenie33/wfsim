@@ -21,7 +21,7 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 
 ## Not modelled here
 
-- Charge time and the selected projectile use parsed inputs. The native charge-cap multiplier consumer is unverified; damage uses the declared packet without multiplying it by that cap.
+- Charge time and the selected projectile use the configured values. Any additional charge-cap multiplier behavior is unverified; damage uses the declared profile without multiplying it by that cap.
 
 ## In WFSim
 

@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.3418 | Frigid Blast, Toxic Barrage, Incendiary Coat, Blaze, Galvanized Hell, Primed Point Blank, Shotgun Elementalist, Magnetic Strafe, Vigilante Supplies, Primary Crux | 2026-10-24 05:44 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 1.2869 | Frigid Blast, Toxic Barrage, Incendiary Coat, Galvanized Hell, Primed Point Blank, Repeater Clip, Shotgun Elementalist, Magnetic Strafe, Vigilante Supplies, Primary Crux | 2026-10-24 05:44 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- Projectile lifetime and growth are not modelled: the base lifetime is 0.6 s, each enemy hit adds 50% lifetime up to 10 s, and the projectile grows in size. The simulation uses a fixed 2 m width and does not stop the projectile when its lifetime expires.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Steflos

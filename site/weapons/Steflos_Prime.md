@@ -6,10 +6,6 @@ Shotgun · Primary · Mastery Rank 15. 480 base damage (heat 285, impact 195), 1
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=steflos_prime
 
-## Not modelled here
-
-- Projectile lifetime and growth are not modelled: the base lifetime is 0.6 s, each enemy hit adds 50% lifetime up to 10 s, and the projectile grows in size. The simulation uses a fixed 2 m width and does not stop the projectile when its lifetime expires.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Steflos_Prime

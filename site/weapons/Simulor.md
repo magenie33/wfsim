@@ -21,7 +21,7 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 
 ## Not modelled here
 
-- This attack uses the published beacon or orb component; native launch-packet statistics do not establish the scripted damage sequence.
+- This attack uses the published beacon or orb component rather than deriving its scripted damage sequence from launch statistics.
 - Orbs merge: a new orb joining one in the air triggers 'Orb Merging Damage' in 4 m, growing with the number merged (wiki). The engine resolves each shot on its own, so the merge is not counted and the number reads well low for a player stacking orbs.
 
 ## In WFSim
