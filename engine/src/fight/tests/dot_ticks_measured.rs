@@ -180,9 +180,9 @@ fn m100_an_electricity_tick_lands_on_a_part_of_its_own() {
     let crowd = m100_first_ticks(&m100_fixture(e, true, 8), 1, e);
     assert_eq!(crowd[0], Some(234.0));
     for (i, t) in crowd.iter().enumerate().skip(1) {
-        assert!(
-            matches!(t, Some(v) if *v == 130.0 || *v == 234.0),
-            "neighbour {i}: the arc keeps the head seed, 130 or 234 where it lands on a head: {crowd:?}"
+        assert_eq!(
+            *t, Some(130.0),
+            "neighbour {i}: without 3D scene geometry, the arc keeps the 5.4x head seed with 1.0x body landing: {crowd:?}"
         );
     }
 
@@ -232,23 +232,6 @@ fn m100_heat_toxin_and_blast_take_the_hits_part_alone() {
         assert_eq!((body, head), (Some(body_tick), Some(head_tick)), "{dtype:?}");
     }
     assert!(!lands_on_a_part(DamageType::Heat));
-}
-
-/// M100: a neighbour's arc lands on its head 10 times in 189.
-#[test]
-fn m100_an_arc_lands_on_a_neighbours_head_at_the_measured_rate() {
-    let e = DamageType::Electricity;
-    let p = m100_fixture(e, true, 9);
-    let (mut heads, mut all) = (0, 0);
-    for seed in 0..120 {
-        for t in m100_first_ticks(&p, seed, e).into_iter().skip(1).flatten() {
-            all += 1;
-            heads += usize::from(t == 234.0);
-        }
-    }
-    let rate = heads as f64 / all as f64;
-    assert_eq!(all, 120 * 9);
-    assert!((rate - TESLA_HEAD_LANDING_CHANCE).abs() < 0.025, "{heads}/{all}");
 }
 
 #[test]

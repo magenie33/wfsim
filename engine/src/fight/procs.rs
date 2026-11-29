@@ -404,7 +404,6 @@ pub(super) fn drain_area_procs(
     r: &mut RunResult,
     rec: &mut crate::record::Record,
     at_now: f64,
-    arc_landing: &mut Rng,
     status_rng: &mut Rng,
 ) {
     if bodies.len() < 2 {
@@ -448,7 +447,6 @@ pub(super) fn drain_area_procs(
                 + crate::rules::space::BODY_RADIUS_M
                 + if scene_3d.is_some() { 2.0 } else { 1e-9 };
             let origin_3d = scene_3d.map(|s| s.body_part_origin(from, pulse.origin_part));
-            let is_elec = pulse.dtype == DamageType::Electricity;
             for &(centre_gap, j_u32) in near.list_from(from) {
                 if centre_gap > reach_max {
                     break;
@@ -468,21 +466,11 @@ pub(super) fn drain_area_procs(
                 }
                 let (state, dbf, fp, parts) = (&mut here.state, &mut here.debuffs, spec.params, spec.body_parts);
                 let head_part = parts.iter().find(|p| p.is_head);
-                let landing = if let (Some(scene), Some(orig)) = (scene_3d, origin_3d) {
-                    let part_u8 = scene.nearest_part_to(orig, j);
-                    match head_part {
-                        Some(hp) if part_u8 == 1 => ProcLanding::at(pulse.head_landing, hp),
-                        _ => ProcLanding::default(),
+                let landing = match (scene_3d, origin_3d, head_part) {
+                    (Some(scene), Some(orig), Some(hp)) if scene.nearest_part_to(orig, j) == 1 => {
+                        ProcLanding::at(pulse.head_landing, hp)
                     }
-                } else if is_elec && pulse.origin_part == 1 {
-                    match head_part {
-                        Some(hp) if arc_landing.chance(TESLA_HEAD_LANDING_CHANCE) => {
-                            ProcLanding::at(pulse.head_landing, hp)
-                        }
-                        _ => ProcLanding::default(),
-                    }
-                } else {
-                    ProcLanding::default()
+                    _ => ProcLanding::default(),
                 };
                 let f_recip = params.faction_at_time_for(pulse.at, fp);
                 let dmg = pulse.base_damage * f_recip * landing.factor;

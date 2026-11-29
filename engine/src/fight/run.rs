@@ -662,7 +662,7 @@ pub fn run_once_traced(
                 drain_area_procs(
                     &mut me.windows, &mut bodies, me.params, active, &area_near,
                     &mut me.gal, &mut me.arc, &mut r, rec, l.t,
-                    &mut me.d.arc_landing, &mut me.d.status,
+                    &mut me.d.status,
                 );
             }
             // …AND EVERY ENTITY OF THIS SEAT DUE BEFORE IT: a pile whose fuse ran
@@ -830,7 +830,7 @@ pub fn run_once_traced(
                 drain_area_procs(
                     &mut me.windows, &mut bodies, me.params, active, &area_near,
                     &mut me.gal, &mut me.arc, &mut r, rec, t,
-                    &mut d.arc_landing, &mut d.status,
+                    &mut d.status,
                 );
             }
             process_entities(&mut entities, t, &mut turn!(me, active, &mut *d), &mut r, rec, &mut bodies);
@@ -973,7 +973,6 @@ pub fn run_once_traced(
                 &mut r,
                 rec,
                 t,
-                &mut d.arc_landing,
                 &mut d.status,
             );
         }
@@ -1517,7 +1516,6 @@ pub fn run_once_traced(
             &mut r,
             rec,
             end,
-            &mut me.d.arc_landing,
             &mut me.d.status,
         );
     }

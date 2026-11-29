@@ -4124,15 +4124,14 @@ own debuff list. That keeps three rules exact at once:
 
 **Seed retention and 3D nearest-proxy landing.** Both Electricity and Gas
 radial pulses carry the host's consolidated seed (including head seeds). Where a
-pulse lands on a neighbour is resolved from 3D geometry whenever `scene_3d` is
-present: `Scene::body_part_origin` locates the host's latest proc part (`HEAD`,
-`TORSO`, or AABB center for Magnetic break) and `Scene::nearest_part_to` selects
-the neighbour's closest ray-enabled hit proxy. On level ground, a `HEAD`-origin
+pulse lands on a neighbour is resolved deterministically from 3D geometry:
+`Scene::body_part_origin` locates the host's latest proc part (`HEAD`, `TORSO`,
+or AABB center for Magnetic break) and `Scene::nearest_part_to` selects the
+neighbour's closest ray-enabled hit proxy. On level ground, a `HEAD`-origin
 pulse lands on a neighbour's head only from angles where its head proxy is
 closest, while `TORSO` and Magnetic-break origins land on non-head parts (0%
-head landing). Without `scene_3d` (planar arenas), head-origin Electricity arcs
-fall back to the measured `TESLA_HEAD_LANDING_CHANCE` (10/189) while torso
-arcs, Magnetic breaks and planar Gas pulses land on the body.
+head landing). Without `scene_3d`, neighbour pulses use body landing (`1.0x`)
+without any random head-landing fallback.
 
 ### What keeps an area proc affordable
 
