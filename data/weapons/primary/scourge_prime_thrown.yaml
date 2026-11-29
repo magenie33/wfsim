@@ -34,10 +34,6 @@ magazine: 1
 co_behavior: independent
 
 # Source/runtime limits are shared in scourge_inputs.
-unmodeled:
-- reason: projectile_callbacks
-- reason: scourge_throw
-- reason: scourge_field
 
 attack:
   extra_hit_reads: even   # see notes: extra_hit_reads
@@ -55,6 +51,7 @@ attack:
   projectile_speed_mps: 90
   fire_rate: 1.0
   multishot: 1.0
+  takes_multishot: false
   ammo_cost: 1
   crit_chance: 0.10
   crit_multiplier: 2.0

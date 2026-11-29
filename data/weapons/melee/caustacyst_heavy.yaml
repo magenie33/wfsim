@@ -6,12 +6,9 @@ form: heavy
 transform_group: caustacyst
 co_behavior: additive_with_base_damage
 unmodeled:
-- reason: melee_special
-- reason: melee_attack_unmodelled
-  attacks: Corrosive Pool
 - The page's Notes give the wave a 3 m width and 37.5 m maximum travel, while Characteristics gives 5 m and 30 m. This model uses Notes; neither geometry is calibrated.
 - The wave's combo multiplier, doubled heavy critical-chance bonus and Condition Overload use the general heavy-attack rules; these interactions are unmeasured.
-- The corrosive trail's independent damage buckets, rectangular coverage, persistent pool contacts and blindness are not modelled.
+- The corrosive trail's rectangular multi-drop layout and blindness are not modelled; one 1.85 m pool is placed on impact.
 
 attack:
   trigger: melee
@@ -98,6 +95,18 @@ attack:
         start_m: 0
         end_m: 37.5
         reduction: 1
+      lingering:
+        damage:
+          corrosive: 98
+        tick_rate: 1.0
+        duration_seconds: 8.0
+        first_tick_delay_seconds: 0.0
+        radius_m: 1.85
+        crit_chance: 0.0
+        crit_multiplier: 1.0
+        status_chance: 0.5
+        can_crit: false
+        takes_condition_overload: false
       damage_loss_per_body: 0.2
       melee_damage_mods_apply: false
       universal_damage_mods_apply: true

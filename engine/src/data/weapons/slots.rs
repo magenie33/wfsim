@@ -88,8 +88,9 @@ pub fn combo_needs_a_stance(weapon: &str, form: crate::model::FormKind) -> bool 
         && w.fixed_stance.is_none()
         && matches!(form, F::Neutral | F::Forward | F::Block | F::BlockForward)
         && !w.group_entries().find(|s| s.form_kind() == form)
-            .is_some_and(|s| !s.attack.combo_script.is_empty()
-                && s.attack.combo_script.iter().all(|h| h.event_timing.is_some()))
+            .is_some_and(|s| s.attack.keep_own_combo
+                || (!s.attack.combo_script.is_empty()
+                    && s.attack.combo_script.iter().all(|h| h.event_timing.is_some())))
 }
 
 /// The same combo availability rule for simulation, replay and search.
@@ -98,6 +99,9 @@ pub fn combo_error(weapon: &str, form: FormKind, seated: Option<crate::model::St
     let w = spec(weapon)?;
     if w.rules_slot() != "melee" || w.fixed_stance.is_some()
         || !matches!(form, F::Neutral | F::Forward | F::Block | F::BlockForward) { return None; }
+    if w.group_entries().find(|s| s.form_kind() == form).is_some_and(|s| s.attack.keep_own_combo) {
+        return None;
+    }
     if seated.is_some() {
         (!stance_supplies(seated, form)).then_some(STANCE_LACKS_COMBO)
     } else {

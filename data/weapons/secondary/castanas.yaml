@@ -58,26 +58,22 @@ attack:
   crit_multiplier: 1.5
   status_chance: 0.22
   punch_through_m: 0.0
-  # LOCKED, though no `radial:` is here to say so: the mine is a projectile
-  # whose damage is its blast, and *"Projectile AoE weapons ... cannot have
-  # their Punch Through stat modified"* (wiki Punch_Through). The blast is
-  # carried as the shot's own damage, so the shape rule cannot see it.
-  punch_through_mods: false
-  # A GUARANTEED ELECTRICITY PROC — the module's ForcedProcs.
-  forced_procs: [electricity]
-  # A WALL, NOT A RAMP: full damage to the end of it and nothing past.
-  # wiki: "Range: 3.6 m" on this attack.
-  range_m: 3.6
-  falloff:
-    start_m: 0.0
-    end_m: 3.6
-    reduction: 0.4
-  damage: { electricity: 160 }   # total 160
+  max_live_projectiles: 6
+  damage: { impact: 0 }   # total 0
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    radius_m: 3.6
+    falloff_start_m: 0.0
+    falloff_reduction: 0.4
+    crit_chance: 0.08
+    crit_multiplier: 1.5
+    status_chance: 0.22
+    forced_procs: [electricity]
+    takes_multishot: true
+    takes_blast_radius_mods: true
+    damage: { electricity: 160 }   # total 160
 
 unmodeled:
-- reason: projectile_callbacks
-- 'The explosion is the whole weapon, and its radius is not modelled: the mine deals no contact damage, so this entry carries the blast as the shot''s own damage. Against one target, as in this fight and on the boards, the number is exact; against a crowd it reads low.'
-- 'The mines are detonated by hand with the alt-fire, and several can be laid first (wiki). The sim detonates each on landing: the ceiling for one mine. Laying several and detonating them together is not modelled.'
 - Mines stick to surfaces, enemies and allies, and multishot throws them in a very wide horizontal spread (wiki), so on this weapon multishot covers ground rather than adding damage to one target.
 
 source:

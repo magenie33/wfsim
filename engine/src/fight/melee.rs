@@ -389,7 +389,8 @@ pub(super) fn prepare_melee_event(active: &FightParams, apl: &crate::data::apl::
             && apl.pick_rule(&crate::data::apl::Now {
                 can_fire: true, can_alt_fire: false, gauge_pct: 0.0, magazine_pct: 1.0, tennokai: true,
                 battery_would_empty: false, switch_to: None, glaive_in_flight: false,
-                in_base_form: true, can_perfect_reload: false, beacon_needed: false, beacon_sent: false, remaining: &|_| 0.0,
+                in_base_form: true, can_perfect_reload: false, beacon_needed: false, beacon_sent: false,
+                detonate_ready: false, orb_needed: false, orb_active: false, remaining: &|_| 0.0,
             }).is_some_and(|r| r.action == crate::data::apl::Action::Heavy && r.when == crate::data::apl::When::Tennokai);
         let tennokai = flash && (converts || active.spends_combo);
         melee.input = Some(MeleeInputState {
@@ -419,6 +420,33 @@ pub(super) fn animosity_crit(params: &FightParams, melee: &MeleeState, heavy: bo
     }
 }
 
+#[wfsim_gas_macro::metered]
+fn slam_reached_bodies(
+    params: &FightParams,
+    melee: &MeleeState,
+    bodies: &[Body],
+    at: Option<crate::rules::space::Vec2>,
+    radius_m: f64,
+) -> u32 {
+    let origin = at.unwrap_or_else(|| {
+        melee.locomotion_3d.as_ref().map_or(params.player_at, |loc| {
+            crate::rules::space::Vec2::new(loc.pos.0[0], loc.pos.0[2])
+        })
+    });
+    let det = crate::rules::space::Detonation { at: origin, height_m: 0.0 };
+    (0..bodies.len())
+        .filter(|&b| {
+            params.body(b).is_some_and(|spec| {
+                bodies[b].state.health > 0.0
+                    && params.scene_3d.as_ref().map_or_else(
+                        || crate::rules::space::caught_by_blast(det.distance_to(spec.at), radius_m),
+                        |scene| crate::rules::space::within(scene.melee_blast_distance(det, b), radius_m),
+                    )
+            })
+        })
+        .count() as u32
+}
+
 /// WHAT THIS SWING DID TO THE COMBO COUNTER, and what the counter did back.
 ///
 /// GAIN FIRST, THEN SPEND, and the order is the game's: a heavy attack pays
@@ -440,12 +468,15 @@ pub(super) fn after_swing(
     tennokai_kill_mark: u32,
     tennokai_heavy: bool,
     pellets_before: u32,
+    enemies_hit: u32,
     t: f64,
     r: &mut RunResult,
     melee: &mut MeleeState,
     incarnon: &mut IncarnonState,
     ammo: &Ammo,
     arc: &mut ArcRuntime,
+    windows: &mut CardWindows,
+    bespoke: &mut BespokeState,
     bodies: &mut [Body],
 ) {
         let landed = (r.pellets - pellets_before) as f64;
@@ -539,26 +570,48 @@ pub(super) fn after_swing(
         // counter the swing does NOT empty.
         let earns = !(active.spends_combo || tennokai_heavy || melee.detonating);
         let mut gained = 0.0;
-        if landed > 0.0 && earns {
-            // EVERY LANDED INSTANCE IS A HIT OF ITS OWN: its base points take
-            // the gain roll, Additional Combo Count Chance and what is left
-            // of it — `swing_combo_gain`. ENDURING STRIKE adds to that chance
-            // while the target is LIFTED, a status this engine tracks rather
-            // than a state it has to assume.
-            let sig_chance = active
-                .bespoke
-                .as_ref()
-                .and_then(|b| b.signature.as_ref())
-                .filter(|s| s.matches(&params.tenno.id))
-                .map_or(0.0, |s| s.extra_combo_point_chance);
-            let chance_now = active.combo_count_chance
-                + sig_chance
-                + if bodies[0].debuffs.lifted.is_some_and(|e| e > t) {
-                    active.combo_count_chance_on_lifted
-                } else {
-                    0.0
-                };
-            for _ in 0..(landed as u32) {
+        let sig_chance = active
+            .bespoke
+            .as_ref()
+            .and_then(|b| b.signature.as_ref())
+            .filter(|s| s.matches(&params.tenno.id))
+            .map_or(0.0, |s| s.extra_combo_point_chance);
+        let chance_now = active.combo_count_chance
+            + sig_chance
+            + if bodies[0].debuffs.lifted.is_some_and(|e| e > t) {
+                active.combo_count_chance_on_lifted
+            } else {
+                0.0
+            };
+        if let Some(mult) = active.combo_hits_per_enemy.filter(|_| earns) {
+            if enemies_hit > 0 && h.combo_points > 0.0 {
+                for _ in 0..enemies_hit {
+                    gained += swing_combo_gain(
+                        h.combo_points * mult,
+                        h.combo_points_base * mult,
+                        chance_now,
+                        active.combo_gain_chance,
+                        &mut |p| d.spine.chance(p),
+                    );
+                }
+                if let Some((status, per_hit)) = active.combo_count_on_status_hit {
+                    if has_status(&bodies[0].debuffs, status) {
+                        gained += per_hit * f64::from(enemies_hit);
+                    }
+                }
+                melee.combo_points += gained;
+            }
+            if enemies_hit > 0 && gained > 0.0 {
+                melee.combo_expiry = t + active.combo_duration_seconds;
+            }
+        } else if earns && h.multiplier == 0.0 && h.slam_multiplier.is_some() && h.combo_points > 0.0 {
+            let slam_r = active.slam.or(active.radial).map_or(0.0, |r| r.radius_m);
+            let reached = if slam_r > 0.0 {
+                slam_reached_bodies(params, melee, bodies, None, slam_r)
+            } else {
+                0
+            };
+            for _ in 0..reached {
                 gained += swing_combo_gain(
                     h.combo_points,
                     h.combo_points_base,
@@ -567,18 +620,39 @@ pub(super) fn after_swing(
                     &mut |p| d.spine.chance(p),
                 );
             }
-            // SEEING RED — *"5 additional Combos on targets affected by Slash
-            // Status"*, per hit that lands while the aimed body carries a
-            // bleed. A flat grant: the card names no roll for it to take.
-            if let Some((status, per_hit)) = active.combo_count_on_status_hit {
-                if has_status(&bodies[0].debuffs, status) {
-                    gained += per_hit * landed;
-                }
-            }
             melee.combo_points += gained;
-        }
-        if refreshes_combo_timer(landed, earns, gained) {
-            melee.combo_expiry = t + active.combo_duration_seconds;
+            if reached > 0 && gained > 0.0 {
+                melee.combo_expiry = t + active.combo_duration_seconds;
+            }
+        } else {
+            if landed > 0.0 && earns {
+                // EVERY LANDED INSTANCE IS A HIT OF ITS OWN: its base points take
+                // the gain roll, Additional Combo Count Chance and what is left
+                // of it — `swing_combo_gain`. ENDURING STRIKE adds to that chance
+                // while the target is LIFTED, a status this engine tracks rather
+                // than a state it has to assume.
+                for _ in 0..(landed as u32) {
+                    gained += swing_combo_gain(
+                        h.combo_points,
+                        h.combo_points_base,
+                        chance_now,
+                        active.combo_gain_chance,
+                        &mut |p| d.spine.chance(p),
+                    );
+                }
+                // SEEING RED — *"5 additional Combos on targets affected by Slash
+                // Status"*, per hit that lands while the aimed body carries a
+                // bleed. A flat grant: the card names no roll for it to take.
+                if let Some((status, per_hit)) = active.combo_count_on_status_hit {
+                    if has_status(&bodies[0].debuffs, status) {
+                        gained += per_hit * landed;
+                    }
+                }
+                melee.combo_points += gained;
+            }
+            if refreshes_combo_timer(landed, earns, gained) {
+                melee.combo_expiry = t + active.combo_duration_seconds;
+            }
         }
         // …AND A HEAVY SWING EMPTIES IT. `heavy_attack_efficiency` is the
         // share NOT spent — *"40% heavy attack efficiency will change the
@@ -626,8 +700,13 @@ pub(super) fn after_swing(
         // gives a light combo mode any way in at all, since its loop
         // performs no heavy of its own.
         if let Some(cy) = &params.cycle {
-            if let (Arms::HeavyAtCombo(at), Ends::After(window)) = (cy.arms, cy.ends) {
-                if incarnon.in_base_form && (active.spends_combo || tennokai_heavy) && combo_multiplier >= at {
+            if let (Arms::HeavyAtCombo { at, slam_arms }, Ends::After(window)) = (cy.arms, cy.ends) {
+                let is_slam = h.slam_multiplier.is_some()
+                    || active.radial.is_some_and(|r| r.blast_kind == crate::model::BlastKind::Slam);
+                if incarnon.in_base_form
+                    && (active.spends_combo || tennokai_heavy || (slam_arms && is_slam))
+                    && combo_multiplier >= at
+                {
                     incarnon.in_base_form = false;
                     incarnon.incarnon_until = t + window;
                     record_weapon(params, rec, ammo, incarnon);
@@ -650,7 +729,9 @@ pub(super) fn after_swing(
         // same rule the stance points above obey — a swing that SPENDS the
         // counter adds nothing to it — read off the same flag, so the perk
         // and every other earner cannot disagree about what a heavy is.
-        if active.combo_count_on_slam_hit > 0.0 && !(active.spends_combo || tennokai_heavy) {
+        let slam_hit_spec = active.bespoke.as_deref().and_then(|b| b.slam_hit_buff);
+        let earns_slam_combo = active.combo_count_on_slam_hit > 0.0 && !(active.spends_combo || tennokai_heavy);
+        if earns_slam_combo || slam_hit_spec.is_some() {
             let slam_rad = match (h.slam_multiplier, active.slam) {
                 (Some(_), Some(s)) => Some(s),
                 _ => active.radial.filter(|r| {
@@ -658,42 +739,67 @@ pub(super) fn after_swing(
                 }),
             };
             if let Some(rad) = slam_rad {
-                // A SLAM GOES OFF AT THE WIELDER'S OWN FEET — the same
-                // epicentre the explosion itself used, so the count and the
-                // damage agree on who was in it.
-                let det = match melee.locomotion_3d.as_ref() {
-                    Some(loc) => crate::rules::space::Detonation {
-                        at: crate::rules::space::Vec2::new(loc.pos.0[0], loc.pos.0[2]),
-                        height_m: 0.0,
-                    },
-                    None => crate::rules::space::Detonation {
-                        at: params.player_at,
-                        height_m: 0.0,
-                    },
-                };
-                let reached = (0..bodies.len())
-                    .filter(|&b| {
-                        params.body(b).is_some_and(|spec| {
-                            bodies[b].state.health > 0.0
-                                && params.scene_3d.as_ref().map_or_else(
-                                    || crate::rules::space::caught_by_blast(
-                                        det.distance_to(spec.at),
-                                        rad.radius_m,
-                                    ),
-                                    |scene| crate::rules::space::within(
-                                        scene.melee_blast_distance(det, b),
-                                        rad.radius_m,
-                                    ),
-                                )
-                        })
-                    })
-                    .count() as u32;
+                let reached = slam_reached_bodies(params, melee, bodies, None, rad.radius_m);
                 if reached > 0 {
-                    melee.combo_points += active.combo_count_on_slam_hit
-                        * f64::from(reached)
-                        * (1.0 + active.combo_count_chance);
-                    melee.combo_expiry = t + active.combo_duration_seconds;
+                    if earns_slam_combo {
+                        melee.combo_points += active.combo_count_on_slam_hit
+                            * f64::from(reached)
+                            * (1.0 + active.combo_count_chance);
+                        melee.combo_expiry = t + active.combo_duration_seconds;
+                    }
+                    if let Some(sh) = slam_hit_spec {
+                        if t >= bespoke.slam_hit_until {
+                            bespoke.slam_hit_stacks = 0;
+                        }
+                        bespoke.slam_hit_stacks = (bespoke.slam_hit_stacks + reached).min(sh.max_stacks);
+                        bespoke.slam_hit_until = t + sh.duration_seconds;
+                    }
                 }
+            }
+        }
+        if earns {
+            if let Some(sw) = active.shockwave.filter(|sw| sw.combo_per_hit > 0.0) {
+                let fires_sw = if h.slam_multiplier.is_some() {
+                    h.sends_shockwave || sw.all_slams
+                } else {
+                    active.radial.is_some_and(|r| r.blast_kind == crate::model::BlastKind::Slam)
+                };
+                if fires_sw {
+                    let origin = melee.locomotion_3d.as_ref().map_or(params.player_at, |loc| {
+                        crate::rules::space::Vec2::new(loc.pos.0[0], loc.pos.0[2])
+                    });
+                    let mut sw_hits = 0u32;
+                    for ep in sw.epicentres(origin, params.aim_point()) {
+                        sw_hits += slam_reached_bodies(params, melee, bodies, Some(ep), sw.width_m / 2.0);
+                    }
+                    if sw_hits > 0 {
+                        melee.combo_points += sw.combo_per_hit
+                            * f64::from(sw_hits)
+                            * (1.0 + active.combo_count_chance);
+                        melee.combo_expiry = t + active.combo_duration_seconds;
+                    }
+                }
+            }
+        }
+        if let Some(cth) = active.bespoke.as_deref().and_then(|b| b.combo_tier_heat) {
+            let final_points = melee.points_at(active, active.initial_combo, t);
+            let final_tier = melee_combo_multiplier_for(active, final_points).round().max(1.0) as u32;
+            let curse_reset = input_ends && tennokai && active.tennokai.curse_resets_combo && r.kills == tennokai_kill_mark;
+            let heavy_spent = (active.spends_combo || melee.detonating) && !tennokai && final_points < 1e-9;
+            if curse_reset || heavy_spent {
+                windows.combo_heat_stacks = 0;
+                windows.combo_heat_until = f64::NEG_INFINITY;
+                bespoke.last_combo_tier = final_tier;
+            } else {
+                let prev_tier = bespoke.last_combo_tier.max(1);
+                if final_tier > prev_tier {
+                    if t >= windows.combo_heat_until {
+                        windows.combo_heat_stacks = 0;
+                    }
+                    windows.combo_heat_stacks = (windows.combo_heat_stacks + (final_tier - prev_tier)).min(cth.max_stacks);
+                    windows.combo_heat_until = t + cth.duration_seconds;
+                }
+                bespoke.last_combo_tier = final_tier;
             }
         }
 }
@@ -863,14 +969,19 @@ pub(super) fn seconds_to_next_shot(
         }
         None => match active.burst {
             Some(b) if b.count > 1 => {
-                let live = if raw_rate == active.fire_rate { 1.0 } else {
+                let fixed_delay = active.bespoke.as_ref().is_some_and(|bs| bs.fixed_burst_delay);
+                let live = if fixed_delay || raw_rate == active.fire_rate { 1.0 } else {
                     let base = active.unmodded_fire_rate.max(1e-9);
                     (raw_rate / base).max(1.0) / (active.fire_rate / base).max(1.0)
                 };
                 let mag_now = if incarnon.in_base_form { incarnon.base_magazine } else { ammo.loaded };
                 let pull_goes_on =
                     !ammo.rounds_this_mag.is_multiple_of(b.count) && can_fire(mag_now, 1.0);
-                if pull_goes_on { b.delay_seconds / live } else { 1.0 / rate }
+                if pull_goes_on {
+                    b.delay_seconds / live
+                } else {
+                    active.refire.interval(rate, active.ammo_cost > 0.0 && !can_fire(mag_now, active.ammo_cost))
+                }
             }
             _ => active.refire.interval(rate, active.ammo_cost > 0.0 && !can_fire(ammo.loaded, active.ammo_cost)),
         },
@@ -915,6 +1026,7 @@ pub(super) fn swing_this_shot(
     buff_stacks: &mut [LiveStacks],
     melee: &mut MeleeState,
     dice_face: u8,
+    pulled_bodies_mask: u64,
     r: &RunResult,
     bodies: &[Body],
 ) -> Swung {
@@ -994,6 +1106,9 @@ pub(super) fn swing_this_shot(
             can_perfect_reload: false,
             beacon_needed: false,
             beacon_sent: false,
+            detonate_ready: false,
+            orb_needed: false,
+            orb_active: false,
             remaining: &|_| 0.0,
         })
         .is_some_and(|r| {
@@ -1015,6 +1130,9 @@ pub(super) fn swing_this_shot(
             can_perfect_reload: false,
             beacon_needed: false,
             beacon_sent: false,
+            detonate_ready: false,
+            orb_needed: false,
+            orb_active: false,
             remaining: &|_| 0.0,
         }));
     let detonates = active.form.is_throw()
@@ -1089,7 +1207,7 @@ pub(super) fn swing_this_shot(
         _ => 0.0,
     };
     let live_melee_range = buff_total(active, crate::model::BuffGrant::MeleeRange, buff_stacks, t) + dice_range;
-    let melee_struck = match &swing {
+    let mut melee_struck = match &swing {
         _ if active.target_preference.is_some() => super::targeting::contact_targets(
             active, bodies, &mut melee.last_contact_target,
             live_melee_range),
@@ -1099,6 +1217,16 @@ pub(super) fn swing_this_shot(
             .melee_struck(h.all_around, live_melee_range),
         _ => Vec::new(),
     };
+    if pulled_bodies_mask != 0 && active.follow_through.is_some() {
+        for (bi, body) in bodies.iter().enumerate().skip(1).take(63) {
+            if (pulled_bodies_mask & (1u64 << bi)) != 0
+                && body.state.health > 0.0
+                && !melee_struck.contains(&bi)
+            {
+                melee_struck.push(bi);
+            }
+        }
+    }
     // WHAT THIS SWING FORCES, split into the two machines that carry it —
     // damage types compete for the proc roll, independent procs never do.
     // Resolved once per swing rather than per pellet: a melee swing is one

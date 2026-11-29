@@ -21,6 +21,7 @@ attack:
   status_chance: 0.31
   punch_through_m: 0.0
   spends_combo: true
+  keep_own_combo: true
   damage:
     impact: 39.4
     slash: 157.6

@@ -6,8 +6,6 @@ inherits: argo_and_vel
 form: heavy_slam
 transform_group: argo_and_vel
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: special_heavy_profile_limits
 
 attack:
   trigger: melee

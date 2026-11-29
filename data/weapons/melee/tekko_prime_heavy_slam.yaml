@@ -7,9 +7,6 @@ inherits: tekko_prime
 form: heavy_slam
 transform_group: tekko_prime
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_passive_unmodelled
-  passive: 'with Atlas, its signature bonus: +6% base Status Chance'
 
 attack:
   trigger: melee

@@ -440,6 +440,7 @@ fn thrown_glaive_spends_tennokai_only_on_detonation_and_pauses_window_in_flight(
         &mut stacks,
         &mut melee,
         0,
+        0,
         &r,
         &[],
     );

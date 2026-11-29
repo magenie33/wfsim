@@ -2,10 +2,46 @@
 //! Continuous fire-rate spooling rules, separate from projectile emission.
 
 #[derive(Debug, Clone, Copy, serde::Deserialize)]
-#[serde(untagged)]
+#[serde(from = "SustainedFireRateSerde")]
 pub enum SustainedFireRate {
     Native(NativeContinuousRate),
     Assumed { start: f64, end: f64, over_shots: f64 },
+}
+
+#[derive(serde::Deserialize)]
+#[serde(untagged)]
+enum SustainedFireRateSerde {
+    Native(NativeContinuousRate),
+    Curved {
+        start: f64,
+        end: f64,
+        over_shots: f64,
+        curve: ContinuousConsumer,
+    },
+    Assumed {
+        start: f64,
+        end: f64,
+        over_shots: f64,
+    },
+}
+
+#[wfsim_gas_macro::metered]
+impl From<SustainedFireRateSerde> for SustainedFireRate {
+    fn from(raw: SustainedFireRateSerde) -> Self {
+        match raw {
+            SustainedFireRateSerde::Native(s) => Self::Native(s),
+            SustainedFireRateSerde::Curved { start, end, over_shots, curve } => {
+                Self::Native(NativeContinuousRate {
+                    native_consumer: curve,
+                    ContinuousFireRateAtten: [start as f32, end as f32],
+                    ContinuousMaxShots: over_shots.round().max(1.0) as u32,
+                })
+            }
+            SustainedFireRateSerde::Assumed { start, end, over_shots } => {
+                Self::Assumed { start, end, over_shots }
+            }
+        }
+    }
 }
 
 #[allow(non_snake_case)]

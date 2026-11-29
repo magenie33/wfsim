@@ -1,0 +1,16 @@
+id: ravenous_wraith
+name: Ravenous Wraith
+rarity: rare
+polarity: zenurik
+# see notes: stance_grants_capacity
+base_drain: 0
+max_rank: 0
+description: "Rending claw attacks of Exalted Shadow."
+
+combos: {}
+
+effects:
+  - kind: out_of_scope
+
+source:
+  url: https://wiki.warframe.com/w/Ravenous_Wraith

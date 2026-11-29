@@ -33,6 +33,17 @@ reload_seconds: 1.24
 # see notes: condition_overload_no_row
 co_behavior: additive_with_base_damage
 
+bespoke:
+  reload_return:
+    kind: embedded_blast
+    max_embedded: 32
+    blast_damage: 48.0
+    radius_m: 1.5
+    falloff_reduction: 0.5
+    crit_chance: 0.26
+    crit_multiplier: 2.2
+    status_chance: 0.26
+
 attack:
   extra_hit_reads: { impact: 0.25, slash: 0.5, puncture: 0.25 }   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from
@@ -63,8 +74,6 @@ attack:
 
 unmodeled:
 - reason: secondary_return_ammo
-- 'The explosion comes on the reload: rounds lodge in surfaces and explode in 1.5 m when reloading, up to 32 at a time (wiki). The engine''s explosions go off on impact, so the 48 Blast a round is not counted, and against anything that survives a magazine the number reads low by about four fifths.'
-- It uses no ammo pickups and has a reserve of zero (module); reserves are infinite here, so the limit it is built around does not apply.
 
 source:
   url: https://wiki.warframe.com/w/Riot-848

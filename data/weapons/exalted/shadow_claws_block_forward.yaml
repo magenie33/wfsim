@@ -1,0 +1,32 @@
+id: shadow_claws_block_forward
+name: Shadow Claws
+inherits: shadow_claws
+form: block_forward
+transform_group: shadow_claws
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.3
+  crit_multiplier: 2.5
+  status_chance: 0.25
+  punch_through_m: 0.0
+  range_m: 2.2
+  follow_through: 0.6
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.6
+  damage: { impact: 75.0, puncture: 50.0, slash: 125.0 }
+  combo_script:
+    - { multiplier: 2.0, delay_seconds: 0.55, combo_points: 2, combo_points_base: 1 }
+    - { multiplier: 2.0, delay_seconds: 0.55, combo_points: 2, combo_points_base: 1 }
+    - { multiplier: 3.0, delay_seconds: 0.55, combo_points: 3, combo_points_base: 1 }
+source:
+  url: https://wiki.warframe.com/w/Shadow_Claws
+
+# see notes: melee_calibration

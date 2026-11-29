@@ -1,0 +1,70 @@
+id: lizzie
+name: Lizzie
+slot: exalted
+weapon_type: primary
+class: rifle
+form: base
+default_form: true
+transform_group: lizzie
+mod_pools: [primary, rifle, assault_rifle]
+compatibility_tags: [aoe]
+mastery_rank: 0
+max_rank: 30
+no_riven: true
+exalted: true
+summoned_by: exalted_solo
+wielders: [temple]
+accuracy: 100.0
+disposition: 1.2
+polarities: [madurai, madurai, naramon]
+internal_name: /Lotus/Powersuits/Temple/ExaltedGuitar
+weakness_bonus: 0.0
+traits: [tenno, beam]
+noise: alarming
+ammo_type: primary
+ammo_max: 0
+ammo_pickup: 0
+magazine: 100
+reload_seconds: 2.5
+
+battery:
+  regen_per_second: 50.0
+  delay_empty_seconds: 0.5
+  delay_partial_seconds: 0.5
+
+co_behavior: additive_with_base_damage
+beam_ramp_floor: 0.2
+
+attack:
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: held
+  shot_type: hit_scan
+  fire_rate: 12.0
+  multishot: 1.0
+  ammo_cost: 0.5
+  crit_chance: 0.31
+  crit_multiplier: 2.3
+  status_chance: 0.37
+  punch_through_m: 0.0
+  infinite_body_punch_through: true
+  projectile_width_m: 0.3
+  beam:
+    range_m: 20.0
+    damage_radius_m: 2.0
+    radius_takes_multishot: false
+    chain:
+      hops: 0
+      range_m: 0.0
+      damage_per_hop: 0.0
+      origin: radius_targets
+    ramp:
+      rise_seconds: 0.6
+      cooldown_delay_seconds: 0.8
+      cooldown_divisor: 2.0
+      per_target: true
+  damage: { heat: 35.0 }
+
+source:
+  url: https://wiki.warframe.com/w/Lizzie

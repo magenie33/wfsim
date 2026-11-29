@@ -505,6 +505,8 @@ mod one_picture_one_weapon {
         let Some(s) = wfsim_engine::data::weapons::spec(id) else { return id };
         // The client declares the same BeastClaws.png icon for every beast.
         if s.class == "beast_claws" { return "beast_claws"; }
+        if s.riven_family.as_deref() == Some("Vinquibus") { return "vinquibus"; }
+        if matches!(s.group(), "dex_pixia" | "diwata") { return "razorwing"; }
         if let Some(z) = &s.zaw { return &z.strike; }
         match s.kitgun.as_deref().and_then(|k| {
             wfsim_engine::data::weapons::kitguns::chambers().iter().find(|c| c.id == k)

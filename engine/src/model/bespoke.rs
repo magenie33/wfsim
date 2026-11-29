@@ -104,6 +104,38 @@ pub struct SlamCapacitorSpec {
     pub radius_per_stack_m: f64,
 }
 
+/// Kill-charged homing soul projectiles released on a slide attack (Tatsu family).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SoulSwarmSpec {
+    pub max_charges: u32,
+    #[serde(default)]
+    pub signature_max_charges: u32,
+    #[serde(default)]
+    pub signature_warframes: Vec<String>,
+    pub profile: String,
+}
+
+#[wfsim_gas_macro::metered]
+impl SoulSwarmSpec {
+    pub fn cap_for(&self, tenno_id: &str) -> u32 {
+        if self.signature_max_charges > 0 && self.signature_warframes.iter().any(|w| w == tenno_id) {
+            self.signature_max_charges
+        } else {
+            self.max_charges
+        }
+    }
+}
+
+/// Two-stage slide vortex and lift wave with cooldown (Telos Boltace).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StormpathSpec {
+    pub radius_m: f64,
+    pub window_seconds: f64,
+    pub cooldown_seconds: f64,
+}
+
 /// Periodic six-sided roll granted every N landed melee hits (Amanata).
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -125,6 +157,9 @@ pub struct SignatureSpec {
     pub warframes: Vec<String>,
     pub projectile_speed_bonus: f64,
     pub heavy_windup_speed_bonus: f64,
+    pub heavy_attack_efficiency_bonus: f64,
+    pub flat_base_status_chance: f64,
+    pub slam_radial_damage_bonus: f64,
     pub flat_base_magazine: f64,
     pub flat_ammo_max: f64,
     pub ammo_max_bonus: f64,
@@ -246,14 +281,172 @@ impl WeaponStackingBuffSpec {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipChargeSpec {
+    pub base_magazine: f64,
+    pub empty_delay_seconds: f64,
+    pub regen_per_second: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TurretDiscSpec {
+    pub base_magazine: f64,
+    pub base_duration_seconds: f64,
+    pub max_duration_seconds: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SimulorOrbSpec {
+    pub max_stacks: u32,
+    pub max_live_orbs: u32,
+    pub initial_speed_mps: f64,
+    pub drag_per_second: f64,
+    pub unmerged_life_seconds: f64,
+    pub merged_life_seconds: f64,
+    pub merge_magnetic_damage: [f64; 3],
+    pub merge_max_radius_m: f64,
+    pub merge_falloff_reduction: f64,
+    pub vortex_damage: f64,
+    pub vortex_interval_seconds: f64,
+    pub vortex_radius_m: f64,
+    pub detonate_damage: f64,
+    pub detonate_min_radius_m: f64,
+    pub detonate_max_radius_m: f64,
+    pub detonate_falloff_reduction: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MutalistOrbSpec {
+    pub max_stacks: u32,
+    pub initial_speed_mps: f64,
+    pub drag_per_second: f64,
+    pub life_seconds: f64,
+    pub contact_radiation_dps: f64,
+    pub contact_radius_m: f64,
+    pub merge_electricity_damage: f64,
+    pub merge_radius_m: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ShootableCubeSpec {
+    pub damage_multiplier: f64,
+    pub radius_multiplier: f64,
+    pub life_seconds: f64,
+}
+
+/// Slam-hit stacking buff granted per enemy reached by a slam (Pride, Wrath).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SlamHitStackSpec {
+    pub grant: WeaponBuffGrant,
+    pub per_stack: f64,
+    pub max_stacks: u32,
+    pub duration_seconds: f64,
+}
+
+/// Heat elemental mod bonus earned on each combo-tier increase (Tonkkatt).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComboTierHeatSpec {
+    pub heat_per_stack: f64,
+    pub max_stacks: u32,
+    pub duration_seconds: f64,
+}
+
+/// Delayed Toxin corpse explosion rolled per active Toxin stack (Spinnerex).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ToxinDeathBurstSpec {
+    pub mark_window_seconds: f64,
+    pub chance_per_toxin_stack: f64,
+    pub delay_seconds: f64,
+    pub damage: f64,
+    pub radius_m: f64,
+}
+
+/// Viral pod explosions released on thrown-glaive contact and detonation (Pathocyst family).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GlaivePodSpec {
+    pub damage: f64,
+    pub radius_m: f64,
+    pub status_chance: f64,
+    pub on_hit_chance: f64,
+    pub on_detonate_count: u32,
+}
+
+/// Hit-triggered true free-ammo window bypassing the 75% efficiency cap (Magnus Prime family).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FreeAmmoOnHitSpec {
+    pub chance: f64,
+    pub duration_seconds: f64,
+}
+
+/// Weak-point kill Overdrive buff granting fire rate and true free ammo (Athodai family).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct OverdriveSpec {
+    pub fire_rate_bonus: f64,
+    pub duration_seconds: f64,
+    #[serde(default)]
+    pub can_reproc: bool,
+}
+
+/// Returning-ammo recall damage triggered on reload (Cantare, Riot-848).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
+pub enum ReloadReturnSpec {
+    /// Recalls lodged blades with fixed critical chance and grants reload speed on threshold hits.
+    ReturningBlades {
+        forced_crit_chance: f64,
+        buff_hits_required: u32,
+        reload_speed_bonus: f64,
+        buff_duration_seconds: f64,
+    },
+    /// Detonates embedded darts up to `max_embedded` as Blast explosions on reload.
+    EmbeddedBlast {
+        max_embedded: u32,
+        blast_damage: f64,
+        radius_m: f64,
+        falloff_reduction: f64,
+        crit_chance: f64,
+        crit_multiplier: f64,
+        status_chance: f64,
+    },
+}
+
+/// Consecutive-shot damage ramp (Peacemaker GunFu focus ring).
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PeacemakerRampSpec {
+    pub bonus_per_shot: f64,
+    pub max_shots: u32,
+}
+
 /// Weapon-declared bespoke combat mechanics, boxed so ordinary weapons pay one pointer.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct BespokeSpec {
     pub spindown_seconds: f64,
     pub burst_empties_magazine: bool,
+    pub fixed_burst_delay: bool,
+    pub shard_damage_cycle: bool,
     pub radial_random_nonrepeating_primary_proc: bool,
     pub pellet_spool: Option<PelletSpoolSpec>,
+    pub clip_charge: Option<ClipChargeSpec>,
+    pub turret_disc: Option<TurretDiscSpec>,
+    pub simulor_orb: Option<SimulorOrbSpec>,
+    pub mutalist_orb: Option<MutalistOrbSpec>,
+    pub mutalist_passthrough: bool,
+    pub shootable_cube: Option<ShootableCubeSpec>,
+    pub detonates_live_cubes: bool,
+    pub deploys_turret_mode: bool,
     pub perfect_reload: Option<PerfectReloadSpec>,
     pub scoped_combo: Option<ScopedComboSpec>,
     pub beacon_duration_seconds: Option<f64>,
@@ -263,6 +456,7 @@ pub struct BespokeSpec {
     pub combo_points_per_tier: f64,
     pub combo_max_multiplier: f64,
     pub slash_duration_multiplier: f64,
+    pub sentient_damage_bonus: f64,
     pub aimed_headshot_crit_chance_bonus: f64,
     pub hip_ammo_efficiency_bonus: f64,
     pub clip_explosion_bonus_per_round: f64,
@@ -276,6 +470,16 @@ pub struct BespokeSpec {
     pub vendetta: Option<VendettaSpec>,
     pub heavy_kill_speed: Option<HeavyKillSpeedSpec>,
     pub slam_capacitor: Option<SlamCapacitorSpec>,
+    pub soul_swarm: Option<SoulSwarmSpec>,
+    pub stormpath: Option<StormpathSpec>,
+    pub slam_hit_buff: Option<SlamHitStackSpec>,
+    pub combo_tier_heat: Option<ComboTierHeatSpec>,
+    pub toxin_death_burst: Option<ToxinDeathBurstSpec>,
+    pub glaive_pods: Option<GlaivePodSpec>,
+    pub free_ammo_on_hit: Option<FreeAmmoOnHitSpec>,
+    pub overdrive_on_weakpoint_kill: Option<OverdriveSpec>,
+    pub reload_return: Option<ReloadReturnSpec>,
+    pub peacemaker_ramp: Option<PeacemakerRampSpec>,
     pub dice_roll: Option<DiceRollSpec>,
     pub signature: Option<SignatureSpec>,
     pub stacking_buffs: Vec<WeaponStackingBuffSpec>,

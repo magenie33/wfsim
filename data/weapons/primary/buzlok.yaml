@@ -2,10 +2,9 @@ id: buzlok
 name: Buzlok
 slot: primary
 weapon_type: primary
-# A HOMING RIFLE WHOSE ALTERNATE FIRE IS A TRACER, not a weapon: three damage,
-# and it makes every following round home on what it stuck to AND grants +50%
-# ABSOLUTE critical chance for twenty seconds. That buff is most of the weapon
-# and it is not modelled — see the admission.
+# A HOMING RIFLE WHOSE ALTERNATE FIRE IS A TRACER: three Puncture damage,
+# marking the target so primary rounds gain +50% flat critical chance for
+# twenty seconds.
 class: rifle
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)

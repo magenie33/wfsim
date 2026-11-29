@@ -32,10 +32,6 @@ valence:
 
 co_behavior: additive_with_base_damage
 
-unmodeled:
-- reason: melee_own_combo_unmodelled
-  combos: heavy slam and slam attack
-
 attack:
   trigger: melee
   shot_type: hit_scan

@@ -36,7 +36,6 @@ attack:
   damage: { impact: 56, puncture: 168, slash: 56 }   # total 280
 
 unmodeled:
-- reason: ammo_runtime
 - The charge is automatic and need not be held (wiki), as in the sim.
 
 source:

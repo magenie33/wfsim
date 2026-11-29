@@ -6,8 +6,6 @@ inherits: corufell
 form: block_forward
 transform_group: corufell
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: corufell_light_tennokai
 
 attack:
   trigger: melee

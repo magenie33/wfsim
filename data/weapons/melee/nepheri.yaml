@@ -27,12 +27,6 @@ combo_duration_seconds: 5.0
 
 co_behavior: additive_with_base_damage
 
-unmodeled:
-- reason: melee_attack_unmodelled
-  attacks: Fireballs
-- reason: melee_own_combo_unmodelled
-  combos: neutral combo
-
 attack:
   trigger: melee
   shot_type: hit_scan
@@ -65,9 +59,105 @@ attack:
     forced_procs:
     - impact
     takes_multishot: false
+  keep_own_combo: true
   combo_script:
-    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/ArchonDualDaggerPlayerMeleeTree
-    context: CC_GROUND
+    inputs:
+    - actions:
+      - source: /Lotus/Weapons/Archon/Melee/DualDaggers/ArchonDualDaggerPlayerQuickA
+        animation: /Lotus/Animations/Sentient/Archon/Amar/MeleeComboA_anim.fbx
+        duration_seconds: 0.666667
+        events:
+        - at_seconds: 0.1874000937
+          kind: sweep
+          hand: 0
+          multiplier: 2.0
+          combo_points: 2.0
+        - at_seconds: 0.237240791954
+          kind: sweep
+          hand: 1
+          multiplier: 2.0
+          combo_points: 2.0
+    - actions:
+      - source: /Lotus/Weapons/Archon/Melee/DualDaggers/ArchonDualDaggerPlayerQuickE
+        animation: /Lotus/Animations/Sentient/Archon/Amar/MeleeComboE_anim.fbx
+        duration_seconds: 2.066667
+        events:
+        - at_seconds: 0.173046363777
+          kind: sweep
+          hand: 0
+          multiplier: 2.0
+          combo_points: 2.0
+          forced_procs:
+          - impact
+          - slash
+        - at_seconds: 0.173046363777
+          kind: sweep
+          hand: 1
+          multiplier: 2.0
+          combo_points: 2.0
+          forced_procs:
+          - impact
+          - slash
+        - at_seconds: 0.843601090065
+          kind: sweep
+          hand: 4
+          multiplier: 1.0
+          combo_points: 1.0
+        - at_seconds: 0.877592
+          kind: ranged
+          profile: fireball
+          multiplier: 1.0
+          combo_points: 0
+        - at_seconds: 0.939393130848
+          kind: sweep
+          hand: 4
+          multiplier: 1.0
+          combo_points: 1.0
+        - at_seconds: 0.998107
+          kind: ranged
+          profile: fireball
+          multiplier: 1.0
+          combo_points: 0
+        - at_seconds: 1.106260019762
+          kind: sweep
+          hand: 4
+          multiplier: 1.0
+          combo_points: 1.0
+        - at_seconds: 1.211323
+          kind: ranged
+          profile: fireball
+          multiplier: 1.0
+          combo_points: 0
+        - at_seconds: 1.399821759111
+          kind: sweep
+          hand: 4
+          multiplier: 1.0
+          combo_points: 1.0
+        - at_seconds: 1.480163
+          kind: ranged
+          profile: fireball
+          multiplier: 1.0
+          combo_points: 0
+  profiles:
+    fireball:
+      trigger: melee
+      shot_type: projectile
+      projectile_speed_mps: 100.0
+      projectile_width_m: 0.72
+      infinite_body_punch_through: true
+      wave_ignore_headshot: true
+      fire_rate: 1.0
+      multishot: 1.0
+      ammo_cost: 0
+      no_magazine: true
+      crit_chance: 0.21
+      crit_multiplier: 2.3
+      status_chance: 0.33
+      punch_through_m: 0.0
+      range_m: 20.0
+      damage:
+        heat: 131
+      combo_script: []
 source:
   url: https://wiki.warframe.com/w/Nepheri
 

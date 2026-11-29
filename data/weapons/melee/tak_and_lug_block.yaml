@@ -5,8 +5,6 @@ inherits: tak_and_lug
 form: block
 transform_group: tak_and_lug
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: special_heavy_profile_limits
 
 attack:
   trigger: melee

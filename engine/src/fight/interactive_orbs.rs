@@ -1,0 +1,979 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! Interactive firearm orbs, shootable cubes, and manual-detonation mines.
+
+use super::*;
+use crate::rules::math::Portable;
+use crate::rules::space::Vec2;
+
+#[derive(Debug, Clone, Copy)]
+pub(super) struct LiveSimulorOrb {
+    pub(super) stacks: u32,
+    pub(super) at: Vec2,
+    pub(super) expires_at: f64,
+    pub(super) vortex_active: bool,
+    pub(super) next_vortex_tick: f64,
+    pub(super) expires_silently: bool,
+    pub(super) compression: bool,
+    pub(super) parts: crate::build::loadout::ResolvedSimulorParts,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub(super) struct LiveMutalistOrb {
+    pub(super) stacks: u32,
+    pub(super) at: Vec2,
+    pub(super) expires_at: f64,
+    pub(super) next_contact_tick: f64,
+    pub(super) accumulated_damage: DamageVector,
+    pub(super) accumulated_mb: f64,
+    pub(super) compression: bool,
+    pub(super) bursting_mass: Option<(f64, f64)>,
+    pub(super) parts: crate::build::loadout::ResolvedMutalistParts,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub(super) struct PlantedMine {
+    pub(super) part: crate::build::loadout::ResolvedRadial,
+    pub(super) at: Vec2,
+    pub(super) compression: bool,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub(super) struct LiveQuantaCube {
+    pub(super) shot_blast: crate::build::loadout::ResolvedRadial,
+    pub(super) at: Vec2,
+    pub(super) expires_at: f64,
+    pub(super) compression: bool,
+}
+
+#[wfsim_gas_macro::metered]
+pub(super) fn drag_stop_position(
+    params: &FightParams,
+    active: &FightParams,
+    initial_speed_mps: f64,
+    drag_per_second: f64,
+) -> (Vec2, f64) {
+    let aim = params.aim_point();
+    let muz = crate::rules::space::muzzle(params.player_at, aim);
+    let gap = muz.distance(aim);
+    let speed_mult = active
+        .projectile_speed_mps
+        .map_or(1.0, |v| v / initial_speed_mps.max(1e-6))
+        .max(0.05);
+    let v0 = initial_speed_mps * speed_mult;
+    let d_stop = v0 / drag_per_second.max(1e-6);
+    let travel = gap.min(d_stop);
+    let ratio = (travel / d_stop.max(1e-6)).clamp(0.0, 0.99);
+    let flight_t = if drag_per_second > 0.0 {
+        -(1.0 - ratio).ln_portable() / drag_per_second
+    } else {
+        travel / v0.max(1e-6)
+    };
+    (muz.toward(aim, travel), flight_t)
+}
+
+#[allow(clippy::too_many_arguments)]
+#[wfsim_gas_macro::metered]
+pub(super) fn settle_area_radial(
+    seat: Seat,
+    w: &mut CardWindows,
+    part: &crate::build::loadout::ResolvedRadial,
+    centre: Vec2,
+    compression: bool,
+    at: f64,
+    ctx: &FieldCtx,
+    bar: &mut BuffBar,
+    enervate: &mut Option<SecondaryEnervate>,
+    gal: &mut GalStacks,
+    arc: &mut ArcRuntime,
+    params: &FightParams,
+    active: &FightParams,
+    r: &mut RunResult,
+    rec: &mut crate::record::Record,
+    d: &mut crate::rules::rng::Draws,
+    bodies: &mut [Body],
+    origin: crate::record::Origin,
+) {
+    let mut area = lingering_of(part, None);
+    area.takes_compression = compression;
+    let mut live_ctx = *ctx;
+    live_ctx.flat_crit = bar.total_contributions().flat_crit_chance
+        + crate::data::abilities::flat_crit_at(&params.abilities_now(), at);
+    live_ctx.direct_hit = false;
+    live_ctx.weakpoint_direct = false;
+    live_ctx.critical_head_direct = false;
+    let body_at = params.body_positions();
+    let (mut hit, mut big_crit) = (false, false);
+    for (b, &pos) in body_at.iter().enumerate() {
+        let (Some(spec), Some(here)) = (params.body(b), bodies.get_mut(b)) else { continue };
+        process_ticks(
+            w,
+            here,
+            gal,
+            arc,
+            at + 1e-9,
+            params,
+            active,
+            r,
+            rec,
+            &mut d.status,
+            spec.params,
+            b,
+        );
+        let distance = pos.distance(centre);
+        if !crate::rules::space::caught_by_blast(distance, area.radius_m) {
+            continue;
+        }
+        let reach = crate::rules::space::blast_reach(distance);
+        let falloff = area.falloff_at(reach);
+        if falloff <= 0.0 {
+            continue;
+        }
+        let outcome = field_tick_seeded(
+            w,
+            seat,
+            &area,
+            falloff,
+            at,
+            &live_ctx,
+            here,
+            b,
+            gal,
+            arc,
+            params,
+            active,
+            r,
+            rec,
+            d,
+            spec.params,
+            origin,
+            None,
+            true,
+            None,
+        );
+        hit = true;
+        big_crit |= outcome.crit_tier >= 2;
+        if outcome.killed {
+            bodies[b].debuffs.on_death(
+                seat,
+                if b == 0 { params.acid_shells } else { None },
+                spec.params,
+            );
+        }
+    }
+    if hit {
+        if let Some(en) = enervate.as_mut() {
+            en.on_event(&Event::Hit(Hit { big_crit, ..Hit::default() }), at, bar);
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+#[wfsim_gas_macro::metered]
+fn settle_area_field_tick(
+    seat: Seat,
+    w: &mut CardWindows,
+    area: &crate::build::loadout::ResolvedLingering,
+    centre: Vec2,
+    at: f64,
+    ctx: &FieldCtx,
+    bar: &mut BuffBar,
+    gal: &mut GalStacks,
+    arc: &mut ArcRuntime,
+    params: &FightParams,
+    active: &FightParams,
+    r: &mut RunResult,
+    rec: &mut crate::record::Record,
+    d: &mut crate::rules::rng::Draws,
+    bodies: &mut [Body],
+) {
+    let mut live_ctx = *ctx;
+    live_ctx.flat_crit = bar.total_contributions().flat_crit_chance
+        + crate::data::abilities::flat_crit_at(&params.abilities_now(), at);
+    live_ctx.direct_hit = false;
+    live_ctx.weakpoint_direct = false;
+    live_ctx.critical_head_direct = false;
+    let body_at = params.body_positions();
+    for (b, &pos) in body_at.iter().enumerate() {
+        let (Some(spec), Some(here)) = (params.body(b), bodies.get_mut(b)) else { continue };
+        process_ticks(
+            w,
+            here,
+            gal,
+            arc,
+            at + 1e-9,
+            params,
+            active,
+            r,
+            rec,
+            &mut d.status,
+            spec.params,
+            b,
+        );
+        let distance = pos.distance(centre);
+        if !crate::rules::space::caught_by_blast(distance, area.radius_m) {
+            continue;
+        }
+        let reach = crate::rules::space::blast_reach(distance);
+        let falloff = area.falloff_at(reach);
+        if falloff <= 0.0 {
+            continue;
+        }
+        let outcome = field_tick_seeded(
+            w,
+            seat,
+            area,
+            falloff,
+            at,
+            &live_ctx,
+            here,
+            b,
+            gal,
+            arc,
+            params,
+            active,
+            r,
+            rec,
+            d,
+            spec.params,
+            crate::record::Origin::Field,
+            None,
+            false,
+            None,
+        );
+        if outcome.killed {
+            bodies[b].debuffs.on_death(
+                seat,
+                if b == 0 { params.acid_shells } else { None },
+                spec.params,
+            );
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+#[wfsim_gas_macro::metered]
+fn detonate_mutalist_orb(
+    orb: LiveMutalistOrb,
+    at: f64,
+    seat: Seat,
+    w: &mut CardWindows,
+    ctx: &FieldCtx,
+    bar: &mut BuffBar,
+    enervate: &mut Option<SecondaryEnervate>,
+    gal: &mut GalStacks,
+    arc: &mut ArcRuntime,
+    params: &FightParams,
+    active: &FightParams,
+    r: &mut RunResult,
+    rec: &mut crate::record::Record,
+    d: &mut crate::rules::rng::Draws,
+    bodies: &mut [Body],
+) {
+    settle_area_radial(
+        seat,
+        w,
+        &orb.parts.expiry,
+        orb.at,
+        orb.compression,
+        at,
+        ctx,
+        bar,
+        enervate,
+        gal,
+        arc,
+        params,
+        active,
+        r,
+        rec,
+        d,
+        bodies,
+        crate::record::Origin::Orb,
+    );
+    if let Some((share, radius_m)) = orb.bursting_mass {
+        if orb.accumulated_damage.total() > 0.0 && share > 0.0 {
+            let bm_rad = crate::build::loadout::ResolvedRadial {
+                critical_inputs: None,
+                delay_seconds: 0.0,
+                blast_kind: crate::model::BlastKind::Contact,
+                damage: orb.accumulated_damage.scale(share),
+                modified_base: orb.accumulated_mb * share,
+                crit_chance: 0.0,
+                crit_damage: 1.0,
+                base_crit_chance: 0.0,
+                base_crit_damage: 1.0,
+                status_chance: 0.0,
+                base_status_chance: 0.0,
+                radius_m,
+                falloff_start_m: 0.0,
+                falloff_reduction: 0.0,
+                forced_procs: crate::rules::damage::ForcedProcs::default(),
+                takes_condition_overload: false,
+                takes_multishot: false,
+                on_direct_hit: true,
+                co_base: crate::model::CoBase::whole_for(crate::model::CoStage::Radial),
+                extra_hit_reads_shift: 0.0,
+                combo_scales: false,
+                fixed_damage: false,
+            };
+            settle_area_radial(
+                seat,
+                w,
+                &bm_rad,
+                orb.at,
+                false,
+                at,
+                ctx,
+                bar,
+                enervate,
+                gal,
+                arc,
+                params,
+                active,
+                r,
+                rec,
+                d,
+                bodies,
+                crate::record::Origin::Orb,
+            );
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+#[wfsim_gas_macro::metered]
+pub(super) fn tick_interactive_orbs(
+    until: f64,
+    seat: Seat,
+    bespoke: &mut BespokeState,
+    w: &mut CardWindows,
+    ctx: &FieldCtx,
+    bar: &mut BuffBar,
+    enervate: &mut Option<SecondaryEnervate>,
+    gal: &mut GalStacks,
+    arc: &mut ArcRuntime,
+    params: &FightParams,
+    active: &FightParams,
+    r: &mut RunResult,
+    rec: &mut crate::record::Record,
+    d: &mut crate::rules::rng::Draws,
+    bodies: &mut [Body],
+) {
+    if bespoke.simulor_orbs.is_empty()
+        && bespoke.mutalist_orbs.is_empty()
+        && bespoke.live_cubes.is_empty()
+    {
+        return;
+    }
+    loop {
+        let mut next_event = f64::INFINITY;
+        for o in &bespoke.simulor_orbs {
+            if o.vortex_active && o.next_vortex_tick < o.expires_at - 1e-9 {
+                next_event = next_event.min(o.next_vortex_tick);
+            }
+            next_event = next_event.min(o.expires_at);
+        }
+        for o in &bespoke.mutalist_orbs {
+            if o.next_contact_tick < o.expires_at - 1e-9 {
+                next_event = next_event.min(o.next_contact_tick);
+            }
+            next_event = next_event.min(o.expires_at);
+        }
+        for c in &bespoke.live_cubes {
+            next_event = next_event.min(c.expires_at);
+        }
+        if next_event > until + 1e-9 || next_event >= params.duration_seconds {
+            break;
+        }
+        let mut progressed = false;
+        let mut i = 0;
+        while i < bespoke.simulor_orbs.len() {
+            if bespoke.simulor_orbs[i].vortex_active
+                && bespoke.simulor_orbs[i].next_vortex_tick <= next_event + 1e-9
+                && bespoke.simulor_orbs[i].next_vortex_tick < bespoke.simulor_orbs[i].expires_at - 1e-9
+            {
+                let orb = bespoke.simulor_orbs[i];
+                let interval = orb.parts.spec.vortex_interval_seconds.max(1e-3);
+                bespoke.simulor_orbs[i].next_vortex_tick += interval;
+                settle_area_field_tick(
+                    seat,
+                    w,
+                    &orb.parts.vortex,
+                    orb.at,
+                    next_event,
+                    ctx,
+                    bar,
+                    gal,
+                    arc,
+                    params,
+                    active,
+                    r,
+                    rec,
+                    d,
+                    bodies,
+                );
+                progressed = true;
+                i += 1;
+            } else if bespoke.simulor_orbs[i].expires_at <= next_event + 1e-9 {
+                let orb = bespoke.simulor_orbs.remove(i);
+                if !orb.expires_silently {
+                    let idx = (orb.stacks.clamp(1, 4) - 1) as usize;
+                    settle_area_radial(
+                        seat,
+                        w,
+                        &orb.parts.detonate[idx],
+                        orb.at,
+                        orb.compression,
+                        next_event,
+                        ctx,
+                        bar,
+                        enervate,
+                        gal,
+                        arc,
+                        params,
+                        active,
+                        r,
+                        rec,
+                        d,
+                        bodies,
+                        crate::record::Origin::Orb,
+                    );
+                }
+                progressed = true;
+            } else {
+                i += 1;
+            }
+        }
+        let mut j = 0;
+        while j < bespoke.mutalist_orbs.len() {
+            if bespoke.mutalist_orbs[j].next_contact_tick <= next_event + 1e-9
+                && bespoke.mutalist_orbs[j].next_contact_tick < bespoke.mutalist_orbs[j].expires_at - 1e-9
+            {
+                let orb = bespoke.mutalist_orbs[j];
+                bespoke.mutalist_orbs[j].next_contact_tick += 1.0;
+                settle_area_field_tick(
+                    seat,
+                    w,
+                    &orb.parts.contact,
+                    orb.at,
+                    next_event,
+                    ctx,
+                    bar,
+                    gal,
+                    arc,
+                    params,
+                    active,
+                    r,
+                    rec,
+                    d,
+                    bodies,
+                );
+                progressed = true;
+                j += 1;
+            } else if bespoke.mutalist_orbs[j].expires_at <= next_event + 1e-9 {
+                let orb = bespoke.mutalist_orbs.remove(j);
+                detonate_mutalist_orb(
+                    orb,
+                    next_event,
+                    seat,
+                    w,
+                    ctx,
+                    bar,
+                    enervate,
+                    gal,
+                    arc,
+                    params,
+                    active,
+                    r,
+                    rec,
+                    d,
+                    bodies,
+                );
+                progressed = true;
+            } else {
+                j += 1;
+            }
+        }
+        let mut k = 0;
+        while k < bespoke.live_cubes.len() {
+            if bespoke.live_cubes[k].expires_at <= next_event + 1e-9 {
+                bespoke.live_cubes.remove(k);
+                progressed = true;
+            } else {
+                k += 1;
+            }
+        }
+        if !progressed {
+            break;
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+#[wfsim_gas_macro::metered]
+pub(super) fn land_simulor_shot(
+    n_pellets: u32,
+    at: f64,
+    orb_pos: Vec2,
+    parts: &crate::build::loadout::ResolvedSimulorParts,
+    seat: Seat,
+    bespoke: &mut BespokeState,
+    w: &mut CardWindows,
+    ctx: &FieldCtx,
+    bar: &mut BuffBar,
+    enervate: &mut Option<SecondaryEnervate>,
+    gal: &mut GalStacks,
+    arc: &mut ArcRuntime,
+    params: &FightParams,
+    active: &FightParams,
+    r: &mut RunResult,
+    rec: &mut crate::record::Record,
+    d: &mut crate::rules::rng::Draws,
+    bodies: &mut [Body],
+) {
+    tick_interactive_orbs(
+        at, seat, bespoke, w, ctx, bar, enervate, gal, arc, params, active, r, rec, d, bodies,
+    );
+    let compression = active.compression_multiplier != 1.0;
+    if let Some((_, vortex_chance)) = active.spontaneous_singularity {
+        for _ in 0..n_pellets {
+            settle_area_radial(
+                seat,
+                w,
+                &parts.spontaneous_impact,
+                orb_pos,
+                compression,
+                at,
+                ctx,
+                bar,
+                enervate,
+                gal,
+                arc,
+                params,
+                active,
+                r,
+                rec,
+                d,
+                bodies,
+                crate::record::Origin::Orb,
+            );
+            if vortex_chance > 0.0 && d.extra.chance(vortex_chance) {
+                bespoke.simulor_orbs.push(LiveSimulorOrb {
+                    stacks: parts.spec.max_stacks,
+                    at: orb_pos,
+                    expires_at: at + 5.0,
+                    vortex_active: true,
+                    next_vortex_tick: at + parts.spec.vortex_interval_seconds,
+                    expires_silently: true,
+                    compression,
+                    parts: *parts,
+                });
+            }
+        }
+        return;
+    }
+    let spec = parts.spec;
+    for _ in 0..n_pellets {
+        if let Some(idx) = bespoke
+            .simulor_orbs
+            .iter()
+            .position(|o| !o.expires_silently && o.stacks < spec.max_stacks)
+        {
+            bespoke.simulor_orbs[idx].stacks += 1;
+            bespoke.simulor_orbs[idx].expires_at = at + spec.merged_life_seconds;
+            let new_stacks = bespoke.simulor_orbs[idx].stacks;
+            let pos = bespoke.simulor_orbs[idx].at;
+            let merge_idx = (new_stacks.clamp(2, 4) - 2) as usize;
+            settle_area_radial(
+                seat,
+                w,
+                &parts.merge[merge_idx],
+                pos,
+                compression,
+                at,
+                ctx,
+                bar,
+                enervate,
+                gal,
+                arc,
+                params,
+                active,
+                r,
+                rec,
+                d,
+                bodies,
+                crate::record::Origin::Orb,
+            );
+            if new_stacks >= spec.max_stacks && !bespoke.simulor_orbs[idx].vortex_active {
+                bespoke.simulor_orbs[idx].vortex_active = true;
+                bespoke.simulor_orbs[idx].next_vortex_tick = at + spec.vortex_interval_seconds;
+            }
+        } else {
+            let live_count = bespoke
+                .simulor_orbs
+                .iter()
+                .filter(|o| !o.expires_silently)
+                .count();
+            if live_count >= spec.max_live_orbs as usize {
+                if let Some(old_pos) = bespoke
+                    .simulor_orbs
+                    .iter()
+                    .position(|o| !o.expires_silently)
+                {
+                    let old = bespoke.simulor_orbs.remove(old_pos);
+                    let det_idx = (old.stacks.clamp(1, 4) - 1) as usize;
+                    settle_area_radial(
+                        seat,
+                        w,
+                        &old.parts.detonate[det_idx],
+                        old.at,
+                        old.compression,
+                        at,
+                        ctx,
+                        bar,
+                        enervate,
+                        gal,
+                        arc,
+                        params,
+                        active,
+                        r,
+                        rec,
+                        d,
+                        bodies,
+                        crate::record::Origin::Orb,
+                    );
+                }
+            }
+            bespoke.simulor_orbs.push(LiveSimulorOrb {
+                stacks: 1,
+                at: orb_pos,
+                expires_at: at + spec.unmerged_life_seconds,
+                vortex_active: false,
+                next_vortex_tick: f64::INFINITY,
+                expires_silently: false,
+                compression,
+                parts: *parts,
+            });
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+#[wfsim_gas_macro::metered]
+pub(super) fn land_mutalist_orb_shot(
+    n_pellets: u32,
+    at: f64,
+    orb_pos: Vec2,
+    parts: &crate::build::loadout::ResolvedMutalistParts,
+    seat: Seat,
+    bespoke: &mut BespokeState,
+    w: &mut CardWindows,
+    ctx: &FieldCtx,
+    bar: &mut BuffBar,
+    enervate: &mut Option<SecondaryEnervate>,
+    gal: &mut GalStacks,
+    arc: &mut ArcRuntime,
+    params: &FightParams,
+    active: &FightParams,
+    r: &mut RunResult,
+    rec: &mut crate::record::Record,
+    d: &mut crate::rules::rng::Draws,
+    bodies: &mut [Body],
+) {
+    tick_interactive_orbs(
+        at, seat, bespoke, w, ctx, bar, enervate, gal, arc, params, active, r, rec, d, bodies,
+    );
+    let compression = active.compression_multiplier != 1.0;
+    let spec = parts.spec;
+    for _ in 0..n_pellets {
+        if let Some(idx) = bespoke
+            .mutalist_orbs
+            .iter()
+            .position(|o| o.stacks < spec.max_stacks)
+        {
+            bespoke.mutalist_orbs[idx].stacks += 1;
+            bespoke.mutalist_orbs[idx].expires_at = at + spec.life_seconds;
+            let pos = bespoke.mutalist_orbs[idx].at;
+            settle_area_radial(
+                seat,
+                w,
+                &parts.merge,
+                pos,
+                compression,
+                at,
+                ctx,
+                bar,
+                enervate,
+                gal,
+                arc,
+                params,
+                active,
+                r,
+                rec,
+                d,
+                bodies,
+                crate::record::Origin::Orb,
+            );
+        } else {
+            bespoke.mutalist_orbs.push(LiveMutalistOrb {
+                stacks: 1,
+                at: orb_pos,
+                expires_at: at + spec.life_seconds,
+                next_contact_tick: at,
+                accumulated_damage: DamageVector::new(),
+                accumulated_mb: 0.0,
+                compression,
+                bursting_mass: active.bursting_mass,
+                parts: *parts,
+            });
+        }
+    }
+    tick_interactive_orbs(
+        at, seat, bespoke, w, ctx, bar, enervate, gal, arc, params, active, r, rec, d, bodies,
+    );
+}
+
+#[allow(clippy::too_many_arguments)]
+#[wfsim_gas_macro::metered]
+pub(super) fn apply_mutalist_passthrough(
+    t: f64,
+    n_pellets: u32,
+    bespoke: &mut BespokeState,
+    direct_pre_snap: &mut DamageVector,
+    qvec: &mut DamageVector,
+    modded_base: &mut f64,
+    flat_crit: &mut f64,
+    passthrough_crit_damage_multiplier: &mut f64,
+) {
+    let mut active_count = 0u32;
+    let mut elec_mult = 0.0f64;
+    for orb in &bespoke.mutalist_orbs {
+        if orb.expires_at > t + 1e-9 {
+            active_count += 1;
+            elec_mult += 1.0 + 2.0 * f64::from(orb.stacks.saturating_sub(1));
+        }
+    }
+    if active_count == 0 {
+        return;
+    }
+    let atten = 0.66_f64.powi_portable(active_count as i32);
+    *direct_pre_snap = direct_pre_snap.scale(atten);
+    *modded_base *= atten;
+    let elec_add = *modded_base * elec_mult;
+    direct_pre_snap.add(DamageType::Electricity, elec_add);
+    *qvec = direct_pre_snap.quantized_against(*modded_base);
+    *flat_crit += 0.25 * f64::from(active_count);
+    *passthrough_crit_damage_multiplier = 1.25;
+
+    let pellets = f64::from(n_pellets.max(1));
+    let share = 1.0 / f64::from(active_count);
+    let passed_vec = qvec.scale(pellets * share);
+    let passed_mb = *modded_base * pellets * share;
+    for orb in &mut bespoke.mutalist_orbs {
+        if orb.expires_at > t + 1e-9 && orb.bursting_mass.is_some() {
+            for (ty, v) in passed_vec.iter_nonzero() {
+                orb.accumulated_damage.add(ty, v);
+            }
+            orb.accumulated_mb += passed_mb;
+        }
+    }
+}
+
+#[wfsim_gas_macro::metered]
+pub(super) fn plant_mines(
+    n_pellets: u32,
+    cap: u32,
+    part: crate::build::loadout::ResolvedRadial,
+    at: Vec2,
+    compression: bool,
+    bespoke: &mut BespokeState,
+) {
+    let cap = cap.max(1) as usize;
+    for _ in 0..n_pellets {
+        if bespoke.live_mines.len() >= cap {
+            bespoke.live_mines.remove(0);
+        }
+        bespoke.live_mines.push(PlantedMine { part, at, compression });
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+#[wfsim_gas_macro::metered]
+pub(super) fn spawn_quanta_cubes(
+    n_pellets: u32,
+    t: f64,
+    sc: crate::model::ShootableCubeSpec,
+    base_rad: crate::build::loadout::ResolvedRadial,
+    compression_keeps: f64,
+    at: Vec2,
+    compression: bool,
+    bespoke: &mut BespokeState,
+) {
+    let uncompressed_r = base_rad.radius_m / compression_keeps.max(1e-6);
+    let radius_lost = uncompressed_r * (1.0 - compression_keeps);
+    let mut shot_blast = base_rad;
+    shot_blast.damage = base_rad.damage.scale(sc.damage_multiplier);
+    shot_blast.modified_base = base_rad.modified_base * sc.damage_multiplier;
+    shot_blast.radius_m = (uncompressed_r * sc.radius_multiplier - radius_lost).max(0.1);
+    shot_blast.falloff_reduction = 0.0;
+    for _ in 0..n_pellets {
+        bespoke.live_cubes.push(LiveQuantaCube {
+            shot_blast,
+            at,
+            expires_at: t + sc.life_seconds,
+            compression,
+        });
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+#[wfsim_gas_macro::metered]
+pub(super) fn detonate_quanta_cubes(
+    at: f64,
+    seat: Seat,
+    bespoke: &mut BespokeState,
+    w: &mut CardWindows,
+    ctx: &FieldCtx,
+    bar: &mut BuffBar,
+    enervate: &mut Option<SecondaryEnervate>,
+    gal: &mut GalStacks,
+    arc: &mut ArcRuntime,
+    params: &FightParams,
+    active: &FightParams,
+    r: &mut RunResult,
+    rec: &mut crate::record::Record,
+    d: &mut crate::rules::rng::Draws,
+    bodies: &mut [Body],
+) {
+    if bespoke.live_cubes.is_empty() {
+        return;
+    }
+    let cubes: Vec<LiveQuantaCube> = bespoke.live_cubes.drain(..).collect();
+    for cube in cubes {
+        if cube.expires_at > at - 1e-9 {
+            settle_area_radial(
+                seat,
+                w,
+                &cube.shot_blast,
+                cube.at,
+                cube.compression,
+                at,
+                ctx,
+                bar,
+                enervate,
+                gal,
+                arc,
+                params,
+                active,
+                r,
+                rec,
+                d,
+                bodies,
+                crate::record::Origin::Orb,
+            );
+        }
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
+#[wfsim_gas_macro::metered]
+pub(super) fn detonate_manual_alt_fire(
+    at: f64,
+    seat: Seat,
+    bespoke: &mut BespokeState,
+    w: &mut CardWindows,
+    ctx: &FieldCtx,
+    bar: &mut BuffBar,
+    enervate: &mut Option<SecondaryEnervate>,
+    gal: &mut GalStacks,
+    arc: &mut ArcRuntime,
+    params: &FightParams,
+    active: &FightParams,
+    r: &mut RunResult,
+    rec: &mut crate::record::Record,
+    d: &mut crate::rules::rng::Draws,
+    bodies: &mut [Body],
+) -> bool {
+    let mut fired = false;
+    if !bespoke.live_mines.is_empty() {
+        let mines: Vec<PlantedMine> = bespoke.live_mines.drain(..).collect();
+        for mine in mines {
+            settle_area_radial(
+                seat,
+                w,
+                &mine.part,
+                mine.at,
+                mine.compression,
+                at,
+                ctx,
+                bar,
+                enervate,
+                gal,
+                arc,
+                params,
+                active,
+                r,
+                rec,
+                d,
+                bodies,
+                crate::record::Origin::Own,
+            );
+            fired = true;
+        }
+    }
+    if !bespoke.simulor_orbs.is_empty() {
+        let mut kept = Vec::new();
+        for orb in bespoke.simulor_orbs.drain(..) {
+            if orb.expires_silently {
+                kept.push(orb);
+            } else {
+                let idx = (orb.stacks.clamp(1, 4) - 1) as usize;
+                settle_area_radial(
+                    seat,
+                    w,
+                    &orb.parts.detonate[idx],
+                    orb.at,
+                    orb.compression,
+                    at,
+                    ctx,
+                    bar,
+                    enervate,
+                    gal,
+                    arc,
+                    params,
+                    active,
+                    r,
+                    rec,
+                    d,
+                    bodies,
+                    crate::record::Origin::Orb,
+                );
+                fired = true;
+            }
+        }
+        bespoke.simulor_orbs = kept;
+    }
+    if !bespoke.mutalist_orbs.is_empty() {
+        let orbs: Vec<LiveMutalistOrb> = bespoke.mutalist_orbs.drain(..).collect();
+        for orb in orbs {
+            detonate_mutalist_orb(
+                orb,
+                at,
+                seat,
+                w,
+                ctx,
+                bar,
+                enervate,
+                gal,
+                arc,
+                params,
+                active,
+                r,
+                rec,
+                d,
+                bodies,
+            );
+            fired = true;
+        }
+    }
+    fired
+}

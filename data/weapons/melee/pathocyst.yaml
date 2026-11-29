@@ -28,6 +28,14 @@ combo_duration_seconds: 5.0
 
 co_behavior: additive_with_base_damage
 
+bespoke:
+  glaive_pods:
+    damage: 47.0
+    radius_m: 2.0
+    status_chance: 0.50
+    on_hit_chance: 0.30
+    on_detonate_count: 2
+
 attack:
   trigger: melee
   shot_type: hit_scan

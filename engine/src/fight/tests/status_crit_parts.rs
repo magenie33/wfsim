@@ -506,6 +506,8 @@ fn the_vigilante_promotion_reaches_an_explosion_too() {
         takes_condition_overload: false,
         takes_multishot: true,
         on_direct_hit: true,
+        combo_scales: true,
+        fixed_damage: false,
         co_base: crate::model::CoBase::whole_for(crate::model::CoStage::Radial),
         extra_hit_reads_shift: 0.0,
     };

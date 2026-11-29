@@ -128,7 +128,13 @@ pub fn resolve_for(
     // the CO base reads it.
     let fight_flat = tenno.bonuses.flat_base_damage.max(0.0);
     let fight_flat_co = tenno.bonuses.flat_base_damage_co.max(0.0);
-    let base = if gated_flat > 0.0 || gated_mag > 0.0 || strength != 1.0 || fight_flat > 0.0 || fight_flat_co > 0.0 {
+    let sig_flat_sc = base
+        .bespoke
+        .as_deref()
+        .and_then(|bs| bs.signature.as_ref())
+        .filter(|s| s.matches(&tenno.id))
+        .map_or(0.0, |s| s.flat_base_status_chance);
+    let base = if gated_flat > 0.0 || gated_mag > 0.0 || strength != 1.0 || fight_flat > 0.0 || fight_flat_co > 0.0 || sig_flat_sc > 0.0 {
         let mut b = base.clone();
         b.scale_base_damage(strength);
         if gated_flat > 0.0 {
@@ -142,6 +148,7 @@ pub fn resolve_for(
         b.add_flat_base_damage(fight_flat_co, fight_flat_co);
         b.add_flat_base_damage(fight_flat, 0.0);
         b.magazine_size += gated_mag;
+        b.base_status_chance += sig_flat_sc;
         owned = b;
         &owned
     } else {
@@ -320,6 +327,14 @@ pub fn resolve_for(
     // from "an augment whose radius happens to be zero".
     let mut acid = AcidShells::default();
     let mut acid_seen = false;
+    let mut flat_blast_radius_m = 0.0f64;
+    let mut radial_sc_bonus = 0.0f64;
+    let mut volatile_variant_instant_barb = false;
+    let mut ss_damage = 0.0f64;
+    let mut ss_vortex_chance = 0.0f64;
+    let mut ss_seen = false;
+    let mut bursting_mass: Option<(f64, f64)> = None;
+    let mut impact_explosion_spec: Option<(f64, f64, f64, f64)> = None;
     // CARRIED, NOT SPENT — the mods that scale off the PLAYER. Folded in
     // `resolve_for`, which has the Tenno, the same way `base.gated` is.
     let mut tenno_scaled: Vec<TennoScaledTerm> = base.tenno_scaled.clone();
@@ -400,6 +415,9 @@ pub fn resolve_for(
     if base.paced_by_casting {
         disabled.push("fire_rate");
     }
+    if !base.takes_multishot {
+        disabled.push("multishot");
+    }
 
     for m in mods {
         // `requires`: a mod whose required weapon trait is absent is INERT here
@@ -462,7 +480,7 @@ pub fn resolve_for(
                 // ON A THROW FORM ALONE: the card sits in the glaive's pool, and
                 // a swing is not a throw.
                 ModEffect::ConsecutiveThrowDamage { per_stack, max_stacks } => {
-                    if base.form.is_throw() {
+                    if base.form.is_throw() || (base.slot == "sentinel" && base.mod_pools.contains(&"glaive")) {
                         consecutive_hit = Some((per_stack, max_stacks, f64::INFINITY));
                         consecutive_hit_direct_only = true;
                     }
@@ -774,11 +792,28 @@ pub fn resolve_for(
                         AcidShellsPart::RadiusM(v) => acid.radius_m += v,
                     }
                 }
+                ModEffect::ImpactExplosion { chance, damage, radius_m, falloff_reduction } => {
+                    impact_explosion_spec = Some((chance, damage, radius_m, falloff_reduction));
+                }
                 ModEffect::GrantsLingering(field) => granted_lingering = Some(field),
                 ModEffect::LingeringAreaFraction(v) => granted_area_fraction = v,
                 ModEffect::MagazineCapacity(v) => mag += v,
                 ModEffect::FlatBaseMagazine(v) => flat_base_magazine += v,
                 ModEffect::BlastRadius(v) => br += v,
+                ModEffect::FlatBlastRadius(v) => flat_blast_radius_m += v,
+                ModEffect::RadialStatusChanceBonus(v) => radial_sc_bonus += v,
+                ModEffect::VolatileVariantInstantBarb => volatile_variant_instant_barb = true,
+                ModEffect::SpontaneousSingularityDamage(v) => {
+                    ss_seen = true;
+                    ss_damage += v;
+                }
+                ModEffect::SpontaneousSingularityVortexChance(v) => {
+                    ss_seen = true;
+                    ss_vortex_chance += v;
+                }
+                ModEffect::BurstingMass { damage_share, radius_m } => {
+                    bursting_mass = Some((damage_share, radius_m));
+                }
                 ModEffect::StatusDuration(v) => sdur += v,
                 // Weak-point effects: conditional on the PART HIT, not on an
                 // uptime — so they are active under EVERY policy and the sim
@@ -926,6 +961,14 @@ pub fn resolve_for(
         }
     }
 
+    if base.group_id == "exalted_blade" && tenno.augments.iter().any(|a| a == "chromatic_blade") {
+        physical_conversion = Some(DamageType::Heat);
+        sc += 3.0 * strength;
+    }
+    if base.group_id == "desert_wind" && tenno.augments.iter().any(|a| a == "reactive_storm") {
+        sc += 2.5 * strength;
+    }
+
     if !base.melee_damage_mods_apply && base.slot == "melee" {
         base_damage = universal_base_damage;
         heavy_damage = 0.0;
@@ -937,6 +980,13 @@ pub fn resolve_for(
 
     if let Some(b) = base.bespoke.as_deref() {
         initial_combo += b.innate_initial_combo;
+        if b.sentient_damage_bonus != 0.0 {
+            if let Some(x) = faction_bonus.iter_mut().find(|(f, _)| *f == Faction::Sentient) {
+                x.1 += b.sentient_damage_bonus;
+            } else {
+                faction_bonus.push((Faction::Sentient, b.sentient_damage_bonus));
+            }
+        }
         if tenno.state.aiming {
             wp_cc += b.aimed_headshot_crit_chance_bonus;
         } else {
@@ -945,6 +995,8 @@ pub fn resolve_for(
         if let Some(sig) = b.signature.as_ref().filter(|s| s.matches(&tenno.id)) {
             flat_base_magazine += sig.flat_base_magazine;
             windup_speed += sig.heavy_windup_speed_bonus;
+            heavy_efficiency += sig.heavy_attack_efficiency_bonus;
+            slam_damage += sig.slam_radial_damage_bonus;
             rl += sig.reload_speed_bonus;
             multishot += sig.multishot_bonus;
             combo_duration_add += sig.combo_duration_seconds;
@@ -1105,6 +1157,7 @@ pub fn resolve_for(
     // cannot have their magazine increased: https://www.warframe.com/en/patch-notes/pc/38-5-0
     let mag_size = if base.gauge_form.is_some_and(|f| !f.single_shot)
         || base.bow_cycle.is_some()
+        || base.bespoke.as_ref().is_some_and(|b| b.clip_charge.is_some())
     {
         base.magazine_size
     } else {
@@ -1125,8 +1178,23 @@ pub fn resolve_for(
     // attack is bigger, so ModifiedBase, the elements and every status payload
     // ride along without a second rule. See
     // `data::weapons::AttackSpec::charge_ammo_per_second`.
-    let charge_scale = match base.charge_ammo_per_second {
-        Some(_) if base.magazine_size > 0.0 => mag_size / base.magazine_size,
+    let clip_charge_modded_magazine = base
+        .bespoke
+        .as_ref()
+        .and_then(|b| b.clip_charge)
+        .map_or(0.0, |cc_spec| {
+            ((cc_spec.base_magazine + flat_base_magazine) * (1.0 + mag))
+                .round()
+                .max(1.0)
+        });
+    let charge_scale = match (
+        base.charge_ammo_per_second,
+        base.bespoke.as_ref().and_then(|b| b.clip_charge),
+    ) {
+        (Some(_), _) if base.magazine_size > 0.0 => mag_size / base.magazine_size,
+        (_, Some(cc_spec)) if cc_spec.base_magazine > 0.0 => {
+            clip_charge_modded_magazine / cc_spec.base_magazine
+        }
         _ => 1.0,
     };
     // ---- PRIMARY COMPRESSION ------------------------------------------
@@ -1159,7 +1227,7 @@ pub fn resolve_for(
         let attack_radius = base
             .radial
             .as_ref()
-            .map(|r| r.radius_m * if r.takes_blast_radius_mods { 1.0 + br } else { 1.0 })
+            .map(|r| (r.radius_m + flat_blast_radius_m) * if r.takes_blast_radius_mods { 1.0 + br } else { 1.0 })
             .or_else(|| base.lingering.as_ref().map(|f| f.radius_m * (1.0 + br)))
             .unwrap_or(0.0);
         let considered = c
@@ -1184,7 +1252,7 @@ pub fn resolve_for(
                      elem_bonus: Option<&mut Vec<(DamageType, f64)>>,
                      base_damage: f64,
                      inject: bool,
-                     piled: f64|
+                     piled: Option<(DamageType, f64)>|
      -> (DamageVector, f64) {
         let mut converted_base;
         let base_vector = if let Some(to) = physical_conversion {
@@ -1283,10 +1351,8 @@ pub fn resolve_for(
         // order; the owner's rule puts it after every element on the weapon,
         // pooling where a mod of its element sits. Unmeasured — MEASUREMENTS
         // §Open. Its DoT share is read per tick (`FightParams::element_at`).
-        if piled > 0.0 {
-            if let Some(e) = tenno.element_per_hit {
-                input.injected.push((e.element, modified_base * piled));
-            }
+        if let Some((e, bonus)) = piled.filter(|(_, b)| *b > 0.0) {
+            input.injected.push((e, modified_base * bonus));
         }
         let mut damage = elements::combine(&physical, &input);
         if let Some(to) = elemental_conversion {
@@ -1304,7 +1370,7 @@ pub fn resolve_for(
         (damage, modified_base)
     };
     let build = |base_vector: &DamageVector, elem_bonus: Option<&mut Vec<(DamageType, f64)>>| {
-        build_in(base_vector, elem_bonus, base_damage, true, 0.0)
+        build_in(base_vector, elem_bonus, base_damage, true, None)
     };
 
     // THE SAME HIT WITH FRENZY DOWN. The injection rides a timed buff, so the
@@ -1313,7 +1379,7 @@ pub fn resolve_for(
     let resting = (!base.injected_elements.is_empty()).then(|| {
         let mut bonus = elem_bonus.clone();
         let (damage, _) =
-            build_in(&base.base_vector.scale(charge_scale), Some(&mut bonus), base_damage, false, 0.0);
+            build_in(&base.base_vector.scale(charge_scale), Some(&mut bonus), base_damage, false, None);
         crate::build::loadout::ResolvedResting {
             damage,
             elem_dot_bonus: bonus.into_iter().map(|(t, v)| (t, 1.0 + v)).collect(),
@@ -1345,7 +1411,7 @@ pub fn resolve_for(
         // is directly proportional to the amount of ammo consumed" — the bomb
         // IS the explosion on this weapon, and the direct hit is the smaller
         // half of it.
-        let (rd, rmb) = build_in(&r.base_vector.scale(charge_scale), None, base_damage, true, 0.0);
+        let (rd, rmb) = build_in(&r.base_vector.scale(charge_scale), None, base_damage, true, None);
         ResolvedRadial {
             critical_inputs: Some(CriticalInputs::selected(r.base_crit_chance, quantize_base_crit_damage(r.base_crit_damage),
                 cc + if r.blast_kind == crate::model::BlastKind::InFlight { cc_heavy_again } else { 0.0 }, cd,
@@ -1390,17 +1456,26 @@ pub fn resolve_for(
             takes_condition_overload: r.takes_condition_overload,
             takes_multishot: r.takes_multishot,
             on_direct_hit: r.on_direct_hit,
+            combo_scales: r.combo_scales,
+            fixed_damage: false,
             co_base: r.co_base_pair(),
             extra_hit_reads_shift: reads_shift(r.extra_hit_reads),
         }
     };
-    let a_resolved = |r: &RadialBase| a_resolved_in(r, base_damage);
+    let a_resolved = |r: &RadialBase| {
+        let bd = if !r.takes_melee_damage_mods && base.slot == "melee" {
+            universal_base_damage
+        } else {
+            base_damage
+        };
+        a_resolved_in(r, bd)
+    };
     // THE PILE AT EVERY COUNT, for the direct hit and the explosion beside it.
     // Every other attack part — bomblets, grenades, a blob, an orb — is on no
     // robotic weapon, and takes none of it.
     let per_hit_element = tenno.element_per_hit.filter(|e| e.max_stacks() > 0).map(|spec| {
         let at = |v: &DamageVector, k: u32| {
-            build_in(&v.scale(charge_scale), None, base_damage, true, spec.bonus(k)).0
+            build_in(&v.scale(charge_scale), None, base_damage, true, Some((spec.element, spec.bonus(k)))).0
         };
         let n = spec.max_stacks();
         crate::build::loadout::ResolvedPerHitElement {
@@ -1408,6 +1483,101 @@ pub fn resolve_for(
             damage: (1..=n).map(|k| at(&base.base_vector, k)).collect(),
             radial: base.radial.as_ref().map_or_else(Vec::new, |r| (1..=n).map(|k| at(&r.base_vector, k)).collect()),
         }
+    });
+    let combo_tier_heat = base.bespoke.as_deref().and_then(|b| b.combo_tier_heat).filter(|c| c.max_stacks > 0).map(|spec| {
+        let at = |v: &DamageVector, k: u32| {
+            build_in(&v.scale(charge_scale), None, base_damage, true, Some((DamageType::Heat, spec.heat_per_stack * f64::from(k)))).0
+        };
+        let n = spec.max_stacks;
+        crate::build::loadout::ResolvedComboTierHeat {
+            spec,
+            damage: (1..=n).map(|k| at(&base.base_vector, k)).collect(),
+            radial: base.radial.as_ref().map_or_else(Vec::new, |r| (1..=n).map(|k| at(&r.base_vector, k)).collect()),
+        }
+    });
+    let glaive_pods = base.bespoke.as_deref().and_then(|b| b.glaive_pods).filter(|_| base.form.is_throw()).map(|gp| {
+        let mut pod_vec = DamageVector::new();
+        pod_vec.add(DamageType::Viral, gp.damage);
+        crate::build::loadout::ResolvedGlaivePods {
+            explosion: ResolvedRadial {
+                damage: pod_vec,
+                modified_base: gp.damage,
+                status_chance: gp.status_chance,
+                base_status_chance: gp.status_chance,
+                crit_damage: 1.0,
+                base_crit_damage: 1.0,
+                radius_m: gp.radius_m,
+                on_direct_hit: true,
+                combo_scales: false,
+                fixed_damage: true,
+                co_base: CoBase::new(gp.damage, gp.damage, CoStage::Radial),
+                ..ResolvedRadial::default()
+            },
+            on_hit_chance: gp.on_hit_chance,
+            on_detonate_count: gp.on_detonate_count,
+        }
+    });
+    let reload_return = base.bespoke.as_deref().and_then(|b| b.reload_return).map(|rr| match rr {
+        crate::model::ReloadReturnSpec::ReturningBlades {
+            forced_crit_chance, buff_hits_required, reload_speed_bonus, buff_duration_seconds,
+        } => crate::build::loadout::ResolvedReloadReturn::ReturningBlades {
+            forced_crit_chance,
+            buff_hits_required,
+            reload_speed_bonus,
+            buff_duration_seconds,
+        },
+        crate::model::ReloadReturnSpec::EmbeddedBlast {
+            max_embedded, blast_damage, radius_m, falloff_reduction, crit_chance, crit_multiplier, status_chance,
+        } => {
+            let mut bv = DamageVector::new();
+            bv.add(DamageType::Blast, blast_damage);
+            let rb = RadialBase {
+                delay_seconds: 0.0,
+                base_vector: bv,
+                base_crit_chance: crit_chance,
+                base_crit_damage: crit_multiplier,
+                base_status_chance: status_chance,
+                blast_kind: crate::model::BlastKind::Contact,
+                radius_m,
+                takes_blast_radius_mods: true,
+                falloff_start_m: 0.0,
+                falloff_reduction,
+                forced_procs: crate::rules::damage::ForcedProcs::default(),
+                takes_condition_overload: false,
+                takes_multishot: false,
+                on_direct_hit: true,
+                combo_scales: false,
+                takes_melee_damage_mods: true,
+                extra_hit_reads: None,
+                co_base: blast_damage,
+            };
+            crate::build::loadout::ResolvedReloadReturn::EmbeddedBlast {
+                max_embedded,
+                explosion: a_resolved(&rb),
+            }
+        }
+    });
+    let impact_explosion = impact_explosion_spec.map(|(chance, dmg, rad_m, falloff)| {
+        let mut bv = DamageVector::new();
+        bv.add(DamageType::Blast, dmg);
+        (
+            chance,
+            ResolvedRadial {
+                damage: bv,
+                modified_base: dmg,
+                crit_damage: 1.0,
+                base_crit_damage: 1.0,
+                radius_m: rad_m * (1.0 + br).max(0.0),
+                falloff_start_m: 0.0,
+                falloff_reduction: falloff,
+                takes_multishot: true,
+                on_direct_hit: true,
+                combo_scales: false,
+                fixed_damage: true,
+                co_base: CoBase::new(dmg, dmg, CoStage::Radial),
+                ..ResolvedRadial::default()
+            },
+        )
     });
     // THE SPECTRAL DAGGER, through every bucket but the base-damage one — see
     // `build_in` — and only on a panel whose Genesis tier makes them.
@@ -1419,12 +1589,30 @@ pub fn resolve_for(
             rules,
         }
     });
-    let radial = base.radial.as_ref().map(&a_resolved).map(|mut r| {
+    let radial = base.radial.as_ref().map(|base_r| {
+        let mut r = a_resolved(base_r);
+        if flat_blast_radius_m != 0.0 {
+            r.radius_m = (base_r.radius_m + flat_blast_radius_m)
+                * if base_r.takes_blast_radius_mods { 1.0 + br } else { 1.0 };
+        }
+        if radial_sc_bonus != 0.0 && !locked_stat("status_chance") {
+            r.status_chance = relative_for(
+                UpgradeType::WEAPON_PROC_CHANCE,
+                base_r.base_status_chance,
+                sc + radial_sc_bonus,
+                base.post_mod_status_chance + post_mod_status_chance,
+            )
+            .max(0.0);
+        }
+        if volatile_variant_instant_barb {
+            r.delay_seconds = 0.0;
+        }
         if r.blast_kind == crate::model::BlastKind::Slam {
             r.radius_m *= SLAM_HEIGHT_RADIUS_SCALE;
         }
         r
     });
+    let impact_radial = base.impact_radial.as_ref().map(&a_resolved);
     // THE BOUNCE EXPLOSION, through the same buckets as the detonation beside it.
     let thrown_bounce = base.thrown_bounce.as_ref().map(|b| {
         let mut explosion = a_resolved(&b.explosion);
@@ -1439,6 +1627,8 @@ pub fn resolve_for(
     // part seen from a different swing, and a combo that ends on one should not
     // read a different Serration from the swing it ends.
     let slam = base.slam.as_ref().map(&a_resolved);
+    let secondary_slam = base.secondary_slam.as_ref().map(&a_resolved);
+    let heavy_radial = base.heavy_radial.as_ref().map(&a_resolved);
     let empty_reload_radial = base.empty_reload_radial.as_ref().map(|r| a_resolved(r));
     // THE BOMBLETS, both halves through the same buckets: they are the weapon's
     // damage arriving in a smaller package, so a Serration the shell reads is a
@@ -1447,6 +1637,8 @@ pub fn resolve_for(
         count: c.count,
         contact: a_resolved(&c.contact),
         blast: a_resolved(&c.blast),
+        contact_co_behavior: c.contact_co_behavior,
+        contact_co_base_fraction: c.contact_co_base_fraction,
     });
     // THE RELOAD GRENADES, the same buckets again — a Serration the beam reads
     // is a Serration the throw reads.
@@ -1536,18 +1728,26 @@ pub fn resolve_for(
             ..f.clone()
         }
     });
-    let lingering = base.lingering.as_ref().or(granted.as_ref()).map(|f| {
-        // …AND A FIELD MAY BE OUTSIDE THOSE BUCKETS, which is a fact about the
-        // field rather than about fields. Nightwatch Napalm's fire takes the
-        // base-damage bucket and nothing else — no element goes near it, and no
-        // status mod moves its 68% — so both flags exist and both default to
-        // the Torid's YES.
+    let a_lingering = |f: &LingeringBase| {
         let (fd, fmb) = if f.elemental_mods_apply {
             build(&f.base_vector, None)
         } else {
             let scaled = f.base_vector.scale(1.0 + base_damage);
             let total = scaled.total();
             (scaled, total)
+        };
+        let turret_scale = if base.bespoke.as_ref().is_some_and(|b| b.turret_disc.is_some()) {
+            let modded_fr = base.refire.modified_rate(base.base_fire_rate, stacking_add(fr, evo_fr_bonus));
+            let modded_ms = relative_for(
+                UpgradeType::WEAPON_FIRE_ITERATIONS,
+                own_multishot,
+                stacking_add(multishot, evo_ms_bonus),
+                0.0,
+            )
+            .max(0.0);
+            (modded_fr / base.base_fire_rate.max(1e-9)) * (modded_ms / own_multishot.max(1e-9))
+        } else {
+            1.0
         };
         ResolvedLingering {
             critical_inputs: f.can_crit.then(|| CriticalInputs::selected(f.base_crit_chance, quantize_base_crit_damage(f.base_crit_damage),
@@ -1556,10 +1756,6 @@ pub fn resolve_for(
             melee_scaling: f.melee_scaling,
             damage: fd,
             modified_base: fmb,
-            // A FIELD THAT CANNOT CRIT TAKES NEITHER BUCKET AND NO FLAT ADD.
-            // Leaving the chance at zero is not enough on its own: the crit
-            // DAMAGE bucket still multiplied a 1.0 up to 2.2, and a post-mod
-            // additive chance would then have something to spend it on.
             crit_chance: if f.can_crit {
                 relative_for(UpgradeType::WEAPON_CRIT_CHANCE, f.base_crit_chance, cc, base.post_mod_crit_chance + post_mod_cc_extra)
             } else {
@@ -1574,7 +1770,9 @@ pub fn resolve_for(
             base_crit_chance: f.base_crit_chance,
             base_crit_damage: quantize_base_crit_damage(f.base_crit_damage),
             base_status_chance: f.base_status_chance,
-            tick_rate: f.tick_rate * if f.melee_scaling.is_some_and(|s| s.tick_rate_from_attack_speed) { (1.0 + fr).max(0.01) } else { 1.0 },
+            tick_rate: f.tick_rate
+                * turret_scale
+                * if f.melee_scaling.is_some_and(|s| s.tick_rate_from_attack_speed) { (1.0 + fr).max(0.01) } else { 1.0 },
             duration_seconds: f.duration_seconds,
             first_tick_delay_seconds: f.first_tick_delay_seconds,
             forced_procs: f.forced_procs,
@@ -1588,8 +1786,143 @@ pub fn resolve_for(
             excludes_live_base_damage: false,
             co_base: None,
             co_status_types: None,
-            takes_compression: false,
+            takes_compression: f.takes_compression,
         }
+    };
+    let lingering = base.lingering.as_ref().or(granted.as_ref()).map(&a_lingering);
+    let simulor_parts = base.bespoke.as_ref().and_then(|b| b.simulor_orb).map(|spec| {
+        let bcc = base.radial.as_ref().map_or(base.base_crit_chance, |r| r.base_crit_chance);
+        let bcd = base.radial.as_ref().map_or(base.base_crit_damage, |r| r.base_crit_damage);
+        let bsc = base.radial.as_ref().map_or(base.base_status_chance, |r| r.base_status_chance);
+        let mk_rad = |dmg: f64, radius: f64, falloff: f64, forced: crate::rules::damage::ForcedProcs| {
+            a_resolved(&RadialBase {
+                delay_seconds: 0.0,
+                base_vector: DamageVector::new().with(DamageType::Magnetic, dmg),
+                base_crit_chance: bcc,
+                base_crit_damage: bcd,
+                base_status_chance: bsc,
+                blast_kind: crate::model::BlastKind::Contact,
+                radius_m: radius,
+                takes_blast_radius_mods: true,
+                falloff_start_m: 0.0,
+                falloff_reduction: falloff,
+                forced_procs: forced,
+                takes_condition_overload: false,
+                takes_multishot: true,
+                extra_hit_reads: None,
+                on_direct_hit: true,
+                co_base: dmg,
+                combo_scales: false,
+                takes_melee_damage_mods: false,
+            })
+        };
+        let merge = [2u32, 3, 4].map(|n| {
+            let idx = (n - 2) as usize;
+            let rad_m = spec.merge_max_radius_m * (f64::from(n) / 4.0).sqrt();
+            mk_rad(
+                spec.merge_magnetic_damage[idx],
+                rad_m,
+                spec.merge_falloff_reduction,
+                crate::rules::damage::ForcedProcs::default(),
+            )
+        });
+        let forced_elec = crate::rules::damage::ForcedProcs::from_types([DamageType::Electricity]);
+        let detonate = [1u32, 2, 3, 4].map(|n| {
+            let frac = f64::from(n - 1) / 3.0;
+            let rad_m = spec.detonate_min_radius_m
+                + (spec.detonate_max_radius_m - spec.detonate_min_radius_m) * frac;
+            mk_rad(spec.detonate_damage, rad_m, spec.detonate_falloff_reduction, forced_elec)
+        });
+        let mut spontaneous_impact = mk_rad(
+            spec.detonate_damage,
+            base.radial.as_ref().map_or(5.0, |r| r.radius_m),
+            spec.detonate_falloff_reduction,
+            crate::rules::damage::ForcedProcs::default(),
+        );
+        if ss_seen && ss_damage != 0.0 {
+            let mult = 1.0 + ss_damage;
+            spontaneous_impact.damage = spontaneous_impact.damage.scale(mult);
+            spontaneous_impact.modified_base *= mult;
+        }
+        let vortex = a_lingering(&LingeringBase {
+            melee_scaling: None,
+            base_vector: DamageVector::new().with(DamageType::Magnetic, spec.vortex_damage),
+            base_crit_chance: bcc,
+            base_crit_damage: bcd,
+            base_status_chance: bsc,
+            tick_rate: 1.0 / spec.vortex_interval_seconds.max(1e-6),
+            duration_seconds: spec.merged_life_seconds,
+            first_tick_delay_seconds: spec.vortex_interval_seconds,
+            forced_procs: crate::rules::damage::ForcedProcs::default(),
+            radius_m: spec.vortex_radius_m,
+            falloff_start_m: 0.0,
+            falloff_reduction: 0.0,
+            stacking: FieldStacking::Stack,
+            takes_condition_overload: false,
+            elemental_mods_apply: true,
+            can_crit: true,
+            status_mods_apply: true,
+            takes_compression: base.compression.is_some(),
+        });
+        Box::new(crate::build::loadout::ResolvedSimulorParts {
+            spec,
+            merge,
+            detonate,
+            spontaneous_impact,
+            vortex,
+        })
+    });
+    let mutalist_parts = base.bespoke.as_ref().and_then(|b| b.mutalist_orb).and_then(|spec| {
+        let expiry = radial?;
+        let bcc = base.radial.as_ref().map_or(0.05, |r| r.base_crit_chance);
+        let bcd = base.radial.as_ref().map_or(1.5, |r| r.base_crit_damage);
+        let bsc = base.radial.as_ref().map_or(0.40, |r| r.base_status_chance);
+        let merge = a_resolved(&RadialBase {
+            delay_seconds: 0.0,
+            base_vector: DamageVector::new().with(DamageType::Electricity, spec.merge_electricity_damage),
+            base_crit_chance: bcc,
+            base_crit_damage: bcd,
+            base_status_chance: bsc,
+            blast_kind: crate::model::BlastKind::Contact,
+            radius_m: spec.merge_radius_m,
+            takes_blast_radius_mods: true,
+            falloff_start_m: 0.0,
+            falloff_reduction: 0.5,
+            forced_procs: crate::rules::damage::ForcedProcs::default(),
+            takes_condition_overload: false,
+            takes_multishot: true,
+            extra_hit_reads: None,
+            on_direct_hit: true,
+            co_base: spec.merge_electricity_damage,
+            combo_scales: false,
+            takes_melee_damage_mods: false,
+        });
+        let contact = a_lingering(&LingeringBase {
+            melee_scaling: None,
+            base_vector: DamageVector::new().with(DamageType::Radiation, spec.contact_radiation_dps),
+            base_crit_chance: 0.0,
+            base_crit_damage: 1.0,
+            base_status_chance: 1.0,
+            tick_rate: 1.0,
+            duration_seconds: spec.life_seconds,
+            first_tick_delay_seconds: 0.0,
+            forced_procs: crate::rules::damage::ForcedProcs::default(),
+            radius_m: spec.contact_radius_m,
+            falloff_start_m: 0.0,
+            falloff_reduction: 0.0,
+            stacking: FieldStacking::Refresh,
+            takes_condition_overload: false,
+            elemental_mods_apply: true,
+            can_crit: false,
+            status_mods_apply: true,
+            takes_compression: false,
+        });
+        Some(Box::new(crate::build::loadout::ResolvedMutalistParts {
+            spec,
+            contact,
+            merge,
+            expiry,
+        }))
     });
 
     // MOD SET bonuses. Every equipped member adds its own share — the set
@@ -1690,9 +2023,10 @@ pub fn resolve_for(
         .radial
         .as_ref()
         .is_some_and(|r| !matches!(r.blast_kind, crate::model::BlastKind::Terminal | crate::model::BlastKind::InFlight));
-    let takes_mods = base
-        .punch_through_mods
-        .unwrap_or(!contact_blast && !beam_radius_locks_pt && base.lingering.is_none());
+    let takes_mods = volatile_variant_instant_barb
+        || base
+            .punch_through_mods
+            .unwrap_or(!contact_blast && !beam_radius_locks_pt && base.lingering.is_none());
     // A CHANCE TO EXPLODE ON A BOUNCE TAKES IT ALL AWAY — the Volatile cards'
     // own *"(Disables Punch Through)"*: a glaive that passed through bodies
     // would never bounce off one.
@@ -1742,8 +2076,8 @@ pub fn resolve_for(
         .and_then(|c| c.iter().find(|(f, _)| *f == "heavy").map(|(_, h)| *h))
         .filter(|h| h.iter().any(|r| r.event_timing.is_some()))
         .filter(|h| h.iter().all(|r| r.event_timing.is_none_or(|e| !matches!(e.kind, crate::model::MeleeEventKind::Throw | crate::model::MeleeEventKind::Ranged))))
-        .filter(|_| melee_heavy.is_none())
-        .filter(|_| !base.combo_script.iter().any(|h| h.event_timing.is_some_and(|e|
+        .filter(|_| melee_heavy.is_none() && !base.keep_own_combo)
+        .filter(|_| !base.combo_script.iter().any(|h| h.profile.is_some() || h.event_timing.is_some_and(|e|
             matches!(e.kind, crate::model::MeleeEventKind::Ranged))))
         .or_else(|| (!base.heavy_script.is_empty()).then_some(base.heavy_script.as_slice()));
     let heavy = stance_heavy.filter(|_| base.tennokai_can_convert).map(|script| {
@@ -1872,18 +2206,29 @@ pub fn resolve_for(
         // same weapon in the same mode is a different sequence of swings under
         // Crushing Ruin and under Shattering Storm. The entry's own script is
         // the UNSTANCED fallback, which is what an empty stance slot gives you.
-        heavy_script: stance_heavy.map_or_else(Vec::new, |h| h.to_vec()),
+        heavy_script: if let Some(mh) = melee_heavy.as_deref() {
+            mh.combo_script.clone()
+        } else {
+            stance_heavy.map_or_else(
+                Vec::new,
+                |h| rewrite_profile_events(h.to_vec(), &base.melee_profiles),
+            )
+        },
         melee_heavy,
         melee_profiles: base.melee_profiles.iter().map(|(id, profile)|
             (id.clone(), resolve_for(profile, mods, policy, tenno))).collect(),
+        combo_hits_per_enemy: base.combo_hits_per_enemy,
         combo_script: {
             let script = mods
                 .iter()
                 .find_map(|m| m.stance)
                 .and_then(|c| c.iter().find(|(f, _)| *f == base.form.id()).map(|(_, h)| h))
-                .filter(|_| !(base.form == crate::model::FormKind::Heavy && base.combo_script.iter().any(|h|
-                    h.profile.is_some() || h.event_timing.is_some_and(|e| matches!(e.kind, crate::model::MeleeEventKind::Ranged)))))
+                .filter(|_| !base.keep_own_combo
+                    && !(base.form == crate::model::FormKind::Heavy
+                        && base.combo_script.iter().any(|h| h.profile.is_some()
+                            || h.event_timing.is_some_and(|e| matches!(e.kind, crate::model::MeleeEventKind::Ranged)))))
                 .map_or_else(|| base.combo_script.clone(), |h| h.to_vec());
+            let script = rewrite_profile_events(script, &base.melee_profiles);
             for (i, h) in script.iter().enumerate() {
                 assert!(h.hit_delay_seconds.is_none_or(|t| t.is_finite() && t >= 0.0 && t <= h.delay_seconds),
                     "melee contact must be inside its animation segment");
@@ -1907,9 +2252,8 @@ pub fn resolve_for(
                     // stance supplied it: *"Each heavy blade stance will trigger
                     // a shockwave on the last hit of the forward block combo"*
                     // (wiki, Tenet Exec) — the form says whether, the script when.
-                    sends_shockwave: base.shockwave.is_some()
-                        && h.slam_multiplier.is_some()
-                        && i == last,
+                    sends_shockwave: base.shockwave.is_some_and(|sw|
+                        h.slam_multiplier.is_some() && (sw.all_slams || i == last)),
                     ..h.clone()
                 })
                 .collect()
@@ -1920,7 +2264,14 @@ pub fn resolve_for(
         // the base and a Genesis scales it.
         follow_through: base
             .follow_through
-            .map(|f| f * (1.0 + base.evo_follow_through_bonus)),
+            .map(|f| {
+                let f = if base.group_id == "vinquibus_melee" && f < 1.0 && mods.iter().any(|m| m.stance.is_some()) {
+                    0.5
+                } else {
+                    f
+                };
+                f * (1.0 + base.evo_follow_through_bonus)
+            }),
         target_preference,
         overguard_damage_bonus,
         melee_radius: base.melee_radius.map(|r| crate::model::MeleeRadius {
@@ -1958,6 +2309,12 @@ pub fn resolve_for(
         // Reflex Coil, 10% of the combo counter will still be consumed"*.
         heavy_attack_efficiency: heavy_efficiency.clamp(0.0, 0.9),
         slam,
+        secondary_slam,
+        heavy_radial,
+        combo_tier_heat,
+        glaive_pods,
+        reload_return,
+        impact_explosion,
         shockwave: base.shockwave,
         // THE HEAVY'S WIND-UP TAKES THE SAME BUCKET the script's does, because
         // it is the same clock: a Tennokai swing is a heavy attack, and the
@@ -2128,7 +2485,11 @@ pub fn resolve_for(
             } else {
                 b.count
             },
-            delay_seconds: b.delay_seconds / (1.0 + fr + evo_fr_bonus).max(1.0),
+            delay_seconds: if base.bespoke.as_ref().is_some_and(|bs| bs.fixed_burst_delay) {
+                b.delay_seconds
+            } else {
+                b.delay_seconds / (1.0 + fr + evo_fr_bonus).max(1.0)
+            },
         }),
         // THE SCOPE'S OWN HEADSHOT BONUS joins this bracket rather than
         // multiplying it — *"These zoom buffs ... generally stack additively
@@ -2305,15 +2666,28 @@ pub fn resolve_for(
         crit_chance_per_tendril: per_tendril_cc,
         crit_chance_per_hit,
         acid_shells: acid_seen.then_some(acid),
+        consume_ammo_only_on_hit: base.consume_ammo_only_on_hit,
+        impact_radial,
+        max_live_projectiles: base.max_live_projectiles,
+        clip_charge_modded_magazine,
+        radial_on_every_pierced_body: volatile_variant_instant_barb,
+        spontaneous_singularity: ss_seen.then_some((ss_damage, ss_vortex_chance)),
+        bursting_mass,
+        simulor_parts,
+        mutalist_parts,
         sc_per_tendril: per_tendril_sc,
         magazine_refill_on_kill: mag_refill,
         syndicate_radial,
         // A BY-ROUND RELOAD IS PAID PER SHELL, so it grows with the modded
         // magazine. `mag_size` is the same number the magazine field above
         // reports, which is what keeps the two from disagreeing.
-        reload_seconds: match base.by_round_reload {
-            Some((start, per, end)) => crate::rules::sim::reload_time(start + per * mag_size + end, rl),
-            None => crate::rules::sim::reload_time(base.base_reload, rl),
+        reload_seconds: match (base.by_round_reload, base.bespoke.as_ref().and_then(|b| b.clip_charge)) {
+            (Some((start, per, end)), _) => crate::rules::sim::reload_time(start + per * mag_size + end, rl),
+            (_, Some(cc_spec)) => {
+                crate::rules::sim::reload_time(cc_spec.empty_delay_seconds, rl)
+                    + clip_charge_modded_magazine / cc_spec.regen_per_second.max(1e-9)
+            }
+            (None, None) => crate::rules::sim::reload_time(base.base_reload, rl),
         },
         reload_bonus: rl,
         reload_from_empty_speed: base.reload_from_empty_speed,
@@ -2400,4 +2774,130 @@ pub fn resolve_for(
         proc_conversion: proc_conv,
         locked: disabled.to_vec(),
     }
+}
+
+#[wfsim_gas_macro::metered]
+fn rewrite_profile_events(
+    script: Vec<crate::model::ComboHit>,
+    profiles: &std::collections::BTreeMap<String, crate::model::WeaponBase>,
+) -> Vec<crate::model::ComboHit> {
+    if script.is_empty() || script.iter().any(|h| h.event_timing.is_none()) {
+        return script;
+    }
+    let needs_drop = script.iter().any(|h| {
+        h.incarnon_only && h.profile.as_ref().is_some_and(|p| !profiles.contains_key(p))
+    });
+    let needs_burst = script.iter().any(|h| {
+        h.profile
+            .as_ref()
+            .and_then(|p| profiles.get(p))
+            .and_then(|b| b.profile_burst)
+            .is_some_and(|b| b.count > 1)
+    });
+    if !needs_drop && !needs_burst {
+        return script;
+    }
+    let repeat_input = script
+        .last()
+        .and_then(|h| h.next_swing_index)
+        .and_then(|idx| script.get(idx))
+        .and_then(|h| h.event_timing)
+        .map(|et| et.input);
+    let mut out = Vec::with_capacity(script.len());
+    let mut cursor = 0usize;
+    while cursor < script.len() {
+        let et0 = script[cursor].event_timing.unwrap();
+        let key = (et0.input, et0.action);
+        let mut end = cursor + 1;
+        while end < script.len() && script[end].event_timing.map(|e| (e.input, e.action)) == Some(key) {
+            end += 1;
+        }
+        let slice = &script[cursor..end];
+        let action_dur: f64 = slice.iter().map(|r| r.delay_seconds).sum();
+        let action_windup = slice[0].windup_seconds;
+        let action_wc = et0.weapon_charge;
+        let action_tc = et0.throw_charge;
+        let mut elapsed = 0.0;
+        let mut events: Vec<(f64, crate::model::ComboHit)> = Vec::new();
+        for r in slice {
+            let at = elapsed + r.hit_delay_seconds.unwrap_or(0.0);
+            elapsed += r.delay_seconds;
+            if r.incarnon_only && r.profile.as_ref().is_some_and(|p| !profiles.contains_key(p)) {
+                continue;
+            }
+            let burst = r
+                .profile
+                .as_ref()
+                .and_then(|p| profiles.get(p))
+                .and_then(|b| b.profile_burst)
+                .filter(|b| b.count > 1);
+            if let Some(b) = burst {
+                for shot_i in 0..b.count {
+                    events.push((at + f64::from(shot_i) * b.delay_seconds, r.clone()));
+                }
+            } else {
+                events.push((at, r.clone()));
+            }
+        }
+        events.sort_by(|a, b| a.0.total_cmp(&b.0));
+        if events.is_empty() {
+            let mut idle = slice[0].clone();
+            idle.profile = None;
+            idle.incarnon_only = false;
+            idle.multiplier = 0.0;
+            idle.slam_multiplier = None;
+            idle.combo_points = 0.0;
+            idle.combo_points_base = 0.0;
+            idle.forced_procs.clear();
+            if let Some(et) = idle.event_timing.as_mut() {
+                et.kind = crate::model::MeleeEventKind::Idle;
+            }
+            events.push((action_dur, idle));
+        }
+        let effective_dur = action_dur.max(events.last().map_or(action_dur, |(at, _)| *at));
+        let n_ev = events.len();
+        let mut prev_at = 0.0;
+        for (k, (at, mut r)) in events.into_iter().enumerate() {
+            let delta = (at - prev_at).max(0.0);
+            prev_at = at;
+            let ends_action = k + 1 == n_ev;
+            let recovery = if ends_action { (effective_dur - at).max(0.0) } else { 0.0 };
+            r.hit_delay_seconds = Some(delta);
+            r.delay_seconds = delta + recovery;
+            r.windup_seconds = if k == 0 { action_windup } else { 0.0 };
+            r.input_end = Some(false);
+            r.next_swing_index = None;
+            if let Some(et) = r.event_timing.as_mut() {
+                et.starts_input = false;
+                et.ends_action = ends_action;
+                et.weapon_charge = k == 0 && action_wc;
+                et.throw_charge = k == 0 && action_tc;
+            }
+            out.push(r);
+        }
+        cursor = end;
+    }
+    let mut i = 0usize;
+    while i < out.len() {
+        let inp = out[i].event_timing.unwrap().input;
+        let mut j = i + 1;
+        while j < out.len() && out[j].event_timing.unwrap().input == inp {
+            j += 1;
+        }
+        if let Some(et) = out[i].event_timing.as_mut() {
+            et.starts_input = true;
+        }
+        out[j - 1].input_end = Some(true);
+        i = j;
+    }
+    if let Some(rep_in) = repeat_input {
+        let target = out
+            .iter()
+            .position(|r| r.event_timing.unwrap().input >= rep_in)
+            .unwrap_or(0);
+        if let Some(last) = out.last_mut() {
+            last.next_swing_index = Some(target);
+        }
+    }
+    out
 }

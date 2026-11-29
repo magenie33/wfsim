@@ -36,6 +36,14 @@ reload_seconds: 1.2
 # see notes: condition_overload_no_row
 co_behavior: additive_with_base_damage
 
+bespoke:
+  reload_return:
+    kind: returning_blades
+    forced_crit_chance: 3.0
+    buff_hits_required: 5
+    reload_speed_bonus: 0.20
+    buff_duration_seconds: 30.0
+
 attack:
   extra_hit_reads: even   # see notes: extra_hit_reads
   # Cone half-angle from the reticle, degrees — wiki
@@ -62,8 +70,6 @@ attack:
 
 unmodeled:
 - reason: secondary_return_ammo
-- On a reload the blades return, damaging everything in their path with critical chance set to 300% (wiki). A reload here fires nothing, so the number is the throw alone and reads well low.
-- 'Cantare Chorale: hitting enemies with the returning blades grants allies in range +20% reload speed for 30 s (wiki). The return is not fired and there are no allies here.'
 
 source:
   url: https://wiki.warframe.com/w/Cantare

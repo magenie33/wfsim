@@ -501,3 +501,12 @@ checked:
   sporelacer_secondary:        { range: null, type: read, note: 'no Range row; its 4.7 m is the explosion RADIUS. Projectile at 57 m/s' }
   vermisplicer_primary:        { range: 30.0, type: read, note: 'per grip, 16 m (Tremor) to 30 m (Brash); its 6 m is the TENDRIL split, not a reach' }
   vermisplicer_secondary:      { range: 31.0, type: read, note: 'per grip, 12 m (Haymaker) to 31 m (Gibber)' }
+  castanas:                    { range: null, type: projectile, note: 'no flight Range cap; 3.6 m is the detonation radius; Projectile at 60 m/s' }
+  sancti_castanas:             { range: null, type: projectile, note: 'no flight Range cap; 3.6 m is the detonation radius; Projectile at 60 m/s' }
+  talons:                      { range: null, type: projectile, note: 'no flight Range cap; 4.0 m is the detonation radius; Projectile at 60 m/s' }
+  artemis_bow: { range: null, type: read, note: 'no Range row; Projectile' }
+  artemis_bow_uncharged: { range: null, type: read, note: 'no Range row; Projectile' }
+  balefire_charger: { range: null, type: read, note: 'no Range row; Projectile' }
+  balefire_charger_uncharged: { range: null, type: read, note: 'no Range row; Projectile' }
+  glory_on_high: { range: null, type: read, note: 'no Range row; Projectile' }
+  noctua: { range: null, type: read, note: 'no Range row; Projectile' }

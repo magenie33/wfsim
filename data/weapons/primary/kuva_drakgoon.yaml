@@ -88,9 +88,6 @@ attack:
   # "Primarily Slash damage (80%)" once charged.
   damage: { impact: 4.6, puncture: 4.6, slash: 36.8 }   # 46 per pellet
 
-unmodeled:
-- reason: special_spread
-- reason: bounce_headshot_assumed
 
 source:
   url: https://wiki.warframe.com/w/Kuva_Drakgoon

@@ -6,9 +6,6 @@ inherits: masseter_prime
 form: block_forward
 transform_group: masseter_prime
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_passive_unmodelled
-  passive: a stance's mini-slam, one without the full slam visual, is multiplied by the combo multiplier and can crit
 
 attack:
   trigger: melee

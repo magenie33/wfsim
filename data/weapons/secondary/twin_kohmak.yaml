@@ -62,9 +62,6 @@ attack:
     reduction: 0.666666666667
   damage: { impact: 6, puncture: 6, slash: 18 }   # 30 a pellet, 150 a shot
 
-unmodeled:
-- The pellet count spools up too, one more per consecutive shot (page); this entry fires the full count from the first shot. No fire-rate ramp is published either, so the rate is the settled one.
-
 bespoke:
   spindown_seconds: 2.0
   pellet_spool:

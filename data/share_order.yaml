@@ -7,8 +7,8 @@
 #
 # Never edit by hand: run the generator, which only ever appends.
 #
-digest: 4de59d44db606d27
-count: 3916
+digest: 040486037567af7c
+count: 3981
 ids:
   - acceltra
   - acceltra_prime
@@ -3926,3 +3926,68 @@ ids:
   - shocking_claws
   - venom_teeth
   - swipe
+  - ack_and_brunt_slide
+  - artemis_bow
+  - artemis_bow_uncharged
+  - azima_alt
+  - balefire_charger
+  - balefire_charger_uncharged
+  - blade_storm
+  - desert_wind
+  - desert_wind_block
+  - desert_wind_block_forward
+  - desert_wind_forward
+  - desert_wind_heavy
+  - desert_wind_heavy_slam
+  - desert_wind_slide
+  - dex_pixia
+  - diwata
+  - diwata_block
+  - diwata_block_forward
+  - diwata_forward
+  - diwata_heavy
+  - diwata_heavy_slam
+  - diwata_slide
+  - exalted_blade
+  - exalted_blade_block
+  - exalted_blade_block_forward
+  - exalted_blade_forward
+  - exalted_blade_heavy
+  - exalted_blade_heavy_slam
+  - exalted_blade_slide
+  - glory_on_high
+  - iron_staff
+  - iron_staff_block
+  - iron_staff_block_forward
+  - iron_staff_forward
+  - iron_staff_heavy
+  - iron_staff_heavy_slam
+  - iron_staff_slide
+  - landslide
+  - lizzie
+  - lizzie_alt
+  - neutralizer
+  - noctua
+  - peacemaker
+  - shadow_claws
+  - shadow_claws_block
+  - shadow_claws_block_forward
+  - shadow_claws_forward
+  - shadow_claws_heavy
+  - shadow_claws_heavy_slam
+  - shadow_claws_slide
+  - tatsu_prime_slide
+  - tatsu_slide
+  - vinquibus_melee
+  - vinquibus_melee_block
+  - vinquibus_melee_block_forward
+  - vinquibus_melee_forward
+  - vinquibus_melee_heavy
+  - vinquibus_melee_heavy_slam
+  - vinquibus_melee_slide
+  - whipclaw
+  - exalted_blade_stance
+  - primal_fury_stance
+  - ravenous_wraith
+  - razorwing_stance
+  - serene_storm_stance

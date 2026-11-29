@@ -67,8 +67,6 @@ attack:
     damage:
       radiation: 624.0
 
-unmodeled:
-- reason: radial_critical
 
 source:
   url: https://wiki.warframe.com/w/Battacor

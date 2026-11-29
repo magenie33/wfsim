@@ -6,8 +6,6 @@ inherits: redeemer
 form: slide
 transform_group: redeemer
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: gunblade_light_shots_unmodelled
 
 attack:
   trigger: melee

@@ -1,0 +1,57 @@
+id: glory_on_high
+name: Glory
+slot: exalted
+weapon_type: secondary
+class: pistol
+form: base
+default_form: true
+mod_pools: [pistol]
+compatibility_tags: [aoe]
+mastery_rank: 0
+max_rank: 30
+no_riven: true
+exalted: true
+summoned_by: glory_on_high
+wielders: [jade]
+cannot_zoom: true
+no_exilus_slot: true
+accuracy: 100.0
+disposition: 1.2
+polarities: [madurai, vazarin]
+internal_name: /Lotus/Powersuits/Choir/ChoirEruptWeapon
+weakness_bonus: 0.0
+traits: [tenno]
+noise: alarming
+ammo_type: secondary
+ammo_max: 0
+ammo_pickup: 0
+magazine: 1
+reload_seconds: 0
+co_behavior: additive_with_base_damage
+
+attack:
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  no_magazine: true
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 100.0
+  fire_rate: 2.5
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.15
+  crit_multiplier: 2.0
+  status_chance: 0.25
+  punch_through_m: 0.0
+  damage: { heat: 100.0 }
+  radial:
+    damage: { heat: 100.0 }
+    radius_m: 3.0
+    falloff_start_m: 0.0
+    falloff_reduction: 0.75
+    takes_multishot: true
+    takes_blast_radius_mods: true
+
+source:
+  url: https://wiki.warframe.com/w/Glory

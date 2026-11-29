@@ -6,14 +6,12 @@ form: heavy
 transform_group: syam
 co_behavior: independent
 unmodeled:
-- reason: melee_special
-- Shockwave flight speed is unpublished; damage lands at the release event without travel time.
-- The first wave is about 8 m wide and horizontal, while the second is narrow and vertical. Both are traced as rays; terrain traversal and repeated contacts are not modelled.
 - Killing Blow applies only when a projectile lands during a wind-up animation. The simulation applies it to every heavy projectile instead of checking that animation window.
 
 attack:
   trigger: melee
   shot_type: projectile
+  projectile_speed_mps: 45
   fire_rate: 1.0
   multishot: 1.0
   ammo_cost: 0
@@ -54,7 +52,7 @@ attack:
           kind: ranged
           multiplier: 3
           combo_points: 0
-  range_m: 230
+  range_m: 70
   infinite_body_punch_through: true
 source:
   url: https://wiki.warframe.com/w/Syam

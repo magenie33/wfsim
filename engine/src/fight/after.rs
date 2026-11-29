@@ -30,6 +30,7 @@ pub(super) fn after_the_landing(
     any_head: bool,
     pellets_before: u32,
     headshots_before: u32,
+    enemies_hit: u32,
     // DID THIS ROUND COMPLETE A BURST, read when it was FIRED. `None` reads
     // the magazine now, which is that moment only for a shot that does not fly.
     burst_completed: Option<bool>,
@@ -58,6 +59,7 @@ pub(super) fn after_the_landing(
     field_duration_boost: &mut bool,
     beam: &mut BeamRamp,
     target_ramps: &mut Vec<TargetRamp>,
+    windows: &mut CardWindows,
     bespoke: &mut BespokeState,) {
         if !finalizes {
             if let Some((cy,charge_on))=params.cycle.as_ref().and_then(|cy|match cy.arms {
@@ -117,6 +119,11 @@ pub(super) fn after_the_landing(
         });
         if completed {
             bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::FullBurst, *t, rng);
+            if active.burst.is_some_and(|b| b.count >= 2 && bespoke.burst_rounds_fired == b.count)
+                && bespoke.burst_all_headshots
+            {
+                bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::BurstHeadshot, *t, rng);
+            }
         }
 
         // EXECUTIONER'S FORTUNE, SPENT. The roll is per pellet, the effect is
@@ -220,7 +227,7 @@ pub(super) fn after_the_landing(
         if let Some((cy, charge_on)) =
             params.cycle.as_ref().and_then(|cy| match cy.arms {
                 Arms::Gauge { charge_on, .. } => Some((cy, charge_on)),
-                Arms::HeavyAtCombo(_) => None,
+                Arms::HeavyAtCombo { .. } => None,
             })
         {
             charge_the_gauge(
@@ -248,8 +255,8 @@ pub(super) fn after_the_landing(
         if let Some(h) = swing {
             after_swing(
                 h, active, params, rec, d, combo_now, combo_multiplier, combo_spent_at_release, tennokai, tennokai_kill_mark,
-                tennokai_heavy, pellets_before, *t,
-                r, melee, incarnon, ammo, arc, bodies,
+                tennokai_heavy, pellets_before, enemies_hit, *t,
+                r, melee, incarnon, ammo, arc, windows, bespoke, bodies,
             );
         }
 
@@ -375,6 +382,11 @@ pub(super) fn raw_cadence_rate_with_bespoke(
     if let Some(b) = active.bespoke.as_deref() {
         if b.deployed_fire_rate_bonus > 0.0 && t < deployed_until {
             bespoke_add += b.deployed_fire_rate_bonus * active.unmodded_fire_rate;
+        }
+        if let Some(od) = b.overdrive_on_weakpoint_kill {
+            if t < bespoke.overdrive_until {
+                bespoke_add += od.fire_rate_bonus * active.unmodded_fire_rate;
+            }
         }
         if let Some(hk) = b.heavy_kill_speed {
             bespoke.heavy_kill_expiries.retain(|&exp| exp > t);

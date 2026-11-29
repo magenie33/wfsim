@@ -76,7 +76,5 @@ attack:
 source:
   url: https://wiki.warframe.com/w/Epitaph
 
-unmodeled:
-- reason: secondary_charge_packet
 
 # see notes: secondary_calibration

@@ -81,7 +81,7 @@ attack:
   combo_multiplies_damage: true
   # "dealing … Puncture damage" on the tap (W`Shattered_Lash`), the module's
   # `Damage = { Puncture = 400 }`.
-  damage: { puncture: 400.0 }
+  damage: { puncture: 800.0 }
   # ONE CAST, ONE HIT. "Hitting at least one enemy on ability cast will increase
   # combo count by 20 hits", and a combo chance "only awards one additional hit
   # alongside the initial 20" (W`Shattered_Lash_(Weapon)`): 20 points on a base

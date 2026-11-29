@@ -14,8 +14,6 @@ transform_group: zylok_prime
 transforms_to: zylok_prime_incarnon
 
 # see notes: bulk_intake_stats_are
-unmodeled:
-- 'The duplex trigger is not modelled: one pull fires two rounds in game, and this entry paces one per pull.'
 
 accuracy: 23.53
 disposition: 1.2
@@ -47,6 +45,9 @@ attack:
       hip_min_deg: 6.5
       hip_max_deg: 18.0
   trigger: duplex
+  burst:
+    count: 2
+    delay_seconds: 0.05
   shot_type: hit_scan
   fire_rate: 1.5
   refire: {"kind": "semi_automatic", "skip_wait_on_empty": true}
@@ -59,6 +60,9 @@ attack:
   # see notes: wall_ramp_full_damage_2
   range_m: 300.0
   damage: { impact: 63, slash: 126, puncture: 21 }   # total 210
+
+bespoke:
+  fixed_burst_delay: true
 
 # incarnon_evolutions: definitions live in data/evolutions/zylok_prime_*.yaml.
 

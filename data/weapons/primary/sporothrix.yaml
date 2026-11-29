@@ -60,8 +60,7 @@ attack:
     stacking: multiplies
     radius_calculation: snapshot
   damage: { impact: 100.17, puncture: 115.01, slash: 155.82 }   # 371 total
-  # THE BARB ERUPTS. A 1.7 m explosion 0.9 s after the hit — the delay is not
-  # modelled (see `unmodeled:`), so the two arrive together here.
+  # THE BARB ERUPTS. A 1.7 m explosion 0.9 s after the hit.
   radial:
     extra_hit_reads: even   # see notes: extra_hit_reads
     damage: { slash: 22.0, viral: 19.0 }   # 41 at the centre
@@ -73,12 +72,11 @@ attack:
     crit_chance: 0.01
     crit_multiplier: 3.0
     status_chance: 0.53
+    delay_seconds: 0.9
   falloff:
     start_m: 400.0
     end_m: 600.0
     reduction: 0.73315362814
-unmodeled:
-- 'The barb''s 0.9 s eruption delay is not modelled: the explosion arrives with the shot, so a short fight gets its damage early.'
 
 source:
   url: https://wiki.warframe.com/w/Sporothrix

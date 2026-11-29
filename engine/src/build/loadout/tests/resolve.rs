@@ -1201,7 +1201,7 @@ fn a_form_that_cannot_zoom_pays_no_aim_gated_bonus() {
     // magnification and leave the aim state alone, so they must not appear.
     let flagged: Vec<&str> = crate::data::weapons::all().iter()
         .filter(|w| w.cannot_zoom).map(|w| w.id.as_str()).collect();
-    assert_eq!(flagged, vec!["vasto_incarnon", "vasto_prime_incarnon"], "{flagged:?}");
+    assert_eq!(flagged, vec!["glory_on_high", "peacemaker", "vasto_incarnon", "vasto_prime_incarnon"], "{flagged:?}");
 }
 
 /// **A FORM ENTERED BY AIMING IS AIMING**, the other half of the rule above:

@@ -9,15 +9,18 @@ fn every_stance_timeline_has_valid_durations_and_event_ordering() {
         let m = crate::data::mods::classes().into_iter()
             .flat_map(crate::data::mods::class_pool).find(|m| m.id == id).unwrap();
         for (form, binding) in combos {
-            let Some(tree) = binding.get("tree").and_then(|v| v.as_str()) else { continue };
-            assert_eq!(tree, source["internal_name"].as_str().unwrap(), "{id}: wrong stance tree");
-            let context = binding["context"].as_str().unwrap();
-            let expected_context = match form.as_str().unwrap() {
-                "neutral" => "CC_GROUND", "forward" => "CC_GROUND_BRANCH_A",
-                "block_forward" => "CC_GROUND_BRANCH_B", "block" => "CC_GROUND_BRANCH_C",
-                "heavy" => "CC_GROUND_HEAVY", "slide" => "CC_SLIDING", _ => panic!("unknown stance input"),
-            };
-            assert_eq!(context, expected_context, "{id}: wrong input context");
+            if let Some(tree) = binding.get("tree").and_then(|v| v.as_str()) {
+                assert_eq!(tree, source["internal_name"].as_str().unwrap(), "{id}: wrong stance tree");
+                let context = binding["context"].as_str().unwrap();
+                let expected_context = match form.as_str().unwrap() {
+                    "neutral" => "CC_GROUND", "forward" => "CC_GROUND_BRANCH_A",
+                    "block_forward" => "CC_GROUND_BRANCH_B", "block" => "CC_GROUND_BRANCH_C",
+                    "heavy" => "CC_GROUND_HEAVY", "slide" => "CC_SLIDING", _ => panic!("unknown stance input"),
+                };
+                assert_eq!(context, expected_context, "{id}: wrong input context");
+            } else if binding.get("inputs").is_none() {
+                continue;
+            }
             let script = m.stance.unwrap().iter().find(|(f, _)| *f == form.as_str().unwrap()).unwrap().1;
             assert!(!script.is_empty(), "{id}/{form:?}: empty stance script");
             let clock: f64 = script.iter().map(|h| h.delay_seconds).sum();
@@ -32,5 +35,5 @@ fn every_stance_timeline_has_valid_durations_and_event_ordering() {
             checked += 1;
         }
     }
-    assert!(checked >= 296, "only {checked} stance modes were checked");
+    assert!(checked >= 303, "only {checked} stance modes were checked");
 }

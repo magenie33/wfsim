@@ -44,8 +44,6 @@ attack:
   damage: { puncture: 648, slash: 252 }   # total 900
 
 unmodeled:
-- reason: ammo_runtime
-- reason: special_spread
 - 'This is the perfect release, not the ordinary full draw: the arsenal shows it and this entry carries its numbers. A mistimed release gets the module''s second attack instead, a one-second draw for less damage, which is not carried. The engine has no way to describe a timing window, so one weapon cannot carry both.'
 
 source:

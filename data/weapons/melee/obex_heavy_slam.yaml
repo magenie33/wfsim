@@ -7,8 +7,6 @@ inherits: obex
 form: heavy_slam
 transform_group: obex
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_incarnon_slam_arms_unmodelled
 
 attack:
   trigger: melee

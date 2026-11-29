@@ -87,6 +87,17 @@ attack:
       per_target: true
 beam_ramp_floor: 0.5
 
+mode_switch_seconds: 0.0
+bespoke:
+  detonates_live_cubes: true
+modes:
+  - id: cube_detonate
+    name: "Cube Detonate"
+    about: "Launch an explosive cube with Alternate Fire, then shoot it with the primary beam to detonate it for 600 Blast damage in a 6 m radius."
+    rules:
+      - { action: { do: switch_mode, form: alt_fire }, when: { if: orb_needed } }
+      - { action: { do: switch_mode, form: base }, when: { if: orb_active } }
+
 source:
   url: https://wiki.warframe.com/w/Tenet_Quanta
 

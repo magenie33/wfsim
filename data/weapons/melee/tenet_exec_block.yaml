@@ -7,8 +7,6 @@ form: block
 transform_group: tenet_exec
 co_behavior: additive_with_base_damage
 unmodeled:
-- reason: melee_own_combo_unmodelled
-  combos: heavy slam and slam attack
 - The shockwave's blasts go off with the slam that sends them; the page says the wave travels and times nothing (M110).
 
 attack:

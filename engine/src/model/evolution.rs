@@ -68,7 +68,7 @@ pub enum EvoEffect {
     /// Praedos's Swift Transmute lowers the arming to 3x and states no window —
     /// and the merge is the obvious one: the LOWEST arming any selected
     /// evolution asks for, and the window whichever one names it.
-    IncarnonWindow { arm_at_combo: Option<f64>, seconds: Option<f64> },
+    IncarnonWindow { arm_at_combo: Option<f64>, seconds: Option<f64>, slam_arms: bool },
     /// A RELATIVE change to FOLLOW THROUGH — what a second body in the same
     /// swing takes (Crushing Verdict's `+40% Follow Through`).
     FollowThroughBonus(f64),

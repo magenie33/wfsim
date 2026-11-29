@@ -26,8 +26,6 @@ traits:
 ammo_max: null
 combo_duration_seconds: 5.0
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: special_heavy_profile_limits
 
 attack:
   trigger: melee

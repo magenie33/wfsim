@@ -129,6 +129,11 @@ pub(super) fn launch(
         .iter()
         .map(|b| b.state.phase == Phase::Physical)
         .collect();
+    let head_attractors: Vec<_> = bodies
+        .iter()
+        .map(|b| b.state.phase == Phase::Physical && b.debuffs.head_attractor_until.is_some_and(|u| u > l.t))
+        .collect();
+    let mut miss_stopped_at: Option<crate::rules::geometry::Vec3> = None;
     let progress = Rc::new(Cell::new(Progress::default()));
     let mut events = Vec::new();
     let accuracy = active.spread_scaling.map_or_else(crate::model::SpreadRuntime::default, |s| s.runtime);
@@ -139,7 +144,7 @@ pub(super) fn launch(
     };
     if enter_forked_beam {
         launch_forked_beam(
-            l, active, me, &scene, &eligible, &origins, misses.as_deref(),
+            l, active, me, &scene, &eligible, &head_attractors, &origins, misses.as_deref(),
             head_weight, all, accuracy, burst_completed, progress.clone(), &mut events, rec,
         );
     } else {
@@ -264,6 +269,15 @@ pub(super) fn launch(
                 every_body, active.projectile_reverse_query,
                 trace_width, active.ballistics.and_then(|b| b.wave_resize),
                 max_range, &eligible, fire_origin,
+            );
+            let phys_origin = if scene.active_aim_regime(Some(active.form.id())) == 1 {
+                path.basis_origin
+            } else {
+                path.muzzle
+            };
+            scene.apply_head_attractor(
+                &mut path, phys_origin, active.projectile_speed_mps, trace_width,
+                max_range, pierce, every_body, &head_attractors,
             );
             if let Some(lock) = active.lock_on {
                 lock_shot(&scene, active, lock, &eligible, head, l.t, bodies, me, &mut path);
@@ -408,7 +422,7 @@ pub(super) fn launch(
                     burst_completed,
                     ..l.clone()
                 });
-                if let Some(rc) = active.ricochet.filter(|r| !r.reflects_from_surfaces) {
+                if let Some(rc) = active.ricochet.filter(|r| !r.reflects_from_surfaces && (!r.weakpoint_only || hit.part == 1)) {
                     for impact in redirects(&scene, *hit, rc, &eligible, &mut me.d.spine) {
                         path.redirects.push(impact);
                         events.push(Landing {
@@ -524,6 +538,15 @@ pub(super) fn launch(
                 ..l.clone()
             });
         }
+        if miss_stopped_at.is_none() {
+            miss_stopped_at = path.stopped_at.or_else(|| {
+                active.attractor_seconds.and_then(|_| {
+                    scene
+                        .floor_contact(path.muzzle, path.direction, active.projectile_speed_mps, active.range_m)
+                        .map(|(pt, _, _)| pt)
+                })
+            });
+        }
         if path.impacts.is_empty() && !indirect && surface_blasts.is_empty() {
             rec.push(
                 l.t,
@@ -537,12 +560,13 @@ pub(super) fn launch(
         }
     }
     if events.is_empty() {
+        let miss_pt = miss_stopped_at.unwrap_or_else(|| scene.muzzle());
         let impact = crate::scene::Impact {
             body: 0,
             proxy: 0,
             part: 0,
-            point: scene.muzzle(),
-            exit: scene.muzzle(),
+            point: miss_pt,
+            exit: miss_pt,
             seconds: 0.,
             travel: 0.,
             material: 0.,
@@ -589,6 +613,7 @@ fn launch_forked_beam(
     me: &mut Combatant,
     scene: &crate::scene::Scene,
     eligible: &[bool],
+    head_attractors: &[bool],
     origins: &Option<Vec<Option<crate::scene::FireOrigin>>>,
     misses: Option<&[bool]>,
     head_weight: f64,
@@ -659,12 +684,22 @@ fn launch_forked_beam(
             )
         };
         let trace_width = active_trace_width_m(active, l.beam_ramp);
-        paths.push(scene.trace_for_form(
+        let mut path = scene.trace_for_form(
             Some(active.form.id()),
             head, dev, phi, active.projectile_speed_mps, active.homing, pierce,
             active.infinite_body_punch_through, active.projectile_reverse_query,
             trace_width, active.ballistics.and_then(|b| b.wave_resize), active.range_m, eligible, fire_origin,
-        ));
+        );
+        let phys_origin = if scene.active_aim_regime(Some(active.form.id())) == 1 {
+            path.basis_origin
+        } else {
+            path.muzzle
+        };
+        scene.apply_head_attractor(
+            &mut path, phys_origin, active.projectile_speed_mps, trace_width,
+            active.range_m, pierce, active.infinite_body_punch_through, head_attractors,
+        );
+        paths.push(path);
     }
     if let Some(mode) = accuracy.beam_mode {
         me.beam_spread_state.finish_tick(mode, dt);
@@ -763,7 +798,11 @@ fn redirects(
             let pick = ((rng.next_f64() * candidates.len() as f64) as usize).min(candidates.len() - 1);
             candidates[pick]
         };
-        let anchor = scene.random_part_anchor(target, rng.next_f64());
+        let anchor = if rc.headshot_chance >= 1.0 || (rc.headshot_chance > 0.0 && rng.chance(rc.headshot_chance)) {
+            scene.target_anchor(target, true)
+        } else {
+            scene.random_part_anchor(target, rng.next_f64())
+        };
         let Some(direction) = anchor.minus(current.point).normalized() else { break };
         let reach = anchor.minus(current.point).length() + 1e-6;
         let Some(hit) = scene.contact_impact(current.point, direction, reach, 0., &eligible) else { break };

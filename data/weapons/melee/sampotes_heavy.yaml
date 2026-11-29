@@ -7,11 +7,6 @@ inherits: sampotes
 form: heavy
 transform_group: sampotes
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_own_combo_unmodelled
-  combos: heavy attack, heavy slam and slam attack
-- reason: melee_passive_unmodelled
-  passive: a slam's line of 8 explosions 5 m apart, and a heavy slam's three lines of 4
 
 attack:
   trigger: melee
@@ -30,25 +25,92 @@ attack:
     multiplier: 6.0
     windup_seconds: 0.69999999
   spends_combo: true
+  keep_own_combo: true
   damage:
     impact: 173.6
     puncture: 37.2
     slash: 37.2
-  combo_script:
-  - multiplier: 6.0
-    windup_seconds: 0.4667
-    delay_seconds: 0.9333
+  slam:
+    damage:
+      blast: 744
+    radius_m: 8.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.3
     forced_procs:
     - lifted
-    combo_points: 0
-    combo_points_base: 0
-  - multiplier: 6.0
-    windup_seconds: 0.4667
-    delay_seconds: 0.9333
-    forced_procs:
-    - knockdown
-    combo_points: 0
-    combo_points_base: 0
+    takes_multishot: false
+  shockwave:
+    lines: 3
+    fan_deg: 60.0
+    aligned_z: true
+    explosions: 4
+    spacing_m: 4.0
+    width_m: 10.0
+    step_interval_seconds: 0.3
+    all_slams: true
+  combo_script:
+    inputs:
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/DuviriHammerWarframeHeavyAttack
+        animation: /Lotus/Animations/Tenno/Melee/Hammer/ChargeAttack/DuviriHammerHeavyStrike_anim.fbx
+        duration_seconds: 1.066667
+        charge:
+          weapon_heavy: true
+        events:
+        - at_seconds: 0.087873
+          kind: sweep
+          hand: 0
+          multiplier: 6.0
+          combo_points: 0
+          forced_procs:
+          - lifted
+        - at_seconds: 0.087873
+          kind: slam
+          multiplier: 1.0
+          combo_points: 0
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/HammerMelee30ChargeB
+        animation: /Lotus/Animations/Tenno/Melee/Hammer/ChargeAttack/Charge02Strike
+        duration_seconds: 0.633333
+        charge:
+          weapon_heavy: true
+        events:
+        - at_seconds: 0.006037
+          kind: sweep
+          hand: 0
+          multiplier: 6.0
+          combo_points: 0
+          forced_procs:
+          - knockdown
+  profiles:
+    shockwave:
+      trigger: melee
+      shot_type: hit_scan
+      fire_rate: 0.8333333333333334
+      multishot: 1.0
+      ammo_cost: 0
+      no_magazine: true
+      crit_chance: 0.3
+      crit_multiplier: 3.0
+      status_chance: 0.28
+      damage:
+        blast: 0.0
+      radial:
+        damage:
+          blast: 600
+        radius_m: 5.0
+        blast_kind: slam
+        crit_chance: 0.3
+        crit_multiplier: 3.0
+        status_chance: 0.28
+        falloff_start_m: 0.0
+        falloff_reduction: 0.0
+        forced_procs:
+        - lifted
+        takes_multishot: false
+      combo_script: []
 source:
   url: https://wiki.warframe.com/w/Sampotes
 

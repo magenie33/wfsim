@@ -27,10 +27,6 @@ combo_duration_seconds: 5.0
 
 co_behavior: additive_with_base_damage
 
-unmodeled:
-- reason: melee_own_combo_unmodelled
-  combos: block combo
-
 attack:
   trigger: melee
   shot_type: hit_scan

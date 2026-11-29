@@ -137,6 +137,33 @@ pub(super) struct BespokeState {
     pub(super) shot_aimed_generation: u32,
     pub(super) overkill_respawn_pellets: u32,
     pub(super) overkill_respawn_headshots: u32,
+    pub(super) burst_rounds_fired: u32,
+    pub(super) burst_all_headshots: bool,
+    pub(super) turret_duration_seconds: f64,
+    pub(super) turret_active_until: f64,
+    pub(super) simulor_orbs: Vec<LiveSimulorOrb>,
+    pub(super) mutalist_orbs: Vec<LiveMutalistOrb>,
+    pub(super) live_mines: Vec<PlantedMine>,
+    pub(super) live_cubes: Vec<LiveQuantaCube>,
+    pub(super) shot_hit_bodies_mask: u64,
+    pub(super) soul_charges: u32,
+    pub(super) soul_kill_mark: u32,
+    pub(super) stormpath_stage: u8,
+    pub(super) stormpath_until: f64,
+    pub(super) pulled_bodies_mask: u64,
+    pub(super) deploying_disc: bool,
+    pub(super) slam_hit_stacks: u32,
+    pub(super) slam_hit_until: f64,
+    pub(super) last_combo_tier: u32,
+    pub(super) free_ammo_until: f64,
+    pub(super) overdrive_until: f64,
+    pub(super) lodged_rounds: u32,
+    pub(super) cantare_reload_until: f64,
+    pub(super) pending_reload_return: Option<(f64, u32)>,
+    pub(super) dagger_last_spawn_at: f64,
+    pub(super) shard_cycle_idx: u32,
+    pub(super) current_shard: u8,
+    pub(super) peacemaker_shots: u32,
 }
 
 #[wfsim_gas_macro::metered]
@@ -167,6 +194,33 @@ impl BespokeState {
             shot_aimed_generation: 0,
             overkill_respawn_pellets: 0,
             overkill_respawn_headshots: 0,
+            burst_rounds_fired: 0,
+            burst_all_headshots: true,
+            turret_duration_seconds: 0.0,
+            turret_active_until: f64::NEG_INFINITY,
+            simulor_orbs: Vec::new(),
+            mutalist_orbs: Vec::new(),
+            live_mines: Vec::new(),
+            live_cubes: Vec::new(),
+            shot_hit_bodies_mask: 0,
+            soul_charges: 0,
+            soul_kill_mark: 0,
+            stormpath_stage: 0,
+            stormpath_until: f64::NEG_INFINITY,
+            pulled_bodies_mask: 0,
+            deploying_disc: false,
+            slam_hit_stacks: 0,
+            slam_hit_until: f64::NEG_INFINITY,
+            last_combo_tier: 1,
+            free_ammo_until: f64::NEG_INFINITY,
+            overdrive_until: f64::NEG_INFINITY,
+            lodged_rounds: 0,
+            cantare_reload_until: f64::NEG_INFINITY,
+            pending_reload_return: None,
+            dagger_last_spawn_at: f64::NEG_INFINITY,
+            shard_cycle_idx: 0,
+            current_shard: 0,
+            peacemaker_shots: 0,
         }
     }
 }
@@ -340,6 +394,9 @@ impl IncarnonState {
                 can_perfect_reload: params.bespoke.as_ref().is_some_and(|b| b.perfect_reload.is_some()),
                 beacon_needed: false,
                 beacon_sent: false,
+                detonate_ready: false,
+                orb_needed: false,
+                orb_active: false,
                 remaining,
             };
         };
@@ -353,7 +410,7 @@ impl IncarnonState {
             // …and a melee Incarnon is armed by the COMBO, which is not a
             // gauge and not yet a condition this list can say. It reads 0, so
             // nothing in the list takes the swing that arms it away.
-            (true, Arms::HeavyAtCombo(_), _) => 0.0,
+            (true, Arms::HeavyAtCombo { .. }, _) => 0.0,
             // SPENDING A CHARGE MAGAZINE, or SPENDING A CLOCK: the same
             // question, and the rule that ends the form cannot tell them apart.
             //
@@ -400,6 +457,9 @@ impl IncarnonState {
             can_perfect_reload: params.bespoke.as_ref().is_some_and(|b| b.perfect_reload.is_some()),
             beacon_needed: false,
             beacon_sent: false,
+            detonate_ready: false,
+            orb_needed: false,
+            orb_active: false,
             remaining,
         }
     }
@@ -436,6 +496,8 @@ pub(super) struct CardWindows {
     /// A COMPANION'S PER-HIT PILE (Fired Up) — here because the tick paths
     /// read it too ([`FightParams::element_at`]).
     pub(super) element_pile: ElementPile,
+    pub(super) combo_heat_stacks: u32,
+    pub(super) combo_heat_until: f64,
 }
 
 /// A PER-HIT ELEMENT PILE (`model::ElementPerHit`): the stacks, the landed

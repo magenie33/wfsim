@@ -94,8 +94,6 @@ attack:
     takes_blast_radius_mods: true
     damage: { electricity: 50 }   # total 50
 
-unmodeled:
-- reason: ammo_runtime
 
 source:
   url: https://wiki.warframe.com/w/Grimoire

@@ -6,9 +6,6 @@ inherits: coda_caustacyst
 form: forward
 transform_group: coda_caustacyst
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_attack_unmodelled
-  attacks: Corrosive Pool
 
 attack:
   trigger: melee

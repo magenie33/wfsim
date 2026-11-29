@@ -7,11 +7,6 @@ inherits: sampotes
 form: heavy_slam
 transform_group: sampotes
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_own_combo_unmodelled
-  combos: heavy attack, heavy slam and slam attack
-- reason: melee_passive_unmodelled
-  passive: a slam's line of 8 explosions 5 m apart, and a heavy slam's three lines of 4
 
 attack:
   trigger: melee
@@ -41,6 +36,15 @@ attack:
     falloff_reduction: 0.3
     forced_procs: []
     takes_multishot: false
+  shockwave:
+    lines: 3
+    fan_deg: 60.0
+    aligned_z: true
+    explosions: 4
+    spacing_m: 4.0
+    width_m: 10.0
+    step_interval_seconds: 0.3
+    all_slams: true
   combo_script:
   - multiplier: 1.0
     delay_seconds: 2.0
@@ -48,6 +52,33 @@ attack:
     - lifted
     combo_points: 0
     combo_points_base: 0
+  profiles:
+    shockwave:
+      trigger: melee
+      shot_type: hit_scan
+      fire_rate: 0.8333333333333334
+      multishot: 1.0
+      ammo_cost: 0
+      no_magazine: true
+      crit_chance: 0.3
+      crit_multiplier: 3.0
+      status_chance: 0.28
+      damage:
+        blast: 0.0
+      radial:
+        damage:
+          blast: 600
+        radius_m: 5.0
+        blast_kind: slam
+        crit_chance: 0.3
+        crit_multiplier: 3.0
+        status_chance: 0.28
+        falloff_start_m: 0.0
+        falloff_reduction: 0.0
+        forced_procs:
+        - lifted
+        takes_multishot: false
+      combo_script: []
 source:
   url: https://wiki.warframe.com/w/Sampotes
 

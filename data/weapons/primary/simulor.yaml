@@ -2,9 +2,8 @@ id: simulor
 name: Simulor
 slot: primary
 weapon_type: primary
-# A RIFLE THAT LAYS GRAVITY ORBS. Each orb hangs where it lands and explodes in
-# five metres; orbs that MERGE explode harder, which is the weapon's whole point
-# and a state this engine does not track.
+# A RIFLE THAT LAYS GRAVITY ORBS. Orbs merge up to four stacks, pulsing Magnetic
+# damage on each merge and opening a ticking Magnetic vortex at four stacks.
 class: rifle
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
@@ -80,9 +79,31 @@ attack:
     takes_blast_radius_mods: true
     damage: { magnetic: 200 }   # total 200
 
-unmodeled:
-- reason: composite_attack
-- 'Orbs merge: a new orb joining one in the air triggers ''Orb Merging Damage'' in 4 m, growing with the number merged (wiki). The engine resolves each shot on its own, so the merge is not counted and the number reads well low for a player stacking orbs.'
+bespoke:
+  simulor_orb:
+    max_stacks: 4
+    max_live_orbs: 4
+    initial_speed_mps: 80.0
+    drag_per_second: 6.0
+    unmerged_life_seconds: 1.0
+    merged_life_seconds: 20.0
+    merge_magnetic_damage: [120.0, 140.0, 160.0]
+    merge_max_radius_m: 7.0
+    merge_falloff_reduction: 0.6
+    vortex_damage: 50.0
+    vortex_interval_seconds: 0.25
+    vortex_radius_m: 6.0
+    detonate_damage: 200.0
+    detonate_min_radius_m: 2.0
+    detonate_max_radius_m: 6.0
+    detonate_falloff_reduction: 0.6
+
+modes:
+  - id: detonate
+    name: "Detonate"
+    about: "Merge orbs to full stack, then manually detonate with Alternate Fire for 200 Magnetic damage and a forced Electricity proc."
+    rules:
+      - { action: { do: alt_fire }, when: { if: detonate_ready } }
 
 source:
   url: https://wiki.warframe.com/w/Simulor

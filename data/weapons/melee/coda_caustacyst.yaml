@@ -33,10 +33,6 @@ valence:
 
 co_behavior: additive_with_base_damage
 
-unmodeled:
-- reason: melee_attack_unmodelled
-  attacks: Corrosive Pool
-
 attack:
   trigger: melee
   shot_type: hit_scan

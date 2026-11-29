@@ -5,12 +5,13 @@ polarity: naramon
 base_drain: 4
 max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Rifle/Event/Arbitration/InfCrpShockSwarmRifleArbitrationMod
-description: "The infested mass accumulates 200% of the damage that goes through it and deals it in 15m radius when it expires. Secondary fire will manually detonate an existing mass."
+description: "The infested mass accumulates X% of the damage that goes through it and deals it in 15m radius when it expires. Secondary fire will manually detonate an existing mass."
 exclusive_to: [mutalist_quanta, mutalist_quanta_orb]
-lower_ranks_unmodelled: true
 effects:
-  - kind: unmodelled
-    clause: "The infested mass accumulates and detonates passed damage"
+  - kind: bursting_mass
+    rank0: 0.50
+    rankMax: 2.00
+    radius_m: 15.0
 source:
   url: https://wiki.warframe.com/w/Bursting_Mass
 

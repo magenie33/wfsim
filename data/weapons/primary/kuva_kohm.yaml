@@ -62,9 +62,9 @@ attack:
   sustained_fire_rate:
     start: 0.20
     end: 1.00
-    over_shots: 4.0
-  # TWELVE PELLETS at full spool, and the damage below is PER PELLET. The
-  # ramp from one is admitted below: this entry IS the spooled state.
+    over_shots: 8.0
+    curve: automatic_zero_duration_refire
+  # TWELVE PELLETS at full spool, and the damage below is PER PELLET.
   multishot: 12
   # FOUR SHELLS A SHOT once spooled — "Poor ammo efficiency at full spool".
   ammo_cost: 4
@@ -86,9 +86,6 @@ attack:
     reduction: 0.9
   # "Primarily Slash damage."
   damage: { impact: 4.0, puncture: 4.0, slash: 12.0 }   # 20 per pellet
-
-unmodeled:
-- The pellet count spools from 1 to 12, and this entry fires 12 from the first shot. The fire-rate spool is modelled and the pellet spool is not, so a short burst reads high.
 
 bespoke:
   spindown_seconds: 2.0

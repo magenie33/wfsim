@@ -21,7 +21,7 @@ attack:
   range_m: 2.8
   follow_through: 0.4
   heavy:
-    multiplier: 2.6667
+    multiplier: 6.0
     windup_seconds: 2.0
   damage:
     puncture: 90

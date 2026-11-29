@@ -488,6 +488,55 @@ weapons:
   valkyr_talons_heavy_slam: BerskerMelee.png
   shattered_lash: GlassShank.png
   shattered_lash_hold: GlassShank.png
+  artemis_bow: ArtemisBowIcon(xWhite).png
+  artemis_bow_uncharged: ArtemisBowIcon(xWhite).png
+  balefire_charger: BalefireIcon(xWhite).png
+  balefire_charger_uncharged: BalefireIcon(xWhite).png
+  blade_storm: BladeStormIcon(xWhite).png
+  desert_wind: SereneStormIcon(xWhite).png
+  desert_wind_block: SereneStormIcon(xWhite).png
+  desert_wind_block_forward: SereneStormIcon(xWhite).png
+  desert_wind_forward: SereneStormIcon(xWhite).png
+  desert_wind_heavy: SereneStormIcon(xWhite).png
+  desert_wind_heavy_slam: SereneStormIcon(xWhite).png
+  desert_wind_slide: SereneStormIcon(xWhite).png
+  dex_pixia: RazorwingIcon(xWhite).png
+  diwata: RazorwingIcon(xWhite).png
+  diwata_block: RazorwingIcon(xWhite).png
+  diwata_block_forward: RazorwingIcon(xWhite).png
+  diwata_forward: RazorwingIcon(xWhite).png
+  diwata_heavy: RazorwingIcon(xWhite).png
+  diwata_heavy_slam: RazorwingIcon(xWhite).png
+  diwata_slide: RazorwingIcon(xWhite).png
+  exalted_blade: ExaltedBladeIcon(xWhite).png
+  exalted_blade_block: ExaltedBladeIcon(xWhite).png
+  exalted_blade_block_forward: ExaltedBladeIcon(xWhite).png
+  exalted_blade_forward: ExaltedBladeIcon(xWhite).png
+  exalted_blade_heavy: ExaltedBladeIcon(xWhite).png
+  exalted_blade_heavy_slam: ExaltedBladeIcon(xWhite).png
+  exalted_blade_slide: ExaltedBladeIcon(xWhite).png
+  glory_on_high: GloryOnHighIcon(xWhite).png
+  iron_staff: PrimalFuryIcon(xWhite).png
+  iron_staff_block: PrimalFuryIcon(xWhite).png
+  iron_staff_block_forward: PrimalFuryIcon(xWhite).png
+  iron_staff_forward: PrimalFuryIcon(xWhite).png
+  iron_staff_heavy: PrimalFuryIcon(xWhite).png
+  iron_staff_heavy_slam: PrimalFuryIcon(xWhite).png
+  iron_staff_slide: PrimalFuryIcon(xWhite).png
+  landslide: LandslideIcon(xWhite).png
+  lizzie: ExaltedSoloIcon(xWhite).png
+  lizzie_alt: ExaltedSoloIcon(xWhite).png
+  neutralizer: NeutralizeIcon(xWhite).png
+  noctua: NoctuaIcon(xWhite).png
+  peacemaker: PeacemakerIcon(xWhite).png
+  shadow_claws: ExaltedShadowIcon(xWhite).png
+  shadow_claws_block: ExaltedShadowIcon(xWhite).png
+  shadow_claws_block_forward: ExaltedShadowIcon(xWhite).png
+  shadow_claws_forward: ExaltedShadowIcon(xWhite).png
+  shadow_claws_heavy: ExaltedShadowIcon(xWhite).png
+  shadow_claws_heavy_slam: ExaltedShadowIcon(xWhite).png
+  shadow_claws_slide: ExaltedShadowIcon(xWhite).png
+  whipclaw: WhipclawIcon(xWhite).png
   sancti_magistar: wiki:SanctiMagistar.png
   sancti_magistar_forward: wiki:SanctiMagistar.png
   sancti_magistar_block: wiki:SanctiMagistar.png
@@ -669,6 +718,7 @@ weapons:
   verglas: SentinelFreezeRayRifle.png
   vesper_77: LasSilencedPistolWeapon.png
   vinquibus: TnBayonetRifle.png
+  vinquibus_melee: TnBayonetRifle.png
   viper: Viper.png
   viper_wraith: ViperWraith.png
   vulklok: Vulklok.png
@@ -854,6 +904,7 @@ weapons:
   ack_and_brunt_forward: AckAndBrunt.png
   ack_and_brunt_heavy: AckAndBrunt.png
   ack_and_brunt_heavy_slam: AckAndBrunt.png
+  ack_and_brunt_slide: AckAndBrunt.png
   amanata: NaginataWeapon.png
   amanata_block: NaginataWeapon.png
   amanata_block_forward: NaginataWeapon.png
@@ -2135,12 +2186,14 @@ weapons:
   tatsu_forward: TnTwoHandedKatana.png
   tatsu_heavy: TnTwoHandedKatana.png
   tatsu_heavy_slam: TnTwoHandedKatana.png
+  tatsu_slide: TnTwoHandedKatana.png
   tatsu_prime: TatsuPrime.png
   tatsu_prime_block: TatsuPrime.png
   tatsu_prime_block_forward: TatsuPrime.png
   tatsu_prime_forward: TatsuPrime.png
   tatsu_prime_heavy: TatsuPrime.png
   tatsu_prime_heavy_slam: TatsuPrime.png
+  tatsu_prime_slide: TatsuPrime.png
   tekko: Tekko.png
   tekko_block: Tekko.png
   tekko_block_forward: Tekko.png
@@ -2924,6 +2977,11 @@ mods:
   entropy_flight: Kestrel.jpg
   gleaming_blight: DarkDagger.jpg
   harrowing_spire: BayonetCmbOneMelee.jpg
+  exalted_blade_stance: ExaltedBladeIcon(xWhite).png
+  serene_storm_stance: SereneStormIcon(xWhite).png
+  primal_fury_stance: PrimalFuryIcon(xWhite).png
+  ravenous_wraith: ExaltedShadowIcon(xWhite).png
+  razorwing_stance: RazorwingIcon(xWhite).png
   hunters_bonesaw: RipkasEventMod.jpg
   justice_blades: DualCleavers.jpg
   mending_shot: ShootPickupRifleMod.jpg

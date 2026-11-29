@@ -7,11 +7,6 @@ inherits: verdilac
 form: heavy_slam
 transform_group: verdilac
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_attack_unmodelled
-  attacks: Energy Wave and Energy Wave Explosion
-- reason: melee_own_combo_unmodelled
-  combos: block combo
 
 attack:
   trigger: melee

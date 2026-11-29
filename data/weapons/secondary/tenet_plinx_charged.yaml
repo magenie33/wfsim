@@ -100,14 +100,14 @@ attack:
     falloff_reduction: 0.4
     crit_chance: 0.40
     crit_multiplier: 3.0
-    status_chance: 0.2
+    status_chance: 0.50
+    delay_seconds: 0.8
 
-unmodeled:
-- reason: secondary_clip_charge
-- reason: projectile_callbacks
-- Magazine capacity raises this alt-fire's damage, multiplicatively with base-damage mods (page), and this entry pins it at the unmodded 10. A build with a magazine mod reads low by exactly that ratio.
-- The 0.8 s embed delay before the slug detonates, during which it pulls in enemies within 6 m, is not modelled.
-- Fulmination reaches only the blast, not the pull radius; the pull is not modelled, so this changes nothing.
+bespoke:
+  clip_charge:
+    base_magazine: 10.0
+    empty_delay_seconds: 2.0
+    regen_per_second: 20.0
 
 source:
   url: https://wiki.warframe.com/w/Tenet_Plinx

@@ -42,8 +42,6 @@ co_behavior: additive_with_base_damage
 
 unmodeled:
 - 'The 5% Movement Speed bonus while held: nobody moves here.'
-- reason: spectral_dagger_orbit_and_target_assumed
-- reason: dual_daggers_heavy_unmeasured
 
 attack:
   trigger: melee

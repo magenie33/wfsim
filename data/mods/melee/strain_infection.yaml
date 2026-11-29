@@ -5,6 +5,7 @@ polarity: madurai
 base_drain: 6
 max_rank: 3
 internal_name: /Lotus/Upgrades/Mods/Sets/Strain/MeleeStrainInfectionMod
+excludes_weapon: [sentinel_weapon]
 description: "Melee Attacks gain +20% Critical Damage per Cyst."
 
 # Rank 0: Melee Attacks gain +5% Critical Damage per Cyst.

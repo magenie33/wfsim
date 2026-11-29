@@ -650,6 +650,7 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
                     .get("status_mods_apply")
                     .and_then(Value::as_bool)
                     .unwrap_or(true),
+                takes_compression: false,
             }));
             ModEffect::GrantsLingering(field)
         }
@@ -667,6 +668,12 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
         "acid_shells_radius_m" => {
             ModEffect::AcidShells(crate::model::AcidShellsPart::RadiusM(max("rankMax")))
         }
+        "impact_explosion" => ModEffect::ImpactExplosion {
+            chance: max("rankMax"),
+            damage: n(v, "damage")?,
+            radius_m: n(v, "radius_m")?,
+            falloff_reduction: f(v, "falloff_reduction").unwrap_or(0.0),
+        },
         // HARKONAR SCOPE: seconds onto the sniper combo's decay window.
         "combo_duration_bonus" => ModEffect::ComboDuration(n(v, "duration_seconds")?),
         // …and the PERCENTAGE half, which is a different bucket because it
@@ -696,6 +703,17 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
             accuracy: max("rankMax").abs(),
             duration: f(v, "duration_seconds").unwrap_or(0.0),
         },
+        "spontaneous_singularity_damage" => ModEffect::SpontaneousSingularityDamage(max("rankMax")),
+        "spontaneous_singularity_vortex_chance" => {
+            ModEffect::SpontaneousSingularityVortexChance(max("rankMax"))
+        }
+        "bursting_mass" => ModEffect::BurstingMass {
+            damage_share: max("rankMax"),
+            radius_m: n(v, "radius_m").unwrap_or(15.0),
+        },
+        "volatile_variant_instant_barb" => ModEffect::VolatileVariantInstantBarb,
+        "flat_blast_radius" => ModEffect::FlatBlastRadius(max("rankMax")),
+        "radial_status_chance_bonus" => ModEffect::RadialStatusChanceBonus(max("rankMax")),
         // Scoping markers (weapon_scoped) or an effect not yet modeled:
         // load the mod without this effect.
         _ => return None,

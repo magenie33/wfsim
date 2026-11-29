@@ -1,0 +1,55 @@
+id: landslide
+name: Landslide Fists
+slot: exalted
+weapon_type: melee
+class: exalted_weapon
+form: tap_cast
+default_form: true
+transform_group: landslide
+mod_pools: [melee]
+mastery_rank: 0
+max_rank: 30
+no_riven: true
+exalted: true
+wielders: [atlas_prime, atlas]
+wielder_names:
+  atlas_prime: Landslide Fists Prime
+compatibility_tags: [power_weapon, power_weapon_lite, no_finisher, no_slide, no_attack_speed]
+no_exilus_slot: true
+accuracy: ~
+polarities: [madurai, vazarin]
+stance_polarity: zenurik
+introduced: "Update 38.5"
+internal_name: /Lotus/Powersuits/Brawler/AtlasPunchWeapon
+weakness_bonus: 0.0
+traits: [tenno]
+ammo_max: ~
+combo_duration_seconds: 5.0
+co_behavior: additive_with_base_damage
+disposition: 1.2
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  paced_by_casting: true
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.35
+  crit_multiplier: 2.0
+  status_chance: 0.15
+  punch_through_m: 0.0
+  range_m: 15.0
+  follow_through: 1.0
+  combo_multiplies_damage: true
+  damage: { impact: 350.0 }
+  combo_script:
+    - { multiplier: 1.0, delay_seconds: 0.8, combo_points: 1, combo_points_base: 1 }
+    - { multiplier: 2.0, delay_seconds: 0.8, combo_points: 1, combo_points_base: 1 }
+    - { multiplier: 4.0, delay_seconds: 0.8, combo_points: 1, combo_points_base: 1 }
+
+source:
+  url: https://wiki.warframe.com/w/Landslide_Fists
+
+# see notes: melee_calibration

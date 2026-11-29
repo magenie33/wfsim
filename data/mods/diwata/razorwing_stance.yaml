@@ -1,0 +1,16 @@
+id: razorwing_stance
+name: Razorwing
+rarity: rare
+polarity: zenurik
+# see notes: stance_grants_capacity
+base_drain: 0
+max_rank: 0
+description: "Aerial sword strikes while in Razorwing."
+
+combos: {}
+
+effects:
+  - kind: out_of_scope
+
+source:
+  url: https://wiki.warframe.com/w/Razorwing

@@ -92,8 +92,6 @@ attack:
     takes_blast_radius_mods: true
     damage: { heat: 50 }   # total 50
 
-unmodeled:
-- reason: radial_critical
 
 source:
   url: https://wiki.warframe.com/w/Trumna_Prime

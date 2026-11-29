@@ -5,8 +5,6 @@ inherits: corufell_prime
 form: block
 transform_group: corufell_prime
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: corufell_light_tennokai
 
 attack:
   # see notes: swing_trigger_pull_engine

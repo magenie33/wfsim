@@ -346,7 +346,6 @@ start of this pass, and none of them is waiting on the evolution layer:
 |---|---|
 | Dual Mode Chamber (Felarx) | an OPEN DECISION — see below. |
 | Devastation Cascade (Onos) | every stack pays out on the fully charged blast, an ATTACK PART the weapon entry does not carry. |
-| Precision's Payoff (Zylok, Zylok Prime) | needs the DUPLEX trigger, which `data/weapons/secondary/zylok.yaml` declares as its own gap: *"one pull fires TWO rounds in game and this entry paces one per pull"*. |
 
 That shape is the useful part. A gap in this list is a pointer at a named thing
 somewhere else — a DE bug, an unwritten ruling, a missing attack part, a missing
@@ -541,8 +540,6 @@ a secondary entry:
   final assembly uses published component tables.
 - `secondary_charge_packet`: charge projectile and duration are
   configured; any charge-cap damage multiplier remains unverified.
-- `secondary_clip_charge`: Tenet Plinx retains its unmodded full-clip
-  composite damage, radial status and recharge cycle.
 - `secondary_return_ammo`: Cantare and Riot-848 retain their return-ammo
   economy.
 - `secondary_orb_packet`: Grimoire retains measured strike/blast damage;
@@ -586,8 +583,6 @@ Structured reason ids scope the remaining primary modelling limits:
 - `projectile_acceleration`: constant-flight approximation.
 - `radial_critical`: published radial critical rules where radial
   critical-upgrade interactions remain unverified.
-- `composite_attack`: beacon/merged-orb components remain distinct from
-  launch statistics.
 - `modular_assembly`: published Kitgun assembly tables remain
   authoritative.
 - `battery_defaults`: absent defaults or script-driven recharge retain
@@ -950,7 +945,8 @@ the body builder and reach its weapon's wielder. Enhanced Vitality, Calculated
 Redirection and Metal Fiber modify those attributes; Fired Up affects the weapon.
 Movement, survival events, shield recovery, pickups, precept AI and linked owner
 Warframe events are not simulated. Owner-reading Link mods, Hunter Synergy,
-Mecha Overdrive and Tandem Bond therefore retain explicit unmodelled effects.
+Mecha Overdrive, Tandem Bond and Gazal Machete's Djinn Fatal Attraction synergy
+therefore retain explicit unmodelled boundary disclosures.
 Vulpaphyla/Predasite antigen polarity is applied; mutagen damage resistance and
 inherited mutagen/antigen combinations are not. Akaten, Batoten and Lacerten
 have legal Hound carrier metadata but no combat weapon entries.

@@ -138,7 +138,16 @@ fn fixed_tail_effect(e: &ModEffect) -> bool {
             | AcidShellsPart::HealthFraction(v)
             | AcidShellsPart::RadiusM(v) => v.is_finite(),
         },
-        ModEffect::GrantsLingering(_) | ModEffect::AdditionalForcedProcs(..) => true,
+        ModEffect::GrantsLingering(_)
+        | ModEffect::AdditionalForcedProcs(..)
+        | ModEffect::VolatileVariantInstantBarb => true,
+        ModEffect::SpontaneousSingularityDamage(v)
+        | ModEffect::SpontaneousSingularityVortexChance(v)
+        | ModEffect::FlatBlastRadius(v)
+        | ModEffect::RadialStatusChanceBonus(v) => v.is_finite(),
+        ModEffect::BurstingMass { damage_share, radius_m } => {
+            damage_share.is_finite() && radius_m.is_finite()
+        }
         _ => false,
     }
 }

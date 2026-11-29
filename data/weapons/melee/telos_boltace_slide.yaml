@@ -6,11 +6,6 @@ inherits: telos_boltace
 form: slide
 transform_group: telos_boltace
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_attack_unmodelled
-  attacks: Stormpath Slide Attack
-- reason: melee_own_combo_unmodelled
-  combos: slide attack
 
 attack:
   trigger: melee
@@ -32,6 +27,7 @@ attack:
     impact: 21
     puncture: 178.5
     slash: 10.5
+  keep_own_combo: true
   combo_script:
     tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/TonfaMeleeTree
     context: CC_SLIDING

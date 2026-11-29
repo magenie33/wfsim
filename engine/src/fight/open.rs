@@ -449,7 +449,7 @@ pub(super) fn open<'a>(
     let opening_closed = false;
     let r = RunResult {
         rng_state: started_at,
-        kill_clock_on: params.spectral_dagger.is_some(),
+        kill_clock_on: params.spectral_dagger.is_some() || params.toxin_death_burst_part.is_some(),
         ..Default::default()
     };
     // THE BUFF ROSTER the record's stack lists are positional against, built
@@ -534,6 +534,8 @@ pub(super) fn open<'a>(
             .map_or(0.0, |b| if b.initial_active { b.duration } else { 0.0 }),
         // EARNED from nothing: a companion's pile opens empty.
         element_pile: ElementPile::default(),
+        combo_heat_stacks: 0,
+        combo_heat_until: f64::NEG_INFINITY,
     };
     // DEATH KNELL — the weak-point pile. `LiveStacks`'s default decay is this
     // buff's: one stack off on the clock, and it restarts for the rest.

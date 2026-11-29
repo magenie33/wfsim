@@ -648,10 +648,20 @@ impl Scene {
             stopped_at: None,
             fire_origin: None,
         };
-        let max_range = range.min(speed.unwrap_or(100_000.) * self.input.maximum_flight_seconds);
-        let maximum = if every_body { f32::INFINITY } else { (pierce as f32).max(0.0) };
+        let is_bayonet_shot = speed.is_none()
+            && spec.is_some_and(|s| (s.wave_r - 0.15).abs() < 1e-4 && s.wave_w == 0.0);
+        let eff_range = if is_bayonet_shot { range.max(300.0) } else { range };
+        let eff_pierce = if is_bayonet_shot { pierce.max(1.0) } else { pierce };
+        let max_range = eff_range.min(speed.unwrap_or(100_000.) * self.input.maximum_flight_seconds);
+        let maximum = if every_body { f32::INFINITY } else { (eff_pierce as f32).max(0.0) };
         if let Some(wr) = resolved_wave {
-            let ray = super::Ray::with_wave(muzzle, dir, max_range, width, Some(wr).zip(speed));
+            let ray = super::Ray::with_wave(
+                muzzle,
+                dir,
+                max_range,
+                width.max(f64::from(wr.initial_radius_m)),
+                Some(wr).zip(speed),
+            );
             let mut accumulated = 0.0_f32;
             for BodyHit { body, proxy, part, enter, exit } in Self::hits(&self.bodies, &self.bounds, Some(&self.soa), ray) {
                 if eligible.get(body) != Some(&true) {

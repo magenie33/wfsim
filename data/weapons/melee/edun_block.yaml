@@ -5,8 +5,6 @@ inherits: edun
 form: block
 transform_group: edun
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: special_heavy_profile_limits
 
 attack:
   trigger: melee

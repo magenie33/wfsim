@@ -3,8 +3,8 @@ name: Aegrit
 slot: secondary
 weapon_type: secondary
 # A STICKY MINE WORTH 797 BLAST IN NINE METRES — the largest explosion in the
-# secondary roster, off a direct hit worth nine. Everything about it is the
-# detonation, and the detonation is a second trigger this sim does not have.
+# secondary roster, off a direct hit worth nine, up to four live mines detonated
+# manually with Alternate Fire.
 class: pistol
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
@@ -57,6 +57,7 @@ attack:
   punch_through_m: 0.0
   # NO RANGE ROW on the direct-hit block — the 9.0 m below is the
   # explosion's RADIUS and not a reach. See data/surveys/weapon_range.yaml.
+  max_live_projectiles: 4
   damage: { impact: 4.5, puncture: 1.8, slash: 2.7 }   # total 9
   # THE EXPLOSION — rules in MECHANICS §7.
   radial:
@@ -67,13 +68,11 @@ attack:
     crit_chance: 0.37
     crit_multiplier: 2.0
     status_chance: 0.19
-    takes_multishot: false
+    takes_multishot: true
     takes_blast_radius_mods: true
     damage: { blast: 797 }   # total 797
 
 unmodeled:
-- reason: projectile_callbacks
-- 'The mines are detonated by hand with the alt-fire, up to four at a time (wiki). The sim detonates each on landing: the ceiling for one mine. Sticking four and detonating them together is not modelled.'
 - Mines stick to surfaces, enemies and allies, and multishot throws them in a very wide horizontal spread (wiki), so on this weapon multishot covers ground rather than adding damage to one target.
 
 source:

@@ -26,13 +26,15 @@ effects:
   # active at once" (the page's notes). The attack is the weapon's own
   # `spectral_dagger:`; this is when one is made.
   #
-  # THE ORBIT IS A STAND-IN. Nothing publishes how long a dagger circles
-  # before it seeks, and the figure decides how soon a kill pays; one second
-  # until it is measured.
+  # Kills create a spectral dagger that orbits for 2.0 s (0.5 s spawn stagger,
+  # up to 5.0 s max orbit) and seeks within 15 m using cone/distance/uniqueness
+  # scoring, dealing damage, applying 10 forced Cold stacks, and exploding in 4 m.
   - kind: spectral_daggers
     max_alive: 6
     seek_range_m: 15.0
-    orbit_seconds: 1.0
+    orbit_seconds: 2.0
+    max_orbit_seconds: 5.0
+    spawn_stagger_seconds: 0.5
     forced_cold_stacks: 10
   - kind: out_of_scope
     clause: "+20% Sprint Speed, +20% to Parkour Velocity"

@@ -230,6 +230,12 @@ pub enum When {
     BeaconNeeded,
     /// `if=beacon.sent` — a homing beacon is active or already in flight.
     BeaconSent,
+    /// `if=detonate.ready` — planted mines or stacked orbs are ready to detonate.
+    DetonateReady,
+    /// `if=orb.needed` — secondary orb/cube/disc is needed and magazine can pay for it.
+    OrbNeeded,
+    /// `if=orb.active` — secondary orb/cube/disc is deployed or magazine cannot pay for another.
+    OrbActive,
 }
 
 /// One line of the list.
@@ -291,6 +297,9 @@ impl Rule {
             When::Tennokai => format!("{act},if=tennokai"),
             When::BeaconNeeded => format!("{act},if=beacon.needed"),
             When::BeaconSent => format!("{act},if=beacon.sent"),
+            When::DetonateReady => format!("{act},if=detonate.ready"),
+            When::OrbNeeded => format!("{act},if=orb.needed"),
+            When::OrbActive => format!("{act},if=orb.active"),
             When::BatteryWouldEmpty => format!("{act},if=battery.next_shot_empties"),
             When::Once => format!("{act},if=once"),
             When::StrengthGain => format!("{act},if=strength_gain"),
@@ -381,6 +390,9 @@ impl Apl {
                 When::Tennokai => now.tennokai,
                 When::BeaconNeeded => now.beacon_needed,
                 When::BeaconSent => now.beacon_sent,
+                When::DetonateReady => now.detonate_ready,
+                When::OrbNeeded => now.orb_needed,
+                When::OrbActive => now.orb_active,
                 When::BatteryWouldEmpty => now.battery_would_empty,
                 When::Once | When::StrengthGain => false,
             };
@@ -442,6 +454,9 @@ pub struct Now<'a> {
     pub can_perfect_reload: bool,
     pub beacon_needed: bool,
     pub beacon_sent: bool,
+    pub detonate_ready: bool,
+    pub orb_needed: bool,
+    pub orb_active: bool,
     /// How long a named ability's buff has left, 0 when it is down.
     pub remaining: &'a dyn Fn(&str) -> f64,
 }
@@ -457,6 +472,8 @@ pub struct Shape {
     /// and on a form that already SPENDS combo, where the flash pays the other
     /// way round and no rule of this shape fires.
     pub tennokai_heavy: bool,
+    /// Whether this weapon lays manual-detonation mines or grenades that alt-fire sets off.
+    pub manual_detonate: bool,
 }
 
 /// **THE LIST A FIGHT RUNS**: what the player inserted, then the fight's own.
@@ -498,6 +515,9 @@ pub fn for_fight(inserted: &Apl, shape: &Shape) -> Apl {
                 out.push(r);
             }
         }
+    }
+    if shape.manual_detonate && !out.iter().any(|r| r.action == Action::AltFire) {
+        out.push(rule(Action::AltFire, When::DetonateReady));
     }
     if !shape.attack.is_swing() {
         out.push(rule(Action::Reload, When::CannotFire));
@@ -575,7 +595,7 @@ pub fn preset(mode: &str) -> Option<Apl> {
     };
     Some(for_fight(
         &Apl::default(),
-        &Shape { attack: Action::Shoot, has_cycle, tennokai_heavy: false },
+        &Shape { attack: Action::Shoot, has_cycle, tennokai_heavy: false, manual_detonate: false },
     ))
 }
 
@@ -584,12 +604,12 @@ mod tests {
     use super::*;
 
     fn now<'a>(remaining: &'a dyn Fn(&str) -> f64) -> Now<'a> {
-        Now { can_alt_fire: true, can_fire: true, gauge_pct: 0.0, magazine_pct: 1.0, tennokai: false, battery_would_empty: false, switch_to: None, glaive_in_flight: false, in_base_form: true, can_perfect_reload: false, beacon_needed: false, beacon_sent: false, remaining }
+        Now { can_alt_fire: true, can_fire: true, gauge_pct: 0.0, magazine_pct: 1.0, tennokai: false, battery_would_empty: false, switch_to: None, glaive_in_flight: false, in_base_form: true, can_perfect_reload: false, beacon_needed: false, beacon_sent: false, detonate_ready: false, orb_needed: false, orb_active: false, remaining }
     }
 
     /// An ordinary gun: the trigger, and no flash to convert a swing.
     fn gun(has_cycle: bool) -> Shape {
-        Shape { attack: Action::Shoot, has_cycle, tennokai_heavy: false }
+        Shape { attack: Action::Shoot, has_cycle, tennokai_heavy: false, manual_detonate: false }
     }
 
     fn cast(id: &str, under: f64) -> Rule {
@@ -761,18 +781,18 @@ prio: 3
     fn a_melee_list_is_the_button_with_the_flash_above_it() {
         // NO RELOAD LINE: a swing has no magazine, and a line that can never
         // hold reads as a step the player takes.
-        let neutral = Shape { attack: Action::Neutral, has_cycle: false, tennokai_heavy: true };
+        let neutral = Shape { attack: Action::Neutral, has_cycle: false, tennokai_heavy: true, manual_detonate: false };
         assert_eq!(for_fight(&Apl::default(), &neutral).to_simc(), "heavy,if=tennokai\nneutral");
-        let light = Shape { attack: Action::Slide, has_cycle: false, tennokai_heavy: true };
+        let light = Shape { attack: Action::Slide, has_cycle: false, tennokai_heavy: true, manual_detonate: false };
         assert_eq!(for_fight(&Apl::default(), &light).to_simc(), "heavy,if=tennokai\nslide");
-        let heavy = Shape { attack: Action::Heavy, has_cycle: false, tennokai_heavy: false };
+        let heavy = Shape { attack: Action::Heavy, has_cycle: false, tennokai_heavy: false, manual_detonate: false };
         assert_eq!(for_fight(&Apl::default(), &heavy).to_simc(), "heavy");
         // AND THE TWO `heavy` LINES ARE TOLD APART BY THEIR CONDITION, which is
         // the only thing that distinguishes a converted swing from the press a
         // heavy build makes all engagement.
         let none = |_: &str| 0.0;
         let flash = Now { can_alt_fire: true, can_fire: true, gauge_pct: 0.0, magazine_pct: 1.0, tennokai: true, battery_would_empty: false, switch_to: None, glaive_in_flight: false,
-                          in_base_form: true, can_perfect_reload: false, beacon_needed: false, beacon_sent: false, remaining: &none };
+                          in_base_form: true, can_perfect_reload: false, beacon_needed: false, beacon_sent: false, detonate_ready: false, orb_needed: false, orb_active: false, remaining: &none };
         let converted = |a: &Apl| a.pick_rule(&flash)
             .is_some_and(|r| r.action == Action::Heavy && r.when == When::Tennokai);
         assert!(converted(&for_fight(&Apl::default(), &light)), "the light combo converts");
@@ -786,9 +806,9 @@ prio: 3
         let none = |_: &str| 0.0;
         // IN THE FORM THE GAUGE FILLS IN, which is where `transform_in` is the
         // question; the way back is asked from the other half, below.
-        let at = |pct: f64| Now { can_alt_fire: true, can_fire: true, gauge_pct: pct, magazine_pct: 1.0, tennokai: false, battery_would_empty: false, switch_to: None, glaive_in_flight: false, in_base_form: true, can_perfect_reload: false, beacon_needed: false, beacon_sent: false, remaining: &none };
+        let at = |pct: f64| Now { can_alt_fire: true, can_fire: true, gauge_pct: pct, magazine_pct: 1.0, tennokai: false, battery_would_empty: false, switch_to: None, glaive_in_flight: false, in_base_form: true, can_perfect_reload: false, beacon_needed: false, beacon_sent: false, detonate_ready: false, orb_needed: false, orb_active: false, remaining: &none };
         assert_eq!(apl.pick(&at(1.0)), Action::TransformIn, "full: go in");
-        let spent = Now { can_alt_fire: true, can_fire: true, gauge_pct: 0.0, magazine_pct: 1.0, tennokai: false, battery_would_empty: false, switch_to: None, glaive_in_flight: false, in_base_form: false, can_perfect_reload: false, beacon_needed: false, beacon_sent: false, remaining: &none };
+        let spent = Now { can_alt_fire: true, can_fire: true, gauge_pct: 0.0, magazine_pct: 1.0, tennokai: false, battery_would_empty: false, switch_to: None, glaive_in_flight: false, in_base_form: false, can_perfect_reload: false, beacon_needed: false, beacon_sent: false, detonate_ready: false, orb_needed: false, orb_active: false, remaining: &none };
         assert_eq!(apl.pick(&spent), Action::TransformOut, "spent: come back");
         // …AND THE WAY OUT IS NOT OFFERED IN THE FORM YOU WOULD BE LEAVING FROM
         // ANYWAY: a fight opens in the base form with an empty gauge, which is
@@ -809,7 +829,7 @@ prio: 3
         assert_eq!(past_full.pick(&at(35.0 / 30.0)), Action::TransformIn);
         assert_eq!(past_full.pick(&at(1.0)), Action::Shoot, "exactly full is not past full");
         // …AND AN EMPTY MAGAZINE IS A RELOAD WHATEVER THE GAUGE SAYS.
-        let dry = Now { can_alt_fire: true, can_fire: false, gauge_pct: 0.5, magazine_pct: 0.0, tennokai: false, battery_would_empty: false, switch_to: None, glaive_in_flight: false, in_base_form: true, can_perfect_reload: false, beacon_needed: false, beacon_sent: false, remaining: &none };
+        let dry = Now { can_alt_fire: true, can_fire: false, gauge_pct: 0.5, magazine_pct: 0.0, tennokai: false, battery_would_empty: false, switch_to: None, glaive_in_flight: false, in_base_form: true, can_perfect_reload: false, beacon_needed: false, beacon_sent: false, detonate_ready: false, orb_needed: false, orb_active: false, remaining: &none };
         assert_eq!(apl.pick(&dry), Action::Reload);
     }
 
@@ -822,7 +842,7 @@ prio: 3
             Rule { action: Action::Reload, when: When::Always },
         ]);
         let none = |_: &str| 0.0;
-        let at = |pct: f64| Now { can_alt_fire: true, can_fire: true, gauge_pct: 0.0, magazine_pct: pct, tennokai: false, battery_would_empty: false, switch_to: None, glaive_in_flight: false, in_base_form: true, can_perfect_reload: false, beacon_needed: false, beacon_sent: false, remaining: &none };
+        let at = |pct: f64| Now { can_alt_fire: true, can_fire: true, gauge_pct: 0.0, magazine_pct: pct, tennokai: false, battery_would_empty: false, switch_to: None, glaive_in_flight: false, in_base_form: true, can_perfect_reload: false, beacon_needed: false, beacon_sent: false, detonate_ready: false, orb_needed: false, orb_active: false, remaining: &none };
         assert_eq!(apl.pick_rule(&at(0.4)).map(|r| &r.when), Some(&When::MagazineAtMost { pct: 0.5 }));
         assert_eq!(apl.pick_rule(&at(0.8)).map(|r| &r.when), Some(&When::Always), "only the second holds");
         assert_eq!(apl.pick(&at(1.0)), Action::Shoot, "a full magazine reloads nothing");
@@ -835,13 +855,13 @@ prio: 3
     fn detonate_waits_for_the_glaive_in_the_air() {
         let apl = for_fight(
             &Apl(vec![Rule { action: Action::Detonate, when: When::Always }]),
-            &Shape { attack: Action::ChargedThrow, has_cycle: false, tennokai_heavy: false },
+            &Shape { attack: Action::ChargedThrow, has_cycle: false, tennokai_heavy: false, manual_detonate: false },
         );
         assert_eq!(apl.to_simc(), "detonate
 charged_throw");
         let none = |_: &str| 0.0;
         let now = |flying: bool| Now { can_alt_fire: true, can_fire: true, gauge_pct: 0.0, magazine_pct: 1.0, tennokai: false,
-                                       battery_would_empty: false, switch_to: None, glaive_in_flight: flying, in_base_form: true, can_perfect_reload: false, beacon_needed: false, beacon_sent: false, remaining: &none };
+                                       battery_would_empty: false, switch_to: None, glaive_in_flight: flying, in_base_form: true, can_perfect_reload: false, beacon_needed: false, beacon_sent: false, detonate_ready: false, orb_needed: false, orb_active: false, remaining: &none };
         assert_eq!(apl.pick(&now(false)), Action::ChargedThrow);
         assert_eq!(apl.pick(&now(true)), Action::Detonate);
     }

@@ -235,6 +235,7 @@ pub(super) fn stacking_card_id(
         (T::Headshot, G::BaseDamage) => "on_headshot_damage",
         (T::ConsecutiveHeadshot, G::FlatBaseDamage) => "on_weakpoint_streak_damage",
         (T::ConsecutiveHeadshot, G::HeadshotDamage) => "on_weakpoint_streak_headshot_damage",
+        (T::BurstHeadshot, G::FlatBaseDamage) => "on_burst_headshot_damage",
         (T::Hit, G::FlatBaseDamage) => "on_hit_damage",
         (T::PlainHit, G::BaseDamage) => "on_plain_hit_damage",
         (T::ReloadComplete, G::BaseDamage) => "on_reload_damage",

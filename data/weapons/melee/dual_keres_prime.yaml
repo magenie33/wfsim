@@ -28,9 +28,10 @@ combo_duration_seconds: 5.0
 
 co_behavior: additive_with_base_damage
 
-unmodeled:
-- reason: melee_passive_unmodelled
-  passive: wielded by Khora, 20% Heavy Attack Efficiency
+bespoke:
+  signature:
+    warframes: [khora, khora_prime]
+    heavy_attack_efficiency_bonus: 0.2
 
 attack:
   trigger: melee

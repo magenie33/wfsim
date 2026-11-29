@@ -6,11 +6,6 @@ inherits: jat_kusar
 form: heavy
 transform_group: jat_kusar
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_own_combo_unmodelled
-  combos: heavy attack
-- reason: melee_passive_unmodelled
-  passive: a heavy attack's 218 Blast explosion, which only Seismic Wave raises
 
 attack:
   trigger: melee
@@ -29,6 +24,7 @@ attack:
     multiplier: 16.0
     windup_seconds: 2.0
   spends_combo: true
+  keep_own_combo: true
   damage:
     impact: 79
     puncture: 13

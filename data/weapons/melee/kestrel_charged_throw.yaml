@@ -7,7 +7,6 @@ form: charged_throw
 transform_group: kestrel
 co_behavior: additive_with_base_damage
 unmodeled:
-- reason: melee_special
 - The detonation's 40% falloff and 3.6 m are the page's; the module states no falloff, and 4 m on the charged throw. Unmeasured.
 
 attack:

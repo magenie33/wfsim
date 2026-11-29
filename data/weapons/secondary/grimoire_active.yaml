@@ -197,7 +197,6 @@ attack:
 
 unmodeled:
 - reason: secondary_orb_packet
-- reason: projectile_callbacks
 - 'Measured: about 10% of the orb''s strikes land on a weak point (5 in 48 body hits). Where they land in a crowd depends on positions the sim does not model, so a lined-up fight beats this number and a single tall target may not reach it.'
 - reason: orb_bounces_off_walls
   speed: 2

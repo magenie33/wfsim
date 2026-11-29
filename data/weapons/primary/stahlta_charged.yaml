@@ -62,8 +62,6 @@ attack:
     takes_blast_radius_mods: true
     damage: { radiation: 1200 }   # total 1200
 
-unmodeled:
-- reason: projectile_callbacks
 
 source:
   url: https://wiki.warframe.com/w/Stahlta

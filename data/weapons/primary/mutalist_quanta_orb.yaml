@@ -54,15 +54,22 @@ attack:
     falloff_reduction: 0.5
     crit_chance: 0.05
     crit_multiplier: 1.5
-    status_chance: 0.39
+    status_chance: 0.40
     takes_multishot: false
     takes_blast_radius_mods: true
     damage: { toxin: 100 }   # total 100
 
-unmodeled:
-- reason: projectile_callbacks
-- reason: composite_attack
-- The orb hangs in place and damages what walks into it, and shooting the primary fire through it adds damage (wiki). The engine fires each mode on its own, so this interaction is not modelled.
+alt_fire_toggles: true
+bespoke:
+  mutalist_orb:
+    max_stacks: 3
+    initial_speed_mps: 15.0
+    drag_per_second: 4.5
+    life_seconds: 10.0
+    contact_radiation_dps: 20.0
+    contact_radius_m: 2.0
+    merge_electricity_damage: 50.0
+    merge_radius_m: 4.4
 
 source:
   url: https://wiki.warframe.com/w/Mutalist_Quanta

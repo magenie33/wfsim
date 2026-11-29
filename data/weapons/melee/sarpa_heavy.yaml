@@ -5,11 +5,6 @@ inherits: sarpa
 form: heavy
 transform_group: sarpa
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_special
-- reason: gunblade_heavy_package_limits
-- reason: gunblade_sarpa_burst_limits
-- Sarpa shots have innate punch through, but its depth is unpublished; this profile gives them no body penetration.
 
 attack:
   trigger: melee

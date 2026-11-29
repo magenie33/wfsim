@@ -28,9 +28,6 @@ combo_duration_seconds: 5.0
 
 co_behavior: additive_with_base_damage
 
-unmodeled:
-- reason: corufell_light_tennokai
-
 attack:
   trigger: melee
   shot_type: hit_scan

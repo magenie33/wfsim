@@ -1,0 +1,60 @@
+id: peacemaker
+name: Regulators
+slot: exalted
+weapon_type: secondary
+class: dual_pistols
+form: base
+default_form: true
+mod_pools: [pistol]
+mastery_rank: 0
+max_rank: 30
+no_riven: true
+exalted: true
+summoned_by: peacemaker
+wielders: [mesa_prime, mesa]
+wielder_names:
+  mesa_prime: Regulators Prime
+cannot_zoom: true
+no_exilus_slot: true
+accuracy: 100.0
+disposition: 1.2
+polarities: [madurai, madurai, naramon]
+internal_name: /Lotus/Powersuits/Cowgirl/SlingerPistols
+weakness_bonus: 0.0
+traits: [tenno, dual_pistols]
+noise: alarming
+ammo_type: secondary
+ammo_max: 0
+ammo_pickup: 0
+magazine: 1
+reload_seconds: 0
+co_behavior: additive_with_base_damage
+
+bespoke:
+  peacemaker_ramp:
+    bonus_per_shot: 0.075
+    max_shots: 20
+
+attack:
+  sustained_fire_rate:
+    native_consumer: automatic_zero_duration_refire
+    ContinuousFireRateAtten: [0.25, 1.0]
+    ContinuousMaxShots: 40
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  no_magazine: true
+  trigger: auto
+  shot_type: hit_scan
+  fire_rate: 20.0
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.25
+  crit_multiplier: 3.0
+  status_chance: 0.10
+  punch_through_m: 0.0
+  range_m: 50.0
+  damage: { impact: 37.5, puncture: 18.75, slash: 18.75 }
+
+source:
+  url: https://wiki.warframe.com/w/Regulators

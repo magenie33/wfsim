@@ -1,0 +1,38 @@
+id: desert_wind_heavy_slam
+name: Desert Wind
+inherits: desert_wind
+form: heavy_slam
+transform_group: desert_wind
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.5
+  crit_multiplier: 2.0
+  status_chance: 0.15
+  punch_through_m: 0.0
+  range_m: 1.75
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.8
+  spends_combo: true
+  damage: { impact: 0.0 }
+  radial:
+    damage: { impact: 750.0 }
+    radius_m: 7.0
+    blast_kind: slam
+    falloff_start_m: 0.0
+    falloff_reduction: 0.3
+    forced_procs: [lifted]
+    takes_multishot: false
+  combo_script:
+    - { multiplier: 1.0, delay_seconds: 2.0, combo_points: 0, combo_points_base: 0 }
+source:
+  url: https://wiki.warframe.com/w/Desert_Wind
+
+# see notes: melee_calibration

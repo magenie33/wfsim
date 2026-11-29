@@ -58,8 +58,6 @@ attack:
 
 unmodeled:
 - reason: forced_reload
-- reason: ammo_runtime
-- reason: projectile_callbacks
 - The spear must be retrieved before the weapon can be used again (wiki); the sim throws on a cadence and never retrieves it.
 
 bespoke:

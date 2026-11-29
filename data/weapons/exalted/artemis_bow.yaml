@@ -1,0 +1,52 @@
+id: artemis_bow
+name: Artemis Bow
+slot: exalted
+weapon_type: primary
+class: bow
+form: charged
+default_form: true
+transform_group: artemis_bow
+mod_pools: [primary, rifle, bow]
+compatibility_tags: [projectile]
+grip_type: BOW
+mastery_rank: 0
+max_rank: 30
+no_riven: true
+exalted: true
+summoned_by: artemis_bow
+wielders: [ivara_prime, ivara]
+wielder_names:
+  ivara_prime: Artemis Bow Prime
+accuracy: 16.7
+disposition: 1.2
+polarities: [madurai, madurai, naramon]
+internal_name: /Lotus/Powersuits/Ranger/ExaltedBow
+weakness_bonus: 0.0
+traits: [tenno]
+noise: silent
+ammo_type: primary
+ammo_max: 0
+ammo_pickup: 0
+magazine: 1
+reload_seconds: 0.9
+co_behavior: additive_with_base_damage
+
+attack:
+  spread:
+    min_deg: 0.0
+    max_deg: 6.0
+  trigger: charge
+  charge_seconds: 1.0
+  shot_type: projectile
+  projectile_speed_mps: 100.0
+  fire_rate: 1.1111112
+  multishot: 7.0
+  ammo_cost: 1
+  crit_chance: 0.25
+  crit_multiplier: 2.0
+  status_chance: 0.20
+  punch_through_m: 1.0
+  damage: { impact: 33.6, puncture: 192.0, slash: 14.4 }
+
+source:
+  url: https://wiki.warframe.com/w/Artemis_Bow_(Weapon)

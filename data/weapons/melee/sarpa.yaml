@@ -27,9 +27,6 @@ combo_duration_seconds: 5.0
 
 co_behavior: additive_with_base_damage
 
-unmodeled:
-- reason: gunblade_light_shots_unmodelled
-
 attack:
   trigger: melee
   shot_type: hit_scan
@@ -58,7 +55,73 @@ attack:
     forced_procs:
     - impact
     takes_multishot: false
-  combo_script: []
+  combo_script:
+    inputs:
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/GunbladeCmbTwoDefaultsB
+        animation: /Lotus/Animations/Tenno/Melee/GunBlade/Stance01/DefaultComboB_anim.fbx
+        duration_seconds: 0.433333
+        events:
+        - at_seconds: 0.240392
+          kind: ranged
+          profile: shot
+          multiplier: 1.0
+          combo_points: 0
+          impact_multiplier: 1.25
+          puncture_multiplier: 1.25
+          slash_multiplier: 1.25
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/GunbladeCmbTwoDefaultsC
+        animation: /Lotus/Animations/Tenno/Melee/GunBlade/Stance01/DefaultComboC_anim.fbx
+        duration_seconds: 0.733333
+        events:
+        - at_seconds: 0.522595
+          kind: ranged
+          profile: shot
+          multiplier: 2.0
+          combo_points: 1
+          impact_multiplier: 1.25
+          puncture_multiplier: 1.25
+          slash_multiplier: 1.25
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/GunbladeCmbTwoDefaultsD
+        animation: /Lotus/Animations/Tenno/Melee/GunBlade/Stance01/DefaultComboD_anim.fbx
+        duration_seconds: 0.7
+        events:
+        - at_seconds: 0.464369
+          kind: ranged
+          profile: shot
+          multiplier: 2.0
+          combo_points: 1
+          impact_multiplier: 1.25
+          puncture_multiplier: 1.25
+          slash_multiplier: 1.25
+  profiles:
+    shot:
+      trigger: melee
+      shot_type: hit_scan
+      fire_rate: 1.0
+      burst:
+        count: 5
+        delay_seconds: 0.05
+      multishot: 1
+      ammo_cost: 0
+      no_magazine: true
+      crit_chance: 0.14
+      crit_multiplier: 2.0
+      status_chance: 0.28
+      punch_through_m: 1.0
+      range_m: 300
+      falloff:
+        start_m: 20
+        end_m: 40
+        reduction: 0.857142857143
+      damage:
+        impact: 3.5
+        puncture: 10.5
+        slash: 21.0
+      combo_hits_per_enemy: 1
+      combo_script: []
 source:
   url: https://wiki.warframe.com/w/Sarpa
 

@@ -158,14 +158,17 @@ impl EvolutionDef {
                     "+{:.0}% heavy attack efficiency, summed with Reflex Coil's and capped at 90%",
                     v * 100.0
                 ),
-                EvoEffect::IncarnonWindow { arm_at_combo, seconds } => match (arm_at_combo, seconds) {
-                    (Some(a), Some(s)) => format!(
-                        "on for {s:.0}s from the heavy attack that arms it, which needs {a:.0}x combo"
-                    ),
-                    (Some(a), None) => format!("arms at {a:.0}x combo instead"),
-                    (None, Some(s)) => format!("on for {s:.0}s from the heavy attack that arms it"),
-                    (None, None) => String::new(),
-                },
+                EvoEffect::IncarnonWindow { arm_at_combo, seconds, slam_arms } => {
+                    let trigger = if *slam_arms { "heavy or slam attack" } else { "heavy attack" };
+                    match (arm_at_combo, seconds) {
+                        (Some(a), Some(s)) => format!(
+                            "on for {s:.0}s from the {trigger} that arms it, which needs {a:.0}x combo"
+                        ),
+                        (Some(a), None) => format!("arms at {a:.0}x combo instead"),
+                        (None, Some(s)) => format!("on for {s:.0}s from the {trigger} that arms it"),
+                        (None, None) => String::new(),
+                    }
+                }
                 EvoEffect::ComboCountOnSlamHit(v) => format!(
                     "+{v:.0} combo points for every body the slam reached, scaled by combo                      count chance — the only thing that earns combo on a heavy mode"
                 ),

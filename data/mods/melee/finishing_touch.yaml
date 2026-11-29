@@ -8,7 +8,7 @@ internal_name: /Lotus/Upgrades/Mods/Melee/WeaponMeleeFinisherDamageMod
 description: "+60% Finisher Damage"
 # THE WEAPON'S REFUSAL: "Cannot perform Finishers and as such cannot equip
 # Finishing Touch" (W`Shattered_Lash_(Weapon)`), its tag NO_FINISHER.
-excludes_weapon: [no_finisher]
+excludes_weapon: [no_finisher, sentinel_weapon]
 
 # Rank 0: +15% Finisher Damage
 effects:

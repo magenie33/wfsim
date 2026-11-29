@@ -7,7 +7,6 @@ form: charged_throw
 transform_group: xoris
 co_behavior: additive_with_base_damage
 unmodeled:
-- reason: melee_special
 - The Charged Throw's direct damage is the module's, the same as the quick throw's where every other glaive doubles it; unmeasured.
 
 attack:

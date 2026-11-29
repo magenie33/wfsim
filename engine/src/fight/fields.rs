@@ -129,6 +129,7 @@ impl FightParams {
                                 .radial
                                 .as_ref()
                                 .is_some_and(|r| r.blast_kind == crate::model::BlastKind::InFlight))),
+                manual_detonate: self.max_live_projectiles.is_some(),
             },
         )
     }

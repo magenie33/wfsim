@@ -42,7 +42,6 @@ attack:
   damage: { toxin: 15 }   # total 15
 
 unmodeled:
-  - reason: projectile_callbacks
   - "The harpoon reels the target in and holds it (wiki); enemies here are neither moved nor held, so the mode's purpose adds nothing."
   - "The module's third attack, 'Infested Harpoon Contact', is the damage dealt while the target is held, a state the engine does not track; it is not counted."
 

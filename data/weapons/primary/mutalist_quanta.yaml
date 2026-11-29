@@ -51,6 +51,17 @@ attack:
   # see notes: no_range_row_attack
   damage: { impact: 2.5, puncture: 15, slash: 7.5 }   # total 25
 
+mode_switch_seconds: 0.0
+bespoke:
+  mutalist_passthrough: true
+modes:
+  - id: orb_passthrough
+    name: "Orb Passthrough"
+    about: "Stack 3 infested orbs ahead with Alternate Fire, then fire primary rounds through the mass for +500% Electricity, +25% flat critical chance, and 1.25x critical damage."
+    rules:
+      - { action: { do: switch_mode, form: alt_fire }, when: { if: orb_needed } }
+      - { action: { do: switch_mode, form: base }, when: { if: orb_active } }
+
 source:
   url: https://wiki.warframe.com/w/Mutalist_Quanta
 

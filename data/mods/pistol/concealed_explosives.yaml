@@ -17,10 +17,13 @@ exclusive_to:
 - mk1_kunai
 - spira
 - spira_prime
-lower_ranks_unmodelled: true
-description: +80% Chance to Explode (Use with Caution)
-# The independent fixed-damage projectile explosion has its own faction-only scaling and hit rules.
+description: +X% Chance to Explode (Use with Caution)
 effects:
-- kind: unmodelled
+- kind: impact_explosion
+  rank0: 0.20
+  rankMax: 0.80
+  damage: 250.0
+  radius_m: 10.0
+  falloff_reduction: 0.0
 source:
   url: "https://wiki.warframe.com/w/Concealed_Explosives"

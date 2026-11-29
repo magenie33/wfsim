@@ -1,0 +1,59 @@
+id: balefire_charger
+name: Balefire Charger
+slot: exalted
+weapon_type: secondary
+class: pistol
+form: charged
+default_form: true
+transform_group: balefire_charger
+mod_pools: [pistol]
+compatibility_tags: [aoe]
+mastery_rank: 0
+max_rank: 30
+no_riven: true
+exalted: true
+summoned_by: balefire
+wielders: [hildryn_prime, hildryn]
+wielder_names:
+  hildryn_prime: Balefire Charger Prime
+accuracy: 100.0
+disposition: 1.2
+polarities: [madurai, madurai]
+internal_name: /Lotus/Powersuits/IronFrame/BlastWeapon
+weakness_bonus: 0.0
+traits: [tenno]
+noise: alarming
+ammo_type: secondary
+ammo_max: 0
+ammo_pickup: 0
+magazine: 1
+reload_seconds: 0
+co_behavior: additive_with_base_damage
+
+attack:
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  no_magazine: true
+  trigger: charge
+  charge_seconds: 2.0
+  shot_type: projectile
+  projectile_speed_mps: 50.0
+  fire_rate: 0.8333334
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.05
+  crit_multiplier: 1.5
+  status_chance: 0.10
+  punch_through_m: 0.0
+  damage: { electricity: 100.0 }
+  radial:
+    damage: { electricity: 1500.0 }
+    radius_m: 3.0
+    falloff_start_m: 0.0
+    falloff_reduction: 0.6
+    takes_multishot: true
+    takes_blast_radius_mods: true
+
+source:
+  url: https://wiki.warframe.com/w/Balefire_Charger

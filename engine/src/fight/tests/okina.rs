@@ -289,14 +289,14 @@ fn a_dagger_is_born_at_its_kills_own_time_and_six_is_the_most() {
         .fold(f64::INFINITY, f64::min)
         / g.speed_mps;
     let mut r = RunResult { kills: 8, kill_clock_on: true, ..Default::default() };
-    for (k, at) in [3.0, 3.25, 3.5, 3.75, 4.0, 4.1, 4.15, 4.19].into_iter().enumerate() {
+    for (k, at) in [3.0, 3.25, 4.1, 4.7, 5.4, 5.6, 5.7, 5.8].into_iter().enumerate() {
         r.kill_clock[k] = at;
     }
     r.kill_clock_len = 8;
-    let (mut mark, mut live) = (0u32, Vec::new());
-    make_daggers(Seat::WIELDER, &p, &p, 4.2, &mut r, &mut mark, &mut live);
+    let (mut mark, mut last_spawn, mut live) = (0u32, f64::NEG_INFINITY, Vec::new());
+    make_daggers(Seat::WIELDER, &p, &p, 6.0, &mut r, &mut mark, &mut last_spawn, &[], &mut live);
     assert_eq!(live.len(), 6, "up to six at once");
-    for (k, born) in [3.0, 3.25, 3.5, 3.75, 4.0, 4.1].into_iter().enumerate() {
+    for (k, born) in [3.0, 3.5, 4.1, 4.7, 5.4, 5.9].into_iter().enumerate() {
         let due = born + g.rules.orbit_seconds + flight;
         let at = live[k].due().expect("a dagger strikes");
         assert!((at - due).abs() < 1e-9, "dagger {k}: {at} against {due}");

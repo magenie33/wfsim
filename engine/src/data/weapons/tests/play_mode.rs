@@ -503,7 +503,9 @@ fn the_roster_reproduces_primary_compressions_published_column() {
         ("tombfinger_primary", 4.96),
         ("tonkor", 5.60),
         ("trumna", 1.28),
+        ("trumna_grenade", 1.28),
         ("trumna_prime", 1.28),
+        ("trumna_prime_grenade", 1.28),
         ("vadarya_prime", 0.0),
         ("zarr", 3.92),
         ("zhuge_prime", 2.08),
@@ -941,6 +943,7 @@ fn every_spool_reconciles_with_its_own_page() {
         ("phaedra", 0.50, 1.00, 10.0, 0.05, 11),
         ("imperator_vandal", 0.533, 1.00, 15.0, 0.03113, 16),
         ("grattler", 0.20, 1.00, 4.0, 0.20, 5),
+        ("peacemaker", 0.25, 1.00, 20.0, 0.0375, 21),
     ];
     for (id, start, end, over, per_shot, full_at) in published {
         let s = spec(id)

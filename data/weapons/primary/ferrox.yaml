@@ -110,7 +110,6 @@ attack:
     status_chance: 0.10
 
 unmodeled:
-- reason: radial_critical
 - The wiki's Condition Overload catalog gives this weapon's radial its own row, 350% of its base; that row is not entered here yet, so the radial takes 100% and a status-stacking build reads low on it.
 
 source:

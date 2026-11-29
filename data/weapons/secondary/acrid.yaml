@@ -59,7 +59,5 @@ attack:
 source:
   url: https://wiki.warframe.com/w/Acrid
 
-unmodeled:
-  - reason: projectile_callbacks
 
 # see notes: secondary_calibration

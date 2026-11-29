@@ -61,9 +61,6 @@ attack:
   # see notes: no_range_row_attack
   damage: { puncture: 405, slash: 45 }   # total 450
 
-unmodeled:
-- reason: ammo_runtime
-- reason: special_spread
 
 source:
   url: https://wiki.warframe.com/w/Nataruk

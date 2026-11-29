@@ -5,6 +5,7 @@ polarity: madurai
 base_drain: 4
 max_rank: 3
 internal_name: /Lotus/Upgrades/Mods/Melee/WeaponPowerDamageMod
+excludes_weapon: [sentinel_weapon]
 description: "Converts 200% of Energy used to up to 200 Bonus Damage on next Melee Attack."
 
 # Rank 0: Converts 50% of Energy used to up to 50 Bonus Damage on next Melee Attack.

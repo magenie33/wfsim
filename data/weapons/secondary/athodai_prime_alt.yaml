@@ -18,6 +18,8 @@ co_behavior: additive_with_base_damage
 headshot_multiplier: 1.0
 beam_ramp_floor: 0.2
 
+bespoke: ~
+
 attack:
   # see notes: cone_half_angle_from_2
   spread:

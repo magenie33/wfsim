@@ -237,6 +237,16 @@ pub fn passive_lines(weapon: &str) -> Vec<String> {
         if b.burst_empties_magazine {
             out.push("Fires every remaining round in the modded magazine in one burst.".to_string());
         }
+        if b.shard_damage_cycle {
+            out.push("Sequential throws cycle pure Impact, Puncture, and Slash shards.".to_string());
+        }
+        if let Some(pm) = b.peacemaker_ramp {
+            out.push(format!(
+                "Focus ring ramps damage by +{:.1}% per shot up to {} shots.",
+                pm.bonus_per_shot * 100.0,
+                pm.max_shots
+            ));
+        }
         if let Some(pr) = b.perfect_reload {
             out.push(format!(
                 "Active reload at {:.0}% of reload progress finishes the reload early and loads +{:.0}% Heat rounds{} until the next reload.",
@@ -270,6 +280,68 @@ pub fn passive_lines(weapon: &str) -> Vec<String> {
         }
         if b.slash_duration_multiplier > 1.0 {
             out.push(format!("Slash status effects inflicted by this weapon last {:.1}x as long.", b.slash_duration_multiplier));
+        }
+        if b.sentient_damage_bonus > 0.0 {
+            out.push(format!("Deals +{:.0}% faction damage against Sentients at max rank.", b.sentient_damage_bonus * 100.0));
+        }
+        if let Some(sh) = b.slam_hit_buff {
+            let stat = match sh.grant {
+                crate::model::WeaponBuffGrant::CritChance => "Critical Chance",
+                crate::model::WeaponBuffGrant::StatusChance => "Status Chance",
+                _ => "bonus",
+            };
+            out.push(format!(
+                "Each enemy hit by a slam grants +{:.0}% {stat} for {:.0} s (up to {} stacks).",
+                sh.per_stack * 100.0, sh.duration_seconds, sh.max_stacks
+            ));
+        }
+        if let Some(cth) = b.combo_tier_heat {
+            out.push(format!(
+                "Each combo-tier increase grants +{:.0}% Heat damage for {:.0} s (up to {} stacks, cleared on combo reset).",
+                cth.heat_per_stack * 100.0, cth.duration_seconds, cth.max_stacks
+            ));
+        }
+        if let Some(tb) = b.toxin_death_burst {
+            out.push(format!(
+                "Enemies hit within the last {:.0} s have a {:.0}% chance per Toxin stack on death to explode for {:.0} Toxin in {:.0} m with forced Toxin status.",
+                tb.mark_window_seconds, tb.chance_per_toxin_stack * 100.0, tb.damage, tb.radius_m
+            ));
+        }
+        if let Some(gp) = b.glaive_pods {
+            out.push(format!(
+                "Thrown hits have a {:.0}% chance and detonations release {} pods dealing {:.0} Viral in {:.1} m ({:.0}% Status Chance).",
+                gp.on_hit_chance * 100.0, gp.on_detonate_count, gp.damage, gp.radius_m, gp.status_chance * 100.0
+            ));
+        }
+        if let Some(fa) = b.free_ammo_on_hit {
+            out.push(format!(
+                "Chamber Cascade: {:.0}% chance on hit to consume zero ammo for {:.0} s.",
+                fa.chance * 100.0, fa.duration_seconds
+            ));
+        }
+        if let Some(od) = b.overdrive_on_weakpoint_kill {
+            out.push(format!(
+                "Overdrive: weak-point kills grant +{:.0}% Fire Rate and consume zero ammo for {:.0} s{}.",
+                od.fire_rate_bonus * 100.0,
+                od.duration_seconds,
+                if od.can_reproc { "" } else { " (cannot refresh while active)" }
+            ));
+        }
+        if let Some(rr) = b.reload_return {
+            match rr {
+                crate::model::ReloadReturnSpec::ReturningBlades {
+                    forced_crit_chance, buff_hits_required, reload_speed_bonus, buff_duration_seconds,
+                } => out.push(format!(
+                    "Reloading recalls lodged blades with {:.0}% Critical Chance; {} or more return hits grant +{:.0}% Reload Speed for {:.0} s.",
+                    forced_crit_chance * 100.0, buff_hits_required, reload_speed_bonus * 100.0, buff_duration_seconds
+                )),
+                crate::model::ReloadReturnSpec::EmbeddedBlast {
+                    max_embedded, blast_damage, radius_m, ..
+                } => out.push(format!(
+                    "Reloading detonates up to {} embedded rounds for {:.0} Blast in {:.1} m.",
+                    max_embedded, blast_damage, radius_m
+                )),
+            }
         }
         if b.aimed_headshot_crit_chance_bonus > 0.0 || b.hip_ammo_efficiency_bonus > 0.0 {
             out.push(format!(

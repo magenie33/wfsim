@@ -1,0 +1,54 @@
+id: dex_pixia
+name: Dex Pixia
+slot: exalted
+weapon_type: secondary
+class: dual_pistols
+form: base
+default_form: true
+mod_pools: [pistol]
+mastery_rank: 0
+max_rank: 30
+no_riven: true
+exalted: true
+summoned_by: razorwing
+wielders: [titania_prime, titania]
+wielder_names:
+  titania_prime: Dex Pixia Prime
+accuracy: 25.0
+disposition: 1.2
+polarities: [madurai, madurai, naramon]
+internal_name: /Lotus/Powersuits/Fairy/FlightPistols
+weakness_bonus: 0.0
+traits: [tenno, dual_pistols]
+noise: alarming
+ammo_type: secondary
+ammo_max: 0
+ammo_pickup: 0
+magazine: 60
+reload_seconds: 0.85
+
+battery:
+  regen_per_second: 100.0
+  delay_empty_seconds: 0.25
+  delay_partial_seconds: 0.25
+
+co_behavior: additive_with_base_damage
+
+attack:
+  spread:
+    min_deg: 0.0
+    max_deg: 6.0
+  trigger: auto
+  shot_type: hit_scan
+  fire_rate: 5.8333335
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.10
+  crit_multiplier: 2.0
+  status_chance: 0.25
+  punch_through_m: 0.0
+  range_m: 300.0
+  damage: { impact: 16.0, puncture: 16.0, slash: 128.0 }
+
+source:
+  url: https://wiki.warframe.com/w/Dex_Pixia

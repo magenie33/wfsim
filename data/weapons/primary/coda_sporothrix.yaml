@@ -74,12 +74,11 @@ attack:
     crit_chance: 0.05
     crit_multiplier: 3.0
     status_chance: 0.55
+    delay_seconds: 0.9
   falloff:
     start_m: 400.0
     end_m: 600.0
     reduction: 0.736702117128
-unmodeled:
-- 'The barb''s 0.9 s eruption delay is not modelled: the explosion arrives with the shot, so a short fight gets its damage early.'
 
 source:
   url: https://wiki.warframe.com/w/Coda_Sporothrix

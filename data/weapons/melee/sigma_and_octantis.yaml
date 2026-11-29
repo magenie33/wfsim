@@ -28,10 +28,8 @@ combo_duration_seconds: 5.0
 co_behavior: additive_with_base_damage
 
 unmodeled:
-- reason: melee_attack_unmodelled
-  attacks: Shield Throw and Shield Throw Explosion
-- reason: melee_own_combo_unmodelled
-  combos: aerial attack
+- reason: melee_aerial_out_of_scope
+  what: aerial Shield Throw and Shield Throw Explosion
 
 attack:
   trigger: melee

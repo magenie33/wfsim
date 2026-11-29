@@ -50,9 +50,6 @@ attack:
   # see notes: no_range_row_attack_4
   damage: { impact: 8.2, puncture: 49.2, slash: 24.6 }   # total 82
 
-unmodeled:
-- 'Not offered here: the thrown-exclusive Concealed Explosives.'
-
 source:
   url: https://wiki.warframe.com/w/Spira
 

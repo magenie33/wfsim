@@ -1,0 +1,33 @@
+id: balefire_charger_uncharged
+name: Balefire Charger
+inherits: balefire_charger
+form: base
+transform_group: balefire_charger
+co_behavior: additive_with_base_damage
+
+attack:
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  no_magazine: true
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 50.0
+  fire_rate: 0.8333334
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.05
+  crit_multiplier: 1.5
+  status_chance: 0.10
+  punch_through_m: 0.0
+  damage: { electricity: 100.0 }
+  radial:
+    damage: { electricity: 500.0 }
+    radius_m: 1.5
+    falloff_start_m: 0.0
+    falloff_reduction: 0.6
+    takes_multishot: true
+    takes_blast_radius_mods: true
+
+source:
+  url: https://wiki.warframe.com/w/Balefire_Charger

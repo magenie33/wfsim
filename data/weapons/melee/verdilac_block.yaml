@@ -6,11 +6,6 @@ inherits: verdilac
 form: block
 transform_group: verdilac
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_attack_unmodelled
-  attacks: Energy Wave and Energy Wave Explosion
-- reason: melee_own_combo_unmodelled
-  combos: block combo
 
 attack:
   trigger: melee
@@ -32,9 +27,89 @@ attack:
     impact: 21.3
     puncture: 85.2
     slash: 106.5
+  keep_own_combo: true
   combo_script:
-    tree: /Lotus/Weapons/Archon/Melee/Whip/ArchonWhipPlayerMeleeTree
-    context: CC_GROUND_BRANCH_C
+    inputs:
+    - actions:
+      - source: /Lotus/Types/Enemies/NewWar/Archons/ArchonNiraWhipPlayerQuickA
+        animation: /Lotus/Animations/Sentient/Archon/Nira/MeleeA_anim.fbx
+        duration_seconds: 1.833333
+        events:
+        - at_seconds: 0.91450498206
+          kind: sweep
+          hand: 0
+          multiplier: 4.0
+          combo_points: 4.0
+        - at_seconds: 0.951207
+          kind: ranged
+          profile: wave
+          multiplier: 1.0
+          combo_points: 1.0
+    - actions:
+      - source: /Lotus/Types/Enemies/NewWar/Archons/ArchonNiraWhipPlayerQuickB
+        animation: /Lotus/Animations/Sentient/Archon/Nira/MeleeB_anim.fbx
+        duration_seconds: 1.433333
+        events:
+        - at_seconds: 0.635534118868
+          kind: sweep
+          hand: 0
+          multiplier: 2.0
+          combo_points: 2.0
+          forced_procs:
+          - slash
+        - at_seconds: 0.694378
+          kind: ranged
+          profile: wave
+          multiplier: 1.0
+          combo_points: 1.0
+    - actions:
+      - source: /Lotus/Types/Enemies/NewWar/Archons/ArchonNiraWhipPlayerQuickC
+        animation: /Lotus/Animations/Sentient/Archon/Nira/MeleeCPlayerAnim
+        duration_seconds: 1.333333
+        events:
+        - at_seconds: 0.2666666
+          kind: sweep
+          hand: 0
+          multiplier: 5.0
+          combo_points: 5.0
+          damage_type_multipliers:
+            electricity: 1.5
+            toxin: 1.5
+        - at_seconds: 0.3588
+          kind: ranged
+          profile: wave
+          multiplier: 1.0
+          combo_points: 1.0
+  profiles:
+    wave:
+      trigger: melee
+      shot_type: projectile
+      projectile_speed_mps: 20.0
+      projectile_width_m: 1.0
+      infinite_body_punch_through: true
+      fire_rate: 1.0
+      multishot: 1.0
+      ammo_cost: 0
+      no_magazine: true
+      crit_chance: 0.3
+      crit_multiplier: 2.5
+      status_chance: 0.21
+      punch_through_m: 0.0
+      range_m: 32.5
+      damage:
+        impact: 21.3
+        puncture: 85.2
+        slash: 106.5
+      radial:
+        damage:
+          electricity: 2
+        radius_m: 2.0
+        status_chance: 0.0
+        falloff_start_m: 0.0
+        falloff_reduction: 0.0
+        takes_multishot: false
+      combo_hits_per_enemy: 5
+      combo_script: []
 source:
   url: https://wiki.warframe.com/w/Verdilac
 

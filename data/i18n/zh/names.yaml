@@ -359,6 +359,7 @@ weapons:
   velox_prime: 逐电 Prime
   vesper_77: 夜语者 77
   vinquibus: 制胜者
+  vinquibus_melee: 制胜者（近战）
   afuris: 盗贼双枪
   afuris_prime: 盗贼双枪 Prime
   akbolto: 螺钉双枪
@@ -435,6 +436,47 @@ weapons:
   valkyr_talons_heavy_slam: Valkyr 的利爪
   shattered_lash: 琉璃碎击
   shattered_lash_hold: 琉璃碎击
+  artemis_bow_uncharged: 月神狩弓
+  balefire_charger: 野火充能
+  balefire_charger_uncharged: 野火充能
+  desert_wind: 沙漠之风
+  desert_wind_block: 沙漠之风
+  desert_wind_block_forward: 沙漠之风
+  desert_wind_forward: 沙漠之风
+  desert_wind_heavy: 沙漠之风
+  desert_wind_heavy_slam: 沙漠之风
+  desert_wind_slide: 沙漠之风
+  dex_pixia: Dex 妖精
+  diwata: 仙女
+  diwata_block: 仙女
+  diwata_block_forward: 仙女
+  diwata_forward: 仙女
+  diwata_heavy: 仙女
+  diwata_heavy_slam: 仙女
+  diwata_slide: 仙女
+  exalted_blade_block: 显赫刀剑
+  exalted_blade_block_forward: 显赫刀剑
+  exalted_blade_forward: 显赫刀剑
+  exalted_blade_heavy: 显赫刀剑
+  exalted_blade_heavy_slam: 显赫刀剑
+  exalted_blade_slide: 显赫刀剑
+  iron_staff: 定海神针
+  iron_staff_block: 定海神针
+  iron_staff_block_forward: 定海神针
+  iron_staff_forward: 定海神针
+  iron_staff_heavy: 定海神针
+  iron_staff_heavy_slam: 定海神针
+  iron_staff_slide: 定海神针
+  lizzie: 丽兹
+  lizzie_alt: 丽兹
+  neutralizer: 肃清者
+  shadow_claws: 幽影之爪
+  shadow_claws_block: 幽影之爪
+  shadow_claws_block_forward: 幽影之爪
+  shadow_claws_forward: 幽影之爪
+  shadow_claws_heavy: 幽影之爪
+  shadow_claws_heavy_slam: 幽影之爪
+  shadow_claws_slide: 幽影之爪
   sancti_magistar: 圣洁·执法者
   sancti_magistar_forward: 圣洁·执法者
   sancti_magistar_block: 圣洁·执法者
@@ -600,6 +642,7 @@ weapons:
   ack_and_brunt_forward: 认知 & 冲击
   ack_and_brunt_heavy: 认知 & 冲击
   ack_and_brunt_heavy_slam: 认知 & 冲击
+  ack_and_brunt_slide: 认知 & 冲击
   amanata: 天薙刀
   amanata_block: 天薙刀
   amanata_block_forward: 天薙刀
@@ -1860,12 +1903,14 @@ weapons:
   tatsu_forward: 龙辰
   tatsu_heavy: 龙辰
   tatsu_heavy_slam: 龙辰
+  tatsu_slide: 龙辰
   tatsu_prime: 龙辰 Prime
   tatsu_prime_block: 龙辰 Prime
   tatsu_prime_block_forward: 龙辰 Prime
   tatsu_prime_forward: 龙辰 Prime
   tatsu_prime_heavy: 龙辰 Prime
   tatsu_prime_heavy_slam: 龙辰 Prime
+  tatsu_prime_slide: 龙辰 Prime
   tekko: 铁钩手甲
   tekko_block: 铁钩手甲
   tekko_block_forward: 铁钩手甲
@@ -2654,6 +2699,11 @@ mods:
   entropy_flight: 飞逝熵数
   gleaming_blight: 毁坏微光
   harrowing_spire: 胆寒尖刺
+  exalted_blade_stance: 显赫刀剑
+  serene_storm_stance: 宁静风暴
+  primal_fury_stance: 原始狂怒
+  ravenous_wraith: 贪婪幽灵
+  razorwing_stance: 剃刀之翼
   hunters_bonesaw: 猎人骨锯
   justice_blades: 正义刀锋
   mending_shot: 补愈射击

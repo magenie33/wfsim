@@ -228,8 +228,6 @@ source:
 
 # see notes: primary_inputs
 
-unmodeled:
-- reason: beam_trace_punch
 
 beam_ramp_floor: 0.2
 

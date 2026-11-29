@@ -32,6 +32,11 @@ reload_seconds: 1.6
 # see notes: condition_overload_no_row
 co_behavior: additive_with_base_damage
 
+bespoke:
+  free_ammo_on_hit:
+    chance: 0.04
+    duration_seconds: 4.0
+
 attack:
   # see notes: cone_half_angle_from
   spread:
@@ -55,9 +60,6 @@ attack:
   # see notes: wall_ramp_full_damage
   range_m: 300.0
   damage: { impact: 44.1, puncture: 26.95, slash: 26.95 }   # total 98
-
-unmodeled:
-- 'Chamber Cascade: a hit or a damaging status has a 4% chance to grant 100% ammo efficiency for 4 s (wiki). Reserves are infinite by default, so it adds nothing here.'
 
 source:
   url: https://wiki.warframe.com/w/Magnus_Prime

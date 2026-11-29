@@ -19,10 +19,6 @@ effects:
   # from: "+100% Melee Damage" -- a bracket term beside Pressure Point.
   - kind: base_damage_bonus
     value: 1.0
-  # from: "Forward and Neutral Combos embed explosive blades" -- an attack
-  # the form MAKES ("Spectral Blade" and "Spectral Blade Explosion" in the
-  # module), carrying none of the +100% or the EVO2 base damage (W`Hate_Incarnon_Genesis`).
-  - kind: unmodelled_forward_and_neutral_combos_embed_explosive_blades
   - kind: out_of_scope
     clause: "+20% Sprint Speed, +20% to Parkour Velocity"
     reason: no_movement

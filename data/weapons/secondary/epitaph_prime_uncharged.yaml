@@ -51,8 +51,6 @@ attack:
     takes_blast_radius_mods: true
     damage: { blast: 30 }   # total 30
 
-unmodeled:
-- reason: projectile_callbacks
 
 source:
   url: https://wiki.warframe.com/w/Epitaph_Prime

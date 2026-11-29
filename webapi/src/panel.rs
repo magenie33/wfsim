@@ -416,12 +416,18 @@ fn mod_sources(
                 // and none of them a term in anybody's damage sum — what it
                 // produces is an explosion at a CORPSE, so the panel says what
                 // that explosion is and leaves the buckets alone.
-                AcidShells(_) => {
+                AcidShells(_)
+                | SpontaneousSingularityDamage(_)
+                | SpontaneousSingularityVortexChance(_)
+                | BurstingMass { .. }
+                | VolatileVariantInstantBarb
+                | FlatBlastRadius(_)
+                | RadialStatusChanceBonus(_) => {
                     conditionals.push(json!({
                         "mod": name,
                         "desc": e.describe(),
                         "active": true,
-                        "why": "on every kill, the corpse explodes and can kill again — the chain is what this mod is for, and it needs a crowd to be worth anything",
+                        "why": "applied by the weapon's own projectile and explosion mechanics in the fight",
                     }));
                 }
                 // NIGHTWATCH NAPALM. A whole attack PART rather than a bucket
@@ -922,6 +928,9 @@ fn mod_sources(
                 ProcConversion { .. } => conditionals.push(json!({
                     "mod": name, "desc": e.describe(), "active": true,
                     "why": "rolled per damage instance in the sim"})),
+                ImpactExplosion { .. } => conditionals.push(json!({
+                    "mod": name, "desc": e.describe(), "active": true,
+                    "why": "rolled per projectile impact in the sim"})),
                 // A BONUS THE PLAYER DECIDES. It IS in the panel's numbers —
                 // `resolve_for` folded it into the same buckets a plain mod
                 // writes — so this line exists to say WHERE it came from, and

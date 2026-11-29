@@ -28,6 +28,7 @@ attack:
   fire_rate: 2
   multishot: 1.0
   ammo_cost: 1
+  consume_ammo_only_on_hit: true
   crit_chance: 0.25
   crit_multiplier: 2.0
   status_chance: 0.35
@@ -36,11 +37,6 @@ attack:
   # wiki: "Range: 6.0 m" on this attack.
   range_m: 6.0
   damage: { impact: 10, puncture: 10, slash: 80 }   # total 100
-
-unmodeled:
-  - reason: ammo_runtime
-  - "The sawblade is deployed 6 m in front of the wielder and stays there; the engine fires it like a beam at the target, so if the enemy is not on that spot the number reads high."
-  - "It uses ammo only when dealing damage (wiki); reserves are infinite here, so this changes nothing."
 
 source:
   url: https://wiki.warframe.com/w/Panthera

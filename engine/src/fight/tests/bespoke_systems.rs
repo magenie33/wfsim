@@ -174,7 +174,7 @@ fn zenistar_disc_duration_and_melee_counter_overrides_apply() {
     let ms = disc.lingering.as_ref().unwrap().melee_scaling.unwrap();
     assert!(!ms.duration_per_combo);
     assert_eq!(ms.duration_per_combo_seconds, 10.0);
-    assert!((zh.bespoke.as_ref().unwrap().deployed_fire_rate_bonus - 0.20).abs() < 1e-6);
+    assert!((zh.bespoke.as_ref().unwrap().deployed_fire_rate_bonus - 0.50).abs() < 1e-6);
 
     let fragor = build_fight("fragor_prime_heavy", &[], 10.0);
     assert_eq!(fragor.initial_combo, 30.0);

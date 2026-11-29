@@ -89,7 +89,5 @@ source:
   url: https://wiki.warframe.com/w/Braton_Incarnon_Genesis
   # see notes: attack_stats_from_wiki
 
-unmodeled:
-- reason: radial_critical
 
 # see notes: primary_calibration

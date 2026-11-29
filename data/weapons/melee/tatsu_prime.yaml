@@ -28,12 +28,6 @@ combo_duration_seconds: 5.0
 
 co_behavior: additive_with_base_damage
 
-unmodeled:
-- reason: melee_attack_unmodelled
-  attacks: Soul Swarm Projectile
-- reason: melee_own_combo_unmodelled
-  combos: slide attack
-
 attack:
   trigger: melee
   shot_type: hit_scan
@@ -69,6 +63,12 @@ attack:
   combo_script:
     tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/TatsuCmbMeleeTree
     context: CC_GROUND
+bespoke:
+  soul_swarm:
+    max_charges: 5
+    signature_max_charges: 9
+    signature_warframes: [revenant, revenant_prime]
+    profile: soul_swarm
 source:
   url: https://wiki.warframe.com/w/Tatsu_Prime
 

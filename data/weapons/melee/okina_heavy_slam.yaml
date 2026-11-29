@@ -10,8 +10,6 @@ inherits: okina
 form: heavy_slam
 transform_group: okina
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: spectral_dagger_orbit_and_target_assumed
 
 attack:
   trigger: melee

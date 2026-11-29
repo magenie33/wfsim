@@ -27,9 +27,11 @@ combo_duration_seconds: 5.0
 
 co_behavior: additive_with_base_damage
 
-unmodeled:
-- reason: melee_passive_unmodelled
-  passive: raising the combo multiplier grants +4% Heat for 15 s, up to 30 stacks, refreshed by each new stack
+bespoke:
+  combo_tier_heat:
+    heat_per_stack: 0.04
+    max_stacks: 30
+    duration_seconds: 15.0
 
 attack:
   trigger: melee

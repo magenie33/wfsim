@@ -1,0 +1,16 @@
+id: exalted_blade_stance
+name: Exalted Blade
+rarity: rare
+polarity: zenurik
+# see notes: stance_grants_capacity
+base_drain: 0
+max_rank: 0
+description: "Summon a sword of pure light and immense power."
+
+combos: {}
+
+effects:
+  - kind: out_of_scope
+
+source:
+  url: https://wiki.warframe.com/w/Exalted_Blade_(Stance)

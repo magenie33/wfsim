@@ -1,0 +1,26 @@
+id: artemis_bow_uncharged
+name: Artemis Bow
+inherits: artemis_bow
+form: base
+transform_group: artemis_bow
+co_behavior: additive_with_base_damage
+
+attack:
+  spread:
+    min_deg: 0.0
+    max_deg: 9.0
+  trigger: semi_auto
+  charge_seconds: 0.0
+  shot_type: projectile
+  projectile_speed_mps: 70.0
+  fire_rate: 1.1111112
+  multishot: 7.0
+  ammo_cost: 1
+  crit_chance: 0.25
+  crit_multiplier: 2.0
+  status_chance: 0.20
+  punch_through_m: 1.0
+  damage: { impact: 33.6, puncture: 192.0, slash: 14.4 }
+
+source:
+  url: https://wiki.warframe.com/w/Artemis_Bow_(Weapon)

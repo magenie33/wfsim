@@ -5,14 +5,11 @@ inherits: stropha
 form: heavy
 transform_group: stropha
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_special
-- reason: gunblade_heavy_package_limits
-- reason: gunblade_stropha_geometry
 
 attack:
   trigger: melee
   shot_type: projectile
+  projectile_width_m: 2.0
   fire_rate: 1.0
   multishot: 1
   ammo_cost: 0

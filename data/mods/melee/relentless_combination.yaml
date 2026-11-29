@@ -5,6 +5,7 @@ polarity: naramon
 base_drain: 6
 max_rank: 3
 internal_name: /Lotus/Upgrades/Mods/Melee/WeaponMeleeComboChanceFromDot
+excludes_weapon: [sentinel_weapon]
 description: "+100% chance to increase Melee Combo Counter when <DT_SLASH_COLOR>Slash Status deals damage."
 
 # Rank 0: +25% chance to increase Melee Combo Counter when <DT_SLASH_COLOR>Slash Status deals damage.

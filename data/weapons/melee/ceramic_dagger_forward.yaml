@@ -6,8 +6,6 @@ inherits: ceramic_dagger
 form: forward
 transform_group: ceramic_dagger
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: ceramic_dagger_projectile_timing
 
 attack:
   trigger: melee

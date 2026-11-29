@@ -103,7 +103,5 @@ source:
   url: https://wiki.warframe.com/w/Zylok_Incarnon_Genesis
   # wiki module Attacks[].AttackName: "Incarnon Form" and "Incarnon Form Radial Attack"
 
-unmodeled:
-  - reason: radial_critical
 
 # see notes: secondary_calibration

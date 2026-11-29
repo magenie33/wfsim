@@ -66,6 +66,7 @@ resolved:
   argo_and_vel:                  /Lotus/Weapons/Tenno/Melee/SwordsAndBoards/DaxDuviriMaceShieldWeapon
   argonak:                       /Lotus/Weapons/Grineer/LongGuns/LaserAimRifle/LaserAimRifle
   artax:                         /Lotus/Types/Sentinels/SentinelWeapons/Gremlin
+  artemis_bow:                   /Lotus/Powersuits/Ranger/ExaltedBow
   arum_spinosa:                  /Lotus/Weapons/Infested/Melee/InfWarfan/InfWarfanWeapon
   astilla:                       /Lotus/Weapons/Tenno/LongGuns/TnGlassShotgun/TnGlassShotgunGun
   astilla_prime:                 /Lotus/Weapons/Tenno/LongGuns/PrimeAstilla/AstillaPrimeWeapon
@@ -77,6 +78,7 @@ resolved:
   ax_52:                         /Lotus/Weapons/Lasria/AK47/TC2024AK47Weapon
   azima:                         /Lotus/Weapons/Tenno/Pistols/SundialGun/SundialPistol
   azothane:                      /Lotus/Weapons/Tenno/Melee/Swords/DaxDuviriTwoHandedKatana/DaxDuviriTwoHandedKatanaWeapon
+  balefire_charger:              /Lotus/Powersuits/IronFrame/BlastWeapon
   balla_one_handed:              /Lotus/Weapons/Ostron/Melee/ModularMelee01/Tip/TipOne
   balla_two_handed:              /Lotus/Weapons/Ostron/Melee/ModularMelee01/Tip/TipOne
   ballistica:                    /Lotus/Weapons/Tenno/Pistols/AutomaticHandCrossbow/AutoCrossBow
@@ -85,6 +87,7 @@ resolved:
   battacor:                      /Lotus/Weapons/Corpus/LongGuns/CrpSentExperimentRifle/CrpSentExperimentRifle
   baza:                          /Lotus/Weapons/Tenno/LongGuns/TnSMG/TnSMGWeapon
   baza_prime:                    /Lotus/Weapons/Tenno/LongGuns/PrimeBaza/PrimeBazaGun
+  blade_storm:                   /Lotus/Powersuits/Ninja/NinjaStormWeapon
   bo:                            /Lotus/Weapons/Tenno/Melee/Staff/Staff
   bo_prime:                      /Lotus/Weapons/Tenno/Melee/Staff/PrimeBo/PrimeBoWeapon
   boar:                          /Lotus/Weapons/Tenno/Shotgun/FullAutoShotgun
@@ -169,6 +172,7 @@ resolved:
   dehtat_two_handed:             /Lotus/Weapons/Ostron/Melee/ModularMelee01/Tip/TipFive
   dera:                          /Lotus/Weapons/ClanTech/Energy/EnergyRifle
   dera_vandal:                   /Lotus/Weapons/ClanTech/Energy/DeraVandal
+  desert_wind:                   /Lotus/Powersuits/Pacifist/PacifistFist
   despair:                       /Lotus/Weapons/Tenno/ThrowingWeapons/StalkerKunai
   destreza:                      /Lotus/Weapons/Tenno/Melee/Swords/TnoRapier/TnoRapier
   destreza_prime:                /Lotus/Weapons/Tenno/Melee/Swords/PRapier/DestrezaPrime
@@ -178,7 +182,9 @@ resolved:
   dex_dakra:                     /Lotus/Weapons/Tenno/Melee/Swords/DexTheSecond/DexTheSecond
   dex_furis:                     /Lotus/Weapons/Tenno/Pistols/DexFuris/DexFuris
   dex_nikana:                    /Lotus/Weapons/Tenno/Melee/Swords/KatanaAndWakizashi/Dex2023Nikana/Dex2023Nikana
+  dex_pixia:                     /Lotus/Powersuits/Fairy/FlightPistols
   dex_sybaris:                   /Lotus/Weapons/Tenno/LongGuns/DexTheThird/DexTheThird
+  diwata:                        /Lotus/Powersuits/Fairy/FlightSword
   dokrahm_one_handed:            /Lotus/Weapons/Ostron/Melee/ModularMelee02/Tip/TipEleven
   dokrahm_two_handed:            /Lotus/Weapons/Ostron/Melee/ModularMelee02/Tip/TipEleven
   dorrclave:                     /Lotus/Weapons/Tenno/Melee/Swords/TnDagathBladeWhip/TnDagathBladeWhip
@@ -216,6 +222,7 @@ resolved:
   ether_sword:                   /Lotus/Weapons/Tenno/Melee/LongSword/EtherSword
   euphona_prime:                 /Lotus/Weapons/Tenno/Pistols/AllNew1hSG/AllNew1hSG
   evensong:                      /Lotus/Weapons/Tenno/Bows/TnChoirBow/TnChoirBow
+  exalted_blade:                 /Lotus/Powersuits/Excalibur/DoomSword
   exergis:                       /Lotus/Weapons/Corpus/LongGuns/CrpShapeBlast/CrpShapeBlastShotgun
   falcor:                        /Lotus/Weapons/Corpus/Melee/Glaive/CrpGlaive/CrpGlaive
   fang:                          /Lotus/Weapons/Tenno/Melee/DualDagger/DualDagger
@@ -247,6 +254,7 @@ resolved:
   glaive_prime:                  /Lotus/Weapons/Tenno/Melee/Glaives/PrimeGlaive/PrimeGlaiveWeapon
   glaxion:                       /Lotus/Weapons/Corpus/LongGuns/CrpFreezeRay/CrpFreezeRayRifle
   glaxion_vandal:                /Lotus/Weapons/Corpus/LongGuns/CrpFreezeRay/Vandal/CrpFreezeRayVandalRifle
+  glory_on_high:                 /Lotus/Powersuits/Choir/ChoirEruptWeapon
   gorgon:                        /Lotus/Weapons/Tenno/Rifle/HeavyRifle
   gorgon_wraith:                 /Lotus/Weapons/Grineer/LongGuns/WraithGorgon/WraithGorgon
   gotva_prime:                   /Lotus/Weapons/Grineer/LongGuns/GrnOrokinRifle/GrnOrokinRifleWeapon
@@ -287,6 +295,7 @@ resolved:
   imperator:                     /Lotus/Weapons/Tenno/Archwing/Primary/FoldingMachineGun/ArchMachineGun
   imperator_vandal:              /Lotus/Weapons/Tenno/Archwing/Primary/FoldingMachineGun/ArchMachineGunVandal
   innodem:                       /Lotus/Weapons/Tenno/Zariman/Melee/Dagger/ZarimanDaggerWeapon
+  iron_staff:                    /Lotus/Powersuits/MonkeyKing/MonkeyKingStaff
   jat_kittag:                    /Lotus/Weapons/Grineer/Melee/GrineerJetPoweredPolearm/GrineerJetPolearm
   jat_kusar:                     /Lotus/Weapons/Grineer/Melee/GrnKusarigama/GrnKusarigamaWeapon
   javlok:                        /Lotus/Weapons/Grineer/LongGuns/GrnFlameSpear/GrnFlameSpear
@@ -343,6 +352,7 @@ resolved:
   kuva_zarr:                     /Lotus/Weapons/Grineer/KuvaLich/LongGuns/Zarr/KuvaZarr
   lacera:                        /Lotus/Weapons/Tenno/Melee/Swords/StalkerMios/StalkerMios
   laetum:                        /Lotus/Weapons/Tenno/Zariman/Pistols/HeavyPistol/ZarimanHeavyPistol
+  landslide:                     /Lotus/Powersuits/Brawler/AtlasPunchWeapon
   lanka:                         /Lotus/Weapons/ClanTech/Energy/Railgun
   larkspur:                      /Lotus/Weapons/Tenno/Archwing/Primary/TnShieldframeArchGun/TnShieldFrameArchGun
   larkspur_prime:                /Lotus/Weapons/Tenno/Archwing/Primary/PrimeLarkspur/PrimeLarkspurWeapon
@@ -358,6 +368,7 @@ resolved:
   lesion:                        /Lotus/Weapons/Infested/Melee/TipedoStaff/InfTipedoStaff
   lex:                           /Lotus/Weapons/Tenno/Pistol/HeavyPistol
   lex_prime:                     /Lotus/Weapons/Tenno/Pistols/PrimeLex/PrimeLex
+  lizzie:                        /Lotus/Powersuits/Temple/ExaltedGuitar
   machete:                       /Lotus/Weapons/Grineer/Melee/GrineerMachetteAndCleaver/Machete
   machete_wraith:                /Lotus/Weapons/Grineer/Melee/GrineerMachetteAndCleaver/WraithMacheteWeapon
   magistar:                      /Lotus/Weapons/Tenno/Melee/Maces/PaladinMace/PaladinMaceWeapon
@@ -393,10 +404,12 @@ resolved:
   nami_solo:                     /Lotus/Weapons/Tenno/Melee/Swords/CutlassAndPoignard/TennoCutlass
   nataruk:                       /Lotus/Weapons/Tenno/Bows/Omicrus/OmicrusPlayerWep
   nepheri:                       /Lotus/Weapons/Archon/Melee/DualDaggers/ArchonDualDaggersPlayerWep
+  neutralizer:                   /Lotus/Powersuits/Frumentarius/ExaltedSniper
   nikana:                        /Lotus/Weapons/Tenno/Melee/Swords/KatanaAndWakizashi/Katana
   nikana_prime:                  /Lotus/Weapons/Tenno/Melee/Swords/PrimeKatana/PrimeNikana
   ninkondi:                      /Lotus/Weapons/Tenno/Melee/Nunchaku/Nunchaku/Nunchaku
   ninkondi_prime:                /Lotus/Weapons/Tenno/Melee/PrimeNinkondi/PrimeNikondi
+  noctua:                        /Lotus/Powersuits/Pagemaster/ExaltedBook
   nukor:                         /Lotus/Weapons/Grineer/Pistols/GrineerMicrowavegun/GrnMicrowavePistol
   nunchasa:                      /Lotus/Weapons/Tenno/Bows/DuelistBow/DuelistBow
   obex:                          /Lotus/Weapons/Corpus/Melee/KickAndPunch/KickPunchWeapon
@@ -425,6 +438,7 @@ resolved:
   paris:                         /Lotus/Weapons/Tenno/Bows/HuntingBow
   paris_prime:                   /Lotus/Weapons/Tenno/Bows/PrimeHuntingBow
   pathocyst:                     /Lotus/Weapons/Infested/Melee/InfBoomerang/InfBoomerangWeapon
+  peacemaker:                    /Lotus/Powersuits/Cowgirl/SlingerPistols
   pennant:                       /Lotus/Weapons/Tenno/Melee/Swords/TnRailjackGreatKatana/TnRailJackGreatKatanaWeapon
   penta:                         /Lotus/Weapons/Corpus/LongGuns/GrenadeLauncher/GrenadeLauncher
   perigale:                      /Lotus/Weapons/Tenno/LongGuns/TnQuadSniper/TnQuadSniper
@@ -516,6 +530,7 @@ resolved:
   sepfahn_two_handed:            /Lotus/Weapons/Ostron/Melee/ModularMelee02/Tip/TipNine
   sepulcrum:                     /Lotus/Weapons/Thanotech/ThanoPistol/ThanotechPistol
   serro:                         /Lotus/Weapons/Corpus/Melee/Polearm/CorpusPolearm01/CorpusPolearmWeapon
+  shadow_claws:                  /Lotus/Powersuits/Wraith/ReaperMeleeWeapon
   shaku:                         /Lotus/Weapons/Tenno/Melee/Nunchaku/TnoNunchaku/TnoNunchaku
   shattered_lash:                /Lotus/Powersuits/Glass/GaraShankWeapon
   shedu:                         /Lotus/Weapons/Sentients/Shedu/SheduHeavyWeapon
@@ -657,6 +672,7 @@ resolved:
   vermisplicer_secondary:        /Lotus/Weapons/Infested/Pistols/InfKitGun/Barrels/InfBarrelBeam/InfModularBarrelBeamPart
   vesper_77:                     /Lotus/Weapons/Lasria/LasSilencedPistol/LasSilencedPistolWeapon
   vinquibus:                     /Lotus/Weapons/Tenno/Bayonet/TnBayonetRifleWeapon
+  vinquibus_melee:               /Lotus/Weapons/Tenno/Bayonet/TnBayonetMeleeWeapon
   viper:                         /Lotus/Weapons/Grineer/GrineerPistol/GrineerLightPistol
   viper_wraith:                  /Lotus/Weapons/Grineer/Pistols/WraithSingleViper/WraithSingleViper
   vitrica:                       /Lotus/Weapons/Tenno/Melee/Swords/NWIIIOrokinSword/NWOrokinSword
@@ -669,6 +685,7 @@ resolved:
   vulklok:                       /Lotus/Types/Sentinels/SentinelWeapons/SentElecRailgun
   war:                           /Lotus/Weapons/Tenno/Melee/Swords/StalkerTwo/StalkerTwoGreatSword
   war_prime:                     /Lotus/Weapons/Tenno/Melee/Swords/PrimeWar/PrimeWarWeapon
+  whipclaw:                      /Lotus/Powersuits/Khora/KhoraWhipclawWeapon
   wolf_sledge:                   /Lotus/Weapons/Tenno/Melee/Hammer/ThrowingHammer
   wrath:                         /Lotus/Weapons/Tenno/Melee/HeavyScythe/TnOrionSiriusScythe/TnOrionScytheWeapon
   xoris:                         /Lotus/Weapons/Corpus/Melee/Glaive/CrpGhostCatcherGlaive/CrpGhostCatcherGlaive

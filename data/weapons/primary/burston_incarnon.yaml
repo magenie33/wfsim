@@ -166,7 +166,5 @@ source:
 
 # see notes: primary_inputs
 
-unmodeled:
-- reason: radial_critical
 
 # see notes: primary_calibration

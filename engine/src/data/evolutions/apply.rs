@@ -144,10 +144,11 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                     }
                 }
                 EvoEffect::StatusDurationBonus(v) => base.evo_status_duration_bonus += v,
-                EvoEffect::IncarnonWindow { arm_at_combo, seconds } => {
+                EvoEffect::IncarnonWindow { arm_at_combo, seconds, slam_arms } => {
                     let w = base.melee_incarnon.get_or_insert(crate::model::MeleeIncarnon {
                         arm_at_combo: f64::INFINITY,
                         seconds: 0.0,
+                        slam_arms: false,
                     });
                     if let Some(a) = arm_at_combo {
                         w.arm_at_combo = w.arm_at_combo.min(*a);
@@ -155,6 +156,7 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                     if let Some(s) = seconds {
                         w.seconds = *s;
                     }
+                    w.slam_arms |= *slam_arms;
                 }
                 EvoEffect::FollowThroughBonus(v) => base.evo_follow_through_bonus += v,
                 EvoEffect::SlamRadiusBonus(v) => base.evo_slam_radius_bonus += v,

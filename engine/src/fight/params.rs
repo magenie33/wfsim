@@ -25,7 +25,10 @@ pub enum Arms {
     /// and then Heavy Attack to activate Incarnon Form"*. The melee Incarnon's,
     /// and it needs no gauge because the counter it reads is one the fight
     /// already keeps.
-    HeavyAtCombo(f64),
+    HeavyAtCombo {
+        at: f64,
+        slam_arms: bool,
+    },
 }
 
 /// …AND WHAT ENDS IT.
@@ -528,6 +531,16 @@ pub struct FightParams {
     /// see [`crate::model::AcidShells`]. It rides on the params rather than
     /// on the target, because it is a fact about the BUILD that a death reads.
     pub acid_shells: Option<crate::model::AcidShells>,
+    pub consume_ammo_only_on_hit: bool,
+    pub impact_radial: Option<crate::build::loadout::ResolvedRadial>,
+    pub max_live_projectiles: Option<u32>,
+    pub clip_charge_modded_magazine: f64,
+    pub compression_keeps: f64,
+    pub radial_on_every_pierced_body: bool,
+    pub spontaneous_singularity: Option<(f64, f64)>,
+    pub bursting_mass: Option<(f64, f64)>,
+    pub simulor_parts: Option<Box<crate::build::loadout::ResolvedSimulorParts>>,
+    pub mutalist_parts: Option<Box<crate::build::loadout::ResolvedMutalistParts>>,
     /// HATA-SATYA: relative crit chance per HIT, and the CEILING ON WHAT THE
     /// PILE IS WORTH rather than on how deep it gets — see
     /// [`crate::model::CritPerHit`]. The pile has no clock — a RELOAD is what
@@ -548,6 +561,7 @@ pub struct FightParams {
     pub heavy_script: Vec<crate::model::ComboHit>,
     pub melee_heavy: Option<Box<FightParams>>,
     pub melee_profiles: std::collections::BTreeMap<String, FightParams>,
+    pub combo_hits_per_enemy: Option<f64>,
     /// `FT^(n-1)`, the share a swing has left for the n-th body it reaches.
     /// `None` on anything that is not a melee swing.
     pub follow_through: Option<f64>,
@@ -557,6 +571,14 @@ pub struct FightParams {
     /// THE WEAPON'S OWN SLAM, fired by a combo swing that ends on one — three
     /// of Crushing Ruin's four combos do. `None` everywhere else.
     pub slam: Option<crate::build::loadout::ResolvedRadial>,
+    pub stance_slam_combo_scales: bool,
+    pub secondary_slam: Option<crate::build::loadout::ResolvedRadial>,
+    pub heavy_radial: Option<crate::build::loadout::ResolvedRadial>,
+    pub combo_tier_heat: Option<crate::build::loadout::ResolvedComboTierHeat>,
+    pub glaive_pods: Option<crate::build::loadout::ResolvedGlaivePods>,
+    pub reload_return: Option<crate::build::loadout::ResolvedReloadReturn>,
+    pub impact_explosion: Option<(f64, crate::build::loadout::ResolvedRadial)>,
+    pub toxin_death_burst_part: Option<crate::build::loadout::ResolvedLingering>,
     /// The ground shockwave a slam of this form sends (Tenet Exec).
     pub shockwave: Option<crate::model::Shockwave>,
     /// THE CLASS'S HEAVY ATTACK, on every melee form — what a TENNOKAI swing
@@ -946,17 +968,26 @@ impl FightParams {
             || self.orb.is_some()
             || self.meter.is_some()
             || self.spectral_dagger.is_some()
+            || self.toxin_death_burst_part.is_some()
+            || self.attractor_seconds.is_some()
             || self.reload_grenade.is_some()
             || self.reload_cold_radius_per_round_m.is_some()
             || self.cold_trail.is_some()
             || self.embed.is_some()
+            || self.simulor_parts.is_some()
+            || self.mutalist_parts.is_some()
+            || self.max_live_projectiles.is_some()
+            || self
+                .bespoke
+                .as_deref()
+                .is_some_and(|b| b.shootable_cube.is_some() || b.detonates_live_cubes)
     }
 
     #[inline]
     pub(super) fn spawns_entities(&self) -> bool {
         self.panel_spawns_entities()
-            || self.cycle.as_ref().is_some_and(|c| c.base_form.panel_spawns_entities())
-            || self.melee_heavy.as_deref().is_some_and(Self::panel_spawns_entities)
+            || self.cycle.as_ref().is_some_and(|c| c.base_form.spawns_entities())
+            || self.melee_heavy.as_deref().is_some_and(Self::spawns_entities)
             || self.melee_profiles.values().any(Self::panel_spawns_entities)
     }
 

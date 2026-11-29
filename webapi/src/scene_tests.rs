@@ -2063,3 +2063,43 @@ fn radial_electricity_and_gas_resolve_neighbour_part_by_3d_nearest_proxy() {
         }
     }
 }
+
+#[test]
+fn exalted_weapons_and_vinquibus_bayonet_simulate_cleanly_in_3d() {
+    for weapon in [
+        "vinquibus_melee",
+        "exalted_blade",
+        "desert_wind",
+        "iron_staff",
+        "shadow_claws",
+        "diwata",
+        "whipclaw",
+        "landslide",
+        "blade_storm",
+        "shattered_lash",
+        "peacemaker",
+        "dex_pixia",
+        "artemis_bow",
+        "balefire_charger",
+        "glory_on_high",
+        "noctua",
+        "neutralizer",
+        "lizzie",
+    ] {
+        let mut req = request(weapon, 1, false);
+        req["scene_3d"] = json!({"preset": "source_standard"});
+        req["runs"] = json!(1);
+        req["duration"] = json!(2);
+        let outcome = crate::simulate::simulate_json(&req);
+        assert_eq!(outcome["ok"], true, "{weapon} 3D simulation failed: {}", outcome["error"]);
+    }
+
+    let mut bay = request("vinquibus_melee", 1, false);
+    bay["mode"] = json!("block");
+    bay["mods"] = json!(["harrowing_spire"]);
+    bay["scene_3d"] = json!({"preset": "source_standard"});
+    bay["runs"] = json!(1);
+    bay["duration"] = json!(2);
+    let out = crate::simulate::simulate_json(&bay);
+    assert_eq!(out["ok"], true, "vinquibus_melee block GunbladeGunshot 3D failed: {}", out["error"]);
+}

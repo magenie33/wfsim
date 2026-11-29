@@ -36,9 +36,6 @@ attack:
   # "Primarily Slash damage (60%)" untapped.
   damage: { impact: 4.6, puncture: 4.6, slash: 13.8 }   # 23 per pellet
 
-unmodeled:
-- reason: special_spread
-- reason: bounce_headshot_assumed
 
 source:
   url: https://wiki.warframe.com/w/Kuva_Drakgoon

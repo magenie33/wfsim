@@ -1,0 +1,64 @@
+id: diwata
+name: Diwata
+slot: exalted
+weapon_type: melee
+class: sword
+form: neutral
+default_form: true
+transform_group: diwata
+mod_pools: [melee, diwata]
+mastery_rank: 0
+max_rank: 30
+no_riven: true
+fixed_stance: razorwing_stance
+wielders: [titania_prime, titania]
+wielder_names:
+  titania_prime: Diwata Prime
+exalted: true
+summoned_by: razorwing
+accuracy: ~
+polarities: [madurai, vazarin]
+stance_polarity: zenurik
+internal_name: /Lotus/Powersuits/Fairy/FlightSword
+weakness_bonus: 0.0
+traits: [tenno]
+ammo_max: ~
+combo_duration_seconds: 5.0
+co_behavior: additive_with_base_damage
+disposition: 1.2
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0833334
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.2
+  crit_multiplier: 2.0
+  status_chance: 0.1
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 1.0
+  heavy:
+    multiplier: 4.0
+    windup_seconds: 0.5
+  damage: { impact: 30.0, puncture: 150.0, slash: 20.0 }
+  slam:
+    damage: { impact: 30.0, puncture: 150.0, slash: 20.0 }
+    radius_m: 5.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs: []
+    takes_multishot: false
+  combo_script:
+    - { multiplier: 1.0, delay_seconds: 0.55, combo_points: 1, combo_points_base: 1 }
+    - { multiplier: 1.0, delay_seconds: 0.55, combo_points: 1, combo_points_base: 1 }
+    - { multiplier: 2.0, delay_seconds: 0.55, combo_points: 2, combo_points_base: 1 }
+    - { multiplier: 3.0, delay_seconds: 0.55, combo_points: 3, combo_points_base: 1 }
+source:
+  url: https://wiki.warframe.com/w/Diwata
+
+# see notes: melee_calibration

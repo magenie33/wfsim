@@ -6,9 +6,6 @@ inherits: zenistar
 form: slide
 transform_group: zenistar
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_attack_unmodelled
-  attacks: Attacks While Disc Deployed
 
 attack:
   trigger: melee

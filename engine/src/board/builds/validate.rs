@@ -322,6 +322,9 @@ pub fn validate_with(
     // nobody can hold, and admitting it would let a submission ship two combo
     // scripts with only the first ever read.
     let stances = multishot.iter().filter(|id| def(id).stance.is_some()).count();
+    if spec.slot == "sentinel" && stances > 0 {
+        return Err(format!("{} is a sentinel weapon and has no stance slot", spec.name));
+    }
     if stances > 1 {
         return Err(format!("{stances} stances, and a melee weapon has one stance slot"));
     }

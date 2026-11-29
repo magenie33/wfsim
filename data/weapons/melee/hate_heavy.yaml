@@ -6,9 +6,6 @@ inherits: hate
 form: heavy
 transform_group: hate
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_attack_unmodelled
-  attacks: Spectral Blade and Spectral Blade Explosion
 
 attack:
   trigger: melee

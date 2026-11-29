@@ -329,9 +329,17 @@ pub struct Shockwave {
     pub lines: u32,
     #[serde(default)]
     pub fan_deg: f64,
+    #[serde(default)]
+    pub aligned_z: bool,
     pub explosions: u32,
     pub spacing_m: f64,
     pub width_m: f64,
+    #[serde(default)]
+    pub step_interval_seconds: f64,
+    #[serde(default)]
+    pub combo_per_hit: f64,
+    #[serde(default)]
+    pub all_slams: bool,
 }
 
 #[wfsim_gas_macro::metered]
@@ -344,15 +352,18 @@ impl Shockwave {
         toward: crate::rules::space::Vec2,
     ) -> impl Iterator<Item = crate::rules::space::Vec2> + '_ {
         let heading = (toward.y - from.y).atan2_portable(toward.x - from.x);
+        let aligned_z = self.aligned_z;
         (0..self.lines).flat_map(move |i| {
             let spread = if self.lines > 1 {
                 self.fan_deg * (f64::from(i) / f64::from(self.lines - 1) - 0.5)
             } else {
                 0.0
             };
-            let a = heading + spread.to_radians();
+            let rad = spread.to_radians();
+            let a = heading + rad;
+            let cos_scale = if aligned_z { rad.cos_portable().abs().max(1e-9) } else { 1.0 };
             (1..=self.explosions).map(move |k| {
-                let d = f64::from(k) * self.spacing_m;
+                let d = f64::from(k) * self.spacing_m / cos_scale;
                 crate::rules::space::Vec2::new(from.x + d * a.cos_portable(), from.y + d * a.sin_portable())
             })
         })
@@ -1011,6 +1022,8 @@ pub struct WeaponBase {
     pub fire_rate_mod_multiplier: f64,
     /// Stored pellet count (wiki Multishot).
     pub base_multishot: f64,
+    /// Whether multishot modifiers create extra projectiles on this attack.
+    pub takes_multishot: bool,
     /// See [`crate::data::weapons::AttackSpec::has_central_beam`].
     pub has_central_beam: bool,
     /// The share of `base_multishot` an evolution added ("+2 Base Multishot").
@@ -1024,6 +1037,12 @@ pub struct WeaponBase {
     pub windup_seconds: f64,
     /// See [`crate::data::weapons::AttackSpec::no_magazine`].
     pub no_magazine: bool,
+    /// Spend ammo only when at least one pellet lands on a body.
+    pub consume_ammo_only_on_hit: bool,
+    /// Secondary radial pulse settled immediately at projectile impact.
+    pub impact_radial: Option<RadialBase>,
+    /// Maximum live manual-detonation mines or grenades allowed at once.
+    pub max_live_projectiles: Option<u32>,
     // ---- MELEE, as the ENTRY states it -----------------------------------
     /// See [`crate::data::weapons::AttackSpec::combo_script`] — the swings a
     /// melee form loops, unmodded. `resolve` shortens the delays by the
@@ -1034,6 +1053,8 @@ pub struct WeaponBase {
     /// See [`crate::data::weapons::AttackSpec::slam`] — the weapon's own slam,
     /// unmodded, fired by a combo swing that ends on one.
     pub slam: Option<RadialBase>,
+    pub secondary_slam: Option<RadialBase>,
+    pub heavy_radial: Option<RadialBase>,
     /// See [`crate::data::weapons::AttackSpec::shockwave`].
     pub shockwave: Option<Shockwave>,
     /// See [`crate::data::weapons::AttackSpec::heavy`] — the class's heavy
@@ -1045,6 +1066,9 @@ pub struct WeaponBase {
     /// A heavy input with its own damage and delivery, resolved with the same build.
     pub melee_heavy: Option<Box<WeaponBase>>,
     pub melee_profiles: std::collections::BTreeMap<String, WeaponBase>,
+    pub keep_own_combo: bool,
+    pub combo_hits_per_enemy: Option<f64>,
+    pub profile_burst: Option<BurstSpec>,
     pub throw_charge_seconds: Option<f64>,
     /// See [`crate::data::weapons::AttackSpec::spends_combo`].
     pub spends_combo: bool,

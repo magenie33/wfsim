@@ -7,12 +7,6 @@ inherits: gunsen
 form: heavy
 transform_group: gunsen
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_heavy_total_disputed
-  infobox: 4
-  table: 5
-- reason: melee_passive_unmodelled
-  passive: a Warfan's slam hits twice, the heavy slam's second hit at the normal slam's figures
 
 attack:
   trigger: melee
@@ -45,7 +39,7 @@ attack:
     - slash
     combo_points: 0
     combo_points_base: 0
-  - multiplier: 4.0
+  - multiplier: 5.0
     windup_seconds: 0.1667
     delay_seconds: 0.3333
     forced_procs:

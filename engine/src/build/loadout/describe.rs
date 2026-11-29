@@ -296,11 +296,22 @@ impl ModEffect {
                 }
                 AcidShellsPart::RadiusM(v) => format!("…within {v} m, falling to nothing at the rim"),
             },
+            ImpactExplosion { chance, damage, radius_m, .. } => {
+                format!("{} chance on projectile impact to deal {damage:.0} Blast within {radius_m:.0} m", pct(chance))
+            }
             // Seconds, not a percentage — the card's own unit.
             ComboDuration(v) => format!("+{v}s Combo Duration"),
             MagazineCapacity(v) => format!("{} Magazine Capacity", pct(v)),
             FlatBaseMagazine(v) => format!("+{v:.0} Magazine Capacity"),
             BlastRadius(v) => format!("{} Blast Range (radius)", pct(v)),
+            FlatBlastRadius(v) => format!("+{v}m Blast Radius"),
+            RadialStatusChanceBonus(v) => format!("{} Explosion Status Chance", pct(v)),
+            VolatileVariantInstantBarb => "Barbs explode instantly and pierce targets".to_string(),
+            SpontaneousSingularityDamage(v) => format!("{} Orb Impact Bonus Damage", pct(v)),
+            SpontaneousSingularityVortexChance(v) => format!("{} Singularity Chance", pct(v)),
+            BurstingMass { damage_share, radius_m } => {
+                format!("Accumulates {} passthrough damage in {radius_m}m", pct(damage_share))
+            }
             StatusDuration(v) => format!("{} Status Duration", pct(v)),
             WeakpointDamage(v) => format!("{} Weak Point Damage", pct(v)),
             HeadshotDamage(v) => format!("{} Headshot Damage", pct(v)),

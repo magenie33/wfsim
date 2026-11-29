@@ -25,6 +25,13 @@ pub(super) fn live_reload_time_for_capacity(
             None => scaled_delay + refill,
         };
     }
+    if let Some(cc_spec) = form.bespoke.as_deref().and_then(|b| b.clip_charge) {
+        let bucket = form.reload_bonus + if from_empty { form.reload_from_empty_speed } else { 0.0 };
+        let divisor = crate::rules::sim::reload_divisor(1.0 + bucket + add);
+        let scaled_delay = cc_spec.empty_delay_seconds / divisor;
+        let refill = form.clip_charge_modded_magazine / cc_spec.regen_per_second.max(1e-9);
+        return scaled_delay + refill;
+    }
     let (secs, bucket) = match form.reload_from_empty_speed {
         innate if from_empty && innate != 0.0 => {
             let b = form.reload_bonus;
@@ -250,4 +257,257 @@ pub(super) fn cold_trail_tick(tick: ColdTrailTick, turn: &mut Turn, r: &mut RunR
     let scale = weapon_status_scale(turn, active, tick.at);
     settle_procs(&procs, tick.owner, tick.at, tick.body, scale, &mut here.debuffs, turn.gal, turn.arc,
         &mut here.state, turn.params, active, &mit, r, rec, &mut turn.d.status, spec.params, DEPTH_PROC);
+}
+
+/// Settle returning-blade or embedded-dart damage triggered on reload completion.
+#[allow(clippy::too_many_arguments)]
+#[wfsim_gas_macro::metered]
+pub(super) fn settle_reload_return(
+    owner: Seat,
+    params: &FightParams,
+    at: f64,
+    rounds: u32,
+    windows: &mut CardWindows,
+    gal: &mut GalStacks,
+    arc: &mut ArcRuntime,
+    bespoke: &mut BespokeState,
+    r: &mut RunResult,
+    rec: &mut crate::record::Record,
+    d: &mut crate::rules::rng::Draws,
+    bodies: &mut [Body],
+) {
+    let Some(rr) = params.reload_return else { return };
+    if rounds == 0 || bodies.is_empty() {
+        return;
+    }
+    process_ticks(
+        windows,
+        &mut bodies[0],
+        gal,
+        arc,
+        at + 1e-9,
+        params,
+        params,
+        r,
+        rec,
+        &mut d.status,
+        &params.foe,
+        0,
+    );
+    match rr {
+        crate::build::loadout::ResolvedReloadReturn::ReturningBlades {
+            forced_crit_chance,
+            buff_hits_required,
+            buff_duration_seconds,
+            ..
+        } => {
+            let mb = params.dot_modified_base.unwrap_or_else(|| params.damage.total());
+            let qvec = params.damage.quantized_against(mb);
+            let qtotal = qvec.total();
+            let shares = TypeShares::of(&qvec);
+            let mut forced_buf = [DamageType::Impact; DamageType::ALL.len()];
+            let mut forced_n = 0usize;
+            for &ft in &params.forced_procs {
+                if !forced_buf[..forced_n].contains(&ft) {
+                    forced_buf[forced_n] = ft;
+                    forced_n += 1;
+                }
+            }
+            let forced = &forced_buf[..forced_n];
+            let faction = params.faction_at_time(at);
+            let mut landed = 0u32;
+            for _ in 0..rounds {
+                if bodies[0].state.phase != Phase::Physical || bodies[0].state.health <= 0.0 {
+                    break;
+                }
+                landed += 1;
+                let tier = upgrade_crit_tier(
+                    roll_crit_tier(forced_crit_chance, &mut d.spine),
+                    params.crit_tier_upgrade_chance,
+                    &mut d.spine,
+                );
+                let crit_mult = crate::rules::critical::factor(tier, params.crit_multiplier as f32) as f64;
+                let raw = (crate::rules::critical::apply_factor(qtotal as f32, crit_mult as f32) as f64)
+                    * faction
+                    * params.arcane.final_multiplier;
+                let mit = bodies[0].debuffs.amps(
+                    at,
+                    params.status_duration_multiplier,
+                    params.armor_strip_per_puncture,
+                    params.squad.enemy_armor_multiplier,
+                );
+                let col = bodies[0].state.incoming_column(&params.foe);
+                let settled = bodies[0].state.apply(
+                    raw,
+                    shares,
+                    false,
+                    at,
+                    &params.foe,
+                    false,
+                    &mit,
+                    params.overguard_multiplier(),
+                    None,
+                );
+                r.pellets += 1;
+                r.crits += u32::from(tier >= 1);
+                r.big_crits += u32::from(tier >= 2);
+                r.crit_tier_sum += tier;
+                r.sources.direct += settled.effective;
+                add_by_type(&mut r.sources.direct_by_type, shares, settled.effective, &col);
+                r.note_kills(settled.killed as u32, at, params.drop_is_in_reach(bodies[0].state.at));
+                if settled.killed {
+                    gal.bump_on_kill(params, at);
+                    arc.on_kill(params, at, params.player_distance_m(0, bodies[0].state.at));
+                    bodies[0].debuffs.on_death(owner, params.acid_shells, &params.foe);
+                } else {
+                    let received_sc = bodies[0].debuffs.received_proc_chance(params.status_chance, at);
+                    let procs = crate::rules::status::procs_for_hit(
+                        forced,
+                        received_sc,
+                        &qvec,
+                        bodies[0].state.proc_handlers,
+                        &mut d.status,
+                    );
+                    let scale = InstanceScale {
+                        native_source: None,
+                        native_part: None,
+                        mb_live: mb,
+                        crit_multiplier: crit_mult,
+                        part_factor: 1.0,
+                        landing: ProcLanding::default(),
+                        attrition: 1.0,
+                        xh_bracket: 1.0,
+                        status_damage_live: 0.0,
+                    };
+                    settle_procs(
+                        &procs,
+                        owner,
+                        at,
+                        0,
+                        scale,
+                        &mut bodies[0].debuffs,
+                        gal,
+                        arc,
+                        &mut bodies[0].state,
+                        params,
+                        params,
+                        &mit,
+                        r,
+                        rec,
+                        &mut d.status,
+                        &params.foe,
+                        DEPTH_PROC,
+                    );
+                }
+            }
+            if landed >= buff_hits_required {
+                bespoke.cantare_reload_until = at + buff_duration_seconds;
+            }
+        }
+        crate::build::loadout::ResolvedReloadReturn::EmbeddedBlast { max_embedded, explosion } => {
+            let count = rounds.min(max_embedded);
+            let qvec = explosion.damage.quantized_against(explosion.modified_base);
+            let qtotal = qvec.total();
+            let shares = TypeShares::of(&qvec);
+            let mut forced_buf = [DamageType::Impact; DamageType::ALL.len()];
+            let forced_n = explosion.forced_procs.fill(&mut forced_buf);
+            let forced = &forced_buf[..forced_n];
+            let epicentre = params.target_at;
+            for _ in 0..count {
+                let tier = upgrade_crit_tier(
+                    roll_crit_tier(explosion.crit_chance, &mut d.spine),
+                    params.crit_tier_upgrade_chance,
+                    &mut d.spine,
+                );
+                let crit_mult = crate::rules::critical::factor(tier, explosion.crit_damage as f32) as f64;
+                let base_hit = crate::rules::critical::apply_factor(qtotal as f32, crit_mult as f32) as f64
+                    * params.arcane.final_multiplier;
+                for (bi, body) in bodies.iter_mut().enumerate() {
+                    let Some(spec) = params.body(bi) else { continue };
+                    if body.state.phase != Phase::Physical || body.state.health <= 0.0 {
+                        continue;
+                    }
+                    let falloff = if bi == 0 {
+                        1.0
+                    } else {
+                        let dist = spec.at.distance(epicentre);
+                        if !crate::rules::space::caught_by_blast(dist, explosion.radius_m) {
+                            continue;
+                        }
+                        explosion.falloff_at(crate::rules::space::blast_reach(dist))
+                    };
+                    if falloff <= 0.0 {
+                        continue;
+                    }
+                    let faction = params.faction_at_time_for(at, spec.params);
+                    let raw = base_hit * faction * falloff;
+                    let mit = body.debuffs.amps(
+                        at,
+                        params.status_duration_multiplier,
+                        params.armor_strip_per_puncture,
+                        params.squad.enemy_armor_multiplier,
+                    );
+                    let col = body.state.incoming_column(spec.params);
+                    let settled = body.state.apply(
+                        raw,
+                        shares,
+                        false,
+                        at,
+                        spec.params,
+                        false,
+                        &mit,
+                        params.overguard_multiplier(),
+                        None,
+                    );
+                    r.sources.radial += settled.effective;
+                    add_by_type(&mut r.sources.radial_by_type, shares, settled.effective, &col);
+                    r.note_kills(settled.killed as u32, at, params.drop_is_in_reach(body.state.at));
+                    if settled.killed {
+                        gal.bump_on_kill(params, at);
+                        arc.on_kill(params, at, params.player_distance_m(bi, body.state.at));
+                        body.debuffs.on_death(owner, if bi == 0 { params.acid_shells } else { None }, spec.params);
+                    } else {
+                        let received_sc = body.debuffs.received_proc_chance(explosion.status_chance, at);
+                        let procs = crate::rules::status::procs_for_hit(
+                            forced,
+                            received_sc,
+                            &qvec,
+                            body.state.proc_handlers,
+                            &mut d.status,
+                        );
+                        let scale = InstanceScale {
+                            native_source: None,
+                            native_part: None,
+                            mb_live: explosion.modified_base * falloff,
+                            crit_multiplier: crit_mult,
+                            part_factor: 1.0,
+                            landing: ProcLanding::default(),
+                            attrition: 1.0,
+                            xh_bracket: 1.0,
+                            status_damage_live: 0.0,
+                        };
+                        settle_procs(
+                            &procs,
+                            owner,
+                            at,
+                            bi,
+                            scale,
+                            &mut body.debuffs,
+                            gal,
+                            arc,
+                            &mut body.state,
+                            params,
+                            params,
+                            &mit,
+                            r,
+                            rec,
+                            &mut d.status,
+                            spec.params,
+                            DEPTH_PROC,
+                        );
+                    }
+                }
+            }
+        }
+    }
 }

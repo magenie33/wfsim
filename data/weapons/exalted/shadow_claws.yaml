@@ -1,0 +1,64 @@
+id: shadow_claws
+name: Shadow Claws
+slot: exalted
+weapon_type: melee
+class: claws
+form: neutral
+default_form: true
+transform_group: shadow_claws
+mod_pools: [melee, shadow_claws]
+mastery_rank: 0
+max_rank: 30
+no_riven: true
+fixed_stance: ravenous_wraith
+wielders: [sevagoth_prime, sevagoth]
+wielder_names:
+  sevagoth_prime: Shadow Claws Prime
+exalted: true
+summoned_by: exalted_shadow
+accuracy: ~
+polarities: [madurai, madurai, naramon]
+stance_polarity: zenurik
+internal_name: /Lotus/Powersuits/Wraith/ReaperMeleeWeapon
+weakness_bonus: 0.0
+traits: [tenno]
+ammo_max: ~
+combo_duration_seconds: 5.0
+co_behavior: additive_with_base_damage
+disposition: 1.2
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.3
+  crit_multiplier: 2.5
+  status_chance: 0.25
+  punch_through_m: 0.0
+  range_m: 2.2
+  follow_through: 0.6
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.6
+  damage: { impact: 75.0, puncture: 50.0, slash: 125.0 }
+  slam:
+    damage: { impact: 75.0, puncture: 50.0, slash: 125.0 }
+    radius_m: 6.0
+    blast_kind: slam
+    status_chance: 0.25
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs: []
+    takes_multishot: false
+  combo_script:
+    - { multiplier: 1.0, delay_seconds: 0.55, combo_points: 1, combo_points_base: 1 }
+    - { multiplier: 1.0, delay_seconds: 0.55, combo_points: 1, combo_points_base: 1 }
+    - { multiplier: 2.0, delay_seconds: 0.55, combo_points: 2, combo_points_base: 1 }
+    - { multiplier: 3.0, delay_seconds: 0.55, combo_points: 3, combo_points_base: 1 }
+source:
+  url: https://wiki.warframe.com/w/Shadow_Claws
+
+# see notes: melee_calibration

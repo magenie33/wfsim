@@ -6,9 +6,6 @@ inherits: wolf_sledge
 form: throw
 transform_group: wolf_sledge
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_special
-- reason: wolf_sledge_throw_limits
 
 attack:
   extra_hit_reads: even   # see notes: extra_hit_reads
@@ -40,7 +37,7 @@ attack:
     crit_multiplier: 2.1
     status_chance: 0.5
     falloff_start_m: 0
-    falloff_reduction: 0
+    falloff_reduction: 0.4
     forced_procs:
     - impact
     takes_multishot: false
@@ -58,13 +55,31 @@ attack:
       falloff_reduction: 0.4
       takes_multishot: false
   combo_script:
-  - multiplier: 1
-    delay_seconds: 1.75
-    hit_delay_seconds: 0.75
-    combo_points: 1
-    combo_points_base: 1
+    inputs:
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Hammer/ThrowingHammerThrowA
+        animation: /Lotus/Animations/Tenno/Melee/Hammer/ThrowingHammer/ThrowCombo01_anim.fbx
+        duration_seconds: 0.666667
+        charge:
+          duration_seconds: 0.6
+        events:
+        - at_seconds: 0.144601
+          kind: throw
+          multiplier: 1
+          combo_points: 1
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Hammer/ThrowingHammerThrowB
+        animation: /Lotus/Animations/Tenno/Melee/Hammer/ThrowingHammer/ThrowCombo02_anim.fbx
+        duration_seconds: 0.633333
+        charge:
+          duration_seconds: 0.6
+        events:
+        - at_seconds: 0.139753
+          kind: throw
+          multiplier: 1
+          combo_points: 1
   projectile_speed_mps: 50.0
-  throw_charge_seconds: 1
+  throw_charge_seconds: 0.6
 source:
   url: https://wiki.warframe.com/w/Wolf_Sledge
 

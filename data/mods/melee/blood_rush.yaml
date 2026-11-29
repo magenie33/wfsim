@@ -5,6 +5,7 @@ polarity: madurai
 base_drain: 4
 max_rank: 10
 internal_name: /Lotus/Upgrades/Mods/Melee/Event/ComboCritChanceMod
+excludes_weapon: [sentinel_weapon]
 description: "+X% Critical Chance stacks with Combo Multiplier"
 
 # Rank 0: +3.6% Critical Chance stacks with Combo Multiplier

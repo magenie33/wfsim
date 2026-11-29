@@ -7,12 +7,6 @@ inherits: pride
 form: heavy
 transform_group: pride
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_heavy_total_disputed
-  infobox: 18
-  table: 6
-- reason: melee_passive_unmodelled
-  passive: 'Coronal Ejection: each enemy a slam hits grants +15% Status Chance, up to 10 stacks, for 10 s'
 
 attack:
   trigger: melee
@@ -28,38 +22,38 @@ attack:
   range_m: 2.8
   follow_through: 0.4
   heavy:
-    multiplier: 18.0
+    multiplier: 6.0
     windup_seconds: 3.0
   spends_combo: true
   damage:
     puncture: 125
     slash: 125
   combo_script:
-  - multiplier: 6.0
+  - multiplier: 2.0
     windup_seconds: 0.3333
     delay_seconds: 0.0
     forced_procs:
     - impact
     combo_points: 0
     combo_points_base: 0
-  - multiplier: 6.0
+  - multiplier: 2.0
     delay_seconds: 0.0
     forced_procs:
     - slash
     combo_points: 0
     combo_points_base: 0
-  - multiplier: 6.0
+  - multiplier: 2.0
     delay_seconds: 0.6667
     forced_procs:
     - knockdown
     combo_points: 0
     combo_points_base: 0
-  - multiplier: 18.0
+  - multiplier: 6.0
     windup_seconds: 0.3333
     delay_seconds: 0.0
     combo_points: 0
     combo_points_base: 0
-  - multiplier: 18.0
+  - multiplier: 6.0
     delay_seconds: 0.6667
     combo_points: 0
     combo_points_base: 0

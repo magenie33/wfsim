@@ -6,9 +6,6 @@ inherits: hate
 form: forward
 transform_group: hate
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_attack_unmodelled
-  attacks: Spectral Blade and Spectral Blade Explosion
 
 attack:
   trigger: melee
@@ -31,8 +28,91 @@ attack:
     puncture: 34.5
     slash: 161
   combo_script:
-    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/ScytheMeleeTree
-    context: CC_GROUND
+    inputs:
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/ScytheQuickD
+        animation: /Lotus/Animations/Tenno/Melee/Scythe/Combo1D_anim.fbx
+        duration_seconds: 0.633333
+        events:
+        - at_seconds: 0.4031164545
+          kind: sweep
+          hand: 0
+          multiplier: 2.0
+          combo_points: 2.0
+          slash_multiplier: 1.25
+        - at_seconds: 0.4031164545
+          kind: ranged
+          profile: spectral_blade
+          incarnon_only: true
+          multiplier: 1.0
+          combo_points: 0
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/ScytheQuickA
+        animation: /Lotus/Animations/Tenno/Melee/Scythe/Combo1A_anim.fbx
+        duration_seconds: 0.533333
+        events:
+        - at_seconds: 0.366431232314
+          kind: sweep
+          hand: 0
+          multiplier: 1.0
+          combo_points: 1.0
+        - at_seconds: 0.366431232314
+          kind: ranged
+          profile: spectral_blade
+          incarnon_only: true
+          multiplier: 1.0
+          combo_points: 0
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/ScytheQuickB
+        animation: /Lotus/Animations/Tenno/Melee/Scythe/Combo1B_anim.fbx
+        duration_seconds: 0.6
+        events:
+        - at_seconds: 0.432000018
+          kind: sweep
+          hand: 0
+          multiplier: 3.0
+          combo_points: 3.0
+          impact_multiplier: 1.1
+          slash_multiplier: 1.1
+        - at_seconds: 0.432000018
+          kind: ranged
+          profile: spectral_blade
+          incarnon_only: true
+          multiplier: 1.0
+          combo_points: 0
+  profiles:
+    spectral_blade:
+      trigger: melee
+      shot_type: projectile
+      projectile_speed_mps: 60.0
+      fire_rate: 0.9166666666666666
+      multishot: 1.0
+      ammo_cost: 0
+      no_magazine: true
+      crit_chance: 0.3
+      crit_multiplier: 2.5
+      status_chance: 0.2
+      punch_through_m: 0.0
+      melee_damage_mods_apply: false
+      universal_damage_mods_apply: true
+      evolution_damage_mods_apply: false
+      co_behavior: inert
+      damage:
+        impact: 19.5
+        puncture: 19.5
+        slash: 91.0
+      radial:
+        damage:
+          heat: 130.0
+        radius_m: 3.0
+        blast_kind: contact
+        crit_chance: 0.3
+        crit_multiplier: 2.5
+        status_chance: 0.2
+        falloff_start_m: 0.0
+        falloff_reduction: 0.3
+        takes_multishot: false
+      combo_script: []
 source:
   url: https://wiki.warframe.com/w/Hate
 

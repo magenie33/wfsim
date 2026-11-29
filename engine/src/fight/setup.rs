@@ -583,7 +583,14 @@ impl FightParams {
                 *spec = None;
             }
         }
-        self.stacking_buffs.retain(|b| !hit(Some(b.trigger.id())));
+        self.stacking_buffs.retain(|b| {
+            let switch = match b.trigger {
+                crate::model::BuffTrigger::DirectHit => "hit",
+                crate::model::BuffTrigger::BurstHeadshot => "headshot",
+                other => other.id(),
+            };
+            !hit(Some(switch))
+        });
         self.arcane.buffs.retain(|b| !hit(b.trigger.id()));
         if let Some(cy) = self.cycle.as_mut() {
             cy.base_form.deny_buff_triggers(denied);
@@ -763,23 +770,37 @@ impl FightParams {
             Some(p) if p.spec.element == ty => w.element_pile.bonus_at(&p.spec, t),
             _ => 0.0,
         };
-        weakpoint + frenzy + piled + self.scheduled_element_at(ty, t)
+        let combo_heat = match &self.combo_tier_heat {
+            Some(cth) if ty == DamageType::Heat && t < w.combo_heat_until && w.combo_heat_stacks > 0 => {
+                cth.spec.heat_per_stack * f64::from(w.combo_heat_stacks)
+            }
+            _ => 0.0,
+        };
+        weakpoint + frenzy + piled + combo_heat + self.scheduled_element_at(ty, t)
     }
 
     /// THE RADIAL PART AT THE PILE'S COUNT — [`Self::per_hit_element`].
     pub(super) fn piled_radial(
         &self,
         r: crate::build::loadout::ResolvedRadial,
-        pile: &ElementPile,
+        w: &CardWindows,
         t: f64,
     ) -> crate::build::loadout::ResolvedRadial {
-        match &self.per_hit_element {
-            Some(p) if !p.radial.is_empty() => match pile.stacks_at(&p.spec, t) {
-                0 => r,
-                k => crate::build::loadout::ResolvedRadial { damage: p.radial[k as usize - 1], ..r },
-            },
-            _ => r,
+        if let Some(p) = &self.per_hit_element {
+            if !p.radial.is_empty() {
+                return match w.element_pile.stacks_at(&p.spec, t) {
+                    0 => r,
+                    k => crate::build::loadout::ResolvedRadial { damage: p.radial[k as usize - 1], ..r },
+                };
+            }
         }
+        if let Some(cth) = &self.combo_tier_heat {
+            if !cth.radial.is_empty() && t < w.combo_heat_until && w.combo_heat_stacks > 0 {
+                let k = w.combo_heat_stacks.min(cth.radial.len() as u32) as usize;
+                return crate::build::loadout::ResolvedRadial { damage: cth.radial[k - 1], ..r };
+            }
+        }
+        r
     }
 
     /// The share the ABILITIES and the arcane add, which is a pure function of
@@ -1210,6 +1231,11 @@ impl FightParams {
             _ => 1.0,
         };
         let compressed_radial = panel.radial.map(|mut r| {
+            r.radius_m *= compression_keeps;
+            r.falloff_start_m *= compression_keeps;
+            r
+        });
+        let compressed_impact_radial = panel.impact_radial.map(|mut r| {
             r.radius_m *= compression_keeps;
             r.falloff_start_m *= compression_keeps;
             r
@@ -1668,17 +1694,67 @@ impl FightParams {
             base_damage_on_reload: panel.base_damage_on_reload,
             base_damage_on_eximus_weakpoint: panel.base_damage_on_eximus_weakpoint,
             acid_shells: panel.acid_shells,
+            consume_ammo_only_on_hit: panel.consume_ammo_only_on_hit,
+            impact_radial: compressed_impact_radial,
+            max_live_projectiles: panel.max_live_projectiles,
+            clip_charge_modded_magazine: panel.clip_charge_modded_magazine,
+            compression_keeps,
+            radial_on_every_pierced_body: panel.radial_on_every_pierced_body,
+            spontaneous_singularity: panel.spontaneous_singularity,
+            bursting_mass: panel.bursting_mass,
+            simulor_parts: panel.simulor_parts.clone(),
+            mutalist_parts: panel.mutalist_parts.clone(),
             crit_chance_per_hit: panel.crit_chance_per_hit,
             power_shot_crit_per_hit: panel.power_shot_crit_per_hit,
             combo_script: panel.combo_script.clone(),
             heavy_script: panel.heavy_script.clone(),
             melee_heavy,
             melee_profiles,
+            combo_hits_per_enemy: panel.combo_hits_per_enemy,
             follow_through: panel.follow_through,
             melee_radius: panel.melee_radius,
             target_preference: panel.target_preference,
             overguard_damage_bonus: panel.overguard_damage_bonus,
             slam: panel.slam,
+            stance_slam_combo_scales: panel.class == "heavy_blade",
+            secondary_slam: panel.secondary_slam,
+            heavy_radial: panel.heavy_radial,
+            combo_tier_heat: panel.combo_tier_heat.clone(),
+            glaive_pods: panel.glaive_pods,
+            reload_return: panel.reload_return,
+            impact_explosion: panel.impact_explosion,
+            toxin_death_burst_part: panel.bespoke.as_deref().and_then(|b| b.toxin_death_burst).map(|tb| {
+                let mut dv = DamageVector::new();
+                dv.add(DamageType::Toxin, tb.damage);
+                crate::build::loadout::ResolvedLingering {
+                    critical_inputs: None,
+                    heavy_damage_mods_apply: false,
+                    melee_scaling: None,
+                    damage: dv,
+                    modified_base: tb.damage,
+                    crit_chance: 0.0,
+                    crit_damage: 1.0,
+                    status_chance: 0.0,
+                    base_crit_chance: 0.0,
+                    base_crit_damage: 1.0,
+                    base_status_chance: 0.0,
+                    tick_rate: 1.0,
+                    duration_seconds: tb.delay_seconds,
+                    first_tick_delay_seconds: 0.0,
+                    forced_procs: crate::rules::damage::ForcedProcs::from_types([DamageType::Toxin]),
+                    radius_m: tb.radius_m,
+                    falloff_start_m: 0.0,
+                    falloff_reduction: 0.0,
+                    stacking: crate::model::FieldStacking::Stack,
+                    takes_condition_overload: false,
+                    co_behavior: None,
+                    forced_proc_count: 1,
+                    excludes_live_base_damage: true,
+                    co_base: None,
+                    co_status_types: None,
+                    takes_compression: false,
+                }
+            }),
             shockwave: panel.shockwave,
             heavy: panel.heavy,
             tennokai: panel.tennokai,
@@ -1891,7 +1967,10 @@ impl FightParams {
                 // un-armed and buys the window with a heavy attack.
                 starts_primed: false,
                 base_form: Box::new(Self::from_panel(unarmed, arena, arcane)),
-                arms: Arms::HeavyAtCombo(window.arm_at_combo),
+                arms: Arms::HeavyAtCombo {
+                    at: window.arm_at_combo,
+                    slam_arms: window.slam_arms,
+                },
                 ends: Ends::After(window.seconds),
                 transmute_out_seconds: 0.0,
                 transmute_seconds: 0.0,

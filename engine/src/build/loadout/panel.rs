@@ -208,11 +208,45 @@ pub struct ResolvedRadial {
     /// See [`RadialBase::takes_multishot`].
     pub takes_multishot: bool,
     pub on_direct_hit: bool,
+    pub combo_scales: bool,
+    pub fixed_damage: bool,
     /// See [`RadialBase::co_base_pair`].
     pub co_base: CoBase,
     /// See [`ResolvedPanel::extra_hit_reads_shift`] — an Extra Hit off this
     /// explosion's.
     pub extra_hit_reads_shift: f64,
+}
+
+/// Pre-resolved Heat damage vectors across 1..=max_stacks combo-tier increases (Tonkkatt).
+#[derive(Debug, Clone)]
+pub struct ResolvedComboTierHeat {
+    pub spec: crate::model::ComboTierHeatSpec,
+    pub damage: Vec<DamageVector>,
+    pub radial: Vec<DamageVector>,
+}
+
+/// Resolved Viral pod explosions for thrown glaives (Pathocyst family).
+#[derive(Debug, Clone, Copy)]
+pub struct ResolvedGlaivePods {
+    pub explosion: ResolvedRadial,
+    pub on_hit_chance: f64,
+    pub on_detonate_count: u32,
+}
+
+/// Resolved reload-return payload (Cantare, Riot-848).
+#[allow(clippy::large_enum_variant)]
+#[derive(Debug, Clone, Copy)]
+pub enum ResolvedReloadReturn {
+    ReturningBlades {
+        forced_crit_chance: f64,
+        buff_hits_required: u32,
+        reload_speed_bonus: f64,
+        buff_duration_seconds: f64,
+    },
+    EmbeddedBlast {
+        max_embedded: u32,
+        explosion: ResolvedRadial,
+    },
 }
 
 /// A thrown glaive's bounces once the build has spoken: the count its cards
@@ -226,12 +260,31 @@ pub struct ThrownBounce {
     pub explosion: ResolvedRadial,
 }
 
+#[derive(Debug, Clone, Copy)]
+pub struct ResolvedSimulorParts {
+    pub spec: crate::model::SimulorOrbSpec,
+    pub merge: [ResolvedRadial; 3],
+    pub detonate: [ResolvedRadial; 4],
+    pub spontaneous_impact: ResolvedRadial,
+    pub vortex: ResolvedLingering,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct ResolvedMutalistParts {
+    pub spec: crate::model::MutalistOrbSpec,
+    pub contact: ResolvedLingering,
+    pub merge: ResolvedRadial,
+    pub expiry: ResolvedRadial,
+}
+
 /// The bomblets after mod resolution — see [`ClusterBase`].
 #[derive(Debug, Clone, Copy)]
 pub struct ResolvedCluster {
     pub count: f64,
     pub contact: ResolvedRadial,
     pub blast: ResolvedRadial,
+    pub contact_co_behavior: Option<crate::model::CoBehavior>,
+    pub contact_co_base_fraction: Option<f64>,
 }
 
 /// One throw's grenade through the mod buckets.
@@ -492,11 +545,18 @@ pub struct ResolvedPanel {
     pub heavy_script: Vec<crate::model::ComboHit>,
     pub melee_heavy: Option<Box<ResolvedPanel>>,
     pub melee_profiles: std::collections::BTreeMap<String, ResolvedPanel>,
+    pub combo_hits_per_enemy: Option<f64>,
     /// `FT^(n-1)` — what the n-th body a swing reaches takes.
     pub follow_through: Option<f64>,
     /// THE WEAPON'S OWN SLAM, resolved: what a combo swing that ends on one
     /// detonates. `None` on everything else.
     pub slam: Option<ResolvedRadial>,
+    pub secondary_slam: Option<ResolvedRadial>,
+    pub heavy_radial: Option<ResolvedRadial>,
+    pub combo_tier_heat: Option<ResolvedComboTierHeat>,
+    pub glaive_pods: Option<ResolvedGlaivePods>,
+    pub reload_return: Option<ResolvedReloadReturn>,
+    pub impact_explosion: Option<(f64, ResolvedRadial)>,
     /// See [`crate::data::weapons::AttackSpec::shockwave`]; nothing modifies it.
     pub shockwave: Option<crate::model::Shockwave>,
     /// THE CLASS'S HEAVY ATTACK — its multiplier, and its wind-up already
@@ -736,6 +796,15 @@ pub struct ResolvedPanel {
     pub power_shot_crit_per_hit: Option<(f64, u32)>,
     /// ACID SHELLS' corpse explosion, when the build carries the augment.
     pub acid_shells: Option<AcidShells>,
+    pub consume_ammo_only_on_hit: bool,
+    pub impact_radial: Option<ResolvedRadial>,
+    pub max_live_projectiles: Option<u32>,
+    pub clip_charge_modded_magazine: f64,
+    pub radial_on_every_pierced_body: bool,
+    pub spontaneous_singularity: Option<(f64, f64)>,
+    pub bursting_mass: Option<(f64, f64)>,
+    pub simulor_parts: Option<Box<ResolvedSimulorParts>>,
+    pub mutalist_parts: Option<Box<ResolvedMutalistParts>>,
     /// Fraction of the magazine returned on each kill, from the reserve.
     pub magazine_refill_on_kill: f64,
     /// The syndicate radial this build's augment grants, if any.

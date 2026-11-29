@@ -1,0 +1,16 @@
+id: serene_storm_stance
+name: Serene Storm
+rarity: rare
+polarity: zenurik
+# see notes: stance_grants_capacity
+base_drain: 0
+max_rank: 0
+description: "Commands the Desert Wind to deliver radial strikes."
+
+combos: {}
+
+effects:
+  - kind: out_of_scope
+
+source:
+  url: https://wiki.warframe.com/w/Serene_Storm_(Stance)

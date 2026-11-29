@@ -50,9 +50,6 @@ attack:
   # see notes: no_range_row_attack_4
   damage: { impact: 3.6, puncture: 30.6, slash: 1.8 }   # total 36
 
-unmodeled:
-- 'Not offered here: the thrown-exclusive Concealed Explosives, a second damage source on a weapon with this fire rate.'
-
 source:
   url: https://wiki.warframe.com/w/Hikou_Prime
 

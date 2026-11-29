@@ -6,10 +6,6 @@ inherits: tenet_exec
 form: block_forward
 transform_group: tenet_exec
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_own_combo_unmodelled
-  combos: heavy slam and slam attack
-- The shockwave's blasts go off with the slam that sends them; the page says the wave travels and times nothing (M110).
 
 attack:
   trigger: melee
@@ -33,11 +29,38 @@ attack:
   shockwave:
     lines: 1
     explosions: 3
-    spacing_m: 5.0
+    spacing_m: 4.5
     width_m: 3.0
+    step_interval_seconds: 0.2
   combo_script:
     tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/AxeMeleeTree
     context: CC_GROUND
+  profiles:
+    shockwave:
+      trigger: melee
+      shot_type: hit_scan
+      fire_rate: 1.0
+      multishot: 1.0
+      ammo_cost: 0
+      no_magazine: true
+      crit_chance: 0.38
+      crit_multiplier: 2.4
+      status_chance: 0.22
+      damage:
+        impact: 0.0
+      radial:
+        damage:
+          impact: 102.6
+          slash: 87.4
+        radius_m: 1.5
+        blast_kind: slam
+        crit_chance: 0.38
+        crit_multiplier: 2.4
+        status_chance: 0.22
+        falloff_start_m: 0.0
+        falloff_reduction: 0.5
+        takes_multishot: false
+      combo_script: []
 source:
   url: https://wiki.warframe.com/w/Tenet_Exec
 

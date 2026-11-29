@@ -23,6 +23,7 @@ pub(super) enum Entity {
     Orb(OrbState),
     Attractor(AttractorField),
     Dagger(DaggerState),
+    ToxinBurst(ToxinBurstState),
     Volley(Volley),
     ReloadCold(ReloadCold),
     ColdTrail(ColdTrailTick),
@@ -116,6 +117,7 @@ impl Entity {
             Entity::Orb(o) => o.owner,
             Entity::Attractor(f) => f.owner,
             Entity::Dagger(g) => g.owner,
+            Entity::ToxinBurst(b) => b.owner,
             Entity::Volley(v) => v.owner,
             Entity::ReloadCold(v) => v.owner,
             Entity::ColdTrail(v) => v.owner,
@@ -136,6 +138,7 @@ impl Entity {
             }
             Entity::Attractor(f) => (f.pulse < f.expires).then_some(f.pulse),
             Entity::Dagger(g) => Some(g.strikes_at),
+            Entity::ToxinBurst(b) => Some(b.strikes_at),
             Entity::Volley(v) => Some(v.at),
             Entity::ReloadCold(v) => Some(v.at),
             Entity::ColdTrail(v) => Some(v.at),
@@ -266,13 +269,16 @@ pub(super) fn process_entities(
             Entity::Orb(_) => orb_event(entities, i, at, turn, r, rec, bodies),
             Entity::Attractor(mut f) => {
                 if let Some(scene) = &turn.params.scene_3d {
+                    let until_attr = at + f.debuff_seconds;
                     for (body, actor) in bodies.iter_mut().enumerate() {
                         if actor.state.phase == Phase::Physical && scene.distance_to_body(f.at, body) <= 14. {
-                            DebuffState::push_capped(&mut actor.debuffs.attractor, at + f.debuff_seconds, 1, at);
+                            DebuffState::push_capped(&mut actor.debuffs.attractor, until_attr, 1, at);
+                            actor.debuffs.head_attractor_until = Some(
+                                actor.debuffs.head_attractor_until.map_or(until_attr, |u| u.max(until_attr)),
+                            );
                         }
                     }
                 }
-                // ReleasePriestSpear applies the field on impact and every five seconds.
                 f.pulse += 5.;
                 entities[i] = Entity::Attractor(f);
                 Flow::Go
@@ -280,6 +286,11 @@ pub(super) fn process_entities(
             Entity::Dagger(_) => {
                 let Entity::Dagger(dagger) = entities.remove(i) else { unreachable!() };
                 dagger_strike(dagger, turn, r, rec, bodies);
+                Flow::Go
+            }
+            Entity::ToxinBurst(_) => {
+                let Entity::ToxinBurst(burst) = entities.remove(i) else { unreachable!() };
+                toxin_burst_strike(burst, turn, r, rec, bodies);
                 Flow::Go
             }
             Entity::Volley(_) => {
@@ -705,5 +716,56 @@ fn embed_event(
         }
     }
     Flow::Go
+}
+
+#[wfsim_gas_macro::metered]
+fn toxin_burst_strike(
+    burst: ToxinBurstState,
+    turn: &mut Turn,
+    r: &mut RunResult,
+    rec: &mut crate::record::Record,
+    bodies: &mut [Body],
+) {
+    let (params, active) = (turn.params, turn.params);
+    let at = burst.strikes_at;
+    process_ticks(
+        turn.w, &mut bodies[0], turn.gal, turn.arc, at + 1e-9, params, active, r, rec,
+        &mut turn.d.status, &params.foe, 0,
+    );
+    let zero_ctx = FieldCtx {
+        direct_hit: false,
+        weakpoint_direct: false,
+        critical_head_direct: false,
+        flat_crit: 0.0,
+        crit_chance_relative_mods: 0.0,
+        crit_damage_relative_mods: 0.0,
+        base_damage_add_mods: 0.0,
+        head_factor: 1.0,
+        head_landing: 1.0,
+    };
+    let scene_center = params.scene_3d.as_ref().and_then(|s| {
+        (burst.body_idx < s.body_count()).then(|| s.root(burst.body_idx))
+    });
+    for (k, foe) in bodies.iter_mut().enumerate() {
+        let Some(spec) = params.body(k) else { continue };
+        if foe.state.phase != Phase::Physical {
+            continue;
+        }
+        let in_reach = match (&params.scene_3d, scene_center) {
+            (Some(scene), Some(c)) => scene.distance_to_body(c, k) <= burst.part.radius_m,
+            _ => crate::rules::space::caught_by_blast(spec.at.distance(burst.center), burst.part.radius_m),
+        };
+        if !in_reach {
+            continue;
+        }
+        let killed = field_tick(
+            turn.w, burst.owner, &burst.part, 1.0, at, &zero_ctx, foe, k,
+            turn.gal, turn.arc, params, active, r, rec, turn.d, spec.params,
+            crate::record::Origin::Field, None, true,
+        );
+        if killed {
+            foe.debuffs.on_death(burst.owner, if k == 0 { params.acid_shells } else { None }, spec.params);
+        }
+    }
 }
 

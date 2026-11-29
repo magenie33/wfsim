@@ -241,7 +241,7 @@ pub(super) fn record_weapon(
                         // A melee Incarnon has no gauge, and this
                         // column is never drawn for one: melee has no
                         // magazine either.
-                        Arms::HeavyAtCombo(_) => 0,
+                        Arms::HeavyAtCombo { .. } => 0,
                     };
                     let share = if to_fill > 0 {
                         (f64::from(incarnon.charges) / f64::from(to_fill)).min(1.0)
@@ -264,7 +264,7 @@ pub(super) fn record_weapon(
             // column is absent rather than pinned at zero.
             gauge: params.cycle.as_ref().and_then(|cy| match cy.arms {
                 Arms::Gauge { charges_to_fill, .. } => Some((incarnon.charges, charges_to_fill)),
-                Arms::HeavyAtCombo(_) => None,
+                Arms::HeavyAtCombo { .. } => None,
             }),
         });
     }
@@ -642,7 +642,7 @@ pub fn run_once_traced(
             }
             let me = &mut seats[si];
             let counters_before = SeatCounters::of(&r);
-            let active = l.active(me.params);
+            let active = l.active(l.params_for(me.params, &me.other));
             // What is due before the hit settles first, as it does before a pull.
             process_ticks(
                 &mut me.windows, &mut bodies[0], &mut me.gal, &mut me.arc, l.t + 1e-9,
@@ -668,6 +668,23 @@ pub fn run_once_traced(
             // …AND EVERY ENTITY OF THIS SEAT DUE BEFORE IT: a pile whose fuse ran
             // out goes off before the round that would have fed it lands.
             process_entities(&mut entities, l.t, &mut turn!(me, active, &mut me.d), &mut r, rec, &mut bodies);
+            tick_interactive_orbs(
+                l.t,
+                me.seat,
+                &mut me.bespoke,
+                &mut me.windows,
+                &me.field_ctx,
+                &mut me.bar,
+                &mut me.enervate,
+                &mut me.gal,
+                &mut me.arc,
+                me.params,
+                active,
+                &mut r,
+                rec,
+                &mut me.d,
+                &mut bodies,
+            );
             l.pellets_before = r.pellets;
             l.headshots_before = r.weakpoint_hits + r.headshots_on_others;
             // WHAT IT DEALS POINTS BACK AT THE PULL THAT FIRED IT, not at
@@ -795,6 +812,70 @@ pub fn run_once_traced(
                 r.per_seat[seat_index].add(SeatCounters::of(&r).since(counters_before));
                 continue;
             }
+            Flow::DetonateAltFire => {
+                if let Some(arrive_t) = me
+                    .in_flight
+                    .iter()
+                    .filter(|l| !l.radial_only && l.t < me.params.duration_seconds)
+                    .map(|l| l.t)
+                    .reduce(f64::max)
+                    .filter(|&at| at > t)
+                {
+                    me.next_t = arrive_t + 1e-6;
+                    r.per_seat[seat_index].add(SeatCounters::of(&r).since(counters_before));
+                    continue;
+                }
+                let active: &FightParams = match &me.params.cycle {
+                    Some(cy) if me.incarnon.in_base_form => &cy.base_form,
+                    _ => me.params,
+                };
+                let (bd_reload_add, bd_eximus_add) = me.windows.base_damage_additions(active, t);
+                me.field_ctx.base_damage_add_mods = bd_reload_add
+                    + bd_eximus_add
+                    + active.compression_base_damage
+                    + buff_total(active, crate::model::BuffGrant::BaseDamage, &mut me.buff_stacks, t)
+                    + buff_total(active, crate::model::BuffGrant::FlatBaseDamage, &mut me.buff_stacks, t);
+                me.field_ctx.crit_damage_relative_mods =
+                    buff_total(active, crate::model::BuffGrant::CritDamage, &mut me.buff_stacks, t);
+                tick_interactive_orbs(
+                    t,
+                    me.seat,
+                    &mut me.bespoke,
+                    &mut me.windows,
+                    &me.field_ctx,
+                    &mut me.bar,
+                    &mut me.enervate,
+                    &mut me.gal,
+                    &mut me.arc,
+                    me.params,
+                    active,
+                    &mut r,
+                    rec,
+                    &mut *d,
+                    &mut bodies,
+                );
+                detonate_manual_alt_fire(
+                    t,
+                    me.seat,
+                    &mut me.bespoke,
+                    &mut me.windows,
+                    &me.field_ctx,
+                    &mut me.bar,
+                    &mut me.enervate,
+                    &mut me.gal,
+                    &mut me.arc,
+                    me.params,
+                    active,
+                    &mut r,
+                    rec,
+                    &mut *d,
+                    &mut bodies,
+                );
+                t += 0.05;
+                me.next_t = t;
+                r.per_seat[seat_index].add(SeatCounters::of(&r).since(counters_before));
+                continue;
+            }
             Flow::Go => {}
         }
 
@@ -806,6 +887,47 @@ pub fn run_once_traced(
             _ => me.params,
         };
         let active = melee_profile(active, &me.melee);
+        if active.bespoke.as_deref().is_some_and(|b| b.detonates_live_cubes) {
+            if let Some(arrive_t) = me
+                .in_flight
+                .iter()
+                .filter(|l| !l.radial_only && l.t < me.params.duration_seconds)
+                .map(|l| l.t)
+                .reduce(f64::max)
+                .filter(|&at| at > t)
+            {
+                me.next_t = arrive_t + 1e-6;
+                r.per_seat[seat_index].add(SeatCounters::of(&r).since(counters_before));
+                continue;
+            }
+        }
+        if let Some(ss) = active.bespoke.as_deref().and_then(|b| b.soul_swarm.as_ref()) {
+            let new_kills = r.kills.saturating_sub(me.bespoke.soul_kill_mark);
+            me.bespoke.soul_kill_mark = r.kills;
+            me.bespoke.soul_charges =
+                (me.bespoke.soul_charges + new_kills).min(ss.cap_for(&me.params.tenno.id));
+        }
+        let deploying_disc = if me.bespoke.deploying_disc {
+            me.bespoke.deploying_disc = false;
+            true
+        } else if !active.spends_combo
+            && me.melee.input.is_none()
+            && t >= me.melee.deployed_until
+            && active.bespoke.as_deref().is_some_and(|b| b.deployed_fire_rate_bonus > 0.0)
+            && active.melee_profiles.contains_key("disc")
+        {
+            me.bespoke.deploying_disc = true;
+            let raw_r = raw_cadence_rate_with_bespoke(
+                me.params, active, t, &mut me.bar, &mut me.buff_stacks,
+                &me.windows, me.melee.deployed_until, &mut me.bespoke,
+            );
+            let ev_r = active.refire.weapon_rate(raw_r, active.unmodded_fire_rate).max(1e-9);
+            me.next_t = t + 0.7 + 0.103825385246 / ev_r;
+            r.per_seat[seat_index].add(SeatCounters::of(&r).since(counters_before));
+            continue;
+        } else {
+            false
+        };
         if active.bow_cycle.is_some() {
             let draw = charged_shot_span(me.params, active, &me.windows, &me.bar, &mut me.buff_stacks, t);
             if let Some(wait) = me.bow.before_release(active.form, draw) {
@@ -814,7 +936,7 @@ pub fn run_once_traced(
                 continue;
             }
         }
-        if current_melee_event(active, &me.melee).is_some_and(|h| h.event_timing.is_some()) {
+        if !deploying_disc && current_melee_event(active, &me.melee).is_some_and(|h| h.event_timing.is_some()) {
             let raw_event_rate = raw_cadence_rate_with_bespoke(me.params, active, t, &mut me.bar, &mut me.buff_stacks, &me.windows, me.melee.deployed_until, &mut me.bespoke);
             let event_rate = active.refire.weapon_rate(raw_event_rate, active.unmodded_fire_rate);
             if let Some(wait) = prepare_melee_event(active, &me.apl, t, event_rate, r.kills, &mut me.melee) {
@@ -843,22 +965,48 @@ pub fn run_once_traced(
                 let initial = active.initial_combo;
                 let combo = me.melee.points_at(active, initial, t);
                 after_swing(&h, active, me.params, rec, d, combo, melee_combo_multiplier_for(active, combo), false,
-                    tennokai, mark, converted, r.pellets, t, &mut r, &mut me.melee,
-                    &mut me.incarnon, &me.ammo, &mut me.arc, &mut bodies);
+                    tennokai, mark, converted, r.pellets, 0, t, &mut r, &mut me.melee,
+                    &mut me.incarnon, &me.ammo, &mut me.arc, &mut me.windows, &mut me.bespoke, &mut bodies);
                 me.next_t = t + seconds_to_next_shot(active, t, event_rate, raw_event_rate, initial, Some(h),
                     tennokai, converted, &me.ammo, &me.incarnon, &mut me.melee);
                 r.per_seat[seat_index].add(SeatCounters::of(&r).since(counters_before));
                 continue;
             }
         }
-        let active = melee_profile(active, &me.melee);
+        let parent_active = melee_profile(active, &me.melee);
+        let slide_starts = !deploying_disc
+            && parent_active.form == crate::model::FormKind::Slide
+            && current_melee_event(parent_active, &me.melee)
+                .is_some_and(|h| h.event_timing.is_none_or(|e| e.starts_input));
+        if slide_starts {
+            if let Some(sp) = parent_active.bespoke.as_deref().and_then(|b| b.stormpath) {
+                apply_stormpath_slide(sp, me.params, parent_active, &me.melee, &mut me.bespoke, &mut bodies, t);
+            }
+        }
+        let soul_volley = if slide_starts
+            && me.bespoke.soul_charges > 0
+            && parent_active.bespoke.as_deref().is_some_and(|b| b.soul_swarm.is_some())
+        {
+            std::mem::take(&mut me.bespoke.soul_charges)
+        } else {
+            0
+        };
         let firing_power_shot = std::mem::take(&mut me.incarnon.power_shot_armed);
-        let event_profile = if firing_power_shot {
+        let event_profile = if deploying_disc {
+            Some("disc".to_string())
+        } else if firing_power_shot {
             Some("power_shot".to_string())
         } else {
-            current_melee_event(active, &me.melee).and_then(|h| h.profile.clone())
+            current_melee_event(parent_active, &me.melee)
+                .and_then(|h| h.profile.clone())
+                .or_else(|| {
+                    (!parent_active.spends_combo
+                        && t < me.melee.deployed_until
+                        && parent_active.melee_profiles.contains_key("disc_deployed_blade"))
+                    .then(|| "disc_deployed_blade".to_string())
+                })
         };
-        let active = event_profile.as_ref().map_or(active, |name| active.melee_profiles.get(name)
+        let active = event_profile.as_ref().map_or(parent_active, |name| parent_active.melee_profiles.get(name)
             .unwrap_or_else(|| panic!("missing melee attack profile: {name}")));
         if active.bow_cycle.is_none() && me.params.cycle.as_ref().is_some_and(|c| c.ends == Ends::SingleShot) {
             t += charged_shot_span(me.params, active, &me.windows, &me.bar, &mut me.buff_stacks, t);
@@ -913,6 +1061,26 @@ pub fn run_once_traced(
             }
             None => (qvec, pre_quantization, 0),
         };
+        let combo_heat_q;
+        let (qvec, pre_quantization) = match &active.combo_tier_heat {
+            Some(cth) => {
+                if (t > me.melee.combo_expiry || active.combo_frozen) && me.melee.combo_points > 0.0 {
+                    me.windows.combo_heat_stacks = 0;
+                    me.windows.combo_heat_until = f64::NEG_INFINITY;
+                    me.bespoke.last_combo_tier = melee_combo_multiplier_for(active, active.initial_combo).round().max(1.0) as u32;
+                } else if t >= me.windows.combo_heat_until {
+                    me.windows.combo_heat_stacks = 0;
+                }
+                if me.windows.combo_heat_stacks > 0 && t < me.windows.combo_heat_until {
+                    let k = (me.windows.combo_heat_stacks as usize).min(cth.damage.len());
+                    combo_heat_q = cth.damage[k - 1].quantized_against(modded_base);
+                    (&combo_heat_q, &cth.damage[k - 1])
+                } else {
+                    (qvec, pre_quantization)
+                }
+            }
+            None => (qvec, pre_quantization),
+        };
         // ---- THE MELEE SWING THIS SHOT IS — see [`swing_this_shot`] ------
         let Swung {
             swing,
@@ -927,9 +1095,9 @@ pub fn run_once_traced(
             melee_struck,
             swing_forced_types,
             swing_forced_independent,
-            qvec,
-            modded_base,
-            direct_pre_snap,
+            mut qvec,
+            mut modded_base,
+            mut direct_pre_snap,
             co_base,
             detonates,
             recalls,
@@ -943,6 +1111,7 @@ pub fn run_once_traced(
             &mut me.buff_stacks,
             &mut me.melee,
             me.bespoke.dice_face,
+            me.bespoke.pulled_bodies_mask,
             &r,
             &bodies,
         );
@@ -989,10 +1158,10 @@ pub fn run_once_traced(
         };
 
         let Resolved {
-            flat_crit,
+            mut flat_crit,
             crit_chance_relative,
-            effective_cc,
-            direct_flat_crit,
+            mut effective_cc,
+            mut direct_flat_crit,
             undamaged,
             weakpoint_cd,
             weakpoint_sc,
@@ -1009,6 +1178,8 @@ pub fn run_once_traced(
             mut beam_merge,
             blob_stacks,
             mut rounds,
+            pellet_spool_sc_scale,
+            spend_this_shot,
         } = resolve_the_shot(
             me.params,
             active,
@@ -1218,8 +1389,66 @@ pub fn run_once_traced(
         );
         // …AND THE DAGGERS THE KILLS SINCE THE LAST SWING MADE, each at its own
         // kill's time — they fly on a clock of their own and never hold one up.
-        make_daggers(me.seat, me.params, active, t, &mut r, &mut me.dagger_kill_mark, &mut entities);
+        make_daggers(
+            me.seat, me.params, active, t, &mut r,
+            &mut me.dagger_kill_mark, &mut me.bespoke.dagger_last_spawn_at, &bodies, &mut entities,
+        );
+        make_toxin_bursts(me.seat, me.params, active, t, &mut *d, &mut bodies, &mut entities);
         process_entities(&mut entities, t, &mut turn!(me, active, &mut *d), &mut r, rec, &mut bodies);
+        tick_interactive_orbs(
+            t,
+            me.seat,
+            &mut me.bespoke,
+            &mut me.windows,
+            &me.field_ctx,
+            &mut me.bar,
+            &mut me.enervate,
+            &mut me.gal,
+            &mut me.arc,
+            me.params,
+            active,
+            &mut r,
+            rec,
+            &mut *d,
+            &mut bodies,
+        );
+        let mut passthrough_crit_damage_multiplier = 1.0;
+        if active.bespoke.as_deref().is_some_and(|b| b.mutalist_passthrough) {
+            let old_flat_crit = flat_crit;
+            apply_mutalist_passthrough(
+                t,
+                n_pellets,
+                &mut me.bespoke,
+                &mut direct_pre_snap,
+                &mut qvec,
+                &mut modded_base,
+                &mut flat_crit,
+                &mut passthrough_crit_damage_multiplier,
+            );
+            if (flat_crit - old_flat_crit).abs() > 1e-12 {
+                direct_flat_crit += flat_crit - old_flat_crit;
+                effective_cc = active.direct_crit_chance(crit_chance_relative, direct_flat_crit);
+            }
+        }
+        let (orb_pos, drag_flight_t) = if let Some(sp) = &active.simulor_parts {
+            let (pos, dt) = drag_stop_position(
+                me.params,
+                active,
+                sp.spec.initial_speed_mps,
+                sp.spec.drag_per_second,
+            );
+            (pos, Some(dt))
+        } else if let Some(mp) = &active.mutalist_parts {
+            let (pos, dt) = drag_stop_position(
+                me.params,
+                active,
+                mp.spec.initial_speed_mps,
+                mp.spec.drag_per_second,
+            );
+            (pos, Some(dt))
+        } else {
+            (me.params.aim_point(), None)
+        };
         r.shots += 1;
         r.body_shots += bodies.len() as u32;
 
@@ -1336,10 +1565,56 @@ pub fn run_once_traced(
             burst_completed: None,
             burst_starts: (me.ammo.rounds_this_mag.max(1) - 1)
                 .is_multiple_of(active.burst.map_or(1, |b| b.count.max(1))),
+            fired_form: active.form,
+            pellet_spool_sc_scale,
+            passthrough_crit_damage_multiplier,
+            spend_this_shot,
+            orb_pos,
         };
         let single_shot = !me.incarnon.in_base_form
             && me.params.cycle.as_ref().is_some_and(|c| c.ends == Ends::SingleShot);
         lay_cold_trail(me.seat, active, t, &mut entities);
+        if soul_volley > 0 {
+            if let Some((ss, proj)) = parent_active
+                .bespoke
+                .as_deref()
+                .and_then(|b| b.soul_swarm.as_ref())
+                .and_then(|ss| parent_active.melee_profiles.get(&ss.profile).map(|p| (ss, p)))
+            {
+                let proj_mb = proj.dot_modified_base.unwrap_or_else(|| proj.damage.total());
+                let proj_qvec = proj.damage.quantized_against(proj_mb);
+                let proj_cc = proj.direct_crit_chance(crit_chance_relative, direct_flat_crit);
+                let proj_spatial = me.params.scene_3d.is_some() && !proj.uses_melee_volume();
+                for si_idx in 0..soul_volley {
+                    let mut sl = Landing {
+                        profile: Some(ss.profile.clone()),
+                        qvec: proj_qvec,
+                        direct_pre_snap: proj.damage,
+                        modded_base: proj_mb,
+                        co_base: proj.co_base,
+                        swing: None,
+                        swing_mult: 1.0,
+                        swing_forced_types: Vec::new(),
+                        swing_forced_independent: Vec::new(),
+                        melee_struck: Vec::new(),
+                        effective_cc: proj_cc,
+                        n_pellets: 1,
+                        rounds: super::resolve::Rounds::single(1, 1.0),
+                        burst_completed: Some(true),
+                        burst_starts: true,
+                        ..landing.clone()
+                    };
+                    let stagger = 0.04 * f64::from(si_idx);
+                    if proj_spatial {
+                        sl.t = t + stagger;
+                        spatial::launch(&sl, proj, me, &bodies, rec);
+                    } else {
+                        sl.t = t + stagger + proj.flight_seconds(me.params.gap()).max(1e-4);
+                        me.in_flight.push_back(sl);
+                    }
+                }
+            }
+        }
         // Contact follows charge and the animation event, then projectile
         // travel where present. The next input has its own completion clock.
         let spatial = me.params.scene_3d.is_some() && !active.uses_melee_volume();
@@ -1347,8 +1622,14 @@ pub fn run_once_traced(
             entities.retain(|e| !matches!(e, Entity::Attractor(f) if f.owner == me.seat));
         }
         if spatial { spatial::launch(&landing, active, me, &bodies, rec); }
-        let arrival_delay = if spatial { 0.0 } else { active.flight_seconds(me.params.gap())
-            + swing_contact_delay(active, landing.swing.as_ref(), live_rate, tennokai, tennokai_heavy) };
+        let arrival_delay = if spatial {
+            0.0
+        } else if let Some(dt) = drag_flight_t {
+            dt
+        } else {
+            active.flight_seconds(me.params.gap())
+                + swing_contact_delay(active, landing.swing.as_ref(), live_rate, tennokai, tennokai_heavy)
+        };
         if spatial || arrival_delay > 0.0 {
             let swing = landing.swing.clone();
             let burst_len = active.burst.map_or(1, |b| b.count.max(1));
@@ -1371,11 +1652,17 @@ pub fn run_once_traced(
                     }
                 }
             }
-            next_shot_due(
-                me.params, active, &mut t, swing, initial_now, tennokai, tennokai_heavy, &mut r,
-                &mut me.bar, &mut me.buff_stacks, &me.ammo, &me.incarnon, &mut me.melee,
-                &mut me.spool, &me.windows, &mut me.arc, me.rs_armed, &mut me.last_shot_t, &mut me.bespoke,
-            );
+            if deploying_disc {
+                me.melee.combo_points = combo_now * parent_active.heavy_attack_efficiency;
+                me.melee.combo_spent_t = t;
+                t += (0.666667 - 0.103825385246) / live_rate.max(1e-9);
+            } else {
+                next_shot_due(
+                    me.params, active, &mut t, swing, initial_now, tennokai, tennokai_heavy, &mut r,
+                    &mut me.bar, &mut me.buff_stacks, &me.ammo, &me.incarnon, &mut me.melee,
+                    &mut me.spool, &me.windows, &mut me.arc, me.rs_armed, &mut me.last_shot_t, &mut me.bespoke,
+                );
+            }
         } else {
             t = land_the_shot(
                 &landing,
@@ -1405,11 +1692,17 @@ pub fn run_once_traced(
                     }
                 }
             }
-            next_shot_due(
-                me.params, active, &mut t, landing.swing, initial_now, tennokai, tennokai_heavy, &mut r,
-                &mut me.bar, &mut me.buff_stacks, &me.ammo, &me.incarnon, &mut me.melee,
-                &mut me.spool, &me.windows, &mut me.arc, me.rs_armed, &mut me.last_shot_t, &mut me.bespoke,
-            );
+            if deploying_disc {
+                me.melee.combo_points = combo_now * parent_active.heavy_attack_efficiency;
+                me.melee.combo_spent_t = t;
+                t += (0.666667 - 0.103825385246) / live_rate.max(1e-9);
+            } else {
+                next_shot_due(
+                    me.params, active, &mut t, landing.swing, initial_now, tennokai, tennokai_heavy, &mut r,
+                    &mut me.bar, &mut me.buff_stacks, &me.ammo, &me.incarnon, &mut me.melee,
+                    &mut me.spool, &me.windows, &mut me.arc, me.rs_armed, &mut me.last_shot_t, &mut me.bespoke,
+                );
+            }
         }
         // AN ABILITY CAST THE FRAME MADE ON THIS TURN earns what a cast earns,
         // paid when the turn ends: the piles it feeds have no clock to run.
@@ -1474,8 +1767,29 @@ pub fn run_once_traced(
         enqueue_reload_effects(&mut me.ammo, me.seat, &mut entities);
         // THE KILLS SINCE THE LAST SWING still make their daggers, and one made
         // in time lands inside the engagement.
-        make_daggers(me.seat, me.params, active, end, &mut r, &mut me.dagger_kill_mark, &mut entities);
+        make_daggers(
+            me.seat, me.params, active, end, &mut r,
+            &mut me.dagger_kill_mark, &mut me.bespoke.dagger_last_spawn_at, &bodies, &mut entities,
+        );
+        make_toxin_bursts(me.seat, me.params, active, end, &mut me.d, &mut bodies, &mut entities);
         process_entities(&mut entities, end, &mut turn!(me, active, &mut me.d), &mut r, rec, &mut bodies);
+        tick_interactive_orbs(
+            end,
+            me.seat,
+            &mut me.bespoke,
+            &mut me.windows,
+            &me.field_ctx,
+            &mut me.bar,
+            &mut me.enervate,
+            &mut me.gal,
+            &mut me.arc,
+            me.params,
+            active,
+            &mut r,
+            rec,
+            &mut me.d,
+            &mut bodies,
+        );
     }
     // …then drain what is left up to the end of the engagement — EVERY BODY,
     // not just the aimed one. A neighbour a chain hop or a splash set burning
@@ -1583,6 +1897,65 @@ pub fn run_once_traced(
     r.kill_progress = r.kills as f64 + partial;
 
     r
+}
+
+#[wfsim_gas_macro::metered]
+fn apply_stormpath_slide(
+    sp: crate::model::StormpathSpec,
+    params: &FightParams,
+    active: &FightParams,
+    melee: &MeleeState,
+    bespoke: &mut BespokeState,
+    bodies: &mut [Body],
+    t: f64,
+) {
+    let origin = melee.locomotion_3d.as_ref().map_or(params.player_at, |loc| {
+        crate::rules::space::Vec2::new(loc.pos.0[0], loc.pos.0[2])
+    });
+    let det = crate::rules::space::Detonation { at: origin, height_m: 0.0 };
+    if bespoke.stormpath_stage == 1 && t <= bespoke.stormpath_until {
+        for (bi, body) in bodies.iter_mut().enumerate() {
+            if body.state.health <= 0.0 || body.state.phase != Phase::Physical {
+                continue;
+            }
+            let Some(spec) = params.body(bi) else { continue };
+            let in_r = params.scene_3d.as_ref().map_or_else(
+                || crate::rules::space::caught_by_blast(origin.distance(spec.at), sp.radius_m),
+                |scene| crate::rules::space::within(scene.melee_blast_distance(det, bi), sp.radius_m),
+            );
+            if !in_r {
+                continue;
+            }
+            let og_blocks = params.scene_3d.is_some() && body.state.overguard > 0.0;
+            if !og_blocks && params.scene_3d.as_ref().is_none_or(|s| s.can_apply_lifted(bi)) {
+                let until = t + super::debuffs::proc_duration(LIFTED_SECONDS, active.status_duration_multiplier);
+                body.debuffs.lifted = Some(body.debuffs.lifted.map_or(until, |e| e.max(until)));
+            }
+        }
+        bespoke.stormpath_stage = 2;
+        bespoke.stormpath_until = t + sp.cooldown_seconds;
+    } else if bespoke.stormpath_stage == 0
+        || (bespoke.stormpath_stage == 2 && t >= bespoke.stormpath_until)
+        || (bespoke.stormpath_stage == 1 && t > bespoke.stormpath_until)
+    {
+        let mut mask = 0u64;
+        for (bi, body) in bodies.iter().enumerate().skip(1).take(63) {
+            if body.state.health <= 0.0 || body.state.phase != Phase::Physical {
+                continue;
+            }
+            let Some(spec) = params.body(bi) else { continue };
+            let in_r = params.scene_3d.as_ref().map_or_else(
+                || crate::rules::space::caught_by_blast(origin.distance(spec.at), sp.radius_m),
+                |scene| crate::rules::space::within(scene.melee_blast_distance(det, bi), sp.radius_m),
+            );
+            if in_r {
+                mask |= 1u64 << bi;
+            }
+        }
+        bespoke.pulled_bodies_mask |= mask;
+        bespoke.stormpath_stage = 1;
+        bespoke.stormpath_until = t + sp.window_seconds;
+    }
 }
 
 #[cfg(test)]

@@ -19,8 +19,8 @@ fn spectral_daggers_have_their_own_contact_and_explosion() {
     assert_eq!(radial.radius_m, 4.0);
     assert!(!radial.takes_condition_overload);
     let events: Vec<_> = p.combo_script.iter().filter(|h| h.profile.as_deref() == Some("spectral_dagger")).collect();
-    assert_eq!(events.len(), 2);
-    assert!(events.iter().all(|h| h.hits == 2 && h.incarnon_only && h.combo_points == 0.0));
+    assert_eq!(events.len(), 4);
+    assert!(events.iter().all(|h| h.hits == 1 && h.incarnon_only && h.combo_points == 0.0));
 }
 
 #[test]

@@ -31,7 +31,6 @@ attack:
   damage: { impact: 8, puncture: 8, slash: 24 }   # 40 a pellet, 400 a shot
 
 unmodeled:
-- reason: special_spread
 - Shots ricochet once (wiki); there are no walls here.
 
 source:

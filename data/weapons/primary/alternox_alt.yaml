@@ -1,7 +1,6 @@
 id: alternox_alt
 name: Alternox
-# THE PLANTED CHARGE: a contact hit, a burn, and a six-metre explosion. The BURN
-# between them is a damage-over-time this engine has no shape for.
+# THE PLANTED CHARGE: contact hit, 10 s 6 m Electricity pulse field, and a 6 m terminal explosion.
 inherits: alternox
 form: alt_fire
 transform_group: alternox
@@ -38,8 +37,20 @@ attack:
     stacking: multiplies
     radius_calculation: snapshot
   damage: { impact: 5, puncture: 37.5, slash: 7.5 }   # total 50
+  lingering:
+    damage: { electricity: 50 }
+    tick_rate: 1.0
+    duration_seconds: 10.0
+    first_tick_delay_seconds: 0.0
+    radius_m: 6.0
+    stacking: refresh
+    crit_chance: 0.02
+    crit_multiplier: 2.0
+    status_chance: 0.40
+    takes_compression: true
   # THE EXPLOSION — rules in MECHANICS §7.
   radial:
+    delay_seconds: 10.0
     extra_hit_reads: even   # see notes: extra_hit_reads
     radius_m: 6.0
     falloff_start_m: 0.0
@@ -50,9 +61,6 @@ attack:
     takes_multishot: false
     takes_blast_radius_mods: true
     damage: { electricity: 100 }   # total 100
-
-unmodeled:
-- 'The alt-fire''s third attack, a burn in 6 m between the contact hit and the explosion, is not counted: the engine carries one direct hit and one explosion per attack. The number reads low.'
 
 source:
   url: https://wiki.warframe.com/w/Alternox

@@ -133,7 +133,4 @@ source:
   # attacks, the polarities, the exilus, mastery, magazine and
   # reload; the CO row is from Condition_Overload_(Mechanic).
 
-unmodeled:
-- reason: special_spread
-
 # see notes: primary_calibration

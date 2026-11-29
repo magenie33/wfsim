@@ -7,10 +7,6 @@ inherits: cadus
 form: heavy
 transform_group: cadus
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_heavy_total_disputed
-  infobox: 6.54
-  table: 5
 
 attack:
   trigger: melee
@@ -26,21 +22,21 @@ attack:
   range_m: 2.8
   follow_through: 0.5
   heavy:
-    multiplier: 6.5385
+    multiplier: 5.0
     windup_seconds: 0.60000002
   spends_combo: true
   damage:
     impact: 70
     electricity: 60
   combo_script:
-  - multiplier: 6.5385
+  - multiplier: 5.0
     windup_seconds: 0.1667
     delay_seconds: 0.3333
     forced_procs:
     - knockdown
     combo_points: 0
     combo_points_base: 0
-  - multiplier: 6.5385
+  - multiplier: 5.0
     windup_seconds: 0.1667
     delay_seconds: 0.3333
     forced_procs:

@@ -5,6 +5,7 @@ use super::*;
 
 mod battery_recharge;
 mod bespoke_systems;
+mod bespoke_passives_and_exalted;
 mod bow;
 mod blobs;
 mod m127_stug;
@@ -79,6 +80,7 @@ mod stream_independence;
 mod m125_reflex_floor_hold;
 mod tau_vulnerability;
 mod warframe_ability;
+mod phase2_guns_orbs;
 
 #[cfg(test)]
 impl Default for FightParams {
@@ -250,17 +252,36 @@ impl Default for FightParams {
             base_damage_on_reload: None,
             base_damage_on_eximus_weakpoint: None,
             acid_shells: None,
+            consume_ammo_only_on_hit: false,
+            impact_radial: None,
+            max_live_projectiles: None,
+            clip_charge_modded_magazine: 0.0,
+            compression_keeps: 1.0,
+            radial_on_every_pierced_body: false,
+            spontaneous_singularity: None,
+            bursting_mass: None,
+            simulor_parts: None,
+            mutalist_parts: None,
             crit_chance_per_hit: None,
             power_shot_crit_per_hit: None,
             combo_script: Vec::new(),
             heavy_script: Vec::new(),
             melee_heavy: None,
             melee_profiles: Default::default(),
+            combo_hits_per_enemy: None,
             follow_through: None,
             melee_radius: None,
             target_preference: None,
             overguard_damage_bonus: 0.0,
             slam: None,
+            stance_slam_combo_scales: false,
+            secondary_slam: None,
+            heavy_radial: None,
+            combo_tier_heat: None,
+            glaive_pods: None,
+            reload_return: None,
+            impact_explosion: None,
+            toxin_death_burst_part: None,
             shockwave: None,
             heavy: None,
             tennokai: crate::model::Tennokai::default(),
@@ -473,9 +494,11 @@ fn a_bouncing_projectile_in_a_crowd(n: usize, head_chance: f64) -> FightParams {
     }];
     p.ricochet = Some(crate::model::Ricochet {
         reflects_from_surfaces: false,
+        weakpoint_only: false,
         chance: 1.0,
         bounces: 5,
         headshot_chance: head_chance,
+        damage_scale: 1.0,
         range_m: f64::INFINITY,
     });
     p
@@ -503,6 +526,8 @@ pub(super) fn windows_for(_p: &FightParams) -> crate::fight::state::CardWindows 
         base_damage_after_reload: 0.0,
         base_damage_eximus: 0.0,
         element_pile: crate::fight::state::ElementPile::default(),
+        combo_heat_stacks: 0,
+        combo_heat_until: f64::NEG_INFINITY,
     }
 }
 
@@ -764,6 +789,8 @@ fn radial_of(status_chance: f64, crit_chance: f64) -> crate::build::loadout::Res
         takes_condition_overload: false,
         takes_multishot: true,
         on_direct_hit: true,
+        combo_scales: true,
+        fixed_damage: false,
         co_base: crate::model::CoBase::whole_for(crate::model::CoStage::Radial),
         extra_hit_reads_shift: 0.0,
     }

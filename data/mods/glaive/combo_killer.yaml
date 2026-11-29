@@ -5,6 +5,7 @@ polarity: naramon
 base_drain: 2                 # max drain 7 at rank 5
 max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Melee/WeaponGlaiveSecondaryHeadshotKillMod
+excludes_weapon: [sentinel_weapon]
 description: "+Xs Combo Duration\nOn Kill with Secondary Weapon:\nReset Melee Combo Timer"
 
 effects:

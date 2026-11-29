@@ -27,10 +27,6 @@ combo_duration_seconds: 5.0
 
 co_behavior: additive_with_base_damage
 
-unmodeled:
-- reason: melee_attack_unmodelled
-  attacks: Spectral Axe and Spectral Axe Explosion
-
 attack:
   trigger: melee
   shot_type: hit_scan

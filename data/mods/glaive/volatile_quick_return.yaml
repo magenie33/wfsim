@@ -5,6 +5,7 @@ polarity: naramon
 base_drain: 2                 # max drain 5 at rank 3
 max_rank: 3
 internal_name: /Lotus/Upgrades/Mods/Melee/WeaponGlaiveExplodingReflectionDecreaseMod
+excludes_weapon: [sentinel_weapon]
 description: "-X Bounce\n+X Blast Radius\n+X% Chance to explode on Bounce (Disables Punch Through)"
 
 incompatible_with: [rebound, quick_return, volatile_rebound]

@@ -57,8 +57,6 @@ attack:
     takes_blast_radius_mods: true
     damage: { blast: 20 }   # total 20
 
-unmodeled:
-- reason: projectile_callbacks
 
 source:
   url: https://wiki.warframe.com/w/Epitaph

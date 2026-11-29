@@ -79,6 +79,8 @@ pub struct LingeringBase {
     pub can_crit: bool,
     /// See [`crate::data::weapons::LingeringSpec::status_mods_apply`].
     pub status_mods_apply: bool,
+    /// Whether Primary Compression scales this field's damage.
+    pub takes_compression: bool,
 }
 
 /// A weapon's radial (explosion) attack part, unmodded.
@@ -120,6 +122,10 @@ pub struct RadialBase {
     pub extra_hit_reads: Option<[f64; 3]>,
     /// Whether this radial triggers when the trace or projectile hits an enemy directly.
     pub on_direct_hit: bool,
+    /// Whether the melee combo multiplier scales this radial on heavy or stance slams.
+    pub combo_scales: bool,
+    /// Whether melee base-damage mods reach this radial.
+    pub takes_melee_damage_mods: bool,
     /// THE ORIGINAL BASE of this explosion — the radial's own [`WeaponBase::co_base`],
     /// and it needs its own because an evolution can raise what the explosion
     /// DEALS without raising what its CO term reads.
@@ -142,6 +148,10 @@ pub struct ClusterBase {
     pub contact: RadialBase,
     /// The bomblet's own explosion.
     pub blast: RadialBase,
+    /// Condition Overload class on bomblet direct contact, when active.
+    pub contact_co_behavior: Option<crate::model::CoBehavior>,
+    /// Unclamped Condition Overload base fraction on bomblet direct contact.
+    pub contact_co_base_fraction: Option<f64>,
 }
 
 /// THE DAGGER AN OKINA'S INCARNON FORM MAKES OF A KILL, unmodded — see
@@ -164,8 +174,12 @@ pub struct SpectralDaggerRules {
     pub max_alive: u32,
     /// *"seeks an enemy within 15 meters"*, from the wielder.
     pub seek_range_m: f64,
-    /// How long one orbits the wielder before it seeks. Unpublished.
+    /// Minimum post-spawn orbit duration before seeking a target.
     pub orbit_seconds: f64,
+    /// Maximum orbit duration when no target stands inside `seek_range_m`.
+    pub max_orbit_seconds: f64,
+    /// Minimum interval between consecutive dagger spawns.
+    pub spawn_stagger_seconds: f64,
     /// *"apply 10 forced Cold stacks to the target"* — the strike's; the
     /// explosion's one is its own `forced_procs`.
     pub forced_cold_stacks: u32,
@@ -230,6 +244,7 @@ pub struct CoBase {
     absolute: f64,
     of: f64,
     stage: CoStage,
+    clamped: bool,
 }
 
 /// WHICH PART OF AN ATTACK A CO BASE BELONGS TO.
@@ -255,14 +270,20 @@ pub enum CoStage {
 impl Default for CoBase {
     /// READS THE WHOLE BASE, which is what a weapon with no catalog row does.
     fn default() -> Self {
-        Self { absolute: 1.0, of: 1.0, stage: CoStage::Direct }
+        Self { absolute: 1.0, of: 1.0, stage: CoStage::Direct, clamped: true }
     }
 }
 
 #[wfsim_gas_macro::metered]
 impl CoBase {
     pub fn new(absolute: f64, of: f64, stage: CoStage) -> Self {
-        Self { absolute, of, stage }
+        Self { absolute, of, stage, clamped: true }
+    }
+
+    /// Build a CO base share that may exceed `1.0` when a child attack reads
+    /// its parent's base damage.
+    pub fn unclamped(absolute: f64, of: f64, stage: CoStage) -> Self {
+        Self { absolute, of, stage, clamped: false }
     }
 
     /// A term that reads the whole of whatever base it lands on — the direct
@@ -278,12 +299,14 @@ impl CoBase {
 
     /// The share of the base the CO term multiplies. 1 when there is no base
     /// to divide by, which is the same answer an unstated catalog row gives.
-    ///
-    /// CLAMPED AT THE WHOLE BASE. No catalog row states a term that reads more
-    /// than the attack it is on, and a denominator narrowed by [`Self::against`]
-    /// is the one place arithmetic could push it past 1.
     pub fn fraction(self) -> f64 {
-        if self.of > 0.0 { (self.absolute / self.of).min(1.0) } else { 1.0 }
+        if self.of <= 0.0 {
+            1.0
+        } else if self.clamped {
+            (self.absolute / self.of).min(1.0)
+        } else {
+            self.absolute / self.of
+        }
     }
 
     /// The base this share is taken of — for a stage that must re-aim it.
@@ -684,6 +707,7 @@ pub struct ThrownBounceBase {
 #[derive(Debug, Clone, Copy)]
 pub struct Ricochet {
     pub reflects_from_surfaces: bool,
+    pub weakpoint_only: bool,
     /// Per-hop ricochet activation probability.
     pub chance: f64,
     /// Bounces after the first collision — one on the Drakgoon, whose page
@@ -692,6 +716,7 @@ pub struct Ricochet {
     /// The chance a bounce lands on a head. A bounce is not aimed, so the
     /// scenario's `headshot_pct` does not decide it.
     pub headshot_chance: f64,
+    pub damage_scale: f64,
     /// How far a bounce may reach. `f64::INFINITY` when the data states none —
     /// the count is then the only limit, which is the only limit the page has.
     pub range_m: f64,

@@ -115,6 +115,20 @@ pub(crate) fn enumerate_buffs(
     if info.sentinel {
         return Vec::new();
     }
+    let mut adjusted_tenno = None;
+    if tenno.state.aiming {
+        let forms = wfsim_engine::data::weapons::forms_of(&info.id);
+        if !forms.is_empty()
+            && forms.iter().all(|f| {
+                wfsim_engine::data::weapons::spec(f.weapon_id).is_some_and(|s| s.cannot_zoom)
+            })
+        {
+            let mut t = tenno.clone();
+            t.state.aiming = false;
+            adjusted_tenno = Some(t);
+        }
+    }
+    let tenno = adjusted_tenno.as_ref().unwrap_or(tenno);
     // A stat an equipped mod has LOCKED has nothing to configure. `resolve` has
     // already emptied every bucket feeding it — "set to its default ignoring
     // other bonuses" — so a card for one would be a control that moves no

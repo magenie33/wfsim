@@ -27,9 +27,6 @@ combo_duration_seconds: 5.0
 
 co_behavior: additive_with_base_damage
 
-unmodeled:
-- reason: corufell_light_tennokai
-
 attack:
   # see notes: swing_trigger_pull_engine
   trigger: melee
@@ -54,6 +51,9 @@ attack:
     falloff_reduction: 0.5
     forced_procs: [impact]
     takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/HeavyGunScytheMeleeTree
+    context: CC_GROUND
 
 bespoke:
   signature:

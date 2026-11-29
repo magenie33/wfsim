@@ -57,8 +57,6 @@ attack:
       magnetic: 160.0
 
   charge_seconds: 0.8
-unmodeled:
-- reason: radial_critical
 
 source:
   url: https://wiki.warframe.com/w/Opticor

@@ -9,7 +9,7 @@ description: "+96% chance to open enemies to Finisher Attacks after Warframe blo
 # THE WEAPON'S REFUSAL, from its page: an ability's weapon that cannot block
 # or heavy-attack "cannot equip related mods (e.g. Parry, Reflex Coil, Mentor's
 # Legacy" (W`Shattered_Lash_(Weapon)`); DE's tag for that weapon is POWER_WEAPON_LITE.
-excludes_weapon: [power_weapon_lite]
+excludes_weapon: [power_weapon_lite, sentinel_weapon]
 exilus: true
 
 # Rank 0: +16% chance to open enemies to Finisher Attacks after Warframe blocks Melee

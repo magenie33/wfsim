@@ -1,0 +1,60 @@
+id: whipclaw
+name: Whipclaw
+slot: exalted
+weapon_type: melee
+class: exalted_weapon
+form: tap_cast
+default_form: true
+transform_group: whipclaw
+mod_pools: [melee]
+mastery_rank: 0
+max_rank: 30
+no_riven: true
+exalted: true
+wielders: [khora_prime, khora]
+wielder_names:
+  khora_prime: Whipclaw Prime
+compatibility_tags: [power_weapon, power_weapon_lite, no_finisher, no_slide, no_attack_speed]
+no_exilus_slot: true
+accuracy: ~
+polarities: [madurai, naramon]
+stance_polarity: zenurik
+introduced: "Update 38.5"
+internal_name: /Lotus/Powersuits/Khora/KhoraWhipclawWeapon
+weakness_bonus: 0.0
+traits: [tenno]
+ammo_max: ~
+combo_duration_seconds: 5.0
+co_behavior: additive_with_base_damage
+disposition: 1.2
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  paced_by_casting: true
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.25
+  crit_multiplier: 2.0
+  status_chance: 0.20
+  punch_through_m: 0.0
+  range_m: 10.0
+  follow_through: 1.0
+  combo_multiplies_damage: true
+  damage: { impact: 0.0 }
+  radial:
+    damage: { impact: 105.0, puncture: 105.0, slash: 90.0 }
+    radius_m: 5.0
+    falloff_start_m: 0.0
+    falloff_reduction: 0.0
+    takes_multishot: false
+    combo_scales: true
+  combo_script:
+    - { multiplier: 1.0, delay_seconds: 1.0, combo_points: 1, combo_points_base: 1 }
+
+source:
+  url: https://wiki.warframe.com/w/Whipclaw_(Weapon)
+
+# see notes: melee_calibration

@@ -1,0 +1,30 @@
+id: exalted_blade_slide
+name: Exalted Blade
+inherits: exalted_blade
+form: slide
+transform_group: exalted_blade
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9166667
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.15
+  crit_multiplier: 2.0
+  status_chance: 0.15
+  punch_through_m: 0.0
+  range_m: 2.8
+  follow_through: 1.0
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.6
+  damage: { impact: 37.5, puncture: 37.5, slash: 175.0 }
+  combo_script:
+    - { multiplier: 2.0, delay_seconds: 0.65, all_around: true, combo_points: 2, combo_points_base: 1 }
+source:
+  url: https://wiki.warframe.com/w/Exalted_Blade_(Weapon)
+
+# see notes: melee_calibration

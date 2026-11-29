@@ -83,10 +83,16 @@ attack:
     crit_chance: 0.05
     crit_multiplier: 1.5
     status_chance: 0.26
+    takes_multishot: true
+
+alt_fire_toggles: true
+bespoke:
+  shootable_cube:
+    damage_multiplier: 4.0
+    radius_multiplier: 12.0
+    life_seconds: 9.0
 
 unmodeled:
-- reason: projectile_callbacks
-- A cube that is shot explodes for 600 Blast in 6 m, four times this blast (wiki). The sim never shoots a cube, so the number reads low.
 - A cube left alone detonates after 9 s, which needs a miss and a timer the sim does not run.
 - This weapon does not self-stagger, unlike other explosives; the sim charges none of them for it, so this changes nothing here.
 

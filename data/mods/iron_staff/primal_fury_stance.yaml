@@ -1,0 +1,16 @@
+id: primal_fury_stance
+name: Primal Fury
+rarity: rare
+polarity: zenurik
+# see notes: stance_grants_capacity
+base_drain: 0
+max_rank: 0
+description: "Summon the iron staff and unleash fury."
+
+combos: {}
+
+effects:
+  - kind: out_of_scope
+
+source:
+  url: https://wiki.warframe.com/w/Primal_Fury_(Stance)

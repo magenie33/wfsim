@@ -29,10 +29,6 @@ combo_duration_seconds: 5.0
 
 co_behavior: additive_with_base_damage
 
-unmodeled:
-- reason: melee_attack_unmodelled
-  attacks: Attacks While Disc Deployed
-
 attack:
   trigger: melee
   shot_type: hit_scan
@@ -64,8 +60,66 @@ attack:
   combo_script:
     tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/AxeMeleeTree
     context: CC_GROUND
+  profiles:
+    disc:
+      trigger: melee
+      shot_type: projectile
+      fire_rate: 0.8333333333333334
+      multishot: 1
+      ammo_cost: 0
+      no_magazine: true
+      crit_chance: 0.1
+      crit_multiplier: 2
+      status_chance: 0.15
+      damage:
+        impact: 75
+      range_m: 9
+      heavy_damage_mods_apply: false
+      combo_damage_applies: false
+      co_behavior: inert
+      radial:
+        damage:
+          heat: 350
+        radius_m: 4
+        falloff_start_m: 0
+        falloff_reduction: 0
+      lingering:
+        damage:
+          heat: 50
+        tick_rate: 1.0
+        duration_seconds: 10
+        radius_m: 4
+        crit_chance: 0.1
+        crit_multiplier: 2
+        status_chance: 0.5
+        stacking: refresh
+        takes_condition_overload: false
+        melee_scaling:
+          duration_per_combo: false
+          duration_per_combo_seconds: 10.0
+          damage_per_combo: true
+          tick_rate_from_attack_speed: true
+          radius_from_melee_range: true
+      combo_script: []
+    disc_deployed_blade:
+      trigger: melee
+      shot_type: hit_scan
+      fire_rate: 0.8333333333333334
+      multishot: 1.0
+      ammo_cost: 0
+      no_magazine: true
+      crit_chance: 0.1
+      crit_multiplier: 2.0
+      status_chance: 0.3
+      punch_through_m: 0.0
+      range_m: 2.6
+      follow_through: 0.6
+      damage:
+        impact: 80
+        slash: 68
+      combo_script: []
 bespoke:
-  deployed_fire_rate_bonus: 0.20
+  deployed_fire_rate_bonus: 0.50
 
 source:
   url: https://wiki.warframe.com/w/Zenistar

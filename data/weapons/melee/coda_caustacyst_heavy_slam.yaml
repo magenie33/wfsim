@@ -5,9 +5,6 @@ inherits: coda_caustacyst
 form: heavy_slam
 transform_group: coda_caustacyst
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_attack_unmodelled
-  attacks: Corrosive Pool
 
 attack:
   # see notes: swing_trigger_pull_engine

@@ -34,6 +34,8 @@ pub(super) struct Resolved {
     pub(super) blob_stacks: u32,
     /// How the instances fall into the weapon's own rounds — see [`Rounds`].
     pub(super) rounds: Rounds,
+    pub(super) pellet_spool_sc_scale: f64,
+    pub(super) spend_this_shot: f64,
 }
 
 /// THE WEAPON'S OWN ROUNDS, AND THE INSTANCES EACH CARRIES (M119).
@@ -249,7 +251,9 @@ pub(super) fn resolve_the_shot(
             crate::data::abilities::ammo_efficiency_at(&params.abilities_now(), t),
             contribs.infinite_ammo
                 || weakpoint_ammo(params.weakpoint_stacks, weakpoint_pile, t)
-                || buff_total(active, crate::model::BuffGrant::InfiniteAmmo, buff_stacks, t) > 0.0,
+                || buff_total(active, crate::model::BuffGrant::InfiniteAmmo, buff_stacks, t) > 0.0
+                || t < bespoke.free_ammo_until
+                || t < bespoke.overdrive_until,
         );
         // The cost of one round, the expression the spend below pays — one
         // spelling, so the last-round gate and the payment cannot drift.
@@ -264,6 +268,12 @@ pub(super) fn resolve_the_shot(
             round_cost = ammo.loaded.max(round_cost);
         } else {
             bespoke.clip_rounds_consumed = 0.0;
+        }
+        if let Some(td) = active.bespoke.as_ref().and_then(|b| b.turret_disc) {
+            let rounds_used = ammo.loaded.max(0.0);
+            bespoke.turret_duration_seconds =
+                (td.base_duration_seconds * rounds_used / td.base_magazine.max(1.0)).min(td.max_duration_seconds);
+            round_cost = rounds_used.max(round_cost);
         }
         bespoke.vendetta_spent_this_shot = false;
         // THE LAST-ROUND GATE (Final Fusillade, Forceful Finality, Synth
@@ -394,7 +404,13 @@ pub(super) fn resolve_the_shot(
             + buff_total(active, crate::model::BuffGrant::CritChance, buff_stacks, t)
             // MELEE ANIMOSITY: *"Critical Chance bonus is additive to mods like
             // True Steel"* — this bracket, on the heavy attack that spends it.
-            + heavy_crit_relative;
+            + heavy_crit_relative
+            + active
+                .bespoke
+                .as_deref()
+                .and_then(|b| b.slam_hit_buff)
+                .filter(|sh| sh.grant == crate::model::WeaponBuffGrant::CritChance && t < bespoke.slam_hit_until)
+                .map_or(0.0, |sh| sh.per_stack * f64::from(bespoke.slam_hit_stacks));
         // VICIOUS PROMISE, both halves of it. VERBATIM (wiki, Paris Incarnon
         // Genesis): "Enemies are undamaged as long as their health and shield
         // have not been damaged. Damaging Overguard is not taken into account."
@@ -457,7 +473,13 @@ pub(super) fn resolve_the_shot(
                 active.on_weakpoint.map_or(0.0, |b| b.bonus)
             } else {
                 0.0
-            };
+            }
+            + active
+                .bespoke
+                .as_deref()
+                .and_then(|b| b.slam_hit_buff)
+                .filter(|sh| sh.grant == crate::model::WeaponBuffGrant::StatusChance && t < bespoke.slam_hit_until)
+                .map_or(0.0, |sh| sh.per_stack * f64::from(bespoke.slam_hit_stacks));
         // HIGH GROUND, LIVE: "+25% of CURRENT Status Chance". The panel folded
         // in what it could see; this takes that back and pays what the shot
         // actually has, which is the panel's status plus whatever the arcanes
@@ -480,12 +502,18 @@ pub(super) fn resolve_the_shot(
             Some(b) if t < windows.fire_rate_after_reload => b.value,
             _ => 0.0,
         };
+        let fr_overdrive_add = active
+            .bespoke
+            .as_deref()
+            .and_then(|b| b.overdrive_on_weakpoint_kill)
+            .filter(|_| t < bespoke.overdrive_until)
+            .map_or(0.0, |od| od.fire_rate_bonus * active.unmodded_fire_rate);
         // A LOCKED fire rate is the weapon's default and nothing else: not
         // Pressurized Magazine's on-reload add, not Frenzy's x2.5 in the bar.
         let live_rate = active.refire.weapon_rate(if params.locks("fire_rate") {
             active.fire_rate
         } else {
-            (active.fire_rate + fr_reload_add) * contribs.fire_rate_multiplier
+            (active.fire_rate + fr_reload_add + fr_overdrive_add) * contribs.fire_rate_multiplier
         }, active.unmodded_fire_rate);
         let (bd_reload_add, bd_eximus_add) = windows.base_damage_additions(active, t);
 
@@ -565,6 +593,13 @@ pub(super) fn resolve_the_shot(
             }
             None => (active.base_multishot.round().max(1.0) as u32, ms_eff),
         };
+        let pellet_spool_sc_scale = active
+            .bespoke
+            .as_ref()
+            .and_then(|b| b.pellet_spool)
+            .map_or(1.0, |ps| {
+                f64::from(ps.max_pellets) / f64::from(ps.pellets_at(shots_now).max(1))
+            });
         let rounds = Rounds::roll(roll_base_pellets, ms_eff, &mut d.spine);
         let rolled = rounds.total();
         // DOUBLE TAP, computed ONCE for the whole pull and applied to every
@@ -681,6 +716,9 @@ pub(super) fn resolve_the_shot(
             ammo.loaded -= spend;
         }
         ammo.rounds_this_mag += 1;
+        if matches!(active.reload_return, Some(crate::build::loadout::ResolvedReloadReturn::ReturningBlades { .. })) {
+            bespoke.lodged_rounds = bespoke.lodged_rounds.saturating_add(n_pellets);
+        }
         // THE TRIGGER PULL ITSELF — the row every pellet, every explosion and
         // every status this shot goes on to cause points back at
         // (`record::Event::cause`). It is also where the weapon's state is
@@ -734,5 +772,7 @@ pub(super) fn resolve_the_shot(
         beam_merge,
         blob_stacks: rolled.max(1),
         rounds,
+        pellet_spool_sc_scale,
+        spend_this_shot: spend,
     }
 }

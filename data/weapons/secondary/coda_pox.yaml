@@ -91,9 +91,7 @@ attack:
     stacking: stack
 
 unmodeled:
-  - reason: projectile_callbacks
   - "The throw is silent and the cloud is not; there is nobody to alert here."
-  - "This weapon cannot equip Concealed Explosives, the thrown-exclusive mod, which is not offered here either way."
 
 source:
   url: https://wiki.warframe.com/w/Coda_Pox

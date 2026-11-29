@@ -6,9 +6,6 @@ inherits: ack_and_brunt
 form: forward
 transform_group: ack_and_brunt
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_attack_unmodelled
-  attacks: Spectral Axe and Spectral Axe Explosion
 
 attack:
   trigger: melee

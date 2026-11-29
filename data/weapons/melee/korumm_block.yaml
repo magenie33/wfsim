@@ -6,11 +6,6 @@ inherits: korumm
 form: block
 transform_group: korumm
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_attack_unmodelled
-  attacks: Tactical Combo Slam Attack
-- reason: melee_own_combo_unmodelled
-  combos: block combo
 
 attack:
   trigger: melee
@@ -32,9 +27,85 @@ attack:
     impact: 52
     puncture: 104
     slash: 104
+  keep_own_combo: true
   combo_script:
-    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/ArchonTridentPlayerMeleeTree
-    context: CC_GROUND_BRANCH_C
+    inputs:
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/ArchonTridentPlayerAttackA
+        animation: /Lotus/Animations/Tenno/Melee/PoleArm/LightningSlamGround_anim.fbx
+        duration_seconds: 4.083333
+        events:
+        - at_seconds: 1.276042
+          kind: sweep
+          hand: 0
+          multiplier: 2.0
+          combo_points: 2.0
+          forced_procs:
+          - electricity
+        - at_seconds: 1.446995
+          kind: ranged
+          profile: slam_1
+          multiplier: 1.0
+          combo_points: 0
+        - at_seconds: 2.893989
+          kind: sweep
+          hand: 0
+          multiplier: 3.0
+          combo_points: 3.0
+          forced_procs:
+          - slash
+        - at_seconds: 2.924516
+          kind: ranged
+          profile: slam_2
+          multiplier: 1.0
+          combo_points: 0
+  profiles:
+    slam_1:
+      trigger: melee
+      shot_type: hit_scan
+      fire_rate: 1.0
+      multishot: 1.0
+      ammo_cost: 0
+      no_magazine: true
+      crit_chance: 0.24
+      crit_multiplier: 2.2
+      status_chance: 0.1
+      damage:
+        electricity: 0.0
+      radial:
+        damage:
+          electricity: 780
+        radius_m: 8.0
+        blast_kind: slam
+        status_chance: 0.1
+        falloff_start_m: 0.0
+        falloff_reduction: 0.5
+        takes_multishot: false
+      combo_script: []
+    slam_2:
+      trigger: melee
+      shot_type: hit_scan
+      fire_rate: 1.0
+      multishot: 1.0
+      ammo_cost: 0
+      no_magazine: true
+      crit_chance: 0.24
+      crit_multiplier: 2.2
+      status_chance: 0.5
+      damage:
+        electricity: 0.0
+      radial:
+        damage:
+          electricity: 1090
+        radius_m: 10.0
+        blast_kind: slam
+        status_chance: 0.5
+        falloff_start_m: 0.0
+        falloff_reduction: 0.5
+        forced_procs:
+        - impact
+        takes_multishot: false
+      combo_script: []
 source:
   url: https://wiki.warframe.com/w/Korumm
 

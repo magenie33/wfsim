@@ -165,10 +165,16 @@ pub fn base_panel_assembled(
     let composed = spec_assembled(raw, assembly).unwrap_or_else(|| {
         panic!("weapon {id}: the assembly {assembly:?} does not compose into it")
     });
-    panel_for_spec(&composed, raw, frenzy_active, assembly)
+    panel_for_spec(&composed, raw, frenzy_active, assembly, false)
 }
 
-fn panel_for_spec(s: &WeaponSpec, metadata: &'static WeaponSpec, frenzy_active: bool, assembly: Option<&super::assembly::Assembly>) -> WeaponBase {
+fn panel_for_spec(
+    s: &WeaponSpec,
+    metadata: &'static WeaponSpec,
+    frenzy_active: bool,
+    assembly: Option<&super::assembly::Assembly>,
+    is_profile: bool,
+) -> WeaponBase {
     // Assemblies and attack profiles change attacks; catalog metadata stays
     // borrowed. Pool views are keyed only by this finite catalog's ids.
     static MOD_POOLS: crate::data::Memo<[&'static str]> = crate::data::Memo::new();
@@ -300,6 +306,8 @@ fn panel_for_spec(s: &WeaponSpec, metadata: &'static WeaponSpec, frenzy_active: 
             takes_condition_overload: r.takes_condition_overload,
             takes_multishot: r.takes_multishot,
             on_direct_hit: r.on_direct_hit,
+            combo_scales: r.combo_scales,
+            takes_melee_damage_mods: r.takes_melee_damage_mods,
             extra_hit_reads: r.extra_hit_reads.map(|x| x.0),
             // AN EXPLOSION STARTS WITH ITS OWN BASE as the CO base, and stays
             // there — see `WeaponBase::add_flat_base_damage`, where the radial's
@@ -318,6 +326,22 @@ fn panel_for_spec(s: &WeaponSpec, metadata: &'static WeaponSpec, frenzy_active: 
         .as_deref()
         .or_else(|| {
             s.group_default().and_then(|e| e.attack.slam.as_deref())
+        })
+        .map(&a_radial);
+    let secondary_slam = s
+        .attack
+        .secondary_slam
+        .as_deref()
+        .or_else(|| {
+            s.group_default().and_then(|e| e.attack.secondary_slam.as_deref())
+        })
+        .map(&a_radial);
+    let heavy_radial = s
+        .attack
+        .heavy_radial
+        .as_deref()
+        .or_else(|| {
+            s.group_default().and_then(|e| e.attack.heavy_radial.as_deref())
         })
         .map(&a_radial);
     // THE BLOB'S EXPLOSION is one stack's, and a pile is a count of them —
@@ -371,6 +395,8 @@ fn panel_for_spec(s: &WeaponSpec, metadata: &'static WeaponSpec, frenzy_active: 
             takes_condition_overload: false,
             takes_multishot: false,
             on_direct_hit: true,
+            combo_scales: true,
+            takes_melee_damage_mods: true,
         });
         crate::model::ClusterBase {
             count: c.count,
@@ -386,6 +412,10 @@ fn panel_for_spec(s: &WeaponSpec, metadata: &'static WeaponSpec, frenzy_active: 
                 takes_condition_overload: false,
                 ..c.radial.clone()
             }),
+            contact_co_behavior: c.contact_co_behavior.as_deref().map(|beh| {
+                CoBehavior::from_id(beh).unwrap_or_else(|| panic!("weapon {}: contact_co_behavior {beh:?}", s.id))
+            }),
+            contact_co_base_fraction: c.contact_co_base_fraction,
         }
     });
 
@@ -409,6 +439,8 @@ fn panel_for_spec(s: &WeaponSpec, metadata: &'static WeaponSpec, frenzy_active: 
             takes_condition_overload: false,
             takes_multishot: false,
             on_direct_hit: true,
+            combo_scales: true,
+            takes_melee_damage_mods: true,
         }),
         blast: a_radial(&RadialSpec { takes_multishot: false, ..t.radial.clone() }),
     };
@@ -443,6 +475,8 @@ fn panel_for_spec(s: &WeaponSpec, metadata: &'static WeaponSpec, frenzy_active: 
             takes_condition_overload: true,
             takes_multishot: false,
             on_direct_hit: true,
+            combo_scales: true,
+            takes_melee_damage_mods: true,
         }),
         blast: a_radial(&RadialSpec { takes_multishot: false, takes_condition_overload: false, ..g.blast.clone() }),
         speed_mps: g.speed_mps,
@@ -474,6 +508,7 @@ fn panel_for_spec(s: &WeaponSpec, metadata: &'static WeaponSpec, frenzy_active: 
             elemental_mods_apply: f.elemental_mods_apply,
             can_crit: f.can_crit,
             status_mods_apply: f.status_mods_apply,
+            takes_compression: f.takes_compression,
             stacking: match f.stacking.as_str() {
                 "stack" => FieldStacking::Stack,
                 "refresh" => FieldStacking::Refresh,
@@ -618,6 +653,7 @@ fn panel_for_spec(s: &WeaponSpec, metadata: &'static WeaponSpec, frenzy_active: 
             _ => 1.0,
         },
         base_multishot: s.attack.multishot,
+        takes_multishot: s.attack.takes_multishot,
         has_central_beam: s.attack.has_central_beam,
         evo_base_multishot: 0.0,
         magazine_size,
@@ -718,7 +754,13 @@ fn panel_for_spec(s: &WeaponSpec, metadata: &'static WeaponSpec, frenzy_active: 
         embed,
         reload_from_empty_speed: s.reload_from_empty_speed.unwrap_or(0.0),
         slam,
-        shockwave: s.attack.shockwave,
+        secondary_slam,
+        heavy_radial,
+        shockwave: s.attack.shockwave.or_else(|| {
+            (!is_profile && !s.attack.spends_combo && s.slot == "melee")
+                .then(|| s.group_default().and_then(|e| e.attack.shockwave).filter(|sw| sw.all_slams))
+                .flatten()
+        }),
         spread: s.attack.spread.filter(|spread| spread.sampling.is_some())
             .or_else(|| accuracy.and_then(|profile| profile.resting)).or(s.attack.spread),
         spread_runtime: accuracy.map_or(Default::default(), |profile| profile.runtime),
@@ -762,28 +804,49 @@ fn panel_for_spec(s: &WeaponSpec, metadata: &'static WeaponSpec, frenzy_active: 
         unaimed_headshot_chance: s.attack.unaimed_headshot_chance,
         windup_seconds: s.attack.windup_seconds,
         no_magazine: s.attack.no_magazine,
+        consume_ammo_only_on_hit: s.attack.consume_ammo_only_on_hit,
+        impact_radial: s.attack.impact_radial.as_deref().map(&a_radial),
+        max_live_projectiles: s.attack.max_live_projectiles,
+        keep_own_combo: s.attack.keep_own_combo,
+        combo_hits_per_enemy: s.attack.combo_hits_per_enemy,
+        profile_burst: None,
         combo_script: s.attack.combo_script.to_vec(),
         throw_charge_seconds: s.attack.throw_charge_seconds,
-        melee_profiles: s.attack.profiles.iter().map(|(name, attack)| {
-            let mut child = s.clone();
-            child.attack = attack.clone();
-            child.attack.combo_script = s.attack.combo_script.clone();
-            child.attack.spends_combo = s.attack.spends_combo;
-            if s.slot == "melee" {
-                child.attack.fire_rate = s.attack.fire_rate;
-            }
-            child.attack.heavy = s.attack.heavy;
-            child.attack.wait_for_lingering = s.attack.wait_for_lingering;
-            if let Some(co) = &attack.co_behavior { child.co_behavior = Some(co.clone()); }
-            if let Some(fraction) = attack.co_base_fraction { child.co_base_fraction = Some(fraction); }
-            if let Some(head) = attack.headshot_multiplier { child.headshot_multiplier = Some(head); }
-            (name.clone(), panel_for_spec(&child, metadata, frenzy_active, assembly))
-        }).collect(),
-        melee_heavy: (s.form_kind() != crate::model::FormKind::Heavy).then(|| s.group_entries()
+        melee_profiles: {
+            let prof_map = if !is_profile && s.attack.profiles.is_empty() && !s.attack.spends_combo && s.slot == "melee" {
+                s.group_default()
+                    .map(|e| &e.attack.profiles)
+                    .filter(|m| m.values().all(|p| p.evolution_damage_mods_apply))
+                    .unwrap_or(&s.attack.profiles)
+            } else {
+                &s.attack.profiles
+            };
+            prof_map.iter().map(|(name, attack)| {
+                let mut child = s.clone();
+                child.attack = attack.clone();
+                let profile_burst = child.attack.burst.take();
+                child.attack.combo_script = s.attack.combo_script.clone();
+                child.attack.spends_combo = s.attack.spends_combo;
+                if s.slot == "melee" {
+                    child.attack.fire_rate = s.attack.fire_rate;
+                }
+                child.attack.heavy = s.attack.heavy;
+                child.attack.wait_for_lingering = attack.wait_for_lingering || s.attack.wait_for_lingering;
+                if let Some(co) = &attack.co_behavior { child.co_behavior = Some(co.clone()); }
+                if let Some(fraction) = attack.co_base_fraction { child.co_base_fraction = Some(fraction); }
+                if let Some(head) = attack.headshot_multiplier { child.headshot_multiplier = Some(head); }
+                let mut panel = panel_for_spec(&child, metadata, frenzy_active, assembly, true);
+                panel.profile_burst = profile_burst;
+                (name.clone(), panel)
+            }).collect()
+        },
+        melee_heavy: (!is_profile && s.form_kind() != crate::model::FormKind::Heavy).then(|| s.group_entries()
             .find(|e| e.form_kind() == crate::model::FormKind::Heavy
                 && e.attack.tennokai_can_convert
-                && e.attack.combo_script.iter().any(|h| h.event_timing.is_some_and(|t|
-                    matches!(t.kind, crate::model::MeleeEventKind::Ranged))))
+                && (e.attack.keep_own_combo
+                    || e.attack.combo_script.iter().any(|h| h.profile.is_some()
+                        || h.event_timing.is_some_and(|t|
+                            matches!(t.kind, crate::model::MeleeEventKind::Ranged)))))
             .map(|e| Box::new(base_panel_assembled(&e.id, frenzy_active, assembly))))
             .flatten(),
         heavy_script: s.group_entries()
@@ -823,9 +886,11 @@ fn panel_for_spec(s: &WeaponSpec, metadata: &'static WeaponSpec, frenzy_active: 
         meter: s.attack.meter,
         ricochet: s.attack.ricochet.as_ref().map(|r| crate::model::Ricochet {
             reflects_from_surfaces: r.reflects_from_surfaces,
+            weakpoint_only: r.weakpoint_only,
             chance: r.chance,
             bounces: r.bounces,
             headshot_chance: r.headshot_chance,
+            damage_scale: r.damage_scale,
             // NO RANGE IS NOT ZERO RANGE — it is the page stating no limit but
             // the count, so an absent field means "the nearest body it has not
             // hit yet, however far".
@@ -834,22 +899,29 @@ fn panel_for_spec(s: &WeaponSpec, metadata: &'static WeaponSpec, frenzy_active: 
         rebound_blast: s.attack.rebound_blast,
         ballistics: super::ballistics::profile(id)
             .filter(|b| s.attack.shot_type == Some(super::ShotType::Projectile) || b.infinite_puncture_depth),
-        melee_sweep: (s.rules_slot() == "melee").then(|| crate::data::melee_3d::profile(id, false)).flatten(),
+        melee_sweep: (s.rules_slot() == "melee")
+            .then(|| {
+                crate::data::melee_3d::profile(id, false)
+                    .or_else(|| crate::data::melee_3d::profile(s.group(), false))
+            })
+            .flatten(),
         melee_sweep_dual: (s.rules_slot() == "melee").then(|| {
-            let single = crate::data::melee_3d::profile(id, false);
-            let dual = crate::data::melee_3d::profile(id, true);
+            let single = crate::data::melee_3d::profile(id, false)
+                .or_else(|| crate::data::melee_3d::profile(s.group(), false));
+            let dual = crate::data::melee_3d::profile(id, true)
+                .or_else(|| crate::data::melee_3d::profile(s.group(), true));
             match (single, dual) {
                 (Some(a), Some(b)) if !std::ptr::eq(a, b) => Some(b),
                 _ => None,
             }
         }).flatten(),
-        glaive_3d: s.form_kind().is_throw().then(|| {
+        glaive_3d: (s.form_kind().is_throw() || (s.slot == "sentinel" && s.weapon_type.as_str() == "melee")).then(|| {
             crate::data::unified_3d::glaive_spec(id, s.form_kind() == crate::model::FormKind::ChargedThrow || s.attack.spends_combo)
                 .map(|(_, _, p)| p)
         }).flatten(),
         ranged_melee_3d: (s.weapon_type.as_str() == "melee").then(|| crate::data::unified_3d::ranged_melee_spec(id)).flatten(),
         beast_melee_3d: (s.weapon_type.as_str() == "melee").then(|| crate::data::unified_3d::beast_melee_spec(id)).flatten(),
-        wave_ignore_headshot: {
+        wave_ignore_headshot: s.attack.wave_ignore_headshot.unwrap_or_else(|| {
             let rm_spec = (s.weapon_type.as_str() == "melee")
                 .then(|| crate::data::unified_3d::ranged_melee_spec(id))
                 .flatten();
@@ -860,7 +932,7 @@ fn panel_for_spec(s: &WeaponSpec, metadata: &'static WeaponSpec, frenzy_active: 
             has_wave
                 && (crate::data::unified_3d::wave_ignores_headshot(id)
                     || rm_spec.is_some_and(|rm| rm.ignore_hs))
-        },
+        }),
         thrown_bounce: s.attack.thrown_bounce.as_ref().map(|b| crate::model::ThrownBounceBase {
             bounces: b.bounces,
             explosion_chance: b.explosion_chance,

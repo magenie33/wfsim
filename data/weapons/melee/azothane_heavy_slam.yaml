@@ -7,9 +7,6 @@ inherits: azothane
 form: heavy_slam
 transform_group: azothane
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_own_combo_unmodelled
-  combos: block combo
 
 attack:
   trigger: melee

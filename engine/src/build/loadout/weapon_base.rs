@@ -102,6 +102,12 @@ impl WeaponBase {
         if let Some(sl) = self.slam.as_mut() {
             sl.base_vector = sl.base_vector.scale(by);
         }
+        if let Some(sl) = self.secondary_slam.as_mut() {
+            sl.base_vector = sl.base_vector.scale(by);
+        }
+        if let Some(hr) = self.heavy_radial.as_mut() {
+            hr.base_vector = hr.base_vector.scale(by);
+        }
         if let Some(b) = self.blob.as_mut() {
             b.hit.base_vector = b.hit.base_vector.scale(by);
             b.explosion.base_vector = b.explosion.base_vector.scale(by);

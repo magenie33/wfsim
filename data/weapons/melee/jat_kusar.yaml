@@ -27,11 +27,6 @@ combo_duration_seconds: 5.0
 
 co_behavior: additive_with_base_damage
 
-unmodeled:
-- reason: melee_own_combo_unmodelled
-  combos: heavy attack
-- reason: melee_passive_unmodelled
-  passive: a heavy attack's 218 Blast explosion, which only Seismic Wave raises
 
 attack:
   trigger: melee
@@ -67,6 +62,17 @@ attack:
   combo_script:
     tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/SwordWhipMeleeTree
     context: CC_GROUND
+  heavy_radial:
+    damage:
+      blast: 218
+    radius_m: 4.0
+    blast_kind: slam
+    status_chance: 0.05
+    falloff_start_m: 0.0
+    falloff_reduction: 1.0
+    takes_multishot: false
+    takes_melee_damage_mods: false
+    combo_scales: true
 source:
   url: https://wiki.warframe.com/w/Jat_Kusar
 

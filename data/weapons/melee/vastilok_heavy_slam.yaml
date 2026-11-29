@@ -5,8 +5,6 @@ inherits: vastilok
 form: heavy_slam
 transform_group: vastilok
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: gunblade_light_shots_unmodelled
 
 attack:
   # see notes: swing_trigger_pull_engine

@@ -72,9 +72,6 @@ attack:
     takes_blast_radius_mods: true
     damage: { radiation: 106 }   # total 106
 
-unmodeled:
-- reason: secondary_charge_packet
-- reason: ammo_runtime
 
 source:
   url: https://wiki.warframe.com/w/Staticor

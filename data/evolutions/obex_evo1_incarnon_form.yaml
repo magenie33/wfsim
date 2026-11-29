@@ -11,11 +11,11 @@ selection: fixed
 effects:
   # from: "Reach 6x Combo and then Heavy Attack". The card states no
   # duration; the page's overview does: "the Incarnon form lasts for 90
-  # seconds" (W`Obex_Incarnon_Genesis`). The same overview says a plain slam
-  # arms it too, which this engine does not do: only a heavy arms it here.
+  # seconds" and notes a plain slam at 6x combo arms it without spending combo.
   - kind: incarnon_window
     arm_at_combo: 6.0
     seconds: 90.0
+    slam_arms: true
   # from: "+100% Melee Damage"
   - kind: base_damage_bonus
     value: 1.0

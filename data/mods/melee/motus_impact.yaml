@@ -5,6 +5,7 @@ polarity: madurai
 base_drain: 4
 max_rank: 3
 internal_name: /Lotus/Upgrades/Mods/Sets/Raptor/RaptorModC
+excludes_weapon: [sentinel_weapon]
 description: "Increase range of aerial melee attacks by +2m."
 
 # Rank 0: Increase range of aerial melee attacks by +0.5m.

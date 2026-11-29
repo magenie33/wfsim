@@ -6,8 +6,6 @@ inherits: destreza_prime
 form: block_forward
 transform_group: destreza_prime
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_incarnon_slam_arms_unmodelled
 
 attack:
   trigger: melee

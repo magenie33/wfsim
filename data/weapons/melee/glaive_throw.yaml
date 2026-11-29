@@ -7,8 +7,6 @@ inherits: glaive
 form: throw
 transform_group: glaive
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_special
 
 attack:
   extra_hit_reads: even   # see notes: extra_hit_reads

@@ -80,7 +80,4 @@ source:
   # The module additionally carries MinSpread 0 / MaxSpread 12 for this attack
   # — the wide cone the page calls out — which nothing consumes single-target.
 
-unmodeled:
-- reason: special_spread
-
 # see notes: primary_calibration

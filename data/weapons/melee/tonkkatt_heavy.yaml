@@ -6,9 +6,6 @@ inherits: tonkkatt
 form: heavy
 transform_group: tonkkatt
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_passive_unmodelled
-  passive: raising the combo multiplier grants +4% Heat for 15 s, up to 30 stacks, refreshed by each new stack
 
 attack:
   trigger: melee

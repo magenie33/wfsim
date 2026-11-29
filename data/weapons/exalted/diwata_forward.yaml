@@ -1,0 +1,33 @@
+id: diwata_forward
+name: Diwata
+inherits: diwata
+form: forward
+transform_group: diwata
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0833334
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.2
+  crit_multiplier: 2.0
+  status_chance: 0.1
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 1.0
+  heavy:
+    multiplier: 4.0
+    windup_seconds: 0.5
+  damage: { impact: 30.0, puncture: 150.0, slash: 20.0 }
+  combo_script:
+    - { multiplier: 1.0, delay_seconds: 0.55, combo_points: 1, combo_points_base: 1 }
+    - { multiplier: 1.5, delay_seconds: 0.55, combo_points: 2, combo_points_base: 1 }
+    - { multiplier: 2.0, delay_seconds: 0.55, combo_points: 2, combo_points_base: 1 }
+    - { multiplier: 2.5, delay_seconds: 0.55, combo_points: 2, combo_points_base: 1 }
+source:
+  url: https://wiki.warframe.com/w/Diwata
+
+# see notes: melee_calibration

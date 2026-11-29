@@ -6,9 +6,6 @@ inherits: volnus_prime
 form: block
 transform_group: volnus_prime
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_passive_unmodelled
-  passive: 'with Gara, its signature bonus: +100% slam radial damage'
 
 attack:
   trigger: melee

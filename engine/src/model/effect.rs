@@ -822,6 +822,29 @@ pub enum ModEffect {
         low_rate_threshold: f64,
         low_rate_multiplier: f64,
     },
+    /// Spontaneous Singularity: immediate orb impact explosion bonus damage.
+    SpontaneousSingularityDamage(f64),
+    /// Spontaneous Singularity: chance per impact to spawn a 5 s vortex.
+    SpontaneousSingularityVortexChance(f64),
+    /// Bursting Mass: `(damage_share, radius_m)` accumulated passthrough detonation.
+    BurstingMass {
+        damage_share: f64,
+        radius_m: f64,
+    },
+    /// Volatile Variant: unlocks punch-through on AoE, zeroes radial delay, and
+    /// triggers the barb radial on every pierced target.
+    VolatileVariantInstantBarb,
+    /// Flat base metres added to `radial.radius_m` before Firestorm.
+    FlatBlastRadius(f64),
+    /// Additive status-chance bonus on the weapon's radial explosion only.
+    RadialStatusChanceBonus(f64),
+    /// Fixed-damage projectile impact explosion (Concealed Explosives).
+    ImpactExplosion {
+        chance: f64,
+        damage: f64,
+        radius_m: f64,
+        falloff_reduction: f64,
+    },
 }
 
 /// ACID SHELLS' corpse explosion — see [`ModEffect::AcidShells`].
@@ -1547,6 +1570,8 @@ pub struct MeleeIncarnon {
     /// Seconds it is on for. 180 on a Genesis, which is the whole engagement;
     /// 90 on the Praedos, which is half of one.
     pub seconds: f64,
+    /// Whether an ordinary slam at or above `arm_at_combo` also activates the window.
+    pub slam_arms: bool,
 }
 
 #[wfsim_gas_macro::metered]

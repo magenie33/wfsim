@@ -1,0 +1,61 @@
+id: noctua
+name: Noctua
+slot: exalted
+weapon_type: secondary
+class: pistol
+form: base
+default_form: true
+mod_pools: [pistol, tome]
+compatibility_tags: [aoe]
+mastery_rank: 0
+max_rank: 30
+no_riven: true
+exalted: true
+summoned_by: noctua
+wielders: [dante]
+accuracy: 100.0
+disposition: 1.2
+polarities: [madurai, madurai]
+internal_name: /Lotus/Powersuits/Pagemaster/ExaltedBook
+weakness_bonus: 0.0
+traits: [entrati]
+noise: alarming
+ammo_type: secondary
+ammo_max: 0
+ammo_pickup: 0
+magazine: 1
+reload_seconds: 0
+co_behavior: additive_with_base_damage
+
+attack:
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  windup_seconds: 0.1
+  no_magazine: true
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 80.0
+  fire_rate: 1.8333334
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.30
+  crit_multiplier: 2.3
+  status_chance: 0.20
+  punch_through_m: 0.0
+  damage: { puncture: 56.0, slash: 224.0 }
+  cluster:
+    count: 3
+    damage: { slash: 56.0 }
+    crit_chance: 0.30
+    crit_multiplier: 2.3
+    status_chance: 0.20
+    radial:
+      damage: { slash: 28.0 }
+      radius_m: 1.0
+      falloff_start_m: 0.0
+      falloff_reduction: 0.5
+      takes_blast_radius_mods: true
+
+source:
+  url: https://wiki.warframe.com/w/Noctua_(Weapon)

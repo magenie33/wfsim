@@ -1,0 +1,33 @@
+id: lizzie_alt
+name: Lizzie
+inherits: lizzie
+form: alt_fire
+transform_group: lizzie
+co_behavior: additive_with_base_damage
+
+battery:
+  regen_per_second: 50.0
+  delay_empty_seconds: 0.5
+  delay_partial_seconds: 0.5
+
+attack:
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 60.0
+  fire_rate: 2.0
+  multishot: 1.0
+  ammo_cost: 10.0
+  crit_chance: 0.31
+  crit_multiplier: 2.3
+  status_chance: 0.37
+  punch_through_m: 0.0
+  infinite_body_punch_through: true
+  projectile_width_m: 0.2
+  range_m: 50.0
+  damage: { viral: 350.0, corrosive: 350.0 }
+
+source:
+  url: https://wiki.warframe.com/w/Lizzie

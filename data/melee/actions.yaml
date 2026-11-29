@@ -987,6 +987,19 @@
         }
       ]
     },
+    "/Lotus/Weapons/Tenno/Melee/Attacks/BayonetComboCAttackE": {
+      "source": "/Lotus/Weapons/Tenno/Melee/Attacks/BayonetComboCAttackE",
+      "animation": "/Lotus/Animations/Tenno/Melee/Bayonet/ComboE_anim.fbx",
+      "duration_seconds": 1.1,
+      "events": [
+        {
+          "at_seconds": 0.91,
+          "kind": "ranged",
+          "multiplier": 3.0,
+          "combo_points": 3.0
+        }
+      ]
+    },
     "/Lotus/Weapons/Tenno/Melee/Attacks/BayonetHeavyAttackA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/BayonetHeavyAttackA",
       "animation": "/Lotus/Animations/Tenno/Melee/Bayonet/ChargedAttack/ChargeA_anim.fbx",
@@ -1071,6 +1084,19 @@
           "forced_procs": [
             "puncture"
           ]
+        }
+      ]
+    },
+    "/Lotus/Weapons/Tenno/Melee/Attacks/BayonetNeutralAttackD": {
+      "source": "/Lotus/Weapons/Tenno/Melee/Attacks/BayonetNeutralAttackD",
+      "animation": "/Lotus/Animations/Tenno/Melee/Bayonet/NeutralComboD_anim.fbx",
+      "duration_seconds": 0.7,
+      "events": [
+        {
+          "at_seconds": 0.289655,
+          "kind": "slam",
+          "multiplier": 3.0,
+          "combo_points": 3.0
         }
       ]
     },
@@ -16240,6 +16266,10 @@
         "/Lotus/Weapons/Tenno/Melee/Attacks/BayonetComboAAttackB",
         "/Lotus/Weapons/Tenno/Melee/Attacks/BayonetComboAAttackC",
         "/Lotus/Weapons/Tenno/Melee/Attacks/BayonetComboAAttackD"
+      ],
+      "CC_GROUND_BRANCH_C": [
+        "/Lotus/Weapons/Tenno/Melee/Attacks/BayonetComboCAttackE",
+        "/Lotus/Weapons/Tenno/Melee/Attacks/BayonetNeutralAttackD"
       ],
       "CC_GROUND_HEAVY": [
         "/Lotus/Weapons/Tenno/Melee/Attacks/BayonetHeavyAttackB",

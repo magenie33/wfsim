@@ -12,7 +12,12 @@ effects:
   - kind: punch_through_bonus
     rank0: 0.5
     rankMax: 3.0
-  - kind: unmodelled
-    clause: "Barbs explode instantly and direct hits gain radius and Status Chance"
+  - kind: volatile_variant_instant_barb
+  - kind: flat_blast_radius
+    rank0: 4.0
+    rankMax: 4.0
+  - kind: radial_status_chance_bonus
+    rank0: 0.50
+    rankMax: 3.00
 source:
   url: https://wiki.warframe.com/w/Volatile_Variant

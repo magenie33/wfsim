@@ -75,6 +75,7 @@ pub(super) struct EchoInputs<'a> {
     extra_hit_bracket: f64,
     damage_types: [DamageType; DamageType::ALL.len()],
     positive: usize,
+    pub(super) fixed_damage: bool,
 }
 
 #[wfsim_gas_macro::metered]
@@ -107,6 +108,7 @@ impl<'a> EchoInputs<'a> {
             },
             damage_types: [DamageType::Impact; DamageType::ALL.len()],
             positive: 0,
+            fixed_damage: false,
         };
         if independent {
             for ty in DamageType::ALL {
@@ -480,10 +482,12 @@ pub(super) fn spread_hit(
         (&status_vector.vector, shares)
     };
     let composition_ratio = match echo.as_deref() {
+        Some(e) if e.fixed_damage => 1.0,
         Some(e) if e.draw.is_some() => e.composition_ratio,
         _ if status_vector.aimed_total > 0.0 => vector.total() / status_vector.aimed_total,
         _ => 1.0,
     };
+    let fixed_dmg = echo.as_deref().is_some_and(|e| e.fixed_damage);
     let base_damage = active.base_damage_bonus;
     let arcane_base_damage =
         (if active.melee_damage_mods_apply { arc.total(&params.arcane.buffs, ArcGrant::BaseDamage, t) } else { 0.0 })
@@ -498,7 +502,9 @@ pub(super) fn spread_hit(
     } else {
         0.0
     };
-    let bucket = if takes_co {
+    let bucket = if fixed_dmg {
+        Gunco { bucket: 1.0, ..Default::default() }
+    } else if takes_co {
         gunco_bucket(
             params,
             active,
@@ -517,11 +523,7 @@ pub(super) fn spread_hit(
     } else {
         Gunco { bucket: arc_ratio, ..Default::default() }
     };
-    // THE PART FACTOR IS A SEPARATE MULTIPLIER FROM THE SHARE, and the two are
-    // not interchangeable: `share` scales the hit AND the modded base its DoTs
-    // are computed from, while a head multiplier scales the hit alone. 1.0 for
-    // every mechanism but the ricochet, so this changes nothing anywhere else.
-    let careen = careen_factor(params, &mut foe.debuffs, t);
+    let careen = if fixed_dmg { 1.0 } else { careen_factor(params, &mut foe.debuffs, t) };
     let faction_ratio = if spec.params.faction == params.foe.faction
         && (spec.params.faction_bracket_multiplier - params.foe.faction_bracket_multiplier).abs() <= 1e-12
     {
@@ -664,6 +666,11 @@ pub(super) fn spread_hit(
     // A chain, a blast and a spread all deal the weapon's own number to a
     // second body, so a kill by one is a kill by the weapon and every on-kill
     // grant fires. This counted them and fired nothing.
+    if active.bespoke.as_deref().is_some_and(|b| b.toxin_death_burst.is_some())
+        && matches!(by, SpreadBy::FollowThrough | SpreadBy::MeleeRadius | SpreadBy::Contact)
+    {
+        foe.debuffs.spinnerex_hit_at = Some((seat, t));
+    }
     if killed {
         foe.fallen = true;
         gal.bump_on_kill(params, t);
@@ -1715,7 +1722,7 @@ pub(super) fn blast_at(
 
 #[allow(clippy::too_many_arguments)]
 #[wfsim_gas_macro::metered]
-fn blast_at_ex(
+pub(super) fn blast_at_ex(
     seat: Seat,
     w: &mut CardWindows,
     det: crate::rules::space::Detonation,
@@ -1753,7 +1760,7 @@ fn blast_at_ex(
         // THREE DIMENSIONS: the floor gap and how far over or under the shot
         // went are legs of the same triangle, and a pellet that sailed above
         // the crowd is genuinely farther from every one of them.
-        let distance = if let Some(scene) = params.scene_3d.as_ref().filter(|_| active.uses_melee_volume()) {
+        let distance = if let Some(scene) = params.scene_3d.as_ref().filter(|_| active.uses_melee_volume() || rad.fixed_damage) {
             scene.melee_blast_distance(det, b)
         } else {
             let distance = det.distance_to(spec.at);
@@ -1777,7 +1784,11 @@ fn blast_at_ex(
         };
         let grp = match &mut group {
             Some(g) => g,
-            None => group.insert(EchoInputs::for_group(status_vector, shares, active, params, t, w)),
+            None => {
+                let mut g = EchoInputs::for_group(status_vector, shares, active, params, t, w);
+                g.fixed_damage = rad.fixed_damage;
+                group.insert(g)
+            }
         };
         spread_hit(
             seat,

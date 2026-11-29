@@ -1,0 +1,93 @@
+id: exalted_blade_block_forward
+name: Exalted Blade
+inherits: exalted_blade
+form: block_forward
+transform_group: exalted_blade
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9166667
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.15
+  crit_multiplier: 2.0
+  status_chance: 0.15
+  punch_through_m: 0.0
+  range_m: 2.8
+  follow_through: 0.6
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.6
+  damage: { impact: 37.5, puncture: 37.5, slash: 175.0 }
+  combo_script:
+    inputs:
+    - actions:
+      - source: /Lotus/Powersuits/Excalibur/DoomSwordCombo0
+        animation: /Lotus/Animations/Tenno/Melee/Swords/Longsword/SwordComboA_anim.fbx
+        duration_seconds: 0.55
+        events:
+        - at_seconds: 0.22
+          kind: sweep
+          multiplier: 2.0
+          combo_points: 2
+          hand: 0
+        - at_seconds: 0.22
+          kind: ranged
+          profile: wave
+          multiplier: 2.0
+          combo_points: 0
+    - actions:
+      - source: /Lotus/Powersuits/Excalibur/DoomSwordCombo1
+        animation: /Lotus/Animations/Tenno/Melee/Swords/Longsword/SwordComboA_anim.fbx
+        duration_seconds: 0.55
+        events:
+        - at_seconds: 0.22
+          kind: sweep
+          multiplier: 2.0
+          combo_points: 2
+          hand: 0
+        - at_seconds: 0.22
+          kind: ranged
+          profile: wave
+          multiplier: 2.0
+          combo_points: 0
+    - actions:
+      - source: /Lotus/Powersuits/Excalibur/DoomSwordCombo2
+        animation: /Lotus/Animations/Tenno/Melee/Swords/Longsword/SwordComboA_anim.fbx
+        duration_seconds: 0.55
+        events:
+        - at_seconds: 0.22
+          kind: sweep
+          multiplier: 3.0
+          combo_points: 3
+          hand: 0
+        - at_seconds: 0.22
+          kind: ranged
+          profile: wave
+          multiplier: 3.0
+          combo_points: 0
+  profiles:
+    wave:
+      trigger: melee
+      shot_type: projectile
+      projectile_speed_mps: 40.0
+      fire_rate: 0.9166667
+      multishot: 1.0
+      ammo_cost: 0
+      no_magazine: true
+      crit_chance: 0.15
+      crit_multiplier: 2.0
+      status_chance: 0.15
+      damage: { impact: 37.5, puncture: 37.5, slash: 175.0 }
+      range_m: 40.0
+      projectile_width_m: 3.0
+      infinite_body_punch_through: true
+      melee_damage_mods_apply: true
+      combo_script: []
+source:
+  url: https://wiki.warframe.com/w/Exalted_Blade_(Weapon)
+
+# see notes: melee_calibration

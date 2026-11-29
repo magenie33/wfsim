@@ -6,8 +6,6 @@ inherits: stropha
 form: block_forward
 transform_group: stropha
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: gunblade_light_shots_unmodelled
 
 attack:
   trigger: melee

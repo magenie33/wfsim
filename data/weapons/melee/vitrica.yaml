@@ -28,12 +28,8 @@ combo_duration_seconds: 10.0
 co_behavior: additive_with_base_damage
 
 unmodeled:
-- reason: melee_attack_unmodelled
-  attacks: Glass Explosion
-- reason: melee_own_combo_unmodelled
-  combos: aerial attack
-- reason: melee_passive_unmodelled
-  passive: every slam sends a ground wave, 10 Impact, that shatters glassed enemies — 40 m from a slam, 80 m and a forced Impact status from a heavy slam
+- reason: melee_aerial_out_of_scope
+  what: Glass Explosion aim-glide projectile
 
 attack:
   trigger: melee
@@ -66,9 +62,41 @@ attack:
     forced_procs:
     - impact
     takes_multishot: false
+  shockwave:
+    lines: 1
+    explosions: 10
+    spacing_m: 4.0
+    width_m: 4.0
+    step_interval_seconds: 0.1
+    all_slams: true
   combo_script:
     tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/AxeMeleeTree
     context: CC_GROUND
+  profiles:
+    shockwave:
+      trigger: melee
+      shot_type: hit_scan
+      fire_rate: 0.8333333333333334
+      multishot: 1.0
+      ammo_cost: 0
+      no_magazine: true
+      crit_chance: 0.23
+      crit_multiplier: 2.3
+      status_chance: 0.33
+      damage:
+        impact: 0.0
+      radial:
+        damage:
+          impact: 10
+        radius_m: 2.0
+        blast_kind: slam
+        crit_chance: 0.23
+        crit_multiplier: 2.3
+        status_chance: 0.0
+        falloff_start_m: 0.0
+        falloff_reduction: 0.0
+        takes_multishot: false
+      combo_script: []
 source:
   url: https://wiki.warframe.com/w/Vitrica
 

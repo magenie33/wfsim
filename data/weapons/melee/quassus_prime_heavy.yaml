@@ -6,8 +6,6 @@ form: heavy
 transform_group: quassus_prime
 co_behavior: additive_with_base_damage
 unmodeled:
-- reason: melee_special
-- The two heavy animations have no separate projectile release event. Each volley is released halfway through its animation; exact release timing is unmeasured.
 - A separate close-range fan strike is not modelled.
 - Xaku's accuracy bonus and occasional merging of dagger hits and their Slash procs are not modelled.
 
@@ -42,7 +40,7 @@ attack:
         charge:
           weapon_heavy: true
         events:
-        - at_seconds: 0.35
+        - at_seconds: 0.308927
           kind: ranged
           multiplier: 2.5
           combo_points: 0
@@ -56,7 +54,7 @@ attack:
         charge:
           weapon_heavy: true
         events:
-        - at_seconds: 0.2
+        - at_seconds: 0.078736
           kind: ranged
           multiplier: 5
           combo_points: 0

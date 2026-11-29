@@ -6,9 +6,6 @@ inherits: dual_keres_prime
 form: forward
 transform_group: dual_keres_prime
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_passive_unmodelled
-  passive: wielded by Khora, 20% Heavy Attack Efficiency
 
 attack:
   trigger: melee

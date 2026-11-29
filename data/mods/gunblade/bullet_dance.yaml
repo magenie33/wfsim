@@ -1,8 +1,5 @@
 # see notes: melee_shared_package_actions
 # see notes: stance_grants_capacity
-# see notes: combo_points_from_multiplier
-# see notes: stance_ranged_rows
-# see notes: stance_from_the_module
 id: bullet_dance
 name: Bullet Dance
 rarity: rare
@@ -13,169 +10,240 @@ internal_name: /Lotus/Weapons/Tenno/Melee/MeleeTrees/GunbladeCmbTwoMeleeTree
 description: Sharpened blades dance with gunfire.
 combos:
   neutral:
-  - multiplier: 1.25
-    delay_seconds: 0.0
-    impact_multiplier: 1.25
-    slash_multiplier: 1.25
-    combo_points: 2
-    combo_points_base: 2
-  - multiplier: 0.0
-    slam_multiplier: 1.0
-    delay_seconds: 0.9
-    forced_procs:
-    - slash
-    combo_points: 1
-    combo_points_base: 1
-  - multiplier: 1.25
-    delay_seconds: 0.0
-    impact_multiplier: 1.25
-    slash_multiplier: 1.25
-    combo_points: 2
-    combo_points_base: 2
-  - multiplier: 0.0
-    slam_multiplier: 1.0
-    delay_seconds: 0.9
-    combo_points: 1
-    combo_points_base: 1
-  - multiplier: 1.5
-    delay_seconds: 0.0
-    impact_multiplier: 1.25
-    slash_multiplier: 1.25
-    combo_points: 2
-    combo_points_base: 2
-  - multiplier: 0.0
-    slam_multiplier: 1.0
-    delay_seconds: 0.9
-    forced_procs:
-    - slash
-    combo_points: 1
-    combo_points_base: 1
-  - multiplier: 2.0
-    delay_seconds: 0.0
-    impact_multiplier: 1.25
-    slash_multiplier: 1.25
-    combo_points: 2
-    combo_points_base: 2
-  - multiplier: 0.0
-    slam_multiplier: 1.0
-    delay_seconds: 0.9
-    combo_points: 1
-    combo_points_base: 1
-  - multiplier: 3.0
-    hits: 3
-    delay_seconds: 0.9
-    impact_multiplier: 1.25
-    slash_multiplier: 1.25
-    forced_procs:
-    - impact
-    combo_points: 3
-    combo_points_base: 3
+    inputs:
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/GunbladeCmbTwoBranchCA
+        animation: /Lotus/Animations/Tenno/Melee/GunBlade/Stance01/BranchCombo3A_anim.fbx
+        duration_seconds: 0.533333
+        events:
+        - at_seconds: 0.3399
+          kind: ranged
+          profile: shot
+          multiplier: 1.25
+          combo_points: 0
+          impact_multiplier: 1.25
+          puncture_multiplier: 1.25
+          slash_multiplier: 1.25
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/GunbladeCmbTwoBranchCB
+        animation: /Lotus/Animations/Tenno/Melee/GunBlade/Stance01/BranchCombo3B_anim.fbx
+        duration_seconds: 0.833333
+        events:
+        - at_seconds: 0.596272
+          kind: ranged
+          profile: shot
+          multiplier: 1.25
+          combo_points: 1
+          impact_multiplier: 1.25
+          puncture_multiplier: 1.25
+          slash_multiplier: 1.25
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/GunbladeCmbTwoBranchCC
+        animation: /Lotus/Animations/Tenno/Melee/GunBlade/Stance01/BranchCombo3C_anim.fbx
+        duration_seconds: 0.766667
+        events:
+        - at_seconds: 0.520809
+          kind: ranged
+          profile: shot
+          multiplier: 1.5
+          combo_points: 0
+          impact_multiplier: 1.25
+          puncture_multiplier: 1.25
+          slash_multiplier: 1.25
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/GunbladeCmbTwoBranchCD
+        animation: /Lotus/Animations/Tenno/Melee/GunBlade/Stance01/BranchCombo3D_anim.fbx
+        duration_seconds: 0.866667
+        events:
+        - at_seconds: 0.655272
+          kind: ranged
+          profile: shot
+          multiplier: 2.0
+          combo_points: 1
+          impact_multiplier: 1.25
+          puncture_multiplier: 1.25
+          slash_multiplier: 1.25
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/GunbladeCmbTwoBranchCE
+        animation: /Lotus/Animations/Tenno/Melee/GunBlade/Stance01/BranchCombo3E_anim.fbx
+        duration_seconds: 1.233333
+        events:
+        - at_seconds: 0.485901
+          kind: sweep
+          hand: 0
+          multiplier: 3.0
+          combo_points: 3
+          impact_multiplier: 1.25
+          puncture_multiplier: 1.25
+          slash_multiplier: 1.25
+          forced_procs:
+          - impact
+        - at_seconds: 0.556989
+          kind: sweep
+          hand: 0
+          multiplier: 3.0
+          combo_points: 3
+          impact_multiplier: 1.25
+          puncture_multiplier: 1.25
+          slash_multiplier: 1.25
+          forced_procs:
+          - impact
+        - at_seconds: 0.76586
+          kind: sweep
+          hand: 0
+          multiplier: 3.0
+          combo_points: 3
+          impact_multiplier: 1.25
+          puncture_multiplier: 1.25
+          slash_multiplier: 1.25
+          forced_procs:
+          - impact
   forward:
-  - multiplier: 1.0
-    delay_seconds: 0.0
-    impact_multiplier: 1.25
-    slash_multiplier: 1.25
-    combo_points: 1
-    combo_points_base: 1
-  - multiplier: 0.0
-    slam_multiplier: 1.0
-    delay_seconds: 0.75
-    combo_points: 1
-    combo_points_base: 1
-  - multiplier: 2.0
-    delay_seconds: 0.75
-    impact_multiplier: 1.25
-    slash_multiplier: 1.25
-    combo_points: 2
-    combo_points_base: 2
-  - multiplier: 3.0
-    delay_seconds: 0.75
-    impact_multiplier: 1.25
-    slash_multiplier: 1.25
-    combo_points: 3
-    combo_points_base: 3
-  - multiplier: 2.0
-    delay_seconds: 0.0
-    impact_multiplier: 1.25
-    slash_multiplier: 1.25
-    combo_points: 2
-    combo_points_base: 2
-  - multiplier: 0.0
-    slam_multiplier: 1.0
-    delay_seconds: 0.75
-    combo_points: 1
-    combo_points_base: 1
+    inputs:
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/GunbladeCmbTwoDefaultsA
+        animation: /Lotus/Animations/Tenno/Melee/GunBlade/Stance01/DefaultComboA_anim.fbx
+        duration_seconds: 0.333333
+        events:
+        - at_seconds: 0.203368
+          kind: ranged
+          profile: shot
+          multiplier: 1.0
+          combo_points: 1
+          impact_multiplier: 1.25
+          puncture_multiplier: 1.25
+          slash_multiplier: 1.25
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/GunbladeCmbTwoBranchAA
+        animation: /Lotus/Animations/Tenno/Melee/GunBlade/Stance01/BranchCombo1A_anim.fbx
+        duration_seconds: 0.433333
+        events:
+        - at_seconds: 0.137164
+          kind: sweep
+          hand: 0
+          multiplier: 2.0
+          combo_points: 2
+          impact_multiplier: 1.25
+          puncture_multiplier: 1.25
+          slash_multiplier: 1.25
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/GunbladeCmbTwoBranchAC
+        animation: /Lotus/Animations/Tenno/Melee/GunBlade/Stance01/BranchCombo1C_anim.fbx
+        duration_seconds: 0.6
+        events:
+        - at_seconds: 0.506855
+          kind: sweep
+          hand: 0
+          multiplier: 3.0
+          combo_points: 3
+          impact_multiplier: 1.25
+          puncture_multiplier: 1.25
+          slash_multiplier: 1.25
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/GunbladeCmbTwoBranchAD
+        animation: /Lotus/Animations/Tenno/Melee/GunBlade/Stance01/BranchCombo1D_anim.fbx
+        duration_seconds: 1.4
+        events:
+        - at_seconds: 1.095336
+          kind: ranged
+          profile: shot
+          multiplier: 2.0
+          combo_points: 1
+          impact_multiplier: 1.25
+          puncture_multiplier: 1.25
+          slash_multiplier: 1.25
   block:
-  - multiplier: 1.0
-    delay_seconds: 0.0
-    impact_multiplier: 1.25
-    slash_multiplier: 1.25
-    combo_points: 1
-    combo_points_base: 1
-  - multiplier: 0.0
-    slam_multiplier: 1.0
-    delay_seconds: 1.0
-    forced_procs:
-    - slash
-    combo_points: 1
-    combo_points_base: 1
-  - multiplier: 2.0
-    delay_seconds: 0.0
-    impact_multiplier: 1.25
-    slash_multiplier: 1.25
-    combo_points: 2
-    combo_points_base: 2
-  - multiplier: 0.0
-    slam_multiplier: 1.0
-    delay_seconds: 1.0
-    combo_points: 1
-    combo_points_base: 1
-  - multiplier: 2.0
-    delay_seconds: 0.0
-    impact_multiplier: 1.25
-    slash_multiplier: 1.25
-    combo_points: 2
-    combo_points_base: 2
-  - multiplier: 0.0
-    slam_multiplier: 1.0
-    delay_seconds: 1.0
-    combo_points: 1
-    combo_points_base: 1
+    inputs:
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/GunbladeCmbTwoDefaultsB
+        animation: /Lotus/Animations/Tenno/Melee/GunBlade/Stance01/DefaultComboB_anim.fbx
+        duration_seconds: 0.433333
+        events:
+        - at_seconds: 0.240392
+          kind: ranged
+          profile: shot
+          multiplier: 1.0
+          combo_points: 0
+          impact_multiplier: 1.25
+          puncture_multiplier: 1.25
+          slash_multiplier: 1.25
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/GunbladeCmbTwoDefaultsC
+        animation: /Lotus/Animations/Tenno/Melee/GunBlade/Stance01/DefaultComboC_anim.fbx
+        duration_seconds: 0.733333
+        events:
+        - at_seconds: 0.522595
+          kind: ranged
+          profile: shot
+          multiplier: 2.0
+          combo_points: 1
+          impact_multiplier: 1.25
+          puncture_multiplier: 1.25
+          slash_multiplier: 1.25
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/GunbladeCmbTwoDefaultsD
+        animation: /Lotus/Animations/Tenno/Melee/GunBlade/Stance01/DefaultComboD_anim.fbx
+        duration_seconds: 0.7
+        events:
+        - at_seconds: 0.464369
+          kind: ranged
+          profile: shot
+          multiplier: 2.0
+          combo_points: 1
+          impact_multiplier: 1.25
+          puncture_multiplier: 1.25
+          slash_multiplier: 1.25
   block_forward:
-  - multiplier: 3.0
-    delay_seconds: 0.0
-    impact_multiplier: 1.25
-    slash_multiplier: 1.25
-    combo_points: 3
-    combo_points_base: 3
-  - multiplier: 0.0
-    slam_multiplier: 1.0
-    delay_seconds: 0.9333
-    combo_points: 1
-    combo_points_base: 1
-  - multiplier: 2.0
-    hits: 2
-    delay_seconds: 0.0
-    impact_multiplier: 1.25
-    slash_multiplier: 1.25
-    combo_points: 2
-    combo_points_base: 2
-  - multiplier: 0.0
-    slam_multiplier: 1.0
-    hits: 2
-    delay_seconds: 0.9333
-    forced_procs:
-    - slash
-    combo_points: 1
-    combo_points_base: 1
-  - multiplier: 3.0
-    delay_seconds: 0.9334
-    impact_multiplier: 1.25
-    slash_multiplier: 1.25
-    forced_procs:
-    - impact
-    combo_points: 3
-    combo_points_base: 3
+    inputs:
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/GunbladeCmbTwoBranchBE
+        animation: /Lotus/Animations/Tenno/Melee/GunBlade/BranchCombo2E_anim.fbx
+        duration_seconds: 0.733333
+        events:
+        - at_seconds: 0.6
+          kind: ranged
+          profile: shot
+          multiplier: 3.0
+          combo_points: 1
+          impact_multiplier: 1.25
+          puncture_multiplier: 1.25
+          slash_multiplier: 1.25
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/GunbladeCmbTwoBranchBD
+        animation: /Lotus/Animations/Tenno/Melee/GunBlade/BranchCombo2D_anim.fbx
+        duration_seconds: 1.0
+        events:
+        - at_seconds: 0.566667
+          kind: ranged
+          profile: shot
+          multiplier: 2.0
+          combo_points: 0
+          impact_multiplier: 1.25
+          puncture_multiplier: 1.25
+          slash_multiplier: 1.25
+        - at_seconds: 0.733333
+          kind: ranged
+          profile: shot
+          multiplier: 2.0
+          combo_points: 0
+          impact_multiplier: 1.25
+          puncture_multiplier: 1.25
+          slash_multiplier: 1.25
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/GunbladeCmbTwoBranchBC
+        animation: /Lotus/Animations/Tenno/Melee/GunBlade/Stance01/BranchCombo2C_anim.fbx
+        duration_seconds: 0.9
+        events:
+        - at_seconds: 0.381048
+          kind: sweep
+          hand: 0
+          multiplier: 3.0
+          combo_points: 3
+          impact_multiplier: 1.25
+          puncture_multiplier: 1.25
+          slash_multiplier: 1.25
+          forced_procs:
+          - impact
   slide:
     tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/GunbladeCmbTwoMeleeTree
     context: CC_SLIDING

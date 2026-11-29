@@ -454,7 +454,10 @@ fn build_pool(weapon_id: &str, evolutions: &[&str]) -> Vec<&'static ModDef> {
         // POWER_WEAPON is the EXALTED weapon; the cards Techrot Encore
         // re-enabled on one carry no such tag (see notes: exalted_mods_reenabled).
         .filter(|m| {
-            !(weapon.class.contains("sentinel") && m.excludes_weapon.contains(&"sentinel_weapon"))
+            !(weapon.class.contains("sentinel")
+                && (m.excludes_weapon.contains(&"sentinel_weapon")
+                    || m.stance.is_some()
+                    || m.effects.iter().any(|e| matches!(e, ModEffect::Tennokai { .. }))))
                 && !(weapon.exalted && m.excludes_weapon.contains(&"power_weapon"))
                 && !weapon.compatibility_tags.iter().any(|t| m.excludes_weapon.contains(&t.as_str()))
         })

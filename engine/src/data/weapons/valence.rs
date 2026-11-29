@@ -152,6 +152,9 @@ pub fn apply_valence(base: &mut WeaponBase, id: &str, element: &str, bonus: f64)
     if let Some(r) = base.radial.as_mut() {
         scale_part(r);
     }
+    if let Some(r) = base.impact_radial.as_mut() {
+        scale_part(r);
+    }
     if let Some(slam) = base.slam.as_mut() {
         scale_part(slam);
     }

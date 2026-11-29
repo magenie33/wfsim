@@ -119,7 +119,9 @@ pub(super) fn before_the_shot(
                 crate::data::abilities::ammo_efficiency_at(&params.abilities_now(), t),
                 contribs.infinite_ammo
                     || weakpoint_ammo(params.weakpoint_stacks, weakpoint_pile, t)
-                    || buff_total(active, crate::model::BuffGrant::InfiniteAmmo, buff_stacks, t) > 0.0,
+                    || buff_total(active, crate::model::BuffGrant::InfiniteAmmo, buff_stacks, t) > 0.0
+                    || t < bespoke.free_ammo_until
+                    || t < bespoke.overdrive_until,
             );
             // `active` already picks the form whose magazine is about to be
             // checked, so this is THAT form's cost.
@@ -310,9 +312,15 @@ pub(super) fn before_the_shot(
                 if was_base && !incarnon.in_base_form { return Flow::Continue; }
             }
         }
-        charge_magazine_cycle(
+        let flow = charge_magazine_cycle(
             params, apl, tennokai, rec, rng, next_cost, t_at, r, ammo, incarnon, double_tap,
             windows, arc, buff_stacks, rs_armed, opening_closed,
             field_duration_boost, beam, target_ramps, last_shot_t, bespoke, in_flight_count, switch_to,
-        )
+        );
+        if let Some((ret_at, ret_rounds)) = bespoke.pending_reload_return.take() {
+            super::reload::settle_reload_return(
+                Seat::WIELDER, params, ret_at, ret_rounds, windows, gal, arc, bespoke, r, rec, d, bodies,
+            );
+        }
+        flow
 }

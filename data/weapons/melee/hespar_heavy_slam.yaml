@@ -21,7 +21,7 @@ attack:
   punch_through_m: 0.0
   range_m: 2.8
   heavy:
-    multiplier: 18.0
+    multiplier: 6.0
     windup_seconds: 2.0
   spends_combo: true
   damage:

@@ -107,6 +107,12 @@ pub struct AttackSpec {
     #[serde(default = "yes")]
     pub tennokai_can_convert: bool,
     #[serde(default)]
+    pub keep_own_combo: bool,
+    #[serde(default)]
+    pub combo_hits_per_enemy: Option<f64>,
+    #[serde(default)]
+    pub wave_ignore_headshot: Option<bool>,
+    #[serde(default)]
     pub wait_for_lingering: bool,
     /// Fraction of the original projectile damage lost per body already crossed.
     #[serde(default)]
@@ -248,6 +254,10 @@ pub struct AttackSpec {
     /// the instant reloads — inert without any of them being listed here.
     #[serde(default)]
     pub no_magazine: bool,
+    #[serde(default)]
+    pub consume_ammo_only_on_hit: bool,
+    #[serde(default)]
+    pub max_live_projectiles: Option<u32>,
     /// SECONDS BETWEEN THE TRIGGER AND THE ROUND LEAVING.
     ///
     /// Zero on every gun in this roster and 0.1 s on the Grimoire's primary
@@ -315,6 +325,10 @@ pub struct AttackSpec {
     /// on, and it is stated at 100% so a swing's own multiplier scales it.
     #[serde(default)]
     pub slam: Option<Box<RadialSpec>>,
+    #[serde(default)]
+    pub secondary_slam: Option<Box<RadialSpec>>,
+    #[serde(default)]
+    pub heavy_radial: Option<Box<RadialSpec>>,
     /// The ground shockwave this form's slam sends — see
     /// [`crate::model::Shockwave`]. On a combo form it rides the combo's
     /// closing slam; on a heavy slam, the slam itself.
@@ -370,6 +384,8 @@ pub struct AttackSpec {
     /// what keeps the bonus out of the base-damage bucket.
     #[serde(default)]
     pub multishot_adds_damage: bool,
+    #[serde(default = "yes")]
+    pub takes_multishot: bool,
     /// Damage types this attack applies on EVERY hit regardless of status
     /// chance — "Plasma bomb and seeking projectiles have a guaranteed Impact
     /// proc" (Phantasma Prime). Rolled status is unaffected and lands on top.
@@ -506,6 +522,9 @@ pub struct AttackSpec {
     /// A radial (AoE) part fired with every projectile of this attack.
     #[serde(default)]
     pub radial: Option<Box<RadialSpec>>,
+    /// Secondary radial pulse settled immediately on projectile impact.
+    #[serde(default)]
+    pub impact_radial: Option<Box<RadialSpec>>,
     #[serde(default)]
     pub additional_projectile: Option<AdditionalProjectileSpec>,
     /// See [`ExtraHitReads`] — the shares an Extra Hit off this attack's
@@ -726,6 +745,8 @@ pub struct LingeringSpec {
     /// Status chance is not affected by mods."*
     #[serde(default = "lingering_default_true")]
     pub status_mods_apply: bool,
+    #[serde(default)]
+    pub takes_compression: bool,
 }
 
 pub(super) fn lingering_default_true() -> bool {
@@ -889,6 +910,10 @@ pub struct RadialSpec {
     /// Whether this radial executes when the trace or projectile hits an enemy directly.
     #[serde(default = "yes")]
     pub on_direct_hit: bool,
+    #[serde(default = "yes")]
+    pub combo_scales: bool,
+    #[serde(default = "yes")]
+    pub takes_melee_damage_mods: bool,
     /// See [`ExtraHitReads`] — the shares an Extra Hit off THIS explosion reads.
     /// Absent, it reads the base attack's, as every explosion did before.
     #[serde(default)]
@@ -967,6 +992,12 @@ pub struct ClusterSpec {
     /// the same split every `radial:` states.
     #[serde(default)]
     pub forced_procs: Vec<String>,
+    /// Condition Overload class on bomblet direct contact, when active.
+    #[serde(default)]
+    pub contact_co_behavior: Option<String>,
+    /// Condition Overload base fraction on bomblet direct contact (`> 1.0` allowed).
+    #[serde(default)]
+    pub contact_co_base_fraction: Option<f64>,
     /// The bomblet's own explosion.
     pub radial: RadialSpec,
 }
@@ -1077,6 +1108,8 @@ pub struct GrenadeThrowSpec {
 pub struct RicochetSpec {
     #[serde(default)]
     pub reflects_from_surfaces: bool,
+    #[serde(default)]
+    pub weakpoint_only: bool,
     /// Per-hop ricochet activation probability.
     #[serde(default = "one")]
     pub chance: f64,
@@ -1092,6 +1125,8 @@ pub struct RicochetSpec {
     /// about the player's aim — says nothing about where one lands. Owner,
     /// 2026-08-18: 0.5.
     pub headshot_chance: f64,
+    #[serde(default = "one")]
+    pub damage_scale: f64,
     /// How far a bounce may travel to find its next body. Absent = the nearest
     /// body it has not already hit, however far, which leaves the bounce COUNT
     /// as the only limit — and the count is the only limit the page states.

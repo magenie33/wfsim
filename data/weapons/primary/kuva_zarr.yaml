@@ -106,6 +106,8 @@ attack:
     crit_chance: 0.25
     crit_multiplier: 2.5
     status_chance: 0.31
+    contact_co_behavior: additive_with_base_damage
+    contact_co_base_fraction: 3.3333333333333335
     radial:
       damage: { blast: 50.0 }
       radius_m: 3.0
@@ -114,10 +116,6 @@ attack:
       crit_chance: 0.25
       crit_multiplier: 2.5
       status_chance: 0.31
-
-unmodeled:
-- reason: cluster_bomblet_co
-  row: Kuva Zarr | Cannon Child Bomb | Projectile | 15 | 50 | 333% | Adding
 
 source:
   url: https://wiki.warframe.com/w/Kuva_Zarr

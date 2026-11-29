@@ -6,9 +6,6 @@ inherits: ceramic_dagger
 form: heavy
 transform_group: ceramic_dagger
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_special
-- reason: ceramic_dagger_projectile_timing
 
 attack:
   trigger: melee
@@ -48,17 +45,24 @@ attack:
           forced_procs:
           - impact
           - slash
-        - at_seconds: 0.04679057744
+        - at_seconds: 0.088667
           kind: ranged
           profile: spectral_dagger
           incarnon_only: true
-          hits: 2
+          hits: 1
           multiplier: 1.0
           combo_points: 0
         - at_seconds: 0.289044954204
           kind: sweep
           hand: 0
           multiplier: 2.5
+          combo_points: 0
+        - at_seconds: 0.371232
+          kind: ranged
+          profile: spectral_dagger
+          incarnon_only: true
+          hits: 1
+          multiplier: 1.0
           combo_points: 0
     - actions:
       - source: /Lotus/Weapons/Tenno/Melee/Attacks/DaggerMelee30ChargeA
@@ -76,11 +80,11 @@ attack:
           forced_procs:
           - impact
           - slash
-        - at_seconds: 0.141126225723
+        - at_seconds: 0.171
           kind: ranged
           profile: spectral_dagger
           incarnon_only: true
-          hits: 2
+          hits: 1
           multiplier: 1.0
           combo_points: 0
         - at_seconds: 0.369041866101
@@ -90,6 +94,13 @@ attack:
           combo_points: 0
           forced_procs:
           - knockdown
+        - at_seconds: 0.391613
+          kind: ranged
+          profile: spectral_dagger
+          incarnon_only: true
+          hits: 1
+          multiplier: 1.0
+          combo_points: 0
   profiles:
     spectral_dagger:
       trigger: melee

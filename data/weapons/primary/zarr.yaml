@@ -89,6 +89,8 @@ attack:
     crit_chance: 0.15
     crit_multiplier: 2.0
     status_chance: 0.2
+    contact_co_behavior: additive_with_base_damage
+    contact_co_base_fraction: 1.6666666666666667
     radial:
       damage: { blast: 50.0 }
       radius_m: 3.0
@@ -97,10 +99,6 @@ attack:
       crit_chance: 0.15
       crit_multiplier: 2.0
       status_chance: 0.1
-
-unmodeled:
-- reason: cluster_bomblet_co
-  row: Zarr | Cannon Child Bomb | Projectile | 15 | 25 | 167% | Adding
 
 source:
   url: https://wiki.warframe.com/w/Zarr

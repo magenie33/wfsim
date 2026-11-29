@@ -6,8 +6,6 @@ inherits: wolf_sledge
 form: block
 transform_group: wolf_sledge
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: wolf_sledge_throw_limits
 
 attack:
   trigger: melee

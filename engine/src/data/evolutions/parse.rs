@@ -100,6 +100,7 @@ pub(super) fn effect(v: &Value) -> Option<EvoEffect> {
         "incarnon_window" => EvoEffect::IncarnonWindow {
             arm_at_combo: f(v, "arm_at_combo"),
             seconds: f(v, "seconds"),
+            slam_arms: v.get("slam_arms").and_then(Value::as_bool).unwrap_or(false),
         },
         "combo_count_on_slam_hit" => {
             EvoEffect::ComboCountOnSlamHit(f(v, "value").unwrap_or(0.0))
@@ -116,6 +117,8 @@ pub(super) fn effect(v: &Value) -> Option<EvoEffect> {
             max_alive: v.get("max_alive").and_then(Value::as_u64).unwrap_or(0) as u32,
             seek_range_m: f(v, "seek_range_m").unwrap_or(0.0),
             orbit_seconds: f(v, "orbit_seconds").unwrap_or(0.0),
+            max_orbit_seconds: f(v, "max_orbit_seconds").unwrap_or(5.0),
+            spawn_stagger_seconds: f(v, "spawn_stagger_seconds").unwrap_or(0.5),
             forced_cold_stacks: v.get("forced_cold_stacks").and_then(Value::as_u64).unwrap_or(0) as u32,
         }),
         "spectral_dagger_flat_base_damage" => {

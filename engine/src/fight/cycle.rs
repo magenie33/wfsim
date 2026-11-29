@@ -31,6 +31,8 @@ pub(super) enum Flow {
     /// The switch to the other mode has run (`t` is past it): the seat takes
     /// up the other mode's params, and the loop starts again.
     Switch,
+    /// Manual alt-fire detonation of live mines or interactive orbs.
+    DetonateAltFire,
 }
 
 /// WHERE A SEAT HOLDING TWO MODES CAN SWITCH TO, and what it costs: the form
@@ -86,7 +88,67 @@ pub(super) fn charge_magazine_cycle(
             && ammo.loaded >= 2.0 - 1e-9;
         now_state.beacon_sent = params.bespoke.as_ref().is_some_and(|b| b.beacon_duration_seconds.is_some())
             && (*t < bespoke.beacon_until || in_flight_count > 0 || !can_fire(ammo.loaded, next_cost));
+        now_state.detonate_ready = if let Some(cap) = params.max_live_projectiles {
+            let planted = bespoke.live_mines.len() + in_flight_count;
+            planted >= cap.max(1) as usize
+                || (!now_state.can_fire && planted > 0)
+                || (planted > 0 && *t + 1.0 / params.fire_rate.max(0.1) >= params.duration_seconds)
+        } else if let Some(sp) = &params.simulor_parts {
+            let has_live = bespoke.simulor_orbs.iter().any(|o| !o.expires_silently) || in_flight_count > 0;
+            bespoke.simulor_orbs.iter().any(|o| !o.expires_silently && o.stacks >= sp.spec.max_stacks)
+                || (!now_state.can_fire && has_live)
+        } else if params.mutalist_parts.is_some()
+            || params.bespoke.as_deref().is_some_and(|b| b.mutalist_passthrough)
+        {
+            !bespoke.mutalist_orbs.is_empty()
+                && (!now_state.can_fire || bespoke.mutalist_orbs.iter().any(|o| o.expires_at - *t <= 1.0))
+        } else {
+            false
+        };
+        now_state.orb_needed = match params.bespoke.as_deref() {
+            Some(b) if b.mutalist_passthrough => {
+                let stacks = bespoke
+                    .mutalist_orbs
+                    .iter()
+                    .filter(|o| o.expires_at > *t + 0.5)
+                    .map(|o| o.stacks)
+                    .max()
+                    .unwrap_or(0);
+                stacks + (in_flight_count as u32) < 3 && ammo.loaded >= 5.0 - 1e-9
+            }
+            Some(b) if b.detonates_live_cubes => {
+                bespoke.live_cubes.iter().all(|c| c.expires_at <= *t + 1e-9)
+                    && in_flight_count == 0
+                    && ammo.loaded >= 10.5 - 1e-9
+            }
+            Some(b) if b.deploys_turret_mode => {
+                *t >= bespoke.turret_active_until && in_flight_count == 0 && ammo.loaded >= 1.0 - 1e-9
+            }
+            _ => false,
+        };
+        now_state.orb_active = if params.mutalist_parts.is_some() {
+            let stacks = bespoke
+                .mutalist_orbs
+                .iter()
+                .filter(|o| o.expires_at > *t + 0.5)
+                .map(|o| o.stacks)
+                .max()
+                .unwrap_or(0);
+            stacks + (in_flight_count as u32) >= 3 || ammo.loaded < next_cost.max(5.0) - 1e-9
+        } else if params.bespoke.as_deref().is_some_and(|b| b.shootable_cube.is_some()) {
+            !bespoke.live_cubes.is_empty() || in_flight_count > 0 || ammo.loaded < 10.5 - 1e-9
+        } else if params.bespoke.as_deref().is_some_and(|b| b.turret_disc.is_some()) {
+            *t < bespoke.turret_active_until || in_flight_count > 0 || !now_state.can_fire
+        } else {
+            false
+        };
         let want = apl.pick(&now_state);
+        if want == Action::AltFire
+            && params.cycle.is_none()
+            && params.form != crate::model::FormKind::AltFire
+        {
+            return Flow::DetonateAltFire;
+        }
         let active = params.cycle.as_ref().filter(|_| incarnon.in_base_form)
             .map_or(params, |cy| &cy.base_form);
         if active.uses_reserve_arrows() && want == Action::Reload {
@@ -260,7 +322,12 @@ pub(super) fn charge_magazine_cycle(
             if !params.infinite_reserve && ammo.reserve < 1e-9 {
                 return Flow::Break;
             }
-            let rs = live_reload_speed(params, params, *rs_armed, buff_stacks, *t);
+            let cantare_rs = match params.reload_return {
+                Some(crate::build::loadout::ResolvedReloadReturn::ReturningBlades { reload_speed_bonus, .. })
+                    if *t < bespoke.cantare_reload_until => reload_speed_bonus,
+                _ => 0.0,
+            };
+            let rs = live_reload_speed(params, params, *rs_armed, buff_stacks, *t) + cantare_rs;
             let full_spent = live_reload_time_for_capacity(params, params, arc, rs, *t, from_empty, ammo.cap);
             let spent = match params.bespoke.as_ref().and_then(|b| b.perfect_reload).filter(|_| perfect) {
                 Some(pr) => full_spent * pr.window_pct,
@@ -273,6 +340,9 @@ pub(super) fn charge_magazine_cycle(
             rec.push(*t, None, crate::record::Kind::ReloadStart { seconds: spent });
             r.downtime_seconds += spent;
             *t += spent;
+            if params.reload_return.is_some() && bespoke.lodged_rounds > 0 && *t < params.duration_seconds {
+                bespoke.pending_reload_return = Some((*t, std::mem::take(&mut bespoke.lodged_rounds)));
+            }
             bespoke.perfect_reload_heat_active = perfect && params.bespoke.as_ref().is_some_and(|b| b.perfect_reload.is_some());
             let is_magazine_reload = params.battery.is_none();
             magazine_refilled(params, ammo, r, buff_stacks, rs_armed, opening_closed, is_magazine_reload, is_magazine_reload.then_some(from_empty));

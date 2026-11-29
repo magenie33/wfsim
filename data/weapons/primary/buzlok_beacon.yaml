@@ -40,10 +40,6 @@ attack:
   # see notes: no_range_row_attack
   damage: { puncture: 3 }   # total 3
 
-unmodeled:
-- reason: projectile_callbacks
-- reason: composite_attack
-
 alt_fire_toggles: true
 bespoke:
   beacon_duration_seconds: 20.0

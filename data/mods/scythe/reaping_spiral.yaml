@@ -10,11 +10,125 @@ internal_name: /Lotus/Weapons/Tenno/Melee/MeleeTrees/ScytheCmbOneMeleeTree
 description: Far flung attacks and multi-hit combos.
 combos:
   neutral:
-    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/ScytheCmbOneMeleeTree
-    context: CC_GROUND
+    inputs:
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/ScytheBranchBA
+        animation: /Lotus/Animations/Tenno/Melee/Scythe/BranchComboB1_anim.fbx
+        duration_seconds: 1.133333
+        events:
+        - at_seconds: 0.561804490097
+          kind: sweep
+          hand: 0
+          multiplier: 4.0
+          combo_points: 4.0
+          forced_procs:
+          - lifted
+        - at_seconds: 0.561804490097
+          kind: ranged
+          profile: spectral_blade
+          incarnon_only: true
+          multiplier: 1.0
+          combo_points: 0
+        - at_seconds: 0.966952915602
+          kind: sweep
+          hand: 0
+          multiplier: 2.0
+          combo_points: 2.0
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/ScytheBranchBB
+        animation: /Lotus/Animations/Tenno/Melee/Scythe/BranchComboB2_anim.fbx
+        duration_seconds: 1.266667
+        events:
+        - at_seconds: 0.451303331431
+          kind: sweep
+          hand: 0
+          multiplier: 3.0
+          combo_points: 3.0
+        - at_seconds: 0.451303331431
+          kind: ranged
+          profile: spectral_blade
+          incarnon_only: true
+          multiplier: 1.0
+          combo_points: 0
+        - at_seconds: 0.733556018374
+          kind: sweep
+          hand: 0
+          multiplier: 2.0
+          combo_points: 2.0
+          forced_procs:
+          - slash
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/ScytheQuickC
+        animation: /Lotus/Animations/Tenno/Melee/Scythe/Combo1C_anim.fbx
+        duration_seconds: 0.633333
+        events:
+        - at_seconds: 0.452057249408
+          kind: sweep
+          hand: 0
+          multiplier: 5.0
+          combo_points: 5.0
+          puncture_multiplier: 1.25
+          forced_procs:
+          - knockdown
+        - at_seconds: 0.452057249408
+          kind: ranged
+          profile: spectral_blade
+          incarnon_only: true
+          multiplier: 1.0
+          combo_points: 0
   forward:
-    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/ScytheCmbOneMeleeTree
-    context: CC_GROUND_BRANCH_A
+    inputs:
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/ScytheQuickD
+        animation: /Lotus/Animations/Tenno/Melee/Scythe/Combo1D_anim.fbx
+        duration_seconds: 0.633333
+        events:
+        - at_seconds: 0.4031164545
+          kind: sweep
+          hand: 0
+          multiplier: 2.0
+          combo_points: 2.0
+          slash_multiplier: 1.25
+        - at_seconds: 0.4031164545
+          kind: ranged
+          profile: spectral_blade
+          incarnon_only: true
+          multiplier: 1.0
+          combo_points: 0
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/ScytheQuickA
+        animation: /Lotus/Animations/Tenno/Melee/Scythe/Combo1A_anim.fbx
+        duration_seconds: 0.533333
+        events:
+        - at_seconds: 0.366431232314
+          kind: sweep
+          hand: 0
+          multiplier: 1.0
+          combo_points: 1.0
+        - at_seconds: 0.366431232314
+          kind: ranged
+          profile: spectral_blade
+          incarnon_only: true
+          multiplier: 1.0
+          combo_points: 0
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/ScytheQuickB
+        animation: /Lotus/Animations/Tenno/Melee/Scythe/Combo1B_anim.fbx
+        duration_seconds: 0.6
+        events:
+        - at_seconds: 0.432000018
+          kind: sweep
+          hand: 0
+          multiplier: 3.0
+          combo_points: 3.0
+          impact_multiplier: 1.1
+          slash_multiplier: 1.1
+        - at_seconds: 0.432000018
+          kind: ranged
+          profile: spectral_blade
+          incarnon_only: true
+          multiplier: 1.0
+          combo_points: 0
   block:
     reuse: neutral
   block_forward:

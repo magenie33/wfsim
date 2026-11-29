@@ -6,9 +6,6 @@ inherits: tenet_exec
 form: heavy
 transform_group: tenet_exec
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_own_combo_unmodelled
-  combos: heavy slam and slam attack
 
 attack:
   trigger: melee

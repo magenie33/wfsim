@@ -8,7 +8,6 @@ transform_group: coda_pathocyst
 co_behavior: additive_with_base_damage
 unmodeled:
 - reason: melee_special
-- 'The Maggots a throw drops are not modelled: the page gives no damage and no radius for them.'
 - The Throw Recall Explosion's 12% crit chance is the module's, against 22% on every other quick-throw row; unmeasured.
 
 attack:

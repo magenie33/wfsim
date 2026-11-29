@@ -7,11 +7,6 @@ inherits: nepheri
 form: heavy_slam
 transform_group: nepheri
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_attack_unmodelled
-  attacks: Fireballs
-- reason: melee_own_combo_unmodelled
-  combos: neutral combo
 
 attack:
   trigger: melee

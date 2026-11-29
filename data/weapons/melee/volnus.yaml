@@ -28,9 +28,10 @@ combo_duration_seconds: 5.0
 
 co_behavior: additive_with_base_damage
 
-unmodeled:
-- reason: melee_passive_unmodelled
-  passive: 'with Gara, its signature bonus: +100% slam radial damage'
+bespoke:
+  signature:
+    warframes: [gara, gara_prime]
+    slam_radial_damage_bonus: 1.0
 
 attack:
   trigger: melee

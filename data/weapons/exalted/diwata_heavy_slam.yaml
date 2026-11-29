@@ -1,0 +1,38 @@
+id: diwata_heavy_slam
+name: Diwata
+inherits: diwata
+form: heavy_slam
+transform_group: diwata
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0833334
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.2
+  crit_multiplier: 2.0
+  status_chance: 0.1
+  punch_through_m: 0.0
+  range_m: 2.5
+  heavy:
+    multiplier: 4.0
+    windup_seconds: 0.5
+  spends_combo: true
+  damage: { impact: 0.0 }
+  radial:
+    damage: { impact: 600.0 }
+    radius_m: 6.0
+    blast_kind: slam
+    falloff_start_m: 0.0
+    falloff_reduction: 0.3
+    forced_procs: [lifted]
+    takes_multishot: false
+  combo_script:
+    - { multiplier: 1.0, delay_seconds: 2.0, combo_points: 0, combo_points_base: 0 }
+source:
+  url: https://wiki.warframe.com/w/Diwata
+
+# see notes: melee_calibration

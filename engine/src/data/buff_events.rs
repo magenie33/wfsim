@@ -62,7 +62,7 @@ pub fn of_builtin(id: &str) -> Option<Option<&'static str>> {
         "heavy_status_duration" => "melee_kill",
         // An Eximus weak point is a weak point.
         "on_headshot_cc" | "on_eximus_weakpoint_bd" | "on_headshot_fire_rate"
-        | "on_headshot_damage" | "on_headshot_reload_speed"
+        | "on_headshot_damage" | "on_headshot_reload_speed" | "on_burst_headshot_damage"
         // Leaded Gas, whose one window carries an element and a status bonus.
         | "on_weakpoint_element" => "headshot",
         "evo_headshot_streak" | "on_weakpoint_streak_damage"

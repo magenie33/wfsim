@@ -48,22 +48,22 @@ attack:
   crit_multiplier: 2.0
   status_chance: 0.26
   punch_through_m: 0.0
-  # A GUARANTEED PUNCTURE PROC — the module's ForcedProcs.
-  forced_procs: [puncture]
-  # A WALL, NOT A RAMP: full damage to the end of it and nothing past.
-  # wiki: "Range: 4.0 m" on this attack.
-  range_m: 4.0
-  punch_through_mods: false
-  falloff:
-    start_m: 0.0
-    end_m: 4.0
-    reduction: 0.5
-  damage: { blast: 250 }   # total 250
+  max_live_projectiles: 8
+  damage: { impact: 0 }   # total 0
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    radius_m: 4.0
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    crit_chance: 0.22
+    crit_multiplier: 2.0
+    status_chance: 0.26
+    forced_procs: [puncture]
+    takes_multishot: true
+    takes_blast_radius_mods: true
+    damage: { blast: 250 }   # total 250
 
 unmodeled:
-- reason: projectile_callbacks
-- 'The explosion is the whole weapon, and its radius is not modelled: the mine deals no contact damage, so this entry carries the blast as the shot''s own damage. Against one target, as in this fight and on the boards, the number is exact; against a crowd it reads low.'
-- 'The mines are detonated by hand with the alt-fire, and several can be laid first (wiki). The sim detonates each on landing: the ceiling for one mine. Laying several and detonating them together is not modelled.'
 - Mines stick to surfaces, enemies and allies, and multishot throws them in a very wide horizontal spread (wiki), so on this weapon multishot covers ground rather than adding damage to one target.
 - The embedded detonation also forces a ragdoll, which is not damage and is not applied.
 

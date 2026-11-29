@@ -101,6 +101,8 @@ pub enum BuffTrigger {
     Headshot,
     /// Nagantaka passive: a weak-point kill.
     HeadshotKill,
+    /// Precision's Payoff: both rounds of a 2-round duplex pair hit a weak point.
+    BurstHeadshot,
     /// Prolific Perforation: a pellet that went THROUGH the body it hit into
     /// another. One per landing pellet, and nothing at all against a lone
     /// target — the mechanic, not an admission.
@@ -442,6 +444,7 @@ impl BuffTrigger {
             BuffTrigger::DirectHit => "on a direct hit",
             BuffTrigger::Crit => "on a critical hit",
             BuffTrigger::ConsecutiveHeadshot => "on consecutive weak-point hits",
+            BuffTrigger::BurstHeadshot => "on burst weak-point hits",
         }
     }
 }
@@ -662,6 +665,7 @@ impl BuffTrigger {
             BuffTrigger::Headshot => "headshot",
             BuffTrigger::HeadshotKill => "headshot_kill",
             BuffTrigger::ConsecutiveHeadshot => "consecutive_headshot",
+            BuffTrigger::BurstHeadshot => "burst_headshot",
             BuffTrigger::PunchThrough => "punch_through",
             BuffTrigger::StatusApplied => "status_applied",
             // The element is not part of the id: the condition is "the target
@@ -689,7 +693,7 @@ impl BuffTrigger {
     pub fn from_id(id: &str) -> Option<Self> {
         use BuffTrigger as T;
         [
-            T::Kill, T::Hit, T::DirectHit, T::Crit, T::PlainHit, T::Headshot, T::HeadshotKill, T::ConsecutiveHeadshot, T::PunchThrough,
+            T::Kill, T::Hit, T::DirectHit, T::Crit, T::PlainHit, T::Headshot, T::HeadshotKill, T::ConsecutiveHeadshot, T::BurstHeadshot, T::PunchThrough,
             T::StatusApplied, T::ReloadComplete, T::ReloadFromEmpty, T::FullBurst, T::AbilityCast, T::Firing,
         ]
         .into_iter()

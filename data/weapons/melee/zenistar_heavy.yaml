@@ -6,7 +6,6 @@ form: heavy
 transform_group: zenistar
 co_behavior: additive_with_base_damage
 unmodeled:
-- reason: melee_special
 - The heavy mode deploys one disc, waits for its aura to expire, then deploys again. Early recall, moving beyond recall range and light attacks while the disc is deployed are not modelled.
 - Disc flight speed and collision stopping are unmeasured. The model places the explosion and aura on the first struck body within 9 m; aiming at the floor or a disc that passes through bodies is not modelled.
 - Tennokai conversion from light combos is disabled because the deploy/recall cycle is not modelled in those combos.

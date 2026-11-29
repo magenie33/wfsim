@@ -39,6 +39,8 @@ pub(super) struct DebuffState {
     /// INSTANT area damage this body owes its neighbours — Blast detonations
     /// and Acid Shells corpse explosions.
     pub(super) area_hit: Vec<AreaHit>,
+    pub(super) spinnerex_hit_at: Option<(Seat, f64)>,
+    pub(super) pending_toxin_bursts: Vec<(Seat, f64, u32)>,
     /// MICROWAVE — the Nukor family's own status effect, and the only one in
     /// this file that carries no payload at all.
     ///
@@ -191,6 +193,7 @@ pub(super) struct DebuffState {
     pub(super) spore_hit: bool,
     pub(super) spore_until: Option<f64>,
     pub(super) spore_damage_multiplier: f64,
+    pub(super) head_attractor_until: Option<f64>,
 }
 
 pub(super) const STAGGER_DURATION: f64 = 6.0;
@@ -877,6 +880,14 @@ impl DebuffState {
         let next_dots_gen = self.dots_gen.wrapping_add(1);
         let radial_ticks = std::mem::take(&mut self.radial_ticks);
         let mut hits = std::mem::take(&mut self.area_hit);
+        let mut toxin_bursts = std::mem::take(&mut self.pending_toxin_bursts);
+        if let Some((mark_owner, marked_at)) = self.spinnerex_hit_at {
+            let toxin_stacks = self.dots.iter().filter(|d| d.dtype == DamageType::Toxin && d.ticks_left > 0).count() as u32
+                + u32::from(self.subtick_dot_until[2].is_some());
+            if toxin_stacks > 0 {
+                toxin_bursts.push((mark_owner, marked_at, toxin_stacks));
+            }
+        }
         // ACID SHELLS: "enemies killed by the Sobek explode, dealing a flat
         // amount of Corrosive damage, plus a percentage of the enemy's maximum
         // Health as Blast damage, to all enemies within 15m".
@@ -940,6 +951,7 @@ impl DebuffState {
         self.dots_gen = next_dots_gen;
         self.radial_ticks = radial_ticks;
         self.area_hit = hits;
+        self.pending_toxin_bursts = toxin_bursts;
         self.dots = clouds;
         self.native_groups = native_groups;
         self.default_radial_source = gas_default_source;

@@ -51,8 +51,6 @@ attack:
   # see notes: no_range_row_attack
   damage: { puncture: 8, toxin: 32 }   # 40 a pellet, 160 a shot
 
-unmodeled:
-- reason: special_spread
 
 source:
   url: https://wiki.warframe.com/w/Scyotid

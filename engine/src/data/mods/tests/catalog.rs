@@ -129,7 +129,13 @@ fn every_amalgam_mod_declares_it_cannot_go_on_a_sentinel_weapon() {
     }
     let ids: Vec<&str> = pool_for_weapon("burst_laser_prime").iter().map(|m| m.id).collect();
     assert!(vigilante.iter().all(|v| !ids.contains(v)), "a secondary-kind one takes no Primary card");
-    assert!(pool_for_weapon("deconstructor").is_empty(), "no pool, no mods");
+    let decon: Vec<&str> = pool_for_weapon("deconstructor").iter().map(|m| m.id).collect();
+    for allowed in ["pressure_point", "fury", "whirlwind", "power_throw", "rebound", "quick_return"] {
+        assert!(decon.contains(&allowed), "deconstructor takes {allowed}");
+    }
+    for refused in ["blood_rush", "weeping_wounds", "killing_blow", "seismic_wave", "volatile_quick_return", "volatile_rebound", "gleaming_talon", "dreamers_wrath"] {
+        assert!(!decon.contains(&refused), "deconstructor refuses {refused}");
+    }
     // The Torid keeps all three — it is neither a sentinel nor ammo-less.
     let torid: Vec<&str> = pool_for_weapon("torid").iter().map(|m| m.id).collect();
     for id in ["serration", "amalgam_serration", "ammo_drum"] {

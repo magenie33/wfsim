@@ -73,7 +73,5 @@ source:
   url: https://wiki.warframe.com/w/Gammacor_Incarnon_Genesis
   # wiki module Attacks[].AttackName: "Incarnon Form" and "Incarnon Form Radial Attack"
 
-unmodeled:
-  - reason: projectile_callbacks
 
 # see notes: secondary_calibration

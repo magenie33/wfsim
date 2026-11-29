@@ -98,13 +98,12 @@ Steflos Prime carries Steflos Normal Attack’s Multiplying class (320 | 320 | 1
 | Torid | Toxin AoE Cloud (AoE) | 40 | 100% | Multiplying | the cloud's `takes_condition_overload: true` |
 | Shedu | Normal Attack (Projectile) | 71 | 100% | Multiplying | `shedu.yaml` → `independent` |
 
-### THE CLUSTER BOMBLETS — five rows, none of them expressible
+### THE CLUSTER BOMBLETS — five rows, per-contact CO class and base share
 
-The bomblets themselves ARE modelled (`cluster:`, MECHANICS §7). Their CO term
-is not, and the reason is the same for all five: **a CO class is a property of
-the WEAPON in this engine, and a bomblet is an attack PART**. Applying the
-weapon's own class would be applying a class the catalog denies them, so they
-take none at all — recorded on each entry as `cluster_bomblet_co`.
+Each cluster bomblet's direct contact stage resolves Condition Overload from
+`cluster.contact_co_behavior` and `cluster.contact_co_base_fraction` (which may
+exceed `100%` when the bomblet contact reads its parent projectile's base
+damage), while the bomblet's radial blast takes `0%` Condition Overload.
 
 | weapon | attack | unmodded | bonus | relative | type | notes |
 | --- | --- | --- | --- | --- | --- | --- |

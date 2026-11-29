@@ -13,21 +13,11 @@ transform_group: phantasma_prime
 
 grip_type: ""
 
-# CONDITION OVERLOAD — the bomb is ordinary, and the wiki's catalog row is
-# about the part this entry does NOT model:
-#
-#   Phantasma Prime | Alt-fire Child Bomb | Projectile | 3 | 3 | 100% |
-#   Multiplying
-#
-# Neither the plasma bomb's impact nor its explosion has a row, so both take
-# the ordinary Additive class at the full base. The CHILD BOMBS are the
-# exception — the catalog's "Multiplying" is the discrepant class — and they
-# are recorded rather than modelled; see the note under `radial:`.
+# CONDITION OVERLOAD — the plasma bomb takes the ordinary Additive class at
+# full base; the child bomblets carry their own Multiplying class on `cluster:`.
 co_behavior: additive_with_base_damage
 
 unmodeled:
-- reason: cluster_bomblet_co
-  row: Phantasma Prime | Alt-fire Child Bomb | Projectile | 3 | 3 | 100% | Multiplying
 - The escalating ammo cost the wiki lists under Bugs (2/2/2/3/3/4/6 through a magazine, and -1 damage per extra ammo) is not modelled, so the number reads slightly high.
 
 attack:
@@ -127,11 +117,13 @@ attack:
   # `Falloff = { EndRange = 4.8, Reduction = 0.5, StartRange = 0 }`.
   cluster:
     count: 5
-    # The contact hit, per bomblet. Its forced Stagger is an admission above.
+    # The contact hit, per bomblet.
     damage: { impact: 3.0 }
     crit_chance: 0.03
     crit_multiplier: 1.5
     status_chance: 0.37
+    contact_co_behavior: independent
+    contact_co_base_fraction: 1.0
     radial:
       damage: { radiation: 18.0 }
       radius_m: 2.0

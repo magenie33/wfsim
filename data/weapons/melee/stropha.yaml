@@ -27,9 +27,6 @@ combo_duration_seconds: 5.0
 
 co_behavior: additive_with_base_damage
 
-unmodeled:
-- reason: gunblade_light_shots_unmodelled
-
 attack:
   trigger: melee
   shot_type: hit_scan
@@ -58,7 +55,76 @@ attack:
     forced_procs:
     - impact
     takes_multishot: false
-  combo_script: []
+  combo_script:
+    inputs:
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/GunbladeCmbTwoDefaultsA
+        animation: /Lotus/Animations/Tenno/Melee/GunBlade/Stance01/DefaultComboA_anim.fbx
+        duration_seconds: 0.333333
+        events:
+        - at_seconds: 0.203368
+          kind: ranged
+          profile: shot
+          multiplier: 1.0
+          combo_points: 1
+          impact_multiplier: 1.25
+          puncture_multiplier: 1.25
+          slash_multiplier: 1.25
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/GunbladeQuickB
+        animation: /Lotus/Animations/Tenno/Melee/GunBlade/Combo1B_anim.fbx
+        duration_seconds: 0.64
+        events:
+        - at_seconds: 0.224516
+          kind: sweep
+          hand: 0
+          multiplier: 2.0
+          combo_points: 2
+        - at_seconds: 0.467097
+          kind: sweep
+          hand: 0
+          multiplier: 2.0
+          combo_points: 2
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/GunbladeQuickC
+        animation: /Lotus/Animations/Tenno/Melee/GunBlade/Combo1C_anim.fbx
+        duration_seconds: 1.366667
+        events:
+        - at_seconds: 0.133333
+          kind: sweep
+          hand: 0
+          multiplier: 1.0
+          combo_points: 1
+        - at_seconds: 0.900001
+          kind: ranged
+          profile: shot
+          multiplier: 1.0
+          combo_points: 1
+  profiles:
+    shot:
+      trigger: melee
+      shot_type: projectile
+      projectile_speed_mps: 120.0
+      projectile_width_m: 2.0
+      infinite_body_punch_through: true
+      headshot_multiplier: 1.0
+      fire_rate: 1.0
+      multishot: 1
+      ammo_cost: 0
+      no_magazine: true
+      crit_chance: 0.3
+      crit_multiplier: 2.4
+      status_chance: 0.14
+      punch_through_m: 0.0
+      range_m: 16.8
+      falloff:
+        start_m: 8
+        end_m: 16
+        reduction: 0.885714285714
+      damage:
+        impact: 700
+      combo_hits_per_enemy: 4
+      combo_script: []
 source:
   url: https://wiki.warframe.com/w/Stropha
 

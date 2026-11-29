@@ -5,11 +5,6 @@ inherits: argo_and_vel
 form: heavy
 transform_group: argo_and_vel
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_special
-- The glaive's wall bounce, return path and one-enemy ricochet are not modelled. Direct impact and its explosion are modelled at the first enemy.
-- The close-range mace sweep before the glaive release is not modelled.
-- The projectile's maximum range is unpublished; it is simulated with no hard range limit.
 
 attack:
   trigger: melee
@@ -39,11 +34,25 @@ attack:
         charge:
           weapon_heavy: true
         events:
+        - at_seconds: 0.137631
+          kind: sweep
+          profile: mace
+          hand: 0
+          multiplier: 3
+          combo_points: 0
+          forced_procs:
+          - knockdown
         - at_seconds: 0.223999993
           kind: ranged
           multiplier: 3
           combo_points: 0
   projectile_speed_mps: 75
+  ricochet:
+    reflects_from_surfaces: true
+    chance: 1.0
+    bounces: 1
+    headshot_chance: 0.0
+    range_m: 20.0
   radial:
     damage:
       impact: 20
@@ -51,6 +60,24 @@ attack:
     radius_m: 3
     falloff_start_m: 0
     falloff_reduction: 0.4
+  profiles:
+    mace:
+      trigger: melee
+      shot_type: hit_scan
+      fire_rate: 0.8
+      multishot: 1.0
+      ammo_cost: 0
+      no_magazine: true
+      crit_chance: 0.32
+      crit_multiplier: 2.4
+      status_chance: 0.24
+      punch_through_m: 0.0
+      range_m: 2.5
+      follow_through: 0.6
+      damage:
+        impact: 60
+        slash: 240
+      combo_script: []
 source:
   url: https://wiki.warframe.com/w/Argo_&_Vel
 

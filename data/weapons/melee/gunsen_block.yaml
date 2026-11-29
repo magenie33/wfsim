@@ -6,9 +6,6 @@ inherits: gunsen
 form: block
 transform_group: gunsen
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_passive_unmodelled
-  passive: a Warfan's slam hits twice, the heavy slam's second hit at the normal slam's figures
 
 attack:
   trigger: melee

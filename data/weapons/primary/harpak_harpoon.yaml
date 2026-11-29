@@ -41,7 +41,6 @@ attack:
   damage: { impact: 40, puncture: 50, slash: 10 }   # total 100
 
 unmodeled:
-  - reason: projectile_callbacks
   - "The harpoon pulls enemies in, knocks them down, grounds flyers and interrupts casting (wiki); all crowd control, and enemies here are neither moved nor interrupted."
 
 source:

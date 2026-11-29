@@ -1,0 +1,60 @@
+id: azima_alt
+name: Azima
+inherits: azima
+form: alt_fire
+transform_group: azima
+
+introduced: "18.5"
+
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 30.0
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 75
+  crit_chance: 0.10
+  crit_multiplier: 2.0
+  status_chance: 0.16
+  punch_through_m: 0.0
+  range_m: 300.0
+  damage: { impact: 0 }
+  lingering:
+    damage: { impact: 2, puncture: 5, slash: 13 }
+    tick_rate: 10.0
+    duration_seconds: 11.0
+    first_tick_delay_seconds: 0.0
+    radius_m: 15.0
+    stacking: stack
+    crit_chance: 0.10
+    crit_multiplier: 2.0
+    status_chance: 0.16
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    damage: { blast: 75 }
+    radius_m: 6.0
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    crit_chance: 0.10
+    crit_multiplier: 2.0
+    status_chance: 0.16
+    takes_multishot: false
+    takes_blast_radius_mods: true
+
+alt_fire_toggles: true
+bespoke:
+  turret_disc:
+    base_magazine: 75.0
+    base_duration_seconds: 11.0
+    max_duration_seconds: 30.0
+
+source:
+  url: https://wiki.warframe.com/w/Azima
+
+# see notes: secondary_calibration

@@ -1,0 +1,73 @@
+# see notes: melee_shared_package_actions
+id: tatsu_slide
+name: Tatsu
+# see notes: melee_from_the_modules
+inherits: tatsu
+form: slide
+transform_group: tatsu
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.16
+  crit_multiplier: 2.0
+  status_chance: 0.28
+  punch_through_m: 0.0
+  range_m: 3.0
+  follow_through: 1
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.64999998
+  damage:
+    impact: 20
+    puncture: 54
+    slash: 68
+    radiation: 72
+  keep_own_combo: true
+  combo_script:
+    inputs:
+    - actions:
+      - source: /Lotus/Weapons/Tenno/Melee/Attacks/LongKatanaSlideA
+        animation: /Lotus/Animations/Tenno/Melee/LongKatana/SlideSlash_anim.fbx
+        duration_seconds: 0.777778
+        events:
+        - at_seconds: 0.399423
+          kind: sweep
+          hand: 0
+          all_around: true
+          multiplier: 2.0
+          combo_points: 2.0
+  profiles:
+    soul_swarm:
+      trigger: melee
+      shot_type: projectile
+      projectile_speed_mps: 30.0
+      homing:
+        collision_radius: 0.25
+        initial_speed: 30
+        maximum_speed: 30
+        acceleration: 0
+        turning_seconds: 0.08
+        seek_distance: 30
+        seek_cone_deg: 180
+        minimum_flight_before_seek: 0
+      fire_rate: 1.0
+      multishot: 1.0
+      ammo_cost: 0
+      no_magazine: true
+      crit_chance: 0.11
+      crit_multiplier: 1.9
+      status_chance: 0.23
+      punch_through_m: 0.0
+      damage:
+        radiation: 96
+      combo_script: []
+source:
+  url: https://wiki.warframe.com/w/Tatsu
+
+# see notes: melee_calibration

@@ -19,6 +19,7 @@ fn no_two_weapons_want_the_same_url() {
     }
     fn chamber(w: &super::WeaponSpec) -> Option<&str> {
         if let Some(z) = &w.zaw { return Some(z.strike.as_str()); }
+        if w.riven_family.as_deref() == Some("Vinquibus") { return Some("vinquibus"); }
         let r = w.kitgun.as_deref()?;
         crate::data::weapons::kitguns::chamber(r).map(|c| c.chamber.as_str())
     }
@@ -41,5 +42,5 @@ fn no_two_weapons_want_the_same_url() {
     );
     // …AND THE EXCEPTION IS USED: every chamber is two entries on one slug.
     let shared = by_slug.values().filter(|ws| ws.len() == 2 && chamber(ws[0]).is_some()).count();
-    assert_eq!(shared, 17, "six chambers and eleven strikes each share a wiki page");
+    assert_eq!(shared, 18, "six chambers, eleven strikes, and Vinquibus each share a wiki page");
 }

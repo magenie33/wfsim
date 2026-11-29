@@ -1897,24 +1897,9 @@ mod asset_tests {
                 .is_some_and(|s| s.mod_pools.is_empty()))
             .map(|w| w.id.as_str())
             .collect();
-        assert_eq!(
-            unmoddable,
-            [
-                // THE GRIMOIRE LEFT THIS LIST ON 2026-08-25, and the reason it
-                // was on it was simply wrong: it read "a Tome's mods are their
-                // own pool" and concluded that offering pistol cards would be
-                // worse than offering none. The wiki says the opposite in one
-                // sentence — *"Tomes can equip Pistol Mods but also have access
-                // to unique Tome Mods"* (`Tome`) — so the weapon was
-                // unbuildable for five days over a pool it does take. It is
-                // `[pistol, tome]` now and `data/mods/tome/` holds the eight.
-                //
-                // The Deconstructor is a sentinel's GLAIVE — a melee weapon in
-                // a companion's hands — and this roster loads no melee pool.
-                "deconstructor",
-                "deconstructor_prime",
-            ],
-            "a weapon with NO mod pool is a weapon this app cannot build at all —              if that is intended, add it here with its reason"
+        assert!(
+            unmoddable.is_empty(),
+            "a weapon with NO mod pool is a weapon this app cannot build at all: {unmoddable:?}"
         );
     }
 

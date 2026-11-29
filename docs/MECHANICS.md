@@ -1679,10 +1679,10 @@ Four rules, and each is a decision a reader can argue with:
 4. **NO BOMBLETS WITHOUT THE DETONATION THAT THREW THEM.** They are stages
    under the radial, so a pellet that never detonated releases none.
 
-**THE ONE THING THEY DO NOT TAKE IS CONDITION OVERLOAD.** The catalog gives
-each of them a rule of its own and a CO class is a property of the WEAPON here,
-so they take none at all rather than take it under a class the catalog denies
-them — recorded per entry as `cluster_bomblet_co` (docs/CATALOGS.md §1).
+**CONDITION OVERLOAD ON BOMBLETS.** A bomblet's direct contact stage resolves
+Condition Overload from `cluster.contact_co_behavior` and
+`cluster.contact_co_base_fraction` (unclamped when a child bomb reads its
+parent projectile's base; `docs/CATALOGS.md` §1); its radial blast takes none.
 
 ### Reload Cold wave
 

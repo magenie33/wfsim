@@ -61,7 +61,5 @@ attack:
 source:
   url: https://wiki.warframe.com/w/Paracyst
 
-unmodeled:
-- reason: projectile_callbacks
 
 # see notes: primary_calibration

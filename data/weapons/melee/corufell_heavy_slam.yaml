@@ -5,8 +5,6 @@ inherits: corufell
 form: heavy_slam
 transform_group: corufell
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: corufell_light_tennokai
 
 attack:
   # see notes: swing_trigger_pull_engine

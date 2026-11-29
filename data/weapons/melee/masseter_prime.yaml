@@ -28,10 +28,6 @@ combo_duration_seconds: 5.0
 
 co_behavior: additive_with_base_damage
 
-unmodeled:
-- reason: melee_passive_unmodelled
-  passive: a stance's mini-slam, one without the full slam visual, is multiplied by the combo multiplier and can crit
-
 attack:
   trigger: melee
   shot_type: hit_scan
