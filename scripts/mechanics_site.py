@@ -53,6 +53,7 @@ ZH_ALIASES = {
     "凤殁": "phenmor",
     "米特尔": "miter",
     "太始弓": "nataruk",
+    "太史弓": "nataruk",
     "迅发电浆炮": "acceltra",
     "阿利乌双枪": "akarius",
     "异化者": "catabolyst",
@@ -153,6 +154,28 @@ def asset_icon_url(raw: str | None) -> str:
     return "/img/" + quote(name + ".webp", safe="/._()-")
 
 
+def resolve_zh_name(spec: dict, zh_weapons: dict) -> str | None:
+    for key in (spec.get("id"), spec.get("inherits"), spec.get("transform_group")):
+        if key and isinstance(zh_weapons.get(key), str):
+            val = zh_weapons[key].strip()
+            if val:
+                return val
+    return None
+
+
+def resolve_icon(spec: dict, weapon_icons: dict) -> str:
+    for key in (spec.get("id"), spec.get("inherits"), spec.get("transform_group")):
+        if key and weapon_icons.get(key):
+            return asset_icon_url(weapon_icons.get(key))
+    return ""
+
+
+def search_aliases_for(spec: dict) -> str:
+    keys = {spec.get("id"), spec.get("inherits"), spec.get("transform_group")}
+    extra = [alias for alias, wid in ZH_ALIASES.items() if wid in keys]
+    return " ".join(extra)
+
+
 def build_weapon_linkers(
     root: Path,
     roster_specs: list[dict],
@@ -165,13 +188,19 @@ def build_weapon_linkers(
     weapon_icons = assets_raw.get("weapons", {}) if isinstance(assets_raw, dict) else {}
 
     by_id: dict[str, tuple[str, str, str]] = {}
+    spec_by_id: dict[str, dict] = {}
     en_map: dict[str, tuple[str, str, str]] = {}
     for spec in roster_specs:
         wid = spec["id"]
         name = spec["name"]
         href = wiki_path_fn(spec)
-        icon = asset_icon_url(weapon_icons.get(wid))
+        icon = resolve_icon(spec, weapon_icons)
         by_id[wid] = (href, name, icon)
+        spec_by_id[wid] = spec
+        for alt_id in (spec.get("inherits"), spec.get("transform_group")):
+            if alt_id:
+                by_id.setdefault(alt_id, (href, name, icon))
+                spec_by_id.setdefault(alt_id, spec)
         if name not in EN_SKIP or name in EN_EXTRA_ALLOW:
             en_map[name] = (href, name, icon)
 
@@ -181,14 +210,14 @@ def build_weapon_linkers(
     )
     zh_weapons = zh_raw.get("weapons", {}) if isinstance(zh_raw, dict) else {}
     zh_map: dict[str, tuple[str, str, str]] = {}
-    for wid, (href, en_name, icon) in by_id.items():
-        cn = zh_weapons.get(wid)
-        if isinstance(cn, str):
-            cn = cn.strip()
-            if len(cn) >= 2 and cn not in ZH_SKIP:
-                zh_map.setdefault(cn, (href, cn, icon))
+    for spec in roster_specs:
+        wid = spec["id"]
+        href, en_name, icon = by_id[wid]
+        cn = resolve_zh_name(spec, zh_weapons)
+        if cn and len(cn) >= 2 and cn not in ZH_SKIP:
+            zh_map.setdefault(cn, (href, cn, icon))
         if en_name in en_map and len(en_name) >= 4:
-            zh_map.setdefault(en_name, (href, zh_weapons.get(wid, en_name), icon))
+            zh_map.setdefault(en_name, (href, cn or en_name, icon))
 
     for alias, wid in EN_SLOT_ALIASES.items():
         if wid in by_id:
@@ -202,7 +231,8 @@ def build_weapon_linkers(
     for alias, wid in ZH_ALIASES.items():
         if wid in by_id:
             href, _, icon = by_id[wid]
-            display = zh_weapons.get(wid, alias)
+            spec = spec_by_id.get(wid, {})
+            display = resolve_zh_name(spec, zh_weapons) or zh_weapons.get(wid, alias)
             zh_map.setdefault(alias, (href, display, icon))
 
     return {
@@ -1045,7 +1075,12 @@ def build_beam_catalog(
 ) -> tuple[str, str]:
     """Generate a collapsible full-roster continuous beam table from data/weapons/."""
     zh = lang == "zh"
-    roster_by_id = {s["id"]: s for s in roster_specs}
+    roster_by_id: dict[str, dict] = {}
+    for s in roster_specs:
+        roster_by_id[s["id"]] = s
+        for alt_id in (s.get("inherits"), s.get("transform_group")):
+            if alt_id:
+                roster_by_id.setdefault(alt_id, s)
     rows: list[dict] = []
     for f in sorted((root / "data" / "weapons").rglob("*.yaml")):
         d = yaml.load(f.read_text(encoding="utf-8"), Loader=YAML_LOADER)
@@ -1061,9 +1096,10 @@ def build_beam_catalog(
             continue
         tid = target["id"]
         href = wiki_path_fn(target)
-        icon = asset_icon_url(weapon_icons.get(wid) or weapon_icons.get(tid))
+        icon = asset_icon_url(weapon_icons.get(wid)) or resolve_icon(target, weapon_icons)
         en_name = d.get("name") or target["name"]
-        cn_name = zh_weapons.get(wid) or zh_weapons.get(tid) or en_name
+        cn_name = zh_weapons.get(wid) or resolve_zh_name(target, zh_weapons) or en_name
+        aliases_txt = search_aliases_for(target)
         # Keep form distinction when an alt-fire shares the base weapon's display name.
         if wid.endswith("_alt") and "(" not in en_name:
             en_name = f"{en_name} (Alt-Fire)"
@@ -1084,7 +1120,7 @@ def build_beam_catalog(
         first = 1.0 if floor >= 1.0 else floor + (1.0 - floor) * min(1.0, 1.0 / (fr * rise)) if fr > 0 else floor
         rows.append({
             "display": display,
-            "search": f"{en_name} {cn_name} {slot_lbl}".lower(),
+            "search": f"{en_name} {cn_name} {aliases_txt} {slot_lbl}".lower(),
             "href": href,
             "icon": icon,
             "slot": slot_lbl,
@@ -1161,12 +1197,13 @@ def build_weakness_catalog(
         w = round(float(wb), 2)
         wid = s["id"]
         en_name = s["name"]
-        cn_name = zh_weapons.get(wid) or en_name
+        cn_name = resolve_zh_name(s, zh_weapons) or en_name
+        aliases_txt = search_aliases_for(s)
         item = {
             "display": cn_name if zh else en_name,
-            "search": f"{en_name} {cn_name} w={w}".lower(),
+            "search": f"{en_name} {cn_name} {aliases_txt} w={w}".lower(),
             "href": wiki_path_fn(s),
-            "icon": asset_icon_url(weapon_icons.get(wid)),
+            "icon": resolve_icon(s, weapon_icons),
         }
         if s.get("slot") == "melee" and w == 0.0:
             melee_list.append(item)
@@ -1261,7 +1298,12 @@ def build_extra_hit_catalog(
 ) -> tuple[str, str]:
     """Generate a collapsible full-roster hidden IPS panel index from docs/mechanics/extra_hit_reads.yaml."""
     zh = lang == "zh"
-    roster_by_id = {s["id"]: s for s in roster_specs}
+    roster_by_id: dict[str, dict] = {}
+    for s in roster_specs:
+        roster_by_id[s["id"]] = s
+        for alt_id in (s.get("inherits"), s.get("transform_group")):
+            if alt_id:
+                roster_by_id.setdefault(alt_id, s)
     raw = yaml.load((root / "docs" / "mechanics" / "extra_hit_reads.yaml").read_text(encoding="utf-8"), Loader=YAML_LOADER)
     entries = raw.get("entries", []) if isinstance(raw, dict) else []
 
@@ -1300,9 +1342,10 @@ def build_extra_hit_catalog(
             continue
         distinct_weapons.add(wid)
         href = wiki_path_fn(target)
-        icon = asset_icon_url(weapon_icons.get(wid))
+        icon = asset_icon_url(weapon_icons.get(wid)) or resolve_icon(target, weapon_icons)
         en_name = target["name"]
-        cn_name = zh_weapons.get(wid) or en_name
+        cn_name = zh_weapons.get(wid) or resolve_zh_name(target, zh_weapons) or en_name
+        aliases_txt = search_aliases_for(target)
         mode_key = ent.get("mode")
         mode_en, mode_zh = mode_labels.get(mode_key, (mode_key or "—", mode_key or "—")) if mode_key else ("—", "—")
         slot = ent.get("slot") or target.get("slot", "primary")
@@ -1316,7 +1359,7 @@ def build_extra_hit_catalog(
             "icon": icon,
             "card": fmt_ips(ent["card_ips"]),
             "hidden": fmt_ips(ent["hidden_ips"]),
-            "search": f"{en_name} {cn_name} {mode_en} {mode_zh} {slot_lbl} {cat_k}".lower(),
+            "search": f"{en_name} {cn_name} {aliases_txt} {mode_en} {mode_zh} {slot_lbl} {cat_k}".lower(),
         })
 
     e = html_mod.escape

@@ -436,9 +436,11 @@ weapons:
   valkyr_talons_heavy_slam: Valkyr 的利爪
   shattered_lash: 琉璃碎击
   shattered_lash_hold: 琉璃碎击
+  artemis_bow: 月神狩弓
   artemis_bow_uncharged: 月神狩弓
   balefire_charger: 野火充能
   balefire_charger_uncharged: 野火充能
+  blade_storm: 影分身
   desert_wind: 沙漠之风
   desert_wind_block: 沙漠之风
   desert_wind_block_forward: 沙漠之风
@@ -454,12 +456,14 @@ weapons:
   diwata_heavy: 仙女
   diwata_heavy_slam: 仙女
   diwata_slide: 仙女
+  exalted_blade: 显赫刀剑
   exalted_blade_block: 显赫刀剑
   exalted_blade_block_forward: 显赫刀剑
   exalted_blade_forward: 显赫刀剑
   exalted_blade_heavy: 显赫刀剑
   exalted_blade_heavy_slam: 显赫刀剑
   exalted_blade_slide: 显赫刀剑
+  glory_on_high: 荣耀
   iron_staff: 定海神针
   iron_staff_block: 定海神针
   iron_staff_block_forward: 定海神针
@@ -467,9 +471,12 @@ weapons:
   iron_staff_heavy: 定海神针
   iron_staff_heavy_slam: 定海神针
   iron_staff_slide: 定海神针
+  landslide: 土石坍方
   lizzie: 丽兹
   lizzie_alt: 丽兹
   neutralizer: 肃清者
+  noctua: 夜枭
+  peacemaker: 监察者双枪
   shadow_claws: 幽影之爪
   shadow_claws_block: 幽影之爪
   shadow_claws_block_forward: 幽影之爪
@@ -477,6 +484,7 @@ weapons:
   shadow_claws_heavy: 幽影之爪
   shadow_claws_heavy_slam: 幽影之爪
   shadow_claws_slide: 幽影之爪
+  whipclaw: 长鞭利爪
   sancti_magistar: 圣洁·执法者
   sancti_magistar_forward: 圣洁·执法者
   sancti_magistar_block: 圣洁·执法者
@@ -589,6 +597,10 @@ weapons:
   lenz: 楞次弓
   mutalist_cernos: 异融西诺斯
   nataruk: 太始弓
+  nataruk_perfect: 太始弓
+  aksondol: 寒怨刺
+  nunchasa: 霜冥差
+  nunchasa_alt: 霜冥差
   opticor: 奥堤克光子枪
   opticor_vandal: 奥堤克光子枪·破坏者
   paracyst: 附肢寄生者

@@ -123,10 +123,10 @@ const ehZh = readFileSync(resolve(OUT, "mechanics/zh/extra-hits/index.html"), "u
 for (const [label, doc, expected] of [
   ["EN beam weapons", beamEn, ["/weapons/Torid", "/weapons/Phantasma_Prime", "/weapons/Kuva_Nukor", "/weapons/gaze_primary", "/weapons/gaze_secondary", "/weapons/vermisplicer_primary", "/weapons/vermisplicer_secondary"]],
   ["ZH beam weapons", beamZh, ["/weapons/Torid", "/weapons/Phantasma_Prime", "/weapons/Kuva_Nukor", "/weapons/gaze_primary", "/weapons/gaze_secondary", "/weapons/vermisplicer_primary", "/weapons/vermisplicer_secondary"]],
-  ["EN magnetic/electricity", magEn, ["/weapons/Laetum", "/weapons/Kuva_Nukor", "/weapons/Lanka", "/weapons/Glaive_Prime", "/weapons/Torid", "/weapons/Vectis_Prime"]],
-  ["ZH magnetic/electricity", magZh, ["/weapons/Laetum", "/weapons/Kuva_Nukor", "/weapons/Lanka", "/weapons/Glaive_Prime", "/weapons/Torid", "/weapons/Vectis_Prime"]],
-  ["EN extra hits", ehEn, ["/weapons/Akarius_Prime", "/weapons/Laetum", "/weapons/Felarx", "/weapons/Phenmor", "/weapons/Komorex", "/weapons/Glaive_Prime", "/weapons/Hystrix_Prime"]],
-  ["ZH extra hits", ehZh, ["/weapons/Akarius_Prime", "/weapons/Laetum", "/weapons/Felarx", "/weapons/Phenmor", "/weapons/Komorex", "/weapons/Glaive_Prime", "/weapons/Hystrix_Prime"]],
+  ["EN magnetic/electricity", magEn, ["/weapons/Laetum", "/weapons/Kuva_Nukor", "/weapons/Lanka", "/weapons/Glaive_Prime", "/weapons/Torid", "/weapons/Vectis_Prime", "/weapons/Nataruk"]],
+  ["ZH magnetic/electricity", magZh, ["/weapons/Laetum", "/weapons/Kuva_Nukor", "/weapons/Lanka", "/weapons/Glaive_Prime", "/weapons/Torid", "/weapons/Vectis_Prime", "/weapons/Nataruk"]],
+  ["EN extra hits", ehEn, ["/weapons/Akarius_Prime", "/weapons/Laetum", "/weapons/Felarx", "/weapons/Phenmor", "/weapons/Komorex", "/weapons/Glaive_Prime", "/weapons/Hystrix_Prime", "/weapons/Nataruk"]],
+  ["ZH extra hits", ehZh, ["/weapons/Akarius_Prime", "/weapons/Laetum", "/weapons/Felarx", "/weapons/Phenmor", "/weapons/Komorex", "/weapons/Glaive_Prime", "/weapons/Hystrix_Prime", "/weapons/Nataruk"]],
 ]) {
   const missing = expected.filter((href) => !doc.includes(`href="${href}"`));
   check(`${label}: key weapons linked`, missing.length === 0, missing.join(", "));

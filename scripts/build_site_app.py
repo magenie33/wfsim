@@ -1660,7 +1660,11 @@ def prerender(flagged: str, catalog: Path) -> None:
     archived_at = board_asof()
     for spec in roster():
         wid, name = spec["id"], spec["name"]
-        cn = zh_names.get(wid)
+        cn = (
+            zh_names.get(wid)
+            or zh_names.get(spec.get("inherits"))
+            or zh_names.get(spec.get("transform_group"))
+        )
         atk = spec["attack"]
         dmg = atk["damage"]
         total = sum(dmg.values())
