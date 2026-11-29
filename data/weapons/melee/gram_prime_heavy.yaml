@@ -1,0 +1,40 @@
+# see notes: melee_shared_package_actions
+id: gram_prime_heavy
+name: Gram Prime
+# see notes: melee_from_the_modules
+inherits: gram_prime
+form: heavy
+transform_group: gram_prime
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: melee_passive_unmodelled
+  passive: a stance's mini-slam, one without the full slam visual, is multiplied by the combo multiplier and can crit
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.8
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.32
+  crit_multiplier: 2.6
+  status_chance: 0.32
+  punch_through_m: 0.0
+  range_m: 2.9
+  follow_through: 0.6
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 2.0
+  spends_combo: true
+  damage:
+    impact: 60
+    puncture: 15
+    slash: 225
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/AxeCmbPrimeGalatine
+    context: CC_GROUND_HEAVY
+source:
+  url: https://wiki.warframe.com/w/Gram_Prime
+
+# see notes: melee_calibration

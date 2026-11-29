@@ -1,0 +1,26 @@
+id: secondary_fortifier
+name: Secondary Fortifier
+rarity: rare
+max_rank: 5
+internal_name: /Lotus/Upgrades/CosmeticEnhancers/Offensive/OverguardSteal
+description: "Gain 1 Overguard for every 100 Damage dealt to an enemy's Overguard.\nDeals xX Extra Damage to Overguard."
+
+effects:
+  # Multiplier on damage dealt to an enemy's OVERGUARD, stored as the bonus
+  # like every "xX" card: DE's "x8 Extra" is the total, measured ×8 (M120).
+  # Checked as each instance lands on its own body: an instance that cannot
+  # break the pool on its own deals min(×N, pool left) and nothing past it; one
+  # that can takes no bonus and carries the rest on (fight::target_state).
+  - kind: overguard_damage_bonus
+    rank0: 2.0                 # "x3 Extra" → ×3
+    rankMax: 7.0               # "x8 Extra" → ×8
+  # Defensive: +1 Overguard per 100 damage dealt to Overguard (constant at
+  # every rank; self-Overguard cap 15,000). DoTs also steal. Not a DPS stat.
+  # NOT LOADED: `data::arcanes` has no `overguard_on_damage` arm, so this entry is
+  # dropped (data/README.md). It is a SELF-buff (player Overguard gain); the sim
+  # models the target's pools, never the attacker's.
+  - kind: overguard_on_damage
+    rankMax: 0.01
+
+source:
+  url: https://wiki.warframe.com/w/Secondary_Fortifier

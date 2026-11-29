@@ -1,0 +1,39 @@
+# see notes: melee_shared_package_actions
+id: hate_block_forward
+name: Hate
+# see notes: melee_from_the_modules
+inherits: hate
+form: block_forward
+transform_group: hate
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: melee_attack_unmodelled
+  attacks: Spectral Blade and Spectral Blade Explosion
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9166666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.3
+  crit_multiplier: 2.5
+  status_chance: 0.2
+  punch_through_m: 0.0
+  range_m: 2.8
+  follow_through: 0.6
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 2.0
+  damage:
+    impact: 34.5
+    puncture: 34.5
+    slash: 161
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/ScytheMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Hate
+
+# see notes: melee_calibration

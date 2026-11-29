@@ -1,0 +1,28 @@
+# Corrosive Projection — an AURA, which is the SQUAD's mod rather than the weapon's.
+#
+# see notes: auras_are_warframe_file
+#
+# It reduces the ARMOUR of every enemy in the mission, and the engine's
+# own armour formula has carried the term since it was written —
+# `x (1 - 0.18 x corrosive_projections)`, documented in
+# data/debuffs/ignite.yaml and never fed a value. This is the value.
+#
+# IT STACKS WITH ITSELF ACROSS THE SQUAD: "reducing enemy armor up to
+# 72% with a 4-player squad", so the count is 0-4 rather than a flag.
+id: corrosive_projection
+name: Corrosive Projection
+polarity: naramon
+base_drain: 2
+max_rank: 5
+rarity: uncommon
+internal_name: /Lotus/Upgrades/Mods/Aura/EnemyArmorReductionAuraMod
+description: "Enemies lose -18% Armor"
+# STACKS ACROSS THE SQUAD: the count is how many teammates run it, 0-4.
+squad_stacking: true
+
+effects:
+  - kind: enemy_armor_multiplier
+    rankMax: -0.18
+
+source:
+  url: https://wiki.warframe.com/w/Corrosive_Projection

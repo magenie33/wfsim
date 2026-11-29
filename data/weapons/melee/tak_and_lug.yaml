@@ -1,0 +1,63 @@
+# see notes: melee_shared_package_actions
+id: tak_and_lug
+name: Tak & Lug
+slot: melee
+weapon_type: melee
+class: sword_and_shield
+form: neutral
+default_form: true
+transform_group: tak_and_lug
+mod_pools:
+- melee
+- sword_and_shield
+mastery_rank: 9
+max_rank: 30
+accuracy: null
+disposition: 1.2
+polarities:
+- vazarin
+stance_polarity: madurai
+introduced: Update 38.5.11
+internal_name: /Lotus/Weapons/Tenno/Melee/SwordsAndBoards/MortiforShieldAndSword/MortiforShieldAndSword
+weakness_bonus: 0.0
+traits:
+- grineer
+ammo_max: null
+combo_duration_seconds: 5.0
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: special_heavy_profile_limits
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.21
+  crit_multiplier: 1.9
+  status_chance: 0.31
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.6
+  damage:
+    impact: 39.4
+    slash: 157.6
+  slam:
+    damage:
+      impact: 197
+    radius_m: 7.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs: []
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/MortiforSwordShieldMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Tak_&_Lug
+
+# see notes: melee_calibration

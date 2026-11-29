@@ -1,0 +1,120 @@
+id: tenet_envoy
+name: Tenet Envoy
+slot: primary
+weapon_type: primary
+# A GUIDED ROCKET LAUNCHER, and the biggest single explosion in this batch: 640
+# Cold in an 8 metre radius. The guidance is the part this arena has no hand
+# for — see the unmodelled list — and it costs nothing here, because a rocket
+# that flies at a standing target does not need steering.
+class: launcher
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags PROJECTILE, AOE — a launcher takes rifle mods; assault_rifle takes launchers (M106)
+compatibility_tags: [aoe]
+mastery_rank: 16
+# see notes: rank_40_30_polarizing
+max_rank: 40
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 100.0
+disposition: 1.2
+polarities: []               # the infobox states none
+exilus_polarity: naramon
+riven_family: Tenet Envoy
+traits: [corpus, tenet]
+introduced: "30.5"
+internal_name: /Lotus/Weapons/Corpus/LongGuns/CrpBriefcaseLauncher/CrpBriefcaseLauncher
+weakness_bonus: 0.0
+noise: alarming
+ammo_type: primary
+# TWO RELOADS AND THE RESERVE IS GONE — "Extremely low ammo capacity; requires
+# just 2 reloads to fully deplete all ammo reserves."
+ammo_max: 16
+ammo_pickup: 4
+magazine: 8
+reload_seconds: 4.0
+
+# see notes: condition_overload_catalog_names
+#
+#   Tenet Envoy | Normal Attack | Projectile | 100 | 100 | 100% |
+#   Multiplying
+#
+# see notes: entry_read_adding_at
+co_behavior: independent
+
+# THE PROGENITOR BONUS — verbatim: "Comes with an additional bonus Impact, Heat,
+# Cold, Electricity, Toxin, Magnetic, or Radiation damage, based on the Sister's
+# progenitor Warframe, which increases the listed base damage of the weapon by
+# 25%-60%." An Impact progenitor merges into the grenade's 100 Impact and a Cold
+# one into the explosion's 640 Cold; the rest arrive beside them.
+valence:
+  elements: [impact, heat, cold, electricity, toxin, magnetic, radiation]
+  min: 0.25
+  max: 0.60
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 40
+  fire_rate: 0.833333333333333
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.28
+  crit_multiplier: 2.6
+  status_chance: 0.24
+  punch_through_m: 0.0
+  # AND IT MAY NOT BE GIVEN ANY. This attack has an area-of-effect component, so
+  # the punch-through page's class rule applies: "weapon projectiles with an
+  # area of effect (AoE) component will not Punch Through enemies or level
+  # geometry at all", and "Projectile AoE weapons cannot have their Punch
+  # Through stat modified". The `radial:` block below is what states the shape;
+  # the engine reads it and refuses Shred and both Augers on this weapon.
+  #
+  # NO RANGE ROW on the Grenade Impact block — Projectile at 40 m/s. Its 8.0 m
+  # sits under the Rocket Explosion block and is a RADIUS. See
+  # data/surveys/weapon_range.yaml.
+  damage: { impact: 100 }   # total 100
+
+  # PRIMARY COMPRESSION's row, by column (docs/CATALOGS.md §2):
+  #   Attack Name   Primary Fire + AoE     Base Radius   8.0 m
+  #   Effectiveness 100%                   Max @ base    +640%
+  #   Stacking      Multiplies             w/ Primed Firestorm  +921.6%
+  #   Radius calc   Snapshot               Class         Launcher
+  #
+  # Ordinary in every column, on the joint-largest radius in this batch — which
+  # is why the arcane is worth as much here as on the Tenet Tetra's grenade.
+  compression:
+    effectiveness: 1.00
+    stacking: multiplies
+    radius_calculation: snapshot
+
+  # THE EXPLOSION — "Rocket explode in a 8 meter radius after impacting a
+  # surface or enemy", with "Initial hit and explosion apply status separately",
+  # which is why it is a second instance rather than added damage. A 1x
+  # body-part multiplier and no headshot conditions, the engine's standing rule
+  # for every radial.
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    damage: { cold: 640 }
+    radius_m: 8.0
+    falloff_start_m: 0.0
+    # "Explosion has linear Damage Falloff from 100% to 20% from central
+    # impact" — four fifths removed at the rim, the steepest in this batch.
+    falloff_reduction: 0.8
+    crit_chance: 0.28
+    crit_multiplier: 2.6
+    status_chance: 0.24
+
+unmodeled:
+- The rockets can be guided by aiming and fired from behind cover, at half speed while guided (20 m/s against 40). The target here does not move, so guidance changes nothing.
+- A rocket that hits nothing detonates after 6 s; the sim does not model a miss.
+
+source:
+  url: https://wiki.warframe.com/w/Tenet_Envoy
+
+# see notes: primary_calibration

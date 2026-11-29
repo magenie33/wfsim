@@ -1,0 +1,91 @@
+id: miter
+name: Miter
+slot: primary
+weapon_type: primary
+class: rifle
+form: charged
+default_form: true
+mod_pools: [primary, rifle]
+compatibility_tags: [aoe]
+mastery_rank: 6
+max_rank: 30
+
+# see notes: two_weapons_model_base
+transform_group: miter
+transforms_to: miter_incarnon
+
+# see notes: bulk_intake_stats_are_2
+unmodeled:
+- The Uncharged Shot is not modelled; this entry carries only the Charged Shot.
+
+accuracy: 100
+disposition: 1.2
+polarities: [naramon]
+exilus_polarity: madurai
+riven_family: Miter
+traits: [incarnon, grineer]
+introduced: "Update 9.5"
+internal_name: /Lotus/Weapons/Grineer/LongGuns/GrineerSawbladeGun/SawBladeGun
+weakness_bonus: 1.0
+noise: alarming
+ammo_type: primary
+ammo_max: 80
+ammo_pickup: 40
+magazine: 20
+reload_seconds: 2
+
+# see notes: catalog_gives_attack_own
+#
+#   |{{Weapon|Miter}}||Charged Attack||Projectile||500||200||40%||Adding||CO-bonus only applies to base (partially charged) damage; uses bows mechanics; has innate 2x damage multiplier when fully charged
+#
+# "CO Damage Bonus Relative To Base Damage" IS `co_base_fraction`: the CO term
+# multiplies 40% of this attack's damage, because the bonus is computed on the
+# UNCHARGED value while the shot deals the charged one.
+co_behavior: additive_with_base_damage
+co_base_fraction: 0.4
+
+attack:
+  extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
+  trigger: charge
+  shot_type: projectile
+  projectile_speed_mps: 100
+  fire_rate: 2.5
+  # 0.75 s, the wiki module's ChargeTime for this attack. It read 0.8 until
+  # 2026-08-20 — a rounding somebody carried in by hand, and a bow's cadence
+  # is draw + nock, so a wrong draw is a wrong fire rate.
+  charge_seconds: 0.75
+  charge_cadence: draw_then_rate
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.1
+  crit_multiplier: 2
+  status_chance: 0.5
+  # "Charged shots have innate 2.5 meter punch through" (wiki).
+  punch_through_m: 2.5
+  punch_through_mods: false
+  # PRIMARY COMPRESSION's row (docs/CATALOGS.md §2), verbatim:
+  #   Miter | Charged Shot | 100% | Multiplies | Snapshot | 0.2 m | +16% | +23.04%
+  #   "Wide projectile, not traditional AoE explosion"
+  # The 0.2 m is the blade's width, which this entry carries no radial for, so
+  # the metres are declared — without them the arcane paid this attack nothing.
+  compression:
+    effectiveness: 1.00
+    stacking: multiplies
+    radius_calculation: snapshot
+    reads_radius_m: 0.2
+  damage: { impact: 25, slash: 450, puncture: 25 }   # total 500
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+    sampling:
+      horizontal_ratio: 0.1
+      uniform: true
+      hip_min_deg: 0.0
+      hip_max_deg: 0.0
+
+# incarnon_evolutions: definitions live in data/evolutions/miter_*.yaml.
+
+source:
+  url: https://wiki.warframe.com/w/Miter
+
+# see notes: primary_calibration

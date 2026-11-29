@@ -1,0 +1,98 @@
+id: glaxion_vandal
+name: Glaxion Vandal
+slot: primary
+weapon_type: primary
+# THE VANDAL IS NOT A BIGGER GLAXION — it gains a mechanic the other two do not
+# have: a 2 m COLD BLOTCH at the end of the beam, which is a damage radius and
+# makes this the only member of the family that hits more than one body without
+# punch through and continuous beam damage-ramp bounds.
+class: rifle
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags BEAM, ASSAULT_AMMO
+mastery_rank: 12
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 100.0
+disposition: 1.2
+polarities: []
+exilus_polarity: madurai
+riven_family: Glaxion
+traits: [corpus, vandal]
+introduced: "25.0"
+internal_name: /Lotus/Weapons/Corpus/LongGuns/CrpFreezeRay/Vandal/CrpFreezeRayVandalRifle
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 800
+ammo_pickup: 80
+magazine: 100
+reload_seconds: 1.8
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: held
+  shot_type: hit_scan
+  fire_rate: 12.0
+  multishot: 1.0
+  ammo_cost: 0.5
+  crit_chance: 0.14
+  crit_multiplier: 2.0
+  status_chance: 0.38
+  punch_through_m: 0.0
+  damage: { cold: 29 }   # total 29
+
+  # PRIMARY COMPRESSION DOES NOT WORK ON IT, and the catalog says so outright
+  # rather than omitting the row (docs/CATALOGS.md §2):
+  #   Attack Name   Primary Fire + AoE     Base Radius   2.0 m
+  #   Effectiveness 0%                     Max @ base    N/A
+  #   Stacking      Doesn't Work           Radius calc   N/A
+  #
+  # It is the general exclusion applied to a real radius: "Does not work on
+  # Continuous Weapons or beam attacks with an AoE component", and this blotch
+  # is exactly that. A tested ZERO is a stronger statement than an absent row.
+  compression:
+    effectiveness: 0.0
+    stacking: multiplies
+    radius_calculation: doesnt_work
+
+  # THE COLD BLOTCH — "The zone of impact or maximum beam range produces a
+  # damaging cold blotch in a spherical radius of 2 meters, allowing it to hit
+  # multiple enemies at once", and "Not affected by multishot", which is what
+  # `radius_takes_multishot: false` states. It is a DAMAGE RADIUS on the beam
+  # rather than a `radial:`, so it carries no second instance and no falloff:
+  # the page says "has no Damage Falloff" of it in the same breath.
+  #
+  # NO CHAIN, like the base — the chaining Glaxion is the Tenet one.
+  beam:
+    range_m: 28.0
+    damage_radius_m: 2.0
+    radius_takes_multishot: false
+    chain:
+      hops: 0
+      range_m: 0.0
+      damage_per_hop: 0.0
+      origin: radius_targets
+
+# Beam ramp and attenuation bounds.
+    ramp:
+      rise_seconds: 0.6
+      cooldown_delay_seconds: 0.8
+      cooldown_divisor: 2.0
+      per_target: true
+beam_ramp_floor: 0.2
+
+unmodeled:
+- Kills leave an extra corpse, which the page notes for Nekros' Desecrate; it is a loot mechanic and changes nothing here.
+
+source:
+  url: https://wiki.warframe.com/w/Glaxion_Vandal
+
+# see notes: primary_calibration

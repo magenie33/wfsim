@@ -1,0 +1,67 @@
+id: aeolak_alt
+name: Aeolak
+# THE GRENADE: ten rounds for a 97-damage impact and 789 Blast in a 7 m radius,
+# after a 0.3 s charge, with a guaranteed Impact proc.
+inherits: aeolak
+form: alt_fire
+transform_group: aeolak
+
+introduced: "31.5"
+
+# see notes: condition_overload_catalog_names
+#
+#   Aeolak | Alt-fire | Projectile | 97 | 97 | 100% | Multiplying
+#
+# see notes: entry_read_adding_at
+co_behavior: independent
+
+attack:
+  extra_hit_reads: { impact: 0.37, slash: 0.34, puncture: 0.29 }   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 8.0
+    max_deg: 15.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 8.0
+      hip_max_deg: 15.0
+  trigger: charged_auto
+  shot_type: projectile
+  projectile_speed_mps: 60
+  fire_rate: 1.5
+  charge_seconds: 0.3
+  multishot: 1.0
+  ammo_cost: 10
+  crit_chance: 0.21
+  crit_multiplier: 2.3
+  status_chance: 0.33
+  # AN AoE ATTACK TAKES NO PUNCH THROUGH (MECHANICS §13).
+  punch_through_m: 0.0
+  # A GUARANTEED IMPACT PROC — the module's ForcedProcs.
+  forced_procs: [impact]
+  # see notes: no_range_row_attack_2
+  #
+  #   Aeolak | Alt-Fire + AoE | 100% | Multiplies | Snapshot | 7.0 m | +560%
+  compression:
+    effectiveness: 1.00
+    stacking: multiplies
+    radius_calculation: snapshot
+  damage: { impact: 58.2, puncture: 9.7, slash: 29.1 }   # total 97
+  # THE EXPLOSION — rules in MECHANICS §7.
+  radial:
+    extra_hit_reads: { impact: 0.37, slash: 0.34, puncture: 0.29 }   # see notes: extra_hit_reads
+    radius_m: 7.0
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    crit_chance: 0.21
+    crit_multiplier: 2.3
+    status_chance: 0.33
+    takes_multishot: false
+    takes_blast_radius_mods: true
+    damage: { blast: 789 }   # total 789
+
+source:
+  url: https://wiki.warframe.com/w/Aeolak
+
+# see notes: primary_calibration

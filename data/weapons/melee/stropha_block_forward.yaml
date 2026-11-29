@@ -1,0 +1,33 @@
+# see notes: melee_shared_package_actions
+id: stropha_block_forward
+name: Stropha
+# see notes: melee_from_the_modules
+inherits: stropha
+form: block_forward
+transform_group: stropha
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: gunblade_light_shots_unmodelled
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.3
+  crit_multiplier: 2.4
+  status_chance: 0.14
+  punch_through_m: 0.0
+  range_m: 2.0
+  follow_through: 0.5
+  damage:
+    impact: 61.6
+    puncture: 74.8
+    slash: 83.6
+  combo_script: []
+source:
+  url: https://wiki.warframe.com/w/Stropha
+
+# see notes: melee_calibration

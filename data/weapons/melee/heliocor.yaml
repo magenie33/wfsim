@@ -1,0 +1,67 @@
+# see notes: melee_shared_package_actions
+id: heliocor
+name: Heliocor
+slot: melee
+weapon_type: melee
+class: hammer
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: heliocor
+mod_pools: [melee, hammer]
+mastery_rank: 9
+max_rank: 30
+
+accuracy: ~
+riven_family: Heliocor
+disposition: 1.2
+polarities: []
+stance_polarity: madurai
+introduced: "Specters of the Rail 1"
+internal_name: /Lotus/Weapons/Cephalon/Melee/Hammer/CephHammerWeapon
+weakness_bonus: 0.0
+traits: [cephalon_simaris]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.8333333333333334
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.38
+  crit_multiplier: 2.0
+  status_chance: 0.12
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.4
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.69999999
+  damage:
+    impact: 238
+    puncture: 28
+    slash: 14
+  slam:
+    damage:
+      impact: 280
+    radius_m: 9.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs: []
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/HammerMeleeTree
+    context: CC_GROUND_BRANCH_A
+source:
+  url: https://wiki.warframe.com/w/Heliocor
+
+# see notes: melee_calibration

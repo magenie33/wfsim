@@ -1,0 +1,22 @@
+id: stinging_truth
+name: Stinging Truth
+rarity: rare
+polarity: vazarin
+base_drain: 4
+max_rank: 3
+internal_name: /Lotus/Upgrades/Mods/Syndicate/ViperMod
+description: "+40 Magazine Capacity\n+X Truth"
+exclusive_to: [viper, viper_wraith]
+lower_ranks_unmodelled: true
+
+effects:
+  - kind: flat_base_magazine
+    rankMax: 40.0
+  - kind: syndicate_radial
+    syndicate: truth
+    rank0: 0.25
+    rankMax: 1.00
+
+source:
+  url: https://wiki.warframe.com/w/Stinging_Truth
+  # Rank table and flat magazine grant; Truth payload from /w/Truth.

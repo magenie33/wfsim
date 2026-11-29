@@ -1,0 +1,71 @@
+id: nataruk
+name: Nataruk
+slot: primary
+weapon_type: primary
+# A ZARIMAN BOW WITH A TIMED RELEASE. This entry is the QUICK shot; the other is
+# the PERFECT one, which is what the arsenal displays
+# (`_TooltipAttackDisplay: 3`).
+class: bow
+form: base
+transform_group: nataruk
+mod_pools: [primary, rifle, bow]
+compatibility_tags: [projectile, omicrus, battery]   # see notes: de_compatibility_tags
+mastery_rank: 0
+max_rank: 30
+
+# Weapon-level metadata (wiki Module:Weapons/data/primary). Reload below is
+# the wiki's full-cycle figure, not just the nock; `scripts/audit_weapon_stats.py`
+# carries the divergence with its reason so it cannot be mistaken for a
+# transcription error.
+accuracy: 16.7
+disposition: 1.2
+polarities: [madurai, madurai, madurai, madurai]
+exilus_polarity: naramon
+riven_family: Nataruk
+traits: [sentient]
+introduced: "31"
+internal_name: /Lotus/Weapons/Tenno/Bows/Omicrus/OmicrusPlayerWep
+weakness_bonus: 1.0
+noise: alarming
+ammo_type: primary
+ammo_max: 0
+ammo_pickup: 0
+magazine: 1
+reload_seconds: 0.6
+
+# see notes: condition_overload_no_row_3
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 12.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 140
+  fire_rate: 0.666666666666667
+  # A BOW'S CADENCE IS DRAW + NOCK, so the draw is stated even when the
+  # module gives none: a 0.0 draw paces on the nock, which is the one
+  # arrow a bow's magazine holds.
+  charge_seconds: 0.0
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.2
+  crit_multiplier: 1.8
+  status_chance: 0.3
+  punch_through_m: 0.0
+  # A GUARANTEED IMPACT PROC — the module's ForcedProcs.
+  forced_procs: [impact]
+  # see notes: no_range_row_attack
+  damage: { puncture: 405, slash: 45 }   # total 450
+
+unmodeled:
+- reason: ammo_runtime
+- reason: special_spread
+
+source:
+  url: https://wiki.warframe.com/w/Nataruk
+
+# see notes: primary_calibration

@@ -1,0 +1,19 @@
+id: latron_critical_parallel
+name: Critical Parallel
+weapon: latron
+tier: 4
+position_in_tier: 3
+icon: CritChanceCritDamage.png
+description: "Increase Base Critical Chance by +30%. Increase Base Critical Damage Multiplier by +0.6x."
+# see notes: genesis_family_s_latron
+selection: choose_one
+
+effects:
+  # Both are BASE-stat additions, so the crit mods multiply the new base.
+  - kind: flat_base_crit_chance
+    value: 0.3
+  - kind: flat_base_crit_multiplier
+    value: 0.6
+
+source:
+  url: https://wiki.warframe.com/w/Latron_Incarnon_Genesis

@@ -1,0 +1,66 @@
+# see notes: melee_shared_package_actions
+id: glaive
+name: Glaive
+slot: melee
+weapon_type: melee
+class: glaive
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: glaive
+mod_pools: [melee, glaive]
+mastery_rank: 1
+max_rank: 30
+
+accuracy: ~
+riven_family: Glaive
+disposition: 1.2
+polarities: [madurai, naramon]
+stance_polarity: naramon
+introduced: "Update 7.9"
+internal_name: /Lotus/Weapons/Tenno/Melee/Glaives/LightGlaive/LightGlaiveWeapon
+weakness_bonus: 0.0
+traits: [tenno]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.12
+  crit_multiplier: 2.0
+  status_chance: 0.12
+  punch_through_m: 0.0
+  range_m: 1.25
+  follow_through: 0.7
+  damage:
+    impact: 15.75
+    puncture: 15.75
+    slash: 73.5
+  slam:
+    damage:
+      impact: 105
+    radius_m: 5.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/GlaiveMeleeTree
+    context: CC_GROUND
+  throw_charge_seconds: 1.2
+source:
+  url: https://wiki.warframe.com/w/Glaive
+
+# see notes: melee_calibration

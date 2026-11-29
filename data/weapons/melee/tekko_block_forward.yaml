@@ -1,0 +1,39 @@
+# see notes: melee_shared_package_actions
+id: tekko_block_forward
+name: Tekko
+# see notes: melee_from_the_modules
+inherits: tekko
+form: block_forward
+transform_group: tekko
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: melee_passive_unmodelled
+  passive: 'with Atlas, its signature bonus: +6% base Status Chance'
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9166666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.3
+  crit_multiplier: 2.0
+  status_chance: 0.1
+  punch_through_m: 0.0
+  range_m: 1.25
+  follow_through: 0.9
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.75
+  damage:
+    impact: 32
+    puncture: 16
+    slash: 112
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/FistMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Tekko
+
+# see notes: melee_calibration

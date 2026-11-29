@@ -1,0 +1,45 @@
+id: paris_uncharged
+name: Paris
+# see notes: form_of_its_weapon_inherits
+inherits: paris
+form: base
+
+# see notes: form_transformation_releasing_early
+transform_group: paris
+
+introduced: "Update 7.0"
+
+# see notes: co_full_base_charged
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 12.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.0
+      hip_max_deg: 18.0
+  # Releasing early is a semi-auto press, not a draw.
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 70
+  fire_rate: 1
+  # see notes: zero_statement_rather_than
+  charge_seconds: 0.0
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.3
+  crit_multiplier: 2
+  status_chance: 0.1
+  punch_through_m: 0.0
+  damage: { impact: 8, slash: 32, puncture: 120 }   # total 160
+
+source:
+  url: https://wiki.warframe.com/w/Paris
+  # wiki module `Attacks[].AttackName`: "Uncharged Shot"
+
+# see notes: primary_calibration

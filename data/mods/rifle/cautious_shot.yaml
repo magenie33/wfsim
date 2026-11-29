@@ -1,0 +1,22 @@
+id: cautious_shot
+name: Cautious Shot
+rarity: rare
+polarity: naramon
+base_drain: 0                 # max drain 10 at rank 10
+max_rank: 10
+exilus: true
+internal_name: /Lotus/Upgrades/Mods/Rifle/WeaponResistSelfDamageMod
+description: "+X% chance to reduce the Stagger effect from self-imposed Radial Attacks"
+
+effects:
+  # Self-stagger is a survivability/handling concern; the sim never shoots
+  # itself.
+  # "+100% chance to reduce the Stagger effect from self-imposed Radial Attacks"
+  # 2D groundwork: a real stat with no SINGLE-TARGET damage
+  # payload — never `kind: unmodelled`, which throws the number away.
+  - kind: self_stagger_reduction
+    rank0: 0.0909
+    rankMax: 0.9999   # see notes: package_rank_value
+
+source:
+  url: https://wiki.warframe.com/w/Cautious_Shot

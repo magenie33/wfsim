@@ -1,0 +1,54 @@
+# see notes: okina_spectral_dagger
+# see notes: melee_shared_package_actions
+id: okina_prime_heavy
+name: Okina Prime
+# Heavy inputs use separate hand events and per-sweep overrides.
+inherits: okina_prime
+form: heavy
+transform_group: okina_prime
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: spectral_dagger_orbit_and_target_assumed
+- reason: dual_daggers_heavy_unmeasured
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.1666666666666667
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.3
+  crit_multiplier: 2.6
+  status_chance: 0.24
+  punch_through_m: 0.0
+  range_m: 1.7
+  follow_through: 0.8
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.69999999
+  spends_combo: true
+  damage:
+    impact: 9.2
+    puncture: 64.4
+    slash: 110.4
+  spectral_dagger:
+    damage:
+      impact: 27.6
+      puncture: 64.4
+      slash: 92
+    speed_mps: 18.0
+    blast:
+      damage:
+        cold: 184
+      radius_m: 4.0
+      forced_procs:
+      - cold
+      takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DualDaggerMeleeTree
+    context: CC_GROUND_HEAVY
+source:
+  url: https://wiki.warframe.com/w/Okina_Prime
+
+# see notes: melee_calibration

@@ -1,0 +1,82 @@
+id: epitaph
+name: Epitaph
+slot: secondary
+weapon_type: secondary
+# A ZARIMAN PISTOL WHOSE CHARGED SHOT IS THE ARSENAL'S OWN — a 0.36 s charge for
+# a Cold projectile. The UNCHARGED shot is the one with the explosion.
+class: pistol
+form: charged
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+transform_group: epitaph
+mod_pools: [pistol]   # CompatibilityTags PROJECTILE, SINGLESHOT, AOE
+compatibility_tags: [aoe]
+mastery_rank: 8
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 80.0
+disposition: 1.2
+polarities: [madurai, madurai]
+exilus_polarity: naramon
+riven_family: Epitaph
+traits: []
+introduced: "30"
+internal_name: /Lotus/Weapons/Tenno/Pistols/TnWraitheSidearm/TnWraitheSidearmWeapon
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: secondary
+ammo_max: 40
+ammo_pickup: 20
+magazine: 1
+# THE ARSENAL PRINTS 0.6 s AND NOTHING READS IT: the weapon never reloads
+# (`attack.no_magazine`, M114). Kept so the panel shows the arsenal's line.
+reload_seconds: 0.6
+
+# see notes: condition_overload_catalog_names
+#
+#   Epitaph | Charged Shot | Projectile | 300 | 300 | 100% | Multiplying
+#
+# see notes: entry_read_adding_at
+co_behavior: independent
+
+attack:
+  extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 1.0
+    max_deg: 1.5
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 2.0
+      hip_max_deg: 3.0
+  # NO CLIP AND NO RELOAD: a shot draws straight from the reserve, so a charged
+  # shot is the draw plus the listed rate's interval and nothing after it.
+  # Owner-measured (M114); the wiki says it too — "No magazine; does not need
+  # to reload", "Epitaph's displayed 0.6s reload time has no purpose". Drop the
+  # flag and every shot pays 0.6 s more and fires every on-reload effect.
+  no_magazine: true
+  trigger: charge
+  shot_type: projectile
+  projectile_speed_mps: 200
+  fire_rate: 1.5
+  charge_seconds: 0.36
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.48
+  crit_multiplier: 2.6
+  status_chance: 0.04
+  punch_through_m: 2.0
+  punch_through_mods: false
+  # A GUARANTEED IMPACT PROC — the module's ForcedProcs.
+  forced_procs: [impact]
+  # see notes: no_range_row_attack
+  damage: { impact: 120, puncture: 45, slash: 135 }   # total 300
+
+source:
+  url: https://wiki.warframe.com/w/Epitaph
+
+unmodeled:
+- reason: secondary_charge_packet
+
+# see notes: secondary_calibration

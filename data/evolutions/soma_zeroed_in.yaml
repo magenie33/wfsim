@@ -1,0 +1,17 @@
+id: soma_zeroed_in
+name: Zeroed In
+weapon: soma
+tier: 4
+position_in_tier: 3
+icon: CritDamage(xWhite).png
+description: "Increase Base Critical Damage Multiplier by +0.6x."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Critical Damage Multiplier by +0.6x"
+  - kind: flat_base_crit_multiplier
+    value: 0.6
+
+source:
+  url: https://wiki.warframe.com/w/Soma_Incarnon_Genesis

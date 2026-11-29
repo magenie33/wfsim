@@ -1,0 +1,64 @@
+# see notes: melee_shared_package_actions
+id: mk1_bo
+name: Mk1-Bo
+slot: melee
+weapon_type: melee
+class: staff
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: mk1_bo
+mod_pools: [melee, staff]
+mastery_rank: 0
+max_rank: 30
+
+accuracy: ~
+riven_family: Bo
+disposition: 1.2
+polarities: [vazarin]
+stance_polarity: unairu
+introduced: "Update 14.0"
+internal_name: /Lotus/Weapons/MK1Series/MK1Bo
+weakness_bonus: 0.0
+traits: [tenno, incarnon]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.1
+  crit_multiplier: 2.0
+  status_chance: 0.1
+  punch_through_m: 0.0
+  range_m: 3.0
+  follow_through: 0.5
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.60000002
+  damage:
+    impact: 81
+    puncture: 9
+  slam:
+    damage:
+      impact: 90
+    radius_m: 6.0
+    blast_kind: slam
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script: []
+source:
+  url: https://wiki.warframe.com/w/Mk1-Bo
+
+# see notes: melee_calibration

@@ -1,0 +1,26 @@
+id: sybaris_blazing_barrel
+name: Blazing Barrel
+weapon: sybaris
+tier: 2
+position_in_tier: 2
+icon: MultishotCostsAmmoTakenFromPoolNotClip.png
+description: "Increase Base Damage by +20. On Firing: +5% Multishot. Stacks up to 10x."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Damage by +20"
+  - kind: flat_base_damage
+    value: 20.0
+  # see notes: blazing_barrel_two_clauses_2
+  #
+  # see notes: 5_multishot_percentage_weapon
+  #
+  # see notes: no_duration_verbatim_wiki
+  - kind: stacking_multishot_on_firing
+    base: false
+    per_stack: 0.05
+    max_stacks: 10
+
+source:
+  url: https://wiki.warframe.com/w/Sybaris_Incarnon_Genesis

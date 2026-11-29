@@ -1,0 +1,51 @@
+id: corvas_uncharged
+name: Corvas
+# see notes: form_of_its_weapon_inherits
+inherits: corvas
+form: base
+transform_group: corvas
+
+# CARRIED FROM `corvas_prime_uncharged` — see notes: co_carried_from_the_family
+co_behavior: independent
+
+attack:
+  # Cone half-angle from the reticle, degrees — wiki
+  # Module:Weapons/data (MinSpread/MaxSpread on this attack).
+  # THE ATMOSPHERE ROW, which is the column this arena is in. This read the
+  # ARCHWING one (0/0) until 2026-08-21 — the same two-column trap
+  # docs/DATA_SOURCES.md names for Arch-Guns: SPREAD is the field that
+  # decides how much of a shot lands. The module has
+  # BOTH rows ('<Name>' and '<Name> (Atmosphere)') and this tool now reads
+  # the ground one.
+  spread:
+    min_deg: 6.0
+    max_deg: 16.0
+  trigger: semi_auto
+  # see notes: no_charge_uncharged_shot
+  shot_type: hit_scan
+  fire_rate: 2.0
+  # Eleven pellets of 80 — 880 a shell.
+  multishot: 11.0
+  ammo_cost: 1
+  crit_chance: 0.40
+  crit_multiplier: 3.0
+  status_chance: 0.013
+  # The page's own list names it: "Corvas (Atmospheric Mode)".
+  # see notes: infinite_body_punch_through
+  punch_through_m: 2.4
+  infinite_body_punch_through: true
+  # A WALL, NOT A RAMP: full damage to the end of it and nothing past.
+  # wiki, ATMOSPHERE column, uncharged block: "Range: 300.0 m", Hit-Scan
+  range_m: 300.0
+  falloff:
+    start_m: 60.0
+    end_m: 120.0
+    reduction: 0.75
+  damage: { impact: 64.0, puncture: 8.0, slash: 8.0 }   # 80 each, 880 a shell
+
+unmodeled:
+- 'The Archwing version is not offered: in space it fires a single 440-damage Impact/Heat projectile at 13% status, which is a different weapon.'
+- The 11-degree spread is not modelled; at zero distance all eleven pellets land.
+
+source:
+  url: https://wiki.warframe.com/w/Corvas

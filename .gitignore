@@ -1,0 +1,71 @@
+# Rust
+/target
+**/*.rs.bk
+Cargo.lock.orig
+
+# mise
+.mise.local.toml
+
+# Python (scripts/)
+__pycache__/
+*.pyc
+
+# Cached weapon/mod/arcane art (runtime cache, pre-warmed by fetch_images.py;
+# DE art is never committed here — the dev server serves it from this cache).
+web/cache/
+
+# Private, never committed
+/private/
+/google-drive
+
+# Vendored reference data (DE's Public Export, fetched by scripts/vendor.py;
+# never committed here)
+/vendor/
+
+# Editor / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Coding agents' local state. The repo's instructions are AGENTS.md alone;
+# a tool's own folder holds that tool's session state, never project rules.
+.claude/
+.codex/
+.cursor/
+.gemini/
+.windsurf/
+.aider*
+.continue/
+/.handoff.md
+
+# Scratch cargo target dirs (CARGO_TARGET_DIR=target-<something> for a build
+# that must not disturb the main one). `git add -A` picked one up as 5,500
+# files once; the glob is what stops the next one.
+target-*/
+
+# wrangler's local state cache — written by any `wrangler kv`/`dev` run,
+# machine-local and never part of a deploy (the deploy is a push to main).
+.wrangler/
+
+# one-shot data generators: they run once, and what they decided is in docs/
+.scan/
+.probe/
+
+# The desktop shell is its own cargo workspace, so the root `/target` rule does
+# not reach it.
+/desktop/target
+/client/target
+
+# Installers and the source archive that ships beside them. Built by
+# `scripts/build_desktop.py`, uploaded to the network drive, never committed —
+# a 30 MB binary per release is not what a git history is for.
+/dist
+/.wasm-witness/
+
+# The pg checks install their one dependency here (scripts/pg/package.json).
+scripts/pg/node_modules/
+
+# Who is building or shipping from this checkout (scripts/checkout_lock.py).
+.build.lock

@@ -1,0 +1,48 @@
+id: cinta_charged
+name: Cinta
+# THE FULL DRAW: 1.5 seconds for the ordinary charged arrow.
+inherits: cinta
+form: charged
+transform_group: cinta
+
+introduced: "33"
+
+# see notes: condition_overload_catalog_names
+#
+#   Cinta | Charged Attack | Projectile | 800 | 800 | 100% | Multiplying
+#
+# see notes: entry_read_adding_at
+co_behavior: independent
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 12.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.0
+      hip_max_deg: 18.0
+  trigger: charge
+  shot_type: projectile
+  projectile_speed_mps: 120
+  fire_rate: 0.666666666666667
+  charge_seconds: 1.5
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.36
+  crit_multiplier: 3.0
+  status_chance: 0.32
+  punch_through_m: 0.0
+  # see notes: no_range_row_attack
+  damage: { puncture: 640, slash: 160 }   # total 800
+
+unmodeled:
+- 'The perfect shot is not carried: the module gives a third attack, an arrow released in a window at 1.05 s, for more damage than this full draw. The engine has no way to describe a timing window, so one weapon cannot carry both. A player who hits the window does better than this number.'
+
+source:
+  url: https://wiki.warframe.com/w/Cinta
+
+# see notes: primary_calibration

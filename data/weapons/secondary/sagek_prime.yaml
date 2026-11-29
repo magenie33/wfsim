@@ -1,0 +1,74 @@
+id: sagek_prime
+name: Sagek Prime
+slot: secondary
+weapon_type: secondary
+# A PRIME WITH NO ORDINARY VERSION IN THIS ROSTER and a status chance of ONE
+# PERCENT — which is deliberate, because its passive is a status BURST: a crit
+# has a 6% chance to set the next shot's status chance to 500%. That set is not
+# modelled, so what is left is a 30% crit machine pistol that procs almost never.
+class: pistol
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]
+mastery_rank: 14
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 15.33
+disposition: 1.2
+polarities: [madurai, naramon]
+exilus_polarity: naramon
+# THE MODULE STATES NO RIVEN FAMILY for this weapon (`Family: nil`), which on a
+# weapon with no variants means it is its own family.
+riven_family: Sagek Prime
+traits: [prime]
+introduced: "41.0"
+internal_name: /Lotus/Weapons/Grineer/Pistols/GrnOrokinPistol/GrnOrokinPistol
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: secondary
+ammo_max: 450
+ammo_pickup: 60
+magazine: 75
+reload_seconds: 1.6
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 1.5
+    max_deg: 11.5
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 7.5
+      hip_max_deg: 17.5
+  trigger: auto
+  shot_type: hit_scan
+  fire_rate: 12.3333333333333
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.30
+  crit_multiplier: 2.2
+  # ONE PERCENT, and it is not a typo: the weapon's status comes from the passive
+  # below rather than from this number.
+  status_chance: 0.01
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage
+  range_m: 300.0
+  damage:
+    impact: 6.3
+    puncture: 8.5
+    slash: 12.0
+
+bespoke:
+  super_status_on_crit:
+    chance: 0.06
+    status_chance: 5.0
+
+source:
+  url: https://wiki.warframe.com/w/Sagek_Prime
+
+# see notes: secondary_calibration

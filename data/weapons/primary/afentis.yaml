@@ -1,0 +1,82 @@
+id: afentis
+name: Afentis
+slot: primary
+weapon_type: primary
+# A SPEARGUN WHOSE SPEARS EXPLODE: 100 on impact and 800 Blast in three metres.
+# The arsenal shows the THROW (`_TooltipAttackDisplay: 2`), which is the other
+# entry.
+class: rifle
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+transform_group: afentis
+mod_pools: [primary, rifle]   # CompatibilityTags PROJECTILE, IMPACTEXPLODE
+mastery_rank: 8
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 100.0
+disposition: 1.2
+polarities: [naramon, madurai, madurai]
+exilus_polarity: madurai
+riven_family: Afentis
+traits: [tenno]
+introduced: "32"
+internal_name: /Lotus/Weapons/Tenno/LongGuns/TnHopliteSpear/TnHopliteSpearGunWeapon
+weakness_bonus: 0.0
+noise: alarming
+ammo_type: primary
+ammo_max: 12
+ammo_pickup: 4
+magazine: 4
+reload_seconds: 1.8
+
+# see notes: condition_overload_no_row_4
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: { impact: 0, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 90
+  fire_rate: 0.833333333333333
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.26
+  crit_multiplier: 2.2
+  status_chance: 0.24
+  # AN AoE ATTACK TAKES NO PUNCH THROUGH (MECHANICS §13).
+  punch_through_m: 0.0
+  # see notes: no_range_row_attack_2
+  #
+  #   Afentis (Afentis Prime) | Primary Fire + AoE | 100% | Multiplies |
+  #   Snapshot | 3.0 m | +240%
+  compression:
+    effectiveness: 1.00
+    stacking: multiplies
+    radius_calculation: snapshot
+  damage: { impact: 20, puncture: 60, slash: 20 }   # total 100
+  # THE EXPLOSION — rules in MECHANICS §7.
+  radial:
+    extra_hit_reads: { impact: 0, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
+    radius_m: 3.0
+    falloff_start_m: 0.0
+    falloff_reduction: 0.2
+    crit_chance: 0.26
+    crit_multiplier: 2.2
+    status_chance: 0.1
+    takes_multishot: false
+    takes_blast_radius_mods: true
+    damage: { blast: 800 }   # total 800
+
+unmodeled:
+- A direct hit forces a knockdown and the explosion a ragdoll; neither is damage, and enemies here are neither knocked down nor thrown.
+
+source:
+  url: https://wiki.warframe.com/w/Afentis
+
+# see notes: primary_calibration

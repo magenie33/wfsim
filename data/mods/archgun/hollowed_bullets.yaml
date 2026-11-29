@@ -1,0 +1,19 @@
+id: hollowed_bullets
+name: Hollowed Bullets
+rarity: rare
+polarity: madurai
+base_drain: 4                 # max drain 7 at rank 3
+max_rank: 3
+internal_name: /Lotus/Upgrades/Mods/Archwing/Rifle/ArchwingRifleCritDamageMod
+description: "+X% Critical Damage"
+
+effects:
+  - kind: crit_damage_bonus
+    UpgradeType: 248
+    OperationType: STACKING_MULTIPLY
+    Value: 0.2
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+
+source:
+  url: https://wiki.warframe.com/w/Hollowed_Bullets

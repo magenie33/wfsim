@@ -1,0 +1,30 @@
+# A WARFRAME ABILITY BUFF — the fight's PLAYER, not the build.
+#
+# see notes: mod_arcane_weapon_perk
+#
+# see notes: early_access_said_page
+
+# CORROSIVE, not Toxin — the augment on Saryn's Venom grants Corrosive ("100%
+# Corrosive Damage" at rank 3) and the wiki is explicit that it "does not merge
+# with Toxin or Electricity". An ability named for a toxin paying a combined
+# element is exactly what a rule engine gets wrong, so it is transcribed rather
+# than derived.
+
+id: venom_dose
+name: Venom Dose
+frame: Saryn
+# see notes: which_buffs_replace_each
+family: venom_dose
+helminth: false
+
+# see notes: at_max_rank_100
+value: 1
+# see notes: max_rank_at_100
+duration_seconds: 40
+
+effect:
+  kind: add_element
+  element: corrosive
+
+source:
+  url: https://wiki.warframe.com/w/Venom_Dose

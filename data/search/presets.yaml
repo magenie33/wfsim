@@ -1,0 +1,37 @@
+# THE BUILT-IN SEARCH PRESETS — read-only, like the official rulers in the
+# scenario bar: nothing stores them and nothing edits them; ⧉ copies one into
+# a search of your own.
+#
+# `element_starts` supplies the Four elements strategy's 60/60 carriers for
+# every mod class. Presets hold one user start and select an immutable strategy.
+# A preset with `riven` puts the asker's riven, pinned, in that start; one
+# not `listed` is applied by its own page (`riven_appraisal`, docs/AGENT.md
+# §"Riven appraisal") and never shown in the search bar.
+default_strategy: regular
+strategies:
+  - id: regular
+    name: Regular strategy
+    description: "Improve each start until no change helps. Keep the start's pins and search limits."
+  - id: four_elements
+    name: Four elements strategy
+    description: "Keep each original start and explore branches with Heat, Cold, Electricity and Toxin 60/60 mods. Fill available slots or replace unpinned, non-required mods, then improve each branch until no change helps. Respect exclusions and pins; the added elemental mod is not pinned."
+element_starts:
+  - [thermite_rounds, scattering_inferno, scorch, volcanic_edge, magma_chamber]
+  - [rime_rounds, frigid_blast, frostbite, vicious_frost, hypothermic_shell]
+  - [high_voltage, shell_shock, jolt, voltaic_strike, charged_bullets]
+  - [malignant_force, toxic_barrage, pistol_pestilence, virulent_scourge, contamination_casing]
+presets:
+  - id: four_elements
+    name: Four elements strategy
+    search_strategy: four_elements
+    listed: false
+    riven: false
+    finalists: 10
+    candidate_runs: 10
+  - id: riven_appraisal
+    name: Riven appraisal
+    search_strategy: four_elements
+    listed: false
+    riven: true
+    finalists: 1
+    candidate_runs: 10

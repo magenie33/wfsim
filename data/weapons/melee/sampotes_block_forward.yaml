@@ -1,0 +1,41 @@
+# see notes: melee_shared_package_actions
+id: sampotes_block_forward
+name: Sampotes
+# see notes: melee_from_the_modules
+inherits: sampotes
+form: block_forward
+transform_group: sampotes
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: melee_own_combo_unmodelled
+  combos: heavy attack, heavy slam and slam attack
+- reason: melee_passive_unmodelled
+  passive: a slam's line of 8 explosions 5 m apart, and a heavy slam's three lines of 4
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.8333333333333334
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.3
+  crit_multiplier: 3.0
+  status_chance: 0.28
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.4
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.69999999
+  damage:
+    impact: 173.6
+    puncture: 37.2
+    slash: 37.2
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DuviriHammerWarframeMeleeTree
+    context: CC_GROUND_BRANCH_A
+source:
+  url: https://wiki.warframe.com/w/Sampotes
+
+# see notes: melee_calibration

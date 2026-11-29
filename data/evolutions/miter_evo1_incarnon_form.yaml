@@ -1,0 +1,18 @@
+id: miter_evo1_incarnon_form
+name: Incarnon Form
+weapon: miter
+tier: 1
+position_in_tier: 1
+icon: IncarnonFormHomingBouncingExplodingProjectiles(xWhite).png
+description: "Weakpoint hits charge Incarnon Transmutation; Alt Fire transmutes. Fire homing and bouncing Heat Damage explosives."
+# see notes: genesis_family_s_adapter
+selection: fixed
+
+effects:
+  # LOADED as `EvoEffect::UnlocksForm(weapon)` — the form's stats are the
+  # miter_incarnon entry's own, not perk payload.
+  - kind: unlocks_weapon
+    weapon: miter_incarnon
+
+source:
+  url: https://wiki.warframe.com/w/Miter_Incarnon_Genesis

@@ -1,0 +1,17 @@
+id: gorgon_voids_guidance
+name: Void's Guidance
+weapon: gorgon
+tier: 3
+position_in_tier: 3
+icon: LessRecoil.png
+description: "-50% Weapon Recoil."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "-50% Weapon Recoil"
+  - kind: recoil_reduction
+    value: 0.5
+
+source:
+  url: https://wiki.warframe.com/w/Gorgon_Incarnon_Genesis

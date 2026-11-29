@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: scindo_forward
+name: Scindo
+# see notes: melee_from_the_modules
+inherits: scindo
+form: forward
+transform_group: scindo
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9166666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.15
+  crit_multiplier: 1.5
+  status_chance: 0.1
+  punch_through_m: 0.0
+  range_m: 2.6
+  follow_through: 0.6
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.69999999
+  damage:
+    impact: 20
+    puncture: 20
+    slash: 160
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/AxeMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Scindo
+
+# see notes: melee_calibration

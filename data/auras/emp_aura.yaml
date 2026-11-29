@@ -1,0 +1,22 @@
+# EMP Aura — an AURA, which is the SQUAD's mod rather than the weapon's.
+#
+# see notes: auras_are_warframe_file
+#
+# A weaker Shield Disruption on the same term.
+id: emp_aura
+name: EMP Aura
+polarity: naramon
+base_drain: 2
+max_rank: 5
+rarity: uncommon
+internal_name: /Lotus/Upgrades/Mods/Aura/RobotPoorAimAuraMod
+description: "Enemy Corpus lose -15% Accuracy"
+# STACKS ACROSS THE SQUAD: the count is how many teammates run it, 0-4.
+squad_stacking: true
+
+effects:
+  - kind: enemy_shield_multiplier
+    rankMax: -0.15
+
+source:
+  url: https://wiki.warframe.com/w/EMP_Aura

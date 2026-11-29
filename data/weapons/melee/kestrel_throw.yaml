@@ -1,0 +1,70 @@
+# see notes: combo_points_from_multiplier
+# see notes: melee_shared_package_actions
+id: kestrel_throw
+name: Kestrel
+# see notes: glaive_throw_from_the_module
+inherits: kestrel
+form: throw
+transform_group: kestrel
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: melee_special
+- reason: glaive_throw_tennokai_unmodelled
+- reason: glaive_throw_animosity_unmodelled
+- The detonation's 40% falloff and 3.6 m are the page's; the module states no falloff, and 4 m on the charged throw. Unmeasured.
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  trigger: melee
+  shot_type: projectile
+  projectile_speed_mps: 30.0
+  fire_rate: 1.08
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.12
+  crit_multiplier: 2.1
+  status_chance: 0.12
+  punch_through_m: 1
+  range_m: 23
+  damage:
+    impact: 73.6
+    puncture: 9.2
+    slash: 9.2
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    damage:
+      blast: 252
+    radius_m: 3.6
+    blast_kind: in_flight
+    crit_chance: 0.12
+    crit_multiplier: 2.1
+    status_chance: 0.12
+    falloff_start_m: 0.0
+    falloff_reduction: 0.4
+    forced_procs:
+    - impact
+    takes_multishot: false
+  thrown_bounce:
+    bounces: 3
+    explosion:
+      damage:
+        blast: 126
+      radius_m: 3.6
+      crit_chance: 0.12
+      crit_multiplier: 2.1
+      status_chance: 0.12
+      falloff_start_m: 0.0
+      falloff_reduction: 0.4
+      takes_multishot: false
+  combo_script:
+  - multiplier: 1.0
+    delay_seconds: 1.0
+    combo_points: 1
+    combo_points_base: 1
+  throw_charge_seconds: 1.2
+  forced_procs: []
+source:
+  url: https://wiki.warframe.com/w/Kestrel
+
+# see notes: melee_calibration

@@ -1,0 +1,18 @@
+id: okina_alchemy_of_war
+name: Alchemy of War
+weapon: okina
+tier: 4
+position_in_tier: 2
+icon: HighStatus(xWhite).png
+description: "Increase Base Status Chance by +16%.\n+25% Status Duration"
+selection: choose_one
+
+effects:
+  - kind: flat_base_status_chance
+    value: 0.16
+  # from: "+25% Status Duration" — the bucket the mods feed.
+  - kind: status_duration_bonus
+    value: 0.25
+
+source:
+  url: https://wiki.warframe.com/w/Okina_Incarnon_Genesis

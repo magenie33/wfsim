@@ -1,0 +1,73 @@
+# see notes: melee_shared_package_actions
+id: corufell
+name: Corufell
+slot: melee
+weapon_type: melee
+class: heavy_scythe
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: corufell
+mod_pools: [melee, heavy_scythe]
+mastery_rank: 8
+max_rank: 30
+
+accuracy: ~
+riven_family: Corufell
+disposition: 1.2
+polarities: [madurai]
+stance_polarity: madurai
+introduced: "Update 32.3"
+internal_name: /Lotus/Weapons/Tenno/Archwing/Melee/ExaltedArchScythe/ExaltedAWScytheWeapon
+weakness_bonus: 0.0
+traits: [tenno]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+unmodeled:
+- reason: corufell_light_tennokai
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.26
+  crit_multiplier: 2.4
+  status_chance: 0.14
+  punch_through_m: 0.0
+  range_m: 2.6
+  follow_through: 0.4
+  damage:
+    impact: 96
+    puncture: 68
+    slash: 36
+  slam:
+    damage:
+      blast: 200
+    radius_m: 8.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/HeavyGunScytheMeleeTree
+    context: CC_GROUND
+bespoke:
+  signature:
+    warframes: [citrine, citrine_prime]
+    heavy_windup_speed_bonus: 0.20
+
+source:
+  url: https://wiki.warframe.com/w/Corufell
+
+# see notes: melee_calibration

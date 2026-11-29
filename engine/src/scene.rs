@@ -1,0 +1,2413 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! Posed player/weapon/enemy geometry consumed by the shared fight.
+use crate::model::{GuidedUpdate, Homing, Placement, Scene3d};
+use crate::rules::geometry::{eye::{EyeAim, eye_aim}, glaive, guided::Guided, rotation, Affine, Proxy, Shape, Vec3};
+
+mod attachment;
+mod projectiles;
+pub(crate) use attachment::FireState;
+pub use attachment::FireOrigin;
+
+#[derive(Debug, Clone)]
+struct SceneSoA {
+    scene_low: [f32; 3],
+    scene_high: [f32; 3],
+    actor_min_x: Box<[f32]>,
+    actor_min_y: Box<[f32]>,
+    actor_min_z: Box<[f32]>,
+    actor_max_x: Box<[f32]>,
+    actor_max_y: Box<[f32]>,
+    actor_max_z: Box<[f32]>,
+    proxy_min_x: Box<[f32]>,
+    proxy_min_y: Box<[f32]>,
+    proxy_min_z: Box<[f32]>,
+    proxy_max_x: Box<[f32]>,
+    proxy_max_y: Box<[f32]>,
+    proxy_max_z: Box<[f32]>,
+    body_proxy_base: Box<[u32]>,
+}
+
+#[wfsim_gas_macro::metered]
+fn pad_down_4ulp(v: f64) -> f32 {
+    let x = v as f32;
+    if !x.is_finite() {
+        return x;
+    }
+    if x == 0.0 {
+        return f32::from_bits(0x8000_0004);
+    }
+    let b = x.to_bits();
+    if (b & 0x8000_0000) == 0 {
+        f32::from_bits(b.saturating_sub(4))
+    } else {
+        f32::from_bits(b.saturating_add(4))
+    }
+}
+
+#[wfsim_gas_macro::metered]
+fn pad_up_4ulp(v: f64) -> f32 {
+    let x = v as f32;
+    if !x.is_finite() {
+        return x;
+    }
+    if x == 0.0 {
+        return f32::from_bits(0x0000_0004);
+    }
+    let b = x.to_bits();
+    if (b & 0x8000_0000) == 0 {
+        f32::from_bits(b.saturating_add(4))
+    } else {
+        f32::from_bits(b.saturating_sub(4))
+    }
+}
+
+#[wfsim_gas_macro::metered]
+impl SceneSoA {
+    fn build(bodies: &[Body]) -> Self {
+        let n = bodies.len();
+        let padded = (n + 7) & !7;
+        let mut actor_min_x = vec![f32::INFINITY; padded];
+        let mut actor_min_y = vec![f32::INFINITY; padded];
+        let mut actor_min_z = vec![f32::INFINITY; padded];
+        let mut actor_max_x = vec![f32::NEG_INFINITY; padded];
+        let mut actor_max_y = vec![f32::NEG_INFINITY; padded];
+        let mut actor_max_z = vec![f32::NEG_INFINITY; padded];
+
+        let total_proxies: usize = bodies.iter().map(|b| b.proxies.len()).sum();
+        let mut proxy_min_x = Vec::with_capacity(total_proxies);
+        let mut proxy_min_y = Vec::with_capacity(total_proxies);
+        let mut proxy_min_z = Vec::with_capacity(total_proxies);
+        let mut proxy_max_x = Vec::with_capacity(total_proxies);
+        let mut proxy_max_y = Vec::with_capacity(total_proxies);
+        let mut proxy_max_z = Vec::with_capacity(total_proxies);
+        let mut body_proxy_base = Vec::with_capacity(n);
+
+        let mut s_lo = [f32::INFINITY; 3];
+        let mut s_hi = [f32::NEG_INFINITY; 3];
+
+        for (i, b) in bodies.iter().enumerate() {
+            let (mut blo, mut bhi) = (b.low, b.high);
+            if let Some(rp) = &b.radial_proxy {
+                for ax in 0..3 {
+                    blo.0[ax] = blo.0[ax].min(rp.low.0[ax]);
+                    bhi.0[ax] = bhi.0[ax].max(rp.high.0[ax]);
+                }
+            }
+            let lx = pad_down_4ulp(blo.0[0]);
+            let ly = pad_down_4ulp(blo.0[1]);
+            let lz = pad_down_4ulp(blo.0[2]);
+            let hx = pad_up_4ulp(bhi.0[0]);
+            let hy = pad_up_4ulp(bhi.0[1]);
+            let hz = pad_up_4ulp(bhi.0[2]);
+            actor_min_x[i] = lx;
+            actor_min_y[i] = ly;
+            actor_min_z[i] = lz;
+            actor_max_x[i] = hx;
+            actor_max_y[i] = hy;
+            actor_max_z[i] = hz;
+            s_lo[0] = s_lo[0].min(lx);
+            s_lo[1] = s_lo[1].min(ly);
+            s_lo[2] = s_lo[2].min(lz);
+            s_hi[0] = s_hi[0].max(hx);
+            s_hi[1] = s_hi[1].max(hy);
+            s_hi[2] = s_hi[2].max(hz);
+
+            body_proxy_base.push(proxy_min_x.len() as u32);
+            for p in &b.proxies {
+                proxy_min_x.push(pad_down_4ulp(p.collider.low.0[0]));
+                proxy_min_y.push(pad_down_4ulp(p.collider.low.0[1]));
+                proxy_min_z.push(pad_down_4ulp(p.collider.low.0[2]));
+                proxy_max_x.push(pad_up_4ulp(p.collider.high.0[0]));
+                proxy_max_y.push(pad_up_4ulp(p.collider.high.0[1]));
+                proxy_max_z.push(pad_up_4ulp(p.collider.high.0[2]));
+            }
+        }
+
+        Self {
+            scene_low: s_lo,
+            scene_high: s_hi,
+            actor_min_x: actor_min_x.into_boxed_slice(),
+            actor_min_y: actor_min_y.into_boxed_slice(),
+            actor_min_z: actor_min_z.into_boxed_slice(),
+            actor_max_x: actor_max_x.into_boxed_slice(),
+            actor_max_y: actor_max_y.into_boxed_slice(),
+            actor_max_z: actor_max_z.into_boxed_slice(),
+            proxy_min_x: proxy_min_x.into_boxed_slice(),
+            proxy_min_y: proxy_min_y.into_boxed_slice(),
+            proxy_min_z: proxy_min_z.into_boxed_slice(),
+            proxy_max_x: proxy_max_x.into_boxed_slice(),
+            proxy_max_y: proxy_max_y.into_boxed_slice(),
+            proxy_max_z: proxy_max_z.into_boxed_slice(),
+            body_proxy_base: body_proxy_base.into_boxed_slice(),
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Scene {
+    input: Scene3d,
+    reference_fallback: bool,
+    pub(crate) weakpoint_aim: Option<f64>,
+    pub(crate) miss_chance: f64,
+    muzzle: Vec3,
+    camera: Vec3,
+    avatar_up: [f32; 4],
+    reticles: [Reticle; 2],
+    bodies: Vec<Body>,
+    bounds: Vec<BoundsNode>,
+    soa: SceneSoA,
+    melee_gap: Vec<(usize, f64, bool)>,
+    slam_distance: Vec<f64>,
+    equipped_fire: Option<attachment::PreparedFire>,
+    player_origin: Vec3,
+    player_heading_xz: (f64, f64),
+    player_scale: f64,
+    aim_regime_default: u8,
+    aim_regime_by_form: std::collections::BTreeMap<String, u8>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Melee3dLocomotion {
+    pub pos: Vec3,
+    pub action_origin: Vec3,
+    pub heading_xz: (f64, f64),
+    pub clip_cursor: Option<(u16, f32)>,
+    pub shared_clip_hits: Vec<bool>,
+    pub pet_clip_cursor: u32,
+}
+
+#[derive(Debug, Clone)]
+pub struct Melee3dOutcome {
+    pub hits: Vec<crate::rules::geometry::MeleeSweepHit>,
+    pub player_pos: Vec3,
+    pub flight: Flight,
+}
+
+/// A floor-map aim selects an actor and may supply a point beside that actor.
+#[derive(Debug, Clone, Copy)]
+pub struct FloorAim {
+    pub actor: usize,
+    pub head_proxy: usize,
+    pub body_proxy: usize,
+    pub at: Option<crate::rules::space::Vec2>,
+}
+
+#[derive(Debug, Clone)]
+struct Reticle {
+    anchor: Vec3,
+    direction: Vec3,
+    hits: Vec<(usize, EyeAim)>,
+    fallback: EyeAim,
+}
+
+#[derive(Debug, Clone)]
+struct CcPoseGeometry {
+    melee_proxies: Box<[crate::rules::geometry::EnemyProxyShape]>,
+    min_32: [f32; 3],
+    max_32: [f32; 3],
+}
+
+#[derive(Debug, Clone)]
+struct Body {
+    world: Affine,
+    proxies: Vec<Prepared>,
+    melee_proxies: Vec<crate::rules::geometry::EnemyProxyShape>,
+    melee_contact_r: f64,
+    radial_proxy: Option<Collider>,
+    can_lift_og0: bool,
+    can_kd_og0: bool,
+    pose_idx: Option<u8>,
+    low: Vec3,
+    high: Vec3,
+    root: Vec3,
+    anchor: Vec3,
+    center: [f32; 3],
+}
+
+#[wfsim_gas_macro::metered]
+impl Body {
+    fn distance(&self, point: Vec3) -> f64 {
+        self.proxies.iter()
+            .filter(|p| p.proxy.ray_enabled)
+            .map(|p| p.collider.distance(point))
+            .fold(f64::INFINITY, f64::min)
+    }
+
+    fn radial_distance(&self, point: Vec3) -> f64 {
+        self.radial_proxy.as_ref().map_or_else(|| self.distance(point), |proxy| proxy.distance(point))
+    }
+}
+
+#[derive(Debug, Clone)]
+struct Prepared {
+    proxy: Proxy,
+    collider: Collider,
+    center: Vec3,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct WaveSweep {
+    resize: crate::model::WaveResize,
+    inv_speed: f64,
+    right: Vec3,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Ray {
+    origin: Vec3,
+    direction: Vec3,
+    maximum: f64,
+    width: f64,
+    base_width: f64,
+    wave: Option<WaveSweep>,
+}
+
+#[derive(Debug, Clone)]
+struct BoundsNode {
+    low: Vec3,
+    high: Vec3,
+    body: Option<usize>,
+    escape: usize,
+}
+
+#[wfsim_gas_macro::metered]
+impl BoundsNode {
+    fn build(bodies: &[Body]) -> Vec<Self> {
+        // Keep the direct scan for scenes too small to amortize the tree.
+        if bodies.len() < 8 || bodies.iter().any(|body| {
+            !(0..3).all(|i| body.low.0[i].is_finite() && body.high.0[i].is_finite()
+                && body.low.0[i] <= body.high.0[i])
+        }) {
+            return Vec::new();
+        }
+        let mut indices = (0..bodies.len()).collect::<Vec<_>>();
+        let mut nodes = Vec::with_capacity(bodies.len() * 2 - 1);
+        Self::append(&mut nodes, &mut indices, bodies);
+        nodes
+    }
+
+    // Depth-first layout skips a rejected subtree with a single index.
+    fn append(nodes: &mut Vec<Self>, indices: &mut [usize], bodies: &[Body]) {
+        let (mut low, mut high) = (bodies[indices[0]].low, bodies[indices[0]].high);
+        for &index in &indices[1..] {
+            for axis in 0..3 {
+                low.0[axis] = low.0[axis].min(bodies[index].low.0[axis]);
+                high.0[axis] = high.0[axis].max(bodies[index].high.0[axis]);
+            }
+        }
+        let node = nodes.len();
+        let body = (indices.len() == 1).then_some(indices[0]);
+        nodes.push(Self { low, high, body, escape: node + 1 });
+        if body.is_none() {
+            let span = high.minus(low);
+            let axis = (0..3).max_by(|&a, &b| span.0[a].total_cmp(&span.0[b])).unwrap();
+            indices.sort_unstable_by(|&a, &b| {
+                let center = |i: usize| bodies[i].low.0[axis] * 0.5 + bodies[i].high.0[axis] * 0.5;
+                center(a).total_cmp(&center(b)).then(a.cmp(&b))
+            });
+            let (left, right) = indices.split_at_mut(indices.len() / 2);
+            Self::append(nodes, left, bodies);
+            Self::append(nodes, right, bodies);
+            nodes[node].escape = nodes.len();
+        }
+    }
+}
+
+#[wfsim_gas_macro::metered]
+impl Ray {
+    fn plain(origin: Vec3, direction: Vec3, maximum: f64, width: f64) -> Self {
+        Self { origin, direction, maximum, width, base_width: width, wave: None }
+    }
+
+    fn with_wave(
+        origin: Vec3,
+        direction: Vec3,
+        maximum: f64,
+        base_width: f64,
+        wave: Option<(crate::model::WaveResize, f64)>,
+    ) -> Self {
+        let Some((resize, speed)) = wave.filter(|&(_, v)| v.is_finite() && v > 0.) else {
+            return Self::plain(origin, direction, maximum, base_width);
+        };
+        let max_wave = f64::from(
+            resize.initial_radius_m.max(resize.final_radius_m)
+                + 0.5 * resize.initial_height_m.max(resize.final_height_m),
+        );
+        let right = Vec3([-direction.0[2], 0., direction.0[0]])
+            .normalized()
+            .unwrap_or(Vec3([1., 0., 0.]));
+        Self {
+            origin,
+            direction,
+            maximum,
+            width: base_width.max(max_wave),
+            base_width,
+            wave: Some(WaveSweep { resize, inv_speed: 1. / speed, right }),
+        }
+    }
+}
+#[derive(Debug, Clone)]
+struct Collider {
+    shape: Shape,
+    inverse: Affine,
+    scale: f64,
+    low: Vec3,
+    high: Vec3,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct BodyHit {
+    body: usize,
+    proxy: usize,
+    part: u8,
+    enter: f64,
+    exit: f64,
+}
+
+#[wfsim_gas_macro::metered]
+impl BodyHit {
+    fn cmp_entry(&self, other: &Self) -> std::cmp::Ordering {
+        self.enter.total_cmp(&other.enter).then(self.body.cmp(&other.body))
+    }
+}
+
+#[derive(Debug, Clone, Copy, serde::Serialize)]
+pub struct Impact {
+    pub body: usize,
+    pub proxy: usize,
+    pub part: u8,
+    pub point: Vec3,
+    pub exit: Vec3,
+    pub seconds: f64,
+    pub travel: f64,
+    pub material: f64,
+    pub remaining: f32,
+    pub radial: bool,
+    pub radial_distance: f64,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct Flight {
+    pub muzzle: Vec3,
+    pub camera: Vec3,
+    pub basis_origin: Vec3,
+    pub head_anchor: Vec3,
+    pub aim_target: Vec3,
+    pub direction: Vec3,
+    pub steering_target: Option<usize>,
+    pub impacts: Vec<Impact>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub blast_center: Option<Vec3>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub radial_impacts: Vec<Impact>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub beam_endpoint: Option<Vec3>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub beam_contacts: Vec<BeamContact>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub entity: Option<&'static str>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub redirects: Vec<Impact>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub bends: Vec<SurfaceBend>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub detonations: Vec<DetonationTrace>,
+    #[serde(skip)]
+    pub(crate) stopped_at: Option<Vec3>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fire_origin: Option<FireOrigin>,
+}
+
+#[derive(Debug, Clone, Copy, serde::Serialize)]
+pub struct SurfaceBend {
+    pub point: Vec3,
+    pub normal: Vec3,
+    pub direction: Vec3,
+    pub travel: f64,
+}
+
+#[derive(Debug, Clone, Copy, serde::Serialize)]
+pub struct DetonationTrace {
+    pub point: Vec3,
+    pub seconds: f64,
+    pub travel: f64,
+    pub body: Option<usize>,
+    pub expired: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BeamContactKind {
+    Radius,
+    Acquired,
+    Chain,
+    Tendril,
+}
+
+#[derive(Debug, Clone, Copy, serde::Serialize)]
+pub struct BeamContact {
+    pub kind: BeamContactKind,
+    pub from: Vec3,
+    pub impact: Impact,
+    pub share: f64,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct FlightTrace {
+    pub time: f64,
+    pub shot: Option<u32>,
+    pub round: u32,
+    pub flight: Flight,
+}
+
+#[wfsim_gas_macro::metered]
+fn controller_radius(c: crate::model::Controller) -> f32 {
+    c.radius.max(0.0025) * c.scale
+}
+
+#[wfsim_gas_macro::metered]
+fn uniform_scale(m: Affine) -> Result<f64, String> {
+    if !m.0.iter().all(|v| v.is_finite()) {
+        return Err("nonfinite scene transform".into());
+    }
+    let axes = [Vec3([1., 0., 0.]), Vec3([0., 1., 0.]), Vec3([0., 0., 1.])].map(|v| m.direction(v));
+    let scale = axes[0].length();
+    if scale <= 0.
+        || axes
+            .iter()
+            .any(|v| (v.length() / scale - 1.).abs() > 0.0001)
+        || [(0, 1), (0, 2), (1, 2)]
+            .iter()
+            .any(|&(a, b)| axes[a].dot(axes[b]).abs() > scale * scale * 0.0001)
+    {
+        return Err("scene_3d requires rigid transforms with uniform positive scale".into());
+    }
+    Ok(scale)
+}
+
+#[wfsim_gas_macro::metered]
+fn controller_segment(root: Vec3, c: crate::model::Controller) -> (f64, f64) {
+    let radius = controller_radius(c);
+    let inner = (c.height - 2. * c.radius.max(0.0025)).max(0.01) * c.scale;
+    let low = root.0[1] + f64::from(radius + c.skin);
+    (low, low + f64::from(inner))
+}
+
+#[wfsim_gas_macro::metered]
+impl Collider {
+    fn new(shape: Shape, world: Affine) -> Result<Self, String> {
+        let scale = uniform_scale(world)?;
+        let inverse = world.inverse().ok_or("singular model transform")?;
+        let (low, high) = match shape {
+            Shape::Box { half_extents } => {
+                if !half_extents.iter().all(|&h| h.is_finite() && h > 0.) {
+                    return Err("invalid proxy dimensions".into());
+                }
+                let (mut low, mut high) = (Vec3([f64::INFINITY; 3]), Vec3([f64::NEG_INFINITY; 3]));
+                for sx in [-1., 1.] {
+                    for sy in [-1., 1.] {
+                        for sz in [-1., 1.] {
+                            let corner = world.point(Vec3([
+                                sx * half_extents[0],
+                                sy * half_extents[1],
+                                sz * half_extents[2],
+                            ]));
+                            for i in 0..3 {
+                                low.0[i] = low.0[i].min(corner.0[i]);
+                                high.0[i] = high.0[i].max(corner.0[i]);
+                            }
+                        }
+                    }
+                }
+                (low, high)
+            }
+            _ => {
+                let (radius, half) = shape.radius_and_half_height();
+                if !radius.is_finite() || !half.is_finite() || radius <= 0. || half < 0. {
+                    return Err("invalid proxy dimensions".into());
+                }
+                let [a, b] = [-half, half].map(|y| world.point(Vec3([0., y, 0.])));
+                let low = Vec3(std::array::from_fn(|i| a.0[i].min(b.0[i]) - radius * scale));
+                let high = Vec3(std::array::from_fn(|i| a.0[i].max(b.0[i]) + radius * scale));
+                (low, high)
+            }
+        };
+        Ok(Self { shape, inverse, scale, low, high })
+    }
+
+    fn distance(&self, point: Vec3) -> f64 {
+        let Vec3([x, y, z]) = self.inverse.point(point);
+        match self.shape {
+            Shape::Box { half_extents: [hx, hy, hz] } => {
+                let offset = Vec3([x - x.clamp(-hx, hx), y - y.clamp(-hy, hy), z - z.clamp(-hz, hz)]);
+                offset.length() * self.scale
+            }
+            _ => {
+                let (radius, half) = self.shape.radius_and_half_height();
+                let offset = Vec3([x, y - y.clamp(-half, half), z]);
+                (offset.length() - radius).max(0.) * self.scale
+            }
+        }
+    }
+}
+
+#[wfsim_gas_macro::metered]
+impl Scene {
+    fn melee_reach(input: &Scene3d, root: Vec3, bodies: &[Body], aim: Option<FloorAim>) -> Vec<(usize, f64, bool)> {
+        let (bottom, top) = controller_segment(root, input.player.controller);
+        let player_radius = f64::from(controller_radius(input.player.controller));
+        let aim_point = aim.map_or(bodies[0].root, |aim| {
+            aim.at.map_or(bodies[aim.actor].root, |at| Vec3([at.x, root.0[1], at.y]))
+        });
+        let aim = aim_point.minus(root);
+        let forward = Vec3([aim.0[0], 0., aim.0[2]]).normalized();
+        let cone = libm::cos((crate::rules::space::MELEE_ARC_DEG * 0.5).to_radians());
+        let mut reach: Vec<_> = bodies.iter().zip(&input.enemies).enumerate().map(|(index, (body, model))| {
+            let delta = body.root.minus(root);
+            let horizontal = Vec3([delta.0[0], 0., delta.0[2]]);
+            let (other_bottom, other_top) = controller_segment(body.root, model.controller);
+            let dy = (bottom - other_top).max(other_bottom - top).max(0.);
+            let gap = (libm::sqrt(horizontal.dot(horizontal) + dy * dy)
+                - player_radius - f64::from(controller_radius(model.controller))).max(0.);
+            let in_arc = forward.is_none_or(|f| {
+                crate::rules::space::within(horizontal.length() * cone, horizontal.dot(f))
+            });
+            (index, gap, in_arc)
+        }).collect();
+        reach[1..].sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
+        reach
+    }
+
+    pub(crate) fn aimed_melee_gap(&self) -> f64 {
+        self.melee_gap[0].1
+    }
+
+    pub(crate) fn melee_contacts(&self, reach: f64, all_around: bool) -> Vec<usize> {
+        std::iter::once(0)
+            .chain(self.melee_gap[1..].iter().take_while(|(_, gap, _)| crate::rules::space::within(*gap, reach))
+                .filter(|(_, _, in_arc)| all_around || *in_arc)
+                .map(|(index, _, _)| *index))
+            .collect()
+    }
+
+    pub(crate) fn nearest_melee_target(&self, reach: f64) -> Option<(usize, f64)> {
+        let (aimed, gap, _) = self.melee_gap[0];
+        let (index, distance, _) = self.melee_gap.get(1).copied()
+            .filter(|&(_, distance, _)| distance < gap)
+            .unwrap_or((aimed, gap, true));
+        (distance <= reach).then_some((index, distance))
+    }
+
+    pub(crate) fn melee_blast_distance(&self, at: crate::rules::space::Detonation, body: usize) -> f64 {
+        let world = self.input.player.world.0;
+        if at.height_m == 0. && at.at.x == world[3] && at.at.y == world[11] {
+            return self.slam_distance[body];
+        }
+        let origin = Vec3([at.at.x, world[7] + at.height_m, at.at.y]);
+        self.distance_to_radial_body(origin, body)
+    }
+
+    pub fn input(&self) -> &Scene3d {
+        &self.input
+    }
+    pub fn muzzle(&self) -> Vec3 {
+        self.muzzle
+    }
+    pub fn camera(&self) -> Vec3 {
+        self.camera
+    }
+    pub fn new(input: Scene3d, count: usize) -> Result<Self, String> {
+        Self::prepare(input, count, false, None)
+    }
+
+    /// Standing target drills hold the unobstructed head proxy center.
+    pub fn new_standing(input: Scene3d, count: usize) -> Result<Self, String> {
+        Self::prepare(input, count, true, None)
+    }
+
+    pub fn new_standing_aimed(input: Scene3d, count: usize, aim: Option<FloorAim>) -> Result<Self, String> {
+        Self::prepare(input, count, true, aim)
+    }
+
+    fn prepare(mut input: Scene3d, count: usize, head_center: bool, aim: Option<FloorAim>) -> Result<Self, String> {
+        if input.enemies.len() != count || count == 0 || count > 361 {
+            return Err("scene_3d needs one model per arena enemy (maximum 361)".into());
+        }
+        if !(0.001..=0.1).contains(&input.frame_seconds)
+            || !(0.01..=10.0).contains(&input.maximum_flight_seconds)
+        {
+            return Err("scene_3d frame/flight duration is out of bounds".into());
+        }
+        if input.guided_updates.len() > 10_000 {
+            return Err("scene_3d supports up to 10,000 supplied projectile updates".into());
+        }
+        if input.player.bones.is_empty()
+            || input.player.bones.len() > 4096
+            || !input.reference_point.0.iter().all(|v| v.is_finite())
+        {
+            return Err("scene_3d needs finite reference state and 1..4096 player bones".into());
+        }
+        for m in std::iter::once(&input.player.world)
+            .chain(input.player.bones.iter())
+            .chain([&input.player.muzzle.local, &input.camera.local])
+        {
+            uniform_scale(*m)?;
+        }
+        for (world, c) in std::iter::once((input.player.world, input.player.controller))
+            .chain(input.enemies.iter().map(|e| (e.world, e.controller)))
+        {
+            let scale = uniform_scale(world)?;
+            if (scale / f64::from(c.scale) - 1.).abs() > 0.0001 {
+                return Err("controller and avatar world scale must agree".into());
+            }
+        }
+        for c in std::iter::once(input.player.controller)
+            .chain(input.enemies.iter().map(|b| b.controller))
+        {
+            if ![c.height, c.radius, c.skin, c.scale]
+                .iter()
+                .all(|v| v.is_finite())
+                || c.height <= 0.
+                || c.radius <= 0.
+                || c.skin < 0.
+                || c.scale <= 0.
+            {
+                return Err("invalid scene_3d controller dimensions".into());
+            }
+        }
+        let root = input.player.world.point(Vec3([0.; 3]));
+        if !matches!(input.placement, Placement::Supplied) {
+            let old = input.enemies[0].world.point(Vec3([0.; 3]));
+            for world in [input.player.world, input.enemies[0].world] {
+                let up = world
+                    .direction(Vec3([0., 1., 0.]))
+                    .normalized()
+                    .ok_or("invalid controller up")?;
+                if up.minus(Vec3([0., 1., 0.])).length() > 0.0001 {
+                    return Err("automatic placement requires upright controllers".into());
+                }
+            }
+            if matches!(input.placement, Placement::Contact) {
+                if (old.0[1] - root.0[1]).abs() > 1e-6 {
+                    return Err("contact/distance placement currently requires upright controllers on one floor".into());
+                }
+                let a = controller_segment(root, input.player.controller);
+                let b = controller_segment(old, input.enemies[0].controller);
+                if a.0.max(b.0) > a.1.min(b.1) {
+                    return Err(
+                        "automatic contact requires overlapping controller inner segments".into(),
+                    );
+                }
+            }
+            let distance = match input.placement {
+                Placement::Contact => f64::from(
+                    (controller_radius(input.player.controller)
+                        + controller_radius(input.enemies[0].controller))
+                        + input.player.controller.skin,
+                ),
+                Placement::CenterDistance { distance } if distance.is_finite() && distance > 0. => {
+                    distance
+                }
+                _ => return Err("invalid center distance".into()),
+            };
+            let delta = old.minus(root);
+            let horizontal = Vec3([delta.0[0], 0., delta.0[2]])
+                .normalized()
+                .ok_or("placement needs a facing direction")?;
+            let floor_root = Vec3([root.0[0], old.0[1], root.0[2]]);
+            let at = floor_root.along(horizontal, distance);
+            let shift = at.minus(old);
+            for body in &mut input.enemies {
+                for i in 0..3 {
+                    body.world.0[i * 4 + 3] += shift.0[i];
+                }
+            }
+        }
+        let mount = |m: &crate::model::Mount| -> Result<Affine, String> {
+            let bone = input
+                .player
+                .bones
+                .get(m.bone)
+                .ok_or("player mount bone is missing")?;
+            Ok(input.player.world.compose(*bone).compose(m.local))
+        };
+        let muzzle = mount(&input.player.muzzle)?.point(Vec3([0.; 3]));
+        let camera = mount(&input.camera)?;
+        let equipped_fire = input.player.equipped_fire.as_ref()
+            .map(|equipment| attachment::PreparedFire::new(equipment, mount))
+            .transpose()?;
+        let player_radius_m = f64::from(controller_radius(input.player.controller));
+        let player_skin_m = f64::from(input.player.controller.skin);
+        let mut bodies = Vec::new();
+        for body in &input.enemies {
+            if !body
+                .candidate_anchor
+                .0
+                .iter()
+                .chain(&body.steering_center.0)
+                .all(|v| v.is_finite())
+            {
+                return Err("nonfinite scene target state".into());
+            }
+            if body.proxies.is_empty() || body.proxies.len() > 128 {
+                return Err("scene body needs 1..128 posed proxies".into());
+            }
+            let (mut low, mut high) = (Vec3([f64::INFINITY; 3]), Vec3([f64::NEG_INFINITY; 3]));
+            let mut proxies = Vec::new();
+            let mut melee_proxies = Vec::with_capacity(body.proxies.len());
+            for source in &body.proxies {
+                let mut proxy = source.clone();
+                proxy.world = body.world.compose(source.world);
+                let collider = Collider::new(proxy.shape, proxy.world)?;
+                for i in 0..3 {
+                    low.0[i] = low.0[i].min(collider.low.0[i]);
+                    high.0[i] = high.0[i].max(collider.high.0[i]);
+                }
+                let (seg_a, seg_b, world_radius) = match proxy.shape {
+                    Shape::Box { half_extents: [hx, hy, hz] } => (
+                        proxy.world.point(Vec3([0., -hy, 0.])),
+                        proxy.world.point(Vec3([0., hy, 0.])),
+                        crate::rules::math::Portable::hypot_portable(hx, hz) * collider.scale,
+                    ),
+                    _ => {
+                        let (r, half) = proxy.shape.radius_and_half_height();
+                        (
+                            proxy.world.point(Vec3([0., -half, 0.])),
+                            proxy.world.point(Vec3([0., half, 0.])),
+                            r * collider.scale,
+                        )
+                    }
+                };
+                melee_proxies.push(crate::rules::geometry::EnemyProxyShape {
+                    cache_index: proxy.cache_index,
+                    part: proxy.part,
+                    shape: proxy.shape,
+                    inv_world: collider.inverse,
+                    seg_a,
+                    seg_b,
+                    world_radius,
+                    ray_enabled: proxy.ray_enabled,
+                });
+                let center = proxy.world.point(Vec3([0.; 3]));
+                proxies.push(Prepared { proxy, collider, center });
+            }
+            let radial_proxy = body.radial_proxy.map(|p| {
+                Collider::new(p.shape, body.world.compose(p.local))
+            }).transpose()?;
+            let melee_contact_r = player_radius_m
+                + f64::from(controller_radius(body.controller))
+                + player_skin_m;
+            let erules = body
+                .enemy_id
+                .as_deref()
+                .and_then(crate::data::unified_3d::enemy_rules);
+            let can_lift_og0 = erules.map_or(true, |r| r.lift_og0);
+            let can_kd_og0 = erules.map_or(true, |r| r.kd_og0);
+            let pose_idx = erules.and_then(|r| r.pose_idx);
+            bodies.push(Body {
+                world: body.world,
+                proxies,
+                melee_proxies,
+                melee_contact_r,
+                radial_proxy,
+                can_lift_og0,
+                can_kd_og0,
+                pose_idx,
+                low,
+                high,
+                root: body.world.point(Vec3([0.; 3])),
+                anchor: body.world.point(body.candidate_anchor),
+                center: body.world.point(body.steering_center).0.map(|v| v as f32),
+            });
+        }
+        for i in [input.head_proxy, input.body_proxy] {
+            if !bodies[0].proxies.iter().any(|p| p.proxy.cache_index == i) {
+                return Err("aimed model is missing the selected aim proxy".into());
+            }
+        }
+        if input.preselected_target.is_some_and(|i| i >= count) {
+            return Err("launch target is outside scene".into());
+        }
+        if let Some(aim) = aim {
+            if aim.at.is_some_and(|at| !at.x.is_finite() || !at.y.is_finite())
+                || bodies.get(aim.actor).is_none_or(|body| {
+                    [aim.head_proxy, aim.body_proxy].iter().any(|index| {
+                        !body.proxies.iter().any(|p| p.proxy.cache_index == *index)
+                    })
+                })
+            {
+                return Err("invalid floor aim or missing aim proxy".into());
+            }
+        }
+        let bounds = BoundsNode::build(&bodies);
+        let soa = SceneSoA::build(&bodies);
+        let (reticles, avatar_up) = Self::prepare_reticles(&input, camera, &bodies, &bounds, Some(&soa), head_center, aim);
+        let melee_gap = Self::melee_reach(&input, root, &bodies, aim);
+        let slam_distance = bodies.iter().map(|body| body.radial_distance(root)).collect();
+        let aim_pt = aim.map_or(bodies[0].root, |a| {
+            a.at.map_or(bodies[a.actor].root, |at| Vec3([at.x, root.0[1], at.y]))
+        });
+        let player_heading_xz = Vec3([aim_pt.0[0] - root.0[0], 0., aim_pt.0[2] - root.0[2]])
+            .normalized()
+            .map_or_else(
+                || {
+                    let fwd = input.player.world.direction(Vec3([0., 0., 1.]));
+                    Vec3([fwd.0[0], 0., fwd.0[2]])
+                        .normalized()
+                        .map_or((0., 1.), |v| (v.0[0], v.0[2]))
+                },
+                |v| (v.0[0], v.0[2]),
+            );
+        let player_scale = f64::from(input.player.controller.scale);
+        Ok(Self {
+            input,
+            reference_fallback: false,
+            weakpoint_aim: None,
+            miss_chance: 0.,
+            muzzle,
+            camera: camera.point(Vec3([0.; 3])),
+            avatar_up,
+            reticles,
+            bodies,
+            bounds,
+            soa,
+            melee_gap,
+            slam_distance,
+            equipped_fire,
+            player_origin: root,
+            player_heading_xz,
+            player_scale,
+            aim_regime_default: 0,
+            aim_regime_by_form: std::collections::BTreeMap::new(),
+        })
+    }
+
+    pub fn using_reference_fallback(&self) -> bool {
+        self.reference_fallback
+    }
+
+    pub fn with_reference_fallback(mut self) -> Self {
+        self.reference_fallback = true;
+        self
+    }
+
+    pub fn with_aim_regimes(
+        mut self,
+        default_regime: u8,
+        by_form: std::collections::BTreeMap<String, u8>,
+    ) -> Self {
+        self.aim_regime_default = default_regime;
+        self.aim_regime_by_form = by_form;
+        self
+    }
+
+    pub fn active_aim_regime(&self, form_id: Option<&str>) -> u8 {
+        form_id
+            .and_then(|f| self.aim_regime_by_form.get(f).copied())
+            .unwrap_or(self.aim_regime_default)
+    }
+
+    pub fn reference_wielder(&self) -> Self {
+        let mut scene = self.clone();
+        scene.input.player.equipped_fire = None;
+        scene.equipped_fire = None;
+        scene
+    }
+
+    pub fn with_shooting_policy(mut self, weakpoint_aim: Option<f64>, miss_chance: f64) -> Self {
+        self.weakpoint_aim = weakpoint_aim;
+        self.miss_chance = miss_chance;
+        self
+    }
+
+    pub fn root(&self, index: usize) -> Vec3 {
+        self.bodies[index].root
+    }
+
+    /// Three-dimensional world AABB midpoint (`Entity::GetCenter`), used by
+    /// corpse-explosion upgrades (`Acid Shells`, `Thermagnetic Shells`, `Vulcan Blitz`, `Combustion Beam`).
+    pub fn body_aabb_center(&self, index: usize) -> Vec3 {
+        let b = &self.bodies[index];
+        Vec3([
+            0.5 * (b.low.0[0] + b.high.0[0]),
+            0.5 * (b.low.0[1] + b.high.0[1]),
+            0.5 * (b.low.0[2] + b.high.0[2]),
+        ])
+    }
+
+    /// Live 3D radial status origin on `index` for `part` (`0 = TORSO`, `1 = HEAD`, `6 = ANY_PART` AABB center).
+    pub fn body_part_origin(&self, index: usize, part: u8) -> Vec3 {
+        if part >= 6 {
+            return self.body_aabb_center(index);
+        }
+        let b = &self.bodies[index];
+        b.proxies
+            .iter()
+            .find(|p| p.proxy.ray_enabled && p.proxy.part == part)
+            .map_or_else(|| self.body_aabb_center(index), |p| p.center)
+    }
+
+    pub fn body_count(&self) -> usize {
+        self.bodies.len()
+    }
+
+    pub fn player_origin(&self) -> Vec3 {
+        self.player_origin
+    }
+
+    #[cfg(test)]
+    fn intersect_body(body: &Body, index: usize, ray: Ray) -> Option<BodyHit> {
+        let zero_dir = std::array::from_fn(|i| ray.direction.0[i].abs() < 1e-15);
+        let inv_dir = std::array::from_fn(|i| if zero_dir[i] { 0.0 } else { 1.0 / ray.direction.0[i] });
+        Self::intersect_body_fast(
+            body,
+            index,
+            ray,
+            inv_dir,
+            zero_dir,
+            None,
+            [f32::NEG_INFINITY; 3],
+            [f32::INFINITY; 3],
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn intersect_body_fast(
+        body: &Body,
+        index: usize,
+        ray: Ray,
+        inv_dir: [f64; 3],
+        zero_dir: [bool; 3],
+        soa: Option<&SceneSoA>,
+        seg_min: [f32; 3],
+        seg_max: [f32; 3],
+    ) -> Option<BodyHit> {
+        let mut enter_slab = 0.0_f64;
+        let mut exit_slab = ray.maximum;
+        for i in 0..3 {
+            if zero_dir[i] {
+                if ray.origin.0[i] < body.low.0[i] - ray.width || ray.origin.0[i] > body.high.0[i] + ray.width {
+                    return None;
+                }
+            } else {
+                let a = (body.low.0[i] - ray.width - ray.origin.0[i]) * inv_dir[i];
+                let b = (body.high.0[i] + ray.width - ray.origin.0[i]) * inv_dir[i];
+                enter_slab = enter_slab.max(a.min(b));
+                exit_slab = exit_slab.min(a.max(b));
+                if enter_slab > exit_slab {
+                    return None;
+                }
+            }
+        }
+        let pbase = soa.map(|s| s.body_proxy_base[index] as usize);
+        let check_pbox = ray.width >= 0.0 && seg_min[0].is_finite() && seg_max[0].is_finite();
+        let (radius, half_span, right) = if let Some(w) = ray.wave {
+            let along = body.root.minus(ray.origin).dot(ray.direction).clamp(0., ray.maximum);
+            let (r, span) = crate::rules::geometry::ballistics::wave_dimensions(
+                w.resize,
+                (along * w.inv_speed) as f32,
+                1.0,
+            );
+            (ray.base_width.max(f64::from(r)), 0.5 * f64::from(span), w.right)
+        } else {
+            (ray.width, 0., Vec3([1., 0., 0.]))
+        };
+        let (mut enter, mut exit, mut proxy, mut part) = (f64::INFINITY, 0.0_f64, 0, 0);
+        for (slot, p) in body.proxies.iter().enumerate() {
+            if !p.proxy.ray_enabled {
+                continue;
+            }
+            if check_pbox {
+                if let (Some(s), Some(base)) = (soa, pbase) {
+                    let pi = base + slot;
+                    if seg_max[0] < s.proxy_min_x[pi]
+                        || seg_min[0] > s.proxy_max_x[pi]
+                        || seg_max[1] < s.proxy_min_y[pi]
+                        || seg_min[1] > s.proxy_max_y[pi]
+                        || seg_max[2] < s.proxy_min_z[pi]
+                        || seg_min[2] > s.proxy_max_z[pi]
+                    {
+                        continue;
+                    }
+                }
+            }
+            let origin = if half_span > 1e-6 {
+                let (u_min, u_max) = match p.proxy.shape {
+                    Shape::Capsule { height, .. } if height > 0. => {
+                        let a = p.proxy.world.point(Vec3([0., -0.5 * height, 0.])).minus(ray.origin).dot(right);
+                        let b = p.proxy.world.point(Vec3([0., 0.5 * height, 0.])).minus(ray.origin).dot(right);
+                        (a.min(b), a.max(b))
+                    }
+                    _ => {
+                        let u = p.center.minus(ray.origin).dot(right);
+                        (u, u)
+                    }
+                };
+                let lo = u_min.max(-half_span);
+                let hi = u_max.min(half_span);
+                let lateral = if lo <= hi {
+                    0.5 * (lo + hi)
+                } else if u_max < -half_span {
+                    -half_span
+                } else {
+                    half_span
+                };
+                ray.origin.along(right, lateral)
+            } else {
+                ray.origin
+            };
+            let expansion = radius / p.collider.scale;
+            let shape = match p.proxy.shape {
+                Shape::Sphere { radius } => Shape::Sphere { radius: radius + expansion },
+                Shape::Capsule { radius, height } => Shape::Capsule { radius: radius + expansion, height },
+                Shape::Box { half_extents } => Shape::Box { half_extents: half_extents.map(|h| h + expansion) },
+            };
+            if let Some((a, b)) =
+                shape.interval(p.collider.inverse.point(origin), p.collider.inverse.direction(ray.direction))
+            {
+                if a < enter {
+                    enter = a;
+                    proxy = slot;
+                    part = p.proxy.part;
+                }
+                exit = exit.max(b);
+            }
+        }
+        (enter < ray.maximum).then_some(BodyHit { body: index, proxy, part, enter, exit })
+    }
+
+    fn visit_hits(
+        bodies: &[Body],
+        bounds: &[BoundsNode],
+        soa: Option<&SceneSoA>,
+        ray: Ray,
+        accepts: impl Fn(usize) -> bool,
+        mut hit: impl FnMut(BodyHit),
+    ) {
+        let zero_dir = std::array::from_fn(|i| ray.direction.0[i].abs() < 1e-15);
+        let inv_dir = std::array::from_fn(|i| if zero_dir[i] { 0.0 } else { 1.0 / ray.direction.0[i] });
+        let bounded_seg = ray.width >= 0.0 && ray.maximum.is_finite() && ray.maximum <= 1.0e6;
+        let (seg_min, seg_max) = if bounded_seg {
+            let end = ray.origin.along(ray.direction, ray.maximum.max(0.0));
+            let w = ray.width.max(0.0);
+            (
+                std::array::from_fn(|i| pad_down_4ulp(ray.origin.0[i].min(end.0[i]) - w)),
+                std::array::from_fn(|i| pad_up_4ulp(ray.origin.0[i].max(end.0[i]) + w)),
+            )
+        } else {
+            ([f32::NEG_INFINITY; 3], [f32::INFINITY; 3])
+        };
+
+        if bounded_seg {
+            if let Some(s) = soa {
+                if seg_max[0] < s.scene_low[0]
+                    || seg_min[0] > s.scene_high[0]
+                    || seg_max[1] < s.scene_low[1]
+                    || seg_min[1] > s.scene_high[1]
+                    || seg_max[2] < s.scene_low[2]
+                    || seg_min[2] > s.scene_high[2]
+                {
+                    return;
+                }
+            }
+        }
+
+        let mut body = |index: usize| {
+            if !accepts(index) {
+                return;
+            }
+            if let Some(contact) = Self::intersect_body_fast(
+                &bodies[index], index, ray, inv_dir, zero_dir, soa, seg_min, seg_max,
+            ) {
+                hit(contact);
+            }
+        };
+
+        // Contiguous SoA scan for <= 64 actors (covers 1-body, 5x5=25-body and squad formations with zero tree pointer chases).
+        if let Some(s) = soa.filter(|_| bounded_seg && bodies.len() <= 64) {
+            for i in 0..bodies.len() {
+                if seg_max[0] < s.actor_min_x[i]
+                    || seg_min[0] > s.actor_max_x[i]
+                    || seg_max[1] < s.actor_min_y[i]
+                    || seg_min[1] > s.actor_max_y[i]
+                    || seg_max[2] < s.actor_min_z[i]
+                    || seg_min[2] > s.actor_max_z[i]
+                {
+                    continue;
+                }
+                body(i);
+            }
+            return;
+        }
+
+        if bounds.is_empty() || ray.width < 0. {
+            for index in 0..bodies.len() {
+                body(index);
+            }
+            return;
+        }
+        let reaches_node = |low: Vec3, high: Vec3| -> bool {
+            let (mut enter, mut exit) = (0.0_f64, ray.maximum);
+            for i in 0..3 {
+                if zero_dir[i] {
+                    if ray.origin.0[i] < low.0[i] - ray.width || ray.origin.0[i] > high.0[i] + ray.width {
+                        return false;
+                    }
+                } else {
+                    let a = (low.0[i] - ray.width - ray.origin.0[i]) * inv_dir[i];
+                    let b = (high.0[i] + ray.width - ray.origin.0[i]) * inv_dir[i];
+                    enter = enter.max(a.min(b));
+                    exit = exit.min(a.max(b));
+                    if enter > exit {
+                        return false;
+                    }
+                }
+            }
+            true
+        };
+        let mut index = 0;
+        while let Some(node) = bounds.get(index) {
+            if let Some(actor) = node.body {
+                body(actor);
+                index += 1;
+            } else if reaches_node(node.low, node.high) {
+                index += 1;
+            } else {
+                index = node.escape;
+            }
+        }
+    }
+
+    fn hits(bodies: &[Body], bounds: &[BoundsNode], soa: Option<&SceneSoA>, ray: Ray) -> Vec<BodyHit> {
+        let mut out = Vec::new();
+        Self::visit_hits(bodies, bounds, soa, ray, |_| true, |hit| out.push(hit));
+        out.sort_by(BodyHit::cmp_entry);
+        out
+    }
+
+    fn first_hit(
+        &self,
+        origin: Vec3,
+        direction: Vec3,
+        maximum: f64,
+        width: f64,
+        accepts: impl Fn(usize) -> bool,
+    ) -> Option<BodyHit> {
+        let ray = Ray::plain(origin, direction, maximum, width);
+        let mut best = None;
+        Self::visit_hits(&self.bodies, &self.bounds, Some(&self.soa), ray, accepts, |hit| {
+            if best.as_ref().is_none_or(|current| hit.cmp_entry(current).is_lt()) {
+                best = Some(hit);
+            }
+        });
+        best
+    }
+
+    // Poses and ordered camera intersections are fixed. Only actor eligibility
+    // and the head/body choice change when a round is fired.
+    fn prepare_reticles(
+        input: &Scene3d,
+        camera: Affine,
+        bodies: &[Body],
+        bounds: &[BoundsNode],
+        soa: Option<&SceneSoA>,
+        head_center: bool,
+        aim: Option<FloorAim>,
+    ) -> ([Reticle; 2], [f32; 4]) {
+        let axis = |transform: Affine, direction| {
+            transform
+                .direction(Vec3(direction))
+                .normalized()
+                .unwrap_or(Vec3(direction))
+                .0
+                .map(|v| v as f32)
+        };
+        let camera_forward = axis(camera, [0., 0., 1.]);
+        let avatar_forward = axis(input.player.world, [0., 0., 1.]);
+        let [x, y, z] = axis(input.player.world, [0., 1., 0.]);
+        let avatar_up = [x, y, z, 0.];
+        let camera = camera.point(Vec3([0.; 3]));
+        let solve = |target: Vec3| {
+            eye_aim(
+                camera.0.map(|v| v as f32),
+                camera_forward,
+                target.0.map(|v| v as f32),
+                input.reference_point.0.map(|v| v as f32),
+                avatar_forward,
+                avatar_up,
+            )
+        };
+        let reticles = [false, true].map(|head| {
+            let actor = aim.map_or(0, |aim| aim.actor);
+            let selected = if head {
+                aim.map_or(input.head_proxy, |aim| aim.head_proxy)
+            } else {
+                aim.map_or(input.body_proxy, |aim| aim.body_proxy)
+            };
+            let anchor = bodies[actor]
+                .proxies
+                .iter()
+                .find(|p| p.proxy.cache_index == selected)
+                .unwrap()
+                .center;
+            let anchor = aim.and_then(|aim| aim.at).map_or(anchor, |at| Vec3([at.x, anchor.0[1], at.y]));
+            let offset = anchor.minus(camera);
+            let direction = offset.normalized().unwrap_or(Vec3([0., 0., 1.]));
+            let ray = Ray::plain(camera, direction, offset.length() + 1e-6, 0.);
+            let hits = if aim.is_some() { Vec::new() } else { Self::hits(bodies, bounds, soa, ray) }
+                .into_iter()
+                .map(|hit| {
+                    let target = if head_center && head && hit.body == 0 && hit.part == 1 {
+                        anchor
+                    } else {
+                        camera.along(direction, hit.enter)
+                    };
+                    (hit.body, solve(target))
+                })
+                .collect();
+            Reticle { anchor, direction, hits, fallback: solve(anchor) }
+        });
+        (reticles, avatar_up)
+    }
+
+    pub fn distance_to_body(&self, point: Vec3, index: usize) -> f64 {
+        self.bodies[index].distance(point)
+    }
+
+    pub(crate) fn distance_to_radial_body(&self, point: Vec3, index: usize) -> f64 {
+        self.bodies[index].radial_distance(point)
+    }
+
+    pub(crate) fn contact_distance(
+        &self, start: Vec3, direction: Vec3, reach: f64, eligible: &[bool],
+    ) -> Option<f64> {
+        self.first_hit(start, direction, reach, 0., |i| eligible.get(i) == Some(&true))
+            .map(|hit| hit.enter)
+    }
+
+    pub(crate) fn contact_impact(
+        &self, start: Vec3, direction: Vec3, reach: f64, width: f64, eligible: &[bool],
+    ) -> Option<Impact> {
+        let hit = self.first_hit(start, direction, reach, width, |i| eligible.get(i) == Some(&true))?;
+        let point = start.along(direction, hit.enter);
+        let exit = start.along(direction, hit.exit);
+        Some(Impact {
+            body: hit.body, part: hit.part, proxy: self.bodies[hit.body].proxies[hit.proxy].proxy.cache_index,
+            point, exit, travel: hit.enter, material: exit.minus(point).length(),
+            seconds: 0., remaining: 0., radial: false, radial_distance: 0.,
+        })
+    }
+
+    pub(crate) fn target_anchor(&self, actor: usize, head: bool) -> Vec3 {
+        let center = self.beam_center(actor);
+        self.bodies[actor].proxies.iter()
+            .find(|p| p.proxy.ray_enabled && p.proxy.part == u8::from(head))
+            .map_or(center, |p| p.center)
+    }
+
+    /// Uniform random hitbox proxy center on `actor`, falling back to AABB midpoint.
+    pub(crate) fn random_part_anchor(&self, actor: usize, u: f64) -> Vec3 {
+        let body = &self.bodies[actor];
+        let count = body.proxies.iter().filter(|p| p.proxy.ray_enabled).count();
+        if count == 0 {
+            return Vec3([
+                0.5 * (body.low.0[0] + body.high.0[0]),
+                0.5 * (body.low.0[1] + body.high.0[1]),
+                0.5 * (body.low.0[2] + body.high.0[2]),
+            ]);
+        }
+        let pick = ((u.clamp(0.0, 1.0 - f64::EPSILON) * count as f64) as usize).min(count - 1);
+        body.proxies
+            .iter()
+            .filter(|p| p.proxy.ray_enabled)
+            .nth(pick)
+            .map_or_else(|| self.beam_center(actor), |p| p.center)
+    }
+
+    pub(crate) fn beam_center(&self, index: usize) -> Vec3 {
+        Vec3(self.bodies[index].center.map(f64::from))
+    }
+
+    /// Open-arena acquisition uses root reach and the reticle angle to the posed center.
+    pub(crate) fn beam_acquire(
+        &self, origin: Vec3, sight: Vec3, line: Vec3, cone_deg: f64, range: f64, eligible: &[bool],
+    ) -> Vec<Impact> {
+        let dot_limit = libm::cos(cone_deg.to_radians());
+        let player = self.input.player.world.point(Vec3([0.; 3]));
+        let mut candidates: Vec<_> = (0..self.bodies.len())
+            .filter(|&i| eligible.get(i) == Some(&true) && self.root(i).minus(player).length() <= range)
+            .filter_map(|i| {
+                let toward = self.beam_center(i).minus(sight).normalized()?;
+                let score = toward.dot(line);
+                (score >= dot_limit).then_some((score, i))
+            })
+            .collect();
+        candidates.sort_by(|a, b| b.0.total_cmp(&a.0));
+        candidates.into_iter().map(|(_, i)| self.beam_recipient(i, origin)).collect()
+    }
+
+    /// Indirect beams use a body attachment. Only the primary ray supplies a
+    /// weak-point hit. Use the posed center when no body attachment is tagged.
+    pub(crate) fn beam_recipient(&self, body: usize, from: Vec3) -> Impact {
+        let center = self.beam_center(body);
+        let proxy = self.bodies[body].proxies.iter()
+            .filter(|p| p.proxy.ray_enabled && p.proxy.part != 1)
+            .min_by(|a, b| a.center.minus(center).length().total_cmp(&b.center.minus(center).length()));
+        let point = proxy.map_or(center, |p| p.center);
+        Impact {
+            body, proxy: proxy.map_or(0, |p| p.proxy.cache_index), part: 0, point, exit: point,
+            seconds: 0., travel: point.minus(from).length(), material: 0., remaining: 0.,
+            radial: false, radial_distance: 0.,
+        }
+    }
+
+    /// The reload fan uses the modeled throw clock and reticle reach. Live
+    /// installed release pose and grenade gravity are separate inputs.
+    pub(crate) fn reload_throw(
+        &self, head: bool, yaw_deg: f64, eligible: &[bool],
+    ) -> (Flight, Vec3) {
+        let reticle = &self.reticles[usize::from(head)];
+        let aim = reticle.hits.iter()
+            .find(|(body, _)| eligible.get(*body) == Some(&true))
+            .map_or(&reticle.fallback, |(_, aim)| aim);
+        let target = Vec3(aim.target.map(f64::from));
+        let reach = target.minus(self.muzzle).length() + 1e-6;
+        let phase = if yaw_deg.is_sign_negative() { 0.5 } else { 0. };
+        let flight = self.trace(head, yaw_deg.abs(), phase, None, None, 0., false, false, 0., reach, eligible, None);
+        let line = flight.direction.normalized().unwrap_or(reticle.direction);
+        let endpoint = flight.stopped_at.unwrap_or_else(|| flight.muzzle.along(line, reach));
+        (flight, endpoint)
+    }
+
+    pub(crate) fn launch_flight(
+        &self,
+        head: bool,
+        deviation: f64,
+        phase: f64,
+        eligible: &[bool],
+        fire_origin: Option<FireOrigin>,
+    ) -> Flight {
+        self.launch_flight_with_regime(head, deviation, phase, eligible, fire_origin, self.aim_regime_default)
+    }
+
+    pub(crate) fn launch_flight_with_regime(
+        &self,
+        head: bool,
+        deviation: f64,
+        phase: f64,
+        eligible: &[bool],
+        fire_origin: Option<FireOrigin>,
+        regime: u8,
+    ) -> Flight {
+        let reticle = &self.reticles[usize::from(head)];
+        let aim = if self.weakpoint_aim.is_some() {
+            &reticle.fallback
+        } else {
+            reticle.hits.iter()
+                .find(|(body, _)| eligible.get(*body) == Some(&true))
+                .map_or(&reticle.fallback, |(_, aim)| aim)
+        };
+        let muzzle = fire_origin.map_or(self.muzzle, |fire| fire.position);
+        let basis_origin = Vec3([aim.basis[12], aim.basis[13], aim.basis[14]].map(f64::from));
+        let aim_target = Vec3(aim.target.map(f64::from));
+        let eye_forward = Vec3(std::array::from_fn(|i| f64::from(aim.basis[8 + i])));
+        let [x, y, z] = muzzle.0.map(|v| v as f32);
+        let to_target = aim_target.minus(Vec3([x, y, z].map(f64::from)));
+        let launch_basis = if regime == 1 {
+            // Regime 1 (`EyeBasedAimSource == 1 && AlwaysUseAimEndPoint == 0 && OverrideLaunchDir == 0`):
+            // Physical rays and projectiles launch from `B_basis` along `D_cam` (`0.0` parallax at contact),
+            // while `muzzle` retains `P_muzzle` (`[proj + 0xd0]`) for visual and close-contact AoE.
+            aim.basis
+        } else if to_target.dot(eye_forward) > 0.
+            && to_target.dot(to_target) > f64::from(f32::MIN_POSITIVE)
+        {
+            rotation::look_at(
+                [x, y, z, 1.],
+                [aim.target[0], aim.target[1], aim.target[2], 1.],
+                self.avatar_up,
+            )
+        } else {
+            aim.basis
+        };
+        let (s, c) = libm::sincos(deviation.to_radians());
+        let (sp, cp) = libm::sincos(phase * std::f64::consts::TAU);
+        let direction = Vec3(std::array::from_fn(|i| {
+            f64::from(launch_basis[8 + i]) * c
+                + f64::from(launch_basis[i]) * s * cp
+                + f64::from(launch_basis[4 + i]) * s * sp
+        }));
+        Flight {
+            muzzle,
+            camera: self.camera,
+            basis_origin,
+            head_anchor: reticle.anchor,
+            aim_target,
+            direction,
+            steering_target: self.input.preselected_target,
+            impacts: Vec::new(),
+            blast_center: None,
+            radial_impacts: Vec::new(),
+            beam_endpoint: None,
+            beam_contacts: Vec::new(),
+            entity: None,
+            redirects: Vec::new(),
+            bends: Vec::new(),
+            detonations: Vec::new(),
+            stopped_at: None,
+            fire_origin,
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn trace(
+        &self,
+        head: bool,
+        deviation: f64,
+        phase: f64,
+        speed: Option<f64>,
+        homing: Option<Homing>,
+        pierce: f64,
+        every_body: bool,
+        projectile_reverse_query: bool,
+        width: f64,
+        range: f64,
+        eligible: &[bool],
+        fire_origin: Option<FireOrigin>,
+    ) -> Flight {
+        self.trace_for_form(
+            None,
+            head,
+            deviation,
+            phase,
+            speed,
+            homing,
+            pierce,
+            every_body,
+            projectile_reverse_query,
+            width,
+            None,
+            range,
+            eligible,
+            fire_origin,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn trace_for_form(
+        &self,
+        form_id: Option<&str>,
+        head: bool,
+        deviation: f64,
+        phase: f64,
+        speed: Option<f64>,
+        homing: Option<Homing>,
+        pierce: f64,
+        every_body: bool,
+        projectile_reverse_query: bool,
+        width: f64,
+        wave_resize: Option<crate::model::WaveResize>,
+        range: f64,
+        eligible: &[bool],
+        fire_origin: Option<FireOrigin>,
+    ) -> Flight {
+        let regime = self.active_aim_regime(form_id);
+        let mut flight = self.launch_flight_with_regime(head, deviation, phase, eligible, fire_origin, regime);
+        let phys_origin = if regime == 1 { flight.basis_origin } else { flight.muzzle };
+        if let Some(homing) = homing {
+            self.trace_guided_ex(&mut flight, phys_origin, homing, speed, pierce, every_body, range, eligible, regime == 1);
+            return flight;
+        }
+
+        let maximum = pierce.max(0.) as f32;
+        let mut accumulated = 0.0_f32;
+        let max_distance = range.min(speed.unwrap_or(100_000.) * self.input.maximum_flight_seconds);
+        let line = flight.direction.normalized().unwrap_or(self.reticles[usize::from(head)].direction);
+        if projectile_reverse_query && !every_body && maximum.is_finite() && wave_resize.is_none() {
+            self.trace_kinematic_from(&mut flight, phys_origin, line, max_distance, width * 0.5, speed, maximum, eligible);
+            return flight;
+        }
+        let ray = Ray::with_wave(phys_origin, line, max_distance, width * 0.5, wave_resize.zip(speed));
+        for BodyHit { body, proxy, part, enter, exit } in Self::hits(&self.bodies, &self.bounds, Some(&self.soa), ray) {
+            if eligible.get(body) != Some(&true) {
+                continue;
+            }
+            let point = phys_origin.along(line, enter);
+            let end = phys_origin.along(line, exit);
+            let material = end.minus(point).length();
+            let seconds = speed.map_or(0., |v| enter / v);
+            let crossing = crate::rules::geometry::penetration::traverse(
+                point.0.map(|v| v as f32),
+                body as u64 + 1,
+                &[crate::rules::geometry::penetration::ReverseHit {
+                    reference: body as u64 + 1,
+                    point: end.0.map(|v| v as f32),
+                }],
+                crate::rules::geometry::penetration::Budget {
+                    maximum,
+                    accumulated,
+                    infinite: every_body,
+                },
+            );
+            accumulated = crossing.accumulated;
+            let remaining = (maximum - accumulated).max(0.);
+            flight.impacts.push(Impact {
+                body,
+                proxy: self.bodies[body].proxies[proxy].proxy.cache_index,
+                part,
+                point,
+                exit: end,
+                seconds,
+                travel: enter,
+                material,
+                remaining,
+                radial: false,
+                radial_distance: 0.,
+            });
+            if !crossing.continues {
+                flight.stopped_at = Some(point);
+                break;
+            }
+        }
+        flight
+    }
+
+    #[cfg(test)]
+    fn trace_guided(&self, flight: &mut Flight, homing: Homing, range: f64, eligible: &[bool]) {
+        let origin = flight.muzzle;
+        self.trace_guided_ex(flight, origin, homing, None, 0.0, false, range, eligible, false);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn trace_guided_ex(
+        &self,
+        flight: &mut Flight,
+        phys_origin: Vec3,
+        homing: Homing,
+        speed: Option<f64>,
+        pierce: f64,
+        every_body: bool,
+        range: f64,
+        eligible: &[bool],
+        muzzle_close_blast: bool,
+    ) {
+        let speed_ratio = match speed {
+            Some(s) if s.is_finite() && homing.maximum_speed > 0.0 => {
+                (s as f32) / homing.maximum_speed
+            }
+            _ => 1.0_f32,
+        };
+        let init_spd = if (speed_ratio - 1.0).abs() <= 1e-5 {
+            homing.initial_speed
+        } else {
+            (homing.initial_speed * speed_ratio).max(0.10 * homing.initial_speed)
+        };
+        let max_spd = if (speed_ratio - 1.0).abs() <= 1e-5 {
+            homing.maximum_speed
+        } else {
+            (homing.maximum_speed * speed_ratio).max(homing.maximum_speed)
+        };
+        let direction = flight.direction.normalized().unwrap_or(Vec3([0., 0., 1.]));
+        let mut state = Guided::new(
+            phys_origin.0.map(|v| v as f32),
+            direction.0.map(|v| v as f32),
+            init_spd,
+        );
+        let has_pierce = every_body || pierce > 0.0;
+        let mut budget = pierce.max(0.0) as f32;
+        let mut hit_mask: Vec<bool> = if has_pierce { eligible.to_vec() } else { Vec::new() };
+        let dt = self.input.frame_seconds;
+        let limit = (self.input.maximum_flight_seconds / dt).ceil() as usize;
+        let cone_dot = libm::cosf(homing.seek_cone_deg * f32::from_bits(0x3c8efa35));
+        let mut published = if muzzle_close_blast {
+            flight.muzzle.0.map(|v| v as f32)
+        } else {
+            state.position
+        };
+        let mut step = 0;
+        let default_update = GuidedUpdate { substeps: 1, publish_transform: true };
+        let updates = self.input.guided_updates.iter().copied().chain(std::iter::repeat(default_update));
+        for update in updates {
+            if step >= limit {
+                break;
+            }
+            let active_elig: &[bool] = if has_pierce { &hit_mask } else { eligible };
+            // Refresh target acquisition once per outer update, including catch-up updates.
+            flight.steering_target = self.refresh_guided_target(
+                flight.steering_target, &state, homing, cone_dot, active_elig,
+            );
+            let target = flight
+                .steering_target
+                .map(|i| self.bodies[i].center);
+            let world_orientation = state.orientation;
+            for _ in 0..usize::from(update.substeps).min(limit - step) {
+                step += 1;
+                let start = state.position;
+                let orientation = state.orientation;
+                let traveled = f64::from(state.flight);
+                let displacement = state.step_with_world(
+                    target,
+                    dt as f32,
+                    homing.turning_seconds,
+                    homing.acceleration,
+                    max_spd,
+                    world_orientation,
+                );
+                let active_elig: &[bool] = if has_pierce { &hit_mask } else { eligible };
+                if let Some(mut impact) = self.guided_contact(
+                    start,
+                    displacement,
+                    orientation,
+                    homing.collision_radius,
+                    (range - traveled).max(0.),
+                    active_elig,
+                ) {
+                    impact.seconds = step as f64 * dt;
+                    impact.travel += traveled;
+                    let mat = impact.material as f32;
+                    if has_pierce && (every_body || (budget > 0.0 && mat <= budget)) {
+                        if !every_body {
+                            budget = (budget - mat).max(0.0);
+                        }
+                        impact.remaining = budget;
+                        if impact.body < hit_mask.len() {
+                            hit_mask[impact.body] = false;
+                        }
+                        flight.impacts.push(impact);
+                        // Post-pierce lock drop (`ClearLock`): cleared target re-acquires next actor on next frame.
+                        flight.steering_target = None;
+                    } else {
+                        flight.impacts.push(impact);
+                        // The original accumulator includes the attempted impact substep.
+                        flight.blast_center = (state.flight > 0.25 || muzzle_close_blast)
+                            .then(|| Vec3(published.map(f64::from)));
+                        return;
+                    }
+                }
+                if f64::from(state.flight) >= range {
+                    return;
+                }
+            }
+            if update.publish_transform {
+                published = state.position;
+            }
+        }
+    }
+
+    fn refresh_guided_target(
+        &self,
+        retained: Option<usize>,
+        state: &Guided,
+        homing: Homing,
+        cone_dot: f32,
+        eligible: &[bool],
+    ) -> Option<usize> {
+        let retained = retained.filter(|&i| eligible.get(i) == Some(&true));
+        if retained.is_some() || state.flight <= homing.minimum_flight_before_seek {
+            return retained;
+        }
+        let origin = Vec3(state.position.map(f64::from));
+        let [x, y, z, _] = rotation::quaternion_direction(state.orientation);
+        let scores = self.bodies.iter().enumerate().filter_map(|(i, body)| {
+            if eligible.get(i) != Some(&true) {
+                return None;
+            }
+            glaive::candidate_score(
+                state.position,
+                [x, y, z],
+                self.root(i).0.map(|v| v as f32),
+                body.anchor.0.map(|v| v as f32),
+                homing.seek_distance,
+                cone_dot,
+            )
+            .map(|score| (i, score))
+        });
+        glaive::select_candidate(scores, |i| {
+            if self.input.clear_homing_visibility {
+                return true;
+            }
+            let offset = self.bodies[i].anchor.minus(origin);
+            offset.normalized().is_none_or(|ray| {
+                self.first_hit(origin, ray, offset.length() + 1e-6, 0., |body| {
+                    eligible.get(body) == Some(&true)
+                }).is_none_or(|hit| hit.body == i)
+            })
+        })
+    }
+
+    fn guided_contact(
+        &self,
+        start: [f32; 3],
+        displacement: [f32; 3],
+        orientation: [f32; 4],
+        radius: f32,
+        remaining_range: f64,
+        eligible: &[bool],
+    ) -> Option<Impact> {
+        let origin = Vec3(start.map(f64::from));
+        for endpoint in glaive::query_ends(start, displacement, orientation, radius, false) {
+            let delta = Vec3(endpoint.map(f64::from)).minus(origin);
+            let Some(line) = delta.normalized() else {
+                continue;
+            };
+            let line = Vec3(line.0.map(|v| f64::from(v as f32)));
+            let limit = f64::from(delta.length() as f32).min(remaining_range);
+            // The posed-body adapter supplies distance order and an opposing normal.
+            let hit = self.first_hit(origin, line, limit, 0., |body| {
+                eligible.get(body) == Some(&true)
+            });
+            let normal = line.0.map(|v| -v as f32);
+            if let Some(BodyHit { body, proxy, part, enter, exit }) =
+                glaive::impact_record(displacement, hit.is_some(), hit.map(|hit| (hit, true, normal)))
+            {
+                return Some(Impact {
+                    body,
+                    proxy: self.bodies[body].proxies[proxy].proxy.cache_index,
+                    part,
+                    point: origin.along(line, enter),
+                    exit: origin.along(line, exit),
+                    seconds: 0.,
+                    travel: enter,
+                    material: exit - enter,
+                    remaining: 0.,
+                    radial: false,
+                    radial_distance: 0.,
+                });
+            }
+        }
+        None
+    }
+
+    #[wfsim_gas_macro::metered]
+    pub fn init_melee_locomotion(&self) -> Melee3dLocomotion {
+        Melee3dLocomotion {
+            pos: self.player_origin,
+            action_origin: self.player_origin,
+            heading_xz: self.player_heading_xz,
+            clip_cursor: None,
+            shared_clip_hits: vec![false; self.bodies.len()],
+            pet_clip_cursor: 0,
+        }
+    }
+
+    pub fn can_apply_lifted(&self, body: usize) -> bool {
+        self.bodies.get(body).is_none_or(|b| b.can_lift_og0)
+    }
+
+    pub fn can_apply_knockdown(&self, body: usize) -> bool {
+        self.bodies.get(body).is_none_or(|b| b.can_kd_og0)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    #[wfsim_gas_macro::metered]
+    pub fn sweep_melee_event(
+        &self,
+        profile: &crate::rules::geometry::MeleeSweepProfile,
+        binding: Option<crate::rules::geometry::MeleeClipBinding>,
+        is_projectile_event: bool,
+        modified_range_m: f64,
+        all_around: bool,
+        eligible: &[bool],
+        pinned: bool,
+        locomotion: &mut Melee3dLocomotion,
+    ) -> Melee3dOutcome {
+        self.sweep_melee_event_with_poses(
+            profile,
+            binding,
+            is_projectile_event,
+            modified_range_m,
+            all_around,
+            eligible,
+            None,
+            pinned,
+            locomotion,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    #[wfsim_gas_macro::metered]
+    pub fn sweep_melee_event_with_poses(
+        &self,
+        profile: &crate::rules::geometry::MeleeSweepProfile,
+        binding: Option<crate::rules::geometry::MeleeClipBinding>,
+        is_projectile_event: bool,
+        modified_range_m: f64,
+        all_around: bool,
+        eligible: &[bool],
+        reaction_poses: Option<&[u8]>,
+        pinned: bool,
+        locomotion: &mut Melee3dLocomotion,
+    ) -> Melee3dOutcome {
+        use crate::rules::geometry::{
+            advance_player_cct, advance_root_interval, append_step_queries,
+            evaluate_query_against_proxies, query_aabb, sample_channel_endpoints, MeleeSweepHit,
+            SweepQuery,
+        };
+
+        let atlas = crate::data::melee_3d::atlas();
+
+        let obstacles: Vec<(Vec3, f64)> = self
+            .bodies
+            .iter()
+            .enumerate()
+            .filter(|&(i, _)| eligible.get(i).copied().unwrap_or(false))
+            .map(|(_, b)| (b.root, b.melee_contact_r))
+            .collect();
+
+        let reorient_heading = |loc: &mut Melee3dLocomotion| {
+            let target_idx = if eligible.first().copied().unwrap_or(false) {
+                Some(0usize)
+            } else {
+                self.bodies
+                    .iter()
+                    .enumerate()
+                    .filter(|&(i, _)| eligible.get(i).copied().unwrap_or(false))
+                    .min_by(|(_, a), (_, b)| {
+                        let (ax, az) = (a.root.0[0] - loc.pos.0[0], a.root.0[2] - loc.pos.0[2]);
+                        let (bx, bz) = (b.root.0[0] - loc.pos.0[0], b.root.0[2] - loc.pos.0[2]);
+                        (ax * ax + az * az).total_cmp(&(bx * bx + bz * bz))
+                    })
+                    .map(|(i, _)| i)
+            };
+            if let Some(idx) = target_idx {
+                let r = self.bodies[idx].root;
+                if let Some(dir) = Vec3([r.0[0] - loc.pos.0[0], 0., r.0[2] - loc.pos.0[2]]).normalized() {
+                    loc.heading_xz = (dir.0[0], dir.0[2]);
+                }
+            }
+        };
+
+        let mut queries: Vec<SweepQuery> = Vec::new();
+        let mut trace_start = Vec3([
+            locomotion.pos.0[0],
+            locomotion.pos.0[1] + 1.0 * self.player_scale,
+            locomotion.pos.0[2],
+        ]);
+        let mut trace_end = trace_start;
+
+        let range_ratio = if !profile.radius_only
+            && profile.base_range_m > 1e-4
+            && modified_range_m.is_finite()
+            && modified_range_m > 0.0
+        {
+            (modified_range_m as f32) / profile.base_range_m
+        } else {
+            1.0_f32
+        };
+
+        match binding {
+            Some(b) => {
+                let new_action = locomotion.clip_cursor.is_none_or(|(cid, _)| cid != b.clip_id);
+                if new_action {
+                    if let Some((old_cid, old_tau)) = locomotion.clip_cursor.take() {
+                        if !pinned && old_tau < 1.0 {
+                            locomotion.pos = advance_root_interval(
+                                &atlas,
+                                old_cid,
+                                old_tau,
+                                1.0,
+                                locomotion.pos,
+                                locomotion.heading_xz,
+                                self.player_scale,
+                                &obstacles,
+                            );
+                        }
+                    }
+                    reorient_heading(locomotion);
+                    locomotion.action_origin = locomotion.pos;
+                    locomotion.clip_cursor = Some((b.clip_id, 0.0));
+                    locomotion.shared_clip_hits.fill(false);
+                }
+
+                let max_tau = locomotion.clip_cursor.map_or(0.0, |(_, t)| t);
+
+                if is_projectile_event || b.window_ordinal == u16::MAX {
+                    if b.ends_action {
+                        if !pinned && max_tau < 1.0 {
+                            locomotion.pos = advance_root_interval(
+                                &atlas,
+                                b.clip_id,
+                                max_tau,
+                                1.0,
+                                locomotion.pos,
+                                locomotion.heading_xz,
+                                self.player_scale,
+                                &obstacles,
+                            );
+                        }
+                        locomotion.clip_cursor = None;
+                    }
+                    return self.fallback_melee_outcome(
+                        locomotion.pos,
+                        locomotion.heading_xz,
+                        Vec::new(),
+                    );
+                }
+
+                if let Some((t0, t1, ch, flags, win_id)) =
+                    atlas.window(b.clip_id, b.window_ordinal as usize)
+                {
+                    let ch_idx = (ch as usize).min(4);
+                    let proxy = &profile.channels[ch_idx];
+                    let raw_r = f64::from(if proxy.radius_override > 0.0 {
+                        proxy.radius_override
+                    } else {
+                        profile.sweep_radius_m
+                    }) * self.player_scale;
+                    let raw_hh = f64::from(profile.half_height_m) * self.player_scale;
+
+                    let mut sweep_pos = if pinned {
+                        locomotion.pos
+                    } else if t0 < max_tau - 1e-6 {
+                        advance_root_interval(
+                            &atlas,
+                            b.clip_id,
+                            0.0,
+                            t0,
+                            locomotion.action_origin,
+                            locomotion.heading_xz,
+                            self.player_scale,
+                            &obstacles,
+                        )
+                    } else {
+                        advance_root_interval(
+                            &atlas,
+                            b.clip_id,
+                            max_tau,
+                            t0,
+                            locomotion.pos,
+                            locomotion.heading_xz,
+                            self.player_scale,
+                            &obstacles,
+                        )
+                    };
+
+                    if flags == 1 || (t1 - t0).abs() <= 1e-7 {
+                        if let Some((b_pt, e_pt)) = sample_channel_endpoints(
+                            &atlas,
+                            profile,
+                            b.clip_id,
+                            b.weapon_clip_id,
+                            ch_idx,
+                            t0,
+                            sweep_pos,
+                            locomotion.heading_xz,
+                            self.player_scale,
+                            range_ratio,
+                        ) {
+                            trace_start = b_pt;
+                            trace_end = e_pt;
+                            let center = Vec3([
+                                sweep_pos.0[0],
+                                sweep_pos.0[1] + 1.0 * self.player_scale,
+                                sweep_pos.0[2],
+                            ]);
+                            let seg2_r = f64::from(range_ratio).max(1.0) * raw_r;
+                            queries.push(SweepQuery {
+                                time: t0,
+                                channel: ch,
+                                window_id: win_id,
+                                shape_kind: 2,
+                                radius: seg2_r,
+                                start: center,
+                                end: center,
+                                translation: e_pt.minus(center),
+                            });
+                        }
+                    } else {
+                        let mut times = Vec::new();
+                        atlas.window_sample_times(b.clip_id, t0, t1, &mut times);
+                        let (mut prx, mut prz) = atlas.interp_root_xz(b.clip_id, t0);
+                        let mut prev_ep = sample_channel_endpoints(
+                            &atlas,
+                            profile,
+                            b.clip_id,
+                            b.weapon_clip_id,
+                            ch_idx,
+                            t0,
+                            sweep_pos,
+                            locomotion.heading_xz,
+                            self.player_scale,
+                            range_ratio,
+                        );
+                        if let Some((bp, ep)) = prev_ep {
+                            trace_start = bp;
+                            trace_end = ep;
+                        }
+                        for &tau in times.iter().skip(1) {
+                            if !pinned {
+                                let (rx, rz) = atlas.interp_root_xz(b.clip_id, tau);
+                                sweep_pos = advance_player_cct(
+                                    sweep_pos,
+                                    locomotion.heading_xz,
+                                    self.player_scale,
+                                    rx - prx,
+                                    rz - prz,
+                                    &obstacles,
+                                );
+                                prx = rx;
+                                prz = rz;
+                            }
+                            let curr_ep = sample_channel_endpoints(
+                                &atlas,
+                                profile,
+                                b.clip_id,
+                                b.weapon_clip_id,
+                                ch_idx,
+                                tau,
+                                sweep_pos,
+                                locomotion.heading_xz,
+                                self.player_scale,
+                                range_ratio,
+                            );
+                            if let (Some((bp, ep)), Some((bc, ec))) = (prev_ep, curr_ep) {
+                                trace_end = ec;
+                                append_step_queries(
+                                    sweep_pos,
+                                    bp,
+                                    ep,
+                                    bc,
+                                    ec,
+                                    raw_r,
+                                    raw_hh,
+                                    range_ratio,
+                                    ch,
+                                    win_id,
+                                    tau,
+                                    &mut queries,
+                                );
+                            }
+                            if curr_ep.is_some() {
+                                prev_ep = curr_ep;
+                            }
+                        }
+                    }
+
+                    let next_max_tau = if t1 > max_tau {
+                        if !pinned {
+                            locomotion.pos = sweep_pos;
+                        }
+                        t1
+                    } else {
+                        max_tau
+                    };
+
+                    if b.ends_action {
+                        if !pinned && next_max_tau < 1.0 {
+                            locomotion.pos = advance_root_interval(
+                                &atlas,
+                                b.clip_id,
+                                next_max_tau,
+                                1.0,
+                                locomotion.pos,
+                                locomotion.heading_xz,
+                                self.player_scale,
+                                &obstacles,
+                            );
+                        }
+                        locomotion.clip_cursor = None;
+                    } else {
+                        locomotion.clip_cursor = Some((b.clip_id, next_max_tau));
+                    }
+                }
+            }
+            None => {
+                locomotion.clip_cursor = None;
+                locomotion.shared_clip_hits.fill(false);
+                if is_projectile_event {
+                    return self.fallback_melee_outcome(
+                        locomotion.pos,
+                        locomotion.heading_xz,
+                        Vec::new(),
+                    );
+                }
+                reorient_heading(locomotion);
+                let reach = if modified_range_m.is_finite() && modified_range_m > 0.0 {
+                    modified_range_m
+                } else {
+                    f64::from(profile.base_range_m).max(1.5)
+                };
+                let center = Vec3([
+                    locomotion.pos.0[0],
+                    locomotion.pos.0[1] + 1.0 * self.player_scale,
+                    locomotion.pos.0[2],
+                ]);
+                let rad = f64::from(profile.sweep_radius_m).max(0.3) * self.player_scale;
+                let hh = f64::from(profile.half_height_m).max(0.35) * self.player_scale;
+                let (fx, fz) = locomotion.heading_xz;
+                let tip = Vec3([center.0[0] + fx * reach, center.0[1], center.0[2] + fz * reach]);
+                trace_start = center;
+                trace_end = tip;
+                if all_around {
+                    for &(dx, dz) in &[(fx, fz), (fz, -fx), (-fx, -fz), (-fz, fx)] {
+                        queries.push(SweepQuery {
+                            time: 0.5,
+                            channel: 0,
+                            window_id: 1,
+                            shape_kind: 3,
+                            radius: rad,
+                            start: Vec3([center.0[0], center.0[1] + hh, center.0[2]]),
+                            end: Vec3([center.0[0], center.0[1] - hh, center.0[2]]),
+                            translation: Vec3([dx * reach, 0.0, dz * reach]),
+                        });
+                    }
+                } else {
+                    queries.push(SweepQuery {
+                        time: 0.5,
+                        channel: 0,
+                        window_id: 1,
+                        shape_kind: 3,
+                        radius: rad,
+                        start: Vec3([center.0[0], center.0[1] + hh, center.0[2]]),
+                        end: Vec3([center.0[0], center.0[1] - hh, center.0[2]]),
+                        translation: Vec3([fx * reach, 0.0, fz * reach]),
+                    });
+                }
+            }
+        }
+
+        let mut local_hits = vec![false; self.bodies.len()];
+        if locomotion.shared_clip_hits.len() != self.bodies.len() {
+            locomotion.shared_clip_hits.resize(self.bodies.len(), false);
+        }
+        let hit_mask: &mut [bool] = if profile.use_hand_history {
+            &mut local_hits
+        } else {
+            &mut locomotion.shared_clip_hits
+        };
+
+        let active_cc_poses: Option<Vec<Option<CcPoseGeometry>>> = reaction_poses
+            .filter(|rp| rp.iter().any(|&v| v == 1 || v == 2))
+            .map(|rp| {
+                self.bodies
+                    .iter()
+                    .enumerate()
+                    .map(|(bi, body)| {
+                        let st = rp.get(bi).copied().unwrap_or(0);
+                        if st != 1 && st != 2 {
+                            return None;
+                        }
+                        let pidx = body.pose_idx?;
+                        let locals = crate::data::unified_3d::enemy_pose_proxies(pidx, st == 1)?;
+                        if locals.len() != body.proxies.len() {
+                            return None;
+                        }
+                        let mut mp_vec = Vec::with_capacity(locals.len());
+                        let mut clo = Vec3([f64::INFINITY; 3]);
+                        let mut chi = Vec3([f64::NEG_INFINITY; 3]);
+                        for (prep, local_mat) in body.proxies.iter().zip(locals) {
+                            let src_p = &prep.proxy;
+                            let world_mat = body.world.compose(local_mat);
+                            let collider = Collider::new(src_p.shape, world_mat).ok()?;
+                            for k in 0..3 {
+                                clo.0[k] = clo.0[k].min(collider.low.0[k]);
+                                chi.0[k] = chi.0[k].max(collider.high.0[k]);
+                            }
+                            let (seg_a, seg_b, world_radius) = match src_p.shape {
+                                Shape::Box { half_extents: [hx, hy, hz] } => (
+                                    world_mat.point(Vec3([0., -hy, 0.])),
+                                    world_mat.point(Vec3([0., hy, 0.])),
+                                    crate::rules::math::Portable::hypot_portable(hx, hz) * collider.scale,
+                                ),
+                                _ => {
+                                    let (r, half) = src_p.shape.radius_and_half_height();
+                                    (
+                                        world_mat.point(Vec3([0., -half, 0.])),
+                                        world_mat.point(Vec3([0., half, 0.])),
+                                        r * collider.scale,
+                                    )
+                                }
+                            };
+                            mp_vec.push(crate::rules::geometry::EnemyProxyShape {
+                                cache_index: src_p.cache_index,
+                                part: src_p.part,
+                                shape: src_p.shape,
+                                inv_world: collider.inverse,
+                                seg_a,
+                                seg_b,
+                                world_radius,
+                                ray_enabled: src_p.ray_enabled,
+                            });
+                        }
+                        Some(CcPoseGeometry {
+                            melee_proxies: mp_vec.into_boxed_slice(),
+                            min_32: clo.0.map(pad_down_4ulp),
+                            max_32: chi.0.map(pad_up_4ulp),
+                        })
+                    })
+                    .collect()
+            });
+
+        let mut hits: Vec<MeleeSweepHit> = Vec::new();
+        let mut step_hits: Vec<MeleeSweepHit> = Vec::new();
+
+        for (step_idx, q) in queries.iter().enumerate() {
+            let (qlo, qhi) = query_aabb(q);
+            let qlo32 = qlo.0.map(|v| v as f32);
+            let qhi32 = qhi.0.map(|v| v as f32);
+            if active_cc_poses.is_none()
+                && (qhi32[0] < self.soa.scene_low[0]
+                    || qlo32[0] > self.soa.scene_high[0]
+                    || qhi32[1] < self.soa.scene_low[1]
+                    || qlo32[1] > self.soa.scene_high[1]
+                    || qhi32[2] < self.soa.scene_low[2]
+                    || qlo32[2] > self.soa.scene_high[2])
+            {
+                continue;
+            }
+            step_hits.clear();
+            for (bi, body) in self.bodies.iter().enumerate() {
+                if !eligible.get(bi).copied().unwrap_or(false) || hit_mask[bi] {
+                    continue;
+                }
+                if let Some(pose_geom) = active_cc_poses.as_ref().and_then(|v| v.get(bi)).and_then(Option::as_ref) {
+                    if qhi32[0] < pose_geom.min_32[0]
+                        || qlo32[0] > pose_geom.max_32[0]
+                        || qhi32[1] < pose_geom.min_32[1]
+                        || qlo32[1] > pose_geom.max_32[1]
+                        || qhi32[2] < pose_geom.min_32[2]
+                        || qlo32[2] > pose_geom.max_32[2]
+                    {
+                        continue;
+                    }
+                    if let Some((proxy_idx, part, pt, dist)) =
+                        evaluate_query_against_proxies(q, &pose_geom.melee_proxies, profile.direct_contact)
+                    {
+                        step_hits.push(MeleeSweepHit {
+                            body: bi,
+                            proxy: proxy_idx,
+                            part,
+                            point: pt,
+                            distance: dist,
+                            time_norm: q.time,
+                            step_order: step_idx as u32,
+                        });
+                    }
+                    continue;
+                }
+                if qhi32[0] < self.soa.actor_min_x[bi]
+                    || qlo32[0] > self.soa.actor_max_x[bi]
+                    || qhi32[1] < self.soa.actor_min_y[bi]
+                    || qlo32[1] > self.soa.actor_max_y[bi]
+                    || qhi32[2] < self.soa.actor_min_z[bi]
+                    || qlo32[2] > self.soa.actor_max_z[bi]
+                {
+                    continue;
+                }
+                if let Some((proxy_idx, part, pt, dist)) =
+                    evaluate_query_against_proxies(q, &body.melee_proxies, profile.direct_contact)
+                {
+                    step_hits.push(MeleeSweepHit {
+                        body: bi,
+                        proxy: proxy_idx,
+                        part,
+                        point: pt,
+                        distance: dist,
+                        time_norm: q.time,
+                        step_order: step_idx as u32,
+                    });
+                }
+            }
+            if step_hits.len() > 1 {
+                step_hits.sort_unstable_by(|a, b| {
+                    a.distance.total_cmp(&b.distance).then(a.body.cmp(&b.body))
+                });
+            }
+            for h in &step_hits {
+                hit_mask[h.body] = true;
+                hits.push(*h);
+            }
+        }
+
+        let mut outcome = self.fallback_melee_outcome(locomotion.pos, locomotion.heading_xz, hits);
+        outcome.flight.muzzle = trace_start;
+        outcome.flight.aim_target = trace_end;
+        if let Some(dir) = trace_end.minus(trace_start).normalized() {
+            outcome.flight.direction = dir;
+        }
+        outcome
+    }
+
+    #[wfsim_gas_macro::metered]
+    fn fallback_melee_outcome(
+        &self,
+        player_pos: Vec3,
+        heading_xz: (f64, f64),
+        hits: Vec<crate::rules::geometry::MeleeSweepHit>,
+    ) -> Melee3dOutcome {
+        let hand = Vec3([
+            player_pos.0[0],
+            player_pos.0[1] + 1.0 * self.player_scale,
+            player_pos.0[2],
+        ]);
+        let dir = Vec3([heading_xz.0, 0.0, heading_xz.1]);
+        let impacts = hits
+            .iter()
+            .map(|h| Impact {
+                body: h.body,
+                proxy: h.proxy,
+                part: h.part,
+                point: h.point,
+                exit: h.point,
+                seconds: f64::from(h.time_norm),
+                travel: h.distance,
+                material: 0.0,
+                remaining: 0.0,
+                radial: false,
+                radial_distance: 0.0,
+            })
+            .collect();
+        Melee3dOutcome {
+            hits,
+            player_pos,
+            flight: Flight {
+                muzzle: hand,
+                camera: self.camera,
+                basis_origin: player_pos,
+                head_anchor: self.bodies[0].anchor,
+                aim_target: hand.along(dir, 1.0),
+                direction: dir,
+                steering_target: None,
+                impacts,
+                blast_center: None,
+                radial_impacts: Vec::new(),
+                beam_endpoint: None,
+                beam_contacts: Vec::new(),
+                entity: Some("melee_sweep_3d"),
+                redirects: Vec::new(),
+                bends: Vec::new(),
+                detonations: Vec::new(),
+                stopped_at: None,
+                fire_origin: None,
+            },
+        }
+    }
+
+    /// Precompute exact 3D radial distances from each enemy's AABB center (`body_aabb_center`)
+    /// to every enemy's PhysX radial overlap shape for area status/augment propagation
+    /// (`Acid Shells`, `Thermagnetic Shells`, `Vulcan Blitz`, `Combustion Beam`, `Blast`, `Gas`, `Electricity`).
+    pub fn build_3d_neighbours(&self) -> crate::rules::space::Neighbours {
+        let max_reach = 25.0 + crate::rules::space::BODY_RADIUS_M;
+        let near = (0..self.bodies.len())
+            .map(|from| {
+                let center = self.body_aabb_center(from);
+                let mut row: Vec<(f64, u32)> = (0..self.bodies.len())
+                    .filter_map(|j| {
+                        let d = if j == from {
+                            0.0
+                        } else {
+                            self.distance_to_radial_body(center, j)
+                                + crate::rules::space::BODY_RADIUS_M
+                        };
+                        (d <= max_reach + 1e-9).then_some((d, j as u32))
+                    })
+                    .collect();
+                row.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+                row
+            })
+            .collect();
+        crate::rules::space::Neighbours::from_near(near)
+    }
+}
+
+#[cfg(test)]
+mod tests;

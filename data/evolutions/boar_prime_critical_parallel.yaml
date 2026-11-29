@@ -1,0 +1,19 @@
+id: boar_prime_critical_parallel
+name: Critical Parallel
+weapon: boar_prime
+tier: 4
+position_in_tier: 2
+icon: CritChanceCritDamage.png
+description: "Increase Base Critical Chance by +20%.
+Increase Base Critical Damage Multiplier by +0.5x."
+selection: choose_one
+
+effects:
+  # see notes: both_are_base_stat
+  - kind: flat_base_crit_chance
+    value: 0.20
+  - kind: flat_base_crit_multiplier
+    value: 0.5
+
+source:
+  url: https://wiki.warframe.com/w/Boar_Incarnon_Genesis

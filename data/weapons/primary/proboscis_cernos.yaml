@@ -1,0 +1,88 @@
+id: proboscis_cernos
+name: Proboscis Cernos
+slot: primary
+weapon_type: primary
+# A BOW THAT FIRES A GRAPPLING PARASITE: 279 on the arrow and 1003 Viral in
+# seven metres, which is the largest single explosion in the primary roster.
+class: bow
+form: charged
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [primary, rifle, bow]
+compatibility_tags: [projectile, infbow]   # see notes: de_compatibility_tags
+mastery_rank: 15
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 16.7
+disposition: 1.2
+polarities: [naramon, naramon]
+exilus_polarity: naramon
+riven_family: Proboscis Cernos
+traits: [infested]
+introduced: "29.5"
+internal_name: /Lotus/Weapons/Tenno/Bows/PrimeDerelictCernos/DerelictCernos
+weakness_bonus: 1.0
+noise: silent
+ammo_type: primary
+ammo_max: 7
+ammo_pickup: 1
+magazine: 1
+reload_seconds: 0.6
+
+# see notes: condition_overload_no_row_3
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 12.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.0
+      hip_max_deg: 18.0
+  trigger: charge
+  shot_type: projectile
+  projectile_speed_mps: 45
+  fire_rate: 1
+  charge_seconds: 0.7
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.07
+  crit_multiplier: 1.9
+  status_chance: 0.43
+  # AN AoE ATTACK TAKES NO PUNCH THROUGH (MECHANICS §13).
+  punch_through_m: 0.0
+  # see notes: no_range_row_attack_2
+  #
+  #   Proboscis Cernos | Charged Shot + AoE | 100% | Multiplies | Snapshot |
+  #   7.0 m | +560% | "Pull radius is not reduced. Damage bonus is not
+  #   granted to tendril tick damage."
+  compression:
+    effectiveness: 1.00
+    stacking: multiplies
+    radius_calculation: snapshot
+  damage: { impact: 103.23, puncture: 30.69, slash: 145.08 }   # total 279
+  # THE EXPLOSION — rules in MECHANICS §7.
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    radius_m: 7.0
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    crit_chance: 0.07
+    crit_multiplier: 1.9
+    status_chance: 0.43
+    takes_multishot: false
+    takes_blast_radius_mods: true
+    damage: { viral: 1003 }   # total 1003
+
+unmodeled:
+- reason: projectile_callbacks
+- The arrow also throws appendages that grab enemies within 9 m and drag them in, dealing 90 damage each (module). The engine carries one explosion per attack, so neither the pull nor the damage is counted.
+
+source:
+  url: https://wiki.warframe.com/w/Proboscis_Cernos
+
+# see notes: primary_calibration

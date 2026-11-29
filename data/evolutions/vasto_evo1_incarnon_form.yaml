@@ -1,0 +1,18 @@
+id: vasto_evo1_incarnon_form
+name: Incarnon Form
+weapon: vasto
+tier: 1
+position_in_tier: 1
+icon: HammerFanBurstShotgun(xWhite).png
+description: "Weakpoint hits charge Incarnon Transmutation; Alt Fire transmutes. Transforms into a 6-round burst with 6 base multishot."
+# see notes: genesis_family_s_adapter
+selection: fixed
+
+effects:
+  # LOADED as `EvoEffect::UnlocksForm(weapon)` — the form's stats are the
+  # vasto_incarnon entry's own, not perk payload.
+  - kind: unlocks_weapon
+    weapon: vasto_incarnon
+
+source:
+  url: https://wiki.warframe.com/w/Vasto_Incarnon_Genesis

@@ -1,0 +1,19 @@
+id: primed_slip_magazine
+name: Primed Slip Magazine
+rarity: legendary
+polarity: naramon
+base_drain: 4                 # max drain 14 at rank 10
+max_rank: 10
+internal_name: /Lotus/Upgrades/Mods/Pistol/Expert/WeaponClipMaxModExpert
+description: "+X% Magazine Capacity"
+
+effects:
+  - kind: magazine_capacity_bonus
+    rank0: 0.05
+    rankMax: 0.55
+
+family: slip_magazine
+incompatible_with: [slip_magazine]
+
+source:
+  url: https://wiki.warframe.com/w/Primed_Slip_Magazine

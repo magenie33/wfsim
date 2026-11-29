@@ -1,0 +1,18 @@
+id: gammacor_evolved_autoloader
+name: Evolved Autoloader
+weapon: gammacor
+tier: 3
+position_in_tier: 1
+icon: ReloadWhileHolstered(xWhite).png
+description: "+50% Magazine reloaded per second while Holstered."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # see notes: edge_gap_see_docs
+  - kind: out_of_scope
+    clause: "+50% Magazine reloaded per second while Holstered"
+    reason: no_holster
+
+source:
+  url: https://wiki.warframe.com/w/Gammacor_Incarnon_Genesis

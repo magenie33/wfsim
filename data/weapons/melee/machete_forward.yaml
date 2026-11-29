@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: machete_forward
+name: Machete
+# see notes: melee_from_the_modules
+inherits: machete
+form: forward
+transform_group: machete
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9166666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.1
+  crit_multiplier: 1.5
+  status_chance: 0.15
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.7
+  heavy:
+    multiplier: 3.75
+    windup_seconds: 2.0
+  damage:
+    impact: 18
+    puncture: 18
+    slash: 84
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/MacheteMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Machete
+
+# see notes: melee_calibration

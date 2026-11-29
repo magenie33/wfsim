@@ -1,0 +1,83 @@
+id: buzlok
+name: Buzlok
+slot: primary
+weapon_type: primary
+# A HOMING RIFLE WHOSE ALTERNATE FIRE IS A TRACER, not a weapon: three damage,
+# and it makes every following round home on what it stuck to AND grants +50%
+# ABSOLUTE critical chance for twenty seconds. That buff is most of the weapon
+# and it is not modelled — see the admission.
+class: rifle
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+transform_group: buzlok
+mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags PROJECTILE, ASSAULT_AMMO
+mastery_rank: 11
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 16.7
+disposition: 1.2
+polarities: []               # the infobox states none
+exilus_polarity: naramon
+riven_family: Buzlok
+traits: [grineer]
+introduced: "14.7"
+internal_name: /Lotus/Weapons/Grineer/LongGuns/GrnGorgSniperRifle/GrnGorgSniperRifle
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 540
+ammo_pickup: 80
+magazine: 50
+reload_seconds: 3
+
+# see notes: condition_overload_catalog_names
+#
+#   Buzlok | Normal Attack | Projectile | 60 | 60 | 100% | Multiplying
+#
+# see notes: entry_read_adding_at
+co_behavior: independent
+
+attack:
+  extra_hit_reads: { impact: 0.8, slash: 0.05, puncture: 0.15 }   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 12.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.0
+      hip_max_deg: 18.0
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 80
+  fire_rate: 6.25
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.23
+  crit_multiplier: 2.5
+  status_chance: 0.21
+  punch_through_m: 0.0
+  # see notes: no_range_row_attack
+  damage: { impact: 30, puncture: 24, slash: 6 }   # total 60
+
+mode_switch_seconds: 0.0
+bespoke:
+  scoped_combo:
+    min: 5
+    duration_seconds: 3.0
+    resets_completely: true
+  beacon_crit_chance_bonus: 0.50
+modes:
+  - id: beacon_guided
+    name: "Beacon Guided"
+    about: "Fire a tracer beacon every 20 s to mark the target for homing rounds and +50% flat critical chance."
+    rules:
+      - { action: { do: switch_mode, form: alt_fire }, when: { if: beacon_needed } }
+      - { action: { do: switch_mode, form: base }, when: { if: beacon_sent } }
+
+source:
+  url: https://wiki.warframe.com/w/Buzlok
+
+# see notes: primary_calibration

@@ -1,0 +1,17 @@
+[package]
+name = "wfsim-web"
+description = "wfsim web UI: a tiny std-only HTTP server + static frontend that drives the engine (build config + Monte Carlo results). See docs/UI.md."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "wfsim-web"
+path = "src/main.rs"
+
+[dependencies]
+wfsim-optimizer = { path = "../optimizer" }
+wfsim-webapi = { path = "../webapi" }
+serde_json.workspace = true

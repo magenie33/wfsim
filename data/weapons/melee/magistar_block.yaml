@@ -1,0 +1,46 @@
+# see notes: melee_shared_package_actions
+id: magistar_block
+name: Magistar
+# WINDING TEMPER — Crushing Ruin's block combo, the shortest of the four.
+# 900% over 2.25 s (900 / 400.0). The table's trailing 100% radial slam is not
+# here; see the parent entry's `unmodeled`.
+inherits: magistar
+form: block
+transform_group: magistar
+co_behavior: additive_with_base_damage
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.8333333333333334
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.2
+  crit_multiplier: 2.0
+  status_chance: 0.1
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.4
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.5
+  damage:
+    impact: 168
+    puncture: 31.5
+    slash: 10.5
+  slam:
+    damage:
+      impact: 210
+    radius_m: 9.0
+    blast_kind: slam
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs: []
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/HammerMeleeTree
+    context: CC_GROUND_BRANCH_A
+source:
+  url: https://wiki.warframe.com/w/Crushing_Ruin
+
+# see notes: melee_calibration

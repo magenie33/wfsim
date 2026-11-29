@@ -1,0 +1,18 @@
+id: laetum_rapid_wrath
+name: Rapid Wrath
+weapon: laetum
+tier: 2
+position_in_tier: 2
+icon: EvolutionRapidWrath.png
+description: "+20% Fire Rate."
+selection: choose_one
+
+effects:
+  # BRACKET: the ordinary fire-rate bucket — the same
+  # additive one the mods feed, so it sums with Gunslinger rather than
+  # multiplying after it.
+  - kind: fire_rate_bonus
+    value: 0.20
+
+source:
+  url: https://wiki.warframe.com/w/Laetum

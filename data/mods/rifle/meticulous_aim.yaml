@@ -1,0 +1,17 @@
+id: meticulous_aim
+name: Meticulous Aim
+rarity: rare
+polarity: naramon
+base_drain: 4
+max_rank: 5
+internal_name: /Lotus/Upgrades/Mods/Rifle/Event/Arbitration/GrnSniperRifleArbitrationMod
+description: "+105% Headshot Damage\n-45% Bodyshot Damage"
+exclusive_to: [vulkar, vulkar_wraith]
+lower_ranks_unmodelled: true
+effects:
+  - kind: headshot_damage_bonus
+    rankMax: 1.05
+  - kind: unmodelled
+    clause: "-45% Bodyshot Damage"
+source:
+  url: https://wiki.warframe.com/w/Meticulous_Aim

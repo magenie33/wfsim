@@ -1,0 +1,54 @@
+id: phenmor_ready_retaliation
+name: Ready Retaliation
+weapon: phenmor
+tier: 3
+position_in_tier: 2
+icon: EvolutionReadyRetaliation.png
+description: "On Reload from Empty: +100% Reload Speed for 6 seconds."
+# see notes: natural_incarnon_phenmor_carries
+selection: choose_one
+
+effects:
+  # THE TRIGGER IS THE RELOAD ACTION. Pressing reload on an empty magazine
+  # opens the window, so THIS reload is already faster — not the next one. On a weapon that only ever reloads from empty, which
+  # is every weapon in this sim, that makes it behave like a permanent reload
+  # mod; the window is what is left over for a transmute or a second reload
+  # afterwards.
+  #
+  # `duration_seconds` is what makes this loadable at all, and only THIS page
+  # publishes one: the other eleven Ready Retaliations in the roster state the
+  # bonus and no window, so they stay inert rather than borrow this number.
+  #
+  # It is an ORDINARY reload-speed bonus in every other respect, which is why
+  # the page's "Affects untransformed Phenmor. Can affect transition into
+  # Incarnon form with a well-timed manual reload. Does not affect transition
+  # from Incarnon back to base form" is not modelled as written: the last
+  # clause is wrong: nothing about a reload buff knows which way an animation
+  # is going, so the revert takes it too.
+  #
+  # WHAT IT IS WORTH HERE, measured 2026-08-10 so the zero below is not read as
+  # a bug: +17.4% on a stock base-form build (27 reloads become 30) and +19.5%
+  # on a fire-rate one (58 become 67) — the best tier 3 has to offer in both
+  # cases. And EXACTLY ZERO in the Incarnon cycle, where the base form
+  # transmutes on a full gauge and so never empties at all, which means nothing
+  # ever arms it. The wiki names the play that fixes that ("a well-timed manual
+  # reload") and this arena has no manual reload: docs/UNMODELLED.md.
+  - kind: reload_speed_bonus
+    value: 1.00
+    condition: reload_from_empty
+    # NO `duration_seconds`, AND THE 6 s ON THIS PAGE IS A DIFFERENT BUFF. This card states a bonus and no duration, and that
+    # is not an omission — there is nothing to time, because the buff is ARMED
+    # BY THE EMPTY MAGAZINE and SPENT BY THE NEXT RELOAD.
+    #
+    # The evidence is the transmute: empty the magazine and transform straight
+    # away, and the TRANSFORM is faster too — which it could only be if the
+    # buff was already on the weapon before any reload started. Coming back out
+    # of Incarnon form counts as a reload and spends it.
+    #
+    # It is also what unblocks the other eleven. Every other Ready Retaliation
+    # in the roster states the bonus and no window, which read as missing data
+    # while the model was a timer — and reads as "there is nothing to state"
+    # once the trigger is the empty magazine.
+
+source:
+  url: https://wiki.warframe.com/w/Phenmor

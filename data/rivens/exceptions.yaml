@@ -1,0 +1,74 @@
+# PER-FAMILY EXCEPTIONS to the derivation, hand-written, because an exception
+# is a thing somebody looked at.
+#
+# THE RULES GENERATE THE NON-PHYSICAL POOL. `engine/src/build/rivens/pools.rs::
+# derived_for` reads the weapon — its ammo pool, whether anything it fires
+# travels, whether anyone aims it — and this file overrides it per family.
+# A PHYSICAL stat is decided by evidence alone, and `physical.yaml` holds the
+# survey's; a player's card for one goes here, and one (family, stat) may not
+# appear in both files.
+#
+# WHY IT IS NOT THE SURVEY. A count is EVIDENCE, and a bad scrape that outranks
+# the rules rewrites every pool without failing anything. `pools.yaml` is read
+# by `the_survey_still_agrees_with_the_rules` and by nothing else.
+#
+# Every entry needs a `note:` naming what was looked at — a real card, or the
+# count that made the case. "The survey said so" with no number is not a note.
+#
+#   rolls:  it rolls, and the derivation refuses it or nobody has counted it
+#   never:  it does not, and the derivation allows it
+
+families:
+  - family: Boar
+    # see notes: shotgun_riven_zoom
+    rolls:
+      - stat: zoom
+        note: "see notes: shotgun_riven_zoom"
+    never:
+      - stat: projectile_speed
+        note: "survey 2026-08-08: 2 of 500 live listings"
+  - family: Bronco
+    never:
+      - stat: projectile_speed
+        note: "survey 2026-08-08: 0 of 309 live listings"
+  - family: Dual Toxocyst
+    rolls:
+      - stat: projectile_speed
+        # THE FURIS'S CASE AGAIN, down to the reason. Both forms are hit_scan
+        # in our data, so the rules refuse the stat; the Incarnon form is a
+        # PROJECTILE in DE's code, and the wiki's Condition Overload catalog
+        # says so in the same words it uses for the Furis — "Dual Toxocyst |
+        # Incarnon Mode | Projectile".
+        #
+        # ASKED PER STAT, which is the only count worth quoting: 12 listings
+        # carry it as a bonus and 49 as a curse, against 1 for Impact, which
+        # this family does not roll, and 0 for a Bronco that cannot.
+        note: "a player's card carries it as a curse; 61 of the family's live listings carry it, 2026-09-05"
+  - family: Furis
+    rolls:
+      - stat: projectile_speed
+        # A REAL CARD, which is the strongest evidence there is and the reason
+        # this file is not just the survey's disagreements. The Furis is
+        # hit-scan in both forms, so the rules refuse it, and the survey's 13 of
+        # 500 sits in the band where a count says nothing either way.
+        #
+        # Why it rolls: DE's Incarnon form is a PROJECTILE internally whatever
+        # the beam looks like — the wiki's Condition Overload catalog row reads
+        # "Furis | Incarnon Mode | Projectile", and the Ocucor, the same held
+        # beam shape and hit_scan in our data, carries it on 47 of 500 cards.
+        # NOT a general rule that an Incarnon form widens the pool: the Latron,
+        # Lex and Atomos forms all fire a literal travelling projectile and
+        # their families show 0, 4 and 0 listings out of 500.
+        note: "owner 2026-08-08, relaying a player's Furis riven"
+  - family: Ocucor
+    rolls:
+      - stat: projectile_speed
+        note: "survey 2026-08-08: 47 of 500 live listings"
+  - family: Phantasma
+    # see notes: shotgun_riven_zoom
+    rolls:
+      - stat: zoom
+        note: "see notes: shotgun_riven_zoom"
+    never:
+      - stat: projectile_speed
+        note: "survey 2026-08-08: 0 of 500 live listings"

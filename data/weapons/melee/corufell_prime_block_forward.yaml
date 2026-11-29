@@ -1,0 +1,30 @@
+id: corufell_prime_block_forward
+name: Corufell Prime
+# see notes: melee_from_the_modules
+inherits: corufell_prime
+form: block_forward
+transform_group: corufell_prime
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: corufell_light_tennokai
+
+attack:
+  # see notes: swing_trigger_pull_engine
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.08333333333333
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.3
+  crit_multiplier: 2.5
+  status_chance: 0.2
+  punch_through_m: 0.0
+  range_m: 2.6
+  follow_through: 0.4
+  damage: { impact: 108, puncture: 76.5, slash: 40.5 }   # total 225
+
+source:
+  url: https://wiki.warframe.com/w/Corufell_Prime
+
+# see notes: melee_calibration

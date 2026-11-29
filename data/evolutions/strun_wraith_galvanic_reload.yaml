@@ -1,0 +1,24 @@
+id: strun_wraith_galvanic_reload
+name: Galvanic Reload
+weapon: strun_wraith
+tier: 3
+position_in_tier: 2
+icon: IncarnonFallOff.png
+description: "On hitting a target affected by an Electricity status, 40% chance to restore 1 round in the magazine from ammo pool."
+# see notes: genesis_family_s_adapter_4
+base_form_only: true
+selection: choose_one
+
+effects:
+  # see notes: verbatim_strun_incarnon_genesis
+  #
+  # see notes: each_note_decides_something
+  #
+  # see notes: from_ammo_pool_last
+  - kind: round_restore_on_status_hit
+    status: electricity
+    chance: 0.40
+    rounds: 1
+
+source:
+  url: https://wiki.warframe.com/w/Strun_Incarnon_Genesis

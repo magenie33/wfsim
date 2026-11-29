@@ -1,0 +1,21 @@
+id: lex_trusty_sidearm
+name: Trusty Sidearm
+weapon: lex
+tier: 2
+position_in_tier: 2
+icon: DamageAndMultishotWithActiveChanneledAbility(xWhite).png
+description: "Increase Base Damage by +80. With Channeled Ability active: +60% Ammo Efficiency."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Damage by +80"
+  - kind: flat_base_damage
+    value: 80.0
+  # see notes: edge_gap_see_docs
+  - kind: out_of_scope
+    clause: "With Channeled Ability active: +60% Ammo Efficiency"
+    reason: infinite_ammo
+
+source:
+  url: https://wiki.warframe.com/w/Lex_Incarnon_Genesis

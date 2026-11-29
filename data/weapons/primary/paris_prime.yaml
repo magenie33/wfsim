@@ -1,0 +1,69 @@
+id: paris_prime
+name: Paris Prime
+slot: primary
+weapon_type: primary
+class: bow
+form: charged
+default_form: true
+mod_pools: [primary, rifle, bow]
+compatibility_tags: [projectile]   # see notes: de_compatibility_tags
+mastery_rank: 8
+max_rank: 30
+
+# see notes: two_weapons_model_base
+transform_group: paris_prime
+transforms_to: paris_prime_incarnon
+
+# see notes: bulk_intake_stats_are
+accuracy: 16.67
+disposition: 1.2
+polarities: [naramon, madurai]
+exilus_polarity: naramon
+riven_family: Paris
+traits: [incarnon, prime, never_vaulted]
+introduced: "Update 9.0"
+internal_name: /Lotus/Weapons/Tenno/Bows/PrimeHuntingBow
+weakness_bonus: 1.0
+noise: silent
+ammo_type: primary
+ammo_max: 72
+ammo_pickup: 15
+magazine: 1
+reload_seconds: 0.7
+
+# see notes: co_half_base_catalog
+co_behavior: additive_with_base_damage
+co_base_fraction: 0.5
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 12.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.0
+      hip_max_deg: 18.0
+  trigger: charge
+  shot_type: projectile
+  projectile_speed_mps: 95
+  fire_rate: 1
+  charge_seconds: 0.5
+  charge_cadence: draw_only
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.45
+  crit_multiplier: 2
+  status_chance: 0.2
+  # "Charged shots have innate 3 meter punch through" (wiki).
+  punch_through_m: 3.0
+  damage: { impact: 9, slash: 63, puncture: 288 }   # total 360
+
+# incarnon_evolutions: definitions live in data/evolutions/paris_prime_*.yaml.
+
+source:
+  url: https://wiki.warframe.com/w/Paris_Prime
+
+# see notes: primary_calibration

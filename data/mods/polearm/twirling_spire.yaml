@@ -1,0 +1,30 @@
+# see notes: melee_shared_package_actions
+# see notes: stance_grants_capacity
+id: twirling_spire
+name: Twirling Spire
+rarity: rare
+polarity: naramon
+base_drain: 0
+max_rank: 0
+internal_name: /Lotus/Weapons/Tenno/Melee/MeleeTrees/PolearmCmbThreeMeleeTree
+description: A mix of sweeping attacks with precise strikes.
+combos:
+  neutral:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/PolearmCmbThreeMeleeTree
+    context: CC_GROUND
+  forward:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/PolearmCmbThreeMeleeTree
+    context: CC_GROUND_BRANCH_A
+  block:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/PolearmCmbThreeMeleeTree
+    context: CC_GROUND_BRANCH_C
+  block_forward:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/PolearmCmbThreeMeleeTree
+    context: CC_GROUND_BRANCH_B
+  slide:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/PolearmCmbThreeMeleeTree
+    context: CC_SLIDING
+effects:
+- kind: out_of_scope
+source:
+  url: https://wiki.warframe.com/w/Twirling_Spire

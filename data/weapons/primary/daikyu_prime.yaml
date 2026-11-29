@@ -1,0 +1,81 @@
+id: daikyu_prime
+name: Daikyu Prime
+slot: primary
+weapon_type: primary
+# THE DAIKYU WITH A QUICK SHOT. The ordinary one can only be fired fully drawn;
+# the Prime fires from 25% of the draw for half the damage, which is what the
+# two entries are. 750 damage fully drawn, three metres of punch through on
+# both, and a guaranteed Impact proc on both.
+class: bow
+form: charged
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+transform_group: daikyu_prime
+mod_pools: [primary, rifle, bow]
+compatibility_tags: [projectile, daikyu]   # see notes: de_compatibility_tags
+mastery_rank: 15
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 16.7
+disposition: 1.2
+polarities: [madurai, madurai]
+exilus_polarity: naramon
+riven_family: Daikyu
+traits: [tenno]
+introduced: "38.6"
+internal_name: /Lotus/Weapons/Tenno/Bows/PrimeDaikyu/PrimeDaikyuBow
+weakness_bonus: 1.0
+noise: silent
+ammo_type: primary
+ammo_max: 72
+ammo_pickup: 15
+magazine: 1
+reload_seconds: 0.6
+
+# see notes: condition_overload_catalog_names
+#
+#   Daikyu Prime | Charged Attack | Projectile | 750 | 375 | 50% | Adding
+#
+# see notes: notes_cell
+#
+# see notes: entry_read_adding_at
+co_behavior: additive_with_base_damage
+co_base_fraction: 0.5
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 12.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.0
+      hip_max_deg: 18.0
+  trigger: charge
+  shot_type: projectile
+  projectile_speed_mps: 180
+  fire_rate: 1
+  charge_seconds: 1
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.4
+  crit_multiplier: 2.4
+  status_chance: 0.5
+  punch_through_m: 3.0
+  # A GUARANTEED IMPACT PROC — the module's ForcedProcs.
+  forced_procs: [impact]
+  # see notes: no_range_row_attack
+  damage:
+    impact: 225.0
+    puncture: 300.0
+    slash: 224.9999625
+
+unmodeled:
+- Weak-point hits get +250% critical chance, additive with Point Strike (wiki). The engine has no headshot-only crit bonus, so the crit chance here is 40% where a headshot lands at 290%. It is most of the weapon; the number reads low.
+
+source:
+  url: https://wiki.warframe.com/w/Daikyu_Prime
+
+# see notes: primary_calibration

@@ -1,0 +1,48 @@
+id: daikyu_prime_quick
+name: Daikyu Prime
+# THE QUICK SHOT: 375 damage — half the drawn one — with the same three metres
+# of punch through, the same guaranteed Impact proc and the same 50% status.
+inherits: daikyu_prime
+form: base
+transform_group: daikyu_prime
+
+introduced: "38.6"
+
+# see notes: inherited_co_catalog_gives_4
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 12.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.0
+      hip_max_deg: 18.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 140
+  fire_rate: 1
+  # THE QUARTER-SECOND DRAW IS REAL: the page says this weapon 'can be fired
+  # after charging for at least 25% of maximum charge', and 0.25 s is what the
+  # module carries for it. Stated rather than dropped, because a bow's cadence
+  # is draw + nock.
+  charge_seconds: 0.25
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.4
+  crit_multiplier: 2.4
+  status_chance: 0.5
+  punch_through_m: 3.0
+  # A GUARANTEED IMPACT PROC — the module's ForcedProcs.
+  forced_procs: [impact]
+  # see notes: no_range_row_attack
+  damage: { impact: 112.5, puncture: 150, slash: 112.5 }   # total 375
+
+source:
+  url: https://wiki.warframe.com/w/Daikyu_Prime
+
+# see notes: primary_calibration

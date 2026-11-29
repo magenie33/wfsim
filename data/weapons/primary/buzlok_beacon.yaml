@@ -1,0 +1,54 @@
+id: buzlok_beacon
+name: Buzlok
+# THE BEACON: three Puncture on a 200 m/s tracer, no crit, no status. It is
+# fired to mark rather than to hurt.
+inherits: buzlok
+form: alt_fire
+transform_group: buzlok
+
+introduced: "14.7"
+
+# see notes: condition_overload_catalog_names
+#
+#   Buzlok | Alt-fire | Projectile | 3 | 3 | 100% | Multiplying
+#
+# see notes: entry_read_adding_at
+co_behavior: independent
+
+attack:
+  extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 12.0
+    sampling:
+      horizontal_ratio: 0.0
+      uniform: false
+      hip_min_deg: 6.0
+      hip_max_deg: 18.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 200
+  fire_rate: 1.66666666666667
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.0
+  crit_multiplier: 1.0
+  status_chance: 0.0
+  punch_through_m: 0.0
+  # see notes: no_range_row_attack
+  damage: { puncture: 3 }   # total 3
+
+unmodeled:
+- reason: projectile_callbacks
+- reason: composite_attack
+
+alt_fire_toggles: true
+bespoke:
+  beacon_duration_seconds: 20.0
+
+source:
+  url: https://wiki.warframe.com/w/Buzlok
+
+# see notes: primary_calibration

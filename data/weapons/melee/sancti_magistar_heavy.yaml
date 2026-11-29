@@ -1,0 +1,50 @@
+# see notes: melee_shared_package_actions
+id: sancti_magistar_heavy
+name: Sancti Magistar
+# CROWD FALL — nothing but heavy attacks.
+#
+# A HAMMER'S HEAVY IS 6x (wiki's per-weapon-type table) whichever hammer it is,
+# delivered as Crushing Ruin's two-move pair: 600% Lifted, then 600% Knockdown. Both are 6x, which is
+# the table's "First Heavy Attack 6x / Second Heavy Attack 6x" — the stance
+# decides the animation and the forced procs, not the multiplier.
+#
+# THE COMBO COUNTER IS SPENT HERE, so this mode is a different BUILD and not a
+# different animation: Blood Rush and Weeping Wounds read a counter that is
+# emptied by the swing that read it, and initial combo is worth everything.
+#
+# THE CADENCE IS THE CHARGE, THE SWING AND THE WAIT: 0.4 s and 0.8 s at 1.0x,
+# then however long the counter is worth waiting for —
+# `fight::heavy_cycle_seconds`, the same decision the heavy slam makes.
+inherits: sancti_magistar
+form: heavy
+transform_group: sancti_magistar
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.3
+  crit_multiplier: 2.0
+  status_chance: 0.2
+  punch_through_m: 0.0
+  range_m: 2.6
+  follow_through: 0.4
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.5
+  spends_combo: true
+  damage:
+    impact: 192
+    puncture: 36
+    slash: 12
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/HammerMeleeTree
+    context: CC_GROUND_HEAVY
+source:
+  url: https://wiki.warframe.com/w/Sancti_Magistar
+
+# see notes: melee_calibration

@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: ankyros_prime_block
+name: Ankyros Prime
+# see notes: melee_from_the_modules
+inherits: ankyros_prime
+form: block
+transform_group: ankyros_prime
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.25
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.28
+  crit_multiplier: 2.4
+  status_chance: 0.16
+  punch_through_m: 0.0
+  range_m: 1.25
+  follow_through: 0.9
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.75
+  damage:
+    impact: 89.6
+    puncture: 19.2
+    slash: 19.2
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/FistMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Ankyros_Prime
+
+# see notes: melee_calibration

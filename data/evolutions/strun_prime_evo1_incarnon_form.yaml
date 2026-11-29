@@ -1,0 +1,18 @@
+id: strun_prime_evo1_incarnon_form
+name: Incarnon Form
+weapon: strun_prime
+tier: 1
+position_in_tier: 1
+icon: IncarnonFormExplosiveSlugs.png
+description: "Weakpoint hits charge Incarnon Transmutation; Alt Fire transmutes. Fire staggering explosive projectiles."
+# see notes: genesis_family_s_adapter
+selection: fixed
+
+effects:
+  # LOADED as `EvoEffect::UnlocksForm(weapon)` — the form's stats are the
+  # strun_prime_incarnon entry's own, not perk payload.
+  - kind: unlocks_weapon
+    weapon: strun_prime_incarnon
+
+source:
+  url: https://wiki.warframe.com/w/Strun_Incarnon_Genesis

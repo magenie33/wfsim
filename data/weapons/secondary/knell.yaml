@@ -1,0 +1,75 @@
+id: knell
+name: Knell
+slot: secondary
+weapon_type: secondary
+# THE ORDINARY KNELL: one round, a two-second reload, and the same Death Knell
+# passive the Prime carries. The Prime doubles the crit chance, raises the
+# multiplier from 1.5x to 2x and doubles the status — this one is 150 damage a
+# shot against 180.
+class: pistol
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]         # CompatibilityTags SINGLESHOT
+mastery_rank: 10
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 32.0
+disposition: 1.2
+polarities: []               # the infobox states none
+exilus_polarity: madurai
+riven_family: Knell
+traits: [tenno]
+introduced: "21.0"
+internal_name: /Lotus/Weapons/Tenno/Pistols/TnPriestPistolScope/TnPriestPistolWeapon
+weakness_bonus: 0.5
+noise: alarming
+ammo_type: secondary
+ammo_max: 10
+ammo_pickup: 40
+magazine: 1
+reload_seconds: 2
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+# see notes: death_knell_weakpoint_stacks
+weakpoint_stacks:
+  max_stacks: 3
+  duration_seconds: 2.0
+  crit_multiplier: 0.5
+  status_chance: 0.20
+  infinite_ammo: true
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.25
+    max_deg: 6.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.5
+      hip_max_deg: 18.0
+  trigger: auto
+  shot_type: hit_scan
+  fire_rate: 4
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.2
+  crit_multiplier: 1.5
+  status_chance: 0.05
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage
+  range_m: 300.0
+  damage: { impact: 63, puncture: 69, slash: 18 }   # total 150
+
+bespoke:
+  signature:
+    warframes: [harrow, harrow_prime]
+    flat_base_magazine: 1.0
+
+source:
+  url: https://wiki.warframe.com/w/Knell
+
+# see notes: secondary_calibration

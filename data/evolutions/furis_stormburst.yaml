@@ -1,0 +1,61 @@
+id: furis_stormburst
+name: Stormburst
+weapon: furis
+tier: 2
+position_in_tier: 2
+icon: DamageAndOnHittingEnemyAffectedByElectricity(xWhite).png
+description: "Increase Base Damage by +28.\nOn hitting an enemy affected by Electricity: +0.4 Multishot for 2s. Stacks up to 3x."
+# see notes: genesis_family_s_furis
+selection: choose_one
+
+# CONDITION OVERLOAD — this perk's added base is EXCLUDED from the CO term.
+# The catalog's Furis row, verbatim:
+#
+# see notes: furis_incarnon_mode_projectile
+#
+# The arithmetic ties it down: the Incarnon form is 100 Heat, Evolution II adds
+# 28, and 100/128 = 78% is the third column exactly. So CO keeps multiplying
+# the UNEVOLVED 100 while the hit itself lands 128.
+#
+# On the TIER rather than on one option, unlike the Dual Toxocyst's row: that
+# one names "Evolution II Perk 1" and its tier-mate is absent, so the flag had
+# to be per perk. This row names "Evolution II" with no perk number, and BOTH
+# of this tier's options grant the same +28 — there is no second reading.
+co_base_excludes_this_evolution: true
+
+effects:
+  # THE SAME +28 its tier-mate gives, so this pair is decided entirely by the
+  # second line — the same shape the Burston's tier 2 has.
+  - kind: flat_base_damage
+    value: 28.0
+  # MODELLED, as a LIVE stacking buff: it is bumped inside the fight, where
+  # the target's debuffs are in hand, so the condition — Electricity already
+  # on the target — is read at each hit.
+  #
+  # A FLAT +0.4, not a percentage of base multishot — "+0.4 Multishot" — so it
+  # joins `ms_eff` beside Final Fusillade's rather than the multishot bucket.
+  #
+  # ON THIS WEAPON IT ONLY PAYS AS A CYCLE, which the sim found rather than
+  # anyone predicting it: the Incarnon form's base damage is Heat, so a
+  # Convulsion's Electricity COMBINES with it and that form deals Radiation and
+  # no Electricity whatever. The BASE form has no innate element, so its
+  # Electricity stays raw — it is the half that puts the status on the target,
+  # and the Incarnon half then finds it there. Measured: 657 pellets / 657
+  # shots with no Electricity, 668 / 659 with Primed Convulsion.
+  #
+  # FIFO, EACH STACK ON ITS OWN 2 s CLOCK — owner observed it in game. Not the Galvanized rule every other stacking buff here uses,
+  # and the difference is not cosmetic: under that rule ONE hit inside the
+  # window holds all three stacks, under this one it holds exactly one. At the
+  # cap a new stack evicts the oldest rather than being dropped.
+  # `docs/BUFFS.md` has listed `per_stack_expiry` as a decay family since the
+  # buff vocabulary was written; this is the first perk that needed it, and
+  # until it existed every stacking buff decayed the Galvanized way whether or
+  # not that was its rule.
+  - kind: stacking_multishot_on_electricity_status
+    per_stack: 0.4
+    max_stacks: 3
+    duration: 2
+    decay: per_stack_expiry
+
+source:
+  url: https://wiki.warframe.com/w/Furis_Incarnon_Genesis

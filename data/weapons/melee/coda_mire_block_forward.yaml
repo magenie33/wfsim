@@ -1,0 +1,37 @@
+# see notes: melee_shared_package_actions
+id: coda_mire_block_forward
+name: Coda Mire
+# see notes: melee_from_the_modules
+inherits: coda_mire
+form: block_forward
+transform_group: coda_mire
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0833333333333333
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.18
+  crit_multiplier: 2.4
+  status_chance: 0.4
+  punch_through_m: 0.0
+  range_m: 2.7
+  follow_through: 0.6
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 2.0
+  damage:
+    impact: 45
+    puncture: 45
+    slash: 66
+    toxin: 79
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/SwordMeleeTree
+    context: CC_GROUND_BRANCH_A
+source:
+  url: https://wiki.warframe.com/w/Coda_Mire
+
+# see notes: melee_calibration

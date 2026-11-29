@@ -1,0 +1,22 @@
+id: vectis_inciting_incident
+name: Inciting Incident
+weapon: vectis
+tier: 2
+position_in_tier: 1
+icon: IncreasedFireRateWithActiveChanneledAbility(xWhite).png
+description: "Increase Base Damage by +100. With Channeled Ability Active: +2 Punch Through."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Damage by +100"
+  - kind: flat_base_damage
+    value: 100.0
+  # see notes: one_target_is_not_an_edge
+  # from: "With Channeled Ability Active: +2 Punch Through"
+  - kind: punch_through_bonus
+    value: 2.0
+    condition: channeling
+
+source:
+  url: https://wiki.warframe.com/w/Vectis_Incarnon_Genesis

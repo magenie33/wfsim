@@ -1,0 +1,71 @@
+id: mutalist_quanta_orb
+name: Mutalist Quanta
+# THE ORB: a slow projectile that hangs where it lands and explodes in 4.4 m.
+inherits: mutalist_quanta
+form: alt_fire
+transform_group: mutalist_quanta
+
+introduced: "13.8"
+
+# see notes: inherited_co_catalog_gives_2
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 2.0
+    max_deg: 6.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 8.0
+      hip_max_deg: 12.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 5
+  fire_rate: 10
+  multishot: 1.0
+  ammo_cost: 5
+  crit_chance: 0.0
+  crit_multiplier: 0.0
+  status_chance: 1.0
+  # AN AoE ATTACK TAKES NO PUNCH THROUGH (MECHANICS §13).
+  punch_through_m: 0.0
+  # A WALL, NOT A RAMP: full damage to the end of it and nothing past.
+  # wiki: "Range: 2.0 m" on this attack.
+  range_m: 2.0
+  # NO DAMAGE FALLOFF — the module carries a window with a reduction of
+  # ZERO for this attack, which is its way of saying there is none.
+  # PRIMARY COMPRESSION — the published table names this attack. Verbatim
+  # (docs/CATALOGS.md §2):
+  #
+  #   Mutalist Quanta | Orb Explosion AoE | 100% | Multiplies | Snapshot
+  compression:
+    effectiveness: 1.00
+    stacking: multiplies
+    radius_calculation: snapshot
+  damage: { radiation: 20 }   # total 20
+  # THE EXPLOSION — rules in MECHANICS §7.
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    radius_m: 4.4
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    crit_chance: 0.05
+    crit_multiplier: 1.5
+    status_chance: 0.39
+    takes_multishot: false
+    takes_blast_radius_mods: true
+    damage: { toxin: 100 }   # total 100
+
+unmodeled:
+- reason: projectile_callbacks
+- reason: composite_attack
+- The orb hangs in place and damages what walks into it, and shooting the primary fire through it adds damage (wiki). The engine fires each mode on its own, so this interaction is not modelled.
+
+source:
+  url: https://wiki.warframe.com/w/Mutalist_Quanta
+reload_seconds: 2.6
+
+# see notes: primary_calibration

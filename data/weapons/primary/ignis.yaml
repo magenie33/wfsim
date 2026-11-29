@@ -1,0 +1,95 @@
+id: ignis
+name: Ignis
+slot: primary
+weapon_type: primary
+# A FLAMETHROWER WITH A THREE-METRE SPHERE AT THE END OF IT. The beam reaches
+# 20 m and detonates a 3 m blast where it lands, which is what the AOE tag on
+# this weapon means — and, like every AoE continuous weapon, that radius takes
+# NO multishot.
+class: rifle
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags BEAM, ASSAULT_AMMO, AOE
+compatibility_tags: [aoe]
+mastery_rank: 5
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 100.0
+disposition: 1.2
+polarities: []               # the infobox states none
+exilus_polarity: naramon
+riven_family: Ignis
+traits: [grineer]
+introduced: "8.0"
+internal_name: /Lotus/Weapons/ClanTech/Chemical/FlameThrower
+weakness_bonus: 0.0
+noise: alarming
+ammo_type: primary
+ammo_max: 150
+ammo_pickup: 40
+magazine: 150
+reload_seconds: 2
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+# Beam attenuation bounds.
+beam_ramp_floor: 0.2
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: held
+  shot_type: hit_scan
+  fire_rate: 8
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.11
+  crit_multiplier: 2.0
+  status_chance: 0.27
+  # "Innate Infinite Body Punch Through" (wiki Ignis): the flame crosses every
+  # body and its blast lands where the beam ends. see notes: infinite_body_punch_through
+  punch_through_m: 0.0
+  infinite_body_punch_through: true
+  projectile_width_m: 0.3
+  # THE BEAM AND ITS SPHERE. "The zone of impact or maximum beam range has a
+  # spherical blast radius of 3 meters, allowing it to hit multiple enemies at
+  # once", and it benefits from Firestorm. NO chain.
+  beam:
+    range_m: 20.0
+    damage_radius_m: 3.0
+    radius_takes_multishot: false
+    chain:
+      hops: 0
+      range_m: 0.0
+      damage_per_hop: 0.0
+      origin: radius_targets
+  # THE REACH IS THE BEAM'S and lives in the `beam:` block above —
+  # wiki: "Range: 20.0 m". A continuous weapon carries it there rather
+  # than on the attack, because the radius and the chain read it too.
+  # PRIMARY COMPRESSION — the published table names this attack. Verbatim
+  # (docs/CATALOGS.md §2):
+  #
+  #   Ignis (Ignis Wraith) | Primary Fire + AoE | 0% | Doesn't Work | N/A —
+  #   and the arcane's own page says it: "Does not work on Continuous
+  #   Weapons or beam attacks with an AoE component. For example, Ignis"
+  #
+  # see notes: zero_row_omission_arcane
+    ramp:
+      rise_seconds: 0.6
+      cooldown_delay_seconds: 0.8
+      cooldown_divisor: 2.0
+      per_target: true
+  compression:
+    effectiveness: 0.00
+    stacking: multiplies
+    radius_calculation: doesnt_work
+  damage: { heat: 33 }   # total 33
+
+source:
+  url: https://wiki.warframe.com/w/Ignis
+
+# see notes: primary_calibration

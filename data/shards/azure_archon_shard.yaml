@@ -1,0 +1,46 @@
+# Azure Archon Shard — an ARCHON SHARD, one of five sockets on a Warframe.
+#
+# see notes: shard_pick_mod_socket
+#
+# see notes: rides_fight_s_tenno
+#
+# see notes: every_effect_listed_including
+id: azure_archon_shard
+name: Azure Archon Shard
+colour: azure
+
+effects:
+  - id: max_health
+    text: "Max Health"
+    kind: wf_health
+    value: 150
+    unit: flat
+    tauforged: 225
+  - id: shield_capacity
+    text: "Shield Capacity"
+    kind: wf_shield
+    value: 150
+    unit: flat
+    tauforged: 225
+  - id: energy_max
+    text: "Energy Max"
+    kind: wf_energy
+    value: 50
+    unit: flat
+    tauforged: 75
+  - id: armor
+    text: "Armor"
+    kind: wf_armor
+    value: 150
+    unit: flat
+    tauforged: 225
+  - id: health_regen
+    text: "Health per second Regenerated"
+    kind: out_of_scope
+    applies_to: nobody shoots back
+    value: 5
+    unit: flat
+    tauforged: 7.5
+
+source:
+  url: https://wiki.warframe.com/w/Archon_Shard

@@ -1,0 +1,21 @@
+id: strun_brutal_edge
+name: Brutal Edge
+weapon: strun
+tier: 4
+position_in_tier: 3
+icon: XCritChanceYStatChance.png
+description: "Increase Base Critical Chance by +4%. Increase Base Status Chance by +4%. Increase Base Status Chance by +48% for Incarnon Form."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # see notes: both_forms_clause_each
+  - kind: flat_base_status_chance_by_form
+    base: 0.04
+    incarnon: 0.48
+  # from: "Increase Base Critical Chance by +4%"
+  - kind: flat_base_crit_chance
+    value: 0.04
+
+source:
+  url: https://wiki.warframe.com/w/Strun_Incarnon_Genesis

@@ -1,0 +1,68 @@
+id: cedo_prime_alt
+name: Cedo Prime
+# THE GLAIVE: a thrown disc with a six-metre explosion behind it.
+inherits: cedo_prime
+form: alt_fire
+transform_group: cedo_prime
+
+introduced: "38.0.10"
+
+# see notes: inherited_co_catalog_gives_2
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: { impact: 0, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  ricochet:
+    bounces: 10
+    headshot_chance: 0.0
+    range_m: 20.0
+    chance: 1.0
+  spread:
+    min_deg: 1.0
+    max_deg: 1.5
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 1.0
+      hip_max_deg: 1.5
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 75
+  fire_rate: 1
+  multishot: 1.0
+  ammo_cost: 0
+  crit_chance: 0.1
+  crit_multiplier: 2.0
+  status_chance: 0.5
+  # AN AoE ATTACK TAKES NO PUNCH THROUGH (MECHANICS §13).
+  punch_through_m: 0.0
+  # see notes: no_range_row_attack_2
+  #
+  #   Cedo (Cedo Prime) | Alt-Fire + AoE | 100% | Multiplies | Snapshot
+  compression:
+    effectiveness: 1.00
+    stacking: multiplies
+    radius_calculation: snapshot
+  damage: { slash: 20 }   # total 20
+  # THE EXPLOSION — rules in MECHANICS §7.
+  radial:
+    extra_hit_reads: { impact: 0, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
+    radius_m: 6.0
+    falloff_start_m: 0.0
+    falloff_reduction: 0.0   # the module states NO damage falloff
+    crit_chance: 0.1
+    crit_multiplier: 2.0
+    status_chance: 0.5
+    takes_multishot: false
+    takes_blast_radius_mods: true
+    damage: { blast: 10 }   # total 10
+
+bespoke:
+  radial_random_nonrepeating_primary_proc: true
+
+source:
+  url: https://wiki.warframe.com/w/Cedo_Prime
+reload_seconds: 2.2
+
+# see notes: primary_calibration

@@ -1,0 +1,19 @@
+id: praedos_swift_transmute
+name: Swift Transmute
+weapon: praedos
+tier: 4
+position_in_tier: 1
+icon: EvolutionSwiftTransmute.png
+description: "Reach 3x Combo and Heavy Attack to activate Incarnon Form."
+selection: choose_one
+
+# A CHEAPER ACTIVATION AND NOTHING ELSE: it states the arming and no window, so
+# the merge takes the LOWEST arming any selected tier asks for and leaves the 90
+# seconds where tier 1 states them.
+effects:
+  # from: "Reach 3x Combo and Heavy Attack to activate Incarnon Form"
+  - kind: incarnon_window
+    arm_at_combo: 3.0
+
+source:
+  url: https://wiki.warframe.com/w/Praedos

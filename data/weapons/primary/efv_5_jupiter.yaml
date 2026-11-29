@@ -1,0 +1,62 @@
+id: efv_5_jupiter
+name: EFV-5 Jupiter
+slot: primary
+weapon_type: primary
+# A 1999 ASSAULT RIFLE WITH A SHOTGUN IN ITS ALTERNATE FIRE: a one-second charge
+# spends fifteen rounds on eleven pellets of 127, each with a guaranteed
+# Corrosive proc.
+class: rifle
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+transform_group: efv_5_jupiter
+mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags ASSAULT_AMMO
+mastery_rank: 14
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 133.33
+disposition: 1.2
+polarities: [madurai, madurai]
+exilus_polarity: madurai
+riven_family: EFV-5 Jupiter
+traits: [scaldra]
+introduced: "38.5"
+internal_name: /Lotus/Weapons/Lasria/LasGooAK/LasGooAKPlayerWeapon
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 540
+ammo_pickup: 80
+magazine: 65
+reload_seconds: 2.5
+
+# see notes: condition_overload_no_row_2
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.5
+    max_deg: 1.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 0.8
+      hip_max_deg: 3.0
+  trigger: auto
+  shot_type: hit_scan
+  fire_rate: 7.83333333333333
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.21
+  crit_multiplier: 2.3
+  status_chance: 0.25
+  punch_through_m: 0.0
+  # see notes: no_range_row_attack
+  damage: { corrosive: 7, puncture: 31, slash: 23 }   # total 61
+
+  range_m: 300
+source:
+  url: https://wiki.warframe.com/w/EFV-5_Jupiter
+
+# see notes: primary_calibration

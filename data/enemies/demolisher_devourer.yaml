@@ -1,0 +1,156 @@
+id: demolisher_devourer
+name: Demolisher Devourer
+# Portrait, hosted on the WIKI — enemy art is declared here rather than in
+# data/assets.yaml (enemies are not in DE's Public Export at all);
+# scripts/fetch_images.py pulls it through Special:FilePath.
+image: DemolisherDevourer.png
+faction: grineer
+scaling_faction: grineer
+# Not in the Eximus/Compatibilities table — a Demolisher is already a special
+# variant and does not take a second one.
+can_be_eximus: false
+mercy_eligible: false
+type: melee
+# WHERE THE DEMOLISHER IS MET, which is not where the Ghoul it is built from
+# lives: the Demolisher page's Grineer list names Olympus, Mars, whose infobox
+# reads "Disruption", "Grineer Settlement", "15 - 20 (Normal)" — the same 15
+# `spawn_level` carries.
+planets: [mars]
+tilesets: [grineer_settlement]
+introduced: "29.0"
+
+# THE PULSE IS NOT TURNED ON HERE, and that is this simulator's choice rather
+# than a gap in what it can do. The wiki describes it, verbatim: "Demolysts and
+# Demolishers will pulse out a red aura every 5 seconds with a radius of 6.5
+# meters, immediately dispelling and disabling all Warframe abilities within
+# range and on itself."
+#
+# Same shape as the Thrax's spectral form: written down, machinery ready,
+# deliberately not applied to this unit yet.
+#
+# THE MACHINERY IS BUILT AND TESTED, so turning it on is this one line:
+#   nullifies_warframe_abilities: true
+# The gate lives in `parse_fight`, which is what would make the optimizer follow
+# it too; `a_target_that_nullifies_takes_the_players_buffs` covers the path.
+# Until then a fight here keeps Roar, Eclipse, Nourish and the augments running,
+# and `unmodeled` says so where a player reads it.
+
+# TWO KINDS OF RESTRICTION, AND THEY ARE DIFFERENT ARITHMETIC. MEASURED, and
+# the measurement is why this is not read off the wiki (MEASUREMENTS M87).
+#
+# RADIATION CANNOT LAND. The proc never appears on this unit, so the type is
+# dropped from the DRAW and the remaining types renormalise onto the roll, each
+# becoming MORE likely (Status_Effect §Status Immunity Interactions). The damage
+# is untouched: this is not a x0 column.
+status_immunities: [radiation]
+
+# IMPACT LANDS AND DOES NOTHING. Its Stagger is crowd control this unit ignores,
+# but the proc is there: it takes its share of the rolls and counts as a status
+# type for Condition Overload.
+#
+# THE WIKI DOES NOT SETTLE THIS AND READING IT AS IF IT DID GETS IT BACKWARDS.
+# Its list is "Confusion, Knockdown, Lifted, Stagger, Stun effects", which puts
+# Radiation's Confusion and Impact's Stagger in one sentence as though they were
+# one mechanic. In game they are not, and only the game says so.
+#
+# Swapping them is wrong twice in each direction: a type wrongly dropped makes
+# every other status likelier and costs a Condition Overload build a type it
+# has, and a type wrongly kept lets a build score on a proc it never gets.
+nullified_status_effects: [impact]
+
+# DAMAGE ATTENUATION IS NOT MODELLED BECAUSE THIS UNIT NO LONGER HAS IT.
+# VERBATIM (Ghoul Devourer, patch history): `{{Ver|40.0.2}}` *"Enemies that no
+# longer have Damage Attenuation:"* — and the list under it is *"Demolishers"*.
+# Written down because every older source says they attenuate, so its absence
+# here reads as a gap until somebody checks. The Acolytes still have it and
+# still carry the admission for it.
+
+# …AND THE FLAT 0.8 BELOW IS NOT THAT, which is why the line above does not
+# cover it. Attenuation caps what an instance and a second may take off a unit;
+# this is a plain multiplier in the FACTION bracket, so it survives a patch note
+# that removed attenuation and nothing else. MEASUREMENTS M89.
+faction_bracket_multiplier: 0.8
+
+# IT IS NEVER FROZEN, and that makes Cold BETTER here rather than worse. The
+# ladder normally spends itself: the tenth proc consumes all stacks for a
+# 3-second Frozen window and drops back to three. Nothing converts on a
+# Demolisher, so the stacks climb to the ten-stack cap and STAY, and the Cold
+# crit-damage bonus is up for the whole fight instead of in bursts.
+#
+# The slow is real in game and is not modelled — this sim has no movement for it
+# to matter to — and it is the one effect the nullifying pulse cannot cleanse.
+cannot_be_frozen: true
+
+# HEALTH GROWS WITH THE SQUAD, and it is the only stat that does. VERBATIM
+# (wiki, Disruption): *"Demolysts and Demolishers gain increased health based on
+# squad size. Squad Size 1: +0% health / Squad Size 2: +50% health / Squad Size
+# 3: +100% health / Squad Size 4: +200% health"*.
+#
+# THE FIGHT PICKS THE ENTRY, not this file: `scenario.squad_size` says how many
+# people are shooting, and a fight that names none is solo. So the same unit is
+# the one a lone player meets and the one a full squad meets, which is what it
+# is in game.
+squad_health_bonus: [0.0, 0.5, 1.0, 2.0]
+
+# Base stats at base_level. Health is the DEMOLISHER variant's 2500, not the
+# Ghoul Devourer's 600 — a Demolisher is its own stat block, not a tag.
+#
+# ARMOUR IS 50, NOT THE 250 THE INFOBOX PRINTS. The page says so itself, in its
+# own Bugs section: *"Despite the codex showing a base armor value of 250, the
+# base armor value of the Ghoul Devourer and the Demolisher Devourer is 50."*
+# The table and the note disagree and the note wins, because the note is about
+# the table.
+stats:
+  base_level: 1
+  spawn_level: 15
+  health: 2500
+  shield: 0
+  armor: 50
+  overguard: 0
+  affinity: 0
+
+# Module Multis: "Head: 3.0x, Mines: 0.5x". The mines are declared below rather
+# than given an aim weight — see `unmodeled`.
+
+hit_proxies:
+  - {"weakness": 0.05, "damage_multiplier": 2.0}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05, "damage_multiplier": 2.0}
+  - {"weakness": 0.05, "damage_multiplier": 0.5}
+  - {"weakness": 0.05, "damage_multiplier": 0.5}
+  - {"weakness": 0.05, "damage_multiplier": 0.5}
+
+body_parts:
+  - name: body
+    multiplier: 1.0
+    is_head: false
+    crit_bonus: false
+  - name: head
+    multiplier: 3.0
+    is_head: true
+    crit_bonus: true
+
+live_bugs:
+  - "In game its pulse does not currently dispel Warframe abilities, though the wiki says it does. This fight keeps your buffs; a fix restoring the pulse would remove them."
+
+unmodeled:
+  - "Its nullifying pulse is not applied: in game it dispels every Warframe ability within 6.5 m every 5 s. Here Roar, Eclipse, Nourish and the elemental augments stay up."
+  - "The mines on its back are a 0.5x hitbox the sim never aims at; shots land on the body or the head."
+  - "Cold greatly slows a Demolisher in game, and its pulse cannot cleanse it. The sim has no movement, so slowing it changes nothing here."
+  - "The conduit it walks towards is not modelled: a Disruption run races its arrival, and this fight has no such clock."
+  - "Unmeasured: in a squad of more than four (The Icebind's six) its squad health bonus is read at the four-player +200%, the last value the wiki states. Empowered Enemies multiply on top of it."
+
+source:
+  url: https://wiki.warframe.com/w/Ghoul_Devourer
+  # note: >-
+  # Stats and Multis from the page's Demolisher tab; the pulse, the squad-size
+  # health scaling and the Cold interaction from the Disruption page.

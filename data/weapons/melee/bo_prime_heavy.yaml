@@ -1,0 +1,49 @@
+# see notes: combo_points_from_multiplier
+# see notes: melee_shared_package_actions
+id: bo_prime_heavy
+name: Bo Prime
+# see notes: melee_from_the_modules
+inherits: bo_prime
+form: heavy
+transform_group: bo_prime
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0833333333333333
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.24
+  crit_multiplier: 2.6
+  status_chance: 0.32
+  punch_through_m: 0.0
+  range_m: 3.0
+  follow_through: 0.5
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.60000002
+  spends_combo: true
+  damage:
+    impact: 158.4
+    puncture: 17.6
+  combo_script:
+  - multiplier: 5.0
+    windup_seconds: 0.1667
+    delay_seconds: 0.3333
+    forced_procs:
+    - knockdown
+    combo_points: 0
+    combo_points_base: 0
+  - multiplier: 5.0
+    windup_seconds: 0.1667
+    delay_seconds: 0.3333
+    forced_procs:
+    - knockdown
+    combo_points: 0
+    combo_points_base: 0
+source:
+  url: https://wiki.warframe.com/w/Bo_Prime
+
+# see notes: melee_calibration

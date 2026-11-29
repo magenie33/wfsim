@@ -1,0 +1,37 @@
+# see notes: melee_shared_package_actions
+id: anku_heavy
+name: Anku
+# see notes: melee_from_the_modules
+inherits: anku
+form: heavy
+transform_group: anku
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0833333333333333
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.2
+  crit_multiplier: 2.0
+  status_chance: 0.1
+  punch_through_m: 0.0
+  range_m: 2.8
+  follow_through: 0.6
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.69999999
+  spends_combo: true
+  damage:
+    impact: 25.5
+    puncture: 136
+    slash: 8.5
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/ScytheMeleeTree
+    context: CC_GROUND_HEAVY
+source:
+  url: https://wiki.warframe.com/w/Anku
+
+# see notes: melee_calibration

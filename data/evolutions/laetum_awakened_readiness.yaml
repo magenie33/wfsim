@@ -1,0 +1,19 @@
+id: laetum_awakened_readiness
+name: Awakened Readiness
+weapon: laetum
+tier: 3
+position_in_tier: 2
+icon: EvolutionHolsterReload.png
+description: "30% Magazine reloaded per second while Holstered."
+selection: choose_one
+
+effects:
+  # NOT LOADED: `indirect` resolves to `EvoEffect::Inert` — the UI says "no
+  # single-target DPS effect" and the engine takes nothing (data/README.md).
+  # `stat` is unread. Holstered regen needs a weapon-swap model the sim has no
+  # concept of: it fires one weapon continuously.
+  - kind: holstered_reload          # holstered regen - no in-fight payload here
+    value: 0.30
+
+source:
+  url: https://wiki.warframe.com/w/Laetum

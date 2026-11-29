@@ -1,0 +1,49 @@
+id: archgun_ace
+name: Archgun Ace
+rarity: rare
+polarity: madurai
+base_drain: 6                 # max drain 11 at rank 5
+max_rank: 5
+internal_name: /Lotus/Upgrades/Mods/Archwing/Rifle/ArchwingHeadshotKillAmmoEfficiencyMod
+description: "On Headshot Kill:\n+X% Fire/Charge Rate\n+X% Reload Speed for Xs"
+
+effects:
+  # TRIGGERED - "On Headshot Kill: ... for 9s". The skeleton had the reload
+  # half always-on and dropped the fire rate entirely.
+  #
+  # AND THIS HALF IS STILL ONLY ASSUMED. `kind: buff` dispatches on a closed
+  # list of (trigger, grants) pairs and `on_headshot_kill`+`fire_rate` is not on
+  # it, so it becomes a CondBuff: paid in full on the panel and in the optimizer,
+  # worth nothing in the fight. Saying it with `stacking_buff` — the way Berserker
+  # Fury now does — needs `on_headshot_kill` in `buff_trigger`, which only the
+  # pair table knows today. It is the one clause of this shape left in the pool
+  # that a fight could earn.
+  - kind: buff
+    trigger: headshot_kill
+    grants: fire_rate
+    rank0: 0.08333
+    rankMax: 0.49998   # see notes: package_rank_value
+    max_stacks: 1
+    # see notes: ramps_with_rank
+    duration_rank0: 1.5
+    duration: 9
+  # The same TRIGGER, granting reload speed. `CondBucket::ReloadSpeed` exists
+  # for this: it contributes under AssumedMax, and under Emergent
+  # it is an honest no-op, because a live reload-speed timer is machinery
+  # nothing else in the sim needs yet.
+  - kind: buff
+    trigger: headshot_kill
+    grants: reload_speed
+    max_stacks: 1
+    rank0: 0.1666
+    rankMax: 0.9996   # see notes: package_rank_value
+    # The "for Xs" belongs to THIS sentence, and the description filler walks
+    # the effects in order — so the duration has to sit on the effect the
+    # sentence has reached, not only on the buff that uses it.
+    # see notes: ramps_with_rank
+    duration_rank0: 1.5
+    duration: 9
+    desc: "+100% Reload Speed on headshot kill for 9s"
+
+source:
+  url: https://wiki.warframe.com/w/Archgun_Ace

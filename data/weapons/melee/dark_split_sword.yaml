@@ -1,0 +1,71 @@
+# see notes: melee_shared_package_actions
+id: dark_split_sword
+name: Dark Split-Sword
+slot: melee
+weapon_type: melee
+class: heavy_blade
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: dark_split_sword
+mod_pools: [melee, heavy_blade]
+mastery_rank: 5
+max_rank: 30
+
+accuracy: ~
+disposition: 1.2
+polarities: [madurai]
+stance_polarity: zenurik
+introduced: "Update 18.14"
+# DE's export keys this item as below; the wiki module writes /Lotus/Weapons/Tenno/Melee/Swords/DarkSword/DarkSwordDaggerSingle
+internal_name: /Lotus/Weapons/Tenno/Melee/Swords/DarkSword/DarkSwordDaggerHybridWeapon
+weakness_bonus: 0.0
+traits: [tenno]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+unmodeled:
+- The Dark Split-Sword splits into a pair of Dual Swords with their own stats and stance; only the Heavy Blade form is entered here.
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9166666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.15
+  crit_multiplier: 2.0
+  status_chance: 0.25
+  punch_through_m: 0.0
+  range_m: 2.8
+  follow_through: 0.6
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 1.2
+  damage:
+    puncture: 78
+    slash: 52
+    radiation: 100
+  slam:
+    damage:
+      impact: 230
+    radius_m: 8.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/AxeMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Dark_Split-Sword
+
+# see notes: melee_calibration

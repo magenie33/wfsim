@@ -1,0 +1,41 @@
+# A WARFRAME ABILITY BUFF — the fight's PLAYER, not the build.
+#
+# see notes: mod_arcane_weapon_perk
+#
+# see notes: early_access_said_page
+
+# ITS OWN MULTIPLIER, and the difference from Roar is the whole reason both are
+# offered: "The damage buff is an unique multiplier" (wiki) — it multiplies
+# against the base-damage bucket rather than joining a bracket.
+#
+# …EXCEPT THAT IT DOES NOT REACH CONDITION OVERLOAD, measured (MEASUREMENTS
+# M79): a 30% Eclipse over one CO stack reads 1644 where multiplying the
+# finished bracket reads 1808. The reading cannot tell that apart from Eclipse
+# joining the bracket, so the engine keeps the page's word and takes the CO
+# share out of the multiplier (`fight::eclipse_at`).
+#
+# AND IT DOES NOT DOUBLE-DIP: "The buff affects both initial and status effect
+# damage. Unlike faction damage, which double dips for status effects, the one
+# from Eclipse is applied once." That sentence is the reason the effect kinds
+# are two rather than one.
+#
+# The LIGHT half only (Solar Eclipse). The shadow half is damage REDUCTION on
+# the player, which a weapon-damage sim has nowhere to put.
+
+id: eclipse
+name: Eclipse
+frame: Mirage
+# see notes: which_buffs_replace_each
+family: eclipse
+helminth: false
+
+# see notes: at_max_rank_100
+value: 2
+# see notes: max_rank_at_100
+duration_seconds: 25
+
+effect:
+  kind: final_damage
+
+source:
+  url: https://wiki.warframe.com/w/Eclipse

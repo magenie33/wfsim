@@ -1,0 +1,26 @@
+id: atomos_moonrise_velocity
+name: Moonrise Velocity
+weapon: atomos
+tier: 3
+position_in_tier: 1
+icon: MoreRange(xWhite).png
+description: "Increase Range by +7. Does not affect Incarnon Form."
+# see notes: genesis_family_s_adapter_2
+base_form_only: true
+selection: choose_one
+
+effects:
+  # "RANGE" ON A BEAM WEAPON IS THE BEAM'S, and it is a WALL the sim already
+  # reads (`gap_m <= ap.range_m`) — so this is metres in the same bucket
+  # Ruinous Extension lands in, a FLAT add outside the percentage
+  # (`build::loadout::resolve`: `range x (1 + percent) + flat`). The Atomos beam is
+  # 15 m and this takes it to 22.
+  #
+  # "Does not affect Incarnon Form" is `base_form_only` above, and the CHAIN is
+  # untouched either way: a hop reads `chain_range_m`, which no range mod or
+  # perk in the roster moves.
+  - kind: beam_range_bonus
+    value: 7.0
+
+source:
+  url: https://wiki.warframe.com/w/Atomos_Incarnon_Genesis

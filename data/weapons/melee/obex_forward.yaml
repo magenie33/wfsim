@@ -1,0 +1,38 @@
+# see notes: melee_shared_package_actions
+id: obex_forward
+name: Obex
+# see notes: melee_from_the_modules
+inherits: obex
+form: forward
+transform_group: obex
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: melee_incarnon_slam_arms_unmodelled
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.25
+  crit_multiplier: 2.0
+  status_chance: 0.1
+  punch_through_m: 0.0
+  range_m: 1.25
+  follow_through: 0.9
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.75
+  damage:
+    impact: 84
+    puncture: 18
+    slash: 18
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/PunchKickMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Obex
+
+# see notes: melee_calibration

@@ -1,0 +1,30 @@
+id: avenging_truth
+name: Avenging Truth
+rarity: rare
+polarity: madurai
+base_drain: 4
+max_rank: 3
+internal_name: /Lotus/Upgrades/Mods/Syndicate/SilvaAegisMod
+exclusive_to:
+- silva_and_aegis
+- silva_and_aegis_block
+- silva_and_aegis_block_forward
+- silva_and_aegis_forward
+- silva_and_aegis_heavy
+- silva_and_aegis_heavy_slam
+- silva_and_aegis_prime
+lower_ranks_unmodelled: true
+description: "Blocking absorbs X% of incoming damage, stored as Extra Damage for the next charge attack.\n+X 'Truth'"
+# Block absorption and stored heavy damage are not simulated; the affinity-triggered Truth radial is.
+# The syndicate affinity threshold is simulated only at max rank.
+effects:
+- kind: unmodelled
+  clause: blocked damage stored for the next heavy attack
+  rank0: 0.2
+  rankMax: 0.5
+- kind: syndicate_radial
+  syndicate: truth
+  rank0: 0.25
+  rankMax: 1.0
+source:
+  url: "https://wiki.warframe.com/w/Avenging_Truth"

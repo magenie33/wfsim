@@ -1,0 +1,18 @@
+id: warriors_rest
+name: "Warrior's Rest"
+rarity: rare
+polarity: zenurik
+base_drain: 2
+max_rank: 5
+internal_name: /Lotus/Powersuits/Excalibur/ExcaliburUmbraPassiveAugmentCard
+exilus: true
+exclusive_to:
+- excalibur_umbra
+description: "+15% Ability Strength\nPassive Augment: Umbra no longer fights independently alongside his Operator."
+effects:
+- kind: ability_strength_bonus
+  rankMax: 0.15
+- kind: unmodelled
+  text: "Passive Augment: Umbra no longer fights independently alongside his Operator."
+source:
+  url: "https://wiki.warframe.com/w/Warrior%27s_Rest"

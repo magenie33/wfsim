@@ -1,0 +1,66 @@
+# see notes: melee_shared_package_actions
+id: argo_and_vel
+name: Argo & Vel
+slot: melee
+weapon_type: melee
+class: sword_and_shield
+form: neutral
+default_form: true
+transform_group: argo_and_vel
+mod_pools:
+- melee
+- sword_and_shield
+mastery_rank: 0
+max_rank: 30
+accuracy: null
+disposition: 1.2
+polarities:
+- madurai
+- madurai
+- vazarin
+stance_polarity: madurai
+introduced: Update 33.6
+internal_name: /Lotus/Weapons/Tenno/Melee/SwordsAndBoards/DaxDuviriMaceShieldWeapon
+weakness_bonus: 0.0
+traits:
+- duviri
+ammo_max: null
+combo_duration_seconds: 5.0
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: special_heavy_profile_limits
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.8
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.32
+  crit_multiplier: 2.4
+  status_chance: 0.24
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.6
+  damage:
+    impact: 60
+    slash: 240
+  slam:
+    damage:
+      slash: 300
+    radius_m: 7.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DuviriSwordShieldWarframeMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Argo_&_Vel
+
+# see notes: melee_calibration

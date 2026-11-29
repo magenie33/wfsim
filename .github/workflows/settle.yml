@@ -1,0 +1,61 @@
+# WHAT ONLY THE OFFICIAL MACHINES MAY SETTLE — disputes, spot checks and
+# non-deterministic rows (worker/tasks.js `OFFICIAL_STATES`), claimed from the
+# fact factory and fought on the volunteers' own engine: the site's wasm under
+# node (`live_orders.mjs settle`). docs/BOARD.md §"The fact factory".
+#
+# THE SITE IS THE CHECKED-OUT ONE, not fetched: the zone challenges a runner's
+# IP, and `site/` on main is what the site serves. A run straddling a release
+# claims with the engine it fights on, and its answers carry it.
+name: settle
+
+on:
+  schedule:
+  # ON THE HOUR, so its fighting is done before `scores.yml` fans out at :30.
+  - cron: "0 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: settle
+  cancel-in-progress: false
+
+env:
+  # HOW LONG A SHARD KEEPS CLAIMING. One fight may run `SETTLE_FIGHT_MS` past
+  # it (15 min), and the job's cap is above both.
+  SETTLE_MINUTES: 30
+  FACTORY_ORIGIN: https://wfsim.mgnmz1999.workers.dev
+
+jobs:
+  settle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      # FOUR, beside the scorer's 32 of the account's 40 jobs: CI keeps its slots.
+      matrix:
+        shard: [0, 1, 2, 3]
+    env:
+      FACTORY_TOKEN: ${{ secrets.FACTORY_TOKEN }}
+      WITNESS: official:settle-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.shard }}
+      WITNESS_SITE: site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.23.4"
+      - name: the databases
+        uses: ./.github/actions/databases
+        with:
+          access_client_id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          access_client_secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          pg_url: ${{ secrets.PG_PIPELINE_URL }}
+      - name: settle
+        run: |
+          set -euo pipefail
+          export WITNESS_LANES=$(nproc)
+          bash scripts/settle_cycles.sh work .
+      - name: release the claim
+        if: always()
+        run: |
+          if [ -f work/claimed-leases.ndjson ]; then
+            node scripts/order_credit.mjs --release work/claimed-leases.ndjson
+          fi

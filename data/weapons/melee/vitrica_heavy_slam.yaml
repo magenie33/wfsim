@@ -1,0 +1,54 @@
+# see notes: combo_points_from_multiplier
+# see notes: melee_shared_package_actions
+id: vitrica_heavy_slam
+name: Vitrica
+# see notes: melee_from_the_modules
+inherits: vitrica
+form: heavy_slam
+transform_group: vitrica
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: melee_attack_unmodelled
+  attacks: Glass Explosion
+- reason: melee_own_combo_unmodelled
+  combos: aerial attack
+- reason: melee_passive_unmodelled
+  passive: every slam sends a ground wave, 10 Impact, that shatters glassed enemies — 40 m from a slam, 80 m and a forced Impact status from a heavy slam
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.8333333333333334
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.23
+  crit_multiplier: 2.3
+  status_chance: 0.33
+  punch_through_m: 0.0
+  range_m: 2.9
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.64999998
+  spends_combo: true
+  damage:
+    impact: 0.0
+  radial:
+    damage:
+      impact: 999
+    radius_m: 4.0
+    blast_kind: slam
+    status_chance: 0.5
+    falloff_start_m: 0.0
+    falloff_reduction: 0.3
+    forced_procs: []
+    takes_multishot: false
+  combo_script:
+  - multiplier: 1.0
+    delay_seconds: 2.0
+    combo_points: 0
+    combo_points_base: 0
+source:
+  url: https://wiki.warframe.com/w/Vitrica
+
+# see notes: melee_calibration

@@ -1,0 +1,103 @@
+id: grimoire
+name: Grimoire
+slot: secondary
+weapon_type: secondary
+# A TOME, which is its own weapon class in DE's data and the only one in this
+# roster. It throws a 100-Electricity page with a one-metre blast, and its
+# ACTIVE attack is three and a half times that in six metres.
+class: pistol
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+transform_group: grimoire
+# WHAT THE OTHER FORM IS — the same declaration the Mausolon makes, and it is
+# what turns two entries into a CYCLE the sim can run: fire this one, fill the
+# meter, throw one orb, carry on. Without it the two forms are two separate
+# things you pick between, which is not how a Tome is played.
+transforms_to: grimoire_active
+mod_pools: [pistol, tome]   # wiki `Tome`: "Tomes can equip Pistol Mods but
+                            # also have access to unique Tome Mods"
+mastery_rank: 10
+max_rank: 30
+
+# Weapon-level metadata (wiki Module:Weapons/data/secondary). A Tome does not
+# reload, and `scripts/audit_weapon_stats.py` carries that reading with its
+# reason so a future rank of the module cannot be mistaken for a
+# transcription error.
+accuracy: 100.0
+disposition: 1.2
+polarities: [madurai, naramon]
+# NO EXILUS POLARITY — the module states none.
+riven_family: Grimoire
+traits: [entrati]
+introduced: "35"
+internal_name: /Lotus/Weapons/Tenno/Grimoire/TnGrimoire
+weakness_bonus: 0.5
+noise: alarming
+ammo_type: secondary
+ammo_max: 0
+ammo_pickup: 10
+# THE MODULE GIVES THIS WEAPON A MAGAZINE OF ZERO, which is a fact about a
+# Tome — it has no clip and no reload in the sense every gun here does. The
+# sim cannot fire a magazine of zero, so this states ONE: every attack is
+# its own 'magazine' and the reload below is the cadence the module gives.
+# Written down because it is the only number in this entry that is not the
+# module's own.
+magazine: 1
+reload_seconds: 0
+
+# see notes: condition_overload_no_row_3
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  # A ROUND LEAVES 0.1 s AFTER THE TRIGGER, where every
+  # other gun in this roster fires at zero. The interval between shots is still
+  # exactly the fire rate's, so this costs a sustained engagement nothing — what
+  # it moves is WHEN each number lands, which is what the combat record is
+  # checked against.
+  windup_seconds: 0.1
+  # NO CLIP AND NO RELOAD. The module gives a Tome a magazine of ZERO and this
+  # entry writes 1 below, because the sim cannot fire a magazine of zero — and
+  # for months that stood alone, so the loop emptied the one round and RELOADED
+  # for zero seconds after every shot. A reload that costs no time is still an
+  # EVENT: every reload-triggered buff fired on every shot and stayed up all
+  # engagement. Pressurized Magazine was worth +92% DPS on a weapon that does
+  # not reload.
+  no_magazine: true
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 40
+  fire_rate: 1.5
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.2
+  crit_multiplier: 2.0
+  status_chance: 0.26
+  # AN AoE ATTACK TAKES NO PUNCH THROUGH (MECHANICS §13).
+  punch_through_m: 0.0
+  # see notes: no_range_row_attack
+  damage: { electricity: 100 }   # total 100
+  # THE EXPLOSION — rules in MECHANICS §7.
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    radius_m: 1.0
+    falloff_start_m: 0.0
+    falloff_reduction: 0.8
+    crit_chance: 0.2
+    crit_multiplier: 2.0
+    status_chance: 0.26
+    takes_multishot: false
+    takes_blast_radius_mods: true
+    damage: { electricity: 50 }   # total 50
+
+unmodeled:
+- reason: ammo_runtime
+
+source:
+  url: https://wiki.warframe.com/w/Grimoire
+
+# see notes: secondary_calibration

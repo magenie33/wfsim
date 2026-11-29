@@ -1,0 +1,28 @@
+id: atomos_hoplite_virtue
+name: Hoplite Virtue
+weapon: atomos
+tier: 2
+position_in_tier: 2
+icon: DamageOnShieldLoss(xWhite).png
+description: "Increase Base Damage by +24. On Shield Break: Increase Base Damage by +30 for 8 seconds."
+# see notes: genesis_family_s_adapter_3
+#
+#   Atomos||Incarnon Mode||…||100 or 124 (with Evolution II)||100||100% or 81%||Adding||CO-bonus does not use base damage increase Evolution
+#
+# Which perk: the row names the TIER and not a perk number, and both tier-2 options add the same +24, so both carry it.
+co_base_excludes_this_evolution: true
+selection: choose_one
+
+effects:
+  # from: "Increase Base Damage by +24"
+  - kind: flat_base_damage
+    value: 24.0
+  # see notes: edge_gap_whose_shield
+  #
+  # see notes: personal_shields_break_when
+  - kind: out_of_scope
+    clause: "On Shield Break: Increase Base Damage by +30 for 8 seconds"
+    reason: nobody_shoots_back
+
+source:
+  url: https://wiki.warframe.com/w/Atomos_Incarnon_Genesis

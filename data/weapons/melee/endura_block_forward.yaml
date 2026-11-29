@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: endura_block_forward
+name: Endura
+# see notes: melee_from_the_modules
+inherits: endura
+form: block_forward
+transform_group: endura
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9166666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.1
+  crit_multiplier: 2.0
+  status_chance: 0.36
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.7
+  heavy:
+    multiplier: 4.5
+    windup_seconds: 2.0
+  damage:
+    impact: 10
+    puncture: 140
+    slash: 50
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/RapierMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Endura
+
+# see notes: melee_calibration

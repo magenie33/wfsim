@@ -1,0 +1,24 @@
+id: boltor_prime_evo1_incarnon_form
+name: Incarnon Form
+weapon: boltor_prime
+tier: 1
+position_in_tier: 1
+icon: IncarnonFormShrapnelMultishotIncreasedSlash(xWhite).png
+description: "Weakpoint hits charge Incarnon Transmutation; Alt Fire transmutes. Prioritize Slash Damage and gain Multishot."
+# see notes: genesis_family_s_boltor
+selection: fixed
+
+effects:
+  # LOADED as `EvoEffect::UnlocksForm(weapon)`. The 3x multishot, the reshaped
+  # 10/30/60 damage split and the faster rate are properties of the
+  # boltor_prime_incarnon entry, not perk payload.
+  #
+  # NO BASE-DAMAGE ADD HERE. The EN table renders this row with Hunter's
+  # Mantra's "+4" attached to it; that number is Hunter's Mantra's own X, in
+  # its effect cell (boltor_prime_hunters_mantra.yaml), and this row's effect text states
+  # no base-damage add — so it is paid once, there.
+  - kind: unlocks_weapon
+    weapon: boltor_prime_incarnon
+
+source:
+  url: https://wiki.warframe.com/w/Boltor_Incarnon_Genesis

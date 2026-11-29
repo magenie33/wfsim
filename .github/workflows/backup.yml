@@ -1,0 +1,181 @@
+# THE LIBRARY IS THE ONLY IRREPLACEABLE THING HERE, AND IT HAD ONE COPY.
+#
+# The boards are derived from it, the site is generated, the code is in git —
+# the library is what players sent, and without this workflow it lives in
+# exactly one Postgres database plus whatever `submissions` artifact has not
+# expired yet.
+#
+# WHAT THIS IS NOT: it is not the tripwire. `guard_shrink` in
+# `scripts/fetch_library.sh` refuses to publish a board from a short list,
+# and that is the protection that works while nobody is watching — a backup
+# restores AFTER the damage. Both, because they fail differently: a tripwire
+# cannot help if the database server is lost, and a backup cannot help if
+# nobody notices for a month.
+#
+# TWO LAYERS, because they expire differently:
+#
+#   the `library-backups` branch   forever, versioned by git, ~4 MB a year
+#   the artifact                   90 days, and restorable without a clone
+#
+# THE BRANCH IS CHEAP BECAUSE THE FILE IS SORTED. One record per line, keys
+# sorted, object keys canonicalised — so a day's change is ~35 added lines and
+# git stores the delta. MEASURED ON THE FIRST REAL SNAPSHOT (2,502 records,
+# 1,598,310 bytes): 1.52 MB once and ~22 KB a night after it, against 570 MB a
+# year if each night were kept whole.
+#
+# The estimate this replaces said 692 KB and 10 KB, from a record shape sampled
+# out of a board row — a real record is 639 bytes against the 287 that guessed,
+# because a board row does not carry every axis. Left here as the correction
+# rather than silently: the arithmetic that justified committing a file nightly
+# is worth being right about.
+#
+# THIS JOB ONLY READS: the library, from Postgres through the tunnel
+# (`.github/actions/databases`). Writing it back is `scripts/restore_library.sh`,
+# which is the other half of this and the reason this is a backup rather than
+# a hope.
+name: backup
+
+on:
+  schedule:
+    # MIDNIGHT UTC, so a snapshot is one calendar day. The
+    # records carry `at` as a DATE and nothing finer, so a run at the day
+    # boundary is the one time that makes "yesterday's library" an exact
+    # statement rather than an approximate one.
+    #
+    # It was 04:35 to keep clear of the board's :00/:20/:40, and that reasoning
+    # was weaker than it read: the board fires ONCE AN HOUR and GitHub's
+    # scheduler slips ~15 minutes whatever minute you name (this repo's own
+    # history — the :17 runs landed at :33-:35), so no minute reliably avoids
+    # it. Timing was never the protection. What protects the snapshot is the
+    # tripwire in the commit step, which refuses to overwrite a good copy with
+    # a short one. There is no retry to speak of any more: the library is one
+    # ordered query rather than a request per build against a rate limit, so a
+    # dropped record is not a thing this read can produce.
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      count: ${{ steps.snap.outputs.count }}
+      wired: ${{ steps.wired.outputs.yes }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # NOT CONFIGURED IS NOT A FAILURE — the same rule the board job follows.
+      - name: is the board wired up?
+        id: wired
+        env:
+          PG_PIPELINE_URL: ${{ secrets.PG_PIPELINE_URL }}
+        run: |
+          if [ -n "$PG_PIPELINE_URL" ]; then echo "yes=true" >> "$GITHUB_OUTPUT";
+          else echo "yes=false" >> "$GITHUB_OUTPUT"; echo "::notice::board storage not configured — see docs/BOARD.md"; fi
+
+      - name: the databases
+        if: steps.wired.outputs.yes == 'true'
+        uses: ./.github/actions/databases
+        with:
+          access_client_id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          access_client_secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          pg_url: ${{ secrets.PG_PIPELINE_URL }}
+      # ONE QUERY, AND IT IS THE SAME ONE THE BOARD RUNS. A backup that shares
+      # its input with the thing it backs up shares its failure mode — which is
+      # why a cache here would be wrong. There is none: the read IS the whole
+      # library, in order, every time, so the two paths cannot diverge.
+      - name: read the whole library
+        if: steps.wired.outputs.yes == 'true'
+        run: |
+          set -euo pipefail
+          bash scripts/fetch_library.sh library.json
+
+      # THE SNAPSHOT CARRIES ITS KEYS. `library.json` is the values only —
+      # enough to score, not enough to restore, because a restore has to put
+      # each record back under the key it came from. Recomputing `identity()`
+      # in a restore script would be a second implementation of the one thing
+      # that must not drift, so the key travels in the file instead.
+      - name: the snapshot
+        if: steps.wired.outputs.yes == 'true'
+        id: snap
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          # SORTED, which is what makes the branch cheap: a night's change is a
+          # few added lines and git stores the delta rather than the file.
+          jq -Sc . library.json.ndjson | LC_ALL=C sort > out/library.ndjson
+          n=$(wc -l < out/library.ndjson | tr -d ' ')
+          echo "count=$n" >> "$GITHUB_OUTPUT"
+          echo "snapshot: $n records, $(wc -c < out/library.ndjson | tr -d ' ') bytes"
+
+      - name: keep it where a restore can reach it without a clone
+        if: steps.wired.outputs.yes == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: library-${{ steps.snap.outputs.count }}
+          path: out/library.ndjson
+          retention-days: 90
+
+      # THE DURABLE HALF. An orphan branch, checked out into its own directory
+      # so nothing here can touch the working tree — a backup job that ran
+      # `rm -rf` in a checkout would be the funniest possible way to lose data.
+      - name: commit the snapshot
+        if: steps.wired.outputs.yes == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COUNT: ${{ steps.snap.outputs.count }}
+        run: |
+          set -euo pipefail
+          url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git clone --quiet --depth 1 --branch library-backups "$url" backup 2>/dev/null; then
+            prev=$(wc -l < backup/library.ndjson 2>/dev/null | tr -d ' ' || echo 0)
+          else
+            mkdir backup && (cd backup && git init --quiet -b library-backups)
+            prev=0
+          fi
+          prev=${prev:-0}
+
+          # THE SAME TRIPWIRE AS THE PIPELINE, for the same reason and against a
+          # different clock: a short read must not overwrite a good snapshot. A
+          # year of expiry can shrink the library slowly; ten percent between
+          # two nights is a bug, not attrition.
+          floor=$(( prev * 9 / 10 ))
+          if [ "$COUNT" -lt "$floor" ]; then
+            echo "::error::snapshot has $COUNT records against $prev yesterday — refusing to overwrite."
+            exit 1
+          fi
+
+          cp out/library.ndjson backup/library.ndjson
+          cd backup
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # WRITTEN LINE BY LINE, not with a heredoc: a heredoc body sits at
+          # column 0 and that ends the `run: |` block scalar it is inside, so
+          # the yaml stops parsing several lines later at whatever character
+          # happens to be first. It fails as a workflow-wide syntax error a long
+          # way from the cause.
+          {
+            echo "# The library, nightly"
+            echo
+            echo 'One record per line, sorted by key: {"k": "<identity>", "v": {<the record>}}'
+            echo
+            echo "Written by .github/workflows/backup.yml and read by"
+            echo "scripts/restore_library.sh, which puts it back. Nothing else should"
+            echo "depend on it: the live library is the Postgres database, and"
+            echo "the board is generated from that."
+            echo
+            echo "It is sorted so git stores a night as a delta rather than as a file."
+          } > README.md
+          git add library.ndjson README.md
+          if git diff --cached --quiet; then
+            echo "library unchanged since the last snapshot — nothing to commit"
+            exit 0
+          fi
+          git commit --quiet -m "library: $COUNT records $(date -u +'%Y-%m-%d')"
+          git push --quiet "$url" library-backups
+          echo "committed $COUNT records (was $prev)"

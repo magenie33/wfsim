@@ -1,0 +1,66 @@
+id: corufell_prime
+name: Corufell Prime
+slot: melee
+weapon_type: melee
+class: heavy_scythe
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: corufell_prime
+mod_pools: [melee, heavy_scythe]
+mastery_rank: 16
+max_rank: 30
+
+accuracy: ~
+riven_family: Corufell
+disposition: 1.2
+polarities: [madurai, naramon]
+stance_polarity: madurai
+introduced: "Update 44.0"
+internal_name: /Lotus/Weapons/Tenno/Archwing/Melee/PrimeCorufell/PrimeCorufellScytheWeapon
+weakness_bonus: 0.0
+traits: [tenno, prime]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+unmodeled:
+- reason: corufell_light_tennokai
+
+attack:
+  # see notes: swing_trigger_pull_engine
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.08333333333333
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.3
+  crit_multiplier: 2.5
+  status_chance: 0.2
+  punch_through_m: 0.0
+  range_m: 2.6
+  follow_through: 0.4
+  damage: { impact: 108, puncture: 76.5, slash: 40.5 }   # total 225
+  slam:
+    damage: { blast: 225 }
+    radius_m: 8.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs: [impact]
+    takes_multishot: false
+
+bespoke:
+  signature:
+    warframes: [citrine, citrine_prime]
+    heavy_windup_speed_bonus: 0.20
+
+source:
+  url: https://wiki.warframe.com/w/Corufell_Prime
+
+# see notes: melee_calibration

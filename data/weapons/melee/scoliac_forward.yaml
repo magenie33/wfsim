@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: scoliac_forward
+name: Scoliac
+# see notes: melee_from_the_modules
+inherits: scoliac
+form: forward
+transform_group: scoliac
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.25
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.13
+  crit_multiplier: 1.5
+  status_chance: 0.29
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.5
+  heavy:
+    multiplier: 4.5
+    windup_seconds: 2.0
+  damage:
+    impact: 22.5
+    puncture: 22.5
+    slash: 105
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/WhipMeleeTree
+    context: CC_GROUND_BRANCH_A
+source:
+  url: https://wiki.warframe.com/w/Scoliac
+
+# see notes: melee_calibration

@@ -1,0 +1,73 @@
+id: talons
+name: Talons
+slot: secondary
+weapon_type: secondary
+# THROWN BLAST MINES: 250 Blast in a four-metre radius when stuck to something,
+# with a guaranteed Puncture proc, and eight may be laid at once.
+class: pistol
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]   # CompatibilityTags PROJECTILE, DEPLOYABLE, AOE, SINGLESHOT
+compatibility_tags: [aoe]
+mastery_rank: 8
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 100.0
+disposition: 1.2
+polarities: [madurai, madurai]
+exilus_polarity: madurai
+riven_family: Talons
+traits: [tenno]
+introduced: "18.0"
+internal_name: /Lotus/Weapons/Tenno/ThrowingWeapons/U18ThrowingKnives/U18throwingknives
+weakness_bonus: 0.0
+noise: alarming
+ammo_type: secondary
+ammo_max: 12
+ammo_pickup: 4
+magazine: 4
+reload_seconds: 1
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 60
+  fire_rate: 3.33333333333333
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.22
+  crit_multiplier: 2.0
+  status_chance: 0.26
+  punch_through_m: 0.0
+  # A GUARANTEED PUNCTURE PROC — the module's ForcedProcs.
+  forced_procs: [puncture]
+  # A WALL, NOT A RAMP: full damage to the end of it and nothing past.
+  # wiki: "Range: 4.0 m" on this attack.
+  range_m: 4.0
+  punch_through_mods: false
+  falloff:
+    start_m: 0.0
+    end_m: 4.0
+    reduction: 0.5
+  damage: { blast: 250 }   # total 250
+
+unmodeled:
+- reason: projectile_callbacks
+- 'The explosion is the whole weapon, and its radius is not modelled: the mine deals no contact damage, so this entry carries the blast as the shot''s own damage. Against one target, as in this fight and on the boards, the number is exact; against a crowd it reads low.'
+- 'The mines are detonated by hand with the alt-fire, and several can be laid first (wiki). The sim detonates each on landing: the ceiling for one mine. Laying several and detonating them together is not modelled.'
+- Mines stick to surfaces, enemies and allies, and multishot throws them in a very wide horizontal spread (wiki), so on this weapon multishot covers ground rather than adding damage to one target.
+- The embedded detonation also forces a ragdoll, which is not damage and is not applied.
+
+source:
+  url: https://wiki.warframe.com/w/Talons
+
+# see notes: secondary_calibration

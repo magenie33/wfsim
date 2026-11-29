@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: furax_wraith_block
+name: Furax Wraith
+# see notes: melee_from_the_modules
+inherits: furax_wraith
+form: block
+transform_group: furax_wraith
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0833333333333333
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.3
+  crit_multiplier: 2.7
+  status_chance: 0.15
+  punch_through_m: 0.0
+  range_m: 1.25
+  follow_through: 0.9
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.75
+  damage:
+    impact: 97.299999
+    puncture: 20.850001
+    slash: 20.849997
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/FistMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Furax_Wraith
+
+# see notes: melee_calibration

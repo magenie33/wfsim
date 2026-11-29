@@ -1,0 +1,20 @@
+id: sicarus_prime_survivors_edge
+name: Survivor's Edge
+weapon: sicarus_prime
+tier: 4
+position_in_tier: 2
+icon: XCritChanceYStatChance(xWhite).png
+description: "Increase Base Critical Chance by +9%. Increase Base Status Chance by +9%."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Critical Chance by +9%"
+  - kind: flat_base_crit_chance
+    value: 0.09
+  # from: "Increase Base Status Chance by +9%"
+  - kind: flat_base_status_chance
+    value: 0.09
+
+source:
+  url: https://wiki.warframe.com/w/Sicarus_Incarnon_Genesis

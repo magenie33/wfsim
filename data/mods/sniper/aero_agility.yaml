@@ -1,0 +1,16 @@
+id: aero_agility
+name: Aero Agility
+rarity: rare
+polarity: naramon
+base_drain: 4
+max_rank: 3
+internal_name: /Lotus/Upgrades/Mods/Sets/Hawk/HawkModB
+description: X% Reload Speed while Aim Gliding
+effects:
+- kind: reload_speed_bonus
+  condition: aim_gliding
+  rank0: 0.25
+  rankMax: 1
+source:
+  url: "https://wiki.warframe.com/w/Aero_Agility"
+set: aero

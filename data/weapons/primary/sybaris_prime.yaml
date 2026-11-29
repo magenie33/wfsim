@@ -1,0 +1,70 @@
+id: sybaris_prime
+name: Sybaris Prime
+slot: primary
+weapon_type: primary
+class: rifle
+form: base
+default_form: true
+mod_pools: [primary, rifle, assault_rifle]
+mastery_rank: 12
+max_rank: 30
+
+# see notes: two_weapons_model_base
+transform_group: sybaris_prime
+transforms_to: sybaris_prime_incarnon
+
+# see notes: bulk_intake_stats_are
+accuracy: 25
+disposition: 1.2
+polarities: [naramon, naramon, madurai]
+exilus_polarity: naramon
+riven_family: Sybaris
+traits: [incarnon, prime, vaulted]
+introduced: "Hotfix 20.6.2"
+internal_name: /Lotus/Weapons/Tenno/LongGuns/PrimeSybaris/PrimeSybarisRifle
+weakness_bonus: 0.5
+noise: alarming
+ammo_type: primary
+ammo_max: 540
+ammo_pickup: 80
+magazine: 20
+reload_seconds: 2
+
+# see notes: no_co_catalog_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 8.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 2.0
+      hip_max_deg: 10.0
+  trigger: burst
+  # THE BURST. The listed `fire_rate` counts PULLS, not rounds — so reading it
+  # as rounds per second understates this weapon by its burst count. Both
+  # numbers are the wiki's (Sybaris Prime: Burst Count 2, Burst Delay 0.0620 s).
+  burst:
+    count: 2
+    delay_seconds: 0.062
+  shot_type: hit_scan
+  fire_rate: 3.33333333333333
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.3
+  crit_multiplier: 2
+  status_chance: 0.25
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage_2
+  range_m: 300.0
+  damage: { impact: 29.04, slash: 29.92, puncture: 29.04 }   # total 88.0
+
+# incarnon_evolutions: definitions live in data/evolutions/sybaris_prime_*.yaml.
+
+source:
+  url: https://wiki.warframe.com/w/Sybaris_Prime
+
+# see notes: primary_calibration

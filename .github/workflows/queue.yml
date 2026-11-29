@@ -1,0 +1,331 @@
+# THE WORK LIST IS KEPT CURRENT ON THE CLOCK. NOTHING HERE COMPUTES A ROW.
+#
+# The pipeline is five tables and this file drives the first half of it:
+#
+#   inbox   what a player sent, verbatim   ─┐ this file, hourly, one runner
+#   builds  the library, one row a build    │
+#   queue   what is owed                   ─┘
+#   scores  the facts                      ─┐ scores.yml, on the button, as many
+#   board   the published files            ─┘ shards as the work needs
+#
+# NAMED FOR WHERE IT ENDS, the same way `scores.yml` is. `intake` is the hop from
+# `inbox` to `builds` and it is one STEP here — the word is also already spoken
+# for by `docs/WEAPON_INTAKE.md`, which is a different subject entirely.
+#
+# WHY THE CLOCK BELONGS ON THIS HALF. A submission is the one thing in this
+# system nobody can derive — an inbox row is its only record — so the sooner it
+# becomes a build the sooner it is safe, and `/api/board/pending` stops counting
+# a queue nobody has read. The measuring half has no such urgency: a row with no
+# score keeps not having one until somebody asks.
+#
+# AND HOURLY IS WHAT MAKES INTAKE CHEAP. It resolves a riven's card by FIGHTING
+# — about four core-minutes for the one submission in ten that needs it — which
+# is an hour's lump once a day and two or three minutes on the hour. The same
+# work, paid in a size that fits beside everything else.
+#
+# NOTHING HERE ASKS FOR A MEASURED ROW AGAIN ON THE CLOCK. The engine id moves
+# on edits that move no number, so a re-ask on the clock would rescore the whole
+# board after a wording change. Periodic refresh uses the separate board-refresh workflow.
+# Explicit corrections use `rescore` below.
+name: queue
+
+on:
+  schedule:
+    # ON THE HOUR. The scheduler slips about fifteen minutes whatever minute is
+    # named, so an off-the-hour one buys a precision this does not have.
+    - cron: "0 * * * *"
+  workflow_dispatch:
+    inputs:
+      inventory_only:
+        description: "publish complete task totals without intake or queue changes"
+        type: boolean
+        default: false
+      rescore:
+        description: "ask for EVERY row of one ruler again (a benchmark id)"
+        type: string
+        default: ""
+      weapons:
+        description: "…of these weapons only (space-separated ids; blank = every weapon)"
+        type: string
+        default: ""
+      why:
+        description: "…and why, the batch's reason (blank = a model change)"
+        type: string
+        default: ""
+      day:
+        description: "…its batches' day, YYYY-MM-DD (blank = today): one day for every ruler of one rescore"
+        type: string
+        default: ""
+      cancel:
+        description: "cancel one batch: its id, every row it still owes withdrawn"
+        type: string
+        default: ""
+
+# Queue mutation runs serialize without cancelling a running pass. Inventory-only
+# dispatches have their own serialized slot; they publish coherent snapshots
+# without admitting or purging queue rows.
+concurrency:
+  group: ${{ inputs.inventory_only && 'board-inventory' || 'board-queue' }}
+  cancel-in-progress: false
+
+env:
+  INVENTORY_ONLY: ${{ inputs.inventory_only && '1' || '0' }}
+  # THE FACTORY IS REACHED AT workers.dev, outside the wfsim.app zone: a zone
+  # bot setting challenges datacenter IPs, a runner's among them, and a free-plan
+  # rule cannot exempt a path — the challenge answers 403 and the run fails.
+  FACTORY_ORIGIN: https://wfsim.mgnmz1999.workers.dev
+
+jobs:
+  take-in:
+    runs-on: ubuntu-latest
+    # Ordinary passes repair existing orders; explicit inventory-only passes
+    # capture and classify coverage without queue mutations. Keep budgets bounded;
+    # a running pass finishes before the next starts under board-queue.
+    timeout-minutes: ${{ inputs.rescore != '' && 180 || 150 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "22.23.4"
+
+      - name: validate inventory-only request
+        env:
+          RESCORE: ${{ inputs.rescore }}
+          WEAPONS: ${{ inputs.weapons }}
+          WHY: ${{ inputs.why }}
+          DAY: ${{ inputs.day }}
+          CANCEL: ${{ inputs.cancel }}
+        run: |
+          set -euo pipefail
+          if [ "$INVENTORY_ONLY" = 1 ] && [ -n "$RESCORE$WEAPONS$WHY$DAY$CANCEL" ]; then
+            echo "::error::inventory_only cannot be combined with rescore, weapons, why, day or cancel"
+            exit 1
+          fi
+
+      # NOT CONFIGURED YET IS NOT A FAILURE. Without the credentials there is
+      # nothing to read, and a job that fails hourly for a reason nobody is
+      # acting on trains you to ignore the one that matters.
+      - name: is the board wired up?
+        id: wired
+        env:
+          PG_PIPELINE_URL: ${{ secrets.PG_PIPELINE_URL }}
+        run: |
+          if [ -n "$PG_PIPELINE_URL" ]; then echo "yes=true" >> "$GITHUB_OUTPUT";
+          else echo "yes=false" >> "$GITHUB_OUTPUT"; echo "::notice::board storage not configured — see docs/BOARD.md"; fi
+
+      - name: prepare complete inventory memory
+        if: steps.wired.outputs.yes == 'true'
+        env:
+          INVENTORY_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          INVENTORY_RUNNER_OS: ${{ runner.os }}
+        run: bash scripts/prepare_inventory_memory.sh
+
+      - uses: actions/cache@v4
+        if: steps.wired.outputs.yes == 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: board-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+      - if: steps.wired.outputs.yes == 'true'
+        run: cargo build --release --bin wfsim-intake --bin wfsim-board
+
+      - name: the databases
+        if: steps.wired.outputs.yes == 'true'
+        uses: ./.github/actions/databases
+        with:
+          access_client_id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          access_client_secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          pg_url: ${{ secrets.PG_PIPELINE_URL }}
+      # ---- THE QUEUE BECOMES THE LIBRARY --------------------------------
+      #
+      # The door has no game data, so a submission arrives VERBATIM in `inbox`
+      # and nothing has yet said what build it is: telling two apart needs the
+      # mod pool, because an elemental card enters the element sequence and a
+      # plain one does not, and the sequence decides the pairing. `wfsim-intake`
+      # has the engine and does that here.
+      #
+      # THE BUILDS LAND BEFORE THE QUEUE ROWS ARE SPENT, which is `ship_builds`'
+      # own rule: stopped in between, the inbox still holds what the library is
+      # missing and the next hour derives the same ids.
+      #
+      # …AND IT ASKS FOR THE FIGHT EACH ARRIVAL NAMED (`--asked`). A build has no
+      # ruler and no mode — `canonical` drops both — so this pass is the only
+      # place that still knows which board somebody was on, and the row it writes
+      # is the ONE fight a build nothing has measured is owed. It is NOT gated:
+      # somebody pressing upload is a person asking, so a build the entry line
+      # parked is re-measured on the fight they just ran it in.
+      - name: take in what has arrived
+        id: intake
+        if: steps.wired.outputs.yes == 'true' && !inputs.inventory_only
+        timeout-minutes: 30
+        continue-on-error: true
+        env:
+          FACTORY_TOKEN: ${{ secrets.FACTORY_TOKEN }}
+        run: |
+          set -euo pipefail
+          bash scripts/fetch_inbox.sh inbox.ndjson
+          node scripts/intake_batches.mjs inbox.ndjson
+
+      - name: the databases
+        if: steps.wired.outputs.yes == 'true'
+        uses: ./.github/actions/databases
+        with:
+          access_client_id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          access_client_secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          pg_url: ${{ secrets.PG_PIPELINE_URL }}
+      # ---- …AND WHAT HAS NO SCORE IS ASKED FOR --------------------------
+      #
+      # `builds x rulers x modes` is the DEFINITION of what should exist, and
+      # this closes the gap to it. It ADDS ONLY, and only rows that have no
+      # score, so running it every hour asks for nothing twice: the queue's own
+      # primary key absorbs a repeat.
+      - name: check complete inventory scratch
+        if: steps.wired.outputs.yes == 'true' && (inputs.inventory_only || inputs.rescore != '')
+        env:
+          INVENTORY_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          INVENTORY_RUNNER_OS: ${{ runner.os }}
+        run: bash scripts/prepare_inventory_memory.sh --check
+
+      - name: recover existing work or publish the requested inventory
+        if: steps.wired.outputs.yes == 'true'
+        env:
+          FACTORY_TOKEN: ${{ secrets.FACTORY_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 -c "import yaml" 2>/dev/null || python3 -m pip install --quiet pyyaml==6.0.3
+          bash scripts/reconcile_queue.sh library.json facts-known.ndjson queue.ndjson
+          if [ "$INVENTORY_ONLY" = "1" ]; then
+            echo "::notice::$(grep -c . queue.ndjson || echo 0) row(s) captured for explicit inventory"
+          fi
+
+      - name: the databases
+        if: steps.wired.outputs.yes == 'true'
+        uses: ./.github/actions/databases
+        with:
+          access_client_id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          access_client_secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          pg_url: ${{ secrets.PG_PIPELINE_URL }}
+      # ---- …AND A RULER WHOSE MODEL MOVED --------------------------------
+      #
+      # A MEASUREMENT CORRECTS THE MODEL AND EVERY ROW UNDER IT IS OWED AGAIN,
+      # and nothing else asks for those. A stored score is reused because it
+      # EXISTS — no clock, no fingerprint, no binary in the key. This is
+      # the button docs/BOARD.md means by "what retires a fact is a person",
+      # and its rows are due in a week like any rescore's.
+      #
+      # ONE RULER, EVERY WEAPON. A model change is not a property of a weapon,
+      # so half a board re-measured is a ranking of two generations against each
+      # other.
+      #
+      # A MODEL CORRECTION retires the selected measurements before asking
+      # for independent replacements; the builds remain in the library.
+      #
+      # ONE BATCH A WEAPON, the most popular asked first (`popular_order.py`):
+      # the order center lists them in the order they are handed out, and each
+      # can be moved or cancelled alone. A batch is named by its weapon and its
+      # `day`, so a rescore dispatched once a ruler on one day adds every ruler's
+      # rows to the same batch, and its rows are due by that day (`rowAsk`).
+      #
+      # AND IT DOES NOT PASS `--gate`. A corrected model is exactly the case
+      # where a build the entry line parked may deserve another look, and a
+      # person asking is the one thing in this pipeline that overrides a fact.
+      # Every other path into the queue is gated; this one is the override.
+      - name: ask for every row of one ruler again
+        if: steps.wired.outputs.yes == 'true' && steps.intake.outcome == 'success' && inputs.rescore != ''
+        env:
+          FACTORY_TOKEN: ${{ secrets.FACTORY_TOKEN }}
+          # THE INPUT NEVER REACHES THE SHELL AS TEXT. A `workflow_dispatch`
+          # string interpolated into `run:` is executed by it; through the
+          # environment it is only ever a value.
+          RULER: ${{ inputs.rescore }}
+          WEAPONS: ${{ inputs.weapons }}
+          WHY: ${{ inputs.why }}
+          DAY: ${{ inputs.day }}
+        run: |
+          set -euo pipefail
+          DAY="${DAY:-$(date -u +'%Y-%m-%d')}"
+          [[ "$DAY" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "::error::not a day: $DAY"; exit 1; }
+          # AN ID, AND THEN A RULER THAT EXISTS. The pattern is what keeps this
+          # out of the filesystem, and the file is what keeps it a real board:
+          # the name becomes a path and a batch id below.
+          case "$RULER" in
+            *[!a-z0-9_]*|"") echo "::error::not a benchmark id: $RULER"; exit 1 ;;
+          esac
+          ./target/release/wfsim-board --rulers | grep -qx "$RULER" \
+            || { echo "::error::no such ruler: $RULER"; exit 1; }
+          bash scripts/fetch_library.sh library.json
+          bash scripts/fetch_facts.sh facts-known.ndjson
+          QUEUE_RULER="$RULER" bash scripts/fetch_queue.sh queue.ndjson
+          # EVERY WEAPON THE LIBRARY HOLDS, which is what makes `--queue-weapons`
+          # list a row that already has a fact — the one path in this tool that
+          # asks for something already measured.
+          jq -r '.[].weapon' library.json | sort -u > weapons.txt
+          # …OR THE ONES A PERSON NAMED, when a model change reaches one family
+          # and not the roster: the same ids, narrowed, and each one still has
+          # to be a weapon the library holds.
+          if [ -n "$WEAPONS" ]; then
+            tr -s ' ,' '\n\n' <<< "$WEAPONS" | grep . | sort -u > named.txt
+            if grep -q '[^a-z0-9_]' named.txt; then
+              echo "::error::not a weapon id in: $WEAPONS"; exit 1
+            fi
+            comm -12 weapons.txt named.txt > weapons.txt.new
+            mv weapons.txt.new weapons.txt
+            [ -s weapons.txt ] || { echo "::error::none of these are in the library: $WEAPONS"; exit 1; }
+          fi
+          ./target/release/wfsim-board "$RULER" \
+            --dry-run \
+            --facts-in facts-known.ndjson \
+            --queue-in queue.ndjson \
+            --queue-weapons weapons.txt \
+            --queue-missing rescore.ndjson \
+            < library.json > /dev/null
+          WHY="${WHY:-corrected simulation model}" node scripts/retire_scores.mjs rescore.ndjson
+          curl -s --connect-timeout 15 --max-time 60 https://wfsim.app/api/popularity > popularity.json || : > popularity.json
+          mkdir -p by-weapon
+          python3 scripts/popular_order.py popularity.json facts-known.ndjson --split by-weapon < rescore.ndjson
+          # FOUR WEAPONS AT A TIME, most popular first: one at a time wrote 65 rows
+          # a second, a ruler's 1.5 million rows six hours against this job's
+          # three. The order a row is handed out in is its deadline (`rowAsk`),
+          # not when it was written, so writing several batches at once moves
+          # nothing in it.
+          export DAY WHY
+          ls by-weapon/*.ndjson 2>/dev/null | xargs -r -P 4 -I{} bash -c '
+            weapon=$(basename "$1" .ndjson); weapon="${weapon#*-}"
+            bash scripts/ship_queue.sh "rescore-$weapon-$DAY" \
+              "${WHY:-every row asked again after a model change}" "$1"' _ {}
+          echo "::notice::rescore: $(grep -c . rescore.ndjson || echo 0) row(s) of $RULER from $(wc -l < weapons.txt) weapon(s)"
+
+      - name: the databases
+        if: steps.wired.outputs.yes == 'true' && steps.intake.outcome == 'success' && inputs.cancel != ''
+        uses: ./.github/actions/databases
+        with:
+          access_client_id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          access_client_secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          pg_url: ${{ secrets.PG_PIPELINE_URL }}
+      # ---- …AND A BATCH NOBODY WANTS ANY MORE -----------------------------
+      #
+      # THE SAME CANCEL AS BY HAND (scripts/cancel_queue.sh): its queue rows
+      # deleted and every demand no row is owed for withdrawn, a slice at a
+      # time. A button for the order center (wfsim-cloud), so a batch asked by
+      # mistake is undone without a shell. ONE BATCH, BY ITS WHOLE ID: the script
+      # reads it as a prefix, and a batch id ends in its day, so no whole id is
+      # the prefix of another.
+      - name: cancel one batch
+        if: steps.wired.outputs.yes == 'true' && steps.intake.outcome == 'success' && inputs.cancel != ''
+        env:
+          BATCH: ${{ inputs.cancel }}
+        run: |
+          set -euo pipefail
+          case "$BATCH" in
+            *[!a-z0-9_-]*|"") echo "::error::not a batch id: $BATCH"; exit 1 ;;
+          esac
+          bash scripts/cancel_queue.sh --batch "$BATCH"
+
+      # Reconciliation runs after an intake failure; the run still reports it.
+      - name: keep intake failures visible
+        if: always() && (steps.intake.outcome == 'failure' || steps.intake.outcome == 'cancelled')
+        run: |
+          echo "::error::intake did not finish; see the intake step"
+          exit 1

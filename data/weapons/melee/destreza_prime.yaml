@@ -1,0 +1,71 @@
+# see notes: melee_shared_package_actions
+id: destreza_prime
+name: Destreza Prime
+slot: melee
+weapon_type: melee
+class: rapier
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: destreza_prime
+mod_pools: [melee, rapier]
+mastery_rank: 10
+max_rank: 30
+
+accuracy: ~
+riven_family: Destreza
+disposition: 1.2
+polarities: [madurai, madurai]
+stance_polarity: naramon
+introduced: "Update 23.0.3"
+internal_name: /Lotus/Weapons/Tenno/Melee/Swords/PRapier/DestrezaPrime
+weakness_bonus: 0.0
+traits: [prime, vaulted, incarnon]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+unmodeled:
+- reason: melee_incarnon_slam_arms_unmodelled
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9166666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.32
+  crit_multiplier: 3.0
+  status_chance: 0.2
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.7
+  heavy:
+    multiplier: 4.5
+    windup_seconds: 2.0
+  damage:
+    impact: 20.4
+    puncture: 119
+    slash: 30.6
+  slam:
+    damage:
+      impact: 170
+    radius_m: 6.0
+    blast_kind: slam
+    status_chance: 0.18
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/RapierMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Destreza_Prime
+
+# see notes: melee_calibration

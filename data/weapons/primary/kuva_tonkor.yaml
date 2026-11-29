@@ -1,0 +1,94 @@
+id: kuva_tonkor
+name: Kuva Tonkor
+slot: primary
+weapon_type: primary
+# A GRENADE LAUNCHER WITH NO ARMING DISTANCE: the Kuva version "removes the
+# minimum arming distance", so its grenades "explode on impact and even at
+# closer ranges — which can stagger its wielder". One round a magazine, so the
+# reload IS the cadence.
+class: launcher
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [primary, rifle, assault_rifle]   # assault_rifle takes launchers (M106)
+compatibility_tags: [aoe]
+mastery_rank: 13
+# RANK 40 after 5 polarizations — 80 capacity (docs/INVESTMENT.md).
+max_rank: 40
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 100.0
+disposition: 1.2
+polarities: []
+exilus_polarity: naramon
+riven_family: Tonkor
+traits: [grineer, kuva_lich]
+introduced: "26"
+internal_name: /Lotus/Weapons/Grineer/KuvaLich/LongGuns/Tonkor/KuvaTonkor
+weakness_bonus: 0.0
+noise: alarming
+ammo_type: primary
+ammo_max: 30
+ammo_pickup: 3
+magazine: 1
+reload_seconds: 1.5
+
+# see notes: condition_overload_no_row_5
+co_behavior: additive_with_base_damage
+
+# see notes: progenitor_bonus_see_data
+valence:
+  elements: [impact, heat, cold, electricity, toxin, magnetic, radiation]
+  min: 0.25
+  max: 0.60
+
+attack:
+  extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
+  # "Very High (0 degree spread)".
+  spread:
+    min_deg: 0
+    max_deg: 0
+  trigger: semi_auto
+  shot_type: projectile
+  fire_rate: 3.16666666666667
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.3
+  crit_multiplier: 2.5
+  status_chance: 0.17
+  # AN AoE ATTACK TAKES NO PUNCH THROUGH (MECHANICS §13).
+  punch_through_m: 0.0
+  projectile_speed_mps: 40
+  # NO RANGE ROW on the Grenade Impact block — the page states none. The 7 m
+  # below is the explosion's RADIUS and not a reach.
+  # PRIMARY COMPRESSION — the published table names this attack. Verbatim
+  # (docs/CATALOGS.md §2):
+  #
+  #   Tonkor (Kuva Tonkor) | Primary Fire + AoE | 100% | Multiplies |
+  #   Snapshot
+  compression:
+    effectiveness: 1.00
+    stacking: multiplies
+    radius_calculation: snapshot
+  damage: { puncture: 59.0 }   # total 59
+  # THE EXPLOSION — rules in MECHANICS §7, and it is 11x the grenade.
+  radial:
+    extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
+    radius_m: 7.0
+    falloff_start_m: 0.0
+    # "100% to 30% over 7m".
+    falloff_reduction: 0.7
+    crit_chance: 0.3
+    crit_multiplier: 2.5
+    status_chance: 0.17
+    takes_multishot: false
+    takes_blast_radius_mods: true
+    damage: { puncture: 168.0, slash: 204.0, blast: 302.0 }   # total 674
+
+unmodeled:
+- A direct hit forces a knockdown (wiki). Enemies here are not knocked down; the number is unaffected.
+
+source:
+  url: https://wiki.warframe.com/w/Kuva_Tonkor
+
+# see notes: primary_calibration

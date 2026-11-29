@@ -1,0 +1,87 @@
+id: amprex
+name: Amprex
+slot: primary
+weapon_type: primary
+# THE CHAIN LIGHTNING RIFLE. Its beam reaches 18 m and then jumps: three
+# enemies, 10 m apart, each hop at half the last one's damage — and a body
+# reached by PUNCH THROUGH starts a chain of its own, which is the wiki's own
+# rule and falls out of `rules::chain::resolve` taking the struck bodies as seeds.
+class: rifle
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags BEAM, ASSAULT_AMMO, AOE
+compatibility_tags: [aoe]
+mastery_rank: 10
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 12.5
+disposition: 1.2
+polarities: []               # the infobox states none
+exilus_polarity: naramon
+riven_family: Amprex
+traits: [corpus]
+introduced: "13.1"
+internal_name: /Lotus/Weapons/Corpus/LongGuns/ChainLightningGun/ChainLightningRifle
+weakness_bonus: 0.0
+noise: alarming
+ammo_type: primary
+ammo_max: 700
+ammo_pickup: 60
+magazine: 100
+reload_seconds: 2.6
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+# Beam attenuation bounds.
+beam_ramp_floor: 0.2
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 8.0
+    max_deg: 8.0
+  trigger: held
+  shot_type: hit_scan
+  fire_rate: 12
+  multishot: 1.0
+  ammo_cost: 0.5
+  crit_chance: 0.32
+  crit_multiplier: 2.2
+  status_chance: 0.22
+  punch_through_m: 0.0
+  # THE BEAM AND ITS CHAIN. "Beam can chain up to 3 nearby enemies within 10
+  # meters of each other, with each chain doing 50% of the previous chain's
+  # damage", and "each enemy hit by the main beam from Punch Through can
+  # generate a new set of 3 chains" — the second sentence needs no arrangement
+  # here: `rules::chain::resolve` seeds from the struck bodies and each keeps its own
+  # `seen`. NO damage radius: the AOE tag on this weapon is the chain, and the
+  # page states no blast.
+  beam:
+    range_m: 18.0
+    damage_radius_m: 0.0
+    radius_takes_multishot: false
+    chain:
+      hops: 3
+      range_m: 10.0
+      damage_per_hop: 0.5
+      origin: beam_target
+  # THE REACH IS THE BEAM'S and lives in the `beam:` block above —
+  # wiki: "Range: 18.0 m". A continuous weapon carries it there rather
+  # than on the attack, because the radius and the chain read it too.
+      compounds: true
+    ramp:
+      rise_seconds: 0.6
+      cooldown_delay_seconds: 0.8
+      cooldown_divisor: 2.0
+      per_target: true
+  damage: { electricity: 22 }   # total 22
+
+unmodeled:
+- In game the chain can route through corpses (wiki); here a body that dies leaves the formation, so in a long fight the chain reaches fewer enemies and the number reads low.
+
+source:
+  url: https://wiki.warframe.com/w/Amprex
+
+# see notes: primary_calibration

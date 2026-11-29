@@ -1,0 +1,35 @@
+# see notes: melee_shared_package_actions
+id: kronen_prime_slide
+name: Kronen Prime
+# see notes: melee_from_the_modules
+inherits: kronen_prime
+form: slide
+transform_group: kronen_prime
+co_behavior: additive_with_base_damage
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.1666666666666667
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.22
+  crit_multiplier: 2.0
+  status_chance: 0.34
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 1
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.69999999
+  damage:
+    impact: 21.2
+    puncture: 21.2
+    slash: 169.6
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/TonfaMeleeTree
+    context: CC_SLIDING
+source:
+  url: https://wiki.warframe.com/w/Kronen_Prime
+
+# see notes: melee_calibration

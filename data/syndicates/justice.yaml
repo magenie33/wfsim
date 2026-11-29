@@ -1,0 +1,45 @@
+# ONE OF THE SIX SYNDICATE RADIAL EFFECTS (wiki Syndicate_Radial_Effects).
+#
+# see notes: defined_once_referenced_id
+#
+# see notes: what_every_them_does
+#
+# see notes: only_element_restore_buff
+id: justice
+name: Justice
+# The syndicate it belongs to, and the prefix its weapons carry (Vaykor Boltor,
+# Vaykor Hek, …). Recorded because it is how a player finds the mod, not
+# because the sim reads it.
+syndicate: Steel Meridian
+weapon_prefix: Vaykor
+
+# see notes: explosion_single_target_relevant
+damage: 1000.0
+element: blast
+radius_m: 25.0
+# THE ONE EXCEPTION IN THE FAMILY, and it is this effect's status: "With the
+# exception of Justice, radial explosions have a 100% chance to apply their
+# respective Status Effect... Instead of causing a Blast status effect, Justice
+# stuns nearby enemies and renders them vulnerable to Counterattack Finishers."
+#
+# So the damage is Blast and the guaranteed proc is NOT. `guaranteed_status`
+# is false here and true on the other five — the whole reason it is a field
+# rather than an assumption.
+guaranteed_status: false
+
+# see notes: arming_all_affinity_earned
+affinity_to_fill: 1000.0
+# see notes: after_fires_reset_zero
+cooldown_seconds: 30.0
+
+# see notes: warframe_half_read_weapon
+restore:
+  stat: health
+  fraction: 0.25
+buff:
+  stat: armor
+  amount: 0.15
+  duration_seconds: 30.0
+
+source:
+  url: https://wiki.warframe.com/w/Syndicate_Radial_Effects

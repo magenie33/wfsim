@@ -1,0 +1,38 @@
+# see notes: melee_shared_package_actions
+id: pride_block
+name: Pride
+# see notes: melee_from_the_modules
+inherits: pride
+form: block
+transform_group: pride
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: melee_passive_unmodelled
+  passive: 'Coronal Ejection: each enemy a slam hits grants +15% Status Chance, up to 10 stacks, for 10 s'
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.2
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.15
+  crit_multiplier: 2.0
+  status_chance: 0.35
+  punch_through_m: 0.0
+  range_m: 2.8
+  follow_through: 0.4
+  heavy:
+    multiplier: 18.0
+    windup_seconds: 3.0
+  damage:
+    puncture: 125
+    slash: 125
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/HeavyScytheMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Pride
+
+# see notes: melee_calibration

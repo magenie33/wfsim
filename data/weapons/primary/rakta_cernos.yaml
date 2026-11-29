@@ -1,0 +1,74 @@
+id: rakta_cernos
+name: Rakta Cernos
+slot: primary
+weapon_type: primary
+# THE RED VEIL'S CERNOS: a quarter-second draw against the ordinary's half, and
+# 470 damage against 380. The fastest-drawing bow in the roster.
+class: bow
+form: charged
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+transform_group: rakta_cernos
+mod_pools: [primary, rifle, bow]
+compatibility_tags: [projectile]   # see notes: de_compatibility_tags
+mastery_rank: 12
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 16.7
+disposition: 1.2
+polarities: [madurai, madurai, naramon]
+exilus_polarity: naramon
+riven_family: Cernos
+traits: [syndicate, red_veil]
+introduced: "17.3"
+internal_name: /Lotus/Weapons/Syndicates/RedVeil/Bows/RVCernos
+weakness_bonus: 1.0
+noise: silent
+ammo_type: primary
+ammo_max: 72
+ammo_pickup: 15
+magazine: 1
+reload_seconds: 0.6
+
+# see notes: condition_overload_catalog_names
+#
+#   Rakta Cernos | Charged Attack | Projectile | 470 | 235 | 50% | Adding
+#
+# see notes: notes_cell
+#
+# see notes: entry_read_adding_at
+co_behavior: additive_with_base_damage
+co_base_fraction: 0.5
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 12.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.0
+      hip_max_deg: 18.0
+  trigger: charge
+  shot_type: projectile
+  projectile_speed_mps: 100
+  fire_rate: 1
+  charge_seconds: 0.25
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.35
+  crit_multiplier: 2.0
+  status_chance: 0.15
+  punch_through_m: 1.0
+  # see notes: no_range_row_attack
+  damage: { impact: 423, puncture: 23.5, slash: 23.5 }   # total 470
+
+unmodeled:
+- The Blight syndicate effect blinds enemies in a radius and opens them to finishers (wiki). It runs on a syndicate meter the sim does not track, and blindness is crowd control; it is not counted.
+
+source:
+  url: https://wiki.warframe.com/w/Rakta_Cernos
+
+# see notes: primary_calibration

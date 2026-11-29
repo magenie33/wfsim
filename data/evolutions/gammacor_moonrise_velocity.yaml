@@ -1,0 +1,19 @@
+id: gammacor_moonrise_velocity
+name: Moonrise Velocity
+weapon: gammacor
+tier: 3
+position_in_tier: 2
+icon: MoreRange(xWhite).png
+description: "Increase Range by +8."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # "RANGE" ON A BEAM WEAPON IS THE BEAM'S — metres in the same flat bucket
+  # Ruinous Extension lands in, outside the percentage (`build::loadout::resolve`).
+  # The Gammacor beam is 25 m and this takes it to 33.
+  - kind: beam_range_bonus
+    value: 8.0
+
+source:
+  url: https://wiki.warframe.com/w/Gammacor_Incarnon_Genesis

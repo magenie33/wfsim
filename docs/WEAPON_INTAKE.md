@@ -1,0 +1,374 @@
+# Weapon intake — how a weapon gets in
+
+What one weapon costs, the routine a first pass works through, and the READ THE
+PAGE rule. docs/INCARNON.md is the checklist for an Incarnon weapon.
+
+## …AND IT IS CHECKED BY A TOOL NOW, not by a claim
+
+`python scripts/wiki_weapon_csv.py coverage` answers "what does the game have
+that we do not" from the wiki's own `Weapon Comparison/CSV` — 508 weapons in one
+fetch, joined on `internal_name`. It reports **nothing missing**: 355 held, 153
+out of scope by a documented decision (modular, Amps, Railjack, Exalted) or held
+from another source (melee: docs/MELEE.md §9).
+
+A claim written by hand cannot stay true on its own — a weapon DE ships
+tomorrow makes it wrong, silently. Read `docs/DATA_SOURCES.md` §"`Weapon Comparison/CSV`" first: the dump is MANUALLY
+pasted and lags the module, and it holds no Arch-Guns, so "nothing missing" is a
+claim about the slots the tool prints and no others.
+
+## DONE — every non-Exalted gun is in
+
+Every primary and secondary the wiki's weapon module holds is in
+`data/weapons/` except twelve EXALTED weapons, which are Warframe and Necramech
+abilities rather than guns: Artemis Bow and its Prime, Lizzie, Neutralizer, both
+Balefire Chargers, both Dex Pixias, Glory, Noctua, and both Regulators.
+
+**Two module readings the guards hold.** A `Falloff` whose `Reduction` is ZERO
+is the module saying there is NONE, so it is left out rather than transcribed.
+`Reduction` is the share REMOVED — Hek's 0.8 is its page's "100% to 20%" — and
+`falloff.reduction` states it as the module does; a direct-hit falloff and a
+radial one read the same way. And an attack NAME is not a trigger: "Air Burst"
+is semi-auto; "Auto Mode" on the Zenith is the mode the arsenal does NOT show.
+
+## WHAT IS DELIBERATELY OUT — and the reason is not "later"
+
+Two exclusions, and they are different in kind.
+
+**EXALTED weapons** — twelve guns, listed above. They are Warframe and
+Necramech ABILITIES that happen to fire, so what they cost and what they scale
+with are the Warframe layer's questions. The one Exalted weapon in the roster is
+a MELEE one, Valkyr Talons, taken at 100% ability strength (docs/MELEE.md §7c).
+
+**KITGUNS ARE IN, one roster entry per CHAMBER PER SLOT** — all six chambers,
+twelve entries, `data/kitguns/README.md`. A Kitgun has no published stat line:
+the entry names its chamber record (`kitgun:`) and `data::weapons::spec_assembled`
+composes the chosen grip and loader over it, so the slot — and with it the mod
+pool — is settled before any part is picked. A chamber is TWO files in
+`data/kitguns/chambers/` (off `Module:Modular/data`) and two entries here (off
+the chamber page and its infobox module, `Module:Weapons/data/modular`, which is
+where the class and the child attacks live). What the module
+leaves out — an explosion's radius, a chain, a guaranteed proc, the CO and
+Primary Compression rows — is read off the chamber's own page and the catalogs,
+exactly as for any weapon. `every_modular_entry_matches_its_chamber` holds the
+facts both files state.
+
+ZAWS are in as 22 entries, one per strike and handedness. Their class fixes
+the stance pool; grips and links compose through the shared `assembly` axis
+(`docs/ZAW.md`).
+`spectra_vandal`'s `internal_name` contains `CorpusModularPistol`, which is DE's
+folder for the Kitgun rig it shares and not a statement that it is modular.
+
+## The bottleneck is MEASUREMENT, not typing
+
+Reading a weapon out of the wiki is now mechanical —
+`private/scripts/wiki_weapons.py` gives the whole entry as JSON, cross-checked
+against DE's Public Export, and every field maps to our schema by name. Call that an hour a
+weapon, most of it reading comments.
+
+What is not mechanical is the rule that makes any of it worth having:
+
+> **Golden values only change with an in-game measurement justifying it. A
+> faithful-looking implementation without a measurement is not correct.**
+
+So the plan is shaped around play sessions, not typing sessions. **Batch
+weapons that can be measured in one sitting**, and prefer batches where the
+weapons are already correct by construction — a weapon that reuses only
+mechanics already pinned by an existing measurement needs no new one.
+
+(Note: `tests/golden/` is an empty directory. The measured values live as
+`#[test]`s inside the engine modules, each citing an `M<n>` from
+docs/MEASUREMENTS.md.)
+
+Whole-melee calibration follows `DATA_SOURCES.md` §Whole-melee client
+calibration: parsed inputs take priority after consumer review, while earlier
+resource clocks and unsupported composite rules retain explicit limitations.
+Every declared form requires a reviewed exact-owner/component binding.
+
+## READ THE PAGE, NOT ONLY THE MODULE
+
+The filter that picks "simple" weapons reads the data module's STRUCTURED
+fields — `Attacks`, `Trigger`, `Class`, `Zoom`, `SniperComboMin`. A weapon's
+PASSIVE is not one of them. It lives in the page's prose under
+`==Characteristics==`, and the module says nothing about it at all.
+
+Gotva Prime's page carries one the module does not: "Status Effects have a 15%
+chance to set the next hit's Critical Chance to 300%" — a probabilistic,
+status-triggered crit-chance LOCK, which the engine has no machinery for.
+
+So the intake check is: `?action=raw` on the WEAPON PAGE, and read
+`==Characteristics==` before calling anything simple. Karak Wraith has no such
+line; Prisma Grinlok's only one is "Innate Madurai polarity", which is data we
+already carry.
+
+**And `==Notes==` is the same trap one section further down — read the Notes
+on every weapon.** The Phenmor matches its infobox on every field, and its Notes
+carry *"Fire rate decreases from 100% to 60% over 51 shots as the trigger is
+held"* — a mechanic no evolution mentions, that the infobox contradicts, and
+that is worth more than any perk on the weapon: 51 shots is 3.8 s of a
+408-round magazine.
+
+The rule: **the
+structured fields describe the weapon, the prose says which of them are lies.**
+A stat that the page later qualifies is more dangerous than a stat that is
+missing, because the missing one leaves a hole and the qualified one leaves a
+number that looks right.
+
+## ADVERSARY WEAPONS: Kuva, Tenet, Coda — and the axis they bring
+
+A weapon carried by a Kuva Lich (Grineer, 赤毒), a Sister of Parvos (Corpus,
+Tenet) or a Coda (Infested, 终幕) is not just another entry: it comes with a
+**VALENCE BONUS**, and that is a build axis nothing else in the roster has.
+
+**Kuva Nukor is the template**.
+
+VERBATIM (wiki, Kuva Weapons §Elemental Bonus):
+
+> The Kuva weapons additionally have bonus damage of one damage type which can
+> either be Impact, Heat, Cold, Electricity, Toxin, Magnetic, or Radiation,
+> ranging from **25-60% of the weapon's base damage** determined randomly. …
+> This additional bonus damage **applies as weapon base damage**, meaning
+> elemental mods and status that scale from base / modified base damage will be
+> affected.
+
+Three consequences, and each is why the axis exists rather than a field:
+
+- **It is a property of the COPY, not of the model.** Two Kuva Nukors are two
+  different weapons and neither is "the" Kuva Nukor. So the choice lives in the
+  BUILD (`valence: {element, bonus}`, saved in a build preset, reset when the
+  weapon changes) while the weapon declares only what it CAN have
+  (`valence: {elements, min, max}`). Same split a riven has.
+- **Nothing downstream had to learn it.** It arrives as the weapon's own base
+  vector — merging into that element if the weapon already deals it — and an
+  innate element already composes with the mod elements the way MECHANICS §3
+  rule 2 says. `data::weapons::apply_valence` is the whole implementation, called
+  where `apply_deployment` is called, which is every path that builds a weapon
+  for a request.
+- **The BOARD ranks one, and the row states its element.** 25% and 60% are a
+  35-point swing in base damage, so a row that does not say which element is not
+  reproducible — which is the one thing every row on that board is. A board row
+  therefore carries `valence`, the ruler scores every row at the roll's MAXIMUM
+  (which every player can reach by Valence Fusion, so it is a term of the
+  standard rather than a property of somebody's copy), and the element is part
+  of `board::builds::identity` — two elements are two entrants, exactly as two modes
+  are. A build with NO element is refused by `board::builds::validate`, which is
+  legality rather than a ruler's opinion.
+
+  **A weapon with no row is not blocked, it is unsubmitted.** The board is fed
+  by submissions and the builder's official builds ARE its rows, so a weapon
+  nobody has run under the official ruler has neither. Under the official ruler
+  a full eight-mod, arcane-seated Kuva Nukor passes every submission gate and
+  its payload carries the element.
+
+**Rank 40, not 30.** "Polarizing the weapon increases its max rank by 2, capping
+at rank 40 after 5 polarizations, granting the weapon additional mod capacity" —
+so a maxed adversary weapon carries **80** capacity where an ordinary one
+carries 60, which is most of why these builds look the way they do
+(docs/INVESTMENT.md).
+
+**What the Nukor cost, and what the next one will not.** The axis is written
+once; the second Kuva weapon is an ordinary intake plus four lines of yaml. What
+each still costs is its own prose — the Nukor's Characteristics carry a beam
+ramp that starts at 30% instead of the usual 20%, a 2-target chain worth nothing
+against one enemy, and MICROWAVE, a status effect of its own that Condition
+Overload counts and this engine has no type for.
+
+## THE ROUTINE — what a first pass has to touch to be right
+
+Every line below is a mistake that has been made. Work it in order; each step
+names where the answer lives, so "I did not know where to look" is not one of
+the ways this goes wrong.
+
+**A PRIME AND ITS ORDINARY ARE ONE INTAKE**. They share a
+riven family, a CO row, a Primary Compression row, a mod pool, an art path and
+every sentence of prose — so doing them apart pays for the reading twice and
+gets one of them wrong. Add both, or neither.
+
+### 1. The sources, and which one wins
+
+**MEASUREMENT > WIKI > DE's PUBLIC EXPORT** on every conflict —
+AGENTS.md and `docs/DATA_SOURCES.md` state the order and the evidence behind
+it. The export
+fills what the wiki does not state (`uniqueName`, card text) and is never a
+number's source.
+
+| what | source | rule |
+| --- | --- | --- |
+| every stat | the RENDERED weapon page's infobox | the source of record. `?action=raw` gives you `{{WeaponInfoboxAutomatic}}` and nothing else; `Module:Weapons/data/*` truncates alphabetically and a reader invents past the cut |
+| two wiki sources disagreeing | the weapon's OWN page and its infobox module | over a family overview table; or measure. The export's agreement with either proves nothing — it has no idea an Arch-Gun has two columns |
+| what the numbers MEAN | the page's Characteristics, Notes, Tips | the structured fields describe the weapon; the prose says which of them are lies |
+| `base_drain` / `max_rank` | the wiki PAGE's rank table | `Module:Mods/data` is wrong for ~20 mods; the page wins over it |
+
+Disagreements are not rounding. Record which source you took and why, in the
+file — every existing weapon does.
+
+The whole-primary and whole-secondary calibrations use the parsed-input adoption rules in
+`DATA_SOURCES.md` §Whole-primary calibration and §Whole-secondary calibration. Each receipt binds every form and
+records unsupported consumers separately; a dossier's presence does not establish
+complete runtime coverage.
+
+**THE INFOBOX AGREEING IS NOT THE INTAKE BEING DONE**. The row
+above is not advice; it is the step that gets skipped, because a weapon whose
+every infobox field matches LOOKS finished. The Mausolon's did — both columns,
+both attacks, field for field — and its Characteristics carried the mechanic
+the weapon is actually built around:
+
+> `**Damaging {{D|Lifted}} enemies causes up to 13 additional instances of
+> direct hit damage.`
+
+paired with its alt-fire's `**Guaranteed {{D|Lifted}} proc.` — i.e. the two
+forms feed each other, and nothing in the infobox hints at it. So read the
+bullets and write one `unmodeled:` line per claim you cannot model; a claim you
+never read is the only kind you cannot admit to.
+
+Read them from `?action=raw`, and read them as a TREE: the indentation says
+which attack a bullet belongs to, and the rendered page flattens it. The Lifted
+line sits under *primary fire* and the guaranteed proc under *Alternate Fire* —
+one indent level apart, and swapping them would have modelled the synergy
+backwards.
+
+**AN ARCH-GUN HAS TWO COLUMNS AND DE'S EXPORT ONLY HAS ONE**. Its page's
+infobox has an `Archwing` tab and an `Atmosphere` tab, and the export
+carries the ARCHWING one — so the export is the wrong column for this repo,
+whose arena is the ground. What differs is not only the sustain:
+
+| | Archwing | Atmosphere |
+| --- | --- | --- |
+| damage | base | **DOUBLE** — *"most Heavy Weapons … have had their damage doubled"* (wiki `Archgun`) |
+| Ammo Max | 0 | a finite pool, and no way to refill it |
+| reload | the regenerating magazine's | a real reload |
+| shot type | projectile, with falloff | *"lack damage falloff and most of them are hit-scan"* |
+| crit, multiplier, status, fire rate, magazine | identical | identical |
+
+The damage row is the one that is misread: three of the four headline stats
+really are identical in both columns, so a wrong column survives a review —
+**check the damage row specifically, on
+the rendered page, for every Arch-Gun.** "Most", not all, so it is declared per
+weapon (`deployments.<name>.damage_multiplier`) and never inferred.
+
+### 2. The per-weapon CATALOGS, before writing a line of yaml
+
+Both are a formula plus a table with ONE ROW PER WEAPON, both are
+authoritative, and in both **absence means ORDINARY, not unknown**
+(docs/CATALOGS.md).
+
+**They are cached locally**: `node scripts/fetch_catalogs.mjs` puts both pages'
+wikitext under `vendor/wiki/`, so a row is `grep`-able and re-reading a catalog
+costs nothing. It goes through the repo's headless Chrome because the wiki
+answers `curl` with a 403 and its API with a bot challenge. Run it with
+`--force` before an intake: it says when a catalog MOVED, which is the one
+event that invalidates every row this repo has transcribed.
+
+- **Condition Overload** — find the row by the entry's own name AND its Attack
+  Name cell. A row for `Throw` says nothing about Primary Fire, and a row for
+  the ordinary variant says nothing about the Prime. Transcribe the columns
+  verbatim into the file, including the ones you are not acting on.
+- **Primary Compression** — the same, for every AoE the weapon has. Its
+  `Compression Effectiveness` column is about WHICH RADIUS the arcane reads,
+  not how much of the bonus is paid.
+
+An AoE part takes no CO unless its own row says so. Do not generalise a row to
+a class, a form, or a family.
+
+### 3. Its ATTACKS, and how many entries they need
+
+**A SECOND ENTRY INHERITS THE FIRST.** Write `inherits: <parent_id>` under its
+name and then state only the ATTACK and whatever genuinely differs — the
+Scourge's throw really does hold one round against the primary fire's forty,
+and stating that override is the whole point. Do NOT copy the mastery rank, the
+disposition, the polarities, the riven family, the internal name or the ammo
+block: a guard rejects any value identical to the weapon's, because a
+restatement carries no information and is the only way the two entries can
+drift apart. `data::weapons::INHERITED` is the list.
+
+
+One weapon ENTRY carries one attack. A weapon with a second attack you can
+choose at the trigger — a charged shot, an alt-fire — is TWO entries in one
+`transform_group`, and the alternate one gets its own `form:` kind. Reach for a
+kind that reads true: borrowing `charged` for a thrown spear puts a wrong word
+in a saved preset and in every share link. Adding a `FormKind` is three lines.
+
+**THEN ASK THE PAGE HOW THE SECOND ATTACK IS FIRED.** If Alternate Fire
+switches the weapon into a mode that the trigger then fires — the Haalvu's
+burst, the Kuva Hind's semi and auto — the entry says `alt_fire_toggles: true`
+(`# see notes: alt_fire_toggles_wiki`): the fight switches before it starts
+and pulls the trigger. A weapon whose page gives the switch a time states
+`mode_switch_seconds`, and only then may a list switch inside the fight.
+Alternate Fire that fires the attack itself (a throw,
+an airburst) states nothing. A mode the page enters by AIMING (Quatz, Kuva
+Quartakk, Tenet Diplos: "aimed fire") is `form: aimed`, and the engine aims for
+it whatever the scenario says. A page that does not say is read as none of them.
+
+**A WAY TO PLAY A FORM THAT ITS OWN LIST DOES NOT SAY** is a mode the entry
+declares in `modes:` — an id, a name, what it does, and the rules that go on
+top of the form's list (the Haalvu's `recharge,if=battery.next_shot_empties`,
+M121). Each weapon states its own; the engine never hands a mode to a weapon
+by a rule of its own.
+
+A part that is not a separate trigger is not an entry: an explosion on impact
+is a `radial:` on the attack it belongs to, with its own crit, status, element,
+radius and falloff.
+
+### 4. What the engine CANNOT do with it
+
+Write the list before writing the numbers, in the weapon's own `unmodeled:` —
+the page shows it, and a gap that lives only in your head ships as a promise.
+`docs/UNMODELLED.md` names the six standing reasons (one target, no distance,
+no movement, no holster, infinite ammo, nobody shoots back). A weapon usually
+adds nothing new; when it does, that is the interesting half of the intake.
+
+### 5. The rest of the checklist
+
+| item | where | fails how, if skipped |
+| --- | --- | --- |
+| art | `data/assets.yaml`, then `scripts/fetch_images.py` | `build_site_app.py` FAILS on a missing file |
+| Chinese name | `data/i18n/zh/names.yaml` via `scripts/de_i18n.py` | **transcribed from DE, never translated**; unreachable ⇒ leave empty and say so |
+| riven family | `riven_family:` | the editor offers the wrong stat pool |
+| innate polarities | `polarities:`, `exilus_polarity:` | every Forma plan is wrong |
+| disposition | `disposition: 1.2` on every weapon (`data/notes.yaml` `riven_disposition_one`) | `every_riven_disposition_is_one_two` fails |
+| `internal_name` | DE's export `uniqueName` (`python scripts/de_export.py show <path>`) | the join key for every future cross-check |
+| tests | `cargo test --workspace` | a data file that does not parse fails the build, not the test |
+| checks | `check_parity`, `check_equip_rules`, `check_disclosure` | per-weapon by construction; run the ones the weapon can reach |
+
+### 6. Last, the question that is not about this weapon
+
+Does it exercise a mechanic nothing else does? Then it needs a MEASUREMENT
+(docs/MEASUREMENTS.md) before its number means anything — and a golden test, or
+the number is a faithful-looking implementation with nothing behind it.
+
+## What one weapon costs
+
+| item | where | notes |
+| --- | --- | --- |
+| the weapon file | `data/weapons/<slot>/<id>.yaml` | 70–100 lines, every number from the wiki module |
+| art | `data/assets.yaml` + `scripts/fetch_images.py` | the build FAILS on a missing file, so this is not optional |
+| Chinese name | `data/i18n/zh/names.yaml` | **transcribed from DE, never translated.** If it cannot be reached, leave it empty and say so |
+| checks | `check_parity`, `check_equip_rules`, `check_enemies` … | re-run; they are per-weapon by construction |
+| a measurement | docs/MEASUREMENTS.md | **only if the weapon exercises something not already pinned** |
+
+## THE ARCH-GUN CLASS — done
+
+All twenty, as 29 entries. What the class taught is in §1 above (two columns,
+and DE's export carries the wrong one).
+
+**THE ARBUCEP needs two engine mechanics rather than typing**, because none of
+the three approximations is honest: one blended six-element
+vector gets the damage right and the STATUS wrong by six times (a proc is drawn
+once per instance); `multishot: 6` with that vector multiplies the damage by
+six; `multishot: 6` with one element is five-sixths the wrong element.
+
+- **`pellet_elements:`** — the innate element of every projectile a pull fires,
+  in firing order. The panel RESOLVES ONCE PER ELEMENT (`resolve` recurses with
+  the element swapped and the list cleared) and the fight picks by pellet index.
+  It is a re-resolve rather than a retyped result because an innate element
+  enters the elemental hierarchy, and a finished vector has forgotten which of
+  its Blast the mods put there. Six resolves at build time, none in the fight.
+- **`multishot_adds_damage:`** — *"Multishot increases weapon damage instead of
+  creating additional projectiles. Damage bonus is multiplicative to other
+  sources of damage"*. The count stays the weapon's own, which is what keeps
+  six elements six, and the bucket becomes an independent factor.
+
+Both are pinned by tests that assert the mechanic rather than a consequence:
+the six vectors are checked element by element, and the multishot factor is
+read OFF THE HIT ACCOUNT (exactly 1.000 unmodded, 1.600 with a +60% mod)
+rather than inferred from a damage total — because a total also moves when the
+DoTs do, and a final multiplier never reaches a DoT payload.

@@ -1,0 +1,46 @@
+# see notes: melee_shared_package_actions
+id: keratinos_heavy
+name: Keratinos
+# see notes: melee_from_the_modules
+inherits: keratinos
+form: heavy
+transform_group: keratinos
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9166666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.13
+  crit_multiplier: 2.1
+  status_chance: 0.29
+  punch_through_m: 0.0
+  range_m: 1.7
+  follow_through: 0.8
+  heavy:
+    multiplier: 9.0
+    windup_seconds: 0.75
+  spends_combo: true
+  damage:
+    impact: 79
+    puncture: 45
+    slash: 87
+    viral: 33
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/InfTransformClawMeleeTree
+    context: CC_GROUND_HEAVY
+bespoke:
+  stacking_buffs:
+    - trigger: direct_hit
+      grant: melee_range
+      per_stack: 2.8
+      max_stacks: 1
+      duration_seconds: 180.0
+
+source:
+  url: https://wiki.warframe.com/w/Keratinos
+
+# see notes: melee_calibration

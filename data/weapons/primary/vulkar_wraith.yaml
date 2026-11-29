@@ -1,0 +1,72 @@
+id: vulkar_wraith
+name: Vulkar Wraith
+slot: primary
+weapon_type: primary
+class: sniper
+form: base
+default_form: true
+mod_pools: [primary, rifle, sniper]
+mastery_rank: 7
+max_rank: 30
+
+accuracy: 13.3
+disposition: 1.2
+polarities: [madurai]
+exilus_polarity: madurai
+riven_family: Vulkar
+traits: [wraith, baro, grineer]
+internal_name: /Lotus/Weapons/Grineer/LongGuns/GrineerSniperRifle/VulkarWraith
+weakness_bonus: 0.4
+noise: alarming
+magazine: 8
+reload_seconds: 3.0
+ammo_type: primary
+ammo_max: 72
+ammo_pickup: 15
+
+# No CO catalog row, so the ordinary class (absence means ORDINARY).
+co_behavior: additive_with_base_damage
+
+# The ordinary Vulkar's combo and the ordinary Vulkar's scope — this pair
+# shares both rows of the published table, which is what the catalog's
+# "Vulkar / Vulkar Wraith" cell means.
+sniper_combo:
+  min: 2
+scope:   # zoom levels, lowest first (wiki `Sniper_Rifle` §Zoom and Minimum Combo Stats)
+  - { magnification: 2.5, headshot_damage: 0.35 }
+  - { magnification: 4.0, headshot_damage: 0.55 }
+  - { magnification: 8.0, headshot_damage: 0.7 }
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 15.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 15.0
+      hip_max_deg: 25.0
+  trigger: semi_auto
+  shot_type: hit_scan
+  fire_rate: 2.0
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.20
+  crit_multiplier: 2.0
+  status_chance: 0.25
+  punch_through_m: 1.0
+  # NO SLASH at all, unlike the ordinary Vulkar's 80/15/5 — this is 90/10.
+  # A WALL, NOT A RAMP: full damage to the end of it and nothing past.
+  # wiki: "Range: 1000.0 m", Hit-Scan
+  range_m: 1000.0
+  damage: { impact: 245.7, puncture: 27.3 }   # 273 total
+  falloff:
+    start_m: 400.0
+    end_m: 600.0
+    reduction: 0.542124542125
+
+source:
+  url: https://wiki.warframe.com/w/Vulkar_Wraith
+
+# see notes: primary_calibration

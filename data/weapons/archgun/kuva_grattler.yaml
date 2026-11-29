@@ -1,0 +1,107 @@
+id: kuva_grattler
+name: Kuva Grattler
+slot: archgun
+weapon_type: archgun
+class: archgun
+form: base
+default_form: true
+
+deployment: atmosphere
+deployments:
+  archwing:
+    reload_seconds: 4.0
+    no_resupply: false
+    # see notes: additional_projectiles
+    damage: { impact: 5.0, puncture: 40.0, slash: 5.0 }
+    radial_damage: { blast: 155.0 }
+    crit_multiplier: 2.1
+    radial_crit_multiplier: 2.1
+    additional_projectile:
+      damage: { impact: 10.0, puncture: 80.0, slash: 10.0 }
+      radial_damage: { blast: 205.0 }
+      crit_chance: 0.25
+      crit_multiplier: 2.0
+      status_chance: 0.25
+      radial_status_chance: 0.25
+mod_pools: [archgun]
+mastery_rank: 15
+# ADVERSARY: a Kuva weapon ranks to 40, not 30 — five Forma and 80 capacity.
+max_rank: 40
+
+accuracy: 25.0               # "Medium"
+disposition: 1.2
+polarities: [madurai, madurai, madurai]
+riven_family: Grattler
+traits: [kuva_lich, adversary, grineer]
+internal_name: /Lotus/Weapons/Grineer/KuvaLich/HeavyWeapons/Grattler/KuvaGrattler
+weakness_bonus: 0.0
+noise: alarming
+magazine: 60
+reload_seconds: 2.5
+
+ammo_type: archgun
+ammo_max: 320
+no_resupply: true
+
+# THE PROGENITOR ELEMENT — MANDATORY on an adversary weapon: every copy comes
+# out of a Lich with one, so there is no "none" to pick. It is part of the
+# BUILD and travels with it. The board scores every row at
+# the roll's maximum, which is why the percentage is not a row's to state.
+valence:
+  elements: [impact, heat, cold, electricity, toxin, magnetic, radiation]
+  min: 0.25
+  max: 0.60
+
+# CARRIED FROM `grattler` — see notes: co_carried_from_the_family
+co_behavior: independent
+
+attack:
+  extra_hit_reads: { impact: 0.4, slash: 0.25, puncture: 0.35 }   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 5
+    max_deg: 7
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 250
+  fire_rate: 5.55
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.27
+  crit_multiplier: 2.0
+  status_chance: 0.27
+  # The page's own list names it: "Kuva Grattler".
+  # see notes: infinite_body_punch_through
+  punch_through_m: 0.0
+  infinite_body_punch_through: true
+  # A WALL, NOT A RAMP: full damage to the end of it and nothing past.
+  # wiki, ATMOSPHERE column: "Range: 225.0 m", Projectile
+  range_m: 225.0
+  # see notes: primary_compression_published_table
+  #
+  #   Grattler (Kuva Grattler) | Primary Fire + AoE | 0% | Doesn't Work |
+  #   N/A | "Archguns cannot equip mod"
+  #
+  # see notes: zero_row_omission_arcane
+  compression:
+    effectiveness: 0.00
+    stacking: multiplies
+    radius_calculation: doesnt_work
+  damage: { impact: 14.0, puncture: 112.0, slash: 14.0 }
+  # see notes: additional_projectiles
+  additional_projectile:
+    crit_chance: 0.25
+    status_chance: 0.25
+    radial_status_chance: 0.25
+  radial:
+    extra_hit_reads: { impact: 0.4, slash: 0.25, puncture: 0.35 }   # see notes: extra_hit_reads
+    damage: { blast: 235.0 }         # Archwing: 155
+    radius_m: 9.0
+    falloff_start_m: 0.0
+    falloff_reduction: 0.7           # 100% at the centre -> 30% at 9.0 m
+    crit_chance: 0.27
+    crit_multiplier: 2.0
+    status_chance: 0.27
+
+source:
+  url: https://wiki.warframe.com/w/Kuva_Grattler

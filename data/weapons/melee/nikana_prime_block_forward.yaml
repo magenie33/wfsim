@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: nikana_prime_block_forward
+name: Nikana Prime
+# see notes: melee_from_the_modules
+inherits: nikana_prime
+form: block_forward
+transform_group: nikana_prime
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0833333333333333
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.28
+  crit_multiplier: 2.4
+  status_chance: 0.28
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.7
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 2.0
+  damage:
+    impact: 9.9
+    puncture: 9.9
+    slash: 178.2
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/KatanaMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Nikana_Prime
+
+# see notes: melee_calibration

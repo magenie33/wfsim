@@ -1,0 +1,20 @@
+id: mk1_furis_executioners_fortune
+name: Executioner's Fortune
+weapon: mk1_furis
+tier: 3
+position_in_tier: 3
+icon: ChanceToReplenishMagOnHeadshot(xWhite).png
+description: "On Headshot: 10% chance for Instant Reload."
+# see notes: genesis_family_s_furis
+selection: choose_one
+
+effects:
+  # ANY headshot pays here — no kill needed, unlike the Phenmor's copy of this
+  # kind. Same numbers and same reading as furis_executioners_fortune.yaml: it
+  # fills the magazine outright, draws from the reserve, and does not count as
+  # a reload.
+  - kind: instant_reload_on_headshot
+    chance: 0.10
+
+source:
+  url: https://wiki.warframe.com/w/Furis_Incarnon_Genesis

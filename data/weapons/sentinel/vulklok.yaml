@@ -1,0 +1,60 @@
+id: vulklok
+name: Vulklok
+# see notes: sentinel_weapon_own_equipment
+slot: sentinel
+weapon_type: primary
+class: sentinel_weapon
+form: base
+default_form: true
+
+# see notes: rifle_mods_pool_per
+mod_pools: [primary, rifle]
+mastery_rank: 0
+max_rank: 30
+
+accuracy: 100.0
+# The module's figure; 1.25 is the card's two places.
+disposition: 1.2
+polarities: []
+riven_family: Vulklok
+internal_name: /Lotus/Types/Sentinels/SentinelWeapons/SentElecRailgun
+weakness_bonus: 0.2
+traits: [grineer]
+noise: alarming
+magazine: 10
+reload_seconds: 2.0
+# see notes: sentinel_weapons_draw_from
+
+# see notes: no_condition_overload_row
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
+  trigger: auto
+  shot_type: projectile
+  # 0.15 A SECOND — one shot every 6.7 seconds, the slowest in the roster, and
+  # the reason its 175 Electricity reads the way it does.
+  fire_rate: 0.15
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.35
+  crit_multiplier: 2.5
+  status_chance: 0.25
+  # "Innate Infinite Body Punchthrough and 1.5 meters Punch Through" (wiki
+  # Vulklok); the 1.5 is the surface half. see notes: infinite_body_punch_through
+  punch_through_m: 1.5
+  projectile_speed_mps: 100
+  infinite_body_punch_through: true
+  damage: { electricity: 175.0 }
+  spread:
+    min_deg: 5.0
+    max_deg: 20.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 5.0
+      hip_max_deg: 20.0
+
+source:
+  url: https://wiki.warframe.com/w/Vulklok
+  # see notes: every_stat_wiki_page

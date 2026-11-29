@@ -1,0 +1,18 @@
+id: bronco_evo1_incarnon_form
+name: Incarnon Form
+weapon: bronco
+tier: 1
+position_in_tier: 1
+icon: IncarnonFormIncreasedRangeAndRicochet(xWhite).png
+description: "Weakpoint hits charge Incarnon Transmutation; Alt Fire transmutes. Increase Range and Ricochet."
+# see notes: genesis_family_s_adapter
+selection: fixed
+
+effects:
+  # LOADED as `EvoEffect::UnlocksForm(weapon)` — the form's stats are the
+  # bronco_incarnon entry's own, not perk payload.
+  - kind: unlocks_weapon
+    weapon: bronco_incarnon
+
+source:
+  url: https://wiki.warframe.com/w/Bronco_Incarnon_Genesis

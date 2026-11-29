@@ -1,0 +1,20 @@
+id: furis_elemental_balance
+name: Elemental Balance
+weapon: furis
+tier: 4
+position_in_tier: 3
+icon: HighStatus(xWhite).png
+description: "Increase Base Status Chance by +28%."
+# see notes: genesis_family_s_furis
+selection: choose_one
+
+effects:
+  # A BASE-stat addition, so status mods multiply the new base. On the Furis's
+  # Incarnon form that is 28 points on top of its own — and it is the only
+  # option in this tier the engine currently pays out. See its two tier-mates
+  # for why, and for what each would take.
+  - kind: flat_base_status_chance
+    value: 0.28
+
+source:
+  url: https://wiki.warframe.com/w/Furis_Incarnon_Genesis

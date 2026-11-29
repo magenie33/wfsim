@@ -1,0 +1,27 @@
+# A WARFRAME ABILITY BUFF — the fight's PLAYER, not the build.
+#
+# see notes: mod_arcane_weapon_perk
+#
+# see notes: early_access_said_page
+
+# The SUBSUMED version: 2/9/15/30% by rank against Rhino's 10/15/25/50%
+# (wiki). Same family as Roar, so the two never add — the stronger one is the
+# one that is running.
+
+id: roar_helminth
+name: Roar (Helminth)
+frame: Helminth
+# see notes: which_buffs_replace_each
+family: roar
+helminth: true
+
+# see notes: at_max_rank_100
+value: 0.3
+# see notes: max_rank_at_100
+duration_seconds: 30
+
+effect:
+  kind: faction_damage
+
+source:
+  url: https://wiki.warframe.com/w/Roar

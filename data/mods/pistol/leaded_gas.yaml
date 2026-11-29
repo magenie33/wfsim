@@ -1,0 +1,60 @@
+id: leaded_gas
+name: Leaded Gas
+rarity: rare
+polarity: madurai
+base_drain: 2                 # max drain 7 at rank 5
+max_rank: 5
+internal_name: /Lotus/Upgrades/Mods/Nightwave/NightwaveLasSilencedPistolAugmentMod
+description: "On Weak Point Hit:\n+X% Gas Damage and Status Chance for Xs"
+
+# A WEAPON AUGMENT for the VESPER 77 (Nightwave Cred Offerings, 20 Creds;
+# originally Rank 13 of Nora's Mix Volume 8). DE's Public Export's
+# `compatName` is the same weapon, which is what this gate is transcribed from.
+exclusive_to: [vesper_77]
+
+#   Rank | Gas damage & status chance | Duration | Cost
+#     0  |            +50%            |    1s    |  2
+#     1  |           +100%            |    2s    |  3
+#     2  |           +150%            |    3s    |  4
+#     3  |           +200%            |    4s    |  5
+#     4  |           +250%            |    5s    |  6
+#     5  |           +300%            |    6s    |  7
+family: leaded_gas
+
+effects:
+  # ONE BUFF, TWO STATS, ONE CLOCK — the card prints a single column ("Gas
+  # Damage & Status Chance Increase") and one duration beside it, so this is
+  # one effect rather than two that could only ever agree.
+  #
+  # THE GAS HALF IS THE ELEMENTAL BUCKET's, which is what "+X% Gas Damage"
+  # means on every other card: the weapon gains that share of its modified base
+  # AS Gas, additive with elemental mods. That is also what makes this card
+  # reach the CLOUDS — VERBATIM: "The Gas damage bonus will increase the damage
+  # of gas status effects from the Vesper 77 while the buff is active", and
+  # "This mod is one of the only ways to do so through elemental modding, as
+  # Gas only gains damage this way through mods for the element itself, not
+  # Heat or Toxin", which is the rule `settle_procs` already states from the
+  # other side.
+  #
+  # AND IT IS READ AT EVERY TICK, which is the half of the card that needs
+  # saying: "This applies retroactively to gas clouds created before the buff
+  # was activated, and will no longer apply to lingering gas clouds after it
+  # expires." A cloud is not re-seeded when the buff lands, so a bonus stamped
+  # at the proc could only ever be right about one of those two. It is the same
+  # live bracket Volt's Shock Trooper and Lavos's imbue are read in
+  # (`FightParams::element_at`) — an element buff is a mod with a clock on it.
+  - kind: buff
+    trigger: headshot
+    grants: element_and_status_chance
+    element: gas
+    rank0: 0.50
+    rankMax: 3.00
+    duration_rank0: 1          # one more second a rank
+    duration: 6
+
+source:
+  url: https://wiki.warframe.com/w/Leaded_Gas
+  # Rank table (bonus and duration) from the wiki, read 2026-09-21. Rarity,
+  # polarity, `base_drain` 2 and `max_rank` 5 from DE's Public Export, which is
+  # authoritative for those (AGENTS.md); the wiki's own Cost column agrees
+  # with both ends.

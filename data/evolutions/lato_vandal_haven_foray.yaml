@@ -1,0 +1,50 @@
+id: lato_vandal_haven_foray
+name: Haven Foray
+weapon: lato_vandal
+tier: 2
+position_in_tier: 1
+icon: DamagePlusXDamageWithOvershields(xWhite).png
+description: "Increase Base Damage by +22. With Overshields: Increase Base Damage by +40."
+# see notes: genesis_family_s_adapter_3
+#
+#   Lato Vandal||Incarnon Mode||…||152 or 174 (with Evolution II Perk 1)||152||100% or 87%||Adding||CO-bonus does not use base damage increase Evolution
+#
+# Which perk: +22 is the difference the row prints (174 - 152); Reified Bane adds +12 and is not the perk named.
+# THE ONE ROW WHOSE FRACTION WE DO NOT REPRODUCE, and the disagreement is about
+# what "the base" IS rather than about the exclusion. The catalog prints
+# 152 -> 174 (87%); this entry is 76 per pellet at `multishot: 2.0`, so 152 is
+# its per-TRIGGER total and 174 implies the perk adding +22 to the TRIGGER
+# rather than +22 to the damage the card names. Excluding this perk from our own
+# base gives 76/98 = 77.6%.
+#
+# Ours is self-consistent — it takes out exactly the flat this perk put in, from
+# exactly the base this engine multiplies — and the catalog's arithmetic here is
+# the odd one in the set: every other row in it reproduces to the digit
+# (Despair 0.5000/50%, Bronco Prime 0.5312/53%, Lex Prime 0.9836/98%). Left as
+# ours and written down rather than tuned to match.
+co_base_excludes_this_evolution: true
+selection: choose_one
+
+effects:
+  # VERBATIM (Lato_Incarnon_Genesis, EVO2, the row's effect cell):
+  #   *Increase Base Damage by '''+X'''.
+  #   *With Overshields: Increase Base Damage by '''+Y'''.
+  #   | X = 22<br>Y = 40      (column 2 of Lato | Vandal | Prime)
+  #
+  # from: "Increase Base Damage by +22"
+  - kind: flat_base_damage
+    value: 22.0
+  # see notes: same_statement_gated_player
+  #
+  # It folds through `WeaponBase::add_flat_base_damage`, the same call the flat
+  # perk above makes: the base vector scales pro-rata and the explosion takes it
+  # too, so a gated +40 and a plain +40 are the same weapon.
+  #
+  # see notes: nothing_here_takes_overshields
+  - kind: gated_by_tenno
+    condition: overshields
+    grants: flat_base_damage
+    value: 40.0
+
+source:
+  url: https://wiki.warframe.com/w/Lato_Incarnon_Genesis

@@ -1,0 +1,22 @@
+id: soma_fortress_salvo
+name: Fortress Salvo
+weapon: soma
+tier: 2
+position_in_tier: 1
+icon: PunchThroughWithArmorAboveX(xWhite).png
+description: "Increase Base Damage by +12. With Armor Over 450: +4 Punch Through."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Damage by +12"
+  - kind: flat_base_damage
+    value: 12.0
+  # see notes: one_target_is_not_an_edge
+  # from: "With Armor Over 450: +4 Punch Through"
+  - kind: punch_through_bonus
+    value: 4.0
+    condition: "armor > 450"
+
+source:
+  url: https://wiki.warframe.com/w/Soma_Incarnon_Genesis

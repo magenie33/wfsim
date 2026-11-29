@@ -1,0 +1,17 @@
+id: dex_sybaris_extended_volley
+name: Extended Volley
+weapon: dex_sybaris
+tier: 3
+position_in_tier: 1
+icon: IncarnonAmmoPool.png
+description: "Increase Base Magazine Capacity by +10."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Magazine Capacity by +10"
+  - kind: flat_base_magazine
+    value: 10
+
+source:
+  url: https://wiki.warframe.com/w/Sybaris_Incarnon_Genesis

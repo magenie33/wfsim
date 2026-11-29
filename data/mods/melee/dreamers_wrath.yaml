@@ -1,0 +1,28 @@
+id: dreamers_wrath
+name: Dreamer's Wrath
+rarity: rare
+polarity: madurai
+base_drain: 6
+max_rank: 3
+internal_name: /Lotus/Upgrades/EmpoweredHeavyMelee/FocusedAttack
+description: "Enables Tennokai. Increases opportunity chance by X% and critical damage by X% for Tennokai attacks."
+# see notes: de_s_own_incompatibility
+excludes_weapon: [power_weapon_lite, no_heavy_attack]
+exilus: true
+
+# Rank 0: Enables Tennokai. Increases opportunity chance by 12.5% and critical damage by 8% for Tennokai attacks.
+effects:
+  # `Increases opportunity chance by 50% and Heavy Attack critical damage by
+  # 32% for Tennokai attacks` — two knobs on one card, and the crit damage is
+  # the window's own rather than the build's.
+  - kind: tennokai
+    # RANK 0 from DE's card per rank; linear to the max-rank value below.
+    chance_rank0: 0.125
+    chance: 0.5
+    crit_damage_rank0: 0.08
+    crit_damage: 0.32
+
+family: tennokai
+
+source:
+  url: https://wiki.warframe.com/w/Dreamer%27s_Wrath

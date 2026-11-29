@@ -1,0 +1,102 @@
+id: acceltra_prime
+name: Acceltra Prime
+slot: primary
+weapon_type: primary
+# THE ACCELTRA AT 44 AN IMPACT AND A 5 M BLAST, with three times the status
+# chance and a 1.6-second reload. Ten rounds a second rather than twelve, which
+# is the one number that went down.
+class: rifle
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags PROJECTILE, AOE, ASSAULT_AMMO
+compatibility_tags: [aoe]
+mastery_rank: 14
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 23.5
+disposition: 1.2
+polarities: [naramon, madurai]
+exilus_polarity: madurai
+riven_family: Acceltra
+traits: [tenno, prime]
+introduced: "35.0.9"
+internal_name: /Lotus/Weapons/Tenno/LongGuns/PrimeAcceltra/PrimeAcceltraWeapon
+weakness_bonus: 1.0
+noise: alarming
+ammo_type: primary
+ammo_max: 96
+ammo_pickup: 40
+magazine: 48
+reload_seconds: 1.6
+
+# THE CLASS IS CARRIED AND THE FRACTION IS NOT. The Acceltra's row is
+# "35 | 26 | 74.3% | Adding", and Adding at the full 100% is also the ordinary
+# class — so this entry already reads what the family reads. The 74.3% is a
+# MEASUREMENT of the base weapon's own 26 against its own 35, with no rule
+# behind it that this weapon's 44 could be put through, and a fraction guessed
+# is worse than one absent. It wants one in-game reading.
+# see notes: co_carried_from_the_family
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 1.5
+    max_deg: 7.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 1.5
+      hip_max_deg: 7.0
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 70
+  fire_rate: 10
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.34
+  crit_multiplier: 3.0
+  status_chance: 0.18
+  # AN AoE ATTACK TAKES NO PUNCH THROUGH (MECHANICS §13).
+  punch_through_m: 0.0
+  # A GUARANTEED IMPACT PROC on every direct hit — the module's ForcedProcs.
+  forced_procs: [impact]
+  # NO RANGE ROW on the direct-hit block — the 5.0 m below is the
+  # explosion's RADIUS and not a reach. See data/surveys/weapon_range.yaml.
+  # PRIMARY COMPRESSION — the published table names this attack. Verbatim
+  # (docs/CATALOGS.md §2):
+  #
+  #   Acceltra (Acceltra Prime) | Primary Fire + AoE | 100% | Multiplies |
+  #   Snapshot | 5.0 m | +400%
+  compression:
+    effectiveness: 1.00
+    stacking: multiplies
+    radius_calculation: snapshot
+  damage: { impact: 44 }   # total 44
+  # THE EXPLOSION — rules in MECHANICS §7.
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    radius_m: 5.0
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    crit_chance: 0.34
+    crit_multiplier: 3.0
+    status_chance: 0.18
+    takes_multishot: false
+    takes_blast_radius_mods: true
+    damage: { puncture: 42.4, slash: 10.6 }   # total 53
+
+  falloff:
+    start_m: 40.0
+    end_m: 60.0
+    reduction: 0.204545454545
+unmodeled:
+- The rockets arm only after 7 m (wiki); closer, they hit without exploding. The sim applies the explosion at every range, so a fight set inside 7 m reads high by the whole explosion, most of the weapon.
+- Reloading while sprinting gives +25% reload speed (+50% on Gauss); nobody moves here, so the reload is always the standing one.
+
+source:
+  url: https://wiki.warframe.com/w/Acceltra_Prime
+
+# see notes: primary_calibration

@@ -1,0 +1,28 @@
+id: kunai_deathtrap_trigger
+name: Deathtrap Trigger
+weapon: kunai
+tier: 4
+position_in_tier: 1
+icon: OnEquipCritChanceDamageOnFirstAttack(xWhite).png
+description: "On equip from Primary: Increase Base Critical Chance by +40% for 4s. Increase Base Critical Damage Multiplier by +1.4x for 4s."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # AN EDGE, NOT A GAP — see docs/UNMODELLED.md. BOTH bullets sit under the one
+  # "On equip from Primary:" heading and both last 4s, so the whole card is that
+  # window; there is no permanent half to pay. It read as one because the
+  # ARSENAL says so, and the wiki records that as a bug on this very row:
+  # "These are displayed as permanent bonuses in the Arsenal but only actually
+  # apply while the 4 second Deathtrap Trigger buff is active."
+  #
+  # The name is shared with six other Genesis families and the CARDS ARE NOT —
+  # the Cestra's, the Dera's and the Stug's really are permanent, and the
+  # Vasto's is a permanent base-damage clause beside an on-equip one. A row is
+  # transcribed for the entry it names (docs/CATALOGS.md).
+  - kind: out_of_scope
+    clause: "On equip from Primary: Increase Base Critical Chance by +40% for 4s. Increase Base Critical Damage Multiplier by +1.4x for 4s"
+    reason: no_holster
+
+source:
+  url: https://wiki.warframe.com/w/Kunai_Incarnon_Genesis

@@ -1,0 +1,35 @@
+# see notes: melee_shared_package_actions
+id: corufell_block_forward
+name: Corufell
+# see notes: melee_from_the_modules
+inherits: corufell
+form: block_forward
+transform_group: corufell
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: corufell_light_tennokai
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.26
+  crit_multiplier: 2.4
+  status_chance: 0.14
+  punch_through_m: 0.0
+  range_m: 2.6
+  follow_through: 0.4
+  damage:
+    impact: 96
+    puncture: 68
+    slash: 36
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/HeavyGunScytheMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Corufell
+
+# see notes: melee_calibration

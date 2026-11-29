@@ -1,0 +1,20 @@
+id: synth
+name: Synth
+# 4 mods. VERBATIM (wiki Synth Set):
+#
+#   Holstering Primary and Secondary weapons reloads X% of their Magazine per
+# second.
+#
+# see notes: modelled_declared_rather_than
+#
+# THE HOLSTER, which is the one on this list that would pay real damage if the
+# arena ever grew it: a magazine refilling while stowed is exactly the Felarx
+# evolution Evolved Autoloader's mechanic. This sim fires one weapon and never
+# stows it (docs/UNMODELLED.md class 4), so there is no holstered time to
+# refill in.
+members: 4
+bonus:
+  kind: unmodelled
+  per_mod: 0.0
+source:
+  url: https://wiki.warframe.com/w/Synth_Set

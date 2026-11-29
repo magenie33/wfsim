@@ -1,0 +1,134 @@
+id: dual_toxocyst_incarnon
+name: Dual Toxocyst (Incarnon Form)
+slot: secondary
+weapon_type: secondary
+class: dual_pistols
+form: incarnon
+
+# TWO WEAPONS MODEL: this is the second weapon of the transform group -
+# see data/weapons/dual_toxocyst.yaml for the base form and the decision.
+transform_group: dual_toxocyst
+transforms_from: dual_toxocyst
+
+# The Incarnon transformation economy (wiki Dual_Toxocyst_Incarnon_Genesis).
+# The presence of this block is what identifies an Incarnon weapon.
+gauge_form:
+  install_cost: { pathos_clamps: 20, yao_shrubs: 70, eevani: 80 }
+  gauge:
+    charge_on: weakpoint_hits
+    charges_to_fill: 9
+    rounds_per_charge: 30
+    max_rounds: 270
+    # charge_rules:
+    # - Individual multishot bullets each build charge.
+    # - MOA-backpack-style weakspots do NOT build charge, nor do Sonar /
+    # Detect Vulnerability spots outside real weakpoints (a per-body-part
+    # charges_incarnon distinction).
+    # - Weakpoints on corpses or invulnerable targets build nothing.
+  transmute:
+    activation: alt_fire            # full gauge NOT required
+    animation_seconds: reload_speed
+    auto_transmute_out: on_incarnon_ammo_empty
+    # switch_back_penalty: expends all remaining charge
+  incarnon_magazine:
+    # CAUSAL MODEL: the Incarnon form's rounds are
+    # CHARGE-BACKED - a separate resource converted from weakpoint charges,
+    # entirely outside the ammo economy. That is WHY ammo efficiency,
+    # magazine mods, and ammo pickups are all inert here: they operate on
+    # the ammo system, and this magazine never touches it. Not an
+    # exception - a different currency.
+    resource: incarnon_charges
+    unaffected_by_mods: true
+    unaffected_by_ammo_efficiency: true   # Energized Munitions does nothing
+  persistence:
+    survives: [holster, bleedout, disarm]
+    cleared_on: [death]
+  # side_effect: swapping either way fully reloads the normal form's magazine
+  # see notes: incarnon_package_transition_time
+  transmute_in_seconds: 1.4
+  transmute_out_seconds: 0.6
+
+# SIM CONVENIENCE: with the gauge LOCKED full (analogous
+# to buff locks), the Incarnon combat cycle reduces to a standard
+# magazine/reload model - usable by the plain sim machinery long before the
+# full charge economy is cycled:
+pseudo_reload:
+  magazine: 270
+  # note: excludes charge-rebuilding time (assumed locked); both components
+  # scale with reload-speed bonuses
+
+# Single attack profile: full-auto hitscan with innate ricochet.
+# Condition Overload behavior class on this weapon (three classes exist:
+# additive_with_base_damage / independent / inert - see
+# data/mods/galvanized_shot.yaml). Additive per Carnage Reign''s recorded
+# adding behavior; re-verify per form.
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.5
+    max_deg: 12.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.5
+      hip_max_deg: 18.0
+  trigger: auto
+  # DISPUTED: the wiki data module and the Ricochet page
+  # (ricochet = hitscan-only, DT listed) imply hitscan, but the CO
+  # mechanic catalog classifies DT Incarnon Mode as Projectile. Needs
+  # an in-game check (travel time / falloff observation).
+  shot_type: hit_scan
+  # ONE bounce, within 5 m, and the PUBLISHED RANGE is what makes this a true
+  # ricochet — a redirect that seeks an enemy, which is the shape
+  # `rules::chain::bounce_path` actually walks. A bounce is geometry instead, so
+  # the shape is per entry rather than per mechanic.
+  #
+  # HEADSHOT CHANCE 0.2, MEASURED (M111): 37 heads in 200 ricochets, 21/100
+  # with the aimed shot on the head and 16/100 on the body — the same rate
+  # either way. A redirect is not aimed, so the scenario's headshot_pct is the
+  # wrong number for it.
+  ricochet:
+    bounces: 1                  # per hit, within 5 m of the struck enemy
+    headshot_chance: 0.2
+    range_m: 5.0
+    # notes:
+    # - "Ricochets can headshot and trigger Frenzy" — a ricochet's head arms
+    # Frenzy (and Neurotoxin with it) like the aimed pellet's.
+    # - "Per-hit trigger (wiki Ricochet): each multishot pellet and each
+    # punch-through victim ricochets separately; terrain never, corpses
+    # do; ragdolled enemies cannot be ricochet targets."
+    # - Ricochet rounds scale with Galvanized Shot and the EVO2 perks'
+    # flat base damage.
+  fire_rate: 4.5
+  multishot: 1.0
+  # see notes: read_engine_nothing_engine
+  ammo_cost: 1                  # of the separate incarnon magazine (270)
+  crit_chance: 0.11
+  crit_multiplier: 3.0
+  status_chance: 0.43
+  punch_through_m: 0.0
+  range_m: 1000
+  spread_deg: { min: 0.50, max: 12.00 }
+  damage: { impact: 15.0, puncture: 37.5, slash: 22.5 }   # total 75
+
+# CONFIRMED: the Frenzy passive EXISTS in the Incarnon
+# Form too - the buff persists across transforms and headshots keep
+# triggering it while transformed (fire rate x2.5, ammo efficiency - inert
+# on the charge-backed magazine - and the +100% Toxin injection, up only
+# while the buff is).
+perks:
+  - frenzy
+
+# incarnon_evolutions: see data/weapons/dual_toxocyst.yaml (shared group)
+
+# ITS RICOCHET IS THE REAL ONE — a hitscan redirect inside a published 5 m,
+# so seeking the nearest enemy IS the mechanic here and needs no admission.
+
+source:
+  url: https://wiki.warframe.com/w/Dual_Toxocyst
+  # note: Stats from the wiki's structured Lua data module; economy from the
+  # Incarnon Genesis page.
+
+# see notes: secondary_calibration

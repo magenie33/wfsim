@@ -1,0 +1,17 @@
+id: prisma_gorgon_elemental_balance
+name: Elemental Balance
+weapon: prisma_gorgon
+tier: 4
+position_in_tier: 2
+icon: HighStatus.png
+description: "Increase Base Status Chance by +12%."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Status Chance by +12%"
+  - kind: flat_base_status_chance
+    value: 0.12
+
+source:
+  url: https://wiki.warframe.com/w/Gorgon_Incarnon_Genesis

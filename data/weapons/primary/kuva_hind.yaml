@@ -1,0 +1,80 @@
+id: kuva_hind
+name: Kuva Hind
+slot: primary
+weapon_type: primary
+# THREE TRIGGERS ON ONE GUN, cycled with Alternate Fire: "three togglable
+# firing modes: 5-round burst, semi-auto, and full-auto". This entry is the
+# BURST, which is the arsenal's own display (module `_TooltipAttackDisplay: 1`);
+# the other two are `kuva_hind_semi` and `kuva_hind_auto`.
+#
+# It is the weapon that made the form vocabulary grow. A form is identified by
+# its KIND, so a group cannot hold two `alt_fire` entries — see
+# `FormKind::SemiAuto`.
+class: rifle
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+transform_group: kuva_hind
+mod_pools: [primary, rifle, assault_rifle]
+mastery_rank: 15
+# RANK 40 after 5 polarizations — 80 capacity (docs/INVESTMENT.md).
+max_rank: 40
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 33.33
+disposition: 1.2
+# "Innate Madurai polarity."
+polarities: [madurai]
+exilus_polarity: naramon
+riven_family: Hind
+traits: [grineer, kuva_lich]
+introduced: "27.1"
+internal_name: /Lotus/Weapons/Grineer/KuvaLich/LongGuns/Hind/KuvaHind
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 900
+ammo_pickup: 80
+magazine: 90
+reload_seconds: 2.3
+
+# see notes: condition_overload_no_row_5
+co_behavior: additive_with_base_damage
+
+# see notes: progenitor_bonus_see_data
+valence:
+  elements: [impact, heat, cold, electricity, toxin, magnetic, radiation]
+  min: 0.25
+  max: 0.60
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 6.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 2.0
+      hip_max_deg: 8.0
+  trigger: burst
+  # FIVE A PULL, and `fire_rate` counts PULLS.
+  burst:
+    count: 5
+    delay_seconds: 0.07      # module BurstDelay
+  shot_type: hit_scan
+  fire_rate: 5.0
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.25
+  crit_multiplier: 2.1
+  status_chance: 0.33
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage_2
+  range_m: 300.0
+  # "Primarily deals Slash damage."
+  damage: { impact: 7.5, puncture: 7.5, slash: 15.0 }   # total 30
+
+source:
+  url: https://wiki.warframe.com/w/Kuva_Hind
+
+# see notes: primary_calibration

@@ -1,0 +1,18 @@
+id: laetum_raptors_chase
+name: Raptor's Chase
+weapon: laetum
+tier: 2
+position_in_tier: 3
+icon: EvolutionRaptor'sChase.png
+description: "+50% Movement Speed while Aiming."
+selection: choose_one
+
+effects:
+  # NOT LOADED: `indirect` resolves to `EvoEffect::Inert` — the UI says "no
+  # single-target DPS effect" and the engine takes nothing (data/README.md).
+  # `stat` is unread; it is the column a movement model would consume.
+  - kind: movement_speed_bonus          # mobility only
+    value: 0.50
+
+source:
+  url: https://wiki.warframe.com/w/Laetum

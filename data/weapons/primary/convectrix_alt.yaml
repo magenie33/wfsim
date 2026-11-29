@@ -1,0 +1,48 @@
+id: convectrix_alt
+name: Convectrix
+# ALTERNATE FIRE SPREADS THE BEAMS OUTWARD and sweeps them back and forth: nine
+# damage a tick each rather than twelve, at 16 ticks a second rather than 12.
+inherits: convectrix
+form: alt_fire
+transform_group: convectrix
+
+introduced: "17.5"
+
+# see notes: inherited_co_catalog_gives
+co_behavior: additive_with_base_damage
+
+# 80% on the alt-fire against the primary's 60% — see the weapon's entry.
+beam_ramp_floor: 0.8
+
+attack:
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 2.0
+    max_deg: 2.0
+  trigger: held                 # continuous: `fire_rate` is TICKS per second
+  beam_ramp:
+    rise_seconds: 0.6
+    cooldown_delay_seconds: 0.8
+    cooldown_divisor: 2
+    per_target: true
+  shot_type: hit_scan
+  fire_rate: 16
+  multishot: 2.0
+  ammo_cost: 0.5
+  crit_chance: 0.16
+  crit_multiplier: 2.4
+  status_chance: 0.45
+  punch_through_m: 0.6
+  # A WALL, NOT A RAMP: full damage to the end of it and nothing past.
+  # wiki: "Range: 30.0 m" on this attack.
+  range_m: 30.0
+  damage: { impact: 0.9, puncture: 0.9, slash: 7.2 }   # 9 a pellet, 18 a shot
+
+unmodeled:
+- reason: special_spread
+- The alt-fire sweeps both beams across the front (wiki); the sim fires a fixed ray, so the number is the ceiling against one target and reads low against a line.
+
+source:
+  url: https://wiki.warframe.com/w/Convectrix
+
+# see notes: primary_calibration

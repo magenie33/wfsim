@@ -1,0 +1,59 @@
+id: dera
+name: Dera
+slot: primary
+weapon_type: primary
+class: rifle
+form: base
+default_form: true
+mod_pools: [primary, rifle, assault_rifle]
+mastery_rank: 4
+max_rank: 30
+
+# see notes: two_weapons_model_base
+transform_group: dera
+transforms_to: dera_incarnon
+
+# see notes: bulk_intake_stats_are
+accuracy: 100
+disposition: 1.2
+polarities: []
+exilus_polarity: naramon
+riven_family: Dera
+traits: [incarnon, corpus]
+introduced: "Update 8.0"
+internal_name: /Lotus/Weapons/ClanTech/Energy/EnergyRifle
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 540
+ammo_pickup: 80
+magazine: 45
+reload_seconds: 1.8
+
+# see notes: no_co_catalog_row
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 100
+  fire_rate: 11.25
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.08
+  crit_multiplier: 1.6
+  status_chance: 0.22
+  punch_through_m: 0.0
+  damage: { impact: 6, slash: 1.5, puncture: 22.5 }   # total 30.0
+
+# incarnon_evolutions: definitions live in data/evolutions/dera_*.yaml.
+
+source:
+  url: https://wiki.warframe.com/w/Dera
+
+# see notes: primary_calibration

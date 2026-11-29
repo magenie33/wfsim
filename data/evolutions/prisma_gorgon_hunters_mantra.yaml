@@ -1,0 +1,25 @@
+id: prisma_gorgon_hunters_mantra
+name: Hunter's Mantra
+weapon: prisma_gorgon
+tier: 2
+position_in_tier: 1
+icon: DamageAccuracyPunchThroughActiveChanAbility.png
+description: "Increase Base Damage by +5. With Channeled Ability Active: +3 Punch Through, +40% Accuracy."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Damage by +5"
+  - kind: flat_base_damage
+    value: 5.0
+  # see notes: channeled_gate_both_halves_pay
+  - kind: punch_through_bonus
+    value: 3.0
+    condition: channeling
+  - kind: gated_by_tenno
+    condition: channeling
+    grants: accuracy
+    value: 0.40
+
+source:
+  url: https://wiki.warframe.com/w/Gorgon_Incarnon_Genesis

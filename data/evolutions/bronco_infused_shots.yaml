@@ -1,0 +1,23 @@
+id: bronco_infused_shots
+name: Infused Shots
+weapon: bronco
+tier: 2
+position_in_tier: 2
+icon: DamageWithEnergySpent(xWhite).png
+description: "Increase Base Damage by +20. On 50 Energy Spent: Increase Base Damage by +10 for 10 seconds. Stacks up to 4x."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Damage by +20"
+  - kind: flat_base_damage
+    value: 20.0
+  # see notes: edge_gap_see_docs
+  - kind: out_of_scope
+    clause: "On 50 Energy Spent: Increase Base Damage by +10 for 10 seconds"
+    reason: warframe_abilities
+  # see notes: modelled_no_rule_clause
+  - kind: unmodelled_stacks_up_to_x
+
+source:
+  url: https://wiki.warframe.com/w/Bronco_Incarnon_Genesis

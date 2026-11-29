@@ -1,0 +1,125 @@
+id: tenet_arca_plasmor
+name: Tenet Arca Plasmor
+slot: primary
+weapon_type: primary
+# THE FIRST WEAPON IN THE ROSTER WHOSE HEAD IS WORTH NOTHING, and the reason
+# `WeaponSpec::headshot_multiplier` exists: "Has a headshot multiplier of 1x" is
+# its own line in the disadvantages, about the DIRECT hit rather than about an
+# explosion. Without the field this gun would have been shown at three times its
+# real headshot damage against anything with a 3x head.
+class: shotgun
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [primary, shotgun]
+mastery_rank: 16
+# see notes: rank_40_30_polarizing
+max_rank: 40
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 9.1
+disposition: 1.2
+polarities: [madurai, madurai]
+exilus_polarity: madurai
+riven_family: Arca Plasmor
+traits: [corpus, tenet]
+introduced: "30.5"
+internal_name: /Lotus/Weapons/Corpus/BoardExec/Primary/CrpBEArcaPlasmor/CrpBEArcaPlasmor
+weakness_bonus: 0.0
+noise: alarming
+ammo_type: primary
+ammo_max: 40
+ammo_pickup: 15
+magazine: 10
+reload_seconds: 3.0
+
+# A HEAD IS WORTH 1x HERE, whatever the enemy's own body part says. Verbatim,
+# and both halves matter:
+#
+#   "Has a headshot multiplier of 1x." (disadvantages)
+#   "It is exceedingly easy to perform headshots with this weapon. Although it
+#    has a 1x headshot multiplier (meaning it does no extra damage), this can be
+#    increased using Primary Deadhead." (tips)
+#
+# So the shot still COUNTS as a headshot — Deadhead pays on it — and only the
+# enemy's multiplier is overruled. The module encodes this as
+# `ExtraHeadshotDmg = -2`, which is the ADDITIVE bracket and would make a
+# headshot heal the target; see the field's own comment for why the wiki's word
+# is what gets transcribed instead.
+headshot_multiplier: 1.0
+
+# see notes: condition_overload_catalog_names_2
+#
+#   Weapon             | Attack Name   | Projectile Type | Attack Unmodded
+#                      Damage | Actual CO Damage Bonus at +100% | CO Damage
+#                      Bonus Relative To Base Damage | Math/Behavior Type
+#   Tenet Arca Plasmor | Normal Attack | Projectile      | 760 | 760 | 100%
+#                      | Multiplying
+#
+# The Unmodded Damage cell is this attack's own 760, which ties the row to this
+# entry. The ORDINARY Arca Plasmor has no row of its own and stays Additive — a
+# shared family does not make two weapons one.
+co_behavior: independent
+
+# THE PROGENITOR BONUS — verbatim: "Comes with an additional bonus Impact, Heat,
+# Cold, Electricity, Toxin, Magnetic, or Radiation damage, based on the Sister's
+# progenitor Warframe, which increases the listed base damage of the weapon by
+# 25%-60%." On THIS weapon a Radiation progenitor merges into the 760 Radiation
+# it already deals; any other element arrives beside it.
+valence:
+  elements: [impact, heat, cold, electricity, toxin, magnetic, radiation]
+  min: 0.25
+  max: 0.60
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 6.0
+    max_deg: 16.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 12.0
+      hip_max_deg: 22.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 120
+  fire_rate: 1.0
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.22
+  crit_multiplier: 2.0
+  status_chance: 0.34
+  # The page's list names it: "Tenet Arca Plasmor (infinite body punch
+  # through)". see notes: infinite_body_punch_through
+  punch_through_m: 0.0
+  infinite_body_punch_through: true
+  # A WALL, NOT A RAMP: full damage to the end of it and nothing past.
+  # wiki: "Range: 44.4 m", Projectile.
+  #
+  # THE PAGE DISAGREES WITH ITSELF and the ROW is what is transcribed. Its
+  # disadvantages say "Limited range of 36 meters", which is where the falloff
+  # below bottoms out rather than where the projectile dies; the Range row is
+  # 44.4 and the module states the same. The difference costs nothing that
+  # matters — past 36 m the shot is already at its floor either way.
+  range_m: 44.4
+  # "Has linear damage falloff from 100% to 50% from 18m to 36m target
+  # distance."
+  falloff:
+    start_m: 18.0
+    end_m: 36.0
+    reduction: 0.5
+  # "Shots have a guaranteed Impact proc to enemies up to 29 meters" — the range
+  # limit on the proc is the part this cannot hold; see the unmodelled list.
+  forced_procs: [impact]
+  damage: { radiation: 760 }   # total 760
+
+unmodeled:
+- Shots bounce off surfaces up to 4 times, which can double a shot's hits off a wall behind the target (page); there are no surfaces here.
+- The guaranteed Impact proc reaches only 29 m but is applied at every distance here; past 29 m the damage is already at its falloff floor.
+- Its innate punch through does not pass surfaces when the projectile's centre hits one; there are no surfaces here.
+
+source:
+  url: https://wiki.warframe.com/w/Tenet_Arca_Plasmor
+
+# see notes: primary_calibration

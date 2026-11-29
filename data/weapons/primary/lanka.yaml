@@ -1,0 +1,92 @@
+id: lanka
+name: Lanka
+slot: primary
+weapon_type: primary
+class: sniper
+# THE FULL DRAW is the form this weapon is played as;
+# `lanka_uncharged` is the partial one — the Cernos Prime
+# pair set this convention.
+form: charged
+default_form: true
+transform_group: lanka
+mod_pools: [primary, rifle, sniper]
+mastery_rank: 10
+max_rank: 30
+
+accuracy: 100.0
+disposition: 1.2
+polarities: []
+exilus_polarity: madurai
+riven_family: Lanka
+internal_name: /Lotus/Weapons/ClanTech/Energy/Railgun
+weakness_bonus: 1.0
+traits: [corpus]
+noise: alarming
+magazine: 10
+reload_seconds: 2.0
+ammo_type: primary
+ammo_max: 72
+ammo_pickup: 15
+
+# see notes: condition_overload_catalog_names
+#
+#   Lanka | Charged Attack | Projectile | 525 | 200 | 38% | Adding
+#
+# Notes cell:
+#   CO-bonus only applies to base (partially charged) damage
+#
+# see notes: entry_read_adding_at
+co_behavior: additive_with_base_damage
+co_base_fraction: 0.38
+
+# THE ONE SNIPER WITH A SIX-SECOND COMBO. Every other sniper's counter drops
+# one per 2 s without a hit; the Lanka's takes 6, which is the whole reason
+# `SniperCombo::seconds` is a field with a default rather than a constant.
+sniper_combo:
+  min: 2
+  seconds: 6.0
+# ...AND THE SCOPE BONUS THE MECHANIC PAGE CALLS AN EXCEPTION. VERBATIM (wiki
+# `Lanka`): "The zoom bonus adds a flat +20/30/50 critical chance, applied
+# after mods." So it is NOT a bucket term — a relative +50% would be half of
+# this weapon's 25% base, five points; this is fifty. It lands on the post-mod
+# layer, which is a different arithmetic and a different field.
+scope:   # zoom levels, lowest first (wiki `Sniper_Rifle` §Zoom and Minimum Combo Stats)
+  - { magnification: 3.0, crit_chance_post_mod: 0.2 }
+  - { magnification: 5.0, crit_chance_post_mod: 0.3 }
+  - { magnification: 8.0, crit_chance_post_mod: 0.5 }
+attack:
+  extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: charge
+  # A full draw. The partial-charge shot is the sibling entry.
+  charge_seconds: 1.0
+  shot_type: projectile
+  projectile_speed_mps: 250
+  # Zero refire selects draw_only; the positive rate is a modifier anchor.
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.25
+  crit_multiplier: 2.0
+  status_chance: 0.25
+  # The page's own list names it: "Lanka".
+  # see notes: infinite_body_punch_through
+  # The metres are the infobox's 5 m, "for surfaces" (page).
+  punch_through_m: 5.0
+  infinite_body_punch_through: true
+  damage: { electricity: 525.0 }
+  charge_cadence: "draw_only"
+  falloff:
+    start_m: 400.0
+    end_m: 600.0
+    reduction: 0.52380952381
+unmodeled:
+- The partial charge is a separate entry; in game both are the same trigger released at different moments.
+
+source:
+  url: https://wiki.warframe.com/w/Lanka
+
+# see notes: primary_calibration

@@ -1,0 +1,61 @@
+id: grinlok
+name: Grinlok
+slot: primary
+weapon_type: primary
+# A LEVER-ACTION RIFLE AT 187 DAMAGE A SHOT AND 1.67 A SECOND, with a 35% status
+# chance that is the highest in this batch's rifles. Mostly Impact and Slash.
+class: rifle
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags ASSAULT_AMMO
+mastery_rank: 7
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 44.4
+disposition: 1.2
+polarities: [madurai]
+exilus_polarity: madurai
+riven_family: Grinlok
+traits: [grineer]
+introduced: "12.1"
+internal_name: /Lotus/Weapons/Grineer/LongGuns/GrineerLeverActionRifle/GLARifle
+weakness_bonus: 0.5
+noise: alarming
+ammo_type: primary
+ammo_max: 540
+ammo_pickup: 80
+magazine: 9
+reload_seconds: 1.7
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 1.5
+    max_deg: 3.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 5.0
+      hip_max_deg: 15.0
+  trigger: semi_auto
+  shot_type: hit_scan
+  fire_rate: 1.66666666666667
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.15
+  crit_multiplier: 2.5
+  status_chance: 0.35
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage
+  range_m: 300.0
+  damage: { impact: 93.5, puncture: 18.7, slash: 74.8 }   # total 187
+
+source:
+  url: https://wiki.warframe.com/w/Grinlok
+
+# see notes: primary_calibration

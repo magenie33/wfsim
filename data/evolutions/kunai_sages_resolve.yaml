@@ -1,0 +1,21 @@
+id: kunai_sages_resolve
+name: Sage's Resolve
+weapon: kunai
+tier: 2
+position_in_tier: 2
+icon: DamageAndMultishotWithActiveChanneledAbility(xWhite).png
+description: "Increase Base Damage by +80. With Channeled Ability active: +100% Multishot."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Damage by +80"
+  - kind: flat_base_damage
+    value: 80.0
+  # see notes: edge_gap_see_docs
+  - kind: out_of_scope
+    clause: "With Channeled Ability active: +100% Multishot"
+    reason: warframe_abilities
+
+source:
+  url: https://wiki.warframe.com/w/Kunai_Incarnon_Genesis

@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: kuva_shildeg_block_forward
+name: Kuva Shildeg
+# see notes: melee_from_the_modules
+inherits: kuva_shildeg
+form: block_forward
+transform_group: kuva_shildeg
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9166666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.31
+  crit_multiplier: 2.7
+  status_chance: 0.27
+  punch_through_m: 0.0
+  range_m: 3.0
+  follow_through: 0.4
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.5
+  damage:
+    impact: 75.85
+    puncture: 100.45
+    slash: 28.7
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/HammerMeleeTree
+    context: CC_GROUND_BRANCH_A
+source:
+  url: https://wiki.warframe.com/w/Kuva_Shildeg
+
+# see notes: melee_calibration

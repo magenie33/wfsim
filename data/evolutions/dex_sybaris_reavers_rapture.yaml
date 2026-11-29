@@ -1,0 +1,20 @@
+id: dex_sybaris_reavers_rapture
+name: Reaver's Rapture
+weapon: dex_sybaris
+tier: 4
+position_in_tier: 2
+icon: DamageIncreaseOnFullBurstHitResetOnReload.png
+description: "On Full Burst Hit: +20% Damage, resets on Reload. Stacks up to 4x."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # see notes: reavers_rapture_no_clock
+  - kind: stacking_buff
+    grants: base_damage
+    per_stack: 0.20
+    max_stacks: 4
+    trigger: full_burst
+
+source:
+  url: https://wiki.warframe.com/w/Sybaris_Incarnon_Genesis

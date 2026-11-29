@@ -1,0 +1,35 @@
+# see notes: melee_shared_package_actions
+id: lecta_slide
+name: Lecta
+# see notes: melee_from_the_modules
+inherits: lecta
+form: slide
+transform_group: lecta
+co_behavior: additive_with_base_damage
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.05
+  crit_multiplier: 1.5
+  status_chance: 0.25
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 1
+  heavy:
+    multiplier: 4.5
+    windup_seconds: 1.0
+  damage:
+    puncture: 20
+    slash: 25
+    electricity: 56
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/WhipMeleeTree
+    context: CC_SLIDING
+source:
+  url: https://wiki.warframe.com/w/Lecta
+
+# see notes: melee_calibration

@@ -1,0 +1,19 @@
+id: boltor_prime_extended_volley
+name: Extended Volley
+weapon: boltor_prime
+tier: 3
+position_in_tier: 2
+icon: IncarnonClipSize(xWhite).png
+description: "Increase Base Magazine Capacity by +20."
+# see notes: genesis_family_s_boltor
+selection: choose_one
+
+effects:
+  # 60 -> 80 rounds. It is the BASE, so magazine mods multiply the
+  # new value. The loader drops it on a charge-backed form, so the Incarnon
+  # form's 160-round pool is untouched — that pool is charges, not a magazine.
+  - kind: flat_base_magazine
+    value: 20
+
+source:
+  url: https://wiki.warframe.com/w/Boltor_Incarnon_Genesis

@@ -1,0 +1,31 @@
+# see notes: melee_shared_package_actions
+# see notes: stance_grants_capacity
+id: sinking_talon
+name: Sinking Talon
+rarity: uncommon
+polarity: zenurik
+base_drain: 0
+max_rank: 0
+internal_name: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DualDaggerCmbOneMeleeTree
+description: Strong, focused attacks with multi-hit spins.
+combos:
+  neutral:
+    reuse: forward
+  forward:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DualDaggerCmbOneMeleeTree
+    context: CC_GROUND_BRANCH_A
+  block:
+    reuse: forward
+  block_forward:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DualDaggerCmbOneMeleeTree
+    context: CC_GROUND_BRANCH_B
+  heavy:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DualDaggerCmbOneMeleeTree
+    context: CC_GROUND_HEAVY
+  slide:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DualDaggerCmbOneMeleeTree
+    context: CC_SLIDING
+effects:
+- kind: out_of_scope
+source:
+  url: https://wiki.warframe.com/w/Sinking_Talon

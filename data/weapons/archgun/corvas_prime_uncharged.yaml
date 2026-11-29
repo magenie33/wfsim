@@ -1,0 +1,38 @@
+id: corvas_prime_uncharged
+name: Corvas Prime
+# see notes: form_of_its_weapon_inherits
+inherits: corvas_prime
+form: base
+transform_group: corvas_prime
+
+# CONDITION OVERLOAD, its own row:
+#   Corvas Prime | Uncharged Attack | Projectile | 100% | Multiplying
+co_behavior: independent
+
+attack:
+  extra_hit_reads: { impact: 0.8, slash: 0.1, puncture: 0.1 }   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: semi_auto
+  # see notes: no_charge_uncharged_shot
+  shot_type: projectile
+  projectile_speed_mps: 120
+  fire_rate: 2.0
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.44
+  crit_multiplier: 3.0
+  status_chance: 0.20
+  # The page's own list names it: "Corvas Prime".
+  # see notes: infinite_body_punch_through
+  punch_through_m: 1.4
+  infinite_body_punch_through: true
+  # A WALL, NOT A RAMP: full damage to the end of it and nothing past.
+  # wiki, ATMOSPHERE column, UNCHARGED block: "Range: 60.0 m" (the charged one is 70)
+  range_m: 60.0
+  damage: { impact: 230.0, heat: 330.0 }   # 560, and the same in Archwing
+
+source:
+  url: https://wiki.warframe.com/w/Corvas_Prime

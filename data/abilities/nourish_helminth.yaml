@@ -1,0 +1,26 @@
+# A WARFRAME ABILITY BUFF — the fight's PLAYER, not the build.
+#
+# see notes: mod_arcane_weapon_perk
+#
+# see notes: early_access_said_page
+
+# +45% subsumed against Grendel's +75% (wiki).
+
+id: nourish_helminth
+name: Nourish (Helminth)
+frame: Helminth
+# see notes: which_buffs_replace_each
+family: nourish
+helminth: true
+
+# see notes: at_max_rank_100
+value: 0.45
+# see notes: max_rank_at_100
+duration_seconds: 25
+
+effect:
+  kind: add_element
+  element: viral
+
+source:
+  url: https://wiki.warframe.com/w/Nourish

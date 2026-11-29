@@ -1,0 +1,80 @@
+id: battacor
+name: Battacor
+slot: primary
+weapon_type: primary
+# A CORPUS BURST RIFLE whose secondary fire charges a hit-scan beam with a 3.4 m
+# explosion. The burst is this entry.
+class: rifle
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+transform_group: battacor
+transforms_to: battacor_charged
+mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags PROJECTILE, ASSAULT_AMMO
+mastery_rank: 10
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_4
+disposition: 1.2
+polarities: []               # the infobox states none
+exilus_polarity: naramon
+riven_family: Battacor
+traits: [corpus]
+introduced: "24"
+internal_name: /Lotus/Weapons/Corpus/LongGuns/CrpSentExperimentRifle/CrpSentExperimentRifle
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 720
+ammo_pickup: 80
+magazine: 60
+reload_seconds: 2
+
+# see notes: condition_overload_catalog_names
+#
+#   Battacor | Main-fire | Projectile | 66 | 66 | 100% | Multiplying
+#
+# see notes: entry_read_adding_at
+co_behavior: independent
+
+modes:
+  - id: cycle
+    name: "Full-charge alt-fire cycle"
+    about: "Fire the primary until 3 kills fill the gauge, fire the alternate once, then repeat."
+    cycle_with: battacor_charged
+    rules:
+      - { action: { do: reload }, when: { if: cannot_fire } }
+      - { action: { do: alt_fire }, when: { if: always } }
+      - { action: { do: shoot }, when: { if: always } }
+
+attack:
+  extra_hit_reads: { impact: 0, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 8.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 2.0
+      hip_max_deg: 10.0
+  trigger: burst
+  # see notes: burst_listed_fire_rate
+  burst:
+    count: 2
+    delay_seconds: 0.08       # module BurstDelay
+  shot_type: projectile
+  projectile_speed_mps: 120
+  fire_rate: 2.5
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.32
+  crit_multiplier: 2.4
+  status_chance: 0.18
+  punch_through_m: 0.0
+  # see notes: no_range_row_attack
+  damage: { magnetic: 42, puncture: 24 }   # total 66
+
+source:
+  url: https://wiki.warframe.com/w/Battacor
+
+# see notes: primary_calibration

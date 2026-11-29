@@ -1,0 +1,35 @@
+# see notes: melee_shared_package_actions
+id: coda_pathocyst_slide
+name: Coda Pathocyst
+# see notes: melee_from_the_modules
+inherits: coda_pathocyst
+form: slide
+transform_group: coda_pathocyst
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.6666666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.2
+  crit_multiplier: 2.3
+  status_chance: 0.35
+  punch_through_m: 0.0
+  range_m: 1.3
+  follow_through: 1
+  damage:
+    impact: 58
+    puncture: 55
+    slash: 65
+    viral: 92
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/GlaiveMeleeTree
+    context: CC_SLIDING
+  throw_charge_seconds: 1.2
+source:
+  url: https://wiki.warframe.com/w/Coda_Pathocyst
+
+# see notes: melee_calibration

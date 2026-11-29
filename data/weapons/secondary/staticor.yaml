@@ -1,0 +1,82 @@
+id: staticor
+name: Staticor
+slot: secondary
+weapon_type: secondary
+# A CHARGED ENERGY THROWER: one second of charge for a 9.6 m Radiation blast,
+# which is the arsenal's own display (`_TooltipAttackDisplay: 4`).
+class: pistol
+form: charged
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+transform_group: staticor
+mod_pools: [pistol]   # CompatibilityTags PROJECTILE, AOE
+compatibility_tags: [aoe]
+mastery_rank: 10
+max_rank: 30
+
+# Weapon-level metadata (wiki Module:Weapons/data/secondary; `magazine: 48`
+# is rounds, not the 12-shot count some sources display it as).
+accuracy: 16.7
+disposition: 1.2
+polarities: [naramon]
+exilus_polarity: madurai
+riven_family: Staticor
+traits: [corpus]
+introduced: "18.4.7"
+internal_name: /Lotus/Weapons/Corpus/Pistols/CrpElectroMag/CrpElectroMag
+weakness_bonus: 0.0
+noise: alarming
+ammo_type: secondary
+ammo_max: 288
+ammo_pickup: 20
+magazine: 48
+reload_seconds: 1.5
+
+# see notes: condition_overload_no_row_3
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 12.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.0
+      hip_max_deg: 18.0
+  trigger: charge
+  shot_type: projectile
+  projectile_speed_mps: 40
+  fire_rate: 3.5
+  charge_seconds: 1
+  multishot: 1.0
+  ammo_cost: 5
+  crit_chance: 0.14
+  crit_multiplier: 2.2
+  status_chance: 0.28
+  # AN AoE ATTACK TAKES NO PUNCH THROUGH (MECHANICS §13).
+  punch_through_m: 0.0
+  # see notes: no_range_row_attack
+  damage: { radiation: 44 }   # total 44
+  # THE EXPLOSION — rules in MECHANICS §7.
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    radius_m: 9.6
+    falloff_start_m: 0.0
+    falloff_reduction: 0.9
+    crit_chance: 0.14
+    crit_multiplier: 2.2
+    status_chance: 0.28
+    takes_multishot: false
+    takes_blast_radius_mods: true
+    damage: { radiation: 106 }   # total 106
+
+unmodeled:
+- reason: secondary_charge_packet
+- reason: ammo_runtime
+
+source:
+  url: https://wiki.warframe.com/w/Staticor
+
+# see notes: secondary_calibration

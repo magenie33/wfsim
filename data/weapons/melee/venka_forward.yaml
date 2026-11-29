@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: venka_forward
+name: Venka
+# see notes: melee_from_the_modules
+inherits: venka
+form: forward
+transform_group: venka
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.15
+  crit_multiplier: 2.0
+  status_chance: 0.15
+  punch_through_m: 0.0
+  range_m: 1.75
+  follow_through: 0.8
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.75
+  damage:
+    impact: 7
+    puncture: 35
+    slash: 98
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/ClawMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Venka
+
+# see notes: melee_calibration

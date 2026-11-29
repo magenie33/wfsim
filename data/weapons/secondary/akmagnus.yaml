@@ -1,0 +1,62 @@
+id: akmagnus
+name: Akmagnus
+slot: secondary
+weapon_type: secondary
+# THE ORDINARY AKMAGNUS. Identical damage to the Magnus and the Akmagnus Prime
+# — 98 a shot, in the same three types — and what the Prime bought was crit
+# multiplier, status, a shorter reload and a thousand metres of reach.
+class: dual_pistols
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]
+mastery_rank: 12
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 11.1
+disposition: 1.2
+polarities: []               # the infobox states none
+exilus_polarity: madurai
+riven_family: Akmagnus
+traits: [tenno]
+introduced: "11.9"
+internal_name: /Lotus/Weapons/Tenno/Akimbo/DualMagnus
+weakness_bonus: 0.5
+noise: alarming
+ammo_type: secondary
+ammo_max: 210
+ammo_pickup: 40
+magazine: 16
+reload_seconds: 3.2
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 2.0
+    max_deg: 16.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 10.0
+      hip_max_deg: 22.0
+  trigger: semi_auto
+  shot_type: hit_scan
+  fire_rate: 5
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.22
+  crit_multiplier: 2.0
+  status_chance: 0.22
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage
+  range_m: 1000
+  damage: { impact: 44.1, puncture: 26.95, slash: 26.95 }   # total 98
+
+source:
+  url: https://wiki.warframe.com/w/Akmagnus
+
+# see notes: secondary_calibration

@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: fang_forward
+name: Fang
+# see notes: melee_from_the_modules
+inherits: fang
+form: forward
+transform_group: fang
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9166666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.08
+  crit_multiplier: 1.5
+  status_chance: 0.16
+  punch_through_m: 0.0
+  range_m: 1.65
+  follow_through: 0.8
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.69999999
+  damage:
+    impact: 16.2
+    puncture: 75.6
+    slash: 16.2
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DualDaggerMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Fang
+
+# see notes: melee_calibration

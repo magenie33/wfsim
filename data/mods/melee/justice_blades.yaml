@@ -1,0 +1,29 @@
+id: justice_blades
+name: Justice Blades
+rarity: rare
+polarity: naramon
+base_drain: 4
+max_rank: 3
+internal_name: /Lotus/Upgrades/Mods/Syndicate/DualCleaversMod
+exclusive_to:
+- dual_cleavers
+- dual_cleavers_block
+- dual_cleavers_block_forward
+- dual_cleavers_forward
+- dual_cleavers_heavy
+- dual_cleavers_heavy_slam
+- dual_cleavers_slide
+- prisma_dual_cleavers
+lower_ranks_unmodelled: true
+description: "+X% Melee Damage\n+X 'Justice'"
+# The syndicate affinity threshold is simulated only at max rank.
+effects:
+- kind: base_damage_bonus
+  rank0: 0.25
+  rankMax: 1
+- kind: syndicate_radial
+  syndicate: justice
+  rank0: 0.25
+  rankMax: 1.0
+source:
+  url: "https://wiki.warframe.com/w/Justice_Blades"

@@ -1,0 +1,23 @@
+id: dual_toxocyst_marksmans_hand
+name: Marksman's Hand
+weapon: dual_toxocyst
+tier: 3
+position_in_tier: 3
+icon: LessRecoil(xWhite).png   # wiki File: name (Dual_Toxocyst_Incarnon_Genesis)
+description: "-50% Weapon Recoil."
+selection: choose_one
+
+effects:
+  # NOT LOADED: `data::evolutions::effect()` has no `recoil_reduction` arm (the
+  # MODS loader has one — different loader, different vocabulary), so this
+  # resolves to `EvoEffect::Inert` and the engine takes nothing
+  # (data/README.md).
+  # NEGATIVE = less recoil, the convention the MODS carry (Primed Stabilizer
+  # ramps -0.15 -> -0.9). This read +0.50 — i.e. FIFTY PERCENT MORE recoil —
+  # for as long as the loader ignored it; wiring the bucket up is what surfaced
+  # it.
+  - kind: recoil_reduction
+    value: -0.50
+
+source:
+  url: https://wiki.warframe.com/w/Dual_Toxocyst_Incarnon_Genesis

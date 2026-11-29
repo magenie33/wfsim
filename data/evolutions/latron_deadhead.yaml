@@ -1,0 +1,19 @@
+id: latron_deadhead
+name: Deadhead
+weapon: latron
+tier: 4
+position_in_tier: 2
+icon: HeadshotDamage.png
+description: "+100% Headshot Damage"
+# see notes: genesis_family_s_latron
+selection: choose_one
+
+effects:
+  # The headshot bracket, which the official ruler's 100% headshot rate makes
+  # unconditional — so on that board this is the tier's straightforward pick
+  # and the two beside it are the interesting ones.
+  - kind: headshot_damage
+    value: 1.00
+
+source:
+  url: https://wiki.warframe.com/w/Latron_Incarnon_Genesis

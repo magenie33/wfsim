@@ -1,0 +1,40 @@
+# see notes: melee_shared_package_actions
+id: ack_and_brunt_heavy
+name: "Ack & Brunt"
+# see notes: melee_from_the_modules
+inherits: ack_and_brunt
+form: heavy
+transform_group: ack_and_brunt
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: melee_attack_unmodelled
+  attacks: Spectral Axe and Spectral Axe Explosion
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.8333333333333334
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.2
+  crit_multiplier: 2.0
+  status_chance: 0.1
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.6
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.69999999
+  spends_combo: true
+  damage:
+    impact: 14.9
+    puncture: 14.9
+    slash: 119.2
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/SwordShieldMeleeTree
+    context: CC_GROUND_HEAVY
+source:
+  url: https://wiki.warframe.com/w/Ack_&_Brunt
+
+# see notes: melee_calibration

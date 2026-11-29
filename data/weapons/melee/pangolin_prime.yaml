@@ -1,0 +1,69 @@
+# see notes: melee_shared_package_actions
+id: pangolin_prime
+name: Pangolin Prime
+slot: melee
+weapon_type: melee
+class: sword
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: pangolin_prime
+mod_pools: [melee, sword]
+mastery_rank: 14
+max_rank: 30
+
+accuracy: ~
+riven_family: Pangolin Sword
+disposition: 1.2
+polarities: [madurai, madurai]
+stance_polarity: madurai
+introduced: "Update 27.3.6"
+internal_name: /Lotus/Weapons/Tenno/Melee/Swords/PrimePangolinSword/PrimePangolinSword
+weakness_bonus: 0.0
+traits: [prime, tenno]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9166666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.26
+  crit_multiplier: 2.2
+  status_chance: 0.3
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.6
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 2.0
+  damage:
+    impact: 12.4
+    puncture: 37.2
+    slash: 198.4
+  slam:
+    damage:
+      impact: 248
+    radius_m: 8.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    - slash
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/SwordMeleeTree
+    context: CC_GROUND_BRANCH_A
+source:
+  url: https://wiki.warframe.com/w/Pangolin_Prime
+
+# see notes: melee_calibration

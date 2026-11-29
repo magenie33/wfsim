@@ -1,0 +1,66 @@
+id: tigris_prime
+name: Tigris Prime
+slot: primary
+weapon_type: primary
+# EIGHT PELLETS OF 195 — 1560 a shell against the ordinary Tigris's 1050 — out
+# of the same two-round duplex magazine, with a shallower falloff. The pellet
+# count is the whole of the Prime.
+class: shotgun
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [primary, shotgun]   # CompatibilityTags SINGLESHOT
+mastery_rank: 13
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 9.1
+disposition: 1.2
+polarities: [madurai, naramon]
+exilus_polarity: naramon
+riven_family: Tigris
+traits: [prime, vaulted]
+introduced: "Hotfix: The Silver Grove 3"
+internal_name: /Lotus/Weapons/Tenno/LongGuns/PrimeTigris/PrimeTigris
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 120
+ammo_pickup: 15
+magazine: 2
+reload_seconds: 1.8
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 6.0
+    max_deg: 16.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: true
+      hip_min_deg: 12.0
+      hip_max_deg: 22.0
+  trigger: duplex
+  shot_type: hit_scan
+  fire_rate: 2
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 8.0
+  ammo_cost: 1
+  crit_chance: 0.1
+  crit_multiplier: 2.0
+  status_chance: 0.1125
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage
+  range_m: 300.0
+  falloff:
+    start_m: 10.0
+    end_m: 20.0
+    reduction: 0.487179487179
+  damage: { impact: 19.5, puncture: 19.5, slash: 156 }   # 195 a pellet, 1560 a shot
+
+source:
+  url: https://wiki.warframe.com/w/Tigris_Prime
+
+# see notes: primary_calibration

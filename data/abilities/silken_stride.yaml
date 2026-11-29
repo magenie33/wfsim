@@ -1,0 +1,34 @@
+# see notes: warframe_ability_buff_not_a_build
+
+# Oraxia's Silken Stride shares the Elemental Ammo Extra Hit path with Cyte-09's
+# Resupply: direct copy of the quantized primary hit with a forced 100% Toxin
+# status effect, forced 1x weakpoint multiplier, no Blast detonation trigger,
+# and faction double-dip on the Extra Hit (triple-dip on its Toxin DoT).
+# Unlike Resupply, Silken Stride persists across reloads and applies to battery
+# weapons across Primary and Secondary slots (excluding Melee and Archguns).
+
+id: silken_stride
+name: Silken Stride
+frame: Oraxia
+# see notes: which_buffs_replace_each
+family: silken_stride
+helminth: false
+excludes_slots: [melee, archgun]
+
+# At max rank and 100% Ability Strength (10 / 20 / 30 / 40% Toxin).
+value: 0.40
+# Channelled toggle; 300 s stands for whole-fight uptime when assumed active.
+duration_seconds: 300
+
+effect:
+  kind: extra_hit
+  element: toxin
+  forced_status: true
+  copies_the_hit: true
+
+unmodelled:
+  - "Wall-latching doubles the Toxin Extra Hit to 80% at 100% Ability Strength; the arena models standing fire at the base 40%."
+  - "Killing enemies under Silken Stride triggers a Toxin burst; corpse bursts are not counted here."
+
+source:
+  url: https://wiki.warframe.com/w/Silken_Stride

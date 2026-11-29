@@ -1,0 +1,20 @@
+id: laetum_lethal_rearmament
+name: Lethal Rearmament
+weapon: laetum
+tier: 3
+position_in_tier: 1
+icon: EvolutionLethalRearmament.png
+description: "On Headshot: +30% Reload Speed for 12s. Stacks up to 3 times."
+selection: choose_one
+
+effects:
+  # Reload speed shortens the Incarnon transmute animations too, so this
+  # touches the WHOLE cycle, not just magazine reloads - the sim applies it
+  # to both.
+  - kind: on_headshot_reload_speed
+    per_stack: 0.30
+    max_stacks: 3
+    duration: 12
+
+source:
+  url: https://wiki.warframe.com/w/Laetum

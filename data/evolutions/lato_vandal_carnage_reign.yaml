@@ -1,0 +1,19 @@
+id: lato_vandal_carnage_reign
+name: Carnage Reign
+weapon: lato_vandal
+tier: 4
+position_in_tier: 3
+icon: DamagePerActiveStatus(xWhite).png
+description: "+40% Direct Damage per Active Status Type affecting target."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # see notes: condition_overload_granted_evolution
+  #
+  # see notes: identical_wording_value_burston
+  - kind: condition_overload
+    value: 0.40
+
+source:
+  url: https://wiki.warframe.com/w/Lato_Incarnon_Genesis

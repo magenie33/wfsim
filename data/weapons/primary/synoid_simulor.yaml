@@ -1,0 +1,90 @@
+id: synoid_simulor
+name: Synoid Simulor
+slot: primary
+weapon_type: primary
+# CEPHALON SUDA'S SIMULOR, with a sixteen-round magazine and a SINGULARITY when
+# the orbs are fully stacked — a fourth attack this engine has no shape for.
+class: rifle
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags ASSAULT_AMMO, AOE, PROJECTILE
+compatibility_tags: [aoe]
+mastery_rank: 12
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 28.6
+disposition: 1.2
+polarities: [madurai, vazarin, naramon]
+exilus_polarity: madurai
+riven_family: Simulor
+traits: [syndicate, cephalon_suda, cephalon]
+introduced: "17.3"
+internal_name: /Lotus/Weapons/Syndicates/CephalonSuda/LongGuns/CSSimulor
+weakness_bonus: 0.0
+noise: alarming
+ammo_type: primary
+ammo_max: 96
+ammo_pickup: 15
+magazine: 16
+reload_seconds: 2
+
+# see notes: condition_overload_no_row_3
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 7.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 0.0
+      hip_max_deg: 7.0
+  trigger: semi_auto
+  shot_type: projectile
+  fire_rate: 3.33333333333333
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.0
+  crit_multiplier: 1.0
+  status_chance: 0.0
+  # AN AoE ATTACK TAKES NO PUNCH THROUGH (MECHANICS §13).
+  punch_through_m: 0.0
+  # A WALL, NOT A RAMP: full damage to the end of it and nothing past.
+  # wiki: "Range: 12.0 m" on this attack.
+  range_m: 12.0
+  projectile_speed_mps: 80
+  # see notes: primary_compression_published_table
+  #
+  #   Simulor (Synoid Simulor) | Orb Explosion AoE | 100% | Multiplies |
+  #   Snapshot
+  compression:
+    effectiveness: 1.00
+    stacking: multiplies
+    radius_calculation: snapshot
+  damage: { impact: 0 }   # total 0
+  # THE EXPLOSION — rules in MECHANICS §7.
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    radius_m: 5.0
+    falloff_start_m: 0.0
+    falloff_reduction: 1.0
+    crit_chance: 0.14
+    crit_multiplier: 2.0
+    status_chance: 0.35
+    takes_multishot: false
+    takes_blast_radius_mods: true
+    damage: { magnetic: 240 }   # total 240
+
+unmodeled:
+- reason: composite_attack
+- Orbs merge, and a full set collapses into a singularity dealing damage over time in 5 m (module). The engine resolves each shot on its own, so neither is counted; this is most of the weapon, and the number reads well low.
+- The Entropy syndicate effect detonates enemies and restores the wielder's Energy (wiki). It runs on a syndicate meter the sim does not track; it is not counted.
+
+source:
+  url: https://wiki.warframe.com/w/Synoid_Simulor
+
+# see notes: primary_calibration

@@ -1,0 +1,40 @@
+id: furis_headcracker
+name: Headcracker
+weapon: furis
+tier: 4
+position_in_tier: 1
+icon: OnHeadshotFireRateForXSecs(xWhite).png
+description: "On Headshot: +5% Fire Rate for 2s. Stacks up to 10x."
+# see notes: genesis_family_s_furis
+selection: choose_one
+
+effects:
+  # MODELLED, as a live stacking buff off the same trigger the
+  # engine already runs `on_headshot_reload_speed` from.
+  #
+  # THE 50% ROLL IS IN THE RAW WIKITEXT AND NOT IN THE RENDERED SUMMARY. The
+  # effect column says only "On Headshot: +5% Fire Rate for 2s. Stacks up to
+  # 10x"; the sentence that halves it — "This effect has a 50% chance of
+  # activating" — sits in a separate notes cell. Reading the effect column
+  # alone gives a perk twice as strong as the game's, which is why every number
+  # in this file now comes from ?action=raw.
+  #
+  # ADDITIVE WITH FIRE-RATE MODS, on the BASE rate: this engine puts a static
+  # `fire_rate_bonus` evolution in `base_fire_rate * (1 + fr + evo)`, so a live
+  # one joins that same bracket. `resolve` converts the +5% into the absolute
+  # rate it is worth, because the sim carries only the modded rate — which is
+  # what makes it additive with mods rather than multiplicative with them.
+  - kind: on_headshot_fire_rate
+    per_stack: 0.05
+    max_stacks: 10
+    duration: 2
+    chance: 0.50
+    misprint: >-
+      The card omits that a headshot adds a stack only half the time: the wiki gives it a 50% chance, and the sim rolls it.
+    # see notes: fifo_each_stack_own
+    #
+    # see notes: was_galvanized_rule_here
+    decay: per_stack_expiry
+
+source:
+  url: https://wiki.warframe.com/w/Furis_Incarnon_Genesis

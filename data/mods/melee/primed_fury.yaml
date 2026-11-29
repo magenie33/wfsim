@@ -1,0 +1,25 @@
+id: primed_fury
+name: Primed Fury
+rarity: legendary
+polarity: madurai
+base_drain: 4
+max_rank: 10
+internal_name: /Lotus/Upgrades/Mods/Melee/Expert/WeaponFireRateModExpert
+description: "+X% Attack Speed"
+# THE WEAPON'S REFUSAL: "Does not benefit from Attack Speed and as such cannot
+# equip Fury" — and its Primed card is the same stat (W`Shattered_Lash_(Weapon)`), its tag NO_ATTACK_SPEED.
+excludes_weapon: [no_attack_speed]
+
+# Rank 0: +5% Attack Speed
+effects:
+  - kind: fire_rate_bonus
+    UpgradeType: 277
+    OperationType: STACKING_MULTIPLY
+    Value: 0.050000001
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+
+family: fury
+
+source:
+  url: https://wiki.warframe.com/w/Primed_Fury

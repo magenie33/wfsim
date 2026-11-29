@@ -1,0 +1,17 @@
+id: vasto_prime_commodores_fortune
+name: Commodore's Fortune
+weapon: vasto_prime
+tier: 4
+position_in_tier: 1
+icon: HighCrit(xWhite).png
+description: "Increase Base Critical Chance by +18%."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Critical Chance by +18%"
+  - kind: flat_base_crit_chance
+    value: 0.18
+
+source:
+  url: https://wiki.warframe.com/w/Vasto_Incarnon_Genesis

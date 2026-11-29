@@ -1,0 +1,37 @@
+# see notes: melee_shared_package_actions
+id: kama_heavy
+name: Kama
+# see notes: melee_from_the_modules
+inherits: kama
+form: heavy
+transform_group: kama
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.1666666666666667
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.12
+  crit_multiplier: 1.8
+  status_chance: 0.1
+  punch_through_m: 0.0
+  range_m: 2.4
+  follow_through: 0.7
+  heavy:
+    multiplier: 3.75
+    windup_seconds: 2.0
+  spends_combo: true
+  damage:
+    impact: 13.5
+    puncture: 13.5
+    slash: 63
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/MacheteMeleeTree
+    context: CC_GROUND_HEAVY
+source:
+  url: https://wiki.warframe.com/w/Kama
+
+# see notes: melee_calibration

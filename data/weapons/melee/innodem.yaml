@@ -1,0 +1,71 @@
+# see notes: melee_shared_package_actions
+id: innodem
+name: Innodem
+slot: melee
+weapon_type: melee
+class: dagger
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: innodem
+mod_pools: [melee, dagger]
+mastery_rank: 14
+max_rank: 30
+
+accuracy: ~
+disposition: 1.2
+polarities: [madurai, madurai]
+stance_polarity: madurai
+introduced: "Update 31.6"
+internal_name: /Lotus/Weapons/Tenno/Zariman/Melee/Dagger/ZarimanDaggerWeapon
+weakness_bonus: 0.0
+traits: [zariman, incarnon]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+unmodeled:
+- reason: melee_attack_unmodelled
+  attacks: Dagger Projectile
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.75
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.22
+  crit_multiplier: 2.0
+  status_chance: 0.22
+  punch_through_m: 0.0
+  range_m: 1.8
+  follow_through: 0.9
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.64999998
+  damage:
+    impact: 36
+    puncture: 144
+    slash: 180
+  slam:
+    damage:
+      impact: 360
+    radius_m: 5.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DaggerMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Innodem
+
+# see notes: melee_calibration

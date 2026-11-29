@@ -1,0 +1,33 @@
+# see notes: melee_shared_package_actions
+id: redeemer_forward
+name: Redeemer
+# see notes: melee_from_the_modules
+inherits: redeemer
+form: forward
+transform_group: redeemer
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: gunblade_light_shots_unmodelled
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.8333333333333334
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.1
+  crit_multiplier: 1.8
+  status_chance: 0.22
+  punch_through_m: 0.0
+  range_m: 2.0
+  follow_through: 0.5
+  damage:
+    impact: 18
+    puncture: 36
+    slash: 126
+  combo_script: []
+source:
+  url: https://wiki.warframe.com/w/Redeemer
+
+# see notes: melee_calibration

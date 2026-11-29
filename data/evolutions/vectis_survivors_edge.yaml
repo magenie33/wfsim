@@ -1,0 +1,22 @@
+id: vectis_survivors_edge
+name: Survivor's Edge
+weapon: vectis
+tier: 4
+position_in_tier: 3
+icon: GainStatusChanceOfCritChance(xWhite).png
+description: "Increase Base Status Chance by 30% of current Critical Chance, up to 40%."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # see notes: stat_from_other_capped
+  #
+  # "BASE Status Chance" is where the grant LANDS, so the status mods multiply
+  # it afterwards — which is what makes this worth more on a build that already
+  # has them.
+  - kind: status_chance_from_crit_chance
+    rate: 0.30
+    cap: 0.40
+
+source:
+  url: https://wiki.warframe.com/w/Vectis_Incarnon_Genesis

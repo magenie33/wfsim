@@ -1,0 +1,78 @@
+id: mk1_braton
+name: MK1-Braton
+slot: primary
+weapon_type: primary
+# wiki module `Class: Rifle`, so the same three pools every assault rifle here draws.
+class: rifle
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [primary, rifle, assault_rifle]
+grip_type: RIFLE
+mastery_rank: 0
+max_rank: 30
+
+# see notes: two_weapons_model_base_3
+transform_group: mk1_braton
+transforms_to: mk1_braton_incarnon
+
+# see notes: weapon_level_metadata_wiki_3
+accuracy: 40.0
+disposition: 1.2
+polarities: []
+exilus_polarity: naramon
+riven_family: Braton
+traits: [incarnon, tenno]
+introduced: "Vanilla"
+internal_name: /Lotus/Weapons/Tenno/Rifle/StartingRifle
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 540
+ammo_pickup: 80              # rifle pickup, as every other rifle here
+magazine: 60
+reload_seconds: 2.0
+
+# see notes: condition_overload_behavior_class
+co_behavior: additive_with_base_damage
+
+# ONE ATTACK PART. The radial belongs to the Incarnon form (mk1_braton_incarnon).
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 1.0
+    max_deg: 4.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 7.0
+      hip_max_deg: 10.0
+  trigger: auto
+  shot_type: hit_scan
+  fire_rate: 7.5
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.08
+  crit_multiplier: 1.5
+  status_chance: 0.05
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage_2
+  range_m: 300.0
+  damage: { impact: 4.5, puncture: 4.5, slash: 9.0 }   # total 18
+
+# incarnon_evolutions: nine perks shared by the transform group; definitions
+# live in data/evolutions/mk1_braton_*.yaml.
+# - { tier: 1, unlock: complete a solo mission with this weapon equipped,
+# options: [mk1_braton_evo1_incarnon_form] }
+# - { tier: 2, unlock: kill 100 enemies with this weapon's Incarnon Form,
+# options: [mk1_braton_daring_reverie, mk1_braton_munitions_grit] }
+# - { tier: 3, unlock: kill 30 enemies without reloading,
+# options: [mk1_braton_mercenary_chamber, mk1_braton_voids_guidance,
+# mk1_braton_gunsmoke_pick_up] }
+# - { tier: 4,
+# options: [mk1_braton_critical_parallel, mk1_braton_prelude_of_might,
+# mk1_braton_survivors_edge] }
+
+source:
+  url: https://wiki.warframe.com/w/MK1-Braton
+
+# see notes: primary_calibration

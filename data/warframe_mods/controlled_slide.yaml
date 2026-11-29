@@ -1,0 +1,19 @@
+id: controlled_slide
+name: Controlled Slide
+rarity: rare
+polarity: zenurik
+base_drain: 2
+max_rank: 5
+internal_name: /Lotus/Powersuits/Nezha/NezhaDisablePassiveMod
+exilus: true
+exclusive_to:
+- nezha
+- nezha_prime
+description: "Disable Nezha's passive ability.\n+15% Ability Strength"
+effects:
+- kind: unmodelled
+  text: "Disable Nezha's passive ability."
+- kind: ability_strength_bonus
+  rankMax: 0.15
+source:
+  url: "https://wiki.warframe.com/w/Controlled_Slide"

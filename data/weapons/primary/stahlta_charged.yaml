@@ -1,0 +1,72 @@
+id: stahlta_charged
+name: Stahlta
+# THE CHARGED LANCE: 1.6 seconds of charge for a projectile and a 7.2 m blast.
+inherits: stahlta
+form: charged
+transform_group: stahlta
+
+introduced: "28"
+
+# see notes: condition_overload_catalog_names
+#
+#   Stahlta | Alt-fire | Projectile | 600 | 600 | 100% | Multiplying
+#
+# see notes: entry_read_adding_at
+co_behavior: independent
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 2.0
+    max_deg: 6.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 2.0
+      hip_max_deg: 6.0
+  trigger: charge
+  shot_type: projectile
+  projectile_speed_mps: 300
+  fire_rate: 0.666666666666667
+  charge_seconds: 1.6
+  multishot: 1.0
+  ammo_cost: 20
+  crit_chance: 0.4
+  crit_multiplier: 3.0
+  status_chance: 0.32
+  # AN AoE ATTACK TAKES NO PUNCH THROUGH (MECHANICS §13).
+  punch_through_m: 0.0
+  # A GUARANTEED IMPACT PROC — the module's ForcedProcs.
+  forced_procs: [impact]
+  # see notes: no_range_row_attack_2
+  #
+  #   Stahlta | Alt-Fire + AoE | 0% | Doesn't Work | N/A
+  #
+  # see notes: zero_row_omission_arcane
+  compression:
+    effectiveness: 0.00
+    stacking: multiplies
+    radius_calculation: doesnt_work
+  damage: { impact: 120, puncture: 180, slash: 300 }   # total 600
+  # THE EXPLOSION — rules in MECHANICS §7.
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    radius_m: 7.2
+    falloff_start_m: 0.0
+    falloff_reduction: 0.7
+    crit_chance: 0.4
+    crit_multiplier: 3.0
+    status_chance: 0.5
+    takes_multishot: false
+    takes_blast_radius_mods: true
+    damage: { radiation: 1200 }   # total 1200
+
+unmodeled:
+- reason: projectile_callbacks
+
+source:
+  url: https://wiki.warframe.com/w/Stahlta
+reload_seconds: 1.8
+
+# see notes: primary_calibration

@@ -1,0 +1,37 @@
+# see notes: melee_shared_package_actions
+id: nami_skyla_heavy
+name: Nami Skyla
+# see notes: melee_from_the_modules
+inherits: nami_skyla
+form: heavy
+transform_group: nami_skyla
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9166666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.1
+  crit_multiplier: 1.5
+  status_chance: 0.15
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.5
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.69999999
+  spends_combo: true
+  damage:
+    impact: 18.75
+    puncture: 18.75
+    slash: 87.5
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DualSwordMeleeTree
+    context: CC_GROUND_HEAVY
+source:
+  url: https://wiki.warframe.com/w/Nami_Skyla
+
+# see notes: melee_calibration

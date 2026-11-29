@@ -1,0 +1,96 @@
+id: thrax_centurion
+name: Thrax Centurion
+# Portrait, hosted on the WIKI — not in data/assets.yaml, which maps ids to
+# DE's Public Export image names and has nothing for enemies (enemies are not
+# in the export at all). Same arrangement as an evolution's `icon:`: the file
+# name lives beside the thing it depicts, and scripts/fetch_images.py pulls it
+# through Special:FilePath.
+image: ThraxCenturion.png
+# "Unknown". Two independent faction systems (MECHANICS.md §8):
+# - Faction "unknown" -> NO faction damage mod (Bane etc.) ever applies.
+# - FactionDamageOverride "zariman" -> the x1.5/x0.5 vulnerability column
+#   is Zariman's (Void x1.5 only). The override affects ONLY that column.
+faction: unknown
+faction_damage_override: zariman   # see data/factions/damage_modifiers.yaml
+scaling_faction: unaffiliated      # level-scaling curves (MECHANICS.md §8)
+# Thrax units have NO Eximus variant: absent from the wiki
+# Eximus/Compatibilities table (their overguard is innate, not Eximus-granted).
+can_be_eximus: false
+# Not in the Parazon §Mercy heavy-unit list -> no Mercy window, and Impact
+# (Stagger) stacks' parazon_mercy_threshold modifier does nothing on it.
+mercy_eligible: false
+type: melee
+weapons: [hespar]
+planets: [zariman_ten_zero]
+tilesets: [zariman]
+introduced: "31.5"
+
+# Base stats at base_level (scale per docs/MECHANICS.md §8 level-scaling;
+# unaffiliated faction curves).
+stats:
+  base_level: 1
+  spawn_level: 55        # level at which it first spawns
+  health: 3600
+  shield: 0
+  armor: 200
+  overguard: 15
+  affinity: 50
+
+# Module Multis: "Head: 3.0x". Standard humanoid layout; crit_bonus on the head
+# is assumed (no wiki exception listed for Thrax) — unverified.
+
+hit_proxies:
+  - {"weakness": 1.0, "damage_multiplier": 2.0}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+
+body_parts:
+  - name: body
+    multiplier: 1.0
+    is_head: false
+    crit_bonus: false
+  - name: head
+    multiplier: 3.0
+    is_head: true
+    crit_bonus: true
+
+# THE SECOND HALF OF A THRAX'S DEATH, and the fight's own switch decides
+# whether it happens (`spectral_form` in the scenario, OFF by default: every
+# number this app has ever published is the physical form alone).
+#
+# "Destroying the physical form reverts it into a spectral form with 40% of the
+# physical form's health. Void damage deals 10x damage to the spectral form
+# (100x while it is consuming an enemy)."
+spectral_form:
+  health_share: 0.40
+  # SECONDS BEFORE THE SPECTRE STANDS UP. ASSUMED, not measured — nothing
+  # published states it, and it decides only when the bar reappears, since no
+  # weapon can touch it either way.
+  delay_seconds: 2.0
+
+# Raw wiki text, not yet modeled in the engine.
+mechanics:
+  overguard_crowd_control_immunity: true
+  focus_on_kill: 2500
+  # attacks: >-
+  # Levitates and dashes three times in quick succession spinning its Hespar
+  # (inflicts Magnetic damage); can jump at its target from afar causing a
+  # shockwave.
+
+source:
+  url: https://wiki.warframe.com/w/Module:Enemies/data/unaffiliated
+  # note: >-
+  # Stats and Multis from the wiki's structured Lua enemy data module
+  # (Module:Enemies/data/unaffiliated); mechanics from the Thrax Centurion
+  # page. Health/Armor/Shield classes do not exist post-U36 — resistances are
+  # faction-wide (see data/factions/damage_modifiers.yaml).

@@ -1,0 +1,71 @@
+# see notes: melee_shared_package_actions
+id: azothane
+name: Azothane
+slot: melee
+weapon_type: melee
+class: two_handed_nikana
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: azothane
+mod_pools: [melee, two_handed_nikana]
+mastery_rank: 0
+max_rank: 30
+
+accuracy: ~
+disposition: 1.2
+polarities: [madurai, madurai]
+stance_polarity: madurai
+introduced: "Update 33"
+internal_name: /Lotus/Weapons/Tenno/Melee/Swords/DaxDuviriTwoHandedKatana/DaxDuviriTwoHandedKatanaWeapon
+weakness_bonus: 0.0
+traits: [duviri]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+unmodeled:
+- reason: melee_own_combo_unmodelled
+  combos: block combo
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.1666666666666667
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.34
+  crit_multiplier: 3.0
+  status_chance: 0.22
+  punch_through_m: 0.0
+  range_m: 3.2
+  follow_through: 0.7
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.64999998
+  damage:
+    impact: 51
+    puncture: 34
+    slash: 85
+  slam:
+    damage:
+      slash: 170
+    radius_m: 7.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DuviriLongKatanaWarframeMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Azothane
+
+# see notes: melee_calibration

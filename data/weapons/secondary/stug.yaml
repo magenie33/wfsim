@@ -1,0 +1,86 @@
+id: stug
+name: Stug
+slot: secondary
+weapon_type: secondary
+class: pistol
+form: base
+default_form: true
+mod_pools: [pistol]
+compatibility_tags: [aoe]
+mastery_rank: 2
+max_rank: 30
+
+# see notes: two_weapons_model_base
+transform_group: stug
+transforms_to: stug_incarnon
+
+# see notes: bulk_intake_stats_are_2
+unmodeled:
+  - reason: secondary_other_behavior
+  - reason: secondary_blob
+  - reason: projectile_callbacks
+  - "Bouncing Incarnon child projectiles are assumed to leave the fight and hit nobody, including crowds (M127). Their damage and parameters are recorded."
+  - "Attachment is resolved per body part; separate nearby patches on one part are not modelled (M127)."
+  - "Unmeasured: spawn-time projectile quantities beyond one full blob are capped here; the emitter's handling of the remainder is not traced (M109)."
+accuracy: 100
+disposition: 1.2
+polarities: [vazarin]
+exilus_polarity: madurai
+riven_family: Stug
+traits: [incarnon, grineer]
+introduced: "Update 11.5"
+internal_name: /Lotus/Weapons/Grineer/Pistols/GrineerCrossbow/GrineerGooGun
+weakness_bonus: 0.0
+noise: alarming
+ammo_type: secondary
+ammo_max: 210
+ammo_pickup: 40
+magazine: 20
+reload_seconds: 2
+
+# M127 and the wiki CO catalog: Blob Impact does not take GunCO.
+co_behavior: inert
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 35
+  fire_rate: 4
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.05
+  crit_multiplier: 1.5
+  status_chance: 0.1
+  punch_through_m: 0.0
+  punch_through_mods: false
+  damage: { corrosive: 4 }   # total 4
+  # THE BLOB ECONOMY — docs/MECHANICS.md §7.3, M109. Verbatim (wiki Stug):
+  # "After reaching 10 stacks or the lifespan running out, the blob will
+  # detonate and deal 75 - 750 damage in a 0.3 - 2.8 meter radius, scaling
+  # with the number of stacks." — so one stack is the module's Blob Explosion.
+  blob:
+    explosion_direct_events: true    # M127: area direct hit, including weak-point events
+    embed_radius_m: 2
+    embed_falloff_reduction: 1.0
+    cap: 10
+    lifespan_seconds: 1.5            # "with a lifespan of 1.5 seconds"
+    radius_at_cap_m: 2.8
+    explosion:
+      damage: { corrosive: 75 }
+      radius_m: 0.3
+      falloff_start_m: 0
+      # Blob explosion falloff.
+      falloff_reduction: 0.3
+
+# M126: installing the adapter removes charged alt-fire; only primary fire is modelled.
+# incarnon_evolutions: definitions live in data/evolutions/stug_*.yaml.
+
+source:
+  url: https://wiki.warframe.com/w/Stug
+
+# see notes: secondary_calibration

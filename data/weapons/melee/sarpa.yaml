@@ -1,0 +1,65 @@
+# see notes: melee_shared_package_actions
+id: sarpa
+name: Sarpa
+slot: melee
+weapon_type: melee
+class: gunblade
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: sarpa
+mod_pools: [melee, gunblade]
+mastery_rank: 8
+max_rank: 30
+
+accuracy: ~
+disposition: 1.2
+polarities: [vazarin]
+stance_polarity: madurai
+introduced: "The Silver Grove"
+internal_name: /Lotus/Weapons/Tenno/Melee/Gunblade/GunbladeAutomatic/TnoGunbladeAutomatic
+weakness_bonus: 0.0
+traits: [tenno]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+unmodeled:
+- reason: gunblade_light_shots_unmodelled
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.14
+  crit_multiplier: 2.0
+  status_chance: 0.28
+  punch_through_m: 0.0
+  range_m: 2.0
+  follow_through: 0.5
+  damage:
+    impact: 16
+    puncture: 32
+    slash: 112
+  slam:
+    damage:
+      impact: 160
+    radius_m: 5.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script: []
+source:
+  url: https://wiki.warframe.com/w/Sarpa
+
+# see notes: melee_calibration

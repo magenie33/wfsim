@@ -1,0 +1,18 @@
+id: vasto_reapers_plenty
+name: Reaper's Plenty
+weapon: vasto
+tier: 4
+position_in_tier: 3
+icon: OnHeadshotAmmoEfficiency(xWhite).png
+description: "On Headshot: +100% Ammo Efficiency for 2 seconds."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # see notes: edge_gap_see_docs
+  - kind: out_of_scope
+    clause: "On Headshot: +100% Ammo Efficiency for 2 seconds"
+    reason: infinite_ammo
+
+source:
+  url: https://wiki.warframe.com/w/Vasto_Incarnon_Genesis

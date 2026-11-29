@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: atterax_block_forward
+name: Atterax
+# see notes: melee_from_the_modules
+inherits: atterax
+form: block_forward
+transform_group: atterax
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9166666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.25
+  crit_multiplier: 3.0
+  status_chance: 0.2
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.5
+  heavy:
+    multiplier: 4.5
+    windup_seconds: 1.0
+  damage:
+    impact: 6.45
+    puncture: 6.45
+    slash: 116.1
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/WhipMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Atterax
+
+# see notes: melee_calibration

@@ -1,0 +1,85 @@
+use super::*;
+use crate::model::{Spread, SpreadSampling};
+
+#[test]
+fn torid_incarnon_beam_and_transition_parameters_reach_base_panel() {
+    let w = spec("torid_incarnon").unwrap();
+    let p = base_panel("torid_incarnon", false);
+    assert_eq!(w.attack.fire_rate, 8.0);
+    let g = w.gauge_form.as_ref().unwrap();
+    assert_eq!((g.transmute_in_seconds, g.transmute_out_seconds), (1.4, 0.6));
+    assert!((p.base_reload - g.transmute_in_seconds - g.transmute_out_seconds).abs() < 1e-10);
+    let beam = p.beam.unwrap();
+    let ramp = beam.ramp.unwrap();
+    assert_eq!((ramp.rise_seconds, ramp.cooldown_delay_seconds, ramp.cooldown_divisor), (0.6, 0.8, 2.0));
+    assert_eq!(beam.range_m, 37.0);
+    assert_eq!(beam.damage_radius_m, 2.3);
+    assert_eq!(beam.chain_hops, 5);
+    assert_eq!(beam.chain_range_m, 7.0);
+    assert_eq!(beam.chain_damage_per_hop, 0.75);
+    assert!(beam.chain_compounds);
+    assert!(ramp.per_target);
+}
+
+#[test]
+fn spread_sampler_respects_cone_bounds_and_planar_projection() {
+    for horizontal_ratio in [0.5, 1.0] {
+        for uniform in [false, true] {
+            let spread = 6.0;
+            let s = Spread { min_deg: spread, max_deg: spread, sampling: Some(SpreadSampling {
+                horizontal_ratio,
+                uniform,
+                hip_min_deg: None, hip_max_deg: None,
+            }) };
+            for (i, &(az, r)) in [(0.0, 0.25), (0.25, 0.5), (0.5, 0.75), (0.75, 1.0)].iter().enumerate() {
+                let (dev, phase) = s.sample(0.5, az, r, i as u32, 4);
+                assert!(dev >= 0.0 && dev <= spread + 1e-6, "{dev} > {spread}");
+                let slope = dev.to_radians().tan();
+                let phi = phase * std::f64::consts::TAU;
+                let (x, y, z) = (slope * phi.cos(), slope * phi.sin(), 1.0);
+                let norm = x.hypot(y).hypot(z);
+                for turn in [0.0_f64, 0.7, 2.1] {
+                    let (fy, fx) = turn.sin_cos();
+                    let muzzle = crate::rules::space::Vec2::new(0.3, -0.2);
+                    let aim = crate::rules::space::Vec2::new(muzzle.x + fx, muzzle.y + fy);
+                    let ray = [(fx * z - fy * x) / norm, (fy * z + fx * x) / norm, y / norm];
+                    for (forward, sideways) in [(20.0, 0.0), (17.0, 4.0), (10.0, -8.0), (-5.0, 1.0)] {
+                        let body = crate::rules::space::Vec2::new(muzzle.x + fx * forward - fy * sideways,
+                            muzzle.y + fy * forward + fx * sideways);
+                        let t = ((body.x - muzzle.x) * ray[0] + (body.y - muzzle.y) * ray[1]).max(0.0);
+                        let expected = [muzzle.x + t * ray[0], muzzle.y + t * ray[1], (t * ray[2]).abs()];
+                        let projected = crate::rules::space::detonation_of_miss(muzzle, aim, body, dev, phase);
+                        assert!((projected.at.x - expected[0]).abs() < 5e-5);
+                        assert!((projected.at.y - expected[1]).abs() < 5e-5);
+                        assert!((projected.height_m - expected[2]).abs() < 5e-5);
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn primary_accuracy_evolutions_apply_endpoint_reductions_and_aim_gate() {
+    use crate::model::{StackPolicy, WeaponBase};
+    for (weapon, evo, delta, aimed_only) in [
+        ("boar", "boar_practiced_grip", -0.5, false),
+        ("boar_prime", "boar_prime_practiced_grip", -0.5, false),
+        ("felarx", "felarx_attuned_accuracy", -0.4, true),
+    ] {
+        let bare = WeaponBase::from_data(weapon, true, &[]);
+        let evolved = WeaponBase::from_data(weapon, true, &[evo]);
+        for aiming in [false, true] {
+            let mut tenno = crate::data::tenno::default_tenno().clone();
+            tenno.state.aiming = aiming;
+            let plain = crate::build::loadout::resolve_for(&bare, &[], StackPolicy::Emergent, &tenno).spread.unwrap();
+            let changed = crate::build::loadout::resolve_for(&evolved, &[], StackPolicy::Emergent, &tenno).spread.unwrap();
+            let factor = if !aimed_only || aiming { 1.0 + delta } else { 1.0 };
+            assert!((changed.min_deg - plain.min_deg * factor).abs() < 1e-10, "{evo}: aiming {aiming}");
+            if !aiming {
+                let hip = bare.spread.unwrap().sampling.unwrap().hip_min_deg.unwrap();
+                assert_eq!(plain.min_deg, hip);
+            }
+        }
+    }
+}

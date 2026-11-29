@@ -1,0 +1,42 @@
+# Topaz Archon Shard — an ARCHON SHARD, one of five sockets on a Warframe.
+#
+# see notes: shard_pick_mod_socket
+#
+# see notes: rides_fight_s_tenno
+#
+# see notes: every_effect_listed_including
+id: topaz_archon_shard
+name: Topaz Archon Shard
+colour: topaz
+
+effects:
+  - id: blast_kill_health
+    text: "Max Health per Blast kill"
+    kind: out_of_scope
+    applies_to: nobody shoots back
+    value: 1
+    unit: flat
+    tauforged: 2
+  - id: blast_kill_shield
+    text: "Shield regenerated per Blast kill"
+    kind: out_of_scope
+    applies_to: nobody shoots back
+    value: 5
+    unit: flat
+    tauforged: 7.5
+  - id: heat_kill_crit
+    text: "Secondary Critical Chance per Heat-status kill"
+    kind: crit_chance_on_heat_kill
+    slot: secondary
+    value: 0.01
+    unit: pct
+    tauforged: 0.015
+  - id: radiation_ability_damage
+    text: "Ability Damage on Radiation-affected enemies"
+    kind: ability_damage
+    value: 0.1
+    unit: pct
+    tauforged: 0.15
+
+source:
+  url: https://wiki.warframe.com/w/Archon_Shard

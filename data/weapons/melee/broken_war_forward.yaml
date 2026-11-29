@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: broken_war_forward
+name: Broken War
+# see notes: melee_from_the_modules
+inherits: broken_war
+form: forward
+transform_group: broken_war
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.35
+  crit_multiplier: 2.2
+  status_chance: 0.2
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.6
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.60000002
+  damage:
+    impact: 18.7
+    puncture: 18.7
+    slash: 149.6
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/StalkerSwordMeleeTree
+    context: CC_GROUND_BRANCH_A
+source:
+  url: https://wiki.warframe.com/w/Broken_War
+
+# see notes: melee_calibration

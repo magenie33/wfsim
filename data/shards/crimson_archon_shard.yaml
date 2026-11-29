@@ -1,0 +1,48 @@
+# Crimson Archon Shard — an ARCHON SHARD, one of five sockets on a Warframe.
+#
+# see notes: shard_pick_mod_socket
+#
+# see notes: rides_fight_s_tenno
+#
+# see notes: every_effect_listed_including
+id: crimson_archon_shard
+name: Crimson Archon Shard
+colour: crimson
+
+effects:
+  - id: melee_crit_damage
+    text: "Melee Critical Damage"
+    kind: crit_damage
+    slot: melee
+    value: 0.25
+    unit: pct
+    tauforged: 0.375
+  - id: primary_status_chance
+    text: "Primary Status Chance"
+    kind: status_chance
+    slot: primary
+    value: 0.25
+    unit: pct
+    tauforged: 0.375
+  - id: secondary_crit_chance
+    text: "Secondary Critical Chance"
+    kind: crit_chance
+    slot: secondary
+    value: 0.25
+    unit: pct
+    tauforged: 0.375
+  - id: ability_strength
+    text: "Ability Strength"
+    kind: ability_strength
+    value: 0.1
+    unit: pct
+    tauforged: 0.15
+  - id: ability_duration
+    text: "Ability Duration"
+    kind: ability_duration
+    value: 0.1
+    unit: pct
+    tauforged: 0.15
+
+source:
+  url: https://wiki.warframe.com/w/Archon_Shard

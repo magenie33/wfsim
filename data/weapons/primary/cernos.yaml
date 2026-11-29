@@ -1,0 +1,73 @@
+id: cernos
+name: Cernos
+slot: primary
+weapon_type: primary
+# A SILENT IMPACT BOW. The arsenal shows the CHARGED shot — the module's
+# `_TooltipAttackDisplay` is 2 — which is 380 damage with a metre of punch
+# through after half a second's draw; the tapped shot is half of it and carries
+# none.
+class: bow
+form: charged
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+transform_group: cernos
+mod_pools: [primary, rifle, bow]
+compatibility_tags: [projectile]   # see notes: de_compatibility_tags
+mastery_rank: 6
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 16.7
+disposition: 1.2
+polarities: [madurai]
+exilus_polarity: naramon
+riven_family: Cernos
+traits: [tenno]
+introduced: "11.1"
+internal_name: /Lotus/Weapons/Tenno/Bows/AntlerBow/AntlerBow
+weakness_bonus: 1.0
+noise: silent
+ammo_type: primary
+ammo_max: 72
+ammo_pickup: 15
+magazine: 1
+reload_seconds: 0.6
+
+# see notes: condition_overload_catalog_names
+#
+#   Cernos | Charged Attack | Projectile | 380 | 190 | 50% | Adding
+#
+# see notes: notes_cell
+#
+# see notes: entry_read_adding_at
+co_behavior: additive_with_base_damage
+co_base_fraction: 0.5
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 12.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.0
+      hip_max_deg: 18.0
+  trigger: charge
+  shot_type: projectile
+  projectile_speed_mps: 90
+  fire_rate: 1
+  charge_seconds: 0.5
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.36
+  crit_multiplier: 2.0
+  status_chance: 0.18
+  punch_through_m: 1.0
+  # see notes: no_range_row_attack
+  damage: { impact: 342, puncture: 19, slash: 19 }   # total 380
+
+source:
+  url: https://wiki.warframe.com/w/Cernos
+
+# see notes: primary_calibration

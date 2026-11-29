@@ -1,0 +1,67 @@
+id: seer
+name: Seer
+slot: secondary
+weapon_type: secondary
+# EQUAL PHYSICAL DAMAGE, three times 33.67, on a projectile at 200 m/s. A
+# Mastery Rank 0 Grineer pistol.
+class: pistol
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]         # CompatibilityTags PROJECTILE
+mastery_rank: 0
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 16.0
+disposition: 1.2
+polarities: []               # the infobox states none
+exilus_polarity: madurai
+riven_family: Seer
+traits: [grineer]
+introduced: "9.0"
+internal_name: /Lotus/Weapons/Grineer/GrineerPistol/GrnScopedPistolPlayer
+weakness_bonus: 0.0
+noise: alarming
+ammo_type: secondary
+ammo_max: 210
+ammo_pickup: 40
+magazine: 8
+reload_seconds: 2.8
+
+# see notes: condition_overload_catalog_names
+#
+#   Seer | Normal Attack | Projectile | 101.01 | 101.01 | 100% |
+#   Multiplying
+#
+# see notes: entry_read_adding_at
+co_behavior: independent
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.5
+    max_deg: 12.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.5
+      hip_max_deg: 18.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 200
+  fire_rate: 2
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.05
+  crit_multiplier: 1.5
+  status_chance: 0.13
+  punch_through_m: 0.0
+  # NO RANGE ROW on this attack — Projectile at 200 m/s. See
+  # data/surveys/weapon_range.yaml.
+  damage: { impact: 33.67, puncture: 33.67, slash: 33.67 }   # total 101.01
+
+source:
+  url: https://wiki.warframe.com/w/Seer
+
+# see notes: secondary_calibration

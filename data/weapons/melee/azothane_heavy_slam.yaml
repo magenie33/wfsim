@@ -1,0 +1,52 @@
+# see notes: combo_points_from_multiplier
+# see notes: melee_shared_package_actions
+id: azothane_heavy_slam
+name: Azothane
+# see notes: melee_from_the_modules
+inherits: azothane
+form: heavy_slam
+transform_group: azothane
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: melee_own_combo_unmodelled
+  combos: block combo
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.1666666666666667
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.34
+  crit_multiplier: 3.0
+  status_chance: 0.22
+  punch_through_m: 0.0
+  range_m: 3.2
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.64999998
+  spends_combo: true
+  damage:
+    impact: 0.0
+  radial:
+    damage:
+      blast: 510
+    radius_m: 7.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.3
+    forced_procs: []
+    takes_multishot: false
+  combo_script:
+  - multiplier: 1.0
+    delay_seconds: 2.0
+    forced_procs:
+    - lifted
+    combo_points: 0
+    combo_points_base: 0
+source:
+  url: https://wiki.warframe.com/w/Azothane
+
+# see notes: melee_calibration

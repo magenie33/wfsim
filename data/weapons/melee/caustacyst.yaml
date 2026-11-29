@@ -1,0 +1,70 @@
+# see notes: melee_shared_package_actions
+id: caustacyst
+name: Caustacyst
+slot: melee
+weapon_type: melee
+class: scythe
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: caustacyst
+mod_pools: [melee, scythe]
+mastery_rank: 7
+max_rank: 30
+
+accuracy: ~
+riven_family: Caustacyst
+disposition: 1.2
+polarities: [madurai]
+stance_polarity: zenurik
+introduced: "The Index Preview"
+internal_name: /Lotus/Weapons/Infested/Melee/InfEmbolistScythe/InfestedScythe
+weakness_bonus: 0.0
+traits: [infested]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+unmodeled:
+- reason: melee_attack_unmodelled
+  attacks: Corrosive Pool
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.09
+  crit_multiplier: 2.0
+  status_chance: 0.37
+  punch_through_m: 0.0
+  range_m: 2.9
+  follow_through: 0.6
+  damage:
+    impact: 17
+    puncture: 71
+    slash: 69
+    corrosive: 103
+  slam:
+    damage:
+      impact: 260
+    radius_m: 8.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/ScytheMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Caustacyst
+
+# see notes: melee_calibration

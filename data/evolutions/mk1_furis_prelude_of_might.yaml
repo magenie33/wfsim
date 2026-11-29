@@ -1,0 +1,49 @@
+id: mk1_furis_prelude_of_might
+name: Prelude of Might
+weapon: mk1_furis
+tier: 4
+position_in_tier: 2
+icon: CritDamageWhenCritChanceIsBelowX(xWhite).png
+description: "With Critical Chance below 40%: Increase Critical Damage Multiplier by +3x."
+# see notes: genesis_family_s_furis
+selection: choose_one
+
+effects:
+  # MODELLED. The condition is on the crit chance THE HIT HAS,
+  # which no `condition:` here can express — every one of those asks about the
+  # Tenno or the target, never about the panel the mods just produced — so it is
+  # its own effect kind, granted late in `resolve` against the same expression
+  # the panel publishes and re-checked per shot by the sim. The
+  # payload is large (+3x on a 3.4x base) and so is its cost, since taking it
+  # means holding crit chance under 40%; the form's own 26% base already sits
+  # close to that line, so the two interact rather than stack.
+  #
+  #
+  # AND THE LINE IS CROSSED BY THE WEAPON'S OWN OTHER HALF. The
+  # wiki's note on this row — "Condition is affected by the critical chance
+  # increase effect of Puncture status" — is not a footnote on this weapon, it
+  # is the build. Puncture's Weakened is +5% flat crit chance received per
+  # stack to 25%, the BASE form is 70% Puncture (14 of 20), and 26% + 3 stacks
+  # = 41%: the form that generates the stacks turns the perk off in the form
+  # that was carrying it. It comes back as the stacks expire, which is why the
+  # check has to be live rather than a second static branch — and the base form
+  # itself, at 5%, never crosses the line at all.
+  #
+  # NOT `flat_base_crit_multiplier`: that arm ignores `condition:`, so spelling
+  # it that way would grant +3x to every build — which is exactly what it did
+  # before this kind existed.
+  # HOW THIS DIFFERS FROM THE SICARUS'S WISEMAN'S REGARD — two perks that both
+  # say "Critical Chance" and read two different numbers.
+  #
+  # see notes: read_at_moment_hit
+  #
+  # see notes: weak_point_crit_open
+  #
+  # see notes: cuts_other_way_wiseman
+  #
+  - kind: crit_multiplier_below_crit_chance
+    value: 3.0
+    below_crit_chance: 0.40
+
+source:
+  url: https://wiki.warframe.com/w/Furis_Incarnon_Genesis

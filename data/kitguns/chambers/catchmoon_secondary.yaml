@@ -1,0 +1,74 @@
+# Catchmoon, as a SECONDARY — one of the two forms of ONE weapon.
+#
+# see notes: kitgun_has_no_published
+#
+# see notes: why_separate_file_from
+#
+# THE POOL: Catchmoon's own page says "Uses Shotgun mods" of its PRIMARY
+# form. That is the chamber deciding the pool, not the grip — the grip only
+# decides which SLOT — and it is why a build cannot survive Catchmoon ->
+# Gaze even with the grip untouched.
+id: catchmoon_secondary
+name: Catchmoon
+chamber: catchmoon
+slot: secondary
+
+# see notes: stats_are_chambers_own
+crit_chance: 0.21
+crit_multiplier: 2
+status_chance: 0.21
+multishot: 1
+accuracy: 5.9
+ammo_cost: 1
+ammo_max: 70
+ammo_pickup: 20
+trigger: "Semi-Auto"
+shot_type: "Projectile"
+riven_disposition: 1.2
+silent: false
+range_m: 20
+spread:
+  min_deg: 12
+  max_deg: 22
+forced_procs: [impact]
+falloff:
+  start_m: 8
+  end_m: 16
+  reduction: 0.9375
+# see notes: de_s_own_compatibility
+tags: ["MODULAR_GUN", "SEMI_AUTO"]
+
+# see notes: damage_per_grip_published
+damage:
+  base: { heat: 167, impact: 89 }
+  gibber: { heat: 119, impact: 41 }
+  haymaker: { heat: 269, impact: 191 }
+  lovetap: { heat: 218, impact: 140 }
+  ramble: { heat: 143, impact: 65 }
+  ulnaris: { heat: 184, impact: 106 }
+
+# …AND SO IS FIRE RATE.
+fire_rate:
+  gibber: 3.17
+  haymaker: 1.17
+  lovetap: 1.5
+  ramble: 2.5
+  ulnaris: 1.83
+
+# THE MAGAZINE IS A SIZE CLASS, and the loader names which one.
+magazine:
+  gigahighest: 39
+  high: 11
+  highest: 13
+  low: 7
+  lowest: 5
+  med: 9
+  megahighest: 23
+  superhighest: 17
+
+# see notes: pax_charge_recharge_rate
+recharge_per_second: 50
+
+source:
+  url: https://wiki.warframe.com/w/Catchmoon
+  module: https://wiki.warframe.com/w/Module:Modular/data

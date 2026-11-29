@@ -1,0 +1,65 @@
+id: lato
+name: Lato
+slot: secondary
+weapon_type: secondary
+class: pistol
+form: base
+default_form: true
+mod_pools: [pistol]
+mastery_rank: 0
+max_rank: 30
+
+# see notes: two_weapons_model_base
+transform_group: lato
+transforms_to: lato_incarnon
+
+# see notes: bulk_intake_stats_are
+accuracy: 18.18
+disposition: 1.2
+polarities: []
+exilus_polarity: madurai
+riven_family: Lato
+traits: [incarnon, tenno]
+introduced: "Vanilla"
+internal_name: /Lotus/Weapons/Tenno/Pistol/Pistol
+weakness_bonus: 0.5
+noise: alarming
+ammo_type: secondary
+ammo_max: 210
+ammo_pickup: 40
+magazine: 15
+reload_seconds: 1
+
+# see notes: no_co_catalog_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.5
+    max_deg: 10.5
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.5
+      hip_max_deg: 16.5
+  trigger: semi_auto
+  shot_type: hit_scan
+  fire_rate: 4.5
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.1
+  crit_multiplier: 1.8
+  status_chance: 0.06
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage_2
+  range_m: 300.0
+  damage: { impact: 10, slash: 20, puncture: 10 }   # total 40
+
+# incarnon_evolutions: definitions live in data/evolutions/lato_*.yaml.
+
+source:
+  url: https://wiki.warframe.com/w/Lato
+
+# see notes: secondary_calibration

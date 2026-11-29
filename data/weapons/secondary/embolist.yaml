@@ -1,0 +1,77 @@
+id: embolist
+name: Embolist
+slot: secondary
+weapon_type: secondary
+# A short-range Toxin spray with a terminal damage sphere.
+class: pistol
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]         # CompatibilityTags BEAM, AOE
+compatibility_tags: [aoe]
+mastery_rank: 9
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 100.0
+disposition: 1.2
+polarities: [naramon]
+exilus_polarity: naramon
+riven_family: Embolist
+traits: [infested]
+introduced: "10.0"
+internal_name: /Lotus/Weapons/Infested/Pistols/InfestedPistol
+weakness_bonus: 0.0
+noise: alarming
+ammo_type: secondary
+ammo_max: 210
+ammo_pickup: 40
+magazine: 33
+reload_seconds: 1.3
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+beam_ramp_floor: 0.3
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: held                 # continuous: `fire_rate` is TICKS per second
+  shot_type: hit_scan
+  fire_rate: 8
+  multishot: 1.0
+  ammo_cost: 0.5
+  crit_chance: 0.03
+  crit_multiplier: 1.5
+  status_chance: 0.41
+  punch_through_m: 0.0
+  # THE BEAM AND ITS SPHERE. "The zone of impact or maximum beam range produces
+  # a spherical blast radius of 1 meter, allowing it to hit multiple enemies at
+  # once", and "the radial damage is not affected by multishot". NO chain.
+  beam:
+    range_m: 9.0
+    damage_radius_m: 1.0
+    radius_takes_multishot: false
+    chain:
+      hops: 0
+      range_m: 0.0
+      damage_per_hop: 0.0
+      origin: radius_targets
+  # THE REACH IS THE BEAM'S and lives in the `beam:` block above —
+  # wiki: "Range: 9.0 m".
+    ramp:
+      rise_seconds: 0.6
+      cooldown_delay_seconds: 0.8
+      cooldown_divisor: 2.0
+      per_target: true
+  damage: { toxin: 35 }   # total 35
+
+source:
+  url: https://wiki.warframe.com/w/Embolist
+
+unmodeled:
+- reason: secondary_other_behavior
+
+# see notes: secondary_calibration

@@ -1,0 +1,123 @@
+id: kuva_bramma
+name: Kuva Bramma
+slot: primary
+weapon_type: primary
+# A BOW THAT FIRES ARTILLERY. The arrow is 187; its explosion is 839 in 8.3 m;
+# and then it "splits into 3 smaller bomblets" that explode again — the third
+# part is the one this engine cannot carry, and the entry says so.
+class: bow
+form: charged
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [primary, rifle, bow]
+compatibility_tags: [projectile, aoe, singleshot, grnbow]   # see notes: de_compatibility_tags
+mastery_rank: 15
+# RANK 40 after 5 polarizations — 80 capacity (docs/INVESTMENT.md).
+max_rank: 40
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 16.7
+disposition: 1.2
+# "Innate Madurai polarity."
+polarities: [madurai]
+exilus_polarity: naramon
+riven_family: Kuva Bramma
+traits: [grineer, kuva_lich]
+introduced: "27.1"
+internal_name: /Lotus/Weapons/Grineer/Bows/GrnBow/GrnBowWeapon
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 5
+ammo_pickup: 1
+magazine: 1
+reload_seconds: 0.6
+
+# Condition Overload: the catalog's only mention of this weapon is its CLUSTER
+# BOMB CONTACT, under "child projectiles that spawn from a parent projectile" —
+# a part this engine does not model, so nothing here is discrepant and the
+# attack that IS modelled is ordinary Additive at the full +100%.
+co_behavior: additive_with_base_damage
+
+# see notes: progenitor_bonus_see_data
+valence:
+  elements: [impact, heat, cold, electricity, toxin, magnetic, radiation]
+  min: 0.25
+  max: 0.60
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  spread:
+    min_deg: 0.0
+    max_deg: 12.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.0
+      hip_max_deg: 18.0
+  trigger: charge
+  # "Cannot fire unless fully charged", so there is no tapped shot to model —
+  # this weapon has ONE entry where the other bows have two.
+  charge_seconds: 0.4
+  shot_type: projectile
+  fire_rate: 0.666666666666667
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.35
+  crit_multiplier: 2.1
+  status_chance: 0.21
+  # AN AoE ATTACK TAKES NO PUNCH THROUGH (MECHANICS §13).
+  punch_through_m: 0.0
+  projectile_speed_mps: 50
+  # NO RANGE ROW on the Charged Shot block — the page states none. The 8.3 m
+  # below is the explosion's RADIUS and not a reach.
+  # PRIMARY COMPRESSION — the published table names this attack. Verbatim
+  # (docs/CATALOGS.md §2):
+  #
+  #   Kuva Bramma | Charged Shot + AoE | 100% | Multiplies | Snapshot | 8.3
+  #   m | +664%
+  compression:
+    effectiveness: 1.00
+    stacking: multiplies
+    radius_calculation: snapshot
+  damage: { impact: 187.0 }   # total 187
+  # THE MAIN EXPLOSION — rules in MECHANICS §7.
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    radius_m: 8.3
+    falloff_start_m: 0.0
+    # "100% - 10%" over 8.3 m, so nine tenths is lost at the edge.
+    falloff_reduction: 0.9
+    crit_chance: 0.35
+    crit_multiplier: 2.1
+    status_chance: 0.21
+    # "Compatible with Firestorm, Primed Firestorm."
+    takes_blast_radius_mods: true
+    damage: { blast: 839.0 }   # total 839
+
+  # THREE BOMBLETS — "then splits into 3 smaller bomblets that rain down on the
+  # point of impact which explode in a 3.5 meter radius". Module attacks 3 and
+  # 4, and this is the ONE cluster page that states the two falloffs separately
+  # — "Explosion has linear Damage Falloff from 100% to 10%" and "Bomblets have
+  # linear damage falloff from 100% to 50%" — both matching the module exactly.
+  cluster:
+    count: 3
+    damage: { impact: 49.0 }
+    crit_chance: 0.35
+    crit_multiplier: 2.1
+    status_chance: 0.21
+    radial:
+      damage: { blast: 57.0 }
+      radius_m: 3.5
+      falloff_start_m: 0.0
+      falloff_reduction: 0.5
+      crit_chance: 0.35
+      crit_multiplier: 2.1
+      status_chance: 0.21
+
+unmodeled:
+- The alt-fire detonates the arrow mid-flight; the sim lets it land, so choosing when to burst it is not modelled.
+
+source:
+  url: https://wiki.warframe.com/w/Kuva_Bramma
+
+# see notes: primary_calibration

@@ -1,0 +1,20 @@
+id: rakta_ballistica_critical_parallel
+name: Critical Parallel
+weapon: rakta_ballistica
+tier: 4
+position_in_tier: 3
+icon: CritChanceCritDamage(xWhite).png
+description: "Increase Base Critical Chance by +14%. Increase Base Critical Damage Multiplier by +1x."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Critical Chance by +14%"
+  - kind: flat_base_crit_chance
+    value: 0.14
+  # from: "Increase Base Critical Damage Multiplier by +1x"
+  - kind: flat_base_crit_multiplier
+    value: 1.0
+
+source:
+  url: https://wiki.warframe.com/w/Ballistica_Incarnon_Genesis

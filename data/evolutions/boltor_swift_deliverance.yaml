@@ -1,0 +1,21 @@
+id: boltor_swift_deliverance
+name: Swift Deliverance
+weapon: boltor
+tier: 3
+position_in_tier: 1
+icon: IncarnonProjectileSpeed(xWhite).png
+description: "+60% Projectile Speed."
+# see notes: genesis_family_s_boltor
+selection: choose_one
+
+effects:
+  # THIS ONE ACTUALLY HAS SOMETHING TO SPEED UP. The Boltor fires bolts at
+  # 85 m/s, so unlike a hit-scan weapon's copy of this perk the number
+  # describes a real travel time — the arena still models none, being
+  # single-target at a fixed engagement, so it reaches the panel through the
+  # indirect bucket and changes no shot.
+  - kind: projectile_speed_bonus
+    value: 0.60
+
+source:
+  url: https://wiki.warframe.com/w/Boltor_Incarnon_Genesis

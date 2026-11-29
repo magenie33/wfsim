@@ -1,0 +1,84 @@
+id: cortege_alt
+name: Cortege
+# see notes: form_of_its_weapon_inherits
+inherits: cortege
+# THE ALT-FIRE, AND IT IS EARNED. "Getting 5 kills with the Cortege's primary
+# fire will unlock an Alternate Fire that releases a trio of grenades" (wiki),
+# and the gate is MODELLED as of 2026-08-15: the trio costs five kills with the
+# primary, and against a target that will not die it never arrives.
+#
+# `alt_fire` rather than `charged`: nothing about it is a draw, it is the other
+# button, and borrowing `charged` would put a wrong word in every saved preset
+# and share link (docs/WEAPON_INTAKE.md §3). The gauge does not change that —
+# it is declared below, and the form KIND stays what the player presses.
+form: alt_fire
+transform_group: cortege
+transforms_from: cortege
+
+# FIVE KILLS, ONE TRIO. Same mechanic as the Mausolon's laser and the same
+# published sentence; see `mausolon_charged` for why the transitions are zero.
+gauge_form:
+  single_shot: true
+  gauge:
+    charge_on: kills
+    charges_to_fill: 5
+    max_rounds: 1
+  transmute_in_seconds: 0.0
+  transmute_out_seconds: 0.0
+
+
+deployments:
+  archwing:
+    reload_seconds: 3.0
+    no_resupply: false
+    damage: { impact: 10.0 }
+    radial_damage: { blast: 1000.0 }
+
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: semi_auto
+  shot_type: projectile
+  fire_rate: 0.25
+  # A TRIO OF GRENADES. The damage below is ONE of them; the page's totals (60
+  # impact and 6000 blast) are the three together.
+  multishot: 3.0
+  ammo_cost: 0
+  crit_chance: 0.30
+  crit_multiplier: 2.4
+  status_chance: 0.167
+  punch_through_m: 0.0
+  projectile_speed_mps: 30
+  # PRIMARY COMPRESSION, verbatim:
+  #   Cortege | Alt-Fire + AoE | 0% | Doesn't Work | N/A
+  # `stacking` BELOW IS A PLACEHOLDER, not a transcription. The catalog's
+  # Stacking column reads "Doesn't Work" for this row and the schema holds only
+  # `multiplies` / `adds`; at 0% effectiveness the arcane pays nothing whichever
+  # is written, so the field is inert and the line above is the record. Checked
+  # against the live catalog 2026-08-19, when it moved.
+  compression:
+    effectiveness: 0.00
+    stacking: multiplies
+    radius_calculation: doesnt_work
+  damage: { impact: 20.0 }         # per grenade; Archwing: 10
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    damage: { blast: 2000.0 }      # per grenade; Archwing: 1000
+    radius_m: 4.0
+    falloff_start_m: 0.0
+    falloff_reduction: 0.3         # 100% at the centre -> 70% at 4.0 m
+    crit_chance: 0.30
+    crit_multiplier: 2.4
+    status_chance: 0.167
+
+unmodeled:
+- 'The lingering flames the grenades leave are not modelled: the page gives 11 s of damage but no per-tick figure. The number reads low.'
+- The explosion's falloff is not modelled; the one target stands at the centre and always takes the full 2,000, never the 1,400 at the rim.
+
+source:
+  url: https://wiki.warframe.com/w/Cortege

@@ -1,0 +1,18 @@
+id: miter_sawblade_storm
+name: Sawblade Storm
+weapon: miter
+tier: 4
+position_in_tier: 1
+icon: HoldChargedShotAOEonBounce(xWhite).png
+description: "Hold charged shot for 1 second to increase area of effect. Does not affect Incarnon Form."
+# see notes: genesis_family_s_adapter_2
+base_form_only: true
+selection: choose_one
+
+effects:
+  # see notes: one_target_is_not_an_edge
+  # from: "Hold charged shot for 1 second to increase area of effect"
+  - kind: unmodelled_area_of_effect_on_a_held_charge
+
+source:
+  url: https://wiki.warframe.com/w/Miter_Incarnon_Genesis

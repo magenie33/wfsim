@@ -1,0 +1,75 @@
+id: aksomati
+name: Aksomati
+slot: secondary
+weapon_type: secondary
+# THE ORDINARY AKSOMATI, and the one of the two that publishes its spool: six
+# shots before the fire rate is optimal. The starting fraction is NOT published,
+# so there is no `sustained_fire_rate:` here — the roster's rule is that a spool
+# is transcribed from its own page or not at all. See the admission.
+class: dual_pistols
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]
+mastery_rank: 9
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 15.4
+disposition: 1.2
+polarities: [naramon]
+exilus_polarity: naramon
+riven_family: Aksomati
+traits: [tenno]
+introduced: "16.3"
+internal_name: /Lotus/Weapons/Tenno/Pistols/SomaSidearm/AkimboSomaPistols
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: secondary
+ammo_max: 420
+ammo_pickup: 40
+magazine: 70
+reload_seconds: 1.4
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  sustained_fire_rate:
+    native_consumer: automatic_zero_duration_refire
+    ContinuousFireRateAtten: [0.25, 1.0]
+    ContinuousMaxShots: 10
+  spread:
+    min_deg: 5.0
+    max_deg: 8.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 12.0
+      hip_max_deg: 23.0
+  # THE MODULE SAYS `Auto-Spool` and there is no `sustained_fire_rate:`
+  # here: the page publishes no starting fraction, and a spool is
+  # transcribed from its own page or not at all. See `unmodeled:`.
+  trigger: auto
+  shot_type: hit_scan
+  fire_rate: 12.5
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.24
+  crit_multiplier: 3.0
+  status_chance: 0.08
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage
+  range_m: 300.0
+  damage: { impact: 1.8, puncture: 7.2, slash: 9 }   # total 18
+
+unmodeled:
+- The page gives the spool as a count, 6 shots to full fire rate, not as a starting fraction, so the spool is not entered.
+
+bespoke:
+  spindown_seconds: 0.5
+
+source:
+  url: https://wiki.warframe.com/w/Aksomati
+
+# see notes: secondary_calibration

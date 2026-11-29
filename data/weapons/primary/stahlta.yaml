@@ -1,0 +1,67 @@
+id: stahlta
+name: Stahlta
+slot: primary
+weapon_type: primary
+# A CORPUS RAILGUN RIFLE: automatic bolts, and a 1.6-second charge that fires a
+# lance with a 7.2 m explosion.
+class: rifle
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+transform_group: stahlta
+mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags ASSAULT_AMMO, PROJECTILE, AOE
+compatibility_tags: [aoe]
+mastery_rank: 10
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 50.0
+disposition: 1.2
+polarities: [madurai]
+exilus_polarity: naramon
+riven_family: Stahlta
+traits: [corpus]
+introduced: "28"
+internal_name: /Lotus/Weapons/Corpus/LongGuns/CrpRubanRifle/CrpRubanRifle
+weakness_bonus: 0.0
+noise: alarming
+ammo_type: primary
+ammo_max: 300
+ammo_pickup: 40
+magazine: 40
+reload_seconds: 1.4
+
+# see notes: condition_overload_catalog_names
+#
+#   Stahlta | Main-fire | Projectile | 52 | 52 | 100% | Multiplying
+#
+# see notes: entry_read_adding_at
+co_behavior: independent
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 1.0
+    max_deg: 3.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 1.0
+      hip_max_deg: 3.0
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 120
+  fire_rate: 6
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.24
+  crit_multiplier: 1.8
+  status_chance: 0.22
+  punch_through_m: 1.2
+  # see notes: no_range_row_attack
+  damage: { impact: 7.28, puncture: 16.64, slash: 28.08 }   # total 52
+
+source:
+  url: https://wiki.warframe.com/w/Stahlta
+
+# see notes: primary_calibration

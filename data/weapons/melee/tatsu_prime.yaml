@@ -1,0 +1,75 @@
+# see notes: melee_shared_package_actions
+id: tatsu_prime
+name: Tatsu Prime
+slot: melee
+weapon_type: melee
+class: two_handed_nikana
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: tatsu_prime
+mod_pools: [melee, two_handed_nikana]
+mastery_rank: 14
+max_rank: 30
+
+accuracy: ~
+riven_family: Tatsu
+disposition: 1.2
+polarities: [madurai, madurai]
+stance_polarity: madurai
+introduced: "Update 32.0.9"
+internal_name: /Lotus/Weapons/Tenno/Melee/Swords/PrimeTatsu/PrimeTatsuWeapon
+weakness_bonus: 0.0
+traits: [prime]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+unmodeled:
+- reason: melee_attack_unmodelled
+  attacks: Soul Swarm Projectile
+- reason: melee_own_combo_unmodelled
+  combos: slide attack
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.1666666666666667
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.22
+  crit_multiplier: 2.4
+  status_chance: 0.3
+  punch_through_m: 0.0
+  range_m: 3.0
+  follow_through: 0.7
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.64999998
+  damage:
+    impact: 20
+    puncture: 54
+    slash: 76
+    radiation: 80
+  slam:
+    damage:
+      impact: 230
+    radius_m: 7.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/TatsuCmbMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Tatsu_Prime
+
+# see notes: melee_calibration

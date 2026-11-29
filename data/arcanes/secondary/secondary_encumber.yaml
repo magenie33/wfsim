@@ -1,0 +1,21 @@
+id: secondary_encumber
+name: Secondary Encumber
+rarity: rare
+max_rank: 5
+internal_name: /Lotus/Upgrades/CosmeticEnhancers/Utility/ExtraProcOnProc
+description: "On Status Effect: +X% chance to trigger a second random Status Effect."
+
+effects:
+  # Root additive status-chance entry with double-proc suppression condition.
+  - kind: proc_conversion
+    UpgradeType: 369
+    OperationType: ADD
+    Value: 0.04
+    FusionPowerStep: 0
+    FusionPowerCurve: QC_LINEAR
+    CanReproc: false
+    ReprocTime: 0
+    UpgradeDuration: 0
+
+source:
+  url: https://wiki.warframe.com/w/Secondary_Encumber

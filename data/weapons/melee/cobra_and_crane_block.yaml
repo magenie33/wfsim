@@ -1,0 +1,38 @@
+# see notes: melee_shared_package_actions
+id: cobra_and_crane_block
+name: "Cobra & Crane"
+# see notes: melee_from_the_modules
+inherits: cobra_and_crane
+form: block
+transform_group: cobra_and_crane
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: melee_own_combo_unmodelled
+  combos: aerial attack
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9166666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.15
+  crit_multiplier: 1.5
+  status_chance: 0.36
+  punch_through_m: 0.0
+  range_m: 2.6
+  follow_through: 0.6
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 2.0
+  damage:
+    impact: 207.2
+    puncture: 88.8
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/SwordShieldGlaiveMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Cobra_&_Crane
+
+# see notes: melee_calibration

@@ -1,0 +1,87 @@
+id: dual_coda_torxica
+name: Dual Coda Torxica
+slot: secondary
+weapon_type: secondary
+# THE SPORE PISTOLS, and the spores are the weapon. What the stats describe is
+# an ordinary pair of auto pistols; what the page describes is a KILL that
+# spreads a 50% damage vulnerability to three more enemies for 20 seconds. This
+# arena can carry the first and not the second — see the unmodelled list, which
+# is the honest half of this entry.
+class: dual_pistols
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]
+# see notes: enforced_unlike_kuva_or
+mastery_rank: 17
+# see notes: rank_40_30_polarizing
+max_rank: 40
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 100.0
+disposition: 1.2
+polarities: [naramon]
+exilus_polarity: madurai
+riven_family: Dual Coda Torxica
+traits: [infested, technocyte_coda]
+introduced: "38.5"
+internal_name: /Lotus/Weapons/Infested/InfestedLich/Pistols/1999InfSporePistol/1999InfSporePistolWeapon
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: secondary
+ammo_max: 480
+ammo_pickup: 60
+magazine: 160
+reload_seconds: 2.33
+
+# Condition Overload: NO row in the wiki's CO catalog (re-read 2026-08-20) —
+# ordinary Additive at the full +100%. "Dual Coda" appears in no row of either
+# table, and absence means ORDINARY rather than unknown.
+co_behavior: additive_with_base_damage
+
+# THE PROGENITOR BONUS — verbatim: "Comes with an additional bonus Impact, Heat,
+# Cold, Electricity, Toxin, Magnetic, or Radiation damage, which increases the
+# listed base damage of the weapon by 25%-60%." The Coda wording carries no
+# Warframe, because a Coda weapon is bought rather than won from a progenitor.
+valence:
+  elements: [impact, heat, cold, electricity, toxin, magnetic, radiation]
+  min: 0.25
+  max: 0.60
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 1.5
+    max_deg: 5.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 4.0
+      hip_max_deg: 8.0
+  trigger: auto
+  shot_type: hit_scan
+  fire_rate: 6.0
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.25
+  crit_multiplier: 2.4
+  status_chance: 0.28
+  punch_through_m: 0.0
+  # NO RANGE ROW on this attack — Hit-Scan, and the page states no reach, which
+  # is unusual for a hit-scan weapon (most read 300 m). See
+  # data/surveys/weapon_range.yaml.
+  # "This weapon primarily deals Slash damage" — and the split says so.
+  damage: { puncture: 17.5, slash: 32.5 }   # total 50
+
+  range_m: 300
+
+bespoke:
+  spore_on_kill:
+    targets: 3
+    range_m: 20.0
+    duration_seconds: 20.0
+    damage_multiplier: 1.50
+
+source:
+  url: https://wiki.warframe.com/w/Dual_Coda_Torxica
+
+# see notes: secondary_calibration

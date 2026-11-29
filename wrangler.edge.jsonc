@@ -1,0 +1,30 @@
+// THE EDGE WORKER (worker/edge.js) — the Cloudflare website entrance and fallback.
+//
+// It serves site/ where the reader is and passes every request that needs a
+// database to `wfsim` (wrangler.jsonc), which Smart Placement runs near its
+// Postgres. NO PLACEMENT HERE: a placed front door carries the page and the
+// engine across an ocean for every reader — docs/WASM.md §"Two workers".
+//
+// THE ASSETS BLOCK IS wrangler.jsonc's, word for word: the two workers serve
+// one site, and scripts/check_edge_worker.mjs fails the build when they differ.
+{
+  "name": "wfsim-edge",
+  "compatibility_date": "2026-07-28",
+  "main": "worker/edge.js",
+  // ONE INVOCATION IN A HUNDRED LOGGED: Cloudflare website traffic passes through
+  // here, and Workers Logs bills past 20 million a month. It answers no
+  // database, so what it could get wrong is rare and shows in a sample.
+  "observability": { "enabled": true, "head_sampling_rate": 0.01 },
+  "services": [{ "binding": "BACKEND", "service": "wfsim" }],
+  "assets": {
+    "directory": "./site",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "html_handling": "drop-trailing-slash",
+    "run_worker_first": ["/api/*", "/asset/*", "/pkg/*", "/", "/weapons", "/weapons/*",
+                         "/index.md", "/weapons.md", "/method", "/method/*", "/method.md",
+                         "/mechanics", "/mechanics/*", "/mechanics.md",
+                         "/.well-known/*", "/og/s/*", "/auth.md", "/privacy", "/terms", "/refunds",
+                         "/board/*", "/board.meta.json"]
+  }
+}

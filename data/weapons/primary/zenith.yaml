@@ -1,0 +1,70 @@
+id: zenith
+name: Zenith
+slot: primary
+weapon_type: primary
+# THE ARSENAL SHOWS THE SEMI-AUTO, which is this entry — the module's
+# `_TooltipAttackDisplay` is 2, and this is one of the few weapons in the roster
+# where the default form is not the first attack. It costs three rounds a shot
+# for 150 damage and carries INFINITE punch through.
+class: rifle
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+transform_group: zenith
+mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags ASSAULT_AMMO
+mastery_rank: 10
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 33.33
+disposition: 1.2
+polarities: [naramon, madurai]
+exilus_polarity: madurai
+riven_family: Zenith
+traits: [tenno]
+introduced: "20.2"
+internal_name: /Lotus/Weapons/Tenno/LongGuns/LoginPrimary/SundialRifle
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 540
+ammo_pickup: 80
+magazine: 90
+reload_seconds: 1.4
+
+# see notes: condition_overload_no_row_2
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 2.0
+    max_deg: 4.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 10.0
+      hip_max_deg: 14.0
+  trigger: semi_auto
+  shot_type: hit_scan
+  fire_rate: 3
+  multishot: 1.0
+  ammo_cost: 3
+  crit_chance: 0.35
+  crit_multiplier: 2.5
+  status_chance: 0.08
+  # INFINITE PUNCH THROUGH, which the module spells as 99999 and the page
+  # states in words. `space::traverse` spends `space::BODY_MATERIAL_M` a
+  # body, so a budget this size crosses every body on the line — which is
+  # exactly the mechanic rather than a stand-in for it.
+  punch_through_m: 25
+  # see notes: wall_ramp_full_damage_3
+  range_m: 300.0
+  damage: { impact: 15, puncture: 120, slash: 15 }   # total 150
+
+unmodeled:
+- The semi-auto mode is entered by deploying a disc that lasts until a reload and highlights enemy heads within 20 m through walls (wiki). The sim does not use the highlight or the disc's timer, so the mode is available from the first shot.
+
+source:
+  url: https://wiki.warframe.com/w/Zenith
+
+# see notes: primary_calibration

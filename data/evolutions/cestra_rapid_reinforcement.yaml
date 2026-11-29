@@ -1,0 +1,17 @@
+id: cestra_rapid_reinforcement
+name: Rapid Reinforcement
+weapon: cestra
+tier: 3
+position_in_tier: 1
+icon: IncarnonReloadSpeed(xWhite).png
+description: "+50% Reload Speed."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "+50% Reload Speed"
+  - kind: reload_speed_bonus
+    value: 0.5
+
+source:
+  url: https://wiki.warframe.com/w/Cestra_Incarnon_Genesis

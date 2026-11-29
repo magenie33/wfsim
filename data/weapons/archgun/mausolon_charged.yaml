@@ -1,0 +1,96 @@
+id: mausolon_charged
+name: Mausolon
+# see notes: form_of_its_weapon_inherits
+inherits: mausolon
+# THE ALT-FIRE — a 0.8 s charge that fires a laser with a large explosion, and
+# a form you EARN rather than one you can simply hold: "Getting 5 kills with
+# the Mausolon's primary fire will unlock an Alternate Fire that discharges a
+# powerful laser that explodes on impact", and once it is spent "additional
+# kills are needed to recharge the laser" (wiki Mausolon).
+form: charged
+transform_group: mausolon
+transforms_from: mausolon
+
+# THE GAUGE, and the first one in the roster that is not an Incarnon adapter —
+# which is why the block is `gauge_form:` and the mode it produces is
+# `gauge_cycle` rather than anything named after Zariman hardware. The policy
+# is the same shape ("fill it in one form, spend it in the other, come back")
+# and the WAY it fills is not: kills, not hits.
+#
+# THE TWO ZEROES ARE FACTS, NOT PLACEHOLDERS. An Incarnon transmutes with an
+# animation in each direction and this weapon has neither — you hold the alt
+# button, the 0.8 s charge below runs, the laser fires and you are back on the
+# trigger. Writing the house 1 s standard here would invent a second of
+# downtime per laser that the weapon does not pay.
+gauge_form:
+  single_shot: true
+  gauge:
+    charge_on: kills
+    charges_to_fill: 5
+    # ONE LASER PER FILL. `magazine` below is this pool, not the weapon's
+    # 300-round belt — see `ammo_cost`.
+    max_rounds: 1
+  transmute_in_seconds: 0.0
+  transmute_out_seconds: 0.0
+
+deployments:
+  archwing:
+    reload_seconds: 5.5
+    no_resupply: false
+    damage: { impact: 100.0, puncture: 400.0, heat: 500.0 }   # 1000
+    radial_damage: { heat: 3000.0 }
+
+co_behavior: additive_with_base_damage
+
+# THE EXPLOSION LIFTS. An independent proc — it carries no damage and does not
+# compete in the type draw, so its whole payload is that Condition Overload
+# counts it for as long as it holds (data/debuffs/independent_procs.yaml).
+# 1 s, per the owner's own reading of the effect; the engine owns
+# the number, the same way it owns every other proc's duration.
+independent_procs: [lifted]
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: charge
+  charge_seconds: 0.8
+  shot_type: hit_scan
+  fire_rate: 0.5
+  multishot: 1.0
+  # ONE CHARGE, and the page's "Ammo Cost: 0" is not contradicted: the two are
+  # DIFFERENT RESOURCES. The laser draws nothing from the 900-round ground
+  # reserve — that is what DE's zero says — and it spends the one charge five
+  # kills bought, which is what makes the form end.
+  ammo_cost: 0
+  crit_chance: 0.50
+  crit_multiplier: 3.5
+  status_chance: 0.50
+  punch_through_m: 0.0
+  # PRIMARY COMPRESSION, verbatim:
+  #   Mausolon | Alt-fire Radial Attack | AoE | 100% | Adds | Snapshot
+  compression:
+    effectiveness: 1.00
+    stacking: adds
+    radius_calculation: snapshot
+  # A WALL, NOT A RAMP: full damage to the end of it and nothing past.
+  # wiki, ATMOSPHERE column, Charged Shot Laser: "Range: 300.0 m", Hit-Scan
+  range_m: 300.0
+  punch_through_mods: false
+  projectile_width_m: 0.4
+  damage: { impact: 150.0, puncture: 600.0, heat: 750.0 }   # 1500 (Archwing: 1000)
+  radial:
+    damage: { heat: 4500.0 }        # Archwing: 3000
+    radius_m: 8.0
+    falloff_start_m: 0.0
+    falloff_reduction: 0.4          # 100% at the centre -> 60% at 8.0 m
+    crit_chance: 0.50
+    crit_multiplier: 3.5
+    status_chance: 0.50
+
+unmodeled:
+- Lifted's crowd control is not modelled; its 1 s status is, and Condition Overload counts it.
+
+source:
+  url: https://wiki.warframe.com/w/Mausolon

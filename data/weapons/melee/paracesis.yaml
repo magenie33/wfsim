@@ -1,0 +1,73 @@
+# see notes: melee_shared_package_actions
+id: paracesis
+name: Paracesis
+slot: melee
+weapon_type: melee
+class: heavy_blade
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: paracesis
+mod_pools: [melee, heavy_blade]
+mastery_rank: 10
+max_rank: 40
+
+accuracy: ~
+disposition: 1.2
+polarities: []
+stance_polarity: vazarin
+introduced: "Update 23.10"
+internal_name: /Lotus/Weapons/Orokin/BallasSword/BallasSwordWeapon
+weakness_bonus: 0.0
+traits: [orokin]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+unmodeled:
+- reason: melee_passive_unmodelled
+  passive: each rank past 30 adds damage against Sentients, and at rank 40 it gains Void damage properties against them
+- reason: melee_passive_unmodelled
+  passive: a stance's mini-slam, one without the full slam visual, is multiplied by the combo multiplier and can crit
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9166666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.31
+  crit_multiplier: 2.6
+  status_chance: 0.22
+  punch_through_m: 0.0
+  range_m: 2.9
+  follow_through: 0.6
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 1.2
+  damage:
+    impact: 48.84
+    puncture: 17.76
+    slash: 155.399998
+  slam:
+    damage:
+      impact: 222
+    radius_m: 8.0
+    blast_kind: slam
+    status_chance: 0.12
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/AxeCmbPrimeGalatine
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Paracesis
+
+# see notes: melee_calibration

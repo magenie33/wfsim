@@ -1,0 +1,79 @@
+id: soma
+name: Soma
+slot: primary
+weapon_type: primary
+class: rifle
+form: base
+default_form: true
+mod_pools: [primary, rifle, assault_rifle]
+mastery_rank: 6
+max_rank: 30
+
+# see notes: two_weapons_model_base
+transform_group: soma
+transforms_to: soma_incarnon
+
+# see notes: bulk_intake_stats_are
+
+accuracy: 28.57
+disposition: 1.2
+polarities: [madurai, madurai]
+exilus_polarity: madurai
+riven_family: Soma
+traits: [incarnon, tenno]
+introduced: "Update 10.0"
+internal_name: /Lotus/Weapons/Tenno/Rifle/TennoAR
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 540
+ammo_pickup: 80
+magazine: 100
+reload_seconds: 3
+
+# see notes: no_co_catalog_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 2.0
+    max_deg: 5.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 8.0
+      hip_max_deg: 11.0
+  trigger: auto
+  shot_type: hit_scan
+  fire_rate: 15
+  # …AND IT NEVER FIRES AT THAT RATE UNTIL THE 6th ROUND. VERBATIM (wiki):
+  # "Fire rate starts at 25% of its listed value, and increases by
+  # 15% per shot", and "Requires a spool-up of 6 shots before optimal fire
+  # rate is achieved" — two statements of one mechanic, and they reconcile
+  # exactly: 0.75 / 5.0 = 15% a shot, full from the 6th.
+  # `over_shots` carries the span because it is the half that is exact;
+  # the percentage is its rounded presentation.
+  sustained_fire_rate:
+    start: 0.25
+    end: 1.00
+    over_shots: 5.0
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.3
+  crit_multiplier: 3
+  status_chance: 0.07
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage_7
+  range_m: 300.0
+  damage: { impact: 1.2, slash: 6, puncture: 4.8 }   # total 12.0
+
+# incarnon_evolutions: definitions live in data/evolutions/soma_*.yaml.
+
+bespoke:
+  spindown_seconds: 0.5
+
+source:
+  url: https://wiki.warframe.com/w/Soma
+
+# see notes: primary_calibration

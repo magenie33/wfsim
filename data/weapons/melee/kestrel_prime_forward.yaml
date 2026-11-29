@@ -1,0 +1,34 @@
+# see notes: melee_shared_package_actions
+id: kestrel_prime_forward
+name: Kestrel Prime
+# see notes: melee_from_the_modules
+inherits: kestrel_prime
+form: forward
+transform_group: kestrel_prime
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.25
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.2
+  crit_multiplier: 2.2
+  status_chance: 0.4
+  punch_through_m: 0.0
+  range_m: 1.2
+  follow_through: 0.7
+  damage:
+    impact: 157.5
+    puncture: 21
+    slash: 31.5
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/GlaiveMeleeTree
+    context: CC_GROUND_BRANCH_A
+  throw_charge_seconds: 1.2
+source:
+  url: https://wiki.warframe.com/w/Kestrel_Prime
+
+# see notes: melee_calibration

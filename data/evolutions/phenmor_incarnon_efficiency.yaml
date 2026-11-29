@@ -1,0 +1,20 @@
+id: phenmor_incarnon_efficiency
+name: Incarnon Efficiency
+weapon: phenmor
+tier: 4
+position_in_tier: 2
+icon: EvolutionFastTransmutation.png
+description: "Headshots Build +50% more Incarnon Transmutation charge."
+# see notes: natural_incarnon_phenmor_carries_2
+selection: choose_one
+
+effects:
+  # Divides the hits needed rather than raising the cap: 12 weakpoint hits
+  # become 8 (`charges_to_fill / (1 + rate)`, rounded up), and the 408-round
+  # pool is unchanged. The wiki states the same thing from the other side -
+  # 34 charge per hit becomes 51.
+  - kind: incarnon_charge_rate
+    value: 0.50
+
+source:
+  url: https://wiki.warframe.com/w/Phenmor

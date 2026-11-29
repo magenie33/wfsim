@@ -1,0 +1,71 @@
+id: cestra
+name: Cestra
+slot: secondary
+weapon_type: secondary
+class: pistol
+form: base
+default_form: true
+mod_pools: [pistol]
+mastery_rank: 4
+max_rank: 30
+
+# see notes: two_weapons_model_base
+transform_group: cestra
+transforms_to: cestra_incarnon
+
+# see notes: bulk_intake_stats_are
+accuracy: 33.33
+disposition: 1.2
+polarities: []
+exilus_polarity: madurai
+riven_family: Cestra
+traits: [incarnon, corpus]
+introduced: "Update 11.0"
+internal_name: /Lotus/Weapons/Corpus/Pistols/CorpusMinigun/CorpusMinigun
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: secondary
+ammo_max: 420
+ammo_pickup: 40
+magazine: 60
+reload_seconds: 2
+
+# see notes: no_co_catalog_row
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  sustained_fire_rate:
+    native_consumer: automatic_zero_duration_refire
+    ContinuousFireRateAtten: [0.60000002, 1.0]
+    ContinuousMaxShots: 10
+  spread:
+    min_deg: 1.0
+    max_deg: 5.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: true
+      hip_min_deg: 1.0
+      hip_max_deg: 5.0
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 100
+  fire_rate: 8.33333333333333
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.06
+  crit_multiplier: 1.6
+  status_chance: 0.2
+  punch_through_m: 0.0
+  damage: { impact: 5.2, puncture: 20.8 }   # total 26.0
+
+# incarnon_evolutions: definitions live in data/evolutions/cestra_*.yaml.
+
+bespoke:
+  spindown_seconds: 0.5
+
+source:
+  url: https://wiki.warframe.com/w/Cestra
+
+# see notes: secondary_calibration

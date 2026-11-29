@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: galariak_prime_block
+name: Galariak Prime
+# see notes: melee_from_the_modules
+inherits: galariak_prime
+form: block
+transform_group: galariak_prime
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0833333333333333
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.19
+  crit_multiplier: 2.5
+  status_chance: 0.32
+  punch_through_m: 0.0
+  range_m: 2.8
+  follow_through: 0.6
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.69999999
+  damage:
+    impact: 30.5
+    puncture: 191.7
+    slash: 13.3
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/ScytheMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Galariak_Prime
+
+# see notes: melee_calibration

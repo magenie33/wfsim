@@ -1,0 +1,59 @@
+id: laser_rifle
+name: Laser Rifle
+# see notes: sentinel_weapon_own_equipment
+slot: sentinel
+weapon_type: primary
+class: sentinel_weapon
+form: base
+default_form: true
+
+# see notes: rifle_mods_pool_per
+mod_pools: [primary, rifle]
+mastery_rank: 0
+max_rank: 30
+
+accuracy: 100.0
+disposition: 1.2
+polarities: []
+riven_family: Laser Rifle
+internal_name: /Lotus/Types/Sentinels/SentinelWeapons/LaserRifle
+weakness_bonus: 0.2
+traits: [tenno]
+noise: alarming
+magazine: 20
+reload_seconds: 1.2
+# see notes: sentinel_weapons_draw_from
+
+# see notes: condition_overload_catalog_names
+#
+#   Laser Rifle | Normal Attack | Projectile | 45 | 45 | 100% |
+#   Multiplying
+#
+# see notes: entry_read_adding_at
+co_behavior: independent
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  trigger: auto
+  shot_type: projectile
+  fire_rate: 5.0
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.17
+  crit_multiplier: 1.75
+  status_chance: 0.075
+  punch_through_m: 0.0
+  projectile_speed_mps: 40
+  damage: { impact: 4.5, puncture: 36.0, slash: 4.5 }   # 45 total
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 0.0
+      hip_max_deg: 0.0
+
+source:
+  url: https://wiki.warframe.com/w/Laser_Rifle
+  # see notes: every_stat_wiki_page

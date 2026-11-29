@@ -1,0 +1,79 @@
+id: kompressa
+name: Kompressa
+slot: secondary
+weapon_type: secondary
+# FOUR BUBBLES A SHOT, each worth 2 Viral on contact and 42 more in a 2.4 m
+# radius. The direct hit is almost nothing and the explosion is the weapon,
+# which is why its cone is 30 degrees wide and it does not matter.
+class: pistol
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]   # CompatibilityTags PROJECTILE, AOE
+compatibility_tags: [aoe]
+mastery_rank: 8
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 3.8
+disposition: 1.2
+polarities: [vazarin]
+exilus_polarity: madurai
+riven_family: Kompressa
+traits: [tenno]
+introduced: "30.5"
+internal_name: /Lotus/Weapons/Tenno/Pistols/TnYareliPistol/TnYareliPistolWeapon
+weakness_bonus: 0.0
+noise: alarming
+ammo_type: secondary
+ammo_max: 144
+ammo_pickup: 20
+magazine: 12
+reload_seconds: 1.8
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 23.0
+    max_deg: 30.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 23.0
+      hip_max_deg: 30.0
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 40
+  fire_rate: 3.33333333333333
+  multishot: 4.0
+  ammo_cost: 1
+  crit_chance: 0.06
+  crit_multiplier: 1.8
+  status_chance: 0.3
+  # AN AoE ATTACK TAKES NO PUNCH THROUGH (MECHANICS §13).
+  punch_through_m: 0.0
+  # NO RANGE ROW on the direct-hit block — the 2.4 m below is the
+  # explosion's RADIUS and not a reach. See data/surveys/weapon_range.yaml.
+  damage: { viral: 2 }   # 2 a pellet, 8 a shot
+  # THE EXPLOSION — rules in MECHANICS §7.
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    radius_m: 2.4
+    falloff_start_m: 0.0
+    falloff_reduction: 0.2
+    crit_chance: 0.06
+    crit_multiplier: 1.8
+    status_chance: 0.3
+    takes_blast_radius_mods: true
+    damage: { viral: 42 }   # total 42
+
+unmodeled:
+- The bubbles explode 0.6-0.8 s after landing, which can let enemies leave the radius (page); here the blast resolves on impact, so nothing escapes.
+
+source:
+  url: https://wiki.warframe.com/w/Kompressa
+
+# see notes: secondary_calibration

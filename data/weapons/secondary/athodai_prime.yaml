@@ -1,0 +1,64 @@
+id: athodai_prime
+name: Athodai Prime
+slot: secondary
+weapon_type: secondary
+# THE ATHODAI AT 40% CRIT ON THE PRIMARY FIRE and a 100-Heat alternate reaching
+# sixteen metres, with a 35% status chance against the ordinary's 24%.
+class: pistol
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+transform_group: athodai_prime
+mod_pools: [pistol]   # CompatibilityTags TNJETTURBINEPISTOL
+mastery_rank: 14
+max_rank: 30
+
+# Weapon-level metadata (wiki Module:Weapons/data/secondary).
+# NO ACCURACY ROW — the module states none for this weapon.
+disposition: 1.2
+polarities: [madurai, madurai, madurai]
+exilus_polarity: naramon
+riven_family: Athodai
+traits: [tenno, prime]
+introduced: "43"
+internal_name: /Lotus/Weapons/Tenno/Pistols/PrimeAthodai/PrimeAthodaiPistolWeapon
+weakness_bonus: 0.5
+noise: alarming
+ammo_type: secondary
+ammo_max: 72
+ammo_pickup: 40
+magazine: 24
+reload_seconds: 2
+
+# see notes: condition_overload_no_row_2
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 1.0
+    max_deg: 3.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 1.0
+      hip_max_deg: 3.0
+  trigger: auto
+  shot_type: hit_scan
+  fire_rate: 5
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.4
+  crit_multiplier: 2.0
+  status_chance: 0.1
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage_3
+  range_m: 300.0
+  damage: { heat: 56, puncture: 24 }   # total 80
+
+unmodeled:
+- 'Overdrive: a weak-point kill grants +100% fire rate, +100% ammo efficiency and -100% recoil for 8 s, and disables the alt-fire meanwhile (wiki). The engine does not model kill-triggered buffs, so this entry fires at its listed rate throughout.'
+
+source:
+  url: https://wiki.warframe.com/w/Athodai_Prime
+
+# see notes: secondary_calibration

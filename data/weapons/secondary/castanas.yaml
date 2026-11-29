@@ -1,0 +1,86 @@
+id: castanas
+name: Castanas
+slot: secondary
+weapon_type: secondary
+# A STICKY ELECTRIC MINE: 160 Electricity with a guaranteed Electricity proc,
+# detonated by hand in a 3.6 m radius. Silent, and six can be laid at once.
+class: pistol
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]   # CompatibilityTags PROJECTILE, DEPLOYABLE, AOE, SINGLESHOT
+compatibility_tags: [aoe]
+mastery_rank: 3
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 100.0
+disposition: 1.2
+polarities: [madurai, madurai]
+exilus_polarity: naramon
+riven_family: Castanas
+traits: [tenno]
+introduced: "12.2"
+internal_name: /Lotus/Weapons/Tenno/ThrowingWeapons/StickyBomb/StickyBombs
+weakness_bonus: 0.0
+noise: silent
+ammo_type: secondary
+ammo_max: 18
+ammo_pickup: 4
+magazine: 2
+reload_seconds: 1
+
+# Condition Overload: THE CATALOG NAMES THIS ATTACK, and its answer is that
+# it does not take the term at all. Verbatim (docs/CATALOGS.md §1):
+#
+#   Castanas | Normal Attack | AoE | 160 | 0 | 0% | N/A
+#
+#   Notes cell: "Does not apply"
+#
+# `inert` is that row. This entry read Adding at 100% until 2026-08-20,
+# which gave the whole 160 Electricity a Condition Overload term the game
+# does not — and on a mine whose damage IS the blast, that is the whole
+# weapon. The Sonicor and the Stug carry the same kind of row.
+co_behavior: inert
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 60
+  fire_rate: 3.33333333333333
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.08
+  crit_multiplier: 1.5
+  status_chance: 0.22
+  punch_through_m: 0.0
+  # LOCKED, though no `radial:` is here to say so: the mine is a projectile
+  # whose damage is its blast, and *"Projectile AoE weapons ... cannot have
+  # their Punch Through stat modified"* (wiki Punch_Through). The blast is
+  # carried as the shot's own damage, so the shape rule cannot see it.
+  punch_through_mods: false
+  # A GUARANTEED ELECTRICITY PROC — the module's ForcedProcs.
+  forced_procs: [electricity]
+  # A WALL, NOT A RAMP: full damage to the end of it and nothing past.
+  # wiki: "Range: 3.6 m" on this attack.
+  range_m: 3.6
+  falloff:
+    start_m: 0.0
+    end_m: 3.6
+    reduction: 0.4
+  damage: { electricity: 160 }   # total 160
+
+unmodeled:
+- reason: projectile_callbacks
+- 'The explosion is the whole weapon, and its radius is not modelled: the mine deals no contact damage, so this entry carries the blast as the shot''s own damage. Against one target, as in this fight and on the boards, the number is exact; against a crowd it reads low.'
+- 'The mines are detonated by hand with the alt-fire, and several can be laid first (wiki). The sim detonates each on landing: the ceiling for one mine. Laying several and detonating them together is not modelled.'
+- Mines stick to surfaces, enemies and allies, and multishot throws them in a very wide horizontal spread (wiki), so on this weapon multishot covers ground rather than adding damage to one target.
+
+source:
+  url: https://wiki.warframe.com/w/Castanas
+
+# see notes: secondary_calibration

@@ -1,0 +1,65 @@
+# see notes: melee_shared_package_actions
+id: stropha
+name: Stropha
+slot: melee
+weapon_type: melee
+class: gunblade
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: stropha
+mod_pools: [melee, gunblade]
+mastery_rank: 10
+max_rank: 30
+
+accuracy: ~
+disposition: 1.2
+polarities: []
+stance_polarity: madurai
+introduced: "Update 28"
+internal_name: /Lotus/Weapons/Corpus/Melee/Gunblade/CrpGunBlade/CrpGunbladeWeapon
+weakness_bonus: 0.0
+traits: [corpus]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+unmodeled:
+- reason: gunblade_light_shots_unmodelled
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.3
+  crit_multiplier: 2.4
+  status_chance: 0.14
+  punch_through_m: 0.0
+  range_m: 2.0
+  follow_through: 0.5
+  damage:
+    impact: 61.6
+    puncture: 74.8
+    slash: 83.6
+  slam:
+    damage:
+      impact: 220
+    radius_m: 5.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script: []
+source:
+  url: https://wiki.warframe.com/w/Stropha
+
+# see notes: melee_calibration

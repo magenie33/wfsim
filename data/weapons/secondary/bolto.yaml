@@ -1,0 +1,63 @@
+id: bolto
+name: Bolto
+slot: secondary
+weapon_type: secondary
+# THE SINGLE BOLTO, and the Akbolto is this bolt fired from two hands — same 64
+# damage, same 16% crit, at 3.33 a second against 4.5.
+class: pistol
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]         # CompatibilityTags PROJECTILE
+mastery_rank: 7
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 26.7
+disposition: 1.2
+polarities: [vazarin]
+exilus_polarity: naramon
+riven_family: Bolto
+traits: [tenno]
+introduced: "Vanilla"
+internal_name: /Lotus/Weapons/Tenno/Pistol/CrossBow
+weakness_bonus: 0.5
+noise: alarming
+ammo_type: secondary
+ammo_max: 210
+ammo_pickup: 40
+magazine: 15
+reload_seconds: 1.3
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.5
+    max_deg: 7.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.5
+      hip_max_deg: 13.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 75
+  fire_rate: 3.33333333333333
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.16
+  crit_multiplier: 2.4
+  status_chance: 0.022
+  punch_through_m: 0.0
+  # NO RANGE ROW on this attack — Projectile at 75 m/s. See
+  # data/surveys/weapon_range.yaml.
+  damage: { impact: 6.4, puncture: 57.6 }   # total 64
+
+source:
+  url: https://wiki.warframe.com/w/Bolto
+
+# see notes: secondary_calibration

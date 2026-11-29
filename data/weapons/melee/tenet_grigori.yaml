@@ -1,0 +1,72 @@
+# see notes: melee_shared_package_actions
+id: tenet_grigori
+name: Tenet Grigori
+slot: melee
+weapon_type: melee
+class: scythe
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: tenet_grigori
+mod_pools: [melee, scythe]
+mastery_rank: 14
+max_rank: 40
+
+accuracy: ~
+disposition: 1.2
+polarities: [madurai]
+stance_polarity: zenurik
+introduced: "Update 30.5"
+internal_name: /Lotus/Weapons/Corpus/Melee/CrpBriefcaseScythe/CrpBriefcaseScythe
+weakness_bonus: 0.0
+traits: [corpus, tenet]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+valence:
+  elements: [impact, heat, cold, electricity, toxin, magnetic, radiation]
+  min: 0.25
+  max: 0.60
+
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0833333333333333
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.24
+  crit_multiplier: 1.6
+  status_chance: 0.38
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.6
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 2.0
+  damage:
+    impact: 9.12
+    puncture: 82.080002
+    slash: 136.800005
+  slam:
+    damage:
+      impact: 228
+    radius_m: 8.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/ScytheMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Tenet_Grigori
+
+# see notes: melee_calibration

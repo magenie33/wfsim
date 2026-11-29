@@ -1,0 +1,68 @@
+id: sancti_tigris
+name: Sancti Tigris
+slot: primary
+weapon_type: primary
+# NEW LOKA'S TIGRIS: six pellets of 210 rather than the ordinary's five, at a
+# 15% crit chance against 10%, out of the same two-round duplex magazine.
+class: shotgun
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [primary, shotgun]   # CompatibilityTags SINGLESHOT
+mastery_rank: 12
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 6.5
+disposition: 1.2
+polarities: [vazarin, naramon, madurai]
+exilus_polarity: madurai
+riven_family: Tigris
+traits: [syndicate, new_loka]
+introduced: "17.3"
+internal_name: /Lotus/Weapons/Syndicates/NewLoka/LongGuns/NLTigris
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 120
+ammo_pickup: 15
+magazine: 2
+reload_seconds: 1.5
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 9.0
+    max_deg: 22.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: true
+      hip_min_deg: 15.0
+      hip_max_deg: 30.0
+  trigger: duplex
+  shot_type: hit_scan
+  fire_rate: 2
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 6.0
+  ammo_cost: 1
+  crit_chance: 0.15
+  crit_multiplier: 1.5
+  status_chance: 0.14
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage
+  range_m: 300.0
+  falloff:
+    start_m: 8.0
+    end_m: 20.0
+    reduction: 0.571428571429
+  damage: { impact: 21, puncture: 21, slash: 168 }   # 210 a pellet, 1260 a shot
+
+unmodeled:
+- The Purity syndicate effect heals and cleanses the wielder and nearby allies (wiki). There is no health and no ally here; the number is unaffected.
+
+source:
+  url: https://wiki.warframe.com/w/Sancti_Tigris
+
+# see notes: primary_calibration

@@ -1,0 +1,93 @@
+id: kuva_brakk
+name: Kuva Brakk
+slot: secondary
+weapon_type: secondary
+# A SHOTGUN SIDEARM: ten pellets out of a pistol, and the roster's second
+# weapon of that class. Its page sells it on the pair of facts that fight each
+# other — "Very high burst and sustained DPS" against "Significant damage
+# falloff at range" and "Wide pellet spread reduces effectiveness beyond medium
+# range" — which is a weapon the arena's distance axis has something to say
+# about for once.
+class: shotgun_sidearm
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+# A SHOTGUN SIDEARM TAKES PISTOL MODS, not shotgun ones — the pellets are the
+# weapon's, not a mod class. The roster's first of the kind, so there was no
+# precedent to copy and `[secondary, pistol, shotgun_sidearm]` was the first
+# guess: `secondary` and `shotgun_sidearm` are not pools any `data/mods/`
+# directory holds, and the guard said so by name.
+mod_pools: [pistol]
+mastery_rank: 13
+# RANK 40 after 5 polarizations — 80 capacity (docs/INVESTMENT.md).
+max_rank: 40
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 7.7
+disposition: 1.2
+# "Innate Madurai and Naramon polarities" — the page states them as a
+# Characteristic and the module's order is Naramon first.
+polarities: [naramon, madurai]
+exilus_polarity: naramon
+riven_family: Brakk
+traits: [grineer, kuva_lich]
+introduced: "26"
+internal_name: /Lotus/Weapons/Grineer/KuvaLich/Secondaries/Brakk/KuvaBrakk
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: secondary
+ammo_max: 210
+ammo_pickup: 20
+magazine: 11
+reload_seconds: 1.1
+
+# see notes: condition_overload_no_row_5
+co_behavior: additive_with_base_damage
+
+# see notes: progenitor_bonus_see_data
+valence:
+  elements: [impact, heat, cold, electricity, toxin, magnetic, radiation]
+  min: 0.25
+  max: 0.60
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 9.0
+    max_deg: 17.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: true
+      hip_min_deg: 20.0
+      hip_max_deg: 27.0
+  trigger: semi_auto
+  shot_type: hit_scan
+  fire_rate: 5.0
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  # "Innate 10-pellet multishot", and the damage below is PER PELLET.
+  multishot: 10.0
+  ammo_cost: 1
+  crit_chance: 0.29
+  crit_multiplier: 2.0
+  # "Highest status chance among secondary shotguns" — per PELLET, so ten
+  # rolls a shot.
+  status_chance: 0.111
+  # "Innate 0.5 meter punch through" — one whole body of material
+  # (`space::BODY_MATERIAL_M`), so it really does reach the enemy behind.
+  punch_through_m: 0.5
+  # see notes: wall_ramp_full_damage_2
+  range_m: 300.0
+  # …AND A RAMP AS WELL, which is the other half of "Significant damage falloff
+  # at range". Verbatim: "No falloff below 10.0 m (100%, 15 damage); linear
+  # falloff between 10.0-20.0 m (100%-4%); maximum falloff beyond 20.0 m (4%)".
+  # FOUR PER CENT is the floor, not zero — past 20 m it still deals something.
+  falloff:
+    start_m: 10.0
+    end_m: 20.0
+    reduction: 0.933333333333
+  # "Primarily Impact damage weapon."
+  damage: { impact: 6.75, puncture: 3.75, slash: 4.5 }   # 15 per pellet
+
+source:
+  url: https://wiki.warframe.com/w/Kuva_Brakk
+
+# see notes: secondary_calibration

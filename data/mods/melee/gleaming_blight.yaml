@@ -1,0 +1,32 @@
+id: gleaming_blight
+name: Gleaming Blight
+rarity: rare
+polarity: naramon
+base_drain: 4
+max_rank: 3
+internal_name: /Lotus/Upgrades/Mods/Syndicate/DarkDaggerMod
+exclusive_to:
+- dark_dagger
+- dark_dagger_block
+- dark_dagger_block_forward
+- dark_dagger_forward
+- dark_dagger_heavy
+- dark_dagger_heavy_slam
+- dark_dagger_slide
+- rakta_dark_dagger
+lower_ranks_unmodelled: true
+description: "+X% Status Chance\n+X 'Blight'"
+# The syndicate affinity threshold is simulated only at max rank.
+effects:
+- kind: status_chance_bonus
+  UpgradeType: 365
+  OperationType: STACKING_MULTIPLY
+  Value: 0.25
+  FusionPowerStep: 0.0
+  FusionPowerCurve: QC_LINEAR
+- kind: syndicate_radial
+  syndicate: blight
+  rank0: 0.25
+  rankMax: 1.0
+source:
+  url: "https://wiki.warframe.com/w/Gleaming_Blight"

@@ -1,0 +1,68 @@
+# see notes: melee_shared_package_actions
+id: nami_skyla_prime
+name: Nami Skyla Prime
+slot: melee
+weapon_type: melee
+class: dual_swords
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: nami_skyla_prime
+mod_pools: [melee, dual_swords]
+mastery_rank: 11
+max_rank: 30
+
+accuracy: ~
+riven_family: Nami Skyla
+disposition: 1.2
+polarities: [madurai, madurai, vazarin]
+stance_polarity: naramon
+introduced: "Update 21.6"
+internal_name: /Lotus/Weapons/Tenno/Melee/Swords/PrimeNamiSkyla/PrimeNamiSkyla
+weakness_bonus: 0.0
+traits: [prime, vaulted]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.3333333333333333
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.22
+  crit_multiplier: 2.0
+  status_chance: 0.34
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.5
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.69999999
+  damage:
+    impact: 18
+    puncture: 36
+    slash: 126
+  slam:
+    damage:
+      impact: 180
+    radius_m: 8.0
+    blast_kind: slam
+    status_chance: 0.3
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DualSwordMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Nami_Skyla_Prime
+
+# see notes: melee_calibration

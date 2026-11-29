@@ -1,0 +1,59 @@
+id: deth_machine_rifle_prime
+name: Deth Machine Rifle Prime
+# see notes: sentinel_weapon_own_equipment
+slot: sentinel
+weapon_type: primary
+class: sentinel_weapon
+form: base
+default_form: true
+
+# see notes: rifle_mods_pool_per
+mod_pools: [primary, rifle]
+mastery_rank: 0
+max_rank: 30
+
+accuracy: 100.0
+# See the ordinary Deth Machine Rifle.
+disposition: 1.2
+polarities: []
+riven_family: Deth Machine Rifle
+traits: [prime]
+internal_name: /Lotus/Types/Sentinels/SentinelWeapons/PrimeDethMachineRifle
+weakness_bonus: 0.2
+noise: alarming
+magazine: 100
+reload_seconds: 2.0
+# see notes: sentinel_weapons_draw_from
+
+# see notes: no_condition_overload_row
+co_behavior: additive_with_base_damage
+
+attack:
+  sustained_fire_rate:
+    native_consumer: automatic_zero_duration_refire
+    ContinuousFireRateAtten: [0.2, 1.0]
+    ContinuousMaxShots: 15
+  trigger: auto
+  shot_type: hit_scan
+  fire_rate: 10.0
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.10
+  crit_multiplier: 2.0
+  status_chance: 0.04
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage_2
+  range_m: 300.0
+  damage: { impact: 2.0, puncture: 1.0, slash: 17.0 }   # 20 total
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 0.0
+      hip_max_deg: 0.0
+
+source:
+  url: https://wiki.warframe.com/w/Deth_Machine_Rifle_Prime
+  # see notes: every_stat_wiki_page

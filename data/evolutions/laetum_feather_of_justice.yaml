@@ -1,0 +1,27 @@
+id: laetum_feather_of_justice
+name: Feather of Justice
+weapon: laetum
+tier: 3
+position_in_tier: 3
+icon: EvolutionFeatherOfJustice.png
+description: "60% Ammo Efficiency while Aim Gliding or Sliding."
+# "Does not affect Incarnon Form" (the row's note).
+base_form_only: true
+selection: choose_one
+
+effects:
+  # AN EDGE, NOT A GAP — see docs/UNMODELLED.md. VERBATIM (Laetum):
+  #   * Gain '''60%''' [[Ammo Efficiency]] while [[Aim Glide|Aim Gliding]] or
+  #     [[Slide|Sliding]].
+  #   * Does not affect Incarnon Form
+  #
+  # TWO THINGS BLOCK IT and only one of them is permanent, which is how the
+  # reason is chosen: the movement states are not modelled either, but ammo
+  # efficiency would buy nothing even standing still, because the reserve is
+  # infinite. That is the reason that survives closing every other edge.
+  - kind: out_of_scope
+    clause: "Gain 60% Ammo Efficiency while Aim Gliding or Sliding"
+    reason: infinite_ammo
+
+source:
+  url: https://wiki.warframe.com/w/Laetum

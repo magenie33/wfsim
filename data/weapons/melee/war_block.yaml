@@ -1,0 +1,38 @@
+# see notes: melee_shared_package_actions
+id: war_block
+name: War
+# see notes: melee_from_the_modules
+inherits: war
+form: block
+transform_group: war
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9166666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.26
+  crit_multiplier: 2.6
+  status_chance: 0.26
+  punch_through_m: 0.0
+  forced_procs:
+  - impact
+  range_m: 3.2
+  follow_through: 0.6
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 1.2
+  damage:
+    impact: 120
+    puncture: 60
+    slash: 70
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/AxeMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/War
+
+# see notes: melee_calibration

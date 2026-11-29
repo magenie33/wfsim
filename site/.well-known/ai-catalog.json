@@ -1,0 +1,88 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "WFSim",
+    "identifier": "did:web:wfsim.app"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:wfsim.app:mcp:wfsim",
+      "displayName": "WFSim MCP server",
+      "type": "application/mcp-server-card+json",
+      "url": "https://wfsim.app/.well-known/mcp/server-card.json",
+      "representativeQueries": [
+        "best measured build for Soma Prime without a riven",
+        "stats panel for a Warframe weapon build",
+        "find a Warframe weapon by its Chinese name",
+        "save this build to my WFSim account"
+      ]
+    },
+    {
+      "identifier": "urn:air:wfsim.app:a2a:wfsim",
+      "displayName": "WFSim A2A agent",
+      "type": "application/a2a-agent-card+json",
+      "url": "https://wfsim.app/.well-known/agent-card.json",
+      "representativeQueries": [
+        "Warframe weapon leaderboard by benchmark fight",
+        "what does this Warframe build do to its stats",
+        "look up a Warframe weapon"
+      ]
+    },
+    {
+      "identifier": "urn:air:wfsim.app:skill:wfsim-weapon-builds",
+      "displayName": "WFSim weapon builds",
+      "type": "application/agent-skills+md",
+      "url": "https://wfsim.app/.well-known/agent-skills/wfsim-weapon-builds/SKILL.md",
+      "representativeQueries": [
+        "how strong is this Warframe weapon",
+        "quote a WFSim score with its ruler",
+        "link a reader to a build in the calculator"
+      ]
+    },
+    {
+      "identifier": "urn:air:wfsim.app:doc:mechanics",
+      "displayName": "WFSim mechanics reference",
+      "type": "text/markdown",
+      "url": "https://wfsim.app/mechanics.md",
+      "representativeQueries": [
+        "how do Warframe beam weapons calculate ramp-up and first tick",
+        "Warframe beam multishot status DoT scaling",
+        "Torid Incarnon sphere and chain mechanics",
+        "how does Warframe Magnetic break damage work"
+      ]
+    },
+    {
+      "identifier": "urn:air:wfsim.app:doc:mechanics-beam-weapons",
+      "displayName": "Beam Weapons (Continuous) Mechanics & Damage Calculation",
+      "type": "text/markdown",
+      "url": "https://wfsim.app/mechanics/beam-weapons.md",
+      "representativeQueries": [
+        "how do Warframe beam weapons calculate ramp-up and first tick",
+        "Warframe beam multishot status DoT scaling",
+        "Torid Incarnon sphere and chain mechanics"
+      ]
+    },
+    {
+      "identifier": "urn:air:wfsim.app:doc:mechanics-magnetic-electricity",
+      "displayName": "Magnetic & Electricity Status Mechanics & Calculation (incl. Gas)",
+      "type": "text/markdown",
+      "url": "https://wfsim.app/mechanics/magnetic-electricity.md",
+      "representativeQueries": [
+        "how does Warframe Magnetic break damage work",
+        "why do different weapons deal different Magnetic break damage in Warframe",
+        "Warframe Electricity and Gas headshot double dip latest stack rule"
+      ]
+    },
+    {
+      "identifier": "urn:air:wfsim.app:doc:mechanics-extra-hits",
+      "displayName": "Extra Hits & Hidden Physical Panels Mechanics Guide",
+      "type": "text/markdown",
+      "url": "https://wfsim.app/mechanics/extra-hits.md",
+      "representativeQueries": [
+        "how do Warframe Extra Hits calculate Toxic Lash and Xata's Whisper",
+        "why do physical mods behave weirdly with Toxic Lash on projectile weapons",
+        "Warframe Extra Hit faction triple dip and hidden IPS split"
+      ]
+    }
+  ]
+}

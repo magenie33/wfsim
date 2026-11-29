@@ -1,0 +1,28 @@
+id: creeping_bullseye
+name: Creeping Bullseye
+rarity: rare
+polarity: naramon
+base_drain: 4                 # max drain 9 at rank 5
+max_rank: 5
+internal_name: /Lotus/Upgrades/Mods/Pistol/DualStat/CorruptedCritChanceFireRatePistol
+description: "+X% Critical Chance\n-X% Fire Rate"
+
+effects:
+  - kind: crit_chance_bonus
+    UpgradeType: 244
+    OperationType: STACKING_MULTIPLY
+    Value: 0.33333001
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+  - kind: fire_rate_bonus   # corrupted downside
+    UpgradeType: 277
+    OperationType: STACKING_MULTIPLY
+    Value: -0.033330001
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+
+family: pistol_gambit
+incompatible_with: [pistol_gambit, primed_pistol_gambit]
+
+source:
+  url: https://wiki.warframe.com/w/Creeping_Bullseye

@@ -1,0 +1,17 @@
+id: dex_sybaris_marksmans_hand
+name: Marksman's Hand
+weapon: dex_sybaris
+tier: 3
+position_in_tier: 3
+icon: LessRecoil.png
+description: "-60% Weapon Recoil."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "-60% Weapon Recoil"
+  - kind: recoil_reduction
+    value: 0.6
+
+source:
+  url: https://wiki.warframe.com/w/Sybaris_Incarnon_Genesis

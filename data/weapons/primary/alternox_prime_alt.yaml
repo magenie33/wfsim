@@ -1,0 +1,58 @@
+id: alternox_prime_alt
+name: Alternox Prime
+# THE PLANTED CHARGE: contact, burn, and a six-metre explosion.
+inherits: alternox_prime
+form: alt_fire
+transform_group: alternox_prime
+
+introduced: "41"
+
+# see notes: inherited_co_catalog_gives_3
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 60
+  fire_rate: 1.5
+  multishot: 1.0
+  ammo_cost: 6
+  crit_chance: 0.02
+  crit_multiplier: 2.0
+  status_chance: 0.5
+  # AN AoE ATTACK TAKES NO PUNCH THROUGH (MECHANICS §13).
+  punch_through_m: 0.0
+  # see notes: no_range_row_attack_2
+  #
+  #   Alternox (Alternox Prime) | Alt-Fire + AoE | 100% | Multiplies |
+  #   Snapshot | 6.0 m | +480%
+  compression:
+    effectiveness: 1.00
+    stacking: multiplies
+    radius_calculation: snapshot
+  damage: { impact: 7, puncture: 52.5, slash: 10.5 }   # total 70
+  # THE EXPLOSION — rules in MECHANICS §7.
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    radius_m: 6.0
+    falloff_start_m: 0.0
+    falloff_reduction: 0.6
+    crit_chance: 0.02
+    crit_multiplier: 2.0
+    status_chance: 0.5
+    takes_multishot: false
+    takes_blast_radius_mods: true
+    damage: { electricity: 140 }   # total 140
+
+unmodeled:
+- 'The alt-fire''s third attack, a burn in 6 m between the contact hit and the explosion, is not counted: the engine carries one direct hit and one explosion per attack. The number reads low.'
+
+source:
+  url: https://wiki.warframe.com/w/Alternox_Prime
+
+# see notes: primary_calibration

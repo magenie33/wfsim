@@ -1,0 +1,19 @@
+id: braton_vandal_critical_parallel
+name: Critical Parallel
+weapon: braton_vandal
+tier: 4
+position_in_tier: 1
+icon: IncarnonCritChanceCritDamage.png
+description: "Increase Base Critical Chance by +16%. Increase Base Critical Damage Multiplier by +0.4x."
+# see notes: genesis_family_s_braton
+selection: choose_one
+
+effects:
+  # see notes: both_are_base_stat
+  - kind: flat_base_crit_chance
+    value: 0.16
+  - kind: flat_base_crit_multiplier
+    value: 0.4
+
+source:
+  url: https://wiki.warframe.com/w/Braton_Incarnon_Genesis

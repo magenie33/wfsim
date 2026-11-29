@@ -1,0 +1,33 @@
+# see notes: melee_shared_package_actions
+# see notes: stance_grants_capacity
+id: carving_mantis
+name: Carving Mantis
+rarity: rare
+polarity: naramon
+base_drain: 0
+max_rank: 0
+internal_name: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DualSwordCmbThreeMeleeTree
+description: Strong slashes and quick stabs that keeps momentum forward.
+combos:
+  neutral:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DualSwordCmbThreeMeleeTree
+    context: CC_GROUND
+  forward:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DualSwordCmbThreeMeleeTree
+    context: CC_GROUND_BRANCH_A
+  block:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DualSwordCmbThreeMeleeTree
+    context: CC_GROUND_BRANCH_C
+  block_forward:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DualSwordCmbThreeMeleeTree
+    context: CC_GROUND_BRANCH_B
+  heavy:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DualSwordCmbThreeMeleeTree
+    context: CC_GROUND_HEAVY
+  slide:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DualSwordCmbThreeMeleeTree
+    context: CC_SLIDING
+effects:
+- kind: out_of_scope
+source:
+  url: https://wiki.warframe.com/w/Carving_Mantis

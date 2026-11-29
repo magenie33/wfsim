@@ -1,0 +1,19 @@
+id: soma_prime_fatal_affliction
+name: Fatal Affliction
+weapon: soma_prime
+tier: 4
+position_in_tier: 2
+icon: DamagePerActiveStatus(xWhite).png
+description: "+40% Direct Damage per Status Type affecting the target."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # see notes: condition_overload_granted_evolution
+  #
+  # see notes: identical_wording_value_burston
+  - kind: condition_overload
+    value: 0.40
+
+source:
+  url: https://wiki.warframe.com/w/Soma_Incarnon_Genesis

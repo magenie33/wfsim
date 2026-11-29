@@ -1,0 +1,35 @@
+# see notes: melee_shared_package_actions
+id: harmony_block
+name: Harmony
+# see notes: melee_from_the_modules
+inherits: harmony
+form: block
+transform_group: harmony
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0833333333333333
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.2
+  crit_multiplier: 2.2
+  status_chance: 0.36
+  punch_through_m: 0.0
+  range_m: 2.6
+  follow_through: 0.6
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 2.0
+  damage:
+    puncture: 168
+    slash: 72
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/ScytheMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Harmony
+
+# see notes: melee_calibration

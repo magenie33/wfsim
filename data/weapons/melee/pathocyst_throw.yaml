@@ -1,0 +1,72 @@
+# see notes: combo_points_from_multiplier
+# see notes: melee_shared_package_actions
+id: pathocyst_throw
+name: Pathocyst
+# see notes: glaive_throw_from_the_module
+inherits: pathocyst
+form: throw
+transform_group: pathocyst
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: melee_special
+- reason: glaive_throw_tennokai_unmodelled
+- reason: glaive_throw_animosity_unmodelled
+- 'The Maggots a throw drops are not modelled: the page gives no damage and no radius for them.'
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  trigger: melee
+  shot_type: projectile
+  projectile_speed_mps: 30.0
+  fire_rate: 0.667
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.17
+  crit_multiplier: 2.3
+  status_chance: 0.33
+  punch_through_m: 0
+  range_m: 30
+  damage:
+    impact: 49
+    puncture: 43
+    slash: 78
+    viral: 118
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    damage:
+      viral: 786
+    radius_m: 4.9
+    blast_kind: in_flight
+    crit_chance: 0.17
+    crit_multiplier: 2.3
+    status_chance: 0.33
+    falloff_start_m: 0.0
+    falloff_reduction: 0
+    forced_procs:
+    - impact
+    - viral
+    takes_multishot: false
+  thrown_bounce:
+    bounces: 4
+    explosion:
+      damage:
+        viral: 393
+      radius_m: 4.9
+      crit_chance: 0.17
+      crit_multiplier: 2.3
+      status_chance: 0.33
+      falloff_start_m: 0.0
+      falloff_reduction: 0.5
+      takes_multishot: false
+  combo_script:
+  - multiplier: 1.0
+    delay_seconds: 1.0
+    combo_points: 1
+    combo_points_base: 1
+  throw_charge_seconds: 1.2
+  forced_procs: []
+source:
+  url: https://wiki.warframe.com/w/Pathocyst
+
+# see notes: melee_calibration

@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: fang_prime_block_forward
+name: Fang Prime
+# see notes: melee_from_the_modules
+inherits: fang_prime
+form: block_forward
+transform_group: fang_prime
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.26
+  crit_multiplier: 2.6
+  status_chance: 0.26
+  punch_through_m: 0.0
+  range_m: 1.75
+  follow_through: 0.8
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 2.0
+  damage:
+    impact: 26.7
+    puncture: 124.6
+    slash: 26.7
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DualDaggerMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Fang_Prime
+
+# see notes: melee_calibration

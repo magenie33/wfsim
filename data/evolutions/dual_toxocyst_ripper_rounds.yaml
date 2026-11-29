@@ -1,0 +1,23 @@
+id: dual_toxocyst_ripper_rounds
+name: Ripper Rounds
+weapon: dual_toxocyst
+tier: 4
+position_in_tier: 3
+icon: OnKillPunchThrough(xWhite).png   # wiki File: name (Dual_Toxocyst_Incarnon_Genesis)
+description: "On Kill: +3 Punch Through for 7s."
+selection: choose_one
+
+effects:
+  # One stack, refreshed by every kill: the window a kill opens, worth 3 m on
+  # the shot's punch through while it is up. A ricochet does not inherit it
+  # (MECHANICS §Ricochet).
+  # from: "On Kill: +3m Punch Through for 7 seconds"
+  - kind: stacking_buff
+    trigger: kill
+    grants: punch_through
+    per_stack: 3.0
+    max_stacks: 1
+    duration_seconds: 7.0
+
+source:
+  url: https://wiki.warframe.com/w/Dual_Toxocyst_Incarnon_Genesis

@@ -1,0 +1,35 @@
+# see notes: melee_shared_package_actions
+id: sarofang_slide
+name: Sarofang
+# see notes: melee_from_the_modules
+inherits: sarofang
+form: slide
+transform_group: sarofang
+co_behavior: additive_with_base_damage
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.1666666666666667
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.2
+  crit_multiplier: 2.0
+  status_chance: 0.2
+  punch_through_m: 0.0
+  range_m: 2.6
+  follow_through: 1
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.69999999
+  damage:
+    impact: 80
+    puncture: 8
+    slash: 112
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/AxeMeleeTree
+    context: CC_SLIDING
+source:
+  url: https://wiki.warframe.com/w/Sarofang
+
+# see notes: melee_calibration

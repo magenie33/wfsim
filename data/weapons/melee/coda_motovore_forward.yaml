@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: coda_motovore_forward
+name: Coda Motovore
+# see notes: melee_from_the_modules
+inherits: coda_motovore
+form: forward
+transform_group: coda_motovore
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.25
+  crit_multiplier: 2.3
+  status_chance: 0.3
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.4
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.69999999
+  damage:
+    impact: 83.325
+    puncture: 83.325
+    slash: 83.35
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/HammerMeleeTree
+    context: CC_GROUND_BRANCH_A
+source:
+  url: https://wiki.warframe.com/w/Coda_Motovore
+
+# see notes: melee_calibration

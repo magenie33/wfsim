@@ -1,0 +1,72 @@
+# see notes: combo_points_from_multiplier
+# see notes: melee_shared_package_actions
+id: falcor_throw
+name: Falcor
+# see notes: glaive_throw_from_the_module
+inherits: falcor
+form: throw
+transform_group: falcor
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: melee_special
+- reason: glaive_throw_tennokai_unmodelled
+- reason: glaive_throw_animosity_unmodelled
+- The glaive seeks enemies by itself (wiki, Volatile Rebound); here it flies straight and bounces where reflection takes it.
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  trigger: melee
+  shot_type: projectile
+  projectile_speed_mps: 25.0
+  fire_rate: 0.833
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.14
+  crit_multiplier: 1.8
+  status_chance: 0.36
+  punch_through_m: 1
+  range_m: 30
+  damage:
+    electricity: 110
+    impact: 20
+    puncture: 40
+    slash: 80
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    damage:
+      electricity: 690
+    radius_m: 6.0
+    blast_kind: in_flight
+    crit_chance: 0.14
+    crit_multiplier: 1.8
+    status_chance: 0.36
+    falloff_start_m: 0.0
+    falloff_reduction: 0
+    forced_procs:
+    - electricity
+    takes_multishot: false
+  thrown_bounce:
+    bounces: 4
+    explosion:
+      damage:
+        electricity: 345
+      radius_m: 6.0
+      crit_chance: 0.14
+      crit_multiplier: 1.8
+      status_chance: 0.36
+      falloff_start_m: 0.0
+      falloff_reduction: 0.4
+      takes_multishot: false
+  combo_script:
+  - multiplier: 1.0
+    delay_seconds: 1.0
+    combo_points: 1
+    combo_points_base: 1
+  throw_charge_seconds: 1.2
+  forced_procs:
+  - impact
+source:
+  url: https://wiki.warframe.com/w/Falcor
+
+# see notes: melee_calibration

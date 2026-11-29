@@ -1,0 +1,60 @@
+id: prisma_burst_laser
+name: Prisma Burst Laser
+# see notes: sentinel_weapon_own_equipment
+slot: sentinel
+weapon_type: secondary
+class: sentinel_weapon
+form: base
+default_form: true
+
+# PISTOL MODS, not rifle. The Burst Laser family is one of the two exceptions
+# in this class — its page's "Mod Pool" row says Pistol, and DE's own internal
+# name for it ends in `BurstLaserPistol`. Modding it as a rifle would offer a
+# pool it cannot wear and hide the one it can.
+mod_pools: [pistol]
+mastery_rank: 0
+max_rank: 30
+
+accuracy: 100.0
+disposition: 1.2
+polarities: []
+riven_family: Burst Laser
+traits: [prisma, tenno]
+internal_name: /Lotus/Types/Sentinels/SentinelWeapons/PrismaBurstLaserPistol
+weakness_bonus: 0.2
+noise: alarming
+magazine: 15
+reload_seconds: 0.01
+# see notes: sentinel_weapons_draw_from
+
+# see notes: no_condition_overload_row
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: burst
+  # FOUR, between the ordinary's three and the Prime's five.
+  burst:
+    count: 4
+    delay_seconds: 0.3
+  shot_type: projectile
+  fire_rate: 1.5
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.18
+  crit_multiplier: 2.15
+  status_chance: 0.10
+  punch_through_m: 0.0
+  projectile_speed_mps: 40
+  damage: { impact: 2.2, puncture: 18.7, slash: 1.1 }   # 22 total
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 0.0
+      hip_max_deg: 0.0
+
+source:
+  url: https://wiki.warframe.com/w/Prisma_Burst_Laser
+  # see notes: every_stat_wiki_page

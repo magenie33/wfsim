@@ -1,0 +1,26 @@
+id: strun_prime_blazing_barrel
+name: Blazing Barrel
+weapon: strun_prime
+tier: 2
+position_in_tier: 2
+icon: MultishotIncreasesOnEachShotResetsOnReload.png
+description: "Increase Base Damage by +2. On Firing: +0.05 Base Multishot. Stacks up to 5x."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Damage by +2"
+  - kind: flat_base_damage
+    value: 2.0
+  # see notes: blazing_barrel_two_clauses
+  #
+  # see notes: 0_05_base_multishot
+  #
+  # see notes: no_duration_card_states
+  - kind: stacking_multishot_on_firing
+    base: true
+    per_stack: 0.05
+    max_stacks: 5
+
+source:
+  url: https://wiki.warframe.com/w/Strun_Incarnon_Genesis

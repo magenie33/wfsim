@@ -1,0 +1,66 @@
+# see notes: melee_shared_package_actions
+id: syam
+name: Syam
+slot: melee
+weapon_type: melee
+class: nikana
+form: neutral
+default_form: true
+transform_group: syam
+mod_pools:
+- melee
+- nikana
+mastery_rank: 0
+max_rank: 30
+accuracy: null
+disposition: 1.2
+polarities:
+- madurai
+- madurai
+stance_polarity: madurai
+introduced: Update 33
+internal_name: /Lotus/Weapons/Tenno/Melee/Swords/DaxDuviriKatana/DaxDuviriKatanaWeapon
+weakness_bonus: 0.0
+traits:
+- duviri
+ammo_max: null
+combo_duration_seconds: 5.0
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: special_heavy_profile_limits
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.22
+  crit_multiplier: 2.0
+  status_chance: 0.34
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.7
+  damage:
+    impact: 54
+    puncture: 108
+    slash: 108
+  slam:
+    damage:
+      impact: 270
+    radius_m: 6.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DuviriKatanaWarframeMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Syam
+
+# see notes: melee_calibration

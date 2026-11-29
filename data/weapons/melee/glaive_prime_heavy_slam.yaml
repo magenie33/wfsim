@@ -1,0 +1,47 @@
+# see notes: combo_points_from_multiplier
+# see notes: melee_shared_package_actions
+id: glaive_prime_heavy_slam
+name: Glaive Prime
+# see notes: melee_from_the_modules
+inherits: glaive_prime
+form: heavy_slam
+transform_group: glaive_prime
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.25
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.22
+  crit_multiplier: 2.0
+  status_chance: 0.3
+  punch_through_m: 0.0
+  range_m: 1.25
+  spends_combo: true
+  damage:
+    impact: 0.0
+  radial:
+    damage:
+      blast: 492
+    radius_m: 6.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.3
+    forced_procs: []
+    takes_multishot: false
+  combo_script:
+  - multiplier: 1.0
+    delay_seconds: 2.0
+    forced_procs:
+    - lifted
+    combo_points: 0
+    combo_points_base: 0
+  throw_charge_seconds: 1.2
+source:
+  url: https://wiki.warframe.com/w/Glaive_Prime
+
+# see notes: melee_calibration

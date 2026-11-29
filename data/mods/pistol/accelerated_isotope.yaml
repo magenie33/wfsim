@@ -1,0 +1,25 @@
+id: accelerated_isotope
+name: Accelerated Isotope
+rarity: rare
+polarity: madurai
+base_drain: 4                 # max drain 7 at rank 3
+max_rank: 3
+internal_name: /Lotus/Upgrades/Mods/Pistol/DualStat/RadiationFireratePistolMod
+description: "+X% Radiation\n+X% Fire Rate"
+
+# COMBINED-element mod like Magnetic Might: its Radiation adds directly,
+# outside the primary hierarchy (MECHANICS #3 rule 7).
+effects:
+  - kind: elemental_damage_bonus
+    element: radiation
+    rank0: 0.15
+    rankMax: 0.6
+  - kind: fire_rate_bonus
+    UpgradeType: 277
+    OperationType: STACKING_MULTIPLY
+    Value: 0.1
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+
+source:
+  url: https://wiki.warframe.com/w/Accelerated_Isotope

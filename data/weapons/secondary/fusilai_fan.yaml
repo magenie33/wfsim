@@ -1,0 +1,40 @@
+id: fusilai_fan
+name: Fusilai
+# THE FAN: three knives for three rounds, at a much lower crit and status chance
+# each, in a very wide spread.
+inherits: fusilai
+form: semi_auto
+transform_group: fusilai
+
+introduced: "22"
+
+# see notes: inherited_co_catalog_gives
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 50
+  fire_rate: 1.5
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": true}
+  multishot: 3.0
+  ammo_cost: 3
+  crit_chance: 0.03
+  crit_multiplier: 1.5
+  status_chance: 0.123333333333333
+  punch_through_m: 0.0
+  # see notes: no_range_row_attack
+  damage: { puncture: 30.8, slash: 46.2 }   # 77 a pellet, 231 a shot
+
+unmodeled:
+  - "The fan has a 'very wide spread' (wiki) but the module gives a cone of zero; the module's figure is used, so every knife lands on the reticle here."
+
+source:
+  url: https://wiki.warframe.com/w/Fusilai
+
+# see notes: secondary_calibration

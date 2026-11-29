@@ -1,0 +1,66 @@
+id: aksondol
+name: Aksondol
+slot: secondary
+weapon_type: secondary
+class: dual_pistols
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]         # no CompatibilityTags: a plain hitscan sidearm
+mastery_rank: 14
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_uncrosschecked
+accuracy: 23.5
+disposition: 1.2
+polarities: [vazarin]
+exilus_polarity: naramon
+# NO `riven_family`. It is DE's own `compatibility` string and the only
+# place we can read it is a week of trades — where a weapon this new does
+# not appear, because nobody has traded one. Writing the display name here
+# would be a guess that reads exactly like a checked fact.
+traits: [tenno]
+introduced: "44.0"
+internal_name: /Lotus/Weapons/Tenno/Pistols/DuelistPistols/DuelistPistols
+weakness_bonus: 0.5
+noise: alarming
+ammo_type: secondary
+ammo_max: 210
+ammo_pickup: 60
+magazine: 8
+reload_seconds: 2.6
+
+# see notes: condition_overload_no_row_6
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # M128: reload-start timing; radius/count/scaling from the weapon page.
+  reload_cold_radius_per_round_m: 1.0
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.5
+    max_deg: 7.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.5
+      hip_max_deg: 13.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 110
+  fire_rate: 4
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.24
+  crit_multiplier: 2.6
+  status_chance: 0.22
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage_2
+  range_m: 300.0
+  damage: { puncture: 70, cold: 70 }   # total 140
+
+source:
+  url: https://wiki.warframe.com/w/Aksondol
+
+# see notes: secondary_calibration

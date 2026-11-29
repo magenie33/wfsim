@@ -1,0 +1,75 @@
+id: helstrum
+name: Helstrum
+# see notes: robotic_companion_weapon_moa
+slot: sentinel
+weapon_type: primary
+class: sentinel_weapon
+form: base
+default_form: true
+
+# see notes: rifle_mods_quoted_rather
+mod_pools: [primary, rifle]
+mastery_rank: 0
+max_rank: 30
+
+accuracy: 100.0
+disposition: 1.2
+polarities: [madurai]
+riven_family: Helstrum
+internal_name: /Lotus/Types/Friendly/Pets/MoaPets/MoaPetComponents/SwarmerWeapon
+weakness_bonus: 0.2
+traits: [corpus]
+noise: alarming
+magazine: 80
+reload_seconds: 2.0
+# An infinite reserve, like every other companion weapon — no `ammo_max`.
+
+# No Condition Overload row, so the ordinary class (absence means ORDINARY).
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # FOUR HOMING MISSILES a pull, and the burst is what the weapon IS — its
+  # listed 0.25/s is pulls, so the rate below is understated by four without
+  # the block beside it.
+  trigger: burst
+  burst:
+    count: 4
+    delay_seconds: 0.1
+  shot_type: projectile
+  projectile_speed_mps: 10
+  fire_rate: 0.25
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.05
+  crit_multiplier: 1.5
+  status_chance: 0.30
+  punch_through_m: 0.0
+  # The missile's own hit is almost nothing; the explosion is the weapon.
+  damage: { impact: 4.95, puncture: 4.05 }   # 9 total
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    damage: { impact: 6.0, heat: 24.0 }      # 30 at the centre
+    radius_m: 3.0
+    falloff_start_m: 0.0
+    # THE PAGE PRINTS NO FALLOFF for this explosion, so none is invented — 0.0
+    # is "no reduction stated" and not a measurement. Against one target at the
+    # centre it is the same number either way.
+    falloff_reduction: 0.0
+    crit_chance: 0.05
+    crit_multiplier: 1.5
+    status_chance: 0.30
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+    sampling:
+      horizontal_ratio: 0.800000011920929
+      uniform: false
+      hip_min_deg: 0.0
+      hip_max_deg: 0.0
+unmodeled:
+- The missiles home, which is not modelled; with one target at zero distance, homing and straight missiles land the same.
+- The explosion's falloff is not published, so it is not modelled; the target stands at the centre and takes the full 30.
+
+source:
+  url: https://wiki.warframe.com/w/Helstrum

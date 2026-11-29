@@ -1,0 +1,66 @@
+# see notes: melee_shared_package_actions
+id: redeemer
+name: Redeemer
+slot: melee
+weapon_type: melee
+class: gunblade
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: redeemer
+mod_pools: [melee, gunblade]
+mastery_rank: 4
+max_rank: 30
+
+accuracy: ~
+riven_family: Redeemer
+disposition: 1.2
+polarities: []
+stance_polarity: madurai
+introduced: "Update 15.5"
+internal_name: /Lotus/Weapons/Tenno/Melee/Gunblade/TnoGunblade
+weakness_bonus: 0.0
+traits: [tenno]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+unmodeled:
+- reason: gunblade_light_shots_unmodelled
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.8333333333333334
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.1
+  crit_multiplier: 1.8
+  status_chance: 0.22
+  punch_through_m: 0.0
+  range_m: 2.0
+  follow_through: 0.5
+  damage:
+    impact: 18
+    puncture: 36
+    slash: 126
+  slam:
+    damage:
+      impact: 180
+    radius_m: 5.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script: []
+source:
+  url: https://wiki.warframe.com/w/Redeemer
+
+# see notes: melee_calibration

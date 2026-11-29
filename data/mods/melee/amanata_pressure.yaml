@@ -1,0 +1,25 @@
+id: amanata_pressure
+name: Amanata Pressure
+rarity: rare
+polarity: madurai
+base_drain: 6
+max_rank: 5
+internal_name: /Lotus/Weapons/Tenno/Melee/Polearms/Naginata/ShrineMaidenNaginataAugment
+exclusive_to:
+- amanata
+- amanata_block
+- amanata_block_forward
+- amanata_forward
+- amanata_heavy_slam
+- amanata_slide
+description: "When Combo Multiplier reaches 8x, Heavy attacks apply a random Status Effect to enemies hit.\n+X% Melee Damage"
+# The combo-gated random proc needs a heavy-hit trigger; ordinary melee damage applies at every combo.
+effects:
+- kind: unmodelled
+  clause: random status application on heavy hits at an 8x combo multiplier
+- kind: base_damage_bonus
+  rank0: 0.55
+  rankMax: 3.3
+source:
+  url: "https://wiki.warframe.com/w/Amanata_Pressure"
+family: pressure_point

@@ -1,0 +1,20 @@
+id: dual_toxocyst_neurotoxin
+name: Neurotoxin
+weapon: dual_toxocyst
+tier: 4
+position_in_tier: 2
+icon: AdditionalViralDamageInFrenziedState(xWhite).png   # wiki File: name (Dual_Toxocyst_Incarnon_Genesis)
+description: "On Headshot: +70% Toxin for 3s."
+selection: choose_one
+
+effects:
+  # Frenzy's trigger (a headshot) and Frenzy's window (3 s), so it is one more
+  # element in Frenzy's own injection: +70% of ModifiedBase, at the end of the
+  # mod order beside Frenzy's +100%. MEASUREMENTS M111: unmodded, Fevered
+  # Frenzy, both up — a body shot reads 336, and Frenzy alone would be 250.
+  - kind: frenzy_injected_element
+    element: toxin
+    amount: 0.70
+
+source:
+  url: https://wiki.warframe.com/w/Dual_Toxocyst_Incarnon_Genesis

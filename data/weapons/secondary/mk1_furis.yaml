@@ -1,0 +1,92 @@
+id: mk1_furis
+name: MK1-Furis
+slot: secondary
+weapon_type: secondary
+class: pistol
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+# TWO WEAPONS MODEL: this entry is form #1 and mk1_furis_incarnon is form #2. The
+# link has to be declared HERE as well as there — `incarnon_id` reads
+# `transforms_to` off the BASE entry, so an Incarnon form that only points
+# backwards registers as a form, reports `has_cycle`, and then never runs: the
+# fight resolves `run_cycle` to false and fires this form for the whole
+# engagement, silently.
+transform_group: mk1_furis
+transforms_to: mk1_furis_incarnon
+
+mod_pools: [pistol]
+grip_type: PISTOL
+mastery_rank: 0             # a starter-tier weapon: the module says Mastery 0
+max_rank: 30
+
+# Weapon-level metadata: wiki `Module:Weapons/data/secondary` (attacks[0]
+# Damage Impact 1.95 / Puncture 9.1 / Slash 1.95).
+accuracy: 22.22              # identical to the Furis: the MK1 is not less
+                             # accurate, it is weaker.
+disposition: 1.2
+polarities: [naramon]
+exilus_polarity: naramon     # NOT the Furis's Madurai — the one metadata field
+                             # where the two variants genuinely differ.
+riven_family: Furis          # module `Family` — SHARED with the Furis, so one
+                             # riven fits both.
+traits: [tenno, incarnon]
+introduced: "14.0"           # Update 14.0 — the MK1 line arrived
+                             # long after the weapon it downgrades.
+internal_name: /Lotus/Weapons/MK1Series/MK1Furis
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: secondary
+ammo_max: 210
+ammo_pickup: 40
+magazine: 35
+reload_seconds: 1.4
+
+# CONDITION OVERLOAD: no row of its own in the wiki's catalog, and the Furis
+# row that does exist is the INCARNON FORM's — a different attack on a
+# different entry. Absence means normal: the ordinary Additive class at the
+# full base. (The MK1 can take the Furis Incarnon Genesis too, so a future
+# MK1-Furis Incarnon entry would need its own reading of that row rather than
+# this one.)
+co_behavior: additive_with_base_damage
+
+# WHAT THE MK1 ACTUALLY COSTS, since "weaker" is three separate cuts and only
+# one of them is the damage:
+#   damage   20 -> 13     (-35%)
+#   fire rate 10 -> 8.33  (-17%)
+#   status   12% -> 1%    (-92%)
+# Magazine, reserve, reload, accuracy and crit are IDENTICAL. So the status
+# chance is the real gulf: at 1% this weapon cannot run a status build at all,
+# which is what makes it a different weapon rather than a smaller one.
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 1.0
+    max_deg: 8.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 7.0
+      hip_max_deg: 18.0
+  trigger: auto
+  shot_type: hit_scan
+  fire_rate: 8.33333333333333
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.05
+  crit_multiplier: 2.0
+  status_chance: 0.01
+  punch_through_m: 0.0
+  # The same 15/70/15 split as the Furis, scaled down — primarily Puncture.
+  # A WALL, NOT A RAMP: full damage to the end of it and nothing past.
+  # wiki: "Range: 300.0 m", Hit-Scan (the Incarnon form is 16 m and is its own entry)
+  range_m: 300.0
+  damage: { impact: 1.95, puncture: 9.1, slash: 1.95 }
+
+# NOT BUILT YET, and the same two as the Furis: the Incarnon Genesis (which
+# covers this weapon as well) and Winds of Purity, whose `exclusive_to:` names
+# both entries. See data/weapons/secondary/furis.yaml for what each would take.
+
+source:
+  url: https://wiki.warframe.com/w/MK1-Furis
+
+# see notes: secondary_calibration

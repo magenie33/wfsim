@@ -1,0 +1,66 @@
+id: soma_prime_incarnon
+name: Soma Prime (Incarnon Form)
+slot: primary
+weapon_type: primary
+class: rifle
+form: incarnon
+
+transform_group: soma_prime
+transforms_from: soma_prime
+
+# see notes: bulk_intake_stats_are
+
+gauge_form:
+  gauge:
+    charge_on: weakpoint_hits
+    charges_to_fill: 20
+    rounds_per_charge: 10
+    max_rounds: 200
+  transmute:
+    activation: alt_fire
+    animation_seconds: reload_speed
+    auto_transmute_out: on_incarnon_ammo_empty
+  incarnon_magazine:
+    resource: incarnon_charges
+    unaffected_by_mods: true
+    unaffected_by_ammo_efficiency: true
+  # see notes: incarnon_package_transition_time
+  transmute_in_seconds: 1.4
+  transmute_out_seconds: 0.6
+
+pseudo_reload:
+  magazine: 200
+
+# see notes: no_co_catalog_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 2.0
+    max_deg: 5.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 8.0
+      hip_max_deg: 11.0
+  trigger: auto
+  shot_type: hit_scan
+  fire_rate: 7
+  multishot: 8.0
+  ammo_cost: 1                  # of the 200-round charge pool
+  crit_chance: 0.1
+  crit_multiplier: 3.4
+  status_chance: 0.03
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage_4
+  range_m: 300.0
+  damage: { impact: 1.08, slash: 11.88, puncture: 5.04 }   # total 18.0
+
+# incarnon_evolutions: see data/weapons/primary/soma_prime.yaml (shared group)
+
+source:
+  url: https://wiki.warframe.com/w/Soma_Incarnon_Genesis
+  # wiki module `Attacks[].AttackName`: "Incarnon Form"
+
+# see notes: primary_calibration

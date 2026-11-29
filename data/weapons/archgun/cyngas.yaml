@@ -1,0 +1,95 @@
+id: cyngas
+name: Cyngas
+# see notes: arch_gun_own_equipment
+slot: archgun
+weapon_type: archgun
+class: archgun
+form: base
+default_form: true
+
+# see notes: two_columns_fields_below
+#
+#   |            | damage | reload | Ammo Max | shot type        |
+#   | Atmosphere |    240 | 1.20 s |      480 | hit-scan         |
+#   | Archwing   |    120 | 1.25 s |        0 | projectile       |
+#
+# The TOTAL doubles and the SPLIT does not. Archwing is 39.6/39.6/40.8 for
+# 120; the ground column is an exactly even 80/80/80 for 240, so Slash goes
+# x1.961 while the other two go x2.020. A single multiplier cannot express
+# this weapon at all, which is why neither column is derived.
+#
+# THE TRIGGER ALSO CHANGES: "Despite having an Auto Burst trigger in Archwing
+# mode, in Atmosphere mode the weapon switches to a regular Burst-fire
+# trigger" (wiki). The entry carries the ground one.
+#
+deployment: atmosphere
+deployments:
+  archwing:
+    reload_seconds: 1.25
+    no_resupply: false      # a regenerating magazine, so no reserve to dry
+    # see notes: other_tab_transcribed_rather
+    damage: { impact: 39.6, puncture: 39.6, slash: 40.8 }   # 120 total
+    shot_type: projectile
+    projectile_speed_mps: 220.0
+    falloff:
+      start_m: 1500.0
+      end_m: 3000.0
+      reduction: 0.8
+mod_pools: [archgun]
+mastery_rank: 4
+max_rank: 30
+
+accuracy: 25.0
+disposition: 1.2
+polarities: []
+riven_family: Cyngas
+internal_name: /Lotus/Weapons/Tenno/Archwing/Primary/ArchBurstGun/ArchBurstGun
+weakness_bonus: 0.5
+traits: [tenno]
+noise: alarming
+magazine: 30
+# The Atmosphere column. Archwing reloads in 1.25 s instead.
+reload_seconds: 1.2
+
+ammo_type: archgun
+ammo_max: 480
+# A GROUND ARCH-GUN CANNOT BE RESUPPLIED — "once all of an Archgun's ammunition
+# is used up, the weapon is removed and can only be called down again after a
+# 5-minute cooldown period" (wiki Arch-Gun). 30 in the magazine and
+# 480 behind it is the whole engagement.
+no_resupply: true
+
+# No Condition Overload row, so the ordinary class (absence means ORDINARY).
+co_behavior: additive_with_base_damage
+
+attack:
+  # Cone half-angle from the reticle, degrees — wiki
+  # Module:Weapons/data (MinSpread/MaxSpread on this attack).
+  # THE ATMOSPHERE ROW, which is the column this arena is in. This read the
+  # ARCHWING one (0/8) until 2026-08-21 — the same two-column trap
+  # docs/DATA_SOURCES.md names for Arch-Guns: SPREAD is the field that
+  # decides how much of a shot lands. The module has
+  # BOTH rows ('<Name>' and '<Name> (Atmosphere)') and this tool now reads
+  # the ground one.
+  spread:
+    min_deg: 0.0
+    max_deg: 6.0
+  trigger: burst
+  burst:
+    count: 3
+    delay_seconds: 0.06
+  shot_type: hit_scan
+  fire_rate: 6.67
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.20
+  crit_multiplier: 2.2
+  status_chance: 0.30
+  punch_through_m: 1.5
+  # see notes: wall_ramp_full_damage_6
+  range_m: 300.0
+  damage: { impact: 80.0, puncture: 80.0, slash: 80.0 }   # 240 total
+
+source:
+  url: https://wiki.warframe.com/w/Cyngas
+  # see notes: every_stat_wiki_page_2

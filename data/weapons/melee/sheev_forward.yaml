@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: sheev_forward
+name: Sheev
+# see notes: melee_from_the_modules
+inherits: sheev
+form: forward
+transform_group: sheev
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.6666666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.13
+  crit_multiplier: 2.1
+  status_chance: 0.25
+  punch_through_m: 0.0
+  range_m: 1.7
+  follow_through: 0.9
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 2.0
+  damage:
+    impact: 13.5
+    puncture: 13.5
+    slash: 243
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DaggerMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Sheev
+
+# see notes: melee_calibration

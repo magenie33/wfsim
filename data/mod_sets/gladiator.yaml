@@ -1,0 +1,20 @@
+id: gladiator
+name: Gladiator
+# THE SET BONUS READS THE MELEE COMBO COUNTER: "+X% Critical Chance for Melee
+# Weapons per Combo Multiplier" — 10% per equipped piece, 60% with all six.
+# It is Blood Rush's own bracket and its own scaling, bought with set pieces
+# instead of a mod slot.
+#
+# One piece grants 10%; the linked Warframe's Aegis, Finesse and Resolve
+# count with the three weapon cards, up to 60% per combo step.
+#
+# IT PAYS ALMOST NOTHING IN A HEAVY MODE, and that is the counter's doing rather
+# than the set's: the swing that reads the multiplier is the swing that empties
+# it, exactly as it is for Blood Rush.
+members: 6
+bonus:
+  kind: crit_chance_per_combo
+  per_mod: 0.10
+
+source:
+  url: https://wiki.warframe.com/w/Gladiator_Set

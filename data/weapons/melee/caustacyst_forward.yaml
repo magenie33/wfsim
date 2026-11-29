@@ -1,0 +1,37 @@
+# see notes: melee_shared_package_actions
+id: caustacyst_forward
+name: Caustacyst
+# see notes: melee_from_the_modules
+inherits: caustacyst
+form: forward
+transform_group: caustacyst
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: melee_attack_unmodelled
+  attacks: Corrosive Pool
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.09
+  crit_multiplier: 2.0
+  status_chance: 0.37
+  punch_through_m: 0.0
+  range_m: 2.9
+  follow_through: 0.6
+  damage:
+    impact: 17
+    puncture: 71
+    slash: 69
+    corrosive: 103
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/ScytheMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Caustacyst
+
+# see notes: melee_calibration

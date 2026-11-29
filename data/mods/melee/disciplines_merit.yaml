@@ -1,0 +1,26 @@
+id: disciplines_merit
+name: Discipline's Merit
+rarity: rare
+polarity: naramon
+base_drain: 4
+max_rank: 3
+internal_name: /Lotus/Upgrades/EmpoweredHeavyMelee/CertainStrike
+description: "Enables Tennokai. Opportunities occur every <LOWER_IS_BETTER>X melee hits instead of at random."
+# see notes: de_s_own_incompatibility
+excludes_weapon: [power_weapon_lite, no_heavy_attack]
+exilus: true
+
+# Rank 0: Enables Tennokai. Opportunities occur every <LOWER_IS_BETTER>7 melee hits instead of at random.
+effects:
+  # A CADENCE IN PLACE OF THE ROLL. `Opportunities occur every 4 melee hits
+  # instead of at random`, which is what makes a light build able to PLAN
+  # around the window rather than wait for it.
+  - kind: tennokai
+    # RANK 0 from DE's card per rank; linear to the max-rank value below.
+    every_n_hits_rank0: 7
+    every_n_hits: 4
+
+family: tennokai
+
+source:
+  url: https://wiki.warframe.com/w/Discipline%27s_Merit

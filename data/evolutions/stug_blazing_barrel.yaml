@@ -1,0 +1,25 @@
+id: stug_blazing_barrel
+name: Blazing Barrel
+weapon: stug
+tier: 2
+position_in_tier: 1
+icon: GainMultishotOnFireResetOnReload(xWhite).png
+description: "Increase Base Damage by +175. On Firing: +5% Multishot. Stacks up to 10x."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Damage by +175"
+  - kind: flat_base_damage
+    value: 175.0
+  # M126: no timer; reload and either Incarnon transform clear the pile.
+  - kind: stacking_buff
+    trigger: firing
+    grants: multishot
+    per_stack: 0.05
+    max_stacks: 10
+    decay: per_stack_expiry
+    cleared_by: magazine_refilled
+
+source:
+  url: https://wiki.warframe.com/w/Stug_Incarnon_Genesis

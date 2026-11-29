@@ -1,0 +1,20 @@
+id: primed_expel_grineer
+name: Primed Expel Grineer
+rarity: legendary
+polarity: madurai
+base_drain: 4                 # max drain 14 at rank 10
+max_rank: 10
+internal_name: /Lotus/Upgrades/Mods/Pistol/Expert/WeaponPistolFactionDamageGrineerExpert
+description: "xX Damage to Grineer"
+
+effects:
+  - kind: faction_damage_bonus
+    faction: grineer
+    rank0: 0.05
+    rankMax: 0.55
+
+family: expel_grineer
+incompatible_with: [expel_grineer]
+
+source:
+  url: https://wiki.warframe.com/w/Primed_Expel_Grineer

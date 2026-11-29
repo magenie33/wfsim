@@ -1,0 +1,100 @@
+id: crewman
+name: Crewman
+# Portrait, hosted on the WIKI — same arrangement as every other enemy here
+# (enemies are not in DE's Public Export at all), pulled through
+# Special:FilePath by scripts/fetch_images.py.
+image: CrewmanNormal.png
+# THE FIRST TARGET IN THIS ROSTER WITH A SHIELD, and that is why it is here.
+#
+# All three units that came before it — Thrax Centurion, Corrupted Heavy Gunner,
+# Demolisher Devourer — carry `shield: 0`, so every ruler, every golden test and
+# every board row has been fought against a body with no shields. The entire
+# Corpus half of the mitigation model was unreachable, and it was WRONG: the
+# enemy shield gate reached the engine as a 0.1 s window and nothing else, so a
+# hit that broke a shield had its whole excess thrown away and health took
+# nothing.
+#
+# The plainest Corpus unit there is: no armour, no overguard, no boss mechanic,
+# no attenuation. Everything that happens to a shot fired at it is the shield.
+faction: corpus
+# Corpus, and here the two faction systems agree — no FactionDamageOverride on
+# this unit, so Bane of Corpus and the vulnerability column read the same key
+# (MECHANICS.md §8).
+scaling_faction: corpus            # level-scaling curves (MECHANICS.md §8)
+# Wiki Eximus/Compatibilities lists "Crewman" among the Corpus base units.
+can_be_eximus: true
+# Not in the Parazon §Mercy list, which names heavy units — a Crewman is not
+# one, so there is no Mercy window and Impact (Stagger) stacks'
+# parazon_mercy_threshold modifier does nothing on it.
+mercy_eligible: false
+type: light_ranged
+weapons: [dera]
+planets: [venus, jupiter, neptune, pluto]
+tilesets: [corpus_ship]
+
+# Base stats at base_level (scale per docs/MECHANICS.md §8 level-scaling;
+# corpus faction curves). base_level is 1, so a level 1 Crewman IS these
+# numbers — which is what makes it the right target to measure against.
+stats:
+  base_level: 1
+  health: 90
+  shield: 120
+  armor: 0
+  overguard: 0
+  affinity: 50
+
+# Module Multis: "Head: 3.0x". NO CRITICAL HEADSHOT: Enemy Body Parts lists the
+# Crewman as "Head (3x)*", where * is "No critical headshot bonus", and says the
+# flag "excludes the heads of all Corpus humanoids". The unit's own page is
+# silent on it.
+
+hit_proxies:
+  - {"weakness": 1.0, "damage_multiplier": 2.0}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+  - {"weakness": 0.05}
+
+body_parts:
+  - name: body
+    multiplier: 1.0
+    is_head: false
+    crit_bonus: false
+  - name: head
+    multiplier: 3.0
+    is_head: true
+    crit_bonus: false
+
+unmodeled:
+  # THE HELMET, and it is the reason a headshot measurement on this unit does
+  # not reproduce. A Crewman wears one, it is its own
+  # destructible hitbox, and while it is on it takes MORE than the head under
+  # it; destroy it and headshots read the ordinary `Head: 3.0x`. This sim has
+  # one head per body and no way for a part to be destroyed and reveal another,
+  # so it aims at the bare head from the first shot — which is the ANSWER a
+  # player gets after the helmet is off, and not the one they get before.
+  #
+  # An unmodded Laetum measured 860 on the helmet against the 480 this sim
+  # computes for the head, i.e. the helmet reads about 6x where the head reads
+  # 3x (MEASUREMENTS M61).
+  - "Its helmet is not modelled: in game it is a separate destructible hitbox that takes more damage than the head beneath. Here every headshot lands on the bare head."
+
+source:
+  url: https://wiki.warframe.com/w/Module:Enemies/data/corpus
+  # note: >-
+  # Stats and Multis from the wiki's structured Lua enemy data module, entry
+  # /Lotus/Types/Enemies/Corpus/Spaceman/AIWeek/RifleSpacemanAgent: BaseLevel 1,
+  # Health 90, Shield 120, Affinity 50, Multis "Head: 3.0x". A level 1
+  # Crewman's Simulacrum reading is 120 shield / 90 health, to the digit, and
+  # the measurement this unit exists to reproduce (M61) only resolves at a
+  # shield of exactly 120: the health leak fits `0.05 x (damage - 120)` on
+  # four shots.
+  #
+  # Health/Armor/Shield classes do not exist post-U36 — resistances are
+  # faction-wide (see data/factions/damage_modifiers.yaml), which is also why
+  # this unit's shield and health read the same damage column.

@@ -1,0 +1,78 @@
+id: exergis
+name: Exergis
+slot: primary
+weapon_type: primary
+# ONE SHELL IN THE CHAMBER AND 1620 DAMAGE IN IT — three pellets of 540 across
+# four damage types, one of them Radiation, and then a reload. Every pellet
+# crosses every body on its line.
+class: shotgun
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [primary, shotgun]
+mastery_rank: 8
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 15.4
+disposition: 1.2
+polarities: [vazarin]
+exilus_polarity: madurai
+riven_family: Exergis
+traits: [corpus]
+introduced: "24.2"
+internal_name: /Lotus/Weapons/Corpus/LongGuns/CrpShapeBlast/CrpShapeBlastShotgun
+weakness_bonus: 0.0
+noise: alarming
+ammo_type: primary
+ammo_max: 47
+ammo_pickup: 15
+magazine: 1
+reload_seconds: 1.6
+
+# see notes: condition_overload_catalog_names
+#
+#   Exergis | Normal Attack | Projectile | 1620 | 1620 | 100% |
+#   Multiplying
+#
+# see notes: entry_read_adding_at
+co_behavior: independent
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 5.0
+    max_deg: 8.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 5.0
+      hip_max_deg: 8.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 100
+  fire_rate: 3.33333333333333
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": true}
+  # "Innate multishot of 3 pellets", 540 apiece.
+  multishot: 3.0
+  ammo_cost: 1
+  crit_chance: 0.08
+  crit_multiplier: 1.4
+  status_chance: 0.36
+  # "Innate Infinite Body Punch Through, and 0.5 meter punch through for
+  # surfaces" (wiki Exergis), and the Punch Through page lists it in both
+  # classes. The module's PunchThrough 0.5 is the SURFACE half, which this
+  # arena has nothing to spend on. see notes: infinite_body_punch_through
+  punch_through_m: 0.5
+  infinite_body_punch_through: true
+  # see notes: no_range_row_attack_3
+  falloff:
+    start_m: 30.0
+    end_m: 60.0
+    reduction: 0.507407407407
+  damage: { impact: 20, puncture: 120, radiation: 140, slash: 260 }   # 540 a pellet, 1620 a shot
+
+source:
+  url: https://wiki.warframe.com/w/Exergis
+
+# see notes: primary_calibration

@@ -1,0 +1,78 @@
+id: alternox_prime
+name: Alternox Prime
+slot: primary
+weapon_type: primary
+# THE ALTERNOX AT A 42-ROUND MAGAZINE and more of everything.
+class: rifle
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+transform_group: alternox_prime
+mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags PROJECTILE, ASSAULT_AMMO, AOE
+compatibility_tags: [aoe]
+mastery_rank: 13
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 18.2
+disposition: 1.2
+polarities: [madurai]
+exilus_polarity: madurai
+riven_family: Alternox
+traits: [tenno, prime]
+introduced: "41"
+internal_name: /Lotus/Weapons/Tenno/LongGuns/PrimeAlternox/PrimeAlternoxWeapon
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 540
+ammo_pickup: 40
+magazine: 42
+reload_seconds: 1.8
+
+# see notes: condition_overload_catalog_names
+#
+#   Alternox Prime | Normal Attack | Projectile | 75 | 75 | 100% |
+#   Multiplying
+#
+# see notes: entry_read_adding_at
+co_behavior: independent
+
+# see notes: head_worth_1x_attack
+headshot_multiplier: 1.0
+
+attack:
+  extra_hit_reads: { impact: 0.75, slash: 0.1, puncture: 0.15 }   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 3.0
+    max_deg: 8.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 4.0
+      hip_max_deg: 10.0
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 60
+  fire_rate: 5.33333333333333
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.2
+  crit_multiplier: 2.2
+  status_chance: 0.4
+  # "Primary fire: Innate Infinite Body Punch Through" (wiki Alternox Prime).
+  # see notes: infinite_body_punch_through
+  punch_through_m: 0.0
+  infinite_body_punch_through: true
+  # see notes: no_range_row_attack
+  damage: { electricity: 75 }   # total 75
+
+bespoke:
+  signature:
+    warframes: [gyre, gyre_prime]
+    multishot_bonus: 0.20
+
+source:
+  url: https://wiki.warframe.com/w/Alternox_Prime
+
+# see notes: primary_calibration

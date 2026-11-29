@@ -1,0 +1,21 @@
+id: phenmor_swift_deliverance
+name: Swift Deliverance
+weapon: phenmor
+tier: 2
+position_in_tier: 3
+icon: EvolutionProjectileSpeed.png
+description: "+80% Projectile Speed"
+# see notes: natural_incarnon_phenmor_carries
+selection: choose_one
+
+effects:
+  # Projectile speed BUYS RANGE on a weapon whose reach is a lifetime rather
+  # than a stat (wiki Range), but this arena is single-target at a fixed
+  # engagement and models neither travel time nor range. The number reaches the
+  # panel through the indirect bucket the mods use, so it is stated rather than
+  # silently dropped.
+  - kind: projectile_speed_bonus
+    value: 0.80
+
+source:
+  url: https://wiki.warframe.com/w/Phenmor

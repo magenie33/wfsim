@@ -1,0 +1,64 @@
+id: euphona_prime
+name: Euphona Prime
+slot: secondary
+weapon_type: secondary
+# TWO WEAPONS IN ONE HAND. The primary fire is a 325-damage slug at a 30% crit
+# chance and no falloff — the highest base damage of any non-shotgun secondary —
+# and the alternate is ten pellets of 88 that lose 99% of it by twelve metres.
+class: shotgun_sidearm
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+transform_group: euphona_prime
+mod_pools: [pistol]   # CompatibilityTags PROJECTILE, SECONDARYSHOTGUN, SINGLESHOT
+mastery_rank: 14
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 100.0
+disposition: 1.2
+polarities: [madurai, madurai, madurai]
+exilus_polarity: madurai
+riven_family: Euphona Prime
+traits: [prime, vaulted]
+introduced: "19.11.5"
+internal_name: /Lotus/Weapons/Tenno/Pistols/AllNew1hSG/AllNew1hSG
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: secondary
+ammo_max: 40
+ammo_pickup: 20
+magazine: 5
+reload_seconds: 2
+
+# see notes: condition_overload_no_row_2
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: { impact: 0.1, slash: 0.1, puncture: 0.8 }   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 2.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 21.0
+      hip_max_deg: 41.0
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 180
+  fire_rate: 1.5
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.3
+  crit_multiplier: 2.5
+  status_chance: 0.02
+  punch_through_m: 0.0
+  # see notes: no_range_row_attack
+  damage: { impact: 292.5, puncture: 16.25, slash: 16.25 }   # total 325
+
+source:
+  url: https://wiki.warframe.com/w/Euphona_Prime
+
+# see notes: secondary_calibration

@@ -1,0 +1,26 @@
+id: melee_elementalist
+name: Melee Elementalist
+rarity: uncommon
+polarity: vazarin
+base_drain: 4
+max_rank: 5
+internal_name: /Lotus/Upgrades/Mods/Melee/MeleeStatusDamageDuoMod
+description: "+X% Status Damage\n+X% Heavy Attack Wind Up Speed"
+
+# Rank 0: +15% Status Damage / +10% Heavy Attack Wind Up Speed
+effects:
+  - kind: status_damage_bonus
+    UpgradeType: 367
+    OperationType: STACKING_MULTIPLY
+    Value: 0.15000001
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+  - kind: heavy_windup_speed_bonus
+    rank0: 0.1
+    rankMax: 0.6
+
+# THE FAMILY'S OWN NAME, so its Galvanized variant collides with it.
+family: melee_elementalist
+
+source:
+  url: https://wiki.warframe.com/w/Melee_Elementalist

@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: tonbo_block_forward
+name: Tonbo
+# see notes: melee_from_the_modules
+inherits: tonbo
+form: block_forward
+transform_group: tonbo
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.05
+  crit_multiplier: 2.0
+  status_chance: 0.25
+  punch_through_m: 0.0
+  range_m: 3.0
+  follow_through: 0.6
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.69999999
+  damage:
+    impact: 18.4
+    puncture: 27.6
+    slash: 138
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/PolearmMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Tonbo
+
+# see notes: melee_calibration

@@ -1,0 +1,66 @@
+id: twin_rogga
+name: Twin Rogga
+slot: secondary
+weapon_type: secondary
+# FIFTEEN PELLETS A PULL OUT OF A TWO-ROUND MAGAZINE — 705 damage a shot, the
+# hardest-hitting entry in this batch, and then a reload. The Queensguard's
+# sidearm, and the only shotgun among the twenty-five.
+class: dual_shotguns
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]         # CompatibilityTags SINGLESHOT
+mastery_rank: 9
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 8.0
+disposition: 1.2
+polarities: [naramon, madurai]
+exilus_polarity: madurai
+riven_family: Twin Rogga
+traits: [grineer]
+introduced: "19.0"
+internal_name: /Lotus/Weapons/Grineer/Pistols/GrnQueenGuardDualPistol/GrnQueenGuardDualPistols
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: secondary
+ammo_max: 120
+ammo_pickup: 20
+magazine: 2
+reload_seconds: 1.5
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 10.0
+    max_deg: 15.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 10.0
+      hip_max_deg: 15.0
+  trigger: semi_auto
+  shot_type: hit_scan
+  fire_rate: 2.5
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 15.0
+  ammo_cost: 1
+  crit_chance: 0.1
+  crit_multiplier: 2.0
+  status_chance: 0.066
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage
+  range_m: 300.0
+  falloff:
+    start_m: 10.0
+    end_m: 20.0
+    reduction: 0.787234046809
+  damage: { impact: 18.8, puncture: 23.5, slash: 4.7 }   # 47 a pellet, 705 a shot
+
+source:
+  url: https://wiki.warframe.com/w/Twin_Rogga
+
+# see notes: secondary_calibration

@@ -1,0 +1,22 @@
+id: fast_hands
+name: Fast Hands
+rarity: common
+polarity: naramon
+base_drain: 2                 # max drain 7 at rank 5
+max_rank: 5
+internal_name: /Lotus/Upgrades/Mods/Rifle/WeaponReloadSpeedMod
+description: "+X% Reload Speed"
+
+effects:
+  - kind: reload_speed_bonus
+    UpgradeType: 389
+    OperationType: STACKING_MULTIPLY
+    Value: 0.050000001
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+
+family: fast_hands
+incompatible_with: [primed_fast_hands]
+
+source:
+  url: https://wiki.warframe.com/w/Fast_Hands

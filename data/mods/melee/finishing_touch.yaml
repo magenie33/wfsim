@@ -1,0 +1,19 @@
+id: finishing_touch
+name: Finishing Touch
+rarity: uncommon
+polarity: madurai
+base_drain: 2
+max_rank: 3
+internal_name: /Lotus/Upgrades/Mods/Melee/WeaponMeleeFinisherDamageMod
+description: "+60% Finisher Damage"
+# THE WEAPON'S REFUSAL: "Cannot perform Finishers and as such cannot equip
+# Finishing Touch" (W`Shattered_Lash_(Weapon)`), its tag NO_FINISHER.
+excludes_weapon: [no_finisher]
+
+# Rank 0: +15% Finisher Damage
+effects:
+  # +60% Finisher Damage - a finisher is an animation this arena has no concept of
+  - kind: out_of_scope
+
+source:
+  url: https://wiki.warframe.com/w/Finishing_Touch

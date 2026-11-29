@@ -1,0 +1,139 @@
+id: kuva_nukor
+name: Kuva Nukor
+slot: secondary
+weapon_type: secondary
+class: pistol
+form: base
+default_form: true
+mod_pools: [pistol]
+mastery_rank: 13
+# RANK 40, NOT 30 — and it is a capacity fact, not a cosmetic one. "Polarizing
+# the weapon increases its max rank by 2, capping at rank 40 after 5
+# polarizations, granting the weapon additional mod capacity." So a maxed
+# adversary weapon carries 80 capacity where an ordinary one carries 60, which
+# is the whole reason these builds look the way they do. See docs/INVESTMENT.md.
+max_rank: 40
+
+# THE FIRST ADVERSARY WEAPON in the roster. Kuva is the
+# Grineer family; Tenet (Corpus) and Coda (Infested) are the other two and
+# share this shape, which is why the VALENCE block below is a weapon field
+# rather than something written into this file's prose.
+
+accuracy: 100                 # the infobox says "Very High"; module Accuracy 100
+disposition: 1.2
+# NO INNATE POLARITIES. The infobox says "Polarities: None" — which on a weapon
+# that reaches rank 40 is not the drawback it looks like.
+polarities: []
+exilus_polarity: madurai
+riven_family: Nukor
+traits: [kuva_lich, adversary, grineer]
+introduced: "Update 27.1"
+internal_name: /Lotus/Weapons/Grineer/KuvaLich/Secondaries/Nukor/KuvaNukor
+weakness_bonus: 0.0
+noise: alarming
+ammo_type: secondary
+ammo_max: 210
+# 20 PER PICKUP, an override DE added in Update 32: "The following weapons now
+# have ammo pickup overrides… 20 Ammo per Pick Up: Kuva Nukor."
+ammo_pickup: 20
+magazine: 77
+reload_seconds: 2
+
+beam_ramp_floor: 0.2
+
+# MICROWAVE — this weapon's own invisible status effect, and the one thing on its
+# page that changes the SINGLE-TARGET number. VERBATIM (wiki `Microwave`): "a
+# unique Status Effect that enlarges the body parts of the enemies that was shot
+# at … not listed in the game UI, however is counted towards the damage
+# calculation bonus with Condition-Overload type equipment", which names
+# Condition Overload, Galvanized Aptitude, Galvanized Savvy, Galvanized Shot,
+# Secondary Shiver and the Cedo. Its procs have INFINITE duration (this weapon's
+# own page), so once it lands it is on until the target dies.
+#
+# So on a CO build this weapon carries one more status TYPE than its damage
+# vector can explain — and the count is the whole payload: the enlarged hitbox
+# is a hit-location mechanic this arena has no aim for.
+applies_microwave: true
+
+# see notes: no_co_catalog_row
+co_behavior: additive_with_base_damage
+
+# THE VALENCE BONUS — what this weapon CAN have, never what a given copy does.
+#
+# VERBATIM (Kuva_Nukor): "Comes with an additional bonus Impact, Heat, Cold,
+# Electricity, Toxin, Magnetic, or Radiation damage, based on the Kuva Lich's
+# progenitor Warframe, which increases the listed base damage of the weapon by
+# 25%-60%." And the family page states what that MEANS: "This additional bonus
+# damage applies as weapon base damage, meaning elemental mods and status that
+# scale from base / modified base damage will be affected."
+#
+# So it is the weapon's own base vector and nothing downstream has to learn a
+# thing — an innate element already composes with the mod elements the way
+# MECHANICS §3 rule 2 says. On THIS weapon a Radiation progenitor merges into
+# the 21 Radiation it already deals; any other element arrives beside it.
+#
+# THE ELEMENTS ARE THE SEVEN PROGENITOR GROUPS, in the page's own order. Note
+# what is NOT here: Puncture and Slash. A Kuva bonus is never either.
+valence:
+  elements: [impact, heat, cold, electricity, toxin, magnetic, radiation]
+  min: 0.25
+  max: 0.60
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: held
+  shot_type: hit_scan
+  fire_rate: 10
+  multishot: 1.0
+  # "Consumes 0.5 ammo per tick of damage" — half a round a tick, which is what
+  # makes a 77-round magazine last 15 seconds of held fire.
+  ammo_cost: 0.5
+  crit_chance: 0.07
+  # THE HIGHEST CRITICAL MULTIPLIER OF ALL WEAPONS IN THE GAME, and the reason
+  # this weapon is built the way it is: 7% crit chance is nothing on its own, so
+  # the build is about reaching the 5x rather than about the crit rate.
+  crit_multiplier: 5.0
+  status_chance: 0.50
+  punch_through_m: 0.0
+  # THE CHAIN, and it is the one that does NOT compound:
+  #
+  #   "Beam can chain up to 2 nearby enemies within 9 meters from the initial
+  #    target, each doing 50% of the main beam's damage"
+  #
+  # "OF THE MAIN BEAM'S", not "of the previous chain's" — both hops at 50%,
+  # where every other chaining weapon in the roster reads the second way. One
+  # word on the page and a factor of two on the second hop, which is why
+  # `compounds` is a field rather than an assumption.
+  #
+  # No damage radius: the page gives none and calls it hit-scan.
+  beam:
+    range_m: 29.0
+    damage_radius_m: 0.0
+    radius_takes_multishot: false
+    chain:
+      hops: 2
+      range_m: 9.0
+      damage_per_hop: 0.50
+      compounds: false
+      origin: radius_targets
+    ramp:
+      rise_seconds: 0.6
+      cooldown_delay_seconds: 0.8
+      cooldown_divisor: 2.0
+      per_target: true
+  damage: { radiation: 21 }   # total 21
+
+unmodeled:
+- Microwave also enlarges the body part it hit, an aiming aid the sim does not use. Its status count is modelled.
+
+source:
+  url: https://wiki.warframe.com/w/Kuva_Nukor
+  # Stats: wiki rendered infobox and Attacks[] agree field for field (MR 13,
+  # magazine 77, max ammo 210, reload 2.00 s, fire rate 10.00,
+  # Radiation 21, crit 7.00%, crit mult 5.00x, status 50.00%, punch
+  # through 0.0 m, beam range 29.0 m, polarities None).
+
+# see notes: secondary_calibration

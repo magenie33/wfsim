@@ -1,0 +1,39 @@
+id: galvanized_crosshairs
+name: Galvanized Crosshairs
+rarity: rare
+polarity: madurai
+base_drain: 2                 # max drain 12 at rank 10
+max_rank: 10
+internal_name: /Lotus/Upgrades/Mods/Pistol/Event/CritChanceWhileAimingPistolSPMod
+description: "On Weak Point Hit:\n+X% Critical Chance when Aiming for 12s\nOn Weak Point Kill:\n+X% Critical Chance when Aiming for 12s. Stacks up to 5x."
+# see notes: de_s_own_incompatibility
+excludes_weapon: [power_weapon]
+
+effects:
+  - kind: buff
+    trigger: headshot
+    condition: aiming
+    grants: crit_chance          # relative crit chance
+    rank0: 0.10909
+    rankMax: 1.19999   # see notes: package_rank_value
+    max_stacks: 1
+    duration: 12
+  # Unlike the other Galvanized mods, each stack has its OWN duration.
+  - kind: buff
+    trigger: headshot_kill
+    condition: aiming
+    grants: crit_chance
+    rank0: 0.036363
+    rankMax: 0.399993   # see notes: package_rank_value
+    max_stacks: 5
+    duration: 12
+    # `decay` is NOT read by data::mods. The engine hardcodes the matching model
+    # per effect kind — `ch_stacks` (engine/src/fight/) keeps one expiry PER stack and
+    # retains the live ones. This line is the written record, not the source.
+    decay: per_stack_expiry
+
+family: hydraulic_crosshairs
+incompatible_with: [hydraulic_crosshairs]
+
+source:
+  url: https://wiki.warframe.com/w/Galvanized_Crosshairs

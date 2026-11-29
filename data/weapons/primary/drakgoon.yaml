@@ -1,0 +1,68 @@
+id: drakgoon
+name: Drakgoon
+slot: primary
+weapon_type: primary
+# A FLAK CANNON WHOSE CHARGE TIGHTENS THE CONE. The arsenal shows the charged
+# shot: ten pellets of 70, 80% of it Slash, with two metres of punch through.
+# The Kuva variant is this weapon rebuilt.
+class: shotgun
+form: charged
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+transform_group: drakgoon
+mod_pools: [primary, shotgun]   # CompatibilityTags PROJECTILE
+mastery_rank: 5
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 1.4
+disposition: 1.2
+polarities: []               # the infobox states none
+exilus_polarity: naramon
+riven_family: Drakgoon
+traits: [grineer]
+introduced: "11.6"
+internal_name: /Lotus/Weapons/Grineer/LongGuns/GrineerFlakCannon/FlakCannon
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 120
+ammo_pickup: 15
+magazine: 7
+reload_seconds: 2.3
+
+# see notes: condition_overload_catalog_names
+#
+#   Drakgoon | Charged Attack | Projectile | 700 | 400 | 57% | Adding
+#
+# see notes: entry_read_adding_at
+co_behavior: additive_with_base_damage
+co_base_fraction: 0.57
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 60.0
+    max_deg: 80.0
+  trigger: charge
+  shot_type: projectile
+  projectile_speed_mps: 160
+  fire_rate: 3.33333333333333
+  charge_seconds: 0.5
+  multishot: 10.0
+  ammo_cost: 1
+  crit_chance: 0.075
+  crit_multiplier: 2.0
+  status_chance: 0.069
+  punch_through_m: 2.0
+  # see notes: no_range_row_attack
+  damage: { impact: 7, puncture: 7, slash: 56 }   # 70 a pellet, 700 a shot
+
+unmodeled:
+- reason: special_spread
+- Shots ricochet once (wiki), which reaches enemies behind cover; there are no walls here.
+
+source:
+  url: https://wiki.warframe.com/w/Drakgoon
+
+# see notes: primary_calibration

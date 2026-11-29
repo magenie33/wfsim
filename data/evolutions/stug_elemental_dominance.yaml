@@ -1,0 +1,18 @@
+id: stug_elemental_dominance
+name: Elemental Dominance
+weapon: stug
+tier: 4
+position_in_tier: 3
+icon: GainStatusChanceOfCritChance(xWhite).png
+description: "Increase Base Status Chance by +20%. Effect doubles in Incarnon Form."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # see notes: both_forms_clause_each
+  - kind: flat_base_status_chance_by_form
+    base: 0.2
+    incarnon: 0.4
+
+source:
+  url: https://wiki.warframe.com/w/Stug_Incarnon_Genesis

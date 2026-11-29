@@ -1,0 +1,26 @@
+# A WARFRAME ABILITY BUFF — the fight's PLAYER, not the build.
+#
+# see notes: mod_arcane_weapon_perk
+#
+# see notes: early_access_said_page
+
+# +30% subsumed against Mirage's +200% (wiki) — the widest gap of any pair
+# here, which is why offering both mattered.
+
+id: eclipse_helminth
+name: Eclipse (Helminth)
+frame: Helminth
+# see notes: which_buffs_replace_each
+family: eclipse
+helminth: true
+
+# see notes: at_max_rank_100
+value: 0.3
+# see notes: max_rank_at_100
+duration_seconds: 25
+
+effect:
+  kind: final_damage
+
+source:
+  url: https://wiki.warframe.com/w/Eclipse

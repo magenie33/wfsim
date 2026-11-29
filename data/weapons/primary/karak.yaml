@@ -1,0 +1,60 @@
+id: karak
+name: Karak
+slot: primary
+weapon_type: primary
+# THE MASTERY RANK 1 GRINEER RIFLE. Twenty-nine damage a shot at 11.67 a second,
+# and the weapon the Kuva Karak is built from.
+class: rifle
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags ASSAULT_AMMO
+mastery_rank: 1
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 28.6
+disposition: 1.2
+polarities: [madurai]
+exilus_polarity: naramon
+riven_family: Karak
+traits: [grineer]
+introduced: "11.5"
+internal_name: /Lotus/Weapons/Grineer/LongGuns/GrineerM16Homage/GrineerM16Rifle
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 540
+ammo_pickup: 80
+magazine: 30
+reload_seconds: 2
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 2.0
+    max_deg: 5.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 8.0
+      hip_max_deg: 11.0
+  trigger: auto
+  shot_type: hit_scan
+  fire_rate: 11.6666666666667
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.09
+  crit_multiplier: 1.5
+  status_chance: 0.15
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage
+  range_m: 300.0
+  damage: { impact: 13.05, puncture: 8.7, slash: 7.25 }   # total 29
+
+source:
+  url: https://wiki.warframe.com/w/Karak
+
+# see notes: primary_calibration

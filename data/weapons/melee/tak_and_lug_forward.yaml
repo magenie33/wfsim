@@ -1,0 +1,33 @@
+# see notes: melee_shared_package_actions
+id: tak_and_lug_forward
+name: Tak & Lug
+inherits: tak_and_lug
+form: forward
+transform_group: tak_and_lug
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: special_heavy_profile_limits
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.21
+  crit_multiplier: 1.9
+  status_chance: 0.31
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.6
+  damage:
+    impact: 39.4
+    slash: 157.6
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/MortiforSwordShieldMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Tak_&_Lug
+
+# see notes: melee_calibration

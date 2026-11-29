@@ -1,0 +1,49 @@
+# see notes: combo_points_from_multiplier
+# see notes: melee_shared_package_actions
+id: pulmonars_heavy_slam
+name: Pulmonars
+# see notes: melee_from_the_modules
+inherits: pulmonars
+form: heavy_slam
+transform_group: pulmonars
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9166666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.19
+  crit_multiplier: 2.3
+  status_chance: 0.33
+  punch_through_m: 0.0
+  range_m: 2.51
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 1.0
+  spends_combo: true
+  damage:
+    impact: 0.0
+  radial:
+    damage:
+      viral: 870
+    radius_m: 9.0
+    blast_kind: slam
+    status_chance: 0.5
+    falloff_start_m: 0.0
+    falloff_reduction: 0.3
+    forced_procs: []
+    takes_multishot: false
+  combo_script:
+  - multiplier: 1.0
+    delay_seconds: 2.0
+    forced_procs:
+    - lifted
+    combo_points: 0
+    combo_points_base: 0
+source:
+  url: https://wiki.warframe.com/w/Pulmonars
+
+# see notes: melee_calibration

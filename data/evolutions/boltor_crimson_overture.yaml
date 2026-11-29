@@ -1,0 +1,45 @@
+id: boltor_crimson_overture
+name: Crimson Overture
+weapon: boltor
+tier: 2
+position_in_tier: 2
+icon: DamageAmmoEfficiencyOnKill(xWhite).png
+description: "Increase Base Damage by +12. On Kill: Increase Base Damage by +2 and +25% Ammo Efficiency for 5 seconds. Stacks up to 3x."
+# see notes: genesis_family_s_boltor
+selection: choose_one
+
+effects:
+  # VERBATIM (Boltor_Incarnon_Genesis, EVO2, the row's effect cell):
+  #   *Increase Base Damage by '''+X'''.
+  #   *On Kill: Increase Base Damage by '''+2''' and '''+20%''' [[Ammo Efficiency]] for
+  #    '''5''' seconds. Stacks up to '''Y'''x
+  #   | X = 12<br>Y = 4 | X = 0<br>Y = 3 | X = 0<br>Y = 3
+  # Columns are Boltor | Telos Boltor | Boltor Prime, from the page's first
+  # line. NOTE THAT +2 IS IN THE BULLET, not in a column: every variant's
+  # on-kill stack is +2, and only X and the CAP differ.
+  #
+  # THIS FILE HAD X AS THE PER-STACK VALUE. The Boltor's card read "On Kill:
+  # Increase Base Damage by +12 … Stacks up to 4x", which is its X of 12 in the
+  # place of the bullet's +2, and its unconditional +12 was missing entirely. The other two were right by luck — their X is 0.
+  # from: "Increase Base Damage by +12"
+  - kind: flat_base_damage
+    value: 12.0
+  # THE STACK CAP is 3x on every variant: the card has one cap for both
+  # halves, and DE's Dev Workshop sets it at 3x (see notes: ammo_efficiency_cap).
+  #
+  # The ammo-efficiency half of the same bullet cannot pay out here: the arena
+  # runs on infinite ammo (UNMODELLED.md). It is declared below rather than
+  # folded in silently.
+  - kind: stacking_buff
+    grants: flat_base_damage
+    per_stack: 2.0
+    max_stacks: 3
+    duration_seconds: 5.0
+    trigger: kill
+  # see notes: ammo_efficiency_cap
+  - kind: out_of_scope
+    clause: "On Kill: +25% Ammo Efficiency for 5 seconds. Stacks up to 3x"
+    reason: infinite_ammo
+
+source:
+  url: https://wiki.warframe.com/w/Boltor_Incarnon_Genesis

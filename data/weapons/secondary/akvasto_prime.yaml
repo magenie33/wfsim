@@ -1,0 +1,62 @@
+id: akvasto_prime
+name: Akvasto Prime
+slot: secondary
+weapon_type: secondary
+# THE SAME 110 A SHOT AS THE AKVASTO IS NOT — it is 110 against 90, and 70% of
+# it is Slash where the ordinary is 50%. Same twelve rounds, same fire rate,
+# a tighter cone and a faster reload.
+class: dual_pistols
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]
+mastery_rank: 12
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 16.0
+disposition: 1.2
+polarities: [madurai, madurai]
+exilus_polarity: madurai
+riven_family: Akvasto
+traits: [prime, baro]
+introduced: "24.0.6"
+internal_name: /Lotus/Weapons/Tenno/Pistols/PrimeVasto/AkPrimeVasto/AkPrimeVastoPistol
+weakness_bonus: 0.5
+noise: alarming
+ammo_type: secondary
+ammo_max: 210
+ammo_pickup: 40
+magazine: 12
+reload_seconds: 1.4
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.5
+    max_deg: 12.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.5
+      hip_max_deg: 18.0
+  trigger: semi_auto
+  shot_type: hit_scan
+  fire_rate: 3.33333333333333
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.22
+  crit_multiplier: 2.4
+  status_chance: 0.22
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage
+  range_m: 300.0
+  damage: { impact: 16.5, puncture: 16.5, slash: 77 }   # total 110
+
+source:
+  url: https://wiki.warframe.com/w/Akvasto_Prime
+
+# see notes: secondary_calibration

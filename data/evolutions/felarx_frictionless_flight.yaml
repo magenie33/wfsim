@@ -1,0 +1,17 @@
+id: felarx_frictionless_flight
+name: Frictionless Flight
+weapon: felarx
+tier: 2
+position_in_tier: 3
+icon: EvolutionProjectileSpeed.png
+description: "+50% Projectile Speed."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "+50% Projectile Speed"
+  - kind: projectile_speed_bonus
+    value: 0.5
+
+source:
+  url: https://wiki.warframe.com/w/Felarx

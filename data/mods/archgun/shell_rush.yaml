@@ -1,0 +1,21 @@
+id: shell_rush
+name: Shell Rush
+rarity: uncommon
+polarity: vazarin
+base_drain: 4                 # max drain 7 at rank 3
+max_rank: 3
+internal_name: /Lotus/Upgrades/Mods/Archwing/Rifle/ArchwingRifleChargeSpeedMod
+description: "+X% Charge Rate"
+
+effects:
+  # A CHARGE-rate bonus shortens the draw, and a charged form's cadence IS
+  # its draw - so this is DPS, not an indirect stat. Its own bucket rather
+  # than fire rate: the card says "Charge Rate", so it must not also speed
+  # up the Larkspur's uncharged hit-scan attack.
+  - kind: charge_rate_bonus
+    rank0: 0.125
+    rankMax: 0.5
+    desc: "+50% Charge Rate"
+
+source:
+  url: https://wiki.warframe.com/w/Shell_Rush

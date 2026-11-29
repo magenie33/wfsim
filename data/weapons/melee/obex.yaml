@@ -1,0 +1,70 @@
+# see notes: melee_shared_package_actions
+id: obex
+name: Obex
+slot: melee
+weapon_type: melee
+class: sparring
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: obex
+mod_pools: [melee, sparring]
+mastery_rank: 4
+max_rank: 30
+
+accuracy: ~
+riven_family: Obex
+disposition: 1.2
+polarities: []
+stance_polarity: naramon
+introduced: "Update 10.7"
+internal_name: /Lotus/Weapons/Corpus/Melee/KickAndPunch/KickPunchWeapon
+weakness_bonus: 0.0
+traits: [corpus, incarnon]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+unmodeled:
+- reason: melee_incarnon_slam_arms_unmodelled
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.25
+  crit_multiplier: 2.0
+  status_chance: 0.1
+  punch_through_m: 0.0
+  range_m: 1.25
+  follow_through: 0.9
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.75
+  damage:
+    impact: 84
+    puncture: 18
+    slash: 18
+  slam:
+    damage:
+      electricity: 120
+    radius_m: 7.0
+    blast_kind: slam
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/PunchKickMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Obex
+
+# see notes: melee_calibration

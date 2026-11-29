@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: zenistar_forward
+name: Zenistar
+# see notes: melee_from_the_modules
+inherits: zenistar
+form: forward
+transform_group: zenistar
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: melee_attack_unmodelled
+  attacks: Attacks While Disc Deployed
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.8333333333333334
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.1
+  crit_multiplier: 2.0
+  status_chance: 0.3
+  punch_through_m: 0.0
+  range_m: 2.6
+  follow_through: 0.6
+  damage:
+    impact: 80
+    slash: 68
+    heat: 150
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/AxeMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Zenistar
+
+# see notes: melee_calibration

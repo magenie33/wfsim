@@ -1,0 +1,373 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import { webcrypto } from "node:crypto";
+
+const source = readFileSync(new URL("../web/src/static/app/53-task-store.js", import.meta.url), "utf8");
+function classes(code = source) {
+  const context = vm.createContext({ crypto: webcrypto, TextEncoder, AbortController, console });
+  vm.runInContext(code + "\nglobalThis.classes = { UserTaskQueue, UserTaskMemoryStore };", context);
+  return context.classes;
+}
+const locks = () => {
+  const held = new Map();
+  return (name, work) => {
+    const next = (held.get(name) || Promise.resolve()).catch(() => {}).then(work);
+    held.set(name, next);
+    return next;
+  };
+};
+function fixture({ run = async () => ({ value: 1 }), implementation = classes(), store, lock = locks() } = {}) {
+  const artifacts = new Map();
+  const type = { schema: 1, validate: (request) => { if (!(request.count > 0)) throw new Error("Invalid request"); },
+    execute: run, save: async (task, value) => { artifacts.set(task.attempt, value); return task.attempt; },
+    recover: async (task) => artifacts.has(task.attempt) ? task.attempt : null };
+  store ||= new implementation.UserTaskMemoryStore();
+  const queue = new implementation.UserTaskQueue({ store, types: new Map([["new-calculation", type]]), engine: "engine-a", lock });
+  queue.wake = () => {};
+  return { queue, store, type, artifacts };
+}
+const origin = { context: { weapon: "original", preset: "build-a", scenario: "fight-a", key: "original" } };
+const create = (queue, count = 5) => queue.create("new-calculation", { count, nested: { value: "original" } }, origin);
+const deferred = () => { let resolve; const promise = new Promise((done) => { resolve = done; }); return { promise, resolve }; };
+let passed = 0;
+async function check(name, run) { await run(); passed++; console.log(`  ok  ${name}`); }
+
+await check("an unrelated calculation type executes through the same lifecycle", async () => {
+  const { queue, artifacts } = fixture({ run: async (task, { report }) => { report({ phase: "a new stage", done: 2, total: task.request.count }); return { value: 17 }; } });
+  const task = await create(queue);
+  await queue.runNext();
+  const done = queue.list()[0];
+  assert.equal(done.id, task.id);
+  assert.equal(done.state, "succeeded");
+  assert.equal(artifacts.get(done.result_ref).value, 17);
+});
+await check("queued requests and origin context are immutable snapshots", async () => {
+  const { queue } = fixture();
+  const request = { count: 5, nested: { value: "original" } }, context = structuredClone(origin);
+  const task = await queue.create("new-calculation", request, context);
+  request.nested.value = "edited"; context.context.weapon = "other";
+  task.request.count = 99;
+  const held = queue.list()[0];
+  assert.equal(held.request.nested.value, "original");
+  assert.equal(held.request.count, 5);
+  assert.equal(held.origin.context.weapon, "original");
+});
+await check("editing origin context during an acceptance transaction cannot change the task", async () => {
+  const { queue, store } = fixture(), gate = deferred(), entered = deferred();
+  const change = store.change.bind(store);
+  store.change = async (transform) => { entered.resolve(); await gate.promise; return change(transform); };
+  const context = structuredClone(origin);
+  const accepted = queue.create("new-calculation", { count: 5 }, context);
+  await entered.promise;
+  context.context.weapon = "edited while saving";
+  gate.resolve(); await accepted;
+  assert.equal(queue.list()[0].origin.context.weapon, "original");
+});
+await check("invalid and unknown requests never enter the queue", async () => {
+  const { queue } = fixture();
+  await assert.rejects(create(queue, 0));
+  await assert.rejects(queue.create("absent", {}, origin));
+  await assert.rejects(queue.create("new-calculation", { count: 1 }, origin, "absent"));
+  assert.equal(queue.list().length, 0);
+});
+await check("a new executor can run a type without changing the queue", async () => {
+  const { queue, type, artifacts } = fixture();
+  type.execute = null;
+  queue.executors = new Map([["another-destination", { supports: () => true,
+    run: async () => ({ value: "another executor" }) }]]);
+  const task = await queue.create("new-calculation", { count: 5 }, origin, "another-destination");
+  await queue.runNext();
+  assert.equal(queue.list()[0].destination, "another-destination");
+  assert.equal(queue.list()[0].state, "succeeded");
+  assert.equal(artifacts.get(queue.list()[0].result_ref).value, "another executor");
+  assert.equal(queue.list()[0].id, task.id);
+});
+await check("waiting order determines the next executed task", async () => {
+  const { queue } = fixture();
+  const first = await create(queue), second = await create(queue, 6);
+  await queue.move(second.id, -1);
+  await queue.runNext();
+  assert.equal(queue.list().find((task) => task.id === second.id).state, "succeeded");
+  assert.equal(queue.list().find((task) => task.id === first.id).state, "queued");
+});
+await check("an arrival as the runner becomes idle is not stranded", async () => {
+  const { queue } = fixture();
+  await create(queue);
+  const runNext = queue.runNext.bind(queue);
+  let arrived = false;
+  queue.runNext = async () => {
+    const ran = await runNext();
+    if (!ran && !arrived) { arrived = true; await create(queue); }
+    return ran;
+  };
+  delete queue.wake;
+  queue.wake();
+  for (let index = 0; index < 200 && queue.list().filter((task) => task.state === "succeeded").length < 2; index++) {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  assert.equal(queue.list().filter((task) => task.state === "succeeded").length, 2);
+});
+async function cancellationInvariant(implementation = classes()) {
+  const ready = deferred(), finish = deferred();
+  let report;
+  const { queue, artifacts } = fixture({ implementation, run: async (task, executor) => { report = executor.report; ready.resolve(); await finish.promise; return { value: "late" }; } });
+  const task = await create(queue), running = queue.runNext();
+  await ready.promise;
+  await queue.cancel(task.id);
+  report({ phase: "late", done: 99, total: 100 });
+  finish.resolve(); await running;
+  assert.equal(queue.list()[0].state, "cancelled");
+  assert.equal(artifacts.size, 0);
+}
+await check("cancelled attempts cannot save late progress or results", () => cancellationInvariant());
+await check("a retry retains identity and inputs while replacing its attempt", async () => {
+  const { queue, type } = fixture({ run: async () => { throw new Error("Temporary failure"); } });
+  const task = await create(queue);
+  await queue.runNext();
+  const oldAttempt = queue.list()[0].attempt;
+  type.execute = async () => ({ value: "retried" });
+  await queue.retry(task.id); await queue.runNext();
+  assert.equal(queue.list()[0].id, task.id);
+  assert.notEqual(queue.list()[0].attempt, oldAttempt);
+  assert.equal(queue.list()[0].request.count, 5);
+  assert.equal(queue.list()[0].state, "succeeded");
+});
+await check("removing cancelled work cannot strand the next task", async () => {
+  const ready = deferred(), finish = deferred();
+  const { queue, type } = fixture({ run: async () => { ready.resolve(); await finish.promise; throw new Error("Aborted"); } });
+  const task = await create(queue), running = queue.runNext();
+  await ready.promise; await queue.cancel(task.id); await queue.remove(task.id);
+  finish.resolve(); await running;
+  type.execute = async () => ({ value: 1 });
+  await create(queue); await queue.runNext();
+  assert.equal(queue.list()[0].state, "succeeded");
+});
+await check("recovery interrupts abandoned work and adopts a committed result", async () => {
+  const { queue, store, artifacts } = fixture();
+  const first = await create(queue), second = await create(queue, 6);
+  await store.change((state) => {
+    Object.assign(state.tasks[0], { state: "running", attempt: "abandoned" });
+    Object.assign(state.tasks[1], { state: "running", attempt: "committed" });
+  });
+  artifacts.set("committed", { value: 7 });
+  await queue.refresh(); await queue.recover();
+  assert.equal(queue.list().find((task) => task.id === first.id).state, "interrupted");
+  assert.equal(queue.list().find((task) => task.id === second.id).result_ref, "committed");
+});
+await check("a queued calculation uses the current engine while incompatible schemas stay interrupted", async () => {
+  const { queue, type } = fixture();
+  const task = await create(queue);
+  queue.engine = "engine-b";
+  await queue.runNext();
+  assert.equal(queue.list()[0].state, "succeeded");
+  assert.equal(queue.list()[0].engine, "engine-b");
+  assert.equal(queue.list()[0].submitted_engine, "engine-a");
+  const next = await create(queue); type.schema = 2;
+  await queue.runNext(); assert.equal(queue.list().find(row => row.id === next.id).state, "interrupted");
+  await assert.rejects(queue.retry(next.id));
+});
+await check("a storage failure cannot acknowledge task acceptance", async () => {
+  const { queue, store } = fixture();
+  store.change = async () => { throw new Error("Storage full"); };
+  await assert.rejects(create(queue), /Storage full/);
+  assert.equal(queue.list().length, 0);
+});
+await check("clearing a task keeps its authoritative result artifact", async () => {
+  const { queue, artifacts } = fixture();
+  const task = await create(queue); await queue.runNext();
+  await queue.remove(task.id);
+  assert.equal(queue.list().length, 0);
+  assert.equal(artifacts.size, 1);
+});
+await check("artifact histories read isolated records by prefix", async () => {
+  const { store } = fixture();
+  await store.value("artifact:one", { id: "one", result: { grade: 75 } });
+  await store.value("checkpoint:one", { id: "checkpoint" });
+  const records = await store.entries("artifact:");
+  assert.equal(records.length, 1);
+  records[0].result.grade = 0;
+  assert.equal((await store.entries("artifact:"))[0].result.grade, 75);
+});
+await check("captured result records do not read the current editor", async () => {
+  const resultSource = readFileSync(new URL("../web/src/static/app/35-results.js", import.meta.url), "utf8");
+  const from = resultSource.indexOf("function resultRecord(");
+  const until = resultSource.indexOf("/// Every record of one build", from);
+  const context = vm.createContext({ RESULT_SCHEMA: 1, ENGINE_ID: "a", RELEASE_ID: "b" });
+  vm.runInContext(resultSource.slice(from, until) + "\nglobalThis.capture = resultRecord;", context);
+  const recorded = context.capture({ runs: 3 }, { weapon: "original" }, origin.context, "stable-result");
+  assert.equal(recorded.weapon, "original");
+  assert.equal(recorded.preset, "build-a");
+  assert.equal(recorded.scenario, "fight-a");
+  assert.equal(recorded.id, "stable-result");
+  assert.equal(recorded.r.replay, null);
+});
+await check("a background board upload uses its captured build without repainting another editor", async () => {
+  const boardSource = readFileSync(new URL("../web/src/static/app/68-board-submit.js", import.meta.url), "utf8");
+  const from = boardSource.indexOf("async function submitBoardPayload(");
+  const until = boardSource.indexOf("/// THE LINE THE BOARD DRAWS", from);
+  let sent, renders = 0;
+  const context = vm.createContext({
+    presetWeapon: () => "another-weapon", activePreset: "another-build", simKey: () => "another-key",
+    boardConsent: () => "yes", boardState: "unchanged", boardOnBoard: null, boardBoards: null, boardDoor: null, boardRefusal: "",
+    boardVerdict: async () => ({ ok: true, accepted: true, boards: 1, of: 1, target: "standard_single_target" }),
+    timeoutSignal: AbortSignal.timeout,
+    boardRowMatching: () => { throw new Error("The other weapon's rows must not be read"); },
+    boardPayload: () => { throw new Error("The current build must not be read"); },
+    fetch: async (url, options) => {
+      sent = JSON.parse(options.body);
+      return Response.json({ ok: true, request: "00000000-0000-4000-8000-000000000044" });
+    }, track: () => {},
+    renderBoardConsent: () => { renders++; }, renderBoardOutcome: () => { renders++; },
+  });
+  vm.runInContext(boardSource.slice(from, until) + "\nglobalThis.offer = offerBoardSubmit;", context);
+  await context.offer({ body: { weapon: "original", mods: ["original-mod"] }, context: origin.context });
+  assert.equal(sent.weapon, "original");
+  assert.equal(sent.requested, true);
+  assert.equal(sent.mods[0], "original-mod");
+  assert.equal(context.boardState, "unchanged");
+  assert.equal(renders, 0);
+});
+await check("the cancellation assertion fails with its attempt guard removed", async () => {
+  const guard = 'held && held.state === "running" && held.attempt === task.attempt && held.generation === task.generation';
+  assert(source.includes(guard));
+  const broken = classes(source.replace(guard, "held"));
+  await assert.rejects(() => cancellationInvariant(broken), /AssertionError/);
+});
+await check("a batch is admitted atomically and never partly queued", async () => {
+  const { queue } = fixture();
+  await assert.rejects(queue.createMany([{ kind: "new-calculation", request: { count: 1 }, origin }, { kind: "new-calculation", request: { count: 0 }, origin }]));
+  assert.equal(queue.list().length, 0);
+});
+await check("a task's checkpoint is isolated from every other task", async () => {
+  const { queue, store, type } = fixture();
+  type.execute = async (task, { checkpoint }) => { await checkpoint({ marker: task.id }); return {}; };
+  const first = await create(queue), second = await create(queue, 6);
+  await queue.runNext(); await queue.runNext();
+  assert.equal(await store.value('checkpoint:' + first.id), null);
+  assert.equal(await store.value('checkpoint:' + second.id), null);
+});
+await check("handoff retains local execution until durable remote acceptance", async () => {
+  const { queue } = fixture(), accepted = deferred();
+  queue.executors = new Map(queue.executors);
+  queue.executors.set('remote', { supports: () => true, accept: () => accepted.promise, run: async () => ({}) });
+  const task = await create(queue), transfer = queue.transfer(task.id, 'remote');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(queue.list()[0].destination, 'local');
+  accepted.resolve({ id: 'remote-command' }); await transfer;
+  const held = queue.list()[0];
+  assert.equal(held.id, task.id); assert.equal(held.destination, 'remote'); assert.equal(held.remote_command, 'remote-command');
+  assert.deepEqual(held.request, task.request);
+});
+await check("a lost handoff response retries the same command", async () => {
+  const { queue } = fixture(), commands = [];
+  queue.executors = new Map(queue.executors);
+  queue.executors.set('remote', { supports: () => true, accept: async (task, id) => { commands.push(id); if (commands.length === 1) throw new Error('network'); return { id }; }, run: async () => ({}) });
+  const task = await create(queue);
+  await assert.rejects(queue.transfer(task.id, 'remote'));
+  await queue.transfer(task.id, 'remote');
+  assert.equal(commands[0], commands[1]); assert.equal(queue.list()[0].destination, 'remote');
+});
+await check("local completion during handoff cancels the remote duplicate", async () => {
+  const { queue, artifacts } = fixture(), accept = deferred(), cancelled = [];
+  queue.executors = new Map(queue.executors);
+  queue.executors.set('remote', { supports: () => true, accept: () => accept.promise, cancel: async id => cancelled.push(id), run: async () => ({}) });
+  const task = await create(queue), transfer = queue.transfer(task.id, 'remote');
+  await new Promise(resolve => setImmediate(resolve));
+  await queue.runNext(); accept.resolve({ id: 'remote-duplicate' }); await transfer; await queue.deliverCommands();
+  assert.equal(queue.list()[0].state, 'succeeded'); assert.equal(artifacts.size, 1); assert.deepEqual(cancelled, ['remote-duplicate']);
+});
+await check("completion delivery is recovered and idempotent", async () => {
+  const { queue, type, store } = fixture(), delivered = [];
+  type.completed = async task => delivered.push(task.attempt);
+  await create(queue); await queue.runNext(); await queue.deliverEvents(); await queue.deliverEvents();
+  assert.equal(delivered.length, 1);
+  assert.ok((await store.read()).events[0].delivered_at);
+});
+await check("transient replacement rejects a superseded scan", async () => {
+  const context = vm.createContext({ crypto: webcrypto, AbortController });
+  vm.runInContext(source + '\nglobalThis.Transient = UserTransientTask;', context);
+  const slot = new context.Transient('automatic');
+  const old = slot.replace({ weapon: 'a' }, {}), current = slot.replace({ weapon: 'b' }, {});
+  assert.equal(slot.report(old, 'succeeded', { done: 2 }), false);
+  assert.equal(slot.report(current, 'running', { done: 1 }), true);
+  assert.equal(slot.current.request.weapon, 'b'); slot.cancel();
+  assert.equal(slot.report(current, 'succeeded', {}), false);
+});
+await check("remote recovery retains a lost acceptance command", async () => {
+  const { queue, store } = fixture();
+  const task = await create(queue);
+  await store.change(state => Object.assign(state.tasks[0], { state: 'running', destination: 'remote', attempt: 'accepted-command' }));
+  await queue.refresh(); await queue.recover('remote');
+  assert.equal(queue.list()[0].id, task.id);
+  assert.equal(queue.list()[0].state, 'queued'); assert.equal(queue.list()[0].remote_command, 'accepted-command');
+});
+await check("removing history preserves a pending completion delivery", async () => {
+  const { queue, type, store } = fixture(); let available = false, delivered = 0;
+  type.completed = async () => { if (!available) throw Object.assign(new Error('offline'), { retryable: false }); delivered++; };
+  const task = await create(queue); await queue.runNext(); await queue.deliverEvents(); await queue.remove(task.id);
+  assert.equal(queue.list().length, 0); assert.equal((await store.read()).tasks.length, 1);
+  available = true; await queue.deliverEvents();
+  assert.equal(delivered, 1); assert.equal((await store.read()).tasks.length, 0);
+});
+await check("concurrent equal submissions keep every source on one pending execution", async () => {
+  const { queue, type } = fixture();
+  const delivered = []; type.completed = async task => delivered.push(task.origin.context.preset);
+  const tasks = await Promise.all(Array.from({length: 8}, (_, i) => queue.create("new-calculation",{count:5},
+    {context:{...origin.context,preset:"source-"+i}})));
+  assert.equal(new Set(tasks.map(task => task.id)).size,1); assert.equal(queue.list().length,1);
+  assert.equal(queue.list()[0].sources.length,8);
+  await queue.runNext(); await queue.deliverEvents(); await queue.deliverEvents();
+  assert.equal(delivered.length,8); assert.equal(new Set(delivered).size,8);
+  await queue.create("new-calculation",{count:5},origin);
+  assert.equal(queue.list().filter(task => task.state === "queued").length,1);
+});
+await check("a running computation keeps its attempt when another source arrives", async () => {
+  const ready = deferred(), finish = deferred();
+  const {queue,type} = fixture({run:async()=>{ready.resolve();await finish.promise;return {};}});
+  const delivered=[];type.completed=async task=>delivered.push(task.origin.context.preset);
+  const original=await create(queue),running=queue.runNext();await ready.promise;
+  const attempt=queue.list()[0].attempt;
+  const duplicate=await queue.create("new-calculation",original.request,{context:{...origin.context,preset:"second"}});
+  assert.equal(duplicate.id,original.id);assert.equal(queue.list()[0].attempt,attempt);
+  finish.resolve();await running;await queue.deliverEvents();assert.equal(delivered.length,2);
+});
+await check("existing legacy queue entries remain untouched",async()=>{
+  const {queue,store}=fixture();await create(queue);
+  await store.change(state=>{delete state.tasks[0].computation;delete state.tasks[0].sources;
+    state.tasks.push({...structuredClone(state.tasks[0]),id:"legacy-duplicate"});
+    state.tasks.push({...structuredClone(state.tasks[0]),id:"untraced",request:{count:19},origin:null});});
+  const before=await store.read();await queue.prepare();assert.deepEqual(await store.read(),before);
+});
+await check("a completed calculation retains its ID until every source delivery finishes",async()=>{
+  const {queue,type}=fixture();let available=false;const delivered=[];
+  type.completed=async task=>{if(!available)throw Object.assign(new Error('offline'),{retryable:false});delivered.push(task.source_id);};
+  const original=await create(queue);await queue.runNext();await queue.deliverEvents();
+  assert.equal((await create(queue)).id,original.id);assert.equal(queue.list().length,1);
+  available=true;await queue.deliverEvents();assert.equal(delivered.length,2);
+  assert.notEqual((await create(queue)).id,original.id);
+});
+await check("the duplicate assertion fails when active lookup is removed",async()=>{
+  const needle='const held = state.tasks.find(row => row.computation === task.computation && (["queued", "running"].includes(row.state) || state.events?.some(event => event.task === row.id && !event.delivered_at)));';
+  assert.ok(source.includes(needle));
+  const {queue}=fixture({implementation:classes(source.replace(needle,'const held = null;'))});
+  await create(queue);await create(queue);
+  assert.throws(()=>assert.equal(queue.list().filter(row=>row.state==="queued").length,1));
+});
+await check("remote command retries keep their captured authorization after a source joins",async()=>{
+  const {queue,store}=fixture(),sent=[];
+  const code=readFileSync(new URL("../web/src/static/app/61-community-tasks.js",import.meta.url),"utf8");
+  const body=code.slice(code.indexOf('async function communityTaskAccept('),code.indexOf('async function observeCommunityTasks('));
+  const context=vm.createContext({COMPUTATION_INPUT_SCHEMA:1,taskSources:task=>task.sources?.length?task.sources:[{origin:task.origin}],
+    USER_TASK_TYPES:new Map([['optimization',{community:{kind:'optimization'}}]]),initUserTasks:async()=>queue,userTaskLock:locks(),
+    communityTaskCall:async(_action,body)=>{sent.push(structuredClone(body));return {};}});
+  vm.runInContext(body+'\nglobalThis.accept=communityTaskAccept;',context);
+  const task={id:'task',kind:'optimization',engine:'one',request:{weapon:'braton',runs:1},origin:{board_upload:false}};
+  await context.accept(task,'command');
+  task.sources=[{origin:task.origin},{origin:{board_upload:true}}];task.engine='two';
+  await context.accept(task,'command');
+  assert.deepEqual(sent[0],sent[1]);assert.equal(sent[1].request.__board_upload,false);
+  await context.accept(task,'second-command');assert.equal(sent[2].request.__board_upload,true);
+  assert.ok(await store.value('community-acceptance:command'));
+});
+console.log(`\n${passed} user task queue checks passed`);

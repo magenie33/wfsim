@@ -1,0 +1,69 @@
+# see notes: melee_shared_package_actions
+id: pathocyst_charged_throw
+name: Pathocyst
+# see notes: glaive_throw_from_the_module
+inherits: pathocyst
+form: charged_throw
+transform_group: pathocyst
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: melee_special
+- reason: glaive_throw_tennokai_unmodelled
+- reason: glaive_throw_animosity_unmodelled
+- 'The Maggots a throw drops are not modelled: the page gives no damage and no radius for them.'
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  trigger: melee
+  shot_type: projectile
+  projectile_speed_mps: 30.0
+  fire_rate: 0.6666666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.21
+  crit_multiplier: 2.5
+  status_chance: 0.35
+  punch_through_m: 0
+  range_m: 30
+  damage:
+    impact: 127
+    puncture: 121
+    slash: 135
+    viral: 193
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    damage:
+      viral: 1572
+    radius_m: 4.9
+    blast_kind: in_flight
+    crit_chance: 0.21
+    crit_multiplier: 2.5
+    status_chance: 0.35
+    falloff_start_m: 0.0
+    falloff_reduction: 0
+    forced_procs:
+    - impact
+    - viral
+    takes_multishot: false
+  thrown_bounce:
+    bounces: 4
+    explosion:
+      damage:
+        viral: 786
+      radius_m: 4.9
+      crit_chance: 0.21
+      crit_multiplier: 2.5
+      status_chance: 0.35
+      falloff_start_m: 0.0
+      falloff_reduction: 0.5
+      takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/GlaiveMeleeTree
+    context: CC_GROUND_HEAVY
+  throw_charge_seconds: 1.2
+  forced_procs: []
+source:
+  url: https://wiki.warframe.com/w/Pathocyst
+
+# see notes: melee_calibration

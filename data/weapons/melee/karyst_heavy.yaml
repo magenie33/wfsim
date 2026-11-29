@@ -1,0 +1,38 @@
+# see notes: melee_shared_package_actions
+id: karyst_heavy
+name: Karyst
+# see notes: melee_from_the_modules
+inherits: karyst
+form: heavy
+transform_group: karyst
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.75
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.1
+  crit_multiplier: 2.0
+  status_chance: 0.26
+  punch_through_m: 0.0
+  range_m: 1.75
+  follow_through: 0.9
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.69999999
+  spends_combo: true
+  damage:
+    impact: 30
+    puncture: 84
+    slash: 72
+    toxin: 87
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DaggerMeleeTree
+    context: CC_GROUND_HEAVY
+source:
+  url: https://wiki.warframe.com/w/Karyst
+
+# see notes: melee_calibration

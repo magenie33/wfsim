@@ -1,0 +1,22 @@
+id: sure_shot
+name: Sure Shot
+rarity: uncommon
+polarity: vazarin
+base_drain: 2                 # max drain 7 at rank 5
+max_rank: 5
+internal_name: /Lotus/Upgrades/Mods/Pistol/WeaponStunChanceMod
+description: "+X% Status Chance"
+
+effects:
+  - kind: status_chance_bonus
+    UpgradeType: 365
+    OperationType: STACKING_MULTIPLY
+    Value: 0.15000001
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+
+family: sure_shot
+incompatible_with: [galvanized_shot]
+
+source:
+  url: https://wiki.warframe.com/w/Sure_Shot

@@ -1,0 +1,20 @@
+id: sybaris_survivors_edge
+name: Survivor's Edge
+weapon: sybaris
+tier: 4
+position_in_tier: 3
+icon: EvolutionCriticalStatusUp.png
+description: "Increase Base Critical Chance by +5%. Increase Base Status Chance by +10%."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Critical Chance by +5%"
+  - kind: flat_base_crit_chance
+    value: 0.05
+  # from: "Increase Base Status Chance by +10%"
+  - kind: flat_base_status_chance
+    value: 0.1
+
+source:
+  url: https://wiki.warframe.com/w/Sybaris_Incarnon_Genesis

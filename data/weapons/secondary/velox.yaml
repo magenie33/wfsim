@@ -1,0 +1,63 @@
+id: velox
+name: Velox
+slot: secondary
+weapon_type: secondary
+# A SIXTY-TWO ROUND MACHINE PISTOL that reloads half again as fast when it is
+# run completely dry — a mechanic that rewards emptying the magazine, and one
+# this engine's single reload time cannot express. See the admission.
+class: pistol
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]
+mastery_rank: 8
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 25.0
+disposition: 1.2
+polarities: [madurai, madurai]
+exilus_polarity: madurai
+riven_family: Velox
+traits: [tenno]
+introduced: "28"
+internal_name: /Lotus/Weapons/Tenno/Pistols/TnOdaliskSmg/TnOdaliskSmgPistol
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: secondary
+ammo_max: 434
+ammo_pickup: 40
+magazine: 62
+reload_seconds: 2.6
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 2.0
+    max_deg: 6.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 4.0
+      hip_max_deg: 10.0
+  trigger: auto
+  shot_type: hit_scan
+  fire_rate: 15.0
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.14
+  crit_multiplier: 1.8
+  status_chance: 0.22
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage
+  range_m: 300.0
+  damage: { impact: 4.32, puncture: 8.16, slash: 11.52 }   # total 24
+
+reload_from_empty_speed: 0.5
+
+source:
+  url: https://wiki.warframe.com/w/Velox
+
+# see notes: secondary_calibration

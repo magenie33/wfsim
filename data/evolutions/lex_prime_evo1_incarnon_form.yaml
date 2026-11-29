@@ -1,0 +1,18 @@
+id: lex_prime_evo1_incarnon_form
+name: Incarnon Form
+weapon: lex_prime
+tier: 1
+position_in_tier: 1
+icon: IncarnonFormPassThroughWaveProj(xWhite).png
+description: "Weakpoint hits charge Incarnon Transmutation; Alt Fire transmutes. Fires a wide projectile dealing Radiation damage with guaranteed Impact procs and 1.4 m Punch Through."
+# see notes: genesis_family_s_adapter
+selection: fixed
+
+effects:
+  # LOADED as `EvoEffect::UnlocksForm(weapon)` — the form's stats are the
+  # lex_prime_incarnon entry's own, not perk payload.
+  - kind: unlocks_weapon
+    weapon: lex_prime_incarnon
+
+source:
+  url: https://wiki.warframe.com/w/Lex_Incarnon_Genesis

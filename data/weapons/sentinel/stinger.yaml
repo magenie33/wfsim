@@ -1,0 +1,62 @@
+id: stinger
+name: Stinger
+# see notes: sentinel_weapon_own_equipment
+slot: sentinel
+weapon_type: primary
+class: sentinel_weapon
+form: base
+default_form: true
+
+# see notes: rifle_mods_pool_per
+mod_pools: [primary, rifle]
+mastery_rank: 0
+max_rank: 30
+
+accuracy: 100.0
+# The module's figure; 1.31 is the card's two places.
+disposition: 1.2
+polarities: []
+riven_family: Stinger
+internal_name: /Lotus/Types/Sentinels/SentinelWeapons/SentBioWeapon
+weakness_bonus: 0.2
+traits: [infested]
+noise: alarming
+magazine: 4
+reload_seconds: 1.2
+# see notes: sentinel_weapons_draw_from
+
+# see notes: no_condition_overload_row
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  trigger: semi_auto
+  shot_type: projectile
+  fire_rate: 3.33
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.025
+  crit_multiplier: 1.5
+  status_chance: 0.20
+  punch_through_m: 0.0
+  projectile_speed_mps: 65
+  # GUARANTEED TOXIN on every hit (wiki: "Guaranteed Toxin status effect on
+  # hit"). A type that always lands is also a permanent +1 to Condition
+  # Overload's count.
+  forced_procs: [toxin]
+  damage: { toxin: 15.0 }
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 0.0
+      hip_max_deg: 0.0
+unmodeled:
+- The Toxin embed, a second attack dealing damage over 3 s on top of the hit (page), is not modelled; only the hit is carried.
+
+source:
+  url: https://wiki.warframe.com/w/Stinger
+  # see notes: every_stat_wiki_page

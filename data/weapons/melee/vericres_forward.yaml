@@ -1,0 +1,39 @@
+# see notes: melee_shared_package_actions
+id: vericres_forward
+name: Vericres
+# see notes: melee_from_the_modules
+inherits: vericres
+form: forward
+transform_group: vericres
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: melee_passive_unmodelled
+  passive: a Warfan's slam hits twice, the heavy slam's second hit at the normal slam's figures
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.22
+  crit_multiplier: 2.0
+  status_chance: 0.2
+  punch_through_m: 0.0
+  range_m: 1.8
+  follow_through: 0.7
+  heavy:
+    multiplier: 4.0
+    windup_seconds: 2.0
+  damage:
+    impact: 21.6
+    puncture: 28.8
+    slash: 129.6
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/WarfanMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Vericres
+
+# see notes: melee_calibration

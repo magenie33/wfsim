@@ -1,0 +1,19 @@
+id: braton_vandal_voids_guidance
+name: Void's Guidance
+weapon: braton_vandal
+tier: 3
+position_in_tier: 2
+icon: EvolutionVoid'sGuidance.png
+description: "+60% Accuracy, -60% Recoil"
+# see notes: genesis_family_s_braton
+selection: choose_one
+
+effects:
+  # see notes: both_indirect_arena_hits
+  - kind: accuracy_bonus
+    value: 0.60
+  - kind: recoil_reduction
+    value: 0.60
+
+source:
+  url: https://wiki.warframe.com/w/Braton_Incarnon_Genesis

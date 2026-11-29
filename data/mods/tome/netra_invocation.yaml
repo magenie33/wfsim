@@ -1,0 +1,31 @@
+# see notes: tome_mod_grimoire_tome
+#
+# see notes: every_eight_buys_something
+#
+# see notes: drain_max_rank_come
+
+id: netra_invocation
+name: Netra Invocation
+rarity: rare
+polarity: madurai
+base_drain: 10                # max drain 13 at rank 3
+max_rank: 3
+internal_name: /Lotus/Upgrades/Grimoire/NetraStrikeMod
+description: "Alternate Fire increases Ability Efficiency by X% for 20s for each enemy hit. Stacks up to 15 times."
+effects:
+  # see notes: card_with_stat_swapped
+  #
+  # see notes: taken_at_cap_weapon
+  #
+  # AND IT PAYS NOTHING HERE, which is a statement about the arena rather than
+  # about the card: this app CONFIGURES a Warframe buff rather than casting one,
+  # so there is no energy cost for efficiency to reduce. `AbilityStat` carries
+  # the reason and the panel prints it.
+  - kind: ability_stat
+    stat: efficiency
+    rank0: 0.01
+    rankMax: 0.04
+    max_stacks: 15
+
+source:
+  url: https://wiki.warframe.com/w/Tome_Mods

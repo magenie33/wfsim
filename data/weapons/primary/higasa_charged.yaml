@@ -1,0 +1,59 @@
+id: higasa_charged
+name: Higasa
+# THE CHARGED LASER: 390 pure Blast with two metres of punch through, after a
+# one-second charge, and only with a full gauge.
+inherits: higasa
+form: charged
+transform_group: higasa
+transforms_from: higasa
+
+introduced: "37"
+
+# THE GAUGE — "cannot fire without a full gauge", and "killing an enemy with the
+# primary fire will fill 10% of the gauge", so ten kills buy one laser. Blocking
+# an attack fills it too (10% a second for two seconds) and this arena has
+# nothing to block, which is admitted below.
+#
+# THE TWO ZEROES ARE FACTS: there is no transmutation animation in either
+# direction — you hold the alt button and the one-second charge below runs.
+gauge_form:
+  single_shot: true
+  gauge:
+    charge_on: kills
+    charges_to_fill: 10
+    max_rounds: 1
+  transmute_in_seconds: 0.0
+  transmute_out_seconds: 0.0
+
+
+# see notes: inherited_co_catalog_gives_4
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 2.0
+  trigger: charge
+  shot_type: hit_scan
+  fire_rate: 1.2
+  charge_seconds: 1
+  multishot: 1.0
+  ammo_cost: 0
+  crit_chance: 0.24
+  crit_multiplier: 2.0
+  status_chance: 0.18
+  punch_through_m: 2.0
+  # see notes: no_range_row_attack
+  damage: { blast: 390 }   # total 390
+
+  range_m: 300
+  projectile_width_m: 0.6
+unmodeled:
+  - "The gauge also fills by blocking attacks, 10% a second for 2 s (wiki); nothing attacks the wielder here, so only the kill route is modelled."
+  - "Firing the alt-fire without a full gauge still drains it (wiki); the sim fires only on a full gauge, so it never wastes one."
+
+source:
+  url: https://wiki.warframe.com/w/Higasa
+
+# see notes: primary_calibration

@@ -1,0 +1,63 @@
+id: velox_prime
+name: Velox Prime
+slot: secondary
+weapon_type: secondary
+# THE VELOX WITH A THIRD MORE STATUS AND TWO MORE ROUNDS A SECOND — 32% against
+# 22%, 17/s against 15/s — out of a smaller magazine. The empty-reload passive is
+# the same and is admitted for the same reason.
+class: pistol
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]
+mastery_rank: 13
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 25.0
+disposition: 1.2
+polarities: [madurai, madurai, naramon]
+exilus_polarity: madurai
+riven_family: Velox
+traits: [tenno]
+introduced: "35.5.9"
+internal_name: /Lotus/Weapons/Tenno/Pistols/PrimeVelox/PrimeVeloxPistol
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: secondary
+ammo_max: 520
+ammo_pickup: 40
+magazine: 70
+reload_seconds: 2.6
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 2.0
+    max_deg: 6.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 4.0
+      hip_max_deg: 10.0
+  trigger: auto
+  shot_type: hit_scan
+  fire_rate: 17.0
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.14
+  crit_multiplier: 2.0
+  status_chance: 0.32
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage
+  range_m: 300.0
+  damage: { impact: 6.48, puncture: 7.56, slash: 12.96 }   # total 27
+
+reload_from_empty_speed: 0.5
+
+source:
+  url: https://wiki.warframe.com/w/Velox_Prime
+
+# see notes: secondary_calibration

@@ -1,0 +1,58 @@
+id: fusilai
+name: Fusilai
+slot: secondary
+weapon_type: secondary
+# GLASS KNIVES, SILENT, THROWN ONE AT A TIME on the primary fire and THREE IN A
+# FAN on the alternate — at three rounds of the magazine per fan, which is half
+# of it.
+class: pistol
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+transform_group: fusilai
+mod_pools: [pistol]   # CompatibilityTags PROJECTILE, THROWN
+mastery_rank: 7
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 100.0
+disposition: 1.2
+polarities: [madurai]
+exilus_polarity: madurai
+riven_family: Fusilai
+traits: [tenno]
+introduced: "22"
+internal_name: /Lotus/Weapons/Tenno/ThrowingWeapons/GlassKunai/GlassKunaiWeapon
+weakness_bonus: 0.5
+noise: silent
+ammo_type: secondary
+ammo_max: 72
+ammo_pickup: 40
+magazine: 6
+reload_seconds: 0.8
+
+# see notes: condition_overload_no_row_2
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 50
+  fire_rate: 2.83333333333333
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.23
+  crit_multiplier: 1.7
+  status_chance: 0.29
+  punch_through_m: 0.0
+  # see notes: no_range_row_attack
+  damage: { puncture: 30.8, slash: 46.2 }   # total 77
+
+source:
+  url: https://wiki.warframe.com/w/Fusilai
+
+# see notes: secondary_calibration

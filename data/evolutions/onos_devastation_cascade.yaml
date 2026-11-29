@@ -1,0 +1,21 @@
+id: onos_devastation_cascade
+name: Devastation Cascade
+weapon: onos
+tier: 5
+position_in_tier: 3
+icon: ChargeBeamCritChanceDmg(xWhite).png
+description: "Hitting enemies in Incarnon Form increases the Critical Chance and Critical Damage of the fully charged blast by +5%. Stacks up to 50x."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # `EntratiWristGunEvoTier4CSubUpgrade` (`EntratiWristGunIncarnonCritsForHits`):
+  # +5% Critical Chance and Critical Damage per enemy hit in Incarnon Form
+  # (`Injury=ANY, DamageType=DT_ANY, AltFire=T_YES`, direct hits and DoTs alike),
+  # additive to mods up to 50x on Behavior 2 (`power_shot`), cleared on reset.
+  - kind: power_shot_crit_per_hit
+    per_stack: 0.05
+    max_stacks: 50
+
+source:
+  url: https://wiki.warframe.com/w/Onos

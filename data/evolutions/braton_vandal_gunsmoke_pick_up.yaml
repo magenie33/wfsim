@@ -1,0 +1,21 @@
+id: braton_vandal_gunsmoke_pick_up
+name: Gunsmoke Pick Up
+weapon: braton_vandal
+tier: 3
+position_in_tier: 3
+icon: RestoreAmmoPickUpAmountToCapacity.png
+description: "On Punch Through Hit: 20% chance for 10% Ammo restored."
+# see notes: genesis_family_s_braton_2
+base_form_only: true
+selection: choose_one
+
+effects:
+  # see notes: edge_gap_see_docs_2
+  #
+  # see notes: trigger_reachable_here_does
+  - kind: out_of_scope
+    clause: "On Punch Through Hit: 20% chance for 10% Ammo restored"
+    reason: infinite_ammo
+
+source:
+  url: https://wiki.warframe.com/w/Braton_Incarnon_Genesis

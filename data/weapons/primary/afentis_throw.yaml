@@ -1,0 +1,40 @@
+id: afentis_throw
+name: Afentis
+# THE SPEAR THROW: 400 damage at a 30% crit chance and a 3x multiplier, silent,
+# and with no explosion — the arsenal's own display for this weapon.
+inherits: afentis
+form: alt_fire
+transform_group: afentis
+
+introduced: "32"
+
+# see notes: inherited_co_catalog_gives_2
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 90
+  fire_rate: 1
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.3
+  crit_multiplier: 3.0
+  status_chance: 0.2
+  punch_through_m: 0.0
+  # see notes: no_range_row_attack
+  damage: { impact: 240, puncture: 120, slash: 40 }   # total 400
+
+source:
+  url: https://wiki.warframe.com/w/Afentis
+
+unmodeled:
+- reason: projectile_callbacks
+
+# see notes: primary_calibration
+magazine: 1

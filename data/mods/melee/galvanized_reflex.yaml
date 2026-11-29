@@ -1,0 +1,31 @@
+id: galvanized_reflex
+name: Galvanized Reflex
+rarity: rare
+polarity: madurai
+base_drain: 2
+max_rank: 10
+internal_name: /Lotus/Upgrades/Mods/Melee/Expert/WeaponHeavyAttackEfficiencySPMod
+description: "+X% Heavy Attack Efficiency\nOn Melee Kill:\n+X Initial Combo for 20s. Stacks up to 4x."
+
+# Rank 0: +4.5% Heavy Attack Efficiency / On Melee Kill:\n+2 Initial Combo for 20s. Stacks up to 4x.
+effects:
+  - kind: heavy_attack_efficiency
+    rank0: 0.04545
+    rankMax: 0.49995   # see notes: package_rank_value
+  # On Melee Kill: +20.46 Initial Combo for 20s, four stacks — COMBO POINTS rather
+  # than a percentage, so it raises the floor the counter returns to. On a heavy
+  # mode that is the build: +81.84 points is four tiers that cost nothing to hold.
+  - kind: stacking_buff
+    trigger: kill
+    grants: initial_combo
+    rank0: 1.86
+    rankMax: 20.46   # see notes: package_rank_value
+    max_stacks: 4
+    duration: 20.0
+
+# THE GALVANIZED VARIANT OF REFLEX COIL (wiki), so the two cannot be equipped
+# together — Focus Energy is a DIFFERENT card and stacks with either.
+family: reflex_coil
+
+source:
+  url: https://wiki.warframe.com/w/Galvanized_Reflex

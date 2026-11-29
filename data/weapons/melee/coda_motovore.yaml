@@ -1,0 +1,84 @@
+# see notes: melee_shared_package_actions
+id: coda_motovore
+name: Coda Motovore
+slot: melee
+weapon_type: melee
+class: hammer
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: coda_motovore
+mod_pools: [melee, hammer]
+mastery_rank: 17
+max_rank: 40
+
+accuracy: ~
+disposition: 1.2
+polarities: [naramon]
+stance_polarity: madurai
+introduced: "Update 38.5"
+internal_name: /Lotus/Weapons/Infested/InfestedLich/Melee/InfestedHammer/InfLichHammerWeapon
+weakness_bonus: 0.0
+traits: [infested, technocyte_coda]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+valence:
+  elements: [impact, heat, cold, electricity, toxin, magnetic, radiation]
+  min: 0.25
+  max: 0.60
+
+# see notes: physical_mod_potency_wiki
+# M131: the status wheel joins Melee Prowess; Collision Force's card is +720%.
+physical_mods:
+  multiplier: 6.0
+  impact:
+    fire_rate_bonus: 0.4
+  puncture:
+    range_m: 1.5
+  slash:
+    status_chance_bonus: 1.0
+
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.25
+  crit_multiplier: 2.3
+  status_chance: 0.3
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.4
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.69999999
+  damage:
+    impact: 83.325
+    puncture: 83.325
+    slash: 83.35
+  slam:
+    damage:
+      impact: 83.25
+      puncture: 83.25
+      slash: 83.5
+    radius_m: 9.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs: []
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/HammerMeleeTree
+    context: CC_GROUND_BRANCH_A
+source:
+  url: https://wiki.warframe.com/w/Coda_Motovore
+
+# see notes: melee_calibration

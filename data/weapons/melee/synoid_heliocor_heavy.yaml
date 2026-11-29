@@ -1,0 +1,37 @@
+# see notes: melee_shared_package_actions
+id: synoid_heliocor_heavy
+name: Synoid Heliocor
+# see notes: melee_from_the_modules
+inherits: synoid_heliocor
+form: heavy
+transform_group: synoid_heliocor
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0833333333333333
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.16
+  crit_multiplier: 2.0
+  status_chance: 0.4
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.4
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.69999999
+  spends_combo: true
+  damage:
+    impact: 238
+    puncture: 28
+    slash: 14
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/HammerMeleeTree
+    context: CC_GROUND_HEAVY
+source:
+  url: https://wiki.warframe.com/w/Synoid_Heliocor
+
+# see notes: melee_calibration

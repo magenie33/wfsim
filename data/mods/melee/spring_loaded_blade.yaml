@@ -1,0 +1,28 @@
+id: spring_loaded_blade
+name: Spring-Loaded Blade
+rarity: rare
+polarity: vazarin
+base_drain: 4
+max_rank: 5
+internal_name: /Lotus/Upgrades/Mods/Syndicate/MeleeRangeOnProcMod
+description: "On Status Effect: +X Range for Xs. Stacks up to 2 times."
+
+# Rank 0: On Status Effect: +0.2 Range for 4s. Stacks up to 2 times.
+effects:
+  # FLAT METRES on the reach, "additive to other range mods", and the stacks
+  # "have independent timers that decay separately" (W`Spring-Loaded_Blade`) —
+  # so each status buys its own window (24 s at max rank), and two stacks need two statuses inside
+  # that window.
+  - kind: stacking_buff
+    trigger: status_applied
+    grants: melee_range
+    decay: per_stack_expiry
+    rank0: 0.166667
+    rankMax: 1.000002   # see notes: package_rank_value
+    max_stacks: 2
+    # A LADDERED duration — "for 4s" at rank 0, 24 s at max (DE's card per rank).
+    duration_rank0: 4
+    duration: 24
+
+source:
+  url: https://wiki.warframe.com/w/Spring-Loaded_Blade

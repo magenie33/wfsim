@@ -1,0 +1,19 @@
+id: precision_strike
+name: Precision Strike
+rarity: rare
+polarity: naramon
+base_drain: 4
+max_rank: 3
+internal_name: /Lotus/Upgrades/Mods/Rifle/Event/Arbitration/GrnGrenadeLauncherArbitrationMod
+description: "Hitting an enemy directly with the grenade increases Reload Speed by 150% for 5s."
+exclusive_to: [kuva_tonkor, tonkor]
+lower_ranks_unmodelled: true
+effects:
+  - kind: stacking_buff
+    trigger: direct_hit
+    grants: reload_speed
+    rankMax: 1.5
+    max_stacks: 1
+    duration: 5.0
+source:
+  url: https://wiki.warframe.com/w/Precision_Strike

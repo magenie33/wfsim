@@ -1,0 +1,33 @@
+id: telos_boltor_hunters_mantra
+name: Hunter's Mantra
+weapon: telos_boltor
+tier: 2
+position_in_tier: 1
+icon: DamageAccuracyPunchThroughActiveChanAbility(xWhite).png
+description: "Increase Base Damage by +4. With Channeled Ability active: Punch Through +4 and +40% Accuracy."
+# see notes: genesis_family_s_boltor
+selection: choose_one
+
+effects:
+  # VERBATIM (Boltor_Incarnon_Genesis, EVO2, the row's effect cell):
+  #   *Increase Base Damage by '''+X'''.
+  #   *With [[Channeled Abilities|Channeled Ability]] active: [[Punch Through]]
+  #    '''+4''' and '''+40%''' [[Accuracy]].
+  #   | X = 18 | X = 4 | X = 4
+  # Columns are Boltor | Telos Boltor | Boltor Prime, from the table header.
+  #
+  # from: "Increase Base Damage by +4"
+  - kind: flat_base_damage
+    value: 4.0
+  # see notes: channeled_gate_both_halves_pay
+  - kind: punch_through_bonus
+    value: 4.0
+    condition: channeling
+  # see notes: accuracy_half_now_pays
+  - kind: gated_by_tenno
+    condition: channeling
+    grants: accuracy
+    value: 0.40
+
+source:
+  url: https://wiki.warframe.com/w/Boltor_Incarnon_Genesis

@@ -1,0 +1,37 @@
+# see notes: melee_shared_package_actions
+id: spinnerex_block
+name: Spinnerex
+# see notes: melee_from_the_modules
+inherits: spinnerex
+form: block
+transform_group: spinnerex
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: melee_passive_unmodelled
+  passive: an enemy it hit in the last 5 s that dies has a 10% chance per Toxin status on it to explode for 480 Toxin in 10 m, with a forced Toxin status
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.3599999666666667
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.16
+  crit_multiplier: 2.4
+  status_chance: 0.4
+  punch_through_m: 0.0
+  range_m: 3.0
+  follow_through: 0.5
+  heavy:
+    multiplier: 4.5
+    windup_seconds: 2.0
+  damage:
+    toxin: 168
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/WhipMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Spinnerex
+
+# see notes: melee_calibration

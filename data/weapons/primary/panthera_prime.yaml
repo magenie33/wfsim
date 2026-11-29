@@ -1,0 +1,85 @@
+id: panthera_prime
+name: Panthera Prime
+slot: primary
+weapon_type: primary
+# THE PANTHERA WITH AN EXPLOSION ON EVERY SAW BLADE — 1.6 metres — and the same
+# deployed sawblade in its alternate fire.
+class: rifle
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+transform_group: panthera_prime
+mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags PROJECTILE, ASSAULT_AMMO, BEAM
+mastery_rank: 14
+max_rank: 30
+
+# Weapon-level metadata (wiki Module:Weapons/data/primary, `Magazine: 80`).
+accuracy: 80.0
+disposition: 1.2
+polarities: [madurai, naramon]
+exilus_polarity: madurai
+riven_family: Panthera
+traits: [prime]
+introduced: "28.2"
+internal_name: /Lotus/Weapons/Tenno/LongGuns/PrimePanthera/PrimePanthera
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 320
+ammo_pickup: 80
+magazine: 80
+reload_seconds: 2.4
+
+# see notes: condition_overload_no_row_4
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 1.0
+    max_deg: 1.5
+    sampling:
+      horizontal_ratio: 0.9
+      uniform: true
+      hip_min_deg: 2.0
+      hip_max_deg: 3.0
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 80
+  fire_rate: 3.66666666666667
+  multishot: 1.0
+  ammo_cost: 2
+  crit_chance: 0.18
+  crit_multiplier: 2.0
+  status_chance: 0.3
+  # AN AoE ATTACK TAKES NO PUNCH THROUGH (MECHANICS §13).
+  punch_through_m: 0.0
+  # see notes: no_range_row_attack_2
+  #
+  #   Panthera (Panthera Prime) | Primary Fire + AoE | 100% | Multiplies |
+  #   Snapshot
+  compression:
+    effectiveness: 1.00
+    stacking: multiplies
+    radius_calculation: snapshot
+  damage: { impact: 20, puncture: 10, slash: 70 }   # total 100
+  # THE EXPLOSION — rules in MECHANICS §7.
+  radial:
+    extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
+    radius_m: 1.6
+    falloff_start_m: 0.0
+    falloff_reduction: 0.2
+    crit_chance: 0.18
+    crit_multiplier: 2.0
+    status_chance: 0.3
+    takes_multishot: false
+    takes_blast_radius_mods: true
+    damage: { slash: 20 }   # total 20
+
+unmodeled:
+- The blades ricochet off surfaces (wiki); there are no walls here.
+
+source:
+  url: https://wiki.warframe.com/w/Panthera_Prime
+
+# see notes: primary_calibration

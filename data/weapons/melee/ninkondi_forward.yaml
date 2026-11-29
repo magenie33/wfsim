@@ -1,0 +1,35 @@
+# see notes: melee_shared_package_actions
+id: ninkondi_forward
+name: Ninkondi
+# see notes: melee_from_the_modules
+inherits: ninkondi
+form: forward
+transform_group: ninkondi
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.1
+  crit_multiplier: 2.0
+  status_chance: 0.35
+  punch_through_m: 0.0
+  range_m: 2.31
+  follow_through: 0.5
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 1.0
+  damage:
+    impact: 90
+    electricity: 100
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/NunchakuMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Ninkondi
+
+# see notes: melee_calibration

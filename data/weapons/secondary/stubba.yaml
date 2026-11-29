@@ -1,0 +1,60 @@
+id: stubba
+name: Stubba
+slot: secondary
+weapon_type: secondary
+# A FIFTY-SEVEN ROUND GRINEER MACHINE PISTOL at 33 damage a shot and a 23% crit
+# chance. The Kuva variant is this weapon with a progenitor element on it.
+class: pistol
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]
+mastery_rank: 7
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 16.0
+disposition: 1.2
+polarities: []               # the infobox states none
+exilus_polarity: madurai
+riven_family: Stubba
+traits: [grineer]
+introduced: "22"
+internal_name: /Lotus/Weapons/Grineer/Pistols/GrnUzi/GrnUziWeapon
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: secondary
+ammo_max: 399
+ammo_pickup: 40
+magazine: 57
+reload_seconds: 1.3
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.5
+    max_deg: 12.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.5
+      hip_max_deg: 18.0
+  trigger: auto
+  shot_type: hit_scan
+  fire_rate: 6.33333333333333
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.23
+  crit_multiplier: 1.9
+  status_chance: 0.13
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage
+  range_m: 300.0
+  damage: { impact: 14.19, puncture: 3.3, slash: 15.51 }   # total 33
+
+source:
+  url: https://wiki.warframe.com/w/Stubba
+
+# see notes: secondary_calibration

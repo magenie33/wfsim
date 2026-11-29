@@ -1,0 +1,37 @@
+# see notes: melee_shared_package_actions
+id: scindo_prime_heavy
+name: Scindo Prime
+# see notes: melee_from_the_modules
+inherits: scindo_prime
+form: heavy
+transform_group: scindo_prime
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9666666666666667
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.26
+  crit_multiplier: 2.4
+  status_chance: 0.24
+  punch_through_m: 0.0
+  range_m: 2.7
+  follow_through: 0.6
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.69999999
+  spends_combo: true
+  damage:
+    impact: 25
+    puncture: 25
+    slash: 200
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/AxeMeleeTree
+    context: CC_GROUND_HEAVY
+source:
+  url: https://wiki.warframe.com/w/Scindo_Prime
+
+# see notes: melee_calibration

@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: galatine_prime_block_forward
+name: Galatine Prime
+# see notes: melee_from_the_modules
+inherits: galatine_prime
+form: block_forward
+transform_group: galatine_prime
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.26
+  crit_multiplier: 2.0
+  status_chance: 0.26
+  punch_through_m: 0.0
+  range_m: 3.0
+  follow_through: 0.6
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 1.2
+  damage:
+    impact: 7
+    puncture: 7
+    slash: 266
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/AxeCmbPrimeGalatine
+    context: CC_GROUND_BRANCH_B
+source:
+  url: https://wiki.warframe.com/w/Galatine_Prime
+
+# see notes: melee_calibration

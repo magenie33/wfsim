@@ -1,0 +1,61 @@
+id: viper_wraith
+name: Viper Wraith
+slot: secondary
+weapon_type: secondary
+# THE VIPER AT TWENTY ROUNDS AND 18 DAMAGE A SHOT, with a cone half as wide and
+# a 2x critical multiplier. Almost all of it is Impact where the ordinary
+# spreads it.
+class: pistol
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]
+mastery_rank: 4
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 28.6
+disposition: 1.2
+polarities: [naramon]
+exilus_polarity: naramon
+riven_family: Viper
+traits: [grineer, wraith, baro]
+introduced: "22.8.4"
+internal_name: /Lotus/Weapons/Grineer/Pistols/WraithSingleViper/WraithSingleViper
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: secondary
+ammo_max: 420
+ammo_pickup: 40
+magazine: 20
+reload_seconds: 0.8
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 1.0
+    max_deg: 6.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 3.0
+      hip_max_deg: 10.0
+  trigger: auto
+  shot_type: hit_scan
+  fire_rate: 14.3833333333333
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.19
+  crit_multiplier: 2.0
+  status_chance: 0.09
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage
+  range_m: 300.0
+  damage: { impact: 14.4, puncture: 1.8, slash: 1.8 }   # total 18
+
+source:
+  url: https://wiki.warframe.com/w/Viper_Wraith
+
+# see notes: secondary_calibration

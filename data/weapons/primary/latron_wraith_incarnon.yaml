@@ -1,0 +1,132 @@
+id: latron_wraith_incarnon
+name: Latron Wraith (Incarnon Form)
+slot: primary
+weapon_type: primary
+class: rifle
+form: incarnon
+
+# TWO WEAPONS MODEL: second entry of the transform group — see
+# data/weapons/primary/latron_wraith.yaml for the base form and the decision.
+transform_group: latron_wraith
+transforms_from: latron_wraith
+
+# The Incarnon transformation economy (wiki Latron Incarnon Genesis), shared by
+# all three Latrons. The SMALLEST pool in the roster so far — 40 rounds — which
+# is what makes this weapon's cycle a burst rather than a window.
+gauge_form:
+  gauge:
+    charge_on: weakpoint_hits
+    charges_to_fill: 8
+    rounds_per_charge: 5
+    max_rounds: 40
+    # charge_rules:
+    # - "8 weakpoints will completely fill the gauge", each charge producing 5
+    # rounds to a maximum of 40.
+    # - A full gauge is NOT required to transmute.
+  transmute:
+    activation: alt_fire
+    animation_seconds: reload_speed
+    auto_transmute_out: on_incarnon_ammo_empty
+  incarnon_magazine:
+    resource: incarnon_charges
+    unaffected_by_mods: true
+    unaffected_by_ammo_efficiency: true
+  # see notes: incarnon_package_transition_time
+  transmute_in_seconds: 1.4
+  transmute_out_seconds: 1.0
+
+pseudo_reload:
+  magazine: 40
+
+# NOT NAMED, AND CARRIED FROM THE FAMILY. Verbatim:
+#
+#   |{{Weapon|Latron}}/{{Weapon|Latron Prime}}||Incarnon Mode||Projectile||50||50||100%||Multiplying||CO does not apply for Latron's AoE in any way
+#
+# The row names the Latron and its Prime; this is the same Genesis on the same
+# family, and the Wraith's Incarnon form is the same projectile with the same
+# explosion. The AoE clause travels with it — the radial declares nothing.
+# see notes: co_carried_from_the_family
+co_behavior: independent
+
+# A contact explosion and a surface rebound share the arriving projectile.
+# The 3D scene follows each leg to the next contact or the lifetime limit.
+unmodeled:
+- reason: latron_rebound
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 7.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.0
+      hip_max_deg: 13.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 120
+  # The resolved projectile inherits the family's lifetime and restitution.
+  rebound_blast: { reflections: 3, lifetime_seconds: 2.4000000953674316, restitution: 0.5, start_life_on_impact: true }
+  fire_rate: 3.66666666666667
+  multishot: 1.0
+  ammo_cost: 1                  # of the separate 40-round charge pool
+  crit_chance: 0.48
+  crit_multiplier: 3.4
+  status_chance: 0.28
+  # see notes: guaranteed_impact_every_shot
+  forced_procs: [impact]
+  punch_through_m: 0.0
+  # PUNCH THROUGH DOES NOTHING HERE, and the page says so outright rather than
+  # leaving it to the AoE rule: *"Punch Through does not affect the incarnon
+  # projectile."* ✅ MEASURED (M103), both halves: this form pierces nobody and
+  # the BASE form does. Transcribed per entry, because the shape rule that would
+  # also forbid it (this attack has a `radial:`) is only the FALLBACK — see
+  # AGENTS.md and `punch_through_mods`.
+  punch_through_mods: false
+  # DOUBLE TAP REACHES ONLY THE EXPLOSION, and a landing counts twice.
+  # Measured on the Prime (MEASUREMENTS M102): the collision reads 148 with the
+  # pile empty and full while the explosion goes 387 -> 1935, and the pile
+  # climbs +40% a shot — collision and explosion one hit each. A bounce feeds
+  # it nothing. The wiki files the first half under Bugs; it is how the game
+  # plays, so it is what this fights.
+  consecutive_hit_radial_only: true
+  # The COLLISION: pure Impact, and the `forced_procs` above is its guaranteed
+  # proc — *"Collision deals Impact damage and have a guaranteed Impact proc"*.
+  # Rolled status lands on top of it.
+  damage: { impact: 50.0 }   # total 50
+  # The EXPLOSION — rules in MECHANICS §7.
+  # PRIMARY COMPRESSION's row (docs/CATALOGS.md §2): 4.0 m -> +320%. THE ROW
+  # NAMES THE LATRON AND THE PRIME AND NOT THIS VARIANT, and it is carried
+  # anyway: the Gorgon's row names its Wraith and the Strun's names its Wraith,
+  # so a Latron row that does not is the wiki omitting a variant rather than
+  # the arcane refusing one. An arcane is not a per-entry anomaly the way a
+  # Condition Overload class is — see §2's family rule.
+  compression:
+    effectiveness: 1.00
+    stacking: multiplies
+    radius_calculation: snapshot
+
+  radial:
+    extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
+    damage: { puncture: 50.0, heat: 50.0 }   # total 100
+    radius_m: 4.0
+    falloff_start_m: 0.0
+    # "80% damage falloff from center impact" — the module's own reduction is
+    # 0.2, i.e. 100% at the centre falling to 80% at 4 m. NOT READ
+    # single-target: the projectile detonates ON the target.
+    falloff_reduction: 0.2
+    crit_chance: 0.48
+    crit_multiplier: 3.4
+    status_chance: 0.28
+    # NOT DECLARED, deliberately: no CO catalog row exists for this weapon, so
+    # the radial takes the engine's default (no Condition Overload on an
+    # explosion) rather than the Burston/Braton exception.
+
+# incarnon_evolutions: see data/weapons/primary/latron_wraith.yaml (shared group)
+
+source:
+  url: https://wiki.warframe.com/w/Latron_Incarnon_Genesis
+  # see notes: attack_stats_from_wiki
+
+# see notes: primary_calibration

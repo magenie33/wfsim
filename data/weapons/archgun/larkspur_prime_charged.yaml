@@ -1,0 +1,103 @@
+id: larkspur_prime_charged
+name: Larkspur Prime
+# see notes: form_of_its_weapon_inherits
+inherits: larkspur_prime
+# THE ALT-FIRE — a half-second charge that throws an explosive projectile
+# instead of the hit-scan chainfire. `charged` is the kind for a shot whose
+# DRAW replaces the fire-rate cadence (docs/GLOSSARY.md "FORMS"), which is
+# exactly what this is, and it is reached from the normal fire for FREE: no
+# gauge, no transmute animation, just the other button. That is why this
+# entry carries no `transforms_from` — a form of the same weapon, not a
+# transformation of it.
+form: charged
+transform_group: larkspur_prime
+
+deployments:
+  archwing:
+    reload_seconds: 4.5
+    no_resupply: false
+    # THE OTHER TAB, both parts of it — see the base form's entry. An
+    # explosion left on the wrong column is the half-applied deployment that
+    # `validate` now refuses outright.
+    damage: { impact: 140.0, blast: 180.0, radiation: 100.0 }   # 420 on impact
+    radial_damage: { blast: 400.0, radiation: 400.0 }           # 800 at the centre
+
+accuracy: 100                # the page prints "Very High" for the alt-fire
+
+# CO catalog: "Larkspur Prime | Alt-fire | Projectile | 100% | Multiplying".
+# THIS entry IS the alt-fire, so `independent` (= the wiki's "Multiplying") is
+# the listed exception and is correct here — unlike the normal-fire entry
+# (larkspur_prime.yaml), which the catalog does not list and which is therefore
+# additive. Re-verified 2026-08-03.
+co_behavior: independent
+
+# TWO ATTACK PARTS. The directly-hit enemy takes both, as on the Laetum:
+# the projectile lands its own Impact/Blast/Radiation, and the explosion adds
+# Blast + Radiation in a 9.6 m radius with its own crit and status stats.
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: charge
+  # The charge, and it — not `fire_rate` — is this form's cadence. The listed
+  # 2.00 attacks/sec is kept as the STAT (it is what the panel prints and what
+  # fire-rate gates read); the sim paces on the charge.
+  charge_seconds: 0.5
+  shot_type: projectile
+  projectile_speed_mps: 100
+  fire_rate: 2.0
+  multishot: 1.0
+  # "Alt-fire consumes 10 ammo per shot" (wiki Larkspur Prime) — TEN, against
+  # 0.5 for the primary tick. On a 100-round magazine that is 10 shots, not
+  # 100, and with the ground column's finite 400 reserve the whole engagement
+  # is 50 alt-fire shots. The sim spent a flat 1.0 until 2026-08-01.
+  ammo_cost: 10
+  crit_chance: 0.28
+  crit_multiplier: 2.2
+  status_chance: 0.38
+  punch_through_m: 0.0
+  # THE ATMOSPHERE COLUMN, like the base form's — the Archwing column is
+  # 140/180/100 for 420. Every attack part doubles, impact and explosion alike.
+  # A WALL, NOT A RAMP: full damage to the end of it and nothing past.
+  # wiki, ATMOSPHERE column, Alt-Fire: "Range: 100.0 m", Projectile
+  range_m: 100.0
+  # see notes: primary_compression_published_table
+  #
+  #   Larkspur Prime (Atmosphere) | Charged Shot + AoE | 0% | Doesn't Work |
+  #   N/A | "Archguns cannot equip mod"
+  #
+  # see notes: zero_row_omission_arcane
+  compression:
+    effectiveness: 0.00
+    stacking: multiplies
+    radius_calculation: doesnt_work
+  damage: { impact: 280.0, blast: 360.0, radiation: 200.0 }  # 840 on impact
+  # The radial (AoE) part — rules in MECHANICS §7: own crit/status stats,
+  # 1x body-part multiplier (an explosion never headshots and never charges a
+  # weakpoint gauge), no Condition Overload, linear falloff to
+  # (1 - reduction) at the radius edge. Self-stagger only, never self-damage.
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    damage: { blast: 800.0, radiation: 800.0 }   # 1600 at the centre (Atmosphere)
+    radius_m: 9.6
+    falloff_start_m: 0.0
+    falloff_reduction: 0.6      # 800 at the centre -> 320 (40%) at 9.6 m
+    crit_chance: 0.28
+    crit_multiplier: 2.2
+    status_chance: 0.38
+
+# THE SAME ADMISSIONS AS THE ORDINARY LARKSPUR. This pair carried none at
+# all until the ordinary one joined the roster and the board check noticed
+# that the two halves of one weapon were admitting different things
+# — the Deployer cooldown, the ground range and Hildryn's
+# reserve bonus are properties of the WEAPON and were always missing here.
+
+source:
+  url: https://wiki.warframe.com/w/Larkspur_Prime
+  # note: the wiki module (private/scripts/wiki_weapons.py) lists the two
+  # parts separately as "Alt-Fire Projectile Impact" (charge_time 0.5,
+  # shot_speed 100) and "Explosion" (AoE, falloff {start 0, end 9.6,
+  # reduction 0.6}); the wiki page states the same numbers and the 9.6 m
+  # range.

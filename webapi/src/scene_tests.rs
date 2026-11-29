@@ -1,0 +1,1968 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+use serde_json::{json, Value};
+use wfsim_engine::{
+    fight,
+    record::{Kind, Record},
+    rules::{geometry::Vec3, math::Portable},
+    scene::Scene,
+};
+#[path = "../../tests/fixtures/geometry/scene.rs"]
+mod fixture;
+#[path = "../../tests/fixtures/geometry/equipped.rs"]
+mod equipped;
+
+fn request(weapon: &str, rows: usize, aligned: bool) -> Value {
+    let mut scene = fixture::scene(1, rows, false, false, false);
+    if aligned {
+        align(&mut scene, rows * rows);
+    }
+    json!({"weapon":weapon,"mode":"base","mods":[],"enemy":"corrupted_heavy_gunner","level":225,
+        "duration":2.,"runs":2,"headshot_pct":100,"arcane":"none","seed":7,"infinite_ammo":true,
+        "formation":fixture::formation(&scene),"scene_3d":scene})
+}
+
+fn align(scene: &mut Value, count: usize) {
+    let s = Scene::new(serde_json::from_value(scene.clone()).unwrap(), count).unwrap();
+    let f = s.trace(
+        true,
+        0.,
+        0.,
+        Some(100.),
+        None,
+        0.,
+        false,
+        false,
+        0.,
+        100.,
+        &vec![true; count],
+        None,
+    );
+    let view = f.aim_target.minus(f.camera).normalized().unwrap();
+    let at = s.camera().along(view, 3.);
+    for (axis, i) in [3, 7, 11].iter().enumerate() {
+        scene["player"]["bones"][48][i] = json!(at.0[axis]);
+    }
+}
+
+fn params(v: &Value) -> fight::FightParams {
+    crate::simulate::ready(v, false)
+        .unwrap_or_else(|e| panic!("{e}"))
+        .params
+}
+fn record(p: &fight::FightParams) -> Record {
+    fight::record(p, 7, 0., 10., 20000, 0)
+}
+fn direct(rec: &Record) -> Vec<(u16, bool)> {
+    rec.events()
+        .iter()
+        .filter_map(|e| match (&e.kind, e.subject) {
+            (Kind::Damage(d), Some(i)) if !d.radial && d.part.is_some() => Some((i, d.head)),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn head_intent_does_not_override_homing_contact_or_gauge() {
+    let mut p = params(&request("akarius_prime", 1, true));
+    p.spread = None;
+    let homing = record(&p);
+    p.homing = None;
+    let straight = record(&p);
+    assert!(!direct(&homing).is_empty());
+    assert!(direct(&homing).iter().all(|(_, head)| !*head));
+    assert!(direct(&straight).iter().all(|(_, head)| *head));
+    let mut cycle = request("laetum", 1, false);
+    cycle["mode"] = json!("cycle");
+    cycle["duration"] = json!(15.);
+    cycle["headshot_pct"] = json!(0);
+    let low = record(&params(&cycle));
+    assert!(direct(&low).iter().all(|(_, head)| !*head));
+    assert!(!low
+        .events()
+        .iter()
+        .any(|e| matches!(e.kind, Kind::TransformEnd { transmuted: true })));
+    cycle["gauge_charging_headshots"] = json!(true);
+    let high = record(&params(&cycle));
+    assert!(direct(&high).iter().any(|(_, head)| *head));
+    assert!(
+        high.events()
+            .iter()
+            .any(|e| matches!(e.kind, Kind::TransformEnd { transmuted: true })),
+        "actual head contacts must fill the gauge"
+    );
+}
+
+#[test]
+fn a_delayed_incarnon_hit_cannot_charge_the_next_cycle() {
+    let mut input = request("laetum", 1, false);
+    input["mode"] = json!("cycle");
+    input["duration"] = json!(18.);
+    input["scene_3d"]["placement"] = json!({"kind":"center_distance","distance":10.});
+    let mut p = params(&input);
+    // Put a head hit from the outgoing magazine inside the return animation.
+    p.spread = None;
+    p.projectile_speed_mps = Some(20.);
+    p.magazine_size = 4.;
+    p.multishot = 12.;
+    let base = &mut p.cycle.as_mut().unwrap().base_form;
+    base.spread = None;
+    base.multishot = 6.;
+
+    for spatial in [true, false] {
+        if !spatial {
+            p.scene_3d = None;
+        }
+        let rec = fight::record(&p, 7, 0., 18., 20000, 0);
+        let events = rec.events();
+        let origin = |cause| {
+            events.iter().find(|e| Some(e.id) == cause && matches!(e.kind, Kind::Strike { .. }))
+        };
+        let return_start = events.iter().find(|e| {
+            matches!(e.kind, Kind::TransformStart { into_transmuted: false, .. })
+        }).expect("the first magazine runs out");
+        let return_end = events.iter().find(|e| {
+            matches!(e.kind, Kind::TransformEnd { transmuted: false })
+        }).expect("the first return completes");
+        assert!(events.iter().any(|e| {
+            return_start.t < e.t && e.t < return_end.t
+                && matches!(&e.kind, Kind::Damage(d) if d.head && !d.radial)
+                && origin(e.cause).is_some_and(|shot| shot.weapon.transmuted)
+        }), "an in-flight Incarnon round still hits during the return, spatial={spatial}");
+        let next_entry = events.iter().find(|e| {
+            e.t > return_start.t
+                && matches!(e.kind, Kind::TransformStart { into_transmuted: true, .. })
+        }).expect("the base shots fill the next gauge");
+        let shot = origin(next_entry.cause).expect("the hit that fills the next gauge");
+        assert!(!shot.weapon.transmuted && shot.t >= return_end.t,
+            "only a base shot after the return can fill the gauge, spatial={spatial}");
+    }
+}
+
+#[test]
+fn laetum_cycle_switches_between_its_equipped_muzzles() {
+    let mut input = request("laetum", 1, false);
+    input["mode"] = json!("cycle");
+    input["duration"] = json!(18.);
+    equipped::equip(&mut input["scene_3d"], "laetum");
+    let mut p = params(&input);
+    p.magazine_size = 4.;
+    p.spread = None;
+    let base = &mut p.cycle.as_mut().unwrap().base_form;
+    base.spread = None;
+    base.multishot = 6.;
+
+    let rec = fight::record(&p, 7, 0., 18., 20000, 0);
+    let mut base_muzzle = None;
+    let mut incarnon_muzzle = None;
+    let mut returned = false;
+    for row in rec.spatial_flights() {
+        let shot = rec.events().iter().find(|e| Some(e.id) == row.shot).unwrap();
+        let fire = serde_json::to_value(row.flight.fire_origin).unwrap();
+        let (attachment, muzzle) = if shot.weapon.transmuted {
+            (1, &mut incarnon_muzzle)
+        } else {
+            returned |= incarnon_muzzle.is_some();
+            (0, &mut base_muzzle)
+        };
+        assert_eq!(fire["attachment"], attachment);
+        assert_eq!(*muzzle.get_or_insert(row.flight.muzzle), row.flight.muzzle);
+    }
+    assert!(returned, "the recorded cycle must fire again after returning to base");
+    assert_ne!(base_muzzle.unwrap(), incarnon_muzzle.unwrap());
+
+    let fire = &mut input["scene_3d"]["player"]["equipped_fire"];
+    fire["round_order_by_form"]["incarnon"][0]["attachment"] = json!(2);
+    assert!(crate::fight::parse_fight(&input).is_err());
+}
+
+#[test]
+fn a_penetrated_enemy_uses_its_own_collision_part_and_damage_ledger() {
+    let mut v = request("laetum", 1, true);
+    let mut rear = v["scene_3d"]["enemies"][0].clone();
+    rear["world"][11] = json!(8.);
+    rear["world"][7] = json!(0.9);
+    v["scene_3d"]["enemies"].as_array_mut().unwrap().push(rear);
+    v["scene_3d"]["placement"] = json!({"kind":"supplied"});
+    v["formation"] = fixture::formation(&v["scene_3d"]);
+    let mut control = params(&v);
+    control.spread = None;
+    assert!(direct(&record(&control)).iter().all(|&(i, _)| i == 0));
+    v["mods"] = json!(["seeker"]);
+    let mut p = params(&v);
+    assert!(p.projectile_reverse_query && p.punch_through_m > 0.);
+    p.spread = None;
+    let rec = record(&p);
+    let hits = direct(&rec);
+    assert!(hits.contains(&(0, true)), "{hits:?}");
+    assert!(hits.contains(&(1, false)), "{hits:?}");
+    assert!(
+        !hits.contains(&(1, true)),
+        "rear body must not inherit the first head contact"
+    );
+    let mut rng = wfsim_engine::rules::rng::Rng::new(7);
+    let result = fight::run_once(&p, &mut rng);
+    assert!(result.taken.by_body().0[0] > 0. && result.taken.by_body().0[1] > 0.);
+    assert!(rec.spatial_flights().iter().any(|f| {
+        let h = &f.flight.impacts;
+        h.len() == 2 && h[0].material > 0. && h[0].seconds < h[1].seconds
+    }));
+}
+
+#[test]
+fn equipped_rounds_use_the_selected_attachment_without_rotating_the_eye_basis() {
+    let mut v = request("akarius_prime", 5, false);
+    v["duration"] = json!(6.);
+    v["scene_3d"] = fixture::scene(1, 5, false, false, true);
+    equipped::equip(&mut v["scene_3d"], "akarius_prime");
+    let mut p = params(&v);
+    p.spread = None;
+    let first = record(&p);
+    let again = record(&p);
+    let flights = first.spatial_flights();
+    assert!(flights.len() >= 12);
+    assert_eq!(serde_json::to_value(flights).unwrap(), serde_json::to_value(again.spatial_flights()).unwrap());
+    for (i, row) in flights.iter().take(12).enumerate() {
+        let trace = &row.flight;
+        let fire = serde_json::to_value(trace.fire_origin).unwrap();
+        assert_eq!(fire["attachment"], i % 2);
+        assert_eq!(fire["cursor"], (i / 2) % 5);
+        assert_eq!(fire["profile"], 0);
+        assert_eq!(trace.aim_target, flights[0].flight.aim_target);
+        let toward = trace.aim_target.minus(trace.muzzle).normalized().unwrap();
+        assert!((1. - trace.direction.normalized().unwrap().dot(toward)).abs() < 1e-12);
+        assert_eq!(trace.basis_origin, flights[0].flight.basis_origin);
+        assert_ne!(trace.basis_origin, trace.muzzle);
+        assert_eq!(trace.muzzle.0[0].is_sign_positive(), i % 2 == 0);
+    }
+    assert_ne!(flights[0].flight.muzzle, flights[2].flight.muzzle);
+    assert_ne!(flights[0].flight.direction, flights[1].flight.direction);
+    assert_eq!(flights[0].flight.muzzle, flights[10].flight.muzzle);
+}
+
+#[test]
+fn a_miss_never_detonates_on_the_nominal_target() {
+    let mut v = request("akarius_prime", 5, false);
+    v["scene_3d"]["player"]["bones"][48][3] = json!(100.);
+    let mut p = params(&v);
+    p.homing = None;
+    p.spread = None;
+    p.range_m = 1.;
+    let rec = record(&p);
+    assert!(rec
+        .events()
+        .iter()
+        .any(|e| matches!(e.kind, Kind::Strike { .. })));
+    assert!(!rec
+        .events()
+        .iter()
+        .any(|e| matches!(e.kind, Kind::Damage(_))));
+    assert!(rec
+        .spatial_flights()
+        .iter()
+        .all(|f| f.flight.impacts.is_empty()));
+}
+
+#[test]
+fn parse_refuses_an_incomplete_scene_and_projects_controller_contact() {
+    let mut v = request("laetum", 5, false);
+    v["scene_3d"]["placement"] = json!({"kind":"contact"});
+    let f = crate::fight::parse_fight(&v).unwrap_or_else(|e| panic!("{e}"));
+    assert!((f.arena.target_at.y - 0.7825).abs() < 1e-6);
+    assert_eq!(f.arena.others.len(), 24);
+    let foreign=crate::registry::enemies().into_iter().find(|enemy|enemy.target_params(225,true,false,
+        wfsim_engine::target::TargetMode::InstantRespawn).is_ok_and(|target|target.faction!=f.arena.target.faction)).expect("a second combat faction");
+    let mut mixed=v.clone();mixed["formation"][0]["enemy"]=json!(foreign.id);
+    assert!(crate::simulate::ready(&mixed, false).is_ok(), "mixed-faction 3D crowd resolves per-body faction bracket");
+    v["scene_3d"]["enemies"].as_array_mut().unwrap().pop();
+    assert!(crate::fight::parse_fight(&v).is_err());
+}
+
+#[test]
+fn five_meter_head_intent_uses_the_standing_player_and_the_actual_muzzle() {
+    let mut v = request("akarius_prime", 5, false);
+    equipped::equip(&mut v["scene_3d"], "akarius_prime");
+    let equipment = v["scene_3d"]["player"]["equipped_fire"].take();
+    let scene = v["scene_3d"].as_object_mut().unwrap();
+    scene.insert("player".into(), json!({"equipped_fire":equipment}));
+    scene.remove("camera");
+    scene.remove("reference_point");
+    let p = params(&v);
+    let scene = p.scene_3d.as_ref().unwrap();
+    assert_eq!(scene.input().player.bones.len(), 83);
+    assert_eq!(scene.input().player.controller.height, 1.5);
+    assert_eq!(scene.root(0).0, [0., 0., 5.]);
+    assert_eq!(scene.camera().0, [0., 1.8, -3.]);
+
+    let enemy = &scene.input().enemies[0];
+    let head = enemy.proxies.iter().find(|p| p.cache_index == scene.input().head_proxy).unwrap();
+    let center = enemy.world.compose(head.world).point(wfsim_engine::rules::geometry::Vec3([0.; 3]));
+    let rec = record(&p);
+    let flights = rec.spatial_flights();
+    assert!(flights.len() > 2);
+    for row in flights {
+        let flight = &row.flight;
+        assert_eq!(flight.head_anchor, center);
+        let aim = flight.aim_target.minus(flight.camera).normalized().unwrap();
+        let wanted = center.minus(flight.camera).normalized().unwrap();
+        assert!((1. - aim.dot(wanted)).abs() < 1e-12);
+        assert_ne!(flight.muzzle, flight.basis_origin);
+        assert!(flight.fire_origin.is_some());
+    }
+    assert!(flights.iter().any(|row| row.flight.impacts.iter().any(|hit| hit.part != 1)));
+
+    v["scene_3d"].as_object_mut().unwrap().remove("player");
+    let without_equipment = params(&v);
+    assert_eq!(without_equipment.scene_3d.as_ref().unwrap().camera().0, [0., 1.8, -3.]);
+}
+
+#[test]
+fn the_source_default_preset_runs_and_records_the_five_by_five_arena() {
+    let mut v = request("akarius_prime", 5, false);
+    v["scene_3d"] = json!({
+        "preset":"source_default",
+        "placement":{"kind":"center_distance","distance":5.}
+    });
+    let result = crate::simulate::simulate_json(&v);
+    assert_eq!(result["ok"], true, "{result}");
+    v["run"] = result["run"].clone();
+    let log = crate::log::log_json(&v);
+    let actors = log["scene_3d"]["actors"].as_array().unwrap();
+    assert_eq!(actors.len(), 25);
+    assert_eq!(actors[0]["root"], json!([0.,0.,5.]));
+    let flights = log["scene_3d"]["flights"].as_array().unwrap();
+    assert!(flights.len() >= 2);
+    let first = &flights[0]["flight"];
+    let second = &flights[1]["flight"];
+    assert_eq!(first["fire_origin"]["attachment"], 0);
+    assert_eq!(second["fire_origin"]["attachment"], 1);
+    assert_ne!(first["muzzle"], second["muzzle"]);
+    assert_eq!(first["head_anchor"], second["head_anchor"]);
+    assert!(flights.iter().any(|row| row["flight"]["steering_target"].is_number()));
+
+    v["scene_3d"]["placement"] = json!({"kind":"contact"});
+    let fight = crate::fight::parse_fight(&v).unwrap();
+    assert!((fight.arena.target_at.y - 0.7825).abs() < 1e-6);
+    assert_eq!(fight.arena.others.len(), 24);
+}
+
+#[test]
+fn standing_head_aim_centers_the_shotgun_pattern_at_contact_and_five_metres() {
+    let mut v = request("hek", 1, false);
+    v["aiming"] = json!(true);
+    v["target_at"] = json!([0., 5.]);
+    for kind in ["contact", "center_distance"] {
+        v["scene_3d"] = json!({"preset":"source_default", "placement":{"kind":kind}});
+        if kind == "center_distance" {
+            v["scene_3d"]["placement"]["distance"] = json!(5.);
+        }
+        let mut p = params(&v);
+        for zero_spread in [false, true] {
+            if zero_spread {
+                p.spread = None;
+            }
+            let recorded = record(&p);
+            let flights = recorded.spatial_flights();
+            let first_shot = flights[0].shot;
+            let first: Vec<_> = flights.iter().take_while(|f| f.shot == first_shot).collect();
+            assert_eq!(first.len(), 7);
+            for trace in first {
+                let flight = &trace.flight;
+                assert!(flight.aim_target.minus(flight.head_anchor).length() < 1e-6);
+                let impact = flight.impacts.first().expect("a pellet reaches the aimed enemy");
+                assert_eq!(impact.body, 0);
+                if kind == "center_distance" {
+                    assert_eq!(impact.part, 1);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn accuracy_on_hit_narrows_only_later_emissions_in_the_standing_scene() {
+    let mut v = request("hek", 1, false);
+    v["aiming"] = json!(true);
+    v["scene_3d"] = json!({
+        "preset": "source_default",
+        "placement": {"kind": "center_distance", "distance": 5.}
+    });
+    v["mods"] = json!(["vicious_spread"]);
+    let control = record(&params(&v));
+    v["mods"] = json!(["vicious_spread", "narrow_barrel"]);
+    let equipped = record(&params(&v));
+    let plain = control.spatial_flights();
+    let narrowed = equipped.spatial_flights();
+    assert!(plain.len() >= 14 && narrowed.len() >= 14);
+    assert!(narrowed[..7].iter().any(|row| !row.flight.impacts.is_empty()));
+    for (a, b) in plain[..7].iter().zip(&narrowed[..7]) {
+        assert_eq!(a.shot, b.shot);
+        assert_eq!(a.flight.direction, b.flight.direction);
+    }
+    let deviation = |row: &wfsim_engine::scene::FlightTrace| {
+        let flight = &row.flight;
+        let forward = flight.aim_target.minus(flight.muzzle).normalized().unwrap();
+        let dir = flight.direction.normalized().unwrap();
+        1.0 - forward.dot(dir)
+    };
+    assert!(plain[7..14].iter().zip(&narrowed[7..14]).all(|(a, b)| deviation(a) > deviation(b)));
+}
+
+#[test]
+fn cernos_prime_launches_its_declared_fan_on_the_first_release() {
+    let mut v = request("cernos_prime", 1, false);
+    v["mode"] = json!("charged");
+    v["aiming"] = json!(true);
+    v["scene_3d"] = json!({
+        "preset": "source_default",
+        "placement": {"kind": "center_distance", "distance": 5.}
+    });
+    let result = record(&params(&v));
+    let flights = result.spatial_flights();
+    assert!(flights.len() >= 3);
+    for (row, expected) in flights[..3].iter().zip([1.433333, 0.133333, 1.7]) {
+        let flight = &row.flight;
+        let forward = flight.aim_target.minus(flight.muzzle).normalized().unwrap();
+        let dir = flight.direction.normalized().unwrap();
+        assert!((forward.dot(dir).clamp(-1.0, 1.0).acos_portable().to_degrees() - expected).abs() < 1e-4);
+    }
+}
+
+#[test]
+fn coda_bubonico_emits_added_multishot_as_independent_rounds() {
+    let mut v = request("coda_bubonico", 1, false);
+    v["aiming"] = json!(true);
+    v["scene_3d"] = json!({
+        "preset": "source_default",
+        "placement": {"kind": "center_distance", "distance": 5.}
+    });
+    let mut p = params(&v);
+    p.multishot = 14.;
+    let recorded = record(&p);
+    let flights = recorded.spatial_flights();
+    let first = flights[0].shot;
+    assert_eq!(flights.iter().take_while(|row| row.shot == first).count(), 14);
+    for (index, row) in flights[..14].iter().enumerate() {
+        assert!(flights[..index].iter().all(|other| other.flight.direction != row.flight.direction));
+    }
+}
+
+#[test]
+fn a_standing_scene_resolves_the_enemy_and_reports_a_reference_muzzle() {
+    let mut v = request("laetum", 1, false);
+    v["enemy"] = json!("demolisher_devourer");
+    v["target_at"] = json!([5., 0.]);
+    v["scene_3d"] = json!({"preset":"source_default","enemy_yaw_deg":90.,
+        "placement":{"kind":"center_distance","distance":10.}});
+    let fight = crate::fight::parse_fight(&v).unwrap();
+    let scene = fight.arena.scene_3d.unwrap();
+    assert_eq!(scene.root(0).0, [10., 0., 0.]);
+    assert_eq!(scene.camera().0, [-3., 1.8, 0.]);
+    assert_eq!(scene.input().head_proxy, 11);
+    assert_eq!(scene.input().enemies[0].proxies.len(), 15);
+    assert!(scene.input().enemies[0].world.0[10] > 1.);
+
+    v["enemy"] = json!("crewman");
+    let crewman_fight = crate::fight::parse_fight(&v).unwrap();
+    let crewman_scene = crewman_fight.arena.scene_3d.unwrap();
+    assert_eq!(crewman_scene.input().enemies[0].proxies.len(), 10);
+    v["enemy"] = json!("demolisher_devourer");
+    v["weapon"] = json!("braton");
+    let log = crate::log::log_json(&v);
+    assert_eq!(log["ok"], true, "{log}");
+    assert_eq!(log["scene_3d"]["emitter"], "attachment");
+    v["weapon"] = json!("verglas_prime");
+    let carrier_fight = crate::fight::parse_fight(&v).unwrap();
+    let carrier_scene = carrier_fight.arena.scene_3d.unwrap();
+    assert!((carrier_scene.input().player.controller.scale - 0.75).abs() < 1e-6);
+    assert!(carrier_scene.muzzle().0[1] > 1.8);
+}
+
+#[test]
+fn the_standing_scene_uses_nataruks_declared_bow_and_arrow_origin() {
+    let mut v = request("nataruk_perfect", 1, false);
+    v["scene_3d"] = json!({"preset":"source_default","placement":{"kind":"center_distance","distance":5.}});
+    let p = params(&v);
+    let fire = p.scene_3d.as_ref().unwrap().input().player.equipped_fire.as_ref().unwrap();
+    assert_eq!(fire.attachments[0].mount.bone, 17);
+    assert_eq!(fire.attachments[0].bones.len(), 1);
+    let log = crate::log::log_json(&v);
+    assert_eq!(log["ok"], true, "{log}");
+    assert_eq!(log["scene_3d"]["emitter"], "attachment");
+    let flights = log["scene_3d"]["flights"].as_array().unwrap();
+    assert!(!flights.is_empty());
+    assert!(flights.iter().all(|row| row["flight"]["fire_origin"].is_object()));
+}
+
+#[test]
+fn a_variant_inherits_the_declared_hand_mount_transform() {
+    let mut v = request("hek", 1, false);
+    v["scene_3d"] = json!({"preset":"source_default","placement":{"kind":"center_distance","distance":5.}});
+    let mount = |v: &Value| {
+        let p = params(v);
+        p.scene_3d.unwrap().input().player.equipped_fire.as_ref().unwrap().attachments[0].mount.clone()
+    };
+    let base = mount(&v);
+    v["weapon"] = json!("vaykor_hek");
+    let variant = mount(&v);
+    assert_eq!(variant.bone, 48);
+    assert_eq!(variant.local.0, base.local.0);
+    assert!(variant.local.0[1].abs() > 0.08);
+}
+
+#[test]
+fn all_retained_acolyte_poses_resolve_standing_weak_point_hits() {
+    let mut v = request("laetum", 1, false);
+    v["target_at"] = json!([0., 5.]);
+    v["scene_3d"] = json!({"preset":"source_default","placement":{"kind":"supplied"}});
+    for enemy in ["angst", "malice", "mania", "misery", "torment", "violence"] {
+        v["enemy"] = json!(enemy);
+        let mut p = params(&v);
+        p.spread = None;
+        let scene = p.scene_3d.as_ref().unwrap();
+        let body = &scene.input().enemies[0];
+        assert_eq!(body.proxies.len(), 10);
+        assert_eq!(body.controller.scale, 1.1);
+        let head = &body.proxies[scene.input().head_proxy];
+        assert_eq!(head.part, 1);
+        assert_eq!(body.candidate_anchor, head.world.point(Vec3([0.; 3])));
+        assert!(direct(&record(&p)).contains(&(0, true)), "{enemy}");
+    }
+}
+
+#[test]
+fn standing_melee_uses_the_height_of_the_posed_targets() {
+    let mut v = request("magistar", 1, false);
+    v["target_at"] = json!([0., 1.5]);
+    let mut input = v["scene_3d"].clone();
+    input["placement"] = json!({"kind":"supplied"});
+    input["enemies"][0]["world"][11] = json!(1.5);
+    v["scene_3d"] = input;
+    let on_floor = record(&params(&v));
+    assert!(on_floor.events().iter().any(|e| matches!(&e.kind, Kind::Damage(d) if !d.radial)));
+    assert!(on_floor
+        .spatial_flights()
+        .iter()
+        .any(|f| f.flight.entity == Some("melee_sweep_3d") && !f.flight.impacts.is_empty()));
+    v["scene_3d"]["enemies"][0]["world"][7] = json!(8.);
+    let raised = record(&params(&v));
+    assert!(!raised.events().iter().any(|e| matches!(&e.kind, Kind::Damage(d) if !d.radial)));
+    v["scene_3d"]["enemies"][0]["world"][7] = json!(20.);
+    let above_slam = record(&params(&v));
+    assert!(!above_slam.events().iter().any(|e| matches!(&e.kind, Kind::Damage(_))));
+}
+
+#[test]
+fn a_declared_single_iteration_pair_alternates_its_posed_mounts() {
+    let mut v = request("akbolto_prime", 1, false);
+    v["target_at"] = json!([0., 5.]);
+    v["scene_3d"] = json!({"preset":"source_default","placement":{"kind":"supplied"}});
+    let replay = record(&params(&v));
+    let flights = replay.spatial_flights();
+    let origins = flights.iter().take(4)
+        .map(|row| serde_json::to_value(row.flight.fire_origin).unwrap()["attachment"].clone())
+        .collect::<Vec<_>>();
+    assert_eq!(origins, [json!(0), json!(1), json!(0), json!(1)]);
+    assert_ne!(flights[0].flight.muzzle, flights[1].flight.muzzle);
+}
+
+#[test]
+fn standing_sources_select_form_profiles_and_cycle_their_sockets() {
+    let mut v = request("dera", 1, false);
+    v.as_object_mut().unwrap().remove("mode");
+    v["target_at"] = json!([0., 5.]);
+    v["scene_3d"] = json!({"preset":"source_default","placement":{"kind":"supplied"}});
+    for (form, attachment, profile) in [("base", 0, 0), ("incarnon", 1, 1)] {
+        v["form"] = json!(form);
+        let replay = record(&params(&v));
+        let f = replay.spatial_flights();
+        assert!(f.len() >= 3);
+        for (shot, row) in f.iter().take(3).enumerate() {
+            let fire = serde_json::to_value(row.flight.fire_origin).unwrap();
+            assert_eq!(fire["attachment"], attachment);
+            assert_eq!(fire["profile"], profile);
+            assert_eq!(fire["cursor"], shot % 2);
+        }
+        assert_ne!(f[0].flight.muzzle, f[1].flight.muzzle);
+        assert_eq!(f[0].flight.muzzle, f[2].flight.muzzle);
+    }
+}
+
+#[test]
+fn a_rebound_projectile_can_damage_a_body_from_expiry_without_direct_contact() {
+    let mut v = request("latron_prime", 1, false);
+    v.as_object_mut().unwrap().remove("mode");
+    v["form"] = json!("incarnon");
+    v["target_at"] = json!([0., 5.]);
+    v["scene_3d"] = json!({"preset":"source_default","placement":{"kind":"supplied"}});
+    let mut p = params(&v);
+    p.spread = None;
+    p.projectile_speed_mps = Some(8.);
+    p.rebound_blast.as_mut().unwrap().lifetime_seconds = 0.5;
+    let replay = record(&p);
+    let trace = replay.spatial_flights().first().unwrap();
+    let [expiry] = trace.flight.detonations.as_slice() else { panic!("one expiry") };
+    assert!(expiry.expired && trace.flight.impacts.is_empty());
+    assert_eq!(expiry.seconds, 0.5);
+    assert!(trace.flight.radial_impacts.iter().any(|hit| hit.body == 0));
+    assert!(replay.events().iter().any(|e| e.t == trace.time + expiry.seconds
+        && e.subject == Some(0) && matches!(&e.kind, Kind::Damage(d) if d.radial)));
+}
+
+#[test]
+fn a_single_direct_beam_uses_the_posed_contact_and_its_physical_range() {
+    let mut v = request("spectra_vandal", 1, false);
+    v["scene_3d"] = json!({"preset":"source_default","placement":{"kind":"center_distance","distance":5.}});
+    let rec = record(&params(&v));
+    assert!(direct(&rec).iter().any(|&(actor, _)| actor == 0));
+    assert!(rec.spatial_flights().iter().any(|trace| !trace.flight.impacts.is_empty()));
+    v["scene_3d"]["placement"]["distance"] = json!(100.);
+    let rec = record(&params(&v));
+    assert!(direct(&rec).is_empty());
+    assert!(!rec.spatial_flights().is_empty());
+}
+
+#[test]
+fn torids_first_spatial_cloud_tick_lands_with_contact() {
+    let mut v = request("torid", 1, false);
+    v["scene_3d"] = json!({"preset":"source_default","placement":{"kind":"center_distance","distance":5.}});
+    v["duration"] = json!(10.);
+    let mut p = params(&v);
+    p.spread = None;
+    p.fire_rate = 0.08;
+    let replay = record(&p);
+    let impacts: Vec<_> = replay.events().iter().filter_map(|event| match &event.kind {
+        Kind::Damage(hit) if event.subject == Some(0) => Some((event.t, hit.origin)),
+        _ => None,
+    }).collect();
+    use wfsim_engine::record::Origin;
+    let contact = impacts.iter().find(|(_, origin)| *origin == Origin::Own).unwrap().0;
+    let ticks: Vec<_> = impacts.iter().filter(|(_, origin)| *origin == Origin::Field).map(|(time, _)| *time).collect();
+    assert_eq!(ticks.len(), 10, "{impacts:?}");
+    for (i, tick) in ticks.into_iter().enumerate() {
+        assert!((tick - contact - i as f64).abs() < 1e-9);
+    }
+}
+
+#[test]
+fn torids_spatial_sphere_seeds_separate_chains_without_paying_the_direct_hit_twice() {
+    let mut v = request("torid", 1, false);
+    v.as_object_mut().unwrap().remove("mode");
+    v["form"] = json!("incarnon");
+    v["duration"] = json!(0.1);
+    v["target_at"] = json!([0., 5.]);
+    v["formation"] = json!([
+        {"id":"near","at":[1.2,5.]},
+        {"id":"far","at":[4.,5.]},
+        {"id":"outer","at":[9.,5.]},
+    ]);
+    v["scene_3d"] = json!({"preset":"source_default","placement":{"kind":"supplied"}});
+    let mut p = params(&v);
+    p.spread = None;
+    let replay = record(&p);
+    let trace = replay.spatial_flights().first().expect("Torid beam tick");
+    let [direct] = trace.flight.impacts.as_slice() else { panic!("one direct contact") };
+    assert_eq!(direct.body, 0);
+    assert_eq!(trace.flight.beam_endpoint, Some(direct.point));
+    use wfsim_engine::scene::BeamContactKind::{Chain, Radius};
+    let recipients = &trace.flight.beam_contacts;
+    let caught: Vec<_> = recipients.iter().filter(|s| s.kind == Radius).map(|s| s.impact.body).collect();
+    assert_eq!(caught, [1]);
+    let links: Vec<_> = recipients.iter().filter(|s| s.kind == Chain).collect();
+    assert_eq!((links[0].impact.body, links[0].share), (2, 0.75));
+    assert_eq!((links[1].impact.body, links[1].share), (3, 0.5625));
+    assert!(replay.events().iter().any(|e| e.t == trace.time && e.subject == Some(3)
+        && matches!(&e.kind, Kind::Damage(d) if d.origin == wfsim_engine::record::Origin::Chain)));
+}
+
+#[test]
+fn boars_spatial_acquisition_and_chains_reach_nine_distinct_bodies() {
+    let mut v = request("boar_prime", 1, false);
+    v.as_object_mut().unwrap().remove("mode");
+    v["form"] = json!("incarnon");
+    v["headshot_pct"] = json!(0);
+    v["target_at"] = json!([0., 10.]);
+    v["formation"] = json!((0..5).flat_map(|row| {
+        (-2..=2).filter(move |&column| row != 0 || column != 0)
+            .map(move |column| json!({
+                "id": format!("rank{row}-{column}"),
+                "at": [f64::from(column) * 1.15, 10. + f64::from(row) * 1.15],
+            }))
+    }).collect::<Vec<_>>());
+    v["scene_3d"] = json!({"preset":"source_default","placement":{"kind":"supplied"}});
+    let replay = record(&params(&v));
+    let beam = &replay.spatial_flights().first().expect("Boar beam tick").flight;
+    let acquired = beam.beam_contacts.iter()
+        .filter(|c| c.kind == wfsim_engine::scene::BeamContactKind::Acquired).count();
+    let reached: std::collections::BTreeSet<_> = beam.impacts.iter().map(|h| h.body)
+        .chain(beam.beam_contacts.iter().map(|c| c.impact.body)).collect();
+    assert_eq!(acquired, 2);
+    assert_eq!(reached.len(), 9);
+}
+
+#[test]
+fn a_companion_uses_the_supplied_carrier_muzzle() {
+    let mut v = request("verglas_prime", 1, false);
+    v["target_at"] = json!([0., 5.]);
+    v["scene_3d"] = json!({"preset":"source_default","carrier":{
+        "player":{
+            "world":[1,0,0,1.2,0,1,0,2.45,0,0,1,-0.65],
+            "controller":{"height":0.3,"radius":0.18,"skin":0.005,"scale":1.0},
+            "bones":[[1,0,0,0,0,1,0,0,0,0,1,0]],
+            "muzzle":{"bone":0,"local":[1,0,0,0,0,1,0,0.1,0,0,1,0.15]}
+        },
+        "camera":{"bone":0,"local":[1,0,0,0,0,1,0,0.5,0,0,1,0]},
+        "reference_point":[1.2,2.65,-0.65]
+    }});
+    let replay = record(&params(&v));
+    let path = &replay.spatial_flights().first().expect("carrier beam").flight;
+    assert!(path.muzzle.minus(wfsim_engine::rules::geometry::Vec3([1.2, 2.55, -0.5])).length() < 1e-12);
+    assert_eq!(path.impacts[0].body, 0);
+}
+
+#[test]
+fn stugs_pile_uses_its_actual_host_and_carries_the_impact_clock() {
+    let mut v = request("stug", 1, false);
+    v["target_at"] = json!([0., 8.]);
+    v["formation"] = json!([{"id":"front","at":[0., 5.]}]);
+    v["duration"] = json!(8.);
+    v["scene_3d"] = json!({"preset":"source_default","placement":{"kind":"supplied"}});
+    let mut p = params(&v);
+    p.spread = None;
+    p.fire_rate = 0.08;
+    let replay = record(&p);
+    let trace = replay.spatial_flights().first().expect("Stug round");
+    let hit = trace.flight.impacts.first().expect("Stug attachment");
+    assert_eq!(hit.body, 1);
+    let ticks: Vec<_> = replay.events().iter().filter(|event| event.subject == Some(1)
+        && matches!(&event.kind, Kind::Damage(d) if d.origin == wfsim_engine::record::Origin::Blob))
+        .map(|e| e.t).collect();
+    assert_eq!(ticks.len(), 3, "{ticks:?}");
+    for (elapsed, tick) in [0., 1., p.blob.unwrap().lifespan_seconds].into_iter().zip(ticks) {
+        assert!((tick - trace.time - hit.seconds - elapsed).abs() < 1e-9);
+    }
+}
+
+#[test]
+fn grimoire_alt_fire_deploys_a_posed_orb_and_resolves_its_fuse() {
+    let mut v = request("grimoire", 1, false);
+    v.as_object_mut().unwrap().remove("mode");
+    v["form"] = json!("alt_fire");
+    v["target_at"] = json!([0., 3.]);
+    v["formation"] = json!([{"id":"rear","at":[0.,13.]}]);
+    v["headshot_pct"] = json!(0);
+    v["duration"] = json!(8.);
+    v["scene_3d"] = json!({"preset":"source_default","placement":{"kind":"supplied"}});
+    let mut p = params(&v);
+    p.fire_rate = 0.08;
+    let replay = record(&p);
+    let trace = replay.spatial_flights().iter().find(|t| t.flight.entity == Some("orb")).unwrap();
+    let damages: Vec<_> = replay.events().iter()
+        .filter_map(|e| match &e.kind {
+            Kind::Damage(d) if d.origin == wfsim_engine::record::Origin::Orb => Some((e.t, d.radial, e.subject)),
+            _ => None,
+        }).collect();
+    assert!(trace.flight.muzzle.0[1] > 0.);
+    assert!(damages.iter().any(|&(t, radial, actor)| t > trace.time && !radial && actor == Some(0)), "{damages:?}");
+    assert!(damages.iter().any(|&(t, radial, actor)| t > trace.time && radial && actor == Some(1)), "{damages:?}");
+}
+
+#[test]
+fn dual_toxocysts_redirect_hits_a_different_posed_body() {
+    let mut v = request("dual_toxocyst", 1, false);
+    v.as_object_mut().unwrap().remove("mode");
+    v["form"] = json!("incarnon");
+    v["target_at"] = json!([0., 5.]);
+    v["formation"] = json!([{"id":"near","at":[2.,5.]},{"id":"far","at":[0.,12.]}]);
+    v["scene_3d"] = json!({"preset":"source_default","placement":{"kind":"supplied"}});
+    let replay = record(&params(&v));
+    let first = &replay.spatial_flights().first().expect("Toxocyst round").flight;
+    assert_eq!(first.impacts[0].body, 0);
+    assert_eq!(first.redirects[0].body, 1);
+    assert!(replay.events().iter().any(|e| e.subject == Some(1)
+        && matches!(&e.kind, Kind::Damage(d) if d.origin == wfsim_engine::record::Origin::Ricochet)));
+}
+
+#[test]
+fn irradiate_overlaps_the_near_actor_and_excludes_the_victim() {
+    let mut v = request("laetum", 1, false);
+    v["arcane"] = json!(["secondary_irradiate"]);
+    v["target_at"] = json!([0., 5.]);
+    v["formation"] = json!([{"id":"near","at":[2.,5.]},{"id":"far","at":[10.,5.]}]);
+    v["duration"] = json!(10.);
+    v["scene_3d"] = json!({"preset":"source_default","placement":{"kind":"supplied"}});
+    let mut p = params(&v);
+    assert!(p.arcane.echo_share > 0.);
+    p.spread = None;
+    p.forced_procs = vec![wfsim_engine::rules::damage::DamageType::Radiation];
+    let replay = record(&p);
+    let recipients: Vec<_> = replay.events().iter().filter_map(|e| match &e.kind {
+        Kind::Damage(d) if d.origin == wfsim_engine::record::Origin::Echo => e.subject,
+        _ => None,
+    }).collect();
+    assert!(!recipients.is_empty());
+    assert!(recipients.iter().all(|&body| body == 1), "{recipients:?}");
+}
+
+#[test]
+fn a_scene_search_winner_replays_under_the_same_models() {
+    let mut v = request("laetum", 5, true);
+    v["scene_3d"] = json!({"preset":"source_default","placement":{"kind":"supplied"}});
+    v["mods"] = json!({"hornet_strike":"search","seeker":"search","pistol_acuity":"search"});
+    v["strategy"] = json!("quick");
+    v["modes"] = json!({"base":"fixed"});
+    v["arcane"] = json!(["none"]);
+    v["build_min"] = json!(1);
+    v["build_size"] = json!(1);
+    v["candidate_runs"] = json!(2);
+    v["finalists"] = json!(2);
+    let plan = crate::parse_optimize(&v).unwrap_or_else(|e| panic!("{e}"));
+    let out = crate::run_optimize(
+        plan,
+        &wfsim_optimizer::FunnelState::default(),
+        |_, _| {},
+        None,
+    );
+    assert_eq!(out["ok"], true, "{out}");
+    let rows = out["results"].as_array().unwrap();
+    assert!(!rows.is_empty());
+    for row in rows {
+        assert_eq!(row["replay"]["scene_3d"], v["scene_3d"]);
+        let replay = crate::simulate::simulate_json(&row["replay"]);
+        assert_eq!(row["kill_progress"], replay["score"]);
+        assert_eq!(row["dps"], replay["dps"]);
+    }
+}
+
+#[test]
+fn standard_placement_matches_the_weapon_class() {
+    for (weapon, expected) in [("laetum", 5.0), ("magistar", 0.7825)] {
+        let mut input = request(weapon, 1, false);
+        input["scene_3d"] = json!({"preset": "source_standard"});
+        let fight = crate::fight::parse_fight(&input).unwrap();
+        let arena = fight.arena;
+        let distance = arena.target_at.distance(arena.player_at);
+        assert!((distance - expected).abs() < 1e-6, "{weapon}: {distance}");
+    }
+}
+
+#[test]
+fn deliberate_misses_fire_but_never_land() {
+    let mut input = request("laetum", 1, false);
+    input["scene_3d"] = json!({"preset": "source_standard"});
+    input["weakpoint_aim_pct"] = json!(100);
+    input["miss_pct"] = json!(100);
+    let misses = record(&params(&input));
+    assert!(misses.events().iter().any(|e| matches!(e.kind, Kind::Strike { .. })));
+    assert!(misses.events().iter().any(|e| matches!(e.kind, Kind::Miss { reason: "scenario miss" })));
+    assert!(!misses.spatial_flights().is_empty());
+    assert!(misses.spatial_flights().iter().all(|f| f.flight.impacts.is_empty()));
+    input["miss_pct"] = json!(0);
+    let shots = record(&params(&input));
+    assert!(shots.spatial_flights().iter().any(|f| !f.flight.impacts.is_empty()));
+}
+
+#[test]
+fn official_rulers_resolve_3d_for_every_weapon_class() {
+    use wfsim_engine::board::benchmarks;
+    for ruler in benchmarks::all() {
+        let scenario = serde_json::to_value(&ruler.scenario).unwrap();
+        for (weapon, is_melee) in [
+            ("braton", false), ("laetum", false), ("imperator", false),
+            ("verglas", false), ("magistar", true), ("adarza_claws", true),
+        ] {
+            let mut request = benchmarks::scenario_for(&scenario, weapon);
+            request["weapon"] = json!(weapon);
+            assert_eq!(request["miss_pct"], 0, "{}", ruler.id);
+            assert_eq!(request["weakpoint_aim_pct"], request["headshot_pct"], "{}", ruler.id);
+            let arena = crate::fight::parse_fight(&request)
+                .unwrap_or_else(|e| panic!("{} {weapon}: {e}", ruler.id)).arena;
+            assert!(arena.scene_3d.is_some());
+            let distance = arena.player_at.distance(arena.target_at);
+            assert!(if is_melee { distance < 1. } else { (distance - 5.).abs() < 1e-6 },
+                "{} {weapon}: {distance}", ruler.id);
+            request["runs"] = json!(1);
+            request["duration"] = json!(1);
+            let outcome = crate::simulate::simulate_json(&request);
+            assert_eq!(outcome["ok"], true, "{} {weapon}: {}", ruler.id, outcome["error"]);
+        }
+    }
+}
+
+#[test]
+fn standard_scene_replays_an_additional_wielder_with_the_reference_mount() {
+    let mut input = request("laetum", 1, false);
+    input["scene_3d"] = json!({"preset": "source_standard"});
+    input["also_acting"] = json!([{"weapon": "torid", "mode": "base", "mods": []}]);
+    let p = params(&input);
+    assert!(p.scene_3d.as_ref().unwrap().input().player.equipped_fire.is_some());
+    assert!(p.also_acting[0].scene_3d.as_ref().unwrap().input().player.equipped_fire.is_none());
+    assert_eq!(crate::simulate::simulate_json(&input)["ok"], true);
+    assert_eq!(crate::log::log_json(&input)["ok"], true);
+}
+
+#[test]
+fn floor_aim_selects_another_actor_or_an_empty_point_in_3d() {
+    let mut input = request("braton", 1, false);
+    input["scene_3d"] = json!({"preset":"source_standard","placement":{"kind":"supplied"}});
+    input["player_at"] = json!([0, 0]);
+    input["target_at"] = json!([0, 5]);
+    input["formation"] = json!([{"id":"right","at":[3,5]}]);
+    input["weakpoint_aim_pct"] = json!(100);
+    input["aim_at"] = json!([3,5]);
+    let mut p = params(&input);
+    p.spread = None;
+    let hit = record(&p);
+    assert!(hit.spatial_flights().iter().any(|row| row.flight.impacts.iter().any(|i| i.body == 1)));
+    assert!(hit.spatial_flights().iter().all(|row| row.flight.impacts.iter().all(|i| i.body != 0)));
+    input["aim_at"] = json!([20,5]);
+    let mut p = params(&input);
+    p.spread = None;
+    let miss = record(&p);
+    assert!(!miss.spatial_flights().is_empty());
+    assert!(miss.spatial_flights().iter().all(|row| row.flight.impacts.is_empty()));
+}
+
+#[test]
+fn spatial_crowd_status_ticks_settle_during_the_fight_not_at_the_end() {
+    let mut input = request("torid", 1, false);
+    input.as_object_mut().unwrap().remove("mode");
+    input["form"] = json!("incarnon");
+    input["mods"] = json!(["hellfire"]);
+    input["duration"] = json!(6.0);
+    input["target_at"] = json!([0., 5.]);
+    input["formation"] = json!([
+        {"id": "near", "at": [1.5, 5.]},
+        {"id": "chain", "at": [4.5, 5.]},
+    ]);
+    input["scene_3d"] = json!({"preset": "source_standard", "placement": {"kind": "supplied"}});
+    let mut p = params(&input);
+    p.spread = None;
+    p.status_chance = 1.0;
+    let replay = record(&p);
+    let mut max_t = 0.0_f64;
+    let mut crowd_ticks = 0usize;
+    let mut max_lag = 0.0_f64;
+    for e in replay.events() {
+        let lag = (max_t - e.t).max(0.0);
+        max_lag = max_lag.max(lag);
+        max_t = max_t.max(e.t);
+        if e.subject.is_some_and(|b| b > 0)
+            && matches!(&e.kind, Kind::Damage(d) if d.origin == wfsim_engine::record::Origin::Status)
+        {
+            crowd_ticks += 1;
+        }
+    }
+    assert!(crowd_ticks > 0, "chained/radius targets must tick Heat DoTs in 3D");
+    assert!(
+        max_lag < 1.5,
+        "crowd DoT ticks must settle during the fight instead of dumping at end: max_lag={max_lag:.2}s"
+    );
+}
+
+#[test]
+fn torid_3d_chains_land_on_body_without_head_crit_or_headshot_rate_dilution() {
+    let mut input = request("torid", 1, false);
+    input.as_object_mut().unwrap().remove("mode");
+    input["form"] = json!("incarnon");
+    input["mods"] = json!(["primary_acuity", "vital_sense"]);
+    input["headshot_pct"] = json!(100);
+    input["weakpoint_aim_pct"] = json!(100);
+    input["duration"] = json!(1.0);
+    input["target_at"] = json!([0., 5.]);
+    input["formation"] = json!([
+        {"id": "near", "at": [1.5, 5.]},
+        {"id": "chain", "at": [4.5, 5.]},
+    ]);
+    input["scene_3d"] = json!({"preset": "source_standard", "placement": {"kind": "supplied"}});
+    let mut p = params(&input);
+    p.spread = None;
+    let body_cd = p.crit_multiplier;
+    p.base_crit_chance = 1.0;
+    p.unmodded_crit_chance = 1.0;
+    if let Some(inputs) = p.critical_inputs.as_mut() {
+        inputs.set_supplied_chance(1.0, 1.0);
+    }
+    let replay = record(&p);
+    let own_hits: Vec<_> = replay.events().iter().filter_map(|e| match &e.kind {
+        Kind::Damage(d) if d.origin == wfsim_engine::record::Origin::Own => Some(d),
+        _ => None,
+    }).collect();
+    let chain_hits: Vec<_> = replay.events().iter().filter_map(|e| match &e.kind {
+        Kind::Damage(d) if d.origin == wfsim_engine::record::Origin::Chain => Some(d),
+        _ => None,
+    }).collect();
+    assert!(!own_hits.is_empty() && !chain_hits.is_empty());
+    assert!(own_hits.iter().all(|d| d.head && d.crit_damage > body_cd * 1.5));
+    assert!(
+        chain_hits.iter().all(|d| !d.head && d.crit_damage <= body_cd + 1e-6),
+        "chain and radius hits must use body crit without 2x headshot crit or Acuity weakpoint CC"
+    );
+    let sim = crate::simulate::simulate_json(&input);
+    assert_eq!(sim["ok"], true, "{sim}");
+    let hs = sim["headshot_rate"].as_f64().unwrap_or(0.0);
+    assert!(
+        (hs - 1.0).abs() < 1e-6,
+        "radius seeds must not dilute reported headshot_rate: {hs}"
+    );
+}
+
+#[test]
+fn standard_scene_raises_aim_pose_and_fixes_boar_and_ignis_beams() {
+    let mut torid = request("torid", 1, false);
+    torid["scene_3d"] = json!({"preset": "source_standard", "placement": {"kind": "center_distance", "distance": 5.}});
+    let std_muzzle = record(&params(&torid)).spatial_flights()[0].flight.muzzle;
+    assert!(std_muzzle.0[1] > 1.4, "standard aim pose should raise rifle muzzle to shoulder height: {std_muzzle:?}");
+    torid["scene_3d"]["preset"] = json!("source_default");
+    let raw_muzzle = record(&params(&torid)).spatial_flights()[0].flight.muzzle;
+    assert!(raw_muzzle.0[1] < 0.5, "source_default keeps SGEO-01 bind pose unchanged: {raw_muzzle:?}");
+
+    let mut boar = request("boar_prime", 5, false);
+    boar.as_object_mut().unwrap().remove("mode");
+    boar["form"] = json!("incarnon");
+    boar["headshot_pct"] = json!(100);
+    boar["weakpoint_aim_pct"] = json!(100);
+    boar["scene_3d"] = json!({"preset": "source_standard", "placement": {"kind": "center_distance", "distance": 5.}});
+    let boar_rec = record(&params(&boar));
+    let boar_beam = &boar_rec.spatial_flights()[0].flight;
+    let acquired = boar_beam.beam_contacts.iter()
+        .filter(|c| c.kind == wfsim_engine::scene::BeamContactKind::Acquired)
+        .count();
+    let reached: std::collections::BTreeSet<_> = boar_beam.impacts.iter().map(|h| h.body)
+        .chain(boar_beam.beam_contacts.iter().map(|c| c.impact.body))
+        .collect();
+    assert_eq!(acquired, 2, "Boar Incarnon reticle cone must acquire 2 extra beams at 5m head aim");
+    assert_eq!(reached.len(), 9);
+
+    let mut ignis = request("ignis_wraith", 1, false);
+    ignis["enemy"] = json!("thrax_centurion");
+    ignis["target_at"] = json!([0., 5.]);
+    ignis["formation"] = json!([{"id": "side", "at": [2.0, 5.]}]);
+    ignis["headshot_pct"] = json!(100);
+    ignis["weakpoint_aim_pct"] = json!(100);
+    ignis["scene_3d"] = json!({"preset": "source_standard", "placement": {"kind": "supplied"}});
+    let ignis_rec = record(&params(&ignis));
+    let ignis_beam = &ignis_rec.spatial_flights()[0].flight;
+    let radius_hits: Vec<_> = ignis_beam.beam_contacts.iter()
+        .filter(|c| c.kind == wfsim_engine::scene::BeamContactKind::Radius)
+        .map(|c| c.impact.body)
+        .collect();
+    assert_eq!(radius_hits, [1], "Ignis Wraith 3m sphere must anchor on struck enemy rather than open sky");
+}
+
+#[test]
+fn sentinel_weakpoint_aim_is_clamped_to_zero_in_3d() {
+    let mut input = request("verglas_prime", 1, false);
+    input["headshot_pct"] = json!(100);
+    input["weakpoint_aim_pct"] = json!(100);
+    input["duration"] = json!(3.0);
+    input["scene_3d"] = json!({"preset": "source_standard", "placement": {"kind": "center_distance", "distance": 5.}});
+    let sim = crate::simulate::simulate_json(&input);
+    assert_eq!(sim["ok"], true, "{sim}");
+    assert_eq!(sim["headshot_rate"].as_f64().unwrap(), 0.0);
+}
+
+#[test]
+fn dual_toxocyst_3d_ricochets_keep_headshot_rate_intact() {
+    let mut input = request("dual_toxocyst", 1, false);
+    input.as_object_mut().unwrap().remove("mode");
+    input["form"] = json!("incarnon");
+    input["headshot_pct"] = json!(100);
+    input["weakpoint_aim_pct"] = json!(100);
+    input["duration"] = json!(2.0);
+    input["target_at"] = json!([0., 5.]);
+    input["formation"] = json!([{"id": "side", "at": [2.0, 5.]}]);
+    input["scene_3d"] = json!({"preset": "source_standard", "placement": {"kind": "supplied"}});
+    let mut p = params(&input);
+    p.spread = None;
+    let replay = record(&p);
+    assert!(replay.events().iter().any(|e| e.subject == Some(1)
+        && matches!(&e.kind, Kind::Damage(d) if d.origin == wfsim_engine::record::Origin::Ricochet)));
+    let sim = crate::simulate::simulate_json(&input);
+    assert_eq!(sim["ok"], true, "{sim}");
+    assert!((sim["headshot_rate"].as_f64().unwrap() - 1.0).abs() < 1e-6);
+}
+
+#[test]
+fn missed_non_homing_aoe_projectile_detonates_on_floor() {
+    let mut input = request("kuva_tonkor", 1, false);
+    input["enemy"] = json!("angst");
+    input["target_at"] = json!([1.5, 22.]);
+    input["aim_at"] = json!([0., 2.]);
+    input["headshot_pct"] = json!(0);
+    input["weakpoint_aim_pct"] = json!(0);
+    input["duration"] = json!(1.0);
+    input["scene_3d"] = json!({"preset": "source_standard", "placement": {"kind": "supplied"}});
+    let mut p = params(&input);
+    p.spread = None;
+    let replay = record(&p);
+    let flight = &replay.spatial_flights()[0].flight;
+    assert!(flight.impacts.is_empty(), "off-body shot should miss direct contact");
+    assert!(!flight.detonations.is_empty(), "downward miss should record floor detonation");
+    assert!(
+        flight.radial_impacts.iter().any(|h| h.body == 0),
+        "floor detonation within blast radius should catch nearby body: {:?}",
+        flight.detonations
+    );
+}
+
+#[test]
+fn drakgoon_charged_and_kompressa_match_between_2d_and_3d() {
+    let mut drak3 = request("kuva_drakgoon", 1, false);
+    drak3.as_object_mut().unwrap().remove("mode");
+    drak3["form"] = json!("charged");
+    drak3["valence_element"] = json!("heat");
+    drak3["valence_bonus"] = json!(0.6);
+    drak3["duration"] = json!(10.0);
+    drak3["runs"] = json!(20);
+    drak3["scene_3d"] = json!({"preset": "source_standard", "placement": {"kind": "center_distance", "distance": 5.}});
+    let mut drak2 = drak3.clone();
+    drak2.as_object_mut().unwrap().remove("scene_3d");
+    drak2.as_object_mut().unwrap().remove("weakpoint_aim_pct");
+    let d3 = crate::simulate::simulate_json(&drak3)["dps"].as_f64().unwrap();
+    let d2 = crate::simulate::simulate_json(&drak2)["dps"].as_f64().unwrap();
+    assert!((d3 / d2 - 1.0).abs() < 0.1, "kuva_drakgoon charged 3D/2D mismatch: {d3} vs {d2}");
+
+    let mut komp3 = request("kompressa", 1, false);
+    komp3["enemy"] = json!("thrax_centurion");
+    komp3["duration"] = json!(10.0);
+    komp3["runs"] = json!(20);
+    komp3["scene_3d"] = json!({"preset": "source_standard", "placement": {"kind": "center_distance", "distance": 5.}});
+    let mut komp2 = komp3.clone();
+    komp2.as_object_mut().unwrap().remove("scene_3d");
+    komp2.as_object_mut().unwrap().remove("weakpoint_aim_pct");
+    let base3 = crate::simulate::simulate_json(&komp3)["dps"].as_f64().unwrap();
+    let base2 = crate::simulate::simulate_json(&komp2)["dps"].as_f64().unwrap();
+    assert!((base3 / base2 - 1.0).abs() < 0.15, "kompressa base 3D/2D mismatch: {base3} vs {base2}");
+    komp3["mods"] = json!(["galvanized_diffusion", "lethal_torrent"]);
+    komp2["mods"] = json!(["galvanized_diffusion", "lethal_torrent"]);
+    let mod3 = crate::simulate::simulate_json(&komp3)["dps"].as_f64().unwrap();
+    let mod2 = crate::simulate::simulate_json(&komp2)["dps"].as_f64().unwrap();
+    assert!((mod3 / mod2 - 1.0).abs() < 0.15, "kompressa modded 3D/2D mismatch: {mod3} vs {mod2}");
+    assert!(mod3 > base3 * 2.5 && mod2 > base2 * 2.5, "kompressa radial must scale with multishot");
+}
+
+#[test]
+fn shotgun_vendetta_respects_5m_distance_in_3d() {
+    let run = |dist_m: f64, arcane: Option<&str>| {
+        let mut input = request("boar_prime", 1, false);
+        input["level"] = json!(20);
+        input["eximus"] = json!(false);
+        input["steel_path"] = json!(false);
+        input["duration"] = json!(15.0);
+        input["runs"] = json!(6);
+        input["seed"] = json!(11);
+        input["scene_3d"] = json!({
+            "preset": "source_standard",
+            "placement": {"kind": "center_distance", "distance": dist_m}
+        });
+        if let Some(id) = arcane {
+            input["arcane"] = json!([id]);
+            input["arcane_rank"] = json!([5]);
+        }
+        crate::simulate::simulate_json(&input)
+    };
+
+    let near_with = run(5.0, Some("shotgun_vendetta"));
+    let near_bare = run(5.0, None);
+    assert_eq!(near_with["ok"], true, "{near_with}");
+    assert!(
+        near_with["kills"].as_f64().unwrap() > 0.0,
+        "must score kills at 5 m: {near_with}"
+    );
+    assert!(
+        near_with["dps"].as_f64().unwrap() > near_bare["dps"].as_f64().unwrap() * 2.0,
+        "at 5 m in 3D, Shotgun Vendetta must activate: dps {} vs {}",
+        near_with["dps"],
+        near_bare["dps"]
+    );
+
+    let far_with = run(10.0, Some("shotgun_vendetta"));
+    let far_bare = run(10.0, None);
+    assert_eq!(far_with["ok"], true, "{far_with}");
+    assert!(
+        far_with["kills"].as_f64().unwrap() > 0.0,
+        "must score kills at 10 m so the distance gate is exercised: {far_with}"
+    );
+    assert!(
+        (far_with["dps"].as_f64().unwrap() - far_bare["dps"].as_f64().unwrap()).abs() < 1e-6
+            && (far_with["kills"].as_f64().unwrap() - far_bare["kills"].as_f64().unwrap()).abs() < 1e-9,
+        "at 10 m in 3D, Shotgun Vendetta must stay inactive: with {} vs bare {}",
+        far_with["dps"],
+        far_bare["dps"]
+    );
+}
+
+#[test]
+fn all_twelve_selectable_enemies_resolve_in_source_default_with_box_and_normal_hit_proxies() {
+    let mut babau_contact = request("laetum", 1, false);
+    babau_contact["enemy"] = json!("techrot_babau");
+    babau_contact["eximus"] = json!(false);
+    babau_contact["scene_3d"] = json!({"preset": "source_default"});
+    let babau_scene = params(&babau_contact).scene_3d.unwrap();
+    assert!((babau_scene.root(0).0[2] - 1.47).abs() < 1e-4, "babau contact z={:?}", babau_scene.root(0));
+
+    let all_twelve = [
+        "angst", "corrupted_heavy_gunner", "crewman", "demolisher_devourer",
+        "legacyte", "malice", "mania", "misery", "techrot_babau",
+        "thrax_centurion", "torment", "violence",
+    ];
+    for enemy in all_twelve {
+        let mut v = request("laetum", 1, false);
+        v["enemy"] = json!(enemy);
+        v["eximus"] = json!(false);
+        v["target_at"] = json!([0., 5.]);
+        v["scene_3d"] = json!({"preset": "source_default", "placement": {"kind": "supplied"}});
+        let mut p = params(&v);
+        p.spread = None;
+        let scene = p.scene_3d.as_ref().unwrap();
+        if enemy == "techrot_babau" {
+            assert_eq!(scene.input().enemies[0].proxies.len(), 24);
+            assert_eq!(scene.input().head_proxy, 2);
+        }
+        if enemy == "crewman" {
+            assert!(matches!(
+                scene.input().enemies[0].proxies[0].shape,
+                wfsim_engine::rules::geometry::Shape::Box { .. }
+            ));
+        }
+        if enemy == "legacyte" {
+            let proxies = &scene.input().enemies[0].proxies;
+            assert!(matches!(proxies[0].shape, wfsim_engine::rules::geometry::Shape::Box { .. }));
+            assert_eq!(proxies[0].part, 1);
+            assert_eq!(proxies[10].part, 0, "mTreatHeadshotAsNormalHit suppresses headshot part");
+            assert_eq!(proxies[11].part, 0, "mTreatHeadshotAsNormalHit suppresses headshot part");
+        }
+        assert!(direct(&record(&p)).contains(&(0, true)), "{enemy} head hit");
+    }
+}
+
+#[test]
+fn warframe_hand_overrides_companion_seats_and_archgun_kitgun_mounts_resolve() {
+    let muzzle_of = |warframe: &str, weapon: &str| {
+        let mut v = request(weapon, 1, false);
+        v["wielder"] = json!({"frame": warframe});
+        v["scene_3d"] = json!({"preset": "source_default", "placement": {"kind": "center_distance", "distance": 5.}});
+        let p = params(&v);
+        let rec = record(&p);
+        rec.spatial_flights()[0].flight.muzzle
+    };
+    let excal_left = muzzle_of("excalibur", "akarius_prime");
+    let chroma_left = muzzle_of("chroma_prime", "akarius_prime");
+    // Akarius Prime round 0 is right hand (same), round 1 is left hand (shifted on Chroma Prime).
+    let mut v_chroma = request("akarius_prime", 1, false);
+    v_chroma["wielder"] = json!({"frame": "chroma_prime"});
+    v_chroma["scene_3d"] = json!({"preset": "source_default", "placement": {"kind": "center_distance", "distance": 5.}});
+    let chroma_flights = record(&params(&v_chroma)).spatial_flights().to_vec();
+    let mut v_excal = request("akarius_prime", 1, false);
+    v_excal["wielder"] = json!({"frame": "excalibur"});
+    v_excal["scene_3d"] = json!({"preset": "source_default", "placement": {"kind": "center_distance", "distance": 5.}});
+    let excal_flights = record(&params(&v_excal)).spatial_flights().to_vec();
+    assert_eq!(chroma_left.0, excal_left.0);
+    assert!((chroma_flights[1].flight.muzzle.minus(excal_flights[1].flight.muzzle).length() - 0.1599).abs() < 0.002);
+
+    let excal_laetum = muzzle_of("excalibur", "laetum");
+    let narin_laetum = muzzle_of("narin", "laetum");
+    assert!((narin_laetum.minus(excal_laetum).length() - 0.00786).abs() < 0.001);
+
+    // Archgun atmospheric heavy mount and modular Kitgun barrel mount.
+    for weapon in ["mausolon", "cortege", "dual_decurion", "gaze_secondary", "vermisplicer_primary"] {
+        let mut v = request(weapon, 1, false);
+        v["scene_3d"] = json!({"preset": "source_default", "placement": {"kind": "center_distance", "distance": 5.}});
+        let log = crate::log::log_json(&v);
+        assert_eq!(log["ok"], true, "{weapon}: {log}");
+        assert_eq!(log["scene_3d"]["emitter"], "attachment", "{weapon}");
+    }
+
+    // Autonomous companion seat acting alongside the player in 3D.
+    let mut with_companion = request("laetum", 1, false);
+    with_companion["scene_3d"] = json!({"preset": "source_default", "placement": {"kind": "center_distance", "distance": 5.}});
+    with_companion["also_acting"] = json!([{"weapon": "verglas_prime", "mods": ["serration"]}]);
+    let sim = crate::simulate::simulate_json(&with_companion);
+    assert_eq!(sim["ok"], true, "{sim}");
+    assert_eq!(sim["combatants"].as_array().unwrap().len(), 2);
+
+    // Laetum Incarnon ignores Seeker (`AllowPuncture = 0`), while base form accepts it.
+    let mut inc = request("laetum", 1, false);
+    inc["mods"] = json!(["seeker"]);
+    assert!(params(&inc).punch_through_m > 0.0);
+    inc["mode"] = json!("transformed");
+    assert_eq!(params(&inc).punch_through_m, 0.0);
+}
+
+#[test]
+fn negative_accuracy_mods_apply_flat_weapon_overrides_and_fork_3d_beams() {
+    let resolved_min = |weapon: &str, mods: &[&str], aiming: bool| {
+        let v = json!({
+            "weapon": weapon,
+            "mode": "base",
+            "mods": mods,
+            "aiming": aiming,
+        });
+        let entrant = crate::simulate::Entrant::new(&v, false).unwrap();
+        let refs = entrant.seat(mods).unwrap();
+        let (panel, _) = entrant.params(&refs).unwrap();
+        panel.spread.map_or(0.0, |s| s.min_deg)
+    };
+
+    assert!((resolved_min("ignis_wraith", &["heavy_caliber"], true) - 2.97).abs() < 1e-4);
+    assert!((resolved_min("flux_rifle", &["heavy_caliber"], true) - 5.94).abs() < 1e-4);
+    assert!((resolved_min("coda_synapse", &["heavy_caliber"], true) - 6.93).abs() < 1e-4);
+    assert!((resolved_min("ferrox", &["heavy_caliber"], true) - 13.97).abs() < 1e-4);
+    assert!((resolved_min("torid", &["heavy_caliber"], true) - 35.97).abs() < 2.0);
+    assert!((resolved_min("kuva_ogris", &["heavy_caliber"], true) - 57.97).abs() < 2.0);
+    assert!((resolved_min("ocucor", &["magnum_force"], true) - 22.0).abs() < 1e-4);
+    assert!((resolved_min("atomos", &["magnum_force"], true) - 15.7).abs() < 1e-4);
+    assert!(resolved_min("boar_prime", &["vicious_spread"], false) > 0.0);
+    assert!((resolved_min("phantasma_prime", &["vicious_spread"], true) - 30.0).abs() < 2.0);
+    assert!((resolved_min("dread", &["split_flights"], true) - 7.2).abs() < 1e-4);
+    assert!((resolved_min("cernos_prime", &["split_flights"], true) - 9.6).abs() < 1e-4);
+
+    // Boar Incarnon [0, 0] remains strictly 0.0 deg under Vicious Spread.
+    let mut boar_inc = request("boar_prime", 1, false);
+    boar_inc["mode"] = json!("transformed");
+    boar_inc["mods"] = json!(["vicious_spread"]);
+    assert_eq!(params(&boar_inc).spread.map_or(0.0, |s| s.min_deg), 0.0);
+
+    // Forked piercing beam: Coda Synapse + Heavy Caliber + Split Chamber emits multiple distinct rays per tick.
+    let mut syn = request("coda_synapse", 1, false);
+    syn["mods"] = json!(["heavy_caliber", "split_chamber"]);
+    syn["target_at"] = json!([0., 12.]);
+    syn["formation"] = json!([
+        {"id": "left", "at": [-0.8, 12.]},
+        {"id": "right", "at": [0.8, 12.]},
+    ]);
+    syn["scene_3d"] = json!({"preset": "source_default", "placement": {"kind": "supplied"}});
+    let syn_rec = record(&params(&syn));
+    let first_tick = syn_rec.spatial_flights()[0].time;
+    let tick_rays: Vec<_> = syn_rec.spatial_flights().iter().take_while(|f| (f.time - first_tick).abs() < 1e-9).collect();
+    assert!(tick_rays.len() >= 2, "multishot + Heavy Caliber must fork into >= 2 rays");
+    assert_ne!(tick_rays[0].flight.direction, tick_rays[1].flight.direction);
+
+    // Torid Incarnon + Heavy Caliber + Split Chamber in a 7-enemy cluster:
+    // diverging rays hitting separated targets/spheres spawn independent 5-hop chain trees.
+    let mut torid = request("torid", 1, false);
+    torid["mode"] = json!("transformed");
+    torid["mods"] = json!(["heavy_caliber", "split_chamber", "vigilante_armaments"]);
+    torid["duration"] = json!(2.0);
+    torid["target_at"] = json!([0., 14.]);
+    torid["formation"] = json!([
+        {"id": "e1", "at": [-2.2, 14.]},
+        {"id": "e2", "at": [2.2, 14.]},
+        {"id": "e3", "at": [-4.0, 14.]},
+        {"id": "e4", "at": [4.0, 14.]},
+        {"id": "e5", "at": [-1.2, 16.5]},
+        {"id": "e6", "at": [1.2, 16.5]},
+    ]);
+    torid["scene_3d"] = json!({"preset": "source_default", "placement": {"kind": "supplied"}});
+    let torid_rec = record(&params(&torid));
+    // Verify at least one tick spawns > 5 chain contacts (multiple independent 5-hop chain trees on the same tick!).
+    let max_chains_in_tick = torid_rec
+        .spatial_flights()
+        .iter()
+        .map(|f| {
+            f.flight
+                .beam_contacts
+                .iter()
+                .filter(|c| c.kind == wfsim_engine::scene::BeamContactKind::Chain)
+                .count()
+        })
+        .max()
+        .unwrap_or(0);
+    assert!(
+        max_chains_in_tick > 5,
+        "diverging Torid Incarnon rays in a cluster must spawn multiple 5-hop chain trees on one tick (got max {max_chains_in_tick})"
+    );
+}
+
+#[test]
+fn beam_spread_regimes_and_nonbeam_multishot_subregimes_resolve_in_3d() {
+    let off_axis_deg = |flight: &wfsim_engine::scene::Flight| {
+        let forward = flight.aim_target.minus(flight.muzzle).normalized().unwrap();
+        let dir = flight.direction.normalized().unwrap();
+        forward.dot(dir).clamp(-1.0, 1.0).acos_portable().to_degrees()
+    };
+
+    // 1. Regime B (Smoothed): Glaxion + Heavy Caliber + Split Chamber starts at 0 deg on tick 0,
+    //    then diverges smoothly on subsequent ticks.
+    let mut glax = request("glaxion", 1, false);
+    glax["mods"] = json!(["heavy_caliber", "split_chamber"]);
+    glax["duration"] = json!(0.5);
+    glax["scene_3d"] = json!({"preset": "source_default", "placement": {"kind": "center_distance", "distance": 10.}});
+    let glax_rec = record(&params(&glax));
+    let glax_flights = glax_rec.spatial_flights();
+    let t0 = glax_flights[0].time;
+    let tick0: Vec<_> = glax_flights.iter().take_while(|f| (f.time - t0).abs() < 1e-9).collect();
+    let tick1: Vec<_> = glax_flights
+        .iter()
+        .skip(tick0.len())
+        .take_while(|f| (f.time - glax_flights[tick0.len()].time).abs() < 1e-9)
+        .collect();
+    assert!(tick0.len() >= 2 && tick1.len() >= 2);
+    assert!(tick0.iter().all(|f| off_axis_deg(&f.flight) < 1e-4));
+    assert!(tick1.iter().any(|f| off_axis_deg(&f.flight) > 0.01));
+    assert_ne!(tick1[0].flight.direction, tick1[1].flight.direction);
+
+    // 2. Regime C (ChildQuat): Phantasma Prime splays 6 child beams at ~1.80 deg even unmodded,
+    //    and Vicious Spread (+30 deg) fans sub-beams onto corridor flanks.
+    let mut phan = request("phantasma_prime", 1, false);
+    phan["duration"] = json!(0.2);
+    phan["target_at"] = json!([0., 12.]);
+    phan["formation"] = json!([
+        {"id": "flank_l", "at": [-1.8, 12.]},
+        {"id": "flank_r", "at": [1.8, 12.]},
+    ]);
+    phan["scene_3d"] = json!({"preset": "source_default", "placement": {"kind": "supplied"}});
+    let phan_unmod = record(&params(&phan));
+    let p_t0 = phan_unmod.spatial_flights()[0].time;
+    let p_rays0: Vec<_> = phan_unmod.spatial_flights().iter().take_while(|f| (f.time - p_t0).abs() < 1e-9).collect();
+    assert_eq!(p_rays0.len(), 6);
+    assert!(p_rays0.iter().all(|f| (off_axis_deg(&f.flight) - 1.8027).abs() < 0.02));
+    phan["mods"] = json!(["vicious_spread", "hells_chamber"]);
+    phan["duration"] = json!(1.0);
+    let phan_wide = record(&params(&phan));
+    assert!(phan_wide.spatial_flights().iter().any(|f| f.flight.impacts.iter().any(|h| h.body > 0)));
+
+    // 3. Regime D (Fan): Phage converges from ~31.85 deg off-axis on tick 0 down below 1 deg after 0.6s.
+    let mut phage = request("phage", 1, false);
+    phage["duration"] = json!(0.8);
+    phage["scene_3d"] = json!({"preset": "source_default", "placement": {"kind": "center_distance", "distance": 10.}});
+    let phage_rec = record(&params(&phage));
+    let phage_first = off_axis_deg(&phage_rec.spatial_flights()[0].flight);
+    let phage_last_t = phage_rec.spatial_flights().last().unwrap().time;
+    let phage_last = phage_rec
+        .spatial_flights()
+        .iter()
+        .find(|f| (f.time - phage_last_t).abs() < 1e-9 && f.round == 0)
+        .map(|f| off_axis_deg(&f.flight))
+        .unwrap();
+    assert!((phage_first - 31.853).abs() < 0.1, "phage tick 0 off-axis: {phage_first}");
+    assert!(phage_last < 1.0, "phage converged off-axis: {phage_last}");
+
+    // 4. Non-beam MultishotAmmoSpread (Kuva Bramma) & First-Iteration Pinpoint (Nataruk Perfect).
+    let mut bramma = request("kuva_bramma", 1, false);
+    bramma["mode"] = json!("charged");
+    bramma["mods"] = json!(["split_chamber"]);
+    bramma["aiming"] = json!(true);
+    bramma["scene_3d"] = json!({"preset": "source_default", "placement": {"kind": "center_distance", "distance": 10.}});
+    let bramma_rec = record(&params(&bramma));
+    let b_shot = bramma_rec.spatial_flights()[0].shot;
+    let b_arrows: Vec<_> = bramma_rec.spatial_flights().iter().take_while(|f| f.shot == b_shot).collect();
+    assert!(b_arrows.len() >= 2);
+    assert!(off_axis_deg(&b_arrows[0].flight) < 1e-4, "arrow 0 unmodded is pinpoint");
+    assert!(off_axis_deg(&b_arrows[1].flight) > 0.05, "extra arrow uses MultishotMinSpread=20 deg");
+
+    let mut nataruk = request("nataruk_perfect", 1, false);
+    nataruk["mode"] = json!("charged");
+    nataruk["mods"] = json!(["split_chamber", "heavy_caliber"]);
+    nataruk["aiming"] = json!(true);
+    nataruk["scene_3d"] = json!({"preset": "source_default", "placement": {"kind": "center_distance", "distance": 10.}});
+    let nat_rec = record(&params(&nataruk));
+    let n_shot = nat_rec.spatial_flights()[0].shot;
+    let n_arrows: Vec<_> = nat_rec.spatial_flights().iter().take_while(|f| f.shot == n_shot).collect();
+    assert!(n_arrows.len() >= 2);
+    assert!(off_axis_deg(&n_arrows[0].flight) < 1e-4, "IgnoreSpreadOnFirstFireIteration keeps arrow 0 pinpoint");
+    assert!(off_axis_deg(&n_arrows[1].flight) > 0.01, "extra arrow scatters");
+
+    // 5. MultishotUseConeAngle (Morgha Alt-Fire + Dual Rounds): round 0 straight, extra rounds yaw-fanned.
+    let mut morgha = request("morgha", 1, false);
+    morgha["scene_3d"] = json!({"preset": "source_default", "placement": {"kind": "center_distance", "distance": 10.}});
+    let morgha_arena = crate::fight::parse_fight(&morgha).unwrap().arena;
+    let morgha_base = wfsim_engine::model::WeaponBase::from_data("morgha_alt", false, &[]);
+    let morgha_panel = wfsim_engine::build::loadout::resolve(
+        &morgha_base,
+        &[],
+        wfsim_engine::model::StackPolicy::Emergent,
+    );
+    let mut morgha_p = wfsim_engine::fight::FightParams::from_panel(
+        &morgha_panel,
+        &morgha_arena,
+        &wfsim_engine::data::arcanes::ArcaneFx::none(),
+    );
+    morgha_p.multishot = 3.0;
+    let m_rec = record(&morgha_p);
+    let m_shot = m_rec.spatial_flights()[0].shot;
+    let m_rounds: Vec<_> = m_rec.spatial_flights().iter().take_while(|f| f.shot == m_shot).collect();
+    assert_eq!(m_rounds.len(), 3);
+    assert!(off_axis_deg(&m_rounds[0].flight) < 1e-4);
+    assert!((off_axis_deg(&m_rounds[1].flight) - 12.5).abs() < 0.05);
+    assert!((off_axis_deg(&m_rounds[2].flight) - 12.5).abs() < 0.05);
+
+    // 6. Split Flights excludes duelistbow (Nunchasa).
+    let nunchasa_sf = json!({"weapon": "nunchasa", "mods": ["split_flights"]});
+    assert!(crate::simulate::ready(&nunchasa_sf, false).is_err());
+
+    // 7. Split multishot preserves Origin::Own on pellet 0 and Origin::Multishot on extra pellets.
+    let mut laetum_ms = request("laetum", 1, false);
+    laetum_ms["enemy"] = json!("crewman");
+    laetum_ms["level"] = json!(1);
+    laetum_ms["eximus"] = json!(false);
+    laetum_ms["mods"] = json!(["hornet_strike", "barrel_diffusion"]);
+    laetum_ms["scene_3d"] = json!({"preset": "source_standard"});
+    let laetum_rec = record(&params(&laetum_ms));
+    let origins: Vec<_> = laetum_rec
+        .events()
+        .iter()
+        .filter_map(|e| match &e.kind {
+            Kind::Damage(d) => Some(d.origin),
+            _ => None,
+        })
+        .collect();
+    assert!(origins.contains(&wfsim_engine::record::Origin::Own));
+    assert!(origins.contains(&wfsim_engine::record::Origin::Multishot));
+}
+
+#[test]
+fn melee_3d_sweeps_resolve_headshots_whips_range_follow_through_and_locomotion() {
+    // 1. Nikana Prime + Blind Justice (block combo) naturally intersects a human-scale posed 3D head proxy
+    //    at contact, earning 3D melee headshots without any probabilistic headshot_pct setting.
+    let nikana = json!({
+        "weapon": "nikana_prime",
+        "mode": "block",
+        "mods": ["blind_justice", "true_steel"],
+        "enemy": "crewman",
+        "level": 225,
+        "duration": 4.0,
+        "runs": 1,
+        "headshot_pct": 0,
+        "arcane": "none",
+        "seed": 7,
+        "scene_3d": {"preset": "source_standard", "placement": {"kind": "contact"}},
+    });
+    let nikana_p = params(&nikana);
+    let nikana_rec = record(&nikana_p);
+    assert!(
+        nikana_rec
+            .events()
+            .iter()
+            .any(|e| matches!(&e.kind, Kind::Damage(d) if !d.radial && d.head)),
+        "3D Blind Justice sweep must register genuine head-proxy hits at contact"
+    );
+
+    // 2. IgnoreHeadshotBonus exemptions (Sun & Moon, Stropha, Sampotes, Nepheri, Tenet Agendus, Corufell Prime)
+    //    suppress 3D melee headshot multipliers even when rays strike the head capsule.
+    for wid in ["sun_and_moon", "stropha", "sampotes", "nepheri", "tenet_agendus"] {
+        let base = wfsim_engine::model::WeaponBase::from_data(wid, false, &[]);
+        assert!(
+            base.melee_sweep.is_some_and(|s| s.ignore_headshot_bonus),
+            "{wid} must carry ignore_headshot_bonus"
+        );
+    }
+    let sun_moon = json!({
+        "weapon": "sun_and_moon",
+        "mode": "base",
+        "mods": ["mountains_edge"],
+        "enemy": "thrax_centurion",
+        "level": 225,
+        "duration": 4.0,
+        "runs": 1,
+        "headshot_pct": 100,
+        "arcane": "none",
+        "seed": 7,
+        "scene_3d": {"preset": "source_standard", "placement": {"kind": "contact"}},
+    });
+    let sm_rec = record(&params(&sun_moon));
+    assert!(sm_rec.events().iter().any(|e| matches!(&e.kind, Kind::Damage(d) if !d.radial)));
+    assert!(
+        !sm_rec.events().iter().any(|e| matches!(&e.kind, Kind::Damage(d) if d.head)),
+        "ignore_headshot_bonus melees must never pay headshot multipliers"
+    );
+
+    // 3. Deforming 18-bone whip (Secura Lecta + Coiling Viper) reaches a 6.0 m target in 3D,
+    //    whereas a stationary unmodded dagger at 6.0 m misses until Primed Reach / forward lunge closes in.
+    let whip = json!({
+        "weapon": "secura_lecta",
+        "mode": "base",
+        "mods": ["coiling_viper"],
+        "enemy": "corrupted_heavy_gunner",
+        "level": 100,
+        "duration": 3.0,
+        "runs": 1,
+        "arcane": "none",
+        "seed": 7,
+        "target_at": [0.0, 6.0],
+        "scene_3d": {"preset": "source_standard", "placement": {"kind": "supplied"}},
+    });
+    let whip_rec = record(&params(&whip));
+    assert!(
+        whip_rec.events().iter().any(|e| matches!(&e.kind, Kind::Damage(d) if !d.radial)),
+        "18-bone whip crack must reach 6.0 m in 3D"
+    );
+
+    // 4. Two-segment +Range scaling: Primed Reach (+3.0 m) extends 3D blade sweep to hit a 6.0 m target
+    //    on the opening strike where unmodded blade reach falls short.
+    let skana_far = |mods: Value| {
+        json!({
+            "weapon": "prisma_skana",
+            "mode": "base",
+            "mods": mods,
+            "enemy": "corrupted_heavy_gunner",
+            "level": 100,
+            "duration": 0.6,
+            "runs": 1,
+            "arcane": "none",
+            "seed": 7,
+            "target_at": [0.0, 6.0],
+            "scene_3d": {"preset": "source_standard", "placement": {"kind": "supplied"}},
+        })
+    };
+    let unmod_hits = record(&params(&skana_far(json!(["crimson_dervish"]))))
+        .events()
+        .iter()
+        .filter(|e| matches!(&e.kind, Kind::Damage(d) if !d.radial))
+        .count();
+    let reach_hits = record(&params(&skana_far(json!(["crimson_dervish", "primed_reach"]))))
+        .events()
+        .iter()
+        .filter(|e| matches!(&e.kind, Kind::Damage(d) if !d.radial))
+        .count();
+    assert_eq!(unmod_hits, 0, "unmodded Crimson Dervish opener must miss at 6.0 m");
+    assert!(reach_hits > 0, "Primed Reach (+3.0 m) must extend Seg2 capsule to hit at 6.0 m");
+
+    // 5. Full-Motion + CCT Stop locomotion: forward combo lunges across a 5.0 m gap to land hits
+    //    while clamping cleanly at the enemy's horizontal CCT contact surface.
+    let forward_lunge = json!({
+        "weapon": "prisma_skana",
+        "mode": "forward",
+        "mods": ["crimson_dervish"],
+        "enemy": "thrax_centurion",
+        "level": 100,
+        "duration": 3.0,
+        "runs": 1,
+        "arcane": "none",
+        "seed": 7,
+        "target_at": [0.0, 5.0],
+        "scene_3d": {"preset": "source_standard", "placement": {"kind": "supplied"}},
+    });
+    let lunge_rec = record(&params(&forward_lunge));
+    assert!(
+        lunge_rec.events().iter().any(|e| matches!(&e.kind, Kind::Damage(d) if !d.radial)),
+        "forward combo root motion must close a 5.0 m gap in 3D"
+    );
+
+    // 6. Multi-target 3D FollowThrough decays exponentially across a crowd while slide spins keep 1.0.
+    let crowd = |mode: &str, stance_mods: Value| {
+        json!({
+            "weapon": "magistar",
+            "mode": mode,
+            "mods": stance_mods,
+            "enemy": "corrupted_heavy_gunner",
+            "level": 225,
+            "duration": 2.0,
+            "runs": 1,
+            "arcane": "none",
+            "seed": 7,
+            "target_at": [0.0, 1.0],
+            "formation": [
+                {"id": "left", "at": [-0.9, 1.1]},
+                {"id": "right", "at": [0.9, 1.1]},
+            ],
+            "scene_3d": {"preset": "source_standard", "placement": {"kind": "supplied"}},
+        })
+    };
+    let swing_rec = record(&params(&crowd("base", json!(["crushing_ruin", "primed_reach"]))));
+    assert!(
+        swing_rec
+            .events()
+            .iter()
+            .any(|e| matches!(&e.kind, Kind::Damage(d) if d.origin == wfsim_engine::record::Origin::FollowThrough)),
+        "3D multi-target melee sweep must emit FollowThrough hits on secondary actors"
+    );
+
+    // 7. Dark Split-Sword carries both Heavy Blade and Dual Swords 3D sweep profiles.
+    let dss_base = wfsim_engine::model::WeaponBase::from_data("dark_split_sword", false, &[]);
+    assert!(!std::ptr::eq(
+        dss_base.melee_sweep.unwrap(),
+        dss_base.melee_sweep_dual.unwrap()
+    ));
+
+    // 8. Every melee entry in the catalog binds a 3D sweep profile and companion claws stay separate.
+    let mut melee_bound = 0usize;
+    for spec in wfsim_engine::data::weapons::all() {
+        let assembly = crate::weapon_options::assembly_of(&json!({}), &spec.id);
+        let base = wfsim_engine::data::weapons::base_panel_assembled(
+            &spec.id,
+            false,
+            assembly.as_ref(),
+        );
+        if spec.rules_slot() == "melee" {
+            assert!(base.melee_sweep.is_some(), "{} missing 3D melee sweep profile", spec.id);
+            melee_bound += 1;
+        } else {
+            assert!(base.melee_sweep.is_none(), "non-melee {} must not bind Tenno melee sweep", spec.id);
+        }
+    }
+    assert!(melee_bound >= 1705, "expected >= 1705 bound Tenno/Exalted melee forms, got {melee_bound}");
+}
+
+#[test]
+fn unified_3d_closure_covers_all_weapons_thrown_glaives_ranged_melee_companions_and_dynamic_targets() {
+    // 1. Zero reference_weapons fallbacks across the entire firearm catalog + Deconstructor carriers.
+    let choices = crate::scene_profiles::source_default_choices();
+    let refs = choices["reference_weapons"].as_array().expect("reference_weapons array");
+    assert!(
+        refs.is_empty(),
+        "expected 0 reference-mount fallback firearms, got {}: {:?}",
+        refs.len(),
+        refs
+    );
+    for carrier_w in ["verglas_prime", "deconstructor", "deconstructor_prime"] {
+        let mut req = request(carrier_w, 1, false);
+        req["scene_3d"] = json!({"preset": "source_standard"});
+        let p = params(&req);
+        assert!(p.scene_3d_error().is_none(), "{carrier_w} must resolve in 3D");
+    }
+
+    // 2. SourceStandard Aim-IK + Regime 1 CameraBasis achieves contact headshots (no SGEO-01 hip-drop miss).
+    let mut contact_gun = json!({
+        "weapon": "soma_prime",
+        "mods": [],
+        "enemy": "corrupted_heavy_gunner",
+        "level": 225,
+        "duration": 1.0,
+        "runs": 1,
+        "headshot_pct": 100.0,
+        "arcane": "none",
+        "seed": 11,
+        "scene_3d": {"preset": "source_standard", "placement": {"kind": "contact"}},
+    });
+    let contact_res = wfsim_engine::fight::run_once(&params(&contact_gun), &mut wfsim_engine::rules::rng::Rng::new(11));
+    assert!(
+        contact_res.headshots > 0,
+        "Regime 1 CameraBasis + Aim-IK must land headshots at 0.7825m contact, got {}",
+        contact_res.headshots
+    );
+
+    // WaveProjectile IgnoreHeadShotBonus suppresses headshots in 3D even at 100% head aim.
+    contact_gun["weapon"] = json!("steflos");
+    contact_gun["scene_3d"] = json!({"preset": "source_standard", "placement": {"kind": "center_distance", "distance": 4.0}});
+    let steflos_res = wfsim_engine::fight::run_once(&params(&contact_gun), &mut wfsim_engine::rules::rng::Rng::new(11));
+    assert!(steflos_res.hits > 0 && steflos_res.headshots == 0, "Steflos WaveProjectile must ignore headshot bonus in 3D");
+
+    // 3. Thrown Glaive 3D: heavy recall detonation + Volatile Rebound 3D bounce-seek across a crowd.
+    let glaive_det = json!({
+        "weapon": "glaive_prime",
+        "mode": "charged_throw_detonate",
+        "mods": ["killing_blow", "amalgam_organ_shatter"],
+        "enemy": "corrupted_heavy_gunner",
+        "level": 100,
+        "duration": 3.0,
+        "runs": 1,
+        "arcane": "none",
+        "seed": 7,
+        "target_at": [0.0, 5.0],
+        "formation": [{"id": "b1", "at": [1.5, 5.5]}, {"id": "b2", "at": [-1.5, 5.5]}],
+        "scene_3d": {"preset": "source_standard", "placement": {"kind": "supplied"}},
+    });
+    let gp = params(&glaive_det);
+    assert!(gp.scene_3d_error().is_none());
+    let grec = record(&gp);
+    assert!(
+        grec.spatial_flights().iter().any(|f| f.flight.entity == Some("glaive_3d")),
+        "thrown glaive must emit glaive_3d spatial trace"
+    );
+    let gres = wfsim_engine::fight::run_once(&gp, &mut wfsim_engine::rules::rng::Rng::new(7));
+    assert!(gres.sources.radial > 0.0, "3D heavy-recall glaive detonation must deal radial damage");
+
+    let xoris_bounce = json!({
+        "weapon": "xoris",
+        "mode": "throw",
+        "mods": ["volatile_rebound"],
+        "enemy": "corrupted_heavy_gunner",
+        "level": 50,
+        "duration": 3.0,
+        "runs": 1,
+        "arcane": "none",
+        "seed": 5,
+        "target_at": [0.0, 4.0],
+        "formation": [{"id": "b1", "at": [1.8, 5.2]}, {"id": "b2", "at": [-1.4, 6.0]}],
+        "scene_3d": {"preset": "source_standard", "placement": {"kind": "supplied"}},
+    });
+    let xres = wfsim_engine::fight::run_once(&params(&xoris_bounce), &mut wfsim_engine::rules::rng::Rng::new(5));
+    assert!(
+        xres.taken.by_body().0.iter().take(3).filter(|&&v| v > 0.0).count() >= 2,
+        "3D Volatile Rebound glaive must bounce across multiple 3D enemies"
+    );
+
+    // 4. Ranged Melee 3D: Redeemer Prime heavy shotgun pellets + Stropha shockwave.
+    let redeemer_req = json!({
+        "weapon": "redeemer_prime",
+        "mode": "heavy",
+        "mods": ["bullet_dance", "killing_blow"],
+        "enemy": "corrupted_heavy_gunner",
+        "level": 100,
+        "duration": 3.0,
+        "runs": 1,
+        "headshot_pct": 100.0,
+        "arcane": "none",
+        "seed": 9,
+        "target_at": [0.0, 4.0],
+        "scene_3d": {"preset": "source_standard", "placement": {"kind": "supplied"}},
+    });
+    let rrec = record(&params(&redeemer_req));
+    assert!(
+        rrec.spatial_flights().iter().filter(|f| f.flight.entity == Some("ranged_melee_3d")).count() >= 10,
+        "Redeemer Prime heavy shot must trace individual 3D ranged_melee_3d pellets"
+    );
+
+    // 5. Zero feature refusals: Sobek + Acid Shells, Guided Penetration + Speed, and Mixed-Faction Bane.
+    let sobek_req = json!({
+        "weapon": "sobek",
+        "mods": ["acid_shells", "primed_point_blank", "hells_chamber"],
+        "enemy": "crewman",
+        "level": 10,
+        "duration": 2.0,
+        "runs": 1,
+        "arcane": "none",
+        "seed": 3,
+        "target_at": [0.0, 3.0],
+        "formation": [{"id": "near", "enemy": "crewman", "at": [1.5, 3.2]}],
+        "scene_3d": {"preset": "source_standard", "placement": {"kind": "supplied"}},
+    });
+    let sobek_p = params(&sobek_req);
+    assert!(sobek_p.scene_3d_error().is_none(), "Sobek + Acid Shells must run in 3D");
+    let sobek_res = wfsim_engine::fight::run_once(&sobek_p, &mut wfsim_engine::rules::rng::Rng::new(3));
+    assert!(sobek_res.taken.by_body().0[1] > 0.0, "3D Acid Shells corpse blast must damage 3D neighbour");
+
+    let akarius_req = json!({
+        "weapon": "akarius_prime",
+        "mods": ["seeker", "lethal_momentum"],
+        "enemy": "corrupted_heavy_gunner",
+        "level": 100,
+        "duration": 2.0,
+        "runs": 1,
+        "arcane": "none",
+        "seed": 4,
+        "target_at": [0.0, 6.0],
+        "formation": [{"id": "behind", "at": [0.0, 8.5]}],
+        "scene_3d": {"preset": "source_standard", "placement": {"kind": "supplied"}},
+    });
+    let ak_p = params(&akarius_req);
+    assert!(ak_p.scene_3d_error().is_none(), "guided penetration and speed mods must run in 3D");
+    let ak_rec = record(&ak_p);
+    assert!(!ak_rec.spatial_flights().is_empty());
+
+    // Mixed-faction 3D crowd with Bane of Orokin: Corrupted neighbour takes Bane multiplier while Techrot does not.
+    let mixed_base = |with_bane: bool| {
+        json!({
+            "weapon": "torid",
+            "mode": "transformed",
+            "mods": if with_bane { json!(["bane_of_orokin"]) } else { json!([]) },
+            "enemy": "techrot_babau",
+            "level": 225,
+            "duration": 0.5,
+            "runs": 1,
+            "arcane": "none",
+            "seed": 17,
+            "target_at": [0.0, 5.0],
+            "formation": [{"id": "orokin_buddy", "enemy": "corrupted_heavy_gunner", "at": [1.5, 5.2]}],
+            "scene_3d": {"preset": "source_standard", "placement": {"kind": "supplied"}},
+        })
+    };
+    let res_plain = wfsim_engine::fight::run_once(&params(&mixed_base(false)), &mut wfsim_engine::rules::rng::Rng::new(17));
+    let res_bane = wfsim_engine::fight::run_once(&params(&mixed_base(true)), &mut wfsim_engine::rules::rng::Rng::new(17));
+    assert!(
+        (res_bane.taken.by_body().0[0] - res_plain.taken.by_body().0[0]).abs() < 1e-6,
+        "Techrot primary target must not receive Bane of Orokin: plain={:?} bane={:?}",
+        &res_plain.taken.by_body().0[..2],
+        &res_bane.taken.by_body().0[..2]
+    );
+    assert!(
+        res_bane.taken.by_body().0[1] > res_plain.taken.by_body().0[1] * 1.25,
+        "Corrupted secondary target must receive Bane of Orokin in mixed-faction 3D scene"
+    );
+
+    // 6. Companion Beast Claws 3D + 13.5m 3D hip pickup + Overguard/CC dynamic enemy rules.
+    let claw_req = json!({
+        "weapon": "adarza_claws",
+        "mods": ["swipe", "assassin_posture"],
+        "enemy": "corrupted_heavy_gunner",
+        "level": 80,
+        "duration": 2.5,
+        "runs": 1,
+        "arcane": "none",
+        "seed": 6,
+        "target_at": [0.0, 3.0],
+        "formation": [{"id": "adj", "at": [0.8, 3.1]}],
+        "scene_3d": {"preset": "source_standard", "placement": {"kind": "supplied"}},
+    });
+    let claw_p = params(&claw_req);
+    assert!(claw_p.scene_3d_error().is_none());
+    let claw_rec = record(&claw_p);
+    assert!(
+        claw_rec.spatial_flights().iter().any(|f| f.flight.entity == Some("beast_melee_3d")),
+        "Beast Claws must emit beast_melee_3d 3D sweep trace"
+    );
+
+    // 3D hip pickup reach (`13.5m` Vacuum/Fetch).
+    let mut pickup_p = params(&sobek_req);
+    pickup_p.pickup_range_m = 13.5;
+    assert!(pickup_p.drop_is_in_reach(wfsim_engine::rules::space::Vec2::new(0.0, 3.0)));
+    assert!(!pickup_p.drop_is_in_reach(wfsim_engine::rules::space::Vec2::new(0.0, 20.0)));
+
+    // Dynamic CC gate: Demolisher is CC-immune at Overguard == 0, while Heavy Gunner takes Knockdown at Overguard == 0 and blocks it under Overguard > 0.
+    let slam_cc = |enemy: &str, eximus: bool| {
+        json!({
+            "weapon": "fragor_prime",
+            "mode": "base",
+            "mods": ["crushing_ruin", "primed_fury", "lasting_sting"],
+            "enemy": enemy,
+            "eximus": eximus,
+            "level": 225,
+            "duration": 4.5,
+            "runs": 1,
+            "arcane": "none",
+            "seed": 12,
+            "target_at": [0.0, 1.2],
+            "scene_3d": {"preset": "source_standard", "placement": {"kind": "supplied"}},
+        })
+    };
+    let has_kd = |req: &serde_json::Value| {
+        let out = crate::log::log_json(req);
+        let Some(kd_idx) = out["debuffs"].as_array().and_then(|arr| arr.iter().position(|v| v == "knockdown")) else {
+            return false;
+        };
+        out["events"].as_array().is_some_and(|evs| {
+            evs.iter().any(|ev| {
+                ev["debuffs"]
+                    .as_array()
+                    .and_then(|dbs| dbs.get(kd_idx))
+                    .and_then(|pair| pair[0].as_u64())
+                    .unwrap_or(0)
+                    > 0
+            })
+        })
+    };
+    assert!(has_kd(&slam_cc("corrupted_heavy_gunner", false)), "Heavy Gunner without Overguard must take Knockdown in 3D");
+    assert!(!has_kd(&slam_cc("demolisher_devourer", false)), "CC-immune Demolisher must block Knockdown in 3D");
+    assert!(!has_kd(&slam_cc("corrupted_heavy_gunner", true)), "Active Overguard on Eximus must block Knockdown in 3D");
+}
+
+#[test]
+fn wave_projectile_resize_sweeps_flanking_targets_in_3d() {
+    let mut plasmor = request("arca_plasmor", 1, false);
+    plasmor["target_at"] = json!([0., 18.]);
+    plasmor["formation"] = json!([
+        {"id": "flank_left", "at": [-1.2, 18.]},
+        {"id": "flank_right", "at": [1.2, 18.]},
+        {"id": "far_side", "at": [6.0, 18.]}
+    ]);
+    plasmor["scene_3d"] = json!({"preset": "source_standard", "placement": {"kind": "supplied"}});
+    let mut p = params(&plasmor);
+    p.spread = None;
+    let rec = record(&p);
+    let hit_bodies: std::collections::BTreeSet<usize> = rec
+        .spatial_flights()
+        .first()
+        .expect("first wave flight")
+        .flight
+        .impacts
+        .iter()
+        .map(|h| h.body)
+        .collect();
+    assert!(
+        hit_bodies.contains(&0) && hit_bodies.contains(&1) && hit_bodies.contains(&2),
+        "growing horizontal wave capsule at 18 m must sweep both +/-1.2 m flankers: {hit_bodies:?}"
+    );
+    assert!(!hit_bodies.contains(&3), "6 m bystander stays outside wave span");
+}

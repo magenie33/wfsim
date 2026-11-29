@@ -1,0 +1,67 @@
+# see notes: melee_shared_package_actions
+id: dual_skana
+name: Dual Skana
+slot: melee
+weapon_type: melee
+class: dual_swords
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: dual_skana
+mod_pools: [melee, dual_swords]
+mastery_rank: 0
+max_rank: 30
+
+accuracy: ~
+disposition: 1.2
+polarities: []
+stance_polarity: naramon
+introduced: "Vanilla"
+internal_name: /Lotus/Weapons/Tenno/Melee/DualShortSword/DualShortSword
+weakness_bonus: 0.0
+traits: [tenno]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.8333333333333334
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.05
+  crit_multiplier: 1.5
+  status_chance: 0.16
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.5
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 2.0
+  damage:
+    impact: 18
+    puncture: 18
+    slash: 84
+  slam:
+    damage:
+      impact: 120
+    radius_m: 8.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DualSwordMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Dual_Skana
+
+# see notes: melee_calibration

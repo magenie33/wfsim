@@ -1,0 +1,25 @@
+id: angstrum_fatal_affliction
+name: Fatal Affliction
+weapon: angstrum
+tier: 4
+position_in_tier: 3
+icon: DamagePerActiveStatus(xWhite).png
+description: "+40% Direct Damage per Status Type affecting the target."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # CONDITION OVERLOAD, granted by an evolution — the same per-type rate the
+  # Galvanized mods and the innate sources feed. This weapon's catalog row is
+  # MULTIPLYING, so it does not join the base-damage bucket: it stands as a
+  # free-standing final multiplier, which is a different (and larger) number on
+  # any build carrying Serration. That behaviour is the WEAPON's
+  # (`co_behavior: independent`) and is stated once there, not here — an
+  # evolution grants a rate and never decides how it combines.
+  #
+  # see notes: identical_wording_value_burston
+  - kind: condition_overload
+    value: 0.40
+
+source:
+  url: https://wiki.warframe.com/w/Angstrum_Incarnon_Genesis

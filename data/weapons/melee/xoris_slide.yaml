@@ -1,0 +1,34 @@
+# see notes: melee_shared_package_actions
+id: xoris_slide
+name: Xoris
+# see notes: melee_from_the_modules
+inherits: xoris
+form: slide
+transform_group: xoris
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.1666666666666667
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.2
+  crit_multiplier: 2.4
+  status_chance: 0.18
+  punch_through_m: 0.0
+  range_m: 1.3
+  follow_through: 1
+  damage:
+    impact: 24
+    puncture: 40.8
+    slash: 55.2
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/GlaiveMeleeTree
+    context: CC_SLIDING
+  throw_charge_seconds: 1.2
+source:
+  url: https://wiki.warframe.com/w/Xoris
+
+# see notes: melee_calibration

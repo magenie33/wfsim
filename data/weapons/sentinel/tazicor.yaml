@@ -1,0 +1,57 @@
+id: tazicor
+name: Tazicor
+# see notes: robotic_companion_weapon_moa
+slot: sentinel
+weapon_type: primary
+class: sentinel_weapon
+form: base
+default_form: true
+
+# see notes: rifle_mods_quoted_rather
+mod_pools: [primary, rifle]
+mastery_rank: 3
+max_rank: 30
+
+accuracy: 100.0
+disposition: 1.2
+polarities: []
+riven_family: Tazicor
+internal_name: /Lotus/Types/Friendly/Pets/MoaPets/MoaPetComponents/TazronWeapon
+weakness_bonus: 0.2
+traits: [corpus]
+noise: alarming
+magazine: 40
+reload_seconds: 2.0
+# An infinite reserve, like every other companion weapon — no `ammo_max`.
+
+# No Condition Overload row, so the ordinary class (absence means ORDINARY).
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: held
+  beam_ramp:
+    rise_seconds: 0.6
+    cooldown_delay_seconds: 0.8
+    cooldown_divisor: 2
+    per_target: false
+  shot_type: hit_scan
+  fire_rate: 12.0
+  multishot: 1.0
+  # 0.5 a tick, the beam rule.
+  ammo_cost: 0.5
+  crit_chance: 0.05
+  crit_multiplier: 1.5
+  status_chance: 0.25
+  punch_through_m: 0.0
+  # see notes: range_wall_ramp_full
+  range_m: 20.0
+  damage: { electricity: 5.0 }
+unmodeled:
+- 'Chaining is not modelled, and it is what the weapon is for: the beam jumps to up to 3 enemies within 5 m of each other. There is one target here, so against a crowd the number reads low.'
+
+source:
+  url: https://wiki.warframe.com/w/Tazicor

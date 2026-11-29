@@ -1,0 +1,60 @@
+id: scyotid
+name: Scyotid
+slot: secondary
+weapon_type: secondary
+# A FOUR-FLECHETTE TOXIN THROWER with 1.6 metres of innate punch through — three
+# bodies' worth — and an alternate fire that is a SNARE rather than a shot.
+class: pistol
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+transform_group: scyotid
+mod_pools: [pistol]   # CompatibilityTags PROJECTILE
+mastery_rank: 12
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 100.0
+disposition: 1.2
+polarities: [naramon]
+exilus_polarity: naramon
+riven_family: Scyotid
+traits: []
+introduced: "39"
+internal_name: /Lotus/Weapons/Tenno/ThrowingWeapons/TnOraxiaFlechette/TnOraxiaFlechette
+weakness_bonus: 0.0
+noise: silent
+ammo_type: secondary
+ammo_max: 320
+ammo_pickup: 80
+magazine: 40
+reload_seconds: 1.6
+
+# see notes: condition_overload_no_row_2
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: { impact: 0, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 1.0
+    max_deg: 3.0
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 60
+  fire_rate: 2.4
+  multishot: 4.0
+  ammo_cost: 1
+  crit_chance: 0.24
+  crit_multiplier: 2.4
+  status_chance: 0.18
+  punch_through_m: 1.6
+  # see notes: no_range_row_attack
+  damage: { puncture: 8, toxin: 32 }   # 40 a pellet, 160 a shot
+
+unmodeled:
+- reason: special_spread
+
+source:
+  url: https://wiki.warframe.com/w/Scyotid
+
+# see notes: secondary_calibration

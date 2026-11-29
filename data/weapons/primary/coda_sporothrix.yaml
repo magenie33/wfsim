@@ -1,0 +1,87 @@
+id: coda_sporothrix
+name: Coda Sporothrix
+slot: primary
+weapon_type: primary
+class: sniper
+form: base
+default_form: true
+mod_pools: [primary, rifle, sniper]
+mastery_rank: 17
+max_rank: 40
+
+accuracy: 100.0
+disposition: 1.2
+polarities: [vazarin]
+exilus_polarity: madurai
+riven_family: Sporothrix
+traits: [technocyte_coda, adversary, infested]
+internal_name: /Lotus/Weapons/Infested/InfestedLich/LongGuns/CodaSporothrix
+weakness_bonus: 0.2
+noise: alarming
+magazine: 11
+reload_seconds: 2.5
+ammo_type: primary
+ammo_max: 45
+ammo_pickup: 15
+
+# No CO catalog row, so the ordinary class (absence means ORDINARY).
+co_behavior: additive_with_base_damage
+
+sniper_combo:
+  min: 1
+scope:   # zoom levels, lowest first (wiki `Sniper_Rifle` §Zoom and Minimum Combo Stats)
+  - { magnification: 2.7, headshot_damage: 0.5 }
+
+# THE PROGENITOR ELEMENT — mandatory on an adversary weapon: every copy comes
+# out of a Lich with one, so there is no "none" to pick.
+valence:
+  elements: [impact, heat, cold, electricity, toxin, magnetic, radiation]
+  min: 0.25
+  max: 0.60
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 270
+  fire_rate: 1.83333333333333
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.05
+  crit_multiplier: 3.0
+  status_chance: 0.55
+  punch_through_m: 0.0
+  # see notes: primary_compression_published_table
+  #
+  #   Sporothrix (Coda Sporothrix) | Primary Fire + AoE | 100% | Multiplies
+  #   | Snapshot
+  compression:
+    effectiveness: 1.00
+    stacking: multiplies
+    radius_calculation: snapshot
+  damage: { impact: 101.52, puncture: 116.56, slash: 157.92 }   # 376 total
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    damage: { slash: 25.0, viral: 23.0 }   # 48 at the centre
+    radius_m: 2.0
+    falloff_start_m: 0.0
+    # The module's Reduction is 0.1 on this explosion, as on the Sporothrix's.
+    falloff_reduction: 0.1
+    crit_chance: 0.05
+    crit_multiplier: 3.0
+    status_chance: 0.55
+  falloff:
+    start_m: 400.0
+    end_m: 600.0
+    reduction: 0.736702117128
+unmodeled:
+- 'The barb''s 0.9 s eruption delay is not modelled: the explosion arrives with the shot, so a short fight gets its damage early.'
+
+source:
+  url: https://wiki.warframe.com/w/Coda_Sporothrix
+
+# see notes: primary_calibration

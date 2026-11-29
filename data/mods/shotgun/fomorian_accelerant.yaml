@@ -1,0 +1,25 @@
+id: fomorian_accelerant
+name: Fomorian Accelerant
+rarity: uncommon
+polarity: madurai
+base_drain: 4
+max_rank: 3
+internal_name: /Lotus/Upgrades/Mods/Shotgun/Event/ProjectNightwatch/DrakgoonNightwatchMod
+description: "Flak now bounces up to 4x and travels X% faster."
+exilus: true
+exclusive_to: [drakgoon, drakgoon_uncharged, kuva_drakgoon, kuva_drakgoon_uncharged]
+lower_ranks_unmodelled: true
+
+effects:
+  - kind: unmodelled
+    clause: "Flak now bounces up to 4x"
+  - kind: projectile_speed_bonus
+    UpgradeType: 380
+    OperationType: STACKING_MULTIPLY
+    Value: 0.15000001
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+
+source:
+  url: https://wiki.warframe.com/w/Fomorian_Accelerant
+  # Rank table, bounce rule and family compatibility; metadata from Module:Mods/data.

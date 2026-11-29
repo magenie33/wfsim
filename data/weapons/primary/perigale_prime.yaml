@@ -1,0 +1,70 @@
+id: perigale_prime
+name: Perigale Prime
+slot: primary
+weapon_type: primary
+class: sniper
+form: base
+default_form: true
+mod_pools: [primary, rifle, sniper]
+mastery_rank: 14
+max_rank: 30
+
+accuracy: 833.3
+disposition: 1.2
+polarities: [madurai, madurai, madurai]
+exilus_polarity: madurai
+riven_family: Perigale
+traits: [prime, tenno]
+internal_name: /Lotus/Weapons/Tenno/LongGuns/PrimePerigale/PrimePerigaleSniper
+weakness_bonus: 1.0
+noise: alarming
+magazine: 16
+reload_seconds: 3.0
+ammo_type: primary
+ammo_max: 64
+ammo_pickup: 16
+
+# No CO catalog row, so the ordinary class (absence means ORDINARY).
+co_behavior: additive_with_base_damage
+
+sniper_combo:
+  min: 1
+scope:   # zoom levels, lowest first (wiki `Sniper_Rifle` §Zoom and Minimum Combo Stats)
+  - { magnification: 2.0, crit_multiplier: 0.2 }
+  - { magnification: 4.0, crit_multiplier: 0.4 }
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.1
+    max_deg: 0.14
+    sampling:
+      horizontal_ratio: 1.0
+      uniform: false
+      hip_min_deg: 15.0
+      hip_max_deg: 25.0
+  trigger: burst
+  burst:
+    count: 4
+    delay_seconds: 0.04
+  shot_type: hit_scan
+  fire_rate: 2.0
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.32
+  crit_multiplier: 2.6
+  status_chance: 0.20
+  punch_through_m: 1.0
+  # see notes: wall_ramp_full_damage_5
+  range_m: 1000.0
+  damage: { impact: 22.08, puncture: 103.04, slash: 58.88 }   # 184 total
+  falloff:
+    start_m: 300.0
+    end_m: 600.0
+    reduction: 0.663043478261
+unmodeled:
+- 'Voruna''s signature bonus is not modelled: carried by her, the ammo pool grows to 56.'
+
+source:
+  url: https://wiki.warframe.com/w/Perigale_Prime
+
+# see notes: primary_calibration

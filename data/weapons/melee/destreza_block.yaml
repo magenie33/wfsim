@@ -1,0 +1,38 @@
+# see notes: melee_shared_package_actions
+id: destreza_block
+name: Destreza
+# see notes: melee_from_the_modules
+inherits: destreza
+form: block
+transform_group: destreza
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: melee_incarnon_slam_arms_unmodelled
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.28
+  crit_multiplier: 2.0
+  status_chance: 0.14
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.7
+  heavy:
+    multiplier: 4.5
+    windup_seconds: 2.0
+  damage:
+    impact: 3.95
+    puncture: 134.3
+    slash: 19.75
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/RapierMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Destreza
+
+# see notes: melee_calibration

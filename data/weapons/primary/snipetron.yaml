@@ -1,0 +1,66 @@
+id: snipetron
+name: Snipetron
+slot: primary
+weapon_type: primary
+class: sniper
+form: base
+default_form: true
+mod_pools: [primary, rifle, sniper]
+mastery_rank: 0
+max_rank: 30
+
+accuracy: 13.3
+disposition: 1.2
+polarities: [madurai]
+exilus_polarity: madurai
+riven_family: Snipetron
+internal_name: /Lotus/Weapons/Tenno/Rifle/SniperRifle
+weakness_bonus: 0.4
+traits: [corpus]
+noise: alarming
+magazine: 4
+reload_seconds: 3.5
+ammo_type: primary
+ammo_max: 72
+ammo_pickup: 15
+
+# No CO catalog row, so the ordinary class (absence means ORDINARY).
+co_behavior: additive_with_base_damage
+
+sniper_combo:
+  min: 3
+scope:   # zoom levels, lowest first (wiki `Sniper_Rifle` §Zoom and Minimum Combo Stats)
+  - { magnification: 2.5, headshot_damage: 0.3 }
+  - { magnification: 6.0, headshot_damage: 0.5 }
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 15.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 15.0
+      hip_max_deg: 25.0
+  trigger: semi_auto
+  shot_type: hit_scan
+  fire_rate: 2.0
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.30
+  crit_multiplier: 1.5
+  status_chance: 0.12
+  punch_through_m: 2.5
+  # see notes: wall_ramp_full_damage_5
+  range_m: 1000.0
+  damage: { impact: 18.0, puncture: 144.0, slash: 18.0 }   # 180 total
+  falloff:
+    start_m: 400.0
+    end_m: 600.0
+    reduction: 0.499999982
+
+source:
+  url: https://wiki.warframe.com/w/Snipetron
+
+# see notes: primary_calibration

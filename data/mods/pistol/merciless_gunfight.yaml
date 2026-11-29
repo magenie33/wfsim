@@ -1,0 +1,22 @@
+id: merciless_gunfight
+name: Merciless Gunfight
+rarity: rare
+polarity: naramon
+base_drain: 10                 # max drain 15 at rank 5
+max_rank: 5
+internal_name: /Lotus/Upgrades/Mods/Pistol/DualStat/CriticalDamagePunchThroughMod
+description: "+X% Critical Damage\n+X Punch Through"
+
+effects:
+  - kind: crit_damage_bonus
+    UpgradeType: 248
+    OperationType: STACKING_MULTIPLY
+    Value: 0.075000003
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+  - kind: punch_through_bonus
+    rank0: 0.2
+    rankMax: 1.2
+
+source:
+  url: https://wiki.warframe.com/w/Merciless_Gunfight

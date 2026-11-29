@@ -1,0 +1,59 @@
+id: hikou_prime
+name: Hikou Prime
+slot: secondary
+weapon_type: secondary
+# THE HIKOU AT 36 A STAR AND A HALF-SECOND RELOAD, with the status chance raised
+# from 10% to 28%. Almost all of it is Puncture where the ordinary spreads it.
+class: pistol
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]         # CompatibilityTags PROJECTILE, THROWN
+mastery_rank: 4
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 100.0
+disposition: 1.2
+polarities: [madurai, madurai]
+exilus_polarity: naramon
+riven_family: Hikou
+traits: [prime, never_vaulted]
+introduced: "14.8"
+internal_name: /Lotus/Weapons/Tenno/ThrowingWeapons/PrimeThrowingStar/PrimeHikou
+weakness_bonus: 0.5
+noise: silent
+ammo_type: secondary
+ammo_max: 210
+ammo_pickup: 40
+magazine: 26
+reload_seconds: 0.5
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 70
+  fire_rate: 5.83333333333333
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.06
+  crit_multiplier: 1.8
+  status_chance: 0.28
+  punch_through_m: 0.0
+  # see notes: no_range_row_attack_4
+  damage: { impact: 3.6, puncture: 30.6, slash: 1.8 }   # total 36
+
+unmodeled:
+- 'Not offered here: the thrown-exclusive Concealed Explosives, a second damage source on a weapon with this fire rate.'
+
+source:
+  url: https://wiki.warframe.com/w/Hikou_Prime
+
+# see notes: secondary_calibration

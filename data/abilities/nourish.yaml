@@ -1,0 +1,32 @@
+# A WARFRAME ABILITY BUFF — the fight's PLAYER, not the build.
+#
+# see notes: mod_arcane_weapon_perk
+#
+# see notes: early_access_said_page
+
+# "Think of it like adding a +75% Viral mod to your weapons (which is buffed by
+# Ability Strength)" — the wiki's own instruction, and "additive with existing
+# elemental and IPS mods".
+#
+# Viral is already a COMBINED element, so "does not combine" costs it nothing:
+# there is no pair left for it to enter. It lands on the finished vector like
+# the four augments below and takes the same path.
+
+id: nourish
+name: Nourish
+frame: Grendel
+# see notes: which_buffs_replace_each
+family: nourish
+helminth: false
+
+# see notes: at_max_rank_100
+value: 0.75
+# see notes: max_rank_at_100
+duration_seconds: 25
+
+effect:
+  kind: add_element
+  element: viral
+
+source:
+  url: https://wiki.warframe.com/w/Nourish

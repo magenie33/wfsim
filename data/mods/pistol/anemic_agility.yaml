@@ -1,0 +1,27 @@
+id: anemic_agility
+name: Anemic Agility
+rarity: rare
+polarity: naramon
+base_drain: 4                 # max drain 9 at rank 5
+max_rank: 5
+internal_name: /Lotus/Upgrades/Mods/Pistol/DualStat/CorruptedFireRateDamagePistol
+description: "+X% Fire Rate\n-X% Damage"
+
+# Corrupted dual-stat: the damage penalty sits in the base-damage bucket
+# (additive with Hornet Strike, so it also lowers ModifiedBase).
+effects:
+  - kind: fire_rate_bonus
+    UpgradeType: 277
+    OperationType: STACKING_MULTIPLY
+    Value: 0.15000001
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+  - kind: base_damage_bonus
+    UpgradeType: 253
+    OperationType: STACKING_MULTIPLY
+    Value: -0.025
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+
+source:
+  url: https://wiki.warframe.com/w/Anemic_Agility

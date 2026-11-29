@@ -1,0 +1,27 @@
+id: magnetic_might
+name: Magnetic Might
+rarity: rare
+polarity: madurai
+base_drain: 4                 # max drain 7 at rank 3
+max_rank: 3
+internal_name: /Lotus/Upgrades/Mods/Pistol/DualStat/MagneticCritDamagePistolMod
+description: "+X% Magnetic\n+X% Critical Damage"
+
+# A COMBINED-element mod (U36 family): grants Magnetic directly. Per the
+# elemental hierarchy rules, a secondary element never combines further -
+# this magnetic component stands alone regardless of mod order, and does
+# not consume the primaries (Cold/Electricity) in the hierarchy.
+effects:
+  - kind: elemental_damage_bonus
+    element: magnetic
+    rank0: 0.15
+    rankMax: 0.6
+  - kind: crit_damage_bonus
+    UpgradeType: 248
+    OperationType: STACKING_MULTIPLY
+    Value: 0.1
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+
+source:
+  url: https://wiki.warframe.com/w/Magnetic_Might

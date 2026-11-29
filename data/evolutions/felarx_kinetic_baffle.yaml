@@ -1,0 +1,17 @@
+id: felarx_kinetic_baffle
+name: Kinetic Baffle
+weapon: felarx
+tier: 2
+position_in_tier: 2
+icon: LessRecoil.png
+description: "-50% Weapon Recoil."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "-50% Weapon Recoil"
+  - kind: recoil_reduction
+    value: 0.5
+
+source:
+  url: https://wiki.warframe.com/w/Felarx

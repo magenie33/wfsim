@@ -1,0 +1,43 @@
+id: zenith_auto
+name: Zenith
+# AUTO MODE: 30 a shot at 10.83 a second with a 34% status chance — the volume
+# half of the weapon, and the one you are in until the disc is deployed.
+inherits: zenith
+form: auto
+# see notes: alt_fire_toggles_wiki
+alt_fire_toggles: true
+transform_group: zenith
+
+introduced: "20.2"
+
+# see notes: inherited_co_catalog_gives
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 2.0
+    max_deg: 4.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 10.0
+      hip_max_deg: 14.0
+  trigger: auto
+  shot_type: hit_scan
+  fire_rate: 10.8333333333333
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.1
+  crit_multiplier: 2.0
+  status_chance: 0.34
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage_3
+  range_m: 300.0
+  damage: { impact: 4.5, puncture: 6, slash: 19.5 }   # total 30
+
+source:
+  url: https://wiki.warframe.com/w/Zenith
+reload_seconds: 1.6
+
+# see notes: primary_calibration

@@ -1,0 +1,70 @@
+id: sicarus
+name: Sicarus
+slot: secondary
+weapon_type: secondary
+class: pistol
+form: base
+default_form: true
+mod_pools: [pistol]
+mastery_rank: 3
+max_rank: 30
+
+# see notes: two_weapons_model_base
+transform_group: sicarus
+transforms_to: sicarus_incarnon
+
+# see notes: bulk_intake_stats_are
+accuracy: 20
+disposition: 1.2
+polarities: [madurai]
+exilus_polarity: naramon
+riven_family: Sicarus
+traits: [incarnon, tenno]
+introduced: "Vanilla"
+internal_name: /Lotus/Weapons/Tenno/Pistol/BurstPistol
+weakness_bonus: 0.5
+noise: alarming
+ammo_type: secondary
+ammo_max: 210
+ammo_pickup: 40
+magazine: 15
+reload_seconds: 2
+
+# see notes: no_co_catalog_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 10.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.0
+      hip_max_deg: 16.0
+  trigger: burst
+  # THE BURST. The listed `fire_rate` counts PULLS, not rounds — so reading it
+  # as rounds per second understates this weapon by its burst count. Both
+  # numbers are the wiki's (Sicarus: Burst Count 3, Burst Delay 0.0400 s).
+  burst:
+    count: 3
+    delay_seconds: 0.04
+  shot_type: hit_scan
+  fire_rate: 3.5
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.16
+  crit_multiplier: 2
+  status_chance: 0.06
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage_2
+  range_m: 300.0
+  damage: { impact: 21, slash: 4.5, puncture: 4.5 }   # total 30.0
+
+# incarnon_evolutions: definitions live in data/evolutions/sicarus_*.yaml.
+
+source:
+  url: https://wiki.warframe.com/w/Sicarus
+
+# see notes: secondary_calibration

@@ -1,0 +1,20 @@
+id: proton_jet
+name: Proton Jet
+rarity: uncommon
+polarity: naramon
+base_drain: 4                 # max drain 7 at rank 3
+max_rank: 3
+internal_name: /Lotus/Upgrades/Mods/Sets/Spider/SpiderModB
+set: proton
+description: "During a Wall Latch gain +X% Status Chance and Critical Chance."
+
+effects:
+  - kind: crit_chance_bonus
+    UpgradeType: 244
+    OperationType: STACKING_MULTIPLY
+    Value: 0.30000001
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+
+source:
+  url: https://wiki.warframe.com/w/Proton_Jet

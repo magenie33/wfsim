@@ -1,0 +1,40 @@
+id: drakgoon_uncharged
+name: Drakgoon
+# THE TAPPED SHOT: an 80-degree wall of shrapnel — ten pellets of 40 with 1.5 m
+# of punch through, at three and a third shots a second.
+inherits: drakgoon
+form: base
+transform_group: drakgoon
+
+introduced: "11.6"
+
+# see notes: inherited_co_catalog_gives_4
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 60.0
+    max_deg: 80.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 100
+  fire_rate: 3.33333333333333
+  multishot: 10.0
+  ammo_cost: 1
+  crit_chance: 0.05
+  crit_multiplier: 2.0
+  status_chance: 0.063
+  punch_through_m: 1.5
+  # see notes: no_range_row_attack
+  damage: { impact: 8, puncture: 8, slash: 24 }   # 40 a pellet, 400 a shot
+
+unmodeled:
+- reason: special_spread
+- Shots ricochet once (wiki); there are no walls here.
+
+source:
+  url: https://wiki.warframe.com/w/Drakgoon
+
+# see notes: primary_calibration

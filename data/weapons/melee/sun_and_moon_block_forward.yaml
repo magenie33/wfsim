@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: sun_and_moon_block_forward
+name: "Sun & Moon"
+# see notes: melee_from_the_modules
+inherits: sun_and_moon
+form: block_forward
+transform_group: sun_and_moon
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.2
+  crit_multiplier: 2.4
+  status_chance: 0.22
+  punch_through_m: 0.0
+  range_m: 2.6
+  follow_through: 0.55
+  heavy:
+    multiplier: 12.0
+    windup_seconds: 2.0
+  damage:
+    impact: 38
+    puncture: 45.6
+    slash: 106.4
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DualKatanaMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Sun_&_Moon
+
+# see notes: melee_calibration

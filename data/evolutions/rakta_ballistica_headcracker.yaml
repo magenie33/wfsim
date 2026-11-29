@@ -1,0 +1,40 @@
+id: rakta_ballistica_headcracker
+name: Headcracker
+weapon: rakta_ballistica
+tier: 2
+position_in_tier: 1
+icon: OnHeadshotFireRateForXSecs(xWhite).png
+description: "Increase Base Damage by +10. On Headshot: +7.5% Fire Rate for 4 seconds. Stacks up to 10x."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Damage by +10"
+  - kind: flat_base_damage
+    value: 10.0
+  # MODELLED — the SAME perk the Furis carries, off the same trigger, and it
+  # comes with the same trap: THE 50% ROLL IS IN THE RAW WIKITEXT AND NOT IN
+  # THE RENDERED EFFECT COLUMN. That column says only "On Headshot: +7.5% Fire
+  # Rate for 4s. Stacks up to 10x"; the notes cell beside it says "On headshot
+  # effect has a 50% chance of activating." Reading the effect column alone
+  # gives a perk twice as strong as the game's.
+  #
+  # ADDITIVE WITH FIRE-RATE MODS, and the same notes cell says so outright:
+  # "Fire Rate bonus is additive to other sources of Fire Rate such as
+  # Gunslinger" — which is the bracket this kind already lands in.
+  #
+  # see notes: stack_cap_was_separate
+  - kind: on_headshot_fire_rate
+    per_stack: 0.075
+    max_stacks: 10
+    duration: 4.0
+    chance: 0.5
+    misprint: >-
+      The card omits that a headshot adds a stack only half the time: the wiki gives it a 50% chance, and the sim rolls it.
+    # see notes: fifo_each_stack_own
+    #
+    # see notes: was_galvanized_rule_here
+    decay: per_stack_expiry
+
+source:
+  url: https://wiki.warframe.com/w/Ballistica_Incarnon_Genesis

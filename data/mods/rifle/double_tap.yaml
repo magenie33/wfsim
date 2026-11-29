@@ -1,0 +1,100 @@
+id: double_tap
+name: Double Tap
+rarity: rare
+polarity: madurai
+base_drain: 10                # max drain 13 at rank 3
+max_rank: 3
+internal_name: /Lotus/Upgrades/Mods/PvPMods/Rifle/MoreDamageonTripleTapRifleMod
+# DE's own card, minus its third line — see OMITS_A_CLAUSE in data/i18n.rs.
+# VERBATIM, rank 0: "ON HIT:\n5% Bonus Damage on next Shot for 0.5s.\nStacks up
+# to 80x outside of Conclave."
+#
+# THE STACK CAP CANNOT BE WRITTEN HERE, and it is not a gap in the data: the
+# ladder is 80 / 40 / 26 / 20, which no pair of endpoints interpolates to. It is
+# not linear because it is not the quantity DE ranks — the CEILING is, at a flat
+# +400%, and the cap is what is left when that is divided by a per-stack value
+# that does rank linearly (5/10/15/20). Two endpoints would print 60x and 40x at
+# ranks 1 and 2 against the real 40x and 26x, so the clause is off our card
+# rather than wrong on it. The number the sim runs — 20 stacks at max rank, the
+# only rank it simulates — is in `max_stacks` below and on the effect line.
+description: "ON HIT:\nX% Bonus Damage on next Shot for Xs."
+
+# A CONCLAVE MOD THAT WORKS IN PvE, exclusive to the LATRON family. VERBATIM
+# (Double_Tap): "is a PvE and Conclave Latron, Latron Wraith, and Latron Prime
+# mod", and the Notes repeat it — "Can also be equipped on the Latron Wraith and
+# the Latron Prime". So all three variants, and no other weapon.
+exclusive_to: [latron, latron_wraith, latron_prime]
+
+# THE RANK TABLE MOVES BOTH HALVES, in opposite directions:
+#
+#   Rank | Damage | Duration | Stacks | Cost
+#     0  |   +5%  |   0.5s   |   80x  |  10
+#     1  |  +10%  |   1s     |   40x  |  11
+#     2  |  +15%  |   1.5s   |   26x  |  12
+#     3  |  +20%  |   2s     |   20x  |  13
+#
+# 5x80, 10x40 and 20x20 are all +400%, so RANK BUYS DURATION AND NOTHING ELSE —
+# except at rank 2, where 15x26 = 390% and the ceiling is a hair lower. Every
+# mod here simulates at max rank, which is the clean 20 x 20%.
+family: double_tap
+# The 80/40/26/20 stack cap above is no ladder `rank0`/`rankMax` can state, so a
+# lower rank would fight with the wrong ceiling.
+lower_ranks_unmodelled: true
+
+effects:
+  # VERBATIM (Notes): "Consecutive hits on enemies increase the damage bonus by
+  # 20%, stacking 20 times up to a maximum of +400% bonus damage. The buff lasts
+  # for 2 seconds or if the next shot does not hit an enemy, after which all
+  # stacks are removed."
+  #
+  # ITS OWN MULTIPLIER: "Multiplicatively stacks with damage bonuses like
+  # Serration and Faction Damage Bonus". So it is NOT the base-damage bucket —
+  # it joins the chain of independent factors beside the faction bonus and
+  # Eclipse, and Serration does not dilute it.
+  #
+  # COUNTED PER TRIGGER PULL, NOT PER PELLET, and the card does the arithmetic
+  # for us: "The bonus is applied on hit to all pellets as damage * 20% *
+  # (hits - 1) … with a modded multishot of 3, the first trigger pull would do
+  # +40% bonus damage, the second +100%, the third +160%." Two things follow.
+  # The count INCLUDES this pull's own hits — 3 pellets on the first pull is
+  # 20% x (3-1) = 40% — and every pellet of the pull gets the SAME number
+  # rather than ramping within it. It is also why an unmodded weapon gets
+  # NOTHING from its first shot: 20% x (1-1) = 0.
+  #
+  # "Additional hits caused by punch through or Multishot will allow each bullet
+  # to trigger multiple stacks. When a shot hits at least one enemy it will not
+  # reset the bonus." Every pellet reaches the one target here, so a pull's hits
+  # are its pellets, and the miss-reset can never fire.
+  - kind: consecutive_hit_damage
+    rank0: 0.05
+    rankMax: 0.20
+    max_stacks: 20
+    duration_seconds: 2
+    duration_rank0: 0.5       # 0.5 / 1 / 1.5 / 2 — linear, unlike the cap
+
+  # WHAT THIS CARD DOES THAT THE ARENA CANNOT SHOW. Declared as effect KINDS,
+  # because that is the only channel a mod has: the loader drops a kind it does
+  # not know and the kind's own words become the line on the card. A top-level
+  # `unmodeled:` list is not read by `ModFile` and would have been invisible.
+  #
+  # "Hitting objects such as Zephyr's Tornado, Nullifier Crewman's bubble, or an
+  # Arctic Eximus' globe are counted as a 'miss' and will reset the damage
+  # bonus." One enemy here and nothing else to hit, so the reset never fires and
+  # the pile only ever lapses on the clock.
+  - kind: hitting_an_object_counts_as_a_miss_and_clears_the_stacks
+
+  # "Bullet attraction bubbles such as Magnetize or Void status will cause each
+  # hit to count twice." No ability is cast here, and the Void proc's own
+  # attractor is not wired to this count.
+  - kind: a_bullet_attraction_bubble_makes_each_hit_count_twice
+
+  # The two LATRON INCARNON bugs the wiki records against this mod — "Only the
+  # AoE benefits, not the direct damage", and switching forms snapshots the buff
+  # and restores the old value on the way back — are both MODELLED, as the game
+  # plays rather than as the card reads (MEASUREMENTS M102). The first is the
+  # weapon's `consecutive_hit_radial_only`; the second is the fight loop keeping
+  # one pile per form, frozen at each transform's completion.
+
+source:
+  url: https://wiki.warframe.com/w/Double_Tap
+  # Rank table, the Notes block and the Bugs block, read 2026-08-13.

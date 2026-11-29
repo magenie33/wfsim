@@ -1,0 +1,66 @@
+# see notes: melee_shared_package_actions
+id: ruvox
+name: Ruvox
+slot: melee
+weapon_type: melee
+class: fist
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: ruvox
+mod_pools: [melee, fist]
+mastery_rank: 14
+max_rank: 30
+
+accuracy: ~
+disposition: 1.2
+polarities: [naramon]
+exilus_polarity: madurai
+stance_polarity: vazarin
+introduced: "Update 35.5"
+internal_name: /Lotus/Weapons/Thanotech/EntFistIncarnon/EntFistIncarnon
+weakness_bonus: 0.0
+traits: [incarnon, entrati]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.26
+  crit_multiplier: 2.2
+  status_chance: 0.2
+  punch_through_m: 0.0
+  range_m: 1.25
+  follow_through: 0.9
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 2.0
+  damage:
+    impact: 170
+  slam:
+    damage:
+      impact: 170
+    radius_m: 8.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/FistMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Ruvox
+
+# see notes: melee_calibration

@@ -1,0 +1,36 @@
+id: residual_viremia
+name: Residual Viremia
+rarity: rare
+max_rank: 3
+description: "On Kill: 20% chance to create a pool of toxic blood, dealing 40 Toxin Damage."
+
+equip_traits: [modular]
+# see notes: own_seat_whole_point
+#
+# see notes: kitgun_rather_than_modular
+seats: [kitgun]
+
+effects:
+  # see notes: ground_field_family_here
+  #
+  # THE NUMBERS. 20% chance at every rank, 40 Toxin, 10 m range,
+  # 9 m buff radius, and a DURATION that is the only thing rank buys:
+  # 3 / 6 / 9 / 12 seconds. The damage does not scale with the build — it is the
+  # field's, not the weapon's — so its share of a fight falls as the build gets
+  # stronger, which is exactly the shape a player needs told rather than guessed.
+  #
+  # see notes: two_at_time_across
+  #
+  # AND THE FIELD'S DAMAGE DOES NOT COMBINE WITH THE WEAPON'S ELEMENTS. It stays
+  # Toxin, which is why a build's own elemental pairing cannot be read into
+  # it.
+  - kind: unmodelled
+    trigger: kill
+    rank0: 3
+    rankMax: 12
+
+unmodeled:
+  - "The field is not placed: on a kill, a 20% chance to leave a field for 3-12 s dealing 40 Toxin to enemies within 10 m. Against a crowd this arcane reads low. Its damage is flat, so it matters less as the build gets stronger."
+
+source:
+  url: https://wiki.warframe.com/w/Residual_Viremia

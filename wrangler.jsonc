@@ -1,0 +1,126 @@
+// Cloudflare backend config — the placed API and its copy of site/.
+//
+// It was assets-ONLY (no script) until the board needed a submission endpoint.
+// The three lines that changed are the three that matter:
+//
+//   main                     there is a script now, and it exists to add ONE
+//                            path. Everything else it forwards untouched.
+//   assets.binding           how the script forwards: `env.ASSETS.fetch(req)`
+//                            serves the file exactly as the CDN did before.
+//   assets.run_worker_first  WITHOUT THIS THE ENDPOINT CANNOT WORK. Assets are
+//                            matched before the script runs, and
+//                            `not_found_handling: single-page-application`
+//                            answers every unmatched path with index.html — so
+//                            /api/board/submit came back as the SPA with a 200,
+//                            which is the quietest failure a client can get.
+{
+  "name": "wfsim",
+  "compatibility_date": "2026-07-28",
+  // THE POSTGRES CLIENT (worker/vendor/postgres) speaks through node's buffer,
+  // events and streams.
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "worker/index.js",
+  // NEAR ITS DATABASE (Smart Placement): the factory and the library share
+  // Postgres, so placement keeps their round trips near the data core.
+  // THE WEBSITE FORWARDS DYNAMIC REQUESTS HERE: nginx or `wfsim-edge`
+  // (wrangler.edge.jsonc) serves static files near the reader and forwards
+  // dynamic routes here — docs/WASM.md §"Two workers".
+  "placement": { "mode": "smart" },
+  // WORKERS LOGS: without them a cron that throws leaves only its status, never
+  // the exception, and its cause can only be guessed.
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": "./site",
+    "binding": "ASSETS",
+    // Real-path routing: /weapons/<Wiki_Name> is a client-side route — any
+    // unmatched path serves index.html and app.js's router resolves it.
+    "not_found_handling": "single-page-application",
+    // THE ADDRESS IS THE ONE WITHOUT THE SLASH, everywhere: the wiki page name
+    // it mirrors, the canonical each page declares, every row of sitemap.xml,
+    // and every link app.js writes. The default is `auto-trailing-slash`, which
+    // 307s all 390 of those to a slashed twin — so each page's canonical named
+    // a URL that redirects, and a TEMPORARY redirect is a search engine being
+    // told not to move the signals across. This serves the declared address
+    // and redirects the twin, which is the direction the whole site already
+    // points.
+    "html_handling": "drop-trailing-slash",
+    // WHAT MUST NOT FALL THROUGH TO THE SPA. The api, because an endpoint that
+    // answers with index.html and a 200 is the quietest failure a client can
+    // get — and the two CONTENT-ADDRESSED prefixes for the same reason one step
+    // down: a page cached from the previous build asks for a hashed file this
+    // one has deleted, and HTML served under that name is executed as script.
+    // The worker turns those into a real 404; see worker/index.js.
+    // …AND A SHORT SHARE LINK, which the SPA fallback would answer with the
+    // home page's HTML; the worker serves the weapon's own page for it.
+    // …AND A SHORT LINK'S CARD, drawn by the worker rather than stored.
+    // …AND EVERY PAGE WITH A MARKDOWN TWIN, which the worker serves to
+    // `Accept: text/markdown`, AND THE TWIN ITSELF, which names its page as
+    // canonical — and `.well-known/`, which is a document or a 404.
+    // …AND THE BOARD AT THIS ADDRESS, live from its bucket for the readers that
+    // name wfsim.app (a desktop shell in the field, the bots, the MCP server,
+    // the relay); served as assets it would be the committed daily snapshot.
+    // The page reads `cdn.wfsim.app` and never comes through here.
+    "run_worker_first": ["/api/*", "/asset/*", "/pkg/*", "/", "/weapons", "/weapons/*",
+                         "/index.md", "/weapons.md", "/method", "/method/*", "/method.md",
+                         "/mechanics", "/mechanics/*", "/mechanics.md",
+                         "/.well-known/*", "/og/s/*", "/auth.md", "/privacy", "/terms", "/refunds",
+                         "/board/*", "/board.meta.json"]
+  },
+  // THE CARD'S FONTS ride in the bundle as bytes: a worker has no system fonts.
+  "rules": [{ "type": "Data", "globs": ["**/*.ttf"], "fallthrough": true }],
+  // WHERE EVERYTHING GOES: the library and the accounts live in Postgres,
+  // reached through Hyperdrive and a Cloudflare Tunnel (worker/db.js,
+  // docs/BOARD.md §"Postgres").
+  //
+  // IN THIS FILE AND NOT IN THE DASHBOARD: a wrangler deploy REPLACES the
+  // worker's bindings with what the config declares, so a binding added through
+  // the dashboard is removed by the next push. An id is an IDENTIFIER, not a
+  // secret — it grants nothing without an api token.
+  "hyperdrive": [
+    // THE LIBRARY: the builds, the scores computed from them, the fact factory.
+    { "binding": "HYPERDRIVE", "id": "fa561a2ab9364482aeb33421649eba62" },
+    // THE ACCOUNTS, which are personal data: a database of their own, so a
+    // restore of either never rolls the other back and nothing in it can reach
+    // the public library backup (docs/ACCOUNTS.md). Read uncached: a session
+    // or a payment is never a minute old.
+    { "binding": "HYPERDRIVE_ACCOUNTS", "id": "06b1b58fa6fa489e860906f937e40cf2" }
+  ],
+  // HOW OFTEN ONE ADDRESS MAY ASK FOR A LOGIN CODE — the mail costs money and
+  // lands in somebody's inbox. Keyed by the caller's IP, which is not stored.
+  // THE LOGIN CODE'S MAIL, through Cloudflare Email Service from the onboarded
+  // `wfsim.app` (docs/ACCOUNTS.md §Setup). Absent, email is not offered.
+  "send_email": [{ "name": "EMAIL" }],
+  // THE PAID HALF: a private worker, the only way to reach it (worker/cloud.js).
+  "services": [{ "binding": "CLOUD", "service": "wfsim-cloud" }],
+  "ratelimits": [
+    { "name": "AUTH_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
+    // HOW OFTEN ONE ADDRESS MAY OFFER A SCREENSHOT (worker/ocr_samples.js).
+    { "name": "OCR_LIMIT", "namespace_id": "1002", "simple": { "limit": 10, "period": 60 } },
+    // HOW OFTEN ONE ACCOUNT MAY ASK FOR A CLAN INVITE (worker/clan.js): twice, so
+    // a typo is corrected at once.
+    { "name": "CLAN_LIMIT", "namespace_id": "1003", "simple": { "limit": 2, "period": 60 } },
+    // HOW OFTEN ONE ACCOUNT MAY SEND FEEDBACK (worker/feedback.js): more than a
+    // reader writing one after another ever sends.
+    { "name": "FEEDBACK_LIMIT", "namespace_id": "1004", "simple": { "limit": 6, "period": 60 } },
+    { "name": "RECOMMENDATION_LIMIT", "namespace_id": "1005", "simple": { "limit": 120, "period": 60 } }
+  ],
+  // THE PRODUCT'S PRIVATE BUCKET (docs/NAMING.md §8): the screenshots readers offer,
+  // under `ocr-samples/`, kept 365 days by the bucket's own lifecycle rule —
+  //   npx wrangler r2 bucket lifecycle add wfsim ocr-samples-365 ocr-samples/ --expire-days 365
+  // …AND THE PUBLIC ONE, apart by that boundary: `cdn.wfsim.app` serves the
+  // whole bucket through the CDN (the board, worker/live_board.js), so nothing
+  // private may ever be written to it — and the screenshots above never served.
+  "r2_buckets": [{ "binding": "UPLOADS", "bucket_name": "wfsim" },
+                 { "binding": "PUBLIC", "bucket_name": "wfsim-public" }],
+  // WHAT EACH FACTORY CALL COST — round trips, database and wall time
+  // (docs/ANALYTICS.md §"Factory calls"). A dataset is created by its first
+  // write; nothing to provision.
+  "analytics_engine_datasets": [
+    { "binding": "FACTORY_CALLS", "dataset": "wfsim_factory_calls" }
+  ],
+  // KEEPING THE USAGE DAYS (worker/usage_days.js): after midnight UTC, so the
+  // day before is finished; read from the usage log alone.
+  // AND THE FACT FACTORY'S WATCHDOG every ten minutes (worker/factory.js
+  // `watchdog`): a stall written down within the hour, not found by a player.
+  "triggers": { "crons": ["30 0 * * *", "*/10 * * * *"] }
+}

@@ -1,0 +1,94 @@
+id: sonicor
+name: Sonicor
+slot: secondary
+weapon_type: secondary
+# A CONCUSSION CANNON: 150 Impact that ragdolls whatever it touches, and a 5 m
+# blast with NO falloff at all. Its projectile has zero crit chance and zero
+# status — every point of both belongs to the explosion.
+class: pistol
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]   # CompatibilityTags PROJECTILE
+mastery_rank: 2
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 100.0
+disposition: 1.2
+polarities: [vazarin]
+exilus_polarity: naramon
+riven_family: Sonicor
+traits: [corpus]
+introduced: "17.5"
+internal_name: /Lotus/Weapons/Corpus/Pistols/CrpAirPistol/CrpAirPistolArray
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: secondary
+ammo_max: 150
+ammo_pickup: 20
+magazine: 15
+reload_seconds: 3
+
+# Condition Overload: THE CATALOG NAMES THIS ATTACK, and its answer is that
+# the direct hit does not take it at all. Verbatim (docs/CATALOGS.md §1):
+#
+#   Sonicor | Projectile Impact | Projectile | 150 | 0 | 0% | N/A
+#
+#   Notes cell: "Does not apply"
+#
+# `inert` is that row — the Stug carries the same one for its Blob Impact.
+# This entry read Adding at 100% until 2026-08-20, which gave the whole 150
+# Impact a Condition Overload term the game does not.
+#
+# THE EXPLOSION has no row of its own, and absence means ORDINARY — an AoE
+# part that is not named does not take the term, which is what
+# `takes_condition_overload: false` says below.
+co_behavior: inert
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 50
+  fire_rate: 1.25
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.1
+  crit_multiplier: 2
+  status_chance: 0.0
+  # AN AoE ATTACK TAKES NO PUNCH THROUGH (MECHANICS §13).
+  punch_through_m: 0.0
+  # A WALL, NOT A RAMP: full damage to the end of it and nothing past.
+  # wiki: "Range: 15.0 m" on the direct hit.
+  range_m: 15.0
+  falloff:
+    start_m: 0.0
+    end_m: 20.0
+    reduction: 0.8333
+  damage: { impact: 150 }   # total 150
+  # THE EXPLOSION — rules in MECHANICS §7.
+  radial:
+    radius_m: 5.0
+    falloff_start_m: 0.0
+    falloff_reduction: 0.0   # the page states NO damage falloff
+    crit_chance: 0.1
+    crit_multiplier: 2.0
+    status_chance: 0.25
+    takes_multishot: false
+    takes_blast_radius_mods: true
+    damage: { impact: 50 }   # total 50
+
+unmodeled:
+- reason: projectile_callbacks
+- The projectile explodes on impact or after 15 m (wiki). This entry treats 15 m as the reach, which stops the direct hit correctly but also stops the explosion, so beyond 15 m it deals nothing here while in game it still explodes.
+- Its guaranteed knockback and ragdoll (wiki) are crowd control, not damage, and are not applied. The number is unaffected.
+- Projectiles bounce off surfaces (wiki); there are no walls here.
+
+source:
+  url: https://wiki.warframe.com/w/Sonicor
+
+# see notes: secondary_calibration

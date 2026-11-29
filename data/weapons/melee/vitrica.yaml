@@ -1,0 +1,75 @@
+# see notes: melee_shared_package_actions
+id: vitrica
+name: Vitrica
+slot: melee
+weapon_type: melee
+class: heavy_blade
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: vitrica
+mod_pools: [melee, heavy_blade]
+mastery_rank: 13
+max_rank: 30
+
+accuracy: ~
+disposition: 1.2
+polarities: [madurai, madurai]
+stance_polarity: vazarin
+introduced: "Update 29.3"
+internal_name: /Lotus/Weapons/Tenno/Melee/Swords/NWIIIOrokinSword/NWOrokinSword
+weakness_bonus: 0.0
+traits: [orokin]
+
+ammo_max: ~
+
+combo_duration_seconds: 10.0
+
+co_behavior: additive_with_base_damage
+
+unmodeled:
+- reason: melee_attack_unmodelled
+  attacks: Glass Explosion
+- reason: melee_own_combo_unmodelled
+  combos: aerial attack
+- reason: melee_passive_unmodelled
+  passive: every slam sends a ground wave, 10 Impact, that shatters glassed enemies — 40 m from a slam, 80 m and a forced Impact status from a heavy slam
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.8333333333333334
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.23
+  crit_multiplier: 2.3
+  status_chance: 0.33
+  punch_through_m: 0.0
+  range_m: 2.9
+  follow_through: 0.6
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.64999998
+  damage:
+    impact: 99.9
+    puncture: 99.9
+    slash: 133.2
+  slam:
+    damage:
+      impact: 333
+    radius_m: 4.0
+    blast_kind: slam
+    status_chance: 0.5
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/AxeMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Vitrica
+
+# see notes: melee_calibration

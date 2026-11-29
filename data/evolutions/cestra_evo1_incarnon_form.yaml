@@ -1,0 +1,18 @@
+id: cestra_evo1_incarnon_form
+name: Incarnon Form
+weapon: cestra
+tier: 1
+position_in_tier: 1
+icon: OnEquipCritChanceDamageOnFirstAttack(xWhite).png
+description: "Weakpoint hits charge Incarnon Transmutation; Alt Fire transmutes. Shots gain an increasing Critical Chance bonus while the trigger is held, up to +200%."
+# see notes: genesis_family_s_adapter
+selection: fixed
+
+effects:
+  # LOADED as `EvoEffect::UnlocksForm(weapon)` — the form's stats are the
+  # cestra_incarnon entry's own, not perk payload.
+  - kind: unlocks_weapon
+    weapon: cestra_incarnon
+
+source:
+  url: https://wiki.warframe.com/w/Cestra_Incarnon_Genesis

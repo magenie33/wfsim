@@ -1,0 +1,87 @@
+id: daikyu
+name: Daikyu
+slot: primary
+weapon_type: primary
+# SEVEN HUNDRED DAMAGE AN ARROW AND THREE METRES OF PUNCH THROUGH, the deepest
+# of any bow — six bodies' worth at `space::BODY_MATERIAL_M`. It cannot be
+# half-drawn, so every shot carries it, and every shot carries a guaranteed
+# Impact proc.
+class: bow
+form: charged
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [primary, rifle, bow]
+compatibility_tags: [projectile, daikyu]   # see notes: de_compatibility_tags
+mastery_rank: 10
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 16.7
+disposition: 1.2
+polarities: [madurai]
+exilus_polarity: naramon
+riven_family: Daikyu
+traits: [tenno]
+introduced: "16.5"
+internal_name: /Lotus/Weapons/Tenno/Bows/AsymetricalBow/AsymetricalBow
+weakness_bonus: 1.0
+noise: silent
+ammo_type: primary
+ammo_max: 72
+ammo_pickup: 15
+magazine: 1
+reload_seconds: 0.6
+
+# CARRIED FROM `daikyu_prime`, and the FRACTION travels with the class here
+# because the row states the mechanism rather than measuring one weapon:
+#
+#   |Daikyu Prime||Charged Attack||Projectile||750||375||50%||Adding||CO-bonus
+#   only applies to base (uncharged) damage; bows have innate 2x damage
+#   multiplier when fully charged
+#
+# Every bow the catalog names reads a half for the same reason, and this one
+# has the same 2x charge.
+# see notes: co_carried_from_the_family
+co_behavior: additive_with_base_damage
+co_base_fraction: 0.5
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 12.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.0
+      hip_max_deg: 18.0
+  trigger: charge
+  shot_type: projectile
+  projectile_speed_mps: 140
+  fire_rate: 1
+  charge_seconds: 1
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.34
+  crit_multiplier: 2.0
+  status_chance: 0.46
+  punch_through_m: 3.0
+  # ONE GUARANTEED IMPACT PROC an arrow — the module's ForcedProcs, and the page
+  # states it as a characteristic. It is what makes Internal Bleeding a real
+  # card on this weapon.
+  forced_procs: [impact]
+  # NO RANGE ROW on this attack — Projectile at 140 m/s. See
+  # data/surveys/weapon_range.yaml.
+  damage:
+    impact: 210.0
+    puncture: 280.0
+    slash: 209.999965
+
+unmodeled:
+- Fires only at full charge; an early release fires nothing. The sim always charges fully, so the number is the ceiling.
+- 'Not offered here: Spring-Loaded Broadhead, Amalgam Daikyu Target Acquired and the bow-exclusive Thunderbolt.'
+
+source:
+  url: https://wiki.warframe.com/w/Daikyu
+
+# see notes: primary_calibration

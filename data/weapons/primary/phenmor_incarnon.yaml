@@ -1,0 +1,117 @@
+id: phenmor_incarnon
+name: Phenmor (Incarnon Form)
+slot: primary
+weapon_type: primary
+class: rifle
+form: incarnon
+
+# TWO WEAPONS MODEL: second entry of the transform group — see
+# data/weapons/primary/phenmor.yaml for the base form and the decision.
+transform_group: phenmor
+transforms_from: phenmor
+
+# The Incarnon transformation economy (wiki Phenmor). Zariman weapons carry the
+# Genesis innately, so there is no install cost and no adapter.
+gauge_form:
+  gauge:
+    charge_on: weakpoint_hits
+    charges_to_fill: 12
+    rounds_per_charge: 34
+    max_rounds: 408
+    # charge_rules:
+    # - Each weakpoint hit grants 34 Incarnon rounds; 12 hits fill the gauge to
+    # the 408-round cap (12 x 34 = 408, and the page states both ends).
+    # - Individual multishot projectiles each build charge.
+    # - A full gauge is NOT required to transmute.
+  transmute:
+    activation: alt_fire
+    # Switching back discards the remaining charge pool.
+    animation_seconds: reload_speed
+    auto_transmute_out: on_incarnon_ammo_empty
+  incarnon_magazine:
+    # CHARGE-BACKED, like every other Incarnon pool here: converted from
+    # weakpoint charges and entirely outside the ammo system, which is WHY
+    # magazine mods and ammo efficiency are inert on it.
+    resource: incarnon_charges
+    unaffected_by_mods: true
+    unaffected_by_ammo_efficiency: true
+  # see notes: incarnon_package_transition_time
+  transmute_in_seconds: 3.0
+  transmute_out_seconds: 1.0
+
+# SIM CONVENIENCE: with the gauge LOCKED full the Incarnon cycle reduces to a
+# magazine/reload model the plain sim consumes directly.
+pseudo_reload:
+  magazine: 408
+  # note: excludes charge-rebuilding time (assumed locked); both components
+  # scale with reload-speed bonuses
+
+unmodeled:
+- The Incarnon form's fire rate falls to 60% over 51 held shots and resets when firing stops. The sim holds the trigger until the magazine is dry, so a player who taps keeps more of the 13.33/s. The spool-down itself is modelled.
+
+# Same class as the base entry: no Phenmor row exists in the wiki's CO catalog,
+# and absence there means ordinary. CO boosts the DIRECT hit, which is all this
+# form has — there is no radial part to exclude.
+co_behavior: additive_with_base_damage
+
+# ONE ATTACK PART, and the differences from the base form are all here: Auto
+# instead of Semi, 13.33 rounds/s instead of 3, a slower projectile, 3 m of
+# punch-through, and a vector that trades most of the Puncture for Radiation.
+# Crit and status are UNCHANGED across the transformation (20% / 2.0x / 20%),
+# which is unusual — most Incarnon forms buy crit — and is why this weapon's
+# case is its fire rate rather than its per-shot numbers.
+attack:
+  extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 6.0
+    max_deg: 8.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.0
+      hip_max_deg: 8.0
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 80
+  fire_rate: 13.3333333333333
+  # …WHICH IT ONLY HAS FOR THE FIRST FEW SECONDS. VERBATIM (wiki Phenmor):
+  # "Fire rate decreases from 100% to 60% over 51 shots as the trigger is
+  # held, reducing its effectiveness from prolonged periods of firing", and
+  # "Spool resets once the player stops firing, encouraging brief bursts of
+  # fire rather than sustained fire."
+  #
+  # This is the weapon's whole case and its whole cost in one stat, so leaving
+  # it out was not a rounding error: 51 shots is 3.8 s of a magazine that holds
+  # 408, so a held dump spends 87% of its rounds at 8.0/s rather than the
+  # 13.33/s printed above. The sim holds the trigger — see `unmodeled` in
+  # phenmor.yaml for the player who does not.
+  sustained_fire_rate:
+    start: 1.00
+    end: 0.60
+    over_shots: 51
+  multishot: 1.0
+  ammo_cost: 1                  # of the separate incarnon magazine (408)
+  crit_chance: 0.20
+  crit_multiplier: 2.0
+  status_chance: 0.20
+  # INNATE, and the form's only defensive-geometry perk: "3 meter Punch
+  # Through" (wiki). The single-target arena has no second body for it to
+  # reach, so it is recorded and changes nothing here.
+  punch_through_m: 3.0
+  # 80 Slash + 60 Radiation = 140, the same total the base form deals. The
+  # Radiation is already COMBINED, so MECHANICS §3 rule 2 applies: it takes
+  # what the elemental mods leave rather than combining with them.
+  damage: { slash: 80.0, radiation: 60.0 }
+
+# incarnon_evolutions: see data/weapons/primary/phenmor.yaml (shared group)
+
+bespoke:
+  spindown_seconds: 1.5
+
+source:
+  url: https://wiki.warframe.com/w/Phenmor
+  # note: Both forms' stats come from the wiki infobox and module
+  # `Attacks[].AttackName` ("Normal Attack" / "Incarnon Form").
+
+# see notes: primary_calibration

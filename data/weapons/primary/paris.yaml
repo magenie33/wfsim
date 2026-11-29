@@ -1,0 +1,69 @@
+id: paris
+name: Paris
+slot: primary
+weapon_type: primary
+class: bow
+form: charged
+default_form: true
+mod_pools: [primary, rifle, bow]
+compatibility_tags: [projectile]   # see notes: de_compatibility_tags
+mastery_rank: 0
+max_rank: 30
+
+# see notes: two_weapons_model_base
+transform_group: paris
+transforms_to: paris_incarnon
+
+# see notes: bulk_intake_stats_are
+accuracy: 16.67
+disposition: 1.2
+polarities: [naramon]
+exilus_polarity: madurai
+riven_family: Paris
+traits: [incarnon, tenno]
+introduced: "Update 7.0"
+internal_name: /Lotus/Weapons/Tenno/Bows/HuntingBow
+weakness_bonus: 1.0
+noise: silent
+ammo_type: primary
+ammo_max: 72
+ammo_pickup: 15
+magazine: 1
+reload_seconds: 0.65
+
+# see notes: co_half_base_catalog
+co_behavior: additive_with_base_damage
+co_base_fraction: 0.5
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 12.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.0
+      hip_max_deg: 18.0
+  trigger: charge
+  shot_type: projectile
+  projectile_speed_mps: 85
+  fire_rate: 1
+  charge_seconds: 0.5
+  charge_cadence: draw_only
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.3
+  crit_multiplier: 2
+  status_chance: 0.1
+  # "its charged shots have 2 meters of punch through" (wiki).
+  punch_through_m: 2.0
+  damage: { impact: 16, slash: 48, puncture: 256 }   # total 320
+
+# incarnon_evolutions: definitions live in data/evolutions/paris_*.yaml.
+
+source:
+  url: https://wiki.warframe.com/w/Paris
+
+# see notes: primary_calibration

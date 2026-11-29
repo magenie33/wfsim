@@ -1,0 +1,17 @@
+id: gorgon_absolute_valor
+name: Absolute Valor
+weapon: gorgon
+tier: 4
+position_in_tier: 3
+icon: HighCrit.png
+description: "Increase Base Critical Chance by +14%."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Critical Chance by +14%"
+  - kind: flat_base_crit_chance
+    value: 0.14
+
+source:
+  url: https://wiki.warframe.com/w/Gorgon_Incarnon_Genesis

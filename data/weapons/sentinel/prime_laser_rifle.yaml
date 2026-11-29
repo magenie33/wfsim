@@ -1,0 +1,60 @@
+id: prime_laser_rifle
+name: Prime Laser Rifle
+# see notes: sentinel_weapon_own_equipment
+slot: sentinel
+weapon_type: primary
+class: sentinel_weapon
+form: base
+default_form: true
+
+# see notes: rifle_mods_pool_per
+mod_pools: [primary, rifle]
+mastery_rank: 0
+max_rank: 30
+
+accuracy: 100.0
+disposition: 1.2
+polarities: []
+riven_family: Laser Rifle
+traits: [prime, vaulted]
+internal_name: /Lotus/Types/Sentinels/SentinelWeapons/PrimeLaserRifle
+weakness_bonus: 0.2
+noise: alarming
+magazine: 20
+reload_seconds: 1.2
+# see notes: sentinel_weapons_draw_from
+
+# see notes: condition_overload_catalog_names
+#
+#   Prime Laser Rifle | Normal Attack | Projectile | 55 | 55 | 100% |
+#   Multiplying
+#
+# see notes: entry_read_adding_at
+co_behavior: independent
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  trigger: auto
+  shot_type: projectile
+  fire_rate: 5.0
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.20
+  crit_multiplier: 2.0
+  status_chance: 0.10
+  punch_through_m: 0.0
+  projectile_speed_mps: 40
+  # The page's own words for this weapon: it "accepts Rifle Mods".
+  damage: { impact: 5.5, puncture: 38.5, slash: 11.0 }   # 55 total
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 0.0
+      hip_max_deg: 0.0
+
+source:
+  url: https://wiki.warframe.com/w/Prime_Laser_Rifle
+  # see notes: every_stat_wiki_page

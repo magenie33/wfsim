@@ -1,0 +1,70 @@
+id: tetra
+name: Tetra
+slot: primary
+weapon_type: primary
+# ONE ATTACK, AND THAT IS THE FINDING. The Tenet Tetra's magazine-eating grenade
+# is a TENET addition, not a Tetra mechanic — this page has no alternate fire at
+# all, and neither does the Prisma. Three weapons in one family and only the
+# adversary one has a second trigger.
+#
+# It is also the plainest Corpus rifle in the roster: no gauge, no explosion, no
+# battery, MR3. Worth having for the same reason the Karak Wraith is.
+class: rifle
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags PROJECTILE, ASSAULT_AMMO
+mastery_rank: 3
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 18.2
+disposition: 1.2
+polarities: []               # the infobox states none
+exilus_polarity: madurai
+riven_family: Tetra
+traits: [corpus]
+introduced: "11.8"
+internal_name: /Lotus/Weapons/Corpus/LongGuns/CorpusUMP/CorpusUMP
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 540
+ammo_pickup: 80
+magazine: 60
+reload_seconds: 2.0
+
+# see notes: condition_overload_no_row_6
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 3.0
+    max_deg: 8.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 4.0
+      hip_max_deg: 10.0
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 100
+  fire_rate: 6.66666666666667
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.04
+  crit_multiplier: 1.5
+  status_chance: 0.20
+  punch_through_m: 0.0
+  # NO RANGE ROW on this attack — Projectile at 100 m/s, and the page states no
+  # reach. See data/surveys/weapon_range.yaml.
+  #
+  # "This weapon deals primarily Puncture damage" — and unlike the Tenet's
+  # three-way split this is TWO types only, with no Slash at all.
+  damage: { impact: 6.4, puncture: 25.6 }   # total 32
+
+source:
+  url: https://wiki.warframe.com/w/Tetra
+
+# see notes: primary_calibration

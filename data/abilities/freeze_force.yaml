@@ -1,0 +1,28 @@
+# A WARFRAME ABILITY BUFF — the fight's PLAYER, not the build.
+#
+# see notes: mod_arcane_weapon_perk
+#
+# see notes: early_access_said_page
+
+# Same shape again — and this is the page that states the STACKING rule the
+# whole section follows: "Multiple Freeze Forces do not stack; the buff with the
+# highest Ability Strength will take effect" (wiki). `family:` is that rule.
+
+id: freeze_force
+name: Freeze Force
+frame: Frost
+# see notes: which_buffs_replace_each
+family: freeze_force
+helminth: false
+
+# see notes: at_max_rank_100
+value: 1
+# see notes: max_rank_at_100
+duration_seconds: 40
+
+effect:
+  kind: add_element
+  element: cold
+
+source:
+  url: https://wiki.warframe.com/w/Freeze_Force

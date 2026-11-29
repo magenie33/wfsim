@@ -1,0 +1,33 @@
+id: kunai_accelerating_volley
+name: Accelerating Volley
+weapon: kunai
+tier: 4
+position_in_tier: 2
+icon: IncarnonFireRate(xWhite).png
+description: "On Fire: +20% Fire Rate for 0.5 seconds. Stacks up to 5x."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # MODELLED as a plain stacking buff — trigger, grant, size, cap and clock,
+  # all of it said in this file. "On Fire" is FIRING: the round leaving the
+  # weapon, which is the same trigger the Strun's Blazing Barrel counts.
+  #
+  # ADDITIVE WITH FIRE-RATE MODS, and the notes cell says so: "Bonus stacks
+  # additively with fire rate mods such as Gunslinger" — the bracket this grant
+  # already lands in.
+  #
+  # HALF A SECOND is the whole character of the perk. It is a spool: the stacks
+  # only stand while you keep firing, and the first pause drops the pile one
+  # stack at a time on the Galvanized clock.
+  #
+  # see notes: stack_cap_was_separate
+  - kind: stacking_buff
+    trigger: firing
+    grants: fire_rate
+    per_stack: 0.20
+    max_stacks: 5
+    duration_seconds: 0.5
+
+source:
+  url: https://wiki.warframe.com/w/Kunai_Incarnon_Genesis

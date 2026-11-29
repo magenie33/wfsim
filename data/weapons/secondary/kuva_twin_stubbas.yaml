@@ -1,0 +1,68 @@
+id: kuva_twin_stubbas
+name: Kuva Twin Stubbas
+slot: secondary
+weapon_type: secondary
+# The plainest adversary secondary: dual autos, one attack, no prose beyond the
+# shared Kuva boilerplate. "This weapon does primarily Slash damage."
+class: dual_pistols
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]
+mastery_rank: 13
+# RANK 40 after 5 polarizations — 80 capacity (docs/INVESTMENT.md).
+max_rank: 40
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 36.4
+disposition: 1.2
+polarities: [madurai]
+exilus_polarity: madurai
+riven_family: Kuva Twin Stubbas
+traits: [grineer, kuva_lich]
+introduced: "26"
+internal_name: /Lotus/Weapons/Grineer/KuvaLich/Secondaries/Stubba/KuvaStubba
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: secondary
+ammo_max: 684
+ammo_pickup: 40
+magazine: 114
+reload_seconds: 2.7
+
+# see notes: condition_overload_no_row_5
+co_behavior: additive_with_base_damage
+
+# see notes: progenitor_bonus_see_data
+valence:
+  elements: [impact, heat, cold, electricity, toxin, magnetic, radiation]
+  min: 0.25
+  max: 0.60
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.5
+    max_deg: 5.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.5
+      hip_max_deg: 18.0
+  trigger: auto
+  shot_type: hit_scan
+  fire_rate: 10.0
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.23
+  crit_multiplier: 1.9
+  status_chance: 0.31
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage_2
+  range_m: 300.0
+  # "This weapon does primarily Slash damage."
+  damage: { impact: 11.61, puncture: 2.7, slash: 12.69 }   # total 27
+
+source:
+  url: https://wiki.warframe.com/w/Kuva_Twin_Stubbas
+
+# see notes: secondary_calibration

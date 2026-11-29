@@ -1,0 +1,17 @@
+id: miter_swift_deliverance
+name: Swift Deliverance
+weapon: miter
+tier: 3
+position_in_tier: 1
+icon: IncarnonProjectileSpeed(xWhite).png
+description: "+50% Projectile Speed."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "+50% Projectile Speed"
+  - kind: projectile_speed_bonus
+    value: 0.5
+
+source:
+  url: https://wiki.warframe.com/w/Miter_Incarnon_Genesis

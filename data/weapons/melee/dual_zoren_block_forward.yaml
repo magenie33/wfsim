@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: dual_zoren_block_forward
+name: Dual Zoren
+# see notes: melee_from_the_modules
+inherits: dual_zoren
+form: block_forward
+transform_group: dual_zoren
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.1666666666666667
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.25
+  crit_multiplier: 3.0
+  status_chance: 0.05
+  punch_through_m: 0.0
+  range_m: 2.3
+  follow_through: 0.5
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.34999999
+  damage:
+    impact: 3.5
+    puncture: 3.5
+    slash: 63
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DualSwordMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Dual_Zoren
+
+# see notes: melee_calibration

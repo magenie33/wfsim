@@ -1,0 +1,3527 @@
+description: Weapon modes whose active weapon impact profile carries a physical
+  (Impact/Puncture/Slash) distribution different from the projectile/explosion card.
+  Order is [impact, puncture, slash].
+entries:
+- weapon_id: acceltra
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: acceltra_prime
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: acrid
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: aegrit
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.5
+  - 0.2
+  - 0.3
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: aeolak
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 0.6
+  - 0.1
+  - 0.3
+  hidden_ips:
+  - 0.37
+  - 0.29
+  - 0.34
+  category: custom
+- weapon_id: aeolak
+  form_id: base
+  mode: base
+  slot: primary
+  card_ips:
+  - 0.25
+  - 0.3833
+  - 0.2833
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: afentis
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 0.6
+  - 0.3
+  - 0.1
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: afentis
+  form_id: base
+  mode: base
+  slot: primary
+  card_ips:
+  - 0.2
+  - 0.6
+  - 0.2
+  hidden_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  category: zero
+- weapon_id: afentis_prime
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 0.6
+  - 0.3
+  - 0.1
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: afentis_prime
+  form_id: base
+  mode: base
+  slot: primary
+  card_ips:
+  - 0.2
+  - 0.6
+  - 0.2
+  hidden_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  category: zero
+- weapon_id: akarius
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.1
+  - 0.8
+  - 0.1
+  category: custom
+- weapon_id: akarius_prime
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.1
+  - 0.8
+  - 0.1
+  category: custom
+- weapon_id: akbolto
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.1
+  - 0.9
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: akbolto_prime
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.1
+  - 0.86
+  - 0.04
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: aksondol
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.5
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: alternox
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 0.1
+  - 0.75
+  - 0.15
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: alternox
+  form_id: base
+  mode: base
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.75
+  - 0.15
+  - 0.1
+  category: custom
+- weapon_id: alternox_prime
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 0.1
+  - 0.75
+  - 0.15
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: alternox_prime
+  form_id: base
+  mode: base
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.75
+  - 0.15
+  - 0.1
+  category: custom
+- weapon_id: angstrum
+  form_id: charged
+  mode: charged
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: angstrum
+  form_id: incarnon
+  mode: incarnon
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: arbucep
+  form_id: base
+  mode: null
+  slot: archgun
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.4
+  - 0.35
+  - 0.25
+  category: custom
+- weapon_id: astilla
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  category: zero
+- weapon_id: astilla_prime
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  category: zero
+- weapon_id: atomos
+  form_id: incarnon
+  mode: incarnon
+  slot: secondary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: attica
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.05
+  - 0.75
+  - 0.2
+  hidden_ips:
+  - 0.15
+  - 0.7
+  - 0.15
+  category: custom
+- weapon_id: ballistica
+  form_id: charged
+  mode: charged
+  slot: secondary
+  card_ips:
+  - 0.1
+  - 0.8
+  - 0.1
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: ballistica
+  form_id: incarnon
+  mode: incarnon
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 1.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: ballistica_prime
+  form_id: base
+  mode: base
+  slot: secondary
+  card_ips:
+  - 0.05
+  - 0.55
+  - 0.4
+  hidden_ips:
+  - 0.15
+  - 0.7
+  - 0.15
+  category: custom
+- weapon_id: ballistica_prime
+  form_id: incarnon
+  mode: incarnon
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 1.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: basmu
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.35
+  - 0.35
+  - 0.3
+  category: custom
+- weapon_id: battacor
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.3636
+  - 0.0
+  hidden_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  category: zero
+- weapon_id: bolto
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.1
+  - 0.9
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: boltor
+  form_id: base
+  mode: base
+  slot: primary
+  card_ips:
+  - 0.1
+  - 0.8
+  - 0.1
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: boltor
+  form_id: incarnon
+  mode: incarnon
+  slot: primary
+  card_ips:
+  - 0.1
+  - 0.3
+  - 0.6
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: boltor_prime
+  form_id: base
+  mode: base
+  slot: primary
+  card_ips:
+  - 0.1
+  - 0.9
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: boltor_prime
+  form_id: incarnon
+  mode: incarnon
+  slot: primary
+  card_ips:
+  - 0.1
+  - 0.3
+  - 0.6
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: bubonico
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: bubonico
+  form_id: base
+  mode: base
+  slot: primary
+  card_ips:
+  - 0.0488
+  - 0.3171
+  - 0.4634
+  hidden_ips:
+  - 0.4
+  - 0.35
+  - 0.25
+  category: custom
+- weapon_id: buzlok
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 0.0
+  - 1.0
+  - 0.0
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: buzlok
+  form_id: base
+  mode: base
+  slot: primary
+  card_ips:
+  - 0.5
+  - 0.4
+  - 0.1
+  hidden_ips:
+  - 0.8
+  - 0.15
+  - 0.05
+  category: custom
+- weapon_id: cantare
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.3
+  - 0.7
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: carmine_penta
+  form_id: base
+  mode: radial
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: castanas
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: catchmoon_primary
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.4167
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: catchmoon_secondary
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.3655
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: cedo
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 1.0
+  hidden_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  category: zero
+- weapon_id: cedo_prime
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 1.0
+  hidden_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  category: zero
+- weapon_id: cerata
+  form_id: throw
+  mode: throw
+  slot: melee
+  card_ips:
+  - 0.1642
+  - 0.194
+  - 0.2587
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: cernos
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.9
+  - 0.05
+  - 0.05
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: cernos_prime
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.9
+  - 0.05
+  - 0.05
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: cestra
+  form_id: base
+  mode: base
+  slot: secondary
+  card_ips:
+  - 0.2
+  - 0.8
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: cestra
+  form_id: incarnon
+  mode: incarnon
+  slot: secondary
+  card_ips:
+  - 0.2
+  - 0.8
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: cinta
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.8
+  - 0.2
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: coda_bassocyst
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: coda_bubonico
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: coda_hema
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.25
+  - 0.25
+  - 0.5
+  category: custom
+- weapon_id: coda_pathocyst
+  form_id: throw
+  mode: throw
+  slot: melee
+  card_ips:
+  - 0.165
+  - 0.1515
+  - 0.2694
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: coda_sporothrix
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.27
+  - 0.31
+  - 0.42
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: coda_tysis
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.2368
+  - 0.4211
+  - 0.3421
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: corinth
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  category: zero
+- weapon_id: corinth_prime
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: cortege
+  form_id: alt_fire
+  mode: alt_fire
+  slot: archgun
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: corvas_prime
+  form_id: base
+  mode: null
+  slot: archgun
+  card_ips:
+  - 0.4479
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.8
+  - 0.1
+  - 0.1
+  category: custom
+- weapon_id: cyanex
+  form_id: alt_fire
+  mode: alt_fire
+  slot: secondary
+  card_ips:
+  - 0.04
+  - 0.42
+  - 0.54
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: cyanex
+  form_id: base
+  mode: base
+  slot: secondary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: daikyu
+  form_id: charged
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.3
+  - 0.4
+  - 0.3
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: daikyu_prime
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.3
+  - 0.4
+  - 0.3
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: dera
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.2
+  - 0.75
+  - 0.05
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: dera_vandal
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.2
+  - 0.75
+  - 0.05
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: despair
+  form_id: base
+  mode: base
+  slot: secondary
+  card_ips:
+  - 0.05
+  - 0.8
+  - 0.15
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: despair
+  form_id: incarnon
+  mode: incarnon
+  slot: secondary
+  card_ips:
+  - 0.05
+  - 0.8
+  - 0.15
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: detron
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: drakgoon
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.1
+  - 0.1
+  - 0.8
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: dread
+  form_id: base
+  mode: base
+  slot: primary
+  card_ips:
+  - 0.05
+  - 0.05
+  - 0.9
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: dread
+  form_id: incarnon
+  mode: incarnon
+  slot: primary
+  card_ips:
+  - 0.25
+  - 0.0
+  - 0.25
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: dual_cestra
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.2
+  - 0.8
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: efv_8_mars
+  form_id: charged
+  mode: charged
+  slot: secondary
+  card_ips:
+  - 0.2667
+  - 0.7333
+  - 0.0
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: enkaus
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.25
+  - 0.0
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: epitaph
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.4
+  - 0.15
+  - 0.45
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: epitaph_prime
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.4
+  - 0.15
+  - 0.45
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: euphona_prime
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.9
+  - 0.05
+  - 0.05
+  hidden_ips:
+  - 0.1
+  - 0.8
+  - 0.1
+  category: custom
+- weapon_id: evensong
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.3
+  - 0.7
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: exergis
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.037
+  - 0.2222
+  - 0.4815
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: falcor
+  form_id: throw
+  mode: throw
+  slot: melee
+  card_ips:
+  - 0.08
+  - 0.16
+  - 0.32
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: felarx
+  form_id: base
+  mode: base
+  slot: primary
+  card_ips:
+  - 0.2
+  - 0.36
+  - 0.44
+  hidden_ips:
+  - 0.28
+  - 0.42
+  - 0.3
+  category: custom
+- weapon_id: felarx
+  form_id: incarnon
+  mode: incarnon
+  slot: primary
+  card_ips:
+  - 0.3333
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  category: zero
+- weapon_id: ferrox
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 0.7
+  - 0.15
+  - 0.15
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: fluctus
+  form_id: base
+  mode: null
+  slot: archgun
+  card_ips:
+  - 0.2
+  - 0.1
+  - 0.7
+  hidden_ips:
+  - 0.1
+  - 0.1
+  - 0.8
+  category: custom
+- weapon_id: fulmin
+  form_id: semi_auto
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.2
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.4
+  - 0.05
+  - 0.55
+  category: custom
+- weapon_id: fulmin_prime
+  form_id: semi_auto
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.2
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.4
+  - 0.05
+  - 0.55
+  category: custom
+- weapon_id: fusilai
+  form_id: base
+  mode: base
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.4
+  - 0.6
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: fusilai
+  form_id: semi_auto
+  mode: semi_auto
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.4
+  - 0.6
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: gammacor
+  form_id: incarnon
+  mode: incarnon
+  slot: secondary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: glaive
+  form_id: throw
+  mode: throw
+  slot: melee
+  card_ips:
+  - 0.15
+  - 0.15
+  - 0.7
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: glaive_prime
+  form_id: throw
+  mode: throw
+  slot: melee
+  card_ips:
+  - 0.15
+  - 0.15
+  - 0.7
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: gorgon
+  form_id: incarnon
+  mode: incarnon
+  slot: primary
+  card_ips:
+  - 0.2
+  - 0.6
+  - 0.2
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: gorgon_wraith
+  form_id: incarnon
+  mode: incarnon
+  slot: primary
+  card_ips:
+  - 0.2
+  - 0.6
+  - 0.2
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: grattler
+  form_id: base
+  mode: null
+  slot: archgun
+  card_ips:
+  - 0.1
+  - 0.8
+  - 0.1
+  hidden_ips:
+  - 0.4
+  - 0.35
+  - 0.25
+  category: custom
+- weapon_id: grimoire
+  form_id: alt_fire
+  mode: alt_fire
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.43
+  - 0.1
+  - 0.47
+  category: custom
+- weapon_id: grimoire
+  form_id: base
+  mode: base
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: halikar
+  form_id: throw
+  mode: throw
+  slot: melee
+  card_ips:
+  - 0.1
+  - 0.8
+  - 0.1
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: halikar_wraith
+  form_id: throw
+  mode: throw
+  slot: melee
+  card_ips:
+  - 0.1
+  - 0.8
+  - 0.1
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: harpak
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 0.4
+  - 0.5
+  - 0.1
+  hidden_ips:
+  - 0.0
+  - 1.0
+  - 0.0
+  category: pure_puncture
+- weapon_id: harpak
+  form_id: base
+  mode: base
+  slot: primary
+  card_ips:
+  - 0.1
+  - 0.75
+  - 0.15
+  hidden_ips:
+  - 0.75
+  - 0.15
+  - 0.1
+  category: custom
+- weapon_id: helstrum
+  form_id: base
+  mode: null
+  slot: sentinel
+  card_ips:
+  - 0.55
+  - 0.45
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: hema
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.25
+  - 0.25
+  - 0.5
+  category: custom
+- weapon_id: higasa
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.6
+  - 0.4
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3334
+  category: even
+- weapon_id: hikou
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.1
+  - 0.6
+  - 0.3
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: hikou_prime
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.1
+  - 0.85
+  - 0.05
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: hystrix
+  form_id: base
+  mode: base
+  slot: secondary
+  card_ips:
+  - 0.06
+  - 0.86
+  - 0.08
+  hidden_ips:
+  - 0.6
+  - 0.1
+  - 0.3
+  category: custom
+- weapon_id: hystrix
+  form_id: cold
+  mode: cold
+  slot: secondary
+  card_ips:
+  - 0.06
+  - 0.86
+  - 0.08
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: hystrix
+  form_id: electricity
+  mode: electricity
+  slot: secondary
+  card_ips:
+  - 0.06
+  - 0.86
+  - 0.08
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: hystrix
+  form_id: heat
+  mode: heat
+  slot: secondary
+  card_ips:
+  - 0.06
+  - 0.86
+  - 0.08
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: hystrix_prime
+  form_id: base
+  mode: base
+  slot: secondary
+  card_ips:
+  - 0.06
+  - 0.86
+  - 0.08
+  hidden_ips:
+  - 0.6
+  - 0.1
+  - 0.3
+  category: custom
+- weapon_id: hystrix_prime
+  form_id: cold
+  mode: cold
+  slot: secondary
+  card_ips:
+  - 0.06
+  - 0.86
+  - 0.08
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: hystrix_prime
+  form_id: electricity
+  mode: electricity
+  slot: secondary
+  card_ips:
+  - 0.06
+  - 0.86
+  - 0.08
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: hystrix_prime
+  form_id: heat
+  mode: heat
+  slot: secondary
+  card_ips:
+  - 0.06
+  - 0.86
+  - 0.08
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: javlok
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 0.3
+  - 0.5
+  - 0.2
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: javlok
+  form_id: base
+  mode: base
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: kestrel
+  form_id: throw
+  mode: throw
+  slot: melee
+  card_ips:
+  - 0.8
+  - 0.1
+  - 0.1
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: kestrel_prime
+  form_id: throw
+  mode: throw
+  slot: melee
+  card_ips:
+  - 0.8
+  - 0.1
+  - 0.1
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: komorex
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.1
+  - 0.42
+  - 0.48
+  hidden_ips:
+  - 0.0
+  - 0.0
+  - 1.0
+  category: pure_slash
+- weapon_id: kompressa
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: kompressa_prime
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: kulstar
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: kunai
+  form_id: base
+  mode: base
+  slot: secondary
+  card_ips:
+  - 0.1
+  - 0.75
+  - 0.15
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: kunai
+  form_id: incarnon
+  mode: incarnon
+  slot: secondary
+  card_ips:
+  - 0.2
+  - 0.35
+  - 0.45
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: kuva_ayanga
+  form_id: base
+  mode: null
+  slot: archgun
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: kuva_bramma
+  form_id: charged
+  mode: null
+  slot: primary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: kuva_chakkhurr
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.37
+  - 0.29
+  - 0.34
+  category: custom
+- weapon_id: kuva_drakgoon
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.1
+  - 0.1
+  - 0.8
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: kuva_grattler
+  form_id: base
+  mode: null
+  slot: archgun
+  card_ips:
+  - 0.1
+  - 0.8
+  - 0.1
+  hidden_ips:
+  - 0.4
+  - 0.35
+  - 0.25
+  category: custom
+- weapon_id: kuva_ogris
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.7
+  - 0.3
+  - 0.0
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: kuva_seer
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.2
+  - 0.52
+  - 0.28
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: kuva_tonkor
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.0
+  - 1.0
+  - 0.0
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: kuva_zarr
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 0.3
+  - 0.5
+  - 0.2
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: kuva_zarr
+  form_id: base
+  mode: base
+  slot: primary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: laetum
+  form_id: base
+  mode: base
+  slot: secondary
+  card_ips:
+  - 0.4
+  - 0.0
+  - 0.6
+  hidden_ips:
+  - 0.1
+  - 0.8
+  - 0.1
+  category: custom
+- weapon_id: laetum
+  form_id: incarnon
+  mode: incarnon
+  slot: secondary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: lanka
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: larkspur
+  form_id: charged
+  mode: charged
+  slot: archgun
+  card_ips:
+  - 0.3333
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: larkspur_prime
+  form_id: charged
+  mode: charged
+  slot: archgun
+  card_ips:
+  - 0.3333
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: laser_rifle
+  form_id: base
+  mode: null
+  slot: sentinel
+  card_ips:
+  - 0.1
+  - 0.8
+  - 0.1
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: latron
+  form_id: incarnon
+  mode: incarnon_radial
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.5
+  - 0.0
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: latron_prime
+  form_id: incarnon
+  mode: incarnon_radial
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.5
+  - 0.0
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: latron_wraith
+  form_id: incarnon
+  mode: incarnon_radial
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.5
+  - 0.0
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: lenz
+  form_id: charged
+  mode: null
+  slot: primary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: lex
+  form_id: incarnon
+  mode: incarnon
+  slot: secondary
+  card_ips:
+  - 0.3
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: lex_prime
+  form_id: incarnon
+  mode: incarnon
+  slot: secondary
+  card_ips:
+  - 0.3333
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: mandonel
+  form_id: base
+  mode: null
+  slot: archgun
+  card_ips:
+  - 0.0
+  - 0.2222
+  - 0.0
+  hidden_ips:
+  - 0.0
+  - 0.0
+  - 1.0
+  category: pure_slash
+- weapon_id: mara_detron
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.5
+  - 0.25
+  - 0.25
+  category: custom
+- weapon_id: miter
+  form_id: charged
+  mode: charged
+  slot: primary
+  card_ips:
+  - 0.05
+  - 0.05
+  - 0.9
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: miter
+  form_id: incarnon
+  mode: incarnon
+  slot: primary
+  card_ips:
+  - 0.2
+  - 0.1
+  - 0.7
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: mk1_kunai
+  form_id: base
+  mode: base
+  slot: secondary
+  card_ips:
+  - 0.1
+  - 0.75
+  - 0.15
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: mk1_kunai
+  form_id: incarnon
+  mode: incarnon
+  slot: secondary
+  card_ips:
+  - 0.2
+  - 0.35
+  - 0.45
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: mk1_paris
+  form_id: base
+  mode: base
+  slot: primary
+  card_ips:
+  - 0.05
+  - 0.8
+  - 0.15
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: mk1_paris
+  form_id: incarnon
+  mode: incarnon
+  slot: primary
+  card_ips:
+  - 0.1667
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: mk1_strun
+  form_id: incarnon
+  mode: incarnon
+  slot: primary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: morgha
+  form_id: alt_fire
+  mode: alt_fire
+  slot: archgun
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: morgha
+  form_id: base
+  mode: base
+  slot: archgun
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: multron
+  form_id: base
+  mode: null
+  slot: sentinel
+  card_ips:
+  - 0.0
+  - 1.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: mutalist_cernos
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.9
+  - 0.05
+  - 0.05
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: mutalist_quanta
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: mutalist_quanta
+  form_id: base
+  mode: base
+  slot: primary
+  card_ips:
+  - 0.1
+  - 0.6
+  - 0.3
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: nagantaka
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 0.01
+  - 0.09
+  - 0.9
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: nagantaka
+  form_id: base
+  mode: base
+  slot: primary
+  card_ips:
+  - 0.01
+  - 0.09
+  - 0.9
+  hidden_ips:
+  - 0.15
+  - 0.7
+  - 0.15
+  category: custom
+- weapon_id: nagantaka_prime
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 0.01
+  - 0.09
+  - 0.9
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: nagantaka_prime
+  form_id: base
+  mode: base
+  slot: primary
+  card_ips:
+  - 0.01
+  - 0.09
+  - 0.9
+  hidden_ips:
+  - 0.15
+  - 0.7
+  - 0.15
+  category: custom
+- weapon_id: nataruk_perfect
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.72
+  - 0.28
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: nunchasa
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.25
+  - 0.25
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: nunchasa
+  form_id: charged
+  mode: charged
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.5
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: ogris
+  form_id: charged
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: onos
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 1.0
+  - 0.0
+  hidden_ips:
+  - 0.3
+  - 0.7
+  - 0.0
+  category: custom
+- weapon_id: orvius
+  form_id: throw
+  mode: throw
+  slot: melee
+  card_ips:
+  - 0.2
+  - 0.05
+  - 0.75
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: panthera
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.2
+  - 0.1
+  - 0.7
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: panthera_prime
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.2
+  - 0.1
+  - 0.7
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: paracyst
+  form_id: charged
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: paris
+  form_id: base
+  mode: base
+  slot: primary
+  card_ips:
+  - 0.05
+  - 0.8
+  - 0.15
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: paris
+  form_id: incarnon
+  mode: incarnon
+  slot: primary
+  card_ips:
+  - 0.2065
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: paris_prime
+  form_id: base
+  mode: base
+  slot: primary
+  card_ips:
+  - 0.025
+  - 0.8
+  - 0.175
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: paris_prime
+  form_id: incarnon
+  mode: incarnon
+  slot: primary
+  card_ips:
+  - 0.1923
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: pathocyst
+  form_id: throw
+  mode: throw
+  slot: melee
+  card_ips:
+  - 0.1701
+  - 0.1493
+  - 0.2708
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: penta
+  form_id: base
+  mode: radial
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: phantasma
+  form_id: charged
+  mode: charged
+  slot: primary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: phantasma_prime
+  form_id: charged
+  mode: charged
+  slot: primary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: phenmor
+  form_id: base
+  mode: base
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.3
+  - 0.7
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: phenmor
+  form_id: incarnon
+  mode: incarnon
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.5714
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: prime_laser_rifle
+  form_id: base
+  mode: null
+  slot: sentinel
+  card_ips:
+  - 0.1
+  - 0.7
+  - 0.2
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: prisma_angstrum
+  form_id: charged
+  mode: charged
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: prisma_angstrum
+  form_id: incarnon
+  mode: incarnon
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: prisma_gorgon
+  form_id: incarnon
+  mode: incarnon
+  slot: primary
+  card_ips:
+  - 0.2
+  - 0.6
+  - 0.2
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: prisma_lenz
+  form_id: charged
+  mode: null
+  slot: primary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: prisma_tetra
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.2
+  - 0.8
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: prisma_twin_gremlins
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.11
+  - 0.47
+  - 0.42
+  hidden_ips:
+  - 0.1
+  - 0.7
+  - 0.2
+  category: custom
+- weapon_id: proboscis_cernos
+  form_id: charged
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.37
+  - 0.11
+  - 0.52
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: purgator_1
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.45
+  - 0.55
+  - 0.0
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: quanta
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: quanta_vandal
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: quellor
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 0.4286
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: rakta_ballistica
+  form_id: charged
+  mode: charged
+  slot: secondary
+  card_ips:
+  - 0.05
+  - 0.9
+  - 0.05
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: rakta_ballistica
+  form_id: incarnon
+  mode: incarnon
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 1.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: rakta_cernos
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.9
+  - 0.05
+  - 0.05
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: riot_848
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 1.0
+  - 0.0
+  hidden_ips:
+  - 0.25
+  - 0.25
+  - 0.5
+  category: custom
+- weapon_id: sancti_castanas
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: scourge
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 0.7
+  - 0.15
+  - 0.15
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: scourge_prime
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 0.7
+  - 0.15
+  - 0.15
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: scyotid
+  form_id: base
+  mode: base
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.2
+  - 0.0
+  hidden_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  category: zero
+- weapon_id: scyotid
+  form_id: semi_auto
+  mode: semi_auto
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.2
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: secura_dual_cestra
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.2
+  - 0.8
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: secura_penta
+  form_id: base
+  mode: radial
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: sepulcrum
+  form_id: alt_fire
+  mode: alt_fire
+  slot: secondary
+  card_ips:
+  - 0.2
+  - 0.56
+  - 0.24
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: sepulcrum
+  form_id: base
+  mode: base
+  slot: secondary
+  card_ips:
+  - 0.2
+  - 0.56
+  - 0.24
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: shedu
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.4
+  - 0.35
+  - 0.25
+  category: custom
+- weapon_id: simulor
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: spira
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.1
+  - 0.6
+  - 0.3
+  hidden_ips:
+  - 0.1
+  - 0.85
+  - 0.05
+  category: custom
+- weapon_id: spira_prime
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.1
+  - 0.8
+  - 0.1
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: sporelacer_primary
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: sporelacer_secondary
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: sporothrix
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.27
+  - 0.31
+  - 0.42
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: stahlta
+  form_id: base
+  mode: base
+  slot: primary
+  card_ips:
+  - 0.14
+  - 0.32
+  - 0.54
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: stahlta
+  form_id: charged
+  mode: charged
+  slot: primary
+  card_ips:
+  - 0.2
+  - 0.3
+  - 0.5
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: staticor
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: steflos
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.4062
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.26
+  - 0.26
+  - 0.48
+  category: custom
+- weapon_id: steflos_prime
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.4062
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.26
+  - 0.26
+  - 0.48
+  category: custom
+- weapon_id: stinger
+  form_id: base
+  mode: null
+  slot: sentinel
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: strun
+  form_id: incarnon
+  mode: incarnon
+  slot: primary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: strun_prime
+  form_id: incarnon
+  mode: incarnon
+  slot: primary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: strun_wraith
+  form_id: incarnon
+  mode: incarnon
+  slot: primary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: stug
+  form_id: base
+  mode: base
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: stug
+  form_id: incarnon
+  mode: incarnon
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: supra
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.1
+  - 0.75
+  - 0.15
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: supra_vandal
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.1
+  - 0.75
+  - 0.15
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: synoid_gammacor
+  form_id: incarnon
+  mode: incarnon
+  slot: secondary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: synoid_simulor
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: talons
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: telos_akbolto
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.1
+  - 0.9
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: telos_boltor
+  form_id: base
+  mode: base
+  slot: primary
+  card_ips:
+  - 0.1
+  - 0.9
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: telos_boltor
+  form_id: incarnon
+  mode: incarnon
+  slot: primary
+  card_ips:
+  - 0.1
+  - 0.3
+  - 0.6
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: tenet_detron
+  form_id: alt_fire
+  mode: alt_fire
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: tenet_detron
+  form_id: base
+  mode: base
+  slot: secondary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: tenet_diplos
+  form_id: aimed
+  mode: aimed
+  slot: secondary
+  card_ips:
+  - 0.4
+  - 0.32
+  - 0.28
+  hidden_ips:
+  - 0.43
+  - 0.1
+  - 0.47
+  category: custom
+- weapon_id: tenet_diplos
+  form_id: base
+  mode: base
+  slot: secondary
+  card_ips:
+  - 0.4
+  - 0.32
+  - 0.28
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: tenet_envoy
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: tenet_ferrox
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 0.7
+  - 0.15
+  - 0.15
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: tenet_plinx
+  form_id: alt_fire
+  mode: alt_fire
+  slot: secondary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: tenet_quanta
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: tenet_spirex
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.3333
+  - 0.1667
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: tenet_tetra
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: tenet_tetra
+  form_id: base
+  mode: base
+  slot: primary
+  card_ips:
+  - 0.22
+  - 0.56
+  - 0.22
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: tetra
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.2
+  - 0.8
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: tombfinger_primary
+  form_id: charged
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.7292
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.0
+  - 0.5
+  - 0.5
+  category: custom
+- weapon_id: tombfinger_secondary
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.425
+  - 0.2657
+  - 0.0
+  hidden_ips:
+  - 0.0
+  - 0.5
+  - 0.5
+  category: custom
+- weapon_id: tonkor
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.0
+  - 1.0
+  - 0.0
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: trumna
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.4
+  - 0.05
+  - 0.55
+  category: custom
+- weapon_id: trumna_prime
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.4
+  - 0.05
+  - 0.55
+  category: custom
+- weapon_id: twin_gremlins
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  hidden_ips:
+  - 0.1
+  - 0.7
+  - 0.2
+  category: custom
+- weapon_id: tysis
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.1837
+  - 0.4694
+  - 0.3469
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: vectis
+  form_id: incarnon
+  mode: incarnon
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: vectis_prime
+  form_id: incarnon
+  mode: incarnon
+  slot: primary
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: velocitus
+  form_id: base
+  mode: null
+  slot: archgun
+  card_ips:
+  - 0.25
+  - 0.25
+  - 0.25
+  hidden_ips:
+  - 0.4
+  - 0.35
+  - 0.25
+  category: custom
+- weapon_id: vulklok
+  form_id: base
+  mode: null
+  slot: sentinel
+  card_ips:
+  - 0.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  category: pure_impact
+- weapon_id: wolf_sledge
+  form_id: throw
+  mode: throw
+  slot: melee
+  card_ips:
+  - 0.51
+  - 0.03
+  - 0.46
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: xoris
+  form_id: throw
+  mode: throw
+  slot: melee
+  card_ips:
+  - 0.2
+  - 0.34
+  - 0.46
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: zakti
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.4
+  - 0.6
+  - 0.0
+  hidden_ips:
+  - 0.25
+  - 0.25
+  - 0.5
+  category: custom
+- weapon_id: zakti_prime
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.4
+  - 0.6
+  - 0.0
+  hidden_ips:
+  - 0.25
+  - 0.25
+  - 0.5
+  category: custom
+- weapon_id: zarr
+  form_id: alt_fire
+  mode: alt_fire
+  slot: primary
+  card_ips:
+  - 0.3
+  - 0.5
+  - 0.2
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: zarr
+  form_id: base
+  mode: base
+  slot: primary
+  card_ips:
+  - 1.0
+  - 0.0
+  - 0.0
+  hidden_ips:
+  - 0.3333
+  - 0.3333
+  - 0.3333
+  category: even
+- weapon_id: zhuge
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.05
+  - 0.75
+  - 0.2
+  hidden_ips:
+  - 0.15
+  - 0.7
+  - 0.15
+  category: custom
+- weapon_id: zhuge_prime
+  form_id: base
+  mode: null
+  slot: primary
+  card_ips:
+  - 0.2
+  - 0.45
+  - 0.35
+  hidden_ips:
+  - 0.15
+  - 0.7
+  - 0.15
+  category: custom
+- weapon_id: zymos
+  form_id: base
+  mode: null
+  slot: secondary
+  card_ips:
+  - 0.4
+  - 0.6
+  - 0.0
+  hidden_ips:
+  - 0.43
+  - 0.1
+  - 0.47
+  category: custom

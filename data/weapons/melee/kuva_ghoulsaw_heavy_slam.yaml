@@ -1,0 +1,49 @@
+# see notes: combo_points_from_multiplier
+# see notes: melee_shared_package_actions
+id: kuva_ghoulsaw_heavy_slam
+name: Kuva Ghoulsaw
+# see notes: melee_from_the_modules
+inherits: kuva_ghoulsaw
+form: heavy_slam
+transform_group: kuva_ghoulsaw
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.2
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.25
+  crit_multiplier: 2.1
+  status_chance: 0.32
+  punch_through_m: 0.0
+  range_m: 2.15
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.5
+  spends_combo: true
+  damage:
+    impact: 0.0
+  radial:
+    damage:
+      blast: 633
+    radius_m: 9.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.3
+    forced_procs: []
+    takes_multishot: false
+  combo_script:
+  - multiplier: 1.0
+    delay_seconds: 2.0
+    forced_procs:
+    - lifted
+    combo_points: 0
+    combo_points_base: 0
+source:
+  url: https://wiki.warframe.com/w/Kuva_Ghoulsaw
+
+# see notes: melee_calibration

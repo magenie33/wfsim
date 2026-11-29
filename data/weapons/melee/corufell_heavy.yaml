@@ -1,0 +1,66 @@
+# see notes: melee_shared_package_actions
+id: corufell_heavy
+name: Corufell
+inherits: corufell
+form: heavy
+form_name: Charged Projectile
+transform_group: corufell
+co_behavior: independent
+unmodeled:
+- reason: melee_special
+- reason: corufell_projectile_timing
+- reason: corufell_projectile_width
+
+attack:
+  trigger: melee
+  shot_type: projectile
+  projectile_speed_mps: 40
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.26
+  crit_multiplier: 2.4
+  status_chance: 0.14
+  punch_through_m: 0.0
+  infinite_body_punch_through: true
+  falloff:
+    start_m: 15
+    end_m: 30
+    reduction: 0.5
+  spends_combo: true
+  damage:
+    heat: 600
+  heavy:
+    multiplier: 1.0
+    windup_seconds: 2.0
+  combo_script:
+    inputs:
+    - actions:
+      - source: /Lotus/Animations/FlightSuit/ArchScythe/GunScytheHeavyAttackA
+        animation: /Lotus/Animations/Tenno/Melee/DoubleBladedScythe/ChargedAttack/GunScytheFireAnim
+        duration_seconds: 0.533333
+        charge:
+          animation: /Lotus/Animations/Tenno/Melee/DoubleBladedScythe/ChargedAttack/GunScytheWindUpAnim
+          weapon_heavy: true
+        events:
+        - at_seconds: 0.037996510652166
+          kind: ranged
+          multiplier: 1.0
+          combo_points: 0
+    - actions:
+      - source: /Lotus/Animations/FlightSuit/ArchScythe/GunScytheHeavyAttackB
+        animation: /Lotus/Animations/Tenno/Melee/DoubleBladedScythe/ChargedAttack/GunScytheFireAnimB
+        duration_seconds: 0.533333
+        charge:
+          animation: /Lotus/Animations/Tenno/Melee/DoubleBladedScythe/ChargedAttack/GunScytheWindUpBAnim
+          weapon_heavy: true
+        events:
+        - at_seconds: 0.037996510652166
+          kind: ranged
+          multiplier: 1.0
+          combo_points: 0
+source:
+  url: https://wiki.warframe.com/w/Corufell
+
+# see notes: melee_calibration

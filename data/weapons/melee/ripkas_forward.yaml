@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: ripkas_forward
+name: Ripkas
+# see notes: melee_from_the_modules
+inherits: ripkas
+form: forward
+transform_group: ripkas
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.8333333333333334
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.2
+  crit_multiplier: 2.0
+  status_chance: 0.15
+  punch_through_m: 0.0
+  range_m: 1.75
+  follow_through: 0.8
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 2.0
+  damage:
+    impact: 8.65
+    puncture: 17.3
+    slash: 147.05
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/ClawMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Ripkas
+
+# see notes: melee_calibration

@@ -1,0 +1,39 @@
+# see notes: melee_shared_package_actions
+id: wolf_sledge_heavy
+name: Wolf Sledge
+# see notes: melee_from_the_modules
+inherits: wolf_sledge
+form: heavy
+transform_group: wolf_sledge
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: wolf_sledge_throw_limits
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.17
+  crit_multiplier: 1.9
+  status_chance: 0.33
+  punch_through_m: 0.0
+  range_m: 3.1
+  follow_through: 0.4
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.69999999
+  spends_combo: true
+  damage:
+    impact: 132.09
+    puncture: 7.77
+    slash: 119.14
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/ThrowingHammerMeleeTree
+    context: CC_GROUND_HEAVY
+source:
+  url: https://wiki.warframe.com/w/Wolf_Sledge
+
+# see notes: melee_calibration

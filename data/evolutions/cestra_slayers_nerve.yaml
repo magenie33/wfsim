@@ -1,0 +1,22 @@
+id: cestra_slayers_nerve
+name: Slayer's Nerve
+weapon: cestra
+tier: 3
+position_in_tier: 2
+icon: LessRecoilMoreAccuracy(xWhite).png
+description: "On Hit: +6% Accuracy and -6% Weapon Recoil for 6 seconds. Stacks up to 10x."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # see notes: edge_gap_see_docs
+  - kind: out_of_scope
+    clause: "On Hit: +6% Accuracy and -6% Weapon Recoil for 6 seconds"
+    reason: no_movement
+  # NOT MODELLED — no rule for this clause, so it loads as
+  # `EvoEffect::Inert` and both the builder and the optimizer print it
+  # as such. VERBATIM: "Stacks up to 10x"
+  - kind: unmodelled_stacks_up_to_x
+
+source:
+  url: https://wiki.warframe.com/w/Cestra_Incarnon_Genesis

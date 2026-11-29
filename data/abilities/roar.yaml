@@ -1,0 +1,35 @@
+# A WARFRAME ABILITY BUFF — the fight's PLAYER, not the build.
+#
+# see notes: mod_arcane_weapon_perk
+#
+# see notes: early_access_said_page
+
+# THE FACTION BRACKET, which this engine already has: "The damage buff is
+# considered Faction Damage Bonus, additive with other sources of Faction
+# Damage, and multiplicative with other types of bonus damage" (wiki). It
+# matches EVERY faction — a Bane mod matches one — so it is added whatever the
+# target is.
+#
+# It therefore double-dips on status for free: the wiki's own "the bonus is used
+# twice in the calculation of status damage" IS `faction_at(f, depth)` here, and
+# a Debilitate split takes it a third time (MEASUREMENTS M33/M37). Nothing in
+# this file makes that happen; it happens because Roar enters the same bucket a
+# Bane mod does.
+
+id: roar
+name: Roar
+frame: Rhino
+# see notes: which_buffs_replace_each
+family: roar
+helminth: false
+
+# see notes: at_max_rank_100
+value: 0.5
+# see notes: max_rank_at_100
+duration_seconds: 30
+
+effect:
+  kind: faction_damage
+
+source:
+  url: https://wiki.warframe.com/w/Roar

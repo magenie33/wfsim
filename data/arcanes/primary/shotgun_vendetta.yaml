@@ -1,0 +1,48 @@
+# A PRIMARY arcane RESTRICTED TO SHOTGUNS. The wiki module types it `Shotgun`,
+# not `Primary`, which is exactly why it was missed on the primary import
+# (reported 2026-08-05): a filter on Type == "Primary" skips it. It and Longbow
+# Sharpshot are the only two class-typed arcanes in the game.
+#
+# SHOTGUNS ONLY, and that is an EQUIP rule rather than a calc-layer one. It first shipped here with `requires:`, which lets the arcane
+# equip and sit inert — right for Akimbo Slip Shot, wrong for this: the arsenal
+# does not offer it on a non-shotgun at all.
+#
+# NOT ONLY SHOTGUNS, strictly. Update 40.0.3: "Shotgun Vendetta Arcane can now
+# be equipped on the Corvas (Prime) and Mandonel Archguns" — three Arch-Guns by
+# NAME, not the archgun class (Larkspur Prime does not take it). None of the
+# three is in the roster, so `equip_classes: [shotgun]` is complete today; when
+# one is added, this file gains the exception rather than the weapon gaining a
+# quirk.
+id: shotgun_vendetta
+name: Shotgun Vendetta
+rarity: rare
+max_rank: 5
+equip_classes: [shotgun]     # + Corvas / Corvas Prime / Mandonel, none in the roster
+internal_name: /Lotus/Upgrades/CosmeticEnhancers/Offensive/ShotgunMultishotAndReloadSpeedOnCloseKill
+description: "On shotgun kill within 5m of target:\n+X% Multishot and +X% Reload Speed for 15s."
+
+effects:
+  # Both grants share the 5 m kill-distance gate, checked against the
+  # player-to-target centre distance on every kill.
+  - kind: buff
+    trigger: kill
+    grants: multishot
+    max_distance_m: 5
+    rank0: 0.3
+    rankMax: 1.8
+    max_stacks: 1
+    duration: 15
+  - kind: buff
+    trigger: kill
+    grants: reload_speed
+    max_distance_m: 5
+    rank0: 0.125
+    rankMax: 0.75
+    max_stacks: 1
+    duration: 15
+
+source:
+  url: https://wiki.warframe.com/w/Shotgun_Vendetta
+  # Wiki module (Type Shotgun, Rarity Rare, MaxRank 5); rank table: rank 0
+  # "+30% Multishot and +12.5% Reload Speed for 15s", rank 5 "+180% Multishot
+  # and +75% Reload Speed for 15s".

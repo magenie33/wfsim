@@ -1,0 +1,90 @@
+id: fluctus
+name: Fluctus
+# see notes: arch_gun_own_equipment
+slot: archgun
+weapon_type: archgun
+class: archgun
+form: base
+default_form: true
+
+# see notes: two_columns_fields_below
+#
+#   |            | damage | reload | Ammo Max | shot type        |
+#   | Atmosphere |    500 | 3.00 s |      160 | projectile       |
+#   | Archwing   |    250 | 5.00 s |        0 | projectile       |
+#
+# Exactly double, same split. It is also the one weapon here that stays a
+# PROJECTILE on the ground — "most of them are hit-scan" (wiki Archgun) is
+# most and not all, and this is the exception the roster holds.
+#
+deployment: atmosphere
+deployments:
+  archwing:
+    reload_seconds: 5.0
+    no_resupply: false      # a regenerating magazine, so no reserve to dry
+    # see notes: other_tab_transcribed_rather
+    damage: { impact: 50.0, puncture: 25.0, slash: 175.0 }   # 250 total
+mod_pools: [archgun]
+mastery_rank: 2
+max_rank: 30
+
+accuracy: 100.0
+disposition: 1.2
+polarities: [naramon]
+riven_family: Fluctus
+internal_name: /Lotus/Weapons/Tenno/Archwing/Primary/RocketArtillery/ArchRocketCrossbow
+weakness_bonus: 0.0
+traits: [tenno, corpus]
+noise: alarming
+magazine: 40
+# The Atmosphere column. Archwing reloads in 5.0 s instead.
+reload_seconds: 3.0
+
+ammo_type: archgun
+ammo_max: 160
+# A GROUND ARCH-GUN CANNOT BE RESUPPLIED — "once all of an Archgun's ammunition
+# is used up, the weapon is removed and can only be called down again after a
+# 5-minute cooldown period" (wiki Arch-Gun). 40 in the magazine and
+# 160 behind it is the whole engagement.
+no_resupply: true
+
+# CONDITION OVERLOAD, transcribed verbatim from the catalog:
+#   Fluctus | Normal attack | Projectile | 100% | Adding
+# Which is the ordinary class stated outright rather than inferred from an
+# absent row — the only Arch-Gun here whose row exists.
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: { impact: 0.1, slash: 0.8, puncture: 0.1 }   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: semi_auto
+  # STILL A PROJECTILE on the ground, unlike every other Arch-Gun in the
+  # roster. What it fires is a WAVE with innate infinite punch-through.
+  shot_type: projectile
+  fire_rate: 5.0
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.22
+  crit_multiplier: 2.0
+  status_chance: 0.16
+  # 275 m, from the weapon's own infobox row on the punch-through page. It read
+  # 999.0 under a comment calling it "INFINITE" until 2026-08-17 — the Fluctus
+  # is on NEITHER infinite-body list, and 275 m is a published number rather
+  # than a word. It reaches everything in this arena either way, which is
+  # exactly why the wrong one survived.
+  punch_through_m: 275.0
+  # A WALL, NOT A RAMP: full damage to the end of it and nothing past.
+  # wiki, ATMOSPHERE column: "Range: 54.0 m", Projectile
+  range_m: 54.0
+  projectile_speed_mps: 300
+  damage: { impact: 100.0, puncture: 50.0, slash: 350.0 }   # 500 total
+unmodeled:
+- The wave's wide, flat hitbox is not modelled; this fight has no geometry for it.
+
+source:
+  url: https://wiki.warframe.com/w/Fluctus
+  # see notes: every_stat_wiki_page_2

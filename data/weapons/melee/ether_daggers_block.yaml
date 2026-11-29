@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: ether_daggers_block
+name: Ether Daggers
+# see notes: melee_from_the_modules
+inherits: ether_daggers
+form: block
+transform_group: ether_daggers
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.8333333333333334
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.1
+  crit_multiplier: 1.8
+  status_chance: 0.3
+  punch_through_m: 0.0
+  range_m: 1.75
+  follow_through: 0.8
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.69999999
+  damage:
+    impact: 33.6
+    puncture: 33.6
+    slash: 156.8
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DualDaggerMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Ether_Daggers
+
+# see notes: melee_calibration

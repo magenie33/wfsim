@@ -1,0 +1,86 @@
+id: sporothrix
+name: Sporothrix
+slot: primary
+weapon_type: primary
+class: sniper
+form: base
+default_form: true
+mod_pools: [primary, rifle, sniper]
+mastery_rank: 13
+max_rank: 30
+
+accuracy: 100.0
+disposition: 1.2
+polarities: [vazarin]
+exilus_polarity: madurai
+riven_family: Sporothrix
+internal_name: /Lotus/Weapons/Infested/LongGuns/InfSniperRifle/InfSniperRifle
+weakness_bonus: 0.2
+traits: [infested]
+noise: alarming
+magazine: 9
+reload_seconds: 2.7
+ammo_type: primary
+ammo_max: 45
+ammo_pickup: 15
+
+# No CO catalog row, so the ordinary class (absence means ORDINARY).
+co_behavior: additive_with_base_damage
+
+# ONE HIT ARMS THE COUNTER, which suits a weapon this slow.
+sniper_combo:
+  min: 1
+scope:   # zoom levels, lowest first (wiki `Sniper_Rifle` §Zoom and Minimum Combo Stats)
+  - { magnification: 2.7, headshot_damage: 0.5 }
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 270
+  fire_rate: 1.83333333333333
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 1.0
+  ammo_cost: 1
+  # ONE PER CENT crit, against a 53% status chance — this weapon is a status
+  # weapon wearing a sniper's body.
+  crit_chance: 0.01
+  crit_multiplier: 3.0
+  status_chance: 0.53
+  punch_through_m: 0.0
+  # see notes: primary_compression_published_table
+  #
+  #   Sporothrix (Coda Sporothrix) | Primary Fire + AoE | 100% | Multiplies
+  #   | Snapshot
+  compression:
+    effectiveness: 1.00
+    stacking: multiplies
+    radius_calculation: snapshot
+  damage: { impact: 100.17, puncture: 115.01, slash: 155.82 }   # 371 total
+  # THE BARB ERUPTS. A 1.7 m explosion 0.9 s after the hit — the delay is not
+  # modelled (see `unmodeled:`), so the two arrive together here.
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    damage: { slash: 22.0, viral: 19.0 }   # 41 at the centre
+    radius_m: 1.7
+    falloff_start_m: 0.0
+    # "Explosion has linear Damage Falloff from 100% to 90% from central
+    # impact"; the module's Reduction is 0.1.
+    falloff_reduction: 0.1
+    crit_chance: 0.01
+    crit_multiplier: 3.0
+    status_chance: 0.53
+  falloff:
+    start_m: 400.0
+    end_m: 600.0
+    reduction: 0.73315362814
+unmodeled:
+- 'The barb''s 0.9 s eruption delay is not modelled: the explosion arrives with the shot, so a short fight gets its damage early.'
+
+source:
+  url: https://wiki.warframe.com/w/Sporothrix
+
+# see notes: primary_calibration

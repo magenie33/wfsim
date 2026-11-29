@@ -1,0 +1,22 @@
+id: strun_wraith_tenno_targeting
+name: Tenno Targeting
+weapon: strun_wraith
+tier: 2
+position_in_tier: 1
+icon: PunchThroughWithOvershields_.png
+description: "Increase Base Damage by +24. With Channeled Ability Active: +4 Punch Through."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Damage by +24"
+  - kind: flat_base_damage
+    value: 24.0
+  # see notes: one_target_is_not_an_edge
+  # from: "With Channeled Ability Active: +4 Punch Through"
+  - kind: punch_through_bonus
+    value: 4.0
+    condition: channeling
+
+source:
+  url: https://wiki.warframe.com/w/Strun_Incarnon_Genesis

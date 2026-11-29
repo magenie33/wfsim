@@ -1,0 +1,83 @@
+id: javlok
+name: Javlok
+slot: primary
+weapon_type: primary
+# A SPEARGUN THAT SHOOTS FIRE. The charged shot is a 2.4 m Heat blast; the
+# alternate THROWS the spear itself for a six-metre one.
+class: rifle
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+transform_group: javlok
+mod_pools: [primary, rifle]   # CompatibilityTags PROJECTILE, AOE, IMPACTEXPLODE
+compatibility_tags: [aoe]
+mastery_rank: 7
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 100.0
+disposition: 1.2
+polarities: [madurai, madurai]
+exilus_polarity: naramon
+riven_family: Javlok
+traits: [grineer]
+introduced: "19.4"
+internal_name: /Lotus/Weapons/Grineer/LongGuns/GrnFlameSpear/GrnFlameSpear
+weakness_bonus: 0.0
+noise: alarming
+ammo_type: primary
+ammo_max: 150
+ammo_pickup: 60
+magazine: 6
+reload_seconds: 1.9
+
+# see notes: condition_overload_catalog_names
+#
+#   Javlok | Main-fire | Projectile | 160 | 160 | 100% | Multiplying
+#
+# see notes: entry_read_adding_at
+co_behavior: independent
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  # "Automatic charge-up": module Trigger "Auto Charge", ChargeTime 0.3.
+  trigger: charged_auto
+  charge_seconds: 0.3
+  shot_type: projectile
+  projectile_speed_mps: 130
+  fire_rate: 3.33333333333333
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.2
+  crit_multiplier: 2.0
+  status_chance: 0.25
+  # AN AoE ATTACK TAKES NO PUNCH THROUGH (MECHANICS §13).
+  punch_through_m: 0.0
+  # see notes: no_range_row_attack_2
+  #
+  #   Javlok | Primary Fire + AoE | 100% | Multiplies | Snapshot
+  compression:
+    effectiveness: 1.00
+    stacking: multiplies
+    radius_calculation: snapshot
+  damage: { heat: 160 }   # total 160
+  # THE EXPLOSION — rules in MECHANICS §7.
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    radius_m: 2.4
+    falloff_start_m: 0.0
+    falloff_reduction: 0.3
+    crit_chance: 0.2
+    crit_multiplier: 2.0
+    status_chance: 0.25
+    takes_multishot: false
+    takes_blast_radius_mods: true
+    damage: { heat: 120 }   # total 120
+
+source:
+  url: https://wiki.warframe.com/w/Javlok
+
+# see notes: primary_calibration

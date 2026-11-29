@@ -1,0 +1,57 @@
+id: mutalist_quanta
+name: Mutalist Quanta
+slot: primary
+weapon_type: primary
+# AN INFESTED ENERGY RIFLE whose alternate fire lays an ORB that explodes. The
+# primary fire is this entry.
+class: rifle
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+transform_group: mutalist_quanta
+mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags PROJECTILE, ASSAULT_AMMO
+mastery_rank: 2
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 100.0
+disposition: 1.2
+polarities: [vazarin]
+exilus_polarity: madurai
+riven_family: Mutalist Quanta
+traits: [infested]
+introduced: "13.8"
+internal_name: /Lotus/Weapons/Infested/LongGuns/InfCrpShockSwarm/InfCrpShockSwarmRifle
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 540
+ammo_pickup: 80
+magazine: 60
+reload_seconds: 3
+
+# see notes: condition_overload_no_row_4
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 100
+  fire_rate: 10
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.025
+  crit_multiplier: 1.5
+  status_chance: 0.15
+  punch_through_m: 0.0
+  # see notes: no_range_row_attack
+  damage: { impact: 2.5, puncture: 15, slash: 7.5 }   # total 25
+
+source:
+  url: https://wiki.warframe.com/w/Mutalist_Quanta
+
+# see notes: primary_calibration

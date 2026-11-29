@@ -1,0 +1,65 @@
+id: magnus_prime
+name: Magnus Prime
+slot: secondary
+weapon_type: secondary
+# THE SINGLE, and the Akmagnus Prime is this shot fired from two hands: same 98
+# damage, same 28% crit and status, half the magazine and a tighter cone. The
+# "Chamber Cascade" passive is shared and pays nothing here for the same reason.
+class: pistol
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]
+mastery_rank: 14
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 16.0
+disposition: 1.2
+polarities: [madurai]
+exilus_polarity: naramon
+riven_family: Magnus
+traits: [prime]
+introduced: "30.7"
+internal_name: /Lotus/Weapons/Tenno/Pistols/PrimeMagnus/PrimeMagnusWeapon
+weakness_bonus: 0.5
+noise: alarming
+ammo_type: secondary
+ammo_max: 160
+ammo_pickup: 40
+magazine: 8
+reload_seconds: 1.6
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.5
+    max_deg: 12.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.5
+      hip_max_deg: 18.0
+  trigger: semi_auto
+  shot_type: hit_scan
+  fire_rate: 5.0
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.28
+  crit_multiplier: 2.8
+  status_chance: 0.28
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage
+  range_m: 300.0
+  damage: { impact: 44.1, puncture: 26.95, slash: 26.95 }   # total 98
+
+unmodeled:
+- 'Chamber Cascade: a hit or a damaging status has a 4% chance to grant 100% ammo efficiency for 4 s (wiki). Reserves are infinite by default, so it adds nothing here.'
+
+source:
+  url: https://wiki.warframe.com/w/Magnus_Prime
+
+# see notes: secondary_calibration

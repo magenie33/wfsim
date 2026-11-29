@@ -1,0 +1,66 @@
+# see notes: melee_shared_package_actions
+id: glaive_prime
+name: Glaive Prime
+slot: melee
+weapon_type: melee
+class: glaive
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: glaive_prime
+mod_pools: [melee, glaive]
+mastery_rank: 10
+max_rank: 30
+
+accuracy: ~
+riven_family: Glaive
+disposition: 1.2
+polarities: [madurai, naramon]
+stance_polarity: naramon
+introduced: "Update 11"
+internal_name: /Lotus/Weapons/Tenno/Melee/Glaives/PrimeGlaive/PrimeGlaiveWeapon
+weakness_bonus: 0.0
+traits: [prime, vaulted]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.25
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.22
+  crit_multiplier: 2.0
+  status_chance: 0.3
+  punch_through_m: 0.0
+  range_m: 1.25
+  follow_through: 0.7
+  damage:
+    impact: 24.6
+    puncture: 24.6
+    slash: 114.8
+  slam:
+    damage:
+      impact: 164
+    radius_m: 5.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/GlaiveMeleeTree
+    context: CC_GROUND
+  throw_charge_seconds: 1.2
+source:
+  url: https://wiki.warframe.com/w/Glaive_Prime
+
+# see notes: melee_calibration

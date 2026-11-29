@@ -1,0 +1,32 @@
+id: braton_prime_munitions_grit
+name: Munitions Grit
+weapon: braton_prime
+tier: 2
+position_in_tier: 2
+icon: MultishotCostsAmmoTakenFromPoolNotClip.png
+description: "Increase Base Damage by +2. Multishot consumes ammo directly from Capacity and does +54% Damage. +20% Multishot."
+# see notes: genesis_family_s_braton
+selection: choose_one
+
+# CO'S BASE EXCLUDES THIS PERK'S FLAT DAMAGE — the catalog's Braton row.
+#
+# see notes: docs_catalogs_md_braton
+#
+# see notes: why_reaches_direct_hit
+#
+# see notes: generalisation_weapons_without_row
+co_base_excludes_this_evolution: true
+effects:
+  - kind: flat_base_damage
+    value: 2.0
+  # see notes: multishot_surcharge_whose_four
+  - kind: multishot_consumes_ammo
+    value: 0.54
+  # NOT LOADED: the loader has no flat-multishot arm for an evolution. It would
+  # be real here and it is what makes the surcharge above worth anything at all
+  # — with no multishot source the +54% applies to nothing.
+  - kind: flat_base_multishot
+    value: 0.20
+
+source:
+  url: https://wiki.warframe.com/w/Braton_Incarnon_Genesis

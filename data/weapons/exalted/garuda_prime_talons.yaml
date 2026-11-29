@@ -1,0 +1,70 @@
+# see notes: melee_shared_package_actions
+id: garuda_prime_talons
+name: Garuda Prime Talons
+slot: exalted
+weapon_type: melee
+class: claws
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: garuda_prime_talons
+mod_pools: [melee, claws]
+mastery_rank: 1
+max_rank: 30
+
+accuracy: ~
+# DE's riven dump spells this family 'Talons'; the module writes 'Garuda Talons'
+riven_family: Talons
+disposition: 1.2
+polarities: [madurai, naramon]
+stance_polarity: madurai
+introduced: "Update 31.3"
+internal_name: /Lotus/Powersuits/Garuda/GarudaPrimeClaws
+weakness_bonus: 0.0
+traits: [tenno, prime]
+# HELD BY GARUDA PRIME ALONE: the Prime's own claws, see garuda_talons.yaml.
+wielders: [garuda_prime]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.35
+  crit_multiplier: 2.0
+  status_chance: 0.36
+  punch_through_m: 0.0
+  range_m: 2.2
+  follow_through: 0.8
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.75
+  damage:
+    impact: 14
+    puncture: 28
+    slash: 238
+  slam:
+    damage:
+      impact: 280
+    radius_m: 6.0
+    blast_kind: slam
+    status_chance: 0.3
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs: []
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/ClawMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Garuda_Prime_Talons
+
+# see notes: melee_calibration

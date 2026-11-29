@@ -1,0 +1,67 @@
+id: larkspur_charged
+name: Larkspur
+# see notes: form_of_its_weapon_inherits
+inherits: larkspur
+form: charged
+transform_group: larkspur
+
+deployments:
+  archwing:
+    reload_seconds: 4.5
+    no_resupply: false
+    damage: { impact: 140.0, blast: 180.0, radiation: 100.0 }   # 420 on impact
+    radial_damage: { blast: 400.0, radiation: 400.0 }           # 800 at the centre
+
+accuracy: 100                # "Very High" for the alt-fire, like the Prime's
+
+# THE ROW IS THE PRIME'S ALT-FIRE and this is the same form on the same
+# family, so it reads the same class. The Larkspur's NORMAL fire is named on
+# neither entry and stays ordinary — the row scopes to a form, not a weapon.
+# CARRIED FROM `larkspur_prime_charged` — see notes: co_carried_from_the_family
+co_behavior: independent
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: charge
+  charge_seconds: 0.5
+  shot_type: projectile
+  projectile_speed_mps: 100
+  fire_rate: 1.0
+  multishot: 1.0
+  # Ten ammo a shot, like the Prime's — a 100-round magazine is 10 alt-fires.
+  ammo_cost: 10
+  crit_chance: 0.26
+  crit_multiplier: 2.2
+  status_chance: 0.34
+  punch_through_m: 0.0
+  # A WALL, NOT A RAMP: full damage to the end of it and nothing past.
+  # wiki, ATMOSPHERE column, Alt-Fire Projectile Impact: "Range: 100.0 m", Projectile (its 9.6 m explosion is a RADIUS). The BEAM is 40 m — a form states its own
+  range_m: 100.0
+  # see notes: primary_compression_published_table
+  #
+  #   Larkspur (Atmosphere) | Charged Shot + AoE | 0% | Doesn't Work | N/A |
+  #   "Archguns cannot equip mod" — the ARCHWING row is 'Untested', and this
+  #   roster ships the ATMOSPHERE column
+  #
+  # see notes: zero_row_omission_arcane
+  compression:
+    effectiveness: 0.00
+    stacking: multiplies
+    radius_calculation: doesnt_work
+  damage: { impact: 280.0, blast: 360.0, radiation: 200.0 }  # 840 (Archwing: 420)
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    damage: { blast: 800.0, radiation: 800.0 }   # 1600 at the centre (Archwing: 800)
+    radius_m: 9.6
+    falloff_start_m: 0.0
+    falloff_reduction: 0.6      # 100% at the centre -> 40% at 9.6 m
+    crit_chance: 0.26
+    crit_multiplier: 2.2
+    status_chance: 0.34
+
+source:
+  url: https://wiki.warframe.com/w/Larkspur

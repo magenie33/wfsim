@@ -1,0 +1,114 @@
+# Tombfinger, as a PRIMARY — one chamber, two roster entries;
+# data/kitguns/README.md says why the slot is the weapon.
+#
+# see notes: kitgun_entry_is_default_assembly
+#
+# THIS ENTRY IS THE CHARGED SHOT, which is how the weapon fires: "the weapon
+# fires as soon as it has reached a full charge". The GRIP sets that charge
+# (0.5 s on Brash to 1.4 s on Tremor), which is a thing no other trigger in the
+# roster does — elsewhere a charge belongs to the weapon.
+#
+# AND THE MODULE'S DAMAGE TABLE IS THIS SHOT'S. The page says "fully charged
+# projectiles having a significantly large explosion but without any Puncture
+# damage", and the table carries Impact and Radiation and no Puncture — which
+# is the module confirming which of the two shots it published. The QUICK shot
+# is admitted below rather than invented.
+id: tombfinger_primary
+name: Tombfinger
+wiki_name: Tombfinger
+slot: primary
+weapon_type: primary
+class: rifle
+form: charged
+default_form: true
+# "Uses Rifle mods" (wiki Tombfinger §Primary, verbatim) — so the primary-wide
+# pool and the rifle class pool, and no narrower one.
+mod_pools: [primary, rifle]
+mastery_rank: 0
+max_rank: 30
+
+# THE CHAMBER PART DE SHIPS, and the join key to every external dataset.
+# BOTH SLOT ENTRIES CARRY IT: a Catchmoon is one chamber, and which slot a
+# grip puts it in is ours to model, not a second item to trade.
+internal_name: /Lotus/Weapons/SolarisUnited/Secondary/SUModularSecondarySet1/Barrel/SUModularSecondaryBarrelBPart
+traits: []
+kitgun: tombfinger_primary
+
+transform_group: tombfinger_primary
+
+disposition: 1.2
+riven_family: Tombfinger
+# see notes: kitgun_riven_is_the_chambers
+riven_class: pistol
+
+polarities: []
+exilus_polarity: madurai
+introduced: "24.2"
+noise: alarming
+ammo_type: primary
+ammo_max: 120
+ammo_pickup: 20
+accuracy: 50
+
+magazine: 29
+reload_seconds: 2.1
+
+#   Tombfinger (Primary) (Brash) | Normal Attack | Projectile | 38 | 38 | 100% | Multiplying
+# 38 is Brash's 30 + 8, the projectile alone — the row names the chamber in this
+# slot, and the grip in brackets is the assembly it was measured on.
+co_behavior: independent
+
+attack:
+  extra_hit_reads: { impact: 0, slash: 0.5, puncture: 0.5 }   # see notes: extra_hit_reads
+  spread:
+    min_deg: 1
+    max_deg: 3
+  trigger: charge
+  shot_type: projectile
+  fire_rate: 3.13
+  # THE GRIP SETS THE CHARGE.
+  charge_seconds: 0.8
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.24
+  crit_multiplier: 2
+  status_chance: 0.24
+  punch_through_m: 0.0
+  projectile_speed_mps: 180
+  # A GUARANTEED IMPACT PROC on the direct hit: the infobox module's Normal
+  # Attack carries `ForcedProcs = { "Impact" }`, as the secondary's does. The
+  # PAGE names the proc for the secondary alone and says nothing either way
+  # about this slot, which is silence rather than a disagreement.
+  forced_procs: [impact]
+  # PRIMARY COMPRESSION — the published table names this attack:
+  #   Tombfinger (Primary) | Primary Fire Fully Charged + AoE | 100% | Multiplies | Snapshot
+  compression:
+    effectiveness: 1.00
+    stacking: multiplies
+    radius_calculation: snapshot
+  # THE PROJECTILE IS THE MODULE'S TABLE, whole — this explosion is ADDED
+  # beside it rather than carved out of it, which is the one structural way
+  # the two slots differ.
+  damage: { impact: 35, radiation: 13 }
+
+  radial:
+    extra_hit_reads: { impact: 0, slash: 0.5, puncture: 0.5 }   # see notes: extra_hit_reads
+    damage: { radiation: 422 }
+    radius_m: 6.2
+    blast_kind: contact
+    # "All explosions can benefit from Firestorm (Primed)".
+    takes_blast_radius_mods: true
+    # "100% to 30% from central impact on fully charged shots."
+    falloff_start_m: 0.0
+    falloff_reduction: 0.70
+    # "Initial hit and explosion apply status separately" — two rolls, and the
+    # chance is the direct part's, so it is deliberately not restated.
+
+unmodeled:
+- 'The quick shot is not a form here: tapping fires a smaller explosion (1.7 m, 30-108 Radiation by grip, falloff to 75%) with the same total damage split differently, and that split is unpublished. One in-game reading would settle it.'
+
+source:
+  url: https://wiki.warframe.com/w/Tombfinger
+  module: https://wiki.warframe.com/w/Module:Modular/data
+
+# see notes: primary_calibration

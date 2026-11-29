@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: garuda_prime_talons_block_forward
+name: Garuda Prime Talons
+# see notes: melee_from_the_modules
+inherits: garuda_prime_talons
+form: block_forward
+transform_group: garuda_prime_talons
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.35
+  crit_multiplier: 2.0
+  status_chance: 0.36
+  punch_through_m: 0.0
+  range_m: 2.2
+  follow_through: 0.8
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.75
+  damage:
+    impact: 14
+    puncture: 28
+    slash: 238
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/ClawMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Garuda_Prime_Talons
+
+# see notes: melee_calibration

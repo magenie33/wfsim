@@ -1,0 +1,19 @@
+id: angstrum_hitmans_hoard
+name: Hitman's Hoard
+weapon: angstrum
+tier: 3
+position_in_tier: 3
+icon: IncarnonAmmoPool(xWhite).png
+description: "Increase Base Ammo Capacity by +9. Does not affect Incarnon Form."
+# see notes: genesis_family_s_adapter_2
+base_form_only: true
+selection: choose_one
+
+effects:
+  # see notes: edge_gap_see_docs
+  - kind: out_of_scope
+    clause: "Increase Base Ammo Capacity by +9"
+    reason: infinite_ammo
+
+source:
+  url: https://wiki.warframe.com/w/Angstrum_Incarnon_Genesis

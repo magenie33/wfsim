@@ -1,0 +1,72 @@
+# see notes: combo_points_from_multiplier
+# see notes: melee_shared_package_actions
+id: cerata_throw
+name: Cerata
+# see notes: glaive_throw_from_the_module
+inherits: cerata
+form: throw
+transform_group: cerata
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: melee_special
+- reason: glaive_throw_tennokai_unmodelled
+- reason: glaive_throw_animosity_unmodelled
+- On a throw the innate Toxin never combines with modded elements (wiki); here it combines as on a swing.
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  trigger: melee
+  shot_type: projectile
+  projectile_speed_mps: 35.0
+  fire_rate: 1
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.19
+  crit_multiplier: 2.1
+  status_chance: 0.33
+  punch_through_m: 1
+  range_m: 26
+  damage:
+    impact: 33
+    puncture: 39
+    slash: 52
+    toxin: 77
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    damage:
+      toxin: 666
+    radius_m: 4.8
+    blast_kind: in_flight
+    crit_chance: 0.19
+    crit_multiplier: 2.1
+    status_chance: 0.3
+    falloff_start_m: 0.0
+    falloff_reduction: 0
+    forced_procs:
+    - impact
+    - toxin
+    takes_multishot: false
+  thrown_bounce:
+    bounces: 4
+    explosion:
+      damage:
+        toxin: 333
+      radius_m: 4.8
+      crit_chance: 0.19
+      crit_multiplier: 2.1
+      status_chance: 0.3
+      falloff_start_m: 0.0
+      falloff_reduction: 0.3
+      takes_multishot: false
+  combo_script:
+  - multiplier: 1.0
+    delay_seconds: 1.0
+    combo_points: 1
+    combo_points_base: 1
+  throw_charge_seconds: 1.2
+  forced_procs: []
+source:
+  url: https://wiki.warframe.com/w/Cerata
+
+# see notes: melee_calibration

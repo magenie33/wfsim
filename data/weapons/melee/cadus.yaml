@@ -1,0 +1,64 @@
+# see notes: melee_shared_package_actions
+id: cadus
+name: Cadus
+slot: melee
+weapon_type: melee
+class: staff
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: cadus
+mod_pools: [melee, staff]
+mastery_rank: 4
+max_rank: 30
+
+accuracy: ~
+disposition: 1.2
+polarities: [vazarin]
+stance_polarity: unairu
+introduced: "Update 30.5"
+internal_name: /Lotus/Weapons/Tenno/Melee/Staff/SingleStaff
+weakness_bonus: 0.0
+traits: [tenno]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.15
+  crit_multiplier: 2.0
+  status_chance: 0.25
+  punch_through_m: 0.0
+  range_m: 2.8
+  follow_through: 0.5
+  heavy:
+    multiplier: 6.5385
+    windup_seconds: 0.60000002
+  damage:
+    impact: 70
+    electricity: 60
+  slam:
+    damage:
+      impact: 130
+    radius_m: 6.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script: []
+source:
+  url: https://wiki.warframe.com/w/Cadus
+
+# see notes: melee_calibration

@@ -1,0 +1,503 @@
+# WEAPON RANGE, TRANSCRIBED FROM THE WIKI, ONE PAGE AT A TIME.
+#
+# Read by nothing — this is the WORKSHEET. The authority is each weapon's own
+# yaml; this file records what the page said, so the next person does not have
+# to re-read 190 pages to know what has been checked and what has not.
+#
+# WHY THERE IS NO SHORTCUT. The obvious one is a class rule, and
+# it survives five samples and then dies:
+#
+#   Braton      rifle    Hit-Scan    300.0 m
+#   Boar Prime  shotgun  Hit-Scan    300.0 m
+#   Lex         pistol   Hit-Scan    300.0 m
+#   Rubico      sniper   Hit-Scan   1000.0 m
+#   Vectis      sniper   Hit-Scan   1000.0 m
+#   Dread       bow      Projectile  NO RANGE ROW  (Projectile Speed 85 m/s)
+#   Kuva Bramma launcher Projectile  NO RANGE ROW  (Projectile Speed 50 m/s)
+#   Grattler    archgun  Projectile  225.0 m       <- breaks it
+#
+# The Grattler is a PROJECTILE with a range row while two other projectiles have
+# none, so "projectile means no range" is false and there is nothing left to
+# generalise from. Every entry is its own lookup.
+#
+# AND "RANGE" MEANS TWO THINGS — see docs/DATA_SOURCES.md. Under a continuous or
+# ordinary attack it is the reach; under an AoE attack it is the blast radius.
+# Read which block it is in, every time.
+#
+# ARCH-GUNS HAVE TWO COLUMNS and the ATMOSPHERE one is ours (the arena is on the
+# ground). It has bitten three times now: Larkspur 40 not 160, Cortege 28 not
+# 380, Grattler 225 with the Archwing column carrying no row at all.
+#
+# `range: null` means THE PAGE STATES NONE — a fact, not a gap. `infinite` is a
+# claim the wiki has to make before we write it.
+#
+# FINISHED 2026-08-19: all 224 roster entries have had their page opened. 123
+# carry a range; 101 pages state none. `every_entry_has_had_its_range_page_opened`
+# reads this file and nothing else does, so a weapon added tomorrow fails until
+# somebody opens its page — which is a stronger guarantee than the shrinking
+# count it replaced, because a count cannot tell "the page says none" from
+# "nobody looked".
+#
+# Beast claw entries record their unresolved contact geometry instead
+# of claiming a weapon reach; their simulations assume attacks connect.
+#
+# WHAT THE PAGES ACTUALLY SAID, once all of them had been read:
+#
+#   300 m   x75   the ordinary reach — rifles, pistols, shotguns, most Arch-Guns
+#  1000 m   x11   every sniper, without exception
+#    80 m   x3    the Ballistica family's Incarnon
+#    16-70 m      the beams, and the forms that trade reach for something else
+#
+# …and 23 figures that LOOK like ranges and are AoE radii, plus two Damage
+# Falloff rows (Komorex, Sporothrix) and one Punch Through (Mandonel) that read
+# the same way. More than a fifth of the pages carry at least one number that a
+# blind transcription would have taken for a reach.
+
+
+
+checked:
+  # Beast claw contact geometry is unresolved; these attacks assume contact.
+  adarza_claws: { range: null, type: melee, note: "contact geometry is unmodelled; attacks assume contact" }
+  chesa_claws: { range: null, type: melee, note: "contact geometry is unmodelled; attacks assume contact" }
+  crescent_claws: { range: null, type: melee, note: "contact geometry is unmodelled; attacks assume contact" }
+  helminth_claws: { range: null, type: melee, note: "contact geometry is unmodelled; attacks assume contact" }
+  huras_claws: { range: null, type: melee, note: "contact geometry is unmodelled; attacks assume contact" }
+  medjay_claws: { range: null, type: melee, note: "contact geometry is unmodelled; attacks assume contact" }
+  panzer_claws: { range: null, type: melee, note: "contact geometry is unmodelled; attacks assume contact" }
+  pharaoh_claws: { range: null, type: melee, note: "contact geometry is unmodelled; attacks assume contact" }
+  raksa_claws: { range: null, type: melee, note: "contact geometry is unmodelled; attacks assume contact" }
+  sahasa_claws: { range: null, type: melee, note: "contact geometry is unmodelled; attacks assume contact" }
+  sly_claws: { range: null, type: melee, note: "contact geometry is unmodelled; attacks assume contact" }
+  smeeta_claws: { range: null, type: melee, note: "contact geometry is unmodelled; attacks assume contact" }
+  sunika_claws: { range: null, type: melee, note: "contact geometry is unmodelled; attacks assume contact" }
+  vasca_claws: { range: null, type: melee, note: "contact geometry is unmodelled; attacks assume contact" }
+  venari_claws: { range: null, type: melee, note: "contact geometry is unmodelled; attacks assume contact" }
+  venari_prime_claws: { range: null, type: melee, note: "contact geometry is unmodelled; attacks assume contact" }
+  vizier_claws: { range: null, type: melee, note: "contact geometry is unmodelled; attacks assume contact" }
+  argo_and_vel_heavy: { range: null, type: projectile, note: 'the heavy glaive page states no maximum flight range; the explosion radius is not a flight range' }
+  edun_heavy: { range: null, type: projectile, note: 'the thrown polearm page states no maximum flight range; the 5 m explosion radius is not a flight range' }
+  acceltra:                    { range: null, type: projectile, note: 'the direct-hit block states no Range; Projectile at 70 m/s. Its 4.0 m is the explosion RADIUS, not a reach' }
+  acceltra_prime:              { range: null, type: projectile, note: 'the direct-hit block states no Range; Projectile at 70 m/s. Its 5.0 m is the explosion RADIUS, not a reach' }
+  acrid:                       { range: null, type: projectile, note: 'the Normal Attack block states no Range; Projectile at 65 m/s' }
+  aegrit:                      { range: null, type: projectile, note: 'the direct-hit block states no Range; Projectile at 30 m/s. Its 9.0 m is the explosion RADIUS, not a reach' }
+  aeolak:                      { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 100 m/s' }
+  aeolak_alt:                  { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 7.0 m is the explosion RADIUS, not a reach; Projectile at 60 m/s' }
+  afentis:                     { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 3.0 m is the explosion RADIUS, not a reach; Projectile at 90 m/s' }
+  afentis_prime:               { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 5.5 m is the explosion RADIUS, not a reach; Projectile at 90 m/s' }
+  afentis_prime_throw:         { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 90 m/s' }
+  afentis_throw:               { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 90 m/s' }
+  akarius:                     { range: null, type: read, note: 'the Rocket IMPACT block states no Range; the 7.2 m belongs to the Rocket Detonation and is a radius' }
+  akarius_prime:               { range: null, type: projectile, note: 'the Rocket IMPACT block states no Range; the 7.8 m is the Rocket Detonation radius. Projectile' }
+  akbolto:                     { range: null, type: projectile, note: 'the Normal Attack block states no Range; Projectile at 75 m/s' }
+  akbolto_prime:               { range: null, type: projectile, note: 'the Normal Attack block states no Range; Projectile at 100 m/s' }
+  alternox:                    { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 60 m/s' }
+  alternox_alt:                { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 6.0 m is the explosion RADIUS, not a reach; Projectile at 60 m/s' }
+  alternox_prime:              { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 60 m/s' }
+  alternox_prime_alt:          { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 6.0 m is the explosion RADIUS, not a reach; Projectile at 60 m/s' }
+  angstrum:                    { range: null, type: read, note: 'impact block: no Range. Its 3.6 m sits under an AoE block and is a radius' }
+  angstrum_incarnon:           { range: null, type: read, note: 'Incarnon Form: no Range row; Projectile' }
+  arbucep:                     { range: null, type: projectile, note: 'ATMOSPHERE column states no Range row. Projectile' }
+  astilla:                     { range: null, type: projectile, note: 'the direct-hit block states no Range; Projectile at 120 m/s. Its 2.4 m is the explosion RADIUS, not a reach' }
+  astilla_prime:               { range: null, type: projectile, note: 'the direct-hit block states no Range; Projectile at 120 m/s. Its 2.4 m is the explosion RADIUS, not a reach' }
+  atomos_incarnon:             { range: null, type: read, note: 'Incarnon Form: no Range row; its 7.9 m sits under the Incarnon Radial Attack (AoE) and is a radius' }
+  attica:                      { range: null, type: projectile, note: 'the Normal Attack block states no Range; Projectile at 90 m/s' }
+  ballistica:                  { range: null, type: read, note: 'burst and charged blocks both state no Range; Projectile' }
+  ballistica_incarnon:         { range: 80.0, type: read, note: 'wiki, Incarnon Form: "Range: 80.0 m", Projectile' }
+  ballistica_prime:            { range: null, type: projectile, note: 'no Range row; Projectile' }
+  ballistica_prime_incarnon:   { range: 80.0, type: read, note: 'wiki, Incarnon Form: "Range: 80.0 m", Projectile' }
+  ballistica_prime_uncharged:  { range: null, type: read, note: 'the Normal Shot block states no Range; Projectile at 70 m/s' }
+  basmu:                       { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 1.7 m is the explosion RADIUS, not a reach; Projectile at 120 m/s' }
+  basmu_beam:                  { range: null, type: read, note: 'this form’s own attack block states no Range' }
+  battacor:                    { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 120 m/s' }
+  boar:                        { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  boar_prime:                  { range: 300.0,  type: hit-scan,   note: 'Range: 300.0 m' }
+  bolto:                       { range: null, type: projectile, note: 'the Normal Attack block states no Range; Projectile at 75 m/s' }
+  boltor:                      { range: null, type: read, note: 'no Range row on either the normal attack or the Incarnon form; Projectile' }
+  boltor_incarnon:             { range: null, type: read, note: 'Incarnon Form: no Range row; Projectile' }
+  boltor_prime:                { range: null, type: read, note: 'no Range row; Projectile' }
+  boltor_prime_incarnon:       { range: null, type: read, note: 'Incarnon Form: no Range row; Projectile' }
+  braton:                      { range: 300.0,  type: hit-scan,   note: 'Range: 300.0 m' }
+  braton_incarnon:             { range: 300.0, type: read, note: 'wiki, Incarnon Form: "Range: 300.0 m", Hit-Scan. The 3.0 m on the Incarnon AoE sub-block is a RADIUS' }
+  braton_prime:                { range: 300.0, type: hit-scan, note: 'Range: 300.0 m' }
+  braton_prime_incarnon:       { range: 300.0, type: read, note: 'wiki, Incarnon Form: "Range: 300.0 m", Hit-Scan (the 3.0 m AoE sub-block is a RADIUS)' }
+  braton_vandal:               { range: 300.0, type: hit-scan, note: 'Range: 300.0 m' }
+  braton_vandal_incarnon:      { range: 300.0, type: read, note: 'wiki, Incarnon Form: "Range: 300.0 m", Hit-Scan (the 3.0 m AoE sub-block is a RADIUS)' }
+  bronco:                      { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  bronco_incarnon:             { range: 300.0, type: read, note: 'wiki, Incarnon Form: "Range: 300.0 m", Hit-Scan' }
+  bronco_prime:                { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  bronco_prime_incarnon:       { range: 300.0, type: read, note: 'wiki, Incarnon Form: "Range: 300.0 m", Hit-Scan' }
+  burst_laser:                 { range: null, type: read, note: 'no Range row; Projectile' }
+  burst_laser_prime:           { range: null, type: read, note: 'no Range row; Projectile' }
+  burston:                     { range: 300.0, type: hit-scan, note: 'Range: 300.0 m' }
+  burston_incarnon:            { range: 300.0, type: read, note: 'wiki, Incarnon Form: "Range: 300.0 m", Hit-Scan (its 2.0 m Radial Attack is a RADIUS)' }
+  burston_prime:               { range: 300.0, type: hit-scan, note: 'Range: 300.0 m' }
+  burston_prime_incarnon:      { range: 300.0, type: read, note: 'wiki, Incarnon Form: "Range: 300.0 m", Hit-Scan (its 2.0 m Radial Attack is a RADIUS)' }
+  buzlok:                      { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 80 m/s' }
+  buzlok_beacon:               { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 200 m/s' }
+  cantare:                     { range: null, type: projectile, note: 'the Blade Throw block states no Range; Projectile at 70 m/s' }
+  carmine_penta:               { range: null, type: projectile, note: 'the direct-hit block states no Range; Projectile at 20 m/s. Its 4.0 m is the explosion RADIUS, not a reach' }
+  cedo_alt:                    { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 6.0 m is the explosion RADIUS, not a reach; Projectile at 60 m/s' }
+  cedo_prime_alt:              { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 6.0 m is the explosion RADIUS, not a reach; Projectile at 75 m/s' }
+  nunchasa:                    { range: null, type: projectile, note: 'no Range row; Projectile at 70 m/s' }
+  nunchasa_alt:                { range: null, type: projectile, note: 'no Range row; Projectile at 85 m/s' }
+  cernos:                      { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 90 m/s — the bows state none' }
+  cernos_prime:                { range: null, type: read, note: 'neither the uncharged nor the charged block states a Range; Projectile' }
+  cernos_prime_uncharged:      { range: null, type: read, note: 'no Range row; Projectile' }
+  cernos_uncharged:            { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 70 m/s — the bows state none' }
+  cestra:                      { range: null, type: read, note: 'no Range row; Projectile' }
+  cestra_incarnon:             { range: null, type: read, note: 'Incarnon Form: no Range row; Projectile' }
+  cinta:                       { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 80 m/s' }
+  cinta_charged:               { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 120 m/s' }
+  coda_sporothrix:             { range: null, type: read, note: 'no Range row; Projectile' }
+  corinth_airburst:            { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 9.4 m is the explosion RADIUS, not a reach; Projectile at 80 m/s' }
+  corinth_prime_airburst:      { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 9.8 m is the explosion RADIUS, not a reach; Projectile at 50 m/s' }
+  cortege:                     { range: 28.0,  type: continuous, note: 'ATMOSPHERE: "28 meters in Atmospheric Mode" (Archwing 380)' }
+  cortege_alt:                 { range: null, type: read, note: 'the grenade impact block states no Range; the 4.0 m is its Radial Attack''s radius. The BEAM form is 28 m and states its own' }
+  corvas:                      { range: 300.0, type: read, note: 'wiki, ATMOSPHERE column: "Range: 300.0 m", Hit-Scan on BOTH the uncharged and charged blocks (re-read to be sure, because its Prime is a Projectile at 60/70 m — the two really do differ)' }
+  corvas_prime:                { range: 60.0, type: read, note: 'wiki, ATMOSPHERE column: uncharged "Range: 60.0 m", charged 70.0 m, both Projectile. The UNCHARGED figure is taken because that is the attack this entry models' }
+  cryotra:                     { range: null, type: read, note: 'Direct Hit states no Range; the 1.5 m sits under the Cold Field (DoT) block and is that field''s radius' }
+  cyanex:                      { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 0.7 m is the explosion RADIUS, not a reach; Projectile at 24 m/s' }
+  cyanex_burst:                { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 60 m/s' }
+  cyngas:                      { range: 300.0, type: read, note: 'wiki, ATMOSPHERE column: "Range: 300.0 m", Hit-Scan' }
+  daikyu:                      { range: null, type: projectile, note: 'the Charged Shot block states no Range; Projectile at 140 m/s — the bows state none' }
+  daikyu_prime:                { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 180 m/s — the bows state none' }
+  daikyu_prime_quick:          { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 140 m/s — the bows state none' }
+  deconstructor:               { range: null, type: read, note: 'no Range row; Projectile' }
+  deconstructor_prime:         { range: null, type: read, note: 'no Range row; Projectile at 40 m/s' }
+  dera:                        { range: null, type: read, note: 'no Range row; Projectile' }
+  dera_incarnon:               { range: 300.0, type: read, note: 'wiki, Incarnon Form: "Range: 300.0 m", Hit-Scan (the base Dera is a Projectile with no Range row — the form changes both)' }
+  dera_vandal:                 { range: null, type: read, note: 'no Range row; Projectile' }
+  dera_vandal_incarnon:        { range: 300.0, type: read, note: 'wiki, Incarnon Form: "Range: 300.0 m", Hit-Scan' }
+  despair:                     { range: null, type: read, note: 'no Range row; Projectile' }
+  despair_incarnon:            { range: null, type: read, note: 'Incarnon Form: no Range row; its 4.0 m is an AoE sub-block radius' }
+  deth_machine_rifle:          { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  deth_machine_rifle_prime:    { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  dex_sybaris:                 { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  dex_sybaris_incarnon:        { range: 300.0, type: read, note: 'wiki, Incarnon Form: "Range: 300.0 m", Hit-Scan' }
+  drakgoon:                    { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 160 m/s — the bows state none' }
+  drakgoon_uncharged:          { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 100 m/s — the bows state none' }
+  dread:                       { range: null,   type: projectile, note: 'no Range row; Projectile Speed 85 m/s' }
+  dread_incarnon:              { range: null, type: read, note: 'Incarnon Form: no Range row; Projectile' }
+  dread_uncharged:             { range: null, type: read, note: 'no Range row; Projectile' }
+  dual_cestra:                 { range: null, type: projectile, note: 'the Normal Attack block states no Range; Projectile at 100 m/s' }
+  dual_decurion:               { range: 300.0, type: read, note: 'wiki, ATMOSPHERE column: "Range: 300.0 m", Hit-Scan' }
+  efv_5_jupiter:               { range: null, type: read, note: 'this form’s own attack block states no Range row — Hit-Scan, and the page gives none' }
+  efv_5_jupiter_buckshot:      { range: null, type: read, note: 'this form’s own attack block states no Range row — Hit-Scan, and the page gives none' }
+  efv_8_mars:                  { range: null, type: read, note: 'this form’s own attack block states no Range' }
+  efv_8_mars_alt:              { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 3.0 m is the explosion RADIUS, not a reach; Projectile at 22 m/s' }
+  enkaus_alt:                  { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 8.0 m is the explosion RADIUS, not a reach; Projectile at 40 m/s' }
+  epitaph:                     { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 200 m/s' }
+  epitaph_prime:               { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 300 m/s' }
+  epitaph_prime_uncharged:     { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 10.0 m is the explosion RADIUS, not a reach; Projectile at 80 m/s' }
+  epitaph_uncharged:           { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 8.0 m is the explosion RADIUS, not a reach; Projectile at 50 m/s' }
+  euphona_prime:               { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 500 m/s' }
+  evensong:                    { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 4.0 m is the explosion RADIUS, not a reach; Projectile at 100 m/s' }
+  evensong_quick:              { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 85 m/s' }
+  exergis:                     { range: null, type: projectile, note: 'the Normal Attack block states no Range; Projectile at 100 m/s' }
+  felarx:                      { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m" — a PROJECTILE with a range row, like the Grattler' }
+  felarx_incarnon:             { range: 56.0, type: read, note: 'wiki, Incarnon Form: "Range: 56.0 m", Projectile — a real reach, and NOT an AoE sub-block (checked, because the base Felarx is 300)' }
+  fluctus:                     { range: 54.0, type: read, note: 'wiki, ATMOSPHERE column: "Range: 54.0 m", Projectile' }
+  fulmin_prime_semi:           { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 120 m/s' }
+  fulmin_semi:                 { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 100 m/s' }
+  furis:                       { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan (the Incarnon form is 16 m and is its own entry)' }
+  furis_incarnon:              { range: 16.0,  type: continuous, note: 'Incarnon Form Range: 16.0 m' }
+  fusilai:                     { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 50 m/s' }
+  fusilai_fan:                 { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 50 m/s' }
+  gammacor:                    { range: 25.0,  type: continuous, note: 'Range: 25.0 m' }
+  gammacor_incarnon:           { range: null, type: read, note: 'Incarnon Form: no Range row; the 5.0 m is the Incarnon Radial Attack''s radius' }
+  gorgon:                      { range: 300.0, type: read, note: 'wiki, Fully Spooled: "Range: 300.0 m", Hit-Scan' }
+  gorgon_incarnon:             { range: null, type: read, note: 'Incarnon Form: no Range row; its 5.0 m is an AoE sub-block radius' }
+  gorgon_wraith:               { range: 300.0, type: read, note: 'wiki, Fully Spooled: "Range: 300.0 m", Hit-Scan' }
+  gorgon_wraith_incarnon:      { range: null, type: read, note: 'Incarnon Form: no Range row; its 5.0 m is an AoE sub-block radius' }
+  gotva_prime:                 { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  grattler:                    { range: 225.0,  type: projectile, note: 'ATMOSPHERE column; the Archwing column has no Range row' }
+  grimoire:                    { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 1.0 m is the explosion RADIUS, not a reach; Projectile at 40 m/s' }
+  harpak:                      { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 80 m/s' }
+  helstrum:                    { range: null, type: read, note: 'the normal attack states no Range; the 3.0 m is the explosion''s radius' }
+  higasa:                      { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 100 m/s — the bows state none' }
+  higasa_charged:              { range: null, type: read, note: 'this form’s own attack block states no Range row — Hit-Scan, and the page gives none' }
+  hikou:                       { range: null, type: projectile, note: 'the Normal Attack block states no Range; Projectile at 70 m/s' }
+  hikou_prime:                 { range: null, type: projectile, note: 'the Normal Attack block states no Range; Projectile at 70 m/s' }
+  hind_semi:                   { range: null, type: read, note: 'this form’s own attack block states no Range row — Hit-Scan, and the page gives none' }
+  hystrix:                     { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 80 m/s' }
+  hystrix_prime:               { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 80 m/s' }
+  hystrix_electric:            { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 80 m/s' }
+  hystrix_fire:                { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 80 m/s' }
+  hystrix_ice:                 { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 80 m/s' }
+  hystrix_prime_electric:      { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 80 m/s' }
+  hystrix_prime_fire:          { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 80 m/s' }
+  hystrix_prime_ice:           { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 80 m/s' }
+  imperator:                   { range: 300.0, type: read, note: 'wiki, ATMOSPHERE column: "Range: 300.0 m", Hit-Scan' }
+  imperator_vandal:            { range: 300.0, type: read, note: 'wiki, ATMOSPHERE column: "Range: 300.0 m", Hit-Scan' }
+  javlok:                      { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 2.4 m is the explosion RADIUS, not a reach; Projectile at 150 m/s' }
+  javlok_throw:                { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 6.0 m is the explosion RADIUS, not a reach; Projectile at 90 m/s' }
+  karak_wraith:                { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  komorex:                     { range: null, type: read, note: 'no row LABELLED Range; the 400/600 m figures are its Damage Falloff row, which is a ramp and already modelled. Re-read once because the first answer quoted the falloff row as the range' }
+  kompressa:                   { range: null, type: projectile, note: 'the direct-hit block states no Range; Projectile at 40 m/s. Its 2.4 m is the explosion RADIUS, not a reach' }
+  kompressa_prime:             { range: null, type: projectile, note: 'the direct-hit block states no Range; Projectile at 40 m/s. Its 2.8 m is the explosion RADIUS, not a reach' }
+  kulstar:                     { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 3.9 m is the explosion RADIUS, not a reach; Projectile at 100 m/s' }
+  kunai:                       { range: null, type: read, note: 'no Range row; Projectile' }
+  kunai_incarnon:              { range: null, type: read, note: 'Incarnon Form: no Range row; Projectile' }
+  kuva_ayanga:                 { range: null, type: read, note: 'grenade IMPACT block states no Range; the 6.0 m is the explosion''s radius' }
+  kuva_bramma:                 { range: null, type: read, note: "the Charged Shot block states no Range; the 8.3 m is the explosion radius" }
+  kuva_chakkhurr:              { range: null, type: read, note: "the Normal Attack block states no Range; the 2.9 m is the explosion radius" }
+  kuva_drakgoon:               { range: null, type: read, note: "neither the tapped nor the charged block states a Range; Projectile" }
+  kuva_drakgoon_uncharged:     { range: null, type: read, note: "see kuva_drakgoon — the same page, no Range on either block" }
+  kuva_grattler:               { range: 225.0, type: projectile, note: 'wiki, ATMOSPHERE column: "Range: 225.0 m", Projectile' }
+  kuva_ogris:                  { range: null, type: read, note: "the Rocket Impact block states no Range; the 7.9 m is the explosion radius" }
+  kuva_seer:                   { range: null, type: read, note: "the Projectile Impact block states no Range; the 2.3 m is the explosion radius" }
+  kuva_tonkor:                 { range: null, type: read, note: "the Grenade Impact block states no Range; the 7 m is the explosion radius" }
+  kuva_zarr:                   { range: null, type: read, note: "the Cannon Mode Projectile block states no Range; the 7 m is the explosion radius" }
+  kuva_zarr_barrage:           { range: null, type: read, note: "the Barrage Mode block states no Range either" }
+  laetum:                      { range: null, type: projectile, note: 'no Range row; Projectile' }
+  laetum_incarnon:             { range: null, type: read, note: 'Incarnon Form: no Range row; the 2.0 m is the Auto Radial Attack''s radius' }
+  lanka:                       { range: null, type: read, note: 'neither the partial nor the full charge states a Range; Projectile' }
+  lanka_uncharged:             { range: null, type: read, note: 'no Range row; Projectile' }
+  larkspur:                    { range: 40.0,  type: continuous, note: 'ATMOSPHERE column (Archwing 160)' }
+  larkspur_charged:            { range: 100.0, type: read, note: 'wiki, ATMOSPHERE column, Alt-Fire Projectile Impact: "Range: 100.0 m", Projectile (its 9.6 m explosion is a RADIUS). The BEAM is 40 m — a form states its own' }
+  larkspur_prime_charged:      { range: 100.0, type: read, note: 'wiki, ATMOSPHERE column, Alt-Fire: "Range: 100.0 m", Projectile' }
+  laser_rifle:                 { range: null, type: read, note: 'no Range row; Projectile at 40 m/s' }
+  lato:                        { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  lato_incarnon:               { range: 300.0, type: read, note: 'wiki, Incarnon Form: "Range: 300.0 m", Hit-Scan' }
+  lato_prime:                  { range: 300.0, type: hit-scan, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  lato_prime_incarnon:         { range: 300.0, type: read, note: 'wiki, Incarnon Form: "Range: 300.0 m", Hit-Scan' }
+  lato_vandal:                 { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  lato_vandal_incarnon:        { range: 300.0, type: read, note: 'wiki, Incarnon Form: "Range: 300.0 m", Hit-Scan' }
+  latron:                      { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  latron_incarnon:             { range: null, type: read, note: 'Incarnon Form: no Range row; its 4.0 m is an AoE sub-block radius' }
+  latron_prime:                { range: 300.0, type: hit-scan, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  latron_prime_incarnon:       { range: null, type: read, note: 'Incarnon Form: no Range row; its 4.0 m is an AoE sub-block radius' }
+  latron_wraith:               { range: 300.0, type: hit-scan, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  latron_wraith_incarnon:      { range: null, type: read, note: 'Incarnon Form: no Range row; its 4.0 m is an AoE sub-block radius' }
+  lenz:                        { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 7.2 m is the explosion RADIUS, not a reach; Projectile at 60 m/s' }
+  lex:                         { range: 300.0,  type: hit-scan,   note: 'Range: 300.0 m' }
+  lex_incarnon:                { range: 28.0, type: read, note: 'wiki, Incarnon Form: "Range: 28 meters (affected by Projectile Speed)", Projectile' }
+  lex_prime:                   { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  lex_prime_incarnon:          { range: 28.0, type: read, note: 'wiki, Incarnon Form: "Range: 28.0 m", Projectile — the form trades reach for what it gains' }
+  mandonel:                    { range: null, type: read, note: 'no Range row on either block; its 2.4 m is PUNCH THROUGH, which is a third thing again' }
+  mandonel_uncharged:          { range: null, type: read, note: 'neither Mandonel block states a Range; its 2.4 m is punch through' }
+  mausolon:                    { range: 300.0, type: read, note: 'wiki, ATMOSPHERE column, Auto block: "Range: 300.0 m", Hit-Scan (its 1.8 m Auto Radial Attack is a RADIUS)' }
+  miter:                       { range: null, type: read, note: 'no Range on any of the three shot blocks; the 3.0 m is the Incarnon Radial Attack''s radius' }
+  miter_incarnon:              { range: null, type: read, note: 'Incarnon Form: no Range row; its 3.0 m is the Radial Attack''s radius' }
+  mk1_braton:                  { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  mk1_braton_incarnon:         { range: 300.0, type: read, note: 'wiki, Incarnon Form: "Range: 300.0 m", Hit-Scan (its 3.0 m AoE sub-block is a RADIUS)' }
+  mk1_furis:                   { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan (the Incarnon form is 16 m and is its own entry)' }
+  mk1_furis_incarnon:          { range: 16.0,  type: continuous, note: 'Incarnon Form Range: 16.0 m' }
+  mk1_kunai:                   { range: null, type: read, note: 'no Range row; Projectile at 70 m/s' }
+  mk1_kunai_incarnon:          { range: null, type: read, note: 'Incarnon Form: no Range row; Projectile' }
+  mk1_paris:                   { range: null, type: read, note: 'no Range row on any block; Projectile' }
+  mk1_paris_incarnon:          { range: null, type: read, note: 'Incarnon Form charged shot: no Range row; Projectile' }
+  mk1_paris_uncharged:         { range: null, type: read, note: 'no Range row; Projectile' }
+  mk1_strun:                   { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  mk1_strun_incarnon:          { range: null, type: read, note: 'Incarnon Form: no Range row; its 4.0 m is an AoE sub-block radius' }
+  morgha:                      { range: null, type: read, note: 'the charged shot states no Range; its 3.0 m and 12.0 m are both AoE sub-block radii' }
+  morgha_alt:                  { range: null, type: read, note: 'the charged shot states no Range; 3.0 and 12.0 m are AoE radii' }
+  multron:                     { range: null, type: read, note: 'the Projectile Impact block states no Range; the 3.5 m is the Radial Attack''s radius' }
+  mutalist_cernos:             { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 85 m/s' }
+  mutalist_cernos_uncharged:   { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 70 m/s' }
+  mutalist_quanta:             { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 100 m/s' }
+  nagantaka:                   { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 100 m/s' }
+  nagantaka_burst:             { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 100 m/s' }
+  nagantaka_prime:             { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 100 m/s' }
+  nagantaka_prime_burst:       { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 100 m/s' }
+  nataruk:                     { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 140 m/s' }
+  nataruk_perfect:             { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 70 m/s' }
+  ocucor:                      { range: 20.0,  type: continuous, note: 'Normal Attack Range: 20.0 m (the tendrils are a separate 20 m about a separate thing)' }
+  ogris:                       { range: null, type: projectile, note: 'the direct-hit block states no Range; Projectile at 60 m/s. Its 7.1 m is the explosion RADIUS, not a reach' }
+  onos:                        { range: null, type: read, note: 'no Range row on the normal attack; Projectile' }
+  onos_incarnon:               { range: null,  type: continuous, note: 'the Incarnon beam lists NO Range; the 3.0 m is its Charge Radial blast radius' }
+  pandero_prime_alt:           { range: null, type: read, note: 'this form’s own attack block states no Range row — Hit-Scan, and the page gives none' }
+  panthera:                    { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 60 m/s' }
+  panthera_prime:              { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 1.6 m is the explosion RADIUS, not a reach; Projectile at 80 m/s' }
+  paracyst:                    { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 100 m/s' }
+  paris:                       { range: null, type: read, note: 'neither the uncharged nor the charged block states a Range; Projectile' }
+  paris_incarnon:              { range: null, type: read, note: 'Incarnon Form charged shot: no Range row; Projectile' }
+  paris_prime:                 { range: null, type: read, note: 'no Range row; Projectile' }
+  paris_prime_incarnon:        { range: null, type: read, note: 'Incarnon Form charged shot: no Range row; Projectile' }
+  paris_prime_uncharged:       { range: null, type: read, note: 'no Range row; Projectile' }
+  paris_uncharged:             { range: null, type: read, note: 'no Range row; Projectile' }
+  penta:                       { range: null, type: projectile, note: 'the direct-hit block states no Range; Projectile at 20 m/s. Its 4.0 m is the explosion RADIUS, not a reach' }
+  perigale:                    { range: 1000.0, type: read, note: 'wiki: "Range: 1000.0 m", Hit-Scan' }
+  perigale_prime:              { range: 1000.0, type: read, note: 'wiki: "Range: 1000.0 m", Hit-Scan' }
+  phaedra:                     { range: 300.0, type: read, note: 'wiki, ATMOSPHERE column: "Range: 300.0 m", Hit-Scan' }
+  phantasma:                   { range: 20.0,  type: continuous, note: '"Limited range of 20 meters"; No Damage Falloff' }
+  phantasma_charged:           { range: null, type: read, note: 'the charged shot states no Range; its 4.8 m is the plasma bomb''s falloff end, a radius' }
+  phantasma_prime:             { range: 25.0,  type: continuous, note: 'Range: 25.0 m' }
+  phantasma_prime_charged:     { range: null, type: read, note: 'the charged shot states no Range; its 4.8 m is the plasma bomb''s radius' }
+  phenmor:                     { range: null, type: projectile, note: 'the page states NO Range row on either the normal attack or the Incarnon form; both are Projectile' }
+  phenmor_incarnon:            { range: null, type: read, note: 'Incarnon Form: no Range row, and no AoE sub-block either; Projectile' }
+  prime_laser_rifle:           { range: null, type: read, note: 'no Range row; Projectile' }
+  prisma_angstrum:             { range: null, type: read, note: 'the Single Rocket IMPACT block states no Range; the explosion block''s figure is a radius' }
+  prisma_angstrum_incarnon:    { range: null, type: read, note: 'Incarnon Form: no Range row; Projectile (the family''s figures are explosion radii)' }
+  prisma_burst_laser:          { range: null, type: read, note: 'no Range row; Projectile' }
+  prisma_dual_decurions:       { range: 300.0, type: read, note: 'wiki, ATMOSPHERE column: "Range: 300.0 m", Hit-Scan' }
+  prisma_gorgon:               { range: 300.0, type: read, note: 'wiki, Fully Spooled: "Range: 300.0 m", Hit-Scan' }
+  prisma_gorgon_incarnon:      { range: null, type: read, note: 'Incarnon Form: no Range row; its 5.0 m is an AoE sub-block radius' }
+  prisma_grinlok:              { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  prisma_lenz:                 { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 7.2 m is the explosion RADIUS, not a reach; Projectile at 80 m/s' }
+  prisma_twin_gremlins:        { range: null, type: projectile, note: 'the Normal Attack block states no Range; Projectile at 90 m/s' }
+  proboscis_cernos:            { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 7.0 m is the explosion RADIUS, not a reach; Projectile at 45 m/s' }
+  purgator_1:                  { range: null, type: projectile, note: 'the Normal Attack block states no Range; Projectile at 200 m/s. Its 1.1 m is PUNCH THROUGH, which reads like a reach and is not one' }
+  quellor_alt:                 { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 200 m/s' }
+  rakta_ballistica:            { range: null, type: read, note: 'neither the burst nor the charged block states a Range; Projectile' }
+  rakta_ballistica_incarnon:   { range: 80.0, type: read, note: 'wiki, Incarnon Form: "Range: 80.0 m", Projectile — the whole Ballistica family agrees on 80' }
+  rakta_cernos:                { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 100 m/s — the bows state none' }
+  rakta_cernos_uncharged:      { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 70 m/s — the bows state none' }
+  rauta:                       { range: null, type: read, note: 'Hit-Scan and the page states NO Range row — unusual for a hit-scan shotgun, and read rather than assumed' }
+  riot_848:                    { range: null, type: projectile, note: 'the Normal Attack block states no Range; Projectile at 120 m/s. Its 1.5 m belongs to the RELOAD explosion, which is not an on-impact radial and is not carried here' }
+  rubico:                      { range: 1000.0, type: hit-scan,   note: 'Range: 1000.0 m; falloff 400-600 m to 50%' }
+  rubico_prime:                { range: 1000.0, type: read, note: 'wiki: "Range: 1000.0 m", Hit-Scan' }
+  scourge:                     { range: null, type: read, note: 'no Range on either the primary or the thrown impact; its 1.7 m and 7.0 m are explosion radii' }
+  scourge_prime:               { range: null, type: read, note: 'no Range on either the projectile impact or the spear throw; its 1.7 m and 7.0 m are explosion radii' }
+  scourge_prime_thrown:        { range: null, type: read, note: 'the spear throw states no Range; its 7.0 m is the explosion''s radius' }
+  scourge_thrown:              { range: null, type: read, note: 'the spear throw states no Range; its 7.0 m is the explosion''s radius' }
+  scyotid:                     { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 60 m/s' }
+  scyotid_snare:               { range: null, type: read, note: 'this form’s own attack block states no Range row — Hit-Scan, and the page gives none' }
+  secura_dual_cestra:          { range: null, type: projectile, note: 'the Normal Attack block states no Range; Projectile at 100 m/s' }
+  secura_penta:                { range: null, type: projectile, note: 'the direct-hit block states no Range; Projectile at 25 m/s. Its 6.0 m is the explosion RADIUS, not a reach' }
+  seer:                        { range: null, type: projectile, note: 'the Normal Attack block states no Range; Projectile at 200 m/s' }
+  sepulcrum:                   { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 1.6 m is the explosion RADIUS, not a reach; Projectile at 200 m/s' }
+  sepulcrum_lockon:            { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 3.0 m is the explosion RADIUS, not a reach; Projectile at 60 m/s' }
+  shedu:                       { range: null, type: read, note: 'no Range row; the 6.6 m is the Radial Attack''s radius' }
+  sicarus:                     { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  sicarus_incarnon:            { range: 300.0, type: read, note: 'wiki, Incarnon Form: "Range: 300.0 m", Hit-Scan' }
+  sicarus_prime:               { range: 300.0, type: hit-scan, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  sicarus_prime_incarnon:      { range: 300.0, type: read, note: 'wiki, Incarnon Form: "Range: 300.0 m", Hit-Scan' }
+  snipetron:                   { range: 1000.0, type: read, note: 'wiki: "Range: 1000.0 m", Hit-Scan' }
+  snipetron_vandal:            { range: 1000.0, type: read, note: 'wiki: "Range: 1000.0 m", Hit-Scan' }
+  soma:                        { range: 300.0, type: read, note: 'wiki, Fully Spooled: "Range: 300.0 m", Hit-Scan' }
+  soma_incarnon:               { range: 300.0, type: read, note: 'wiki, Incarnon Form: "Range: 300.0 m", Hit-Scan' }
+  soma_prime:                  { range: 300.0, type: read, note: 'wiki, Fully Spooled: "Range: 300.0 m", Hit-Scan' }
+  soma_prime_incarnon:         { range: 300.0, type: read, note: 'wiki, Incarnon Form: "Range: 300.0 m", Hit-Scan' }
+  spira:                       { range: null, type: projectile, note: 'the Normal Attack block states no Range; Projectile at 70 m/s' }
+  spira_prime:                 { range: null, type: projectile, note: 'the Normal Attack block states no Range; Projectile at 70 m/s' }
+  sporothrix:                  { range: null, type: read, note: 'no row LABELLED Range; the 400/600 m figures are its Damage Falloff row and the 1.7 m is its AoE radius. Re-read once, because the first answer quoted the falloff row as the range' }
+  stahlta:                     { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 120 m/s' }
+  stahlta_charged:             { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 7.2 m is the explosion RADIUS, not a reach; Projectile at 300 m/s' }
+  staticor:                    { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 9.6 m is the explosion RADIUS, not a reach; Projectile at 40 m/s' }
+  staticor_uncharged:          { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 2.4 m is the explosion RADIUS, not a reach; Projectile at 60 m/s' }
+  steflos_prime: { range: null, type: projectile, note: 'Normal Attack has lifetime-dependent range: 0.6 s plus hit extensions, explicitly unmodelled; 20 m/s' }
+  corufell_heavy: { range: null, type: projectile, note: 'Charged Projectile states falloff at 15-30 m, no hard range; 40 m/s' }
+  corufell_prime_heavy: { range: null, type: projectile, note: 'Charged Projectile states falloff at 15-30 m, no hard range; 40 m/s' }
+  steflos:                     { range: null, type: projectile, note: 'the Normal Attack block states no Range; Projectile at 20 m/s' }
+  stinger:                     { range: null, type: read, note: 'no Range row; Projectile at 65 m/s' }
+  strun:                       { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  strun_incarnon:              { range: null, type: read, note: 'Incarnon Form: no Range row; its 4.0 m is an AoE sub-block radius' }
+  strun_prime:                 { range: 300.0, type: hit-scan, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  strun_prime_incarnon:        { range: null, type: read, note: 'Incarnon Form: no Range row; its 4.0 m is an AoE sub-block radius (the family is uniform here)' }
+  strun_wraith:                { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  strun_wraith_incarnon:       { range: null, type: read, note: 'Incarnon Form: no Range row; its 4.0 m is an AoE sub-block radius' }
+  stug:                        { range: null, type: read, note: 'TRAP: its only Range row is 2.0 m under a block whose Projectile Type is AoE — that is the BLOB''S BLAST RADIUS, not the weapon''s reach. The reach is not stated' }
+  stug_incarnon:               { range: null, type: read, note: 'every block on this page is Projectile Type AoE, so every figure on it is a radius (2.0 / 0.3 / 1.5 m). No reach is stated for either form' }
+  supra:                       { range: null, type: projectile, note: 'the Fully Spooled block states no Range; Projectile at 100 m/s' }
+  supra_vandal:                { range: null, type: projectile, note: 'the Fully Spooled block states no Range; Projectile at 100 m/s' }
+  sweeper:                     { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  sweeper_prime:               { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  sybaris:                     { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  sybaris_incarnon:            { range: 300.0, type: read, note: 'wiki, Incarnon Form: "Range: 300.0 m", Hit-Scan' }
+  sybaris_prime:               { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  sybaris_prime_incarnon:      { range: 300.0, type: read, note: 'wiki, Incarnon Form: "Range: 300.0 m", Hit-Scan' }
+  synoid_gammacor:             { range: 40.0,  type: continuous, note: 'Range: 40.0 m' }
+  synoid_gammacor_incarnon:    { range: null, type: read, note: 'Incarnon Form: no Range row; the 5.0 m is the Incarnon Radial Attack''s radius' }
+  telos_akbolto:               { range: null, type: projectile, note: 'the Normal Attack block states no Range; Projectile at 75 m/s' }
+  telos_boltor:                { range: null, type: read, note: 'no Range row on either block; Projectile' }
+  telos_boltor_incarnon:       { range: null, type: read, note: 'Incarnon Form: no Range row; Projectile' }
+  tonkor:                      { range: null, type: projectile, note: 'the direct-hit block states no Range; Projectile at 40 m/s. Its 7.0 m is the explosion RADIUS, not a reach' }
+  torid:                       { range: null, type: projectile, note: 'no Range row on the grenade launch; Projectile Speed 40 m/s' }
+  trumna_grenade:              { range: null, type: read, note: 'this form’s own attack block states no Range; its 6.0 m is the explosion RADIUS, not a reach' }
+  trumna_prime_grenade:        { range: null, type: read, note: 'this form’s own attack block states no Range; its 6.0 m is the explosion RADIUS, not a reach' }
+  twin_gremlins:               { range: null, type: projectile, note: 'the Normal Attack block states no Range; Projectile at 90 m/s' }
+  vadarya_prime:               { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan (its 10 m chain radius is a separate mechanic, not the reach)' }
+  vasto:                       { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  vasto_incarnon:              { range: 300.0, type: read, note: 'wiki, Incarnon Form: "Range: 300.0 m", Hit-Scan' }
+  vasto_prime:                 { range: 300.0, type: hit-scan, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  vasto_prime_incarnon:        { range: 300.0, type: read, note: 'wiki, Incarnon Form: "Range: 300.0 m", Hit-Scan' }
+  vectis:                      { range: 1000.0, type: hit-scan,   note: 'Range: 1000.0 m' }
+  vectis_incarnon:             { range: null, type: read, note: 'Incarnon Form: the MAIN block has no Range; the 6.7 m belongs to Incarnon Form Headshot AoE and the 0.1 m to Incarnon Form Embed AoE, both radii. Re-read, because the first answer offered 6.7 m as the form''s reach' }
+  vectis_prime:                { range: 1000.0, type: read, note: 'wiki: "Range: 1000.0 m", Hit-Scan' }
+  vectis_prime_incarnon:       { range: null, type: read, note: 'Incarnon Form: the MAIN block has no Range; 6.7 m and 0.1 m are both AoE sub-block radii' }
+  velocitus:                   { range: null, type: read, note: 'neither the uncharged nor the charged block states a Range; Projectile' }
+  velocitus_uncharged:         { range: null, type: read, note: 'neither Velocitus block states a Range' }
+  vulcax:                      { range: null, type: read, note: 'no Range on the impact; the 5.0 m is the Radial Attack''s radius (and the page is a robotic companion weapon, not an Arch-Gun)' }
+  vulkar:                      { range: 1000.0, type: read, note: 'wiki: "Range: 1000.0 m", Hit-Scan' }
+  vulkar_wraith:               { range: 1000.0, type: read, note: 'wiki: "Range: 1000.0 m", Hit-Scan' }
+  vulklok:                     { range: null, type: read, note: 'no Range row; Projectile at 100 m/s' }
+  zakti:                       { range: null, type: projectile, note: 'the direct-hit block states no Range; Projectile at 80 m/s. Its 3.5 m is the explosion RADIUS, not a reach' }
+  zakti_prime:                 { range: null, type: projectile, note: 'the direct-hit block states no Range; Projectile at 140 m/s. Its 3.8 m is the explosion RADIUS, not a reach' }
+  zarr:                        { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 4.9 m is the explosion RADIUS, not a reach; Projectile at 40 m/s' }
+  zhuge:                       { range: null, type: projectile, note: 'the Normal Attack block states no Range; Projectile at 90 m/s' }
+  zhuge_prime:                 { range: null, type: projectile, note: 'the direct-hit block states no Range; Projectile at 80 m/s. Its 2.6 m is the explosion RADIUS, not a reach' }
+  zylok:                       { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  zylok_incarnon:              { range: null, type: read, note: 'Incarnon Form: no Range row; its 6.0 m is the Radial Attack''s radius' }
+  zylok_prime:                 { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  zylok_prime_incarnon:        { range: null, type: read, note: 'Incarnon Form: no Range row; its 6.0 m is the Radial Attack''s radius' }
+  coda_bassocyst:              { range: 49.6, type: read, note: 'wiki, Normal Attack: "Range: 49.6 m", Projectile at 62 m/s. The projectile DIES BEFORE THE FALLOFF ENDS (35-60 m), so its 32.55% floor is never reached' }
+  coda_bubonico:               { range: null, type: read, note: 'the Auto block states no Range; its 7.0 m sits under the Radial Attack and is a radius. Projectile at 57 m/s' }
+  coda_bubonico_burst:         { range: null, type: read, note: 'the Burst block states no Range; the 7.0 m is the Radial Attack''s radius. Projectile at 25 m/s' }
+  coda_catabolyst:             { range: 19.0, type: read, note: 'wiki, Primary: "Range: 19.0 m", Hit-Scan beam — and its falloff ENDS at the same 19 m, which is the only entry where the two coincide' }
+  coda_hema:                   { range: null, type: read, note: 'no Range row; Projectile at 150 m/s' }
+  coda_pox:                    { range: null, type: read, note: 'the Spore Impact block states no Range; its 2.8 m is the Poison Cloud''s radius. Projectile at 30 m/s' }
+  coda_synapse:                { range: 32.0, type: read, note: 'wiki: "Range: 32.0 m", Hit-Scan beam — the Characteristics say the same ("Shoots a beam with a range of 32 meters")' }
+  coda_tysis:                  { range: null, type: read, note: 'no Range row; Projectile at 75 m/s' }
+  dual_coda_torxica:           { range: null, type: read, note: 'no Range row, which is unusual on a HIT-SCAN weapon — most read 300 m and this page states none' }
+  tenet_arca_plasmor:          { range: 44.4, type: read, note: 'wiki: "Range: 44.4 m", Projectile at 120 m/s. The page DISAGREES WITH ITSELF: its disadvantages say "Limited range of 36 meters", which is where the falloff bottoms out rather than where the shot dies. The ROW is transcribed' }
+  tenet_cycron:                { range: 28.0, type: read, note: 'wiki: "Range: 28.0 m", Hit-Scan beam. "Extendable to 36 meters with Ruinous Extension", which is a beam-range mod and not applied' }
+  tenet_detron:                { range: null, type: read, note: 'no Range row; Projectile at 150 m/s' }
+  tenet_detron_mag_burst:      { range: null, type: read, note: 'the Burst Shot block states no Range either; Projectile at 150 m/s' }
+  tenet_diplos:                { range: null, type: read, note: 'the Normal Attack block states no Range; the 60 m belongs to Lock-on Mode. Projectile at 50 m/s' }
+  tenet_diplos_lock_on:        { range: 60.0, type: read, note: 'wiki, Lock-on Mode: "Range: 60.0 m", Projectile at 200 m/s — and on this attack the number is BOTH the reach and the acquisition range ("targeting up to 8 enemies within 60 meters")' }
+  tenet_envoy:                 { range: null, type: read, note: 'the Grenade Impact block states no Range; its 8.0 m is the Rocket Explosion''s radius. Projectile at 40 m/s' }
+  tenet_ferrox:                { range: 300.0, type: read, note: 'wiki, Charged Shot: "Range: 300.0 m", Hit-Scan ("Beams are hitscan and do not have projectile travel time, despite the animation"). Its 4.0 m is the Radial Attack''s radius' }
+  tenet_ferrox_thrown:         { range: null, type: read, note: 'the Spear Throw block states no Range; the 10.0 m is the Attraction Field''s radius. Projectile at 90 m/s' }
+  tenet_flux_rifle:            { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
+  tenet_glaxion:               { range: 30.0, type: read, note: 'wiki: "Range: 30.0 m", Hit-Scan beam — the disadvantages say the same ("Limited range of 30 meters")' }
+  tenet_plinx:                 { range: 100.0, type: read, note: 'wiki, Semi-Auto: "Range: 100.0 m", Hit-Scan — a third of the ordinary 300 m, and one of the few entries stating a number in between' }
+  tenet_plinx_charged:         { range: null, type: read, note: 'the Alt-Fire block states no Range; its 6.0 m is the Alt-Fire AoE''s radius. Projectile at 100 m/s' }
+  tenet_quanta:                { range: 50.0, type: read, note: 'wiki, Beam: "Range: 50.0 m", Hit-Scan — the longest beam in the roster' }
+  tenet_quanta_cube:           { range: 15.0, type: read, note: 'wiki, Cube (direct hit): "Range: 15.0 m", Projectile at 25 m/s — a real reach on a lobbed projectile, and the disadvantages agree ("Cubes have slow travel; ~15-meter range"). Its 0.5 m is the Cube Explosion''s radius' }
+  tenet_spirex:                { range: null, type: read, note: 'the Slug Impact block states no Range; its 2.0 m is the Explosion''s radius. Projectile at 260 m/s' }
+  tenet_tetra:                 { range: null, type: read, note: 'the Normal Attack block states no Range; the 8.0 m is the Grenade AoE''s radius. Projectile at 100 m/s' }
+  tenet_tetra_grenade:         { range: null, type: read, note: 'the Grenade Impact block states no Range either; the 8.0 m is the Grenade AoE''s radius. Projectile at 60 m/s' }
+  arca_plasmor:                { range: 30.0, type: read, note: 'wiki: "Range: 30.0 m", Projectile at 60 m/s — and the disadvantages agree in words, which the TENET variant''s do not' }
+  bubonico:                    { range: null, type: read, note: 'the Auto block states no Range; its 7.0 m sits under the Radial Attack and is a radius. Projectile at 57 m/s' }
+  bubonico_burst:              { range: null, type: read, note: 'the Burst block states no Range; the 7.0 m is the Radial Attack''s radius. Projectile at 25 m/s' }
+  catabolyst:                  { range: 19.0, type: read, note: 'wiki, Primary: "Range: 19.0 m", Hit-Scan beam — its falloff ends at the same 19 m' }
+  cycron:                      { range: 24.0, type: read, note: 'wiki: "Range: 24.0 m", Hit-Scan beam. The Tenet''s is 28' }
+  detron:                      { range: null, type: read, note: 'no Range row; Projectile at 150 m/s' }
+  mara_detron:                 { range: null, type: read, note: 'no Range row; Projectile at 150 m/s' }
+  ferrox:                      { range: 300.0, type: read, note: 'wiki, Charged Shot: "Range: 300.0 m", Hit-Scan. Its 3.6 m is the Radial Attack''s radius' }
+  ferrox_thrown:               { range: null, type: read, note: 'the Spear Throw block states no Range; the 10.0 m is the Attraction Field''s radius. Projectile at 90 m/s' }
+  flux_rifle:                  { range: 30.0, type: read, note: 'wiki: "Range: 30.0 m", Hit-Scan beam — where the TENET variant is a 300 m hit-scan rifle' }
+  glaxion:                     { range: 24.0, type: read, note: 'wiki: "Range: 24.0 m", Hit-Scan beam' }
+  glaxion_vandal:              { range: 28.0, type: read, note: 'wiki: "Range: 28.0 m", Hit-Scan beam, plus a 2.0 m cold blotch that is a damage RADIUS and not a reach' }
+  hema:                        { range: null, type: read, note: 'no Range row; Projectile at 150 m/s' }
+  plinx:                       { range: 100.0, type: read, note: 'wiki: "Range: 100.0 m", Hit-Scan — the same unusual figure the Tenet carries' }
+  pox:                         { range: null, type: read, note: 'the Spore Impact block states no Range; its 2.5 m is the Poison Cloud''s radius. Projectile at 30 m/s' }
+  quanta:                      { range: 50.0, type: read, note: 'wiki, Beam: "Range: 50.0 m", Hit-Scan — the longest beam in the roster' }
+  quanta_cube:                 { range: 15.0, type: read, note: 'wiki, Cube (direct hit): "Range: 15.0 m", Projectile at 25 m/s. Its 0.5 m is the Cube Explosion''s radius' }
+  quanta_vandal:               { range: 50.0, type: read, note: 'wiki, Beam: "Range: 50.0 m", Hit-Scan' }
+  quanta_vandal_cube:          { range: 15.0, type: read, note: 'wiki, Cube (direct hit): "Range: 15.0 m", Projectile at 25 m/s' }
+  synapse:                     { range: 27.0, type: read, note: 'wiki: "Range: 27.0 m", Hit-Scan beam — the Characteristics say the same ("a beam with a range of 27 meters")' }
+  tetra:                       { range: null, type: read, note: 'no Range row; Projectile at 100 m/s' }
+  prisma_tetra:                { range: null, type: read, note: 'no Range row; Projectile at 100 m/s' }
+  tysis:                       { range: null, type: read, note: 'no Range row; Projectile at 75 m/s' }
+
+  zymos:                       { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 3.3 m is the explosion RADIUS, not a reach; Projectile at 79 m/s' }
+  # KITGUNS. `Module:Modular/data` states no Range on either Tombfinger block —
+  # the field is simply absent from the chamber, the way it is on a Tetra — and
+  # the weapon's page confirms it from the other side twice, once per slot:
+  # "an accurate and powerful semi-auto chamber, with no damage falloff".
+  tombfinger_secondary:        { range: null, type: read, note: 'no Range row in the modular module; Projectile with travel time, and the page states no falloff' }
+  tombfinger_primary:          { range: null, type: read, note: 'no Range row in the modular module; Projectile with travel time, and the page states no falloff' }
+  # THE OTHER FIVE. A beam chamber's reach is PER GRIP in the module and on the
+  # page, and lives in the chamber record; the entry states its default grip's.
+  catchmoon_primary:           { range: 42.0, type: read, note: 'page: "Limited range of 42 meters"; module Range = 42' }
+  catchmoon_secondary:         { range: 20.0, type: read, note: 'page: "Limited range of 20 meters"; module Range = 20' }
+  gaze_primary:                { range: 30.0, type: read, note: 'per grip, 16 m (Tremor) to 30 m (Brash); the page lists all five and the module agrees' }
+  gaze_secondary:              { range: 30.0, type: read, note: 'per grip, 22 m (Haymaker) to 41 m (Gibber); the page lists all five and the module agrees' }
+  rattleguts_primary:          { range: null, type: read, note: 'no Range row in the modular module and none on the page; Hit-Scan' }
+  rattleguts_secondary:        { range: null, type: read, note: 'no Range row in the modular module and none on the page; Hit-Scan' }
+  sporelacer_primary:          { range: null, type: read, note: 'no Range row; its 2.1 m is the explosion RADIUS. Projectile at 50 m/s' }
+  sporelacer_secondary:        { range: null, type: read, note: 'no Range row; its 4.7 m is the explosion RADIUS. Projectile at 57 m/s' }
+  vermisplicer_primary:        { range: 30.0, type: read, note: 'per grip, 16 m (Tremor) to 30 m (Brash); its 6 m is the TENDRIL split, not a reach' }
+  vermisplicer_secondary:      { range: 31.0, type: read, note: 'per grip, 12 m (Haymaker) to 31 m (Gibber)' }

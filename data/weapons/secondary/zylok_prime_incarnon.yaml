@@ -1,0 +1,109 @@
+id: zylok_prime_incarnon
+name: Zylok Prime (Incarnon Form)
+slot: secondary
+weapon_type: secondary
+class: pistol
+form: incarnon
+
+transform_group: zylok_prime
+transforms_from: zylok_prime
+
+# see notes: bulk_intake_stats_are
+
+gauge_form:
+  gauge:
+    charge_on: weakpoint_hits
+    charges_to_fill: 12
+    rounds_per_charge: 1
+    max_rounds: 12
+  transmute:
+    activation: alt_fire
+    animation_seconds: reload_speed
+    auto_transmute_out: on_incarnon_ammo_empty
+  incarnon_magazine:
+    resource: incarnon_charges
+    unaffected_by_mods: true
+    unaffected_by_ammo_efficiency: true
+  # see notes: incarnon_package_transition_time
+  transmute_in_seconds: 1.4
+  transmute_out_seconds: 0.6
+
+pseudo_reload:
+  magazine: 12
+
+# THE CO CATALOG'S ROW IS ABOUT THIS FORM'S RADIAL, and both halves of it are
+# already modelled: the class by `takes_condition_overload` on the radial, and
+# the "relative" figure by the radial's OWN `co_base_fraction`, which
+# `data::evolutions::apply` derives — an evolution raises the explosion's damage
+# without raising the base its CO term multiplies.
+#
+# The row's printed 90% is the one figure in that catalog this engine does not
+# reproduce, because the row mixes the two variants: 700 is the PRIME's radial
+# and the +76 that makes 776 is the BASE Zylok's Precision's Payoff (the
+# evolution table prints X = 76 for the Zylok and X = 30 for the Prime). Each
+# variant is self-consistent here — see CATALOGS.md §"A radial's fraction is
+# DERIVED, not declared".
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: charge
+  shot_type: hit_scan
+  fire_rate: 1
+  charge_seconds: 0.6
+  charge_cadence: draw_then_rate
+  multishot: 1.0
+  ammo_cost: 1                  # of the 12-round charge pool
+  crit_chance: 0.26
+  crit_multiplier: 2.4
+  status_chance: 0.4
+  punch_through_m: 0.0
+  damage: { impact: 200, puncture: 300 }   # total 500
+  # The radial part — rules in MECHANICS §7.
+  radial:
+    damage: { heat: 700 }   # total 700
+    radius_m: 6
+    falloff_start_m: 0
+    falloff_reduction: 0.6
+    crit_chance: 0.26
+    crit_multiplier: 2.4
+    status_chance: 0.4
+    # THERE IS A ROW, and it was filed as an absence. The CO
+    # catalog keys this one under BOTH variants at once, which is why looking
+    # for "Zylok Prime" alone missed it — verbatim wikitext:
+    #
+    #   {{Weapon|Zylok}}/{{Weapon|Zylok Prime}} | Incarnon Form Radial Attack |
+    #     AoE | 776 | 700 | 90% | Adding | "Listed Values for Zylok Prime with
+    #     inactive Precision's Payoff. Radial hit only receives CO bonus on
+    #     target directly hit by bullet. AoE does not scale off multishot."
+    #
+    # Two behaviours transcribed, one number deliberately left out:
+    takes_condition_overload: true   # "on target directly hit by bullet",
+                                     # which the single-target arena always is
+    takes_multishot: false           # "AoE does not scale off multishot"
+    # NOT TRANSCRIBED — the 776/700 = 90%. 776 - 700 = 76, and 76 is the
+    # ZYLOK's Evolution II flat damage; this variant's is +30 (wiki Zylok
+    # Incarnon Genesis prints the pair "+76 / +30", and both our evolution
+    # files agree). So a row that says "Listed Values for Zylok Prime" reached
+    # its unmodded total with the other variant's evolution, and neither
+    # 700+30 nor 600+76 is 776. The BEHAVIOUR the row states — the CO base
+    # excludes Evolution II's flat damage, the same thing the Burston and
+    # Braton rows say — is not in doubt; the arithmetic identifying it here is.
+    # Left as `co_base_fraction` 1.0 until the number is re-derived, because
+    # encoding 90% would be encoding the slip.
+
+# incarnon_evolutions: see data/weapons/secondary/zylok_prime.yaml (shared group)
+
+  range_m: 300
+  punch_through_mods: true
+source:
+  url: https://wiki.warframe.com/w/Zylok_Incarnon_Genesis
+  # wiki module Attacks[].AttackName: "Incarnon Form" and "Incarnon Form Radial Attack"
+
+unmodeled:
+  - reason: radial_critical
+
+# see notes: secondary_calibration

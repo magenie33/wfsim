@@ -1,0 +1,35 @@
+# see notes: melee_shared_package_actions
+id: arca_titron_block
+name: Arca Titron
+# see notes: melee_from_the_modules
+inherits: arca_titron
+form: block
+transform_group: arca_titron
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.7333333333333333
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.24
+  crit_multiplier: 2.0
+  status_chance: 0.38
+  punch_through_m: 0.0
+  range_m: 2.6
+  follow_through: 0.4
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.69999999
+  damage:
+    impact: 234
+    slash: 126
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/HammerMeleeTree
+    context: CC_GROUND_BRANCH_A
+source:
+  url: https://wiki.warframe.com/w/Arca_Titron
+
+# see notes: melee_calibration

@@ -1,0 +1,131 @@
+id: vectis_incarnon
+name: Vectis (Incarnon Form)
+slot: primary
+weapon_type: primary
+class: sniper
+form: incarnon
+
+transform_group: vectis
+transforms_from: vectis
+
+# see notes: bulk_intake_stats_are
+
+# THE FORM IS STILL A SNIPER, as the Prime's is (M117): the shot combo counter
+# and the scope carry over from the base form.
+sniper_combo:
+  min: 1
+scope:   # zoom levels, lowest first (wiki `Sniper_Rifle` §Zoom and Minimum Combo Stats)
+  - { magnification: 3.0, headshot_damage: 0.3 }
+  - { magnification: 4.5, headshot_damage: 0.5 }
+
+gauge_form:
+  gauge:
+    charge_on: weakpoint_hits
+    charges_to_fill: 5
+    rounds_per_charge: 10
+    max_rounds: 45
+  transmute:
+    activation: alt_fire
+    animation_seconds: reload_speed
+    auto_transmute_out: on_incarnon_ammo_empty
+  incarnon_magazine:
+    resource: incarnon_charges
+    unaffected_by_mods: true
+    unaffected_by_ammo_efficiency: true
+  # see notes: incarnon_package_transition_time
+  transmute_in_seconds: 1.4
+  transmute_out_seconds: 0.6
+
+pseudo_reload:
+  magazine: 45
+
+# see notes: no_co_catalog_row
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 15.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 15.0
+      hip_max_deg: 25.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 300
+  fire_rate: 1.33333333333333
+  multishot: 1.0
+  ammo_cost: 1                  # of the 45-round charge pool
+  crit_chance: 0.3
+  crit_multiplier: 2.5
+  status_chance: 0.3
+  # GUARANTEED COLD, every shot — the wiki module's `ForcedProcs` for this
+  # attack. A type that is always present is also a permanent +1 to Condition
+  # Overload's count.
+  forced_procs: [cold]
+  punch_through_m: 0.0
+  # PUNCH THROUGH IS LOCKED TO 0 in this form, and the page says so rather
+  # than leaving it to the AoE rule (this attack has no `radial:`): *"can no
+  # longer Punch Through"*, and Inciting Incident's channeled +2 *"applies only
+  # in the base form"* (wiki Vectis_Incarnon_Genesis).
+  punch_through_mods: false
+  # The bound base-variant projectile supplies this component.
+  damage:
+    cold: 5.0
+  # PRIMARY COMPRESSION's row (docs/CATALOGS.md §2): FOUR PER CENT, because it "uses embed radial instead of headshot explosion".
+  # The row's 0.1 m -> +8% is NOT what the game pays: the Prime's measured +12%
+  # (M118) is 0.15 m, and the row and the orb are one for both variants.
+  # …AND ITS STACKING COLUMN READS `N/A`. Verbatim:
+  #   Vectis (Prime) | Incarnon Form + AoE | 4% | N/A | Snapshot | 0.1 m | +8%
+  # `multiplies` is MEASURED on the Prime (M118).
+  compression:
+    effectiveness: 0.04
+    stacking: multiplies
+    radius_calculation: snapshot
+    # THE ROW READS A RADIUS THIS WEAPON DOES NOT HAVE. Its Base Radius column
+    # is 0.1 m against the 6.7 m headshot explosion below, and the wiki's note
+    # says which one that is: the arcane takes the EMBED radial, not the
+    # headshot explosion. 4% is the row's account of how far off that is, and it does not
+    # reconstruct 0.1 from 6.7 — so the metres are declared and the percentage
+    # stays the transcribed column it is. 0.8 x 0.15 = the measured +12% (M118).
+    reads_radius_m: 0.15
+
+  # Embedded orb components; unverified callbacks retain an admission.
+  embed:
+    hit:
+      damage:
+        cold: 5.0
+      radius_m: 0.5
+      forced_procs: [cold]
+      crit_chance: 0.3
+      crit_multiplier: 2.5
+      status_chance: 0.3
+    body_every_seconds: 1.0
+    body_more_hits: 2
+    head_after_seconds: 0.4
+    head_explosion_hits: 2
+    explosion:
+      damage:
+        cold: 5.0
+      radius_m: 6.7
+      falloff_start_m: 0
+      falloff_reduction: 0.7
+      forced_procs: [cold]
+      crit_chance: 0.3
+      crit_multiplier: 2.5
+      status_chance: 0.3
+      # see notes: declared_no_co_catalog
+
+# incarnon_evolutions: see data/weapons/primary/vectis.yaml (shared group)
+
+source:
+  url: https://wiki.warframe.com/w/Vectis_Incarnon_Genesis
+  # wiki module `Attacks[].AttackName`: "Incarnon Form" and "Incarnon Form Headshot AoE"
+
+unmodeled:
+- reason: projectile_callbacks
+
+# see notes: primary_calibration

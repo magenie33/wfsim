@@ -1,0 +1,33 @@
+# see notes: melee_shared_package_actions
+id: vastilok_block
+name: Vastilok
+# see notes: melee_from_the_modules
+inherits: vastilok
+form: block
+transform_group: vastilok
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: gunblade_light_shots_unmodelled
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.19
+  crit_multiplier: 1.7
+  status_chance: 0.31
+  punch_through_m: 0.0
+  range_m: 1.0
+  follow_through: 0.5
+  damage:
+    impact: 19.53
+    puncture: 25.11
+    slash: 234.36
+  combo_script: []
+source:
+  url: https://wiki.warframe.com/w/Vastilok
+
+# see notes: melee_calibration

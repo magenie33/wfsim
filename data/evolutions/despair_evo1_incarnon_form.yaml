@@ -1,0 +1,18 @@
+id: despair_evo1_incarnon_form
+name: Incarnon Form
+weapon: despair
+tier: 1
+position_in_tier: 1
+icon: DespairExplodingKnives(xWhite).png
+description: "Weakpoint hits charge Incarnon Transmutation; Alt Fire transmutes. Gain embedding projectiles that explode with Heat damage."
+# see notes: genesis_family_s_adapter
+selection: fixed
+
+effects:
+  # LOADED as `EvoEffect::UnlocksForm(weapon)` — the form's stats are the
+  # despair_incarnon entry's own, not perk payload.
+  - kind: unlocks_weapon
+    weapon: despair_incarnon
+
+source:
+  url: https://wiki.warframe.com/w/Despair_Incarnon_Genesis

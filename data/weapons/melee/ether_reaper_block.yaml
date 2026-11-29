@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: ether_reaper_block
+name: Ether Reaper
+# see notes: melee_from_the_modules
+inherits: ether_reaper
+form: block
+transform_group: ether_reaper
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0833333333333333
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.2
+  crit_multiplier: 2.0
+  status_chance: 0.2
+  punch_through_m: 0.0
+  range_m: 2.7
+  follow_through: 0.6
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.5
+  damage:
+    impact: 27
+    puncture: 27
+    slash: 126
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/ScytheMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Ether_Reaper
+
+# see notes: melee_calibration

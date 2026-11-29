@@ -1,0 +1,19 @@
+id: braton_vandal_evo1_incarnon_form
+name: Incarnon Form
+weapon: braton_vandal
+tier: 1
+position_in_tier: 1
+icon: IncarnonFormAOEonHit.png
+description: "Weakpoint hits charge Incarnon Transmutation; Alt Fire transmutes. Switching back will expend any remaining charge. Gain Radial Heat damage."
+# see notes: genesis_family_s_braton
+selection: fixed
+
+effects:
+  # LOADED as `EvoEffect::UnlocksForm(weapon)`. The form's stats — the Auto
+  # trigger, the reduced fire rate, the higher crit and the 3 m Heat explosion —
+  # are properties of the braton_vandal_incarnon entry, not perk payload.
+  - kind: unlocks_weapon
+    weapon: braton_vandal_incarnon
+
+source:
+  url: https://wiki.warframe.com/w/Braton_Incarnon_Genesis

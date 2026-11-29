@@ -1,0 +1,67 @@
+id: telos_akbolto
+name: Telos Akbolto
+slot: secondary
+weapon_type: secondary
+# THE ARBITERS' AKBOLTO: 70 a bolt against the ordinary's 64, at 5 rounds a
+# second against 4.5, with the status chance raised from 2.2% to 29% — which is
+# more than a tenfold change and the real difference between them.
+class: dual_pistols
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]         # CompatibilityTags PROJECTILE
+mastery_rank: 11
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 26.7
+disposition: 1.2
+polarities: [vazarin, naramon]
+exilus_polarity: madurai
+riven_family: Akbolto
+traits: [syndicate, arbiters_of_hexis]
+introduced: "15.5"
+internal_name: /Lotus/Weapons/Syndicates/ArbitersOfHexis/Pistols/AHAkbolto
+weakness_bonus: 0.5
+noise: alarming
+ammo_type: secondary
+ammo_max: 210
+ammo_pickup: 40
+magazine: 30
+reload_seconds: 2
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.5
+    max_deg: 7.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.5
+      hip_max_deg: 13.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 75
+  fire_rate: 5
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.13
+  crit_multiplier: 2.0
+  status_chance: 0.29
+  punch_through_m: 0.0
+  # NO RANGE ROW on this attack — Projectile at 75 m/s. See
+  # data/surveys/weapon_range.yaml.
+  damage: { impact: 7, puncture: 63 }   # total 70
+
+unmodeled:
+- The Truth syndicate effect detonates a radial blast that strips some armour (wiki). It runs on a syndicate meter the sim does not track; the blast is not counted.
+
+source:
+  url: https://wiki.warframe.com/w/Telos_Akbolto
+
+# see notes: secondary_calibration

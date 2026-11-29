@@ -1,0 +1,22 @@
+id: onos_elemental_excess
+name: Elemental Excess
+weapon: onos
+tier: 4
+position_in_tier: 3
+icon: XStatChanceNegYCritChance(xWhite).png
+description: "+20% Status Chance -10% Critical Chance"
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # VERBATIM (wiki): "Bonuses are added after mods as a flat value" — the same
+  # layer the Phenmor's perk of this name occupies, and the same wording. NO
+  # multishot division here: the Onos fires one projectile, so the listed number
+  # IS the per-pellet number.
+  - kind: flat_status_chance_after_mods
+    value: 0.20
+  - kind: flat_crit_chance_after_mods
+    value: -0.10
+
+source:
+  url: https://wiki.warframe.com/w/Onos

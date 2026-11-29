@@ -1,0 +1,37 @@
+# see notes: melee_shared_package_actions
+id: nami_solo_heavy
+name: Nami Solo
+# see notes: melee_from_the_modules
+inherits: nami_solo
+form: heavy
+transform_group: nami_solo
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.15
+  crit_multiplier: 2.0
+  status_chance: 0.25
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.7
+  heavy:
+    multiplier: 3.75
+    windup_seconds: 2.0
+  spends_combo: true
+  damage:
+    impact: 25.8
+    puncture: 25.8
+    slash: 120.4
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/MacheteMeleeTree
+    context: CC_GROUND_HEAVY
+source:
+  url: https://wiki.warframe.com/w/Nami_Solo
+
+# see notes: melee_calibration

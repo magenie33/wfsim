@@ -1,0 +1,28 @@
+id: magnetic_strafe
+name: Magnetic Strafe
+rarity: rare
+polarity: madurai
+base_drain: 4                 # max drain 7 at rank 3
+max_rank: 3
+# The wiki module gives this one a `/Lotus/Language/…` key — a localisation
+# entry, not the item — so it joined to NOTHING in DE's Public Export and its
+# image went missing. The item's real `uniqueName` is below. It is
+# the only mod in `data/` this happened to, and its drain/rank/polarity/rarity
+# happen to match anyway; the join being broken is the bug, not the numbers.
+internal_name: /Lotus/Upgrades/Mods/Shotgun/DualStat/MagneticFireRateShotgunMod
+description: "+X% Magnetic\n+X% Fire Rate"
+
+effects:
+  - kind: elemental_damage_bonus
+    element: magnetic
+    rank0: 0.15
+    rankMax: 0.6
+  - kind: fire_rate_bonus
+    UpgradeType: 277
+    OperationType: STACKING_MULTIPLY
+    Value: 0.1
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+
+source:
+  url: https://wiki.warframe.com/w/Magnetic_Strafe

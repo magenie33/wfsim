@@ -1,0 +1,67 @@
+id: attica
+name: Attica
+slot: primary
+weapon_type: primary
+# A SILENT AUTOMATIC CROSSBOW, and one of the two weapons in the roster that
+# are a BOW for exactly one rule: "Counts as a bow in regards to fire rate mods,
+# doubling the fire rate bonus" (wiki), which is why `class: crossbow` earns the
+# x2 and not the draw-only charge cadence — this weapon does not charge.
+class: crossbow
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [primary, rifle, bow]
+compatibility_tags: [projectile, attica, crossbow]   # see notes: de_compatibility_tags
+mastery_rank: 7
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 40.0
+disposition: 1.2
+polarities: [madurai]
+exilus_polarity: madurai
+riven_family: Attica
+traits: [tenno]
+introduced: "13.0"
+internal_name: /Lotus/Weapons/Tenno/LongGuns/TnoPrmryXbow/TnoPrmryXbowWeapon
+weakness_bonus: 0.5
+noise: silent
+ammo_type: primary
+ammo_max: 540
+ammo_pickup: 80
+magazine: 20
+reload_seconds: 2.83
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: { impact: 0.15, slash: 0.15, puncture: 0.7 }   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 5.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 2.0
+      hip_max_deg: 3.0
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 120
+  fire_rate: 3.66666666666667
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.25
+  crit_multiplier: 3.0
+  status_chance: 0.1
+  punch_through_m: 0.0
+  # see notes: no_range_row_attack_5
+  damage: { impact: 4, puncture: 60, slash: 16 }   # total 80
+
+unmodeled:
+- 'Not offered here: Spring-Loaded Broadhead and the bow-exclusive Thunderbolt. Thunderbolt turns every arrow into a grenade, a second damage source.'
+
+source:
+  url: https://wiki.warframe.com/w/Attica
+
+# see notes: primary_calibration

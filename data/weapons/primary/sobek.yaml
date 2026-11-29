@@ -1,0 +1,64 @@
+id: sobek
+name: Sobek
+slot: primary
+weapon_type: primary
+# TWENTY ROUNDS OUT OF A SHOTGUN, five pellets of 70 apiece, and a falloff
+# window that only starts at 20 m — the longest in this batch's shotguns.
+class: shotgun
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [primary, shotgun]
+mastery_rank: 7
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 9.1
+disposition: 1.2
+polarities: []               # the infobox states none
+exilus_polarity: naramon
+riven_family: Sobek
+traits: [grineer]
+introduced: "9.0"
+internal_name: /Lotus/Weapons/Tenno/Shotgun/DoubleBarrelShotgun
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 240
+ammo_pickup: 15
+magazine: 20
+reload_seconds: 2.7
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 6.0
+    max_deg: 16.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: true
+      hip_min_deg: 12.0
+      hip_max_deg: 22.0
+  trigger: auto
+  shot_type: hit_scan
+  fire_rate: 2.5
+  multishot: 5.0
+  ammo_cost: 1
+  crit_chance: 0.11
+  crit_multiplier: 2.0
+  status_chance: 0.162
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage
+  range_m: 300.0
+  falloff:
+    start_m: 20.0
+    end_m: 30.0
+    reduction: 0.5
+  damage: { impact: 52.5, puncture: 8.75, slash: 8.75 }   # 70 a pellet, 350 a shot
+
+source:
+  url: https://wiki.warframe.com/w/Sobek
+
+# see notes: primary_calibration

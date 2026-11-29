@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: slaytra_block_forward
+name: Slaytra
+# see notes: melee_from_the_modules
+inherits: slaytra
+form: block_forward
+transform_group: slaytra
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.8333333333333334
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.21
+  crit_multiplier: 1.9
+  status_chance: 0.35
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.7
+  heavy:
+    multiplier: 3.75
+    windup_seconds: 0.69999999
+  damage:
+    impact: 73.26
+    puncture: 93.24
+    slash: 166.5
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/MacheteMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Slaytra
+
+# see notes: melee_calibration

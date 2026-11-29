@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: ghoulsaw_block_forward
+name: Ghoulsaw
+# see notes: melee_from_the_modules
+inherits: ghoulsaw
+form: block_forward
+transform_group: ghoulsaw
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.15
+  crit_multiplier: 1.9
+  status_chance: 0.27
+  punch_through_m: 0.0
+  range_m: 2.15
+  follow_through: 1.0
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.80000001
+  damage:
+    impact: 37.43
+    puncture: 45.31
+    slash: 114.26
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/SawBladeMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Ghoulsaw
+
+# see notes: melee_calibration

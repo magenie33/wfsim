@@ -1,0 +1,45 @@
+id: paris_prime_uncharged
+name: Paris Prime
+# see notes: form_of_its_weapon_inherits
+inherits: paris_prime
+form: base
+
+# see notes: form_transformation_releasing_early
+transform_group: paris_prime
+
+introduced: "Update 9.0"
+
+# see notes: co_full_base_charged
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 12.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.0
+      hip_max_deg: 18.0
+  # Releasing early is a semi-auto press, not a draw.
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 70
+  fire_rate: 1
+  # see notes: zero_statement_rather_than
+  charge_seconds: 0.0
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.45
+  crit_multiplier: 2
+  status_chance: 0.2
+  punch_through_m: 0.0
+  damage: { impact: 9, slash: 18, puncture: 153 }   # total 180
+
+source:
+  url: https://wiki.warframe.com/w/Paris_Prime
+  # wiki module `Attacks[].AttackName`: "Uncharged Shot"
+
+# see notes: primary_calibration

@@ -1,0 +1,34 @@
+# see notes: melee_shared_package_actions
+id: syam_block_forward
+name: Syam
+inherits: syam
+form: block_forward
+transform_group: syam
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: special_heavy_profile_limits
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.22
+  crit_multiplier: 2.0
+  status_chance: 0.34
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.7
+  damage:
+    impact: 54
+    puncture: 108
+    slash: 108
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DuviriKatanaWarframeMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Syam
+
+# see notes: melee_calibration

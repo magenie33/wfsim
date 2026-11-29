@@ -1,0 +1,71 @@
+id: bronco
+name: Bronco
+slot: secondary
+weapon_type: secondary
+class: pistol
+form: base
+default_form: true
+mod_pools: [pistol]
+mastery_rank: 0
+max_rank: 30
+
+# see notes: two_weapons_model_base
+transform_group: bronco
+transforms_to: bronco_incarnon
+
+# see notes: bulk_intake_stats_are
+
+accuracy: 3.7
+disposition: 1.2
+polarities: []
+exilus_polarity: madurai
+riven_family: Bronco
+traits: [incarnon, tenno]
+introduced: "Vanilla"
+internal_name: /Lotus/Weapons/Tenno/Pistol/HandShotGun
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: secondary
+ammo_max: 210
+ammo_pickup: 20
+magazine: 2
+reload_seconds: 1.05
+
+# see notes: no_co_catalog_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 18.0
+    max_deg: 36.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: true
+      hip_min_deg: 24.0
+      hip_max_deg: 42.0
+  trigger: semi_auto
+  shot_type: hit_scan
+  fire_rate: 4
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 7.0
+  ammo_cost: 1
+  crit_chance: 0.06
+  crit_multiplier: 2
+  status_chance: 0.0942857142857143
+  punch_through_m: 0.0
+  # see notes: falloff_feeds_the_riven_pool
+  falloff:
+    start_m: 7.0
+    end_m: 14.0
+    reduction: 0.761904753333
+  # see notes: wall_ramp_full_damage_2
+  range_m: 300.0
+  damage: { impact: 33.6, slash: 4.2, puncture: 4.2 }   # total 42.0
+
+# incarnon_evolutions: definitions live in data/evolutions/bronco_*.yaml.
+
+source:
+  url: https://wiki.warframe.com/w/Bronco
+
+# see notes: secondary_calibration

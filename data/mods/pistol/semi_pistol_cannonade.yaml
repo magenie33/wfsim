@@ -1,0 +1,33 @@
+id: semi_pistol_cannonade
+name: Semi-Pistol Cannonade
+rarity: uncommon
+polarity: vazarin
+base_drain: 4                 # max drain 9 at rank 5
+max_rank: 5
+internal_name: /Lotus/Upgrades/Mods/Pistol/PistolSemiAutoFantasyMod
+# "Only compatible with Semi-Auto Trigger" — the card's own first sentence, and
+# it is an EQUIP rule, not a note. Unstated, this mod sat in every pool: Boar
+# Prime is full-auto (`trigger: auto`) and the optimizer could hand back a
+# winner carrying a mod the game will not let you slot.
+# Resolved on the weapon's OWN trigger, which for a transform group is the
+# base form's — the same line `continuous` falls on.
+requires_weapon: semi_auto
+
+description: "Only compatible with Semi-Auto Trigger. Fire Rate cannot be modified.\n+X% Damage\n+X Punch Through"
+
+requires: semi_auto      # weapon trigger must be Semi-Auto, else the mod is inert
+disables: [fire_rate]    # locks Fire Rate from being modified while equipped
+
+effects:
+  - kind: base_damage_bonus
+    UpgradeType: 253
+    OperationType: STACKING_MULTIPLY
+    Value: 0.5
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+  - kind: punch_through_bonus
+    rank0: 0.25
+    rankMax: 1.5
+
+source:
+  url: https://wiki.warframe.com/w/Semi-Pistol_Cannonade

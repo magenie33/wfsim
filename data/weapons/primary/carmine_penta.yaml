@@ -1,0 +1,84 @@
+id: carmine_penta
+name: Carmine Penta
+slot: primary
+weapon_type: primary
+# THE PENTA WITH TEN GRENADES AND 2.7 A SECOND — the Corpus launcher's fast
+# variant, at the ordinary Penta's damage. Same 4 m blast, same 350 Blast in it.
+class: launcher
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags PROJECTILE, AOE, SINGLESHOT; assault_rifle takes launchers (M106)
+compatibility_tags: [aoe]
+mastery_rank: 6
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 100.0
+disposition: 1.2
+polarities: []               # the infobox states none
+exilus_polarity: naramon
+riven_family: Penta
+traits: [corpus]
+introduced: "29.10"
+internal_name: /Lotus/Weapons/Corpus/LongGuns/GrenadeLauncher/CarminePenta
+weakness_bonus: 0.0
+noise: alarming
+ammo_type: primary
+ammo_max: 40
+ammo_pickup: 5
+magazine: 10
+reload_seconds: 2.5
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  # see notes: module_says_active_grenade
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 20
+  fire_rate: 2.66666666666667
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.1
+  crit_multiplier: 2.0
+  status_chance: 0.1
+  # AN AoE ATTACK TAKES NO PUNCH THROUGH (MECHANICS §13).
+  punch_through_m: 0.0
+  # NO RANGE ROW on the direct-hit block — the 4.0 m below is the
+  # explosion's RADIUS and not a reach. See data/surveys/weapon_range.yaml.
+  # PRIMARY COMPRESSION — the published table names this attack. Verbatim
+  # (docs/CATALOGS.md §2):
+  #
+  #   Penta (Secura Penta, Carmine Penta) | Primary Fire + AoE | 100% |
+  #   Multiplies | Snapshot
+  compression:
+    effectiveness: 1.00
+    stacking: multiplies
+    radius_calculation: snapshot
+  damage: { impact: 75 }   # total 75
+  # THE EXPLOSION — rules in MECHANICS §7.
+  radial:
+    extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
+    radius_m: 4.0
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    crit_chance: 0.1
+    crit_multiplier: 2.0
+    status_chance: 0.1
+    takes_multishot: false
+    takes_blast_radius_mods: true
+    damage: { blast: 350 }   # total 350
+
+unmodeled:
+- 'The grenades are detonated by hand with the alt-fire, with no arming delay (wiki). The sim has no second trigger, so each grenade detonates on landing: the ceiling for a player who detonates at once. Laying several and detonating them together is not modelled.'
+- Only five grenades can be live at once, and multishot counts toward the limit (wiki). The sim resolves each shot on its own and never reaches the cap, so a multishot build reads high.
+
+source:
+  url: https://wiki.warframe.com/w/Carmine_Penta
+
+# see notes: primary_calibration

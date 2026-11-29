@@ -1,0 +1,26 @@
+id: primed_pistol_ammo_mutation
+name: Primed Pistol Ammo Mutation
+rarity: legendary
+polarity: naramon
+base_drain: 0                 # max drain 10 at rank 10
+max_rank: 10
+exilus: true
+internal_name: /Lotus/Upgrades/Mods/Pistol/Expert/WeaponPistolConvertAmmoModExpert
+description: "Converts Primary ammo pickups to X% of Ammo Pick Up."
+
+effects:
+  # Primary ammo pickups become pistol ammo — an economy stat that only moves
+  # long-fight sustain, never per-hit DPS. It LOADS now as an
+  # indirect stat, so the number reaches the panel and the 2D world instead of
+  # being thrown away. `from` is still unread: it is the column an ammo-economy
+  # consumer would want, and there is nothing to spend it on yet.
+  - kind: ammo_conversion
+    from: primary
+    rank0: 0.084
+    rankMax: 0.924   # see notes: package_rank_value
+
+family: pistol_ammo_mutation
+incompatible_with: [pistol_ammo_mutation]
+
+source:
+  url: https://wiki.warframe.com/w/Primed_Pistol_Ammo_Mutation

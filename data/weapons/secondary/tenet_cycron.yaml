@@ -1,0 +1,112 @@
+id: tenet_cycron
+name: Tenet Cycron
+slot: secondary
+weapon_type: secondary
+# A battery beam with noncompounding chains.
+class: pistol
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]
+mastery_rank: 14
+# see notes: rank_40_30_polarizing
+max_rank: 40
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 100.0
+disposition: 1.2
+polarities: [naramon, naramon]
+exilus_polarity: naramon
+riven_family: Cycron
+traits: [corpus, tenet]
+introduced: "30.5"
+internal_name: /Lotus/Weapons/Corpus/BoardExec/Secondary/CrpBECycron/CrpBECycron
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: secondary
+# NO AMMO POOL AT ALL — "Does not use ammo pickups; ammo regenerates over time",
+# and "Does not benefit from mods that increase maximum ammo, due to lack of an
+# ammo pool." Zero is the fact here, not a gap in the transcription.
+ammo_max: 0
+ammo_pickup: 0
+magazine: 40
+reload_seconds: 1.5
+
+# THE BATTERY — "Has a 0.5 second delay after the weapon stops firing before
+# regenerating ammo. Then, regenerates 40 ammo per second; takes 1 second to
+# regenerate a fully depleted battery excluding the delay."
+#
+# ONE DELAY WHERE THE SHEDU'S PAGE STATES TWO, so both fields carry it: nothing
+# on this page tells a partial battery from an empty one, and inventing a
+# difference between them would be inventing a fact.
+battery:
+  regen_per_second: 40.0
+  delay_empty_seconds: 0.5
+  delay_partial_seconds: 0.5
+
+# see notes: condition_overload_no_row_6
+co_behavior: additive_with_base_damage
+
+# THE PROGENITOR BONUS — verbatim: "Comes with an additional bonus Impact, Heat,
+# Cold, Electricity, Toxin, Magnetic, or Radiation damage, based on the Sister's
+# progenitor Warframe, which increases the listed base damage of the weapon by
+# 25%-60%." On THIS weapon a Heat progenitor merges into the 22 Heat it already
+# deals; any other element arrives beside it.
+valence:
+  elements: [impact, heat, cold, electricity, toxin, magnetic, radiation]
+  min: 0.25
+  max: 0.60
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: held
+  shot_type: hit_scan
+  fire_rate: 12.0
+  multishot: 1.0
+  ammo_cost: 0.5
+  crit_chance: 0.20
+  crit_multiplier: 1.8
+  status_chance: 0.40
+  # INNATE, and the punch-through page's own exception list names it: "Tenet
+  # Cycron (1.0m)". Two body-thicknesses (`space::BODY_MATERIAL_M` is 0.5), so
+  # it reaches the second enemy in a line — and each one it reaches starts its
+  # own chain, which is the sentence in the beam block below.
+  punch_through_m: 1.0
+  damage: { heat: 22 }   # total 22
+
+  # THE CHAIN, and it does NOT compound: "Beam can chain up to 2 nearby enemies
+  # within 7 meters from the initial target, each doing 60% of the main beam's
+  # damage." "OF THE MAIN BEAM'S" — both hops at 60%, where the Tenet Glaxion
+  # says "of the previous chain's" and means 50% and then 25%.
+  #
+  # "If multiple enemies are hit with the main beam thanks to punch through, up
+  # to 2 chains are generated from each of them" is `rules::chain::resolve` taking the
+  # struck bodies as its seeds, which this weapon gets for free.
+  beam:
+    range_m: 28.0
+    damage_radius_m: 0.0
+    radius_takes_multishot: false
+    chain:
+      hops: 2
+      range_m: 8
+      damage_per_hop: 0.60
+      compounds: false
+      origin: radius_targets
+
+    ramp:
+      rise_seconds: 0.6
+      cooldown_delay_seconds: 0.8
+      cooldown_divisor: 2.0
+      per_target: true
+beam_ramp_floor: 0.2
+
+unmodeled:
+- In game the chain can pass through corpses (page); here a body that dies is removed.
+- Ruinous Extension extends the beam to 36 m (page); beam-range mods are shown on the card but not applied until a measurement shows whether they add a flat or a percentage amount.
+
+source:
+  url: https://wiki.warframe.com/w/Tenet_Cycron
+
+# see notes: secondary_calibration

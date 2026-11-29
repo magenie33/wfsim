@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: venato_block
+name: Venato
+# see notes: melee_from_the_modules
+inherits: venato
+form: block
+transform_group: venato
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0833333333333333
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.27
+  crit_multiplier: 2.1
+  status_chance: 0.24
+  punch_through_m: 0.0
+  range_m: 2.7
+  follow_through: 0.6
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.69999999
+  damage:
+    impact: 33
+    puncture: 110
+    slash: 77
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/ScytheMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Venato
+
+# see notes: melee_calibration

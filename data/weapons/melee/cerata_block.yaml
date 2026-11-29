@@ -1,0 +1,35 @@
+# see notes: melee_shared_package_actions
+id: cerata_block
+name: Cerata
+# see notes: melee_from_the_modules
+inherits: cerata
+form: block
+transform_group: cerata
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.15
+  crit_multiplier: 2.0
+  status_chance: 0.3
+  punch_through_m: 0.0
+  range_m: 1.25
+  follow_through: 0.7
+  damage:
+    impact: 19
+    puncture: 36
+    slash: 52
+    toxin: 76
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/GlaiveMeleeTree
+    context: CC_GROUND_BRANCH_C
+  throw_charge_seconds: 1.2
+source:
+  url: https://wiki.warframe.com/w/Cerata
+
+# see notes: melee_calibration

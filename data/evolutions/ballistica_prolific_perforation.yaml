@@ -1,0 +1,25 @@
+id: ballistica_prolific_perforation
+name: Prolific Perforation
+weapon: ballistica
+tier: 2
+position_in_tier: 2
+icon: AdditionalCCForEveryEnemyPunchedThrough(xWhite).png
+description: "Increase Base Damage by +30. On Punch Through Hit: +10% Critical Chance for 3 seconds. Stacks up to 8x."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Damage by +30"
+  - kind: flat_base_damage
+    value: 30.0
+  # see notes: ballistica_bolt_that_went_through
+  - kind: stacking_buff
+    trigger: punch_through
+    grants: crit_chance
+    per_stack: 0.10
+    max_stacks: 8
+    duration_seconds: 3.0
+    decay: all_at_once
+
+source:
+  url: https://wiki.warframe.com/w/Ballistica_Incarnon_Genesis

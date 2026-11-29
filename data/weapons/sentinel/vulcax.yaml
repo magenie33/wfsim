@@ -1,0 +1,80 @@
+id: vulcax
+name: Vulcax
+# see notes: robotic_companion_weapon_moa
+slot: sentinel
+weapon_type: primary
+class: sentinel_weapon
+# A CHARGE TRIGGER IS THE CHARGED FORM, and nothing else is (the engine's own
+# form guard). This weapon has only the one.
+form: charged
+default_form: true
+
+# see notes: rifle_mods_quoted_rather
+mod_pools: [primary, rifle]
+mastery_rank: 14
+max_rank: 30
+
+accuracy: 100.0
+disposition: 1.2
+polarities: []
+riven_family: Vulcax
+internal_name: /Lotus/Types/Friendly/Pets/MoaPets/MoaPetComponents/ThermocorMoaWeapon
+weakness_bonus: 1.0
+traits: [corpus]
+noise: alarming
+magazine: 1
+reload_seconds: 3.0
+# An infinite reserve, like every other companion weapon — no `ammo_max`.
+
+# No Condition Overload row, so the ordinary class (absence means ORDINARY).
+co_behavior: additive_with_base_damage
+
+attack:
+  # CHARGE, because that is what the page lists and because the TRIGGER is what
+  # mod eligibility reads — filing it as semi-auto to dodge the missing draw
+  # made the app offer Semi-Rifle Cannonade on a weapon the game would refuse
+  # it on, which is a modelling choice leaking into a legality answer.
+  #
+  # `charge_seconds` is OMITTED rather than set to zero: the page publishes no
+  # draw for this weapon, an explicit 0.0 is refused ("a 0.0 charge outside a
+  # bow is just a fire rate"), and omitting it is the one spelling that means
+  # "unknown" instead of "instant". The shot then paces on the listed 1.00/s
+  # alone, which is stated below.
+  trigger: charge
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.20
+  crit_multiplier: 2.5
+  status_chance: 0.10
+  punch_through_m: 2.0
+  punch_through_mods: true
+  infinite_body_punch_through: true
+  projectile_width_m: 0.24
+  damage: { heat: 500.0 }
+  radial:
+    damage: { blast: 100.0 }
+    radius_m: 5.0
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5     # 100% at the centre -> 50% at 5.0 m
+    crit_chance: 0.20
+    crit_multiplier: 2.5
+    # THE RADIAL'S STATUS IS ITS OWN and it is DOUBLE the direct hit's: 20%
+    # against 10%. A radial inherits the direct part's stats when it states
+    # none, so this one has to be written down or the explosion would proc at
+    # half the rate the page gives it.
+    status_chance: 0.20
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 0.0
+      hip_max_deg: 0.0
+unmodeled:
+- 'The charge time is not modelled because the page publishes none: mods treat it as a charge weapon, but it fires at the listed 1.00/s. A real draw can only be slower, so the rate is a ceiling.'
+
+source:
+  url: https://wiki.warframe.com/w/Vulcax

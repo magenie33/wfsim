@@ -1,0 +1,17 @@
+id: lex_elemental_balance
+name: Elemental Balance
+weapon: lex
+tier: 4
+position_in_tier: 2
+icon: HighStatus(xWhite).png
+description: "Increase Base Status Chance by +40%."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Status Chance by +40%"
+  - kind: flat_base_status_chance
+    value: 0.4
+
+source:
+  url: https://wiki.warframe.com/w/Lex_Incarnon_Genesis

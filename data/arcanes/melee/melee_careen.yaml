@@ -1,0 +1,21 @@
+id: melee_careen
+name: Melee Careen
+rarity: rare
+max_rank: 5
+internal_name: /Lotus/Upgrades/CosmeticEnhancers/Utility/FreezeEnemiesOnRoll
+description: "x2.50 Melee Damage against Frozen enemies. On Roll: <DT_FREEZE_COLOR> Freeze enemies in a 5.5m radius with a 2s Cooldown."
+
+# Rank 0: x1.25 Melee Damage against Frozen enemies. On Roll: <DT_FREEZE_COLOR> Freeze enemies in a 3m radius with a 2s Cooldown.
+effects:
+  # from: "x2.50 Melee Damage against Frozen enemies" — "only affects enemies
+  # that are fully frozen, i.e. 10 Cold stacks" (the page's notes), and it
+  # reaches the Okina's spectral daggers ("Daggers can benefit from Melee
+  # Careen's damage multiplier against frozen enemies"), which force ten.
+  - kind: damage_vs_frozen
+    rank0: 1.25
+    rankMax: 2.5
+  # …AND THE FREEZE ON A ROLL, which is movement this arena has none of.
+  - kind: out_of_scope
+
+source:
+  url: https://wiki.warframe.com/w/Melee_Careen

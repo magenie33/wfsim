@@ -1,0 +1,111 @@
+id: scourge_prime
+name: Scourge Prime
+slot: primary
+weapon_type: primary
+class: rifle
+form: base
+default_form: true
+mod_pools: [primary, rifle]
+mastery_rank: 14
+max_rank: 30
+
+# TWO WEAPONS MODEL. The Scourge has a SECOND TRIGGER — it throws itself — and
+# that attack has its own damage, its own element split, its own crit and its
+# own explosion, so it is its own entry (`scourge_thrown`) in this transform
+# group. Reached for free, no gauge and no transmute animation: the alt-fire
+# button, which is why `form: alt_fire` and not `incarnon`.
+transform_group: scourge_prime
+transforms_to: scourge_prime_thrown
+
+# Stats from the rendered wiki infobox and wiki module `Attacks[]`. Four
+# attacks there — Projectile Impact, Explosion, Spear Throw Impact, Spear
+# Throw Explosion — and the first two are this entry.
+accuracy: 100
+disposition: 1.2
+polarities: [naramon, madurai, madurai, madurai]
+exilus_polarity: madurai
+riven_family: Scourge
+internal_name: /Lotus/Weapons/Tenno/LongGuns/PrimeScourge/PrimeScourgeWeapon
+weakness_bonus: 0.0
+traits: [tenno, prime]
+introduced: "Update 31.0"
+noise: alarming
+ammo_type: primary
+ammo_max: 360
+ammo_pickup: 60
+magazine: 40
+reload_seconds: 2.2
+
+# CONDITION OVERLOAD — ORDINARY HERE, and the catalog says so by naming the
+# other attack. Its rows for this pair are:
+#
+#   Scourge       | Throw | Projectile | 150 | 150 | 100% | Multiplying
+#   Scourge Prime | Throw | Projectile | 200 | 200 | 100% | Multiplying
+#
+# The Attack Name cell reads `Throw` on both, so Multiplying belongs to
+# `scourge_thrown` and this entry has no row at all — and absence means
+# ORDINARY, never unknown (docs/CATALOGS.md). Direct hits only, 100%, added
+# into the base-damage bucket.
+co_behavior: additive_with_base_damage
+
+# WHAT THIS ENTRY DOES NOT MODEL. The reload pulse is the standing "no
+# holster" edge (docs/UNMODELLED.md); the rest belongs to the thrown entry and
+# is declared there.
+unmodeled:
+- reason: scourge_primary_collision
+- reason: scourge_primary_co
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 40
+  fire_rate: 2.66666666666667
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.10
+  crit_multiplier: 2.0
+  status_chance: 0.30
+  punch_through_m: 0.0
+  damage: { corrosive: 80 }
+
+  # PRIMARY COMPRESSION's row, by column (docs/CATALOGS.md §2):
+  #   Attack Name   Primary Fire + AoE     Base Radius   1.7 m
+  #   Effectiveness 100%                   Max @ base    +136%
+  #   Stacking      Multiplies             w/ Primed Firestorm  +195.84%
+  #   Radius calc   Snapshot               Class         Speargun
+  #
+  # Every column is the ORDINARY value, which is the whole finding: the arcane
+  # reads the radius this weapon actually has and pays the whole bonus for it.
+  compression:
+    effectiveness: 1.00
+    stacking: multiplies
+    radius_calculation: snapshot
+
+  # THE EXPLOSION, on every shot. "Primary Fire shoots plasma projectiles in an
+  # automatic fashion, causing a small 1.7 meter explosion on impact with a
+  # surface or enemy. Initial hit and explosion apply status separately" — two
+  # status rolls, which is exactly what a `radial` is (MECHANICS §7).
+  #
+  # It takes blast-radius mods: "Can benefit from Firestorm (Primed) and
+  # Cautious Shot", and the Notes measure it — "it will only increase by ~1
+  # meter".
+  radial:
+    damage: { corrosive: 60 }
+    radius_m: 1.7
+    falloff_start_m: 0.0
+    falloff_reduction: 0.3    # wiki module `Attacks[1].Falloff`: 100% -> 70%
+    crit_chance: 0.10
+    crit_multiplier: 2.0
+    status_chance: 0.30
+
+source:
+  url: https://wiki.warframe.com/w/Scourge_Prime
+  # 80 + 60 = 140, the direct hit plus this explosion.
+
+# see notes: scourge_inputs
+
+# see notes: primary_calibration

@@ -1,0 +1,18 @@
+id: speed_trigger
+name: Speed Trigger
+rarity: uncommon
+polarity: madurai
+base_drain: 4                 # max drain 9 at rank 5
+max_rank: 5
+internal_name: /Lotus/Upgrades/Mods/Rifle/WeaponFireRateMod
+description: "+X% Fire Rate (x2 for Bows)"
+
+# see notes: x2_bows_clause_literal
+effects:
+  # The wiki's rank table: +10% -> +60%. Was the placeholder pair (1/6, 1.0).
+  - kind: fire_rate_bonus
+    rank0: 0.1
+    rankMax: 0.6
+
+source:
+  url: https://wiki.warframe.com/w/Speed_Trigger

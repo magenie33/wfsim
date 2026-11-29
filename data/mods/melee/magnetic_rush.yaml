@@ -1,0 +1,24 @@
+id: magnetic_rush
+name: Magnetic Rush
+rarity: rare
+polarity: madurai
+base_drain: 4
+max_rank: 3
+internal_name: /Lotus/Upgrades/Mods/Melee/DualStat/MagneticAttackSpeedMeleeMod
+description: "+X% <DT_MAGNETIC_COLOR>Magnetic\n+X% Attack Speed"
+
+# Rank 0: +15% <DT_MAGNETIC_COLOR>Magnetic / +5% Attack Speed
+effects:
+  - kind: elemental_damage_bonus
+    element: magnetic
+    rank0: 0.15
+    rankMax: 0.6
+  - kind: fire_rate_bonus
+    UpgradeType: 277
+    OperationType: STACKING_MULTIPLY
+    Value: 0.050000001
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+
+source:
+  url: https://wiki.warframe.com/w/Magnetic_Rush

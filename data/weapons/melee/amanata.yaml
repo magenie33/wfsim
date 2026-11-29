@@ -1,0 +1,73 @@
+# see notes: melee_shared_package_actions
+id: amanata
+name: Amanata
+slot: melee
+weapon_type: melee
+class: polearm
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: amanata
+mod_pools: [melee, polearm]
+mastery_rank: 2
+max_rank: 30
+
+accuracy: ~
+disposition: 1.2
+polarities: [madurai]
+stance_polarity: naramon
+introduced: "Update 37"
+internal_name: /Lotus/Weapons/Tenno/Melee/Polearms/Naginata/ShrineMaidenNaginataWeapon
+weakness_bonus: 0.0
+traits: [tenno]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.24
+  crit_multiplier: 2.0
+  status_chance: 0.24
+  punch_through_m: 0.0
+  range_m: 3.0
+  follow_through: 0.6
+  damage:
+    puncture: 37.8
+    slash: 88.2
+  slam:
+    damage:
+      blast: 126
+    radius_m: 7.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/PolearmMeleeTree
+    context: CC_GROUND
+bespoke:
+  dice_roll:
+    hits_per_roll: 30
+    crit_chance_bonus: 0.40
+    status_chance_bonus: 0.30
+    status_damage_bonus: 0.30
+    melee_range_m: 1.0
+    fire_rate_bonus: 0.20
+    signature_warframe: koumei
+
+source:
+  url: https://wiki.warframe.com/w/Amanata
+
+# see notes: melee_calibration

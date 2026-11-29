@@ -1,0 +1,67 @@
+id: zhuge
+name: Zhuge
+slot: primary
+weapon_type: primary
+# A SILENT REPEATING CROSSBOW AT A HUNDRED DAMAGE A BOLT AND 35% STATUS. Like
+# the Attica it "counts as a bow in regards to fire rate mods" and like the
+# Attica it does not charge, which is exactly the split `class: crossbow`
+# carries.
+class: crossbow
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [primary, rifle, bow]
+compatibility_tags: [projectile, zhuge, crossbow]   # see notes: de_compatibility_tags
+mastery_rank: 10
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 40.0
+disposition: 1.2
+polarities: [madurai]
+exilus_polarity: naramon
+riven_family: Zhuge
+traits: []
+introduced: "18.6"
+internal_name: /Lotus/Weapons/Tenno/LongGuns/RepeatingCrossbow/RepeatingCrossbow
+weakness_bonus: 0.2
+noise: silent
+ammo_type: primary
+ammo_max: 540
+ammo_pickup: 80
+magazine: 20
+reload_seconds: 2.5
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: { impact: 0.15, slash: 0.15, puncture: 0.7 }   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 5.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 2.0
+      hip_max_deg: 3.0
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 90
+  fire_rate: 4.16666666666667
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.2
+  crit_multiplier: 2.0
+  status_chance: 0.35
+  punch_through_m: 0.0
+  # see notes: no_range_row_attack_5
+  damage: { impact: 5, puncture: 75, slash: 20 }   # total 100
+
+unmodeled:
+- 'Not offered here: the bow-exclusive Thunderbolt, which on this weapon turns every bolt into a grenade, a second damage source.'
+
+source:
+  url: https://wiki.warframe.com/w/Zhuge
+
+# see notes: primary_calibration

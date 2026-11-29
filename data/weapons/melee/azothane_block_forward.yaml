@@ -1,0 +1,39 @@
+# see notes: melee_shared_package_actions
+id: azothane_block_forward
+name: Azothane
+# see notes: melee_from_the_modules
+inherits: azothane
+form: block_forward
+transform_group: azothane
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: melee_own_combo_unmodelled
+  combos: block combo
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.1666666666666667
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.34
+  crit_multiplier: 3.0
+  status_chance: 0.22
+  punch_through_m: 0.0
+  range_m: 3.2
+  follow_through: 0.7
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.64999998
+  damage:
+    impact: 51
+    puncture: 34
+    slash: 85
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DuviriLongKatanaWarframeMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Azothane
+
+# see notes: melee_calibration

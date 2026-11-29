@@ -1,0 +1,20 @@
+id: burston_kinetic_battle
+name: Kinetic Battle
+weapon: burston
+tier: 3
+position_in_tier: 3
+icon: LessRecoil.png
+description: "-50% Weapon Recoil."
+# see notes: genesis_family_s_burston
+selection: choose_one
+
+effects:
+  # NOT LOADED: recoil is spatial and the arena has no geometry — every round
+  # lands here regardless. Recorded so the number is present the day a spatial
+  # model reads it. On a burst rifle it is the tier's real pick in game and
+  # worth nothing in this sim, which is a gap in the SIM, not in the data.
+  - kind: recoil_reduction
+    value: 0.50
+
+source:
+  url: https://wiki.warframe.com/w/Burston_Incarnon_Genesis

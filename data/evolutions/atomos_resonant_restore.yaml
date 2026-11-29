@@ -1,0 +1,28 @@
+id: atomos_resonant_restore
+name: Resonant Restore
+weapon: atomos
+tier: 3
+position_in_tier: 3
+icon: IncarnonReloadSpeed(xWhite).png
+description: "On Reload From Empty: Increase Base Magazine Capacity by +5. Stacks up to 7x. Does not affect Incarnon Form."
+# see notes: genesis_family_s_adapter_2
+base_form_only: true
+selection: choose_one
+
+effects:
+  # VERBATIM (Atomos_Incarnon_Genesis, the row's effect cell and its note):
+  #   * On Reload From Empty: Increase Base Magazine Capacity by '''+5'''.
+  #     Stacks up to '''7x'''.
+  #   * This bonus does not affect Incarnon form
+  #
+  # see notes: base_magazine_capacity_magazine
+  #
+  # see notes: no_clock_card_any
+  #
+  # see notes: magazine_grows_does_fill
+  - kind: magazine_growth_on_empty_reload
+    per_stack: 5.0
+    max_stacks: 7
+
+source:
+  url: https://wiki.warframe.com/w/Atomos_Incarnon_Genesis

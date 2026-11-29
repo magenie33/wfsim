@@ -1,0 +1,16 @@
+id: proton
+name: Proton
+# 3 mods. VERBATIM (wiki Proton Set):
+#
+#   During a Wall Latch, gain X% Damage Reduction.
+#
+# see notes: modelled_declared_rather_than
+#
+# A movement STATE this arena does not have, paying in damage reduction that
+# nothing here would reduce. Blocked on both halves.
+members: 3
+bonus:
+  kind: unmodelled
+  per_mod: 0.0
+source:
+  url: https://wiki.warframe.com/w/Proton_Set

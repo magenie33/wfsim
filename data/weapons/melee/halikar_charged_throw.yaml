@@ -1,0 +1,68 @@
+# see notes: melee_shared_package_actions
+id: halikar_charged_throw
+name: Halikar
+# see notes: glaive_throw_from_the_module
+inherits: halikar
+form: charged_throw
+transform_group: halikar
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: melee_special
+- reason: glaive_throw_tennokai_unmodelled
+- reason: glaive_throw_animosity_unmodelled
+- The quick throw's 450 Blast detonation is the module's, the same as its bounce explosion where every other glaive doubles it; unmeasured.
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  trigger: melee
+  shot_type: projectile
+  projectile_speed_mps: 40.0
+  fire_rate: 1.1666666666666667
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.21
+  crit_multiplier: 2.3
+  status_chance: 0.33
+  punch_through_m: 1
+  range_m: 30
+  damage:
+    impact: 32.7
+    puncture: 261.6
+    slash: 32.7
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    damage:
+      blast: 894
+    radius_m: 4.9
+    blast_kind: in_flight
+    crit_chance: 0.21
+    crit_multiplier: 2.3
+    status_chance: 0.33
+    falloff_start_m: 0.0
+    falloff_reduction: 0
+    forced_procs:
+    - impact
+    takes_multishot: false
+  thrown_bounce:
+    bounces: 3
+    explosion:
+      damage:
+        blast: 447
+      radius_m: 4.9
+      crit_chance: 0.21
+      crit_multiplier: 2.3
+      status_chance: 0.33
+      falloff_start_m: 0.0
+      falloff_reduction: 0.4
+      takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/GlaiveMeleeTree
+    context: CC_GROUND_HEAVY
+  throw_charge_seconds: 1.2
+  forced_procs:
+  - impact
+source:
+  url: https://wiki.warframe.com/w/Halikar
+
+# see notes: melee_calibration

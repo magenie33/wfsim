@@ -1,0 +1,22 @@
+id: phenmor_voids_guidance
+name: Void's Guidance
+weapon: phenmor
+tier: 2
+position_in_tier: 1
+icon: EvolutionVoid'sGuidance.png
+description: "+50% Accuracy and +50% less Recoil while Aiming."
+# see notes: natural_incarnon_phenmor_carries
+selection: choose_one
+
+effects:
+  # BOTH INDIRECT: the arena hits what it aims at by construction
+  # (`headshot_pct`) and has no geometry for recoil to disturb. Loaded so the
+  # panel states them rather than dropping them - and the aiming CONDITION is
+  # not encoded, because neither number reaches a shot either way.
+  - kind: accuracy_bonus
+    value: 0.50
+  - kind: recoil_reduction
+    value: 0.50
+
+source:
+  url: https://wiki.warframe.com/w/Phenmor

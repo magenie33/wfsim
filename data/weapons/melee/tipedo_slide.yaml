@@ -1,0 +1,35 @@
+# see notes: melee_shared_package_actions
+id: tipedo_slide
+name: Tipedo
+# see notes: melee_from_the_modules
+inherits: tipedo
+form: slide
+transform_group: tipedo
+co_behavior: additive_with_base_damage
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.3333333333333333
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.2
+  crit_multiplier: 2.0
+  status_chance: 0.2
+  punch_through_m: 0.0
+  range_m: 3.0
+  follow_through: 1
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.60000002
+  damage:
+    impact: 12.4
+    puncture: 12.4
+    slash: 99.2
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/StaffMeleeTree
+    context: CC_SLIDING
+source:
+  url: https://wiki.warframe.com/w/Tipedo
+
+# see notes: melee_calibration

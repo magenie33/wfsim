@@ -1,0 +1,17 @@
+id: gammacor_elemental_balance
+name: Elemental Balance
+weapon: gammacor
+tier: 4
+position_in_tier: 3
+icon: HighStatus(xWhite).png
+description: "Increase Base Status Chance by +20%."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Status Chance by +20%"
+  - kind: flat_base_status_chance
+    value: 0.2
+
+source:
+  url: https://wiki.warframe.com/w/Gammacor_Incarnon_Genesis

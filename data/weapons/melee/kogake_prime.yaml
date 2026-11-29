@@ -1,0 +1,68 @@
+# see notes: melee_shared_package_actions
+id: kogake_prime
+name: Kogake Prime
+slot: melee
+weapon_type: melee
+class: sparring
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: kogake_prime
+mod_pools: [melee, sparring]
+mastery_rank: 10
+max_rank: 30
+
+accuracy: ~
+riven_family: Kogake
+disposition: 1.2
+polarities: [madurai, madurai, madurai]
+stance_polarity: naramon
+introduced: "Update 22.7"
+internal_name: /Lotus/Weapons/Tenno/Melee/PrimeKogake/KogakePrimeKnuckles
+weakness_bonus: 0.0
+traits: [prime, vaulted]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9166666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.16
+  crit_multiplier: 1.8
+  status_chance: 0.38
+  punch_through_m: 0.0
+  range_m: 1.25
+  follow_through: 0.9
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.34999999
+  damage:
+    impact: 169.4
+    puncture: 36.3
+    slash: 36.3
+  slam:
+    damage:
+      impact: 242
+    radius_m: 7.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/PunchKickMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Kogake_Prime
+
+# see notes: melee_calibration

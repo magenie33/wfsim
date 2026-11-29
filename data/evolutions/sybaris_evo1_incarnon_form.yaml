@@ -1,0 +1,18 @@
+id: sybaris_evo1_incarnon_form
+name: Incarnon Form
+weapon: sybaris
+tier: 1
+position_in_tier: 1
+icon: 4RoundInnateBlast.png
+description: "Weakpoint hits charge Incarnon Transmutation; Alt Fire transmutes. Fire 4-round bursts and gain Blast Status."
+# see notes: genesis_family_s_adapter
+selection: fixed
+
+effects:
+  # LOADED as `EvoEffect::UnlocksForm(weapon)` — the form's stats are the
+  # sybaris_incarnon entry's own, not perk payload.
+  - kind: unlocks_weapon
+    weapon: sybaris_incarnon
+
+source:
+  url: https://wiki.warframe.com/w/Sybaris_Incarnon_Genesis

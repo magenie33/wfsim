@@ -1,0 +1,89 @@
+# Sporelacer, as a SECONDARY — one chamber, two roster entries;
+# data/kitguns/README.md says why the slot is the weapon.
+#
+# see notes: kitgun_entry_is_default_assembly
+#
+# "Fires spore-sacs that rupture into three smaller toxic projectiles on
+# impact. Semi-automatic trigger." The sac's IMPACT is the direct hit and its
+# TOXIN the explosion. THE DEFAULT GRIP IS GIBBER, whose row publishes no Impact
+# at all — so the default assembly's direct hit deals nothing, which is DE's.
+id: sporelacer_secondary
+name: Sporelacer
+wiki_name: Sporelacer
+slot: secondary
+weapon_type: secondary
+class: pistol
+form: base
+default_form: true
+mod_pools: [pistol]
+mastery_rank: 0
+max_rank: 30
+
+# THE CHAMBER PART DE SHIPS, and the join key to every external dataset.
+# BOTH SLOT ENTRIES CARRY IT: a Catchmoon is one chamber, and which slot a
+# grip puts it in is ours to model, not a second item to trade.
+internal_name: /Lotus/Weapons/Infested/Pistols/InfKitGun/Barrels/InfBarrelEgg/InfModularBarrelEggPart
+kitgun: sporelacer_secondary
+transform_group: sporelacer_secondary
+
+disposition: 1.2
+riven_family: Sporelacer
+traits: [infested]
+
+polarities: []
+exilus_polarity: madurai
+introduced: "29.5"
+noise: alarming
+ammo_type: secondary
+ammo_max: 130
+ammo_pickup: 20
+accuracy: 5.9
+
+magazine: 13
+reload_seconds: 2.1
+
+# ORDINARY, and not because there is no row — see `unmodeled:`.
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 12
+    max_deg: 22
+  trigger: semi_auto
+  shot_type: projectile
+  fire_rate: 3.17
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.21
+  crit_multiplier: 3
+  status_chance: 0.21
+  punch_through_m: 0.0
+  projectile_speed_mps: 57
+  damage: {}
+
+  # THE EXPLOSION: "Shots explode in a 4.7 meter radius on impact", "linear
+  # Damage Falloff from 100% to 50% from central impact", "Can benefit from
+  # Fulmination (Primed)", and "Initial hit and explosion apply status
+  # separately".
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    damage: { toxin: 103 }
+    radius_m: 4.7
+    blast_kind: contact
+    takes_blast_radius_mods: true
+    falloff_start_m: 0.0
+    falloff_reduction: 0.50
+
+unmodeled:
+- The three bomblets the sac splits into are not fired. The module lists a Bomblet Impact and a 2.1 m Bomblet Explosion, both Toxin, and nothing prices the explosion. All the chamber's Toxin goes to the first explosion, which overpays it if the bomblets share that Toxin and underpays the shot if they add to it.
+- 'The Condition Overload catalog prices this weapon''s term on a fixed 57 damage whatever the grip, which cannot be expressed as a share of the direct hit. The direct hit takes the ordinary term on its own Impact instead: none on the default Gibber grip, 261 on Haymaker.'
+- The projectile falls off from 13 m to 26 m to an unpublished amount, so no falloff is applied.
+- The sac arcs heavily, reduced by Projectile Speed; not modelled.
+
+source:
+  url: https://wiki.warframe.com/w/Sporelacer
+  module: https://wiki.warframe.com/w/Module:Weapons/data/modular
+
+# see notes: secondary_calibration

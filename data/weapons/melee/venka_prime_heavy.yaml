@@ -1,0 +1,37 @@
+# see notes: melee_shared_package_actions
+id: venka_prime_heavy
+name: Venka Prime
+# see notes: melee_from_the_modules
+inherits: venka_prime
+form: heavy
+transform_group: venka_prime
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.05
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.32
+  crit_multiplier: 2.6
+  status_chance: 0.24
+  punch_through_m: 0.0
+  range_m: 1.8
+  follow_through: 0.8
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.75
+  spends_combo: true
+  damage:
+    impact: 9.4
+    puncture: 37.6
+    slash: 141
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/ClawMeleeTree
+    context: CC_GROUND_HEAVY
+source:
+  url: https://wiki.warframe.com/w/Venka_Prime
+
+# see notes: melee_calibration

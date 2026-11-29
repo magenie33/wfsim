@@ -1,0 +1,17 @@
+id: onos_impalers_ferocity
+name: Impaler's Ferocity
+weapon: onos
+tier: 5
+position_in_tier: 2
+icon: OnPunchThroughIncreaseDmg(xWhite).png
+description: "On Punch Through Hit: +200% Damage for 10 seconds."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # see notes: one_target_is_not_an_edge
+  # from: "On Punch Through Hit: +200% Damage for 10 seconds"
+  - kind: unmodelled_damage_on_a_punch_through_hit
+
+source:
+  url: https://wiki.warframe.com/w/Onos

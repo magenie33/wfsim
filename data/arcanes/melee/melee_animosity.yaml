@@ -1,0 +1,23 @@
+id: melee_animosity
+name: Melee Animosity
+# REFUSED WHERE NO HEAVY ATTACK IS: an ability's weapon that "Cannot perform
+# blocking or heavy attacks … cannot equip related mods (e.g. … Melee Animosity)"
+# (W`Shattered_Lash_(Weapon)`), its tag POWER_WEAPON_LITE.
+excludes_weapon: [power_weapon_lite]
+rarity: rare
+max_rank: 5
+internal_name: /Lotus/Upgrades/CosmeticEnhancers/Offensive/HeavyCritOnRegularMelee
+description: "On Melee Hit: Gain 42% Critical Chance on your next Heavy Attack, up to 420%"
+
+# Rank 0: On Melee Hit: Gain 7% Critical Chance on your next Heavy Attack, up to 70%
+effects:
+  # ONE STACK PER LANDED LIGHT INPUT, ten to the cap, spent by the heavy that
+  # connects (wiki Notes) — so it pays only where light swings and heavy
+  # attacks mix: a Tennokai heavy in a combo mode. `fight::melee::after_swing`.
+  - kind: heavy_crit_per_input
+    rank0: 0.07
+    rankMax: 0.42
+    max_stacks: 10
+
+source:
+  url: https://wiki.warframe.com/w/Melee_Animosity

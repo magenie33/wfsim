@@ -1,0 +1,74 @@
+# see notes: melee_shared_package_actions
+id: lesion
+name: Lesion
+slot: melee
+weapon_type: melee
+class: polearm
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: lesion
+mod_pools: [melee, polearm]
+mastery_rank: 9
+max_rank: 30
+
+accuracy: ~
+disposition: 1.2
+polarities: [madurai]
+stance_polarity: zenurik
+introduced: "Update 18.5"
+internal_name: /Lotus/Weapons/Infested/Melee/TipedoStaff/InfTipedoStaff
+weakness_bonus: 0.0
+traits: [infested]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.15
+  crit_multiplier: 2.0
+  status_chance: 0.37
+  punch_through_m: 0.0
+  range_m: 2.7
+  follow_through: 0.6
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.60000002
+  damage:
+    impact: 47.4
+    puncture: 11.85
+    slash: 177.75
+  slam:
+    damage:
+      impact: 237
+    radius_m: 7.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/PolearmMeleeTree
+    context: CC_GROUND
+bespoke:
+  status_frenzy:
+    duration_seconds: 6.0
+    attack_speed_multiplier: 1.15
+    flat_status_chance: 0.25
+    toxin_damage_bonus: 1.0
+
+source:
+  url: https://wiki.warframe.com/w/Lesion
+
+# see notes: melee_calibration

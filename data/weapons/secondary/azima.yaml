@@ -1,0 +1,65 @@
+id: azima
+name: Azima
+slot: secondary
+weapon_type: secondary
+# A SEVENTY-FIVE ROUND SLASH PISTOL whose alternate fire throws the WHOLE
+# magazine into a deployed turret. The turret is a second weapon that fires
+# itself, and this engine has no shape for one — see the admission.
+class: pistol
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]
+mastery_rank: 6
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 22.2
+disposition: 1.2
+polarities: [naramon, madurai]
+exilus_polarity: madurai
+riven_family: Azima
+traits: [tenno]
+introduced: "18.5"
+internal_name: /Lotus/Weapons/Tenno/Pistols/SundialGun/SundialPistol
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: secondary
+ammo_max: 525
+ammo_pickup: 40
+magazine: 75
+reload_seconds: 1.4
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 1.0
+    max_deg: 8.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 7.0
+      hip_max_deg: 18.0
+  trigger: auto
+  shot_type: hit_scan
+  fire_rate: 10
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.16
+  crit_multiplier: 2.0
+  status_chance: 0.16
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage_3
+  range_m: 300.0
+  damage: { impact: 2, puncture: 5, slash: 13 }   # total 20
+
+unmodeled:
+- reason: secondary_other_behavior
+- The alt-fire spends the whole magazine to deploy a turret that shoots on its own, with a 75 Blast expiry blast (wiki, module). The engine has no deployed turret, so neither the turret nor the magazine it costs is counted.
+
+source:
+  url: https://wiki.warframe.com/w/Azima
+
+# see notes: secondary_calibration

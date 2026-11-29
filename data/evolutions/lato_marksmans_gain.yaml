@@ -1,0 +1,18 @@
+id: lato_marksmans_gain
+name: Marksman's Gain
+weapon: lato
+tier: 3
+position_in_tier: 2
+icon: OnHeadshotKillAmmoEff(xWhite).png
+description: "On Headshot: 20% chance for +50% Ammo Efficiency for 6 seconds."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # see notes: edge_gap_see_docs
+  - kind: out_of_scope
+    clause: "On Headshot: 20% chance for +50% Ammo Efficiency for 6 seconds"
+    reason: infinite_ammo
+
+source:
+  url: https://wiki.warframe.com/w/Lato_Incarnon_Genesis

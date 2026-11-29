@@ -1,0 +1,25 @@
+id: frail_momentum
+name: Frail Momentum
+rarity: rare
+polarity: madurai
+base_drain: 4                 # max drain 9 at rank 5
+max_rank: 5
+internal_name: /Lotus/Upgrades/Mods/Shotgun/DualStat/CorruptedFireRateDamageShotgun
+description: "+X% Fire Rate\n-X% Damage"
+
+effects:
+  - kind: fire_rate_bonus
+    UpgradeType: 277
+    OperationType: STACKING_MULTIPLY
+    Value: 0.15000001
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+  - kind: base_damage_bonus
+    UpgradeType: 253
+    OperationType: STACKING_MULTIPLY
+    Value: -0.025
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+
+source:
+  url: https://wiki.warframe.com/w/Frail_Momentum

@@ -1,0 +1,19 @@
+id: dual_toxocyst_commodores_fortune
+name: Commodore's Fortune
+weapon: dual_toxocyst
+tier: 4
+position_in_tier: 1
+icon: HighCrit(xWhite).png   # wiki File: name (Dual_Toxocyst_Incarnon_Genesis)
+description: "Increase Base Critical Chance by +20%."
+selection: choose_one
+
+effects:
+  - kind: flat_base_crit_chance # CONFIRMED: adds into
+    value: 0.20                 # the BASE crit chance; crit-chance mods
+                                # multiply the new base (5% -> 25% base,
+                                # Point Strike gives 25% x 2.5 = 62.5%).
+                                # The Incarnon base-stat layer, same slot
+                                # as Critical Parallel for CD.
+
+source:
+  url: https://wiki.warframe.com/w/Dual_Toxocyst_Incarnon_Genesis

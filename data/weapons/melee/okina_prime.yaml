@@ -1,0 +1,88 @@
+# see notes: okina_spectral_dagger
+# see notes: melee_shared_package_actions
+id: okina_prime
+name: Okina Prime
+slot: melee
+weapon_type: melee
+class: dual_daggers
+# THE STATIONARY COMBO, and the arsenal's own form — so its mode is `base`.
+form: neutral
+default_form: true
+transform_group: okina_prime
+mod_pools: [melee, dual_daggers]
+mastery_rank: 12
+max_rank: 30
+
+# THE PRIME OF THE OKINA — the same sai, swung the same seven ways, with every
+# number a step up: 184 base against 140, 30% / 2.6x critical against 16% /
+# 2.0x, 24% status against 20%, 1.17 attack speed against 1.08. Its Genesis
+# column is smaller on every tier that has two.
+accuracy: ~
+riven_family: Okina      # module `Family` — SHARED by the Okina and the Okina Prime
+disposition: 1.2
+polarities: [madurai, madurai]
+# THE STANCE SLOT'S OWN POLARITY, and it decides a capacity GRANT rather than a
+# discount (`rules::capacity::stance_capacity`). Vazarin, so Spinning Needle
+# grants 10 here and the other two Dual Daggers stances 4 until a Forma says
+# otherwise.
+stance_polarity: vazarin
+introduced: "35.5.9"
+internal_name: /Lotus/Weapons/Tenno/Melee/Swords/PrimeOkina/PrimeOkina
+weakness_bonus: 0.0
+traits: [tenno]
+
+# NO AMMO AT ALL. A melee weapon has no magazine, no reserve and no reload.
+ammo_max: ~
+
+# SECONDS THE COMBO COUNTER SURVIVES untouched — the module's `ComboDur`.
+combo_duration_seconds: 5.0
+
+# No CO catalog row for any of this weapon's attacks, so the ordinary class.
+co_behavior: additive_with_base_damage
+
+unmodeled:
+- 'The 5% Movement Speed bonus while held: nobody moves here.'
+- reason: spectral_dagger_orbit_and_target_assumed
+- reason: dual_daggers_heavy_unmeasured
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.1666666666666667
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.3
+  crit_multiplier: 2.6
+  status_chance: 0.24
+  punch_through_m: 0.0
+  range_m: 1.7
+  follow_through: 0.8
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.69999999
+  damage:
+    impact: 9.2
+    puncture: 64.4
+    slash: 110.4
+  spectral_dagger:
+    damage:
+      impact: 27.6
+      puncture: 64.4
+      slash: 92
+    speed_mps: 18.0
+    blast:
+      damage:
+        cold: 184
+      radius_m: 4.0
+      forced_procs:
+      - cold
+      takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DualDaggerMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Okina_Prime
+  # The combo table: https://wiki.warframe.com/w/Spinning_Needle
+
+# see notes: melee_calibration

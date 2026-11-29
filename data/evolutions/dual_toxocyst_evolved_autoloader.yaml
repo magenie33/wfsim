@@ -1,0 +1,18 @@
+id: dual_toxocyst_evolved_autoloader
+name: Evolved Autoloader
+weapon: dual_toxocyst
+tier: 3
+position_in_tier: 2
+icon: IncarnonReloadSpeed(xWhite).png   # wiki File: name (Dual_Toxocyst_Incarnon_Genesis)
+description: "+50% Magazine Reloaded/s when holstered."
+selection: choose_one
+
+effects:
+  # A HANDLING STAT (`IndirectStat::HolsteredReload`): the panel states it and
+  # nothing pays it. It needs a weapon-swap model the sim has no concept of —
+  # it fires one weapon continuously, so nothing is ever holstered.
+  - kind: holstered_reload
+    value: 0.50                 # +50% of magazine reloaded per second
+
+source:
+  url: https://wiki.warframe.com/w/Dual_Toxocyst_Incarnon_Genesis

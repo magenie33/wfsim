@@ -1,0 +1,23 @@
+id: prisma_gorgon_hoplite_virtue
+name: Hoplite Virtue
+weapon: prisma_gorgon
+tier: 2
+position_in_tier: 2
+icon: DamageOnShieldBreak.png
+description: "Increase Base Damage by +5. On Shield Break: Increase Base Damage by +8 for 8 seconds."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Damage by +5"
+  - kind: flat_base_damage
+    value: 5.0
+  # see notes: edge_gap_whose_shield
+  #
+  # see notes: personal_shields_break_when
+  - kind: out_of_scope
+    clause: "On Shield Break: Increase Base Damage by +8 for 8 seconds"
+    reason: nobody_shoots_back
+
+source:
+  url: https://wiki.warframe.com/w/Gorgon_Incarnon_Genesis

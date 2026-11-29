@@ -1,0 +1,85 @@
+id: verglas_prime
+name: Verglas Prime
+# SENTINEL WEAPON (the default weapon of Nautilus Prime). It sits on the
+# companion, and it is a primary-kind weapon.
+slot: sentinel
+weapon_type: primary
+class: sentinel_weapon         # the "sentinel" in the class is what gates the
+                               # arcane and exilus rules below
+# One form, and it is a real registration rather than an absence: a beam
+# weapon has nothing to charge and nothing to transform into.
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+# see notes: rifle_mods_pool_per
+mod_pools: [primary, rifle]
+mastery_rank: 0
+max_rank: 30
+
+# A sentinel weapon has NO exilus slot and takes NO arcane — the builder says
+# so ("sentinel weapons have no exilus slot"). Both follow
+# from `class` containing "sentinel", so there is nothing to declare here —
+# recorded so the ABSENCE of `exilus_polarity` reads as a fact, not an omission.
+
+# Weapon-level metadata (wiki page).
+accuracy: 100                  # hit-scan; the wiki page prints N/A for that
+disposition: 1.2
+polarities: [naramon]          # one innate Naramon
+riven_family: Verglas
+traits: [prime, tenno]
+internal_name: /Lotus/Types/Sentinels/SentinelWeapons/SentinelFreezeRayPrimeRifle
+weakness_bonus: 0.2
+noise: alarming
+# see notes: sentinel_weapons_draw_from
+magazine: 80
+reload_seconds: 1.6
+
+# No CO catalog row for this weapon, so the normal class applies — and the
+# normal class is ADDITIVE. This said exactly that and then set `independent`,
+# which is the wiki's "Multiplying" and the opposite. The
+# catalog "lists only discrepant attacks. Anything not listed should be assumed
+# to be Additive with +100% bonus"; re-checked 2026-08-03, Verglas appears
+# nowhere in it.
+co_behavior: additive_with_base_damage
+
+# Innate damage is pure COLD, which makes this the engine's reference case for
+# an elemental-innate weapon: the innate element enters the hierarchy LAST and
+# takes whatever the mod elements leave (MECHANICS §3 rule 2).
+attack:
+  trigger: held
+  beam_ramp:
+    rise_seconds: 0.6
+    cooldown_delay_seconds: 0.8
+    cooldown_divisor: 2
+    per_target: true
+  shot_type: hit_scan
+  fire_rate: 12.0
+  multishot: 1.0
+  # ONE PER TICK, MEASURED (MEASUREMENTS M18): the 80-round magazine lasts
+  # ≈6.7 s of held fire, not the ≈13.3 s the beam family's usual 0.5 would give.
+  # The wiki agrees (Ammo Cost 1). The reserve is infinite; the MAGAZINE is not,
+  # so this sets how often it reloads.
+  ammo_cost: 1
+  crit_chance: 0.14
+  crit_multiplier: 2.2
+  status_chance: 0.36
+  punch_through_m: 0.0
+  # see notes: range_wall_ramp_full
+  range_m: 24.0
+  damage: { cold: 32.0 }
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 0.0
+      hip_max_deg: 0.0
+
+# THE SAME ADMISSIONS AS THE ORDINARY VERGLAS. This entry carried none at all
+# until the ordinary one joined the roster and the board check noticed the two
+# halves of one weapon admitting different things — a companion
+# firing its own weapon and a beam range this arena has no distance for are
+# properties of the WEAPON and were always missing here.
+
+source:
+  url: https://wiki.warframe.com/w/Verglas_Prime

@@ -1,0 +1,38 @@
+# see notes: combo_points_from_multiplier
+# see notes: melee_shared_package_actions
+id: dark_split_sword_heavy
+name: Dark Split-Sword
+# see notes: melee_from_the_modules
+inherits: dark_split_sword
+form: heavy
+transform_group: dark_split_sword
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9166666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.15
+  crit_multiplier: 2.0
+  status_chance: 0.25
+  punch_through_m: 0.0
+  range_m: 2.8
+  follow_through: 0.6
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 1.2
+  spends_combo: true
+  damage:
+    puncture: 78
+    slash: 52
+    radiation: 100
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/AxeMeleeTree
+    context: CC_GROUND_HEAVY
+source:
+  url: https://wiki.warframe.com/w/Dark_Split-Sword
+
+# see notes: melee_calibration

@@ -1,0 +1,87 @@
+# see notes: melee_shared_package_actions
+id: praedos
+name: Praedos
+slot: melee
+weapon_type: melee
+class: tonfa
+# THE STATIONARY COMBO, and the arsenal's own form — so its mode is `base`.
+form: neutral
+default_form: true
+transform_group: praedos
+mod_pools: [melee, tonfa]
+mastery_rank: 14
+max_rank: 30
+
+# 7/6 attack speed and two 2.5x sweeps per heavy input.
+# Follow Through is 0.6; its geometry remains the wiki's.
+#
+# ITS EVOLUTIONS ARE INNATE. There is no Genesis to buy: five tiers ship with
+# the weapon, and one of them (Shockwave Synergy) is the only card in the game
+# that earns combo points on a HEAVY mode.
+accuracy: ~
+disposition: 1.2
+polarities: [madurai, naramon]
+# THE STANCE SLOT'S OWN POLARITY, and it decides a capacity GRANT rather than a
+# discount: 10 on a matching slot, 5 on a bare one, 4 on the wrong colour
+# (`rules::capacity::stance_capacity`). Madurai, so Gemini Cross grants 10 here and
+# Sovereign Outcast grants 4 until a Forma says otherwise.
+stance_polarity: madurai
+introduced: "Update 31.5"
+internal_name: /Lotus/Weapons/Tenno/Zariman/Melee/Tonfas/ZarimanTonfaWeapon
+weakness_bonus: 0.0
+traits: [zariman, incarnon]
+
+# NO AMMO AT ALL. A melee weapon has no magazine, no reserve and no reload, so
+# the loop tops it up silently and `Capability::HasReserve` is false for it the
+# way it is for a companion weapon — a different reason, the same absence.
+ammo_max: ~
+
+# SECONDS THE COMBO COUNTER SURVIVES untouched. Five is this weapon's, and the
+# wiki names the handful that differ rather than stating a default.
+combo_duration_seconds: 5.0
+
+# No CO catalog row for any of this weapon's attacks, so the ordinary class.
+# ABSENCE MEANS ORDINARY — and it was checked against the PAGE, not against
+# docs/CATALOGS.md, which by construction holds only rows the roster already
+# has.
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.1666666666666667
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.2
+  crit_multiplier: 2.0
+  status_chance: 0.2
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.6
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.69999999
+  damage:
+    impact: 20
+    puncture: 20
+    slash: 160
+  slam:
+    damage:
+      impact: 200
+    radius_m: 8.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/TonfaMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Praedos
+  # The combo table: https://wiki.warframe.com/w/Sovereign_Outcast
+
+# see notes: melee_calibration

@@ -1,0 +1,23 @@
+id: dual_toxocyst_ready_retaliation
+name: Ready Retaliation
+weapon: dual_toxocyst
+tier: 3
+position_in_tier: 1
+icon: IncarnonReloadSpeed(xWhite).png   # wiki File: name (Dual_Toxocyst_Incarnon_Genesis)
+description: "On Reload from Empty: +100% Reload Speed."
+selection: choose_one
+currently_broken: true          # wiki: "Currently does not work"
+
+effects:
+  # NOT LOADED, twice over. `data::evolutions::effect()` has no
+  # `reload_speed_bonus` arm (the MODS loader has one — different loader,
+  # different vocabulary), so this resolves to `EvoEffect::Inert`; `condition`
+  # is unread there too. It is moot in this file's case because the evolution
+  # carries `currently_broken`, and `apply` skips broken evolutions wholesale —
+  # but the entry would be inert even once DE fixes it (data/README.md).
+  - kind: reload_speed_bonus
+    value: 1.00
+    condition: reload_from_empty
+
+source:
+  url: https://wiki.warframe.com/w/Dual_Toxocyst_Incarnon_Genesis

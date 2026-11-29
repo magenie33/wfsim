@@ -1,0 +1,52 @@
+# see notes: melee_shared_package_actions
+id: praedos_forward
+name: Praedos
+# VAGRANT BEHEST — nothing but the moving combo. 900% over 1.75 s at 1.0x,
+# which is the rendered table's 514.3%/s.
+#
+# THE SHORTEST COMBO THIS WEAPON HAS, and the last of its three swings lands SIX
+# times in a 360-degree spin — so it earns six combo points where the swing
+# before it earns two, and it is the fastest climb to a heavy tier in the
+# roster.
+inherits: praedos
+form: forward
+transform_group: praedos
+co_behavior: additive_with_base_damage
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.1666666666666667
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.2
+  crit_multiplier: 2.0
+  status_chance: 0.2
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.6
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.69999999
+  damage:
+    impact: 20
+    puncture: 20
+    slash: 160
+  slam:
+    damage:
+      impact: 200
+    radius_m: 8.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/TonfaMeleeTree
+    context: CC_GROUND_BRANCH_A
+source:
+  url: https://wiki.warframe.com/w/Sovereign_Outcast
+
+# see notes: melee_calibration

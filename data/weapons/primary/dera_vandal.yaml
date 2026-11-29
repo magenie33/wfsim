@@ -1,0 +1,59 @@
+id: dera_vandal
+name: Dera Vandal
+slot: primary
+weapon_type: primary
+class: rifle
+form: base
+default_form: true
+mod_pools: [primary, rifle, assault_rifle]
+mastery_rank: 7
+max_rank: 30
+
+# see notes: two_weapons_model_base
+transform_group: dera_vandal
+transforms_to: dera_vandal_incarnon
+
+# see notes: bulk_intake_stats_are
+accuracy: 100
+disposition: 1.2
+polarities: []
+exilus_polarity: naramon
+riven_family: Dera
+traits: [incarnon, vandal, corpus]
+introduced: "Update 16.5"
+internal_name: /Lotus/Weapons/ClanTech/Energy/DeraVandal
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 540
+ammo_pickup: 80
+magazine: 60
+reload_seconds: 1.8
+
+# see notes: no_co_catalog_row
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 100
+  fire_rate: 11.25
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.08
+  crit_multiplier: 2
+  status_chance: 0.3
+  punch_through_m: 0.0
+  damage: { impact: 6.4, slash: 1.6, puncture: 24 }   # total 32.0
+
+# incarnon_evolutions: definitions live in data/evolutions/dera_vandal_*.yaml.
+
+source:
+  url: https://wiki.warframe.com/w/Dera_Vandal
+
+# see notes: primary_calibration

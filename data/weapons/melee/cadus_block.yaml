@@ -1,0 +1,33 @@
+# see notes: melee_shared_package_actions
+id: cadus_block
+name: Cadus
+# see notes: melee_from_the_modules
+inherits: cadus
+form: block
+transform_group: cadus
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.15
+  crit_multiplier: 2.0
+  status_chance: 0.25
+  punch_through_m: 0.0
+  range_m: 2.8
+  follow_through: 0.5
+  heavy:
+    multiplier: 6.5385
+    windup_seconds: 0.60000002
+  damage:
+    impact: 70
+    electricity: 60
+  combo_script: []
+source:
+  url: https://wiki.warframe.com/w/Cadus
+
+# see notes: melee_calibration

@@ -1,0 +1,28 @@
+# A WARFRAME ABILITY BUFF — the fight's PLAYER, not the build.
+#
+# see notes: mod_arcane_weapon_perk
+#
+# see notes: early_access_said_page
+
+# Same shape as Shock Trooper, and the wiki adds the half that matters on a DoT
+# weapon: "does not combine with other elements, but does contribute to DoT, and
+# is additive with elemental mods".
+
+id: fireball_frenzy
+name: Fireball Frenzy
+frame: Ember
+# see notes: which_buffs_replace_each
+family: fireball_frenzy
+helminth: false
+
+# see notes: at_max_rank_100
+value: 1
+# see notes: max_rank_at_100
+duration_seconds: 40
+
+effect:
+  kind: add_element
+  element: heat
+
+source:
+  url: https://wiki.warframe.com/w/Fireball_Frenzy

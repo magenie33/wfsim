@@ -1,0 +1,46 @@
+id: tenora_prime_charged
+name: Tenora Prime
+# THE CHARGED SHOT: 280 damage for ten rounds, at a 40% crit chance and a 3x
+# multiplier, with a metre of punch through.
+inherits: tenora_prime
+form: charged
+transform_group: tenora_prime
+
+introduced: "29.9"
+
+# see notes: inherited_co_catalog_gives_4
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 16.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 0.0
+      hip_max_deg: 20.0
+  trigger: charge
+  shot_type: hit_scan
+  fire_rate: 2
+  charge_seconds: 0.8
+  multishot: 1.0
+  ammo_cost: 10
+  crit_chance: 0.4
+  crit_multiplier: 3.0
+  status_chance: 0.2
+  punch_through_m: 1.0
+  # see notes: wall_ramp_full_damage_3
+  range_m: 300.0
+  damage: { impact: 56, puncture: 168, slash: 56 }   # total 280
+
+unmodeled:
+- reason: ammo_runtime
+- The charge is automatic and need not be held (wiki), as in the sim.
+
+source:
+  url: https://wiki.warframe.com/w/Tenora_Prime
+reload_seconds: 2
+
+# see notes: primary_calibration

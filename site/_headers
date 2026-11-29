@@ -1,0 +1,24 @@
+/img/*
+  Cache-Control: public, max-age=604800
+/og/*
+  Cache-Control: public, max-age=604800
+/pol/*
+  Cache-Control: public, max-age=604800
+/logo.svg
+  Cache-Control: public, max-age=604800
+/nona.svg
+  Cache-Control: public, max-age=604800
+/pkg/*
+  Cache-Control: public, max-age=31536000, immutable
+/ocr/*
+  Cache-Control: public, max-age=31536000, immutable
+/lib/*
+  Cache-Control: public, max-age=31536000, immutable
+/asset/*
+  Cache-Control: public, max-age=31536000, immutable
+/board/*
+  Cache-Control: public, max-age=0, must-revalidate
+  Access-Control-Allow-Origin: *
+/board.meta.json
+  Cache-Control: public, max-age=0, must-revalidate
+  Access-Control-Allow-Origin: *

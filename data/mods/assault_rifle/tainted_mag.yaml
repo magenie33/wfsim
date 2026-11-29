@@ -1,0 +1,26 @@
+id: tainted_mag
+name: Tainted Mag
+rarity: rare
+polarity: naramon
+base_drain: 4                 # max drain 14 at rank 10
+max_rank: 10
+internal_name: /Lotus/Upgrades/Mods/Rifle/DualStat/CorruptedMaxClipReloadSpeedRifle
+description: "+X% Magazine Capacity\nX% Reload Speed"
+
+effects:
+  # A CORRUPTED mod: the upside and the downside are one card and both are
+  # real. A bigger magazine is more shots between reloads; a slower reload is
+  # more dead time when one comes. Which wins depends on the weapon, which is
+  # exactly the question the optimizer exists to answer.
+  - kind: magazine_capacity_bonus
+    rank0: 0.06
+    rankMax: 0.66
+  - kind: reload_speed_bonus
+    UpgradeType: 389
+    OperationType: STACKING_MULTIPLY
+    Value: -0.029999999
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+
+source:
+  url: https://wiki.warframe.com/w/Tainted_Mag

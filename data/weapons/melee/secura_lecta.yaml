@@ -1,0 +1,67 @@
+# see notes: melee_shared_package_actions
+id: secura_lecta
+name: Secura Lecta
+slot: melee
+weapon_type: melee
+class: whip
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: secura_lecta
+mod_pools: [melee, whip]
+mastery_rank: 8
+max_rank: 30
+
+accuracy: ~
+riven_family: Lecta
+disposition: 1.2
+polarities: [vazarin]
+stance_polarity: vazarin
+introduced: "The Silver Grove 2.0"
+internal_name: /Lotus/Weapons/Syndicates/PerrinSequence/Melee/PSLecta
+weakness_bonus: 0.0
+traits: [syndicate, perrin_sequence]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.25
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.15
+  crit_multiplier: 1.5
+  status_chance: 0.3
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.5
+  heavy:
+    multiplier: 4.5
+    windup_seconds: 1.0
+  damage:
+    puncture: 30
+    slash: 66
+    electricity: 80
+  slam:
+    damage:
+      electricity: 176
+    radius_m: 5.0
+    blast_kind: slam
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/WhipMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Secura_Lecta
+
+# see notes: melee_calibration

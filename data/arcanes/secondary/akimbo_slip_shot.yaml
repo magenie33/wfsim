@@ -1,0 +1,21 @@
+id: akimbo_slip_shot
+name: Akimbo Slip Shot
+rarity: rare
+max_rank: 5
+internal_name: /Lotus/Upgrades/CosmeticEnhancers/Offensive/AmmoEfficiencyOnSliding
+description: "While sliding or aim gliding: Gain X% ammo efficiency with Dual Pistols."
+
+requires: dual_pistols   # effect inert on non-dual secondaries (calc layer)
+
+effects:
+  # Divides what a shot costs the magazine, so it pays in reloads not taken.
+  # Cannot go on exalted weapons.
+  - kind: ammo_efficiency
+    # The fight's DECLARED wielder state (the scenario's Sliding / Aim gliding
+    # ticks), asked under every policy: both off, the arcane pays nothing.
+    condition: sliding_or_aim_gliding
+    rank0: 0.15
+    rankMax: 0.65
+
+source:
+  url: https://wiki.warframe.com/w/Akimbo_Slip_Shot

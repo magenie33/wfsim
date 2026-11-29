@@ -1,0 +1,31 @@
+id: sacrificial_pressure
+name: Sacrificial Pressure
+# The Sentient multiplier is out of scope: no target in this roster is one.
+rarity: legendary
+polarity: umbra
+base_drain: 6
+max_rank: 10
+internal_name: /Lotus/Upgrades/Mods/Sets/Sacrifice/MeleeSacrificeModA
+description: "+X% Melee Damage\nxX Damage to Sentients"
+
+# Rank 0: +10% Melee Damage / x1.03 Damage to Sentients
+effects:
+  - kind: base_damage_bonus
+    rank0: 0.1
+    rankMax: 1.1
+  # x1.33 DAMAGE TO SENTIENTS — a condition about the TARGET, so it is
+  # SIMULATED rather than declared: `Faction::Sentient` is a faction this engine
+  # already resolves, and the bonus pays whatever the fight's target is. No
+  # ruler's body is a Sentient today, so it pays zero there and would pay 33%
+  # the day one is fought.
+  - kind: faction_damage_bonus
+    faction: sentient
+    rank0: 0.03
+    rankMax: 0.33
+
+family: pressure_point
+
+set: sacrifice
+
+source:
+  url: https://wiki.warframe.com/w/Sacrificial_Pressure

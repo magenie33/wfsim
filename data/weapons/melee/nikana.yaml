@@ -1,0 +1,68 @@
+# see notes: melee_shared_package_actions
+id: nikana
+name: Nikana
+slot: melee
+weapon_type: melee
+class: nikana
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: nikana
+mod_pools: [melee, nikana]
+mastery_rank: 4
+max_rank: 30
+
+accuracy: ~
+riven_family: Nikana
+disposition: 1.2
+polarities: [madurai, vazarin]
+stance_polarity: madurai
+introduced: "Update 13.0"
+internal_name: /Lotus/Weapons/Tenno/Melee/Swords/KatanaAndWakizashi/Katana
+weakness_bonus: 0.0
+traits: [tenno]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9166666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.16
+  crit_multiplier: 2.0
+  status_chance: 0.16
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.7
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.64999998
+  damage:
+    impact: 7.1
+    puncture: 14.2
+    slash: 120.7
+  slam:
+    damage:
+      impact: 142
+    radius_m: 6.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/KatanaMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Nikana
+
+# see notes: melee_calibration

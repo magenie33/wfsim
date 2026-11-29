@@ -1,0 +1,59 @@
+id: mk1_kunai
+name: MK1-Kunai
+slot: secondary
+weapon_type: secondary
+class: pistol
+form: base
+default_form: true
+mod_pools: [pistol]
+mastery_rank: 0
+max_rank: 30
+
+# see notes: two_weapons_model_base
+transform_group: mk1_kunai
+transforms_to: mk1_kunai_incarnon
+
+# see notes: bulk_intake_stats_are
+accuracy: 100
+disposition: 1.2
+polarities: [madurai, madurai]
+exilus_polarity: naramon
+riven_family: Kunai
+traits: [incarnon, tenno]
+introduced: "Update 14.0"
+internal_name: /Lotus/Weapons/MK1Series/MK1Kunai
+weakness_bonus: 0.5
+noise: silent
+ammo_type: secondary
+ammo_max: 210
+ammo_pickup: 40
+magazine: 10
+reload_seconds: 0.75
+
+# see notes: no_co_catalog_row
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 70
+  fire_rate: 3.33333333333333
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.05
+  crit_multiplier: 2
+  status_chance: 0.025
+  punch_through_m: 0.0
+  damage: { impact: 4, slash: 6, puncture: 30 }   # total 40
+
+# incarnon_evolutions: definitions live in data/evolutions/mk1_kunai_*.yaml.
+
+source:
+  url: https://wiki.warframe.com/w/MK1-Kunai
+
+# see notes: secondary_calibration

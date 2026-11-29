@@ -1,0 +1,44 @@
+id: velocitus_uncharged
+name: Velocitus
+# see notes: form_of_its_weapon_inherits
+inherits: velocitus
+# THE UNCHARGED SHOT — the same trigger released early. See `velocitus` for
+# the charged form this weapon is normally played as.
+form: base
+transform_group: velocitus
+
+deployments:
+  archwing:
+    reload_seconds: 1.4
+    no_resupply: false
+    damage: { impact: 150.0, puncture: 150.0, slash: 150.0, magnetic: 150.0 }  # 600
+    crit_chance: 0.30
+
+# CONDITION OVERLOAD, its own row:
+#   Velocitus | Uncharged attack | Projectile | 100% | Multiplying
+co_behavior: independent
+
+attack:
+  extra_hit_reads: { impact: 0.4, slash: 0.25, puncture: 0.35 }   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 7
+  trigger: semi_auto
+  # see notes: no_charge_uncharged_shot
+  shot_type: projectile
+  projectile_speed_mps: 125
+  fire_rate: 5.0
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.30
+  crit_multiplier: 2.0
+  status_chance: 0.25
+  # "Innate punch through: Infinite against bodies in Archwing Mode. 5 meters
+  # in Atmospheric Mode" (wiki Velocitus). This entry is the atmosphere column;
+  # the Punch Through page's unqualified list entry is the Archwing one.
+  punch_through_m: 5.0
+  damage: { impact: 300.0, puncture: 300.0, slash: 300.0, magnetic: 300.0 }  # 1200
+
+source:
+  url: https://wiki.warframe.com/w/Velocitus

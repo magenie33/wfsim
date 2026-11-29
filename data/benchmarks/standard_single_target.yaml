@@ -1,0 +1,320 @@
+# THE OFFICIAL TEST SCENARIO — one ruler, every weapon.
+#
+# A benchmark exists so a number has a meaning. "120k DPS" says nothing on its
+# own; "0.87 KPM on standard_single_target" is a reading anyone can reproduce, on
+# their own machine, with the same engine that produced it.
+#
+# WHY THIS FILE MENTIONS NO WEAPON, AND MAY NOT.
+#
+# It has to hold for the whole roster — seven weapons today, hundreds later —
+# and the only way a definition stays correct across a roster it has never seen
+# is to never speak about a member of it. Everything here is either a property
+# of the FIGHT (which enemy, how long, what is measured) or a POLICY the engine
+# already resolves per weapon:
+#
+#   form: default        -> the Incarnon cycle where a weapon has one, its own
+#                           arsenal default where it does not
+#   headshot_pct         -> OMITTED. Resolved per weapon: 0 for a sentinel
+#                           weapon (it aims itself and never at the head),
+#                           100 otherwise. Writing 100 here would put a
+#                           sentinel on the board at a headshot rate it can
+#                           never achieve.
+#   buffs                -> OMITTED, which is not "no opinion" but the app's
+#                           own rule (docs/BUFFS.md): a buff opens full only if
+#                           it is neither timed nor consumable, everything else
+#                           starts at 0 and is earned in the fight. That rule
+#                           reads the `permanent` flag on each buff CARD, so it
+#                           is per-buff data and identical on every weapon.
+#
+# `board/benchmarks.rs` enforces the rule mechanically: this file may not
+# contain any weapon, mod, arcane or evolution id, nor a named weapon form.
+# Adding weapon 201 therefore cannot require editing this file — it has no
+# place to say anything wrong about it.
+id: standard_single_target
+# THE RULER A READER MEETS FIRST — the board opens on it and a first-time
+# visitor's default scenario is its fight. DECLARED, never taken from path
+# order, which stops being the same thing the moment a second ruler arrives.
+primary: true
+
+# The name states the whole definition, because a benchmark whose terms are
+# hidden in a tooltip is one nobody can argue with. Order is deliberate: what
+# distinguishes it from a future second ruler comes FIRST (single target, as
+# against a multi-target benchmark), then the target, then the two measurement
+# terms. Truncation therefore eats the least identifying part.
+name: "Standard Single Target · Thrax Centurion {scene} · {shooting} · 180 s · KPM"
+
+# WHAT "STANDARD" MEANS: one set of conditions every build is measured under,
+# stated as a definition.
+standard: "Standard means one set of conditions for every build: one tough, unaffiliated target, the same fight and the same rules, so a number reproduces on any machine and any two builds compare directly. Your own conditions are set in the simulator."
+
+# NO VERSION NUMBER. There is one board, it is regenerated
+# whole whenever this file or the engine changes, and what is deployed is always
+# the current answer — so a version marks a distinction nobody can act on. The
+# history of what this file said is git's, which is where a history belongs.
+#
+# Changing a parameter here therefore does not retire anything: every stored
+# build is re-scored under the new terms and keeps competing. That is what
+# storing BUILDS rather than scores was for.
+# WHAT COUNTS AS AN ENTRANT. A benchmark owns the fight;
+# it owns its admission rule for the same reason — both are terms of the claim
+# a published number makes, and a reader should find the whole standard in one
+# file rather than half of it in the validator.
+#
+# The idea is the weapon at its best effort, and
+# "full" is computed PER WEAPON: eight main slots for everything, but the
+# evolution tiers this weapon actually has (Laetum 5, Boar Prime 4, an ordinary
+# rifle 0) and the arcane seats it actually has (an Arch-Gun 2, a sentinel
+# weapon 0). So a weapon with nothing to fill is complete by having filled it.
+#
+# DELIBERATELY SMALL. A second benchmark may want a weapon class, or a required
+# mod, or an element ban — and every one of those is a field to add WHEN that
+# benchmark exists. Inventing a constraint language for a set of one is how the
+# vocabulary comes out wrong at exactly the moment it first matters.
+# THE RULES IN PROSE, for the page that publishes them. The name above states
+# the same standard in one line so a rank stays quotable; this is it at length.
+rules:
+  - "Combat uses three-dimensional collisions. Ranged weapons begin 5 m from the main target, center to center. Melee weapons begin at controller contact. There are no deliberate misses."
+  # MECHANICAL LANGUAGE, AND NO WEAPON IN IT. A rule that
+  # names a weapon is a rule that has to be edited when the roster grows, and
+  # `board/benchmarks.rs` already refuses this file any weapon, mod, arcane or
+  # evolution id. These lines are held to the same standard by hand: they say
+  # what is done to EVERY entry, never what is done to one of them.
+  - "The target is one Thrax Centurion {scene}. The fight lasts 180 seconds."
+  - "The target is a Thrax Centurion because a build that beats it transfers: it belongs to no faction, so no faction mod and no faction bonus reads on it; it carries Overguard, which most Warframe abilities cannot take off, so the weapon has to; it is armoured and tanky; it is immune to no element, so every proc lands; its weak points are the ordinary ones, 3x on the head and 1x elsewhere."
+  - "Its flaws are stated rather than hidden: it carries no shield, its Overguard may sit high, and the spectral form it enters on death is switched off here."
+  - "One target: damage that reaches other enemies counts for nothing here."
+  - "{shooting} A weapon's forced targeting and stance still apply."
+  - "The score is kills per minute, counting the fraction of the current target already gone. Removing 3% of one target in 180 seconds scores 0.03 and still ranks."
+  - "Every main slot is filled, every evolution tier the entry has is taken, every arcane seat it has is filled. The Exilus slot is optional: a row may wear one and a row without one is not a lesser build, so the two sit on the same board and the better number wins."
+  - "The stance slot is optional too, and it is not a discount but a GRANT: a stance hands the weapon 10 mod capacity on a matching polarity, 5 on a bare slot and 4 on the wrong colour. A row without one is not a lesser build; it is a build that spent the capacity elsewhere."
+  - "Investment is not ranked: every entry is scored at full Forma, at max rank, and at the maximum roll of any bonus a player can raise by farming duplicates."
+  - "The reserve is not spent: every entry fires as if it were being resupplied, so nothing here ranks ammo economy. An entry that cannot be resupplied at all runs on its own reserve."
+  - "The melee weapon is DRAWN, not quick-melee: a card that says \"With Melee Weapon Equipped\" pays here. A build swung out of a gun is a different fight and the simulator has a switch for it; the ruler does not."
+  - "An entry that can be played more than one way is ranked once per way, and the way it was played is part of the row."
+  - "A buff starts the fight FULL only if it is permanent — no timer, and not spent by being used. Such a buff can be held for the whole fight by anyone, so scoring it at anything less would rank how long ago the entrant last topped it up. Every other buff starts at zero and is earned in the fight. Two buffs in the data qualify today."
+  - "Nobody submits a number. A submission is a BUILD, and its score is computed here by this engine under the pinned seed above, so any row can be reproduced exactly by anyone with the repo."
+
+build:
+  mods: full          # every main slot
+  evolutions: full    # every tier this weapon has
+  arcanes: full       # every seat this weapon has
+  exilus: optional    # a row MAY wear one; it is scored and it travels
+  # AN ADVERSARY WEAPON NAMES ITS PROGENITOR ELEMENT (Kuva, Tenet, Coda), and
+  # the roll is scored at its MAXIMUM whatever the entrant said.
+  #
+  # The two halves are different kinds of thing. The ELEMENT is a choice — a
+  # different one is a different build, exactly as a different evolution is, and
+  # a row that leaves it unstated is not reproducible. The PERCENTAGE is
+  # INVESTMENT: every player can Valence-fuse to 60%, so ranking a 25% roll
+  # against a 60% one would rank how many duplicates someone farmed, which is
+  # the same reason every row here is scored at full Forma and every tier.
+  valence: full
+
+ladder: [scene, shooting]
+scenario: &standard_fight
+  # A single Thrax target (faction Unknown) at the top of the level range, Steel
+  # Path. Chosen because it is the fight the roster is already calibrated
+  # against, not because it is the only fight worth having — a second ruler
+  # (multi target) is expected to exist alongside this one rather than replace
+  # it, which is why "single target" is the first thing the name says.
+  enemy: thrax_centurion
+  level: 9999
+  steel_path: true
+
+  # THE PHYSICAL FORM ALONE. A Thrax's death has a second half — the spectre
+  # only the Operator can empty (data/enemies/thrax_centurion.yaml) — and this
+  # board's answer is that it does not happen: every row ever scored here is a
+  # fight the physical form ends. Ticked, no weapon could finish a single kill,
+  # which is a statement about the Operator rather than about the weapon.
+  # Written down rather than left to the default, for the reason every field in
+  # this block is: a default that moved later would move the board with it.
+  spectral_form: false
+
+  # POINT BLANK, STATED. The arena gained a range on
+  # 2026-08-15 and the direct hit now takes its published damage falloff, so
+  # "how far away the target stands" became a term of this claim — and this
+  # board's answer is 0, which is the distance every row on it was ever scored
+  # at. Written down rather than left to the default for the same reason the
+  # Tenno block states fields whose default is already the neutral value: a
+  # ruler names what it has an opinion about, and a default that moves later
+  # would move the board with it.
+  #
+  # It is not a hidden favour to the nineteen weapons that list a falloff. A
+  # board row is the weapon at its best effort — every Forma, every tier, every
+  # arcane seat — and the range a shotgun is best at is the one it was designed
+  # for. A MULTI-TARGET ruler is where a distance belongs, beside the enemy
+  # count it comes with.
+  # 0.5 m = CONTACT, twice the 0.25 m body radius (`space::CONTACT_RANGE_M`),
+  # which is as close as two circles go. It was 0 for the
+  # few hours the arena had a range and no bodies; a zero puts the two of
+  # them in the same place, which is the one arrangement the plane cannot
+  # hold. Only two entries in the roster have a cone wide enough to miss at
+  # contact (the Mandonel uncharged at 60 degrees, the Cryotra at 40), and a
+  # weapon that sprays that widely losing pellets on a single target is the
+  # mechanic rather than an artefact.
+  player_at: [0, 0]
+  target_at: [0, 0.5]
+
+  # 180 SECONDS. Load-bearing rather than a
+  # round number, and the argument cuts BOTH ways — which is why it moved rather
+  # than being picked once and left.
+  #
+  # THE CASE FOR TIME is unchanged, and it is why this is not 30 seconds: the
+  # mechanics that decide a build are the ones that need it. Heat's armour strip
+  # ramps in 0.5 s steps, the Galvanized family earns its stacks from kills,
+  # every timed buff starts at zero and is earned back in-fight. A run too short
+  # to let those arrive does not measure the same build more cheaply — it
+  # measures a different build.
+  #
+  # THE CASE AGAINST FIVE MINUTES is that it stops pricing the ramp and starts
+  # paying for it twice: past a point the build stops being strong for a
+# reason a player could reproduce. Everything
+  # that compounds — stacking buffs, an Incarnon cycle that has to be charged,
+  # armour that is already stripped — amortises its whole setup over a window
+  # long enough that the setup stops counting, and the ranking drifts away from
+  # what a player recognises. Three minutes is still long enough for every ramp
+  # above to arrive and short enough that arriving is still worth something.
+  #
+  # CHANGING IT RETIRES NOTHING. There is no version number here on purpose:
+  # every stored build is re-scored under the new terms and keeps competing,
+  # which is what storing BUILDS rather than scores was for.
+  duration: 180
+
+  # Monte-Carlo runs per build. This is the PRECISION knob and the whole cost
+  # of recomputing the board (builds x runs), so it belongs to the benchmark
+  # and not to whoever submits.
+  #
+  # 1000, up from 100. A board row is a PUBLIC CLAIM that
+  # gets re-scored rather than re-measured, so its noise floor is the one number
+  # here that nobody can improve by trying harder — and the cheapest way to
+  # spend more is the one the board can afford: the cost is paid once per
+  # rescore, not per player and not per search.
+  runs: 1000
+
+  # PINNED, so the claim is reproducible rather than merely stable. The engine
+  # already defaults to a fixed seed, which is why two runs of one build agree
+  # to the last digit — but a default is not a term of a public claim, and this
+  # number is one. Anyone can re-run a board row on their own machine and get
+  # the same figure, which is the whole difference between a leaderboard and a
+  # rumour. (1000 runs averaged makes tuning to the seed pointless.)
+  seed: 12648430
+
+  # Kill progress, not DPS. `score` is kills PLUS the depleted fraction of the
+  # current target's pool, so it stays continuous all the way down: a weapon
+  # that takes 180 s to remove 3% of one Thrax scores 0.03 and still has a
+  # rank. That is what lets one ruler cover a roster whose weakest members
+  # cannot finish a single kill — a discrete kill count would collapse the
+  # bottom of the board into an untellable pile of zeros.
+  metric: kpm
+
+  # THE RESERVE IS NOT SPENT, and this is no longer a stand-in for anything:
+  # the drops are modelled (docs/MECHANICS.md §"THE AMMO ECONOMY"), and this
+  # board still ignores the reserve on purpose. A ruler that spent it would rank
+  # who brought the biggest magazine as much as who kills fastest, and it would
+  # rank one fight's supply — a single body at a time, at most one pack a kill —
+  # as if it were every fight's. Ammo economy is a question for a scenario that
+  # means to ask it, which is what the `ammo_drops` setting is for.
+  #
+  # It does NOT hand ammo to a weapon that cannot receive any. A ground Arch-Gun
+  # is "removed and can only be called down again after a 5-minute cooldown"
+  # once its 400 rounds are gone, and `reserve_is_infinite` reads the weapon's
+  # `no_resupply` before this setting — so its 400 rounds are the whole
+  # engagement whatever this says.
+  #
+  # Measured, unmodded, on this fight: 0.0436 with the reserve ignored against
+  # 0.0139 with it — a 3.1x overstatement, which is most of what an Arch-Gun's
+  # balance IS. Boar Prime scores identically either way, because it resupplies.
+  #
+  # The MAGAZINE is modelled under both: reload cadence and `ammo_cost` bite
+  # regardless. This is the reserve behind it.
+  infinite_ammo: true
+
+  # The first shooting rung; later rungs override its fields.
+  # Weapon-forced targeting and stance still apply through parse_fight.
+  headshot_pct: 100
+  weakpoint_aim_pct: 100
+  miss_pct: 0
+
+  # NO FORM, AND NO MODE. How a weapon is played is part of the ENTRANT, not
+  # of the fight — a Torid through its Incarnon cycle and a Torid that never
+  # transmutes are two rows on this board, and a ruler that pinned one of them
+  # could only ever rank that one. Each submission names its own mode and the
+  # scorer translates it at the boundary (`WeaponPlayMode::form`).
+  #
+  # NO `form: default` here. It reads as neutral and is not: it resolves to
+  # the cycle on a weapon that has one and to the arsenal form on a weapon that
+  # does not, so the board would silently rank Incarnon weapons at their
+  # ceiling with no way to ask for anything else.
+
+  # THE TENNO, pinned rather than defaulted. Two arcanes read Warframe armor
+  # and energy directly (Primary Bulwark, Primary Overcharge) and several mods
+  # are gated on what the player is DOING, so leaving these to a default would
+  # make "the same test" depend on where the defaults happened to sit.
+  # These are the NEUTRAL player of data/tenno/default.yaml: aiming, no frame
+  # chosen, no ability running, feet on the ground.
+  #
+  # THE NEUTRAL PLAYER IS THE WORST FRAME AT EVERYTHING, and that is the whole
+  # point of it. Nobody knows which frame a reader runs,
+  # and some weapons get stronger in specific hands purely through the
+  # frame's stats — so the board measures the WEAPON by giving it the least
+  # help any frame could: 0 armor, 0 energy, the slowest sprint in the game,
+  # no
+  # overshields, nothing channeled. A row on this board is a floor no build can
+  # fall below, not an average.
+  #
+  # EVERY FIELD THE PARSER READS IS NAMED, including the ones whose default is
+  # already the neutral value. That is this block's own rule and it had drifted:
+  # four fields were inherited rather than stated, and `wf_sprint` is the one
+  # that would have bitten — the Latron family's Swift Punishment pays "+30%
+  # Direct Damage per Status Type" at 1.2 sprint or higher, so a default that
+  # ever moved would move the board with it. Pinning them moves no score: every
+  # value below is what the ruler was already resolving to.
+  aiming: true
+  invisible: false
+  airborne: false
+  sliding: false
+  aim_gliding: false
+  overshields: false
+  channeling: false
+  melee_equipped: true
+  # THE LOADOUT. False = carrying a full one, which is the fight
+  # every row on this board was scored under; the Vasto's Lone Gun is the one
+  # card that would notice.
+  solo_weapon: false
+  # THE WIELDER IS NOT NAMED HERE, and that is the exception this block states
+  # rather than hides. Every other field is pinned so the
+  # board cannot move when a default moves — but the wielder's five numbers are
+  # pinned by a TEST now (`the_default_tenno_is_the_floor_of_every_released_frame`
+  # asserts all five, naming the frame each floor belongs to), so the drift this
+  # block guards against is already impossible.
+  #
+  # What pinning them cost was the reader: the fight's Warframe fields are
+  # OVERRIDES with a tick, and a ruler that names its floor makes every tick
+  # arrive CHECKED — so a first-time visitor, who lands on a ruler, sees four
+  # boxes claiming to override something with the value it already had.
+  # Unticked is the honest default: nothing overridden, the floor in use.
+  # CURRENT energy as a fraction of the pool above — and the pool is 0, so this
+  # cannot move a number either way today. It is stated because the companion
+  # ruler states it and states it DIFFERENTLY (`wf_energy_pct: 0`), which made a
+  # third unnamed difference between two boards whose whole claim is that they
+  # differ in two terms. Unifying them is a change to a ruler and therefore the
+  # owner's call, not a cleanup; until then both are written down.
+  wf_energy_pct: 1.0
+  # THE FIGHT'S OWN STAT BONUSES — empty, and stated for the same reason every
+  # field above is: a ruler names what it has an opinion about, and it has one
+  # here. A board row is a statement about the WEAPON, so the fight hands it
+  # nothing its build did not earn.
+  extra_stats: {}
+  # NO `frame`: picking one fills armor, energy and sprint together, which is
+  # exactly the influence this board exists to keep out.
+
+scene_selection:
+  weapon_types: {primary: ranged, secondary: ranged, archgun: ranged, melee: melee}
+scenes:
+  ranged:
+    <<: *standard_fight
+    target_at: [0, 5]
+    scene_3d: {preset: source_standard, placement: {kind: center_distance, distance: 5}}
+  melee:
+    <<: *standard_fight
+    scene_3d: {preset: source_standard, placement: {kind: contact}}

@@ -1,0 +1,37 @@
+# see notes: melee_shared_package_actions
+id: sibear_block_forward
+name: Sibear
+# see notes: melee_from_the_modules
+inherits: sibear
+form: block_forward
+transform_group: sibear
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.15
+  crit_multiplier: 2.0
+  status_chance: 0.3
+  punch_through_m: 0.0
+  range_m: 2.6
+  follow_through: 0.4
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 2.0
+  damage:
+    impact: 70
+    puncture: 20
+    slash: 50
+    cold: 130
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/HammerMeleeTree
+    context: CC_GROUND_BRANCH_A
+source:
+  url: https://wiki.warframe.com/w/Sibear
+
+# see notes: melee_calibration

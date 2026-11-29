@@ -1,0 +1,81 @@
+id: nagantaka_prime
+name: Nagantaka Prime
+slot: primary
+weapon_type: primary
+# THE NAGANTAKA AT 173 A BOLT AND 25% CRIT, out of eleven rounds rather than
+# nine, with a tighter burst delay. Silent in BOTH modes, which the ordinary is
+# not.
+class: crossbow
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+transform_group: nagantaka_prime
+mod_pools: [primary, rifle, bow]
+compatibility_tags: [projectile, zhuge, crossbow]   # see notes: de_compatibility_tags
+mastery_rank: 12
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 40.0
+disposition: 1.2
+polarities: [madurai]
+exilus_polarity: naramon
+riven_family: Nagantaka
+traits: [tenno, prime]
+introduced: "31.3"
+internal_name: /Lotus/Weapons/Tenno/LongGuns/PrimeNagantaka/PrimeNagantakaWeapon
+weakness_bonus: 0.2
+noise: silent
+ammo_type: primary
+ammo_max: 540
+ammo_pickup: 80
+magazine: 11
+reload_seconds: 2.3
+
+# see notes: condition_overload_no_row_2
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: { impact: 0.15, slash: 0.15, puncture: 0.7 }   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 5.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 2.0
+      hip_max_deg: 3.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 100
+  fire_rate: 2.5
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.25
+  crit_multiplier: 2.3
+  status_chance: 0.39
+  punch_through_m: 0.0
+  # A GUARANTEED IMPACT PROC — the module's ForcedProcs.
+  forced_procs: [impact]
+  # see notes: no_range_row_attack
+  damage:
+    impact: 1.73
+    puncture: 15.57
+    slash: 155.7
+
+bespoke:
+  signature:
+    warframes: [garuda, garuda_prime]
+    punch_through_m: 1.0
+  stacking_buffs:
+    - trigger: headshot_kill
+      grant: reload_speed
+      per_stack: 0.50
+      max_stacks: 1
+      duration_seconds: 6.0
+
+source:
+  url: https://wiki.warframe.com/w/Nagantaka_Prime
+
+# see notes: primary_calibration

@@ -1,0 +1,61 @@
+id: twin_vipers
+name: Twin Vipers
+slot: secondary
+weapon_type: secondary
+# TWENTY-FIVE ROUNDS A SECOND, the fastest fire rate in the roster, out of
+# twenty-eight rounds — so the magazine is gone in a little over a second and
+# the two-second reload is most of the fight.
+class: dual_pistols
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]
+mastery_rank: 5
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 15.4
+disposition: 1.2
+polarities: [naramon]
+exilus_polarity: madurai
+riven_family: Twin Vipers
+traits: [grineer]
+introduced: "7.7.3"
+internal_name: /Lotus/Weapons/Tenno/Akimbo/AkimboViperPistols
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: secondary
+ammo_max: 420
+ammo_pickup: 40
+magazine: 28
+reload_seconds: 2
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 5.0
+    max_deg: 8.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 12.0
+      hip_max_deg: 23.0
+  trigger: auto
+  shot_type: hit_scan
+  fire_rate: 25
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.15
+  crit_multiplier: 1.5
+  status_chance: 0.11
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage
+  range_m: 300.0
+  damage: { impact: 10.2, puncture: 1.7, slash: 5.1 }   # total 17
+
+source:
+  url: https://wiki.warframe.com/w/Twin_Vipers
+
+# see notes: secondary_calibration

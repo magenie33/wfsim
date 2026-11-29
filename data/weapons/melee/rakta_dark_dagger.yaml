@@ -1,0 +1,68 @@
+# see notes: melee_shared_package_actions
+id: rakta_dark_dagger
+name: Rakta Dark Dagger
+slot: melee
+weapon_type: melee
+class: dagger
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: rakta_dark_dagger
+mod_pools: [melee, dagger]
+mastery_rank: 8
+max_rank: 30
+
+accuracy: ~
+riven_family: Dark Dagger
+disposition: 1.2
+polarities: [madurai]
+stance_polarity: naramon
+introduced: "The Silver Grove 2.0"
+internal_name: /Lotus/Weapons/Syndicates/RedVeil/Melee/RVDarkDagger
+weakness_bonus: 0.0
+traits: [syndicate, red_veil]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.12
+  crit_multiplier: 1.8
+  status_chance: 0.3
+  punch_through_m: 0.0
+  range_m: 1.75
+  follow_through: 0.9
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.69999999
+  damage:
+    puncture: 88
+    slash: 62
+    radiation: 96
+  slam:
+    damage:
+      impact: 246
+    radius_m: 5.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DaggerMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Rakta_Dark_Dagger
+
+# see notes: melee_calibration

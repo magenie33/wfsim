@@ -1,0 +1,37 @@
+# ONE OF THE SIX SYNDICATE RADIAL EFFECTS (wiki Syndicate_Radial_Effects).
+#
+# see notes: defined_once_referenced_id
+#
+# see notes: what_every_them_does
+#
+# see notes: only_element_restore_buff
+id: truth
+name: Truth
+# The syndicate it belongs to, and the prefix its weapons carry (Telos Boltor,
+# Telos Hek, …). Recorded because it is how a player finds the mod, not
+# because the sim reads it.
+syndicate: Arbiters of Hexis
+weapon_prefix: Telos
+
+# see notes: explosion_single_target_relevant
+damage: 1000.0
+element: gas
+radius_m: 25.0
+guaranteed_status: true
+
+# see notes: arming_all_affinity_earned
+affinity_to_fill: 1000.0
+# see notes: after_fires_reset_zero
+cooldown_seconds: 30.0
+
+# see notes: warframe_half_read_weapon
+restore:
+  stat: health
+  fraction: 0.25
+buff:
+  stat: parkour_velocity
+  amount: 0.25
+  duration_seconds: 30.0
+
+source:
+  url: https://wiki.warframe.com/w/Syndicate_Radial_Effects

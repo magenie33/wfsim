@@ -1,0 +1,79 @@
+id: prisma_gorgon
+name: Prisma Gorgon
+slot: primary
+weapon_type: primary
+class: rifle
+form: base
+default_form: true
+mod_pools: [primary, rifle, assault_rifle]
+mastery_rank: 11
+max_rank: 30
+
+# see notes: two_weapons_model_base
+transform_group: prisma_gorgon
+transforms_to: prisma_gorgon_incarnon
+
+# see notes: bulk_intake_stats_are
+
+accuracy: 20
+disposition: 1.2
+polarities: []
+exilus_polarity: naramon
+riven_family: Gorgon
+traits: [incarnon, prisma, baro]
+introduced: "Hotfix 15.11.1"
+internal_name: /Lotus/Weapons/Grineer/LongGuns/VoidTraderGorgon/VTGorgon
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 840
+ammo_pickup: 80
+magazine: 120
+reload_seconds: 3
+
+# see notes: no_co_catalog_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 4.0
+    max_deg: 6.0
+    sampling:
+      horizontal_ratio: 0.65
+      uniform: false
+      hip_min_deg: 4.0
+      hip_max_deg: 12.0
+  trigger: auto
+  shot_type: hit_scan
+  fire_rate: 14.1666666666667
+  # …AND IT NEVER FIRES AT THAT RATE UNTIL THE 7th ROUND. VERBATIM (wiki):
+  # "Fire rate starts at 20% of its listed value, and increases by
+  # 13.33% per shot", and "Requires a spool-up of 7 shots before optimal fire
+  # rate is achieved" — two statements of one mechanic, and they reconcile
+  # exactly: 0.80 / 6.0 = 13.33% a shot, full from the 7th.
+  # `over_shots` carries the span because it is the half that is exact;
+  # the percentage is its rounded presentation.
+  sustained_fire_rate:
+    start: 0.20
+    end: 1.00
+    over_shots: 6.0
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.3
+  crit_multiplier: 2.3
+  status_chance: 0.15
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage_7
+  range_m: 300.0
+  damage: { impact: 17.25, slash: 2.3, puncture: 3.45 }   # total 23.0
+
+# incarnon_evolutions: definitions live in data/evolutions/prisma_gorgon_*.yaml.
+
+bespoke:
+  spindown_seconds: 1.0
+
+source:
+  url: https://wiki.warframe.com/w/Prisma_Gorgon
+
+# see notes: primary_calibration

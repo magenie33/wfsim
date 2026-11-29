@@ -1,0 +1,20 @@
+id: vectis_prime_critical_parallel
+name: Critical Parallel
+weapon: vectis_prime
+tier: 4
+position_in_tier: 2
+icon: CritChanceCritDamage(xWhite).png
+description: "Increase Base Critical Chance by +8%. Increase Base Critical Damage Multiplier by +0.5x."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Critical Chance by +8%"
+  - kind: flat_base_crit_chance
+    value: 0.08
+  # from: "Increase Base Critical Damage Multiplier by +0.5x"
+  - kind: flat_base_crit_multiplier
+    value: 0.5
+
+source:
+  url: https://wiki.warframe.com/w/Vectis_Incarnon_Genesis

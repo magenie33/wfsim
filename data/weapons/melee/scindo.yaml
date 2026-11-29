@@ -1,0 +1,67 @@
+# see notes: melee_shared_package_actions
+id: scindo
+name: Scindo
+slot: melee
+weapon_type: melee
+class: heavy_blade
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: scindo
+mod_pools: [melee, heavy_blade]
+mastery_rank: 2
+max_rank: 30
+
+accuracy: ~
+riven_family: Scindo
+disposition: 1.2
+polarities: []
+stance_polarity: madurai
+introduced: "Update 5.4"
+internal_name: /Lotus/Weapons/Tenno/Melee/Axe/AxeWeapon
+weakness_bonus: 0.0
+traits: [tenno]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9166666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.15
+  crit_multiplier: 1.5
+  status_chance: 0.1
+  punch_through_m: 0.0
+  range_m: 2.6
+  follow_through: 0.6
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.69999999
+  damage:
+    impact: 20
+    puncture: 20
+    slash: 160
+  slam:
+    damage:
+      impact: 200
+    radius_m: 8.0
+    blast_kind: slam
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/AxeMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Scindo
+
+# see notes: melee_calibration

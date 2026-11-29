@@ -1,0 +1,24 @@
+id: firestorm
+name: Firestorm
+rarity: rare
+polarity: madurai
+base_drain: 6                 # max drain 9 at rank 3
+max_rank: 3
+internal_name: /Lotus/Upgrades/Mods/Rifle/WeaponIncreaseRadialExplosionMod
+description: "Improves the Blast Radius of weapons with Radial Attacks.\n+X% Blast Range"
+
+effects:
+  # "+X% Blast RANGE", not Blast damage. The generated skeleton read the
+  # description's word "Blast" as an element and gave this mod +44% Blast
+  # DAMAGE, which on an AoE weapon also drags a whole element into the vector.
+  # Same kind as the pistol twins Fulmination / Primed Fulmination, the wiki's
+  # rank table (+6% -> +24% Blast Range).
+  - kind: blast_radius_bonus
+    rank0: 0.06
+    rankMax: 0.24
+
+family: firestorm
+incompatible_with: [primed_firestorm]
+
+source:
+  url: https://wiki.warframe.com/w/Firestorm

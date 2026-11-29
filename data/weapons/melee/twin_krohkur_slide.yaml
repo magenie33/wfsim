@@ -1,0 +1,35 @@
+# see notes: melee_shared_package_actions
+id: twin_krohkur_slide
+name: Twin Krohkur
+# see notes: melee_from_the_modules
+inherits: twin_krohkur
+form: slide
+transform_group: twin_krohkur
+co_behavior: additive_with_base_damage
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9166666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.19
+  crit_multiplier: 1.7
+  status_chance: 0.33
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 1
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.69999999
+  damage:
+    impact: 30
+    puncture: 45
+    slash: 175
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DualSwordMeleeTree
+    context: CC_SLIDING
+source:
+  url: https://wiki.warframe.com/w/Twin_Krohkur
+
+# see notes: melee_calibration

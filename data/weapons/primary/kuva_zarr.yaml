@@ -1,0 +1,129 @@
+id: kuva_zarr
+name: Kuva Zarr
+slot: primary
+weapon_type: primary
+# TWO WEAPONS ON ONE TRIGGER. Cannon Mode is artillery — a 673 Blast shell in
+# 7 m plus three bomblets; Barrage Mode is a ten-pellet shotgun with 1.6 m of
+# punch through. This entry is the CANNON, which is the arsenal's own display
+# (module `_TooltipAttackDisplay: 2`, pointing at the cannon's explosion);
+# `kuva_zarr_barrage` is the other.
+class: launcher
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+transform_group: kuva_zarr
+mod_pools: [primary, rifle, assault_rifle]   # assault_rifle takes launchers (M106)
+compatibility_tags: [aoe]
+mastery_rank: 15
+# RANK 40 after 5 polarizations — 80 capacity (docs/INVESTMENT.md).
+max_rank: 40
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 100.0
+disposition: 1.2
+polarities: [madurai, madurai, madurai]
+exilus_polarity: madurai
+riven_family: Zarr
+traits: [grineer, kuva_lich]
+introduced: "30.5"
+internal_name: /Lotus/Weapons/Grineer/KuvaLich/LongGuns/Zarr/KuvaZarr
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 5
+ammo_pickup: 1
+magazine: 5
+reload_seconds: 4.8
+
+# Condition Overload: the catalog's only row for this weapon names its CANNON
+# CHILD BOMB —
+#
+#   Kuva Zarr | Cannon Child Bomb | Projectile | 15 | 50 | 333% | Adding
+#
+# — i.e. the bomblet, whose CO term reads 333% of its own 15 because it takes
+# the PARENT shell's damage instead. That part is not modelled here (see the
+# admission below), so nothing this entry computes is discrepant and the
+# attack that IS modelled is ordinary Additive at the full +100%.
+co_behavior: additive_with_base_damage
+
+# see notes: progenitor_bonus_see_data
+valence:
+  elements: [impact, heat, cold, electricity, toxin, magnetic, radiation]
+  min: 0.25
+  max: 0.60
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # "Pinpoint accuracy with minimal penalty from Heavy Caliber."
+  spread:
+    min_deg: 0
+    max_deg: 0
+  trigger: semi_auto
+  shot_type: projectile
+  fire_rate: 2.16666666666667
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.25
+  crit_multiplier: 2.5
+  status_chance: 0.31
+  # AN AoE ATTACK TAKES NO PUNCH THROUGH (MECHANICS §13) — the BARRAGE mode's
+  # 1.6 m is that form's, and it has no explosion.
+  punch_through_m: 0.0
+  projectile_speed_mps: 75
+  # NO RANGE ROW on the Cannon Mode Projectile block — the page states none.
+  # PRIMARY COMPRESSION — the published table names this attack. Verbatim
+  # (docs/CATALOGS.md §2):
+  #
+  #   Zarr (Kuva Zarr) | Cannon Mode + AoE | 100% | Multiplies | Snapshot
+  compression:
+    effectiveness: 1.00
+    stacking: multiplies
+    radius_calculation: snapshot
+  damage: { impact: 50.0 }   # total 50
+  # THE SHELL'S EXPLOSION — rules in MECHANICS §7, and it is 13x the shell.
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    radius_m: 7.0
+    falloff_start_m: 0.0
+    # Linear 0.0-7.0 m, 100% -> 30%.
+    falloff_reduction: 0.7
+    crit_chance: 0.25
+    crit_multiplier: 2.5
+    status_chance: 0.31
+    takes_blast_radius_mods: true
+    damage: { blast: 673.0 }   # total 673
+
+  # THREE BOMBLETS — "then splits into 3 smaller bomblets that rain down on the
+  # point of impact". Module attacks 3 and 4, which carry the shell's own crit
+  # and status.
+  #
+  # THE BOMBLET'S FALLOFF IS THE PAGE'S: "Explosion and bomblets have linear
+  # Damage Falloff from 100% to 30% from central impact", which names the
+  # bomblets. The module's attack 4 says `Reduction = 0.1` — barely any falloff
+  # at all — and loses: page before module (docs/DATA_SOURCES.md).
+  cluster:
+    count: 3
+    damage: { impact: 15.0 }
+    crit_chance: 0.25
+    crit_multiplier: 2.5
+    status_chance: 0.31
+    radial:
+      damage: { blast: 50.0 }
+      radius_m: 3.0
+      falloff_start_m: 0.0
+      falloff_reduction: 0.7
+      crit_chance: 0.25
+      crit_multiplier: 2.5
+      status_chance: 0.31
+
+unmodeled:
+- reason: cluster_bomblet_co
+  row: Kuva Zarr | Cannon Child Bomb | Projectile | 15 | 50 | 333% | Adding
+
+source:
+  url: https://wiki.warframe.com/w/Kuva_Zarr
+reload_style: "by_round"
+reload_start_seconds: 0.5
+reload_per_shell_seconds: 0.75
+reload_end_seconds: 0.55
+
+# see notes: primary_calibration

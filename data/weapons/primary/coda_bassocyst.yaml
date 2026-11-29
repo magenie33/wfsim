@@ -1,0 +1,108 @@
+id: coda_bassocyst
+name: Coda Bassocyst
+slot: primary
+weapon_type: primary
+# 808 DAMAGE A SHOT THROUGH AN UNLIMITED NUMBER OF BODIES — the second infinite
+# body punch through in this batch, beside the Tenet Arca Plasmor. Its alternate
+# fire is a Mercy-finisher tool rather than a way to fight, and is recorded as a
+# gap rather than modelled; see the unmodelled list.
+class: shotgun
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [primary, shotgun]
+# see notes: enforced_unlike_kuva_or
+mastery_rank: 17
+# see notes: rank_40_30_polarizing
+max_rank: 40
+
+# Weapon-level metadata (wiki Module:Weapons/data/primary).
+accuracy: 100.0
+disposition: 1.2
+polarities: [madurai]
+exilus_polarity: madurai
+riven_family: Coda Bassocyst
+traits: [infested, technocyte_coda]
+introduced: "38.5"
+internal_name: /Lotus/Weapons/Infested/InfestedLich/LongGuns/1999InfShotgun/1999InfShotgunWeapon
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 96
+ammo_pickup: 15
+magazine: 24
+reload_seconds: 2.5
+
+# Condition Overload: THE CATALOG NAMES BOTH OF THIS WEAPON'S ATTACKS and gives
+# them OPPOSITE answers. Verbatim rows (docs/CATALOGS.md §1):
+#
+#   Weapon         | Attack Name   | Projectile Type   | Attack Unmodded Damage
+#                  | Actual CO Damage Bonus at +100% | CO Damage Bonus Relative
+#                  To Base Damage | Math/Behavior Type | Notes
+#   Coda Bassocyst | Normal Attack | Projectile        | 808 | 808 | 100%
+#                  | Multiplying | -
+#   Coda Bassocyst | Alt-fire      | Homing Projectile | 303 |   0 |   0%
+#                  | N/A | "Does not apply"
+#
+# This entry is the FIRST row: the Unmodded Damage cell is 808 (789 + 19), which
+# is this attack's own total. The alt-fire's `Does not apply` would be `inert`,
+# and there is no entry to put it on because the alt-fire is not modelled.
+co_behavior: independent
+
+# THE PROGENITOR BONUS — verbatim: "Comes with an additional bonus Impact, Heat,
+# Cold, Electricity, Toxin, Magnetic, or Radiation damage, which increases the
+# listed base damage of the weapon by 25%-60%." A Radiation progenitor merges
+# into the 19 Radiation this already carries; the other six arrive beside it,
+# and none of them merges with the Blast that is 97.65% of the shot.
+valence:
+  elements: [impact, heat, cold, electricity, toxin, magnetic, radiation]
+  min: 0.25
+  max: 0.60
+
+attack:
+  extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
+  # Cone half-angle from the reticle, degrees — wiki
+  # Module:Weapons/data (MinSpread/MaxSpread on this attack). Perfect, on a
+  # shotgun — the projectile is one wide sonic sheet rather than a pellet spread.
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 62
+  fire_rate: 1.16666666666667
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.18
+  crit_multiplier: 2.2
+  status_chance: 0.40
+  # The page's list names it: "Coda Bassocyst (infinite body punch through)".
+  # see notes: infinite_body_punch_through
+  punch_through_m: 0.0
+  infinite_body_punch_through: true
+  # A WALL, NOT A RAMP: full damage to the end of it and nothing past.
+  # wiki, Normal Attack: "Range: 49.6 m", Projectile at 62 m/s.
+  #
+  # THE PROJECTILE DIES BEFORE THE FALLOFF ENDS, which is the reverse of the
+  # Tenet Arca Plasmor's shape and is worth noting: the falloff below runs to
+  # 60 m and nothing ever reaches it, so the worst this shot is ever seen at is
+  # its value at 49.6 m rather than the 32.55% floor the infobox prints.
+  range_m: 49.6
+  # "Has linear damage falloff from 100% to 50% from 35m to 60m target
+  # distance" is the disadvantages bullet; the module's reduction is 0.6745,
+  # which is the exact figure and what the infobox's "32.55%, 263 damage" floor
+  # is computed from. The exact one is transcribed.
+  falloff:
+    start_m: 35.0
+    end_m: 60.0
+    reduction: 0.6745
+  damage: { blast: 789, radiation: 19 }   # total 808
+
+unmodeled:
+- 'The alt-fire is a finisher tool: it latches a mite onto up to 6 enemies, marking their heads for 5 s and dealing Impact and Magnetic damage each second for 10 s, and against an enemy open to a Mercy it teleports the player in. It is out of reach here: it needs a target within 25 m, its damage over time has no form in the engine, and this fight has no execution threshold. The catalog''s row for it reads ''Does not apply''.'
+- A Mercy kill grants +100% damage and multishot for 20 s, refreshed on each Mercy, which doubles the weapon. This fight cannot perform a Mercy, so the number reads low.
+
+source:
+  url: https://wiki.warframe.com/w/Coda_Bassocyst
+
+# see notes: primary_calibration

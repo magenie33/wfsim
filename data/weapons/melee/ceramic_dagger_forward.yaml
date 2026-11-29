@@ -1,0 +1,37 @@
+# see notes: melee_shared_package_actions
+id: ceramic_dagger_forward
+name: Ceramic Dagger
+# see notes: melee_from_the_modules
+inherits: ceramic_dagger
+form: forward
+transform_group: ceramic_dagger
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: ceramic_dagger_projectile_timing
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.1
+  crit_multiplier: 1.5
+  status_chance: 0.2
+  punch_through_m: 0.0
+  range_m: 1.8
+  follow_through: 0.9
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.64999998
+  damage:
+    impact: 14
+    puncture: 126
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DaggerMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Ceramic_Dagger
+
+# see notes: melee_calibration

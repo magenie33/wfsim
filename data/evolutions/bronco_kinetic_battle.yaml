@@ -1,0 +1,17 @@
+id: bronco_kinetic_battle
+name: Kinetic Battle
+weapon: bronco
+tier: 3
+position_in_tier: 1
+icon: LessRecoil(xWhite).png
+description: "-50% Weapon Recoil."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "-50% Weapon Recoil"
+  - kind: recoil_reduction
+    value: 0.5
+
+source:
+  url: https://wiki.warframe.com/w/Bronco_Incarnon_Genesis

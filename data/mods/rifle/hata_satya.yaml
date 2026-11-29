@@ -1,0 +1,98 @@
+id: hata_satya
+name: Hata-Satya
+rarity: rare
+polarity: madurai
+base_drain: 2                 # max drain 7 at rank 5
+max_rank: 5
+internal_name: /Lotus/Upgrades/Mods/Rifle/Event/SomaCritChanceOnHitMod
+description: "Each hit increases Critical Chance by X%. Resets upon reloading or holstering."
+
+# A WEAPON AUGMENT for the SOMA PRIME (Entrati, Rank 4 - Friend, 20,000
+# standing). One weapon — "a Weapon Augment Mod for Soma Prime" — so the base
+# Soma is not listed; the transform group carries it to the Incarnon form.
+exclusive_to: [soma_prime]
+
+# THE CAP IS FLAT AND THE RANK BUYS THE RAMP: "The critical chance bonus is
+# capped at 500% at all mod ranks."
+#
+#   Rank | Critical chance | Hits to reach 500% | Cost
+#     0  |      0.2%       |       2,500        |  2
+#     1  |      0.4%       |       1,250        |  3
+#     2  |      0.6%       |         834        |  4
+#     3  |      0.8%       |         625        |  5
+#     4  |      1%         |         500        |  6
+#     5  |      1.2%       |         417        |  7
+#
+# The wiki's own third column is that ceiling divided by the rate and ROUNDED
+# UP — 417 at max rank, not 416 — which is the same reading the engine takes:
+# the 417th hit lands like any other and what it is worth is 500%.
+family: hata_satya
+
+effects:
+  # A PILE WITH NO CLOCK — what ends it is a RELOAD, which is why this is not a
+  # timed buff. The engine counts it off its own hit counter and clears it on
+  # the magazine events, the same shape the Ocucor's tendrils use.
+  #
+  # THE BUCKET is the ordinary relative one, and the wiki does the arithmetic:
+  # "Hata-Satya is additive with similar mods. For example, a max rank, max
+  # bonus Hata-Satya and Point Strike will have a 30% × (1 + 500% + 150%)
+  # critical chance."
+  #
+  # WHAT COUNTS AS A HIT: "Additional hits from Multishot and Punch Through also
+  # count towards the bonus", so a trigger pull is worth its pellets. "Bonus
+  # damage instances from Toxic Lash and Xata's Whisper count as one extra hit"
+  # — an Extra Hit (docs/EXTRA_HIT.md) counts ONCE however many instances it
+  # fires, which is not yet wired here. "Hits against invulnerable enemies …
+  # do count toward the bonus"; hits against Object-class health, barrier-like
+  # entities and converted allies do not, and this arena fields none of those.
+  #
+  # WHAT TAKES IT: "Resets upon reloading or holstering", plus "Swapping to
+  # Incarnon Form counts as reloading the Soma Prime and will therefore end the
+  # bonus".
+  #
+  # …AND SO DOES COMING BACK OUT, which the engine
+  # keys on the MAGAZINE REFILL — the rule it already held about the cycle from
+  # the other side: swapping either way fully reloads the base form's magazine,
+  # so the buff is spent by whatever refills it. Before that, reading THIS page
+  # literally left the revert counting as neither a reload nor a transform, and
+  # a pile at its ceiling rode it into the base form and spent a whole magazine
+  # there at +500%.
+  #
+  # AND IT WAS PUBLISHED ALL ALONG, on the weapon's Genesis page rather than on
+  # this one (found 2026-08-24): "Switching to and from Incarnon Form resets
+  # Hata-Satya's bonus" (Soma Incarnon Genesis, the Incarnon Form evolution's
+  # own notes, which also state "Incarnon Form can trigger Hata-Satya"). So the
+  # measurement confirmed a sentence rather than filling a silence — the same
+  # lesson the beam-range bracket taught two days earlier, where the rule was on
+  # the OTHER mod's page. When a card seems to leave a case open, read the pages
+  # that mention it, not just its own.
+  #
+  # Holstering is a weapon swap this arena never does; "Bonus ends as
+  # soon as the reload animation begins" is a distinction with no consequence
+  # here, since nothing fires during a reload. 33.5 then made the transformed
+  # form BUILD the pile: "Soma Prime's Incarnon Form fire now triggers the
+  # 'Hata-Satya' Augment Mod's Critical Chance buff."
+  #
+  # THE CEILING IS ON THE BONUS, NOT ON THE STACK COUNT,
+  # and this card is the first member of a CLASS: one where DE publishes a
+  # NUMBER the effect stops at and lets the rank move what a stack is worth. The
+  # pile keeps taking hits — 417 stacks and 4,000 stacks are both ordinary — and
+  # 500% is what it is worth from the 417th on. So `max_bonus` is the field, the
+  # stack count is DERIVED from it per rank (417 at max, 2,500 at rank 0), and
+  # the replay draws this row as a PER CENT rather than as a count, because a
+  # count here has no ceiling to be drawn against.
+  #
+  # It was `max_stacks: 416` until then, on the reasoning that the last stack
+  # which FITS under the ceiling is the 416th. That is the arithmetic of a
+  # different mechanic — a cap that stops the counter — and it is worth 0.8
+  # percentage points at max rank and a factor of six at rank 0.
+  - kind: crit_chance_per_hit
+    rank0: 0.002
+    rankMax: 0.012
+    max_bonus: 5.0            # 500%, at every rank
+
+source:
+  url: https://wiki.warframe.com/w/Hata-Satya
+  # Rank table, Notes and Patch History, read 2026-08-13. Polarity, drain and
+  # rank confirmed in DE's Public Export (/Lotus/Upgrades/Mods/Rifle/Event/
+  # SomaCritChanceOnHitMod: madurai, rare, baseDrain 2, fusionLimit 5).

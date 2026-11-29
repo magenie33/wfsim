@@ -1,0 +1,52 @@
+# see notes: combo_points_from_multiplier
+# see notes: melee_shared_package_actions
+id: volnus_prime_heavy_slam
+name: Volnus Prime
+# see notes: melee_from_the_modules
+inherits: volnus_prime
+form: heavy_slam
+transform_group: volnus_prime
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: melee_passive_unmodelled
+  passive: 'with Gara, its signature bonus: +100% slam radial damage'
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.2
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.2
+  crit_multiplier: 1.8
+  status_chance: 0.34
+  punch_through_m: 0.0
+  range_m: 2.9
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.69999999
+  spends_combo: true
+  damage:
+    impact: 0.0
+  radial:
+    damage:
+      slash: 750
+    radius_m: 10.0
+    blast_kind: slam
+    status_chance: 0.3
+    falloff_start_m: 0.0
+    falloff_reduction: 0.3
+    forced_procs: []
+    takes_multishot: false
+  combo_script:
+  - multiplier: 1.0
+    delay_seconds: 2.0
+    forced_procs:
+    - lifted
+    combo_points: 0
+    combo_points_base: 0
+source:
+  url: https://wiki.warframe.com/w/Volnus_Prime
+
+# see notes: melee_calibration

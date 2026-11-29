@@ -1,0 +1,31 @@
+# see notes: melee_shared_package_actions
+# see notes: stance_grants_capacity
+id: coiling_viper
+name: Coiling Viper
+rarity: rare
+polarity: zenurik
+base_drain: 0
+max_rank: 0
+internal_name: /Lotus/Weapons/Tenno/Melee/MeleeTrees/WhipCmbTwoMeleeTree
+description: Powerful arcing strikes with energetic flips.
+combos:
+  neutral:
+    reuse: forward
+  forward:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/WhipCmbTwoMeleeTree
+    context: CC_GROUND_BRANCH_A
+  block:
+    reuse: forward
+  block_forward:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/WhipCmbTwoMeleeTree
+    context: CC_GROUND_BRANCH_B
+  heavy:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/WhipCmbTwoMeleeTree
+    context: CC_GROUND_HEAVY
+  slide:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/WhipCmbTwoMeleeTree
+    context: CC_SLIDING
+effects:
+- kind: out_of_scope
+source:
+  url: https://wiki.warframe.com/w/Coiling_Viper

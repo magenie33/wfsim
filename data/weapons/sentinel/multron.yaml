@@ -1,0 +1,71 @@
+id: multron
+name: Multron
+# see notes: robotic_companion_weapon_moa
+slot: sentinel
+weapon_type: primary
+class: sentinel_weapon
+form: base
+default_form: true
+
+# see notes: rifle_mods_quoted_rather
+mod_pools: [primary, rifle]
+mastery_rank: 3
+max_rank: 30
+
+# The module says 18.18 and this read 100.0, the unreplaced default. See
+# the Cryotra, which had the same fault.
+accuracy: 18.18
+disposition: 1.2
+polarities: [madurai]
+riven_family: Multron
+internal_name: /Lotus/Types/Friendly/Pets/MoaPets/MoaPetComponents/HextraWeapon
+weakness_bonus: 0.2
+traits: [corpus]
+noise: alarming
+magazine: 3
+reload_seconds: 3.0
+# An infinite reserve, like every other companion weapon — no `ammo_max`.
+
+# No Condition Overload row, so the ordinary class (absence means ORDINARY).
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  trigger: burst
+  burst:
+    count: 3
+    delay_seconds: 0.4
+  shot_type: projectile
+  projectile_speed_mps: 40
+  fire_rate: 2.5
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.15
+  crit_multiplier: 2.0
+  status_chance: 0.22
+  punch_through_m: 0.0
+  # A dart that STICKS and then goes off — ten on the body, a hundred in the
+  # blast a second and a half later.
+  damage: { puncture: 10.0 }
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    damage: { blast: 100.0 }
+    radius_m: 3.5
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5     # 100% at the centre -> 50% at 3.5 m
+    crit_chance: 0.15
+    crit_multiplier: 2.0
+    status_chance: 0.22
+  spread:
+    min_deg: 3.0
+    max_deg: 8.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 4.0
+      hip_max_deg: 10.0
+unmodeled:
+- 'The dart''s 1.5 s explosion delay is not modelled: the blast arrives with the dart, so a short fight gets its damage early.'
+
+source:
+  url: https://wiki.warframe.com/w/Multron

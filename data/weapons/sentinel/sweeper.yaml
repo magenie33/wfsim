@@ -1,0 +1,60 @@
+id: sweeper
+name: Sweeper
+# see notes: sentinel_weapon_own_equipment
+slot: sentinel
+weapon_type: primary
+class: sentinel_weapon
+form: base
+default_form: true
+
+# SHOTGUN MODS, not rifle. The Sweeper pair is the other exception in this
+# class — the page's "Mod Pool" row says Shotgun and DE's internal name is
+# `SentShotgun`. It is a shotgun in every sense that matters here: six pellets
+# a shell, and Hell's Chamber rather than Split Chamber.
+mod_pools: [primary, shotgun]
+mastery_rank: 0
+max_rank: 30
+
+accuracy: 3.33
+disposition: 1.2
+polarities: [madurai, madurai]
+riven_family: Sweeper
+internal_name: /Lotus/Types/Sentinels/SentinelWeapons/SentShotgun
+weakness_bonus: 0.2
+traits: [tenno]
+noise: alarming
+magazine: 10
+reload_seconds: 2.3
+# see notes: sentinel_weapons_draw_from
+
+# see notes: no_condition_overload_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 20
+    max_deg: 40
+  trigger: auto
+  shot_type: hit_scan
+  fire_rate: 1.0
+  # SIX PELLETS. The damage below is ONE of them (35); the shell is 210.
+  multishot: 6.0
+  ammo_cost: 1
+  crit_chance: 0.10
+  crit_multiplier: 1.75
+  status_chance: 0.045
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage_2
+  range_m: 300.0
+  falloff:
+    start_m: 20.0
+    end_m: 30.0
+    reduction: 0.885714285714
+  damage: { impact: 29.75, puncture: 1.75, slash: 3.5 }   # 35 each, 210 a shell
+unmodeled:
+- The 20-40 degree spread is not modelled; at zero distance all six pellets land.
+
+source:
+  url: https://wiki.warframe.com/w/Sweeper
+  # see notes: every_stat_wiki_page

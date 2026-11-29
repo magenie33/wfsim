@@ -1,0 +1,41 @@
+id: evensong_quick
+name: Evensong
+# THE QUICK SHOT: fired without drawing, and with no explosion at all.
+inherits: evensong
+form: base
+transform_group: evensong
+
+introduced: "36"
+
+# see notes: inherited_co_catalog_gives_2
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 12.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.0
+      hip_max_deg: 18.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 95
+  fire_rate: 1
+  charge_seconds: 0.0
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.25
+  crit_multiplier: 2.2
+  status_chance: 0.38
+  punch_through_m: 0.0
+  # see notes: no_range_row_attack
+  damage: { puncture: 97.5, slash: 227.5 }   # total 325
+
+source:
+  url: https://wiki.warframe.com/w/Evensong
+
+# see notes: primary_calibration

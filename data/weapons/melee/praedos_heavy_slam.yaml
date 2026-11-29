@@ -1,0 +1,70 @@
+# see notes: combo_points_from_multiplier
+# see notes: melee_shared_package_actions
+id: praedos_heavy_slam
+name: Praedos
+# NOTHING BUT HEAVY SLAMS — the mode this weapon is built for, and the one melee
+# mode that needs no stance at all: a slam is the same attack whatever is in the
+# slot.
+#
+# IT IS ENTIRELY RADIAL. 600 Blast in a 9 m sphere, linear falloff to 70% at the
+# edge (wiki: "3x for heavy slam ... to 50% (70% for heavy slam) at the edge of
+# its radius"). The direct component is zero, so this entry carries no `damage:`
+# of its own beyond the base vector the swing scales.
+#
+# 600 IS 3x THE WEAPON'S BASE — the class constant, and the export's own
+# `heavySlamRadialDamage` agrees to the digit. Its Slash-heavy base vector is
+# NOT what lands here: a heavy slam is Blast, so the 160 Slash this weapon is
+# sold on pays nothing in the mode it is best at.
+#
+# THE SPHERE IS CENTRED ON THE WIELDER (`blast_kind: slam`), which is why this
+# mode ignores the 2.5 m reach that leaves every other melee mode hitting one
+# body on a 3 m grid.
+#
+# SHOCKWAVE SYNERGY IS THE REASON THIS MODE WORKS IN A CROWD. Every other heavy
+# mode in the roster earns no combo at all and can only spend what its
+# initial-combo floor regenerates; this one is paid 4 points per body the sphere
+# reached, so the counter climbs with the crowd rather than in spite of it.
+inherits: praedos
+form: heavy_slam
+transform_group: praedos
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.1666666666666667
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.2
+  crit_multiplier: 2.0
+  status_chance: 0.2
+  punch_through_m: 0.0
+  range_m: 2.5
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.69999999
+  spends_combo: true
+  damage:
+    impact: 0.0
+  radial:
+    damage:
+      blast: 600
+    radius_m: 9.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.3
+    forced_procs: []
+    takes_multishot: false
+  combo_script:
+  - multiplier: 1.0
+    delay_seconds: 2.0
+    forced_procs:
+    - lifted
+    combo_points: 0
+    combo_points_base: 0
+source:
+  url: https://wiki.warframe.com/w/Praedos
+
+# see notes: melee_calibration

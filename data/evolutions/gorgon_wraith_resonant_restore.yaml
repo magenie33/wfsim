@@ -1,0 +1,27 @@
+id: gorgon_wraith_resonant_restore
+name: Resonant Restore
+weapon: gorgon_wraith
+tier: 3
+position_in_tier: 1
+icon: ReloadOnEmptyGivesMagSize.png
+description: "On Reload From Empty: Increase Base Magazine Capacity by +15. Stacks up to 3x."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # VERBATIM (Gorgon_Incarnon_Genesis, the row's effect cell):
+  #   * On Reload From Empty: Increase Base Magazine Capacity by '''+15'''.
+  #     Stacks up to '''3x'''.
+  #   | colspan="3" | -   (Gorgon | Gorgon Wraith | Prisma Gorgon, all three)
+  #
+  # see notes: base_magazine_capacity_magazine
+  #
+  # see notes: no_clock_card_any
+  #
+  # see notes: magazine_grows_does_fill
+  - kind: magazine_growth_on_empty_reload
+    per_stack: 15.0
+    max_stacks: 3
+
+source:
+  url: https://wiki.warframe.com/w/Gorgon_Incarnon_Genesis

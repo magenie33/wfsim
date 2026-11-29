@@ -1,0 +1,1493 @@
+# 简体中文 — Incarnon EVOLUTIONS (hand-written).
+#
+# NO DE SOURCE. Every other card in the app takes DE's own localized string
+# from their export, joined on internal_name. Evolutions cannot: DE's Public
+# Export carries no evolution string in any language — ExportUpgrades is mods
+# and arcanes, and ExportResources carries a Genesis adapter's name and one-line
+# summary, not its perks. The strings live in the client's localization
+# tables, which are not exported.
+#
+# So every line here is UNVERIFIED against DE: it stays until it is read off
+# the Chinese client, and a line read there replaces it. A name is never
+# derived from its English — DE's are routinely non-literal (准将沐福 for
+# Commodore's Fortune) — so a perk nobody has read stays EMPTY and falls back
+# to English. A card's numbers are our English description's, which is what
+# the engine applies (docs/DATA_SOURCES.md §"Chinese text").
+#
+# The line breaks follow our English `description` field, so the two read as
+# the same card.
+
+evolutions:
+
+  # TWO NAMES ARE MISSING FROM THIS BLOCK, on purpose. The Felarx's tier 2 has
+  # Kinetic Baffle (-50% recoil) and Frictionless Flight (+50% projectile
+  # speed); nothing ties 动能隔档 and 顺滑飞行 to one or the other, and which
+  # is which is a question for someone with the game open:
+  #   felarx_kinetic_baffle:
+  #   felarx_frictionless_flight:
+  angstrum_critical_parallel: 临界平行
+  angstrum_evo1_incarnon_form: 灵化形态
+  angstrum_fatal_affliction: 致命苦痛
+  angstrum_haven_foray: 安逸冒险
+  angstrum_hitmans_hoard: 杀意贮藏
+  angstrum_paladin_virtue: 骑士圣德
+  angstrum_rapid_reinforcement: 急速强化
+  angstrum_survivors_edge: 生还占优
+  angstrum_swift_deliverance: 迅速判决
+  atomos_commodores_fortune: 准将沐福
+  atomos_elemental_balance: 元素平衡
+  atomos_evo1_incarnon_form: 灵化形态
+  atomos_hoplite_virtue: 重兵圣德
+  atomos_mercenary_chamber: 佣兵枪膛
+  atomos_moonrise_velocity: 皎月速升
+  atomos_paladin_virtue: 骑士圣德
+  atomos_resonant_restore: 共鸣恢复
+  atomos_survivors_edge: 生还占优
+  ballistica_critical_parallel: 临界平行
+  ballistica_elemental_balance: 元素平衡
+  ballistica_evo1_incarnon_form: 灵化形态
+  ballistica_headcracker: 碎颅破脑
+  ballistica_prime_critical_parallel: 临界平行
+  ballistica_prime_elemental_balance: 元素平衡
+  ballistica_prime_evo1_incarnon_form: 灵化形态
+  ballistica_prime_headcracker: 碎颅破脑
+  ballistica_prime_prolific_perforation: 连环贯穿
+  ballistica_prime_rapid_reinforcement: 急速强化
+  ballistica_prime_survivors_edge: 生还占优
+  ballistica_prime_swift_deliverance: 迅速判决
+  ballistica_prime_voids_guidance: 虚空指引
+  ballistica_prolific_perforation: 连环贯穿
+  ballistica_rapid_reinforcement: 急速强化
+  ballistica_survivors_edge: 生还占优
+  ballistica_swift_deliverance: 迅速判决
+  ballistica_voids_guidance: 虚空指引
+  bronco_commodores_fortune: 准将沐福
+  bronco_evo1_incarnon_form: 灵化形态
+  bronco_extended_volley: 扩容齐发
+  bronco_infused_shots: 注能射击
+  bronco_kinetic_battle: 动能战斗
+  bronco_practiced_grip: 熟练之握
+  bronco_prime_commodores_fortune: 准将沐福
+  bronco_prime_evo1_incarnon_form: 灵化形态
+  bronco_prime_extended_volley: 扩容齐发
+  bronco_prime_infused_shots: 注能射击
+  bronco_prime_kinetic_battle: 动能战斗
+  bronco_prime_practiced_grip: 熟练之握
+  bronco_prime_rain_of_lead: 铅雨纷飞
+  bronco_prime_speeding_bullet: 超速子弹
+  bronco_rain_of_lead: 铅雨纷飞
+  bronco_speeding_bullet: 超速子弹
+  cestra_deathtrap_trigger: 死险触发
+  cestra_evo1_incarnon_form: 灵化形态
+  cestra_fortress_salvo: 要塞齐射
+  cestra_rapid_reinforcement: 急速强化
+  cestra_slayers_nerve: 杀手的胆识
+  cestra_steadfast_grit: 坚定不移
+  cestra_survivors_edge: 生还占优
+  cestra_swift_deliverance: 迅速判决
+  cestra_wisemans_regard: 智者慧眼
+  dera_deathtrap_trigger: 死险触发
+  dera_elemental_balance: 元素平衡
+  dera_evo1_incarnon_form: 灵化形态
+  dera_evolved_autoloader: 进化自填器
+  dera_extended_volley: 扩充齐发
+  dera_high_ground: 高地优势
+  dera_paragon_essence: 英豪本源
+  dera_swift_deliverance: 迅速判决
+  dera_vandal_deathtrap_trigger: 死险触发
+  dera_vandal_elemental_balance: 元素平衡
+  dera_vandal_evo1_incarnon_form: 灵化形态
+  dera_vandal_evolved_autoloader: 进化自填器
+  dera_vandal_extended_volley: 扩充齐发
+  dera_vandal_high_ground: 高地优势
+  dera_vandal_paragon_essence: 英豪本源
+  dera_vandal_swift_deliverance: 迅速判决
+  despair_critical_parallel: 临界平行
+  despair_elemental_balance: 元素平衡
+  despair_evo1_incarnon_form: 灵化形态
+  despair_fatal_affliction: 致命苦痛
+  despair_marksmans_focus: 善射之焦
+  despair_rapid_reinforcement: 急速强化
+  despair_stalkers_vendetta: Stalker 仇杀
+  despair_survivors_edge: 生还占优
+  despair_swift_deliverance: 迅速判决
+  dex_sybaris_blazing_barrel: 炽热枪管
+  dex_sybaris_elemental_dominance: 元素主宰
+  dex_sybaris_evo1_incarnon_form: 灵化形态
+  dex_sybaris_extended_volley: 扩充齐发
+  dex_sybaris_marksmans_hand: 善射之手
+  dex_sybaris_ready_retaliation: 待命报复
+  dex_sybaris_reavers_rapture: 掠夺者的狂喜
+  dex_sybaris_survivors_edge: 生还占优
+  dex_sybaris_well_rehearsed: 久经锤炼
+  dread_elemental_balance: 元素平衡
+  dread_evo1_incarnon_form: 灵化形态
+  dread_hitmans_hoard: 杀意贮藏
+  dread_hitmans_opportunity: 杀意乘势
+  dread_marksmans_focus: 善射之焦
+  dread_stalkers_resentment: Stalker 怨恨
+  dread_survivors_edge: 生还占优
+  dread_swift_deliverance: 迅速判决
+  dread_zeroed_in: 归零
+  felarx_agile_executor: 矫捷行刑者
+  felarx_attuned_accuracy: 调和精准
+  felarx_brutal_edge: 残暴锋缘
+  felarx_devastating_attrition: 毁灭损耗
+  felarx_dual_mode_chamber: 双型膛室
+  felarx_evo1_incarnon_form: 灵化形态
+  felarx_evolved_autoloader: 进化自填器
+  felarx_incarnon_catalyst: 灵化触媒
+  felarx_mounting_momentum: 装载动能
+  felarx_racking_wrath: 毁灭之怒
+  felarx_ruptured_plentitude: 破裂满盈
+  gammacor_critical_parallel: 临界平行
+  gammacor_elemental_balance: 元素平衡
+  gammacor_evo1_incarnon_form: 灵化形态
+  gammacor_evolved_autoloader: 进化自填器
+  gammacor_extended_volley: 扩充齐发
+  gammacor_infused_shots: 注能射击
+  gammacor_moonrise_velocity: 皎月速升
+  gammacor_sages_resolve: 贤者的决心
+  gammacor_survivors_edge: 生还占优
+  gorgon_absolute_valor: 绝对勇气
+  gorgon_elemental_balance: 元素平衡
+  gorgon_evo1_incarnon_form: 灵化形态
+  gorgon_hoplite_virtue: 重兵圣德
+  gorgon_hunters_mantra: 猎者密咒
+  gorgon_rapid_reinforcement: 急速强化
+  gorgon_resonant_restore: 共鸣恢复
+  gorgon_survivors_edge: 生还占优
+  gorgon_voids_guidance: 虚空指引
+  gorgon_wraith_absolute_valor: 绝对勇气
+  gorgon_wraith_elemental_balance: 元素平衡
+  gorgon_wraith_evo1_incarnon_form: 灵化形态
+  gorgon_wraith_hoplite_virtue: 重兵圣德
+  gorgon_wraith_hunters_mantra: 猎者密咒
+  gorgon_wraith_rapid_reinforcement: 急速强化
+  gorgon_wraith_resonant_restore: 共鸣恢复
+  gorgon_wraith_survivors_edge: 生还占优
+  gorgon_wraith_voids_guidance: 虚空指引
+  kunai_accelerating_volley: 加速齐发
+  kunai_deathtrap_trigger: 死陷触发
+  kunai_evo1_incarnon_form: 灵化形态
+  kunai_extended_volley: 扩充齐发
+  kunai_rapid_reinforcement: 急速强化
+  kunai_sages_resolve: 贤者的决心
+  kunai_survivors_edge: 生还占优
+  kunai_swift_conclusion: 迅速结果
+  kunai_swift_deliverance: 迅速判决
+  lato_carnage_reign: 屠杀统治
+  lato_deathtrap_trigger: 死陷触发
+  lato_evo1_incarnon_form: 灵化形态
+  lato_exact_penance: 精确忏悔
+  lato_haven_foray: 安逸冒险
+  lato_marksmans_gain: 善射之获
+  lato_prime_carnage_reign: 屠杀统治
+  lato_prime_deathtrap_trigger: 死陷触发
+  lato_prime_evo1_incarnon_form: 灵化形态
+  lato_prime_exact_penance: 精确忏悔
+  lato_prime_haven_foray: 安逸冒险
+  lato_prime_marksmans_gain: 善射之获
+  lato_prime_reified_bane: 具象克星
+  lato_prime_survivors_edge: 生还占优
+  lato_prime_voids_guidance: 虚空指引
+  lato_reified_bane: 具象克星
+  lato_survivors_edge: 生还占优
+  lato_vandal_carnage_reign: 屠杀统治
+  lato_vandal_deathtrap_trigger: 死陷触发
+  lato_vandal_evo1_incarnon_form: 灵化形态
+  lato_vandal_exact_penance: 精确忏悔
+  lato_vandal_haven_foray: 安逸冒险
+  lato_vandal_marksmans_gain: 善射之获
+  lato_vandal_reified_bane: 具象克星
+  lato_vandal_survivors_edge: 生还占优
+  lato_vandal_voids_guidance: 虚空指引
+  lato_voids_guidance: 虚空指引
+  lex_critical_parallel: 临界平行
+  lex_elemental_balance: 元素平衡
+  lex_evo1_incarnon_form: 灵化形态
+  lex_executioners_dawn: 行刑者黎明
+  lex_extended_volley: 扩充齐发
+  lex_hoplite_virtue: 重兵圣德
+  lex_lex_talionis: 以牙还牙
+  lex_prime_critical_parallel: 临界平行
+  lex_prime_elemental_balance: 元素平衡
+  lex_prime_evo1_incarnon_form: 灵化形态
+  lex_prime_executioners_dawn: 行刑者黎明
+  lex_prime_extended_volley: 扩充齐发
+  lex_prime_hoplite_virtue: 重兵圣德
+  lex_prime_lex_talionis: 以牙还牙
+  lex_prime_ready_retaliation: 待命报复
+  lex_prime_trusty_sidearm: 可信赖的副武
+  lex_ready_retaliation: 待命报复
+  lex_trusty_sidearm: 可信赖的副武
+  miter_commodores_fortune: 准将沐福
+  miter_critical_parallel: 临界平行
+  miter_evo1_incarnon_form: 灵化形态
+  miter_mercenary_chamber: 佣兵枪膛
+  miter_plentiful_mayhem: 丰饶混乱
+  miter_ready_retaliation: 待命报复
+  miter_sawblade_storm: 锯刃风暴
+  miter_swift_deliverance: 迅速判决
+  miter_swift_sawblades: 迅捷锯片
+  mk1_kunai_accelerating_volley: 加速齐发
+  mk1_kunai_deathtrap_trigger: 死陷触发
+  mk1_kunai_evo1_incarnon_form: 灵化形态
+  mk1_kunai_extended_volley: 扩充齐发
+  mk1_kunai_rapid_reinforcement: 急速强化
+  mk1_kunai_sages_resolve: 贤者的决心
+  mk1_kunai_survivors_edge: 生还占优
+  mk1_kunai_swift_conclusion: 迅速结果
+  mk1_kunai_swift_deliverance: 迅速判决
+  mk1_paris_ardent_trigger: 炽热先机
+  mk1_paris_deadly_pace: 致命步伐
+  mk1_paris_elemental_balance: 元素平衡
+  mk1_paris_evo1_incarnon_form: 灵化形态
+  mk1_paris_guardians_might: 守护者之力
+  mk1_paris_marksmans_focus: 善射之焦
+  mk1_paris_striking_succession: 连续猛攻
+  mk1_paris_swift_deliverance: 迅速判决
+  mk1_paris_vicious_promise: 恶毒之诺
+  mk1_strun_blazing_barrel: 炽热枪管
+  mk1_strun_brutal_edge: 残暴锋缘
+  mk1_strun_commodores_fortune: 准将沐福
+  mk1_strun_elemental_balance: 元素平衡
+  mk1_strun_evo1_incarnon_form: 灵化形态
+  mk1_strun_galvanic_reload: 电流重载
+  mk1_strun_rapid_reinforcement: 急速强化
+  mk1_strun_swift_deliverance: 迅速判决
+  mk1_strun_tenno_targeting: Tenno之瞄
+  onos_devastation_cascade: 毁灭连锁
+  onos_elemental_excess: 元素超量
+  onos_evo1_incarnon_form: 灵化形态
+  onos_extended_volley: 扩充齐发
+  onos_hunters_rearmament: 猎人重装
+  onos_impalers_ferocity: 穿刺者的凶猛
+  onos_incarnon_efficiency: 灵化效率
+  onos_lethal_lance: 致命穿刺
+  onos_marksmans_hand: 善射之手
+  onos_rapid_reinforcement: 急速强化
+  onos_rapid_wrath: 疾速之怒
+  onos_sequential_skullbuster: 连续爆颅
+  onos_swift_deliverance: 迅速判决
+  paris_ardent_trigger: 炽热先机
+  paris_deadly_pace: 致命步伐
+  paris_elemental_balance: 元素平衡
+  paris_evo1_incarnon_form: 灵化形态
+  paris_guardians_might: 守护者之力
+  paris_marksmans_focus: 善射之焦
+  paris_prime_ardent_trigger: 炽热先机
+  paris_prime_deadly_pace: 致命步伐
+  paris_prime_elemental_balance: 元素平衡
+  paris_prime_evo1_incarnon_form: 灵化形态
+  paris_prime_guardians_might: 守护者之力
+  paris_prime_marksmans_focus: 善射之焦
+  paris_prime_striking_succession: 连续猛攻
+  paris_prime_swift_deliverance: 迅速判决
+  paris_prime_vicious_promise: 恶毒之诺
+  paris_striking_succession: 连续猛攻
+  paris_swift_deliverance: 迅速判决
+  paris_vicious_promise: 恶毒之诺
+  prisma_angstrum_critical_parallel: 临界平行
+  prisma_angstrum_evo1_incarnon_form: 灵化形态
+  prisma_angstrum_fatal_affliction: 致命苦痛
+  prisma_angstrum_haven_foray: 安逸冒险
+  prisma_angstrum_hitmans_hoard: 杀意贮藏
+  prisma_angstrum_paladin_virtue: 骑士圣德
+  prisma_angstrum_rapid_reinforcement: 急速强化
+  prisma_angstrum_survivors_edge: 生还占优
+  prisma_angstrum_swift_deliverance: 迅速判决
+  prisma_gorgon_absolute_valor: 绝对勇气
+  prisma_gorgon_elemental_balance: 元素平衡
+  prisma_gorgon_evo1_incarnon_form: 灵化形态
+  prisma_gorgon_hoplite_virtue: 重兵圣德
+  prisma_gorgon_hunters_mantra: 猎者密咒
+  prisma_gorgon_rapid_reinforcement: 急速强化
+  prisma_gorgon_resonant_restore: 共鸣恢复
+  prisma_gorgon_survivors_edge: 生还占优
+  prisma_gorgon_voids_guidance: 虚空指引
+  rakta_ballistica_critical_parallel: 临界平行
+  rakta_ballistica_elemental_balance: 元素平衡
+  rakta_ballistica_evo1_incarnon_form: 灵化形态
+  rakta_ballistica_headcracker: 碎颅破脑
+  rakta_ballistica_prolific_perforation: 连环贯穿
+  rakta_ballistica_rapid_reinforcement: 急速强化
+  rakta_ballistica_survivors_edge: 生还占优
+  rakta_ballistica_swift_deliverance: 迅速判决
+  rakta_ballistica_voids_guidance: 虚空指引
+  sicarus_commodores_fortune: 准将沐福
+  sicarus_evo1_incarnon_form: 灵化形态
+  sicarus_extended_volley: 扩充齐发
+  sicarus_feigned_retreat: 假意撤退
+  sicarus_kings_gambit: 帝王棋局
+  sicarus_prime_commodores_fortune: 准将沐福
+  sicarus_prime_evo1_incarnon_form: 灵化形态
+  sicarus_prime_extended_volley: 扩充齐发
+  sicarus_prime_feigned_retreat: 假意撤退
+  sicarus_prime_kings_gambit: 帝王棋局
+  sicarus_prime_rapid_reinforcement: 急速强化
+  sicarus_prime_survivors_edge: 生还占优
+  sicarus_prime_voids_guidance: 虚空指引
+  sicarus_prime_wisemans_regard: 智者慧眼
+  sicarus_rapid_reinforcement: 急速强化
+  sicarus_survivors_edge: 生还占优
+  sicarus_voids_guidance: 虚空指引
+  sicarus_wisemans_regard: 智者慧眼
+  soma_evo1_incarnon_form: 灵化形态
+  soma_fatal_affliction: 致命苦痛
+  soma_fortifying_bloodshed: 固盾血光
+  soma_fortress_salvo: 要塞齐射
+  soma_fresh_havoc: 新生浩劫
+  soma_kinetic_battle: 动能战斗
+  soma_practiced_grip: 熟练之握
+  soma_prime_evo1_incarnon_form: 灵化形态
+  soma_prime_fatal_affliction: 致命苦痛
+  soma_prime_fortifying_bloodshed: 固盾血光
+  soma_prime_fortress_salvo: 要塞齐射
+  soma_prime_fresh_havoc: 新生浩劫
+  soma_prime_kinetic_battle: 动能战斗
+  soma_prime_practiced_grip: 熟练之握
+  soma_prime_rapid_reinforcement: 急速强化
+  soma_prime_zeroed_in: 归零
+  soma_rapid_reinforcement: 急速强化
+  soma_zeroed_in: 归零
+  strun_blazing_barrel: 炽热枪管
+  strun_brutal_edge: 残暴锋缘
+  strun_commodores_fortune: 准将沐福
+  strun_elemental_balance: 元素平衡
+  strun_evo1_incarnon_form: 灵化形态
+  strun_galvanic_reload: 电流重载
+  strun_prime_blazing_barrel: 炽热枪管
+  strun_prime_brutal_edge: 残暴锋缘
+  strun_prime_commodores_fortune: 准将沐福
+  strun_prime_elemental_balance: 元素平衡
+  strun_prime_evo1_incarnon_form: 灵化形态
+  strun_prime_galvanic_reload: 电流重载
+  strun_prime_rapid_reinforcement: 急速强化
+  strun_prime_swift_deliverance: 迅速判决
+  strun_prime_tenno_targeting: Tenno之瞄
+  strun_rapid_reinforcement: 急速强化
+  strun_swift_deliverance: 迅速判决
+  strun_tenno_targeting: Tenno之瞄
+  strun_wraith_blazing_barrel: 炽热枪管
+  strun_wraith_brutal_edge: 残暴锋缘
+  strun_wraith_commodores_fortune: 准将沐福
+  strun_wraith_elemental_balance: 元素平衡
+  strun_wraith_evo1_incarnon_form: 灵化形态
+  strun_wraith_galvanic_reload: 电流重载
+  strun_wraith_rapid_reinforcement: 急速强化
+  strun_wraith_swift_deliverance: 迅速判决
+  strun_wraith_tenno_targeting: Tenno之瞄
+  stug_blazing_barrel: 炽热枪管
+  stug_deathtrap_trigger: 死陷触发
+  stug_elemental_dominance: 元素主宰
+  stug_evo1_incarnon_form: 灵化形态
+  stug_overcharge_blast: 过载爆炸
+  stug_rapid_reinforcement: 急速强化
+  stug_resonant_restore: 共鸣恢复
+  stug_survivors_edge: 生还占优
+  stug_swift_deliverance: 迅速判决
+  sybaris_blazing_barrel: 炽热枪管
+  sybaris_elemental_dominance: 元素主宰
+  sybaris_evo1_incarnon_form: 灵化形态
+  sybaris_extended_volley: 扩充齐发
+  sybaris_marksmans_hand: 善射之手
+  sybaris_prime_blazing_barrel: 炽热枪管
+  sybaris_prime_elemental_dominance: 元素主宰
+  sybaris_prime_evo1_incarnon_form: 灵化形态
+  sybaris_prime_extended_volley: 扩充齐发
+  sybaris_prime_marksmans_hand: 善射之手
+  sybaris_prime_ready_retaliation: 待命报复
+  sybaris_prime_reavers_rapture: 掠夺者的狂喜
+  sybaris_prime_survivors_edge: 生还占优
+  sybaris_prime_well_rehearsed: 久经锤炼
+  sybaris_ready_retaliation: 待命报复
+  sybaris_reavers_rapture: 掠夺者的狂喜
+  sybaris_survivors_edge: 生还占优
+  sybaris_well_rehearsed: 久经锤炼
+  synoid_gammacor_critical_parallel: 临界平行
+  synoid_gammacor_elemental_balance: 元素平衡
+  synoid_gammacor_evo1_incarnon_form: 灵化形态
+  synoid_gammacor_evolved_autoloader: 进化自填器
+  synoid_gammacor_extended_volley: 扩充齐发
+  synoid_gammacor_infused_shots: 注能射击
+  synoid_gammacor_moonrise_velocity: 皎月速升
+  synoid_gammacor_sages_resolve: 贤者的决心
+  synoid_gammacor_survivors_edge: 生还占优
+  vasto_awakened_readiness: 觉醒备战
+  vasto_commodores_fortune: 准将沐福
+  vasto_deathtrap_trigger: 死陷触发
+  vasto_evo1_incarnon_form: 灵化形态
+  vasto_extended_volley: 扩充齐发
+  vasto_lone_gun: 孤枪
+  vasto_marksmans_hand: 善射之手
+  vasto_prime_awakened_readiness: 觉醒备战
+  vasto_prime_commodores_fortune: 准将沐福
+  vasto_prime_deathtrap_trigger: 死陷触发
+  vasto_prime_evo1_incarnon_form: 灵化形态
+  vasto_prime_extended_volley: 扩充齐发
+  vasto_prime_lone_gun: 孤枪
+  vasto_prime_marksmans_hand: 善射之手
+  vasto_prime_reapers_plenty: 死神之裕
+  vasto_prime_survivors_edge: 生还占优
+  vasto_reapers_plenty: 死神之裕
+  vasto_survivors_edge: 生还占优
+  vectis_critical_parallel: 临界平行
+  vectis_deadhead: 死亡头颅
+  vectis_evo1_incarnon_form: 灵化形态
+  vectis_inciting_incident: 导火索
+  vectis_lone_enforcer: 孤胆执法者
+  vectis_marksmans_hand: 善射之手
+  vectis_prime_critical_parallel: 临界平行
+  vectis_prime_deadhead: 死亡头颅
+  vectis_prime_evo1_incarnon_form: 灵化形态
+  vectis_prime_inciting_incident: 导火索
+  vectis_prime_lone_enforcer: 孤胆执法者
+  vectis_prime_marksmans_hand: 善射之手
+  vectis_prime_rapid_reinforcement: 急速强化
+  vectis_prime_silent_running: 静步无声
+  vectis_prime_survivors_edge: 智者慧眼
+  vectis_rapid_reinforcement: 急速强化
+  vectis_silent_running: 静步无声
+  vectis_survivors_edge: 智者慧眼
+  zylok_commodores_fortune: 准将沐福
+  zylok_evo1_incarnon_form: 灵化形态
+  zylok_extended_volley: 扩充齐发
+  zylok_fatal_affliction: 致命苦痛
+  zylok_maulers_magazine: 击手的弹匣
+  zylok_precisions_payoff: 精准回报
+  zylok_prime_commodores_fortune: 准将沐福
+  zylok_prime_evo1_incarnon_form: 灵化形态
+  zylok_prime_extended_volley: 扩充齐发
+  zylok_prime_fatal_affliction: 致命苦痛
+  zylok_prime_maulers_magazine: 击手的弹匣
+  zylok_prime_precisions_payoff: 精准回报
+  zylok_prime_rapid_reinforcement: 急速强化
+  zylok_prime_survivors_edge: 生还占优
+  zylok_prime_voids_guidance: 虚空指引
+  zylok_rapid_reinforcement: 急速强化
+  zylok_survivors_edge: 生还占优
+  zylok_voids_guidance: 虚空指引
+  # Dual Toxocyst
+  dual_toxocyst_evo1_incarnon_form: 灵化形态
+  dual_toxocyst_carnage_reign: 屠杀统治
+  dual_toxocyst_fevered_frenzy: 狂热乱暴
+  dual_toxocyst_ready_retaliation: 待命报复
+  dual_toxocyst_evolved_autoloader: 进化自填器
+  dual_toxocyst_marksmans_hand: 善射之手
+  dual_toxocyst_commodores_fortune: 准将沐福
+  dual_toxocyst_neurotoxin: 神经毒素
+  dual_toxocyst_ripper_rounds: 撕裂弹头
+  # Laetum
+  laetum_evo1_incarnon_form: 灵化形态
+  laetum_marksmans_hand: 善射之手
+  laetum_rapid_wrath: 极速之怒
+  laetum_raptors_chase: 猛禽追逐
+  laetum_lethal_rearmament: 致命重装
+  laetum_awakened_readiness: 觉醒备战
+  laetum_feather_of_justice: 正义之羽
+  laetum_caput_mortuum: 死亡首级
+  laetum_incarnon_efficiency: 灵化效率
+  laetum_elemental_excess: 元素超量
+  laetum_devouring_attrition: 压制损耗
+  laetum_reapers_plenty: 死神之裕
+  laetum_overwhelming_attrition: 强袭损耗
+  # Torid
+  torid_evo1_incarnon_form: 灵化形态
+  torid_final_fusillade: 终结齐发
+  torid_plentiful_mayhem: 丰饶混乱
+  torid_swift_deliverance: 迅速判决
+  torid_renewed_horror: 再续恐惧
+  torid_extended_volley: 扩充齐发
+  torid_commodores_fortune: 准将沐福
+  torid_survivors_edge: 生还占优
+  torid_elemental_balance: 元素平衡
+  # Boar / Boar Prime. THEY SHARE ONE GENESIS, so these are the same nine
+  # cards and each string is written once under two ids — if the two ever
+  # diverge in game, they diverge here as separate lines.
+  boar_prime_evo1_incarnon_form: 灵化形态
+  boar_evo1_incarnon_form: 灵化形态
+  boar_prime_reified_bane: 具象克星
+  boar_reified_bane: 具象克星
+  boar_prime_fortress_salvo: 要塞齐射
+  boar_fortress_salvo: 要塞齐射
+  boar_prime_ready_retaliation: 待命报复
+  boar_ready_retaliation: 待命报复
+  boar_prime_mercenary_chamber: 佣兵枪膛
+  boar_mercenary_chamber: 佣兵枪膛
+  boar_prime_practiced_grip: 熟练之握
+  boar_practiced_grip: 熟练之握
+  boar_prime_elemental_balance: 元素平衡
+  boar_elemental_balance: 元素平衡
+  boar_prime_critical_parallel: 临界平行
+  boar_critical_parallel: 临界平行
+  boar_prime_survivors_edge: 生还占优
+  boar_survivors_edge: 生还占优
+
+  # Burston / Burston Prime. THE TWO WEAPONS SHARE ONE GENESIS; the second id
+  # carries the same string.
+  burston_prime_evo1_incarnon_form: 灵化形态
+  burston_evo1_incarnon_form: 灵化形态
+  burston_prime_forceful_finality: 强制终结
+  burston_forceful_finality: 强制终结
+  burston_prime_fortress_salvo: 要塞齐射
+  burston_fortress_salvo: 要塞齐射
+  burston_prime_extended_volley: 扩充齐发
+  burston_extended_volley: 扩充齐发
+  burston_prime_ready_retaliation: 待命报复
+  burston_ready_retaliation: 待命报复
+  burston_prime_kinetic_battle: 动能战斗
+  burston_kinetic_battle: 动能战斗
+  burston_prime_reavers_rapture: 掠夺者的狂喜
+  burston_reavers_rapture: 掠夺者的狂喜
+  burston_prime_absolute_valor: 绝对勇气
+  burston_absolute_valor: 绝对勇气
+  burston_prime_fatal_affliction: 致命苦痛
+  burston_fatal_affliction: 致命苦痛
+  # Furis / MK1-Furis — one shared genesis.
+  furis_evo1_incarnon_form: 灵化形态
+  mk1_furis_evo1_incarnon_form: 灵化形态
+  furis_haven_foray: 安逸冒险
+  mk1_furis_haven_foray: 安逸冒险
+  furis_stormburst: 风雷骤起
+  mk1_furis_stormburst: 风雷骤起
+  furis_practiced_grip: 熟练之握
+  mk1_furis_practiced_grip: 熟练之握
+  furis_extended_volley: 扩充齐发
+  mk1_furis_extended_volley: 扩充齐发
+  furis_executioners_fortune: 行刑者财富
+  mk1_furis_executioners_fortune: 行刑者财富
+  furis_headcracker: 碎颅破脑
+  mk1_furis_headcracker: 碎颅破脑
+  furis_prelude_of_might: 力量前奏
+  mk1_furis_prelude_of_might: 力量前奏
+  furis_elemental_balance: 元素平衡
+  mk1_furis_elemental_balance: 元素平衡
+
+  # Phenmor. Lingering Judgement's line says 在2秒内爆头击杀两次 — two
+  # headshot KILLS — where the English says "On 2 headshots within 2 seconds".
+  # The ENGINE reads neither (the perk is inert — see
+  # data/evolutions/phenmor_lingering_judgement.yaml).
+  phenmor_evo1_incarnon_form: 灵化形态
+  phenmor_voids_guidance: 虚空指引
+  phenmor_rapid_wrath: 极速之怒
+  phenmor_swift_deliverance: 迅速判决
+  phenmor_retributions_vessel: 报应之舟
+  phenmor_ready_retaliation: 待命报复
+  phenmor_executioners_fortune: 行刑者财富
+  phenmor_survivors_edge: 生还占优
+  phenmor_incarnon_efficiency: 灵化效率
+  phenmor_elemental_excess: 元素超量
+  phenmor_devouring_attrition: 压制损耗
+  phenmor_spiteful_defilement: 怨之亵渎
+  phenmor_lingering_judgement: 恒久审判
+  # The Braton family. Four variants, each value resolved down to the weapon
+  # being written, the way our English `description` fields already are.
+  braton_evo1_incarnon_form: 灵化形态
+  braton_daring_reverie: 勇敢梦想
+  braton_munitions_grit: 实弹胆魄
+  braton_mercenary_chamber: 佣兵枪膛
+  braton_voids_guidance: 虚空指引
+  braton_gunsmoke_pick_up: 硝烟拾起
+  braton_critical_parallel: 临界平行
+  braton_prelude_of_might: 力量前奏
+  braton_survivors_edge: 生还占优
+  mk1_braton_evo1_incarnon_form: 灵化形态
+  mk1_braton_daring_reverie: 勇敢梦想
+  mk1_braton_munitions_grit: 实弹胆魄
+  mk1_braton_mercenary_chamber: 佣兵枪膛
+  mk1_braton_voids_guidance: 虚空指引
+  mk1_braton_gunsmoke_pick_up: 硝烟拾起
+  mk1_braton_critical_parallel: 临界平行
+  mk1_braton_prelude_of_might: 力量前奏
+  mk1_braton_survivors_edge: 生还占优
+  braton_vandal_evo1_incarnon_form: 灵化形态
+  braton_vandal_daring_reverie: 勇敢梦想
+  braton_vandal_munitions_grit: 实弹胆魄
+  braton_vandal_mercenary_chamber: 佣兵枪膛
+  braton_vandal_voids_guidance: 虚空指引
+  braton_vandal_gunsmoke_pick_up: 硝烟拾起
+  braton_vandal_critical_parallel: 临界平行
+  braton_vandal_prelude_of_might: 力量前奏
+  braton_vandal_survivors_edge: 生还占优
+  braton_prime_evo1_incarnon_form: 灵化形态
+  braton_prime_daring_reverie: 勇敢梦想
+  braton_prime_munitions_grit: 实弹胆魄
+  braton_prime_mercenary_chamber: 佣兵枪膛
+  braton_prime_voids_guidance: 虚空指引
+  braton_prime_gunsmoke_pick_up: 硝烟拾起
+  braton_prime_critical_parallel: 临界平行
+  braton_prime_prelude_of_might: 力量前奏
+  braton_prime_survivors_edge: 生还占优
+  # The Latron family.
+  latron_evo1_incarnon_form: 灵化形态
+  latron_riddled_target: 百孔千疮
+  latron_swift_punishment: 迅捷惩罚
+  latron_marksmans_hand: 善射之手
+  latron_extended_volley: 扩充齐发
+  latron_marksmans_focus: 善射之焦
+  latron_flensing_spikes: 剥肤利钉
+  latron_deadhead: 死亡头颅
+  latron_critical_parallel: 临界平行
+  latron_wraith_evo1_incarnon_form: 灵化形态
+  latron_wraith_riddled_target: 百孔千疮
+  latron_wraith_swift_punishment: 迅捷惩罚
+  latron_wraith_marksmans_hand: 善射之手
+  latron_wraith_extended_volley: 扩充齐发
+  latron_wraith_marksmans_focus: 善射之焦
+  latron_wraith_flensing_spikes: 剥肤利钉
+  latron_wraith_deadhead: 死亡头颅
+  latron_wraith_critical_parallel: 临界平行
+  latron_prime_evo1_incarnon_form: 灵化形态
+  latron_prime_riddled_target: 百孔千疮
+  latron_prime_swift_punishment: 迅捷惩罚
+  latron_prime_marksmans_hand: 善射之手
+  latron_prime_extended_volley: 扩充齐发
+  latron_prime_marksmans_focus: 善射之焦
+  latron_prime_flensing_spikes: 剥肤利钉
+  latron_prime_deadhead: 死亡头颅
+  latron_prime_critical_parallel: 临界平行
+  # The Boltor family.
+  boltor_evo1_incarnon_form: 灵化形态
+  boltor_hunters_mantra: 猎者密咒
+  boltor_swift_deliverance: 迅速判决
+  boltor_extended_volley: 扩充齐发
+  boltor_rapid_reinforcement: 急速强化
+  boltor_elemental_balance: 元素平衡
+  boltor_survivors_edge: 生还占优
+  boltor_commodores_fortune: 准将沐福
+  telos_boltor_evo1_incarnon_form: 灵化形态
+  telos_boltor_hunters_mantra: 猎者密咒
+  telos_boltor_swift_deliverance: 迅速判决
+  telos_boltor_extended_volley: 扩充齐发
+  telos_boltor_rapid_reinforcement: 急速强化
+  telos_boltor_elemental_balance: 元素平衡
+  telos_boltor_survivors_edge: 生还占优
+  telos_boltor_commodores_fortune: 准将沐福
+  boltor_prime_evo1_incarnon_form: 灵化形态
+  boltor_prime_hunters_mantra: 猎者密咒
+  boltor_prime_swift_deliverance: 迅速判决
+  boltor_prime_extended_volley: 扩充齐发
+  boltor_prime_rapid_reinforcement: 急速强化
+  boltor_prime_elemental_balance: 元素平衡
+  boltor_prime_survivors_edge: 生还占优
+  boltor_prime_commodores_fortune: 准将沐福
+
+# The card text. One string per evolution; `\n` where our English description
+# breaks a line.
+
+evolution_descriptions:
+
+  angstrum_critical_parallel: "基础暴击几率增加+14% 基础暴击倍率增加+0.2x"
+  angstrum_evo1_incarnon_form: "直接命中为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  angstrum_fatal_affliction: "目标身上的每种异常状态可增加+40%的直接伤害"
+  angstrum_haven_foray: "基础伤害增加+50 拥有过载护盾时：基础伤害增加+50"
+  angstrum_hitmans_hoard: "增加+9弹药上限"
+  angstrum_paladin_virtue: "基础伤害增加+75 最大能量值大于700时：基础暴击倍率增加+0.5x"
+  angstrum_rapid_reinforcement: "+50%装填速度"
+  angstrum_survivors_edge: "基础暴击几率增加+9% 基础触发几率增加+9%"
+  angstrum_swift_deliverance: "+30%投射物速度"
+  atomos_commodores_fortune: "基础暴击几率增加+19%"
+  atomos_elemental_balance: "基础触发几率增加+20%"
+  atomos_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  atomos_hoplite_virtue: "基础伤害增加+24 打破护盾时：基础伤害增加+30，持续8s"
+  atomos_mercenary_chamber: "弹药容量提升至560"
+  atomos_moonrise_velocity: "+7攻击范围"
+  atomos_paladin_virtue: "基础伤害增加+24 能量最大值达到700以上：基础暴击伤害增加+1x"
+  atomos_resonant_restore: "空弹匣装填时：弹匣容量增加+5 最高叠加至7层"
+  atomos_survivors_edge: "基础暴击几率增加+10% 触发几率增加+10%"
+  ballistica_critical_parallel: "基础暴击几率增加+15% 基础暴击伤害倍率增加+1.0"
+  ballistica_elemental_balance: "每个投射物的基础触发几率增加+20% 灵化形态的基础触发几率增加+20%"
+  ballistica_evo1_incarnon_form: "命中弱点为灵化转变充能，次要射击进行转变。切换回原有模式将消耗剩余的充能。"
+  ballistica_headcracker: "基础伤害增加+30 造成爆头后：+7.5%射速，持续4秒。最多叠加到10层。"
+  ballistica_prime_critical_parallel: "基础暴击几率增加+12% 基础暴击伤害倍率增加+1.0"
+  ballistica_prime_elemental_balance: "每个投射物的基础触发几率增加+18% 灵化形态的基础触发几率增加+72%"
+  ballistica_prime_evo1_incarnon_form: "命中弱点为灵化转变充能，次要射击进行转变。切换回原有模式将消耗剩余的充能。"
+  ballistica_prime_headcracker: "基础伤害增加+3 造成爆头后：+7.5%射速，持续4秒。最多叠加到10层。"
+  ballistica_prime_prolific_perforation: "基础伤害增加+3 穿透命中时：+10%暴击几率，持续3秒。最多叠加到8层。"
+  ballistica_prime_rapid_reinforcement: "+50%装填速度"
+  ballistica_prime_survivors_edge: "基础暴击几率增加+7% 每个投射物的基础触发几率增加+7% 灵化形态的基础触发几率增加+28%"
+  ballistica_prime_swift_deliverance: "+50%投射物速度"
+  ballistica_prime_voids_guidance: "+40%精确度 -40%武器后坐力"
+  ballistica_prolific_perforation: "基础伤害增加+30 穿透命中时：+10%暴击几率，持续3秒。最多叠加到8层。"
+  ballistica_rapid_reinforcement: "+50%装填速度"
+  ballistica_survivors_edge: "基础暴击几率增加+10% 每个投射物的基础触发几率增加+10% 灵化形态的基础触发几率增加+10%"
+  ballistica_swift_deliverance: "+50%投射物速度"
+  ballistica_voids_guidance: "+40%精确度 -40%武器后坐力"
+  bronco_commodores_fortune: "+20%基础暴击几率"
+  bronco_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  bronco_extended_volley: "+2弹匣容量"
+  bronco_infused_shots: "基础伤害增加 +20。每消耗50能量: 基础伤害增加 +10，持续10秒，最高可叠加至4x"
+  bronco_kinetic_battle: "-50%后坐力"
+  bronco_practiced_grip: "+30%精准度"
+  bronco_prime_commodores_fortune: "+20%基础暴击几率"
+  bronco_prime_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  bronco_prime_extended_volley: "+2弹匣容量"
+  bronco_prime_infused_shots: "基础伤害增加 +16。每消耗50能量: 基础伤害增加 +9，持续10秒，最高可叠加至4x"
+  bronco_prime_kinetic_battle: "-50%后坐力"
+  bronco_prime_practiced_grip: "+30%精准度"
+  bronco_prime_rain_of_lead: "+2基础多重射击"
+  bronco_prime_speeding_bullet: "基础伤害增加 +30。冲刺速度在1.2或更高时: +60%投射物速度"
+  bronco_rain_of_lead: "+2基础多重射击"
+  bronco_speeding_bullet: "基础伤害增加 +36。冲刺速度在1.2或更高时: +60%投射物速度"
+  cestra_deathtrap_trigger: "基础暴击伤害倍率增加+2x"
+  cestra_evo1_incarnon_form: "命中弱点时为灵化充能，按下次要开火键来激活。切换回原有模式将消耗剩余的充能。"
+  cestra_fortress_salvo: "基础伤害增加+10 护甲超过450时：+80%多重射击"
+  cestra_rapid_reinforcement: "+50%装填速度"
+  cestra_slayers_nerve: "击中后：+6%精准度 和 -6%武器后坐力持续6秒。最多叠加到10层。"
+  cestra_steadfast_grit: "基础伤害增加+10 护盾/超宏防护破裂时：x3暴击伤害，持续6秒"
+  cestra_survivors_edge: "基础暴击几率增加+18%"
+  cestra_swift_deliverance: "+50%投射物速度"
+  cestra_wisemans_regard: "将当前暴击几率的30%增加到基础触发几率，最高可达40%"
+  dera_deathtrap_trigger: "基础暴击几率增加+14% 基础暴击伤害倍率增加+0.6x"
+  dera_elemental_balance: "基础触发几率增加 by +18%"
+  dera_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  dera_evolved_autoloader: "收起武器时弹匣每秒自动装填+50%"
+  dera_extended_volley: "+50%投射物速度"
+  dera_high_ground: "将当前触发几率的25%增加到基础暴击几率，最高可达35%"
+  dera_paragon_essence: "基础伤害增加+6 触发异常状态时：+5%射速，持续5秒。最多叠加到6层。"
+  dera_swift_deliverance: "基础弹匣容量增加+22"
+  dera_vandal_deathtrap_trigger: "基础暴击几率增加+14% 基础暴击伤害倍率增加+0.4x"
+  dera_vandal_elemental_balance: "基础触发几率增加 by +14%"
+  dera_vandal_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  dera_vandal_evolved_autoloader: "收起武器时弹匣每秒自动装填+50%"
+  dera_vandal_extended_volley: "+50%投射物速度"
+  dera_vandal_high_ground: "将当前触发几率的25%增加到基础暴击几率，最高可达35%"
+  dera_vandal_paragon_essence: "基础伤害增加+4 触发异常状态时：+5%射速，持续5秒。最多叠加到6层。"
+  dera_vandal_swift_deliverance: "基础弹匣容量增加+30"
+  despair_critical_parallel: "基础暴击几率增加+18%，基础暴击倍率增加+0.4x"
+  despair_elemental_balance: "基础触发几率增加+24%"
+  despair_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  despair_fatal_affliction: "基础伤害增加+50 目标身上的每种异常状态增加+40%直接伤害"
+  despair_marksmans_focus: "-30%变焦"
+  despair_rapid_reinforcement: "+100%装填速度"
+  despair_stalkers_vendetta: "基础伤害增加+60 装备和时：多重射击将直接消耗弹药并使伤害增加+100%，+30%多重射击（非灵化姿态下消耗备弹增加伤害）"
+  despair_survivors_edge: "基础暴击几率增加+12%，基础触发几率增加+12%"
+  despair_swift_deliverance: "+50%投射物速度"
+  dex_sybaris_blazing_barrel: "基础伤害增加+15 开火时：+5%多重射击。最多增加到10层。"
+  dex_sybaris_elemental_dominance: "基础触发几率增加+15% 灵化形态下翻倍"
+  dex_sybaris_evo1_incarnon_form: "命中弱点时为灵化充能，按下次要开火键来激活。切换回原有模式将消耗剩余的充能。"
+  dex_sybaris_extended_volley: "基础弹匣增加+10"
+  dex_sybaris_marksmans_hand: "-60%武器后坐力"
+  dex_sybaris_ready_retaliation: "空弹匣装填时：+60%装填速度"
+  dex_sybaris_reavers_rapture: "多发点射全部命中时：+20%伤害，重新装填后重置"
+  dex_sybaris_survivors_edge: "基础暴击几率增加+5% 基础触发几率增加+10%"
+  dex_sybaris_well_rehearsed: "基础伤害增加+15 连续击中弱点时：基础伤害增加+5。最多增加到3层。"
+  dread_elemental_balance: "基础触发几率增加+24%"
+  dread_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  dread_hitmans_hoard: "弹药上限提升至144"
+  dread_hitmans_opportunity: "基础伤害增加+70 若敌人生命值低于一半，伤害增加+100%"
+  dread_marksmans_focus: "-30%变焦"
+  dread_stalkers_resentment: "基础伤害增加+50 装备绝望和憎恨后命中时：基础伤害增加+10，射速+10%，最高叠加至5层。未命中时重置。"
+  dread_survivors_edge: "基础暴击几率增加+10%，基础触发几率增加+10%"
+  dread_swift_deliverance: "+30%投射物速度"
+  dread_zeroed_in: "基础暴击伤害增加+1x"
+  felarx_agile_executor: "飞身瞄准和滑行时获得50%弹药效率"
+  felarx_attuned_accuracy: "瞄准时+40%精准度"
+  felarx_brutal_edge: "+10%暴击几率 +10%触发几率"
+  felarx_devastating_attrition: "有50%的几率在非暴击时造成+2000%伤害"
+  felarx_dual_mode_chamber: "装填时使武器在100%投射物速度和4米穿透效果之间切换。"
+  felarx_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。 |-"
+  felarx_evolved_autoloader: "收起武器时弹匣每秒自动装填+50%"
+  felarx_incarnon_catalyst: "爆头增加50%灵化转变充能"
+  felarx_mounting_momentum: "重新装填的每发弹药可使射速提高+10%。再一次使用装填按键时重置。 |-"
+  felarx_racking_wrath: "+20%触发几率 -10%暴击几率 |-"
+  felarx_ruptured_plentitude: "开火穿透3名敌人时:+70%弹药效率，持续20秒"
+  gammacor_critical_parallel: "基础暴击几率增加+20% 基础暴击倍率增加+0.2x"
+  gammacor_elemental_balance: "基础触发几率增加+20%"
+  gammacor_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  gammacor_evolved_autoloader: "收起武器时弹匣每秒自动装填+50%"
+  gammacor_extended_volley: "弹匣容量增加+40"
+  gammacor_infused_shots: "基础伤害增加+6 每消耗50能量：基础伤害增加+5，持续10s，至多叠加至4x"
+  gammacor_moonrise_velocity: "+8射程"
+  gammacor_sages_resolve: "基础伤害增加+10 持续消耗型技能激活时：+25%多重射击"
+  gammacor_survivors_edge: "基础暴击几率增加+12% 基础触发几率增加+10%"
+  gorgon_absolute_valor: "基础暴击几率增加+14%"
+  gorgon_elemental_balance: "基础触发几率增加+16%"
+  gorgon_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  gorgon_hoplite_virtue: "基础伤害增加+10 护盾被打破时：基础伤害增加+13，持续8s。"
+  gorgon_hunters_mantra: "基础伤害增加+10 持续消耗型技能激活时：+3穿透，+40%精准度"
+  gorgon_rapid_reinforcement: "+50%装填速度"
+  gorgon_resonant_restore: "空弹匣装填时，弹匣容量增加+15，至多叠加至3x。"
+  gorgon_survivors_edge: "基础暴击几率增加+8% 基础触发几率增加+9%"
+  gorgon_voids_guidance: "-50%后坐力"
+  gorgon_wraith_absolute_valor: "基础暴击几率增加+14%"
+  gorgon_wraith_elemental_balance: "基础触发几率增加+14%"
+  gorgon_wraith_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  gorgon_wraith_hoplite_virtue: "基础伤害增加+5 护盾被打破时：基础伤害增加+8，持续8s。"
+  gorgon_wraith_hunters_mantra: "基础伤害增加+5 持续消耗型技能激活时：+3穿透，+40%精准度"
+  gorgon_wraith_rapid_reinforcement: "+50%装填速度"
+  gorgon_wraith_resonant_restore: "空弹匣装填时，弹匣容量增加+15，至多叠加至3x。"
+  gorgon_wraith_survivors_edge: "基础暴击几率增加+8% 基础触发几率增加+6%"
+  gorgon_wraith_voids_guidance: "-50%后坐力"
+  kunai_accelerating_volley: "开火时：+20%射速，持续0.5s 最高叠加至5层"
+  kunai_deathtrap_trigger: "从主要武器切换后：基础暴击几率增加+40%，基础暴击伤害增加+1.4x 持续4秒。"
+  kunai_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  kunai_extended_volley: "弹匣容量增加+10"
+  kunai_rapid_reinforcement: "+50%装填速度"
+  kunai_sages_resolve: "基础伤害增加+80 持续消耗型技能激活时：+100%多重射击"
+  kunai_survivors_edge: "基础暴击几率增加+12%，基础触发几率增加+12%"
+  kunai_swift_conclusion: "基础伤害增加+70 对生命值低于一半的敌人增加+200%伤害"
+  kunai_swift_deliverance: "+50%投射物速度"
+  lato_carnage_reign: "对每个受到的异常状态增加+40%直接伤害"
+  lato_deathtrap_trigger: "从主要武器切换后：基础暴击几率增加+50%，基础暴击伤害增加+3.2x，持续4s"
+  lato_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  lato_exact_penance: "击杀时：50%几率立即装填"
+  lato_haven_foray: "基础伤害增加+40 拥有过载护盾时：基础伤害增加+40"
+  lato_marksmans_gain: "爆头命中时：20%几率获得+50%弹药效率，持续6s"
+  lato_prime_carnage_reign: "对每个受到的异常状态增加+40%直接伤害"
+  lato_prime_deathtrap_trigger: "从主要武器切换后：基础暴击几率增加+30%，基础暴击伤害增加+2.3x，持续4s"
+  lato_prime_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  lato_prime_exact_penance: "击杀时：50%几率立即装填"
+  lato_prime_haven_foray: "基础伤害增加+2 拥有过载护盾时：基础伤害增加+34"
+  lato_prime_marksmans_gain: "爆头命中时：20%几率获得+50%弹药效率，持续6s"
+  lato_prime_reified_bane: "基础伤害增加+2 空弹匣装填时：基础伤害增加+24"
+  lato_prime_survivors_edge: "基础暴击几率增加+4%，基础触发几率增加+10%"
+  lato_prime_voids_guidance: "提升精准度并-50%武器后坐力"
+  lato_reified_bane: "基础伤害增加+30 空弹匣装填时：基础伤害增加+30"
+  lato_survivors_edge: "基础暴击几率增加+20%，基础触发几率增加+12%"
+  lato_vandal_carnage_reign: "对每个受到的异常状态增加+40%直接伤害"
+  lato_vandal_deathtrap_trigger: "从主要武器切换后：基础暴击几率增加+38%，基础暴击伤害增加+2.6x，持续4s"
+  lato_vandal_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  lato_vandal_exact_penance: "击杀时：50%几率立即装填"
+  lato_vandal_haven_foray: "基础伤害增加+22 拥有过载护盾时：基础伤害增加+40"
+  lato_vandal_marksmans_gain: "爆头命中时：20%几率获得+50%弹药效率，持续6s"
+  lato_vandal_reified_bane: "基础伤害增加+12 空弹匣装填时：基础伤害增加+30"
+  lato_vandal_survivors_edge: "基础暴击几率增加+6%，基础触发几率增加+12%"
+  lato_vandal_voids_guidance: "提升精准度并-50%武器后坐力"
+  lato_voids_guidance: "提升精准度并-50%武器后坐力"
+  lex_critical_parallel: "基础暴击几率+20%，基础暴击伤害+0.4x。"
+  lex_elemental_balance: "基础触发几率+40%。"
+  lex_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  lex_executioners_dawn: "装备时：+100%爆头伤害，持续4秒。"
+  lex_extended_volley: "+10弹匣容量。"
+  lex_hoplite_virtue: "基础伤害增加+80 战甲护盾被耗尽时，基础伤害增加+80，持续8秒。"
+  lex_lex_talionis: "造成爆头后：-20%后坐力和+20%精准度，持续4秒。最多可叠加至4x。"
+  lex_prime_critical_parallel: "基础暴击几率+19%，基础暴击伤害+0.4x。"
+  lex_prime_elemental_balance: "基础触发几率+30%。"
+  lex_prime_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  lex_prime_executioners_dawn: "装备时：+100%爆头伤害，持续4秒。"
+  lex_prime_extended_volley: "+10弹匣容量。"
+  lex_prime_hoplite_virtue: "基础伤害增加+20 战甲护盾被耗尽时，基础伤害增加+80，持续8秒。"
+  lex_prime_lex_talionis: "造成爆头后：-20%后坐力和+20%精准度，持续4秒。最多可叠加至4x。"
+  lex_prime_ready_retaliation: "空弹匣装填时：+100%装填速度。"
+  lex_prime_trusty_sidearm: "基础伤害增加+20持续能量消耗类技能激活时+60%弹药效率。"
+  lex_ready_retaliation: "空弹匣装填时：+100%装填速度。"
+  lex_trusty_sidearm: "基础伤害增加+80持续能量消耗类技能激活时+60%弹药效率。"
+  miter_commodores_fortune: "基础暴击几率增加+22%"
+  miter_critical_parallel: "基础暴击几率增加+12%，基础触发几率增加+12%"
+  miter_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  miter_mercenary_chamber: "弹药容量提升至160"
+  miter_plentiful_mayhem: "基础伤害增加+57 多重射击直接消耗弹匣中的弹药并将伤害增加+20%"
+  miter_ready_retaliation: "空弹匣装填时：+100%装填速度"
+  miter_sawblade_storm: "蓄力1秒以提升爆炸范围"
+  miter_swift_deliverance: "+50%投射物速度"
+  miter_swift_sawblades: "基础伤害增加+77 持续消耗型技能激活时：+70%射速"
+  mk1_kunai_accelerating_volley: "开火时：+20%射速，持续0.5s 最高叠加至5层"
+  mk1_kunai_deathtrap_trigger: "从主要武器切换后：基础暴击几率增加+42%，基础暴击伤害增加+1x 持续4秒。"
+  mk1_kunai_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  mk1_kunai_extended_volley: "弹匣容量增加+10"
+  mk1_kunai_rapid_reinforcement: "+50%装填速度"
+  mk1_kunai_sages_resolve: "基础伤害增加+70 持续消耗型技能激活时：+100%多重射击"
+  mk1_kunai_survivors_edge: "基础暴击几率增加+12%，基础触发几率增加+12%"
+  mk1_kunai_swift_conclusion: "基础伤害增加+80 对生命值低于一半的敌人增加+200%伤害"
+  mk1_kunai_swift_deliverance: "+50%投射物速度"
+  mk1_paris_ardent_trigger: "穿透命中时：+40%射速，持续6s"
+  mk1_paris_deadly_pace: "基础伤害增加+50 拥有1.2或更高冲刺速度时： +80% 射速"
+  mk1_paris_elemental_balance: "基础触发几率增加+60%"
+  mk1_paris_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  mk1_paris_guardians_might: "基础伤害增加+50 拥有过载护盾时：基础伤害增加+40"
+  mk1_paris_marksmans_focus: "-30%变焦"
+  mk1_paris_striking_succession: "命中后：基础伤害增加+15，持续3s，最多叠加至4层"
+  mk1_paris_swift_deliverance: "+60%投射物速度"
+  mk1_paris_vicious_promise: "对未受伤害的敌人增加+40%基础暴击几率，+2x基础暴击伤害"
+  mk1_strun_blazing_barrel: "基础伤害增加+68 开火时：+5%多重射击，最多叠加至5层"
+  mk1_strun_brutal_edge: "基础暴击几率增加+2%，基础触发几率增加+2%"
+  mk1_strun_commodores_fortune: "基础暴击几率增加+10%"
+  mk1_strun_elemental_balance: "基础触发几率增加+11%；"
+  mk1_strun_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  mk1_strun_galvanic_reload: "命中受Electricity异常影响的目标时，有40%从弹药中恢复一发子弹至弹匣"
+  mk1_strun_rapid_reinforcement: "+60%装填速度"
+  mk1_strun_swift_deliverance: "+30%投射物速度"
+  mk1_strun_tenno_targeting: "基础伤害增加+68 持续消耗型技能激活时：+4穿透"
+  onos_devastation_cascade: "以灵化形态命中敌人会使完全充能爆炸的暴击几率和暴击伤害提升+5%。最多叠加至50x"
+  onos_elemental_excess: "+20% 触发几率 -10% 暴击几率 |-"
+  onos_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。 |-"
+  onos_extended_volley: "+10弹匣容量"
+  onos_hunters_rearmament: "击杀时：10%回复10弹药 |-"
+  onos_impalers_ferocity: "穿透命中时：+200%伤害，持续10s。"
+  onos_incarnon_efficiency: "爆头增加50%灵化转变充能"
+  onos_lethal_lance: "击杀时： +2.5 穿透，持续20s"
+  onos_marksmans_hand: "-30% 后坐力"
+  onos_rapid_reinforcement: "+30% 装填速度"
+  onos_rapid_wrath: "+25% 射速"
+  onos_sequential_skullbuster: "连续爆头时：+30%爆头伤害。最多叠加至4x"
+  onos_swift_deliverance: "+50% 投射物速度 |-"
+  paris_ardent_trigger: "穿透命中时：+40%射速，持续6s"
+  paris_deadly_pace: "基础伤害增加+40 拥有1.2或更高冲刺速度时： +80% 射速"
+  paris_elemental_balance: "基础触发几率增加+60%"
+  paris_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  paris_guardians_might: "基础伤害增加+40 拥有过载护盾时：基础伤害增加+52"
+  paris_marksmans_focus: "-30%变焦"
+  paris_prime_ardent_trigger: "穿透命中时：+40%射速，持续6s"
+  paris_prime_deadly_pace: "基础伤害增加+20 拥有1.2或更高冲刺速度时： +80% 射速"
+  paris_prime_elemental_balance: "基础触发几率增加+60%"
+  paris_prime_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  paris_prime_guardians_might: "基础伤害增加+20 拥有过载护盾时：基础伤害增加+74"
+  paris_prime_marksmans_focus: "-30%变焦"
+  paris_prime_striking_succession: "命中后：基础伤害增加+15，持续3s，最多叠加至4层"
+  paris_prime_swift_deliverance: "+60%投射物速度"
+  paris_prime_vicious_promise: "对未受伤害的敌人增加+40%基础暴击几率，+2x基础暴击伤害"
+  paris_striking_succession: "命中后：基础伤害增加+15，持续3s，最多叠加至4层"
+  paris_swift_deliverance: "+60%投射物速度"
+  paris_vicious_promise: "对未受伤害的敌人增加+40%基础暴击几率，+2x基础暴击伤害"
+  prisma_angstrum_critical_parallel: "基础暴击几率增加+10% 基础暴击倍率增加+0.2x"
+  prisma_angstrum_evo1_incarnon_form: "直接命中为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  prisma_angstrum_fatal_affliction: "目标身上的每种异常状态可增加+40%的直接伤害"
+  prisma_angstrum_haven_foray: "基础伤害增加+50 拥有过载护盾时：基础伤害增加+50"
+  prisma_angstrum_hitmans_hoard: "增加+9弹药上限"
+  prisma_angstrum_paladin_virtue: "基础伤害增加+75 最大能量值大于700时：基础暴击倍率增加+0.5x"
+  prisma_angstrum_rapid_reinforcement: "+50%装填速度"
+  prisma_angstrum_survivors_edge: "基础暴击几率增加+6% 基础触发几率增加+6%"
+  prisma_angstrum_swift_deliverance: "+30%投射物速度"
+  prisma_gorgon_absolute_valor: "基础暴击几率增加+6%"
+  prisma_gorgon_elemental_balance: "基础触发几率增加+12%"
+  prisma_gorgon_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  prisma_gorgon_hoplite_virtue: "基础伤害增加+5 护盾被打破时：基础伤害增加+8，持续8s。"
+  prisma_gorgon_hunters_mantra: "基础伤害增加+5 持续消耗型技能激活时：+3穿透，+40%精准度"
+  prisma_gorgon_rapid_reinforcement: "+50%装填速度"
+  prisma_gorgon_resonant_restore: "空弹匣装填时，弹匣容量增加+15，至多叠加至3x。"
+  prisma_gorgon_survivors_edge: "基础暴击几率增加+2% 基础触发几率增加+6%"
+  prisma_gorgon_voids_guidance: "-50%后坐力"
+  rakta_ballistica_critical_parallel: "基础暴击几率增加+14% 基础暴击伤害倍率增加+1.0"
+  rakta_ballistica_elemental_balance: "每个投射物的基础触发几率增加+20% 灵化形态的基础触发几率增加+20%"
+  rakta_ballistica_evo1_incarnon_form: "命中弱点为灵化转变充能，次要射击进行转变。切换回原有模式将消耗剩余的充能。"
+  rakta_ballistica_headcracker: "基础伤害增加+10 造成爆头后：+7.5%射速，持续4秒。最多叠加到10层。"
+  rakta_ballistica_prolific_perforation: "基础伤害增加+10 穿透命中时：+10%暴击几率，持续3秒。最多叠加到8层。"
+  rakta_ballistica_rapid_reinforcement: "+50%装填速度"
+  rakta_ballistica_survivors_edge: "基础暴击几率增加+8% 每个投射物的基础触发几率增加+8% 灵化形态的基础触发几率增加+8%"
+  rakta_ballistica_swift_deliverance: "+50%投射物速度"
+  rakta_ballistica_voids_guidance: "+40%精确度 -40%武器后坐力"
+  sicarus_commodores_fortune: "基础暴击几率增加+18%"
+  sicarus_evo1_incarnon_form: "命中弱点时为灵化充能，按下次要开火键来激活。 切换回原有模式将消耗剩余的充能。"
+  sicarus_extended_volley: "基础弹匣容量增加+9"
+  sicarus_feigned_retreat: "基础伤害增加+50 对生命值低于一半的敌人造成+40%伤害"
+  sicarus_kings_gambit: "基础伤害增加+50 x0 击身暴击几率，+150%命中弱点暴击几率"
+  sicarus_prime_commodores_fortune: "基础暴击几率增加14%"
+  sicarus_prime_evo1_incarnon_form: "命中弱点时为灵化充能，按下次要开火键来激活。 切换回原有模式将消耗剩余的充能。"
+  sicarus_prime_extended_volley: "基础弹匣容量增加+12"
+  sicarus_prime_feigned_retreat: "基础伤害增加+40 对生命值低于一半的敌人造成+40%伤害"
+  sicarus_prime_kings_gambit: "基础伤害增加+40 x0 击身暴击几率，+150%命中弱点暴击几率"
+  sicarus_prime_rapid_reinforcement: "+50%装填速度"
+  sicarus_prime_survivors_edge: "基础暴击几率增加+9% 基础触发几率增加至+9%"
+  sicarus_prime_voids_guidance: "+40%精准度 -40%武器后坐力"
+  sicarus_prime_wisemans_regard: "将当前暴击几率的30%增加到基础触发几率，最高可达40%"
+  sicarus_rapid_reinforcement: "+50%装填速度"
+  sicarus_survivors_edge: "基础暴击几率增加12% 基础触发几率增加至12%"
+  sicarus_voids_guidance: "+40%精准度 -40%武器后坐力"
+  sicarus_wisemans_regard: "将当前暴击几率的30%增加到基础触发几率，最高可达40%"
+  soma_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  soma_fatal_affliction: "目标身上的每种异常状态可增加+40%的直接伤害"
+  soma_fortifying_bloodshed: "基础伤害增加+10，触发切割异常击杀时：+100过载护盾"
+  soma_fortress_salvo: "基础伤害增加+12，护甲超过450时：+4穿透"
+  soma_fresh_havoc: "空弹匣装填时：基础伤害增加+6。最多叠加到2层。"
+  soma_kinetic_battle: "-50%武器后坐力"
+  soma_practiced_grip: "精准度提高+50%"
+  soma_prime_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  soma_prime_fatal_affliction: "目标身上的每种异常状态可增加+40%的直接伤害"
+  soma_prime_fortifying_bloodshed: "基础伤害增加+10，触发切割异常击杀时：+100过载护盾"
+  soma_prime_fortress_salvo: "基础伤害增加+12，护甲超过450时：+4穿透"
+  soma_prime_fresh_havoc: "空弹匣装填时：基础伤害增加+6。最多叠加到2层。"
+  soma_prime_kinetic_battle: "-50%武器后坐力"
+  soma_prime_practiced_grip: "精准度提高+50%"
+  soma_prime_rapid_reinforcement: "+50%装填速度"
+  soma_prime_zeroed_in: "基础暴击伤害增加+0.6x"
+  soma_rapid_reinforcement: "+50%装填速度"
+  soma_zeroed_in: "基础暴击伤害增加+0.6x"
+  strun_blazing_barrel: "基础伤害增加+54 开火时：+5%多重射击，最多叠加至5层"
+  strun_brutal_edge: "基础暴击几率增加+4%，基础触发几率增加+4%"
+  strun_commodores_fortune: "基础暴击几率增加+16%"
+  strun_elemental_balance: "基础触发几率增加+11%；"
+  strun_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  strun_galvanic_reload: "命中受Electricity异常影响的目标时，有40%从弹药中恢复一发子弹至弹匣"
+  strun_prime_blazing_barrel: "基础伤害增加+2 开火时：+5%多重射击，最多叠加至5层"
+  strun_prime_brutal_edge: "基础暴击几率增加+4%，基础触发几率增加+4%"
+  strun_prime_commodores_fortune: "基础暴击几率增加+12%"
+  strun_prime_elemental_balance: "基础触发几率增加+11.3%；"
+  strun_prime_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  strun_prime_galvanic_reload: "命中受Electricity异常影响的目标时，有40%从弹药中恢复一发子弹至弹匣"
+  strun_prime_rapid_reinforcement: "+60%装填速度"
+  strun_prime_swift_deliverance: "+30%投射物速度"
+  strun_prime_tenno_targeting: "基础伤害增加+2 持续消耗型技能激活时：+4穿透"
+  strun_rapid_reinforcement: "+60%装填速度"
+  strun_swift_deliverance: "+30%投射物速度"
+  strun_tenno_targeting: "基础伤害增加+54 持续消耗型技能激活时：+4穿透"
+  strun_wraith_blazing_barrel: "基础伤害增加+24 开火时：+5%多重射击，最多叠加至5层"
+  strun_wraith_brutal_edge: "基础暴击几率增加+4，基础触发几率增加+4.8%"
+  strun_wraith_commodores_fortune: "基础暴击几率增加+12%"
+  strun_wraith_elemental_balance: "基础触发几率增加+10%；"
+  strun_wraith_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  strun_wraith_galvanic_reload: "命中受Electricity异常影响的目标时，有40%从弹药中恢复一发子弹至弹匣"
+  strun_wraith_rapid_reinforcement: "+60%装填速度"
+  strun_wraith_swift_deliverance: "+30%投射物速度"
+  strun_wraith_tenno_targeting: "基础伤害增加+24 持续消耗型技能激活时：+4穿透"
+  stug_blazing_barrel: "基础伤害增加+175 开火时：+5%多重射击，装填时充值。最多叠加到10层"
+  stug_deathtrap_trigger: "基础暴击几率增加+25% 基础暴击伤害倍率增加+1.5x"
+  stug_elemental_dominance: "基础触发几率增加+20% 灵化形态下效果加倍"
+  stug_evo1_incarnon_form: "直接命中为灵化转变充能，次要射击进行转变。切换回原有模式将消耗剩余的充能。"
+  stug_overcharge_blast: "基础伤害增加+300 能量最大值超过700时：+50%爆炸范围"
+  stug_rapid_reinforcement: "+50%装填速度"
+  stug_resonant_restore: "空弹匣装填时：基础弹匣容量+10。最多叠加到3层"
+  stug_survivors_edge: "基础暴击几率增加+15% 基础触发几率增加至+15%"
+  stug_swift_deliverance: "+50%投射物速度"
+  sybaris_blazing_barrel: "基础伤害增加+20 开火时：+5%多重射击。最多增加到10层。"
+  sybaris_elemental_dominance: "基础触发几率增加+15% 灵化形态下翻倍"
+  sybaris_evo1_incarnon_form: "命中弱点时为灵化充能，按下次要开火键来激活。切换回原有模式将消耗剩余的充能。"
+  sybaris_extended_volley: "基础弹匣增加+8"
+  sybaris_marksmans_hand: "-60%武器后坐力"
+  sybaris_prime_blazing_barrel: "基础伤害增加+15 开火时：+5%多重射击。最多增加到10层。"
+  sybaris_prime_elemental_dominance: "基础触发几率增加+8% 灵化形态下翻倍"
+  sybaris_prime_evo1_incarnon_form: "命中弱点时为灵化充能，按下次要开火键来激活。切换回原有模式将消耗剩余的充能。"
+  sybaris_prime_extended_volley: "基础弹匣增加+12"
+  sybaris_prime_marksmans_hand: "-60%武器后坐力"
+  sybaris_prime_ready_retaliation: "空弹匣装填时：+60%装填速度"
+  sybaris_prime_reavers_rapture: "多发点射全部命中时：+20%伤害，重新装填后重置"
+  sybaris_prime_survivors_edge: "基础暴击几率增加+5% 基础触发几率增加+10%"
+  sybaris_prime_well_rehearsed: "基础伤害增加+15 连续击中弱点时：基础伤害增加+5。最多增加到3层。"
+  sybaris_ready_retaliation: "空弹匣装填时：+60%装填速度"
+  sybaris_reavers_rapture: "多发点射全部命中时：+20%伤害，重新装填后重置"
+  sybaris_survivors_edge: "基础暴击几率增加+5% 基础触发几率增加+10%"
+  sybaris_well_rehearsed: "基础伤害增加+20 连续击中弱点时：基础伤害增加+5。最多增加到3层。"
+  synoid_gammacor_critical_parallel: "基础暴击几率增加+10% 基础暴击倍率增加+0.2x"
+  synoid_gammacor_elemental_balance: "基础触发几率增加+10%"
+  synoid_gammacor_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  synoid_gammacor_evolved_autoloader: "收起武器时弹匣每秒自动装填+50%"
+  synoid_gammacor_extended_volley: "弹匣容量增加+40"
+  synoid_gammacor_infused_shots: "基础伤害增加+6 每消耗50能量：基础伤害增加+5，持续10s，至多叠加至4x"
+  synoid_gammacor_moonrise_velocity: "+8射程"
+  synoid_gammacor_sages_resolve: "基础伤害增加+10 持续消耗型技能激活时：+25%多重射击"
+  synoid_gammacor_survivors_edge: "基础暴击几率增加+6% 基础触发几率增加+6%"
+  vasto_awakened_readiness: "收起武器时弹匣每秒自动装填+20%"
+  vasto_commodores_fortune: "基础暴击几率增加+16%"
+  vasto_deathtrap_trigger: "基础伤害增加+66，从主要武器切换时：基础暴击几率增加+30%，基础暴击伤害增加+2.2x，持续3秒"
+  vasto_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  vasto_extended_volley: "提升+6弹夹容量"
+  vasto_lone_gun: "基础伤害增加+66，没有装备主要武器时：基础伤害增加+40，提升+14弹夹容量"
+  vasto_marksmans_hand: "-50%武器后坐力"
+  vasto_prime_awakened_readiness: "收起武器时弹匣每秒自动装填+20%"
+  vasto_prime_commodores_fortune: "基础暴击几率增加+18%"
+  vasto_prime_deathtrap_trigger: "基础伤害增加+24，从主要武器切换时：基础暴击几率增加+30%，基础暴击伤害增加+0.8x，持续3秒"
+  vasto_prime_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  vasto_prime_extended_volley: "提升+6弹夹容量"
+  vasto_prime_lone_gun: "基础伤害增加+24，没有装备主要武器时：基础伤害增加+40，提升+14弹夹容量"
+  vasto_prime_marksmans_hand: "-50%武器后坐力"
+  vasto_prime_reapers_plenty: "造成爆头后：+100%弹药效率，持续2秒"
+  vasto_prime_survivors_edge: "基础暴击几率增加+10%，基础触发几率增加+10%"
+  vasto_reapers_plenty: "造成爆头后：+100%弹药效率，持续2秒"
+  vasto_survivors_edge: "基础暴击几率增加+10%，基础触发几率增加+10%"
+  vectis_critical_parallel: "基础暴击几率增加+10% 基础暴击伤害倍率增加+0.5x"
+  vectis_deadhead: "+25%爆头伤害"
+  vectis_evo1_incarnon_form: "命中弱点为灵化转变充能，次要射击进行转变。切换回原有模式将消耗剩余的充能。"
+  vectis_inciting_incident: "基础伤害增加+100 导引技能激活时：+2穿透"
+  vectis_lone_enforcer: "基础伤害增加+75 如果附近5米内没有敌人，+25%多重射击"
+  vectis_marksmans_hand: "-60%武器后坐力"
+  vectis_prime_critical_parallel: "基础暴击几率增加+8% 基础暴击伤害倍率增加+0.5x"
+  vectis_prime_deadhead: "+25%爆头伤害"
+  vectis_prime_evo1_incarnon_form: "命中弱点为灵化转变充能，次要射击进行转变。切换回原有模式将消耗剩余的充能。"
+  vectis_prime_inciting_incident: "基础伤害增加+200 导引技能激活时：+2穿透"
+  vectis_prime_lone_enforcer: "基础伤害增加150 如果附近5米内没有敌人，+25%多重射击"
+  vectis_prime_marksmans_hand: "-60%武器后坐力"
+  vectis_prime_rapid_reinforcement: "+60%装填速度"
+  vectis_prime_silent_running: "降低100%敌人听见枪声的几率"
+  vectis_prime_survivors_edge: "将当前暴击几率的30%增加到基础触发几率，最高可达40%"
+  vectis_rapid_reinforcement: "+60%装填速度"
+  vectis_silent_running: "降低100%敌人听见枪声的几率"
+  vectis_survivors_edge: "将当前暴击几率的30%增加到基础触发几率，最高可达40%"
+  zylok_commodores_fortune: "基础暴击几率增加+32%"
+  zylok_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  zylok_extended_volley: "+12 弹匣容量"
+  zylok_fatal_affliction: "目标每种不同的异常状态增加+40% 直接伤害"
+  zylok_maulers_magazine: "基础伤害增加+76 空弹匣装填时: 基础暴击伤害增加+1x。最多叠加到2层。"
+  zylok_precisions_payoff: "基础伤害增加+76 多发点射爆头时: 基础伤害增加+20。最多叠加到3层。"
+  zylok_prime_commodores_fortune: "基础暴击几率增加+30%"
+  zylok_prime_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  zylok_prime_extended_volley: "+18 弹匣容量"
+  zylok_prime_fatal_affliction: "目标每种不同的异常状态增加+40% 直接伤害"
+  zylok_prime_maulers_magazine: "基础伤害增加+30 空弹匣装填时: 基础暴击伤害增加+1x。最多叠加到2层。"
+  zylok_prime_precisions_payoff: "基础伤害增加+30 多发点射爆头时: 基础伤害增加+20。最多叠加到3层。"
+  zylok_prime_rapid_reinforcement: "+50%装填速度"
+  zylok_prime_survivors_edge: "基础暴击几率增加+22%，基础触发几率增加+16%"
+  zylok_prime_voids_guidance: "+60%精准度以及后座降低"
+  zylok_rapid_reinforcement: "+50%装填速度"
+  zylok_survivors_edge: "基础暴击几率和触发几率增加+20%"
+  zylok_voids_guidance: "+60%精准度以及后座降低"
+  # ---- Dual Toxocyst ----
+  dual_toxocyst_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  dual_toxocyst_carnage_reign: "基础伤害增加 +60。\n目标身上的每种异常状态可增加 +33% 直接伤害。"
+  dual_toxocyst_fevered_frenzy: "基础伤害增加 +50。\n使用技能后：+5% 多重射击。最多叠加到 20 层。"
+  dual_toxocyst_ready_retaliation: "空弹匣装填时：+100% 装填速度。"
+  dual_toxocyst_evolved_autoloader: "收起武器时弹匣每秒自动装填 +50%。"
+  dual_toxocyst_marksmans_hand: "-50% 武器后坐力。"
+  dual_toxocyst_commodores_fortune: "基础暴击几率增加 +20%。"
+  dual_toxocyst_neurotoxin: "造成爆头后：+70% 毒素伤害，持续 3 秒。"
+  dual_toxocyst_ripper_rounds: "击杀时：+3 穿透，持续 7 秒。"
+  # ---- Laetum ----
+  laetum_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  laetum_marksmans_hand: "-40% 武器后坐力。"
+  laetum_rapid_wrath: "+20% 射速。"
+  laetum_raptors_chase: "瞄准时增加 50% 移动速度。"
+  laetum_lethal_rearmament: "造成爆头后：+30% 装填速度，持续 12 秒。最多叠加到 3 层。"
+  laetum_awakened_readiness: "收起武器时弹匣每秒自动装填 +30%。"
+  laetum_feather_of_justice: "飞身瞄准和滑行时获得 60% 弹药效率。"
+  laetum_caput_mortuum: "+50% 爆头伤害。"
+  laetum_incarnon_efficiency: "爆头增加 50% 灵化转变充能。"
+  laetum_elemental_excess: "+20% 触发几率，-10% 暴击几率。"
+  laetum_devouring_attrition: "有 50% 的几率在非暴击时造成 +2000% 伤害。"
+  laetum_reapers_plenty: "造成爆头后：+40% 弹药效率，持续 6 秒。"
+  laetum_overwhelming_attrition: "非暴击且非触发异常状态命中时：+400% 伤害，持续 10 秒。最多叠加到 3 层。"
+  # ---- Torid ----
+  torid_evo1_incarnon_form: "直接命中为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。"
+  torid_final_fusillade: "基础伤害增加 +51。\n弹匣中的最后一发子弹 +3 多重射击。"
+  torid_plentiful_mayhem: "基础伤害增加 +31。\n多重射击直接消耗弹匣中的弹药，并将其伤害提升 +60%。"
+  torid_swift_deliverance: "+50% 投射物速度。"
+  torid_renewed_horror: "空弹匣装填时：在首次射击后，残留伤害区域的持续时间翻倍。"
+  torid_extended_volley: "基础弹匣容量增加 +9。"
+  torid_commodores_fortune: "基础暴击几率增加 +20%。"
+  torid_survivors_edge: "基础暴击几率增加 +15%。\n基础触发几率增加 +15%。"
+  torid_elemental_balance: "基础触发几率增加 +34%。"
+  # ---- Boar Prime ----
+  # NOTE on Reified Bane: the card says +10 for the empty-reload half, and the
+  # EN wiki records that as a MISPRINT ("Reload From empty bonus is incorrectly
+  # listed as +10 in game") — the effect is +14, which is what
+  # data/evolutions/boar_prime_reified_bane.yaml models. The card keeps the
+  # printed +10: this file carries what the client SAYS, and the yaml what the
+  # game DOES.
+  boar_prime_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。\n灵化形态发射三束能自动锁定准星 10° 范围内敌人的火焰射线，每根射线还能链接攻击 9 米内的 2 名敌人，链接伤害为之前的 80%。"
+  boar_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。\n灵化形态发射三束能自动锁定准星 10° 范围内敌人的火焰射线，每根射线还能链接攻击 9 米内的 2 名敌人，链接伤害为之前的 80%。"
+  boar_prime_reified_bane: "基础伤害增加 +10。\n空弹匣装填时：基础伤害增加 +10。"
+  boar_reified_bane: "基础伤害增加 +10。\n空弹匣装填时：基础伤害增加 +10。"
+  boar_prime_fortress_salvo: "基础伤害增加 +16。\n护甲大于 450 时：+4 穿透。"
+  boar_fortress_salvo: "基础伤害增加 +16。\n护甲大于 450 时：+4 穿透。"
+  boar_prime_ready_retaliation: "空弹匣装填时：+100% 装填速度。"
+  boar_ready_retaliation: "空弹匣装填时：+100% 装填速度。"
+  boar_prime_mercenary_chamber: "提升弹药上限至 195。"
+  boar_mercenary_chamber: "提升弹药上限至 195。"
+  boar_prime_practiced_grip: "精准度提升 +50%。"
+  boar_practiced_grip: "精准度提升 +50%。"
+  boar_prime_elemental_balance: "基础触发几率增加 +12%。\n灵化形态的基础触发几率增加 +96%。"
+  boar_elemental_balance: "基础触发几率增加 +12%。\n灵化形态的基础触发几率增加 +96%。"
+  boar_prime_critical_parallel: "基础暴击几率增加 +20%。\n基础暴击伤害增加 +0.5x。"
+  boar_critical_parallel: "基础暴击几率增加 +20%。\n基础暴击伤害增加 +0.5x。"
+  boar_prime_survivors_edge: "基础暴击几率增加 +10%。\n每个投射物的基础触发几率增加 +6%。\n灵化形态的基础触发几率增加 +48%。"
+  boar_survivors_edge: "基础暴击几率增加 +10%。\n每个投射物的基础触发几率增加 +6%。\n灵化形态的基础触发几率增加 +48%。"
+  # ---- Burston / Burston Prime ----
+  # One number per card: our English carries the same number under both ids.
+  burston_prime_evo1_incarnon_form: "命中弱点为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。
+变为全自动射击模式，并造成范围火焰伤害。"
+  burston_evo1_incarnon_form: "命中弱点为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。
+变为全自动射击模式，并造成范围火焰伤害。"
+  burston_prime_forceful_finality: "基础伤害增加 +42。
+每个弹匣最后一轮射击的每一发获得 +5 多重射击。"
+  burston_forceful_finality: "基础伤害增加 +42。
+每个弹匣最后一轮射击的每一发获得 +5 多重射击。"
+  burston_prime_fortress_salvo: "基础伤害增加 +42。
+护甲超过 450 时：+2 穿透。"
+  burston_fortress_salvo: "基础伤害增加 +42。
+护甲超过 450 时：+2 穿透。"
+  burston_prime_extended_volley: "提升 +21 弹匣容量。"
+  burston_extended_volley: "提升 +21 弹匣容量。"
+  burston_prime_ready_retaliation: "空弹匣装填时：+100% 装填速度。"
+  burston_ready_retaliation: "空弹匣装填时：+100% 装填速度。"
+  burston_prime_kinetic_battle: "-50% 武器后坐力。"
+  burston_kinetic_battle: "-50% 武器后坐力。"
+  burston_prime_reavers_rapture: "多发点射全部命中时：+20% 伤害，重新装填后重置。"
+  burston_reavers_rapture: "多发点射全部命中时：+20% 伤害，重新装填后重置。"
+  burston_prime_absolute_valor: "基础暴击几率增加 +22%。"
+  burston_absolute_valor: "基础暴击几率增加 +22%。"
+  burston_prime_fatal_affliction: "目标身上的每种异常状态可增加 +40% 直接伤害。"
+  burston_fatal_affliction: "目标身上的每种异常状态可增加 +40% 直接伤害。"
+  # ---- Furis / MK1-Furis ----
+  # Two numbers per card, one per id — the same split our English data
+  # carries.
+  furis_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。
+发射短射程粗光束，造成火焰伤害。"
+  mk1_furis_evo1_incarnon_form: "爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。
+发射短射程粗光束，造成火焰伤害。"
+  furis_haven_foray: "基础伤害增加 +28。
+过载护盾激活时：基础伤害增加 +30。"
+  mk1_furis_haven_foray: "基础伤害增加 +34。
+过载护盾激活时：基础伤害增加 +30。"
+  furis_stormburst: "基础伤害增加 +28。
+命中受电击异常影响的目标时：+40% 多重射击，持续 2 秒。最多叠加到 3 层。"
+  mk1_furis_stormburst: "基础伤害增加 +34。
+命中受电击异常影响的目标时：+40% 多重射击，持续 2 秒。最多叠加到 3 层。"
+  furis_practiced_grip: "精准度提升 +50%。"
+  mk1_furis_practiced_grip: "精准度提升 +50%。"
+  furis_extended_volley: "提升 +25 弹匣容量。"
+  mk1_furis_extended_volley: "提升 +25 弹匣容量。"
+  furis_executioners_fortune: "爆头时：10% 几率立即装填。"
+  mk1_furis_executioners_fortune: "爆头时：10% 几率立即装填。"
+  furis_headcracker: "爆头时：+5% 射速，持续 2 秒。最多叠加到 10 层。"
+  mk1_furis_headcracker: "爆头时：+5% 射速，持续 2 秒。最多叠加到 10 层。"
+  furis_prelude_of_might: "暴击几率低于 40% 时，基础暴击伤害增加 +3x。"
+  mk1_furis_prelude_of_might: "暴击几率低于 40% 时，基础暴击伤害增加 +3x。"
+  furis_elemental_balance: "基础触发几率增加 +28%。"
+  mk1_furis_elemental_balance: "基础触发几率增加 +39%。"
+  # Phenmor
+  phenmor_evo1_incarnon_form: |-
+    爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。
+  phenmor_voids_guidance: |-
+    +50%精准度和在瞄准时武器后坐力减少+50%
+  phenmor_rapid_wrath: |-
+    +20%射速
+  phenmor_swift_deliverance: |-
+    +80%投射物速度
+  phenmor_retributions_vessel: |-
+    +50%弹匣容量
+  phenmor_ready_retaliation: |-
+    空弹匣装填完后：+100%装填速度，持续6秒
+  phenmor_executioners_fortune: |-
+    爆头击杀时：20%几率立即重新装填
+  phenmor_survivors_edge: |-
+    +10%暴击几率
+    +10%触发几率
+  phenmor_incarnon_efficiency: |-
+    爆头增加50%灵化转变充能
+  phenmor_elemental_excess: |-
+    +20%触发几率
+    -10%暴击几率
+  phenmor_devouring_attrition: |-
+    有50%的几率在非暴击时造成+2000%伤害
+  phenmor_spiteful_defilement: |-
+    身上受到少于3个异常状态的敌人将遭受：+100%暴击伤害
+  phenmor_lingering_judgement: |-
+    在2秒内爆头击杀两次：+50%爆头伤害，持续8秒
+  # The Braton family. Four variants, each value resolved down to the weapon
+  # being written, the way our English `description` fields already are.
+  braton_evo1_incarnon_form: |-
+    爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。
+    灵化形态额外造成3米的范围伤害，拥有更高的基础伤害，暴击几率，暴击倍率和触发几率，但射速显著降低。
+  braton_daring_reverie: |-
+    基础伤害增加+24 持续消耗型技能激活时：基础伤害增加+30，+50% 弹药效率
+  braton_munitions_grit: |-
+    基础伤害增加+14 多重射击直接消耗弹匣中的弹药并将伤害提升+60%，+20% 多重射击（非灵化形态下消耗备弹增加伤害）
+  braton_mercenary_chamber: |-
+    弹药上限提升至675
+  braton_voids_guidance: |-
+    提升精准度并减少60%武器后坐力
+  braton_gunsmoke_pick_up: |-
+    穿透命中时：20%几率回复10%弹药
+  braton_critical_parallel: |-
+    基础暴击几率增加+16%，基础暴击伤害增加+0.4x
+  braton_prelude_of_might: |-
+    暴击几率低于50%时：基础暴击伤害增加+3.4x
+  braton_survivors_edge: |-
+    基础暴击几率增加+10%，基础触发几率增加+12%
+  mk1_braton_evo1_incarnon_form: |-
+    爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。
+    灵化形态额外造成3米的范围伤害，拥有更高的基础伤害，暴击几率，暴击倍率和触发几率，但射速显著降低。
+  mk1_braton_daring_reverie: |-
+    基础伤害增加+28 持续消耗型技能激活时：基础伤害增加+22，+50% 弹药效率
+  mk1_braton_munitions_grit: |-
+    基础伤害增加+20 多重射击直接消耗弹匣中的弹药并将伤害提升+48%，+20% 多重射击（非灵化形态下消耗备弹增加伤害）
+  mk1_braton_mercenary_chamber: |-
+    弹药上限提升至600
+  mk1_braton_voids_guidance: |-
+    提升精准度并减少60%武器后坐力
+  mk1_braton_gunsmoke_pick_up: |-
+    穿透命中时：20%几率回复10%弹药
+  mk1_braton_critical_parallel: |-
+    基础暴击几率增加+18%，基础暴击伤害增加+0.5x
+  mk1_braton_prelude_of_might: |-
+    暴击几率低于50%时：基础暴击伤害增加+3.3x
+  mk1_braton_survivors_edge: |-
+    基础暴击几率增加+12%，基础触发几率增加+12%
+  braton_vandal_evo1_incarnon_form: |-
+    爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。
+    灵化形态额外造成3米的范围伤害，拥有更高的基础伤害，暴击几率，暴击倍率和触发几率，但射速显著降低。
+  braton_vandal_daring_reverie: |-
+    基础伤害增加+12 持续消耗型技能激活时：基础伤害增加+34，+50% 弹药效率
+  braton_vandal_munitions_grit: |-
+    基础伤害增加+8 多重射击直接消耗弹匣中的弹药并将伤害提升+57%，+20% 多重射击（非灵化形态下消耗备弹增加伤害）
+  braton_vandal_mercenary_chamber: |-
+    弹药上限提升至750
+  braton_vandal_voids_guidance: |-
+    提升精准度并减少60%武器后坐力
+  braton_vandal_gunsmoke_pick_up: |-
+    穿透命中时：20%几率回复10%弹药
+  braton_vandal_critical_parallel: |-
+    基础暴击几率增加+16%，基础暴击伤害增加+0.4x
+  braton_vandal_prelude_of_might: |-
+    暴击几率低于50%时：基础暴击伤害增加+3
+  braton_vandal_survivors_edge: |-
+    基础暴击几率增加+10%，基础触发几率增加+12%
+  braton_prime_evo1_incarnon_form: |-
+    爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。
+    灵化形态额外造成3米的范围伤害，拥有更高的基础伤害，暴击几率，暴击倍率和触发几率，但射速显著降低。
+  braton_prime_daring_reverie: |-
+    基础伤害增加+4 持续消耗型技能激活时：基础伤害增加+38，+50% 弹药效率
+  braton_prime_munitions_grit: |-
+    基础伤害增加+2 多重射击直接消耗弹匣中的弹药并将伤害提升+54%，+20% 多重射击（非灵化形态下消耗备弹增加伤害）
+  braton_prime_mercenary_chamber: |-
+    弹药上限提升至1125
+  braton_prime_voids_guidance: |-
+    提升精准度并减少60%武器后坐力
+  braton_prime_gunsmoke_pick_up: |-
+    穿透命中时：20%几率回复10%弹药
+  braton_prime_critical_parallel: |-
+    基础暴击几率增加+18%，基础暴击伤害增加+0.2x
+  braton_prime_prelude_of_might: |-
+    暴击几率低于50%时：基础暴击伤害增加+3x
+  braton_prime_survivors_edge: |-
+    基础暴击几率增加+10%，基础触发几率增加+14%
+  # The Latron family.
+  latron_evo1_incarnon_form: |-
+    爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。
+    灵化形态下武器发射能够在命中后弹跳的投射物，至多弹跳6次并在弹跳时造成4米范围伤害。
+    每次弹跳都会使投射物飞行速度降低。
+    需要8次爆头才能完成充能。多重射击造成的爆头也会被计入充能中。
+    每个投射物造成的爆头能为灵化形态提供5发弹药，最高至40。充能耗尽后武器会自动转变为普通模式。
+  latron_riddled_target: |-
+    基础伤害增加+48 触发穿刺异常时：+25%多重射击，持续8秒，最高叠加至4层
+  latron_swift_punishment: |-
+    基础伤害增加+48  冲刺速度不低于1.2时：对每个受到的异常状态增加+30%直接伤害
+  latron_marksmans_hand: |-
+    -60%武器后坐力
+  latron_extended_volley: |-
+    弹匣容量增加+15
+  latron_marksmans_focus: |-
+    -30%变焦
+  latron_flensing_spikes: |-
+    每层穿刺异常移除20%敌人护甲
+  latron_deadhead: |-
+    +100%爆头倍率
+  latron_critical_parallel: |-
+    基础暴击几率增加+30%，基础暴击伤害增加+0.6x
+  latron_wraith_evo1_incarnon_form: |-
+    爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。
+    灵化形态下武器发射能够在命中后弹跳的投射物，至多弹跳6次并在弹跳时造成4米范围伤害。
+    每次弹跳都会使投射物飞行速度降低。
+    需要8次爆头才能完成充能。多重射击造成的爆头也会被计入充能中。
+    每个投射物造成的爆头能为灵化形态提供5发弹药，最高至40。充能耗尽后武器会自动转变为普通模式。
+  latron_wraith_riddled_target: |-
+    基础伤害增加+12 触发穿刺异常时：+25%多重射击，持续8秒，最高叠加至4层
+  latron_wraith_swift_punishment: |-
+    基础伤害增加+12  冲刺速度不低于1.2时：对每个受到的异常状态增加+30%直接伤害
+  latron_wraith_marksmans_hand: |-
+    -60%武器后坐力
+  latron_wraith_extended_volley: |-
+    弹匣容量增加+15
+  latron_wraith_marksmans_focus: |-
+    -30%变焦
+  latron_wraith_flensing_spikes: |-
+    每层穿刺异常移除20%敌人护甲
+  latron_wraith_deadhead: |-
+    +100%爆头倍率
+  latron_wraith_critical_parallel: |-
+    基础暴击几率增加+24%，基础暴击伤害增加+0.2x
+  latron_prime_evo1_incarnon_form: |-
+    爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。
+    灵化形态下武器发射能够在命中后弹跳的投射物，至多弹跳6次并在弹跳时造成4米范围伤害。
+    每次弹跳都会使投射物飞行速度降低。
+    需要8次爆头才能完成充能。多重射击造成的爆头也会被计入充能中。
+    每个投射物造成的爆头能为灵化形态提供5发弹药，最高至40。充能耗尽后武器会自动转变为普通模式。
+  latron_prime_riddled_target: |-
+    基础伤害增加+6 触发穿刺异常时：+25%多重射击，持续8秒，最高叠加至4层
+  latron_prime_swift_punishment: |-
+    基础伤害增加+6  冲刺速度不低于1.2时：对每个受到的异常状态增加+30%直接伤害
+  latron_prime_marksmans_hand: |-
+    -60%武器后坐力
+  latron_prime_extended_volley: |-
+    弹匣容量增加+15
+  latron_prime_marksmans_focus: |-
+    -30%变焦
+  latron_prime_flensing_spikes: |-
+    每层穿刺异常移除20%敌人护甲
+  latron_prime_deadhead: |-
+    +100%爆头倍率
+  latron_prime_critical_parallel: |-
+    基础暴击几率增加+24%，基础暴击伤害增加+0.2x
+  # The Boltor family.
+  boltor_evo1_incarnon_form: |-
+    爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。
+    灵化形态下武器相较普通模式具有3基础多重射击，提升了射速以及暴击几率和倍率，伤害组成为10%冲击30%穿刺60%切割，但降低了精准度以及单个投射物的基础伤害。
+    需要20次爆头才能完成充能。多重射击造成的爆头也会被计入充能中。
+    每个投射物造成的爆头能为灵化形态提供8发弹药，最高至160。充能耗尽后武器会自动转变为普通模式。
+  boltor_hunters_mantra: |-
+    基础伤害增加+18。 持续消耗能量类技能激活时：+4穿透 +40% 精准度。
+  boltor_swift_deliverance: |-
+    +60%投射物速度。
+  boltor_extended_volley: |-
+    +20弹匣容量。
+  boltor_rapid_reinforcement: |-
+    +60%装填速度。
+  boltor_elemental_balance: |-
+    基础触发几率增加+20%。
+  boltor_survivors_edge: |-
+    基础暴击几率增加+8%，基础触发几率增加+8%。
+  boltor_commodores_fortune: |-
+    基础暴击几率增加+12%。
+  telos_boltor_evo1_incarnon_form: |-
+    爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。
+    灵化形态下武器相较普通模式具有3基础多重射击，提升了射速以及暴击几率和倍率，伤害组成为10%冲击30%穿刺60%切割，但降低了精准度以及单个投射物的基础伤害。
+    需要20次爆头才能完成充能。多重射击造成的爆头也会被计入充能中。
+    每个投射物造成的爆头能为灵化形态提供8发弹药，最高至160。充能耗尽后武器会自动转变为普通模式。
+  telos_boltor_hunters_mantra: |-
+    基础伤害增加+4。 持续消耗能量类技能激活时：+4穿透 +40% 精准度。
+  telos_boltor_swift_deliverance: |-
+    +60%投射物速度。
+  telos_boltor_extended_volley: |-
+    +20弹匣容量。
+  telos_boltor_rapid_reinforcement: |-
+    +60%装填速度。
+  telos_boltor_elemental_balance: |-
+    基础触发几率增加+20%。
+  telos_boltor_survivors_edge: |-
+    基础暴击几率增加+4%，基础触发几率增加+4%。
+  telos_boltor_commodores_fortune: |-
+    基础暴击几率增加+6%。
+  boltor_prime_evo1_incarnon_form: |-
+    爆头为灵化转变充能，次要开火进行转变。切换回原有模式将消耗剩余的充能。
+    灵化形态下武器相较普通模式具有3基础多重射击，提升了射速以及暴击几率和倍率，伤害组成为10%冲击30%穿刺60%切割，但降低了精准度以及单个投射物的基础伤害。
+    需要20次爆头才能完成充能。多重射击造成的爆头也会被计入充能中。
+    每个投射物造成的爆头能为灵化形态提供8发弹药，最高至160。充能耗尽后武器会自动转变为普通模式。
+  boltor_prime_hunters_mantra: |-
+    基础伤害增加+4。 持续消耗能量类技能激活时：+4穿透 +40% 精准度。
+  boltor_prime_swift_deliverance: |-
+    +60%投射物速度。
+  boltor_prime_extended_volley: |-
+    +20弹匣容量。
+  boltor_prime_rapid_reinforcement: |-
+    +60%装填速度。
+  boltor_prime_elemental_balance: |-
+    基础触发几率增加+18%。
+  boltor_prime_survivors_edge: |-
+    基础暴击几率增加+10%，基础触发几率增加+10%。
+  boltor_prime_commodores_fortune: |-
+    基础暴击几率增加+14%。
+
+  # ---- 执法者灵化之源 — DELIBERATELY UNNAMED --------------------
+  #
+  # The Magistar's nine perks have NO Chinese name here, and that is a decision
+  # rather than an omission. DE's own strings for evolutions are not in any
+  # export (see the header) and the English wiki carries only English. A search
+  # summary is not a source: it paraphrases, and a paraphrase transcribed into
+  # this file becomes DE's name for a card it is not.
+  #
+  # "A STRING IS TRANSCRIBED, NEVER TRANSLATED. If a source cannot be reached,
+  # LEAVE IT EMPTY AND SAY SO".
+  #
+  # WHAT TO DO: read them off the card in the Chinese client and paste them in.
+  #   magistar_evo1_incarnon_form, magistar_crushing_verdict,
+  #   magistar_edge_of_justice, magistar_seismic_slam, magistar_orokin_reach,
+  #   magistar_swift_break, magistar_flashing_bleed, magistar_subtle_force,
+  #   magistar_critical_parallel
+  #
+  # The Okina and Okina Prime Genesis perks are in the same state, for the same
+  # reason:
+  #   okina_evo1_incarnon_form, okina_seeing_red, okina_synergist_surety,
+  #   okina_orokin_reach, okina_standoff, okina_swordsmans_celerity,
+  #   okina_commodores_fortune, okina_alchemy_of_war, okina_survivors_edge
+  #   okina_prime_evo1_incarnon_form, okina_prime_seeing_red, okina_prime_synergist_surety,
+  #   okina_prime_orokin_reach, okina_prime_standoff, okina_prime_swordsmans_celerity,
+  #   okina_prime_commodores_fortune, okina_prime_alchemy_of_war, okina_prime_survivors_edge

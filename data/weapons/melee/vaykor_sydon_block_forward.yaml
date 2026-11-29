@@ -1,0 +1,35 @@
+# see notes: melee_shared_package_actions
+id: vaykor_sydon_block_forward
+name: Vaykor Sydon
+# see notes: melee_from_the_modules
+inherits: vaykor_sydon
+form: block_forward
+transform_group: vaykor_sydon
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0833333333333333
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.21
+  crit_multiplier: 2.5
+  status_chance: 0.33
+  punch_through_m: 0.0
+  range_m: 2.9
+  follow_through: 0.6
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.69999999
+  damage:
+    impact: 10.65
+    puncture: 202.35
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/SMSydonMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Vaykor_Sydon
+
+# see notes: melee_calibration

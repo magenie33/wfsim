@@ -1,0 +1,27 @@
+id: mk1_braton_prelude_of_might
+name: Prelude of Might
+weapon: mk1_braton
+tier: 4
+position_in_tier: 2
+icon: CritDamageWhenCritChanceIsBelowX.png
+description: "With Critical Chance Below 50%: Increase Base Critical Damage Multiplier by +3.3x"
+# see notes: genesis_family_s_braton
+selection: choose_one
+
+effects:
+  # see notes: condition_crit_chance_hit
+  #
+  # see notes: threshold_50_family_against
+  #
+  # see notes: read_at_moment_hit
+  #
+  # see notes: weak_point_crit_open
+  #
+  # see notes: cuts_other_way_wiseman
+  #
+  - kind: crit_multiplier_below_crit_chance
+    value: 3.3
+    below_crit_chance: 0.50
+
+source:
+  url: https://wiki.warframe.com/w/Braton_Incarnon_Genesis

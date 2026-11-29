@@ -1,0 +1,37 @@
+# see notes: melee_shared_package_actions
+id: galvacord_block_forward
+name: Galvacord
+# see notes: melee_from_the_modules
+inherits: galvacord
+form: block_forward
+transform_group: galvacord
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.75
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.12
+  crit_multiplier: 1.8
+  status_chance: 0.3
+  punch_through_m: 0.0
+  range_m: 2.7
+  follow_through: 0.5
+  heavy:
+    multiplier: 4.5
+    windup_seconds: 1.0
+  damage:
+    impact: 12
+    puncture: 38
+    slash: 64
+    electricity: 96
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/WhipMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Galvacord
+
+# see notes: melee_calibration

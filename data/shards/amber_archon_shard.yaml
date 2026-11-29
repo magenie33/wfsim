@@ -1,0 +1,49 @@
+# Amber Archon Shard — an ARCHON SHARD, one of five sockets on a Warframe.
+#
+# see notes: shard_pick_mod_socket
+#
+# see notes: rides_fight_s_tenno
+#
+# see notes: every_effect_listed_including
+id: amber_archon_shard
+name: Amber Archon Shard
+colour: amber
+
+effects:
+  - id: energy_on_spawn
+    text: "Maximum Energy filled on Spawn"
+    kind: out_of_scope
+    applies_to: energy economy
+    value: 0.3
+    unit: pct
+    tauforged: 0.45
+  - id: health_orbs
+    text: "Effectiveness on Health Orbs"
+    kind: out_of_scope
+    applies_to: pickups
+    value: 1
+    unit: pct
+    tauforged: 1.5
+  - id: energy_orbs
+    text: "Effectiveness on Energy Orbs"
+    kind: out_of_scope
+    applies_to: pickups
+    value: 0.5
+    unit: pct
+    tauforged: 0.75
+  - id: casting_speed
+    text: "Casting Speed"
+    kind: casting_speed
+    value: 0.25
+    unit: pct
+    tauforged: 0.375
+  - id: parkour_velocity
+    text: "Parkour Velocity"
+    kind: out_of_scope
+    applies_to: movement
+    value: 0.15
+    unit: pct
+    tauforged: 0.225
+
+source:
+  url: https://wiki.warframe.com/w/Archon_Shard

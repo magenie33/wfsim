@@ -1,0 +1,25 @@
+id: stunning_speed
+name: Stunning Speed
+rarity: rare
+polarity: naramon
+base_drain: 6                 # max drain 9 at rank 3
+max_rank: 3
+internal_name: /Lotus/Upgrades/Mods/Pistol/DualStat/StunningSpeedMod
+description: "+X% Reload Speed\n+X% Status Chance"
+
+effects:
+  - kind: reload_speed_bonus
+    UpgradeType: 389
+    OperationType: STACKING_MULTIPLY
+    Value: 0.1
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+  - kind: status_chance_bonus
+    UpgradeType: 365
+    OperationType: STACKING_MULTIPLY
+    Value: 0.075000003
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+
+source:
+  url: https://wiki.warframe.com/w/Stunning_Speed

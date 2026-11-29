@@ -1,0 +1,80 @@
+id: telos_boltor
+name: Telos Boltor
+slot: primary
+weapon_type: primary
+class: rifle
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [primary, rifle, assault_rifle]
+grip_type: RIFLE
+mastery_rank: 12
+max_rank: 30
+
+# see notes: two_weapons_model_base_2
+transform_group: telos_boltor
+transforms_to: telos_boltor_incarnon
+
+# see notes: weapon_level_metadata_wiki_3
+accuracy: 25.0
+disposition: 1.2
+polarities: [vazarin, madurai]
+exilus_polarity: naramon
+riven_family: Boltor
+traits: [incarnon, syndicate, arbiters_of_hexis]
+introduced: "17.3"
+internal_name: /Lotus/Weapons/Syndicates/ArbitersOfHexis/LongGuns/AHBoltor
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 540
+ammo_pickup: 80              # rifle pickup, as every other rifle here
+magazine: 90
+reload_seconds: 2.4
+
+# Condition Overload behavior class. No Boltor row exists in the wiki's CO
+# catalog, and absence there means ORDINARY rather than unknown.
+co_behavior: additive_with_base_damage
+
+# A NAIL GUN: a full-auto PROJECTILE rifle, overwhelmingly Puncture. Bolts
+# travel, which is why `projectile_speed_mps` is set and matters to a perk in
+# tier 3 (Swift Deliverance) that has nothing to do on a hit-scan weapon.
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 2.0
+    max_deg: 6.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 8.0
+      hip_max_deg: 12.0
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 90
+  fire_rate: 9.33333333333333
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.3
+  crit_multiplier: 2.4
+  status_chance: 0.16
+  punch_through_m: 0.0
+  damage: { impact: 3.0, puncture: 27.0 }   # total 30
+
+# incarnon_evolutions: nine perks shared by the transform group; definitions
+# live in data/evolutions/telos_boltor_*.yaml.
+# - { tier: 1, unlock: complete a solo mission with this weapon equipped,
+# options: [telos_boltor_evo1_incarnon_form] }
+# - { tier: 2, unlock: kill 100 enemies with the Incarnon Form,
+# options: [telos_boltor_hunters_mantra, telos_boltor_crimson_overture] }
+# - { tier: 3, unlock: kill 40 enemies while sliding,
+# options: [telos_boltor_swift_deliverance, telos_boltor_extended_volley,
+# telos_boltor_rapid_reinforcement] }
+# - { tier: 4,
+# options: [telos_boltor_elemental_balance, telos_boltor_survivors_edge,
+# telos_boltor_commodores_fortune] }
+
+source:
+  url: https://wiki.warframe.com/w/Telos_Boltor
+
+# see notes: primary_calibration

@@ -1,0 +1,28 @@
+# see notes: melee_shared_package_actions
+# see notes: stance_grants_capacity
+id: shimmering_blight
+name: Shimmering Blight
+rarity: uncommon
+polarity: zenurik
+base_drain: 0
+max_rank: 0
+internal_name: /Lotus/Weapons/Tenno/Melee/MeleeTrees/PolearmCmbOneMeleeTree
+description: Fast spinning attacks and staggering strikes.
+combos:
+  neutral:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/PolearmCmbOneMeleeTree
+    context: CC_GROUND
+  forward:
+    reuse: neutral
+  block:
+    reuse: neutral
+  block_forward:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/PolearmCmbOneMeleeTree
+    context: CC_GROUND_BRANCH_B
+  slide:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/PolearmCmbOneMeleeTree
+    context: CC_SLIDING
+effects:
+- kind: out_of_scope
+source:
+  url: https://wiki.warframe.com/w/Shimmering_Blight

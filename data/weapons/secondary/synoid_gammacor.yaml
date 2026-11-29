@@ -1,0 +1,66 @@
+id: synoid_gammacor
+name: Synoid Gammacor
+slot: secondary
+weapon_type: secondary
+class: pistol
+form: base
+default_form: true
+mod_pools: [pistol]
+mastery_rank: 7
+max_rank: 30
+
+# see notes: two_weapons_model_base
+transform_group: synoid_gammacor
+transforms_to: synoid_gammacor_incarnon
+
+# see notes: bulk_intake_stats_are
+accuracy: 100
+disposition: 1.2
+polarities: [vazarin, naramon]
+exilus_polarity: madurai
+riven_family: Gammacor
+traits: [incarnon, syndicate, cephalon_suda]
+introduced: "Update 15.5"
+internal_name: /Lotus/Weapons/Syndicates/CephalonSuda/Pistols/CSSynoidGammacor
+weakness_bonus: 0.0
+noise: alarming
+ammo_type: secondary
+ammo_max: 400
+ammo_pickup: 40
+magazine: 80
+reload_seconds: 1.8
+
+# see notes: no_co_catalog_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: held
+  beam_ramp:
+    rise_seconds: 0.6
+    cooldown_delay_seconds: 0.8
+    cooldown_divisor: 2
+    per_target: true
+  shot_type: hit_scan
+  fire_rate: 12
+  multishot: 1.0
+  # HALF A ROUND A TICK, which is what every beam in the module costs.
+  ammo_cost: 0.5
+  crit_chance: 0.2
+  crit_multiplier: 2
+  status_chance: 0.28
+  punch_through_m: 0.0
+  # A WALL, NOT A RAMP: full damage to the end of it and nothing past.
+  # wiki: "Range: 40.0 m"
+  range_m: 40.0
+  damage: { magnetic: 21 }   # total 21
+
+# incarnon_evolutions: definitions live in data/evolutions/synoid_gammacor_*.yaml.
+
+source:
+  url: https://wiki.warframe.com/w/Synoid_Gammacor
+
+# see notes: secondary_calibration

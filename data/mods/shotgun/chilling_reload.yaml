@@ -1,0 +1,23 @@
+id: chilling_reload
+name: Chilling Reload
+rarity: rare
+polarity: madurai
+base_drain: 2                 # max drain 5 at rank 3
+max_rank: 3
+internal_name: /Lotus/Upgrades/Mods/Shotgun/DualStat/ColdDmgReloadSpeedMod
+description: "+X% Cold\n+X% Reload Speed"
+
+effects:
+  - kind: elemental_damage_bonus
+    element: cold
+    rank0: 0.15
+    rankMax: 0.6
+  - kind: reload_speed_bonus
+    UpgradeType: 389
+    OperationType: STACKING_MULTIPLY
+    Value: 0.1
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+
+source:
+  url: https://wiki.warframe.com/w/Chilling_Reload

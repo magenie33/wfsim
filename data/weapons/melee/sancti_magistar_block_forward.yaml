@@ -1,0 +1,46 @@
+# see notes: melee_shared_package_actions
+id: sancti_magistar_block_forward
+name: Sancti Magistar
+# SHATTERED VILLAGE — Crushing Ruin's block-forward combo, the longest and the
+# only one with two forced procs. 1700% over 4.25 s (1700 / 400.0).
+inherits: sancti_magistar
+form: block_forward
+transform_group: sancti_magistar
+co_behavior: additive_with_base_damage
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.3
+  crit_multiplier: 2.0
+  status_chance: 0.2
+  punch_through_m: 0.0
+  range_m: 2.6
+  follow_through: 0.4
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 0.5
+  damage:
+    impact: 192
+    puncture: 36
+    slash: 12
+  slam:
+    damage:
+      impact: 240
+    radius_m: 9.0
+    blast_kind: slam
+    status_chance: 0.1
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs: []
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/HammerMeleeTree
+    context: CC_GROUND_BRANCH_A
+source:
+  url: https://wiki.warframe.com/w/Crushing_Ruin
+
+# see notes: melee_calibration

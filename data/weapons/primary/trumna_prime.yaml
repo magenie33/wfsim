@@ -1,0 +1,101 @@
+id: trumna_prime
+name: Trumna Prime
+slot: primary
+weapon_type: primary
+# THE TRUMNA AT 250 ROUNDS and more of everything, with the same 1.6 m blast on
+# every round.
+class: rifle
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+transform_group: trumna_prime
+transforms_to: trumna_prime_grenade
+mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags ASSAULT_AMMO, PROJECTILE, AOE
+compatibility_tags: [aoe]
+mastery_rank: 15
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 200.0
+disposition: 1.2
+polarities: [vazarin, madurai]
+exilus_polarity: naramon
+riven_family: Trumna
+traits: [prime]
+introduced: "37.0.9"
+internal_name: /Lotus/Weapons/Tenno/LongGuns/PrimeTrumna/PrimeTrumnaWeapon
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 500
+ammo_pickup: 60
+magazine: 250
+reload_seconds: 4
+
+# see notes: condition_overload_no_row_3
+co_behavior: additive_with_base_damage
+
+modes:
+  - id: cycle
+    name: "Full-charge alt-fire cycle"
+    about: "Fire the primary until 5 kills fill the gauge, fire the alternate once, then repeat."
+    cycle_with: trumna_prime_grenade
+    rules:
+      - { action: { do: reload }, when: { if: cannot_fire } }
+      - { action: { do: alt_fire }, when: { if: always } }
+      - { action: { do: shoot }, when: { if: always } }
+
+attack:
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.3
+    max_deg: 0.7
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 0.8
+      hip_max_deg: 1.0
+  trigger: auto
+  shot_type: hit_scan
+  fire_rate: 4.66666666666667
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.24
+  crit_multiplier: 2.4
+  status_chance: 0.34
+  # A HITSCAN ROUND, SO IT TAKES PUNCH-THROUGH MODS though it explodes: the
+  # lock is for *"Projectile AoE weapons (as opposed to hit-scan
+  # projectiles)"* (wiki Punch_Through), and this page says *"With Punch
+  # Through modded on, the explosions from primary fire occur on the first
+  # object hit"* — the round goes on, the blast stays a contact one. The alt
+  # fire's grenade is the projectile, and its page removed its punch through.
+  punch_through_m: 0.0
+  punch_through_mods: true
+  # see notes: wall_ramp_full_damage_3
+  range_m: 300.0
+  # see notes: primary_compression_published_table
+  #
+  #   Trumna (Trumna Prime) | Primary Fire + AoE | 100% | Adds | Snapshot
+  compression:
+    effectiveness: 1.00
+    stacking: adds
+    radius_calculation: snapshot
+  damage: { heat: 53, impact: 32 }   # total 85
+  # THE EXPLOSION — rules in MECHANICS §7.
+  radial:
+    radius_m: 1.6
+    falloff_start_m: 0.0
+    falloff_reduction: 0.15
+    crit_chance: 0.24
+    crit_multiplier: 2.4
+    status_chance: 0.34
+    takes_multishot: false
+    takes_blast_radius_mods: true
+    damage: { heat: 50 }   # total 50
+
+unmodeled:
+- reason: radial_critical
+
+source:
+  url: https://wiki.warframe.com/w/Trumna_Prime
+
+# see notes: primary_calibration

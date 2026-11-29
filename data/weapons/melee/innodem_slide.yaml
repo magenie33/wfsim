@@ -1,0 +1,39 @@
+# see notes: melee_shared_package_actions
+id: innodem_slide
+name: Innodem
+# see notes: melee_from_the_modules
+inherits: innodem
+form: slide
+transform_group: innodem
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: melee_attack_unmodelled
+  attacks: Dagger Projectile
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.75
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.22
+  crit_multiplier: 2.0
+  status_chance: 0.22
+  punch_through_m: 0.0
+  range_m: 1.8
+  follow_through: 1
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.64999998
+  damage:
+    impact: 36
+    puncture: 144
+    slash: 180
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DaggerMeleeTree
+    context: CC_SLIDING
+source:
+  url: https://wiki.warframe.com/w/Innodem
+
+# see notes: melee_calibration

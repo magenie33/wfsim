@@ -1,0 +1,3259 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! ONE PELLET, from the barrel to what it left behind — the damage pipeline of
+//! `docs/MECHANICS.md` for a single projectile: where it lands, what it rolls,
+//! what it settles into the target's pools, what it spreads to the bodies
+//! around it, and what it writes down.
+//!
+//! The shot resolved its numbers once and every pellet reads the same ones
+//! (`Strike`); what a pellet CHANGES is the run's live state (`Live`). The two
+//! are destructured at the top, so the pipeline below names each piece the way
+//! the rest of the fight does.
+
+use super::*;
+use super::bumps::{bump_buffs, bump_status_buffs};
+
+/// WHAT THIS PELLET IS, as the shot resolved it.
+/// EVERYTHING ONE ATTACK NEEDS, composed once and resolved through
+/// [`settle_pellet`].
+///
+/// NOT `Shot`: a melee swing, a lingering field's tick and an ability are none
+/// of them a shot, and this is the one path all of them resolve through. A
+/// strike is what a combatant does.
+#[derive(Debug, Clone)]
+pub(super) struct Melee3dStrike {
+    pub hits: Vec<crate::rules::geometry::MeleeSweepHit>,
+    pub ignore_headshot_bonus: bool,
+    pub player_pos: crate::rules::geometry::Vec3,
+    pub is_projectile: bool,
+    pub glaive_blast: Option<crate::rules::geometry::Vec3>,
+    pub glaive_pierced: bool,
+    pub shot_id: Option<u32>,
+}
+
+#[derive(Clone, Copy)]
+pub(super) struct Strike<'a> {
+    pub(super) spread: Option<crate::model::Spread>,
+    pub(super) body_index: usize,
+    pub(super) spatial: Option<&'a super::spatial::SpatialLanding>,
+    pub(super) melee_3d: Option<&'a Melee3dStrike>,
+    pub(super) radial_only: bool,
+    pub(super) skip_radial: bool,
+    pub(super) ordinary_projectile_count: Option<u32>,
+    /// The multishot one round carries (`resolve::Rounds::per_round`).
+    pub(super) round_multishot: f64,
+    /// WHO THREW IT. Every instance this strike settles is credited here, so
+    /// the seat travels with the attack rather than being named again at each
+    /// of the places one lands.
+    pub(super) seat: Seat,
+    pub(super) arena: &'a FightParams,
+    pub(super) active: &'a FightParams,
+    pub(super) qvec: &'a DamageVector,
+    pub(super) shot_qtotal: f64,
+    pub(super) shot_shares: TypeShares,
+    /// Unquantized composition after the swing, before live added elements.
+    pub(super) direct_pre_snap: DamageVector,
+    pub(super) variants: &'a [(DamageVector, f64, f64)],
+    pub(super) variant_rad: &'a [DamageVector],
+    pub(super) modded_base: f64,
+    pub(super) co_base: crate::model::CoBase,
+    pub(super) combo_multiplier: f64,
+    pub(super) melee_combo: f64,
+    pub(super) combo_spec: Option<crate::model::SniperCombo>,
+    pub(super) swing: &'a Option<crate::model::ComboHit>,
+    pub(super) swing_mult: f64,
+    pub(super) swing_forced_types: &'a [DamageType],
+    pub(super) swing_forced_independent: &'a [&'static str],
+    pub(super) tennokai: bool,
+    pub(super) tennokai_heavy: bool,
+    /// Does the in-flight explosion go off — see `MeleeState::detonating`.
+    pub(super) detonates: bool,
+    pub(super) recalls: bool,
+    pub(super) melee_struck: &'a [usize],
+    pub(super) struck: &'a [usize],
+    /// The metres a live grant added to this shot's punch through — see
+    /// `Landing::pierce_live_m`.
+    pub(super) pierce_live_m: f64,
+    pub(super) body_at: &'a [crate::rules::space::Vec2],
+    pub(super) spread_geometry: &'a spread::SpreadGeometry<'a>,
+    pub(super) bounce_bodies: &'a [crate::rules::space::Vec2],
+    pub(super) chain_layout: &'a Option<crate::rules::chain::Layout>,
+    pub(super) chain_multishot: Option<&'a [crate::rules::chain::Instance]>,
+    pub(super) ricochet_layout: &'a Option<crate::rules::chain::Layout>,
+    pub(super) aim_off_axis: f64,
+    pub(super) effective_cc: f64,
+    pub(super) crit_chance_relative: f64,
+    pub(super) flat_crit: f64,
+    pub(super) cc_mult: f64,
+    pub(super) sc_mult: f64,
+    pub(super) sc_arc_shot: f64,
+    pub(super) weakpoint_cd: f64,
+    pub(super) weakpoint_sc: f64,
+    pub(super) power_shot_crit_damage: f64,
+    pub(super) bd_reload_add: f64,
+    pub(super) bd_eximus_add: f64,
+    pub(super) dt_mult: f64,
+    pub(super) ms_damage: f64,
+    pub(super) status_damage: f64,
+    pub(super) live_rate: f64,
+    pub(super) beam_ramp: f64,
+    pub(super) target_ramp_ctx: Option<TargetRampCtx>,
+    /// Longbow Sharpshot's bonus on THIS shot — 0.0 unless the last one hit a
+    /// weak point. Every pellet and the explosion of the shot carry it.
+    pub(super) next_shot_bonus: f64,
+    pub(super) undamaged: bool,
+    pub(super) t: f64,
+    pub(super) bar: &'a BuffBar,
+    pub(super) rec_roster: &'a [BuffSeries],
+    pub(super) rec_buff_index: &'a [Option<usize>],
+    pub(super) params: &'a FightParams,
+}
+
+/// WHAT IT CHANGES — the run, as it stands at this pellet.
+pub(super) struct Live<'a> {
+    pub(super) r: &'a mut RunResult,
+    pub(super) rec: &'a mut crate::record::Record,
+    pub(super) d: &'a mut crate::rules::rng::Draws,
+    /// EVERY BODY, THE AIMED ONE FIRST — see `Fight::bodies`. One list rather
+    /// than the aimed body beside the rest, because a pellet's five spread
+    /// mechanisms do not know which one they reached.
+    pub(super) bodies: &'a mut [Body],
+    pub(super) gal: &'a mut GalStacks,
+    pub(super) arc: &'a mut ArcRuntime,
+    pub(super) buff_stacks: &'a mut Vec<LiveStacks>,
+    pub(super) windows: &'a mut CardWindows,
+    pub(super) ammo: &'a mut Ammo,
+    pub(super) incarnon: &'a mut IncarnonState,
+    pub(super) meter: &'a mut Meter,
+    pub(super) tendril: &'a mut Tendrils,
+    pub(super) crit_per_hit: &'a mut CritPerHit,
+    pub(super) sniper_combo: &'a mut SniperComboCount,
+    pub(super) weakpoint_pile: &'a mut LiveStacks,
+    pub(super) strike_spread: &'a mut Option<SpreadStrike>,
+    pub(super) entities: &'a mut Vec<Entity>,
+    pub(super) any_big: &'a mut bool,
+    pub(super) any_head: &'a mut bool,
+    pub(super) beam_merge: &'a mut f64,
+    pub(super) field_duration_boost: &'a mut bool,
+    pub(super) influence_until: &'a mut f64,
+    pub(super) landed_this_shot: &'a mut bool,
+    pub(super) blob_contact: &'a mut Option<(usize, bool, bool, bool)>,
+    pub(super) super_crit_armed: &'a mut bool,
+    pub(super) bespoke: &'a mut BespokeState,
+    pub(super) round_aim: &'a mut RoundAim,
+    pub(super) target_ramps: &'a mut Vec<TargetRamp>,
+}
+
+/// WHERE A ROUND WENT — the part it found and the spread it drew — so every
+/// instance multishot adds to it lands there too (`resolve::Rounds`).
+#[derive(Debug, Clone, Copy, Default)]
+pub(super) struct RoundAim {
+    /// Which list the part came from (0 aimed, 1 unaimed, 2 gauge) and where in it.
+    list: u8,
+    part: usize,
+    dev: f64,
+    phi: f64,
+    /// A round a LOCK-ON put nowhere (`model::LockOn`).
+    lock_miss: bool,
+    round: u32,
+}
+
+/// WHAT A WEAK-POINT KILL GRANTS — one site, because "headshot kill" has to
+/// mean ONE thing across the engine: an eligible direct instance entered a
+/// weak point and killed that body. Stug's declared area direct explosion
+/// qualifies (M127); ordinary radial and status kills do not.
+///
+/// Called once per body the round killed that way — the aimed one, and each
+/// one behind it the same round punched through.
+/// DOES THIS INSTANCE STRIKE AGAIN? Melee Duplicate: *"On Base Critical
+/// Hits"* — yellow, and only yellow, which is what the wiki's best-crit-chance
+/// formula `(3M - 4) / (2M - 2)` requires — and not off a hit that killed,
+/// since *"If a hit that would trigger an Extra Hit kills the enemy, the Extra
+/// Hit will not be triggered"*. A replay arms nothing, and a zero-damage
+/// instance (a heavy slam's empty swing) has nothing to repeat.
+#[wfsim_gas_macro::metered]
+pub(super) fn arms_replay(
+    params: &FightParams,
+    replay: bool,
+    tier: u32,
+    damage: f64,
+    killed: bool,
+    d: &mut crate::rules::rng::Draws,
+) -> bool {
+    let chance = params.arcane.duplicate_chance;
+    chance > 0.0 && !replay && tier == 1 && damage > 0.0 && !killed && d.spine.chance(chance)
+}
+
+#[wfsim_gas_macro::metered]
+pub(super) fn weakpoint_kill(
+    params: &FightParams,
+    arc: &mut ArcRuntime,
+    windows: &mut CardWindows,
+    t: f64,
+) {
+    // Deadhead's precision boundary.
+    arc.bump_trigger(&params.arcane.buffs, ArcTrigger::HeadshotKill, t);
+    // Galvanized Scope / Crosshairs: EACH STACK KEEPS ITS OWN 12 s CLOCK,
+    // which is what `push_capped`'s list of expiries is — the mod's second
+    // half is the one Galvanized family member that does not decay together.
+    if let Some(s) = &params.crit_chance_stack {
+        crate::fight::debuffs::DebuffState::push_capped(
+            &mut windows.crit_on_headshot_stacks,
+            t + s.duration,
+            s.max_stacks as usize,
+            t,
+        );
+    }
+}
+
+/// Direct projectiles and declared area direct hits share weak-point events.
+#[allow(clippy::too_many_arguments)]
+#[wfsim_gas_macro::metered]
+pub(super) fn weakpoint_contact(
+    params: &FightParams, arc: &mut ArcRuntime, windows: &mut CardWindows,
+    stacks: &mut [LiveStacks], weakpoint_pile: &mut LiveStacks,
+    rec_index: &[Option<usize>], rec: &mut crate::record::Record,
+    t: f64, d: &mut crate::rules::rng::Draws, weakpoint: bool, eximus: bool,
+) {
+    if !weakpoint {
+        for (i, b) in params.stacking_buffs.iter().enumerate() {
+            if b.trigger == crate::model::BuffTrigger::ConsecutiveHeadshot {
+                stacks[i] = LiveStacks::seed(0, b.max_stacks, b.duration);
+            }
+        }
+        return;
+    }
+    if let Some(b) = params.crit_chance_on_headshot { windows.crit_on_headshot = t + b.duration; }
+    if let Some(b) = params.on_weakpoint { windows.weakpoint_buff = t + b.duration; }
+    if eximus {
+        if let Some(b) = params.base_damage_on_eximus_weakpoint { windows.base_damage_eximus = t + b.duration; }
+    }
+    bump_buffs!(params, stacks, rec_index, rec, crate::model::BuffTrigger::Headshot, t, d.extra);
+    if let Some(w) = params.weakpoint_stacks {
+        weakpoint_pile.bump(t, w.duration_seconds, w.max_stacks);
+    }
+    arc.bump_trigger(&params.arcane.buffs, ArcTrigger::WeakpointHit, t);
+    bump_buffs!(params, stacks, rec_index, rec, crate::model::BuffTrigger::ConsecutiveHeadshot, t, d.extra);
+}
+
+/// Fire one pellet of this shot.
+///
+/// ALWAYS INLINED, and measured: the loop fires this per pellet, and left to
+/// the compiler it costs 13% a shot on `one_fight` (gotva_prime, braton_prime)
+/// — with plain `#[inline]` too. Inlined always, what is left is 1-2%, which
+/// is what moving the pipeline into its own file costs.
+#[inline(always)]
+#[allow(clippy::manual_map)]
+#[wfsim_gas_macro::metered]
+pub(super) fn settle_pellet(
+    pellet_idx: u32,
+    follows: bool,
+    multishot_copy: bool,
+    shot: &Strike,
+    live: &mut Live,
+    direct_proc_draw: &mut status::SceneProcDraw<'_>,
+) {
+    let Strike {
+        spread,
+        body_index,
+        spatial,
+        melee_3d,
+        radial_only,
+        skip_radial,
+        ordinary_projectile_count,
+        round_multishot,
+        seat,
+        arena,
+        active,
+        qvec,
+        shot_qtotal,
+        shot_shares,
+        direct_pre_snap,
+        variants,
+        variant_rad,
+        modded_base,
+        co_base,
+        combo_multiplier,
+        melee_combo,
+        combo_spec,
+        swing,
+        swing_mult,
+        swing_forced_types,
+        swing_forced_independent,
+        tennokai,
+        tennokai_heavy,
+        detonates,
+        recalls,
+        melee_struck,
+        struck,
+        pierce_live_m,
+        body_at,
+        spread_geometry,
+        bounce_bodies,
+        chain_layout,
+        chain_multishot,
+        ricochet_layout,
+        aim_off_axis,
+        effective_cc,
+        crit_chance_relative,
+        flat_crit,
+        cc_mult,
+        sc_mult,
+        sc_arc_shot,
+        weakpoint_cd,
+        weakpoint_sc,
+        power_shot_crit_damage,
+        bd_reload_add,
+        bd_eximus_add,
+        dt_mult,
+        ms_damage,
+        status_damage,
+        live_rate,
+        beam_ramp,
+        target_ramp_ctx,
+        next_shot_bonus,
+        undamaged,
+        t,
+        bar,
+        rec_roster,
+        rec_buff_index,
+        params,
+    } = *shot;
+    let r = &mut *live.r;
+    let rec = &mut *live.rec;
+    let d = &mut *live.d;
+    let bodies = &mut *live.bodies;
+    let gal = &mut *live.gal;
+    let arc = &mut *live.arc;
+    let buff_stacks = &mut *live.buff_stacks;
+    let windows = &mut *live.windows;
+    let ammo = &mut *live.ammo;
+    let incarnon = &mut *live.incarnon;
+    let meter = &mut *live.meter;
+    let tendril = &mut *live.tendril;
+    let crit_per_hit = &mut *live.crit_per_hit;
+    let sniper_combo = &mut *live.sniper_combo;
+    let weakpoint_pile = &mut *live.weakpoint_pile;
+    let strike_spread = &mut *live.strike_spread;
+    let round_aim = &mut *live.round_aim;
+    let entities = &mut *live.entities;
+    let any_big = &mut *live.any_big;
+    let any_head = &mut *live.any_head;
+    let beam_merge = &mut *live.beam_merge;
+    let field_duration_boost = &mut *live.field_duration_boost;
+    let influence_until = &mut *live.influence_until;
+    let landed_this_shot = &mut *live.landed_this_shot;
+    let super_crit_armed = &mut *live.super_crit_armed;
+    let bespoke = &mut *live.bespoke;
+    let target_ramps = &mut *live.target_ramps;
+    let mut ranged_sampled_dev_phi: Option<(f64, f64)> = None;
+    let ranged_m3d_owned: Option<Melee3dStrike> = match (arena.scene_3d.as_ref(), melee_3d) {
+        (Some(scene), Some(m)) if m.is_projectile && spatial.is_none() => {
+            if !follows && pellet_idx > 0 {
+                round_aim.round += 1;
+            }
+            let (dev_rm, phi_rm) = match spread {
+                Some(s) if follows && !s.is_pinpoint() => (round_aim.dev, round_aim.phi),
+                Some(s) if s.sampling.is_some() && !s.is_pinpoint() => s.sample(
+                    d.aim.next_f64(),
+                    d.blast_dir.next_f64(),
+                    d.aim.next_f64(),
+                    round_aim.round,
+                    active.base_multishot.max(1.0) as u32,
+                ),
+                Some(s) if !s.is_pinpoint() => (s.draw(d.aim.next_f64()), d.blast_dir.next_f64()),
+                _ => (0.0, 0.0),
+            };
+            ranged_sampled_dev_phi = Some((dev_rm, phi_rm));
+            let head_w: f64 = arena.body_parts.iter().filter(|p| p.is_head).map(|p| p.aim_weight).sum();
+            let all_w: f64 = arena.body_parts.iter().map(|p| p.aim_weight).sum();
+            let head_aim = scene.weakpoint_aim.unwrap_or(head_w / all_w.max(1e-20)) >= 0.5;
+            let eligible: Vec<bool> = bodies.iter().map(|b| b.state.phase == Phase::Physical).collect();
+            let (flight, hits) = scene.trace_ranged_melee_pellet(
+                m.player_pos,
+                active.ranged_melee_3d,
+                head_aim,
+                dev_rm,
+                phi_rm,
+                active.projectile_width_m * 0.5,
+                active.punch_through_m + pierce_live_m,
+                active.infinite_body_punch_through,
+                active.projectile_speed_mps,
+                active.range_m,
+                &eligible,
+            );
+            rec.trace_spatial(t, m.shot_id, pellet_idx, flight);
+            let ignore_hs = m.ignore_headshot_bonus
+                || active.ranged_melee_3d.is_some_and(|rm| rm.ignore_hs)
+                || active.wave_ignore_headshot;
+            Some(Melee3dStrike {
+                hits,
+                ignore_headshot_bonus: ignore_hs,
+                player_pos: m.player_pos,
+                is_projectile: false,
+                glaive_blast: None,
+                glaive_pierced: true,
+                shot_id: m.shot_id,
+            })
+        }
+        _ => None,
+    };
+    let mut body_index = body_index;
+    let mut params_owned: Option<FightParams> = None;
+    if let Some(first_hit_body) = ranged_m3d_owned.as_ref().and_then(|m| m.hits.first().map(|h| h.body)) {
+        if first_hit_body != body_index {
+            if let Some(spec) = arena.body(first_hit_body) {
+                let mut p_clone = arena.clone();
+                p_clone.gauge_charging_body_parts.clear();
+                p_clone.foe.clone_from(spec.params);
+                p_clone.faction_multiplier = arena.faction_multiplier_for(spec.params.faction);
+                p_clone.body_parts.clear();
+                p_clone.body_parts.extend_from_slice(spec.body_parts);
+                p_clone.target_at = spec.at;
+                params_owned = Some(p_clone);
+                body_index = first_hit_body;
+            }
+        }
+    }
+    let params: &FightParams = params_owned.as_ref().unwrap_or(params);
+    // PLENTIFUL MAYHEM, discrete branch: "Damage bonus from multishot
+    // consuming ammo only applies to projectiles GENERATED BY
+    // multishot" — pellet 0 is the weapon's own projectile and never
+    // takes it. An INDEPENDENT multiplier ("multiplicative to base
+    // damage bonuses like Serration"), so it multiplies the finished
+    // instance rather than joining a bucket. With no multishot source
+    // there is no pellet 1 and the perk is worth exactly nothing.
+    let pm_mult = if pellet_idx > 0 {
+        1.0 + active.multishot_ammo_bonus
+    } else {
+        1.0
+    };
+    // EXPIRE WHAT HAS RUN OUT, before anything reads a stack count.
+    //
+    // ITS OWN CALL, not a side effect of the mitigation snapshot:
+    // that snapshot lives in the stage loop, and the per-pellet reads
+    // below — Cold's flat crit damage received and Condition Overload's
+    // type count — would go with it and count a stack that had already
+    // expired. `mitigation` still
+    // prunes and pruning is idempotent, so this is the one call that
+    // decides WHEN, rather than a second copy of the rule.
+    bodies[body_index].debuffs.prune(t, status_damage);
+    // Live target-side state for THIS pellet (earlier pellets' procs
+    // already count): Cold's flat crit damage received, and Condition
+    // Overload's type count. The MITIGATION amps are read one level
+    // further in — see the stage loop.
+    // Crit damage: resolved multiplier + Cold's flat bonus received
+    // + Sharpened Bullets' live on-kill buff + the arcane's
+    // stacks (Outburst's are the count set on its card).
+    // Primary Blight / Frostbite: a stacking crit-damage grant,
+    // already resolved to an ABSOLUTE per-stack value against the
+    // weapon's base crit damage (ArcaneDef::fx), so it adds straight
+    // into the same total as Cold's flat bonus.
+    // Same split as crit chance above: `crit_damage_relative` is a bucket bonus every
+    // stage scales by its OWN base crit damage; `cd_abs` is a flat add
+    // every stage takes as-is.
+    let crit_damage_relative = arc.total(&params.arcane.buffs, ArcGrant::CritDamage, t)
+        + arc.cd_bonus(active, t)
+        + buff_total(active, crate::model::BuffGrant::CritDamage, &mut *buff_stacks, t)
+        // DREAMER'S WRATH: `+32% critical damage for Tennokai attacks`
+        // — on the one swing the window bought and no other.
+        + if tennokai { active.tennokai.crit_damage } else { 0.0 }
+        // CRITICAL MUTATION: "additive with mods such as Target Cracker" (M107).
+        + gal.mutation.bonus
+        + params.arcane.crit_damage_relative
+        + power_shot_crit_damage;
+    // SPITEFUL DEFILEMENT rides the same after-mods FLAT bucket Cold's
+    // received bonus does — "Bonus is added after mods as a flat value"
+    // (wiki, supplied measured 2026-08-10), so it is added to the
+    // finished multiplier rather than scaling the weapon's base.
+    //
+    // The counter is DISTINCT TYPES, which is what the card's own
+    // example insists on ("having 5 corrosive and 5 radiation status
+    // effects on a target will not disable this buff") — and it is
+    // Condition Overload's counter, read here rather than recomputed,
+    // so the anti-CO perk and CO can never disagree about the number
+    // they are both reading.
+    let spiteful = match params.crit_damage_below_status_count {
+        Some((threshold, bonus))
+            if (bodies[body_index].debuffs.distinct_statuses() as u32) < threshold =>
+        {
+            bonus
+        }
+        _ => 0.0,
+    };
+    // COLD'S SHARE IS KEPT APART: it "does not apply to Area of Effect damage"
+    // (wiki `Damage/Cold_Damage`, measured M117), so the radial takes it back off.
+    let cold_cd = bodies[body_index].debuffs.cold_cd_bonus(t);
+    let cd_abs = cold_cd
+        + spiteful
+        + weakpoint_cd
+        + crate::data::abilities::final_crit_damage_at(&params.abilities_now(), t);
+    // PRELUDE OF MIGHT is the one perk whose condition is read at the
+    // MOMENT OF THE HIT rather than off the arsenal: "With Critical
+    // Chance below 40%", plus the wiki's note on the same row —
+    // "Condition is affected by the critical chance increase effect of
+    // Puncture status". So the value tested is `effective_cc`, the very
+    // number the crit roll is about to use, and every live source is in
+    // it: Weakened, a flat grant (Arcane Avenger), a relative one
+    // (Crosshairs, an arcane's stacks). Puncture is only the one the
+    // wiki names, being the sole source that sits on the TARGET and so
+    // can raise your crit chance without your panel ever moving.
+    //
+    // Read PER SHOT, not per pellet: `effective_cc` is the weapon's
+    // crit chance, while a pellet's may go higher on a weak point
+    // (Pistol Acuity) or be REPLACED outright (Gotva Prime's set
+    // chance). Those are properties of where a projectile landed, not
+    // of the weapon the condition asks about.
+    //
+    // Nothing to take back when the perk is absent, and nothing to take
+    // back when the panel already failed the condition — `resolve` then
+    // never granted it and leaves this `None`.
+    let prelude_lost = match active.crit_multiplier_below_crit_chance {
+        Some((granted, below)) if effective_cc >= below => granted,
+        _ => 0.0,
+    };
+    let damage_flat = cd_abs
+        + buff_total(active, crate::model::BuffGrant::BaseCritDamage, &mut *buff_stacks, t)
+        + if undamaged { active.crit_damage_on_undamaged } else { 0.0 };
+    let cd_total = match active.critical_inputs {
+        Some(inputs) => inputs.damage(effective_cc, crit_damage_relative, damage_flat),
+        None => active.crit_multiplier - prelude_lost + active.unmodded_crit_damage * crit_damage_relative + damage_flat,
+    };
+    // Live BASE-DAMAGE bucket additions, evaluated per instance:
+    //  - arcane stacks (Merciless/Deadhead/Dexterity/Cascadia Flare)
+    //  - Overwhelming Attrition's earned stacks — VERBATIM (wiki
+    //    Laetum): "Damage bonus is ADDITIVE to base damage bonuses
+    //    such as Hornet Strike", the opposite of its tier sibling
+    //    Devouring Attrition, which the same page calls
+    //    multiplicative. Both therefore also scale ModifiedBase, so
+    //    status payloads follow, exactly like Hornet Strike.
+    // The stacks read here are the ones EARNED so far; the hit that
+    // grants a stack does not benefit from it (the bump happens
+    // after the status roll below).
+    // STATUS DAMAGE A LIVE BUFF IS ADDING, read before this hit bumps any —
+    // what the statuses this hit leaves burn at (Synergist Surety).
+    let status_damage_live = buff_total(active, crate::model::BuffGrant::StatusDamage, &mut *buff_stacks, t)
+        + match active.bespoke.as_deref().and_then(|b| b.dice_roll.as_ref()).map(|dr| (dr, bespoke.dice_face)) {
+            Some((dr, 3 | 6)) => dr.status_damage_bonus,
+            _ => 0.0,
+        };
+    let arcane_base_damage = live_base_damage_additions(params, active, arc, buff_stacks,
+        bd_reload_add + bd_eximus_add, t, tennokai_heavy);
+    // FEIGNED RETREAT / SWIFT CONCLUSION: a condition on the TARGET,
+    // evaluated per instance because the target's health is falling
+    // while the shot is being resolved.
+    //
+    // HEALTH, not the pools in front of it: a target still on its
+    // shields or overguard is not below half HEALTH, and reading the
+    // total would have turned this on at the start of every fight
+    // against an Eximus.
+    //
+    // WHERE IT LANDS IS THE WEAPON'S CO BRACKET, and the Kunai's page
+    // is what says so: "additive with Hornet Strike in basic Kunai
+    // form, and multiplicative in Incarnon form. It is also additive
+    // with Galvanized Strike in BOTH forms." Galvanized Strike IS the CO
+    // bonus — so the rule is not two rules, it is one: this bonus goes
+    // wherever CO goes. `gunco_bucket` routes it.
+    let half_hp = if active.base_damage_below_half_health != 0.0
+        && bodies[body_index].state.max_health > 0.0
+        && bodies[body_index].state.health < 0.5 * bodies[body_index].state.max_health
+    {
+        active.base_damage_below_half_health
+    } else {
+        0.0
+    };
+    let base_damage = active.base_damage_bonus;
+    let arc_ratio = (1.0 + base_damage + arcane_base_damage) / (1.0 + base_damage);
+    // GunCO family — ONE machinery (wiki CO catalog; user
+    // 2026-07-27): every source contributes rate × TARGET-COUNTER
+    // into the same bracket, is scaled by the original-base
+    // fraction (evolution flat damage excluded), and combines per
+    // the weapon's CoBehavior, direct hits only. Sources differ
+    // ONLY in their counter:
+    //   Condition Overload (Galvanized Strike + innate, one merged
+    //     rate since they share it) → distinct status TYPES;
+    //   Secondary Shiver → live Cold STACKS (Frozen counts as 10).
+    let co_mult = gunco_bucket(
+        params, active, &mut bodies[body_index].debuffs, &mut *gal, t, base_damage, arcane_base_damage, arc_ratio,
+        half_hp,
+        co_base,
+        crate::model::CoStage::Direct,
+        active.co_behavior,
+        None,
+    );
+    // The explosion's own, and only when it differs — an evolution
+    // that raises the radial's damage without raising its CO base
+    // (the Burston's +42) makes these two numbers diverge. Computed
+    // beside the direct hit's so both read the SAME counters at the
+    // same instant.
+    // ...off the ACTIVE form. `active`, not `params`: in a cycle the two
+    // differ for the whole base phase, and this line reading the outer
+    // params gave a base-form shot the Incarnon's explosion (M32).
+    let co_mult_radial = match &active.radial {
+        // AN EXPLOSION carries no half-health term either — a
+        // DIRECT-hit bonus, like the CO it rides beside.
+        Some(r) if r.takes_condition_overload => gunco_bucket(
+            params, active, &mut bodies[body_index].debuffs, &mut *gal, t, base_damage, arcane_base_damage, arc_ratio, 0.0,
+            r.co_base, crate::model::CoStage::Radial, active.co_behavior, None,
+        ),
+        // A DETONATED GLAIVE IS A HEAVY ATTACK and its swing is not: Killing
+        // Blow's term joins the explosion's bracket alone — *"increase the
+        // damage of their mid-air explosion, but will not affect the damage of
+        // the thrown weapon itself"* (wiki, Killing Blow).
+        Some(r) if r.blast_kind == crate::model::BlastKind::InFlight => Gunco {
+            bucket: (1.0 + base_damage + arcane_base_damage + heavy_attack_base_damage(active, true))
+                / (1.0 + base_damage),
+            ..Default::default()
+        },
+        _ => Gunco { bucket: arc_ratio, ..Default::default() },
+    };
+
+    // Part FIRST, crit roll second: weak-point crit chance (Pistol
+    // Acuity; Cascadia Accuracy under assumed-max) exists only on
+    // the pellet that actually lands on a weak point.
+    //
+    // The landing spot is rolled PER PELLET, not per trigger pull: aiming at the head does not put every
+    // pellet of a spread on it, so `headshot_pct` is a per-pellet
+    // aim weight. Consequences that follow from this and are
+    // deliberate: the Incarnon gauge charges per headshot PELLET
+    // (multishot fills it faster), on-headshot buffs trigger from
+    // any one pellet, and the reported headshot rate is
+    // pellets/pellets. Do NOT "fix" this into a per-pull roll.
+    // WHERE THIS PELLET LANDED. An aimed shot draws against the
+    // scenario's aim weights; an UNAIMED attack draws against its own
+    // flat chance, because `headshot_pct` describes the player and the
+    // player is not pointing this one. Same helper the field's ticks
+    // use, so the six strikes of one orb cannot answer differently.
+    //
+    // AN INSTANCE MULTISHOT ADDED takes its round's part rather than a draw of
+    // its own: the round is the only thing that flew (`resolve::Rounds`).
+    let (list, parts): (u8, &[BodyPart]) = match active.unaimed_headshot_chance {
+        Some(_) => (1, &params.body_parts),
+        // …AND WHILE THE BASE FORM CHARGES ITS GAUGE, the aim the scenario
+        // gives that phase: a player aiming for weak points to fill it.
+        None if params.cycle.is_some() && incarnon.in_base_form && !params.gauge_charging_body_parts.is_empty() => {
+            (2, &params.gauge_charging_body_parts)
+        }
+        None => (0, &params.body_parts),
+    };
+    // INSIDE A LOCK-ON'S REACH THE ROUND PICKS ITS OWN SPOT: `(miss chance,
+    // chance a head-aimed round keeps the head)` for this gap and the bodies
+    // the rifles can take (`model::LockOn`). `None` on every other weapon.
+    let lock = match active.lock_on.filter(|_| spatial.is_none()) {
+        Some(l) => {
+            let aim = params.aim_at.unwrap_or(params.target_at);
+            let n = crate::rules::chain::acquired(body_at, params.player_at, aim, l.acquire_deg, l.range_m).len();
+            l.at(params.gap(), u32::try_from(n).unwrap_or(u32::MAX))
+        }
+        None => None,
+    };
+    let cached_part = if follows && round_aim.list == list {
+        parts.get(round_aim.part)
+    } else {
+        None
+    };
+    let m3d_sweep = ranged_m3d_owned.as_ref().or(melee_3d).filter(|m| !m.is_projectile);
+    let spatial_part = spatial.map(|s| {
+        let head = !s.impact.radial
+            && !active.wave_ignore_headshot
+            && s.impact.part == 1
+            && s.beam.as_ref().is_none_or(|b| b.kind.is_none());
+        parts.iter().find(|p| p.is_head == head).unwrap_or(&parts[0])
+    }).or_else(|| m3d_sweep.map(|m| {
+        let head = m.hits.first().is_some_and(|h| h.part == 1) && !m.ignore_headshot_bonus;
+        parts.iter().find(|p| p.is_head == head).unwrap_or(&parts[0])
+    }));
+    let part = if let Some(p) = spatial_part { p } else { match cached_part {
+        Some(p) => p,
+        None => {
+            let p = match active.unaimed_headshot_chance {
+                Some(c) => unaimed_part(parts, c, &mut d.spine),
+                None => pick_part(parts, &mut d.spine),
+            };
+            // …A HEAD IT LOSES lands on the body part the player weighs most.
+            let p = match lock {
+                Some((_, keep)) if p.is_head && keep < 1.0 && d.aim.next_f64() >= keep => {
+                    let mut best_part = p;
+                    let mut has_non_head = false;
+                    for q in parts {
+                        if !q.is_head
+                            && (!has_non_head || !q.aim_weight.total_cmp(&best_part.aim_weight).is_lt())
+                        {
+                            best_part = q;
+                            has_non_head = true;
+                        }
+                    }
+                    best_part
+                }
+                _ => p,
+            };
+            round_aim.lock_miss = match lock {
+                Some((m, _)) => m > 0.0 && d.aim.next_f64() < m,
+                None => false,
+            };
+            round_aim.list = list;
+            let mut pos = 0usize;
+            for (idx, q) in parts.iter().enumerate() {
+                if std::ptr::eq(q, p) {
+                    pos = idx;
+                    break;
+                }
+            }
+            round_aim.part = pos;
+            p
+        }
+    }
+    };
+    let weakpoint_relative = if part.is_weak_point {
+        active.weakpoint_crit_chance_relative + params.arcane.weakpoint_crit_chance_relative
+    } else { 0.0 };
+    let per_status_cc = active
+        .bespoke
+        .as_deref()
+        .filter(|b| b.flat_crit_chance_per_status_type > 0.0)
+        .map_or(0.0, |b| b.flat_crit_chance_per_status_type * f64::from(bodies[body_index].debuffs.distinct_statuses() as u32));
+    let cc_pellet = effective_cc + active.unmodded_crit_chance * weakpoint_relative + per_status_cc;
+    // KING'S GAMBIT, the other half of the same bullet: "x0 Critical
+    // Chance on Bodyshots". MULTIPLICATIVE, and the card's own note is
+    // why it is applied here rather than folded into a bucket —
+    // "Bodyshot modifier is multiplicative with all sources of Critical
+    // Chance, effectively making non-headshot critical hits impossible".
+    // A bucket term could be cancelled by enough crit chance; a x0 here
+    // cannot, which is the whole perk.
+    let cc_pellet =
+        if part.is_head { cc_pellet } else { cc_pellet * active.bodyshot_crit_chance_multiplier };
+    // GOTVA PRIME: an armed pellet's crit chance is SET, replacing the
+    // modded value and the weak-point bonus alike — "Set Critical
+    // Chance ignores all other modifiers, whether from mods or Warframe
+    // abilities". The tier UPGRADE still runs on the result, which is
+    // how Vigilante reaches a Tier-4 hit off it, so the lock binds the
+    // chance and not the ceiling.
+    let super_crit_fired = params.super_crit_on_status.is_some() && *super_crit_armed;
+    let cc_pellet = match params.super_crit_on_status {
+        Some(sc) if *super_crit_armed => {
+            *super_crit_armed = false;
+            sc.crit_chance
+        }
+        _ => cc_pellet,
+    };
+    let tier =
+        upgrade_crit_tier(roll_crit_tier(cc_pellet, &mut d.spine), active.crit_tier_upgrade_chance, &mut d.spine);
+    // Headshot bonuses form an additive bracket that MULTIPLIES
+    // the base multiplier (Enemy_Body_Parts, verbatim template:
+    // 3 × (1 + Deadhead 30% + Target Acquired 75%) = 6.15x). A 1x
+    // head still benefits (1 × 1.3). Acuity's Weak Point Damage is
+    // ADDED to the part multiplier first (at 1.5× the listed value
+    // on true weak points — wiki Pistol_Acuity: 3 + 3.5×1.5 =
+    // 8.25x) and the bracket multiplies the sum. Rides the part
+    // context into DoT snapshots.
+    // The additive bracket, and the ONE weapon whose innate share is
+    // not in it: "Cernos Prime's headshot bonus is unique and stacks
+    // MULTIPLICATIVELY with Primary Deadhead's headshot bonus" — a
+    // per-weapon anomaly carried on the weapon. On a 3x head with
+    // Deadhead that is 3 x 1.3 x 1.5 = 5.85x against 5.4x additive.
+    // LINGERING JUDGEMENT and SEQUENTIAL SKULLBUSTER are ADDITIVE:
+    // "Headshot damage bonus stacks additively with Primary Deadhead's
+    // headshot damage bonus", so they sum with the arcane's before the
+    // bracket is spent — which is why a Deadhead build gets much less
+    // than +50% out of one. They sit with the ARCANE's term because
+    // that is the group the card names; no weapon carries both a
+    // multiplicative innate and one of these.
+    let streak_bonus = match params.headshot_streak {
+        Some(s) if t < windows.streak => s.value,
+        _ => 0.0,
+    } + buff_total(active, crate::model::BuffGrant::HeadshotDamage, &mut *buff_stacks, t);
+    // WHAT A HEAD WOULD BE WORTH, computed whether or not THIS pellet
+    // found one: a RICOCHET rolls its own head, on another body, later
+    // in the same shot, and it is worth exactly what a head is worth
+    // here. Split out rather than duplicated so the two can never say
+    // different things.
+    let (hb_head, hi_head) = if active.headshot_bonus_multiplicative {
+        (params.arcane.headshot_multiplier_bonus + streak_bonus, active.headshot_damage_bonus)
+    } else {
+        (
+            params.arcane.headshot_multiplier_bonus + streak_bonus + active.headshot_damage_bonus,
+            0.0,
+        )
+    };
+    let (head_bonus, head_innate) =
+        if part.is_head { (hb_head, hi_head) } else { (0.0, 0.0) };
+    // …and the same arithmetic `part_factor` does below, for a head on
+    // SOME OTHER body — whose own parts decide the multiplier, because a
+    // formation may hold more than one kind of enemy.
+    // PER PELLET, because each pellet is its own projectile with its own
+    // flight. Filled on the first attack part that needs it and read by
+    // the second, so the collision and the explosion are one flight.
+    let mut ric_path: Option<Vec<(usize, bool)>> = None;
+    let ric_head_brackets = (1.0 + hb_head, 1.0 + hi_head);
+    let head_mult = active.headshot_multiplier.unwrap_or(part.multiplier);
+    // WEAK POINT DAMAGE IS ADDED AT A RATE THE TWO FLAGS DECIDE, verbatim from
+    // the wiki (Enemy Body Parts): a weak point that is ALSO a head takes it at
+    // 1.5x, one that is not takes it at 1.0x, and a part that is no weak point
+    // takes none of it however big its own multiplier.
+    //
+    //   (3 + 1.5 * (3.5 + 0.75)) = 9.375x   head weak point
+    //   (3 + 1.0 * (3.5 + 0.75)) = 7.25x    weak point, not a head
+    let no_headshot_bonus = m3d_sweep.is_some_and(|m| m.ignore_headshot_bonus)
+        || (spatial.is_some() && active.wave_ignore_headshot);
+    let wp_rate = weak_point_damage_rate(part);
+    let wp_mult = if no_headshot_bonus {
+        1.0
+    } else if part.is_head {
+        active.head_value(part.multiplier, wp_rate)
+    } else {
+        part.multiplier + wp_rate * active.weakpoint_damage
+    };
+    let part_factor = if no_headshot_bonus {
+        1.0
+    } else {
+        wp_mult * (1.0 + head_bonus) * (1.0 + head_innate)
+    };
+    // …AND WHAT AN ELECTRICITY OR GAS TICK IS WORTH WHERE IT LANDS: the
+    // same brackets over a 1x base, acuity left out (`lands_on_a_part`).
+    let head_landing = (1.0 + hb_head) * (1.0 + hi_head);
+    let landing = if no_headshot_bonus { 1.0 } else { (1.0 + head_bonus) * (1.0 + head_innate) };
+    // Wiki Critical_Hit §Critical Headshots: a crit on an eligible
+    // >1x location doubles cd inside the tier formula (a cd_total
+    // that INCLUDES Cold's flat bonus — freeze.yaml notes).
+    let cd = if !no_headshot_bonus && part.crit_bonus && head_mult > 1.0 && part.multiplier > 1.0 {
+        2.0 * cd_total
+    } else {
+        cd_total
+    };
+    let crit_multiplier = crate::rules::critical::factor(tier, cd as f32) as f64;
+
+    // Faction bonus (System A) is a total-damage multiplier applied
+    // once per instance; DoT/status ticks apply it a SECOND time
+    // (fm² below) — the wiki "double dip".
+    // Secondary Surge (assumed-max): a FINAL multiplier on the shot,
+    // multiplicative with Hornet Strike (wiki notes). Secondary
+    // Fortifier is NOT here: it is a fact about the body at the moment
+    // the damage lands, so `apply` decides it (M120).
+    // Primary Compression's `multiplies` row rides the same slot, and
+    // it is `active`'s rather than `params`' — the form being fired owns
+    // it, because one arcane is worth +240% in the Torid's base form
+    // and nothing in its Incarnon.
+    // Primary Compression's `multiplies` row is NOT here: an adding CO's
+    // recalculation omits it, so it joins `beside_adding_co` below.
+    // …AND MELEE CAREEN, on the aimed body's own Cold. A body the hit
+    // spreads to reads its own (`spread_hit`), so it is divided back out of
+    // what the spread carries.
+    let careen = careen_factor(params, &mut bodies[body_index].debuffs, t);
+    let arc_final = params.arcane.final_multiplier * careen;
+
+    // ---- ATTACK PARTS (MECHANICS §7) -------------------------
+    // A projectile carries TWO instances where the weapon declares a
+    // radial, resolved SEPARATELY because they ARE separate damage —
+    // wiki (Laetum): "Initial hit and explosion apply status
+    // separately". The per-stage bindings SHADOW the direct-hit names,
+    // so the proc block below serves whichever is in flight. The radial
+    // fires ONCE PER PULL where the weapon says so, from the ACTIVE
+    // form (M32).
+    // ---- WHERE THIS PELLET WENT (MECHANICS §11) --------------
+    // Spread samples retain both angle and direction, including vertical scatter.
+    let range = params.range_to_centre();
+    let gap_m = spatial.map_or_else(
+        || {
+            params.scene_3d.as_ref().filter(|_| active.uses_melee_volume())
+                .map_or_else(|| params.gap(), |s| s.aimed_melee_gap())
+        },
+        |s| s.impact.travel,
+    );
+    // HOW FAR THE TARGET ALREADY IS FROM THE AIM LINE, before a degree
+    // of spread is added. Zero whenever the weapon points at it, which
+    // is every fight this engine ran before aim became a place you
+    // choose — and zero is what makes the whole clause below collapse
+    // to what it was.
+    let off_axis = aim_off_axis;
+    if ranged_sampled_dev_phi.is_none() && !follows && pellet_idx > 0 { round_aim.round += 1; }
+    // THE DEVIATION AND ITS DIRECTION ARE KEPT, not collapsed into
+    // one scalar. How far the pellet passed the aimed body is the only
+    // thing ONE body can be asked; a crowd asks WHERE, so both survive
+    // to build the epicentre below.
+    let (dev, phi) = if let Some(sampled) = ranged_sampled_dev_phi {
+        sampled
+    } else if spatial.is_some() { (0., 0.) } else { match spread {
+        Some(s) if follows && !s.is_pinpoint() && range > 0.0 => (round_aim.dev, round_aim.phi),
+        Some(s) if s.sampling.is_some() && !s.is_pinpoint() && range > 0.0 => s.sample(
+            d.aim.next_f64(), d.blast_dir.next_f64(), d.aim.next_f64(),
+            round_aim.round, active.base_multishot.max(1.0) as u32,
+        ),
+        Some(s) if !s.is_pinpoint() && range > 0.0 => {
+            let dev = s.draw(d.aim.next_f64());
+            // WHICH WAY IT WENT, drawn whenever the weapon points away
+            // from the body OR there is a crowd.
+            // Against one body only the magnitude decides anything;
+            // with a crowd the side decides who is in the blast. Off
+            // `blast_dir`, a stream of its own, so adding the draw
+            // shifts no other roll — see `rules::rng::Draws`. No board ruler
+            // sets an aim point, so nothing that was drawn from `aim`
+            // before is drawn from it now either.
+            let phi = if off_axis > 0.0 || !params.others.is_empty() {
+                d.blast_dir.next_f64()
+            } else {
+                0.0
+            };
+            (dev, phi)
+        }
+        // A PINPOINT WEAPON POINTED ELSEWHERE still misses: no spread
+        // does not mean no aim.
+        _ => (0.0, 0.0),
+    }
+    };
+    (round_aim.dev, round_aim.phi) = (dev, phi);
+    let off_axis_miss = if off_axis > 0.0 {
+        let aim = params.aim_point();
+        Some(crate::rules::space::detonation_of_miss(
+            crate::rules::space::muzzle(params.player_at, aim),
+            aim,
+            params.target_at,
+            dev,
+            phi,
+        ))
+    } else {
+        None
+    };
+    // On-axis R*sin(deviation) is the exact same 3D ray distance, without a basis.
+    let aim_offset = match off_axis_miss {
+        Some(projected) => projected.distance_to(params.target_at),
+        None => crate::rules::space::miss_distance(range, dev),
+    };
+    // …AND A BODY IS A CIRCLE OF ONE RADIUS: hitting the circle is a
+    // hit, so this is ray-versus-circle and nothing more
+    // (`rules::space::miss_distance`). It asks only whether the pellet reached
+    // the target; where on it a landed pellet went is `headshot_pct`'s
+    // question, already pinned per pellet, and folding a silhouette's
+    // height in here would ask that twice. `rules::space::BODY_RADIUS_M` is
+    // the model's one free parameter.
+    //
+    // AT CONTACT THIS IS ALWAYS TRUE at any cone width, because the
+    // muzzle is then one radius from the target's centre — a property
+    // of the geometry rather than a special case in it.
+    // …AND IT HAS TO REACH. A weapon's RANGE is a wall, not a ramp:
+    // past it the shot does not exist and a target beyond takes
+    // literally zero. The Phantasma's page lists *"Limited range of 20
+    // meters"* and *"No Damage Falloff"* in one breath, which are two
+    // separate facts.
+    //
+    // MEASURED TO THE SURFACE, like every distance a reader is shown:
+    // `gap` is what the shot flies and what the arena prints, so "20 m"
+    // is the number on the scene. `INFINITY` where none is declared.
+    let contact = active.target_preference.is_some() && m3d_sweep.is_none();
+    let effective_range_m = active
+        .ballistics
+        .filter(|b| {
+            active.orb.is_none()
+                && b.explode_on_expiry
+                && !b.explode_on_impact
+                && b.max_life_seconds > 0.0
+                && !active.range_m.is_finite()
+        })
+        .and_then(|b| active.projectile_speed_mps.map(|v| v * f64::from(b.max_life_seconds)))
+        .unwrap_or(active.range_m);
+    let in_range = m3d_sweep.is_some() || contact || gap_m <= effective_range_m;
+    let pellet_lands = if let Some(m) = m3d_sweep {
+        !m.hits.is_empty()
+    } else {
+        spatial.is_some() || contact || (aim_offset <= crate::rules::space::BODY_RADIUS_M && in_range && !round_aim.lock_miss)
+    };
+    // WHERE THE ROUND WENT OFF — ONE EPICENTRE FOR THE WHOLE
+    // EXPLOSION.
+    //
+    // NOT TWO. With the aimed body reading its falloff from the miss
+    // distance and every OTHER body reading its distance from the aimed
+    // body's SURFACE, a shot nine metres wide drops the aimed body's
+    // damage by 61% and leaves the body two metres behind it taking a
+    // direct hit's blast. Measured on the
+    // wire before this landed: 7115 with the shot on target, 7120 with
+    // it nine metres off.
+    //
+    // Hits use the model's facing surface; misses use the 3D ray's closest point.
+    let det = if let Some(s) = spatial {
+        crate::rules::space::Detonation {at: crate::rules::space::Vec2::new(s.impact.point.0[0], s.impact.point.0[2]), height_m:s.impact.point.0[1].abs()}
+    } else if let Some(h0) = m3d_sweep.and_then(|m| m.hits.first()) {
+        crate::rules::space::Detonation {
+            at: crate::rules::space::Vec2::new(h0.point.0[0], h0.point.0[2]),
+            height_m: h0.point.0[1].abs(),
+        }
+    } else if pellet_lands {
+        crate::rules::space::Detonation {
+            at: crate::rules::space::detonation_point(params.target_at, params.player_at),
+            height_m: 0.0,
+        }
+    } else {
+        match off_axis_miss {
+            Some(miss) => miss,
+            None => {
+                let aim = params.aim_point();
+                crate::rules::space::detonation_of_miss(
+                    crate::rules::space::muzzle(params.player_at, aim),
+                    aim,
+                    params.target_at,
+                    dev,
+                    phi,
+                )
+            }
+        }
+    };
+    if pellet_lands {
+        *landed_this_shot = true;
+    }
+    // A PELLET THAT WENT NOWHERE IS STILL SOMETHING THAT HAPPENED.
+    //
+    // Three exits below produce no damage at all — outside the cone,
+    // out of the weapon's range, an explosion that reached nobody — and
+    // until this landed they produced no ROW either, so "why did a
+    // three-pellet shot pop two numbers" had no answer anywhere in the
+    // ledger. It is not a per-pellet row: on every official ruler the
+    // target is at contact and this never fires at all.
+    //
+    // THE ARRIVAL ITSELF IS NOT A ROW. It was, for an afternoon, with
+    // the flight on it — how far the round went, what was left of the
+    // reach and of the punch-through budget. Against a target at
+    // contact that is one row per pellet saying "it arrived, 0.00 m",
+    // which is half the stream to say nothing, and the owner took it
+    // back out the same day. What it was going to answer —
+    // which numbers are one arrival — is still answerable from the shot
+    // they share; what is genuinely lost is the flight, and no scenario
+    // this app ships makes that a number worth a row.
+    if rec.is_on() && m3d_sweep.is_none() {
+        if !in_range {
+            // OUT OF RANGE IS NOT A MISS in the aiming sense — the
+            // round never arrived, so its explosion does not go off
+            // either. Both facts are the same sentence to a reader.
+            rec.push(t, Some(body_index as u16), crate::record::Kind::Miss {
+                reason: "out of the weapon's range",
+            });
+        } else if !pellet_lands {
+            rec.push(t, Some(body_index as u16), crate::record::Kind::Miss {
+                reason: "outside the cone",
+            });
+        }
+    }
+    // M127: contact feeds an entity; only that entity deals damage.
+    if active.blob.is_some() {
+        if pellet_lands {
+            *live.blob_contact = Some((round_aim.part, part.is_head, part.is_weak_point,
+                part.is_head && part.crit_bonus && part.multiplier > 1.0));
+            r.pellets += 1;
+        }
+        return;
+    }
+    // A THROWN GLAIVE'S BOUNCES — docs/MELEE.md §10. Decided once for the
+    // pellet, before anything goes off, because the detonation reads where the
+    // glaive stopped and the bounce explosions read where it turned.
+    //
+    // A BOUNCE IS A BODY IT CANNOT PASS: the first one stops it on the line and
+    // is its first bounce, then it reflects (`bounce_path`) off one body after
+    // another until its count is spent. A glaive that passes every body bounces
+    // off nothing, since this arena has no walls. One that is detonated is called
+    // home at its first, so it makes no more.
+    let mut glaive_stop_along: Option<f64> = None;
+    let mut bounce_blasts: Vec<crate::rules::space::Vec2> = Vec::new();
+    if let Some(tb) = active.thrown_bounce {
+        if pellet_lands && pellet_idx == 0 {
+            if let Some(m) = m3d_sweep {
+                if !m.glaive_pierced && !m.hits.is_empty() {
+                    if tb.explosion_chance > 0.0 {
+                        for h in &m.hits {
+                            if d.spine.chance(tb.explosion_chance) {
+                                bounce_blasts.push(crate::rules::space::Vec2::new(h.point.0[0], h.point.0[2]));
+                            }
+                        }
+                    }
+                    let rp: Vec<(usize, bool)> = m.hits.iter().skip(1).map(|h| (h.body, h.part == 1)).collect();
+                    ric_path = Some(rp);
+                }
+            } else {
+                let aim = params.aim_point();
+                let muzzle = crate::rules::space::muzzle(params.player_at, aim);
+                let walk = crate::rules::space::traverse(
+                    muzzle,
+                    crate::rules::space::Vec2::new(aim.x - muzzle.x, aim.y - muzzle.y),
+                    body_at,
+                    params.pierce_with(pierce_live_m),
+                    params.projectile_width_m,
+                );
+                if let Some(stop) = walk.stopped_in {
+                    let (dx, dy) = (aim.x - muzzle.x, aim.y - muzzle.y);
+                    let len = crate::rules::math::Portable::hypot_portable(dx, dy).max(1e-12);
+                    let b = body_at[stop];
+                    glaive_stop_along = Some(
+                        ((b.x - muzzle.x) * dx + (b.y - muzzle.y) * dy) / len - crate::rules::space::BODY_RADIUS_M,
+                    );
+                    let hops = if detonates || recalls || tb.bounces <= 1 {
+                        Vec::new()
+                    } else {
+                        crate::rules::space::bounce_path(
+                            params.player_at,
+                            body_at,
+                            stop,
+                            tb.bounces - 1,
+                            // WHERE ON THE BODY IT LANDED — `bounce_path`'s one assumption.
+                            d.spine.next_f64() * 2.0 - 1.0,
+                        )
+                    };
+                    if tb.explosion_chance > 0.0 {
+                        if d.spine.chance(tb.explosion_chance) {
+                            bounce_blasts.push(body_at[stop]);
+                        }
+                        for &body in &hops {
+                            if d.spine.chance(tb.explosion_chance) {
+                                bounce_blasts.push(body_at[body]);
+                            }
+                        }
+                    }
+                    let mut rp = Vec::with_capacity(hops.len());
+                    for b in hops {
+                        rp.push((b, false));
+                    }
+                    ric_path = Some(rp);
+                }
+            }
+        }
+    }
+    // A TERMINAL BLAST GOES OFF WHERE THE ROUND DISSIPATES, not on the
+    // first body it touched — see `data::weapons::BlastKind` and
+    // MEASUREMENTS M53. The budget buys MATERIAL,
+    // so the round crosses bodies until it cannot get out of one and
+    // detonates there; what is left over when it clears them all is
+    // spent as flight, since this arena has no wall to stop it.
+    // With no punch through nothing moves.
+    //
+    // Only on a pellet that LANDS. One that missed never touched
+    // anything to punch through, so where it ends up is the ordinary
+    // miss geometry's question and is left to it.
+    // A SLAM GOES OFF AT THE WIELDER'S OWN FEET, whatever the swing
+    // touched — which is what makes it the one melee attack with no
+    // reach problem: nothing has to be hit for it to detonate, and the
+    // 2.5 m a hammer swings has nothing to do with the 10 m the floor
+    // does. It is checked FIRST because it does not care whether the
+    // pellet landed.
+    let player_slam_at = melee_3d.map_or(params.player_at, |m| {
+        crate::rules::space::Vec2::new(m.player_pos.0[0], m.player_pos.0[2])
+    });
+    let swing_slam = swing.as_ref().is_some_and(|h| h.slam_multiplier.is_some()) && active.slam.is_some();
+    let det = match active.radial {
+        Some(r) if r.blast_kind == crate::model::BlastKind::Slam => {
+            crate::rules::space::Detonation { at: player_slam_at, height_m: 0.0 }
+        }
+        _ if swing_slam => {
+            crate::rules::space::Detonation { at: player_slam_at, height_m: 0.0 }
+        }
+        Some(r) if (pellet_lands || m3d_sweep.is_some_and(|m| m.glaive_blast.is_some())) && r.blast_kind == crate::model::BlastKind::InFlight => {
+            if let Some(gb) = m3d_sweep.and_then(|m| m.glaive_blast) {
+                crate::rules::space::Detonation {
+                    at: crate::rules::space::Vec2::new(gb.0[0], gb.0[2]),
+                    height_m: gb.0[1].abs(),
+                }
+            } else {
+                let aim = params.aim_point();
+                let stop_cap = match glaive_stop_along {
+                    Some(s) => s.min(active.range_m),
+                    None => active.range_m,
+                };
+                crate::rules::space::Detonation {
+                    at: crate::rules::space::best_detonation(
+                        det.at,
+                        crate::rules::space::muzzle(params.player_at, aim),
+                        aim,
+                        body_at,
+                        r.radius_m,
+                        // NO FURTHER THAN THE BODY IT COULD NOT PASS.
+                        stop_cap,
+                    ),
+                    height_m: det.height_m,
+                }
+            }
+        }
+        Some(r) if pellet_lands && r.blast_kind == crate::model::BlastKind::Terminal => {
+            let aim = params.aim_point();
+            crate::rules::space::Detonation {
+                at: crate::rules::space::dissipation_point(
+                    det.at,
+                    crate::rules::space::muzzle(params.player_at, aim),
+                    aim,
+                    body_at,
+                    // …WITH WHAT A LIVE GRANT ADDS, the line `land_the_shot`
+                    // walked for this shot's `struck`.
+                    params.pierce_with(pierce_live_m),
+                    params.projectile_width_m,
+                ),
+                height_m: det.height_m,
+            }
+        }
+        _ => det,
+    };
+    // A COMBO SWING THAT ENDS ON A SLAM fires the weapon's own, and
+    // it REPLACES the attack's radial rather than joining it: a light
+    // melee attack has no explosion of its own, so there is never a
+    // second one to conflict with, and one radial stage per shot is
+    // what the loop is built around.
+    let swing_slam_mult = match swing.as_ref() {
+        Some(h) => h.slam_multiplier,
+        None => None,
+    };
+    let attack_radial = match (swing_slam_mult, active.slam) {
+        (Some(k), Some(slam)) => Some(crate::build::loadout::ResolvedRadial {
+            damage: slam.damage.scale(k),
+            modified_base: slam.modified_base * k,
+            ..slam
+        }),
+        // …AND THE EXPLOSION CARRIES A COMPANION'S PILE as the hit does.
+        _ => match active.radial {
+            Some(r) => Some(active.piled_radial(r, &windows.element_pile, t)),
+            None => None,
+        },
+    };
+    let expiry_only_fuse_m = active
+        .ballistics
+        .filter(|b| active.orb.is_none() && b.explode_on_expiry && !b.explode_on_impact && b.max_life_seconds > 0.0)
+        .and_then(|b| active.projectile_speed_mps.map(|v| v * f64::from(b.max_life_seconds)));
+    let det = match (expiry_only_fuse_m, spatial) {
+        (Some(fuse_m), None) if !pellet_lands => {
+            let aim = params.aim_point();
+            let muz = crate::rules::space::muzzle(params.player_at, aim);
+            crate::rules::space::Detonation {
+                at: muz.toward(aim, fuse_m),
+                height_m: 0.0,
+            }
+        }
+        _ => det,
+    };
+    let under_arming = active.ballistics.is_some_and(|b| {
+        b.arming_distance_m > 0.0 && spatial.map_or_else(
+            || params.range_to(det.at) < f64::from(b.arming_distance_m),
+            |s| s.impact.travel < f64::from(b.arming_distance_m),
+        )
+    });
+    let early_impact_dud = expiry_only_fuse_m.is_some_and(|fuse_m| {
+        spatial.map_or(pellet_lands && params.gap() < fuse_m, |s| s.impact.travel + 1e-6 < fuse_m)
+    });
+    let radial_stage = match attack_radial {
+        _ if skip_radial || under_arming || early_impact_dud => None,
+        Some(r) if pellet_lands && !r.on_direct_hit && spatial.is_none_or(|s| !s.splash) => None,
+        Some(r) if !r.takes_multishot && multishot_copy => None,
+        // A THROW NOBODY DETONATES explodes not at all.
+        Some(r) if r.blast_kind == crate::model::BlastKind::InFlight && !detonates => None,
+        other => other,
+    };
+    // …AND THE SWING SCALES THE EXPLOSION, which on a SLAM is the whole
+    // attack. A heavy slam is `3x base` delivered as a radial and it
+    // takes the combo multiplier like any other heavy attack, so a
+    // swing multiplier that reached only the direct stage would leave
+    // the one melee mode that is entirely radial reading its unswung
+    // base — 630 at every combo tier.
+    //
+    // A STANCE SLAM CARRIES ITS OWN MULTIPLIER, already in `attack_radial`,
+    // so the swing's — zero on a slam-only row — is not it. What it takes
+    // is what every slam takes: the counter a heavy spends, and Seismic
+    // Wave, which "also increase[s] the damage dealt by slam attacks
+    // performed via Stance Combos" (W`Seismic_Wave`).
+    let stance_slam = !tennokai_heavy
+        && active.slam.is_some()
+        && swing_slam_mult.is_some();
+    let radial_mult = if stance_slam {
+        (if active.spends_combo { combo_multiplier } else { 1.0 }) * (1.0 + active.slam_damage)
+    } else if matches!(radial_stage, Some(r) if r.blast_kind == crate::model::BlastKind::InFlight) {
+        // THE DETONATION TAKES THE COUNTER AND THE THROW DOES NOT — *"Only
+        // explosive damage will use the Combo Multiplier"* (wiki, Melee, 26.0.7).
+        swing_mult * combo_multiplier
+    } else {
+        swing_mult
+    };
+    let mut radial_stage = match radial_stage {
+        Some(r) if (radial_mult - 1.0).abs() > 1e-12 => Some(crate::build::loadout::ResolvedRadial {
+            damage: r.damage.scale(radial_mult),
+            modified_base: r.modified_base * radial_mult,
+            ..r
+        }),
+        other => other,
+    };
+    if let (Some(r), Some(b)) = (radial_stage.as_mut(), active.bespoke.as_deref()) {
+        if b.clip_explosion_bonus_per_round > 0.0 && bespoke.clip_rounds_consumed > 0.0 {
+            let clip_mult = 1.0 + b.clip_explosion_bonus_per_round * bespoke.clip_rounds_consumed;
+            r.damage = r.damage.scale(clip_mult);
+            r.modified_base *= clip_mult;
+        }
+        if let Some(sc) = b.slam_capacitor.filter(|_| bespoke.slam_capacitor_stacks > 0 && r.blast_kind == crate::model::BlastKind::Slam) {
+            let n = f64::from(std::mem::take(&mut bespoke.slam_capacitor_stacks));
+            let slam_mult = 1.0 + sc.damage_bonus_per_stack * n;
+            r.damage = r.damage.scale(slam_mult);
+            r.modified_base *= slam_mult;
+            r.radius_m += sc.radius_per_stack_m * n;
+        }
+    }
+    // THE STAGES OF ONE PELLET, in the order they go off: the bullet,
+    // the explosion, and then each bomblet the explosion threw — a
+    // contact hit and an explosion of its own, `count` times over.
+    //
+    // NO BOMBLETS WITHOUT THE EXPLOSION THAT THREW THEM: they are what
+    // a detonation releases, so a pellet that never detonated releases
+    // none. `takes_multishot` is false on both halves, so the same
+    // clause that keeps a once-per-shot explosion off pellets 1.. keeps
+    // the bomblets off them (`ClusterSpec`: the count is the bomb's).
+    //
+    // COUNTED, NOT COLLECTED. This is the engine's hottest loop and a
+    // `Vec` of stages is an allocation every pellet fires — the list is
+    // `[direct, radial, (contact, blast) x count]`, which an index
+    // answers for free.
+    // Cluster submunitions: each detonating parent
+    // spawns min(NumClusterProjectiles, 20) children without re-querying multishot.
+    let cluster = if radial_stage.is_some() {
+        active.cluster
+    } else {
+        None
+    };
+    let bomblets = match cluster {
+        Some(c) => c.count.round().clamp(0.0, 20.0) as usize,
+        None => 0,
+    };
+    // …AND THEN THE SHOCKWAVE, the slam again at each point down the ground:
+    // a heavy slam's own, or the closing slam of a combo that sends one. Each
+    // is a whole slam instance — crit, status, falloff, on-hit — in a sphere
+    // the wave's width across.
+    let shockwave = match active.shockwave {
+        Some(sw)
+            if pellet_idx == 0
+                && radial_stage.is_some()
+                && match swing.as_ref() {
+                    Some(h) if h.slam_multiplier.is_some() => h.sends_shockwave,
+                    _ => matches!(active.radial, Some(r) if r.blast_kind == crate::model::BlastKind::Slam),
+                } =>
+        {
+            Some(sw)
+        }
+        _ => None,
+    };
+    let shock_radial = match (shockwave, radial_stage) {
+        (Some(sw), Some(r)) => Some(crate::build::loadout::ResolvedRadial {
+            radius_m: sw.width_m / 2.0,
+            ..r
+        }),
+        _ => None,
+    };
+    let first_shock = 1 + usize::from(radial_stage.is_some()) + 2 * bomblets;
+    let first_bounce = first_shock + match shockwave {
+        Some(sw) => (sw.lines * sw.explosions) as usize,
+        None => 0,
+    };
+    let n_stages = first_bounce + bounce_blasts.len();
+    // MELEE DUPLICATE: every stage has a REPLAY slot after it, which runs only
+    // when the stage armed it — a base (yellow) crit that did not kill, won
+    // on the card's chance. The replay is the same instance with its crit and
+    // status rolled anew (wiki, Extra Hit) and arms nothing itself.
+    let mut replay_armed = false;
+    for slot in 0..2 * n_stages {
+        let stage = slot / 2;
+        let replay = slot % 2 == 1;
+        if replay && !std::mem::take(&mut replay_armed) {
+            continue;
+        }
+        let rad = match stage {
+            // FIRST, because without a detonation the first bounce is stage 1.
+            s if s >= first_bounce => match active.thrown_bounce {
+                Some(tb) => Some(tb.explosion),
+                None => None,
+            },
+            0 => None,
+            1 => radial_stage,
+            s if s >= first_shock => shock_radial,
+            s => match cluster {
+                Some(c) => Some(if s % 2 == 0 { c.contact } else { c.blast }),
+                None => None,
+            },
+        };
+        let det = if stage >= first_bounce {
+            crate::rules::space::Detonation {
+                at: bounce_blasts[stage - first_bounce],
+                height_m: 0.0,
+            }
+        } else if stage >= first_shock {
+            match shockwave {
+                Some(sw) => crate::rules::space::Detonation {
+                    at: sw
+                        .epicentres(player_slam_at, params.aim_point())
+                        .nth(stage - first_shock)
+                        .unwrap_or(det.at),
+                    height_m: det.height_m,
+                },
+                None => det,
+            }
+        } else {
+            det
+        };
+        let direct = rad.is_none();
+        if radial_only && direct { continue; }
+        if spatial.is_some_and(|s| s.impact.radial == direct) { continue; }
+        let body_index = if direct || melee_3d.is_none() { body_index } else { 0 };
+        let params = if direct || melee_3d.is_none() { params } else { arena };
+        // EVERY INSTANCE RE-READS THE TARGET — not every shot, and not
+        // even every pellet.
+        //
+        // A pellet that carries an explosion is TWO instances, and the
+        // explosion settles against the state its own collision left
+        // one instant earlier: a weapon forcing a Viral proc on both
+        // halves pops `200 / 1,200 / 450 / 1,500`, which is the ladder
+        // read at 0 / 1 / 2 / 3 stacks. Reading it once per pellet gave
+        // `200 / 600 / 450 / 1,350` — each explosion sharing its
+        // collision's snapshot, a step behind all fight. It is a few
+        // per cent on a status build, always in the direction of "this
+        // build is good", and invisible in every mean this engine
+        // reports; the combat record is what made it visible, because
+        // the row states the stacks it read.
+        // `a_volley_settles_pellet_by_pellet_and_each_instance_re_reads_the_target`
+        // is the golden test.
+        rec.begin_instance();
+        let mit = bodies[body_index].debuffs.amps(
+            t,
+            status_damage,
+            active.armor_strip_per_puncture,
+            params.squad.enemy_armor_multiplier,
+        );
+        // …AND WHAT THE SHOOTER HAD UP, for THIS instance. The same
+        // rule as the line above, on the other side of the fight: a
+        // volley changes the SHOOTER's state too — Secondary Enervate
+        // stacks on a headshot, so pellet 1's hit is what pellet 2
+        // reads — and it was sampled once at the shot and stamped on
+        // every row of it.
+        //
+        // That made the panel say something its own numbers denied: two
+        // rows one pellet apart showed the same buffs and the same
+        // stacks on the target, and one carried a Condition Overload
+        // bracket the other did not, because the factor was current and
+        // the column was not. A state column that does not match the
+        // number beside it is worse than no column.
+        let sniper_resets = active
+            .bespoke
+            .as_deref()
+            .and_then(|b| b.scoped_combo)
+            .is_some_and(|c| c.resets_completely);
+        if rec.wants(t) {
+            let stacks = sample_stacks(
+                params, rec_roster, t, &mut *arc, &mut *gal, &mut *buff_stacks,
+                &windows.crit_on_headshot_stacks, windows.crit_on_headshot, windows.weakpoint_buff,
+                windows.fire_rate_after_reload,
+                windows.base_damage_after_reload, windows.base_damage_eximus,
+                windows.streak, tendril.count, crit_per_hit.stacks, bar,
+                combo_at_with_reset(combo_spec, params.combo_held, sniper_resets, sniper_combo.count, sniper_combo.last_hit, t)
+                    + u32::from(direct && pellet_lands && active.sniper_combo.is_some() && params.combo_builds),
+                melee_combo,
+                incarnon.incarnon_until,
+        *influence_until,
+            );
+            rec.set_stacks(stacks);
+        }
+        // A MISSED PELLET DEALS NOTHING AND DOES NOTHING. Skipping the
+        // stage rather than zeroing its damage is the whole point: the
+        // status draw, the gauge charge, the on-hit buffs and the combo
+        // count all live inside it, and a hit that dealt zero is not
+        // what a miss is.
+        //
+        // A BEAM THAT STRUCK NOBODY THEREFORE DEALS NOTHING, which is
+        // the owner's own rule read straight: *"if it
+        // hits, it hits; if it does not, it is zero"*. What it does NOT
+        // do yet is leave its damage sphere on the floor where it
+        // landed — see docs/UNMODELLED.md. Trying it by keeping the
+        // instance alive and zeroing the damage made a MISS proc
+        // status, charge the gauge and feed the on-kill buffs, which is
+        // what the paragraph above exists to prevent.
+        if direct && !pellet_lands {
+            continue;
+        }
+        // OUT OF RANGE IS NOT A MISS — the round never got here at all,
+        // so the explosion does not go off either. A missed grenade
+        // lands beside the target and still detonates (the clause
+        // below); one fired past the weapon's reach does not arrive.
+        //
+        // A projectile that FALLS SHORT would really detonate at the
+        // end of its flight, which is a different model and is not
+        // invented here: no weapon in the roster declares both a
+        // `range_m` and a `radial:`, so this is the honest answer
+        // rather than the convenient one.
+        if !in_range && expiry_only_fuse_m.is_none() {
+            continue;
+        }
+        // …AND THE EXPLOSION STILL GOES OFF. A missed grenade lands
+        // beside the target rather than vanishing, so the radial is
+        // resolved from where the pellet actually crossed — which is
+        // the first thing in this engine that ever gave the explosion's
+        // own falloff a distance to read. Past the blast
+        // radius there is no explosion to resolve at all.
+        if let Some((s, r)) = spatial.zip(rad) {
+            if r.falloff_at(s.impact.radial_distance) <= 0.0 {
+                continue;
+            }
+        }
+        if let Some(r) = rad.filter(|_| spatial.is_none()) {
+            // DOES IT REACH ANYBODY? Asked of the whole formation
+            // and not of the AIMED body: a wide shot that leaves that
+            // one body out of range still detonates on the bodies
+            // standing where it landed. Asked with
+            // `blast_reach(aim_offset)`, the same reach the damage
+            // below uses, or it fires one body radius early.
+            let mut reaches_any = r.falloff_at(crate::rules::space::blast_reach(det.distance_to(params.target_at))) > 0.0;
+            if !reaches_any {
+                for f in &params.others {
+                    if r.falloff_at(crate::rules::space::blast_reach(det.distance_to(f.at))) > 0.0 {
+                        reaches_any = true;
+                        break;
+                    }
+                }
+            }
+            if !reaches_any {
+                continue;
+            }
+        }
+        // Instance values — the shadowing happens here. The explosion
+        // rolls its own crit tier off its own crit chance, and the live
+        // crit buffs reach it: the relative ones scale ITS base, the
+        // absolute ones add flat. Under AssumedMax those same bonuses
+        // arrive through the mod bucket in `r.crit_chance`, so this is
+        // what makes the two policies agree about one mod.
+        // THIS PROJECTILE'S OWN VECTOR, when the weapon has one per
+        // projectile. `pellet_idx` wraps, so a multishot source that
+        // did add projectiles would cycle the elements again rather
+        // than run off the end of the list.
+        let own = if variants.is_empty() {
+            None
+        } else {
+            Some(pellet_idx as usize % variants.len())
+        };
+        let (qvec, tier) = match &rad {
+            None if replay => (
+                match own {
+                    Some(i) => variants[i].0,
+                    None => *qvec,
+                },
+                upgrade_crit_tier(roll_crit_tier(cc_pellet, &mut d.spine), active.crit_tier_upgrade_chance, &mut d.spine),
+            ),
+            None => (
+                match own {
+                    Some(i) => variants[i].0,
+                    None => *qvec,
+                },
+                tier,
+            ),
+            Some(r) => {
+                // NO `weakened_cc` here. Puncture's Weakened is a flat
+                // crit-chance buff on the VICTIM, and the wiki states
+                // its one exclusion outright: "This is a flat critical
+                // chance buff (like Arcane Avenger), but does not apply
+                // to Area of Effect damage or Warframe abilities"
+                // (Damage/Puncture_Damage). An explosion is Area of
+                // Effect damage, so it does not get it — the lingering
+                // field never did, and the radial's copy of this line
+                // was the odd one out.
+                let rcc = match r.critical_inputs {
+                    Some(inputs) => inputs.chance(crit_chance_relative, flat_crit),
+                    None => r.crit_chance + flat_crit + r.base_crit_chance * crit_chance_relative,
+                };
+                // The set promotes a critical hit "from Primary
+                // Weapons" with no qualifier about which attack part
+                // made it, and the direct hit and the lingering field
+                // both get it — an explosion left out would be an
+                // artifact of where the code was edited, not a rule.
+                let t2 = upgrade_crit_tier(
+                    roll_crit_tier(rcc, &mut d.spine),
+                    active.crit_tier_upgrade_chance,
+                    &mut d.spine,
+                );
+                let rq = match own {
+                    Some(i) => variant_rad[i],
+                    None => r.damage.quantized_against(r.modified_base),
+                };
+                (rq, t2)
+            }
+        };
+        // WARFRAME ABILITY ELEMENTS, added to the FINISHED vector.
+        //
+        // Not through the elemental hierarchy — "does not combine with
+        // other elements" is stated on every one of the four augment
+        // pages, and it is the whole reason they are worth having
+        // separately from a mod. Sized off THIS
+        // stage's own ModifiedBase, because "additive with elemental
+        // mods" makes them a percentage of the part's base the same
+        // way an elemental mod is (MECHANICS §7).
+        //
+        // Read at `t`: they expire, and after they do the weapon is
+        // simply the weapon again.
+        let stage_mb = match &rad {
+            None => modded_base,
+            Some(r) => r.modified_base,
+        };
+        // THE VECTOR BEFORE THE ABILITY'S ELEMENTS, kept so the row
+        // can show how its base was built rather than asserting one
+        // number. See `Damage::base_steps`.
+        // THE VECTOR BEFORE THE SNAP, for the ledger's quantization
+        // layer. Read from the ACTIVE stage rather than reconstructed:
+        // the radial has its own, and a row that showed the direct
+        // hit's grid for an explosion would be a different weapon's
+        // arithmetic.
+        let pre_quantization = match &rad {
+            None => match own {
+                Some(i) => active.pellet_damage[i].0,
+                None => direct_pre_snap,
+            },
+            Some(r) => match own {
+                Some(i) => active.pellet_damage[i].1,
+                None => r.damage,
+            },
+        };
+        let adaptive_enabled = swing_slam_mult.is_none()
+            && !matches!(rad, Some(r) if r.blast_kind == crate::model::BlastKind::Slam)
+            && !matches!(active.radial, Some(r) if r.blast_kind == crate::model::BlastKind::Slam);
+        let bespoke_heat = if direct && bespoke.perfect_reload_heat_active {
+            active.bespoke.as_deref().and_then(|b| b.perfect_reload).map_or(0.0, |pr| pr.heat_damage_bonus)
+        } else {
+            0.0
+        };
+        let bespoke_toxin = if direct && t < bespoke.status_frenzy_until {
+            active.bespoke.as_deref().and_then(|b| b.status_frenzy).map_or(0.0, |sf| sf.toxin_damage_bonus)
+        } else {
+            0.0
+        };
+        let is_plain_direct = rad.is_none()
+            && own.is_none()
+            && bespoke_heat == 0.0
+            && bespoke_toxin == 0.0
+            && !params.has_live_elements(t, windows)
+            && !(adaptive_enabled && active.adaptive_element.is_some());
+        let (qvec, pre_ability_total, live_element_total, spread_composition, status_vector, qtotal, shares) =
+            if is_plain_direct {
+                let comp = TargetComposition {
+                    vector: qvec,
+                    stage_mb,
+                    aimed_total: shot_qtotal,
+                    adaptive_enabled,
+                };
+                (qvec, shot_qtotal, shot_qtotal, comp, qvec, shot_qtotal * *beam_merge, shot_shares)
+            } else {
+                let pre_ability_total = if rec.is_on() { qvec.total() } else { 0.0 };
+                let mut qvec = params.with_live_elements(qvec, stage_mb, t, windows);
+                if bespoke_heat != 0.0 {
+                    qvec.add(DamageType::Heat, stage_mb * bespoke_heat);
+                }
+                if bespoke_toxin != 0.0 {
+                    qvec.add(DamageType::Toxin, stage_mb * bespoke_toxin);
+                }
+                let live_total = qvec.total();
+                let mut comp = TargetComposition {
+                    vector: qvec,
+                    stage_mb,
+                    aimed_total: live_total,
+                    adaptive_enabled,
+                };
+                let qvec = comp.for_target(active, &params.foe, &bodies[body_index].state);
+                let final_total = qvec.total();
+                comp.aimed_total = final_total;
+                (qvec, pre_ability_total, live_total, comp, qvec, final_total * *beam_merge, TypeShares::of(&qvec))
+            };
+        let crit_multiplier = match &rad {
+            None if replay => crate::rules::critical::factor(tier, cd as f32) as f64,
+            None => crit_multiplier,
+            Some(r) => {
+                // No `part.crit_bonus` doubling: that is the crit-
+                // HEADSHOT rule and an explosion has no hit location.
+                // No Cold either: Area of Effect damage (M117).
+                let rcd = match r.critical_inputs {
+                    Some(inputs) => inputs.damage(0.0, crit_damage_relative, cd_abs - cold_cd),
+                    None => r.crit_damage + r.base_crit_damage * crit_damage_relative + cd_abs - cold_cd,
+                };
+                crate::rules::critical::factor(tier, rcd as f32) as f64
+            }
+        };
+        let part_factor = if direct { part_factor } else { 1.0 };
+        let landing = if direct { ProcLanding::at(landing, part) } else { ProcLanding::default() };
+        // The direct hit always carries CO. An explosion does NOT by
+        // default — the mods say direct hits only — but the engine
+        // supports the case the mods forbid, because some entries do it
+        // anyway and the CO catalog lists them one at a time: the
+        // Zylok's Incarnon radial has a row reading "Radial hit only
+        // receives CO bonus on target DIRECTLY HIT by bullet", which
+        // the single-target arena always is. Per-entry weapon data, so
+        // no roster weapon is affected until one declares it.
+        // THE BRACKET, AND WHAT IT IS MADE OF. The engine multiplies
+        // by `gunco.bucket`; the ledger shows the terms, which is the
+        // difference between an algebraic rearrangement and a fiction.
+        let gunco = match &rad {
+            // Melee Duplicate Hit 2 replays the pre-Condition-Overload snapshot
+            // as a DoT-typed hit, so Condition Overload does not apply (0% CO).
+            None if replay => Gunco { bucket: arc_ratio, ..Default::default() },
+            None => co_mult,
+            // …or the explosion's own bracket: Killing Blow's term on a
+            // detonated glaive, and CO where the entry takes it on Hit 1 only.
+            Some(r) if r.blast_kind == crate::model::BlastKind::InFlight => co_mult_radial,
+            Some(r) if !replay && r.takes_condition_overload => co_mult_radial,
+            Some(_) => Gunco { bucket: arc_ratio, ..Default::default() },
+        };
+        let bucket = gunco.bucket;
+        // ModifiedBase carries the merge (DoTs "affected TWICE by
+        // multishot"), the continuous beam ramp, and this stage's base-damage
+        // and Condition Overload bracket (`bucket`). `spread_mb` holds the
+        // pre-bucket base so each spread body multiplies in its own bucket.
+        let spread_mb = *beam_merge
+            * match &rad {
+                None => modded_base * beam_ramp,
+                Some(r) => r.modified_base,
+            }
+            // THE CHAMBERS REACH STATUS DAMAGE, which is stated and not
+            // inferred: *"The damage bonus applies to all Multishot
+            // hits and to Status Damage"* (wiki, Primed Chamber). It is
+            // the ONE line that separates this card from Synth Charge,
+            // whose page never says either way and which therefore
+            // multiplies the instance and leaves `mb_live` alone.
+            * cc_mult
+            // MULTISHOT PAID IN DAMAGE REACHES THE DoT SEED, measured
+            // (M113): an Arbucep Gas tick at +110% reads 360, which is
+            // `(228 x 2.1 + 1) x 0.5 x 1.5`, against 172 without it.
+            * ms_damage;
+        let mb_live = spread_mb * bucket;
+        // Primary Crux's stacks join the status-chance BUCKET (wiki:
+        // "additive to mods like Rifle Aptitude"), so the relative
+        // bonus multiplies THIS part's own unmodded base — the
+        // explosion's differs from the direct hit's.
+        // ...and SENTIENT SURGE's status half rides the same bucket
+        // for the same reason ("Additive to other ... status chance
+        // mods"). Summed with the arcane's before either is spent, so
+        // the two cannot end up multiplying each other.
+        // …AND IT IS THE SHOT'S OWN SUM, not a second one. Two sums
+        // over one bracket is two answers: this one carried the arcane
+        // and Sentient Surge and left out everything LIVE that lands in
+        // the same place — Weeping Wounds' `(combo - 1)`, an on-kill
+        // status buff, Enduring Affliction's Lifted gate — so those
+        // cards rolled nothing at all while the panel showed them.
+        let sc_arc = sc_arc_shot;
+        // WISEMAN'S REGARD, LIVE: "30% of CURRENT Critical Chance",
+        // and current means at this shot. The row names Secondary
+        // Outburst, Cascadia Overcharge, Secondary Enervate and
+        // Galvanized Crosshairs among the sources that feed it — all
+        // live, none of them on the panel — and the owner's ruling is
+        // that anything landing on the WEAPON's own crit chance counts. So the panel's static answer is taken back and
+        // `effective_cc` pays instead: the same number the crit roll is
+        // about to use, which is per SHOT and therefore excludes the
+        // weak-point bonus the card's own row also excludes.
+        //
+        // The DIRECT part only. An explosion has its own status chance
+        // and its own base, and the card is about the weapon's.
+        let derived_sc = match active.derived_status_from_crit {
+            Some((rate, cap, folded)) if rad.is_none() => {
+                (rate * effective_cc).min(cap) - folded
+            }
+            _ => 0.0,
+        };
+        let swing_status_mult = match swing.as_ref() {
+            Some(h) => h.status_multiplier,
+            None => 1.0,
+        };
+        let mut status_chance = (*beam_merge
+            * (match &rad {
+                None => active.status_chance + active.base_status_chance * sc_arc,
+                Some(r) => r.status_chance + r.base_status_chance * sc_arc,
+            } + derived_sc)
+            // Death Knell's, on the FINISHED number.
+            + weakpoint_sc) * swing_status_mult;
+        if let Some(ss) = active.bespoke.as_deref().and_then(|b| b.super_status_on_crit) {
+            if bespoke.super_status_armed {
+                bespoke.super_status_armed = false;
+                status_chance = ss.status_chance;
+            }
+        }
+        // EACH PART'S OWN. The direct hit reads the attack's list; an
+        // EXPLOSION reads its own, because "Guaranteed Impact proc" is
+        // said of one and not the other on the same weapon (the Scourge
+        // pair says it of the spear explosion; the Astilla says it of
+        // the direct hit and not of its radial).
+        // …PLUS WHAT A WARFRAME ABILITY FORCES. Valence Formation imbues
+        // its element *"with guaranteed Status"* (wiki), so that element
+        // procs on every hit whatever the weapon's status chance.
+        //
+        // IT RIDES THE SAME LIST as a weapon's own "guaranteed Impact
+        // proc", which is what keeps the rest of the status path — the
+        // immunity renormalisation, the DoT bookkeeping — from having to
+        // know an ability is involved. It is also what makes the
+        // interaction fall out rather than be arranged: Overwhelming
+        // Attrition asks for a hit that "is neither Critical nor
+        // applies a Status Effect", and a hit that always procs can
+        // never be one.
+        let ability_forced =
+            crate::data::abilities::forced_status_elements_at(&params.abilities_now(), t);
+        // ONE SLOT PER DAMAGE TYPE IS ENOUGH: both sources are sets of
+        // types and the merge below refuses a duplicate, so the union
+        // can never be longer than the type list itself.
+        let mut forced_buf = [DamageType::Impact; DamageType::ALL.len()];
+        let mut forced_len = forced_procs(
+            active, &rad, direct, swing, swing_forced_types, &ability_forced, pellet_idx,
+            &mut forced_buf,
+        );
+        if let Some(b) = active.bespoke.as_deref() {
+            if direct && bespoke.perfect_reload_heat_active && b.perfect_reload.is_some_and(|pr| pr.forces_heat_proc)
+                && !forced_buf[..forced_len].contains(&DamageType::Heat)
+            {
+                forced_buf[forced_len] = DamageType::Heat;
+                forced_len += 1;
+            }
+            if !direct && b.radial_random_nonrepeating_primary_proc {
+                const PRIMARY_ELEMENTS: [DamageType; 4] = [
+                    DamageType::Heat,
+                    DamageType::Cold,
+                    DamageType::Electricity,
+                    DamageType::Toxin,
+                ];
+                let mut candidates = [DamageType::Heat; 4];
+                let mut n_cand = 0usize;
+                for &elem in &PRIMARY_ELEMENTS {
+                    if Some(elem) != bespoke.last_nonrepeating_proc {
+                        candidates[n_cand] = elem;
+                        n_cand += 1;
+                    }
+                }
+                let idx = ((d.extra.next_f64() * n_cand as f64) as usize).min(n_cand.saturating_sub(1));
+                let chosen = candidates[idx];
+                bespoke.last_nonrepeating_proc = Some(chosen);
+                if !forced_buf[..forced_len].contains(&chosen) {
+                    forced_buf[forced_len] = chosen;
+                    forced_len += 1;
+                }
+            }
+            if let Some(dr) = &b.dice_roll {
+                if direct && bespoke.dice_face == 6
+                    && dr.signature_warframe.as_deref() == Some(params.tenno.id.as_str())
+                {
+                    const PRIMARY_ELEMENTS: [DamageType; 4] = [
+                        DamageType::Heat,
+                        DamageType::Cold,
+                        DamageType::Electricity,
+                        DamageType::Toxin,
+                    ];
+                    let idx = ((d.extra.next_f64() * 4.0) as usize).min(3);
+                    let chosen = PRIMARY_ELEMENTS[idx];
+                    if !forced_buf[..forced_len].contains(&chosen) {
+                        forced_buf[forced_len] = chosen;
+                        forced_len += 1;
+                    }
+                }
+            }
+        }
+        let forced: &[DamageType] = &forced_buf[..forced_len];
+
+        let attrition = noncrit_mult(active.noncrit_bonus, tier, &mut d.spine);
+        let combo_counts = direct && active.sniper_combo.is_some() && params.combo_builds;
+        let combo_now =
+            combo_at_with_reset(combo_spec, params.combo_held, sniper_resets, sniper_combo.count, sniper_combo.last_hit, t)
+                + u32::from(combo_counts);
+        let combo_multiplier = match active.sniper_combo {
+            Some(c) => c.multiplier(combo_now),
+            None => 1.0,
+        };
+        // DAMAGE FALLOFF over the distance this instance travelled.
+        //
+        // THE DIRECT PART ONLY, and the range is asked of the POINT it
+        // went off at rather than of the fight — see
+        // `FightParams::range_to`. The explosion's own falloff is
+        // measured from its epicentre, which sits on the target it just
+        // hit, so a radial takes full damage here whatever the
+        // engagement range is; that is the same thing its `unmodeled:`
+        // line has always said and it stays true.
+        //
+        // 1.0 at point blank and for every weapon that lists no
+        // falloff, which is the whole roster minus nineteen entries —
+        // so this factor moves no number the engine reported before the
+        // arena had a distance in it.
+        let falloff = match (spatial, rad) {
+            (Some(s), Some(r)) => r.falloff_at(s.impact.radial_distance),
+            (Some(s), None) => (falloff_factor(active, params, None, det, gap_m)-active.damage_loss_per_body*s.contact as f64).max(0.),
+            _ => falloff_factor(active, params, rad.as_ref(), det, gap_m),
+        };
+        // RANGE falloff is the direct hit's; the explosion's own falloff from
+        // its epicentre is another thing and stays `falloff`.
+        let (range_falloff, falloff) = if rad.is_none() { (falloff, 1.0) } else { (1.0, falloff) };
+        // A SPREAD INSTANCE LANDS ON A BODY, so the pellet's own
+        // head factor comes back off before it is handed on.
+        //
+        // `raw` below is multiplied by `part_factor`, and every spread
+        // mechanism was fed `raw / bucket` — so a chain hop, a splash
+        // and an echo all inherited the aimed pellet's HEADSHOT on
+        // their direct damage, while `spread_hit`'s own doc comment
+        // said "NEVER A HEADSHOT ... `part_factor` is 1.0 here". It was
+        // 1.0 where that comment looks (the PROC scale) and not in the
+        // damage, so the claim was true of half the instance (found
+        // 2026-08-17, building punch-through). Single-target fights are
+        // untouched: with no formation, no spread mechanism runs.
+        //
+        // PUNCH THROUGH IS THE EXCEPTION and takes `raw` undivided: it
+        // is the same pellet on the same line, so if it took a head it
+        // keeps taking one.
+        let body_part_denom = part_factor.max(1e-9);
+        // THE FINAL MULTIPLIERS AN ADDING CO'S RECALCULATION OMITS, taken
+        // together because they multiply each other and only the CO term
+        // escapes them: Primary Compression, range falloff, Longbow Sharpshot.
+        let omitted = active.compression_multiplier * range_falloff * (1.0 + next_shot_bonus);
+        let beside_co = beside_adding_co(omitted, co_mult.co_share, active.co_behavior);
+        let dt_here = if (direct && active.consecutive_hit_radial_only)
+            || (!direct && active.consecutive_hit_direct_only)
+        {
+            1.0
+        } else {
+            dt_mult
+        };
+        let faction_now = params.faction_at_time(t);
+        let eclipse_now = eclipse_at(params.ability_final_at(t), co_mult.co_share);
+        macro_rules! raw_before_roll {
+            ($cm:expr, $attr:expr) => {
+                crate::rules::critical::apply_factor(qtotal as f32, ($cm) as f32) as f64
+                    * part_factor
+                    * bucket
+                    * faction_now
+                    * arc_final
+                    * beside_co
+                    * ($attr)
+                    // DOUBLE TAP stands on its own: "multiplicatively stacks
+                    // with damage bonuses like Serration and Faction Damage
+                    // Bonus", so it is a factor here and never a bucket term.
+                    // ON THE LATRON INCARNON ONLY THE EXPLOSION TAKES IT: the
+                    // collision reads 148 with the pile empty and full (M102).
+                    * dt_here
+                    // SYNTH CHARGE, on the magazine's LAST round only: "Damage
+                    // stacks multiplicatively with Hornet Strike, and any area
+                    // damage the weapon may have is also affected" — so it is a
+                    // factor here, beside Double Tap's, and it reaches the
+                    // explosion because every part of the shot comes through
+                    // this line.
+                    * sc_mult
+                    // THE CHAMBERS, on the magazine's FIRST round only: Charged
+                    // Chamber is "multiplicative with other damage mods" and
+                    // Primed Chamber "is applied multiplicatively after all
+                    // other modifiers from mods and abilities", so it is a
+                    // factor here beside Synth Charge's. It reaches the whole
+                    // shot — "applies to all Multishot hits" — and the status
+                    // payload takes it separately below, which is the one thing
+                    // that tells it apart from the last-round card.
+                    * cc_mult
+                    // ECLIPSE: "an unique multiplier", so it stands beside the
+                    // others rather than joining any of them — and CONDITION
+                    // OVERLOAD IS THE ONE THING IT DOES NOT REACH, measured
+                    // (MEASUREMENTS M79). `eclipse_at` spends it on everything
+                    // but the share the CO term put in the bracket, which is
+                    // the same arithmetic as Eclipse joining that bracket and
+                    // is the only one of the two this reading can tell apart.
+                    * eclipse_now
+                    * beam_ramp
+                    * combo_multiplier
+                    // Multishot paid in DAMAGE, for the weapon that works that
+                    // way — "multiplicative to other sources of damage", so it
+                    // stands here beside Double Tap rather than in a bucket.
+                    * ms_damage
+                    * pm_mult
+            };
+        }
+        let spore_mult = match bodies[body_index].debuffs.spore_until {
+            Some(until) if t < until && active.bespoke.as_deref().is_some_and(|b| b.spore_on_kill.is_some()) => {
+                bodies[body_index].debuffs.spore_damage_multiplier.max(1.0)
+            }
+            _ => 1.0,
+        };
+        let punch_raw = if struck.len() > 1 { raw_before_roll!(1.0, 1.0) * falloff / bucket } else { 0.0 };
+        let raw_at_epicentre = raw_before_roll!(crit_multiplier, attrition) * spore_mult;
+        let raw = raw_at_epicentre * falloff;
+        // AN EXPLOSION THAT MISSES THE AIMED BODY STILL CATCHES THE ONES IT
+        // REACHES — a shockwave 5 m down the floor, a grenade landed beside the
+        // target. Nothing lands on the aimed body, so its whole path (status,
+        // kill, on-hit) is skipped and the formation is all there is; read at
+        // `falloff` the share would be zero for everyone.
+        if !direct && (falloff <= 0.0 || bodies[body_index].fallen) {
+            if let (Some(rr), false) = (rad.filter(|_| spatial.is_none()), bodies.len() < 2) {
+                let arena_f_norm = if std::ptr::eq(params, arena) { 1.0 } else { arena.faction_at_time(t) / faction_now.max(1e-12) };
+                spread_from_blast(
+                    seat, windows, det, body_index, bodies, arena, active, &rr,
+                    ((raw_at_epicentre / bucket) / body_part_denom) * arena_f_norm,
+                    shares, crit_multiplier, tier, attrition, spread_mb, status_chance, forced, &spread_composition,
+                    &mut *gal, &mut *arc, &mut *r, rec, d, t,
+                );
+            }
+            replay_armed = arms_replay(params, replay, tier, qtotal, false, d);
+            continue;
+        }
+        // A BODY THIS SHOT ALREADY KILLED takes nothing more of it (M119): the
+        // instance is swallowed there. A round that punches
+        // through still flies on, and each body behind takes its instances as
+        // it would have — a dead one in front of it stops nothing.
+        let punch = PunchRolls {
+            multishot: round_multishot,
+            crit_chance: cc_pellet,
+            crit_damage: cd,
+        };
+        if direct && contact {
+            let mut contact_seeds = Vec::new();
+            spread_from_melee(
+                seat, windows, bodies, params, active, melee_struck, &mut contact_seeds,
+                1.0, SpreadBy::MeleeRadius, raw / bucket, shares, crit_multiplier, tier,
+                attrition, spread_mb, co_base, status_chance, forced, &spread_composition,
+                &mut *gal, &mut *arc, &mut *r, rec, d, t, tennokai_heavy, None,
+            );
+            continue;
+        }
+        if direct && bodies[body_index].fallen {
+            if !follows && spatial.is_none() && active.beam.is_none() && struck.len() > 1 {
+                spread_from_punch_through(
+                    seat, windows, bodies, params, active, struck, punch_raw, shares, punch,
+                    spread_mb, status_chance, forced, &spread_composition, part.is_head, part_factor,
+                    landing.factor, &mut *gal, &mut *arc, &mut *r, rec, d, t,
+                    target_ramp_ctx, target_ramps,
+                );
+            }
+            continue;
+        }
+        let head_direct = direct && part.is_head && !no_headshot_bonus;
+        let col = bodies[body_index].state.incoming_column(&params.foe);
+        // THE TARGET AS IT STOOD, before this instance touched it. Read
+        // HERE and not afterwards: `apply` spends the pools and, on a
+        // kill, respawns the body outright, so a snapshot taken on the
+        // next line would be a snapshot of a different fight.
+        let mut breakdown = watching(rec);
+        let settled = bodies[body_index].state.apply(
+            raw,
+            shares,
+            head_direct,
+            t,
+            &params.foe,
+            false,
+            &mit,
+            params.overguard_multiplier(),
+            breakdown.as_mut(),
+        );
+        let (effective, killed, broke) =
+            (settled.effective, settled.killed, settled.broken);
+        replay_armed = arms_replay(params, replay, tier, qtotal, killed, d);
+        // THE AIMED SEED'S CHAINS, HERE, so they take multishot the
+        // only way that is honest: by being inside the pellet loop.
+        // *"only targets directly hit by the beam benefit"*, and a
+        // merged beam's multishot IS the pellet count — so a chain
+        // launched from the body the beam struck fires once per landing
+        // pellet, and one launched from a body the RADIUS caught fires
+        // once for the shot. The other half is after the loop.
+        // AN EXPLOSION REACHES THE WHOLE FORMATION, which is the
+        // other half of what a radius mod buys and the half a grenade
+        // lives on. Its own stage, because a blast has no path: every
+        // body the sphere touches takes one instance at its own
+        // falloff.
+        if let (Some(rr), false) = (rad.filter(|_| spatial.is_none()), bodies.len() < 2) {
+            let arena_f_norm = if std::ptr::eq(params, arena) { 1.0 } else { arena.faction_at_time(t) / faction_now.max(1e-12) };
+            spread_from_blast(
+                seat,
+                windows,
+                det,
+                body_index,
+                bodies,
+                arena,
+                active,
+                &rr,
+                if falloff > 0.0 {
+                    ((raw / bucket / falloff) / body_part_denom) * arena_f_norm
+                } else {
+                    0.0
+                },
+                shares,
+                crit_multiplier,
+                tier,
+                attrition,
+                spread_mb,
+                status_chance,
+                forced,
+                &spread_composition,
+                &mut *gal,
+                &mut *arc,
+                &mut *r,
+                rec,
+                d,
+                t,
+            );
+        }
+        // …AND ONE EXPLOSION PER BOUNCE, centred on the body the
+        // projectile came off rather than on the aimed one. "Dealing
+        // damage once for any collision on enemies, and AGAIN FOR THE
+        // EXPLOSION" — this is the second half of that sentence, and it
+        // is the larger half on this family: 140 to the collision's 50.
+        if let (Some(rr), Some(path), Some(_)) = (rad, ric_path.as_deref(), params.ricochet) {
+            for &(body, _) in path {
+                // NOT THE AIMED ONE: it is where the projectile came FROM, and
+                // its own explosion went off on the aimed path.
+                if body == 0 {
+                    continue;
+                }
+                let Some(fs) = params.body(body) else { continue };
+                blast_at(
+                seat,
+                windows,
+                    crate::rules::space::Detonation {
+                        at: fs.at,
+                        height_m: 0.0,
+                    },
+                    bodies,
+                    params,
+                    active,
+                    &rr,
+                    if falloff > 0.0 {
+                        (raw / bucket / falloff) / body_part_denom
+                    } else {
+                        0.0
+                    },
+                    shares,
+                    crit_multiplier,
+                    tier,
+                    attrition,
+                    spread_mb,
+                    status_chance,
+                    forced,
+                    &spread_composition,
+                    &mut *gal,
+                    &mut *arc,
+                    &mut *r,
+                    rec,
+                    d,
+                    t,
+                    SpreadBy::Ricochet,
+                );
+            }
+        }
+        // WHERE THE PROJECTILE BOUNCED, and whether each arrival found
+        // a head — decided ONCE for this pellet, because the collision
+        // (direct part) and the explosion (radial part) are two passes
+        // over the same flight and must not disagree about it.
+        if direct && ric_path.is_none() {
+            if let Some(rc) = params.ricochet.filter(|_| spatial.is_none()) {
+                let from = struck.first().copied().unwrap_or(0);
+                let n = params.body_count();
+                // TWO MECHANICS, and the field each wiki page publishes
+                // is what tells them apart (MECHANICS §Bounce).
+                //
+                //   · RICOCHET is hitscan and SEEKS: it "redirects to
+                //     hit another enemy" inside a stated `range_m`.
+                //     The neighbour walk IS that mechanic.
+                //   · BOUNCE is a projectile and REFLECTS at the angle
+                //     of incidence, with no range at all. It gets the
+                //     geometry.
+                // `range_m` is INFINITY when the data states none, and
+                // stating none is exactly what a BOUNCE weapon does.
+                let hops = if !rc.reflects_from_surfaces && rc.chance < 1.0 && !d.spine.chance(rc.chance) {
+                    Vec::new()
+                } else if rc.range_m.is_finite() {
+                    match ricochet_layout.as_ref() {
+                        Some(l) => crate::rules::chain::bounce_path(l, n, from, rc.bounces),
+                        None => Vec::new(),
+                    }
+                } else {
+                    crate::rules::space::bounce_path(
+                        params.player_at,
+                        bounce_bodies,
+                        from,
+                        rc.bounces,
+                        // WHERE ON THE FIRST BODY IT LANDED, uniform
+                        // across the width. The one assumption in the
+                        // path; see `rules::space::bounce_path`.
+                        d.spine.next_f64() * 2.0 - 1.0,
+                    )
+                };
+                let mut rp = Vec::with_capacity(hops.len());
+                for b in hops {
+                    rp.push((b, d.spine.chance(rc.headshot_chance)));
+                }
+                ric_path = Some(rp);
+            }
+        }
+        // WHAT THIS PELLET LEFT ON EVERY BODY IT STRUCK — the aimed
+        // one and each body the swing followed through to. Melee
+        // Influence spreads from all of them, so they are gathered here
+        // and fired once the aimed body's own statuses have landed.
+        let mut influence_seeds: Vec<(usize, Landed)> = Vec::new();
+        // WHAT THE ROUND DID BEHIND THE FIRST BODY — read below, where a
+        // weak point's triggers are fired.
+        let mut punched = PunchedWeakPoints::default();
+        if direct && bodies.len() > 1 {
+            // …and the SHOT's own factors, kept for the half that fires
+            // once rather than per pellet — recorded on a MISS too, so
+            // the sphere that went off on the floor still has a number
+            // behind it.
+            // ONE BEAM'S WORTH, never the merge: a continuous weapon fires
+            // one pellet carrying multishot as `beam_merge`, so leaving it
+            // in hands the shot's multishot to the half that must not take it.
+            let for_chain = spatial.and_then(|s| s.beam.as_ref()).is_some_and(|b| !b.links.is_empty());
+            let planar_chain = active.beam.is_some() && spatial.is_none();
+            let unmerged = if for_chain { 1.0 } else { 1.0 / (*beam_merge).max(1e-9) };
+            let needs_body_spread = (strike_spread.is_none() && (spatial.is_none() || for_chain)) || planar_chain;
+            // Chain hops, radius seeds and tendrils land on bodies, never heads:
+            // strip weakpoint crit chance and the 2x critical-headshot multiplier.
+            let (body_tier, body_crit, body_attrition, body_raw_per_bucket) =
+                if needs_body_spread && (part.is_head || part.is_weak_point || (part.crit_bonus && head_mult > 1.0 && part.multiplier > 1.0)) {
+                    let body_cc = if super_crit_fired {
+                        cc_pellet
+                    } else {
+                        effective_cc * active.bodyshot_crit_chance_multiplier
+                    };
+                    let (bt, ba) = if (body_cc - cc_pellet).abs() > 1e-12 {
+                        let bt = upgrade_crit_tier(
+                            roll_crit_tier(body_cc, &mut d.extra),
+                            active.crit_tier_upgrade_chance,
+                            &mut d.extra,
+                        );
+                        (bt, noncrit_mult(active.noncrit_bonus, bt, &mut d.extra))
+                    } else {
+                        (tier, attrition)
+                    };
+                    let bc = crate::rules::critical::factor(bt, cd_total as f32) as f64;
+                    let braw = if bt == tier && (bc - crit_multiplier).abs() <= 1e-12
+                        && (ba - attrition).abs() <= 1e-12
+                    {
+                        (raw / bucket / careen) / body_part_denom
+                    } else {
+                        (raw_before_roll!(bc, ba) * falloff / bucket / careen) / body_part_denom
+                    };
+                    (bt, bc, ba, braw)
+                } else {
+                    (tier, crit_multiplier, attrition, (raw / bucket / careen) / body_part_denom)
+                };
+            if strike_spread.is_none() && (spatial.is_none() || for_chain) {
+                *strike_spread = Some(SpreadStrike {
+                    raw_per_bucket: body_raw_per_bucket * unmerged,
+                    shares,
+                    crit_multiplier: body_crit,
+                    crit_tier: body_tier,
+                    attrition: body_attrition,
+                    modded_base: spread_mb * unmerged,
+                    status_chance: (status_chance - weakpoint_sc) * unmerged + weakpoint_sc,
+                    forced: crate::rules::status::HitProcs::from_slice(forced),
+                    status_vector: spread_composition,
+                });
+            }
+            // …AND EVERY BOUNCE'S COLLISION. The projectile arriving
+            // again, in full, at a body it has not hit — and the one
+            // spread that may land on a head.
+            if let Some(path) = ric_path.as_deref() {
+                // "Ricochets can headshot and trigger Frenzy" (wiki, Dual
+                // Toxocyst Incarnon Genesis): a bounce's head is this shot's.
+                for &(b, head) in path {
+                    if head && b != 0 {
+                        *any_head = true;
+                        break;
+                    }
+                }
+                spread_from_ricochet(
+                seat,
+                windows,
+                    bodies,
+                    params,
+                    active,
+                    path,
+                    (raw / bucket) / body_part_denom,
+                    shares,
+                    crit_multiplier,
+                    tier,
+                    attrition,
+                    spread_mb,
+                    status_chance,
+                    forced,
+                    &spread_composition,
+                    ric_head_brackets,
+                    head_landing,
+                    &mut *gal,
+                    &mut *arc,
+                    &mut *r,
+                    rec,
+                    d,
+                    t,
+                );
+            }
+            if params.arcane.echo_share > 0.0 {
+                let source = if spatial.is_some() { active } else { params };
+                irradiate::submit_immediate_direct_echo(&mut bodies[body_index], body_index, source, arc, || SpreadStrike {
+                    raw_per_bucket: (raw / bucket) / body_part_denom, shares, crit_multiplier,
+                    crit_tier: tier, attrition, modded_base: spread_mb, status_chance,
+                    forced: crate::rules::status::HitProcs::from_slice(forced), status_vector: spread_composition,
+                });
+                irradiate::drain_echoes(seat, windows, bodies, arena, active, spread_geometry,
+                    gal, arc, r, rec, d, t);
+            }
+            // …AND EVERYTHING BEHIND THE TARGET that this pellet
+            // punched through to, at full damage. Only where there is
+            // no beam: with one, these bodies are the chain's seeds
+            // and `spread_from_seeds` below already pays them.
+            // …AND EVERY BODY THIS SWING REACHED, at `FT^(n-1)`.
+            //
+            // MELEE'S OWN ANSWER TO "who else did that hit", and it is
+            // exclusive with punch through rather than beside it: a
+            // swing has no punch-through budget (nothing in the melee
+            // pool grants one and the wiki excludes slams and AoE from
+            // Follow Through by name), so the two can never both fire.
+            let melee_ft = if direct {
+                let vendetta_ft = active
+                    .bespoke
+                    .as_deref()
+                    .and_then(|b| b.vendetta)
+                    .filter(|_| bespoke.vendetta_attacks_left > 0)
+                    .map_or(0.0, |v| v.follow_through_bonus);
+                match active.follow_through {
+                    Some(ft) => Some((ft + vendetta_ft).min(1.0)),
+                    None if active.melee_radius.is_some()
+                        || m3d_sweep.is_some_and(|m| m.glaive_pierced && m.hits.len() > 1) =>
+                    {
+                        Some(1.0)
+                    }
+                    None => None,
+                }
+            } else {
+                None
+            };
+            if let Some(ft) = melee_ft {
+                let m3d_spread = m3d_sweep.map(|m| spread::Melee3dSpread {
+                    hits: &m.hits,
+                    ignore_headshot_bonus: m.ignore_headshot_bonus,
+                    qtotal,
+                    non_crit_non_part_scale: arena.faction_at_time(t)
+                        * params.arcane.final_multiplier
+                        * beside_co
+                        * attrition
+                        * dt_here
+                        * sc_mult
+                        * cc_mult
+                        * eclipse_now
+                        * beam_ramp
+                        * combo_multiplier
+                        * ms_damage
+                        * pm_mult
+                        * spore_mult
+                        * falloff,
+                    crit_damage_total: cd_total,
+                    hb_head,
+                    hi_head,
+                });
+                let spread_params = if m3d_spread.is_some() { arena } else { params };
+                spread_from_melee(
+                seat,
+                windows,
+                    bodies,
+                    spread_params,
+                    active,
+                    melee_struck,
+                    &mut influence_seeds,
+                    ft,
+                    if active.melee_radius.is_some() { SpreadBy::MeleeRadius } else { SpreadBy::FollowThrough },
+                    raw / bucket,
+                    shares,
+                    crit_multiplier,
+                    tier,
+                    attrition,
+                    spread_mb,
+                    co_base,
+                    status_chance,
+                    forced,
+                    &spread_composition,
+                    &mut *gal,
+                    &mut *arc,
+                    &mut *r,
+                    rec,
+                    d,
+                    t,
+                    tennokai_heavy,
+                    m3d_spread,
+                );
+            }
+            // ONE ROUND, ONE FLIGHT: the instances multishot added to it do not
+            // punch through, the round does, and rolls them again at each body.
+            if active.beam.is_none() && !follows && spatial.is_none() && m3d_sweep.is_none() {
+                punched = spread_from_punch_through(
+                seat,
+                windows,
+                    bodies,
+                    params,
+                    active,
+                    struck,
+                    punch_raw,
+                    shares,
+                    punch,
+                    spread_mb,
+                    status_chance,
+                    forced,
+                    &spread_composition,
+                    head_direct,
+                    part_factor,
+                    landing.factor,
+                    &mut *gal,
+                    &mut *arc,
+                    &mut *r,
+                    rec,
+                    d,
+                    t,
+                    target_ramp_ctx,
+                    target_ramps,
+                );
+            }
+            // THE AIMED SEED'S CHAINS take multishot by firing per
+            // landing pellet — so a pellet that landed on nobody starts
+            // none of them. The radius-caught seeds' half fires once
+            // after the loop, miss or not.
+            if let Some(beam) = active.beam.filter(|_| spatial.is_none()) {
+                spread_from_seeds(
+                    seat,
+                    windows,
+                    bodies,
+                    params,
+                    active,
+                    beam,
+                    body_raw_per_bucket,
+                    shares,
+                    body_crit,
+                    body_tier,
+                    body_attrition,
+                    spread_mb,
+                    status_chance,
+                    forced,
+                    &spread_composition,
+                    &mut *gal,
+                    &mut *arc,
+                    &mut *r,
+                    rec,
+                    d,
+                    t,
+                    chain_layout.as_ref(),
+                    chain_multishot,
+                    true,
+                    struck,
+                    target_ramp_ctx,
+                    target_ramps,
+                );
+            }
+        }
+        // THE ACCOUNT OF THIS HIT — written HERE because this is the
+        // one place every factor exists at the same time. Anywhere else
+        // and the list would be reconstructed, which is how a breakdown
+        // comes to disagree with the number it explains.
+        //
+        // ONE WRITER, TWO READERS. The panel's worked example and the
+        // combat record's row for this hit are the same list of
+        // factors, so it is built once and handed to both. Two lists
+        // would be two things to keep in step.
+        let hit_steps: Vec<crate::record::Step> = if rec.is_on() {
+            vec![
+                (crate::record::Factor::BodyPart, part_factor),
+                (crate::record::Factor::Critical, crit_multiplier),
+                (crate::record::Factor::ConditionOverload, bucket),
+                faction_layers(params, t, DEPTH_HIT)[0],
+                faction_layers(params, t, DEPTH_HIT)[1],
+                // The ARCANE row carries what the omitted multipliers left
+                // of the CO term, so the rows still multiply to the hit.
+                (crate::record::Factor::ArcaneFinal, arc_final * beside_co / range_falloff.max(1e-12)),
+                (crate::record::Factor::Attrition, attrition),
+                (crate::record::Factor::WarframeAbility, eclipse_at(params.ability_final_at(t), co_mult.co_share)),
+                (crate::record::Factor::BeamRamp, beam_ramp),
+                // DOUBLE TAP and SYNTH CHARGE were applied and
+                // never listed, which is the exact failure a ledger
+                // exists to catch — it only slipped because both are
+                // 1.0 in every build the check had run.
+                // `check_combat_record` asks it of EVERY row now.
+                (crate::record::Factor::DoubleTap, dt_here),
+                (crate::record::Factor::SynthCharge, sc_mult),
+                (crate::record::Factor::ChamberFirstRound, cc_mult),
+                (crate::record::Factor::SniperCombo, combo_multiplier),
+                (crate::record::Factor::MultishotAsDamage, ms_damage),
+                (crate::record::Factor::MultishotGenerated, pm_mult),
+                // DISTANCE. Listed even when it is 1.0 — this
+                // ledger keeps a factor of exactly 1.0 rather
+                // than dropping it, because "falloff ×1.00" is
+                // the answer to "why does range not hurt me"
+                // and a missing line is not.
+                (crate::record::Factor::DamageFalloff, range_falloff * falloff),
+            ]
+        } else {
+            Vec::new()
+        };
+        let indirect_beam = spatial.and_then(|s| s.beam.as_ref()).is_some_and(|b| b.kind.is_some());
+        let redirected = spatial.is_some_and(|s| s.redirected);
+        let indirect_spatial = indirect_beam || redirected;
+        if direct {
+            // ONE PER LANDING PELLET. *"Weapons with Multishot will
+            // count each successful hit from the same shot as multiple
+            // shot instances"* — and per enemy under Punch Through,
+            // which this arena has only one of. `combo_now` already
+            // holds this hit. Scoped in only (M117): from the hip a hit
+            // pays the counter and adds nothing to it.
+            if combo_counts && !indirect_spatial {
+                sniper_combo.count = combo_now;
+                sniper_combo.last_hit = t;
+            }
+            r.sources.direct += effective;
+            add_by_type(&mut r.sources.direct_by_type, shares, effective, &col);
+        } else {
+            r.sources.radial += effective;
+            add_by_type(&mut r.sources.radial_by_type, shares, effective, &col);
+        }
+        // THE ONE SITE THAT KNOWS ALL FOUR SHAPES: a hit is plain, a
+        // crit, a weak point, or both — and "both" is its own number in
+        // game, not a crit with a multiplier on it.
+        let pickup_in_range = params.drop_is_in_reach(bodies[body_index].state.at);
+        if spatial.and_then(|s| s.beam.as_ref()).and_then(|beam| beam.kind)
+            == Some(crate::scene::BeamContactKind::Tendril)
+        {
+            r.note_tendril_kills(killed as u32, t, pickup_in_range);
+        } else {
+            r.note_kills(killed as u32, t, pickup_in_range);
+        }
+        // …AND WHAT THE KILL LEAVES STANDING. `direct` because a ghost
+        // is left by the shot rather than by anything it set off, and
+        // the range is the card's own ("within 50 meters of the user").
+        if killed && direct && leaves_one(active, params, body_index, bodies[body_index].state.at) {
+            r.ghost_kills += 1;
+        }
+        // EXECUTIONER'S FORTUNE. Rolled HERE and nowhere else, because
+        // this is the only place that knows both halves of its
+        // condition: `head_direct` says the pellet landed in a head,
+        // `killed` says it finished the target. An explosion never
+        // headshots, so a radial pellet cannot pay.
+        //
+        // PER PELLET, like every on-hit roll here ("additional
+        // shots from Multishot count as separate weakpoint hits"). AND
+        // IT DOES NOT ROLL IN AN INCARNON FORM: "Does not affect
+        // Incarnon Form", because what it refills is a MAGAZINE and an
+        // Incarnon form has max CHARGES. Tested at the TRIGGER so the
+        // roll is not even taken — one that can never be spent still
+        // draws from `extra`.
+        // LINGERING JUDGEMENT's streak, for the same reason:
+        // `head_direct` is the only place a headshot is known to have
+        // LANDED, per pellet, so a multishot pull can arm it alone. THE
+        // ARMING HIT DOES NOT BENEFIT — its damage was settled above
+        // and the window opens here.
+        if let Some(s) = params.headshot_streak {
+            if head_direct && s.hits > 0 {
+                windows.headshot_times.retain(|&x| t - x < s.within);
+                for _ in 0..=punched.hits {
+                    windows.headshot_times.push(t);
+                }
+                if windows.headshot_times.len() >= s.hits as usize {
+                    windows.streak = t + s.duration;
+                    // SPENT. A streak is the last `hits` inside the
+                    // window, so the ones that armed it cannot arm it
+                    // again — otherwise every later headshot would
+                    // re-arm on the same two and the "within 2 seconds"
+                    // clause would never bind.
+                    windows.headshot_times.clear();
+                }
+            }
+        }
+        roll_instant_reload(active, params, d, head_direct, killed, incarnon, ammo);
+        if head_direct {
+            if let Some(chance) = active
+                .bespoke
+                .as_deref()
+                .and_then(|b| b.signature.as_ref())
+                .filter(|s| s.matches(&params.tenno.id))
+                .map(|s| s.headshot_instant_reload_chance)
+                .filter(|&c| c > 0.0)
+            {
+                if d.extra.chance(chance) {
+                    ammo.instant_reload_now = true;
+                }
+            }
+        }
+        // …AND ONCE PER BODY BEHIND IT. A punched weak point is a weak-point
+        // hit, so it rolls; a card that asks for a KILL reads that body's.
+        for i in 0..punched.hits {
+            roll_instant_reload(active, params, d, head_direct, i < punched.kills, incarnon, ammo);
+        }
+        // A LANDED grenade leaves its field, whatever it rolled:
+        // "Grenades stick to allies, enemies and surfaces", and a stuck
+        // grenade means the target "cannot move out of the cloud".
+        // Per PELLET — each multishot projectile is its own grenade and
+        // its own cloud, and stacking is MEASURED (M13).
+        //
+        // The first tick lands WITH the impact — ✅ measured (M13): a
+        // hit shows the direct number and the field's first number
+        // together, then 9 more over the remaining 9 s. The wiki's
+        // "Clouds do not instantly do damage, so enemies that are quick
+        // may run through the cloud" describes the grenade arming, not
+        // the tick clock; reading it as a delayed first tick cost a
+        // tenth of the field's damage.
+        if direct {
+            if let Some(fp) = &active.lingering {
+                // Renewed Horror doubles THIS field's lifetime, so it
+                // ticks 20 times instead of 10 — ✅ measured (M13): one
+                // direct number plus twenty field numbers.
+                let boost = if *field_duration_boost {
+                    active.field_duration_on_empty_reload
+                } else {
+                    1.0
+                };
+                let mut part = *fp;
+                part.duration_seconds *= boost;
+                if let Some(s) = part.melee_scaling {
+                    if s.duration_per_combo {
+                        part.duration_seconds *= shot.combo_multiplier;
+                    }
+                    if s.duration_per_combo_seconds != 0.0 {
+                        part.duration_seconds = (part.duration_seconds + s.duration_per_combo_seconds * (shot.combo_multiplier - 1.0).max(0.0)).max(0.0);
+                    }
+                }
+                if part.melee_scaling.is_some_and(|s| s.damage_per_combo) {
+                    part.damage = part.damage.scale(shot.combo_multiplier);
+                    part.modified_base *= shot.combo_multiplier;
+                }
+                let fresh = FieldState {
+                    expires_at: part.melee_scaling.map(|_| t + part.duration_seconds),
+                    owner: seat,
+                    // …AND THE GRIMOIRE'S ORB IS THE OTHER SHAPE. Its
+                    // contact is the direct hit this pellet already
+                    // settled, and its pulses run on a one second clock
+                    // from there — so its field opens one interval late
+                    // rather than doubling the collision.
+                    next_tick: t + part.first_tick_delay_seconds,
+                    ticks_left: if part.melee_scaling.is_some() { u32::MAX } else { (part.duration_seconds * part.tick_rate).round() as u32 },
+                    part,
+                    // Plentiful Mayhem follows a GENERATED grenade into
+                    // the cloud it leaves — which is
+                    // the whole value of the perk here, the cloud being
+                    // most of this weapon's damage.
+                    damage_multiplier: pm_mult,
+                    center: spatial.map(|s| s.impact.point),
+                };
+                if fp.stacking == crate::model::FieldStacking::Refresh {
+                    entities.retain(|e| !matches!(e, Entity::Cloud(field) if field.owner == seat));
+                }
+                entities.push(Entity::Cloud(fresh));
+            }
+            // …AND A LANDED VECTIS INCARNON ROUND LEAVES ITS ORB in the body,
+            // carrying this shot's first round and shot combo with it (M117),
+            // and the status count read before this round's own procs (M118).
+            if let Some(e) = active.embed {
+                entities.push(Entity::Embed(EmbedState::new(
+                    seat,
+                    e,
+                    body_index,
+                    t,
+                    head_direct,
+                    pm_mult * cc_mult * combo_multiplier,
+                    landing.factor,
+                    co_mult.types as u32,
+                )));
+            }
+        }
+        if direct && !indirect_spatial {
+            // A HIT TAKES A SECOND OFF THE RECHARGE. *"Hitting enemies
+            // with the primary fire reduces recharge time by 1 second
+            // per hit"*, and the page settles both of the questions
+            // that raises without a field: *"Multishot will count as an
+            // additional hit"* — so it is per landing PELLET, which is
+            // what this branch counts — and *"Radial damage does not
+            // count an additional hit"*, which is why it is inside
+            // `direct` rather than beside it.
+            if let Some(m) = active.meter {
+                meter.seconds += m.seconds_per_hit;
+            }
+            r.pellets += 1;
+            let hit_gen_before_apply = if killed && params.foe.mode == TargetMode::InstantRespawn && params.foe.spectral.is_none() {
+                bodies[body_index].state.generation.wrapping_sub(1)
+            } else {
+                bodies[body_index].state.generation
+            };
+            if body_index == 0
+                && !active.infinite_body_punch_through
+                && active.punch_through_m <= 0.0
+                && pierce_live_m <= 0.0
+                && hit_gen_before_apply != bespoke.shot_aimed_generation
+            {
+                bespoke.overkill_respawn_pellets += 1;
+                bespoke.overkill_respawn_headshots += u32::from(part.is_weak_point);
+            }
+            if let Some(b) = active.bespoke.as_deref() {
+                if let Some(dur) = b.beacon_duration_seconds {
+                    bespoke.beacon_until = t + dur;
+                }
+                if b.spore_on_kill.is_some() {
+                    bodies[body_index].debuffs.spore_hit = true;
+                }
+                if b.vendetta.is_some() && bespoke.vendetta_attacks_left > 0 && !bespoke.vendetta_spent_this_shot {
+                    bespoke.vendetta_attacks_left -= 1;
+                    bespoke.vendetta_spent_this_shot = true;
+                }
+                if (active.spends_combo || tennokai_heavy) && b.heavy_hit_flat_status_chance > 0.0 {
+                    bespoke.heavy_hit_status_until = t + b.heavy_hit_flat_status_duration_seconds;
+                }
+                if let Some(dr) = &b.dice_roll {
+                    bespoke.dice_hits += 1;
+                    if dr.hits_per_roll > 0 && bespoke.dice_hits.is_multiple_of(dr.hits_per_roll) {
+                        bespoke.dice_pity = (bespoke.dice_pity + 0.1).min(1.0);
+                        let p6 = bespoke.dice_pity * bespoke.dice_pity;
+                        if d.extra.chance(p6) {
+                            bespoke.dice_face = 6;
+                            bespoke.dice_pity = 0.0;
+                        } else {
+                            bespoke.dice_face = 1 + ((d.extra.next_f64() * 5.0) as u8).min(4);
+                        }
+                    }
+                }
+            }
+            // A PELLET THAT WENT THROUGH: `struck` is who is on the
+            // line, so a second body means this bolt left the first.
+            if struck.len() > 1 {
+                bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::PunchThrough, t, d.extra);
+            }
+            let effective_head = part.is_head && !no_headshot_bonus;
+            let effective_wp = part.is_weak_point && !no_headshot_bonus;
+            r.crits += (tier >= 1) as u32;
+            r.big_crits += (tier >= 2) as u32;
+            r.crit_tier_sum += tier;
+            r.headshots += effective_head as u32;
+            r.weakpoint_hits += effective_wp as u32;
+            r.headshots_on_others += punched.hits;
+            *any_head |= effective_head;
+            *any_big |= tier >= 2;
+
+            if effective_wp {
+                for _ in 0..punched.kills {
+                    weakpoint_kill(params, arc, windows, t);
+                    bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::HeadshotKill, t, d.extra);
+                }
+            }
+            for _ in 0..=punched.hits {
+                weakpoint_contact(params, arc, windows, buff_stacks, weakpoint_pile,
+                    rec_buff_index, rec, t, d, effective_wp, params.foe.eximus);
+            }
+        } else if direct && redirected && part.is_weak_point {
+            // Ricochet headshots still arm weakpoint buffs (e.g. Dual Toxocyst Frenzy, M111),
+            // without counting unaimed redirects into aimed headshot rate or resetting streaks on body hits.
+            weakpoint_contact(params, arc, windows, buff_stacks, weakpoint_pile,
+                rec_buff_index, rec, t, d, true, params.foe.eximus);
+        }
+
+        let break_killed = match broke {
+            Some(pool) if !killed => push_break_proc(
+                &mut bodies[body_index].debuffs, seat, params, t, pool, active, &params.foe,
+                &mut bodies[body_index].state, gal, arc, r, rec, &mut d.status, status_damage_live, 0,
+            ),
+            _ => false,
+        };
+        // THE ROW FOR THIS PELLET — a MACRO with two call sites,
+        // because a pellet has two ways of ending and the row has to
+        // survive both.
+        //
+        // A single write before `settle_procs` names what the instance
+        // APPLIED, which is right for a pellet that leaves the target
+        // standing and wrong for one that KILLS: the kill branch below
+        // `continue`s — correctly, since the killing instance's procs
+        // die with the old individual — and would take the row with it.
+        // Against a level 1 Crewman that is most of the shots, and the
+        // record would show a fight with no kills in it while the meter
+        // beside it counted six.
+        //
+        // The killing call passes NO procs, which is not a shortcut: it
+        // is the same sentence that branch already makes.
+        macro_rules! log_this_pellet {
+            ($procs:expr) => {
+            // THE ROW FOR THIS PELLET, written HERE rather than beside
+            // `apply` — because a row says what the instance APPLIED, and
+            // the proc list is not final until the line above. Everything
+            // else it needs was snapshotted at the moment it landed
+            // (`before`, `breakdown`, `settled`), so waiting costs nothing and
+            // buys the one column a reader checks a status build with.
+            ledger::settle(
+                &mut *r, rec,
+                t,
+                seat,
+                body_index,
+                || qvec.dominant(),
+                match (part.is_head, tier > 0) {
+                    (true, true) => PopKind::HeadCrit,
+                    (true, false) => PopKind::Head,
+                    (false, true) => PopKind::Crit,
+                    (false, false) => PopKind::Direct,
+                },
+                breakdown.as_ref(), settled,
+                Some(&bodies[body_index].debuffs),
+                ledger::Clock::Hit,
+                || Instance {
+                    // THE ORIGIN IS THE PELLET'S, NOT THE STAGE'S. A
+                    // pellet with an explosion produces two rows and
+                    // they are the SAME pellet — `radial` says which
+                    // half and `pellet` says whose — so a Laetum
+                    // Incarnon's three pellets read as six numbers in
+                    // three pairs rather than as three plus three. The engine already settles
+                    // them in that order: the stage loop is inside the
+                    // pellet loop, so only the LABEL was missing.
+                    // A MELEE SWING'S SECOND LANDING IS NOT MULTISHOT.
+                    // It rides the same loop, and the column that says
+                    // WHY this instance exists must not answer with a
+                    // mechanic melee has no card for.
+                    origin: if spatial.is_some_and(|s| s.redirected) {
+                        crate::record::Origin::Ricochet
+                    } else if spatial.and_then(|s| s.beam.as_ref()).is_some_and(|b| b.kind.is_some()) {
+                        crate::record::Origin::Chain
+                    } else if spatial.is_some_and(|s| s.splash) {
+                        crate::record::Origin::Splash
+                    } else if spatial.is_some_and(|s| s.contact > 0) {
+                        crate::record::Origin::PunchThrough
+                    } else if pellet_idx < ordinary_projectile_count.unwrap_or(1)
+                        || swing.as_ref().is_some_and(|h| h.hits > 1)
+                    {
+                        crate::record::Origin::Own
+                    } else {
+                        crate::record::Origin::Multishot
+                    },
+                    pellet: Some(pellet_idx + 1),
+                    radial: !direct,
+                    // THE WEAPON'S OWN DAMAGE, before any bracket —
+                    // the layers start here and the first one is the
+                    // base-damage bracket. Never `qtotal`, which is the
+                    // chain's MIDDLE.
+                    base: if (1.0 + base_damage).abs() > 1e-12 {
+                        stage_mb / (1.0 + base_damage)
+                    } else {
+                        stage_mb
+                    },
+                    layers: pellet_layers(
+                        stage_mb,
+                        gunco,
+                        base_damage,
+                        arcane_base_damage,
+                        &pre_quantization,
+                        if pre_ability_total > 0.0 { live_element_total / pre_ability_total } else { 1.0 },
+                        if live_element_total > 0.0 { qvec.total() / live_element_total } else { 1.0 },
+                        *beam_merge,
+                        &hit_steps,
+                        part.multiplier,
+                        params.headshot_damage_bonus,
+                        part.is_head,
+                        cd,
+                        active.unmodded_crit_damage,
+                        (
+                            params.ability_final_at(t) - 1.0,
+                            1.0 - co_mult.co_share.clamp(0.0, 1.0),
+                        ),
+                    ),
+                    crit_damage: cd,
+                    part: Some(part.name.clone()),
+                    head: part.is_head,
+                    crit_tier: tier,
+                    procs: $procs,
+                },
+            );
+            };
+        }
+        if killed {
+            let had_spore_hit = bodies[body_index].debuffs.spore_hit || active.bespoke.as_deref().is_some_and(|b| b.spore_on_kill.is_some() && direct);
+            bodies[body_index].fallen = true;
+            gal.bump_on_kill(params, t);
+            arc.on_kill(params, t, params.player_distance_m(body_index, bodies[body_index].state.at));
+            if direct && (active.spends_combo || tennokai_heavy) {
+                arc.heavy_kill(active, t);
+                if let Some(hk) = active.bespoke.as_deref().and_then(|b| b.heavy_kill_speed) {
+                    let dur = hk.base_duration_seconds + hk.duration_per_combo_tier_seconds * (shot.combo_multiplier - 1.0).max(0.0);
+                    bespoke.heavy_kill_expiries.push(t + dur);
+                }
+            }
+            if let Some(sp) = active.bespoke.as_deref().and_then(|b| b.spore_on_kill).filter(|_| had_spore_hit && bodies.len() > 1) {
+                let origin = bodies[body_index].state.at;
+                let mut infected = 0u32;
+                for (other_idx, other_body) in bodies.iter_mut().enumerate() {
+                    if other_idx == body_index || other_body.fallen || other_body.state.phase != Phase::Physical {
+                        continue;
+                    }
+                    let Some(spec) = params.body(other_idx) else { continue };
+                    if spec.at.distance(origin) <= sp.range_m {
+                        other_body.debuffs.spore_until = Some(t + sp.duration_seconds);
+                        other_body.debuffs.spore_damage_multiplier = sp.damage_multiplier;
+                        if !spec.params.status_immunities.contains(&DamageType::Cold) {
+                            other_body.debuffs.apply_cold_proc(t, status_damage, other_body.state.overguard > 0.0, spec.params.stack_caps, spec.params.cannot_be_frozen);
+                        }
+                        infected += 1;
+                        if infected >= sp.targets {
+                            break;
+                        }
+                    }
+                }
+            }
+            // THE WEAK POINT, not the head: Update 44.0 converted Deadhead and
+            // Galvanized Scope / Crosshairs from "On Headshot" to "On Weakpoint".
+            if direct && part.is_weak_point {
+                weakpoint_kill(params, arc, windows, t);
+                bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::HeadshotKill, t, d.extra);
+            }
+            // The killing instance's procs die with the old
+            // individual; the CLOUDS do not — see the note in
+            // `field_tick`. What follows hits the fresh spawn, standing
+            // in whatever is still burning where it spawned.
+            bodies[body_index].debuffs.on_death(seat, params.acid_shells, &params.foe);
+            log_this_pellet!(Vec::new());
+            continue;
+        }
+        if break_killed {
+            bodies[body_index].fallen = true;
+            log_this_pellet!(Vec::new());
+            continue;
+        }
+        // THE EXTRA HIT, off a WEAPON damage instance — the direct
+        // pellet and the explosion alike, since both are hits the gun
+        // dealt ("Most non-standard weapon hits will trigger an Extra
+        // Hit, including Acid Shells and Concealed Explosives").
+        //
+        // AFTER the kill check, which is the wiki's rule and costs one
+        // line here rather than a condition: "If a hit that would
+        // trigger an Extra Hit kills the enemy, the Extra Hit will not
+        // be triggered."
+        //
+        // `stage_bracket` is the correction: the extra hit is scaled by
+        // the BASE ATTACK's unquantized elemental/IPS bracket, and `raw`
+        // already carries THIS stage's quantized one. On the direct hit
+        // they differ by the snap alone; on an explosion whose damage
+        // type is not the gun's, by the whole bracket. A hidden reading
+        // (`extra_hit_reads_shift`) moves the first, per stage.
+        let xh_base = if params.has_any_abilities() {
+            active.extra_hit_bracket(t, windows)
+        } else {
+            1.0
+        };
+        // Melee Duplicate Hit 2 is DoT-typed and cannot trigger Extra Hits.
+        if !replay && params.has_any_abilities() {
+            let stage_bracket = if stage_mb > 0.0 { spread_composition.aimed_total / stage_mb } else { 1.0 };
+            let denom = stage_bracket.max(1e-12);
+            let reads_shift = match &rad {
+                Some(r) => r.extra_hit_reads_shift,
+                None => active.extra_hit_reads_shift,
+            };
+            let xh_bracket_card = xh_base / denom;
+            let xh_bracket_hidden = (xh_base + reads_shift) / denom;
+            // …and the BODY PART, a second time, on a direct hit only and for
+            // Xata's Whisper only (`body_part_again`). A radial struck no body
+            // part, so `part_factor` is already 1.0 there.
+            let target_foe = params.body(body_index).map_or(&params.foe, |s| s.params);
+            if fire_extra_hits(
+                seat,
+                raw,
+                xh_bracket_card,
+                xh_bracket_hidden,
+                part_factor,
+                false,
+                head_direct,
+                status_chance,
+                t,
+                body_index,
+                target_foe,
+                true,
+                &mut bodies[body_index].debuffs,
+                &mut *gal,
+                &mut *arc,
+                &mut bodies[body_index].state,
+                params,
+                active,
+                &mit,
+                &mut *r,
+                rec,
+                &mut d.status,
+            ) {
+                // …and the clouds stay where they were. See `field_tick`.
+                continue;
+            }
+        }
+        // N07A generates counters before final immunity; the scene supplies this instance.
+        let received_sc = bodies[body_index].debuffs.received_proc_chance(status_chance, t);
+        let handlers = bodies[body_index].state.proc_handlers;
+        let mut procs = if is_plain_direct {
+            direct_proc_draw.hit_procs(forced, received_sc, handlers, &mut d.status)
+        } else {
+            status::procs_for_hit(forced, received_sc, &status_vector, handlers, &mut d.status)
+        };
+        // HUNTER MUNITIONS: a critical hit rolls its OWN Slash status,
+        // per pellet, "not affected by the weapon's Status Chance, or
+        // damage type distribution, besides being indirectly affected
+        // by its Critical Chance" (wiki). So it is a separate draw
+        // pushed onto this pellet's proc list rather than anything
+        // that touches the status roll above — and a weapon with no
+        // Slash in its vector still gets one, which is the whole point
+        // of the mod.
+        //
+        // Pushed HERE rather than applied as a bleed, which makes
+        // its damage right for free: a Slash proc is `0.35 x ModdedBase
+        // x the PROCCING HIT's crit/part`, so the tier this pellet
+        // rolled and the part it struck already scale it.
+        //
+        // It STACKS with an innate Slash ("but can stack with Slash
+        // statuses applied using a weapon's innate status chance") and
+        // does not check `procs`. It cannot double a FORCED one, and a
+        // weapon-forced Slash is checked here at its source, since
+        // `procs` cannot say which Slash came from where; Internal
+        // Bleeding's own guard runs after and sees this push.
+        if active.slash_on_crit > 0.0
+            && tier >= 1
+            && !params.forced_procs.contains(&DamageType::Slash)
+            && !params
+                .foe
+                .status_immunities
+                .contains(&DamageType::Slash)
+            && d.extra.chance(active.slash_on_crit)
+        {
+            procs.push(DamageType::Slash);
+        }
+    arc.encumber(params, t, &params.foe, &mut procs);
+    // Internal Bleeding / Hemorrhage: one roll per damage INSTANCE
+    // when a `from` status landed and no `to` status did; chance ×2
+    // while the LIVE fire rate is strictly below 2.5.
+    //
+    // The `!procs.contains(to)` guard is the whole stacking rule, and
+    // it is STRICTER than Hunter Munitions': this one "cannot produce
+    // multiple procs in a single instance of damage alongside ANY
+    // other Slash sources, such as a weapon's innate Slash, Hunter
+    // Munitions, or the debuff from Seeking Talons" (wiki) — innate
+    // Slash included, which is why it reads `procs` rather than
+    // `forced_procs`. Hunter Munitions pushes above, so it is already
+    // in `procs` here and this roll is skipped, which is exactly
+    // "if both proc at the same time, only 1 slash proc is applied".
+    roll_proc_conversion(active, d, live_rate, &params.foe.status_immunities, &mut procs);
+    let applied_count = status::applied_procs_count(&procs, &params.foe.status_immunities);
+    // Overwhelming Attrition's TRIGGER, evaluated once the proc
+    // list is final: "On Hit that is neither Critical nor applies
+    // a Status Effect" (wiki). PER DAMAGE INSTANCE — measured
+    // (MEASUREMENTS M11: one shot into a crowd fills all 3 stacks,
+    // and one shot at a LONE target grants exactly 2 — the direct
+    // hit and the explosion each arm it). So a shot whose direct hit
+    // and whose explosion are both plain arms the buff twice,
+    // bounded by the stack cap.
+    // STRIKING SUCCESSION: "On Hit", with no qualifier at all — so it
+    // is armed by the same damage instance the line below inspects, and
+    // simply does not read what the instance did. Per instance for the
+    // same measured reason (M11): a direct hit and its explosion are
+    // two.
+    bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::Hit, t, d.extra);
+    if direct && !indirect_spatial {
+        bump_buffs!(params, buff_stacks, rec_buff_index, rec,
+            crate::model::BuffTrigger::DirectHit, t, d.extra);
+    }
+    if tier > 0 {
+        bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::Crit, t, d.extra);
+    }
+    if tier == 0 && applied_count == 0 {
+        bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::PlainHit, t, d.extra);
+    }
+    // STORMBURST: the condition is on the TARGET, read here where the
+    // debuffs are in hand. Bumped AFTER this pull's multishot was
+    // rolled, so the hit that earns a stack does not fire it — the same
+    // rule every other stacking buff in this loop follows.
+    bump_status_buffs!(params, buff_stacks, &bodies[body_index].debuffs, t, d.extra);
+    // ...and ARM it for the next pellet. ONE roll per pellet that
+    // landed at least one status — "Applying multiple status effects in
+    // a single hit does not increase the chance for the effect" — and
+    // per PELLET rather than per trigger pull, since the card says it
+    // triggers "separately for each bullet when using Multishot".
+    //
+    // Rolled BEFORE `settle_procs` consumes `procs`, and after the spend
+    // above: a pellet that spends the buff can re-arm it with its own
+    // status, which is what makes a high-status weapon hold it up.
+    if let Some(sc) = params.super_crit_on_status {
+        if applied_count > 0 && d.extra.chance(sc.chance) {
+            *super_crit_armed = true;
+        }
+    }
+    if let Some(b) = active.bespoke.as_deref() {
+        if let Some(ss) = b.super_status_on_crit {
+            if tier > 0 && d.extra.chance(ss.chance) {
+                bespoke.super_status_armed = true;
+            }
+        }
+        if applied_count > 0 {
+            if let Some(sf) = b.status_frenzy {
+                if t >= bespoke.status_frenzy_until {
+                    bespoke.status_frenzy_until = t + sf.duration_seconds;
+                }
+            }
+            if b.extra_tau_on_status_chance > 0.0
+                && !params.foe.status_immunities.contains(&DamageType::Tau)
+                && !procs.contains(&DamageType::Tau)
+                && d.extra.chance(b.extra_tau_on_status_chance)
+            {
+                procs.push(DamageType::Tau);
+            }
+        }
+    }
+    // PARAGON ESSENCE: "On Status Effect", one stack per status that
+    // LANDS. Read literally — the card names the effect, not the hit —
+    // so a pellet that procs twice earns two. Bumped before
+    // `settle_procs` consumes the list, and only here: this is where a
+    // PELLET's own statuses land, and a field tick's or an extra hit's
+    // are a different sentence that no card in the roster has written
+    // yet.
+    for _ in 0..applied_count {
+        bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::StatusApplied, t, d.extra);
+    }
+    // INDEPENDENT PROCS land on the HIT, not on the roll — that is what
+    // "independent from damage" means, and it is why this is here
+    // rather than inside `settle_procs`: a weapon that lifts lifts with
+    // no status chance at all, and a field tick or an Extra Hit that
+    // borrows this weapon's vector does NOT lift, because it is not
+    // this attack landing.
+    //
+    // Against one target at the centre the direct and the radial of the
+    // Mausolon's laser always arrive together, so no distinction is
+    // drawn between which of the two lifts.
+    let scene_cc = arena.scene_3d.as_deref();
+    let og_blocks_cc = scene_cc.is_some() && bodies[body_index].state.overguard > 0.0;
+    let can_lift = !og_blocks_cc && scene_cc.is_none_or(|s| s.can_apply_lifted(body_index));
+    let can_kd = !og_blocks_cc && scene_cc.is_none_or(|s| s.can_apply_knockdown(body_index));
+    if active.independent_procs.contains(&"lifted") && can_lift {
+        let until = t + super::debuffs::proc_duration(LIFTED_SECONDS, params.status_duration_multiplier);
+        bodies[body_index].debuffs.lifted = Some(bodies[body_index].debuffs.lifted.map_or(until, |e| e.max(until)));
+    }
+    if swing_forced_independent.contains(&"lifted") && can_lift {
+        let until = t + super::debuffs::proc_duration(LIFTED_SECONDS, params.status_duration_multiplier);
+        bodies[body_index].debuffs.lifted = Some(bodies[body_index].debuffs.lifted.map_or(until, |e| e.max(until)));
+    }
+    if swing_forced_independent.contains(&"knockdown") && can_kd {
+        let until = t + super::debuffs::proc_duration(KNOCKDOWN_SECONDS, params.status_duration_multiplier);
+        bodies[body_index].debuffs.knockdown = Some(bodies[body_index].debuffs.knockdown.map_or(until, |e| e.max(until)));
+    }
+    if active.independent_procs.contains(&"knockdown") && can_kd {
+        let until = t + super::debuffs::proc_duration(KNOCKDOWN_SECONDS, params.status_duration_multiplier);
+        bodies[body_index].debuffs.knockdown = Some(bodies[body_index].debuffs.knockdown.map_or(until, |e| e.max(until)));
+    }
+    if let Some(radial) = radial_stage {
+        apply_independent_forced(
+            radial.forced_procs,
+            &mut bodies[body_index],
+            body_index,
+            scene_cc,
+            t,
+            params.status_duration_multiplier,
+        );
+    }
+        // …AND THE ORDINARY END OF A PELLET, which does get to name
+        // what it applied.
+        log_this_pellet!(status::applied_procs(&procs, &params.foe.status_immunities).collect());
+        // …AND WHAT MELEE INFLUENCE WILL COPY, taken before
+        // `settle_procs` consumes the list. Cloned only when the arcane
+        // is equipped: this is the hot loop and every other build pays
+        // an empty `Vec`.
+        let aimed_procs = if !replay && params.arcane.influence_chance > 0.0 {
+            status::applied_procs(&procs, &params.foe.status_immunities).collect()
+        } else {
+            Vec::new()
+        };
+        settle_procs(
+            &procs,
+            seat,
+            t,
+            body_index,
+            // THE HIT'S ATTRITION ROLL TRAVELS WITH ITS STATUSES. A proc's
+            // magnitude is the applying instance's — which is why
+            // `crit_multiplier` is already here — and Devouring/Devastating
+            // Attrition is a per-instance multiplier of exactly that shape,
+            // so a DoT applied by a 21x hit ticks for 21x.
+            //
+            // Measured through the Debilitate chain: the
+            // final DoT eats, i.e. 21x21. Two layers for three faction
+            // layers — the split instance rolls one, and the other can
+            // only be the applying hit's, carried here. A DoT is not a
+            // hit, so it never rolls one of its own. MEASUREMENTS M37.
+            InstanceScale { native_source: None, native_part: None,
+                mb_live,
+                crit_multiplier,
+                part_factor,
+                landing,
+                attrition,
+                // The BASE ATTACK's, so a Blast stack this instance applies
+                // remembers the bracket its detonation's extra hit takes —
+                // not this stage's, which the detonation itself never gets.
+                xh_bracket: xh_base,
+                status_damage_live,
+            },
+            &mut bodies[body_index].debuffs,
+            &mut *gal,
+            &mut *arc,
+            &mut bodies[body_index].state,
+            params,
+            active,
+            &mit,
+            &mut *r,
+            rec,
+            &mut d.status,
+            &params.foe,
+            DEPTH_PROC,
+        );
+        if direct {
+            detonate_heavy_status(seat, body_index, &mut bodies[body_index], &params.foe, params, active, windows,
+                active.spends_combo || tennokai_heavy, t, gal, arc, r, rec, &mut d.status);
+        }
+        // MELEE INFLUENCE — every eligible status this swing applied,
+        // arriving on everything standing around the body that took it.
+        //
+        // THE WHOLE SWING SEEDS IT, aimed body and Follow Through
+        // alike: *"Melee Influence only triggers from direct melee
+        // strikes"*, and a swing reaching past the first body is one of
+        // those. A body the swing KILLED seeds nothing — *"hits that
+        // one-hit-kill enemies cannot trigger nor benefit"*, which the
+        // wiki files under Bugs and which is the behaviour all the same.
+        // Melee Duplicate Hit 2 is DoT-typed and carries a damage intermediate,
+        // so it neither opens nor spreads Melee Influence.
+        if !replay && params.arcane.influence_chance > 0.0 {
+            influence_seeds.push((body_index, Landed { procs: aimed_procs, raw, shares, mb_live, killed: false }));
+            // THE SPREAD READS THE WINDOW THIS SWING FOUND OPEN, and the
+            // grant below is rolled after: the buff is what an
+            // Electricity status GRANTS, so the swing that grants it has
+            // already resolved. Nothing published says the granting hit
+            // also spreads, and assuming it would invent a copy of the
+            // swing.
+            let open = t < *influence_until;
+            let mut scale = InstanceScale { native_source: None, native_part: None,
+                // THE STATUS IS THE SWING'S OWN, one derivation further
+                // out — so it burns off the base the struck body's statuses
+                // burn off, and only the faction rung differs. The wiki
+                // checks it from that side: an ordinary Electricity proc
+                // of 228 spreads as 353, and 353 / 228 is exactly one
+                // more faction multiplier.
+                mb_live,
+                crit_multiplier,
+                part_factor,
+                landing,
+                attrition,
+                xh_bracket: xh_base,
+                status_damage_live,
+            };
+            if open {
+                for (from, landed) in &influence_seeds {
+                    if landed.killed {
+                        continue;
+                    }
+                    scale.mb_live = landed.mb_live;
+                    let carried: Vec<(DamageType, f64)> = landed
+                        .procs
+                        .iter()
+                        .copied()
+                        .filter(|ty| influence_can_spread(*ty))
+                        .map(|ty| (ty, landed.raw * landed.shares.share(ty)))
+                        .collect();
+                    spread_from_influence(
+                        seat,
+                        body_at,
+                        bodies,
+                        arena,
+                        active,
+                        *from,
+                        &carried,
+                        scale,
+                        params.arcane.influence_radius_m,
+                        &mut *gal,
+                        &mut *arc,
+                        &mut *r,
+                        rec,
+                        d,
+                        t,
+                    );
+                }
+            }
+            // …AND THE ROLL THAT OPENS IT, off any Electricity status
+            // this swing landed. One roll for the swing rather than one
+            // per body: the card is *"On Melee Electricity Status"* and
+            // a window that is already open cannot be refreshed, so a
+            // second success in the same instant buys nothing anyway.
+            if !open
+                && influence_seeds.iter().any(|(_, l)| {
+                    !l.killed && l.procs.contains(&DamageType::Electricity)
+                })
+                && d.extra.chance(params.arcane.influence_chance)
+            {
+                *influence_until = t + params.arcane.influence_seconds;
+            }
+        }
+    }
+}

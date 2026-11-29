@@ -1,0 +1,33 @@
+id: entropy_flight
+name: Entropy Flight
+rarity: rare
+polarity: naramon
+base_drain: 4
+max_rank: 3
+internal_name: /Lotus/Upgrades/Mods/Syndicate/KestrelMod
+exclusive_to:
+- kestrel
+- kestrel_block
+- kestrel_block_forward
+- kestrel_charged_throw
+- kestrel_forward
+- kestrel_heavy_slam
+- kestrel_prime
+- kestrel_slide
+- kestrel_throw
+lower_ranks_unmodelled: true
+description: "+X% Projectile Speed\n+X 'Entropy'"
+# The syndicate affinity threshold is simulated only at max rank.
+effects:
+- kind: projectile_speed_bonus
+  UpgradeType: 380
+  OperationType: STACKING_MULTIPLY
+  Value: 0.34999999
+  FusionPowerStep: 0.0
+  FusionPowerCurve: QC_LINEAR
+- kind: syndicate_radial
+  syndicate: entropy
+  rank0: 0.25
+  rankMax: 1.0
+source:
+  url: "https://wiki.warframe.com/w/Entropy_Flight"

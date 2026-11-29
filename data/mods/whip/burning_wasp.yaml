@@ -1,0 +1,32 @@
+# see notes: melee_shared_package_actions
+# see notes: stance_grants_capacity
+id: burning_wasp
+name: Burning Wasp
+rarity: uncommon
+polarity: vazarin
+base_drain: 0
+max_rank: 0
+internal_name: /Lotus/Weapons/Tenno/Melee/MeleeTrees/WhipCmbOneMeleeTree
+description: Chaining combos.
+combos:
+  neutral:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/WhipCmbOneMeleeTree
+    context: CC_GROUND
+  forward:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/WhipCmbOneMeleeTree
+    context: CC_GROUND_BRANCH_A
+  block:
+    reuse: neutral
+  block_forward:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/WhipCmbOneMeleeTree
+    context: CC_GROUND_BRANCH_B
+  heavy:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/WhipCmbOneMeleeTree
+    context: CC_GROUND_HEAVY
+  slide:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/WhipCmbOneMeleeTree
+    context: CC_SLIDING
+effects:
+- kind: out_of_scope
+source:
+  url: https://wiki.warframe.com/w/Burning_Wasp

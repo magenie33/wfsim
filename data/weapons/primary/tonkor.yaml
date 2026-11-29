@@ -1,0 +1,87 @@
+id: tonkor
+name: Tonkor
+slot: primary
+weapon_type: primary
+# 650 BLAST IN SEVEN METRES out of a one-round magazine, at a 25% crit chance.
+# The Kuva variant is this weapon rebuilt; what this one still has is the 7.5 m
+# arming distance the Kuva's page says it dropped.
+class: launcher
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags PROJECTILE, AOE; assault_rifle takes launchers (M106)
+compatibility_tags: [aoe]
+mastery_rank: 5
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 100.0
+disposition: 1.2
+polarities: []               # the infobox states none
+exilus_polarity: naramon
+riven_family: Tonkor
+traits: [grineer]
+introduced: "16.4"
+internal_name: /Lotus/Weapons/Grineer/LongGuns/GrnGrenadeLauncher/GrnGrenadeLauncher
+weakness_bonus: 0.0
+noise: alarming
+ammo_type: primary
+ammo_max: 30
+ammo_pickup: 3
+magazine: 1
+reload_seconds: 1.7
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 40
+  fire_rate: 3.16666666666667
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.25
+  crit_multiplier: 2.5
+  status_chance: 0.1
+  # AN AoE ATTACK TAKES NO PUNCH THROUGH (MECHANICS §13).
+  punch_through_m: 0.0
+  # NO RANGE ROW on the direct-hit block — the 7.0 m below is the
+  # explosion's RADIUS and not a reach. See data/surveys/weapon_range.yaml.
+  # PRIMARY COMPRESSION — the published table names this attack. Verbatim
+  # (docs/CATALOGS.md §2):
+  #
+  #   Tonkor (Kuva Tonkor) | Primary Fire + AoE | 100% | Multiplies |
+  #   Snapshot
+  compression:
+    effectiveness: 1.00
+    stacking: multiplies
+    radius_calculation: snapshot
+  damage: { puncture: 75 }   # total 75
+  # THE EXPLOSION — rules in MECHANICS §7.
+  radial:
+    extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
+    radius_m: 7.0
+    falloff_start_m: 0.0
+    falloff_reduction: 0.7
+    crit_chance: 0.25
+    crit_multiplier: 2.5
+    status_chance: 0.1
+    takes_multishot: false
+    takes_blast_radius_mods: true
+    damage: { blast: 650 }   # total 650
+
+unmodeled:
+- The grenades arm only after 7.5 m and deal much less damage without exploding (wiki). The sim applies the explosion at every range, so a fight set inside 7.5 m reads high by the whole explosion, 90% of the weapon.
+- A direct hit forces a knockdown (wiki). Enemies here are not knocked down; the number is unaffected.
+- 'Not offered here: Precision Strike and the launcher-exclusive Adhesive Blast.'
+
+source:
+  url: https://wiki.warframe.com/w/Tonkor
+
+# see notes: primary_calibration

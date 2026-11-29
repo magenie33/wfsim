@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: heat_sword_forward
+name: Heat Sword
+# see notes: melee_from_the_modules
+inherits: heat_sword
+form: forward
+transform_group: heat_sword
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9166666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.05
+  crit_multiplier: 1.5
+  status_chance: 0.2
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.6
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.64999998
+  damage:
+    impact: 14.7
+    puncture: 14.7
+    slash: 117.6
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/SwordMeleeTree
+    context: CC_GROUND_BRANCH_A
+source:
+  url: https://wiki.warframe.com/w/Heat_Sword
+
+# see notes: melee_calibration

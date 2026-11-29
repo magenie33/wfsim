@@ -1,0 +1,67 @@
+id: tigris
+name: Tigris
+slot: primary
+weapon_type: primary
+# TWO BARRELS AND A DUPLEX TRIGGER: the first shell on the button press, the
+# second on its release. Five pellets of 210 apiece, 84% of it Slash, and then a
+# reload — 2100 damage a shot is the highest per-pull figure in the roster's
+# ordinary shotguns.
+class: shotgun
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [primary, shotgun]   # CompatibilityTags SINGLESHOT
+mastery_rank: 7
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki
+accuracy: 9.1
+disposition: 1.2
+polarities: []               # the infobox states none
+exilus_polarity: naramon
+riven_family: Tigris
+traits: [tenno]
+introduced: "11.0"
+internal_name: /Lotus/Weapons/Tenno/LongGuns/DoubleBarrelShotgun/TennoDoubleBarrelShotgun
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 120
+ammo_pickup: 15
+magazine: 2
+reload_seconds: 1.8
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 6.0
+    max_deg: 16.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: true
+      hip_min_deg: 12.0
+      hip_max_deg: 22.0
+  trigger: duplex
+  shot_type: hit_scan
+  fire_rate: 2
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 5.0
+  ammo_cost: 1
+  crit_chance: 0.1
+  crit_multiplier: 2.0
+  status_chance: 0.168
+  punch_through_m: 0.0
+  # see notes: wall_ramp_full_damage
+  range_m: 300.0
+  falloff:
+    start_m: 10.0
+    end_m: 20.0
+    reduction: 0.5238
+  damage: { impact: 21, puncture: 21, slash: 168 }   # 210 a pellet, 1050 a shot
+
+source:
+  url: https://wiki.warframe.com/w/Tigris
+
+# see notes: primary_calibration

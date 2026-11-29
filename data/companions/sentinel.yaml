@@ -1,0 +1,4 @@
+id: sentinel
+name: Sentinel
+kind: sentinel
+prototype_scope: sentinels

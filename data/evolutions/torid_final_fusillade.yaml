@@ -1,0 +1,60 @@
+id: torid_final_fusillade
+name: Final Fusillade
+weapon: torid
+tier: 2
+position_in_tier: 1
+icon: DamageXMultishotOnLastShotInMag(xWhite).png
+description: "Increase Base Damage by +51.\n+3 Multishot on last shot in magazine."
+selection: choose_one
+
+# MEASURED ON THE INCARNON FORM: this
+# perk's flat base damage does NOT feed the GunCO term.
+#
+#   1 stack, 1 status .... 380   (bare crit 316 = 102 x 3.1)
+#
+# Solved as an ABSOLUTE across both tier-2 perks, every reading gives a CO base
+# of ~51 — the unevolved value — off panels of 102 and 82. A term that fed on
+# the evolution would have solved to those two numbers instead.
+#
+# AND THE DECLARATION IS SCOPED, deliberately. A declaration is the PERK's and
+# reaches both forms of the transform group, and the two forms are different CO
+# classes with OPPOSITE answers: the Incarnon form is `Adding` and excludes this
+# flat damage (M50), the base form is `Multiplying` and feeds it in full (M51,
+# measured the same day on this same perk). `only_form` is what keeps the first
+# reading from asserting the second. It is now belt AND braces — the class
+# answers before any declaration on a `Multiplying` entry — but the scope stays,
+# because it is the true statement about what was read where.
+# `data::evolutions::excludes_co_base`.
+co_base_excludes_this_evolution: true
+co_base_excludes_only_form: incarnon
+
+effects:
+  # ONE FLAT +51, landing on EVERY attack part of both forms — the Incarnon
+  # form's 51 becomes 102, the base form's grenade impact 100 becomes 151 and
+  # its toxin cloud 40 becomes 91. All four panels are measured (M50, M51).
+  #
+  # What it does to the CO term is per FORM, and the two are opposite: on the
+  # Incarnon form (`Adding`) it is excluded, the way Ripper Rounds is on the
+  # Dual Toxocyst; on the base form (`Multiplying`) it feeds in full. See the
+  # scoped declaration above.
+  - kind: flat_base_damage
+    value: 51.0
+  # A FLAT +3 on the multishot stat, gated on the shot being the last round of
+  # the magazine. On the base form's 5-round magazine that is one shot in five,
+  # worth roughly +60% average multishot — not a rounding error.
+  #
+  # BASE FORM ONLY: it does not fire in Incarnon Form. That
+  # form's magazine is the charge pool (170 rounds, "not affected by mods") fed
+  # by the gauge rather than a reloaded magazine, so "last shot in magazine"
+  # has nothing to gate on. The engine reads the gate off the form's own
+  # `incarnon` marker, not off the weapon id.
+  - kind: multishot_on_last_round
+    value: 3.0
+    # FLAT, on top of everything. The card is "+3 Multishot", without the
+    # "Base" the Burston's carries and without the note that follows it — so
+    # mods do not multiply this one. Stated rather than defaulted: the two
+    # spellings are two mechanics, and a yaml that leaves it out loads Inert.
+    base: false
+
+source:
+  url: https://wiki.warframe.com/w/Torid_Incarnon_Genesis

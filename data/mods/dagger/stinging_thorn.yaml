@@ -1,0 +1,33 @@
+# see notes: melee_shared_package_actions
+# see notes: stance_grants_capacity
+id: stinging_thorn
+name: Stinging Thorn
+rarity: rare
+polarity: madurai
+base_drain: 0
+max_rank: 0
+internal_name: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DaggerCmbThreeMeleeTree
+description: Vigorous slashes with forceful stabs.
+combos:
+  neutral:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DaggerCmbThreeMeleeTree
+    context: CC_GROUND
+  forward:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DaggerCmbThreeMeleeTree
+    context: CC_GROUND_BRANCH_A
+  block:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DaggerCmbThreeMeleeTree
+    context: CC_GROUND_BRANCH_C
+  block_forward:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DaggerCmbThreeMeleeTree
+    context: CC_GROUND_BRANCH_B
+  heavy:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DaggerCmbThreeMeleeTree
+    context: CC_GROUND_HEAVY
+  slide:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/DaggerCmbThreeMeleeTree
+    context: CC_SLIDING
+effects:
+- kind: out_of_scope
+source:
+  url: https://wiki.warframe.com/w/Stinging_Thorn

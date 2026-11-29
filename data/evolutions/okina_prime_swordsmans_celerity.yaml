@@ -1,0 +1,16 @@
+id: okina_prime_swordsmans_celerity
+name: Swordsman's Celerity
+weapon: okina_prime
+tier: 3
+position_in_tier: 3
+icon: MovementSpeedWhileEquipped(xWhite).png
+description: "+30% Movement Speed"
+selection: choose_one
+
+effects:
+  - kind: out_of_scope
+    clause: "+30% Movement Speed"
+    reason: no_movement
+
+source:
+  url: https://wiki.warframe.com/w/Okina_Incarnon_Genesis

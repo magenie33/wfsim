@@ -1,0 +1,71 @@
+# see notes: melee_shared_package_actions
+id: cobra_and_crane_prime
+name: "Cobra & Crane Prime"
+slot: melee
+weapon_type: melee
+class: sword_and_shield
+# see notes: melee_from_the_modules
+form: neutral
+default_form: true
+transform_group: cobra_and_crane_prime
+mod_pools: [melee, sword_and_shield]
+mastery_rank: 14
+max_rank: 30
+
+accuracy: ~
+riven_family: "Cobra & Crane"
+disposition: 1.2
+polarities: [madurai, madurai]
+stance_polarity: madurai
+introduced: "Update 32.2.5"
+internal_name: /Lotus/Weapons/Tenno/Melee/SwordsAndBoards/PrimeCobraAndCrane/PrimeCobraAndCraneWeapon
+weakness_bonus: 0.0
+traits: [prime]
+
+ammo_max: ~
+
+combo_duration_seconds: 5.0
+
+co_behavior: additive_with_base_damage
+
+unmodeled:
+- reason: melee_own_combo_unmodelled
+  combos: aerial attack
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.18
+  crit_multiplier: 2.0
+  status_chance: 0.38
+  punch_through_m: 0.0
+  range_m: 2.6
+  follow_through: 0.6
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 2.0
+  damage:
+    impact: 210
+    puncture: 90
+  slam:
+    damage:
+      impact: 300
+    radius_m: 7.0
+    blast_kind: slam
+    status_chance: 0.5
+    falloff_start_m: 0.0
+    falloff_reduction: 0.5
+    forced_procs:
+    - impact
+    takes_multishot: false
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/SwordShieldGlaiveMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Cobra_&_Crane_Prime
+
+# see notes: melee_calibration

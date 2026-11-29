@@ -1,0 +1,31 @@
+id: dread_stalkers_resentment
+name: Stalker's Resentment
+weapon: dread
+tier: 2
+position_in_tier: 2
+icon: IncreasedFireRateWithDespairAndHateEquipped(xWhite).png
+description: "Increase Base Damage by +50. With Hate and Despair Equipped: Hits increase Base Damage by +10 and Fire Rate by +10%. Stacks up to 5x. Resets on missed shot."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Damage by +50"
+  - kind: flat_base_damage
+    value: 50.0
+  # see notes: edge_gap_see_docs
+  - kind: out_of_scope
+    clause: "With Hate and Despair Equipped: Hits increase Base Damage by +10 and Fire Rate by +10%"
+    reason: no_holster
+  # NOT MODELLED — no rule for this clause, so it loads as
+  # `EvoEffect::Inert` and both the builder and the optimizer print it
+  # as such. VERBATIM: "Stacks up to 5x"
+  - kind: unmodelled_stacks_up_to_x
+  # A FRAGMENT OF THE CLAUSE ABOVE, not a mechanic of its own: it is
+  # the reset condition of the Hate-and-Despair stack above, which needs a second weapon. It shares that clause's
+  # reason, so it is filed the same way rather than counted as a second gap.
+  - kind: out_of_scope
+    clause: "Resets on missed shot"
+    reason: no_holster
+
+source:
+  url: https://wiki.warframe.com/w/Dread_Incarnon_Genesis

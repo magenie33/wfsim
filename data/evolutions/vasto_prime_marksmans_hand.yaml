@@ -1,0 +1,17 @@
+id: vasto_prime_marksmans_hand
+name: Marksman's Hand
+weapon: vasto_prime
+tier: 3
+position_in_tier: 2
+icon: LessRecoil(xWhite).png
+description: "-50% Weapon Recoil."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "-50% Weapon Recoil"
+  - kind: recoil_reduction
+    value: 0.5
+
+source:
+  url: https://wiki.warframe.com/w/Vasto_Incarnon_Genesis

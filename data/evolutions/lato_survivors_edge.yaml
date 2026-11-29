@@ -1,0 +1,20 @@
+id: lato_survivors_edge
+name: Survivor's Edge
+weapon: lato
+tier: 4
+position_in_tier: 1
+icon: XCritChanceYStatChance(xWhite).png
+description: "Increase Base Critical Chance by +20%. Increase Base Status Chance by +12%."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Critical Chance by +20%"
+  - kind: flat_base_crit_chance
+    value: 0.2
+  # from: "Increase Base Status Chance by +12%"
+  - kind: flat_base_status_chance
+    value: 0.12
+
+source:
+  url: https://wiki.warframe.com/w/Lato_Incarnon_Genesis

@@ -1,0 +1,202 @@
+# THE DAILY SNAPSHOT OF THE BOARD, for people: read `scores`, rank, write the
+# files, commit if they moved. THE SITE DOES NOT READ IT — the site reads the
+# live board the bot server pushes to R2 (docs/BOARD.md §"The live board").
+#
+#   queue.yml    inbox -> builds -> queue   hourly, computes nothing
+#   scores.yml    queue -> scores            hourly at :30
+#   this file    scores -> site/board       once a day
+#
+# IT IS A PROJECTION, AND THAT IS THE WHOLE OF IT. It fights nothing, waits for
+# nothing and asks nothing about whether a number is being replaced right now.
+#
+# IF NOTHING MOVED IT DOES NOT PUBLISH. The commit is guarded on the diff of the
+# generated files, so a run over an unchanged table is a no-op.
+name: publish
+
+on:
+  schedule:
+    # ONCE A DAY, AT 00:00 UTC — 08:00 in China. A snapshot moves when the
+    # board did.
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+    inputs:
+      revalidate_only:
+        description: Repair snapshot legality without fetching the library or score facts
+        type: boolean
+        default: false
+
+# ONE PUBLISH AT A TIME, ACROSS EVERY RUN. Two assemblies writing the board is
+# last-writer-wins over a whole run's KNOWLEDGE rather than over one file: the
+# loser is whichever read the store first, and what it publishes is the store as
+# it was then, rolling the board back. Measured: a rescore landed a repaired row
+# at 18:02 and the run that had read the store at 18:01 published over it at
+# 18:07, twice, so the button appeared to do nothing at all.
+concurrency:
+  group: board-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    # IT NEEDS NOTHING AND WAITS FOR NOTHING. A scoring run may be halfway
+    # through, or may have fallen over an hour ago; neither changes what this
+    # does, which is read the table and write what it says.
+    runs-on: ubuntu-latest
+    # Capped for the reason `scores.yml` states — this one reads the database too.
+    timeout-minutes: 75
+    env:
+      SNAPSHOT_REF: ${{ github.event_name == 'workflow_dispatch' && github.ref_name || 'main' }}
+    permissions:
+      contents: write
+      # NAMING ONE PERMISSION SETS EVERY OTHER TO NONE, so the CI check below
+      # needs its own line or the API answers 403, the check reads "unknown",
+      # and a guard that fails open never fires at all.
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: board-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+      - name: build the assembler
+        run: cargo build --release --bin wfsim-board
+      - name: the databases
+        if: inputs.revalidate_only != true
+        uses: ./.github/actions/databases
+        with:
+          access_client_id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          access_client_secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          pg_url: ${{ secrets.PG_PIPELINE_URL }}
+      - name: read the library and the facts
+        if: inputs.revalidate_only != true
+        run: |
+          set -euo pipefail
+          # THE FACTS AS THEY ARE AT THIS MOMENT, which is the whole promise
+          # of this file: a scoring run may be shipping rows while it reads,
+          # and the next publish carries those.
+          #
+          # NO FLOOR ON THE LIBRARY. `guard_shrink` protects a SCORING run
+          # from ranking a short read; this pass publishes what the FACTS
+          # hold, and a fact whose build did not come back has no row to
+          # write.
+          FLOOR=0 bash scripts/fetch_library.sh library.json
+          bash scripts/fetch_facts.sh facts-known.ndjson
+
+      - name: assemble every benchmark
+        if: inputs.revalidate_only != true
+        run: |
+          set -euo pipefail
+          # EVERY RULER IN ONE PASS THAT FIGHTS NOTHING (`wfsim-board
+          # --project`, docs/BOARD.md §"The assembly"): each build is read once
+          # and crossed with every ruler, a row with no fact lands on the next
+          # board, and the directory it is handed is where rows no live ruler
+          # rewrites are read back from.
+          ./target/release/wfsim-board --project site/board \
+            --facts-in facts-known.ndjson \
+            < library.json > /dev/null
+
+      - name: repair the committed snapshot through the current admission rules
+        if: inputs.revalidate_only == true
+        run: ./target/release/wfsim-board --revalidate site/board
+
+      # ONLY ON CHANGE. Most hours nobody submits anything new, and a commit per
+      # hour that says nothing is history nobody can read.
+      #
+      # AND IT NEVER REBASES THE RESULT. These files are GENERATED: there is no
+      # sense in which two versions both hold something worth keeping, so a
+      # three-way merge can only ever produce a conflict — which is exactly what
+      # happened on 2026-08-11, throwing away 83 minutes of completed scoring at
+      # the last step. The run that just scored holds the newest numbers; it
+      # takes whatever base is current and writes them on top.
+      # THE BOARD DOES NOT PUBLISH NUMBERS FROM CODE THAT FAILED ITS TESTS.
+      #
+      # CI ran red for two days and thirty-five pushes on a real defect — a
+      # geometric boundary decided by the host's `acos`, so the runner swept one
+      # body fewer than the rule says — and every hour of that the board went on
+      # publishing melee numbers computed with it. Nothing connected the two:
+      # scoring is hours, CI is minutes, and by publish time the answer has been
+      # THE JOB THAT BEARS ON A NUMBER, and not the whole workflow. `test`
+      # runs clippy and the suite, which is what can make a published score
+      # wrong. `parity` compares how two PAGES render one weapon: it cannot
+      # move a number, and while this read the workflow's own conclusion a race
+      # in a browser check froze the leaderboard — a UI flake stopping the
+      # board from publishing measurements trades a loud problem for a silent
+      # one, which is the trade this guard exists to refuse.
+      - name: did this commit's tests pass
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # THE TWO WAYS THIS LEARNS NOTHING ARE DIFFERENT FACTS. "No CI run
+          # for this sha" is ordinary; "the API would not answer" means the
+          # guard is not working, and a fail-open check that cannot say which
+          # has quietly stopped being a check.
+          runs='repos/${{ github.repository }}/actions/runs?head_sha=${{ github.sha }}&per_page=50'
+          if ! ids=$(gh api "$runs" --jq '[.workflow_runs[] | select(.name == "CI") | .id] | join(" ")' 2>&1); then
+            echo "::warning::could not read CI for ${{ github.sha }} — publishing without that check"
+            printf "%s" "$ids" | head -3
+            exit 0
+          fi
+          got=""
+          for id in $ids; do
+            if ! j=$(gh api "repos/${{ github.repository }}/actions/runs/$id/jobs?per_page=100" \
+                     --jq '[.jobs[] | select(.name == "test" or (.name | startswith("test ("))) | .conclusion // "running"] | join(",")' 2>&1); then
+              echo "::warning::could not read the jobs of CI run $id — publishing without that check"
+              exit 0
+            fi
+            got="$got,$j"
+          done
+          echo "the test job for ${{ github.sha }}: ${got#,}"
+          case "$got," in
+            *,failure,*|*,timed_out,*)
+              echo "::error::the test job failed for this commit — the board will not publish numbers from it"
+              exit 1 ;;
+          esac
+
+      - name: commit if the board moved
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # WHAT THIS RUN GENERATED, named ONCE. The same list is diffed, held
+          # across the reset, put back and added — and while it was four
+          # literals, `data/board_state.yaml` was held by none of them: the
+          # reset took it back to main's copy and `git add` then staged a file
+          # identical to HEAD. The counts the PAGE reads froze on the day that
+          # file landed while the boards beside it moved on, so the board
+          # reported 1,168 builds waiting where 344 were.
+          # THE STAMP IS WRITTEN BY WHOEVER WRITES THE BOARD, and this is the
+          # writer that runs once an hour. A stamp only the site build
+          # maintains would name the board of whenever somebody last rebuilt
+          # locally, which is a worse answer than none — docs/DISTRIBUTION.md.
+          python3 -c "import yaml" 2>/dev/null || pip install --quiet pyyaml
+          python3 scripts/board_meta.py
+          GENERATED="site/board data/board_state.yaml site/board.meta.json"
+          if git diff --quiet -- $GENERATED; then
+            echo "board unchanged — nothing to commit"
+            exit 0
+          fi
+          for attempt in 1 2 3; do
+            # Keep the projection on the requested branch, including release candidates.
+            rm -rf /tmp/out && mkdir -p /tmp/out
+            cp -r --parents $GENERATED /tmp/out/
+            git fetch origin "$SNAPSHOT_REF"
+            git reset --hard "origin/$SNAPSHOT_REF"
+            cp -r /tmp/out/. .
+            if git diff --quiet -- $GENERATED; then
+              echo "board already current on $SNAPSHOT_REF — nothing to commit"
+              exit 0
+            fi
+            git add $GENERATED
+            # THE TIME, not just the date. Three runs an hour means a day of
+            # "board: rescore 2026-08-09" is a wall of identical subjects, and the
+            # one thing you want from this line is WHICH rescore you are looking
+            # at.
+            git commit -m "board: rescore $(date -u +'%Y-%m-%d %H:%M') UTC"
+            if git push origin "HEAD:$SNAPSHOT_REF"; then exit 0; fi
+            echo "push raced (attempt $attempt) — taking the new base and rewriting"
+          done
+          echo "::error::could not land the board after three attempts"
+          exit 1

@@ -1,0 +1,62 @@
+id: dual_cestra
+name: Dual Cestra
+slot: secondary
+weapon_type: secondary
+# A HUNDRED AND TWENTY ROUNDS AT 18.75 A SECOND, and a three-and-a-half second
+# reload to pay for it — the longest in the family. Projectiles at 100 m/s
+# rather than hit-scan, which is what a Corpus plasma sidearm is.
+class: dual_pistols
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+mod_pools: [pistol]         # CompatibilityTags PROJECTILE
+mastery_rank: 7
+max_rank: 30
+
+# see notes: weapon_level_metadata_wiki_2
+accuracy: 20.0
+disposition: 1.2
+polarities: [madurai]
+exilus_polarity: naramon
+riven_family: Dual Cestra
+traits: [corpus]
+introduced: "12.0"
+internal_name: /Lotus/Weapons/Corpus/Pistols/CorpusMinigun/DualCorpusMinigun
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: secondary
+ammo_max: 480
+ammo_pickup: 40
+magazine: 120
+reload_seconds: 3.5
+
+# see notes: condition_overload_no_row
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 2.0
+    max_deg: 8.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: true
+      hip_min_deg: 5.0
+      hip_max_deg: 10.0
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 100
+  fire_rate: 18.75
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.06
+  crit_multiplier: 1.6
+  status_chance: 0.2
+  punch_through_m: 0.0
+  # see notes: no_range_row_attack_3
+  damage: { impact: 5.2, puncture: 20.8 }   # total 26
+
+source:
+  url: https://wiki.warframe.com/w/Dual_Cestra
+
+# see notes: secondary_calibration

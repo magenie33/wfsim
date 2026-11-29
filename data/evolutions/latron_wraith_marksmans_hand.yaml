@@ -1,0 +1,20 @@
+id: latron_wraith_marksmans_hand
+name: Marksman's Hand
+weapon: latron_wraith
+tier: 3
+position_in_tier: 1
+icon: LessRecoil.png
+description: "-60% Weapon Recoil"
+# see notes: genesis_family_s_latron
+selection: choose_one
+
+effects:
+  # LOADED, into the indirect bucket the handling stats share — so the number
+  # reaches the panel rather than vanishing.
+  # It changes no shot: recoil is spatial and the arena has no geometry, so
+  # every round lands here regardless.
+  - kind: recoil_reduction
+    value: 0.60
+
+source:
+  url: https://wiki.warframe.com/w/Latron_Incarnon_Genesis

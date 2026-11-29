@@ -1,0 +1,281 @@
+use super::*;
+
+/// One live arcane stacking-buff state, driven by its [`ArcBuffSpec`]
+/// (data/arcanes/secondary; all stacking arcane buffs start FULL — user
+/// setting — and then run on their own mechanics).
+#[derive(Debug, Clone, Copy, Default)]
+pub(super) struct ArcState {
+    pub(super) stacks: u32,
+    pub(super) expiry: f64,
+    /// The damage instance that last granted this buff a stack, for the specs
+    /// capped at one per instance. 0 = none yet; `ArcRuntime::pull` counts from
+    /// 1, so a fresh state can never collide with it.
+    pub(super) last_instance: u64,
+}
+
+#[wfsim_gas_macro::metered]
+impl ArcState {
+    /// Apply pending decay per the spec's family and return live stacks.
+    ///
+    /// A LOCKED buff needs no branch here: its duration is
+    /// [`crate::model::NO_TIMEOUT`], so every expiry it computes is infinite
+    /// and neither family below can ever fall due.
+    pub(super) fn current(&mut self, spec: &ArcBuffSpec, now: f64) -> u32 {
+        if spec.all_drop {
+            // On-status family (Cascadia Flare, Conjunction Voltage): one
+            // shared timer; on timeout ALL stacks drop at once.
+            if now >= self.expiry {
+                self.stacks = 0;
+            }
+        } else {
+            // Kill family (Merciless/Deadhead/Dexterity): lose ONE stack
+            // and reset the timer — the Galvanized-style graceful decay.
+            while self.stacks > 0 && self.expiry <= now {
+                self.stacks -= 1;
+                self.expiry += spec.duration;
+            }
+        }
+        self.stacks
+    }
+
+    /// A trigger fired: grant one stack and refresh the timer.
+    pub(super) fn bump(&mut self, spec: &ArcBuffSpec, now: f64) {
+        self.current(spec, now);
+        self.stacks = (self.stacks + 1).min(spec.max_stacks);
+        self.expiry = now + spec.duration;
+    }
+}
+
+/// The run's live arcane runtime: one state per spec in
+/// `params.arcane.buffs` (weapon-scoped: shared by both transform forms,
+/// like [`GalStacks`]), plus the Sharpened Bullets on-kill CD buff clock.
+#[derive(Default)]
+pub(super) struct ArcRuntime {
+    pub(super) irradiate: crate::rules::perks::secondary_irradiate::SecondaryIrradiate,
+    pub(super) ready_echoes: Vec<irradiate::ReadyEcho>,
+    pub(super) native_random: crate::rules::rng::NativeRng,
+    pub(super) shared_native_random: Option<std::rc::Rc<std::cell::RefCell<crate::rules::rng::NativeRng>>>,
+    pub(super) encumber_state: crate::model::ConditionalState,
+    encumber_updated_at: f64,
+    pub(super) heavy_status_duration_until: f64,
+    pub(super) states: Vec<ArcState>,
+    /// Sharpened Bullets' single refreshable on-kill buff expiry.
+    pub(super) crit_damage_kill_expiry_seconds: f64,
+    /// The current DAMAGE INSTANCE, counted from 1. A trigger pull is ONE
+    /// instance however many pellets it puts out — which is the whole point,
+    /// since Cascadia Flare's rule names multishot as the case that must not
+    /// multiply its stacks. A field tick and a syndicate blast each open their
+    /// own, because they are their own instances at their own times.
+    pub(super) instance: u64,
+    /// WHEN A BLAST WENT OFF, and ONCE PER MOMENT however many stacks did.
+    ///
+    /// A Blast fuse pays out a damage number, and what an arcane counting
+    /// "hits" sees is the MOMENT, not the pile: nine stacks expiring one at a
+    /// time are nine, and any number expiring together are one. Kept here
+    /// because the three functions that fire fuses already carry this and the
+    /// perk that reads them lives a level up.
+    ///
+    /// A MAX-STACK DETONATION IS NOT IN HERE. It is fired where the tenth stack
+    /// is applied rather than by a fuse, so it never reaches this — which is
+    /// also what the wiki says of it.
+    pub(super) blast_pops: Vec<f64>,
+    /// THE WIELDER'S RAGE, when the wielder has one. Here because every path
+    /// that reads the live base-damage bucket already carries this runtime.
+    pub(super) rage: Option<crate::data::rage::Rage>,
+}
+
+#[wfsim_gas_macro::metered]
+impl ArcRuntime {
+    pub(super) fn split_packet(&mut self, incoming: &crate::model::ProcCounters, qualified: u32)
+        -> crate::model::ProcCounters
+    {
+        match &self.shared_native_random {
+            Some(stream) => incoming.split_combined(qualified, &mut stream.borrow_mut()),
+            None => incoming.split_combined(qualified, &mut self.native_random),
+        }
+    }
+
+    pub(super) fn encumber(&mut self, params: &FightParams, at: f64, foe: &Foe,
+        procs: &mut impl crate::rules::status::ProcSink)
+    {
+        if params.arcane.encumber_chance <= 0.0 { return; }
+        // Event-time adapter: simultaneous submissions share an active condition.
+        // Positive elapsed simulation time supplies the next effective update.
+        if at > self.encumber_updated_at {
+            self.encumber_state.update((at - self.encumber_updated_at) as f32);
+            self.encumber_updated_at = at;
+        }
+        use crate::rules::upgrades::{query, OperationType, UpgradeEntry, UpgradeType};
+        let kind = UpgradeType::WEAPON_PROC_ON_PROC_CHANCE;
+        let root = UpgradeEntry { UpgradeType: kind, OperationType: OperationType::ADD,
+            Value: params.arcane.encumber_chance as f32 };
+        let suppression = self.encumber_state.active.then_some(UpgradeEntry {
+            UpgradeType: kind, OperationType: OperationType::SET, Value: 0.0 });
+        let chance = query(kind, 0.0, std::iter::once(root).chain(suppression), false);
+        let before = crate::model::ProcCounters::from_types(procs.iter().copied());
+        let mut packet = before;
+        let selected = match &self.shared_native_random {
+            Some(stream) => packet.encumber(chance, foe.valid_double_procs, &mut stream.borrow_mut()),
+            None => packet.encumber(chance, foe.valid_double_procs, &mut self.native_random),
+        };
+        if selected {
+            self.encumber_state.activate(params.arcane.encumber_condition);
+            for kind in packet.present() {
+                if let Some(dtype) = kind.damage_type() {
+                    for _ in before.count(kind)..packet.count(kind) { procs.push_proc(dtype); }
+                }
+            }
+        }
+    }
+
+    pub(super) fn init(params: &FightParams) -> Self {
+        Self {
+            irradiate: crate::rules::perks::secondary_irradiate::SecondaryIrradiate::default(),
+            ready_echoes: Vec::new(),
+            native_random: crate::rules::rng::NativeRng::new(0),
+            shared_native_random: None,
+            encumber_state: crate::model::ConditionalState::default(),
+            encumber_updated_at: 0.0,
+            heavy_status_duration_until: params.heavy_status.map_or(0.0, |s| if s.initial_active { s.duration_seconds } else { 0.0 }),
+            states: params
+                .arcane
+                .buffs
+                .iter()
+                .map(|s| ArcState {
+                    stacks: s.initial_stacks.min(s.max_stacks),
+                    expiry: s.duration,
+                    last_instance: 0,
+                })
+                .collect(),
+            // Seed active only if configured so (Sharpened Bullets defaults
+            // inactive). "Active" is ONE question with one answer everywhere —
+            // is `now` before the window's end — and a locked buff simply has
+            // no end, so a locked buff that has not fired yet is still off,
+            // which is what the label promises.
+            crit_damage_kill_expiry_seconds: params
+                .crit_damage_on_kill
+                .map_or(0.0, |b| if b.initial_active { b.duration } else { 0.0 }),
+            instance: 0,
+            blast_pops: Vec::new(),
+            rage: crate::data::warframes::warframe(&params.tenno.id).and_then(|f| f.rage).map(|s| {
+                let (start, held) = params.rage_open.unwrap_or((0.0, false));
+                crate::data::rage::Rage::new(s, start, held)
+            }),
+        }
+    }
+
+    pub(super) fn heavy_kill(&mut self, active: &FightParams, now: f64) {
+        if let Some(s) = active.heavy_status {
+            self.heavy_status_duration_until = now + s.duration_seconds;
+        }
+    }
+
+    pub(super) fn status_duration(&self, params: &FightParams, now: f64) -> f64 {
+        let bonus = params.heavy_status.filter(|_| now < self.heavy_status_duration_until)
+            .map_or(0.0, |s| s.duration_bonus);
+        (params.status_duration_multiplier + bonus).max(0.0)
+    }
+
+    /// Rage's share of the base-damage bucket at `now`; 0 without one.
+    pub(super) fn rage_bonus(&self, now: f64) -> f64 {
+        self.rage.map_or(0.0, |g| g.bonus(now))
+    }
+
+    /// Sharpened Bullets' on-kill window end — the replay reads it to say
+    /// whether that buff is up.
+    pub(super) fn crit_damage_kill_expiry_seconds(&self) -> f64 {
+        self.crit_damage_kill_expiry_seconds
+    }
+
+    /// Live stacks of whichever specs belong to `owner`. They share one count
+    /// by construction (one arcane is one card), so the first answers for all.
+    pub(super) fn owner_stacks(&mut self, fx: &ArcaneFx, owner: &str, now: f64) -> u32 {
+        for (s, st) in fx.buffs.iter().zip(self.states.iter_mut()) {
+            let o = if s.owner.is_empty() { fx.id.as_str() } else { s.owner.as_str() };
+            if o == owner {
+                return st.current(s, now);
+            }
+        }
+        0
+    }
+
+    /// Σ per_stack × live stacks over every buff granting `grant`.
+    #[inline]
+    pub(super) fn total(&mut self, specs: &[ArcBuffSpec], grant: ArcGrant, now: f64) -> f64 {
+        if specs.is_empty() {
+            return 0.0;
+        }
+        let mut sum = 0.0;
+        for (s, st) in specs.iter().zip(self.states.iter_mut()) {
+            if s.grant == grant {
+                sum += s.per_stack * st.current(s, now) as f64;
+            }
+        }
+        sum
+    }
+
+    /// Open the next damage instance. Called once per trigger pull, and once
+    /// per off-pull instance (a field tick, a syndicate blast) — never per
+    /// pellet and never per proc, which is exactly what the cap below means.
+    pub(super) fn next_instance(&mut self) {
+        self.instance += 1;
+    }
+
+    /// Fire `trigger`: every matching buff gains a stack.
+    ///
+    /// A spec marked `one_per_instance` gains AT MOST ONE per damage instance,
+    /// however many procs of that type this instance applied and however many
+    /// pellets applied them — wiki (Cascadia Flare): *"Only one stack can be
+    /// added per damage instance; applying multiple Heat status effects, such
+    /// as via Multishot or Archon Vitality in a single hit will not generate
+    /// multiple stacks."* Every other spec still bumps per proc, because
+    /// nothing says otherwise about it.
+    pub(super) fn bump_trigger(&mut self, specs: &[ArcBuffSpec], trigger: ArcTrigger, now: f64) {
+        self.bump_trigger_at(specs, trigger, now, None);
+    }
+
+    fn bump_trigger_at(
+        &mut self,
+        specs: &[ArcBuffSpec],
+        trigger: ArcTrigger,
+        now: f64,
+        distance_m: Option<f64>,
+    ) {
+        let instance = self.instance;
+        for (s, st) in specs.iter().zip(self.states.iter_mut()) {
+            if s.trigger != trigger {
+                continue;
+            }
+            if let Some(limit) = s.max_distance_m {
+                if !distance_m.is_some_and(|d| crate::rules::space::within(d, limit)) {
+                    continue;
+                }
+            }
+            if s.one_per_instance {
+                if st.last_instance == instance {
+                    continue;
+                }
+                st.last_instance = instance;
+            }
+            st.bump(s, now);
+        }
+    }
+
+    /// ANY kill: arcane on-kill buffs stack when within any per-spec distance
+    /// gate; Sharpened Bullets refreshes.
+    pub(super) fn on_kill(&mut self, params: &FightParams, now: f64, kill_distance_m: f64) {
+        self.bump_trigger_at(&params.arcane.buffs, ArcTrigger::Kill, now, Some(kill_distance_m));
+        if let Some(b) = params.crit_damage_on_kill {
+            self.crit_damage_kill_expiry_seconds = now + b.duration;
+        }
+    }
+
+    /// Sharpened Bullets' live RELATIVE crit-damage addition (it joins the
+    /// crit-damage bucket, so each attack part scales its own base by it).
+    pub(super) fn cd_bonus(&self, params: &FightParams, now: f64) -> f64 {
+        match params.crit_damage_on_kill {
+            Some(b) if now < self.crit_damage_kill_expiry_seconds => b.value,
+            _ => 0.0,
+        }
+    }
+}

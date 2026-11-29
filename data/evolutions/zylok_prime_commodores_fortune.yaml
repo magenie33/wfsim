@@ -1,0 +1,17 @@
+id: zylok_prime_commodores_fortune
+name: Commodore's Fortune
+weapon: zylok_prime
+tier: 4
+position_in_tier: 2
+icon: HighCrit(xWhite).png
+description: "Increase Base Critical Chance by +30%."
+# see notes: genesis_family_s_adapter
+selection: choose_one
+
+effects:
+  # from: "Increase Base Critical Chance by +30%"
+  - kind: flat_base_crit_chance
+    value: 0.3
+
+source:
+  url: https://wiki.warframe.com/w/Zylok_Incarnon_Genesis

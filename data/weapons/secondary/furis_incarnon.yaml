@@ -1,0 +1,129 @@
+id: furis_incarnon
+name: Furis (Incarnon Form)
+# see notes: form_of_its_weapon_inherits
+inherits: furis
+# see notes: gauge_switched_entering_costs
+form: incarnon
+
+# TWO WEAPONS MODEL: second entry of the transform group — see
+# data/weapons/secondary/furis.yaml for the base form.
+transform_group: furis
+transforms_from: furis
+
+
+# The Incarnon transformation economy (wiki Furis Incarnon Genesis).
+#
+# EVERY NUMBER HERE IS THE MK1's TOO — one Genesis, one economy. It is the
+# THINNEST of the three this roster carries: 20 weakpoint hits fill the gauge
+# (the Burston's count) but each charge is worth only 14 rounds against 30, so
+# the pool is 280 against 600.
+gauge_form:
+  gauge:
+    charge_on: weakpoint_hits
+    # VERBATIM: "20 weakpoints hits will completely fill the gauge."
+    charges_to_fill: 20
+    # "each charge producing 14 rounds to a maximum of 280" — and 20 x 14 =
+    # 280, so the gauge and the pool are the same statement twice.
+    rounds_per_charge: 14
+    max_rounds: 280
+    # charge_rules:
+    # - Charges do NOT generate on most MOA backpacks, nor on vulnerability
+    #   spots made artificially (Sonar / Detect Vulnerability).
+    # - Charges survive holstering and bleedout; DEATH removes them.
+  transmute:
+    activation: alt_fire
+    # see notes: verbatim_mode_switching_instantaneous
+    animation_seconds: reload_speed
+    auto_transmute_out: on_incarnon_ammo_empty
+  incarnon_magazine:
+    resource: incarnon_charges
+    unaffected_by_mods: true
+    unaffected_by_ammo_efficiency: true
+  # see notes: incarnon_package_transition_time
+  transmute_in_seconds: 1.4
+  transmute_out_seconds: 0.6
+
+# SIM CONVENIENCE: with the gauge LOCKED full, the cycle reduces to a
+# magazine/reload model, with downtime derived from both state timers.
+pseudo_reload:
+  magazine: 280
+
+# CONDITION OVERLOAD — and THIS is the entry the catalog's Furis row is about.
+# Verbatim:
+#
+# see notes: furis_incarnon_mode_projectile
+#
+# Two facts. The class is Adding, which is this engine's
+# `additive_with_base_damage`. And the CO base EXCLUDES Evolution II's flat
+# damage — 100 of the evolved 128 — which is `co_base_excludes_this_evolution`
+# on the tier-2 perks rather than a field here, because the catalog names the
+# PERK and not the weapon (the Dual Toxocyst row taught that: keying it off the
+# weapon would dock a tier-mate that is not discrepant).
+#
+# NOT SET on the tier-2 perks yet: both of this weapon's tier-2 options grant
+# the same +28, so the row is silent about which one it means, and "Evolution
+# II" names the tier. Reading it as covering both is the natural reading, and
+# it is left unwritten rather than guessed — the difference is 100/128 = 78% of
+# the CO term, which the row itself prints.
+co_behavior: additive_with_base_damage
+
+beam_ramp_floor: 1
+
+attack:
+  # see notes: cone_half_angle_from
+  spread:
+    min_deg: 5
+    max_deg: 15
+  # A CONTINUOUS BEAM, and the page does not say so in those words — it says
+  # "fire a wide Heat Damage beam" and gives it a 16 m maximum range, while
+  # the wiki module gives the attack FireRate 12 and ShotType Hit-Scan. That is
+  # exactly the Ocucor's shape (held, hit_scan, 12 ticks/s), which is why it is
+  # read the same way here. If it turns out to be per-trigger-pull, the
+  # cadence model changes and this line is where to change it.
+  trigger: held
+  beam_ramp:
+    rise_seconds: 1
+    cooldown_delay_seconds: 0
+    cooldown_divisor: 1
+    per_target: false
+  shot_type: hit_scan
+  fire_rate: 12.0              # TICKS per second while held
+  multishot: 1.0
+  # ONE ROUND PER TICK, from the separate 280-round pool: 23 s of fire on a
+  # full gauge. The wiki's continuous-weapon rule is 0.5 ammo per trace, but
+  # this form does not draw from ammo at all — it draws "rounds" from a charge
+  # pool the page counts in whole numbers, so a round is a round. Recorded
+  # because the alternative reading doubles the form's uptime.
+  ammo_cost: 1
+  crit_chance: 0.26
+  crit_multiplier: 3.4
+  status_chance: 0.24
+  punch_through_m: 0.0
+  # see notes: furis_incarnon_beam_width
+  projectile_width_m: 2.0
+  # PURE HEAT — five times the base form's 20, and it arrives as one element
+  # rather than an IPS split, so elemental mods combine with it (MECHANICS §3
+  # rule 2: the innate takes what the mods leave).
+  # see notes: falloff_feeds_the_riven_pool
+  falloff:
+    start_m: 10
+    end_m: 16
+    reduction: 0.48   # fraction REMOVED past end_m
+  # A WALL, NOT A RAMP: full damage to the end of it and nothing past.
+  # wiki, Incarnon Form: "Range: 16.0 m"
+  range_m: 16.0
+  damage: { heat: 100.0 }
+  # THE WIKI DISAGREES WITH ITSELF on the falloff: the Genesis page gives both
+  # Furis weapons "linear Damage Falloff from 100% to 80% from 10m to 16m", and
+  # each weapon's own module states its own Reduction — 0.48 here, 0.2167 on
+  # the MK1. `falloff:` carries this weapon's module; a measurement settles it.
+
+# incarnon_evolutions: see data/evolutions/furis_*.yaml (four tiers)
+
+source:
+  url: https://wiki.warframe.com/w/Furis_Incarnon_Genesis
+  # Attack stats: wiki module Attacks[] "Incarnon Form" entry — speed 12,
+  # crit 26%, 3.4x, status 24%, Heat 100; falloff per the module (see above,
+  # the Genesis page's own prose gives a different Reduction).
+
+# see notes: secondary_calibration

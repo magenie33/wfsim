@@ -1,0 +1,42 @@
+# see notes: melee_shared_package_actions
+id: jat_kusar_block_forward
+name: Jat Kusar
+# see notes: melee_from_the_modules
+inherits: jat_kusar
+form: block_forward
+transform_group: jat_kusar
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: melee_own_combo_unmodelled
+  combos: heavy attack
+- reason: melee_passive_unmodelled
+  passive: a heavy attack's 218 Blast explosion, which only Seismic Wave raises
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.8333333333333334
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.35
+  crit_multiplier: 2.5
+  status_chance: 0.19
+  punch_through_m: 0.0
+  range_m: 2.4
+  follow_through: 0.5
+  heavy:
+    multiplier: 16.0
+    windup_seconds: 2.0
+  damage:
+    impact: 79
+    puncture: 13
+    slash: 45
+    heat: 81
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/SwordWhipMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Jat_Kusar
+
+# see notes: melee_calibration

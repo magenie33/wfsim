@@ -1,0 +1,110 @@
+id: cortege
+name: Cortege
+slot: archgun
+weapon_type: archgun
+class: archgun
+# THE PRIMARY FIRE — a held Heat beam. Its alt-fire is `cortege_alt`, and that
+# one is NOT free: it has to be earned. See that entry.
+form: base
+default_form: true
+transform_group: cortege
+# The form five kills buy — see `cortege_alt`.
+transforms_to: cortege_alt
+
+# TWO COLUMNS, exactly double on every part.
+#   |            | beam | reload | Ammo Max |
+#   | Atmosphere | 180  | 2.50 s |   300    |
+#   | Archwing   |  90  | 3.00 s |     0    |
+# Identical in both: crit 20% / 1.90x, status 40%, fire rate 12, magazine 100.
+deployment: atmosphere
+deployments:
+  archwing:
+    reload_seconds: 3.0
+    no_resupply: false
+    damage: { heat: 90.0 }
+mod_pools: [archgun]
+mastery_rank: 14
+max_rank: 30
+
+accuracy: 12.5               # "Low" on the ground; "Very High" in Archwing
+disposition: 1.2
+polarities: []
+riven_family: Cortege
+internal_name: /Lotus/Weapons/Tenno/Archwing/Primary/ThanoTechArchGun/ThanoTechArchGun
+weakness_bonus: 0.0
+traits: [entrati]
+noise: alarming
+magazine: 100
+reload_seconds: 2.5
+
+ammo_type: archgun
+ammo_max: 300
+no_resupply: true
+
+co_behavior: additive_with_base_damage
+
+modes:
+  - id: cycle
+    name: "Full-charge alt-fire cycle"
+    about: "Fire the primary until 5 kills fill the gauge, fire the alternate once, then repeat."
+    cycle_with: cortege_alt
+    rules:
+      - { action: { do: reload }, when: { if: cannot_fire } }
+      - { action: { do: alt_fire }, when: { if: always } }
+      - { action: { do: shoot }, when: { if: always } }
+
+attack:
+  # Cone half-angle from the reticle, degrees — wiki
+  # Module:Weapons/data (MinSpread/MaxSpread on this attack).
+  # THE ATMOSPHERE ROW, which is the column this arena is in. This read the
+  # ARCHWING one (0/0) until 2026-08-21 — the same two-column trap
+  # docs/DATA_SOURCES.md names for Arch-Guns: SPREAD is the field that
+  # decides how much of a shot lands. The module has
+  # BOTH rows ('<Name>' and '<Name> (Atmosphere)') and this tool now reads
+  # the ground one.
+  spread:
+    min_deg: 10.0
+    max_deg: 14.0
+  trigger: held
+  beam_ramp:
+    rise_seconds: 0.6
+    cooldown_delay_seconds: 0.8
+    cooldown_divisor: 2
+    per_target: true
+  shot_type: hit_scan
+  fire_rate: 12.0
+  multishot: 1.0
+  # 0.5 a tick, the beam rule.
+  ammo_cost: 0.5
+  crit_chance: 0.20
+  crit_multiplier: 1.9
+  status_chance: 0.40
+  # The page's own list names it: "Cortege (Primary Fire)".
+  # see notes: infinite_body_punch_through
+  # The ALT is not on the list and keeps nothing.
+  punch_through_m: 0.0
+  infinite_body_punch_through: true
+  projectile_width_m: 0.4
+  # PRIMARY COMPRESSION, verbatim:
+  #   Cortege | Primary Fire + AoE | 0% | Doesn't Work | N/A
+  # The row exists and says zero, which is a stronger statement than an absent
+  # row: the arcane is TESTED as worthless here.
+  # `stacking` BELOW IS A PLACEHOLDER, not a transcription. The catalog's
+  # Stacking column reads "Doesn't Work" for this row and the schema holds only
+  # `multiplies` / `adds`; at 0% effectiveness the arcane pays nothing whichever
+  # is written, so the field is inert and the line above is the record. Checked
+  # against the live catalog 2026-08-19, when it moved.
+  compression:
+    effectiveness: 0.00
+    stacking: multiplies
+    radius_calculation: doesnt_work
+  # A WALL, NOT A RAMP: full damage to the end of it and nothing past.
+  # wiki: "Limited range of: 28 meters in Atmospheric Mode" (Archwing is 380 — the ATMOSPHERE column, like every other number on this weapon)
+  range_m: 28.0
+  damage: { heat: 180.0 }          # Archwing: 90
+
+unmodeled:
+- The beam's cone, 'radial damage varying from 1 to 4 meters in a cone shape' (wiki), has no published damage figure and is not modelled. Only the direct beam is applied, so against anything the cone would catch the number reads low.
+
+source:
+  url: https://wiki.warframe.com/w/Cortege

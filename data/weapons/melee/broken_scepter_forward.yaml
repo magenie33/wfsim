@@ -1,0 +1,34 @@
+# see notes: melee_shared_package_actions
+id: broken_scepter_forward
+name: Broken Scepter
+# see notes: melee_from_the_modules
+inherits: broken_scepter
+form: forward
+transform_group: broken_scepter
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.25
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.1
+  crit_multiplier: 2.0
+  status_chance: 0.3
+  punch_through_m: 0.0
+  range_m: 2.9
+  follow_through: 0.5
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.69999999
+  damage:
+    impact: 125.3
+    puncture: 17.9
+    slash: 35.8
+  combo_script: []
+source:
+  url: https://wiki.warframe.com/w/Broken_Scepter
+
+# see notes: melee_calibration

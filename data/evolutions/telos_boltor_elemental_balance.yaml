@@ -1,0 +1,17 @@
+id: telos_boltor_elemental_balance
+name: Elemental Balance
+weapon: telos_boltor
+tier: 4
+position_in_tier: 1
+icon: HighStatus(xWhite).png
+description: "Increase Base Status Chance by +20%."
+# see notes: genesis_family_s_boltor
+selection: choose_one
+
+effects:
+  # PERCENTAGE POINTS on the BASE, the layer mods multiply.
+  - kind: flat_base_status_chance
+    value: 0.2
+
+source:
+  url: https://wiki.warframe.com/w/Boltor_Incarnon_Genesis

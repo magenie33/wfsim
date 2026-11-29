@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: jat_kittag_block_forward
+name: Jat Kittag
+# see notes: melee_from_the_modules
+inherits: jat_kittag
+form: block_forward
+transform_group: jat_kittag
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.15
+  crit_multiplier: 2.0
+  status_chance: 0.25
+  punch_through_m: 0.0
+  range_m: 2.8
+  follow_through: 0.4
+  heavy:
+    multiplier: 6.0
+    windup_seconds: 1.25
+  damage:
+    impact: 160
+    puncture: 30
+    slash: 10
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/HammerMeleeTree
+    context: CC_GROUND_BRANCH_A
+source:
+  url: https://wiki.warframe.com/w/Jat_Kittag
+
+# see notes: melee_calibration

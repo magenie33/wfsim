@@ -1,0 +1,65 @@
+id: panthera
+name: Panthera
+slot: primary
+weapon_type: primary
+# A SAW-BLADE RIFLE. Primary fire throws bouncing blades for two rounds apiece;
+# the alternate deploys ONE levitating sawblade six metres out that grinds
+# continuously and only spends ammo when it is dealing damage.
+class: rifle
+form: base
+default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+transform_group: panthera
+mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags PROJECTILE, ASSAULT_AMMO, BEAM
+mastery_rank: 7
+max_rank: 30
+
+# Weapon-level metadata (wiki Module:Weapons/data/primary). The magazine
+# below is in ROUNDS (60), not the 30 shots at 2 apiece; the wiki module's
+# own quantity is rounds. `scripts/audit_weapon_stats.py` carries the
+# divergence with its reason so it cannot be mistaken for a transcription
+# error.
+accuracy: 100.0
+disposition: 1.2
+polarities: [naramon]
+exilus_polarity: madurai
+riven_family: Panthera
+traits: [tenno]
+introduced: "15.10"
+internal_name: /Lotus/Weapons/Tenno/LongGuns/Miter/TnoMiter
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 540
+ammo_pickup: 80
+magazine: 60
+reload_seconds: 2
+
+# see notes: condition_overload_no_row_2
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: auto
+  shot_type: projectile
+  projectile_speed_mps: 60
+  fire_rate: 3
+  multishot: 1.0
+  ammo_cost: 2
+  crit_chance: 0.12
+  crit_multiplier: 2.0
+  status_chance: 0.24
+  punch_through_m: 0.0
+  # see notes: no_range_row_attack
+  damage: { impact: 20, puncture: 10, slash: 70 }   # total 100
+
+unmodeled:
+  - "The blades ricochet off surfaces (wiki); there are no walls here."
+
+source:
+  url: https://wiki.warframe.com/w/Panthera
+
+# see notes: primary_calibration

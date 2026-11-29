@@ -1,0 +1,22 @@
+id: primed_fast_hands
+name: Primed Fast Hands
+rarity: legendary
+polarity: naramon
+base_drain: 2                 # max drain 12 at rank 10
+max_rank: 10
+internal_name: /Lotus/Upgrades/Mods/Rifle/Expert/WeaponReloadSpeedModExpert
+description: "+X% Reload Speed"
+
+effects:
+  - kind: reload_speed_bonus
+    UpgradeType: 389
+    OperationType: STACKING_MULTIPLY
+    Value: 0.050000001
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+
+family: fast_hands
+incompatible_with: [fast_hands]
+
+source:
+  url: https://wiki.warframe.com/w/Primed_Fast_Hands

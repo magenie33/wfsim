@@ -1,0 +1,16 @@
+id: hate_resolute_force
+name: Resolute Force
+weapon: hate
+tier: 3
+position_in_tier: 3
+icon: IncarnonComboTimer(xWhite).png
+description: "+10s Combo Duration."
+selection: choose_one
+
+effects:
+  # from: "+10s Combo Duration" — the bucket Body Count fills.
+  - kind: melee_combo_duration
+    value: 10.0
+
+source:
+  url: https://wiki.warframe.com/w/Hate_Incarnon_Genesis

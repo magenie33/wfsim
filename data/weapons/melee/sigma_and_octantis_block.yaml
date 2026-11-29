@@ -1,0 +1,41 @@
+# see notes: melee_shared_package_actions
+id: sigma_and_octantis_block
+name: "Sigma & Octantis"
+# see notes: melee_from_the_modules
+inherits: sigma_and_octantis
+form: block
+transform_group: sigma_and_octantis
+co_behavior: additive_with_base_damage
+unmodeled:
+- reason: melee_attack_unmodelled
+  attacks: Shield Throw and Shield Throw Explosion
+- reason: melee_own_combo_unmodelled
+  combos: aerial attack
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.0833333333333333
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.28
+  crit_multiplier: 2.2
+  status_chance: 0.16
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 0.6
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 2.0
+  damage:
+    impact: 38.28
+    puncture: 27.84
+    slash: 107.88
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/SwordShieldGlaiveMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Sigma_&_Octantis
+
+# see notes: melee_calibration
