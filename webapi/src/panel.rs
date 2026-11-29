@@ -1971,9 +1971,62 @@ fn form_section(
         "weakpoint_damage",
     ];
     let key_of = |r: &Value| r["key"].as_str().unwrap_or("").to_string();
-    let (direct_rows, mut weapon_rows): (Vec<Value>, Vec<Value>) = stats
+    let (mut direct_rows, mut weapon_rows): (Vec<Value>, Vec<Value>) = stats
         .into_iter()
         .partition(|r| ON_PROJECTILE.contains(&key_of(r).as_str()));
+    let extra_hit_reads_row = |reads: [f64; 3]| -> Value {
+        let fmt_share = |v: f64| -> String {
+            let p = v * 100.0;
+            if (p - p.round()).abs() < 0.05 {
+                format!("{}%", p.round() as i64)
+            } else {
+                format!("{p:.1}%")
+            }
+        };
+        // Engine stores [impact, slash, puncture]; display in Impact / Puncture / Slash order.
+        let ordered = [
+            ("Impact", reads[0]),
+            ("Puncture", reads[2]),
+            ("Slash", reads[1]),
+        ];
+        let nonzero: Vec<(&str, String)> = ordered
+            .into_iter()
+            .filter(|(_, v)| *v > 1e-6)
+            .map(|(ty, v)| (ty, fmt_share(v)))
+            .collect();
+        let (final_text, note) = if nonzero.is_empty() {
+            (
+                "0% Physical".to_string(),
+                "Toxic Lash reads this weapon impact panel for physical mods (0% Impact/Puncture/Slash — physical mods add 0% to Toxic Lash).",
+            )
+        } else {
+            let joined = nonzero
+                .iter()
+                .map(|(ty, sh)| format!("{sh} {ty}"))
+                .collect::<Vec<_>>()
+                .join(" / ");
+            (
+                joined,
+                "Toxic Lash evaluates physical mods against this hidden weapon impact panel rather than the card damage above.",
+            )
+        };
+        let shares: Vec<Value> = nonzero
+            .into_iter()
+            .map(|(ty, sh)| json!({ "type": ty, "share": sh }))
+            .collect();
+        json!({
+            "key": "extra_hit_reads",
+            "label": "Extra Hit Hidden IPS",
+            "base": "—",
+            "final": final_text,
+            "shares": shares,
+            "note": note,
+            "sources": [],
+        })
+    };
+    if let Some(reads) = base.extra_hit_reads {
+        direct_rows.push(extra_hit_reads_row(reads));
+    }
     let weakness = panel.weakness_bonus;
     let weakness_text = weakness.map_or_else(|| "—".to_string(), |w| format!("{} (×{})", fpct(w), num(1.0 + w.max(0.0))));
     weapon_rows.insert(0, json!({
@@ -2112,6 +2165,9 @@ fn form_section(
             rows.push(json!({ "key": "co", "label": "Condition Overload",
                 "base": "—", "final": value, "rule": rule, "note": note,
                 "sources": if rr.takes_condition_overload { sources("co", None) } else { vec![] } }));
+        if let Some(reads) = rb.extra_hit_reads {
+            rows.push(extra_hit_reads_row(reads));
+        }
         parts.push(json!({
             "id": "radial",
             "label": "Radial explosion",
@@ -2131,7 +2187,7 @@ fn form_section(
         let n = display_number(cr.count);
         let part_rows = |b: &wfsim_engine::model::RadialBase,
                          r: &wfsim_engine::build::loadout::ResolvedRadial| {
-            vec![
+            let mut out = vec![
                 json!({ "key": "base_damage", "label": "Base Damage",
                     "base": num(b.base_vector.total()), "final": num(r.modified_base),
                     "sources": sources("base_damage", None) }),
@@ -2145,7 +2201,11 @@ fn form_section(
                 json!({ "key": "status_chance", "label": "Status Chance",
                     "base": pc(b.base_status_chance), "final": pc(r.status_chance),
                     "sources": sources("status_chance", None) }),
-            ]
+            ];
+            if let Some(reads) = b.extra_hit_reads {
+                out.push(extra_hit_reads_row(reads));
+            }
+            out
         };
         parts.push(json!({
             "id": "cluster_contact",
@@ -2171,7 +2231,7 @@ fn form_section(
     if let (Some(gb), Some(gr)) = (base.reload_grenade.as_ref(), panel.reload_grenade.as_ref()) {
         let part_rows = |b: &wfsim_engine::model::RadialBase,
                          r: &wfsim_engine::build::loadout::ResolvedRadial| {
-            vec![
+            let mut out = vec![
                 json!({ "key": "base_damage", "label": "Base Damage",
                     "base": num(b.base_vector.total()), "final": num(r.modified_base),
                     "sources": sources("base_damage", None) }),
@@ -2185,7 +2245,11 @@ fn form_section(
                 json!({ "key": "status_chance", "label": "Status Chance",
                     "base": pc(b.base_status_chance), "final": pc(r.status_chance),
                     "sources": sources("status_chance", None) }),
-            ]
+            ];
+            if let Some(reads) = b.extra_hit_reads {
+                out.push(extra_hit_reads_row(reads));
+            }
+            out
         };
         let n = gr.count;
         let fan = if gr.fan_deg > 0.0 { format!(", {}° fan", display_number(gr.fan_deg)) } else { String::new() };
@@ -2756,6 +2820,70 @@ mod display_number_tests {
             }
         }
         assert!(checked > 100, "only {checked} falloff rows — the walk found nothing");
+    }
+
+    #[test]
+    fn weapon_panels_surface_hidden_extra_hit_physical_splits_per_part() {
+        use super::panel_json;
+        use serde_json::{Value, json};
+        let part_eh = |p: &Value, form_label: &str, part_id: &str| -> Option<Value> {
+            let f = p["forms"].as_array().unwrap().iter()
+                .find(|f| f["label"] == json!(form_label))?;
+            let pt = f["parts"].as_array().unwrap().iter()
+                .find(|pt| pt["id"] == json!(part_id))?;
+            pt["stats"].as_array().unwrap().iter()
+                .find(|r| r["key"] == json!("extra_hit_reads"))
+                .cloned()
+        };
+
+        let ak = panel_json(&json!({ "weapon": "akarius_prime", "mods": [] }));
+        let ak_dir = part_eh(&ak, "Base Form", "direct").expect("akarius direct hidden IPS");
+        assert_eq!(ak_dir["final"], json!("10% Impact / 80% Puncture / 10% Slash"));
+        assert_eq!(ak_dir["shares"], json!([
+            { "type": "Impact", "share": "10%" },
+            { "type": "Puncture", "share": "80%" },
+            { "type": "Slash", "share": "10%" },
+        ]));
+        let ak_rad = part_eh(&ak, "Base Form", "radial").expect("akarius radial hidden IPS");
+        assert_eq!(ak_rad["final"], json!("10% Impact / 80% Puncture / 10% Slash"));
+
+        let lat = panel_json(&json!({
+            "weapon": "latron_prime",
+            "mods": [],
+            "evolutions": ["latron_prime_evo1_incarnon_form"],
+            "evolutions_as_given": true,
+        }));
+        assert!(part_eh(&lat, "Base Form", "direct").is_none());
+        assert!(part_eh(&lat, "Incarnon Form", "direct").is_none());
+        let lat_rad = part_eh(&lat, "Incarnon Form", "radial").expect("latron incarnon radial hidden IPS");
+        assert_eq!(lat_rad["final"], json!("100% Impact"));
+
+        let fel = panel_json(&json!({
+            "weapon": "felarx",
+            "mods": [],
+            "evolutions": ["felarx_evo1_incarnon_form"],
+            "evolutions_as_given": true,
+        }));
+        assert_eq!(
+            part_eh(&fel, "Base Form", "direct").unwrap()["final"],
+            json!("28% Impact / 42% Puncture / 30% Slash")
+        );
+        let fel_inc = part_eh(&fel, "Incarnon Form", "direct").expect("felarx incarnon pure elemental");
+        assert_eq!(fel_inc["final"], json!("0% Physical"));
+        assert_eq!(fel_inc["shares"], json!([]));
+
+        let kom = panel_json(&json!({ "weapon": "komorex", "mods": [] }));
+        assert_eq!(part_eh(&kom, "Base Form", "direct").unwrap()["final"], json!("100% Slash"));
+
+        let glaive = panel_json(&json!({ "weapon": "glaive_prime", "mods": [] }));
+        let throw_form = glaive["forms"].as_array().unwrap().iter()
+            .find(|f| f["parts"].as_array().unwrap().iter().any(|pt|
+                pt["stats"].as_array().unwrap().iter().any(|r| r["key"] == json!("extra_hit_reads"))
+            ));
+        assert!(throw_form.is_some(), "glaive prime throw form must show hidden 33.3% IPS");
+
+        let braton = panel_json(&json!({ "weapon": "braton_prime", "mods": [] }));
+        assert!(part_eh(&braton, "Base Form", "direct").is_none(), "hitscan weapon has no hidden IPS mismatch");
     }
 }
 

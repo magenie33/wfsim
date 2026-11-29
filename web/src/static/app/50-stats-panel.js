@@ -173,10 +173,13 @@ function renderPanel(r) {
       )}">?</span></div>`;
   };
 
+  const valHtml = (row) => Array.isArray(row.shares) && row.shares.length
+    ? row.shares.map((x) => `${escHtml(x.share)} ${DT(x.type)}`).join(" / ")
+    : tr(row.final);
   const rowHtml = (row) => `
     <div class="srow">
       <div class="shead"><span class="sk">${tr(row.label)}</span>
-        <span class="sv">${row.base !== "—" && row.base !== row.final ? `<span class="sbase">${tr(row.base)}</span> → ` : ""}<b>${tr(row.final)}</b></span></div>
+        <span class="sv">${row.base !== "—" && row.base !== row.final ? `<span class="sbase">${tr(row.base)}</span> → ` : ""}<b>${valHtml(row)}</b></span></div>
       ${row.rule ? `<div class="srowrule" title="${escHtml(tr("the rule this weapon is computed under: how the bonus combines, what base it reads, and which attack parts take it"))}">▸ ${escHtml(row.rule)}</div>` : ""}
       ${row.note ? `<div class="srownote">⚙ ${tr(row.note)}</div>` : ""}
       ${row.locked_by ? `<div class="srownote">🔒 ${escHtml(tr("locked at the weapon's default by"))} ${escHtml(row.locked_by)}</div>` : ""}
