@@ -138,6 +138,18 @@ check("extra-hits embeds interactive calculator",
   ehEn.includes('id="extra-hit-calculator"') && ehZh.includes('id="extra-hit-calculator"'));
 check("all articles expose one-click Copy for AI with attribution and zero leaked {#id} tokens",
   [beamEn, beamZh, magEn, magZh, ehEn, ehZh].every((doc) => doc.includes("data-copy-ai") && !doc.includes("{#")));
+check("all articles render zero raw LaTeX or leaked <br> tags in HTML",
+  [beamEn, beamZh, magEn, magZh, ehEn, ehZh].every((doc) =>
+    !doc.includes("$$") && !doc.includes("\\text{") && !doc.includes("\\sum") &&
+    !doc.includes("\\underbrace") && !doc.includes("&lt;br") && !/\$[A-Za-z\\]/.test(doc)));
+check("all articles use the unified Key Formulas table layout under #key-formulas",
+  [beamEn, beamZh, magEn, magZh, ehEn, ehZh].every((doc) =>
+    /<h2 id="key-formulas">[^<]+<a[^>]*>#<\/a><\/h2>\s*<div class="mech-table-wrap"><table class="mech-table">/.test(doc)));
+check("all ZH article titles are pure Chinese without English parentheticals",
+  [beamZh, magZh, ehZh].every((doc) => {
+    const m = doc.match(/<h1>([^<]+)<\/h1>/);
+    return !!m && !/[A-Za-z]/.test(m[1]);
+  }));
 check("mobile layout disables sticky floating sidebar",
   [beamEn, beamZh, magEn, magZh, ehEn, ehZh].every((doc) => doc.includes("@media(max-width:880px){.mech-layout{grid-template-columns:1fr}.mech-aside{position:static;top:auto;order:0}}")));
 check("beam-weapons uses identical permanent semantic anchors across EN and ZH",

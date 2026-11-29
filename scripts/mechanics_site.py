@@ -296,7 +296,8 @@ def render_mermaid_as_flow(block_lines: list[str]) -> str:
             nodes[nm.group(1)] = nm.group(2).replace("<br/>", " · ").replace("<br>", " · ")
         em = edge_re.search(ln)
         if em:
-            edges.append((em.group(1), em.group(2) or "", em.group(3)))
+            lbl = (em.group(2) or "").replace("<br/>", " · ").replace("<br>", " · ")
+            edges.append((em.group(1), lbl, em.group(3)))
     if not nodes:
         code = html_mod.escape("\n".join(block_lines))
         return f'<pre class="mech-formula"><code>{code}</code></pre>'
@@ -600,8 +601,8 @@ def magnetic_widget_html(lang: str) -> str:
 
 def extra_hit_widget_html(lang: str) -> str:
     zh = lang == "zh"
-    lbl_title = "额外打击段 & 隐藏物理面板实时试算" if zh else "Extra Hit & Hidden IPS Calculator"
-    lbl_weapon = "预设武器（卡面 → 隐藏 I/P/S）" if zh else "Weapon Preset (Card → Hidden I/P/S)"
+    lbl_title = "额外打击段与隐藏物理面板实时试算" if zh else "Extra Hit & Hidden IPS Calculator"
+    lbl_weapon = "预设武器（卡面 → 隐藏 冲/穿/切）" if zh else "Weapon Preset (Card → Hidden I/P/S)"
     lbl_member = "额外打击段成员" if zh else "Extra Hit Source"
     lbl_str = "战甲技能强度 %" if zh else "Ability Strength %"
     lbl_elem = "总元素卡加成 %" if zh else "Total Elemental Mod %"
@@ -716,7 +717,7 @@ def extra_hit_widget_html(lang: str) -> str:
     if(hasDot){{
       var tick=0.5*xh*(1+toxMod)*F;
       g("eh-o3").textContent=tick.toFixed(1);
-      g("eh-s3").textContent="6 ticks: "+(tick*6).toFixed(0);
+      g("eh-s3").textContent=(isZh?"6 跳累计 ":"6 ticks: ")+(tick*6).toFixed(0);
     }}else{{
       g("eh-o3").textContent="—";
       g("eh-s3").textContent=noDot;

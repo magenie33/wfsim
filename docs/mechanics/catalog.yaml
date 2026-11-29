@@ -157,8 +157,8 @@ articles:
       zh: 伤害结算
     widget: extra-hit
     en:
-      title: "Extra Hits Mechanics Guide: Every Source, Formula & Hidden Panel"
-      short_title: Extra Hits & Hidden IPS
+      title: Extra Hits Mechanics & Damage Calculation
+      short_title: Extra Hits
       card_stats: >-
         F³ triple-dip · all 6 families covered · 271 hidden IPS modes indexed
       description: >-
@@ -193,13 +193,13 @@ articles:
             time (F³) while using the Extra Hit itself (with all elemental mods baked
             in) as its Modded Base Damage.
     zh:
-      title: 额外打击段（Extra Hits）全成员机制与隐藏物理面板全解析
-      short_title: 额外打击段与隐藏面板
+      title: 额外打击段计算机制与隐藏物理面板全解析
+      short_title: 额外打击段机制
       card_stats: >-
         六大机制家族全解 · 歧视三吃 F³ · 剧毒鞭笞 271 个隐藏错位形态索引
       description: >-
-        全面解析剧毒鞭笞（271 隐藏物理错位形态与战刃投掷 1×）、真理密语（投射物直击分支与 5m 爆炸邻近 F³）、
-        元素弹药家族（补给 / 蛛丝步法 / 侦察者）、主要·衰弱、近战·刃影（0% 异况超量）与近战·侵染完整机制。
+        剧毒鞭笞（271 个隐藏物理错位形态与战刃投掷 1×）、真理密语（投射物直击分支与 5 米爆炸邻近 F³）、
+        元素弹药家族（补给 / 蛛丝步法 / 侦察者）、主要·衰弱、近战·刃影（0% 异况超量）与近战·侵染完整计算机制。
       source: zh/extra-hits.md
       faq:
         - q: 为什么给阿利乌双枪 Prime 插穿刺卡，剧毒鞭笞伤害会暴涨？

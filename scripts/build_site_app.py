@@ -1648,6 +1648,8 @@ def prerender(flagged: str, catalog: Path) -> None:
     assets = yload((ROOT / "data" / "assets.yaml").read_text(encoding="utf-8"))
     zh = yload((ROOT / "data" / "i18n" / "zh" / "names.yaml").read_text(encoding="utf-8"))
     zh_names = zh.get("weapons", {})
+    eh_reads = yload((ROOT / "docs" / "mechanics" / "extra_hit_reads.yaml").read_text(encoding="utf-8"))
+    eh_wids = {e["weapon_id"] for e in (eh_reads.get("entries") or []) if isinstance(e, dict) and e.get("weapon_id")}
 
     REASONS = unmodelled_reasons()
     summaries = subprocess.run(
@@ -1711,6 +1713,8 @@ def prerender(flagged: str, catalog: Path) -> None:
             mech_links.append('<a href="/mechanics/beam-weapons">Beam weapons mechanics</a>')
         if spec.get("weakness_bonus") is not None:
             mech_links.append('<a href="/mechanics/magnetic-electricity">Magnetic &amp; Electricity mechanics</a>')
+        if wid in eh_wids:
+            mech_links.append('<a href="/mechanics/extra-hits">Extra Hits &amp; hidden IPS mechanics</a>')
         mech_html = (" · " + " · ".join(mech_links)) if mech_links else ""
         seo = f'<p><a href="{live_url}">Current WFSim board data</a>{mech_html}</p>'
         if archived_at and (APP / "board" / f"{wid}.json").exists():
@@ -2481,7 +2485,7 @@ def ship_agent_files(by_slot: dict, mechanics_entries: list[dict] = ()) -> None:
         f"- [{m['title']}]({m['md_url']}): {m['description']}\n"
         for m in mechanics_entries
     )
-    mech_zh = f"- [中文机制参考目录 (Chinese Mechanics Reference)]({SITE}/mechanics/zh.md): Warframe 射线与磁力/电击异常计算机制中文参考文档\n" if mechanics_entries else ""
+    mech_zh = f"- [中文机制参考目录 (Chinese Mechanics Reference)]({SITE}/mechanics/zh.md): Warframe 射线、磁力/电击异常与额外打击段计算机制中文参考文档\n" if mechanics_entries else ""
     mech_section = f"\n## Mechanics\n\n{mech_md}{mech_zh}" if mech_md else ""
     links = (f"- [Mechanics reference]({SITE}/mechanics.md): calibrated Warframe damage, status, and weapon mechanics\n"
              f"- [Method]({SITE}/method.md): how WFSim judges a build, and the in-game readings behind each rule\n"
