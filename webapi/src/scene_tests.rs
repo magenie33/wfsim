@@ -1966,3 +1966,100 @@ fn wave_projectile_resize_sweeps_flanking_targets_in_3d() {
     );
     assert!(!hit_bodies.contains(&3), "6 m bystander stays outside wave span");
 }
+
+#[test]
+fn radial_electricity_and_gas_resolve_neighbour_part_by_3d_nearest_proxy() {
+    // Host A at (0, 18) is unoccluded in front of the player at (0, 0).
+    // Neighbours at 2.0 m from A:
+    // - behind_b at (0, 20) faces A directly, so its HEAD proxy is closest to A's HEAD.
+    // - side_b at (2, 18) and front_offset_b at (1.2, 16.4) expose arm/backpack proxies.
+    let make_req = |headshot_pct: u32| {
+        let mut req = request("braton_prime", 1, false);
+        req["headshot_pct"] = json!(headshot_pct);
+        req["duration"] = json!(1.5);
+        req["target_at"] = json!([0.0, 18.0]);
+        req["formation"] = json!([
+            {"id": "behind_b", "at": [0.0, 20.0]},
+            {"id": "side_b", "at": [2.0, 18.0]},
+            {"id": "front_offset_b", "at": [1.2, 16.4]},
+        ]);
+        req["scene_3d"] = json!({"preset": "source_standard", "placement": {"kind": "supplied"}});
+        req
+    };
+
+    let base_p = params(&make_req(100));
+    let scene = base_p.scene_3d.as_ref().expect("3D scene compiled");
+    // Direct 3D geometry check: A's HEAD origin picks HEAD (1) for behind_b and non-HEAD for
+    // side/front neighbours, while A's TORSO (0) and ANY_PART (6) pick non-HEAD (0% head rate)
+    // for every level-ground neighbour.
+    let head_origin = scene.body_part_origin(0, 1);
+    let torso_origin = scene.body_part_origin(0, 0);
+    let any_origin = scene.body_part_origin(0, 6);
+    let from_head: Vec<u8> = (1..=3).map(|j| scene.nearest_part_to(head_origin, j)).collect();
+    let from_torso: Vec<u8> = (1..=3).map(|j| scene.nearest_part_to(torso_origin, j)).collect();
+    let from_any: Vec<u8> = (1..=3).map(|j| scene.nearest_part_to(any_origin, j)).collect();
+    assert_eq!(from_head[0], 1, "behind_b facing A must expose HEAD to A's HEAD: {from_head:?}");
+    assert!(
+        from_head[1] != 1 && from_head[2] != 1,
+        "side and front-offset neighbours must expose non-HEAD parts: {from_head:?}"
+    );
+    assert!(
+        from_torso.iter().all(|&part| part != 1),
+        "A's TORSO origin must yield 0% neighbour HEAD on level ground: {from_torso:?}"
+    );
+    assert!(
+        from_any.iter().all(|&part| part != 1),
+        "Magnetic-break ANY_PART origin must yield 0% neighbour HEAD on level ground: {from_any:?}"
+    );
+
+    // End-to-end 3D fight check for BOTH Electricity and Gas:
+    // - Only host A (body 0) is hit directly by the shot.
+    // - HEAD origin -> deterministic head landing matches `nearest_part_to(head_origin, j) == 1`.
+    // - TORSO origin -> 0% neighbour head landings for both Electricity and Gas.
+    for dtype in [
+        wfsim_engine::rules::damage::DamageType::Electricity,
+        wfsim_engine::rules::damage::DamageType::Gas,
+    ] {
+        for (headshot_pct, expected_parts) in [(100u32, &from_head), (0u32, &from_torso)] {
+            let mut p = params(&make_req(headshot_pct));
+            p.status_chance = 0.0;
+            p.forced_procs = vec![dtype];
+            p.spread = None;
+            p.fire_rate = 1.0;
+            p.magazine_size = 1.0;
+            p.reload_seconds = 20.0;
+            let rec = record(&p);
+            assert!(
+                direct(&rec).iter().all(|&(subj, _)| subj == 0),
+                "only host A (body 0) should take direct bullet hits: {:?}",
+                direct(&rec)
+            );
+            for (idx, &expected_part) in expected_parts.iter().enumerate() {
+                let subj = (idx + 1) as u16;
+                let ticks: Vec<bool> = rec
+                    .events()
+                    .iter()
+                    .filter_map(|e| match &e.kind {
+                        Kind::Damage(d)
+                            if e.subject == Some(subj)
+                                && d.origin == wfsim_engine::record::Origin::Status
+                                && d.dtype == dtype =>
+                        {
+                            Some(d.head)
+                        }
+                        _ => None,
+                    })
+                    .collect();
+                assert!(
+                    !ticks.is_empty(),
+                    "{dtype:?} hs={headshot_pct} body={subj}: expected radial status ticks"
+                );
+                let expect_head = expected_part == 1;
+                assert!(
+                    ticks.iter().all(|&is_head| is_head == expect_head),
+                    "{dtype:?} hs={headshot_pct} body={subj}: expected head={expect_head} (part={expected_part}), got {ticks:?}"
+                );
+            }
+        }
+    }
+}

@@ -185,12 +185,8 @@ fn multi_phase_dot_clocks_and_uncapped_batches_match_full_queue() {
                     ..template
                 };
                 cause += 1;
-                if use_fast {
-                    q.body.debuffs.push_dot_capped_n(d, None, 12);
-                } else {
-                    for _ in 0..12 {
-                        q.body.debuffs.push_dot_capped(d, None);
-                    }
+                for _ in 0..12 {
+                    q.body.debuffs.push_dot_capped(d, None);
                 }
             }
             for (phase, batch) in [(0.07, 4usize), (0.13, 4), (0.19, 5)] {
@@ -202,12 +198,8 @@ fn multi_phase_dot_clocks_and_uncapped_batches_match_full_queue() {
                     ..template
                 };
                 cause += 1;
-                if use_fast {
-                    q.body.debuffs.push_dot_capped_n(d, Some(10), batch);
-                } else {
-                    for _ in 0..batch {
-                        q.body.debuffs.push_dot_capped(d, Some(10));
-                    }
+                for _ in 0..batch {
+                    q.body.debuffs.push_dot_capped(d, Some(10));
                 }
             }
             assert!(!q.body.debuffs.consolidated_clocks[0].shared);
@@ -534,20 +526,38 @@ fn m8_steel_corrupted_crewman_shield_break_matches_crosslevel_measurements() {
 #[test]
 fn m8_break_electricity_uses_the_normal_area_proc_path() {
     let mut q = Probe::new();
+    q.p.others.push(crate::formation::FoeSpec {
+        id: "b".into(),
+        params: q.p.foe.clone(),
+        body_parts: q.p.body_parts.clone(),
+        at: crate::rules::space::Vec2 { x: 2.0, y: 0.0 },
+    });
     q.body.debuffs.disrupt = vec![6.0; 10];
     q.break_pool(BrokenPool::Overguard, 0.0);
     assert_eq!(q.r.procs, 1);
-    assert_eq!(q.body.debuffs.area_out.len(), 1);
+    assert_eq!(q.body.debuffs.dots.len(), 1);
+    assert_eq!(q.body.debuffs.dots[0].dtype, DamageType::Electricity);
+    assert!(q.body.debuffs.radial_ticks.is_empty());
+    q.tick(0.01);
+    assert_eq!(q.body.debuffs.radial_ticks.len(), 1);
+    assert_eq!(q.body.debuffs.radial_ticks[0].dtype, DamageType::Electricity);
+    assert_eq!(q.body.debuffs.radial_ticks[0].origin_part, 6);
 }
 
 #[test]
 fn m8_forced_break_electricity_uses_the_normal_immunity_filter() {
     let mut q = Probe::new();
+    q.p.others.push(crate::formation::FoeSpec {
+        id: "b".into(),
+        params: q.p.foe.clone(),
+        body_parts: q.p.body_parts.clone(),
+        at: crate::rules::space::Vec2 { x: 2.0, y: 0.0 },
+    });
     q.body.debuffs.disrupt = vec![6.0; 10];
     q.p.foe.status_immunities = vec![DamageType::Electricity];
     q.break_pool(BrokenPool::Overguard, 0.0);
     assert!(q.body.debuffs.dots.is_empty());
-    assert!(q.body.debuffs.area_out.is_empty());
+    assert!(q.body.debuffs.radial_ticks.is_empty());
     assert_eq!(q.r.procs, 0);
     assert_eq!(q.r.tally.effective(), 5000.0);
 }

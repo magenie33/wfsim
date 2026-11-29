@@ -4095,32 +4095,49 @@ the arena holds one body, and half the mechanic once it holds 361. Verbatim, fro
 > enemies in a **3**-meter radius", "every second for **6** seconds", and "only
 > the original target will be stunned … others around it will only take damage".
 
-**Only the DoT travels.** The stun, the arcane triggers (Conjunction Voltage,
-Primary Blight) and the stack counts stay on the body that was hit; what reaches
-the neighbours is the tick. The gas cloud's radius grows with the number of
-clouds already on that body and is read BEFORE the new proc is counted, which is
-what makes the first one 3 m rather than 3.3.
+**Only the radial pulse travels.** The stun, the arcane triggers (Conjunction
+Voltage, Primary Blight), the Condition Overload status bit and the stack counts
+all stay on the host body that was hit; what reaches neighbours is each
+consolidated tick pulse emitted by the host. The gas cloud's radius grows with
+the host's active stacks (`3.0 + 0.3 × (stacks - 1)` m, capped at 6 m), which
+makes a single stack 3.0 m rather than 3.3 m.
 
-**An OUTBOX rather than a threaded queue.** `settle_procs` holds ONE body's
-debuff state and spreading needs every body's, so the proc posts to
-`DebuffState::area_out` — the per-body struct every proc path already has in
-hand — and the drain, which is the one place that knows WHICH body is which,
-hands the `Dot` to everyone the radius catches. It costs no parameter anywhere.
-A `Dot` is self-contained (`{next_tick, ticks_left, value, dtype,
-ignores_armor}`) and carries an absolute tick time, and nothing in this arena
-moves, so draining a moment later is exact rather than approximate.
+**Host-emitted radial ticks (`DebuffState::radial_ticks`).** Every time
+`process_ticks` fires a consolidated Electricity or Gas tick on a host body, it
+queues a `RadialTick` carrying the tick time, pre-faction unlanded pool damage,
+live radius, host origin part (from the latest proc in the group), and headshot
+landing bonus. `drain_area_procs` delivers those pulses chronologically to every
+physical neighbour within range without copying any `Dot` into the neighbour's
+own debuff list. That keeps three rules exact at once:
 
-**A Tesla arc keeps the hit's part in its seed** (M100): a head hit's arc
-reaches a neighbour's body for 5.4× a body hit's tick, the whole head ladder.
-Where the arc LANDS on the neighbour is its own draw, a head 10 times in 189
-(`TESLA_HEAD_LANDING_CHANCE`); in game a placement decides it, and this plane
-has no height to. A GAS cloud's copy is body-only in both layers, because its
-neighbours are unmeasured.
+1. **Host-bound Electricity lifetime vs. lingering Gas clouds:** when a host
+   dies, `DebuffState::on_death` clears its Electricity DoTs immediately so
+   neighbours receive no further arcs (and a same-instant lethal Magnetic break
+   leaks zero ticks), while Gas DoTs remain on the host's slot and keep pulsing
+   to neighbours for their remaining duration.
+2. **No phantom Condition Overload statuses:** a neighbour damaged only by a
+   host's Electricity arc or Gas cloud does not gain `Electricity` or `Gas` in
+   its own active status set.
+3. **Independent overlapping Gas clouds:** two nearby hosts carrying 10 Gas
+   stacks each emit their own radial ticks into a shared neighbour without
+   evicting each other inside a neighbour's 10-stack cap.
+
+**Seed retention and 3D nearest-proxy landing.** Both Electricity and Gas
+radial pulses carry the host's consolidated seed (including head seeds). Where a
+pulse lands on a neighbour is resolved from 3D geometry whenever `scene_3d` is
+present: `Scene::body_part_origin` locates the host's latest proc part (`HEAD`,
+`TORSO`, or AABB center for Magnetic break) and `Scene::nearest_part_to` selects
+the neighbour's closest ray-enabled hit proxy. On level ground, a `HEAD`-origin
+pulse lands on a neighbour's head only from angles where its head proxy is
+closest, while `TORSO` and Magnetic-break origins land on non-head parts (0%
+head landing). Without `scene_3d` (planar arenas), head-origin Electricity arcs
+fall back to the measured `TESLA_HEAD_LANDING_CHANCE` (10/189) while torso
+arcs, Magnetic breaks and planar Gas pulses land on the body.
 
 ### What keeps an area proc affordable
 
-An area proc hands a `Dot` to every body within its radius — on a 19x19 grid at
-1.5 m spacing, **29 bodies per proc** — so two things bound its cost:
+A radial tick reaches every neighbour within its radius — on a 19x19 grid at
+1.5 m spacing, **29 bodies per tick** — so two things bound its cost:
 
 **The neighbour table.** `space::Neighbours` answers "who is within radius of
 this body?" once per run: per body, its neighbours within `AREA_MAX_M` (a
@@ -4128,19 +4145,18 @@ full-stack gas cloud plus a body radius), nearest first, so a lookup at any
 smaller radius is a prefix that stops at the first body out of range. Same shape
 and same reason as `rules::chain::Layout` — nothing in this arena moves.
 
-**The DoT cap.** `dot_cap` is the unit's declared `stack_caps.general`, and TEN
-where a unit declares nothing, which is the Gas page's own wording ("up to 10 instances of
-the effect can stack on the same target") and the rule the ten-stack families in
-`DEBUFF_ROSTER` already follow. An unbounded list grows with every proc and
-`process_ticks` walks it once per body per shot — linear cost, quadratic outcome.
+**Consolidated pulses & per-host cap.** Neighbours never store copied area
+DoTs, and each host emits at most one consolidated pulse per second per family
+(with Gas capped at 10 stacks per host via `dot_family_cap`, and any enemy's own
+`stack_caps.general` respected on top).
 
 ### Every body ticks
 
-`process_ticks` runs for every body, once per shot, and the tick credits
-`damage_by_body`; a status a chain hop, a splash, a tendril or an echo applies to
-a neighbour pays out there. Gas and Electricity cannot work at all without it.
-The player's buff state (`gal`, `arc`) is shared across them, which is right: a
-kill is a kill whichever body it was.
+`process_ticks` and `settle_crowd_ticks` settle due ticks on every active body,
+and `drain_area_procs` delivers any pending radial ticks and area hits across
+bodies (including during the end-of-fight tail drain). The player's buff state
+(`gal`, `arc`) is shared across them: a kill or weakpoint kill is credited
+whichever body it landed on.
 
 ### BLAST — the third, and the one whose halves differ most
 
@@ -4183,10 +4199,11 @@ Asked of the gas proc and true of both clouds:
 > enemies."
 
 `DebuffState::on_death` therefore keeps three things and drops everything else:
-the outboxes (a cloud this body already produced belongs to its neighbours), the
-GAS dots — only gas, because the page says it of gas and of nothing else — and
-the blast stacks detonate on the way out. The weapon-made fields stopped being
-cleared on a kill for the same reason.
+the pending pulse/explosion outboxes (`radial_ticks` already emitted at or
+before death and `area_hit`), the GAS dots — only gas, because the page says it
+of gas and of nothing else — and the blast stacks detonate on the way out.
+Electricity DoTs are cleared on death, so no further arcs fire after the host
+dies. The weapon-made fields also remain active across kills.
 
 **It moves scores.** The clouds were wiped on every respawn, which on a fight
 with instant respawns is most of their uptime. `one_fight`'s three shapes do not

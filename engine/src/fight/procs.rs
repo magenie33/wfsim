@@ -362,35 +362,6 @@ pub(super) fn fire_extra_hits(
 }
 
 /// HAND EVERY GAS CLOUD AND TESLA ARC TO THE BODIES STANDING IN IT.
-///
-/// The one place that knows which body is which — `settle_procs` holds one
-/// body's state and posts to that body's `area_out` (see
-/// [`DebuffState::area_out`] for the mechanic and its sources). THE ORIGIN IS
-/// SKIPPED: it already has the DoT, and that IS the cloud's damage to the body
-/// standing in it. A cloud reaches a body when any part of it touches
-/// (`rules::space::caught_by_blast`), the rule every sphere here uses.
-#[allow(clippy::too_many_arguments)]
-/// HOW MANY DoTs OF ONE KIND A BODY CAN CARRY: the unit's own cap where it
-/// declares one, and TEN otherwise — "Up to 10 instances of the effect can
-/// stack on the same target" is the Gas page's wording and the rule the
-/// ten-stack families in `DEBUFF_ROSTER` follow.
-///
-/// IT IS ALSO WHAT BOUNDS THE WORK: an uncapped list grows with every proc and
-/// `process_ticks` walks it per body per shot, so a spread reaching a dozen
-/// neighbours turns a linear cost quadratic.
-#[wfsim_gas_macro::metered]
-pub(super) fn dot_cap_for(p: &Foe, dtype: DamageType) -> Option<usize> {
-    // THE UNIT'S OWN CAP, where it declares one — that is a property of the
-    // enemy and applies to everything it carries.
-    let unit = p.stack_caps.map(|c| c.general);
-    // …AND THE FAMILY'S, which is GAS AND ONLY GAS. See `dot_family_cap`.
-    match (dot_family_cap(dtype), unit) {
-        (Some(a), Some(b)) => Some(a.min(b)),
-        (Some(a), None) => Some(a),
-        (None, u) => u,
-    }
-}
-
 /// HOW MANY INSTANCES OF ONE DoT FAMILY A BODY CAN CARRY — and the answer is
 /// only ever "ten" for GAS.
 ///
@@ -402,10 +373,6 @@ pub(super) fn dot_cap_for(p: &Foe, dtype: DamageType) -> Option<usize> {
 /// sentence as a class rule is the Condition Overload lesson in another
 /// mechanic, and it costs a Torid 34 live Gas instances where the game allows
 /// ten.
-///
-/// The cap is also what bounds the work, since `process_ticks` walks a body's
-/// list once per shot. Gas is the family that AREA-spreads to every neighbour,
-/// so it is the one whose list grows fastest — and the one that keeps a cap.
 #[wfsim_gas_macro::metered]
 pub(super) fn dot_family_cap(dtype: DamageType) -> Option<usize> {
     match dtype {
@@ -414,38 +381,36 @@ pub(super) fn dot_family_cap(dtype: DamageType) -> Option<usize> {
     }
 }
 
+/// Deliver every host-emitted radial status pulse (`DebuffState::radial_ticks`)
+/// and delayed area explosion (`DebuffState::area_hit`) to neighbours in range.
+///
+/// The host itself is skipped: it already settled its own DoT tick (for
+/// Electricity/Gas) or direct explosion trigger. Neighbours receive radial
+/// status ticks directly as damage without copying the DoT into their own
+/// debuff lists, so Electricity stops immediately when its host dies while
+/// lingering Gas clouds keep pulsing from the host's position, and neighbours
+/// never gain phantom Condition Overload status bits or cross-cloud cap
+/// eviction.
 #[allow(clippy::too_many_arguments)]
-// WHOSE AREAS THESE ARE — each `AreaHit` carries it, because a cloud pays out
-// to whoever stands near the body long after the proc that left it.
 #[wfsim_gas_macro::metered]
 pub(super) fn drain_area_procs(
+    w: &mut CardWindows,
     bodies: &mut [Body],
     params: &FightParams,
     active: &FightParams,
-    // WHO IS NEAR WHOM, built once per run — see `rules::space::Neighbours`. Asking
-    // per proc is `O(bodies)` and a dense grid produces thousands of procs a
-    // second: the Phantasma Prime on a 19x19 ruler was 9,551 multishot a run against
-    // 88 with the spread off, entirely on that scan.
     near: &crate::rules::space::Neighbours,
     gal: &mut GalStacks,
     arc: &mut ArcRuntime,
     r: &mut RunResult,
     rec: &mut crate::record::Record,
     at_now: f64,
-    // WHAT A TESLA ARC IS WORTH ON A NEIGHBOUR'S HEAD — this shot's
-    // headshot-damage brackets (`Dot::landing`) — and the stream that decides
-    // whether it gets there.
-    head_landing: f64,
     arc_landing: &mut Rng,
     status_rng: &mut Rng,
 ) {
     if bodies.len() < 2 {
-        // ONE BODY, so a cloud has nobody to reach and the queue is dropped
-        // rather than walked. This is what keeps every single-target fight
-        // byte-identical.
         for f in bodies.iter_mut() {
-            if !f.debuffs.area_out.is_empty() {
-                f.debuffs.area_out.clear();
+            if !f.debuffs.radial_ticks.is_empty() {
+                f.debuffs.radial_ticks.clear();
             }
             if !f.debuffs.area_hit.is_empty() {
                 f.debuffs.area_hit.clear();
@@ -453,91 +418,149 @@ pub(super) fn drain_area_procs(
         }
         return;
     }
-    // Collected first: handing a Dot from body i to body j needs both of them
-    // borrowed at once.
-    let mut out_count = 0usize;
+    let mut tick_count = 0usize;
     let mut hit_count = 0usize;
     for f in bodies.iter() {
-        out_count += f.debuffs.area_out.len();
+        tick_count += f.debuffs.radial_ticks.len();
         hit_count += f.debuffs.area_hit.len();
     }
-    if out_count == 0 && hit_count == 0 {
+    if tick_count == 0 && hit_count == 0 {
         return;
     }
-    let mut pending: Vec<(usize, Dot, f64, u16)> = Vec::with_capacity(out_count);
-    if out_count > 0 {
+    let mut exploded = vec![false; bodies.len()];
+    let status_damage = params.status_duration_multiplier;
+    let scene_3d = params.scene_3d.as_deref();
+
+    // 1. Host-emitted Electricity & Gas radial tick pulses, delivered in
+    // chronological order to neighbours within radius.
+    if tick_count > 0 {
+        let mut pulses: Vec<(usize, RadialTick)> = Vec::with_capacity(tick_count);
         for (b, f) in bodies.iter_mut().enumerate() {
-            for (dot, r, n) in f.debuffs.area_out.drain(..) {
-                pending.push((b, dot, r, n));
+            for rt in f.debuffs.radial_ticks.drain(..) {
+                pulses.push((b, rt));
+            }
+        }
+        if pulses.len() > 1 {
+            pulses.sort_by(|a, b| a.1.at.total_cmp(&b.1.at).then(a.0.cmp(&b.0)));
+        }
+        for (from, pulse) in pulses {
+            let reach_max = pulse.radius_m
+                + crate::rules::space::BODY_RADIUS_M
+                + if scene_3d.is_some() { 2.0 } else { 1e-9 };
+            let origin_3d = scene_3d.map(|s| s.body_part_origin(from, pulse.origin_part));
+            let is_elec = pulse.dtype == DamageType::Electricity;
+            for &(centre_gap, j_u32) in near.list_from(from) {
+                if centre_gap > reach_max {
+                    break;
+                }
+                let j = j_u32 as usize;
+                if j == from {
+                    continue;
+                }
+                if let (Some(scene), Some(orig)) = (scene_3d, origin_3d) {
+                    if scene.distance_to_radial_body(orig, j) > pulse.radius_m + 1e-9 {
+                        continue;
+                    }
+                }
+                let (Some(spec), Some(here)) = (params.body(j), bodies.get_mut(j)) else { continue };
+                if here.state.phase != crate::fight::target_state::Phase::Physical {
+                    continue;
+                }
+                let (state, dbf, fp, parts) = (&mut here.state, &mut here.debuffs, spec.params, spec.body_parts);
+                let head_part = parts.iter().find(|p| p.is_head);
+                let landing = if let (Some(scene), Some(orig)) = (scene_3d, origin_3d) {
+                    let part_u8 = scene.nearest_part_to(orig, j);
+                    match head_part {
+                        Some(hp) if part_u8 == 1 => ProcLanding::at(pulse.head_landing, hp),
+                        _ => ProcLanding::default(),
+                    }
+                } else if is_elec && pulse.origin_part == 1 {
+                    match head_part {
+                        Some(hp) if arc_landing.chance(TESLA_HEAD_LANDING_CHANCE) => {
+                            ProcLanding::at(pulse.head_landing, hp)
+                        }
+                        _ => ProcLanding::default(),
+                    }
+                } else {
+                    ProcLanding::default()
+                };
+                let f_recip = params.faction_at_time_for(pulse.at, fp);
+                let dmg = pulse.base_damage * f_recip * landing.factor;
+                let mit = dbf.mitigation(
+                    pulse.at,
+                    status_damage,
+                    params.armor_strip_per_puncture,
+                    params.squad.enemy_armor_multiplier,
+                );
+                let mut breakdown = watching(rec);
+                let settled = state.apply(
+                    dmg,
+                    TypeShares::single(pulse.dtype),
+                    false,
+                    pulse.at,
+                    fp,
+                    false,
+                    &mit,
+                    params.overguard_multiplier(),
+                    breakdown.as_mut(),
+                );
+                let (eff, killed, broke) = (settled.effective, settled.killed, settled.broken);
+                r.sources.add_status(pulse.dtype, eff);
+                let was = rec.attribute_to((pulse.cause != u32::MAX).then_some(pulse.cause));
+                ledger::settle(
+                    r, rec, pulse.at, pulse.owner, j, || pulse.dtype, PopKind::Status,
+                    breakdown.as_ref(), settled, Some(dbf),
+                    ledger::Clock::Dot,
+                    || Instance {
+                        origin: crate::record::Origin::Status,
+                        head: landing.head,
+                        base: pulse.base_damage,
+                        layers: mul_layers(
+                            pulse.base_damage,
+                            &[
+                                (crate::record::Factor::Faction, f_recip),
+                                (crate::record::Factor::TickLanding, landing.factor),
+                            ],
+                        ),
+                        ..Instance::default()
+                    },
+                );
+                r.dot_ticks += 1;
+                if killed {
+                    r.note_kills(1, pulse.at, params.drop_is_in_reach(spec.at));
+                }
+                if let Some(pool) = broke.filter(|_| !killed) {
+                    let _ = push_break_proc(
+                        dbf, pulse.owner, params, pulse.at, pool, active, fp,
+                        state, gal, arc, r, rec, status_rng, 0.0, j,
+                    );
+                }
+                rec.attribute_to(was);
+                if killed {
+                    gal.bump_on_kill(params, pulse.at);
+                    arc.on_kill(params, pulse.at, params.player_distance_m(j, state.at));
+                    if landing.weak_point {
+                        weakpoint_kill(params, arc, w, pulse.at);
+                    }
+                    let acid = params.acid_shells.filter(|_| !exploded[j]);
+                    exploded[j] = true;
+                    dbf.on_death(pulse.owner, acid, fp);
+                }
             }
         }
     }
+
+    // 2. Instant Blast detonations and Acid Shells corpse explosions (including
+    // any triggered by radial status kills above).
     let mut blows: Vec<(usize, AreaHit)> = Vec::with_capacity(hit_count);
-    if hit_count > 0 {
-        for (b, f) in bodies.iter_mut().enumerate() {
-            for h in f.debuffs.area_hit.drain(..) {
-                blows.push((b, h));
-            }
-        }
-    }
-    for (from, dot, radius_m, count) in pending {
-        let reach_max = radius_m + crate::rules::space::BODY_RADIUS_M + 1e-9;
-        let is_elec = dot.dtype == DamageType::Electricity;
-        for &(d, j_u32) in near.list_from(from) {
-            if d > reach_max {
-                break;
-            }
-            let j = j_u32 as usize;
-            // THE ORIGIN ALREADY HAS IT: the cloud's damage to the body
-            // standing in it is the proc itself.
-            if j == from {
-                continue;
-            }
-            let (Some(spec), Some(here)) = (params.body(j), bodies.get_mut(j)) else { continue };
-            let (dbf, fp, parts) = (&mut here.debuffs, spec.params, spec.body_parts);
-            let cap = dot_cap_for(fp, dot.dtype);
-            // One landing per receiving body and arc; its weak-point flag
-            // exists even when no bonus raises the head's damage (M100).
-            let dot = if is_elec {
-                let mut head_part = None;
-                for p in parts {
-                    if p.is_head {
-                        head_part = Some(p);
-                        break;
-                    }
-                }
-                match head_part {
-                    Some(hp) if arc_landing.chance(TESLA_HEAD_LANDING_CHANCE) => {
-                        Dot { landing: ProcLanding::at(head_landing, hp), ..dot }
-                    }
-                    _ => dot,
-                }
-            } else {
-                dot
-            };
-            // NEVER MORE THAN THE RECEIVER CAN HOLD: pushing an eleventh copy
-            // of an identical cloud only evicts the first.
-            let n = match cap {
-                Some(c) => usize::from(count).min(c),
-                None => usize::from(count),
-            };
-            dbf.push_dot_capped_n(dot, cap, n);
+    for (b, f) in bodies.iter_mut().enumerate() {
+        for h in f.debuffs.area_hit.drain(..) {
+            blows.push((b, h));
         }
     }
     if blows.is_empty() {
         return;
     }
-    // ONE BODY, ONE CORPSE, ONE EXPLOSION PER INSTANT. A cascade terminates in
-    // game because the dead stay dead; this arena respawns a training dummy the
-    // moment it dies, so without a bound one explosion killing seven bodies
-    // produces seven explosions, then forty-nine, then three hundred and
-    // forty-three — measured as a 10 GB allocation on an eight-body line.
-    //
-    // The bound is the game's own sentence rather than a cap somebody picked: a
-    // body can only die once at one instant, so it can only explode once. Later
-    // instants are later deaths and chain normally.
-    let mut exploded = vec![false; bodies.len()];
-    let status_damage = params.status_duration_multiplier;
     for (from, hit) in blows {
         let dtype = hit.shares.dominant();
         let reach_max = hit.radius_m + crate::rules::space::BODY_RADIUS_M + 1e-9;
@@ -988,7 +1011,11 @@ pub(super) fn settle_procs(
                 // weapon applies grants one stack to both of its
                 // buffs (reload speed + multishot).
                 arc.bump_trigger(&params.arcane.buffs, ArcTrigger::ElectricityStatus, at);
-                let dot = push_proc_dot(
+                // Tesla chain arcs are emitted live from the host on each
+                // consolidated tick in `process_ticks` -> `drain_area_procs`,
+                // so host death immediately stops neighbour arcs without
+                // polluting neighbour status slots.
+                let _ = push_proc_dot(
                     &dot_ctx,
                     debuffs,
                     rec,
@@ -999,24 +1026,12 @@ pub(super) fn settle_procs(
                     immediate_ticks,
                     false,
                 );
-                // THE TESLA CHAIN, at a FIXED 3 m — "all enemies in a 3-meter
-                // radius". The stun stays here: "only the original target will
-                // be stunned ... others around it will only take damage".
-                //
-                // THE SEED KEEPS THE HIT'S PART; THE LANDING IS THE ARC'S OWN.
-                // A head hit's arc reaches a neighbour's body for 130 where a
-                // body hit's own tick is 24 — x5.4, the whole head ladder (M100).
-                // Where the arc lands is drawn in `drain_area_procs`.
-                if immediate_ticks > 0 {
-                    debuffs.post_area(
-                        Dot { landing: ProcLanding::default(), ..dot },
-                        TESLA_RADIUS_M,
-                        dot_cap_with_unit(DamageType::Electricity, general_cap),
-                    );
-                }
             }
             DamageType::Gas => {
-                let dot = push_proc_dot(
+                // Gas cloud ticks are emitted live from the host (or lingering
+                // corpse cloud retained by `on_death`) on each consolidated
+                // tick in `process_ticks` -> `drain_area_procs`.
+                let _ = push_proc_dot(
                     &dot_ctx,
                     debuffs,
                     rec,
@@ -1032,34 +1047,6 @@ pub(super) fn settle_procs(
                     immediate_ticks,
                     false,
                 );
-                // THE CLOUD, and its radius GROWS: "subsequent procs increase
-                // the radius by 0.3 meters up to 6 meters". Counted BEFORE this
-                // proc was applied, which is what makes the first cloud 3 m
-                // rather than 3.3.
-                if immediate_ticks > 0 {
-                    let radius_m = (GAS_RADIUS_M + GAS_RADIUS_STEP_M * stacks_before as f64)
-                        .min(GAS_RADIUS_MAX_M);
-                    // BODY-ONLY on a neighbour, seed and landing both: the cloud's
-                    // neighbours are unmeasured, and M100's arc is not a cloud.
-                    // ITS OWN SEED, the part taken out as the frozen number is.
-                    let seed = match rec.seed_at(dot.seed) {
-                        Some(sd) => rec.seed(crate::record::Seed { body_part: sd.body_part / part_factor.max(1e-9), ..sd }),
-                        None => u32::MAX,
-                    };
-                    debuffs.post_area(
-                        Dot {
-                            retained: crate::model::StoredStatusSeed::radial(make_proc_seed(
-                                mb_live, DOT_COEFFICIENT, sdm + params.status_damage_of(DamageType::Gas),
-                                crit_multiplier, 1.0, attrition, ecl,
-                            )),
-                            landing: ProcLanding::default(),
-                            seed,
-                            ..dot
-                        },
-                        radius_m,
-                        dot_cap_with_unit(DamageType::Gas, general_cap),
-                    );
-                }
             }
             DamageType::Heat => {
                 // Singleton accumulator: add the contribution and

@@ -1907,3 +1907,333 @@ fn planar_beam_chains_use_body_crit_not_headshot_crit_doubling() {
         "planar chains must take body crit ({body_cd}) without 2x headshot crit or Acuity CC"
     );
 }
+
+#[test]
+fn electricity_arc_stops_immediately_when_host_dies_while_gas_cloud_lingers() {
+    let run_case = |dtype: DamageType| -> Vec<f64> {
+        let mut p = FightParams {
+            damage: DamageVector::new().with(dtype, 400.0),
+            fire_rate: 2.0, // shot 1 at t = 0.0, shot 2 at t = 0.5
+            magazine_size: 2.0,
+            reload_seconds: 20.0, // no shots after t = 0.5
+            status_chance: 0.0,
+            forced_procs: vec![dtype],
+            base_crit_chance: 0.0,
+            unmodded_crit_chance: 0.0,
+            crit_multiplier: 1.0,
+            multishot: 1.0,
+            duration_seconds: 6.0,
+            body_parts: mono_body(1.0),
+            // Host A survives shot 1 (400) + tick 0 (200) = 600 < 900, then dies on shot 2 at t = 0.5.
+            foe: Foe {
+                base_health: 900.0,
+                mode: TargetMode::InstantRespawn,
+                ..Foe::training_dummy()
+            },
+            others: vec![crate::formation::FoeSpec {
+                id: "neighbour_b".into(),
+                params: Foe {
+                    base_health: 1e9,
+                    mode: TargetMode::InfiniteHealth,
+                    ..Foe::training_dummy()
+                },
+                body_parts: mono_body(1.0),
+                at: crate::rules::space::Vec2::new(2.0, 0.0),
+            }],
+            target_at: crate::rules::space::Vec2::new(0.0, 0.0),
+            ..bare(dtype)
+        };
+        p.dot_modified_base = Some(400.0);
+        let rec = record(&p, 0x5EED, 0.0, 6.5, 5_000, 0);
+        rec.events()
+            .iter()
+            .filter_map(|e| match &e.kind {
+                crate::record::Kind::Damage(d)
+                    if e.subject == Some(1)
+                        && d.origin == crate::record::Origin::Status
+                        && d.dtype == dtype =>
+                {
+                    Some(e.t)
+                }
+                _ => None,
+            })
+            .collect()
+    };
+
+    // Electricity: host A dies at t = 0.5 -> neighbour B gets tick 0 at t = 0.0 and ZERO ticks at t = 1..5.
+    let elec_times = run_case(DamageType::Electricity);
+    assert_eq!(
+        elec_times.len(),
+        1,
+        "electricity arc must stop when host dies at t = 0.5; got ticks at {elec_times:?}"
+    );
+    assert!(elec_times[0].abs() < 1e-6, "only tick 0 at t = 0.0: {elec_times:?}");
+
+    // Gas (contrast): host A dies at t = 0.5 -> lingering cloud continues pulsing on B at t = 1..5.
+    let gas_times = run_case(DamageType::Gas);
+    assert_eq!(
+        gas_times.len(),
+        6,
+        "gas cloud must outlive host death and deliver all 6 ticks to B; got {gas_times:?}"
+    );
+    assert!(
+        gas_times.iter().filter(|&&t| t > 0.5).count() == 5,
+        "expected 5 lingering gas ticks after host died at t = 0.5: {gas_times:?}"
+    );
+}
+
+#[test]
+fn magnetic_break_electricity_dies_with_host_and_never_leaks_on_lethal_break() {
+    use crate::fight::debuffs::DebuffState;
+    use crate::fight::pools::BrokenPool;
+    use crate::fight::procs::drain_area_procs;
+    use crate::fight::stacks::push_break_proc;
+    use crate::fight::target_state::{Body, TargetState};
+    use crate::fight::ticks::process_ticks;
+
+    let run_break = |host_health: f64, kill_at_half: bool| -> Vec<f64> {
+        let mut p = FightParams {
+            damage: DamageVector::new().with(DamageType::Impact, 100.0),
+            body_parts: mono_body(1.0),
+            foe: Foe {
+                base_health: host_health,
+                base_overguard: 100_000.0,
+                mode: TargetMode::InstantRespawn,
+                ..Foe::training_dummy()
+            },
+            others: vec![crate::formation::FoeSpec {
+                id: "neighbour_b".into(),
+                params: Foe {
+                    base_health: 1e9,
+                    mode: TargetMode::InfiniteHealth,
+                    ..Foe::training_dummy()
+                },
+                body_parts: mono_body(1.0),
+                at: crate::rules::space::Vec2::new(2.0, 0.0),
+            }],
+            target_at: crate::rules::space::Vec2::new(0.0, 0.0),
+            ..bare(DamageType::Impact)
+        };
+        p.dot_modified_base = Some(100.0);
+        let mut bodies = vec![
+            Body {
+                irradiate: Default::default(),
+                state: TargetState::spawn(&p.foe, p.target_at),
+                debuffs: DebuffState::default(),
+                fallen: false,
+            },
+            Body {
+                irradiate: Default::default(),
+                state: TargetState::spawn(&p.others[0].params, p.others[0].at),
+                debuffs: DebuffState::default(),
+                fallen: false,
+            },
+        ];
+        bodies[0].state.overguard = 0.0;
+        bodies[0].debuffs.disrupt = vec![6.0; 10];
+        let near = crate::rules::space::Neighbours::build(&p.body_positions());
+        let mut w = windows_for(&p);
+        let mut gal = GalStacks::default();
+        let mut arc = ArcRuntime::init(&p);
+        let mut r = RunResult::default();
+        let mut rec = crate::record::Record::window(0.0, 10.0, 1000, 0);
+        let mut rng_s = Rng::new(1);
+        let mut rng_a = Rng::new(2);
+
+        let b0 = &mut bodies[0];
+        let _ = push_break_proc(
+            &mut b0.debuffs, Seat::WIELDER, &p, 0.0, BrokenPool::Overguard,
+            &p, &p.foe, &mut b0.state, &mut gal, &mut arc, &mut r, &mut rec,
+            &mut rng_s, 0.0, 0,
+        );
+        // Settle tick 0 at t = 0.01 and drain to neighbour B.
+        process_ticks(
+            &mut w, &mut bodies[0], &mut gal, &mut arc, 0.01,
+            &p, &p, &mut r, &mut rec, &mut rng_s, &p.foe, 0,
+        );
+        drain_area_procs(
+            &mut w, &mut bodies, &p, &p, &near,
+            &mut gal, &mut arc, &mut r, &mut rec, 0.01, &mut rng_a, &mut rng_s,
+        );
+        if kill_at_half {
+            bodies[0].debuffs.on_death(Seat::WIELDER, None, &p.foe);
+        }
+        // Settle remaining window through t = 6.0 and drain.
+        process_ticks(
+            &mut w, &mut bodies[0], &mut gal, &mut arc, 6.0,
+            &p, &p, &mut r, &mut rec, &mut rng_s, &p.foe, 0,
+        );
+        drain_area_procs(
+            &mut w, &mut bodies, &p, &p, &near,
+            &mut gal, &mut arc, &mut r, &mut rec, 6.0, &mut rng_a, &mut rng_s,
+        );
+        rec.events()
+            .iter()
+            .filter_map(|e| match &e.kind {
+                crate::record::Kind::Damage(d)
+                    if e.subject == Some(1)
+                        && d.origin == crate::record::Origin::Status
+                        && d.dtype == DamageType::Electricity =>
+                {
+                    Some(e.t)
+                }
+                _ => None,
+            })
+            .collect()
+    };
+
+    // Case A: Host survives the 3% Overguard break hit (3000 < 50_000), dies at t = 0.5 -> B takes only tick 0.
+    let survived_then_died = run_break(50_000.0, true);
+    assert_eq!(
+        survived_then_died.len(),
+        1,
+        "magnetic break electricity arc must stop once host dies: {survived_then_died:?}"
+    );
+
+    // Case B: Host dies on the same instant from the 3% Overguard break hit (3000 > 100) -> B takes ZERO ticks.
+    let lethal_break = run_break(100.0, false);
+    assert!(
+        lethal_break.is_empty(),
+        "lethal magnetic break must not leak electricity ticks to neighbours: {lethal_break:?}"
+    );
+}
+
+#[test]
+fn radial_status_pulses_do_not_pollute_neighbour_co_or_evict_other_gas_clouds() {
+    use crate::fight::debuffs::DebuffState;
+    use crate::fight::procs::{drain_area_procs, settle_procs, DEPTH_PROC};
+    use crate::fight::scale::InstanceScale;
+    use crate::fight::target_state::{Body, TargetState};
+    use crate::fight::ticks::process_ticks;
+
+    // 1. CO isolation + dual 10-stack Gas clouds without cross-cloud eviction on B.
+    let mut p = FightParams {
+        damage: DamageVector::new().with(DamageType::Gas, 200.0),
+        body_parts: mono_body(1.0),
+        foe: Foe { base_health: 1e9, mode: TargetMode::InfiniteHealth, ..Foe::training_dummy() },
+        others: vec![
+            // Body 1: neighbour B sitting between host A1 (body 0 at x=-2) and host A2 (body 2 at x=+2).
+            crate::formation::FoeSpec {
+                id: "b_centre".into(),
+                params: Foe { base_health: 1e9, mode: TargetMode::InfiniteHealth, ..Foe::training_dummy() },
+                body_parts: mono_body(1.0),
+                at: crate::rules::space::Vec2::new(0.0, 0.0),
+            },
+            // Body 2: second Gas host A2 at x=+2 (2 m from B, 4 m from A1).
+            crate::formation::FoeSpec {
+                id: "a2_host".into(),
+                params: Foe { base_health: 1e9, mode: TargetMode::InfiniteHealth, ..Foe::training_dummy() },
+                body_parts: mono_body(1.0),
+                at: crate::rules::space::Vec2::new(2.0, 0.0),
+            },
+            // Body 3: bystander at 3.10 m from A1 (reach = 3.10 - 0.2 = 2.90 <= 3.0 m -> IN 1-stack Gas).
+            crate::formation::FoeSpec {
+                id: "edge_in".into(),
+                params: Foe { base_health: 1e9, mode: TargetMode::InfiniteHealth, ..Foe::training_dummy() },
+                body_parts: mono_body(1.0),
+                at: crate::rules::space::Vec2::new(-5.10, 0.0),
+            },
+            // Body 4: bystander at 3.35 m from A1 (reach = 3.35 - 0.2 = 3.15 > 3.0 m -> OUT of 1-stack Gas, IN 2-stack Gas 3.3 m).
+            crate::formation::FoeSpec {
+                id: "edge_step".into(),
+                params: Foe { base_health: 1e9, mode: TargetMode::InfiniteHealth, ..Foe::training_dummy() },
+                body_parts: mono_body(1.0),
+                at: crate::rules::space::Vec2::new(-5.35, 0.0),
+            },
+        ],
+        target_at: crate::rules::space::Vec2::new(-2.0, 0.0),
+        ..bare(DamageType::Gas)
+    };
+    p.dot_modified_base = Some(200.0);
+    let make_bodies = |p: &FightParams| -> Vec<Body> {
+        let mut v = vec![Body {
+            irradiate: Default::default(),
+            state: TargetState::spawn(&p.foe, p.target_at),
+            debuffs: DebuffState::default(),
+            fallen: false,
+        }];
+        for o in &p.others {
+            v.push(Body {
+                irradiate: Default::default(),
+                state: TargetState::spawn(&o.params, o.at),
+                debuffs: DebuffState::default(),
+                fallen: false,
+            });
+        }
+        v
+    };
+    let near = crate::rules::space::Neighbours::build(&p.body_positions());
+    let scale = InstanceScale {
+        native_source: None, native_part: None, mb_live: 200.0, crit_multiplier: 1.0,
+        part_factor: 1.0, landing: ProcLanding::default(), attrition: 1.0,
+        xh_bracket: 1.0, status_damage_live: 0.0,
+    };
+
+    // Part (a): 1-stack Gas radius is 3.0 m (reaches 3.10 m, misses 3.35 m); 2-stack Gas radius is 3.3 m (reaches 3.35 m).
+    for (stacks, expect_step_hit) in [(1usize, false), (2usize, true)] {
+        let mut bodies = make_bodies(&p);
+        let mut w = windows_for(&p);
+        let mut gal = GalStacks::default();
+        let mut arc = ArcRuntime::init(&p);
+        let mut r = RunResult::default();
+        let mut rec = crate::record::Record::off();
+        let mut rng_s = Rng::new(7);
+        let mut rng_a = Rng::new(8);
+        let mit = bodies[0].debuffs.mitigation(0.0, 1.0, 0.0, 1.0);
+        let procs = vec![DamageType::Gas; stacks];
+        let b0 = &mut bodies[0];
+        settle_procs(
+            &procs, Seat::WIELDER, 0.0, 0, scale, &mut b0.debuffs,
+            &mut gal, &mut arc, &mut b0.state, &p, &p, &mit,
+            &mut r, &mut rec, &mut rng_s, &p.foe, DEPTH_PROC,
+        );
+        process_ticks(&mut w, &mut bodies[0], &mut gal, &mut arc, 0.01, &p, &p, &mut r, &mut rec, &mut rng_s, &p.foe, 0);
+        drain_area_procs(&mut w, &mut bodies, &p, &p, &near, &mut gal, &mut arc, &mut r, &mut rec, 0.01, &mut rng_a, &mut rng_s);
+        let by = &r.taken.by_body().0;
+        assert!(by[3] > 0.0, "stacks={stacks}: body at 3.10 m (2.90 m reach) must be hit");
+        assert_eq!(by[4] > 0.0, expect_step_hit, "stacks={stacks}: body at 3.35 m (3.15 m reach) mismatch: {:?}", &by[..5]);
+    }
+
+    // Part (b): CO isolation + two independent 10-stack Gas clouds on A1 and A2 both land full damage on B.
+    let mut bodies = make_bodies(&p);
+    let mut w = windows_for(&p);
+    let mut gal = GalStacks::default();
+    let mut arc = ArcRuntime::init(&p);
+    let mut r = RunResult::default();
+    let mut rec = crate::record::Record::window(0.0, 2.0, 1000, 0);
+    let mut rng_s = Rng::new(11);
+    let mut rng_a = Rng::new(12);
+    for host in [0usize, 2usize] {
+        let mit = bodies[host].debuffs.mitigation(0.0, 1.0, 0.0, 1.0);
+        let mut procs = vec![DamageType::Gas; 10];
+        if host == 0 {
+            procs.push(DamageType::Electricity);
+        }
+        let fp = p.body(host).unwrap().params;
+        let bh = &mut bodies[host];
+        settle_procs(
+            &procs, Seat::WIELDER, 0.0, host, scale, &mut bh.debuffs,
+            &mut gal, &mut arc, &mut bh.state, &p, &p, &mit,
+            &mut r, &mut rec, &mut rng_s, fp, DEPTH_PROC,
+        );
+        process_ticks(&mut w, &mut bodies[host], &mut gal, &mut arc, 0.01, &p, &p, &mut r, &mut rec, &mut rng_s, fp, host);
+    }
+    drain_area_procs(&mut w, &mut bodies, &p, &p, &near, &mut gal, &mut arc, &mut r, &mut rec, 0.01, &mut rng_a, &mut rng_s);
+
+    // B took both 10-stack Gas clouds AND A1's Electricity arc, yet has ZERO DoTs and ZERO CO types.
+    assert!(bodies[1].debuffs.dots.is_empty(), "radial pulses must not copy DoTs into neighbour");
+    assert_eq!(bodies[1].debuffs.distinct_statuses(), 0, "radial pulses must not add CO types to neighbour");
+    let gas_hits_on_b: Vec<f64> = rec.events().iter().filter_map(|e| match &e.kind {
+        crate::record::Kind::Damage(d)
+            if e.subject == Some(1)
+                && d.origin == crate::record::Origin::Status
+                && d.dtype == DamageType::Gas => Some(d.effective),
+        _ => None,
+    }).collect();
+    assert_eq!(gas_hits_on_b.len(), 2, "B must receive both independent 10-stack Gas clouds: {gas_hits_on_b:?}");
+    let expected_10_stack = (10.0 * 100.0 + 0.5_f64).round();
+    assert!(
+        gas_hits_on_b.iter().all(|&dmg| (dmg - expected_10_stack).abs() <= 1.0),
+        "each cloud must land full 10-stack damage (~{expected_10_stack}) without eviction: {gas_hits_on_b:?}"
+    );
+}
