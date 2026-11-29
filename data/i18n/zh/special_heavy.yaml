@@ -33,7 +33,7 @@ ui:
     are modelled at the first enemy.
   : 战刃的墙面弹跳、回程路径和弹向另一名敌人的行为尚未建模。直击及其爆炸在第一个敌人处结算。
   The close-range mace sweep before the glaive release is not modelled.: 释放战刃之前的近距离锤击尚未建模。
-  The projectile's maximum range and width are unpublished; it is simulated as a ray with no hard range limit.: 弹体的最大射程和宽度未公布；当前按没有硬性射程上限的射线模拟。
+  The projectile's maximum range is unpublished; it is simulated with no hard range limit.: 弹体的最大射程未公布；当前按没有硬性射程上限模拟。
   ? Heavy charge and shot multipliers use the configured profile values, which disagree with the wiki's wind-up and some damage totals.
     Only the first firing marker in each action emits a shot; the second marker's behavior is uncalibrated.
   : 重击蓄力和射击倍率采用配置的攻击参数，与 wiki 的蓄力时长及部分伤害总值不一致。每段动作只使用第一个发射标记；第二个标记的行为尚未校准。

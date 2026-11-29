@@ -9,7 +9,6 @@ co_behavior: independent
 unmodeled:
 - reason: melee_special
 - reason: corufell_projectile_timing
-- reason: corufell_projectile_width
 
 attack:
   trigger: melee

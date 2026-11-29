@@ -37,6 +37,7 @@ attack:
   status_chance: 0.5
   # AN AoE ATTACK TAKES NO PUNCH THROUGH (MECHANICS §13).
   punch_through_m: 0.0
+  projectile_width_m: 0.08
   # see notes: no_range_row_attack_2
   #
   #   Cedo (Cedo Prime) | Alt-Fire + AoE | 100% | Multiplies | Snapshot

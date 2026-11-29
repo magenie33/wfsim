@@ -484,4 +484,69 @@ fn incarnon_and_charged_ballistics_bind_own_forms_and_wide_beams_carry_trace_rad
     }
     assert!(weapon_spec("nukor").is_some_and(|s| s.applies_microwave));
     assert!(weapon_spec("kuva_nukor").is_some_and(|s| s.applies_microwave));
+
+    // Wave headshot suppression binds via wave_resize even when static projectile_width_m is 0.
+    for (id, evos) in [
+        ("nataruk_perfect", &[][..]),
+        ("alternox", &[]),
+        ("alternox_prime", &[]),
+        ("steflos", &[]),
+        ("corufell_heavy", &[]),
+        ("corufell_prime_heavy", &[]),
+        ("dread_incarnon", &["dread_evo1_incarnon_form"]),
+        ("lex_incarnon", &["lex_evo1_incarnon_form"]),
+        ("felarx_incarnon", &[]),
+    ] {
+        let w = WeaponBase::from_data(id, false, evos);
+        assert!(w.wave_ignore_headshot, "{id} should suppress wave headshot bonus");
+    }
+    for id in ["nataruk", "dread", "lex", "arca_plasmor", "tenet_arca_plasmor"] {
+        let w = WeaponBase::from_data(id, false, &[]);
+        assert!(!w.wave_ignore_headshot, "{id} should allow weakpoint headshot bonus");
+    }
+
+    // Melee ranged waves preserve horizontal capsule span and flight lifetime.
+    let grigori = WeaponBase::from_data("tenet_grigori_heavy", false, &[]);
+    let grigori_disk = grigori
+        .melee_profiles
+        .get("disk")
+        .and_then(|p| p.ballistics)
+        .and_then(|b| b.wave_resize)
+        .expect("tenet_grigori disk wave_resize");
+    assert_eq!(wave_dimensions(grigori_disk, 0.4, 1.0), (0.5, 4.0));
+
+    let syam = WeaponBase::from_data("syam_heavy", false, &[])
+        .ballistics
+        .and_then(|b| b.wave_resize)
+        .expect("syam_heavy wave_resize");
+    assert_eq!(wave_dimensions(syam, 0.0, 1.0), (0.4, 4.0));
+
+    let corufell = WeaponBase::from_data("corufell_heavy", false, &[])
+        .ballistics
+        .expect("corufell_heavy ballistics");
+    assert!((corufell.max_life_seconds - 0.68).abs() < 1e-6);
+
+    // Bouncing disc projectiles and Onos focus-coupled beam width.
+    for (id, width) in [
+        ("angstrum_incarnon", 0.08),
+        ("prisma_angstrum_incarnon", 0.08),
+        ("cedo_alt", 0.08),
+        ("cedo_prime_alt", 0.08),
+        ("miter_incarnon", 0.08),
+        ("cyanex", 0.08),
+        ("cyanex_burst", 0.0),
+        ("argo_and_vel_heavy", 0.6),
+    ] {
+        let w = WeaponBase::from_data(id, false, &[]);
+        assert!(
+            (w.projectile_width_m - width).abs() < 1e-9,
+            "{id} width {} != {width}",
+            w.projectile_width_m
+        );
+    }
+    let onos_inc = WeaponBase::from_data("onos_incarnon", false, &[]);
+    assert!((onos_inc.beam_ramp.expect("onos_incarnon ramp").initial_width_m - 6.8).abs() < 1e-9);
+    let onos_ps = onos_inc.melee_profiles.get("power_shot").expect("onos power_shot");
+    assert!(onos_ps.beam_ramp.is_none());
+    assert_eq!(onos_ps.projectile_width_m, 0.0);
 }

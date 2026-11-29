@@ -58,6 +58,7 @@ attack:
   crit_multiplier: 3.3
   status_chance: 0.56
   punch_through_m: 0.0
+  projectile_width_m: 0.08
   damage: { impact: 12, slash: 42, puncture: 6 }   # total 60
   # The radial part — rules in MECHANICS §7.
   # PRIMARY COMPRESSION's row (docs/CATALOGS.md §2): 3.0 m -> +240%.

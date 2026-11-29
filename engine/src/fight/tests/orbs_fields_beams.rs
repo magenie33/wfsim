@@ -1604,6 +1604,7 @@ fn inactive_behavior_freezes_beam_ramp_across_mode_switch_while_reload_decays() 
         cooldown_divisor: 2.0,
         per_target: true,
         reset_on_release: false,
+        initial_width_m: 0.0,
     });
     let mut beam = BeamRamp::default();
     let mut targets = vec![TargetRamp::default()];

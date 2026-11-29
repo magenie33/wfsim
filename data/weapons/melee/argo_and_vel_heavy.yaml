@@ -9,11 +9,12 @@ unmodeled:
 - reason: melee_special
 - The glaive's wall bounce, return path and one-enemy ricochet are not modelled. Direct impact and its explosion are modelled at the first enemy.
 - The close-range mace sweep before the glaive release is not modelled.
-- The projectile's maximum range and width are unpublished; it is simulated as a ray with no hard range limit.
+- The projectile's maximum range is unpublished; it is simulated with no hard range limit.
 
 attack:
   trigger: melee
   shot_type: projectile
+  projectile_width_m: 0.6
   fire_rate: 0.8
   multishot: 1.0
   ammo_cost: 0

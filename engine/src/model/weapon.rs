@@ -158,6 +158,8 @@ pub struct BeamRampSpec {
     pub per_target: bool,
     #[serde(default)]
     pub reset_on_release: bool,
+    #[serde(default)]
+    pub initial_width_m: f64,
 }
 
 /// A TOME'S RECHARGE METER — a clock you spend, and the third way this roster

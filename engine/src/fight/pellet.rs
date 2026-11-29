@@ -368,17 +368,31 @@ pub(super) fn settle_pellet(
             let all_w: f64 = arena.body_parts.iter().map(|p| p.aim_weight).sum();
             let head_aim = scene.weakpoint_aim.unwrap_or(head_w / all_w.max(1e-20)) >= 0.5;
             let eligible: Vec<bool> = bodies.iter().map(|b| b.state.phase == Phase::Physical).collect();
+            let every_body = active.infinite_body_punch_through
+                || active.ballistics.is_some_and(|b| b.free_avatar_pierce);
+            let speed = active.projectile_speed_mps.or_else(|| {
+                active
+                    .ballistics
+                    .filter(|b| b.initial_speed_mps > 0.0)
+                    .map(|b| f64::from(b.initial_speed_mps))
+            });
+            let max_range = active
+                .ballistics
+                .filter(|b| b.max_life_seconds > 0.0 && !active.range_m.is_finite())
+                .and_then(|b| speed.map(|v| v * f64::from(b.max_life_seconds)))
+                .unwrap_or(active.range_m);
             let (flight, hits) = scene.trace_ranged_melee_pellet(
                 m.player_pos,
                 active.ranged_melee_3d,
+                active.ballistics.and_then(|b| b.wave_resize),
                 head_aim,
                 dev_rm,
                 phi_rm,
                 active.projectile_width_m * 0.5,
                 active.punch_through_m + pierce_live_m,
-                active.infinite_body_punch_through,
-                active.projectile_speed_mps,
-                active.range_m,
+                every_body,
+                speed,
+                max_range,
                 &eligible,
             );
             rec.trace_spatial(t, m.shot_id, pellet_idx, flight);

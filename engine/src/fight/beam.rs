@@ -153,7 +153,7 @@ mod tests {
     fn simultaneous_links_advance_a_target_clock_once_and_respawn_starts_cold() {
         let source = Some(crate::model::BeamRampSpec {
             rise_seconds: 0.6, ceiling: 1.0, rise_ticks: 0, cooldown_delay_seconds: 0.8,
-            cooldown_divisor: 2.0, per_target: true, reset_on_release: false,
+            cooldown_divisor: 2.0, per_target: true, reset_on_release: false, initial_width_m: 0.0,
         });
         let mut ramp = TargetRamp::default();
         let first = 0.2 + 0.8 / 6.0;
@@ -168,7 +168,7 @@ mod tests {
     fn native_cooldown_divides_time_state_before_normalizing_progress() {
         let source = Some(crate::model::BeamRampSpec {
             rise_seconds: 0.6, ceiling: 1.0, rise_ticks: 0, cooldown_delay_seconds: 0.8,
-            cooldown_divisor: 2.0, per_target: false, reset_on_release: false,
+            cooldown_divisor: 2.0, per_target: false, reset_on_release: false, initial_width_m: 0.0,
         });
         let mut native = BeamRamp { progress: 1.0, last_tick: Some(0.0) };
         let mut ordinary = native;
@@ -184,7 +184,7 @@ mod tests {
     fn faster_fire_rate_lowers_first_tick_and_matches_phantasma_m133() {
         let torid = Some(crate::model::BeamRampSpec {
             rise_seconds: 0.6, ceiling: 1.0, rise_ticks: 0, cooldown_delay_seconds: 0.8,
-            cooldown_divisor: 2.0, per_target: true, reset_on_release: false,
+            cooldown_divisor: 2.0, per_target: true, reset_on_release: false, initial_width_m: 0.0,
         });
         let slow = BeamRamp::default().tick(0.0, 1.0 / 6.4, 0.2, torid);
         let base = BeamRamp::default().tick(0.0, 1.0 / 8.0, 0.2, torid);

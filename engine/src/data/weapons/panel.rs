@@ -832,7 +832,8 @@ fn panel_for_spec(s: &WeaponSpec, metadata: &'static WeaponSpec, frenzy_active: 
             range_m: r.range_m.unwrap_or(f64::INFINITY),
         }),
         rebound_blast: s.attack.rebound_blast,
-        ballistics: super::ballistics::profile(id),
+        ballistics: super::ballistics::profile(id)
+            .filter(|b| s.attack.shot_type == Some(super::ShotType::Projectile) || b.infinite_puncture_depth),
         melee_sweep: (s.rules_slot() == "melee").then(|| crate::data::melee_3d::profile(id, false)).flatten(),
         melee_sweep_dual: (s.rules_slot() == "melee").then(|| {
             let single = crate::data::melee_3d::profile(id, false);
@@ -848,7 +849,18 @@ fn panel_for_spec(s: &WeaponSpec, metadata: &'static WeaponSpec, frenzy_active: 
         }).flatten(),
         ranged_melee_3d: (s.weapon_type.as_str() == "melee").then(|| crate::data::unified_3d::ranged_melee_spec(id)).flatten(),
         beast_melee_3d: (s.weapon_type.as_str() == "melee").then(|| crate::data::unified_3d::beast_melee_spec(id)).flatten(),
-        wave_ignore_headshot: s.attack.projectile_width_m > 0.0 && crate::data::unified_3d::wave_ignores_headshot(id),
+        wave_ignore_headshot: {
+            let rm_spec = (s.weapon_type.as_str() == "melee")
+                .then(|| crate::data::unified_3d::ranged_melee_spec(id))
+                .flatten();
+            let has_wave = s.attack.projectile_width_m > 0.0
+                || (s.attack.shot_type == Some(super::ShotType::Projectile)
+                    && super::ballistics::profile(id).is_some_and(|b| b.wave_resize.is_some()))
+                || rm_spec.is_some_and(|rm| rm.wave_r > 0.0 || rm.wave_w > 0.0);
+            has_wave
+                && (crate::data::unified_3d::wave_ignores_headshot(id)
+                    || rm_spec.is_some_and(|rm| rm.ignore_hs))
+        },
         thrown_bounce: s.attack.thrown_bounce.as_ref().map(|b| crate::model::ThrownBounceBase {
             bounces: b.bounces,
             explosion_chance: b.explosion_chance,

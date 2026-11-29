@@ -122,7 +122,5 @@ reasons:
     text: "Projectile lifetime and growth are not modelled: the base lifetime is 0.6 s, each enemy hit adds 50% lifetime up to 10 s, and the projectile grows in size. The simulation uses a fixed 2 m width and does not stop the projectile when its lifetime expires."
   corufell_projectile_timing:
     text: "Both heavy inputs use the configured projectile release event and animation. The configured charge is 2 s, conflicting with the wiki's 1.3 s; the Prime's innate factor divides it by 1.5. Charge and motion timing are not calibrated in game."
-  corufell_projectile_width:
-    text: "The heavy projectile is wide, but its width and maximum flight range are unpublished. It is simulated as a ray with infinite body punch through and no maximum range."
   corufell_light_tennokai:
     text: "The sliding heavy attack that swings the scythe is not modelled. Tennokai uses the ranged heavy's own damage and delivery."

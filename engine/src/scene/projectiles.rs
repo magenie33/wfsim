@@ -549,6 +549,7 @@ impl Scene {
         &self,
         player_pos: Vec3,
         spec: Option<crate::rules::geometry::RangedMelee3d>,
+        wave_resize: Option<crate::model::WaveResize>,
         head: bool,
         deviation_deg: f64,
         azimuth: f64,
@@ -614,11 +615,16 @@ impl Scene {
         } else {
             base_dir
         };
-        let width = spec
-            .map_or(fallback_half_width, |s| {
-                f64::from(s.wave_r.max(s.wave_w * 0.5)).max(fallback_half_width)
+        let resolved_wave = wave_resize.or_else(|| {
+            spec.filter(|s| s.wave_r > 0.0 || s.wave_w > 0.0).map(|s| crate::model::WaveResize {
+                initial_radius_m: s.wave_r,
+                final_radius_m: s.wave_r,
+                resize_duration_seconds: 0.0,
+                initial_height_m: s.wave_w,
+                final_height_m: s.wave_w,
             })
-            .max(0.0);
+        });
+        let width = fallback_half_width.max(0.0);
         let mut flight = Flight {
             muzzle,
             camera: self.camera,
@@ -640,17 +646,64 @@ impl Scene {
             fire_origin: None,
         };
         let max_range = range.min(speed.unwrap_or(100_000.) * self.input.maximum_flight_seconds);
-        let remaining = if every_body { 1.0e6_f32 } else { (pierce as f32).max(0.0) };
-        self.trace_kinematic_from(
-            &mut flight,
-            muzzle,
-            dir,
-            max_range,
-            width,
-            speed,
-            remaining,
-            eligible,
-        );
+        let maximum = if every_body { f32::INFINITY } else { (pierce as f32).max(0.0) };
+        if let Some(wr) = resolved_wave {
+            let ray = super::Ray::with_wave(muzzle, dir, max_range, width, Some(wr).zip(speed));
+            let mut accumulated = 0.0_f32;
+            for BodyHit { body, proxy, part, enter, exit } in Self::hits(&self.bodies, &self.bounds, Some(&self.soa), ray) {
+                if eligible.get(body) != Some(&true) {
+                    continue;
+                }
+                let point = muzzle.along(dir, enter);
+                let end = muzzle.along(dir, exit);
+                let material = end.minus(point).length();
+                let seconds = speed.map_or(0., |v| enter / v);
+                let crossing = crate::rules::geometry::penetration::traverse(
+                    point.0.map(|v| v as f32),
+                    body as u64 + 1,
+                    &[ReverseHit {
+                        reference: body as u64 + 1,
+                        point: end.0.map(|v| v as f32),
+                    }],
+                    crate::rules::geometry::penetration::Budget {
+                        maximum,
+                        accumulated,
+                        infinite: every_body,
+                    },
+                );
+                accumulated = crossing.accumulated;
+                let remaining = (maximum - accumulated).max(0.);
+                flight.impacts.push(Impact {
+                    body,
+                    proxy: self.bodies[body].proxies[proxy].proxy.cache_index,
+                    part,
+                    point,
+                    exit: end,
+                    seconds,
+                    travel: enter,
+                    material,
+                    remaining,
+                    radial: false,
+                    radial_distance: 0.,
+                });
+                if !crossing.continues {
+                    flight.stopped_at = Some(point);
+                    break;
+                }
+            }
+        } else {
+            let remaining = if every_body { 1.0e6_f32 } else { (pierce as f32).max(0.0) };
+            self.trace_kinematic_from(
+                &mut flight,
+                muzzle,
+                dir,
+                max_range,
+                width,
+                speed,
+                remaining,
+                eligible,
+            );
+        }
         let hits = flight
             .impacts
             .iter()

@@ -5,6 +5,18 @@ use std::{cell::Cell, rc::Rc};
 
 pub(super) mod beam;
 
+#[wfsim_gas_macro::metered]
+fn active_trace_width_m(active: &FightParams, beam_ramp: f64) -> f64 {
+    match active.beam_ramp.or_else(|| active.beam.and_then(|b| b.ramp)) {
+        Some(ramp) if ramp.initial_width_m > 0.0 && ramp.ceiling > active.beam_ramp_floor => {
+            let focus = ((beam_ramp - active.beam_ramp_floor) / (ramp.ceiling - active.beam_ramp_floor))
+                .clamp(0.0, 1.0);
+            ramp.initial_width_m + (active.projectile_width_m - ramp.initial_width_m) * focus
+        }
+        _ => active.projectile_width_m,
+    }
+}
+
 /// A spatial landing uses the recipient as the primary target of settlement.
 /// The rest of the source configuration is shared by all of its landings.
 pub(super) struct Recipient<'p> {
@@ -245,11 +257,12 @@ pub(super) fn launch(
                         minimum_flight_before_seek: 0.0,
                     })
             });
+            let trace_width = active_trace_width_m(active, l.beam_ramp);
             let mut path = scene.trace_for_form(
                 Some(active.form.id()),
                 head, dev, phi, active.projectile_speed_mps, homing, pierce,
                 every_body, active.projectile_reverse_query,
-                active.projectile_width_m, active.ballistics.and_then(|b| b.wave_resize),
+                trace_width, active.ballistics.and_then(|b| b.wave_resize),
                 max_range, &eligible, fire_origin,
             );
             if let Some(lock) = active.lock_on {
@@ -645,11 +658,12 @@ fn launch_forked_beam(
                 ray_count,
             )
         };
+        let trace_width = active_trace_width_m(active, l.beam_ramp);
         paths.push(scene.trace_for_form(
             Some(active.form.id()),
             head, dev, phi, active.projectile_speed_mps, active.homing, pierce,
             active.infinite_body_punch_through, active.projectile_reverse_query,
-            active.projectile_width_m, active.ballistics.and_then(|b| b.wave_resize), active.range_m, eligible, fire_origin,
+            trace_width, active.ballistics.and_then(|b| b.wave_resize), active.range_m, eligible, fire_origin,
         ));
     }
     if let Some(mode) = accuracy.beam_mode {
