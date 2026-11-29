@@ -1099,6 +1099,9 @@ pub fn meta_json() -> Value {
             // rate and reload speed off a single gauge — and the card has to
             // print both or it states half of what the sim runs.
             use wfsim_engine::data::abilities::AbilityEffect as AE;
+            let mut elemental_ammo_priority = Value::Null;
+            let mut excludes_incarnon_form = false;
+            let mut excludes_battery = false;
             let grants: Vec<Value> = a.effects.iter().map(|e| {
                 let (kind, v, element) = match *e {
                     AE::FactionDamage(v) => ("faction_damage", v, None),
@@ -1108,7 +1111,21 @@ pub fn meta_json() -> Value {
                     AE::FlatCritChance(v) => ("flat_crit_chance", v, None),
                     AE::FinalCritDamage(v) => ("final_crit_damage", v, None),
                     AE::FireRate(v) => ("fire_rate", v, None),
-                    AE::ExtraHit { element, fraction, .. } => ("extra_hit", fraction, Some(element.name())),
+                    AE::ExtraHit {
+                        element,
+                        fraction,
+                        elemental_ammo,
+                        excludes_incarnon_form: ex_inc,
+                        excludes_battery: ex_bat,
+                        ..
+                    } => {
+                        if let Some(p) = elemental_ammo {
+                            elemental_ammo_priority = json!(p.as_str());
+                        }
+                        excludes_incarnon_form |= ex_inc;
+                        excludes_battery |= ex_bat;
+                        ("extra_hit", fraction, Some(element.name()))
+                    }
                 };
                 json!({ "kind": kind, "value": v, "element": element })
             }).collect();
@@ -1137,6 +1154,9 @@ pub fn meta_json() -> Value {
                 "kind": kind,
                 "element": element,
                 "grants": grants,
+                "elemental_ammo_priority": elemental_ammo_priority,
+                "excludes_incarnon_form": excludes_incarnon_form,
+                "excludes_battery": excludes_battery,
                 // Does the page's strength knob move this one? Energized
                 // Munitions' 75% is flat and Redline's ramp is a battery, so
                 // the card says so instead of quietly showing a number the

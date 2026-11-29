@@ -556,6 +556,8 @@ pub struct ResolvedPanel {
     /// See [`crate::data::weapons::AttackSpec::no_magazine`] — carried through
     /// unmodded, because no bucket can give a weapon a clip it does not have.
     pub no_magazine: bool,
+    /// See [`crate::model::WeaponBase::is_battery_or_tome`].
+    pub is_battery_or_tome: bool,
     /// See [`ResolvedOrb`]. `Some` means this attack settles no collision and
     /// no explosion at the impact — the orb delivers both, later and elsewhere.
     pub orb: Option<ResolvedOrb>,

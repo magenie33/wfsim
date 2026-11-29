@@ -115,7 +115,6 @@ pub(super) struct SniperComboCount {
 pub(super) struct BespokeState {
     pub(super) lock_slots: [Option<(usize, u32)>; 4],
     pub(super) lock_polled_at: f64,
-    pub(super) perfect_reload_heat_active: bool,
     pub(super) empty_reload_burst_at: Option<f64>,
     pub(super) beacon_until: f64,
     pub(super) last_nonrepeating_proc: Option<DamageType>,
@@ -145,7 +144,6 @@ impl BespokeState {
         Self {
             lock_slots: [None; 4],
             lock_polled_at: f64::NEG_INFINITY,
-            perfect_reload_heat_active: false,
             empty_reload_burst_at: None,
             beacon_until: f64::NEG_INFINITY,
             last_nonrepeating_proc: None,
@@ -433,6 +431,9 @@ pub(super) struct CardWindows {
     /// one), written only by [`Self::sync_frenzy`], because the tick paths that
     /// read it are not handed the bar.
     pub(super) frenzy: f64,
+    /// True while the current magazine was loaded via Reconifex's active Perfect
+    /// Reload window (`+25%` Heat Elemental Ammo Extra Hit at Low priority).
+    pub(super) perfect_reload_heat: bool,
     /// A COMPANION'S PER-HIT PILE (Fired Up) — here because the tick paths
     /// read it too ([`FightParams::element_at`]).
     pub(super) element_pile: ElementPile,

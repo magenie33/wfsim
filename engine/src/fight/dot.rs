@@ -359,6 +359,10 @@ pub(super) struct AreaHit {
     /// triggering weapon's elemental bracket so Xata's Whisper fires on each
     /// surviving neighbor inside the 5 m detonation sphere.
     pub(super) blast_xh_bracket: f64,
+    /// True for Acid Shells corpse explosions (which scale by Faction `F^1` and
+    /// trigger all active Extra Hits, whose status kills do not retrigger the
+    /// corpse explosion).
+    pub(super) corpse_explosion: bool,
 }
 
 /// ONE HOST-EMITTED RADIAL STATUS PULSE (Electricity 3 m arc or Gas 3.3–6.0 m cloud tick).
@@ -386,4 +390,8 @@ pub(super) struct RadialTick {
     /// nearest hit proxy is a head/weakpoint.
     pub(super) head_landing: f64,
     pub(super) cause: u32,
+    /// True when every contributing DoT stack on the host came solely from an
+    /// Acid Shells Extra Hit, so neighbour kills from this pulse do not
+    /// recursively trigger another Acid Shells corpse explosion.
+    pub(super) no_corpse_explosion: bool,
 }

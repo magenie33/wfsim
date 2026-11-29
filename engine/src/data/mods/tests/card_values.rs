@@ -49,22 +49,11 @@ fn a_mod_that_drops_an_effect_says_so_and_the_list_is_argued() {
     assert_eq!(
         found,
         [
-            // TWO THINGS ACID SHELLS' EXPLOSION DOES THAT THIS ARENA
-            // CANNOT. Line of sight is not a simplification here, it is a
-            // missing dimension: there are no walls at all, so every body
-            // in the radius is in sight of every other. On the group
-            // ruler's open grid that is the game's own answer too; in a
-            // corridor it is not.
-            //
-            // The Extra Hit is the other, and it compounds: the explosion
-            // triggers Toxic Lash and Xata's Whisper, and "because these
-            // effects are considered Sobek's damage, they too can trigger
-            // Acid Shells". `fire_extra_hits` is not wired into the area
-            // path, so a build running one of those abilities is
-            // understated by the extra instances AND by the chain they
-            // would start.
+            // Line of sight is not a simplification here, it is a missing
+            // dimension: there are no walls at all, so every body in the
+            // radius is in sight of every other. On the group ruler's open
+            // grid that is the game's own answer too; in a corridor it is not.
             "acid_shells :: a line of sight rule this arena has no walls to enforce",
-            "acid_shells :: an extra hit the corpse explosion should also trigger",
             // A HEAL, and nothing damages the Tenno here — the same edge
             // Winds of Purity's life steal sits on.
             "bhisaj_bal :: health restore nothing damages the tenno here",

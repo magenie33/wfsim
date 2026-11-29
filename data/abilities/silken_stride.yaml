@@ -25,6 +25,8 @@ effect:
   element: toxin
   forced_status: true
   copies_the_hit: true
+  elemental_ammo_priority: max
+  excludes_incarnon_form: true
 
 unmodelled:
   - "Wall-latching doubles the Toxin Extra Hit to 80% at 100% Ability Strength; the arena models standing fire at the base 40%."

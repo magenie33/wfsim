@@ -236,6 +236,36 @@ for (const lang of ["en", "zh"]) {
     out.xhTypes = xh && xh.by_type ? xh.by_type.map(t => t.type) : [];
     out.xhLabel = tr('Extra hit (ability)');
     await clearAll();
+
+    // 8. ELEMENTAL AMMO FAMILY (Silken Stride, Resupply, Demonium Rune, Sangodae, Gastroparesis).
+    history.pushState({}, '', '/weapons/Braton_Prime/simulator'); route(); await sleep(3000);
+    if (officialScenarioActive()) { copyActiveScenario(); await sleep(1200); }
+    await clearAll();
+    await addViaUi('demonium_rune');
+    await addViaUi('sangodae');
+    await addViaUi('gastroparesis');
+    out.ammoVals100 = cards().map(c => (c.querySelector('.wfb-v') || {}).textContent || '');
+    out.ammoTooltips = cards().flatMap(c => [...c.querySelectorAll('.wfb-u > span')].map(s => s.getAttribute('title') || ''));
+    const str2 = document.getElementById('sim-wfbuffs-str');
+    str2.value = '200'; str2.dispatchEvent(new Event('change')); await sleep(300);
+    out.ammoVals200 = cards().map(c => (c.querySelector('.wfb-v') || {}).textContent || '');
+    str2.value = '100'; str2.dispatchEvent(new Event('change')); await sleep(300);
+    await clearAll();
+
+    await addViaUi('silken_stride');
+    const dpsStrideOnly = await dpsOf();
+    await addViaUi('resupply');
+    out.resupplyOverridden = cards()[1].classList.contains('dead');
+    out.resupplyDeadWhy = ((cards()[1].querySelector('.wfb-dead') || {}).textContent || '').trim();
+    const dpsStridePlusResupply = await dpsOf();
+    cards()[1].querySelector('[data-wfdrop]').click(); await sleep(200);
+    await addViaUi('demonium_rune');
+    out.runeStaysLiveForFireRate = !cards()[1].classList.contains('dead');
+    const dpsStridePlusRune = await dpsOf();
+    out.dpsStrideOnly = dpsStrideOnly;
+    out.dpsStridePlusResupply = dpsStridePlusResupply;
+    out.dpsStridePlusRune = dpsStridePlusRune;
+    await clearAll();
     return out;
   })()`);
 
@@ -338,6 +368,21 @@ for (const lang of ["en", "zh"]) {
     (r.xhChips[0] || "").slice(0, 90));
   check(`[${lang}] …while a buff with nothing to admit shows no chips`,
     r.roarChips === 0, `${r.roarChips} on Roar`);
+  check(`[${lang}] Demonium Rune shows dual Heat + Fire Rate scaling while Sangodae and Gastroparesis stay fixed`,
+    r.ammoVals100.length === 3
+      && r.ammoVals100[0].includes("30%") && r.ammoVals100[0].includes("·")
+      && r.ammoVals200[0].includes("60%")
+      && r.ammoVals100[1].includes("50%") && r.ammoVals200[1].includes("50%")
+      && r.ammoVals100[2].includes("75%") && r.ammoVals200[2].includes("75%")
+      && r.ammoTooltips.every((t) => t.length > 10 && cjk.test(t) === (lang === "zh")),
+    `${JSON.stringify(r.ammoVals100)} -> ${JSON.stringify(r.ammoVals200)}`);
+  check(`[${lang}] Silken Stride overrides Resupply on the Elemental Ammo slot while Demonium Rune keeps its Fire Rate`,
+    r.resupplyOverridden === true
+      && r.resupplyDeadWhy.length > 8 && cjk.test(r.resupplyDeadWhy) === (lang === "zh")
+      && Math.abs(r.dpsStridePlusResupply - r.dpsStrideOnly) < Math.max(2, r.dpsStrideOnly * 0.005)
+      && r.runeStaysLiveForFireRate === true
+      && r.dpsStridePlusRune > r.dpsStrideOnly * 1.10,
+    `dead=${r.resupplyOverridden} (${r.resupplyDeadWhy}) · dps=${r.dpsStrideOnly} / ${r.dpsStridePlusResupply} / ${r.dpsStridePlusRune}`);
 }
 
 await app.finish("a Warframe buff is the fight's, and it reaches the number");

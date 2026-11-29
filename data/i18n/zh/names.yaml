@@ -2768,6 +2768,9 @@ abilities:
   valence_formation: 效价炼成
   resupply: 补给
   silken_stride: 蛛丝步法
+  demonium_rune: 烙魔符文
+  sangodae: 霜花
+  gastroparesis: 胃无力
   # HELMINTH'S OWN, off `/Lotus/Powersuits/PowersuitAbilities/Helminth`'s ability
   # list in DE's Public Export in Chinese — DE's Chinese client, not a
   # translation of ours.

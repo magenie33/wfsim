@@ -37,11 +37,15 @@ const wfEntryValue = (a, p = null, s = sim) =>
 
 const wfEntryElement = (a, p = null) => (p && p.element) || a.element;
 
+const wfAmmoRank = (p) => (p === "max" ? 3 : p === "medium" ? 2 : p === "low" ? 1 : 0);
+
 // WHICH ADDED ROWS ARE ACTUALLY RUNNING. Within one `family`, multiple instances
 // never stack in-game — only the single entry with the highest resolved value
 // takes effect (ties keep the first row in list order, matching
-// `engine::data::abilities::resolve`). Across different families, every added
-// buff runs at its own strength.
+// `engine::data::abilities::resolve`). Elemental Ammo buffs also share a single
+// prioritized slot (`Max > Medium > Low`), so pure Elemental Ammo rows overridden
+// by a higher-priority Elemental Ammo row stand down while multi-grant rows such
+// as Demonium Rune retain their independent Fire Rate bonus.
 function wfRunningState(s = sim) {
   const best = new Map();
   const list = (s && s.abilities) || [];
@@ -52,10 +56,26 @@ function wfRunningState(s = sim) {
     const cur = best.get(def.family);
     if (!cur || val > cur.val) best.set(def.family, { idx, val, def, pick: p });
   });
-  const entries = [...best.values()].sort((a, b) => a.idx - b.idx);
+  const familyWinners = [...best.values()].sort((a, b) => a.idx - b.idx);
+  let bestAmmo = null;
+  for (const e of familyWinners) {
+    const rank = wfAmmoRank(e.def.elemental_ammo_priority);
+    if (!rank) continue;
+    if (!bestAmmo || rank > bestAmmo.rank || (rank === bestAmmo.rank && e.val > bestAmmo.val + 1e-9)) {
+      bestAmmo = { idx: e.idx, rank, val: e.val };
+    }
+  }
+  const overriddenAmmoIndices = new Set();
+  for (const e of familyWinners) {
+    const rank = wfAmmoRank(e.def.elemental_ammo_priority);
+    if (rank && bestAmmo && e.idx !== bestAmmo.idx && ((e.def.grants || []).length <= 1)) {
+      overriddenAmmoIndices.add(e.idx);
+    }
+  }
+  const entries = familyWinners.filter((e) => !overriddenAmmoIndices.has(e.idx));
   const winningIndices = new Set(entries.map((e) => e.idx));
-  const maxByFamily = new Map(entries.map((e) => [e.def.family, e.val]));
-  return { entries, winningIndices, maxByFamily };
+  const maxByFamily = new Map(familyWinners.map((e) => [e.def.family, e.val]));
+  return { entries, winningIndices, maxByFamily, overriddenAmmoIndices };
 }
 
 function wfRunning(s = sim) {
@@ -74,7 +94,23 @@ const wfElement = (a) => wfEntryElement(a, wfPick(a.id));
 // reaching into META instead prints `corrosive` on a Chinese page.
 const wfElementName = (id) => DT(id);
 
+function wfGrantLabel(g, a, p = null, s = sim) {
+  const mult = a.scales_with_strength === false ? 1 : wfEntryStrength(p, s);
+  const gv = g.value * mult;
+  if (g.kind === "final_crit_damage") return `+${Math.round(gv * 100) / 100}x`;
+  const pct = Math.round(gv * 1000) / 10;
+  if (g.kind === "add_element" || g.kind === "extra_hit") {
+    const el = g.element === "selectable" || !g.element ? wfEntryElement(a, p) : g.element;
+    return `+${pct}% ${wfElementName(el)}`;
+  }
+  if (g.kind === "fire_rate") return `+${pct}% ${tr("Fire Rate")}`;
+  return `+${pct}%`;
+}
+
 function wfEntryValueLabel(a, p = null, s = sim) {
+  if ((a.grants || []).length > 1) {
+    return a.grants.map((g) => wfGrantLabel(g, a, p, s)).join(" · ");
+  }
   const v = wfEntryValue(a, p, s);
   // A MULTIPLIER, written the way the card writes it ("+3x"), never as a percent.
   if (a.kind === "final_crit_damage") return `+${Math.round(v * 100) / 100}x`;
@@ -151,9 +187,11 @@ function renderWfBuffs(host, readonly) {
     const dead = !winning;
     const val = wfEntryValue(a, p);
     const maxVal = state.maxByFamily.get(a.family) ?? val;
-    const deadMsg = val < maxVal - 1e-9
-      ? tr("a stronger buff of the same kind is running — this one adds nothing")
-      : tr("same buff already running — multiple instances of the same kind do not stack");
+    const deadMsg = state.overriddenAmmoIndices && state.overriddenAmmoIndices.has(i)
+      ? tr("a higher-priority Elemental Ammo buff is running — weapons hold only one Elemental Ammo slot")
+      : val < maxVal - 1e-9
+        ? tr("a stronger buff of the same kind is running — this one adds nothing")
+        : tr("same buff already running — multiple instances of the same kind do not stack");
     const rowStr = typeof p.strength === "number" ? Math.round(p.strength * 100) : "";
     return `<div class="wfb on${(dead || nulled) ? " dead" : ""}" data-wfrow="${i}" data-wfid-val="${escHtml(a.id)}">
       <div class="wfb-top">

@@ -1024,6 +1024,10 @@ pub struct WeaponBase {
     pub windup_seconds: f64,
     /// See [`crate::data::weapons::AttackSpec::no_magazine`].
     pub no_magazine: bool,
+    /// True for battery firearms (regenerating magazine or `battery` compatibility
+    /// tag, such as Nataruk) and infinite-page Tomes (`tome` mod pool), which
+    /// cannot receive Cyte-09's Resupply ammo packs.
+    pub is_battery_or_tome: bool,
     // ---- MELEE, as the ENTRY states it -----------------------------------
     /// See [`crate::data::weapons::AttackSpec::combo_script`] — the swings a
     /// melee form loops, unmodded. `resolve` shortens the delays by the

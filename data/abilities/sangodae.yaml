@@ -1,0 +1,36 @@
+# see notes: warframe_ability_buff_not_a_build
+
+# Narin's passive drops client-side Sangodae Cold Ammo runes when enemies
+# afflicted with her Cold procs die (1% chance per Cold stack, up to 10%).
+# Collecting a rune grants Primary and Secondary weapons a fixed 50% Cold
+# Elemental Ammo Extra Hit with a guaranteed Cold status effect on every hit
+# for a fixed 15 s (persisting across reloads, excluded on Melee, Archguns, and
+# Incarnon Forms, Medium Elemental Ammo priority). Neither the 50% Extra Hit
+# nor the 15 s window scales with Ability Strength or Ability Duration.
+
+id: sangodae
+name: Sangodae
+frame: Narin
+# see notes: which_buffs_replace_each
+family: sangodae
+helminth: false
+excludes_slots: [melee, archgun]
+
+value: 0.50
+scales_with: none
+duration_seconds: 15
+
+effect:
+  kind: extra_hit
+  element: cold
+  forced_status: true
+  copies_the_hit: true
+  elemental_ammo_priority: medium
+  excludes_incarnon_form: true
+
+unmodelled:
+  - "Enemies killed with Narin's Cold procs have a 1% chance per Cold stack (up to 10%) to drop a Sangodae rune; drop rolls and ground pickups are not simulated, so adding this buff models an active 15 s Sangodae window."
+  - "On Narin herself, Sangodae also grants a 1.25x Cold damage multiplier to Hakchum and Nurinarim; ability damage is outside weapon combat."
+
+source:
+  url: https://wiki.warframe.com/w/Narin/Abilities/Passive

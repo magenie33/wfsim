@@ -346,6 +346,7 @@ impl Default for FightParams {
             windup_seconds: 0.0,
             // …AND IT HAS A CLIP, like every gun but one.
             no_magazine: false,
+            is_battery_or_tome: false,
             // NO CANTICLE on the calibration fixture.
             strip_on_kill_in_range: None,
             // NOTHING IS DEPLOYED: the calibration fixture throws no orb.
@@ -494,6 +495,7 @@ fn single_part(part: BodyPart) -> FightParams {
 pub(super) fn windows_for(_p: &FightParams) -> crate::fight::state::CardWindows {
     crate::fight::state::CardWindows {
         frenzy: f64::NEG_INFINITY,
+        perfect_reload_heat: false,
         fire_rate_after_reload: 0.0,
         crit_on_headshot: 0.0,
         crit_on_headshot_stacks: Vec::new(),

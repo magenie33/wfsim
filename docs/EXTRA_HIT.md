@@ -90,11 +90,13 @@ has none.
 | --- | --- | --- | --- | --- |
 | Xata's Whisper (Xaku) | 26% | Void | weapon's roll (max 1) | `data/abilities/xatas_whisper.yaml` ✅ |
 | **Toxic Lash** (Saryn) | 30% (**60% melee**; **30% thrown glaive**) | Toxin | **guaranteed** | `data/abilities/toxic_lash.yaml` ✅ |
-| **Resupply** (Cyte-09) | 25% (**50% sniper**; guns only) | **chosen, 10** | **guaranteed** | `data/abilities/resupply.yaml` ✅ |
-| **Silken Stride** (Oraxia) | 40% (80% wall-latch; guns only) | Toxin | **guaranteed** | `data/abilities/silken_stride.yaml` ✅ |
+| **Silken Stride** (Oraxia) | 40% (80% wall-latch; guns only; Max Elemental Ammo) | Toxin | **guaranteed** | `data/abilities/silken_stride.yaml` ✅ |
+| **Resupply** (Cyte-09) | 25% (**50% sniper**; non-battery/non-Tome guns; Medium Elemental Ammo) | **chosen, 10** | **guaranteed** | `data/abilities/resupply.yaml` ✅ |
+| **Demonium Rune** (Uriel) | 30% (+30% Fire Rate; guns only; Medium Elemental Ammo) | Heat | **guaranteed** | `data/abilities/demonium_rune.yaml` ✅ |
+| **Sangodae** (Narin) | 50% (fixed, no Str; guns only; Medium Elemental Ammo) | Cold | **guaranteed** | `data/abilities/sangodae.yaml` ✅ |
+| **Gastroparesis** (Grendel) | 75% (5 × 15% fixed; guns only; Medium Elemental Ammo) | Gas | **guaranteed** | `data/abilities/gastroparesis.yaml` ✅ |
+| **Reconifex Active Reload** | 25% (flat; Low Elemental Ammo) | Heat | **guaranteed** | `data/weapons/primary/reconifex.yaml` + `fight::fire_extra_hits` ✅ |
 | Primary Debilitate | **0%** | the split component | guaranteed | `data/arcanes/primary/primary_debilitate.yaml` ✅ |
-| Uriel's Demonium Rune | 30% | Heat | ? | — |
-| Reconifex Active Reload | 25% (flat) | Heat | guaranteed | — |
 | **Melee Duplicate** | 100%, on a Tier 1 crit | the swing's own | **rolled anew**, crit too, **0% CO** | `data/arcanes/melee/melee_duplicate.yaml` ✅ — the instance replayed, faction once |
 | **Melee Influence** | the element's own share | the status that landed | **guaranteed** (incl. 0%-share forced procs) | `data/arcanes/melee/melee_influence.yaml` ✅ |
 
@@ -121,13 +123,21 @@ they needed six fields and no new mechanism:
   1x weak point, so it carries the body part once, inside the hit it copies.
 - **`triggered_by_blast_detonation`** — *"Only Xata's Whisper will be triggered
   by blast Detonations, no other extra hit will."*
-- **`copies_the_hit`** — Resupply is a share of the hit as it was dealt,
-  quantized, with no bracket correction and no hidden split (MEASUREMENTS M115:
-  787 on screen, 197 off it).
+- **`copies_the_hit`** — Elemental Ammo members (Resupply, Silken Stride,
+  Demonium Rune, Sangodae, Gastroparesis, and Reconifex Active Reload) take a
+  share of the hit as it was dealt, quantized, with no bracket correction and
+  no hidden split (MEASUREMENTS M115: 787 on screen, 197 off it).
+- **`elemental_ammo_priority` / `excludes_incarnon_form` / `excludes_battery`** —
+  Elemental Ammo sources share a single prioritized slot per firearm
+  (`Max > Medium > Low`, ties broken by resolved fraction), stop while a
+  firearm is in Incarnon Form, and (for Resupply) exclude battery and zero-ammo
+  Tome weapons. Non-Elemental-Ammo Extra Hits (Xata's Whisper, Toxic Lash) run
+  in parallel alongside the active Elemental Ammo slot.
 
-The three unimplemented ability sources are `kind: extra_hit` entries in
-`data/abilities/` and nothing else — the machinery is `fight::fire_extra_hits`,
-and it reads the list rather than any weapon or ability name.
+Every ability source is a `kind: extra_hit` entry in `data/abilities/`, and
+`fight::fire_extra_hits` resolves them (plus Acid Shells corpse-explosion Extra
+Hits with Update 44.1.3 status-kill non-recursion) without naming any weapon or
+ability.
 
 ## …and the one that is not a percentage
 

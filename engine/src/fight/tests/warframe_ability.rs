@@ -1347,3 +1347,355 @@ fn melee_influence_spreads_zero_share_forced_elemental_proc() {
         &r.taken.by_body().0[..2]
     );
 }
+
+#[test]
+fn demonium_rune_grants_heat_extra_hit_and_strength_scaled_fire_rate_in_mod_sum() {
+    let run_form = |picks: &[(&'static str, Option<f64>)], strength: f64, form: crate::model::FormKind| {
+        let mut p = params(picks, strength);
+        p.form = form;
+        p.damage = DamageVector::new().with(DamageType::Impact, 100.0);
+        p.dot_modified_base = Some(100.0);
+        p.fire_rate = 10.0;
+        p.unmodded_fire_rate = 10.0;
+        p.status_chance = 0.0;
+        p.base_status_chance = 0.0;
+        p.foe.base_health = 1e15;
+        p.duration_seconds = 10.0;
+        run_once(&p, &mut crate::rules::rng::Rng::new(7))
+    };
+
+    let plain = run_form(&[], 2.0, crate::model::FormKind::Base);
+    let rune_base = run_form(&[("demonium_rune", None)], 2.0, crate::model::FormKind::Base);
+    // At 200% Ability Strength: +60% Fire Rate on unmodded_fire_rate 10.0 -> 16.0 shots/s
+    // (160 shots in 10 s vs 100 shots plain), plus 60% Heat Extra Hit on every shot.
+    assert!(
+        rune_base.shots >= 159 && plain.shots <= 101,
+        "200% Demonium Rune must scale unmodded_fire_rate 10.0 -> 16.0: got {} vs {}",
+        rune_base.shots,
+        plain.shots
+    );
+    let heat_xh = rune_base.sources.extra_hit_by_type[DamageType::Heat as usize];
+    assert!(
+        (heat_xh / rune_base.sources.direct - 0.60).abs() < 1e-9,
+        "200% Demonium Rune deals 60% Heat Extra Hit in Base form: got {}",
+        heat_xh / rune_base.sources.direct
+    );
+    assert!(rune_base.procs >= rune_base.shots, "Demonium Rune forces Heat status on every hit");
+
+    // In Incarnon Form: Elemental Ammo Heat Extra Hit stops, while +60% Fire Rate stays active.
+    let rune_incarnon = run_form(&[("demonium_rune", None)], 2.0, crate::model::FormKind::Incarnon);
+    assert_eq!(rune_incarnon.sources.extra_hit, 0.0, "Elemental Ammo stops in Incarnon Form");
+    assert_eq!(
+        rune_incarnon.shots, rune_base.shots,
+        "Demonium Rune Fire Rate bonus stays active in Incarnon Form"
+    );
+
+    // Alongside Silken Stride (Max priority): Toxin overrides Heat Extra Hit, while Demonium Rune keeps its Fire Rate.
+    let stride_plus_rune = run_form(
+        &[("silken_stride", None), ("demonium_rune", None)],
+        1.0,
+        crate::model::FormKind::Base,
+    );
+    assert_eq!(
+        stride_plus_rune.sources.extra_hit_by_type[DamageType::Heat as usize],
+        0.0,
+        "Silken Stride (Max) overrides Demonium Rune's Heat Elemental Ammo slot"
+    );
+    assert!(
+        (stride_plus_rune.sources.extra_hit_by_type[DamageType::Toxin as usize]
+            / stride_plus_rune.sources.direct
+            - 0.40)
+            .abs()
+            < 1e-9,
+        "Silken Stride 40% Toxin Extra Hit wins the Elemental Ammo slot"
+    );
+    assert!(
+        stride_plus_rune.shots >= 129,
+        "Demonium Rune +30% Fire Rate still applies while Silken Stride overrides Elemental Ammo: shots={}",
+        stride_plus_rune.shots
+    );
+}
+
+#[test]
+fn sangodae_and_gastroparesis_ignore_strength_and_force_status() {
+    for (id, expected_frac, expected_ty) in [
+        ("sangodae", 0.50, DamageType::Cold),
+        ("gastroparesis", 0.75, DamageType::Gas),
+    ] {
+        for strength in [1.0, 3.0] {
+            let mut p = params(&[(id, None)], strength);
+            p.damage = DamageVector::new().with(DamageType::Impact, 100.0);
+            p.dot_modified_base = Some(100.0);
+            p.status_chance = 0.0;
+            p.base_status_chance = 0.0;
+            p.foe.base_health = 1e15;
+            p.duration_seconds = 0.001;
+            let r = run_once(&p, &mut crate::rules::rng::Rng::new(11));
+            let frac = r.sources.extra_hit_by_type[expected_ty as usize] / r.sources.direct;
+            assert!(
+                (frac - expected_frac).abs() < 1e-9,
+                "{id} at {strength}x strength expected {expected_frac}, got {frac}"
+            );
+            assert!(r.procs >= 1, "{id} must force its elemental status at 0% weapon status chance");
+        }
+    }
+}
+
+#[test]
+fn elemental_ammo_priority_stack_picks_one_slot_while_xata_and_lash_stack() {
+    // 1. Silken Stride (Max, 40% Toxin at 100% Str) overrides 300%-Strength Resupply (75% Heat),
+    // Gastroparesis (75% Gas), and Sangodae (50% Cold), while Xata's Whisper and Toxic Lash still stack.
+    let picks = [
+        AbilityPick { id: "resupply", duration_seconds: None, element: Some("heat"), strength: Some(3.0) },
+        AbilityPick { id: "gastroparesis", duration_seconds: None, element: None, strength: None },
+        AbilityPick { id: "sangodae", duration_seconds: None, element: None, strength: None },
+        AbilityPick { id: "silken_stride", duration_seconds: None, element: None, strength: Some(1.0) },
+        AbilityPick { id: "xatas_whisper", duration_seconds: None, element: None, strength: Some(1.0) },
+        AbilityPick { id: "toxic_lash", duration_seconds: None, element: None, strength: Some(1.0) },
+    ];
+    let mut p = params(&[], 1.0);
+    p.abilities = resolve(&picks, &Caster::default(), "rifle", "primary");
+    p.damage = DamageVector::new().with(DamageType::Impact, 100.0);
+    p.dot_modified_base = Some(100.0);
+    p.status_chance = 0.0;
+    p.base_status_chance = 0.0;
+    p.foe.base_health = 1e15;
+    p.duration_seconds = 0.001;
+    let r = run_once(&p, &mut crate::rules::rng::Rng::new(5));
+    assert_eq!(r.sources.extra_hit_by_type[DamageType::Heat as usize], 0.0);
+    assert_eq!(r.sources.extra_hit_by_type[DamageType::Gas as usize], 0.0);
+    assert_eq!(r.sources.extra_hit_by_type[DamageType::Cold as usize], 0.0);
+    // Toxin = Silken Stride (40%) + Toxic Lash (30%) = 70%; Void = Xata's Whisper (26%).
+    assert!(
+        (r.sources.extra_hit_by_type[DamageType::Toxin as usize] / r.sources.direct - 0.70).abs() < 1e-9,
+        "Silken Stride (40%) + Toxic Lash (30%) should deal 70% Toxin"
+    );
+    assert!(
+        (r.sources.extra_hit_by_type[DamageType::Void as usize] / r.sources.direct - 0.26).abs() < 1e-9,
+        "Xata's Whisper (26% Void) runs in parallel with Elemental Ammo"
+    );
+
+    // 2. Timed Medium fallback: Sangodae (50% Cold for 1.5 s) overrides Resupply (25% Electricity),
+    // and once Sangodae expires at t = 1.5 s, Resupply resumes for the remaining shots.
+    let timed_picks = [
+        AbilityPick { id: "resupply", duration_seconds: None, element: Some("electricity"), strength: Some(1.0) },
+        AbilityPick { id: "sangodae", duration_seconds: Some(1.5), element: None, strength: None },
+    ];
+    let mut p2 = params(&[], 1.0);
+    p2.abilities = resolve(&timed_picks, &Caster::default(), "rifle", "primary");
+    p2.damage = DamageVector::new().with(DamageType::Impact, 100.0);
+    p2.dot_modified_base = Some(100.0);
+    p2.fire_rate = 1.0;
+    p2.unmodded_fire_rate = 1.0;
+    p2.status_chance = 0.0;
+    p2.base_status_chance = 0.0;
+    p2.foe.base_health = 1e15;
+    p2.duration_seconds = 2.5;
+    let r2 = run_once(&p2, &mut crate::rules::rng::Rng::new(5));
+    // Shots at t = 0.0, 1.0 use Sangodae (2 x 50 Cold = 100); shot at t = 2.0 uses Resupply (25 Electricity).
+    assert!(
+        (r2.sources.extra_hit_by_type[DamageType::Cold as usize] - 100.0).abs() < 1e-6,
+        "expected 100 Cold Extra Hit before expiry, got {}",
+        r2.sources.extra_hit_by_type[DamageType::Cold as usize]
+    );
+    assert!(
+        (r2.sources.extra_hit_by_type[DamageType::Electricity as usize] > 0.0),
+        "Resupply Electricity Extra Hit must resume once Sangodae expires"
+    );
+}
+
+#[test]
+fn resupply_excludes_battery_and_tome_weapons_while_other_elemental_ammo_buffs_apply() {
+    let check_panel = |weapon_id: &str| {
+        let base = crate::model::WeaponBase::from_data(weapon_id, false, &[]);
+        let panel = crate::build::loadout::resolve(&base, &[], crate::model::StackPolicy::Emergent);
+        let arena = crate::arena::Arena::training(1.0);
+        FightParams::from_panel(&panel, &arena, &crate::data::arcanes::ArcaneFx::none())
+    };
+
+    for battery_or_tome in ["fulmin", "shedu", "bubonico", "cycron", "plinx", "basmu", "nataruk", "grimoire"] {
+        let fp = check_panel(battery_or_tome);
+        assert!(fp.is_battery_or_tome, "{battery_or_tome} should be flagged is_battery_or_tome");
+        let resupply = resolve(
+            &[AbilityPick { id: "resupply", duration_seconds: None, element: Some("heat"), strength: None }],
+            &Caster::default(),
+            "rifle",
+            "primary",
+        );
+        assert!(
+            crate::data::abilities::extra_hits_for_weapon(&resupply, 0.0, false, fp.is_battery_or_tome, None).is_empty(),
+            "Resupply must exclude {battery_or_tome}"
+        );
+        for other in ["silken_stride", "demonium_rune", "sangodae", "gastroparesis"] {
+            let other_ab = resolve(
+                &[AbilityPick { id: other, duration_seconds: None, element: None, strength: None }],
+                &Caster::default(),
+                "rifle",
+                "primary",
+            );
+            assert_eq!(
+                crate::data::abilities::extra_hits_for_weapon(&other_ab, 0.0, false, fp.is_battery_or_tome, None).len(),
+                1,
+                "{other} must apply to {battery_or_tome} in Base form"
+            );
+            assert!(
+                crate::data::abilities::extra_hits_for_weapon(&other_ab, 0.0, true, fp.is_battery_or_tome, None).is_empty(),
+                "{other} must be suppressed in Incarnon Form"
+            );
+        }
+    }
+
+    for regular in ["cinta", "dread", "epitaph", "sobek", "reconifex"] {
+        let fp = check_panel(regular);
+        assert!(!fp.is_battery_or_tome, "{regular} must NOT be flagged is_battery_or_tome");
+    }
+
+    // Kitgun + Pax Charge converts the magazine to a battery and excludes Resupply.
+    let kitgun_base = crate::model::WeaponBase::from_data("tombfinger_secondary", false, &[]);
+    let tenno = crate::data::tenno::default_tenno();
+    let kitgun_panel = crate::build::loadout::resolve_for(&kitgun_base, &[], crate::model::StackPolicy::Emergent, tenno);
+    let pax_arc = crate::data::arcanes::for_slot("kitgun", "pax_charge").expect("pax_charge");
+    let pax_fx = pax_arc.fx(pax_arc.max_rank, crate::model::StackPolicy::Emergent, &["modular"], tenno);
+    let kitgun_plain = FightParams::from_panel(&kitgun_panel, &crate::arena::Arena::training(1.0), &crate::data::arcanes::ArcaneFx::none());
+    let kitgun_pax = FightParams::from_panel(&kitgun_panel, &crate::arena::Arena::training(1.0), &pax_fx);
+    assert!(!kitgun_plain.is_battery_or_tome, "unmodified Kitgun accepts Resupply");
+    assert!(kitgun_pax.is_battery_or_tome, "Kitgun with Pax Charge is a battery weapon and excludes Resupply");
+}
+
+#[test]
+fn reconifex_perfect_reload_is_low_priority_elemental_ammo_extra_hit() {
+    let modes = crate::data::weapons::play_modes("reconifex");
+    let pr_mode = modes.iter().find(|m| m.id == "perfect_reload").expect("perfect_reload mode");
+    let base = crate::model::WeaponBase::from_data("reconifex", false, &[]);
+    let panel = crate::build::loadout::resolve(&base, &[], crate::model::StackPolicy::Emergent);
+    let mut arena = crate::arena::Arena::training(6.0);
+    arena.target.base_health = 1e15;
+    arena.target.base_armor = 0.0;
+    arena.target.base_shield = 0.0;
+
+    let mut p = FightParams::from_panel(&panel, &arena, &crate::data::arcanes::ArcaneFx::none());
+    p.magazine_size = 2.0;
+    p.status_chance = 0.0;
+    p.base_status_chance = 0.0;
+    p.faction_multiplier = 1.5;
+    p.apl_inserted = pr_mode.rules();
+
+    let solo = run_once(&p, &mut crate::rules::rng::Rng::new(13));
+    assert!(
+        solo.sources.extra_hit_by_type[DamageType::Heat as usize] > 0.0,
+        "Reconifex perfect_reload must deal its 25% Heat bonus as an ExtraHit instance"
+    );
+
+    // With Silken Stride (Max, Toxin) active, Reconifex's Low-priority Heat Extra Hit is suppressed.
+    let mut with_stride = p.clone();
+    with_stride.abilities = resolve(
+        &[AbilityPick { id: "silken_stride", duration_seconds: None, element: None, strength: Some(1.0) }],
+        &Caster::default(),
+        "rifle",
+        "primary",
+    );
+    let stride_run = run_once(&with_stride, &mut crate::rules::rng::Rng::new(13));
+    assert_eq!(
+        stride_run.sources.extra_hit_by_type[DamageType::Heat as usize],
+        0.0,
+        "Silken Stride must override Reconifex's Low-priority Heat Extra Hit"
+    );
+    assert!(
+        stride_run.sources.extra_hit_by_type[DamageType::Toxin as usize] > 0.0,
+        "Silken Stride Toxin Extra Hit fires instead"
+    );
+}
+
+#[test]
+fn acid_shells_takes_faction_triggers_extra_hits_chains_on_direct_kill_and_blocks_status_kill_recursion() {
+    let pool = crate::data::mods::pool_for_build("sobek", &[]);
+    let acid = pool.iter().find(|m| m.id == "acid_shells").expect("acid_shells");
+    let base = crate::model::WeaponBase::from_data("sobek", false, &[]);
+    let panel = crate::build::loadout::resolve(&base, &[acid], crate::model::StackPolicy::Emergent);
+
+    // 1. Direct Extra Hit kill on neighbour B (at 2 m) chains Acid Shells to neighbour C (at 11 m,
+    // outside A's 10 m Acid Shells radius, inside B's 10 m Acid Shells radius).
+    // Give A 10 HP (dies to shot; Acid Shells base = 450 + 4.5 = 454.5, x1.5 Faction = 681.75; at 2 m
+    // linear falloff share ~0.85 -> ~580 Splash on B). Give B 750 HP so Splash (~580) leaves B alive,
+    // and Toxic Lash (30% * 1.5 Faction = 45% of 580 ~ 261 direct Toxin Extra Hit) kills B immediately,
+    // chaining B's Acid Shells to C (at 11 m from A, 9 m from B)!
+    let mut arena = crate::arena::Arena::training(0.5);
+    arena.target = frail_target(TargetMode::InstantRespawn, 0.0, 0.0);
+    let mut b_foe = frail_target(TargetMode::InstantRespawn, 0.0, 0.0);
+    b_foe.base_health = 750.0;
+    b_foe.faction = crate::model::Faction::Grineer;
+    let mut c_foe = frail_target(TargetMode::InstantRespawn, 0.0, 0.0);
+    c_foe.faction = crate::model::Faction::Grineer;
+    arena.target.faction = crate::model::Faction::Grineer;
+    let y0 = crate::rules::space::CONTACT_RANGE_M;
+    arena.others = vec![
+        crate::formation::FoeSpec {
+            id: "b".into(),
+            params: b_foe,
+            body_parts: arena.body_parts.clone(),
+            at: crate::rules::space::Vec2::new(0.0, y0 + 2.0),
+        },
+        crate::formation::FoeSpec {
+            id: "c".into(),
+            params: c_foe,
+            body_parts: arena.body_parts.clone(),
+            at: crate::rules::space::Vec2::new(0.0, y0 + 11.5),
+        },
+    ];
+    let mut p_chain = FightParams::from_panel(&panel, &arena, &crate::data::arcanes::ArcaneFx::none());
+    p_chain.multishot = 1.0;
+    p_chain.base_multishot = 1.0;
+    p_chain.spread = None;
+    p_chain.faction_damage = vec![(crate::model::Faction::Grineer, 0.50)];
+    p_chain.faction_multiplier = 1.50;
+    p_chain.fire_rate = 0.2;
+    p_chain.abilities = resolve(
+        &[AbilityPick { id: "toxic_lash", duration_seconds: None, element: None, strength: Some(1.0) }],
+        &Caster::default(),
+        "shotgun",
+        "primary",
+    );
+    let r_without_lash = {
+        let mut p0 = p_chain.clone();
+        p0.abilities.clear();
+        run_once(&p0, &mut crate::rules::rng::Rng::new(19))
+    };
+    let r_with_lash = run_once(&p_chain, &mut crate::rules::rng::Rng::new(19));
+    assert_eq!(
+        r_without_lash.taken.by_body().0[2],
+        0.0,
+        "without Toxic Lash, B (750 HP) survives A's Acid Shells and C is out of A's range: {:?}",
+        &r_without_lash.taken.by_body().0[..3]
+    );
+    assert!(
+        r_with_lash.taken.by_body().0[2] > 0.0,
+        "Toxic Lash direct Extra Hit kills B and chains B's Acid Shells onto C: without={:?}, with={:?}",
+        &r_without_lash.taken.by_body().0[..3],
+        &r_with_lash.taken.by_body().0[..3]
+    );
+
+    // 2. Non-recursion (Update 44.1.3): give B 950 HP so B survives BOTH A's Acid Shells (~602) AND
+    // Toxic Lash's direct Extra Hit (~271, total ~873 < 950), then dies at t = 1.0 s to Toxic Lash's
+    // forced Toxin DoT (~203 at F^3). B's status-caused death must NOT trigger B's Acid Shells onto C!
+    let mut arena_dot = arena.clone();
+    arena_dot.duration_seconds = 2.5;
+    arena_dot.others[0].params.base_health = 950.0;
+    let mut p_dot = FightParams::from_panel(&panel, &arena_dot, &crate::data::arcanes::ArcaneFx::none());
+    p_dot.multishot = 1.0;
+    p_dot.base_multishot = 1.0;
+    p_dot.spread = None;
+    p_dot.faction_damage = vec![(crate::model::Faction::Grineer, 0.50)];
+    p_dot.faction_multiplier = 1.50;
+    p_dot.fire_rate = 0.2;
+    p_dot.abilities = p_chain.abilities.clone();
+    let r_dot = run_once(&p_dot, &mut crate::rules::rng::Rng::new(19));
+    assert!(
+        r_dot.taken.by_body().0[1] >= 950.0,
+        "B must die to Toxic Lash's Toxin DoT: taken={:?}",
+        &r_dot.taken.by_body().0[..3]
+    );
+    assert_eq!(
+        r_dot.taken.by_body().0[2], 0.0,
+        "C must take 0 damage when B dies to a status applied by an Acid Shells Extra Hit"
+    );
+}

@@ -1626,11 +1626,6 @@ pub(super) fn settle_pellet(
         let adaptive_enabled = swing_slam_mult.is_none()
             && !matches!(rad, Some(r) if r.blast_kind == crate::model::BlastKind::Slam)
             && !matches!(active.radial, Some(r) if r.blast_kind == crate::model::BlastKind::Slam);
-        let bespoke_heat = if direct && bespoke.perfect_reload_heat_active {
-            active.bespoke.as_deref().and_then(|b| b.perfect_reload).map_or(0.0, |pr| pr.heat_damage_bonus)
-        } else {
-            0.0
-        };
         let bespoke_toxin = if direct && t < bespoke.status_frenzy_until {
             active.bespoke.as_deref().and_then(|b| b.status_frenzy).map_or(0.0, |sf| sf.toxin_damage_bonus)
         } else {
@@ -1638,7 +1633,6 @@ pub(super) fn settle_pellet(
         };
         let is_plain_direct = rad.is_none()
             && own.is_none()
-            && bespoke_heat == 0.0
             && bespoke_toxin == 0.0
             && !params.has_live_elements(t, windows)
             && !(adaptive_enabled && active.adaptive_element.is_some());
@@ -1654,9 +1648,6 @@ pub(super) fn settle_pellet(
             } else {
                 let pre_ability_total = if rec.is_on() { qvec.total() } else { 0.0 };
                 let mut qvec = params.with_live_elements(qvec, stage_mb, t, windows);
-                if bespoke_heat != 0.0 {
-                    qvec.add(DamageType::Heat, stage_mb * bespoke_heat);
-                }
                 if bespoke_toxin != 0.0 {
                     qvec.add(DamageType::Toxin, stage_mb * bespoke_toxin);
                 }
@@ -1816,12 +1807,6 @@ pub(super) fn settle_pellet(
             &mut forced_buf,
         );
         if let Some(b) = active.bespoke.as_deref() {
-            if direct && bespoke.perfect_reload_heat_active && b.perfect_reload.is_some_and(|pr| pr.forces_heat_proc)
-                && !forced_buf[..forced_len].contains(&DamageType::Heat)
-            {
-                forced_buf[forced_len] = DamageType::Heat;
-                forced_len += 1;
-            }
             if !direct && b.radial_random_nonrepeating_primary_proc {
                 const PRIMARY_ELEMENTS: [DamageType; 4] = [
                     DamageType::Heat,
@@ -2932,13 +2917,14 @@ pub(super) fn settle_pellet(
         // they differ by the snap alone; on an explosion whose damage
         // type is not the gun's, by the whole bracket. A hidden reading
         // (`extra_hit_reads_shift`) moves the first, per stage.
+        let has_extra_hits = params.has_any_abilities() || windows.perfect_reload_heat;
         let xh_base = if params.has_any_abilities() {
             active.extra_hit_bracket(t, windows)
         } else {
             1.0
         };
         // Melee Duplicate Hit 2 is DoT-typed and cannot trigger Extra Hits.
-        if !replay && params.has_any_abilities() {
+        if !replay && has_extra_hits {
             let stage_bracket = if stage_mb > 0.0 { spread_composition.aimed_total / stage_mb } else { 1.0 };
             let denom = stage_bracket.max(1e-12);
             let reads_shift = match &rad {
@@ -2958,6 +2944,8 @@ pub(super) fn settle_pellet(
                 xh_bracket_hidden,
                 part_factor,
                 false,
+                false,
+                windows.perfect_reload_heat,
                 head_direct,
                 status_chance,
                 t,

@@ -1401,6 +1401,7 @@ impl FightParams {
             unaimed_headshot_chance: panel.unaimed_headshot_chance,
             windup_seconds: panel.windup_seconds,
             no_magazine: panel.no_magazine,
+            is_battery_or_tome: panel.is_battery_or_tome || recharging,
             orb: panel.orb,
             // NO METER ON A SINGLE FORM, and that is the `transformed` mode's
             // own definition rather than an omission: it is the form "all

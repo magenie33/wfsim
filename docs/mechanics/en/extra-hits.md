@@ -1,7 +1,7 @@
 # [Warframe] Extra Hits Mechanics & Damage Calculation Guide
 
 > **Author & Attribution**: WFSim | [wfsim.app](https://wfsim.app)  
-> **Scope**: Complete damage resolution rules for every Extra Hit family in Warframe — **Toxic Lash** (and its 271-mode hidden physical panel mismatch), **Xata's Whisper** (weapon-bound Void packet, projectile direct-impact branch & 5 m Blast AoE `F³` synergy), the shared **Elemental Ammo** family (**Resupply**, **Silken Stride**, **Reconifex**), **Primary Debilitate** (vs. **Secondary Encumber**), and the melee arcanes (**Melee Duplicate** & **Melee Influence**).
+> **Scope**: Complete damage resolution rules for every Extra Hit family in Warframe — **Toxic Lash** (and its 271-mode hidden physical panel mismatch), **Xata's Whisper** (weapon-bound Void packet, projectile direct-impact branch & 5 m Blast AoE `F³` synergy), the shared **Elemental Ammo** family (**Silken Stride**, **Resupply**, **Demonium Rune**, **Sangodae**, **Gastroparesis**, **Reconifex**), **Acid Shells** corpse-explosion Extra Hits, **Primary Debilitate** (vs. **Secondary Encumber**), and the melee arcanes (**Melee Duplicate** & **Melee Influence**).
 
 ---
 
@@ -54,7 +54,7 @@ Because `Trigger Hit` already contains `F¹`, multiplying by Faction again on th
 
 An ordinary weapon DoT (Heat, Toxin, Electricity, Gas) reads `Modded Base Damage`, which **excludes elemental mods**; matching elemental mods appear only once outside.
 
-A DoT created by a **damaging Extra Hit** (**Toxic Lash**, **Resupply**, **Silken Stride**, **Reconifex**) instead uses the **Extra Hit's own damage as `Modded Base Damage`**:
+A DoT created by a **damaging Extra Hit** (**Toxic Lash**, **Silken Stride**, **Resupply**, **Demonium Rune**, **Gastroparesis**, **Reconifex**) instead uses the **Extra Hit's own damage as `Modded Base Damage`**:
 
 ```text
 Extra Hit Damage   = Trigger Hit × Share × Bracket Correction × F    (contains all elements and F²)
@@ -83,9 +83,12 @@ This is why **Xata's Whisper** and even **Cyte-09's own Resupply** can "steal" *
 | --- | --- | :---: | :---: | :---: | :---: | --- | :---: | --- |
 | **Behavior Rebuild** | **Toxic Lash** (Saryn 3) | `30%` guns & thrown glaives / `60%` melee | Toxin | **100% Forced** | `1×` body | Weapon active impact behavior (**hidden IPS**) | No | Melee `2×`, thrown glaives `1×`; delayed alt-fire reset |
 | **Weapon-Bound Packet** | **Xata's Whisper** (Xaku 1) | `26%` | Void | Single roll (max 1 stack) | **`2×` double-dip** | Projectile **direct** panel / weapon behavior | **Yes (`F³`)** | Fires on 5 m Blast AoE neighbors; blocks `441×` Attrition |
-| **Elemental Ammo** | **Resupply** (Cyte-09 2) | `25%` / `50%` Sniper | Chosen (10) | **100% Forced** | `1×` (`ignoreHS`) | Direct quantized hit copy | No | Clears on reload; excludes melee, Archguns & batteries |
-| **Elemental Ammo** | **Silken Stride** (Oraxia 4) | `40%` / `80%` wall-latch | Toxin | **100% Forced** | `1×` (`ignoreHS`) | Direct quantized hit copy | No | Primary & Secondary; **supports batteries & reloads** |
-| **Elemental Ammo** | **Reconifex** Active Reload | `25%` (flat, no Str) | Heat | **100% Forced** | `1×` (`ignoreHS`) | Direct quantized hit copy | No | `22%–38%` reload window; clears on reload |
+| **Elemental Ammo** | **Silken Stride** (Oraxia 4) | `40%` / `80%` wall-latch | Toxin | **100% Forced** | `1×` | Direct quantized hit copy | No | **Max** priority; Primary & Secondary; supports batteries; **excludes Incarnon forms** |
+| **Elemental Ammo** | **Resupply** (Cyte-09 2) | `25%` / `50%` Sniper | Chosen (10) | **100% Forced** | `1×` | Direct quantized hit copy | No | **Medium** priority; clears on reload; excludes batteries, Tomes & Incarnon forms |
+| **Elemental Ammo** | **Demonium Rune** (Uriel Passive) | `30%` (+`30%` Fire Rate) | Heat | **100% Forced** | `1×` | Direct quantized hit copy | No | **Medium** priority; `10 s × Dur`; `+30% × Str` Fire Rate persists in Incarnon forms & under Silken Stride |
+| **Elemental Ammo** | **Sangodae** (Narin Passive) | `50%` (fixed, no Str) | Cold | **100% Forced** | `1×` | Direct quantized hit copy | No | **Medium** priority; fixed `15 s` window; supports batteries; excludes Incarnon forms |
+| **Elemental Ammo** | **Gastroparesis** (Grendel Augment) | `15%–75%` (`5 × 15%`, no Str) | Gas | **100% Forced** | `1×` | Direct quantized hit copy | No | **Medium** priority; scales with gut count (up to 5 foes); excludes Incarnon forms |
+| **Elemental Ammo** | **Reconifex** Active Reload | `25%` (flat, no Str) | Heat | **100% Forced** | `1×` | Direct quantized hit copy | No | **Low** priority (never overrides active Elemental Ammo buffs); clears on reload |
 | **0-Damage Split** | **Primary Debilitate** | `0%` | Split base elem | **100% Forced** | `1×` (no part) | Trigger hit's `Modded Base` (`F³`) | No | Primary Arcane; triggers on 10-stack combined status |
 | **Melee Snapshot #1** | **Melee Duplicate** | `100%` (Tier 1 crit) | Same as swing | Fresh crit & status | Inherited | Pre-CO snapshot (`0%` CO, `F¹` / DoT `F²`) | No | Heavies/glaives/waves eligible; blocks Lash/Xata/Influence |
 | **Melee Snapshot #2** | **Melee Influence** | Element's share | Spread elem proc | **100% Forced** | `1×` on neighbors (carries `V₁` HS) | Post-CO primary hit (`F₁ · F₂` hit, `F₁ · F₂²` DoT) | No | `20 m` spread; `0%`-share forced procs still deal full DoT |
@@ -231,9 +234,9 @@ That single `26%` Xata hit (`2,155.2`) out-damages the 10-stack Blast detonation
 
 ---
 
-## 4. The Elemental Ammo Family: Resupply, Silken Stride & Reconifex {#elemental-ammo}
+## 4. The Elemental Ammo Family: All 6 Arsenal Sources & Priority Stack {#elemental-ammo}
 
-**Cyte-09's Resupply**, **Oraxia's Silken Stride**, and **Reconifex's Active Reload** are not three separate systems — all three route through the exact same **Elemental Ammo** Extra Hit handler.
+**Oraxia's Silken Stride**, **Cyte-09's Resupply**, **Uriel's Demonium Rune** (passive demon Vythelas), **Narin's Sangodae** (passive Cold rune), **Grendel's Gastroparesis** (passive augment), and **Reconifex's Active Reload** are not six independent systems — all six route through the exact same **Elemental Ammo** Extra Hit handler and compete for **one shared Elemental Ammo slot per firearm** (alongside out-of-arsenal sources such as **Duviri Decrees** and Yuvan Peak's 3-hour **Iceblade of Narin Blessing**, which grants a `50%` Cold Elemental Ammo Extra Hit).
 
 ### 1. Shared Direct-Copy Pipeline & 1/32 Quantization {#elemental-ammo-shared}
 
@@ -241,27 +244,36 @@ Every Elemental Ammo buff obeys five shared rules:
 
 1. **Direct copy of the landed quantized hit (zero hidden IPS mismatch)**: Unlike Toxic Lash or Xata's Whisper, Elemental Ammo never rebuilds a bracket from weapon or projectile templates. It sums the incoming hit's quantized damage shares (`1/32` steps, `0.03125` each) across physical, elemental, Void, and Tau channels (excluding Finisher/Cinematic channels) and multiplies by the hit's pre-mitigation scalar (which already includes crit, weakpoint, and `F¹`).
    * Because each damage share quantizes to `1/32` steps before summing, an equal-thirds weapon (`33.3% / 33.3% / 33.3%`) quantizes each physical share to `11/32 = 0.34375`, giving `total share = 33/32 = 1.03125` — a free **`+3.125%`** boost to Elemental Ammo.
-2. **100% forced status & `F² / F³` ladder**: Unconditionally applies a guaranteed status proc of the buff's element (subject to target status immunities and stack caps), scaling the Extra Hit at **`F²`** and its damaging DoTs at **`F³`** with all weapon elemental mods inside the DoT base.
-3. **Locked `1×` weakpoint & hard-blocked crits**: Copies the hit part with headshot bonus disabled (`1×` weakpoint) and sets a non-default source proc flag that **hard-blocks critical evaluation** even under flat Avatar crit buffs.
-4. **Guns only — blocks Melee, Blast detonations & script Extra Hits**: The Elemental Ammo trigger condition accepts only hitscan, projectile, and radial weapon hits with no source proc — blocking **melee swings**, **Blast detonations**, and **Toxic Lash / Xata's Whisper** (so all three abilities run cleanly in parallel without chaining).
-5. **No weakpoint hit proxy**: Like Xata's Whisper, Elemental Ammo's synthetic damage packet has no weakpoint hit proxy, so finishing an enemy with Resupply or Silken Stride does **not** trigger **Primary/Secondary Deadhead**, **Galvanized Scope/Crosshairs**, or **Cyte-09's Evade** weakpoint duration extension.
+2. **100% forced status & `F² / F³` ladder**: Unconditionally applies a guaranteed status proc of the buff's element (subject to target status immunities and stack caps), scaling the Extra Hit at **`F²`** and its damaging DoTs at **`F³`** with all weapon elemental mods inside the DoT base. (For **Gastroparesis**'s Gas cloud, all weapon elemental mods still enter the `75%` Gas Extra Hit base, while the Gas tick's outer element multiplier reads only literal Gas bonuses such as **Leaded Gas**.)
+3. **Locked `1×` weakpoint & hard-blocked crits**: Copies the hit part with headshot bonus disabled (`1×` weakpoint) and sets a non-default source proc flag that **hard-blocks critical evaluation** even under flat Warframe crit buffs.
+4. **Non-Incarnon firearms only — blocks Melee, Archguns, Incarnon Forms, Blast & script Extra Hits**: Every Elemental Ammo source is limited to Primary and Secondary firearms in their **Base form** (suppressed while transformed into an **Incarnon Form**, while **Base form** hits on Incarnon weapons remain eligible), and accepts only weapon hits with no source proc — blocking **melee swings**, **Archguns**, **Blast detonations**, and **Toxic Lash / Xata's Whisper** (which run in parallel alongside the winning Elemental Ammo buff).
+5. **No weakpoint hit proxy**: Like Xata's Whisper, Elemental Ammo's synthetic damage packet has no weakpoint hit proxy, so finishing an enemy with any Elemental Ammo buff does **not** trigger **Primary/Secondary Deadhead**, **Galvanized Scope/Crosshairs**, or **Cyte-09's Evade** weakpoint duration extension.
 
-### 2. Member Comparison, Weapon Exclusions & Priority Rules {#elemental-ammo-matrix}
+### 2. Full 6-Member Matrix, Single-Slot Priority (`Max > Medium > Low`) & Uriel's Split Buff {#elemental-ammo-matrix}
 
-Because all Elemental Ammo buffs share a single prioritized slot per weapon, **higher-priority sources override lower-priority ones** on the same gun:
+Every firearm holds **at most one active Elemental Ammo buff** at a time, resolved by priority tier (**`Max > Medium > Low`**) and, within the `Medium` tier, by highest resolved damage share (when a short-lived higher-priority buff expires, any remaining Elemental Ammo buff on the weapon automatically resumes):
 
-| Property | **Resupply** (Cyte-09 2) | **Silken Stride** (Oraxia 4) | **Reconifex** Active Reload |
-| --- | --- | --- | --- |
-| **Element** | Selectable (**10 elements**: Heat, Cold, Electricity, Toxin, Blast, Radiation, Gas, Magnetic, Viral, Corrosive) | Fixed **Toxin** | Fixed **Heat** |
-| **Base Share** | `10 / 15 / 20 / 25%` | `10 / 20 / 30 / 40%` | Flat `25%` |
-| **Ability Strength Scaling** | **Yes** (snapshotted on ammo pack cast) | **Yes** | **No** |
-| **Conditional `2×` Bonus** | **`2×` (`50% × Str`) on Sniper Rifles** (includes **Neutralizer**; excludes Bows & Spearguns) | **`2×` (`80% × Str`) while wall-latched** | None (`22%–38%` reload window) |
-| **Weapon Slots** | Active firearm | **Both Primary & Secondary** | Reconifex only |
-| **Battery Weapons** | **Excluded** (**Nataruk**, **Fulmin**, **Shedu**, **Bubonico**, **Cycron**, **Pax Charge**) | **Supported** | N/A (belt magazine) |
-| **Archguns & Melee** | **Excluded** | **Excluded** | N/A |
-| **Incarnon Alt Forms** | Excluded on standard Incarnon transformations | **Supported** | N/A |
-| **Cleared on Reload?** | **Yes** (lasts for the refilled magazine) | **No** (persists across reloads & weapon swaps) | **Yes** |
-| **Override Priority** | Medium (`2nd`) | **Highest (`1st`)** | Lowest (`3rd`) |
+| Property | **Silken Stride** (Oraxia 4) | **Resupply** (Cyte-09 2) | **Demonium Rune** (Uriel Passive) | **Sangodae** (Narin Passive) | **Gastroparesis** (Grendel Augment) | **Reconifex** Active Reload |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Element** | Fixed **Toxin** | Selectable (**10 elements**) | Fixed **Heat** (+ Fire Rate) | Fixed **Cold** | Fixed **Gas** | Fixed **Heat** |
+| **Base Share** | `10 / 20 / 30 / 40%` (`80%` wall-latched) | `10 / 15 / 20 / 25%` (`50%` on **Sniper Rifles** incl. **Neutralizer**) | `30%` (+`30%` Fire Rate) | Fixed `50%` | `6 / 9 / 12 / 15%` per foe in gut (`75%` at 5 foes) | Flat `25%` (`22%–38%` reload window) |
+| **Scales with Strength?** | **Yes** | **Yes** (snapshotted on cast) | **Yes** (`100%` if Demonium subsumed away) | **No** (fixed `50%`, fixed `15 s`) | **No** (scales with rank & gut count) | **No** |
+| **Squad Shareable?** | Self only | **Squad** (2 ammo packs) | **Squad** (collectible rune, `10 s × Dur`) | Self / Narin client rune | Self only | Wielder only |
+| **Battery & Tome Weapons** | **Supported** | **Excluded** (**Nataruk**, **Fulmin**, **Shedu**, **Bubonico**, **Cycron**, **Plinx**, **Basmu**, **Flux Rifle**, **Pax Charge**, **Grimoire**) | **Supported** | **Supported** | **Supported** | N/A (belt magazine) |
+| **Incarnon Alt Forms** | **Excluded** | **Excluded** | **Excluded** (Extra Hit only; **Fire Rate stays active**) | **Excluded** | **Excluded** | N/A |
+| **Cleared on Reload?** | **No** | **Yes** | **No** | **No** | **No** (persists while gut > 0) | **Yes** |
+| **Slot Priority** | **Max (`1st`)** | Medium (`2nd`) | Medium (`2nd`) | Medium (`2nd`) | Medium (`2nd`) | **Low (`3rd`)** |
+
+Two mechanical subtleties stand out in squad builds:
+* **Uriel's Demonium Rune splits into two independent buffs**: Collecting Vythelas's rune applies the `+30% × Str` Heat Elemental Ammo buff **and** a separate standard `+30% × Str` Fire Rate upgrade (additive with Fire Rate mods). Even when a firearm transforms into an **Incarnon Form** or when **Oraxia's Silken Stride** (`Max` priority) overrides the Heat Elemental Ammo slot, **Demonium Rune's `+30% × Str` Fire Rate remains fully active**.
+* **Resupply's Battery & Tome gate vs. Regular Bows**: Resupply rejects battery-flagged weapons (including **Nataruk** and Kitguns equipping **Pax Charge**) and zero-ammo-cost Tomes (**Grimoire**), whereas non-battery bows (**Dread**, **Cinta**, **Paris Prime**) and **Epitaph Prime** draw from reserves without a battery flag and **do** receive Resupply.
+
+### 3. Acid Shells & Corpse-Explosion Extra Hits (`F¹ → F² → F³`) {#acid-shells-extra-hit}
+
+On **Sobek** and **Kuva Sobek**, **Acid Shells** causes killed enemies to explode for `450 Corrosive + 45% Enemy Base Max Health Blast` in a `10 m` radius (with linear falloff, `0%` crit, and `0%` status on the explosion itself). Because the corpse explosion is attributed to the Sobek:
+
+1. **Explosion scales at `F¹`, Extra Hits at `F²`, Extra Hit DoTs at `F³`**: Every surviving neighbor hit by the `10 m` corpse explosion triggers **Xata's Whisper**, **Toxic Lash** (reading Sobek's impact bracket), and the active **Elemental Ammo** buff (copying `dmg_explosion` directly at `1.0×` bracket) — turning an un-moddable `45% Max HP` explosion into a **`45% Max HP × Share × F²`** Extra Hit and an **`F³`** forced status DoT across the crowd.
+2. **Direct Extra Hit kills chain Acid Shells; status kills do not (Update 44.1.3)**: If either the Acid Shells blast itself **or** the direct Extra Hit damage kills a neighbor, that neighbor immediately detonates its own Acid Shells explosion. However, if a neighbor survives both hits and later dies to a **status effect / DoT** applied by an Acid Shells Extra Hit, that status-caused death is blocked from retriggering Acid Shells to prevent runaway corpse-DoT loops.
 
 ---
 
@@ -327,7 +339,7 @@ That means even a `0%`-share forced stance proc spreads a full-damage DoT to eve
 ## 7. Common Misconceptions {#misconceptions}
 
 1. **Misconception: "Xata's Whisper and Toxic Lash share the same hidden physical panel mismatch on projectile weapons."**  
-   → **Actual mechanic**: Only **Toxic Lash** always reads the weapon's active impact behavior (producing the 271 mismatched modes). **Xata's Whisper** checks for a projectile entity first and reads the **projectile's direct-impact panel** — so it matches the direct-hit card on direct impacts, while still reading the projectile's direct-impact panel on projectile radial explosions (such as **Latron Prime** Incarnon AoE). **Elemental Ammo** (**Resupply**, **Silken Stride**, **Reconifex**) copies the landed quantized hit directly and never reads any hidden panel.
+   → **Actual mechanic**: Only **Toxic Lash** always reads the weapon's active impact behavior (producing the 271 mismatched modes). **Xata's Whisper** checks for a projectile entity first and reads the **projectile's direct-impact panel** — so it matches the direct-hit card on direct impacts, while still reading the projectile's direct-impact panel on projectile radial explosions (such as **Latron Prime** Incarnon AoE). **Elemental Ammo** (**Silken Stride**, **Resupply**, **Demonium Rune**, **Sangodae**, **Gastroparesis**, **Reconifex**) copies the landed quantized hit directly and never reads any hidden panel.
 2. **Misconception: "Thrown glaive attacks get Toxic Lash's `2×` melee multiplier."**  
    → **Actual mechanic**: Only direct melee swings, follow-through cleave, and melee slams receive `2×` (`60% × Str`). Airborne **thrown glaive flights and heavy detonations** settle as ranged hits (`1×`, `30% × Str`) while reading the throw behavior's `33.3% / 33.3% / 33.3%` hidden physical split.
 3. **Misconception: "A headshot kill finished by Xata's Whisper or Resupply stacks Primary Deadhead, Galvanized Scope, or Cyte-09's Evade."**  
@@ -350,7 +362,9 @@ That means even a `0%`-share forced stance proc spreads a full-damage DoT to eve
 | How many times does Faction Damage apply? | Weapon hit `F¹` → Extra Hit `F²` → Extra Hit DoT **`F³`** (and **Xata's Whisper** off a Blast detonation hits `F³` on the direct Extra Hit). |
 | Why do Extra Hit DoTs hit so hard? | Damaging Extra Hits replace `Modded Base` with the Extra Hit itself, pulling all elemental mods into the DoT base plus `F³`. |
 | Why do Xata / Resupply headshot kills fail to stack Deadhead? | Script-created Extra Hit packets carry no weakpoint hit proxy, so weakpoint-kill conditions (**Deadhead**, **Galvanized Scope**, **Evade**) do not credit them. |
-| How do Toxic Lash, Xata's Whisper & Elemental Ammo differ on projectiles? | **Toxic Lash** reads the weapon's hidden impact behavior (271 mismatched modes; thrown glaives `1×`); **Xata's Whisper** reads the projectile's **direct-impact** panel (even on AoE explosions); **Elemental Ammo** (**Resupply**, **Silken Stride**, **Reconifex**) copies the quantized landed hit directly. |
+| How do Toxic Lash, Xata's Whisper & Elemental Ammo differ on projectiles? | **Toxic Lash** reads the weapon's hidden impact behavior (271 mismatched modes; thrown glaives `1×`); **Xata's Whisper** reads the projectile's **direct-impact** panel (even on AoE explosions); **Elemental Ammo** (**Silken Stride**, **Resupply**, **Demonium Rune**, **Sangodae**, **Gastroparesis**, **Reconifex**) copies the quantized landed hit directly. |
+| Do multiple Elemental Ammo buffs stack on one gun, or work in Incarnon Form? | **No** — all 6 share **one** slot (`Silken Stride` `Max` > `Resupply` / `Demonium Rune` / `Sangodae` / `Gastroparesis` `Medium` > `Reconifex` `Low`) and stop in **Incarnon Forms**, though **Demonium Rune's `+30% × Str` Fire Rate** stays active in both cases. |
+| How does Acid Shells interact with Extra Hits on Sobek? | Acid Shells scales by `F¹` and triggers Extra Hits at `F²` (DoT `F³`) on surviving neighbors; direct Extra Hit kills chain Acid Shells, whereas Extra Hit status kills do not (Update 44.1.3). |
 | Which Extra Hit triggers off Blast detonations? | **Xata's Whisper only** — firing on both `1.5 s` expiries and every surviving neighbor in a `5 m` 10-stack/on-death Blast AoE at `F³` + restored weapon bracket. |
 | Why do Melee Duplicate and Melee Influence behave so differently? | **Melee Duplicate** replays the pre-CO snapshot (`0%` CO, `F¹`, Tier-1 yellow crits only, no Toxic Lash/Xata/Influence); **Melee Influence** broadcasts the post-CO primary hit to `20 m` (`F²` direct, `F³` full-base DoT even on `0%`-share forced procs). |
 

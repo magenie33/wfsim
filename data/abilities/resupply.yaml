@@ -60,10 +60,12 @@ effect:
   # 0.25 OF THE HIT AS DEALT, quantized and with no bracket put back: a 787
   # headshot pops 197 (MEASUREMENTS M115).
   copies_the_hit: true
+  elemental_ammo_priority: medium
+  excludes_incarnon_form: true
+  excludes_battery: true
 
 unmodelled:
   - "The pack refills the magazine instantly. Reserves are infinite by default, so the refill adds nothing here, and running the pack dry on reload is not simulated."
-  - "Battery weapons (Kitguns with Pax Charge included) and non-extra-hand Incarnon forms cannot receive Resupply in game; the sim does not filter by battery type yet."
 
 source:
   url: https://wiki.warframe.com/w/Resupply

@@ -762,6 +762,9 @@ fn panel_for_spec(s: &WeaponSpec, metadata: &'static WeaponSpec, frenzy_active: 
         unaimed_headshot_chance: s.attack.unaimed_headshot_chance,
         windup_seconds: s.attack.windup_seconds,
         no_magazine: s.attack.no_magazine,
+        is_battery_or_tome: s.battery.is_some()
+            || s.compatibility_tags.iter().any(|t| t == "battery")
+            || s.mod_pools.iter().any(|p| p == "tome"),
         combo_script: s.attack.combo_script.to_vec(),
         throw_charge_seconds: s.attack.throw_charge_seconds,
         melee_profiles: s.attack.profiles.iter().map(|(name, attack)| {

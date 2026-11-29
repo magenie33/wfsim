@@ -3,10 +3,10 @@ name: Reconifex
 slot: primary
 weapon_type: primary
 # A TWO-HUNDRED-ROUND BELT WITH A FIVE-SECOND RELOAD, and an ACTIVE RELOAD that
-# is the whole point of carrying it: hitting the button inside a window turns
-# the reload into one second AND makes the magazine Heat with guaranteed status.
-# The engine has no timed reload input, so this entry is the passive half of the
-# weapon — see the admission below.
+# is the whole point of carrying it: hitting reload inside the 22%-38% window
+# finishes reloading early and grants a +25% Heat Elemental Ammo Extra Hit with
+# guaranteed Heat status (Low Elemental Ammo priority, modelled via
+# `bespoke.perfect_reload` and the `Perfect Reload` play mode below).
 class: rifle
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)

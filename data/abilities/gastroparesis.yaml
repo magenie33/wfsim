@@ -1,0 +1,34 @@
+# see notes: warframe_ability_buff_not_a_build
+
+# Grendel's passive augment Gastroparesis grants Primary and Secondary weapons a
+# Gas Elemental Ammo Extra Hit of 6 / 9 / 12 / 15% per enemy currently held in
+# Grendel's gut (15% to 75% across 1 to 5 consumed enemies at max rank), with a
+# guaranteed Gas status effect on every hit. Does not scale with Ability
+# Strength; excluded on Melee, Archguns, and Incarnon Forms; Medium Elemental
+# Ammo priority; persists across reloads while enemies remain consumed.
+
+id: gastroparesis
+name: Gastroparesis
+frame: Grendel
+# see notes: which_buffs_replace_each
+family: gastroparesis
+helminth: false
+excludes_slots: [melee, archgun]
+
+# At max rank with a full gut of 5 consumed enemies (5 x 15% = 75% Gas).
+value: 0.75
+scales_with: none
+
+effect:
+  kind: extra_hit
+  element: gas
+  forced_status: true
+  copies_the_hit: true
+  elemental_ammo_priority: medium
+  excludes_incarnon_form: true
+
+unmodelled:
+  - "Modelled at a full gut of 5 consumed enemies (5 x 15% = 75% Gas Extra Hit at max rank); Feast digestion drain over time and lower stomach counts (15% / 30% / 45% / 60%) are not tracked dynamically."
+
+source:
+  url: https://wiki.warframe.com/w/Gastroparesis
