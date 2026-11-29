@@ -2043,7 +2043,6 @@ fn magnetic_break_electricity_dies_with_host_and_never_leaks_on_lethal_break() {
         let mut r = RunResult::default();
         let mut rec = crate::record::Record::window(0.0, 10.0, 1000, 0);
         let mut rng_s = Rng::new(1);
-        let mut rng_a = Rng::new(2);
 
         let b0 = &mut bodies[0];
         let _ = push_break_proc(
@@ -2058,7 +2057,7 @@ fn magnetic_break_electricity_dies_with_host_and_never_leaks_on_lethal_break() {
         );
         drain_area_procs(
             &mut w, &mut bodies, &p, &p, &near,
-            &mut gal, &mut arc, &mut r, &mut rec, 0.01, &mut rng_a, &mut rng_s,
+            &mut gal, &mut arc, &mut r, &mut rec, 0.01, &mut rng_s,
         );
         if kill_at_half {
             bodies[0].debuffs.on_death(Seat::WIELDER, None, &p.foe);
@@ -2070,7 +2069,7 @@ fn magnetic_break_electricity_dies_with_host_and_never_leaks_on_lethal_break() {
         );
         drain_area_procs(
             &mut w, &mut bodies, &p, &p, &near,
-            &mut gal, &mut arc, &mut r, &mut rec, 6.0, &mut rng_a, &mut rng_s,
+            &mut gal, &mut arc, &mut r, &mut rec, 6.0, &mut rng_s,
         );
         rec.events()
             .iter()
@@ -2183,7 +2182,6 @@ fn radial_status_pulses_do_not_pollute_neighbour_co_or_evict_other_gas_clouds() 
         let mut r = RunResult::default();
         let mut rec = crate::record::Record::off();
         let mut rng_s = Rng::new(7);
-        let mut rng_a = Rng::new(8);
         let mit = bodies[0].debuffs.mitigation(0.0, 1.0, 0.0, 1.0);
         let procs = vec![DamageType::Gas; stacks];
         let b0 = &mut bodies[0];
@@ -2193,7 +2191,7 @@ fn radial_status_pulses_do_not_pollute_neighbour_co_or_evict_other_gas_clouds() 
             &mut r, &mut rec, &mut rng_s, &p.foe, DEPTH_PROC,
         );
         process_ticks(&mut w, &mut bodies[0], &mut gal, &mut arc, 0.01, &p, &p, &mut r, &mut rec, &mut rng_s, &p.foe, 0);
-        drain_area_procs(&mut w, &mut bodies, &p, &p, &near, &mut gal, &mut arc, &mut r, &mut rec, 0.01, &mut rng_a, &mut rng_s);
+        drain_area_procs(&mut w, &mut bodies, &p, &p, &near, &mut gal, &mut arc, &mut r, &mut rec, 0.01, &mut rng_s);
         let by = &r.taken.by_body().0;
         assert!(by[3] > 0.0, "stacks={stacks}: body at 3.10 m (2.90 m reach) must be hit");
         assert_eq!(by[4] > 0.0, expect_step_hit, "stacks={stacks}: body at 3.35 m (3.15 m reach) mismatch: {:?}", &by[..5]);
@@ -2207,7 +2205,6 @@ fn radial_status_pulses_do_not_pollute_neighbour_co_or_evict_other_gas_clouds() 
     let mut r = RunResult::default();
     let mut rec = crate::record::Record::window(0.0, 2.0, 1000, 0);
     let mut rng_s = Rng::new(11);
-    let mut rng_a = Rng::new(12);
     for host in [0usize, 2usize] {
         let mit = bodies[host].debuffs.mitigation(0.0, 1.0, 0.0, 1.0);
         let mut procs = vec![DamageType::Gas; 10];
@@ -2223,7 +2220,7 @@ fn radial_status_pulses_do_not_pollute_neighbour_co_or_evict_other_gas_clouds() 
         );
         process_ticks(&mut w, &mut bodies[host], &mut gal, &mut arc, 0.01, &p, &p, &mut r, &mut rec, &mut rng_s, fp, host);
     }
-    drain_area_procs(&mut w, &mut bodies, &p, &p, &near, &mut gal, &mut arc, &mut r, &mut rec, 0.01, &mut rng_a, &mut rng_s);
+    drain_area_procs(&mut w, &mut bodies, &p, &p, &near, &mut gal, &mut arc, &mut r, &mut rec, 0.01, &mut rng_s);
 
     // B took both 10-stack Gas clouds AND A1's Electricity arc, yet has ZERO DoTs and ZERO CO types.
     assert!(bodies[1].debuffs.dots.is_empty(), "radial pulses must not copy DoTs into neighbour");

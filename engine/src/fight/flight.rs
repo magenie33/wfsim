@@ -973,7 +973,6 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
         g.r,
         g.rec,
         t,
-        &mut d.arc_landing,
         &mut d.status,
     );
 

@@ -470,10 +470,6 @@ pub(super) fn lands_on_a_part(t: DamageType) -> bool {
     matches!(t, DamageType::Electricity | DamageType::Gas)
 }
 
-/// HOW OFTEN A TESLA ARC LANDS ON A NEIGHBOUR'S HEAD: 10 of 189 neighbours,
-/// 95% interval about 3% to 9.5% (M100). In game the answer is fixed by where
-/// each body stands; this plane has no height to decide it, so it is a rate.
-pub(super) const TESLA_HEAD_LANDING_CHANCE: f64 = 10.0 / 189.0;
 pub(super) const STATUS_DURATION: f64 = 6.0; // the standard proc duration
 /// Timed proc durations clamp to `f32::EPSILON` minimum.
 pub(super) const MIN_PROC_DURATION: f64 = f32::EPSILON as f64;
