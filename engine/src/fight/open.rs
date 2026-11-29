@@ -236,7 +236,12 @@ pub(super) fn open<'a>(
     } else if let Some(scene) = &params.scene_3d {
         scene.build_3d_neighbours()
     } else {
-        crate::rules::space::Neighbours::build(&body_at)
+        let reach = crate::rules::space::AREA_MAX_M.max(
+            params
+                .acid_shells
+                .map_or(0.0, |a| a.radius_m + crate::rules::space::BODY_RADIUS_M),
+        );
+        crate::rules::space::Neighbours::build_within(&body_at, reach)
     };
     // WHERE A BOUNCE GOES, precomputed for the same reason the chain's is:
     // nothing in this arena moves, so "which body is nearest to this one" is a
@@ -507,6 +512,7 @@ pub(super) fn open<'a>(
     arc.native_random = crate::rules::rng::NativeRng::new(started_at);
     let windows = CardWindows {
         frenzy: f64::NEG_INFINITY,
+        perfect_reload_heat: false,
         fire_rate_after_reload: params
             .fire_rate_on_reload
             .map_or(0.0, |b| if b.initial_active { b.duration } else { 0.0 }),

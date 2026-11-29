@@ -410,6 +410,10 @@ impl Neighbours {
     /// O(N^2) once — 130k distance computations for a 361-body grid, against
     /// the millions the per-proc scan was doing.
     pub fn build(bodies: &[Vec2]) -> Self {
+        Self::build_within(bodies, AREA_MAX_M)
+    }
+
+    pub fn build_within(bodies: &[Vec2], max_reach_m: f64) -> Self {
         Self {
             near: bodies
                 .iter()
@@ -419,7 +423,7 @@ impl Neighbours {
                         .enumerate()
                         .filter_map(|(j, o)| {
                             let d = b.distance(*o);
-                            (d <= AREA_MAX_M + 1e-9).then_some((d, j as u32))
+                            (d <= max_reach_m + 1e-9).then_some((d, j as u32))
                         })
                         .collect();
                     v.sort_by(|x, y| {

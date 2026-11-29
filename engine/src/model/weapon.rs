@@ -1043,6 +1043,10 @@ pub struct WeaponBase {
     pub impact_radial: Option<RadialBase>,
     /// Maximum live manual-detonation mines or grenades allowed at once.
     pub max_live_projectiles: Option<u32>,
+    /// True for battery firearms (regenerating magazine or `battery` compatibility
+    /// tag, such as Nataruk) and infinite-page Tomes (`tome` mod pool), which
+    /// cannot receive Cyte-09's Resupply ammo packs.
+    pub is_battery_or_tome: bool,
     // ---- MELEE, as the ENTRY states it -----------------------------------
     /// See [`crate::data::weapons::AttackSpec::combo_script`] — the swings a
     /// melee form loops, unmodded. `resolve` shortens the delays by the

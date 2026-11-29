@@ -80,16 +80,11 @@ effects:
   # radius is in sight of every other. On the group ruler's open grid that is
   # the game's own answer too; in a corridor it is not, and this weapon is
   # overstated there.
+  # Acid Shells' corpse explosion scales by Faction damage (`F^1`) and triggers
+  # active Extra Hits (Xata's Whisper, Toxic Lash, and Elemental Ammo abilities)
+  # on each surviving neighbour; status effects applied by those Extra Hits do
+  # not recursively retrigger Acid Shells on kill (Update 44.1.3).
   - kind: a_line_of_sight_rule_this_arena_has_no_walls_to_enforce
-
-  # …AND THE EXTRA HIT IT SHOULD TRIGGER. "Acid Shells' explosion will trigger
-  # the Extra Hit from Cyte-09's Resupply, Garuda's Seeking Talons, Oraxia's
-  # Silken Stride, Saryn's Toxic Lash, Uriel's Vythelas, and Xaku's Xata's
-  # Whisper", and the explosion takes their damage and status — though a death
-  # their status causes does not explode again. `fire_extra_hits` is not
-  # wired into the area path, so a build running one of those abilities is
-  # understated here. See docs/EXTRA_HIT.md.
-  - kind: an_extra_hit_the_corpse_explosion_should_also_trigger
 
 source:
   url: https://wiki.warframe.com/w/Acid_Shells

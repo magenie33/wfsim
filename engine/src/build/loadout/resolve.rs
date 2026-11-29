@@ -2341,6 +2341,7 @@ pub fn resolve_for(
         heavy_attack_damage: heavy_damage,
         slam_damage,
         no_magazine: base.no_magazine,
+        is_battery_or_tome: base.is_battery_or_tome,
         // THE ORB'S GEOMETRY, MODDED — and one of the three distances is NOT.
         //
         // The orb's REACH and its detonation RADIUS take the blast-radius

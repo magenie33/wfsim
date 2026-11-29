@@ -1622,6 +1622,7 @@ ui:
     守护武器由守护自己开火，它从不瞄头，所以这里无论填什么都是 0 —— 一切「爆头时」的效果也都不会触发。
   "a stronger buff of the same kind is running — this one adds nothing": 同类里有更强的一个正在生效——这一个不产生任何加成
   "same buff already running — multiple instances of the same kind do not stack": 同类增益已在生效——同类效果不会叠加
+  "a higher-priority Elemental Ammo buff is running — weapons hold only one Elemental Ammo slot": 更高优先级的元素弹药增益正在生效——武器同时只能保留一个元素弹药槽位
   "add a buff": 添加增益
   "per-buff Ability Strength % — leave empty to use the fight's Ability Strength": 该增益独立的技能强度 %——留空则继承本场战斗的技能强度
   "this buff does not scale with Ability Strength": 此增益不受技能强度影响
@@ -3709,6 +3710,14 @@ ui:
   "Its Energy cost is not modelled: 50 Energy for 5 s at 100% Ability Duration, and this fight has no energy economy. Set the duration to what your build keeps up.": "能量消耗未建模：100% 技能持续时间下，50 能量维持 5 秒，而本场没有能量系统。请把持续时间设为你的配装实际能维持的长度。"
   "Its reserve refill adds nothing here: reserves are infinite by default. Its effect on how often you reload is modelled.": "它补充备弹的效果在这里不产生收益：备弹默认无限。它对换弹次数的影响已建模。"
   "The pack refills the magazine instantly. Reserves are infinite by default, so the refill adds nothing here, and running the pack dry is not simulated.": "弹药包会立即装满弹匣。备弹默认无限，所以补充在这里不产生收益，弹药包耗尽也不做模拟。"
+  "The pack refills the magazine instantly. Reserves are infinite by default, so the refill adds nothing here, and running the pack dry on reload is not simulated.": "弹药包会立即装满弹匣。备弹默认无限，所以补充在这里不产生收益，换弹耗尽弹药包也不做模拟。"
+  "Wall-latching doubles the Toxin Extra Hit to 80% at 100% Ability Strength; the arena models standing fire at the base 40%.": "壁面攀附会在 100% 技能强度下将毒素额外命中翻倍至 80%；场地按站立射击的基础 40% 结算。"
+  "Killing enemies under Silken Stride triggers a Toxin burst; corpse bursts are not counted here.": "蛛丝步法激活期间击杀敌人会触发毒素爆发；尸体爆发未计入。"
+  "Vythelas inscribes a collectible rune on a corpse every 12 s (up to 3 active); corpse rituals and ground pickups are not simulated, so adding this buff models an active rune window.": "Vythelas 每 12 秒在阵亡敌人身上铭刻一枚可拾取符文（最多同时存在 3 枚）；尸体仪式与地面拾取不做模拟，添加此增益即视为符文窗口处于激活状态。"
+  "Replacing Demonium via Helminth locks Vythelas's rune to its base 30% Heat / 30% Fire Rate and 10 s duration (100% Ability Strength); set this row's Ability Strength to 100% when modelling that setup.": "若通过 Helminth 替换恶魔之力，Vythelas 的符文会锁定为基础 30% 火焰 / 30% 射速与 10 秒持续（相当于 100% 技能强度）；模拟该配法时请将此行技能强度设为 100%。"
+  "Enemies killed with Narin's Cold procs have a 1% chance per Cold stack (up to 10%) to drop a Sangodae rune; drop rolls and ground pickups are not simulated, so adding this buff models an active 15 s Sangodae window.": "带有 Narin 冰冻异常的敌人阵亡时按每层冰冻 1% 几率（最高 10%）掉落霜花符文；掉落与地面拾取不做模拟，添加此增益即视为 15 秒霜花窗口处于激活状态。"
+  "On Narin herself, Sangodae also grants a 1.25x Cold damage multiplier to Hakchum and Nurinarim; ability damage is outside weapon combat.": "对 Narin 自身而言，霜花还会为鹤舞与垂雪赋予 1.25 倍冰冻技能伤害乘数；战甲技能伤害不在武器模拟范围内。"
+  "Modelled at a full gut of 5 consumed enemies (5 x 15% = 75% Gas Extra Hit at max rank); Feast digestion drain over time and lower stomach counts (15% / 30% / 45% / 60%) are not tracked dynamically.": "按腹中装满 5 名敌人建模（满级 5 × 15% = 75% 毒气额外命中）；大快朵颐随时间的消化递减与较低吞食层数（15% / 30% / 45% / 60%）不做动态追踪。"
   "Arch-guns and battery weapons (Kitguns with Pax Charge included) get nothing from it in game. The sim does not exclude them, so on those weapons it reads high.": "空战枪和电池类武器（包括装了 Pax Charge 的组合枪）在游戏里吃不到它。模拟没有排除它们，所以在这些武器上数字偏高。"
   "The condition, the companion's critical chance over 50%, is not checked: ticking this treats it as met.": "条件（同伴暴击率超过 50%）不做检查：勾选即视为满足。"
   "Headshot kills shorten the companion's recovery timer. There is no companion to revive here; the number is unaffected.": "爆头击杀会缩短同伴的复苏计时。本场没有需要复苏的同伴，数字不受影响。"

@@ -699,7 +699,7 @@ pub(super) fn spread_hit(
         None if params.has_any_abilities() => active.extra_hit_bracket(t, w),
         None => 1.0,
     };
-    if params.has_any_abilities() && by != SpreadBy::Echo {
+    if (params.has_any_abilities() || w.perfect_reload_heat) && by != SpreadBy::Echo {
         let stage_bracket = if status_vector.stage_mb > 0.0 {
             vector.total() / status_vector.stage_mb
         } else {
@@ -717,6 +717,8 @@ pub(super) fn spread_hit(
             (xh_bracket + reads_shift) / stage_bracket.max(1e-12),
             inst.status_part_factor,
             false,
+            false,
+            w.perfect_reload_heat,
             inst.headshot,
             status_chance,
             t,

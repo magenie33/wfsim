@@ -810,6 +810,9 @@ fn panel_for_spec(
         keep_own_combo: s.attack.keep_own_combo,
         combo_hits_per_enemy: s.attack.combo_hits_per_enemy,
         profile_burst: None,
+        is_battery_or_tome: s.battery.is_some()
+            || s.compatibility_tags.iter().any(|t| t == "battery")
+            || s.mod_pools.iter().any(|p| p == "tome"),
         combo_script: s.attack.combo_script.to_vec(),
         throw_charge_seconds: s.attack.throw_charge_seconds,
         melee_profiles: {

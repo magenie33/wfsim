@@ -41,6 +41,16 @@ pub(super) struct DebuffState {
     pub(super) area_hit: Vec<AreaHit>,
     pub(super) spinnerex_hit_at: Option<(Seat, f64)>,
     pub(super) pending_toxin_bursts: Vec<(Seat, f64, u32)>,
+    /// True while settling status procs of an Extra Hit triggered by an Acid
+    /// Shells corpse explosion, so resulting status kills do not recursively
+    /// trigger another corpse explosion (Update 44.1.3).
+    pub(super) in_corpse_explosion_extra_hit: bool,
+    /// Bitmask by `DamageType as u32` of live damaging status families that
+    /// include at least one non-corpse-explosion application.
+    pub(super) weapon_status_mask: u32,
+    /// Bitmask by `DamageType as u32` of live damaging status families that
+    /// received an Acid-Shells-Extra-Hit application.
+    pub(super) corpse_extra_status_mask: u32,
     /// MICROWAVE — the Nukor family's own status effect, and the only one in
     /// this file that carries no payload at all.
     ///
@@ -858,6 +868,26 @@ impl DebuffState {
         !self.radial_ticks.is_empty() || !self.area_hit.is_empty()
     }
 
+    #[inline]
+    pub(super) fn note_status_corpse_origin(&mut self, dtype: DamageType, had_live_before: bool) {
+        let bit = 1u32 << (dtype as u32);
+        if !had_live_before {
+            self.weapon_status_mask &= !bit;
+            self.corpse_extra_status_mask &= !bit;
+        }
+        if self.in_corpse_explosion_extra_hit {
+            self.corpse_extra_status_mask |= bit;
+        } else {
+            self.weapon_status_mask |= bit;
+        }
+    }
+
+    #[inline]
+    pub(super) fn allows_corpse_explosion_from_status(&self, dtype: DamageType) -> bool {
+        let bit = 1u32 << (dtype as u32);
+        (self.weapon_status_mask & bit != 0) || (self.corpse_extra_status_mask & bit == 0)
+    }
+
     /// THE ONE PLACE A BODY DIES, and everything a death sets off is set off
     /// here — the DoT clouds it leaves, the Blast stacks it was carrying, and
     /// now the corpse explosion an augment turns it into.
@@ -909,6 +939,7 @@ impl DebuffState {
                     shares: TypeShares::of(&v),
                     linear_falloff: true,
                     blast_xh_bracket: 0.0,
+                    corpse_explosion: true,
                 });
             }
         }
@@ -941,12 +972,18 @@ impl DebuffState {
                 shares: TypeShares::single(DamageType::Blast),
                 linear_falloff: false,
                 blast_xh_bracket: if single > 0.0 { xh_sum / single } else { 0.0 },
+                corpse_explosion: false,
             });
         }
+        let gas_bit = 1u32 << (DamageType::Gas as u32);
+        let kept_weapon_gas = if clouds.is_empty() { 0 } else { self.weapon_status_mask & gas_bit };
+        let kept_corpse_gas = if clouds.is_empty() { 0 } else { self.corpse_extra_status_mask & gas_bit };
         let gas_landing = self.proc_landings[1];
         let gas_history = self.radial_history & (HAD_GAS | HAD_GAS_FALLBACK);
         let gas_default_source = (!clouds.is_empty()).then_some(self.default_radial_source).flatten();
         *self = DebuffState::default();
+        self.weapon_status_mask = kept_weapon_gas;
+        self.corpse_extra_status_mask = kept_corpse_gas;
         self.tick_q = tick_q;
         self.dots_gen = next_dots_gen;
         self.radial_ticks = radial_ticks;

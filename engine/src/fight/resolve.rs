@@ -510,10 +510,11 @@ pub(super) fn resolve_the_shot(
             .map_or(0.0, |od| od.fire_rate_bonus * active.unmodded_fire_rate);
         // A LOCKED fire rate is the weapon's default and nothing else: not
         // Pressurized Magazine's on-reload add, not Frenzy's x2.5 in the bar.
+        let fr_ability_add = crate::data::abilities::fire_rate_at(&params.abilities_now(), t) * active.unmodded_fire_rate;
         let live_rate = active.refire.weapon_rate(if params.locks("fire_rate") {
             active.fire_rate
         } else {
-            (active.fire_rate + fr_reload_add + fr_overdrive_add) * contribs.fire_rate_multiplier
+            (active.fire_rate + fr_reload_add + fr_overdrive_add + fr_ability_add) * contribs.fire_rate_multiplier
         }, active.unmodded_fire_rate);
         let (bd_reload_add, bd_eximus_add) = windows.base_damage_additions(active, t);
 

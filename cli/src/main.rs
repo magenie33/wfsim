@@ -131,6 +131,7 @@ fn dual_toxocyst_baseline() -> FightParams {
         // A ROUND LEAVES ON THE TRIGGER, like every gun but one.
         windup_seconds: 0.0,
         no_magazine: false,
+        is_battery_or_tome: false,
         strip_on_kill_in_range: None,
         // NO METER: this fixture has nothing gated behind a clock, and one
         // player is behind it.

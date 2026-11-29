@@ -235,7 +235,7 @@ pub(super) fn charge_magazine_cycle(
                 let rs = live_reload_speed(params, &cy.base_form, *rs_armed, buff_stacks, *t);
                 let spent = live_reload_time_for_capacity(&cy.base_form, params, arc, rs, *t, from_empty, cy.base_form.magazine_size);
                 schedule_reload_effects(&cy.base_form, ammo, incarnon.base_magazine, cy.base_form.magazine_size, *t, spent, from_empty);
-                bespoke.perfect_reload_heat_active = false;
+                windows.perfect_reload_heat = false;
                 if from_empty && cy.base_form.empty_reload_radial.is_some() {
                     bespoke.empty_reload_burst_at = Some(*t);
                 }
@@ -343,7 +343,7 @@ pub(super) fn charge_magazine_cycle(
             if params.reload_return.is_some() && bespoke.lodged_rounds > 0 && *t < params.duration_seconds {
                 bespoke.pending_reload_return = Some((*t, std::mem::take(&mut bespoke.lodged_rounds)));
             }
-            bespoke.perfect_reload_heat_active = perfect && params.bespoke.as_ref().is_some_and(|b| b.perfect_reload.is_some());
+            windows.perfect_reload_heat = perfect && params.bespoke.as_ref().is_some_and(|b| b.perfect_reload.is_some());
             let is_magazine_reload = params.battery.is_none();
             magazine_refilled(params, ammo, r, buff_stacks, rs_armed, opening_closed, is_magazine_reload, is_magazine_reload.then_some(from_empty));
             r.reloads += 1;

@@ -922,7 +922,10 @@ states the Wiki-sourced rules and their calibration limits.
 Burning Hate's persistent target vulnerability and Static Discharge's
 attack-dependent pulses remain unmodelled. Biting Frost needs frozen-target
 weapon bonuses; Abundant Mutation,
-Gastroparesis, Rhythm Guard and Rubble Heap need their frame-specific state.
+Rhythm Guard and Rubble Heap need their frame-specific state. Gastroparesis is
+modelled as a fight buff at a full gut of five consumed enemies (75% Gas Extra
+Hit), while Feast digestion drain and lower stomach counts are not tracked
+dynamically.
 Valence Formation's configured fight buff is modelled, but its mod rank and
 imbued-cast activation are not connected to the Warframe build.
 
@@ -934,7 +937,7 @@ exclusions in the survey.
 
 ## Narin
 
-The builder resolves Narin’s base stats, ability costs and entered max-rank ability numbers with their stated strength, range and duration scaling. The Ice meter, Sangodae drops and pickups, its 50% Cold Extra Hit with a guaranteed Cold status, its fixed 15 s window, and the 25% ability damage multiplier are not run in combat. The passive is marked as weapon-affecting and unmodelled.
+The builder resolves Narin’s base stats, ability costs and entered max-rank ability numbers with their stated strength, range and duration scaling. Sangodae’s fixed 50% Cold Elemental Ammo Extra Hit, guaranteed Cold status, and 15 s window are modelled as a selectable fight buff (`data/abilities/sangodae.yaml`); the Ice meter, Cold-stack rune drop rolls and ground pickups, and the 25% ability damage multiplier on Hakchum and Nurinarim are not simulated in weapon combat.
 
 Neote’s casts and status applications, Naraemagi’s absorption and restoration, Hakchum’s landing and storm with Cold vulnerability, and Nurinarim’s gating, drain, marks, stripping and frozen explosions are not simulated. The ability entries disclose these limits; panel numbers alone do not implement their combat effects. Sources: [passive](https://wiki.warframe.com/w/Narin/Abilities/Passive), [abilities](https://wiki.warframe.com/w/Narin/Abilities).
 

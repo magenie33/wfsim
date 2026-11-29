@@ -630,23 +630,31 @@ def extra_hit_widget_html(lang: str) -> str:
         '<option value="1,0,0|0.3333,0.3333,0.3333">Acceltra Prime (100/0/0 → Equal Thirds)</option>'
         '<option value="0.3333,0.3333,0.3333|0.3333,0.3333,0.3333">Hitscan / Beam (No Mismatch)</option>'
     )
-    # member value: baseShare,reweigh(1/0),doublePart(1/0),hasDot(1/0)
+    # member value: baseShare,reweigh(1/0),doublePart(1/0),dotMode(0=none,1=elem,2=gas),scalesStr(1/0)
     opts_m = (
-        '<option value="0.30,1,0,1" selected>剧毒鞭笞 Saryn 3（30% · 隐藏面板 · 必毒）</option>'
-        '<option value="0.60,1,0,1">剧毒鞭笞 近战（60% · 隐藏面板 · 必毒）</option>'
-        '<option value="0.26,0,1,0">真理密语 Xaku 1（26% · 投射物面板 · 双吃弱点）</option>'
-        '<option value="0.25,0,0,1">补给 Cyte-09 常规选毒（25% · 直接拷贝 · 必毒）</option>'
-        '<option value="0.50,0,0,1">补给 Cyte-09 狙击选毒（50% · 直接拷贝 · 必毒）</option>'
-        '<option value="0.40,0,0,1">蛛丝步法 Oraxia 常态（40% · 直接拷贝 · 必毒）</option>'
-        '<option value="0.80,0,0,1">蛛丝步法 Oraxia 壁面攀附（80% · 直接拷贝 · 必毒）</option>'
+        '<option value="0.30,1,0,1,1" selected>剧毒鞭笞 Saryn 3（30% · 隐藏面板 · 必毒）</option>'
+        '<option value="0.60,1,0,1,1">剧毒鞭笞 近战（60% · 隐藏面板 · 必毒）</option>'
+        '<option value="0.26,0,1,0,1">真理密语 Xaku 1（26% · 投射物面板 · 双吃弱点）</option>'
+        '<option value="0.40,0,0,1,1">蛛丝步法 Oraxia 常态（40% · 直接拷贝 · 最高优先）</option>'
+        '<option value="0.80,0,0,1,1">蛛丝步法 Oraxia 壁面攀附（80% · 直接拷贝 · 最高优先）</option>'
+        '<option value="0.25,0,0,1,1">补给 Cyte-09 常规（25% · 直接拷贝 · 中优先）</option>'
+        '<option value="0.50,0,0,1,1">补给 Cyte-09 狙击（50% · 直接拷贝 · 中优先）</option>'
+        '<option value="0.30,0,0,1,1">烙魔符文 Uriel（30% 必火 + 30% 射速 · 中优先）</option>'
+        '<option value="0.50,0,0,0,0">霜花 Narin（固定 50% 必冰 · 不吃强度 · 中优先）</option>'
+        '<option value="0.75,0,0,2,0">胃无力 Grendel 满腹（固定 75% 必毒气 · 中优先）</option>'
+        '<option value="0.25,0,0,1,0">侦察者 完美装填（固定 25% 必火 · 最低优先）</option>'
         if zh
-        else '<option value="0.30,1,0,1" selected>Toxic Lash — Guns (30% · hidden IPS · Toxin)</option>'
-        '<option value="0.60,1,0,1">Toxic Lash — Melee (60% · hidden IPS · Toxin)</option>'
-        '<option value="0.26,0,1,0">Xata&#39;s Whisper (26% · projectile panel · 2x weakpoint)</option>'
-        '<option value="0.25,0,0,1">Resupply — Standard Toxin (25% · copies hit)</option>'
-        '<option value="0.50,0,0,1">Resupply — Sniper Toxin (50% · copies hit)</option>'
-        '<option value="0.40,0,0,1">Silken Stride — Standing (40% · copies hit · Toxin)</option>'
-        '<option value="0.80,0,0,1">Silken Stride — Wall-Latch (80% · copies hit · Toxin)</option>'
+        else '<option value="0.30,1,0,1,1" selected>Toxic Lash — Guns (30% · hidden IPS · Toxin)</option>'
+        '<option value="0.60,1,0,1,1">Toxic Lash — Melee (60% · hidden IPS · Toxin)</option>'
+        '<option value="0.26,0,1,0,1">Xata&#39;s Whisper (26% · projectile panel · 2x weakpoint)</option>'
+        '<option value="0.40,0,0,1,1">Silken Stride — Standing (40% · copies hit · Max prio)</option>'
+        '<option value="0.80,0,0,1,1">Silken Stride — Wall-Latch (80% · copies hit · Max prio)</option>'
+        '<option value="0.25,0,0,1,1">Resupply — Standard (25% · copies hit · Medium prio)</option>'
+        '<option value="0.50,0,0,1,1">Resupply — Sniper (50% · copies hit · Medium prio)</option>'
+        '<option value="0.30,0,0,1,1">Demonium Rune — Uriel (30% Heat + 30% FR · Medium prio)</option>'
+        '<option value="0.50,0,0,0,0">Sangodae — Narin (50% fixed Cold · Medium prio)</option>'
+        '<option value="0.75,0,0,2,0">Gastroparesis — Grendel 5x (75% fixed Gas · Medium prio)</option>'
+        '<option value="0.25,0,0,1,0">Reconifex Active Reload (25% fixed Heat · Low prio)</option>'
     )
     opts_p = (
         '<option value="0,0,0">无物理卡（基准）</option>'
@@ -668,7 +676,7 @@ def extra_hit_widget_html(lang: str) -> str:
         else '<option value="1" selected>1x Body</option>'
         '<option value="3">3x Headshot</option>'
     )
-    no_dot_txt = "虚空（无 DoT）" if zh else "Void (no DoT)"
+    no_dot_txt = "虚空 / 冰冻（无持续跳伤）" if zh else "Void / Cold (no DoT)"
     return f"""<div class="mech-calc" id="extra-hit-calculator">
 <h3>{lbl_title}</h3>
 <div class="mc-grid">
@@ -694,8 +702,10 @@ def extra_hit_widget_html(lang: str) -> str:
     var wp=g("eh-w").value.split("|");
     var card=wp[0].split(",").map(Number), hid=wp[1].split(",").map(Number);
     var mp=g("eh-m").value.split(",").map(Number);
-    var share=mp[0]*(Math.max(10,Number(g("eh-str").value)||100)/100);
-    var reweigh=mp[1]===1, dblPart=mp[2]===1, hasDot=mp[3]===1;
+    var scalesStr=mp.length<5||mp[4]===1;
+    var strMult=scalesStr?(Math.max(10,Number(g("eh-str").value)||100)/100):1;
+    var share=mp[0]*strMult;
+    var reweigh=mp[1]===1, dblPart=mp[2]===1, dotMode=mp[3];
     var elem=Math.max(0,Number(g("eh-elem").value)||0)/100;
     var phys=g("eh-phys").value.split(",").map(Number);
     var F=1+Math.max(0,Number(g("eh-fac").value)||0)/100;
@@ -709,13 +719,13 @@ def extra_hit_widget_html(lang: str) -> str:
     var xh=base*effBr*part*(dblPart?part:1)*share*F*F;
     var xhBase=base*bBr*part*(dblPart?part:1)*share*F*F;
     var delta=(xh/xhBase-1)*100;
-    var toxMod=elem>=0.9?0.9:elem;
+    var matchMod=dotMode===2?0:(elem>=0.9?0.9:elem);
     g("eh-o1").textContent=hit.toFixed(1);
     g("eh-s1").textContent=(isZh?"卡面括号 ":"Card bracket ")+cBr.toFixed(2)+"×";
     g("eh-o2").textContent=xh.toFixed(1);
     g("eh-s2").textContent=(isZh?"实际括号 ":"Eff. bracket ")+effBr.toFixed(2)+"× ("+(delta>=0?"+":"")+delta.toFixed(1)+"%)";
-    if(hasDot){{
-      var tick=0.5*xh*(1+toxMod)*F;
+    if(dotMode>0){{
+      var tick=0.5*xh*(1+matchMod)*F;
       g("eh-o3").textContent=tick.toFixed(1);
       g("eh-s3").textContent=(isZh?"6 跳累计 ":"6 ticks: ")+(tick*6).toFixed(0);
     }}else{{

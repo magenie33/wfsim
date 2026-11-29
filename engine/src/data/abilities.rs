@@ -28,6 +28,28 @@ use serde::Deserialize;
 
 use crate::rules::damage::DamageType;
 
+/// Priority tier on a weapon's shared Elemental Ammo slot (`Low < Medium < Max`).
+///
+/// Only one Elemental Ammo Extra Hit can run on a weapon at a time; sources
+/// outside Elemental Ammo (`None`, such as Xata's Whisper and Toxic Lash) run
+/// independently in parallel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum ElementalAmmoPriority {
+    Low,
+    Medium,
+    Max,
+}
+
+impl ElementalAmmoPriority {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Low => "low",
+            Self::Medium => "medium",
+            Self::Max => "max",
+        }
+    }
+}
+
 /// What an ability buff does to a weapon's damage.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum AbilityEffect {
@@ -88,6 +110,9 @@ pub enum AbilityEffect {
         copies_the_hit: bool,
         reads_hidden_split: bool,
         melee_doubled: bool,
+        elemental_ammo: Option<ElementalAmmoPriority>,
+        excludes_incarnon_form: bool,
+        excludes_battery: bool,
     },
     /// AMMO EFFICIENCY (Energized Munitions). Not a damage bracket at all — it
     /// divides what a shot costs the magazine, so what it buys is RELOADS not
@@ -258,6 +283,15 @@ struct EffectFile {
     /// Whether this extra hit reads the weapon behavior's hidden physical split (Toxic Lash).
     #[serde(default)]
     reads_hidden_split: bool,
+    /// Shared Elemental Ammo slot priority (`low`, `medium`, `max`).
+    #[serde(default)]
+    elemental_ammo_priority: Option<String>,
+    /// True when the buff does not apply while a firearm is in Incarnon Form.
+    #[serde(default)]
+    excludes_incarnon_form: bool,
+    /// True when battery firearms and zero-ammo-cost Tomes cannot receive this buff (Resupply).
+    #[serde(default)]
+    excludes_battery: bool,
 }
 
 #[derive(Deserialize)]
@@ -425,16 +459,28 @@ pub fn all() -> &'static [AbilityDef] {
                         "flat_crit_chance" => AbilityEffect::FlatCritChance(v),
                         "final_crit_damage" => AbilityEffect::FinalCritDamage(v),
                         "fire_rate" => AbilityEffect::FireRate(v),
-                        "extra_hit" => AbilityEffect::ExtraHit {
-                            element: element("extra_hit"),
-                            fraction: v,
-                            forced_status: ef.forced_status,
-                            body_part_again: ef.body_part_again,
-                            triggered_by_blast_detonation: ef.triggered_by_blast_detonation,
-                            copies_the_hit: ef.copies_the_hit,
-                            reads_hidden_split: ef.reads_hidden_split,
-                            melee_doubled: false,
-                        },
+                        "extra_hit" => {
+                            let elemental_ammo = match ef.elemental_ammo_priority.as_deref() {
+                                None => None,
+                                Some("low") => Some(ElementalAmmoPriority::Low),
+                                Some("medium") => Some(ElementalAmmoPriority::Medium),
+                                Some("max") => Some(ElementalAmmoPriority::Max),
+                                Some(other) => panic!("{path}: unknown `elemental_ammo_priority: {other}`"),
+                            };
+                            AbilityEffect::ExtraHit {
+                                element: element("extra_hit"),
+                                fraction: v,
+                                forced_status: ef.forced_status,
+                                body_part_again: ef.body_part_again,
+                                triggered_by_blast_detonation: ef.triggered_by_blast_detonation,
+                                copies_the_hit: ef.copies_the_hit,
+                                reads_hidden_split: ef.reads_hidden_split,
+                                melee_doubled: false,
+                                elemental_ammo,
+                                excludes_incarnon_form: ef.excludes_incarnon_form,
+                                excludes_battery: ef.excludes_battery,
+                            }
+                        }
                         other => panic!("{path}: unknown ability effect kind {other}"),
                     }
                 })
@@ -617,6 +663,9 @@ pub fn resolve(
                     triggered_by_blast_detonation,
                     copies_the_hit,
                     reads_hidden_split,
+                    elemental_ammo,
+                    excludes_incarnon_form,
+                    excludes_battery,
                     ..
                 } => {
                     let melee_doubled = def
@@ -634,6 +683,9 @@ pub fn resolve(
                         copies_the_hit,
                         reads_hidden_split,
                         melee_doubled,
+                        elemental_ammo,
+                        excludes_incarnon_form,
+                        excludes_battery,
                     }
                 }
             })
@@ -792,11 +844,27 @@ pub fn forced_status_elements_at(list: &[ActiveAbility], t: f64) -> Vec<DamageTy
 /// per source). Only one per FAMILY can be in this list — [`resolve`] settled
 /// that before anything got here.
 pub fn extra_hits_at(list: &[ActiveAbility], t: f64) -> Vec<ExtraHitLive> {
-    list.iter()
-        .filter(|a| a.live_at(t))
-        .flat_map(|a| a.effects.iter())
-        .filter_map(|e| match *e {
-            AbilityEffect::ExtraHit {
+    extra_hits_for_weapon(list, t, false, false, None)
+}
+
+/// Resolve every Extra Hit firing on a weapon at time `t`.
+///
+/// Non-Elemental-Ammo Extra Hits (Xata's Whisper, Toxic Lash) run in parallel.
+/// Elemental Ammo sources share a single prioritized slot per weapon
+/// (`Max > Medium > Low`, ties broken by higher fraction), and obey Incarnon
+/// Form and battery/Tome exclusions on the live weapon form.
+pub fn extra_hits_for_weapon(
+    list: &[ActiveAbility],
+    t: f64,
+    is_incarnon_form: bool,
+    is_battery_or_tome: bool,
+    low_fallback: Option<ExtraHitLive>,
+) -> Vec<ExtraHitLive> {
+    let mut out: Vec<ExtraHitLive> = Vec::new();
+    let mut best_ammo: Option<(ElementalAmmoPriority, ExtraHitLive)> = None;
+    for a in list.iter().filter(|a| a.live_at(t)) {
+        for e in &a.effects {
+            let AbilityEffect::ExtraHit {
                 element,
                 fraction,
                 forced_status,
@@ -805,7 +873,19 @@ pub fn extra_hits_at(list: &[ActiveAbility], t: f64) -> Vec<ExtraHitLive> {
                 copies_the_hit,
                 reads_hidden_split,
                 melee_doubled,
-            } => Some(ExtraHitLive {
+                elemental_ammo,
+                excludes_incarnon_form,
+                excludes_battery,
+            } = *e
+            else {
+                continue;
+            };
+            if (excludes_incarnon_form && is_incarnon_form)
+                || (excludes_battery && is_battery_or_tome)
+            {
+                continue;
+            }
+            let live = ExtraHitLive {
                 element,
                 fraction,
                 forced_status,
@@ -814,10 +894,32 @@ pub fn extra_hits_at(list: &[ActiveAbility], t: f64) -> Vec<ExtraHitLive> {
                 copies_the_hit,
                 reads_hidden_split,
                 melee_doubled,
-            }),
-            _ => None,
-        })
-        .collect()
+            };
+            match elemental_ammo {
+                None => out.push(live),
+                Some(prio) => {
+                    let wins = match best_ammo {
+                        None => true,
+                        Some((cur_p, cur_live)) => {
+                            prio > cur_p || (prio == cur_p && live.fraction > cur_live.fraction)
+                        }
+                    };
+                    if wins {
+                        best_ammo = Some((prio, live));
+                    }
+                }
+            }
+        }
+    }
+    if best_ammo.is_none() {
+        if let Some(low) = low_fallback.filter(|_| !is_incarnon_form) {
+            best_ammo = Some((ElementalAmmoPriority::Low, low));
+        }
+    }
+    if let Some((_, winner)) = best_ammo {
+        out.push(winner);
+    }
+    out
 }
 
 /// AMMO EFFICIENCY running at `t`, composed MULTIPLICATIVELY between abilities

@@ -1,0 +1,43 @@
+# see notes: warframe_ability_buff_not_a_build
+
+# Uriel's passive demon Vythelas (unlocked with Demonium) inscribes collectible
+# Demonium Runes on fallen foes. Collecting a rune grants two simultaneous
+# Primary and Secondary weapon buffs for 10 s (scaled by Ability Duration):
+#
+#   1. +30% Heat Elemental Ammo Extra Hit (scaled by Ability Strength, guaranteed
+#      Heat status, direct copy of the quantized hit, Medium Elemental Ammo
+#      priority, excluded while a firearm is in Incarnon Form).
+#   2. +30% Fire Rate (scaled by Ability Strength, additive with Fire Rate mods,
+#      kept on Primary and Secondary weapons including Incarnon Forms and kept
+#      even when Silken Stride overrides the Elemental Ammo slot).
+#
+# Allies in the squad may collect Demonium Runes to gain both buffs.
+
+id: demonium_rune
+name: Demonium Rune
+frame: Uriel
+# see notes: which_buffs_replace_each
+family: demonium_rune
+helminth: false
+excludes_slots: [melee, archgun]
+
+value: 0.30
+duration_seconds: 10
+
+effects:
+  - kind: extra_hit
+    value: 0.30
+    element: heat
+    forced_status: true
+    copies_the_hit: true
+    elemental_ammo_priority: medium
+    excludes_incarnon_form: true
+  - kind: fire_rate
+    value: 0.30
+
+unmodelled:
+  - "Vythelas inscribes a collectible rune on a corpse every 12 s (up to 3 active); corpse rituals and ground pickups are not simulated, so adding this buff models an active rune window."
+  - "Replacing Demonium via Helminth locks Vythelas's rune to its base 30% Heat / 30% Fire Rate and 10 s duration (100% Ability Strength); set this row's Ability Strength to 100% when modelling that setup."
+
+source:
+  url: https://wiki.warframe.com/w/Uriel/Abilities/Passive

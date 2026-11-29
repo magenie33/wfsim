@@ -1180,6 +1180,7 @@ pub(super) fn process_ticks(
                                 origin_part,
                                 head_landing: (1.0 + hb) * (1.0 + hi),
                                 cause: seeded_by,
+                                no_corpse_explosion: !debuffs.allows_corpse_explosion_from_status(dtype),
                             });
                         }
                     }
@@ -1340,7 +1341,8 @@ pub(super) fn process_ticks(
                 weakpoint_kill(params, arc, w, now);
             }
             // Fresh individual: clean DebuffBar (Gas clouds survive on place).
-            debuffs.on_death(dot_owner, params.acid_shells, p);
+            let allow_acid = debuffs.allows_corpse_explosion_from_status(src);
+            debuffs.on_death(dot_owner, params.acid_shells.filter(|_| allow_acid), p);
             if debuffs.idle() || !matches!(p.mode, TargetMode::InstantRespawn) {
                 break;
             }
@@ -1355,6 +1357,8 @@ pub(super) fn process_ticks(
                 bracket,
                 1.0,
                 true,
+                false,
+                false,
                 false,
                 active.status_chance,
                 now,

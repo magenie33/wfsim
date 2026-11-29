@@ -871,6 +871,8 @@ pub struct FightParams {
     /// magazine up silently instead of reloading, so a reload never happens and
     /// nothing keyed to one ever fires.
     pub no_magazine: bool,
+    /// True for battery firearms (including Kitguns with Pax Charge) and Tomes.
+    pub is_battery_or_tome: bool,
     /// A DEPLOYED ORB'S geometry and clock — see [`crate::build::loadout::ResolvedOrb`].
     ///
     /// `Some` changes what a SHOT IS: it deploys rather than arrives, so the

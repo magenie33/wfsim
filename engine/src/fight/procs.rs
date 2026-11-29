@@ -75,11 +75,24 @@ pub(super) fn faction_at(faction_multiplier: f64, depth: u32) -> f64 {
 /// reads exactly as it did before.
 #[wfsim_gas_macro::metered]
 pub(super) fn faction_layers(params: &FightParams, t: f64, depth: u32) -> [(crate::record::Factor, f64); 2] {
+    faction_layers_for(params, &params.foe, t, depth)
+}
+
+#[wfsim_gas_macro::metered]
+pub(super) fn faction_layers_for(
+    params: &FightParams,
+    foe: &Foe,
+    t: f64,
+    depth: u32,
+) -> [(crate::record::Factor, f64); 2] {
     [
-        (crate::record::Factor::Faction, faction_at(params.faction_bracket_at(t), depth)),
+        (
+            crate::record::Factor::Faction,
+            faction_at(params.faction_bracket_at_for(t, foe.faction), depth),
+        ),
         (
             crate::record::Factor::TargetMultiplier,
-            faction_at(params.foe.faction_bracket_multiplier, depth),
+            faction_at(foe.faction_bracket_multiplier, depth),
         ),
     ]
 }
@@ -170,6 +183,8 @@ pub(super) fn fire_extra_hits(
     part_again: f64,
     // A BLAST DETONATION fires only the members that say so.
     from_blast_detonation: bool,
+    from_corpse_explosion: bool,
+    perfect_reload_heat: bool,
     head_direct: bool,
     status_chance: f64,
     at: f64,
@@ -187,14 +202,44 @@ pub(super) fn fire_extra_hits(
     rec: &mut crate::record::Record,
     rng: &mut Rng,
 ) -> bool {
-    if !params.has_any_abilities() || trigger_raw <= 0.0 {
+    let low_fallback = if perfect_reload_heat && !from_blast_detonation {
+        active.bespoke.as_deref().and_then(|b| b.perfect_reload).map(|pr| {
+            crate::data::abilities::ExtraHitLive {
+                element: DamageType::Heat,
+                fraction: pr.heat_damage_bonus,
+                forced_status: pr.forces_heat_proc,
+                body_part_again: false,
+                triggered_by_blast_detonation: false,
+                copies_the_hit: true,
+                reads_hidden_split: false,
+                melee_doubled: false,
+            }
+        })
+    } else {
+        None
+    };
+    if (!params.has_any_abilities() && low_fallback.is_none()) || trigger_raw <= 0.0 {
         return false;
     }
-    let hits = crate::data::abilities::extra_hits_at(&params.abilities_now(), at);
+    let hits = if params.has_any_abilities() {
+        crate::data::abilities::extra_hits_for_weapon(
+            &params.abilities_now(),
+            at,
+            active.form == crate::model::FormKind::Incarnon,
+            active.is_battery_or_tome,
+            low_fallback,
+        )
+    } else {
+        let mut v = Vec::with_capacity(1);
+        if let Some(low) = low_fallback {
+            v.push(low);
+        }
+        v
+    };
     if hits.is_empty() {
         return false;
     }
-    let f = params.faction_at_time(at);
+    let f = params.faction_at_time_for(at, foe);
     for crate::data::abilities::ExtraHitLive {
         element: ty,
         fraction,
@@ -257,7 +302,7 @@ pub(super) fn fire_extra_hits(
                     (crate::record::Factor::ExtraHitShare, fraction),
                     (crate::record::Factor::ElementBracket, bracket),
                     (crate::record::Factor::BodyPart, part_again),
-                ].into_iter().chain(faction_layers(params, at, DEPTH_HIT)).collect::<Vec<_>>()),
+                ].into_iter().chain(faction_layers_for(params, foe, at, DEPTH_HIT)).collect::<Vec<_>>()),
                 head: extra_head,
                 ..Instance::default()
             },
@@ -301,6 +346,10 @@ pub(super) fn fire_extra_hits(
             target.proc_handlers,
             rng,
         );
+        let prev_corpse_xh = debuffs.in_corpse_explosion_extra_hit;
+        if from_corpse_explosion {
+            debuffs.in_corpse_explosion_extra_hit = true;
+        }
         settle_procs(
             &procs,
             owner,
@@ -357,6 +406,7 @@ pub(super) fn fire_extra_hits(
             foe,
             DEPTH_DERIVED_PROC,
         );
+        debuffs.in_corpse_explosion_extra_hit = prev_corpse_xh;
     }
     false
 }
@@ -542,8 +592,10 @@ pub(super) fn drain_area_procs(
                     if landing.weak_point {
                         weakpoint_kill(params, arc, w, pulse.at);
                     }
-                    let acid = params.acid_shells.filter(|_| !exploded[j]);
-                    exploded[j] = true;
+                    let acid = params.acid_shells.filter(|_| !exploded[j] && !pulse.no_corpse_explosion);
+                    if acid.is_some() {
+                        exploded[j] = true;
+                    }
                     dbf.on_death(pulse.owner, acid, fp);
                 }
             }
@@ -551,116 +603,183 @@ pub(super) fn drain_area_procs(
     }
 
     // 2. Instant Blast detonations and Acid Shells corpse explosions (including
-    // any triggered by radial status kills above).
+    // any triggered by radial status kills above or chained across neighbours).
     let mut blows: Vec<(usize, AreaHit)> = Vec::with_capacity(hit_count);
-    for (b, f) in bodies.iter_mut().enumerate() {
-        for h in f.debuffs.area_hit.drain(..) {
-            blows.push((b, h));
+    loop {
+        blows.clear();
+        for (b, f) in bodies.iter_mut().enumerate() {
+            for h in f.debuffs.area_hit.drain(..) {
+                if h.corpse_explosion {
+                    exploded[b] = true;
+                }
+                blows.push((b, h));
+            }
         }
-    }
-    if blows.is_empty() {
-        return;
-    }
-    for (from, hit) in blows {
-        let dtype = hit.shares.dominant();
-        let reach_max = hit.radius_m + crate::rules::space::BODY_RADIUS_M + 1e-9;
-        for &(centre_gap, j_u32) in near.list_from(from) {
-            if centre_gap > reach_max {
-                break;
-            }
-            let j = j_u32 as usize;
-            // THE HOST IS NEVER ONE OF THEM: it took the single-target half and
-            // the page excludes it from this one.
-            if j == from {
-                continue;
-            }
-            let (Some(spec), Some(here)) = (params.body(j), bodies.get_mut(j)) else { continue };
-            let (state, dbf, fp) = (&mut here.state, &mut here.debuffs, spec.params);
-            // LINEAR TO NOTHING AT THE RIM where the mechanic says so, and
-            // flat where it does not — a Blast detonation reaches everyone
-            // inside its sphere for the same number.
-            let share = if hit.linear_falloff {
-                let reach = crate::rules::space::blast_reach(centre_gap);
-                (1.0 - reach / hit.radius_m).clamp(0.0, 1.0)
-            } else {
-                1.0
-            };
-            if share <= 0.0 {
-                continue;
-            }
-            let dmg = hit.damage * share;
-            let mit = dbf.mitigation(at_now, status_damage, params.armor_strip_per_puncture, params.squad.enemy_armor_multiplier);
-            let mut breakdown = watching(rec);
-            let settled = state.apply(
-                dmg,
-                hit.shares,
-                false,
-                at_now,
-                fp,
-                false,
-                &mit,
-                params.overguard_multiplier(),
-                breakdown.as_mut(),
-            );
-            let (eff, killed, _broke) = (settled.effective, settled.killed, settled.broken);
-            r.sources.add_status(dtype, eff);
-            ledger::settle(
-                r, rec, at_now, hit.owner, j, || dtype, PopKind::BlastArea,
-                breakdown.as_ref(), settled, Some(dbf),
-                ledger::Clock::Dot,
-                || Instance {
-                    origin: crate::record::Origin::Splash,
-                    // THE DETONATION'S OWN NUMBER, and how much of it
-                    // reached this far. `share` is the falloff over the
-                    // radius, which is the only thing that separates a
-                    // neighbour's number from the body that carried the
-                    // stack.
-                    base: hit.damage,
-                    layers: mul_layers(hit.damage, &[(crate::record::Factor::RadialFalloff, share)]),
-                    ..Instance::default()
-                },
-            );
-            // WHERE THE CORPSE FELL, which is the body that DIED and not the
-            // one being aimed at: a kill across the room drops its ammo across
-            // the room. Only a formation reaches here, and the single-target
-            // fight returns above.
-            r.note_kills(u32::from(killed), at_now, params.drop_is_in_reach(spec.at));
-            if killed {
-                // A CHAIN, and it needs no arranging: this body's own corpse
-                // explosion is queued here and drained on the next pass, which
-                // is the wiki's "chain reaction that can lead to very large
-                // areas being cleared from a single shot".
-                let acid = params.acid_shells.filter(|_| !exploded[j]);
-                exploded[j] = true;
-                dbf.on_death(hit.owner, acid, fp);
-            } else if hit.blast_xh_bracket > 0.0 && params.has_any_abilities() {
-                // Each surviving neighbor struck by a 5 m Blast radial
-                // detonation triggers Xata's Whisper at f^3 with the weapon's
-                // elemental bracket.
-                fire_extra_hits(
-                    hit.owner,
+        if blows.is_empty() {
+            break;
+        }
+        for (from, hit) in &blows {
+            let from = *from;
+            let hit = *hit;
+            let dtype = hit.shares.dominant();
+            let reach_max = hit.radius_m + crate::rules::space::BODY_RADIUS_M + 1e-9;
+            for &(centre_gap, j_u32) in near.list_from(from) {
+                if centre_gap > reach_max {
+                    break;
+                }
+                let j = j_u32 as usize;
+                // THE HOST IS NEVER ONE OF THEM: it took the single-target half and
+                // the page excludes it from this one.
+                if j == from {
+                    continue;
+                }
+                let (Some(spec), Some(here)) = (params.body(j), bodies.get_mut(j)) else { continue };
+                if here.state.phase != crate::fight::target_state::Phase::Physical {
+                    continue;
+                }
+                let (state, dbf, fp) = (&mut here.state, &mut here.debuffs, spec.params);
+                // LINEAR TO NOTHING AT THE RIM where the mechanic says so, and
+                // flat where it does not — a Blast detonation reaches everyone
+                // inside its sphere for the same number.
+                let share = if hit.linear_falloff {
+                    let reach = crate::rules::space::blast_reach(centre_gap);
+                    (1.0 - reach / hit.radius_m).clamp(0.0, 1.0)
+                } else {
+                    1.0
+                };
+                if share <= 0.0 {
+                    continue;
+                }
+                let f1 = if hit.corpse_explosion {
+                    params.faction_at_time_for(at_now, fp)
+                } else {
+                    1.0
+                };
+                let dmg = hit.damage * share * f1;
+                let mit = dbf.mitigation(at_now, status_damage, params.armor_strip_per_puncture, params.squad.enemy_armor_multiplier);
+                let mut breakdown = watching(rec);
+                let settled = state.apply(
                     dmg,
-                    hit.blast_xh_bracket,
-                    hit.blast_xh_bracket,
-                    1.0,
-                    true,
+                    hit.shares,
                     false,
-                    active.status_chance,
                     at_now,
-                    j,
                     fp,
                     false,
-                    dbf,
-                    gal,
-                    arc,
-                    state,
-                    params,
-                    active,
                     &mit,
-                    r,
-                    rec,
-                    status_rng,
+                    params.overguard_multiplier(),
+                    breakdown.as_mut(),
                 );
+                let (eff, killed, _broke) = (settled.effective, settled.killed, settled.broken);
+                r.sources.add_status(dtype, eff);
+                ledger::settle(
+                    r, rec, at_now, hit.owner, j, || dtype, PopKind::BlastArea,
+                    breakdown.as_ref(), settled, Some(dbf),
+                    ledger::Clock::Dot,
+                    || {
+                        let mut factors = vec![(crate::record::Factor::RadialFalloff, share)];
+                        if hit.corpse_explosion {
+                            factors.extend(faction_layers_for(params, fp, at_now, DEPTH_HIT));
+                        }
+                        Instance {
+                            origin: crate::record::Origin::Splash,
+                            // THE DETONATION'S OWN NUMBER, and how much of it
+                            // reached this far. `share` is the falloff over the
+                            // radius, which is the only thing that separates a
+                            // neighbour's number from the body that carried the
+                            // stack.
+                            base: hit.damage,
+                            layers: mul_layers(hit.damage, &factors),
+                            ..Instance::default()
+                        }
+                    },
+                );
+                // WHERE THE CORPSE FELL, which is the body that DIED and not the
+                // one being aimed at: a kill across the room drops its ammo across
+                // the room. Only a formation reaches here, and the single-target
+                // fight returns above.
+                r.note_kills(u32::from(killed), at_now, params.drop_is_in_reach(spec.at));
+                if killed {
+                    // A CHAIN, and it needs no arranging: this body's own corpse
+                    // explosion is queued here and drained on the next pass, which
+                    // is the wiki's "chain reaction that can lead to very large
+                    // areas being cleared from a single shot".
+                    let acid = params.acid_shells.filter(|_| !exploded[j]);
+                    if acid.is_some() {
+                        exploded[j] = true;
+                    }
+                    dbf.on_death(hit.owner, acid, fp);
+                } else if hit.corpse_explosion && (params.has_any_abilities() || w.perfect_reload_heat) {
+                    // Acid Shells counts as Sobek weapon damage for Extra Hit buffs;
+                    // direct Extra Hit kills can chain Acid Shells, while status kills
+                    // caused by that Extra Hit are suppressed from retriggering it.
+                    let xh_bracket = if params.has_any_abilities() {
+                        active.extra_hit_bracket(at_now, w)
+                    } else {
+                        1.0
+                    };
+                    let xh_hidden = xh_bracket + active.extra_hit_reads_shift;
+                    let can_chain = !exploded[j];
+                    if fire_extra_hits(
+                        hit.owner,
+                        dmg,
+                        xh_bracket,
+                        xh_hidden,
+                        1.0,
+                        false,
+                        true,
+                        w.perfect_reload_heat,
+                        false,
+                        active.status_chance,
+                        at_now,
+                        j,
+                        fp,
+                        can_chain,
+                        dbf,
+                        gal,
+                        arc,
+                        state,
+                        params,
+                        active,
+                        &mit,
+                        r,
+                        rec,
+                        status_rng,
+                    ) && can_chain
+                        && params.acid_shells.is_some()
+                    {
+                        exploded[j] = true;
+                    }
+                } else if hit.blast_xh_bracket > 0.0 && params.has_any_abilities() {
+                    // Each surviving neighbor struck by a 5 m Blast radial
+                    // detonation triggers Xata's Whisper at f^3 with the weapon's
+                    // elemental bracket.
+                    fire_extra_hits(
+                        hit.owner,
+                        dmg,
+                        hit.blast_xh_bracket,
+                        hit.blast_xh_bracket,
+                        1.0,
+                        true,
+                        false,
+                        false,
+                        false,
+                        active.status_chance,
+                        at_now,
+                        j,
+                        fp,
+                        false,
+                        dbf,
+                        gal,
+                        arc,
+                        state,
+                        params,
+                        active,
+                        &mit,
+                        r,
+                        rec,
+                        status_rng,
+                    );
+                }
             }
         }
     }
@@ -807,6 +926,8 @@ fn push_proc_dot(
         }),
     };
     if ticks > 0 {
+        let had_live = debuffs.live_dot_count(dtype) > 0;
+        debuffs.note_status_corpse_origin(dtype, had_live);
         debuffs.push_dot_capped(dot, dot_cap_with_unit(dtype, ctx.general_cap));
     }
     dot
@@ -1079,6 +1200,8 @@ pub(super) fn settle_procs(
                     debuffs.subtick_heat_until =
                         Some(debuffs.subtick_heat_until.map_or(until, |e| e.max(until)));
                 } else {
+                    let had_live = debuffs.heat.as_ref().is_some_and(|h| h.expiry > at);
+                    debuffs.note_status_corpse_origin(DamageType::Heat, had_live);
                     let expiry = at + STATUS_DURATION * status_damage;
                     debuffs.apply_heat(
                         at,
@@ -1165,6 +1288,8 @@ pub(super) fn settle_procs(
                         Arms::Gauge { charge_on: crate::model::ChargeOn::HitsAndWeakpoints, .. }),
                     None => false,
                 };
+                let had_live = debuffs.blast.iter().any(|b| b.fuse > at);
+                debuffs.note_status_corpse_origin(DamageType::Blast, had_live);
                 debuffs.blast.push(BlastStack {
                     charges_gauge,
                     fuse: at + super::debuffs::proc_duration(BLAST_FUSE, status_damage),
@@ -1208,6 +1333,7 @@ pub(super) fn settle_procs(
                         radius_m: BLAST_AOE_RADIUS_M,
                         shares: TypeShares::single(DamageType::Blast),
                         linear_falloff: false,
+                        corpse_explosion: false,
                         blast_xh_bracket: if total > 0.0 { xh_total / total } else { 0.0 },
                     });
                     let mit = debuffs.mitigation(
@@ -1289,7 +1415,8 @@ pub(super) fn settle_procs(
                     if killed {
                         gal.bump_on_kill(params, at);
                         arc.on_kill(params, at, params.player_distance_m(body_index, target.at));
-                        debuffs.on_death(owner, params.acid_shells, &params.foe);
+                        let allow_acid = debuffs.allows_corpse_explosion_from_status(DamageType::Blast);
+                        debuffs.on_death(owner, params.acid_shells.filter(|_| allow_acid), foe);
                     } else {
                         // THE ONE STATUS PAYLOAD THAT TRIGGERS AN EXTRA HIT, and
                         // only Xata's Whisper's.
@@ -1302,6 +1429,8 @@ pub(super) fn settle_procs(
                             1.0,
                             1.0,
                             true,
+                            false,
+                            false,
                             false,
                             active.status_chance,
                             at,
@@ -1373,7 +1502,8 @@ pub(super) fn settle_procs(
             if killed {
                 gal.bump_on_kill(params, at);
                 arc.on_kill(params, at, params.player_distance_m(body_index, target.at));
-                debuffs.on_death(owner, params.acid_shells, &params.foe);
+                let allow_acid = !debuffs.in_corpse_explosion_extra_hit;
+                debuffs.on_death(owner, params.acid_shells.filter(|_| allow_acid), foe);
             }
         }
     }
