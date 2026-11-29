@@ -97,7 +97,7 @@ articles:
       card_stats: >-
         0.5%/stack · 2/(1+W) weakpoint norm · S² status damage · 630 weapons indexed
       description: >-
-        Two-stage Magnetic break formula (0.5%/stack, 2/(1+W) base weakpoint
+        Two-stage Magnetic break formula (0.5%/stack, 2/(1+W) native weakpoint
         normalization, S² status damage double-dip), all 5 weapon W tiers, and
         the Electricity/Gas latest-application headshot landing layer L.
       source: en/magnetic-electricity.md
@@ -129,9 +129,9 @@ articles:
       title: 磁力与电击异常计算机制全解析（含毒气对照）
       short_title: 磁力与电击异常
       card_stats: >-
-        0.5%/层 · 基础弱点 W 反向归一化 · 异常伤双吃 S² · 630 把武器全档索引
+        0.5%/层 · 原生弱点 W 反向归一化 · 异常伤双吃 S² · 630 把武器全档索引
       description: >-
-        磁力破防电双阶段精确公式（0.5%/层、基础弱点 W 反向归一化、异常伤双吃 S²）、
+        磁力破防电双阶段精确公式（0.5%/层、原生弱点 W 反向归一化、异常伤双吃 S²）、
         全游戏 5 档 W 代表武器一览，以及电击与毒气“最新一层决定全池爆头落点 L”机制。
       source: zh/magnetic-electricity.md
       faq:
@@ -157,15 +157,15 @@ articles:
       zh: 伤害结算
     widget: extra-hit
     en:
-      title: Extra Hits & Hidden Physical Panels Mechanics Guide
+      title: "Extra Hits Mechanics Guide: Every Source, Formula & Hidden Panel"
       short_title: Extra Hits & Hidden IPS
       card_stats: >-
-        F³ faction triple-dip · elements in DoT base · 271 mismatched weapon modes indexed
+        F³ triple-dip · all 6 families covered · 271 hidden IPS modes indexed
       description: >-
-        Unified Extra Hit formula (Toxic Lash, Xata's Whisper, Resupply, Primary
-        Debilitate, Melee Influence), F³ faction triple-dip, elemental DoT base
-        replacement, and the complete index of 271 projectile & thrown modes with
-        hidden Impact/Puncture/Slash panels.
+        Complete Extra Hit guide covering Toxic Lash (271 hidden IPS modes, 1x thrown
+        glaives), Xata's Whisper (projectile direct branch, 5m Blast AoE F³), Elemental
+        Ammo (Resupply, Silken Stride, Reconifex), Primary Debilitate, Melee Duplicate
+        (0% CO), and Melee Influence (0%-share forced procs).
       source: en/extra-hits.md
       queries:
         - how do Warframe Extra Hits calculate Toxic Lash and Xata's Whisper
@@ -193,13 +193,13 @@ articles:
             time (F³) while using the Extra Hit itself (with all elemental mods baked
             in) as its Modded Base Damage.
     zh:
-      title: 额外打击段（Extra Hits）与隐藏物理面板全解析
+      title: 额外打击段（Extra Hits）全成员机制与隐藏物理面板全解析
       short_title: 额外打击段与隐藏面板
       card_stats: >-
-        歧视三吃 F³ · 真理密语爆炸联动 · 剧毒鞭笞 271 个隐藏物理错位形态索引
+        六大机制家族全解 · 歧视三吃 F³ · 剧毒鞭笞 271 个隐藏错位形态索引
       description: >-
-        剧毒鞭笞、真理密语、补给、主要·衰弱与近战·侵染统一公式，歧视三吃阶梯与元素进异常基底法则，
-        真理密语的武器化结算与爆炸引爆联动，以及剧毒鞭笞在投射物与投掷近战上共 271 个形态的隐藏物理面板索引。
+        全面解析剧毒鞭笞（271 隐藏物理错位形态与战刃投掷 1×）、真理密语（投射物直击分支与 5m 爆炸邻近 F³）、
+        元素弹药家族（补给 / 蛛丝步法 / 侦察者）、主要·衰弱、近战·刃影（0% 异况超量）与近战·侵染完整机制。
       source: zh/extra-hits.md
       faq:
         - q: 为什么给阿利乌双枪 Prime 插穿刺卡，剧毒鞭笞伤害会暴涨？

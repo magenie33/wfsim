@@ -147,7 +147,7 @@ check("magnetic-electricity uses identical permanent semantic anchors across EN 
   ["key-formulas", "electricity-formula", "headshot-anchor", "gas-vs-electricity", "magnetic-break", "weakpoint-tiers"].every(
     (id) => magEn.includes(`id="${id}"`) && magZh.includes(`id="${id}"`)));
 check("extra-hits uses identical permanent semantic anchors across EN and ZH",
-  ["key-formulas", "overview", "faction-ladder", "status-base", "members", "hidden-ips", "mode-flips", "summary"].every(
+  ["key-formulas", "overview", "faction-ladder", "status-base", "members", "hidden-ips", "mode-flips", "xatas-whisper", "elemental-ammo", "primary-debilitate", "melee-arcanes", "summary"].every(
     (id) => ehEn.includes(`id="${id}"`) && ehZh.includes(`id="${id}"`)));
 check("markdown twins open with canonical source metadata and strip {#id} markers",
   [

@@ -524,7 +524,7 @@ def magnetic_widget_html(lang: str) -> str:
     zh = lang == "zh"
     lbl_title = "磁力破防电实时试算" if zh else "Magnetic Break Calculator"
     lbl_pool = "最大护盾 / 超宏防护" if zh else "Max Shield / Overguard"
-    lbl_w = "击破武器档位（基础弱点 W）" if zh else "Breaking Weapon Tier (Base W)"
+    lbl_w = "击破武器档位（原生弱点 W）" if zh else "Breaking Weapon Tier (Innate W)"
     lbl_n = "破防时磁力层数 (1–10)" if zh else "Magnetic Stacks (1–10)"
     lbl_elec = "击破武器 +电击元素%" if zh else "Breaking Weapon +Electricity %"
     lbl_sd = "+异常伤害%（S² 双吃）" if zh else "+Status Damage % (S²)"
@@ -636,12 +636,16 @@ def extra_hit_widget_html(lang: str) -> str:
         '<option value="0.26,0,1,0">真理密语 Xaku 1（26% · 投射物面板 · 双吃弱点）</option>'
         '<option value="0.25,0,0,1">补给 Cyte-09 常规选毒（25% · 直接拷贝 · 必毒）</option>'
         '<option value="0.50,0,0,1">补给 Cyte-09 狙击选毒（50% · 直接拷贝 · 必毒）</option>'
+        '<option value="0.40,0,0,1">蛛丝步法 Oraxia 常态（40% · 直接拷贝 · 必毒）</option>'
+        '<option value="0.80,0,0,1">蛛丝步法 Oraxia 壁面攀附（80% · 直接拷贝 · 必毒）</option>'
         if zh
         else '<option value="0.30,1,0,1" selected>Toxic Lash — Guns (30% · hidden IPS · Toxin)</option>'
         '<option value="0.60,1,0,1">Toxic Lash — Melee (60% · hidden IPS · Toxin)</option>'
         '<option value="0.26,0,1,0">Xata&#39;s Whisper (26% · projectile panel · 2x weakpoint)</option>'
         '<option value="0.25,0,0,1">Resupply — Standard Toxin (25% · copies hit)</option>'
         '<option value="0.50,0,0,1">Resupply — Sniper Toxin (50% · copies hit)</option>'
+        '<option value="0.40,0,0,1">Silken Stride — Standing (40% · copies hit · Toxin)</option>'
+        '<option value="0.80,0,0,1">Silken Stride — Wall-Latch (80% · copies hit · Toxin)</option>'
     )
     opts_p = (
         '<option value="0,0,0">无物理卡（基准）</option>'
@@ -1135,7 +1139,7 @@ def build_weakness_catalog(
     lang: str,
     site_url: str,
 ) -> tuple[str, str]:
-    """Generate a collapsible full-roster base weakpoint (W) tier index from data/weapons/."""
+    """Generate a collapsible full-roster native weakpoint (W) tier index from data/weapons/."""
     zh = lang == "zh"
     tiers: dict[float, list[dict]] = {}
     melee_list: list[dict] = []
@@ -1164,7 +1168,7 @@ def build_weakness_catalog(
     blocks_html: list[str] = []
     md_lines = [
         "",
-        "## " + ("附录：全站武器基础弱点加成 W 完整索引" if zh else "Appendix: Complete Weapon Base Weakpoint (W) Index"),
+        "## " + ("附录：全站武器原生弱点加成 W 完整索引" if zh else "Appendix: Complete Weapon Native Weakpoint (W) Index"),
         "",
     ]
 
@@ -1198,9 +1202,9 @@ def build_weakness_catalog(
         md_lines.append("")
 
     title = (
-        f"展开查看全站武器基础弱点 W 完整索引（{firearm_total} 把非近战 + {len(melee_list)} 把近战，自动同步自 WFSim 数据）"
+        f"展开查看全站武器原生弱点 W 完整索引（{firearm_total} 把非近战 + {len(melee_list)} 把近战，自动同步自 WFSim 数据）"
         if zh
-        else f"Complete Weapon Base Weakpoint (W) Index ({firearm_total} non-melee + {len(melee_list)} melee, generated from WFSim data)"
+        else f"Complete Weapon Native Weakpoint (W) Index ({firearm_total} non-melee + {len(melee_list)} melee, generated from WFSim data)"
     )
     ph = "输入任意中英文武器名快速查 W 档位…" if zh else "Filter any weapon name to look up its W tier…"
     html = f"""<details class="mech-catalog" id="full-weakness-index">
