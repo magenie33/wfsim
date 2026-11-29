@@ -300,6 +300,24 @@ def main():
                         passed += 1
                     else:
                         raise AssertionError("failed schema proof passed")
+            # A pre-orphan release stamp falls back to the repository's single root commit, never to a malformed ref.
+            def orphan_history(*command):
+                if command[:2] == ("git", "rev-parse") and command[2].endswith("^{commit}"):
+                    raise subprocess.CalledProcessError(128, command)
+                if command[:3] == ("git", "rev-list", "--max-parents=0"):
+                    return source
+                return "\n".join(changed)
+            changed.clear()
+            with patch.object(stage, "execute", orphan_history), patch.dict(os.environ, {"WFSIM_RELEASE_BASE": "d9f11ef6"}):
+                assert stage.prerequisites() == []
+                passed += 1
+            with patch.object(stage, "execute", orphan_history), patch.dict(os.environ, {"WFSIM_RELEASE_BASE": "not-a-hex-sha"}):
+                try:
+                    stage.prerequisites()
+                except subprocess.CalledProcessError:
+                    passed += 1
+                else:
+                    raise AssertionError("malformed base did not fail closed")
         passed += check_order(root)
     print(f"release preparation: {passed} offline controls passed")
     return 0

@@ -202,7 +202,13 @@ def prerequisites():
     base = os.environ.get("WFSIM_RELEASE_BASE")
     if not base:
         base = json.loads(execute("git", "show", "HEAD:site/release.json"))["commit"].removesuffix("+")
-    base = execute("git", "rev-parse", base + "^{commit}")
+    try:
+        base = execute("git", "rev-parse", base + "^{commit}")
+    except subprocess.CalledProcessError:
+        roots = execute("git", "rev-list", "--max-parents=0", source).splitlines()
+        if len(roots) != 1 or not re.fullmatch(r"[0-9a-f]{7,40}", base):
+            raise
+        base = roots[0]
     paths = execute("git", "diff", "--name-only", "--no-renames", base, source).splitlines()
     sql = [name for name in paths if name.startswith("worker/pg/") and name.endswith(".sql")]
     if sql:
