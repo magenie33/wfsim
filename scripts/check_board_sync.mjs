@@ -7,6 +7,7 @@
 // again, and is withdrawn once enough owners refused it.
 //   node scripts/check_board_sync.mjs
 import { PROTOCOL, PACK_PROTOCOL, PROTOCOLS_SERVED, verifyRoute } from "../worker/verify.js";
+import { noteFactoryCall } from "../worker/factory_calls.js";
 import { syncRoute, forgetWitnesses, HELD_MAX } from "../worker/sync.js";
 import { setDial, forgetDials, DIALS, SYNC_CLIENT_DIALS } from "../worker/dials.js";
 import { boardTasksRoute } from "../worker/board_tasks.js";
@@ -31,7 +32,8 @@ const post = async (route, path, body, ip = "") =>
     body: JSON.stringify(body) }), env, path)).json();
 const YES = { v: 1, at: "2026-10-08T08:00:00.000Z" };
 const WORK = 7_000_000_000, SCORE = 1.25;
-const sync = (v, body = {}, ip = "") => post(syncRoute, "/api/board/sync",
+const measuredSync = (request, env, path) => noteFactoryCall(request, env, path, onReply => syncRoute(request, env, { onReply }));
+const sync = (v, body = {}, ip = "") => post(measuredSync, "/api/board/sync",
   { verifier: v, engine: "e1", protocol: PROTOCOL, consent: YES, lanes: 4, want_ms: 600_000, ...body }, ip);
 const result = (lease, question, extra = {}) => ({ lease, question, score: SCORE, metric: "kpm", work: WORK, compute_ms: 1000, ...extra });
 const today = new Date().toISOString().slice(0, 10);
@@ -114,6 +116,37 @@ for (const proc of [0, 1]) {
   await sync(queuedClient, { ...trial, want_ms: 0, held: trialHeld });
 }
 await L.exec(headDefinition);
+const { definition: slotDefinition } = await L.get("SELECT pg_get_functiondef('factory_admit_spare(integer)'::regprocedure) AS definition");
+await L.exec(`CREATE OR REPLACE FUNCTION factory_admit_spare(integer) RETURNS void LANGUAGE plpgsql AS $$
+  BEGIN RAISE EXCEPTION 'occupied test slots' USING ERRCODE='WS003'; END $$`);
+let metric;
+env.FACTORY_CALLS = { writeDataPoint(point) { metric = point; } };
+await setDial(env, "spare_pick_slots", 2, "fixture");
+for (const proc of [0, 1]) {
+  await setDial(env, "sync_proc", proc, "fixture");
+  await comeBack(queuedClient);
+  const deferred = await sync(queuedClient, { ...trial, want_ms: 60_000, held: trialHeld });
+  check("occupied spare slots preserve both held packs on path " + proc,
+    deferred.ok && deferred.spare_deferred && deferred.busy && !deferred.pack && deferred.next_ms > 0
+    && deferred.held.length === trialHeld.flatMap(h => h.rows).length && deferred.held.every(row => row.held));
+  check("refill latency is recorded with the deferral outcome", metric.blobs[3] === "refill" && metric.blobs[4] === "spare_deferred" && metric.doubles[5] === 0);
+  const emptyDevice = "1".repeat(24);
+  await comeBack(emptyDevice);
+  const firstWithBusySpares = await sync(emptyDevice, { ...trial, want_ms: 60_000 });
+  check("first grant bypasses occupied spare slots on path " + proc, firstWithBusySpares.pack?.tasks.length > 0);
+  check("first-grant latency records the granted task count", metric.blobs[3] === "foreground" && metric.blobs[4] === "grant" && metric.doubles[5] === firstWithBusySpares.pack?.tasks.length);
+  await sync(emptyDevice, { ...trial, want_ms: 0 });
+}
+delete env.FACTORY_CALLS;
+await L.exec(slotDefinition);
+for (const proc of [0, 1]) {
+  await setDial(env, "sync_proc", proc, "fixture");
+  await comeBack(queuedClient);
+  const admitted = await sync(queuedClient, { ...trial, want_ms: 60_000, held: trialHeld });
+  check("a free spare slot admits the third pack on path " + proc, admitted.pack?.tasks.length > 0);
+  await sync(queuedClient, { ...trial, want_ms: 0, held: trialHeld });
+}
+await setDial(env, "spare_pick_slots", 0, "fixture");
 await setDial(env, "sync_proc", DIALS.sync_proc.default, "fixture");
 env.WFSIM_TWO_SPARES = "0";
 check("disabling the second spare returns the two-pack limit", (await sync(queuedClient, { ...trial, want_ms: 0, held: trialHeld })).pack_slots === 2);
@@ -360,7 +393,7 @@ const page = {
   Date: class extends Date { static now() { return 100_000; } },
   setTimeout, heldPack: null, packQueue: [], lostRows: new Set(), boardPaceMs: 1000,
   syncDials: { packs_held: 2, pack8_ms: 600_000, poll_ms: 10_000, flush_ms: 600_000, report_ms: 0 },
-  boardProtocol: 8, syncNotBefore: 0, syncInFlight: null, syncWork: null, bootSyncAt: 1, lastSyncAt: 100_000, resultsMem: [],
+  boardProtocol: 8, spareNotBefore: 0, syncNotBefore: 0, syncInFlight: null, syncWork: null, bootSyncAt: 1, lastSyncAt: 100_000, resultsMem: [],
   jittered: (ms) => ms, keptResults: async () => [], loadCut: () => null, maybeReloadForRelease() {}, idleCount() {},
   communityLanes: () => 4,
   communityPower: () => 4, computeElapsed: (_, began) => monotonic - began, performance: { now: () => monotonic }, PIECE_MS: 250,
@@ -454,6 +487,12 @@ check("protocol 8 reports lost and empty attempts without counting renewals or d
   JSON.stringify(idleReports) === JSON.stringify([[true, true, 4], [true, false, 4], [true, false, 4]]), JSON.stringify(idleReports));
 page.boardSyncBody = initialBody; page.idleCount = initialIdleCount;
 
+page.syncNotBefore = 0;
+page.postBoardWork = async () => ({ ok: true, busy: true, spare_deferred: true, next_ms: 5000 });
+await send("device", { want: 1000 });
+check("deferring a spare leaves the first-pack gate open",
+  page.spareNotBefore === page.lastSyncAt + 5000 && page.syncNotBefore === 0);
+page.spareNotBefore = 0;
 const savedClientClock = page.Date, savedTake = page.takeSynced;
 let clientAt = 100_000;
 page.Date = class extends Date { static now() { return clientAt; } };

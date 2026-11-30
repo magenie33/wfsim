@@ -139,7 +139,7 @@ async function rcsPackPilot(env, b, owner, engine, now) {
   return { model: policy.model, target_rcs_ms: policy.target_rcs_ms, max_rcs_ms: policy.max_rcs_ms };
 }
 
-async function sync(request, env) {
+async function sync(request, env, onReply) {
   const { b, err } = await read(request, SYNC_BODY);
   if (err) return err;
   const p = parse(b);
@@ -152,8 +152,11 @@ async function sync(request, env) {
   const twoSpares = queuedPack && b.capabilities.includes("two-spares-v1") && env.WFSIM_TWO_SPARES !== "0";
   const queuedSlots = twoSpares && d.packs_held >= 2 ? 3 : Math.min(2, d.packs_held);
   const packsHeld = queuedPack ? queuedSlots : d.packs_held;
-  const say = ({ next_ms, ...body }) => json({ ok: true, ...protocolsSaid(), ...body, ...(queuedPack ? { pack_slots: packsHeld } : {}),
-    next_ms: Math.max(0, next_ms - Math.max(0, Date.now() - now)), dials: clientDials(d, SYNC_CLIENT_DIALS) });
+  const say = ({ next_ms, ...body }) => {
+    onReply?.(body);
+    return json({ ok: true, ...protocolsSaid(), ...body, ...(queuedPack ? { pack_slots: packsHeld } : {}),
+      next_ms: Math.max(0, next_ms - Math.max(0, Date.now() - now)), dials: clientDials(d, SYNC_CLIENT_DIALS) });
+  };
   // THE OWNER'S SWITCH: every client falls back to protocol 7 for the session.
   if (d.sync_off) return json({ ok: true, fallback: 7, ...protocolsSaid() });
   if (b.protocol !== PROTOCOL) return say({ stale: true, next_ms: ms(d.sync_idle_ms), taken: [], dropped: [], held: [], pack: null, work: null, states: [] });
@@ -283,9 +286,18 @@ async function rest(x, { taken, dropped }) {
   const n = packSize(pace, open, asking, per), lease_ms = short ? d.pack_lease_ms : d.sync_lease_ms;
   const price = rcs && !short ? { ...rcs, fallback_rows: n } : null;
   const limit = price ? Math.min(per.pack_max, Math.floor(open / Math.max(1, asking))) : n;
-  const got = await f.nextPack(env, w, engine, { n: limit, lease_ms, rcs: price, most: packsHeld, exclude: grace && !grace.join ? grace.changed : null, join: grace && grace.join ? served.engine : null,
+  const got = await f.nextPack(env, w, engine, { n: limit, lease_ms, rcs: price, most: packsHeld,
+    spareSlots: holds.packs > 0 ? d.spare_pick_slots : 0, exclude: grace && !grace.join ? grace.changed : null, join: grace && grace.join ? served.engine : null,
     producer: null }, now);
+  if (got?.deferred) return deferredSpare(x, base);
   return packed(x, base, idle, got && got.lease, lease_ms, got ? got.questions : []);
+}
+
+// The device still owns work. A local retry delay spreads spare requests
+// without writing a device gate that would also block a subsequent first pack.
+function deferredSpare({ say, d, ms }, base) {
+  return say({ ...base, busy: true, spare_deferred: true, pack: null, work: null,
+    next_ms: ms(d.poll_ms + Math.random() * d.jitter_ms) });
 }
 
 /// A QUESTION SOMEONE WAITS ON, leased alone (worker/tasks.js `next`): its
@@ -340,7 +352,7 @@ async function viaProcedure(x, given) {
     held: p.held, keep: p.keep ? p.keep.question : null, renew_until: iso(now + d.sync_lease_ms), states: p.states,
     points: span && { from: span.from, recent_from: periodStarts().month, week_from: periodStarts().week,
       since_hour: HOUR.test(b.since) ? b.since : null },
-    consented, idle_at: iso(now + ms(d.sync_idle_ms)), floor_at: iso(now + ms(d.sync_floor_ms)), want, packs_held: packsHeld, two_spares: twoSpares,
+    consented, idle_at: iso(now + ms(d.sync_idle_ms)), floor_at: iso(now + ms(d.sync_floor_ms)), want, packs_held: packsHeld, two_spares: twoSpares, spare_slots: d.spare_pick_slots,
     ceiling_s: Math.round(d.row_ceiling_ms / 1000), grace_s: Math.round(d.settle_grace_ms / 1000), official_states: JSON.stringify(OFFICIAL_STATES),
     grace: grace ? { exclude: grace.join ? null : JSON.stringify(grace.changed), join: grace.join ? served.engine : null } : null,
     fair: { asking_since: iso(now - 2 * d.asked_every_ms), per: rcs ? packMax : rows,
@@ -367,6 +379,7 @@ async function viaProcedure(x, given) {
     case "banned": return say({ ...base, banned: true, until: r.until, pack: null, work: null, next_ms: ms(d.sync_idle_ms) });
     case "early": return say({ ...base, early: true, pack: null, work: null, next_ms: Math.max(0, Date.parse(r.next_at) - now) });
     case "full": return say({ ...base, pack: null, work: null, next_ms: 0 });
+    case "defer_spare": return deferredSpare(x, base);
     case "busy": return idle({ busy: true });
     case "alone": return alone(x, base, () => idle({}, false));
     case "pack": return packed(x, base, () => idle({}, false), r.lease, r.short ? d.pack_lease_ms : d.sync_lease_ms,
@@ -390,7 +403,7 @@ async function callSync(db, call) {
   }
 }
 
-export async function syncRoute(request, env) {
+export async function syncRoute(request, env, { onReply } = {}) {
   if (!env.LIBRARY) return json({ ok: false, error: "the library is not configured" }, 503);
-  return sync(request, env);
+  return sync(request, env, onReply);
 }

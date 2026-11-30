@@ -85,6 +85,18 @@ try {
   for (const name of ["schema", "library", "sync", "inventory", "build_workflows", "board_admission"]) {
     await sql.unsafe(readFileSync(new URL(`../worker/pg/${name}.sql`, import.meta.url), "utf8"));
   }
+  const contender = postgres(testUrl, { max: 1, connection: { search_path: schema, statement_timeout: 2000 } });
+  try {
+    await assert.rejects(sql.begin(async tx => {
+      await tx`SELECT factory_admit_spare(1)`;
+      await assert.rejects(contender`SELECT factory_admit_spare(1)`, { code: "WS003" });
+      await contender`SELECT factory_admit_spare(2)`;
+      throw new Error("release the test transaction");
+    }), /release the test transaction/);
+    await contender`SELECT factory_admit_spare(1)`;
+    console.log("ok occupied spare slots decline immediately and rollback releases capacity");
+  } finally { await contender.end(); }
+
   await sql`INSERT INTO entity_compute_specs SELECT md5(i::text),'simulate','{}' FROM generate_series(1,${history}::int) i`;
   await sql`INSERT INTO entity_compute_tasks (id,computation,generation,created_at,reason)
     SELECT i,md5(i::text),1,'2026-11-01T00:00:00.000Z','fixture' FROM generate_series(1,${history}::int) i`;
