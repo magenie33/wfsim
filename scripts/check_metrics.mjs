@@ -81,6 +81,44 @@ for (const m of table.metrics || []) {
   );
 }
 
+// A foreign start changes elements while the roll belongs to the weapon being searched.
+await app.load("/weapons/Coda_Hema/optimizer", 3000);
+const contract = await evaluate(`(async () => {
+  setValence({ element: "heat", bonus: 0.575 });
+  const foreign = snapshotState();
+  sim.valence_bonus = 0.25;
+  foreign.valence = {element: "cold", bonus: 0.25};
+  opt.starts = [{build: foreign, fixed: ["valence:0"]}];
+  renderOptStarts();
+  const rows = [];
+  for (const metric of META.metrics) {
+    sim.metric = metric.id;
+    const body = optimizeBody(), build = buildPayload();
+    const terms = Object.keys(build).filter(k => !["mods","mod_slots","arcane","arcane_rank","evolutions"].includes(k));
+    const same = terms.every(k => JSON.stringify(body[k]) === JSON.stringify(build[k]));
+    const ask = {...body, mods: {}, build_size: 0, build_min: 0, valence: {cold: "search"}, runs: 1, duration: 2, finalists: 1};
+    const job = await api("/api/optimize", ask);
+    let result;
+    for (let i = 0; i < 100 && !result; i++) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+      result = (await api("/api/optimize/status", {id: job.job_id, job_token: job.job_token})).result;
+    }
+    const row = result.results[0], again = await api("/api/simulate", row.replay);
+    renderOptResults(result);
+    rows.push({ metric: metric.id, same, card: $("opt-starts").textContent.includes("57.5%"),
+      replay: row.replay.valence_element === "cold" && row.replay.valence_bonus === 0.575,
+      score: row.rank_pair[0] === again[metric.field], label: $("opt-results").querySelector(".opt-kills small")?.textContent.trim(),
+      restored: (await resultToState(row)).valence.bonus });
+  }
+  return rows;
+})()`);
+for (const r of contract) {
+  check(`the ${r.metric} search preserves the weapon roll through its start, replay and saved build`,
+    r.same && r.card && r.replay && r.restored === 0.575, JSON.stringify(r));
+  check(`the ${r.metric} search ranks and displays the replay's metric`,
+    r.score && r.label === table.metrics.find(m => m.id === r.metric).label, JSON.stringify(r));
+}
+
 // A METRIC NOBODY DECLARES IS REFUSED, not drawn in the default's units — the
 // door, not the page, because a share link is where one arrives.
 const refused = await evaluate(`(async () => {

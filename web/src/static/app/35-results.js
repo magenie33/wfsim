@@ -104,7 +104,7 @@ async function resultAddCaptured(r, build, context, id, persistent) {
 
 /// Record a run, and trim what that build keeps for that fight. The blank
 /// (no preset open) records nothing: no build is there for a record to name.
-function resultAdd(r, build, context = { ...resultContext(), request: taskClone({ ...buildPayload(), ...theFight() }) }) {
+function resultAdd(r, build, context = { ...resultContext(), request: taskClone(currentSimulationRequest()) }) {
   if (!context.preset) return null;
   const rec = resultRecord(r, build, context);
   results.push(rec);

@@ -29,7 +29,12 @@ pub(crate) fn normalize(
     request.retain(|key, _| {
         !key.starts_with("__") && !["engine", "release", "review", "input_schema"].contains(&key.as_str())
     });
-    let initial = Value::Object(request);
+    let mut initial = Value::Object(request);
+    if kind == "optimization" {
+        let (index, count) = crate::optimize::search_partition(&initial);
+        initial["search_partition"] = json!({ "index": index, "count": count });
+        initial.as_object_mut().expect("object").remove("shard");
+    }
     let fight = crate::fight::parse_fight(&initial)?;
     let mut aliases = BTreeMap::new();
     let mut rivens = BTreeMap::new();
@@ -100,7 +105,11 @@ pub(crate) fn normalize(
     let arcs=initial.get("arcane").and_then(Value::as_array).map_or(0,Vec::len);
     out.insert("arcane_rank".into(),json!((0..arcs).map(|i|initial["arcane_rank"][i].as_u64()).collect::<Vec<_>>()));
     if !out.contains_key("valence_element") {out.insert("valence_element".into(),json!(""));}
-    if !out.contains_key("valence_bonus") {out.insert("valence_bonus".into(),json!(0));}
+    if wfsim_engine::data::weapons::valence_of(&fight.info.id).is_some() {
+        out.insert("valence_bonus".into(), json!(crate::weapon_options::valence_bonus_of(&initial, &fight.info.id)));
+    } else {
+        out.entry("valence_bonus").or_insert(json!(0));
+    }
     // An empty configured map is the natural policy. Legacy overrides keep
     // their separate constructor path until an explicit map supersedes them.
     if fight.buff_cfg.is_some() || (!crate::request::get_bool(&initial,"assume_max",false)
@@ -184,6 +193,23 @@ mod tests {
         let after = crate::simulate_json(&plain);
         assert_eq!(before["dps"], after["dps"]);
     }
+    #[test]
+    fn partition_metadata_and_equipped_shards_survive_normalization_independently() {
+        let shards = json!([{"shard": "crimson_archon_shard", "effect": "melee_critical_damage"}]);
+        let request = json!({"weapon":"praedos", "strategy":"quick", "mods":{},
+            "shards":shards, "wielder":{"frame":"valkyr", "shards":shards},
+            "search_partition":{"index":1,"count":3}});
+        let canonical = normalize("optimization", &request).unwrap().0;
+        assert_eq!(canonical["shards"], shards);
+        assert_eq!(canonical["wielder"]["shards"], shards);
+        assert_eq!(canonical["search_partition"], request["search_partition"]);
+        let legacy = json!({"weapon":"praedos","strategy":"quick","mods":{},"shard":1,"shards":3});
+        let restored = normalize("optimization", &legacy).unwrap().0;
+        assert_eq!(restored["search_partition"], request["search_partition"]);
+        assert_eq!(restored["shards"], json!([]));
+        assert_eq!(normalize("optimization", &restored).unwrap().0, restored);
+    }
+
     #[test]
     fn actual_inputs_and_element_pairing_remain_distinct() {
         let raw = json!({ "weapon": "braton", "mods": ["hellfire", "cryo_rounds", "stormbringer"], "duration": 2, "runs": 1 });

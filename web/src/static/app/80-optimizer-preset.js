@@ -269,17 +269,8 @@ function optimizeBody() {
   // NO SCOPE: the server searches every candidate the quick calc offers.
   const starts = startsPayload();
   return {
-    weapon: $("weapon").value,
-    rivens: rivenPayload(),
-    // The quick calc's every-rank list: those cards are candidates at each rank.
+    ...searchBuildTerms(currentSimulationRequest({ runs: optimizationFinalRuns() })),
     every_rank: everyRank(),
-    mode,
-    valence_element: valence.element,
-    valence_bonus: valence.bonus,
-    ...(assembly ? { assembly: { ...assembly } } : {}),
-    // THE FIGHT, WHOLE AND DERIVED — `theFight()`, the call the simulator
-    // makes, so a candidate is scored under the fight the replay runs.
-    ...theFight({ runs: optimizationFinalRuns() }),
     // The best N of every whole build the starts' sweeps scored, each
     // re-measured at the final runs.
     finalists: optRun.finalists,
@@ -356,9 +347,11 @@ function renderOptProgress(st) {
   const fraction = optProgressOf(st), pct = 100 * (fraction || 0);
   const view = optimizationTaskProgress({ progress: { phase: "Optimization", status: st, done: fraction || 0, total: fraction == null ? 0 : 1 } });
   const descending = !optimizationFinalStage(st);
-  const notes = (st.notes || []).map((n) =>
-    `<div class="opt-note">round ${n.round}: ${n.jobs.toLocaleString()} × ${n.runs} (${n.by_kills ? "kills" : "dmg"}) → keep ${n.kept.toLocaleString()} · best ${n.by_kills ? sig2(kpm(n.best, sim.duration)) + " KPM" : n.best.toExponential(2) + " dmg"} · ${(n.ms / 1000).toFixed(1)}s</div>`
-  ).join("");
+  const notes = (st.notes || []).map(n => {
+    const metric = metricOf(n.metric), unit = metricLabel(metric);
+    const best = metricValue(metric, { [metric.field]: n.best, duration: sim.duration });
+    return `<div class="opt-note">round ${n.round}: ${n.jobs.toLocaleString()} × ${n.runs} → keep ${n.kept.toLocaleString()} · best ${sig2(best)} ${escHtml(unit)} · ${(n.ms / 1000).toFixed(1)}s</div>`;
+  }).join("");
   const lane = (s, i) => `<div class="opt-note">${escHtml(optStartLabel(s, i))}: ${escHtml(optLaneText(s))}</div>`;
   const branched = lanes.some(s => s.branch != null);
   const sub = descending
@@ -482,12 +475,13 @@ function renderOptResults(r) {
   const selected = answers.find(a => String(a.start) === optResultStart);
   const rows = selected ? [{...selected.result, rank:1}] : r.results || [];
   const lead = rows[0];
-  // TIED WITH THE LEADER when the two differ by less than twice their
-  // combined standard error.
-  const tied = (res) => lead && res !== lead && Math.abs((lead.kill_progress ?? 0) - (res.kill_progress ?? 0))
-    < 2 * Math.hypot(lead.kill_progress_se || 0, res.kill_progress_se || 0);
+  const metric = metricOf(r.metric), unit = escHtml(metricLabel(metric));
+  const raw = (res) => r.metric ? res[metric.field] : res.kill_progress ?? res.kills;
+  const error = (res) => r.metric ? res[metric.field + "_se"] : res.kill_progress_se;
+  const shown = (value) => sig2(metricValue(metric, { [metric.field]: value, duration: d }));
+  const tied = (res) => lead && res !== lead && Math.abs(raw(lead) - raw(res)) < 2 * Math.hypot(error(lead), error(res));
   const lanes = (res) => (res.from_starts || []).map((l) => `<span class="opt-lane">${escHtml(optStartLabel(l))}: ${
-    l.from == null ? "—" : sig2(kpm(l.from, d))} → ${sig2(kpm(res.kill_progress ?? res.kills, d))} KPM · ${
+    shown(l.from)} → ${shown(raw(res))} ${unit} · ${
     escHtml(tr("{n} changes").replace("{n}", l.moves))}</span>`).join("");
   const said = (axis, id) => {
     if (id == null) return tr("empty");
@@ -509,9 +503,9 @@ function renderOptResults(r) {
       <div class="opt-head">
         <span class="opt-rank">#${res.rank}</span>
         <span class="opt-kills" id="opt-kpm-${res.rank}">${
-          sig2(kpm(res.kill_progress ?? res.kills, d))}<small> KPM</small>${res.simulator_error ? `<span class="opt-repro failed" title="${
+          shown(raw(res))}<small> ${unit}</small>${res.simulator_error ? `<span class="opt-repro failed" title="${
           escHtml(tr("the simulator refused this build — see the build's own card"))}">!</span>` : ""}</span>
-        <span class="opt-dps">± ${sig2(kpm(res.kill_progress_se || 0, d))}</span>
+        <span class="opt-dps">± ${shown(error(res))}</span>
         ${tied(res) ? `<span class="opt-tie">${escHtml(tr("tied"))}</span>` : ""}
         <span class="forma-badge legal">${res.forma.used} Forma</span>
         <span style="flex-grow:1"></span>
@@ -578,6 +572,7 @@ async function resultToState(res) {
     valence_bonus: valence.bonus,
   };
   const st = frozenTaskBuild(stateFromBuild(payload, $("weapon").value, res.exilus), { ...payload, weapon: $("weapon").value });
+  if (payload.wielder && optLast?.wielder_link) st.wielder = { ...optLast.wielder_link };
   // …and the POLARITIES, which are the page's alone: a payload states the
   // build, and the cheapest layout that fits it is a plan the builder makes.
   st.slots = await planSlotsAlone(st.slots.map((s, i) => ({ mod: s.mod, pol: innate[i], rank: s.rank })), !!payload.mod_slots);

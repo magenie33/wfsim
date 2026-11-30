@@ -80,6 +80,14 @@ pub const DEFAULT: &str = "kpm";
 
 #[wfsim_gas_macro::metered]
 impl MetricDef {
+    /// Primary simulator field and deterministic tie breaker for a search.
+    pub fn rank_pair(&self, progress: f64, dps: f64) -> (f64, f64) {
+        match self.run {
+            RunStat::KillProgress => (progress, dps),
+            RunStat::EffectiveDamage => (dps, progress),
+        }
+    }
+
     /// The run's number IN THIS METRIC, given the raw field and the engagement.
     ///
     /// A rate over an engagement of zero length is zero rather than an

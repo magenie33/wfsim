@@ -51,7 +51,6 @@ pub(crate) fn board_assembly_of(v: &Value) -> Option<wfsim_engine::data::weapons
 /// A weapon with no valence spec ignores both fields, so an ordinary weapon
 /// cannot be handed one by a request.
 pub(crate) fn apply_valence_from(v: &Value, id: &str, b: &mut WeaponBase) {
-    let Some(s) = wfsim_engine::data::weapons::valence_of(id) else { return };
     let el = valence_element_of(v, id);
     if el.is_empty() {
         return;
@@ -60,8 +59,14 @@ pub(crate) fn apply_valence_from(v: &Value, id: &str, b: &mut WeaponBase) {
     // the roll's FLOOR, because a valence nobody stated is the one every Lich
     // hands out and not the one five fusions bought — the optimistic reading
     // belongs to the player who typed it.
-    let bonus = get_f64(v, "valence_bonus", s.min);
+    let bonus = valence_bonus_of(v, id);
     wfsim_engine::data::weapons::apply_valence(b, id, &el, bonus);
+}
+
+/// Resolved roll carried by the weapon, across search candidates and replay requests.
+pub(crate) fn valence_bonus_of(v: &Value, id: &str) -> f64 {
+    wfsim_engine::data::weapons::valence_of(id).map_or(0.0, |spec|
+        get_f64(v, "valence_bonus", spec.min).clamp(spec.min, spec.max))
 }
 
 /// The progenitor element a request is for.

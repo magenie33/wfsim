@@ -81,6 +81,7 @@ fn main() {
         "build_min": num("min", 1),
         "enemy": get("enemy", "thrax_centurion"),
         "level": num("level", 9999),
+        "metric": get("metric", wfsim_engine::rules::metrics::DEFAULT),
         "steel_path": get("steel_path", "1") != "0",
         "duration": get("duration", "300.0").parse::<f64>().unwrap_or(300.0),
         "runs": num("runs", 100),

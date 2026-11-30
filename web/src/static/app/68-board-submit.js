@@ -1039,7 +1039,7 @@ async function runSim() {
   const btn = $("run-sim");
   const activeBuild = buildNamed(activePreset), scenario = scenarioNamed(activeScenario);
   const reference = activeBuild?.builtin ? activeBuild.board : null;
-  let request = taskClone({ ...buildPayload(), ...theFight({ replay: true }) });
+  let request = taskClone(currentSimulationRequest({ replay: true }));
   const origin = { context: resultContext(), build: taskClone(snapshotState()),
     fight: taskClone(snapshotScenario()), benchmark: scenario?.builtin || null,
     preset_name: presetLabel(activeBuild), scenario_name: presetLabel(scenario),

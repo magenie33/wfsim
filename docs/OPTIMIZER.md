@@ -480,6 +480,8 @@ strides are a partition; `shards_partition_the_shuffled_order_exactly` pins
 that, because an overlap would waste the budget and a gap would let N shards
 each report themselves exhaustive over a space they had not covered. A
 DESCENT gives each worker its share of the starts (`index % shards`).
+Requests carry the worker index and count in `search_partition`. A numeric
+legacy `shards` is a partition count. An array-valued `shards` is scene data.
 
 The count is the **topbar's compute share** and nothing else:
 `woptWorkerCount()` is `poolSize()`. See §"…and so did CPU threads".
@@ -627,7 +629,8 @@ appraisal pins its riven.
   (`assembly:0` and `assembly:1`). Unpinned parts participate in the search;
   the strike/chamber and weapon class remain the weapon identity. Each start
   carries its own assembly. Kuva, Tenet and Coda elements use `valence:0`;
-  the valence percentage remains the request's stated roll.
+  every start and replay uses the current weapon's resolved roll. The start card and
+  editor show that roll. Edit the percentage in the weapon build.
 - THERE IS ALWAYS A START, the way the builder always holds a build: a new
   search holds ONE BLANK START, which the fill completes in the search's order,
   and removing the last start leaves a blank one. The page guides the player
@@ -742,7 +745,7 @@ if the leader requests an empty or identical consecutive batch.
 
 Final verification distributes whole contenders across the available workers,
 using the same simulator, seed and run count for each replay. The screen's
-order breaks a tie after kill progress and DPS. Every verified contender counts
+order breaks a tie after the scenario metric and its secondary statistic. Every verified contender counts
 toward work, including those below the displayed finalists or retained only
 as the answer from a start.
 

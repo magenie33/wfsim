@@ -309,7 +309,7 @@ function agentSearchResults(limit) {
   const rows = (r.results || []).slice(0, limit).map(row);
   return {
     phase: r.cancelled ? "cancelled" : "done",
-    duration: r.duration, ranked_by: "kills per minute",
+    duration: r.duration, ranked_by: metricOf(r.metric).hint,
     ...(r.strategy === "descent"
       ? { covered: `the best ${r.finalists || rows.length} of every build a descent from ${r.starts || 0} starts scored${r.cut ? ", cut by the time budget" : ", every start settled"} — not a proven best` }
       : r.exhaustive ? { covered: "every candidate" } : r.coverage != null ? { covered: `${Math.round(r.coverage * 1000) / 10}% of ${r.space} candidates, sampled uniformly` } : {}),

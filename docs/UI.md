@@ -37,11 +37,11 @@ engagement total. That is the same shape the damage numbers already had: a rate
 to compare with, a total to read.
 
 Simulator: `1.20 KPM · 2.40 kill score in 120s · …`
-Optimizer row: `#1 · 1.20 KPM · 552,523 DPS · 2.40 kill score / 120s`
+Optimizer row: `#1 · 1.20 KPM ± 0.04`
 
-Presentation only — nothing was rescaled underneath. The optimizer still ranks
-on the score, and at a fixed duration KPM is a monotone transform of it, so no
-ordering moves. KPM is only as duration-invariant as DPS is: measured on one
+Screening, final measurements and shard merges rank by the scenario metric.
+Each measured row carries its ordering values, and the report records the
+metric for its headline, uncertainty and starting score. KPM is only as duration-invariant as DPS is: measured on one
 Torid build, 30 s vs 120 s gave 0.044 vs 0.049 KPM while the totals went 0.022
 vs 0.098 — the residual is ramp-up, reloads and the DoT tail, exactly the
 drift DPS shows over the same pair (18,653 vs 20,551).

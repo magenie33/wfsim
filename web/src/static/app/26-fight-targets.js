@@ -28,6 +28,11 @@ function theFight(over) {
     ...(over || {}) };
 }
 
+// The equipped seat owns its build fields, including when opening an older stored scenario.
+function currentSimulationRequest(overrides) {
+  return { ...theFight(overrides), ...buildPayload() };
+}
+
 function renderEnemies() {
   if (!META || !$("enemy-block")) return;
   const ps = loadPresetList(ENEMIES);

@@ -131,11 +131,16 @@ function woptMerge(parts, request) {
   if (bad) return bad;
   // A shard that owned no ground returns an empty but complete envelope, so
   // any part is a valid head — prefer one that actually ranked something.
+  const rank = row => row.rank_pair || (row.simulator_error ? [] : [row.kill_progress ?? row.kills, row.dps]);
+  const compare = (a, b) => {
+    const left = rank(a), right = rank(b);
+    return (right[0] ?? -Infinity) - (left[0] ?? -Infinity) || (right[1] ?? -Infinity) - (left[1] ?? -Infinity) || 0;
+  };
   const rows = [];
   const seen = new Map();
   for (const p of parts) {
     for (const r of p.results || []) {
-      const key = JSON.stringify([[...(r.mods || [])].sort(), r.arcane, r.evolutions, r.exilus, r.mode, r.valence]);
+      const key = r.candidate_id || JSON.stringify([[...(r.mods || [])].sort(), r.arcane, r.evolutions, r.exilus, r.mode, r.valence]);
       // Two shards' starts that settled on one build are ONE answer from both.
       const had = seen.get(key);
       if (had) { had.from_starts = [...(had.from_starts || []), ...(r.from_starts || [])]; continue; }
@@ -144,7 +149,7 @@ function woptMerge(parts, request) {
       rows.push(row);
     }
   }
-  rows.sort((a, b) => (b.kill_progress ?? b.kills ?? 0) - (a.kill_progress ?? a.kills ?? 0));
+  rows.sort(compare);
   const head = parts.find((p) => (p.results || []).length) || parts[0] || {};
   const finalists = head.finalists || rows.length;
   const space = head.space || 0;
@@ -154,7 +159,7 @@ function woptMerge(parts, request) {
   for (const p of parts) {
     for (const answer of p.start_results || []) {
       const had = answers.get(answer.start);
-      if (!had || (answer.result.kill_progress ?? answer.result.kills ?? 0) > (had.result.kill_progress ?? had.result.kills ?? 0)) answers.set(answer.start, answer);
+      if (!had || compare(answer.result, had.result) < 0) answers.set(answer.start, answer);
       origins.add(answer.start);
       succeeded.add(answer.start);
     }
@@ -613,7 +618,7 @@ function woptStart(body, checkpoint, onCheckpoint, onBuilds = builds => keepOpti
       signals.start(i, "scoring"); job.status = rollup();
       try {
         wd.start();
-        w.postMessage({ kind: "optimize", body: { ...body, shard: i, shards }, checkpoint: checkpoint || null });
+        w.postMessage({ kind: "optimize", body: { ...body, search_partition: { index: i, count: shards } }, checkpoint: checkpoint || null });
       } catch (error) { gone(String(error?.message || error)); }
       return returned;
     }, () => !job.cancelled && !job.result).catch(error => gone(String(error?.message || error)));
