@@ -481,7 +481,12 @@ async function init() {
   const stash = sessionStorage.getItem("wfsim-lang-stash");
   if (stash) {
     sessionStorage.removeItem("wfsim-lang-stash");
-    try { restoreState(JSON.parse(stash)); } catch (_) {}
+    try {
+      const { __preset, __preview, ...state } = JSON.parse(stash);
+      if (__preview) openBuildPreview(state, state.weapon);
+      else if (__preset === undefined || (__preset === activePreset && state.weapon === presetWeapon() &&
+          !loadPresetList(BUILDS).some(p => p.id === __preset))) whileApplying(() => restoreState(state));
+    } catch (_) {}
   }
   restoreReloadScroll();
 }

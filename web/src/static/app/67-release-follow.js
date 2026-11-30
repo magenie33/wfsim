@@ -71,7 +71,7 @@ const WRITABLE = "textarea, select, input:not([type=checkbox]):not([type=radio])
 /// lanes cannot load. The pending saves are not on it: a reload writes them.
 function readerWouldLose(lately = true) {
   if (readerBusy() || pageHolds > 0 || writesInFlight > 0) return true;
-  if (startEdit || appraisal || authFlow.step === 2) return true;
+  if (buildSaveFailed || startEdit || appraisal || authFlow.step === 2) return true;
   const el = document.activeElement;
   if (el && (el.isContentEditable || (el.matches(WRITABLE) && !el.readOnly && !el.disabled))) return true;
   return lately && Date.now() - lastTouched < RELOAD_QUIET_MS;
@@ -85,7 +85,8 @@ function readerWouldLose(lately = true) {
 function stashForReload() {
   try {
     const st = appraisal ? null : startEdit ? startEdit.saved : snapshotState();
-    if (st) sessionStorage.setItem("wfsim-lang-stash", JSON.stringify(st));
+    if (st) sessionStorage.setItem("wfsim-lang-stash", JSON.stringify({ ...st,
+      __preset: startEdit ? startEdit.savedPreset : activePreset, __preview: buildPreviewActive() }));
     sessionStorage.setItem(RELOAD_SCROLL_KEY, String(Math.round(scrollY)));
   } catch (_) { /* nothing to keep */ }
 }

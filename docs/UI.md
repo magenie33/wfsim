@@ -349,6 +349,18 @@ endpoint, including the holder, mode and precision the scorer uses.
 TO THE ACCOUNT**, free to every account — every entry under `wfsim-presets-*`
 and `wfsim-customs-*`, and every reminder (`wfsim-reminders`), the reader leaves
 synced, entry by entry, matched by `id`.
+An effective edit writes its identified local preset before the editor returns.
+Account uploads coalesce in the background. The build bar reports local persistence
+and compares the current entry with the account's acknowledged signature.
+An independent rename and weapon build edit merge against the acknowledged
+version. Overlapping build edits retain two complete configurations.
+
+Weapon build history is local to the device. Each build keeps its latest 30
+automatic revisions and its named versions. The history shows the build at
+that revision, with its linked equipment references. Restore updates the current
+build; Save as a new build leaves the current version available under its own ID.
+A blank editor can recover a deleted build from the weapon's history.
+
 Saving on a browser is never limited; what an account holds may be, and the
 server states it. `web/src/static/app/37-sync.js` is the page's half;
 the server's half is the private worker's `/api/cloud/sync` (docs/ACCOUNTS.md
@@ -671,9 +683,10 @@ lands on your first build or the blank one.
 **A SHARE LINK IS A STATEMENT ABOUT A WEAPON, NEVER ABOUT A FIGHT.**
 `/weapons/<Wiki_Name>?b=<code>` carries the build and the RIVENS it equips (a
 custom exists only on the machine that made it, so it must travel inline), and
-carries nothing else. Opening one creates a NEW copy of each — never a merge,
-never an overwrite — repoints the build's riven ids at the copies, strips the
-query so a refresh cannot import twice, and says what it dropped. The payload
+carries nothing else. Opening one displays an editable preview with embedded rivens. Save as a new
+build creates an owned copy and resolves those references into owned rivens.
+Apply to the previously open build is available while its saved contents still match.
+Simulation and optimization reports also open detached from owned build presets. The payload
 is POSITIONAL and omits everything derivable (defaults, max ranks, the shape
 drafts a riven regenerates).
 

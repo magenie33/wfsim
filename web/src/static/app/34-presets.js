@@ -602,14 +602,20 @@ const storePresetList = (d, ps, w) => {
     || e.name === "NS_ERROR_DOM_QUOTA_REACHED" || e.code === 22 || e.code === 1014);
   recordUndo(d, weapon, ps);
   try {
-    localStorage.setItem(key, JSON.stringify(others.concat(ps)));
+    writePresetRows(key, others.concat(ps));
+    if (d === BUILDS) buildSaveFailed = false;
     syncSoon();
+    return true;
   } catch (e) {
+    presetParseCache.delete(key);
+    if (d === BUILDS) buildSaveFailed = true;
     if (!isQuota(e)) throw e;
     // FULL. Say so where the reader is rather than throwing into a console
     // nobody has open: the edit is on screen and it is not saved, and that is
     // the one thing they need to know.
     noteInline(tr("this browser's storage is full - the change is on screen but was not saved"));
+    if (d === BUILDS) renderBuildSaveStatus();
+    return false;
   }
 };
 

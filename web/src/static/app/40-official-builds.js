@@ -188,7 +188,15 @@ window.addEventListener("message", (e) => {
 });
 let wielderSync = null;
 window.addEventListener("storage", (e) => {
+  if (e.key === SYNC_KEY) { renderBuildSaveStatus(); return; }
   if (EMBED || !e.key || !e.key.startsWith("wfsim-presets-")) return;
+  if (META && e.key === presetListKey(BUILDS) && !buildPreviewActive() && !buildSaveFailed) {
+    const previous = JSON.parse(e.oldValue || "[]").find(p => p.id === activePreset);
+    const current = loadPresetList(BUILDS).find(p => p.id === activePreset);
+    if (previous && (!current || !sameState(current.state, previous.state))) {
+      syncShow({ lists: new Set([e.key]), ids: new Set([activePreset]), removed: new Set(current ? [] : [activePreset]) });
+    } else { renderBuildSaveStatus(); }
+  }
   clearTimeout(wielderSync);
   wielderSync = setTimeout(() => {
     // A PRESET WRITTEN OR DELETED ELSEWHERE: the link resolves again when read,

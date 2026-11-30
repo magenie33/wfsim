@@ -864,7 +864,7 @@ async function openComputeTask(w, key) {
   const t = computeLog().find((x) => computeKeyOf(x) === key);
   if (!t || t.weapon !== w.id || !t.record) return false;
   await agentDo("shell.preset.open", { bar: "scenario", preset: t.ruler }).catch(() => null);
-  restoreState(boardRowState(w, taskRow(t)), w.id);
+  openBuildPreview(boardRowState(w, taskRow(t)), w.id);
   return true;
 }
 

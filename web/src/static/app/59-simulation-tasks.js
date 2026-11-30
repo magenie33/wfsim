@@ -146,8 +146,7 @@ async function openSimulationReport(weapon, id) {
   if (!record) { simulationReport = { id }; renderStoredSimResult(); return; }
   simulationReport = record;
   const path = `${weaponPath(weapon.id)}/simulator?measurement=${encodeURIComponent(id)}`;
-  whileApplying(() => restoreState(record.build, weapon.id));
-  activePreset = record.preset;
+  openBuildPreview(record.build, weapon.id);
   activeScenario = record.scenario;
   sim = taskClone(record.fight);
   sim.__weapon = weapon.id;

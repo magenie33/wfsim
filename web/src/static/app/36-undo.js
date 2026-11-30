@@ -58,7 +58,8 @@ function recordUndo(d, w, next) {
 function presetDoc(d) {
   if (d === BUILDS) return {
     active: () => activePreset,
-    setActive: (n) => { activePreset = n; },
+    setActive: (n) => buildBarCfg().setActive(n),
+    blank: blankBuildState,
     apply: (st) => restoreState(st, presetWeapon()),
     rerender: renderPresetBar,
   };
@@ -113,7 +114,7 @@ function restorePresetSnapshot(s) {
       : loadPresetWhole(s.domain).filter((p) => (p.scope || "") !== scope);
     const back = others.concat(JSON.parse(s.list || "[]"));
     if (s.list === null && !others.length) localStorage.removeItem(presetListKey(s.domain));
-    else localStorage.setItem(presetListKey(s.domain), JSON.stringify(back));
+    else writePresetRows(presetListKey(s.domain), back);
     syncSoon();
     if (s.active === null) localStorage.removeItem(presetActiveKey(s.domain, s.weapon));
     else localStorage.setItem(presetActiveKey(s.domain, s.weapon), s.active);
@@ -403,7 +404,7 @@ function materialiseReferencedRivens(state) {
     if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, rewrite(x)]));
     return v;
   };
-  storePresetList(RIVENS, ps);
+  if (!storePresetList(RIVENS, ps)) throw new Error(tr("Changes not saved on this device"));
   return rewrite(out);
 }
 
@@ -495,6 +496,7 @@ function restoreState(st, weapon) {
   if (absentOf(BUILDS, activePreset).length) {
     noteInline(tr("This build's riven is not on this browser. It is kept, and the numbers here leave it out until it syncs."));
   }
+  observeBuildState();
   // A restored entry replaces any routing still pending for the old address.
   if (here && here !== w) route();
 }

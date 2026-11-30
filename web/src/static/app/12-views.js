@@ -86,7 +86,7 @@ async function route() {
   }
   // A SHARED LINK is answered before anything else on the page is drawn for
   // it, and the query is stripped afterwards so a refresh does not import the
-  // same build a second time. `?b=` only ever ADDS — see importShare.
+  // same preview a second time. The reader saves a copy explicitly.
   const shared = SHARE_ENABLED && new URLSearchParams(location.search).get(SHARE_PARAM);
   // A LINK POSTED WHILE SHARING WAS ON still has to open something. The query
   // is stripped either way, so a refresh cannot retry it; with sharing off the
@@ -105,7 +105,7 @@ async function route() {
     // already stripped, so this re-entry takes the ordinary path.
     const expected = routeGen + 1;
     await route();
-    if (routeGen === expected) await importShare(shared);
+    if (routeGen === expected) await importShare(shared, true);
     return;
   }
   // …AND A SHORT ONE, whose id boot already took off the address. The page is
@@ -119,7 +119,7 @@ async function route() {
       await drawn;
       if (routeGen !== expected) return;
       if (!code) { presetToast(tr("that share link could not be found")); return; }
-      if (await importShare(code) && sig) showShareBy(id, sig);
+      if (await importShare(code, true) && sig) showShareBy(id, sig);
     });
     return;
   }

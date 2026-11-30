@@ -57,6 +57,51 @@ await check("a genuine conflict keeps the local copy off the upload queue", () =
   const rows = JSON.parse(b.storage.getItem(list));
   assert.equal(rows.length, 2); assert.equal(rows.find((r) => r.id !== "x").cloud_sync, false);
 });
+for (const renameHere of [true, false]) {
+  await check("independent rename and build edit merge against the acknowledged version " + renameHere, () => {
+    const b = browser(), base = {id:"x", scope:"coda_hema", name:"old", state:{valence:{bonus:0.25}}};
+    const renamed = {...base, name:"renamed"}, edited = {...base, state:{valence:{bonus:0.575}}};
+    b.context.base = base; b.context.remote = renameHere ? edited : renamed;
+    b.storage.setItem(list, JSON.stringify([renameHere ? renamed : edited]));
+    b.run("syncSoon=()=>{}");
+    b.run("const st={known:{x:{sig:syncSig(base),v:1}}}; syncConflict(st,{id:'x',list:'"+list+"'},"
+      + "{id:'x',list:'"+list+"',version:2,body:remote},{lists:new Set(),ids:new Set(),removed:new Set()})");
+    const [merged, copy] = JSON.parse(b.storage.getItem(list));
+    assert.equal(copy, undefined); assert.equal(merged.name,"renamed"); assert.equal(merged.state.valence.bonus,0.575);
+    assert.equal(b.run("st.known.x.sig === syncSig(remote) && st.known.x.v === 2"),true);
+  });
+}
+await check("an edit during the pull stays local and the next round sends the newer roll", async () => {
+  const b = browser(), entry = bonus => ({id:"x",name:"01",scope:"coda_hema",state:{valence:{bonus}}});
+  b.context.base = entry(0.25);
+  b.storage.setItem(list, JSON.stringify([b.context.base]));
+  b.run("saveSyncState({account:'a',enabled:true,cursor:1,known:{x:{list:'"+list+"',v:1,sig:syncSig(base)}}})");
+  let release, pushes = [];
+  b.context.fetch = async (_, options) => {
+    const input = JSON.parse(options.body);
+    if (!input.changes && !release) return new Promise(resolve => { release = resolve; });
+    if (input.changes) pushes.push(...input.changes);
+    return new Response(JSON.stringify({ok:true,versions:{x:3},entries:[],cursor:3}));
+  };
+  const pending = b.run("syncNow()");
+  while (!release) await new Promise(resolve => setTimeout(resolve, 0));
+  b.storage.setItem(list, JSON.stringify([entry(0.575)]));
+  release(new Response(JSON.stringify({ok:true,cursor:2,entries:[{id:"x",list,body:entry(0.4),version:2}]})));
+  await pending;
+  assert.equal(JSON.parse(b.storage.getItem(list))[0].state.valence.bonus, 0.575);
+  await b.run("syncNow()");
+  assert.equal(pushes[0].body.state.valence.bonus, 0.575);
+  assert.equal(pushes[0].base, 1);
+});
+await check("an offline edit whose original was deleted survives as a separate local build", () => {
+  const b = browser(), mine = {id:"x",name:"01",scope:"coda_hema",state:{valence:{bonus:0.575}}};
+  b.storage.setItem(list, JSON.stringify([mine]));
+  b.run("syncConflict({known:{x:{v:1}}},{id:'x',list:'"+list+"'},"
+    + "{id:'x',list:'"+list+"',version:2,body:null},{lists:new Set(),ids:new Set(),removed:new Set()})");
+  const rows = JSON.parse(b.storage.getItem(list));
+  assert.equal(rows.length, 1); assert.notEqual(rows[0].id, mine.id);
+  assert.equal(rows[0].cloud_sync, false); assert.deepEqual(rows[0].state, mine.state);
+});
 await check("a malformed pull cannot overwrite any local entry", () => {
   const b = browser();
   b.storage.setItem(list, JSON.stringify([{ id: "x", name: "01", state: { a: 1 } }]));

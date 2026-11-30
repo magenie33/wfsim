@@ -709,33 +709,15 @@ function wfLockDefault() {
 }
 function wfApply(st) {
   wf = wfNormalize(st, wf.frame);
-  dropSave("warframes");
   renderWarframe();
   scheduleEquipmentPublish("warframe", wfPayload());
 }
 
 /// A BUILD IS BORN ON THE FIRST EDIT, as a weapon build is (`markPresetDirty`).
 function wfMarkDirty() {
-  if (presetApplying) return;
-  deferSave("warframes", () => {
-    if (presetApplying || !wf) return;
-    const cfg = wfBarCfg();
-    const ps = cfg.load();
-    const at = ps.findIndex((p) => presetId(p) === wfActive);
-    if (at < 0) {
-      if (sameState(wf, wfBlank(wf.frame))) return;
-      const e = presetEntry(newPresetName(ps, WF_BUILDS), cfg.snapshot());
-      ps.push(e);
-      cfg.store(ps);
-      cfg.setActive(e.id);
-      renderWfPresetBar();
-      return;
-    }
-    if (sameState(ps[at].state, wf)) return;
-    if (deleteIfBlank(cfg, ps[at].state)) return;
-    ps[at] = { ...ps[at], savedAt: Date.now(), state: cfg.snapshot() };
-    cfg.store(ps);
-  }, 400);
+  if (presetApplying || !wf) return;
+  const cfg = wfBarCfg();
+  savePresetEdit(cfg, cfg.snapshot());
 }
 
 function wfChanged() {

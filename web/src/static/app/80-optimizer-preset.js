@@ -224,33 +224,8 @@ function updateOptEstimate() {
   $("run-opt").disabled = !!optimizationTaskForPage() || !!blocked;
   lockBuiltinSearch();
   scheduleOptCompatibility();
-  // Every search mutation funnels through here — AUTO-SAVE into the active
-  // preset (debounced), same contract as the build bar.
-  optSaveTimer = deferSave("search", () => {
-    if (presetApplying || optimizationReport) return;
-    const ps = loadOptPresets();
-    // A SEARCH IS BORN ON THE FIRST EDIT, like a build (`markPresetDirty`).
-    // This funnel also runs on every render, so the evidence of an edit is the
-    // STATE: a search that is still `blankOpt()` is a search nobody has made.
-    if (!activeOptPreset) {
-      if (sameState(snapshotOpt(), blankOpt())) return;
-      const e = presetEntry(newPresetName(ps, OPT_DOMAIN), snapshotOpt());
-      ps.push(e);
-      storeOptPresets(ps);
-      activeOptPreset = e.id;
-      localStorage.setItem(presetActiveKey(OPT_DOMAIN), e.id);
-      renderOptPresetBars();
-      return;
-    }
-    const at = ps.findIndex((p) => presetId(p) === activeOptPreset);
-    if (at < 0) return;
-    if (deleteIfBlank(optBarCfg(), ps[at].state)) return;
-    ps[at] = { ...ps[at], savedAt: Date.now(), state: snapshotOpt() };
-    storeOptPresets(ps);
-    renderOptPresetBars();
-  }, 400);
+  if (!presetApplying && !optimizationReport && !builtinSearchActive()) savePresetEdit(optBarCfg(), snapshotOpt());
 }
-let optSaveTimer = null;
 
 // The existing controls and agent door read only the current editor's task.
 let optJobId = null, optLastStatus = null;

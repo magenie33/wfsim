@@ -32,7 +32,7 @@ function cloudMark(domain, p) {
   if (syncStatus.state === "not_included" || syncStatus.state === "other") return "";
   const on = isCloudSynced(p);
   return `<button class="pop pcloud ${on ? "on" : ""}" data-cloud="${escHtml(p.id)}" aria-pressed="${on}" title="${escHtml(tr(on
-    ? "synced to your account - click to keep it on this browser only"
+    ? "account sync enabled - click to keep it on this browser only"
     : "on this browser only - click to sync it to your account"))}">${CLOUD_SVG}</button>`;
 }
 
@@ -106,6 +106,7 @@ const pickPreset = (cfg, key) => {
 const newPreset = (cfg) => {
   flushPresetSaves();
   const ps = cfg.load();
+  const previous = { id: cfg.active(), state: cfg.snapshot() };
   const e = presetEntry(newPresetName(ps, cfg.domain), null);
   cfg.setActive(e.id);
   notePresetUse(cfg.domain, e.id);
@@ -114,7 +115,12 @@ const newPreset = (cfg) => {
   if (cfg.pristine) cfg.pristine();
   e.state = cfg.snapshot();
   ps.push(e);
-  cfg.store(ps);
+  if (cfg.store(ps) === false) {
+    cfg.setActive(previous.id);
+    whileApplying(() => cfg.apply(previous.state));
+    cfg.rerender();
+    return null;
+  }
   cfg.rerender();
   return e.id;
 };
@@ -125,13 +131,13 @@ const newPreset = (cfg) => {
 /// "+ new" stays until it has been worked on. `cfg.isBlank(state)` says whether
 /// a state is the blank; a collection without it keeps what it has. True when it
 /// deleted, so the caller writes nothing.
-function deleteIfBlank(cfg, stored) {
-  if (!cfg.isBlank || !cfg.isBlank(cfg.snapshot()) || cfg.isBlank(stored)) return false;
+function deleteIfBlank(cfg, stored, state = cfg.snapshot()) {
+  if (!cfg.isBlank || !cfg.isBlank(state) || cfg.isBlank(stored)) return false;
   const ps = cfg.load();
   const at = ps.findIndex((p) => presetId(p) === cfg.active());
   if (at < 0) return false;
   ps.splice(at, 1);
-  cfg.store(ps);
+  if (cfg.store(ps) === false) return true;
   cfg.setActive("");
   cfg.rerender();
   return true;
@@ -146,7 +152,7 @@ const copyActivePreset = (cfg) => {
   const state = cfg.copyState ? cfg.copyState(cfg.snapshot()) : cfg.snapshot();
   const e = presetEntry(newPresetName(ps, cfg.domain), state);
   ps.push(e);
-  cfg.store(ps);
+  if (cfg.store(ps) === false) return null;
   cfg.setActive(e.id);
   notePresetUse(cfg.domain, e.id);
   if (cfg.copyState) whileApplying(() => cfg.apply(e.state));
@@ -209,7 +215,7 @@ function renderPresetBarIn(bar, cfg) {
     });
   };
   const switcher = ddButton(`dd-preset-${cfg.domain}`, {
-    value: current ? presetId(current) : "", placeholder:tr("Default"), search:true, disabled:!entries.length, limit:8,
+    value: current ? presetId(current) : "", placeholder:tr(cfg.domain === BUILDS && buildPreviewActive() ? "Build preview" : "Default"), search:true, disabled:!entries.length, limit:8,
     title:tr("Search presets"), get items() { return items(); },
     onPick:id => pickPreset(cfg, id),
     footer:{label:tr("Manage presets") + ` · ${ps.length}`, onClick:() => openPresetLibrary(cfg, bar)},
@@ -311,7 +317,7 @@ function renderPresetBarIn(bar, cfg) {
 function deleteOwnedPreset(cfg, id) {
   flushPresetSaves();
   const ps = cfg.load().filter(p => presetId(p) !== id);
-  cfg.store(ps);
+  if (cfg.store(ps) === false) return;
   if (id === cfg.active()) {
     const next = ps[0] || (cfg.fallback ? cfg.fallback() : null);
     cfg.setActive(next ? presetId(next) : "");
@@ -319,7 +325,6 @@ function deleteOwnedPreset(cfg, id) {
     if (!ps.length && cfg.pristine) cfg.pristine();
   }
   cfg.rerender();
-  dropSave("builds"); dropSave("search");
 }
 
 // An EMPTY build for "+ new": the CURRENT weapon (the page is a weapon

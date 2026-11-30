@@ -607,10 +607,116 @@ function renderBuildFinder() {
   libraryAfterRender(w, all, list, ties, listHtml);
 }
 
+function renderBuildSaveStatus() {
+  const el = $("build-save-status");
+  if (!el) return;
+  const p = loadPresetList(BUILDS).find(p => p.id === activePreset);
+  el.hidden = !!startEdit || (!p && !buildSaveFailed);
+  if (el.hidden) return;
+  const account = accountState.account?.id;
+  const sync = account && p && isCloudSynced(p) ? syncState() : null;
+  const enabled = sync && sync.account === account && sync.enabled !== false;
+  const known = enabled && sync.known[p.id];
+  let status = "Saved on this device";
+  if (buildSaveFailed) status = "Changes not saved on this device";
+  else if (enabled) {
+    if (known && !known.off && known.sig === syncSig(p)) status = "Synced";
+    else status = syncStatus.state === "error" || syncStatus.unsynced?.some(item => item.id === p.id)
+      ? "Saved on this device · sync needs attention" : "Saved on this device · waiting to sync";
+  }
+  el.textContent = tr(status);
+}
+
+function buildHistoryPanel() {
+  const box = $("build-version-history");
+  const weapon = presetWeapon(), id = activePreset;
+  if (!weapon || officialBuildActive() || buildPreviewActive() || startEdit) { box.hidden = true; return; }
+  const previous = box.dataset.entry === id ? box.querySelector("input")?.value || "" : "";
+  const selected = box.dataset.entry === id ? box.querySelector("select")?.value : null;
+  const rows = (!box.open && id ? [] : buildRevisions(weapon)).filter(v => !id || v.entry.id === id);
+  const key = JSON.stringify([id, weapon, box.open, rows.length, rows[0]?.id]);
+  if (!box.hidden && box.dataset.version === key) return;
+  box.dataset.version = key;
+  box.dataset.entry = id || "";
+  box.replaceChildren();
+  box.hidden = !id && !rows.length;
+  if (box.hidden) return;
+  const summary = document.createElement("summary");
+  summary.textContent = tr("Version history on this device");
+  box.append(summary);
+  if (!box.open) return;
+  if (id) {
+    const name = document.createElement("input"), save = document.createElement("button");
+    name.value = previous; name.placeholder = tr("Version name"); name.setAttribute("aria-label", name.placeholder); name.maxLength = 80;
+    save.className = "ghost-btn small"; save.textContent = tr("Name this version");
+    save.onclick = () => {
+      const entry = loadPresetList(BUILDS, weapon).find(p => p.id === id);
+      if (!entry || !name.value.trim()) { name.focus(); return; }
+      try { rememberBuildVersion(entry, name.value.trim()); name.value = ""; buildHistoryPanel(); }
+      catch (_) { noteInline(tr("Version history could not be saved.")); }
+    };
+    box.append(name, save);
+  }
+  if (!rows.length) return;
+  const select = document.createElement("select"), card = document.createElement("div");
+  select.setAttribute("aria-label", tr("Version history on this device"));
+  for (const v of rows) select.add(new Option([v.label || v.entry.name, new Date(v.at).toLocaleString()].join(" · "), v.id));
+  if (rows.some(v => v.id === selected)) select.value = selected;
+  const version = () => rows[select.selectedIndex].entry;
+  select.onchange = () => { card.innerHTML = cardOfState(version().state, weaponInfo(weapon)); };
+  box.append(select, card); select.onchange();
+  const copy = document.createElement("button"); copy.textContent = tr("Save as a new build");
+  copy.onclick = () => saveBuildCopy(version().state, weapon);
+  copy.className = "ghost-btn small"; box.append(copy);
+  if (id) {
+    const restore = document.createElement("button"); restore.textContent = tr("Restore");
+    restore.onclick = () => {
+      const ps = loadPresetList(BUILDS, weapon), i = ps.findIndex(p => p.id === id);
+      if (i < 0) return;
+      ps[i] = { ...ps[i], state: version().state, savedAt: Date.now() };
+      if (!storePresetList(BUILDS, ps, weapon)) return;
+      whileApplying(() => restoreState(ps[i].state, weapon)); renderPresetBar();
+    };
+    restore.className = "ghost-btn small"; box.append(restore);
+  }
+}
+
+function saveBuildCopy(state, weapon) {
+  const ps = loadPresetList(BUILDS, weapon);
+  const entry = presetEntry(newPresetName(ps, BUILDS), materialiseReferencedRivens(state));
+  if (!storePresetList(BUILDS, [...ps, entry], weapon)) return;
+  buildBarCfg().setActive(entry.id);
+  whileApplying(() => restoreState(entry.state, weapon));
+  renderPresetBar();
+}
+
 function renderPresetBar() {
   renderBuildFinder();
   renderPresetBarIn($("preset-bar-builder-builds"), buildBarCfg());
   renderShareBy();
+  renderBuildSaveStatus();
+  const history = $("build-version-history");
+  history.ontoggle = buildHistoryPanel;
+  buildHistoryPanel();
+  const save = $("build-save-preview");
+  save.hidden = !!startEdit || !buildPreviewActive();
+  save.onclick = () => saveBuildCopy(snapshotState(), presetWeapon());
+  const apply = $("build-apply-preview"), dest = previewDestination;
+  const entry = !save.hidden && dest?.weapon === presetWeapon() && loadPresetList(BUILDS).find(p => p.id === dest.id);
+  apply.hidden = !entry || syncSig(entry) !== dest.signature;
+  if (!apply.hidden) {
+    apply.textContent = tr("Apply to {name}").replace("{name}", entry.name);
+    apply.onclick = () => {
+      const ps = loadPresetList(BUILDS, dest.weapon), i = ps.findIndex(p => p.id === dest.id);
+      if (!buildPreviewActive() || i < 0 || syncSig(ps[i]) !== dest.signature) { renderPresetBar(); return; }
+      const state = materialiseReferencedRivens(snapshotState());
+      ps[i] = { ...ps[i], state, savedAt: Date.now() };
+      if (!storePresetList(BUILDS, ps, dest.weapon)) return;
+      buildBarCfg().setActive(dest.id);
+      whileApplying(() => restoreState(state, dest.weapon));
+      renderPresetBar();
+    };
+  }
 }
 
 // A scenario is the `sim` object, BUFF CONFIG INCLUDED.

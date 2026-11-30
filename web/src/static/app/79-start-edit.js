@@ -183,6 +183,8 @@ function renderStartEditBanner() {
   if (!box) return;
   const bar = $("preset-bar-builder-builds");
   if (bar) bar.hidden = !!startEdit;
+  renderBuildSaveStatus();
+  buildHistoryPanel();
   if (!startEdit) { box.hidden = true; box.innerHTML = ""; return; }
   box.hidden = false;
   box.innerHTML = `<div class="bh"><span class="n">★</span><h2>${startEdit.idx === -1 ? escHtml(tr("Final requirements")) : `${escHtml(tr("Editing start"))} ${startEdit.idx + 1}`}</h2>`

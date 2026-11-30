@@ -139,4 +139,55 @@ check("...and what is left is a bare weapon, not a broken page",
   r.deleted.bareWeapon === true && r.deleted.stillDrawn === 8,
   `bare=${r.deleted.bareWeapon} slots=${r.deleted.stillDrawn}`);
 
+await app.load("/weapons/Coda_Hema/builder", 2500);
+const history = await evaluate(`(() => {
+  const cfg = buildBarCfg(), id = newPreset(cfg);
+  setValence({bonus:0.25});
+  const box = $("build-version-history");
+  box.open = true; buildHistoryPanel();
+  box.querySelector("input").value = "before fusion"; box.querySelector("button").click();
+  setValence({bonus:0.575});
+  const list = presetListKey(BUILDS);
+  syncShow({ lists:new Set([list]), ids:new Set(["different-build"]), removed:new Set() });
+  const persisted = loadPresetList(BUILDS).find(p => p.id === id)?.state.valence.bonus;
+  const current = valence.bonus;
+  buildHistoryPanel();
+  const select = box.querySelector("select");
+  select.selectedIndex = [...select.options].findIndex(o => o.textContent.includes("before fusion"));
+  select.onchange();
+  [...box.querySelectorAll("button")].find(b => b.textContent === tr("Save as a new build")).click();
+  const copy = activePreset;
+  const preserved = loadPresetList(BUILDS).find(p => p.id === id)?.state.valence.bonus;
+  return {persisted, current, preserved, separate:copy !== id, copied:valence.bonus,
+    status:$("build-save-status").textContent === tr("Saved on this device")};
+})()`);
+check("an unrelated sync inside the same turn preserves the equipped roll on disk and on screen",
+  history.current === 0.575 && history.persisted === 0.575, JSON.stringify(history));
+check("saving a named version as a new build retains the current version and its identity",
+  history.separate && history.preserved === 0.575 && history.copied === 0.25 && history.status, JSON.stringify(history));
+
+const safety = await evaluate(`(() => {
+  const weapon = presetWeapon(), id = activePreset;
+  const amount = () => loadPresetList(BUILDS).find(p => p.id === id)?.state.valence.bonus;
+  const original = amount(), state = snapshotState();
+  state.valence = {...state.valence, bonus:0.44};
+  openBuildPreview(state, weapon);
+  const previewKept = amount() === original && buildPreviewActive();
+  $("build-apply-preview").click();
+  const applied = activePreset === id && amount() === 0.44;
+  const nativeSet = Storage.prototype.setItem;
+  try {
+    Storage.prototype.setItem = function(key, value) {
+      if (key === presetListKey(BUILDS)) throw new DOMException("Fixture full", "QuotaExceededError");
+      return nativeSet.call(this, key, value);
+    };
+    setValence({bonus:0.47});
+  } finally { Storage.prototype.setItem = nativeSet; }
+  const failed = amount() === 0.44 && $("build-save-status").textContent === tr("Changes not saved on this device");
+  markPresetDirty();
+  return {previewKept, applied, failed, retried:amount() === 0.47};
+})()`);
+check("a preview preserves the active build until explicit apply", safety.previewKept && safety.applied, JSON.stringify(safety));
+check("a refused local write stays visibly unsaved and can be retried", safety.failed && safety.retried, JSON.stringify(safety));
+
 await app.finish("nothing is owned until it is made");
