@@ -284,7 +284,7 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
         }
     };
     let shot_qtotal = l.qvec.total();
-    let shot_shares = TypeShares::of(&l.qvec);
+    let shot_shares = TypeShares::of_total(&l.qvec, shot_qtotal);
     let mut direct_proc_draw = crate::rules::status::SceneProcDraw::new(&l.qvec);
     let mut pellet_aims = Vec::new();
     let melee_3d = if let Some(scene) = me.params.scene_3d.as_ref().filter(|_| l.spatial.is_none() && !l.radial_only) {
@@ -688,12 +688,13 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
                 let damage = additional_projectile_damage(additional, l);
                 let modded_base = additional.dot_modified_base.unwrap_or_else(|| damage.total());
                 let qvec = damage.quantized_against(modded_base);
+                let qtotal = qvec.total();
                 let mut extra_proc_draw = crate::rules::status::SceneProcDraw::new(&qvec);
                 let extra = Strike {
                     active: additional,
                     qvec: &qvec,
-                    shot_qtotal: qvec.total(),
-                    shot_shares: TypeShares::of(&qvec),
+                    shot_qtotal: qtotal,
+                    shot_shares: TypeShares::of_total(&qvec, qtotal),
                     direct_pre_snap: damage,
                     modded_base,
                     co_base: additional.co_base,
@@ -892,12 +893,21 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
     }
     // NO FORMATION, NOTHING TO REACH — see [`spread_beyond_the_target`].
     if g.bodies.len() > 1 && l.spatial.is_none() {
-        let mut snap = [(0u32, 0.0f64); 64];
-        let snap_n = g.bodies.len().min(64);
-        for (bi, slot) in snap.iter_mut().enumerate().take(snap_n).skip(1) {
-            let st = &g.bodies[bi].state;
-            *slot = (st.generation, st.health + st.shield + st.overguard);
-        }
+        // Only a swing reads the final body count. A delayed radial leaves
+        // its mask in place for the next landing.
+        let mut storage;
+        let snapshot: &[(u32, f64)] = if l.swing.is_some() || l.radial_only {
+            storage = [(0, 0.0); 64];
+            let n = g.bodies.len().min(storage.len());
+            let slots = &mut storage[..n];
+            for (slot, body) in slots.iter_mut().zip(g.bodies.iter()).skip(1) {
+                let st = &body.state;
+                *slot = (st.generation, st.health + st.shield + st.overguard);
+            }
+            slots
+        } else {
+            &[]
+        };
         let layout = if l.base_form && active.beam != me.params.beam { None } else { me.fixed.chain_layout.as_ref() };
         spread_beyond_the_target(
             me.seat,
@@ -922,7 +932,7 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
             target_ramp_ctx,
             &mut me.target_ramps,
         );
-        for (bi, &(gen0, pool0)) in snap.iter().enumerate().take(snap_n).skip(1) {
+        for (bi, &(gen0, pool0)) in snapshot.iter().enumerate().skip(1) {
             let st = &g.bodies[bi].state;
             if st.generation != gen0 || (st.health + st.shield + st.overguard - pool0).abs() > 1e-12 {
                 me.bespoke.shot_hit_bodies_mask |= 1u64 << bi;

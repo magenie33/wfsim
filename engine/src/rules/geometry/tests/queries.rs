@@ -2,6 +2,26 @@
 use crate::rules::geometry::{eye::eye_aim, glaive};
 
 #[test]
+fn forward_entries_and_exits_include_tangents_and_the_origin() {
+    use crate::rules::geometry::{Shape, Vec3};
+    let capsule = Shape::Capsule { radius: 1., height: 2. };
+    let sphere = Shape::Sphere { radius: 1. };
+    for (shape, origin, direction, expected) in [
+        (capsule, [-2., 0., 0.], [1., 0., 0.], Some((1., 3.))),
+        (capsule, [0., 4., 0.], [0., -2., 0.], Some((1., 3.))),
+        (capsule, [0., -4., 0.], [0., -2., 0.], None),
+        (capsule, [0., 1., 0.], [0., 1., 0.], Some((0., 1.))),
+        (capsule, [-2., 2., 0.], [1., 0., 0.], Some((2., 2.))),
+        (sphere, [-2., -0., 0.], [1., 0., 0.], Some((1., 3.))),
+        (sphere, [-2., 1., 0.], [1., 0., 0.], Some((2., 2.))),
+        (sphere, [0., 0., 0.], [0., 0., 0.], None),
+    ] {
+        assert_eq!(shape.interval(Vec3(origin), Vec3(direction)), expected);
+        assert_eq!(shape.intersect(Vec3(origin), Vec3(direction)), expected.map(|v| v.0));
+    }
+}
+
+#[test]
 fn eye_projection_keeps_fire_origin_and_aim_basis_separate() {
     let eye = eye_aim(
         [0., 1.8, -3.],

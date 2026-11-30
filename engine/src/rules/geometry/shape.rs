@@ -75,24 +75,7 @@ impl Shape {
         if let Self::Box { half_extents } = self {
             return Self::box_interval(half_extents, origin, direction);
         }
-        let enter = self.intersect(origin, direction)?;
-        let (radius, half) = self.radius_and_half_height();
-        let [x, y, z] = origin.0;
-        let [dx, dy, dz] = direction.0;
-        let mut exit = enter;
-        if half > 0.0 {
-            for t in roots(dx * dx + dz * dz, 2.0 * (x * dx + z * dz), x * x + z * z - radius * radius).into_iter().flatten() {
-                if t >= enter && (y + dy * t).abs() <= half { exit = exit.max(t); }
-            }
-        }
-        for cap in [-half, half] {
-            let p = Vec3([x, y - cap, z]);
-            for t in roots(direction.dot(direction), 2.0 * p.dot(direction), p.dot(p) - radius * radius).into_iter().flatten() {
-                let py = y + dy * t;
-                if t >= enter && (half == 0.0 || (cap < 0.0 && py <= -half) || (cap >= 0.0 && py >= half)) { exit = exit.max(t); }
-            }
-        }
-        Some((enter, exit))
+        self.round_interval::<true>(origin, direction)
     }
 
     /// Analytic reference for the native sphere/capsule/box query (EGEO-01 / E3D-ROSTER-01).
@@ -101,43 +84,61 @@ impl Shape {
         if let Self::Box { half_extents } = self {
             return Self::box_interval(half_extents, origin, direction).map(|(enter, _)| enter);
         }
+        self.round_interval::<false>(origin, direction).map(|(enter, _)| enter)
+    }
+
+    fn round_interval<const EXIT: bool>(self, origin: Vec3, direction: Vec3) -> Option<(f64, f64)> {
         let (radius, half) = self.radius_and_half_height();
+        let direction_sq = direction.dot(direction);
         if radius < 0.0
             || half < 0.0
             || !radius.is_finite()
             || !half.is_finite()
             || !origin.0.iter().chain(&direction.0).all(|v| v.is_finite())
-            || direction.dot(direction) == 0.0
+            || direction_sq == 0.0
         {
             return None;
         }
         let [x, y, z] = origin.0;
         let [dx, dy, dz] = direction.0;
         let closest = Vec3([x, y - y.clamp(-half, half), z]);
-        if closest.dot(closest) <= radius * radius {
-            return Some(0.0);
+        let radius_sq = radius * radius;
+        let inside = closest.dot(closest) <= radius_sq;
+        if inside && !EXIT {
+            return Some((0.0, 0.0));
         }
         let mut best = f64::INFINITY;
-        if half > 0.0 {
+        let mut exit = if inside { 0.0 } else { f64::NEG_INFINITY };
+        // The local Y coordinate is monotone for every forward root.
+        if half > 0.0 && !(y > half && dy >= 0.0 || y < -half && dy <= 0.0) {
             for t in roots(
                 dx * dx + dz * dz,
                 2.0 * (x * dx + z * dz),
-                x * x + z * z - radius * radius,
+                x * x + z * z - radius_sq,
             )
             .into_iter()
             .flatten()
             {
                 if t >= 0.0 && (y + dy * t).abs() <= half {
                     best = best.min(t);
+                    if EXIT {
+                        exit = exit.max(t);
+                    }
                 }
             }
         }
-        for cap in [-half, half] {
+        // A sphere has one centre. Preserve both signed-zero centres when y itself is zero.
+        let caps = [-half, half];
+        let cap_count = if half == 0.0 && y != 0.0 { 1 } else { 2 };
+        for &cap in &caps[..cap_count] {
+            if half > 0.0 && (cap < 0.0 && y > -half && dy >= 0.0 || cap > 0.0 && y < half && dy <= 0.0) {
+                continue;
+            }
             let shifted = Vec3([x, y - cap, z]);
             for t in roots(
-                direction.dot(direction),
+                direction_sq,
                 2.0 * shifted.dot(direction),
-                shifted.dot(shifted) - radius * radius,
+                shifted.dot(shifted) - radius_sq,
             )
             .into_iter()
             .flatten()
@@ -147,9 +148,16 @@ impl Shape {
                     && (half == 0.0 || (cap < 0.0 && py <= -half) || (cap >= 0.0 && py >= half))
                 {
                     best = best.min(t);
+                    if EXIT {
+                        exit = exit.max(t);
+                    }
                 }
             }
         }
-        best.is_finite().then_some(best)
+        if inside {
+            Some((0.0, exit))
+        } else {
+            best.is_finite().then_some((best, exit))
+        }
     }
 }
