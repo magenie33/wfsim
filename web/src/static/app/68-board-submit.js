@@ -1036,6 +1036,7 @@ const buffDenied = (b) =>
   !!b.trigger && (sim.buff_triggers_off || []).includes(b.trigger);
 
 async function runSim() {
+  markPresetDirty();
   const btn = $("run-sim");
   const activeBuild = buildNamed(activePreset), scenario = scenarioNamed(activeScenario);
   const reference = activeBuild?.builtin ? activeBuild.board : null;

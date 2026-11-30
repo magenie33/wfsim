@@ -238,10 +238,15 @@ USER_TASK_TYPES.set("optimization", {
   async recover(task) { return await userTasks.store.value(`artifact:${task.attempt}`) ? task.attempt : null; },
   resultLink(task) { return `${weaponPath(task.request.weapon)}/optimizer?task-result=${encodeURIComponent(task.result_ref)}`; },
 });
+function editorOptimizationRequest() {
+  return taskClone(nameableOptimizeBody(optimizeBody()));
+}
 function optimizationTaskForPage() {
   if (!userTasks || !META || !$('weapon')?.value || optimizationReport) return null;
-  const key = optimizationKey(nameableOptimizeBody(optimizeBody()));
-  return userTasks.view().find((task) => task.kind === "optimization" && userTaskActive(task) && taskSources(task).some(source => source.origin.input_key === computationCanon(computationInput("optimize_report", nameableOptimizeBody(optimizeBody()))) || optimizationKey(task.request) === key)) || null;
+  const request = editorOptimizationRequest(), key = optimizationKey(request);
+  const inputKey = computationCanon(computationInput("optimize_report", request));
+  return userTasks.view().find(task => task.kind === "optimization" && userTaskActive(task)
+    && (optimizationKey(task.request) === key || taskSources(task).some(source => source.origin.input_key === inputKey))) || null;
 }
 let optimizationShown = null;
 function renderOptimizationTask(redraw = false) {
@@ -260,9 +265,10 @@ function renderOptimizationTask(redraw = false) {
     optimizationShown = null;
     button.textContent = tr("Run Optimizer"); updateOptEstimate();
     if (ended?.state === "succeeded" && redraw) {
-      const weapon = $("weapon").value, key = optimizationKey(nameableOptimizeBody(optimizeBody()));
+      const weapon = $("weapon").value, request = editorOptimizationRequest(), key = optimizationKey(request);
+      const inputKey = computationCanon(computationInput("optimize_report", request));
       userTasks.store.value(`artifact:${ended.result_ref}`).then((record) => {
-        if (record && (optimizationKey(record.request) === key || taskSources(ended).some(source => source.origin.input_key === computationCanon(computationInput("optimize_report", nameableOptimizeBody(optimizeBody()))))) && optimizationKey(nameableOptimizeBody(optimizeBody())) === key && $("weapon").value === weapon && !optimizationTaskForPage()) renderOptimizationRecord(record);
+        if (record && (optimizationKey(record.request) === key || taskSources(ended).some(source => source.origin.input_key === inputKey)) && optimizationKey(editorOptimizationRequest()) === key && $("weapon").value === weapon && !optimizationTaskForPage()) renderOptimizationRecord(record);
       }).catch(userTaskFailed);
     } else if (ended) box.innerHTML = `<div class="placeholder">${escHtml(tr(ended.error || userTaskLabel(ended.state)))}</div>`;
   }

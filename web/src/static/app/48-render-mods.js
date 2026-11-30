@@ -173,7 +173,7 @@ function tennoPayload() {
 function seatPayload(st) {
   // The page resolves the linked holder and custom equipment around the
   // shared seat axes. An absent holder uses the Prototype or the weapon's frame.
-  return { ...headlessSeat(META, st, wielderPayloadOf(st.wielder || { frame: PROTOTYPE_ID, preset: "" })),
+  return { ...headlessSeat(META, st, wielderPayloadOf(defaultWielder(st.weapon, st.wielder))),
     rivens: rivenPayload(st, st.weapon) };
 }
 

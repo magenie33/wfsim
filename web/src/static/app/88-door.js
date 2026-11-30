@@ -324,6 +324,8 @@ function agentSearchResults(limit) {
 /// so a feature added to the page without a door row is loud rather than a
 /// thing Nona silently cannot do. `todo` only shrinks: it is the door's backlog.
 const AGENT_EXEMPT = [
+  { sel: "#riven-filter", kind: "view", why: "filters the visible saved cards" },
+  { sel: "#riven-batch", kind: "reader", why: "the reader manages selection, deletion and cloud sync for their saved cards" },
   { sel: "#auth-page", kind: "reader", why: "account access and ownership are the reader's; public contribution controls only change the view" },
   { sel: "[data-computation-weapon],[data-computation-retry],[data-profile-page],.profile-weapon-window", kind: "view", why: "searches, filters, refreshes or paginates public contribution records" },
   { sel: "#sim-board-review-auto", kind: "pref", why: "whether matching runs request independent board reviews, for this browser" },

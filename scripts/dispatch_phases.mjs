@@ -31,14 +31,27 @@ async function main([command, engine]) {
   const sql = postgres(process.env.PG_URL, { max: 1, connection: { statement_timeout: 10000, lock_timeout: 1500 } });
   try {
     if (command === "build") {
-      let page = 250;
+      let page = 250, fastPages = 0, retriesAtOne = 0;
       for (;;) {
+        const started = Date.now();
         try {
           const [result] = await sql`SELECT factory_build_phase_page(${page}::integer) AS ready`;
           if (result.ready) break;
+          retriesAtOne = 0;
+          const elapsed = Date.now() - started;
+          fastPages = elapsed < 250 ? fastPages + 1 : 0;
+          if (fastPages >= 16) {
+            page = Math.min(1000, page * 2);
+            fastPages = 0;
+          } else if (elapsed > 1500) {
+            page = Math.max(1, Math.floor(page / 2));
+          }
         } catch (error) {
-          if (!["40P01","40001","55P03","57014"].includes(error.code) || page === 1) throw error;
+          if (!["40P01","40001","55P03","57014"].includes(error.code)) throw error;
+          if (page === 1 && ++retriesAtOne > 3) throw error;
           page = Math.max(1, Math.floor(page / 2));
+          fastPages = 0;
+          await delay(250);
         }
         await delay(20);
       }

@@ -649,7 +649,7 @@ try {
       const [generation, index, score] = JSON.parse(call.reply.receipt);
       assert.equal(generation, call.generation);
       assert.equal(index, call.index);
-      assert(Array.isArray(score.Measured) && score.Measured.length === 7, "legal finalists must actually be measured");
+      assert(Array.isArray(score.Measured) && score.Measured.length === 8 && Number.isFinite(score.Measured[7]), "legal finalists must actually be measured");
     }
     assert.deepEqual(verify.map(call => JSON.stringify(JSON.parse(call.replay))).sort(), replays.slice().sort());
     assert.equal(finish.length, 1, "the actual leader must execute finish_finals exactly once");
