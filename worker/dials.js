@@ -31,6 +31,8 @@ export const DIALS = {
   compute_cap: { default: 400, min: 0, max: 1_000_000, unit: "computers",
     says: "past this many asking, one that answered nothing lately waits; 0 is no cap" },
   // PROTOCOL 8 (worker/sync.js, docs/CLIENTS.md §"The cycle, protocol 8").
+  spare_pick_slots: { default: 0, min: 0, max: 32, unit: "transactions",
+    says: "concurrent protocol 8 spare pack picks; 0 leaves them unlimited" },
   pack8_ms: { default: 600_000, min: 60_000, max: 3_600_000, unit: "ms",
     says: "how much of a computer's time one protocol 8 pack is, while work is plentiful" },
   pack8_max: { default: 500, min: 1, max: 1_000, unit: "rows",

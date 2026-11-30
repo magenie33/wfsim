@@ -897,7 +897,7 @@ async function serve(request, env, ctx) {
     if (path === "/api/board/family") return familyRoute(request, env);
     if (path === "/api/board/review") return boardRequestedReview(request, env, ctx);
     if (["/api/board/review/status", "/api/board/calibrate", "/api/board/retire"].includes(path)) return boardReviewsRoute(request, env, path, ctx);
-    if (path === "/api/board/sync") return noteFactoryCall(request, env, path, () => syncRoute(request, env));
+    if (path === "/api/board/sync") return noteFactoryCall(request, env, path, onReply => syncRoute(request, env, { onReply }));
     if (path === "/api/board/ask" || path === "/api/board/adopt") return boardTasksRoute(request, env, path);
     if (path.startsWith("/api/board/orders/")) return boardOrdersRoute(request, env, path);
     if (path === "/api/board/inventory") return boardInventoryRoute(request, env);

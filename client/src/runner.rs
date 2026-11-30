@@ -73,6 +73,7 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
     let mut next_engine = Instant::now();
     let mut next_signal = Instant::now();
     let mut next_sync = Instant::now();
+    let mut next_spare = next_sync;
     let mut next_retry = Instant::now();
     let mut next_report = Instant::now();
     let mut next_renew = Instant::now() + Duration::from_secs(60);
@@ -410,6 +411,7 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
                     && now >= result_gate
                     && (draining || now >= next_flush);
                 let spare_wanted = protocol == 8
+                    && now >= next_spare
                     && !active.as_ref().is_some_and(|j| j.search)
                     && !queue.iter().any(|(_, t)| t["kind"].is_string())
                     && held_leases(&queue, active.as_ref().map(|j| j.lease.as_str())) < pack_slots;
@@ -584,6 +586,10 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
                                     )
                                     .max(1000),
                                 );
+                            if response["spare_deferred"] == true {
+                                next_spare = next_sync;
+                                next_sync = Instant::now();
+                            }
                             let lost = lost_rows(&response);
                             clash = if lost >= 3 { clash + 1 } else { 0 };
                             if clash >= 3

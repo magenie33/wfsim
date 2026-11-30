@@ -449,7 +449,7 @@ const SYNC_FALLBACK_MS = 120_000, SIGNAL_STALE_MS = 90_000;
 const SYNC_BACKOFF_MS = 5_000, SYNC_BACKOFF_MAX_MS = 600_000;
 /// A result kept longer than this, or another id's or engine's, is dropped.
 const RESULT_KEEP_MS = 24 * 3_600_000, PENDING_KEEP_MS = 3 * 24 * 3_600_000, BEACON_BYTES = 60_000;
-let syncNotBefore = 0, syncFailures = 0, lastSyncAt = 0, syncInFlight = null, bootSyncAt = 0;
+let spareNotBefore = 0, syncNotBefore = 0, syncFailures = 0, lastSyncAt = 0, syncInFlight = null, bootSyncAt = 0;
 let packQueue = [], refusedPending = [], lostRows = new Set(), syncWork = null;
 const jittered = (ms) => ms * (0.75 + Math.random() * 0.5);
 
@@ -574,7 +574,10 @@ async function boardSync(id, { want = null } = {}) {
     }
     if (r.fallback === 7) { boardProtocol = 7; return r; }
     syncFailures = 0;
-    if (Number.isFinite(r.next_ms)) syncNotBefore = lastSyncAt + r.next_ms;
+    if (Number.isFinite(r.next_ms)) {
+      if (r.spare_deferred) spareNotBefore = lastSyncAt + r.next_ms;
+      else syncNotBefore = lastSyncAt + r.next_ms;
+    }
     if (r.dials) Object.assign(syncDials, r.dials);
     syncDials.pack_slots = r.pack_slots ?? Math.min(2, syncDials.packs_held);
     if (r.kept) idleKept(idle);
@@ -725,7 +728,7 @@ async function workOnce8(id) {
 function refill8(id) {
   if (syncInFlight || !boardVerifyOn() || computeHeld() || computeFrozen) return;
   const now = Date.now(), oldest = resultsMem.length ? resultsMem.reduce((at, r) => Math.min(at, r.at), Infinity) : now;
-  const refill = heldPack?.proto === 8 && 1 + packQueue.length < (syncDials.pack_slots ?? Math.min(2, syncDials.packs_held)) && !syncWork && now >= syncNotBefore;
+  const refill = heldPack?.proto === 8 && 1 + packQueue.length < (syncDials.pack_slots ?? Math.min(2, syncDials.packs_held)) && !syncWork && now >= Math.max(syncNotBefore, spareNotBefore);
   if (refill || now - oldest >= syncDials.flush_ms) boardSync(id, refill ? {} : { want: 0 });
 }
 /// …AND A ROW STILL RUNNING AS ITS LEASE NEARS ITS END is renewed by a sync that

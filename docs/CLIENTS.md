@@ -414,6 +414,12 @@ apply to each grant. `pace_ms` sizes a pack; it does not determine when the
 official client requests its next pack. Clients without the capability use
 the existing cooldown.
 
+With the server dial `spare_pick_slots` above zero, a spare pack claim
+uses one shared transaction slot. An empty device can claim its first pack
+while every spare slot is occupied. A full spare budget returns
+`spare_deferred: true` with the poll interval and jitter in `next_ms`.
+Renewals and results are acknowledged, and no server-side first-pack gate is set.
+
 | reply | meaning | then |
 | --- | --- | --- |
 | `pack: {…}` | board rows, leased `lease_ms`; `pack_lease_ms` while work is short | compute them |

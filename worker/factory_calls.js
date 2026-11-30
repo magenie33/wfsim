@@ -23,16 +23,25 @@ async function deviceHash(env, id) {
 export async function noteFactoryCall(request, env, path, handle) {
   const t0 = Date.now(), before = costOf(env);
   const peek = env.FACTORY_CALLS ? request.clone() : null;
-  const response = await handle();
+  const isSync = path === "/api/board/sync";
+  let outcome = "", granted = 0;
+  const onReply = (body) => {
+    granted = body.pack?.tasks?.length || (body.work ? 1 : 0);
+    outcome = granted ? "grant" : ["spare_deferred", "paused", "busy", "early", "stale", "banned", "empty"]
+      .find(key => body[key]) || "ack";
+  };
+  const response = await handle(peek && isSync ? onReply : undefined);
   if (!peek) return response;
   try {
     let b = {};
     try { b = JSON.parse(await peek.text()) || {}; } catch { /* not json */ }
     const after = costOf(env);
+    const kind = b.want_ms === 0 ? "maintenance" :
+      Array.isArray(b.held) && b.held.some(h => Array.isArray(h?.rows) && h.rows.length) ? "refill" : "foreground";
     env.FACTORY_CALLS.writeDataPoint({
       indexes: [await deviceHash(env, typeof b.verifier === "string" ? b.verifier : "")],
-      blobs: [path, Number.isInteger(b.protocol) ? String(b.protocol) : "", String(response.status)],
-      doubles: [1, after.calls - before.calls, after.statements - before.statements, after.db_ms - before.db_ms, Date.now() - t0],
+      blobs: [path, Number.isInteger(b.protocol) ? String(b.protocol) : "", String(response.status), ...(isSync ? [kind, outcome] : [])],
+      doubles: [1, after.calls - before.calls, after.statements - before.statements, after.db_ms - before.db_ms, Date.now() - t0, ...(isSync ? [granted] : [])],
     });
   } catch { /* unmeasured */ }
   return response;

@@ -357,6 +357,19 @@ DROP TRIGGER IF EXISTS questions_led ON state_compute_scheduling;
 CREATE TRIGGER questions_led AFTER UPDATE OF state ON state_compute_scheduling
   FOR EACH ROW WHEN (OLD.state = 'open' AND NEW.state <> 'open') EXECUTE FUNCTION led_closed();
 
+-- Only speculative grants share this budget. The transaction releases its slot
+-- together with its candidate row locks, including on rollback or disconnect.
+CREATE OR REPLACE FUNCTION factory_admit_spare(integer) RETURNS void
+LANGUAGE plpgsql AS $$
+DECLARE i integer;
+BEGIN
+  IF $1 NOT BETWEEN 1 AND 32 OR $1 IS NULL THEN RAISE EXCEPTION 'invalid spare pick limit'; END IF;
+  FOR i IN 0..($1-1) LOOP
+    IF pg_try_advisory_xact_lock(hashtext('wfsim-spare-pick'), (pg_backend_pid() % $1 + i) % $1) THEN RETURN; END IF;
+  END LOOP;
+  RAISE EXCEPTION 'spare picks at capacity' USING ERRCODE='WS003';
+END $$;
+
 -- …LEASED TOGETHER as $15 until $16 to device $17 — unless it holds $18 packs
 -- already.
 CREATE OR REPLACE FUNCTION factory_take_pack_zoned(text, bigint, text, text, text, text, text, bigint, bigint, text, text, text, text, bigint,
@@ -1201,6 +1214,14 @@ BEGIN
     UPDATE entity_compute_devices SET next_at = p ->> 'idle_at' WHERE id = v_dev;
     r := r || jsonb_build_object('outcome', 'idle');
     RETURN;
+  END IF;
+  IF v_holds.packs > 0 AND (p ->> 'spare_slots')::integer > 0 THEN
+    BEGIN
+      PERFORM factory_admit_spare((p ->> 'spare_slots')::integer);
+    EXCEPTION WHEN SQLSTATE 'WS003' THEN
+      r := r || jsonb_build_object('outcome', 'defer_spare');
+      RETURN;
+    END;
   END IF;
   v_size := GREATEST(1, LEAST((p #>> '{pack,max}')::bigint, (p #>> '{pack,by_pace}')::bigint, v_fair.open / GREATEST(1, v_fair.asking)));
   IF v_rcs IS NOT NULL AND NOT v_short AND NOT v_grace THEN
