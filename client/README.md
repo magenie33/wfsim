@@ -110,8 +110,10 @@ stored by WFSim; the local files are not its authoritative ledger.
 
 Completed answers are written before submission and removed only after the
 server acknowledges or explicitly drops them. Connection failures back off.
-The client keeps up to two spare packs queued behind the running one and starts the
-next row before any network round. On an unreliable network, a dropped
+The client keeps up to two spare packs behind the running one. One protocol 8
+sync can run in the background while the client saves completed answers and
+starts the next buffered row. A full result outbox limits new grants while
+the remaining buffered rows finish. A pause also returns a grant received late. On an unreliable network, a dropped
 connection is retried at once, a stalled call gives up after seconds, and an
 interrupted engine download resumes from the bytes already received. Give
 each machine its own device directory: two machines sharing one identity take

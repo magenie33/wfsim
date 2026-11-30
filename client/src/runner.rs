@@ -28,6 +28,36 @@ struct Active {
     began: Instant,
 }
 
+// The runner owns the queue and outbox while the network worker holds a snapshot.
+struct SyncFlight {
+    reply: mpsc::Receiver<Result<Value>>,
+    engine: String,
+    sent: Vec<Value>,
+    asked: bool,
+    stopping: bool,
+    releasing: bool,
+    refused_count: usize,
+    returned_count: usize,
+    return_grant: bool,
+}
+
+fn send_sync(net: Net, request: Value) -> Result<mpsc::Receiver<Result<Value>>> {
+    let (send, reply) = mpsc::channel();
+    let runner = std::thread::current();
+    std::thread::Builder::new()
+        .name("board-sync".into())
+        .spawn(move || {
+            let _ = send.send(net.post("/api/board/sync", &request));
+            runner.unpark();
+        })?;
+    Ok(reply)
+}
+
+fn report_deadline(now: Instant, dials: &Value) -> Instant {
+    let ms = millis(dials, "report_ms", 3_600_000);
+    now + Duration::from_millis(if ms == 0 { 365 * 24 * 3600 * 1000 } else { ms })
+}
+
 #[derive(Debug)]
 pub struct EngineChanged;
 impl std::fmt::Display for EngineChanged {
@@ -54,6 +84,33 @@ fn save(dir: &Path, out: &[Pending]) -> Result<()> {
 }
 
 pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
+    let mut pressure = Pressure::new()?;
+    run_device(
+        dir,
+        id,
+        quit,
+        Engine::load,
+        |engine, budget, task, progress| {
+            if task["kind"] == "riven_gain" {
+                compute::search(engine, budget, task, progress)
+            } else {
+                compute::row(engine, budget, task, progress)
+            }
+        },
+        || pressure.sample(),
+    )
+}
+
+type ExecuteTask<E> = fn(&Arc<E>, &Arc<Budget>, &Value, &mpsc::Sender<Progress>) -> Result<Value>;
+
+fn run_device<E: Send + Sync + 'static>(
+    dir: &Path,
+    id: &str,
+    quit: Arc<AtomicBool>,
+    load: impl Fn(&Net, &Path, &str) -> Result<E>,
+    execute: ExecuteTask<E>,
+    mut sample: impl FnMut() -> (f64, f64, Option<&'static str>),
+) -> Result<()> {
     let config = Config::load(dir)?;
     let net = Net::new(&config.server);
     let nonce = match std::env::var("WFSIM_CLI_RUN") {
@@ -66,9 +123,8 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
     )?;
     let cores = std::thread::available_parallelism()?.get().min(256);
     let shared_budget = Arc::new(Budget::new(cores));
-    let mut pressure = Pressure::new()?;
     let mut out = pending(dir)?;
-    let mut engine: Option<Arc<Engine>> = None;
+    let mut engine: Option<Arc<E>> = None;
     let mut engine_id = String::new();
     let mut next_engine = Instant::now();
     let mut next_signal = Instant::now();
@@ -89,6 +145,7 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
     let mut last_held = false;
     let mut queue: VecDeque<(String, Value)> = VecDeque::new();
     let mut active: Option<Active> = None;
+    let mut sync_flight: Option<SyncFlight> = None;
     let mut pack_slots = 2;
     let mut waiting_for_witness = false;
     let mut dials = json!({});
@@ -194,7 +251,7 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
         let stopping = quit.load(Ordering::Relaxed) || stop_requested || updating;
         let sampled = now >= next_sample;
         if sampled {
-            observed = pressure.sample();
+            observed = sample();
             next_sample = now + Duration::from_secs(1);
         }
         let (cpu, own, reason) = observed;
@@ -215,6 +272,11 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
         }
         shared_budget.set(previous);
         let paused = previous <= 0.0;
+        if paused || stopping {
+            if let Some(flight) = &mut sync_flight {
+                flight.return_grant = true;
+            }
+        }
         if paused
             && (!queue.is_empty()
                 || active
@@ -264,7 +326,7 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
 
         // The next held row starts before any network round, so a slow or lost
         // request on a lossy link never leaves the cores waiting.
-        if active.is_none() && !paused && !stopping && out.len() < 300 {
+        if active.is_none() && !paused && !stopping && (protocol == 8 || out.len() < 300) {
             if let (Some(loaded), Some((lease, task))) = (&engine, queue.pop_front()) {
                 let b = Arc::clone(&shared_budget);
                 b.cancelled.store(false, Ordering::Relaxed);
@@ -276,11 +338,7 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
                 let (ptx, progress_rx) = mpsc::channel();
                 let wake = main_thread.clone();
                 std::thread::spawn(move || {
-                    let r = if search {
-                        compute::search(&e, &budget, &t, &ptx)
-                    } else {
-                        compute::row(&e, &budget, &t, &ptx)
-                    };
+                    let r = execute(&e, &budget, &t, &ptx);
                     let _ = tx.send(r);
                     wake.unpark();
                 });
@@ -296,8 +354,168 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
             }
         }
 
-        if now >= next_retry || stopping {
+        // An older request must settle before the terminal release snapshot.
+        let mut stop_done = stopping && sync_flight.is_none();
+        if (!stopping && now >= next_retry)
+            || (stopping && (active.is_none() || sync_flight.is_some()))
+        {
             let result = (|| -> Result<()> {
+                if let Some(flight) = &sync_flight {
+                    let response = match flight.reply.try_recv() {
+                        Ok(reply) => reply,
+                        Err(mpsc::TryRecvError::Empty) => return Ok(()),
+                        Err(mpsc::TryRecvError::Disconnected) => {
+                            Err("sync worker disconnected".into())
+                        }
+                    };
+                    let flight = sync_flight.take().expect("pending sync");
+                    stop_done = flight.stopping;
+                    let release_again = releasing;
+                    releasing |= flight.releasing;
+                    let response = response?;
+                    if response["ok"] != true {
+                        return Err(format!("sync: {response}").into());
+                    }
+                    if response["paused"] == true
+                        || (response["busy"] == true && response["spare_deferred"] != true)
+                    {
+                        backoff = backoff.max(millis(&response, "next_ms", 20_000).div_ceil(1000));
+                        return Err("server is temporarily paused; keeping pending answers".into());
+                    }
+                    if response["fallback"] == 7 {
+                        protocol = 7;
+                        stop_done = false;
+                        next_sync = now;
+                        return Ok(());
+                    }
+                    releasing = release_again;
+                    give_back.drain(..flight.returned_count);
+                    refused.drain(..flight.refused_count);
+                    let mut renew_after = millis(&dials, "sync_lease_ms", 1_500_000) / 2;
+                    if !flight.sent.is_empty() {
+                        next_flush = Instant::now()
+                            + Duration::from_millis(millis(&dials, "flush_ms", 600_000));
+                        let acknowledged = response["taken"]
+                            .as_array()
+                            .is_some_and(|xs| !xs.is_empty())
+                            || response["dropped"]
+                                .as_array()
+                                .is_some_and(|xs| !xs.is_empty());
+                        result_gate = Instant::now()
+                            + Duration::from_millis(if acknowledged {
+                                0
+                            } else {
+                                millis(&response, "next_ms", 20_000).clamp(1000, 120_000)
+                            });
+                    }
+                    if flight.asked
+                        && response["spare_deferred"] != true
+                        && active.is_none()
+                        && queue.is_empty()
+                        && !response["pack"].is_object()
+                        && !response["work"].is_object()
+                    {
+                        signal_open = false;
+                        next_signal = next_signal.min(
+                            now + Duration::from_millis(
+                                millis(&response, "next_ms", 20_000).max(1000),
+                            ),
+                        );
+                    }
+                    acknowledge(&mut out, &flight.engine, &response, &flight.sent);
+                    draining &= !out.is_empty();
+                    save(dir, &out)?;
+                    for h in response["held"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter(|h| h["held"] == false)
+                    {
+                        queue.retain(|(_, t)| t["question"] != h["question"]);
+                        if let Some(job) = &active {
+                            if job.task["question"] == h["question"] {
+                                job.budget.cancelled.store(true, Ordering::Relaxed);
+                            }
+                        }
+                    }
+                    if flight.asked {
+                        waiting_for_witness = response["wait_reason"] == "independent_witness";
+                    }
+                    pack_slots = response["pack_slots"].as_u64().unwrap_or(2).clamp(1, 3) as usize;
+                    if response["dials"].is_object() {
+                        dials = response["dials"].clone();
+                    }
+                    if let Some(pack) = response["pack"].as_object() {
+                        let lease = pack
+                            .get("lease")
+                            .and_then(Value::as_str)
+                            .ok_or("pack has no lease")?
+                            .to_string();
+                        for t in pack
+                            .get("tasks")
+                            .and_then(Value::as_array)
+                            .ok_or("pack has no tasks")?
+                        {
+                            queue.push_back((lease.clone(), t.clone()));
+                        }
+                        let elapsed = millis(&response["pack"], "lease_ms", 300_000);
+                        renew_after = (elapsed / 2).max(1000);
+                    }
+                    if response["work"].is_object() {
+                        let w = &response["work"];
+                        queue.push_back((
+                            w["lease"].as_str().ok_or("work has no lease")?.into(),
+                            w.clone(),
+                        ));
+                        renew_after = 120_000;
+                    }
+                    if flight.return_grant || paused || stopping {
+                        give_back.extend(
+                            queue.drain(..).map(|(lease, task)| {
+                                (lease, task["code"].as_str().map(String::from))
+                            }),
+                        );
+                        releasing |= !give_back.is_empty();
+                    }
+                    if response["stale"] == true {
+                        queue.clear();
+                        if let Some(job) = &active {
+                            job.budget.cancelled.store(true, Ordering::Relaxed);
+                        }
+                        next_engine = now;
+                        engine = None;
+                    }
+                    if response["banned"] == true {
+                        eprintln!("Contribution cooldown until {}", response["until"]);
+                        blocked_until = Instant::now()
+                            + net
+                                .until(response["until"].as_str().unwrap_or(""))
+                                .unwrap_or(Duration::from_secs(60));
+                    }
+                    next_sync = Instant::now()
+                        + Duration::from_millis(
+                            millis(&response, "next_ms", millis(&dials, "sync_idle_ms", 20_000))
+                                .max(1000),
+                        );
+                    if response["spare_deferred"] == true {
+                        next_spare = next_sync;
+                        next_sync = Instant::now();
+                    }
+                    let lost = lost_rows(&response);
+                    clash = if lost >= 3 { clash + 1 } else { 0 };
+                    if clash >= 3
+                        && clash_said.is_none_or(|at| at.elapsed() >= Duration::from_secs(3600))
+                    {
+                        eprintln!("{IDENTITY_CLASH}");
+                        clash_said = Some(Instant::now());
+                    }
+                    if active.as_ref().is_some_and(|job| job.search) {
+                        renew_after = 120_000;
+                    }
+                    next_renew = now + Duration::from_millis(renew_after.max(1000));
+                    next_report = report_deadline(now, &dials);
+                    return Ok(());
+                }
                 for (lease, code) in &give_back {
                     if let Some(code) = code {
                         net.post(
@@ -347,12 +565,16 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
                     }
                     if id != engine_id || engine.is_none() {
                         println!("Loading official engine {id}…");
-                        engine = Some(Arc::new(Engine::load(&net, dir, id)?));
+                        engine = Some(Arc::new(load(&net, dir, id)?));
                         engine_id = id.into();
                     }
                     next_engine = now + Duration::from_secs(300);
                 }
-                if now >= next_signal && !stopping && !paused {
+                if now >= next_signal
+                    && !stopping
+                    && !paused
+                    && (protocol == 7 || (queue.is_empty() && active.is_none()))
+                {
                     let url = if net.base == "https://wfsim.app" {
                         "https://cdn.wfsim.app/work.json".into()
                     } else {
@@ -418,7 +640,8 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
                     && !active.as_ref().is_some_and(|j| j.search)
                     && !queue.iter().any(|(_, t)| t["kind"].is_string())
                     && held_leases(&queue, active.as_ref().map(|j| j.lease.as_str())) < pack_slots;
-                let needs_work = !paused
+                let needs_work = (protocol != 8 || out.len() < 300)
+                    && !paused
                     && !stopping
                     && signal_open
                     && ((queue.is_empty() && active.is_none()) || spare_wanted)
@@ -478,135 +701,25 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
                         }
                     }
                     if protocol == 8 {
-                        let response = net.post("/api/board/sync", &json!({"verifier":id,"engine":send_engine,"protocol":8,"capabilities":["fixed-board-input-v1","queued-pack-v1","two-spares-v1"],
+                        let asked = needs_work && send_engine == engine_id;
+                        let request = json!({"verifier":id,"engine":send_engine,"protocol":8,"capabilities":["fixed-board-input-v1","queued-pack-v1","two-spares-v1"],
                             "consent":config.consent,"lanes":((cores as f64*previous/100.0).ceil() as usize).clamp(1,256),
                             "pace_ms":pace_ms.round() as u64,
-                            "want_ms":if needs_work && send_engine==engine_id {millis(&dials,"pack8_ms",600_000)}else{0},
-                            "held":held_rows,"results":rows,"refused":refused}))?;
-                        if response["ok"] != true {
-                            return Err(format!("sync: {response}").into());
-                        }
-                        if response["busy"] == true || response["paused"] == true {
-                            backoff =
-                                backoff.max(millis(&response, "next_ms", 20_000).div_ceil(1000));
-                            return Err(
-                                "server is temporarily paused; keeping pending answers".into()
-                            );
-                        }
-                        if response["fallback"] == 7 {
-                            protocol = 7;
-                            next_sync = now;
-                        } else {
-                            if !rows.is_empty() {
-                                next_flush = Instant::now()
-                                    + Duration::from_millis(millis(&dials, "flush_ms", 600_000));
-                                let acknowledged = response["taken"]
-                                    .as_array()
-                                    .is_some_and(|xs| !xs.is_empty())
-                                    || response["dropped"]
-                                        .as_array()
-                                        .is_some_and(|xs| !xs.is_empty());
-                                result_gate = Instant::now()
-                                    + Duration::from_millis(if acknowledged {
-                                        0
-                                    } else {
-                                        millis(&response, "next_ms", 20_000).clamp(1000, 120_000)
-                                    });
-                            }
-                            if needs_work
-                                && !response["pack"].is_object()
-                                && !response["work"].is_object()
-                            {
-                                signal_open = false;
-                            }
-                            acknowledge(&mut out, &send_engine, &response);
-                            draining &= !out.is_empty();
-                            refused.clear();
-                            save(dir, &out)?;
-                            for h in response["held"]
-                                .as_array()
-                                .into_iter()
-                                .flatten()
-                                .filter(|h| h["held"] == false)
-                            {
-                                queue.retain(|(_, t)| t["question"] != h["question"]);
-                                if let Some(job) = &active {
-                                    if job.task["question"] == h["question"] {
-                                        job.budget.cancelled.store(true, Ordering::Relaxed);
-                                    }
-                                }
-                            }
-                            if needs_work {
-                                waiting_for_witness =
-                                    response["wait_reason"] == "independent_witness";
-                            }
-                            pack_slots =
-                                response["pack_slots"].as_u64().unwrap_or(2).clamp(1, 3) as usize;
-                            if response["dials"].is_object() {
-                                dials = response["dials"].clone();
-                            }
-                            if let Some(pack) = response["pack"].as_object() {
-                                let lease = pack
-                                    .get("lease")
-                                    .and_then(Value::as_str)
-                                    .ok_or("pack has no lease")?
-                                    .to_string();
-                                for t in pack
-                                    .get("tasks")
-                                    .and_then(Value::as_array)
-                                    .ok_or("pack has no tasks")?
-                                {
-                                    queue.push_back((lease.clone(), t.clone()));
-                                }
-                                let elapsed = millis(&response["pack"], "lease_ms", 300_000);
-                                renew_after = (elapsed / 2).max(1000);
-                            }
-                            if response["work"].is_object() {
-                                let w = &response["work"];
-                                queue.push_back((
-                                    w["lease"].as_str().ok_or("work has no lease")?.into(),
-                                    w.clone(),
-                                ));
-                                renew_after = 120_000;
-                            }
-                            if response["stale"] == true {
-                                queue.clear();
-                                if let Some(job) = &active {
-                                    job.budget.cancelled.store(true, Ordering::Relaxed);
-                                }
-                                next_engine = now;
-                                engine = None;
-                            }
-                            if response["banned"] == true {
-                                eprintln!("Contribution cooldown until {}", response["until"]);
-                                blocked_until = Instant::now()
-                                    + net
-                                        .until(response["until"].as_str().unwrap_or(""))
-                                        .unwrap_or(Duration::from_secs(60));
-                            }
-                            next_sync = Instant::now()
-                                + Duration::from_millis(
-                                    millis(
-                                        &response,
-                                        "next_ms",
-                                        millis(&dials, "sync_idle_ms", 20_000),
-                                    )
-                                    .max(1000),
-                                );
-                            if response["spare_deferred"] == true {
-                                next_spare = next_sync;
-                                next_sync = Instant::now();
-                            }
-                            let lost = lost_rows(&response);
-                            clash = if lost >= 3 { clash + 1 } else { 0 };
-                            if clash >= 3
-                                && clash_said
-                                    .is_none_or(|at| at.elapsed() >= Duration::from_secs(3600))
-                            {
-                                eprintln!("{IDENTITY_CLASH}");
-                                clash_said = Some(Instant::now());
-                            }
-                        }
+                            "want_ms":if asked {millis(&dials,"pack8_ms",600_000)}else{0},
+                            "held":held_rows,"results":rows,"refused":refused});
+                        let reply = send_sync(net.clone(), request)?;
+                        sync_flight = Some(SyncFlight {
+                            reply,
+                            engine: send_engine,
+                            sent: rows,
+                            asked,
+                            stopping,
+                            releasing: std::mem::take(&mut releasing),
+                            returned_count: give_back.len(),
+                            return_grant: false,
+                            refused_count: refused.len(),
+                        });
+                        return Ok(());
                     } else {
                         // Protocol 7 remains the server-directed compatibility path.
                         refused.clear();
@@ -688,13 +801,7 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
                         renew_after = 120_000;
                     }
                     next_renew = Instant::now() + Duration::from_millis(renew_after.max(1000));
-                    let report_ms = millis(&dials, "report_ms", 3_600_000);
-                    next_report = now
-                        + Duration::from_millis(if report_ms == 0 {
-                            365 * 24 * 3600 * 1000
-                        } else {
-                            report_ms
-                        });
+                    next_report = report_deadline(now, &dials);
                     releasing = false;
                     give_back.clear();
                 }
@@ -705,6 +812,7 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
                     save(dir, &out)?;
                     return Err(error);
                 }
+                Ok(()) if sync_flight.is_some() => {}
                 Ok(()) => {
                     backoff = 2;
                     last_error = None;
@@ -737,7 +845,9 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
             if let Some(job) = &active {
                 job.budget.cancelled.store(true, Ordering::Relaxed);
             }
-            break;
+            if stop_done && sync_flight.is_none() && active.is_none() {
+                break;
+            }
         }
         if let Some(job) = &active {
             phase = "computing".into();
@@ -794,7 +904,7 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
     Ok(())
 }
 
-pub fn acknowledge(out: &mut Vec<Pending>, engine: &str, reply: &Value) {
+fn acknowledge(out: &mut Vec<Pending>, engine: &str, reply: &Value, sent: &[Value]) {
     let taken = reply["taken"].as_array().cloned().unwrap_or_default();
     let dropped: Vec<Value> = reply["dropped"]
         .as_array()
@@ -805,6 +915,7 @@ pub fn acknowledge(out: &mut Vec<Pending>, engine: &str, reply: &Value) {
     out.retain(|p| {
         p.path != "/api/board/sync"
             || p.engine != engine
+            || !sent.contains(&p.body)
             || (!taken.contains(&p.body["question"]) && !dropped.contains(&p.body["question"]))
     });
 }
@@ -907,12 +1018,14 @@ mod tests {
             body: json!({"question":q}),
         };
         let mut rows = vec![p("old", "a"), p("new", "a"), p("new", "b"), p("new", "c")];
-        acknowledge(&mut rows, "new", &json!({"taken":[],"dropped":[]}));
+        let sent = rows.iter().map(|r| r.body.clone()).collect::<Vec<_>>();
+        acknowledge(&mut rows, "new", &json!({"taken":[],"dropped":[]}), &sent);
         assert_eq!(rows.len(), 4);
         acknowledge(
             &mut rows,
             "new",
             &json!({"taken":["a"],"dropped":[{"question":"b","why":"not_held"}]}),
+            &sent,
         );
         assert_eq!(rows.len(), 2);
         assert_eq!(rows[0].engine, "old");
@@ -936,3 +1049,6 @@ mod tests {
         }
     }
 }
+
+#[cfg(test)]
+mod handoff_test;

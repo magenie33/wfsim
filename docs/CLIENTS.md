@@ -405,6 +405,9 @@ Clients advertising `two-spares-v1` keep up to two spare packs while one
 runs. One outstanding request fills one slot. Each queued pack prepares
 its first row. The server sends the effective total limit in `pack_slots`.
 Clients assume at most two total packs when that field is absent.
+The CLI keeps one protocol 8 sync in flight while it runs buffered work.
+It saves each result as it finishes. A reply can acknowledge only its
+submitted batch. Work granted during a pause is returned on the next sync.
 
 Successful grants have no cooldown. During scarcity the server defers
 the third grant. The `spares` dispatch control sets the negotiated depth. Existing leases drain normally. Empty grants and
