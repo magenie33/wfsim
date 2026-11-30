@@ -416,7 +416,7 @@ must resolve to the data volume. Pressure values are whole-host full PSI
 avg10 percentages. Keep the service disabled until the operator qualifies
 the input, role, volume paths and production budget.
 
-The low watermark counts regular simulate and optimize tasks with no active
+The first-computation low watermark counts regular simulate and optimize tasks with no valid volunteer evidence on the served engine and no active
 lease, dependencies or lane requirement, compatible with the supplied
 engine and current order cut. It includes the fixed board input capability.
 Refill continues toward the transaction's `--max-open` cap once it starts.
@@ -1084,3 +1084,35 @@ neither refills work nor changes producer admission controls. Complete workload
 inventory reports are unavailable while a cut is active; effective PostgreSQL
 queue counts remain authoritative. Restoring a full inventory report requires
 separate qualification of its captured cut membership.
+
+
+## Volunteer dispatch phases
+
+The current task round and its linked candidate answers own the result. The
+dispatch index projects one representative independent witness per answered
+engine. One anchor represents a first computation on every other engine.
+Within each business zone the picker skips whole incompatible owner/network
+groups, merges eligible verification prefixes in FIFO order, then fills from
+first computations. A device still passes the complete eligibility check.
+Official arbitration and compatibility joins retain their existing rules.
+
+The refill controller counts compatible, unleased first computations. Its
+low mark covers first computations completed in the last five minutes, scaled to the
+poll interval and the last successful refill duration, with the configured minimum for bootstrap. When measured throughput
+is available the clearance allowance bounds fresh stock. The total admission
+ceiling, input approval, host budgets and order-cut checks still apply.
+Protocol 8 reports `independent_witness` when all indexed work requires a
+different witness. Pack tasks carry `dispatch_phase`; factory-call doubles
+7 and 8 record first computations and verifications granted, respectively.
+
+A new empty database starts with a complete index. For an existing database,
+apply the phase schema and matching sync procedures as owner. Their transaction
+is rendered by `node scripts/dispatch_phases.mjs install-sql`. Run
+`PG_URL=… node scripts/dispatch_phases.mjs build` to backfill in committed
+pages. Concurrent writes maintain their phase within the same transaction;
+a failed page resumes from its committed checkpoint. A new cut invalidates
+the checkpoint. The daemon also advances one bounded page on its queue
+maintenance clock, independently of the statistics projection. Until completion, claims use the existing eligible FIFO
+picker. The read-only `status <engine>` command reports ready first and
+verification counts up to its stated count ceiling. Rebuild before qualifying
+the picker after an order cut.

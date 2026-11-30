@@ -449,6 +449,7 @@ const SYNC_FALLBACK_MS = 120_000, SIGNAL_STALE_MS = 90_000;
 const SYNC_BACKOFF_MS = 5_000, SYNC_BACKOFF_MAX_MS = 600_000;
 /// A result kept longer than this, or another id's or engine's, is dropped.
 const RESULT_KEEP_MS = 24 * 3_600_000, PENDING_KEEP_MS = 3 * 24 * 3_600_000, BEACON_BYTES = 60_000;
+let syncWaitReason = "";
 let spareNotBefore = 0, syncNotBefore = 0, syncFailures = 0, lastSyncAt = 0, syncInFlight = null, bootSyncAt = 0;
 let packQueue = [], refusedPending = [], lostRows = new Set(), syncWork = null;
 const jittered = (ms) => ms * (0.75 + Math.random() * 0.5);
@@ -566,13 +567,14 @@ async function boardSync(id, { want = null } = {}) {
     const r = await postBoardWork("/api/board/sync", body);
     lastSyncAt = Date.now();
     if (!r || !r.ok) {
+      if (asking) syncWaitReason = "";
       syncFailures += 1;
       const cap = Math.min(SYNC_BACKOFF_MAX_MS, SYNC_BACKOFF_MS * 2 ** (syncFailures - 1));
       syncNotBefore = Date.now() + Math.random() * cap;
       if (asking || roadDropped) idleCount(sentAt, asking, asking, body.lanes, roadDropped);
       return null;
     }
-    if (r.fallback === 7) { boardProtocol = 7; return r; }
+    if (r.fallback === 7) { boardProtocol = 7; syncWaitReason = ""; return r; }
     syncFailures = 0;
     if (Number.isFinite(r.next_ms)) {
       if (r.spare_deferred) spareNotBefore = lastSyncAt + r.next_ms;
@@ -580,6 +582,7 @@ async function boardSync(id, { want = null } = {}) {
     }
     if (r.dials) Object.assign(syncDials, r.dials);
     syncDials.pack_slots = r.pack_slots ?? Math.min(2, syncDials.packs_held);
+    if (asking) syncWaitReason = r.wait_reason || "";
     if (r.kept) idleKept(idle);
     if (asking && !r.work && !r.pack?.tasks?.length && (r.empty || r.next_ms > 0) && !r.early && !r.busy && !r.stale && !r.banned)
       idleCount(sentAt, true, false, body.lanes, "");

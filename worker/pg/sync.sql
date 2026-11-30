@@ -121,6 +121,64 @@ RETURNS SETOF state_compute_work LANGUAGE sql STABLE AS $$
           AND s.queued_at > to_char(($1::timestamptz AT TIME ZONE 'UTC') - make_interval(secs => $10), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))
 $$;
 
+-- Phase buckets are ordered within a business zone. The cap is applied to eligible
+-- rows in each bucket before merging FIFO prefixes. Only the final prefix is locked.
+CREATE OR REPLACE FUNCTION factory_phase_candidates(at_time text, lanes bigint, served text, siblings text,
+  owner_id text, network_id text, due_before text, ceiling_s bigint, grace_s bigint, verbs text,
+  wanted bigint, excluded text, from_producer text, lock_rows boolean)
+RETURNS SETOF state_compute_work LANGUAGE plpgsql SET jit=off AS $$
+DECLARE tier record; item record; remaining bigint:=wanted; last_pos bigint; last_id text; scanned bigint;
+BEGIN
+  FOR tier IN
+    SELECT g.zone,(g.engine=served) reviewing,jsonb_agg(to_jsonb(g)) buckets FROM factory_phase_groups() g
+    WHERE (g.engine=served AND g.witness_owner<>owner_id AND (network_id='' OR g.witness_net<>network_id))
+      OR (g.engine<>served AND g.anchor)
+    GROUP BY g.zone,(g.engine=served) ORDER BY g.zone,(g.engine=served) DESC
+  LOOP
+    last_pos:=NULL; last_id:=NULL;
+    LOOP
+      scanned:=0;
+      FOR item IN
+        WITH candidates AS MATERIALIZED (
+          SELECT hit.* FROM jsonb_to_recordset(tier.buckets) AS b(engine text,anchor boolean,witness_owner text,witness_net text)
+          CROSS JOIN LATERAL (
+            SELECT p.position,p.question,ROW(q.*)::state_compute_work AS picked
+            FROM state_compute_dispatch_phases p
+            CROSS JOIN LATERAL (SELECT e.* FROM factory_eligible(at_time,0,lanes,served,siblings,owner_id,network_id,
+              due_before,ceiling_s,grace_s) e WHERE e.id=p.question AND e.task_id=p.task_id AND e.state='open' OFFSET 0) q
+            WHERE (p.zone,p.engine,p.anchor,p.witness_owner,p.witness_net)=(tier.zone,b.engine,b.anchor,b.witness_owner,b.witness_net)
+              AND (last_pos IS NULL OR (p.position,p.question)>(last_pos,last_id COLLATE "C"))
+              AND (tier.reviewing OR b.engine='' OR NOT EXISTS(SELECT FROM state_compute_dispatch_phases current
+                WHERE current.question=p.question AND current.engine=served))
+              AND (verbs IS NULL OR q.waits=0 AND verbs::jsonb ? q.verb)
+              AND (from_producer IS NULL OR q.producer=from_producer)
+              AND (excluded IS NULL OR coalesce(q.request::jsonb#>>'{record,weapon}',q.request::jsonb->>'weapon')
+                NOT IN(SELECT jsonb_array_elements_text(excluded::jsonb)))
+            ORDER BY p.position,p.question LIMIT remaining
+          ) hit ORDER BY hit.position,hit.question LIMIT remaining)
+        SELECT c.* FROM candidates c ORDER BY c.position,c.question
+      LOOP
+        scanned:=scanned+1; last_pos:=item.position; last_id:=item.question;
+        IF lock_rows THEN
+          PERFORM 1 FROM state_compute_scheduling s WHERE s.id=item.question AND s.task_id=(item.picked).task_id
+            AND s.state='open' AND factory_takeable(s.lease_until,s.leased_at,at_time,ceiling_s) FOR UPDATE SKIP LOCKED;
+          IF NOT FOUND THEN CONTINUE; END IF;
+          IF NOT EXISTS(SELECT 1 FROM factory_eligible(at_time,0,lanes,served,siblings,owner_id,network_id,
+            due_before,ceiling_s,grace_s) e WHERE e.id=item.question AND e.task_id=(item.picked).task_id AND e.state='open'
+              AND e.zone=tier.zone AND e.zone_position=item.position
+              AND (verbs IS NULL OR e.waits=0 AND verbs::jsonb ? e.verb)
+              AND (from_producer IS NULL OR e.producer=from_producer)) THEN CONTINUE; END IF;
+          IF tier.reviewing<>EXISTS(SELECT FROM state_compute_dispatch_phases h WHERE h.question=item.question
+            AND h.engine=served) THEN CONTINUE; END IF;
+        END IF;
+        RETURN NEXT item.picked;
+        remaining:=remaining-1; IF remaining=0 THEN RETURN; END IF;
+      END LOOP;
+      EXIT WHEN scanned=0 OR NOT lock_rows;
+    END LOOP;
+  END LOOP;
+END $$;
+
 -- Executable work is selected by zone, then its position within that zone.
 -- Each disjoint range applies eligibility, FIFO and its bound before the final merge.
 -- Filter open state after the point lookup so the open index is not scanned per task.
@@ -186,6 +244,10 @@ pick text:=$pick$
 $pick$;
 BEGIN
   IF $13 IS NULL OR $13<1 OR $13>100000 THEN RAISE EXCEPTION 'invalid candidate bound';END IF;
+  IF $2=0 AND $15 IS NULL AND (SELECT ready FROM state_compute_dispatch_build WHERE id=1) THEN
+    RETURN QUERY SELECT * FROM factory_phase_candidates($1,$3,$4,$5,$6,$7,$8,$9,$10,$12,$13,$14,$16,$17);
+    RETURN;
+  END IF;
   SELECT c.task_cutoff INTO cutoff FROM compute_order_cut() c;
   IF cutoff IS NULL THEN
     pick:=split_part(pick,'  SELECT chosen.* FROM (',1)||
@@ -412,10 +474,10 @@ RETURNS TABLE (id text, verb text, request text, due_at text, producer text, zon
       (policy.body->>'target_rcs_ms')::bigint AS target_ms,
       (policy.body->>'max_rcs_ms')::bigint AS max_ms,
       (policy.body->>'fallback_rows')::bigint AS fallback_rows
-    FROM factory_candidates($1,0,$2,$3,$4,$5,$6,$7,$8,$9,'["open"]',$10,$14,$11,$12,$13,true) q
+    FROM factory_candidates($1,0,$2,$3,$4,$5,$6,$7,$8,$9,'["open"]',$10,$14,$11,$12,$13,true) WITH ORDINALITY q
     CROSS JOIN policy
     LEFT JOIN state_compute_rcs_prices price ON price.engine=$3 AND price.model=policy.body->>'model' AND price.computation=q.id
-    WINDOW queue_order AS (ORDER BY q.zone,q.zone_position,q.id ROWS UNBOUNDED PRECEDING)
+    WINDOW queue_order AS (ORDER BY q.ordinality ROWS UNBOUNDED PRECEDING)
   )
   UPDATE state_compute_work q SET (lease_prev, leased_to_prev, lease_prev_until) = (SELECT * FROM factory_supersede(q.lease_prev,
       q.leased_to_prev, q.lease_prev_until, q.lease, q.leased_to, q.lease_until, $1)),
@@ -1198,7 +1260,7 @@ BEGIN
     SELECT * INTO v_head FROM factory_head(v_at, 0, v_lanes, v_engine, v_siblings, v_owner, v_net, NULL, v_ceiling, v_grace_s, p ->> 'official_states');
     IF NOT FOUND THEN
       UPDATE entity_compute_devices SET next_at = p ->> 'idle_at' WHERE id = v_dev;
-      r := r || jsonb_build_object('outcome', 'idle');
+      r := r || jsonb_build_object('outcome', CASE WHEN NOT v_grace AND factory_only_own_reviews(v_engine,v_owner,v_net) THEN 'independent' ELSE 'idle' END);
       RETURN;
     END IF;
     IF v_head.waits <> 0 OR NOT ((p -> 'packable') ? v_head.verb) THEN
@@ -1223,7 +1285,7 @@ BEGIN
   END IF;
   -- WHILE WORK IS SHORT an account past its fair share (the dice are JS's) is handed nothing.
   v_short := v_fair.open / GREATEST(1, v_fair.asking) < (p #>> '{fair,short_rows}')::bigint;
-  IF v_short AND ((p #>> '{fair,throttle}')::boolean OR ((p ->> 'two_spares')::boolean AND v_holds.packs >= 2)) THEN
+  IF (v_holds.packs>0 AND v_fair.open<v_fair.asking) OR (v_short AND ((p #>> '{fair,throttle}')::boolean OR ((p ->> 'two_spares')::boolean AND v_holds.packs >= 2))) THEN
     UPDATE entity_compute_devices SET next_at = p ->> 'idle_at' WHERE id = v_dev;
     r := r || jsonb_build_object('outcome', 'idle');
     RETURN;
@@ -1296,16 +1358,16 @@ BEGIN
       PERFORM factory_restate(g.id) FROM (SELECT DISTINCT jsonb_array_elements_text(v_gone) AS id ORDER BY 1) g;
     END IF;
     v_have := v_have || COALESCE((SELECT jsonb_agg(jsonb_build_object('question', t ->> 'id', 'verb', t ->> 'verb', 'request', t ->> 'request',
-        'due_at', t ->> 'due_at', 'zone',(t->>'zone')::bigint,'zone_position',(t->>'zone_position')::bigint,'demands', (SELECT COALESCE(jsonb_agg(jsonb_build_object('producer', e ->> 'producer', 'ref', e ->> 'ref',
+        'due_at', t ->> 'due_at', 'zone',(t->>'zone')::bigint,'zone_position',(t->>'zone_position')::bigint,'review',(p #>> '{grace,join}') IS NOT NULL OR factory_current_review(t->>'id',v_engine),'demands', (SELECT COALESCE(jsonb_agg(jsonb_build_object('producer', e ->> 'producer', 'ref', e ->> 'ref',
           'payload', e ->> 'payload') ORDER BY (e ->> 'k')::bigint), '[]'::jsonb) FROM jsonb_array_elements(v_wanted) e WHERE e ->> 'question' = t ->> 'id')))
       FROM jsonb_array_elements(v_got) t WHERE NOT v_gone ? (t ->> 'id')), '[]'::jsonb);
     EXIT WHEN jsonb_array_length(v_gone) = 0 OR (v_rcs IS NOT NULL AND jsonb_array_length(v_have) > 0);
   END LOOP;
   r := jsonb_set(r, '{use,charge}', v_charges);
-  v_got := COALESCE((SELECT jsonb_agg(t ORDER BY (t ->> 'zone')::bigint,(t ->> 'zone_position')::bigint,t ->> 'question' COLLATE "C") FROM jsonb_array_elements(v_have) t), '[]'::jsonb);
+  v_got := COALESCE((SELECT jsonb_agg(t ORDER BY (t ->> 'zone')::bigint,(t ->> 'review')::boolean DESC,(t ->> 'zone_position')::bigint,t ->> 'question' COLLATE "C") FROM jsonb_array_elements(v_have) t), '[]'::jsonb);
   IF jsonb_array_length(v_got) = 0 THEN
     UPDATE entity_compute_devices SET next_at = p ->> 'idle_at' WHERE id = v_dev;
-    r := r || jsonb_build_object('outcome', 'idle');
+    r := r || jsonb_build_object('outcome', CASE WHEN NOT v_grace AND factory_only_own_reviews(v_engine,v_owner,v_net) THEN 'independent' ELSE 'idle' END);
     RETURN;
   END IF;
   IF p #> '{pack,refill}' IS NULL THEN

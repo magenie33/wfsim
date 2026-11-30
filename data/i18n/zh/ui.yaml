@@ -3413,6 +3413,7 @@ ui:
   "This copy of WFSim does not compute; the site at wfsim.app does.": "这个版本的 WF模拟 不参与计算，wfsim.app 网站版才会。"
   "Computing is off in this browser.": 这个浏览器已关闭计算。
   "Computing now.": 正在计算。
+  "Waiting for independent verification. No first computation available.": 等待独立验算，暂无可领首算。
   "Waiting for the next task.": 等待下一个任务。
   "Computed — another device checks it next": "已算完 · 交给另一台设备核对"
   "{n} fights": "{n} 场战斗"

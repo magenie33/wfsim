@@ -691,5 +691,21 @@ await pricedDb.run("UPDATE entity_compute_devices SET next_at = NULL WHERE id = 
 await pricedDb.run("UPDATE state_compute_work SET lease_until = NULL, leased_to = NULL, lease = NULL");
 check("an expired pilot returns even enrolled clients to normal packs", grantIds(await pilotSync())?.length === pricedIds.length);
 
+await pricedDb.run("UPDATE state_compute_work SET lease_until=NULL,leased_to=NULL,lease=NULL");
+await pricedDb.run(`INSERT INTO record_candidate_answers(question,engine,device,owner,net,canon,result,work,at)
+  SELECT id,'e1','prior-campus-device',?,'','ok','{}',1,? FROM state_compute_work WHERE state='open'`,pilotDevice,new Date().toISOString());
+for (const proc of [0,1]) {
+  await setDial(pricedEnv,"sync_proc",proc,"fixture");
+  await pricedDb.run("UPDATE entity_compute_devices SET next_at=NULL WHERE id=?",pilotDevice);
+  const waiting=await pilotSync();
+  check("an exhausted witness gets the independent-verification reason on path "+proc,
+    waiting.empty && waiting.wait_reason==="independent_witness" && !waiting.pack);
+  const peer=await pilotSync({verifier:"7".repeat(24)});
+  check("an independent device receives labelled verification work on path "+proc,
+    peer.pack?.tasks.length && peer.pack.tasks.every(t=>t.dispatch_phase==="verification"));
+  await pricedDb.run("UPDATE entity_compute_devices SET next_at=NULL WHERE id=?","7".repeat(24));
+  await pricedDb.run("UPDATE state_compute_work SET lease_until=NULL,leased_to=NULL,lease=NULL");
+}
+
 console.log(failures ? `\n${failures} failed` : "\nprotocol 8 hands out by protocol 7's rules and holds a client to its time");
 process.exit(failures ? 1 : 0);

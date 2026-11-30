@@ -292,6 +292,7 @@ export async function run({ once = false, opened = null, servedNow = served, tar
     },
     // THE COMPUTE PAGE'S PICTURE, one object every reader gets (worker/contribution.js `demandOf`).
     queueMaintenance: async () => {
+      await backgroundEnv.LIBRARY.prepare("SELECT factory_build_phase_page(250) FROM state_compute_dispatch_build WHERE id=1 AND NOT ready").first();
       if(!statisticsTransaction||!await allowStatistics('queue maintenance'))return false;
       const present=await env.LIBRARY.prepare(queueSchemaSql).first();
       if(!present?.installed)return false;

@@ -107,7 +107,7 @@ console.log("liveness: handed nothing only when nothing may be answered, else zo
           || lanes >= Math.min(...q.lanes.filter((x) => x.after_ms <= NOW - q.opened).map((x) => x.lanes)))
         && (before === null || q.due < before)
         && !q.answers.some((a) => a.engine === "e1" && (siblings.includes(a.device) || a.owner === me.owner || (me.net && a.net === me.net)));
-      const eligible = qs.filter(may).sort((a, b) => a.zone-b.zone || a.position-b.position);
+      const eligible = qs.filter(may).sort((a, b) => a.zone-b.zone || Number(b.answers.some(x=>x.engine==="e1"))-Number(a.answers.some(x=>x.engine==="e1")) || a.position-b.position);
       const w = { device: me.device, owner: me.owner, siblings, net: me.net, lanes, before: before === null ? null : iso(before) };
       // A PACK, by the same rule: the first `size` it may answer of a packable
       // verb that nobody waits on — read before `next` leases one of them — those
@@ -117,8 +117,7 @@ console.log("liveness: handed nothing only when nothing may be answered, else zo
       const packWant = packable.slice(0,size).map((q) => q.id);
       const pack = await f.nextPack(env, w, "e1", { n: size, lease_ms: 60_000, most: 1 }, NOW);
       const packGot = pack ? pack.questions.map((q) => q.question) : [];
-      const sameSet = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
-      if (!sameSet(packGot, packWant)) { badPack++; firstPack ||= `trial ${t}: got ${packGot}, want ${packWant}`; }
+      if (JSON.stringify(packGot) !== JSON.stringify(packWant)) { badPack++; firstPack ||= `trial ${t}: got ${packGot}, want ${packWant}`; }
       if (pack) await db.run("UPDATE state_compute_work SET lease = NULL, lease_until = NULL, leased_to = NULL WHERE lease = ?", pack.lease);
       const got = await f.next(env, { ...w, most: 99 }, "e1", NOW);
       const want = eligible[0] ? eligible[0].id : null;

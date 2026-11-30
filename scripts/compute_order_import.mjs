@@ -248,6 +248,7 @@ export async function importComputeOrders({ writer, reader, path, id, target, en
         }
         const publication = await publishStockWindow(writer, reader, { id, key, cut, pages });
         if (publication.result === 'paused') return status('paused');
+        refill.observe({ result: "published" });
         next = publication.next;
         admitted += publication.admitted;
         processed += publication.processed;
@@ -295,6 +296,7 @@ export async function importComputeOrders({ writer, reader, path, id, target, en
           await checkFile();
         } while (true);
         if (attempt.result !== 'committed') return status(attempt.result);
+        refill?.observe(attempt);
         next = last;
         admitted += attempt.proof.admitted;
         processed += orders.length;

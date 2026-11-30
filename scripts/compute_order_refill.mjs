@@ -40,6 +40,7 @@ export const REFILL_STOCK_SQL = `WITH balance AS MATERIALIZED (${queueZonesSql})
         AND (c.lease_until IS NULL OR c.lease_until<$1)
         AND (c.required_engine IS NULL OR c.required_engine=$2)
         AND (c.required_capability IS NULL OR c.required_capability='fixed-board-input-v1')
+        AND NOT factory_current_review(c.id,$2)
         AND c.lanes IS NULL AND c.verb IN ('simulate','optimize') LIMIT $3
     ) ready)=$3 THEN false
     WHEN (SELECT count(*) FROM effective)=size.open THEN true END AS below FROM size`;
@@ -48,12 +49,14 @@ export async function belowReadyOrderStock(reader, engine, limit, maxOpen, now =
   if (!positive(limit) || !positive(maxOpen) || limit >= maxOpen) throw Error('invalid ready stock watermarks');
   return reader.begin(async tx => {
     await tx.unsafe("SET TRANSACTION READ ONLY; SET LOCAL statement_timeout='2s'; SET LOCAL jit=off");
+    const [indexed] = await tx.unsafe('SELECT factory_phase_stock($1,$2,$3,false) AS n', [engine, iso(now), limit]);
+    if (indexed.n != null) return Number(indexed.n) < limit;
     const [sample] = await tx.unsafe(REFILL_STOCK_SQL, [iso(now), engine, limit, maxOpen]);
     return sample?.below ?? null;
   });
 }
 
-export function orderRefill({ low, maxHours, stock, capacity, release, demand,
+export function orderRefill({ low, maxOpen = Number.MAX_SAFE_INTEGER, maxHours, stock, capacity, release, demand, firstRate,
   delay = signal => setTimeout(POLL_MS, undefined, { signal }), now = Date.now, onHold = () => {} }, cycle = {}) {
   let lastHold;
   const hold = async (reason, signal) => {
@@ -63,9 +66,13 @@ export function orderRefill({ low, maxHours, stock, capacity, release, demand,
   };
   return {
     pollMs: POLL_MS,
-    observe({ result }) { if (result === 'queue_full') cycle.filling = false; },
+    observe({ result }) {
+      if (result === 'queue_full') cycle.filling = false;
+      if ((result === 'committed' || result === 'published') && cycle.started != null)
+        cycle.replenishMs = Math.max(0, now() - cycle.started);
+    },
     async wait({ cut, engine, signal, reserved }) {
-      if (cycle.cut !== cut || cycle.engine !== engine) Object.assign(cycle, { cut, engine, filling: false });
+      if (cycle.cut !== cut || cycle.engine !== engine) Object.assign(cycle, { cut, engine, filling: false, replenishMs: 0, started: null });
       for (;;) {
         signal?.throwIfAborted();
         if (!await capacity()) { await hold('host_capacity', signal); continue; }
@@ -73,17 +80,22 @@ export function orderRefill({ low, maxHours, stock, capacity, release, demand,
         if (current?.engine !== engine) { await hold('served_engine', signal); continue; }
         const snapshot = await demand(signal);
         const age = now() - Date.parse(snapshot?.counts_at);
-        if (snapshot?.ok !== true || (snapshot.order_epoch ?? '') !== cut || !(age >= 0 && age <= DEMAND_MAX_AGE)
-            || !Number.isFinite(snapshot.clear_hours) || snapshot.clear_hours < 0 || snapshot.clear_hours >= maxHours) {
+        if (snapshot?.ok !== true || (snapshot.order_epoch ?? '') !== cut || !(age >= 0 && age <= DEMAND_MAX_AGE)) {
           await hold('clearance_budget', signal);
           continue;
         }
-        if (!cycle.filling && !reserved) {
-          const below = await stock(engine, low);
+        const rate = !reserved && firstRate ? await firstRate(engine) : snapshot.per_hour?.volunteers;
+        const measured = Number.isFinite(rate) && rate > 0;
+        if (!reserved && (measured || !cycle.filling || snapshot.clear_hours == null || snapshot.clear_hours >= maxHours)) {
+          const upper = Math.min(maxOpen - 1, Math.max(1, Math.ceil(rate * maxHours)));
+          const lead = POLL_MS + (cycle.replenishMs || 0);
+          const threshold = measured ? Math.min(upper, Math.max(low, Math.ceil(rate * lead / 3_600_000))) : low;
+          const below = await stock(engine, threshold);
           if (below === false) { await hold('ready_stock', signal); continue; }
           if (below !== true) { await hold('ready_stock_unavailable', signal); continue; }
           cycle.filling = true;
         }
+        cycle.started = now();
         lastHold = undefined;
         return;
       }
@@ -152,7 +164,18 @@ export async function openOrderRefill(reader, config, maxOpen, source, cycle) {
       return false;
     }
   };
-  const refill = orderRefill({ low: cfg.ready_below, maxHours: cfg.max_clear_hours, capacity,
+  let rateEngine, rateAt = 0, rate = null;
+  const firstRate = async engine => {
+    const now = Date.now();
+    if (engine !== rateEngine || now - rateAt >= 60_000) {
+      const [row] = await reader.unsafe('SELECT factory_first_completions($1,$2,$3) AS n',
+        [engine, iso(now - 5 * 60_000), iso(now)]);
+      rate = Number(row.n) * 12;
+      rateAt = now; rateEngine = engine;
+    }
+    return rate;
+  };
+  const refill = orderRefill({ firstRate, low: cfg.ready_below, maxOpen, maxHours: cfg.max_clear_hours, capacity,
     stock: async (engine, limit) => {
       try { return await belowReadyOrderStock(reader, engine, limit, maxOpen); }
       catch (error) { if (error.code === '57014') return null; throw error; }

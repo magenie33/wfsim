@@ -16,7 +16,7 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
     if(env.FACTORY_DRAINING==="1")return null;
     const db = env.LIBRARY, at = iso(now), most = w.most ?? 1, d = await dialsOf(env, now);
     for (let tries = 0; tries < PICK_ROUNDS; tries++) {
-      const q = await db.prepare(HEAD).bind(...eligibleArgs(w, engine, at, d)).first();
+      const q = await db.prepare(CLAIM_HEAD).bind(...eligibleArgs(w, engine, at, d)).first();
       if (!q) return null;
       // A ROW NOBODY OWES ANY MORE is withdrawn where it is found, and the next
       // one is asked for.
@@ -36,7 +36,7 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
       if (took.meta.changes) {
         if (!w.official) await charge(db, q);
         for (const d of wanted) await onLease(env, { ...d, payload: JSON.parse(d.payload) }, now);
-        return { lease, question: q.id, verb: q.verb, request: JSON.parse(q.request), due_at: q.due_at,
+        return { lease, question: q.id, review: q.review, verb: q.verb, request: JSON.parse(q.request), due_at: q.due_at,
           demands: wanted.map((d) => ({ producer: d.producer, ref: d.ref, payload: JSON.parse(d.payload) })) };
       }
       const held = await db.prepare("SELECT count(*) AS n FROM state_compute_work WHERE leased_to = ? AND lease_until > ?").bind(w.device, at).first();
@@ -71,13 +71,14 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
     // client is handed the live rows behind them, never nothing.
     for (let round = 0; round < PICK_ROUNDS && kept.length < n; round++) {
       const picker = rcs ? "factory_lease_pack_rcs" : "factory_lease_pack_zoned";
+      const review = join ? "true" : "factory_current_review(picked.id,?3::text)";
       const select = heldRowLimit
         ? `WITH room AS MATERIALIZED (SELECT factory_pack_room(?17::text,?1::text,?14::bigint,?${rcs ? 20 : 19}::bigint) AS n)
-          SELECT picked.* FROM room CROSS JOIN LATERAL`
-        : "SELECT * FROM";
+          SELECT picked.*,${review} AS review FROM room CROSS JOIN LATERAL`
+        : `SELECT picked.*,${review} AS review FROM`;
       const statements = [
         db.prepare(`${select} ${picker}(?1::text, ?2::bigint, ?3::text, ?4::text, ?5::text, ?6::text, ?7::text, ?8::bigint, ?9::bigint,
-            ?10::text, ?11::text, ?12::text, ?13::text, ${heldRowLimit ? "room.n" : "?14::bigint"}, ?15::text, ?16::text, ?17::text, ?18::bigint${rcs ? ", ?19::text" : ""})${heldRowLimit ? " picked WHERE room.n > 0" : ""}`)
+            ?10::text, ?11::text, ?12::text, ?13::text, ${heldRowLimit ? "room.n" : "?14::bigint"}, ?15::text, ?16::text, ?17::text, ?18::bigint${rcs ? ", ?19::text" : ""}) picked${heldRowLimit ? " WHERE room.n > 0" : ""}`)
           .bind(at, w.lanes ?? 1, engine, JSON.stringify(w.siblings || [w.device]), w.owner || w.device, w.net || "", w.before ?? null, ceiling, grace,
             PACKABLE, exclude ? JSON.stringify(exclude) : null, join, producer, n - kept.length, lease, iso(now + lease_ms), w.device, most, ...(rcs ? [JSON.stringify(rcs)] : []), ...(heldRowLimit ? [heldRowLimit] : [])),
         // IN ONE ORDER, which the sync's procedure walks too (`board_sync`).
@@ -111,8 +112,8 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
     }
     for (const x of wanted) await onLease(env, x, now);
     const questions = kept
-      .sort((a, b) => a.zone-b.zone || a.zone_position-b.zone_position || a.id.localeCompare(b.id))
-      .map((q) => ({ question: q.id, verb: q.verb, request: JSON.parse(q.request), due_at: q.due_at,
+      .sort((a, b) => a.zone-b.zone || Number(b.review)-Number(a.review) || a.zone_position-b.zone_position || a.id.localeCompare(b.id))
+      .map((q) => ({ question: q.id, review: q.review, verb: q.verb, request: JSON.parse(q.request), due_at: q.due_at,
         demands: wanted.filter((x) => x.question === q.id).map(({ producer, ref, payload }) => ({ producer, ref, payload })) }));
     return questions.length ? { lease, lease_ms, questions } : null;
   }
@@ -315,6 +316,7 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
 
   const HEAD = `SELECT * FROM factory_head(?1::text, ?2::bigint, ?3::bigint, ?4::text, ?5::text, ?6::text, ?7::text, ?8::text,
     ?9::bigint, ?10::bigint, ?11::text)`;
+  const CLAIM_HEAD = HEAD.replace("SELECT *", "SELECT h.*,factory_current_review(h.id,?4::text) AS review") + " h";
   const PACK_HEAD = HEAD.replace(/\)$/, ', ?12::text)');
   function eligibleArgs(w, engine, at, d = DIAL_DEFAULTS) {
     return [at, w.official ? 1 : 0, w.lanes ?? 1, engine, JSON.stringify(w.siblings || [w.device]), w.owner || w.device, w.net || "", w.before ?? null,

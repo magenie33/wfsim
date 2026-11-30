@@ -288,6 +288,7 @@ and `/points` writes one point to the Analytics Engine dataset
 | `blob4` | protocol 8 sync request with no held rows (`foreground`), with held rows (`refill`), or asking for no work (`maintenance`) |
 | `blob5` | sync outcome, including `grant`, `spare_deferred` and `empty`; empty when the dispatch decision was never reached |
 | `double6` | tasks granted by the sync |
+| `double7`, `double8` | first computations and independent verifications granted |
 
 Worker calls per device-hour and database calls per call are read from it;
 `check_board_verify` ratchets the database calls of a protocol 7 ask and send.

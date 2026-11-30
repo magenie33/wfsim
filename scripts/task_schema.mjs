@@ -3,13 +3,14 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { dispatchPhaseSchema } from "./dispatch_phases.mjs";
 import { computationSchemaSql } from "./computation_schema.mjs";
 
 export function orderCutSchemaSql() {
   const schema=readFileSync(new URL("../worker/pg/schema.sql",import.meta.url),"utf8");
   const start=schema.indexOf("-- A cut keeps its captured order");
   if(start<0)throw Error("missing order cut schema");
-  return schema.slice(start);
+  return schema.slice(start, schema.indexOf("-- Dispatch phases are a projection",start));
 }
 
 export function orderCutBusinessSql() {
@@ -60,6 +61,8 @@ export function taskSchemaSql() {
     sync.match(/CREATE OR REPLACE FUNCTION factory_pack_room\([^]*?END \$\$;/)?.[0],
     sync.match(/CREATE OR REPLACE FUNCTION factory_admit_spare\([^]*?END \$\$;/)?.[0],
     sync.match(/CREATE OR REPLACE FUNCTION factory_task_answers\([^]*?\$\$;/)?.[0],
+    dispatchPhaseSchema(),
+    sync.match(/CREATE OR REPLACE FUNCTION factory_phase_candidates\([^]*?END \$\$;/)?.[0],
     sync.match(/CREATE OR REPLACE FUNCTION factory_candidates\([^]*?END \$function\$;/)?.[0],
     sync.match(/CREATE OR REPLACE FUNCTION factory_queue_signal\([^]*?\$\$;/)?.[0],
     sync.match(/CREATE OR REPLACE FUNCTION factory_open\([^]*?\$\$;/)?.[0],
@@ -87,6 +90,8 @@ export function taskSchemaSql() {
   if (columns.some(x => !x) || indexes.some(x => !x) || !guard || !retention || !inventory) throw new Error("incomplete task-delivery schema");
   return `SET ROLE wfsim;\nSET lock_timeout = '5s';\n${zonePrelude}\n${columns.join("\n")}\n${pipeline}\n${indexes.map(sql => sql.replace("CREATE INDEX ", "CREATE INDEX CONCURRENTLY ")).join("\n")}\n${orderCutSchemaSql()}\n${orderCutBusinessSql()}\n${zones.join("\n")}\n${guard}\n${retention}\n${inventory}\n${incremental}\n${workflows}\n${identity.join("\n")}\n${boardAdmission}\nDO $grant$ BEGIN
     IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='wfsim_factoryd') THEN
+      GRANT EXECUTE ON FUNCTION factory_build_phase_page(integer) TO wfsim_factoryd;
+      GRANT SELECT ON state_compute_dispatch_build,state_compute_dispatch_phases TO wfsim_factoryd;
       GRANT SELECT(at) ON entity_compute_batches TO wfsim_factoryd;
       GRANT SELECT ON state_task_pipeline_controls TO wfsim_factoryd;
       GRANT SELECT ON state_build_admission_work,state_build_effective_admission_work,state_compute_effective_open,state_compute_effective_work,state_board_effective_pending_work TO wfsim_factoryd;
