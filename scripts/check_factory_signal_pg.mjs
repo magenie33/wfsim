@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { HELD_MAX } from "../worker/dials.js";
+import { checkDispatchPhases } from "./check_dispatch_phases.mjs";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -85,6 +86,7 @@ try {
   for (const name of ["schema", "library", "sync", "inventory", "build_workflows", "board_admission"]) {
     await sql.unsafe(readFileSync(new URL(`../worker/pg/${name}.sql`, import.meta.url), "utf8"));
   }
+  await checkDispatchPhases(sql);
   const contender = postgres(testUrl, { max: 1, connection: { search_path: schema, statement_timeout: 2000 } });
   try {
     await assert.rejects(sql.begin(async tx => {

@@ -872,8 +872,7 @@ sparse producer uses its demand index and common producers use question order.
 Prior-answer checks read each candidate's answers by question before filtering
 device or engine.
 
-- **ORDER** (§"Queue zones"). Dispatch uses the earliest executable zone,
-  then its earliest eligible FIFO entry. Producer usage is accounting;
+- **ORDER** (§"Queue zones"). Dispatch uses the earliest executable zone. A volunteer verifies an eligible existing answer first, then starts fresh work. FIFO breaks ties within each phase. Producer usage is accounting;
   deadlines determine official fallback eligibility. Independent witnesses
   may confirm a prior engine's result by reproducing it under the served
   engine's existing compatibility rules.

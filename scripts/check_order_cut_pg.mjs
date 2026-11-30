@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // PostgreSQL row locks and snapshots must preserve the cut across an in-flight lease.
+import { checkPhaseClaimRace } from './check_dispatch_phases.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {randomBytes,createHash} from 'node:crypto';
@@ -40,6 +41,9 @@ async function waitLock(pid) {
   assert.fail('contending transaction did not wait on the actual activation barrier');
 }
 try {
+  await reset();
+  const peers=postgres(url,options);
+  try { await checkPhaseClaimRace(peers); } finally { await peers.end(); }
   await reset();await orderCutCases(db);
   const effectiveBefore=(await db.get('SELECT count(*) n FROM state_compute_effective_open')).n;
   await sql.unsafe(ddl);await sql.unsafe(ddl);

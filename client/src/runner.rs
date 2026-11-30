@@ -90,6 +90,7 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
     let mut queue: VecDeque<(String, Value)> = VecDeque::new();
     let mut active: Option<Active> = None;
     let mut pack_slots = 2;
+    let mut waiting_for_witness = false;
     let mut dials = json!({});
     let mut protocol = 8;
     let mut signal_open = true;
@@ -251,6 +252,8 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
             "computing"
         } else if engine.is_none() {
             "loading engine"
+        } else if waiting_for_witness {
+            "waiting for independent verification; no first computation available"
         } else {
             "waiting for work"
         }
@@ -532,6 +535,10 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
                                         job.budget.cancelled.store(true, Ordering::Relaxed);
                                     }
                                 }
+                            }
+                            if needs_work {
+                                waiting_for_witness =
+                                    response["wait_reason"] == "independent_witness";
                             }
                             pack_slots =
                                 response["pack_slots"].as_u64().unwrap_or(2).clamp(1, 3) as usize;

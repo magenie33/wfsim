@@ -1497,3 +1497,202 @@ CREATE TRIGGER order_cut_protection_retained BEFORE INSERT OR UPDATE OR DELETE O
 
 DROP TRIGGER IF EXISTS order_cut_capture_retained ON record_compute_order_cut_captures;
 CREATE TRIGGER order_cut_capture_retained BEFORE UPDATE OR DELETE ON record_compute_order_cut_captures FOR EACH ROW EXECUTE FUNCTION compute_order_cut_immutable();
+
+-- Dispatch phases are a projection of the current round's linked evidence.
+-- An anchor represents first computation for engines without a valid answer.
+CREATE TABLE IF NOT EXISTS state_compute_dispatch_phases (
+  question text COLLATE "C" NOT NULL REFERENCES state_compute_scheduling(id) ON DELETE CASCADE,
+  task_id bigint NOT NULL,
+  engine text COLLATE "C" NOT NULL,
+  witness_owner text COLLATE "C" NOT NULL,
+  witness_net text COLLATE "C" NOT NULL,
+  anchor boolean NOT NULL,
+  zone bigint NOT NULL,
+  position bigint NOT NULL,
+  PRIMARY KEY(question,engine)
+);
+CREATE INDEX IF NOT EXISTS dispatch_phase_fifo ON state_compute_dispatch_phases
+  (zone,engine,anchor,witness_owner,witness_net,position,question);
+CREATE TABLE IF NOT EXISTS state_compute_dispatch_build (
+  id integer PRIMARY KEY CHECK(id=1), cursor_id text COLLATE "C", ready boolean NOT NULL
+);
+INSERT INTO state_compute_dispatch_build
+  SELECT 1,NULL,NOT EXISTS(SELECT 1 FROM state_compute_scheduling WHERE state='open' LIMIT 1)
+  ON CONFLICT DO NOTHING;
+
+CREATE OR REPLACE FUNCTION factory_refresh_phase(text) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
+DECLARE s state_compute_scheduling%ROWTYPE; z bigint; pos bigint;
+BEGIN
+  SELECT * INTO s FROM state_compute_scheduling WHERE id=$1 FOR NO KEY UPDATE;
+  DELETE FROM state_compute_dispatch_phases WHERE question=$1;
+  IF s.state IS DISTINCT FROM 'open' THEN RETURN; END IF;
+  z:=coalesce(s.zone,factory_default_zone(s.producer)); pos:=coalesce(s.zone_position,s.task_id);
+  IF EXISTS(SELECT 1 FROM compute_order_cut() c WHERE s.task_id<=c.task_cutoff
+    AND (z,pos,s.id)>(c.keep_zone,c.keep_position,c.keep_id)
+    AND NOT EXISTS(SELECT FROM relation_compute_order_cut_protection p WHERE p.cut_id=c.id AND p.question=s.id))
+    OR compute_order_cancelled(s.id,s.task_id,z,pos,s.state) IS NOT NULL THEN RETURN; END IF;
+  INSERT INTO state_compute_dispatch_phases(question,task_id,engine,witness_owner,witness_net,anchor,zone,position)
+    SELECT s.id,s.task_id,a.engine,a.owner,a.net,row_number() OVER(ORDER BY a.id DESC)=1,z,pos
+    FROM (SELECT DISTINCT ON (r.engine) r.engine,r.id,r.owner,r.net
+      FROM relation_task_answer_evidence e JOIN record_candidate_answers r ON r.id=e.answer_id
+      WHERE e.task_id=s.task_id AND r.question=s.id AND r.void=0 AND r.official=0
+      ORDER BY r.engine,r.id) a;
+  IF NOT FOUND THEN
+    INSERT INTO state_compute_dispatch_phases VALUES(s.id,s.task_id,'','','',true,z,pos);
+  END IF;
+END $$;
+REVOKE ALL ON FUNCTION factory_refresh_phase(text) FROM PUBLIC;
+
+CREATE OR REPLACE FUNCTION factory_phase_schedule_event() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
+BEGIN
+  IF TG_OP='UPDATE' AND (NEW.state,NEW.task_id,NEW.zone,NEW.zone_position,NEW.producer)
+      IS NOT DISTINCT FROM (OLD.state,OLD.task_id,OLD.zone,OLD.zone_position,OLD.producer) THEN RETURN NULL; END IF;
+  PERFORM factory_refresh_phase(NEW.id);
+  RETURN NULL;
+END $$;
+DROP TRIGGER IF EXISTS dispatch_phase_schedule ON state_compute_scheduling;
+CREATE TRIGGER dispatch_phase_schedule AFTER INSERT OR UPDATE OF state,task_id,zone,zone_position,producer
+  ON state_compute_scheduling FOR EACH ROW EXECUTE FUNCTION factory_phase_schedule_event();
+
+CREATE OR REPLACE FUNCTION factory_phase_evidence_event() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
+BEGIN
+  IF TG_OP<>'INSERT' THEN PERFORM factory_refresh_phase(s.id) FROM entity_compute_tasks t
+    JOIN state_compute_scheduling s ON s.id=t.computation AND s.task_id=t.id WHERE t.id=OLD.task_id; END IF;
+  IF TG_OP<>'DELETE' THEN PERFORM factory_refresh_phase(s.id) FROM entity_compute_tasks t
+    JOIN state_compute_scheduling s ON s.id=t.computation AND s.task_id=t.id WHERE t.id=NEW.task_id; END IF;
+  RETURN NULL;
+END $$;
+DROP TRIGGER IF EXISTS dispatch_phase_evidence ON relation_task_answer_evidence;
+CREATE TRIGGER dispatch_phase_evidence AFTER INSERT OR DELETE OR UPDATE OF task_id,answer_id
+  ON relation_task_answer_evidence FOR EACH ROW EXECUTE FUNCTION factory_phase_evidence_event();
+
+CREATE OR REPLACE FUNCTION factory_phase_answer_event() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
+BEGIN
+  PERFORM factory_refresh_phase(s.id) FROM relation_task_answer_evidence e JOIN entity_compute_tasks t ON t.id=e.task_id
+    JOIN state_compute_scheduling s ON s.id=t.computation AND s.task_id=t.id WHERE e.answer_id=NEW.id;
+  RETURN NULL;
+END $$;
+DROP TRIGGER IF EXISTS dispatch_phase_answer ON record_candidate_answers;
+CREATE TRIGGER dispatch_phase_answer AFTER UPDATE OF void,official,owner,net,engine,question ON record_candidate_answers
+  FOR EACH ROW EXECUTE FUNCTION factory_phase_answer_event();
+
+CREATE OR REPLACE FUNCTION factory_phase_cancellation_event() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
+BEGIN
+  IF TG_OP<>'INSERT' THEN PERFORM factory_refresh_phase(OLD.question); END IF;
+  IF TG_OP<>'DELETE' THEN PERFORM factory_refresh_phase(NEW.question); END IF;
+  RETURN NULL;
+END $$;
+DROP TRIGGER IF EXISTS dispatch_phase_cancellation ON record_compute_order_cancellations;
+CREATE TRIGGER dispatch_phase_cancellation AFTER INSERT OR UPDATE OR DELETE ON record_compute_order_cancellations
+  FOR EACH ROW EXECUTE FUNCTION factory_phase_cancellation_event();
+
+CREATE OR REPLACE FUNCTION factory_phase_cut_event() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
+BEGIN
+  UPDATE state_compute_dispatch_build SET ready=false,cursor_id=NULL WHERE id=1;
+  RETURN NULL;
+END $$;
+DROP TRIGGER IF EXISTS dispatch_phase_cut ON record_compute_order_cut_activations;
+CREATE TRIGGER dispatch_phase_cut AFTER INSERT ON record_compute_order_cut_activations
+  FOR EACH ROW EXECUTE FUNCTION factory_phase_cut_event();
+
+CREATE OR REPLACE FUNCTION factory_build_phase_page(integer) RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
+DECLARE progress state_compute_dispatch_build%ROWTYPE; entry record; previous text; n integer:=0;
+BEGIN
+  IF $1 IS NULL OR $1 NOT BETWEEN 1 AND 1000 THEN RAISE EXCEPTION 'invalid dispatch build page'; END IF;
+  PERFORM compute_order_cut_lock();
+  SELECT * INTO STRICT progress FROM state_compute_dispatch_build WHERE id=1 FOR UPDATE;
+  IF progress.ready THEN RETURN true; END IF;
+  previous:=progress.cursor_id;
+  FOR entry IN
+    WITH page AS MATERIALIZED (
+      SELECT s.id,s.state,s.task_id,coalesce(s.zone,factory_default_zone(s.producer)) z,coalesce(s.zone_position,s.task_id) pos
+      FROM state_compute_scheduling s WHERE s.id>=coalesce(previous,'') AND (previous IS NULL OR s.id<>previous) ORDER BY s.id LIMIT $1
+    ), cut AS MATERIALIZED (SELECT * FROM compute_order_cut())
+    SELECT p.id, p.state='open' AND (NOT EXISTS(SELECT FROM cut c WHERE p.task_id<=c.task_cutoff
+      AND (p.z,p.pos,p.id)>(c.keep_zone,c.keep_position,c.keep_id))
+      OR EXISTS(SELECT FROM relation_compute_order_cut_protection h JOIN cut c ON c.id=h.cut_id WHERE h.question=p.id)
+      OR EXISTS(SELECT FROM state_compute_dispatch_phases d WHERE d.question=p.id)) AS recheck
+    FROM page p ORDER BY p.id
+  LOOP
+    IF entry.recheck THEN PERFORM factory_refresh_phase(entry.id); END IF;
+    previous:=entry.id; n:=n+1;
+  END LOOP;
+  UPDATE state_compute_dispatch_build SET cursor_id=previous,ready=(n<$1) WHERE id=1;
+  RETURN n<$1;
+END $$;
+REVOKE ALL ON FUNCTION factory_build_phase_page(integer) FROM PUBLIC;
+
+-- One seek per witness group, regardless of the number of tasks answered by that group.
+CREATE OR REPLACE FUNCTION factory_phase_groups()
+RETURNS TABLE(zone bigint,engine text,anchor boolean,witness_owner text,witness_net text)
+LANGUAGE sql STABLE AS $$
+  WITH RECURSIVE g AS (
+    (SELECT p.zone,p.engine,p.anchor,p.witness_owner,p.witness_net FROM state_compute_dispatch_phases p
+       ORDER BY 1,2,3,4,5 LIMIT 1)
+    UNION ALL
+    SELECT n.* FROM g CROSS JOIN LATERAL (
+      SELECT p.zone,p.engine,p.anchor,p.witness_owner,p.witness_net FROM state_compute_dispatch_phases p
+      WHERE (p.zone,p.engine,p.anchor,p.witness_owner,p.witness_net)>(g.zone,g.engine,g.anchor,g.witness_owner,g.witness_net)
+      ORDER BY 1,2,3,4,5 LIMIT 1) n)
+  SELECT * FROM g
+$$;
+
+CREATE OR REPLACE FUNCTION factory_phase_stock(served text, at_time text, wanted bigint, review boolean)
+RETURNS bigint LANGUAGE sql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
+  SELECT CASE WHEN (SELECT ready FROM state_compute_dispatch_build WHERE id=1) THEN (
+    SELECT count(*) FROM (
+      SELECT hit.question FROM factory_phase_groups() g CROSS JOIN LATERAL (
+        SELECT p.question FROM state_compute_dispatch_phases p
+        JOIN state_compute_scheduling s ON s.id=p.question AND s.task_id=p.task_id
+        WHERE (p.zone,p.engine,p.anchor,p.witness_owner,p.witness_net)=(g.zone,g.engine,g.anchor,g.witness_owner,g.witness_net)
+          AND (review OR g.engine='' OR NOT EXISTS(SELECT 1 FROM state_compute_dispatch_phases h
+            WHERE h.question=p.question AND h.engine=served))
+          AND s.state='open' AND s.waits=0 AND (s.lease_until IS NULL OR s.lease_until<at_time)
+          AND (s.required_engine IS NULL OR s.required_engine=served)
+          AND (s.required_capability IS NULL OR s.required_capability='fixed-board-input-v1')
+          AND s.lanes IS NULL AND s.verb IN('simulate','optimize')
+          AND compute_order_stock_dispatchable(s.task_id,p.zone)
+          AND compute_order_cancelled(s.id,s.task_id,p.zone,p.position,s.state) IS NULL
+        LIMIT wanted
+      ) hit WHERE (review AND g.engine=served) OR (NOT review AND g.engine<>served AND g.anchor)
+      LIMIT wanted
+    ) bounded
+  ) END
+$$;
+
+-- Count completed first computations over the observation window, including
+-- rounds already settled. A second answer in the same window contributes once.
+CREATE OR REPLACE FUNCTION factory_first_completions(served text,since_at text,until_at text)
+RETURNS bigint LANGUAGE sql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
+  WITH recent AS MATERIALIZED (
+    SELECT DISTINCT a.task_id,a.question FROM record_candidate_answers a
+    WHERE a.engine=served AND a.at>=since_at AND a.at<until_at AND a.official=0 AND a.void=0 AND a.task_id IS NOT NULL)
+  SELECT count(*) FROM recent r WHERE NOT EXISTS (
+    SELECT 1 FROM relation_task_answer_evidence e JOIN record_candidate_answers a ON a.id=e.answer_id
+    WHERE e.task_id=r.task_id AND a.question=r.question AND a.engine=served AND a.at<since_at AND a.official=0 AND a.void=0)
+$$;
+
+CREATE OR REPLACE FUNCTION factory_current_review(q text, served text)
+RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path FROM CURRENT AS $$
+  SELECT CASE WHEN (SELECT ready FROM state_compute_dispatch_build WHERE id=1)
+    THEN EXISTS(SELECT FROM state_compute_dispatch_phases p WHERE p.question=q AND p.engine=served)
+    ELSE EXISTS(SELECT FROM state_compute_candidate_answers a WHERE a.question=q AND a.engine=served AND a.void=0 AND a.official=0) END
+$$;
+
+CREATE OR REPLACE FUNCTION factory_only_own_reviews(served text, owner_id text, network_id text)
+RETURNS boolean LANGUAGE sql STABLE AS $$
+  WITH g AS MATERIALIZED (SELECT * FROM factory_phase_groups())
+  SELECT (SELECT ready FROM state_compute_dispatch_build WHERE id=1)
+    AND EXISTS(SELECT FROM g WHERE engine=served)
+    AND NOT EXISTS(SELECT FROM g WHERE engine=served AND witness_owner<>owner_id AND (network_id='' OR witness_net<>network_id))
+    AND NOT EXISTS(SELECT FROM g WHERE anchor AND engine<>served AND EXISTS(
+      SELECT FROM state_compute_dispatch_phases p WHERE
+        (p.zone,p.engine,p.anchor,p.witness_owner,p.witness_net)=(g.zone,g.engine,g.anchor,g.witness_owner,g.witness_net)
+        AND NOT EXISTS(SELECT FROM state_compute_dispatch_phases h WHERE h.question=p.question AND h.engine=served)))
+$$;

@@ -153,6 +153,7 @@ function computeState() {
   if (held === "busy") return s("held", "Paused while this page is busy.");
   if (boardStale) return s("held", "A new version is out; this page refreshes itself once what you started ends.");
   if (computeNow) return s("computing", "Computing now.");
+  if (syncWaitReason === "independent_witness") return s("waiting", "Waiting for independent verification. No first computation available.");
   return s("waiting", "Waiting for the next task.");
 }
 /// HOW FAR THE TASK IS, 0..1, or null when its size is not known (a riven gain).

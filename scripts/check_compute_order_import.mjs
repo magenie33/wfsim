@@ -247,6 +247,17 @@ try {
   const inputSha = createHash('sha256').update(readFileSync(path)).digest('hex');
   const settings = { low: 1, maxHours: 2, now: () => tick,
     stock: (current, limit) => belowReadyOrderStock(reader, current, limit, 10_000, tick) };
+  let sampleTime=tick;
+  const thresholds=[];
+  const adaptive=orderRefill({low:2,maxOpen:1000,maxHours:1,now:()=>sampleTime,
+    capacity:async()=>true,release:async()=>({engine}),firstRate:async()=>7200,
+    demand:async()=>({ok:true,counts_at:new Date(sampleTime).toISOString(),order_epoch:cut,clear_hours:10000}),
+    stock:async(_,n)=>{thresholds.push(n);return true;}});
+  await adaptive.wait({cut,engine});
+  sampleTime+=15000;
+  adaptive.observe({result:'committed'});
+  await adaptive.wait({cut,engine});
+  assert.deepEqual(thresholds,[20,50],"verification backlog cannot suppress a fresh-stock refill; lead covers actual publication time");
   const goodSnapshot = { ok: true, counts_at: now, order_epoch: cut, clear_hours: 1 };
   const runs = { path, id: 'refill', target: 2, rows: 1, maxOpen, waitMs: 1 };
   await assert.rejects(run({ ...runs, refill: { inputSha, cut: 'different' } }), /approved source/);

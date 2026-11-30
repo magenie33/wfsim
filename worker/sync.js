@@ -236,9 +236,13 @@ async function rest(x, { taken, dropped }) {
   const base = { release, kept: true, taken, dropped, held, states, ...(withdrawn.length ? { withdrawn } : {}), ...(points ? { points } : {}) };
 
   const me = await db.prepare("SELECT banned, refused_until, last_at, next_at FROM entity_compute_devices WHERE id = ?").bind(id).first() || {};
-  const idle = async (extra = {}) => {
+  const idle = async (extra = {}, classify = false) => {
     const next = now + ms(d.sync_idle_ms);
-    await db.prepare("UPDATE entity_compute_devices SET next_at = ? WHERE id = ?").bind(iso(next), id).run();
+    if (classify && !grace) {
+      const answer = await db.prepare("UPDATE entity_compute_devices SET next_at=? WHERE id=? RETURNING factory_only_own_reviews(?::text,?::text,?::text) AS waiting")
+        .bind(iso(next),id,b.engine,w.owner || id,w.net || "").first();
+      if (answer?.waiting) extra = { ...extra, wait_reason: "independent_witness" };
+    } else await db.prepare("UPDATE entity_compute_devices SET next_at = ? WHERE id = ?").bind(iso(next), id).run();
     return say({ ...base, ...extra, empty: consented && !extra.stale && !extra.busy, pack: null, work: null, next_ms: next - now });
   };
   if (stale) return idle({ stale: true });
@@ -256,7 +260,7 @@ async function rest(x, { taken, dropped }) {
   const engine = b.engine;
   if (!grace && holds.questions === 0) {
     const head = await f.headOf(env, w, engine, now, d).first();
-    if (!head) return idle();
+    if (!head) return idle({}, true);
     if (!f.packable(head)) return alone(x, base, idle);
   }
   const per = { ...d, pack_ms: Math.max(1, want), pack_max: rowMax }, rows = packRows(pace, per);
@@ -270,6 +274,7 @@ async function rest(x, { taken, dropped }) {
   // WHILE WORK IS SHORT: an account past its fair share is handed nothing this
   // sync, and a pack is a short one, leased short — the last rows go to many.
   const short = Math.floor(open / Math.max(1, asking)) < rows;
+  if (holds.packs > 0 && open < asking) return idle();
   if (short && holds.packs >= 2 && twoSpares) return idle();
   if (short && throttled(await fairTable(request, env, served.engine, now), accountOf(who.owner, id))) return idle();
   const n = packSize(pace, open, asking, per), lease_ms = short ? d.pack_lease_ms : d.sync_lease_ms;
@@ -279,7 +284,7 @@ async function rest(x, { taken, dropped }) {
     heldRowLimit: HELD_MAX, spareSlots: holds.packs > 0 ? d.spare_pick_slots : 0, exclude: grace && !grace.join ? grace.changed : null, join: grace && grace.join ? served.engine : null,
     producer: null }, now);
   if (got?.deferred) return deferredSpare(x, base);
-  return packed(x, base, idle, got && got.lease, lease_ms, got ? got.questions : []);
+  return packed(x, base, () => idle({}, true), got && got.lease, lease_ms, got ? got.questions : []);
 }
 
 // The device still owns work. A local retry delay spreads spare requests
@@ -301,12 +306,18 @@ async function alone(x, base, idle) {
   if (packTaskOf(leased)) return packed(x, base, idle, leased.lease, d.pack_lease_ms, [leased]);
   const next = now + ms(d.sync_floor_ms);
   await db.prepare("UPDATE entity_compute_devices SET next_at = ? WHERE id = ?").bind(iso(next), id).run();
-  return say({ ...base, pack: null, work: workOf(leased), next_ms: next - now });
+  const work = workOf(leased);
+  if (work) work.dispatch_phase = leased.review ? "verification" : "first";
+  return say({ ...base, pack: null, work, next_ms: next - now });
 }
 
 /// THE PACK HANDED OUT, and when to come back.
 async function packed({ db, now, id, ms, say, d, grace, served, pace, queuedPack }, base, idle, lease, lease_ms, questions, wrote = false) {
-  const tasks = questions.map(packTaskOf).filter(Boolean);
+  const tasks = questions.map(q => {
+    const task = packTaskOf(q);
+    if (task && q.review != null) task.dispatch_phase = q.review ? "verification" : "first";
+    return task;
+  }).filter(Boolean);
   if (!tasks.length) return idle();
   const next = queuedPack ? now : now + ms(Math.min(d.sync_floor_ms, Math.max(0, tasks.length * (pace || 0) - d.sync_low_ms)));
   if (!wrote) await db.prepare("UPDATE entity_compute_devices SET next_at = ? WHERE id = ?").bind(iso(next), id).run();
@@ -364,6 +375,7 @@ async function viaProcedure(x, given) {
     return say({ ...base, ...extra, empty: consented && !extra.stale && !extra.busy, pack: null, work: null, next_ms: next - now });
   };
   switch (r.outcome) {
+    case "independent": return idle({ wait_reason: "independent_witness" });
     case "stale": return idle({ stale: true });
     case "banned": return say({ ...base, banned: true, until: r.until, pack: null, work: null, next_ms: ms(d.sync_idle_ms) });
     case "early": return say({ ...base, early: true, pack: null, work: null, next_ms: Math.max(0, Date.parse(r.next_at) - now) });
@@ -372,7 +384,7 @@ async function viaProcedure(x, given) {
     case "busy": return idle({ busy: true });
     case "alone": return alone(x, base, () => idle({}, false));
     case "pack": return packed(x, base, () => idle({}, false), r.lease, r.short ? d.pack_lease_ms : d.sync_lease_ms,
-      r.questions.map((q) => ({ question: q.question, verb: q.verb, request: JSON.parse(q.request), due_at: q.due_at,
+      r.questions.map((q) => ({ question: q.question, review: q.review, verb: q.verb, request: JSON.parse(q.request), due_at: q.due_at,
         demands: q.demands.map((m) => ({ producer: m.producer, ref: m.ref, payload: JSON.parse(m.payload) })) })), true);
     default: return idle();
   }

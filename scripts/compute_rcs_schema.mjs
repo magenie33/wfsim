@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const schema = readFileSync(new URL("../worker/pg/schema.sql", import.meta.url), "utf8");
 const sync = readFileSync(new URL("../worker/pg/sync.sql", import.meta.url), "utf8");
 const statements = [
+  "DO $$ BEGIN IF to_regprocedure('factory_only_own_reviews(text,text,text)') IS NULL THEN RAISE EXCEPTION 'install the dispatch phase schema first'; END IF; END $$;",
   schema.match(/CREATE TABLE IF NOT EXISTS state_compute_rcs_prices[^]*?compute_rcs_prices_computation[^;]+;/)?.[0],
   ...["factory_take_pack_rcs", "factory_lease_pack_rcs"].map(name =>
     sync.match(new RegExp(`CREATE OR REPLACE FUNCTION ${name}\\([^]*?\\$\\$;`))?.[0]),
