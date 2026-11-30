@@ -262,11 +262,19 @@ pub fn riven_json(v: &Value) -> Value {
             })
         })
         .collect();
+    let tags = field("bonuses", "positives").and_then(Value::as_array).and_then(|lines|
+        lines.iter().map(|line| u32::try_from(line.get("numeric_tag")?.as_u64()?).ok()).collect::<Option<Vec<_>>>()
+    ).unwrap_or_default();
+    let (root, name_tie) = spec.identified_root(&tags);
+    let family = if info.riven_family == info.id { &info.name } else { &info.riven_family };
     let (illegal, unconfirmed) = spec.legality_and_unconfirmed_for(&info.id);
     json!({
         "ok": true,
         "class": class,
-        "name": spec.name(disposition),
+        "name": if root.is_empty() { String::new() } else { format!("{family} {root}") },
+        "name_root": root,
+        "name_family": family,
+        "name_tie": name_tie,
         "drain": spec.drain(),
         "stats": stats,
         // Every reason at once, so the UI can point at the knob that is wrong
@@ -290,6 +298,23 @@ mod riven_stat_id_tests {
                 "bonuses": [{"id": stat, "roll": 1.1}],
                 "rank": 8, "polarity": "madurai"}}],
         })
+    }
+
+    #[test]
+    fn identified_title_uses_positive_coordinates_and_unsigned_tag_ties() {
+        let mut card = json!({"weapon":"paris", "bonuses":[
+            {"id":"impact","roll":1.002761,"numeric_tag":7},
+            {"id":"heat","roll":1.032748,"numeric_tag":4000000000_u32}],
+            "malus":{"id":"status_duration","roll":1.1}});
+        assert_eq!(super::riven_json(&card)["name"], "Paris Igniton");
+        card["bonuses"][0]["roll"] = card["bonuses"][1]["roll"].clone();
+        let tied = super::riven_json(&card);
+        assert_ne!(tied["name"], "Paris Igniton");
+        assert_eq!(tied["name_tie"], false);
+        card["bonuses"][1]["numeric_tag"] = json!(1);
+        assert_eq!(super::riven_json(&card)["name"], "Paris Igniton");
+        card["bonuses"][1].as_object_mut().unwrap().remove("numeric_tag");
+        assert_eq!(super::riven_json(&card)["name_tie"], true);
     }
 
     /// A typo'd riven stat is an ERROR, not a blank card.

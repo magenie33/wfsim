@@ -82,14 +82,15 @@ const CASES = [
   // rows crossed out, and the cards decide it the same way.
   ["Magistar", "impact", true, "80% of its damage, and cards carry it"],
   ["Magistar", "slash", false, "5% of its damage, and no card carries it"],
-  // A MARKET TOO THIN TO SAY is offered, not refused: the Acrid is pure Toxin
-  // and its cards settle nothing either way.
-  ["Acrid", "slash", true, "unconfirmed — too few cards to say"],
+  ["Acrid", "slash", false, "the selected profile declares Toxin"],
+  ["Grimoire", "reload_speed", false, "the pistol entry excludes the Grimoire"],
   // …AND THE TWO SLOTS ARE DIFFERENT LISTS, which melee is the first pool to
   // prove in both directions. DE ships the combo-count stat as two entries and
   // only one of them can be the negative.
   ["Magistar", "chance_to_gain_combo_count", [false, true], "DE's malus-only half of the pair"],
   ["Magistar", "additional_combo_count_chance", [true, false], "and the bonus-only half"],
+  ["Magistar", "melee_damage", [true, false], "the melee table disables the curse role"],
+  ["Magistar", "initial_combo", [true, false], "the initial combo entry disables the curse role"],
   ["Magistar", "heat", [true, false], "an element is never the malus"],
 ];
 

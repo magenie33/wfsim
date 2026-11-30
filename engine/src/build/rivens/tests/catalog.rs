@@ -955,14 +955,9 @@ fn an_exception_overrides_the_derivation_and_nothing_else_does() {
     // Wraith's Slash is 7.75 of 31 and the rule reads "more than 25%".
     assert!(!excluded_for("karak_wraith").contains(&"slash"));
 
-    // 3. THE DERIVATION answers for every unexcepted NON-physical stat, and
-    //    a physical one the cards cannot settle is offered as unconfirmed —
-    //    the Acrid's market is too thin to say either way.
-    let v = excluded_for("verglas_prime");
-    assert!(v.contains(&"zoom"));
-    let acrid = unconfirmed_for("acrid");
-    assert!(!acrid.is_empty(), "the share rule refuses something on a Toxin pistol");
-    assert!(acrid.iter().all(|id| !excluded_for("acrid").contains(id)), "{acrid:?}");
+    assert!(PHYSICAL.iter().all(|id| excluded_for("acrid").contains(id)));
+    assert!(unconfirmed_for("acrid").is_empty());
+    assert!(excluded_for("grimoire").contains(&"reload_speed"));
 }
 
 /// THE SURVEY IS A CHECK, NOT A SOURCE — this is the check.

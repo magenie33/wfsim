@@ -1194,62 +1194,41 @@ a known roll settles it.
 
 ## Riven pools: evidence decides a physical stat, the rules the rest
 
-### What actually generates a pool
+### Client restrictions and observed cards
 
-The 25% rule is an APPROXIMATION of DE's data, not the mechanism. Three findings
-pin down what the mechanism is:
+The editor, card validator and optimizer read the same family exclusions.
+A family shares cards across its variants. A documented card or family survey
+verdict in `exceptions.yaml` or `physical.yaml` takes precedence over a
+client prediction. The raw market counts in `pools.yaml` check the result.
 
-1. **A riven belongs to a FAMILY, and DE names it.** The weekly trade dump
-   carries `compatibility`, documented as *"Name of item/family of items it can
-   be equipped on"* — `Boltor` with no `Boltor Prime`, `Ballistica` with no
-   `Rakta Ballistica`, `Lex` with no `Lex Prime`. The wiki says the same in
-   words (*"assigned to a single weapon (and its variants) per Riven mod"*) and
-   DE treats compatibility narrowing to one variant as a bug they reverted.
-   `data/rivens/de_families.yaml` is that list. Every weapon's disposition is
-   1.2 (`build::rivens::DISPOSITION`, `data/notes.yaml`
-   `riven_disposition_one`), so a card reads the same on every variant.
-2. **DE maintains the pool per family, by hand.** *"Fixed issue where weapons
-   could end up with Rivens that aren't compatible (ex: Projectile Flight Speed
-   on Vadarya Prime Rivens)"* — an incompatible stat is a bug DE fixes per
-   weapon, which is only possible over explicit data. That is why the wiki's
-   rule says *"usually"* and *"exceptions exist on a case by case basis"*: it is
-   the community's best fit to a table, not the table.
-3. **A FAMILY'S POOL IS THE UNION OVER ITS MEMBERS, not the intersection.** Both
-   readings fit the rule, and the surveyed families settle it: seven
-   (family, stat) pairs have members that disagree under the 25% line, and real
-   cards say the stat ROLLS in five of them — Boar Slash, Braton Impact, Braton
-   Puncture, Karak Slash, Sybaris Puncture, each earned by ONE member being over
-   the line. The two that go the other way are one family, the Sicarus, and it
-   is already an exception carrying its own count (0 of 500 for both Puncture
-   and Slash).
+`scripts/import_riven_restrictions.py <report-directory>` joins the hidden
+panel and roll report to the catalog by `internal_name`. It writes
+`data/rivens/restrictions.yaml`. The archetype supplies the positive and
+curse roles, sentinel and Grimoire restrictions, and projectile compatibility
+tags. The selected direct projectile or first behavior supplies AttackData.
+Its Type passes directly. Only a physical Type admits extra physical labels,
+with a strict float32 weight threshold above half the largest weight.
+New-format absolute amounts do not supply those weights.
 
-So: UNION over the family's members, UNION over each member's free forms, then
-the exceptions — for every stat but the three PHYSICAL ones.
+A family admits a stat if any member passes. A client exclusion requires
+every member to have a resolved negative result. Missing members, unresolved
+physical types and provisional weight histories keep the stat available with
+an uncertainty mark. Families outside the atlas use the weapon-stat fallback
+in `pools.rs`. The client reconstruction predicts eligibility. Server draw
+weights, line correlations and installed projectile dispatch remain open.
 
-**NO RULE PREDICTS A PHYSICAL POOL.** DE's internal damage tables (the extracted
-export's `behaviours`) were set against all 26 surveyed families: no share
-threshold on any reading gets fewer than 9 of 78 (family, physical stat) verdicts
-wrong. The Ocucor is 0% Slash and rolls it; the Phenmor is 30% Puncture and does
-not, while the Karak's 30% Puncture does. So a physical stat is REFUSED only by
-evidence, and one with no evidence is OFFERED and marked unconfirmed
-(`unconfirmed_for`, served as `riven_unconfirmed`). The 25% rule survives only as
-the hint for which stats to mark.
+Under unit common scale the replay gives positive factors 0.66, 0.825, 0.50
+and 0.625 for 2+0, 2+1, 3+0 and 3+1. Curse factors are −0.33 and −0.50.
+All six have the same 1.5 ratio to WFSim’s calibrated shape factors.
+The replay leaves rank and the common live scale outside its arithmetic.
 
-A GAUGE-SWITCHED form stays out, and the survey settles that rather than the
-argument. An Incarnon form is paid for with evolutions and a riven's pool is
-fixed when it drops — but the evidence is better than the argument: the Latron,
-Lex and Atomos Incarnon forms all fire a literal travelling projectile, and
-their families show zero cards carrying Projectile Speed.
-
-
-Four files, and which one DECIDES is the whole design:
-
-| file | role |
-|---|---|
-| `engine/src/build/rivens/pools.rs::derived_for` | **the model** for non-physical stats — the ammo pool, whether anything it fires travels, whether anyone aims it |
-| `data/rivens/physical.yaml` | **the physical evidence** — `scripts/survey_riven_physical.py`'s verdicts, every entry carrying its count |
-| `data/rivens/exceptions.yaml` | **the overrides** — hand-written, per riven FAMILY: a real card, or a count that overrules the model |
-| `data/rivens/pools.yaml` | **the check** — the raw count over live warframe.market listings, read by a test and by nothing else |
+The identified title combines the weapon family with the positive line roots.
+Descending roll order selects the first prefix, optional middle prefix and
+final suffix. The curse contributes no fragment. Equal roll coordinates use
+ascending unsigned client tags. For hand-entered cards without these tags the
+editor marks tied titles as approximate and uses stable catalog order.
+The English and Chinese identified templates both use a space after the
+weapon and a hyphen before the middle prefix.
 
 The physical survey asks the market one (family, stat, sign) at a time and
 trusts a POSITIVE listing only when its generated name carries the stat's
@@ -1258,8 +1237,7 @@ passes it — so two verified listings count only above the noise floor. A
 NEGATIVE stat never reaches the name, so every count is set against the family's
 own scale (its Damage and Critical Chance listings): `rolls` at a rolling stat's
 rate, `never` at the noise floor of a market deep enough for absence to mean
-something, and anything between left unconfirmed. A weapon with no
-`riven_family` is not surveyed and stays unconfirmed.
+something. Intermediate counts supply no family override.
 
 One (family, stat) may appear in only one of the two evidence files
 (`no_riven_fact_is_stated_in_both_evidence_files`): a card sent in for a pair

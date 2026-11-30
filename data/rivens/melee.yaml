@@ -242,6 +242,7 @@ stats:
     suffix: "um"
     text: "|val| Initial Combo"
     kind: initial_combo
+    malus: false
   - id: magnetic
     tag: WeaponMagneticDamageMod
     order: 33
@@ -261,6 +262,7 @@ stats:
     suffix: "ata"
     text: "|val|% Melee Damage"
     kind: base_damage_bonus
+    malus: false
   - id: melee_damage_on_heavy_attack
     tag: WeaponMeleeHeavyAttackDamageMod
     order: 24

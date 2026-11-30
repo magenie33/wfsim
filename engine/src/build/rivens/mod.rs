@@ -15,10 +15,8 @@
 //! figures including the ugly ones — 164.9997 / 149.9940 / 60.0300 against
 //! Damage 165%, Critical Chance 149.99%, Fire Rate 60.03%.
 //!
-//! Every stat rolls its 0.9-1.1 INDEPENDENTLY, with no shared per-riven
-//! quality, so the corner where every bonus is maximal and the malus minimal is
-//! legal and astronomically unlikely. This is a CONSTRUCTOR rather than a
-//! roller and must reach that corner: it is the ceiling the optimizer wants.
+//! The constructor accepts the full line band. The optimizer can request its
+//! endpoints without assigning a probability to a joint draw.
 
 use std::collections::BTreeSet;
 use std::sync::OnceLock;

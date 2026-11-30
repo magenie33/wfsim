@@ -12,12 +12,7 @@ const RIVENS = "rivens";   // its preset domain, per weapon like the builds
 // The stat pool this weapon's rivens draw from. NOT its mod class: a bow's
 // mods are `bow` and its rivens are `rifle`, so the server derives which pool
 // applies and says so.
-// `riven_excludes` takes out what THIS weapon cannot roll (MEASUREMENTS M35):
-// a sentinel weapon has no Zoom and no Recoil, a hit-scan one no flight speed,
-// an infinite-ammo one no Ammo Maximum, and a PHYSICAL stat is out only where
-// the family's cards say it never rolls. `riven_unconfirmed` is the physical
-// stats nobody has counted: offered, and marked. The class table stays shared;
-// only the weapon's view of it narrows.
+// Weapon metadata carries the engine's family exclusions and unresolved lines.
 const rivenPoolAll = () => {
   const w = weaponInfo($("weapon").value);
   return (META.riven_stats || {})[w.riven_class || w.mod_class] || [];
@@ -92,6 +87,7 @@ const rivenKin = (w) => ((META && META.weapons) || []).filter((x) =>
 /// (a Kitgun's two entries are both the chamber).
 const kinName = (x) => weaponEntryName(x);
 
+let pendingRivenValue;
 async function resolveRiven(pending) {
   if (!riven) return;
   // AN ANSWER FOR A CARD NO LONGER OPEN IS DROPPED: the list, or another card,
@@ -114,6 +110,7 @@ async function resolveRiven(pending) {
         const at = s.slot === "malus" ? riven.malus : riven.bonuses[Number(s.slot)];
         if (at) at.roll = s.roll;
       });
+      saveRivenSoon();
     } else {
       resolved = await api("/api/riven", body);
       if (riven !== mine) return;
@@ -160,6 +157,63 @@ function openRiven(id) {
   renderRivens();
 }
 
+function rivenEditButton(id) {
+  if (!isRivenId(id) || isReadOnlyRivenId(id)) return "";
+  return `<button type="button" class="ghost-btn small" data-edit-riven="${escHtml(id.slice(RIVEN_PREFIX.length))}" onclick="event.stopPropagation(); openRivenEditor(this)">${escHtml(tr("Edit"))}</button>`;
+}
+
+function openRivenEditor(button) {
+  const id = button.dataset.editRiven;
+  const weapon = presetWeapon();
+  const card = loadPresetList(RIVENS, weapon).find(p => p.id === id);
+  if (!card || ocrReview || ocrNote?.state === "reading" || $("riven-quick-edit")) return;
+  closePopovers();
+  openRiven(id);
+  const dialog = document.createElement("dialog");
+  dialog.id = "riven-quick-edit";
+  dialog.setAttribute("aria-labelledby", "riven-quick-title");
+  dialog.innerHTML = `<div class="jump-head"><label id="riven-quick-title">${escHtml(tr("Riven"))} <input class="cu-name" maxlength="24" value="${escHtml(card.name)}" aria-label="${escHtml(tr("Name"))}"></label><button class="ghost-btn small">${escHtml(tr("Done"))}</button></div>`;
+  const editor = $("riven-editor"), picker = $("riven-popover");
+  const marker = document.createComment("riven picker");
+  picker.before(marker);
+  dialog.append(editor, picker);
+  document.body.append(dialog);
+  const name = dialog.querySelector(".cu-name");
+  name.onchange = () => {
+    const cards = loadPresetList(RIVENS, weapon);
+    const current = cards.find(p => p.id === id);
+    if (!current) return;
+    name.value = name.value.trim() || current.name;
+    if (current.name === name.value) return;
+    storePresetList(RIVENS, cards.map(p => p.id === id ? { ...p, name: name.value } : p), weapon);
+    renderRivenTools();
+    renderRivenAll();
+    refreshRivenNames();
+  };
+  dialog.querySelector("button").onclick = async () => {
+    await pendingRivenValue;
+    if (dialog.open) dialog.close();
+  };
+  dialog.oncancel = event => {
+    event.preventDefault();
+    if (!picker.hidden) closePopovers();
+    else dialog.querySelector("button").click();
+  };
+  dialog.onclose = () => {
+    name.onchange();
+    flushPresetSaves();
+    closePopovers();
+    marker.replaceWith(picker);
+    $("riven-ocr").after(editor);
+    dialog.remove();
+    refreshPanel();
+    if (modSuffix() === "optimizer") renderOpt();
+    rivenAnalysisDialog?.refreshCards();
+    if (button.isConnected) button.focus({ preventScroll: true });
+  };
+  dialog.showModal();
+}
+
 /// "+ new riven": a blank card — or `card`, one read off a screenshot — saved
 /// and opened. Returns its id.
 function newRiven(card) {
@@ -180,13 +234,20 @@ function newRiven(card) {
 /// ✕ on a riven — and Cancel on one read off a screenshot: the card goes, and
 /// every saved build in its family lets it go.
 function deleteRiven(id) {
-  storePresetList(RIVENS, loadPresetList(RIVENS).filter((x) => x.id !== id));
+  deleteRivens(new Set([id]));
+}
+
+function deleteRivens(ids) {
+  flushPresetSaves();
+  const open = activeRivenId();
+  storePresetList(RIVENS, loadPresetList(RIVENS).filter(x => !ids.has(x.id)));
   // `pruneDanglingRivens` below clears the LIVE build; these are the ones
   // nobody has open, which would otherwise come back holding an id nothing resolves.
-  repointRivenInBuilds(rivenKinWeapons(), id, null);
+  const kin = rivenKinWeapons();
+  for (const id of ids) repointRivenInBuilds(kin, id, null);
   // Back to the LIST, not to another riven: deleting the thing you had open
   // is not a request to open a different one.
-  openRiven("");
+  openRiven(ids.has(open) ? "" : open);
   pruneDanglingRivens();
 }
 
@@ -345,7 +406,7 @@ function renderRivenStats() {
   $("riven-stats").querySelectorAll(".rv-num").forEach((el) => el.onchange = () => {
     if (!at(el.dataset.slot).id || el.value === "") { renderRivenCard(); return; }
     markRivenDirty();
-    resolveRiven({ slot: el.dataset.slot, value: Number(el.value) });
+    pendingRivenValue = resolveRiven({ slot: el.dataset.slot, value: Number(el.value) });
   });
 }
 
@@ -361,35 +422,55 @@ function openRivenPicker(anchor, slot) {
   const search = $("riven-search");
   const menu = $("riven-menu");
   const at = slot === "malus" ? riven.malus : riven.bonuses[Number(slot)];
-  const used = new Set(riven.bonuses.map((x) => x.id).concat(riven.malus ? [riven.malus.id] : []));
-  // ONE SPLICED STAT A CARD: another slot holding one takes the rest off the list.
-  const splicedElsewhere = riven.bonuses.concat(riven.malus ? [riven.malus] : [])
-    .some((x) => x !== at && (rivenStat(x.id) || {}).spliced);
+  const lines = riven.bonuses.concat(riven.malus ? [riven.malus] : []);
+  const pool = rivenPool();
+  const fits = (stat, line) => line === riven.malus ? stat.malus : stat.bonus !== false;
+  const offers = stat => {
+    if (!fits(stat, at)) return false;
+    const other = lines.find(line => line !== at && line.id === stat.id);
+    if (other && at.id) return pool.some(old => old.id === at.id && fits(old, other));
+    if (other) return true;
+    return !stat.spliced || !lines.some(line => line !== at && rivenStat(line.id)?.spliced);
+  };
+  const swapHint = id => {
+    const index = lines.findIndex(line => line !== at && line.id === id);
+    if (index < 0) return "";
+    const text = lines[index] === riven.malus ? tr("Swap with Malus")
+      : tr("Swap with Bonus {n}").replace("{n}", index + 1);
+    return `<div>${escHtml(text)}</div>`;
+  };
   const unconfirmed = weaponInfo($("weapon").value).riven_unconfirmed || [];
   const typed = (ALT_NAMES || []).concat(I18N ? [I18N] : [])
     .flatMap((l) => Object.entries(l.riven_words || {}).map(([w, ids]) => [rivenQueryFold(w), ids]));
   const draw = (q) => {
     const f = (q || "").trim().toLowerCase();
     const ff = rivenQueryFold(f);
-    menu.innerHTML = rivenPool()
-      // A stat cannot appear twice on one riven, and five are bonus-only
-      // and can never be the malus.
-      // A MALUS IS NOT ANY STAT and neither is a bonus: five roll as a bonus
-      // only, and one melee stat rolls as the malus only.
-      .filter((x) => (!used.has(x.id) || x.id === at.id)
-        && (slot === "malus" ? x.malus : x.bonus !== false)
-        && !(x.spliced && splicedElsewhere))
+    menu.innerHTML = pool
+      .filter(offers)
       // Both languages match, exactly as the mod picker does, and every word a
       // player types for the stat (`riven_words`): 病毒伤害 finds Viral.
       .filter((x) => !f || `${rivenStatNameEn(x)} ${rivenStatName(x)}`.toLowerCase().includes(f)
         || (ff && typed.some(([w, ids]) => ids.includes(x.id) && w.includes(ff))))
       .map((x) => `<div class="opt ${x.id === at.id ? "search" : ""}" data-rvid="${x.id}">
         <div class="info"><div class="mn">${escHtml(rivenStatName(x))}</div>
-        <div class="me">${x.spliced ? `<div>${escHtml(tr("spliced — at most one a card"))}</div>` : ""}${x.modeled ? "" : `<div>${escHtml(tr("not modeled — it rolls and it names the riven, but it adds no damage"))}</div>`}${
+        <div class="me">${swapHint(x.id)}${x.spliced ? `<div>${escHtml(tr("spliced — at most one a card"))}</div>` : ""}${x.modeled ? "" : `<div>${escHtml(tr("not modeled — it rolls and it names the riven, but it adds no damage"))}</div>`}${
           unconfirmed.includes(x.id) ? `<div>${escHtml(tr("unconfirmed — no card of this riven family says whether it rolls"))}</div>` : ""}</div></div>
       </div>`).join("") || `<div class="opt dis">${escHtml(tr("no matching stat"))}</div>`;
-    menu.querySelectorAll("[data-rvid]").forEach((el) => el.onclick = () => {
-      at.id = el.dataset.rvid;
+    menu.querySelectorAll("[data-rvid]").forEach((el) => el.onclick = async () => {
+      const card = riven;
+      if (pendingRivenValue) await pendingRivenValue;
+      if (riven !== card || !(riven.bonuses.includes(at) || riven.malus === at)) return;
+      const other = lines.find(line => line !== at && line.id === el.dataset.rvid);
+      if (other) {
+        const from = lines.indexOf(other), to = lines.indexOf(at);
+        [lines[to], lines[from]] = [lines[from], lines[to]];
+        riven.bonuses = lines.slice(0, riven.bonuses.length);
+        if (riven.malus) riven.malus = lines.at(-1);
+        riven.drafts[riven.shape] = { bonuses: riven.bonuses, malus: riven.malus };
+      } else if (at.id !== el.dataset.rvid) {
+        at.id = el.dataset.rvid;
+        delete at.numeric_tag;
+      }
       closePopovers();
       markRivenDirty();
       renderRivens();
@@ -397,7 +478,7 @@ function openRivenPicker(anchor, slot) {
   };
   const r = anchor.getBoundingClientRect();
   pop.style.left = `${Math.max(8, Math.min(window.innerWidth - 340, r.left))}px`;
-  pop.style.top = `${r.bottom + window.scrollY + 4}px`;
+  pop.style.top = `${r.bottom + (pop.closest("dialog") ? 0 : window.scrollY) + 4}px`;
   pop.hidden = false;
   search.value = "";
   search.oninput = () => draw(search.value);
@@ -463,9 +544,9 @@ function renderRivenAll() {
         const nBonus = (st.bonuses || st.positives || []).length;
         return `<div class="rv-all ${p.id === active ? "sel" : ""}" data-open="${escHtml(p.id)}">
           <div class="rv-all-h">
-            <input type="checkbox" data-appraise-riven="${escHtml(p.id)}" aria-label="${escHtml(tr("Select for appraisal"))}"${appraisalSelection.has(p.id) ? " checked" : ""}>${cloudMark(RIVENS, p)}${imgTag(POL(cap(st.polarity || "madurai")), "pol")}
+            <input type="checkbox" data-appraise-riven="${escHtml(p.id)}" aria-label="${escHtml(tr("Select riven"))}"${appraisalSelection.has(p.id) ? " checked" : ""}>${cloudMark(RIVENS, p)}${imgTag(POL(cap(st.polarity || "madurai")), "pol")}
             <b>${escHtml(p.name)}</b>
-            ${meta.name ? `<span class="rv-official">${escHtml(meta.name)}</span>` : ""}${wm}${rivenAnalysisLink(RIVEN_PREFIX + p.id)}
+            ${meta.name ? `<span class="rv-official">${escHtml(meta.name)}</span>` : ""}${wm}${rivenEditButton(RIVEN_PREFIX + p.id)}${rivenAnalysisLink(RIVEN_PREFIX + p.id)}
             <span class="rv-meta">${shape} · ${escHtml(tr("Rank"))} ${st.rank ?? 8} · ${2 + 2 * (st.rank ?? 8)} ${escHtml(tr("capacity"))}</span>
           </div>
           <div class="rv-all-s">${
@@ -483,6 +564,7 @@ function renderRivenAll() {
       renderRivenAppraisalControls();
     };
   });
+  filterRivenRows();
   // THE CLOUD SWITCHES SYNC, the same as on the bar's chip, and opens nothing.
   box.querySelectorAll(".pcloud[data-cloud]").forEach((b) => b.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -494,10 +576,7 @@ function renderRivenAll() {
     if (e.target.closest("a,button")) return;
     const p = loadPresetList(RIVENS).find((x) => x.id === el.dataset.open);
     if (!p) return;
-    activeRiven = p.id;
-    localStorage.setItem(presetActiveKey(RIVENS), activeRiven);
-    riven = null;   // renderRivens re-reads the file it is being asked to open
-    renderRivens();
+    openRiven(p.id);
   });
 }
 
@@ -573,7 +652,8 @@ function renderRivenCard() {
   }
   $("riven-card").innerHTML = bad.length
     ? `<div class="error"><b>${escHtml(tr("not a legal riven"))}</b><ul>${bad.map((x) => `<li>${escHtml(x)}</li>`).join("")}</ul></div>`
-    : `<div class="rv-name">${escHtml(r.name)}</div>
+    : `<div class="rv-name">${escHtml(headlessRivenTitle(META, r))}</div>
+       ${r.name_tie ? `<div class="rv-meta">${escHtml(tr("Equal rolls: the exact name needs the card’s numeric tags."))}</div>` : ""}
        <div class="rv-meta">${r.drain} ${escHtml(tr("capacity"))} · ${escHtml(tr(r.class))} ${escHtml(tr("riven"))}</div>`
       // LEGAL AND SAID SO: no card of the family settles these either way.
       + ((r.unconfirmed || []).length ? `<div class="rv-meta">${escHtml(tr("unconfirmed on this weapon: {stats}")
