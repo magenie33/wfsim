@@ -114,38 +114,47 @@ fn derive(s: &'static crate::data::weapons::WeaponSpec) -> Vec<&'static str> {
     out
 }
 
-/// What this weapon's rivens can NOT roll: the derivation, with the per-family
-/// evidence applied over it (`exceptions.yaml` and `physical.yaml`).
-///
-/// The SURVEY's raw count is not in this path: a scrape that outranks the rules
-/// rewrites every pool when it breaks, so evidence reaches here only as entries
-/// that carry their count, and `the_survey_still_agrees_with_the_rules` checks
-/// the rest.
-///
-/// The evidence speaks per riven FAMILY, because that is the unit DE rolls: one
-/// Boar riven fits the Boar and the Boar Prime, so one entry covers both.
-///
-/// A PHYSICAL STAT IS REFUSED ONLY BY EVIDENCE. The 25% share rule is wrong in
-/// both directions (the Ocucor is 0% Slash and rolls it, the Phenmor is 30%
-/// Puncture and does not), so it never refuses a card on its own: what it
-/// would have refused and nobody has looked at is [`unconfirmed_for`].
+/// Family card evidence takes precedence over normalized client restrictions,
+/// followed by the fallback derivation for uncovered weapons.
 pub fn excluded_for(weapon_id: &str) -> Vec<&'static str> {
     PoolEvidence::for_weapon(weapon_id).excluded()
 }
 
-/// The three physical stats — the ones whose pool no rule predicts.
+/// Physical line restrictions read the selected AttackData profile.
 pub const PHYSICAL: [&str; 3] = ["impact", "puncture", "slash"];
 
-/// Physical stats this weapon's riven is OFFERED without evidence either way:
-/// the share rule would refuse them, and no card or count for the family says
-/// whether they roll. Legal until a survey says otherwise, and shown as
-/// unconfirmed so a visitor knows the answer is not ours to give yet.
+/// Offered lines with unresolved eligibility in the selected attack profile or fallback model.
 pub fn unconfirmed_for(weapon_id: &str) -> Vec<&'static str> {
     PoolEvidence::for_weapon(weapon_id).unconfirmed()
 }
 
+#[derive(Deserialize)]
+struct ClientRestrictions<'a> {
+    #[serde(borrow)]
+    families: Vec<&'a str>,
+    #[serde(default)]
+    allow: Vec<&'a str>,
+    #[serde(default)]
+    exclude: Vec<&'a str>,
+    #[serde(default)]
+    unknown: Vec<&'a str>,
+}
+
+fn client_restrictions(family: &str) -> Option<&'static ClientRestrictions<'static>> {
+    use std::collections::BTreeMap;
+    static GROUPS: OnceLock<Vec<ClientRestrictions<'static>>> = OnceLock::new();
+    static INDEX: OnceLock<BTreeMap<&str, &ClientRestrictions>> = OnceLock::new();
+    INDEX.get_or_init(|| {
+        let groups = GROUPS.get_or_init(|| serde_norway::from_str(
+            crate::data::file("rivens/restrictions.yaml").expect("riven restrictions"),
+        ).expect("normalized client restrictions"));
+        groups.iter().flat_map(|group| group.families.iter().map(move |&f| (f, group))).collect()
+    }).get(family).copied()
+}
+
 pub(super) struct PoolEvidence {
     derived: Vec<&'static str>,
+    client: Option<&'static ClientRestrictions<'static>>,
     exceptions: Option<&'static Exceptions>,
 }
 
@@ -153,6 +162,7 @@ impl PoolEvidence {
     pub(super) fn for_weapon(weapon_id: &str) -> Self {
         let weapon = crate::data::weapons::spec(weapon_id);
         Self {
+            client: weapon.and_then(|w| w.riven_family.as_deref()).and_then(client_restrictions),
             derived: weapon.map_or_else(Vec::new, derive),
             exceptions: weapon.and_then(|w| w.riven_family.as_deref()).map(exceptions),
         }
@@ -161,6 +171,10 @@ impl PoolEvidence {
     pub(super) fn excluded(self) -> Vec<&'static str> {
         let mut out = self.derived;
         out.retain(|id| !PHYSICAL.contains(id));
+        if let Some(rules) = self.client {
+            out.retain(|id| !rules.allow.contains(id) && !rules.unknown.contains(id) && !rules.exclude.contains(id));
+            out.extend_from_slice(&rules.exclude);
+        }
         if let Some(ex) = self.exceptions {
             out.retain(|id| !ex.rolls.contains(id));
             for id in &ex.never {
@@ -175,7 +189,9 @@ impl PoolEvidence {
 
     pub(super) fn unconfirmed(&self) -> Vec<&'static str> {
         self.derived.iter().copied()
-            .filter(|id| PHYSICAL.contains(id))
+            .filter(|id| PHYSICAL.contains(id) && self.client.is_none_or(|rules|
+                !rules.allow.contains(id) && !rules.exclude.contains(id) && !rules.unknown.contains(id)))
+            .chain(self.client.into_iter().flat_map(|rules| rules.unknown.iter().copied()))
             .filter(|id| self.exceptions.is_none_or(|e| !e.rolls.contains(id) && !e.never.contains(id)))
             .collect()
     }

@@ -631,7 +631,13 @@ const headlessRivenCardBody = (say, got) => headlessRivenCardHead(say)
   + `<div class="sb-chips">${headlessRivenCardChips(got.stats)}</div>`;
 /// A RIVEN AS `/api/riven` PRINTED IT: the name the game gives it and each stat
 /// line in the locale — the page never computes a riven value itself.
-const headlessRivenAnswer = (say, a) => ({ generated: a.name || "",
+function headlessRivenTitle(meta, answer) {
+  if (!answer.name_root) return answer.name || "";
+  const base = (meta.weapons || []).find(w => w.riven_family === answer.name_family
+    && (w.name_en || w.name) === answer.name_family);
+  return (base?.name || answer.name_family) + " " + answer.name_root;
+}
+const headlessRivenAnswer = (say, a) => ({ generated: headlessRivenTitle(say.meta, a),
   stats: rivenDisplayOrder((say.meta.riven_stats || {})[a.class] || [], a.stats || [])
     .map((x) => ({ label: say.tf(x.text), roll: x.roll, malus: x.slot === "malus" })) });
 /// THE RIVEN SECTION OF A BUILD CARD for `r` (`{ name, spec }`), its stats `got`

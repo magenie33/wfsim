@@ -28,14 +28,31 @@ try {
     modal.querySelector(".cu-name").dispatchEvent(new Event("change"));
     modal.querySelector(".rv-pick").click();
     const picker = modal.contains($("riven-popover")) && !$("riven-popover").hidden;
-    $("riven-menu").querySelector("[data-rvid]").click();
+    const pick = (slot, id) => {
+      modal.querySelector('.rv-pick[data-slot="' + slot + '"]').click();
+      $("riven-menu").querySelector('[data-rvid="' + id + '"]').click();
+    };
+    pick("0", "damage");
+    pick("1", "heat");
+    const roll = modal.querySelector('.rv-roll[data-slot="1"]');
+    roll.value = 1.075;
+    roll.dispatchEvent(new Event("input"));
+    pick("0", "heat");
+    const swapped = riven.bonuses[0].id === "heat" && riven.bonuses[0].roll === 1.075
+      && riven.bonuses[1].id === "damage" && riven.bonuses[1].roll === 1;
+    pick("malus", "critical_chance");
+    modal.querySelector('.rv-pick[data-slot="0"]').click();
+    const guardedRole = !$("riven-menu").querySelector('[data-rvid="critical_chance"]');
+    closePopovers();
+    pick("1", "critical_chance");
+    const swappedRole = riven.malus.id === "damage" && riven.bonuses[1].id === "critical_chance";
     $("rv-rank").value = 4;
     $("rv-rank").dispatchEvent(new Event("input"));
     modal.querySelector(".jump-head button").click();
     await pause(300);
     const card = loadPresetList(RIVENS).find(p => p.id === ids[0]);
     const saved = card.state;
-    const persisted = card.name === "Batch renamed" && saved.rank === 4 && !!saved.bonuses[0].id && !$("riven-quick-edit");
+    const persisted = card.name === "Batch renamed" && saved.rank === 4 && saved.bonuses[0].roll === 1.075 && saved.malus.id === "damage" && !$("riven-quick-edit");
     await go("rivens");
     $("riven-filter").value = "batch";
     $("riven-filter").dispatchEvent(new Event("input"));
@@ -47,7 +64,7 @@ try {
     const guarded = loadPresetList(RIVENS).length === 3;
     batch("confirmed");
     const survivors = loadPresetList(RIVENS);
-    return { inPlace, picker, persisted, chosen, sync, guarded,
+    return { inPlace, picker, swapped, guardedRole, swappedRole, persisted, chosen, sync, guarded,
       deleted: survivors.length === 1 && survivors[0].id === ids[2] && slots[0].mod == null };
   })()`);
   for (const [name, ok] of Object.entries(result)) app.check(name, ok);

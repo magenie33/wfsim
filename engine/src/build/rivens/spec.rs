@@ -180,41 +180,24 @@ impl RivenSpec {
         (value / unit).clamp(ROLL_MIN, ROLL_MAX)
     }
 
-    /// The riven's NAME, generated from its stats — it is not a free field.
-    ///
-    /// Wiki: the prefix and the core come from the two highest bonus
-    /// magnitudes and the suffix from the lowest, in the pattern
-    /// `Prefix-CoreSuffix`; the MALUS never contributes a fragment.
-    ///
-    /// With two bonuses there is no third fragment and the pattern the wiki
-    /// also names, `CoreSuffix`, applies. That reading of the two-stat case is
-    /// inference from the two patterns it lists, not something it states.
+    /// Identified name root, ordered by positive line roll. With equal rolls a
+    /// manually entered card uses catalog order as its display fallback.
     pub fn name(&self, _disposition: f64) -> String {
+        self.identified_root(&[]).0
+    }
+
+    /// Numeric tags from an identified fingerprint break ties in ascending order.
+    /// The second result marks a tie for which those tags were unavailable.
+    pub fn identified_root(&self, tags: &[u32]) -> (String, bool) {
         let p = pool(&self.class);
-        let mut pos: Vec<(&'static RivenStat, f64)> = self
-            .bonuses
-            .iter()
-            .filter_map(|s| p.iter().find(|x| x.id == s.id).map(|d| (d, s.roll)))
-            .collect();
-        // Ranked by the ROLL, not by the value. The wiki is explicit —
-        // "determined by the magnitude of the randomized MODIFIER on that
-        // stat" — and its example proves it: Vectis "Sati-critaata" has
-        // Multishot leading, and Multishot's base (90%) is the SMALLEST of
-        // the three it carries. Only its roll can have been the largest.
-        //
-        // This is why the name is disposition-independent: disposition scales
-        // every stat alike and cannot reorder anything, and the value never
-        // enters at all.
-        //
-        // TIES ARE THE NORM here rather than the exception, and more so than
-        // when this ranked by value: in a CONSTRUCTOR every stat can sit at
-        // 1.1 at once, and then all three rolls are equal.
-        // The tiebreak is DE's own `upgradeEntries` index — explicit, because
-        // a stable sort would have fallen back to the order the stats were
-        // added, and a name must not depend on which one someone clicked
-        // first. Whether the game breaks the tie the same way is UNVERIFIED;
-        // what is verified is that our answer does not move.
-        pos.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.order.cmp(&b.0.order)));
+        let have_tags = tags.len() == self.bonuses.len()
+            && tags.iter().collect::<BTreeSet<_>>().len() == tags.len();
+        let mut pos: Vec<_> = self.bonuses.iter().enumerate().filter_map(|(i, s)| {
+            let def = p.iter().find(|x| x.id == s.id)?;
+            Some((def, s.roll, if have_tags { tags[i] } else { def.order }))
+        }).collect();
+        pos.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.2.cmp(&b.2)));
+        let unresolved = !have_tags && pos.windows(2).any(|pair| pair[0].1 == pair[1].1);
         let cap = |s: &str| {
             let mut c = s.chars();
             match c.next() {
@@ -222,7 +205,7 @@ impl RivenSpec {
                 None => String::new(),
             }
         };
-        match pos.len() {
+        let root = match pos.len() {
             0 => String::new(),
             1 => cap(&pos[0].0.prefix),
             2 => format!("{}{}", cap(&pos[0].0.prefix), pos[1].0.suffix),
@@ -232,7 +215,8 @@ impl RivenSpec {
                 pos[1].0.prefix,
                 pos[2].0.suffix
             ),
-        }
+        };
+        (root, unresolved)
     }
 
     /// Capacity drain. DE's base is 2 and a riven gains 2 per rank, so an

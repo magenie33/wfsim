@@ -117,7 +117,7 @@ async function refreshRivenNames() {
       const r = await api("/api/riven", { weapon, ...(p.state || {}) });
       const stats = rivenDisplayOrder((META.riven_stats || {})[r.class] || [], r.stats || []);
       out[p.id] = {
-        name: r.name || "",
+        name: headlessRivenTitle(META, r),
         lines: stats.map((s) => s.text),
         // …AND WHICH OF THEM PAY NOTHING. A riven's stats are DE's rather than
         // ours, so a card can carry one this engine does not model — a melee

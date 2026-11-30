@@ -3593,10 +3593,13 @@ ui:
   "Sync to the account": 同步到账户
   "Keep on this browser only": 只留在本地
   "Clear selection": 取消选择
-  "Select riven": 选择紫卡
-  "Search rivens": 搜索紫卡名称或词条
+  "Swap with Malus": 与负面词条互换
+  "Swap with Bonus {n}": 与第 {n} 个正面词条互换
+  "Equal rolls: the exact name needs the card’s numeric tags.": "词条的随机系数相同时，需要原卡的数字标签才能确定游戏内名称。"
+  "Select riven": 选择裂罅
+  "Search rivens": 搜索裂罅名称或词条
   "Select matches": 全选筛选结果
-  "Delete {n} selected rivens?": 确认删除选中的 {n} 张紫卡？
+  "Delete {n} selected rivens?": 确认删除选中的 {n} 张裂罅？
   "Select all": 全选
   "Kind": 类别
   "About": 所属

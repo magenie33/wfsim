@@ -1241,7 +1241,8 @@ The saved-riven list searches the current family by card name and printed lines.
 Selecting matches adds them to the selection. Selected cards can be analyzed,
 switched between local and account sync, or deleted together after confirmation.
 Owned cards in the mod picker, equipped slots, collection and appraisal picker
-open the same autosaving editor in a dialog. Analyze beside the
+open the same autosaving editor in a dialog. Choosing an occupied stat swaps
+the two lines with their rolls if both destination roles admit them. Analyze beside the
 market link opens the Riven Analyst page and a submission window: the shared
 four-axis ruler picker, the submitted card preview and local or available
 community execution. Rivens owns card import and export. Text import

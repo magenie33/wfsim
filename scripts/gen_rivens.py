@@ -166,7 +166,7 @@ CLASS_KIND = {
     ("melee", "WeaponCritChanceMod"): ("crit_chance_bonus_heavy_doubled", None),
 }
 
-# wiki Riven_Mods: these roll as a BONUS ONLY and never appear as the malus.
+# Ordinary entries with CanBeCurse disabled in the archetype tables.
 NEVER_MALUS = {
     "WeaponFireDamageMod",
     "WeaponFreezeDamageMod",
@@ -177,6 +177,8 @@ NEVER_MALUS = {
     # one row -- "Additional Combo Count Chance (bonus) / Chance to Gain Combo
     # Count (malus)" -- and DE ships two tags with two bases for it.
     "WeaponMeleeComboBonusOnHitMod",
+    "WeaponMeleeDamageMod",
+    "WeaponMeleeComboInitialBonusMod",
 }
 
 # ...AND THE ONE THAT ROLLS AS A MALUS ONLY, the other half of that pair.

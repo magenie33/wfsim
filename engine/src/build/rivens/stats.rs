@@ -1,6 +1,6 @@
 use super::*;
 
-/// The random band every stat rolls within, independently (wiki).
+/// Endpoints of the client line magnitude interpolation.
 pub const ROLL_MIN: f64 = 0.9;
 pub const ROLL_MAX: f64 = 1.1;
 /// Ranks 0..=8; the value scales with `(rank + 1) / 9`.
@@ -55,9 +55,7 @@ pub struct RivenStat {
     pub id: String,
     /// DE's internal tag, the join key back to the export.
     pub tag: String,
-    /// DE's own index in `upgradeEntries`. Seven rifle stats share one base
-    /// value, so two of them at the same roll are worth EXACTLY the same and
-    /// the name's magnitude ordering ties — this is what breaks it.
+    /// Catalog order supplies a deterministic title fallback for a tied manual card.
     #[serde(default)]
     pub order: u32,
     /// DE's per-stat base number.
@@ -73,7 +71,7 @@ pub struct RivenStat {
     /// Element / physical type / faction, where the kind needs one.
     #[serde(default)]
     pub arg: Option<String>,
-    /// May this stat be the MALUS? Wiki lists five that are bonus-only.
+    /// Eligibility for a curse slot, including splicing restrictions.
     #[serde(default = "yes")]
     pub malus: bool,
     /// May this stat be a BONUS? One melee stat cannot: DE ships the pair

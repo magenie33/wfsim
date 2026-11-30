@@ -12,12 +12,7 @@ const RIVENS = "rivens";   // its preset domain, per weapon like the builds
 // The stat pool this weapon's rivens draw from. NOT its mod class: a bow's
 // mods are `bow` and its rivens are `rifle`, so the server derives which pool
 // applies and says so.
-// `riven_excludes` takes out what THIS weapon cannot roll (MEASUREMENTS M35):
-// a sentinel weapon has no Zoom and no Recoil, a hit-scan one no flight speed,
-// an infinite-ammo one no Ammo Maximum, and a PHYSICAL stat is out only where
-// the family's cards say it never rolls. `riven_unconfirmed` is the physical
-// stats nobody has counted: offered, and marked. The class table stays shared;
-// only the weapon's view of it narrows.
+// Weapon metadata carries the engine's family exclusions and unresolved lines.
 const rivenPoolAll = () => {
   const w = weaponInfo($("weapon").value);
   return (META.riven_stats || {})[w.riven_class || w.mod_class] || [];
@@ -427,35 +422,55 @@ function openRivenPicker(anchor, slot) {
   const search = $("riven-search");
   const menu = $("riven-menu");
   const at = slot === "malus" ? riven.malus : riven.bonuses[Number(slot)];
-  const used = new Set(riven.bonuses.map((x) => x.id).concat(riven.malus ? [riven.malus.id] : []));
-  // ONE SPLICED STAT A CARD: another slot holding one takes the rest off the list.
-  const splicedElsewhere = riven.bonuses.concat(riven.malus ? [riven.malus] : [])
-    .some((x) => x !== at && (rivenStat(x.id) || {}).spliced);
+  const lines = riven.bonuses.concat(riven.malus ? [riven.malus] : []);
+  const pool = rivenPool();
+  const fits = (stat, line) => line === riven.malus ? stat.malus : stat.bonus !== false;
+  const offers = stat => {
+    if (!fits(stat, at)) return false;
+    const other = lines.find(line => line !== at && line.id === stat.id);
+    if (other && at.id) return pool.some(old => old.id === at.id && fits(old, other));
+    if (other) return true;
+    return !stat.spliced || !lines.some(line => line !== at && rivenStat(line.id)?.spliced);
+  };
+  const swapHint = id => {
+    const index = lines.findIndex(line => line !== at && line.id === id);
+    if (index < 0) return "";
+    const text = lines[index] === riven.malus ? tr("Swap with Malus")
+      : tr("Swap with Bonus {n}").replace("{n}", index + 1);
+    return `<div>${escHtml(text)}</div>`;
+  };
   const unconfirmed = weaponInfo($("weapon").value).riven_unconfirmed || [];
   const typed = (ALT_NAMES || []).concat(I18N ? [I18N] : [])
     .flatMap((l) => Object.entries(l.riven_words || {}).map(([w, ids]) => [rivenQueryFold(w), ids]));
   const draw = (q) => {
     const f = (q || "").trim().toLowerCase();
     const ff = rivenQueryFold(f);
-    menu.innerHTML = rivenPool()
-      // A stat cannot appear twice on one riven, and five are bonus-only
-      // and can never be the malus.
-      // A MALUS IS NOT ANY STAT and neither is a bonus: five roll as a bonus
-      // only, and one melee stat rolls as the malus only.
-      .filter((x) => (!used.has(x.id) || x.id === at.id)
-        && (slot === "malus" ? x.malus : x.bonus !== false)
-        && !(x.spliced && splicedElsewhere))
+    menu.innerHTML = pool
+      .filter(offers)
       // Both languages match, exactly as the mod picker does, and every word a
       // player types for the stat (`riven_words`): 病毒伤害 finds Viral.
       .filter((x) => !f || `${rivenStatNameEn(x)} ${rivenStatName(x)}`.toLowerCase().includes(f)
         || (ff && typed.some(([w, ids]) => ids.includes(x.id) && w.includes(ff))))
       .map((x) => `<div class="opt ${x.id === at.id ? "search" : ""}" data-rvid="${x.id}">
         <div class="info"><div class="mn">${escHtml(rivenStatName(x))}</div>
-        <div class="me">${x.spliced ? `<div>${escHtml(tr("spliced — at most one a card"))}</div>` : ""}${x.modeled ? "" : `<div>${escHtml(tr("not modeled — it rolls and it names the riven, but it adds no damage"))}</div>`}${
+        <div class="me">${swapHint(x.id)}${x.spliced ? `<div>${escHtml(tr("spliced — at most one a card"))}</div>` : ""}${x.modeled ? "" : `<div>${escHtml(tr("not modeled — it rolls and it names the riven, but it adds no damage"))}</div>`}${
           unconfirmed.includes(x.id) ? `<div>${escHtml(tr("unconfirmed — no card of this riven family says whether it rolls"))}</div>` : ""}</div></div>
       </div>`).join("") || `<div class="opt dis">${escHtml(tr("no matching stat"))}</div>`;
-    menu.querySelectorAll("[data-rvid]").forEach((el) => el.onclick = () => {
-      at.id = el.dataset.rvid;
+    menu.querySelectorAll("[data-rvid]").forEach((el) => el.onclick = async () => {
+      const card = riven;
+      if (pendingRivenValue) await pendingRivenValue;
+      if (riven !== card || !(riven.bonuses.includes(at) || riven.malus === at)) return;
+      const other = lines.find(line => line !== at && line.id === el.dataset.rvid);
+      if (other) {
+        const from = lines.indexOf(other), to = lines.indexOf(at);
+        [lines[to], lines[from]] = [lines[from], lines[to]];
+        riven.bonuses = lines.slice(0, riven.bonuses.length);
+        if (riven.malus) riven.malus = lines.at(-1);
+        riven.drafts[riven.shape] = { bonuses: riven.bonuses, malus: riven.malus };
+      } else if (at.id !== el.dataset.rvid) {
+        at.id = el.dataset.rvid;
+        delete at.numeric_tag;
+      }
       closePopovers();
       markRivenDirty();
       renderRivens();
@@ -637,7 +652,8 @@ function renderRivenCard() {
   }
   $("riven-card").innerHTML = bad.length
     ? `<div class="error"><b>${escHtml(tr("not a legal riven"))}</b><ul>${bad.map((x) => `<li>${escHtml(x)}</li>`).join("")}</ul></div>`
-    : `<div class="rv-name">${escHtml(r.name)}</div>
+    : `<div class="rv-name">${escHtml(headlessRivenTitle(META, r))}</div>
+       ${r.name_tie ? `<div class="rv-meta">${escHtml(tr("Equal rolls: the exact name needs the card’s numeric tags."))}</div>` : ""}
        <div class="rv-meta">${r.drain} ${escHtml(tr("capacity"))} · ${escHtml(tr(r.class))} ${escHtml(tr("riven"))}</div>`
       // LEGAL AND SAID SO: no card of the family settles these either way.
       + ((r.unconfirmed || []).length ? `<div class="rv-meta">${escHtml(tr("unconfirmed on this weapon: {stats}")
