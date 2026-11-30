@@ -53,7 +53,7 @@ packs_held: 2
 renew_ms: 300000
 row_ceiling_ms: 7200000
 pack8_ms: 600000
-pack8_max: 200
+pack8_max: 500
 sync_lease_ms: 1500000
 sync_low_ms: 120000
 sync_floor_ms: 60000
@@ -360,7 +360,7 @@ worker/sync.js). A client syncs to refill its work, when results have waited
   smoothed wall time of a row; `want_ms` 0–`pack8_ms`, how much work to be
   handed (0: renew and hand in only).
 - `held`: EVERY row the client still holds and has not answered, under the lease
-  it came with. `≤ 400` rows. Each is renewed `sync_lease_ms` from now.
+  it came with. `≤ 1000` rows. Each is renewed `sync_lease_ms` from now.
   **A LIVE LEASE THE SYNC DOES NOT NAME IS GIVEN BACK** — a row in `results`,
   `refused` or `keep` counts as named.
 - `results`: `≤ sync_results_max`, shaped as protocol 7's answers, each with
@@ -400,7 +400,7 @@ unrecognised id `403`)
   a reply without available work from a completed renewal, including when the
   retry time elapsed before the reply.
 
-The official page and desktop client send the `queued-pack-v1` capability.
+The official page, desktop client and CLI send the `queued-pack-v1` capability.
 With a running pack and an empty spare slot, they ask for one full pack when
 the current pack starts. One request or one queued pack fills the spare slot.
 The queued pack prepares its first row while the current pack computes. When
@@ -427,9 +427,20 @@ the existing cooldown.
 
 A pack beside an older accepted engine carries `engine`, `accepted_until` and
 `join` as in §"The engine". **Sizing**: `round(want_ms / pace_ms)` rows
-(`pack_first` without a pace), at most `pack8_max` and never more than open rows
+(`pack_first` without a pace), at most `pack8_max`, at most the `held` limit
+(1000 rows) over the packs the client may hold, and never more than open rows
 over computers asking — while that cap binds, work is short: the lease is
 `pack_lease_ms` and an account past its fair share is handed nothing.
+
+**On a lossy network.** Every protocol 8 sync is safe to repeat: a result sent
+again is taken once, and a pack granted in a reply that never arrived goes
+back at the next sync, which does not name it. A client may therefore repeat
+a sync at once after a dropped connection or a `502`–`504`/`520`–`524` from
+the edge, keeping its results until a reply lists them. Start the next held
+row before any network round, so a slow request never idles the cores.
+Engine and data downloads may resume with an HTTP `Range` request; the
+SHA-256 check is on the whole file either way. Machines behind one public
+address are one network: their answers never confirm each other.
 
 ## The work signal
 
@@ -471,6 +482,11 @@ correct answer is, the riven gain's own doors, independence, recheck and spot
 checks. Protocol 7 stays served while anyone uses it.
 
 ## Changelog
+
+- **2026-11-30 — larger packs for many-core clients.** A sync may name up to
+  1000 held rows, and `pack8_max` defaults to 500, within the held limit over
+  the packs a client may hold. No request or reply shape changed; protocols 8,
+  7 and 6 are served as before.
 
 - **2026-11-05 — refill gates follow the work handed out.** Protocol 8 keeps
   `next_ms`: a bootstrap pack permits immediate refill, a paced pack shortens

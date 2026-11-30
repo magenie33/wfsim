@@ -7,7 +7,7 @@
 // again, and is withdrawn once enough owners refused it.
 //   node scripts/check_board_sync.mjs
 import { PROTOCOL, PACK_PROTOCOL, PROTOCOLS_SERVED, verifyRoute } from "../worker/verify.js";
-import { syncRoute, forgetWitnesses } from "../worker/sync.js";
+import { syncRoute, forgetWitnesses, HELD_MAX } from "../worker/sync.js";
 import { setDial, forgetDials, DIALS, SYNC_CLIENT_DIALS } from "../worker/dials.js";
 import { boardTasksRoute } from "../worker/board_tasks.js";
 import { facts } from "../worker/factory.js";
@@ -62,6 +62,10 @@ check("protocol 8 is the current one, 7 and 6 served beside it", PROTOCOL === 8 
 check("an id the site does not make is told so", (await sync("a7i8qmmcffo718dya4q5")).error === "unrecognised_client");
 check("a malformed result refuses the whole sync", (await sync(A, { results: [{ lease: "x", question: "y" }] })).error === "bad request");
 check("another protocol at /sync is told it is stale", (await sync(A, { protocol: PACK_PROTOCOL })).stale === true);
+const heldOf = (n) => [{ lease: "e".repeat(32), rows: Array.from({ length: n }, (_, i) => i.toString(16).padStart(32, "0")) }];
+check("a many-core client may name two full packs of held rows", (await sync(A, { want_ms: 0, held: heldOf(HELD_MAX) })).ok === true
+  && (await sync(A, { want_ms: 0, held: heldOf(HELD_MAX + 1) })).error === "bad request" && HELD_MAX >= 2 * DIALS.pack8_max.default);
+await comeBack(A);
 check("no yes, no work", !(await as(A, { consent: null })).pack);
 await comeBack(A);
 

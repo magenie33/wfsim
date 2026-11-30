@@ -33,7 +33,7 @@ export const DIALS = {
   // PROTOCOL 8 (worker/sync.js, docs/CLIENTS.md §"The cycle, protocol 8").
   pack8_ms: { default: 600_000, min: 60_000, max: 3_600_000, unit: "ms",
     says: "how much of a computer's time one protocol 8 pack is, while work is plentiful" },
-  pack8_max: { default: 200, min: 1, max: 500, unit: "rows",
+  pack8_max: { default: 500, min: 1, max: 1_000, unit: "rows",
     says: "the most rows one protocol 8 pack holds" },
   sync_lease_ms: { default: 1_500_000, min: 300_000, max: 7_200_000, unit: "ms",
     says: "how long a protocol 8 pack is leased while work is plentiful; short work leases pack_lease_ms" },

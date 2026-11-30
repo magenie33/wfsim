@@ -215,10 +215,13 @@ async function activityOf(env, ids) {
     const marks = part.map(() => "?").join(", ");
     const [seen, held] = await db.batch([
       db.prepare(`SELECT id, last_at FROM entity_compute_devices WHERE id IN (${marks})`).bind(...part),
-      // A QUESTION OF THE FACT FACTORY, named by the producer that asked it.
-      db.prepare(`SELECT q.leased_to, q.request, d.producer, d.payload FROM state_compute_work q
-          JOIN relation_task_consumers d ON d.question = q.id AND d.state = 'live'
-          WHERE q.lease_until > ? AND q.leased_to IN (${marks})`).bind(iso(t), ...part),
+      // ONE QUESTION PER DEVICE, its latest lease, named by the producer that
+      // asked it: a device holds up to two packs of rows, and only one is shown.
+      db.prepare(`WITH held AS (SELECT DISTINCT ON (s.leased_to) s.leased_to, s.id FROM state_compute_scheduling s
+          WHERE s.lease_until > ? AND s.leased_to IN (${marks}) ORDER BY s.leased_to, s.leased_at DESC NULLS LAST, s.id)
+        SELECT h.leased_to, (SELECT c.request FROM entity_compute_specs c WHERE c.id = h.id) AS request, d.producer, d.payload
+          FROM held h CROSS JOIN LATERAL (SELECT x.producer, x.payload FROM relation_task_consumers x
+            WHERE x.question = h.id AND x.state = 'live' ORDER BY x.producer, x.ref LIMIT 1) d`).bind(iso(t), ...part),
     ]);
     for (const r of seen.results) out.set(r.id, { last_at: r.last_at || null, now: null });
     for (const r of held.results) {

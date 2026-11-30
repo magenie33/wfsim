@@ -29,7 +29,10 @@ import { json, read, day, VERIFIER_ID, ENGINE_ID, LEASE_ID, QUESTION_ID, METRIC_
 /// WHAT ONE SYNC CARRIES AT MOST: a ten-minute pack's results twice over.
 export const SYNC_BODY = 262_144;
 export const SYNC_RESULTS_MAX = 400;
-const HELD_MAX = 400, STATES_MAX = 100, REFUSED_MAX = 50;
+/// …AND EVERY ROW IT HOLDS, NAMED: a pack is sized so the packs a client may
+/// hold together never pass it (`packMax`).
+export const HELD_MAX = 1000;
+const STATES_MAX = 100, REFUSED_MAX = 50;
 const STEP = /^[a-z_]{1,24}$/;
 const HOUR = /^\d{4}-\d\d-\d\dT\d\d$/;
 
@@ -165,7 +168,7 @@ async function sync(request, env) {
   const f = facts();
   const queuedPack = Array.isArray(b.capabilities) && b.capabilities.includes("queued-pack-v1");
   const packsHeld = queuedPack ? Math.min(2, d.packs_held) : d.packs_held;
-  const packMax = queuedPack ? Math.min(d.pack8_max, HELD_MAX / packsHeld) : d.pack8_max;
+  const packMax = Math.min(d.pack8_max, Math.floor(HELD_MAX / packsHeld));
   const rcs = want > 0 && consented ? await rcsPackPilot(env, b, who.owner, served.engine, now) : null;
   const x = { rcs, queuedPack, packsHeld, packMax, request, env, b, p, d, db, now, at, id, ms, say, served, release, grace, stale, consented, lanes, pace, want, who, w, f };
 

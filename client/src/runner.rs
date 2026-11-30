@@ -102,6 +102,8 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
     let mut previous_state = String::new();
     let mut last_error: Option<String> = None;
     let mut logged_at = Instant::now();
+    let mut clash = 0u32;
+    let mut clash_said: Option<Instant> = None;
     lower_priority();
     state::write(
         &dir.join("host-ready.json"),
@@ -255,6 +257,40 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
             phase = "retrying".into();
         }
 
+        // The next held row starts before any network round, so a slow or lost
+        // request on a lossy link never leaves the cores waiting.
+        if active.is_none() && !paused && !stopping && out.len() < 300 {
+            if let (Some(loaded), Some((lease, task))) = (&engine, queue.pop_front()) {
+                let b = Arc::clone(&shared_budget);
+                b.cancelled.store(false, Ordering::Relaxed);
+                let e = Arc::clone(loaded);
+                let budget = Arc::clone(&b);
+                let t = task.clone();
+                let search = t["kind"] == "riven_gain";
+                let (tx, answer) = mpsc::channel();
+                let (ptx, progress_rx) = mpsc::channel();
+                let wake = main_thread.clone();
+                std::thread::spawn(move || {
+                    let r = if search {
+                        compute::search(&e, &budget, &t, &ptx)
+                    } else {
+                        compute::row(&e, &budget, &t, &ptx)
+                    };
+                    let _ = tx.send(r);
+                    wake.unpark();
+                });
+                active = Some(Active {
+                    lease,
+                    task,
+                    search,
+                    budget: b,
+                    answer,
+                    progress: progress_rx,
+                    began: Instant::now(),
+                });
+            }
+        }
+
         if now >= next_retry || stopping {
             let result = (|| -> Result<()> {
                 for (lease, code) in &give_back {
@@ -372,11 +408,16 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
                     && !out.is_empty()
                     && now >= result_gate
                     && (draining || now >= next_flush);
+                // Protocol 8 keeps one spare pack queued behind the running one
+                // (`queued-pack-v1`), so a pack ending never waits on a round trip.
+                let spare_wanted = protocol == 8
+                    && !active.as_ref().is_some_and(|j| j.search)
+                    && !queue.iter().any(|(_, t)| t["kind"].is_string())
+                    && held_leases(&queue, active.as_ref().map(|j| j.lease.as_str())) < 2;
                 let needs_work = !paused
                     && !stopping
                     && signal_open
-                    && queue.is_empty()
-                    && active.is_none()
+                    && ((queue.is_empty() && active.is_none()) || spare_wanted)
                     && now >= next_sync;
                 let renew = (active.is_some() || !queue.is_empty()) && now >= next_renew;
                 let report = dials["report_ms"] != 0 && now >= next_report && !paused && !stopping;
@@ -433,7 +474,7 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
                         }
                     }
                     if protocol == 8 {
-                        let response = net.post("/api/board/sync", &json!({"verifier":id,"engine":send_engine,"protocol":8,"capabilities":["fixed-board-input-v1"],
+                        let response = net.post("/api/board/sync", &json!({"verifier":id,"engine":send_engine,"protocol":8,"capabilities":["fixed-board-input-v1","queued-pack-v1"],
                             "consent":config.consent,"lanes":((cores as f64*previous/100.0).ceil() as usize).clamp(1,256),
                             "pace_ms":pace_ms.round() as u64,
                             "want_ms":if needs_work && send_engine==engine_id {millis(&dials,"pack8_ms",600_000)}else{0},
@@ -534,11 +575,20 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
                                         .unwrap_or(Duration::from_secs(60));
                             }
                             next_sync = Instant::now()
-                                + Duration::from_millis(millis(
-                                    &response,
-                                    "next_ms",
-                                    millis(&dials, "sync_idle_ms", 20_000),
-                                ));
+                                + Duration::from_millis(
+                                    millis(
+                                        &response,
+                                        "next_ms",
+                                        millis(&dials, "sync_idle_ms", 20_000),
+                                    )
+                                    .max(1000),
+                                );
+                            let lost = lost_rows(&response);
+                            clash = if lost >= 3 { clash + 1 } else { 0 };
+                            if clash >= 3 && clash_said.is_none_or(|at| at.elapsed() >= Duration::from_secs(3600)) {
+                                eprintln!("{IDENTITY_CLASH}");
+                                clash_said = Some(Instant::now());
+                            }
                         }
                     } else {
                         // Protocol 7 remains the server-directed compatibility path.
@@ -672,37 +722,6 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
             }
             break;
         }
-        if active.is_none() && !paused && out.len() < 300 {
-            if let (Some(loaded), Some((lease, task))) = (&engine, queue.pop_front()) {
-                let b = Arc::clone(&shared_budget);
-                b.cancelled.store(false, Ordering::Relaxed);
-                let e = Arc::clone(loaded);
-                let budget = Arc::clone(&b);
-                let t = task.clone();
-                let search = t["kind"] == "riven_gain";
-                let (tx, answer) = mpsc::channel();
-                let (ptx, progress_rx) = mpsc::channel();
-                let wake = main_thread.clone();
-                std::thread::spawn(move || {
-                    let r = if search {
-                        compute::search(&e, &budget, &t, &ptx)
-                    } else {
-                        compute::row(&e, &budget, &t, &ptx)
-                    };
-                    let _ = tx.send(r);
-                    wake.unpark();
-                });
-                active = Some(Active {
-                    lease,
-                    task,
-                    search,
-                    budget: b,
-                    answer,
-                    progress: progress_rx,
-                    began: Instant::now(),
-                });
-            }
-        }
         if let Some(job) = &active {
             phase = "computing".into();
             if !progress.is_empty() {
@@ -773,6 +792,32 @@ pub fn acknowledge(out: &mut Vec<Pending>, engine: &str, reply: &Value) {
     });
 }
 
+const IDENTITY_CLASH: &str = "Rows this device held keep going to another holder. If this device directory was copied to another machine, give each machine its own --data-dir; two machines with one identity take each other's work.";
+
+fn held_leases(queue: &VecDeque<(String, Value)>, active: Option<&str>) -> usize {
+    let mut leases: Vec<&str> = queue.iter().map(|(lease, _)| lease.as_str()).collect();
+    leases.extend(active);
+    leases.sort_unstable();
+    leases.dedup();
+    leases.len()
+}
+
+fn lost_rows(reply: &Value) -> usize {
+    let held = reply["held"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|h| h["held"] == false)
+        .count();
+    let dropped = reply["dropped"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|d| d["why"] == "not_held")
+        .count();
+    held + dropped
+}
+
 fn hold_unsent(out: &[Pending], engine: &str, sent: &[Value], held: &mut Vec<Value>) {
     for p in out
         .iter()
@@ -821,6 +866,22 @@ fn lower_priority() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_spare_pack_is_wanted_until_two_leases_are_held() {
+        let mut queue = VecDeque::new();
+        assert_eq!(held_leases(&queue, None), 0);
+        queue.push_back(("a".to_string(), json!({"question":"1"})));
+        queue.push_back(("a".to_string(), json!({"question":"2"})));
+        assert_eq!(held_leases(&queue, Some("a")), 1);
+        queue.push_back(("b".to_string(), json!({"question":"3"})));
+        assert_eq!(held_leases(&queue, Some("a")), 2);
+    }
+    #[test]
+    fn rows_taken_by_another_holder_are_counted() {
+        let reply = json!({"held":[{"question":"a","held":false},{"question":"b","held":true}],
+            "dropped":[{"question":"c","why":"not_held"},{"question":"d","why":"stale_engine"}]});
+        assert_eq!(lost_rows(&reply), 2);
+    }
     #[test]
     fn lost_replies_and_engine_changes_do_not_erase_unacknowledged_results() {
         let p = |engine: &str, q: &str| Pending {

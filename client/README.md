@@ -110,6 +110,12 @@ stored by WFSim; the local files are not its authoritative ledger.
 
 Completed answers are written before submission and removed only after the
 server acknowledges or explicitly drops them. Connection failures back off.
+The client keeps a spare pack queued behind the running one and starts the
+next row before any network round. On an unreliable network, a dropped
+connection is retried at once, a stalled call gives up after seconds, and an
+interrupted engine download resumes from the bytes already received. Give
+each machine its own device directory: two machines sharing one identity take
+each other's work, and the client says so when it sees it.
 Pause, zero budget and shutdown return unfinished work. `status --refresh`
 also reads confirmed contribution still held anonymously by the device;
 account contributions and device management are on `/compute`.

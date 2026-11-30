@@ -105,6 +105,17 @@ const a = await mine(ann);
 check("an account's points are its devices' credited work", a.points === 8 && a.devices.length === 2, JSON.stringify(a));
 check("...and this month's, the days before it left out", a.recent === 5, JSON.stringify(a));
 check("...and its page never sees a device's whole id", a.devices.every((d) => d.id.length === 6));
+// A DEVICE HOLDING MANY ROWS shows one: the latest lease, read once.
+for (const [i, weapon] of ["soma", "torid", "lex"].entries()) {
+  const id = `held${i}`;
+  await seedComputeWork(library, { id, verb: "simulate", request: { record: { weapon }, ruler: "r", mode: "base" }, state: "open",
+    leased_to: X, lease: "l".repeat(32), lease_until: "2999-01-01T00:00:00.000Z", leased_at: `2026-10-15T0${i}:00:00.000Z` });
+  await library.run("INSERT INTO relation_task_consumers (producer, ref, question, state, asked_at, due_at, payload) VALUES ('sweep', ?, ?, 'live', 'x', 'x', '{}')", `${id}|r|base`, id);
+}
+const busy = (await mine(ann)).devices.find((d) => d.id === X.slice(0, 6));
+check("a device holding a pack shows the task it took last", busy && busy.now && busy.now.kind === "board" && busy.now.weapon === "lex", JSON.stringify(busy));
+await library.run("DELETE FROM relation_task_consumers WHERE question LIKE 'held%'");
+await library.run("UPDATE state_compute_work SET lease = NULL, lease_until = NULL, leased_to = NULL WHERE id LIKE 'held%'");
 check("an account is on the ranking once it claims a device, ANONYMOUS and not yet asked",
   a.named === false && a.decided === false && JSON.stringify((await ranking()).map(({ key, ...e }) => e)) === JSON.stringify([{ name: null, points: 8, recent: 5, week: 2, last_week: 3,
     contributor_rank: { rank: 0, xp: 0, xp_at_rank: 0, xp_at_next: 2500 } }]),
