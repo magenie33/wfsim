@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { DIAL_DEFAULTS } from "../worker/dials.js";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -139,7 +140,7 @@ try {
   await sql`INSERT INTO state_compute_order_stock_holds VALUES (${history}+101,'fixture-window')`;
   await sql.unsafe("ANALYZE state_compute_scheduling; ANALYZE entity_compute_tasks");
   const ready = await signal();
-  assert.deepEqual(totals(ready), [200, 0]);
+  assert.deepEqual(totals(ready), [Math.min(785, DIAL_DEFAULTS.pack8_max), 0]);
   assert.equal((await scanLoops()).loops, 0, "the current production-sized queue must not scan historical open rows");
   assert.deepEqual(await wave(), {open:true,urgent:false});
   assert.equal((await scanLoops()).loops, 0);
