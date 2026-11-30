@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { alreadyPublished } from './publish_client_npm.mjs';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
@@ -72,6 +73,11 @@ try {
   assert(publish.includes('id-token: write') && publish.includes('environment: release'));
   assert(publish.includes("!inputs.cors_only && github.ref == 'refs/heads/main'"));
   assert(!publish.includes('NPM_TOKEN') && !publish.includes('NODE_AUTH_TOKEN'), 'npm publication uses the workflow identity');
+  const metadata = { versions: { '0.1.0': { dist: { integrity: 'fixture' } } }, 'dist-tags': { latest: '0.1.0' } };
+  assert.equal(alreadyPublished(metadata, '0.2.0', 'new'), false);
+  assert.equal(alreadyPublished(metadata, '0.1.0', 'fixture'), true);
+  assert.throws(() => alreadyPublished(metadata, '0.1.0', 'changed'), /bytes differ/);
+  assert.throws(() => alreadyPublished({ ...metadata, 'dist-tags': { latest: '0.2.0' } }, '0.1.0', 'fixture'), /latest tag/);
   ok('trusted publishing has a supported npm and preserves main/environment protection without a token secret');
   const pkg = JSON.parse(readFileSync('client/npm/package.json', 'utf8'));
   assert.equal(pkg.repository?.type, 'git');

@@ -96,7 +96,9 @@ npm publish <verified-package.tgz> --access public
 npm trust github wfsim --repo magenie33/wfsim --file client-release.yml --env release --allow-publish
 ```
 
-Trusted-publisher management requires npm 11.15.0 or later. The release job pins
+Trusted-publisher management requires npm 11.15.0 or later. The distribution job can retry from the same prepared artifact after GitHub
+publication. A matching npm version and latest tag allow mirror publication
+to continue. The release job pins
 npm 11.21.2 and uses GitHub OIDC under the existing main-only `release`
 environment, with no npm token secret. Its package repository URL names the
 same GitHub repository. Subsequent releases use the workflow's npm option and

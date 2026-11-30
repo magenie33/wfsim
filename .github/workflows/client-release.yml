@@ -125,8 +125,6 @@ jobs:
         with:
           node-version: '22.23.4'
           registry-url: 'https://registry.npmjs.org'
-      - if: inputs.npm
-        run: npm install --global npm@11.21.2
       - uses: actions/download-artifact@v4
         with:
           pattern: cli-*
@@ -187,8 +185,32 @@ jobs:
           gh release create "cli-$CLI_VERSION" --target "$GITHUB_SHA" --title "WFSim CLI $CLI_VERSION" \
             --notes-file client/README.md --latest=false \
             "${cli_assets[@]}"
+  distribute:
+    needs: [version, publish]
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    concurrency:
+      group: cli-distribution
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.4'
+          registry-url: 'https://registry.npmjs.org'
       - if: inputs.npm
-        run: npm publish ./target/client-release/npm --access public --provenance
+        run: npm install --global npm@11.21.2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: cli-prepared-release
+          path: target/client-release
+      - run: python3 scripts/release_client.py target/client-release --dry-run
+      - if: inputs.npm
+        run: node scripts/publish_client_npm.mjs target/client-release
       - env:
           COS_SECRET_ID: ${{ secrets.COS_SECRET_ID }}
           COS_SECRET_KEY: ${{ secrets.COS_SECRET_KEY }}
