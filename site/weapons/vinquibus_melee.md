@@ -1,0 +1,13 @@
+# Vinquibus (Melee)
+
+Chinese name: 制胜者（近战）
+
+Bayonet · Melee · Mastery Rank 14. 260 base damage (puncture 182, slash 78), 40% crit chance, 3.2x crit multiplier, 20% status chance.
+
+Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=vinquibus_melee
+
+## In WFSim
+
+- Build, simulate and optimize it: https://wfsim.app/weapons/vinquibus_melee
+- Archived board JSON: https://wfsim.app/board/vinquibus_melee.json
+- [Using and citing WFSim](https://wfsim.app/reuse)

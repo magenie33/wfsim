@@ -6,10 +6,6 @@ Scythe · Melee · Mastery Rank 8. 230 base damage (impact 34.5, puncture 34.5, 
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=hate
 
-## Not modelled here
-
-- Not modelled: Spectral Blade and Spectral Blade Explosion. Of this weapon's attacks, only the swing, the slam and the heavy slam are.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Hate

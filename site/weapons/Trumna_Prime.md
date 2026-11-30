@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 1.0920 | Hellfire, Heavy Caliber, Primary Acuity, Serration, Rifle Elementalist, Vile Acceleration, Vital Sense, Magnetic Capacity, Vigilante Supplies, Primary Crux | 2026-10-23 01:14 UTC · 62a82930d1d3 |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 6.9334 | Primed Cryo Rounds, Infected Clip, Primary Acuity, Galvanized Aptitude, Hammer Shot, Vile Acceleration, Vital Sense, Magnetic Capacity, Primary Deadhead | 2026-10-24 05:40 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- Radial critical statistics retain the published rule; radial critical-upgrade interactions remain unverified.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Trumna_Prime

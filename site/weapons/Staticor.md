@@ -19,11 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | alternate | 0.7235 | Frostbite, Pistol Pestilence, Primed Heated Charge, Pistol Acuity, Primed Target Cracker, Galvanized Shot, Gunslinger, Magnetic Might, Primed Steady Hands, Cascadia Flare | 2026-10-24 05:27 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | alternate | 2.0261 | Frostbite, Pistol Pestilence, Primed Heated Charge, Pistol Acuity, Primed Target Cracker, Galvanized Shot, Gunslinger, Magnetic Might, Primed Steady Hands, Cascadia Flare | 2026-10-24 05:27 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- Charge time and the selected projectile use the configured values. Any additional charge-cap multiplier behavior is unverified; damage uses the declared profile without multiplying it by that cap.
-- Ammo consumption details for this attack's special resource debit remain unverified; the declared ammo convention remains in use.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Staticor

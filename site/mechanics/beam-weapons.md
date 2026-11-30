@@ -485,6 +485,7 @@ In that 4-origin, 24-instance scenario at **3× multishot**:
 | [Tazicor](https://wfsim.app/weapons/Tazicor) | Companion | 12 | 0.5 | 20% → 31.1% |
 | [Verglas](https://wfsim.app/weapons/Verglas) | Companion | 12 | 1 | 20% → 31.1% |
 | [Verglas Prime](https://wfsim.app/weapons/Verglas_Prime) | Companion | 12 | 1 | 20% → 31.1% |
+| [Lizzie](https://wfsim.app/weapons/Lizzie) | Exalted | 12 | 0.5 | 20% → 31.1% |
 | [Amprex](https://wfsim.app/weapons/Amprex) | Primary | 12 | 0.5 | 20% → 31.1% |
 | [Basmu (Alt-Fire)](https://wfsim.app/weapons/Basmu) | Primary | 12 | 1 | 20% → 33.3% |
 | [Boar (Incarnon Form)](https://wfsim.app/weapons/Boar) | Primary | 7.5 | 1 | 20% → 37.8% |

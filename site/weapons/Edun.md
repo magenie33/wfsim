@@ -6,10 +6,6 @@ Polearm · Melee · Mastery Rank 0. 220 base damage (impact 44, puncture 66, sla
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=edun
 
-## Not modelled here
-
-- This weapon has a separate heavy-attack profile. Its timing, geometry and unsupported components are disclosed on that heavy mode.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Edun

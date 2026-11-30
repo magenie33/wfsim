@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | heavy | 0.02508 | Primed Fever Strike, Primed Pressure Point, Galvanized Elementalist, Galvanized Reflex, Galvanized Steel, Amalgam Organ Shatter, Killing Blow, Weeping Wounds, Vulpine Mask, Melee Doughty | 2026-11-04 14:20 UTC · 9e4647c46c76 |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | heavy | 0.1688 | Primed Fever Strike, Primed Pressure Point, Galvanized Elementalist, Galvanized Reflex, Galvanized Steel, Amalgam Organ Shatter, Killing Blow, Weeping Wounds, Vulpine Mask, Melee Doughty | 2026-11-04 14:20 UTC · 9e4647c46c76 |
 
-## Not modelled here
-
-- A plain slam at the arming combo also activates its Incarnon Form; here only a heavy attack does, so a loop that slams without a heavy arms it later than in a mission, or never.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Destreza_Prime

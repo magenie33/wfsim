@@ -21,8 +21,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 
 ## Not modelled here
 
-- The grenades are detonated by hand with the alt-fire, with no arming delay (wiki). The sim has no second trigger, so each grenade detonates on landing: the ceiling for a player who detonates at once. Laying several and detonating them together is not modelled.
-- Only five grenades can be live at once, and multishot counts toward the limit (wiki). The sim resolves each shot on its own and never reaches the cap, so a multishot build reads high.
 - The Sequence syndicate effect turns damage dealt into shields for the wielder and nearby allies (wiki). There are no shields and no allies here; the number is unaffected.
 
 ## In WFSim

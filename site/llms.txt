@@ -17,7 +17,7 @@
 
 - [Beam Weapons (Continuous) Mechanics & Damage Calculation](https://wfsim.app/mechanics/beam-weapons.md): Fire-rate-dependent first-tick pre-advance, 5-stage per-target ramp-up lifecycle, quadratic M² status DoT multishot scaling, center-beam exceptions, terminal-radius Punch Through gate, and Torid Incarnon math.
 - [Magnetic & Electricity Status Mechanics & Calculation (incl. Gas)](https://wfsim.app/mechanics/magnetic-electricity.md): Two-stage Magnetic break formula (0.5%/stack, 2/(1+W) native weakpoint normalization, S² status damage double-dip), all 5 weapon W tiers, and the Electricity/Gas latest-application headshot landing layer L.
-- [Extra Hits Mechanics & Damage Calculation](https://wfsim.app/mechanics/extra-hits.md): Complete Extra Hit guide covering Toxic Lash (271 hidden IPS modes, 1x thrown glaives), Xata's Whisper (projectile direct branch, 5m Blast AoE F³), Elemental Ammo (Resupply, Silken Stride, Reconifex), Primary Debilitate, Melee Duplicate (0% CO), and Melee Influence (0%-share forced procs).
+- [Extra Hits Mechanics & Damage Calculation](https://wfsim.app/mechanics/extra-hits.md): Complete Extra Hit guide covering Toxic Lash (271 hidden IPS modes, 1x thrown glaives), Xata's Whisper (projectile direct branch, 5m Blast AoE F³), all 6 Elemental Ammo buffs (Silken Stride, Resupply, Demonium Rune, Sangodae, Gastroparesis, Reconifex) & priority/Incarnon gates, Acid Shells chains, Primary Debilitate, Melee Duplicate (0% CO), and Melee Influence.
 - [中文机制参考目录 (Chinese Mechanics Reference)](https://wfsim.app/mechanics/zh.md): Warframe 射线、磁力/电击异常与额外打击段计算机制中文参考文档
 
 ## Weapons
@@ -72,6 +72,7 @@
 - [Argo & Vel](https://wfsim.app/weapons/Argo_%26_Vel.md): Sword And Shield · Melee · Mastery Rank 0
 - [Argonak](https://wfsim.app/weapons/Argonak.md): Rifle · Primary · Mastery Rank 7
 - [Artax](https://wfsim.app/weapons/Artax.md): Sentinel Weapon · Sentinel · Mastery Rank 0
+- [Artemis Bow](https://wfsim.app/weapons/Artemis_Bow.md): Bow · Exalted · Mastery Rank 0
 - [Arum Spinosa](https://wfsim.app/weapons/Arum_Spinosa.md): Warfan · Melee · Mastery Rank 11
 - [Astilla](https://wfsim.app/weapons/Astilla.md): Shotgun · Primary · Mastery Rank 10
 - [Astilla Prime](https://wfsim.app/weapons/Astilla_Prime.md): Shotgun · Primary · Mastery Rank 14
@@ -82,6 +83,7 @@
 - [Attica](https://wfsim.app/weapons/Attica.md): Crossbow · Primary · Mastery Rank 7
 - [Azima](https://wfsim.app/weapons/Azima.md): Pistol · Secondary · Mastery Rank 6
 - [Azothane](https://wfsim.app/weapons/Azothane.md): Two Handed Nikana · Melee · Mastery Rank 0
+- [Balefire Charger](https://wfsim.app/weapons/Balefire_Charger.md): Pistol · Exalted · Mastery Rank 0
 - [Balla (Dagger)](https://wfsim.app/weapons/balla_one_handed.md): Dagger · Melee · Mastery Rank 0
 - [Balla (Staff)](https://wfsim.app/weapons/balla_two_handed.md): Staff · Melee · Mastery Rank 0
 - [Ballistica](https://wfsim.app/weapons/Ballistica.md): Pistol · Secondary · Mastery Rank 2
@@ -174,6 +176,7 @@
 - [Dehtat (Rapier)](https://wfsim.app/weapons/dehtat_one_handed.md): Rapier · Melee · Mastery Rank 0
 - [Dera](https://wfsim.app/weapons/Dera.md): Rifle · Primary · Mastery Rank 4
 - [Dera Vandal](https://wfsim.app/weapons/Dera_Vandal.md): Rifle · Primary · Mastery Rank 7
+- [Desert Wind](https://wfsim.app/weapons/Desert_Wind.md): Sparring · Exalted · Mastery Rank 0
 - [Despair](https://wfsim.app/weapons/Despair.md): Pistol · Secondary · Mastery Rank 4
 - [Destreza](https://wfsim.app/weapons/Destreza.md): Rapier · Melee · Mastery Rank 7
 - [Destreza Prime](https://wfsim.app/weapons/Destreza_Prime.md): Rapier · Melee · Mastery Rank 10
@@ -183,7 +186,9 @@
 - [Dex Dakra](https://wfsim.app/weapons/Dex_Dakra.md): Dual Swords · Melee · Mastery Rank 6
 - [Dex Furis](https://wfsim.app/weapons/Dex_Furis.md): Dual Pistols · Secondary · Mastery Rank 10
 - [Dex Nikana](https://wfsim.app/weapons/Dex_Nikana.md): Nikana · Melee · Mastery Rank 8
+- [Dex Pixia](https://wfsim.app/weapons/Dex_Pixia.md): Dual Pistols · Exalted · Mastery Rank 0
 - [Dex Sybaris](https://wfsim.app/weapons/Dex_Sybaris.md): Rifle · Primary · Mastery Rank 7
+- [Diwata](https://wfsim.app/weapons/Diwata.md): Sword · Exalted · Mastery Rank 0
 - [Dokrahm (Heavy Blade)](https://wfsim.app/weapons/dokrahm_two_handed.md): Heavy Blade · Melee · Mastery Rank 0
 - [Dokrahm (Scythe)](https://wfsim.app/weapons/dokrahm_one_handed.md): Scythe · Melee · Mastery Rank 0
 - [Dorrclave](https://wfsim.app/weapons/Dorrclave.md): Blade And Whip · Melee · Mastery Rank 8
@@ -221,6 +226,7 @@
 - [Ether Sword](https://wfsim.app/weapons/Ether_Sword.md): Sword · Melee · Mastery Rank 7
 - [Euphona Prime](https://wfsim.app/weapons/Euphona_Prime.md): Shotgun Sidearm · Secondary · Mastery Rank 14
 - [Evensong](https://wfsim.app/weapons/Evensong.md): Bow · Primary · Mastery Rank 10
+- [Exalted Blade](https://wfsim.app/weapons/Exalted_Blade.md): Sword · Exalted · Mastery Rank 0
 - [Exergis](https://wfsim.app/weapons/Exergis.md): Shotgun · Primary · Mastery Rank 8
 - [Falcor](https://wfsim.app/weapons/Falcor.md): Glaive · Melee · Mastery Rank 8
 - [Fang](https://wfsim.app/weapons/Fang.md): Dual Daggers · Melee · Mastery Rank 0
@@ -252,6 +258,7 @@
 - [Glaive Prime](https://wfsim.app/weapons/Glaive_Prime.md): Glaive · Melee · Mastery Rank 10
 - [Glaxion](https://wfsim.app/weapons/Glaxion.md): Rifle · Primary · Mastery Rank 8
 - [Glaxion Vandal](https://wfsim.app/weapons/Glaxion_Vandal.md): Rifle · Primary · Mastery Rank 12
+- [Glory](https://wfsim.app/weapons/Glory.md): Pistol · Exalted · Mastery Rank 0
 - [Gorgon](https://wfsim.app/weapons/Gorgon.md): Rifle · Primary · Mastery Rank 3
 - [Gorgon Wraith](https://wfsim.app/weapons/Gorgon_Wraith.md): Rifle · Primary · Mastery Rank 7
 - [Gotva Prime](https://wfsim.app/weapons/Gotva_Prime.md): Rifle · Primary · Mastery Rank 14
@@ -292,6 +299,7 @@
 - [Imperator](https://wfsim.app/weapons/Imperator.md): Archgun · Archgun · Mastery Rank 0
 - [Imperator Vandal](https://wfsim.app/weapons/Imperator_Vandal.md): Archgun · Archgun · Mastery Rank 5
 - [Innodem](https://wfsim.app/weapons/Innodem.md): Dagger · Melee · Mastery Rank 14
+- [Iron Staff](https://wfsim.app/weapons/Iron_Staff.md): Staff · Exalted · Mastery Rank 0
 - [Jat Kittag](https://wfsim.app/weapons/Jat_Kittag.md): Hammer · Melee · Mastery Rank 5
 - [Jat Kusar](https://wfsim.app/weapons/Jat_Kusar.md): Blade And Whip · Melee · Mastery Rank 11
 - [Javlok](https://wfsim.app/weapons/Javlok.md): Rifle · Primary · Mastery Rank 7
@@ -348,6 +356,7 @@
 - [Kuva Zarr](https://wfsim.app/weapons/Kuva_Zarr.md): Launcher · Primary · Mastery Rank 15
 - [Lacera](https://wfsim.app/weapons/Lacera.md): Blade And Whip · Melee · Mastery Rank 7
 - [Laetum](https://wfsim.app/weapons/Laetum.md): Pistol · Secondary · Mastery Rank 14
+- [Landslide Fists](https://wfsim.app/weapons/Landslide_Fists.md): Exalted Weapon · Exalted · Mastery Rank 0
 - [Lanka](https://wfsim.app/weapons/Lanka.md): Sniper · Primary · Mastery Rank 10
 - [Larkspur](https://wfsim.app/weapons/Larkspur.md): Archgun · Archgun · Mastery Rank 8
 - [Larkspur Prime](https://wfsim.app/weapons/Larkspur_Prime.md): Archgun · Archgun · Mastery Rank 8
@@ -363,6 +372,7 @@
 - [Lesion](https://wfsim.app/weapons/Lesion.md): Polearm · Melee · Mastery Rank 9
 - [Lex](https://wfsim.app/weapons/Lex.md): Pistol · Secondary · Mastery Rank 3
 - [Lex Prime](https://wfsim.app/weapons/Lex_Prime.md): Pistol · Secondary · Mastery Rank 8
+- [Lizzie](https://wfsim.app/weapons/Lizzie.md): Rifle · Exalted · Mastery Rank 0
 - [MK1-Braton](https://wfsim.app/weapons/MK1-Braton.md): Rifle · Primary · Mastery Rank 0
 - [MK1-Furis](https://wfsim.app/weapons/MK1-Furis.md): Pistol · Secondary · Mastery Rank 0
 - [MK1-Kunai](https://wfsim.app/weapons/MK1-Kunai.md): Pistol · Secondary · Mastery Rank 0
@@ -398,10 +408,12 @@
 - [Nami Solo](https://wfsim.app/weapons/Nami_Solo.md): Machete · Melee · Mastery Rank 6
 - [Nataruk](https://wfsim.app/weapons/Nataruk.md): Bow · Primary · Mastery Rank 0
 - [Nepheri](https://wfsim.app/weapons/Nepheri.md): Dual Daggers · Melee · Mastery Rank 13
+- [Neutralizer](https://wfsim.app/weapons/Neutralizer.md): Sniper · Exalted · Mastery Rank 0
 - [Nikana](https://wfsim.app/weapons/Nikana.md): Nikana · Melee · Mastery Rank 4
 - [Nikana Prime](https://wfsim.app/weapons/Nikana_Prime.md): Nikana · Melee · Mastery Rank 12
 - [Ninkondi](https://wfsim.app/weapons/Ninkondi.md): Nunchaku · Melee · Mastery Rank 8
 - [Ninkondi Prime](https://wfsim.app/weapons/Ninkondi_Prime.md): Nunchaku · Melee · Mastery Rank 14
+- [Noctua](https://wfsim.app/weapons/Noctua.md): Pistol · Exalted · Mastery Rank 0
 - [Nukor](https://wfsim.app/weapons/Nukor.md): Pistol · Secondary · Mastery Rank 4
 - [Nunchasa](https://wfsim.app/weapons/Nunchasa.md): Bow · Primary · Mastery Rank 14
 - [Obex](https://wfsim.app/weapons/Obex.md): Sparring · Melee · Mastery Rank 4
@@ -492,6 +504,7 @@
 - [Reconifex](https://wfsim.app/weapons/Reconifex.md): Rifle · Primary · Mastery Rank 14
 - [Redeemer](https://wfsim.app/weapons/Redeemer.md): Gunblade · Melee · Mastery Rank 4
 - [Redeemer Prime](https://wfsim.app/weapons/Redeemer_Prime.md): Gunblade · Melee · Mastery Rank 10
+- [Regulators](https://wfsim.app/weapons/Regulators.md): Dual Pistols · Exalted · Mastery Rank 0
 - [Riot-848](https://wfsim.app/weapons/Riot-848.md): Pistol · Secondary · Mastery Rank 14
 - [Ripkas](https://wfsim.app/weapons/Ripkas.md): Claws · Melee · Mastery Rank 5
 - [Rubico](https://wfsim.app/weapons/Rubico.md): Sniper · Primary · Mastery Rank 6
@@ -521,6 +534,8 @@
 - [Sepfahn (Staff)](https://wfsim.app/weapons/sepfahn_two_handed.md): Staff · Melee · Mastery Rank 0
 - [Sepulcrum](https://wfsim.app/weapons/Sepulcrum.md): Pistol · Secondary · Mastery Rank 14
 - [Serro](https://wfsim.app/weapons/Serro.md): Polearm · Melee · Mastery Rank 6
+- [Shadow Claws](https://wfsim.app/weapons/Shadow_Claws.md): Claws · Exalted · Mastery Rank 0
+- [Shadow Clones](https://wfsim.app/weapons/Shadow_Clones.md): Exalted Weapon · Exalted · Mastery Rank 0
 - [Shaku](https://wfsim.app/weapons/Shaku.md): Nunchaku · Melee · Mastery Rank 10
 - [Shattered Lash](https://wfsim.app/weapons/Shattered_Lash.md): Exalted Weapon · Exalted · Mastery Rank 0
 - [Shedu](https://wfsim.app/weapons/Shedu.md): Rifle · Primary · Mastery Rank 13
@@ -661,7 +676,8 @@
 - [Vermisplicer](https://wfsim.app/weapons/vermisplicer_primary.md): Rifle · Primary · Mastery Rank 0
 - [Vermisplicer](https://wfsim.app/weapons/vermisplicer_secondary.md): Pistol · Secondary · Mastery Rank 0
 - [Vesper 77](https://wfsim.app/weapons/Vesper_77.md): Pistol · Secondary · Mastery Rank 14
-- [Vinquibus](https://wfsim.app/weapons/Vinquibus.md): Rifle · Primary · Mastery Rank 14
+- [Vinquibus](https://wfsim.app/weapons/vinquibus.md): Rifle · Primary · Mastery Rank 14
+- [Vinquibus (Melee)](https://wfsim.app/weapons/vinquibus_melee.md): Bayonet · Melee · Mastery Rank 14
 - [Viper](https://wfsim.app/weapons/Viper.md): Pistol · Secondary · Mastery Rank 4
 - [Viper Wraith](https://wfsim.app/weapons/Viper_Wraith.md): Pistol · Secondary · Mastery Rank 4
 - [Vitrica](https://wfsim.app/weapons/Vitrica.md): Heavy Blade · Melee · Mastery Rank 13
@@ -674,6 +690,7 @@
 - [Vulklok](https://wfsim.app/weapons/Vulklok.md): Sentinel Weapon · Sentinel · Mastery Rank 0
 - [War](https://wfsim.app/weapons/War.md): Heavy Blade · Melee · Mastery Rank 10
 - [War Prime](https://wfsim.app/weapons/War_Prime.md): Heavy Blade · Melee · Mastery Rank 15
+- [Whipclaw](https://wfsim.app/weapons/Whipclaw.md): Exalted Weapon · Exalted · Mastery Rank 0
 - [Wolf Sledge](https://wfsim.app/weapons/Wolf_Sledge.md): Hammer · Melee · Mastery Rank 7
 - [Wrath](https://wfsim.app/weapons/Wrath.md): Heavy Scythe · Melee · Mastery Rank 14
 - [Xoris](https://wfsim.app/weapons/Xoris.md): Glaive · Melee · Mastery Rank 4

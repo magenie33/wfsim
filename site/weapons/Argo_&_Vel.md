@@ -6,10 +6,6 @@ Sword And Shield · Melee · Mastery Rank 0. 300 base damage (impact 60, slash 2
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=argo_and_vel
 
-## Not modelled here
-
-- This weapon has a separate heavy-attack profile. Its timing, geometry and unsupported components are disclosed on that heavy mode.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Argo_%26_Vel

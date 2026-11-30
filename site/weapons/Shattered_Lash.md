@@ -2,7 +2,7 @@
 
 Chinese name: 琉璃碎击
 
-Exalted Weapon · Exalted · Mastery Rank 0. 400 base damage (puncture 400), 20% crit chance, 2x crit multiplier, 30% status chance.
+Exalted Weapon · Exalted · Mastery Rank 0. 800 base damage (puncture 800), 20% crit chance, 2x crit multiplier, 30% status chance.
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=shattered_lash
 

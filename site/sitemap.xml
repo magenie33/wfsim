@@ -72,6 +72,7 @@
   <url><loc>https://wfsim.app/weapons/Argo_%26_Vel</loc></url>
   <url><loc>https://wfsim.app/weapons/Argonak</loc></url>
   <url><loc>https://wfsim.app/weapons/Artax</loc></url>
+  <url><loc>https://wfsim.app/weapons/Artemis_Bow</loc></url>
   <url><loc>https://wfsim.app/weapons/Arum_Spinosa</loc></url>
   <url><loc>https://wfsim.app/weapons/Astilla</loc></url>
   <url><loc>https://wfsim.app/weapons/Astilla_Prime</loc></url>
@@ -82,6 +83,7 @@
   <url><loc>https://wfsim.app/weapons/Attica</loc></url>
   <url><loc>https://wfsim.app/weapons/Azima</loc></url>
   <url><loc>https://wfsim.app/weapons/Azothane</loc></url>
+  <url><loc>https://wfsim.app/weapons/Balefire_Charger</loc></url>
   <url><loc>https://wfsim.app/weapons/balla_one_handed</loc></url>
   <url><loc>https://wfsim.app/weapons/balla_two_handed</loc></url>
   <url><loc>https://wfsim.app/weapons/Ballistica</loc></url>
@@ -174,6 +176,7 @@
   <url><loc>https://wfsim.app/weapons/dehtat_one_handed</loc></url>
   <url><loc>https://wfsim.app/weapons/Dera</loc></url>
   <url><loc>https://wfsim.app/weapons/Dera_Vandal</loc></url>
+  <url><loc>https://wfsim.app/weapons/Desert_Wind</loc></url>
   <url><loc>https://wfsim.app/weapons/Despair</loc></url>
   <url><loc>https://wfsim.app/weapons/Destreza</loc></url>
   <url><loc>https://wfsim.app/weapons/Destreza_Prime</loc></url>
@@ -183,7 +186,9 @@
   <url><loc>https://wfsim.app/weapons/Dex_Dakra</loc></url>
   <url><loc>https://wfsim.app/weapons/Dex_Furis</loc></url>
   <url><loc>https://wfsim.app/weapons/Dex_Nikana</loc></url>
+  <url><loc>https://wfsim.app/weapons/Dex_Pixia</loc></url>
   <url><loc>https://wfsim.app/weapons/Dex_Sybaris</loc></url>
+  <url><loc>https://wfsim.app/weapons/Diwata</loc></url>
   <url><loc>https://wfsim.app/weapons/dokrahm_two_handed</loc></url>
   <url><loc>https://wfsim.app/weapons/dokrahm_one_handed</loc></url>
   <url><loc>https://wfsim.app/weapons/Dorrclave</loc></url>
@@ -221,6 +226,7 @@
   <url><loc>https://wfsim.app/weapons/Ether_Sword</loc></url>
   <url><loc>https://wfsim.app/weapons/Euphona_Prime</loc></url>
   <url><loc>https://wfsim.app/weapons/Evensong</loc></url>
+  <url><loc>https://wfsim.app/weapons/Exalted_Blade</loc></url>
   <url><loc>https://wfsim.app/weapons/Exergis</loc></url>
   <url><loc>https://wfsim.app/weapons/Falcor</loc></url>
   <url><loc>https://wfsim.app/weapons/Fang</loc></url>
@@ -252,6 +258,7 @@
   <url><loc>https://wfsim.app/weapons/Glaive_Prime</loc></url>
   <url><loc>https://wfsim.app/weapons/Glaxion</loc></url>
   <url><loc>https://wfsim.app/weapons/Glaxion_Vandal</loc></url>
+  <url><loc>https://wfsim.app/weapons/Glory</loc></url>
   <url><loc>https://wfsim.app/weapons/Gorgon</loc></url>
   <url><loc>https://wfsim.app/weapons/Gorgon_Wraith</loc></url>
   <url><loc>https://wfsim.app/weapons/Gotva_Prime</loc></url>
@@ -292,6 +299,7 @@
   <url><loc>https://wfsim.app/weapons/Imperator</loc></url>
   <url><loc>https://wfsim.app/weapons/Imperator_Vandal</loc></url>
   <url><loc>https://wfsim.app/weapons/Innodem</loc></url>
+  <url><loc>https://wfsim.app/weapons/Iron_Staff</loc></url>
   <url><loc>https://wfsim.app/weapons/Jat_Kittag</loc></url>
   <url><loc>https://wfsim.app/weapons/Jat_Kusar</loc></url>
   <url><loc>https://wfsim.app/weapons/Javlok</loc></url>
@@ -348,6 +356,7 @@
   <url><loc>https://wfsim.app/weapons/Kuva_Zarr</loc></url>
   <url><loc>https://wfsim.app/weapons/Lacera</loc></url>
   <url><loc>https://wfsim.app/weapons/Laetum</loc></url>
+  <url><loc>https://wfsim.app/weapons/Landslide_Fists</loc></url>
   <url><loc>https://wfsim.app/weapons/Lanka</loc></url>
   <url><loc>https://wfsim.app/weapons/Larkspur</loc></url>
   <url><loc>https://wfsim.app/weapons/Larkspur_Prime</loc></url>
@@ -363,6 +372,7 @@
   <url><loc>https://wfsim.app/weapons/Lesion</loc></url>
   <url><loc>https://wfsim.app/weapons/Lex</loc></url>
   <url><loc>https://wfsim.app/weapons/Lex_Prime</loc></url>
+  <url><loc>https://wfsim.app/weapons/Lizzie</loc></url>
   <url><loc>https://wfsim.app/weapons/MK1-Braton</loc></url>
   <url><loc>https://wfsim.app/weapons/MK1-Furis</loc></url>
   <url><loc>https://wfsim.app/weapons/MK1-Kunai</loc></url>
@@ -398,10 +408,12 @@
   <url><loc>https://wfsim.app/weapons/Nami_Solo</loc></url>
   <url><loc>https://wfsim.app/weapons/Nataruk</loc></url>
   <url><loc>https://wfsim.app/weapons/Nepheri</loc></url>
+  <url><loc>https://wfsim.app/weapons/Neutralizer</loc></url>
   <url><loc>https://wfsim.app/weapons/Nikana</loc></url>
   <url><loc>https://wfsim.app/weapons/Nikana_Prime</loc></url>
   <url><loc>https://wfsim.app/weapons/Ninkondi</loc></url>
   <url><loc>https://wfsim.app/weapons/Ninkondi_Prime</loc></url>
+  <url><loc>https://wfsim.app/weapons/Noctua</loc></url>
   <url><loc>https://wfsim.app/weapons/Nukor</loc></url>
   <url><loc>https://wfsim.app/weapons/Nunchasa</loc></url>
   <url><loc>https://wfsim.app/weapons/Obex</loc></url>
@@ -492,6 +504,7 @@
   <url><loc>https://wfsim.app/weapons/Reconifex</loc></url>
   <url><loc>https://wfsim.app/weapons/Redeemer</loc></url>
   <url><loc>https://wfsim.app/weapons/Redeemer_Prime</loc></url>
+  <url><loc>https://wfsim.app/weapons/Regulators</loc></url>
   <url><loc>https://wfsim.app/weapons/Riot-848</loc></url>
   <url><loc>https://wfsim.app/weapons/Ripkas</loc></url>
   <url><loc>https://wfsim.app/weapons/Rubico</loc></url>
@@ -521,6 +534,8 @@
   <url><loc>https://wfsim.app/weapons/sepfahn_two_handed</loc></url>
   <url><loc>https://wfsim.app/weapons/Sepulcrum</loc></url>
   <url><loc>https://wfsim.app/weapons/Serro</loc></url>
+  <url><loc>https://wfsim.app/weapons/Shadow_Claws</loc></url>
+  <url><loc>https://wfsim.app/weapons/Shadow_Clones</loc></url>
   <url><loc>https://wfsim.app/weapons/Shaku</loc></url>
   <url><loc>https://wfsim.app/weapons/Shattered_Lash</loc></url>
   <url><loc>https://wfsim.app/weapons/Shedu</loc></url>
@@ -661,7 +676,8 @@
   <url><loc>https://wfsim.app/weapons/vermisplicer_primary</loc></url>
   <url><loc>https://wfsim.app/weapons/vermisplicer_secondary</loc></url>
   <url><loc>https://wfsim.app/weapons/Vesper_77</loc></url>
-  <url><loc>https://wfsim.app/weapons/Vinquibus</loc></url>
+  <url><loc>https://wfsim.app/weapons/vinquibus</loc></url>
+  <url><loc>https://wfsim.app/weapons/vinquibus_melee</loc></url>
   <url><loc>https://wfsim.app/weapons/Viper</loc></url>
   <url><loc>https://wfsim.app/weapons/Viper_Wraith</loc></url>
   <url><loc>https://wfsim.app/weapons/Vitrica</loc></url>
@@ -674,6 +690,7 @@
   <url><loc>https://wfsim.app/weapons/Vulklok</loc></url>
   <url><loc>https://wfsim.app/weapons/War</loc></url>
   <url><loc>https://wfsim.app/weapons/War_Prime</loc></url>
+  <url><loc>https://wfsim.app/weapons/Whipclaw</loc></url>
   <url><loc>https://wfsim.app/weapons/Wolf_Sledge</loc></url>
   <url><loc>https://wfsim.app/weapons/Wrath</loc></url>
   <url><loc>https://wfsim.app/weapons/Xoris</loc></url>

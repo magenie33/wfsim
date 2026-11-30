@@ -8,7 +8,7 @@ Current published rankings and revisions: https://wfsim.app/api/board/pages/cata
 
 ## Not modelled here
 
-- Not modelled: Dagger Projectile. Of this weapon's attacks, only the swing, the slam and the heavy slam are.
+- Aerial and aim-glide attacks (aim-glide Dagger Projectile) are out of scope for the ground melee loop.
 
 ## In WFSim
 

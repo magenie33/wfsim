@@ -22,8 +22,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 ## Not modelled here
 
 - The 5% Movement Speed bonus while held: nobody moves here.
-- Unpublished: how long a spectral dagger orbits before it seeks (the Incarnon Form card uses a stand-in), and which enemy it seeks (here, the nearest within 15 m). Both decide how soon a kill pays; neither is measured.
-- The heavy attack is 2x, from this weapon's infobox; the wiki's class table and stance module say 5x. Unmeasured.
 
 ## In WFSim
 

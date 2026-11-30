@@ -6,10 +6,6 @@ Scythe · Melee · Mastery Rank 7. 260 base damage (corrosive 103, impact 17, pu
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=caustacyst
 
-## Not modelled here
-
-- Not modelled: Corrosive Pool. Of this weapon's attacks, only the swing, the slam and the heavy slam are.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Caustacyst

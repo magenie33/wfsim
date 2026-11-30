@@ -2,7 +2,7 @@
 
 Chinese name: 枢议·重力奇点拟成枪
 
-Rifle · Primary · Mastery Rank 12. 0 base damage (impact 0), 0% crit chance, 1x crit multiplier, 0% status chance.
+Rifle · Primary · Mastery Rank 12. 0 base damage (impact 0), 14% crit chance, 2x crit multiplier, 35% status chance.
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=synoid_simulor
 
@@ -21,8 +21,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 
 ## Not modelled here
 
-- This attack uses the published beacon or orb component rather than deriving its scripted damage sequence from launch statistics.
-- Orbs merge, and a full set collapses into a singularity dealing damage over time in 5 m (module). The engine resolves each shot on its own, so neither is counted; this is most of the weapon, and the number reads well low.
 - The Entropy syndicate effect detonates enemies and restores the wielder's Energy (wiki). It runs on a syndicate meter the sim does not track; it is not counted.
 
 ## In WFSim

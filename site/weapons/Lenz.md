@@ -8,7 +8,6 @@ Current published rankings and revisions: https://wfsim.app/api/board/pages/cata
 
 ## Not modelled here
 
-- The module gives this shot three attacks and the engine carries one explosion: the Blast collapse is modelled, and the initial blast is not - neither its 10 Cold damage nor its guaranteed Cold status in 7.2 m, so a build that profits from Cold stacks or a status count reads low.
 - The bubble holds what it catches until it collapses (wiki); crowd control, and enemies here neither move nor stop.
 
 ## In WFSim

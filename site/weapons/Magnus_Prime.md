@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 1.3407 | Frostbite, Pistol Pestilence, Primed Heated Charge, Pistol Acuity, Primed Target Cracker, Galvanized Shot, Pistol Elementalist, Semi-Pistol Cannonade, Eject Magazine, Secondary Deadhead | 2026-10-24 06:01 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 3.9309 | Frostbite, Pistol Pestilence, Primed Heated Charge, Pistol Acuity, Primed Target Cracker, Galvanized Shot, Pistol Elementalist, Semi-Pistol Cannonade, Eject Magazine, Secondary Deadhead | 2026-10-24 06:12 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- Chamber Cascade: a hit or a damaging status has a 4% chance to grant 100% ammo efficiency for 4 s (wiki). Reserves are infinite by default, so it adds nothing here.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Magnus_Prime

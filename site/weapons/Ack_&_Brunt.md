@@ -6,10 +6,6 @@ Sword And Shield · Melee · Mastery Rank 3. 149 base damage (impact 14.9, punct
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=ack_and_brunt
 
-## Not modelled here
-
-- Not modelled: Spectral Axe and Spectral Axe Explosion. Of this weapon's attacks, only the swing, the slam and the heavy slam are.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Ack_%26_Brunt

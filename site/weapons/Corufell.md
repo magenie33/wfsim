@@ -6,10 +6,6 @@ Heavy Scythe · Melee · Mastery Rank 8. 200 base damage (impact 96, puncture 68
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=corufell
 
-## Not modelled here
-
-- The sliding heavy attack that swings the scythe is not modelled. Tennokai uses the ranged heavy's own damage and delivery.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Corufell

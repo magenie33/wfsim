@@ -8,9 +8,7 @@ Current published rankings and revisions: https://wfsim.app/api/board/pages/cata
 
 ## Not modelled here
 
-- Not modelled: Glass Explosion. Of this weapon's attacks, only the swing, the slam and the heavy slam are.
-- The wiki gives this weapon combos of its own (aerial attack), which replace the stance's and are not transcribed; the stance's (or its class's) are used instead.
-- Not modelled: every slam sends a ground wave, 10 Impact, that shatters glassed enemies — 40 m from a slam, 80 m and a forced Impact status from a heavy slam.
+- Aerial and aim-glide attacks (Glass Explosion aim-glide projectile) are out of scope for the ground melee loop.
 
 ## In WFSim
 

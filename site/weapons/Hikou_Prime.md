@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.1634 | Frostbite, Pistol Pestilence, Primed Heated Charge, Galvanized Diffusion, Galvanized Shot, Lethal Torrent, Pistol Elementalist, Magnetic Might, Secondary Fortifier | 2026-10-22 18:53 UTC · 62a82930d1d3 |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 1.1221 | Frostbite, Pistol Pestilence, Primed Heated Charge, Galvanized Diffusion, Galvanized Shot, Lethal Torrent, Pistol Elementalist, Magnetic Might, Secondary Fortifier | 2026-10-24 05:58 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- Not offered here: the thrown-exclusive Concealed Explosives, a second damage source on a weapon with this fire rate.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Hikou_Prime

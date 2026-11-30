@@ -6,10 +6,6 @@ Heavy Blade · Melee · Mastery Rank 14. 260 base damage (impact 145.6, slash 11
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=masseter_prime
 
-## Not modelled here
-
-- Not modelled: a stance's mini-slam, one without the full slam visual, is multiplied by the combo multiplier and can crit.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Masseter_Prime

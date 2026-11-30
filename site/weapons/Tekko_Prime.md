@@ -6,10 +6,6 @@ Fist · Melee · Mastery Rank 12. 180 base damage (impact 39.6, puncture 25.2, s
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=tekko_prime
 
-## Not modelled here
-
-- Not modelled: with Atlas, its signature bonus: +6% base Status Chance.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Tekko_Prime

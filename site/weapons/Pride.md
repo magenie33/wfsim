@@ -6,10 +6,6 @@ Heavy Scythe · Melee · Mastery Rank 14. 250 base damage (puncture 125, slash 1
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=pride
 
-## Not modelled here
-
-- Not modelled: Coronal Ejection: each enemy a slam hits grants +15% Status Chance, up to 10 stacks, for 10 s.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Pride

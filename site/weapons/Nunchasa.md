@@ -1,5 +1,7 @@
 # Nunchasa
 
+Chinese name: 霜冥差
+
 Bow · Primary · Mastery Rank 14. 400 base damage (cold 200, puncture 200), 32% crit chance, 2.4x crit multiplier, 32% status chance.
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=nunchasa

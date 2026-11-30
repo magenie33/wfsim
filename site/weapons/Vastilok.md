@@ -6,10 +6,6 @@ Gunblade · Melee · Mastery Rank 9. 279 base damage (impact 19.53, puncture 25.
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=vastilok
 
-## Not modelled here
-
-- Gunblade shooting within light stance combos is not modelled. Its separate heavy-shot mode uses the ranged attack's own profile.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Vastilok

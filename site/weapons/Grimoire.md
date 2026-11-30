@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.5400 | Jolt, Pistol Pestilence, Primed Heated Charge, Pistol Acuity, Primed Target Cracker, Anemic Agility, Gunslinger, Magnetic Might, Cascadia Flare | 2026-10-24 05:28 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 1.6287 | Jolt, Pistol Pestilence, Primed Heated Charge, Pistol Acuity, Primed Target Cracker, Anemic Agility, Gunslinger, Magnetic Might, Cascadia Flare | 2026-10-24 05:19 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- Ammo consumption details for this attack's special resource debit remain unverified; the declared ammo convention remains in use.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Grimoire

@@ -19,11 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.1286 | Malignant Force, Rime Rounds, Wildfire, Thermite Rounds, Heavy Caliber, Hammer Shot, Rifle Elementalist, Semi-Rifle Cannonade, Vigilante Supplies, Primary Crux | 2026-10-31 17:46 UTC · 4233a1ed03df |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 0.6279 | Malignant Force, Rime Rounds, Wildfire, Thermite Rounds, Heavy Caliber, Hammer Shot, Rifle Elementalist, Semi-Rifle Cannonade, Vigilante Supplies, Primary Crux | 2026-10-31 17:46 UTC · 4233a1ed03df |
 
-## Not modelled here
-
-- This attack uses the published beacon or orb component rather than deriving its scripted damage sequence from launch statistics.
-- Orbs merge: a new orb joining one in the air triggers 'Orb Merging Damage' in 4 m, growing with the number merged (wiki). The engine resolves each shot on its own, so the merge is not counted and the number reads well low for a player stacking orbs.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Simulor

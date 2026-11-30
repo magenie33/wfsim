@@ -6,10 +6,6 @@ Dual Swords · Melee · Mastery Rank 7. 115 base damage (impact 13.8, puncture 3
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=dual_keres
 
-## Not modelled here
-
-- Not modelled: wielded by Khora, 20% Heavy Attack Efficiency.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Dual_Keres

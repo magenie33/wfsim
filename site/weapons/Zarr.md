@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | alternate | 0.3971 | Hellfire, Thermite Rounds, Heavy Caliber, Primary Acuity, Serration, Hammer Shot, Vital Sense, Magnetic Capacity, Vigilante Supplies, Primary Compression | 2026-10-24 05:05 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | alternate | 1.4549 | Hellfire, Thermite Rounds, Heavy Caliber, Primary Acuity, Serration, Hammer Shot, Vital Sense, Magnetic Capacity, Vigilante Supplies, Primary Compression | 2026-10-24 05:00 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- The bomblets take no Condition Overload: the wiki's catalog gives them a rule of their own (Zarr | Cannon Child Bomb | Projectile | 15 | 25 | 167% | Adding), and the engine sets the rule per weapon. They read low by that term only.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Zarr

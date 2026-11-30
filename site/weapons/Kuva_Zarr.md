@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | alternate | 0.9911 | Hellfire, Wildfire, Primary Acuity, Galvanized Aptitude, Bladed Rounds, Semi-Rifle Cannonade, Vital Sense, Radiated Reload, Vigilante Supplies, Primary Crux | 2026-10-24 03:34 UTC · db272037fe1d |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | alternate | 4.2940 | Hellfire, Primary Acuity, Galvanized Aptitude, Bladed Rounds, Critical Delay, Semi-Rifle Cannonade, Vital Sense, Magnetic Capacity, Vigilante Supplies, Primary Crux | 2026-10-24 04:36 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- The bomblets take no Condition Overload: the wiki's catalog gives them a rule of their own (Kuva Zarr | Cannon Child Bomb | Projectile | 15 | 50 | 333% | Adding), and the engine sets the rule per weapon. They read low by that term only.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Kuva_Zarr

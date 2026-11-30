@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 1.4637 | Frostbite, Pistol Pestilence, Primed Heated Charge, Galvanized Diffusion, Primed Target Cracker, Primed Pistol Gambit, Lethal Torrent, Anemic Agility, Cascadia Flare | 2026-10-24 04:36 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 12.1597 | Frostbite, Pistol Pestilence, Primed Heated Charge, Galvanized Diffusion, Primed Target Cracker, Galvanized Crosshairs, Galvanized Shot, Lethal Torrent, Cascadia Flare | 2026-10-24 04:36 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- Charge time and the selected projectile use the configured values. Any additional charge-cap multiplier behavior is unverified; damage uses the declared profile without multiplying it by that cap.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Epitaph_Prime

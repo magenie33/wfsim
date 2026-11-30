@@ -26,6 +26,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 
 ## In WFSim
 
-- Build, simulate and optimize it: https://wfsim.app/weapons/Vinquibus
+- Build, simulate and optimize it: https://wfsim.app/weapons/vinquibus
 - Archived board JSON: https://wfsim.app/board/vinquibus.json
 - [Using and citing WFSim](https://wfsim.app/reuse)

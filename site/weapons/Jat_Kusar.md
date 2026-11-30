@@ -6,11 +6,6 @@ Blade And Whip · Melee · Mastery Rank 11. 218 base damage (heat 81, impact 79,
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=jat_kusar
 
-## Not modelled here
-
-- The wiki gives this weapon combos of its own (heavy attack), which replace the stance's and are not transcribed; the stance's (or its class's) are used instead.
-- Not modelled: a heavy attack's 218 Blast explosion, which only Seismic Wave raises.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Jat_Kusar

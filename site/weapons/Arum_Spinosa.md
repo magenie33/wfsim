@@ -6,11 +6,6 @@ Warfan · Melee · Mastery Rank 11. 297 base damage (impact 35.64, puncture 59.4
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=arum_spinosa
 
-## Not modelled here
-
-- Not modelled: a Warfan's slam hits twice, the heavy slam's second hit at the normal slam's figures.
-- This weapon has a separate heavy-attack profile. Its timing, geometry and unsupported components are disclosed on that heavy mode.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Arum_Spinosa

@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | block forward | 0.03195 | Voltaic Strike, Blood Rush, Primed Fury, Primed Pressure Point, Primed Reach, Galvanized Elementalist, Galvanized Steel, Weeping Wounds, Cleaving Whirlwind, Melee Influence | 2026-10-24 05:32 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | block forward | 0.2215 | Voltaic Strike, Blood Rush, Primed Fury, Primed Pressure Point, Primed Reach, Galvanized Elementalist, Galvanized Steel, Weeping Wounds, Cleaving Whirlwind, Melee Influence | 2026-10-24 05:32 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- Not modelled: a stance's mini-slam, one without the full slam visual, is multiplied by the combo multiplier and can crit.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Gram_Prime

@@ -19,11 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | forward | 0.04536 | Fever Strike, Blood Rush, Galvanized Elementalist, Galvanized Steel, Killing Blow, Organ Shatter, Seismic Wave, Drifting Contact, Shattering Storm, Master's Edge, Melee Exposure | 2026-10-23 01:15 UTC · 62a82930d1d3 |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | forward | 0.2092 | Fever Strike, Blood Rush, Galvanized Elementalist, Galvanized Steel, Killing Blow, Organ Shatter, Seismic Wave, Drifting Contact, Shattering Storm, Master's Edge, Melee Exposure | 2026-10-23 01:15 UTC · 62a82930d1d3 |
 
-## Not modelled here
-
-- The wiki gives this weapon combos of its own (heavy attack, heavy slam and slam attack), which replace the stance's and are not transcribed; the stance's (or its class's) are used instead.
-- Not modelled: a slam's line of 8 explosions 5 m apart, and a heavy slam's three lines of 4.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Sampotes

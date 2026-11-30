@@ -19,11 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | block | 0.3335 | Molten Impact, Condition Overload, Primed Fury, Primed Pressure Point, Primed Reach, Galvanized Elementalist, Galvanized Steel, Weeping Wounds, Spinning Needle, Melee Duplicate | 2026-10-24 06:05 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | block | 0.8607 | Molten Impact, Condition Overload, Primed Fury, Primed Pressure Point, Primed Reach, Galvanized Elementalist, Galvanized Steel, Weeping Wounds, Spinning Needle, Melee Duplicate | 2026-10-24 05:39 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- Not modelled: Fireballs. Of this weapon's attacks, only the swing, the slam and the heavy slam are.
-- The wiki gives this weapon combos of its own (neutral combo), which replace the stance's and are not transcribed; the stance's (or its class's) are used instead.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Nepheri

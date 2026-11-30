@@ -6,10 +6,6 @@ Heavy Scythe · Melee · Mastery Rank 14. 220 base damage (puncture 44, slash 17
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=wrath
 
-## Not modelled here
-
-- Not modelled: Gravitic Slash: each enemy a slam hits grants +15% Critical Chance, up to 10 stacks, for 10 s.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Wrath

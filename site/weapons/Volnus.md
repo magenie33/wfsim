@@ -6,10 +6,6 @@ Hammer · Melee · Mastery Rank 9. 220 base damage (impact 48.4, puncture 70.4, 
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=volnus
 
-## Not modelled here
-
-- Not modelled: with Gara, its signature bonus: +100% slam radial damage.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Volnus

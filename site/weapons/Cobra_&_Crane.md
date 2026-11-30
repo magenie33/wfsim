@@ -8,7 +8,7 @@ Current published rankings and revisions: https://wfsim.app/api/board/pages/cata
 
 ## Not modelled here
 
-- The wiki gives this weapon combos of its own (aerial attack), which replace the stance's and are not transcribed; the stance's (or its class's) are used instead.
+- Aerial and aim-glide attacks (aerial sleep attack) are out of scope for the ground melee loop.
 
 ## In WFSim
 

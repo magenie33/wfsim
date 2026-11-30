@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.01129 | Primed Fever Strike, Focus Energy, Blood Rush, Primed Fury, Primed Pressure Point, Galvanized Steel, Amalgam Organ Shatter, Reflex Coil, Bullet Dance, Melee Crescendo | 2026-10-28 16:59 UTC · be8a95fc1ba2 |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | block forward | 0.09627 | Primed Fever Strike, Focus Energy, Blood Rush, Primed Fury, Primed Pressure Point, Galvanized Steel, Amalgam Organ Shatter, Reflex Coil, Bullet Dance, Melee Crescendo | 2026-10-28 16:59 UTC · be8a95fc1ba2 |
 
-## Not modelled here
-
-- Gunblade shooting within light stance combos is not modelled. Its separate heavy-shot mode uses the ranged attack's own profile.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Stropha

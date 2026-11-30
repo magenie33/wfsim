@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.001716 | Shocking Touch, Condition Overload, Blood Rush, Primed Reach, Galvanized Elementalist, Galvanized Steel, Berserker Fury, Weeping Wounds, Galeforce Dawn, Discipline's Merit, Melee Influence | 2026-10-23 01:19 UTC · 62a82930d1d3 |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 0.05071 | Shocking Touch, Condition Overload, Blood Rush, Primed Reach, Galvanized Elementalist, Galvanized Steel, Berserker Fury, Weeping Wounds, Galeforce Dawn, Discipline's Merit, Melee Influence | 2026-10-22 16:02 UTC · 99dec9ad6d01 |
 
-## Not modelled here
-
-- The sliding heavy attack that swings the scythe is not modelled. Tennokai uses the ranged heavy's own damage and delivery.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Corufell_Prime

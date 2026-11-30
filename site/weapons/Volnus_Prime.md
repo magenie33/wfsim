@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | forward | 0.03936 | Primed Pressure Point, Galvanized Reflex, Galvanized Steel, Amalgam Organ Shatter, Killing Blow, Gladiator Might, Seismic Wave, Corrupt Charge, Crushing Ruin, Master's Edge, Melee Exposure | 2026-11-03 07:00 UTC · 4393e1730621 |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | forward | 0.1781 | Primed Pressure Point, Galvanized Reflex, Galvanized Steel, Amalgam Organ Shatter, Killing Blow, Gladiator Might, Seismic Wave, Corrupt Charge, Crushing Ruin, Master's Edge, Melee Exposure | 2026-11-03 07:00 UTC · 4393e1730621 |
 
-## Not modelled here
-
-- Not modelled: with Gara, its signature bonus: +100% slam radial damage.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Volnus_Prime

@@ -528,6 +528,7 @@ flowchart LR
 | [冰凇 Prime](https://wfsim.app/weapons/Verglas_Prime) | 同伴武器 | 12 | 1 | 20% → 31.1% |
 | [泰瑟步枪](https://wfsim.app/weapons/Tazicor) | 同伴武器 | 12 | 0.5 | 20% → 31.1% |
 | [阿塔克斯](https://wfsim.app/weapons/Artax) | 同伴武器 | 16.67 | 0.5 | 20% → 28.0% |
+| [丽兹](https://wfsim.app/weapons/Lizzie) | 显赫武器 | 12 | 0.5 | 20% → 31.1% |
 | [翠雀](https://wfsim.app/weapons/Larkspur) | 重型枪械 | 12 | 0.5 | 20% → 31.1% |
 | [翠雀 Prime](https://wfsim.app/weapons/Larkspur_Prime) | 重型枪械 | 12 | 0.5 | 20% → 31.1% |
 | [送葬者](https://wfsim.app/weapons/Cortege) | 重型枪械 | 12 | 0.5 | 20% → 31.1% |

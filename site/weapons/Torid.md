@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | cycle | 4.6046 | Primed Cryo Rounds, Infected Clip, Hellfire, Heavy Caliber, Primary Acuity, Serration, Vile Acceleration, Vital Sense, Primary Deadhead | 2026-10-27 16:36 UTC · 14c617506965 |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | cycle | 20.0519 | Primed Cryo Rounds, Malignant Force, Hellfire, Primary Acuity, Primed Bane of Orokin, Galvanized Scope, Vile Acceleration, Vital Sense, Primary Deadhead | 2026-10-27 16:19 UTC · 14c617506965 |
 
-## Not modelled here
-
-- Unverified projectile callback timing, scaling and secondary effects are not simulated.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Torid

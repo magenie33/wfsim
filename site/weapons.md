@@ -1,4 +1,4 @@
-# All 665 Warframe weapons in WFSim
+# All 682 Warframe weapons in WFSim
 
 Each links to its page as markdown; drop `.md` for the calculator.
 
@@ -25,14 +25,30 @@ Each links to its page as markdown; drop `.md` for the calculator.
 - [Prisma Dual Decurions](https://wfsim.app/weapons/Prisma_Dual_Decurions.md): Archgun · Archgun · Mastery Rank 1
 - [Velocitus](https://wfsim.app/weapons/Velocitus.md): Archgun · Archgun · Mastery Rank 0
 
-## Exalted (4)
+## Exalted (20)
 
+- [Artemis Bow](https://wfsim.app/weapons/Artemis_Bow.md): Bow · Exalted · Mastery Rank 0
+- [Balefire Charger](https://wfsim.app/weapons/Balefire_Charger.md): Pistol · Exalted · Mastery Rank 0
+- [Desert Wind](https://wfsim.app/weapons/Desert_Wind.md): Sparring · Exalted · Mastery Rank 0
+- [Dex Pixia](https://wfsim.app/weapons/Dex_Pixia.md): Dual Pistols · Exalted · Mastery Rank 0
+- [Diwata](https://wfsim.app/weapons/Diwata.md): Sword · Exalted · Mastery Rank 0
+- [Exalted Blade](https://wfsim.app/weapons/Exalted_Blade.md): Sword · Exalted · Mastery Rank 0
 - [Garuda Prime Talons](https://wfsim.app/weapons/Garuda_Prime_Talons.md): Claws · Exalted · Mastery Rank 1
 - [Garuda Talons](https://wfsim.app/weapons/Garuda_Talons.md): Claws · Exalted · Mastery Rank 1
+- [Glory](https://wfsim.app/weapons/Glory.md): Pistol · Exalted · Mastery Rank 0
+- [Iron Staff](https://wfsim.app/weapons/Iron_Staff.md): Staff · Exalted · Mastery Rank 0
+- [Landslide Fists](https://wfsim.app/weapons/Landslide_Fists.md): Exalted Weapon · Exalted · Mastery Rank 0
+- [Lizzie](https://wfsim.app/weapons/Lizzie.md): Rifle · Exalted · Mastery Rank 0
+- [Neutralizer](https://wfsim.app/weapons/Neutralizer.md): Sniper · Exalted · Mastery Rank 0
+- [Noctua](https://wfsim.app/weapons/Noctua.md): Pistol · Exalted · Mastery Rank 0
+- [Regulators](https://wfsim.app/weapons/Regulators.md): Dual Pistols · Exalted · Mastery Rank 0
+- [Shadow Claws](https://wfsim.app/weapons/Shadow_Claws.md): Claws · Exalted · Mastery Rank 0
+- [Shadow Clones](https://wfsim.app/weapons/Shadow_Clones.md): Exalted Weapon · Exalted · Mastery Rank 0
 - [Shattered Lash](https://wfsim.app/weapons/Shattered_Lash.md): Exalted Weapon · Exalted · Mastery Rank 0
 - [Valkyr Talons](https://wfsim.app/weapons/Valkyr_Talons.md): Claws · Exalted · Mastery Rank 0
+- [Whipclaw](https://wfsim.app/weapons/Whipclaw.md): Exalted Weapon · Exalted · Mastery Rank 0
 
-## Melee (247)
+## Melee (248)
 
 - [Ack & Brunt](https://wfsim.app/weapons/Ack_%26_Brunt.md): Sword And Shield · Melee · Mastery Rank 3
 - [Amanata](https://wfsim.app/weapons/Amanata.md): Polearm · Melee · Mastery Rank 2
@@ -272,6 +288,7 @@ Each links to its page as markdown; drop `.md` for the calculator.
 - [Venka Prime](https://wfsim.app/weapons/Venka_Prime.md): Claws · Melee · Mastery Rank 14
 - [Verdilac](https://wfsim.app/weapons/Verdilac.md): Whip · Melee · Mastery Rank 13
 - [Vericres](https://wfsim.app/weapons/Vericres.md): Warfan · Melee · Mastery Rank 8
+- [Vinquibus (Melee)](https://wfsim.app/weapons/vinquibus_melee.md): Bayonet · Melee · Mastery Rank 14
 - [Vitrica](https://wfsim.app/weapons/Vitrica.md): Heavy Blade · Melee · Mastery Rank 13
 - [Volnus](https://wfsim.app/weapons/Volnus.md): Hammer · Melee · Mastery Rank 9
 - [Volnus Prime](https://wfsim.app/weapons/Volnus_Prime.md): Hammer · Melee · Mastery Rank 14
@@ -479,7 +496,7 @@ Each links to its page as markdown; drop `.md` for the calculator.
 - [Vectis Prime](https://wfsim.app/weapons/Vectis_Prime.md): Sniper · Primary · Mastery Rank 14
 - [Veldt](https://wfsim.app/weapons/Veldt.md): Rifle · Primary · Mastery Rank 8
 - [Vermisplicer](https://wfsim.app/weapons/vermisplicer_primary.md): Rifle · Primary · Mastery Rank 0
-- [Vinquibus](https://wfsim.app/weapons/Vinquibus.md): Rifle · Primary · Mastery Rank 14
+- [Vinquibus](https://wfsim.app/weapons/vinquibus.md): Rifle · Primary · Mastery Rank 14
 - [Vulkar](https://wfsim.app/weapons/Vulkar.md): Sniper · Primary · Mastery Rank 3
 - [Vulkar Wraith](https://wfsim.app/weapons/Vulkar_Wraith.md): Sniper · Primary · Mastery Rank 7
 - [Zarr](https://wfsim.app/weapons/Zarr.md): Launcher · Primary · Mastery Rank 7

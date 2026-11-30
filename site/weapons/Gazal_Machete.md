@@ -8,7 +8,7 @@ Current published rankings and revisions: https://wfsim.app/api/board/pages/cata
 
 ## Not modelled here
 
-- Not modelled: with a Djinn, each Fatal Attraction grants it +25% damage as Corrosive for 30 s.
+- With Djinn equipped, each Fatal Attraction cast grants +25% Corrosive damage for 30 s (wiki). Companion precepts are not cast in the arena, so a Djinn pairing reads low.
 
 ## In WFSim
 
