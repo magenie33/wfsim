@@ -3593,6 +3593,10 @@ ui:
   "Sync to the account": 同步到账户
   "Keep on this browser only": 只留在本地
   "Clear selection": 取消选择
+  "Select riven": 选择紫卡
+  "Search rivens": 搜索紫卡名称或词条
+  "Select matches": 全选筛选结果
+  "Delete {n} selected rivens?": 确认删除选中的 {n} 张紫卡？
   "Select all": 全选
   "Kind": 类别
   "About": 所属

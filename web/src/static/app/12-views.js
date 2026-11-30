@@ -61,6 +61,7 @@ async function route() {
   normalizeUserProfileAddress();
   setAccountPanel(false, false);
   closeProfileWeaponPicker(false);
+  $("riven-quick-edit")?.close();
   closeArenaEditor(false);
   libraryBeforeRoute();
   normalizeLibraryAddress();

@@ -4499,3 +4499,11 @@ body:has(.config-page[data-route-pending]:not([hidden])) #booting{display:none}
 .scope-pill.bug{border-color:rgba(225,95,95,.45);color:#e07070}
 .scope-lines{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted);line-height:1.45}
 .scope-more,.scope-empty{padding:14px 0;text-align:center;color:var(--muted);font-size:13px}
+
+#riven-quick-edit{box-sizing:border-box;width:min(800px,96vw);max-height:88dvh;overflow:auto;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+#riven-quick-edit::backdrop{background:#0009}
+#riven-quick-edit .jump-head{display:flex;justify-content:space-between;align-items:center}
+#riven-quick-edit .popover{position:fixed}
+#riven-all .rv-all[hidden]{display:none}
+.analysis-card-row{display:flex;align-items:center;gap:8px}
+.analysis-card-row .analysis-card-choice{flex:1;min-width:0}

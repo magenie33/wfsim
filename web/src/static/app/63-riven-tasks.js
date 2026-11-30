@@ -106,9 +106,53 @@ function renderRivenAppraisalControls() {
     pendingRivenAnalysis = { weapon: presetWeapon(), ids: [...ids], ruler: appraisalRuler };
     nav(weaponPath(presetWeapon()) + "/riven-analyst");
   };
+  renderRivenBatch();
   $("appraise-selected").onclick = () => submit([...appraisalSelection]);
   $("appraise-all").onclick = () => submit(cards.map((card) => card.id));
 }
+function filterRivenRows() {
+  const input = $("riven-filter");
+  const query = input.value.trim().toLocaleLowerCase();
+  for (const row of $("riven-all").querySelectorAll("[data-open]")) {
+    row.hidden = !row.textContent.toLocaleLowerCase().includes(query);
+  }
+  renderRivenBatch();
+}
+
+let rivenFilterScope = "";
+function renderRivenBatch() {
+  const box = $("riven-batch"), input = $("riven-filter");
+  const scope = rivenScope(presetWeapon());
+  if (rivenFilterScope !== scope) { rivenFilterScope = scope; input.value = ""; }
+  input.placeholder = tr("Search rivens");
+  input.setAttribute("aria-label", input.placeholder);
+  input.oninput = filterRivenRows;
+  const visible = Array.from($("riven-all").querySelectorAll("[data-open]:not([hidden])"), row => row.dataset.open);
+  const count = appraisalSelection.size;
+  const action = (key, label, disabled = false) => `<button class="ghost-btn small" data-batch="${key}"${disabled ? " disabled" : ""}>${escHtml(label)}</button>`;
+  box.innerHTML = (input.value.trim() && !visible.length ? escHtml(tr("No matches")) : "") + action("all", tr("Select matches"), !visible.length)
+    + (count ? `<b>${escHtml(tr("{n} selected").replace("{n}", count))}</b>`
+      + action("clear", tr("Clear selection")) + action("on", tr("Sync to the account"))
+      + action("off", tr("Keep on this browser only")) + action("delete", tr("delete")) : "");
+  box.onclick = event => {
+    const button = event.target.closest("[data-batch]");
+    if (!button) return;
+    switch (button.dataset.batch) {
+      case "all": visible.forEach(id => appraisalSelection.add(id)); break;
+      case "clear": appraisalSelection.clear(); break;
+      case "delete":
+        button.dataset.batch = "confirmed";
+        button.textContent = tr("Delete {n} selected rivens?").replace("{n}", count);
+        return;
+      case "confirmed": deleteRivens(new Set(appraisalSelection)); return;
+      default:
+        for (const id of appraisalSelection) setCloudSync(presetListKey(RIVENS), id, button.dataset.batch === "on");
+    }
+    renderRivenAppraisalControls();
+    renderRivenAll();
+  };
+}
+
 async function importTypedRivens(text) {
   const weapon = presetWeapon(), pool = rivenPool(), locales = [I18N].concat(ALT_NAMES || []).filter(Boolean);
   const blocks = text.trim().split(/\n\s*\n/).filter(Boolean);

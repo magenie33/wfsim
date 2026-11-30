@@ -338,7 +338,7 @@ function wireRivenOcr() {
     if (f) ocrRead(f);
   });
   document.addEventListener("paste", (e) => {
-    if (!document.body.classList.contains("on-rivens") || ocrReview) return;
+    if (!document.body.classList.contains("on-rivens") || ocrReview || $("riven-quick-edit")) return;
     const item = [...((e.clipboardData && e.clipboardData.items) || [])].find((x) => x.type.startsWith("image/"));
     if (!item) return;
     e.preventDefault();

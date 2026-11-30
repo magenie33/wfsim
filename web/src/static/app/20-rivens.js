@@ -92,6 +92,7 @@ const rivenKin = (w) => ((META && META.weapons) || []).filter((x) =>
 /// (a Kitgun's two entries are both the chamber).
 const kinName = (x) => weaponEntryName(x);
 
+let pendingRivenValue;
 async function resolveRiven(pending) {
   if (!riven) return;
   // AN ANSWER FOR A CARD NO LONGER OPEN IS DROPPED: the list, or another card,
@@ -114,6 +115,7 @@ async function resolveRiven(pending) {
         const at = s.slot === "malus" ? riven.malus : riven.bonuses[Number(s.slot)];
         if (at) at.roll = s.roll;
       });
+      saveRivenSoon();
     } else {
       resolved = await api("/api/riven", body);
       if (riven !== mine) return;
@@ -160,6 +162,63 @@ function openRiven(id) {
   renderRivens();
 }
 
+function rivenEditButton(id) {
+  if (!isRivenId(id) || isReadOnlyRivenId(id)) return "";
+  return `<button type="button" class="ghost-btn small" data-edit-riven="${escHtml(id.slice(RIVEN_PREFIX.length))}" onclick="event.stopPropagation(); openRivenEditor(this)">${escHtml(tr("Edit"))}</button>`;
+}
+
+function openRivenEditor(button) {
+  const id = button.dataset.editRiven;
+  const weapon = presetWeapon();
+  const card = loadPresetList(RIVENS, weapon).find(p => p.id === id);
+  if (!card || ocrReview || ocrNote?.state === "reading" || $("riven-quick-edit")) return;
+  closePopovers();
+  openRiven(id);
+  const dialog = document.createElement("dialog");
+  dialog.id = "riven-quick-edit";
+  dialog.setAttribute("aria-labelledby", "riven-quick-title");
+  dialog.innerHTML = `<div class="jump-head"><label id="riven-quick-title">${escHtml(tr("Riven"))} <input class="cu-name" maxlength="24" value="${escHtml(card.name)}" aria-label="${escHtml(tr("Name"))}"></label><button class="ghost-btn small">${escHtml(tr("Done"))}</button></div>`;
+  const editor = $("riven-editor"), picker = $("riven-popover");
+  const marker = document.createComment("riven picker");
+  picker.before(marker);
+  dialog.append(editor, picker);
+  document.body.append(dialog);
+  const name = dialog.querySelector(".cu-name");
+  name.onchange = () => {
+    const cards = loadPresetList(RIVENS, weapon);
+    const current = cards.find(p => p.id === id);
+    if (!current) return;
+    name.value = name.value.trim() || current.name;
+    if (current.name === name.value) return;
+    storePresetList(RIVENS, cards.map(p => p.id === id ? { ...p, name: name.value } : p), weapon);
+    renderRivenTools();
+    renderRivenAll();
+    refreshRivenNames();
+  };
+  dialog.querySelector("button").onclick = async () => {
+    await pendingRivenValue;
+    if (dialog.open) dialog.close();
+  };
+  dialog.oncancel = event => {
+    event.preventDefault();
+    if (!picker.hidden) closePopovers();
+    else dialog.querySelector("button").click();
+  };
+  dialog.onclose = () => {
+    name.onchange();
+    flushPresetSaves();
+    closePopovers();
+    marker.replaceWith(picker);
+    $("riven-ocr").after(editor);
+    dialog.remove();
+    refreshPanel();
+    if (modSuffix() === "optimizer") renderOpt();
+    rivenAnalysisDialog?.refreshCards();
+    if (button.isConnected) button.focus({ preventScroll: true });
+  };
+  dialog.showModal();
+}
+
 /// "+ new riven": a blank card — or `card`, one read off a screenshot — saved
 /// and opened. Returns its id.
 function newRiven(card) {
@@ -180,13 +239,20 @@ function newRiven(card) {
 /// ✕ on a riven — and Cancel on one read off a screenshot: the card goes, and
 /// every saved build in its family lets it go.
 function deleteRiven(id) {
-  storePresetList(RIVENS, loadPresetList(RIVENS).filter((x) => x.id !== id));
+  deleteRivens(new Set([id]));
+}
+
+function deleteRivens(ids) {
+  flushPresetSaves();
+  const open = activeRivenId();
+  storePresetList(RIVENS, loadPresetList(RIVENS).filter(x => !ids.has(x.id)));
   // `pruneDanglingRivens` below clears the LIVE build; these are the ones
   // nobody has open, which would otherwise come back holding an id nothing resolves.
-  repointRivenInBuilds(rivenKinWeapons(), id, null);
+  const kin = rivenKinWeapons();
+  for (const id of ids) repointRivenInBuilds(kin, id, null);
   // Back to the LIST, not to another riven: deleting the thing you had open
   // is not a request to open a different one.
-  openRiven("");
+  openRiven(ids.has(open) ? "" : open);
   pruneDanglingRivens();
 }
 
@@ -345,7 +411,7 @@ function renderRivenStats() {
   $("riven-stats").querySelectorAll(".rv-num").forEach((el) => el.onchange = () => {
     if (!at(el.dataset.slot).id || el.value === "") { renderRivenCard(); return; }
     markRivenDirty();
-    resolveRiven({ slot: el.dataset.slot, value: Number(el.value) });
+    pendingRivenValue = resolveRiven({ slot: el.dataset.slot, value: Number(el.value) });
   });
 }
 
@@ -397,7 +463,7 @@ function openRivenPicker(anchor, slot) {
   };
   const r = anchor.getBoundingClientRect();
   pop.style.left = `${Math.max(8, Math.min(window.innerWidth - 340, r.left))}px`;
-  pop.style.top = `${r.bottom + window.scrollY + 4}px`;
+  pop.style.top = `${r.bottom + (pop.closest("dialog") ? 0 : window.scrollY) + 4}px`;
   pop.hidden = false;
   search.value = "";
   search.oninput = () => draw(search.value);
@@ -463,9 +529,9 @@ function renderRivenAll() {
         const nBonus = (st.bonuses || st.positives || []).length;
         return `<div class="rv-all ${p.id === active ? "sel" : ""}" data-open="${escHtml(p.id)}">
           <div class="rv-all-h">
-            <input type="checkbox" data-appraise-riven="${escHtml(p.id)}" aria-label="${escHtml(tr("Select for appraisal"))}"${appraisalSelection.has(p.id) ? " checked" : ""}>${cloudMark(RIVENS, p)}${imgTag(POL(cap(st.polarity || "madurai")), "pol")}
+            <input type="checkbox" data-appraise-riven="${escHtml(p.id)}" aria-label="${escHtml(tr("Select riven"))}"${appraisalSelection.has(p.id) ? " checked" : ""}>${cloudMark(RIVENS, p)}${imgTag(POL(cap(st.polarity || "madurai")), "pol")}
             <b>${escHtml(p.name)}</b>
-            ${meta.name ? `<span class="rv-official">${escHtml(meta.name)}</span>` : ""}${wm}${rivenAnalysisLink(RIVEN_PREFIX + p.id)}
+            ${meta.name ? `<span class="rv-official">${escHtml(meta.name)}</span>` : ""}${wm}${rivenEditButton(RIVEN_PREFIX + p.id)}${rivenAnalysisLink(RIVEN_PREFIX + p.id)}
             <span class="rv-meta">${shape} · ${escHtml(tr("Rank"))} ${st.rank ?? 8} · ${2 + 2 * (st.rank ?? 8)} ${escHtml(tr("capacity"))}</span>
           </div>
           <div class="rv-all-s">${
@@ -483,6 +549,7 @@ function renderRivenAll() {
       renderRivenAppraisalControls();
     };
   });
+  filterRivenRows();
   // THE CLOUD SWITCHES SYNC, the same as on the bar's chip, and opens nothing.
   box.querySelectorAll(".pcloud[data-cloud]").forEach((b) => b.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -494,10 +561,7 @@ function renderRivenAll() {
     if (e.target.closest("a,button")) return;
     const p = loadPresetList(RIVENS).find((x) => x.id === el.dataset.open);
     if (!p) return;
-    activeRiven = p.id;
-    localStorage.setItem(presetActiveKey(RIVENS), activeRiven);
-    riven = null;   // renderRivens re-reads the file it is being asked to open
-    renderRivens();
+    openRiven(p.id);
   });
 }
 

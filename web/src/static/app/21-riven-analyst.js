@@ -144,7 +144,8 @@ function closeRivenAnalysisDialog(restore = true) {
 }
 function openRivenAnalysisDialog(ids = [], ruler = appraisalRuler || benchList()[0]?.id) {
   closeRivenAnalysisDialog(false);
-  const weapon = presetWeapon(), cards = taskClone(loadPresetList(RIVENS));
+  const weapon = presetWeapon();
+  let cards;
   const selected = new Set(ids.filter(id => cards.some(card => card.id === id)));
   const overlay = document.createElement("div"); overlay.className = "analysis-overlay";
   overlay.id = "riven-analysis-dialog";
@@ -161,7 +162,8 @@ function openRivenAnalysisDialog(ids = [], ruler = appraisalRuler || benchList()
   renderOptimizationBuildConsent();
   const submit = $("analysis-submit");
   const drawCards = () => {
-    $("analysis-cards").innerHTML = cards.length ? cards.map(card => `<label class="analysis-card-choice"><input type="checkbox" data-analysis-card="${escHtml(card.id)}"${selected.has(card.id) ? " checked" : ""}><span><b>${escHtml(card.name)}</b><span>${escHtml(raRolls({ bonuses: (card.state.bonuses || []).map(stat => stat.id), malus: card.state.malus?.id, rolls: (card.state.bonuses || []).map(stat => stat.roll).concat(card.state.malus ? [card.state.malus.roll] : []) }))}</span></span></label>`).join("") : `<p class="wb-empty">${escHtml(tr("no rivens for this weapon yet"))}</p>`;
+    cards = taskClone(loadPresetList(RIVENS));
+    $("analysis-cards").innerHTML = cards.length ? cards.map(card => `<div class="analysis-card-row"><label class="analysis-card-choice"><input type="checkbox" data-analysis-card="${escHtml(card.id)}"${selected.has(card.id) ? " checked" : ""}><span><b>${escHtml(card.name)}</b><span>${escHtml(raRolls({ bonuses: (card.state.bonuses || []).map(stat => stat.id), malus: card.state.malus?.id, rolls: (card.state.bonuses || []).map(stat => stat.roll).concat(card.state.malus ? [card.state.malus.roll] : []) }))}</span></span></label>${rivenEditButton(RIVEN_PREFIX + card.id)}</div>`).join("") : `<p class="wb-empty">${escHtml(tr("no rivens for this weapon yet"))}</p>`;
     submit.disabled = !!submit.dataset.running || !selected.size;
     const preview = () => { $("analysis-card-preview").innerHTML = cards.filter(card => selected.has(card.id)).map(card => rivenSpecCardHtml(weaponInfo(weapon), { spec: card.state })).join(""); };
     preview();
@@ -182,6 +184,7 @@ function openRivenAnalysisDialog(ids = [], ruler = appraisalRuler || benchList()
     if (community.disabled && community.checked) overlay.querySelector('[name="analysis-executor"][value="local"]').checked = true;
     executorNote();
   };
+  rivenAnalysisDialog.refreshCards = drawCards;
   drawCards(); drawBoard(); rivenAnalysisDialog.refreshExecutor();
   overlay.querySelector("[data-analysis-close]").onclick = () => closeRivenAnalysisDialog();
   overlay.onclick = event => { if (event.target === overlay) closeRivenAnalysisDialog(); };
