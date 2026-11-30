@@ -79,6 +79,15 @@ CREATE OR REPLACE FUNCTION factory_capped(text) RETURNS SETOF text LANGUAGE sql 
   HAVING count(*) > GREATEST((SELECT floor FROM d), (SELECT pct FROM d) / 100 * (SELECT count(*) FROM held))
 $$;
 
+-- A dispatch candidate already carries its current task identity. A round may
+-- explicitly inherit evidence originally submitted to another round.
+CREATE OR REPLACE FUNCTION factory_task_answers(text,bigint) RETURNS SETOF record_candidate_answers
+LANGUAGE sql STABLE AS $$
+  SELECT a.* FROM relation_task_answer_evidence e
+    JOIN record_candidate_answers a ON a.id=e.answer_id
+    WHERE e.task_id=$2 AND a.question=$1
+$$;
+
 -- WHAT A WITNESS MAY ANSWER, whatever the state (the caller names it, so the
 -- order's index is used): a question leased to nobody it must wait for, with
 -- the cores a first answer needs at its age, not answered on this engine by any
@@ -96,13 +105,12 @@ RETURNS SETOF state_compute_work LANGUAGE sql STABLE AS $$
     AND (q.required_engine IS NULL OR q.required_engine=$4)
     AND ($2=1 OR q.required_capability IS NULL OR $5::jsonb ? ('cap:'||q.required_capability))
     AND (q.verb NOT IN ('simulate_report', 'optimize_report') OR $5::jsonb ? 'cap:calculation-reports-v1')
-    AND ($2 = 1 OR q.lanes IS NULL OR EXISTS (SELECT 1 FROM (SELECT 1 FROM state_compute_candidate_answers x WHERE x.question = q.id OFFSET 0) answered)
+    AND ($2 = 1 OR q.lanes IS NULL OR EXISTS (SELECT 1 FROM (SELECT 1 FROM factory_task_answers(q.id,q.task_id) x OFFSET 0) answered)
          OR $3 >= (SELECT min((t ->> 'lanes')::numeric) FROM jsonb_array_elements(q.lanes::jsonb) t
                    WHERE (t ->> 'after_ms')::numeric <= extract(epoch FROM ($1::timestamptz - q.opened_at::timestamptz)) * 1000))
     -- Read this question before filtering its engine: a newly released engine
     -- absent from ANALYZE can otherwise scan its whole day of answers per pick.
-    AND NOT EXISTS (SELECT 1 FROM (SELECT a.engine, a.device, a.owner, a.net FROM state_compute_candidate_answers a
-          WHERE a.question = q.id OFFSET 0) a
+    AND NOT EXISTS (SELECT 1 FROM (SELECT a.engine, a.device, a.owner, a.net FROM factory_task_answers(q.id,q.task_id) a OFFSET 0) a
           WHERE a.engine = $4
             AND (a.device IN (SELECT value FROM jsonb_array_elements_text($5::jsonb)) OR a.owner = $6 OR ($7 <> '' AND a.net = $7)))
     AND NOT EXISTS (SELECT 1 FROM record_engine_refusals r WHERE r.question = q.id AND r.engine = $4
@@ -144,7 +152,7 @@ pick text:=$pick$
         AND ($12 IS NULL OR q.waits=0 AND q.verb IN(SELECT jsonb_array_elements_text($12::jsonb)))
         AND ($14 IS NULL OR coalesce(q.request::jsonb#>>'{record,weapon}',q.request::jsonb->>'weapon') NOT IN(SELECT jsonb_array_elements_text($14::jsonb)))
         AND ($16 IS NULL OR q.producer=$16)
-        AND ($15 IS NULL OR EXISTS(SELECT 1 FROM (SELECT a.engine,a.void,a.owner,a.net FROM state_compute_candidate_answers a WHERE a.question=q.id OFFSET 0) a
+        AND ($15 IS NULL OR EXISTS(SELECT 1 FROM (SELECT a.engine,a.void,a.owner,a.net FROM factory_task_answers(q.id,q.task_id) a OFFSET 0) a
           WHERE a.engine=$15 AND a.void=0 AND a.owner<>$6 AND ($7='' OR a.net<>$7))))
   SELECT chosen.* FROM (
     (SELECT candidate.* FROM LATERAL(SELECT q.* FROM state_compute_scheduling guard CROSS JOIN LATERAL(SELECT e.* FROM eligible e WHERE e.id=guard.id OFFSET 0) q
@@ -1035,8 +1043,6 @@ DECLARE
   v_me record;
   v_holds record;
   v_head record;
-  v_has_head boolean;
-  v_packable boolean;
   v_fair record;
   v_short boolean;
   v_rcs text := p #>> '{pack,rcs}';
@@ -1153,42 +1159,39 @@ BEGIN
     r := r || jsonb_build_object('outcome', 'early', 'next_at', v_me.next_at);
     RETURN;
   END IF;
-  SELECT count(*) AS questions, count(DISTINCT lease) AS packs INTO v_holds FROM state_compute_work WHERE leased_to = v_dev AND lease_until > v_at;
-  IF (p ->> 'want')::bigint <= 0 OR v_holds.packs >= (p ->> 'packs_held')::bigint THEN
+  IF (p ->> 'want')::bigint <= 0 THEN
     r := r || jsonb_build_object('outcome', 'full');
     RETURN;
   END IF;
-  IF NOT v_grace THEN
+  SELECT count(*) AS questions, count(DISTINCT lease) AS packs INTO v_holds FROM state_compute_work WHERE leased_to = v_dev AND lease_until > v_at;
+  IF v_holds.packs >= (p ->> 'packs_held')::bigint THEN
+    r := r || jsonb_build_object('outcome', 'full');
+    RETURN;
+  END IF;
+  IF NOT v_grace AND v_holds.questions = 0 THEN
     SELECT * INTO v_head FROM factory_head(v_at, 0, v_lanes, v_engine, v_siblings, v_owner, v_net, NULL, v_ceiling, v_grace_s, p ->> 'official_states');
-    v_has_head := FOUND;
-    v_packable := v_has_head AND v_head.waits = 0 AND (p -> 'packable') ? v_head.verb;
-    IF NOT v_has_head THEN
+    IF NOT FOUND THEN
       UPDATE entity_compute_devices SET next_at = p ->> 'idle_at' WHERE id = v_dev;
       r := r || jsonb_build_object('outcome', 'idle');
       RETURN;
     END IF;
-    -- A WAITED-ON HEAD goes alone to a computer holding nothing; one holding rows
-    -- is handed a pack of the rest (worker/sync.js says why).
-    IF NOT v_packable AND v_holds.questions = 0 THEN
+    IF v_head.waits <> 0 OR NOT ((p -> 'packable') ? v_head.verb) THEN
       r := r || jsonb_build_object('outcome', 'alone');
       RETURN;
-    END IF;
-    -- A busy witness chooses the fairest packable head, not a global fallback.
-    IF NOT v_packable THEN
-      SELECT * INTO v_head FROM factory_head(v_at, 0, v_lanes, v_engine, v_siblings, v_owner, v_net, NULL,
-        v_ceiling, v_grace_s, p ->> 'official_states', (p -> 'packable')::text);
-      v_packable := FOUND;
-      IF NOT v_packable THEN
-        UPDATE entity_compute_devices SET next_at = p ->> 'idle_at' WHERE id = v_dev;
-        r := r || jsonb_build_object('outcome', 'idle');
-        RETURN;
-      END IF;
     END IF;
   END IF;
   SELECT * INTO v_fair FROM factory_open(v_at, NULL, p #>> '{fair,asking_since}', (p #>> '{fair,per}')::bigint);
   IF (p #>> '{fair,cap}')::bigint <> 0 AND v_fair.asking > (p #>> '{fair,cap}')::bigint
       AND NOT (v_me.last_at IS NOT NULL AND v_me.last_at > p #>> '{fair,cap_since}') THEN
     UPDATE entity_compute_devices SET next_at = p ->> 'idle_at' WHERE id = v_dev;
+    IF NOT v_grace AND v_holds.questions > 0 THEN
+      PERFORM 1 FROM factory_head(v_at, 0, v_lanes, v_engine, v_siblings, v_owner, v_net, NULL,
+        v_ceiling, v_grace_s, p ->> 'official_states', (p -> 'packable')::text);
+      IF NOT FOUND THEN
+        r := r || jsonb_build_object('outcome', 'idle');
+        RETURN;
+      END IF;
+    END IF;
     r := r || jsonb_build_object('outcome', 'busy');
     RETURN;
   END IF;

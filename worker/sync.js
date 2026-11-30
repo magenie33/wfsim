@@ -256,27 +256,25 @@ async function rest(x, { taken, dropped }) {
   if (me.next_at && at < iso(Date.parse(me.next_at) - 2_000)) {
     return say({ ...base, early: true, pack: null, work: null, next_ms: Math.max(0, Date.parse(me.next_at) - now) });
   }
+  const full = () => say({ ...base, pack: null, work: null, next_ms: 0 });
+  if (want <= 0) return full();
   const holds = await db.prepare("SELECT count(*) AS questions, count(DISTINCT lease) AS packs FROM state_compute_work WHERE leased_to = ? AND lease_until > ?").bind(id, at).first();
-  if (want <= 0 || holds.packs >= packsHeld) return say({ ...base, pack: null, work: null, next_ms: 0 });
+  if (holds.packs >= packsHeld) return full();
 
   const engine = b.engine;
-  if (!grace) {
-    let head = (await f.headOf(env, w, engine, now, d).all()).results[0];
+  if (!grace && holds.questions === 0) {
+    const head = await f.headOf(env, w, engine, now, d).first();
     if (!head) return idle();
-    // A QUESTION SOMEONE WAITS ON goes alone, to a computer holding nothing; one
-    // holding rows is handed a pack of the rest (a pack never holds a waited row),
-    // or a busy fleet idled while any waited row stood open.
-    if (!f.packable(head) && holds.questions === 0) return alone(x, base, idle);
-    if (!f.packable(head)) {
-      head = await f.headOf(env, w, engine, now, d, true).first();
-      if (!head) return idle();
-    }
+    if (!f.packable(head)) return alone(x, base, idle);
   }
   const per = { ...d, pack_ms: Math.max(1, want), pack_max: packMax }, rows = packRows(pace, per);
   const fair = await db.prepare("SELECT * FROM factory_open(?1::text, ?2::bigint, ?3::text, ?4::bigint)")
     .bind(at, null, iso(now - 2 * d.asked_every_ms), rcs ? per.pack_max : rows).first();
   const { open, asking } = fair;
-  if (d.compute_cap && asking > d.compute_cap && !(me.last_at && me.last_at > iso(now - 600_000))) return idle({ busy: true });
+  if (d.compute_cap && asking > d.compute_cap && !(me.last_at && me.last_at > iso(now - 600_000))) {
+    if (!grace && holds.questions > 0 && !await f.headOf(env, w, engine, now, d, true).first()) return idle();
+    return idle({ busy: true });
+  }
   // WHILE WORK IS SHORT: an account past its fair share is handed nothing this
   // sync, and a pack is a short one, leased short — the last rows go to many.
   const short = Math.floor(open / Math.max(1, asking)) < rows;
@@ -369,7 +367,10 @@ async function viaProcedure(x, given) {
     case "banned": return say({ ...base, banned: true, until: r.until, pack: null, work: null, next_ms: ms(d.sync_idle_ms) });
     case "early": return say({ ...base, early: true, pack: null, work: null, next_ms: Math.max(0, Date.parse(r.next_at) - now) });
     case "full": return say({ ...base, pack: null, work: null, next_ms: 0 });
-    case "busy": return idle({ busy: true });
+    case "busy": {
+    if (!grace && holds.questions > 0 && !await f.headOf(env, w, engine, now, d, true).first()) return idle();
+    return idle({ busy: true });
+  }
     case "alone": return alone(x, base, () => idle({}, false));
     case "pack": return packed(x, base, () => idle({}, false), r.lease, r.short ? d.pack_lease_ms : d.sync_lease_ms,
       r.questions.map((q) => ({ question: q.question, verb: q.verb, request: JSON.parse(q.request), due_at: q.due_at,

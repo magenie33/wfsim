@@ -57,6 +57,7 @@ export function taskSchemaSql() {
   ];
   const zonePrelude = schema.match(/CREATE OR REPLACE FUNCTION factory_default_zone[^]*?(?=CREATE TABLE IF NOT EXISTS state_compute_scheduling)/)?.[0];
   const zones = [
+    sync.match(/CREATE OR REPLACE FUNCTION factory_task_answers\([^]*?\$\$;/)?.[0],
     sync.match(/CREATE OR REPLACE FUNCTION factory_candidates\([^]*?END \$function\$;/)?.[0],
     sync.match(/CREATE OR REPLACE FUNCTION factory_queue_signal\([^]*?\$\$;/)?.[0],
     sync.match(/CREATE OR REPLACE FUNCTION factory_open\([^]*?\$\$;/)?.[0],

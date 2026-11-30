@@ -94,6 +94,11 @@ await setDial(env, "packs_held", 2, "fixture");
 
 const trial = { ...queuedOptions, capabilities: [...queuedOptions.capabilities, "two-spares-v1"] };
 const trialHeld = [namedPack(current.pack), namedPack(retrySpare.pack)];
+const { definition: headDefinition } = await L.get(
+  "SELECT pg_get_functiondef('factory_head(text,bigint,bigint,text,text,text,text,text,bigint,bigint,text,text)'::regprocedure) AS definition");
+await L.exec(`CREATE OR REPLACE FUNCTION factory_head(text,bigint,bigint,text,text,text,text,text,bigint,bigint,text,text)
+  RETURNS TABLE (id text, verb text, request text, state text, due_at text, waits bigint, producer text)
+  LANGUAGE plpgsql STABLE AS $$ BEGIN RAISE EXCEPTION 'refill scanned the head before leasing'; END $$`);
 for (const proc of [0, 1]) {
   await setDial(env, "sync_proc", proc, "fixture");
   const scarce = await sync(queuedClient, { ...trial, want_ms: 600_000, held: trialHeld });
@@ -108,6 +113,7 @@ for (const proc of [0, 1]) {
   }
   await sync(queuedClient, { ...trial, want_ms: 0, held: trialHeld });
 }
+await L.exec(headDefinition);
 await setDial(env, "sync_proc", DIALS.sync_proc.default, "fixture");
 env.WFSIM_TWO_SPARES = "0";
 check("disabling the second spare returns the two-pack limit", (await sync(queuedClient, { ...trial, want_ms: 0, held: trialHeld })).pack_slots === 2);

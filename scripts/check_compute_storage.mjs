@@ -88,6 +88,8 @@ try {
   await db.run("SELECT compute_open_task('spec','engine_recalibration','e2',?::text)",later);
   check("engine recalibration carries the preceding task's eligible evidence",(await db.get("SELECT count(*) AS n FROM state_compute_candidate_answers")).n===1);
   check("engine recalibration cannot revive a retired round's candidates",(await db.get("SELECT count(*) AS n FROM state_compute_candidate_answers WHERE canon='old'")).n===0);
+  const inherited = await db.get("SELECT count(*) AS n,min(canon) AS canon FROM factory_task_answers('spec',(SELECT task_id FROM state_compute_work WHERE id='spec'))");
+  check("dispatch uses exactly the evidence carried by the current round",inherited.n===1 && inherited.canon==="new");
   await fails("selection metadata must match its result",() => db.run("UPDATE state_compute_scheduling SET fact_engine='wrong' WHERE id='spec'"),"23503");
   await db.run("DELETE FROM state_compute_work WHERE id='spec'");
   check("queue cleanup preserves results and their input",(await db.get("SELECT count(*) AS n FROM entity_compute_results")).n===2
