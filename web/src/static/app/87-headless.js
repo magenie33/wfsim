@@ -681,7 +681,8 @@ function headlessDefaultValence(meta, weapon, st) {
   // ceiling and the board scores it, and the wiki lists the elements in the
   // game's own order.
   const el = st && s.elements.includes(st.element) ? st.element : s.elements[0];
-  const b = st && st.bonus != null && Number.isFinite(Number(st.bonus)) ? Number(st.bonus) : s.max;
+  const roll = Number(st?.bonus);
+  const b = Number.isFinite(roll) && roll !== 0 ? roll : s.max;
   return { element: el, bonus: Math.min(Math.max(b, s.min), s.max) };
 }
 

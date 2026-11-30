@@ -630,7 +630,8 @@ appraisal pins its riven.
   the strike/chamber and weapon class remain the weapon identity. Each start
   carries its own assembly. Kuva, Tenet and Coda elements use `valence:0`;
   every start and replay uses the current weapon's resolved roll. The start card and
-  editor show that roll. Edit the percentage in the weapon build.
+  editor show that roll. Edit the percentage in the weapon build. An omitted roll
+  or a stored zero uses the weapon’s maximum. An explicit minimum roll stays at the minimum.
 - THERE IS ALWAYS A START, the way the builder always holds a build: a new
   search holds ONE BLANK START, which the fill completes in the search's order,
   and removing the last start leaves a blank one. The page guides the player

@@ -350,6 +350,8 @@ TO THE ACCOUNT**, free to every account — every entry under `wfsim-presets-*`
 and `wfsim-customs-*`, and every reminder (`wfsim-reminders`), the reader leaves
 synced, entry by entry, matched by `id`.
 An effective edit writes its identified local preset before the editor returns.
+A saved slot whose mod is unavailable shows a placeholder. Editing another slot
+preserves the original mod ID, rank and polarity. Replacing the mod updates that slot.
 Account uploads coalesce in the background. The build bar reports local persistence
 and compares the current entry with the account's acknowledged signature.
 An independent rename and weapon build edit merge against the acknowledged

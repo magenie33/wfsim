@@ -755,7 +755,7 @@ function setRivenRank(rid, rank) {
       refreshRivenNames(); renderMods(); return;
     }
     if (officialBuildActive() && !startEdit) copyActivePreset(buildBarCfg());
-    else whileApplying(() => restoreState(materialiseReferencedRivens(snapshotState()), presetWeapon()));
+    else whileApplying(() => restoreState(materialiseReferencedRivens(snapshotBuildDocument()), presetWeapon()));
     rid = slots[seat].mod;
   }
   const ps = loadPresetList(RIVENS);

@@ -457,7 +457,7 @@ async function importShare(code, preview = false) {
   // plus the number, and the fight did not travel. A number without one is not
   // a claim a reader could check, so the build lands unmeasured and the first
   // run here is the first number it has ever had.
-  entry.state = snapshotState();
+  entry.state = snapshotBuildDocument();
   builds.push(entry);
   storePresetList(BUILDS, builds);
 

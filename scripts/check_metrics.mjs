@@ -84,12 +84,12 @@ for (const m of table.metrics || []) {
 // A foreign start changes elements while the roll belongs to the weapon being searched.
 await app.load("/weapons/Coda_Hema/optimizer", 3000);
 const contract = await evaluate(`(async () => {
-  setValence({ element: "heat", bonus: 0.575 });
+  setValence({ element: "cold", bonus: 0.6 });
   const foreign = snapshotState();
   sim.valence_bonus = 0.25;
-  foreign.valence = {element: "cold", bonus: 0.25};
   opt.starts = [{build: foreign, fixed: ["valence:0"]}];
   renderOptStarts();
+  setValence({ element: "heat", bonus: 0.575 });
   const rows = [];
   for (const metric of META.metrics) {
     sim.metric = metric.id;

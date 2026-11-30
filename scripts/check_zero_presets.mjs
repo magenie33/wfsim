@@ -190,4 +190,48 @@ const safety = await evaluate(`(() => {
 check("a preview preserves the active build until explicit apply", safety.previewKept && safety.applied, JSON.stringify(safety));
 check("a refused local write stays visibly unsaved and can be retried", safety.failed && safety.retried, JSON.stringify(safety));
 
+await evaluate(`(() => {
+  const key = presetListKey(BUILDS), list = JSON.parse(localStorage.getItem(key));
+  const state = list.find(entry => entry.id === activePreset).state;
+  state.slots[0] = {mod:"missing_catalog_mod", rank:3, pol:"v"};
+  state.valence = {element:"", bonus:0};
+  localStorage.setItem(key, JSON.stringify(list));
+})()`);
+await app.load("/weapons/Coda_Hema/builder", 2500);
+const restored = await evaluate(`(async () => {
+  const key = presetListKey(BUILDS), id = activePreset;
+  const read = () => JSON.parse(localStorage.getItem(key)).find(entry => entry.id === id).state;
+  const raw = localStorage.getItem(key), nativeSet = Storage.prototype.setItem;
+  let writes = 0;
+  Storage.prototype.setItem = function(k, value) {
+    if (k === key) writes++;
+    return nativeSet.call(this, k, value);
+  };
+  try {
+    refreshPanel(); refreshPanel();
+    await new Promise(resolve => setTimeout(resolve, 2200));
+  } finally { Storage.prototype.setItem = nativeSet; }
+  const unchanged = raw === localStorage.getItem(key);
+  const roll = valence.bonus, visible = $("mod-slots").textContent.includes("missing_catalog_mod");
+  setValence({bonus:0.41});
+  const kept = read().slots[0];
+  const cfg = buildBarCfg(), copyId = copyActivePreset(cfg);
+  const readCopy = () => loadPresetList(BUILDS).find(p => p.id === copyId)?.state;
+  const copied = readCopy()?.slots[0].mod;
+  equipMod(0, null); renderMods();
+  const cleared = readCopy()?.slots[0].mod === null;
+  pickPreset(cfg, id);
+  equipMod(0, "serration", 2); renderMods();
+  setValence({bonus:0.45});
+  return {writes, unchanged, roll, visible, kept, copied, cleared, replacement:read().slots[0].mod};
+})()`);
+check("idle panel refreshes never write the restored build", restored.writes === 0 && restored.unchanged, JSON.stringify(restored));
+check("a zero legacy roll opens at the weapon default", restored.roll === 0.6, JSON.stringify(restored));
+check("an unavailable mod stays visible and survives an unrelated edit until replaced",
+  restored.visible && restored.kept.mod === "missing_catalog_mod" && restored.kept.rank === 3
+  && restored.kept.pol === "v" && restored.replacement === "serration", JSON.stringify(restored));
+
+check("duplicating the build preserves the missing mod and clearing the copy is an edit",
+  restored.copied === "missing_catalog_mod" && restored.cleared, JSON.stringify(restored));
+
 await app.finish("nothing is owned until it is made");

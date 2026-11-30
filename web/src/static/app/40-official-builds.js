@@ -955,7 +955,7 @@ function buildBarCfg() {
       tr("a benchmark build — measured under") + " " + benchmarkName(p.benchmark),
     active: () => activePreset,
     setActive: (n) => { activePreset = n; localStorage.setItem(presetActiveKey(BUILDS), n); noteBoardActive(n); },
-    snapshot: snapshotState,
+    snapshot: snapshotBuildDocument,
     copyState: materialiseReferencedRivens,
     // Never the payload's weapon — the scope's. See restoreState.
     // The benchmark build's Forma plan is NOT applied here — `restoreState`
@@ -965,7 +965,7 @@ function buildBarCfg() {
     // KNOWN ONLY ONCE THE BLANK HAS BEEN SEEN for this weapon (`pristineBuild`),
     // which is why a build opened straight onto a preset is not deleted for
     // being emptied until a blank has been applied here.
-    isBlank: (st) => pristineBuild !== null && JSON.stringify(canon(st)) === pristineBuild,
+    isBlank: (st) => JSON.stringify(canon(st)) === pristineBuilds.get(presetWeapon()),
     pristine: notePristineBuild,
     rerender: () => { renderPresetBar(); lockOfficialBuild(); },
     unpin: (id) => unpinPublished(cfg, id),
