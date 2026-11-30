@@ -91,7 +91,7 @@ const leasesAfterRetry = await L.get("SELECT count(DISTINCT lease) AS n FROM sta
 check("retrying after a lost spare reply preserves the current pack and only one spare",
   retrySpare.pack?.tasks.length > 0 && retrySpare.held.every((row) => row.held) && leasesAfterRetry.n === 2);
 await setDial(env, "packs_held", 2, "fixture");
-env.WFSIM_TWO_SPARE_DEVICES = queuedClient;
+
 const trial = { ...queuedOptions, capabilities: [...queuedOptions.capabilities, "two-spares-v1"] };
 const trialHeld = [namedPack(current.pack), namedPack(retrySpare.pack)];
 for (const proc of [0, 1]) {
@@ -100,7 +100,7 @@ for (const proc of [0, 1]) {
   check("scarcity defers the third lease", scarce.pack_slots === 3 && !scarce.pack && scarce.next_ms > 0);
   await comeBack(queuedClient);
   const third = await sync(queuedClient, { ...trial, want_ms: 60_000, held: trialHeld });
-  check("a selected two-spare CLI receives its third lease", third.pack_slots === 3 && third.pack?.tasks.length > 0);
+  check("a capable client receives its third lease by default", third.pack_slots === 3 && third.pack?.tasks.length > 0);
   if (third.pack) {
     const allHeld = [...trialHeld, namedPack(third.pack)];
     const renewed = await sync(queuedClient, { ...trial, held: allHeld });
@@ -109,7 +109,9 @@ for (const proc of [0, 1]) {
   await sync(queuedClient, { ...trial, want_ms: 0, held: trialHeld });
 }
 await setDial(env, "sync_proc", DIALS.sync_proc.default, "fixture");
-delete env.WFSIM_TWO_SPARE_DEVICES;
+env.WFSIM_TWO_SPARES = "0";
+check("disabling the second spare returns the two-pack limit", (await sync(queuedClient, { ...trial, want_ms: 0, held: trialHeld })).pack_slots === 2);
+delete env.WFSIM_TWO_SPARES;
 await sync(queuedClient, { ...queuedOptions, want_ms: 0 });
 check("omitting trial holdings releases all leases",
   (await L.get("SELECT count(*) AS n FROM state_compute_work WHERE leased_to = ?", queuedClient)).n === 0);
@@ -384,7 +386,14 @@ check("an idle retry wakes at its gate, not a whole poll later", client.idleWait
 page.syncNotBefore = 0; page.heldPack = pack("one"); page.packQueue = [pack("two")]; page.asked = 0;
 client.refill8("device");
 check("a full local buffer does not ask for a third pack", page.asked === 0);
-page.packQueue = []; page.syncDials.packs_held = 1;
+page.syncDials.pack_slots = 3;
+client.refill8("device");
+check("one spare leaves room for a second spare", page.asked === 1);
+page.packQueue.push(pack("three"));
+client.refill8("device");
+check("two spares fill the buffer", page.asked === 1);
+delete page.syncDials.pack_slots;
+page.asked = 0; page.packQueue = []; page.syncDials.packs_held = 1;
 client.refill8("device");
 check("a one-pack server limit suppresses refill until the held pack is done", page.asked === 0);
 page.syncDials.packs_held = 2;
@@ -587,6 +596,17 @@ const pilotSync = (extra = {}) => pricedPost(syncRoute, "/api/board/sync", {
   want_ms: 600_000, pace_ms: 20_000, capabilities: ["fixed-board-input-v1", "queued-pack-v1"], ...extra,
 });
 const grantIds = (reply) => reply.pack?.tasks.map(task => task.identity);
+const defaultPolicy = { ...policy };
+delete defaultPolicy.target_rcs_ms;
+delete defaultPolicy.max_rcs_ms;
+pricedEnv.WFSIM_RCS_PACK_PILOT = JSON.stringify(defaultPolicy);
+await pricedDb.run("UPDATE state_compute_rcs_prices SET rcs_ms = 400000");
+const defaultGrant = await pilotSync();
+check("the default 1200 RCS grant fits three 400 RCS tasks", grantIds(defaultGrant)?.length === 3);
+await pilotSync({ want_ms: 0 });
+await pricedDb.run("UPDATE entity_compute_devices SET next_at = NULL WHERE id = ?", pilotDevice);
+await pricedDb.run("UPDATE state_compute_rcs_prices SET rcs_ms = CASE WHEN computation IN (SELECT question FROM relation_task_consumers WHERE ref LIKE 'rcs-oversized|%') THEN 1200000 ELSE 300000 END");
+pricedEnv.WFSIM_RCS_PACK_PILOT = JSON.stringify(policy);
 const pilotFirst = await pilotSync();
 check("RCS grant stops at the work target in FIFO order", JSON.stringify(grantIds(pilotFirst)) === JSON.stringify(pricedIds.slice(0, 2)),
   JSON.stringify(grantIds(pilotFirst)));

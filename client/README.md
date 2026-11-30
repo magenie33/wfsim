@@ -110,7 +110,7 @@ stored by WFSim; the local files are not its authoritative ledger.
 
 Completed answers are written before submission and removed only after the
 server acknowledges or explicitly drops them. Connection failures back off.
-The client keeps a spare pack queued behind the running one and starts the
+The client keeps up to two spare packs queued behind the running one and starts the
 next row before any network round. On an unreliable network, a dropped
 connection is retried at once, a stalled call gives up after seconds, and an
 interrupted engine download resumes from the bytes already received. Give

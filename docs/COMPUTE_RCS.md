@@ -114,11 +114,18 @@ Each row references the immutable computation identity. Verify an import
 against the approved price evidence before activating its model.
 
 Set `WFSIM_RCS_PACK_PILOT` to a JSON object with `engine`, `model`
-(the pricing model's SHA-256), `percent` (1–10), `target_rcs_ms`
-`max_rcs_ms` and `expires_at` (UTC, at most 24 hours ahead). Cohort assignment uses a stable account hash, with a
+(the pricing model's SHA-256), `percent` (1–10), optional `target_rcs_ms` (default 1,200,000, or 1,200 RCS),
+optional `max_rcs_ms` (defaults to the target) and `expires_at` (UTC, at most 24 hours ahead). Cohort assignment uses a stable account hash, with a
 device hash for an unclaimed device. Expiry or removing the variable
 returns new grants to row sizing. Existing grants retain their task list and leases.
 The initial production trial requires qualified prices on the intended
 cohort's queue prefix, representative reference samples, a measured
 claim budget, comparable account windows and a rollback owner. Deployment
 with the variable unset adds no pilot reads to ordinary dispatch.
+
+The observation cohort uses the first 1% of the pilot hash range. The
+five-minute UTC query in `scripts/pg/rcs_baseline.sql` reads existing
+volunteer completion evidence by engine and reports cohort coverage and
+device elapsed time. It can run with the dispatch pilot off. Windows
+contain completed tasks only. Use reference-host samples for prices and
+paired dispatch observations for the tuning guardrails.

@@ -541,7 +541,7 @@ function heldRows() {
 }
 function boardSyncBody(id, { want, keep = null, results }) {
   const c = computeConsent(), idle = idleLoad();
-  return { verifier: id, engine: ENGINE_ID, protocol: 8, capabilities: ["calculation-reports-v1","fixed-board-input-v1","queued-pack-v1"], ...(c ? { consent: { v: c.v, at: c.at } } : {}),
+  return { verifier: id, engine: ENGINE_ID, protocol: 8, capabilities: ["calculation-reports-v1","fixed-board-input-v1","queued-pack-v1","two-spares-v1"], ...(c ? { consent: { v: c.v, at: c.at } } : {}),
     lanes: communityLanes(), ...(boardPaceMs ? { pace_ms: Math.min(syncDials.sync_lease_ms, Math.max(100, Math.round(boardPaceMs))) } : {}),
     want_ms: c && c.on && !computeHeld() ? Math.max(0, Math.round(want)) : 0, held: heldRows(),
     results: results.map(({ verifier: _v, engine: _e, at: _a, key: _k, ...r }) => r),
@@ -576,6 +576,7 @@ async function boardSync(id, { want = null } = {}) {
     syncFailures = 0;
     if (Number.isFinite(r.next_ms)) syncNotBefore = lastSyncAt + r.next_ms;
     if (r.dials) Object.assign(syncDials, r.dials);
+    syncDials.pack_slots = r.pack_slots ?? Math.min(2, syncDials.packs_held);
     if (r.kept) idleKept(idle);
     if (asking && !r.work && !r.pack?.tasks?.length && (r.empty || r.next_ms > 0) && !r.early && !r.busy && !r.stale && !r.banned)
       idleCount(sentAt, true, false, body.lanes, "");
@@ -719,12 +720,12 @@ async function workOnce8(id) {
   if (!heldPack && packQueue.length) { heldPack = packQueue.shift(); return packRowOnce(id, heldPack); }
   return false;
 }
-/// Keep one spare pack while the current pack runs. Flush kept results even
+/// Keep the negotiated number of spares while the current pack runs. Flush kept results even
 /// when a spare is already present.
 function refill8(id) {
   if (syncInFlight || !boardVerifyOn() || computeHeld() || computeFrozen) return;
   const now = Date.now(), oldest = resultsMem.length ? resultsMem.reduce((at, r) => Math.min(at, r.at), Infinity) : now;
-  const refill = heldPack?.proto === 8 && !packQueue.length && !syncWork && syncDials.packs_held >= 2 && now >= syncNotBefore;
+  const refill = heldPack?.proto === 8 && 1 + packQueue.length < (syncDials.pack_slots ?? Math.min(2, syncDials.packs_held)) && !syncWork && now >= syncNotBefore;
   if (refill || now - oldest >= syncDials.flush_ms) boardSync(id, refill ? {} : { want: 0 });
 }
 /// …AND A ROW STILL RUNNING AS ITS LEASE NEARS ITS END is renewed by a sync that

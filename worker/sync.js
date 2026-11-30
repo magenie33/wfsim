@@ -122,6 +122,10 @@ async function rcsPackPilot(env, b, owner, engine, now) {
       || !b.capabilities.includes("queued-pack-v1") || b.engine !== engine) return null;
   let policy;
   try { policy = JSON.parse(env.WFSIM_RCS_PACK_PILOT); } catch { return null; }
+  if (policy && typeof policy === "object") {
+    if (policy.target_rcs_ms === undefined) policy.target_rcs_ms = 1_200_000;
+    if (policy.max_rcs_ms === undefined) policy.max_rcs_ms = policy.target_rcs_ms;
+  }
   if (!policy || policy.engine !== engine || !/^[a-f0-9]{64}$/.test(policy.model)
       || !ISO.test(policy.expires_at || "") || !(Date.parse(policy.expires_at) > now)
       || Date.parse(policy.expires_at) > now + 86_400_000
@@ -145,8 +149,7 @@ async function sync(request, env) {
   const db = env.LIBRARY, now = Date.now(), at = iso(now), id = b.verifier, d = await dialsOf(env, now);
   const scale = d.sync_scale_pct / 100, ms = (x) => Math.round(x * scale);
   const queuedPack = Array.isArray(b.capabilities) && b.capabilities.includes("queued-pack-v1");
-  const twoSpares = queuedPack && b.capabilities.includes("two-spares-v1")
-    && (env.WFSIM_TWO_SPARE_DEVICES || "").split(",").some(device => device.trim() === id);
+  const twoSpares = queuedPack && b.capabilities.includes("two-spares-v1") && env.WFSIM_TWO_SPARES !== "0";
   const queuedSlots = twoSpares && d.packs_held >= 2 ? 3 : Math.min(2, d.packs_held);
   const packsHeld = queuedPack ? queuedSlots : d.packs_held;
   const say = ({ next_ms, ...body }) => json({ ok: true, ...protocolsSaid(), ...body, ...(queuedPack ? { pack_slots: packsHeld } : {}),

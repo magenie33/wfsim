@@ -401,19 +401,14 @@ unrecognised id `403`)
   retry time elapsed before the reply.
 
 The official page, desktop client and CLI send the `queued-pack-v1` capability.
-With a running pack and an empty spare slot, they ask for one full pack when
-the current pack starts. One request or one queued pack fills the spare slot.
-The queued pack prepares its first row while the current pack computes. When
-the current pack ends, the queued pack starts and opens the spare slot again.
+Clients advertising `two-spares-v1` keep up to two spare packs while one
+runs. One outstanding request fills one slot. Each queued pack prepares
+its first row. The server sends the effective total limit in `pack_slots`.
+Clients assume at most two total packs when that field is absent.
 
-A successful pack grant has no cooldown for these clients. The server caps
-them at two held packs by default. A CLI advertising `two-spares-v1` can hold
-three packs when its verifier is listed in the comma-separated Worker setting
-`WFSIM_TWO_SPARE_DEVICES`. The device setting grants one extra slot with the default dial. A
-`packs_held` dial of one disables all spares. Protocol 8
-returns the effective limit in `pack_slots`; the CLI assumes two if omitted.
-During scarcity the server defers the third grant. Removing a verifier stops
-new third grants while its existing work drains. Empty grants and
+Successful grants have no cooldown. During scarcity the server defers
+the third grant. Setting `WFSIM_TWO_SPARES=0` restores one spare, and
+a `packs_held` dial of one disables both. Existing leases drain normally. Empty grants and
 connection failures still back off. Fairness, eligibility and independence
 apply to each grant. `pace_ms` sizes a pack; it does not determine when the
 official client requests its next pack. Clients without the capability use
