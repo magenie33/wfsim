@@ -367,10 +367,7 @@ async function viaProcedure(x, given) {
     case "banned": return say({ ...base, banned: true, until: r.until, pack: null, work: null, next_ms: ms(d.sync_idle_ms) });
     case "early": return say({ ...base, early: true, pack: null, work: null, next_ms: Math.max(0, Date.parse(r.next_at) - now) });
     case "full": return say({ ...base, pack: null, work: null, next_ms: 0 });
-    case "busy": {
-    if (!grace && holds.questions > 0 && !await f.headOf(env, w, engine, now, d, true).first()) return idle();
-    return idle({ busy: true });
-  }
+    case "busy": return idle({ busy: true });
     case "alone": return alone(x, base, () => idle({}, false));
     case "pack": return packed(x, base, () => idle({}, false), r.lease, r.short ? d.pack_lease_ms : d.sync_lease_ms,
       r.questions.map((q) => ({ question: q.question, verb: q.verb, request: JSON.parse(q.request), due_at: q.due_at,

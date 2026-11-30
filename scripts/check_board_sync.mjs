@@ -210,6 +210,16 @@ await free();
 for (const v of [A, B, C, D, E]) await comeBack(v);
 await L.run("UPDATE entity_compute_devices SET asked_at = ?", new Date().toISOString());
 const open = (await L.get("SELECT count(*) AS n FROM state_compute_work WHERE state = 'open' AND waits = 0")).n;
+await setDial(env, "compute_cap", 1, "fixture");
+for (const proc of [0, 1]) {
+  await setDial(env, "sync_proc", proc, "fixture");
+  const overloaded = await as(C, { pace_ms: 1000 });
+  check("an idle device receives the overload backoff on dispatch path " + proc,
+    overloaded.ok && overloaded.busy && !overloaded.pack && overloaded.next_ms > 0);
+  await comeBack(C);
+}
+await setDial(env, "sync_proc", DIALS.sync_proc.default, "fixture");
+await setDial(env, "compute_cap", DIALS.compute_cap.default, "fixture");
 const shortPack = await as(C, { pace_ms: 1000 });
 const cap = Math.floor(open / 5);
 check("while work is short a pack is at most open over asking, and leased short",
