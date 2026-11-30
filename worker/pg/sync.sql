@@ -245,6 +245,7 @@ $pick$;
 BEGIN
   IF $13 IS NULL OR $13<1 OR $13>100000 THEN RAISE EXCEPTION 'invalid candidate bound';END IF;
   IF $2=0 AND $15 IS NULL AND (SELECT ready FROM state_compute_dispatch_build WHERE id=1) THEN
+    IF NOT coalesce($11::jsonb ? 'open',false) THEN RETURN; END IF;
     RETURN QUERY SELECT * FROM factory_phase_candidates($1,$3,$4,$5,$6,$7,$8,$9,$10,$12,$13,$14,$16,$17);
     RETURN;
   END IF;

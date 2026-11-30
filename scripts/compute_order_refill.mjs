@@ -86,7 +86,7 @@ export function orderRefill({ low, maxOpen = Number.MAX_SAFE_INTEGER, maxHours, 
         }
         const rate = !reserved && firstRate ? await firstRate(engine) : snapshot.per_hour?.volunteers;
         const measured = Number.isFinite(rate) && rate > 0;
-        if (!reserved && (measured || !cycle.filling || snapshot.clear_hours == null || snapshot.clear_hours >= maxHours)) {
+        if (!reserved && (firstRate || measured || !cycle.filling || snapshot.clear_hours == null || snapshot.clear_hours >= maxHours)) {
           const upper = Math.min(maxOpen - 1, Math.max(1, Math.ceil(rate * maxHours)));
           const lead = POLL_MS + (cycle.replenishMs || 0);
           const threshold = measured ? Math.min(upper, Math.max(low, Math.ceil(rate * lead / 3_600_000))) : low;

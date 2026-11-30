@@ -43,6 +43,12 @@ export async function checkDispatchPhases(sql) {
     const plan=(await tx`EXPLAIN (ANALYZE,BUFFERS,TIMING OFF,FORMAT JSON) SELECT id FROM factory_head(${at},0,3,
       'fleet-engine','[]','fleet-a','campus-a',NULL,600,0,'[]')`)[0]["QUERY PLAN"][0].Plan;
     assert(plan["Shared Hit Blocks"]<500,"own-answer bucket must be skipped in one seek: "+plan["Shared Hit Blocks"]);
+    await tx`UPDATE state_compute_dispatch_build SET ready=false`;
+    const legacy=(await tx`EXPLAIN (ANALYZE,BUFFERS,TIMING OFF,FORMAT JSON) SELECT id FROM factory_head(${at},0,3,
+      'fleet-engine','[]','fleet-a','campus-a',NULL,600,0,'[]')`)[0]["QUERY PLAN"][0].Plan;
+    assert(legacy["Shared Hit Blocks"]>500,"the same FIFO-only workload must exceed the phase-index budget");
+    await tx`UPDATE state_compute_dispatch_build SET ready=true`;
+
     await tx`UPDATE record_candidate_answers SET void=1 WHERE question='fleet-1'`;
     assert.equal(await stock(false),1);
     assert.equal(await head("fleet-b","campus-b"),"fleet-2");
@@ -67,7 +73,7 @@ export async function checkDispatchPhases(sql) {
     async function stockForOtherEngine() {
       return Number((await tx`SELECT factory_phase_stock('another-engine',${at},10000,false) AS n`)[0].n);
     }
-    console.log("ok 60 campus devices receive distinct first computations; independent verification, RCS order, voiding and zone priority hold; self-only lookup used "+plan["Shared Hit Blocks"]+" buffers");
+    console.log("ok 60 campus devices receive distinct first computations; independent verification, RCS order, voiding and zone priority hold; self-only lookup used "+plan["Shared Hit Blocks"]+" buffers (FIFO control "+legacy["Shared Hit Blocks"]+")");
     throw complete;
   }), error => error === complete);
 }
