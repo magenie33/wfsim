@@ -18,7 +18,7 @@ export async function checkDispatchPhases(sql) {
       FROM generate_series(1,1024)i;
       ANALYZE state_compute_dispatch_phases; ANALYZE state_compute_scheduling;`);
     const stock = async review => Number((await tx`SELECT factory_phase_stock('fleet-engine',${at},10000,${review}) AS n`)[0].n);
-    const head = async (owner, net) => (await tx`SELECT id FROM factory_head(${at},0,3,'fleet-engine','[]',${owner},${net},NULL,600,0,'[]')`)[0]?.id;
+    const head = async (ownerId, networkId) => (await tx`SELECT id FROM factory_head(${at},0,3,'fleet-engine','[]',${ownerId},${networkId},NULL,600,0,'[]')`)[0]?.id;
     assert.equal(await stock(false),61);
     assert.equal(await stock(true),1024);
     assert.equal(await head("fleet-b","campus-b"),"fleet-1085");

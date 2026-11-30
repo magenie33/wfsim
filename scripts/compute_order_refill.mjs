@@ -168,9 +168,14 @@ export async function openOrderRefill(reader, config, maxOpen, source, cycle) {
   const firstRate = async engine => {
     const now = Date.now();
     if (engine !== rateEngine || now - rateAt >= 60_000) {
-      const [row] = await reader.unsafe('SELECT factory_first_completions($1,$2,$3) AS n',
-        [engine, iso(now - 5 * 60_000), iso(now)]);
-      rate = Number(row.n) * 12;
+      try {
+        const [row] = await reader.unsafe('SELECT factory_first_completions($1,$2,$3) AS n',
+          [engine, iso(now - 5 * 60_000), iso(now)]);
+        rate = Number(row.n) * 12;
+      } catch (error) {
+        if (!['57014','55P03','40001'].includes(error.code)) throw error;
+        rate = null;
+      }
       rateAt = now; rateEngine = engine;
     }
     return rate;

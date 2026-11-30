@@ -419,10 +419,10 @@ the input, role, volume paths and production budget.
 The first-computation low watermark counts regular simulate and optimize tasks with no valid volunteer evidence on the served engine and no active
 lease, dependencies or lane requirement, compatible with the supplied
 engine and current order cut. It includes the fixed board input capability.
-Refill continues toward the transaction's `--max-open` cap once it starts.
-Each page also needs
-host headroom, the served engine, and a recent clearance reading for the
-same cut below `max_clear_hours`. Unknown observations wait. A full queue
+Each page needs host headroom, the served engine and a fresh demand observation
+for the active cut. The measured first-computation rate bounds the fresh-stock
+target to `max_clear_hours`. The transaction enforces the approved `--max-open`
+ceiling across all phases. Unknown observations wait. A full queue
 returns to the low-watermark check. A confirmed lock rollback retries at
 the same byte; ambiguous writes go through the indexed receipt and the
 same restart protocol as manual import.
