@@ -11,6 +11,7 @@
 //   GET  /api/account/devices        → { devices: [{ id, label, claimed_at, points, recent, week, last_at, now }], removed: { count, points }, points, recent, week, ranks, contributor_rank, named, decided, volunteer }
 //   POST /api/account/devices/claim  { verifier, label? } → { ok }
 //   POST /api/account/devices/label  { id, label }        → { ok }
+//   POST /api/account/devices/bulk   { account, action, devices: [{id, claimed_at}], prefix? } → { updated: [id] }
 //   POST /api/account/devices/remove { id }               → { ok }
 //   POST /api/account/contribution   { named }    → { ok }
 //   POST /api/board/points           { verifier, since? } → { points, recent, week, claimed, today? } — `since` the UTC day's first hour;
@@ -422,6 +423,41 @@ export async function claimDevice(env, account, b) {
 /// WHAT THE OWNER CALLS IT, or — removed — off their list: its span closes and
 /// what it earned in it stays theirs, so a browser whose cookies were cleared
 /// is removed without losing a point. Signed in there again, it is claimed again.
+// Resolve public IDs within the signed-in account and the claim displayed to the reader.
+async function bulkDevices(env, account, body) {
+  if (body?.account !== account) return no("account_changed", 409);
+  const { action, devices, prefix } = body;
+  if (!["label", "remove"].includes(action) || !Array.isArray(devices) || !devices.length || devices.length > 500)
+    return no("bad_device_batch");
+  if (devices.some(d => !d || typeof d.id !== "string" || !/^[a-z0-9]{6}$/.test(d.id) ||
+      typeof d.claimed_at !== "string" || !d.claimed_at || d.claimed_at.length > 40) ||
+      new Set(devices.map(d => d.id)).size !== devices.length) return no("bad_device_batch");
+  if (action === "label" && (typeof prefix !== "string" || !prefix.trim() || !labelOf(prefix.trim() + "-000000")))
+    return no("bad_label");
+  const targets = `WITH owned AS (
+    SELECT verifier, claimed_at, substr(verifier,1,6) AS id, count(*) OVER (PARTITION BY substr(verifier,1,6)) AS matches
+    FROM relation_account_compute_devices WHERE account = ?1
+  ), targets AS (
+    SELECT o.* FROM owned o JOIN jsonb_to_recordset((?2::text)::jsonb) r(id text, claimed_at text)
+      ON o.id = r.id AND o.claimed_at = r.claimed_at WHERE o.matches = 1
+  )`;
+  const match = "d.verifier = t.verifier AND d.account = ?1 AND d.claimed_at = t.claimed_at";
+  const sql = action === "label"
+    ? `UPDATE relation_account_compute_devices d SET label = ?3 || '-' || t.id FROM targets t WHERE ${match} RETURNING t.id`
+    : `, released AS (
+        DELETE FROM relation_account_compute_devices d USING targets t WHERE ${match} RETURNING d.verifier
+      ), closed AS (
+        UPDATE record_compute_device_ownership_intervals s SET until_hour = ?3 FROM released r
+        WHERE s.verifier = r.verifier AND s.account = ?1 AND s.until_hour IS NULL AND s.from_hour <> ?3
+      ), empty_spans AS (
+        DELETE FROM record_compute_device_ownership_intervals s USING released r
+        WHERE s.verifier = r.verifier AND s.account = ?1 AND s.until_hour IS NULL AND s.from_hour = ?3
+      ) SELECT substr(verifier,1,6) AS id FROM released`;
+  const { results } = await env.ACCOUNTS.prepare(targets + " " + sql)
+    .bind(account, JSON.stringify(devices), action === "label" ? prefix.trim() : nextHour()).all();
+  return json({ ok: true, updated: results.map(r => r.id) });
+}
+
 async function relabel(env, account, b) {
   const v = await ownDevice(env, account, b.id);
   if (!v) return no("not_your_device", 404);
@@ -992,7 +1028,7 @@ export async function contributionRoute(request, env, path) {
     return deviceLedger(request, env, b);
   }
   const posts = { "/api/account/devices/claim": claimDevice, "/api/account/devices/label": relabel,
-    "/api/account/devices/remove": release, "/api/account/contribution": choose, "/api/account/devices/ledger": ownLedger };
+    "/api/account/devices/bulk": bulkDevices, "/api/account/devices/remove": release, "/api/account/contribution": choose, "/api/account/devices/ledger": ownLedger };
   const gets = ["/api/account/devices", "/api/account/ledger"];
   if (!gets.includes(path) && !posts[path]) return null;
   if (!env.ACCOUNTS || !env.AUTH_SECRET) return no("unavailable", 503);

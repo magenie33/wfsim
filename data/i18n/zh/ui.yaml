@@ -6,6 +6,23 @@
 # localized strings in descriptions.yaml, whole sentences at a time.
 
 ui:
+  "Select this page": "选择本页"
+  "Duplicate device ID": "设备短 ID 重复"
+  "Updating devices…": "正在更新设备…"
+  "{n} unconfirmed. Review the list before retrying.": "有 {n} 台未确认更新，请核对列表后重试。"
+  "Updated {n} devices.": "已更新 {n} 台设备。"
+  "Removed devices keep their earned points. Signing in on them lists them again.": "移除后，已获得的积分仍记在账户上。在设备上重新登录会再次列出该设备。"
+  "Example: {name}": "示例：{name}"
+  "Remove {n} devices": "确认移除 {n} 台设备"
+  "Rename {n} devices": "确认重命名 {n} 台设备"
+  "Select all {n} matches": "选择全部 {n} 台匹配设备"
+  "Find devices by name or ID": "按名称或 ID 查找设备"
+  "No matching devices": "没有符合条件的设备"
+  "All devices": "全部设备"
+  "No current task": "当前无任务"
+  "Device activity": "设备活动"
+  "Name prefix": "名称前缀"
+  "Manage devices": "批量管理设备"
   "With Djinn equipped, each Fatal Attraction cast grants +25% Corrosive damage for 30 s (wiki). Companion precepts are not cast in the arena, so a Djinn pairing reads low.": "装备引灵时，每次施放致命诱惑会赋予 +25% 腐蚀伤害，持续 30 秒（wiki）。战斗不模拟同伴训诫施放，因此搭配引灵时数值偏低。"
   "Base Weak Point Bonus": "基础弱点加成"
   "The factor shown uses target weak-point multiplier 1. Magnetic break damage normalizes by 1 + this base bonus × target weak-point multiplier.": "所示系数以目标弱点倍率 1 计算。磁力破防电的归一化除数为：1 + 基础弱点加成 × 目标弱点倍率。"

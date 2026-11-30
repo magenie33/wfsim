@@ -1341,7 +1341,11 @@ as the home page at its existing refresh cadence.
 Cards use the shared layout controls: order and size persist through refreshes,
 and restoring defaults returns the authored order.
 Recent tasks, device lists and each ledger show ten entries per page, keeping
-their page through refreshes. A ledger entry is a day; its hours open inline.
+their page through refreshes. Manage devices filters the account list by name,
+public ID and current task activity. Selection spans pages of the same filter.
+Changing the filter starts a new selection. Batch names use a prefix followed
+by the public ID. Both rename and removal show the affected count before submission.
+Removal keeps earned points in the account. A ledger entry is a day; its hours open inline.
 Showing all history extends the date range while retaining pagination.
 
 The home page, support page, top bar and compute page use the same live device

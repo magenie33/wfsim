@@ -143,10 +143,16 @@ function loadAccount() {
   accountLoading = (async () => {
     if (!extSettled) await extReady;
     const r = await accountCall("GET", "/api/account");
+    const previousOwner = accountState.account?.id;
     const was = `${!!accountState.account}:${accountState.providers.length > 0}`;
     accountState = r && r.ok
       ? { providers: r.providers || [], account: r.account, loaded: true }
       : { providers: [], account: null, loaded: true };
+    if (previousOwner !== accountState.account?.id) {
+      devicesState = meritState = null;
+      deviceBatch = null;
+      computeAskedFor = null;
+    }
     // SIGNED IN OR NOT, as the server answered: an unanswered call says neither.
     if (r && r.ok) track("account.state", accountState.account ? "signed_in" : "signed_out");
     // THE CLOUD ON A CHIP is drawn from who is signed in, so a bar on screen
@@ -178,11 +184,15 @@ function loadAccount() {
   return accountLoading;
 }
 
+let deviceRequestSeq = 0;
 async function loadDevices() {
+  const owner = accountState.account?.id, seq = ++deviceRequestSeq;
+  const current = () => accountState.account?.id === owner && seq === deviceRequestSeq;
   const r = await accountCall("GET", "/api/account/devices");
-  devicesState = r && r.ok ? r : null;
+  if (!current()) return;
+  if (r?.ok) devicesState = r;
   const m = await accountCall("GET", "/api/account/merit");
-  meritState = m && m.ok && m.on ? m : null;
+  if (current()) meritState = m && m.ok && m.on ? m : null;
 }
 
 /// THE READER'S MERIT (docs/BOARD.md §"Merit"): the balance under its cap, what
@@ -1213,7 +1223,30 @@ async function authAct(el) {
     const el = e.target.closest("[data-auth]");
     if (el) { e.preventDefault(); authAct(el); }
   });
+  main.addEventListener("input", e => {
+    const batch = deviceBatch;
+    if (!batch?.open || batch.busy || batch.owner !== accountState.account?.id) return;
+    if (e.target.id === "device-bulk-prefix") { batch.prefix = e.target.value; updateDeviceExample(); }
+    if (e.target.dataset.deviceFilter === "query" && !batch.action) {
+      batch.query = e.target.value;
+      batch.selected.clear(); batch.message = ""; computePages.devices = 0; redrawDeviceList();
+    }
+  });
   main.addEventListener("change", (e) => {
+    const batch = deviceBatch;
+    if (batch?.open && batch.owner === accountState.account?.id && !batch.busy && !batch.action) {
+      if (e.target.dataset.deviceFilter === "status") {
+        batch.status = e.target.value;
+        batch.selected.clear(); batch.message = ""; computePages.devices = 0; redrawDeviceList();
+      } else if (e.target.hasAttribute("data-device-pick")) {
+        const d = devicesState?.devices.find(d => d.id === e.target.dataset.devicePick);
+        if (d) {
+          if (e.target.checked) batch.selected.set(d.id, d.claimed_at); else batch.selected.delete(d.id);
+          redrawDeviceList();
+          main.querySelector(`[data-device-pick="${CSS.escape(d.id)}"]`)?.focus();
+        }
+      }
+    }
     if (e.target.id === "sync-auto") setSyncAuto(e.target.checked);
   });
   // ENTER SUBMITS what it is typed into, as the button under it would.

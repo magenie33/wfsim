@@ -617,5 +617,28 @@ check("...a signed-in reader still finds their own row marked, to them alone",
   (await ranking(ed)).filter((e) => e.you).length === 1 && (await ranking()).every((e) => !e.you));
 delete env.PUBLIC;
 
+// Hundreds of selected claims use public IDs; moved and ambiguous claims stay untouched.
+const fleetCookie = await person("acct-bulk", "bulk"), stamp = "2026-10-01T06:00:00Z";
+await accounts.run(`INSERT INTO relation_account_compute_devices(verifier, account, claimed_at)
+  SELECT 'f' || lpad(i::text,5,'0') || repeat('a',16), 'acct-bulk', ? FROM generate_series(1,500) i`, stamp);
+await accounts.run(`INSERT INTO record_compute_device_ownership_intervals(verifier,account,from_hour)
+  SELECT verifier,account,'' FROM relation_account_compute_devices WHERE account='acct-bulk'`);
+const chosen = Array.from({length:500}, (_,i) => ({id:"f"+String(i+1).padStart(5,"0"),claimed_at:stamp}));
+const bulk = (action, devices, extra = {}) => call("/api/account/devices/bulk", {cookie:fleetCookie,
+  body:{account:"acct-bulk",action,devices,prefix:"Lab",...extra}});
+check("a batch renames 500 claims in one request", (await bulk("label",chosen)).updated?.length === 500 &&
+  (await accounts.get("SELECT count(*) AS n FROM relation_account_compute_devices WHERE account='acct-bulk' AND label='Lab-'||substr(verifier,1,6)")).n === 500);
+check("oversize, duplicate and invalid-prefix batches are refused", (await bulk("remove",[...chosen,chosen[0]])).status === 400 &&
+  (await bulk("remove",[chosen[0],chosen[0]])).status === 400 && (await bulk("label",chosen,{prefix:"x".repeat(34)})).status === 400);
+check("a changed signed-in account cannot apply the batch", (await bulk("remove",chosen,{account:"acct-bob"})).status === 409);
+await accounts.run("INSERT INTO relation_account_compute_devices(verifier,account,claimed_at) VALUES (?,'acct-bulk',?)","f00001"+"b".repeat(16),stamp);
+const other = await accounts.get("SELECT substr(verifier,1,6) AS id, claimed_at FROM relation_account_compute_devices WHERE account <> 'acct-bulk' LIMIT 1");
+const changed = await bulk("remove",[chosen[0],{...chosen[1],claimed_at:"old"},other,...chosen.slice(2,499)]);
+check("bulk removal skips ambiguous, stale and foreign claims", changed.updated?.length === 497 &&
+  !changed.updated.some(id => [chosen[0].id,chosen[1].id,other.id].includes(id)));
+check("only released ownership intervals close and their history survives", (await accounts.get(
+  "SELECT count(*) AS n FROM record_compute_device_ownership_intervals WHERE account='acct-bulk' AND until_hour IS NOT NULL")).n === 497);
+check("repeating a released selection does not alter another claim", (await bulk("remove",chosen.slice(2,499))).updated?.length === 0);
+
 console.log(failures ? `\n${failures} failed` : "\nan account's points are the work its devices were credited");
 process.exitCode = failures ? 1 : 0;
