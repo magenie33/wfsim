@@ -56,7 +56,7 @@ fn the_combo_ladder_is_the_wikis() {
 /// the engine does not know is a mechanic that leaks.
 #[test]
 fn the_roster_declares_them_where_the_wiki_does() {
-    let combo = |id: &str| spec(id).and_then(|w| w.sniper_combo);
+    let combo = |id: &str| spec(id).and_then(|w| w.sniper_combo.as_deref().copied());
     assert_eq!(combo("vectis").map(|c| c.min), Some(1));
     assert_eq!(combo("vectis_prime").map(|c| c.min), Some(5));
     // 2 s unless the weapon says otherwise (the Lanka, which is not here).

@@ -41,7 +41,7 @@ fn every_burst_weapon_declares_how_many_rounds_a_pull_fires() {
     // …and a block never claims a burst of one, which would be a weapon
     // that is not a burst weapon wearing the trigger.
     for s in all() {
-        if let Some(b) = s.attack.burst {
+        if let Some(b) = s.attack.burst.as_deref() {
             assert!(b.count >= 2, "{}: a burst of {} is not a burst", s.id, b.count);
             // A ZERO DELAY IS A REAL VALUE, and the Morgha is why this is
             // `>= 0.0` instead of `> 0.0`: its page gives Burst Count 2 and

@@ -31,7 +31,7 @@ fn burst_at(gap_m: f64, lock: bool) -> FightParams {
 /// further body, none at four, and nothing beyond the reach.
 #[test]
 fn a_lock_on_loses_rounds_and_heads_with_distance_and_fewer_in_a_crowd() {
-    let l = crate::data::weapons::spec("haalvu_alt").and_then(|s| s.attack.lock_on).expect("the burst locks on");
+    let l = crate::data::weapons::spec("haalvu_alt").and_then(|s| s.attack.lock_on.as_deref().copied()).expect("the burst locks on");
     let near = |a: f64, b: f64| (a - b).abs() < 1e-9;
     let at = |gap, n| l.at(gap, n).unwrap();
     assert!(near(at(0.0, 1).0, 0.0) && near(at(0.0, 1).1, 1.0));

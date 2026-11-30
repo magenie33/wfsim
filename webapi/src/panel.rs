@@ -467,7 +467,7 @@ fn mod_sources(
                     // The WEAPON's own window, read the same way the buff
                     // card's roster reads it one screen up.
                     let window = wfsim_engine::data::weapons::spec(&info.id)
-                        .and_then(|w| w.sniper_combo)
+                        .and_then(|w| w.sniper_combo.as_deref())
                         .map(|c| c.seconds);
                     conditionals.push(json!({
                         "mod": name,
@@ -650,7 +650,7 @@ fn mod_sources(
                 PerTendril { crit_chance, status_chance } => {
                     let cap = f64::from(
                         wfsim_engine::data::weapons::spec(&info.id)
-                            .and_then(|w| w.tendrils)
+                            .and_then(|w| w.tendrils.as_deref())
                             .map_or(0, |t| t.max),
                     );
                     match policy {

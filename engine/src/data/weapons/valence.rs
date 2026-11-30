@@ -179,7 +179,7 @@ pub fn apply_valence(base: &mut WeaponBase, id: &str, element: &str, bonus: f64)
 
 /// The valence spec of a weapon, if it is an adversary weapon at all.
 pub fn valence_of(id: &str) -> Option<&'static ValenceSpec> {
-    spec(id).and_then(|s| s.valence.as_ref())
+    spec(id).and_then(|s| s.valence.as_deref())
 }
 
 /// Apply a DEPLOYMENT's overrides to a resolved base, in place.

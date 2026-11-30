@@ -149,7 +149,7 @@ pub struct AttackSpec {
     #[serde(default)]
     pub projectile_speed_mps: Option<f64>,
     #[serde(default)]
-    pub homing: Option<crate::model::Homing>,
+    pub homing: Option<Box<crate::model::Homing>>,
     /// Kinematic projectile reverse continuation in an explicit 3D fight.
     #[serde(default)]
     pub projectile_reverse_query: bool,
@@ -201,11 +201,11 @@ pub struct AttackSpec {
     /// A FIRE RATE THAT FALLS WHILE THE TRIGGER IS HELD — see
     /// [`SustainedFireRate`]. `None` on every weapon that fires at one rate.
     #[serde(default)]
-    pub sustained_fire_rate: Option<SustainedFireRate>,
+    pub sustained_fire_rate: Option<Box<SustainedFireRate>>,
     /// A BURST trigger's shape — the Burston's three-round pull. See
     /// [`BurstSpec`] for the cadence formula and why it is exact here.
     #[serde(default)]
-    pub burst: Option<BurstSpec>,
+    pub burst: Option<Box<BurstSpec>>,
     #[serde(default = "one")]
     pub multishot: f64,
     /// Central beam with multiple tendrils: one innate beam is
@@ -333,7 +333,7 @@ pub struct AttackSpec {
     /// [`crate::model::Shockwave`]. On a combo form it rides the combo's
     /// closing slam; on a heavy slam, the slam itself.
     #[serde(default)]
-    pub shockwave: Option<crate::model::Shockwave>,
+    pub shockwave: Option<Box<crate::model::Shockwave>>,
     /// Does swinging this form SPEND the melee combo counter?
     ///
     /// True on the two heavy forms. The fraction is not here: it is
@@ -410,12 +410,13 @@ pub struct AttackSpec {
     /// ROUNDS THAT PICK THEIR OWN BODY within a reach — see
     /// [`crate::model::LockOn`].
     #[serde(default)]
-    pub lock_on: Option<crate::model::LockOn>,
+    pub lock_on: Option<Box<crate::model::LockOn>>,
     /// A projectile that BOUNCES off what it hits and keeps going — the Latron
     /// family's Incarnon form, and the roster's only member.
     #[serde(default)]
-    pub ricochet: Option<RicochetSpec>,
-    pub rebound_blast: Option<crate::model::ReboundBlast>,
+    pub ricochet: Option<Box<RicochetSpec>>,
+    #[serde(default)]
+    pub rebound_blast: Option<Box<crate::model::ReboundBlast>>,
     /// A THROWN GLAIVE'S BOUNCES — a throw form's, and nothing else's.
     #[serde(default)]
     pub thrown_bounce: Option<Box<ThrownBounceSpec>>,
@@ -526,11 +527,11 @@ pub struct AttackSpec {
     #[serde(default)]
     pub impact_radial: Option<Box<RadialSpec>>,
     #[serde(default)]
-    pub additional_projectile: Option<AdditionalProjectileSpec>,
+    pub additional_projectile: Option<Box<AdditionalProjectileSpec>>,
     /// See [`ExtraHitReads`] — the shares an Extra Hit off this attack's
     /// direct hit reads, where they are not the attack's own.
     #[serde(default)]
-    pub extra_hit_reads: Option<ExtraHitReads>,
+    pub extra_hit_reads: Option<Box<ExtraHitReads>>,
     /// The BOMBLETS this attack's explosion throws out — see [`ClusterSpec`].
     #[serde(default)]
     pub cluster: Option<Box<ClusterSpec>>,
@@ -544,7 +545,7 @@ pub struct AttackSpec {
     #[serde(default)]
     pub reload_cold_radius_per_round_m: Option<f64>,
     #[serde(default)]
-    pub cold_trail: Option<crate::model::ColdTrail>,
+    pub cold_trail: Option<Box<crate::model::ColdTrail>>,
     /// A BLOB THAT EMBEDS AND DETONATES LATER — see [`BlobSpec`].
     #[serde(default)]
     pub blob: Option<Box<BlobSpec>>,
@@ -556,7 +557,7 @@ pub struct AttackSpec {
     /// as 0%: absent is untested or inapplicable (every secondary, since the
     /// arcane is a PRIMARY one), while 0% is a tested "Doesn't Work".
     #[serde(default)]
-    pub compression: Option<CompressionSpec>,
+    pub compression: Option<Box<CompressionSpec>>,
     /// A LINGERING FIELD left by every landed projectile (Torid's cloud).
     #[serde(default)]
     pub lingering: Option<Box<LingeringSpec>>,
@@ -577,10 +578,10 @@ pub struct AttackSpec {
     /// is actually played. None of that is decided here — it falls out of the
     /// declaration, which is what that machinery was built for.
     #[serde(default)]
-    pub meter: Option<MeterSpec>,
+    pub meter: Option<Box<MeterSpec>>,
     /// Beam attenuation parameters (rise, delay, cooldown divisor, per-target).
     #[serde(default)]
-    pub beam_ramp: Option<crate::model::BeamRampSpec>,
+    pub beam_ramp: Option<Box<crate::model::BeamRampSpec>>,
     /// Continuous-beam geometry (Torid Incarnon). Shape, not a damage part.
     #[serde(default)]
     pub beam: Option<Box<BeamSpec>>,

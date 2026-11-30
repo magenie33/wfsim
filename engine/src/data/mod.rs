@@ -80,7 +80,10 @@ static ALL: std::sync::OnceLock<Files> = std::sync::OnceLock::new();
 /// every catalog is cached from one set.
 fn all() -> &'static [(&'static str, &'static str)] {
     ALL.get_or_init(|| {
-        let (installed, names) = INSTALLED.lock().map(|g| g.clone()).unwrap_or_default();
+        let (installed, names) = INSTALLED
+            .lock()
+            .map(|mut g| (std::mem::take(&mut g.0), g.1.clone()))
+            .unwrap_or_default();
         let mut out: Files = FILES
             .iter()
             .filter(|(_, pack, _)| !names.iter().any(|n| n == pack))

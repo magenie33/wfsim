@@ -209,12 +209,12 @@ pub struct WeaponSpec {
     /// An ADVERSARY weapon's valence bonus — what it CAN have. See
     /// [`ValenceSpec`]; absent on every weapon that is not one.
     #[serde(default)]
-    pub valence: Option<ValenceSpec>,
+    pub valence: Option<Box<ValenceSpec>>,
     /// Physical mod potency and stat grants; shared by the weapon's forms.
     #[serde(default)]
     pub physical_mods: Option<Box<crate::model::PhysicalModSpec>>,
     #[serde(default)]
-    pub heavy_status: Option<crate::model::HeavyStatusSpec>,
+    pub heavy_status: Option<Box<crate::model::HeavyStatusSpec>>,
     /// Does this weapon apply MICROWAVE — the Nukor family's own invisible
     /// status? See `fight::DebuffState::microwave`. Two weapons in the game
     /// have it and the wiki names both.
@@ -437,31 +437,31 @@ pub struct WeaponSpec {
     /// A status-triggered crit-chance LOCK — Gotva Prime's passive, and the
     /// first of its kind in the roster.
     #[serde(default)]
-    pub super_crit_on_status: Option<SuperCritSpec>,
+    pub super_crit_on_status: Option<Box<SuperCritSpec>>,
     #[serde(default)]
     pub bespoke: Option<Box<BespokeSpec>>,
     #[serde(default)]
     pub innate_co_per_type: f64,
     /// WEAK-POINT STACKS — the Knell family's "Death Knell".
     #[serde(default)]
-    pub weakpoint_stacks: Option<WeakpointStacksSpec>,
+    pub weakpoint_stacks: Option<Box<WeakpointStacksSpec>>,
     /// WHAT A KILL BY THIS ATTACK LEAVES STANDING — the Ballistica Prime's
     /// ghosts. COUNTED AND NOTHING ELSE: see notes, and the entry's own
     /// `unmodeled:` for what a ghost does that this does not.
     #[serde(default)]
-    pub spawn_on_kill: Option<SpawnOnKillSpec>,
+    pub spawn_on_kill: Option<Box<SpawnOnKillSpec>>,
     /// The Ocucor's tendrils — see [`TendrilSpec`].
     #[serde(default)]
-    pub tendrils: Option<TendrilSpec>,
+    pub tendrils: Option<Box<TendrilSpec>>,
     /// Pyrana Prime's second gun — see [`KillStreakSummonSpec`].
     #[serde(default)]
-    pub kill_streak_summon: Option<KillStreakSummonSpec>,
+    pub kill_streak_summon: Option<Box<KillStreakSummonSpec>>,
     /// The sniper's Shot Combo Counter — see [`SniperCombo`]. `None` on every
     /// weapon that is not a sniper rifle, which is what the mechanic is keyed
     /// on in game: it is not a class-wide rule the engine could infer from
     /// `class: sniper`, because the Minimum Combo is per weapon.
     #[serde(default)]
-    pub sniper_combo: Option<SniperCombo>,
+    pub sniper_combo: Option<Box<SniperCombo>>,
     /// ...and its scope's zoom levels, LOWEST FIRST — see [`ScopeSpec`]. Empty
     /// on a weapon with no scope.
     #[serde(default)]
@@ -481,7 +481,7 @@ pub struct WeaponSpec {
     /// A MAGAZINE THAT REFILLS ITSELF — see [`Battery`]. `None` on every weapon
     /// that reloads.
     #[serde(default)]
-    pub battery: Option<Battery>,
+    pub battery: Option<Box<Battery>>,
     /// SECONDS TO SWITCH between the modes Alternate Fire toggles, before
     /// reload speed — the Haalvu's 3. A list may switch inside the fight only
     /// on a weapon that states it; before the fight the switch is free.

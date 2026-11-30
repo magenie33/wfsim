@@ -950,6 +950,8 @@ fn every_spool_reconciles_with_its_own_page() {
             .unwrap_or_else(|| panic!("{id}"))
             .attack
             .sustained_fire_rate
+            .as_deref()
+            .copied()
             .unwrap_or_else(|| panic!("{id} lost its spool"));
         let (s_start, s_end, s_over) = s.display_span();
         assert!(crate::rules::upgrades::near_f32(s_start, *start), "{id}");

@@ -556,7 +556,7 @@ fn panel_for_spec(
         // Empty until an evolution writes into it (data::evolutions::apply).
         indirect: Vec::new(),
         base_vector: vector,
-        extra_hit_reads: s.attack.extra_hit_reads.map(|x| x.0),
+        extra_hit_reads: s.attack.extra_hit_reads.as_deref().map(|x| x.0),
         base_crit_chance: s.attack.crit_chance,
         base_crit_damage: s.attack.crit_multiplier,
         base_status_chance: s.attack.status_chance,
@@ -578,7 +578,7 @@ fn panel_for_spec(
                 uses_reserve: s.gauge_form.as_ref().is_none_or(|g| g.single_shot),
             }
         }),
-        sustained_fire_rate: s.attack.sustained_fire_rate,
+        sustained_fire_rate: s.attack.sustained_fire_rate.as_deref().copied(),
         // A BOW paces on draw + nock, every form of it (wiki Fire Rate's
         // bow-specific formula — see `AttackSpec::charge_seconds`), so a bow
         // states the draw even when it is 0.0 and anything else must not.
@@ -613,7 +613,7 @@ fn panel_for_spec(
         // listed rate's interval. Carried as a fact about the weapon rather
         // than re-derived from the class in the sim, which has no business
         // knowing what a bow is.
-        burst: s.attack.burst,
+        burst: s.attack.burst.as_deref().copied(),
         charge_cadence: s.attack.charge_cadence.unwrap_or(if s.class == "bow" {
             ChargeCadence::DrawOnly
         } else {
@@ -664,10 +664,10 @@ fn panel_for_spec(
         ammo_reserve: s.ammo_max.unwrap_or(0.0),
         has_reserve: s.ammo_max.is_some_and(|a| a > 0.0),
         ammo_pickup: s.ammo_pickup.unwrap_or(0.0),
-        super_crit_on_status: s.super_crit_on_status,
+        super_crit_on_status: s.super_crit_on_status.as_deref().copied(),
         bespoke: s.bespoke.clone(),
         empty_reload_radial: s.attack.empty_reload_radial.as_ref().map(|r| Box::new(a_radial(r))),
-        heavy_status: s.heavy_status,
+        heavy_status: s.heavy_status.as_deref().copied(),
         physical_mods: s.physical_mods.as_deref().copied().map(|rules| {
             assert!(rules.multiplier.is_finite() && rules.multiplier >= 0.0, "invalid physical mod potency");
             let mut owner = spec(id).expect("melee profile belongs to a weapon");
@@ -679,13 +679,13 @@ fn panel_for_spec(
                 damage: ["impact", "puncture", "slash"].map(|t| owner.attack.damage.get(t).copied().unwrap_or(0.0)),
             })
         }),
-        weakpoint_stacks: s.weakpoint_stacks,
-        spawn_on_kill: s.spawn_on_kill,
-        kill_streak_summon: s.kill_streak_summon,
-        tendril_max: s.tendrils.map_or(0, |t| t.max),
+        weakpoint_stacks: s.weakpoint_stacks.as_deref().copied(),
+        spawn_on_kill: s.spawn_on_kill.as_deref().copied(),
+        kill_streak_summon: s.kill_streak_summon.as_deref().copied(),
+        tendril_max: s.tendrils.as_deref().map_or(0, |t| t.max),
         tendril_range_m: s.tendrils.as_ref().map_or(0.0, |t| t.range_m),
         tendril_acquire_deg: s.tendrils.as_ref().map_or(0.0, |t| t.acquire_deg),
-        sniper_combo: s.sniper_combo.or_else(|| {
+        sniper_combo: s.sniper_combo.as_deref().copied().or_else(|| {
             s.bespoke.as_ref().and_then(|b| b.scoped_combo.map(|c| SniperCombo {
                 min: c.min,
                 seconds: c.duration_seconds,
@@ -709,14 +709,14 @@ fn panel_for_spec(
         // is stated once rather than copied into a second file that is free
         // to drift from it.
         beam_ramp_floor: s.beam_ramp_floor.unwrap_or(crate::model::BEAM_RAMP_FLOOR),
-        beam_ramp: s.attack.beam_ramp.or_else(|| s.attack.beam.as_ref().and_then(|b| b.ramp)),
+        beam_ramp: s.attack.beam_ramp.as_deref().copied().or_else(|| s.attack.beam.as_ref().and_then(|b| b.ramp)),
         applies_microwave: s.applies_microwave,
-        battery: s.battery,
+        battery: s.battery.as_deref().copied(),
         forced_procs: s.attack.forced_procs.iter().map(|t| damage_type(t)).collect(),
         pellet_elements: s.attack.pellet_elements.iter().map(|t| damage_type(t)).collect(),
         multishot_adds_damage: s.attack.multishot_adds_damage,
         attractor_seconds: s.attack.attractor_seconds,
-        lock_on: s.attack.lock_on,
+        lock_on: s.attack.lock_on.as_deref().copied(),
         no_resupply: s.no_resupply,
         base_reload,
         by_round_reload,
@@ -749,16 +749,16 @@ fn panel_for_spec(
         cluster,
         reload_grenade,
         reload_cold_radius_per_round_m: s.attack.reload_cold_radius_per_round_m,
-        cold_trail: s.attack.cold_trail,
+        cold_trail: s.attack.cold_trail.as_deref().copied(),
         blob,
         embed,
         reload_from_empty_speed: s.reload_from_empty_speed.unwrap_or(0.0),
         slam,
         secondary_slam,
         heavy_radial,
-        shockwave: s.attack.shockwave.or_else(|| {
+        shockwave: s.attack.shockwave.as_deref().copied().or_else(|| {
             (!is_profile && !s.attack.spends_combo && s.slot == "melee")
-                .then(|| s.group_default().and_then(|e| e.attack.shockwave).filter(|sw| sw.all_slams))
+                .then(|| s.group_default().and_then(|e| e.attack.shockwave.as_deref().copied()).filter(|sw| sw.all_slams))
                 .flatten()
         }),
         spread: s.attack.spread.filter(|spread| spread.sampling.is_some())
@@ -773,7 +773,7 @@ fn panel_for_spec(
         // A HIT-SCAN OR BEAM ATTACK HAS NO FLIGHT whatever it states, and an
         // ORB attack's trigger deploys the orb, which flies at its own
         // `OrbSpec::speed_mps`.
-        homing: s.attack.homing,
+        homing: s.attack.homing.as_deref().copied(),
         projectile_reverse_query: s.attack.projectile_reverse_query,
         projectile_speed_mps: s
             .attack
@@ -795,7 +795,7 @@ fn panel_for_spec(
             .or_else(|| s.attack.beam.as_ref().map(|b| b.range_m))
             .unwrap_or(f64::INFINITY),
         punch_through_mods: s.attack.punch_through_mods,
-        compression: s.attack.compression.clone(),
+        compression: s.attack.compression.as_deref().cloned(),
         lingering,
         // The data module's Trigger for a beam. Not cosmetic: it decides
         // whether `fire_rate` means shots or TICKS and whether multishot merges.
@@ -827,7 +827,7 @@ fn panel_for_spec(
             prof_map.iter().map(|(name, attack)| {
                 let mut child = s.clone();
                 child.attack = attack.clone();
-                let profile_burst = child.attack.burst.take();
+                let profile_burst = child.attack.burst.take().map(|b| *b);
                 child.attack.combo_script = s.attack.combo_script.clone();
                 child.attack.spends_combo = s.attack.spends_combo;
                 if s.slot == "melee" {
@@ -886,7 +886,7 @@ fn panel_for_spec(
         paced_by_casting: s.attack.paced_by_casting,
         combo_duration_seconds: s.combo_duration_seconds,
         orb: s.attack.orb.as_deref().copied(),
-        meter: s.attack.meter,
+        meter: s.attack.meter.as_deref().copied(),
         ricochet: s.attack.ricochet.as_ref().map(|r| crate::model::Ricochet {
             reflects_from_surfaces: r.reflects_from_surfaces,
             weakpoint_only: r.weakpoint_only,
@@ -899,7 +899,7 @@ fn panel_for_spec(
             // hit yet, however far".
             range_m: r.range_m.unwrap_or(f64::INFINITY),
         }),
-        rebound_blast: s.attack.rebound_blast,
+        rebound_blast: s.attack.rebound_blast.as_deref().copied(),
         ballistics: super::ballistics::profile(id)
             .filter(|b| s.attack.shot_type == Some(super::ShotType::Projectile) || b.infinite_puncture_depth),
         melee_sweep: (s.rules_slot() == "melee")

@@ -10,7 +10,7 @@ use super::*;
 fn a_battery_reload_is_the_empty_delay_plus_the_refill() {
     let mut checked = 0;
     for s in all() {
-        let Some(b) = s.battery else { continue };
+        let Some(b) = s.battery.as_deref() else { continue };
         let (Some(reload), Some(magazine)) = (s.reload_seconds, s.magazine) else {
             panic!("{}: a battery states its magazine and reload", s.id);
         };

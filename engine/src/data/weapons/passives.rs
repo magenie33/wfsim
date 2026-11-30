@@ -16,7 +16,7 @@ pub fn passive_lines(weapon: &str) -> Vec<String> {
     let Some(s) = spec(weapon) else { return Vec::new() };
     let mut out = Vec::new();
 
-    if let Some(h) = s.heavy_status {
+    if let Some(h) = s.heavy_status.as_deref() {
         if h.detonate {
             out.push("Direct heavy hits immediately detonate remaining Slash, Heat, Toxin, Electricity and Gas status damage, including their own procs, and remove those statuses.".to_string());
         }
@@ -31,14 +31,14 @@ pub fn passive_lines(weapon: &str) -> Vec<String> {
         ));
     }
 
-    if let Some(w) = s.weakpoint_stacks {
+    if let Some(w) = s.weakpoint_stacks.as_deref() {
         out.push(format!(
             "A WEAK-POINT HIT grants a stack, up to {}, each lasting {:.0}s from the last one — worth +{:.1}x on the finished crit multiplier and +{:.0}% on the finished status chance apiece{}. Per pellet, so one shot can fill the pile.",
             w.max_stacks, w.duration_seconds, w.crit_multiplier, w.status_chance * 100.0,
             if w.infinite_ammo { ", and infinite ammo while any stack is up" } else { "" },
         ));
     }
-    if let Some(sc) = s.super_crit_on_status {
+    if let Some(sc) = s.super_crit_on_status.as_deref() {
         out.push(format!(
             "A Status Effect has a {:.0}% chance to SET the next hit's crit chance to {:.0}% — ignoring every other crit bonus. Rolled per pellet.",
             sc.chance * 100.0,
@@ -85,7 +85,7 @@ pub fn passive_lines(weapon: &str) -> Vec<String> {
     // the second half is the surprising one: this is the weapon's whole
     // identity and its damage against a lone enemy is zero. A line that only
     // described the passive would read as a promise the number does not keep.
-    if let Some(t) = s.tendrils {
+    if let Some(t) = s.tendrils.as_deref() {
         out.push(format!(
             "Every kill spawns an energy tendril that reaches for ANOTHER enemy, up to {}; a reload or an empty magazine clears them all. Their damage is NOT counted here — a tendril homing on the target you are already shooting is cosmetic (wiki) and this sim fights one enemy — but the count is, because Sentient Surge pays crit chance and status chance per active tendril.",
             t.max
@@ -96,7 +96,7 @@ pub fn passive_lines(weapon: &str) -> Vec<String> {
     // that is the half a reader cannot see: the buff cards open at zero and
     // stay there all fight unless the kills come fast enough, so a card alone
     // reads as a passive that does not work.
-    if let Some(k) = s.kill_streak_summon {
+    if let Some(k) = s.kill_streak_summon.as_deref() {
         out.push(format!(
             "{} kills, each within {:.0} s of the last, summon a second copy of this weapon for {:.0} s: magazine ×{} and fire rate ×{}. This is simulated, and a kill while it is up does not refresh it — a fight whose bodies take longer than {:.0} s each never sees it at all.",
             k.kills,
@@ -112,7 +112,7 @@ pub fn passive_lines(weapon: &str) -> Vec<String> {
     // silent otherwise: neither is a stat on the panel and neither is a mod, so
     // a player reading a sniper's damage has no way to see that two of its
     // factors are the weapon's own.
-    if let Some(c) = s.sniper_combo {
+    if let Some(c) = s.sniper_combo.as_deref() {
         out.push(format!(
             "Scoped in, consecutive hits build a Shot Combo Counter: {} landing {} multiply damage by 1.5x, and every threefold count past that adds another 0.5x. It drops by one for every {:.0} s without a hit and for every miss while scoped, and a hip-fired shot builds nothing but still pays it.",
             c.min,
@@ -167,7 +167,7 @@ pub fn passive_lines(weapon: &str) -> Vec<String> {
     // is given as a span ("over 51 shots", the Phenmor's words), a riser as the
     // shot it is finally full on ("from the 9th", the Gorgon's) — rather than
     // one shape forced onto both. Same field, same arithmetic, two sentences.
-    if let Some(sp) = s.attack.sustained_fire_rate {
+    if let Some(sp) = s.attack.sustained_fire_rate.as_deref() {
         let (start, end, over_shots) = sp.display_span();
         out.push(if end < start {
             format!(

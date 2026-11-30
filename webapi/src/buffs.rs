@@ -145,7 +145,7 @@ pub(crate) fn enumerate_buffs(
     // a headshot, so a fight that has not started has not got it. Cheap to
     // earn — the first headshot turns it on — which is exactly why seeding it
     // bought nothing and cost the truth.
-    if wfsim_engine::data::weapons::spec(&info.id).and_then(|w| w.heavy_status)
+    if wfsim_engine::data::weapons::spec(&info.id).and_then(|w| w.heavy_status.as_deref())
         .is_some_and(|s| s.duration_bonus > 0.0) {
         push(BuffMeta {
             id: "heavy_status_duration".into(),
@@ -176,7 +176,7 @@ pub(crate) fn enumerate_buffs(
     // see on the panel: the streak buys a gun and the gun moves two stats the
     // stat block never shows moving. The gun's NAME is the weapon's, so it is
     // read off the entry rather than written here.
-    if let Some(s) = wfsim_engine::data::weapons::spec(&info.id).and_then(|w| w.kill_streak_summon) {
+    if let Some(s) = wfsim_engine::data::weapons::spec(&info.id).and_then(|w| w.kill_streak_summon.as_deref()) {
         push(BuffMeta {
             id: wfsim_engine::model::KillStreakSummonSpec::STREAK_BUFF_ID.into(),
             name: "Kill Streak".into(),
@@ -222,6 +222,7 @@ pub(crate) fn enumerate_buffs(
     if tenno.state.aiming {
         let combo_min = wfsim_engine::data::weapons::spec(&info.id).and_then(|w| {
             w.sniper_combo
+                .as_deref()
                 .map(|c| c.min)
                 .or_else(|| w.bespoke.as_deref().and_then(|b| b.scoped_combo.map(|sc| sc.min)))
         });
@@ -456,7 +457,7 @@ pub(crate) fn enumerate_buffs(
                 // rule Frostbite's follows.
                 PerTendril { .. } => {
                     let cap = wfsim_engine::data::weapons::spec(&info.id)
-                        .and_then(|w| w.tendrils)
+                        .and_then(|w| w.tendrils.as_deref())
                         .map_or(0, |t| t.max);
                     if cap > 0 {
                         push(BuffMeta {

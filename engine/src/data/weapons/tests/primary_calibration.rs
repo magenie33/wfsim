@@ -6,7 +6,7 @@ fn primary_forms_load_with_valid_fire_rates_and_resources() {
     assert!(primaries.len() >= 300);
     for s in primaries {
         assert!(s.attack.fire_rate > 0.0 && s.attack.fire_rate.is_finite(), "{}", s.id);
-        if let Some(crate::model::SustainedFireRate::Native(native)) = s.attack.sustained_fire_rate {
+        if let Some(crate::model::SustainedFireRate::Native(native)) = s.attack.sustained_fire_rate.as_deref().copied() {
             let (start, end, span) = crate::model::SustainedFireRate::Native(native).display_span();
             assert!(start > 0.0 && end >= start && span > 0.0, "{}", s.id);
         }

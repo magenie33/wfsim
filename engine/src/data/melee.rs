@@ -7,13 +7,27 @@ use crate::model::{ComboHit, MeleeAction, MeleeCombo, MeleeInput, MeleeTimeline}
 use serde::{Deserialize, Deserializer};
 
 #[derive(Deserialize)]
+struct RawCatalog<'a> {
+    #[serde(borrow)]
+    actions: BTreeMap<&'a str, MeleeAction>,
+    #[serde(borrow)]
+    trees: BTreeMap<&'a str, BTreeMap<&'a str, Vec<&'a str>>>,
+    #[serde(default, borrow)]
+    geometry: BTreeMap<&'a str, Vec<bool>>,
+    #[serde(default, borrow)]
+    repeat_from_input: BTreeMap<&'a str, BTreeMap<&'a str, usize>>,
+}
+
+type ActionSeq = Box<[&'static str]>;
+type TreeContexts = Box<[(&'static str, ActionSeq)]>;
+type GeometryMasks = Box<[(&'static str, Box<[bool]>)]>;
+type RepeatContexts = Box<[(&'static str, usize)]>;
+
 struct Catalog {
-    actions: BTreeMap<String, MeleeAction>,
-    trees: BTreeMap<String, BTreeMap<String, Vec<String>>>,
-    #[serde(default)]
-    geometry: BTreeMap<String, Vec<bool>>,
-    #[serde(default)]
-    repeat_from_input: BTreeMap<String, BTreeMap<String, usize>>,
+    actions: Box<[(&'static str, MeleeAction)]>,
+    trees: Box<[(&'static str, TreeContexts)]>,
+    geometry: GeometryMasks,
+    repeat_from_input: Box<[(&'static str, RepeatContexts)]>,
 }
 
 fn catalog() -> &'static Catalog {
@@ -25,7 +39,35 @@ fn catalog() -> &'static Catalog {
         while source.trim_start().starts_with('#') {
             source = source.split_once('\n').map_or("", |(_, rest)| rest);
         }
-        serde_json::from_str(source).expect("melee action catalog")
+        let raw: RawCatalog<'static> = serde_json::from_str(source).expect("melee action catalog");
+        Catalog {
+            actions: raw.actions.into_iter().collect::<Vec<_>>().into_boxed_slice(),
+            trees: raw
+                .trees
+                .into_iter()
+                .map(|(t, ctxs)| {
+                    let inner: TreeContexts = ctxs
+                        .into_iter()
+                        .map(|(c, seq)| (c, seq.into_boxed_slice()))
+                        .collect::<Vec<_>>()
+                        .into_boxed_slice();
+                    (t, inner)
+                })
+                .collect::<Vec<_>>()
+                .into_boxed_slice(),
+            geometry: raw
+                .geometry
+                .into_iter()
+                .map(|(k, v)| (k, v.into_boxed_slice()))
+                .collect::<Vec<_>>()
+                .into_boxed_slice(),
+            repeat_from_input: raw
+                .repeat_from_input
+                .into_iter()
+                .map(|(t, ctxs)| (t, ctxs.into_iter().collect::<Vec<_>>().into_boxed_slice()))
+                .collect::<Vec<_>>()
+                .into_boxed_slice(),
+        }
     })
 }
 
@@ -33,18 +75,41 @@ pub fn compile(combo: &MeleeCombo) -> Vec<ComboHit> {
     match combo {
         MeleeCombo::Package { tree, context } => {
             let c = catalog();
-            let sequence = c.trees.get(tree).and_then(|t| t.get(context))
+            let sequence = c
+                .trees
+                .binary_search_by_key(&tree.as_str(), |&(k, _)| k)
+                .ok()
+                .and_then(|ti| {
+                    let ctxs = &c.trees[ti].1;
+                    ctxs.binary_search_by_key(&context.as_str(), |&(k, _)| k)
+                        .ok()
+                        .map(|ci| &ctxs[ci].1)
+                })
                 .unwrap_or_else(|| panic!("missing melee action context {tree}/{context}"));
-            let inputs = sequence.iter().map(|id| {
-                let a = c.actions.get(id).unwrap_or_else(|| panic!("missing melee action {id}"));
-                let mut a = a.clone();
-                if let Some(mask) = c.geometry.get(id) {
+            let inputs = sequence.iter().map(|&id| {
+                let ai = c
+                    .actions
+                    .binary_search_by_key(&id, |&(k, _)| k)
+                    .unwrap_or_else(|_| panic!("missing melee action {id}"));
+                let mut a = c.actions[ai].1.clone();
+                if let Ok(gi) = c.geometry.binary_search_by_key(&id, |&(k, _)| k) {
+                    let mask = &c.geometry[gi].1;
                     assert_eq!(mask.len(), a.events.len(), "melee geometry mask must match {id}");
-                    for (event, spin) in a.events.iter_mut().zip(mask) { event.all_around = *spin; }
+                    for (event, spin) in a.events.iter_mut().zip(mask.iter()) { event.all_around = *spin; }
                 }
                 MeleeInput { actions: vec![a] }
             }).collect();
-            let repeat_from_input = c.repeat_from_input.get(tree).and_then(|t| t.get(context)).copied().unwrap_or(0);
+            let repeat_from_input = c
+                .repeat_from_input
+                .binary_search_by_key(&tree.as_str(), |&(k, _)| k)
+                .ok()
+                .and_then(|ti| {
+                    let ctxs = &c.repeat_from_input[ti].1;
+                    ctxs.binary_search_by_key(&context.as_str(), |&(k, _)| k)
+                        .ok()
+                        .map(|ci| ctxs[ci].1)
+                })
+                .unwrap_or(0);
             let timeline = MeleeTimeline { inputs, repeat_from_input };
             let mut hits = timeline.compile();
             super::melee_3d::bind_timeline(&timeline, &mut hits);
