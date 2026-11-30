@@ -7,6 +7,33 @@
 // not a capacity knob (worker/verify.js).
 import { iso } from "./instant.js";
 
+// Protocol 8 transport bounds apply to one request across all outstanding leases.
+export const SYNC_BODY = 262_144;
+export const SYNC_RESULTS_MAX = 400;
+export const HELD_MAX = 1000;
+export const STATES_MAX = 100;
+export const REFUSED_MAX = 50;
+export const MAX_COMPUTE_LANES = 256;
+export const MIN_PACE_MS = 100;
+
+const MAX_SUPPORTED_SPARES = 2;
+export const DISPATCH_CONTROLS = Object.freeze({
+  target_rcs: { dial: "pack_target_rcs_ms", scale: 1000 },
+  spares: { dial: "pack_spares", scale: 1 },
+  spare_picks: { dial: "spare_pick_slots", scale: 1 },
+});
+
+export function readRcsPilot(env) {
+  try { return JSON.parse(env.WFSIM_RCS_PACK_PILOT || "null"); } catch { return null; }
+}
+
+export function packSlots(d, capabilities) {
+  const queuedPack = Array.isArray(capabilities) && capabilities.includes("queued-pack-v1");
+  const supportedSpares = queuedPack && capabilities.includes("two-spares-v1") ? MAX_SUPPORTED_SPARES : 1;
+  const packsHeld = queuedPack ? 1 + Math.min(d.pack_spares, supportedSpares) : d.packs_held;
+  return { queuedPack, packsHeld, twoSpares: queuedPack && packsHeld > 2 };
+}
+
 /// EVERY DIAL, its default (what the code did before it was a dial), its bounds
 /// and what it decides. Whole numbers all; `_ms` are milliseconds.
 export const DIALS = {
@@ -28,9 +55,13 @@ export const DIALS = {
     says: "how long a row is one computer's before another may take it too" },
   asked_every_ms: { default: 60_000, min: 10_000, max: 600_000, unit: "ms",
     says: "how often an ask is written down as a computer being on" },
-  compute_cap: { default: 400, min: 0, max: 1_000_000, unit: "computers",
+  compute_cap: { default: 0, min: 0, max: 1_000_000, unit: "computers",
     says: "past this many asking, one that answered nothing lately waits; 0 is no cap" },
   // PROTOCOL 8 (worker/sync.js, docs/CLIENTS.md §"The cycle, protocol 8").
+  pack_target_rcs_ms: { default: 1_200_000, min: 1, max: Number.MAX_SAFE_INTEGER, unit: "reference core-ms",
+    says: "reference work targeted by one priced pack" },
+  pack_spares: { default: MAX_SUPPORTED_SPARES, min: 0, max: MAX_SUPPORTED_SPARES, unit: "packs",
+    says: "spare packs behind the running one, within the client capability" },
   spare_pick_slots: { default: 0, min: 0, max: 32, unit: "transactions",
     says: "concurrent protocol 8 spare pack picks; 0 leaves them unlimited" },
   pack8_ms: { default: 600_000, min: 60_000, max: 3_600_000, unit: "ms",
@@ -134,13 +165,21 @@ let held = null;
 /// THE DIALS AS SET, read at most once a `DIALS_FRESH_MS` per isolate. A dial
 /// never set, unreadable, or set out of its bounds is its default, so a missing
 /// table or a bad row changes nothing.
+export function resolvedDials(env, results) {
+  const values = { ...DIAL_DEFAULTS };
+  const pilot = readRcsPilot(env);
+  if (inBounds("pack_target_rcs_ms", pilot?.target_rcs_ms)) values.pack_target_rcs_ms = pilot.target_rcs_ms;
+  if (env.WFSIM_TWO_SPARES === "0") values.pack_spares = 1;
+  const settings = results.filter(r => Object.hasOwn(DIALS, r.name) && inBounds(r.name, Number(r.value)));
+  if (settings.some(r => r.name === "packs_held" && Number(r.value) === 1)) values.pack_spares = 0;
+  for (const r of settings) values[r.name] = Number(r.value);
+  return values;
+}
 export async function dialsOf(env, now = Date.now()) {
   if (held && now - held.at < DIALS_FRESH_MS) return held.values;
-  const values = { ...DIAL_DEFAULTS };
-  try {
-    const { results } = await env.LIBRARY.prepare("SELECT name, value FROM state_factory_parameters").all();
-    for (const r of results) if (DIALS[r.name] && inBounds(r.name, Number(r.value))) values[r.name] = Number(r.value);
-  } catch { /* defaults */ }
+  let rows = [];
+  try { ({ results: rows } = await env.LIBRARY.prepare("SELECT name, value FROM state_factory_parameters").all()); } catch { /* defaults */ }
+  const values = resolvedDials(env, rows);
   held = { at: now, values: Object.freeze(values) };
   return held.values;
 }
@@ -155,6 +194,7 @@ export async function setDial(env, name, value, by, now = Date.now()) {
   if (typeof by !== "string" || !by) return { ok: false, error: "who set it is required" };
   const db = env.LIBRARY, at = iso(now);
   await db.batch([
+    db.prepare("SELECT pg_advisory_xact_lock(hashtextextended('factory-dial:' || ?::text,0))").bind(name),
     db.prepare(`INSERT INTO record_factory_parameter_changes (name, value_before, value_after, set_by, set_at)
         VALUES (?1::text, (SELECT value FROM state_factory_parameters WHERE name = ?1::text), ?2::double precision, ?3::text, ?4::text)`)
       .bind(name, value, by, at),

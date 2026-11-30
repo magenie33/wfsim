@@ -28,7 +28,7 @@
 // open on an older one would answer it with the old arithmetic.
 
 import { witnessOf } from "./tasks.js";
-import { dialsOf, clientDials, DIAL_DEFAULTS, DIALS } from "./dials.js";
+import { MAX_COMPUTE_LANES, MIN_PACE_MS, dialsOf, clientDials, DIAL_DEFAULTS, DIALS } from "./dials.js";
 export { FACTS_PER_REFUSAL_FORGIVEN } from "./tasks.js";
 import { facts, workOf, packTaskOf, notePause } from "./factory.js";
 import { BOARD_KINDS_SQL } from "./board_tasks.js";
@@ -242,8 +242,8 @@ async function work(request, env) {
   // ends: it may then hold `PACKS_HELD` and no more, and never a question
   // someone waits on, which goes to a computer free now (no cores: `lanes` 0).
   const ahead = b.ahead === true;
-  const lanes = ahead ? 0 : Number.isInteger(b.lanes) && b.lanes > 0 && b.lanes <= 256 ? b.lanes : 1;
-  const pace = Number.isInteger(b.pace_ms) && b.pace_ms >= 100 && b.pace_ms <= d.lease_ms ? b.pace_ms : null;
+  const lanes = ahead ? 0 : Number.isInteger(b.lanes) && b.lanes > 0 && b.lanes <= MAX_COMPUTE_LANES ? b.lanes : 1;
+  const pace = Number.isInteger(b.pace_ms) && b.pace_ms >= MIN_PACE_MS && b.pace_ms <= d.lease_ms ? b.pace_ms : null;
   const who = await witnessOf(env, id);
   const w = { device: id, owner: who.owner, siblings: [...who.siblings, ...["calculation-reports-v1","fixed-board-input-v1"].filter(c=>b.capabilities?.includes(c)).map(c=>"cap:"+c)], net: await netOf(request, env), lanes };
   const f = facts();
@@ -312,7 +312,7 @@ export function idleOf(list, now) {
     if (!x || !HOUR.test(x.hour || "") || x.hour < first || x.hour > last) continue;
     const asks = Number.isInteger(x.asks) ? Math.min(Math.max(x.asks, 0), IDLE_ASKS) : 0;
     const failed = Number.isInteger(x.failed) ? Math.min(Math.max(x.failed, 0), asks) : 0;
-    const lanes = Number.isInteger(x.lanes) ? Math.min(Math.max(x.lanes, 0), asks * 256) : 0;
+    const lanes = Number.isInteger(x.lanes) ? Math.min(Math.max(x.lanes, 0), asks * MAX_COMPUTE_LANES) : 0;
     const relay_failed = Number.isInteger(x.relay_failed) ? Math.min(Math.max(x.relay_failed, 0), IDLE_ASKS) : 0;
     const direct_failed = Number.isInteger(x.direct_failed) ? Math.min(Math.max(x.direct_failed, 0), IDLE_ASKS) : 0;
     if (asks || relay_failed || direct_failed) out.set(x.hour, { asks, failed, lanes, relay_failed, direct_failed });
@@ -348,7 +348,7 @@ export const seenOf = (db, id, at, c) => db.prepare("SELECT verifier_seen(?1::te
 /// …AS worker/pg/sync.sql `verifier_asked` takes it, which the sync's procedure is handed.
 export function askedArgs(b, now, d = DIAL_DEFAULTS) {
   return { engine: b.protocol === PROTOCOL ? b.engine : `${b.engine}/p${Number(b.protocol) || 0}`,
-    lanes: b.ahead === true ? null : Number.isInteger(b.lanes) && b.lanes > 0 && b.lanes <= 256 ? b.lanes : 1,
+    lanes: b.ahead === true ? null : Number.isInteger(b.lanes) && b.lanes > 0 && b.lanes <= MAX_COMPUTE_LANES ? b.lanes : 1,
     before: iso(now - d.asked_every_ms) };
 }
 
@@ -376,7 +376,7 @@ async function answers(request, env) {
     // machines and never a number anything is ranked or scheduled by.
     items.set(a.question, { question: a.question, result: { score: a.score, metric: a.metric }, work: a.work,
       compute_ms: Number.isInteger(a.compute_ms) && a.compute_ms >= 0 && a.compute_ms <= DIALS.lease_ms.max ? a.compute_ms : null,
-      counts: countsOf(a.counts), lanes: Number.isInteger(a.lanes) && a.lanes > 0 && a.lanes <= 256 ? a.lanes : null });
+      counts: countsOf(a.counts), lanes: Number.isInteger(a.lanes) && a.lanes > 0 && a.lanes <= MAX_COMPUTE_LANES ? a.lanes : null });
   }
   const served = await servedRelease(env), engine = served.engine;
   const grace = engine && b.engine !== engine ? graceOf(served, b.engine) : null;

@@ -18,7 +18,7 @@
 //         stale?, busy?, paused?, fallback?, engine?, accepted_until?, join?, dials }
 
 import { witnessOf, newLease, OFFICIAL_STATES, PRODUCER_MEAN_SHARE } from "./tasks.js";
-import { dialsOf, clientDials, SYNC_CLIENT_DIALS } from "./dials.js";
+import { MAX_COMPUTE_LANES, MIN_PACE_MS, dialsOf, clientDials, SYNC_CLIENT_DIALS, SYNC_BODY, SYNC_RESULTS_MAX, HELD_MAX, STATES_MAX, REFUSED_MAX, packSlots, readRcsPilot } from "./dials.js";
 import { facts, workOf, packTaskOf, notePause } from "./factory.js";
 import { iso } from "./instant.js";
 import { fairTable, throttled, accountOf } from "./fair.js";
@@ -26,13 +26,7 @@ import { devicePointsOf, periodStarts } from "./contribution.js";
 import { json, read, day, VERIFIER_ID, ENGINE_ID, LEASE_ID, QUESTION_ID, METRIC_ID, ISO, unrecognised, servedRelease, graceOf,
   netOf, viaRelay, seenOf, askedOf, askedArgs, asksOf, asksRows, countsOf, packSize, packRows, PROTOCOL, protocolsSaid } from "./verify.js";
 
-/// WHAT ONE SYNC CARRIES AT MOST: a ten-minute pack's results twice over.
-export const SYNC_BODY = 262_144;
-export const SYNC_RESULTS_MAX = 400;
-/// …AND EVERY ROW IT HOLDS, NAMED: a pack is sized so the packs a client may
-/// hold together never pass it (`packMax`).
-export const HELD_MAX = 1000;
-const STATES_MAX = 100, REFUSED_MAX = 50;
+export { SYNC_BODY, SYNC_RESULTS_MAX, HELD_MAX };
 const STEP = /^[a-z_]{1,24}$/;
 const HOUR = /^\d{4}-\d\d-\d\dT\d\d$/;
 
@@ -65,7 +59,7 @@ function parse(b) {
         || typeof a.score !== "number" || !Number.isFinite(a.score) || a.score < 0 || !Number.isSafeInteger(a.work) || a.work < 0) return null;
     out.results.push({ lease: a.lease, question: a.question, result: { score: a.score, metric: a.metric }, work: a.work,
       compute_ms: Number.isInteger(a.compute_ms) && a.compute_ms >= 0 && a.compute_ms <= 86_400_000 ? a.compute_ms : null,
-      counts: countsOf(a.counts), lanes: Number.isInteger(a.lanes) && a.lanes > 0 && a.lanes <= 256 ? a.lanes : null });
+      counts: countsOf(a.counts), lanes: Number.isInteger(a.lanes) && a.lanes > 0 && a.lanes <= MAX_COMPUTE_LANES ? a.lanes : null });
   }
   let rows = 0;
   for (const h of held) {
@@ -117,26 +111,22 @@ const pointsSaid = (x) => ({ points: pointsOf(x.work), recent: pointsOf(x.recent
 /// runs in the worker instead (worker/pg/sync.sql `board_sync`).
 const NEEDS_JS = "WS001";
 
-async function rcsPackPilot(env, b, owner, engine, now) {
+async function rcsPackPilot(env, b, owner, engine, now, d) {
   if (!env.WFSIM_RCS_PACK_PILOT || !Array.isArray(b.capabilities)
       || !b.capabilities.includes("queued-pack-v1") || b.engine !== engine) return null;
-  let policy;
-  try { policy = JSON.parse(env.WFSIM_RCS_PACK_PILOT); } catch { return null; }
-  if (policy && typeof policy === "object") {
-    if (policy.target_rcs_ms === undefined) policy.target_rcs_ms = 1_200_000;
-    if (policy.max_rcs_ms === undefined) policy.max_rcs_ms = policy.target_rcs_ms;
-  }
+  const policy = readRcsPilot(env);
   if (!policy || policy.engine !== engine || !/^[a-f0-9]{64}$/.test(policy.model)
       || !ISO.test(policy.expires_at || "") || !(Date.parse(policy.expires_at) > now)
       || Date.parse(policy.expires_at) > now + 86_400_000
-      || !Number.isSafeInteger(policy.percent) || policy.percent < 1 || policy.percent > 10
-      || !Number.isSafeInteger(policy.target_rcs_ms) || policy.target_rcs_ms < 60_000
-      || policy.target_rcs_ms > 3_600_000 || !Number.isSafeInteger(policy.max_rcs_ms)
-      || policy.max_rcs_ms < policy.target_rcs_ms || policy.max_rcs_ms > 2 * policy.target_rcs_ms) return null;
+      || !Number.isSafeInteger(policy.percent) || policy.percent < 1 || policy.percent > 100) return null;
+  const target = d.pack_target_rcs_ms;
+  if (policy.target_rcs_ms !== undefined && (!Number.isSafeInteger(policy.target_rcs_ms) || policy.target_rcs_ms <= 0)) return null;
+  const max = policy.target_rcs_ms === undefined || policy.target_rcs_ms === target ? policy.max_rcs_ms ?? target : target;
+  if (!Number.isSafeInteger(max) || max < target) return null;
   const key = new TextEncoder().encode("rcs-pack-v1:" + (owner || b.verifier));
   const bucket = new DataView(await crypto.subtle.digest("SHA-256", key)).getUint32(0);
   if (bucket >= 2 ** 32 * policy.percent / 100) return null;
-  return { model: policy.model, target_rcs_ms: policy.target_rcs_ms, max_rcs_ms: policy.max_rcs_ms };
+  return { model: policy.model, target_rcs_ms: target, max_rcs_ms: max };
 }
 
 async function sync(request, env, onReply) {
@@ -148,10 +138,7 @@ async function sync(request, env, onReply) {
   if (refusedClient) return refusedClient;
   const db = env.LIBRARY, now = Date.now(), at = iso(now), id = b.verifier, d = await dialsOf(env, now);
   const scale = d.sync_scale_pct / 100, ms = (x) => Math.round(x * scale);
-  const queuedPack = Array.isArray(b.capabilities) && b.capabilities.includes("queued-pack-v1");
-  const twoSpares = queuedPack && b.capabilities.includes("two-spares-v1") && env.WFSIM_TWO_SPARES !== "0";
-  const queuedSlots = twoSpares && d.packs_held >= 2 ? 3 : Math.min(2, d.packs_held);
-  const packsHeld = queuedPack ? queuedSlots : d.packs_held;
+  const { queuedPack, twoSpares, packsHeld } = packSlots(d, b.capabilities);
   const say = ({ next_ms, ...body }) => {
     onReply?.(body);
     return json({ ok: true, ...protocolsSaid(), ...body, ...(queuedPack ? { pack_slots: packsHeld } : {}),
@@ -171,17 +158,19 @@ async function sync(request, env, onReply) {
   const grace = b.engine !== served.engine ? graceOf(served, b.engine) : null;
   const stale = b.engine !== served.engine && !grace;
   const c = b.consent, consented = !!c && Number.isInteger(c.v) && c.v >= 1 && typeof c.at === "string" && ISO.test(c.at);
-  const lanes = Number.isInteger(b.lanes) && b.lanes > 0 && b.lanes <= 256 ? b.lanes : 1;
-  const pace = Number.isInteger(b.pace_ms) && b.pace_ms >= 100 && b.pace_ms <= d.sync_lease_ms ? b.pace_ms : null;
+  const lanes = Number.isInteger(b.lanes) && b.lanes > 0 && b.lanes <= MAX_COMPUTE_LANES ? b.lanes : 1;
+  const pace = Number.isInteger(b.pace_ms) && b.pace_ms >= MIN_PACE_MS && b.pace_ms <= d.sync_lease_ms ? b.pace_ms : null;
   const requested = Number.isInteger(b.want_ms) && b.want_ms >= 0 ? Math.min(b.want_ms, d.pack8_ms) : d.pack8_ms;
   const who = await witness(env, id, now);
   const w = { device: id, owner: who.owner, siblings: [...who.siblings, ...["calculation-reports-v1","fixed-board-input-v1"].filter(c=>b.capabilities?.includes(c)).map(c=>"cap:"+c)], net: await netOf(request, env), lanes };
   const f = facts();
 
-  const packMax = Math.min(d.pack8_max, Math.floor(HELD_MAX / packsHeld), HELD_MAX - p.held.length);
-  const want = packMax > 0 ? requested : 0;
-  const rcs = want > 0 && consented ? await rcsPackPilot(env, b, who.owner, served.engine, now) : null;
-  const x = { rcs, queuedPack, twoSpares, packsHeld, packMax, request, env, b, p, d, db, now, at, id, ms, say, served, release, grace, stale, consented, lanes, pace, want, who, w, f };
+  const room = HELD_MAX - p.held.length;
+  const want = room > 0 ? requested : 0;
+  const rcs = want > 0 && consented ? await rcsPackPilot(env, b, who.owner, served.engine, now, d) : null;
+  const rowMax = Math.min(room, d.pack8_max);
+  const packMax = rcs ? room : rowMax;
+  const x = { rcs, queuedPack, twoSpares, packsHeld, rowMax, packMax, request, env, b, p, d, db, now, at, id, ms, say, served, release, grace, stale, consented, lanes, pace, want, who, w, f };
 
   // THE CLIENT, ITS YES, ITS DAY, ITS IDLE HOURS — one batch, as `/work` writes them.
   const seen = () => db.batch([
@@ -233,7 +222,7 @@ const byLease = (results) => {
 
 /// EVERYTHING AFTER THE RESULTS, statement by statement.
 async function rest(x, { taken, dropped }) {
-  const { request, env, b, p, d, db, now, at, id, ms, say, served, release, grace, stale, consented, pace, want, who, w, f, packsHeld, packMax, twoSpares, rcs } = x;
+  const { request, env, b, p, d, db, now, at, id, ms, say, served, release, grace, stale, consented, pace, want, who, w, f, packsHeld, rowMax, packMax, twoSpares, rcs } = x;
   // ROWS ITS ENGINE REFUSED: given back, never handed to it again on this engine.
   const withdrawn = stale ? [] : await f.refuseRows(env, w, b.engine, served.engine, p.refused, d.refusals_to_withdraw, now);
   const done = new Set([...taken, ...p.refused.map((r) => r.question)]);
@@ -270,9 +259,9 @@ async function rest(x, { taken, dropped }) {
     if (!head) return idle();
     if (!f.packable(head)) return alone(x, base, idle);
   }
-  const per = { ...d, pack_ms: Math.max(1, want), pack_max: packMax }, rows = packRows(pace, per);
+  const per = { ...d, pack_ms: Math.max(1, want), pack_max: rowMax }, rows = packRows(pace, per);
   const fair = await db.prepare("SELECT * FROM factory_open(?1::text, ?2::bigint, ?3::text, ?4::bigint)")
-    .bind(at, null, iso(now - 2 * d.asked_every_ms), rcs ? per.pack_max : rows).first();
+    .bind(at, null, iso(now - 2 * d.asked_every_ms), rcs ? packMax : rows).first();
   const { open, asking } = fair;
   if (d.compute_cap && asking > d.compute_cap && !(me.last_at && me.last_at > iso(now - 600_000))) {
     if (!grace && holds.questions > 0 && !await f.headOf(env, w, engine, now, d, true).first()) return idle();
@@ -285,9 +274,9 @@ async function rest(x, { taken, dropped }) {
   if (short && throttled(await fairTable(request, env, served.engine, now), accountOf(who.owner, id))) return idle();
   const n = packSize(pace, open, asking, per), lease_ms = short ? d.pack_lease_ms : d.sync_lease_ms;
   const price = rcs && !short ? { ...rcs, fallback_rows: n } : null;
-  const limit = price ? Math.min(per.pack_max, Math.floor(open / Math.max(1, asking))) : n;
+  const limit = price ? Math.min(packMax, Math.floor(open / Math.max(1, asking))) : n;
   const got = await f.nextPack(env, w, engine, { n: limit, lease_ms, rcs: price, most: packsHeld,
-    spareSlots: holds.packs > 0 ? d.spare_pick_slots : 0, exclude: grace && !grace.join ? grace.changed : null, join: grace && grace.join ? served.engine : null,
+    heldRowLimit: HELD_MAX, spareSlots: holds.packs > 0 ? d.spare_pick_slots : 0, exclude: grace && !grace.join ? grace.changed : null, join: grace && grace.join ? served.engine : null,
     producer: null }, now);
   if (got?.deferred) return deferredSpare(x, base);
   return packed(x, base, idle, got && got.lease, lease_ms, got ? got.questions : []);
@@ -332,8 +321,8 @@ async function packed({ db, now, id, ms, say, d, grace, served, pace, queuedPack
 /// as `rest` says it. `given`: the results already recorded here, or null for
 /// the procedure to record them.
 async function viaProcedure(x, given) {
-  const { request, env, b, p, d, db, now, at, id, ms, say, served, release, grace, stale, consented, pace, want, who, w, f, packsHeld, packMax, queuedPack, twoSpares, rcs } = x;
-  const rules = f.syncRules, rows = packRows(pace, { ...d, pack_ms: Math.max(1, want), pack_max: packMax }), a = askedArgs({ ...b, lanes: w.lanes, ahead: false }, now, d);
+  const { request, env, b, p, d, db, now, at, id, ms, say, served, release, grace, stale, consented, pace, want, who, w, f, packsHeld, rowMax, packMax, queuedPack, twoSpares, rcs } = x;
+  const rules = f.syncRules, rows = packRows(pace, { ...d, pack_ms: Math.max(1, want), pack_max: rowMax }), a = askedArgs({ ...b, lanes: w.lanes, ahead: false }, now, d);
   const span = typeof b.since === "string" ? await spanOf(env, id).then((from) => ({ from }), () => null) : null;
   const throttle = throttled(await fairTable(request, env, served.engine, now), accountOf(who.owner, id));
   const call = {
@@ -352,12 +341,12 @@ async function viaProcedure(x, given) {
     held: p.held, keep: p.keep ? p.keep.question : null, renew_until: iso(now + d.sync_lease_ms), states: p.states,
     points: span && { from: span.from, recent_from: periodStarts().month, week_from: periodStarts().week,
       since_hour: HOUR.test(b.since) ? b.since : null },
-    consented, idle_at: iso(now + ms(d.sync_idle_ms)), floor_at: iso(now + ms(d.sync_floor_ms)), want, packs_held: packsHeld, two_spares: twoSpares, spare_slots: d.spare_pick_slots,
+    consented, idle_at: iso(now + ms(d.sync_idle_ms)), floor_at: iso(now + ms(d.sync_floor_ms)), want, packs_held: packsHeld, two_spares: twoSpares, spare_slots: d.spare_pick_slots, held_row_limit: HELD_MAX,
     ceiling_s: Math.round(d.row_ceiling_ms / 1000), grace_s: Math.round(d.settle_grace_ms / 1000), official_states: JSON.stringify(OFFICIAL_STATES),
     grace: grace ? { exclude: grace.join ? null : JSON.stringify(grace.changed), join: grace.join ? served.engine : null } : null,
     fair: { asking_since: iso(now - 2 * d.asked_every_ms), per: rcs ? packMax : rows,
       short_rows: rows, cap: d.compute_cap, cap_since: iso(now - 600_000), throttle },
-    pack: { ...(rcs ? { rcs } : {}), by_pace: pace ? Math.round(Math.max(1, want) / pace) : d.pack_first, max: packMax, lease: newLease(),
+    pack: { ...(rcs ? { rcs } : {}), by_pace: rows, max: packMax, lease: newLease(),
       short_until: iso(now + d.pack_lease_ms), long_until: iso(now + d.sync_lease_ms),
       refill: { pace: pace || 0, low: d.sync_low_ms, floor: queuedPack ? 0 : d.sync_floor_ms, scale: d.sync_scale_pct } },
   };

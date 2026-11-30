@@ -60,7 +60,7 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
   /// never start a fact, so handed every row, every stale page answers the head of
   /// the queue again and none of it counts.
   /// The pick, the lease and the charge are worker/pg/sync.sql `factory_lease_pack`.
-  async function nextPack(env, w, engine, { n, lease_ms, most = 1, exclude = null, join = null, producer = null, rcs = null, spareSlots = 0 }, now = Date.now()) {
+  async function nextPack(env, w, engine, { n, lease_ms, most = 1, exclude = null, join = null, producer = null, rcs = null, spareSlots = 0, heldRowLimit = 0 }, now = Date.now()) {
     if(env.FACTORY_DRAINING==="1")return null;
     const db = env.LIBRARY, at = iso(now), lease = newLease(), d = await dialsOf(env, now);
     const [, , , , , , , , ceiling, grace] = eligibleArgs(w, engine, at, d);
@@ -71,11 +71,15 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
     // client is handed the live rows behind them, never nothing.
     for (let round = 0; round < PICK_ROUNDS && kept.length < n; round++) {
       const picker = rcs ? "factory_lease_pack_rcs" : "factory_lease_pack_zoned";
+      const select = heldRowLimit
+        ? `WITH room AS MATERIALIZED (SELECT factory_pack_room(?17::text,?1::text,?14::bigint,?${rcs ? 20 : 19}::bigint) AS n)
+          SELECT picked.* FROM room CROSS JOIN LATERAL`
+        : "SELECT * FROM";
       const statements = [
-        db.prepare(`SELECT * FROM ${picker}(?1::text, ?2::bigint, ?3::text, ?4::text, ?5::text, ?6::text, ?7::text, ?8::bigint, ?9::bigint,
-            ?10::text, ?11::text, ?12::text, ?13::text, ?14::bigint, ?15::text, ?16::text, ?17::text, ?18::bigint${rcs ? ", ?19::text" : ""})`)
+        db.prepare(`${select} ${picker}(?1::text, ?2::bigint, ?3::text, ?4::text, ?5::text, ?6::text, ?7::text, ?8::bigint, ?9::bigint,
+            ?10::text, ?11::text, ?12::text, ?13::text, ${heldRowLimit ? "room.n" : "?14::bigint"}, ?15::text, ?16::text, ?17::text, ?18::bigint${rcs ? ", ?19::text" : ""})${heldRowLimit ? " picked WHERE room.n > 0" : ""}`)
           .bind(at, w.lanes ?? 1, engine, JSON.stringify(w.siblings || [w.device]), w.owner || w.device, w.net || "", w.before ?? null, ceiling, grace,
-            PACKABLE, exclude ? JSON.stringify(exclude) : null, join, producer, n - kept.length, lease, iso(now + lease_ms), w.device, most, ...(rcs ? [JSON.stringify(rcs)] : [])),
+            PACKABLE, exclude ? JSON.stringify(exclude) : null, join, producer, n - kept.length, lease, iso(now + lease_ms), w.device, most, ...(rcs ? [JSON.stringify(rcs)] : []), ...(heldRowLimit ? [heldRowLimit] : [])),
         // IN ONE ORDER, which the sync's procedure walks too (`board_sync`).
         db.prepare(`SELECT d.question, d.producer, d.ref, d.payload FROM relation_task_consumers d JOIN state_compute_work q ON q.id = d.question
             WHERE q.lease = ? AND q.leased_to = ? AND d.state = 'live' ORDER BY d.question, d.producer, d.ref`).bind(lease, w.device),

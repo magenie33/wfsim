@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { DIAL_DEFAULTS } from "../worker/dials.js";
+import { HELD_MAX } from "../worker/dials.js";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -88,6 +88,10 @@ try {
   const contender = postgres(testUrl, { max: 1, connection: { search_path: schema, statement_timeout: 2000 } });
   try {
     await assert.rejects(sql.begin(async tx => {
+      const [room] = await tx`SELECT factory_pack_room('overlap','now',2000,1000)::int AS n`;
+      assert.equal(room.n,1000);
+      const [other] = await contender`SELECT factory_pack_room('overlap','now',2000,1000)::int AS n`;
+      assert.equal(other.n,0,"overlapping device retries cannot spend the same buffer space");
       await tx`SELECT factory_admit_spare(1)`;
       await assert.rejects(contender`SELECT factory_admit_spare(1)`, { code: "WS003" });
       await contender`SELECT factory_admit_spare(2)`;
@@ -152,7 +156,7 @@ try {
   await sql`INSERT INTO state_compute_order_stock_holds VALUES (${history}+101,'fixture-window')`;
   await sql.unsafe("ANALYZE state_compute_scheduling; ANALYZE entity_compute_tasks");
   const ready = await signal();
-  assert.deepEqual(totals(ready), [Math.min(785, DIAL_DEFAULTS.pack8_max), 0]);
+  assert.deepEqual(totals(ready), [Math.min(785, HELD_MAX), 0]);
   assert.equal((await scanLoops()).loops, 0, "the current production-sized queue must not scan historical open rows");
   assert.deepEqual(await wave(), {open:true,urgent:false});
   assert.equal((await scanLoops()).loops, 0);

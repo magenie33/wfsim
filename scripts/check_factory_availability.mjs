@@ -65,6 +65,11 @@ try{
   check('a pack above the sampled ceiling retains canonical fallback',(await opened(iso(0),201)).open===1);
   await withoutFallbackPlan(async()=>check('a sample refreshed during a request avoids planning the canonical fallback',
     (await opened(iso(-1))).open===5000));
+  await db.run('UPDATE state_factory_findings SET body=? WHERE kind=?',JSON.stringify({v:1,epoch:null,open:18,asking:2,pack_max:10}),AVAILABILITY_KEY);
+  await withoutFallbackPlan(async()=>check('an exact older count serves a larger pack policy',(await opened(iso(0),100)).open===18));
+  await db.run('UPDATE state_factory_findings SET body=? WHERE kind=?',JSON.stringify({v:1,epoch:null,open:20,asking:2,pack_max:10}),AVAILABILITY_KEY);
+  check('an older count at its capture ceiling still requires the canonical lookup',(await opened(iso(0),100)).open===1);
+  await db.run('UPDATE state_factory_findings SET body=? WHERE kind=?',JSON.stringify({v:1,epoch:null,open:5000,asking:7,pack_max:200}),AVAILABILITY_KEY);
   await db.run('UPDATE state_factory_findings SET at=? WHERE kind=?',iso(-60_001),AVAILABILITY_KEY);
   check('an expired sample retains canonical fallback',(await opened()).open===1);
   await db.run('UPDATE state_factory_findings SET at=? WHERE kind=?',iso(600_000),AVAILABILITY_KEY);

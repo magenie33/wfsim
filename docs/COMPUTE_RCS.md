@@ -110,12 +110,11 @@ Install the additive database contract emitted by
 The database owner applies the generated transaction after comparing the
 installed sync procedure with the expected source. Install prices for the
 current engine and the approved model in `state_compute_rcs_prices`.
-Each row references the immutable computation identity. Verify an import
+Pack size comes from the dispatch policy in `docs/BOARD.md`. Each price row references the immutable computation identity. Verify an import
 against the approved price evidence before activating its model.
 
 Set `WFSIM_RCS_PACK_PILOT` to a JSON object with `engine`, `model`
-(the pricing model's SHA-256), `percent` (1–10), optional `target_rcs_ms` (default 1,200,000, or 1,200 RCS),
-optional `max_rcs_ms` (defaults to the target) and `expires_at` (UTC, at most 24 hours ahead). Cohort assignment uses a stable account hash, with a
+(the pricing model's SHA-256), `percent` (1–100) and `expires_at` (UTC, at most 24 hours ahead). Cohort assignment uses a stable account hash, with a
 device hash for an unclaimed device. Expiry or removing the variable
 returns new grants to row sizing. Existing grants retain their task list and leases.
 The initial production trial requires qualified prices on the intended

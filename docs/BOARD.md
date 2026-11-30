@@ -1194,6 +1194,31 @@ a dial never set is its default. A client is told the dials it reads in every
 reply (docs/CLIENTS.md §"Values"). `CLIENTS_PER_FACT` is not a dial: two owners
 per fact is the board's promise, not a capacity knob. `check_dials` holds this.
 
+#### Dispatch controls
+
+The dispatch policy lives in `worker/dials.js`. With the owner connection in
+`PG_URL`, run `node scripts/dispatch_policy.mjs show` to read the three controls.
+A change uses the existing factory parameter table and audit log, and reaches
+Worker isolates within a minute.
+
+| Control | Default | Effect |
+| --- | --- | --- |
+| `target_rcs` | 1200 | Reference core-seconds per priced pack |
+| `spares` | 2 | Packs queued behind the running pack, within client capability |
+| `spare_picks` | 0 | Concurrent speculative database picks across devices. Zero allows unlimited picks. |
+
+For example, `node scripts/dispatch_policy.mjs set target_rcs 1200` sets the
+priced work target. Positive reference times are stored as integer milliseconds.
+`set spares 1` requests one spare. `set spare_picks 4` limits speculative
+transactions to four. First packs bypass that budget. The default fleet admits
+any number of devices.
+
+Explicit policy values take precedence. In their absence, existing pilot JSON
+can supply its work target and compatible maximum. The one-spare Worker switch
+and the single-pack legacy dial supply queue-depth fallbacks. Protocol 6/7 and
+unpriced work retain row/time sizing. The protocol 8 held-row allowance is
+shared by all leases, with its remaining space checked at claim time.
+
 ### The settler
 
 **WHAT THE FACTORY WORKS OUT AWAY FROM A REQUEST IS WORKED OUT BESIDE THE

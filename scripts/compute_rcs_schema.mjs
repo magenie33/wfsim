@@ -8,6 +8,7 @@ const statements = [
   schema.match(/CREATE TABLE IF NOT EXISTS state_compute_rcs_prices[^]*?compute_rcs_prices_computation[^;]+;/)?.[0],
   ...["factory_take_pack_rcs", "factory_lease_pack_rcs"].map(name =>
     sync.match(new RegExp(`CREATE OR REPLACE FUNCTION ${name}\\([^]*?\\$\\$;`))?.[0]),
+  sync.match(/CREATE OR REPLACE FUNCTION factory_pack_room\([^]*?END \$\$;/)?.[0],
   sync.match(/CREATE OR REPLACE FUNCTION factory_admit_spare\([^]*?END \$\$;/)?.[0],
   sync.match(/CREATE OR REPLACE PROCEDURE board_sync_steps\([^]*?\$\$;/)?.[0],
 ];

@@ -148,9 +148,9 @@ for (const proc of [0, 1]) {
 }
 await setDial(env, "spare_pick_slots", 0, "fixture");
 await setDial(env, "sync_proc", DIALS.sync_proc.default, "fixture");
-env.WFSIM_TWO_SPARES = "0";
+env.WFSIM_TWO_SPARES = "0"; forgetDials();
 check("disabling the second spare returns the two-pack limit", (await sync(queuedClient, { ...trial, want_ms: 0, held: trialHeld })).pack_slots === 2);
-delete env.WFSIM_TWO_SPARES;
+delete env.WFSIM_TWO_SPARES; forgetDials();
 await sync(queuedClient, { ...queuedOptions, want_ms: 0 });
 check("omitting trial holdings releases all leases",
   (await L.get("SELECT count(*) AS n FROM state_compute_work WHERE leased_to = ?", queuedClient)).n === 0);
@@ -654,14 +654,16 @@ const grantIds = (reply) => reply.pack?.tasks.map(task => task.identity);
 const defaultPolicy = { ...policy };
 delete defaultPolicy.target_rcs_ms;
 delete defaultPolicy.max_rcs_ms;
-pricedEnv.WFSIM_RCS_PACK_PILOT = JSON.stringify(defaultPolicy);
+pricedEnv.WFSIM_RCS_PACK_PILOT = JSON.stringify(defaultPolicy); forgetDials();
 await pricedDb.run("UPDATE state_compute_rcs_prices SET rcs_ms = 400000");
+await setDial(pricedEnv, "pack8_max", 1, "fixture");
 const defaultGrant = await pilotSync();
 check("the default 1200 RCS grant fits three 400 RCS tasks", grantIds(defaultGrant)?.length === 3);
 await pilotSync({ want_ms: 0 });
+await setDial(pricedEnv, "pack8_max", DIALS.pack8_max.default, "fixture");
 await pricedDb.run("UPDATE entity_compute_devices SET next_at = NULL WHERE id = ?", pilotDevice);
 await pricedDb.run("UPDATE state_compute_rcs_prices SET rcs_ms = CASE WHEN computation IN (SELECT question FROM relation_task_consumers WHERE ref LIKE 'rcs-oversized|%') THEN 1200000 ELSE 300000 END");
-pricedEnv.WFSIM_RCS_PACK_PILOT = JSON.stringify(policy);
+pricedEnv.WFSIM_RCS_PACK_PILOT = JSON.stringify(policy); forgetDials();
 const pilotFirst = await pilotSync();
 check("RCS grant stops at the work target in FIFO order", JSON.stringify(grantIds(pilotFirst)) === JSON.stringify(pricedIds.slice(0, 2)),
   JSON.stringify(grantIds(pilotFirst)));

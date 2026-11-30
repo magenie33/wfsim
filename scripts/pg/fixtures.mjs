@@ -1,5 +1,5 @@
 // Arrange valid task/result fixtures through the same storage boundaries as producers.
-import {dialsOf} from '../../worker/dials.js';
+import {dialsOf, HELD_MAX} from '../../worker/dials.js';
 import {askingIds} from '../../worker/tasks.js';
 import {COMPUTING_MS} from '../../worker/contribution.js';
 import {readInventoryState} from '../../worker/task_inventory.js';
@@ -17,7 +17,7 @@ export async function statisticsCounts(env,now=Date.now(),served={}){
   (SELECT n FROM a) AS asking,(SELECT count(*) FROM entity_compute_devices WHERE banned=0 AND last_at>=?4::text) AS computing,
   (SELECT count(*) FROM state_board_effective_pending_work) AS queue_rows,
   (SELECT count(*) FROM state_pending_verifications) AS settle_queue_rows`)
-  .bind(at,Math.max(d.pack_max,d.pack8_max),new Date(now-2*d.asked_every_ms).toISOString(),new Date(now-COMPUTING_MS).toISOString()).first();
+  .bind(at,HELD_MAX,new Date(now-2*d.asked_every_ms).toISOString(),new Date(now-COMPUTING_MS).toISOString()).first();
  const source=`CASE WHEN q.initiator='system' THEN 'system' WHEN q.initiator='anonymous' OR q.initiator LIKE 'user:%' OR q.initiator LIKE 'bot:%' THEN 'requested' ELSE 'unattributed' END`;
  const owed=await all(`SELECT CASE WHEN EXISTS(SELECT 1 FROM relation_task_consumers d WHERE d.producer='new_build' AND d.state='live' AND d.ref=q.build_id||'|'||q.ruler||'|'||q.mode) THEN 0
   WHEN q.batch LIKE 'rescore%' THEN 1 WHEN q.batch LIKE 'refresh-%' THEN 3 ELSE 2 END k,${source} source,count(*) n

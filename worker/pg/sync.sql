@@ -357,6 +357,19 @@ DROP TRIGGER IF EXISTS questions_led ON state_compute_scheduling;
 CREATE TRIGGER questions_led AFTER UPDATE OF state ON state_compute_scheduling
   FOR EACH ROW WHEN (OLD.state = 'open' AND NEW.state <> 'open') EXECUTE FUNCTION led_closed();
 
+-- Protocol 8 claims use the same device lock as board_sync. The current
+-- lease count limits overlapping retries to the client's remaining wire room.
+CREATE OR REPLACE FUNCTION factory_pack_room(text,text,bigint,bigint) RETURNS bigint
+LANGUAGE plpgsql AS $$
+DECLARE n bigint;
+BEGIN
+  IF NOT pg_try_advisory_xact_lock(hashtextextended($1,0)) THEN RETURN 0; END IF;
+  SELECT count(*) INTO n FROM state_compute_scheduling WHERE leased_to=$1 AND lease_until>$2;
+  IF n+$3<=$4 THEN RETURN $3; END IF;
+  SELECT count(*) INTO n FROM state_compute_work WHERE leased_to=$1 AND lease_until>$2;
+  RETURN greatest(0,least($3,$4-n));
+END $$;
+
 -- Only speculative grants share this budget. The transaction releases its slot
 -- together with its candidate row locks, including on rollback or disconnect.
 CREATE OR REPLACE FUNCTION factory_admit_spare(integer) RETURNS void
@@ -561,7 +574,7 @@ BEGIN
     FROM raw),
   fast AS MATERIALIZED(SELECT f.open,f.asking FROM parsed f,epoch e WHERE f.valid
     AND f.epoch IS NOT DISTINCT FROM e.at AND f.open BETWEEN 0 AND 9007199254740991
-    AND f.asking BETWEEN 0 AND 9007199254740991 AND f.pack_max BETWEEN 1 AND 9007199254740991 AND f.pack_max >= $4
+    AND f.asking BETWEEN 0 AND 9007199254740991 AND f.pack_max BETWEEN 1 AND 9007199254740991 AND (f.pack_max >= $4 OR f.open::numeric < greatest(1,f.asking)::numeric * f.pack_max)
     AND f.at ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[.][0-9]{3}Z$'
     AND pg_input_is_valid(f.at,'timestamp with time zone')
     AND f.at <= to_char(statement_timestamp() AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
@@ -1230,6 +1243,8 @@ BEGIN
   ELSE
     v_rcs := NULL;
   END IF;
+  IF p ? 'held_row_limit' THEN v_size := least(v_size,greatest(0,(p->>'held_row_limit')::bigint-v_holds.questions)); END IF;
+  IF v_size=0 THEN r := r || jsonb_build_object('outcome','full'); RETURN; END IF;
   -- A PICK THAT WAS DEAD IS PICKED AGAIN, under the same lease, as
   -- worker/tasks.js `nextPack` does (`PICK_ROUNDS`): until the pack is full, a
   -- pick finds nothing dead, or PICK_ROUNDS picks. A row of the pick no longer owed

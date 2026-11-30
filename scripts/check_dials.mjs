@@ -3,6 +3,7 @@
 // within DIALS_FRESH_MS without a deploy, every change is logged, and a client
 // is told the dials it reads with every hand-out.
 //   node scripts/check_dials.mjs
+import { dispatchPolicy } from "./dispatch_policy.mjs";
 import { dialsOf, setDial, forgetDials, DIALS, DIAL_DEFAULTS, DIALS_FRESH_MS, CLIENT_DIALS } from "../worker/dials.js";
 import { verifyRoute, PACK_PROTOCOL as PROTOCOL } from "../worker/verify.js";
 import { testDb } from "./pg/test_db.mjs";
@@ -61,6 +62,18 @@ const r = await (await verifyRoute(new Request("https://x/api/board/work", { met
 check("a hand-out carries every client dial, as in force", r.dials && CLIENT_DIALS.every((k) => k in r.dials) && r.dials.packs_held === 3 && r.dials.pack_ms === 300_000,
   JSON.stringify(r));
 check("...and nothing a client does not read", r.dials && Object.keys(r.dials).length === CLIENT_DIALS.length);
+
+env.WFSIM_TWO_SPARES = "0";
+env.WFSIM_RCS_PACK_PILOT = JSON.stringify({ target_rcs_ms: 450000 });
+const legacy = await dispatchPolicy(env, ["show"]);
+check("legacy settings provide the initial policy", legacy.spares === 1 && legacy.target_rcs === 450);
+await dispatchPolicy(env, ["set", "target_rcs", "1200.001"]);
+await dispatchPolicy(env, ["set", "spares", "2"]);
+const policy = await dispatchPolicy(env, ["set", "spare_picks", "4"]);
+check("three stored controls override legacy settings in operator units",
+  policy.target_rcs === 1200.001 && policy.spares === 2 && policy.spare_picks === 4 && Object.keys(policy).length === 3);
+const runtime = await dialsOf(env, Date.now());
+check("dispatch sees the same policy the operator reads", runtime.pack_target_rcs_ms === 1200001 && runtime.pack_spares === 2 && runtime.spare_pick_slots === 4);
 
 console.log(failures ? `\n${failures} failed` : "\nthe dials are set within bounds, logged, and told");
 process.exit(failures ? 1 : 0);

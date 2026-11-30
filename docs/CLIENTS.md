@@ -407,8 +407,7 @@ its first row. The server sends the effective total limit in `pack_slots`.
 Clients assume at most two total packs when that field is absent.
 
 Successful grants have no cooldown. During scarcity the server defers
-the third grant. Setting `WFSIM_TWO_SPARES=0` restores one spare, and
-a `packs_held` dial of one disables both. Existing leases drain normally. Empty grants and
+the third grant. The `spares` dispatch control sets the negotiated depth. Existing leases drain normally. Empty grants and
 connection failures still back off. Fairness, eligibility and independence
 apply to each grant. `pace_ms` sizes a pack; it does not determine when the
 official client requests its next pack. Clients without the capability use
@@ -434,8 +433,9 @@ Renewals and results are acknowledged, and no server-side first-pack gate is set
 
 A pack beside an older accepted engine carries `engine`, `accepted_until` and
 `join` as in §"The engine". **Sizing**: `round(want_ms / pace_ms)` rows
-(`pack_first` without a pace), at most `pack8_max`, at most the `held` limit
-(1000 rows) over the packs the client may hold, and never more than open rows
+(`pack_first` without a pace) governs row-based grants up to `pack8_max`. Priced
+grants use the RCS target. Both paths use the remaining room across all
+leases (1,000 held rows total). Each grant fits the available open rows
 over computers asking — while that cap binds, work is short: the lease is
 `pack_lease_ms` and an account past its fair share is handed nothing.
 

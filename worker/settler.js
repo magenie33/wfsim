@@ -9,7 +9,7 @@
 import { iso } from "./instant.js";
 import { tableOf, FAIR_KEEP_MS } from "./fair.js";
 import { independent, sameAs, askingIds } from "./tasks.js";
-import { dialsOf } from "./dials.js";
+import { dialsOf, HELD_MAX } from "./dials.js";
 import { COMPUTING_MS } from "./contribution.js";
 import { facts } from "./factory.js";
 import { STATISTICS_OPEN } from "./statistics_open.js";
@@ -47,7 +47,7 @@ export async function statisticsSnapshot(query,counts,{engine=null,release=null}
     (SELECT count(*) FROM entity_compute_devices WHERE banned=0 AND last_at>=?3::text)::text computing,
     (SELECT count(*) FROM state_pending_verifications)::text settle_queue_rows`),[iso(now-2*d.asked_every_ms),at,iso(now-COMPUTING_MS)]);
   const asking=Number(n.asking);
-  return{...counts,engine,release,open:Math.min(counts.open,Math.max(1,asking)*Math.max(d.pack8_max,d.pack_max)),asking,
+  return{...counts,engine,release,open:Math.min(counts.open,Math.max(1,asking)*HELD_MAX),asking,
     computing:Number(n.computing),settle_queue_rows:Number(n.settle_queue_rows)};
 }
 
@@ -63,8 +63,8 @@ export async function signalTick(env,{engine=null,release=null}={},now=Date.now(
       (SELECT n FROM a) AS asking,
       (SELECT count(*) FROM entity_compute_devices WHERE banned = 0 AND last_at >= $4::text) AS computing,
       compute_order_cut_epoch() AS epoch`)
-    .bind(at,Math.max(d.pack8_max,d.pack_max),iso(now-2*d.asked_every_ms),iso(now-COMPUTING_MS)).first();
-  return {at,engine,release,...n,pack_max:Math.max(d.pack8_max,d.pack_max)};
+    .bind(at,HELD_MAX,iso(now-2*d.asked_every_ms),iso(now-COMPUTING_MS)).first();
+  return {at,engine,release,...n,pack_max:HELD_MAX};
 }
 
 // ---- The work signal ---------------------------------------------------------------
