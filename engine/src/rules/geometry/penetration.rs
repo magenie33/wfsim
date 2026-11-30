@@ -58,7 +58,7 @@ pub fn projectile_exit(
 
 #[wfsim_gas_macro::metered]
 fn length([x, y, z]: [f32; 3]) -> f32 {
-    libm::sqrtf((x * x + y * y) + z * z)
+    ((x * x + y * y) + z * z).sqrt()
 }
 
 #[derive(Debug, Clone, Copy)]

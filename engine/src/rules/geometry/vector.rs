@@ -11,17 +11,18 @@ impl Vec3 {
     }
 
     pub fn minus(self, b: Self) -> Self {
-        Self(std::array::from_fn(|i| self.0[i] - b.0[i]))
+        let [x, y, z] = self.0;
+        Self([x - b.0[0], y - b.0[1], z - b.0[2]])
     }
 
     pub fn along(self, direction: Self, distance: f64) -> Self {
-        Self(std::array::from_fn(|i| {
-            self.0[i] + direction.0[i] * distance
-        }))
+        let [x, y, z] = self.0;
+        let [dx, dy, dz] = direction.0;
+        Self([x + dx * distance, y + dy * distance, z + dz * distance])
     }
 
     pub fn length(self) -> f64 {
-        libm::sqrt(self.dot(self))
+        self.dot(self).sqrt()
     }
 
     pub fn normalized(self) -> Option<Self> {
@@ -39,18 +40,14 @@ impl Affine {
     pub const IDENTITY: Self = Self([1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0.]);
 
     pub fn point(self, p: Vec3) -> Vec3 {
-        let mut out = self.direction(p);
-        for i in 0..3 {
-            out.0[i] += self.0[i * 4 + 3];
-        }
-        out
+        let Vec3([x, y, z]) = self.direction(p);
+        Vec3([x + self.0[3], y + self.0[7], z + self.0[11]])
     }
 
     pub fn direction(self, p: Vec3) -> Vec3 {
-        Vec3(std::array::from_fn(|i| {
-            let row = &self.0[i * 4..];
-            (row[0] * p.0[0] + row[1] * p.0[1]) + row[2] * p.0[2]
-        }))
+        let [x, y, z] = p.0;
+        let [a, b, c, _, d, e, f, _, g, h, i, _] = self.0;
+        Vec3([(a * x + b * y) + c * z, (d * x + e * y) + f * z, (g * x + h * y) + i * z])
     }
 
     pub fn compose(self, local: Self) -> Self {

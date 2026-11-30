@@ -2036,7 +2036,7 @@ fn magnetic_break_electricity_dies_with_host_and_never_leaks_on_lethal_break() {
         ];
         bodies[0].state.overguard = 0.0;
         bodies[0].debuffs.disrupt = vec![6.0; 10];
-        let near = crate::rules::space::Neighbours::build(&p.body_positions());
+        let mut area = AreaProcs::new(crate::rules::space::Neighbours::build(&p.body_positions()));
         let mut w = windows_for(&p);
         let mut gal = GalStacks::default();
         let mut arc = ArcRuntime::init(&p);
@@ -2056,7 +2056,7 @@ fn magnetic_break_electricity_dies_with_host_and_never_leaks_on_lethal_break() {
             &p, &p, &mut r, &mut rec, &mut rng_s, &p.foe, 0,
         );
         drain_area_procs(
-            &mut w, &mut bodies, &p, &p, &near,
+            &mut w, &mut bodies, &p, &p, &mut area,
             &mut gal, &mut arc, &mut r, &mut rec, 0.01, &mut rng_s,
         );
         if kill_at_half {
@@ -2068,7 +2068,7 @@ fn magnetic_break_electricity_dies_with_host_and_never_leaks_on_lethal_break() {
             &p, &p, &mut r, &mut rec, &mut rng_s, &p.foe, 0,
         );
         drain_area_procs(
-            &mut w, &mut bodies, &p, &p, &near,
+            &mut w, &mut bodies, &p, &p, &mut area,
             &mut gal, &mut arc, &mut r, &mut rec, 6.0, &mut rng_s,
         );
         rec.events()
@@ -2166,7 +2166,7 @@ fn radial_status_pulses_do_not_pollute_neighbour_co_or_evict_other_gas_clouds() 
         }
         v
     };
-    let near = crate::rules::space::Neighbours::build(&p.body_positions());
+    let mut area = AreaProcs::new(crate::rules::space::Neighbours::build(&p.body_positions()));
     let scale = InstanceScale {
         native_source: None, native_part: None, mb_live: 200.0, crit_multiplier: 1.0,
         part_factor: 1.0, landing: ProcLanding::default(), attrition: 1.0,
@@ -2191,7 +2191,7 @@ fn radial_status_pulses_do_not_pollute_neighbour_co_or_evict_other_gas_clouds() 
             &mut r, &mut rec, &mut rng_s, &p.foe, DEPTH_PROC,
         );
         process_ticks(&mut w, &mut bodies[0], &mut gal, &mut arc, 0.01, &p, &p, &mut r, &mut rec, &mut rng_s, &p.foe, 0);
-        drain_area_procs(&mut w, &mut bodies, &p, &p, &near, &mut gal, &mut arc, &mut r, &mut rec, 0.01, &mut rng_s);
+        drain_area_procs(&mut w, &mut bodies, &p, &p, &mut area, &mut gal, &mut arc, &mut r, &mut rec, 0.01, &mut rng_s);
         let by = &r.taken.by_body().0;
         assert!(by[3] > 0.0, "stacks={stacks}: body at 3.10 m (2.90 m reach) must be hit");
         assert_eq!(by[4] > 0.0, expect_step_hit, "stacks={stacks}: body at 3.35 m (3.15 m reach) mismatch: {:?}", &by[..5]);
@@ -2220,7 +2220,7 @@ fn radial_status_pulses_do_not_pollute_neighbour_co_or_evict_other_gas_clouds() 
         );
         process_ticks(&mut w, &mut bodies[host], &mut gal, &mut arc, 0.01, &p, &p, &mut r, &mut rec, &mut rng_s, fp, host);
     }
-    drain_area_procs(&mut w, &mut bodies, &p, &p, &near, &mut gal, &mut arc, &mut r, &mut rec, 0.01, &mut rng_s);
+    drain_area_procs(&mut w, &mut bodies, &p, &p, &mut area, &mut gal, &mut arc, &mut r, &mut rec, 0.01, &mut rng_s);
 
     // B took both 10-stack Gas clouds AND A1's Electricity arc, yet has ZERO DoTs and ZERO CO types.
     assert!(bodies[1].debuffs.dots.is_empty(), "radial pulses must not copy DoTs into neighbour");

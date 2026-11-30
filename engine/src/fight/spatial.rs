@@ -109,6 +109,9 @@ pub(super) fn launch(
     let Some(scene) = me.params.scene_3d.as_ref().cloned() else {
         return;
     };
+    if active.beam.is_some_and(|beam| beam.damage_radius_m > 0.) {
+        me.beam_radius_cache.bind_scene(&scene);
+    }
     let parts = if me.incarnon.in_base_form && !me.params.gauge_charging_body_parts.is_empty() {
         &me.params.gauge_charging_body_parts
     } else {
@@ -288,7 +291,7 @@ pub(super) fn launch(
                     max_range, pierce, &eligible));
             (path, reflected)
         };
-        let mut seeds = beam::seeds(&scene, &mut path, active, &eligible, me.tendril.count);
+        let mut seeds = beam::seeds(&scene, &mut path, active, &eligible, me.tendril.count, &mut me.beam_radius_cache);
         let mut contact_blasts = Vec::new();
         let mut surface_blasts = Vec::new();
         let arming_m = active.ballistics.map_or(0.0, |b| f64::from(b.arming_distance_m));
@@ -704,7 +707,7 @@ fn launch_forked_beam(
     if let Some(mode) = accuracy.beam_mode {
         me.beam_spread_state.finish_tick(mode, dt);
     }
-    let forked = beam::forked_seeds(scene, &mut paths, active, eligible, me.tendril.count);
+    let forked = beam::forked_seeds(scene, &mut paths, active, eligible, me.tendril.count, &mut me.beam_radius_cache);
     let hit_any = !forked.direct.is_empty() || !forked.indirect.is_empty();
     for (contact, entry) in forked.direct.into_iter().enumerate() {
         events.push(Landing {

@@ -150,6 +150,35 @@ mod tests {
     use super::*;
 
     #[test]
+    fn trace_width_input_leaves_tick_count_and_release_reset_unchanged() {
+        let fixed = crate::model::BeamRampSpec {
+            rise_seconds: 0.0,
+            ceiling: 2.5,
+            rise_ticks: 8,
+            cooldown_delay_seconds: 0.0,
+            cooldown_divisor: 0.0,
+            per_target: false,
+            reset_on_release: true,
+            initial_width_m: 0.0,
+        };
+        let wide = crate::model::BeamRampSpec { initial_width_m: 6.8, ..fixed };
+        let mut fixed_clock = BeamRamp::default();
+        let mut wide_clock = BeamRamp::default();
+        for (at, ticks) in (0..9).map(|i| (f64::from(i) * 0.5, (i + 1).min(8)))
+            .chain([(5.0, 1), (5.5, 2)])
+        {
+            let expected = 1.0 + 1.5 * (f64::from(ticks) / 8.0);
+            assert_eq!(fixed_clock.tick(at, 0.5, 1.0, Some(fixed)), expected);
+            assert_eq!(wide_clock.tick(at, 0.5, 1.0, Some(wide)), expected);
+        }
+
+        let mut target = TargetRamp::default();
+        assert_eq!(target.hit(0, 0.0, 0.5, 1.0, Some(wide)), 1.1875);
+        assert_eq!(target.hit(0, 0.0, 0.5, 1.0, Some(wide)), 1.1875);
+        assert_eq!(target.hit(0, 0.5, 0.5, 1.0, Some(wide)), 1.375);
+    }
+
+    #[test]
     fn simultaneous_links_advance_a_target_clock_once_and_respawn_starts_cold() {
         let source = Some(crate::model::BeamRampSpec {
             rise_seconds: 0.6, ceiling: 1.0, rise_ticks: 0, cooldown_delay_seconds: 0.8,

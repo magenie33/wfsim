@@ -24,7 +24,7 @@ fn roots(a: f64, b: f64, c: f64) -> [Option<f64>; 2] {
     if a == 0.0 || discriminant < 0.0 {
         return [None, None];
     }
-    let root = libm::sqrt(discriminant);
+    let root = discriminant.sqrt();
     [Some((-b - root) / (2.0 * a)), Some((-b + root) / (2.0 * a))]
 }
 

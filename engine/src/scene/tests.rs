@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 use super::*;
-#[path = "../../../tests/fixtures/geometry/scene.rs"]
-mod fixture;
 
 fn scene(enemy: usize, rows: usize, contact: bool) -> Scene {
     Scene::new(
@@ -9,6 +7,32 @@ fn scene(enemy: usize, rows: usize, contact: bool) -> Scene {
         rows * rows,
     )
     .unwrap()
+}
+
+#[test]
+fn indirect_beam_attachment_uses_pose_order_and_current_origin() {
+    let mut input = scene(1, 1, false).input;
+    let original = input.enemies[0].proxies[0].clone();
+    input.head_proxy = 0;
+    input.body_proxy = 1;
+    for eligible in [true, false] {
+        input.enemies[0].proxies = (0..4).map(|slot| {
+            let mut p = original.clone();
+            p.cache_index = slot;
+            p.part = u8::from(slot == 1);
+            p.ray_enabled = slot == 1 || (eligible && slot >= 2);
+            p
+        }).collect();
+        let prepared = Scene::new(input.clone(), 1).unwrap();
+        let expected = if eligible { prepared.bodies[0].proxies[2].center } else { prepared.beam_center(0) };
+        for from in [expected, Vec3([1., -3., 7.])] {
+            let impact = prepared.beam_recipient(0, from);
+            assert_eq!(impact.proxy, if eligible { 2 } else { 0 });
+            assert_eq!(impact.point, expected);
+            let delta = expected.minus(from);
+            assert_eq!(impact.travel.to_bits(), libm::sqrt(delta.dot(delta)).to_bits());
+        }
+    }
 }
 
 #[test]

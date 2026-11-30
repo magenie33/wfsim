@@ -3,7 +3,11 @@
 //! ordinary beam and chain paths after the complete set of seeds is known.
 use super::*;
 use crate::model::BeamGeometry;
+use crate::rules::geometry::Vec3;
 use crate::scene::{BeamContact, BeamContactKind, Flight, Impact, Scene};
+
+mod radius;
+pub(in crate::fight) use radius::RadiusCache;
 
 #[derive(Debug, Clone)]
 pub(in crate::fight) struct Seed {
@@ -40,6 +44,7 @@ impl Seed {
 #[wfsim_gas_macro::metered]
 pub(super) fn seeds(
     scene: &Scene, path: &mut Flight, active: &FightParams, eligible: &[bool], tendrils: u32,
+    radius_cache: &mut RadiusCache,
 ) -> Seeds {
     let beam = active.beam.filter(|b| b.chain_hops > 0 || b.damage_radius_m > 0. || b.beams_count > 1);
     if beam.is_none() && tendrils == 0 {
@@ -64,16 +69,17 @@ pub(super) fn seeds(
                 .or_else(|| scene.floor_contact(path.muzzle, line, None, active.range_m).map(|(p, _, _)| p))
                 .unwrap_or_else(|| path.muzzle.along(line, active.range_m));
             path.beam_endpoint = Some(endpoint);
-            for (body, &is_present) in eligible.iter().enumerate() {
-                if is_present && !taken[body] && scene.distance_to_body(endpoint, body) <= beam.damage_radius_m {
+            radius_cache.visit(
+                scene, radius::Query { center: endpoint, radius: beam.damage_radius_m, node: None },
+                eligible, &mut taken, None, |body| {
                     let impact = scene.beam_recipient(body, endpoint);
-                    add_seed(&mut seeds, path, &mut taken, impact, endpoint,
+                    add_seed(&mut seeds, path, impact, endpoint,
                              BeamContactKind::Radius, beam.radius_takes_multishot);
-                }
-            }
+                },
+            );
         }
-        if beam.beams_count > 1 {
-            let count = (beam.beams_count as usize).saturating_sub(path.impacts.len());
+        let count = (beam.beams_count as usize).saturating_sub(path.impacts.len());
+        if beam.beams_count > 1 && count > 0 {
             let muzzle = path.muzzle;
             let range = beam.beams_range_m + (active.range_m - beam.range_m);
             let candidates = scene.beam_acquire(muzzle, path.camera, sight_line, beam.beams_acquire_deg, range, eligible);
@@ -81,19 +87,21 @@ pub(super) fn seeds(
             for impact in candidates {
                 if remaining == 0 { break; }
                 if taken[impact.body] { continue; }
-                add_seed(&mut seeds, path, &mut taken, impact, muzzle, BeamContactKind::Acquired, true);
+                taken[impact.body] = true;
+                add_seed(&mut seeds, path, impact, muzzle, BeamContactKind::Acquired, true);
                 remaining -= 1;
             }
         }
         if beam.chain_hops > 0 {
+            let mut seen = Vec::new();
             for (index, (hit, seed)) in path.impacts.iter().zip(&mut seeds.direct).enumerate() {
                 if beam.chain_fanout && index + 1 != path.impacts.len() {
                     continue;
                 }
-                seed.as_mut().unwrap().links = links(scene, *hit, beam, eligible, &mut taken);
+                seed.as_mut().unwrap().links = links(scene, *hit, beam, eligible, &mut taken, &mut seen, radius_cache);
             }
             for (hit, seed) in &mut seeds.indirect {
-                seed.links = links(scene, *hit, beam, eligible, &mut taken);
+                seed.links = links(scene, *hit, beam, eligible, &mut taken, &mut seen, radius_cache);
             }
         }
     }
@@ -108,7 +116,8 @@ pub(super) fn seeds(
             if taken[impact.body] {
                 continue;
             }
-            add_seed(&mut seeds, path, &mut taken, impact, muzzle, BeamContactKind::Tendril, true);
+            taken[impact.body] = true;
+            add_seed(&mut seeds, path, impact, muzzle, BeamContactKind::Tendril, true);
             remaining -= 1;
         }
     }
@@ -121,6 +130,7 @@ pub(super) fn seeds(
 #[wfsim_gas_macro::metered]
 pub(super) fn forked_seeds(
     scene: &Scene, paths: &mut [Flight], active: &FightParams, eligible: &[bool], tendrils: u32,
+    radius_cache: &mut RadiusCache,
 ) -> ForkedSeeds {
     let mut out = ForkedSeeds::default();
     if paths.is_empty() {
@@ -129,22 +139,22 @@ pub(super) fn forked_seeds(
     let beam = active.beam.filter(|b| b.chain_hops > 0 || b.damage_radius_m > 0. || b.beams_count > 1);
     let has_secondary = beam.is_some() || (tendrils > 0 && active.tendril_max > 0);
     let mut taken = vec![false; eligible.len()];
-    let mut direct_slot = vec![None::<usize>; eligible.len()];
-    for path in paths.iter() {
-        let mut seen_in_ray = vec![false; eligible.len()];
+    let mut direct_slot = vec![None::<(usize, usize)>; eligible.len()];
+    for (ray, path) in paths.iter().enumerate() {
         for hit in &path.impacts {
-            if seen_in_ray[hit.body] {
-                continue;
-            }
-            seen_in_ray[hit.body] = true;
-            taken[hit.body] = true;
-            if let Some(slot) = direct_slot[hit.body] {
-                out.direct[slot].tags += 1;
-                if out.direct[slot].impact.part != 1 && hit.part == 1 {
-                    out.direct[slot].impact = *hit;
+            if let Some((slot, last_ray)) = &mut direct_slot[hit.body] {
+                if *last_ray == ray {
+                    continue;
+                }
+                *last_ray = ray;
+                let direct = &mut out.direct[*slot];
+                direct.tags += 1;
+                if direct.impact.part != 1 && hit.part == 1 {
+                    direct.impact = *hit;
                 }
             } else {
-                direct_slot[hit.body] = Some(out.direct.len());
+                taken[hit.body] = true;
+                direct_slot[hit.body] = Some((out.direct.len(), ray));
                 out.direct.push(ForkedDirect {
                     impact: *hit,
                     tags: 1,
@@ -160,7 +170,7 @@ pub(super) fn forked_seeds(
     let sight_line = paths[0].aim_target.minus(paths[0].camera).normalized().unwrap_or(reticle);
     if let Some(beam) = beam {
         if beam.damage_radius_m > 0. {
-            let mut seen_endpoints: Vec<crate::rules::geometry::Vec3> = Vec::new();
+            let mut seen_endpoints: Vec<Vec3> = Vec::new();
             for path in paths.iter_mut() {
                 let line = path.direction.normalized().unwrap_or(reticle);
                 let endpoint = path
@@ -174,22 +184,21 @@ pub(super) fn forked_seeds(
                     continue;
                 }
                 seen_endpoints.push(endpoint);
-                for (body, &is_present) in eligible.iter().enumerate() {
-                    // Batch exclusion prevents overlapping spheres and
-                    // direct hits from double-counting the same victim on one tick.
-                    if is_present && !taken[body] && scene.distance_to_body(endpoint, body) <= beam.damage_radius_m {
+                // Batch exclusion prevents overlapping spheres and direct hits from double-counting.
+                radius_cache.visit(
+                    scene, radius::Query { center: endpoint, radius: beam.damage_radius_m, node: None },
+                    eligible, &mut taken, None, |body| {
                         let impact = scene.beam_recipient(body, endpoint);
-                        taken[body] = true;
                         path.beam_contacts.push(BeamContact {
                             kind: BeamContactKind::Radius, from: endpoint, impact, share: 1.,
                         });
                         out.indirect.push((impact, Seed::new(Some(BeamContactKind::Radius), beam.radius_takes_multishot)));
-                    }
-                }
+                    },
+                );
             }
         }
-        if beam.beams_count > 1 {
-            let count = (beam.beams_count as usize).saturating_sub(out.direct.len());
+        let count = (beam.beams_count as usize).saturating_sub(out.direct.len());
+        if beam.beams_count > 1 && count > 0 {
             let muzzle = paths[0].muzzle;
             let range = beam.beams_range_m + (active.range_m - beam.range_m);
             let candidates = scene.beam_acquire(muzzle, paths[0].camera, sight_line, beam.beams_acquire_deg, range, eligible);
@@ -206,17 +215,18 @@ pub(super) fn forked_seeds(
             }
         }
         if beam.chain_hops > 0 {
+            let mut seen = Vec::new();
             let direct_len = out.direct.len();
             for (index, entry) in out.direct.iter_mut().enumerate() {
                 if beam.chain_fanout && index + 1 != direct_len {
                     continue;
                 }
-                let chain = links(scene, entry.impact, beam, eligible, &mut taken);
+                let chain = links(scene, entry.impact, beam, eligible, &mut taken, &mut seen, radius_cache);
                 paths[0].beam_contacts.extend_from_slice(&chain);
                 entry.seed.as_mut().unwrap().links = chain;
             }
             for (hit, seed) in &mut out.indirect {
-                let chain = links(scene, *hit, beam, eligible, &mut taken);
+                let chain = links(scene, *hit, beam, eligible, &mut taken, &mut seen, radius_cache);
                 paths[0].beam_contacts.extend_from_slice(&chain);
                 seed.links = chain;
             }
@@ -240,52 +250,106 @@ pub(super) fn forked_seeds(
     out
 }
 
-#[allow(clippy::too_many_arguments)]
 #[wfsim_gas_macro::metered]
-fn add_seed(seeds: &mut Seeds, path: &mut Flight, taken: &mut [bool], impact: Impact,
-            from: crate::rules::geometry::Vec3, kind: BeamContactKind, multishot: bool) {
-    taken[impact.body] = true;
+fn add_seed(seeds: &mut Seeds, path: &mut Flight, impact: Impact,
+            from: Vec3, kind: BeamContactKind, multishot: bool) {
     path.beam_contacts.push(BeamContact { kind, from, impact, share: 1. });
     seeds.indirect.push((impact, Seed::new(Some(kind), multishot)));
 }
 
 #[wfsim_gas_macro::metered]
-fn links(scene: &Scene, seed: Impact, beam: BeamGeometry, eligible: &[bool], taken: &mut [bool]) -> Vec<BeamContact> {
-    let mut seen = vec![false; eligible.len()];
+fn next_link(
+    scene: &Scene, current: usize, reach_sq: f64, eligible: &[bool], taken: &[bool],
+    seen: &[bool], fanout: bool,
+) -> Option<usize> {
+    let root = scene.root(current);
+    let mut best: Option<(bool, f64, usize)> = None;
+    for (body, &present) in eligible.iter().enumerate() {
+        if !present || seen[body] {
+            continue;
+        }
+        let occupied = taken[body];
+        if occupied && (fanout || matches!(best, Some((false, _, _)))) {
+            continue;
+        }
+        let gap = scene.root(body).minus(root);
+        let squared = gap.dot(gap);
+        if squared <= reach_sq {
+            // Body order already breaks distance ties within either priority.
+            match best {
+                Some((previous, distance, _))
+                    if occupied == previous && !squared.total_cmp(&distance).is_lt() => {}
+                _ => best = Some((occupied, squared, body)),
+            }
+        }
+    }
+    best.map(|(_, _, body)| body)
+}
+
+#[wfsim_gas_macro::metered]
+fn fanout_targets(
+    scene: &Scene, seed: usize, reach_sq: f64, eligible: &[bool], taken: &[bool],
+    hops: usize, node_radius: bool,
+) -> Vec<(f64, usize)> {
+    let root = scene.root(seed);
+    let mut candidates = Vec::new();
+    for (body, &present) in eligible.iter().enumerate() {
+        if present && body != seed && !taken[body] {
+            let gap = scene.root(body).minus(root);
+            let squared = gap.dot(gap);
+            if squared <= reach_sq {
+                candidates.push((squared, body));
+            }
+        }
+    }
+    // A node's splash can consume a later candidate before its turn.
+    let compare = |a: &(f64, usize), b: &(f64, usize)| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1));
+    if !node_radius && hops < candidates.len() {
+        candidates.select_nth_unstable_by(hops, compare);
+        candidates.truncate(hops);
+    }
+    candidates.sort_unstable_by(compare);
+    candidates
+}
+
+#[wfsim_gas_macro::metered]
+fn links(
+    scene: &Scene, seed: Impact, beam: BeamGeometry, eligible: &[bool], taken: &mut [bool],
+    seen: &mut Vec<bool>, radius_cache: &mut RadiusCache,
+) -> Vec<BeamContact> {
+    seen.clear();
+    seen.resize(eligible.len(), false);
     seen[seed.body] = true;
     let mut current = seed.body;
     let mut share = 1.;
     let mut path = Vec::new();
     let reach_sq = beam.chain_range_m * beam.chain_range_m;
+    let node_radius = beam.chain_nodes_have_radius && beam.damage_radius_m > 0.;
+    let mut fanout = (beam.chain_fanout && beam.chain_hops > 1).then(|| {
+        fanout_targets(scene, seed.body, reach_sq, eligible, taken, beam.chain_hops as usize, node_radius)
+            .into_iter()
+    });
     for _ in 0..beam.chain_hops {
-        let root = scene.root(current);
-        let next = eligible.iter().enumerate().filter_map(|(i, &present)| {
-            if !present || seen[i] || (beam.chain_fanout && taken[i]) {
-                return None;
-            }
-            let gap = scene.root(i).minus(root);
-            let squared = gap.dot(gap);
-            (squared <= reach_sq).then_some((taken[i], squared, i))
-        }).min_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)).then(a.2.cmp(&b.2)));
-        let Some((_, _, body)) = next else { break };
+        let next = match &mut fanout {
+            Some(targets) => targets.find(|&(_, body)| !taken[body]).map(|(_, body)| body),
+            None => next_link(scene, current, reach_sq, eligible, taken, seen, beam.chain_fanout),
+        };
+        let Some(body) = next else { break };
         taken[body] = true;
         seen[body] = true;
         share = if beam.chain_compounds { share * beam.chain_damage_per_hop } else { beam.chain_damage_per_hop };
         let from = scene.beam_center(current);
         let impact = scene.beam_recipient(body, from);
         path.push(BeamContact { kind: BeamContactKind::Chain, from, impact, share });
-        if beam.chain_nodes_have_radius && beam.damage_radius_m > 0. {
+        if node_radius {
             let node_center = scene.beam_center(body);
-            for (other, &is_present) in eligible.iter().enumerate() {
-                if is_present && !taken[other] && !seen[other]
-                    && scene.distance_to_body(node_center, other) <= beam.damage_radius_m
-                {
-                    taken[other] = true;
-                    seen[other] = true;
+            radius_cache.visit(
+                scene, radius::Query { center: node_center, radius: beam.damage_radius_m, node: Some(body) },
+                eligible, taken, Some(seen), |other| {
                     let splash = scene.beam_recipient(other, node_center);
                     path.push(BeamContact { kind: BeamContactKind::Radius, from: node_center, impact: splash, share });
-                }
-            }
+                },
+            );
         }
         if !beam.chain_fanout {
             current = body;
@@ -293,3 +357,7 @@ fn links(scene: &Scene, seed: Impact, beam: BeamGeometry, eligible: &[bool], tak
     }
     path
 }
+
+#[cfg(test)]
+#[path = "../tests/spatial_beam.rs"]
+mod tests;

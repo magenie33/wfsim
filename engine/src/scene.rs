@@ -222,6 +222,7 @@ struct Body {
     root: Vec3,
     anchor: Vec3,
     center: [f32; 3],
+    beam_attachment: (usize, Vec3),
 }
 
 #[wfsim_gas_macro::metered]
@@ -895,6 +896,12 @@ impl Scene {
             let can_lift_og0 = erules.map_or(true, |r| r.lift_og0);
             let can_kd_og0 = erules.map_or(true, |r| r.kd_og0);
             let pose_idx = erules.and_then(|r| r.pose_idx);
+            let center = body.world.point(body.steering_center).0.map(|v| v as f32);
+            let posed = Vec3(center.map(f64::from));
+            let beam_attachment = proxies.iter()
+                .filter(|p| p.proxy.ray_enabled && p.proxy.part != 1)
+                .min_by(|a, b| a.center.minus(posed).length().total_cmp(&b.center.minus(posed).length()))
+                .map_or((0, posed), |p| (p.proxy.cache_index, p.center));
             bodies.push(Body {
                 world: body.world,
                 proxies,
@@ -908,7 +915,8 @@ impl Scene {
                 high,
                 root: body.world.point(Vec3([0.; 3])),
                 anchor: body.world.point(body.candidate_anchor),
-                center: body.world.point(body.steering_center).0.map(|v| v as f32),
+                center,
+                beam_attachment,
             });
         }
         for i in [input.head_proxy, input.body_proxy] {
@@ -1483,13 +1491,9 @@ impl Scene {
     /// Indirect beams use a body attachment. Only the primary ray supplies a
     /// weak-point hit. Use the posed center when no body attachment is tagged.
     pub(crate) fn beam_recipient(&self, body: usize, from: Vec3) -> Impact {
-        let center = self.beam_center(body);
-        let proxy = self.bodies[body].proxies.iter()
-            .filter(|p| p.proxy.ray_enabled && p.proxy.part != 1)
-            .min_by(|a, b| a.center.minus(center).length().total_cmp(&b.center.minus(center).length()));
-        let point = proxy.map_or(center, |p| p.center);
+        let (proxy, point) = self.bodies[body].beam_attachment;
         Impact {
-            body, proxy: proxy.map_or(0, |p| p.proxy.cache_index), part: 0, point, exit: point,
+            body, proxy, part: 0, point, exit: point,
             seconds: 0., travel: point.minus(from).length(), material: 0., remaining: 0.,
             radial: false, radial_distance: 0.,
         }
@@ -2565,6 +2569,10 @@ impl Scene {
         crate::rules::space::Neighbours::from_near(near)
     }
 }
+
+#[cfg(test)]
+#[path = "../../tests/fixtures/geometry/scene.rs"]
+pub(crate) mod fixture;
 
 #[cfg(test)]
 mod tests;

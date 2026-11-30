@@ -193,7 +193,7 @@ pub(super) struct Ground<'w> {
     pub(super) entities: &'w mut Vec<Entity>,
     pub(super) body_at: &'w [crate::rules::space::Vec2],
     pub(super) bounce_bodies: &'w [crate::rules::space::Vec2],
-    pub(super) area_near: &'w crate::rules::space::Neighbours,
+    pub(super) area_procs: &'w mut AreaProcs,
 }
 
 type CachedChainPair<'a> = (&'a [crate::rules::chain::Instance], &'a [crate::rules::chain::Instance]);
@@ -967,7 +967,7 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
         g.bodies,
         me.params,
         active,
-        g.area_near,
+        g.area_procs,
         &mut me.gal,
         &mut me.arc,
         g.r,

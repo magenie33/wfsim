@@ -1,4 +1,7 @@
-use crate::rules::math::Portable;
+use std::sync::Arc;
+
+use crate::rules::{geometry::Vec3, math::Portable, space::Neighbours};
+use crate::scene::Scene;
 use super::*;
 
 #[wfsim_gas_macro::metered]
@@ -431,6 +434,84 @@ pub(super) fn dot_family_cap(dtype: DamageType) -> Option<usize> {
     }
 }
 
+/// Per-fight area query state. The neighbour slots stay fixed for the cache's lifetime.
+pub(super) struct AreaProcs {
+    near: Neighbours,
+    radial_geometry: Vec<SceneRadialGeometry>,
+}
+
+struct SceneRadialGeometry {
+    scene: Arc<Scene>,
+    origins: Vec<Vec<RadialOrigin>>,
+}
+
+struct RadialOrigin {
+    part: u8,
+    point: Vec3,
+    neighbours: Vec<Option<RadialNeighbour>>,
+}
+
+struct RadialNeighbour {
+    distance: f64,
+    head: Option<bool>,
+}
+
+#[wfsim_gas_macro::metered]
+impl AreaProcs {
+    pub(super) fn new(near: Neighbours) -> Self {
+        Self { near, radial_geometry: Vec::new() }
+    }
+}
+
+#[wfsim_gas_macro::metered]
+impl SceneRadialGeometry {
+    fn origin<'a>(cache: &'a mut Vec<Self>, scene: &Arc<Scene>, host: usize, part: u8) -> &'a mut RadialOrigin {
+        // Each prepared pose owns its rows, even when its actor slots match another pose.
+        let index = cache.iter().position(|entry| Arc::ptr_eq(&entry.scene, scene));
+        let entry = match index {
+            Some(index) => &mut cache[index],
+            None => {
+                cache.push(Self {
+                    scene: Arc::clone(scene),
+                    origins: (0..scene.body_count()).map(|_| Vec::new()).collect(),
+                });
+                cache.last_mut().unwrap()
+            }
+        };
+        let origins = &mut entry.origins[host];
+        let part = part.min(6);
+        let index = origins.iter().position(|entry| entry.part == part);
+        match index {
+            Some(index) => &mut origins[index],
+            None => {
+                origins.push(RadialOrigin {
+                    part,
+                    point: scene.body_part_origin(host, part),
+                    neighbours: Vec::new(),
+                });
+                origins.last_mut().unwrap()
+            }
+        }
+    }
+}
+
+#[wfsim_gas_macro::metered]
+impl RadialOrigin {
+    fn neighbour(&mut self, scene: &Scene, slot: usize, recipient: usize) -> &mut RadialNeighbour {
+        if slot >= self.neighbours.len() {
+            self.neighbours.resize_with(slot + 1, || None);
+        }
+        self.neighbours[slot].get_or_insert_with(|| RadialNeighbour {
+            distance: scene.distance_to_radial_body(self.point, recipient),
+            head: None,
+        })
+    }
+}
+
+#[cfg(test)]
+#[path = "tests/radial_tick_geometry.rs"]
+mod radial_tick_geometry;
+
 /// Deliver every host-emitted radial status pulse (`DebuffState::radial_ticks`)
 /// and delayed area explosion (`DebuffState::area_hit`) to neighbours in range.
 ///
@@ -448,7 +529,7 @@ pub(super) fn drain_area_procs(
     bodies: &mut [Body],
     params: &FightParams,
     active: &FightParams,
-    near: &crate::rules::space::Neighbours,
+    area: &mut AreaProcs,
     gal: &mut GalStacks,
     arc: &mut ArcRuntime,
     r: &mut RunResult,
@@ -478,7 +559,7 @@ pub(super) fn drain_area_procs(
     }
     let mut exploded = vec![false; bodies.len()];
     let status_damage = params.status_duration_multiplier;
-    let scene_3d = params.scene_3d.as_deref();
+    let scene_3d = params.scene_3d.as_ref();
 
     // 1. Host-emitted Electricity & Gas radial tick pulses, delivered in
     // chronological order to neighbours within radius.
@@ -496,8 +577,10 @@ pub(super) fn drain_area_procs(
             let reach_max = pulse.radius_m
                 + crate::rules::space::BODY_RADIUS_M
                 + if scene_3d.is_some() { 2.0 } else { 1e-9 };
-            let origin_3d = scene_3d.map(|s| s.body_part_origin(from, pulse.origin_part));
-            for &(centre_gap, j_u32) in near.list_from(from) {
+            let mut origin = scene_3d.map(|scene| {
+                SceneRadialGeometry::origin(&mut area.radial_geometry, scene, from, pulse.origin_part)
+            });
+            for (slot, &(centre_gap, j_u32)) in area.near.list_from(from).iter().enumerate() {
                 if centre_gap > reach_max {
                     break;
                 }
@@ -505,22 +588,27 @@ pub(super) fn drain_area_procs(
                 if j == from {
                     continue;
                 }
-                if let (Some(scene), Some(orig)) = (scene_3d, origin_3d) {
-                    if scene.distance_to_radial_body(orig, j) > pulse.radius_m + 1e-9 {
-                        continue;
-                    }
-                }
                 let (Some(spec), Some(here)) = (params.body(j), bodies.get_mut(j)) else { continue };
                 if here.state.phase != crate::fight::target_state::Phase::Physical {
                     continue;
                 }
                 let (state, dbf, fp, parts) = (&mut here.state, &mut here.debuffs, spec.params, spec.body_parts);
-                let head_part = parts.iter().find(|p| p.is_head);
-                let landing = match (scene_3d, origin_3d, head_part) {
-                    (Some(scene), Some(orig), Some(hp)) if scene.nearest_part_to(orig, j) == 1 => {
-                        ProcLanding::at(pulse.head_landing, hp)
+                let landing = if let (Some(scene), Some(origin)) = (scene_3d, origin.as_deref_mut()) {
+                    let point = origin.point;
+                    let geometry = origin.neighbour(scene, slot, j);
+                    if geometry.distance > pulse.radius_m + 1e-9 {
+                        continue;
                     }
-                    _ => ProcLanding::default(),
+                    let head_part = parts.iter().find(|part| part.is_head);
+                    if let Some(hp) = head_part.filter(|_| {
+                        *geometry.head.get_or_insert_with(|| scene.nearest_part_to(point, j) == 1)
+                    }) {
+                        ProcLanding::at(pulse.head_landing, hp)
+                    } else {
+                        ProcLanding::default()
+                    }
+                } else {
+                    ProcLanding::default()
                 };
                 let f_recip = params.faction_at_time_for(pulse.at, fp);
                 let dmg = pulse.base_damage * f_recip * landing.factor;
@@ -611,7 +699,7 @@ pub(super) fn drain_area_procs(
             let hit = *hit;
             let dtype = hit.shares.dominant();
             let reach_max = hit.radius_m + crate::rules::space::BODY_RADIUS_M + 1e-9;
-            for &(centre_gap, j_u32) in near.list_from(from) {
+            for &(centre_gap, j_u32) in area.near.list_from(from) {
                 if centre_gap > reach_max {
                     break;
                 }

@@ -202,7 +202,7 @@ pub fn asin(value: f32) -> f32 {
     } else {
         absolute * absolute
     };
-    let root = if large { libm::sqrtf(square) } else { absolute };
+    let root = if large { square.sqrt() } else { absolute };
     let mut polynomial = f32::from_bits(0xbc5b3fe1) - square * f32::from_bits(0x3b81ce6b);
     let denominator = f32::from_bits(0x3f8d6fa5) - square * f32::from_bits(0x3f561f0d);
     polynomial = polynomial * square - f32::from_bits(0x3d678bdd);
@@ -343,7 +343,7 @@ pub fn basis_to_euler(basis: [f32; 16]) -> [f32; 3] {
 /// Reciprocal square root used by deterministic steering helpers.
 #[wfsim_gas_macro::metered]
 pub fn reciprocal_sqrt(value: f32) -> f32 {
-    1. / libm::sqrtf(value)
+    1. / value.sqrt()
 }
 
 #[wfsim_gas_macro::metered]

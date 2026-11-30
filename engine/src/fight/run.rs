@@ -484,6 +484,7 @@ pub fn run_once_traced(
         bounce_bodies,
         frame_seconds,
     } = fight;
+    let mut area_procs = AreaProcs::new(area_near);
     // NOT FLATTENED. The loop named this seat's thirty-eight pieces as locals,
     // which is the one shape that cannot hold a SECOND seat: you cannot flatten
     // two magazines into one `ammo`. They are read off the combatant now, and
@@ -660,7 +661,7 @@ pub fn run_once_traced(
             }
             if bodies.len() > 1 && area_pending {
                 drain_area_procs(
-                    &mut me.windows, &mut bodies, me.params, active, &area_near,
+                    &mut me.windows, &mut bodies, me.params, active, &mut area_procs,
                     &mut me.gal, &mut me.arc, &mut r, rec, l.t,
                     &mut me.d.status,
                 );
@@ -701,7 +702,7 @@ pub fn run_once_traced(
                     entities: &mut entities,
                     body_at: &body_at,
                     bounce_bodies: &bounce_bodies,
-                    area_near: &area_near,
+                    area_procs: &mut area_procs,
                 },
             );
             rec.attribute_to(latest);
@@ -950,7 +951,7 @@ pub fn run_once_traced(
                 me.params, active, &mut r, rec, &mut d.status, &me.params.foe, 0);
             if bodies.len() > 1 && bodies[0].debuffs.has_area_pending() {
                 drain_area_procs(
-                    &mut me.windows, &mut bodies, me.params, active, &area_near,
+                    &mut me.windows, &mut bodies, me.params, active, &mut area_procs,
                     &mut me.gal, &mut me.arc, &mut r, rec, t,
                     &mut d.status,
                 );
@@ -1137,7 +1138,7 @@ pub fn run_once_traced(
                 &mut bodies,
                 me.params,
                 active,
-                &area_near,
+                &mut area_procs,
                 &mut me.gal,
                 &mut me.arc,
                 &mut r,
@@ -1674,7 +1675,7 @@ pub fn run_once_traced(
                     entities: &mut entities,
                     body_at: &body_at,
                     bounce_bodies: &bounce_bodies,
-                    area_near: &area_near,
+                    area_procs: &mut area_procs,
                 },
             );
             if single_shot {
@@ -1829,7 +1830,7 @@ pub fn run_once_traced(
             &mut bodies,
             params,
             me.fixed.field_active,
-            &area_near,
+            &mut area_procs,
             &mut me.gal,
             &mut me.arc,
             &mut r,
