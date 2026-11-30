@@ -12,193 +12,193 @@
 boards:
   demolisher:
     submissions: 3168879
-    listed: 32433
+    listed: 32310
     scored_at_epoch_seconds: 1794014721
   demolisher__aimed_body:
     submissions: 3168879
-    listed: 7148
+    listed: 7039
     scored_at_epoch_seconds: 1794014721
   demolisher__aimed_half:
     submissions: 3168879
-    listed: 12571
+    listed: 12462
     scored_at_epoch_seconds: 1794014721
   demolisher__archimedea500:
     submissions: 3168879
-    listed: 54332
+    listed: 54202
     scored_at_epoch_seconds: 1794014721
   demolisher__archimedea500__aimed_body:
     submissions: 3168879
-    listed: 8276
+    listed: 8168
     scored_at_epoch_seconds: 1794014721
   demolisher__archimedea500__aimed_half:
     submissions: 3168879
-    listed: 24094
+    listed: 23986
     scored_at_epoch_seconds: 1794014721
   demolisher__icebind1000:
     submissions: 3168879
-    listed: 34017
+    listed: 33890
     scored_at_epoch_seconds: 1794014721
   demolisher__icebind1000__aimed_body:
     submissions: 3168879
-    listed: 7809
+    listed: 7700
     scored_at_epoch_seconds: 1794014721
   demolisher__icebind1000__aimed_half:
     submissions: 3168879
-    listed: 13337
+    listed: 13228
     scored_at_epoch_seconds: 1794014721
   demolisher__sp200:
     submissions: 3168879
-    listed: 67528
+    listed: 67397
     scored_at_epoch_seconds: 1794014721
   demolisher__sp200__aimed_body:
     submissions: 3168879
-    listed: 8764
+    listed: 8655
     scored_at_epoch_seconds: 1794014721
   demolisher__sp200__aimed_half:
     submissions: 3168879
-    listed: 31907
+    listed: 31798
     scored_at_epoch_seconds: 1794014721
   heavy_gunner:
     submissions: 3168879
-    listed: 53082
+    listed: 52952
     scored_at_epoch_seconds: 1794014721
   heavy_gunner__aimed_body:
     submissions: 3168879
-    listed: 7963
+    listed: 7853
     scored_at_epoch_seconds: 1794014721
   heavy_gunner__aimed_half:
     submissions: 3168879
-    listed: 22339
+    listed: 22229
     scored_at_epoch_seconds: 1794014721
   heavy_gunner__archimedea500:
     submissions: 3168879
-    listed: 64069
+    listed: 63949
     scored_at_epoch_seconds: 1794014721
   heavy_gunner__archimedea500__aimed_body:
     submissions: 3168879
-    listed: 8819
+    listed: 8711
     scored_at_epoch_seconds: 1794014721
   heavy_gunner__archimedea500__aimed_half:
     submissions: 3168879
-    listed: 28618
+    listed: 28510
     scored_at_epoch_seconds: 1794014721
   heavy_gunner__icebind1000:
     submissions: 3168879
-    listed: 51635
+    listed: 51506
     scored_at_epoch_seconds: 1794014721
   heavy_gunner__icebind1000__aimed_body:
     submissions: 3168879
-    listed: 8986
+    listed: 8878
     scored_at_epoch_seconds: 1794014721
   heavy_gunner__icebind1000__aimed_half:
     submissions: 3168879
-    listed: 22442
+    listed: 22334
     scored_at_epoch_seconds: 1794014721
   heavy_gunner__sp200:
     submissions: 3168879
-    listed: 71540
+    listed: 71423
     scored_at_epoch_seconds: 1794014721
   heavy_gunner__sp200__aimed_body:
     submissions: 3168879
-    listed: 9367
+    listed: 9258
     scored_at_epoch_seconds: 1794014721
   heavy_gunner__sp200__aimed_half:
     submissions: 3168879
-    listed: 32554
+    listed: 32445
     scored_at_epoch_seconds: 1794014721
   standard_multi_target:
     submissions: 3168879
-    listed: 28725
+    listed: 28608
     scored_at_epoch_seconds: 1794014721
   standard_multi_target__aimed_body:
     submissions: 3168879
-    listed: 5182
+    listed: 5074
     scored_at_epoch_seconds: 1794014721
   standard_multi_target__aimed_half:
     submissions: 3168879
-    listed: 6604
+    listed: 6494
     scored_at_epoch_seconds: 1794014721
   standard_multi_target__archimedea500:
     submissions: 3168879
-    listed: 27942
+    listed: 27825
     scored_at_epoch_seconds: 1794014721
   standard_multi_target__archimedea500__aimed_body:
     submissions: 3168879
-    listed: 5960
+    listed: 5854
     scored_at_epoch_seconds: 1794014721
   standard_multi_target__archimedea500__aimed_half:
     submissions: 3168879
-    listed: 7451
+    listed: 7345
     scored_at_epoch_seconds: 1794014721
   standard_multi_target__icebind1000:
     submissions: 3168879
-    listed: 25616
+    listed: 25486
     scored_at_epoch_seconds: 1794014721
   standard_multi_target__icebind1000__aimed_body:
     submissions: 3168879
-    listed: 5142
+    listed: 5033
     scored_at_epoch_seconds: 1794014721
   standard_multi_target__icebind1000__aimed_half:
     submissions: 3168879
-    listed: 6853
+    listed: 6744
     scored_at_epoch_seconds: 1794014721
   standard_multi_target__sp200:
     submissions: 3168879
-    listed: 26641
+    listed: 26545
     scored_at_epoch_seconds: 1794014721
   standard_multi_target__sp200__aimed_body:
     submissions: 3168879
-    listed: 5699
+    listed: 5596
     scored_at_epoch_seconds: 1794014721
   standard_multi_target__sp200__aimed_half:
     submissions: 3168879
-    listed: 7871
+    listed: 7768
     scored_at_epoch_seconds: 1794014721
   standard_single_target:
     submissions: 3168879
-    listed: 74415
+    listed: 74285
     scored_at_epoch_seconds: 1794014721
   standard_single_target__aimed_body:
     submissions: 3168879
-    listed: 10775
+    listed: 10667
     scored_at_epoch_seconds: 1794014721
   standard_single_target__aimed_half:
     submissions: 3168879
-    listed: 33878
+    listed: 33768
     scored_at_epoch_seconds: 1794014721
   standard_single_target__archimedea500:
     submissions: 3168879
-    listed: 71134
+    listed: 71010
     scored_at_epoch_seconds: 1794014721
   standard_single_target__archimedea500__aimed_body:
     submissions: 3168879
-    listed: 10050
+    listed: 9940
     scored_at_epoch_seconds: 1794014721
   standard_single_target__archimedea500__aimed_half:
     submissions: 3168879
-    listed: 33636
+    listed: 33526
     scored_at_epoch_seconds: 1794014721
   standard_single_target__icebind1000:
     submissions: 3168879
-    listed: 61925
+    listed: 61796
     scored_at_epoch_seconds: 1794014721
   standard_single_target__icebind1000__aimed_body:
     submissions: 3168879
-    listed: 8746
+    listed: 8639
     scored_at_epoch_seconds: 1794014721
   standard_single_target__icebind1000__aimed_half:
     submissions: 3168879
-    listed: 27261
+    listed: 27154
     scored_at_epoch_seconds: 1794014721
   standard_single_target__sp200:
     submissions: 3168879
-    listed: 75155
+    listed: 75034
     scored_at_epoch_seconds: 1794014721
   standard_single_target__sp200__aimed_body:
     submissions: 3168879
-    listed: 12252
+    listed: 12143
     scored_at_epoch_seconds: 1794014721
   standard_single_target__sp200__aimed_half:
     submissions: 3168879
-    listed: 34568
+    listed: 34459
     scored_at_epoch_seconds: 1794014721
