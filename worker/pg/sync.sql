@@ -1194,7 +1194,7 @@ BEGIN
   END IF;
   -- WHILE WORK IS SHORT an account past its fair share (the dice are JS's) is handed nothing.
   v_short := v_fair.open / GREATEST(1, v_fair.asking) < (p #>> '{fair,short_rows}')::bigint;
-  IF v_short AND (p #>> '{fair,throttle}')::boolean THEN
+  IF v_short AND ((p #>> '{fair,throttle}')::boolean OR ((p ->> 'two_spares')::boolean AND v_holds.packs >= 2)) THEN
     UPDATE entity_compute_devices SET next_at = p ->> 'idle_at' WHERE id = v_dev;
     r := r || jsonb_build_object('outcome', 'idle');
     RETURN;

@@ -90,7 +90,29 @@ const retrySpare = await sync(queuedClient, { ...queuedOptions, held: [namedPack
 const leasesAfterRetry = await L.get("SELECT count(DISTINCT lease) AS n FROM state_compute_work WHERE leased_to = ?", queuedClient);
 check("retrying after a lost spare reply preserves the current pack and only one spare",
   retrySpare.pack?.tasks.length > 0 && retrySpare.held.every((row) => row.held) && leasesAfterRetry.n === 2);
+await setDial(env, "packs_held", 2, "fixture");
+env.WFSIM_TWO_SPARE_DEVICES = queuedClient;
+const trial = { ...queuedOptions, capabilities: [...queuedOptions.capabilities, "two-spares-v1"] };
+const trialHeld = [namedPack(current.pack), namedPack(retrySpare.pack)];
+for (const proc of [0, 1]) {
+  await setDial(env, "sync_proc", proc, "fixture");
+  const scarce = await sync(queuedClient, { ...trial, want_ms: 600_000, held: trialHeld });
+  check("scarcity defers the third lease", scarce.pack_slots === 3 && !scarce.pack && scarce.next_ms > 0);
+  await comeBack(queuedClient);
+  const third = await sync(queuedClient, { ...trial, want_ms: 60_000, held: trialHeld });
+  check("a selected two-spare CLI receives its third lease", third.pack_slots === 3 && third.pack?.tasks.length > 0);
+  if (third.pack) {
+    const allHeld = [...trialHeld, namedPack(third.pack)];
+    const renewed = await sync(queuedClient, { ...trial, held: allHeld });
+    check("three leases renew without a fourth grant", !renewed.pack && renewed.held.length === allHeld.flatMap(h => h.rows).length && renewed.held.every(row => row.held));
+  }
+  await sync(queuedClient, { ...trial, want_ms: 0, held: trialHeld });
+}
+await setDial(env, "sync_proc", DIALS.sync_proc.default, "fixture");
+delete env.WFSIM_TWO_SPARE_DEVICES;
 await sync(queuedClient, { ...queuedOptions, want_ms: 0 });
+check("omitting trial holdings releases all leases",
+  (await L.get("SELECT count(*) AS n FROM state_compute_work WHERE leased_to = ?", queuedClient)).n === 0);
 await setDial(env, 'packs_held', DIALS.packs_held.default, 'fixture');
 const lease = first.pack.lease, rows = first.pack.tasks.map((t) => t.question);
 

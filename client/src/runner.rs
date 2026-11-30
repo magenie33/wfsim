@@ -88,6 +88,7 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
     let mut last_held = false;
     let mut queue: VecDeque<(String, Value)> = VecDeque::new();
     let mut active: Option<Active> = None;
+    let mut pack_slots = 2;
     let mut dials = json!({});
     let mut protocol = 8;
     let mut signal_open = true;
@@ -408,12 +409,10 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
                     && !out.is_empty()
                     && now >= result_gate
                     && (draining || now >= next_flush);
-                // Protocol 8 keeps one spare pack queued behind the running one
-                // (`queued-pack-v1`), so a pack ending never waits on a round trip.
                 let spare_wanted = protocol == 8
                     && !active.as_ref().is_some_and(|j| j.search)
                     && !queue.iter().any(|(_, t)| t["kind"].is_string())
-                    && held_leases(&queue, active.as_ref().map(|j| j.lease.as_str())) < 2;
+                    && held_leases(&queue, active.as_ref().map(|j| j.lease.as_str())) < pack_slots;
                 let needs_work = !paused
                     && !stopping
                     && signal_open
@@ -474,7 +473,7 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
                         }
                     }
                     if protocol == 8 {
-                        let response = net.post("/api/board/sync", &json!({"verifier":id,"engine":send_engine,"protocol":8,"capabilities":["fixed-board-input-v1","queued-pack-v1"],
+                        let response = net.post("/api/board/sync", &json!({"verifier":id,"engine":send_engine,"protocol":8,"capabilities":["fixed-board-input-v1","queued-pack-v1","two-spares-v1"],
                             "consent":config.consent,"lanes":((cores as f64*previous/100.0).ceil() as usize).clamp(1,256),
                             "pace_ms":pace_ms.round() as u64,
                             "want_ms":if needs_work && send_engine==engine_id {millis(&dials,"pack8_ms",600_000)}else{0},
@@ -532,6 +531,8 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
                                     }
                                 }
                             }
+                            pack_slots =
+                                response["pack_slots"].as_u64().unwrap_or(2).clamp(1, 3) as usize;
                             if response["dials"].is_object() {
                                 dials = response["dials"].clone();
                             }
@@ -585,7 +586,10 @@ pub fn run(dir: &Path, id: &str, quit: Arc<AtomicBool>) -> Result<()> {
                                 );
                             let lost = lost_rows(&response);
                             clash = if lost >= 3 { clash + 1 } else { 0 };
-                            if clash >= 3 && clash_said.is_none_or(|at| at.elapsed() >= Duration::from_secs(3600)) {
+                            if clash >= 3
+                                && clash_said
+                                    .is_none_or(|at| at.elapsed() >= Duration::from_secs(3600))
+                            {
                                 eprintln!("{IDENTITY_CLASH}");
                                 clash_said = Some(Instant::now());
                             }

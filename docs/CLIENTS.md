@@ -407,7 +407,13 @@ The queued pack prepares its first row while the current pack computes. When
 the current pack ends, the queued pack starts and opens the spare slot again.
 
 A successful pack grant has no cooldown for these clients. The server caps
-them at two held packs, subject to a lower `packs_held` limit. Empty grants and
+them at two held packs by default. A CLI advertising `two-spares-v1` can hold
+three packs when its verifier is listed in the comma-separated Worker setting
+`WFSIM_TWO_SPARE_DEVICES`. The device setting grants one extra slot with the default dial. A
+`packs_held` dial of one disables all spares. Protocol 8
+returns the effective limit in `pack_slots`; the CLI assumes two if omitted.
+During scarcity the server defers the third grant. Removing a verifier stops
+new third grants while its existing work drains. Empty grants and
 connection failures still back off. Fairness, eligibility and independence
 apply to each grant. `pace_ms` sizes a pack; it does not determine when the
 official client requests its next pack. Clients without the capability use
