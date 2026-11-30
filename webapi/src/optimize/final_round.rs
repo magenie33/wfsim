@@ -5,11 +5,11 @@ use serde_json::{json, Value};
 // Keep the simulator's original JSON numbers, including integral work above 2^53.
 #[derive(Serialize, Deserialize)]
 pub enum FinalScore {
-    Measured([Value; 7]),
+    Measured(Box<[Value; 8]>),
     Refused(Value),
 }
 
-const FIELDS: [(&str, &str); 7] = [
+const FIELDS: [(&str, &str); 8] = [
     ("kill_progress", "score"),
     ("kill_progress_se", "score_se"),
     ("kills", "kills"),
@@ -17,6 +17,7 @@ const FIELDS: [(&str, &str); 7] = [
     ("kills_max", "kills_max"),
     ("dps", "dps"),
     ("work", "work"),
+    ("dps_se", "dps_se"),
 ];
 
 impl FinalScore {
@@ -25,19 +26,27 @@ impl FinalScore {
         if sim["ok"] == false {
             return Self::Refused(sim["error"].clone());
         }
-        Self::Measured(FIELDS.map(|(_, from)| sim[from].clone()))
+        Self::Measured(Box::new(FIELDS.map(|(_, from)| sim[from].clone())))
     }
 
-    fn apply(self, row: &mut Value) {
+    fn apply(self, row: &mut Value, metric: &wfsim_engine::rules::metrics::MetricDef) {
         match self {
             Self::Refused(reason) => {
                 row["simulator_error"] = reason;
-                row["kill_progress"] = Value::Null;
+                for key in ["rank_pair", "score", "kill_progress", "score_se", "kill_progress_se", "dps", "dps_se"] {
+                    row[key] = Value::Null;
+                }
             }
             Self::Measured(values) => {
-                for ((to, _), value) in FIELDS.into_iter().zip(values) {
+                for ((to, _), value) in FIELDS.into_iter().zip(*values) {
                     row[to] = value;
                 }
+                row["score"] = row["kill_progress"].clone();
+                row["score_se"] = row["kill_progress_se"].clone();
+                row["rank_pair"] = json!(metric.rank_pair(
+                    row["score"].as_f64().expect("measured kill progress"),
+                    row["dps"].as_f64().expect("measured DPS"),
+                ));
             }
         }
     }
@@ -45,6 +54,7 @@ impl FinalScore {
 
 /// The leader owns the rows in screen order. A worker only needs one whole replay.
 pub struct FinalRound {
+    pub(super) metric: &'static wfsim_engine::rules::metrics::MetricDef,
     pub(super) report: Value,
     pub(super) rows: Vec<Value>,
 }
@@ -59,17 +69,13 @@ impl FinalRound {
             return crate::err_json("incomplete finalist measurements");
         }
         for (row, score) in self.rows.iter_mut().zip(scores) {
-            score.apply(row);
+            score.apply(row, self.metric);
         }
         let work = self.rows.iter().fold(0u64, |a, r| {
             a.saturating_add(r["work"].as_u64().unwrap_or(0))
         });
-        let at = |r: &Value, k: &str| r[k].as_f64().unwrap_or(f64::NEG_INFINITY);
-        self.rows.sort_by(|a, b| {
-            at(b, "kill_progress")
-                .total_cmp(&at(a, "kill_progress"))
-                .then(at(b, "dps").total_cmp(&at(a, "dps")))
-        });
+        let at = |r: &Value, i: usize| r["rank_pair"][i].as_f64().unwrap_or(f64::NEG_INFINITY);
+        self.rows.sort_by(|a, b| at(b, 0).total_cmp(&at(a, 0)).then(at(b, 1).total_cmp(&at(a, 1))));
         for (i, row) in self.rows.iter_mut().enumerate() {
             row["rank"] = json!(i + 1);
         }
@@ -104,9 +110,28 @@ mod tests {
     use super::*;
 
     #[test]
+    fn each_metric_ranks_by_the_simulator_field_it_declares() {
+        for metric in wfsim_engine::rules::metrics::ALL {
+            let score = |progress, dps| FinalScore::Measured(Box::new([
+                json!(progress), json!(0), json!(0), json!(0), json!(0), json!(dps), json!(0), json!(0),
+            ]));
+            let round = FinalRound {
+                metric,
+                report: json!({"finalists": 2, "metric": metric.id}),
+                rows: vec![json!({}), json!({})],
+            };
+            let result = round.measured(vec![score(1, 1000), score(2, 100)]);
+            let rows = result["results"].as_array().unwrap();
+            assert!(rows[0][metric.field].as_f64().unwrap() > rows[1][metric.field].as_f64().unwrap());
+            assert_eq!(rows[0]["rank_pair"][0], rows[0][metric.field].as_f64().unwrap());
+        }
+    }
+
+    #[test]
     fn ties_keep_screen_order_and_unlisted_contenders_still_count() {
         let round = || FinalRound {
-            report: json!({"finalists":1}),
+            metric: wfsim_engine::rules::metrics::get("kpm").unwrap(),
+            report: json!({"finalists":1, "metric":"kpm"}),
             rows: vec![
                 json!({"mod":"a","from_starts":[{"start":0}]}),
                 json!({"mod":"b","from_starts":[{"start":1}]}),
@@ -114,7 +139,7 @@ mod tests {
             ],
         };
         let score = |work| {
-            FinalScore::Measured([
+            FinalScore::Measured(Box::new([
                 json!(1.5),
                 json!(0.1),
                 json!(3),
@@ -122,7 +147,8 @@ mod tests {
                 json!(4),
                 json!(10),
                 json!(work),
-            ])
+                json!(0),
+            ]))
         };
         let big = (1_u64 << 53) + 1;
         let result = round().measured(vec![

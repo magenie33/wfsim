@@ -183,11 +183,12 @@ pub fn search(
             stats.candidates += n_cands as u64;
             stats.evals += results.len() as u64;
             for (cand, ai, summary) in results {
+                let ((primary, secondary), _) = scenario.measured(&summary);
                 push_elite(
                     &mut top,
                     Scored {
-                        kp: summary.mean_kill_progress.max(0.0),
-                        eff: summary.mean_effective_damage,
+                        kp: primary,
+                        eff: secondary,
                         seq: pseq,
                         ai,
                         cand,

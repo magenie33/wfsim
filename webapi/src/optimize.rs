@@ -14,7 +14,7 @@ use crate::buffs::{BuffMeta, arcane_at_rank, arcane_in_pools, buffs_json, enumer
 use crate::fight::parse_fight;
 use crate::weapon_options::valence_element_of;
 use crate::registry::{WeaponInfo, form_unlock_evo, innate_slots_for, mod_not_here, weapon, wspec};
-use crate::request::{err_json, get_f64, get_u32};
+use crate::request::{err_json, get_u32};
 use crate::rivens::{mod_pool_with_rivens, riven_stat_ids_ok};
 use crate::tenno::tenno_from;
 
@@ -30,11 +30,19 @@ mod carry;
 pub use builds::BuildStream;
 pub use final_round::{FinalRound, FinalScore};
 
+/// Numeric shard/shards are the legacy search partition; array-valued shards belong to the scene.
+pub(crate) fn search_partition(v: &Value) -> (u32, u32) {
+    let partition = &v["search_partition"];
+    let count = partition["count"].as_u64().or_else(|| v["shards"].as_u64()).unwrap_or(1);
+    let index = partition["index"].as_u64().or_else(|| v["shard"].as_u64()).unwrap_or(0);
+    (index.min(63) as u32, count.clamp(1, 64) as u32)
+}
+
 pub(crate) fn task_request(v: &Value) -> Result<Value, Value> {
     let plan = parse_optimize(v)?;
     let mut out = v.clone();
     for (key, value) in [("candidate_runs", json!(plan.candidate_runs)), ("finalists", json!(plan.finalists)),
-        ("max_evals", json!(plan.max_evals)), ("shards", json!(plan.shards)), ("shard", json!(plan.shard))] {
+        ("max_evals", json!(plan.max_evals)), ("search_partition", json!({"index": plan.shard, "count": plan.shards}))] {
         out[key] = value;
     }
     Ok(out)
@@ -847,10 +855,7 @@ fn parse_uncached(v: &Value) -> Result<OptimizePlan, Value> {
     // THE VALENCE AXIS. `valence` is a MARK MAP (element -> "search"), the same
     // shape `modes` and `arcanes` use; `valence_element` is what a request with
     // no axis pins, and what every caller written before the axis existed sends.
-    let valence_bonus = {
-        let min = wfsim_engine::data::weapons::valence_of(&info.id).map_or(0.0, |s| s.min);
-        get_f64(v, "valence_bonus", min)
-    };
+    let valence_bonus = crate::weapon_options::valence_bonus_of(v, &info.id);
     let valences: Vec<String> = {
         let spec = wfsim_engine::data::weapons::valence_of(&info.id);
         let marked: Vec<String> = v
@@ -1012,12 +1017,18 @@ fn parse_uncached(v: &Value) -> Result<OptimizePlan, Value> {
             // replay would otherwise use, and a row measured at one
             // precision re-run at another is a comparison of two things.
             o.insert("runs".into(), json!(final_runs));
+            if !valences.is_empty() {
+                o.insert("valence_bonus".into(), json!(valence_bonus));
+            }
             // The one field worth stripping: a resume checkpoint is the
             // whole surviving field, and twenty rows would each carry a
             // copy of it.
             o.remove("__resume");
             // …and the fleet's traffic, which is the search's, never the build's.
             o.remove("quick_fleet");
+            o.remove("search_partition");
+            o.remove("shard");
+            if o.get("shards").is_some_and(Value::is_number) { o.remove("shards"); }
             o.remove("assemblies");
             // …and a whole scope this parse filled in, which is every card.
             if whole.is_some() {
@@ -1059,12 +1070,14 @@ fn parse_uncached(v: &Value) -> Result<OptimizePlan, Value> {
     // simulator builds from its request (`simulate::Entrant`), prepared once per
     // variant and arcane, and a build it refuses scores nothing.
     let scenario = Scenario {
+        metric: fight.metric,
         params: prepared::params(replay.clone()),
         arena: fight.arena,
         policy: fight.policy,
     };
 
     let starts = parse_starts(v, &pool, &arcane_sets).map_err(err_json)?;
+    let (partition_index, partition_count) = search_partition(v);
     Ok(OptimizePlan {
         dispatch_finals: None,
         weapon_id: info.id.clone(),
@@ -1103,8 +1116,8 @@ fn parse_uncached(v: &Value) -> Result<OptimizePlan, Value> {
         candidate_runs: v.get("candidate_runs").and_then(|x| x.as_u64()).unwrap_or(10).clamp(1, 1000) as u32,
         fleet: v.get("quick_fleet").cloned().unwrap_or(Value::Null),
         starts,
-        shards: v.get("shards").and_then(|x| x.as_u64()).unwrap_or(1).clamp(1, 64) as u32,
-        shard: v.get("shard").and_then(|x| x.as_u64()).unwrap_or(0).min(63) as u32,
+        shards: partition_count,
+        shard: partition_index,
         replay_base,
         replay,
         forms: Default::default(),
@@ -1235,9 +1248,9 @@ fn parse_starts(
 /// STRAIGHT TO THE FINAL ROUND: they were chosen on the paired stream at
 /// `candidate_runs` and cut at the tie band, so a 1-run round in front of the
 /// final would re-rank them on less than they were chosen by.
-fn rounds_for(strategy: Option<&str>, n_jobs: usize, final_runs: u32, finalists: usize) -> Vec<(u32, usize, bool)> {
+fn rounds_for(strategy: Option<&str>, n_jobs: usize, final_runs: u32, finalists: usize) -> Vec<(u32, usize)> {
     if strategy == Some("quick") {
-        return vec![(final_runs.max(1), finalists.max(1), true)];
+        return vec![(final_runs.max(1), finalists.max(1))];
     }
     schedule_to(n_jobs, final_runs, finalists)
 }
@@ -1511,7 +1524,7 @@ pub fn grade_optimize(
     let planned: u64 = {
         let mut field = sjobs.len() as u64;
         let mut n = sstats.evals;
-        for &(r, keep, _) in &rounds {
+        for &(r, keep) in &rounds {
             n += field * u64::from(r);
             field = field.min(keep as u64);
         }
@@ -1764,7 +1777,7 @@ pub fn run_optimize_resumable(
             "ok": true, "cancelled": true,
             "candidates": n_cands, "jobs": 0,
             "final_runs": final_runs, "finalists": finalists,
-            "headshot_pct": headshot_pct, "duration": duration,
+            "headshot_pct": headshot_pct, "duration": duration, "metric": scenario.metric.id,
             "results": [],
             "target": { "name": target_name, "level": level, "steel_path": steel_path },
         })
@@ -1779,13 +1792,20 @@ pub fn run_optimize_resumable(
         // was scored through (`Replay`). POST it to `/api/simulate` and the
         // answer is this row's number.
         let request = replay.request(c, ai);
+        // Shards share the encounter. Only the candidate axes and physical layout distinguish rows.
+        let candidate_id = wfsim_engine::board::builds::identity_id(&json!([row, request.get("mod_slots")]).to_string());
         row.as_object_mut().expect("build axes").extend(json!({
             "rank": rank + 1,
+            "candidate_id": candidate_id,
             "kills": s.mean_kills,
             "kill_progress": s.mean_kill_progress,
+            "score": s.mean_kill_progress,
+            "score_se": s.std_kill_progress / f64::from(s.runs.max(1)).sqrt(),
+            "rank_pair": scenario.measured(s).0,
+            "dps_se": s.std_effective_damage / f64::from(s.runs.max(1)).sqrt() / duration.max(1e-9),
             // HOW WELL THE ROW KNOWS ITS OWN NUMBER: the simulator's own
             // `score_se` once the simulator has measured the row.
-            "kill_progress_se": s.std_kill_progress / f64::from(final_runs.max(1)).sqrt(),
+            "kill_progress_se": s.std_kill_progress / f64::from(s.runs.max(1)).sqrt(),
             "dps": s.effective_dps,
             "kills_min": s.min_kills,
             "kills_max": s.max_kills,
@@ -1802,7 +1822,7 @@ pub fn run_optimize_resumable(
             "ok": true, "cancelled": true,
             "candidates": n_cands, "jobs": n_jobs,
             "final_runs": final_runs, "finalists": finalists,
-            "headshot_pct": headshot_pct, "duration": duration,
+            "headshot_pct": headshot_pct, "duration": duration, "metric": scenario.metric.id,
             "results": rows,
             "target": { "name": target_name, "level": level, "steel_path": steel_path },
         })
@@ -2075,7 +2095,7 @@ pub fn run_optimize_resumable(
                 "shard": shard, "shards": shards,
                 "candidates": 0, "jobs": 0,
                 "final_runs": final_runs, "finalists": finalists,
-                "headshot_pct": headshot_pct, "duration": duration,
+                "headshot_pct": headshot_pct, "duration": duration, "metric": scenario.metric.id,
                 "results": [],
                 "target": { "name": target_name, "level": level, "steel_path": steel_path },
             });
@@ -2220,11 +2240,12 @@ pub fn run_optimize_resumable(
         "finalists": finalists,
         "headshot_pct": headshot_pct,
         "duration": duration,
+        "metric": scenario.metric.id,
         "failed_branches": quick_report.as_ref().map(|r| &r.branch_failures).cloned().unwrap_or_default(),
         "failed_starts": quick_report.map(|r| r.failures).unwrap_or_default(),
         "target": { "name": target_name, "level": level, "steel_path": steel_path },
     });
-    let round = FinalRound { report, rows: results };
+    let round = FinalRound { metric: scenario.metric, report, rows: results };
     if !measure { return round.report(0); }
     if let Some(dispatch) = dispatch_finals.filter(|_| round.rows.len() > 1) { return dispatch(round); }
     let measure_row = |row: &Value| FinalScore::simulate(&row["replay"], &mut |_, _| {
@@ -2257,7 +2278,7 @@ pub fn funnel_status_json(
         .map(|n| {
             json!({
                 "round": n.round, "jobs": n.jobs, "runs": n.runs,
-                "by_kills": n.by_kills, "kept": n.kept, "best": n.best, "multishot": n.multishot,
+                "metric": n.metric, "by_kills": n.by_kills, "kept": n.kept, "best": n.best, "multishot": n.multishot,
             })
         })
         .collect();

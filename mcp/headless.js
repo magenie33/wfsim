@@ -1740,6 +1740,12 @@ function headlessSeat(meta, st, wielder) {
   };
 }
 
+/// The scope supplies these candidate axes. Every other simulator input stays with the weapon.
+function searchBuildTerms(build) {
+  const { mods, mod_slots, evolutions, arcane, arcane_rank, ...terms } = build;
+  return terms;
+}
+
 /// THE WIRE AS A SAVED BUILD'S AXES — every axis `buildState` names, the
 /// holder unset. `exilusId` says which mod sat in the exilus slot, which a flat
 /// list cannot; the stance tells itself apart by being one.
@@ -1881,7 +1887,7 @@ function headlessDefaultValence(meta, weapon, st) {
   // ceiling and the board scores it, and the wiki lists the elements in the
   // game's own order.
   const el = st && s.elements.includes(st.element) ? st.element : s.elements[0];
-  const b = st && Number.isFinite(Number(st.bonus)) ? Number(st.bonus) : s.max;
+  const b = st && st.bonus != null && Number.isFinite(Number(st.bonus)) ? Number(st.bonus) : s.max;
   return { element: el, bonus: Math.min(Math.max(b, s.min), s.max) };
 }
 
@@ -2021,13 +2027,9 @@ function headlessRivenGainRequest(meta, { weapon, ruler, card, rivenId = "apprai
     gild_polarity: host?.body?.gild_polarity || undefined, mods: [] }
     : (w.wielders || []).length ? { frame: w.wielders[0] } : undefined;
   const request = {
-    weapon,
+    ...searchBuildTerms(headlessSeat(meta, { weapon, mode, valence, assembly }, wielder)),
     rivens: [{ id: rivenId, name: "riven 1", spec }],
     every_rank: meta.every_rank || { mods: [], arcanes: [] },
-    mode,
-    valence_element: valence.element,
-    valence_bonus: valence.bonus,
-    ...(assembly ? { assembly: { ...assembly } } : {}),
     ...sim, runs, custom_enemies: [], buffs: sim.buffs || {}, also_acting: [],
     finalists: preset.finalists,
     strategy: "quick",

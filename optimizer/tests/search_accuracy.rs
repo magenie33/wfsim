@@ -227,7 +227,7 @@ fn run_pipeline(
     let spent: u64 = {
         let mut field = sjobs.len() as u64;
         let mut n = stats.evals;
-        for &(r, keep, _) in &rounds {
+        for &(r, keep) in &rounds {
             n += field * u64::from(r);
             field = field.min(keep as u64);
         }
@@ -440,7 +440,7 @@ fn the_funnel_lands_inside_the_reference_answer_set() {
     let sims: u64 = {
         let mut field = jobs.len() as u64;
         let mut n = 0;
-        for &(r, keep, _) in &rounds {
+        for &(r, keep) in &rounds {
             n += field * u64::from(r);
             field = field.min(keep as u64);
         }

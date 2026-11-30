@@ -431,6 +431,7 @@ function renderValence() {
   bindRankedSlots(box, cfgs);
   const inp = $("valence-bonus");
   if (inp) {
+    inp.disabled = !!startEdit;
     inp.addEventListener("change", () => setValence({ bonus: Number(inp.value) / 100 }));
   }
 }
@@ -440,7 +441,7 @@ function renderValence() {
 function setValence({ element, bonus }) {
   const s = valenceSpec($("weapon").value);
   if (element != null) valence.element = element;
-  if (bonus != null) valence.bonus = Math.min(Math.max(Number.isFinite(bonus) ? bonus : s.min, s.min), s.max);
+  if (bonus != null && !startEdit) valence.bonus = Math.min(Math.max(Number.isFinite(bonus) ? bonus : s.min, s.min), s.max);
   markPresetDirty(); renderValence(); refreshPanel();
 }
 

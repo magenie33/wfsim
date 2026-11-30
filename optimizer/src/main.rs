@@ -85,6 +85,7 @@ fn main() {
     // simulator to call, so it states its own fight below, once the arcanes
     // it ranges over are known.
     let mut scenario = Scenario {
+        metric: wfsim_engine::rules::metrics::get(wfsim_engine::rules::metrics::DEFAULT).unwrap(),
         params: std::sync::Arc::new(|_: &Candidate, _: usize| None),
         arena: wfsim_engine::arena::Arena {
             scene_3d: None,
@@ -242,10 +243,10 @@ fn main() {
         arcanes.len()
     );
     // Self-scaling successive halving derived from the job count; `flat` bypasses the funnel for validation runs.
-    let mut rounds: Vec<(u32, usize, bool)> = if let Some(r) = final_runs {
-        vec![(r, 24, true)]
+    let mut rounds: Vec<(u32, usize)> = if let Some(r) = final_runs {
+        vec![(r, 24)]
     } else if flat {
-        vec![(1024, 24, true)]
+        vec![(1024, 24)]
     } else {
         schedule(alive.len())
     };

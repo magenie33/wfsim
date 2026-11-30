@@ -138,16 +138,16 @@ impl Run<'_> {
                 self.stats.evals += res.len() as u64;
                 let mut best: Score = None;
                 for (cand, s) in res {
-                    let sc =
-                        Some((s.mean_kill_progress.max(0.0), s.mean_effective_damage, cand.variant));
+                    let ((primary, secondary), _) = scenario.measured(&s);
+                    let sc = Some((primary, secondary, cand.variant));
                     if better(sc, best) {
                         best = sc;
                     }
                     push_elite(
                         &mut self.top,
                         Scored {
-                            kp: s.mean_kill_progress.max(0.0),
-                            eff: s.mean_effective_damage,
+                            kp: primary,
+                            eff: secondary,
                             seq: self.seq,
                             ai: p.ai,
                             cand,

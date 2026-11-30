@@ -1155,9 +1155,9 @@ impl QuickCtx<'_> {
             for (oi, _) in os.iter().enumerate() {
                 let Some((s, sh)) = it.next() else { break };
                 shards.push(sh);
-                let sc = (s.mean_kill_progress.max(0.0), s.mean_effective_damage);
+                let (sc, spread) = self.scenario.objective(s);
                 if best.is_none_or(|(_, x, _)| sc.0.total_cmp(&x.0).then(sc.1.total_cmp(&x.1)).is_gt()) {
-                    best = Some((oi, sc, s.std_kill_progress));
+                    best = Some((oi, sc, spread));
                 }
             }
             if let (Some((oi, _, _)), Ok(mut m)) = (best, self.best.lock()) {

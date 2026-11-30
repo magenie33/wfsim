@@ -262,7 +262,7 @@ function renderOptimizationTask(redraw = false) {
     if (ended?.state === "succeeded" && redraw) {
       const weapon = $("weapon").value, key = optimizationKey(nameableOptimizeBody(optimizeBody()));
       userTasks.store.value(`artifact:${ended.result_ref}`).then((record) => {
-        if (record && (optimizationKey(record.request) === key || taskSources(ended).some(source => source.origin.input_key === computationCanon(computationInput("optimize_report", nameableOptimizeBody(optimizeBody()))))) && optimizationKey(nameableOptimizeBody(optimizeBody())) === key && $("weapon").value === weapon && !optimizationTaskForPage()) renderOptResults(record.result);
+        if (record && (optimizationKey(record.request) === key || taskSources(ended).some(source => source.origin.input_key === computationCanon(computationInput("optimize_report", nameableOptimizeBody(optimizeBody()))))) && optimizationKey(nameableOptimizeBody(optimizeBody())) === key && $("weapon").value === weapon && !optimizationTaskForPage()) renderOptimizationRecord(record);
       }).catch(userTaskFailed);
     } else if (ended) box.innerHTML = `<div class="placeholder">${escHtml(tr(ended.error || userTaskLabel(ended.state)))}</div>`;
   }
@@ -287,8 +287,13 @@ async function openOptimizationReport(id) {
     activeOptPreset = null; applyOptState(record.origin.search); optSeeded = true; renderOpt();
   }
   history.replaceState(null, "", `${weaponPath(weapon)}/optimizer?task-result=${encodeURIComponent(id)}`);
-  renderOptResults(record.result.search || record.result);
+  renderOptimizationRecord(record);
   if (record.kind === "appraisal") renderSavedAppraisal(record);
+}
+
+function renderOptimizationRecord(record) {
+  const search = record.result.search || record.result;
+  renderOptResults({ ...search, wielder_link: record.origin?.build?.wielder ?? null });
 }
 
 function leaveOptimizationReport() {

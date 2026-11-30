@@ -156,6 +156,7 @@ pub struct RankingStats {
     pub mean_kill_progress: f64,
     pub mean_effective_damage: f64,
     pub std_kill_progress: f64,
+    pub std_effective_damage: f64,
     pub work: u64,
 }
 
@@ -465,9 +466,11 @@ impl Shard {
     pub fn ranking(&self) -> RankingStats {
         let n = self.runs.max(1) as f64;
         let mean_kp = self.kill_progress / n;
+        let mean_damage = self.effective / n;
         RankingStats {
             mean_kill_progress: mean_kp,
-            mean_effective_damage: self.effective / n,
+            mean_effective_damage: mean_damage,
+            std_effective_damage: (self.effective_sq / n - mean_damage * mean_damage).max(0.0).sqrt(),
             std_kill_progress: (self.kill_progress_sq / n - mean_kp * mean_kp).max(0.0).sqrt(),
             work: self.work(),
         }
@@ -730,7 +733,7 @@ impl Shard {
         let work = ranking.work;
         let series = self.series.clone();
         let (sum, sum_sq, min, max) = (self.sum, self.sum_sq, self.min, self.max);
-        let (effective, effective_sq, dot) = (self.effective, self.effective_sq, self.dot);
+        let (effective, dot) = (self.effective, self.dot);
         let (overkill, spilled) = (self.overkill, self.spilled);
         let (health_damage, virus_stack_health) = (self.health_damage, self.virus_stack_health);
         let armor_left_health = self.armor_left_health;
@@ -789,10 +792,7 @@ impl Shard {
         min_damage: if min.is_finite() { min } else { 0.0 },
         max_damage: if max.is_finite() { max } else { 0.0 },
         mean_effective_damage: ranking.mean_effective_damage,
-        std_effective_damage: {
-            let mean_e = effective / n;
-            (effective_sq / n - mean_e * mean_e).max(0.0).sqrt()
-        },
+        std_effective_damage: ranking.std_effective_damage,
         effective_dps: effective / n / params.duration_seconds,
         mean_dot_damage: dot / n,
         mean_overkill: overkill / n,
@@ -896,20 +896,21 @@ mod ranking_tests {
         FightParams::from_panel(&panel, &arena, &crate::data::arcanes::ArcaneFx::none())
     }
 
-    fn bits(r: RankingStats) -> ([u64; 3], u64) {
-        ([r.mean_kill_progress.to_bits(), r.mean_effective_damage.to_bits(), r.std_kill_progress.to_bits()], r.work)
+    fn bits(r: RankingStats) -> ([u64; 4], u64) {
+        ([r.mean_kill_progress.to_bits(), r.mean_effective_damage.to_bits(), r.std_kill_progress.to_bits(), r.std_effective_damage.to_bits()], r.work)
     }
 
     #[test]
     fn ranking_reads_the_accumulated_moments() {
         let measured = Shard {
-            runs: 2, kill_progress: 3.0, kill_progress_sq: 5.0, effective: 14.0,
+            runs: 2, kill_progress: 3.0, kill_progress_sq: 5.0, effective: 14.0, effective_sq: 106.0,
             ..Default::default()
         };
         assert_eq!(measured.ranking(), RankingStats {
             mean_kill_progress: 1.5,
             mean_effective_damage: 7.0,
             std_kill_progress: 0.5,
+            std_effective_damage: 2.0,
             work: measured.work(),
         });
     }
@@ -928,6 +929,7 @@ mod ranking_tests {
                     mean_kill_progress: full.mean_kill_progress,
                     mean_effective_damage: full.mean_effective_damage,
                     std_kill_progress: full.std_kill_progress,
+                    std_effective_damage: full.std_effective_damage,
                     work: full.work,
                 }), "runs={runs}, seed={seed}");
             }

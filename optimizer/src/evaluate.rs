@@ -24,6 +24,7 @@ pub type ParamsFn = dyn Fn(&Candidate, usize) -> Option<FightParams> + Send + Sy
 /// replayed. A fixture with no simulator states its own (`from_panels`).
 #[derive(Clone)]
 pub struct Scenario {
+    pub metric: &'static wfsim_engine::rules::metrics::MetricDef,
     pub params: std::sync::Arc<ParamsFn>,
     /// The fight's arena, for what is read off it beside the score: the Tenno a
     /// candidate's panel is resolved for, and how long the fight lasts.
@@ -34,6 +35,21 @@ pub struct Scenario {
 }
 
 impl Scenario {
+    /// Raw simulator field, its tie breaker and its spread in the same units.
+    pub fn objective(&self, stats: RankingStats) -> ((f64, f64), f64) {
+        let duration = self.arena.duration_seconds.max(1e-9);
+        let order = self.metric.rank_pair(stats.mean_kill_progress.max(0.0), stats.mean_effective_damage / duration);
+        let (spread, _) = self.metric.rank_pair(stats.std_kill_progress, stats.std_effective_damage / duration);
+        (order, spread)
+    }
+
+    pub fn measured(&self, s: &Summary) -> ((f64, f64), f64) {
+        self.objective(RankingStats {
+            mean_kill_progress: s.mean_kill_progress, mean_effective_damage: s.mean_effective_damage,
+            std_kill_progress: s.std_kill_progress, std_effective_damage: s.std_effective_damage, work: s.work,
+        })
+    }
+
     /// A FIXTURE'S FIGHT: the candidate's own panel under `arena`, with no
     /// roster and no fight terms — for a test or the CLI, which have no
     /// simulator to call. Never the product's.
@@ -44,7 +60,7 @@ impl Scenario {
             p.infinite_reserve = c.panel.reserve_is_infinite(true);
             Some(p)
         };
-        Self { params: std::sync::Arc::new(params), arena, policy }
+        Self { metric: wfsim_engine::rules::metrics::get(wfsim_engine::rules::metrics::DEFAULT).unwrap(), params: std::sync::Arc::new(params), arena, policy }
     }
 }
 
@@ -91,6 +107,15 @@ pub(crate) fn job_seed(seed: u64, ci: usize, ai: usize) -> u64 {
     seed ^ (ci as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ ((ai as u64) << 56)
 }
 
+/// Checkpoints retain the build identity and rebuild a compact candidate table.
+fn candidate_seed(seed: u64, candidate: &Candidate, arcane: usize) -> u64 {
+    let mut key = (u64::from(candidate.variant) << 32) | u64::from(candidate.exilus);
+    for &card in &candidate.ordered {
+        key = key.wrapping_mul(0x9E37_79B9_7F4A_7C15).wrapping_add(card as u64 + 1);
+    }
+    job_seed(seed ^ key, 0, arcane)
+}
+
 /// Evaluate jobs concurrently across all cores (single-threaded on wasm32 —
 /// same seeds, same order, identical results, just serial). Returns summaries
 /// index-aligned with `jobs`; entries are `None` only when a cancel
@@ -108,7 +133,6 @@ pub fn evaluate_batch(
     // the mid-round best-so-far itself, and the status endpoint polls `state`.
     // The browser can do neither — cancel there is a worker kill.
     _on_board: Option<&RoundBoardFn<'_>>,
-    _by_kills: bool,
 ) -> Vec<Option<Summary>> {
     evaluate_batch_native(cands, jobs, scenario, runs, seed, state, worker_threads())
 }
@@ -129,7 +153,7 @@ fn evaluate_batch_native(
             if state.is_some_and(|st| st.cancel.load(Ordering::Relaxed)) {
                 break;
             }
-            *slot = Some(evaluate(&cands[ci], ai, scenario, runs, job_seed(seed, ci, ai)));
+            *slot = Some(evaluate(&cands[ci], ai, scenario, runs, candidate_seed(seed, &cands[ci], ai)));
             if let Some(st) = state {
                 st.sims_done.fetch_add(runs as u64, Ordering::Relaxed);
             }
@@ -163,19 +187,12 @@ pub fn evaluate_batch(
     seed: u64,
     state: Option<&FunnelState>,
     on_board: Option<&RoundBoardFn<'_>>,
-    by_kills: bool,
 ) -> Vec<Option<Summary>> {
     let mut results: Vec<Option<Summary>> = vec![None; jobs.len()];
     // The round's leaders so far, best-first. Ranked the way THIS round ranks,
     // so the snapshot a cancel shows agrees with the cut the round would make.
     let mut best: Vec<(Job, Summary)> = Vec::new();
-    let score = |s: &Summary| {
-        if by_kills {
-            s.mean_kill_progress
-        } else {
-            s.mean_effective_damage
-        }
-    };
+    let score = |s: &Summary| scenario.measured(s).0;
     for (k, &(ci, ai)) in jobs.iter().enumerate() {
         if state.is_some_and(|st| st.cancel.load(Ordering::Relaxed)) {
             break;
@@ -185,7 +202,7 @@ pub fn evaluate_batch(
             ai,
             scenario,
             runs,
-            job_seed(seed, ci, ai),
+            candidate_seed(seed, &cands[ci], ai),
         );
         results[k] = Some(s);
         if let Some(st) = state {
@@ -230,11 +247,25 @@ mod tests {
         let arena = Arena::training(2.0);
         let params = FightParams::from_panel(&candidate.panel, &arena, &wfsim_engine::data::arcanes::ArcaneFx::none());
         let scenario = Scenario {
+            metric: wfsim_engine::rules::metrics::get(wfsim_engine::rules::metrics::DEFAULT).unwrap(),
             params: std::sync::Arc::new(move |_, _| Some(params.clone())),
             arena,
             policy: StackPolicy::Emergent,
         };
         (candidate, scenario)
+    }
+
+    #[test]
+    fn candidate_scores_and_uncertainty_follow_the_simulator_field() {
+        let (_, mut scenario) = fixture();
+        let stats = RankingStats { mean_kill_progress: 2.0, mean_effective_damage: 200.0,
+            std_kill_progress: 0.5, std_effective_damage: 20.0, work: 0 };
+        for metric in wfsim_engine::rules::metrics::ALL {
+            scenario.metric = metric;
+            let ((primary, _), spread) = scenario.objective(stats);
+            let fields = std::collections::BTreeMap::from([("score", (2.0, 0.5)), ("dps", (100.0, 10.0))]);
+            assert_eq!((primary, spread), fields[metric.field]);
+        }
     }
 
     #[test]
@@ -278,7 +309,7 @@ mod tests {
         assert_eq!(state.sims_done.load(Ordering::Relaxed), u64::from(runs) * jobs.len() as u64);
         assert_eq!(inline.len(), jobs.len());
         for ((a, b), (ci, ai)) in inline.into_iter().zip(parallel).zip(jobs) {
-            let expected = evaluate(&cands[ci], ai, &scenario, runs, job_seed(seed, ci, ai));
+            let expected = evaluate(&cands[ci], ai, &scenario, runs, candidate_seed(seed, &cands[ci], ai));
             for got in [a.unwrap(), b.unwrap()] {
                 assert_eq!(got.runs, expected.runs);
                 assert_eq!(got.work, expected.work);

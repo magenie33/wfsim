@@ -24,17 +24,18 @@ use crate::{evaluate_batch, Candidate, Job, Scenario};
 /// One job's objective, with the uncertainty that comes with a mean.
 #[derive(Debug, Clone, Copy)]
 pub struct Estimate {
-    /// Mean kill progress — the objective the funnel ranks by.
+    /// Mean of the scenario objective.
     pub mean: f64,
     /// Standard error of that mean: σ of the per-run statistic over √runs.
     pub se: f64,
 }
 
 impl Estimate {
-    fn of(s: &Summary, runs: u32) -> Self {
+    fn of(scenario: &Scenario, s: &Summary, runs: u32) -> Self {
+        let ((mean, _), spread) = scenario.measured(s);
         Estimate {
-            mean: s.mean_kill_progress,
-            se: s.std_kill_progress / f64::from(runs.max(1)).sqrt(),
+            mean,
+            se: spread / f64::from(runs.max(1)).sqrt(),
         }
     }
     /// Are two estimates separable at `sigmas`? The difference of two means has
@@ -68,10 +69,10 @@ impl Truth {
         runs: u32,
         seed: u64,
     ) -> Truth {
-        let sums = evaluate_batch(cands, jobs, scenario, runs, seed, None, None, true);
+        let sums = evaluate_batch(cands, jobs, scenario, runs, seed, None, None);
         let est: Vec<Estimate> = sums
             .iter()
-            .map(|s| Estimate::of(s.as_ref().expect("flat evaluation is never cancelled"), runs))
+            .map(|s| Estimate::of(scenario, s.as_ref().expect("flat evaluation is never cancelled"), runs))
             .collect();
         let mut order: Vec<usize> = (0..est.len()).collect();
         // Ties break on index so the order is a strict function of the input.

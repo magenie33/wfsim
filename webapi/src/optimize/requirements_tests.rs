@@ -153,11 +153,18 @@ fn adversary_weapon_elements_keep_their_start_pin() {
         v["limits"] = json!({});
         v["valence"] = json!({"heat":"search","cold":"search"});
         v["valence_element"] = json!("cold");
-        v["valence_bonus"] = json!(0.6);
+        v["valence_bonus"] = json!(0.575);
+        v["metric"] = json!("dps");
         v["starts"] = json!([{"slots":[],"valence_element":"heat","fixed":[{"kind":"valence","idx":0}]}]);
         let out=run(&v);
         assert!(!out["results"].as_array().unwrap().is_empty(), "{out}");
-        for row in out["results"].as_array().unwrap() { assert_eq!(row["valence"], "heat", "{weapon}: {row}"); }
+        for row in out["results"].as_array().unwrap() {
+            assert_eq!(row["valence"], "heat", "{weapon}: {row}");
+            assert_eq!(row["replay"]["valence_bonus"], 0.575);
+            let sim = crate::simulate_json(&row["replay"]);
+            assert_eq!(row["rank_pair"][0], sim["dps"]);
+            assert_eq!(row["dps_se"], sim["dps_se"]);
+        }
     }
 }
 

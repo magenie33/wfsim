@@ -5,7 +5,7 @@
 // this build's number while both are unchanged — the share card states the
 // two side by side, so it has to know when the stored one stopped matching.
 function simKey() {
-  return JSON.stringify(canon({ ...buildPayload(), ...theFight() }));
+  return JSON.stringify(canon(currentSimulationRequest()));
 }
 
 function saveSimResult(r, build, context) {
@@ -38,7 +38,7 @@ async function resultForShare() {
   // A share card that takes a minute to appear is a share card nobody waits
   // for.
   const build = snapshotState();
-  const context = resultContext(), request = taskClone({ ...buildPayload(), ...theFight() });
+  const context = resultContext(), request = taskClone(currentSimulationRequest());
   const r = await simulateFleet(request);
   if (!r || r.ok === false) return null;
   const saved = saveSimResult(r, build, { ...context, request });
@@ -87,7 +87,7 @@ function resultRequest(r, overrides) {
     throw new Error(tr("The engine changed. Run this calculation again from its page."));
   }
   if (context?.request && (!context.id || context.engine === ENGINE_ID)) return { ...taskClone(context.request), ...overrides };
-  if (context && !context.id && context.key === simKey()) return { ...buildPayload(), ...theFight(overrides) };
+  if (context && !context.id && context.key === simKey()) return currentSimulationRequest(overrides);
   throw new Error(tr("Run Sim") + " · " + tr("Calculation records are unavailable. Try again."));
 }
 

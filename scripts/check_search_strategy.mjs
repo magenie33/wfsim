@@ -42,11 +42,13 @@ runInContext(`
   const startsPayload = () => opt.starts.map(start => headlessStartPayload(META, start));
   const rivenPayload = () => [], everyRank = () => ({ mods: [], arcanes: [] });
   const mode = "base", valence = { element: "", bonus: 0 }, assembly = null;
+  const buildPayload = () => ({ weapon: $("weapon").value, mode, mods: [], rivens: rivenPayload(), valence_element: valence.element, valence_bonus: valence.bonus });
   const evoSel = { 1: "second" };
   const slots = [], STANCE = 9, slotModId = () => null;
   let activeScenario = null;
   const scenarioNamed = id => id ? { builtin: id } : null, benchList = () => META.benchmarks, simRuns = () => 73;
   const theFight = (overrides = {}) => ({ duration: 10, runs: simRuns(), ...overrides }), startPayload = start => headlessStartPayload(META, start);
+  const currentSimulationRequest = over => ({ ...theFight(over), ...buildPayload() });
   let updates = 0;
   updateOptEstimate = () => { updates++; };
   const document = { activeElement: null };
@@ -224,6 +226,16 @@ runInContext(`
       failed_branches: [{ start: 1, branch: "toxin", why: "no legal build" }] }
   ];
 `, scope);
+const opposed = read(`woptMerge([1, 2].map(kills => {
+  const dps = 1000 / kills, row = { mods: [String(kills)], kill_progress: kills, dps, rank_pair: [dps, kills] };
+  return { results: [row], start_results: [{start: 0, result: row}] };
+}))`);
+assert.equal(opposed.results[0].dps, 1000);
+assert.equal(opposed.start_results[0].result.dps, 1000);
+assert.equal(read(`woptMerge([{results: [
+  {mods: ["a", "b"], candidate_id: "slot-one", rank_pair: [1, 0]},
+  {mods: ["b", "a"], candidate_id: "slot-two", rank_pair: [2, 0]}
+]}]).results.length`), 2, "distinct engine candidates survive a shard merge");
 const merged = read(`woptMerge(parts)`);
 assert.equal(merged.starts, 2);
 assert.equal(merged.branches, 5);

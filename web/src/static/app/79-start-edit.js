@@ -60,6 +60,13 @@ function nameableOptimizeBody(body) {
 /// removing the last start leaves a blank one.
 const blankStart = () => ({ build: stateFromBuild({ mods: [] }, $("weapon").value), fixed: [] });
 
+// A start varies the element. The weapon being optimized supplies its roll for every candidate.
+function searchStartBuild(build, weapon) {
+  if (!valenceSpec(weapon)) return build;
+  const element = defaultValence(weapon, build.valence).element;
+  return { ...build, valence: { element, bonus: valence.bonus } };
+}
+
 function addStart(build) {
   opt.starts.push({ build, fixed: [] });
   renderOptStarts(); updateOptEstimate();
@@ -79,7 +86,7 @@ function renderOptStarts() {
         <div class="opt-start-h"><b>${escHtml(tr("Start"))} ${i + 1}</b><span style="flex-grow:1"></span>
         <button type="button" class="ghost-btn small" data-edit="${i}">${escHtml(tr("edit in the builder"))}</button>
         <button type="button" class="ghost-btn small" data-del="${i}" aria-label="${escHtml(tr("remove this start"))}">✕</button></div>
-        ${cardOfState(s.build, w, new Set(s.fixed))}${pinSummary(s)}${startConflictHtml(s)}
+        ${cardOfState(searchStartBuild(s.build, w.id), w, new Set(s.fixed))}${pinSummary(s)}${startConflictHtml(s)}
         <button type="button" class="ghost-btn small" data-final="${i}">${escHtml(tr("use these pins as final requirements"))}</button></div>`).join("")
     + `<div class="opt-start-add">`
     + `<button type="button" class="ghost-btn small" id="opt-start-add">${escHtml(tr("+ add the current build as a start"))}</button>`
@@ -124,9 +131,10 @@ function editStart(i) {
   flushPresetSaves();
   const w = $("weapon").value;
   startEdit = { idx: i, weapon: w, saved: snapshotState(), savedPreset: activePreset, fixed: new Set(s.fixed || []) };
+  const build = searchStartBuild(s.build, w);
   history.pushState({}, "", weaponPath(w) + "/builder");
   route();
-  whileApplying(() => restoreState(s.build, w));
+  whileApplying(() => restoreState(build, w));
   renderStartEditBanner();
   decorateStartPins();
 }

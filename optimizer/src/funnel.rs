@@ -61,6 +61,7 @@ pub struct RoundNote {
     pub jobs: usize,
     pub runs: u32,
     pub by_kills: bool,
+    pub metric: &'static str,
     pub kept: usize,
     /// Best score under the round's own metric (kill progress on kill
     /// rounds, mean effective damage on screen rounds).
@@ -70,7 +71,7 @@ pub struct RoundNote {
 
 /// Self-scaling successive-halving schedule with the historical defaults
 /// (final = 1024 runs × 24 finalists). See [`schedule_to`].
-pub fn schedule(n_jobs: usize) -> Vec<(u32, usize, bool)> {
+pub fn schedule(n_jobs: usize) -> Vec<(u32, usize)> {
     schedule_to(n_jobs, 1024, 24)
 }
 
@@ -89,12 +90,10 @@ pub fn schedule(n_jobs: usize) -> Vec<(u32, usize, bool)> {
 ///   (each round costs about half the previous; ρ ≤ 8 keeps growth ≤ ×4),
 ///   capped at `final_runs / 4` so the final stays a real step up.
 ///
-/// EVERY round ranks by kill score (mean kill progress — just as
-/// continuous as the old effective-damage screen, and it IS the
-/// objective). The plan is an upper bound, not a promise of work:
+/// Every round ranks by the scenario metric. The schedule bounds the work:
 /// [`run_funnel`] adapts it both ways at runtime (3σ racing cuts deeper,
 /// tie amnesty keeps up to 2×, empty rounds are skipped).
-pub fn schedule_to(n_jobs: usize, final_runs: u32, finalists: usize) -> Vec<(u32, usize, bool)> {
+pub fn schedule_to(n_jobs: usize, final_runs: u32, finalists: usize) -> Vec<(u32, usize)> {
     let finalists = finalists.max(1);
     let final_runs = final_runs.max(1);
     let mut rounds = Vec::new();
@@ -112,21 +111,21 @@ pub fn schedule_to(n_jobs: usize, final_runs: u32, finalists: usize) -> Vec<(u32
             } else {
                 ((field / rho).round() as usize).max(finalists)
             };
-            rounds.push(((runs_f.round() as u32).clamp(1, cap), keep, true));
+            rounds.push(((runs_f.round() as u32).clamp(1, cap), keep));
             field = keep as f64;
             runs_f *= growth;
         }
     }
-    rounds.push((final_runs, finalists, true));
+    rounds.push((final_runs, finalists));
     rounds
 }
 
 /// HOW MANY OF A RANKED FIELD SURVIVE A CUT AFTER `planned`: every one below
-/// the line whose kill progress still TIES the line's, within ±3·SE — SE from
-/// the field's POOLED per-run σ of kill progress at `runs` (at 1 run no σ
+/// the line whose objective still TIES the line's, within ±3·SE — SE from
+/// the field's POOLED per-run σ of the objective at `runs` (at 1 run no σ
 /// exists anywhere, so a 5% relative gap stands in) — capped at twice the plan.
 /// Rank order AT the line is noise, so a hard cut would gamble contenders away.
-/// `field` is `(mean_kill_progress, std_kill_progress)`, best first.
+/// `field` is `(objective mean, objective standard deviation)`, best first.
 pub fn tied_at_the_line(field: &[(f64, f64)], planned: usize, runs: u32) -> usize {
     let planned = planned.min(field.len());
     if planned == 0 || field.len() == planned {
@@ -248,7 +247,7 @@ pub type RoundBoardFn<'a> = dyn Fn(&[(Job, Summary)]) + 'a;
 /// 20 finalists the UI shows, so the board never runs short of rows.
 pub const BOARD_TOP: usize = 64;
 
-/// Drive the multi-round funnel: for each `(runs, keep, by_kills)` round,
+/// Drive the multi-round funnel: for each `(runs, keep)` round,
 /// evaluate the surviving jobs, sort (kill-progress on kill rounds, effective
 /// damage on screen rounds), and cull to `keep`. Returns the final sorted,
 /// truncated leaderboard — `[0]` is the winner, `[..10]` the top-10. `verbose`
@@ -273,7 +272,7 @@ pub fn run_funnel(
     cands: &[Candidate],
     scenario: &Scenario,
     mut alive: Vec<Job>,
-    rounds: &[(u32, usize, bool)],
+    rounds: &[(u32, usize)],
     seed_base: u64,
     verbose: bool,
     state: Option<&FunnelState>,
@@ -292,15 +291,15 @@ pub fn run_funnel(
         // some fraction it can never reach.
         let mut field = alive.len() as u64;
         let mut sims = 0u64;
-        for &(runs, keep, _) in rounds.iter().skip(start_round) {
+        for &(runs, keep) in rounds.iter().skip(start_round) {
             sims += field * runs as u64;
             field = field.min(keep as u64);
         }
         st.sims_planned.store(sims, Ordering::Relaxed);
     }
     let mut last: Vec<(Job, Summary)> = Vec::new();
-    let floor = rounds.last().map_or(1, |&(_, f, _)| f);
-    for (round, &(runs, keep, by_kills)) in rounds.iter().enumerate() {
+    let floor = rounds.last().map_or(1, |&(_, f)| f);
+    for (round, &(runs, keep)) in rounds.iter().enumerate() {
         // Already done in a previous session: `alive` came in as this round's
         // output, so replaying it would only cost time and change nothing.
         if round < start_round {
@@ -308,6 +307,12 @@ pub fn run_funnel(
         }
         // Racing/amnesty may reach the finalists count early — remaining
         // intermediate rounds have nothing left to cut; jump to the final.
+        let moments = |s: &Summary| scenario.measured(s);
+        let compare = |a: &(Job, Summary), b: &(Job, Summary)| {
+            let (ka, _) = moments(&a.1);
+            let (kb, _) = moments(&b.1);
+            kb.0.total_cmp(&ka.0).then(kb.1.total_cmp(&ka.1))
+        };
         if round + 1 < rounds.len() && alive.len() <= floor {
             continue;
         }
@@ -329,7 +334,6 @@ pub fn run_funnel(
             seed_base + round as u64,
             state,
             on_round_board,
-            by_kills,
         );
         if state.is_some_and(|st| st.cancel.load(Ordering::Relaxed)) {
             // Cancelled mid-round. The previous COMPLETED round's leaderboard
@@ -343,7 +347,7 @@ pub fn run_funnel(
                     .zip(summaries)
                     .filter_map(|(j, s)| s.map(|s| (j, s)))
                     .collect();
-                partial.sort_by(|a, b| b.1.mean_kill_progress.total_cmp(&a.1.mean_kill_progress));
+                partial.sort_by(compare);
                 partial.truncate(keep);
                 last = partial;
             }
@@ -355,21 +359,7 @@ pub fn run_funnel(
             .zip(summaries)
             .map(|(j, s)| (j, s.expect("uncancelled batch evaluates every job")))
             .collect();
-        // Kill rounds rank by kill PROGRESS (kills + depleted fraction of the
-        // final target's pool); screen rounds by mean effective damage.
-        scored.sort_by(|a, b| {
-            let ka = if by_kills {
-                a.1.mean_kill_progress
-            } else {
-                a.1.mean_effective_damage
-            };
-            let kb = if by_kills {
-                b.1.mean_kill_progress
-            } else {
-                b.1.mean_effective_damage
-            };
-            kb.total_cmp(&ka)
-        });
+        scored.sort_by(compare);
         // SOFT cut line: the planned 1/8 keep stays as the BUDGET SKELETON, and
         // what ties the line gets amnesty (`tied_at_the_line`). The final round
         // never extends (its field is the contract), but the round FEEDING it
@@ -377,7 +367,7 @@ pub fn run_funnel(
         let planned = keep.min(scored.len());
         let keep_n = if round + 1 < rounds.len() {
             let field: Vec<(f64, f64)> =
-                scored.iter().map(|(_, s)| (s.mean_kill_progress, s.std_kill_progress)).collect();
+                scored.iter().map(|(_, s)| { let ((mean, _), sd) = moments(s); (mean, sd) }).collect();
             tied_at_the_line(&field, planned, runs)
         } else {
             planned
@@ -390,46 +380,28 @@ pub fn run_funnel(
         // (4× more expensive) round. Needs runs ≥ 4 for a usable per-job σ;
         // the final round's field is untouchable.
         if round + 1 < rounds.len() && runs >= 4 && scored.len() > floor {
-            // …and the same statistic here, for the same reason: the bound is
-            // compared against `mean_kill_progress` on both sides of it.
-            let se3 = |s: &Summary| 3.0 * s.std_kill_progress / f64::from(runs).sqrt();
-            let cut = {
-                let b = &scored[floor - 1].1;
-                b.mean_kill_progress - se3(b)
-            };
+            let se3 = |s: &Summary| 3.0 * moments(s).1 / f64::from(runs).sqrt();
+            let boundary = &scored[floor - 1].1;
+            let cut = moments(boundary).0.0 - se3(boundary);
             let mut i = 0usize;
             scored.retain(|(_, s)| {
-                let keep_it = i < floor || s.mean_kill_progress + se3(s) >= cut;
+                let keep_it = i < floor || moments(s).0.0 + se3(s) >= cut;
                 i += 1;
                 keep_it
             });
         }
+        let best = moments(&scored[0].1).0.0;
+        let by_kills = scenario.metric.run == wfsim_engine::rules::metrics::RunStat::KillProgress;
         if verbose {
-            println!(
-                "[round {}] {} jobs x {} runs ({}) -> keep {} in {:.1}s; best {}",
-                round + 1,
-                started,
-                runs,
-                if by_kills { "kills" } else { "eff dmg" },
-                scored.len(),
-                t.multishot() as f64 / 1000.0,
-                if by_kills {
-                    format!("{:.2} kill score", scored[0].1.mean_kill_progress)
-                } else {
-                    format!("{:.3e} eff", scored[0].1.mean_effective_damage)
-                }
-            );
+            println!("[round {}] {started} jobs x {runs} runs -> keep {} in {:.1}s; best {best}",
+                round + 1, scored.len(), t.multishot() as f64 / 1000.0);
         }
         if let Some(st) = state {
-            let best = if by_kills {
-                scored[0].1.mean_kill_progress
-            } else {
-                scored[0].1.mean_effective_damage
-            };
             st.notes.lock().unwrap().push(RoundNote {
                 round: round + 1,
                 jobs: started,
                 runs,
+                metric: scenario.metric.id,
                 by_kills,
                 kept: scored.len(),
                 best,
@@ -449,7 +421,7 @@ pub fn run_funnel(
             // done/planned stays a true percentage.
             let mut field = alive.len() as u64;
             let mut sims = st.sims_done.load(Ordering::Relaxed);
-            for (idx2, &(r2, k2, _)) in rounds.iter().enumerate().skip(round + 1) {
+            for (idx2, &(r2, k2)) in rounds.iter().enumerate().skip(round + 1) {
                 if idx2 + 1 == rounds.len() || field > floor as u64 {
                     sims += field * u64::from(r2);
                 }
@@ -568,21 +540,17 @@ mod tests {
         assert_eq!(s[0].0, 1, "the screen starts at 1 run");
         assert!(s.windows(2).all(|w| w[1].0 >= w[0].0 && w[1].1 <= w[0].1));
         assert!(
-            s.iter().all(|&(_, _, by_kills)| by_kills),
-            "kill score everywhere"
-        );
-        assert!(
-            s[..n - 1].iter().all(|&(r, _, _)| r <= 256),
+            s[..n - 1].iter().all(|&(r, _)| r <= 256),
             "intermediates ≤ final/4"
         );
-        assert_eq!(s.last(), Some(&(1024, 24, true)));
+        assert_eq!(s.last(), Some(&(1024, 24)));
         // The round BEFORE the final already reaches the finalists count —
         // the final evaluates exactly that field (the contract).
         assert_eq!(s[n - 2].1, 24);
         // Cull ratios are even: every intermediate cut is ≤ ×8 and the
         // ratios stay within rounding of each other.
         let mut field = 1_950_192usize;
-        for &(_, keep, _) in &s[..n - 1] {
+        for &(_, keep) in &s[..n - 1] {
             let r = field as f64 / keep as f64;
             assert!(r <= 8.01, "cull ratio {r}");
             field = keep;
@@ -590,7 +558,7 @@ mod tests {
         // Total sims stays well below flat evaluation (halving budget ≈ 2N).
         let mut field = 1_950_192usize;
         let mut sims = 0usize;
-        for &(runs, keep, _) in &s {
+        for &(runs, keep) in &s {
             sims += field * runs as usize;
             field = field.min(keep);
         }
@@ -599,16 +567,16 @@ mod tests {
         // straight into the floor).
         let small = schedule(500);
         assert_eq!(small.len(), 3, "two intermediates + final");
-        assert_eq!(small.first(), Some(&(1, 110, true)));
+        assert_eq!(small.first(), Some(&(1, 110)));
         assert_eq!(small[1].1, 24);
-        assert_eq!(small.last(), Some(&(1024, 24, true)));
+        assert_eq!(small.last(), Some(&(1024, 24)));
 
         // The user's contract verbatim: final = 10_000 runs × 20 finalists.
         let big = schedule_to(437_000, 10_000, 20);
-        assert_eq!(big.last(), Some(&(10_000, 20, true)));
+        assert_eq!(big.last(), Some(&(10_000, 20)));
         assert_eq!(big[big.len() - 2].1, 20);
-        assert!(big[..big.len() - 1].iter().all(|&(r, _, _)| r <= 2500));
+        assert!(big[..big.len() - 1].iter().all(|&(r, _)| r <= 2500));
         // Tiny fields skip straight to the final.
-        assert_eq!(schedule_to(15, 10_000, 20), vec![(10_000, 20, true)]);
+        assert_eq!(schedule_to(15, 10_000, 20), vec![(10_000, 20)]);
     }
 }

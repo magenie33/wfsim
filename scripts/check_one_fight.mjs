@@ -18,6 +18,7 @@
 // `seed`, `run_series` and `replay`.
 //
 //   node scripts/check_one_fight.mjs
+import { isDeepStrictEqual } from "node:util";
 import { openApp } from "./cdp.mjs";
 
 const app = await openApp({ boot: 12000 });
@@ -37,6 +38,8 @@ const r = await evaluate(`(async () => {
   await sleep(1500);
   out.editable = typeof officialScenarioActive === 'function' && !officialScenarioActive();
   sim.level = 137;
+  sim.eximus = false;
+  sim.shards = [{shard: 'crimson_archon_shard', effect: 'melee_critical_damage'}];
   sim.duration = 6;
   for (let i = 0; i < 3; i++) arenaAddFoe(sim);
   sim.aim_at = [sim.target_at[0] + 1.5, sim.target_at[1]];
@@ -137,12 +140,12 @@ check("...with a formation, an aim point, an ability and a buff on it",
 
 // A CALLER OWNS FOUR THINGS. Everything else in the fight is the fight's.
 const OWNED = new Set(["runs", "seed", "run_series", "replay"]);
-const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const eq = isDeepStrictEqual;
 
 const sameFight = (label, body) => {
   if (!body) { check(label, false, "nothing was sent"); return; }
   const bad = Object.keys(r.want)
-    .filter((k) => !OWNED.has(k))
+    .filter((k) => !k.startsWith("__") && !OWNED.has(k))
     .filter((k) => !eq(body[k], r.want[k]))
     .map((k) => `${k}: sent ${JSON.stringify(body[k])}, fight has ${JSON.stringify(r.want[k])}`);
   check(label, bad.length === 0, bad.slice(0, 4).join(" | "));
