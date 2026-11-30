@@ -2672,8 +2672,9 @@ first login sends nothing until explicitly enabled; object-key order and save
 timestamps do not change content; identical retries make no copies; genuine
 conflict copies stay local; malformed rows cannot overwrite saved state; replies
 from an account left or a round paused are ignored; tabs serialize through Web
-Locks and overlap pages cannot regress a version. Each case fails on the
-unprotected client.
+Locks and overlap pages cannot regress a version. A rename and a weapon edit
+merge in either direction. A local edit during a pull keeps its original
+base version, and an offline edit survives a remote deletion as a local copy.
 
 ## `check_desktop_idle_restart`
 

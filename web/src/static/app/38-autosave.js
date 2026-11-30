@@ -1,13 +1,5 @@
 // ---- Auto-save ---------------
-// A preset MIRRORS the editor: every edit debounces straight into the
-// active preset's stored state, so there is no save button and no
-// unsaved-changes dot. Branch before experimenting with "+ new" (empty)
-// or the ⧉ duplicate — the preset you leave behind keeps its content.
-//
-// `presetApplying` guards the other direction: loading a preset (or a
-// weapon switch) re-renders everything, and those renders must NOT be
-// mistaken for user edits and written back — a cross-weapon apply drops
-// unknown ids, which auto-save would otherwise make permanent.
+// Edits persist in the current document. Applying a document only updates its editor.
 let presetApplying = 0;
 function whileApplying(fn) {
   presetApplying++;
@@ -15,19 +7,10 @@ function whileApplying(fn) {
     fn();
   } finally {
     presetApplying--;
-    // Renders during the apply queue their own debounced saves — drop
-    // them, or the applied (possibly pruned) state writes itself back.
-    dropSave("builds");
-    dropSave("search");
   }
 }
 
-let presetSaveTimer = null;
-/// THE SAVES WAITING ON A DEBOUNCE, by collection. A switch of document first
-/// runs them (`flushPresetSaves`): `whileApplying` clears the timers so an
-/// apply cannot write itself back, and before this a switch inside the
-/// debounce dropped the reader's last edit — or, on duplicate, wrote it into
-/// the copy instead. A save deliberately dropped leaves the table too.
+// Deferred editor refreshes may be flushed when switching documents. Document writes are synchronous.
 const pendingSaves = new Map();
 function deferSave(key, fn, ms) {
   dropSave(key);
@@ -84,53 +67,57 @@ const sameState = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b)
 /// told about this variable.
 let pristineBuild = null;
 const notePristineBuild = () => { pristineBuild = JSON.stringify(canon(snapshotState())); };
-const buildIsUntouched = () =>
-  pristineBuild !== null && JSON.stringify(canon(snapshotState())) === pristineBuild;
+// The last realized editor state distinguishes an edit from a panel refresh.
+let buildEditorState = null;
+function observeBuildState(state = snapshotState()) {
+  const entry = loadPresetList(BUILDS).find(p => p.id === activePreset);
+  buildEditorState = { id: activePreset, weapon: presetWeapon(), value: JSON.stringify(canon(state)),
+    stored: entry ? JSON.stringify(canon(entry.state)) : null, name: entry?.name };
+}
 
 function markPresetDirty() {
   refreshResultStatus();
-  // A START OPEN IN THE BUILDER is not the player's build: its edits go back
-  // into the start when it is closed, and must never reach a preset.
-  if (presetApplying || startEdit) return;
-  presetSaveTimer = deferSave("builds", () => {
-    if (presetApplying || startEdit) return;
-    // An official build is not written — same rule as the official scenario,
-    // and enforced in the same place. Auto-save is what would otherwise make
-    // read-only a suggestion.
-    if (officialBuildActive()) return;
-    const ps = loadPresetList(BUILDS);
-    // A PRESET IS BORN ON THE FIRST EDIT. Nothing is
-    // auto-created when a weapon is opened, so this is where "a build you own"
-    // begins to exist — the moment you change something.
-    //
-    // THE TRIGGER IS THE EXISTING DIRTY MARK AND NOT A LIST OF WHAT COUNTS.
-    // Every control that edits a build already calls `markPresetDirty`, so an
-    // axis added tomorrow creates a preset on the day it is added, by nobody.
-    // A hand-kept list of "meaningful" edits would have to be maintained, and
-    // this repo has the receipts for what happens to those — `BUILD_AXES`
-    // exists because four separate hand lists each went stale once. The cost is
-    // that a stray click creates a build, and that build is one row you can see
-    // and delete; a missed edit is one you cannot see at all.
-    if (!activePreset) {
-      // Reaching here is not evidence of an edit — see `pristineBuild`.
-      if (buildIsUntouched()) return;
-      const e = presetEntry(newPresetName(ps, BUILDS), snapshotState());
-      ps.push(e);
-      storePresetList(BUILDS, ps);
-      activePreset = e.id;
-      localStorage.setItem(presetActiveKey(BUILDS), e.id);
-      renderPresetBar();
-      return;
-    }
-    const at = ps.findIndex((p) => presetId(p) === activePreset);
-    if (at < 0) return;
-    if (deleteIfBlank(buildBarCfg(), ps[at].state)) return;
-    ps[at] = { ...ps[at], savedAt: Date.now(), state: keepAbsent(BUILDS, activePreset, snapshotState()) };
-    storePresetList(BUILDS, ps);
-  }, 400);
+  if (presetApplying || startEdit || !weaponEditorReady || officialBuildActive() || buildPreviewActive()) return;
+  const weapon = presetWeapon(), id = activePreset;
+  const snapshot = snapshotState(), value = JSON.stringify(canon(snapshot));
+  if (buildEditorState?.weapon === weapon && buildEditorState.id === id && buildEditorState.value === value) return;
+  const ps = loadPresetList(BUILDS, weapon);
+  let at = ps.findIndex(p => presetId(p) === id);
+  const base = buildEditorState?.id === id && buildEditorState.weapon === weapon ? buildEditorState : null;
+  const conflict = !!(id && base?.stored && (!ps[at] || JSON.stringify(canon(ps[at].state)) !== base.stored));
+  if (id && at < 0 && !conflict) return;
+  if (!id && (!pristineBuild || value === pristineBuild)) return;
+  const state = keepAbsent(BUILDS, id, snapshot);
+  if (at >= 0 && sameState(ps[at].state, state)) { observeBuildState(snapshot); return; }
+  if (conflict) at = -1;
+  if (at >= 0 && deleteIfBlank(buildBarCfg(), ps[at].state, state)) { if (!buildSaveFailed) observeBuildState(snapshot); return; }
+  const entry = at >= 0 ? { ...ps[at], savedAt: Date.now(), state } : presetEntry(newPresetName(ps, BUILDS), state);
+  if (conflict) {
+    entry.name = tr("{name} (conflict)").replace("{name}", base.name || "");
+    entry.cloud_sync = false;
+  }
+  if (at >= 0) ps[at] = entry; else ps.push(entry);
+  if (!storePresetList(BUILDS, ps, weapon)) return;
+  if (entry.id !== id) buildBarCfg().setActive(entry.id);
+  observeBuildState(snapshot);
+  if (entry.id !== id) renderPresetBar(); else renderBuildSaveStatus();
 }
 
-let scenarioSaveTimer = null;
+// A collection supplies its document rules; the edit commits against that identity immediately.
+function savePresetEdit(cfg, state, create = true) {
+  const id = cfg.active(), ps = cfg.load();
+  const index = ps.findIndex(p => presetId(p) === id);
+  if (index < 0) {
+    if ((id && id !== DEFAULT_PRESET_ID) || !create || cfg.isBlank?.(state)) return;
+    const entry = presetEntry(newPresetName(ps, cfg.domain), state);
+    if (cfg.store([...ps, entry]) === false) return;
+    cfg.setActive(entry.id); cfg.rerender();
+    return;
+  }
+  if (sameState(ps[index].state, state) || deleteIfBlank(cfg, ps[index].state, state)) return;
+  ps[index] = { ...ps[index], state, savedAt: Date.now() };
+  cfg.store(ps);
+}
 let gainRefreshTimer = null;
 // The scenario's own auto-save. Same contract as the build's — the editor IS
 // the preset — but a different collection, because a build is tested against
@@ -167,29 +154,9 @@ function writeScenarioFields(patch) {
 function markScenarioDirty() {
   refreshResultStatus();
   if (presetApplying) return;
-  scenarioSaveTimer = deferSave("scenarios", () => {
-    if (!activeScenario || presetApplying) return;
-    // NO BIRTH-ON-EDIT HERE, deliberately. The fight always resolves to
-    // something — an official ruler when you own nothing — and a ruler is
-    // PINNED, so there is no edit to be the first one. A scenario of your own
-    // starts at "+ new", which is the only way to leave a ruler at all.
-    // THE OFFICIAL SCENARIO IS NOT WRITTEN. Auto-save is what would otherwise
-    // make "read-only" a lie: every edit debounces into the active preset, so
-    // a disabled control is a suggestion and this line is the rule. It is also
-    // why the official one is not in localStorage at all — there is nothing
-    // here to write into even if this check were removed.
-    if (officialScenarioActive()) return;
-    const ps = loadPresetList(SCENARIOS);
-    const at = ps.findIndex((p) => presetId(p) === activeScenario);
-    if (at < 0) return;
-    ps[at] = { ...ps[at], savedAt: Date.now(), state: keepAbsent(SCENARIOS, activeScenario, snapshotScenario()) };
-    storePresetList(SCENARIOS, ps);
-  }, 400);
-  // ...and the QUICK CALC, which measures under a scenario and therefore goes
-  // stale when one is edited. It waits for the same debounce because the scan
-  // resolves the SAVED preset over `sim` — refreshing before the write would
-  // re-measure the old fight. `ensureGains` re-checks the key, so an edit the
-  // chosen scenario does not use costs nothing.
+  if (activeScenario && !officialScenarioActive() && !(buildPreviewActive() && (simulationReport || optimizationReport)))
+    savePresetEdit(scenarioBarCfg(), keepAbsent(SCENARIOS, activeScenario, snapshotScenario()), false);
+  // Recalculate gains once the controls settle.
   clearTimeout(gainRefreshTimer);
   gainRefreshTimer = setTimeout(refreshGains, 450);
 }

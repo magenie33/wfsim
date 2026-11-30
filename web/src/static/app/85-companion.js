@@ -392,7 +392,6 @@ function compBarCfg() {
 const renderCompPresetBar = () => { if (comp) renderPresetBarIn($("preset-bar-companions"), compBarCfg()); };
 function compApply(st) {
   comp = compNormalize(st, comp.companion);
-  dropSave("companions");
   renderCompanion();
   scheduleEquipmentPublish("companion", companionLibraryPayload());
 }
@@ -400,26 +399,9 @@ function compApply(st) {
 /// A BUILD IS BORN ON THE FIRST EDIT, as a Warframe build is (`wfMarkDirty`), and
 /// one edited back to the blank is deleted.
 function compMarkDirty() {
-  if (presetApplying) return;
-  deferSave("companions", () => {
-    if (presetApplying || !comp) return;
-    const cfg = compBarCfg();
-    const ps = cfg.load();
-    const at = ps.findIndex((p) => presetId(p) === compActive);
-    if (at < 0) {
-      if (sameState(comp, compBlank(comp.companion))) return;
-      const e = presetEntry(newPresetName(ps, COMP_BUILDS), cfg.snapshot());
-      ps.push(e);
-      cfg.store(ps);
-      cfg.setActive(e.id);
-      renderCompPresetBar();
-      return;
-    }
-    if (sameState(ps[at].state, comp)) return;
-    if (deleteIfBlank(cfg, ps[at].state)) return;
-    ps[at] = { ...ps[at], savedAt: Date.now(), state: cfg.snapshot() };
-    cfg.store(ps);
-  }, 400);
+  if (presetApplying || !comp) return;
+  const cfg = compBarCfg();
+  savePresetEdit(cfg, cfg.snapshot());
 }
 
 function compChanged() {

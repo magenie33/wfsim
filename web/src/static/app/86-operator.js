@@ -70,30 +70,12 @@ function opBarCfg() {
 const renderOpPresetBar = () => renderPresetBarIn($("preset-bar-operators"), opBarCfg());
 function opApply(st) {
   op = opNormalize(st);
-  dropSave("operators");
   renderOperator();
 }
 function opMarkDirty() {
-  if (presetApplying) return;
-  deferSave("operators", () => {
-    if (presetApplying || !op) return;
-    const cfg = opBarCfg();
-    const ps = cfg.load();
-    const at = ps.findIndex((p) => presetId(p) === opActive);
-    if (at < 0) {
-      if (sameState(op, opBlank())) return;
-      const e = presetEntry(newPresetName(ps, OPS), cfg.snapshot());
-      ps.push(e);
-      cfg.store(ps);
-      cfg.setActive(e.id);
-      renderOpPresetBar();
-      return;
-    }
-    if (sameState(ps[at].state, op)) return;
-    if (deleteIfBlank(cfg, ps[at].state)) return;
-    ps[at] = { ...ps[at], savedAt: Date.now(), state: cfg.snapshot() };
-    cfg.store(ps);
-  }, 400);
+  if (presetApplying || !op) return;
+  const cfg = opBarCfg();
+  savePresetEdit(cfg, cfg.snapshot());
 }
 
 /// One node, for the Operator page and for the summary a Warframe page shows.

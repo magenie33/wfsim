@@ -290,6 +290,19 @@ async function shareUrl(claim, signer = null, build = null) {
 /// drawn over the build bar while that build is open, and only for the link
 /// that names it.
 let shareBy = null;
+let previewDestination = null;
+const buildPreviewActive = () => String(activePreset || "").startsWith("preview:");
+function openBuildPreview(state, weapon) {
+  buildWanted = null;
+  if (!buildPreviewActive()) {
+    const entry = loadPresetList(BUILDS, weapon).find(p => p.id === activePreset);
+    previewDestination = entry ? { weapon, id: entry.id, signature: syncSig(entry) } : null;
+  }
+  activePreset = "preview:" + presetNewId();
+  const preview = frozenTaskBuild(state, { weapon, rivens: rivenPayload(state, weapon) });
+  whileApplying(() => restoreState(preview, weapon));
+  renderPresetBar();
+}
 async function showShareBy(id, sig) {
   const by = await extHook("shareWho", id, sig);
   if (!by) return;
@@ -347,7 +360,7 @@ async function shareCode(build) {
 // Land a shared link: a NEW copy of every part, never a merge into what is
 // already there. A link is someone else's work — it may not overwrite yours,
 // and it may not need you to rebuild half of it by hand.
-async function importShare(code) {
+async function importShare(code, preview = false) {
   let data;
   try { data = await decodeShare(code); } catch (_) { data = null; }
   if (!data) { presetToast(tr("that share link could not be read")); return false; }
@@ -361,7 +374,11 @@ async function importShare(code) {
   //    own — so what the slots are rewritten with is the map from that key to
   //    the new id.
   const imported = {};
-  if ((data.rivens || []).length) {
+  if (preview) {
+    for (const x of data.rivens || []) {
+      imported[x.n] = (READONLY_RIVEN_PREFIX + encodeURIComponent(JSON.stringify([rivenScope(w.id), withDrafts(x.s), x.n]))).slice(RIVEN_PREFIX.length);
+    }
+  } else if ((data.rivens || []).length) {
     const ps = loadPresetList(RIVENS);
     data.rivens.forEach((x) => {
       const name = freeName(ps, (n) => x.n + (n > 1 ? " " + n : ""));
@@ -421,6 +438,12 @@ async function importShare(code) {
     // shared build lands in the hands this weapon has by default.
     wielder: null,
   });
+  if (preview) {
+    openBuildPreview(state, w.id);
+    track("share.open", w.id);
+    if (dropped.length) presetToast(tr("dropped") + " " + dropped.join(", "));
+    return true;
+  }
   const builds = loadPresetList(BUILDS);
   const entry = presetEntry(newPresetName(builds, BUILDS), null);
   activePreset = entry.id;

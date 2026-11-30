@@ -6,7 +6,7 @@ function frozenTaskBuild(state, request, aliases = {}) {
   const definitions = new Map((request.rivens || []).map((entry) => [RIVEN_PREFIX + (entry.id || entry.name), entry.spec]));
   for (const slot of captured.slots || []) {
     const spec = definitions.get(aliases[slot.mod] || slot.mod);
-    if (spec) slot.mod = READONLY_RIVEN_PREFIX + encodeURIComponent(JSON.stringify([rivenScope(weapon), headlessWithDrafts(META, spec)]));
+    if (spec && !isReadOnlyRivenId(slot.mod)) slot.mod = READONLY_RIVEN_PREFIX + encodeURIComponent(JSON.stringify([rivenScope(weapon), headlessWithDrafts(META, spec)]));
   }
   return captured;
 }
@@ -280,7 +280,7 @@ async function openOptimizationReport(id) {
     return;
   }
   optimizationReport = record;
-  if (record.origin.build) whileApplying(() => restoreState(record.origin.build, weapon));
+  if (record.origin.build) openBuildPreview(record.origin.build, weapon);
   if (record.origin.fight) { sim = taskClone(record.origin.fight); sim.__weapon = weapon; }
   if (record.origin.scenario) activeScenario = record.origin.scenario;
   if (record.origin.search) {

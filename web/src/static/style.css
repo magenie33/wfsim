@@ -219,6 +219,10 @@ body.on-wbench [data-module="builder"],body.on-build-library [data-module="build
 .on-wbench #forma-block{display:none}
 /* The builder's furniture that is not a `.block`: its preset bar and the quick
    calc travel with the blocks the other modules hide. */
+#build-version-history{color:var(--muted);font-size:12px;margin:4px 0 8px}
+#build-version-history summary{cursor:pointer;width:fit-content}
+#build-version-history :is(button,input,select){margin:4px 6px 2px 0;max-width:100%}
+body:is(.on-enemies,.on-rivens,.on-ranalyst,.on-build-library,.on-optimizer) :is(#build-save-status,#build-version-history){display:none}
 .on-optimizer #preset-bar-builder-builds{display:none}
 /* The RIVENS tab is its own bench: the builder's blocks step aside, the same
    way they do for the other two modules. */

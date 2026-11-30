@@ -197,13 +197,13 @@ function boardRivenRef(w, rv) {
 function readOnlyRiven(id, weapon = rivenContextWeapon || presetWeapon()) {
   if (!isReadOnlyRivenId(id)) return null;
   try {
-    const [scope, state] = JSON.parse(decodeURIComponent(id.slice(READONLY_RIVEN_PREFIX.length)));
+    const [scope, state, displayName] = JSON.parse(decodeURIComponent(id.slice(READONLY_RIVEN_PREFIX.length)));
     const line = (b) => b && typeof b.id === "string" && Number.isFinite(b.roll);
     if (scope !== rivenScope(weapon) || !state || !Array.isArray(state.bonuses)
         || !state.bonuses.every(line) || (state.malus !== null && !line(state.malus))
         || !Number.isInteger(state.rank) || state.rank < 0 || state.rank > (META.riven_rules?.max_rank ?? 8)
         || !["madurai", "vazarin", "naramon"].includes(state.polarity)) return null;
-    return { id: id.slice(RIVEN_PREFIX.length), name: boardRivenName({
+    return { id: id.slice(RIVEN_PREFIX.length), name: (typeof displayName === "string" && displayName) || boardRivenName({
       bonuses: state.bonuses.map((b) => b.id), malus: state.malus && state.malus.id,
       rolls: state.bonuses.map((b) => b.roll).concat(state.malus ? [state.malus.roll] : []),
     }), state, readonly: true };

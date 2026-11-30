@@ -146,6 +146,13 @@ check("...and its build still is", sent.legacyDec.mods >= 5, `${sent.legacyDec.m
 await evaluate(`(() => { localStorage.clear(); location.href = ${JSON.stringify("__URL__").replace("__URL__", sent.url)}; })()`);
 await sleep(12000);
 await readyPanel();
+const preview = await evaluate(`(() => {
+  const empty = !loadPresetList(BUILDS).length && !loadPresetList(RIVENS).length;
+  const shown = buildPreviewActive() && isReadOnlyRivenId(slots[6].mod);
+  document.getElementById('build-save-preview').click();
+  return { empty, shown };
+})()`);
+check("opening a shared link previews its build and riven before saving a copy", preview.empty && preview.shown, JSON.stringify(preview));
 const got = await evaluate(`(async () => {
   const q = (s) => document.querySelector(s);
   await new Promise(r => setTimeout(r, 2500));
@@ -229,6 +236,7 @@ await evaluate(`(() => { location.href = ${JSON.stringify(sent.legacyUrl)}; })()
 await sleep(12000);
 await readyPanel();
 const bo = await evaluate(`(async () => {
+  document.getElementById('build-save-preview').click();
   await new Promise(r => setTimeout(r, 2500));
   const b = loadPresetList('builder-builds').find(p => presetId(p) === activePreset);
   return {

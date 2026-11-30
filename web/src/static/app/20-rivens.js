@@ -585,7 +585,7 @@ function renderRivenCard() {
 // roll, ✎ renames, ✕ deletes. Edits auto-save into the active riven, so
 // there is no save button — the same contract as everywhere else.
 const markRivenDirty = () => { if (typeof markPresetDirty === "function") markPresetDirty(); saveRivenSoon(); };
-let rivenSaveTimer = null;
+
 // A riven is CONSUMED by the builder (it is a mod in the pool), so deleting one
 // can leave a slot pointing at an id that no longer exists — which nothing
 // downstream says: the slot renders blank and the panel prices a build with a
@@ -652,20 +652,14 @@ function pruneDanglingRivens() {
 }
 
 function saveRivenSoon() {
-  rivenSaveTimer = deferSave("rivens", () => {
-    const ps = loadPresetList(RIVENS);
-    const open = activeRivenId();
-    const i = ps.findIndex((p) => p.id === open);
-    if (i >= 0) {
-      ps[i].state = snapshotRiven();
-      storePresetList(RIVENS, ps);
-      track("builder.riven");
-      renderRivenTools();
-      // The mod lists show each riven's generated name and printed values, so
-      // they have to be re-asked for after an edit.
-      refreshRivenNames();
-    }
-  }, 250);
+  if (presetApplying) return;
+  const ps = loadPresetList(RIVENS), open = activeRivenId(), state = snapshotRiven();
+  const i = ps.findIndex(p => p.id === open);
+  if (i < 0 || sameState(state, ps[i].state)) return;
+  ps[i] = { ...ps[i], state, savedAt: Date.now() };
+  if (!storePresetList(RIVENS, ps)) return;
+  track("builder.riven");
+  deferSave("riven-tools", () => { renderRivenTools(); refreshRivenNames(); }, 250);
 }
 /// A RIVEN SLOT'S RANK STEPPER WRITES THE CARD, because a riven's rank lives on
 /// its card: the engine prints and fights the spec's rank, and a rank kept on
@@ -675,6 +669,11 @@ function setRivenRank(rid, rank) {
   if (readOnlyRiven(rid)) {
     const seat = slots.findIndex((s) => s.mod === rid);
     if (seat < 0) return;
+    if (buildPreviewActive()) {
+      const spec = { ...readOnlyRiven(rid).state, rank };
+      slots[seat].mod = READONLY_RIVEN_PREFIX + encodeURIComponent(JSON.stringify([rivenScope(presetWeapon()), spec, readOnlyRiven(rid).name]));
+      refreshRivenNames(); renderMods(); return;
+    }
     if (officialBuildActive() && !startEdit) copyActivePreset(buildBarCfg());
     else whileApplying(() => restoreState(materialiseReferencedRivens(snapshotState()), presetWeapon()));
     rid = slots[seat].mod;

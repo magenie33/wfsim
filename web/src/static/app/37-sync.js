@@ -9,6 +9,40 @@
 //
 // localStorage stays the working copy. Signed out, or without the feature,
 // nothing here runs and the page is exactly what it was.
+// Local revisions are separate from the account payload and its version counter.
+const buildHistoryKey = weapon => "wfsim-build-history-" + weapon;
+function buildRevisions(weapon) {
+  try { const rows = JSON.parse(localStorage.getItem(buildHistoryKey(weapon)) || "[]"); return Array.isArray(rows) ? rows : []; }
+  catch (_) { return []; }
+}
+function rememberBuildVersion(entry, label = "") {
+  if (!entry?.state || !entry.scope) return;
+  const rows = buildRevisions(entry.scope);
+  const versions = rows.filter(v => v.entry.id === entry.id);
+  if (!label && versions.length && syncComparable(versions[0].entry) === syncComparable(entry)) return;
+  const version = { id: presetNewId(), at: entry.savedAt || Date.now(), label, entry };
+  const recent = new Set(versions.filter(v => !v.label).slice(0, label ? 30 : 29).map(v => v.id));
+  localStorage.setItem(buildHistoryKey(entry.scope), JSON.stringify([version, ...rows.filter(v =>
+    v.entry.id !== entry.id || v.label || recent.has(v.id))]));
+}
+function writePresetRows(key, rows) {
+  const builds = syncDomain(key) === "builder-builds";
+  const before = builds ? localStorage.getItem(key) : null;
+  localStorage.setItem(key, JSON.stringify(rows));
+  if (!builds) return;
+  if (before) {
+    const next = new Map(rows.map(p => [p.id, p]));
+    try {
+      for (const p of JSON.parse(before)) {
+        const after = next.get(p.id);
+        if (!after || p.name !== after.name || JSON.stringify(p.state) !== JSON.stringify(after.state))
+          rememberBuildVersion(p);
+      }
+    } catch (_) { noteInline(tr("Build saved. Version history could not be updated.")); }
+  }
+}
+let buildSaveFailed = false;
+
 const SYNC_KEY = "wfsim-sync";
 const SYNC_PATH = "/api/cloud/sync";
 /// How long after an edit it is pushed, so a burst of edits is one call.
@@ -237,7 +271,6 @@ async function syncRound(who) {
   if (!syncEnabled(who)) return;
   const first = !st;
   if (first) st = { account: who, cursor: 0, known: {} };
-  flushPresetSaves();
 
   // 1. WHAT CHANGED HERE.
   const local = syncLocal();
@@ -432,19 +465,29 @@ function syncConflict(st, c, cf, settled) {
     return;
   }
   const domain = syncDomain(c.list);
+  let follow = null;
   if (domain === "reminders") {
     // A REMINDER'S ONE EDIT is whether it is quiet: the account's state is it.
     if (cf.body === null) { delete st.known[c.id]; if (at >= 0) ps.splice(at, 1); }
     else { st.known[c.id] = { list: cf.list, sig: syncSig(cf.body), at: Date.now(), v: cf.version }; if (at >= 0) ps[at] = cf.body; else ps.push(cf.body); }
     settled.ids.add(c.id);
+  } else if (mine && cf.body && !c.deleted && domain === "builder-builds" &&
+      mine.scope === cf.body.scope && mine.name !== cf.body.name &&
+      (syncSig({ ...mine, name: cf.body.name }) === st.known[c.id]?.sig ||
+       syncSig({ ...cf.body, name: mine.name }) === st.known[c.id]?.sig)) {
+    // Reconstruct the common version: one side changed only the name.
+    const mineRenamed = syncSig({ ...mine, name: cf.body.name }) === st.known[c.id].sig;
+    ps[at] = mineRenamed ? { ...cf.body, name: mine.name } : { ...mine, name: cf.body.name };
+    st.known[c.id] = { list: cf.list, sig: syncSig(cf.body), at: Date.now(), v: cf.version };
+    settled.ids.add(c.id);
+    syncSoon();
   } else if (cf.body === null) {
     delete st.known[c.id];
     if (mine && !c.deleted) {
       const old = mine.id;
       mine.id = presetNewId();
       mine.cloud_sync = false;
-      const doc = presetDoc(domain);
-      if (doc && doc.active() === old) doc.setActive(mine.id);
+      follow = [old, mine.id];
       settled.ids.add(mine.id);
       presetToast(tr("{name} was deleted on another device; your changes here are kept").replace("{name}", mine.name || ""));
     }
@@ -454,8 +497,7 @@ function syncConflict(st, c, cf, settled) {
       const copy = { ...mine, id: presetNewId(), cloud_sync: false, name: tr("{name} (conflict)").replace("{name}", mine.name || "") };
       ps[at] = cf.body;
       ps.splice(at + 1, 0, copy);
-      const doc = presetDoc(domain);
-      if (doc && doc.active() === c.id) doc.setActive(copy.id);
+      follow = [c.id, copy.id];
       settled.ids.add(c.id).add(copy.id);
       presetToast(tr("{name} was changed on another device too; both are kept").replace("{name}", mine.name || ""));
     } else if (at < 0) {
@@ -464,7 +506,11 @@ function syncConflict(st, c, cf, settled) {
       presetToast(tr("{name} was changed on another device, so it is kept").replace("{name}", cf.body.name || ""));
     }
   }
-  try { localStorage.setItem(c.list, JSON.stringify(ps)); } catch (_) { noteInline(tr("this browser's storage is full - the change is on screen but was not saved")); }
+  writePresetRows(c.list, ps);
+  if (follow) {
+    const doc = presetDoc(domain);
+    if (doc?.active() === follow[0]) doc.setActive(follow[1]);
+  }
   settled.lists.add(c.list);
 }
 
@@ -540,8 +586,7 @@ function syncApply(st, entries, sigs) {
   // TWO ENTRIES MAY SHARE A NAME: everything points at an id, so nothing is
   // renamed on the way in.
   for (const k of changedLists) {
-    try { localStorage.setItem(k, JSON.stringify(lists.get(k))); }
-    catch (_) { noteInline(tr("this browser's storage is full - the change is on screen but was not saved")); }
+    writePresetRows(k, lists.get(k));
   }
   return changedLists.size ? { lists: changedLists, ids, removed } : null;
 }
@@ -559,9 +604,24 @@ function syncShow({ lists, ids, removed }) {
     const list = loadPresetList(d, w);
     const act = doc.active() || "";
     const cur = list.find((p) => presetId(p) === act);
-    whileApplying(() => {
-      if (cur && ids.has(cur.id)) doc.apply(cur.state);
-      else if (!cur && removed.has(act) && list[0]) { doc.setActive(presetId(list[0])); doc.apply(list[0].state); }
+    if (d === BUILDS && startEdit) {
+      if (ids.has(startEdit.savedPreset) || removed.has(startEdit.savedPreset)) {
+        const back = cur || list[0];
+        startEdit.savedPreset = presetId(back);
+        startEdit.saved = back?.state || blankBuildState();
+      }
+      continue;
+    }
+    if (d === BUILDS && cur && !ids.has(act)) {
+      const count = $("preset-bar-builder-builds")?.querySelector(".preset-count");
+      if (count) count.textContent = list.length;
+      renderBuildFinder(); renderBuildSaveStatus();
+      continue;
+    }
+    if (cur && ids.has(cur.id)) whileApplying(() => doc.apply(cur.state));
+    else if (!cur && removed.has(act) && (list.length || doc.blank)) whileApplying(() => {
+      doc.setActive(presetId(list[0])); doc.apply(list[0]?.state || doc.blank?.());
+      if (d === BUILDS && !list.length) notePristineBuild();
     });
     doc.rerender();
   }
@@ -570,6 +630,7 @@ function syncShow({ lists, ids, removed }) {
   // A CUSTOM THAT ARRIVED is seated where the entry on screen held it.
   if ([...lists].some((k) => k.startsWith("wfsim-customs-"))) {
     for (const [d, h] of [...absentHolds]) {
+      if (d === BUILDS && startEdit) continue;
       const doc = presetDoc(d);
       if (!doc || doc.active() !== h.entry || !h.list.some((x) => customHeld(x.ref))) continue;
       const cur = loadPresetList(d, undoOwner(d)).find((p) => presetId(p) === h.entry);
@@ -591,6 +652,7 @@ function syncShow({ lists, ids, removed }) {
 function setSyncStatus(s) {
   syncStatus = { ...syncStatus, ...s };
   if (typeof renderSyncStatus === "function") renderSyncStatus();
+  if (typeof renderBuildSaveStatus === "function") renderBuildSaveStatus();
 }
 
 /// "ADD THEM TO THIS ACCOUNT": the one way another account's entries become

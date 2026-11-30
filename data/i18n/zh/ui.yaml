@@ -6,6 +6,19 @@
 # localized strings in descriptions.yaml, whole sentences at a time.
 
 ui:
+  "Saved on this device · sync needs attention": "已保存在此设备，请查看同步状态"
+  "Apply to {name}": "应用到「{name}」"
+  "account sync enabled - click to keep it on this browser only": "已启用账户同步，点击改为仅保存在此设备"
+  "Build saved. Version history could not be updated.": "配装已保存，版本历史更新失败。"
+  "Version history could not be saved.": "版本历史保存失败。"
+  "Saved on this device": "已保存在此设备"
+  "Saved on this device · waiting to sync": "已保存在此设备，等待同步"
+  "Changes not saved on this device": "更改尚未保存到此设备"
+  "Version history on this device": "此设备的版本历史"
+  "Version name": "版本名称"
+  "Name this version": "命名当前版本"
+  "Save as a new build": "另存为新配装"
+  "Build preview": "配装预览"
   "With Djinn equipped, each Fatal Attraction cast grants +25% Corrosive damage for 30 s (wiki). Companion precepts are not cast in the arena, so a Djinn pairing reads low.": "装备引灵时，每次施放致命诱惑会赋予 +25% 腐蚀伤害，持续 30 秒（wiki）。战斗不模拟同伴训诫施放，因此搭配引灵时数值偏低。"
   "Base Weak Point Bonus": "基础弱点加成"
   "The factor shown uses target weak-point multiplier 1. Magnetic break damage normalizes by 1 + this base bonus × target weak-point multiplier.": "所示系数以目标弱点倍率 1 计算。磁力破防电的归一化除数为：1 + 基础弱点加成 × 目标弱点倍率。"
