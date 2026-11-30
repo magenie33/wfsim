@@ -65,7 +65,9 @@ def riven_stats():
     out = {}
     for f in sorted((ROOT / "data" / "rivens").glob("*.yaml")):
         doc = yaml.safe_load(f.read_text(encoding="utf-8"))
-        for s in (doc or {}).get("stats", []):
+        if not isinstance(doc, dict):
+            continue
+        for s in doc.get("stats", []):
             if all(k in s for k in ("id", "tag", "prefix", "suffix")):
                 out.setdefault(s["id"], set()).add((s["tag"], str(s["prefix"]), str(s["suffix"])))
     return out

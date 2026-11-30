@@ -1572,7 +1572,10 @@ def ship_share_names() -> None:
     # A RIVEN STAT has no `name`: it is its card line without the hole and the
     # unit — the page's `rivenStatNameEn`, the same three steps.
     for f in sorted((ROOT / "data" / "rivens").glob("*.yaml")):
-        for s in (yload(f.read_text(encoding="utf-8")) or {}).get("stats", []) or []:
+        pool = yload(f.read_text(encoding="utf-8"))
+        if not isinstance(pool, dict):
+            continue
+        for s in pool.get("stats", []) or []:
             if isinstance(s, dict) and s.get("id") and s.get("text"):
                 label = re.sub(r"^\s*[%s]\s*", "", str(s["text"]).replace("|val|", "", 1))
                 names.setdefault(s["id"], re.sub(r"\s+", " ", label).strip())

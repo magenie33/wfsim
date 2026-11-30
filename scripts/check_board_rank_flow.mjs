@@ -172,9 +172,10 @@ async function checkOrdinaryFlow(late){
  await sql.unsafe('DELETE FROM board_facts WHERE review_id=$1',['review-before-registration']);
  const version=await put('review','review-before-registration',null);
  await sql.begin(tx=>routeRankInput(tx,{scope:'review',key:'review-before-registration',version,body:null,deleted:true},source));
- await until(async row=>['published','unchanged'].includes(row.status)&&(await lateMailbox()).every(input=>BigInt(input.applied_version)>=BigInt(input.version))
+ await until(async()=>(await lateMailbox()).every(input=>BigInt(input.applied_version)>=BigInt(input.version))
   &&!(await sql.unsafe('SELECT 1 FROM state_board_rank_dirty WHERE version>applied_version LIMIT 1')).length
-  &&!(await sql.unsafe('SELECT 1 FROM state_board_rank_publication_ready WHERE version>applied_version LIMIT 1')).length,'resumed complete publication including late identities');
+  &&!(await sql.unsafe('SELECT 1 FROM state_board_rank_publication_ready WHERE version>applied_version LIMIT 1')).length
+  &&(await read()).ok,'resumed complete publication including late identities');
  const [recovered]=await sql.unsafe('SELECT cut,total,loaded,cursor,bytes,complete FROM state_board_rank_partitions');
  assert.equal(recovered.cut,partial.cut,'explicit recovery resumes the same immutable cut');
  assert.equal(recovered.loaded,recovered.total);assert.equal(recovered.cursor,recovered.bytes);assert(recovered.complete);
