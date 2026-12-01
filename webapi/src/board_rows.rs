@@ -310,30 +310,34 @@ pub fn board_runs_json(v: &Value) -> Value {
     let req = v.get("request").unwrap_or(&Value::Null);
     let from = v.get("from").and_then(Value::as_u64).unwrap_or(0) as u32;
     let count = v.get("count").and_then(Value::as_u64).unwrap_or(0) as u32;
-    let mut shards = Vec::with_capacity(count as usize);
     let range = from..from.saturating_add(count);
-    if !range.is_empty() {
-        let prepared = match PreparedSimulation::cached(req) {
-            Ok(p) => p,
+    if range.is_empty() {
+        return json!({ "ok": true, "shards": [] });
+    }
+    let prepared = match PreparedSimulation::cached(req) {
+        Ok(p) => p,
+        Err(e) => return e,
+    };
+    let mut shards = Vec::with_capacity((range.end - range.start) as usize);
+    for k in range {
+        let shard = match prepared.shard(k, 1, &mut |_, _| {}) {
+            Ok(s) => s,
             Err(e) => return e,
         };
-        for k in range {
-            let shard = match prepared.shard(k, 1, &mut |_, _| {}) {
-                Ok(s) => s,
-                Err(e) => return e,
-            };
-            let ok = shard_value::lossless(&shard);
-            let piece = match serde_json::to_value(&shard) {
-                Ok(val) => val,
-                Err(e) => return crate::request::err_json(format!("shard: {e}")),
-            };
-            if !ok && Shard::deserialize(&piece).is_err() {
-                return piece;
-            }
-            shards.push(piece);
+        let ok = shard_value::lossless(&shard);
+        let piece = match serde_json::to_value(&shard) {
+            Ok(val) => val,
+            Err(e) => return crate::request::err_json(format!("shard: {e}")),
+        };
+        if !ok && Shard::deserialize(&piece).is_err() {
+            return piece;
         }
+        shards.push(piece);
     }
-    json!({ "ok": true, "shards": shards })
+    Value::Object(serde_json::Map::from_iter([
+        ("ok".into(), Value::Bool(true)),
+        ("shards".into(), Value::Array(shards)),
+    ]))
 }
 
 /// `/api/board/fold` — `{request, from, count, acc?}` → `{acc}`. The page
@@ -372,7 +376,7 @@ pub fn board_fold_json(v: &Value) -> Value {
 /// fold held (`Shard::work`), which a compute order's clients must agree on
 /// beside the score (docs/BOARD.md §"Contribution").
 pub fn board_score_json(v: &Value) -> Value {
-    let req = v.get("request").cloned().unwrap_or(Value::Null);
+    let req = v.get("request").unwrap_or(&Value::Null);
     let metric = if let Some(metric)=req.get("metric").and_then(Value::as_str).and_then(wfsim_engine::rules::metrics::get) {
         metric
     } else if let Some(bench)=bench_named(get_str(v,"ruler","")) { bench.metric() }
@@ -382,17 +386,38 @@ pub fn board_score_json(v: &Value) -> Value {
         Ok(s) => s,
         Err(e) => return crate::request::err_json(format!("acc: {e}")),
     };
-    let out = measured(&req, &acc);
-    if !out.get("ok").and_then(Value::as_bool).unwrap_or(false) {
-        return out;
-    }
+    let raw = match board_score_field(req, &acc, metric.field) {
+        Ok(raw) => raw,
+        Err(e) => return e,
+    };
     // …AND THE COUNTS THE WORK WAS WEIGHED FROM, which the fact factory keeps
     // beside the answer to fit what a point is worth (never credited).
     let counts: serde_json::Map<String, Value> =
         wfsim_engine::fight::WORK_COUNTERS.iter().zip(acc.work_counts()).map(|(k, n)| ((*k).to_string(), json!(n))).collect();
     let mut counts = counts;
     counts.insert("gas".to_string(), json!(acc.gas));
-    json!({ "ok": true, "score": metric.of(out.get(metric.field).and_then(Value::as_f64).unwrap_or(0.0),duration), "metric": metric.id, "work": acc.work(), "counts": counts })
+    json!({ "ok": true, "score": metric.of(raw, duration), "metric": metric.id, "work": acc.work(), "counts": counts })
+}
+
+fn board_score_field(req: &Value, acc: &Shard, field: &str) -> Result<f64, Value> {
+    let mean = match field {
+        "score" => Some(acc.ranking().mean_kill_progress),
+        "dps" => Some(acc.ranking().mean_effective_damage),
+        _ => None,
+    };
+    // The full report first adds the accumulator to an empty shard. Its +0.0
+    // can change a negative zero, so leave that case on the report path.
+    if let Some(mean) = mean.filter(|m| m.to_bits() != (-0.0_f64).to_bits()) {
+        let prepared = PreparedSimulation::cached(req)?;
+        let raw = if field == "dps" { prepared.effective_dps(mean) } else { mean };
+        return Ok(Value::from(raw).as_f64().unwrap_or(0.0));
+    }
+    let out = measured(req, acc);
+    if out.get("ok").and_then(Value::as_bool).unwrap_or(false) {
+        Ok(out.get(field).and_then(Value::as_f64).unwrap_or(0.0))
+    } else {
+        Err(out)
+    }
 }
 
 /// Authoritative weapon traits, sustainable modes and benchmark admission rules
@@ -523,6 +548,75 @@ mod tests {
         let mut acc = Shard::default();
         assert_eq!(merge_piece(&mut acc, shard).unwrap_err(), expected);
         assert_eq!(serde_json::to_value(acc).unwrap(), expected);
+    }
+
+    #[test]
+    fn board_fold_respects_piece_order_and_keeps_exact_wire_integers() {
+        let request = json!({"weapon":"strun", "duration":1.0, "seed":17});
+        let runs = board_runs_json(&json!({"request":request,"from":0,"count":3}));
+        let mut pieces = runs["shards"].as_array().unwrap().clone();
+        let large = 1u64 << 53;
+        for (piece, effective) in pieces.iter_mut().zip([large as f64, 1.0, 1.0]) {
+            piece["gas"] = json!(large + 1);
+            piece["effective"] = json!(effective);
+        }
+        let fold = |acc, pieces: &[Value]| -> Value {
+            let body = json!({"request":request, "acc":acc, "pieces":pieces});
+            serde_json::from_str(&crate::route_text("/api/board/fold", &body.to_string())).unwrap()
+        };
+        let first = fold(Value::Null, &pieces[..1]);
+        let forward = fold(first["acc"].clone(), &pieces[1..]);
+        let all = fold(Value::Null, &pieces);
+        assert_eq!(forward.to_string(), all.to_string());
+        assert_eq!(forward["acc"]["gas"].as_u64(), Some(3 * (large + 1)));
+        assert_eq!(forward["acc"]["effective"].as_f64(), Some(large as f64));
+        pieces.reverse();
+        let reverse = fold(Value::Null, &pieces);
+        assert_eq!(reverse["acc"]["effective"].as_f64(), Some((large + 2) as f64));
+        pieces[0]["effective"] = Value::Null;
+        assert!(fold(Value::Null, &pieces)["error"].as_str().unwrap().starts_with("piece: "));
+    }
+
+    #[test]
+    fn board_score_keeps_clamping_legacy_metrics_and_shard_errors() {
+        let mut request = json!({"weapon":"strun", "duration":0.25, "seed":17});
+        let folded = board_fold_json(&json!({"request":request,"from":0,"count":3}));
+        let mut acc = folded["acc"].clone();
+        let ruler = wfsim_engine::board::benchmarks::all().first().unwrap();
+        let score = |request: &Value, acc: &Value| {
+            board_score_json(&json!({"request":request, "acc":acc, "ruler":ruler.id}))
+        };
+        let check = |request: &Value, acc: &Value, metric: &wfsim_engine::rules::metrics::MetricDef| {
+            let shard = Shard::deserialize(acc).unwrap();
+            let legacy = measured(request, &shard);
+            assert_eq!(legacy["ok"], true);
+            let raw = legacy[metric.field].as_f64().unwrap_or(0.0);
+            let duration = request["duration"].as_f64().unwrap_or(300.0);
+            let actual = score(request, acc);
+            assert_eq!(actual["ok"], true, "{actual}");
+            assert_eq!(actual["metric"], metric.id);
+            assert_eq!(actual["score"].to_string(), json!(metric.of(raw, duration)).to_string());
+            assert_eq!(actual["work"].as_u64(), Some(shard.work()));
+        };
+        check(&request, &acc, ruler.metric());
+        request["metric"] = json!("unknown_metric");
+        assert_eq!(score(&request, &acc), measured(&request, &Shard::deserialize(&acc).unwrap()));
+        assert_eq!(score(&request, &acc)["ok"], false);
+        for (id, sum) in [("kpm", "kill_progress"), ("dps", "effective")] {
+            let metric = wfsim_engine::rules::metrics::get(id).unwrap();
+            request["metric"] = json!(id);
+            for number in [3.75, -0.0, f64::from_bits(0x8000_0000_0000_0001)] {
+                acc[sum] = json!(number);
+                check(&request, &acc, metric);
+            }
+        }
+        request.as_object_mut().unwrap().remove("duration");
+        check(&request, &acc, wfsim_engine::rules::metrics::get("dps").unwrap());
+        request["weapon"] = json!("not_a_weapon");
+        acc["effective"] = json!(3.75);
+        assert_eq!(score(&request, &acc), measured(&request, &Shard::deserialize(&acc).unwrap()));
+        acc["effective"] = Value::Null;
+        assert!(score(&request, &acc)["error"].as_str().unwrap().starts_with("acc: "));
     }
 
     #[test]

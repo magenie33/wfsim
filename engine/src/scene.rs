@@ -1671,10 +1671,11 @@ impl Scene {
             (max_distance / v).min(self.input.maximum_flight_seconds)
         });
         let ray = Ray::with_wave(phys_origin, line, max_distance, width * 0.5, wave_resize.zip(speed));
-        for BodyHit { body, proxy, part, enter, exit } in Self::hits(&self.bodies, &self.bounds, Some(&self.soa), ray) {
-            if eligible.get(body) != Some(&true) {
-                continue;
-            }
+        let mut hits = Vec::new();
+        Self::visit_hits(&self.bodies, &self.bounds, Some(&self.soa), ray,
+            |body| eligible.get(body) == Some(&true), |hit| hits.push(hit));
+        hits.sort_by(BodyHit::cmp_entry);
+        for BodyHit { body, proxy, part, enter, exit } in hits {
             let seconds = speed.map_or(0., |v| enter / v);
             if let Some(limit_s) = live_life {
                 if seconds > limit_s {

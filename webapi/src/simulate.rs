@@ -3,6 +3,7 @@
 //! row makes.
 
 use serde_json::{json, Value};
+use std::sync::{Arc, RwLock};
 use wfsim_engine::fight::FightParams;
 use wfsim_engine::build::loadout::{resolve_for, ResolvedPanel};
 use wfsim_engine::model::{ModDef, WeaponBase};
@@ -502,13 +503,89 @@ pub(crate) struct Ready {
     forma: Option<FormaPlan>,
 }
 
-thread_local! {
-    static LAST_PREPARED_SIM: std::cell::RefCell<Option<(Value, std::sync::Arc<PreparedSimulation>)>> =
-        const { std::cell::RefCell::new(None) };
-}
-
 const MAX_CACHED_OTHERS: usize = 512;
 const MAX_CACHED_ROSTER: usize = 4;
+const MAX_CACHED_KEY_WEIGHT: usize = 32 * 1024;
+const PREPARED_CACHE_SLOTS: usize = if cfg!(target_arch = "wasm32") { 1 } else { 2 };
+
+struct PreparedEntry {
+    request: Value,
+    simulation: Arc<PreparedSimulation>,
+}
+
+struct PreparedCache(RwLock<[Option<PreparedEntry>; PREPARED_CACHE_SLOTS]>);
+
+static PREPARED_CACHE: PreparedCache = PreparedCache::new();
+
+impl PreparedCache {
+    const fn new() -> Self {
+        Self(RwLock::new([const { None }; PREPARED_CACHE_SLOTS]))
+    }
+
+    fn find(entries: &[Option<PreparedEntry>], request: &Value) -> Option<Arc<PreparedSimulation>> {
+        entries.iter().flatten()
+            .find(|entry| same_request(&entry.request, request))
+            .map(|entry| Arc::clone(&entry.simulation))
+    }
+
+    fn get(&self, request: &Value) -> Result<Arc<PreparedSimulation>, Value> {
+        if let Some(sim) = Self::find(&*self.0.read().expect("prepared cache"), request) {
+            return Ok(sim);
+        }
+        // Preparing can call the host's heartbeat. Hold the lock only for
+        // lookup and publication. The first catalog read seals the data pack.
+        let sim = Arc::new(PreparedSimulation::new(request)?);
+        let mut remaining = MAX_CACHED_KEY_WEIGHT;
+        if sim.params.others.len() > MAX_CACHED_OTHERS
+            || sim.params.also_acting.len() > MAX_CACHED_ROSTER
+            || !fits_cache_key(request, &mut remaining)
+        {
+            return Ok(sim);
+        }
+        let entry = PreparedEntry { request: request.clone(), simulation: Arc::clone(&sim) };
+        let mut entries = self.0.write().expect("prepared cache");
+        if let Some(existing) = Self::find(&*entries, request) {
+            return Ok(existing);
+        }
+        entries.rotate_right(1);
+        let evicted = entries[0].replace(entry);
+        drop(entries);
+        drop(evicted);
+        Ok(sim)
+    }
+}
+
+fn same_request(a: &Value, b: &Value) -> bool {
+    match (a, b) {
+        (Value::Number(a), Value::Number(b)) if a.is_f64() && b.is_f64() => {
+            a.as_f64().map(f64::to_bits) == b.as_f64().map(f64::to_bits)
+        }
+        (Value::Array(a), Value::Array(b)) => {
+            a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same_request(a, b))
+        }
+        (Value::Object(a), Value::Object(b)) => {
+            a.len() == b.len() && a.iter().all(|(k, a)| b.get(k).is_some_and(|b| same_request(a, b)))
+        }
+        _ => a == b,
+    }
+}
+
+fn fits_cache_key(request: &Value, remaining: &mut usize) -> bool {
+    fn charge(remaining: &mut usize, amount: usize) -> bool {
+        let Some(left) = remaining.checked_sub(amount) else { return false };
+        *remaining = left;
+        true
+    }
+    // Charge both the tree and its strings, including fields the fight ignores.
+    charge(remaining, std::mem::size_of::<Value>()) && match request {
+        Value::String(s) => charge(remaining, s.len()),
+        Value::Array(a) => a.iter().all(|v| fits_cache_key(v, remaining)),
+        Value::Object(o) => o.iter().all(|(k, v)| {
+            charge(remaining, std::mem::size_of::<String>() + k.len()) && fits_cache_key(v, remaining)
+        }),
+        _ => true,
+    }
+}
 
 /// One immutable request, prepared for independent indexed runs. Each run owns
 /// its RNG and mutable combat state; retaining this object retains no results.
@@ -524,25 +601,12 @@ impl PreparedSimulation {
         Ok(Self { params, seed: fight.seed, keeps_series: get_bool(request, "run_series", false) })
     }
 
-    pub(crate) fn cached(request: &Value) -> Result<std::sync::Arc<Self>, Value> {
-        let hit = LAST_PREPARED_SIM.with(|slot| {
-            slot.borrow()
-                .as_ref()
-                .filter(|(held, _)| held == request)
-                .map(|(_, sim)| std::sync::Arc::clone(sim))
-        });
-        if let Some(sim) = hit {
-            return Ok(sim);
-        }
-        let sim = std::sync::Arc::new(Self::new(request)?);
-        if sim.params.others.len() <= MAX_CACHED_OTHERS
-            && sim.params.also_acting.len() <= MAX_CACHED_ROSTER
-        {
-            LAST_PREPARED_SIM.with(|slot| {
-                *slot.borrow_mut() = Some((request.clone(), std::sync::Arc::clone(&sim)));
-            });
-        }
-        Ok(sim)
+    pub(crate) fn cached(request: &Value) -> Result<Arc<Self>, Value> {
+        PREPARED_CACHE.get(request)
+    }
+
+    pub(crate) fn effective_dps(&self, mean_damage: f64) -> f64 {
+        effective_dps(mean_damage, self.params.duration_seconds)
     }
 
     /// The same shard as the simulator's, with progress local to this range.
@@ -582,6 +646,10 @@ impl PreparedSimulation {
             Err(e) => e,
         }
     }
+}
+
+fn effective_dps(mean_damage: f64, duration: f64) -> f64 {
+    mean_damage / duration.max(1e-9)
 }
 
 /// One candidate's complete input, shared by its indexed shards and report.
@@ -1109,7 +1177,7 @@ fn simulate_report(v: &Value, ready: Ready, work: Work, on_run: &mut impl FnMut(
         "kills_max": s.max_kills,
         // WHAT THE RUNS COST (`Shard::work`), for a search run as volunteer work.
         "work": s.work,
-        "dps": s.mean_effective_damage / s.duration_seconds.max(1e-9),
+        "dps": effective_dps(s.mean_effective_damage, s.duration_seconds),
         "shots": s.mean_shots,
         "pellets": s.mean_pellets,
         "crit_rate": s.mean_crit_rate,

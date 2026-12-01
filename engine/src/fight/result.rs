@@ -306,22 +306,12 @@ pub(super) fn add_by_type(
     effective: f64,
     col: &crate::data::factions::Column,
 ) {
-    let mut active = [(DamageType::Impact, 0.0_f64); DamageType::ALL.len()];
-    let mut len = 0usize;
-    let mut weighted = 0.0_f64;
-    for t in DamageType::ALL {
-        let a = shares.share(t);
-        if a > 0.0 {
-            weighted += a * col.get(t);
-            active[len] = (t, a);
-            len += 1;
-        }
-    }
+    let weighted = shares.positive_weight(col);
     if weighted <= 0.0 {
         return;
     }
-    for &(t, amount) in &active[..len] {
-        dst[t as usize] += effective * amount * col.get(t) / weighted;
+    for t in shares.positive_types() {
+        dst[t as usize] += effective * shares.share(t) * col.get(t) / weighted;
     }
 }
 
@@ -545,6 +535,49 @@ impl RunStat {
         match self {
             RunStat::KillProgress => r.kill_progress,
             RunStat::EffectiveDamage => r.effective_damage(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::data::factions::Column;
+
+    #[test]
+    fn sparse_source_split_preserves_operation_order() {
+        use DamageType::{Cinematic, Impact, Slash, Toxin};
+        let mixed = DamageVector::new()
+            .with(Impact, -2.1)
+            .with(Slash, 7.3)
+            .with(Toxin, 11.7)
+            .with(Cinematic, 3.9);
+        let single = DamageVector::new().with(Toxin, 1.0);
+        for vector in [mixed, mixed.with(Impact, 2.1), single, DamageVector::new()] {
+            let shares = TypeShares::of(&vector);
+            for col in [Column::NEUTRAL, Column::from_multipliers(&[(Slash, 0.7), (Toxin, 0.0)])] {
+                let mut want = [11.0; DamageType::ALL.len()];
+                let mut got = want;
+                let mut weight = 0.0;
+                for ty in DamageType::ALL {
+                    let amount = shares.share(ty);
+                    if amount > 0.0 {
+                        weight += amount * col.get(ty);
+                    }
+                }
+                for effective in [0.0, 1.0, 297.123] {
+                    if weight > 0.0 {
+                        for ty in DamageType::ALL {
+                            let amount = shares.share(ty);
+                            if amount > 0.0 {
+                                want[ty as usize] += effective * amount * col.get(ty) / weight;
+                            }
+                        }
+                    }
+                    add_by_type(&mut got, shares, effective, &col);
+                    assert_eq!(got.map(f64::to_bits), want.map(f64::to_bits));
+                }
+            }
         }
     }
 }

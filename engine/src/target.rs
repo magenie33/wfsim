@@ -161,7 +161,30 @@ pub struct Foe {
 /// answers one of them and makes the next per-type question a growing list of
 /// scalars, so the shape travels as one value.
 #[derive(Debug, Clone, Copy, Default)]
-pub struct TypeShares([f64; DamageType::ALL.len()]);
+pub struct TypeShares {
+    amounts: [f64; DamageType::ALL.len()],
+    sum: f64,
+    nonzero: u32,
+    positive: u32,
+}
+
+#[derive(Clone, Copy)]
+struct ShareTypes(u32);
+
+#[wfsim_gas_macro::metered]
+impl Iterator for ShareTypes {
+    type Item = DamageType;
+
+    #[inline]
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.0 == 0 {
+            return None;
+        }
+        let index = self.0.trailing_zeros() as usize;
+        self.0 &= self.0 - 1;
+        Some(DamageType::ALL[index])
+    }
+}
 
 /// WHAT THE WIELDER TOOK FROM THEIR OWN BUILD, by damage type.
 ///
@@ -224,8 +247,8 @@ impl TypeShares {
     /// damage path reads either.
     pub fn dominant(&self) -> DamageType {
         let mut best = 0;
-        for i in 1..self.0.len() {
-            if self.0[i] > self.0[best] {
+        for i in 1..self.amounts.len() {
+            if self.amounts[i] > self.amounts[best] {
                 best = i;
             }
         }
@@ -235,34 +258,61 @@ impl TypeShares {
     /// An instance that is entirely one type — a DoT tick, a Blast
     /// detonation, an arcane's flat instance.
     pub fn single(t: DamageType) -> Self {
-        let mut s = [0.0; DamageType::ALL.len()];
-        s[t as usize] = 1.0;
-        TypeShares(s)
+        let bit = 1 << t as u32;
+        let mut amounts = [0.0; DamageType::ALL.len()];
+        amounts[t as usize] = 1.0;
+        Self { amounts, sum: 1.0, nonzero: bit, positive: bit }
     }
 
     /// A hit's shape, from the vector it was quantized to. A zero vector has
     /// no shape and no damage; its multipliers come out 1.0 either way.
     pub fn of(v: &DamageVector) -> Self {
-        let total = v.total();
-        let mut s = [0.0; DamageType::ALL.len()];
+        Self::of_total(v, v.total())
+    }
+
+    /// Reuse the total of this exact vector when the caller already needs it.
+    pub(crate) fn of_total(v: &DamageVector, total: f64) -> Self {
+        let mut shares = Self::default();
         if total > 0.0 {
             for t in DamageType::ALL {
-                s[t as usize] = v.get(t).component_ratio(total);
+                let amount = v.get(t).component_ratio(total);
+                shares.amounts[t as usize] = amount;
+                shares.sum += amount;
+                let bit = 1 << t as u32;
+                if amount != 0.0 {
+                    shares.nonzero |= bit;
+                }
+                if amount > 0.0 {
+                    shares.positive |= bit;
+                }
             }
         }
-        TypeShares(s)
+        shares
     }
 
     /// The Toxin share — what bypasses shields straight to health.
     pub fn toxin(&self) -> f64 {
-        self.0[DamageType::Toxin as usize]
+        self.amounts[DamageType::Toxin as usize]
     }
 
     /// ONE TYPE'S SHARE of the instance — what Melee Influence copies, since
     /// it spreads *"that element's damage from the original attack"* and not
     /// the attack.
     pub fn share(&self, t: DamageType) -> f64 {
-        self.0[t as usize]
+        self.amounts[t as usize]
+    }
+
+    #[inline]
+    pub(crate) fn positive_types(&self) -> impl Iterator<Item = DamageType> + Copy {
+        ShareTypes(self.positive)
+    }
+
+    #[inline]
+    pub(crate) fn positive_weight(&self, col: &crate::data::factions::Column) -> f64 {
+        if self.positive == self.nonzero && self.positive & col.modified_types() == 0 {
+            return self.sum;
+        }
+        self.sum_for(col, self.positive_types())
     }
 
     /// Does this instance have a shape at all? A shapeless one (nothing but
@@ -270,11 +320,7 @@ impl TypeShares {
     /// that vanishes — the shares are bookkeeping, never a gate on damage.
     #[inline]
     pub(crate) fn shaped(&self) -> bool {
-        let mut sum = 0.0;
-        for &v in &self.0 {
-            sum += v;
-        }
-        sum > 0.0
+        self.sum > 0.0
     }
 
     /// The whole instance's multiplier under a column. Each component takes
@@ -286,9 +332,22 @@ impl TypeShares {
 
     #[inline]
     fn weighted(&self, col: &crate::data::factions::Column) -> f64 {
+        if col.all_finite() {
+            if self.nonzero & col.modified_types() == 0 {
+                return self.sum;
+            }
+            self.sum_for(col, ShareTypes(self.nonzero))
+        } else {
+            // Even an absent component participates when its multiplier is nonfinite.
+            self.sum_for(col, DamageType::ALL)
+        }
+    }
+
+    #[inline]
+    fn sum_for(&self, col: &crate::data::factions::Column, types: impl IntoIterator<Item = DamageType>) -> f64 {
         let mut sum = 0.0;
-        for &t in &DamageType::ALL {
-            sum += self.0[t as usize] * col.get(t);
+        for t in types {
+            sum += self.share(t) * col.get(t);
         }
         sum
     }
@@ -310,20 +369,20 @@ impl TypeShares {
     /// where there is no non-Toxin share to speak of.
     pub(crate) fn dominant_non_toxin(&self) -> DamageType {
         let mut best: Option<usize> = None;
-        for i in 0..self.0.len() {
+        for i in 0..self.amounts.len() {
             if DamageType::ALL[i] == DamageType::Toxin {
                 continue;
             }
             let take = match best {
                 None => true,
-                Some(b) => self.0[i] > self.0[b],
+                Some(b) => self.amounts[i] > self.amounts[b],
             };
             if take {
                 best = Some(i);
             }
         }
         match best {
-            Some(b) if self.0[b] > 0.0 => DamageType::ALL[b],
+            Some(b) if self.amounts[b] > 0.0 => DamageType::ALL[b],
             _ => self.dominant(),
         }
     }
@@ -790,19 +849,60 @@ mod tests {
     #[test]
     fn pool_portions_match_separate_queries_in_component_order() {
         use crate::data::factions::Column;
-        let mixed = TypeShares::of(&DamageVector::new().with(DamageType::Slash, 7.0)
-            .with(DamageType::Toxin, 23.0).with(DamageType::Cinematic, 0.25));
-        let mut cancelling = TypeShares::single(DamageType::Toxin);
-        cancelling.0[DamageType::Impact as usize] = -1.0;
-        for shares in [TypeShares::default(), cancelling, mixed, TypeShares::single(DamageType::Toxin)] {
-            for col in [Column::NEUTRAL, Column::from_multipliers(&[(DamageType::Slash, 0.0),
-                (DamageType::Toxin, -0.0), (DamageType::Cinematic, 1.5)])] {
-                let shaped = shares.0.iter().sum::<f64>() > 0.0;
-                let whole = if shaped { DamageType::ALL.iter().map(|&t| shares.0[t as usize] * col.get(t)).sum() } else { 1.0 };
-                let toxin = shares.0[DamageType::Toxin as usize] * col.get(DamageType::Toxin);
+        use DamageType::{Cinematic, Impact, Slash, Toxin, Void};
+        let mixed = DamageVector::new().with(Slash, 7.0).with(Toxin, 23.0).with(Cinematic, 0.25);
+        let cancellation = DamageVector::new().with(Impact, -1e30).with(Toxin, 1e30).with(Cinematic, 7.0);
+        let mut dense = DamageVector::new();
+        for ty in DamageType::ALL {
+            dense.set(ty, f64::from((ty as u32 + 1).pow(2)) / 11.0);
+        }
+        let columns = [
+            Column::NEUTRAL,
+            crate::data::factions::column("grineer"),
+            crate::data::factions::overguard_column(),
+            Column::from_multipliers(&[(Slash, 0.0), (Toxin, -0.0), (Cinematic, 1.5)]),
+            Column::from_multipliers(&[(Toxin, -1.5), (Cinematic, f64::MAX)]),
+            Column::from_multipliers(&[(Void, f64::INFINITY)]),
+            Column::from_multipliers(&[(Toxin, f64::NAN)]),
+            Column::from_multipliers(&[(Toxin, f64::NAN), (Toxin, 1.0)]),
+        ];
+        let eq = |got: f64, want: f64| {
+            if want.is_nan() {
+                assert!(got.is_nan(), "{got:?} is not NaN");
+            } else {
+                assert_eq!(got.to_bits(), want.to_bits(), "{got:?} vs {want:?}");
+            }
+        };
+        for vector in [DamageVector::new(), mixed, mixed.with(Impact, -2.0), cancellation,
+            dense, DamageVector::new().with(Toxin, 1.0), DamageVector::new().with(Void, 1.0),
+            mixed.with(Void, f64::INFINITY)] {
+            let total = vector.total();
+            let amounts = DamageType::ALL.map(|ty| if total > 0.0 { vector.get(ty) / total } else { 0.0 });
+            let shares = TypeShares::of_total(&vector, total);
+            let shaped = amounts.iter().fold(0.0, |sum, &x| sum + x) > 0.0;
+            assert_eq!(shares.shaped(), shaped);
+            assert_eq!(shares.positive_types().collect::<Vec<_>>(), DamageType::ALL.into_iter()
+                .filter(|&ty| amounts[ty as usize] > 0.0).collect::<Vec<_>>());
+            for col in columns {
+                let mut weighted = 0.0;
+                let mut positive_weight = 0.0;
+                for ty in DamageType::ALL {
+                    let amount = amounts[ty as usize];
+                    eq(shares.share(ty), amount);
+                    weighted += amount * col.get(ty);
+                    if amount > 0.0 {
+                        positive_weight += amount * col.get(ty);
+                    }
+                }
+                let whole = if shaped { weighted } else { 1.0 };
+                let toxin = amounts[Toxin as usize] * col.get(Toxin);
                 let blocked = if shaped { whole - toxin } else { 1.0 };
                 let (a, b, c) = shares.pool_portions(&col);
-                assert_eq!([a, b, c].map(f64::to_bits), [whole, toxin, blocked].map(f64::to_bits));
+                eq(a, whole);
+                eq(b, toxin);
+                eq(c, blocked);
+                eq(shares.whole(&col), whole);
+                eq(shares.positive_weight(&col), positive_weight);
             }
         }
     }

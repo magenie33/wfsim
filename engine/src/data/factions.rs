@@ -35,11 +35,19 @@ use crate::rules::damage::DamageType;
 /// publishes, and every published value today happens to be 1.5 or 0.5 (do
 /// not bake that coincidence in: the type is `f64`).
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Column([f64; DamageType::ALL.len()]);
+pub struct Column {
+    multipliers: [f64; DamageType::ALL.len()],
+    modified: u32,
+    all_finite: bool,
+}
 
 impl Column {
     /// Takes normal damage from everything.
-    pub const NEUTRAL: Column = Column([1.0; DamageType::ALL.len()]);
+    pub const NEUTRAL: Column = Column {
+        multipliers: [1.0; DamageType::ALL.len()],
+        modified: 0,
+        all_finite: true,
+    };
 
     /// A column nobody published — one a PLAYER wrote for an enemy of their
     /// own. Same shape and the same rule: a type left out takes damage as
@@ -50,9 +58,19 @@ impl Column {
     /// state between "×1.5" and "nothing gets through", and giving one to the
     /// data would mean two ways to say the same thing.
     pub fn from_multipliers(entries: &[(DamageType, f64)]) -> Column {
+        Self::from_entries(entries.iter().copied())
+    }
+
+    fn from_entries(entries: impl IntoIterator<Item = (DamageType, f64)>) -> Column {
         let mut c = Column::NEUTRAL;
-        for &(t, v) in entries {
-            c.0[t as usize] = v;
+        for (t, v) in entries {
+            c.multipliers[t as usize] = v;
+        }
+        for (i, &v) in c.multipliers.iter().enumerate() {
+            if v != 1.0 {
+                c.modified |= 1 << i;
+            }
+            c.all_finite &= v.is_finite();
         }
         c
     }
@@ -61,7 +79,15 @@ impl Column {
 impl Column {
 
     pub fn get(&self, t: DamageType) -> f64 {
-        self.0[t as usize]
+        self.multipliers[t as usize]
+    }
+
+    pub(crate) fn all_finite(&self) -> bool {
+        self.all_finite
+    }
+
+    pub(crate) fn modified_types(&self) -> u32 {
+        self.modified
     }
 
     /// The entries that are NOT 1.0, in damage-type order — what a target card
@@ -70,8 +96,8 @@ impl Column {
         DamageType::ALL
             .iter()
             .copied()
-            .filter(|t| self.0[*t as usize] != 1.0)
-            .map(|t| (t, self.0[t as usize]))
+            .filter(|&t| self.get(t) != 1.0)
+            .map(|t| (t, self.get(t)))
             .collect()
     }
 }
@@ -111,13 +137,11 @@ struct ModifiersFile {
 }
 
 fn to_column(entries: &Option<HashMap<String, f64>>, key: &str) -> Column {
-    let mut col = Column::NEUTRAL;
-    for (name, mult) in entries.iter().flatten() {
+    Column::from_entries(entries.iter().flatten().map(|(name, mult)| {
         let t = DamageType::from_name(name)
             .unwrap_or_else(|| panic!("factions/damage_modifiers.yaml: {key}: unknown damage type {name}"));
-        col.0[t as usize] = *mult;
-    }
-    col
+        (t, *mult)
+    }))
 }
 
 struct Table {

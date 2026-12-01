@@ -1741,7 +1741,7 @@ pub(super) fn settle_pellet(
                     aimed_total: total,
                     adaptive_enabled: false,
                 };
-                (qvec, total, total, comp, qvec, total, TypeShares::of(&qvec))
+                (qvec, total, total, comp, qvec, total, TypeShares::of_total(&qvec, total))
             } else if is_plain_direct {
                 let comp = TargetComposition {
                     vector: qvec,
@@ -1788,7 +1788,8 @@ pub(super) fn settle_pellet(
                 let qvec = comp.for_target(active, &params.foe, &bodies[body_index].state);
                 let final_total = qvec.total();
                 comp.aimed_total = final_total;
-                (qvec, pre_ability_total, live_total, comp, qvec, final_total * *beam_merge, TypeShares::of(&qvec))
+                (qvec, pre_ability_total, live_total, comp, qvec, final_total * *beam_merge,
+                    TypeShares::of_total(&qvec, final_total))
             };
         let crit_multiplier = match &rad {
             None if replay => crate::rules::critical::factor(tier, cd as f32) as f64,
@@ -1883,7 +1884,8 @@ pub(super) fn settle_pellet(
                 }
             }
         }
-        let ability_forced = if fixed_stage {
+        let has_abilities = params.has_any_abilities();
+        let ability_forced = if fixed_stage || !has_abilities {
             Vec::new()
         } else {
             crate::data::abilities::forced_status_elements_at(&params.abilities_now(), t)
@@ -2567,13 +2569,15 @@ pub(super) fn settle_pellet(
             r.sources.radial += effective;
             add_by_type(&mut r.sources.radial_by_type, shares, effective, &col);
         }
-        let pickup_in_range = params.drop_is_in_reach(bodies[body_index].state.at);
-        if spatial.and_then(|s| s.beam.as_ref()).and_then(|beam| beam.kind)
-            == Some(crate::scene::BeamContactKind::Tendril)
-        {
-            r.note_tendril_kills(killed as u32, t, pickup_in_range);
-        } else {
-            r.note_kills(killed as u32, t, pickup_in_range);
+        if killed {
+            let pickup_in_range = params.drop_is_in_reach(bodies[body_index].state.at);
+            if spatial.and_then(|s| s.beam.as_ref()).and_then(|beam| beam.kind)
+                == Some(crate::scene::BeamContactKind::Tendril)
+            {
+                r.note_tendril_kills(1, t, pickup_in_range);
+            } else {
+                r.note_kills(1, t, pickup_in_range);
+            }
         }
         if killed && direct && leaves_one(active, params, body_index, bodies[body_index].state.at) {
             r.ghost_kills += 1;
@@ -2940,8 +2944,8 @@ pub(super) fn settle_pellet(
         // they differ by the snap alone; on an explosion whose damage
         // type is not the gun's, by the whole bracket. A hidden reading
         // (`extra_hit_reads_shift`) moves the first, per stage.
-        let has_extra_hits = params.has_any_abilities() || windows.perfect_reload_heat;
-        let xh_base = if params.has_any_abilities() {
+        let has_extra_hits = has_abilities || windows.perfect_reload_heat;
+        let xh_base = if has_abilities {
             active.extra_hit_bracket(t, windows)
         } else {
             1.0

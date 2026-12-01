@@ -1,5 +1,5 @@
 use super::*;
-use crate::board_rows::{board_fold_json, board_runs_json, fold_runs};
+use crate::board_rows::{board_fold_json, board_runs_json, board_score_json, fold_runs, measured};
 use wfsim_engine::fight::Shard;
 
 #[test]
@@ -71,6 +71,102 @@ fn requests() -> Vec<Value> {
 }
 
 #[test]
+fn board_preparation_cache_distinguishes_rolls_and_reuses_across_threads() {
+    let cache = PreparedCache::new();
+    let mut rows = requests().into_iter().filter(|req| req["rivens"].is_array());
+    let a = rows.next().expect("low roll fixture");
+    let b = rows.next().expect("high roll fixture");
+    assert_eq!(a["mods"], b["mods"]);
+    assert_ne!(a["rivens"], b["rivens"]);
+
+    let cross_thread = |req: &Value| {
+        std::thread::scope(|scope| scope.spawn(|| cache.get(req).unwrap()).join().unwrap())
+    };
+    let first = cross_thread(&a);
+    let second = cross_thread(&b);
+    assert!(!Arc::ptr_eq(&first, &second));
+    assert!(Arc::ptr_eq(&second, &cross_thread(&b)));
+    if PREPARED_CACHE_SLOTS > 1 {
+        assert!(Arc::ptr_eq(&first, &cross_thread(&a)));
+    }
+    for (req, held, from) in [(&b, &second, 7), (&a, &first, 0), (&a, &first, 2)] {
+        assert_eq!(
+            held.shard_json(from, 1).to_string(),
+            PreparedSimulation::new(req).unwrap().shard_json(from, 1).to_string(),
+        );
+    }
+
+    let mut big = b.clone();
+    big["ignored"] = json!("x".repeat(MAX_CACHED_KEY_WEIGHT));
+    assert!(!Arc::ptr_eq(&cross_thread(&big), &cross_thread(&big)));
+    assert!(cache.get(&json!({"weapon":"not_a_weapon"})).is_err());
+    assert!(Arc::ptr_eq(&second, &cross_thread(&b)));
+
+    for i in 0..PREPARED_CACHE_SLOTS {
+        let mut next = a.clone();
+        next["seed"] = json!(12345 + i);
+        let _ = cross_thread(&next);
+    }
+    assert!(!Arc::ptr_eq(&first, &cross_thread(&a)));
+    assert_eq!(first.shard_json(0, 1).to_string(), cross_thread(&a).shard_json(0, 1).to_string());
+}
+
+#[test]
+fn board_preparation_cache_key_preserves_signed_zero_and_number_kinds() {
+    let cache = PreparedCache::new();
+    let request = |n: Value| json!({"weapon":"strun", "extra":{"a":[n]}});
+    let plus = request(json!(0.0));
+    let minus = request(json!(-0.0));
+    let integer = request(json!(0));
+    let held = cache.get(&plus).unwrap();
+    assert!(Arc::ptr_eq(&held, &cache.get(&plus).unwrap()));
+    assert!(!Arc::ptr_eq(&held, &cache.get(&minus).unwrap()));
+    assert!(!Arc::ptr_eq(&held, &cache.get(&integer).unwrap()));
+}
+
+#[test]
+fn board_score_matches_legacy_after_interleaved_single_and_crowd_runs() {
+    let fixtures = requests();
+    let single = fixtures.iter().find(|req| req["weapon"] == "torid" && req["formation"].is_null()).unwrap();
+    let crowd = fixtures.iter().find(|req| req["formation"].is_array()).unwrap();
+    let rows = [(single, "dps"), (crowd, "kpm")].map(|(req, metric)| {
+        let mut req = req.clone();
+        req["metric"] = json!(metric);
+        req["run_series"] = json!(true);
+        req
+    });
+    let runs = |request: &Value, from| {
+        let body = json!({"request":request, "from":from, "count":2});
+        let answer: Value = serde_json::from_str(&crate::route_text("/api/board/runs", &body.to_string())).unwrap();
+        assert_eq!(answer["ok"], true, "{answer}");
+        answer["shards"].clone()
+    };
+    let later = [runs(&rows[0], 2), runs(&rows[1], 2)];
+    let earlier = [runs(&rows[1], 0), runs(&rows[0], 0)];
+    for ((request, later), earlier) in rows.iter().zip(later).zip(earlier.into_iter().rev()) {
+        let first = board_fold_json(&json!({"request":request, "pieces":earlier}));
+        assert_eq!(first["ok"], true, "{first}");
+        let second = json!({"request":request, "acc":first["acc"], "pieces":later});
+        let folded: Value = serde_json::from_str(&crate::route_text("/api/board/fold", &second.to_string())).unwrap();
+        let whole = board_fold_json(&json!({"request":request, "from":0, "count":4}));
+        assert_eq!(folded.to_string(), whole.to_string());
+
+        let metric = wfsim_engine::rules::metrics::get(request["metric"].as_str().unwrap()).unwrap();
+        let acc: Shard = serde_json::from_value(folded["acc"].clone()).unwrap();
+        let report = measured(request, &acc);
+        assert_eq!(report["ok"], true, "{report}");
+        let raw = report[metric.field].as_f64().unwrap();
+        let counts: serde_json::Map<String, Value> = wfsim_engine::fight::WORK_COUNTERS.iter()
+            .copied().zip(acc.work_counts()).map(|(key, value)| (key.to_string(), json!(value)))
+            .chain(std::iter::once(("gas".to_string(), json!(acc.gas)))).collect();
+        let expected = json!({"ok":true, "score":metric.of(raw, request["duration"].as_f64().unwrap()),
+            "metric":metric.id, "work":acc.work(), "counts":counts});
+        assert_eq!(board_score_json(&json!({"request":request, "acc":folded["acc"]})).to_string(),
+            expected.to_string());
+    }
+}
+
+#[test]
 fn prepared_ranges_match_the_simulator_including_rng_series_and_gas() {
     for mut request in requests() {
         for series in [false, true] {
@@ -91,7 +187,7 @@ fn prepared_ranges_match_the_simulator_including_rng_series_and_gas() {
 #[test]
 fn prepared_board_batches_keep_one_shard_per_run_and_the_json_boundary() {
     for request in requests() {
-        for (from, count) in [(5, 4), (u32::MAX - 1, 3)] {
+        for (from, count) in [(5, 4), (u32::MAX - 1, u32::MAX)] {
             let expected: Vec<Value> = (from..from.saturating_add(count))
                 .map(|index| simulate_shard_json(&request, index, 1, &mut |_, _| {})).collect();
             let actual = board_runs_json(&json!({"request": request, "from": from, "count": count}));
