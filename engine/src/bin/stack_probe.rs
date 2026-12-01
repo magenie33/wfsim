@@ -26,6 +26,7 @@ fn main() {
     // build and nothing resets them: the question is how high a row can read,
     // not how fast this weapon kills.
     let arena = Arena {
+        clip_hold_seconds: None,
         scene_3d: None,
         apl: Default::default(),
         squad_size: 1,

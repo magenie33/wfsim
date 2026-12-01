@@ -87,6 +87,7 @@ pub struct Arena {
     /// which is why the optimizer needs it while needing neither run count nor
     /// metric.
     pub duration_seconds: f64,
+    pub clip_hold_seconds: Option<f64>,
     /// HOW MANY PEOPLE ARE IN THE SQUAD — 1, and always was, until a ruler
     /// asked for the target a full squad meets.
     ///
@@ -197,6 +198,7 @@ impl Arena {
             // was measured under.
             aim_at: None,
             duration_seconds,
+            clip_hold_seconds: None,
             // The fixture is the NEUTRAL player, and no frame is running
             // anything for them.
             abilities: Vec::new(),

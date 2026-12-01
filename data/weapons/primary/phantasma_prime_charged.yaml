@@ -18,8 +18,7 @@ grip_type: ""
 co_behavior: additive_with_base_damage
 
 unmodeled:
-- The 3D parent flies under gravity. The fight resolves child damage at the parent detonation; individual child flight, target assignment and expiry are not scheduled.
-- The charge assumes a full hold from a full clip. Partial releases, charge cancellation and per-update ammunition efficiency are not simulated. Child damage uses its declared base pending charge-transfer calibration.
+- In a planar scenario without collision shapes, children resolve at the parent detonation. The 3D scenario traces individual child contacts and explosions.
 
 attack:
   extra_hit_reads: even   # see notes: extra_hit_reads
@@ -54,10 +53,10 @@ attack:
   # headshot multiplier of 1x and cannot trigger headshot conditions"), and
   # "Initial hit and explosion apply status separately", which is exactly why
   # it is a second instance rather than added damage.
-  # PRIMARY COMPRESSION's row (docs/CATALOGS.md §2): 4.8 m -> +384%. Shotgun; bomblets do not benefit.
+  # The matched parent adds the radius bonus to the base-damage bucket.
   compression:
     effectiveness: 1.00
-    stacking: multiplies
+    stacking: adds
     radius_calculation: snapshot
 
   radial:
@@ -75,12 +74,14 @@ attack:
     status_chance: 0.37
 
   additional_projectile:
+    excludes_compression: true
     cluster:
       count: 2
       damage: { impact: 6 }
       radial_damage: { radiation: 36 }
 
   cluster:
+    flight: guided_plasma
     count: 5
     # The contact hit, per bomblet.
     damage: { impact: 3.0 }

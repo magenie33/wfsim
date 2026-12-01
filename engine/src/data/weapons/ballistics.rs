@@ -158,3 +158,11 @@ pub(super) fn profile(id: &str) -> Option<&'static BallisticsRuntime> {
         .ok()
         .map(|i| &store.profiles[store.attacks[i].1 as usize])
 }
+
+pub(super) fn cluster_profile(id: &str) -> &'static crate::model::ClusterFlight {
+    static PROFILES: std::sync::OnceLock<std::collections::BTreeMap<String, crate::model::ClusterFlight>> = std::sync::OnceLock::new();
+    &PROFILES.get_or_init(|| {
+        let data = crate::data::file("geometry/cluster-flight.yaml").expect("cluster flight profiles");
+        serde_norway::from_str(data).expect("valid cluster flight profiles")
+    })[id]
+}

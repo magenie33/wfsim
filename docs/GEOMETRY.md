@@ -295,6 +295,17 @@ capped at `min(K, 20)` per detonating parent, and infinite punch-through depth
 (`Zenith`). Kuva Drakgoon uses reflection at posed blocking surfaces and the
 open-arena floor with launch speed 130 and equal normal/tangent restitution.
 
+Phantasma guided clusters use `data/geometry/cluster-flight.yaml`. The direction
+sampler draws one shift per parent and a polar Gaussian pair per child. Noise
+rows are the native velocity rotation at successive 60 Hz noise updates during
+unguided flight. The handover uses a cubic-weight quaternion interpolation.
+`scene_3d.cluster_cover` accepts world boxes (`low`, `high` XYZ), and
+`scene_3d.cluster_motion` maps actor indices to a velocity vector in m/s and
+optional absolute `removed_at` in seconds. Removal retains the stored aim.
+The one-metre radial cover bypass is independent of visibility for target
+selection. Recorded child flights expose time-stamped XYZ points, assigned
+target, contact, radial recipients and terminal time.
+
 Latron Incarnon uses stationary posed surfaces and the open floor.
 [M103](measurements/M103-latron-bounces-punch-through-and-the-gauge.md)
 bounds the model at three reflections before the fourth collision. It uses

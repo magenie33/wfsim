@@ -399,6 +399,7 @@ fn panel_for_spec(
             takes_melee_damage_mods: true,
         });
         crate::model::ClusterBase {
+            flight: c.flight.as_deref().map(super::ballistics::cluster_profile),
             count: c.count,
             contact,
             // MULTISHOT DOES NOT RAISE THE COUNT, and two pages say so in

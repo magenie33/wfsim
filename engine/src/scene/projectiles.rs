@@ -56,7 +56,7 @@ impl Scene {
     pub(crate) fn trace_cluster_parent(
         &self, path: &mut Flight, profile: crate::model::BallisticsRuntime,
         speed: f64, radius: f64, eligible: &[bool],
-    ) {
+    ) -> Option<(Vec3, Vec3, f64)> {
         let floor = self.input.player.world.0[7] + radius;
         let mut position = path.muzzle.0.map(|v| v as f32);
         let mut velocity = path.direction.0.map(|v| (v * speed) as f32);
@@ -78,6 +78,7 @@ impl Scene {
                 let ground = if dir.0[1] < 0.0 && from.0[1] <= floor {
                     0.0
                 } else { floor_distance(from, dir, floor) };
+                let ground = ground.min(self.cluster_cover_distance(from,dir,length,radius));
                 let hit = self.contact_impact(from, dir, length.min(ground), radius, eligible);
                 if hit.is_some() || ground <= length {
                     let distance = hit.as_ref().map_or(ground, |h| h.travel);
@@ -93,7 +94,7 @@ impl Scene {
                     path.detonations.push(DetonationTrace {
                         point, seconds, travel: travel + distance, body, expired: false,
                     });
-                    return;
+                    return Some((point, Vec3(updated_velocity.map(f64::from)), seconds));
                 }
             }
             travel += length;
@@ -101,7 +102,9 @@ impl Scene {
             position = next;
             time += step;
         }
-        path.stopped_at = Some(Vec3(position.map(f64::from)));
+        let end = Vec3(position.map(f64::from));
+        path.stopped_at = Some(end);
+        (time >= f64::from(profile.max_life_seconds)).then_some((end, Vec3(velocity.map(f64::from)), time))
     }
 
     /// Reflect a kinematic shot off the open-arena floor or a blocking
@@ -404,6 +407,7 @@ impl Scene {
         let floor_y = self.input.player.world.0[7];
 
         let mut flight = Flight {
+            trajectory: Vec::new(),
             muzzle: hand_pos,
             camera: self.camera,
             basis_origin: hand_pos,
@@ -681,6 +685,7 @@ impl Scene {
         });
         let width = fallback_half_width.max(0.0);
         let mut flight = Flight {
+            trajectory: Vec::new(),
             muzzle,
             camera: self.camera,
             basis_origin: muzzle,

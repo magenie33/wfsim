@@ -744,6 +744,12 @@ anything the weapon's own data says:
 6. **Multishot can change it.** The Simulor's effectiveness *decreases* with
    multishot (83%, 71%, 63%, 56%) and recovers with Primed Firestorm.
 
+The Phantasma family uses an additive per-projectile Compression patch.
+At 4.8 m base radius a fully ranked patch removes 3.84 m and adds 384%
+beside ordinary base damage. The base weapon's additional parent inherits
+the matched prototype. The Prime's additional parent inherits a different
+prototype and keeps its full radius. Neither child's prototype is patched.
+
 #### "Shotguns cannot equip" is about a MOD, not this arcane — CHECKED
 
 The rendered table drops a word. The wikitext says **"Shotguns cannot equip

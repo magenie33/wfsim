@@ -1195,6 +1195,7 @@ impl FightParams {
             }
             None => (1.0, 0.0),
         };
+        let parent_compression_bonus = if panel.cluster.is_some_and(|c| c.flight.is_some()) { compression_base_damage } else { 0.0 };
         let target_distance = arena.player_distance_to_body_m(0, arena.target_at);
         let no_enemy_within = |metres: f64| {
             !crate::rules::space::within(target_distance, metres)
@@ -1277,6 +1278,7 @@ impl FightParams {
             mut target,
             body_parts,
             gauge_charging_body_parts,
+            clip_hold_seconds,
             duration_seconds,
             squad_size,
             abilities,
@@ -1574,6 +1576,7 @@ impl FightParams {
             multishot_ammo_bonus: panel.multishot_ammo_bonus,
             compression_multiplier,
             compression_base_damage,
+            parent_compression_bonus,
             base_damage_below_half_health: panel.base_damage_below_half_health,
             crit_chance_on_undamaged: panel.crit_chance_on_undamaged,
             crit_damage_on_undamaged: panel.crit_damage_on_undamaged,
@@ -1597,6 +1600,8 @@ impl FightParams {
             unmodded_fire_rate: panel.base_fire_rate,
             refire: panel.refire,
             charge_seconds: panel.charge_seconds,
+            charge_seconds_per_round: panel.charge_seconds_per_round,
+            clip_hold_seconds,
             charge_speed: panel.charge_speed,
             bow_cycle: panel.bow_cycle,
             charge_cadence: panel.charge_cadence,

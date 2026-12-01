@@ -5,6 +5,8 @@ use crate::rules::geometry::{eye::{EyeAim, eye_aim}, glaive, guided::Guided, rot
 
 mod attachment;
 mod projectiles;
+mod cluster;
+pub(crate) use cluster::ChildLaunch;
 mod radial_bounds;
 pub(crate) use attachment::FireState;
 pub use attachment::FireOrigin;
@@ -409,6 +411,8 @@ pub struct Impact {
 
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct Flight {
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub trajectory: Vec<(f64, Vec3)>,
     pub muzzle: Vec3,
     pub camera: Vec3,
     pub basis_origin: Vec3,
@@ -736,6 +740,14 @@ impl Scene {
             || !(0.01..=10.0).contains(&input.maximum_flight_seconds)
         {
             return Err("scene_3d frame/flight duration is out of bounds".into());
+        }
+        if input.cluster_motion.iter().any(|(i,m)| *i>=count || !m.velocity.0.iter().all(|v|v.is_finite())
+            || m.removed_at.is_some_and(|t| !t.is_finite() || t < 0.0)) {
+            return Err("invalid cluster actor motion".into());
+        }
+        if input.cluster_cover.len() > 1024 || input.cluster_cover.iter().any(|b|
+            (0..3).any(|i| !b.low.0[i].is_finite() || !b.high.0[i].is_finite() || b.low.0[i] > b.high.0[i])) {
+            return Err("scene_3d cluster cover requires finite ordered bounds (maximum 1024 boxes)".into());
         }
         if input.guided_updates.len() > 10_000 {
             return Err("scene_3d supports up to 10,000 supplied projectile updates".into());
@@ -1602,6 +1614,7 @@ impl Scene {
                 + f64::from(launch_basis[4 + i]) * s * sp
         }));
         Flight {
+            trajectory: Vec::new(),
             muzzle,
             camera: self.camera,
             basis_origin,
@@ -2549,6 +2562,7 @@ impl Scene {
             hits,
             player_pos,
             flight: Flight {
+                trajectory: Vec::new(),
                 muzzle: hand,
                 camera: self.camera,
                 basis_origin: player_pos,

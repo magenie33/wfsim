@@ -10,6 +10,7 @@ pub struct ClipCharge {
     pub debit_while_charging: bool,
 }
 
+#[derive(Clone, Copy, Debug)]
 pub struct ChargeSample {
     pub earliest_release: f32,
     pub full_time: f32,
@@ -18,8 +19,13 @@ pub struct ChargeSample {
     pub multiplier: f32,
 }
 
+#[wfsim_gas_macro::metered]
 impl ClipCharge {
     pub fn sample(self, capacity: u32, start: u32, rate: f32, elapsed: f32) -> ChargeSample {
+        self.sample_with_entry(capacity, start, rate, elapsed, true)
+    }
+
+    pub fn sample_with_entry(self, capacity: u32, start: u32, rate: f32, elapsed: f32, debit_entry: bool) -> ChargeSample {
         assert!(start > 0 && start <= capacity && rate > 0.0);
         let capped = |n: u32| if self.maximum_multiplier > 0.0 {
             (n as f32).min(self.maximum_multiplier)
@@ -32,7 +38,8 @@ impl ClipCharge {
             + (maximum - self.minimum_multiplier) * (elapsed / full_time));
         let spent = if self.debit_while_charging {
             let rounds_per_second = 1.0 / (full_time / capped(capacity));
-            ((rounds_per_second * elapsed).ceil() as u32).clamp(1, start)
+            ((rounds_per_second * elapsed).ceil() as u32).max(1)
+                .saturating_sub(u32::from(!debit_entry)).min(start)
         } else { 0 };
         ChargeSample { earliest_release: self.seconds * self.minimum_fraction / rate,
             full_time, elapsed, spent, multiplier }
@@ -53,7 +60,7 @@ mod tests {
         for (capacity, sequence) in [
             (11, &[2, 2, 3, 4][..]), (15, &[2, 2, 3, 3, 5]), (22, &[2, 2, 2, 3, 3, 4, 6]),
         ] {
-            let charge = ClipCharge::per_round(0.090899996);
+            let charge = ClipCharge::per_round(0.0909);
             let elapsed = (0..8).fold(0.0_f32, |t, _| t + 1.0 / 60.0);
             let mut rounds = capacity;
             for &expected in sequence {
@@ -67,9 +74,23 @@ mod tests {
     }
 
     #[test]
+    fn zero_entry_cost_keeps_later_charge_debits_and_can_empty_the_clip() {
+        let charge=ClipCharge::per_round(0.0909);
+        for (capacity, costs) in [(11,&[1,1,1,2,2,4][..]),(22,&[1,1,1,1,1,1,2,2,2,3,4,3])] {
+            let mut rounds=capacity;
+            for &cost in costs {
+                let sample=charge.sample_with_entry(capacity,rounds,1.,8./60.,false);
+                assert_eq!(sample.spent,cost);
+                rounds-=cost;
+            }
+            assert_eq!(rounds,0);
+        }
+    }
+
+    #[test]
     fn equal_debits_can_produce_different_parent_damage() {
-        let charge = ClipCharge::per_round(0.090899996);
-        for (rounds, expected_direct) in [(22, 36.00210_f32), (20, 35.90209)] {
+        let charge = ClipCharge::per_round(0.0909);
+        for (rounds, expected_direct) in [(22, 36.0021_f32), (20, 35.90209)] {
             let sample = charge.sample(22, rounds, 1.0, 8.0 / 60.0);
             assert_eq!(sample.spent, 2);
             assert!((15.0 * sample.multiplier - expected_direct).abs() < 0.00001);

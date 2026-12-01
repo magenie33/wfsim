@@ -478,6 +478,7 @@ fn guided_grid_clock_and_radial_routing_match_original_open_scene() {
             }).collect();
             let s = Scene::new(input, 25).unwrap();
             let mut path = Flight {
+                trajectory: Vec::new(),
                 muzzle: s.muzzle(), camera: s.camera(), basis_origin: s.camera(), head_anchor: Vec3([0.; 3]),
                 aim_target: Vec3([0., 2.95, 5.]), direction: Vec3([0., 0., 1.]),
                 steering_target: None, impacts: Vec::new(), blast_center: None,
@@ -631,5 +632,290 @@ fn wave_hit_lifetime_expires_when_unhit_and_chains_across_hits() {
         f_hit.impacts.iter().map(|i| i.body).collect::<Vec<_>>(),
         vec![0, 1],
         "5m hit adds +0.3s life (0.8s = 16m), reaching the 15m target"
+    );
+}
+
+#[test]
+fn guided_children_match_the_cluster_launch_and_flight_controls() {
+    let model = crate::model::WeaponBase::from_data("phantasma_prime_charged", false, &[])
+        .cluster
+        .unwrap()
+        .flight
+        .unwrap();
+    for (seed, velocity, expected) in [
+        (
+            0x123456789abcdef1,
+            [0.0, -25.0, 0.0],
+            [
+                [0.485295, 0.075891, 0.871051],
+                [0.021611, -0.00835, 0.999732],
+                [0.417256, -0.908147, -0.034152],
+                [0.361833, -0.885134, 0.2926],
+                [0.534313, -0.693754, 0.482924],
+            ],
+        ),
+        (
+            0xfedcba987654321,
+            [0.0, 0.0, 25.0],
+            [
+                [0.834366, 0.363285, -0.414556],
+                [0.339372, 0.9278, 0.154964],
+                [0.412726, 0.709568, -0.571113],
+                [0.333244, 0.923336, -0.190783],
+                [0.378761, 0.916735, 0.12703],
+            ],
+        ),
+        (
+            0x55aa55aa13572468,
+            [15.0, -12.0, 16.0],
+            [
+                [0.237473, 0.585141, 0.775381],
+                [0.682653, 0.612058, 0.399211],
+                [0.455456, 0.879373, 0.138792],
+                [0.700657, 0.674832, 0.231692],
+                [-0.220396, 0.305161, 0.926446],
+            ],
+        ),
+        (
+            0xcafebabe00001234,
+            [-10.0, 8.0, -21.0],
+            [
+                [0.786132, 0.600625, 0.14576],
+                [0.415711, 0.569239, -0.709332],
+                [0.763098, 0.582215, -0.280547],
+                [0.382444, 0.527353, -0.758706],
+                [0.260741, 0.600883, 0.755615],
+            ],
+        ),
+        (
+            0x42,
+            [24.0, -5.0, 5.0],
+            [
+                [0.079976, 0.939406, 0.333348],
+                [-0.239158, 0.570754, -0.785522],
+                [0.17561, 0.97025, 0.166659],
+                [0.525782, 0.768169, -0.365334],
+                [0.345191, 0.936525, 0.061358],
+            ],
+        ),
+    ] {
+        let mut rng = crate::rules::rng::Rng::new(seed);
+        let rays = model.directions(Vec3(velocity), 5, &mut rng);
+        for (ray, native) in rays.iter().zip(expected) {
+            assert!(ray.minus(Vec3(native)).length() < 3e-6, "{seed:x} {ray:?}");
+        }
+    }
+    for (seed, bits) in [
+        (0x1, 0x404ae0d0),
+        (0x43525354, 0x4053af87),
+        (0x43525355, 0x401c2243),
+        (0x123456789abcdef1, 0x405e46c1),
+        (0xdeadbeefcafebabe, 0x4032992d),
+    ] {
+        assert_eq!(
+            model
+                .lifetime(&mut crate::rules::rng::Rng::new(seed))
+                .to_bits(),
+            bits
+        );
+    }
+    let mut input = scene(1, 1, false).input;
+    input.frame_seconds = 1. / 60.;
+    let scene = Scene::new(input, 1).unwrap();
+    for (t, point) in [
+        (0.2, [1.7182941, 2.607092, 5.4651804]),
+        (0.6833334, [3.7478359, 6.343657, 7.614135]),
+        (0.7166667, [3.874859, 6.527405, 7.759781]),
+        (0.90000004, [4.589469, 7.1650395, 8.122582]),
+        (1.1, [4.449871, 6.3995533, 7.571498]),
+        (1.35, [3.665255, 5.171974, 7.214521]),
+        (1.8500001, [2.0960195, 2.7168198, 6.500567]),
+    ] {
+        let end = scene.trace_cluster_child(
+            model,
+            ChildLaunch {
+                origin: Vec3([1., 0.74437237, 5.5]),
+                direction: Vec3([0.369529986, 0.92843504, -0.038159999]),
+                orientation: None,
+                aim: Some(Vec3([1., 1., 6.])),
+                actor: None,
+                birth: 0.,
+                life: t,
+            },
+            &[false],
+            false,
+        );
+        assert!(
+            end.point.minus(Vec3(point)).length() < 0.003,
+            "{t}: {:?}",
+            end.point
+        );
+    }
+}
+
+#[test]
+fn child_guidance_hits_the_native_box_across_frame_rates() {
+    let model = crate::model::WeaponBase::from_data("phantasma_prime_charged", false, &[])
+        .cluster
+        .unwrap()
+        .flight
+        .unwrap();
+    for (hz, time, point) in [
+        (30.0, 1.7499305, [1.9058414, 1.7346197, 8.5]),
+        (60.0, 1.5940007, [1.9941881, 1.4670572, 8.5]),
+        (120.0, 1.560645, [1.9811782, 1.467946, 8.5]),
+    ] {
+        let mut input = scene(1, 1, false).input;
+        input.frame_seconds = 1. / hz;
+        input.cluster_cover.push(crate::model::CoverBox {
+            low: Vec3([1.7, 0.6, 7.7]),
+            high: Vec3([2.3, 1.8, 8.3]),
+        });
+        let scene = Scene::new(input, 1).unwrap();
+        let end = scene.trace_cluster_child(
+            model,
+            ChildLaunch {
+                origin: Vec3([0., 0.5, 5.]),
+                direction: Vec3([0., 0.8, 0.6]),
+                orientation: Some([0., 0., 0., 1.]),
+                aim: Some(Vec3([2., 1.2, 8.])),
+                actor: None,
+                birth: 0.,
+                life: 3.3075883,
+            },
+            &[false],
+            false,
+        );
+        assert!(
+            !end.expired
+                && (end.seconds - time).abs() < 0.002
+                && end.point.minus(Vec3(point)).length() < 0.01,
+            "{hz} Hz: {} {:?}",
+            end.seconds,
+            end.point
+        );
+    }
+}
+
+#[test]
+fn cluster_cover_releases_an_outward_tangent_and_blocks_an_inward_one() {
+    let shape = crate::model::CoverBox {
+        low: Vec3([-1., -0.5, -1.]),
+        high: Vec3([1., 0., 1.]),
+    };
+    let origin = Vec3([0., 0.2, 0.]);
+    let mut input = scene(1, 1, false).input;
+    input.cluster_cover.push(shape);
+    let scene = Scene::new(input, 1).unwrap();
+    assert!(
+        !scene
+            .cluster_cover_distance(origin, Vec3([0., 1., 0.]), 2., 0.2)
+            .is_finite()
+    );
+    assert_eq!(
+        scene.cluster_cover_distance(origin, Vec3([0., -1., 0.]), 2., 0.2),
+        0.
+    );
+}
+
+#[test]
+fn guided_children_retain_the_last_aim_point_after_target_removal() {
+    let model = crate::model::WeaponBase::from_data("phantasma_prime_charged", false, &[])
+        .cluster
+        .unwrap()
+        .flight
+        .unwrap();
+    for (loss, expected) in [
+        (0.3, [-1.496592, 1.2000945, 6.5078063]),
+        (0.9, [1.1939932, 1.1993897, 6.0143666]),
+    ] {
+        let mut input = scene(1, 1, false).input;
+        input.frame_seconds = 1. / 60.;
+        input.cluster_motion.insert(
+            0,
+            crate::model::ClusterMotion {
+                velocity: Vec3([3., 0., -0.5]),
+                removed_at: Some(loss),
+            },
+        );
+        let scene = Scene::new(input, 1).unwrap();
+        let end = scene.trace_cluster_child(
+            model,
+            ChildLaunch {
+                origin: Vec3([0., 0.5, 4.]),
+                direction: Vec3([0., 0.6, 0.8]),
+                orientation: Some([0., 0., 0., 1.]),
+                aim: Some(Vec3([-1.5, 1.2, 6.5])),
+                actor: Some(0),
+                birth: 0.,
+                life: 2.4395912,
+            },
+            &[false],
+            false,
+        );
+        assert!(
+            end.expired && end.point.minus(Vec3(expected)).length() < 0.015,
+            "{loss} {:?}",
+            end.point
+        );
+    }
+}
+
+#[test]
+fn cluster_motion_updates_both_torso_aim_and_the_hit_shape() {
+    let model = crate::model::WeaponBase::from_data("phantasma_prime_charged", false, &[])
+        .cluster
+        .unwrap()
+        .flight
+        .unwrap();
+    let mut input = scene(1, 1, false).input;
+    input.placement = Placement::Supplied;
+    input.frame_seconds = 1. / 60.;
+    let actor = &mut input.enemies[0];
+    actor.world = Affine::IDENTITY;
+    actor.controller.scale = 1.0;
+    for proxy in &mut actor.proxies {
+        proxy.world = Affine::IDENTITY;
+        proxy.world.0[3] = -1.5;
+        proxy.world.0[7] = 1.2;
+        proxy.world.0[11] = 6.5;
+        proxy.shape = Shape::Box {
+            half_extents: [0.3, 0.6, 0.3],
+        };
+        proxy.ray_enabled = true;
+    }
+    input.cluster_motion.insert(
+        0,
+        crate::model::ClusterMotion {
+            velocity: Vec3([3., 0., -0.5]),
+            removed_at: None,
+        },
+    );
+    let scene = Scene::new(input, 1).unwrap();
+    let end = scene.trace_cluster_child(
+        model,
+        ChildLaunch {
+            origin: Vec3([0., 0.5, 4.]),
+            direction: Vec3([0., 0.6, 0.8]),
+            orientation: Some([0., 0., 0., 1.]),
+            aim: Some(Vec3([-1.5, 1.2, 6.5])),
+            actor: Some(0),
+            birth: 0.,
+            life: 2.4395912,
+        },
+        &[true],
+        false,
+    );
+    assert!(
+        end.hit.is_some()
+            && (end.seconds - 2.010632).abs() < 0.003
+            && end
+                .point
+                .minus(Vec3([4.0499964, 1.2031182, 5.748899]))
+                .length()
+                < 0.012,
+        "{} {:?}",
+        end.seconds,
+        end.point
     );
 }

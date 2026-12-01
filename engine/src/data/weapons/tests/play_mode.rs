@@ -785,17 +785,7 @@ fn every_compression_row_is_one_the_engine_could_apply() {
         }
     }
     assert!(rows >= 80, "only {rows} rows transcribed");
-    // THE MINORITY IS REAL, and it is the half of the table most likely to
-    // be flattened by a copy. Eighteen rows print "Adds": every Braton and
-    // Burston Incarnon (six), BOTH Mausolon radials — its two rows are the
-    // only Arch-Gun ones in the table and both print it — both Ferroxes,
-    // and the eight the 2026-08-20 sweep brought in (the Ambassador's
-    // charge, the Battacor's, both Opticors in both forms, and both
-    // Trumnas' primary fire).
-    assert_eq!(
-        adds, 18,
-        "the Adds minority moved — count it against the table before changing this"
-    );
+    assert_eq!(adds, 20, "additive compression sources");
     // …and every one of them is named, so a row that quietly changes
     // bracket is a failure rather than a number that still adds up.
     let adders: std::collections::BTreeSet<&str> = all()
@@ -813,7 +803,7 @@ fn every_compression_row_is_one_the_engine_could_apply() {
             "mausolon", "mausolon_charged",
             "mk1_braton_incarnon",
             "opticor", "opticor_quick", "opticor_vandal", "opticor_vandal_quick",
-            "trumna", "trumna_prime",
+            "phantasma_charged", "phantasma_prime_charged", "trumna", "trumna_prime",
         ]
         .into_iter()
         .collect::<std::collections::BTreeSet<_>>()

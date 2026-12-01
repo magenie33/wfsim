@@ -811,6 +811,7 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
         // every golden value and both boards rest on.
         aim_at,
         duration_seconds: duration,
+        clip_hold_seconds: v.get("clip_hold_seconds").and_then(Value::as_f64).filter(|x| x.is_finite() && *x >= 0.0),
         // WARFRAME ABILITY BUFFS — parsed HERE, in `parse_fight`, which is what
         // makes the optimizer score under them without a line of optimizer code
         // (the house rule: anything that is a property of the fight goes in the

@@ -280,6 +280,7 @@ pub struct ResolvedMutalistParts {
 /// The bomblets after mod resolution — see [`ClusterBase`].
 #[derive(Debug, Clone, Copy)]
 pub struct ResolvedCluster {
+    pub flight: Option<&'static crate::model::ClusterFlight>,
     pub count: f64,
     pub contact: ResolvedRadial,
     pub blast: ResolvedRadial,

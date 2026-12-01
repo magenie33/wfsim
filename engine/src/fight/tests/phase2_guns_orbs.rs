@@ -177,10 +177,8 @@ fn cluster_bomblet_co_applies_unclamped_fraction_on_contact_only() {
     // Isolate the child contribution with the parent CO route active in both runs.
     let mut ph0 = build_weapon_fight("phantasma_charged", &[], &[], 5.0);
     strip_crit(&mut ph0);
-    ph0.magazine_size = 2.0;
-    ph0.ammo_cost = 1.0;
     ph0.infinite_reserve = false;
-    ph0.reserve_ammo = 0.0;
+    ph0.reserve_ammo = ph0.magazine_size;
     ph0.forced_procs = vec![DamageType::Cold];
     ph0.status_chance = 0.0;
     ph0.base_status_chance = 0.0;

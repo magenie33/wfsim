@@ -1611,18 +1611,18 @@ fn inactive_behavior_freezes_beam_ramp_across_mode_switch_while_reload_decays() 
     for step in 0..6 {
         let now = f64::from(step) * 0.1;
         let _ = beam.tick(now, 0.1, 0.2, spec);
-        let _ = targets[0].hit(1, now, 0.1, 0.2, spec);
+        let _ = targets[0].hit(1, now, 0.1, 0.2, spec, None);
     }
-    assert!((targets[0].hit(1, 0.5, 0.1, 0.2, spec) - 1.0).abs() < 1e-12);
+    assert!((targets[0].hit(1, 0.5, 0.1, 0.2, spec, None) - 1.0).abs() < 1e-12);
 
     // Suspend at t = 0.6 into another mode for 10 seconds (well past 0.8 + 1.2 s decay).
     let mut inactive = FrozenBeam::default();
     inactive.swap(&mut beam, &mut targets, 0.6, 0.6);
     assert!(targets.is_empty(), "other mode starts with its own empty target list");
     inactive.swap(&mut beam, &mut targets, 10.6, 10.6);
-    assert!((targets[0].hit(1, 10.6, 0.1, 0.2, spec) - 1.0).abs() < 1e-12, "frozen while inactive");
+    assert!((targets[0].hit(1, 10.6, 0.1, 0.2, spec, None) - 1.0).abs() < 1e-12, "frozen while inactive");
 
     // Staying on the active behavior through a 2.5 s reload decays back to cold.
-    let after_reload = targets[0].hit(1, 13.2, 0.1, 0.2, spec);
+    let after_reload = targets[0].hit(1, 13.2, 0.1, 0.2, spec, None);
     assert!((after_reload - (0.2 + 0.8 / 6.0)).abs() < 1e-12, "reload decays active ramp: {after_reload}");
 }

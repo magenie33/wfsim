@@ -4511,3 +4511,5 @@ body:has(.config-page[data-route-pending]:not([hidden])) #booting{display:none}
 #riven-all .rv-all[hidden]{display:none}
 .analysis-card-row{display:flex;align-items:center;gap:8px}
 .analysis-card-row .analysis-card-choice{flex:1;min-width:0}
+
+.rec-child-flight canvas{display:block;width:100%;max-width:720px;height:auto;margin:.5rem 0}.rec-child-flight label{display:inline-flex;align-items:center;gap:.5rem}.rec-child-flight input{max-width:36vw}

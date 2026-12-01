@@ -20,6 +20,7 @@ pub(super) struct Landing {
     pub(super) spatial: Option<spatial::SpatialLanding>,
     /// The collision already settled; only its delayed explosion remains.
     pub(super) radial_only: bool,
+    pub(super) clip_damage_scale: f64,
     pub(super) pellet_aims: Vec<RoundAim>,
     /// WHEN IT ARRIVES.
     pub(super) t: f64,
@@ -485,11 +486,12 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
         {
             me.target_ramps.resize(g.bodies.len(), TargetRamp::default());
             beam_ramp = me.target_ramps[recipient].hit(
-                g.bodies[recipient].state.generation, t, tick, active.beam_ramp_floor, ramp_spec,
+                g.bodies[recipient].state.generation, t, tick, active.beam_ramp_floor, ramp_spec, active.scene_3d.as_ref().map(|s|s.input().frame_seconds),
             );
         }
         target_ramp_ctx = per_target_ramp.then_some(TargetRampCtx {
             base_ramp: beam_ramp,
+            frame: active.scene_3d.as_ref().map(|s|s.input().frame_seconds),
             tick,
             floor: active.beam_ramp_floor,
             spec: ramp_spec,
@@ -509,7 +511,7 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
         let shot_damage = if l.radial_only || l.spatial.as_ref().is_some_and(|s| s.impact.radial || s.miss) {
             None
         } else {
-            Some(me.direct_damage.get(&l.qvec, prepared.map(|p| (&p.0, p.1))))
+            Some(me.direct_damage.get(&l.qvec, prepared.filter(|_| l.clip_damage_scale == 1.0).map(|p| (&p.0, p.1))))
         };
         let shot = Strike {
             spread: l.spread,
@@ -534,6 +536,7 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
             variants,
             variant_rad,
             modded_base: l.modded_base,
+            clip_damage_scale: l.clip_damage_scale,
             co_base: l.co_base,
             combo_multiplier: l.combo_multiplier,
             melee_combo: l.combo_now,
@@ -696,8 +699,8 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
             if let Some(additional) = active.additional_projectile.as_deref()
                 .filter(|_| l.spatial.as_ref().map_or_else(|| l.rounds.has_additional(l.n_pellets), |s| s.follows))
             {
-                let damage = additional_projectile_damage(additional, l);
-                let modded_base = additional.dot_modified_base.unwrap_or_else(|| damage.total());
+                let damage = additional_projectile_damage(additional, l).scale(l.clip_damage_scale);
+                let modded_base = additional.dot_modified_base.map_or_else(|| damage.total(), |mb| mb * l.clip_damage_scale);
                 let qvec = damage.quantized_against(modded_base);
                 let damage_summary = DamageSummary::new(&qvec, qvec.total());
                 let mut extra_proc_draw = crate::rules::status::SceneProcDraw::new(&qvec);

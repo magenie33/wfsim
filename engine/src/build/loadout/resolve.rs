@@ -1626,6 +1626,7 @@ pub fn resolve_for(
     // A spawned child has its own attack data and charge forwarding path.
     let child_scale = if base.charge_seconds_per_round.is_some() { 1.0 } else { charge_scale };
     let cluster = base.cluster.as_ref().map(|c| ResolvedCluster {
+        flight: c.flight,
         count: c.count,
         contact: a_resolved_in(&c.contact, base_damage, child_scale),
         blast: a_resolved_in(&c.blast, base_damage, child_scale),

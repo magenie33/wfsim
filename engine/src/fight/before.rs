@@ -125,7 +125,10 @@ pub(super) fn before_the_shot(
             );
             // `active` already picks the form whose magazine is about to be
             // checked, so this is THAT form's cost.
-            if eff >= 1.0 - 1e-9 {
+            if active.charge_seconds_per_round.is_some() {
+                bespoke.clip_free_entry = eff >= 1.0;
+                if bespoke.clip_draw.is_some() {0.0} else {1.0}
+            } else if eff >= 1.0 - 1e-9 {
                 0.0
             } else if let Some(ps) = active.bespoke.as_ref().and_then(|b| b.pellet_spool) {
                 let shots_now = spool_after_pause(active, spool, t);

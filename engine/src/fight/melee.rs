@@ -863,6 +863,7 @@ pub(super) fn seconds_to_next_shot(
         else if let Some(i) = melee.input.as_mut() { i.ready = false; }
         return recovery;
     }
+    if active.charge_seconds_per_round.is_some() { return 1.0 / rate; }
     match active.charge_seconds {
         Some(_) => {
             let draw = charge_span_at_rate(active, raw_rate, rate);

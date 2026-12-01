@@ -1663,10 +1663,13 @@ those five read as a floor before it existed.
 
 Four rules, and each is a decision a reader can argue with:
 
-1. **THEY GO OFF WHERE THE SHELL WENT OFF.** They are seeking projectiles that
-   fan out and come down on what the shell landed on, which is the arrangement
-   a player sees and the only one this plane can answer. A bomblet that found a
-   body the shell missed is geometry this arena does not hold.
+1. **A guided cluster in a 3D fight has independent child events.** At parent
+   contact or expiry the Phantasma family assigns eligible targets in region
+   order within 15 m, wrapping the list. Each child flies at 10 m/s for 0.7 s
+   with sampled angular noise, then transitions to 6 m/s guided flight over
+   0.4 s. Contact and expiry use the child's own time and position. A parent
+   reaching expiry spawns children without a parent blast. The planar fallback
+   and clusters without flight data use the parent epicentre.
 2. **A CONTACT HIT IS AN EXPLOSION OF ONE BODY RADIUS.** Both halves resolve
    through the radial machinery so neither re-derives a damage rule, and the
    contact's radius is `space::BODY_RADIUS_M` — the smallest sphere that means
@@ -1677,8 +1680,9 @@ Four rules, and each is a decision a reader can argue with:
    *"the number of bomblets generated per rocket will always be 3"* (Kulstar).
    The module's `Multishot` on a cluster attack IS that per-parent count.
    Blast-radius mods DO reach the bomblet's explosion, like any other AoE part.
-4. **NO BOMBLETS WITHOUT THE DETONATION THAT THREW THEM.** They are stages
-   under the radial, so a pellet that never detonated releases none.
+4. An ordinary Phantasma child deals 3 Impact on contact and 18 Radiation in
+   its explosion. An additional-projectile child uses 6 and 36. Its explosion
+   can reach a body the parent missed.
 
 **CONDITION OVERLOAD ON BOMBLETS.** A bomblet's direct contact stage resolves
 Condition Overload from `cluster.contact_co_behavior` and
@@ -2102,8 +2106,12 @@ under neutral charge speed and ammunition efficiency. For each fresh charge,
 full time T is starting rounds L times the charge interval. At elapsed t the
 parent multiplier is min(L, 1 + (L − 1)t/T). The neutral cumulative debit is
 min(L, max(1, ceil(t / (T / capacity)))) with binary32 reciprocal and multiply.
-The damage state can change between debit boundaries. The ordinary fight uses
-full holds; a short-hold panel row represents a separate controlled release.
+The damage state can change between debit boundaries. In combat,
+`clip_hold_seconds` selects release time, with early input held to minimum
+release. Omission selects full charge from the rounds present on entry. Entry
+and subsequent charge debits affect the clip; a reload or mode switch cancels
+the pending charge and refunds its debit. The next trigger pays the refire
+interval. Child damage reads its own projectile base.
 
 **Plentiful Mayhem — `Multishot consumes ammo … and increases Damage by +60%`.**
 Four rules, all wiki, and the per-form split is the interesting one:

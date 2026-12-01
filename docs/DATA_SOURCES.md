@@ -101,8 +101,7 @@ count and the two child bases against the selected native resources.
 The client research batch `20261201T060809Z-condition-overload-and-phantasma-prime-charge`
 binds the Phantasma Prime parent charge to its starting clip and the slot's
 `ChargeTime`. Full-charge direct and radial values use the parent projectile
-multiplier. The child resource uses a separate transfer field. Its final charge
-scaling is open under `PHANTASMA-CLUSTER-01`.
+multiplier. The child resource uses a separate transfer field. The parent charge multiplier is independent of the child integer-component setter.
 
 The receiver batch `20261201T070223Z-phantasma-beam-cluster-and-co-receiver`
 contains sampled parent and child trajectories, target assignment, first
@@ -114,6 +113,12 @@ each tested getter or eligible fallback. Pass its directory as
 reference prototype and additional-projectile selector when using a row.
 An unsupported slot remains unresolved, and the direct control gives no
 answer about area recipients.
+
+Receiver batch `20261201T075453Z-phantasma-cluster-followup-controls`
+binds the beam's 0.8 s delay and 1.2 s decay, child launch and life RNG,
+unguided noise, guided transition, contact/expiry, Compression source
+matching and charge release/cancellation. Numerical regression fixtures
+cover the native directions and collision times at 30, 60 and 120 Hz.
 
 ## Primary, secondary and Kitgun calibration notes
 

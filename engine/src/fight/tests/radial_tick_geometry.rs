@@ -69,6 +69,8 @@ fn supplied_scene() -> Scene3d {
         frame_seconds: 0.02,
         guided_updates: Vec::new(),
         clear_homing_visibility: false,
+        cluster_cover: vec![],
+            cluster_motion: Default::default(),
         camera: mount,
         reference_point: Vec3([0.; 3]),
         head_proxy: 1,
@@ -297,9 +299,89 @@ fn phantasma_multishot_uses_its_selected_cluster() {
             let count = |amount: f64| hits.iter().filter(|v| (**v - amount).abs() < 1e-6).count();
             let shots = count(803.0) / 2;
             assert!(shots > 0, "{id}: {hits:?}");
-            for (amount, per_shot) in [(3.0, 5), (18.0, 5), (6.0, 2), (36.0, 2)] {
-                assert_eq!(count(amount), per_shot * shots, "{id}: {hits:?}");
+            if p.scene_3d.is_some() {
+                let children: Vec<_> = rec.spatial_flights().iter()
+                    .filter(|f| f.flight.entity == Some("cluster_child")).collect();
+                let parents = rec.spatial_flights().iter().filter(|f| f.flight.entity.is_none() && !f.flight.detonations.is_empty()).count();
+                assert_eq!(children.len(), 7 * parents / 2, "{id}: 5 ordinary and 2 additional children");
+                for (index, amount) in [(0..5, 3.0), (5..7, 6.0)] {
+                    let expected = children.chunks_exact(7).flat_map(|group| &group[index.clone()])
+                        .filter(|child| child.flight.impacts.first().is_some_and(|h|
+                            child.time + h.seconds < p.duration_seconds)).count();
+                    assert_eq!(count(amount), expected, "{id}: independently arriving contacts");
+                }
+            } else {
+                for (amount, per_shot) in [(3.0, 5), (18.0, 5), (6.0, 2), (36.0, 2)] {
+                    assert_eq!(count(amount), per_shot * shots, "{id}: {hits:?}");
+                }
             }
+        }
+    }
+}
+
+#[test]
+fn short_holds_settle_the_parent_damage_and_debit_on_each_release() {
+    let base = crate::model::WeaponBase::from_data("phantasma_prime_charged", false, &[]);
+    let panel = crate::build::loadout::resolve(&base, &[], crate::model::StackPolicy::Emergent);
+    let mut arena = crate::arena::Arena::training(4.0);
+    arena.clip_hold_seconds = Some(f64::from(8.0_f32 / 60.0));
+    let mut p = FightParams::from_panel(&panel, &arena, &ArcaneFx::none());
+    p.body_parts = mono_body(1.0);
+    p.infinite_reserve = false;
+    p.reserve_ammo = 0.0;
+    let rec = crate::fight::record(&p, 45, 0., 4., 10000, 0);
+    let hits: Vec<_> = rec
+        .events()
+        .iter()
+        .filter_map(|e| match &e.kind {
+            Kind::Damage(r) if !r.radial && r.pellet == Some(1) => Some((e.t, r.base)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(hits.len(), 4, "{hits:?}");
+    let charge = crate::rules::clip_charge::ClipCharge::per_round(0.0909);
+    for ((_, actual), rounds) in hits.iter().zip([11, 9, 7, 4]) {
+        let sample = charge.sample(11, rounds, 1., 8. / 60.);
+        assert!(
+            (actual - 15. * f64::from(sample.multiplier)).abs() < 1e-3,
+            "{hits:?}"
+        );
+    }
+    assert!(
+        (hits[1].0 - hits[0].0 - (0.5 + 8.0 / 60.0)).abs() < 1e-4,
+        "{hits:?}"
+    );
+}
+
+#[test]
+fn compression_only_patches_matching_parent_resources() {
+    for (id, additional_bonus) in [
+        ("phantasma_charged", 3.84),
+        ("phantasma_prime_charged", 0.0),
+    ] {
+        let base = crate::model::WeaponBase::from_data(id, false, &[]);
+        let mut arena = crate::arena::Arena::training(4.);
+        arena.tenno.state.aiming = true;
+        let panel = crate::build::loadout::resolve_for(
+            &base,
+            &[],
+            crate::model::StackPolicy::Emergent,
+            &arena.tenno,
+        );
+        let mut fx = ArcaneFx::none();
+        fx.compression_damage_per_m = 1.;
+        let p = FightParams::from_panel(&panel, &arena, &fx);
+        for (parent, bonus) in [
+            (&p, 3.84),
+            (
+                p.additional_projectile.as_deref().unwrap(),
+                additional_bonus,
+            ),
+        ] {
+            assert!((parent.parent_compression_bonus - bonus).abs() < 1e-6);
+            assert!((parent.radial.unwrap().radius_m - (4.8 - bonus)).abs() < 1e-6);
+            assert_eq!(parent.compression_multiplier, 1.);
+            assert_eq!(parent.cluster.unwrap().blast.radius_m, 2.);
         }
     }
 }

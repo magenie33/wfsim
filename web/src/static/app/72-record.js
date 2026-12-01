@@ -169,6 +169,9 @@ async function loadRecord(r, from, to, limit = RECORD_LIMIT, pages = 1) {
   recordState.rosters = { buffs: (out && out.buffs) || [], debuffs: (out && out.debuffs) || [] };
   // THE COMBATANT ROSTER, the third of the three a row indexes into.
   recordState.combatants = (out && out.combatants) || [];
+  const children = (out?.scene_3d?.flights || []).filter(row => row.flight.entity === "cluster_child" && row.flight.trajectory?.length);
+  recordState.childActors = out?.scene_3d?.actors || [];
+  recordState.childFlights = children.filter(row => row.shot === children[0].shot);
   // THE FACTOR TABLE, sent once. A row names its factors by their index here,
   // because the same thirteen "did nothing" names on every row of a fight were
   // the largest single share of a 17.2 MB window.
@@ -420,7 +423,11 @@ function recordBody(st, peek) {
   // the full table lives in its own window, but the fold is over every row
   // LOADED — so the sheet is the same answer in both places, and it is the one
   // thing a reader who never opens the window still gets.
-  const sheet = st.actor ? actorSheet(st.actor) : "";
+  const childView = st.childFlights?.length ? `<details class="rec-child-flight"><summary>${escHtml(tr("Child trajectories · first recorded shot"))}</summary>
+    <canvas width="720" height="220" aria-label="${escHtml(tr("Top and side views"))}"></canvas>
+    <label>${escHtml(tr("Time after first split"))} <input type="range" min="0" step="0.01" value="0"><output></output></label>
+    <button type="button" class="ghost-btn small">${escHtml(tr("Play"))}</button></details>` : "";
+  const sheet = (st.actor ? actorSheet(st.actor) : "") + childView;
   const bodies = recordBodies(events);
   const pick = st.body == null ? (bodies.length ? bodies[0][0] : null) : st.body;
   const rows = events.filter((e) => e.body == null || e.body === pick);
@@ -904,6 +911,71 @@ function recordEventName(e) {
 /// are different documents — a `$("rec-copy")` would reach the wrong one, or
 /// nothing at all, the moment the window opened. The host is the one thing both
 /// paths have.
+function wireChildFlights(view, rows, actors) {
+  const canvas = view.querySelector("canvas"), slider = view.querySelector("input");
+  const ctx = canvas.getContext("2d"), output = view.querySelector("output"), play = view.querySelector("button");
+  const birth = Math.min(...rows.map(row => row.time));
+  const tracks = rows.map(row => row.flight.trajectory.map(([t, xyz]) => [row.time - birth + t, xyz]));
+  const end = Math.max(0.01, ...tracks.map(track => track[track.length - 1][0]));
+  slider.max = String(end);
+  const markers = [...new Set(rows.flatMap(({flight}) => [flight.steering_target, ...(flight.impacts || []).map(h => h.body)]))]
+    .filter(Number.isInteger).map(i => actors[i]).filter(Boolean);
+  const bounds = [[0, 2], [2, 1]].map(([a, b]) => {
+    let left = Infinity, right = -Infinity, low = Infinity, high = -Infinity;
+    for (const track of tracks) for (const [, point] of track) {
+      left = Math.min(left, point[a]); right = Math.max(right, point[a]);
+      low = Math.min(low, point[b]); high = Math.max(high, point[b]);
+    }
+    for (const {root} of markers) {
+      left = Math.min(left,root[a]); right = Math.max(right,root[a]);
+      low = Math.min(low,root[b]); high = Math.max(high,root[b]);
+    }
+    return { a, b, x: (left + right) / 2, y: (low + high) / 2,
+      scale: Math.min(320 / Math.max(1, right - left), 160 / Math.max(1, high - low)) };
+  });
+  function draw(t) {
+    ctx.fillStyle = "#18212a"; ctx.fillRect(0, 0, 720, 220);
+    output.textContent = t.toFixed(2) + " s";
+    bounds.forEach(({a, b, x, y, scale}, pane) => {
+      ctx.fillStyle = "#e5ebef"; ctx.font = "15px sans-serif";
+      ctx.fillText(tr(pane ? "Side view" : "Top view"), 12 + 360 * pane, 22);
+      for (const {id,root} of markers) {
+        const px = 180 + 360 * pane + (root[a] - x) * scale, py = 120 - (root[b] - y) * scale;
+        ctx.beginPath(); ctx.arc(px,py,3,0,Math.PI*2); ctx.fill(); ctx.fillText(id,px+5,py);
+      }
+      tracks.forEach((track, i) => {
+        if (track[0][0] > t) return;
+        ctx.strokeStyle = ctx.fillStyle = `hsl(${(i * 137 + 165) % 360} 76% 70%)`;
+        ctx.lineWidth = 2; ctx.beginPath();
+        let px, py;
+        for (const [time, point] of track) {
+          if (time > t) break;
+          const nx = 180 + 360 * pane + (point[a] - x) * scale, ny = 120 - (point[b] - y) * scale;
+          if (px === undefined) ctx.moveTo(nx, ny); else ctx.lineTo(nx, ny);
+          px = nx; py = ny;
+        }
+        ctx.stroke(); ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill();
+      });
+    });
+  }
+  let frame;
+  function stop() { cancelAnimationFrame(frame); frame = null; play.textContent = tr("Play"); }
+  slider.oninput = () => { stop(); draw(Number(slider.value)); };
+  play.onclick = () => {
+    if (frame != null) { stop(); return; }
+    const t0 = Number(slider.value) >= end - 0.01 ? 0 : Number(slider.value);
+    const start = performance.now();
+    const step = now => {
+      if (!view.isConnected || !view.open) { stop(); return; }
+      const t = Math.min(end, t0 + (now - start) / 1000);
+      slider.value = String(t); draw(t);
+      if (t < end) frame = requestAnimationFrame(step); else stop();
+    };
+    play.textContent = tr("Pause"); frame = requestAnimationFrame(step);
+  };
+  view.ontoggle = () => { if (view.open) draw(Number(slider.value)); else stop(); };
+}
+
 function wireRecord(r, host) {
   const el = (sel) => (host || document).querySelector(sel);
   // ONE CLICK IS THE WHOLE GESTURE: the window opens and the read starts in it.
@@ -911,6 +983,8 @@ function wireRecord(r, host) {
   // stack — `window.open` after an await is a blocked popup. A blocked one
   // leaves `recWinOpen()` false and the read lands in the panel instead: the
   // table is worse there and it is still the table.
+  const childView = el(".rec-child-flight");
+  if (childView) wireChildFlights(childView, recordState.childFlights, recordState.childActors || []);
   const load = el("#rec-load");
   if (load) {
     load.onclick = () => {

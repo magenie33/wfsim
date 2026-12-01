@@ -13,7 +13,7 @@ fn a_magazine_mod_buys_the_phantasmas_charged_shot_more_damage() {
     };
     let base = shot(&[]);
     assert_eq!(base.magazine_size, 11.0);
-    assert!((base.charge_seconds.expect("a charge") - f64::from(11.0 * 0.090899996_f32)).abs() < 1e-9);
+    assert!((base.charge_seconds.expect("a charge") - f64::from(11.0 * 0.0909_f32)).abs() < 1e-9);
     assert!((base.ammo_cost - 11.0).abs() < 1e-9, "a full charge costs the magazine");
     assert!((base.damage.total() - 165.0).abs() < 1e-6);
     assert!((base.radial.as_ref().expect("the bomb").damage.total() - 803.0).abs() < 1e-6);

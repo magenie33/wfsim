@@ -205,6 +205,8 @@ pub struct FightParams {
     /// by the same factor they would have multiplied the rate by. `fire_rate`
     /// stays the listed stat, which is what Hemorrhage's below-2.5 gate reads.
     pub charge_seconds: Option<f64>,
+    pub charge_seconds_per_round: Option<f64>,
+    pub clip_hold_seconds: Option<f64>,
     pub charge_speed: Option<crate::model::ChargeSpeed>,
     /// See [`crate::model::BowCycle`]. A nock is not a magazine reload.
     pub bow_cycle: Option<crate::model::BowCycle>,
@@ -803,6 +805,7 @@ pub struct FightParams {
     /// The same arcane's `adds` row: a flat addition to the base-damage
     /// bracket, beside a live buff's. Per form, for the same reason.
     pub compression_base_damage: f64,
+    pub parent_compression_bonus: f64,
     /// See [`crate::build::loadout::ResolvedPanel::base_damage_below_half_health`]. Per ATTACK
     /// PART, like every other bracket here, so a radial that the catalog
     /// exempts can carry a different number than the direct hit.

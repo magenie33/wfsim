@@ -18,6 +18,12 @@ pub struct Scene3d {
     /// Supplied clear line-of-sight result for acquisition queries.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub clear_homing_visibility: bool,
+    /// Static world boxes for cluster collision, target visibility and radial cover.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cluster_cover: Vec<CoverBox>,
+    /// Optional per-actor world translation and removal on the scene clock.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub cluster_motion: BTreeMap<usize, ClusterMotion>,
     /// Camera position is supplied relative to this posed player bone.
     pub camera: Mount,
     /// Native Avatar+4b0 input, kept distinct from an assumed eye or head.
@@ -28,6 +34,20 @@ pub struct Scene3d {
     pub maximum_flight_seconds: f64,
     pub placement: Placement,
     pub preselected_target: Option<usize>,
+}
+
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClusterMotion {
+    pub velocity: Vec3,
+    pub removed_at: Option<f64>,
+}
+
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CoverBox {
+    pub low: Vec3,
+    pub high: Vec3,
 }
 
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]

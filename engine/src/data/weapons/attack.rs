@@ -576,6 +576,7 @@ pub struct AttackSpec {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct AdditionalProjectileSpec {
+    pub excludes_compression: bool,
     pub damage: Option<BTreeMap<String, f64>>,
     pub radial_damage: Option<BTreeMap<String, f64>>,
     pub crit_chance: Option<f64>,
@@ -596,6 +597,7 @@ pub struct AdditionalClusterSpec {
 impl AdditionalProjectileSpec {
     pub(super) fn apply_to(&self, base: &WeaponBase) -> WeaponBase {
         let mut projectile = base.clone();
+        if self.excludes_compression { projectile.compression = None; }
         if let Some(damage) = &self.damage {
             projectile.base_vector = projectile_damage(damage);
             projectile.co_base = projectile.base_vector.total() * base.co_base_fraction();
@@ -984,6 +986,7 @@ impl<'de> Deserialize<'de> for ExtraHitReads {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ClusterSpec {
+    pub flight: Option<String>,
     /// How many bomblets one detonation releases.
     pub count: f64,
     /// THE CONTACT HIT, per bomblet. Laid out like the attack's own because a

@@ -110,6 +110,25 @@ pub(super) struct SniperComboCount {
     pub(super) last_hit: f64,
 }
 
+#[derive(Clone, Copy)]
+pub(super) struct ClipDraw {
+    pub(super) started: f64,
+    pub(super) rounds: u32,
+    pub(super) rate: f32,
+    pub(super) paid: u32,
+    pub(super) free_entry: bool,
+    pub(super) release: crate::rules::clip_charge::ChargeSample,
+}
+
+#[wfsim_gas_macro::metered]
+impl BespokeState {
+    pub(super) fn cancel_clip_draw(&mut self, ammo: &mut Ammo) {
+        if let Some(draw) = self.clip_draw.take() {
+            ammo.loaded = (ammo.loaded + f64::from(draw.paid)).min(ammo.cap);
+        }
+    }
+}
+
 /// Per-seat runtime state for weapon-declared bespoke mechanics.
 #[derive(Clone)]
 pub(super) struct BespokeState {
@@ -132,6 +151,8 @@ pub(super) struct BespokeState {
     pub(super) dice_pity: f64,
     pub(super) dice_face: u8,
     pub(super) clip_rounds_consumed: f64,
+    pub(super) clip_draw: Option<ClipDraw>,
+    pub(super) clip_free_entry: bool,
     pub(super) deployed_until: f64,
     pub(super) shot_aimed_generation: u32,
     pub(super) overkill_respawn_pellets: u32,
@@ -188,6 +209,8 @@ impl BespokeState {
             dice_pity: 0.0,
             dice_face: 0,
             clip_rounds_consumed: 0.0,
+            clip_draw: None,
+            clip_free_entry: false,
             deployed_until: 0.0,
             shot_aimed_generation: 0,
             overkill_respawn_pellets: 0,

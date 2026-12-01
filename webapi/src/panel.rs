@@ -2231,6 +2231,31 @@ fn form_section(
     // card counts them, so a reader who cannot see them is reading a total
     // that does not add up. Each states its COUNT in the meta line, because
     // "18 Radiation" and "5 × 18 Radiation" are different weapons.
+    if let Some(flight) = panel.cluster.and_then(|c| c.flight) {
+        if inputs.compression_per_m > 0.0 {
+            if let Some(copy) = panel.additional_projectile.as_ref() {
+                if let Some(radial) = copy.radial {
+                    let kept = if copy.compression.is_some_and(|c| c.radius_lost_m > 0.0) {
+                        wfsim_engine::build::loadout::COMPRESSION_RADIUS_KEPT
+                    } else { 1.0 };
+                    weapon_rows.push(json!({"key":"additional_blast_radius","label":"Multishot parent blast radius",
+                        "base":format!("{} m",display_number(radial.radius_m)),
+                        "final":format!("{} m",display_number(radial.radius_m * kept)), "sources":[]}));
+                }
+            }
+        }
+
+        for (key,label,value,unit) in [
+            ("cluster_seek","Child target search",flight.seek,"m"),
+            ("cluster_unguided","Unguided flight",flight.unguided,"s"),
+            ("cluster_handover","Guidance transition",flight.handover,"s"),
+            ("cluster_launch_speed","Child launch speed",flight.speed,"m/s"),
+            ("cluster_guided_speed","Guided speed",flight.guided_speed,"m/s"),
+        ] {
+            weapon_rows.push(json!({"key":key,"label":label,"base":"—",
+                "final":format!("{} {unit}",display_number(f64::from(value))),"sources":[]}));
+        }
+    }
     let ordinary = base.cluster.as_ref().zip(panel.cluster.as_ref());
     let additional = base.additional_projectile.as_ref().and_then(|p| p.cluster.as_ref())
         .zip(panel.additional_projectile.as_ref().and_then(|p| p.cluster.as_ref()));

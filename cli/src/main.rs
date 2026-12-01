@@ -221,7 +221,9 @@ fn dual_toxocyst_baseline() -> FightParams {
         status_duration_multiplier: 1.0,
         fire_rate: 1.0,
         unmodded_fire_rate: 1.0,
-        charge_seconds: None, // not a charge weapon (that is a bow's cadence)
+        charge_seconds_per_round: None,
+            clip_hold_seconds: None,
+            charge_seconds: None, // not a charge weapon (that is a bow's cadence)
         charge_speed: None,
         frenzy: false,
         locked_stats: Vec::new(),
@@ -251,6 +253,7 @@ fn dual_toxocyst_baseline() -> FightParams {
         reserve_ammo: 72.0,
         compression_multiplier: 1.0,
         compression_base_damage: 0.0,
+            parent_compression_bonus: 0.0,
         base_damage_below_half_health: 0.0,
         crit_chance_on_undamaged: 0.0,
         crit_damage_on_undamaged: 0.0,

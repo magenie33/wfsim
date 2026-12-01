@@ -142,6 +142,7 @@ pub struct RadialBase {
 /// would mean nobody at all — `falloff_at` is exclusive at the edge.
 #[derive(Debug, Clone)]
 pub struct ClusterBase {
+    pub flight: Option<&'static crate::model::ClusterFlight>,
     /// How many bomblets one detonation releases.
     pub count: f64,
     /// The contact hit, per bomblet.
@@ -152,6 +153,24 @@ pub struct ClusterBase {
     pub contact_co_behavior: Option<crate::model::CoBehavior>,
     /// Unclamped Condition Overload base fraction on bomblet direct contact.
     pub contact_co_base_fraction: Option<f64>,
+}
+
+/// Launch and guidance parameters for independently moving cluster children.
+#[derive(Debug, serde::Deserialize)]
+pub struct ClusterFlight {
+    pub axis: [f32; 3],
+    pub arc: f32,
+    pub shift: f32,
+    pub speed: f32,
+    pub guided_speed: f32,
+    pub unguided: f32,
+    pub handover: f32,
+    pub turn_deg: f32,
+    pub life: f32,
+    pub variance: f32,
+    pub sweep: f32,
+    pub seek: f32,
+    pub noise: Vec<[f32; 8]>,
 }
 
 /// THE DAGGER AN OKINA'S INCARNON FORM MAKES OF A KILL, unmodded — see

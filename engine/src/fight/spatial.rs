@@ -57,6 +57,9 @@ impl<'p> Recipient<'p> {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum ChildStage { Contact, Explosion }
+
 #[derive(Debug, Clone)]
 pub(super) struct SpatialLanding {
     pub impact: crate::scene::Impact,
@@ -67,6 +70,7 @@ pub(super) struct SpatialLanding {
     pub follows: bool,
     pub contact: usize,
     pub splash: bool,
+    pub child: Option<ChildStage>,
     pub beam: Option<beam::Seed>,
     pub redirected: bool,
     progress: Rc<Cell<Progress>>,
@@ -102,6 +106,7 @@ struct PendingLanding {
     contact: usize,
     follows: bool,
     splash: bool,
+    child: Option<ChildStage>,
     redirected: bool,
     radial_only: bool,
     miss: bool,
@@ -120,6 +125,7 @@ impl PendingLanding {
             contact: 0,
             follows: false,
             splash: false,
+            child: None,
             redirected: false,
             radial_only: false,
             miss: false,
@@ -147,6 +153,7 @@ impl PendingLanding {
                 follows: self.follows,
                 contact: self.contact,
                 splash: self.splash,
+                child: self.child,
                 beam: self.beam,
                 redirected: self.redirected,
                 progress: progress.clone(),
@@ -244,7 +251,7 @@ pub(super) fn launch(
             head_weight, all, accuracy, &mut events, rec,
         );
     } else {
-        let split_multishot = l.spread.is_some_and(|s| {
+        let split_multishot = active.cluster.is_some_and(|c| c.flight.is_some()) || l.spread.is_some_and(|s| {
             !s.is_pinpoint()
                 || accuracy.extra_floor.is_some()
                 || accuracy.multishot_cone.is_some()
@@ -258,6 +265,7 @@ pub(super) fn launch(
         let extra = additional_groups.iter().copied().enumerate()
             .flat_map(|(round, copies)| (1..copies).map(move |copy_idx| (round, 1, copy_idx)));
         for (iteration, (round, copies, copy_offset)) in ordinary.chain(extra).enumerate() {
+            let active = if copy_offset > 0 { active.additional_projectile.as_deref().unwrap_or(active) } else { active };
             let charging = me.incarnon.in_base_form && !me.params.gauge_charging_body_parts.is_empty();
             let weakpoint_aim = if charging { 1. } else { scene.weakpoint_aim.unwrap_or(head_weight / all.max(1e-20)) };
             let head = me.d.aim.next_f64() < weakpoint_aim;
@@ -334,10 +342,11 @@ pub(super) fn launch(
             && p.max_life_seconds > 0.0 && p.explode_on_impact && !p.explode_on_expiry
             && !p.can_bounce && active.homing.is_none() && !head_attractors.iter().any(|v| *v));
         let settles_detonations = rebound.is_some() || gravity_cluster.is_some();
+        let mut cluster_spawn = None;
         let (mut path, reflected_from) = if let Some((profile, speed)) = gravity_cluster {
             let regime = scene.active_aim_regime(Some(active.form.id()));
             let mut path = scene.launch_flight_with_regime(head, dev, phi, &eligible, fire_origin, regime);
-            scene.trace_cluster_parent(&mut path, *profile, speed, active.projectile_width_m * 0.5, &eligible);
+            cluster_spawn = scene.trace_cluster_parent(&mut path, *profile, speed, active.projectile_width_m * 0.5, &eligible);
             (path, usize::MAX)
         } else if let Some((model, speed)) = rebound {
             let mut path = scene.launch_flight(head, dev, phi, &eligible, fire_origin);
@@ -410,7 +419,10 @@ pub(super) fn launch(
                     }
                     continue;
                 }
-                let hits: Vec<_> = scene.radial_distances(det.point, radial.radius_m, &eligible).filter_map(|(body, distance)| {
+                let recipients: Vec<_> = if gravity_cluster.is_some() {
+                    scene.cluster_blast_recipients(det.point, radial.radius_m, l.t + det.seconds, &eligible).collect()
+                } else { scene.radial_distances(det.point, radial.radius_m, &eligible).collect() };
+                let hits: Vec<_> = recipients.into_iter().filter_map(|(body, distance)| {
                     (radial.falloff_at(distance) > 0.).then_some(crate::scene::Impact {
                         body, proxy: 0, part: 0, point: det.point, exit: det.point,
                         seconds: det.seconds, travel: det.travel, material: 0., remaining: 0.,
@@ -548,6 +560,63 @@ pub(super) fn launch(
                         round_multishot: instance_each,
                         ..PendingLanding::new(l.t + impact.seconds + rad.delay_seconds, impact)
                     });
+                }
+            }
+        }
+        if cluster_spawn.is_none() && active.cluster.is_some_and(|c| c.flight.is_some()) {
+            cluster_spawn = path.impacts.first().map(|h|(h.point,path.direction,h.seconds))
+                .or_else(||path.detonations.first().map(|d|(d.point,path.direction,d.seconds)));
+        }
+        if let (Some((origin, incoming, seconds)), Some(cluster)) = (cluster_spawn, active.cluster) {
+            if let Some(model) = cluster.flight {
+                let birth = l.t + seconds;
+                let targets: Vec<_> = (0..eligible.len()).filter(|&body| eligible[body]
+                    && scene.cluster_offset(body,birth).is_some_and(|delta| {
+                        let point=scene.target_anchor(body,false).along(delta,1.0);
+                        point.minus(origin).length()<=f64::from(model.seek) && scene.cluster_visible(origin,point)
+                    })).collect();
+                let directions = model.directions(incoming, cluster.count as usize, &mut me.d.blast_dir);
+                for (index, direction) in directions.into_iter().enumerate() {
+                    let target = targets.get(index % targets.len().max(1)).copied();
+                    let end = scene.trace_cluster_child(model, crate::scene::ChildLaunch {
+                        origin, direction, orientation:None, aim:target.map(|body| scene.target_anchor(body,false)),
+                        actor:target, birth, life:model.lifetime(&mut me.d.blast_dir),
+                    }, &eligible, rec.is_on());
+                    let at = birth + end.seconds;
+                    if let Some(mut hit) = end.hit {
+                        hit.radial = true;
+                        hit.seconds = end.seconds;
+                        events.push(PendingLanding { instance: copy_offset, follows: copy_offset > 0,
+                            child: Some(ChildStage::Contact), radial_only: true,
+                            ..PendingLanding::new(at, hit) });
+                    }
+                    let mut blast_hits = Vec::new();
+                    for (body, distance) in scene.cluster_blast_recipients(end.point, cluster.blast.radius_m, at, &eligible) {
+                        if cluster.blast.falloff_at(distance) <= 0.0 { continue; }
+                        let impact = crate::scene::Impact { body, proxy: 0, part: 0, point: end.point,
+                            exit: end.point, travel: 0., seconds: end.seconds, remaining: 0., material: 0.,
+                            radial: true, radial_distance: distance };
+                        events.push(PendingLanding { instance: copy_offset, follows: copy_offset > 0,
+                            child: Some(ChildStage::Explosion), radial_only: true, splash: end.hit.is_none_or(|h| h.body != body),
+                            ..PendingLanding::new(at, impact) });
+                        if rec.is_on() { blast_hits.push(impact); }
+                    }
+                    if rec.is_on() {
+                        let mut child_path = scene.launch_flight(false, 0., 0., &eligible, None);
+                        child_path.muzzle = origin;
+                        child_path.trajectory = end.trajectory;
+                        child_path.direction = direction;
+                        child_path.steering_target = target;
+                        child_path.entity = Some("cluster_child");
+                        child_path.stopped_at = Some(end.point);
+                        child_path.impacts.extend(end.hit.map(|mut h| { h.seconds = end.seconds; h }));
+                        child_path.radial_impacts = blast_hits;
+                        child_path.detonations.push(crate::scene::DetonationTrace {
+                            point: end.point, seconds: end.seconds, travel: end.point.minus(origin).length(),
+                            body: end.hit.map(|h| h.body), expired: end.expired,
+                        });
+                        rec.trace_spatial(birth, l.shot, round as u32, child_path);
+                    }
                 }
             }
         }

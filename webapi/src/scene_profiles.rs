@@ -515,6 +515,8 @@ pub(crate) fn source_default<'a>(
             frame_seconds: 1. / 64.,
             guided_updates: Vec::new(),
             clear_homing_visibility: true,
+            cluster_cover: vec![],
+            cluster_motion: Default::default(),
             head_proxy: first.head_proxy,
             body_proxy: first.body_proxy,
             maximum_flight_seconds: 2.,

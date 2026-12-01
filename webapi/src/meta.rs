@@ -588,6 +588,8 @@ pub fn meta_json() -> Value {
                 // THE ABILITY THAT SUMMONS IT, which the action list can cast.
                 "summoned_by": wfsim_engine::data::weapons::spec(&w.id)
                     .and_then(|s| s.summoned_by.clone()),
+                "clip_charge": wfsim_engine::data::weapons::forms_of(&w.id).iter().any(|f|
+                    wfsim_engine::data::weapons::spec(f.weapon_id).is_some_and(|s| s.attack.charge_seconds_per_round.is_some())),
                 "forms": w.forms.iter()
                     .map(|(id, name, def)| {
                         // THE ENTRY BEHIND THIS FORM, once. Everything below is

@@ -97,6 +97,8 @@ pub enum Origin {
     Echo,
     /// An area a detonation threw at everything around the body that carried it.
     Splash,
+    BombletContact,
+    BombletExplosion,
     /// A status effect settling: a bleed, a burn, a tick.
     Status,
     /// Magnetic's independent Electricity hit when Shield or Overguard breaks.
@@ -148,6 +150,8 @@ impl Origin {
             Origin::Ricochet => "ricochet",
             Origin::Echo => "echo",
             Origin::Splash => "splash",
+            Origin::BombletContact => "bomblet_contact",
+            Origin::BombletExplosion => "bomblet_explosion",
             Origin::Status => "status",
             Origin::MagneticBreak => "magnetic_break",
             Origin::Orb => "orb",

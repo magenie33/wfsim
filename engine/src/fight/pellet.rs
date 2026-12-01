@@ -54,6 +54,7 @@ pub(super) struct Strike<'a> {
     pub(super) variants: &'a [(DamageVector, f64, f64)],
     pub(super) variant_rad: &'a [DamageVector],
     pub(super) modded_base: f64,
+    pub(super) clip_damage_scale: f64,
     pub(super) co_base: crate::model::CoBase,
     pub(super) combo_multiplier: f64,
     pub(super) melee_combo: f64,
@@ -274,6 +275,7 @@ pub(super) fn settle_pellet(
         variants,
         variant_rad,
         modded_base,
+        clip_damage_scale,
         co_base,
         combo_multiplier,
         melee_combo,
@@ -626,6 +628,8 @@ pub(super) fn settle_pellet(
         },
         _ => Gunco { bucket: arc_ratio, ..Default::default() },
     };
+    let child_live_damage = arcane_base_damage - active.parent_compression_bonus;
+    let child_ratio = (1.0 + base_damage + child_live_damage) / (1.0 + base_damage);
     let co_mult_bomblet_contact = match active
         .cluster
         .as_ref()
@@ -638,8 +642,8 @@ pub(super) fn settle_pellet(
             &mut *gal,
             t,
             base_damage,
-            arcane_base_damage,
-            arc_ratio,
+            child_live_damage,
+            child_ratio,
             0.0,
             crate::model::CoBase::unclamped(
                 c.contact_co_base_fraction.unwrap_or(1.0),
@@ -650,7 +654,7 @@ pub(super) fn settle_pellet(
             beh,
             None,
         ),
-        None => Gunco { bucket: arc_ratio, ..Default::default() },
+        None => Gunco { bucket: child_ratio, ..Default::default() },
     };
 
     // Part FIRST, crit roll second: weak-point crit chance (Pistol
@@ -1246,7 +1250,14 @@ pub(super) fn settle_pellet(
         }),
         // …AND THE EXPLOSION CARRIES A COMPANION'S PILE as the hit does.
         _ => match active.radial {
-            Some(r) => Some(active.piled_radial(r, windows, t)),
+            Some(r) => {
+                let mut r = active.piled_radial(r, windows, t);
+                if clip_damage_scale != 1.0 {
+                    r.damage = r.damage.scale(clip_damage_scale);
+                    r.modified_base *= clip_damage_scale;
+                }
+                Some(r)
+            },
             None => None,
         },
     };
@@ -1331,7 +1342,9 @@ pub(super) fn settle_pellet(
     } else {
         None
     };
+    let child_stage = spatial.and_then(|s| s.child);
     let bomblets = match cluster {
+        Some(c) if spatial.is_some() && c.flight.is_some() => usize::from(child_stage.is_some()),
         Some(c) => c.count.round().clamp(0.0, 20.0) as usize,
         None => 0,
     };
@@ -1439,6 +1452,10 @@ pub(super) fn settle_pellet(
     let mut replay_armed = false;
     for slot in 0..2 * n_stages {
         let stage = slot / 2;
+        if let Some(child) = child_stage {
+            let selected = if child == spatial::ChildStage::Contact { 2 } else { 3 };
+            if stage != selected { continue; }
+        }
         let replay = slot % 2 == 1;
         if replay && !std::mem::take(&mut replay_armed) {
             continue;
@@ -1849,6 +1866,7 @@ pub(super) fn settle_pellet(
             None => co_mult,
             Some(r) if r.fixed_damage => Gunco { bucket: 1.0, ..Default::default() },
             Some(_) if is_bomblet_contact => co_mult_bomblet_contact,
+            Some(_) if stage >= 2 && stage < first_shock => Gunco { bucket: child_ratio, ..Default::default() },
             // …or the explosion's own bracket: Killing Blow's term on a
             // detonated glaive, and CO where the entry takes it on Hit 1 only.
             Some(r) if r.blast_kind == crate::model::BlastKind::InFlight => co_mult_radial,
@@ -2814,7 +2832,11 @@ pub(super) fn settle_pellet(
                 Some(&bodies[body_index].debuffs),
                 ledger::Clock::Hit,
                 || Instance {
-                    origin: if spatial.is_some_and(|s| s.redirected) {
+                    origin: if child_stage == Some(spatial::ChildStage::Contact) {
+                        crate::record::Origin::BombletContact
+                    } else if child_stage == Some(spatial::ChildStage::Explosion) {
+                        crate::record::Origin::BombletExplosion
+                    } else if spatial.is_some_and(|s| s.redirected) {
                         crate::record::Origin::Ricochet
                     } else if spatial.and_then(|s| s.beam.as_ref()).is_some_and(|b| b.kind.is_some()) {
                         crate::record::Origin::Chain

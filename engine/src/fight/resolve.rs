@@ -262,7 +262,11 @@ pub(super) fn resolve_the_shot(
             Some(ps) => ps.ammo_cost_at(shots_now),
             None => active.ammo_cost,
         };
-        let mut round_cost = base_cost * (1.0 - efficiency);
+        let prepaid = bespoke.clip_draw.take().map(|draw| f64::from(draw.paid));
+        let mut round_cost = match prepaid {
+            Some(paid) => paid,
+            None => base_cost * (1.0 - efficiency),
+        };
         if active.bespoke.as_ref().is_some_and(|b| b.clip_explosion_bonus_per_round > 0.0) {
             bespoke.clip_rounds_consumed = ammo.loaded.max(0.0);
             round_cost = ammo.loaded.max(round_cost);
@@ -714,7 +718,7 @@ pub(super) fn resolve_the_shot(
         } else if incarnon.in_base_form {
             incarnon.base_magazine -= spend;
         } else {
-            ammo.loaded -= spend;
+            if prepaid.is_none() {ammo.loaded -= spend;}
         }
         ammo.rounds_this_mag += 1;
         if matches!(active.reload_return, Some(crate::build::loadout::ResolvedReloadReturn::ReturningBlades { .. })) {

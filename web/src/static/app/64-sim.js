@@ -503,6 +503,7 @@ function renderScenarioFields(ids, opts = {}) {
       </div>` +
       `<div class="field-grid">
         ${deployField(w, sim)}
+        ${w?.clip_charge ? `<label>${escHtml(tr("Charged trigger hold (s)"))}<input type="number" data-k="clip_hold_seconds" min="0" step="any" placeholder="${escHtml(tr("Full charge"))}" value="${escHtml(String(sim.clip_hold_seconds ?? ""))}"></label>` : ""}
         <label>${escHtml(tr("Duration (s)"))} <input type="number" data-k="duration" min="1" max="3600" value="${sim.duration}"></label>
       </div>`;
     const pick = $(`${ids.target}-pick`);

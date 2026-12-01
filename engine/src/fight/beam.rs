@@ -61,6 +61,7 @@ pub(super) struct TargetRampCtx {
     pub(super) tick: f64,
     pub(super) floor: f64,
     pub(super) spec: Option<crate::model::BeamRampSpec>,
+    pub(super) frame: Option<f64>,
 }
 
 #[wfsim_gas_macro::metered]
@@ -78,7 +79,7 @@ impl TargetRampCtx {
         if ramps.len() <= body {
             ramps.resize(bodies_len, TargetRamp::default());
         }
-        let here = ramps[body].hit(generation, t, self.tick, self.floor, self.spec);
+        let here = ramps[body].hit(generation, t, self.tick, self.floor, self.spec, self.frame);
         here / self.base_ramp.max(1e-9)
     }
 }
@@ -90,13 +91,18 @@ impl TargetRamp {
     }
 
     pub(super) fn hit(
-        &mut self, generation: u32, at: f64, step: f64, floor: f64, source: Option<crate::model::BeamRampSpec>,
+        &mut self, generation: u32, at: f64, step: f64, floor: f64, source: Option<crate::model::BeamRampSpec>, frame: Option<f64>,
     ) -> f64 {
         if self.generation != Some(generation) {
             *self = Self { generation: Some(generation), ..Default::default() };
         }
         if self.clock.last_tick != Some(at) {
-            self.factor = self.clock.tick(at, step, floor, source);
+            self.factor = match (source,frame,self.clock.last_tick) {
+                (Some(spec),Some(dt),Some(last)) if spec.per_target && spec.rise_ticks == 0
+                    && spec.rise_seconds > 0. && spec.cooldown_divisor > 0. && !spec.reset_on_release
+                    && at-last > step + 1e-6 => self.clock.resume(at, last, dt, floor, spec),
+                _ => self.clock.tick(at, step, floor, source),
+            };
         }
         self.factor
     }
@@ -108,6 +114,24 @@ impl BeamRamp {
         if let Some(last) = &mut self.last_tick {
             *last += delta;
         }
+    }
+
+    fn resume(&mut self, at:f64, last:f64, frame:f64, floor:f64, spec:crate::model::BeamRampSpec)->f64 {
+        let dt=frame as f32;
+        let rise=spec.rise_seconds as f32;
+        let mut state=self.progress as f32*rise;
+        let mut idle=0.0_f32;
+        let frames=(((at-last)/frame).round() as usize).saturating_sub(1);
+        for _ in 0..frames {
+            if state<=0.0 {break}
+            idle+=dt;
+            if idle>spec.cooldown_delay_seconds as f32 {
+                state=(state-dt/spec.cooldown_divisor as f32).max(0.0);
+            }
+        }
+        self.progress=f64::from((state+dt).min(rise)/rise);
+        self.last_tick=Some(at);
+        floor+(spec.ceiling-floor)*self.progress
     }
 
     /// Advance the ramp by one tick's elapsed time before reading the factor:
@@ -173,9 +197,9 @@ mod tests {
         }
 
         let mut target = TargetRamp::default();
-        assert_eq!(target.hit(0, 0.0, 0.5, 1.0, Some(wide)), 1.1875);
-        assert_eq!(target.hit(0, 0.0, 0.5, 1.0, Some(wide)), 1.1875);
-        assert_eq!(target.hit(0, 0.5, 0.5, 1.0, Some(wide)), 1.375);
+        assert_eq!(target.hit(0, 0.0, 0.5, 1.0, Some(wide), None), 1.1875);
+        assert_eq!(target.hit(0, 0.0, 0.5, 1.0, Some(wide), None), 1.1875);
+        assert_eq!(target.hit(0, 0.5, 0.5, 1.0, Some(wide), None), 1.375);
     }
 
     #[test]
@@ -187,10 +211,10 @@ mod tests {
         let mut ramp = TargetRamp::default();
         let first = 0.2 + 0.8 / 6.0;
         let second = 0.2 + 0.8 * 2.0 / 6.0;
-        assert!((ramp.hit(1, 0., 0.1, 0.2, source) - first).abs() < 1e-12);
-        assert!((ramp.hit(1, 0., 0.1, 0.2, source) - first).abs() < 1e-12);
-        assert!((ramp.hit(1, 0.1, 0.1, 0.2, source) - second).abs() < 1e-12);
-        assert!((ramp.hit(2, 0.2, 0.1, 0.2, source) - first).abs() < 1e-12);
+        assert!((ramp.hit(1, 0., 0.1, 0.2, source, None) - first).abs() < 1e-12);
+        assert!((ramp.hit(1, 0., 0.1, 0.2, source, None) - first).abs() < 1e-12);
+        assert!((ramp.hit(1, 0.1, 0.1, 0.2, source, None) - second).abs() < 1e-12);
+        assert!((ramp.hit(2, 0.2, 0.1, 0.2, source, None) - first).abs() < 1e-12);
     }
 
     #[test]
@@ -207,6 +231,15 @@ mod tests {
         assert!((ordinary.tick(1.5, 0.1, 0.2, None) - (0.2 + 0.8 * (0.7 + 1.0 / 6.0))).abs() < 1e-12);
         let mut empty = BeamRamp { progress: 1.0, last_tick: Some(0.0) };
         assert!((empty.tick(2.1, 0.1, 0.2, source) - (0.2 + 0.8 / 6.0)).abs() < 1e-12);
+    }
+
+    #[test]
+    fn returning_from_full_decay_advances_one_physics_frame() {
+        let base = crate::model::WeaponBase::from_data("phantasma_prime",false,&[]);
+        let mut ramp=BeamRamp{progress:1.0,last_tick:Some(0.0)};
+        let dt=f64::from(1.0_f32/60.0);
+        let factor=ramp.resume(122.0*dt,0.0,dt,base.beam_ramp_floor,base.beam_ramp.unwrap());
+        assert!((factor-0.047222223).abs()<1e-7);
     }
 
     #[test]

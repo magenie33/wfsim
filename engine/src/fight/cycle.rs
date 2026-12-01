@@ -307,6 +307,7 @@ pub(super) fn charge_magazine_cycle(
             }
             return Flow::Continue;
         } else if matches!(want, Action::Reload | Action::PerfectReload) {
+            bespoke.cancel_clip_draw(ammo);
             let perfect = want == Action::PerfectReload;
             let from_empty = !can_fire(ammo.loaded, 1.0);
             let clears = if from_empty {

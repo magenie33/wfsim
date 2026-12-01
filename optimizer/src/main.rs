@@ -88,6 +88,7 @@ fn main() {
         metric: wfsim_engine::rules::metrics::get(wfsim_engine::rules::metrics::DEFAULT).unwrap(),
         params: std::sync::Arc::new(|_: &Candidate, _: usize| None),
         arena: wfsim_engine::arena::Arena {
+            clip_hold_seconds: None,
             scene_3d: None,
             apl: Default::default(),
             squad_size: 1,

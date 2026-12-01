@@ -102,6 +102,7 @@ pub(in crate::fight) mod tests {
             flash: false,
             qvec: Default::default(),
             direct_pre_snap: Default::default(),
+            clip_damage_scale: 1.0,
             modded_base: 0.0,
             co_base: Default::default(),
             combo_now: 0.0,

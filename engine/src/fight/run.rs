@@ -801,6 +801,7 @@ pub fn run_once_traced(
             // that fires until 180. It parks, and the loop ends when every
             // seat has.
             Flow::Break => {
+                me.bespoke.cancel_clip_draw(&mut me.ammo);
                 me.next_t = f64::INFINITY;
                 continue;
             }
@@ -815,6 +816,7 @@ pub fn run_once_traced(
             // THE OTHER MODE, TAKEN UP: its params, what it reads and its list,
             // and the one magazine held to what this mode holds.
             Flow::Switch => {
+                me.bespoke.cancel_clip_draw(&mut me.ammo);
                 if let Some(o) = me.other.as_mut() {
                     if me.params.beam_ramp.is_some_and(|s| s.reset_on_release) {
                         me.beam = BeamRamp::default();
@@ -941,6 +943,34 @@ pub fn run_once_traced(
         } else {
             false
         };
+        if let Some(interval) = active.charge_seconds_per_round {
+            let capacity = active.magazine_size.max(1.0) as u32;
+            let charge = crate::rules::clip_charge::ClipCharge::per_round(interval as f32);
+            let frame = active.scene_3d.as_ref().map_or(1.0/60.0, |s| s.input().frame_seconds);
+            if me.bespoke.clip_draw.is_none() {
+                let rounds = (me.ammo.loaded.ceil() as u32).clamp(1, capacity);
+                let full = charged_shot_span(me.params, active, &me.windows, &me.bar, &mut me.buff_stacks, t);
+                let rate = (interval * f64::from(capacity) / full) as f32;
+                let hold = active.clip_hold_seconds.unwrap_or(f64::INFINITY) as f32;
+                let release = charge.sample(capacity, rounds, rate, hold.max(charge.seconds / rate));
+                let free_entry = me.bespoke.clip_free_entry;
+                let paid = u32::from(!free_entry);
+                me.ammo.loaded -= f64::from(paid);
+                me.bespoke.clip_draw = Some(ClipDraw { started:t, rounds, rate, paid, free_entry, release });
+                me.next_t = t + frame.min(f64::from(release.elapsed));
+                continue;
+            }
+            let draw = me.bespoke.clip_draw.as_mut().expect("active charged trigger");
+            let deadline = draw.started + f64::from(draw.release.elapsed);
+            let state = charge.sample_with_entry(capacity, draw.rounds, draw.rate, (t - draw.started) as f32, !draw.free_entry);
+            let debit = state.spent;
+            me.ammo.loaded -= f64::from(debit.saturating_sub(draw.paid));
+            draw.paid = debit;
+            if t < deadline {
+                me.next_t = (t + frame).min(deadline);
+                continue;
+            }
+        }
         if active.bow_cycle.is_some() {
             let draw = charged_shot_span(me.params, active, &me.windows, &me.bar, &mut me.buff_stacks, t);
             if let Some(wait) = me.bow.before_release(active.form, draw) {
@@ -1169,6 +1199,12 @@ pub fn run_once_traced(
             0.0
         };
 
+        let clip_damage_scale = me.bespoke.clip_draw.map_or(1.0, |s| f64::from(s.release.multiplier) / active.magazine_size);
+        if clip_damage_scale != 1.0 {
+            qvec = qvec.scale(clip_damage_scale);
+            modded_base *= clip_damage_scale;
+            direct_pre_snap = direct_pre_snap.scale(clip_damage_scale);
+        }
         let Resolved {
             mut flat_crit,
             crit_chance_relative,
@@ -1516,6 +1552,7 @@ pub fn run_once_traced(
         let landing = Landing {
             spread,
             spatial: None,
+            clip_damage_scale,
             radial_only: false,
             pellet_aims: Vec::new(),
             t,

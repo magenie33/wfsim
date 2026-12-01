@@ -46,6 +46,7 @@ fn arena(weapon_bodies: usize, spacing_m: f64) -> Arena {
         });
     }
     Arena {
+        clip_hold_seconds: None,
         scene_3d: None,
         apl: Default::default(),
         squad_size: 1,
