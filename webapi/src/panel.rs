@@ -1932,6 +1932,16 @@ fn form_section(
             .map(|(_, name, v, _)| json!({ "mod": name, "value": stat.format(*v) }))
             .collect()
     };
+    let flight_speed = base.projectile_speed_mps.zip(panel.projectile_speed_mps);
+    if let Some((base_speed, final_speed)) = flight_speed {
+        let stat = wfsim_engine::model::IndirectStat::ProjectileSpeed;
+        stats.push(json!({
+            "key": "projectile_speed", "label": stat.label(),
+            "base": format!("{} m/s", display_number(base_speed)),
+            "final": format!("{} m/s", display_number(final_speed)),
+            "sources": indirect_sources(stat),
+        }));
+    }
     // Not every indirect stat is a fraction — punch through and beam range
     // are METRES, a double-jump refresh is a COUNT, an explosion-on-kill is
     // flat DAMAGE. `IndirectStat::format` owns that, so this table and the
@@ -1943,7 +1953,8 @@ fn form_section(
         // AoE weapons cannot have their Punch Through stat modified"*), so
         // a Primed Shred on a Torid would have posted +2.2 m against an
         // engine that spends 0.
-        if *stat == wfsim_engine::model::IndirectStat::PunchThrough {
+        if *stat == wfsim_engine::model::IndirectStat::PunchThrough
+            || (*stat == wfsim_engine::model::IndirectStat::ProjectileSpeed && flight_speed.is_some()) {
             continue;
         }
         if beam_range_shown
@@ -2775,6 +2786,18 @@ mod source_row_tests {
         let inc = row(&p, "Incarnon Form", "Punch Through");
         assert_eq!(inc["final"], json!("+0m"));
         assert!(inc["note"].is_string(), "{inc}");
+    }
+
+    #[test]
+    fn projectile_speed_row_uses_the_resolved_launch_speed() {
+        for (mods, speed) in [(json!([]), "40 m/s"), (json!(["terminal_velocity"]), "64 m/s")] {
+            let panel = panel_json(&json!({"weapon": "tenet_envoy", "mods": mods}));
+            let speed_row = row(&panel, "Base Form", "Projectile Speed");
+            assert_eq!(speed_row["base"], "40 m/s");
+            assert_eq!(speed_row["final"], speed);
+            if speed == "64 m/s" { assert_eq!(speed_row["sources"][0]["value"], "+60%"); }
+            assert_eq!(rows(&panel, "Base Form").iter().filter(|r| r["label"] == "Projectile Speed").count(), 1);
+        }
     }
 
     #[test]

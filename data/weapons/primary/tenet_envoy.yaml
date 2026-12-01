@@ -2,10 +2,6 @@ id: tenet_envoy
 name: Tenet Envoy
 slot: primary
 weapon_type: primary
-# A GUIDED ROCKET LAUNCHER, and the biggest single explosion in this batch: 640
-# Cold in an 8 metre radius. The guidance is the part this arena has no hand
-# for — see the unmodelled list — and it costs nothing here, because a rocket
-# that flies at a standing target does not need steering.
 class: launcher
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
@@ -111,8 +107,8 @@ attack:
     status_chance: 0.24
 
 unmodeled:
-- The rockets can be guided by aiming and fired from behind cover, at half speed while guided (20 m/s against 40). The target here does not move, so guidance changes nothing.
-- A rocket that hits nothing detonates after 6 s; the sim does not model a miss.
+- Reticle-beacon steering and the change in flight speed when aiming during flight are not modelled.
+- The projectile has a six-second lifetime. Explosion on timeout without an impact is unverified.
 
 source:
   url: https://wiki.warframe.com/w/Tenet_Envoy

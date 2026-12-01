@@ -341,6 +341,11 @@ pub(super) fn launch(
             active.cluster.is_some() && p.gravity_multiplier > 0.0 && p.initial_speed_mps > 0.0
             && p.max_life_seconds > 0.0 && p.explode_on_impact && !p.explode_on_expiry
             && !p.can_bounce && active.homing.is_none() && !head_attractors.iter().any(|v| *v));
+        // A straight flight must reach either body or terrain before its lifetime ends.
+        let flight_limit = active.ballistics.filter(|b| b.max_life_seconds > 0.0
+            && (!active.range_m.is_finite() || b.wave_resize.is_none_or(|wave| wave.life_per_hit_seconds == 0.0)))
+            .and_then(|b| active.projectile_speed_mps.map(|v| v * f64::from(b.max_life_seconds)))
+            .map_or(active.range_m, |distance| active.range_m.min(distance));
         let settles_detonations = rebound.is_some() || gravity_cluster.is_some();
         let mut cluster_spawn = None;
         let (mut path, reflected_from) = if let Some((profile, speed)) = gravity_cluster {
@@ -357,11 +362,7 @@ pub(super) fn launch(
         } else {
             let every_body = active.infinite_body_punch_through
                 || active.ballistics.is_some_and(|b| b.free_avatar_pierce);
-            let max_range = active
-                .ballistics
-                .filter(|b| b.max_life_seconds > 0.0 && !active.range_m.is_finite())
-                .and_then(|b| active.projectile_speed_mps.map(|v| v * f64::from(b.max_life_seconds)))
-                .unwrap_or(active.range_m);
+            let max_range = flight_limit;
             let homing = active.homing.or_else(|| {
                 let speed = active.projectile_speed_mps? as f32;
                 (active.bespoke.as_ref().is_some_and(|b| b.beacon_crit_chance_bonus > 0.0)
@@ -453,7 +454,7 @@ pub(super) fn launch(
             }
         } else if let Some(radial) = active.radial.filter(|_| rebound.is_none() && active.homing.is_none()) {
             let floor_hit = scene.floor_contact(
-                path.muzzle, path.direction, active.projectile_speed_mps, active.range_m,
+                path.muzzle, path.direction, active.projectile_speed_mps, flight_limit,
             );
             if let Some(fuse_m) = expiry_only_fuse_m {
                 if floor_hit.is_none_or(|(_, dist, _)| dist >= fuse_m) {

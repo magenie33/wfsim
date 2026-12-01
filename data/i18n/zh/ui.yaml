@@ -1661,7 +1661,7 @@ ui:
   "damage added to the weapon's own base, which Condition Overload's bonus then counts — permanent, no trigger and no clock": "加到武器自身基础伤害上，异况超量的加成会把它算进去——常驻，无触发、无计时"
   "damage added to the weapon's own base and left out of what Condition Overload counts — permanent, no trigger and no clock": "加到武器自身基础伤害上，但不计入异况超量的加成——常驻，无触发、无计时"
   "a place of its own": "一个独立的地点"
-  "A rocket that hits nothing detonates after 6 s; the sim does not model a miss.": "没有命中的火箭会在 6 秒后自行引爆；模拟不处理打空。"
+  "The projectile has a six-second lifetime. Explosion on timeout without an impact is unverified.": "弹体寿命为 6 秒。未命中时，到期是否触发爆炸仍待验证。"
   "a scenario can set a buff for a mod this build does not carry — the gain scan reads it": 场景可以为当前配装没装的 MOD 预设增益状态 —— 快速计算会读它
   "a second damage instance, not a multiplier — it takes faction damage and the headshot multiplier one more time than the hit it copies": 附加的一次独立伤害实例，不是乘区——派系伤害和弱点倍率都会比它复制的那一下多吃一次
   "a sentinel weapon is always aiming — it just never aims at the head, so on-headshot effects never fire": 守护武器永远处于瞄准状态 —— 它只是从不瞄准头部，所以爆头触发类效果不会生效
@@ -2341,7 +2341,7 @@ ui:
   "the reload-from-empty penalty that pays for it: an innate -20% Reload Speed, taking the 1.7 s reload to 2.125 s. Not applied, because what it buys is not either": "为那枚榴弹买单的空匣换弹惩罚：自带 -20% 换弹速度，把 1.7 秒的换弹拖到 2.125 秒。这里没有施加，因为它买到的东西这里也没算"
   "the reload-from-empty penalty that pays for them: an innate -20% Reload Speed, additive with Quickdraw, taking the 1.7 s reload to 2.125 s. Not applied, because what it buys is not either": "为那些榴弹买单的空匣换弹惩罚：自带 -20% 换弹速度，与「快速拔枪」加算，把 1.7 秒的换弹拖到 2.125 秒。这里没有施加，因为它买到的东西这里也没算"
   "The rocket flies at 60 m/s and can be shot down; nothing shoots back here, so every rocket arrives.": "火箭以 60 米/秒飞行，可以被打掉；这里没有东西会还击，所以每枚火箭都会命中。"
-  "The rockets can be guided by aiming and fired from behind cover, at half speed while guided (20 m/s against 40). The target here does not move, so guidance changes nothing.": "火箭可以通过瞄准来引导，也能从掩体后发射，引导时速度减半（20 米/秒对 40 米/秒）。这里的目标不会移动，所以引导没有影响。"
+  "Reticle-beacon steering and the change in flight speed when aiming during flight are not modelled.": "尚未模拟火箭在飞行中跟随瞄准点转向，以及切换瞄准时的弹速变化。"
   "The rockets arm only after 7 m (wiki); closer, they hit without exploding. The sim applies the explosion at every range, so a fight set inside 7 m reads high by the whole explosion, most of the weapon.": "火箭飞行 7 米后才会解除保险（wiki）；距离更近时只命中、不爆炸。模拟在任何距离都计算爆炸，所以设定在 7 米内的战斗数字偏高，偏高的量就是整次爆炸，也就是这把武器的大部分伤害。"
   "An Enkaus hit that leaves an ink-stained enemy below 35% health kills it outright, as one hit at 600% critical chance, 1x critical multiplier and a forced Corrosive status (wiki); the stain comes from the alternate fire or Follie's passive, and bosses and enemies with special states are spared. Nothing is ink-stained here, so every enemy is shot down to zero and the number reads low.": "Enkaus 的命中若让被墨迹沾染的敌人血量低于 35%，会直接将其击杀，这一击为 600% 暴击率、1 倍暴击伤害并必定触发腐蚀异况（wiki）；墨迹来自替代射击或 Follie 的被动，首领和处于特殊状态的敌人不受影响。这里没有任何敌人被墨迹沾染，所以每个敌人都要打到零血，数字偏低。"
   "Primary fire on an ink-stained enemy spends no ammo and restores 0.33 rounds per enemy hit (wiki). Nothing is ink-stained here, so every tick spends a round and the beam reloads on its usual schedule; the number reads low.": "主射击命中被墨迹沾染的敌人时不消耗弹药，且每命中一个敌人返还 0.33 发（wiki）。这里没有任何敌人被墨迹沾染，所以每跳都消耗一发，光束按平常的节奏换弹；数字偏低。"

@@ -82,6 +82,25 @@ fn missing_scene_uses_the_standard_fight_geometry() {
 }
 
 #[test]
+fn envoy_velocity_mod_changes_three_dimensional_arrival_time() {
+    let mut input = request("tenet_envoy", 1, true);
+    input["aiming"] = json!(false);
+    let mut times = Vec::new();
+    for (mods, speed) in [(json!([]), 40.0), (json!(["terminal_velocity"]), 64.0)] {
+        input["mods"] = mods;
+        let p = params(&input);
+        assert_eq!(p.projectile_speed_mps, Some(speed));
+        assert_eq!(p.ballistics.unwrap().max_life_seconds, 6.0);
+        let log = record(&p);
+        let impact = log.spatial_flights().iter().find_map(|f| f.flight.impacts.first()).unwrap();
+        assert!(impact.travel > 0.0);
+        assert!((impact.seconds - impact.travel / speed).abs() < 1e-6);
+        times.push(impact.seconds);
+    }
+    assert!((times[0] / times[1] - 1.6).abs() < 1e-5);
+}
+
+#[test]
 fn head_intent_does_not_override_homing_contact_or_gauge() {
     let mut p = params(&request("akarius_prime", 1, true));
     p.spread = None;
