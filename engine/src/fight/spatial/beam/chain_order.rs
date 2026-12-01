@@ -121,4 +121,5 @@ pub(super) fn fanout_targets(
 }
 
 #[cfg(test)]
+#[path = "../../tests/chain_order.rs"]
 mod tests;
