@@ -23,6 +23,10 @@ pub(super) struct DebuffState {
     /// engagement is fired at it — so a bare number would have skipped the one
     /// prune it must never skip. `None` cannot collide with a clock reading.
     pub(super) pruned_at: Option<f64>,
+    /// Lower bound on the next expiry across the piles in `prune_proc_piles`.
+    /// Add through `push_proc_stack`, `apply_cold_proc`, or the thaw path.
+    /// Eviction and local pruning may leave the bound stale-low.
+    pub(super) proc_piles_due: Option<f64>,
     /// GAS CLOUDS AND TESLA ARCS THIS BODY IS THE ORIGIN OF, waiting to be
     /// handed to everybody standing near it.
     ///
@@ -750,17 +754,18 @@ pub(super) enum ProcStackKind {
 #[inline]
 #[wfsim_gas_macro::metered]
 pub(super) fn retain_gt(list: &mut Vec<f64>, now: f64) {
-    if list.is_empty() {
+    let len = list.len();
+    let mut write = 0;
+    while write < len && list[write] > now {
+        write += 1;
+    }
+    if write == len {
         return;
     }
-    let len = list.len();
-    let mut write = 0usize;
-    for read in 0..len {
+    for read in write + 1..len {
         let e = list[read];
         if e > now {
-            if write != read {
-                list[write] = e;
-            }
+            list[write] = e;
             write += 1;
         }
     }
@@ -769,6 +774,42 @@ pub(super) fn retain_gt(list: &mut Vec<f64>, now: f64) {
 
 #[wfsim_gas_macro::metered]
 impl DebuffState {
+    #[inline]
+    fn proc_piles_live(&self, now: f64) -> bool {
+        matches!(self.proc_piles_due, Some(due) if now < due)
+    }
+
+    #[inline]
+    fn note_proc_pile_expiry(&mut self, expiry: f64) {
+        // A NaN entry survives insertion but must be removed on the next prune.
+        if let Some(due) = &mut self.proc_piles_due {
+            *due = if expiry.is_nan() { f64::NEG_INFINITY } else { due.min(expiry) };
+        }
+    }
+
+    #[cold]
+    fn prune_proc_piles(&mut self, now: f64) {
+        let mut due = f64::INFINITY;
+        for pile in [
+            &mut self.stagger, &mut self.weakened, &mut self.freeze, &mut self.virus,
+            &mut self.corrosion, &mut self.confusion, &mut self.tau,
+        ] {
+            let mut write = 0;
+            for read in 0..pile.len() {
+                let expiry = pile[read];
+                if expiry > now {
+                    due = due.min(expiry);
+                    if write != read {
+                        pile[write] = expiry;
+                    }
+                    write += 1;
+                }
+            }
+            pile.truncate(write);
+        }
+        self.proc_piles_due = Some(due);
+    }
+
     /// Scene-selected Tau entries enter the late target proc-vulnerability query.
     #[inline]
     pub(super) fn received_proc_chance(&self, packet_chance: f64, now: f64) -> f64 {
@@ -776,12 +817,17 @@ impl DebuffState {
             return packet_chance as f32 as f64;
         }
         use crate::rules::upgrades::{OperationType, UpgradeEntry, UpgradeType};
-        let mut stacks = 0usize;
-        for &expiry in &self.tau {
-            if expiry > now {
-                stacks += 1;
+        let stacks = if self.proc_piles_live(now) {
+            self.tau.len()
+        } else {
+            let mut stacks = 0usize;
+            for &expiry in &self.tau {
+                if expiry > now {
+                    stacks += 1;
+                }
             }
-        }
+            stacks
+        };
         if stacks == 0 { return packet_chance as f32 as f64; }
         let entry = UpgradeEntry { UpgradeType: UpgradeType::AVATAR_PROC_CHANCE_VULNERABILITY,
             OperationType: OperationType::STACKING_MULTIPLY,
@@ -822,7 +868,8 @@ impl DebuffState {
     pub(super) fn push_proc_stack(
         &mut self, kind: ProcStackKind, expiry: f64, cap: usize, now: f64,
     ) {
-        let pruned = self.pruned_at == Some(now);
+        let tracked = !matches!(kind, ProcStackKind::Attractor | ProcStackKind::Disrupt);
+        let pruned = self.pruned_at == Some(now) || (tracked && self.proc_piles_live(now));
         let pile = match kind {
             ProcStackKind::Stagger => &mut self.stagger,
             ProcStackKind::Weakened => &mut self.weakened,
@@ -834,6 +881,9 @@ impl DebuffState {
             ProcStackKind::Tau => &mut self.tau,
         };
         Self::push_timed(pile, expiry, cap, now, pruned);
+        if tracked && (expiry > now || expiry.is_nan()) {
+            self.note_proc_pile_expiry(expiry);
+        }
     }
 
     /// Push an independent DoT (Slash/Toxin/Electricity/Gas). These have no
@@ -908,7 +958,7 @@ impl DebuffState {
         let mut hits = std::mem::take(&mut self.area_hit);
         let mut toxin_bursts = std::mem::take(&mut self.pending_toxin_bursts);
         if let Some((mark_owner, marked_at)) = self.spinnerex_hit_at {
-            let toxin_stacks = self.dots.iter().filter(|d| d.dtype == DamageType::Toxin && d.ticks_left > 0).count() as u32
+            let toxin_stacks = self.live_dot_count(DamageType::Toxin) as u32
                 + u32::from(self.subtick_dot_until[2].is_some());
             if toxin_stacks > 0 {
                 toxin_bursts.push((mark_owner, marked_at, toxin_stacks));
@@ -1742,7 +1792,9 @@ impl DebuffState {
 
     #[inline]
     pub(super) fn weakened_active(&mut self, now: f64) -> usize {
-        retain_gt(&mut self.weakened, now);
+        if !self.proc_piles_live(now) {
+            retain_gt(&mut self.weakened, now);
+        }
         self.weakened.len()
     }
 
@@ -1769,15 +1821,11 @@ impl DebuffState {
         if let Some(e) = self.knockdown {
             if e <= now { self.knockdown = None; }
         }
-        retain_gt(&mut self.stagger, now);
-        retain_gt(&mut self.weakened, now);
-        retain_gt(&mut self.freeze, now);
+        if !self.proc_piles_live(now) {
+            self.prune_proc_piles(now);
+        }
         retain_gt(&mut self.disrupt, now);
-        retain_gt(&mut self.virus, now);
-        retain_gt(&mut self.corrosion, now);
-        retain_gt(&mut self.confusion, now);
         retain_gt(&mut self.attractor, now);
-        retain_gt(&mut self.tau, now);
         if self.disrupt.is_empty() {
             self.last_disrupt_source = None;
         }
@@ -1807,6 +1855,7 @@ impl DebuffState {
                 self.freeze.clear();
                 if reset_exp > now {
                     self.freeze.resize(FROZEN_RESET_STACKS, reset_exp);
+                    self.note_proc_pile_expiry(reset_exp);
                 }
             }
         }
@@ -1846,7 +1895,9 @@ impl DebuffState {
                 return 10;
             }
         }
-        retain_gt(&mut self.freeze, now);
+        if !self.proc_piles_live(now) {
+            retain_gt(&mut self.freeze, now);
+        }
         self.freeze.len() as u32
     }
 
@@ -1912,7 +1963,6 @@ impl DebuffState {
         if self.frozen_until.is_some_and(|f| f > t) {
             return false; // inert
         }
-        self.freeze.retain(|&e| e > t);
         // ONE PUSH PATH, ALWAYS FIFO. Chill is an ordinary
         // capped stack list on every target there is; what differs between
         // targets is only whether reaching the top ALSO trips a state.
@@ -1931,12 +1981,12 @@ impl DebuffState {
             (false, Some(c)) => c.general,
             (false, None) => TEN_STACK_CAP,
         };
-        DebuffState::push_capped(
-            &mut self.freeze,
-            t + proc_duration(STATUS_DURATION, status_damage),
-            cap,
-            t,
-        );
+        let expiry = t + proc_duration(STATUS_DURATION, status_damage);
+        let pruned = self.proc_piles_live(t);
+        Self::push_timed(&mut self.freeze, expiry, cap, t, pruned);
+        if expiry > t || expiry.is_nan() {
+            self.note_proc_pile_expiry(expiry);
+        }
         // FROZEN IS A STATE, NOT A STACK. It is tripped by the tenth chill and
         // it suppresses further chill for its 3 s (the early return above);
         // the chill itself stays, pinned at ten, which is what the game shows.

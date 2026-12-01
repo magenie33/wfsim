@@ -1058,11 +1058,7 @@ pub(super) fn settle_procs(
         Some(g) => WEAKENED_CAP.min(g),
         None => WEAKENED_CAP,
     };
-    let corrosion_cap_bonus = params.squad.cap_bonus("corrosion");
-    let corrosion_cap = match general_cap {
-        Some(g) => (TEN_STACK_CAP + corrosion_cap_bonus).min(g),
-        None => TEN_STACK_CAP + corrosion_cap_bonus,
-    };
+    let mut corrosion_cap = None;
     let stagger_cap = match caps {
         Some(c) => STAGGER_CAP.min(c.impact),
         None => STAGGER_CAP,
@@ -1074,25 +1070,27 @@ pub(super) fn settle_procs(
     // Gas) at 0..+5 s (the +6 s event is a dud).
     // Signed until the end: a duration under the delay is floor(<0) + 1 = 0
     // ticks, and casting the floor first wrapped it to 0 + 1.
-    let delayed_ticks = ((BLEED_TICKS as f64 * status_damage - BLEED_DELAY).floor() + 1.0).max(0.0) as u32;
-    let slash_mult = active
-        .bespoke
-        .as_ref()
-        .map_or(1.0, |b| if b.slash_duration_multiplier > 0.0 { b.slash_duration_multiplier } else { 1.0 });
-    let slash_delayed_ticks = ((BLEED_TICKS as f64 * status_damage * slash_mult - BLEED_DELAY).floor() + 1.0).max(0.0) as u32;
+    let delayed_ticks = || ((BLEED_TICKS as f64 * status_damage - BLEED_DELAY).floor() + 1.0).max(0.0) as u32;
+    let slash_delayed_ticks = || {
+        let slash_mult = active.bespoke.as_ref().map_or(1.0, |b| {
+            if b.slash_duration_multiplier > 0.0 { b.slash_duration_multiplier } else { 1.0 }
+        });
+        ((BLEED_TICKS as f64 * status_damage * slash_mult - BLEED_DELAY).floor() + 1.0).max(0.0) as u32
+    };
     // ONE TICK AT LEAST, until the duration is gone: past -100% status duration
     // "all duration/DoT procs are nullified" (MECHANICS §6), Tesla and Gas included.
-    let immediate_ticks = if status_damage <= 0.0 {
+    let immediate_ticks = || if status_damage <= 0.0 {
         0
     } else {
         ((BLEED_TICKS as f64 * status_damage).floor() as u32).max(1)
     };
-    let fm2 = faction_at(params.faction_at_time_for(at, foe), depth);
-    let ecl = params.ability_final_at(at);
+    let mut blast_faction = None;
+    let ability_final = std::cell::OnceCell::new();
+    let ecl = || *ability_final.get_or_init(|| params.ability_final_at(at));
     let seeded_by = rec.shot().unwrap_or(u32::MAX);
-    let dot_duration = super::debuffs::proc_duration(STATUS_DURATION, status_damage);
-    let group_key = radial_group_key(owner, active);
-    let dot_ctx = ProcDotCtx {
+    let group_key = || radial_group_key(owner, active);
+    let dot_ctx = std::cell::OnceCell::new();
+    let dot_context = || dot_ctx.get_or_init(|| ProcDotCtx {
         params,
         owner,
         at,
@@ -1104,15 +1102,15 @@ pub(super) fn settle_procs(
         landing,
         attrition,
         sdm,
-        ecl,
+        ecl: ecl(),
         depth,
         native_source,
         native_part,
         general_cap,
         status_damage_live,
-        duration: dot_duration,
-        group_key,
-    };
+        duration: super::debuffs::proc_duration(STATUS_DURATION, status_damage),
+        group_key: group_key(),
+    });
     if active.applies_microwave && status::has_applied_proc(procs, &foe.status_immunities) {
         debuffs.microwave = true;
     }
@@ -1130,12 +1128,7 @@ pub(super) fn settle_procs(
     for &proc in procs {
         // Read before the match applies it — see the Debilitate hook below.
         let accepted = !foe.status_immunities.contains(&proc);
-        let stacks_before = if incoming.is_some() || (accepted && proc == DamageType::Gas) {
-            combined_stacks(debuffs, proc)
-        } else {
-            0
-        };
-        if incoming.is_some() && stacks_before + usize::from(accepted) >= DEBILITATE_STACKS {
+        if incoming.is_some() && combined_stacks(debuffs, proc) + usize::from(accepted) >= DEBILITATE_STACKS {
             if let Some(kind) = crate::model::ProcType::from_damage_type(proc) {
                 // M34 observes the tenth application even when Blast drains inline.
                 qualified |= 1 << kind.id();
@@ -1175,14 +1168,14 @@ pub(super) fn settle_procs(
                 }
             }
             DamageType::Slash => { push_proc_dot(
-                &dot_ctx,
+                dot_context(),
                 debuffs,
                 rec,
                 DamageType::Slash,
                 BLEED_COEFFICIENT,
                 1.0, // Bleed: elemental mods never scale the ticks
                 BLEED_DELAY,
-                slash_delayed_ticks,
+                slash_delayed_ticks(),
                 true, // Cinematic: ignores armor
             ); }
             DamageType::Toxin => {
@@ -1192,14 +1185,14 @@ pub(super) fn settle_procs(
                 // the arcane's own (wiki), not a sim limitation.
                 arc.bump_trigger(&params.arcane.buffs, ArcTrigger::ToxinStatus, at);
                 let _ = push_proc_dot(
-                    &dot_ctx,
+                    dot_context(),
                     debuffs,
                     rec,
                     DamageType::Toxin,
                     DOT_COEFFICIENT,
                     active.elem_bracket(DamageType::Toxin),
                     1.0,
-                    delayed_ticks,
+                    delayed_ticks(),
                     false,
                 );
             }
@@ -1213,14 +1206,14 @@ pub(super) fn settle_procs(
                 // so host death immediately stops neighbour arcs without
                 // polluting neighbour status slots.
                 let _ = push_proc_dot(
-                    &dot_ctx,
+                    dot_context(),
                     debuffs,
                     rec,
                     DamageType::Electricity,
                     DOT_COEFFICIENT,
                     active.elem_bracket(DamageType::Electricity),
                     0.0,
-                    immediate_ticks,
+                    immediate_ticks(),
                     false,
                 );
             }
@@ -1229,7 +1222,7 @@ pub(super) fn settle_procs(
                 // corpse cloud retained by `on_death`) on each consolidated
                 // tick in `process_ticks` -> `drain_area_procs`.
                 let _ = push_proc_dot(
-                    &dot_ctx,
+                    dot_context(),
                     debuffs,
                     rec,
                     DamageType::Gas,
@@ -1241,7 +1234,7 @@ pub(super) fn settle_procs(
                     // arrives through `element_at` at every tick.
                     1.0,
                     0.0,
-                    immediate_ticks,
+                    immediate_ticks(),
                     false,
                 );
             }
@@ -1254,28 +1247,15 @@ pub(super) fn settle_procs(
                 // procs only — the "any source" clause waits on a
                 // multi-actor world).
                 arc.bump_trigger(&params.arcane.buffs, ArcTrigger::HeatStatus, at);
-                // THE INSTANCE'S HALF ONLY, like a `Dot`'s `frozen`: the
-                // element bracket, the faction bonus and Eclipse are the
-                // SOURCE's and are re-read when the entity pays. A Heat burn is
-                // the commonest DoT in the game and the one a Lavos or a Bane
-                // arriving mid-fight is most often meant to strengthen.
-                let contrib = DOT_COEFFICIENT
-                    * mb_live
-                    * sdm
-                    * crit_multiplier
-                    // THE WEAK POINT, AND IT IS MEASURED HERE rather than taken
-                    // from `dot_takes_weakpoint`, which this arm never asks:
-                    // a Braton Prime at base 35 with +200% Heat popped 54 on the
-                    // body and 159 on the head (M90). The accumulator's own 1 is
-                    // outside this product, which is why 159 and not 162.
-                    * part_factor
-                    // …and Eclipse, applied ONCE at the proc. See `Dot::live`.
-                    * ecl;
                 if status_damage <= 0.0 {
                     let until = at + super::debuffs::MIN_PROC_DURATION;
                     debuffs.subtick_heat_until =
                         Some(debuffs.subtick_heat_until.map_or(until, |e| e.max(until)));
                 } else {
+                    // Heat snapshots Eclipse and the hit's part factor (M90).
+                    // The tick re-reads the element bracket and faction bonus.
+                    let ecl = ecl();
+                    let contrib = DOT_COEFFICIENT * mb_live * sdm * crit_multiplier * part_factor * ecl;
                     let had_live = debuffs.heat.as_ref().is_some_and(|h| h.expiry > at);
                     debuffs.note_status_corpse_origin(DamageType::Heat, had_live);
                     let expiry = at + STATUS_DURATION * status_damage;
@@ -1313,7 +1293,7 @@ pub(super) fn settle_procs(
                     ten_cap,
                     at,
                 );
-                debuffs.last_disrupt_source = Some((group_key, owner));
+                debuffs.last_disrupt_source = Some((group_key(), owner));
             }
             DamageType::Viral => debuffs.push_proc_stack(
                 super::debuffs::ProcStackKind::Virus,
@@ -1324,7 +1304,10 @@ pub(super) fn settle_procs(
             DamageType::Corrosive => debuffs.push_proc_stack(
                 super::debuffs::ProcStackKind::Corrosion,
                 at + super::debuffs::proc_duration(CORROSION_DURATION, status_damage),
-                corrosion_cap,
+                *corrosion_cap.get_or_insert_with(|| {
+                    let cap = TEN_STACK_CAP + params.squad.cap_bonus("corrosion");
+                    general_cap.map_or(cap, |g| cap.min(g))
+                }),
                 at,
             ),
             DamageType::Radiation => debuffs.push_proc_stack(
@@ -1366,6 +1349,7 @@ pub(super) fn settle_procs(
                 };
                 let had_live = debuffs.blast.iter().any(|b| b.fuse > at);
                 debuffs.note_status_corpse_origin(DamageType::Blast, had_live);
+                let fm2 = *blast_faction.get_or_insert_with(|| faction_at(params.faction_at_time_for(at, foe), depth));
                 debuffs.blast.push(BlastStack {
                     charges_gauge,
                     fuse: at + super::debuffs::proc_duration(BLAST_FUSE, status_damage),
@@ -1378,12 +1362,16 @@ pub(super) fn settle_procs(
                     xh_bracket,
                     // A BLAST STACK FREEZES ITS FACTION and takes neither
                     // attrition nor the ability's final multiplier.
-                    seed: rec.seed(crate::record::Seed {
-                        attrition: 1.0,
-                        ability_final: 1.0,
-                        faction: fm2,
-                        ..make_proc_seed(mb_live, BLAST_COEFFICIENT, sdm, crit_multiplier, part_factor, attrition, ecl)
-                    }),
+                    seed: if rec.is_on() {
+                        rec.seed(crate::record::Seed {
+                            attrition: 1.0,
+                            ability_final: 1.0,
+                            faction: fm2,
+                            ..make_proc_seed(mb_live, BLAST_COEFFICIENT, sdm, crit_multiplier, part_factor, attrition, ecl())
+                        })
+                    } else {
+                        u32::MAX
+                    },
                 });
                 if debuffs.blast.len() >= TEN_STACK_CAP {
                     // Early detonation: every stack's single-target

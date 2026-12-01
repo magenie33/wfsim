@@ -578,6 +578,57 @@ fn pruned_expiry_piles_match_lazy_fifo_at_repeated_and_later_times() {
 }
 
 #[test]
+fn expiry_bound_tracks_shorter_stacks_nonfinite_entries_and_thaw() {
+    use crate::fight::debuffs::ProcStackKind::{Stagger, Tau};
+
+    let mut state = DebuffState::default();
+    state.prune(0.0, 1.0);
+    state.push_proc_stack(Stagger, 6.0, 5, 0.0);
+    state.push_proc_stack(Stagger, 2.0, 5, 0.5);
+    state.push_proc_stack(Tau, 8.0, 10, 0.5);
+    state.push_proc_stack(Tau, f64::NAN, 10, 0.5);
+    assert_eq!(state.received_proc_chance(1.0, 0.5), 1.1_f32 as f64);
+    state.prune(1.0, 1.0);
+    assert_eq!(state.tau, [8.0]);
+    assert_eq!(state.proc_piles_due, Some(2.0));
+    state.prune(2.0, 1.0);
+    assert_eq!(state.stagger, [6.0]);
+
+    for _ in 0..TEN_STACK_CAP {
+        assert!(state.apply_cold_proc(2.0, 1.0, false, None, false));
+    }
+    state.prune(5.0, 1.0);
+    assert_eq!(state.freeze, [11.0; FROZEN_RESET_STACKS]);
+    state.prune(8.0, 1.0);
+    assert_eq!(state.proc_piles_due, Some(11.0));
+    assert_eq!(state.received_proc_chance(1.0, 8.0), 1.0);
+    state.prune(11.0, 1.0);
+    assert!(state.freeze.is_empty());
+}
+
+#[test]
+fn inactive_tick_pass_preserves_strict_cutoff_and_inclusive_heat_expiry() {
+    let mut state = DebuffState::default();
+    assert!(!state.tick_pass_needed(2.0));
+    state.push_dot(Dot { next_tick: 3.0, ..tagged_dot(1, DamageType::Slash) });
+    state.apply_heat(1.0, 3.0, 2.0, None, HeatOrigin { bracket: 1.0, depth: 2, unit: 0.5 });
+    state.blast.push(BlastStack {
+        charges_gauge: false, fuse: 2.5, value: 7.0, xh_bracket: 1.0, seed: u32::MAX,
+    });
+    assert!(!state.tick_pass_needed(2.0));
+    assert!(state.tick_pass_needed(2.125));
+    assert_eq!(state.scan_next(2.125).map(|k| k.class), Some(1));
+    state.heat.as_mut().unwrap().next_tick += 1.0;
+    assert!(!state.tick_pass_needed(2.5));
+    assert!(state.tick_pass_needed(2.625));
+    assert_eq!(state.scan_next(2.625).map(|k| k.class), Some(2));
+    state.blast.clear();
+    assert!(!state.tick_pass_needed(3.0));
+    assert!(state.tick_pass_needed(3.125));
+    assert_eq!(state.scan_next(3.125).map(|k| k.class), Some(0));
+}
+
+#[test]
 fn capped_family_search_matches_a_full_scan_across_compaction() {
     use DamageType::{Electricity, Gas, Slash, Toxin};
     let mut state = DebuffState::default();

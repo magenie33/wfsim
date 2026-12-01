@@ -74,6 +74,17 @@ const DOT_FAMILY_MASK: u32 = (1 << DamageType::Slash as u32)
 #[wfsim_gas_macro::metered]
 impl DebuffState {
     #[inline]
+    pub(super) fn tick_pass_needed(&self, until: f64) -> bool {
+        let dots_not_due = match self.dots_due {
+            Some(due) => due >= until,
+            None => self.dots.is_empty() && self.live_dot_types == 0,
+        };
+        !dots_not_due
+            || matches!(&self.heat, Some(h) if h.next_tick <= h.expiry && h.next_tick < until)
+            || self.blast.iter().any(|b| b.fuse < until)
+    }
+
+    #[inline]
     pub(super) fn has_fast_dot_schedule(&self) -> bool {
         self.live_dot_types != u32::MAX
             && (self.live_dot_types & !DOT_FAMILY_MASK) == 0
@@ -576,20 +587,42 @@ pub(super) fn settle_crowd_ticks(
     rng: &mut Rng,
 ) {
     for (b, foe) in bodies.iter_mut().enumerate().skip(1) {
-        // NOTHING TO BURN, NOTHING TO DO. A formation is up to 400 bodies
-        // and a shot reaches a handful; walking the rest once per shot is
-        // the whole difference between a crowd being affordable and not.
-        if foe.debuffs.idle() {
+        if foe.debuffs.idle() || !foe.debuffs.tick_pass_needed(until) {
             continue;
         }
         let Some(spec) = params.body(b) else { continue };
-        process_ticks(w, foe, gal, arc, until, params, active, r, rec, rng, spec.params, b);
+        process_due_ticks(w, foe, gal, arc, until, params, active, r, rec, rng, spec.params, b);
     }
 }
 
 #[allow(clippy::too_many_arguments)]
+#[inline]
 #[wfsim_gas_macro::metered]
 pub(super) fn process_ticks(
+    w: &mut CardWindows,
+    body: &mut Body,
+    gal: &mut GalStacks,
+    arc: &mut ArcRuntime,
+    until: f64,
+    params: &FightParams,
+    active: &FightParams,
+    r: &mut RunResult,
+    rec: &mut crate::record::Record,
+    rng: &mut Rng,
+    foe: &Foe,
+    body_index: usize,
+) {
+    if !body.debuffs.tick_pass_needed(until) {
+        // Match the first empty pass's initialized DoT bound.
+        body.debuffs.dots_due.get_or_insert(f64::INFINITY);
+        return;
+    }
+    process_due_ticks(w, body, gal, arc, until, params, active, r, rec, rng, foe, body_index);
+}
+
+#[allow(clippy::too_many_arguments)]
+#[wfsim_gas_macro::metered]
+fn process_due_ticks(
     // THE SHOOTER'S LIVE WINDOWS, because a burning cloud reads them: an
     // element buff strengthens what is already burning and stops the moment it
     // lapses (`FightParams::element_at`). A tick loop that could not see them
@@ -657,25 +690,9 @@ pub(super) fn process_ticks(
     // because only this loop can still see them apart — see `Dot::live` and
     // `Dot::accumulator_unit`, which take DIFFERENT faction layers.
     let mut dot_parts: Option<Vec<crate::record::Part>>;
-    // NOTHING DUE, NOTHING TO DO: the loop below would pop no event, so an
-    // answer from the bound and a live look at Heat and Blast is the same one
-    // without rebuilding a queue over every DoT on the body.
-    if matches!(debuffs.dots_due, Some(due) if due >= until)
-        && !matches!(&debuffs.heat, Some(h) if h.next_tick <= h.expiry && h.next_tick < until)
-    {
-        let mut blast_due = false;
-        for b in &debuffs.blast {
-            if b.fuse < until {
-                blast_due = true;
-                break;
-            }
-        }
-        if !blast_due {
-            return;
-        }
-    }
+    let dots_not_due = matches!(debuffs.dots_due, Some(due) if due >= until);
     let use_queue = debuffs.active_dot_count() > TICK_QUEUE_MIN;
-    let mut q = std::mem::take(&mut debuffs.tick_q);
+    let mut q = if use_queue { std::mem::take(&mut debuffs.tick_q) } else { Default::default() };
     let mut unqueued_due = if use_queue {
         debuffs.refill_tick_queue(&mut q, until)
     } else {
@@ -686,6 +703,9 @@ pub(super) fn process_ticks(
     let mut can_skip_retain = use_queue;
     let initial_dots_gen = debuffs.dots_gen;
     let mut shape = debuffs.tick_shape();
+    // Eligibility follows the caller's seat view, even when the active form
+    // or the engagement's primary view has a different formation.
+    let emit_radial = !params.others.is_empty();
     loop {
         let k = if use_queue {
             let Some(std::cmp::Reverse(k)) = q.pop() else { break };
@@ -759,8 +779,9 @@ pub(super) fn process_ticks(
                 let phase_shared_clock = family_shared_clock || exact_phase.is_some();
                 let (start, end_excl) = if let Some((_, p_start, p_end_incl)) = exact_phase {
                     (p_start, (p_end_incl + 1).min(debuffs.dots.len()))
-                } else if family_shared_clock {
-                    (*i, debuffs.dots.len())
+                } else if let Some(c) = c_slot.filter(|_| family_shared_clock) {
+                    let tail = debuffs.consolidated_clocks[c].tail as usize;
+                    (*i, (tail.max(*i) + 1).min(debuffs.dots.len()))
                 } else {
                     (
                         c_slot.map_or(0, |c| (debuffs.consolidated_clocks[c].head as usize).min(*i)),
@@ -1009,24 +1030,23 @@ pub(super) fn process_ticks(
                         layers
                     });
                     dot_parts = None;
-                    if group.count > 0 {
+                    if emit_radial && group.count > 0 {
                         radial_emit = Some((prepared as f64, group.count, group.part55));
                     }
                     value
                 } else if is_consolidated {
                     let mut origin_part = 0u8;
-                    for d in &debuffs.dots[start..end_excl] {
-                        if d.ticks_left > 0
-                            && d.dtype == dtype
-                            && (family_shared_clock || (d.native_group == group_id && (d.next_tick - now).abs() < 1e-9))
+                    for last in debuffs.dots[start..end_excl].iter().rev() {
+                        if last.ticks_left > 0 && last.dtype == dtype
+                            && (family_shared_clock || (last.native_group == group_id && (last.next_tick - now).abs() < 1e-9))
                         {
-                            tick_landing = d.landing;
-                            origin_part = d.native_part.map_or(
-                                if d.landing.head { 1 } else { 0 },
-                                |part| part.0,
-                            );
-                            seeded_by = d.cause;
-                            dot_owner = d.owner;
+                            tick_landing = last.landing;
+                            if emit_radial {
+                                origin_part = last.native_part.map_or(if last.landing.head { 1 } else { 0 }, |part| part.0);
+                            }
+                            seeded_by = last.cause;
+                            dot_owner = last.owner;
+                            break;
                         }
                     }
                     let mut sum = 0.0;
@@ -1051,7 +1071,9 @@ pub(super) fn process_ticks(
                         {
                             d.next_tick += 1.0;
                             d.ticks_left -= 1;
-                            active_stacks = active_stacks.wrapping_add(1);
+                            if emit_radial {
+                                active_stacks = active_stacks.wrapping_add(1);
+                            }
                             if d.ticks_left == 0 {
                                 any_dot_expired = true;
                                 expired_in_event += 1;
@@ -1072,7 +1094,9 @@ pub(super) fn process_ticks(
                             // tick's landing without changing any hit seed.
                             let live_base = d.live(&source);
                             let paid = live_base * tick_landing.factor;
-                            sum_unlanded += live_base;
+                            if emit_radial {
+                                sum_unlanded += live_base;
+                            }
                             sum += paid;
                             let first = unit == 0.0;
                             if first {
@@ -1094,7 +1118,7 @@ pub(super) fn process_ticks(
                         parts.extend(acc_part);
                         parts
                     });
-                    if active_stacks > 0 && source.faction > 0.0 {
+                    if emit_radial && active_stacks > 0 && source.faction > 0.0 {
                         radial_emit = Some((
                             (sum_unlanded + unit_unlanded) / source.faction,
                             active_stacks,
@@ -1148,41 +1172,39 @@ pub(super) fn process_ticks(
                         }
                     }
                 }
-                if !params.others.is_empty() {
-                    if let Some((base_damage, active_stacks, origin_part)) = radial_emit {
-                        let radius_m = match dtype {
-                            DamageType::Electricity => TESLA_RADIUS_M,
-                            DamageType::Gas => (GAS_RADIUS_M
-                                + GAS_RADIUS_STEP_M
-                                    * active_stacks.saturating_sub(1).min(TEN_STACK_CAP as u32) as f64)
-                                .min(GAS_RADIUS_MAX_M),
+                if let Some((base_damage, active_stacks, origin_part)) = radial_emit {
+                    let radius_m = match dtype {
+                        DamageType::Electricity => TESLA_RADIUS_M,
+                        DamageType::Gas => (GAS_RADIUS_M
+                            + GAS_RADIUS_STEP_M
+                                * active_stacks.saturating_sub(1).min(TEN_STACK_CAP as u32) as f64)
+                            .min(GAS_RADIUS_MAX_M),
+                        _ => 0.0,
+                    };
+                    if radius_m > 0.0 {
+                        let streak = match params.headshot_streak {
+                            Some(s) if now < w.streak => s.value,
                             _ => 0.0,
                         };
-                        if radius_m > 0.0 {
-                            let streak = match params.headshot_streak {
-                                Some(s) if now < w.streak => s.value,
-                                _ => 0.0,
-                            };
-                            let (hb, hi) = if active.headshot_bonus_multiplicative {
-                                (params.arcane.headshot_multiplier_bonus + streak, active.headshot_damage_bonus)
-                            } else {
-                                (
-                                    params.arcane.headshot_multiplier_bonus + streak + active.headshot_damage_bonus,
-                                    0.0,
-                                )
-                            };
-                            debuffs.radial_ticks.push(RadialTick {
-                                owner: dot_owner,
-                                dtype,
-                                at: now,
-                                base_damage,
-                                radius_m,
-                                origin_part,
-                                head_landing: (1.0 + hb) * (1.0 + hi),
-                                cause: seeded_by,
-                                no_corpse_explosion: !debuffs.allows_corpse_explosion_from_status(dtype),
-                            });
-                        }
+                        let (hb, hi) = if active.headshot_bonus_multiplicative {
+                            (params.arcane.headshot_multiplier_bonus + streak, active.headshot_damage_bonus)
+                        } else {
+                            (
+                                params.arcane.headshot_multiplier_bonus + streak + active.headshot_damage_bonus,
+                                0.0,
+                            )
+                        };
+                        debuffs.radial_ticks.push(RadialTick {
+                            owner: dot_owner,
+                            dtype,
+                            at: now,
+                            base_damage,
+                            radius_m,
+                            origin_part,
+                            head_landing: (1.0 + hb) * (1.0 + hi),
+                            cause: seeded_by,
+                            no_corpse_explosion: !debuffs.allows_corpse_explosion_from_status(dtype),
+                        });
                     }
                 }
                 let hit_type = if ignores_armor {
@@ -1430,13 +1452,18 @@ pub(super) fn process_ticks(
         }
     }
     // BACK WHERE IT LIVES, with its capacity — see `tick_q`.
-    q.clear();
-    debuffs.tick_q = q;
+    if use_queue {
+        q.clear();
+        debuffs.tick_q = q;
+    }
     if !any_dot_expired
         && !(debuffs.dot_tombstones >= 64 && (debuffs.dot_tombstones as usize) * 2 >= debuffs.dots.len())
         && debuffs.live_dot_types != u32::MAX
         && debuffs.dots_gen == initial_dots_gen
     {
+        if dots_not_due {
+            return;
+        }
         if debuffs.has_fast_dot_schedule() {
             debuffs.dots_due = Some(debuffs.fast_dots_due());
             return;

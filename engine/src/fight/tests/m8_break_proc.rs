@@ -91,6 +91,48 @@ fn native_trace_captures_actual_queries_without_changing_the_combat_record() {
 }
 
 #[test]
+fn radial_tick_emission_uses_the_calling_seats_formation() {
+    for dtype in [DamageType::Electricity, DamageType::Gas] {
+        for native in [false, true] {
+            let tick = |seat_has_neighbours, active_has_neighbours| {
+                let mut q = Probe::new();
+                q.rec = crate::record::Record::off();
+                q.electric(false, 0.0);
+                let template = q.body.debuffs.dots[0];
+                q.body.debuffs.retain_dots(|_| false);
+                let retained = if native {
+                    crate::model::StoredStatusSeed::Radial { retained_seed: 160.0, coefficient: 0.5 }
+                } else {
+                    crate::model::StoredStatusSeed::supplied(80.0)
+                };
+                q.body.debuffs.push_dot(Dot { owner: Seat(1), dtype, retained, ..template });
+
+                let mut with_neighbours = q.p.clone();
+                with_neighbours.others.push(crate::formation::FoeSpec {
+                    id: "neighbour".into(), params: q.p.foe.clone(), body_parts: mono_body(1.0),
+                    at: crate::rules::space::Vec2::new(1.0, 0.0),
+                });
+                let seat = if seat_has_neighbours { &with_neighbours } else { &q.p };
+                let active = if active_has_neighbours { &with_neighbours } else { &q.p };
+                process_ticks(&mut q.w, &mut q.body, &mut q.gal, &mut q.arc, 0.01,
+                    seat, active, &mut q.r, &mut q.rec, &mut q.rng, &seat.foe, 0);
+                q
+            };
+            let without = tick(false, true);
+            let with = tick(true, false);
+            assert_eq!(without.r.dot_ticks, 1);
+            assert_eq!(with.r.dot_ticks, 1);
+            assert_eq!(without.r.effective_damage().to_bits(), with.r.effective_damage().to_bits());
+            assert_eq!(without.rng.state(), with.rng.state());
+            assert!(without.body.debuffs.radial_ticks.is_empty());
+            let [pulse] = with.body.debuffs.radial_ticks.as_slice() else { panic!("one radial pulse expected") };
+            assert_eq!(pulse.dtype, dtype);
+            assert_eq!(pulse.owner, Seat(1));
+        }
+    }
+}
+
+#[test]
 fn queued_radial_ticks_preserve_distinct_opaque_groups_at_the_same_time() {
     use crate::rules::status::radial::GroupKey;
     let mut q = Probe::new();
