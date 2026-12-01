@@ -207,6 +207,9 @@ pub(super) struct Ground<'w> {
 #[wfsim_gas_macro::metered]
 pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> f64 {
     let t = l.t;
+    if let Some(reason) = l.spatial.as_ref().and_then(|s| s.terminal_miss) {
+        g.rec.push(t, None, crate::record::Kind::Miss { reason });
+    }
     let pellets_before = if l.spatial.is_some() {g.r.pellets} else {l.pellets_before};
     let headshots_before = if l.spatial.is_some() {g.r.weakpoint_hits+g.r.headshots_on_others} else {l.headshots_before};
     let (firing_params, firing_fixed) = l.mode_for(me.params, &me.fixed, &me.other);

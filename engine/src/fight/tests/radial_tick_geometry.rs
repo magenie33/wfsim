@@ -68,6 +68,7 @@ fn supplied_scene() -> Scene3d {
         enemies,
         frame_seconds: 0.02,
         guided_updates: Vec::new(),
+        reticle_updates: vec![],
         clear_homing_visibility: false,
         cluster_cover: vec![],
             cluster_motion: Default::default(),

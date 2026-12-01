@@ -413,8 +413,17 @@ pub struct Impact {
     pub radial_distance: f64,
 }
 
+#[derive(Debug, Clone, Copy, serde::Serialize)]
+pub struct FlightTerminal {
+    pub reason: &'static str,
+    pub seconds: f64,
+    pub point: Vec3,
+}
+
 #[derive(Debug, Clone, serde::Serialize)]
 pub struct Flight {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub terminal: Option<FlightTerminal>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub trajectory: Vec<(f64, Vec3)>,
     pub muzzle: Vec3,
@@ -752,6 +761,12 @@ impl Scene {
         if input.cluster_cover.len() > 1024 || input.cluster_cover.iter().any(|b|
             (0..3).any(|i| !b.low.0[i].is_finite() || !b.high.0[i].is_finite() || b.low.0[i] > b.high.0[i])) {
             return Err("scene_3d cluster cover requires finite ordered bounds (maximum 1024 boxes)".into());
+        }
+        if input.reticle_updates.len() > 10000
+            || input.reticle_updates.iter().any(|u| !u.time.is_finite() || u.time < 0.0
+                || u.point.is_some_and(|v| v.0.iter().any(|x| !x.is_finite())))
+            || !input.reticle_updates.windows(2).all(|w| w[0].time < w[1].time) {
+            return Err("reticle updates require increasing finite times and finite aim points".into());
         }
         if input.guided_updates.len() > 10_000 {
             return Err("scene_3d supports up to 10,000 supplied projectile updates".into());
@@ -1647,6 +1662,7 @@ impl Scene {
                 + f64::from(launch_basis[4 + i]) * s * sp
         }));
         Flight {
+            terminal: None,
             trajectory: Vec::new(),
             muzzle,
             camera: self.camera,
@@ -1839,7 +1855,7 @@ impl Scene {
         let max_spd = if (speed_ratio - 1.0).abs() <= 1e-5 {
             homing.maximum_speed
         } else {
-            (homing.maximum_speed * speed_ratio).max(homing.maximum_speed)
+            crate::rules::geometry::ballistics::modified_max_speed(homing.maximum_speed, speed_ratio)
         };
         let direction = flight.direction.normalized().unwrap_or(Vec3([0., 0., 1.]));
         let mut state = Guided::new(
@@ -2595,6 +2611,7 @@ impl Scene {
             hits,
             player_pos,
             flight: Flight {
+                terminal: None,
                 trajectory: Vec::new(),
                 muzzle: hand,
                 camera: self.camera,

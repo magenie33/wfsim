@@ -50,6 +50,11 @@ pub fn spawn_speed_mps(base_speed_mps: f32, speed_multiplier: f32) -> f32 {
     (base_speed_mps * speed_multiplier).max(base_speed_mps * 0.1_f32)
 }
 
+/// Projectile-speed upgrades can increase the kinematic ceiling but cannot lower it.
+pub fn modified_max_speed(base: f32, multiplier: f32) -> f32 {
+    base.max(base * multiplier)
+}
+
 /// One-tick float32 kinematic integration:
 /// scalar acceleration + `0.001` threshold pre-gravity 3D `MaxSpeed` sphere clamp,
 /// `-9.8` world gravity after `gravity_delay_seconds` floored at `-50.0` m/s, then `p + v * frame_seconds`.
@@ -173,5 +178,99 @@ pub fn bounce_seek_score(
         Some(dist / cos_theta)
     } else {
         Some(1.0e30_f32)
+    }
+}
+
+/// Scalar flight under the kinematic speed update. Distance inside one
+/// physics frame uses the velocity after that frame's acceleration/clamp.
+#[derive(Clone, Copy)]
+pub struct StraightFlight {
+    initial: f32,
+    minimum: f32,
+    maximum: f32,
+    acceleration: f32,
+    frame: f64,
+}
+
+impl StraightFlight {
+    pub fn from_profile(profile: &BallisticsRuntime, launch: f64, frame: f64) -> Option<Self> {
+        if profile.initial_speed_mps <= 0.0 || launch <= 0.0 || frame <= 0.0 {
+            return None;
+        }
+        let initial = launch as f32;
+        let maximum = modified_max_speed(profile.max_speed_mps, initial / profile.initial_speed_mps);
+        let flight = Self {
+            initial,
+            minimum: profile.min_speed_mps,
+            maximum,
+            acceleration: profile.accel_mps2,
+            frame,
+        };
+        (flight.next(initial, frame) != initial).then_some(flight)
+    }
+
+    fn next(self, speed: f32, dt: f64) -> f32 {
+        let v = (speed + self.acceleration * dt as f32).max(self.minimum);
+        let v = if self.maximum > 0.0 {
+            v.min(self.maximum)
+        } else {
+            v
+        };
+        if (v - speed).abs() < 0.001 {
+            speed
+        } else {
+            v
+        }
+    }
+
+    fn advance(self, end: f64, distance_limit: f64) -> (f64, f64) {
+        let (mut t, mut distance, mut speed) = (0.0, 0.0, self.initial);
+        while t < end && distance < distance_limit {
+            let dt = self.frame.min(end - t);
+            let next = self.next(speed, dt);
+            let interval = if next == speed { end - t } else { dt };
+            if next <= 0.0 {
+                return (end, distance);
+            }
+            let elapsed = interval.min((distance_limit - distance) / f64::from(next));
+            distance += f64::from(next) * elapsed;
+            t += elapsed;
+            if elapsed < interval {
+                break;
+            }
+            speed = next;
+        }
+        (t, distance)
+    }
+
+    pub fn distance(self, time: f64) -> f64 {
+        self.advance(time, f64::INFINITY).1
+    }
+    pub fn arrival(self, distance: f64, horizon: f64) -> f64 {
+        self.advance(horizon, distance).0
+    }
+}
+
+#[cfg(test)]
+mod straight_tests {
+    use super::*;
+
+    #[test]
+    fn arrival_uses_post_upgrade_launch_and_ceiling_with_native_minimum_and_acceleration() {
+        let p = BallisticsRuntime {
+            initial_speed_mps: 20.,
+            min_speed_mps: 20.,
+            max_speed_mps: 80.,
+            accel_mps2: 20.,
+            ..Default::default()
+        };
+        for (launch, start) in [(20., 20.), (32., 32.), (2., 19.6666667)] {
+            let m = StraightFlight::from_profile(&p, launch, 1. / 60.).unwrap();
+            let distance = m.distance(1.);
+            assert!((distance - (start + 10.1666667)).abs() < 1e-4);
+            assert!((m.arrival(distance, 5.) - 1.).abs() < 1e-7);
+        }
+        assert_eq!(modified_max_speed(80., 0.1), 80.);
+        assert_eq!(modified_max_speed(80., 1.6), 128.);
     }
 }

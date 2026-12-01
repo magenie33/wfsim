@@ -1441,6 +1441,8 @@ ui:
   "Primary Compression's 444% case is not modelled: the catalog gives a second value for aiming during the alt-fire, a state the sim does not have. The ordinary 100% applies.": "Primary Compression 的 444% 情形未建模：目录为「副射击期间瞄准」另给了一个数值，模拟没有这种状态。这里按常规的 100% 计算。"
   "Primary": 主要武器
   "Procs": 触发数量
+  "Guided Projectile Speed": 制导弹速
+  "Guided speed cap after the initial unguided interval.": 初始直飞阶段结束后的制导弹速上限。
   "Projectile Speed": 投射物速度
   "Punch Through": 穿透
   "Body Punch Through": 躯体穿透
@@ -1661,7 +1663,6 @@ ui:
   "damage added to the weapon's own base, which Condition Overload's bonus then counts — permanent, no trigger and no clock": "加到武器自身基础伤害上，异况超量的加成会把它算进去——常驻，无触发、无计时"
   "damage added to the weapon's own base and left out of what Condition Overload counts — permanent, no trigger and no clock": "加到武器自身基础伤害上，但不计入异况超量的加成——常驻，无触发、无计时"
   "a place of its own": "一个独立的地点"
-  "The projectile has a six-second lifetime. Explosion on timeout without an impact is unverified.": "弹体寿命为 6 秒。未命中时，到期是否触发爆炸仍待验证。"
   "a scenario can set a buff for a mod this build does not carry — the gain scan reads it": 场景可以为当前配装没装的 MOD 预设增益状态 —— 快速计算会读它
   "a second damage instance, not a multiplier — it takes faction damage and the headshot multiplier one more time than the hit it copies": 附加的一次独立伤害实例，不是乘区——派系伤害和弱点倍率都会比它复制的那一下多吃一次
   "a sentinel weapon is always aiming — it just never aims at the head, so on-headshot effects never fire": 守护武器永远处于瞄准状态 —— 它只是从不瞄准头部，所以爆头触发类效果不会生效
@@ -2341,7 +2342,6 @@ ui:
   "the reload-from-empty penalty that pays for it: an innate -20% Reload Speed, taking the 1.7 s reload to 2.125 s. Not applied, because what it buys is not either": "为那枚榴弹买单的空匣换弹惩罚：自带 -20% 换弹速度，把 1.7 秒的换弹拖到 2.125 秒。这里没有施加，因为它买到的东西这里也没算"
   "the reload-from-empty penalty that pays for them: an innate -20% Reload Speed, additive with Quickdraw, taking the 1.7 s reload to 2.125 s. Not applied, because what it buys is not either": "为那些榴弹买单的空匣换弹惩罚：自带 -20% 换弹速度，与「快速拔枪」加算，把 1.7 秒的换弹拖到 2.125 秒。这里没有施加，因为它买到的东西这里也没算"
   "The rocket flies at 60 m/s and can be shot down; nothing shoots back here, so every rocket arrives.": "火箭以 60 米/秒飞行，可以被打掉；这里没有东西会还击，所以每枚火箭都会命中。"
-  "Reticle-beacon steering and the change in flight speed when aiming during flight are not modelled.": "尚未模拟火箭在飞行中跟随瞄准点转向，以及切换瞄准时的弹速变化。"
   "The rockets arm only after 7 m (wiki); closer, they hit without exploding. The sim applies the explosion at every range, so a fight set inside 7 m reads high by the whole explosion, most of the weapon.": "火箭飞行 7 米后才会解除保险（wiki）；距离更近时只命中、不爆炸。模拟在任何距离都计算爆炸，所以设定在 7 米内的战斗数字偏高，偏高的量就是整次爆炸，也就是这把武器的大部分伤害。"
   "An Enkaus hit that leaves an ink-stained enemy below 35% health kills it outright, as one hit at 600% critical chance, 1x critical multiplier and a forced Corrosive status (wiki); the stain comes from the alternate fire or Follie's passive, and bosses and enemies with special states are spared. Nothing is ink-stained here, so every enemy is shot down to zero and the number reads low.": "Enkaus 的命中若让被墨迹沾染的敌人血量低于 35%，会直接将其击杀，这一击为 600% 暴击率、1 倍暴击伤害并必定触发腐蚀异况（wiki）；墨迹来自替代射击或 Follie 的被动，首领和处于特殊状态的敌人不受影响。这里没有任何敌人被墨迹沾染，所以每个敌人都要打到零血，数字偏低。"
   "Primary fire on an ink-stained enemy spends no ammo and restores 0.33 rounds per enemy hit (wiki). Nothing is ink-stained here, so every tick spends a round and the beam reloads on its usual schedule; the number reads low.": "主射击命中被墨迹沾染的敌人时不消耗弹药，且每命中一个敌人返还 0.33 发（wiki）。这里没有任何敌人被墨迹沾染，所以每跳都消耗一发，光束按平常的节奏换弹；数字偏低。"
@@ -2361,7 +2361,7 @@ ui:
   "The projectile is wide, like the Arca Plasmor's (page); the sim fires a ray, so with infinite punch through only bodies on the line are hit.": "弹体很宽，类似 Arca Plasmor（页面）；模拟发射的是射线，所以即使无限穿透，也只命中线上的目标。"
   "Punch through moves the sphere to the last point of contact (page), so a punch-through build sets it off behind the last body it passes.": "穿透会把球形范围移到最后一个接触点（页面），所以带穿透的配装会在穿过的最后一个目标后方引爆。"
   "The sac bounces up to twice and explodes on each bounce (page); only the first explosion is fired here, because where a bounce lands depends on the room.": "孢囊最多反弹两次，每次都会爆炸（页面）；这里只计第一次爆炸，因为反弹落点取决于房间。"
-  "The three bomblets the sac splits into are not fired. The module lists a Bomblet Impact and a 2.1 m Bomblet Explosion, both Toxin, and nothing prices the explosion. All the chamber's Toxin goes to the first explosion, which overpays it if the bomblets share that Toxin and underpays the shot if they add to it.": "孢囊分裂出的三颗子炸弹未发射。模块列出了 Bomblet Impact 和 2.1 米的 Bomblet Explosion，都是毒素伤害，但没有任何资料给出爆炸的数值。枪膛的全部毒素都算在第一次爆炸上：如果子炸弹分享这部分毒素，这里多算了；如果是额外叠加，这里少算了。"
+  "The three bomblets have separate base packets of 9 Impact and 33 Toxin. Their flight and grip-dependent damage transfer remain unmodelled.": "三枚子弹各有独立的基础伤害：命中造成 9 点冲击，爆炸造成 33 点毒素。子弹轨迹和握柄对伤害传递的影响尚未建模。"
   "Its 42 m range is the projectile's 0.42 s lifetime, so Projectile Speed mods extend it in game; here they move the falloff and the cut-off stays at 42 m.": "42 米射程来自弹体 0.42 秒的存在时间，所以游戏里弹速 MOD 能延长射程；这里它们只移动衰减区间，截止距离仍是 42 米。"
   "Its 20 m range is the projectile's 0.42 s lifetime, so Projectile Speed mods extend it in game; here they move the falloff and the cut-off stays at 20 m.": "20 米射程来自弹体 0.42 秒的存在时间，所以游戏里弹速 MOD 能延长射程；这里它们只移动衰减区间，截止距离仍是 20 米。"
   "Eclipse's damage buff does not reach this chamber in game (wiki, Bugs); here a buff reaches every weapon, so with Eclipse up the number reads high.": "游戏里黯然失色的伤害加成对这种枪膛无效（wiki，Bugs 一节）；这里增益对所有武器都生效，所以开着黯然失色时数字偏高。"
@@ -2370,7 +2370,6 @@ ui:
   "The tendrils auto-target with a slight delay before dealing damage, while ammo is spent (page); not modelled.": "触须自动索敌，造成伤害前有轻微延迟，期间仍消耗弹药（页面）；未建模。"
   "The Condition Overload catalog prices this weapon's term on a fixed 57 damage whatever the grip, which cannot be expressed as a share of the direct hit. The direct hit takes the ordinary term on its own Impact instead: none on the default Gibber grip, 261 on Haymaker.": "异况超量目录对这把武器的加成固定按 57 点伤害计算，与握把无关，这无法表达为直击的一个比例。这里改为按直击自身的冲击伤害计算常规加成：默认的 Gibber 握把为零，Haymaker 为 261。"
   "The projectile falls off from 13 m to 26 m to an unpublished amount, so no falloff is applied.": "弹体在 13 米到 26 米之间衰减，衰减到多少没有公开，所以这里不应用衰减。"
-  "The sac arcs heavily, reduced by Projectile Speed; not modelled.": "孢囊弧线很大，弹速可以减小弧度；未建模。"
   "The tendril auto-targets, with a noticeable delay between firing and dealing damage while ammo is spent (page); the delay is not modelled.": "触须会自动索敌，从开火到造成伤害有明显的延迟，期间仍消耗弹药（页面）；这段延迟未建模。"
   "The tendrils aim themselves at different enemies and can fail to lock, losing damage (page). All five land on the target here, which is what staying at melee range and aiming directly produces.": "触须会各自锁定不同的敌人，也可能锁定失败，损失伤害（页面）。这里五条全部命中目标，这是贴身直接瞄准时的情况。"
   "An auto-targeted tendril always aims at the enemy's centre and never headshots; only one aimed above the enemy can.": "自动索敌的触须总是瞄准敌人中心，不会爆头；只有往敌人上方瞄的那条可以。"

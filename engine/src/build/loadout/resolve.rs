@@ -2114,6 +2114,8 @@ pub fn resolve_for(
         projectile_width_m: base.projectile_width_m,
         projectile_speed_mps,
         homing: base.homing,
+        reticle_guidance: base.reticle_guidance,
+        gravity_impact: base.gravity_impact,
         projectile_reverse_query: base.projectile_reverse_query,
         // A THROWN GLAIVE OR FINITE-LIVED PROJECTILE FLIES FURTHER AS IT FLIES FASTER
         // (maximum flight lifetime is invariant to projectile speed).

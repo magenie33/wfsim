@@ -126,8 +126,18 @@ and `CrpBriefcaseLauncherHomingProjectile`. In the client metadata archive
 40 m/s kinematic initial, minimum and maximum speeds, a six-second lifetime,
 and a separate `MaxHomingSpeed` of 10. The projectile roster in
 `20261128T092539Z-unified-projectile-hitscan-and-melee-ranged-calibration`
-reports `ExplodeOnLifeExpired=false`. The speed panel reports the resolved
-launch speed. Reticle updates and the death callback require separate controls.
+reports `ExplodeOnLifeExpired=false`. The December reticle-beacon batch `20261201T161023Z-reticle-beacon-flight-envoy`
+binds the 10 m/s guided cap, ADS release and reload gate, and six-second
+expiry without damage. The companion roster batch
+`20261201T161230Z-projectile-flight-roster-controls` verifies that the launch
+speed floors at 10% of base and the modified kinematic ceiling floors at
+the base ceiling. Minimum speed, acceleration, homing cap and lifetime use
+their resource values. Run `scripts/audit_projectile_flight.py ROSTER_BATCH
+PACKAGE_BATCH SEED_CSV OUT` to join the 302 bindings to their reachable
+resources and export the family controls. The supplied Zarr sample selected
+Prisma Lenz ammunition. Zarr cannon and Kuva Zarr cannon use the Grineer
+cannon cluster parents. Both and the secondary Sporelacer sac follow their
+parsed gravity and speed fields to first contact.
 
 Batch `20261201T141955Z-stormpath-motion-and-r48-closure` supplies open,
 moving and blocked 30/60/120 Hz Stormpath controls. The force lasts 0.6 s,

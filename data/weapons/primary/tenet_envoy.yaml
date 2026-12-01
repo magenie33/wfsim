@@ -56,6 +56,11 @@ attack:
     max_deg: 0.0
   trigger: auto
   shot_type: projectile
+  reticle_guidance:
+    guided_speed: 10
+    unguided_seconds: 0.1
+    handover_seconds: 0.3
+    turn_deg: 720
   projectile_speed_mps: 40
   fire_rate: 0.833333333333333
   multishot: 1.0
@@ -105,10 +110,6 @@ attack:
     crit_chance: 0.28
     crit_multiplier: 2.6
     status_chance: 0.24
-
-unmodeled:
-- Reticle-beacon steering and the change in flight speed when aiming during flight are not modelled.
-- The projectile has a six-second lifetime. Explosion on timeout without an impact is unverified.
 
 source:
   url: https://wiki.warframe.com/w/Tenet_Envoy

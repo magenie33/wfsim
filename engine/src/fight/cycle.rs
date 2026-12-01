@@ -151,6 +151,10 @@ pub(super) fn charge_magazine_cycle(
         }
         let active = params.cycle.as_ref().filter(|_| incarnon.in_base_form)
             .map_or(params, |cy| &cy.base_form);
+        if want == Action::Reload && active.reticle_guidance.is_some() {
+            let due = active.scene_3d.reticle_reload_time(*t, bespoke.tracked_rockets_until, active.tenno.state.aiming);
+            if due > *t { *t = due; return Flow::Continue; }
+        }
         if active.uses_reserve_arrows() && want == Action::Reload {
             return if can_fire(ammo.available(params, incarnon), next_cost) { Flow::Go } else { Flow::Break };
         }

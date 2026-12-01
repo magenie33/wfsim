@@ -64,6 +64,7 @@ pub(super) enum ChildStage { Contact, Explosion }
 pub(super) struct SpatialLanding {
     pub impact: crate::scene::Impact,
     pub miss: bool,
+    pub terminal_miss: Option<&'static str>,
     pub first: bool,
     pub last: bool,
     pub instance: u32,
@@ -110,6 +111,7 @@ struct PendingLanding {
     redirected: bool,
     radial_only: bool,
     miss: bool,
+    terminal_miss: Option<&'static str>,
     round_multishot: f64,
     beam_merge: Option<f64>,
 }
@@ -129,6 +131,7 @@ impl PendingLanding {
             redirected: false,
             radial_only: false,
             miss: false,
+            terminal_miss: None,
             round_multishot: 1.0,
             beam_merge: None,
         }
@@ -147,6 +150,7 @@ impl PendingLanding {
             spatial: Some(SpatialLanding {
                 impact: self.impact,
                 miss: self.miss,
+                terminal_miss: self.terminal_miss,
                 first,
                 last,
                 instance: self.instance,
@@ -339,26 +343,48 @@ pub(super) fn launch(
         let fire_origin = origins.as_ref().and_then(|o| o[round]);
         let rebound = active.rebound_blast.zip(active.projectile_speed_mps);
         let gravity_cluster = active.ballistics.zip(active.projectile_speed_mps).filter(|(p, _)|
-            active.cluster.is_some() && p.gravity_multiplier > 0.0 && p.initial_speed_mps > 0.0
-            && p.max_life_seconds > 0.0 && p.explode_on_impact && !p.explode_on_expiry
+            (active.gravity_impact || (active.cluster.is_some() && p.explode_on_impact && !p.explode_on_expiry))
+            && p.gravity_multiplier > 0.0 && p.initial_speed_mps > 0.0 && p.max_life_seconds > 0.0
             && !p.can_bounce && active.homing.is_none() && !head_attractors.iter().any(|v| *v));
         // A straight flight must reach either body or terrain before its lifetime ends.
+        let straight = active.ballistics.zip(active.projectile_speed_mps)
+            .filter(|(p, _)| p.wave_resize.is_none() && p.gravity_multiplier == 0.0 &&
+                active.reticle_guidance.is_none() && active.homing.is_none() && rebound.is_none() &&
+                active.simulor_parts.is_none() && active.mutalist_parts.is_none() &&
+                active.bespoke.as_ref().is_none_or(|b| b.beacon_crit_chance_bonus == 0.0))
+            .and_then(|(p,v)| crate::rules::geometry::ballistics::StraightFlight::from_profile(p, v, scene.input().frame_seconds));
+        let horizon = active.ballistics.filter(|p| p.max_life_seconds > 0.0)
+            .map_or(scene.input().maximum_flight_seconds, |p| f64::from(p.max_life_seconds).min(scene.input().maximum_flight_seconds));
+        let arrival = |distance, seconds| straight.map_or(seconds, |m| m.arrival(distance, horizon));
         let flight_limit = active.ballistics.filter(|b| b.max_life_seconds > 0.0
             && (!active.range_m.is_finite() || b.wave_resize.is_none_or(|wave| wave.life_per_hit_seconds == 0.0)))
             .and_then(|b| active.projectile_speed_mps.map(|v| v * f64::from(b.max_life_seconds)))
             .map_or(active.range_m, |distance| active.range_m.min(distance));
-        let settles_detonations = rebound.is_some() || gravity_cluster.is_some();
+        let flight_limit = straight.map_or(flight_limit, |m| active.range_m.min(m.distance(horizon)));
+        let query_speed = straight.map(|m| m.distance(horizon) / horizon).or(active.projectile_speed_mps);
+        let rocket = active.reticle_guidance.zip(active.ballistics).zip(active.projectile_speed_mps);
+        let settles_detonations = rebound.is_some() || gravity_cluster.is_some() || rocket.is_some();
         let mut cluster_spawn = None;
-        let (mut path, reflected_from) = if let Some((profile, speed)) = gravity_cluster {
+        let (mut path, reflected_from) = if let Some(((guidance, physics), speed)) = rocket {
             let regime = scene.active_aim_regime(Some(active.form.id()));
             let mut path = scene.launch_flight_with_regime(head, dev, phi, &eligible, fire_origin, regime);
-            cluster_spawn = scene.trace_cluster_parent(&mut path, *profile, speed, active.projectile_width_m * 0.5, &eligible);
+            let origin = if regime == 1 { path.basis_origin } else { path.muzzle };
+            let duration = scene.trace_reticle_rocket(&mut path, origin, guidance, physics, speed, l.t,
+                active.tenno.state.aiming, active.projectile_width_m * 0.5, &eligible, rec.is_on());
+            me.bespoke.tracked_rockets_until = me.bespoke.tracked_rockets_until.max(l.t + duration);
+            (path, usize::MAX)
+        } else if let Some((profile, speed)) = gravity_cluster {
+            let regime = scene.active_aim_regime(Some(active.form.id()));
+            let mut path = scene.launch_flight_with_regime(head, dev, phi, &eligible, fire_origin, regime);
+            cluster_spawn = scene.trace_gravity_contact(&mut path, *profile, speed, active.projectile_width_m * 0.5, &eligible, rec.is_on());
             (path, usize::MAX)
         } else if let Some((model, speed)) = rebound {
             let mut path = scene.launch_flight(head, dev, phi, &eligible, fire_origin);
             let reflected = scene.trace_rebound_blast(
                 &mut path, model, speed, active.projectile_width_m * 0.5, &eligible,
             );
+            for hit in &mut path.impacts { hit.seconds = arrival(hit.travel, hit.seconds); }
+            for hit in &mut path.redirects { hit.seconds = arrival(hit.travel, hit.seconds); }
             (path, reflected)
         } else {
             let every_body = active.infinite_body_punch_through
@@ -387,7 +413,7 @@ pub(super) fn launch(
             let trace_width = active_trace_width_m(active, l.beam_ramp);
             let mut path = scene.trace_for_form(
                 Some(active.form.id()),
-                head, dev, phi, active.projectile_speed_mps, homing, pierce,
+                head, dev, phi, query_speed, homing, pierce,
                 every_body, active.projectile_reverse_query,
                 trace_width, active.ballistics.and_then(|b| b.wave_resize),
                 max_range, &eligible, fire_origin,
@@ -417,7 +443,10 @@ pub(super) fn launch(
         let expiry_only_fuse_m = active
             .ballistics
             .filter(|b| active.orb.is_none() && b.explode_on_expiry && !b.explode_on_impact && b.max_life_seconds > 0.0)
-            .and_then(|b| active.projectile_speed_mps.map(|v| v * f64::from(b.max_life_seconds)));
+            .and_then(|b| active.projectile_speed_mps.map(|v| {
+                let life = f64::from(b.max_life_seconds);
+                straight.map_or(v * life, |m| m.distance(life))
+            }));
         // Orb contacts feed the merge handler, which emits its own area damage.
         let impact_radial = active.radial.filter(|_| active.simulor_parts.is_none() && active.mutalist_parts.is_none());
         let blast_contact = if impact_radial.is_some_and(|r| r.blast_kind == crate::model::BlastKind::Terminal) {
@@ -433,7 +462,7 @@ pub(super) fn launch(
                     }
                     continue;
                 }
-                let recipients: Vec<_> = if gravity_cluster.is_some() {
+                let recipients: Vec<_> = if gravity_cluster.is_some() || rocket.is_some() {
                     scene.cluster_blast_recipients(det.point, radial.radius_m, l.t + det.seconds, &eligible).collect()
                 } else { scene.radial_distances(det.point, radial.radius_m, &eligible).collect() };
                 let hits: Vec<_> = recipients.into_iter().filter_map(|(body, distance)| {
@@ -467,13 +496,13 @@ pub(super) fn launch(
             }
         } else if let Some(radial) = impact_radial.filter(|_| path.impacts.is_empty() && rebound.is_none() && active.homing.is_none()) {
             let floor_hit = scene.floor_contact(
-                path.muzzle, path.direction, active.projectile_speed_mps, flight_limit,
+                path.muzzle, path.direction, query_speed, flight_limit,
             );
             if let Some(fuse_m) = expiry_only_fuse_m {
                 if floor_hit.is_none_or(|(_, dist, _)| dist >= fuse_m) {
                     if let Some(line) = path.direction.normalized() {
                         let point = path.muzzle.along(line, fuse_m);
-                        let seconds = active.projectile_speed_mps.map_or(0., |v| fuse_m / v);
+                        let seconds = active.ballistics.map_or(0., |b| f64::from(b.max_life_seconds));
                         path.detonations.push(crate::scene::DetonationTrace {
                             point, seconds, travel: fuse_m, body: None, expired: true,
                         });
@@ -490,6 +519,7 @@ pub(super) fn launch(
                     }
                 }
             } else if let Some((point, travel, seconds)) = floor_hit.filter(|&(_, travel, _)| travel >= arming_m) {
+                let seconds = arrival(travel, seconds);
                 path.detonations.push(crate::scene::DetonationTrace {
                     point, seconds, travel, body: None, expired: false,
                 });
@@ -653,13 +683,21 @@ pub(super) fn launch(
             });
         }
         if path.impacts.is_empty() && !indirect && surface_blasts.is_empty() {
-            rec.push(
-                l.t,
-                None,
-                crate::record::Kind::Miss {
-                    reason: "3d trajectory reached no enemy",
-                },
-            );
+            if let Some(terminal) = path.terminal {
+                let impact = crate::scene::Impact {
+                    body: 0, proxy: 0, part: 0, point: terminal.point, exit: terminal.point,
+                    seconds: terminal.seconds, travel: 0., material: 0., remaining: 0., radial: false, radial_distance: 0.,
+                };
+                events.push(PendingLanding {
+                    miss: true,
+                    terminal_miss: Some(if terminal.reason == "life_expired" {
+                        "rocket expired without impact"
+                    } else { "rocket explosion reached no enemy" }),
+                    ..PendingLanding::new(l.t + terminal.seconds, impact)
+                });
+            } else {
+                rec.push(l.t, None, crate::record::Kind::Miss { reason: "3d trajectory reached no enemy" });
+            }
         }
         rec.trace_spatial(l.t, l.shot, round as u32, path);
         }

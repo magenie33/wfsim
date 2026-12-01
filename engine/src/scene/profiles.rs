@@ -120,6 +120,10 @@ struct SourceRequest {
     #[serde(default)]
     enemy_yaw_deg: f64,
     carrier: Option<CarrierPose>,
+    #[serde(default)]
+    reticle_updates: Vec<crate::model::ReticleUpdate>,
+    #[serde(default)]
+    cluster_cover: Vec<crate::model::CoverBox>,
 }
 
 #[derive(Deserialize)]
@@ -399,6 +403,8 @@ pub fn source_default<'a>(
         placement,
         enemy_yaw_deg,
         carrier,
+        reticle_updates,
+        cluster_cover,
     } = serde_json::from_value(raw.clone()).map_err(|e| format!("scene_3d: {e}"))?;
     if !enemy_yaw_deg.is_finite() {
         return Err("scene_3d enemy yaw must be finite".into());
@@ -513,8 +519,9 @@ pub fn source_default<'a>(
             reference_point,
             frame_seconds: 1. / 64.,
             guided_updates: Vec::new(),
+            reticle_updates,
             clear_homing_visibility: true,
-            cluster_cover: vec![],
+            cluster_cover,
             cluster_motion: Default::default(),
             head_proxy: first.head_proxy,
             body_proxy: first.body_proxy,

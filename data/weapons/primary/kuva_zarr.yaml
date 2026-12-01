@@ -52,6 +52,7 @@ valence:
   max: 0.60
 
 attack:
+  gravity_impact: true
   extra_hit_reads: even   # see notes: extra_hit_reads
   # "Pinpoint accuracy with minimal penalty from Heavy Caliber."
   spread:

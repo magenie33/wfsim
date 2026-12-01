@@ -449,6 +449,8 @@ pub struct ResolvedPanel {
     /// [`WeaponBase::projectile_speed_mps`].
     pub projectile_speed_mps: Option<f64>,
     pub homing: Option<crate::model::Homing>,
+    pub reticle_guidance: Option<crate::model::ReticleGuidance>,
+    pub gravity_impact: bool,
     pub projectile_reverse_query: bool,
     /// HOW FAR THIS ATTACK REACHES, metres — `INFINITY` when the weapon
     /// declares none. See [`crate::data::weapons::AttackSpec::range_m`]: past it

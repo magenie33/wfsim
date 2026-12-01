@@ -53,18 +53,19 @@ impl Scene {
     }
 
     /// First body or floor contact of a gravity-driven cluster parent.
-    pub(crate) fn trace_cluster_parent(
+    pub(crate) fn trace_gravity_contact(
         &self, path: &mut Flight, profile: crate::model::BallisticsRuntime,
-        speed: f64, radius: f64, eligible: &[bool],
+        speed: f64, radius: f64, eligible: &[bool], record: bool,
     ) -> Option<(Vec3, Vec3, f64)> {
         let floor = self.input.player.world.0[7] + radius;
         let mut position = path.muzzle.0.map(|v| v as f32);
         let mut velocity = path.direction.0.map(|v| (v * speed) as f32);
-        let cap = profile.max_speed_mps * speed as f32 / profile.initial_speed_mps;
+        let cap = crate::rules::geometry::ballistics::modified_max_speed(profile.max_speed_mps, speed as f32 / profile.initial_speed_mps);
         let mut delay = profile.gravity_delay_seconds;
         let mut travel = 0.0;
         let mut time = 0.0;
         let limit = f64::from(profile.max_life_seconds).min(self.input.maximum_flight_seconds);
+        if record { path.trajectory.push((0.0, path.muzzle)); }
         while time < limit {
             let step = self.input.frame_seconds.min(limit - time);
             let (next, updated_velocity) = crate::rules::geometry::ballistics::step_kinematic_flight(
@@ -90,6 +91,7 @@ impl Scene {
                         h.travel += travel;
                         path.impacts.push(h);
                     }
+                    if record { path.trajectory.push((seconds, point)); }
                     path.stopped_at = Some(point);
                     path.detonations.push(DetonationTrace {
                         point, seconds, travel: travel + distance, body, expired: false,
@@ -101,6 +103,7 @@ impl Scene {
             velocity = updated_velocity;
             position = next;
             time += step;
+            if record { path.trajectory.push((time, Vec3(position.map(f64::from)))); }
         }
         let end = Vec3(position.map(f64::from));
         path.stopped_at = Some(end);
@@ -407,6 +410,7 @@ impl Scene {
         let floor_y = self.input.player.world.0[7];
 
         let mut flight = Flight {
+            terminal: None,
             trajectory: Vec::new(),
             muzzle: hand_pos,
             camera: self.camera,
@@ -685,6 +689,7 @@ impl Scene {
         });
         let width = fallback_half_width.max(0.0);
         let mut flight = Flight {
+            terminal: None,
             trajectory: Vec::new(),
             muzzle,
             camera: self.camera,

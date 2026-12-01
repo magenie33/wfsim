@@ -413,3 +413,17 @@ sensitivity experiment; it does not measure geometric headshot probability.
 Full gameplay calibration still needs live equipped poses/origins, world-query
 bindings and independent in-game measurements. No golden value is changed by
 these supplied-state experiments.
+
+
+### Reticle-guided rockets
+
+For a reticle-beacon attack, the fight's aiming toggle supplies the initial
+ADS state. An optional `scene_3d.reticle_updates` array accepts increasing
+fight times in seconds, an `aiming` boolean and an optional world-space
+`point` in metres. Points interpolate linearly between samples; the aiming
+state changes at the sample time. All rockets still in flight read this
+shared input. For example, `[{"time":0.5,"aiming":true,"point":[6,1.5,40]},
+{"time":1.0,"aiming":false}]` enters ADS and then releases it. Reticle steering
+traces actor proxies, the floor and supplied `cluster_cover` boxes. Only
+physical contact dispatches the impact or explosion. A clean expiry releases
+the reload gate and leaves a terminal trajectory point in the combat record.

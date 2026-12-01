@@ -15,6 +15,9 @@ pub struct Scene3d {
     /// Optional initial projectile updates, followed by one substep and publication per update.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub guided_updates: Vec<GuidedUpdate>,
+    /// Reticle samples on the fight clock. Aim state holds until the next sample.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reticle_updates: Vec<ReticleUpdate>,
     /// Supplied clear line-of-sight result for acquisition queries.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub clear_homing_visibility: bool,
@@ -63,6 +66,23 @@ pub enum Placement {
 pub struct GuidedUpdate {
     pub substeps: u16,
     pub publish_transform: bool,
+}
+
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReticleUpdate {
+    pub time: f64,
+    pub aiming: bool,
+    pub point: Option<Vec3>,
+}
+
+#[derive(Debug, Clone, Copy, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReticleGuidance {
+    pub guided_speed: f32,
+    pub unguided_seconds: f32,
+    pub handover_seconds: f32,
+    pub turn_deg: f32,
 }
 
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]

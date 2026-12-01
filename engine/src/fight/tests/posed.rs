@@ -81,6 +81,7 @@ pub(crate) fn scene(p: &FightParams) -> Arc<crate::scene::Scene> {
         enemies,
         frame_seconds: 1. / 60.,
         guided_updates: vec![],
+        reticle_updates: vec![],
         clear_homing_visibility: true,
         cluster_cover: vec![],
         cluster_motion: Default::default(),

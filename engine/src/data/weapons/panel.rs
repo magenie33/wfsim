@@ -775,6 +775,8 @@ fn panel_for_spec(
         // ORB attack's trigger deploys the orb, which flies at its own
         // `OrbSpec::speed_mps`.
         homing: s.attack.homing.as_deref().copied(),
+        reticle_guidance: s.attack.reticle_guidance,
+        gravity_impact: s.attack.gravity_impact,
         projectile_reverse_query: s.attack.projectile_reverse_query,
         projectile_speed_mps: s
             .attack

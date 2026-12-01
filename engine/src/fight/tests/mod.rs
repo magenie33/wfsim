@@ -124,6 +124,8 @@ impl Default for FightParams {
             // HIT-SCAN: every fixture lands the instant it fires.
             projectile_speed_mps: None,
             homing: None,
+            reticle_guidance: None,
+            gravity_impact: false,
             projectile_reverse_query: false,
             scene_3d: crate::arena::Arena::training(2.).with_standard_scene("braton").scene_3d.unwrap(),
             range_m: f64::INFINITY,

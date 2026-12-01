@@ -1942,6 +1942,14 @@ fn form_section(
             "sources": indirect_sources(stat),
         }));
     }
+    if let Some(guidance) = base.reticle_guidance {
+        stats.push(json!({
+            "key":"guided_speed", "label":"Guided Projectile Speed",
+            "base":format!("{} m/s", display_number(f64::from(guidance.guided_speed))),
+            "final":format!("{} m/s", display_number(f64::from(guidance.guided_speed))),
+            "note": "Guided speed cap after the initial unguided interval.", "sources":[]
+        }));
+    }
     // Not every indirect stat is a fraction — punch through and beam range
     // are METRES, a double-jump refresh is a COUNT, an explosion-on-kill is
     // flat DAMAGE. `IndirectStat::format` owns that, so this table and the
@@ -2793,6 +2801,7 @@ mod source_row_tests {
         for (mods, speed) in [(json!([]), "40 m/s"), (json!(["terminal_velocity"]), "64 m/s")] {
             let panel = panel_json(&json!({"weapon": "tenet_envoy", "mods": mods}));
             let speed_row = row(&panel, "Base Form", "Projectile Speed");
+            assert_eq!(row(&panel, "Base Form", "Guided Projectile Speed")["final"], "10 m/s");
             assert_eq!(speed_row["base"], "40 m/s");
             assert_eq!(speed_row["final"], speed);
             if speed == "64 m/s" { assert_eq!(speed_row["sources"][0]["value"], "+60%"); }

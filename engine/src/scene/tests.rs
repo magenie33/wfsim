@@ -19,8 +19,8 @@ fn cluster_parent_floor_contact_matches_the_native_sixty_hz_trace() {
     path.muzzle = Vec3([1.0, floor + 1.0, 5.0]);
     path.direction = Vec3([0.0, -1.0, 0.0]);
     let base = crate::model::WeaponBase::from_data("phantasma_prime_charged", false, &[]);
-    scene.trace_cluster_parent(&mut path, *base.ballistics.unwrap(), 25.0,
-        base.projectile_width_m * 0.5, &[false]);
+    scene.trace_gravity_contact(&mut path, *base.ballistics.unwrap(), 25.0,
+        base.projectile_width_m * 0.5, &[false], true);
     assert!(path.impacts.is_empty());
     let [det] = path.detonations.as_slice() else { panic!("expected one floor explosion") };
     assert!((det.seconds - 0.03179229).abs() < 1e-6);
@@ -478,6 +478,7 @@ fn guided_grid_clock_and_radial_routing_match_original_open_scene() {
             }).collect();
             let s = Scene::new(input, 25).unwrap();
             let mut path = Flight {
+                terminal: None,
                 trajectory: Vec::new(),
                 muzzle: s.muzzle(), camera: s.camera(), basis_origin: s.camera(), head_anchor: Vec3([0.; 3]),
                 aim_target: Vec3([0., 2.95, 5.]), direction: Vec3([0., 0., 1.]),
@@ -918,4 +919,173 @@ fn cluster_motion_updates_both_torso_aim_and_the_hit_shape() {
         end.seconds,
         end.point
     );
+}
+
+#[test]
+fn reticle_rocket_open_flight_and_contact_match_client_controls() {
+    let base = crate::model::WeaponBase::from_data("tenet_envoy", false, &[]);
+    let guidance = base.reticle_guidance.unwrap();
+    let physics = base.ballistics.unwrap();
+    for hz in [30., 60., 120.] {
+        let mut input = scene(1, 1, false).input;
+        input.frame_seconds = 1.0 / hz;
+        input.maximum_flight_seconds = 6.;
+        let s = Scene::new(input, 1).unwrap();
+        for (ads, launch, distance) in [
+            (false, 40., 240.),
+            (true, 40., 63.),
+            (true, 64., 65.4),
+            (false, 64., 384.),
+            (false, 4., 240.),
+        ] {
+            let mut path = s.launch_flight(false, 0., 0., &[false], None);
+            let origin = Vec3([0., 1.5, 0.]);
+            path.direction = Vec3([0., 0., 1.]);
+            path.aim_target = Vec3([0., 1.5, 100.]);
+            let end = s.trace_reticle_rocket(
+                &mut path,
+                origin,
+                guidance,
+                physics,
+                launch,
+                0.,
+                ads,
+                0.1,
+                &[false],
+                true,
+            );
+            assert!((end - 6.).abs() < 1e-6);
+            assert_eq!(path.terminal.unwrap().reason, "life_expired");
+            assert!((path.stopped_at.unwrap().0[2] - distance).abs() < 0.001);
+            assert!(path.detonations.is_empty() && path.impacts.is_empty() && path.radial_impacts.is_empty());
+        }
+    }
+    let mut input = scene(1, 1, false).input;
+    input.frame_seconds = 1.0 / 60.;
+    input.maximum_flight_seconds = 6.;
+    input.cluster_cover.push(crate::model::CoverBox {
+        low: Vec3([-5., 0., 20.]),
+        high: Vec3([5., 4., 20.5]),
+    });
+    let s = Scene::new(input, 1).unwrap();
+    let mut path = s.launch_flight(false, 0., 0., &[false], None);
+    path.direction = Vec3([0., 0., 1.]);
+    let end = s.trace_reticle_rocket(
+        &mut path,
+        Vec3([0., 1.5, 0.]),
+        guidance,
+        physics,
+        40.,
+        0.,
+        false,
+        0.1,
+        &[false],
+        true,
+    );
+    assert!((end - 0.4975).abs() < 1e-5, "{end}");
+    assert_eq!(path.terminal.unwrap().reason, "world_contact");
+    assert_eq!(path.detonations.len(), 1);
+}
+
+#[test]
+fn reticle_rocket_responds_to_ads_changes_and_moving_aim() {
+    use crate::model::ReticleUpdate;
+    let base = crate::model::WeaponBase::from_data("tenet_envoy", false, &[]);
+    for scenario in ["enter", "exit", "moving"] {
+        let mut input = scene(1, 1, false).input;
+        input.frame_seconds = 1. / 60.;
+        let target = if scenario == "enter" {
+            Vec3([6., 1.5, 40.])
+        } else {
+            Vec3([0., 1.5, 100.])
+        };
+        input.reticle_updates = match scenario {
+            "enter" => vec![ReticleUpdate {
+                time: 0.5,
+                aiming: true,
+                point: Some(target),
+            }],
+            "exit" => vec![ReticleUpdate {
+                time: 1.0,
+                aiming: false,
+                point: Some(target),
+            }],
+            _ => (0..=360)
+                .map(|i| {
+                    let t = f64::from(i) / 60.;
+                    ReticleUpdate {
+                        time: t,
+                        aiming: true,
+                        point: Some(Vec3([5. * t.sin(), 1.5, 50.])),
+                    }
+                })
+                .collect(),
+        };
+        let s = Scene::new(input, 1).unwrap();
+        let mut path = s.launch_flight(false, 0., 0., &[false], None);
+        path.direction = Vec3([0., 0., 1.]);
+        path.aim_target = target;
+        s.trace_reticle_rocket(
+            &mut path,
+            Vec3([0., 1.5, 0.]),
+            base.reticle_guidance.unwrap(),
+            base.ballistics.unwrap(),
+            40.,
+            0.,
+            scenario != "enter",
+            0.1,
+            &[false],
+            true,
+        );
+        let sample = path
+            .trajectory
+            .iter()
+            .min_by(|a, b| (a.0 - 2.).abs().total_cmp(&(b.0 - 2.).abs()))
+            .unwrap()
+            .1;
+        let expected = match scenario {
+            "enter" => Vec3([4.766, 1.5, 37.064]),
+            "exit" => Vec3([0., 1.5, 52.5]),
+            _ => Vec3([1.634, 1.5, 22.916]),
+        };
+        assert!(
+            sample.minus(expected).length() < 0.012,
+            "{scenario}: {sample:?} vs {expected:?}"
+        );
+        let end = path.stopped_at.unwrap();
+        let expected = match scenario {
+            "enter" => Vec3([6.058, 1.5, 40.137]),
+            "exit" => Vec3([0., 1.5, 212.5]),
+            _ => Vec3([-1.508, 1.5, 50.018]),
+        };
+        assert!(
+            end.minus(expected).length() < 0.025,
+            "{scenario}: {end:?} vs {expected:?}"
+        );
+    }
+}
+
+#[test]
+fn cannon_and_sporelacer_parents_fall_during_flight_with_velocity_mods() {
+    let mut input = scene(1, 1, false).input;
+    input.frame_seconds = 1.0 / 60.0;
+    let s = Scene::new(input, 1).unwrap();
+    for id in ["sporelacer_secondary", "zarr", "kuva_zarr"] {
+        let base = crate::model::WeaponBase::from_data(id, false, &[]);
+        assert!(base.gravity_impact);
+        let physics = *base.ballistics.unwrap();
+        let mut controls = Vec::new();
+        for multiplier in [1.0, 1.6] {
+            let mut path = s.launch_flight(false, 0.0, 0.0, &[false], None);
+            path.muzzle = Vec3([0.0, s.player_origin().0[1] + 1.5, 0.0]);
+            path.direction = Vec3([0.0, 0.0, 1.0]);
+            let speed = f64::from(physics.initial_speed_mps) * multiplier;
+            s.trace_gravity_contact(&mut path, physics, speed, 0.0, &[false], true);
+            let det = path.detonations.first().expect("floor contact");
+            assert!(det.body.is_none() && !det.expired);
+            assert!((det.point.0[1] - s.player_origin().0[1]).abs() < 1e-6);
+            controls.push(det.point.0[2]);
+        }
+        assert!(controls[0] > 0.0 && (controls[1] / controls[0] - 1.6).abs() < 0.01);
+    }
 }

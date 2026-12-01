@@ -46,6 +46,7 @@ reload_seconds: 2.1
 co_behavior: additive_with_base_damage
 
 attack:
+  gravity_impact: true
   extra_hit_reads: even   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from
   spread:
@@ -77,10 +78,9 @@ attack:
     falloff_reduction: 0.50
 
 unmodeled:
-- The three bomblets the sac splits into are not fired. The module lists a Bomblet Impact and a 2.1 m Bomblet Explosion, both Toxin, and nothing prices the explosion. All the chamber's Toxin goes to the first explosion, which overpays it if the bomblets share that Toxin and underpays the shot if they add to it.
+- The three bomblets have separate base packets of 9 Impact and 33 Toxin. Their flight and grip-dependent damage transfer remain unmodelled.
 - 'The Condition Overload catalog prices this weapon''s term on a fixed 57 damage whatever the grip, which cannot be expressed as a share of the direct hit. The direct hit takes the ordinary term on its own Impact instead: none on the default Gibber grip, 261 on Haymaker.'
 - The projectile falls off from 13 m to 26 m to an unpublished amount, so no falloff is applied.
-- The sac arcs heavily, reduced by Projectile Speed; not modelled.
 
 source:
   url: https://wiki.warframe.com/w/Sporelacer

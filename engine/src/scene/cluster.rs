@@ -282,6 +282,169 @@ impl Scene {
             })
     }
 
+    pub(crate) fn reticle_at(&self, time: f64, default_ads: bool, default_point: Vec3) -> (bool, Vec3) {
+        let updates = &self.input.reticle_updates;
+        let next = updates.partition_point(|u| u.time <= time);
+        let Some(prev) = next.checked_sub(1).map(|i| &updates[i]) else {
+            return (default_ads, default_point);
+        };
+        let from = prev.point.unwrap_or(default_point);
+        let point = updates
+            .get(next)
+            .and_then(|u| u.point.map(|to| (u.time, to)))
+            .map_or(from, |(end, to)| {
+                from.along(to.minus(from), (time - prev.time) / (end - prev.time))
+            });
+        (prev.aiming, point)
+    }
+
+    /// The fire state waits for all tracked rockets or the next release of ADS.
+    pub(crate) fn reticle_reload_time(&self, now: f64, last_rocket: f64, default_ads: bool) -> f64 {
+        if last_rocket <= now || !self.reticle_at(now, default_ads, self.muzzle).0 {
+            return now;
+        }
+        self.input
+            .reticle_updates
+            .iter()
+            .find(|u| u.time > now && !u.aiming)
+            .map_or(last_rocket, |u| u.time.min(last_rocket))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn trace_reticle_rocket(
+        &self,
+        path: &mut super::Flight,
+        origin: Vec3,
+        guidance: crate::model::ReticleGuidance,
+        physics: &crate::model::BallisticsRuntime,
+        launch_speed: f64,
+        birth: f64,
+        default_ads: bool,
+        radius: f64,
+        eligible: &[bool],
+        record: bool,
+    ) -> f64 {
+        let mut dir = unit(path.direction.0.map(|v| v as f32));
+        let mut rotation = forward_q(dir);
+        let mut point = origin;
+        let mut velocity = launch_speed as f32;
+        let max_speed = crate::rules::geometry::ballistics::modified_max_speed(
+            physics.max_speed_mps,
+            velocity / physics.initial_speed_mps,
+        );
+        let life = f64::from(physics.max_life_seconds);
+        let mut elapsed = 0.0;
+        let mut input_clock = 0.0_f32;
+        let mut unguided = 0.0_f64;
+        let mut smooth = 0.0_f32;
+        let mut steer_time = 0.0_f32;
+        let mut travel = 0.0;
+        if record {
+            path.trajectory.push((0.0, point));
+        }
+        while elapsed < life {
+            let mut dt = self.input.frame_seconds.min(life - elapsed);
+            // The source reads input at the start of each float32 physics update.
+            let (ads, target) = self.reticle_at(birth + f64::from(input_clock), default_ads, path.aim_target);
+            let prefix = f64::from(guidance.unguided_seconds);
+            if ads && unguided + 1e-8 < prefix {
+                dt = dt.min(prefix - unguided);
+                unguided += dt;
+                velocity =
+                    (velocity + physics.accel_mps2 * dt as f32).clamp(physics.min_speed_mps, max_speed);
+            } else if ads {
+                velocity = guidance.guided_speed;
+                let wanted = local_look(rotation, target.minus(point).0.map(|v| v as f32));
+                let angle = 2.0
+                    * libm::acosf(
+                        rotation
+                            .iter()
+                            .zip(wanted)
+                            .map(|(a, b)| a * b)
+                            .sum::<f32>()
+                            .abs()
+                            .min(1.0),
+                    );
+                steer_time += dt as f32;
+                let step = guidance.turn_deg.to_radians() * steer_time;
+                rotation = slerp(rotation, wanted, if angle > step { step / angle } else { 1.0 });
+                smooth = (smooth + dt as f32).min(guidance.handover_seconds);
+                let blend = if guidance.handover_seconds > 0.0 {
+                    smooth / guidance.handover_seconds
+                } else {
+                    1.0
+                };
+                dir = unit(rotate(
+                    slerp(forward_q(dir), rotation, blend * blend * blend),
+                    [0., 0., 1.],
+                ));
+            } else {
+                velocity =
+                    (velocity + physics.accel_mps2 * dt as f32).clamp(physics.min_speed_mps, max_speed);
+            }
+            let line = Vec3(dir.map(f64::from));
+            let length = f64::from(velocity) * dt;
+            let floor = if line.0[1] < 0.0 {
+                ((self.player_origin.0[1] + radius - point.0[1]) / line.0[1]).max(0.0)
+            } else {
+                f64::INFINITY
+            };
+            let world = floor.min(self.cluster_cover_distance(point, line, length, radius));
+            let hit = self.child_contact(
+                point,
+                line,
+                length.min(world),
+                radius,
+                birth + elapsed + dt,
+                eligible,
+            );
+            if hit.is_some() || world <= length {
+                let leg = hit.as_ref().map_or(world, |h| h.travel);
+                point = point.along(line, leg);
+                elapsed += leg / f64::from(velocity);
+                travel += leg;
+                if let Some(mut h) = hit {
+                    h.point = point;
+                    h.travel = travel;
+                    h.seconds = elapsed;
+                    path.impacts.push(h);
+                }
+                path.detonations.push(super::DetonationTrace {
+                    point,
+                    travel,
+                    seconds: elapsed,
+                    body: hit.map(|h| h.body),
+                    expired: false,
+                });
+                if record {
+                    path.trajectory.push((elapsed, point));
+                }
+                break;
+            }
+            point = point.along(line, length);
+            elapsed += dt;
+            input_clock += dt as f32;
+            travel += length;
+            if record {
+                path.trajectory.push((elapsed, point));
+            }
+        }
+        path.stopped_at = Some(point);
+        path.entity = Some("reticle_rocket");
+        path.terminal = Some(super::FlightTerminal {
+            reason: if !path.impacts.is_empty() {
+                "actor_contact"
+            } else if !path.detonations.is_empty() {
+                "world_contact"
+            } else {
+                "life_expired"
+            },
+            seconds: elapsed,
+            point,
+        });
+        elapsed
+    }
+
     pub(crate) fn trace_cluster_child(
         &self,
         model: &ClusterFlight,

@@ -150,6 +150,9 @@ pub struct AttackSpec {
     pub projectile_speed_mps: Option<f64>,
     #[serde(default)]
     pub homing: Option<Box<crate::model::Homing>>,
+    pub reticle_guidance: Option<crate::model::ReticleGuidance>,
+    #[serde(default)]
+    pub gravity_impact: bool,
     /// Kinematic projectile reverse continuation in an explicit 3D fight.
     #[serde(default)]
     pub projectile_reverse_query: bool,

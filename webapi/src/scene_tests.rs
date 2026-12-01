@@ -114,6 +114,12 @@ fn envoy_velocity_mod_changes_three_dimensional_arrival_time() {
         let impact = log.spatial_flights().iter().find_map(|f| f.flight.impacts.first()).unwrap();
         assert!(impact.travel > 0.0);
         assert!((impact.seconds - impact.travel / speed).abs() < 1e-6);
+        let flight = log.spatial_flights().first().unwrap();
+        let at = flight.time + impact.seconds;
+        let at_contact: Vec<_> = log.events().iter().filter(|event| (event.t-at).abs() < 1e-6)
+            .filter_map(|event| match &event.kind {Kind::Damage(d) => Some(d), _ => None}).collect();
+        assert!(at_contact.iter().any(|d| !d.radial && d.raw > 0.0));
+        assert!(at_contact.iter().any(|d| d.radial && d.raw > 0.0));
         times.push(impact.seconds);
     }
     assert!((times[0] / times[1] - 1.6).abs() < 1e-5);
@@ -131,13 +137,21 @@ fn a_rocket_cannot_hit_the_floor_after_its_lifetime() {
     input["scene_3d"] = json!({"preset":"source_standard","placement":{"kind":"supplied"}});
     let mut p = params(&input);
     p.spread = None;
+    // Isolate the straight projectile lifetime rule from reticle-state speed clamps.
+    p.reticle_guidance = None;
     let original = record(&p);
     let path = &original.spatial_flights()[0].flight;
     assert!(path.impacts.is_empty());
-    let distance = path.detonations[0].travel;
-    let lifetime = f64::from(p.ballistics.unwrap().max_life_seconds);
-    for (arrival, reaches_floor) in [(lifetime - 0.1, true), (lifetime + 0.1, false)] {
-        p.projectile_speed_mps = Some(distance / arrival);
+    let arrival = path.detonations[0].seconds;
+    assert!(arrival > 0.0);
+    static LIFETIMES: [std::sync::OnceLock<wfsim_engine::model::BallisticsRuntime>; 2] =
+        [const { std::sync::OnceLock::new() }; 2];
+    let profile = *p.ballistics.unwrap();
+    for (slot, margin) in LIFETIMES.iter().zip([1.01, 0.99]) {
+        p.ballistics = Some(slot.get_or_init(|| wfsim_engine::model::BallisticsRuntime {
+            max_life_seconds: (arrival * margin) as f32, ..profile
+        }));
+        let reaches_floor = margin > 1.0;
         let replay = record(&p);
         let flight = &replay.spatial_flights()[0].flight;
         assert_eq!(flight.detonations.iter().any(|d| !d.expired), reaches_floor);
@@ -2181,4 +2195,29 @@ fn exalted_weapons_and_vinquibus_bayonet_simulate_cleanly_in_3d() {
     bay["duration"] = json!(2);
     let out = crate::simulate::simulate_json(&bay);
     assert_eq!(out["ok"], true, "vinquibus_melee block GunbladeGunshot 3D failed: {}", out["error"]);
+}
+
+#[test]
+fn tracked_rocket_blocks_ads_reload_until_release_or_terminal_contact() {
+    for (release_ads, expected) in [(false, 6.0), (true, 2.0)] {
+        let mut updates = vec![json!({"time":0.0,"aiming":true,"point":[0.0,100.0,1200.0]})];
+        if release_ads {
+            updates.push(json!({"time":2.0,"aiming":false}));
+        }
+        let input = json!({"weapon":"tenet_envoy","mods":[],"duration":7.0,"aiming":true,
+            "target_at":[0,900],"scene_3d":{"preset":"source_standard",
+            "placement":{"kind":"supplied"},"reticle_updates":updates}});
+        let mut p = params(&input);
+        p.magazine_size = 1.0;
+        let log = record(&p);
+        let reload = log
+            .events()
+            .iter()
+            .find(|e| matches!(e.kind, Kind::ReloadStart { .. }))
+            .unwrap();
+        assert!((reload.t - expected).abs() < 1e-4, "{release_ads}: {}", reload.t);
+        let flight = &log.spatial_flights()[0].flight;
+        assert_eq!(flight.entity, Some("reticle_rocket"));
+        assert!(flight.detonations.is_empty() && flight.radial_impacts.is_empty());
+    }
 }

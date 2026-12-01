@@ -1749,6 +1749,8 @@ impl FightParams {
             projectile_width_m: panel.projectile_width_m,
             projectile_speed_mps: panel.projectile_speed_mps,
             homing: panel.homing,
+            reticle_guidance: panel.reticle_guidance,
+            gravity_impact: panel.gravity_impact,
             projectile_reverse_query: panel.projectile_reverse_query,
             scene_3d: scene_3d.expect("prepared arena geometry"),
             range_m: panel.range_m,
