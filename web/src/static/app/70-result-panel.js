@@ -19,7 +19,7 @@ function saveSimResult(r, build, context) {
 // The result to PUT ON A CARD: the stored one if it still describes this
 // build in this fight, else a fresh run. Reusing a stale one would be worse than having none — the card
 // would attach a measurement to a build that never produced it.
-async function resultForShare() {
+async function resultForShare(progress, signal) {
   const rec = matchingResult();
   if (rec?.r) return rec;
   // The PANEL first, awaited. `refreshPanel` is debounced and returns before
@@ -39,8 +39,9 @@ async function resultForShare() {
   // for.
   const build = snapshotState();
   const context = resultContext(), request = taskClone(currentSimulationRequest());
-  const r = await simulateFleet(request);
-  if (!r || r.ok === false) return null;
+  if (signal?.aborted) return null;
+  const r = await simulateFleet(request, progress, { signal });
+  if (signal?.aborted || !r || r.ok === false) return null;
   const saved = saveSimResult(r, build, { ...context, request });
   renderStoredSimResult();
   return saved ? { ...saved, r } : { ...context, request, build, r, at: Date.now() };

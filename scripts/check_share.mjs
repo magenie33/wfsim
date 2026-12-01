@@ -394,4 +394,38 @@ check("a signature only some readers get is drawn greyed, with its link, and the
   locked.disabled && locked.link && /\?b=/.test(locked.url) && !/\/s\//.test(locked.url), JSON.stringify(locked));
 check("...and drawing it is counted as a way in seen", locked.sent.includes("door.seen:share"), JSON.stringify(locked.sent));
 
+const deferred = await evaluate(`(async () => {
+  const bar = document.querySelector("#preset-bar-builder-builds");
+  const slot = bar.querySelector(".pshare");
+  slot.hidden = true;
+  const realFetch = window.fetch, hosts = SHARE_SHORT_HOSTS.length;
+  let release, writes = 0;
+  SHARE_SHORT_HOSTS.push(location.hostname);
+  window.fetch = async (url, options) => {
+    if (!String(url).endsWith("/api/s") || options?.method !== "POST") return realFetch(url, options);
+    writes++;
+    await new Promise(resolve => { release = resolve; });
+    return Response.json({ok:true, id:"0123456789"});
+  };
+  try {
+    const first = openSharePanel(bar);
+    const inline = new URL(slot.querySelector(".sh-url").value).searchParams.get("b");
+    const usable = !!slot.querySelector(".sh-copy").onclick && (await decodeShare(inline))?.w === presetWeapon();
+    for (let i = 0; !release && i < 200; i++) await new Promise(resolve => setTimeout(resolve, 10));
+    if (!release) throw Error("short link write did not start");
+    slot.hidden = true;
+    const second = openSharePanel(bar);
+    release();
+    await Promise.all([first, second]);
+    const final = slot.querySelector(".sh-url").value;
+    slot.hidden = true;
+    const third = openSharePanel(bar);
+    const repeated = slot.querySelector(".sh-url").value;
+    await third;
+    return {usable, writes, reused: repeated === final && final.endsWith("/s/0123456789")};
+  } finally { window.fetch = realFetch; SHARE_SHORT_HOSTS.length = hosts; }
+})()`);
+check("a pending short link has a usable inline build and repeated opens share its write",
+  deferred.usable && deferred.writes === 1 && deferred.reused, JSON.stringify(deferred));
+
 await app.finish("a shared link lands whole, on screen, first time");

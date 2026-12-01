@@ -347,6 +347,18 @@ ui:
   "Close": 关闭
   "Shared by": 分享者
   "checked with wfsim.app": 已由 wfsim.app 验证
+  "Fight duration: {s} s": 场景时长 {s} 秒
+  "Elapsed: {s} s": 已用时 {s} 秒
+  "{done} / {total} runs": 已完成 {done} / {total} 轮
+  "Preparing result link…": 正在生成结果链接…
+  "Forward original link": 转发原链接
+  "Generate build image": 生成配装图
+  "Copy build and result": 复制配装和结果
+  "Result unavailable": 未能取得模拟结果
+  "Build changed": 配装已更改
+  "Preparing image assets…": 正在准备图片素材…
+  "Exporting PNG…": 正在导出高清图…
+  "Image unavailable": 未能生成图片
   "drawing the card…": 正在生成卡片…
   "the card shows the build; the link beside it opens the same build, and never touches the reader's own scenario": "卡片展示的是这套配装；旁边的链接打开的是同一套配装，不会动对方自己的场景"
   "Every number here is the WFSim engine's — open the link to run it yourself.": "这里的每个数字都来自 WF模拟 引擎——打开链接，自己跑一遍。"

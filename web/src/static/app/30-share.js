@@ -267,23 +267,52 @@ const SHARE_SHORT_HOSTS = LIVE_HOSTS;
 /// else.
 async function shareUrl(claim, signer = null, build = null) {
   const w = weaponInfo(build ? build.state.weapon : $("weapon").value);
-  const code = await shareCode(build);
-  if (SHARE_SHORT_HOSTS.includes(location.hostname)) try {
-    const ask = new AbortController();
-    const timer = setTimeout(() => ask.abort(), 4000);
-    const r = await fetch(`${shareApi()}/api/s`, {
-      method: "POST", headers: { "content-type": "application/json" }, signal: ask.signal,
-      body: JSON.stringify({ w: weaponPath(w.id).slice("/weapons/".length), c: code, ...(claim ? { m: claim } : {}) }),
-    });
-    clearTimeout(timer);
-    const j = r.ok ? await r.json() : null;
-    if (j && j.ok && /^[0-9A-Za-z]{10}$/.test(j.id)) {
-      const signed = signer && await signer.sign(j.id, weaponPath(w.id).slice("/weapons/".length));
-      return signed || `${SHARE_ORIGIN}${weaponPath(w.id)}/s/${j.id}`;
-    }
-  } catch (_) { /* the long form below */ }
+  const prepared = prepareShare(build);
+  return storedShareUrl(w.id, await prepared.code, claim, signer);
+}
+
+const shareIds = new Map();
+let signedShare;
+function rememberShareId(body, pending) {
+  if (shareIds.size >= 32 && !shareIds.has(body)) shareIds.delete(shareIds.keys().next().value);
+  shareIds.set(body, pending);
+}
+function inlineShareUrl(weapon, code) {
   const origin = window.__WFSIM_DESKTOP__ || location.hostname === "wfsim.localhost" ? SHARE_ORIGIN : location.origin;
-  return `${origin}${weaponPath(w.id)}?${SHARE_PARAM}=${code}`;
+  return `${origin}${weaponPath(weapon)}?${SHARE_PARAM}=${code}`;
+}
+
+async function storedShareUrl(weapon, code, claim, signer) {
+  const path = weaponPath(weapon);
+  if (SHARE_SHORT_HOSTS.includes(location.hostname)) {
+    const body = JSON.stringify({ w: path.slice("/weapons/".length), c: code, ...(claim ? { m: claim } : {}) });
+    let pending = shareIds.get(body);
+    if (!pending) {
+      pending = (async () => {
+        const r = await fetch(`${shareApi()}/api/s`, {
+          method: "POST", headers: { "content-type": "application/json" }, signal: timeoutSignal(4000), body,
+        });
+        const j = r.ok && await r.json();
+        return j && j.ok && /^[0-9A-Za-z]{10}$/.test(j.id) ? j.id : null;
+      })().catch(() => null);
+      rememberShareId(body, pending);
+    }
+    const id = await pending;
+    if (id) {
+      const plain = SHARE_ORIGIN + path + "/s/" + id;
+      if (!signer) return plain;
+      const account = accountState.account?.id;
+      if (account && signedShare?.account === account && signedShare.id === id) return signedShare.url;
+      try {
+        const url = await signer.sign(id, path.slice("/weapons/".length));
+        if (accountState.account?.id !== account) return plain;
+        if (account && url && url !== plain) signedShare = { account, id, url };
+        return url || plain;
+      } catch (_) { return plain; }
+    }
+    if (shareIds.get(body) === pending) shareIds.delete(body);
+  }
+  return inlineShareUrl(weapon, code);
 }
 
 /// WHO SHARED THE BUILD ON SCREEN, when an extension can say (`shareWho`):
@@ -325,7 +354,9 @@ async function shortShareCode(id) {
   try {
     const r = await fetch(`${shareApi()}/api/s/${id}`);
     const j = r.ok ? await r.json() : null;
-    return j && j.ok && typeof j.c === "string" ? j.c : null;
+    if (!j?.ok || typeof j.c !== "string") return null;
+    if (!j.m && j.w) rememberShareId(JSON.stringify({ w: j.w, c: j.c }), Promise.resolve(id));
+    return j.c;
   } catch (_) { return null; }
 }
 
@@ -333,7 +364,8 @@ async function shortShareCode(id) {
 /// it was most of a link's length — a riven named in Chinese, a build called
 /// "… copy copy". The reader gets the riven's generated name and a build named
 /// for where it came from (`importShare`), which is all a name told them.
-async function shareCode(build) {
+let lastShareEncoding;
+function prepareShare(build) {
   const payload = sharePayload(build);
   payload[2] = 0;
   payload[6] = (payload[6] || []).map(([, ...rest]) => [boardRivenName({
@@ -345,17 +377,20 @@ async function shareCode(build) {
   // manifest has not been told about); the two base64 forms catch what neither
   // can express, and still read every link ever posted. A form that loses here
   // costs nothing — it is not reached.
+  const key = JSON.stringify(payload);
+  if (lastShareEncoding?.key === key) return lastShareEncoding;
   const forms = [[SHARE_V_B62, packV4(payload)], [SHARE_V_B62_WIDE, packV5(payload)], [SHARE_V_TEXT, packV3(payload)]]
     .filter(([, t]) => t != null)
     .map(([v, t]) => v + t);
-  const json = new TextEncoder().encode(JSON.stringify(payload));
-  const z = await deflate(json);
-  const zipped = z && z.length < json.length
-    ? SHARE_V_DEFLATE + b64urlEnc(z)
-    : SHARE_V_PLAIN + b64urlEnc(json);
-  return forms.concat(zipped).reduce((a, b) => (b.length < a.length ? b : a), zipped);
+  const json = new TextEncoder().encode(key);
+  const inline = forms.sort((a, b) => a.length - b.length)[0] || SHARE_V_PLAIN + b64urlEnc(json);
+  const code = deflate(json).then(z => {
+    const zipped = z && z.length < json.length ? SHARE_V_DEFLATE + b64urlEnc(z) : SHARE_V_PLAIN + b64urlEnc(json);
+    return zipped.length <= inline.length ? zipped : inline;
+  }).catch(() => inline);
+  return lastShareEncoding = { key, inline, code };
 }
-
+const shareCode = build => prepareShare(build).code;
 
 // Land a shared link: a NEW copy of every part, never a merge into what is
 // already there. A link is someone else's work — it may not overwrite yours,
@@ -476,8 +511,8 @@ async function importShare(code, preview = false) {
 /// string: a heading, then mods, riven, arcanes, evolutions. Read back out of
 /// the link's own code, so the text states what the link carries and nothing
 /// the link does not — named in the sharer's language, for the sharer's chat.
-async function shareText(build) {
-  const d = await decodeShare(await shareCode(build));
+async function shareText(build, code = null) {
+  const d = await decodeShare(code || await shareCode(build));
   return withPoolOf(weaponInfo(d.w), () => shareTextInPool(d));
 }
 function shareTextInPool(d) {
@@ -510,9 +545,9 @@ function shareTextInPool(d) {
 /// the build and nothing else — the number travels beside it, as theirs.
 /// Measured first when the stored result does not describe this build in this
 /// fight (`resultForShare`); null when no run answers.
-async function shareMeasurement() {
-  const got = await resultForShare();
-  if (!got || !got.r) return null;
+async function shareMeasurement(progress, signal) {
+  const got = await resultForShare(progress, signal);
+  if (!got?.r || signal?.aborted || (got.key && got.key !== simKey())) return null;
   const met = metricOf(sim.metric);
   const v = fmtScore(metricValue(met, got.r));
   const sc = scenarioNamed(activeScenario) || {};
@@ -544,9 +579,7 @@ function shareBoardCitation(row) {
     row.measured_at].filter((value) => value != null && value !== "").join(" · ");
 }
 
-/// Whether this browser last chose to send its result. A convenience, so it is
-/// browser storage and may be lost.
-const SHARE_RESULT = "wfsim-share-result";
+let incomingShare = null;
 
 /// A SHARE BESIDE A BUILD — a finder row, a search's finalist, a result — is the
 /// one panel, opened for that build. The caller makes it the open build first,
@@ -584,55 +617,72 @@ async function openSharePanel(bar, from = "bar", build = null) {
   const linkedBuild = build || current;
   const citation = shareBoardCitation(linkedBuild?.board);
   const openBuild = !build || (from === "finder" && current && sameBoardRef(boardRef(build), ref));
-  let withResult = false;
-  try { withResult = openBuild && localStorage.getItem(SHARE_RESULT) === "1"; } catch (_) { /* off */ }
-  // A LINK AN EXTENSION CAN SIGN offers it here (`shareSigner`); one it signs
-  // only for some readers is shown `locked`, greyed, with the extension's words
-  // on whose it is — never a prompt. Otherwise the link is plain.
-  const signer = await extHook("shareSigner");
-  // A GREYED OPTION IS A WAY IN, seen: counted against the ones taken (`door.open`).
-  if (signer && signer.locked) track("door.seen", "share");
-  const draw = async () => {
-    if (withResult) panel.innerHTML = `<div class="sh-note">${escHtml(tr("simulating this build in the current scenario…"))}</div>`;
-    const measured = withResult ? await shareMeasurement() : null;
-    const signing = !!signer && !signer.locked && signer.on();
-    const bUrl = await shareUrl(measured && measured.claim, signing ? signer : null, linkedBuild);
-    const lines = await shareText(linkedBuild);
-    const heading = citation ? lines[0] + " · " + citation : lines[0];
-    const details = measured ? [measured.line, ...lines.slice(1)] : lines.slice(1);
-    const clipboardText = (citation ? [heading + " · " + bUrl, ...details] : [heading, ...details, bUrl]).join("\n");
+  const weapon = linkedBuild?.state.weapon || presetWeapon();
+  const prepared = prepareShare(linkedBuild);
+  const original = openBuild && incomingShare && incomingShare.preset === activePreset && incomingShare.key === prepared.key ? incomingShare.url : "";
+  let signer, signing = false, measured = null, run = null, revision = 0;
+  let bUrl = prepared.plainUrl || inlineShareUrl(weapon, prepared.inline);
+  let baseUrl = bUrl;
+  const linesReady = shareText(linkedBuild, prepared.inline);
+  const signerReady = extHook("shareSigner");
+  const plainReady = prepared.code.then(code => storedShareUrl(weapon, code)).then(url => {
+    if (url.includes("/s/")) prepared.plainUrl = url;
+    return url;
+  });
+  const active = () => panel.isConnected && !slot.hidden && slot.firstChild === panel;
+  const draw = () => {
     const native = typeof navigator.share === "function";
     panel.innerHTML =
       `<div class="sh-row"><input class="sh-url" type="text" readonly value="${escHtml(bUrl)}">` +
-      `<button class="cu-btn sh-copy">${escHtml(tr("copy link"))}</button>` +
+      `<button class="cu-btn sh-copy">${escHtml(tr(measured ? "Copy build and result" : "copy link"))}</button>` +
+      (original ? `<button class="cu-btn sh-original">${escHtml(tr("Forward original link"))}</button>` : "") +
+      (SHARE_CARD_ENABLED && openBuild ? `<button class="cu-btn sh-full">${escHtml(tr("Generate build image"))}</button>` : "") +
       `<button class="cu-btn sh-text">${escHtml(tr("copy as text"))}</button>` +
       (native ? `<button class="cu-btn sh-native">${escHtml(tr("share…"))}</button>` : "") +
       `</div>` +
-      (!openBuild ? "" : `<label class="sh-opt"><input type="checkbox" class="sh-result"${withResult ? " checked" : ""}> ` +
+      (!openBuild ? "" : `<label class="sh-opt"><input type="checkbox" class="sh-result"${run || measured ? " checked" : ""}> ` +
       `${escHtml(tr("include my result in this scenario"))}` +
       (measured ? ` <b>${escHtml(measured.line)}</b>` : "") + `</label>`) +
-      (signer ? (signer.locked
-        ? `<label class="sh-opt sh-locked"><input type="checkbox" class="sh-sign" disabled> ${signer.option}</label>`
-        : `<label class="sh-opt"><input type="checkbox" class="sh-sign"${signing ? " checked" : ""}> ${signer.option}</label>`) : "") +
+      `<div class="sh-progress" role="status"></div>` +
+      `<div class="sh-sign-option"></div>` +
       `<div class="sh-note">${escHtml(tr(measured
         ? "the link still opens the build alone; your result travels beside it, shown as yours"
         : citation ? "The text cites the published score. The link opens the build."
         : "the build and its rivens, and nothing else: no fight, no measurement, so opening it leaves the reader's own scenario untouched"))}`
-        + (signing ? ` ${signer.note}` : "") + `</div>` +
+        + `</div>` +
       (SHARE_CARD_ENABLED && openBuild
-        ? `<div class="sh-more"><button class="cu-btn sh-full">${escHtml(tr("…as a card →"))}</button></div>`
+        ? `<div class="sh-more"></div>`
         : "");
     const bBox = panel.querySelector(".sh-url");
     bBox.onclick = () => bBox.select();
     // `n` says HOW it left: 1 the link, 2 as text, 3 through the system's share sheet.
-    panel.querySelector(".sh-copy").onclick = async () => {
-      track("share.create", $("weapon").value, 1);
+    const copyLink = async url => {
+      track("share.create", weapon, 1);
       track("share.entry", from);
-      try { await navigator.clipboard.writeText(bUrl); presetToast(tr("link copied")); }
-      catch (_) { bBox.select(); presetToast(tr("press Ctrl+C to copy the selected link")); }
+      try { await navigator.clipboard.writeText(url); presetToast(tr("link copied")); }
+      catch (_) { bBox.value = url; bBox.select(); presetToast(tr("press Ctrl+C to copy the selected link")); }
+    };
+    panel.querySelector(".sh-copy").onclick = () => measured && !bUrl.includes("/s/")
+      ? panel.querySelector(".sh-text").onclick() : copyLink(bUrl);
+    const forward = panel.querySelector(".sh-original");
+    if (forward) forward.onclick = async () => {
+      try { await navigator.clipboard.writeText(original); presetToast(tr("link copied")); }
+      catch (_) {
+        const field = document.createElement("input");
+        field.readOnly = true;
+        field.value = original;
+        forward.replaceWith(field);
+        field.select();
+        presetToast(tr("press Ctrl+C to copy the selected link"));
+      }
     };
     panel.querySelector(".sh-text").onclick = async () => {
-      track("share.create", $("weapon").value, 2);
+      const url = bUrl, result = measured;
+      const lines = await linesReady;
+      const heading = citation ? lines[0] + " · " + citation : lines[0];
+      const details = result ? [result.line, ...lines.slice(1)] : lines.slice(1);
+      const clipboardText = (citation ? [heading + " · " + url, ...details] : [heading, ...details, url]).join("\n");
+      track("share.create", weapon, 2);
       track("share.entry", from);
       try { await navigator.clipboard.writeText(clipboardText); presetToast(tr("text copied")); }
       catch (_) {
@@ -649,23 +699,128 @@ async function openSharePanel(bar, from = "bar", build = null) {
       track("share.create", $("weapon").value, 3);
       track("share.entry", from);
       // A CANCELLED SHEET REJECTS, and a reader closing it is not an error.
-      try { await navigator.share({ title: lines[0], text: [citation, ...details].filter(Boolean).join("\n"), url: bUrl }); } catch (_) { /* closed */ }
+      const url = bUrl, result = measured;
+      const lines = await linesReady;
+      const details = result ? [result.line, ...lines.slice(1)] : lines.slice(1);
+      try { await navigator.share({ title: lines[0], text: [citation, ...details].filter(Boolean).join("\n"), url }); } catch (_) { /* closed */ }
     };
-    const signBox = panel.querySelector(".sh-sign");
-    if (signBox) signBox.onchange = (e) => {
-      signer.set(e.target.checked);
-      draw();
-    };
+    showSigner();
     const resultBox = panel.querySelector(".sh-result");
-    if (resultBox) resultBox.onchange = (e) => {
-      withResult = e.target.checked;
-      try { localStorage.setItem(SHARE_RESULT, withResult ? "1" : "0"); } catch (_) { /* this page only */ }
+    if (resultBox) resultBox.onchange = async () => {
+      if (!resultBox.checked) {
+        run?.abort();
+        run = measured = null;
+        bUrl = baseUrl;
+        draw();
+        return refreshLink();
+      }
+      const controller = new AbortController();
+      if (prepareShare().key !== prepared.key) {
+        resultBox.checked = false;
+        panel.querySelector(".sh-progress").textContent = tr("Build changed");
+        return;
+      }
+      run = controller;
+      showSigner();
+      const note = panel.querySelector(".sh-progress");
+      const enemy = enemyCard(sim.enemy);
+      note.textContent = [weaponInfo(weapon).name, scenarioNamed(activeScenario)?.name, enemy?.name || sim.enemy,
+        tr("Level") + " " + sim.level, sim.steel_path && tr("Steel Path"), tr("Fight duration: {s} s").replace("{s}", sim.duration), metricLabel(metricOf(sim.metric))].filter(Boolean).join(" · ");
+      const progress = document.createElement("progress"), count = document.createElement("span");
+      progress.setAttribute("aria-label", tr("Progress"));
+      note.append(" ", progress, " ", count);
+      const cancel = document.createElement("button");
+      cancel.className = "cu-btn";
+      cancel.textContent = tr("Cancel");
+      cancel.onclick = () => resultBox.click();
+      note.append(" ", cancel);
+      const started = performance.now();
+      const elapsed = setInterval(() => {
+        if (!active()) { clearInterval(elapsed); controller.abort(); }
+        else if (!progress.hasAttribute("value")) {
+          count.textContent = tr("Elapsed: {s} s").replace("{s}", Math.floor((performance.now() - started) / 1000));
+        }
+      }, 300);
+      let result;
+      try {
+        result = await shareMeasurement((done, total) => {
+          if (total > 0) {
+            progress.max = total;
+            progress.value = done;
+            count.textContent = tr("{done} / {total} runs").replace("{done}", done).replace("{total}", total);
+          }
+        }, controller.signal);
+        await signerReady;
+        if (!controller.signal.aborted && active() && result && prepareShare().key === prepared.key) {
+          clearInterval(elapsed);
+          note.textContent = tr("Preparing result link…");
+          note.append(" ", cancel);
+          const version = ++revision;
+          const url = await storedShareUrl(weapon, await prepared.code, result.claim, signing ? signer : null);
+          if (version === revision && !controller.signal.aborted && active()) {
+            measured = result;
+            bUrl = url;
+          }
+        }
+      } catch (_) { /* keep the build link available */ }
+      finally { clearInterval(elapsed); }
+      if (run !== controller || !active()) return;
+      run = null;
       draw();
+      if (!measured) panel.querySelector(".sh-progress").textContent = tr("Result unavailable");
     };
     const full = panel.querySelector(".sh-full");
-    if (full) full.onclick = () => openShareClaim(panel, bUrl, measured);
+    if (full) full.onclick = () => {
+      if (prepareShare().key !== prepared.key) {
+        panel.querySelector(".sh-progress").textContent = tr("Build changed");
+        return;
+      }
+      openShareClaim(panel, bUrl, measured).catch(() => {
+        const note = panel.querySelector(".sh-more .sh-note");
+        if (note) note.textContent = tr("Image unavailable");
+      });
+    };
   };
-  await draw();
+  const showSigner = () => {
+    const host = panel.querySelector(".sh-sign-option");
+    if (!signer) return;
+    host.innerHTML = `<label class="sh-opt${signer.locked ? " sh-locked" : ""}"><input type="checkbox" class="sh-sign"` +
+      (signing ? " checked" : "") + (signer.locked || run ? " disabled" : "") + `> ${signer.option}</label>`;
+    if (signing && signer.note) host.insertAdjacentHTML("beforeend", `<div class="sh-note">${signer.note}</div>`);
+    host.querySelector("input").onchange = e => {
+      signing = e.target.checked;
+      signer.set(signing);
+      showSigner();
+      panel.querySelector(".sh-more")?.replaceChildren();
+      refreshLink();
+    };
+  };
+  const refreshLink = async () => {
+    const version = ++revision;
+    const actions = panel.querySelectorAll(".sh-copy,.sh-text,.sh-full,.sh-native");
+    actions.forEach(button => { button.disabled = Boolean(signing || measured); });
+    if (!signing && !measured) {
+      bUrl = prepared.plainUrl || inlineShareUrl(weapon, prepared.inline);
+      panel.querySelector(".sh-url").value = bUrl;
+    }
+    const url = measured || signing
+      ? await storedShareUrl(weapon, await prepared.code, measured?.claim, signing ? signer : null)
+      : await plainReady;
+    if (version !== revision || !active()) return;
+    if (!measured) baseUrl = url;
+    bUrl = url;
+    panel.querySelector(".sh-url").value = url;
+    actions.forEach(button => { button.disabled = false; });
+  };
+  draw();
+  signer = await signerReady;
+  if (!active()) return;
+  if (signer) {
+    signing = !signer.locked && signer.on();
+    if (signer.locked) track("door.seen", "share");
+    showSigner();
+  }
+  await refreshLink();
 }
 
 /// WHAT A SHARER MAY SHOW OF THEMSELVES on the card (`cardShowcase`): name,
@@ -676,8 +831,9 @@ const SHOWCASE_PICK = "wfsim-card-showcase";
 const SHOWCASE_ITEMS = [["rank", "Contributor rank"], ["points", "Points"], ["week", "Weekly ranking"], ["recent", "Monthly ranking"], ["all", "All-time ranking"]];
 async function showcaseStanding() {
   if (!accountState.account) return null;
-  await loadDevices();
-  const d = devicesState;
+  const account = accountState.account;
+  const d = await accountCall("GET", "/api/account/devices");
+  if (account !== accountState.account) return null;
   return d && d.named && d.points > 0
     ? { name: accountName(accountState.account), points: d.points, ranks: d.ranks || {},
       contributor_rank: d.contributor_rank || null } : null;
@@ -709,47 +865,72 @@ function showcaseOf(st, pick, mark) {
 /// sharer's result when the panel is sending one, their name when the link is
 /// signed, drawn from the paid half's answer for that link and nothing else,
 /// and the showcase the sharer chose.
+let lastShareCard;
 async function openShareClaim(panel, url, measured) {
   const more = panel.querySelector(".sh-more");
   if (!more) return;
-  more.innerHTML = `<div class="sh-note">${escHtml(tr("drawing the card…"))}</div>`;
+  const content = document.createElement("div");
+  more.replaceChildren(content);
+  content.innerHTML = `<div class="sh-note" role="status"></div><canvas hidden></canvas><img hidden alt="">` +
+    `<div class="sh-row"><button class="cu-btn sh-img" disabled>${escHtml(tr("copy image"))}</button>` +
+    `<button class="cu-btn sh-dl" disabled>${escHtml(tr("download image"))}</button></div>`;
+  const canvas = content.querySelector("canvas"), shown = content.querySelector("img");
+  const status = content.querySelector(".sh-note");
+  const copy = content.querySelector(".sh-img"), download = content.querySelector(".sh-dl");
+  status.textContent = tr("Preparing image assets…");
   const signed = url.match(/\/s\/([0-9A-Za-z]{10})\/([^/?#]+)$/);
-  const by = signed ? await extHook("shareWho", signed[1], signed[2]) : null;
-  more.innerHTML =
-    `<div class="sh-row"><input class="sh-url" type="text" readonly value="${escHtml(url)}">` +
-    `<button class="cu-btn sh-copy">${escHtml(tr("copy link"))}</button>` +
-    `<button class="cu-btn sh-img">${escHtml(tr("copy image"))}</button>` +
-    `<button class="cu-btn sh-dl">${escHtml(tr("download image"))}</button></div>` +
-    `<div class="sh-note">${escHtml(tr("the card shows the build; the link beside it opens the same build, and never touches the reader's own scenario"))}</div>` +
-    `<canvas hidden></canvas><img class="sh-canvas" alt="">`;
-  const urlBox = more.querySelector(".sh-url");
-  urlBox.onclick = () => urlBox.select();
-  const canvas = more.querySelector("canvas"), shown = more.querySelector(".sh-canvas");
-  const standing = await showcaseStanding();
-  let pick = standing && showcasePick(standing);
-  // THE CARD IS SHOWN AS AN <img>, NOT THE CANVAS: a phone saves a picture by
-  // long-pressing it, and an in-app browser (WeChat, QQ) offers nothing else —
-  // it drops a download link's click without a word.
-  let blob = null;
+  const w = weaponInfo($("weapon").value);
+  const buildKey = () => JSON.stringify([prepareShare().key, snapshotState(), LANG, weaponEntryName(w),
+    builderCap(), slots.filter(s => isRivenId(s.mod)).map(s => modById(s.mod)?.name),
+    wielderList(buildWielder.frame).find(p => p.id === wielderIdOf(buildWielder))?.name,
+    builderSteps().filter(b => !b.hidden).map(b => b.id)]);
+  const build = buildKey();
+  let pick = showcasePick({ ranks: {} });
+  const [images, by, standing] = await Promise.all([
+    cardImages(w), signed && extHook("shareWho", signed[1], signed[2]), pick.on && showcaseStanding(),
+  ]);
+  if (!content.isConnected) return;
+  if (standing) pick = showcasePick(standing);
+  let blob, revision = 0;
   const draw = async () => {
-    await drawShareCard(canvas, url, {
-      measured: measured && measured.card,
-      by: by && { name: by.name, mark: by.mark || "" },
-      theme: (by && by.theme) || "",
-      showcase: standing && showcaseOf(standing, pick, by && by.mark),
-    });
-    blob = await new Promise((res) => canvas.toBlob(res, "image/png"));
-    if (shown.src) URL.revokeObjectURL(shown.src);
-    shown.src = URL.createObjectURL(blob);
+    const version = ++revision;
+    copy.disabled = download.disabled = true;
+    if (build !== buildKey()) { status.textContent = tr("Build changed"); return; }
+    const opts = { measured: measured?.card, by: by && { name: by.name, mark: by.mark || "" },
+      theme: by?.theme || "", showcase: standing && showcaseOf(standing, pick, by?.mark) };
+    const key = JSON.stringify([build, url, opts, [...images].filter(([, image]) => !image).map(([src]) => src)]);
+    let card = lastShareCard;
+    if (card?.key !== key) {
+      await drawShareCard(canvas, url, opts, images);
+      shown.hidden = true;
+      canvas.hidden = false;
+      canvas.className = "sh-canvas";
+      status.textContent = tr("Exporting PNG…");
+      const png = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+      if (version !== revision || !content.isConnected) return;
+      if (!png) { status.textContent = tr("Image unavailable"); return; }
+      if (lastShareCard) URL.revokeObjectURL(lastShareCard.src);
+      lastShareCard = card = { key, blob: png, src: URL.createObjectURL(png) };
+    }
+    blob = card.blob;
+    copy.disabled = download.disabled = false;
+    shown.src = card.src;
+    try { await shown.decode(); } catch (_) { if (version === revision) status.textContent = tr("Image unavailable"); return; }
+    if (version !== revision || !content.isConnected) return;
+    canvas.className = "";
+    canvas.hidden = true;
+    shown.className = "sh-canvas";
+    shown.hidden = false;
+    status.textContent = "";
   };
-  if (standing) {
+  if (standing || (!pick.on && accountState.account)) {
     const box = (id, label, on, off) => `<label class="sh-opt"><input type="checkbox" data-showcase="${id}"${
       on ? " checked" : ""}${off ? " disabled" : ""}> ${escHtml(tr(label))}</label>`;
     const row = document.createElement("div");
     row.className = "sh-row sh-showcase";
     const paint = () => {
       row.innerHTML = box("on", "Show me on the card", pick.on, false) + SHOWCASE_ITEMS
-        .filter(([k]) => k === "points" || (k === "rank" ? standing.contributor_rank : standing.ranks[k]))
+        .filter(([k]) => k === "points" || (k === "rank" ? standing?.contributor_rank : standing?.ranks[k]))
         .map(([k, label]) => box(k, label, pick.items.includes(k), !pick.on)).join("");
     };
     paint();
@@ -758,31 +939,21 @@ async function openShareClaim(panel, url, measured) {
       if (k === "on") pick = { ...pick, on: e.target.checked };
       else pick = { ...pick, items: e.target.checked ? [...pick.items, k] : pick.items.filter((x) => x !== k) };
       try { localStorage.setItem(SHOWCASE_PICK, JSON.stringify(pick)); } catch (_) { /* this page only */ }
+      if (pick.on && !standing) return openShareClaim(panel, url, measured);
       paint();
       await draw();
     };
     canvas.before(row);
   }
-  await draw();
-
-  // SCOPED TO `more`, NOT TO THE PANEL: the build link above has a `.sh-copy`
-  // of its own, and a panel-wide lookup finds THAT one — which would leave the
-  // claim's button dead and silently repoint the build's at the claim's url.
   const say = (msg) => presetToast(tr(msg));
-  more.querySelector(".sh-copy").onclick = async () => {
-    try { await navigator.clipboard.writeText(url); say("link copied"); }
-    // Clipboard permission can be refused; selecting the text is the fallback
-    // that always works, and no dialog is involved either way.
-    catch (_) { urlBox.select(); say("press Ctrl+C to copy the selected link"); }
-  };
-  more.querySelector(".sh-img").onclick = async () => {
+  copy.onclick = async () => {
     try {
       await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
       say("image copied");
     } catch (_) { say("this browser will not copy images — use download"); }
   };
   const touch = matchMedia("(pointer: coarse)").matches;
-  more.querySelector(".sh-dl").onclick = async () => {
+  download.onclick = async () => {
     const name = `wfsim-${$("weapon").value}-${presetLabel(buildNamed(activePreset))}.png`.replace(/[\s#]+/g, "-");
     const file = new File([blob], name, { type: "image/png" });
     // A PHONE SAVES THROUGH THE SHARE SHEET ("Save Image"): iOS Safari ignores
@@ -802,5 +973,6 @@ async function openShareClaim(panel, url, measured) {
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
     if (touch) say("if nothing was saved, long-press the image to save it");
   };
+  await draw();
 }
 
