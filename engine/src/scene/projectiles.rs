@@ -52,6 +52,58 @@ impl Scene {
         direct_before_reflection.unwrap_or(path.impacts.len())
     }
 
+    /// First body or floor contact of a gravity-driven cluster parent.
+    pub(crate) fn trace_cluster_parent(
+        &self, path: &mut Flight, profile: crate::model::BallisticsRuntime,
+        speed: f64, radius: f64, eligible: &[bool],
+    ) {
+        let floor = self.input.player.world.0[7] + radius;
+        let mut position = path.muzzle.0.map(|v| v as f32);
+        let mut velocity = path.direction.0.map(|v| (v * speed) as f32);
+        let cap = profile.max_speed_mps * speed as f32 / profile.initial_speed_mps;
+        let mut delay = profile.gravity_delay_seconds;
+        let mut travel = 0.0;
+        let mut time = 0.0;
+        let limit = f64::from(profile.max_life_seconds).min(self.input.maximum_flight_seconds);
+        while time < limit {
+            let step = self.input.frame_seconds.min(limit - time);
+            let (next, updated_velocity) = crate::rules::geometry::ballistics::step_kinematic_flight(
+                position, velocity, step as f32, profile.accel_mps2, 0.0,
+                profile.min_speed_mps, cap, true, profile.gravity_multiplier, &mut delay,
+            );
+            let from = Vec3(position.map(f64::from));
+            let delta = Vec3(next.map(f64::from)).minus(from);
+            let length = delta.length();
+            if let Some(dir) = delta.normalized() {
+                let ground = if dir.0[1] < 0.0 && from.0[1] <= floor {
+                    0.0
+                } else { floor_distance(from, dir, floor) };
+                let hit = self.contact_impact(from, dir, length.min(ground), radius, eligible);
+                if hit.is_some() || ground <= length {
+                    let distance = hit.as_ref().map_or(ground, |h| h.travel);
+                    let point = from.along(dir, distance);
+                    let seconds = time + step * distance / length;
+                    let body = hit.as_ref().map(|h| h.body);
+                    if let Some(mut h) = hit {
+                        h.seconds = seconds;
+                        h.travel += travel;
+                        path.impacts.push(h);
+                    }
+                    path.stopped_at = Some(point);
+                    path.detonations.push(DetonationTrace {
+                        point, seconds, travel: travel + distance, body, expired: false,
+                    });
+                    return;
+                }
+            }
+            travel += length;
+            velocity = updated_velocity;
+            position = next;
+            time += step;
+        }
+        path.stopped_at = Some(Vec3(position.map(f64::from)));
+    }
+
     /// Reflect a kinematic shot off the open-arena floor or a blocking
     /// proxy. Equal normal/tangent restitution preserves mirror direction.
     #[allow(clippy::too_many_arguments)]

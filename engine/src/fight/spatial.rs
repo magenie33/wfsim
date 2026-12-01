@@ -329,7 +329,17 @@ pub(super) fn launch(
         };
         let fire_origin = origins.as_ref().and_then(|o| o[round]);
         let rebound = active.rebound_blast.zip(active.projectile_speed_mps);
-        let (mut path, reflected_from) = if let Some((model, speed)) = rebound {
+        let gravity_cluster = active.ballistics.zip(active.projectile_speed_mps).filter(|(p, _)|
+            active.cluster.is_some() && p.gravity_multiplier > 0.0 && p.initial_speed_mps > 0.0
+            && p.max_life_seconds > 0.0 && p.explode_on_impact && !p.explode_on_expiry
+            && !p.can_bounce && active.homing.is_none() && !head_attractors.iter().any(|v| *v));
+        let settles_detonations = rebound.is_some() || gravity_cluster.is_some();
+        let (mut path, reflected_from) = if let Some((profile, speed)) = gravity_cluster {
+            let regime = scene.active_aim_regime(Some(active.form.id()));
+            let mut path = scene.launch_flight_with_regime(head, dev, phi, &eligible, fire_origin, regime);
+            scene.trace_cluster_parent(&mut path, *profile, speed, active.projectile_width_m * 0.5, &eligible);
+            (path, usize::MAX)
+        } else if let Some((model, speed)) = rebound {
             let mut path = scene.launch_flight(head, dev, phi, &eligible, fire_origin);
             let reflected = scene.trace_rebound_blast(
                 &mut path, model, speed, active.projectile_width_m * 0.5, &eligible,
@@ -392,7 +402,7 @@ pub(super) fn launch(
             .ballistics
             .filter(|b| active.orb.is_none() && b.explode_on_expiry && !b.explode_on_impact && b.max_life_seconds > 0.0)
             .and_then(|b| active.projectile_speed_mps.map(|v| v * f64::from(b.max_life_seconds)));
-        if let Some(radial) = active.radial.filter(|_| rebound.is_some()) {
+        if let Some(radial) = active.radial.filter(|_| settles_detonations) {
             for det in &path.detonations {
                 if det.travel < arming_m {
                     if det.body.is_some() {
@@ -503,7 +513,7 @@ pub(super) fn launch(
                     }
                 }
                 if let Some(rad) = active.radial {
-                    let radial_impacts = if rebound.is_some() {
+                    let radial_impacts = if settles_detonations {
                         contact_blasts[contact].as_slice()
                     } else if contact == 0 {
                         path.radial_impacts.as_slice()

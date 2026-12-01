@@ -18,7 +18,7 @@ grip_type: ""
 co_behavior: additive_with_base_damage
 
 unmodeled:
-- Child contacts and explosions resolve at the parent detonation. Individual launch arcs, guided flight, target selection and expiry explosions await trajectory calibration.
+- The 3D parent flies under gravity. The fight resolves child damage at the parent detonation; individual child flight, target assignment and expiry are not scheduled.
 - The charge assumes a full hold from a full clip. Partial releases, charge cancellation and per-update ammunition efficiency are not simulated. Child damage uses its declared base pending charge-transfer calibration.
 
 attack:
@@ -30,6 +30,7 @@ attack:
   trigger: charge
   charge_seconds_per_round: 0.090899996
   shot_type: projectile
+  projectile_width_m: 0.4
   projectile_speed_mps: 25
   fire_rate: 2.0
   multishot: 1.0
@@ -62,6 +63,7 @@ attack:
   radial:
     extra_hit_reads: even   # see notes: extra_hit_reads
     damage: { radiation: 73.0 }
+    forced_procs: [impact]
     radius_m: 4.8
     falloff_start_m: 0.0
     # "linear Damage Falloff from 100% to 50% from central impact" — half, not

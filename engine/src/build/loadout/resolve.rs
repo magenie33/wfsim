@@ -2429,7 +2429,11 @@ pub fn resolve_for(
                 } else {
                     0.0
                 };
-                Some(crate::rules::sim::charge_time(f64::from(mag_size as f32 * rate as f32), cr + from_rate))
+                let speed = crate::rules::upgrades::relative(1.0, cr + from_rate, 0.0) as f32;
+                let rounds = mag_size as u32;
+                let sample = crate::rules::clip_charge::ClipCharge::per_round(rate as f32)
+                    .sample(rounds, rounds, speed.max(0.1), f32::INFINITY);
+                Some(f64::from(sample.full_time))
             }
             _ => base.charge_seconds.map(|c| {
             let from_rate = if base.fire_rate_shortens_draw {

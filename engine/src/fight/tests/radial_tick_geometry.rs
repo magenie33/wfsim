@@ -285,6 +285,7 @@ fn phantasma_multishot_uses_its_selected_cluster() {
         p.target_at.y = 0.5;
         let mut scene = supplied_scene();
         scene.enemies.truncate(1);
+        scene.enemies[0].world = translated(0.0, 0.0, 3.0);
         let target = std::sync::Arc::new(crate::scene::Scene::new(scene, 1).unwrap());
         for scene in [None, Some(target)] {
             p.scene_3d = scene;

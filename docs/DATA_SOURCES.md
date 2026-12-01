@@ -104,6 +104,17 @@ binds the Phantasma Prime parent charge to its starting clip and the slot's
 multiplier. The child resource uses a separate transfer field. Its final charge
 scaling is open under `PHANTASMA-CLUSTER-01`.
 
+The receiver batch `20261201T070223Z-phantasma-beam-cluster-and-co-receiver`
+contains sampled parent and child trajectories, target assignment, first
+contact and expiry on eight offline scenes. The direct-reference supplement
+`20261201T071259Z-co-direct-reference-roster` binds four packet outputs to
+each tested getter or eligible fallback. Pass its directory as
+`--direct-batch DIR` to `audit_client_co.py` to generate
+`co-direct-native.csv`. Keep weapon owner, behavior slot, projectile,
+reference prototype and additional-projectile selector when using a row.
+An unsupported slot remains unresolved, and the direct control gives no
+answer about area recipients.
+
 ## Primary, secondary and Kitgun calibration notes
 
 - **3D spread profiles**: `data/geometry/accuracy-runtime.yaml` stores per-form

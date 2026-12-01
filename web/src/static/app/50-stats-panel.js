@@ -183,6 +183,10 @@ function renderPanel(r) {
       ${row.rule ? `<div class="srowrule" title="${escHtml(tr("the rule this weapon is computed under: how the bonus combines, what base it reads, and which attack parts take it"))}">▸ ${escHtml(row.rule)}</div>` : ""}
       ${row.note ? `<div class="srownote">⚙ ${tr(row.note)}</div>` : ""}
       ${row.locked_by ? `<div class="srownote">🔒 ${escHtml(tr("locked at the weapon's default by"))} ${escHtml(row.locked_by)}</div>` : ""}
+      ${row.short_releases?.length ? `<details><summary>${tr("Short releases at 60 Hz")}</summary>
+        <p>${tr("Eight updates per hold at neutral charge speed and ammunition efficiency.")}</p>
+        <table><thead><tr>${["Starting rounds", "Rounds spent", "Parent multiplier"].map(label => `<th>${tr(label)}</th>`).join("")}</tr></thead><tbody>
+        ${row.short_releases.map(cells => `<tr>${cells.map(value => `<td>${escHtml(String(value))}</td>`).join("")}</tr>`).join("")}</tbody></table>${row.short_releases_truncated ? tr("Showing the first 64 releases.") : ""}</details>` : ""}
       ${bucketLine(row)}
       ${(row.sources || []).map(srcLine).join("")}
     </div>`;

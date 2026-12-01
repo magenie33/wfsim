@@ -1486,9 +1486,21 @@ fn form_section(
             ms_row["note"] = json!("Includes 1 fixed central beam that does not scale with multishot mods: 1 + (base − 1) × (1 + MS).");
         }
     }
-    if base.charge_seconds_per_round.is_some() {
+    if let Some(seconds) = base.charge_seconds_per_round {
+        let charge = wfsim_engine::rules::clip_charge::ClipCharge::per_round(seconds as f32);
+        let capacity = panel.magazine_size as u32;
+        let mut start = capacity;
+        let mut releases = Vec::new();
+        let hold = (0..8).fold(0.0_f32, |t, _| t + 1.0_f32 / 60.0);
+        while start > 0 && releases.len() < 64 {
+            let sample = charge.sample(capacity, start, 1.0, hold);
+            if sample.elapsed < sample.earliest_release { break; }
+            releases.push(json!([start, sample.spent, display_number(f64::from(sample.multiplier))]));
+            start -= sample.spent;
+        }
         stats.push(json!({
             "key": "full_clip_charge", "label": "Full-clip Charge Multiplier",
+            "short_releases": releases, "short_releases_truncated": start > 0,
             "base": format!("×{}", display_number(base.magazine_size)),
             "final": format!("×{}", display_number(panel.magazine_size)),
             "note": "Full hold from a full magazine. Applies to parent contact and explosion.",
@@ -1727,6 +1739,9 @@ fn form_section(
         if field_co {
             v.push("field");
         }
+        if panel.cluster.is_some_and(|c| c.contact_co_behavior.is_some_and(|b| b != wfsim_engine::model::CoBehavior::Inert)) {
+            v.push("bomblet contact");
+        }
         v.join(" + ")
     };
     let behavior = match panel.co_behavior {
@@ -1741,7 +1756,10 @@ fn form_section(
     // as much scrutiny as a 52%. ORIGINAL of EVOLVED: `raw_bd` is the
     // pre-evolution base and the fraction is original/evolved, so the
     // denominator is what the panel prints as this attack's base damage.
-    let co_base = base.base_vector.total() * panel.co_base_fraction();
+    let co_attack_base = base.base_vector.total() * if base.charge_seconds_per_round.is_some() {
+        panel.magazine_size
+    } else { 1.0 };
+    let co_base = co_attack_base * panel.co_base_fraction();
     let co_rule = if behavior == "inert" {
         "inert · base = n/a · parts = none".to_string()
     } else {
@@ -1749,7 +1767,7 @@ fn form_section(
             "{behavior} · base = {:.0}% ({:.0} of {:.0}) · parts = {parts}",
             panel.co_base_fraction() * 100.0,
             co_base,
-            base.base_vector.total()
+            co_attack_base
         )
     };
 
@@ -2241,16 +2259,30 @@ fn form_section(
             }
             out
         };
+        let mut contact_stats = part_rows(&cb.contact, &cr.contact);
+        let contact_rule = match cb.contact_co_behavior {
+            Some(wfsim_engine::model::CoBehavior::Independent) => "Multiplying",
+            Some(wfsim_engine::model::CoBehavior::AdditiveWithBaseDamage) => "Additive",
+            _ => "Excluded",
+        };
+        contact_stats.push(json!({
+            "key": "co", "label": "Condition Overload", "base": "—", "final": contact_rule,
+            "sources": [],
+        }));
         parts.push(json!({
             "id": if is_copy { "additional_cluster_contact" } else { "cluster_contact" },
             "label": if is_copy { "Multishot bomblet contact" } else { "Bomblet contact" },
             "meta": format!("×{n}, on contact"),
             "meta_template": "×{count}, on contact", "meta_params": { "count": n },
-            "stats": part_rows(&cb.contact, &cr.contact),
+            "stats": contact_stats,
             "damage": vector_rows(&cr.contact.damage),
             "damage_total": num(cr.contact.damage.total()),
         }));
         let mut blast_stats = part_rows(&cb.blast, &cr.blast);
+        blast_stats.push(json!({
+            "key": "co", "label": "Condition Overload", "base": "—", "final": "Excluded",
+            "sources": [],
+        }));
         blast_stats.push(json!({
             "key": "falloff", "label": "Damage Falloff", "base": "—",
             "final": format!("{}% at {} m", display_number(100.0 * (1.0 - cr.blast.falloff_reduction)),
@@ -2726,6 +2758,14 @@ mod source_row_tests {
             let charged = p["forms"].as_array().unwrap().iter()
                 .find(|f| f["label"] == "Charged Strike").unwrap();
             assert!(charged["stats"].as_array().unwrap().iter().all(|s| s["key"] != "beam_width"));
+            let charge = charged["stats"].as_array().unwrap().iter()
+                .find(|r| r["key"] == "full_clip_charge").unwrap();
+            let costs: Vec<_> = charge["short_releases"].as_array().unwrap().iter()
+                .map(|r| r[1].as_u64().unwrap()).collect();
+            assert_eq!(costs, [2, 2, 3, 4]);
+            let direct = charged["parts"].as_array().unwrap().iter().find(|p| p["id"] == "direct").unwrap();
+            let co = direct["stats"].as_array().unwrap().iter().find(|r| r["key"] == "co").unwrap();
+            assert!(co["rule"].as_str().unwrap().contains("165 of 165"));
             for (id, count, base_damage) in [
                 ("cluster_contact", "5", "3.0"), ("cluster_blast", "5", "18.0"),
                 ("additional_cluster_contact", "2", "6.0"), ("additional_cluster_blast", "2", "36.0"),

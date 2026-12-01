@@ -2097,7 +2097,13 @@ uses a charge interval of 0.090899996 seconds per starting round. For a full
 hold from a full clip of C rounds, the charge takes C intervals divided by
 charge speed, spends C rounds and multiplies the parent's 15 Impact and
 73 Radiation bases by C. Child contact and explosion use their own declared
-bases. Partial releases and child charge transfer require separate settlement.
+bases. The panel's short-hold table samples eight updates of 1/60 second
+under neutral charge speed and ammunition efficiency. For each fresh charge,
+full time T is starting rounds L times the charge interval. At elapsed t the
+parent multiplier is min(L, 1 + (L − 1)t/T). The neutral cumulative debit is
+min(L, max(1, ceil(t / (T / capacity)))) with binary32 reciprocal and multiply.
+The damage state can change between debit boundaries. The ordinary fight uses
+full holds; a short-hold panel row represents a separate controlled release.
 
 **Plentiful Mayhem — `Multishot consumes ammo … and increases Damage by +60%`.**
 Four rules, all wiki, and the per-form split is the interesting one:

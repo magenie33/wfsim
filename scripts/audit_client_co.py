@@ -137,10 +137,52 @@ def compare_roster(glaives, guns):
     return rows, cluster_rows
 
 
+def direct_route_controls(batch):
+    manifest = (batch / 'manifest.json').read_bytes()
+    ready = json.loads((batch / 'READY.json').read_bytes())
+    if hashlib.sha256(manifest).hexdigest() != ready['manifest_sha256']:
+        raise ValueError('direct route manifest digest mismatch')
+    payload = (batch / 'data.zip').read_bytes()
+    expected = next(f['sha256'] for f in json.loads(manifest)['files'] if f['path'] == 'data.zip')
+    if hashlib.sha256(payload).hexdigest() != expected:
+        raise ValueError('direct route data digest mismatch')
+    with ZipFile(io.BytesIO(payload)) as archive:
+        matrix = json.loads(archive.read('co-applicability.json'))
+        controls = {name: json.loads(archive.read(name))['controls'] for name in
+                    ('beam-getter-cross.json', 'projectile-getter-cross.json')}
+    rows = []
+    for slot in matrix['slots']:
+        identity = {k: slot[k] for k in ('owner', 'field', 'slot')}
+        paths = slot['controlled_direct_paths']
+        for path in paths:
+            sample = controls[path['file']][path['row']]
+            if any(sample[k] != v for k, v in identity.items()):
+                raise ValueError(f'control belongs to a different slot: {identity}')
+            quad = {}
+            for control in sample['quad']:
+                modded = control.get('ordinary', control.get('point_blank'))
+                primed = control.get('primed', control.get('target_primed'))
+                packet = control.get('P', control.get('input'))
+                reference = control.get('R', control.get('reference'))
+                expected = packet + (reference * 0.7999992370605469 if primed else 0.0)
+                if not math.isclose(control['output'], expected, abs_tol=1e-4, rel_tol=2e-6):
+                    raise ValueError(f'CO evaluator mismatch: {identity}')
+                quad[modded, primed] = control['output']
+            rows.append(dict(**identity, route=path['route'], resource=path.get('resource'),
+                             reference_resource=sample.get('reference_resource'),
+                             additional_selector=path['extra_selector_active'], route_class=path['co_class'],
+                             plain=quad[False, False], primed=quad[False, True],
+                             modded=quad[True, False], modded_primed=quad[True, True]))
+        if not paths:
+            rows.append(dict(**identity, route_class='unresolved'))
+    return rows
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('batch', type=Path)
     cli.add_argument('out', type=Path)
+    cli.add_argument('--direct-batch', type=Path, help='verified direct reference roster batch')
     args = cli.parse_args()
     manifest = json.loads((args.batch / 'manifest.json').read_text(encoding='utf-8'))
     payload = (args.batch / 'evidence.zip').read_bytes()
@@ -162,6 +204,12 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     write_table(args.out / 'co-roster.csv', roster)
     write_table(args.out / 'co-projectile-stages.csv', stages)
+    if args.direct_batch:
+        direct = direct_route_controls(args.direct_batch)
+        # Unresolved slots have only identity and status; serialize the union of columns.
+        columns = dict.fromkeys(k for row in direct for k in row)
+        write_table(args.out / 'co-direct-native.csv', [columns | row for row in direct])
+        print('direct route controls:', dict(Counter(row['route_class'] for row in direct)))
     if clusters:
         write_table(args.out / 'co-cluster-inputs.csv', clusters)
     print(manifest['client_build'], expected)

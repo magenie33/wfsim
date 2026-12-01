@@ -10,6 +10,24 @@ fn scene(enemy: usize, rows: usize, contact: bool) -> Scene {
 }
 
 #[test]
+fn cluster_parent_floor_contact_matches_the_native_sixty_hz_trace() {
+    let mut input = scene(1, 1, false).input;
+    input.frame_seconds = 1.0 / 60.0;
+    let scene = Scene::new(input, 1).unwrap();
+    let mut path = scene.launch_flight(false, 0.0, 0.0, &[false], None);
+    let floor = scene.input.player.world.0[7];
+    path.muzzle = Vec3([1.0, floor + 1.0, 5.0]);
+    path.direction = Vec3([0.0, -1.0, 0.0]);
+    let base = crate::model::WeaponBase::from_data("phantasma_prime_charged", false, &[]);
+    scene.trace_cluster_parent(&mut path, *base.ballistics.unwrap(), 25.0,
+        base.projectile_width_m * 0.5, &[false]);
+    assert!(path.impacts.is_empty());
+    let [det] = path.detonations.as_slice() else { panic!("expected one floor explosion") };
+    assert!((det.seconds - 0.03179229).abs() < 1e-6);
+    assert!((det.point.0[1] - floor - 0.2).abs() < 1e-6);
+}
+
+#[test]
 fn prepared_neighbours_follow_pose_and_keep_distance_order() {
     for rows in [1, 3, 9] {
         let s = scene(1, rows, false);
