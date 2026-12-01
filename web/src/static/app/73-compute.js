@@ -427,7 +427,135 @@ function computeHonourHtml(d) {
 
 /// EVERY DEVICE OF THE ACCOUNT — the server's word on what each last did and
 /// holds now, named as its owner calls it; this browser marked.
+let deviceBatch = null;
+function deviceManager() {
+  const owner = accountState.account?.id;
+  if (deviceBatch?.owner !== owner) {
+    deviceBatch = { owner, open: false, query: "", status: "", selected: new Map(), action: "", prefix: "", busy: false, message: "" };
+    computePages.devices = 0;
+    computeEditing = computeRemoving = null;
+  }
+  return deviceBatch;
+}
+
+function matchingDevices(batch, devices) {
+  const query = batch.query.trim().toLowerCase();
+  return devices.filter(d => (!query || [d.id, d.label].some(value => value?.toLowerCase().includes(query))) &&
+    (!batch.status || (batch.status === "working" ? !!d.now : batch.status === "idle" ? !d.now : !d.now && !d.last_at)));
+}
+
+function ambiguousDeviceIds(devices) {
+  const seen = new Set(), ambiguous = new Set();
+  for (const d of devices) {
+    if (seen.has(d.id)) ambiguous.add(d.id);
+    seen.add(d.id);
+  }
+  return ambiguous;
+}
+
+function deviceBatchButton(action, label, disabled = false) {
+  return `<button type="button" class="ghost-btn btn-sm" data-auth="device-bulk-${action}"${disabled ? " disabled" : ""}>${escHtml(label)}</button>`;
+}
+function deviceBatchControls(batch, selectableCount, page) {
+  const count = batch.selected.size;
+  const number = (key, n) => tr(key).replace("{n}", computeCount(n));
+  if (batch.busy) return `<p role="status">${aT("Updating devices…")}</p>`;
+  if (batch.action) {
+    const rename = batch.action === "label";
+    return `<div class="device-bulk-actions">${rename
+      ? `<label>${aT("Name prefix")} <input id="device-bulk-prefix" maxlength="33" value="${escHtml(batch.prefix)}"></label>
+         <span data-device-example></span>`
+      : `<span>${aT("Removed devices keep their earned points. Signing in on them lists them again.")}</span>`}
+      ${deviceBatchButton("confirm", number(rename ? "Rename {n} devices" : "Remove {n} devices", count), !count || (rename && !batch.prefix.trim()))}
+      ${deviceBatchButton("cancel", tr("Cancel"))}</div>`;
+  }
+  return `<div class="device-bulk-actions">
+    ${page.pages > 1 ? deviceBatchButton("page", tr("Select this page")) : ""}
+    ${deviceBatchButton("all", number("Select all {n} matches", selectableCount), !selectableCount)}
+    ${deviceBatchButton("clear", tr("Clear selection"), !count)}
+    <span role="status">${escHtml(number("{n} selected", count))}</span>
+    ${deviceBatchButton("label", tr("Rename"), !count)}${deviceBatchButton("remove", tr("Remove"), !count)}
+    </div>`;
+}
+
+function updateDeviceExample() {
+  const el = $("compute-devices")?.querySelector("[data-device-example]");
+  if (!el || !deviceBatch) return;
+  const prefix = deviceBatch.prefix.trim(), first = deviceBatch.selected.keys().next().value;
+  el.textContent = prefix && first ? tr("Example: {name}").replace("{name}", prefix + "-" + first) : "";
+  $("compute-devices").querySelector('[data-auth="device-bulk-confirm"]').disabled = !prefix || !first;
+}
+
+function redrawDeviceList() {
+  const root = $("compute-devices"), batch = deviceManager();
+  if (!root || !devicesState || !batch.owner) return;
+  const body = root.querySelector("[data-device-list]");
+  if (body) body.innerHTML = computeDeviceList(devicesState, batch);
+  for (const field of root.querySelectorAll("[data-device-filter]")) field.disabled = batch.busy || !!batch.action;
+  updateDeviceExample();
+}
+
+function redrawDeviceManager() {
+  const root = $("compute-devices");
+  if (!root || !devicesState || !accountState.account) return;
+  const view = document.createElement("template");
+  view.innerHTML = computeDevicesHtml();
+  root.querySelector(".bb").replaceChildren(...view.content.querySelector(".bb").childNodes);
+  for (const field of root.querySelectorAll("[data-device-filter]")) field.disabled = deviceBatch.busy || !!deviceBatch.action;
+  updateDeviceExample();
+}
+
+async function deviceBatchAct(action) {
+  const batch = deviceManager();
+  if (!batch?.owner || !devicesState || batch.busy || $("compute-devices")?.dataset.owner !== batch.owner) return;
+  if (action === "open" || action === "close") {
+    batch.open = action === "open"; batch.action = batch.query = batch.status = batch.message = "";
+    batch.selected.clear(); computePages.devices = 0; computeEditing = computeRemoving = null;
+    redrawDeviceManager(); return;
+  }
+  if (!batch.open) return;
+  if ((action === "all" || action === "page") && !batch.action) {
+    const matches = matchingDevices(batch, devicesState.devices);
+    const scope = action === "all" ? matches : computeSlice(matches, "devices").rows;
+    const ambiguous = ambiguousDeviceIds(devicesState.devices);
+    for (const d of scope) {
+      if (!ambiguous.has(d.id)) batch.selected.set(d.id, d.claimed_at);
+    }
+  } else if (action === "clear" && !batch.action) batch.selected.clear();
+  else if (action === "cancel") batch.action = "";
+  else if (["label", "remove"].includes(action) && batch.selected.size) { batch.action = action; batch.message = ""; }
+  else if (action === "confirm" && batch.action && batch.selected.size) {
+    const devices = Array.from(batch.selected, ([id, claimed_at]) => ({ id, claimed_at }));
+    const operation = batch.action, prefix = batch.prefix.trim();
+    if (operation === "label" && !prefix) return;
+    batch.busy = true; redrawDeviceList();
+    let changed = 0;
+    try {
+      for (let i = 0; i < devices.length; i += 500) {
+        if (deviceBatch !== batch || accountState.account?.id !== batch.owner) return;
+        const reply = await accountCall("POST", "/api/account/devices/bulk",
+          { account: batch.owner, action: operation, prefix, devices: devices.slice(i, i + 500) });
+        if (!reply?.ok || !Array.isArray(reply.updated)) break;
+        for (const id of reply.updated) if (batch.selected.delete(id)) changed++;
+      }
+      if (deviceBatch !== batch || accountState.account?.id !== batch.owner) return;
+      batch.message = tr("Updated {n} devices.").replace("{n}", computeCount(changed));
+      if (batch.selected.size) batch.message += " " + tr("{n} unconfirmed. Review the list before retrying.").replace("{n}", computeCount(batch.selected.size));
+      await loadDevices();
+      if (deviceBatch === batch && devicesState) {
+        const claims = new Map(devicesState.devices.map(d => [d.id, d.claimed_at]));
+        const ambiguous = ambiguousDeviceIds(devicesState.devices);
+        for (const [id, stamp] of batch.selected) {
+          if (ambiguous.has(id) || claims.get(id) !== stamp) batch.selected.delete(id);
+        }
+      }
+    } finally { batch.busy = false; batch.action = ""; }
+  }
+  if (deviceBatch === batch && accountState.account?.id === batch.owner && authKindOf(location.pathname) === "compute") redrawDeviceManager();
+}
+
 function computeDevicesHtml() {
+  const batch = deviceManager();
   if (!accountState.providers.length) return "";
   if (!accountState.account) {
     return `<div class="block" id="compute-devices"><div class="bh"><h2>${aT("Your devices")}</h2></div><div class="bb"><p class="set-note" style="margin:0">${
@@ -436,8 +564,18 @@ function computeDevicesHtml() {
   }
   const s = devicesState;
   if (!s) return "";
+  const filters = batch.open ? `<div class="device-bulk-actions"><input type="search" data-device-filter="query" aria-label="${aT("Find devices by name or ID")}" placeholder="${aT("Find devices by name or ID")}" value="${escHtml(batch.query)}">
+    <select data-device-filter="status" aria-label="${aT("Device activity")}">${[["","All devices"],["working","Computing"],["idle","No current task"],["never","Nothing computed yet"]].map(([key,label]) =>
+      `<option value="${key}"${key === batch.status ? " selected" : ""}>${aT(label)}</option>`).join("")}</select></div>` : "";
+  return `<div class="block" id="compute-devices" data-owner="${escHtml(batch.owner)}"><div class="bh"><h2>${aT("Your devices")}</h2></div><div class="bb">
+    ${s.devices.length || batch.open ? deviceBatchButton(batch.open ? "close" : "open", tr(batch.open ? "Done" : "Manage devices"), batch.busy) : ""}
+    ${filters}<div data-device-list>${computeDeviceList(s, batch)}</div></div></div>`;
+}
+function computeDeviceList(s, batch) {
   const own = computeOwnId();
-  const page = computeSlice(s.devices, "devices");
+  const matches = matchingDevices(batch, s.devices);
+  const ambiguous = batch.open ? ambiguousDeviceIds(s.devices) : new Set();
+  const page = computeSlice(matches, "devices");
   const rows = page.rows.map((d) => {
     const name = d.label || tr("Device {id}").replace("{id}", d.id);
     const here = d.id === own ? ` <span class="set-note">${aT("(this browser)")}</span>` : "";
@@ -454,6 +592,8 @@ function computeDevicesHtml() {
         <button class="btn-danger btn-sm" data-auth="device-remove-confirm" data-id="${d.id}">${aT("Remove")}</button>
         <button class="ghost-btn btn-sm" data-auth="device-remove-cancel">${aT("Cancel")}</button></div>`;
     }
+    const pick = batch.open ? `<input type="checkbox" data-device-pick="${escHtml(d.id)}" aria-label="${escHtml(name)}"${batch.selected.has(d.id) ? " checked" : ""}${batch.busy || batch.action || ambiguous.has(d.id) ? " disabled" : ""}> ` : "";
+    if (batch.open) return `<div class="kv"><dt><label>${pick}${escHtml(name)}${here}</label></dt><dd>${status}<br><span class="set-note">${pts} · ${escHtml(d.id)}${ambiguous.has(d.id) ? " · " + aT("Duplicate device ID") : ""}</span></dd></div>`;
     return `<div class="kv"><dt>${escHtml(name)}${here}</dt><dd>${status}<br><span class="set-note">${pts}</span></dd>
       <button class="ghost-btn btn-sm" data-auth="device-rename" data-id="${d.id}">${aT("Rename")}</button>
       <button class="ghost-btn btn-sm" data-auth="device-remove" data-id="${d.id}">${aT("Remove")}</button>
@@ -463,9 +603,10 @@ function computeDevicesHtml() {
   // A REMOVED DEVICE'S POINTS ARE STILL IN THE TOTAL, and the list says so (worker/contribution.js `release`).
   const removed = s.removed && s.removed.count ? `<p class="set-note" style="margin:4px 0 0">${escHtml(tr("{n} removed devices, their {p} points still counted")
     .replace("{n}", Number(s.removed.count).toLocaleString(accountLocale())).replace("{p}", Number(s.removed.points).toLocaleString(accountLocale())))}</p>` : "";
-  return `<div class="block" id="compute-devices"><div class="bh"><h2>${aT("Your devices")}</h2></div><div class="bb">${rows
-    ? `<dl class="kvs">${rows}</dl>${computePagerHtml(page)}<p class="set-note" style="margin:8px 0 0">${aT("All together")}: ${total}</p>${removed}`
-    : `<p class="set-note" style="margin:0">${aT("No device yet: leave WFSim open on a device while you are signed in.")}</p>`}</div></div>`;
+  return `${batch.open ? deviceBatchControls(batch, matches.filter(d => !ambiguous.has(d.id)).length, page) : ""}${batch.message ? `<p role="status">${escHtml(batch.message)}</p>` : ""}
+    ${rows ? `<dl class="kvs">${rows}</dl>${computePagerHtml(page)}` : `<p class="set-note">${aT(s.devices.length ? "No matching devices" : "No device yet: leave WFSim open on a device while you are signed in.")}</p>`}
+    ${s.devices.length || removed ? `<p class="set-note" style="margin:8px 0 0">${aT("All together")}: ${total}</p>${removed}` : ""}`;
+
 }
 
 /// WHAT THIS BROWSER DID, newest first, with the points each will add once
@@ -578,7 +719,7 @@ function computeDraw(main) {
     for (const el of [...fresh.children]) {
       const old = el.id && document.getElementById(el.id);
       if (!old || !col.contains(old)) { col.append(el); continue; }
-      if (["rt-live", "compute-history"].includes(el.id) || (old.contains(document.activeElement) && document.activeElement.matches("input, textarea, select, [contenteditable]"))) continue;
+      if (["rt-live", "compute-history"].includes(el.id) || (old.dataset.owner === el.dataset.owner && old.contains(document.activeElement) && document.activeElement.matches("input, textarea, select, [contenteditable]"))) continue;
       if (el.id === "compute-community") {
         const identity = old.querySelector("[data-community-identity]"), next = el.querySelector("[data-community-identity]").innerHTML;
         if (identity.innerHTML !== next) identity.innerHTML = next;
@@ -587,9 +728,12 @@ function computeDraw(main) {
       if (el.id === "compute-demand") {
         old.querySelector(".bh .set-note").textContent = el.querySelector(".bh .set-note").textContent;
       }
+      if (el.id === "compute-devices") old.dataset.owner = el.dataset.owner || "";
       if (el.classList.contains("block")) old.querySelector(":scope > .bb").replaceChildren(...el.querySelector(":scope > .bb").childNodes);
     }
   } else main.replaceChildren(t.content);
+  updateDeviceExample();
+  for (const field of main.querySelectorAll("[data-device-filter]")) field.disabled = !!(deviceBatch?.busy || deviceBatch?.action);
   deviceLinkDraw(main);
   loadComputeCli(main);
   // EVERY BLOCK FOLDS, as the rest of the site's do (70-result-panel.js `wireBlockFolds`).
@@ -1126,11 +1270,15 @@ async function computeRefresh() {
   const ledgers = Date.now() - ledgerAskedAt >= LEDGER_EVERY_MS || ledgerAskedFor !== ((accountState.account || {}).id || null);
   await Promise.all([loadComputeDemand(), navComputing(), loadTaskStates(), ledgers ? loadLedgers() : null]);
   if (!accountState.account) return computeRedraw();
+  const owner = accountState.account.id;
   await loadDevices();
+  if (accountState.account?.id !== owner) return;
   const own = computeOwnId();
   const mine = devicesState && devicesState.devices.find((d) => d.id === own && !d.label);
   if (mine) {
-    await accountCall("POST", "/api/account/devices/label", { id: own, label: await deviceGuessReady() });
+    const label = await deviceGuessReady();
+    if (accountState.account?.id !== owner) return;
+    await accountCall("POST", "/api/account/devices/label", { id: own, label });
     await loadDevices();
   }
   computeRedraw();
@@ -1138,6 +1286,7 @@ async function computeRefresh() {
 
 /// THE PAGE'S BUTTONS, through the account pages' one click handler.
 async function computeAct(el, what) {
+  if (what.startsWith("device-bulk-")) return deviceBatchAct(what.slice("device-bulk-".length));
   if (what === "compute-device-link-approve") return deviceLinkApprove();
   const id = el.dataset.id;
   if (what === "compute-reload") return reloadForRelease();
@@ -1148,6 +1297,7 @@ async function computeAct(el, what) {
   }
   if (what === "compute-page") {
     computePages[el.dataset.pageKey] = Math.max(0, Number(el.dataset.page) || 0);
+    if (el.dataset.pageKey === "devices" && deviceBatch?.open) { redrawDeviceList(); return; }
     if (el.dataset.pageKey === "recent") computeOpenTask = null;
   }
   if (what.startsWith("compute-ledger")) return ledgerAct(el, what);

@@ -4511,3 +4511,5 @@ body:has(.config-page[data-route-pending]:not([hidden])) #booting{display:none}
 #riven-all .rv-all[hidden]{display:none}
 .analysis-card-row{display:flex;align-items:center;gap:8px}
 .analysis-card-row .analysis-card-choice{flex:1;min-width:0}
+#compute-devices .device-bulk-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}
+#compute-devices .device-bulk-actions input{max-width:100%;min-width:0}

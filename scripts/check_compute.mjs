@@ -77,12 +77,21 @@ const r = await evaluate(`(async () => {
       now: { kind: "board", weapon: "furis", ruler: "standard_single_target", mode: "base" } },
     { id: "abcdef", label: "Study PC", claimed_at: "2026-10-08", points: 30, recent: 5, last_at: new Date(Date.now() - 600000).toISOString(), now: null },
   ];
-  const posted = [];
+  const posted = [], bulkCalls = [];
+  let failNextBatch = false;
   window.fetch = async (url, o = {}) => {
     const path = String(url);
     const reply = (j, status = 200) => new Response(JSON.stringify(j), { status, headers: { "content-type": "application/json" } });
     if (path === "/api/account") return reply({ ok: true, providers: ["email"], account });
     if (path === "/api/account/devices") return reply({ ok: true, named: false, decided: true, points: 42, recent: 17, devices });
+    if (path === "/api/account/devices/bulk") {
+      const b = JSON.parse(o.body), ids = new Set(b.devices.map(d => d.id));
+      bulkCalls.push([b.action, ids.size]);
+      if (failNextBatch && ids.size < 500) { failNextBatch = false; return reply({ok:false}); }
+      if (b.action === "remove") devices = devices.filter(d => !ids.has(d.id));
+      else devices = devices.map(d => ids.has(d.id) ? {...d, label:b.prefix + "-" + d.id} : d);
+      return reply({ok:true,updated:[...ids]});
+    }
     if (path === "/api/account/devices/label" || path === "/api/account/devices/remove") {
       const b = JSON.parse(o.body);
       posted.push([path.split("/").pop(), b]);
@@ -181,6 +190,35 @@ const r = await evaluate(`(async () => {
   page().querySelector('[data-auth="device-remove-confirm"]').click(); await sleep(400);
   out.after = rowsOf("Your devices").length;
   out.posted = posted;
+  devices = Array.from({length:504}, (_,i) => ({...devices[0], id:"f"+String(i).padStart(5,"0"), label:i < 503 ? "Lab" : "Home", now:null}));
+  await loadDevices(); renderAuthPage("compute");
+  const button = a => page().querySelector('[data-auth="device-bulk-' + a + '"]');
+  button("open").click();
+  const search = page().querySelector("[data-device-filter=query]");
+  search.value = "lab"; search.dispatchEvent(new Event("input", {bubbles:true}));
+  button("page").click();
+  out.pageSelection = deviceBatch.selected.size === 10;
+  button("all").click();
+  page().querySelector('[data-page-key="devices"][data-page="1"]').click();
+  out.crossPage = page().querySelectorAll("[data-device-pick]:checked").length === 10;
+  page().querySelector("[data-device-pick]").click();
+  button("remove").click(); button("cancel").click();
+  out.cancelSafe = !bulkCalls.length && deviceBatch.selected.size === 502;
+  button("label").click();
+  const prefix = page().querySelector("#device-bulk-prefix"); prefix.value = "Rack";
+  prefix.dispatchEvent(new Event("input",{bubbles:true}));
+  out.preview = page().querySelector("[data-device-example]").textContent.includes("Rack-f00000");
+  failNextBatch = true;
+  button("confirm").click(); await sleep(200);
+  out.partial = deviceBatch.selected.size === 2 && devices.filter(d => d.label.startsWith("Rack-")).length === 500;
+  button("label").click(); button("confirm").click(); await sleep(200);
+  out.bulkDone = devices.filter(d => d.label.startsWith("Rack-")).length === 502 && devices.some(d => d.label === "Home") &&
+    JSON.stringify(bulkCalls) === JSON.stringify([["label",500],["label",2],["label",2]]);
+  const filter = page().querySelector("[data-device-filter=query]");
+  filter.value="Rack"; filter.dispatchEvent(new Event("input",{bubbles:true}));
+  button("all").click(); button("remove").click(); button("confirm").click(); await sleep(200);
+  out.bulkRemove = devices.length === 2 && devices.some(d => d.label === "Home");
+
   window.fetch = realFetch;
   localStorage.removeItem("wfsim-compute-log");
   return out;
@@ -222,6 +260,9 @@ check("an owner opens a listed device's ledger under its row, its points said as
   r.deviceLedger.includes("30 in your account") && r.deviceLedger.includes("your account 18"), r.deviceLedger);
 check("...and the account's points by day, device by device, a removed one said as removed",
   /Device zzzzzz \(removed\) 7/.test(r.accountLedger) && r.accountLedger.includes("Points by day"), r.accountLedger);
+check("a filtered selection spans pages and cancelling sends nothing", r.pageSelection && r.crossPage && r.cancelSafe);
+check("batch rename previews the label and retries only unconfirmed devices", r.preview && r.partial && r.bulkDone);
+check("bulk removal leaves unmatched and deselected devices alone", r.bulkRemove);
 check("a device is renamed inline", r.editing && r.renamed.includes("Garage Mac"), JSON.stringify(r.renamed));
 check("...and removed after an inline question", r.asks && r.after === 1
   && r.posted.some(([what, b]) => what === "remove" && b.id === "abcdef"), JSON.stringify(r.posted));
