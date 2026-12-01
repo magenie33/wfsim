@@ -98,6 +98,12 @@ native throw and recall routes, and projectile declarations whose CO class
 still needs a damage-path comparison. The cluster comparison checks the
 count and the two child bases against the selected native resources.
 
+The client research batch `20261201T060809Z-condition-overload-and-phantasma-prime-charge`
+binds the Phantasma Prime parent charge to its starting clip and the slot's
+`ChargeTime`. Full-charge direct and radial values use the parent projectile
+multiplier. The child resource uses a separate transfer field. Its final charge
+scaling is open under `PHANTASMA-CLUSTER-01`.
+
 ## Primary, secondary and Kitgun calibration notes
 
 - **3D spread profiles**: `data/geometry/accuracy-runtime.yaml` stores per-form

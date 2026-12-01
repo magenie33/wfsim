@@ -394,7 +394,7 @@ impl ResolvedRadial {
 /// The resolved panel: everything the dummy sim needs from layers [1]+[2].
 #[derive(Debug, Clone)]
 pub struct ResolvedPanel {
-    pub(crate) additional_projectile: Option<Box<ResolvedPanel>>,
+    pub additional_projectile: Option<Box<ResolvedPanel>>,
     /// Authoritative pending queries; numeric crit fields are display or supplied-fixture projections.
     pub critical_inputs: Option<crate::rules::critical::CriticalInputs>,
     pub weakness_bonus: Option<f64>,
@@ -676,9 +676,9 @@ pub struct ResolvedPanel {
     pub charge_speed: Option<crate::model::ChargeSpeed>,
     /// See [`crate::model::BowCycle`]; nocking carries the reload-speed bucket.
     pub bow_cycle: Option<crate::model::BowCycle>,
-    /// See [`crate::data::weapons::AttackSpec::charge_ammo_per_second`]. Set,
+    /// See [`crate::data::weapons::AttackSpec::charge_seconds_per_round`]. Set,
     /// the charge spends the magazine and the damage rides on it.
-    pub charge_ammo_per_second: Option<f64>,
+    pub charge_seconds_per_round: Option<f64>,
     /// See [`crate::model::SustainedFireRate`]. It rides through the mod
     /// layer UNTOUCHED — it is a fraction of whatever rate the build ends up
     /// with, so a fire-rate mod raises the ceiling and the floor together.

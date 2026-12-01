@@ -174,9 +174,7 @@ fn cluster_bomblet_co_applies_unclamped_fraction_on_contact_only() {
         d1 - d0
     );
 
-    // Phantasma Charged: Multiplying CO (`independent`, 1.0) on Shot 2 sees 2 status types
-    // (`Cold` on Shot 1 direct + forced `Impact` on Shot 1 bomblet blasts) -> +200% on direct (15)
-    // and 5x bomblet contacts (5 * 3 = 15) = +60, while parent radial (73) and bomblet blasts (5 * 18) get 0.
+    // Isolate the child contribution with the parent CO route active in both runs.
     let mut ph0 = build_weapon_fight("phantasma_charged", &[], &[], 5.0);
     strip_crit(&mut ph0);
     ph0.magazine_size = 2.0;
@@ -198,13 +196,12 @@ fn cluster_bomblet_co_applies_unclamped_fraction_on_contact_only() {
     }
     let mut ph1 = ph0.clone();
     ph1.co_per_type = 1.0;
-    let p_base = run_once(&ph0, &mut Rng::new(7)).effective_damage();
-    let p_co = run_once(&ph1, &mut Rng::new(7)).effective_damage();
-    assert!(
-        (p_co - p_base - 60.0).abs() < 1e-6,
-        "Phantasma charged multiplying CO delta expected 60.0, got {} ({p_base} -> {p_co})",
-        p_co - p_base
-    );
+    let mut parent_only = ph1.clone();
+    parent_only.cluster.as_mut().unwrap().contact_co_behavior = None;
+    let parent = run_once(&parent_only, &mut Rng::new(7)).effective_damage();
+    let all = run_once(&ph1, &mut Rng::new(7)).effective_damage();
+    assert!((all - parent - 30.0).abs() < 1e-6,
+        "five 3-damage contacts across two active types: {parent} -> {all}");
 }
 
 #[test]

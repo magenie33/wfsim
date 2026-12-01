@@ -1,20 +1,5 @@
 use super::*;
 
-/// A CHARGE THAT EATS THE MAGAZINE MAKES MAGAZINE CAPACITY A DAMAGE STAT —
-/// the only weapon in the roster where it is, and the reason the mechanic
-/// is worth a field rather than a number.
-///
-/// Wiki Notes, verbatim: *"Charging consumes ammo, up to a full magazine on
-/// full charge"*, *"Damage dealt by the plasma bomb is directly
-/// proportional to the amount of ammo consumed during the charge"*, and
-/// *"Charge rate consumes a set 11 ammo per second. Modding to increase
-/// magazine capacity will allow a longer total charge, and thus more
-/// damage."* Confirmed in play.
-///
-/// Three things move together and this asserts all three, because any one
-/// of them alone would be a different weapon: the TIME (magazine / 11), the
-/// PRICE (the magazine), and the DAMAGE (x magazine / 11) — on the direct
-/// hit AND on the explosion, which is the larger half of the bomb.
 #[test]
 fn a_magazine_mod_buys_the_phantasmas_charged_shot_more_damage() {
     let pool = crate::data::mods::pool_for_weapon("phantasma_prime_charged");
@@ -26,14 +11,12 @@ fn a_magazine_mod_buys_the_phantasmas_charged_shot_more_damage() {
             .collect();
         resolve(&b, &multishot, StackPolicy::Emergent)
     };
-    // STOCK is the arsenal's own line, and nothing about it moved: 11 in
-    // the magazine, one second at eleven a second, 15 + 73.
     let base = shot(&[]);
     assert_eq!(base.magazine_size, 11.0);
-    assert!((base.charge_seconds.expect("a charge") - 1.0).abs() < 1e-9);
+    assert!((base.charge_seconds.expect("a charge") - f64::from(11.0 * 0.090899996_f32)).abs() < 1e-9);
     assert!((base.ammo_cost - 11.0).abs() < 1e-9, "a full charge costs the magazine");
-    assert!((base.damage.total() - 15.0).abs() < 1e-6);
-    assert!((base.radial.as_ref().expect("the bomb").damage.total() - 73.0).abs() < 1e-6);
+    assert!((base.damage.total() - 165.0).abs() < 1e-6);
+    assert!((base.radial.as_ref().expect("the bomb").damage.total() - 803.0).abs() < 1e-6);
 
     // …AND A MAGAZINE MOD MOVES ALL THREE, in the same ratio.
     let big = shot(&["burdened_magazine"]);

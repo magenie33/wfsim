@@ -294,7 +294,7 @@ fn phantasma_multishot_uses_its_selected_cluster() {
                 _ => None,
             }).collect();
             let count = |amount: f64| hits.iter().filter(|v| (**v - amount).abs() < 1e-6).count();
-            let shots = count(73.0) / 2;
+            let shots = count(803.0) / 2;
             assert!(shots > 0, "{id}: {hits:?}");
             for (amount, per_shot) in [(3.0, 5), (18.0, 5), (6.0, 2), (36.0, 2)] {
                 assert_eq!(count(amount), per_shot * shots, "{id}: {hits:?}");

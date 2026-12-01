@@ -992,9 +992,9 @@ pub struct WeaponBase {
     pub charge_seconds: Option<f64>,
     /// Nocking and ammunition supply, independent of the attack's charge.
     pub bow_cycle: Option<BowCycle>,
-    /// See [`crate::data::weapons::AttackSpec::charge_ammo_per_second`]. Set,
+    /// See [`crate::data::weapons::AttackSpec::charge_seconds_per_round`]. Set,
     /// the charge spends the magazine and the damage rides on it.
-    pub charge_ammo_per_second: Option<f64>,
+    pub charge_seconds_per_round: Option<f64>,
     /// See [`crate::model::SustainedFireRate`]. It rides through the mod
     /// layer UNTOUCHED — it is a fraction of whatever rate the build ends up
     /// with, so a fire-rate mod raises the ceiling and the floor together.

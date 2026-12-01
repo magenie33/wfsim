@@ -1486,6 +1486,15 @@ fn form_section(
             ms_row["note"] = json!("Includes 1 fixed central beam that does not scale with multishot mods: 1 + (base − 1) × (1 + MS).");
         }
     }
+    if base.charge_seconds_per_round.is_some() {
+        stats.push(json!({
+            "key": "full_clip_charge", "label": "Full-clip Charge Multiplier",
+            "base": format!("×{}", display_number(base.magazine_size)),
+            "final": format!("×{}", display_number(panel.magazine_size)),
+            "note": "Full hold from a full magazine. Applies to parent contact and explosion.",
+            "sources": sources("magazine", None),
+        }));
+    }
     let beam_range_shown = base.continuous && base.range_m.is_finite();
     if base.continuous {
         let parsed_ramp = base.beam_ramp.or_else(|| base.beam.and_then(|b| b.ramp));
@@ -1555,6 +1564,18 @@ fn form_section(
             },
             "sources": [],
         }));
+        if panel.projectile_width_m > 0.0 {
+            let width = format!("{} m", display_number(panel.projectile_width_m));
+            let initial = parsed_ramp.filter(|r| r.initial_width_m > 0.0 && r.ceiling > base.beam_ramp_floor);
+            let shown = initial.map_or_else(|| width.clone(), |r| {
+                format!("{} → {width}", display_number(r.initial_width_m))
+            });
+            stats.push(json!({
+                "key": "beam_width", "label": "Beam Hit Width",
+                "base": shown, "final": shown, "sources": [],
+                "note": "Diameter of the beam's collision sweep.",
+            }));
+        }
         if beam_range_shown {
             let mut range_srcs: Vec<Value> = Vec::new();
             for stat in [
@@ -2192,7 +2213,11 @@ fn form_section(
     // card counts them, so a reader who cannot see them is reading a total
     // that does not add up. Each states its COUNT in the meta line, because
     // "18 Radiation" and "5 × 18 Radiation" are different weapons.
-    if let (Some(cb), Some(cr)) = (base.cluster.as_ref(), panel.cluster.as_ref()) {
+    let ordinary = base.cluster.as_ref().zip(panel.cluster.as_ref());
+    let additional = base.additional_projectile.as_ref().and_then(|p| p.cluster.as_ref())
+        .zip(panel.additional_projectile.as_ref().and_then(|p| p.cluster.as_ref()));
+    for (is_copy, (cb, cr)) in ordinary.map(|c| (false, c)).into_iter()
+        .chain(additional.map(|c| (true, c))) {
         let n = display_number(cr.count);
         let part_rows = |b: &wfsim_engine::model::RadialBase,
                          r: &wfsim_engine::build::loadout::ResolvedRadial| {
@@ -2217,18 +2242,30 @@ fn form_section(
             out
         };
         parts.push(json!({
-            "id": "cluster_contact",
-            "label": "Bomblet contact",
+            "id": if is_copy { "additional_cluster_contact" } else { "cluster_contact" },
+            "label": if is_copy { "Multishot bomblet contact" } else { "Bomblet contact" },
             "meta": format!("×{n}, on contact"),
+            "meta_template": "×{count}, on contact", "meta_params": { "count": n },
             "stats": part_rows(&cb.contact, &cr.contact),
             "damage": vector_rows(&cr.contact.damage),
             "damage_total": num(cr.contact.damage.total()),
         }));
+        let mut blast_stats = part_rows(&cb.blast, &cr.blast);
+        blast_stats.push(json!({
+            "key": "falloff", "label": "Damage Falloff", "base": "—",
+            "final": format!("{}% at {} m", display_number(100.0 * (1.0 - cr.blast.falloff_reduction)),
+                             display_number(cr.blast.radius_m)),
+            "final_template": "{percent}% at {radius} m",
+            "final_params": { "percent": display_number(100.0 * (1.0 - cr.blast.falloff_reduction)),
+                              "radius": display_number(cr.blast.radius_m) }, "sources": [],
+        }));
         parts.push(json!({
-            "id": "cluster_blast",
-            "label": "Bomblet explosion",
+            "id": if is_copy { "additional_cluster_blast" } else { "cluster_blast" },
+            "label": if is_copy { "Multishot bomblet explosion" } else { "Bomblet explosion" },
             "meta": format!("×{n}, {} m radius", display_number(cr.blast.radius_m)),
-            "stats": part_rows(&cb.blast, &cr.blast),
+            "meta_template": "×{count}, {radius} m radius",
+            "meta_params": { "count": n, "radius": display_number(cr.blast.radius_m) },
+            "stats": blast_stats,
             "damage": vector_rows(&cr.blast.damage),
             "damage_total": num(cr.blast.damage.total()),
         }));
@@ -2683,6 +2720,28 @@ mod source_row_tests {
     }
 
     #[test]
+    fn cluster_panels_show_each_multishot_resource() {
+        for weapon in ["phantasma", "phantasma_prime"] {
+            let p = panel_json(&json!({ "weapon": weapon, "mods": [] }));
+            let charged = p["forms"].as_array().unwrap().iter()
+                .find(|f| f["label"] == "Charged Strike").unwrap();
+            assert!(charged["stats"].as_array().unwrap().iter().all(|s| s["key"] != "beam_width"));
+            for (id, count, base_damage) in [
+                ("cluster_contact", "5", "3.0"), ("cluster_blast", "5", "18.0"),
+                ("additional_cluster_contact", "2", "6.0"), ("additional_cluster_blast", "2", "36.0"),
+            ] {
+                let part = charged["parts"].as_array().unwrap().iter().find(|p| p["id"] == id).unwrap();
+                assert_eq!(part["meta_params"]["count"], count);
+                assert_eq!(part["damage_total"], base_damage);
+                if id.ends_with("blast") {
+                    let falloff = part["stats"].as_array().unwrap().iter().find(|s| s["key"] == "falloff").unwrap();
+                    assert_eq!(falloff["final"], "50% at 2 m");
+                }
+            }
+        }
+    }
+
+    #[test]
     fn torid_and_beam_panels_expose_parsed_beam_mechanics_and_exact_co_bases() {
         let torid = panel_json(&json!({
             "weapon": "torid",
@@ -2736,6 +2795,7 @@ mod source_row_tests {
 
         let phantasma = panel_json(&json!({ "weapon": "phantasma_prime", "mods": [] }));
         assert_eq!(row(&phantasma, "Base Form", "Beam Ramp")["final"], json!("2% → 100% (0.6s)"));
+        assert_eq!(row(&phantasma, "Base Form", "Beam Hit Width")["final"], json!("0.6 m"));
         assert_eq!(row(&phantasma, "Base Form", "First Tick")["final"], json!("15.6%"));
         assert_eq!(row(&phantasma, "Base Form", "Ramp Decay")["final"], json!("0.8s → 1.2s"));
         assert_eq!(row(&phantasma, "Base Form", "Ammo per Tick")["final"], json!("0.5"));

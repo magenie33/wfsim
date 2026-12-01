@@ -1168,16 +1168,6 @@ pub fn resolve_for(
         // nocked in game, so 0 would stop it firing.
         ((base.magazine_size + flat_base_magazine) * (1.0 + mag)).round().max(1.0)
     };
-    // …AND WHAT A FULL CHARGE IS WORTH. The Phantasma's alt fire spends the
-    // magazine to buy damage — "directly proportional to the amount of ammo
-    // consumed" — so a bigger magazine is a longer charge and a bigger bomb.
-    // The listed numbers are a full charge of the UNMODDED magazine, which is
-    // what the arsenal shows, so this is a ratio against that.
-    //
-    // Applied to the BASE VECTOR, before the elemental hierarchy: the whole
-    // attack is bigger, so ModifiedBase, the elements and every status payload
-    // ride along without a second rule. See
-    // `data::weapons::AttackSpec::charge_ammo_per_second`.
     let clip_charge_modded_magazine = base
         .bespoke
         .as_ref()
@@ -1188,10 +1178,10 @@ pub fn resolve_for(
                 .max(1.0)
         });
     let charge_scale = match (
-        base.charge_ammo_per_second,
+        base.charge_seconds_per_round,
         base.bespoke.as_ref().and_then(|b| b.clip_charge),
     ) {
-        (Some(_), _) if base.magazine_size > 0.0 => mag_size / base.magazine_size,
+        (Some(_), _) => mag_size,
         (_, Some(cc_spec)) if cc_spec.base_magazine > 0.0 => {
             clip_charge_modded_magazine / cc_spec.base_magazine
         }
@@ -1406,12 +1396,12 @@ pub fn resolve_for(
     };
     // The radial part (Laetum Incarnon's 300 Radiation explosion): its own
     // base vector, crit and status stats, modded by the same buckets.
-    let a_resolved_in = |r: &RadialBase, base_damage: f64| {
+    let a_resolved_in = |r: &RadialBase, base_damage: f64, scale: f64| {
         // THE EXPLOSION RIDES THE CHARGE TOO. "Damage dealt by the plasma bomb
         // is directly proportional to the amount of ammo consumed" — the bomb
         // IS the explosion on this weapon, and the direct hit is the smaller
         // half of it.
-        let (rd, rmb) = build_in(&r.base_vector.scale(charge_scale), None, base_damage, true, None);
+        let (rd, rmb) = build_in(&r.base_vector.scale(scale), None, base_damage, true, None);
         ResolvedRadial {
             critical_inputs: Some(CriticalInputs::selected(r.base_crit_chance, quantize_base_crit_damage(r.base_crit_damage),
                 cc + if r.blast_kind == crate::model::BlastKind::InFlight { cc_heavy_again } else { 0.0 }, cd,
@@ -1468,7 +1458,7 @@ pub fn resolve_for(
         } else {
             base_damage
         };
-        a_resolved_in(r, bd)
+        a_resolved_in(r, bd, charge_scale)
     };
     // THE PILE AT EVERY COUNT, for the direct hit and the explosion beside it.
     // Every other attack part — bomblets, grenades, a blob, an orb — is on no
@@ -1583,8 +1573,8 @@ pub fn resolve_for(
     // `build_in` — and only on a panel whose Genesis tier makes them.
     let spectral_dagger = base.spectral_dagger.as_ref().zip(base.spectral_dagger_rules).map(|(g, rules)| {
         ResolvedSpectralDagger {
-            strike: a_resolved_in(&g.strike, 0.0),
-            blast: a_resolved_in(&g.blast, 0.0),
+            strike: a_resolved_in(&g.strike, 0.0, charge_scale),
+            blast: a_resolved_in(&g.blast, 0.0, charge_scale),
             speed_mps: g.speed_mps,
             rules,
         }
@@ -1633,10 +1623,12 @@ pub fn resolve_for(
     // THE BOMBLETS, both halves through the same buckets: they are the weapon's
     // damage arriving in a smaller package, so a Serration the shell reads is a
     // Serration they read.
+    // A spawned child has its own attack data and charge forwarding path.
+    let child_scale = if base.charge_seconds_per_round.is_some() { 1.0 } else { charge_scale };
     let cluster = base.cluster.as_ref().map(|c| ResolvedCluster {
         count: c.count,
-        contact: a_resolved(&c.contact),
-        blast: a_resolved(&c.blast),
+        contact: a_resolved_in(&c.contact, base_damage, child_scale),
+        blast: a_resolved_in(&c.blast, base_damage, child_scale),
         contact_co_behavior: c.contact_co_behavior,
         contact_co_base_fraction: c.contact_co_base_fraction,
     });
@@ -2421,7 +2413,7 @@ pub fn resolve_for(
         // and on a bow the bucket already carries the x2.
         // The DRAW's divisor. Charge-rate bonuses always count; fire-rate
         // ones count only where the weapon lets them (an Arch-Gun does not).
-        charge_ammo_per_second: base.charge_ammo_per_second,
+        charge_seconds_per_round: base.charge_seconds_per_round,
         sustained_fire_rate: base.sustained_fire_rate,
         // Whichever one the field above resolved from — the weapon's if it has
         // one, otherwise the mod's.
@@ -2429,19 +2421,15 @@ pub fn resolve_for(
         battery: base.battery,
         recharge_per_second: base.recharge_per_second,
         echo_multiplier: base.echo_multiplier,
-        // A MAGAZINE-EATING CHARGE STATES ITS OWN TIME. `magazine / rate`
-        // seconds, because that is how long the magazine takes to be spent —
-        // so a magazine mod lengthens the charge as well as paying for the
-        // damage it buys. Charge-speed bonuses still divide it: they raise the
-        // RATE, which is the same thing as shortening the draw.
-        charge_seconds: match (base.charge_ammo_per_second, base.charge_seconds) {
+        // Full hold from a full clip uses one charge interval per round.
+        charge_seconds: match (base.charge_seconds_per_round, base.charge_seconds) {
             (Some(rate), _) if rate > 0.0 => {
                 let from_rate = if base.fire_rate_shortens_draw {
                     fr + evo_fr_bonus
                 } else {
                     0.0
                 };
-                Some(crate::rules::sim::charge_time(mag_size / rate, cr + from_rate))
+                Some(crate::rules::sim::charge_time(f64::from(mag_size as f32 * rate as f32), cr + from_rate))
             }
             _ => base.charge_seconds.map(|c| {
             let from_rate = if base.fire_rate_shortens_draw {
@@ -2452,7 +2440,7 @@ pub fn resolve_for(
             crate::rules::sim::charge_time(c, cr + from_rate)
             }),
         },
-        charge_speed: (base.charge_seconds.is_some() || base.charge_ammo_per_second.is_some())
+        charge_speed: (base.charge_seconds.is_some() || base.charge_seconds_per_round.is_some())
             .then_some(crate::model::ChargeSpeed {
                 multiplier: 1.0 + cr + if base.fire_rate_shortens_draw { fr + evo_fr_bonus } else { 0.0 },
                 fire_rate: base.fire_rate_shortens_draw,
@@ -2460,7 +2448,7 @@ pub fn resolve_for(
         // …AND IT COSTS THE WHOLE MAGAZINE. "Charging consumes ammo, up to a
         // full magazine on full charge" — so the shot's price is the magazine
         // it just spent, which is also why a bigger magazine is not free.
-        ammo_cost: match base.charge_ammo_per_second {
+        ammo_cost: match base.charge_seconds_per_round {
             Some(rate) if rate > 0.0 => mag_size,
             _ => base.ammo_cost,
         },

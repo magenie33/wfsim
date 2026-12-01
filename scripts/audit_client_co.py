@@ -109,12 +109,12 @@ def compare_roster(glaives, guns):
         parent = spec
         while not parent.get('internal_name') and parent.get('inherits'):
             parent = weapons[parent['inherits']]
-        owner = parent.get('internal_name')
+        native_path = parent.get('internal_name')
         form = spec.get('form')
-        glaive = by_owner.get(owner)
+        glaive = by_owner.get(native_path)
         attack = spec.get('attack', {})
         parts = {'entry': spec.get('co_behavior')}
-        native_form = forms.get((owner, spec.get('transform_group') or parent['id'], form))
+        native_form = forms.get((native_path, spec.get('transform_group') or parent['id'], form))
         if native_form:
             cluster_rows.extend(cluster_comparison(wid, attack, native_form, guns['projectile_catalog']))
         evidence = {}
@@ -132,7 +132,7 @@ def compare_roster(glaives, guns):
         for part, model in parts.items():
             native, path = evidence.get(part, ('unresolved', None))
             comparison = 'unresolved' if not path else 'match' if native == model else 'disagreement'
-            rows.append(dict(entry=wid, form=form, part=part, owner=owner, projectile=path,
+            rows.append(dict(entry=wid, form=form, part=part, owner=native_path, projectile=path,
                              configured_class=model, client_class=native, comparison=comparison))
     return rows, cluster_rows
 

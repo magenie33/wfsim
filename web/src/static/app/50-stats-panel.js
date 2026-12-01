@@ -175,7 +175,7 @@ function renderPanel(r) {
 
   const valHtml = (row) => Array.isArray(row.shares) && row.shares.length
     ? row.shares.map((x) => `${escHtml(x.share)} ${DT(x.type)}`).join(" / ")
-    : tr(row.final);
+    : row.final_template ? trF(row.final_template, row.final_params) : tr(row.final);
   const rowHtml = (row) => `
     <div class="srow">
       <div class="shead"><span class="sk">${tr(row.label)}</span>
@@ -196,7 +196,7 @@ function renderPanel(r) {
   // Laetum shot is two instances, so it renders two projectile blocks.
   const partHtml = (p) => `
     <div class="fpart" data-part="${p.id}">
-      <div class="fparth">${tr(p.label)}<span class="fmeta">${tr(p.meta)}</span></div>
+      <div class="fparth">${tr(p.label)}<span class="fmeta">${escHtml(p.meta_template ? trF(p.meta_template, p.meta_params) : tr(p.meta))}</span></div>
       ${(p.stats || []).map(rowHtml).join("")}
       ${dmgHtml(p)}
     </div>`;

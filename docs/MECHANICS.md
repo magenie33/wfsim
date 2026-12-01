@@ -1654,7 +1654,8 @@ those five read as a floor before it existed.
 
 | entry | count | contact | explosion |
 | --- | --- | --- | --- |
-| Phantasma, Phantasma Prime (alt fire) | 5 | 3 Impact | 18 Radiation, 2 m, **no falloff** |
+| Phantasma, Phantasma Prime (alt fire, ordinary parent) | 5 | 3 Impact | 18 Radiation, 2 m, 50% falloff |
+| Phantasma, Phantasma Prime (alt fire, multishot parent) | 2 | 6 Impact | 36 Radiation, 2 m, 50% falloff |
 | Zarr (cannon) | 6 | 15 Impact | 50 Blast, 3 m |
 | Kuva Zarr (cannon) | 3 | 15 Impact | 50 Blast, 3 m |
 | Kuva Bramma | 3 | 49 Impact | 57 Blast, 3.5 m |
@@ -2091,30 +2092,12 @@ instance. That one sentence is the whole difference from Synth Charge, whose
 page never says either way and which therefore leaves the status base alone
 (recorded as an open question on its card).
 
-**A charge that eats the MAGAZINE — the Phantasma's alt fire.** Three of the
-weapon's numbers are derived from one another rather than stated, and the field
-that says so is `charge_ammo_per_second`:
-
-    charge time = magazine / 11 s      the shot costs = magazine
-    damage      = listed x magazine / 11
-
-Wiki Notes, verbatim: *"Charging consumes ammo, up to a full magazine on full
-charge"*, *"Damage dealt by the plasma bomb is directly proportional to the
-amount of ammo consumed during the charge"*, and *"Charge rate consumes a set 11
-ammo per second. Modding to increase magazine capacity will allow a longer total
-charge, and thus more damage."* Confirmed in play.
-
-**This makes Magazine Capacity a DAMAGE stat, on the only weapon in the roster
-where it is one.** A magazine mod lengthens the charge, raises its price and
-raises the bomb — direct hit and explosion alike — in one ratio.
-
-WHAT THE LISTED NUMBERS ARE is the one thing the wiki never says outright, and
-three of its own figures answer it between them: the listed charge time is
-1.00 s, the rate is 11 ammo/s, and the magazine is 11. One second at eleven a
-second IS the magazine, so the listed time is a FULL charge and the listed
-15 + 73 is a full charge of the unmodded magazine. At stock nothing moves; what
-changes is that the shot now costs what it spends. A full charge dealing 15 + 73
-*with a magazine mod on* would falsify it.
+**Clip-powered charge.** Phantasma and Phantasma Prime's alternate fire
+uses a charge interval of 0.090899996 seconds per starting round. For a full
+hold from a full clip of C rounds, the charge takes C intervals divided by
+charge speed, spends C rounds and multiplies the parent's 15 Impact and
+73 Radiation bases by C. Child contact and explosion use their own declared
+bases. Partial releases and child charge transfer require separate settlement.
 
 **Plentiful Mayhem — `Multishot consumes ammo … and increases Damage by +60%`.**
 Four rules, all wiki, and the per-form split is the interesting one:

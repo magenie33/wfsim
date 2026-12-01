@@ -566,7 +566,7 @@ fn panel_for_spec(
         // Straight through: what a shot COSTS is a weapon constant, and no mod
         // in the roster changes it (ammo EFFICIENCY is its own, separate term).
         ammo_cost: s.attack.ammo_cost,
-        charge_ammo_per_second: s.attack.charge_ammo_per_second,
+        charge_seconds_per_round: s.attack.charge_seconds_per_round,
         // Wiki Bow / Fire Rate: nocking belongs to every arrow, including
         // Incarnon arrows. The charge pool's pseudo-reload is a transformation.
         bow_cycle: (s.class == "bow").then(|| {
