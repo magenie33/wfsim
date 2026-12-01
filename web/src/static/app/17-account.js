@@ -184,17 +184,6 @@ function loadAccount() {
   return accountLoading;
 }
 
-let deviceRequestSeq = 0;
-async function loadDevices() {
-  const owner = accountState.account?.id, seq = ++deviceRequestSeq;
-  const current = () => accountState.account?.id === owner && seq === deviceRequestSeq;
-  const r = await accountCall("GET", "/api/account/devices");
-  if (!current()) return;
-  if (r?.ok) devicesState = r;
-  const m = await accountCall("GET", "/api/account/merit");
-  if (current()) meritState = m && m.ok && m.on ? m : null;
-}
-
 /// THE READER'S MERIT (docs/BOARD.md §"Merit"): the balance under its cap, what
 /// today minted, and — once priority is offered — the switch that spends it;
 /// until then, that nothing spends it yet.
