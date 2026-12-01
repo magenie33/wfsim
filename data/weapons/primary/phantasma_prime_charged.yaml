@@ -39,14 +39,8 @@ attack:
   status_chance: 0.37
   punch_through_m: 0.0
   damage: { impact: 15.0 }
-  # GUARANTEED IMPACT, on the bomb and on the seeking projectiles: "Plasma bomb
-  # and seeking projectiles have a guaranteed Impact proc." It lands on top of
-  # the rolled status, and it matters here beyond the stagger — a status TYPE
-  # that is always present is a permanent +1 to Condition Overload's count.
-  #
-  # This is the first weapon in the roster to state one. `forced_procs` has
-  # existed on the sim's side since the Astilla was written up in MECHANICS §6;
-  # the panel filled it with an empty vector, so no weapon could ever reach it.
+  # PT_KNOCKBACK is forced on parent contact and both blast resources.
+  # The child contact's PT_STAGGERED is a separate generic stagger.
   forced_procs: [impact]
   # THE EXPLOSION — "explodes in a 4.8 meter radius". Rules in MECHANICS §7:
   # its own crit and status stats, a 1x body-part multiplier ("Explosion has a
