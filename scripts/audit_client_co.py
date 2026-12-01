@@ -1,0 +1,175 @@
+"""Compare WFSim with a client projectile calibration batch. Write review tables to OUT.
+
+Usage: python scripts/audit_client_co.py BATCH OUT
+BATCH contains manifest.json and evidence.zip from PROJ-HITSCAN-01.
+"""
+import argparse
+import csv
+import hashlib
+import io
+import json
+import math
+from collections import Counter
+from pathlib import Path
+from zipfile import ZipFile
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def write_table(path, rows):
+    with path.open('w', encoding='utf-8-sig', newline='') as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def projectile_stages(roster):
+    rows = []
+    for form in roster['forms']:
+        slots = form['projectile_slots']['resolved']
+        for path in form['reachable_entity_chain']:
+            obj = roster['projectile_catalog'][path]
+            impact = obj.get('direct_impact_and_falloff') or {}
+            radial = obj.get('radial_explosion') or {}
+            cluster = obj.get('cluster_submunitions') or {}
+            for stage, attack in [('contact', impact.get('AttackData')),
+                                  ('explosion', radial.get('ExplosiveAttack'))]:
+                if not attack:
+                    continue
+                rows.append(dict(weapon=form['weapon_id'], form=form['form_id'],
+                                 profile=form['profile_id'], owner=form['native_owner'],
+                                 projectile=path, slot='|'.join(k for k, v in slots.items() if v == path),
+                                 stage=stage, declared_amount=attack.get('Amount'),
+                                 through_impact_behavior=impact.get('DealDamageThroughImpactBehavior') if stage == 'contact' else None,
+                                 child=cluster.get('ClusterProjectiles'),
+                                 child_count=cluster.get('NumClusterProjectiles_effective_capped_20'),
+                                 co_class='unresolved'))
+    return rows
+
+
+def check_throw_controls(proof, base):
+    samples = proof['direct_throw_unicorn_sweeps_glaive_prime_turbo']
+    if not {0, 1}.issubset(s['active_unique_procs'] for s in samples):
+        raise ValueError('missing zero or one type control')
+    for sample in samples:
+        n = sample['active_unique_procs']
+        expected = base * (1 + sample['primed_pressure_point_bonus'] + n * sample['co_per_proc_f32'])
+        for mode in (0, 1):
+            result = sample[f'direct_throw_damage_mode{mode}_f32']
+            if not math.isclose(result, expected, rel_tol=1e-6):
+                raise ValueError(f'Glaive Prime throw: {n} types, mode {mode}, {result} != {expected}')
+    gates = {r['case']: r['co_eval_158f4b0_called'] for r in proof['damage_controller_radial_gate_unicorn']}
+    if gates['standard_lotus_melee_glaive_heavy_recall_aoe'] or not gates['powersuit_owned_non_melee_weapon_packet']:
+        raise ValueError('unexpected radial gate control')
+
+
+def cluster_comparison(wid, attack, form, catalog):
+    rows = []
+    slots = form['projectile_slots']['resolved']
+    if 'MultiShotProjectileType' not in slots or 'projectileType' not in slots:
+        return rows
+    ordinary = attack.get('cluster') or {}
+    additional = (attack.get('additional_projectile') or {}).get('cluster') or ordinary
+    for slot, cluster in [('projectileType', ordinary), ('MultiShotProjectileType', additional)]:
+        parent = catalog.get(slots[slot]) or {}
+        resource = parent.get('cluster_submunitions') or {}
+        if not resource.get('ClusterProjectiles'):
+            continue
+        child = catalog[resource['ClusterProjectiles']]
+        radial = cluster.get('radial_damage', cluster.get('radial', {}).get('damage'))
+        values = [
+            ('count', cluster.get('count'), resource['NumClusterProjectiles_effective_capped_20']),
+            ('contact', sum(cluster['damage'].values()) if 'damage' in cluster else None,
+             child['direct_impact_and_falloff']['AttackData']['Amount']),
+            ('explosion', sum(radial.values()) if radial is not None else None,
+             child['radial_explosion']['ExplosiveAttack']['Amount']),
+        ]
+        for part, configured, client in values:
+            rows.append(dict(entry=wid, slot=slot, parent=slots[slot], child=child['path'],
+                             part=part, configured=configured, client=client,
+                             comparison='unresolved' if None in (client, configured) else
+                             'match' if configured == client else 'disagreement'))
+    return rows
+
+
+def compare_roster(glaives, guns):
+    weapons = {}
+    for path in sorted((ROOT / 'data/weapons').glob('*/*.yaml')):
+        with path.open(encoding='utf-8') as stream:
+            spec = yaml.safe_load(stream)
+        weapons[spec['id']] = spec
+    by_owner = {g['weapon_path']: g for g in glaives if g['impact_behavior_type'].endswith('/MeleeImpactBehavior')}
+    forms = {(f['native_owner'], f['weapon_id'], f['form_id']): f for f in guns['forms']
+             if 'MultiShotProjectileType' in f['projectile_slots']['resolved']}
+    rows = []
+    cluster_rows = []
+    for wid, spec in weapons.items():
+        parent = spec
+        while not parent.get('internal_name') and parent.get('inherits'):
+            parent = weapons[parent['inherits']]
+        owner = parent.get('internal_name')
+        form = spec.get('form')
+        glaive = by_owner.get(owner)
+        attack = spec.get('attack', {})
+        parts = {'entry': spec.get('co_behavior')}
+        native_form = forms.get((owner, spec.get('transform_group') or parent['id'], form))
+        if native_form:
+            cluster_rows.extend(cluster_comparison(wid, attack, native_form, guns['projectile_catalog']))
+        evidence = {}
+        if glaive and form in ('throw', 'charged_throw'):
+            slot = 'uncharged_projectile' if form == 'throw' else 'charged_turbo_projectile'
+            proj = glaive.get(slot)
+            if proj and '/Lotus/Types/Weapon/Glaive' in proj['ancestry_leaf_first']:
+                fields = proj['parsed_fields']
+                if fields.get('DealDamageThroughImpactBehavior') == 1:
+                    evidence['entry'] = ('additive_with_base_damage', proj['path'])
+                if (fields.get('ExplosiveAttack', {}).get('Amount', 0) > 0
+                        and attack.get('radial', {}).get('blast_kind') == 'in_flight'):
+                    evidence['recall_radial'] = ('inert', proj['path'])
+                    parts['recall_radial'] = spec.get('co_behavior') if attack['radial'].get('takes_condition_overload') else 'inert'
+        for part, model in parts.items():
+            native, path = evidence.get(part, ('unresolved', None))
+            comparison = 'unresolved' if not path else 'match' if native == model else 'disagreement'
+            rows.append(dict(entry=wid, form=form, part=part, owner=owner, projectile=path,
+                             configured_class=model, client_class=native, comparison=comparison))
+    return rows, cluster_rows
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument('batch', type=Path)
+    cli.add_argument('out', type=Path)
+    args = cli.parse_args()
+    manifest = json.loads((args.batch / 'manifest.json').read_text(encoding='utf-8'))
+    payload = (args.batch / 'evidence.zip').read_bytes()
+    expected = next(f['sha256'] for f in manifest['files'] if f['path'] == 'evidence.zip')
+    if hashlib.sha256(payload).hexdigest() != expected:
+        raise ValueError('evidence.zip digest mismatch')
+    with ZipFile(io.BytesIO(payload)) as archive:
+        def read(name):
+            return json.loads(archive.read(name))
+        guns = read('track2_gun_projectiles/gun-projectile-full-calibration-roster.json')
+        melee = read('track3_melee_ranged/melee-ranged-full-calibration-roster.json')
+        controls = read('track3_melee_ranged/melee-ranged-unicorn-controls.json')
+    glaives = melee['glaives_calibration_table']
+    proof = controls['suite2_glaive_turbo_heavy_recall_and_condition_overload']['condition_overload_direct_vs_radial_proof']
+    prime = next(g for g in glaives if g['weapon_path'].endswith('/PrimeGlaiveWeapon'))
+    check_throw_controls(proof, prime['charged_turbo_projectile']['parsed_fields']['AttackData']['Amount'])
+    roster, clusters = compare_roster(glaives, guns)
+    stages = projectile_stages(guns)
+    args.out.mkdir(parents=True, exist_ok=True)
+    write_table(args.out / 'co-roster.csv', roster)
+    write_table(args.out / 'co-projectile-stages.csv', stages)
+    if clusters:
+        write_table(args.out / 'co-cluster-inputs.csv', clusters)
+    print(manifest['client_build'], expected)
+    print(len({r['entry'] for r in roster}), 'entries;', dict(Counter(r['comparison'] for r in roster)))
+    print('cluster inputs:', dict(Counter(r['comparison'] for r in clusters)))
+    print(len(guns['forms']), 'firearm projectile profiles;', len(stages), 'declared stage rows')
+    return int(any(r['comparison'] == 'disagreement' for r in roster + clusters))
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

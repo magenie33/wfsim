@@ -694,7 +694,7 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
                 variant_damage: &mut me.variant_damage,
             };
             if let Some(additional) = active.additional_projectile.as_deref()
-                .filter(|_| l.rounds.has_additional(l.n_pellets))
+                .filter(|_| l.spatial.as_ref().map_or_else(|| l.rounds.has_additional(l.n_pellets), |s| s.follows))
             {
                 let damage = additional_projectile_damage(additional, l);
                 let modded_base = additional.dot_modified_base.unwrap_or_else(|| damage.total());
@@ -718,14 +718,14 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
                     } else if follows {
                         *live.round_aim = aims[round];
                     }
-                    let (projectile, proc_draw) = if follows {
+                    let (instance, reuse_aim, multishot_copy) = l.spatial.as_ref().map_or(
+                        (pellet_idx, follows || l.radial_only, follows), |s| (s.instance, s.follows, s.follows),
+                    );
+                    let (projectile, proc_draw) = if multishot_copy {
                         (&extra, &mut extra_proc_draw)
                     } else {
                         (&shot, &mut direct_proc_draw)
                     };
-                    let (instance, reuse_aim, multishot_copy) = l.spatial.as_ref().map_or(
-                        (pellet_idx, follows || l.radial_only, follows), |s| (s.instance, s.follows, s.follows),
-                    );
                     if l.spatial.as_ref().is_none_or(|s| !s.miss) {
                         settle_pellet(instance, reuse_aim, multishot_copy, projectile, &mut live, proc_draw);
                     }

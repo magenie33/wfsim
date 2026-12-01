@@ -87,7 +87,16 @@ resource declare those additional projectile profiles directly in their weapon
 YAML (for example Latron Prime Incarnon, Grattler / Kuva Grattler Archwing and
 atmosphere forms, and Tenet Detron primary). Each selected projectile resolves
 its own direct and radial damage, crit and status through the shared build and
-fight pipeline.
+fight pipeline. The selected Phantasma or Phantasma Prime charged projectile
+also selects its cluster. The ordinary projectile emits five children with
+contact and explosion bases of 3 and 18. An additional projectile emits two
+children with bases of 6 and 36.
+
+Run `python scripts/audit_client_co.py BATCH OUT` with a PROJ-HITSCAN-01
+client batch. The CSVs distinguish configured classes, classes supported by
+native throw and recall routes, and projectile declarations whose CO class
+still needs a damage-path comparison. The cluster comparison checks the
+count and the two child bases against the selected native resources.
 
 ## Primary, secondary and Kitgun calibration notes
 

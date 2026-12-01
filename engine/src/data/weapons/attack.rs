@@ -597,6 +597,15 @@ pub struct AdditionalProjectileSpec {
     pub crit_multiplier: Option<f64>,
     pub status_chance: Option<f64>,
     pub radial_status_chance: Option<f64>,
+    pub cluster: Option<AdditionalClusterSpec>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AdditionalClusterSpec {
+    pub count: u32,
+    pub damage: BTreeMap<String, f64>,
+    pub radial_damage: BTreeMap<String, f64>,
 }
 
 impl AdditionalProjectileSpec {
@@ -629,6 +638,19 @@ impl AdditionalProjectileSpec {
             }
             if let Some(chance) = self.radial_status_chance {
                 radial.base_status_chance = chance;
+            }
+        }
+        if let Some(spec) = &self.cluster {
+            let cluster = projectile.cluster.as_mut()
+                .expect("additional cluster requires a parent cluster");
+            cluster.count = f64::from(spec.count);
+            for (stage, damage) in [
+                (&mut cluster.contact, &spec.damage),
+                (&mut cluster.blast, &spec.radial_damage),
+            ] {
+                let fraction = stage.co_base_fraction();
+                stage.base_vector = projectile_damage(damage);
+                stage.co_base = stage.base_vector.total() * fraction;
             }
         }
         projectile

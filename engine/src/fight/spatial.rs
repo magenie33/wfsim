@@ -495,6 +495,7 @@ pub(super) fn launch(
                         path.redirects.push(impact);
                         events.push(PendingLanding {
                             instance,
+                            follows,
                             redirected: true,
                             round_multishot: instance_each,
                             ..PendingLanding::new(l.t + hit.seconds, impact)

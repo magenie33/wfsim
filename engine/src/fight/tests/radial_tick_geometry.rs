@@ -273,3 +273,32 @@ fn radial_tick_geometry_reuse_preserves_order_damage_and_live_recipient_state() 
     );
     assert_eq!(warm.3, rows.len() as u32);
 }
+
+#[test]
+fn phantasma_multishot_uses_its_selected_cluster() {
+    for id in ["phantasma_charged", "phantasma_prime_charged"] {
+        let base = crate::model::WeaponBase::from_data(id, false, &[]);
+        let panel = crate::build::loadout::resolve(&base, &[], crate::model::StackPolicy::Emergent);
+        let mut p = FightParams::from_panel(&panel, &crate::arena::Arena::training(2.0), &ArcaneFx::none());
+        p.multishot = 2.0;
+        p.body_parts = mono_body(1.0);
+        p.target_at.y = 0.5;
+        let mut scene = supplied_scene();
+        scene.enemies.truncate(1);
+        let target = std::sync::Arc::new(crate::scene::Scene::new(scene, 1).unwrap());
+        for scene in [None, Some(target)] {
+            p.scene_3d = scene;
+            let rec = crate::fight::record(&p, 0x2301, 0.0, f64::INFINITY, 100_000, 0);
+            let hits: Vec<_> = rec.events().iter().filter_map(|event| match &event.kind {
+                Kind::Damage(row) if row.pellet.is_some() => Some(row.base),
+                _ => None,
+            }).collect();
+            let count = |amount: f64| hits.iter().filter(|v| (**v - amount).abs() < 1e-6).count();
+            let shots = count(73.0) / 2;
+            assert!(shots > 0, "{id}: {hits:?}");
+            for (amount, per_shot) in [(3.0, 5), (18.0, 5), (6.0, 2), (36.0, 2)] {
+                assert_eq!(count(amount), per_shot * shots, "{id}: {hits:?}");
+            }
+        }
+    }
+}

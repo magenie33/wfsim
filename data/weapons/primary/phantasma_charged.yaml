@@ -109,6 +109,12 @@ attack:
     crit_multiplier: 1.5
     status_chance: 0.37
 
+  additional_projectile:
+    cluster:
+      count: 2
+      damage: { impact: 6 }
+      radial_damage: { radiation: 36 }
+
   # THE FIVE CLUSTER BOMBLETS — "which then releases 5 seeking projectiles",
   # module attacks 4 and 5. They land where the bomb landed, which is what a
   # player sees: the bomb goes off on the target and the bomblets come down on
