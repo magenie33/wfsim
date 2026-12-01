@@ -897,8 +897,7 @@ pub(super) fn settle_pellet(
     // ---- WHERE THIS PELLET WENT (MECHANICS §11) --------------
     // Spread samples retain both angle and direction, including vertical scatter.
     // A spatial impact already supplies the hit and its detonation point.
-    // Keep continuous weapons on the existing path, including forked beams.
-    let check_planar_aim = spatial.is_none() || active.continuous;
+    let check_planar_aim = spatial.is_none();
     let range = if check_planar_aim {
         params.range_to_centre()
     } else {

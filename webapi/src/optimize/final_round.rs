@@ -22,11 +22,12 @@ const FIELDS: [(&str, &str); 8] = [
 
 impl FinalScore {
     pub fn simulate(replay: &Value, progress: &mut impl FnMut(u32, u32)) -> Self {
-        let sim = crate::simulate::simulate_json_reporting(replay, progress);
-        if sim["ok"] == false {
-            return Self::Refused(sim["error"].clone());
+        match crate::simulate::simulate_score_json_reporting(replay, progress) {
+            Ok(mut fields) => {
+                Self::Measured(Box::new(FIELDS.map(|(_, from)| fields.remove(from).unwrap_or(Value::Null))))
+            }
+            Err(error) => Self::Refused(error["error"].clone()),
         }
-        Self::Measured(Box::new(FIELDS.map(|(_, from)| sim[from].clone())))
     }
 
     fn apply(self, row: &mut Value, metric: &wfsim_engine::rules::metrics::MetricDef) {
@@ -119,6 +120,34 @@ impl FinalRound {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finalist_receipt_matches_all_simulator_fields_and_progress() {
+        use crate::simulate::simulate_json_reporting;
+
+        let mut replay = json!({
+            "weapon": "braton", "mods": ["serration", "split_chamber"],
+            "enemy": "thrax_centurion", "level": 100, "duration": 4.5,
+            "headshot_pct": 50, "runs": 5, "seed": 0xC0FFEE, "run_series": true,
+        });
+        for refused in [false, true] {
+            if refused {
+                replay["mods"] = json!(["not_a_mod"]);
+            }
+            let mut ticks = Vec::new();
+            let full = simulate_json_reporting(&replay, &mut |done, total| ticks.push((done, total)));
+            assert_eq!(full["ok"], !refused);
+            let mut final_ticks = Vec::new();
+            let actual = FinalScore::simulate(&replay, &mut |done, total| final_ticks.push((done, total)));
+            let expected = if refused {
+                FinalScore::Refused(full["error"].clone())
+            } else {
+                FinalScore::Measured(Box::new(FIELDS.map(|(_, from)| full[from].clone())))
+            };
+            assert_eq!(serde_json::to_string(&actual).unwrap(), serde_json::to_string(&expected).unwrap());
+            assert_eq!(final_ticks, ticks);
+        }
+    }
 
     #[test]
     fn each_metric_ranks_by_the_simulator_field_it_declares() {

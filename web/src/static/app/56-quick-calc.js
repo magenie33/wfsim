@@ -147,7 +147,7 @@ async function scanGains(axis, repaint) {
   gainAxis = axis;
   const { name, scenario } = gainScenario();
   const input = gainInputs(axis, scenario);
-  const body = JSON.parse(input.body);
+  const body = { ...JSON.parse(input.body), metrics_only: true };
   // The note is WHICH FIGHT this was measured in, and nothing else: each
   // chip's tooltip states its own run count, which is the only place the
   // number changes how a reading should be taken.

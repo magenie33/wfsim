@@ -2,10 +2,42 @@
 use std::collections::{vec_deque, VecDeque};
 
 use super::flight::Landing;
+use super::spatial::SpatialArrival;
+
+// Keep ordinary delayed shots inline so they need no additional allocation.
+#[allow(clippy::large_enum_variant)]
+pub(super) enum Arrival {
+    Shot(Landing),
+    Spatial(SpatialArrival),
+}
+
+#[wfsim_gas_macro::metered]
+impl Arrival {
+    pub(super) fn time(&self) -> f64 {
+        match self {
+            Self::Shot(shot) => shot.t,
+            Self::Spatial(arrival) => arrival.t,
+        }
+    }
+
+    pub(super) fn shot(&self) -> &Landing {
+        match self {
+            Self::Shot(shot) => shot,
+            Self::Spatial(arrival) => arrival.shot(),
+        }
+    }
+
+    pub(super) fn radial_only(&self) -> bool {
+        match self {
+            Self::Shot(shot) => shot.radial_only,
+            Self::Spatial(arrival) => arrival.radial_only,
+        }
+    }
+}
 
 /// Insertion order for all readers, with a front-only pick while arrivals are ordered.
 pub(super) struct LandingQueue {
-    events: VecDeque<Landing>,
+    events: VecDeque<Arrival>,
     /// When true, every timestamp is comparable and the deque is nondecreasing.
     ordered: bool,
 }
@@ -23,22 +55,22 @@ impl LandingQueue {
         self.events.len()
     }
 
-    pub(super) fn iter(&self) -> vec_deque::Iter<'_, Landing> {
+    pub(super) fn iter(&self) -> vec_deque::Iter<'_, Arrival> {
         self.events.iter()
     }
 
     pub(super) fn time_at(&self, index: usize) -> f64 {
-        self.events[index].t
+        self.events[index].time()
     }
 
     pub(super) fn push_back(&mut self, event: Landing) {
         if self.ordered {
             self.ordered = match self.events.back() {
-                Some(last) => last.t <= event.t,
+                Some(last) => last.time() <= event.t,
                 None => !event.t.is_nan(),
             };
         }
-        self.events.push_back(event);
+        self.events.push_back(Arrival::Shot(event));
     }
 
     /// Append a batch sorted by `f64::total_cmp` with the given endpoint times.
@@ -46,13 +78,13 @@ impl LandingQueue {
         &mut self,
         first: f64,
         last: f64,
-        events: impl ExactSizeIterator<Item = Landing>,
+        events: impl ExactSizeIterator<Item = Arrival>,
     ) {
         if self.ordered && events.len() != 0 {
             // A total_cmp sort places every NaN at one of the two ends.
             self.ordered = first <= last
                 && match self.events.back() {
-                    Some(tail) => tail.t <= first,
+                    Some(tail) => tail.time() <= first,
                     None => true,
                 };
         }
@@ -63,10 +95,10 @@ impl LandingQueue {
     fn extend_sorted(&mut self, events: Vec<Landing>) {
         let first = events.first().map_or(0.0, |event| event.t);
         let last = events.last().map_or(0.0, |event| event.t);
-        self.extend_sorted_iter(first, last, events.into_iter());
+        self.extend_sorted_iter(first, last, events.into_iter().map(Arrival::Shot));
     }
 
-    pub(super) fn remove(&mut self, index: usize) -> Option<Landing> {
+    pub(super) fn remove(&mut self, index: usize) -> Option<Arrival> {
         let event = self.events.remove(index);
         if self.events.is_empty() {
             self.ordered = true;
@@ -75,7 +107,7 @@ impl LandingQueue {
     }
 
     /// An ordered front either wins its seat or misses an upper bound along with its tail.
-    pub(super) fn candidates(&self) -> std::iter::Take<vec_deque::Iter<'_, Landing>> {
+    pub(super) fn candidates(&self) -> std::iter::Take<vec_deque::Iter<'_, Arrival>> {
         self.events
             .iter()
             .take(if self.ordered { 1 } else { usize::MAX })
@@ -92,7 +124,6 @@ pub(in crate::fight) mod tests {
             t,
             shot: Some(id),
             spread: None,
-            spatial: None,
             radial_only: false,
             pellet_aims: Vec::new(),
             base_form: true,
@@ -160,12 +191,13 @@ pub(in crate::fight) mod tests {
         let mut best_t = f64::INFINITY;
         for (si, q) in seats.iter().enumerate() {
             for (k, l) in q.candidates().enumerate() {
-                if l.t >= end || by.is_some_and(|b| l.t > b) {
+                let t = l.time();
+                if t >= end || by.is_some_and(|b| t > b) {
                     continue;
                 }
-                if best.is_none() || l.t < best_t {
+                if best.is_none() || t < best_t {
                     best = Some((si, k));
-                    best_t = l.t;
+                    best_t = t;
                 }
             }
         }
@@ -177,17 +209,18 @@ pub(in crate::fight) mod tests {
         let mut best_t = f64::INFINITY;
         for (si, q) in seats.iter().enumerate() {
             for (k, l) in q.iter().enumerate() {
-                if l.t >= end {
+                let t = l.time();
+                if t >= end {
                     continue;
                 }
                 if let Some(b) = by {
-                    if l.t > b {
+                    if t > b {
                         continue;
                     }
                 }
-                if best.is_none() || l.t < best_t {
+                if best.is_none() || t < best_t {
                     best = Some((si, k));
-                    best_t = l.t;
+                    best_t = t;
                 }
             }
         }
@@ -200,8 +233,8 @@ pub(in crate::fight) mod tests {
         let (si, k) = choice?;
         let selected_time = seats[si].time_at(k);
         let event = seats[si].remove(k).unwrap();
-        assert_eq!(event.t.to_bits(), selected_time.to_bits());
-        event.shot
+        assert_eq!(event.time().to_bits(), selected_time.to_bits());
+        event.shot().shot
     }
 
     #[test]
@@ -231,7 +264,7 @@ pub(in crate::fight) mod tests {
         assert_eq!(pop(&mut seats, Some(1.0), 7.0), Some(2));
         assert_eq!(seats[0].len(), 4);
         assert_eq!(
-            seats[0].iter().map(|l| l.shot.unwrap()).collect::<Vec<_>>(),
+            seats[0].iter().map(|l| l.shot().shot.unwrap()).collect::<Vec<_>>(),
             [0, 1, 3, 5]
         );
         for id in [5, 0, 3, 4] {

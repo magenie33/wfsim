@@ -728,6 +728,15 @@ impl Shard {
     /// TURN THE CONTRIBUTIONS INTO THE ANSWER. Everything below divides by the
     /// run count, which is why none of it can live in the shard.
     pub fn finish(self, params: &FightParams, _runs: u32) -> (Summary, RunSeries) {
+        self.finish_inner(params, true)
+    }
+
+    /// For consumers of aggregates and paired samples. `median_run` is empty.
+    pub fn finish_without_median(self, params: &FightParams) -> (Summary, RunSeries) {
+        self.finish_inner(params, false)
+    }
+
+    fn finish_inner(self, params: &FightParams, replay_median: bool) -> (Summary, RunSeries) {
         let runs = self.runs;
         let ranking = self.ranking();
         let work = ranking.work;
@@ -869,13 +878,15 @@ impl Shard {
         // against 8 KB — so ranking them here and re-running the winner is
         // exact and costs one extra engagement per simulation. A tie breaks on
         // the state, so the pick cannot depend on the order shards merged in.
-        median_run: {
+        median_run: if replay_median {
             let mut idx = self.index;
             idx.sort_by(|a, b| a.v.total_cmp(&b.v).then(a.state().cmp(&b.state())));
             match idx.get(idx.len() / 2) {
                 Some(k) => run_once(params, &mut Rng::new(k.state())),
                 None => RunResult::default(),
             }
+        } else {
+            RunResult::default()
         },
     };
         (summary, series)
@@ -954,9 +965,21 @@ mod ranking_tests {
         let before = gas::gas_now();
         let _ = measured.ranking();
         assert_eq!(gas::gas_now(), before, "reading the ranking must fight no run");
-        let _ = measured.finish(&p, 2);
+        // An empty index exercises the same summary helpers without selecting a replay.
+        let mut no_replay = measured.clone();
+        no_replay.index.clear();
+        let before = gas::gas_now();
+        let _ = no_replay.finish(&p, 2);
+        let summary_gas = gas::gas_now() - before;
+        let before = gas::gas_now();
+        let (summary, _) = measured.clone().finish_without_median(&p);
+        assert_eq!(gas::gas_now() - before, summary_gas);
+        assert_eq!(summary.median_run.shots, 0);
+        let before = gas::gas_now();
+        let (full, _) = measured.finish(&p, 2);
+        assert_eq!(summary.work, full.work);
         if option_env!("WFSIM_GAS_OFF").is_none() {
-            assert!(gas::gas_now() > before, "the full report must exercise its median replay");
+            assert!(gas::gas_now() - before > summary_gas, "the full report must exercise its median replay");
         }
     }
 }

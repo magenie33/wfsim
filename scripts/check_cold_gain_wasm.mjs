@@ -100,6 +100,41 @@ assert.match((await equal(piece({ ...a, mods: ["not_a_mod"] }))).error, /not_a_m
 await equal(merge(a, [first]));
 console.log("Cold gain worker parity: four complete reports, indexed shards/progress, fresh lane and refusals");
 
+const metricKeys = ["ok", "runs", "score", "score_se", "dps", "dps_se", "kills", "kills_min",
+  "kills_max", "work", "score_runs", "dps_runs"];
+const compact = body => ({ ...body, metrics_only: true });
+const simulate = body => ({ kind: "api", path: "/api/simulate", body });
+async function checkMetrics(message, run = next) {
+  const original = await old(message);
+  const report = JSON.parse(original.payload);
+  assert.equal(report.ok, true, original.payload);
+  const actual = await run({ ...message, body: compact(message.body), prepared: true });
+  const metrics = JSON.parse(actual.payload);
+  assert.deepEqual(metrics, Object.fromEntries(metricKeys.map(key => [key, report[key]])));
+  assert.deepEqual(actual.progress, original.progress);
+  assert.equal(metrics.score_runs.length, metrics.runs);
+  assert.equal(metrics.dps_runs.length, metrics.runs);
+}
+
+await checkMetrics(simulate({ ...a, runs: 1 }));
+await checkMetrics(simulate(b));
+for (const body of [a, c]) {
+  const parts = [];
+  for (const [from, count, run] of [[0, 1, next], [1, 2, fresh], [3, 1, next]]) {
+    const original = await old(piece(body, from, count));
+    const actual = await run({ ...piece(compact(body), from, count), prepared: run === next });
+    assert.deepEqual(actual, original, "indexed shard, gas and progress");
+    const shard = JSON.parse(actual.payload);
+    assert(Number.isSafeInteger(shard.gas));
+    parts.push(shard);
+  }
+  await checkMetrics(merge(body, parts)); // the last piece is retained on this lane
+  await checkMetrics(merge(body, parts), fresh);
+}
+assert.deepEqual(await next(simulate(compact(refusal))), await old(simulate(refusal)));
+assert.deepEqual(await next(simulate(compact(d))), await old(simulate(d)), "explicit replay requests a full report");
+console.log("Gain metrics parity: whole and merged scores, paired samples, shard gas, progress and refusals");
+
 if (process.env.WFSIM_COLD_GAIN_PREP === "1") {
   const slots = ["serration", "split_chamber", "point_strike", "vital_sense",
     "hellfire", "cryo_rounds", "stormbringer"];

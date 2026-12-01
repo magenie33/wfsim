@@ -2,9 +2,9 @@
 //! `/api/simulate` — whole, in shards, and merged — and the request a board
 //! row makes.
 
-use serde_json::{json, Value};
+use serde_json::{json, Map, Value};
 use std::sync::{Arc, RwLock};
-use wfsim_engine::fight::FightParams;
+use wfsim_engine::fight::{FightParams, RunSeries, Shard, Summary};
 use wfsim_engine::build::loadout::{resolve_for, ResolvedPanel};
 use wfsim_engine::model::{ModDef, WeaponBase};
 use wfsim_engine::rules::capacity::PlannedMod;
@@ -661,7 +661,7 @@ pub struct PreparedSimulationReport {
 
 impl PreparedSimulationReport {
     pub fn new(request: Value) -> Result<Self, Value> {
-        let ready = ready(&request, true)?;
+        let ready = ready(&request, !metrics_only(&request))?;
         Ok(Self { request, ready })
     }
 
@@ -671,7 +671,7 @@ impl PreparedSimulationReport {
 
     pub fn merged_json(self, shards: &[Value]) -> Value {
         match merge_shards(shards) {
-            Ok(merged) => simulate_report(&self.request, self.ready, Work::Merged(Box::new(merged)), &mut |_, _| {}),
+            Ok(merged) => simulate_ready(&self.request, self.ready, Work::Merged(Box::new(merged)), &mut |_, _| {}),
             Err(e) => e,
         }
     }
@@ -693,8 +693,8 @@ pub(crate) fn ready(v: &Value, report: bool) -> Result<Ready, Value> {
 }
 
 fn simulate_from(v: &Value, work: Work, on_run: &mut impl FnMut(u32, u32)) -> Value {
-    match ready(v, true) {
-        Ok(r) => simulate_report(v, r, work, on_run),
+    match ready(v, !metrics_only(v)) {
+        Ok(r) => simulate_ready(v, r, work, on_run),
         Err(e) => e,
     }
 }
@@ -707,10 +707,74 @@ fn shard_json(v: &Value, r: &Ready, from: u32, count: u32, on_run: &mut impl FnM
     serde_json::to_value(&s).unwrap_or_else(|e| err_json(format!("shard: {e}")))
 }
 
-fn simulate_report(v: &Value, ready: Ready, work: Work, on_run: &mut impl FnMut(u32, u32)) -> Value {
+fn metrics_only(v: &Value) -> bool {
+    get_bool(v, "metrics_only", false) && !get_bool(v, "replay", false)
+}
+
+fn measure(r: &Ready, work: Work, keep_series: bool, on_run: &mut impl FnMut(u32, u32)) -> Shard {
+    match work {
+        Work::Merged(shard) => *shard,
+        Work::All => {
+            let Fight { runs, seed, .. } = &r.fight;
+            wfsim_engine::fight::shard(
+                &r.params, 0, *runs, *seed, keep_series, &mut |done| on_run(done, *runs),
+            )
+        }
+    }
+}
+
+fn metric_fields(s: &Summary, requested_runs: u32, series: Option<RunSeries>) -> Map<String, Value> {
+    // For a partial merge the SE still uses the request's count, as the full
+    // report does. The shard's actual count is already reflected in its moments.
+    let sqrt_n = f64::from(requested_runs.max(1)).sqrt();
+    let mut fields: Map<String, Value> = [
+        ("score", json!(s.mean_kill_progress)),
+        ("score_se", json!(s.std_kill_progress / sqrt_n)),
+        ("kills", json!(s.mean_kills)),
+        ("kills_min", json!(s.min_kills)),
+        ("kills_max", json!(s.max_kills)),
+        ("dps", json!(effective_dps(s.mean_effective_damage, s.duration_seconds))),
+        ("dps_se", json!(s.std_effective_damage / sqrt_n / s.duration_seconds.max(1e-9))),
+        ("work", json!(s.work)),
+    ].into_iter().map(|(k, v)| (k.to_owned(), v)).collect();
+    if let Some(series) = series {
+        fields.insert("score_runs".into(), json!(series.kill_progress));
+        let dps_runs: Vec<f64> = series.effective.iter().map(|e| effective_dps(*e, s.duration_seconds)).collect();
+        fields.insert("dps_runs".into(), json!(dps_runs));
+    }
+    fields
+}
+
+pub(crate) fn simulate_score_json_reporting(
+    v: &Value,
+    on_run: &mut impl FnMut(u32, u32),
+) -> Result<Map<String, Value>, Value> {
+    let r = ready(v, false)?;
+    let shard = measure(&r, Work::All, false, on_run);
+    let (s, _) = shard.finish_without_median(&r.params);
+    Ok(metric_fields(&s, r.fight.runs, None))
+}
+
+fn simulate_ready(v: &Value, r: Ready, work: Work, on_run: &mut impl FnMut(u32, u32)) -> Value {
+    // The gain scan pairs these samples in run order. Both reports use the
+    // same shard and floating-point merge.
+    let shard = measure(&r, work, get_bool(v, "run_series", false), on_run);
+    let requested_runs = r.fight.runs;
+    if metrics_only(v) {
+        let (s, series) = shard.finish_without_median(&r.params);
+        let mut fields = metric_fields(&s, requested_runs, Some(series));
+        fields.insert("ok".into(), json!(true));
+        fields.insert("runs".into(), json!(s.runs));
+        return Value::Object(fields);
+    }
+    let (s, series) = shard.finish(&r.params, requested_runs);
+    simulate_report(v, r, s, series)
+}
+
+fn simulate_report(v: &Value, ready: Ready, s: Summary, series: RunSeries) -> Value {
     let Ready { fight, panel: report_panel, params, seat_weapons, forma } = ready;
     let Fight {
-        arena, enemy_name, level, steel_path, eximus, runs, seed, tenno, ..
+        arena, enemy_name, level, steel_path, eximus, runs, tenno, ..
     } = fight;
     // Report the resolved fight's pools, including the squad's Shield auras.
     let (og, sh, hp, ar) = (
@@ -722,33 +786,6 @@ fn simulate_report(v: &Value, ready: Ready, work: Work, on_run: &mut impl FnMut(
     // …AND THE MISSION'S EMPOWERMENT beside Steel Path, the one a reader saw.
     let empowered = arena.target.empowered.map(|(e, squad)| json!({ "id": e.id(), "squad_size": squad }));
     let report_panel = &report_panel;
-
-    // ---- run ----
-    // THE PER-RUN SERIES, only when the caller says it will pair with it. Every
-    // run of one build is drawn from the same luck as the same-numbered run of
-    // another, so a comparison between two builds is PAIRED — and a paired
-    // comparison cannot be assembled from two `mean ± σ/√n` summaries, which
-    // describe each build alone. The quick calc is the caller; nobody else pays
-    // the length.
-    let want_series = get_bool(v, "run_series", false);
-    let (s, series) = match work {
-        // ALREADY RUN, by a fleet of workers — this call only finishes it.
-        Work::Merged(m) => {
-            let n = m.runs;
-            m.finish(&params, n)
-        }
-        Work::All => {
-            let mut tick = |done: u32| on_run(done, runs);
-            if want_series {
-                wfsim_engine::fight::monte_carlo_series_reporting(&params, runs, seed, &mut tick)
-            } else {
-                (
-                    wfsim_engine::fight::monte_carlo_reporting(&params, runs, seed, &mut tick),
-                    Default::default(),
-                )
-            }
-        }
-    };
 
     let damage: Vec<Value> = report_panel
         .damage
@@ -1098,7 +1135,7 @@ fn simulate_report(v: &Value, ready: Ready, work: Work, on_run: &mut impl FnMut(
     let needed = s.mean_effective_damage - s.mean_overkill - s.mean_spilled;
     let overkill_rate = if needed > 0.0 { s.mean_overkill / needed } else { 0.0 };
 
-    json!({
+    let mut report = json!({
         "ok": true,
         // **THE LIST THIS FIGHT RAN**, as SimC writes one, off the params the
         // loop was handed — not composed again here. The page prints what comes
@@ -1130,8 +1167,6 @@ fn simulate_report(v: &Value, ready: Ready, work: Work, on_run: &mut impl FnMut(
             "kills": m.kills,
             "dps": m.effective_damage() / s.duration_seconds.max(1e-9),
         },
-        "score": s.mean_kill_progress,
-        "kills": s.mean_kills,
         // WHAT THE FIGHT SPENT ON NOTHING, per run. `overkill` is damage that took a bar past zero —
         // a unit dies once however far past it goes — and `spilled` is what a
         // broken overguard or shield threw away rather than passing down. The
@@ -1155,29 +1190,6 @@ fn simulate_report(v: &Value, ready: Ready, work: Work, on_run: &mut impl FnMut(
         // rather than as "there was nothing to strip".
         "armor_left": (ar > 0.0).then_some(s.mean_armor_left),
         "kills_std": s.std_kills,
-        // HOW FAR THE MEAN CAN BE FROM THE TRUTH. The σ is reported because the caller cannot estimate it. Running the
-        // reference a SECOND time at another seed and calling the gap its
-        // resolution is one sample of a spread, and on identical inputs that
-        // answer ranges 0.7%–11.2% — the same scan would suppress every chip or
-        // none of them at random. The server has all N runs; it says the spread
-        // it already computed.
-        "score_se": s.std_kill_progress / f64::from(runs.max(1)).sqrt(),
-        // …and the runs behind them, for a caller that will PAIR against
-        // another build. Absent unless asked for: see `run_series` above.
-        "score_runs": series.kill_progress,
-        "dps_runs": series
-            .effective
-            .iter()
-            .map(|e| e / s.duration_seconds.max(1e-9))
-            .collect::<Vec<f64>>(),
-        "dps_se": s.std_effective_damage
-            / f64::from(runs.max(1)).sqrt()
-            / s.duration_seconds.max(1e-9),
-        "kills_min": s.min_kills,
-        "kills_max": s.max_kills,
-        // WHAT THE RUNS COST (`Shard::work`), for a search run as volunteer work.
-        "work": s.work,
-        "dps": effective_dps(s.mean_effective_damage, s.duration_seconds),
         "shots": s.mean_shots,
         "pellets": s.mean_pellets,
         "crit_rate": s.mean_crit_rate,
@@ -1323,7 +1335,9 @@ fn simulate_report(v: &Value, ready: Ready, work: Work, on_run: &mut impl FnMut(
             "health": hp,
             "armor": ar,
         },
-    })
+    });
+    report.as_object_mut().expect("simulation report").extend(metric_fields(&s, runs, Some(series)));
+    report
 }
 
 #[cfg(test)]
@@ -1332,6 +1346,92 @@ mod asset_tests {
     use crate::panel::panel_json;
     use crate::registry::{assets, weapons};
     use crate::rivens::riven_class;
+
+    fn metrics_match_full_report(metrics: &Value, report: &Value, sample_count: usize) {
+        for key in ["score", "score_se", "kills", "dps", "dps_se"] {
+            assert_eq!(metrics[key].as_f64().unwrap().to_bits(), report[key].as_f64().unwrap().to_bits(), "{key}");
+        }
+        for key in ["score_runs", "dps_runs"] {
+            let bits = |v: &Value| -> Vec<u64> {
+                v[key].as_array().unwrap().iter().map(|n| n.as_f64().unwrap().to_bits()).collect()
+            };
+            assert_eq!(bits(metrics).len(), sample_count, "{key}");
+            assert_eq!(bits(metrics), bits(report), "{key}");
+        }
+        for key in ["ok", "kills_min", "kills_max", "runs", "work"] {
+            assert_eq!(metrics[key], report[key], "{key}");
+        }
+        assert_eq!(metrics.as_object().unwrap().len(), 12);
+        assert!(report["run"].is_array());
+    }
+
+    #[test]
+    fn gain_metrics_keep_every_sample_and_the_gas_of_the_indexed_runs() {
+        let base = json!({
+            "weapon": "braton", "mods": ["serration"], "enemy": "thrax_centurion",
+            "level": 100, "duration": 4.5, "seed": 0x5EED, "runs": 5,
+            "headshot_pct": 50, "run_series": true,
+        });
+        let mut candidate = base.clone();
+        candidate["mods"] = json!(["serration", "split_chamber"]);
+        let mut single = base.clone();
+        single["runs"] = json!(1);
+
+        for request in [&base, &candidate, &single] {
+            let runs = request["runs"].as_u64().unwrap() as u32;
+            let mut compact = request.clone();
+            compact["metrics_only"] = json!(true);
+            let expected_run_gas = simulate_shard_json(request, 0, runs, &mut |_, _| {})["gas"].as_u64().unwrap();
+
+            let mut full_ticks = Vec::new();
+            let full = simulate_json_reporting(request, &mut |done, total| full_ticks.push((done, total)));
+            let input = ready(&compact, false).unwrap();
+            let mut compact_ticks = Vec::new();
+            let metrics = simulate_ready(&compact, input, Work::All, &mut |done, total| compact_ticks.push((done, total)));
+            assert_eq!(metrics["work"].as_u64(), Some(wfsim_engine::fight::gas::work_of(expected_run_gas, runs)));
+            assert_eq!(compact_ticks, (1..=runs).map(|i| (i, runs)).collect::<Vec<_>>());
+            assert_eq!(compact_ticks, full_ticks);
+            metrics_match_full_report(&metrics, &full, runs as usize);
+        }
+    }
+
+    #[test]
+    fn gain_metrics_keep_prepared_and_fresh_merge_order_and_refusals() {
+        let body = json!({
+            "weapon": "braton", "mods": ["serration", "split_chamber"], "enemy": "thrax_centurion",
+            "level": 100, "duration": 4.5, "seed": 0x5EED, "runs": 6,
+            "headshot_pct": 50, "run_series": true,
+        });
+        let mut compact = body.clone();
+        compact["metrics_only"] = json!(true);
+        let prepared = PreparedSimulationReport::new(compact.clone()).unwrap();
+        // Uneven pieces, delivered out of order. Use the same piece sequence
+        // in both reports so a floating-point regrouping cannot pass as parity.
+        let pieces: Vec<_> = [(3, 2), (0, 1), (1, 2)].into_iter().map(|(from, count)| {
+            let expected = simulate_shard_json(&body, from, count, &mut |_, _| {});
+            assert!(expected["gas"].is_u64());
+            let measured = prepared.shard_json(from, count, &mut |_, _| {});
+            assert_eq!(measured.to_string(), expected.to_string());
+            measured
+        }).collect();
+        let combined = merge_shards(&pieces).unwrap();
+        let gas = pieces.iter().map(|p| p["gas"].as_u64().unwrap()).sum::<u64>();
+        assert_eq!(combined.gas, gas);
+        let full = simulate_merged_json(&body, &pieces);
+        let metrics = prepared.merged_json(&pieces);
+        assert_eq!(metrics["work"].as_u64(), Some(combined.work()));
+        metrics_match_full_report(&metrics, &full, 5);
+        assert_eq!(simulate_merged_json(&compact, &pieces).to_string(), metrics.to_string());
+
+        let mut bad = body.clone();
+        bad["mods"] = json!(["not_a_mod"]);
+        let refusal = simulate_json(&bad);
+        assert_eq!(refusal["ok"], false);
+        bad["metrics_only"] = json!(true);
+        assert_eq!(simulate_json(&bad), refusal);
+        assert_eq!(PreparedSimulationReport::new(bad.clone()).err(), Some(refusal));
+        assert_eq!(simulate_merged_json(&bad, &[json!(null)]), simulate_merged_json(&body, &[json!(null)]));
+    }
 
     #[test]
     fn magnetic_break_has_its_own_electric_source_in_report_and_replay() {
