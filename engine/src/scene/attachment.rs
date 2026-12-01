@@ -35,6 +35,13 @@ pub struct FireOrigin {
 }
 
 #[wfsim_gas_macro::metered]
+impl FireOrigin {
+    pub(crate) fn identity(self) -> ([u64; 3], usize, Option<usize>, usize) {
+        (self.position.0.map(f64::to_bits), self.attachment, self.profile, self.cursor)
+    }
+}
+
+#[wfsim_gas_macro::metered]
 impl PreparedAttachment {
     pub(super) fn new(world: Affine, pose: &WeaponAttachment) -> Result<Self, String> {
         uniform_scale(world)?;

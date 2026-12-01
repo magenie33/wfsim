@@ -6,6 +6,7 @@ use crate::model::BeamGeometry;
 use crate::rules::geometry::Vec3;
 use crate::scene::{BeamContact, BeamContactKind, Flight, Impact, Scene};
 
+mod chain_order;
 mod radius;
 pub(in crate::fight) use radius::RadiusCache;
 
@@ -326,13 +327,20 @@ fn links(
     let reach_sq = beam.chain_range_m * beam.chain_range_m;
     let node_radius = beam.chain_nodes_have_radius && beam.damage_radius_m > 0.;
     let mut fanout = (beam.chain_fanout && beam.chain_hops > 1).then(|| {
-        fanout_targets(scene, seed.body, reach_sq, eligible, taken, beam.chain_hops as usize, node_radius)
-            .into_iter()
+        let hops = beam.chain_hops as usize;
+        let targets = match radius_cache.chain_row(scene, seed.body, eligible.len(), reach_sq) {
+            Some(row) => chain_order::fanout_targets(row, reach_sq, eligible, taken, hops, node_radius),
+            None => fanout_targets(scene, seed.body, reach_sq, eligible, taken, hops, node_radius),
+        };
+        targets.into_iter()
     });
     for _ in 0..beam.chain_hops {
         let next = match &mut fanout {
             Some(targets) => targets.find(|&(_, body)| !taken[body]).map(|(_, body)| body),
-            None => next_link(scene, current, reach_sq, eligible, taken, seen, beam.chain_fanout),
+            None => match radius_cache.chain_row(scene, current, eligible.len(), reach_sq) {
+                Some(row) => chain_order::next_link(row, reach_sq, eligible, taken, seen, beam.chain_fanout),
+                None => next_link(scene, current, reach_sq, eligible, taken, seen, beam.chain_fanout),
+            },
         };
         let Some(body) = next else { break };
         taken[body] = true;

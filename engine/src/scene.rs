@@ -4,6 +4,7 @@ use crate::model::{GuidedUpdate, Homing, Placement, Scene3d};
 use crate::rules::geometry::{eye::{EyeAim, eye_aim}, glaive, guided::Guided, rotation, Affine, Proxy, Shape, Vec3};
 
 mod attachment;
+mod beam_radius;
 mod projectiles;
 mod radial_bounds;
 pub(crate) use attachment::FireState;

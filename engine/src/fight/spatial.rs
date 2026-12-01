@@ -4,6 +4,8 @@ use super::*;
 use std::{cell::Cell, rc::Rc};
 
 pub(super) mod beam;
+mod fork_contacts;
+pub(super) use fork_contacts::ForkContacts;
 
 #[wfsim_gas_macro::metered]
 fn active_trace_width_m(active: &FightParams, beam_ramp: f64) -> f64 {
@@ -187,10 +189,10 @@ fn enqueue_landings(
 }
 
 #[wfsim_gas_macro::metered]
-pub(super) fn launch(
+pub(super) fn launch<'p>(
     l: &Landing,
-    active: &FightParams,
-    me: &mut Combatant,
+    active: &'p FightParams,
+    me: &mut Combatant<'p>,
     bodies: &[Body],
     rec: &mut crate::record::Record,
 ) {
@@ -202,7 +204,7 @@ pub(super) fn launch(
     let Some(scene) = me.params.scene_3d.as_ref().cloned() else {
         return;
     };
-    if active.beam.is_some_and(|beam| beam.damage_radius_m > 0.) {
+    if active.beam.is_some_and(|beam| beam.damage_radius_m > 0. || beam.chain_hops > 0) {
         me.beam_radius_cache.bind_scene(&scene);
     }
     let parts = if me.incarnon.in_base_form && !me.params.gauge_charging_body_parts.is_empty() {
@@ -595,11 +597,11 @@ pub(super) fn launch(
 
 #[allow(clippy::too_many_arguments)]
 #[wfsim_gas_macro::metered]
-fn launch_forked_beam(
+fn launch_forked_beam<'p>(
     l: &Landing,
-    active: &FightParams,
-    me: &mut Combatant,
-    scene: &crate::scene::Scene,
+    active: &'p FightParams,
+    me: &mut Combatant<'p>,
+    scene: &std::sync::Arc<crate::scene::Scene>,
     eligible: &[bool],
     head_attractors: &[bool],
     origins: &Option<Vec<Option<crate::scene::FireOrigin>>>,
@@ -647,6 +649,25 @@ fn launch_forked_beam(
             live_accuracy,
         )
     });
+    let trace_width = active_trace_width_m(active, l.beam_ramp);
+    let key = fork_contacts::Key::for_tick(
+        mode_cone_deg, active, me.tendril.count, rec.is_on(),
+        eligible, head_attractors, fire_origin,
+        head, ray_count, trace_width, pierce,
+    );
+    if let Some(key) = key {
+        if let Some(direct) = ForkContacts::get(&me.fork_contacts, active, scene, key) {
+            for (contact, &(impact, tags)) in direct.iter().enumerate() {
+                events.push(PendingLanding {
+                    contact,
+                    beam_merge: Some(f64::from(tags) * per_ray_merge),
+                    ..PendingLanding::new(l.t + impact.seconds, impact)
+                });
+            }
+            me.beam_spread_state.finish_tick(accuracy.beam_mode.unwrap(), dt);
+            return;
+        }
+    }
     let mut paths = Vec::with_capacity(ray_count as usize);
     for ray in 0..ray_count {
         let (dev, phi) = if let (Some(mode), Some(cone_deg)) = (accuracy.beam_mode, mode_cone_deg) {
@@ -669,7 +690,6 @@ fn launch_forked_beam(
                 ray_count,
             )
         };
-        let trace_width = active_trace_width_m(active, l.beam_ramp);
         let mut path = scene.trace_for_form(
             Some(active.form.id()),
             head, dev, phi, active.projectile_speed_mps, active.homing, pierce,
@@ -691,6 +711,9 @@ fn launch_forked_beam(
         me.beam_spread_state.finish_tick(mode, dt);
     }
     let forked = beam::forked_seeds(scene, &mut paths, active, eligible, me.tendril.count, &mut me.beam_radius_cache);
+    if let Some(key) = key {
+        ForkContacts::store(&mut me.fork_contacts, active, scene, key, &forked.direct);
+    }
     let hit_any = !forked.direct.is_empty() || !forked.indirect.is_empty();
     for (contact, entry) in forked.direct.into_iter().enumerate() {
         events.push(PendingLanding {

@@ -44,25 +44,28 @@ fn grouped_choices_and_rng_state_match_the_one_hit_sampler() {
         let mut group = SceneProcDraw::new(&vector);
         let mut rng = Rng::new(7);
         let mut reference_rng = rng;
+        let forced = [DamageType::True, DamageType::Gas];
         for i in 0..4_096 {
             let handlers = mask_sequence[i % mask_sequence.len()];
             let chances = [f32::NAN, -1.0, -0.0, 0.01, 0.5, 1.0, 1.4, 4.25];
             let chance = chances[(i / mask_sequence.len()) % chances.len()];
-            let mut expected = Vec::new();
-            let mut actual = Vec::new();
+            let mut expected = forced.to_vec();
             ordinary::sample(
                 chance,
                 0,
                 || scene_weights(&vector, handlers),
                 || reference_rng.unit(),
-                |choice| expected.push(choice),
+                |choice| {
+                    if let Some(id) = choice {
+                        expected.push(match id {
+                            30 => DamageType::Void,
+                            31 => DamageType::Tau,
+                            other => super::super::ORDINARY_DAMAGE_TYPES[other],
+                        });
+                    }
+                },
             );
-            group.sample(
-                chance,
-                handlers,
-                || rng.unit(),
-                |choice| actual.push(choice),
-            );
+            let actual = group.hit_procs(&forced, f64::from(chance), handlers, &mut rng);
             assert_eq!(actual, expected, "iteration {i}");
             assert_eq!(rng.state(), reference_rng.state(), "iteration {i}");
         }
@@ -122,8 +125,14 @@ fn chance_failure_leaves_the_cdf_lazy_and_boundaries_stay_inclusive() {
         .with(DamageType::Heat, 1.0);
     let handlers = SceneProcHandlers::all();
     let mut group = SceneProcDraw::new(&vector);
-    group.sample(0.0, handlers, || panic!("no roll"), |_| panic!("no choice"));
-    group.sample(0.25, handlers, || 0.5, |_| panic!("failed chance"));
+    let mut rng = Rng::new(7);
+    let mut reference_rng = rng;
+    assert!(group.hit_procs(&[], 0.0, handlers, &mut rng).is_empty());
+    assert_eq!(rng.state(), reference_rng.state());
+    let failed_chance = f64::from(reference_rng.unit()) * 0.5;
+    assert!(failed_chance > 0.0);
+    assert!(group.hit_procs(&[], failed_chance, handlers, &mut rng).is_empty());
+    assert_eq!(rng.state(), reference_rng.state());
     assert!(group.key.is_none());
 
     let mut draws = [0.5, 0.5, 0.0, f32::from_bits(0.5_f32.to_bits() + 1)].into_iter();

@@ -46,14 +46,14 @@ impl<'a> SceneProcDraw<'a> {
     ) -> HitProcs {
         let mut procs = HitProcs::from_slice(forced);
         let chance = status_chance as f32;
-        if chance <= 0.0 {
+        if !(chance > 0.0 && rng.unit() <= chance) {
             return procs;
         }
+        // Every accepted draw on this hit uses the same handler selection.
+        self.ensure_cdf(handlers);
         if cannot_saturate(forced, chance) {
             let mut remaining = chance;
-            while remaining > 0.0 {
-                if rng.unit() > remaining { break; }
-                self.ensure_cdf(handlers);
+            loop {
                 let threshold = rng.unit() * self.total;
                 for &(dtype, cumulative) in &self.entries[..self.len] {
                     if cumulative >= threshold {
@@ -62,9 +62,12 @@ impl<'a> SceneProcDraw<'a> {
                     }
                 }
                 remaining -= 1.0_f32;
+                if remaining <= 0.0 || rng.unit() > remaining {
+                    break;
+                }
             }
         } else {
-            self.sample_saturated_into(&mut procs, forced, chance, handlers, rng);
+            self.sample_saturated_into(&mut procs, forced, chance, rng);
         }
         procs
     }
@@ -93,11 +96,10 @@ impl<'a> SceneProcDraw<'a> {
 
     #[cold]
     fn sample_saturated_into(
-        &mut self,
+        &self,
         procs: &mut HitProcs,
         forced: &[DamageType],
         chance: f32,
-        handlers: SceneProcHandlers,
         rng: &mut Rng,
     ) {
         let mut counts = [0u8; DamageType::ALL.len()];
@@ -106,9 +108,7 @@ impl<'a> SceneProcDraw<'a> {
             *slot = slot.saturating_add(1);
         }
         let mut remaining = chance;
-        while remaining > 0.0 {
-            if rng.unit() > remaining { break; }
-            self.ensure_cdf(handlers);
+        loop {
             let threshold = rng.unit() * self.total;
             for &(dtype, cumulative) in &self.entries[..self.len] {
                 if cumulative >= threshold {
@@ -121,6 +121,9 @@ impl<'a> SceneProcDraw<'a> {
                 }
             }
             remaining -= 1.0_f32;
+            if remaining <= 0.0 || rng.unit() > remaining {
+                break;
+            }
         }
     }
 
