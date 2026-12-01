@@ -192,3 +192,37 @@ fn one_primary_callback_can_select_multiple_compound_types_and_coalesce_shared_c
     }
     assert_eq!(seen.into_iter().collect::<Vec<_>>(), [1, 2]);
 }
+
+#[test]
+fn phantasma_primary_contacts_match_the_client_co_reference() {
+    let point_blank = crate::data::mods::at_rank("point_blank@0").unwrap();
+    for weapon in ["phantasma", "phantasma_prime"] {
+        let base = crate::model::WeaponBase::from_data(weapon, false, &[]);
+        for (mods, expected) in [(vec![], [15.0, 27.0]), (vec![&point_blank], [17.25, 29.25])] {
+            let panel = crate::build::loadout::resolve(&base, &mods, crate::model::StackPolicy::Emergent);
+            let arena = crate::arena::Arena { body_parts: mono_body(1.0), ..crate::arena::Arena::training(0.12) };
+            let mut p = FightParams::from_panel(&panel, &arena, &ArcaneFx::none());
+            // One ray at full ramp. The first contact primes one distinct type for the next.
+            p.beam_ramp_floor = 1.0;
+            p.base_multishot = 1.0;
+            p.multishot = 1.0;
+            p.co_per_type = 0.7999992370605469;
+            p.status_chance = 0.0;
+            p.base_status_chance = 0.0;
+            p.forced_procs = vec![DamageType::Slash];
+            p.base_crit_chance = 0.0;
+            if let Some(inputs) = p.critical_inputs.as_mut() {
+                inputs.set_supplied_chance(0.0, p.unmodded_crit_chance);
+            }
+            let log = record(&p, 7, 0.0, p.duration_seconds, 1000, 0);
+            let packets: Vec<_> = log.events().iter().filter_map(|event| match &event.kind {
+                crate::record::Kind::Damage(d) if d.origin == crate::record::Origin::Own => Some(d.raw),
+                _ => None,
+            }).collect();
+            assert_eq!(packets.len(), 2, "{weapon}: {packets:?}");
+            for (got, want) in packets.iter().zip(expected) {
+                assert!((got - want).abs() < 0.0001, "{weapon}: {packets:?} vs {expected:?}");
+            }
+        }
+    }
+}

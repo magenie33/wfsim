@@ -137,16 +137,20 @@ def compare_roster(glaives, guns):
     return rows, cluster_rows
 
 
-def direct_route_controls(batch):
+def verified_data_archive(batch):
     manifest = (batch / 'manifest.json').read_bytes()
     ready = json.loads((batch / 'READY.json').read_bytes())
     if hashlib.sha256(manifest).hexdigest() != ready['manifest_sha256']:
-        raise ValueError('direct route manifest digest mismatch')
+        raise ValueError(f'{batch}: manifest digest mismatch')
     payload = (batch / 'data.zip').read_bytes()
     expected = next(f['sha256'] for f in json.loads(manifest)['files'] if f['path'] == 'data.zip')
     if hashlib.sha256(payload).hexdigest() != expected:
-        raise ValueError('direct route data digest mismatch')
-    with ZipFile(io.BytesIO(payload)) as archive:
+        raise ValueError(f'{batch}: data digest mismatch')
+    return ZipFile(io.BytesIO(payload))
+
+
+def direct_route_controls(batch):
+    with verified_data_archive(batch) as archive:
         matrix = json.loads(archive.read('co-applicability.json'))
         controls = {name: json.loads(archive.read(name))['controls'] for name in
                     ('beam-getter-cross.json', 'projectile-getter-cross.json')}
@@ -178,11 +182,49 @@ def direct_route_controls(batch):
     return rows
 
 
+def player_stage_controls(batch):
+    with verified_data_archive(batch) as archive:
+        crosswalk = json.loads(archive.read('co-player-stage-gaps-crosswalk.json'))
+        summary = json.loads(archive.read('co-player-stage-gaps-summary.json'))
+    rows = []
+    cases = 0
+    bindings = set()
+    for binding in crosswalk['bindings']:
+        key = (binding['owner'], binding['behavior_field'], binding['slot'])
+        if key in bindings:
+            raise ValueError(f'duplicate player binding: {key}')
+        bindings.add(key)
+        for stage in binding['stages'] or [{}]:
+            entry = dict(owner=key[0], behavior_field=key[1], slot=key[2],
+                         candidate_forms='|'.join(binding['candidate_wfsim_forms']),
+                         stage=stage.get('stage'), selector=stage.get('selector'),
+                         co_class=stage.get('co_class', binding['classification']),
+                         reason=stage.get('missing_dependency') or binding.get('exclusion_reason'))
+            quads = [(name, quad) for name, quad in stage.items() if name.startswith('quad')]
+            for name, quad in quads or [('', [])]:
+                outputs = {}
+                for c in quad:
+                    expected = c['pre_co'] + c['reference'] * 0.7999992370605469 * c['target_primed']
+                    if not math.isclose(c['post_co'], expected, rel_tol=2e-6, abs_tol=1e-4):
+                        raise ValueError(f'player stage CO mismatch: {entry}')
+                    outputs[c['ordinary_mod'], c['target_primed']] = c['post_co']
+                if name and (len(quad) != 4 or len(outputs) != 4):
+                    raise ValueError(f'incomplete player stage controls: {entry}')
+                cases += len(quad)
+                rows.append(dict(**entry, source_condition=name, bare=outputs.get((False, False)),
+                                 primed=outputs.get((False, True)), modded=outputs.get((True, False)),
+                                 modded_primed=outputs.get((True, True))))
+    if cases != summary['total_native_numeric_cases'] or len(bindings) != summary['total_bindings_audited']:
+        raise ValueError('player stage coverage differs from its summary')
+    return rows
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('batch', type=Path)
     cli.add_argument('out', type=Path)
     cli.add_argument('--direct-batch', type=Path, help='verified direct reference roster batch')
+    cli.add_argument('--stage-batch', type=Path, help='verified player-stage crosswalk batch')
     args = cli.parse_args()
     manifest = json.loads((args.batch / 'manifest.json').read_text(encoding='utf-8'))
     payload = (args.batch / 'evidence.zip').read_bytes()
@@ -210,6 +252,8 @@ def main():
         columns = dict.fromkeys(k for row in direct for k in row)
         write_table(args.out / 'co-direct-native.csv', [columns | row for row in direct])
         print('direct route controls:', dict(Counter(row['route_class'] for row in direct)))
+    if args.stage_batch:
+        write_table(args.out / 'co-player-stages.csv', player_stage_controls(args.stage_batch))
     if clusters:
         write_table(args.out / 'co-cluster-inputs.csv', clusters)
     print(manifest['client_build'], expected)

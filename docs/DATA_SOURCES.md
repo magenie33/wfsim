@@ -120,6 +120,16 @@ unguided noise, guided transition, contact/expiry, Compression source
 matching and charge release/cancellation. Numerical regression fixtures
 cover the native directions and collision times at 30, 60 and 120 Hz.
 
+The CO and 3D receiver controls in batch
+`20261201T113914Z-integrated-model-closure` join 492 catalog bindings to their
+stages. Pass its directory as `--stage-batch DIR` to the audit script to
+produce `co-player-stages.csv` with the four damage outputs per source condition.
+Use the stage-level classification and source-owner condition from
+`co-player-stage-gaps-crosswalk.json`. The Tatsu cluster projectile has an
+unresolved reference. The Phantasma acceptance ledger reports pre-mitigation
+packet values. The Furis and MK1 Furis slot-one trace radii are 0.24 m and
+0 m. Target proxy radius contributes separately to lateral hit width.
+
 ## Primary, secondary and Kitgun calibration notes
 
 - **3D spread profiles**: `data/geometry/accuracy-runtime.yaml` stores per-form

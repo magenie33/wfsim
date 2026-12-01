@@ -32,17 +32,10 @@ ammo_pickup: 15              # "Low Ammo Pickup" is a stated disadvantage
 magazine: 11
 reload_seconds: 0.5          # "tied for the fastest reload of all primary shotguns"
 
-# Condition Overload: the wiki's CO catalog HAS a Phantasma Prime row, and it
-# is not about this attack — it reads "Alt-fire Child Bomb | Projectile | 3 |
-# 3 | 100% | Multiplying", i.e. the cluster bomblets of the CHARGED form. The
-# beam has no row, so it takes the ordinary Additive class at the full base.
-# (The charged entry carries that row's consequence; see
-# phantasma_prime_charged.yaml.)
+# Ordinary damage and CO both use the 15-damage single-ray base.
 co_behavior: additive_with_base_damage
 
-# Beam ramp floor is 2% (0.02 -> 1.0, rise 0.6 s, delay 0.8 s, divisor 2,
-# per-target). At 12 ticks/s the first tick advances by (1/12)/0.6 and lands at
-# 15.61% (90 * 0.1561 = 14.05, matching M133's 14).
+# The first tick advances the per-target ramp before reading its multiplier.
 beam_ramp_floor: 0.02
 
 attack:

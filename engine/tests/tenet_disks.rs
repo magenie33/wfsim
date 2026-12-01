@@ -16,7 +16,7 @@ fn agendus_replaces_only_the_first_heavy_with_its_disk() {
     let disk = &source.attack.profiles["disk"];
     assert_eq!(disk.damage["electricity"], 2880.0);
     assert_eq!(disk.projectile_speed_mps, Some(80.0));
-    assert_eq!(disk.projectile_width_m, 2.7);
+    assert_eq!(disk.projectile_width_m, Some(2.7));
     assert_eq!(disk.falloff.as_ref().unwrap().reduction, 0.95);
 }
 

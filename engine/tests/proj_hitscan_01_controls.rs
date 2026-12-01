@@ -528,6 +528,8 @@ fn incarnon_and_charged_ballistics_bind_own_forms_and_wide_beams_carry_trace_rad
 
     // Bouncing disc projectiles and Onos focus-coupled beam width.
     for (id, width) in [
+        ("furis_incarnon", 0.48),
+        ("mk1_furis_incarnon", 0.0),
         ("angstrum_incarnon", 0.08),
         ("prisma_angstrum_incarnon", 0.08),
         ("cedo_alt", 0.08),

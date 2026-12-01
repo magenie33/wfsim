@@ -1576,7 +1576,8 @@ fn form_section(
             },
             "sources": [],
         }));
-        if panel.projectile_width_m > 0.0 {
+        if panel.projectile_width_m > 0.0 || wfsim_engine::data::weapons::spec(base.weapon_id)
+            .is_some_and(|spec| spec.attack.projectile_width_m.is_some()) {
             let width = format!("{} m", display_number(panel.projectile_width_m));
             let initial = parsed_ramp.filter(|r| r.initial_width_m > 0.0 && r.ceiling > base.beam_ramp_floor);
             let shown = initial.map_or_else(|| width.clone(), |r| {
@@ -2774,6 +2775,14 @@ mod source_row_tests {
         let inc = row(&p, "Incarnon Form", "Punch Through");
         assert_eq!(inc["final"], json!("+0m"));
         assert!(inc["note"].is_string(), "{inc}");
+    }
+
+    #[test]
+    fn incarnon_beams_show_authored_width_including_a_line_trace() {
+        for (weapon, width) in [("furis", "0.48 m"), ("mk1_furis", "0 m")] {
+            let panel = panel_json(&json!({"weapon":weapon,"mods":[],"evolutions":["furis_evo1_incarnon_form"]}));
+            assert_eq!(row(&panel, "Incarnon Form", "Beam Hit Width")["final"], width);
+        }
     }
 
     #[test]

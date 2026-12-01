@@ -450,13 +450,9 @@ pub struct AttackSpec {
     /// see `rules::space::Pierce`
     #[serde(default)]
     pub infinite_body_punch_through: bool,
-    /// HOW WIDE THE PROJECTILE IS, in metres — 0 is a ray, which is every
-    /// weapon that has not been measured. The class is the punch-through
-    /// page's own ("weapons that shoot wide projectiles"), the width of one is
-    /// published NOWHERE, and an entry that states a number says where it came
-    /// from.
+    /// Authored sweep diameter in metres. An explicit zero is a line trace.
     #[serde(default)]
-    pub projectile_width_m: f64,
+    pub projectile_width_m: Option<f64>,
     /// HOW FAR THIS ATTACK REACHES, metres — and PAST IT THERE IS NOTHING.
     ///
     /// The wiki's own Range stat, transcribed per weapon. A shot does not

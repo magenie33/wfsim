@@ -770,7 +770,7 @@ fn panel_for_spec(
         falloff: s.attack.falloff.clone(),
         punch_through_m: s.attack.punch_through_m,
         infinite_body_punch_through: s.attack.infinite_body_punch_through,
-        projectile_width_m: s.attack.projectile_width_m,
+        projectile_width_m: s.attack.projectile_width_m.unwrap_or_default(),
         // A HIT-SCAN OR BEAM ATTACK HAS NO FLIGHT whatever it states, and an
         // ORB attack's trigger deploys the orb, which flies at its own
         // `OrbSpec::speed_mps`.
@@ -929,7 +929,7 @@ fn panel_for_spec(
             let rm_spec = (s.weapon_type.as_str() == "melee")
                 .then(|| crate::data::unified_3d::ranged_melee_spec(id))
                 .flatten();
-            let has_wave = s.attack.projectile_width_m > 0.0
+            let has_wave = s.attack.projectile_width_m.unwrap_or_default() > 0.0
                 || (s.attack.shot_type == Some(super::ShotType::Projectile)
                     && super::ballistics::profile(id).is_some_and(|b| b.wave_resize.is_some()))
                 || rm_spec.is_some_and(|rm| rm.wave_r > 0.0 || rm.wave_w > 0.0);
