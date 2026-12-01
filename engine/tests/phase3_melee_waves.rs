@@ -233,9 +233,28 @@ fn caustacyst_pools_cascades_soul_swarm_stormpath_and_zenistar_light_disc_work()
         body_parts: tb_arena.body_parts.clone(),
         at: Vec2::new(0.0, 10.0),
     });
-    let tbp = FightParams::from_panel(&tb, &tb_arena, &ArcaneFx::none());
+    let mut tbp = FightParams::from_panel(&tb, &tb_arena, &ArcaneFx::none());
+    let mut geometry = tbp.scene_3d.input().clone();
+    geometry.frame_seconds = 1.0 / 60.0;
+    geometry.placement = wfsim_engine::model::Placement::Supplied;
+    tbp.scene_3d = std::sync::Arc::new(wfsim_engine::scene::Scene::new(geometry, 2).unwrap());
     let tbres = run_once(&tbp, &mut Rng::new(29));
-    assert_eq!(tbres.taken.touched(), 2, "Stormpath vortex pulls 10 m enemy into melee reach");
+    assert_eq!(tbres.taken.touched(), 2);
+    let combat_log = record(&tbp, 29, 0.0, 2.5, 20_000, 0);
+    let ticks: Vec<_> = combat_log.events().iter().filter_map(|event| match &event.kind {
+        Kind::Damage(hit) if event.subject == Some(1) && hit.origin == Origin::Field => Some((event.t, hit.raw)),
+        _ => None,
+    }).collect();
+    assert_eq!(ticks.len(), 6, "the vortex damages the distant actor on its own clock: {ticks:?}");
+    for (index, (t, raw)) in ticks.iter().enumerate() {
+        assert!((raw - 20.0).abs() < 1e-4);
+        assert!((t - ticks[0].0 - index as f64 * 0.1).abs() < 1e-5);
+    }
+
+    assert!(combat_log.events().iter().any(|event| event.subject == Some(1)
+        && matches!(&event.kind, Kind::Damage(hit) if hit.origin == Origin::Splash
+            && hit.dtype == wfsim_engine::rules::damage::DamageType::Blast && hit.raw > 0.0 && hit.raw < 100.0)),
+        "the second slide pays a separate distance-scaled radial packet");
 
     // Zenistar light form deploys the disc aura and swings physical blade with +50% speed.
     let zen = resolve_with("zenistar", &["cleaving_whirlwind"], &[]);

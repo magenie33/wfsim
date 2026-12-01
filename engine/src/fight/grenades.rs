@@ -7,7 +7,7 @@
 //! one damage instance on its own clock, which an orb's detonation already
 //! shares. What is the grenade's own is where it lands and Critical Mutation.
 
-use crate::rules::math::Portable;
+
 use super::*;
 
 /// CRITICAL MUTATION'S PILE, one per seat — a GLOBAL buff: every crit bucket
@@ -93,18 +93,11 @@ pub(super) fn throw_reload_grenades(
     // Synth Charge rides the throw that follows the magazine's LAST round.
     let last_round_factor = if from_empty { g.last_round_factor } else { 1.0 };
 
-    let body_at = params.body_positions();
-    let aim = params.aim_point();
-    let muzzle = crate::rules::space::muzzle(params.player_at, aim);
-    let reach = muzzle.distance(aim);
-    let heading = (aim.y - muzzle.y).atan2_portable(aim.x - muzzle.x);
-    let posed = params.scene_3d.as_ref().map(|scene| {
-        let eligible: Vec<_> = bodies.iter().map(|b| b.state.phase == Phase::Physical).collect();
-        let head: f64 = params.body_parts.iter().filter(|part| part.is_head).map(|part| part.aim_weight).sum();
-        let total: f64 = params.body_parts.iter().map(|part| part.aim_weight).sum();
-        (scene, eligible, head / total.max(1e-20))
-    });
-    let head = posed.as_ref().is_some_and(|(_, _, fraction)| d.aim.chance(*fraction));
+    let scene = &params.scene_3d;
+    let eligible: Vec<_> = bodies.iter().map(|b| b.state.phase == Phase::Physical).collect();
+    let head_weight: f64 = params.body_parts.iter().filter(|p| p.is_head).map(|p| p.aim_weight).sum();
+    let total: f64 = params.body_parts.iter().map(|p| p.aim_weight).sum();
+    let head = d.aim.chance(head_weight / total.max(1e-20));
     let mut struck: Vec<usize> = Vec::new();
     for i in 0..g.count {
         let spread = if g.count > 1 {
@@ -112,28 +105,13 @@ pub(super) fn throw_reload_grenades(
         } else {
             0.0
         };
-        let a = heading + spread.to_radians();
-        let land = crate::rules::space::Vec2::new(muzzle.x + reach * a.cos_portable(), muzzle.y + reach * a.sin_portable());
-        let (hit, distances) = if let Some((scene, eligible, _)) = &posed {
-            let (mut flight, center) = scene.reload_throw(head, spread, eligible);
-            let hit = flight.impacts.first().map(|impact| impact.body);
-            flight.blast_center = Some(center);
-            rec.trace_spatial(at, None, i, flight);
-            let distances = eligible.iter().enumerate()
-                .filter(|(_, present)| **present)
-                .map(|(b, _)| (b, scene.distance_to_body(center, b)))
-                .filter(|&(_, gap)| gap <= blast.radius_m)
-                .collect();
-            (hit, distances)
-        } else {
-            let hit = (0..body_at.len()).find(|&b| body_at[b].distance(land) <= crate::rules::space::BODY_RADIUS_M + 1e-9);
-            let distances = body_at.iter().enumerate().filter_map(|(b, pos)| {
-                let distance = pos.distance(land);
-                crate::rules::space::caught_by_blast(distance, blast.radius_m)
-                    .then(|| (b, crate::rules::space::blast_reach(distance)))
-            }).collect::<Vec<_>>();
-            (hit, distances)
-        };
+        let (mut flight, center) = scene.reload_throw(head, spread, &eligible);
+        let hit = flight.impacts.first().map(|impact| impact.body);
+        flight.blast_center = Some(center);
+        rec.trace_spatial(at, None, i, flight);
+        let distances: Vec<_> = eligible.iter().enumerate().filter(|(_, present)| **present)
+            .map(|(b, _)| (b, scene.distance_to_body(center, b)))
+            .filter(|&(_, gap)| gap <= blast.radius_m).collect();
         if let Some(b) = hit {
             if settle(w, owner, &contact, last_round_factor, at, ctx, b, gal, arc, params, active, r, rec, d, bodies) && b == 0 {
                 bodies[0].debuffs.on_death(owner, params.acid_shells, &params.foe);

@@ -109,14 +109,14 @@ fn a_ricochets_head_arms_frenzy() {
             .map(|i| crate::formation::FoeSpec {
                 id: String::new(),
                 params: Foe::training_dummy(),
-                body_parts: BodyPart::humanoid(),
+                body_parts: if chance == 0.0 { mono_body(1.0) } else { all_head() },
                 at: crate::rules::space::Vec2::new(i as f64 * 0.6, p.target_at.y),
             })
             .collect();
         if let Some(r) = p.ricochet.as_mut() {
             r.headshot_chance = chance;
         }
-        monte_carlo(&p, 4, 1).mean_shots
+        posed::monte_carlo(&p, 4, 1).mean_shots
     };
     let (never, always) = (crowd(0.0), crowd(1.0));
     assert!(always > never * 2.0, "Frenzy from a ricochet's head: {never} -> {always} shots");

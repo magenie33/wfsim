@@ -816,64 +816,37 @@ impl Scene {
                 }
             });
         let target_root = self.bodies[target_idx].root;
-        let approach_dist = (f64::from(spec.fwd_m) * 0.65).max(0.6);
-        let dir_to_player = self.player_origin.minus(target_root);
-        let back = Vec3([dir_to_player.0[0], 0.0, dir_to_player.0[2]])
-            .normalized()
-            .unwrap_or(Vec3([0.0, 0.0, -1.0]));
-        let pet_pos = target_root.along(back, approach_dist);
+        let to_owner = self.player_origin.minus(target_root);
+        let horizontal = Vec3([to_owner.0[0], 0.0, to_owner.0[2]]);
+        let back = horizontal.normalized().unwrap_or(Vec3([0.0, 0.0, -1.0]));
+        let start = target_root.along(back, horizontal.length().min(2.0));
         let fwd = Vec3([-back.0[0], 0.0, -back.0[2]]);
-
-        let clip_id = if spec.clips.is_empty() {
-            0
-        } else {
-            let idx = spec.clips[(*clip_cursor as usize) % spec.clips.len()];
+        let world = |bone: [f64; 3]| Vec3([
+            start.0[0] + fwd.0[2] * bone[0] + fwd.0[0] * bone[2],
+            start.0[1] + bone[1],
+            start.0[2] - fwd.0[0] * bone[0] + fwd.0[2] * bone[2],
+        ]);
+        let radius = (f64::from(spec.rad_m) + bonus_radius_m).max(0.0);
+        let reach = f64::from(spec.fwd_m);
+        let anchor = self.target_anchor(target_idx, false);
+        // The atlas contains posed bones but no event notify. Use the decoded
+        // pose nearest the intended contact. No animation phase is hardcoded.
+        let pose = spec.clips.get((*clip_cursor as usize) % spec.clips.len().max(1)).and_then(|&clip| {
             *clip_cursor = clip_cursor.wrapping_add(1);
-            idx
-        };
-        let sample = crate::data::unified_3d::sample_pet_clip(clip_id, 0.5);
-        let radius = (f64::from(spec.rad_m) + bonus_radius_m.max(0.0)).max(0.3);
-        let fwd_m = f64::from(spec.fwd_m);
-
-        let query = if spec.is_kavat {
-            let jaw_y = sample.map_or(0.55, |s| s.jaw[1].clamp(0.25, 1.4));
-            let p = Vec3([
-                pet_pos.0[0] + fwd.0[0] * fwd_m,
-                pet_pos.0[1] + jaw_y,
-                pet_pos.0[2] + fwd.0[2] * fwd_m,
-            ]);
-            SweepQuery {
-                time: 0.5,
-                channel: 0,
-                window_id: 1,
-                shape_kind: 2,
-                radius,
-                start: p,
-                end: p,
-                translation: Vec3([0.0; 3]),
-            }
-        } else {
-            let hand_y = sample.map_or(0.65, |s| s.r_hand[1].clamp(0.2, 1.4));
-            let p0 = Vec3([
-                pet_pos.0[0] + fwd.0[0] * 0.25,
-                pet_pos.0[1] + 0.35,
-                pet_pos.0[2] + fwd.0[2] * 0.25,
-            ]);
-            let p1 = Vec3([
-                pet_pos.0[0] + fwd.0[0] * fwd_m,
-                pet_pos.0[1] + hand_y,
-                pet_pos.0[2] + fwd.0[2] * fwd_m,
-            ]);
-            SweepQuery {
-                time: 0.5,
-                channel: 0,
-                window_id: 1,
-                shape_kind: 3,
-                radius,
-                start: p0,
-                end: p1,
-                translation: Vec3([fwd.0[0] * 0.4, 0.0, fwd.0[2] * 0.4]),
-            }
+            crate::data::unified_3d::pet_clip_frames(clip).map(|(time, sample)| {
+                let root = world(sample.root);
+                let tip = world(if spec.is_kavat {sample.jaw} else {sample.r_hand}).along(fwd, reach);
+                let from = if spec.is_kavat {tip} else {root};
+                let gap = crate::rules::geometry::seg_seg_dist_sq(from, tip, anchor, anchor);
+                (gap, root, from, tip, time / f64::from(sample.duration_seconds).max(1e-9))
+            }).min_by(|a, b| a.0.total_cmp(&b.0))
+        });
+        let tip = start.along(fwd, reach);
+        let (_, pet_pos, from, tip, phase) = pose.unwrap_or((0.0, start, if spec.is_kavat {tip} else {start}, tip, 0.0));
+        let query = SweepQuery {
+            time: phase as f32, channel: 0, window_id: 1,
+            shape_kind: if spec.is_kavat {2} else {3},
+            radius, start: from, end: tip, translation: Vec3([0.0; 3]),
         };
 
         let (qlo, qhi) = query_aabb(&query);
@@ -902,7 +875,7 @@ impl Scene {
                     part,
                     point: pt,
                     distance: dist,
-                    time_norm: 0.5,
+                    time_norm: query.time,
                     step_order: 0,
                 });
             }
@@ -912,6 +885,7 @@ impl Scene {
         hits.truncate(max_targets.max(1));
         let mut out = self.fallback_melee_outcome(pet_pos, (fwd.0[0], fwd.0[2]), hits);
         out.flight.entity = Some("beast_melee_3d");
+        out.flight.steering_target = Some(target_idx);
         out.flight.muzzle = query.start;
         out.flight.aim_target = query.end;
         out

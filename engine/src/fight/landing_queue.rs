@@ -89,6 +89,7 @@ pub(in crate::fight) mod tests {
 
     pub(in crate::fight) fn landing(t: f64, id: u32) -> Landing {
         Landing {
+            trigger_number: id,
             t,
             shot: Some(id),
             spread: None,
@@ -153,7 +154,7 @@ pub(in crate::fight) mod tests {
             pellet_spool_sc_scale: 1.0,
             passthrough_crit_damage_multiplier: 1.0,
             spend_this_shot: 0.0,
-            orb_pos: crate::rules::space::Vec2::ORIGIN,
+            orb_pos: crate::rules::geometry::Vec3([0.0; 3]),
         }
     }
 

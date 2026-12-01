@@ -41,7 +41,7 @@ fn fixture(column: &str) -> FightParams {
 
 fn traced(p: &FightParams) -> (RunResult, Record) {
     let mut rec = Record::window(0.0, p.duration_seconds, 10_000, 0);
-    let result = run_once_traced(p, &mut Rng::new(42), None, &mut rec);
+    let result = run_once_traced(&posed::fixture(p), &mut Rng::new(42), None, &mut rec);
     (result, rec)
 }
 
@@ -174,7 +174,7 @@ fn influence_copies_the_follow_through_bodys_new_element_and_its_own_share() {
         at: crate::rules::space::Vec2::new(0.0, 6.0),
     });
     let plain = FightParams { adaptive_element: None, ..p.clone() };
-    let without = run_once(&plain, &mut Rng::new(42));
+    let without = posed::run(&plain, &mut Rng::new(42));
     close(without.taken.by_body().0[2], 0.0);
     let (_, rec) = traced(&p);
     let copies = rec.events().iter().filter_map(|e| match &e.kind {

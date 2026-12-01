@@ -1,7 +1,7 @@
 use super::*;
 
 fn pulse(rounds: u32, center: crate::rules::space::Vec2) -> ReloadCold {
-    ReloadCold { owner: Seat::WIELDER, at: 2.0, center, rounds, radius_m: f64::from(rounds) }
+    ReloadCold { owner: Seat::WIELDER, at: 2.0, center: crate::rules::geometry::Vec3([center.x, 0.0, center.y]), rounds, radius_m: f64::from(rounds) }
 }
 
 fn resolve(mods: &[&str]) -> crate::build::loadout::ResolvedPanel {
@@ -35,12 +35,14 @@ fn aksondol_wave_resolves_magazine_range_duration_and_projectiles() {
 #[test]
 fn aksondol_wave_uses_player_position_and_reaches_each_body_once() {
     use crate::rules::space::Vec2;
-    let mut p = FightParams { player_at: Vec2::new(20.0, 0.0), target_at: Vec2::new(28.0 + crate::rules::space::BODY_RADIUS_M, 0.0), ..Default::default() };
+    let edge = ((8.0 + crate::rules::space::BODY_RADIUS_M).powi(2) - 1.0).sqrt();
+    let mut p = FightParams { player_at: Vec2::new(20.0, 0.0), target_at: Vec2::new(20.0 + edge, 0.0), ..Default::default() };
     p.others = vec![crate::formation::FoeSpec {
-        id: "outside".into(), params: Foe::training_dummy(), body_parts: BodyPart::humanoid(), at: Vec2::new(28.01 + crate::rules::space::BODY_RADIUS_M, 0.0),
+        id: "outside".into(), params: Foe::training_dummy(), body_parts: BodyPart::humanoid(), at: Vec2::new(20.01 + edge, 0.0),
     }, crate::formation::FoeSpec {
         id: "inside".into(), params: Foe::training_dummy(), body_parts: BodyPart::humanoid(), at: Vec2::new(20.0, 7.0),
     }];
+    let p = posed::fixture(&p);
     let (fight, _) = apply(&p, pulse(8, p.player_at), 0);
     assert_eq!(fight.bodies[0].debuffs.freeze.len(), 8);
     assert_eq!(fight.bodies[1].debuffs.freeze.len(), 0);

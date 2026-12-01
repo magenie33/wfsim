@@ -273,12 +273,12 @@ fn a_bleed_that_finishes_a_headshot_target_is_not_a_headshot_kill() {
 fn m103_a_punched_headshot_kill_pays_what_the_aimed_one_pays() {
     let stacks = |mods: &[&str]| {
         let mut p = a_line_of_heads(mods, 2);
+        let base = *p.cycle.take().unwrap().base_form;
         p = FightParams {
-            cycle: None,              // the base form, which is the one that pierces
             magazine_size: 1.0,
             reload_seconds: 1e6,
             fire_rate: 1.0,
-            ..p
+            ..base
         };
         p.foe = frail_target(TargetMode::InstantRespawn, 0.0, 0.0);
         for f in p.others.iter_mut() {
@@ -292,10 +292,10 @@ fn m103_a_punched_headshot_kill_pays_what_the_aimed_one_pays() {
             initial_stacks: 0,
             earned_on: Some("headshot_kill"),
         });
-        let trace = replay(&p, Rng::new(7).state(), 200);
+        let trace = posed::replay(&p, Rng::new(7).state(), 200);
         let i = trace.buffs_of(0).iter().position(|x| x.id == "on_headshot_kill_cc").expect("rostered");
         let s: Vec<u16> = trace.frames.iter().map(|f| f.stacks_of(0)[i]).collect();
-        (*s.iter().max().unwrap_or(&0), run_once(&p, &mut Rng::new(7)))
+        (*s.iter().max().unwrap_or(&0), posed::run(&p, &mut Rng::new(7)))
     };
     let (alone, ra) = stacks(&[]);
     assert_eq!(ra.shots, 1, "one shot, so the pile cannot be two rounds'");

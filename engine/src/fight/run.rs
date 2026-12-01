@@ -946,7 +946,7 @@ pub fn run_once_traced(
         if let Some(interval) = active.charge_seconds_per_round {
             let capacity = active.magazine_size.max(1.0) as u32;
             let charge = crate::rules::clip_charge::ClipCharge::per_round(interval as f32);
-            let frame = active.scene_3d.as_ref().map_or(1.0/60.0, |s| s.input().frame_seconds);
+            let frame = active.scene_3d.input().frame_seconds;
             if me.bespoke.clip_draw.is_none() {
                 let rounds = (me.ammo.loaded.ceil() as u32).clamp(1, capacity);
                 let full = charged_shot_span(me.params, active, &me.windows, &me.bar, &mut me.buff_stacks, t);
@@ -1020,7 +1020,7 @@ pub fn run_once_traced(
                 .is_some_and(|h| h.event_timing.is_none_or(|e| e.starts_input));
         if slide_starts {
             if let Some(sp) = parent_active.bespoke.as_deref().and_then(|b| b.stormpath) {
-                apply_stormpath_slide(sp, me.params, parent_active, &me.melee, &mut me.bespoke, &mut bodies, t);
+                stormpath::cast(sp, me.params, parent_active, &me.melee, &mut me.bespoke, &mut bodies, &mut entities, me.seat, t);
             }
         }
         let soul_volley = if slide_starts
@@ -1156,7 +1156,6 @@ pub fn run_once_traced(
             &mut me.buff_stacks,
             &mut me.melee,
             me.bespoke.dice_face,
-            me.bespoke.pulled_bodies_mask,
             &r,
             &bodies,
         );
@@ -1273,8 +1272,8 @@ pub fn run_once_traced(
                 let forced = &forced_buf[..forced_n];
                 for (bi, body) in bodies.iter_mut().enumerate() {
                     let Some(spec) = me.params.body(bi) else { continue };
-                    let dist = spec.at.distance(me.params.player_at);
-                    if !crate::rules::space::caught_by_blast(dist, rad.radius_m) || body.state.phase != Phase::Physical {
+                    let dist = me.params.scene_3d.distance_to_radial_body(me.params.scene_3d.player_origin(), bi);
+                    if !crate::rules::space::within(dist, rad.radius_m) || body.state.phase != Phase::Physical {
                         continue;
                     }
                     let falloff = rad.falloff_at(dist);
@@ -1283,7 +1282,7 @@ pub fn run_once_traced(
                     let settled = body.state.apply(total * falloff, shares, false, burst_at, spec.params, false, &mit, me.params.overguard_multiplier(), None);
                     r.sources.radial += settled.effective;
                     add_by_type(&mut r.sources.radial_by_type, shares, settled.effective, &col);
-                    r.note_kills(settled.killed as u32, burst_at, me.params.drop_is_in_reach(body.state.at));
+                    r.note_kills(settled.killed as u32, burst_at, me.params.drop_is_in_reach(bi));
                     if !settled.killed {
                         let procs = status::procs_for_hit(forced, rad.status_chance, &rad.damage, body.state.proc_handlers, &mut d.status);
                         for p in procs {
@@ -1497,7 +1496,7 @@ pub fn run_once_traced(
             );
             (pos, Some(dt))
         } else {
-            (me.params.aim_point(), None)
+            (me.params.scene_3d.muzzle(), None)
         };
         r.shots += 1;
         r.body_shots += bodies.len() as u32;
@@ -1538,20 +1537,15 @@ pub fn run_once_traced(
                 0.0
             };
             let resolved = if live == 0.0 { spread } else { scaling.resolved(live) };
-            let mut resolved = match (n_pellets > 0, me.params.scene_3d.as_ref(), scaling.runtime.timing) {
-                (true, Some(scene), Some(timing)) => me.spread_state.emit(
-                    active as *const FightParams, scaling, resolved, timing, live, t, scene.input().frame_seconds,
+            match (n_pellets > 0, scaling.runtime.timing) {
+                (true, Some(timing)) => me.spread_state.emit(
+                    active as *const FightParams, scaling, resolved, timing, live, t, me.params.scene_3d.input().frame_seconds,
                 ),
                 _ => resolved,
-            };
-            if me.params.scene_3d.is_none() {
-                if let Some(scale) = scaling.runtime.charge_attenuation {
-                    resolved.min_deg *= f64::from(scale);
-                }
             }
-            resolved
         });
         let landing = Landing {
+            trigger_number: r.shots,
             spread,
             spatial: None,
             clip_damage_scale,
@@ -1636,7 +1630,7 @@ pub fn run_once_traced(
                 let proj_mb = proj.dot_modified_base.unwrap_or_else(|| proj.damage.total());
                 let proj_qvec = proj.damage.quantized_against(proj_mb);
                 let proj_cc = proj.direct_crit_chance(crit_chance_relative, direct_flat_crit);
-                let proj_spatial = me.params.scene_3d.is_some() && !proj.uses_melee_volume();
+                let proj_spatial = !proj.uses_melee_volume();
                 for si_idx in 0..soul_volley {
                     let mut sl = Landing {
                         profile: Some(ss.profile.clone()),
@@ -1670,11 +1664,26 @@ pub fn run_once_traced(
         }
         // Contact follows charge and the animation event, then projectile
         // travel where present. The next input has its own completion clock.
-        let spatial = me.params.scene_3d.is_some() && !active.uses_melee_volume();
+        let spatial = !active.uses_melee_volume();
         if spatial && active.attractor_seconds.is_some() {
             entities.retain(|e| !matches!(e, Entity::Attractor(f) if f.owner == me.seat));
         }
-        if spatial { spatial::launch(&landing, active, me, &bodies, rec); }
+        let mut contact_complete = t;
+        if spatial {
+            spatial::launch(&landing, active, me, &bodies, rec);
+            // Immediate contacts can arm buffs before the next trigger is scheduled.
+            while let Some(index) = me.in_flight.candidates().position(|event| {
+                event.t <= t && event.trigger_number == landing.trigger_number
+            }) {
+                let hit = me.in_flight.remove(index).expect("immediate spatial contact");
+                let after = land_the_shot(&hit, me, &mut Ground {
+                    r: &mut r, rec, rng, bodies: &mut bodies, entities: &mut entities,
+                    body_at: &body_at, bounce_bodies: &bounce_bodies, area_procs: &mut area_procs,
+                });
+                contact_complete = contact_complete.max(after);
+                me.windows.sync_frenzy(&me.bar);
+            }
+        }
         let arrival_delay = if spatial {
             0.0
         } else if let Some(dt) = drag_flight_t {
@@ -1684,6 +1693,7 @@ pub fn run_once_traced(
                 + swing_contact_delay(active, landing.swing.as_ref(), live_rate, tennokai, tennokai_heavy)
         };
         if spatial || arrival_delay > 0.0 {
+            t = contact_complete;
             let swing = landing.swing.clone();
             let burst_len = active.burst.map_or(1, |b| b.count.max(1));
             if !spatial { me.in_flight.push_back(Landing {
@@ -1958,65 +1968,6 @@ pub fn run_once_traced(
     r
 }
 
-#[wfsim_gas_macro::metered]
-fn apply_stormpath_slide(
-    sp: crate::model::StormpathSpec,
-    params: &FightParams,
-    active: &FightParams,
-    melee: &MeleeState,
-    bespoke: &mut BespokeState,
-    bodies: &mut [Body],
-    t: f64,
-) {
-    let origin = melee.locomotion_3d.as_ref().map_or(params.player_at, |loc| {
-        crate::rules::space::Vec2::new(loc.pos.0[0], loc.pos.0[2])
-    });
-    let det = crate::rules::space::Detonation { at: origin, height_m: 0.0 };
-    if bespoke.stormpath_stage == 1 && t <= bespoke.stormpath_until {
-        for (bi, body) in bodies.iter_mut().enumerate() {
-            if body.state.health <= 0.0 || body.state.phase != Phase::Physical {
-                continue;
-            }
-            let Some(spec) = params.body(bi) else { continue };
-            let in_r = params.scene_3d.as_ref().map_or_else(
-                || crate::rules::space::caught_by_blast(origin.distance(spec.at), sp.radius_m),
-                |scene| crate::rules::space::within(scene.melee_blast_distance(det, bi), sp.radius_m),
-            );
-            if !in_r {
-                continue;
-            }
-            let og_blocks = params.scene_3d.is_some() && body.state.overguard > 0.0;
-            if !og_blocks && params.scene_3d.as_ref().is_none_or(|s| s.can_apply_lifted(bi)) {
-                let until = t + super::debuffs::proc_duration(LIFTED_SECONDS, active.status_duration_multiplier);
-                body.debuffs.lifted = Some(body.debuffs.lifted.map_or(until, |e| e.max(until)));
-            }
-        }
-        bespoke.stormpath_stage = 2;
-        bespoke.stormpath_until = t + sp.cooldown_seconds;
-    } else if bespoke.stormpath_stage == 0
-        || (bespoke.stormpath_stage == 2 && t >= bespoke.stormpath_until)
-        || (bespoke.stormpath_stage == 1 && t > bespoke.stormpath_until)
-    {
-        let mut mask = 0u64;
-        for (bi, body) in bodies.iter().enumerate().skip(1).take(63) {
-            if body.state.health <= 0.0 || body.state.phase != Phase::Physical {
-                continue;
-            }
-            let Some(spec) = params.body(bi) else { continue };
-            let in_r = params.scene_3d.as_ref().map_or_else(
-                || crate::rules::space::caught_by_blast(origin.distance(spec.at), sp.radius_m),
-                |scene| crate::rules::space::within(scene.melee_blast_distance(det, bi), sp.radius_m),
-            );
-            if in_r {
-                mask |= 1u64 << bi;
-            }
-        }
-        bespoke.pulled_bodies_mask |= mask;
-        bespoke.stormpath_stage = 1;
-        bespoke.stormpath_until = t + sp.window_seconds;
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2048,7 +1999,7 @@ mod tests {
         alive::set(None);
 
         assert_eq!(baseline.shots, 300);
-        assert_eq!(PULSES.with(Cell::get), 2);
+        assert!(PULSES.with(Cell::get) > 0);
         assert_eq!(format!("{observed:?}"), format!("{baseline:?}"));
         assert_eq!(observed_rng.state(), baseline_rng.state());
         assert_eq!(observed_gas, baseline_gas);

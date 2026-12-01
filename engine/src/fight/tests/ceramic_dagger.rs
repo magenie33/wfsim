@@ -41,14 +41,14 @@ fn spectral_daggers_emit_only_while_incarnon_is_armed() {
     let armed = panel(&[], true);
     let unarmed = panel(&[], false);
     let mut arena = crate::arena::Arena::training(1.4);
-    arena.target_at = crate::rules::space::Vec2::new(0.0, 5.0);
+    arena.target_at = crate::rules::space::Vec2::new(0.0, 15.0);
     let mut p = FightParams::for_panel(&armed, &arena, &ArcaneFx::none(), || unarmed.clone());
-    let before = run_once(&p, &mut Rng::new(11));
+    let before = posed::run(&p, &mut Rng::new(11));
     assert_eq!(before.sources.direct, 0.0);
     let mut config = BuffConfig::new();
     config.insert("melee_incarnon".to_string(), (1, true));
     p.apply_buff_config(&config);
-    let after = run_once(&p, &mut Rng::new(11));
+    let after = posed::run(&p, &mut Rng::new(11));
     assert!(after.sources.direct > 0.0, "the two projectiles must reach beyond the physical dagger");
     assert!(after.sources.radial > 0.0, "each spectral dagger also explodes");
 }

@@ -114,7 +114,7 @@ fn the_window_opens_on_a_kill_and_lasts_seven_seconds() {
 #[test]
 fn the_window_reaches_the_bodies_behind_the_target() {
     let behind = |evos: &[&str], frail: bool| -> Vec<f64> {
-        let s = monte_carlo(&dt_among("dual_toxocyst", evos, &column(), frail), 4, 0x41);
+        let s = posed::monte_carlo(&dt_among("dual_toxocyst", evos, &column(), frail), 4, 0x41);
         s.mean_damage_by_body.0[1..=5].to_vec()
     };
     assert!(behind(&[], true).iter().all(|&d| d == 0.0), "no punch through, no column");
@@ -129,7 +129,7 @@ fn the_window_reaches_the_bodies_behind_the_target() {
 /// does not move.
 #[test]
 fn a_window_that_never_opens_changes_nothing() {
-    let run = |evos: &[&str]| monte_carlo(&dt_among("dual_toxocyst_incarnon", evos, &column(), false), 3, 7);
+    let run = |evos: &[&str]| posed::monte_carlo(&dt_among("dual_toxocyst_incarnon", evos, &column(), false), 3, 7);
     let (bare, card) = (run(&[]), run(&[RIPPER]));
     assert_eq!(bare.mean_damage.to_bits(), card.mean_damage.to_bits());
     assert_eq!(bare.mean_damage_by_body.0, card.mean_damage_by_body.0);
@@ -154,9 +154,11 @@ fn a_ricochet_does_not_inherit_the_window() {
         let mut cfg = BuffConfig::new();
         cfg.insert("on_kill_punch_through".to_string(), (1, true));
         p.apply_buff_config(&cfg);
-        monte_carlo(&p, 4, 0x52).mean_damage_by_body.0[..3].to_vec()
+        posed::monte_carlo(&p, 4, 0x52).mean_damage_by_body.0[..3].to_vec()
     };
-    let side = held(&[v(t.x + 1.0, t.y), v(t.x + 2.0, t.y)], true);
+    // Only the first bystander qualifies for the 5 m redirect. A pierced
+    // redirect would continue along its path to the second bystander.
+    let side = held(&[v(t.x + 4.0, t.y), v(t.x + 6.0, t.y)], true);
     assert!(side[1] > 0.0, "the bounce lands on the nearest body: {side:?}");
     assert_eq!(side[2], 0.0, "and goes no further: {side:?}");
     let line = held(&[v(t.x, t.y + 1.0)], false);

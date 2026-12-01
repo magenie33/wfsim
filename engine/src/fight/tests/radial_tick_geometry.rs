@@ -135,7 +135,7 @@ fn deliver(reuse: bool) -> (Vec<Event>, u64, u64, u32) {
                 at: at(i),
             })
             .collect(),
-        scene_3d: Some(Arc::clone(&scene)),
+        scene_3d: Arc::clone(&scene),
         ..FightParams::default()
     };
     let mut bodies: Vec<_> = (0..4)
@@ -185,7 +185,7 @@ fn deliver(reuse: bool) -> (Vec<Event>, u64, u64, u32) {
             _ => {
                 let mut moved = input.clone();
                 moved.enemies[1].world.0[7] += 4.;
-                p.scene_3d = Some(Arc::new(Scene::new(moved, 4).unwrap()));
+                p.scene_3d = Arc::new(Scene::new(moved, 4).unwrap());
                 bodies[0]
                     .debuffs
                     .radial_ticks
@@ -289,7 +289,7 @@ fn phantasma_multishot_uses_its_selected_cluster() {
         scene.enemies.truncate(1);
         scene.enemies[0].world = translated(0.0, 0.0, 3.0);
         let target = std::sync::Arc::new(crate::scene::Scene::new(scene, 1).unwrap());
-        p.scene_3d = Some(target);
+        p.scene_3d = target;
         let rec = crate::fight::record(&p, 0x2301, 0.0, f64::INFINITY, 100_000, 0);
         let hits: Vec<_> = rec.events().iter().filter_map(|event| match &event.kind {
             Kind::Damage(row) if row.pellet.is_some() => Some(row.base),

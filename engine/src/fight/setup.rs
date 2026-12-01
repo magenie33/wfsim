@@ -1,10 +1,10 @@
 use super::*;
-use crate::rules::space::MELEE_ARC_DEG;
+
 
 #[wfsim_gas_macro::metered]
 impl FightParams {
     pub fn scene_3d_error(&self) -> Option<&'static str> {
-        let Some(scene) = &self.scene_3d else { return Some("fight needs a prepared 3D scene") };
+        let scene = &self.scene_3d;
         if scene.input().enemies.len() != self.others.len() + 1 {
             return Some("scene_3d needs one model per arena enemy");
         }
@@ -67,47 +67,25 @@ impl FightParams {
             || self.melee_radius.is_some()
             || self.target_preference.is_some()
     }
-    /// CAN WHAT THIS BODY DROPPED BE COLLECTED? In 3D scenes, pickup collection
-    /// checks the three-dimensional Euclidean distance from the Warframe's hip
-    /// bone (`GAME_C1_HIP1`) to the enemy's 3D drop origin; in planar scenes, it
-    /// checks the surface-to-surface gap.
-    pub fn drop_is_in_reach(&self, body_at: crate::rules::space::Vec2) -> bool {
+    /// Pickup reach is measured from the Warframe's hip to the defeated actor's root.
+    pub fn drop_is_in_reach(&self, body_index: usize) -> bool {
         if !self.pickup_range_m.is_finite() {
             return true;
         }
-        if let Some(scene) = &self.scene_3d {
-            let wielder = scene.input().player.world.point(crate::rules::geometry::Vec3([0.; 3]));
-            let scale = f64::from(scene.input().player.controller.scale);
-            let hip = crate::rules::geometry::Vec3([
-                wielder.0[0],
-                wielder.0[1] + 1.09 * scale,
-                wielder.0[2],
-            ]);
-            let drop_3d = if (self.target_at.x - body_at.x).abs() < 1e-6
-                && (self.target_at.y - body_at.y).abs() < 1e-6
-            {
-                scene.root(0)
-            } else if let Some((idx, _)) = self.others.iter().enumerate().find(|(_, o)| {
-                (o.at.x - body_at.x).abs() < 1e-6 && (o.at.y - body_at.y).abs() < 1e-6
-            }) {
-                scene.root(idx + 1)
-            } else {
-                crate::rules::geometry::Vec3([body_at.x, wielder.0[1], body_at.y])
-            };
-            return hip.minus(drop_3d).length() <= self.pickup_range_m;
-        }
-        crate::rules::space::gap(self.player_at, body_at) <= self.pickup_range_m
+        self.drop_point_in_reach(self.scene_3d.root(body_index))
     }
 
-    /// Centre-to-centre distance in metres from the player to a body: 3D root
-    /// distance when a 3D scene is bound, planar coordinate distance otherwise.
-    pub(super) fn player_distance_m(&self, body_index: usize, body_at: crate::rules::space::Vec2) -> f64 {
-        if let Some(scene) = self.scene_3d.as_ref().filter(|s| body_index < s.input().enemies.len()) {
-            let wielder = scene.input().player.world.point(crate::rules::geometry::Vec3([0.; 3]));
-            scene.root(body_index).minus(wielder).length()
-        } else {
-            self.player_at.distance(body_at)
-        }
+    pub(super) fn drop_point_in_reach(&self, point: crate::rules::geometry::Vec3) -> bool {
+        let scene = &self.scene_3d;
+        let root = scene.player_origin();
+        let height = 1.09 * f64::from(scene.input().player.controller.scale);
+        let hip = crate::rules::geometry::Vec3([root.0[0], root.0[1] + height, root.0[2]]);
+        hip.minus(point).length() <= self.pickup_range_m
+    }
+
+    /// Distance from the player root to the receiving actor's root.
+    pub(super) fn player_distance_m(&self, body_index: usize) -> f64 {
+        self.scene_3d.root(body_index).minus(self.scene_3d.player_origin()).length()
     }
 
     /// WHO FIRES IN THIS FIGHT, seat for seat with [`RunResult::dealt`] and
@@ -1030,21 +1008,11 @@ impl FightParams {
         if !pierce.passes_a_body() || self.others.is_empty() {
             return vec![0];
         }
-        let aim = self.aim_point();
-        let muzzle = crate::rules::space::muzzle(self.player_at, aim);
-        let mut bodies = Vec::with_capacity(self.others.len() + 1);
-        bodies.push(self.target_at);
-        bodies.extend(self.others.iter().map(|f| f.at));
-        let dir = crate::rules::space::Vec2::new(aim.x - muzzle.x, aim.y - muzzle.y);
-        let hit = crate::rules::space::struck_along(
-            muzzle, dir, &bodies, pierce, self.projectile_width_m,
-        );
-        // THE AIMED BODY IS STRUCK BY DEFINITION. The ray is cast at the aim
-        // point, and `webapi` has already resolved which body that is — so a
-        // walk that somehow disagrees (an aim point past everything, a body
-        // moved onto the line behind it) must not silently drop the target the
-        // rest of the engagement is scored against.
-        if hit.first() == Some(&0) { hit } else { vec![0] }
+        self.scene_3d.trace(
+            false, 0.0, 0.0, self.projectile_speed_mps, None, pierce.metres, pierce.every_body,
+            self.projectile_reverse_query, self.projectile_width_m, self.range_m,
+            &vec![true; self.body_count()], None,
+        ).impacts.into_iter().map(|impact| impact.body).collect()
     }
 
     /// WHO A MELEE SWING REACHES, nearest first, the aimed body always first.
@@ -1069,88 +1037,39 @@ impl FightParams {
         if self.others.is_empty() {
             return vec![0];
         }
-        if let Some(scene) = &self.scene_3d {
-            return scene.melee_contacts(reach, all_around);
-        }
-        // WHICH WAY THE SWING FACES — the same line the shot leaves on.
-        let aim = self.aim_point();
-        let mut out: Vec<(usize, f64)> = vec![(0, crate::rules::space::gap(self.player_at, self.target_at))];
-        for (i, f) in self.others.iter().enumerate() {
-            let gap = crate::rules::space::gap(self.player_at, f.at);
-            if !crate::rules::space::within(gap, reach) {
-                continue;
-            }
-            if !all_around
-                && !crate::rules::space::within(
-                    crate::rules::space::off_axis_deg(self.player_at, aim, f.at),
-                    MELEE_ARC_DEG / 2.0,
-                )
-            {
-                continue;
-            }
-            out.push((i + 1, gap));
-        }
-        // NEAREST FIRST, because Follow Through decays in the order the swing
-        // reached them and a swing reaches what is closest to it first.
-        out.sort_by(|a, b| a.1.total_cmp(&b.1));
-        out.into_iter().map(|(i, _)| i).collect()
+        self.scene_3d.melee_contacts(reach, all_around)
     }
 
     /// The contact sphere is centered on the host's body.
     pub fn melee_radius_struck(&self, extra_reach_m: f64) -> Vec<usize> {
         let Some(area) = self.melee_radius else { return Vec::new() };
         let radius = (area.radius_m + extra_reach_m).max(0.0);
-        let mut neighbours: Vec<(usize, f64)> = self.others.iter().enumerate()
-            .filter_map(|(i, f)| {
-                let floor_distance = self.target_at.distance(f.at);
-                self.melee_area_distance(0, i + 1, floor_distance, radius).map(|d| (i + 1, d))
+        let mut neighbours: Vec<(usize, f64)> = (1..=self.others.len())
+            .filter_map(|i| {
+                self.melee_area_distance(0, i, radius).map(|d| (i, d))
             }).collect();
         neighbours.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
         std::iter::once(0).chain(neighbours.into_iter().map(|(i, _)| i)).collect()
     }
 
-    pub(crate) fn melee_area_distance(&self, from: usize, to: usize, floor_distance: f64, radius: f64) -> Option<f64> {
-        self.scene_3d.as_ref().map_or_else(
-            || crate::rules::space::caught_by_blast(floor_distance, radius).then_some(floor_distance),
-            |scene| {
-                let distance = scene.distance_to_radial_body(scene.beam_center(from), to);
-                crate::rules::space::within(distance, radius).then_some(distance)
-            },
-        )
+    pub(crate) fn melee_area_distance(&self, from: usize, to: usize, radius: f64) -> Option<f64> {
+        let distance = self.scene_3d.distance_to_radial_body(self.scene_3d.beam_center(from), to);
+        crate::rules::space::within(distance, radius).then_some(distance)
     }
 
-    /// THE GAP between the two bodies — surface to surface, zero at contact,
-    /// and THE DISTANCE A SHOT FLIES.
-    ///
-    /// WHAT DAMAGE FALLOFF READS, and there is nothing to reconcile: a bullet
-    /// vanishes at the target's SURFACE rather than carrying on to its centre,
-    /// so the flight, the number on screen and the key a published window is
-    /// quoted in are one quantity. `range_to_centre` is one
-    /// radius longer and is not a flight — it is the leg the ray-circle test
-    /// measures its perpendicular from.
+    /// Distance from the equipped muzzle to the aimed actor's posed surface.
     pub fn gap(&self) -> f64 {
-        crate::rules::space::gap(self.player_at, self.target_at)
+        self.scene_3d.distance_to_body(self.scene_3d.muzzle(), 0)
     }
 
-    /// HOW FAR A THROWN GLAIVE LEFT TO RETURN FLIES before it turns for home:
-    /// to the first body it cannot pass, which is its first bounce, or its whole
-    /// range when it passes them all, since this arena has no wall to turn it
-    /// (docs/MELEE.md §10). The bounces after the first add no flight here.
+    /// Distance to the first stopping contact, capped by the outbound reach.
     pub fn throw_turn_m(&self) -> f64 {
-        let aim = self.aim_point();
-        let muzzle = crate::rules::space::muzzle(self.player_at, aim);
-        let bodies = self.body_positions();
-        let walk = crate::rules::space::traverse(
-            muzzle,
-            crate::rules::space::Vec2::new(aim.x - muzzle.x, aim.y - muzzle.y),
-            &bodies,
-            self.pierce(),
-            self.projectile_width_m,
+        let trace = self.scene_3d.trace(
+            false, 0.0, 0.0, self.projectile_speed_mps, None,
+            self.punch_through_m, self.infinite_body_punch_through, self.projectile_reverse_query,
+            self.projectile_width_m, self.range_m, &vec![true; self.body_count()], None,
         );
-        match walk.stopped_in {
-            Some(i) => crate::rules::space::gap(self.player_at, bodies[i]),
-            None => self.range_m,
-        }
+        trace.stopped_at.map_or(self.range_m, |point| point.minus(trace.muzzle).length())
     }
 
     /// HOW LONG THIS ATTACK'S SHOT IS IN THE AIR over `gap_m` — the aimed
@@ -1179,7 +1098,7 @@ impl FightParams {
         arcane: &ArcaneFx,
     ) -> Self {
         let prepared;
-        let arena = if arena.scene_3d.is_none() && panel.cluster.is_some_and(|c| c.flight.is_some()) {
+        let arena = if arena.scene_3d.is_none() {
             prepared = arena.clone().with_standard_scene(panel.weapon_group);
             &prepared
         } else {
@@ -1400,7 +1319,7 @@ impl FightParams {
             falloff: panel.falloff,
             spread: panel.spread,
             spread_scaling: panel.spread_scaling.filter(|s| {
-                (arena.scene_3d.is_some() && s.runtime != crate::model::SpreadRuntime::default())
+                (s.runtime != crate::model::SpreadRuntime::default())
                     || s.runtime.charge_attenuation.is_some()
                     || live_accuracy
             }),
@@ -1831,7 +1750,7 @@ impl FightParams {
             projectile_speed_mps: panel.projectile_speed_mps,
             homing: panel.homing,
             projectile_reverse_query: panel.projectile_reverse_query,
-            scene_3d,
+            scene_3d: scene_3d.expect("prepared arena geometry"),
             range_m: panel.range_m,
             tendril_range_m: panel.tendril_range_m,
             tendril_acquire_deg: panel.tendril_acquire_deg,

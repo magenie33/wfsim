@@ -19,7 +19,11 @@ use super::*;
 /// have caught that class of failure.
 #[test]
 fn every_entry_builds_and_fires() {
-    let arena = crate::arena::Arena::training(3.0);
+    let mut arena = crate::arena::Arena::training(4.0);
+    let grid = crate::formation::Formation::grid(arena.target.clone(), arena.body_parts.clone(),
+        3, 3, 1.2, arena.target_at);
+    arena.others = grid.foes.into_iter().enumerate().filter(|(i, _)| *i != grid.aimed)
+        .map(|(_, foe)| foe).collect();
     let refs: Vec<&crate::model::ModDef> = Vec::new();
     let mut ran = 0;
     for w in crate::data::weapons::all() {
@@ -67,8 +71,10 @@ fn a_shotgun_loses_exactly_its_published_share_over_its_published_window() {
         // Boar's 12.5 accuracy is an 8-degree cone and it drops most of its
         // pellets well inside this window, which is the aim model's own
         // business and is measured by its own tests.
+        p.body_parts = mono_body(1.0);
+        p.spread_scaling = None;
         p.spread = None;
-        run_once(&p, &mut Rng::new(0x5EED)).sources.direct
+        posed::run(&p, &mut Rng::new(0x5EED)).sources.direct
     };
     let full = direct_at(0.0);
     assert!(full > 0.0, "the fixture fired nothing");
@@ -97,8 +103,10 @@ fn a_falloff_floor_is_what_remains_not_what_is_removed() {
         let panel =
             crate::build::loadout::resolve(&base, &refs, crate::model::StackPolicy::Emergent);
         let mut p = FightParams::from_panel(&panel, &arena, &crate::data::arcanes::ArcaneFx::none());
+        p.body_parts = mono_body(1.0);
+        p.spread_scaling = None;
         p.spread = None; // the aim model has its own tests
-        run_once(&p, &mut Rng::new(0x5EED)).sources.direct
+        posed::run(&p, &mut Rng::new(0x5EED)).sources.direct
     };
     let full = direct_at(0.0);
     assert!(full > 0.0, "the fixture fired nothing");
@@ -318,8 +326,8 @@ fn at_point_blank_a_cone_changes_nothing_at_all() {
         let with = FightParams::from_panel(&panel, &arena, &crate::data::arcanes::ArcaneFx::none());
         assert!(with.spread.is_some(), "{id} has no cone to switch off");
         let without = FightParams { spread: None, ..with.clone() };
-        let a = run_once(&with, &mut Rng::new(0x5EED));
-        let b = run_once(&without, &mut Rng::new(0x5EED));
+        let a = posed::run(&with, &mut Rng::new(0x5EED));
+        let b = posed::run(&without, &mut Rng::new(0x5EED));
         assert_eq!(a.shots, b.shots, "{id}: shots");
         assert_eq!(a.pellets, b.pellets, "{id}: pellets");
         assert_eq!(a.crits, b.crits, "{id}: crits");

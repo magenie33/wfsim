@@ -81,7 +81,7 @@ fn nunchasa_cycle_needs_ten_body_hits_or_five_weakpoint_hits() {
         p.gauge_charging_body_parts = p.body_parts.clone();
         p.cycle.as_mut().unwrap().base_form.body_parts = p.body_parts.clone();
         p.foe.base_health = 1e12;
-        let rec = crate::fight::record(&p, 3, 0.0, 40.0, 10000, 0);
+        let rec = record(&p, 3, 0.0, 40.0, 10000, 0);
         let fired: Vec<_> = rec.events().iter().filter(|e| matches!(e.kind, crate::record::Kind::Strike { .. })).collect();
         assert!(fired.len() > first_fill + 1, "the fixture fires a full cycle");
         // WeaponAt records the form that paid for each trigger pull.
@@ -147,7 +147,7 @@ fn nunchasa_multishot_and_punch_through_charge_every_contact() {
     base.spread = None;
     base.projectile_speed_mps = None;
     base.body_parts = p.body_parts.clone();
-    let rec = crate::fight::record(&p, 3, 0.0, 20.0, 10000, 0);
+    let rec = posed::record(&p, 3, 0.0, 20.0, 10000, 0);
     let shots: Vec<_> = rec.events().iter().filter(|e| matches!(e.kind, crate::record::Kind::Strike { .. })).collect();
     assert!(shots[..3].iter().all(|e| !e.weapon.transmuted));
     assert!(shots[3].weapon.transmuted, "three primary pulls land twelve body contacts");
@@ -158,7 +158,7 @@ fn nunchasa_blast_status_hits_also_fill_the_gauge() {
     let mut p = cycle("nunchasa", 10.0);
     p.foe.base_health = 1e12;
     p.cycle.as_mut().unwrap().base_form.forced_procs = vec![DamageType::Blast; 10];
-    let rec = crate::fight::record(&p, 3, 0.0, 10.0, 10000, 0);
+    let rec = record(&p, 3, 0.0, 10.0, 10000, 0);
     let shots: Vec<_> = rec.events().iter().filter(|e| matches!(e.kind, crate::record::Kind::Strike { .. })).collect();
     assert!(!shots[0].weapon.transmuted);
     assert!(shots[1].weapon.transmuted, "the ten Blast hits, beside the arrow contact, fill the gauge");

@@ -98,10 +98,10 @@ fn arbucep(mods: &[&str]) -> FightParams {
 /// one that gained neither would pass a pellet-only check.
 #[test]
 fn multishot_buys_damage_and_not_a_seventh_missile() {
-    let plain = monte_carlo(&arbucep(&[]), 30, 5);
+    let plain = posed::monte_carlo(&arbucep(&[]), 30, 5);
     // Dual Rounds is +60% multishot: six missiles would become 9.6 on an
     // ordinary weapon, and here they stay six and hit 1.6x as hard.
-    let split = monte_carlo(&arbucep(&["dual_rounds"]), 30, 5);
+    let split = posed::monte_carlo(&arbucep(&["dual_rounds"]), 30, 5);
 
     assert!(
         crate::rules::upgrades::near_f32(split.mean_pellets, plain.mean_pellets),
@@ -114,7 +114,7 @@ fn multishot_buys_damage_and_not_a_seventh_missile() {
     // that reached the meter — so this asserts the mechanic rather than a
     // consequence of it that a dozen other things also move.
     let factor = |mods: &[&str]| {
-        let rec = record(&arbucep(mods), 12345, 0.0, f64::INFINITY, 5_000, 0);
+        let rec = posed::record(&arbucep(mods), 12345, 0.0, f64::INFINITY, 5_000, 0);
         rec.events()
             .iter()
             .find_map(|e| match &e.kind {

@@ -106,7 +106,7 @@ pub fn log_json(v: &Value) -> Value {
         answer["native_trace"] = json!({ "steps": rec.native_steps(), "dropped": rec.native_steps_dropped(),
             "scope": "Captured native numeric boundaries; context_binding identifies remaining scene adapters" });
     }
-    let Some(scene) = &params.scene_3d else { return crate::request::err_json("missing prepared record geometry") };
+    let scene = &params.scene_3d;
     let actors = std::iter::once(params.target_id.as_str())
         .chain(params.others.iter().map(|body| body.id.as_str()))
         .enumerate()

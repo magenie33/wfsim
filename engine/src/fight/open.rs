@@ -149,11 +149,6 @@ pub(super) struct Fixed<'a> {
     pub(super) aim_off_axis: f64,
     pub(super) spread_geometry: spread::SpreadGeometry<'a>,
     pub(super) ricochet_layout: Option<crate::rules::chain::Layout>,
-    pub(super) chain_layout: Option<crate::rules::chain::Layout>,
-    pub(super) chain_multishot: Vec<crate::rules::chain::Instance>,
-    pub(super) chain_splash: Vec<crate::rules::chain::Instance>,
-    pub(super) base_chain_multishot: Option<Vec<crate::rules::chain::Instance>>,
-    pub(super) base_chain_splash: Option<Vec<crate::rules::chain::Instance>>,
     pub(super) struck: Vec<usize>,
     /// The same, for the cycle's base form — see `open`.
     pub(super) base_struck: Option<Vec<usize>>,
@@ -237,15 +232,8 @@ pub(super) fn open<'a>(
     let body_at = params.body_positions();
     let area_near = if params.others.is_empty() {
         crate::rules::space::Neighbours::default()
-    } else if let Some(scene) = &params.scene_3d {
-        scene.build_3d_neighbours()
     } else {
-        let reach = crate::rules::space::AREA_MAX_M.max(
-            params
-                .acid_shells
-                .map_or(0.0, |a| a.radius_m + crate::rules::space::BODY_RADIUS_M),
-        );
-        crate::rules::space::Neighbours::build_within(&body_at, reach)
+        params.scene_3d.build_3d_neighbours()
     };
     // WHERE A BOUNCE GOES, precomputed for the same reason the chain's is:
     // nothing in this arena moves, so "which body is nearest to this one" is a
@@ -281,38 +269,6 @@ pub(super) fn open<'a>(
         }
         _ => None,
     };
-    let chain_layout = match (params.beam, params.others.is_empty(), params.scene_3d.is_none()) {
-        (Some(b), false, true) => {
-            let bodies = &body_at;
-            // THE SPLASH CENTRE IS STATIC TOO: the round goes off on the aimed
-            // body's surface facing the shooter, and neither of them moves.
-            let at = crate::rules::space::detonation_point(params.target_at, params.player_at);
-            let layout = crate::rules::chain::Layout::build(
-                bodies,
-                crate::rules::chain::Splash { at, radius_m: b.damage_radius_m },
-                crate::rules::chain::Spec {
-                    hops: b.chain_hops,
-                    range_m: b.chain_range_m,
-                    falloff: b.chain_damage_per_hop,
-                    compounds: b.chain_compounds,
-                    fanout: b.chain_fanout,
-                },
-            );
-            // AND WHO ELSE THE SHOT TAKES ON ITS OWN — `rules::chain::acquired`, the
-            // same rule the Ocucor's tendrils are picked by.
-            Some(layout.acquiring(
-                bodies,
-                params.player_at,
-                params.aim_at.unwrap_or(params.target_at),
-                crate::rules::chain::Acquire {
-                    count: b.beams_count,
-                    cone_deg: b.beams_acquire_deg,
-                    range_m: b.beams_range_m,
-                },
-            ))
-        }
-        _ => None,
-    };
     // …AND WHO IS ON THE LINE, for the same reason: nobody moves, so the bodies
     // a shot passes through are the same for every pellet of every shot — until
     // a live punch-through grant adds metres, which each shot walks (`flight`).
@@ -322,52 +278,6 @@ pub(super) fn open<'a>(
     // Incarnon projectile does not (M103) — so one list for the engagement
     // answered the whole fight with the TRANSFORMED form's reach.
     let base_struck = params.cycle.as_ref().map(|cy| cy.base_form.struck_bodies());
-    let (chain_multishot, chain_splash, base_chain_multishot, base_chain_splash) =
-        match (&chain_layout, params.beam) {
-            (Some(layout), Some(b)) => {
-                let spec = crate::rules::chain::Spec {
-                    hops: b.chain_hops,
-                    range_m: b.chain_range_m,
-                    falloff: b.chain_damage_per_hop,
-                    compounds: b.chain_compounds,
-                    fanout: b.chain_fanout,
-                };
-                let all = crate::rules::chain::resolve_in(layout, params.body_count(), &struck, spec);
-                let mut ms = Vec::new();
-                let mut sp = Vec::new();
-                for inst in all {
-                    if inst.target != 0 {
-                        if inst.multishot {
-                            ms.push(inst);
-                        } else {
-                            sp.push(inst);
-                        }
-                    }
-                }
-                let base_matches_beam = params.cycle.as_ref().is_some_and(|cy| cy.base_form.beam == params.beam);
-                let (bms, bsp) = match (&base_struck, base_matches_beam) {
-                    (Some(bs), true) => {
-                        let base_all =
-                            crate::rules::chain::resolve_in(layout, params.body_count(), bs, spec);
-                        let mut bms = Vec::new();
-                        let mut bsp = Vec::new();
-                        for inst in base_all {
-                            if inst.target != 0 {
-                                if inst.multishot {
-                                    bms.push(inst);
-                                } else {
-                                    bsp.push(inst);
-                                }
-                            }
-                        }
-                        (Some(bms), Some(bsp))
-                    }
-                    _ => (None, None),
-                };
-                (ms, sp, bms, bsp)
-            }
-            _ => (Vec::new(), Vec::new(), None, None),
-        };
     let mut head_part_multiplier = 1.0;
     for p in &params.body_parts {
         if p.is_head {
@@ -875,11 +785,6 @@ pub(super) fn open<'a>(
                 aim_off_axis,
                 spread_geometry: spread::SpreadGeometry::new(params),
                 ricochet_layout,
-                chain_layout,
-                chain_multishot,
-                chain_splash,
-                base_chain_multishot,
-                base_chain_splash,
                 struck,
                 base_struck,
                 head_part_multiplier,

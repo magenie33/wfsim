@@ -156,10 +156,9 @@ pub(super) fn leaves_one(
     active: &FightParams,
     params: &FightParams,
     body_index: usize,
-    body_at: crate::rules::space::Vec2,
 ) -> bool {
     active.spawn_on_kill.is_some_and(|g| {
-        crate::rules::space::within(params.player_distance_m(body_index, body_at), g.range_m)
+        crate::rules::space::within(params.player_distance_m(body_index), g.range_m)
     })
 }
 

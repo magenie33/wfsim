@@ -35,7 +35,7 @@ fn ocucor(amount: f64, crowd: bool) -> FightParams {
 
 fn traced(p: &FightParams) -> (RunResult, crate::record::Record) {
     let mut rec = crate::record::Record::window(0.0, p.duration_seconds, 100_000, 0);
-    let r = run_once_traced(p, &mut Rng::new(42), None, &mut rec);
+    let r = run_once_traced(&posed::fixture(p), &mut Rng::new(42), None, &mut rec);
     assert!(!rec.events().is_empty());
     (r, rec)
 }

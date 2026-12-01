@@ -1,7 +1,5 @@
 use super::*;
 
-
-
 fn magistar_evo(form: &str, evos: &[&str]) -> Summary {
     magistar_evo_with(form, evos, &[])
 }
@@ -52,7 +50,7 @@ fn magistar_params(
         }
         p.apply_buff_config(&c);
     }
-    monte_carlo(&p, 30, 3)
+    posed::monte_carlo(&p, 30, 3)
 }
 
 /// **A STANCE DECIDES WHAT THE WEAPON FIRES**, which no mod in this
@@ -351,25 +349,21 @@ fn reach_is_metres_and_metres_are_bodies() {
         "2.5 m + 2.9997 m should be 5.4997 m, got {:.4}",
         panel.range_m,
     );
-    let reached = |mods: &[&str]| {
-        let r = magistar("magistar_forward", mods, 20.0, Some(4.0));
-        r.mean_damage_by_body.0.iter().filter(|d| **d > 0.0).count()
-    };
-    assert_eq!(reached(&[]), 1, "a 2.5 m swing should find only the body at contact");
-    // REACH IS THE WEDGE'S RADIUS, NOT ITS ANGLE, and the two combos show
-    // both halves on the same ring. Tidal Force spins once
-    // (`Types = { "360" }`), so once the radius covers the ring it takes all
-    // nine; Winding Temper's swings are all sweeps, so it takes the aimed body
-    // and the three inside `MELEE_ARC_DEG` — the ring stands at 45-degree
-    // steps, and a 90-degree wedge holds the one in front and one either side.
-    // Its closing SLAM is taken off, because a slam is a sphere.
-    let sweep = |mods: &[&str]| {
-        let r = swings_only("magistar_block", mods, Some(4.0));
-        r.mean_damage_by_body.0.iter().filter(|d| **d > 0.0).count()
-    };
-    assert_eq!(reached(&["primed_reach"]), 9, "a 5.5 m spin should take the whole ring");
-    assert_eq!(sweep(&[]), 1, "a 2.5 m sweep should find only the body at contact");
-    assert_eq!(sweep(&["primed_reach"]), 4, "a 5.5 m sweep takes its wedge and no more");
+    let mut arena = crate::arena::Arena::training(1.0);
+    arena.target_at = crate::rules::space::Vec2::new(0.0, 0.5);
+    for i in 0..8 {
+        let angle = f64::from(i) * std::f64::consts::TAU / 8.0;
+        arena.others.push(crate::formation::FoeSpec {
+            id: format!("ring{i}"), params: arena.target.clone(), body_parts: arena.body_parts.clone(),
+            at: crate::rules::space::Vec2::new(4.0 * angle.sin(), 4.0 * angle.cos()),
+        });
+    }
+    for (mods, spin, wedge) in [(vec![], 1, 1), (pr, 9, 4)] {
+        let panel = crate::build::loadout::resolve(&bare, &mods, crate::model::StackPolicy::Emergent);
+        let p = posed::fixture(&FightParams::from_panel(&panel, &arena, &ArcaneFx::none()));
+        assert_eq!(p.melee_struck(true, 0.0).len(), spin);
+        assert_eq!(p.melee_struck(false, 0.0).len(), wedge);
+    }
 }
 
 /// **CORRUPT CHARGE IS A TRADE, AND BOTH HALVES REACH THE FIGHT** — but
@@ -444,7 +438,7 @@ fn a_zero_combo_clock_stops_the_counter_rather_than_shortening_it() {
             crate::build::loadout::resolve(&base, &refs, crate::model::StackPolicy::Emergent);
         let arena = crate::arena::Arena::training(30.0);
         let p = FightParams::from_panel(&panel, &arena, &crate::data::arcanes::ArcaneFx::none());
-        (panel.combo_frozen, panel.combo_duration_seconds, monte_carlo(&p, 24, 909).mean_damage)
+        (panel.combo_frozen, panel.combo_duration_seconds, posed::monte_carlo(&p, 24, 909).mean_damage)
     };
 
     // -7.3 s on a 5 s weapon: the seconds floor at 0.1 and the COUNTER is
@@ -1145,7 +1139,7 @@ fn melee_fight(
         let b = crate::model::WeaponBase::from_data(form, false, &unarmed);
         crate::build::loadout::resolve(&b, &refs, crate::model::StackPolicy::Emergent)
     });
-    monte_carlo(&p, 24, 909)
+    posed::monte_carlo(&p, 24, 909)
 }
 
 /// A COMBO WITH ITS SLAMS TAKEN OFF, over 20 s — for a test about who a SWING
@@ -1184,7 +1178,7 @@ fn swings_only(form: &str, mods: &[&str], spacing: Option<f64>) -> Summary {
             })
             .collect();
     }
-    monte_carlo(&FightParams::from_panel(&panel, &arena, &crate::data::arcanes::ArcaneFx::none()), 24, 909)
+    posed::monte_carlo(&FightParams::from_panel(&panel, &arena, &crate::data::arcanes::ArcaneFx::none()), 24, 909)
 }
 
 /// These fixtures name the template stance's combos; bare inputs have their own tests.
@@ -1670,14 +1664,14 @@ fn a_swing_reaches_a_crowd_inside_its_range_and_no_further() {
     // Tidal Force, because the other three combos END on a slam.
     let alone = magistar("magistar_forward", &[], 20.0, None).mean_damage;
     let near = magistar("magistar_forward", &[], 20.0, Some(2.6)).mean_damage;
-    let far = magistar("magistar_forward", &[], 20.0, Some(4.0)).mean_damage;
+    let far = magistar("magistar_forward", &[], 20.0, Some(8.0)).mean_damage;
     assert!(
         near > alone * 1.2,
         "a crowd inside a 2.5 m reach took nothing: {alone:.0} -> {near:.0}",
     );
     assert!(
         (far - alone).abs() < alone * 0.02,
-        "a crowd 3.5 m from a 2.5 m swing took something: {alone:.0} -> {far:.0}",
+        "a crowd 8 m from a 2.5 m swing took something: {alone:.0} -> {far:.0}",
     );
 }
 
@@ -1717,23 +1711,36 @@ fn follow_through_decays_by_the_order_the_swing_reached_them() {
 /// switched off everywhere.
 #[test]
 fn a_slide_attack_pays_every_body_in_reach_in_full_and_a_swing_does_not() {
-    let ring = |form: &str| {
-        let r = magistar(form, &[], 20.0, Some(2.6));
-        let hit: Vec<f64> =
-            r.mean_damage_by_body.0.iter().copied().filter(|d| *d > 0.0).collect();
-        (hit.first().copied().unwrap_or(0.0), hit.last().copied().unwrap_or(0.0), hit.len())
-    };
-    let (first, last, n) = ring("magistar_slide");
-    assert_eq!(n, 9, "a spin reaches the aimed body and all eight around it");
-    assert!(
-        (last - first).abs() < first * 0.02,
-        "the ring decayed on a slide attack: {first:.0} -> {last:.0}",
-    );
-    let (s_first, s_last, _) = ring("magistar");
-    assert!(
-        s_last < s_first * 0.2,
-        "a hammer's 0.4 follow through did not decay a combo swing: {s_first:.0} -> {s_last:.0}",
-    );
+    for (form, ft) in [("magistar_slide", 1.0_f64), ("magistar", 0.4)] {
+        let base = crate::model::WeaponBase::from_data(form, false, &[]);
+        let panel = crate::build::loadout::resolve(&base, &[], crate::model::StackPolicy::Emergent);
+        let mut arena = crate::arena::Arena::training(4.0);
+        arena.target_at = crate::rules::space::Vec2::new(0.0, 0.5);
+        arena.body_parts = mono_body(1.0);
+        for i in 1..9 {
+            arena.others.push(crate::formation::FoeSpec {
+                id: format!("overlap{i}"), params: arena.target.clone(),
+                body_parts: arena.body_parts.clone(), at: arena.target_at,
+            });
+        }
+        let p = FightParams::from_panel(&panel, &arena, &ArcaneFx::none());
+        let log = posed::record(&p, 7, 0.0, 4.0, 20000, 0);
+        let mut by_swing = std::collections::BTreeMap::new();
+        for event in log.events() {
+            if let crate::record::Kind::Damage(hit) = &event.kind {
+                if hit.origin != crate::record::Origin::FollowThrough { continue; }
+                let factor = hit.layers.iter().find_map(|layer| match layer {
+                    crate::record::Layer::Mul {factor: crate::record::Factor::HopFalloff, value, ..} => Some(*value),
+                    _ => None,
+                }).unwrap_or(1.0);
+                by_swing.entry(event.cause).or_insert_with(Vec::new).push(factor);
+            }
+        }
+        let shares = by_swing.values().find(|shares| shares.len() == 8).expect("one swing crossed all nine bodies");
+        for (i, share) in shares.iter().enumerate() {
+            assert!((share - ft.powi(i as i32 + 1)).abs() < 1e-6, "{form}: {shares:?}");
+        }
+    }
 }
 
 /// A SLAM IGNORES THE REACH THAT DECIDES EVERY OTHER MELEE MODE.
@@ -1746,13 +1753,13 @@ fn a_slide_attack_pays_every_body_in_reach_in_full_and_a_swing_does_not() {
 #[test]
 fn only_the_slam_reaches_a_crowd_a_swing_cannot() {
     let alone = |f: &str| magistar(f, &[], 20.0, None).mean_damage;
-    let crowd = |f: &str| magistar(f, &[], 20.0, Some(4.0)).mean_damage;
+    let crowd = |f: &str| magistar(f, &[], 20.0, Some(8.0)).mean_damage;
     // Tidal Force, because the other three combos END on a slam.
     let swing = crowd("magistar_forward") / alone("magistar_forward");
     let slam = crowd("magistar_heavy_slam") / alone("magistar_heavy_slam");
     assert!(
         swing < 1.02,
-        "a 2.5 m swing found a crowd 3.5 m away: x{swing:.4}",
+        "a 2.5 m swing found a crowd 8 m away: x{swing:.4}",
     );
     assert!(
         slam > 1.5,
@@ -1810,14 +1817,14 @@ fn a_spin_reaches_behind_the_wielder_and_a_sweep_does_not() {
 #[test]
 fn melee_influence_carries_a_swings_statuses_to_a_crowd_out_of_reach() {
     let crowd = |mods: &[&str], arcane: Option<&str>| {
-        let r = melee_fight("praedos", &[], mods, arcane, 60.0, Some(4.0));
+        let r = melee_fight("praedos", &[], mods, arcane, 60.0, Some(8.0));
         r.mean_damage_by_body.0.iter().skip(1).sum::<f64>()
     };
     let bare = crowd(&["shocking_touch"], None);
     let with = crowd(&["shocking_touch"], Some("melee_influence"));
     assert!(
         bare < 1.0,
-        "a 2.5 m swing found a crowd 3.5 m away without the arcane: {bare:.1}",
+        "a 2.5 m swing found a crowd 8 m away without the arcane: {bare:.1}",
     );
     assert!(
         with > 1000.0,
@@ -2208,12 +2215,12 @@ fn condition_overload_scales_status_dots_on_aimed_follow_through_and_influence()
 
     // Additive CO: shot 1 sees 0 statuses (seed 35.0, 3 ticks); shots 2 & 3 see
     // 3 statuses (+240% -> x3.4, seed 119.0, 2 + 1 ticks), each carrying +0.35 accumulator.
-    let add_dot = monte_carlo(&base_params(crate::model::CoBehavior::AdditiveWithBaseDamage, 0.0, 100.0), 4, 3).mean_dot_damage;
+    let add_dot = posed::monte_carlo(&base_params(crate::model::CoBehavior::AdditiveWithBaseDamage, 0.0, 100.0), 4, 3).mean_dot_damage;
     let want_add = 3.0 * (35.0 + 0.35) + 3.0 * (119.0 + 0.35);
     assert!((add_dot - want_add).abs() < 1e-6, "additive CO bleed: got {add_dot:.4}, expected {want_add:.4}");
 
     // Independent CO multiplies the modded base (265 * 3.4 * 0.35 = 315.35).
-    let ind_dot = monte_carlo(&base_params(crate::model::CoBehavior::Independent, 1.65, 265.0), 4, 3).mean_dot_damage;
+    let ind_dot = posed::monte_carlo(&base_params(crate::model::CoBehavior::Independent, 1.65, 265.0), 4, 3).mean_dot_damage;
     let want_ind = 3.0 * (92.75 + 0.35) + 3.0 * (315.35 + 0.35);
     assert!((ind_dot - want_ind).abs() < 1e-6, "independent CO bleed: got {ind_dot:.4}, expected {want_ind:.4}");
 
@@ -2237,7 +2244,7 @@ fn condition_overload_scales_status_dots_on_aimed_follow_through_and_influence()
             crate::formation::FoeSpec { id: "b1".into(), params: dummy.clone(), body_parts: mono_body(1.0), at: crate::rules::space::Vec2::new(0.0, 2.0) },
             crate::formation::FoeSpec { id: "b2".into(), params: dummy, body_parts: mono_body(1.0), at: crate::rules::space::Vec2::new(0.0, 4.0) },
         ];
-        monte_carlo(&p, 4, 3)
+        posed::monte_carlo(&p, 4, 3)
     };
     let (no_co, with_co) = (crowd(0.0), crowd(0.8));
     let dot_ratio = with_co.mean_dot_damage / no_co.mean_dot_damage;
@@ -2267,7 +2274,7 @@ fn condition_overload_scales_status_dots_on_aimed_follow_through_and_influence()
             body_parts: arena.body_parts.clone(),
             at: crate::rules::space::Vec2::new(0.0, i as f64 * 1.5),
         }).collect();
-        monte_carlo(&p, 20, 7)
+        posed::monte_carlo(&p, 20, 7)
     };
     let (co, ppp) = (praedos("condition_overload"), praedos("primed_pressure_point"));
     assert!(

@@ -129,6 +129,23 @@ and a separate `MaxHomingSpeed` of 10. The projectile roster in
 reports `ExplodeOnLifeExpired=false`. The speed panel reports the resolved
 launch speed. Reticle updates and the death callback require separate controls.
 
+Batch `20261201T141955Z-stormpath-motion-and-r48-closure` supplies open,
+moving and blocked 30/60/120 Hz Stormpath controls. The force lasts 0.6 s,
+uses acceleration `12 / (1 + 0.05 × distance)` and stops pulling inside
+0.5 m. The returned trajectories coast after the force ends. Ground damping
+and locomotion blending require mission observations. The second slide
+uses the current actor position for its 14 m radial pulse. The open-scene
+model applies the authored outward push of 340 as a velocity increment; the
+return contains no post-push displacement trace for validating that approximation.
+The R48 readback
+also anchors the Phantasma refire clock to release, documents both Tatsu
+seeker CO control routes and identifies the companion samples as decoded
+poses. In the absence of an event-notify timestamp, the companion contact
+fixture uses the decoded pose whose query segment comes closest to the intended
+target. The exact attack timestamp remains unverified.
+Pass this batch as `--readback-batch DIR` with `--stage-batch DIR` to apply the
+Tatsu emitter correction and preserve both numerical seeker reference controls.
+
 The CO and 3D receiver controls in batch
 `20261201T113914Z-integrated-model-closure` join 492 catalog bindings to their
 stages. Pass its directory as `--stage-batch DIR` to the audit script to

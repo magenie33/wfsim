@@ -90,7 +90,7 @@ fn latron_additional_explosion_receives_the_same_flat_evolution() {
     p.body_parts = mono_body(1.0);
     p.multishot = 2.0;
     p.target_at.y = 0.5;
-    let rec = record(&p, 0x2301, 0.0, f64::INFINITY, 100_000, 0);
+    let rec = posed::record(&p, 0x2301, 0.0, f64::INFINITY, 100_000, 0);
     let hits: Vec<_> = rec
         .events()
         .iter()
@@ -133,7 +133,7 @@ fn extra_detron_rounds_settle_after_all_ten_ordinary_rounds() {
     p.body_parts = mono_body(1.0);
     p.multishot = 20.0;
     p.target_at.y = 0.5;
-    let rec = record(&p, 0x2302, 0.0, f64::INFINITY, 100_000, 0);
+    let rec = posed::record(&p, 0x2302, 0.0, f64::INFINITY, 100_000, 0);
     let hits: Vec<_> = rec
         .events()
         .iter()

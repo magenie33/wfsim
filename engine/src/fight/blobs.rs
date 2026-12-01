@@ -121,8 +121,8 @@ fn settle_blob(
     area.damage = area.damage.scale(scale);
     area.modified_base *= scale;
     if explosion { area.radius_m = pile.part.radius_at(pile.stacks); }
-    let body_at = params.body_positions();
-    let Some(&centre) = body_at.get(pile.contact.body) else { return };
+    let scene = &params.scene_3d;
+    let centre = pile.contact.center.unwrap_or_else(|| scene.target_anchor(host, pile.contact.head));
     let head = if explosion && pile.contact.head { pile.contact.head_bracket } else { 1.0 };
     let mut ctx = *ctx;
     // Every entity event reads the live ramp; the firing snapshot predates
@@ -133,18 +133,11 @@ fn settle_blob(
     ctx.weakpoint_direct = ctx.direct_hit && pile.contact.weakpoint;
     ctx.critical_head_direct = ctx.direct_hit && pile.contact.critical_head;
     let (mut hit, mut big_crit) = (false, false);
-    for (b, &pos) in body_at.iter().enumerate() {
-        let (Some(spec), Some(here)) = (params.body(b), bodies.get_mut(b)) else { continue };
-        let distance = if let (Some(point), Some(scene)) = (pile.contact.center, &params.scene_3d) {
-            if here.state.phase != Phase::Physical { continue; }
-            let distance = scene.distance_to_body(point, b);
-            if distance > area.radius_m + 1e-9 { continue; }
-            distance
-        } else {
-            let distance = pos.distance(centre);
-            if !crate::rules::space::caught_by_blast(distance, area.radius_m) { continue; }
-            crate::rules::space::blast_reach(distance)
-        };
+    for (b, here) in bodies.iter_mut().enumerate() {
+        let Some(spec) = params.body(b) else { continue };
+        if here.state.phase != Phase::Physical { continue; }
+        let distance = scene.distance_to_body(centre, b);
+        if !crate::rules::space::within(distance, area.radius_m) { continue; }
         let falloff = area.falloff_at(distance);
         let outcome = field_tick_seeded(w, pile.owner, &area, falloff * head, at, &ctx, here, b,
             gal, arc, params, active, r, rec, d, spec.params,
@@ -168,7 +161,7 @@ fn settle_blob(
             }
         }
         if killed {
-            bodies[b].debuffs.on_death(pile.owner,
+            here.debuffs.on_death(pile.owner,
                 if b == 0 { params.acid_shells } else { None }, spec.params);
         }
     }

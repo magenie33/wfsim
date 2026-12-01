@@ -206,9 +206,7 @@ pub(super) fn launch(
             .rounds_this_mag
             .is_multiple_of(active.burst.map_or(1, |b| b.count.max(1))),
     );
-    let Some(scene) = me.params.scene_3d.as_ref().cloned() else {
-        return;
-    };
+    let scene = stormpath::posed_scene(&me.params.scene_3d, bodies, l.t);
     if active.beam.is_some_and(|beam| beam.damage_radius_m > 0.) {
         me.beam_radius_cache.bind_scene(&scene);
     }
@@ -264,7 +262,10 @@ pub(super) fn launch(
         let additional_groups: &[u32] = if split_multishot { &groups } else { &[] };
         let extra = additional_groups.iter().copied().enumerate()
             .flat_map(|(round, copies)| (1..copies).map(move |copy_idx| (round, 1, copy_idx)));
+        let mut emitted = 0;
         for (iteration, (round, copies, copy_offset)) in ordinary.chain(extra).enumerate() {
+            let first_instance = emitted;
+            emitted += copies;
             let active = if copy_offset > 0 { active.additional_projectile.as_deref().unwrap_or(active) } else { active };
             let charging = me.incarnon.in_base_form && !me.params.gauge_charging_body_parts.is_empty();
             let weakpoint_aim = if charging { 1. } else { scene.weakpoint_aim.unwrap_or(head_weight / all.max(1e-20)) };
@@ -363,6 +364,11 @@ pub(super) fn launch(
             let every_body = active.infinite_body_punch_through
                 || active.ballistics.is_some_and(|b| b.free_avatar_pierce);
             let max_range = flight_limit;
+            let drag = active.simulor_parts.as_ref().map(|p| (p.spec.initial_speed_mps, p.spec.drag_per_second))
+                .or_else(|| active.mutalist_parts.as_ref().map(|p| (p.spec.initial_speed_mps, p.spec.drag_per_second)));
+            let max_range = drag.filter(|(_, drag)| *drag > 0.0).map_or(max_range, |(speed, drag)| {
+                max_range.min(active.projectile_speed_mps.unwrap_or(speed) / drag)
+            });
             let homing = active.homing.or_else(|| {
                 let speed = active.projectile_speed_mps? as f32;
                 (active.bespoke.as_ref().is_some_and(|b| b.beacon_crit_chance_bonus > 0.0)
@@ -412,7 +418,14 @@ pub(super) fn launch(
             .ballistics
             .filter(|b| active.orb.is_none() && b.explode_on_expiry && !b.explode_on_impact && b.max_life_seconds > 0.0)
             .and_then(|b| active.projectile_speed_mps.map(|v| v * f64::from(b.max_life_seconds)));
-        if let Some(radial) = active.radial.filter(|_| settles_detonations) {
+        // Orb contacts feed the merge handler, which emits its own area damage.
+        let impact_radial = active.radial.filter(|_| active.simulor_parts.is_none() && active.mutalist_parts.is_none());
+        let blast_contact = if impact_radial.is_some_and(|r| r.blast_kind == crate::model::BlastKind::Terminal) {
+            path.impacts.iter().rposition(|hit| Some(hit.point) == path.stopped_at)
+        } else {
+            Some(0)
+        };
+        if let Some(radial) = impact_radial.filter(|_| settles_detonations) {
             for det in &path.detonations {
                 if det.travel < arming_m {
                     if det.body.is_some() {
@@ -437,7 +450,7 @@ pub(super) fn launch(
                     surface_blasts.extend(hits);
                 }
             }
-        } else if let (Some(hit), Some(radial)) = (path.impacts.first().copied(), active.radial) {
+        } else if let (Some(hit), Some(radial)) = (blast_contact.and_then(|i| path.impacts.get(i)).copied(), impact_radial) {
             if radial.on_direct_hit
                 && hit.travel >= arming_m
                 && expiry_only_fuse_m.is_none_or(|fuse_m| hit.travel + 1e-6 >= fuse_m)
@@ -452,7 +465,7 @@ pub(super) fn launch(
                     }).collect();
                 }
             }
-        } else if let Some(radial) = active.radial.filter(|_| rebound.is_none() && active.homing.is_none()) {
+        } else if let Some(radial) = impact_radial.filter(|_| path.impacts.is_empty() && rebound.is_none() && active.homing.is_none()) {
             let floor_hit = scene.floor_contact(
                 path.muzzle, path.direction, active.projectile_speed_mps, flight_limit,
             );
@@ -495,15 +508,15 @@ pub(super) fn launch(
         let each = l.rounds.per_round(l.n_pellets);
         let instance_each = if split_multishot { 1.0 } else { each };
         for (contact, hit) in path.impacts.iter().enumerate() {
-            let count = if split_multishot || contact == 0 || rebound.is_some() {
+            let count = if active.continuous || split_multishot || contact == 0 || rebound.is_some() {
                 copies
             } else {
                 each.floor() as u32 + u32::from(me.d.extra.chance(each.fract()))
             };
             // Direct and immediate radial instances retain per-instance ordering.
             for local in 0..count {
-                let instance = copy_offset + local;
-                let follows = instance > 0;
+                let instance = first_instance + local;
+                let follows = copy_offset + local > 0;
                 events.push(PendingLanding {
                     instance,
                     follows,
@@ -525,10 +538,10 @@ pub(super) fn launch(
                         });
                     }
                 }
-                if let Some(rad) = active.radial {
+                if let Some(rad) = impact_radial {
                     let radial_impacts = if settles_detonations {
                         contact_blasts[contact].as_slice()
-                    } else if contact == 0 {
+                    } else if Some(contact) == blast_contact {
                         path.radial_impacts.as_slice()
                     } else {
                         &[]
@@ -548,11 +561,11 @@ pub(super) fn launch(
                 }
             }
         }
-        if let Some(rad) = active.radial {
+        if let Some(rad) = impact_radial {
             for &impact in &surface_blasts {
                 for local in 0..copies {
-                    let instance = copy_offset + local;
-                    let follows = instance > 0;
+                    let instance = first_instance + local;
+                    let follows = copy_offset + local > 0;
                     events.push(PendingLanding {
                         instance,
                         follows,
@@ -587,7 +600,7 @@ pub(super) fn launch(
                     if let Some(mut hit) = end.hit {
                         hit.radial = true;
                         hit.seconds = end.seconds;
-                        events.push(PendingLanding { instance: copy_offset, follows: copy_offset > 0,
+                        events.push(PendingLanding { instance: first_instance, follows: copy_offset > 0,
                             child: Some(ChildStage::Contact), radial_only: true,
                             ..PendingLanding::new(at, hit) });
                     }
@@ -597,7 +610,7 @@ pub(super) fn launch(
                         let impact = crate::scene::Impact { body, proxy: 0, part: 0, point: end.point,
                             exit: end.point, travel: 0., seconds: end.seconds, remaining: 0., material: 0.,
                             radial: true, radial_distance: distance };
-                        events.push(PendingLanding { instance: copy_offset, follows: copy_offset > 0,
+                        events.push(PendingLanding { instance: first_instance, follows: copy_offset > 0,
                             child: Some(ChildStage::Explosion), radial_only: true, splash: end.hit.is_none_or(|h| h.body != body),
                             ..PendingLanding::new(at, impact) });
                         if rec.is_on() { blast_hits.push(impact); }

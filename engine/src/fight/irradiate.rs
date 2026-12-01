@@ -82,6 +82,7 @@ mod tests {
             id: "other".into(), params: p.foe.clone(), body_parts: mono_body(1.0),
             at: crate::rules::space::Vec2::new(p.target_at.x + 1.0, p.target_at.y),
         });
+        p.scene_3d = crate::fight::tests::posed::scene(&p);
         let mut bodies: Vec<Body> = (0..p.body_count()).map(|i| {
             let spec = p.body(i).unwrap();
             Body { state: TargetState::spawn(spec.params, spec.at), debuffs: DebuffState::default(),

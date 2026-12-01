@@ -31,6 +31,7 @@ mod irradiate;
 mod params;
 mod pools;
 mod target_state;
+mod stormpath;
 mod dot;
 mod bumps;
 mod cycle;

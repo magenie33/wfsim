@@ -1340,7 +1340,7 @@ fn process_due_ticks(
         );
         r.dot_ticks += is_dot_tick as u32;
         if killed {
-            r.note_kills(1, now, params.drop_is_in_reach(target.at));
+            r.note_kills(1, now, params.drop_is_in_reach(body_index));
         }
         if let Some(pool) = broke.filter(|_| !killed) {
             if push_break_proc(debuffs, dot_owner, params, now, pool, active, foe,
@@ -1358,7 +1358,7 @@ fn process_due_ticks(
             // rather than the weapon's" is a reading the shape invites and the
             // game refuses (MEASUREMENTS M70).
             gal.bump_on_kill(params, now);
-            arc.on_kill(params, now, params.player_distance_m(body_index, target.at));
+            arc.on_kill(params, now, params.player_distance_m(body_index));
             if tick_landing.weak_point {
                 weakpoint_kill(params, arc, w, now);
             }
@@ -1519,8 +1519,7 @@ pub(super) fn settle_what_is_in_the_air(
             if fresh > 0 && share > 0.0 {
                 let keep = (1.0 - share).powi_portable(fresh as i32);
                 for (b, foe) in bodies.iter_mut().enumerate() {
-                    let Some(spec) = params.body(b) else { continue };
-                    if !crate::rules::space::within(params.player_distance_m(b, spec.at), radius) {
+                    if !crate::rules::space::within(params.player_distance_m(b), radius) {
                         continue;
                     }
                     let fd = &mut foe.debuffs;

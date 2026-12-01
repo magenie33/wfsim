@@ -61,7 +61,7 @@ fn critical_punch(crit_damage: f64, crit_chance: f64, continuous: bool) -> Fight
 fn m119_punch_through_never_amplifies_a_negative_crit_factor() {
     for continuous in [false, true] {
         let p = critical_punch(0.1, 2.0, continuous);
-        let r = run_once(&p, &mut Rng::new(0x119));
+        let r = posed::run(&p, &mut Rng::new(0x119));
         assert!(r.punched_contacts > 0, "the round reaches the second body");
         assert!(r.total_damage() <= 64.0, "continuous={continuous}: {}", r.total_damage());
     }
@@ -74,7 +74,7 @@ fn m119_punch_through_can_roll_noncritical_after_a_zero_crit_factor() {
         let p = critical_punch(0.0, 0.5, continuous);
         let mut independent = 0;
         for seed in 0..64 {
-            let rec = record(&p, seed, 0.0, f64::INFINITY, 100, 0);
+            let rec = posed::record(&p, seed, 0.0, f64::INFINITY, 100, 0);
             let aimed_zero = !rec.events().iter().any(|e| matches!(&e.kind,
                 crate::record::Kind::Damage(d) if e.subject == Some(0) && d.raw > 1.0));
             let punched_noncrit = rec.events().iter().any(|e| matches!(&e.kind,

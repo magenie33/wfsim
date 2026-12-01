@@ -113,8 +113,7 @@ impl OrbState {
     /// This orb `metres` further along its heading. `dir` is a unit vector, so
     /// there is nothing to normalise.
     pub(super) fn advance(
-        &mut self, to: f64, bodies: &[crate::rules::space::Vec2],
-        spatial: Option<(&crate::scene::Scene, &[bool])>,
+        &mut self, to: f64, scene: &crate::scene::Scene, eligible: &[bool],
     ) {
         while self.at_time < to - 1e-12 {
             let speed = if self.contacted {
@@ -129,14 +128,8 @@ impl OrbState {
             let reach = speed * (to - self.at_time);
             let hit = if self.contacted {
                 None
-            } else if let Some((scene, eligible)) = spatial {
-                scene.contact_distance(self.at, self.dir, reach, eligible)
             } else {
-                let [x, _, z] = self.at.0;
-                let [dx, _, dz] = self.dir.0;
-                use crate::rules::space::{Vec2, first_hit};
-                first_hit(Vec2::new(x, z), Vec2::new(dx, dz), bodies)
-                    .map(|(_, d)| d).filter(|&d| d <= reach + 1e-9)
+                scene.contact_distance(self.at, self.dir, reach, eligible)
             };
             match hit {
                 Some(d) => {
@@ -231,17 +224,14 @@ pub(super) fn orb_detonation(
     body_at: &[crate::rules::space::Vec2],
 ) {
     let Some(part) = active.orb_blast else { return };
-    for (b, &pos) in body_at.iter().enumerate() {
-        let gap = if let Some(scene) = &params.scene_3d {
+    for b in 0..body_at.len() {
+        let gap = {
+            let scene = &params.scene_3d;
             if bodies[b].state.phase != Phase::Physical { continue; }
             let distance = scene.distance_to_body(orb.at, b);
             if distance > part.radius_m { continue; }
             distance
-        } else {
-            let [x, _, z] = orb.at.0;
-            let dist = pos.distance(crate::rules::space::Vec2::new(x, z));
-            if !crate::rules::space::caught_by_blast(dist, part.radius_m) { continue; }
-            crate::rules::space::blast_reach(dist)
+
         };
         // LINEAR FALLOFF MEASURED FROM THE ORB rather than from a body.
         let mult = orb.damage_multiplier * part.falloff_at(gap);

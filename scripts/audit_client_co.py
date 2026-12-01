@@ -182,7 +182,7 @@ def direct_route_controls(batch):
     return rows
 
 
-def player_stage_controls(batch):
+def player_stage_controls(batch, readback=None):
     with verified_data_archive(batch) as archive:
         crosswalk = json.loads(archive.read('co-player-stage-gaps-crosswalk.json'))
         summary = json.loads(archive.read('co-player-stage-gaps-summary.json'))
@@ -216,6 +216,33 @@ def player_stage_controls(batch):
                                  modded_primed=outputs.get((True, True))))
     if cases != summary['total_native_numeric_cases'] or len(bindings) != summary['total_bindings_audited']:
         raise ValueError('player stage coverage differs from its summary')
+    if readback is not None:
+        with verified_data_archive(readback) as archive:
+            fixes = json.loads(archive.read('r48-readback-fixes.json'))
+        resolved = fixes['tatsu_resolution']
+        carrier = resolved['carrier_path']
+        keys = {(r['owner'], r['behavior_field'], r['slot']) for r in crosswalk['bindings']
+                for stage in r['stages'] if stage.get('projectile_path') == carrier.rsplit('/', 1)[1]
+                and r['owner'].rsplit('/', 1)[0] == carrier.rsplit('/', 1)[0]}
+        matches = [r for r in rows if (r['owner'], r['behavior_field'], r['slot']) in keys
+                   and r['stage'] == 'primary_projectile_unindexed']
+        if len(matches) != 1:
+            raise ValueError('readback carrier does not resolve exactly one original stage')
+        emitter = matches[0]
+        emitter.update(stage='cluster_carrier', selector=carrier, co_class='non_damaging_emitter',
+                       reason=resolved['runtime_dependency'])
+        for route in ('additive', 'folded'):
+            quad = resolved[f'seeker_direct_co_{route}_quad']
+            values = {(c['ordinary_mod'], c['target_primed']): c['post_co'] for c in quad}
+            for c in quad:
+                expected = c['pre_co'] + c['reference'] * 0.7999992370605469 * c['target_primed']
+                if not math.isclose(c['post_co'], expected, rel_tol=2e-6, abs_tol=1e-4):
+                    raise ValueError(f'invalid seeker control: {route}')
+            rows.append(dict(emitter, stage='seeker_contact', selector=resolved['seeker_path'],
+                             co_class='conditional_reference', source_condition=route,
+                             reason='Numerical control with the indicated reference selection',
+                             bare=values[False, False], primed=values[False, True],
+                             modded=values[True, False], modded_primed=values[True, True]))
     return rows
 
 
@@ -225,7 +252,10 @@ def main():
     cli.add_argument('out', type=Path)
     cli.add_argument('--direct-batch', type=Path, help='verified direct reference roster batch')
     cli.add_argument('--stage-batch', type=Path, help='verified player-stage crosswalk batch')
+    cli.add_argument('--readback-batch', type=Path, help='verified stage crosswalk corrections')
     args = cli.parse_args()
+    if args.readback_batch and not args.stage_batch:
+        cli.error('--readback-batch requires --stage-batch')
     manifest = json.loads((args.batch / 'manifest.json').read_text(encoding='utf-8'))
     payload = (args.batch / 'evidence.zip').read_bytes()
     expected = next(f['sha256'] for f in manifest['files'] if f['path'] == 'evidence.zip')
@@ -253,7 +283,7 @@ def main():
         write_table(args.out / 'co-direct-native.csv', [columns | row for row in direct])
         print('direct route controls:', dict(Counter(row['route_class'] for row in direct)))
     if args.stage_batch:
-        write_table(args.out / 'co-player-stages.csv', player_stage_controls(args.stage_batch))
+        write_table(args.out / 'co-player-stages.csv', player_stage_controls(args.stage_batch, args.readback_batch))
     if clusters:
         write_table(args.out / 'co-cluster-inputs.csv', clusters)
     print(manifest['client_build'], expected)

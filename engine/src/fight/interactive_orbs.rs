@@ -3,12 +3,12 @@
 
 use super::*;
 use crate::rules::math::Portable;
-use crate::rules::space::Vec2;
+use crate::rules::geometry::Vec3;
 
 #[derive(Debug, Clone, Copy)]
 pub(super) struct LiveSimulorOrb {
     pub(super) stacks: u32,
-    pub(super) at: Vec2,
+    pub(super) at: Vec3,
     pub(super) expires_at: f64,
     pub(super) vortex_active: bool,
     pub(super) next_vortex_tick: f64,
@@ -20,7 +20,7 @@ pub(super) struct LiveSimulorOrb {
 #[derive(Debug, Clone, Copy)]
 pub(super) struct LiveMutalistOrb {
     pub(super) stacks: u32,
-    pub(super) at: Vec2,
+    pub(super) at: Vec3,
     pub(super) expires_at: f64,
     pub(super) next_contact_tick: f64,
     pub(super) accumulated_damage: DamageVector,
@@ -33,14 +33,14 @@ pub(super) struct LiveMutalistOrb {
 #[derive(Debug, Clone, Copy)]
 pub(super) struct PlantedMine {
     pub(super) part: crate::build::loadout::ResolvedRadial,
-    pub(super) at: Vec2,
+    pub(super) at: Vec3,
     pub(super) compression: bool,
 }
 
 #[derive(Debug, Clone, Copy)]
 pub(super) struct LiveQuantaCube {
     pub(super) shot_blast: crate::build::loadout::ResolvedRadial,
-    pub(super) at: Vec2,
+    pub(super) at: Vec3,
     pub(super) expires_at: f64,
     pub(super) compression: bool,
 }
@@ -51,10 +51,10 @@ pub(super) fn drag_stop_position(
     active: &FightParams,
     initial_speed_mps: f64,
     drag_per_second: f64,
-) -> (Vec2, f64) {
-    let aim = params.aim_point();
-    let muz = crate::rules::space::muzzle(params.player_at, aim);
-    let gap = muz.distance(aim);
+) -> (Vec3, f64) {
+    let scene = &params.scene_3d;
+    let path = scene.launch_flight(false, 0.0, 0.0, &vec![true; params.body_count()], None);
+    let gap = path.aim_target.minus(path.muzzle).length();
     let speed_mult = active
         .projectile_speed_mps
         .map_or(1.0, |v| v / initial_speed_mps.max(1e-6))
@@ -68,7 +68,7 @@ pub(super) fn drag_stop_position(
     } else {
         travel / v0.max(1e-6)
     };
-    (muz.toward(aim, travel), flight_t)
+    (path.muzzle.along(path.direction, travel), flight_t)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -77,7 +77,7 @@ pub(super) fn settle_area_radial(
     seat: Seat,
     w: &mut CardWindows,
     part: &crate::build::loadout::ResolvedRadial,
-    centre: Vec2,
+    centre: Vec3,
     compression: bool,
     at: f64,
     ctx: &FieldCtx,
@@ -101,10 +101,9 @@ pub(super) fn settle_area_radial(
     live_ctx.direct_hit = false;
     live_ctx.weakpoint_direct = false;
     live_ctx.critical_head_direct = false;
-    let body_at = params.body_positions();
     let (mut hit, mut big_crit) = (false, false);
-    for (b, &pos) in body_at.iter().enumerate() {
-        let (Some(spec), Some(here)) = (params.body(b), bodies.get_mut(b)) else { continue };
+    for (b, here) in bodies.iter_mut().enumerate() {
+        let Some(spec) = params.body(b) else { continue };
         process_ticks(
             w,
             here,
@@ -119,12 +118,11 @@ pub(super) fn settle_area_radial(
             spec.params,
             b,
         );
-        let distance = pos.distance(centre);
-        if !crate::rules::space::caught_by_blast(distance, area.radius_m) {
+        let distance = params.scene_3d.distance_to_body(centre, b);
+        if !crate::rules::space::within(distance, area.radius_m) {
             continue;
         }
-        let reach = crate::rules::space::blast_reach(distance);
-        let falloff = area.falloff_at(reach);
+        let falloff = area.falloff_at(distance);
         if falloff <= 0.0 {
             continue;
         }
@@ -153,7 +151,7 @@ pub(super) fn settle_area_radial(
         hit = true;
         big_crit |= outcome.crit_tier >= 2;
         if outcome.killed {
-            bodies[b].debuffs.on_death(
+            here.debuffs.on_death(
                 seat,
                 if b == 0 { params.acid_shells } else { None },
                 spec.params,
@@ -173,7 +171,7 @@ fn settle_area_field_tick(
     seat: Seat,
     w: &mut CardWindows,
     area: &crate::build::loadout::ResolvedLingering,
-    centre: Vec2,
+    centre: Vec3,
     at: f64,
     ctx: &FieldCtx,
     bar: &mut BuffBar,
@@ -192,9 +190,8 @@ fn settle_area_field_tick(
     live_ctx.direct_hit = false;
     live_ctx.weakpoint_direct = false;
     live_ctx.critical_head_direct = false;
-    let body_at = params.body_positions();
-    for (b, &pos) in body_at.iter().enumerate() {
-        let (Some(spec), Some(here)) = (params.body(b), bodies.get_mut(b)) else { continue };
+    for (b, here) in bodies.iter_mut().enumerate() {
+        let Some(spec) = params.body(b) else { continue };
         process_ticks(
             w,
             here,
@@ -209,12 +206,11 @@ fn settle_area_field_tick(
             spec.params,
             b,
         );
-        let distance = pos.distance(centre);
-        if !crate::rules::space::caught_by_blast(distance, area.radius_m) {
+        let distance = params.scene_3d.distance_to_body(centre, b);
+        if !crate::rules::space::within(distance, area.radius_m) {
             continue;
         }
-        let reach = crate::rules::space::blast_reach(distance);
-        let falloff = area.falloff_at(reach);
+        let falloff = area.falloff_at(distance);
         if falloff <= 0.0 {
             continue;
         }
@@ -241,7 +237,7 @@ fn settle_area_field_tick(
             None,
         );
         if outcome.killed {
-            bodies[b].debuffs.on_death(
+            here.debuffs.on_death(
                 seat,
                 if b == 0 { params.acid_shells } else { None },
                 spec.params,
@@ -513,7 +509,7 @@ pub(super) fn tick_interactive_orbs(
 pub(super) fn land_simulor_shot(
     n_pellets: u32,
     at: f64,
-    orb_pos: Vec2,
+    orb_pos: Vec3,
     parts: &crate::build::loadout::ResolvedSimulorParts,
     seat: Seat,
     bespoke: &mut BespokeState,
@@ -662,7 +658,7 @@ pub(super) fn land_simulor_shot(
 pub(super) fn land_mutalist_orb_shot(
     n_pellets: u32,
     at: f64,
-    orb_pos: Vec2,
+    orb_pos: Vec3,
     parts: &crate::build::loadout::ResolvedMutalistParts,
     seat: Seat,
     bespoke: &mut BespokeState,
@@ -783,7 +779,7 @@ pub(super) fn plant_mines(
     n_pellets: u32,
     cap: u32,
     part: crate::build::loadout::ResolvedRadial,
-    at: Vec2,
+    at: Vec3,
     compression: bool,
     bespoke: &mut BespokeState,
 ) {
@@ -804,7 +800,7 @@ pub(super) fn spawn_quanta_cubes(
     sc: crate::model::ShootableCubeSpec,
     base_rad: crate::build::loadout::ResolvedRadial,
     compression_keeps: f64,
-    at: Vec2,
+    at: Vec3,
     compression: bool,
     bespoke: &mut BespokeState,
 ) {

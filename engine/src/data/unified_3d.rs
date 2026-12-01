@@ -400,6 +400,22 @@ pub fn beast_melee_spec(weapon_id: &str) -> Option<&'static BeastMelee3d> {
         .map(|i| &s.beast_melee[i].1)
 }
 
+/// Decoded clip samples and their recorded times in seconds.
+pub fn pet_clip_frames(clip_idx: u16) -> impl Iterator<Item = (f64, PetFrameSample)> {
+    let off = offsets().filter(|o| usize::from(clip_idx) < o.pet_clip_count);
+    let (start, count, duration, base) = off.map_or((0, 0, 0.0, 0), |o| {
+        let header = o.pet_hdr_base + usize::from(clip_idx) * 12;
+        (read_u32(header) as usize, usize::from(read_u16(header + 4)), read_f32(header + 8), o.pet_frame_base)
+    });
+    (0..count).map(move |frame| {
+        let at = base + (start + frame) * 13 * 4;
+        let vector = |slot: usize| std::array::from_fn(|i| f64::from(read_f32(at + (slot + i) * 4)));
+        (f64::from(read_f32(at)), PetFrameSample {
+            duration_seconds: duration, root: vector(1), r_hand: vector(4), l_hand: vector(7), jaw: vector(10),
+        })
+    })
+}
+
 pub fn sample_pet_clip(clip_idx: u16, norm_t: f32) -> Option<PetFrameSample> {
     let off = offsets()?;
     let idx = clip_idx as usize;

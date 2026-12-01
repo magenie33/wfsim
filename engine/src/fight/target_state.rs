@@ -43,6 +43,7 @@ pub(super) enum Phase {
 pub(super) struct TargetState {
     /// Distinguishes a corpse's attachments from the next spawned individual.
     pub(super) generation: u32,
+    pub(super) stormpath_motion: Option<Box<stormpath::Motion>>,
     /// See [`Phase`]. `Physical` on every body in every fight but one.
     pub(super) phase: Phase,
     /// WHERE THIS BODY STANDS, so what it drops falls somewhere rather than
@@ -102,6 +103,7 @@ impl TargetState {
         Self {
             at,
             generation: 0,
+            stormpath_motion: None,
             phase: Phase::Physical,
             max_overguard,
             max_shield,
@@ -742,6 +744,7 @@ impl TargetState {
                 return out;
             }
             self.generation = self.generation.wrapping_add(1);
+            self.stormpath_motion = None;
             self.phase = Phase::Physical;
             self.overguard = self.max_overguard;
             self.shield = self.max_shield;

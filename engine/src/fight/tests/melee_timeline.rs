@@ -15,12 +15,16 @@ fn fixture(form: &str, extra: &[&str]) -> FightParams {
     FightParams::for_panel(&panel, &arena, &crate::data::arcanes::ArcaneFx::none(), || panel.clone())
 }
 
-fn own_contacts(p: &FightParams) -> Vec<f64> {
+fn sweep_times(p: &FightParams) -> Vec<f64> {
+    sweeps_in(&posed::fixture(p))
+}
+
+fn sweeps_in(p: &FightParams) -> Vec<f64> {
     let rec = record(p, 7, 0.0, f64::INFINITY, 30_000, 0);
-    rec.events().iter().filter_map(|e| match &e.kind {
-        crate::record::Kind::Damage(d) if d.origin == crate::record::Origin::Own => Some(e.t),
-        _ => None,
-    }).collect()
+    rec.spatial_flights().iter()
+        .filter(|trace| trace.flight.entity == Some("melee_sweep_3d"))
+        .map(|trace| trace.time)
+        .collect()
 }
 
 fn near(got: &[f64], want: &[f64]) {
@@ -53,10 +57,10 @@ fn all_six_gemini_cross_modes_follow_their_events_and_attack_speed() {
         let (expected, cycle) = script_cycle(&p);
         let mut repeated = expected.clone();
         repeated.extend(expected.iter().map(|t| t + cycle));
-        near(&own_contacts(&p), &repeated);
+        near(&sweep_times(&p), &repeated);
         let faster = fixture(form, &["fury"]);
         if form != "heavy" {
-            near(&own_contacts(&faster), &repeated.iter().map(|t| t / f64::from(1.3_f32)).collect::<Vec<_>>());
+            near(&sweep_times(&faster), &repeated.iter().map(|t| t / f64::from(1.3_f32)).collect::<Vec<_>>());
         }
     }
 }
@@ -77,7 +81,7 @@ fn bare_ground_inputs_play_their_default_combos_without_errors() {
             assert!(!expected.is_empty(), "{id}");
             let mut repeated = expected.clone();
             repeated.extend(expected.iter().map(|t| t + cycle));
-            near(&own_contacts(&p), &repeated);
+            near(&sweep_times(&p), &repeated);
             assert!(crate::data::weapons::combo_error(&id, panel.form, None).is_none());
         }
     }
@@ -96,6 +100,15 @@ fn source_index_overrides_stay_with_their_hand_when_events_are_sorted() {
 
 #[test]
 fn tennokai_counts_whole_inputs_and_plays_each_heavy_event() {
+    let all_inputs_land = |p: &FightParams| {
+        let mut p = posed::fixture(p);
+        let mut scene = p.scene_3d.input().clone();
+        // Enclose the clip path so every input earns its contact before the
+        // fourth input converts. Controller size and movement stay independent.
+        scene.enemies[0].proxies[0].shape = crate::rules::geometry::Shape::Box { half_extents: [8.0; 3] };
+        p.scene_3d = std::sync::Arc::new(crate::scene::Scene::new(scene, 1).unwrap());
+        sweeps_in(&p)
+    };
     for (form, before, four_inputs, first_light, first_hits) in [
         ("neutral", 16, 0.933333 + 0.833333 + 0.733333 + 0.566667, 0.933333 * 0.574597, 2),
         ("block_forward", 7, 2.2, 1.166667 * 0.483794, 1),
@@ -105,10 +118,10 @@ fn tennokai_counts_whole_inputs_and_plays_each_heavy_event() {
         let next_light = four_inputs + 0.666667 + first_light;
         let mut want = vec![heavy, heavy];
         want.extend(std::iter::repeat_n(next_light, first_hits));
-        near(&own_contacts(&p)[before..], &want);
+        near(&all_inputs_land(&p)[before..], &want);
         assert_eq!(p.tennokai.windup_seconds, 0.0);
         let faster_charge = fixture(form, &["disciplines_merit", "killing_blow"]);
-        near(&own_contacts(&faster_charge)[before..], &want);
+        near(&all_inputs_land(&faster_charge)[before..], &want);
     }
 }
 
@@ -118,7 +131,7 @@ fn one_input_can_contain_two_actions_with_independent_charge_and_motion() {
     let timeline: crate::model::MeleeTimeline = serde_norway::from_str(source).unwrap();
     let mut p = fixture("neutral", &[]);
     p.combo_script = timeline.compile();
-    near(&own_contacts(&p), &[0.6, 2.3, 4.3, 6.0]);
+    near(&sweep_times(&p), &[0.6, 2.3, 4.3, 6.0]);
     assert_eq!(p.combo_script.iter().filter(|h| h.ends_input()).count(), 1);
     let mut invalid: crate::model::MeleeTimeline = serde_norway::from_str(source).unwrap();
     invalid.inputs[0].actions[0].events[0].at_seconds = 1.1;
@@ -126,16 +139,16 @@ fn one_input_can_contain_two_actions_with_independent_charge_and_motion() {
     let mut idle: crate::model::MeleeTimeline = serde_norway::from_str(source).unwrap();
     idle.inputs[0].actions[1].events.clear();
     p.combo_script = idle.compile();
-    near(&own_contacts(&p), &[0.6, 4.3, 8.0]);
+    near(&sweep_times(&p), &[0.6, 4.3, 8.0]);
 }
 
 #[test]
 fn ordinary_heavy_charge_and_motion_take_separate_speed_buckets() {
     let charge = 0.69999999;
     let strike = 0.666667 * 0.191532;
-    near(&own_contacts(&fixture("heavy", &[])), &[charge + strike, charge + strike]);
-    near(&own_contacts(&fixture("heavy", &["fury"])), &[charge + strike / 1.3, charge + strike / 1.3]);
-    near(&own_contacts(&fixture("heavy", &["killing_blow"])), &[charge / 1.6 + strike, charge / 1.6 + strike]);
+    near(&sweep_times(&fixture("heavy", &[])), &[charge + strike, charge + strike]);
+    near(&sweep_times(&fixture("heavy", &["fury"])), &[charge + strike / 1.3, charge + strike / 1.3]);
+    near(&sweep_times(&fixture("heavy", &["killing_blow"])), &[charge / 1.6 + strike, charge / 1.6 + strike]);
 }
 
 #[test]
@@ -144,5 +157,5 @@ fn a_timed_heavy_waits_for_the_combo_rung_between_actual_strikes() {
     p.fire_rate = 2.0;
     for h in &mut p.combo_script { h.windup_seconds = 0.0; }
     let first = 0.666667 * 0.191532 / 2.0;
-    near(&own_contacts(&p), &[first, first, first + 0.5, first + 0.5, first + 1.0, first + 1.0]);
+    near(&sweep_times(&p), &[first, first, first + 0.5, first + 0.5, first + 1.0, first + 1.0]);
 }

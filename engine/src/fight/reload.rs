@@ -114,7 +114,7 @@ pub(super) fn live_reload_speed(
 pub(super) struct ReloadCold {
     pub(super) owner: Seat,
     pub(super) at: f64,
-    pub(super) center: crate::rules::space::Vec2,
+    pub(super) center: crate::rules::geometry::Vec3,
     pub(super) rounds: u32,
     pub(super) radius_m: f64,
 }
@@ -138,7 +138,7 @@ pub(super) fn schedule_reload_effects(
         ammo.reload_cold = Some(ReloadCold {
             owner: Seat::WIELDER,
             at,
-            center: form.player_at,
+            center: form.scene_3d.player_origin(),
             rounds,
             radius_m: f64::from(rounds) * radius,
         });
@@ -172,7 +172,7 @@ pub(super) fn reload_cold_wave(
     if turn.params.status_duration_multiplier <= 0.0 { return; }
     for (i, here) in bodies.iter_mut().enumerate() {
         let Some(spec) = turn.params.body(i) else { continue };
-        if wave.rounds == 0 || !crate::rules::space::caught_by_blast(spec.at.distance(wave.center), wave.radius_m) {
+        if wave.rounds == 0 || !crate::rules::space::within(turn.params.scene_3d.distance_to_radial_body(wave.center, i), wave.radius_m) {
             continue;
         }
         process_ticks(turn.w, here, turn.gal, turn.arc, wave.at + 1e-9,
@@ -354,10 +354,10 @@ pub(super) fn settle_reload_return(
                 r.crit_tier_sum += tier;
                 r.sources.direct += settled.effective;
                 add_by_type(&mut r.sources.direct_by_type, shares, settled.effective, &col);
-                r.note_kills(settled.killed as u32, at, params.drop_is_in_reach(bodies[0].state.at));
+                r.note_kills(settled.killed as u32, at, params.drop_is_in_reach(0));
                 if settled.killed {
                     gal.bump_on_kill(params, at);
-                    arc.on_kill(params, at, params.player_distance_m(0, bodies[0].state.at));
+                    arc.on_kill(params, at, params.player_distance_m(0));
                     bodies[0].debuffs.on_death(owner, params.acid_shells, &params.foe);
                 } else {
                     let received_sc = bodies[0].debuffs.received_proc_chance(params.status_chance, at);
@@ -412,7 +412,7 @@ pub(super) fn settle_reload_return(
             let mut forced_buf = [DamageType::Impact; DamageType::ALL.len()];
             let forced_n = explosion.forced_procs.fill(&mut forced_buf);
             let forced = &forced_buf[..forced_n];
-            let epicentre = params.target_at;
+            let epicentre = params.scene_3d.target_anchor(0, false);
             for _ in 0..count {
                 let tier = upgrade_crit_tier(
                     roll_crit_tier(explosion.crit_chance, &mut d.spine),
@@ -430,11 +430,11 @@ pub(super) fn settle_reload_return(
                     let falloff = if bi == 0 {
                         1.0
                     } else {
-                        let dist = spec.at.distance(epicentre);
-                        if !crate::rules::space::caught_by_blast(dist, explosion.radius_m) {
+                        let dist = params.scene_3d.distance_to_body(epicentre, bi);
+                        if !crate::rules::space::within(dist, explosion.radius_m) {
                             continue;
                         }
-                        explosion.falloff_at(crate::rules::space::blast_reach(dist))
+                        explosion.falloff_at(dist)
                     };
                     if falloff <= 0.0 {
                         continue;
@@ -461,10 +461,10 @@ pub(super) fn settle_reload_return(
                     );
                     r.sources.radial += settled.effective;
                     add_by_type(&mut r.sources.radial_by_type, shares, settled.effective, &col);
-                    r.note_kills(settled.killed as u32, at, params.drop_is_in_reach(body.state.at));
+                    r.note_kills(settled.killed as u32, at, params.drop_is_in_reach(bi));
                     if settled.killed {
                         gal.bump_on_kill(params, at);
-                        arc.on_kill(params, at, params.player_distance_m(bi, body.state.at));
+                        arc.on_kill(params, at, params.player_distance_m(bi));
                         body.debuffs.on_death(owner, if bi == 0 { params.acid_shells } else { None }, spec.params);
                     } else {
                         let received_sc = body.debuffs.received_proc_chance(explosion.status_chance, at);

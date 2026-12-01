@@ -470,7 +470,7 @@ pub(super) fn field_tick_seeded(
     // a fuse running out once is not one of them, and counting it there made
     // the orb report 6.88 strikes an orb when it makes at most six.
     r.field_ticks += u32::from(!is_blast);
-    r.note_kills(killed as u32, at, params.drop_is_in_reach(target.at));
+    r.note_kills(killed as u32, at, params.drop_is_in_reach(body_index));
     if let Some(pool) = broke.filter(|_| !killed) {
         if push_break_proc(debuffs, owner, params, at, pool, active, foe,
             target, gal, arc, r, rec, &mut d.status, 0.0, body_index) {
@@ -479,7 +479,7 @@ pub(super) fn field_tick_seeded(
     }
     if killed {
         gal.bump_on_kill(params, at);
-        arc.on_kill(params, at, params.player_distance_m(body_index, target.at));
+        arc.on_kill(params, at, params.player_distance_m(body_index));
         return FieldOutcome { killed: true, crit_tier: tier };
     }
     // Status per TICK, from the field's own vector and its own status chance,

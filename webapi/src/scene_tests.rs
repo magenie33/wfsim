@@ -82,6 +82,25 @@ fn missing_scene_uses_the_standard_fight_geometry() {
 }
 
 #[test]
+fn phantasma_cluster_refire_clock_starts_at_release() {
+    for weapon in ["phantasma", "phantasma_prime"] {
+        for distance in [2.0, 20.0, 50.0] {
+            let input = json!({"weapon":weapon,"mode":"alternate","duration":2.2,
+                "target_at":[0,distance],"scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}},
+                "clip_hold_seconds":0.13,"run":[0,42]});
+            let log = crate::log::log_json(&input);
+            let shots: Vec<_> = log["events"].as_array().unwrap().iter().filter(|e| e["kind"] == "shot").collect();
+            assert_eq!(shots.len(), 4);
+            for (i, (shot, clip)) in shots.iter().zip([9, 7, 4, 0]).enumerate() {
+                // After release the next input waits 0.50 s, then charges for 0.13 s.
+                assert!((shot["t"].as_f64().unwrap() - (0.13 + i as f64 * 0.63)).abs() < 1e-5);
+                assert_eq!(shot["weapon"]["magazine"], clip);
+            }
+        }
+    }
+}
+
+#[test]
 fn envoy_velocity_mod_changes_three_dimensional_arrival_time() {
     let mut input = request("tenet_envoy", 1, true);
     input["aiming"] = json!(false);
@@ -346,7 +365,7 @@ fn five_meter_head_intent_uses_the_standing_player_and_the_actual_muzzle() {
     scene.remove("camera");
     scene.remove("reference_point");
     let p = params(&v);
-    let scene = p.scene_3d.as_ref().unwrap();
+    let scene = p.scene_3d.as_ref();
     assert_eq!(scene.input().player.bones.len(), 83);
     assert_eq!(scene.input().player.controller.height, 1.5);
     assert_eq!(scene.root(0).0, [0., 0., 5.]);
@@ -371,7 +390,7 @@ fn five_meter_head_intent_uses_the_standing_player_and_the_actual_muzzle() {
 
     v["scene_3d"].as_object_mut().unwrap().remove("player");
     let without_equipment = params(&v);
-    assert_eq!(without_equipment.scene_3d.as_ref().unwrap().camera().0, [0., 1.8, -3.]);
+    assert_eq!(without_equipment.scene_3d.as_ref().camera().0, [0., 1.8, -3.]);
 }
 
 #[test]
@@ -541,7 +560,7 @@ fn the_standing_scene_uses_nataruks_declared_bow_and_arrow_origin() {
     let mut v = request("nataruk_perfect", 1, false);
     v["scene_3d"] = json!({"preset":"source_default","placement":{"kind":"center_distance","distance":5.}});
     let p = params(&v);
-    let fire = p.scene_3d.as_ref().unwrap().input().player.equipped_fire.as_ref().unwrap();
+    let fire = p.scene_3d.as_ref().input().player.equipped_fire.as_ref().unwrap();
     assert_eq!(fire.attachments[0].mount.bone, 17);
     assert_eq!(fire.attachments[0].bones.len(), 1);
     let log = crate::log::log_json(&v);
@@ -558,7 +577,7 @@ fn a_variant_inherits_the_declared_hand_mount_transform() {
     v["scene_3d"] = json!({"preset":"source_default","placement":{"kind":"center_distance","distance":5.}});
     let mount = |v: &Value| {
         let p = params(v);
-        p.scene_3d.unwrap().input().player.equipped_fire.as_ref().unwrap().attachments[0].mount.clone()
+        p.scene_3d.input().player.equipped_fire.as_ref().unwrap().attachments[0].mount.clone()
     };
     let base = mount(&v);
     v["weapon"] = json!("vaykor_hek");
@@ -577,7 +596,7 @@ fn all_retained_acolyte_poses_resolve_standing_weak_point_hits() {
         v["enemy"] = json!(enemy);
         let mut p = params(&v);
         p.spread = None;
-        let scene = p.scene_3d.as_ref().unwrap();
+        let scene = p.scene_3d.as_ref();
         let body = &scene.input().enemies[0];
         assert_eq!(body.proxies.len(), 10);
         assert_eq!(body.controller.scale, 1.1);
@@ -953,8 +972,8 @@ fn standard_scene_replays_an_additional_wielder_with_the_reference_mount() {
     input["scene_3d"] = json!({"preset": "source_standard"});
     input["also_acting"] = json!([{"weapon": "torid", "mode": "base", "mods": []}]);
     let p = params(&input);
-    assert!(p.scene_3d.as_ref().unwrap().input().player.equipped_fire.is_some());
-    assert!(p.also_acting[0].scene_3d.as_ref().unwrap().input().player.equipped_fire.is_none());
+    assert!(p.scene_3d.as_ref().input().player.equipped_fire.is_some());
+    assert!(p.also_acting[0].scene_3d.as_ref().input().player.equipped_fire.is_none());
     assert_eq!(crate::simulate::simulate_json(&input)["ok"], true);
     assert_eq!(crate::log::log_json(&input)["ok"], true);
 }
@@ -1257,7 +1276,7 @@ fn all_twelve_selectable_enemies_resolve_in_source_default_with_box_and_normal_h
     babau_contact["enemy"] = json!("techrot_babau");
     babau_contact["eximus"] = json!(false);
     babau_contact["scene_3d"] = json!({"preset": "source_default"});
-    let babau_scene = params(&babau_contact).scene_3d.unwrap();
+    let babau_scene = params(&babau_contact).scene_3d;
     assert!((babau_scene.root(0).0[2] - 1.47).abs() < 1e-4, "babau contact z={:?}", babau_scene.root(0));
 
     let all_twelve = [
@@ -1273,7 +1292,7 @@ fn all_twelve_selectable_enemies_resolve_in_source_default_with_box_and_normal_h
         v["scene_3d"] = json!({"preset": "source_default", "placement": {"kind": "supplied"}});
         let mut p = params(&v);
         p.spread = None;
-        let scene = p.scene_3d.as_ref().unwrap();
+        let scene = p.scene_3d.as_ref();
         if enemy == "techrot_babau" {
             assert_eq!(scene.input().enemies[0].proxies.len(), 24);
             assert_eq!(scene.input().head_proxy, 2);
@@ -1953,10 +1972,12 @@ fn unified_3d_closure_covers_all_weapons_thrown_glaives_ranged_melee_companions_
     );
 
     // 3D hip pickup reach (`13.5m` Vacuum/Fetch).
-    let mut pickup_p = params(&sobek_req);
+    let mut pickup_request = sobek_req.clone();
+    pickup_request["formation"][0]["at"] = json!([0.0, 20.0]);
+    let mut pickup_p = params(&pickup_request);
     pickup_p.pickup_range_m = 13.5;
-    assert!(pickup_p.drop_is_in_reach(wfsim_engine::rules::space::Vec2::new(0.0, 3.0)));
-    assert!(!pickup_p.drop_is_in_reach(wfsim_engine::rules::space::Vec2::new(0.0, 20.0)));
+    assert!(pickup_p.drop_is_in_reach(0));
+    assert!(!pickup_p.drop_is_in_reach(1));
 
     // Dynamic CC gate: Demolisher is CC-immune at Overguard == 0, while Heavy Gunner takes Knockdown at Overguard == 0 and blocks it under Overguard > 0.
     let slam_cc = |enemy: &str, eximus: bool| {
@@ -2046,7 +2067,7 @@ fn radial_electricity_and_gas_resolve_neighbour_part_by_3d_nearest_proxy() {
     };
 
     let base_p = params(&make_req(100));
-    let scene = base_p.scene_3d.as_ref().expect("3D scene compiled");
+    let scene = base_p.scene_3d.as_ref();
     // Direct 3D geometry check: A's HEAD origin picks HEAD (1) for behind_b and non-HEAD for
     // side/front neighbours, while A's TORSO (0) and ANY_PART (6) pick non-HEAD (0% head rate)
     // for every level-ground neighbour.

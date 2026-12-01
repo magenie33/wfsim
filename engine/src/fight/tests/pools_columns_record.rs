@@ -808,7 +808,7 @@ fn a_dense_electricity_fight_pays_each_stack_once() {
         forced_procs: vec![DamageType::Electricity; 8],
         ..bare(DamageType::Electricity)
     };
-    let s = monte_carlo(&dense, 20, 5);
+    let s = posed::monte_carlo(&dense, 20, 5);
     assert!(
         // …plus one accumulator per tick group, sixteen of them.
         (s.mean_dot_damage - (48_000.0 + 16.0 * 0.5)).abs() < 1e-6,

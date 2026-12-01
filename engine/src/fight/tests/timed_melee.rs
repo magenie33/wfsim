@@ -15,7 +15,8 @@ fn fixture(weapon: &str, mods: &[&str], gap: f64) -> FightParams {
 }
 
 fn contacts(p: &FightParams) -> Vec<f64> {
-    let rec = record(p, 7, 0.0, f64::INFINITY, 20_000, 0);
+    let p = if p.form.is_throw() { posed::fixture(p) } else { p.clone() };
+    let rec = record(&p, 7, 0.0, f64::INFINITY, 20_000, 0);
     let mut times = rec.events().iter().filter_map(|e| match &e.kind {
         crate::record::Kind::Damage(d) if d.origin == crate::record::Origin::Own => Some(e.t),
         _ => None,

@@ -81,7 +81,7 @@ fn a_strike_with_nobody_in_reach_is_spent() {
             target_at: crate::rules::space::Vec2::new(gap_m, 0.0),
             ..orb_thrower()
         };
-        (monte_carlo(&p, 4, 3).mean_damage / 280.0).round() as u32
+        (posed::monte_carlo(&p, 4, 3).mean_damage / 280.0).round() as u32
     };
     // AT CONTACT the target is inside the reach from the muzzle, so the
     // first strike lands at the throw and all six do.
@@ -300,7 +300,7 @@ fn an_orb_that_drifts_leaves_a_lone_target_behind() {
             orb: Some(orb),
             ..orb_thrower()
         };
-        (monte_carlo(&p, 4, 3).mean_damage / 280.0).round() as u32
+        (posed::monte_carlo(&p, 4, 3).mean_damage / 280.0).round() as u32
     };
     // AT CONTACT the departure window alone decides it: 6.25 / 2 = 3.13 s,
     // which holds four strike instants.
@@ -394,7 +394,7 @@ fn a_kill_strips_the_armour_of_everyone_inside_affinity_range() {
         p.foe.base_armor = 0.0;
         p.foe.level = 1;
         p.foe.base_level = 1;
-        let s = monte_carlo(&p, 8, 3);
+        let s = posed::monte_carlo(&p, 8, 3);
         s.mean_damage_by_body.0[1]
     };
     let near = crate::rules::space::Vec2::new(3.0, 0.0);
@@ -1241,7 +1241,7 @@ fn planar_beam_ramps_track_chain_targets_independently() {
         at: crate::rules::space::Vec2::new(2.0, 2.0),
     }];
 
-    let rec = record(&p, 1, 0.0, 2.0, 400, 0);
+    let rec = posed::record(&p, 1, 0.0, 2.0, 400, 0);
     let kill_t = rec
         .events()
         .iter()
@@ -1320,7 +1320,7 @@ fn continuous_punch_through_never_re_rolls_multishot() {
         body_parts: p.body_parts.clone(),
         at: crate::rules::space::Vec2::new(0.0, 2.0),
     }];
-    let rec = record(&p, 42, 0.0, 3.0, 2000, 0);
+    let rec = posed::record(&p, 42, 0.0, 3.0, 2000, 0);
     let mut sum = [0.0_f64; 2];
     for e in rec.events() {
         if let crate::record::Kind::Damage(d) = &e.kind {
@@ -1422,7 +1422,7 @@ fn ocucor_tendrils_and_boar_extra_beams_scale_with_multishot() {
             body_parts: mono_body(1.0),
             at: crate::rules::space::Vec2::new(1.0, 5.0),
         }];
-        let rec = record(&p, 7, 0.0, 3.0, 2000, 0);
+        let rec = posed::record(&p, 7, 0.0, 3.0, 2000, 0);
         rec.events().iter().filter_map(|e| match (&e.kind, e.subject) {
             (crate::record::Kind::Damage(d), Some(1)) => Some(d.raw),
             _ => None,
@@ -1461,7 +1461,7 @@ fn ocucor_tendrils_and_boar_extra_beams_scale_with_multishot() {
                 at: crate::rules::space::Vec2::new(0.8, 10.0),
             },
         ];
-        let rec = record(&p, 7, 0.0, 3.0, 2000, 0);
+        let rec = posed::record(&p, 7, 0.0, 3.0, 2000, 0);
         rec.events().iter().filter_map(|e| match (&e.kind, e.subject) {
             (crate::record::Kind::Damage(d), Some(sub)) if sub >= 1 => Some(d.raw),
             _ => None,
@@ -1541,7 +1541,7 @@ fn onos_incarnon_ramps_over_eight_ticks_fires_power_shot_and_clamps_under_fifty_
     p.duration_seconds = 4.6;
 
     let mut rec = crate::record::Record::window(0.0, 10.0, 1000, 0);
-    let res = run_once_traced(&p, &mut Rng::new(7), None, &mut rec);
+    let res = run_once_traced(&posed::fixture(&p), &mut Rng::new(7), None, &mut rec);
     assert_eq!(res.shots, 9, "8 beam ticks + 1 auto-switched power_shot");
     let direct_hits: Vec<f64> = rec.events().iter().filter_map(|e| match &e.kind {
         crate::record::Kind::Damage(d)
@@ -1566,7 +1566,7 @@ fn onos_incarnon_ramps_over_eight_ticks_fires_power_shot_and_clamps_under_fifty_
     low.reserve_ammo = 0.0;
     low.duration_seconds = 6.0;
     let mut low_rec = crate::record::Record::window(0.0, 10.0, 1000, 0);
-    let _ = run_once_traced(&low, &mut Rng::new(7), None, &mut low_rec);
+    let _ = run_once_traced(&posed::fixture(&low), &mut Rng::new(7), None, &mut low_rec);
     let low_rad: Vec<f64> = low_rec.events().iter().filter_map(|e| match &e.kind {
         crate::record::Kind::Damage(d) if d.dtype == DamageType::Radiation => Some(d.raw),
         _ => None,

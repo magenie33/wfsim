@@ -141,9 +141,8 @@ fn cluster_bomblet_co_applies_unclamped_fraction_on_contact_only() {
         );
     }
 
-    // Zarr: 1 shot = 25 Impact direct + 500 Blast radial + 6 bomblets x (15 Blast contact + 50 Blast radial) = 915.
-    // Fire 2 shots where Shot 1 forces 1 non-damaging Cold proc:
-    // Shot 2 sees 1 status type -> +25 on direct + 6 * (15 * 25/15) = +150 on bomblet contacts, 0 on radials = +175!
+    // The first parent applies Cold before its children land. Both volleys of
+    // six contacts and the second parent each gain the parent's 25 base damage.
     let mut plain = build_weapon_fight("zarr", &[], &[], 2.0);
     strip_crit(&mut plain);
     plain.magazine_size = 2.0;
@@ -165,12 +164,12 @@ fn cluster_bomblet_co_applies_unclamped_fraction_on_contact_only() {
     let mut with_co = plain.clone();
     with_co.co_per_type = 1.0;
 
-    let d0 = run_once(&plain, &mut Rng::new(7)).effective_damage();
-    let d1 = run_once(&with_co, &mut Rng::new(7)).effective_damage();
+    let d0 = posed::run(&plain, &mut Rng::new(7)).effective_damage();
+    let d1 = posed::run(&with_co, &mut Rng::new(7)).effective_damage();
     assert!((d0 - 1180.0).abs() < 1e-6, "2 unprimed Zarr shots (2 x 590): {d0}");
     assert!(
-        (d1 - d0 - 175.0).abs() < 1e-6,
-        "Shot 2 gains +25 direct + 6 * 25 bomblet contact = +175 CO delta, got {} ({d0} -> {d1})",
+        (d1 - d0 - 25.0 * (1.0 + 2.0 * 6.0)).abs() < 1e-6,
+        "the primed parent and twelve primed child contacts gain 25 each, got {} ({d0} -> {d1})",
         d1 - d0
     );
 
@@ -196,10 +195,10 @@ fn cluster_bomblet_co_applies_unclamped_fraction_on_contact_only() {
     ph1.co_per_type = 1.0;
     let mut parent_only = ph1.clone();
     parent_only.cluster.as_mut().unwrap().contact_co_behavior = None;
-    let parent = run_once(&parent_only, &mut Rng::new(7)).effective_damage();
-    let all = run_once(&ph1, &mut Rng::new(7)).effective_damage();
+    let parent = posed::run(&parent_only, &mut Rng::new(7)).effective_damage();
+    let all = posed::run(&ph1, &mut Rng::new(7)).effective_damage();
     let total = |p: &FightParams, origin| {
-        let log = crate::fight::record(p, 7, 0.0, p.duration_seconds, 10000, 0);
+        let log = posed::record(p, 7, 0.0, p.duration_seconds, 10000, 0);
         log.events().iter().filter_map(|e| match &e.kind {
             crate::record::Kind::Damage(hit) if hit.origin == origin => Some(hit.effective),
             _ => None,
@@ -228,7 +227,7 @@ fn simulor_orb_merges_activates_vortex_detonates_and_supports_spontaneous_singul
         sp.vortex.status_chance = 0.0;
         sp.vortex.base_status_chance = 0.0;
     }
-    let res = run_once(&p, &mut Rng::new(7));
+    let res = posed::run(&p, &mut Rng::new(7));
     let expected = 120.0 + 140.0 + 160.0 + 4.0 * 50.0;
     assert!(
         (res.effective_damage() - expected).abs() < 1.0,
@@ -255,7 +254,7 @@ fn simulor_orb_merges_activates_vortex_detonates_and_supports_spontaneous_singul
             d.base_status_chance = 0.0;
         }
     }
-    let syn_res = run_once(&syn, &mut Rng::new(7));
+    let syn_res = posed::run(&syn, &mut Rng::new(7));
     assert!(
         syn_res.effective_damage() >= 150.0 + 175.0 + 200.0 + 240.0 - 1.0,
         "Synoid Simulor merges (525) + manual detonation (240 + forced Electricity DoT): {}",
@@ -271,7 +270,7 @@ fn simulor_orb_merges_activates_vortex_detonates_and_supports_spontaneous_singul
         sp.spontaneous_impact.base_status_chance = 0.0;
     }
     ss.spontaneous_singularity = Some((0.90, 0.0));
-    let ss_res = run_once(&ss, &mut Rng::new(7));
+    let ss_res = posed::run(&ss, &mut Rng::new(7));
     assert!(
         (ss_res.effective_damage() - 380.0).abs() < 1.0,
         "Spontaneous Singularity immediate impact 200 * 1.9 = 380, got {}",
@@ -288,7 +287,7 @@ fn mutalist_quanta_passthrough_and_bursting_mass_scale_correctly() {
     let mut bs = BespokeState::new();
     bs.mutalist_orbs.push(super::super::interactive_orbs::LiveMutalistOrb {
         stacks: 3,
-        at: Vec2::new(1.0, 0.0),
+        at: crate::rules::geometry::Vec3([1.0, 0.0, 0.0]),
         expires_at: 10.0,
         next_contact_tick: 1.0,
         accumulated_damage: DamageVector::new(),
@@ -427,7 +426,7 @@ fn manual_detonation_mines_and_quanta_cube_detonate_work() {
     q_pri.apl_inserted = cube_mode.rules();
     q_cube.apl_inserted = cube_mode.rules();
     let q_combo = q_pri.with_toggle(q_cube, 0.0, 0.0);
-    let q_res = run_once(&q_combo, &mut Rng::new(7));
+    let q_res = posed::run(&q_combo, &mut Rng::new(7));
     let b1 = q_res.taken.by_body().0[1];
     assert!(
         (b1 - 600.0).abs() < 1.0,
@@ -507,8 +506,8 @@ fn sporothrix_delay_and_volatile_variant_instant_multi_pierce_blast() {
     }
     let mut base_after_delay = base_short.clone();
     base_after_delay.duration_seconds = 1.2;
-    let d_short = run_once(&base_short, &mut Rng::new(7)).effective_damage();
-    let d_after = run_once(&base_after_delay, &mut Rng::new(7)).effective_damage();
+    let d_short = posed::run(&base_short, &mut Rng::new(7)).effective_damage();
+    let d_after = posed::run(&base_after_delay, &mut Rng::new(7)).effective_damage();
     assert!((d_short - 371.0).abs() < 1.0, "0.9s delayed barb has not erupted at 0.5s: {d_short}");
     assert!((d_after - 412.0).abs() < 1.0, "0.9s delayed barb (41) erupts by 1.2s: {d_after}");
 
@@ -558,7 +557,7 @@ fn sporothrix_delay_and_volatile_variant_instant_multi_pierce_blast() {
         params: frail_target(TargetMode::InfiniteHealth, 0.0, 0.0),
         body_parts: mono_body(1.0),
     }];
-    let vv_res = run_once(&p_vv, &mut Rng::new(7));
+    let vv_res = posed::run(&p_vv, &mut Rng::new(7));
     let by_body = &vv_res.taken.by_body().0;
     assert!(
         by_body[0] > 371.0 + 41.0 + 35.0 && by_body[1] > 371.0 + 41.0 + 35.0,
@@ -579,7 +578,7 @@ fn lenz_cold_pulse_tenet_plinx_mag_scaling_alternox_field_panthera_miss_and_azim
         ir.status_chance = 0.0;
         ir.base_status_chance = 0.0;
     }
-    let lenz_early = run_once(&lenz, &mut Rng::new(7));
+    let lenz_early = posed::run(&lenz, &mut Rng::new(7));
     assert!((lenz_early.effective_damage() - 60.0).abs() < 1.0, "50 Impact + 10 Cold pulse = 60, got {}", lenz_early.effective_damage());
     assert_eq!(lenz_early.procs, 2, "forced Impact + forced Cold on impact");
 
@@ -614,8 +613,8 @@ fn lenz_cold_pulse_tenet_plinx_mag_scaling_alternox_field_panthera_miss_and_azim
     }
     let mut alt_comp = alt0.clone();
     alt_comp.compression_multiplier = 2.0;
-    let d_alt0 = run_once(&alt0, &mut Rng::new(7)).effective_damage();
-    let d_alt_comp = run_once(&alt_comp, &mut Rng::new(7)).effective_damage();
+    let d_alt0 = posed::run(&alt0, &mut Rng::new(7)).effective_damage();
+    let d_alt_comp = posed::run(&alt_comp, &mut Rng::new(7)).effective_damage();
     assert!((d_alt0 - 650.0).abs() < 2.0, "10 x 50 field + 150 delayed blast = 650, got {d_alt0}");
     assert!((d_alt_comp - 1300.0).abs() < 4.0, "Primary Compression 2x scales both field and blast to 1300, got {d_alt_comp}");
 
@@ -623,7 +622,7 @@ fn lenz_cold_pulse_tenet_plinx_mag_scaling_alternox_field_panthera_miss_and_azim
     let mut pan = build_weapon_fight("panthera_alt", &[], &[], 40.0);
     pan.player_at = Vec2::new(0.0, 0.0);
     pan.target_at = Vec2::new(20.0, 0.0);
-    let pan_res = run_once(&pan, &mut Rng::new(7));
+    let pan_res = posed::run(&pan, &mut Rng::new(7));
     assert_eq!(pan_res.effective_damage(), 0.0);
     assert_eq!(pan_res.reloads, 0, "Panthera sawblade spends 0 ammo when missing");
 
@@ -644,7 +643,7 @@ fn lenz_cold_pulse_tenet_plinx_mag_scaling_alternox_field_panthera_miss_and_azim
         r.status_chance = 0.0;
         r.base_status_chance = 0.0;
     }
-    let az_res = run_once(&az, &mut Rng::new(7));
+    let az_res = posed::run(&az, &mut Rng::new(7));
     assert!(
         (az_res.effective_damage() - 2275.0).abs() < 5.0,
         "Azima turret disc 110 x 20 + 75 Blast = 2275, got {}",

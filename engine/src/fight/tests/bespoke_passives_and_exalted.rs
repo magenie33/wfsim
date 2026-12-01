@@ -176,9 +176,10 @@ fn pride_wrath_tonkkatt_and_spinnerex_bespoke_passives_fire_in_sim() {
     }
     let mut tk = FightParams::from_panel(&tk_panel, &Arena::training(15.0), &ArcaneFx::none());
     tk.foe = frail_target(TargetMode::InfiniteHealth, 0.0, 0.0);
-    let with_heat = monte_carlo(&tk, 1, 11).mean_damage;
+    tk.initial_combo = 100.0;
+    let with_heat = posed::monte_carlo(&tk, 1, 11).mean_damage;
     tk.combo_tier_heat = None;
-    let without_heat = monte_carlo(&tk, 1, 11).mean_damage;
+    let without_heat = posed::monte_carlo(&tk, 1, 11).mean_damage;
     assert!(
         with_heat > without_heat * 1.015,
         "Tonkkatt combo-tier Heat increases damage: {without_heat} -> {with_heat}"
@@ -202,9 +203,9 @@ fn pride_wrath_tonkkatt_and_spinnerex_bespoke_passives_fire_in_sim() {
         at: Vec2::new(arena.target_at.x + 6.0, arena.target_at.y),
     }];
     assert!(sp.toxin_death_burst_part.is_some());
-    let with_burst = monte_carlo(&sp, 8, 17).mean_damage_by_body.0[1];
+    let with_burst = posed::monte_carlo(&sp, 8, 17).mean_damage_by_body.0[1];
     sp.toxin_death_burst_part = None;
-    let without_burst = monte_carlo(&sp, 8, 17).mean_damage_by_body.0[1];
+    let without_burst = posed::monte_carlo(&sp, 8, 17).mean_damage_by_body.0[1];
     assert_eq!(without_burst, 0.0);
     assert!(
         with_burst > 0.0,
@@ -376,8 +377,8 @@ fn exalted_weapons_scale_with_strength_augments_and_bespoke_ricochet() {
     let mut p_body = p_head.clone();
     p_body.body_parts = mono_body(1.0);
 
-    let head_by_body = monte_carlo(&p_head, 2, 5).mean_damage_by_body.0;
-    let body_by_body = monte_carlo(&p_body, 2, 5).mean_damage_by_body.0;
+    let head_by_body = posed::monte_carlo(&p_head, 2, 5).mean_damage_by_body.0;
+    let body_by_body = posed::monte_carlo(&p_body, 2, 5).mean_damage_by_body.0;
     assert!(
         head_by_body[1..5].iter().all(|&d| d > 0.0),
         "Weakpoint hit ricochets to all 4 nearby enemies: {head_by_body:?}"

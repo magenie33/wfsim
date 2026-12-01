@@ -17,7 +17,7 @@ fn frenzy_ammo_efficiency_prevents_reloads() {
         }],
         ..no_status()
     };
-    let s = monte_carlo(&p, 20, 4);
+    let s = posed::monte_carlo(&p, 20, 4);
     assert!((s.mean_shots - 25.0).abs() < 1e-9, "shots {}", s.mean_shots);
     assert_eq!(s.mean_reloads, 0.0);
 }
@@ -123,7 +123,7 @@ fn frenzy_accelerates_fire_rate_on_headshots() {
         }],
         ..no_status()
     };
-    let s = monte_carlo(&p, 20, 4);
+    let s = posed::monte_carlo(&p, 20, 4);
     assert!((s.mean_shots - 25.0).abs() < 1e-9, "shots {}", s.mean_shots);
     // Body-only aim: Frenzy never triggers -> plain 10 shots.
     let q = FightParams {
@@ -131,7 +131,7 @@ fn frenzy_accelerates_fire_rate_on_headshots() {
         body_parts: mono_body(1.0),
         ..no_status()
     };
-    let s2 = monte_carlo(&q, 20, 4);
+    let s2 = posed::monte_carlo(&q, 20, 4);
     assert!(
         (s2.mean_shots - 10.0).abs() < 1e-9,
         "shots {}",

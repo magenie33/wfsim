@@ -9,16 +9,16 @@ pub(super) fn apply_independent_forced(
     forced: crate::rules::damage::ForcedProcs,
     body: &mut Body,
     body_index: usize,
-    scene_3d: Option<&crate::scene::Scene>,
+    scene_3d: &crate::scene::Scene,
     t: f64,
     duration: f64,
 ) {
-    let og_blocks = scene_3d.is_some() && body.state.overguard > 0.0;
-    if forced.independent("lifted") && !og_blocks && scene_3d.is_none_or(|s| s.can_apply_lifted(body_index)) {
+    let og_blocks = body.state.overguard > 0.0;
+    if forced.independent("lifted") && !og_blocks && scene_3d.can_apply_lifted(body_index) {
         let until = t + super::debuffs::proc_duration(LIFTED_SECONDS, duration);
         body.debuffs.lifted = Some(body.debuffs.lifted.map_or(until, |e| e.max(until)));
     }
-    if forced.independent("knockdown") && !og_blocks && scene_3d.is_none_or(|s| s.can_apply_knockdown(body_index)) {
+    if forced.independent("knockdown") && !og_blocks && scene_3d.can_apply_knockdown(body_index) {
         let until = t + super::debuffs::proc_duration(KNOCKDOWN_SECONDS, duration);
         body.debuffs.knockdown = Some(body.debuffs.knockdown.map_or(until, |e| e.max(until)));
     }
@@ -310,7 +310,7 @@ pub(super) fn fire_extra_hits(
                 ..Instance::default()
             },
         );
-        r.note_kills(u32::from(killed), at, params.drop_is_in_reach(target.at));
+        r.note_kills(u32::from(killed), at, params.drop_is_in_reach(body_index));
         if let Some(pool) = broke.filter(|_| !killed) {
             if push_break_proc(debuffs, owner, params, at, pool, active, foe,
                 target, gal, arc, r, rec, rng, 0.0, body_index) {
@@ -319,7 +319,7 @@ pub(super) fn fire_extra_hits(
         }
         if killed {
             gal.bump_on_kill(params, at);
-            arc.on_kill(params, at, params.player_distance_m(body_index, target.at));
+            arc.on_kill(params, at, params.player_distance_m(body_index));
             // Script Extra Hits carry no weakpoint hit proxy, so weakpoint-kill
             // arcanes and mods (Deadhead, Galvanized Scope/Crosshairs) do not
             // trigger when the Extra Hit deals the killing blow.
@@ -559,7 +559,7 @@ pub(super) fn drain_area_procs(
     }
     let mut exploded = vec![false; bodies.len()];
     let status_damage = params.status_duration_multiplier;
-    let scene_3d = params.scene_3d.as_ref();
+    let scene_3d = &params.scene_3d;
 
     // 1. Host-emitted Electricity & Gas radial tick pulses, delivered in
     // chronological order to neighbours within radius.
@@ -576,10 +576,8 @@ pub(super) fn drain_area_procs(
         for (from, pulse) in pulses {
             let reach_max = pulse.radius_m
                 + crate::rules::space::BODY_RADIUS_M
-                + if scene_3d.is_some() { 2.0 } else { 1e-9 };
-            let mut origin = scene_3d.map(|scene| {
-                SceneRadialGeometry::origin(&mut area.radial_geometry, scene, from, pulse.origin_part)
-            });
+                + 2.0;
+            let origin = SceneRadialGeometry::origin(&mut area.radial_geometry, scene_3d, from, pulse.origin_part);
             for (slot, &(centre_gap, j_u32)) in area.near.list_from(from).iter().enumerate() {
                 if centre_gap > reach_max {
                     break;
@@ -593,7 +591,8 @@ pub(super) fn drain_area_procs(
                     continue;
                 }
                 let (state, dbf, fp, parts) = (&mut here.state, &mut here.debuffs, spec.params, spec.body_parts);
-                let landing = if let (Some(scene), Some(origin)) = (scene_3d, origin.as_deref_mut()) {
+                let landing = {
+                    let scene = scene_3d;
                     let point = origin.point;
                     let geometry = origin.neighbour(scene, slot, j);
                     if geometry.distance > pulse.radius_m + 1e-9 {
@@ -607,8 +606,6 @@ pub(super) fn drain_area_procs(
                     } else {
                         ProcLanding::default()
                     }
-                } else {
-                    ProcLanding::default()
                 };
                 let f_recip = params.faction_at_time_for(pulse.at, fp);
                 let dmg = pulse.base_damage * f_recip * landing.factor;
@@ -653,7 +650,7 @@ pub(super) fn drain_area_procs(
                 );
                 r.dot_ticks += 1;
                 if killed {
-                    r.note_kills(1, pulse.at, params.drop_is_in_reach(spec.at));
+                    r.note_kills(1, pulse.at, params.drop_is_in_reach(j));
                 }
                 if let Some(pool) = broke.filter(|_| !killed) {
                     let _ = push_break_proc(
@@ -664,7 +661,7 @@ pub(super) fn drain_area_procs(
                 rec.attribute_to(was);
                 if killed {
                     gal.bump_on_kill(params, pulse.at);
-                    arc.on_kill(params, pulse.at, params.player_distance_m(j, state.at));
+                    arc.on_kill(params, pulse.at, params.player_distance_m(j));
                     if landing.weak_point {
                         weakpoint_kill(params, arc, w, pulse.at);
                     }
@@ -773,7 +770,7 @@ pub(super) fn drain_area_procs(
                 // one being aimed at: a kill across the room drops its ammo across
                 // the room. Only a formation reaches here, and the single-target
                 // fight returns above.
-                r.note_kills(u32::from(killed), at_now, params.drop_is_in_reach(spec.at));
+                r.note_kills(u32::from(killed), at_now, params.drop_is_in_reach(j));
                 if killed {
                     // A CHAIN, and it needs no arranging: this body's own corpse
                     // explosion is queued here and drained on the next pass, which
@@ -1469,7 +1466,7 @@ pub(super) fn settle_procs(
                     // ONE MOMENT, ONE KILL, ONE BREAK — however many numbers
                     // shared it. The same rule M76 states for what an arcane
                     // counting hits sees.
-                    r.note_kills(killed as u32, at, params.drop_is_in_reach(target.at));
+                    r.note_kills(killed as u32, at, params.drop_is_in_reach(body_index));
                     if let Some(pool) = broke_any.filter(|_| !killed) {
                         if push_break_proc(debuffs, owner, params, at, pool, active, foe,
                             target, gal, arc, r, rec, rng, status_damage_live, body_index) {
@@ -1478,7 +1475,7 @@ pub(super) fn settle_procs(
                     }
                     if killed {
                         gal.bump_on_kill(params, at);
-                        arc.on_kill(params, at, params.player_distance_m(body_index, target.at));
+                        arc.on_kill(params, at, params.player_distance_m(body_index));
                         let allow_acid = debuffs.allows_corpse_explosion_from_status(DamageType::Blast);
                         debuffs.on_death(owner, params.acid_shells.filter(|_| allow_acid), foe);
                     } else {
@@ -1556,7 +1553,7 @@ pub(super) fn settle_procs(
                     ..Instance::default()
                 },
             );
-            r.note_kills(killed as u32, at, params.drop_is_in_reach(target.at));
+            r.note_kills(killed as u32, at, params.drop_is_in_reach(body_index));
             if let Some(pool) = broke.filter(|_| !killed) {
                 if push_break_proc(debuffs, owner, params, at, pool, active, foe,
                     target, gal, arc, r, rec, rng, status_damage_live, body_index) {
@@ -1565,7 +1562,7 @@ pub(super) fn settle_procs(
             }
             if killed {
                 gal.bump_on_kill(params, at);
-                arc.on_kill(params, at, params.player_distance_m(body_index, target.at));
+                arc.on_kill(params, at, params.player_distance_m(body_index));
                 let allow_acid = !debuffs.in_corpse_explosion_extra_hit;
                 debuffs.on_death(owner, params.acid_shells.filter(|_| allow_acid), foe);
             }

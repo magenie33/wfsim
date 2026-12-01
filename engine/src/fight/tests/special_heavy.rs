@@ -95,16 +95,26 @@ fn a_converted_heavy_uses_its_own_contact_reach() {
     p.tennokai.every_n_hits = 1;
     p.tennokai.window_seconds = 10.0;
     heavy.tennokai = p.tennokai;
+    // A straight unanimated sweep isolates profile range from the heavy clip's direction.
+    for event in &mut heavy.combo_script {
+        if let Some(timing) = event.event_timing.as_mut() { timing.sweep_3d = None; }
+    }
+    heavy.heavy_script = heavy.combo_script.clone();
     p.heavy_script = heavy.combo_script.clone();
     p.melee_heavy = Some(Box::new(heavy));
+    let calibration = posed::record(&p, 7, 0.0, p.duration_seconds, 2000, 0);
+    let sweep = calibration.spatial_flights().iter().map(|trace| &trace.flight)
+        .find(|f| f.entity == Some("melee_sweep_3d") && f.aim_target.minus(f.muzzle).length() > 25.0)
+        .expect("the converted heavy traces its own 30 m strike");
+    let probe = sweep.muzzle.along(sweep.aim_target.minus(sweep.muzzle), 0.8);
     p.others.push(crate::formation::FoeSpec {
         id: "far".into(), params: Foe::training_dummy(), body_parts: BodyPart::humanoid(),
-        at: crate::rules::space::Vec2::new(0.0, 25.0),
+        at: crate::rules::space::Vec2::new(probe.0[0], probe.0[2]),
     });
     p.melee_heavy.as_mut().unwrap().others = p.others.clone();
-    let reached = run_once(&p, &mut Rng::new(7)).taken.touched();
+    let reached = posed::run(&p, &mut Rng::new(7)).taken.touched();
     p.melee_heavy.as_mut().unwrap().range_m = p.range_m;
-    let control = run_once(&p, &mut Rng::new(7)).taken.touched();
+    let control = posed::run(&p, &mut Rng::new(7)).taken.touched();
     assert_eq!(reached, 2);
     assert_eq!(control, 1);
 }

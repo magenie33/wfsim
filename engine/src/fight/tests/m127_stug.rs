@@ -27,7 +27,7 @@ fn measured(id: &str, shots: u32, hornet: bool, head: bool) -> FightParams {
 }
 
 fn numbers(p: &FightParams) -> Vec<(f64, bool, f64)> {
-    record(p, 127, 0.0, f64::INFINITY, 100_000, 0).events().iter()
+    posed::record(p, 127, 0.0, f64::INFINITY, 100_000, 0).events().iter()
         .filter_map(|e| match &e.kind {
             Kind::Damage(d) if d.origin == Origin::Blob => Some((e.t, d.radial, d.raw)),
             Kind::Damage(d) if d.origin == Origin::Own => panic!("blob contact dealt damage: {}", d.raw),
@@ -64,7 +64,7 @@ fn m127_enervate_resets_on_blob_damage_and_reads_the_live_ramp() {
                 body_parts: mono_body(1.0), at: p.target_at,
             });
         }
-        let rec = record(&p, 127, 0.0, f64::INFINITY, 100_000, 0);
+        let rec = posed::record(&p, 127, 0.0, f64::INFINITY, 100_000, 0);
         let hits: Vec<_> = rec.events().iter().filter_map(|e| match &e.kind {
             Kind::Damage(d) if d.origin == Origin::Blob => Some((e.t, d.crit_tier)),
             _ => None,
@@ -88,7 +88,7 @@ fn m127_enervate_gains_once_per_blob_event_not_contact_or_victim() {
                 body_parts: mono_body(1.0), at: p.target_at,
             });
         }
-        let rep = replay(&p, 127, 16);
+        let rep = posed::replay(&p, 127, 16);
         let i = rep.buffs_of(0).iter().position(|b| b.id == "arcane:secondary_enervate").unwrap();
         assert_eq!(rep.frames.last().unwrap().stacks_of(0)[i], 23,
             "two ticks and one explosion; crowd counts each instant once");
@@ -142,7 +142,7 @@ fn m127_the_head_explosion_bracket_reaches_neighbours() {
     p.others.push(crate::formation::FoeSpec {
         id: "body_only".into(), params: p.foe.clone(), body_parts: mono_body(1.0), at: p.target_at,
     });
-    let rec = record(&p, 127, 0.0, f64::INFINITY, 100_000, 0);
+    let rec = posed::record(&p, 127, 0.0, f64::INFINITY, 100_000, 0);
     let blasts: Vec<_> = rec.events().iter().filter_map(|e| match &e.kind {
         Kind::Damage(d) if d.origin == Origin::Blob && d.radial => Some((e.subject, d.raw.round())),
         _ => None,
@@ -236,7 +236,7 @@ fn m127_body_contact_and_explosion_charge_once_each_between_pulls() {
             ends: Ends::ChargeMagazine, transmute_seconds: 0.5,
             transmute_out_seconds: 0.5, reload_bucket: 0.0,
         });
-        let rec = record(&p, 127, 0.0, f64::INFINITY, 100_000, 0);
+        let rec = posed::record(&p, 127, 0.0, f64::INFINITY, 100_000, 0);
         let into = rec.events().iter().find_map(|e| match e.kind {
             Kind::TransformStart { into_transmuted: true, .. } => Some(e.t),
             _ => None,

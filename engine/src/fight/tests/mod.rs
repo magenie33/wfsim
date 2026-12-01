@@ -3,6 +3,7 @@
 
 use super::*;
 
+pub(crate) mod posed;
 mod battery_recharge;
 mod bespoke_systems;
 mod bespoke_passives_and_exalted;
@@ -124,7 +125,7 @@ impl Default for FightParams {
             projectile_speed_mps: None,
             homing: None,
             projectile_reverse_query: false,
-            scene_3d: None,
+            scene_3d: crate::arena::Arena::training(2.).with_standard_scene("braton").scene_3d.unwrap(),
             range_m: f64::INFINITY,
             damage: Self::dual_toxocyst_base_vector(),
             resting: None,
@@ -954,7 +955,7 @@ fn m100_fixture(element: DamageType, head: bool, neighbours: usize) -> FightPara
             crate::formation::FoeSpec {
                 id: String::new(),
                 params: target.clone(),
-                body_parts: BodyPart::humanoid(),
+                body_parts: mono_body(1.0),
                 at: crate::rules::space::Vec2::new(2.0 * a.cos(), 2.0 * a.sin()),
             }
         })
@@ -985,7 +986,7 @@ fn m100_fixture(element: DamageType, head: bool, neighbours: usize) -> FightPara
 /// The first tick each body pops from `element`, rounded as the game draws it.
 fn m100_first_ticks(p: &FightParams, seed: u64, element: DamageType) -> Vec<Option<f64>> {
     let mut first = vec![None; p.others.len() + 1];
-    for e in record(p, seed, 0.0, f64::INFINITY, 10_000, 0).events() {
+    for e in posed::record(p, seed, 0.0, f64::INFINITY, 10_000, 0).events() {
         if let (crate::record::Kind::Damage(d), Some(s)) = (&e.kind, e.subject) {
             if d.dtype == element && d.origin == crate::record::Origin::Status {
                 first[s as usize].get_or_insert(d.effective.round());

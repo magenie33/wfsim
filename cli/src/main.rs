@@ -49,7 +49,7 @@ fn dual_toxocyst_baseline() -> FightParams {
         live_accuracy: false,
         homing: None,
         projectile_reverse_query: false,
-        scene_3d: wfsim_engine::arena::Arena::training(10.0).with_standard_scene("dual_toxocyst").scene_3d,
+        scene_3d: wfsim_engine::arena::Arena::training(10.0).with_standard_scene("dual_toxocyst").scene_3d.unwrap(),
         rebound_blast: None,
         ballistics: None,
         melee_sweep: None,

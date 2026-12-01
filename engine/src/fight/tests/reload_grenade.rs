@@ -80,28 +80,20 @@ fn every_reload_throws_one_grenade_onto_the_reticle() {
 #[test]
 fn the_codas_outer_grenades_reach_the_target_only_where_their_blast_does() {
     use crate::rules::space::BODY_RADIUS_M;
-    let per_throw = |gap_m: f64| {
-        let p = thrower(grenade(3, 45.0, 1000.0, 5.0), gap_m);
-        let r = run_once(&p, &mut crate::rules::rng::Rng::new(3));
-        r.sources.radial / f64::from(r.reloads)
-    };
-    // The muzzle is a body radius in front of the shooter, so the grenades fly
-    // `gap - radius` and land that far out on a 22.5 degree offset.
-    let outer = |gap_m: f64| {
-        let reach = gap_m - BODY_RADIUS_M;
-        let chord = 2.0 * reach * (22.5_f64 / 2.0).to_radians().sin();
-        let into = (chord - BODY_RADIUS_M).max(0.0);
-        if chord <= 5.0 + BODY_RADIUS_M { 1.0 - 0.5 * into / 5.0 } else { 0.0 }
-    };
-    let near = per_throw(8.0);
-    let want = 11.0 + 1000.0 * (1.0 + 2.0 * outer(8.0));
-    assert!(outer(8.0) > 0.5 && outer(8.0) < 1.0, "the fixture puts the outer two inside: {}", outer(8.0));
-    assert!((near - want).abs() < 1e-6, "at 8 m: {near} against {want}");
-    // Far enough out, the chord is wider than the blast and only the middle
-    // grenade finds the body.
-    assert_eq!(outer(30.0), 0.0);
-    let far = per_throw(30.0);
-    assert!((far - 1011.0).abs() < 1e-6, "at 30 m: {far}");
+    for gap in [8.0, 30.0] {
+        let mut p = thrower(grenade(3, 45.0, 1000.0, 5.0), gap);
+        p.body_parts = mono_body(1.0);
+        let result = posed::run(&p, &mut Rng::new(3));
+        let reach = gap - 2.0 * BODY_RADIUS_M + 1e-6;
+        let to_center = gap - BODY_RADIUS_M;
+        let cosine = 22.5_f64.to_radians().cos();
+        let distance = (to_center * to_center + reach * reach - 2.0 * reach * to_center * cosine).sqrt() - BODY_RADIUS_M;
+        let share = if distance <= 5.0 { 1.0 - 0.5 * distance / 5.0 } else { 0.0 };
+        assert_eq!(share > 0.0, gap == 8.0);
+        let expected = 1011.0 + 2000.0 * share;
+        let actual = result.sources.radial / f64::from(result.reloads);
+        assert!((actual - expected).abs() < 1e-4, "{gap} m: {actual} vs {expected}");
+    }
 }
 
 /// CRITICAL MUTATION'S PILE: every kill pays in at once, capped on the way in,
@@ -219,9 +211,10 @@ fn critical_mutation_is_a_global_buff_the_beam_takes() {
 /// share under the body that took it — not under the aimed one.
 #[test]
 fn a_neighbour_in_the_blast_takes_its_share_under_its_own_number() {
-    use crate::rules::space::{Vec2, BODY_RADIUS_M, CONTACT_RANGE_M};
-    let mut p = thrower(grenade(1, 0.0, 1000.0, 7.0), CONTACT_RANGE_M);
-    let beside = Vec2::new(CONTACT_RANGE_M, 3.0);
+    use crate::rules::space::{Vec2, BODY_RADIUS_M};
+    let mut p = thrower(grenade(1, 0.0, 1000.0, 7.0), 4.0);
+    p.body_parts = mono_body(1.0);
+    let beside = Vec2::new(4.0, 3.0);
     let mut foe = p.foe.clone();
     foe.base_health = 1e15;
     p.others = vec![crate::formation::FoeSpec {
@@ -230,12 +223,13 @@ fn a_neighbour_in_the_blast_takes_its_share_under_its_own_number() {
         body_parts: BodyPart::humanoid(),
         at: beside,
     }];
-    let r = run_once(&p, &mut crate::rules::rng::Rng::new(3));
+    let r = posed::run(&p, &mut crate::rules::rng::Rng::new(3));
     let throws = f64::from(r.reloads);
     let by_body = r.taken.by_body().0;
     // The grenade lands on the aimed body, so the neighbour stands 3 m from the
     // centre: 1 - 0.5 x (3 - radius) / 7 of the blast, and no contact.
-    let share = 1.0 - 0.5 * (3.0 - BODY_RADIUS_M) / 7.0;
+    let distance = 3.0_f64.hypot(BODY_RADIUS_M) - BODY_RADIUS_M;
+    let share = 1.0 - 0.5 * distance / 7.0;
     assert!((by_body[0] - throws * 1011.0).abs() < 1e-6, "aimed: {by_body:?}");
     assert!((by_body[1] - throws * 1000.0 * share).abs() < 1e-6, "beside: {by_body:?}");
 }

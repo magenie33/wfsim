@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-use wfsim_engine::{arena::Arena, build::loadout, data::{arcanes::ArcaneFx, mods, weapons}, fight::{FightParams, record}, formation::FoeSpec, model::{Falloff, FalloffSpec, MeleeEventKind, StackPolicy, WeaponBase}, record::{Kind, Origin}, rules::space::{Vec2, BODY_RADIUS_M}};
+use wfsim_engine::{arena::Arena, build::loadout, data::{arcanes::ArcaneFx, mods, weapons}, fight::{FightParams, record}, formation::FoeSpec, model::{Falloff, FalloffSpec, MeleeEventKind, StackPolicy, WeaponBase}, record::{Kind, Origin}, rules::space::Vec2};
 
 #[test]
 fn each_scythe_heavy_keeps_its_blade_hit_and_launches_a_separate_wave() {
@@ -43,6 +43,7 @@ fn line(loss: f64, distance_loss: bool) -> FightParams {
     p.status_chance = 0.0;
     p.base_crit_chance = 0.0;
     p.spread = None;
+    p.spread_scaling = None;
     if distance_loss {
         p.falloff = Some(Falloff::from_spec(&FalloffSpec { start_m: 0.0, end_m: 37.5, reduction: 1.0, points: Vec::new() }, 1.0));
     }
@@ -67,8 +68,11 @@ fn each_crossed_body_spends_a_flat_share_alongside_travel_decay() {
         let p = line(0.2, distance_loss);
         let values = damage(&p);
         let control = damage(&line(0.0, false));
+        let log = record(&p, 3, 0.0, p.duration_seconds, 10_000, 0);
+        let impacts = &log.spatial_flights()[0].flight.impacts;
+        assert_eq!(impacts.iter().map(|hit| hit.body).collect::<Vec<_>>(), [0, 1, 2, 3, 4, 5]);
         for (i, value) in values.iter().enumerate() {
-            let gap = if i == 0 { 0.0 } else { (p.range_to(p.others[i - 1].at) - BODY_RADIUS_M).max(0.0) };
+            let gap = impacts[i].travel;
             let wanted = (1.0 - 0.2 * i as f64 - if distance_loss { gap / 37.5 } else { 0.0 }).max(0.0);
             assert!((value / control[i] - wanted).abs() < 1e-8, "body {i}: {values:?}, expected share {wanted}");
         }

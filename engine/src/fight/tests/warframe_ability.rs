@@ -94,7 +94,7 @@ fn params(abilities: &[(&'static str, Option<f64>)], strength: f64) -> FightPara
 }
 
 fn direct(p: &FightParams) -> f64 {
-    run_once(p, &mut crate::rules::rng::Rng::new(3)).sources.direct
+    posed::run(p, &mut crate::rules::rng::Rng::new(3)).sources.direct
 }
 
 /// MICROWAVE IS A STATUS TYPE AND NOTHING ELSE, which is exactly what makes
@@ -565,7 +565,7 @@ fn one_shot_with_fuse(p: &FightParams) -> FusedRun {
     // longer than the run leaves the fuse alone to expire.
     q.magazine_size = 1.0;
     q.reload_seconds = 1e6;
-    let r = run_once(&q, &mut crate::rules::rng::Rng::new(3));
+    let r = posed::run(&q, &mut crate::rules::rng::Rng::new(3));
     FusedRun {
         blast: r.sources.status[DamageType::Blast as usize],
         extra_hit: r.sources.extra_hit,
@@ -1052,8 +1052,8 @@ fn spread_hit_fires_extra_hits_on_non_aimed_bodies_with_their_body_index() {
             foe, p.body_parts.clone(), 1, rows, 1.5, p.target_at,
         );
         p.others = grid.foes.iter().enumerate().filter(|(i, _)| *i != grid.aimed).map(|(_, f)| f.clone()).collect();
-        let r = run_once(&p, &mut crate::rules::rng::Rng::new(3));
-        let rec = record(&p, r.rng_state, 0.0, 1.0, 1000, 0);
+        let r = posed::run(&p, &mut crate::rules::rng::Rng::new(3));
+        let rec = posed::record(&p, r.rng_state, 0.0, 1.0, 1000, 0);
         (r, rec)
     };
     let (solo, _) = run(1);
@@ -1208,8 +1208,8 @@ fn blast_ten_stack_aoe_triggers_xatas_whisper_on_neighbors() {
             foe, p.body_parts.clone(), cols, 1, 2.0, p.target_at,
         );
         p.others = grid.foes.iter().enumerate().filter(|(i, _)| *i != grid.aimed).map(|(_, f)| f.clone()).collect();
-        let r = run_once(&p, &mut crate::rules::rng::Rng::new(3));
-        let rec = record(&p, r.rng_state, 0.0, 1.0, 1000, 0);
+        let r = posed::run(&p, &mut crate::rules::rng::Rng::new(3));
+        let rec = posed::record(&p, r.rng_state, 0.0, 1.0, 1000, 0);
         (r, rec)
     };
     let (solo_xata, _) = run("xatas_whisper", 1);
@@ -1339,7 +1339,7 @@ fn melee_influence_spreads_zero_share_forced_elemental_proc() {
         foe, p.body_parts.clone(), 2, 1, 5.0, p.target_at,
     );
     p.others = grid.foes.iter().enumerate().filter(|(i, _)| *i != grid.aimed).map(|(_, f)| f.clone()).collect();
-    let r = run_once(&p, &mut crate::rules::rng::Rng::new(3));
+    let r = posed::run(&p, &mut crate::rules::rng::Rng::new(3));
     assert_eq!(r.sources.extra_hit, 0.0, "0%-share forced procs deal 0 direct spread damage");
     assert!(
         r.taken.by_body().0[1] > 0.0,

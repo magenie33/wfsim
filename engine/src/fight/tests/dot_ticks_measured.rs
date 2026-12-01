@@ -182,7 +182,7 @@ fn m100_an_electricity_tick_lands_on_a_part_of_its_own() {
     for (i, t) in crowd.iter().enumerate().skip(1) {
         assert_eq!(
             *t, Some(130.0),
-            "neighbour {i}: without 3D scene geometry, the arc keeps the 5.4x head seed with 1.0x body landing: {crowd:?}"
+            "neighbour {i}: the arc keeps the 5.4x head seed on a body landing: {crowd:?}"
         );
     }
 

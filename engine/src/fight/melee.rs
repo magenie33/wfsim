@@ -436,13 +436,7 @@ fn slam_reached_bodies(
     let det = crate::rules::space::Detonation { at: origin, height_m: 0.0 };
     (0..bodies.len())
         .filter(|&b| {
-            params.body(b).is_some_and(|spec| {
-                bodies[b].state.health > 0.0
-                    && params.scene_3d.as_ref().map_or_else(
-                        || crate::rules::space::caught_by_blast(det.distance_to(spec.at), radius_m),
-                        |scene| crate::rules::space::within(scene.melee_blast_distance(det, b), radius_m),
-                    )
-            })
+            bodies[b].state.health > 0.0 && crate::rules::space::within(params.scene_3d.melee_blast_distance(det,b),radius_m)
         })
         .count() as u32
 }
@@ -1029,7 +1023,6 @@ pub(super) fn swing_this_shot(
     buff_stacks: &mut [LiveStacks],
     melee: &mut MeleeState,
     dice_face: u8,
-    pulled_bodies_mask: u64,
     r: &RunResult,
     bodies: &[Body],
 ) -> Swung {
@@ -1210,7 +1203,7 @@ pub(super) fn swing_this_shot(
         _ => 0.0,
     };
     let live_melee_range = buff_total(active, crate::model::BuffGrant::MeleeRange, buff_stacks, t) + dice_range;
-    let mut melee_struck = match &swing {
+    let melee_struck = match &swing {
         _ if active.target_preference.is_some() => super::targeting::contact_targets(
             active, bodies, &mut melee.last_contact_target,
             live_melee_range),
@@ -1220,16 +1213,6 @@ pub(super) fn swing_this_shot(
             .melee_struck(h.all_around, live_melee_range),
         _ => Vec::new(),
     };
-    if pulled_bodies_mask != 0 && active.follow_through.is_some() {
-        for (bi, body) in bodies.iter().enumerate().skip(1).take(63) {
-            if (pulled_bodies_mask & (1u64 << bi)) != 0
-                && body.state.health > 0.0
-                && !melee_struck.contains(&bi)
-            {
-                melee_struck.push(bi);
-            }
-        }
-    }
     // WHAT THIS SWING FORCES, split into the two machines that carry it —
     // damage types compete for the proc roll, independent procs never do.
     // Resolved once per swing rather than per pellet: a melee swing is one

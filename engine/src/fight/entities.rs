@@ -27,6 +27,7 @@ pub(super) enum Entity {
     Volley(Volley),
     ReloadCold(ReloadCold),
     ColdTrail(ColdTrailTick),
+    Stormpath(stormpath::Pulse),
     Embed(EmbedState),
 }
 
@@ -55,6 +56,7 @@ pub(super) struct EmbedState {
     pub(super) part: crate::build::loadout::ResolvedEmbed,
     /// The body it is stuck in.
     pub(super) body: usize,
+    pub(super) point: crate::rules::geometry::Vec3,
     /// WHAT THE SHOT CARRIED, to every hit of the orb: Plentiful Mayhem, the
     /// chamber's first round, the shot combo counter. Measured for the last two
     /// (M117): a first round's orb reads 835 on all three of its hits.
@@ -80,6 +82,7 @@ impl EmbedState {
         owner: Seat,
         part: crate::build::loadout::ResolvedEmbed,
         body: usize,
+        point: crate::rules::geometry::Vec3,
         t: f64,
         head: bool,
         carried: f64,
@@ -90,6 +93,7 @@ impl EmbedState {
             owner,
             part,
             body,
+            point,
             carried,
             head_bracket,
             types_before,
@@ -121,6 +125,7 @@ impl Entity {
             Entity::Volley(v) => v.owner,
             Entity::ReloadCold(v) => v.owner,
             Entity::ColdTrail(v) => v.owner,
+            Entity::Stormpath(v) => v.owner,
             Entity::Embed(e) => e.owner,
         }
     }
@@ -141,6 +146,7 @@ impl Entity {
             Entity::ToxinBurst(b) => Some(b.strikes_at),
             Entity::Volley(v) => Some(v.at),
             Entity::ReloadCold(v) => Some(v.at),
+            Entity::Stormpath(v) => Some(v.at),
             Entity::ColdTrail(v) => Some(v.at),
             Entity::Embed(e) => e.due(),
         }
@@ -268,7 +274,8 @@ pub(super) fn process_entities(
             }
             Entity::Orb(_) => orb_event(entities, i, at, turn, r, rec, bodies),
             Entity::Attractor(mut f) => {
-                if let Some(scene) = &turn.params.scene_3d {
+                {
+                    let scene = &turn.params.scene_3d;
                     let until_attr = at + f.debuff_seconds;
                     for (body, actor) in bodies.iter_mut().enumerate() {
                         if actor.state.phase == Phase::Physical && scene.distance_to_body(f.at, body) <= 14. {
@@ -313,6 +320,11 @@ pub(super) fn process_entities(
                 tick.left -= 1;
                 tick.at += tick.interval_seconds;
                 if tick.left > 0 { entities.push(Entity::ColdTrail(tick)); }
+                Flow::Go
+            }
+            Entity::Stormpath(_) => {
+                let Entity::Stormpath(pulse) = entities.remove(i) else { unreachable!() };
+                stormpath::settle(pulse, turn, r, rec, bodies);
                 Flow::Go
             }
             Entity::ReloadCold(_) => {
@@ -361,7 +373,8 @@ fn cloud_tick(
     if part.melee_scaling.is_some_and(|s| s.radius_from_melee_range) {
         part.radius_m += buff_total(active, crate::model::BuffGrant::MeleeRange, turn.buff_stacks, at);
     }
-    if let (Some(center), Some(scene)) = (f.center, &params.scene_3d) {
+    let scene = &params.scene_3d;
+    let center = f.center.unwrap_or_else(||scene.beam_center(0));
         let mut aimed_died = false;
         for (b, foe) in bodies.iter_mut().enumerate() {
             let Some(spec) = params.body(b) else { continue };
@@ -379,42 +392,7 @@ fn cloud_tick(
                 aimed_died |= b == 0;
             }
         }
-        return if aimed_died { Flow::Stop } else { Flow::Go };
-    }
-    let killed = field_tick(
-        turn.w, owner, &part, damage_multiplier, at, turn.ctx, &mut bodies[0], 0, turn.gal, turn.arc,
-        params, active, r, rec, turn.d, &params.foe, crate::record::Origin::Field, None, false,
-    );
-    // …AND EVERY OTHER BODY STANDING IN IT. The cloud is stuck to the body it
-    // was left on, so that is its centre, and the three blast rules decide the
-    // rest: any body touching it burns, at its own falloff distance measured to
-    // its own nearest point (`engine::space`).
-    //
-    // A KILL HERE DOES NOT CLEAR THE CLOUD: the clouds belong to the body they
-    // are stuck to, so only THAT one dying takes them with it.
-    for (b, foe) in bodies.iter_mut().enumerate().skip(1) {
-        let Some(spec) = params.body(b) else { continue };
-        let dist = spec.at.distance(params.target_at);
-        if !crate::rules::space::caught_by_blast(dist, part.radius_m) {
-            continue;
-        }
-        field_tick(
-            turn.w, owner, &part,
-            damage_multiplier * part.falloff_at(crate::rules::space::blast_reach(dist)),
-            at, turn.ctx, foe, b, turn.gal, turn.arc, params, active, r, rec, turn.d, spec.params,
-            crate::record::Origin::Field, None, false,
-        );
-    }
-    if killed {
-        // A CLOUD IS A PLACE, AND IT OUTLIVES WHAT IT STUCK TO. VERBATIM (the
-        // weapon's page): "Torid projectiles can also attach to corpses and will
-        // remain at their position even if they disintegrate" — and the
-        // respawned individual stands where the dead one did, so the cloud is
-        // on it.
-        bodies[0].debuffs.on_death(owner, params.acid_shells, &params.foe);
-        return Flow::Stop;
-    }
-    Flow::Go
+    if aimed_died { Flow::Stop } else { Flow::Go }
 }
 
 /// AN ORB'S NEXT EVENT: a strike on one body inside its reach, or — the last
@@ -435,10 +413,8 @@ fn orb_event(
 ) -> Flow {
     let (params, active) = (turn.params, turn.field_active);
     let body_at = params.body_positions();
-    let eligible = params.scene_3d.as_ref().map(|_| {
-        bodies.iter().map(|body| body.state.phase == Phase::Physical).collect::<Vec<_>>()
-    });
-    let spatial = params.scene_3d.as_deref().zip(eligible.as_deref());
+    let eligible: Vec<_> = bodies.iter().map(|b| b.state.phase == Phase::Physical).collect();
+    let scene = &params.scene_3d;
     // Status events strictly before this one land first, exactly as they do
     // before a cloud's tick.
     process_ticks(
@@ -447,20 +423,20 @@ fn orb_event(
     );
     let orb = {
         let Entity::Orb(o) = &mut entities[i] else { unreachable!() };
-        if let Some((scene, eligible)) = spatial.filter(|_| !o.spatial_ready) {
+        if !o.spatial_ready {
             let total: f64 = params.body_parts.iter().map(|p| p.aim_weight).sum();
             let head: f64 = params.body_parts.iter().filter(|p| p.is_head).map(|p| p.aim_weight).sum();
             let aim_head = turn.d.aim.next_f64() < head / total.max(1e-20);
             let origin = scene.fire_origins(&mut crate::scene::FireState::default(), active.form, &[1])
                 .and_then(|v| v[0]);
-            let mut ray = scene.trace(aim_head, 0., 0., None, None, 0., false, false, 0., 0., eligible, origin);
+            let mut ray = scene.trace(aim_head, 0., 0., None, None, 0., false, false, 0., 0., &eligible, origin);
             o.at = ray.muzzle;
             o.dir = ray.direction.normalized().unwrap_or(o.dir);
             o.spatial_ready = true;
             ray.entity = Some("orb");
             rec.trace_spatial(o.at_time, None, 0, ray);
         }
-        o.advance(at, &body_at, spatial);
+        o.advance(at, scene, &eligible);
         *o
     };
     let is_strike = orb.strikes_left > 0 && orb.next_strike <= orb.fuse_at;
@@ -481,13 +457,7 @@ fn orb_event(
     // sphere in this engine uses.
     let in_reach: Vec<usize> = (0..body_at.len())
         .filter(|&b| {
-            if let Some((scene, eligible)) = spatial {
-                eligible[b] && scene.distance_to_body(orb.at, b) <= orb.part.strike_radius_m
-            } else {
-                let [x, _, z] = orb.at.0;
-                let distance = body_at[b].distance(crate::rules::space::Vec2::new(x, z));
-                crate::rules::space::caught_by_blast(distance, orb.part.strike_radius_m)
-            }
+            eligible[b] && scene.distance_to_body(orb.at, b) <= orb.part.strike_radius_m
         })
         .collect();
     if in_reach.is_empty() {
@@ -513,8 +483,7 @@ fn orb_event(
                 .iter()
                 .enumerate()
                 .map(|(k, &b)| {
-                    let distance = spatial.map_or_else(|| body_at[from].distance(body_at[b]),
-                        |(scene, _)| scene.root(from).minus(scene.root(b)).length());
+                    let distance = scene.root(from).minus(scene.root(b)).length();
                     (k, distance)
                 })
                 .filter(|(_, dist)| *dist <= orb.part.chain_range_m + 1e-9)
@@ -611,14 +580,13 @@ fn dagger_strike(
     };
     let mut electricity = hit(b, &dagger.part.strike, 1.0, false, bodies, r, rec, turn.gal, turn.arc, turn.d)
         .is_some_and(|s| s.electricity);
-    let centre = body_at[b];
+    let scene = &params.scene_3d;
+    let centre = scene.target_anchor(b, false);
     let mut blast_seeds: Vec<(usize, InfluenceSeed)> = Vec::new();
-    for (k, &pos) in body_at.iter().enumerate() {
-        let dist = pos.distance(centre);
-        if !crate::rules::space::caught_by_blast(dist, dagger.part.blast.radius_m) {
-            continue;
-        }
-        let falloff = dagger.part.blast.falloff_at(crate::rules::space::blast_reach(dist));
+    for k in 0..bodies.len() {
+        let distance = scene.distance_to_body(centre, k);
+        if !crate::rules::space::within(distance, dagger.part.blast.radius_m) { continue; }
+        let falloff = dagger.part.blast.falloff_at(distance);
         if let Some(seed) = hit(k, &dagger.part.blast, falloff, true, bodies, r, rec, turn.gal, turn.arc, turn.d) {
             electricity |= seed.electricity;
             blast_seeds.push((k, seed));
@@ -688,18 +656,15 @@ fn embed_event(
         entities.remove(i);
         (lingering_of(&orb.part.explosion, None), orb.part.head_explosion_hits, orb.carried * orb.head_bracket)
     };
-    let body_at = params.body_positions();
-    let Some(&centre) = body_at.get(orb.body) else { return Flow::Go };
+    let scene = &params.scene_3d;
     // TWO HITS OF THE EXPLOSION ARE TWO INSTANCES, each its own crit and its own
     // forced Cold (M117: 5195 beside 1484 off one headshot).
     for _ in 0..hits {
-        for (b, &pos) in body_at.iter().enumerate() {
-            let dist = pos.distance(centre);
-            if !crate::rules::space::caught_by_blast(dist, part.radius_m) {
-                continue;
-            }
+        for b in 0..bodies.len() {
+            let distance = if b == orb.body { 0.0 } else { scene.distance_to_body(orb.point, b) };
+            if !crate::rules::space::within(distance, part.radius_m) { continue; }
             let (Some(spec), Some(here)) = (params.body(b), bodies.get_mut(b)) else { continue };
-            let falloff = part.falloff_at(crate::rules::space::blast_reach(dist));
+            let falloff = part.falloff_at(distance);
             let killed = field_tick(
                 turn.w, orb.owner, &part, multiplier * falloff, at, turn.ctx, here, b, turn.gal,
                 turn.arc, params, active, r, rec, turn.d, spec.params, crate::record::Origin::Embed,
@@ -743,18 +708,13 @@ fn toxin_burst_strike(
         head_factor: 1.0,
         head_landing: 1.0,
     };
-    let scene_center = params.scene_3d.as_ref().and_then(|s| {
-        (burst.body_idx < s.body_count()).then(|| s.root(burst.body_idx))
-    });
+    let center = params.scene_3d.root(burst.body_idx);
     for (k, foe) in bodies.iter_mut().enumerate() {
         let Some(spec) = params.body(k) else { continue };
         if foe.state.phase != Phase::Physical {
             continue;
         }
-        let in_reach = match (&params.scene_3d, scene_center) {
-            (Some(scene), Some(c)) => scene.distance_to_body(c, k) <= burst.part.radius_m,
-            _ => crate::rules::space::caught_by_blast(spec.at.distance(burst.center), burst.part.radius_m),
-        };
+        let in_reach = params.scene_3d.distance_to_body(center,k) <= burst.part.radius_m;
         if !in_reach {
             continue;
         }

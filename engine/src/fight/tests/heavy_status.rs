@@ -146,16 +146,16 @@ fn harmony_heavy_cashes_its_own_proc_before_the_next_attack() {
     p.status_chance = 0.0;
     p.target_at = p.player_at;
     p.combo_script.iter_mut().for_each(|h| { h.windup_seconds = 0.0; h.hit_delay_seconds = Some(0.0); });
-    let with = run_once(&p, &mut Rng::new(7));
+    let with = posed::run(&p, &mut Rng::new(7));
     p.target_at = crate::rules::space::Vec2::new(0.0, 1.0);
     p.others = (1..=2).map(|i| crate::formation::FoeSpec {
         id: format!("other{i}"), params: Foe::training_dummy(), body_parts: BodyPart::humanoid(),
         at: crate::rules::space::Vec2::new(f64::from(i) * 0.3, 1.0),
     }).collect();
-    let crowd = run_once(&p, &mut Rng::new(7));
+    let crowd = posed::run(&p, &mut Rng::new(7));
     assert!(crowd.dot_ticks > with.dot_ticks, "follow-through bodies must detonate their own procs");
     p.others.clear();
     p.heavy_status = None;
-    let without = run_once(&p, &mut Rng::new(7));
+    let without = posed::run(&p, &mut Rng::new(7));
     assert!(with.total_damage() > without.total_damage(), "cashout={}, plain={}", with.total_damage(), without.total_damage());
 }

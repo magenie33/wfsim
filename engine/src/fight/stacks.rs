@@ -271,10 +271,10 @@ pub(super) fn push_break_proc(
         breakdown.as_ref(), settled, Some(debuffs), ledger::Clock::Hit,
         || Instance { origin: crate::record::Origin::MagneticBreak, base,
             part: Some("body".into()), layers: mul_layers(base, &layers), ..Instance::default() });
-    r.note_kills(u32::from(settled.killed), now, params.drop_is_in_reach(target.at));
+    r.note_kills(u32::from(settled.killed), now, params.drop_is_in_reach(body_index));
     if settled.killed {
         gal.bump_on_kill(params, now);
-        arc.on_kill(params, now, params.player_distance_m(body_index, target.at));
+        arc.on_kill(params, now, params.player_distance_m(body_index));
         debuffs.on_death(owner, params.acid_shells, foe);
         return true;
     }

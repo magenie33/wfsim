@@ -86,7 +86,7 @@ pub(super) fn detonate_heavy_status(
         breakdown.as_ref(), settled, Some(&body.debuffs), ledger::Clock::Dot,
         || Instance { origin: crate::record::Origin::Status, base: raw, ..Instance::default() });
     r.dot_ticks += 1;
-    r.note_kills(u32::from(killed), t, params.drop_is_in_reach(body.state.at));
+    r.note_kills(u32::from(killed), t, params.drop_is_in_reach(body_index));
     if let Some(pool) = broke.filter(|_| !killed) {
         if push_break_proc(&mut body.debuffs, owner, params, t, pool, active, foe,
             &mut body.state, gal, arc, r, rec, rng, 0.0, body_index) {
@@ -97,7 +97,7 @@ pub(super) fn detonate_heavy_status(
     if killed {
         body.fallen = true;
         gal.bump_on_kill(params, t);
-        arc.on_kill(params, t, params.player_distance_m(body_index, body.state.at));
+        arc.on_kill(params, t, params.player_distance_m(body_index));
         arc.heavy_kill(active, t);
         body.debuffs.on_death(owner, params.acid_shells, foe);
     }

@@ -321,7 +321,7 @@ fn incarnon_cycle_alternates_forms_deterministically() {
         ..no_status()
     };
     let p = FightParams { duration_seconds: 12.0, ..p };
-    let s = monte_carlo(&p, 5, 9);
+    let s = posed::monte_carlo(&p, 5, 9);
     assert!((s.mean_damage - 650.0).abs() < 1e-9, "earned dmg {}", s.mean_damage);
     assert!((s.mean_shots - 9.0).abs() < 1e-9, "shots {}", s.mean_shots);
     assert!((s.mean_transforms - 2.0).abs() < 1e-9);
@@ -332,7 +332,7 @@ fn incarnon_cycle_alternates_forms_deterministically() {
     if let Some(c) = primed.cycle.as_mut() {
         c.starts_primed = true;
     }
-    let q = monte_carlo(&primed, 5, 9);
+    let q = posed::monte_carlo(&primed, 5, 9);
     assert!((q.mean_damage - 700.0).abs() < 1e-9, "primed dmg {}", q.mean_damage);
     // The FREE MAGAZINE, priced: one Incarnon shot traded for one base
     // shot, over an engagement this short. On a real weapon at a headshot
@@ -352,7 +352,7 @@ fn incarnon_cycle_alternates_forms_deterministically() {
         }]),
         ..p.clone()
     };
-    let e = monte_carlo(&eager, 5, 9);
+    let e = posed::monte_carlo(&eager, 5, 9);
     assert!(
         e.mean_transforms > s.mean_transforms,
         "an eager rule did not reach the loop: {} transforms, was {}",

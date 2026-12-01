@@ -6,7 +6,7 @@ use crate::rules::space::Vec2;
 /// One throw form, played with or without `detonate` on its list, `gap_m` from
 /// the target and with `others` standing where they are given.
 fn throw_among(form: &str, mods: &[&str], detonate: bool, gap_m: f64, others: &[Vec2]) -> Summary {
-    monte_carlo(&throw_params(form, mods, detonate, gap_m, others), 20, 7)
+    posed::monte_carlo(&throw_params(form, mods, detonate, gap_m, others), 20, 7)
 }
 
 fn throw_params(form: &str, mods: &[&str], detonate: bool, gap_m: f64, others: &[Vec2]) -> FightParams {
@@ -70,9 +70,18 @@ fn initial_combo_pays_the_detonation_and_not_the_throw() {
     let plain = throw("glaive_prime_charged_throw", &[], false, 0.0).damage_per_shot;
     let plain_floor = throw("glaive_prime_charged_throw", &["corrupt_charge"], false, 0.0).damage_per_shot;
     assert!((plain_floor / plain - 1.0).abs() < 0.02, "a throw left to return reads the counter: {}", plain_floor / plain);
-    let boom = throw("glaive_prime_charged_throw", &[], true, 0.0).damage_per_shot;
-    let boom_floor = throw("glaive_prime_charged_throw", &["corrupt_charge"], true, 0.0).damage_per_shot;
-    assert!(boom_floor / boom > 1.5, "the detonation ignores the counter: {}", boom_floor / boom);
+    let first_blast = |mods: &[&str]| {
+        let p = throw_params("glaive_prime_charged_throw", mods, true, 0.0, &[]);
+        let log = posed::record(&p, 7, 0.0, p.duration_seconds, 20000, 0);
+        log.events().iter().find_map(|e| match &e.kind {
+            crate::record::Kind::Damage(d) if d.radial => Some(d.raw),
+            _ => None,
+        }).expect("manual detonation")
+    };
+    let boom = first_blast(&[]);
+    assert!(boom > 0.0);
+    assert!((first_blast(&["corrupt_charge"]) / boom - 2.0).abs() < 1e-6);
+
 }
 
 /// **KILLING BLOW REACHES THE EXPLOSION AND NOT THE THROW** — *"increase the
@@ -151,11 +160,14 @@ fn a_volatile_glaive_explodes_off_the_body_it_cannot_pass() {
     // Left to return, so the only explosion is the bounce's: 296 Blast beside
     // the throw's 180, on the hits (the bleeds the throw forces are in both),
     // and less than that face since Blast and Slash meet the target differently.
-    let hits = |s: &Summary| (s.mean_damage - s.mean_dot_damage) / s.mean_shots;
-    let plain = throw("glaive_prime_throw", &[], false, 0.0);
-    let volatile = throw("glaive_prime_throw", &["volatile_rebound"], false, 0.0);
-    let ratio = hits(&volatile) / hits(&plain);
-    assert!(ratio > 1.5, "the bounce explosion went off: {ratio}");
+    let explosion = |mods: &[&str]| {
+        let p = throw_params("glaive_prime_throw", mods, false, 0.0, &[]);
+        let log = posed::record(&p, 7, 0.0, p.duration_seconds, 20000, 0);
+        log.events().iter().filter(|e| e.subject == Some(0) && matches!(&e.kind,
+            crate::record::Kind::Damage(d) if d.radial && d.raw > 0.0)).count()
+    };
+    assert_eq!(explosion(&[]), 0);
+    assert!(explosion(&["volatile_rebound"]) > 0);
 }
 
 /// **A BOUNCE GOES WHERE REFLECTION TAKES IT, AND THE COUNT IS A CEILING** —
@@ -171,12 +183,21 @@ fn rebound_bounces_into_the_crowd_and_quick_return_turns_home() {
             let a = f64::from(i) * std::f64::consts::TAU / 36.0;
             Vec2::new(t.x + 8.5 * a.cos(), t.y + 8.5 * a.sin())
         })
+        .filter(|p| (p.x - t.x).abs() > 2.0)
         .collect();
     let others = |s: &Summary| s.mean_damage_by_body.0[1..].iter().sum::<f64>();
     let rebound = throw_among("glaive_prime_charged_throw", &["volatile_rebound", "rebound"], false, 8.0, &ring);
-    let quick = throw_among("glaive_prime_charged_throw", &["volatile_quick_return"], false, 8.0, &ring);
     assert!(others(&rebound) > 0.0, "the bounces found the ring");
-    assert_eq!(others(&quick), 0.0, "no bounce after the first");
+    for (mods, may_reflect) in [
+        (vec!["volatile_quick_return"], false),
+        (vec!["volatile_rebound", "rebound"], true),
+    ] {
+        let p = throw_params("glaive_prime_charged_throw", &mods, false, 8.0, &ring);
+        let log = posed::record(&p, 7, 0.0, p.duration_seconds, 20000, 0);
+        let mut flights = log.spatial_flights().iter().filter(|trace| trace.flight.entity == Some("glaive_3d")).peekable();
+        assert!(flights.peek().is_some(), "the glaive launched");
+        assert_eq!(flights.any(|trace| !trace.flight.bends.is_empty()), may_reflect);
+    }
 }
 
 /// **A DETONATABLE THROW IS ITS OWN MODE**, the throw's form with one more line
@@ -406,6 +427,7 @@ fn thrown_glaive_spends_tennokai_only_on_detonation_and_pauses_window_in_flight(
         Rule { action: Action::Recall, when: When::Always },
         Rule { action: Action::Throw, when: When::Always },
     ]);
+    let no_det = posed::fixture(&no_det);
     let apl = no_det.apl();
     let mut melee = crate::fight::melee::MeleeState {
         last_contact_target: None,
@@ -440,7 +462,6 @@ fn thrown_glaive_spends_tennokai_only_on_detonation_and_pauses_window_in_flight(
         100.0,
         &mut stacks,
         &mut melee,
-        0,
         0,
         &r,
         &[],

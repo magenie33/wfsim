@@ -126,14 +126,17 @@ fn a_weapon_deals_nothing_past_its_range() {
         let refs: Vec<&crate::model::ModDef> = Vec::new();
         let panel = crate::build::loadout::resolve(&base, &refs, crate::model::StackPolicy::Emergent);
         let mut arena = crate::arena::Arena::training(10.0);
+        arena.body_parts = mono_body(1.0);
         // `gap` is surface to surface — what the shot flies and what the
         // arena shows, so "20 m" means the number the reader is looking at.
         arena.target_at = crate::rules::space::Vec2::new(
             0.0,
             gap + crate::rules::space::CONTACT_RANGE_M,
         );
-        let p = FightParams::from_panel(&panel, &arena, &crate::data::arcanes::ArcaneFx::none());
-        run_once(&p, &mut Rng::new(0x5EED)).effective_damage()
+        let mut p = FightParams::from_panel(&panel, &arena, &crate::data::arcanes::ArcaneFx::none());
+        p.spread = None;
+        p.spread_scaling = None;
+        posed::run(&p, &mut Rng::new(0x5EED)).effective_damage()
     };
 
     // Parsed trace reaches are 19 m and 23 m. The wall includes its endpoint.
@@ -182,17 +185,17 @@ fn a_shot_that_went_wide_does_not_blast_the_bystanders() {
         }];
         arena.aim_at = Some(crate::rules::space::Vec2::new(aim_x, 10.0));
         let p = FightParams::from_panel(&panel, &arena, &crate::data::arcanes::ArcaneFx::none());
-        let r = run_once(&p, &mut Rng::new(0x5EED));
+        let r = posed::run(&p, &mut Rng::new(0x5EED));
         r.taken.by_body().0.get(1).copied().unwrap_or(0.0)
     };
 
     let on_target = bystander_damage(0.0);
-    let a_little = bystander_damage(4.0);
+    let a_little = bystander_damage(0.22);
     let wide = bystander_damage(9.0);
     assert!(on_target > 0.0, "the bystander must take the blast at all: {on_target}");
     assert!(
         a_little < on_target && wide < a_little,
-        "pointing further from the crowd must cost the crowd damage:              on target {on_target}, 4 m off {a_little}, 9 m off {wide}"
+        "pointing further from the crowd must cost the crowd damage:              on target {on_target}, 0.22 m off {a_little}, 9 m off {wide}"
     );
 }
 
@@ -213,7 +216,7 @@ fn a_formation_takes_the_damage_a_chain_spreads_into_it() {
 
     let alone = build(Vec::new());
     assert!(alone.beam.is_some(), "the Incarnon form is a beam and must say so");
-    let lone = run_once(&alone, &mut Rng::new(0x5EED)).effective_damage();
+    let lone = posed::run(&alone, &mut Rng::new(0x5EED)).effective_damage();
 
     // …AND THE SAME SHOT INTO A FORMATION. The grid is built around where
     // the aimed body already stands, so the fight it opens with is the one
@@ -234,7 +237,7 @@ fn a_formation_takes_the_damage_a_chain_spreads_into_it() {
         .map(|(_, f)| f.clone())
         .collect();
     assert_eq!(others.len(), 8);
-    let crowd = run_once(&build(others.clone()), &mut Rng::new(0x5EED)).effective_damage();
+    let crowd = posed::run(&build(others.clone()), &mut Rng::new(0x5EED)).effective_damage();
 
     assert!(
         crowd > lone * 1.5,
@@ -249,7 +252,7 @@ fn a_formation_takes_the_damage_a_chain_spreads_into_it() {
     if let Some(b) = primed.beam.as_mut() {
         b.damage_radius_m *= 1.44;
     }
-    let wide = run_once(&primed, &mut Rng::new(0x5EED)).effective_damage();
+    let wide = posed::run(&primed, &mut Rng::new(0x5EED)).effective_damage();
     assert!(
         wide > crowd * 1.5,
         "a wider radius seeds more chains: {wide} against {crowd}"
@@ -263,7 +266,7 @@ fn a_formation_takes_the_damage_a_chain_spreads_into_it() {
         b.damage_radius_m *= 1.44;
     }
     assert_eq!(
-        run_once(&primed_alone, &mut Rng::new(0x5EED)).effective_damage(),
+        posed::run(&primed_alone, &mut Rng::new(0x5EED)).effective_damage(),
         lone,
         "a damage radius has nothing to act on against one target"
     );
@@ -276,7 +279,7 @@ fn a_formation_takes_the_damage_a_chain_spreads_into_it() {
 /// leave at least three of the nine well short of its own x1.9.
 #[test]
 fn a_beams_multishot_stays_on_the_directly_struck_path() {
-    let by_body = |cards: &[&str]| {
+    let by_body = |cards: &[&str], chain: bool| {
         let base = crate::model::WeaponBase::from_data("torid_incarnon", false, &["torid_evo1_incarnon_form"]);
         let pool = crate::data::mods::pool_for_weapon("torid_incarnon");
         let refs: Vec<&crate::model::ModDef> = cards
@@ -285,18 +288,34 @@ fn a_beams_multishot_stays_on_the_directly_struck_path() {
             .collect();
         let panel = crate::build::loadout::resolve(&base, &refs, crate::model::StackPolicy::Emergent);
         let mut arena = crate::arena::Arena::training(10.0);
-        let grid = crate::formation::Formation::grid(Foe::training_dummy(), BodyPart::humanoid(), 3, 3, 1.5, arena.target_at);
-        arena.others = grid.foes.iter().enumerate().filter(|(i, _)| *i != grid.aimed).map(|(_, f)| f.clone()).collect();
-        let p = FightParams::from_panel(&panel, &arena, &crate::data::arcanes::ArcaneFx::none());
-        run_once(&p, &mut Rng::new(0x5EED)).taken.by_body().0[..9].to_vec()
+        arena.target_at = crate::rules::space::Vec2::new(0.0, 5.0);
+        arena.body_parts = mono_body(1.0);
+        // Each bystander is outside the original 2.3 m sphere and inside
+        // the next 7 m chain link, with no neighbour on the direct ray.
+        arena.others = (1..=3).map(|i| crate::formation::FoeSpec {
+            id: format!("chain{i}"), params: arena.target.clone(), body_parts: mono_body(1.0),
+            at: crate::rules::space::Vec2::new((if chain { 4.0 } else { 0.6 }) * f64::from(i), 5.0),
+        }).collect();
+        let mut p = FightParams::from_panel(&panel, &arena, &ArcaneFx::none());
+        if !chain { p.beam.as_mut().unwrap().chain_hops = 0; }
+        p.crit_multiplier = 1.0;
+        if let Some(inputs) = p.critical_inputs.as_mut() {
+            inputs.set_supplied_damage(1.0, p.unmodded_crit_damage, p.crit_multiplier_below_crit_chance);
+        }
+        p.status_chance = 0.0;
+        p.base_status_chance = 0.0;
+        posed::run(&p, &mut Rng::new(0x5EED)).taken.by_body().0[..4].to_vec()
     };
-    let (bare, split) = (by_body(&[]), by_body(&["split_chamber"]));
-    let ratios: Vec<f64> = bare.iter().zip(&split).map(|(b, s)| s / b).collect();
-    assert!(ratios[0] > 1.8, "the aimed body takes the multishot: {ratios:?}");
-    assert!(
-        ratios.iter().filter(|r| **r < 1.8).count() >= 3,
-        "bodies off the direct path must not take it all: {ratios:?}"
-    );
+    for chain in [false, true] {
+        let (bare, split) = (by_body(&[], chain), by_body(&["split_chamber"], chain));
+        assert!(bare.iter().all(|damage| *damage > 0.0));
+        let ratios: Vec<f64> = bare.iter().zip(&split).map(|(b, s)| s / b).collect();
+        assert!(ratios[0] > 1.8, "direct beam: {ratios:?}");
+        let expected = if chain { ratios[0] } else { 1.0 };
+        for ratio in &ratios[1..] {
+            assert!((ratio - expected).abs() < 0.0001, "chain={chain}: {ratios:?}");
+        }
+    }
 }
 
 /// THE BASE FORM REACHES A FORMATION TOO, and by a different mechanism —
@@ -1167,7 +1186,7 @@ fn a_punched_body_inherits_the_headshot_and_a_bounce_does_not() {
         p
     };
     let dmg = |head: bool| {
-        let r = run_once(&build(head), &mut Rng::new(0x5EED));
+        let r = posed::run(&build(head), &mut Rng::new(0x5EED));
         // EVERY BODY BUT THE AIMED ONE: the aimed body's own multiplier is
         // the thing being pinned, so counting it would measure the pin.
         (r.taken.by_body().0[1..4].iter().sum::<f64>(), r.taken.touched())
@@ -1226,7 +1245,7 @@ fn punch_through_reaches_the_body_behind_and_the_budget_says_how_many() {
     // THE TABLE, on a real engagement: 0.4 m reaches nobody behind, 0.5
     // reaches one, 1.0 reaches two.
     for (pt, want) in [(0.0, 1), (0.4, 1), (0.5, 2), (1.0, 3), (2.0, 5)] {
-        let r = run_once(&build(4, pt), &mut Rng::new(0x5EED));
+        let r = posed::run(&build(4, pt), &mut Rng::new(0x5EED));
         assert_eq!(
             r.taken.touched(), want,
             "{pt} m of punch through: {:?}", &r.taken.by_body().0[..5]
@@ -1241,7 +1260,7 @@ fn punch_through_reaches_the_body_behind_and_the_budget_says_how_many() {
         body_parts: BodyPart::humanoid(),
         at: crate::rules::space::Vec2::new(6.0, 4.0),
     }];
-    assert_eq!(run_once(&side, &mut Rng::new(0x5EED)).taken.touched(), 1);
+    assert_eq!(posed::run(&side, &mut Rng::new(0x5EED)).taken.touched(), 1);
 }
 
 /// ARDENT TRIGGER PAYS OFF A COLUMN AND NOTHING OFF A LONE TARGET.
@@ -1896,7 +1915,7 @@ fn planar_beam_chains_use_body_crit_not_headshot_crit_doubling() {
     if let Some(inputs) = p.critical_inputs.as_mut() {
         inputs.set_supplied_chance(1.0, 1.0);
     }
-    let rec = record(&p, 0x5EED, 0.0, 0.5, 5_000, 0);
+    let rec = posed::record(&p, 0x5EED, 0.0, 0.5, 5_000, 0);
     let own: Vec<_> = rec.events().iter().filter_map(|e| match &e.kind {
         crate::record::Kind::Damage(d) if d.origin == crate::record::Origin::Own => Some(d),
         _ => None,
@@ -1949,7 +1968,7 @@ fn electricity_arc_stops_immediately_when_host_dies_while_gas_cloud_lingers() {
             ..bare(dtype)
         };
         p.dot_modified_base = Some(400.0);
-        let rec = record(&p, 0x5EED, 0.0, 6.5, 5_000, 0);
+        let rec = posed::record(&p, 0x5EED, 0.0, 6.5, 5_000, 0);
         rec.events()
             .iter()
             .filter_map(|e| match &e.kind {
@@ -2036,7 +2055,8 @@ fn magnetic_break_electricity_dies_with_host_and_never_leaks_on_lethal_break() {
         ];
         bodies[0].state.overguard = 0.0;
         bodies[0].debuffs.disrupt = vec![6.0; 10];
-        let mut area = AreaProcs::new(crate::rules::space::Neighbours::build(&p.body_positions()));
+        p.scene_3d = posed::scene(&p);
+        let mut area = AreaProcs::new(p.scene_3d.build_3d_neighbours());
         let mut w = windows_for(&p);
         let mut gal = GalStacks::default();
         let mut arc = ArcRuntime::init(&p);
@@ -2166,7 +2186,8 @@ fn radial_status_pulses_do_not_pollute_neighbour_co_or_evict_other_gas_clouds() 
         }
         v
     };
-    let mut area = AreaProcs::new(crate::rules::space::Neighbours::build(&p.body_positions()));
+    p.scene_3d = posed::scene(&p);
+        let mut area = AreaProcs::new(p.scene_3d.build_3d_neighbours());
     let scale = InstanceScale {
         native_source: None, native_part: None, mb_live: 200.0, crit_multiplier: 1.0,
         part_factor: 1.0, landing: ProcLanding::default(), attrition: 1.0,

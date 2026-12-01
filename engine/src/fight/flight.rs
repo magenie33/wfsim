@@ -16,6 +16,7 @@ use super::*;
 /// read when it lands, which is when the game reads it.
 #[derive(Clone)]
 pub(super) struct Landing {
+    pub(super) trigger_number: u32,
     pub(super) spread: Option<crate::model::Spread>,
     pub(super) spatial: Option<spatial::SpatialLanding>,
     /// The collision already settled; only its delayed explosion remains.
@@ -98,7 +99,7 @@ pub(super) struct Landing {
     pub(super) pellet_spool_sc_scale: f64,
     pub(super) passthrough_crit_damage_multiplier: f64,
     pub(super) spend_this_shot: f64,
-    pub(super) orb_pos: crate::rules::space::Vec2,
+    pub(super) orb_pos: crate::rules::geometry::Vec3,
 }
 
 #[wfsim_gas_macro::metered]
@@ -198,7 +199,6 @@ pub(super) struct Ground<'w> {
     pub(super) area_procs: &'w mut AreaProcs,
 }
 
-type CachedChainPair<'a> = (&'a [crate::rules::chain::Instance], &'a [crate::rules::chain::Instance]);
 
 /// SETTLE ONE HIT at `l.t`: every pellet, what they spread, and what the hit
 /// owes afterwards. Returns the clock, which a transform the gauge fills here
@@ -215,27 +215,12 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
     // through is its own (`open`). A live grant's metres walk the line again
     // for this shot; with none, the engagement's list stands.
     let struck_live: Vec<usize>;
-    let (struck, cached_chains): (&[usize], Option<CachedChainPair<'_>>) = match &firing_fixed.base_struck {
-        _ if l.pierce_live_m > 0.0 || l.special_heavy || l.profile.is_some() => {
-            struck_live = active.struck_bodies_with(l.pierce_live_m);
-            (&struck_live, None)
-        }
-        Some(b) if l.base_form => (
-            b,
-            match (&firing_fixed.base_chain_multishot, &firing_fixed.base_chain_splash) {
-                (Some(ms), Some(sp)) => Some((ms.as_slice(), sp.as_slice())),
-                _ => None,
-            },
-        ),
-        _ => (
-            &firing_fixed.struck,
-            if firing_fixed.chain_layout.is_some() {
-                Some((firing_fixed.chain_multishot.as_slice(), firing_fixed.chain_splash.as_slice()))
-            } else {
-                None
-            },
-        ),
-    };
+    let struck: &[usize] = if l.pierce_live_m > 0.0 || l.special_heavy || l.profile.is_some() {
+        struck_live = active.struck_bodies_with(l.pierce_live_m);
+        &struck_live
+    } else if l.base_form {
+        firing_fixed.base_struck.as_deref().unwrap_or(&firing_fixed.struck)
+    } else { &firing_fixed.struck };
     // The per-projectile vectors belong to the form that fired. A cycle whose
     // base form has them and whose Incarnon form does not reads an empty slice.
     let (variants, variant_rad): (&[_], &[_]) = if l.base_form && firing_params.cycle.is_some() {
@@ -287,7 +272,8 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
     };
     let mut direct_proc_draw = crate::rules::status::SceneProcDraw::new(&l.qvec);
     let mut pellet_aims = Vec::new();
-    let melee_3d = if let Some(scene) = me.params.scene_3d.as_ref().filter(|_| l.spatial.is_none() && !l.radial_only) {
+    let melee_3d = if l.spatial.is_none() && !l.radial_only {
+        let scene = stormpath::posed_scene(&me.params.scene_3d, g.bodies, t);
         let eligible: Vec<bool> = g.bodies.iter().map(|b| b.state.phase == Phase::Physical).collect();
         let has_reaction = g.bodies.iter().any(|b| {
             b.debuffs.lifted.is_some_and(|e| e > t) || b.debuffs.knockdown.is_some_and(|e| e > t)
@@ -487,12 +473,12 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
         {
             me.target_ramps.resize(g.bodies.len(), TargetRamp::default());
             beam_ramp = me.target_ramps[recipient].hit(
-                g.bodies[recipient].state.generation, t, tick, active.beam_ramp_floor, ramp_spec, active.scene_3d.as_ref().map(|s|s.input().frame_seconds),
+                g.bodies[recipient].state.generation, t, tick, active.beam_ramp_floor, ramp_spec, Some(active.scene_3d.input().frame_seconds),
             );
         }
         target_ramp_ctx = per_target_ramp.then_some(TargetRampCtx {
             base_ramp: beam_ramp,
-            frame: active.scene_3d.as_ref().map(|s|s.input().frame_seconds),
+            frame: Some(active.scene_3d.input().frame_seconds),
             tick,
             floor: active.beam_ramp_floor,
             spec: ramp_spec,
@@ -550,15 +536,12 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
             tennokai_heavy: l.tennokai_heavy,
             tennokai_chained: l.tennokai_chained,
             detonates: l.detonates,
-            recalls: l.recalls,
             melee_struck: &l.melee_struck,
             struck,
             pierce_live_m: l.pierce_live_m,
             body_at: g.body_at,
             spread_geometry: &firing_fixed.spread_geometry,
             bounce_bodies: g.bounce_bodies,
-            chain_layout: if l.base_form && active.beam != firing_params.beam { &None } else { &firing_fixed.chain_layout },
-            chain_multishot: cached_chains.map(|(ms, _)| ms),
             ricochet_layout: &firing_fixed.ricochet_layout,
             aim_off_axis: firing_fixed.aim_off_axis,
             effective_cc: l.effective_cc,
@@ -601,7 +584,7 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
             land_simulor_shot(
                 l.n_pellets,
                 t,
-                l.orb_pos,
+                l.spatial.as_ref().filter(|hit| !hit.miss).map_or(l.orb_pos, |hit| hit.impact.point),
                 parts,
                 me.seat,
                 &mut me.bespoke,
@@ -623,7 +606,7 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
             land_mutalist_orb_shot(
                 l.n_pellets,
                 t,
-                l.orb_pos,
+                l.spatial.as_ref().filter(|hit| !hit.miss).map_or(l.orb_pos, |hit| hit.impact.point),
                 parts,
                 me.seat,
                 &mut me.bespoke,
@@ -648,10 +631,7 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
             .zip(active.radial)
             .filter(|_| !l.radial_only && me.other.is_some())
         {
-            let cube_at = crate::rules::space::detonation_point(
-                firing_params.aim_point(),
-                firing_params.player_at,
-            );
+            let cube_at = l.spatial.as_ref().map_or_else(|| firing_params.scene_3d.target_anchor(0, false), |s| s.impact.point);
             spawn_quanta_cubes(
                 l.n_pellets,
                 t,
@@ -755,10 +735,7 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
                 .zip(active.radial)
                 .filter(|_| !l.radial_only)
             {
-                let det_at = crate::rules::space::detonation_point(
-                    firing_params.aim_point(),
-                    firing_params.player_at,
-                );
+                let det_at = l.spatial.as_ref().map_or_else(|| firing_params.scene_3d.target_anchor(0, false), |s| s.impact.point);
                 plant_mines(
                     l.n_pellets,
                     cap,
@@ -821,7 +798,8 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
     }
     let planting = l.spatial.as_ref().filter(|s| s.last).zip(active.attractor_seconds);
     if let Some((s, seconds)) = planting {
-        if let Some(scene) = &me.params.scene_3d {
+        {
+            let scene = &me.params.scene_3d;
             let until_attr = t + seconds;
             for (body, actor) in g.bodies.iter_mut().enumerate() {
                 if actor.state.phase == Phase::Physical && scene.distance_to_body(s.impact.point, body) <= 14. {
@@ -922,30 +900,11 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
         } else {
             &[]
         };
-        let layout = if l.base_form && active.beam != me.params.beam { None } else { me.fixed.chain_layout.as_ref() };
-        spread_beyond_the_target(
-            me.seat,
-            &mut me.windows,
-            me.params,
-            active,
-            g.rec,
-            d,
-            t,
-            &strike_spread,
-            beam_merge,
-            l.weakpoint_sc,
-            g.bodies,
-            &mut me.gal,
-            &mut me.arc,
-            g.r,
-            me.tendril.count,
-            layout,
-            cached_chains.map(|(_, sp)| sp),
-            &me.fixed.spread_geometry,
-            struck,
-            target_ramp_ctx,
-            &mut me.target_ramps,
-        );
+        if me.params.arcane.echo_share > 0.0 {
+            irradiate::drain_echoes(me.seat, &mut me.windows, g.bodies, me.params, active,
+                &me.fixed.spread_geometry, &mut me.gal, &mut me.arc, g.r, g.rec, d, t);
+        }
+        settle_crowd_ticks(&mut me.windows, g.bodies, &mut me.gal, &mut me.arc, t+1e-9, me.params, active, g.r, g.rec, &mut d.status);
         for (bi, &(gen0, pool0)) in snapshot.iter().enumerate().skip(1) {
             let st = &g.bodies[bi].state;
             if st.generation != gen0 || (st.health + st.shield + st.overguard - pool0).abs() > 1e-12 {

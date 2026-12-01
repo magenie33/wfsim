@@ -178,7 +178,7 @@ impl Scene {
     pub(crate) fn cluster_offset(&self, actor: usize, time: f64) -> Option<Vec3> {
         match self.input.cluster_motion.get(&actor) {
             Some(m) if m.removed_at.is_some_and(|t| time >= t) => None,
-            Some(m) => Some(Vec3(m.velocity.0.map(|v| v * time))),
+            Some(m) => Some(Vec3(m.velocity.0.map(|v| v * (time - self.motion_epoch)))),
             None => Some(Vec3([0.; 3])),
         }
     }

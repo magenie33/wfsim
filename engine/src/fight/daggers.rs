@@ -21,7 +21,6 @@ pub(super) struct DaggerState {
 pub(super) struct ToxinBurstState {
     pub(super) owner: Seat,
     pub(super) body_idx: usize,
-    pub(super) center: crate::rules::space::Vec2,
     pub(super) part: crate::build::loadout::ResolvedLingering,
     pub(super) strikes_at: f64,
 }
@@ -37,7 +36,7 @@ fn pick_dagger_target(
     let cos_half = 35.0_f64.to_radians().cos_portable();
     let inv_cone = 1.0 / (1.0 - cos_half).max(1e-9);
     let mut best: Option<(usize, f64, f64)> = None;
-    if let Some(scene) = &params.scene_3d {
+    let scene = &params.scene_3d;
         let player = scene.player_origin();
         let (fx, fz) = scene.player_forward_xz();
         let f_len = Portable::hypot_portable(fx, fz);
@@ -63,37 +62,7 @@ fn pick_dagger_target(
                 best = Some((b, d, score));
             }
         }
-        return best.map(|(b, d, _)| (b, d));
-    }
-
-    let aim = params.aim_point();
-    let (adx, ady) = (aim.x - params.player_at.x, aim.y - params.player_at.y);
-    let alen = Portable::hypot_portable(adx, ady);
-    let (ax, ay) = if alen > 1e-9 { (adx / alen, ady / alen) } else { (0.0, 1.0) };
-    let (cone_x, cone_y) = (params.player_at.x - 2.0 * ax, params.player_at.y - 2.0 * ay);
-    for (b, &at) in params.body_positions().iter().enumerate() {
-        if bodies.get(b).is_some_and(|foe| foe.state.phase != Phase::Physical) {
-            continue;
-        }
-        let d = crate::rules::space::gap(params.player_at, at);
-        if d > seek_range_m {
-            continue;
-        }
-        let (dx, dy) = (at.x - cone_x, at.y - cone_y);
-        let len = Portable::hypot_portable(dx, dy);
-        let dot = if len > 1e-9 { (dx * ax + dy * ay) / len } else { 1.0 };
-        if dot < cos_half {
-            continue;
-        }
-        let cone_score = ((dot - cos_half) * inv_cone) * 0.9;
-        let dist_score = (1.0 - (9.0 - d).abs() / 9.0).max(0.0);
-        let unique = !live.iter().any(|e| matches!(e, Entity::Dagger(dg) if dg.owner == owner && dg.body == Some(b)));
-        let score = dist_score + cone_score + if unique { 1.25 } else { 0.0 };
-        if best.is_none_or(|cur| score > cur.2 || ((score - cur.2).abs() <= 1e-12 && b < cur.0)) {
-            best = Some((b, d, score));
-        }
-    }
-    best.map(|(b, d, _)| (b, d))
+        best.map(|(b, d, _)| (b, d))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -169,11 +138,9 @@ pub(super) fn make_toxin_bursts(
             if t - marked_at <= spec.mark_window_seconds + 1e-9 {
                 let chance = (spec.chance_per_toxin_stack * f64::from(toxin_stacks)).min(1.0);
                 if d.extra.chance(chance) {
-                    let center = params.body(b).map_or(params.target_at, |s| s.at);
                     live.push(Entity::ToxinBurst(ToxinBurstState {
                         owner,
                         body_idx: b,
-                        center,
                         part: burst_part,
                         strikes_at: t + spec.delay_seconds,
                     }));

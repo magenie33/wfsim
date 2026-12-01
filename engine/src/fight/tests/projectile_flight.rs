@@ -21,12 +21,14 @@ fn fight(weapon: &str, mods: &[&str], gap_m: f64) -> FightParams {
     // NOTHING MISSES: a cone at range would drop pellets and with them the
     // one-hit-per-pull pairing these tests read.
     p.spread = None;
+    p.spread_scaling = None;
+    p.body_parts = mono_body(1.0);
     p
 }
 
 /// The pulls, and the aimed body's direct hits, in time order.
 fn timeline(p: &FightParams) -> (Vec<f64>, Vec<f64>) {
-    let rec = record(p, 1, 0.0, p.duration_seconds, 100_000, 0);
+    let rec = posed::record(p, 1, 0.0, p.duration_seconds, 100_000, 0);
     let (mut pulls, mut hits) = (Vec::new(), Vec::new());
     for e in rec.events() {
         match &e.kind {
@@ -126,7 +128,7 @@ fn a_headshot_buff_opens_when_the_round_arrives() {
 fn a_kill_is_made_when_the_round_arrives() {
     let mut p = fight("boltor", &[], 17.0);
     p.foe.mode = TargetMode::InstantRespawn;
-    let at = run_once(&p, &mut Rng::new(1)).first_kill_at.expect("a kill");
+    let at = posed::run(&p, &mut Rng::new(1)).first_kill_at.expect("a kill");
     assert!((at - 0.2).abs() < 1e-9, "killed at {at}");
 }
 
@@ -163,8 +165,8 @@ fn an_on_kill_punch_through_window_opens_at_the_landing() {
         precombat: false,
     }];
     p.duration_seconds = 2.0;
-    let rec = record(&p, Rng::new(1).state(), 0.0, p.duration_seconds, 100_000, 0);
-    let kill = run_once(&p, &mut Rng::new(1)).first_kill_at.expect("the target dies");
+    let rec = posed::record(&p, Rng::new(1).state(), 0.0, p.duration_seconds, 100_000, 0);
+    let kill = posed::run(&p, &mut Rng::new(1)).first_kill_at.expect("the target dies");
     let (mut pulls, mut reached) = (Vec::new(), None);
     for e in rec.events() {
         match &e.kind {
@@ -180,7 +182,7 @@ fn an_on_kill_punch_through_window_opens_at_the_landing() {
     let first_after = pulls.iter().copied().find(|&t| t >= kill).expect("a pull after the kill");
     let reached = reached.expect("the window reaches the body behind");
     assert!(
-        (reached - (first_after + 0.2)).abs() < 1e-9,
+        (reached - (first_after + 20.0 / 85.0)).abs() < 1e-9,
         "the first round through is the first pulled after the kill at {kill}:          landed {reached}, pulls {pulls:?}"
     );
 }

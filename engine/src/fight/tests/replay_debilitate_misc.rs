@@ -363,6 +363,7 @@ fn a_body_followed_on_asking_gets_the_series_it_would_have_had() {
         .collect();
     let state = Rng::new(0x5EED).state();
 
+    let p = posed::fixture(&p);
     let all = replay(&p, state, 40);
     assert!(all.tracked.len() > 1, "the fixture has to reach a crowd: {:?}", all.tracked);
     // ASK FOR ONE THE DEFAULT ALREADY FOLLOWED, which is the only pairing
@@ -856,7 +857,7 @@ fn a_kill_leaves_a_ghost_standing_where_the_weapon_says_so() {
         spawn_on_kill: declared.then_some(spec),
         ..FightParams::default()
     };
-    let run = |p: &FightParams| monte_carlo(p, 20, 0x6057);
+    let run = |p: &FightParams| posed::monte_carlo(p, 20, 0x6057);
 
     // DECLARED: every kill leaves one, and they pile up while they last.
     let on = run(&build(true, 10.0));
@@ -1116,7 +1117,7 @@ fn shotgun_vendetta_requires_kill_within_5m() {
             arcane,
             ..no_status()
         };
-        monte_carlo(&p, 4, 7)
+        posed::monte_carlo(&p, 4, 7)
     };
 
     let at_5m = run(5.0, fx.clone());

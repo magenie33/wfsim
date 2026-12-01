@@ -64,7 +64,7 @@ fn protector_forces_its_callback_rank_count_on_every_swipe_recipient() {
     for rank in 0..=3 {
         let id = crate::data::mods::ranked_id("protector_posture", rank, 3);
         let p = params("adarza_claws", &[&id, "swipe"], &[(0.5, 10.0), (1.0, 10.0)]);
-        let r = run_once(&p, &mut Rng::new(9));
+        let r = posed::run(&p, &mut Rng::new(9));
         assert_eq!(r.shots, 1);
         assert_eq!(r.procs, (rank + 1) * 3, "{id}");
         assert!(r.taken.by_body().0.iter().take(3).all(|v| *v > 0.0));
@@ -88,10 +88,10 @@ fn assassin_selects_the_eximus_and_uses_its_own_overguard() {
     p.others[0].params.eximus = true;
     p.others[0].params.can_be_eximus = true;
     p.others[0].params.base_overguard = 1e12;
-    let boosted = run_once(&p, &mut Rng::new(4));
+    let boosted = posed::run(&p, &mut Rng::new(4));
     let mut unboosted = p.clone();
     unboosted.overguard_damage_bonus = 0.0;
-    let bare = run_once(&unboosted, &mut Rng::new(4));
+    let bare = posed::run(&unboosted, &mut Rng::new(4));
     assert_eq!(boosted.taken.by_body().0[0], 0.0);
     assert!((boosted.effective_damage() / bare.effective_damage() - 4.0).abs() < 1e-9,
         "boosted {} bare {}", boosted.effective_damage(), bare.effective_damage());
@@ -99,7 +99,7 @@ fn assassin_selects_the_eximus_and_uses_its_own_overguard() {
     p.others[0].params.base_overguard = 0.0;
     unboosted = p.clone();
     unboosted.overguard_damage_bonus = 0.0;
-    assert_eq!(run_once(&p, &mut Rng::new(4)).effective_damage(), run_once(&unboosted, &mut Rng::new(4)).effective_damage());
+    assert_eq!(posed::run(&p, &mut Rng::new(4)).effective_damage(), posed::run(&unboosted, &mut Rng::new(4)).effective_damage());
 }
 
 #[test]
@@ -108,7 +108,7 @@ fn protector_prefers_a_body_within_its_owner_range() {
     let mut p = p;
     p.target_at = Vec2::new(0.0, 40.0);
     p.others[0].at = Vec2::new(0.0, 5.0);
-    let r = run_once(&p, &mut Rng::new(4));
+    let r = posed::run(&p, &mut Rng::new(4));
     assert_eq!(r.taken.by_body().0[0], 0.0);
     assert!(r.taken.by_body().0[1] > 0.0);
 }
@@ -116,11 +116,16 @@ fn protector_prefers_a_body_within_its_owner_range() {
 #[test]
 fn frenzied_changes_targets_while_persistent_holds_a_living_individual() {
     for (card, changes) in [("frenzied_posture", true), ("persistent_posture", false)] {
-        let mut p = params("chesa_claws", &[card], &[(1.0, 10.0)]);
-        p.duration_seconds = 2.1;
-        let r = run_once(&p, &mut Rng::new(7));
-        assert!(r.shots >= 2);
-        assert_eq!(r.taken.by_body().0[1] > 0.0, changes, "{card}");
+        let mut p = params("chesa_claws", &[card], &[(5.0, 10.0)]);
+        p.duration_seconds = 8.0;
+        let log = posed::record(&p, 7, 0.0, p.duration_seconds, 1000, 0);
+        let strikes: Vec<_> = log.spatial_flights().iter().map(|trace| &trace.flight)
+            .filter(|flight| flight.entity == Some("beast_melee_3d")).collect();
+        assert!(strikes.len() >= 2);
+        assert!(strikes.iter().any(|s| !s.impacts.is_empty()), "{card}: physical contact");
+        for pair in strikes.windows(2) {
+            assert_eq!(pair[0].steering_target != pair[1].steering_target, changes, "{card}");
+        }
     }
     assert_eq!(panel("adarza_claws", &["frenzied_posture"]).target_preference, Some(P::Different));
     assert_eq!(panel("adarza_claws", &["frenzied_posture"]).status_duration_multiplier, 1.800000011920929);
@@ -131,12 +136,12 @@ fn swipe_centres_on_the_posture_selected_body_and_respects_its_cap() {
     let mut p = params("adarza_claws", &["assassin_posture", "swipe@0"], &[(10.0, 10.0), (10.5, 10.0), (11.0, 10.0)]);
     p.others[0].params.eximus = true;
     p.others[0].params.can_be_eximus = true;
-    let r = run_once(&p, &mut Rng::new(4));
+    let r = posed::run(&p, &mut Rng::new(4));
     let hits = r.taken.by_body().0;
     assert_eq!(hits[0], 0.0);
     assert!(hits[1] > 0.0 && hits[2] > 0.0);
     assert_eq!(hits[3], 0.0);
-    let record = crate::fight::replay::record(&p, 4, 0.0, 0.01, 100, 0);
+    let record = posed::record(&p, 4, 0.0, 0.01, 100, 0);
     for (subject, origin) in [(1, crate::record::Origin::Own), (2, crate::record::Origin::MeleeRadius)] {
         assert!(record.events().iter().any(|e| e.subject == Some(subject)
             && matches!(&e.kind, crate::record::Kind::Damage(d) if d.origin == origin)));

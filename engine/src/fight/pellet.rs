@@ -68,7 +68,6 @@ pub(super) struct Strike<'a> {
     pub(super) tennokai_chained: bool,
     /// Does the in-flight explosion go off — see `MeleeState::detonating`.
     pub(super) detonates: bool,
-    pub(super) recalls: bool,
     pub(super) melee_struck: &'a [usize],
     pub(super) struck: &'a [usize],
     /// The metres a live grant added to this shot's punch through — see
@@ -77,8 +76,6 @@ pub(super) struct Strike<'a> {
     pub(super) body_at: &'a [crate::rules::space::Vec2],
     pub(super) spread_geometry: &'a spread::SpreadGeometry<'a>,
     pub(super) bounce_bodies: &'a [crate::rules::space::Vec2],
-    pub(super) chain_layout: &'a Option<crate::rules::chain::Layout>,
-    pub(super) chain_multishot: Option<&'a [crate::rules::chain::Instance]>,
     pub(super) ricochet_layout: &'a Option<crate::rules::chain::Layout>,
     pub(super) aim_off_axis: f64,
     pub(super) effective_cc: f64,
@@ -288,15 +285,12 @@ pub(super) fn settle_pellet(
         tennokai_heavy,
         tennokai_chained,
         detonates,
-        recalls,
         melee_struck,
         struck,
         pierce_live_m,
         body_at,
         spread_geometry,
         bounce_bodies,
-        chain_layout,
-        chain_multishot,
         ricochet_layout,
         aim_off_axis,
         effective_cc,
@@ -354,8 +348,9 @@ pub(super) fn settle_pellet(
     let bespoke = &mut *live.bespoke;
     let target_ramps = &mut *live.target_ramps;
     let mut ranged_sampled_dev_phi: Option<(f64, f64)> = None;
-    let ranged_m3d_owned: Option<Melee3dStrike> = match (arena.scene_3d.as_ref(), melee_3d) {
-        (Some(scene), Some(m)) if m.is_projectile && spatial.is_none() => {
+    let ranged_m3d_owned: Option<Melee3dStrike> = match melee_3d {
+        Some(m) if m.is_projectile && spatial.is_none() => {
+            let scene = stormpath::posed_scene(&arena.scene_3d, bodies, t);
             if !follows && pellet_idx > 0 {
                 round_aim.round += 1;
             }
@@ -903,8 +898,7 @@ pub(super) fn settle_pellet(
     let range = params.range_to_centre();
     let gap_m = spatial.map_or_else(
         || {
-            params.scene_3d.as_ref().filter(|_| active.uses_melee_volume())
-                .map_or_else(|| params.gap(), |s| s.aimed_melee_gap())
+            params.scene_3d.aimed_melee_gap()
         },
         |s| s.impact.travel,
     );
@@ -1017,13 +1011,14 @@ pub(super) fn settle_pellet(
     // it nine metres off.
     //
     // Hits use the model's facing surface; misses use the 3D ray's closest point.
+    let detonation_at = |point: crate::rules::geometry::Vec3| crate::rules::space::Detonation {
+        at: crate::rules::space::Vec2::new(point.0[0], point.0[2]),
+        height_m: point.0[1] - params.scene_3d.player_origin().0[1],
+    };
     let det = if let Some(s) = spatial {
-        crate::rules::space::Detonation {at: crate::rules::space::Vec2::new(s.impact.point.0[0], s.impact.point.0[2]), height_m:s.impact.point.0[1].abs()}
+        detonation_at(s.impact.point)
     } else if let Some(h0) = m3d_sweep.and_then(|m| m.hits.first()) {
-        crate::rules::space::Detonation {
-            at: crate::rules::space::Vec2::new(h0.point.0[0], h0.point.0[2]),
-            height_m: h0.point.0[1].abs(),
-        }
+        detonation_at(h0.point)
     } else if pellet_lands {
         crate::rules::space::Detonation {
             at: crate::rules::space::detonation_point(params.target_at, params.player_at),
@@ -1088,96 +1083,17 @@ pub(super) fn settle_pellet(
         }
         return;
     }
-    // A THROWN GLAIVE'S BOUNCES — docs/MELEE.md §10. Decided once for the
-    // pellet, before anything goes off, because the detonation reads where the
-    // glaive stopped and the bounce explosions read where it turned.
-    //
-    // A BOUNCE IS A BODY IT CANNOT PASS: the first one stops it on the line and
-    // is its first bounce, then it reflects (`bounce_path`) off one body after
-    // another until its count is spent. A glaive that passes every body bounces
-    // off nothing, since this arena has no walls. One that is detonated is called
-    // home at its first, so it makes no more.
-    let mut glaive_stop_along: Option<f64> = None;
-    let mut bounce_blasts: Vec<crate::rules::space::Vec2> = Vec::new();
-    if let Some(tb) = active.thrown_bounce {
-        if pellet_lands && pellet_idx == 0 {
-            if let Some(m) = m3d_sweep {
-                if !m.glaive_pierced && !m.hits.is_empty() {
-                    if tb.explosion_chance > 0.0 {
-                        for h in &m.hits {
-                            if d.spine.chance(tb.explosion_chance) {
-                                bounce_blasts.push(crate::rules::space::Vec2::new(h.point.0[0], h.point.0[2]));
-                            }
-                        }
-                    }
-                    let rp: Vec<(usize, bool)> = m.hits.iter().skip(1).map(|h| (h.body, h.part == 1)).collect();
-                    ric_path = Some(rp);
-                }
-            } else {
-                let aim = params.aim_point();
-                let muzzle = crate::rules::space::muzzle(params.player_at, aim);
-                let walk = crate::rules::space::traverse(
-                    muzzle,
-                    crate::rules::space::Vec2::new(aim.x - muzzle.x, aim.y - muzzle.y),
-                    body_at,
-                    params.pierce_with(pierce_live_m),
-                    params.projectile_width_m,
-                );
-                if let Some(stop) = walk.stopped_in {
-                    let (dx, dy) = (aim.x - muzzle.x, aim.y - muzzle.y);
-                    let len = crate::rules::math::Portable::hypot_portable(dx, dy).max(1e-12);
-                    let b = body_at[stop];
-                    glaive_stop_along = Some(
-                        ((b.x - muzzle.x) * dx + (b.y - muzzle.y) * dy) / len - crate::rules::space::BODY_RADIUS_M,
-                    );
-                    let hops = if detonates || recalls || tb.bounces <= 1 {
-                        Vec::new()
-                    } else {
-                        crate::rules::space::bounce_path(
-                            params.player_at,
-                            body_at,
-                            stop,
-                            tb.bounces - 1,
-                            // WHERE ON THE BODY IT LANDED — `bounce_path`'s one assumption.
-                            d.spine.next_f64() * 2.0 - 1.0,
-                        )
-                    };
-                    if tb.explosion_chance > 0.0 {
-                        if d.spine.chance(tb.explosion_chance) {
-                            bounce_blasts.push(body_at[stop]);
-                        }
-                        for &body in &hops {
-                            if d.spine.chance(tb.explosion_chance) {
-                                bounce_blasts.push(body_at[body]);
-                            }
-                        }
-                    }
-                    let mut rp = Vec::with_capacity(hops.len());
-                    for b in hops {
-                        rp.push((b, false));
-                    }
-                    ric_path = Some(rp);
+    let mut bounce_blasts = Vec::new();
+    if let (Some(tb), Some(strike)) = (active.thrown_bounce, m3d_sweep) {
+        if pellet_lands && pellet_idx == 0 && !strike.glaive_pierced {
+            for hit in &strike.hits {
+                if tb.explosion_chance > 0.0 && d.spine.chance(tb.explosion_chance) {
+                    bounce_blasts.push(detonation_at(hit.point));
                 }
             }
+            ric_path = Some(strike.hits.iter().skip(1).map(|hit| (hit.body, hit.part == 1)).collect());
         }
     }
-    // A TERMINAL BLAST GOES OFF WHERE THE ROUND DISSIPATES, not on the
-    // first body it touched — see `data::weapons::BlastKind` and
-    // MEASUREMENTS M53. The budget buys MATERIAL,
-    // so the round crosses bodies until it cannot get out of one and
-    // detonates there; what is left over when it clears them all is
-    // spent as flight, since this arena has no wall to stop it.
-    // With no punch through nothing moves.
-    //
-    // Only on a pellet that LANDS. One that missed never touched
-    // anything to punch through, so where it ends up is the ordinary
-    // miss geometry's question and is left to it.
-    // A SLAM GOES OFF AT THE WIELDER'S OWN FEET, whatever the swing
-    // touched — which is what makes it the one melee attack with no
-    // reach problem: nothing has to be hit for it to detonate, and the
-    // 2.5 m a hammer swings has nothing to do with the 10 m the floor
-    // does. It is checked FIRST because it does not care whether the
-    // pellet landed.
     let player_slam_at = melee_3d.map_or(params.player_at, |m| {
         crate::rules::space::Vec2::new(m.player_pos.0[0], m.player_pos.0[2])
     });
@@ -1189,47 +1105,8 @@ pub(super) fn settle_pellet(
         _ if swing_slam => {
             crate::rules::space::Detonation { at: player_slam_at, height_m: 0.0 }
         }
-        Some(r) if (pellet_lands || m3d_sweep.is_some_and(|m| m.glaive_blast.is_some())) && r.blast_kind == crate::model::BlastKind::InFlight => {
-            if let Some(gb) = m3d_sweep.and_then(|m| m.glaive_blast) {
-                crate::rules::space::Detonation {
-                    at: crate::rules::space::Vec2::new(gb.0[0], gb.0[2]),
-                    height_m: gb.0[1].abs(),
-                }
-            } else {
-                let aim = params.aim_point();
-                let stop_cap = match glaive_stop_along {
-                    Some(s) => s.min(active.range_m),
-                    None => active.range_m,
-                };
-                crate::rules::space::Detonation {
-                    at: crate::rules::space::best_detonation(
-                        det.at,
-                        crate::rules::space::muzzle(params.player_at, aim),
-                        aim,
-                        body_at,
-                        r.radius_m,
-                        // NO FURTHER THAN THE BODY IT COULD NOT PASS.
-                        stop_cap,
-                    ),
-                    height_m: det.height_m,
-                }
-            }
-        }
-        Some(r) if pellet_lands && r.blast_kind == crate::model::BlastKind::Terminal => {
-            let aim = params.aim_point();
-            crate::rules::space::Detonation {
-                at: crate::rules::space::dissipation_point(
-                    det.at,
-                    crate::rules::space::muzzle(params.player_at, aim),
-                    aim,
-                    body_at,
-                    // …WITH WHAT A LIVE GRANT ADDS, the line `land_the_shot`
-                    // walked for this shot's `struck`.
-                    params.pierce_with(pierce_live_m),
-                    params.projectile_width_m,
-                ),
-                height_m: det.height_m,
-            }
+        Some(r) if r.blast_kind == crate::model::BlastKind::InFlight => {
+            m3d_sweep.and_then(|strike| strike.glaive_blast).map_or(det, detonation_at)
         }
         _ => det,
     };
@@ -1475,7 +1352,7 @@ pub(super) fn settle_pellet(
         } else {
             shot.t
         };
-        let is_inline_radial = stage >= first_melee_extra;
+        let is_inline_radial = stage >= first_impact_radial;
         let rad = match stage {
             s if s >= first_pod_extra => active.glaive_pods.map(|gp| gp.explosion),
             s if s >= first_ie_extra => ie_extra_rad.map(|(r, _)| r),
@@ -1499,10 +1376,7 @@ pub(super) fn settle_pellet(
         } else if stage >= first_impact_radial {
             det
         } else if stage >= first_bounce {
-            crate::rules::space::Detonation {
-                at: bounce_blasts[stage - first_bounce],
-                height_m: 0.0,
-            }
+            bounce_blasts[stage - first_bounce]
         } else if stage >= first_shock && stage < first_bounce {
             match shockwave {
                 Some(sw) => crate::rules::space::Detonation {
@@ -1629,15 +1503,9 @@ pub(super) fn settle_pellet(
             // standing where it landed. Asked with
             // `blast_reach(aim_offset)`, the same reach the damage
             // below uses, or it fires one body radius early.
-            let mut reaches_any = r.falloff_at(crate::rules::space::blast_reach(det.distance_to(params.target_at))) > 0.0;
-            if !reaches_any {
-                for f in &params.others {
-                    if r.falloff_at(crate::rules::space::blast_reach(det.distance_to(f.at))) > 0.0 {
-                        reaches_any = true;
-                        break;
-                    }
-                }
-            }
+            let reaches_any = (0..bodies.len()).any(|body| {
+                r.falloff_at(arena.scene_3d.melee_blast_distance(det, body)) > 0.0
+            });
             if !reaches_any {
                 continue;
             }
@@ -2289,9 +2157,8 @@ pub(super) fn settle_pellet(
             // one pellet carrying multishot as `beam_merge`, so leaving it
             // in hands the shot's multishot to the half that must not take it.
             let for_chain = spatial.and_then(|s| s.beam.as_ref()).is_some_and(|b| !b.links.is_empty());
-            let planar_chain = active.beam.is_some() && spatial.is_none();
             let unmerged = if for_chain { 1.0 } else { 1.0 / (*beam_merge).max(1e-9) };
-            let needs_body_spread = (strike_spread.is_none() && (spatial.is_none() || for_chain)) || planar_chain;
+            let needs_body_spread = strike_spread.is_none() && for_chain;
             // Chain hops, radius seeds and tendrils land on bodies, never heads:
             // strip weakpoint crit chance and the 2x critical-headshot multiplier.
             let (body_tier, body_crit, body_attrition, body_raw_per_bucket) =
@@ -2323,7 +2190,7 @@ pub(super) fn settle_pellet(
                 } else {
                     (tier, crit_multiplier, attrition, (raw / bucket / careen) / body_part_denom)
                 };
-            if strike_spread.is_none() && (spatial.is_none() || for_chain) {
+            if needs_body_spread {
                 *strike_spread = Some(SpreadStrike {
                     raw_per_bucket: body_raw_per_bucket * unmerged,
                     shares,
@@ -2499,41 +2366,7 @@ pub(super) fn settle_pellet(
                     target_ramps,
                 );
             }
-            // THE AIMED SEED'S CHAINS take multishot by firing per
-            // landing pellet — so a pellet that landed on nobody starts
-            // none of them. The radius-caught seeds' half fires once
-            // after the loop, miss or not.
-            if let Some(beam) = active.beam.filter(|_| spatial.is_none()) {
-                spread_from_seeds(
-                    seat,
-                    windows,
-                    bodies,
-                    params,
-                    active,
-                    beam,
-                    body_raw_per_bucket,
-                    shares,
-                    body_crit,
-                    body_tier,
-                    body_attrition,
-                    spread_mb,
-                    status_chance,
-                    forced,
-                    &spread_composition,
-                    &mut *gal,
-                    &mut *arc,
-                    &mut *r,
-                    rec,
-                    d,
-                    t,
-                    chain_layout.as_ref(),
-                    chain_multishot,
-                    true,
-                    struck,
-                    target_ramp_ctx,
-                    target_ramps,
-                );
-            }
+
         }
         // THE ACCOUNT OF THIS HIT — written HERE because this is the
         // one place every factor exists at the same time. Anywhere else
@@ -2602,7 +2435,7 @@ pub(super) fn settle_pellet(
             add_by_type(&mut r.sources.radial_by_type, shares, effective, &col);
         }
         if killed {
-            let pickup_in_range = params.drop_is_in_reach(bodies[body_index].state.at);
+            let pickup_in_range = params.drop_is_in_reach(body_index);
             if spatial.and_then(|s| s.beam.as_ref()).and_then(|beam| beam.kind)
                 == Some(crate::scene::BeamContactKind::Tendril)
             {
@@ -2611,7 +2444,7 @@ pub(super) fn settle_pellet(
                 r.note_kills(1, t, pickup_in_range);
             }
         }
-        if killed && direct && leaves_one(active, params, body_index, bodies[body_index].state.at) {
+        if killed && direct && leaves_one(active, params, body_index) {
             r.ghost_kills += 1;
         }
         if let Some(s) = params.headshot_streak {
@@ -2696,6 +2529,7 @@ pub(super) fn settle_pellet(
                     seat,
                     e,
                     body_index,
+                    spatial.map_or_else(|| arena.scene_3d.target_anchor(body_index, head_direct), |s| s.impact.point),
                     t,
                     head_direct,
                     pm_mult * cc_mult * combo_multiplier,
@@ -2711,7 +2545,11 @@ pub(super) fn settle_pellet(
             if let Some(m) = active.meter {
                 meter.seconds += m.seconds_per_hit;
             }
-            r.pellets += 1;
+            if spatial.is_some_and(|hit| hit.contact > 0) {
+                r.punched_contacts += 1;
+            } else {
+                r.pellets += 1;
+            }
             let hit_gen_before_apply = if killed && params.foe.mode == TargetMode::InstantRespawn && params.foe.spectral.is_none() {
                 bodies[body_index].state.generation.wrapping_sub(1)
             } else {
@@ -2891,7 +2729,7 @@ pub(super) fn settle_pellet(
             let had_spore_hit = bodies[body_index].debuffs.spore_hit || active.bespoke.as_deref().is_some_and(|b| b.spore_on_kill.is_some() && direct);
             bodies[body_index].fallen = true;
             gal.bump_on_kill(params, t);
-            arc.on_kill(params, t, params.player_distance_m(body_index, bodies[body_index].state.at));
+            arc.on_kill(params, t, params.player_distance_m(body_index));
             if direct && (active.spends_combo || tennokai_heavy) {
                 arc.heavy_kill(active, t);
                 if let Some(hk) = active.bespoke.as_deref().and_then(|b| b.heavy_kill_speed) {
@@ -3172,10 +3010,10 @@ pub(super) fn settle_pellet(
     // Against one target at the centre the direct and the radial of the
     // Mausolon's laser always arrive together, so no distinction is
     // drawn between which of the two lifts.
-    let scene_cc = arena.scene_3d.as_deref();
-    let og_blocks_cc = scene_cc.is_some() && bodies[body_index].state.overguard > 0.0;
-    let can_lift = !og_blocks_cc && scene_cc.is_none_or(|s| s.can_apply_lifted(body_index));
-    let can_kd = !og_blocks_cc && scene_cc.is_none_or(|s| s.can_apply_knockdown(body_index));
+    let scene_cc = &arena.scene_3d;
+    let og_blocks_cc = bodies[body_index].state.overguard > 0.0;
+    let can_lift = !og_blocks_cc && scene_cc.can_apply_lifted(body_index);
+    let can_kd = !og_blocks_cc && scene_cc.can_apply_knockdown(body_index);
     if active.independent_procs.contains(&"lifted") && can_lift {
         let until = t + super::debuffs::proc_duration(LIFTED_SECONDS, params.status_duration_multiplier);
         bodies[body_index].debuffs.lifted = Some(bodies[body_index].debuffs.lifted.map_or(until, |e| e.max(until)));

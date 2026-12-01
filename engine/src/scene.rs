@@ -151,6 +151,9 @@ impl SceneSoA {
 pub struct Scene {
     input: Scene3d,
     reference_fallback: bool,
+    floor_aim: Option<FloorAim>,
+    head_center: bool,
+    motion_epoch: f64,
     pub(crate) weakpoint_aim: Option<f64>,
     pub(crate) miss_chance: f64,
     muzzle: Vec3,
@@ -982,6 +985,9 @@ impl Scene {
         let mut scene = Self {
             input,
             reference_fallback: false,
+            floor_aim: aim,
+            head_center,
+            motion_epoch: 0.0,
             weakpoint_aim: None,
             miss_chance: 0.,
             muzzle,
@@ -1006,6 +1012,32 @@ impl Scene {
             scene.radial_neighbours = Some(scene.compute_3d_neighbours());
         }
         Ok(scene)
+    }
+
+    pub(crate) fn with_actor_positions(&self, now: f64, positions: impl Iterator<Item = Option<(Vec3, Vec3)>>) -> Self {
+        let mut input = self.input.clone();
+        input.placement = Placement::Supplied;
+        for (index, (model, state)) in input.enemies.iter_mut().zip(positions).enumerate() {
+            let position = if let Some((point, velocity)) = state {
+                input.cluster_motion.entry(index).and_modify(|m| m.velocity = velocity)
+                    .or_insert(crate::model::ClusterMotion { velocity, removed_at: None });
+                point
+            } else if let Some(motion) = input.cluster_motion.get(&index) {
+                self.root(index).along(motion.velocity, now - self.motion_epoch)
+            } else {
+                continue;
+            };
+            for axis in 0..3 { model.world.0[axis * 4 + 3] = position.0[axis]; }
+        }
+        let mut scene = Self::prepare(input, self.bodies.len(), self.head_center, self.floor_aim)
+            .expect("posed actor translations preserve valid transforms");
+        scene.motion_epoch = now;
+        scene.reference_fallback = self.reference_fallback;
+        scene.weakpoint_aim = self.weakpoint_aim;
+        scene.miss_chance = self.miss_chance;
+        scene.aim_regime_default = self.aim_regime_default;
+        scene.aim_regime_by_form.clone_from(&self.aim_regime_by_form);
+        scene
     }
 
     pub fn using_reference_fallback(&self) -> bool {
