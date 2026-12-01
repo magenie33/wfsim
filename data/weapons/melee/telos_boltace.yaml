@@ -65,8 +65,8 @@ attack:
 bespoke:
   stormpath:
     radius_m: 14.0
-    window_seconds: 6.0
-    cooldown_seconds: 5.0
+    window_seconds: 8.0
+    cooldown_seconds: 6.0
 source:
   url: https://wiki.warframe.com/w/Telos_Boltace
 

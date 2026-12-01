@@ -46,11 +46,11 @@ attack:
     soul_swarm:
       trigger: melee
       shot_type: projectile
-      projectile_speed_mps: 30.0
+      projectile_speed_mps: 20.0
       homing:
         collision_radius: 0.25
-        initial_speed: 30
-        maximum_speed: 30
+        initial_speed: 20
+        maximum_speed: 20
         acceleration: 0
         turning_seconds: 0.08
         seek_distance: 30

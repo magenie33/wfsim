@@ -125,8 +125,14 @@ The CO and 3D receiver controls in batch
 stages. Pass its directory as `--stage-batch DIR` to the audit script to
 produce `co-player-stages.csv` with the four damage outputs per source condition.
 Use the stage-level classification and source-owner condition from
-`co-player-stage-gaps-crosswalk.json`. The Tatsu cluster projectile has an
-unresolved reference. The Phantasma acceptance ledger reports pre-mitigation
+`co-player-stage-gaps-crosswalk.json`. The Tatsu cluster emitter resolves to
+`/Lotus/Weapons/Tenno/Melee/Swords/TnTwoHandedKatana/TnTwoHandedKatanaClusterBombProjectile`
+in the melee projectile roster for both Tatsu variants. The emitter's
+`ClusterProjectiles` field selects its sibling `TnTwoHandedKatanaProjectile`.
+In the offline effective package the child has 96 Radiation contact damage
+and initial and maximum speeds of 20 m/s. Its CO reference remains unbound.
+The PvE AHBoltace attachment overrides the slide window and cooldown to eight
+and six seconds in the retained weapon script roster. The Phantasma acceptance ledger reports pre-mitigation
 packet values. The Furis and MK1 Furis slot-one trace radii are 0.24 m and
 0 m. Target proxy radius contributes separately to lateral hit width.
 

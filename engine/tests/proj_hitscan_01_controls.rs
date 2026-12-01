@@ -546,6 +546,13 @@ fn incarnon_and_charged_ballistics_bind_own_forms_and_wide_beams_carry_trace_rad
             w.projectile_width_m
         );
     }
+    for id in ["tatsu_slide", "tatsu_prime_slide"] {
+        let base = WeaponBase::from_data(id, false, &[]);
+        let child = &base.melee_profiles["soul_swarm"];
+        let homing = child.homing.expect("Soul Swarm homing");
+        assert_eq!(child.projectile_speed_mps, Some(20.0));
+        assert_eq!((homing.initial_speed, homing.maximum_speed), (20.0, 20.0));
+    }
     let onos_inc = WeaponBase::from_data("onos_incarnon", false, &[]);
     assert!((onos_inc.beam_ramp.expect("onos_incarnon ramp").initial_width_m - 6.8).abs() < 1e-9);
     let onos_ps = onos_inc.melee_profiles.get("power_shot").expect("onos power_shot");
