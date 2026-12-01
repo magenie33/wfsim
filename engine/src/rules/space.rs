@@ -402,7 +402,7 @@ pub const AREA_MAX_M: f64 = 6.0 + BODY_RADIUS_M;
 /// are the ELEMENT's and are fixed.
 #[derive(Debug, Clone, Default)]
 pub struct Neighbours {
-    near: Vec<Vec<(f64, u32)>>,
+    near: std::sync::Arc<[Vec<(f64, u32)>]>,
 }
 
 #[wfsim_gas_macro::metered]
@@ -436,7 +436,7 @@ impl Neighbours {
     }
 
     pub fn from_near(near: Vec<Vec<(f64, u32)>>) -> Self {
-        Self { near }
+        Self { near: near.into() }
     }
 
     #[inline]

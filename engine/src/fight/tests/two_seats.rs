@@ -88,6 +88,33 @@ fn each_seat_counts_its_own_and_they_sum_to_the_fights() {
     );
 }
 
+#[test]
+fn solo_seat_counters_match_replay_when_the_final_drain_kills() {
+    let p = FightParams {
+        damage: DamageVector::new().with(DamageType::Impact, 10.0),
+        forced_procs: vec![DamageType::Slash],
+        fire_rate: 0.125,
+        unmodded_fire_rate: 0.125,
+        duration_seconds: 4.0,
+        foe: Foe { base_health: 12.0, mode: TargetMode::InstantRespawn, ..Foe::training_dummy() },
+        ..flat_base()
+    };
+    let seed = 0x5EED;
+    let fast = run_once(&p, &mut Rng::new(seed));
+    let rep = replay(&p, seed, 4);
+    let first = rep.frames.first().unwrap();
+    let last = rep.frames.last().unwrap();
+
+    assert_eq!(fast.shots, 1);
+    assert_eq!(fast.kills, 1);
+    assert_eq!(fast.per_seat[0].shots, 1);
+    assert_eq!(fast.per_seat[0].procs, 1);
+    assert_eq!(fast.per_seat[0].finishes, 0);
+    assert_eq!(first.per_seat, [SeatCounters::default()]);
+    assert_eq!(last.per_seat, [fast.per_seat[0]]);
+    assert_eq!(last.kills, fast.kills);
+}
+
 /// …AND A KILL IS THE FIGHT'S WHILE A FINISH IS A SEAT'S. Without that split
 /// every seat claims the same kills and n seats report n times the fight.
 #[test]

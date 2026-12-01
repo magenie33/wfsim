@@ -420,6 +420,15 @@ pub(super) fn bump_reload_from_empty(
     }
 }
 
+/// Credit the completed turn and use the same reading to open the next one.
+#[wfsim_gas_macro::metered]
+fn begin_counter_turn(r: &mut RunResult, turn: &mut Option<(usize, SeatCounters)>, seat: usize) {
+    let current = SeatCounters::of(r);
+    if let Some((previous, before)) = turn.replace((seat, current)) {
+        r.per_seat[previous].add(current.since(before));
+    }
+}
+
 /// One engagement, optionally SAMPLED into a [`Replay`].
 ///
 /// `trace` is `Some` for exactly one run per `monte_carlo` — the median one,
@@ -509,6 +518,14 @@ pub fn run_once_traced(
         let (_, other) = open(also, Seat(i + 1), rng, rec, &None);
         seats.push(other);
     }
+    // A charged SingleShot can abort a turn after counters have advanced.
+    // Either mode can do so, even when the fight opens in the other one.
+    let can_abort_turn = |p: &FightParams| p.cycle.as_ref().is_some_and(|c| c.ends == Ends::SingleShot);
+    let track_counter_turns = trace.is_some()
+        || seats.len() != 1
+        || can_abort_turn(params)
+        || params.toggle.as_ref().is_some_and(|toggle| can_abort_turn(&toggle.other));
+    let mut counter_turn = None;
 
     // Scene adapter: shared status RNG stream, seeded from the replay state.
     if seats.iter().any(|seat| seat.params.arcane.encumber_chance > 0.0
@@ -561,6 +578,7 @@ pub fn run_once_traced(
     // at; the body then reads `t` as "now" exactly as it did when there was
     // only ever one seat to be due. It ends when every seat has parked.
     let mut turns_until_beat = 128u8;
+    let solo_counters_before = (!track_counter_turns).then(|| SeatCounters::of(&r));
     loop {
         // Count completed turns, including landings and waits that `continue`.
         if turns_until_beat == 0 {
@@ -579,7 +597,7 @@ pub fn run_once_traced(
         };
         let landing = next_landing(&seats, by, params.duration_seconds);
         let next_action = match landing {
-            Some((s, k)) => seats[s].in_flight[k].t,
+            Some((s, k)) => seats[s].in_flight.time_at(k),
             None => by.unwrap_or(f64::INFINITY),
         };
         // Persistent melee fields act while their owner waits for deployment expiry.
@@ -605,12 +623,14 @@ pub fn run_once_traced(
             }
         }
         if let Some((si, at)) = entity_due {
-            if trace.is_some() {
-                sample_frames_up_to(at, params, &mut trace, &mut next_frame, frame_seconds,
-                    &mut seats, &r, &bodies);
+            if track_counter_turns {
+                begin_counter_turn(&mut r, &mut counter_turn, si);
+                if trace.is_some() {
+                    sample_frames_up_to(at, params, &mut trace, &mut next_frame, frame_seconds,
+                        &mut seats, &r, &bodies);
+                }
             }
             let me = &mut seats[si];
-            let counters_before = SeatCounters::of(&r);
             let active = match &me.params.cycle {
                 Some(cy) if me.incarnon.in_base_form => &cy.base_form,
                 _ => me.params,
@@ -630,19 +650,20 @@ pub fn run_once_traced(
                     }
                 }
             }
-            r.per_seat[si].add(SeatCounters::of(&r).since(counters_before));
             continue;
         }
         if let Some((si, k)) = landing {
             let mut l = seats[si].in_flight.remove(k).expect("selected landing");
-            if trace.is_some() {
-                sample_frames_up_to(
-                    l.t, params, &mut trace, &mut next_frame, frame_seconds,
-                    &mut seats, &r, &bodies,
-                );
+            if track_counter_turns {
+                begin_counter_turn(&mut r, &mut counter_turn, si);
+                if trace.is_some() {
+                    sample_frames_up_to(
+                        l.t, params, &mut trace, &mut next_frame, frame_seconds,
+                        &mut seats, &r, &bodies,
+                    );
+                }
             }
             let me = &mut seats[si];
-            let counters_before = SeatCounters::of(&r);
             let active = l.active(l.params_for(me.params, &me.other));
             // What is due before the hit settles first, as it does before a pull.
             process_ticks(
@@ -709,7 +730,6 @@ pub fn run_once_traced(
             // A TRANSFORM THE HIT'S GAUGE STARTED holds the next pull.
             me.next_t = me.next_t.max(after);
             me.windows.sync_frenzy(&me.bar);
-            r.per_seat[si].add(SeatCounters::of(&r).since(counters_before));
             continue;
         }
         let Some(seat_index) = due else { break };
@@ -723,17 +743,16 @@ pub fn run_once_traced(
         //
         // AND BEFORE THE ACTING SEAT IS TAKEN, because a frame carries every
         // seat's buffs and the borrow below would leave it holding one.
-        if trace.is_some() {
-            sample_frames_up_to(
-                t, params, &mut trace, &mut next_frame, frame_seconds,
-                &mut seats, &r, &bodies,
-            );
+        if track_counter_turns {
+            begin_counter_turn(&mut r, &mut counter_turn, seat_index);
+            if trace.is_some() {
+                sample_frames_up_to(
+                    t, params, &mut trace, &mut next_frame, frame_seconds,
+                    &mut seats, &r, &bodies,
+                );
+            }
         }
         let me = &mut seats[seat_index];
-        // WHOSE TURN THIS IS, for the counters. Read before and credited after
-        // — see `SeatCounters`: the bumps are scattered and this is the one
-        // place that knows whose they are.
-        let counters_before = SeatCounters::of(&r);
         // The streams are threaded on as `&mut` from here: every function this
         // turn calls rolls off the ACTING SEAT'S own `Draws`, which is what
         // keeps a second combatant from re-rolling the first one's crits.
@@ -783,7 +802,6 @@ pub fn run_once_traced(
             // seat has.
             Flow::Break => {
                 me.next_t = f64::INFINITY;
-                r.per_seat[seat_index].add(SeatCounters::of(&r).since(counters_before));
                 continue;
             }
             // …AND ONE THAT IS WAITING GIVES THE TURN BACK. `before_the_shot`
@@ -792,7 +810,6 @@ pub fn run_once_traced(
             // reload rather than after it.
             Flow::Continue => {
                 me.next_t = t;
-                r.per_seat[seat_index].add(SeatCounters::of(&r).since(counters_before));
                 continue;
             }
             // THE OTHER MODE, TAKEN UP: its params, what it reads and its list,
@@ -810,7 +827,6 @@ pub fn run_once_traced(
                 me.ammo.cap = me.params.magazine_size;
                 me.ammo.loaded = me.ammo.loaded.min(me.ammo.cap);
                 me.next_t = t;
-                r.per_seat[seat_index].add(SeatCounters::of(&r).since(counters_before));
                 continue;
             }
             Flow::DetonateAltFire => {
@@ -823,7 +839,6 @@ pub fn run_once_traced(
                     .filter(|&at| at > t)
                 {
                     me.next_t = arrive_t + 1e-6;
-                    r.per_seat[seat_index].add(SeatCounters::of(&r).since(counters_before));
                     continue;
                 }
                 let active: &FightParams = match &me.params.cycle {
@@ -874,7 +889,6 @@ pub fn run_once_traced(
                 );
                 t += 0.05;
                 me.next_t = t;
-                r.per_seat[seat_index].add(SeatCounters::of(&r).since(counters_before));
                 continue;
             }
             Flow::Go => {}
@@ -898,7 +912,6 @@ pub fn run_once_traced(
                 .filter(|&at| at > t)
             {
                 me.next_t = arrive_t + 1e-6;
-                r.per_seat[seat_index].add(SeatCounters::of(&r).since(counters_before));
                 continue;
             }
         }
@@ -924,7 +937,6 @@ pub fn run_once_traced(
             );
             let ev_r = active.refire.weapon_rate(raw_r, active.unmodded_fire_rate).max(1e-9);
             me.next_t = t + 0.7 + 0.103825385246 / ev_r;
-            r.per_seat[seat_index].add(SeatCounters::of(&r).since(counters_before));
             continue;
         } else {
             false
@@ -933,7 +945,6 @@ pub fn run_once_traced(
             let draw = charged_shot_span(me.params, active, &me.windows, &me.bar, &mut me.buff_stacks, t);
             if let Some(wait) = me.bow.before_release(active.form, draw) {
                 me.next_t = t + wait;
-                r.per_seat[seat_index].add(SeatCounters::of(&r).since(counters_before));
                 continue;
             }
         }
@@ -943,7 +954,6 @@ pub fn run_once_traced(
             if let Some(wait) = prepare_melee_event(active, &me.apl, t, event_rate, r.kills, &mut me.melee) {
                 if wait > 0.0 {
                     me.next_t = t + wait;
-                    r.per_seat[seat_index].add(SeatCounters::of(&r).since(counters_before));
                     continue;
                 }
             }
@@ -970,7 +980,6 @@ pub fn run_once_traced(
                     &mut me.incarnon, &me.ammo, &mut me.arc, &mut me.windows, &mut me.bespoke, &mut bodies);
                 me.next_t = t + seconds_to_next_shot(active, t, event_rate, raw_event_rate, initial, Some(h),
                     tennokai, converted, &me.ammo, &me.incarnon, &mut me.melee);
-                r.per_seat[seat_index].add(SeatCounters::of(&r).since(counters_before));
                 continue;
             }
         }
@@ -1011,7 +1020,10 @@ pub fn run_once_traced(
             .unwrap_or_else(|| panic!("missing melee attack profile: {name}")));
         if active.bow_cycle.is_none() && me.params.cycle.as_ref().is_some_and(|c| c.ends == Ends::SingleShot) {
             t += charged_shot_span(me.params, active, &me.windows, &me.bar, &mut me.buff_stacks, t);
-            if t >= me.params.duration_seconds { break; }
+            if t >= me.params.duration_seconds {
+                counter_turn = None;
+                break;
+            }
         }
         // The instance total and its SHAPE (Toxin's shield bypass, the
         // vulnerability column) are derived PER STAGE now — each attack part
@@ -1717,7 +1729,14 @@ pub fn run_once_traced(
         // …and again once the shot has refreshed it, for the ticks the
         // fight settles after its last shot.
         me.windows.sync_frenzy(&me.bar);
-        r.per_seat[seat_index].add(SeatCounters::of(&r).since(counters_before));
+    }
+
+    // The final drain can advance global counters outside any credited turn.
+    // For an untraced solo fight, completed turn deltas sum to this snapshot.
+    if let Some(before) = solo_counters_before {
+        r.per_seat[Seat::WIELDER.0].add(SeatCounters::of(&r).since(before));
+    } else if let Some((seat, before)) = counter_turn {
+        r.per_seat[seat].add(SeatCounters::of(&r).since(before));
     }
 
     // THE METER'S LAST FILLS, after the trigger stops. A weapon that is out of

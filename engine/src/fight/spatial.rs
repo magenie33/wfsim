@@ -93,6 +93,99 @@ impl SpatialLanding {
     }
 }
 
+/// Per-impact data needed to sort a launch before cloning its shot payload.
+struct PendingLanding {
+    t: f64,
+    impact: crate::scene::Impact,
+    beam: Option<beam::Seed>,
+    instance: u32,
+    contact: usize,
+    follows: bool,
+    splash: bool,
+    redirected: bool,
+    radial_only: bool,
+    miss: bool,
+    round_multishot: f64,
+    beam_merge: Option<f64>,
+}
+
+#[wfsim_gas_macro::metered]
+impl PendingLanding {
+    fn new(t: f64, impact: crate::scene::Impact) -> Self {
+        Self {
+            t,
+            impact,
+            beam: None,
+            instance: 0,
+            contact: 0,
+            follows: false,
+            splash: false,
+            redirected: false,
+            radial_only: false,
+            miss: false,
+            round_multishot: 1.0,
+            beam_merge: None,
+        }
+    }
+
+    fn into_landing(
+        self,
+        shot: &Landing,
+        progress: &Rc<Cell<Progress>>,
+        burst_completed: Option<bool>,
+        first: bool,
+        last: bool,
+    ) -> Landing {
+        Landing {
+            t: self.t,
+            spatial: Some(SpatialLanding {
+                impact: self.impact,
+                miss: self.miss,
+                first,
+                last,
+                instance: self.instance,
+                follows: self.follows,
+                contact: self.contact,
+                splash: self.splash,
+                beam: self.beam,
+                redirected: self.redirected,
+                progress: progress.clone(),
+            }),
+            radial_only: self.radial_only || shot.radial_only,
+            n_pellets: u32::from(!self.miss),
+            rounds: if self.miss {
+                shot.rounds
+            } else {
+                Rounds::single(1, self.round_multishot)
+            },
+            beam_merge: self.beam_merge.unwrap_or(shot.beam_merge),
+            burst_starts: first && shot.burst_starts,
+            burst_completed,
+            ..shot.clone()
+        }
+    }
+}
+
+#[wfsim_gas_macro::metered]
+fn enqueue_landings(
+    queue: &mut super::landing_queue::LandingQueue,
+    mut events: Vec<PendingLanding>,
+    shot: &Landing,
+    progress: &Rc<Cell<Progress>>,
+    burst_completed: Option<bool>,
+) {
+    events.sort_by(|a, b| a.t.total_cmp(&b.t));
+    let Some(first) = events.first() else { return };
+    let last = events.len() - 1;
+    queue.extend_sorted_iter(
+        first.t,
+        events[last].t,
+        events.into_iter().enumerate().map(|(i, event)| {
+            event.into_landing(shot, progress, burst_completed, i == 0, i == last)
+        }),
+    );
+}
+
 #[wfsim_gas_macro::metered]
 pub(super) fn launch(
     l: &Landing,
@@ -148,7 +241,7 @@ pub(super) fn launch(
     if enter_forked_beam {
         launch_forked_beam(
             l, active, me, &scene, &eligible, &head_attractors, &origins, misses.as_deref(),
-            head_weight, all, accuracy, burst_completed, progress.clone(), &mut events, rec,
+            head_weight, all, accuracy, &mut events, rec,
         );
     } else {
         let split_multishot = l.spread.is_some_and(|s| {
@@ -307,11 +400,7 @@ pub(super) fn launch(
                     }
                     continue;
                 }
-                let hits: Vec<_> = eligible.iter().enumerate().filter_map(|(body, &present)| {
-                    if !present {
-                        return None;
-                    }
-                    let distance = scene.distance_to_body(det.point, body);
+                let hits: Vec<_> = scene.radial_distances(det.point, radial.radius_m, &eligible).filter_map(|(body, distance)| {
                     (radial.falloff_at(distance) > 0.).then_some(crate::scene::Impact {
                         body, proxy: 0, part: 0, point: det.point, exit: det.point,
                         seconds: det.seconds, travel: det.travel, material: 0., remaining: 0.,
@@ -333,11 +422,7 @@ pub(super) fn launch(
                 if let Some(center) = path.blast_center {
                     path.radial_impacts = scene.blast_hits(hit, center, f64::from(radial.radius_m as f32), &eligible);
                 } else if active.homing.is_none() {
-                    path.radial_impacts = eligible.iter().enumerate().filter_map(|(body, &present)| {
-                        if !present {
-                            return None;
-                        }
-                        let distance = scene.distance_to_body(hit.point, body);
+                    path.radial_impacts = scene.radial_distances(hit.point, radial.radius_m, &eligible).filter_map(|(body, distance)| {
                         (radial.falloff_at(distance) > 0.).then_some(crate::scene::Impact {
                             body, part: 0, radial: true, radial_distance: distance, ..hit
                         })
@@ -357,11 +442,7 @@ pub(super) fn launch(
                             point, seconds, travel: fuse_m, body: None, expired: true,
                         });
                         path.stopped_at = Some(point);
-                        let hits: Vec<_> = eligible.iter().enumerate().filter_map(|(body, &present)| {
-                            if !present {
-                                return None;
-                            }
-                            let distance = scene.distance_to_body(point, body);
+                        let hits: Vec<_> = scene.radial_distances(point, radial.radius_m, &eligible).filter_map(|(body, distance)| {
                             (radial.falloff_at(distance) > 0.).then_some(crate::scene::Impact {
                                 body, proxy: 0, part: 0, point, exit: point,
                                 seconds, travel: fuse_m, material: 0., remaining: 0.,
@@ -377,11 +458,7 @@ pub(super) fn launch(
                     point, seconds, travel, body: None, expired: false,
                 });
                 path.stopped_at = Some(point);
-                let hits: Vec<_> = eligible.iter().enumerate().filter_map(|(body, &present)| {
-                    if !present {
-                        return None;
-                    }
-                    let distance = scene.distance_to_body(point, body);
+                let hits: Vec<_> = scene.radial_distances(point, radial.radius_m, &eligible).filter_map(|(body, distance)| {
                     (radial.falloff_at(distance) > 0.).then_some(crate::scene::Impact {
                         body, proxy: 0, part: 0, point, exit: point,
                         seconds, travel, material: 0., remaining: 0.,
@@ -404,50 +481,23 @@ pub(super) fn launch(
             for local in 0..count {
                 let instance = copy_offset + local;
                 let follows = instance > 0;
-                events.push(Landing {
-                    spatial: Some(SpatialLanding {
-                        impact: *hit,
-                        miss: false,
-                        first: false,
-                        last: false,
-                        instance,
-                        follows,
-                        contact,
-                        splash: false,
-                        beam: seeds.direct.get_mut(contact).and_then(Option::take),
-                        redirected: contact >= reflected_from,
-                        progress: progress.clone(),
-                    }),
-                    t: l.t + hit.seconds,
-                    n_pellets: 1,
-                    rounds: Rounds::single(1, instance_each),
-                    burst_starts: false,
-                    burst_completed,
-                    ..l.clone()
+                events.push(PendingLanding {
+                    instance,
+                    follows,
+                    contact,
+                    beam: seeds.direct.get_mut(contact).and_then(Option::take),
+                    redirected: contact >= reflected_from,
+                    round_multishot: instance_each,
+                    ..PendingLanding::new(l.t + hit.seconds, *hit)
                 });
                 if let Some(rc) = active.ricochet.filter(|r| !r.reflects_from_surfaces && (!r.weakpoint_only || hit.part == 1)) {
                     for impact in redirects(&scene, *hit, rc, &eligible, &mut me.d.spine) {
                         path.redirects.push(impact);
-                        events.push(Landing {
-                            spatial: Some(SpatialLanding {
-                                impact,
-                                miss: false,
-                                first: false,
-                                last: false,
-                                instance,
-                                follows: false,
-                                contact: 0,
-                                splash: false,
-                                beam: None,
-                                redirected: true,
-                                progress: progress.clone(),
-                            }),
-                            t: l.t + hit.seconds,
-                            n_pellets: 1,
-                            rounds: Rounds::single(1, instance_each),
-                            burst_starts: false,
-                            burst_completed,
-                            ..l.clone()
+                        events.push(PendingLanding {
+                            instance,
+                            redirected: true,
+                            round_multishot: instance_each,
+                            ..PendingLanding::new(l.t + hit.seconds, impact)
                         });
                     }
                 }
@@ -460,27 +510,15 @@ pub(super) fn launch(
                         &[]
                     };
                     for &impact in radial_impacts {
-                        events.push(Landing {
-                            spatial: Some(SpatialLanding {
-                                impact,
-                                miss: false,
-                                first: false,
-                                last: false,
-                                instance,
-                                follows,
-                                contact,
-                                splash: impact.body != hit.body,
-                                redirected: contact >= reflected_from,
-                                beam: None,
-                                progress: progress.clone(),
-                            }),
-                            t: l.t + hit.seconds + rad.delay_seconds,
+                        events.push(PendingLanding {
+                            instance,
+                            follows,
+                            contact,
+                            splash: impact.body != hit.body,
+                            redirected: contact >= reflected_from,
                             radial_only: true,
-                            n_pellets: 1,
-                            rounds: Rounds::single(1, instance_each),
-                            burst_starts: false,
-                            burst_completed,
-                            ..l.clone()
+                            round_multishot: instance_each,
+                            ..PendingLanding::new(l.t + hit.seconds + rad.delay_seconds, impact)
                         });
                     }
                 }
@@ -491,27 +529,13 @@ pub(super) fn launch(
                 for local in 0..copies {
                     let instance = copy_offset + local;
                     let follows = instance > 0;
-                    events.push(Landing {
-                        spatial: Some(SpatialLanding {
-                            impact,
-                            miss: false,
-                            first: false,
-                            last: false,
-                            instance,
-                            follows,
-                            contact: 0,
-                            splash: true,
-                            beam: None,
-                            redirected: false,
-                            progress: progress.clone(),
-                        }),
-                        t: l.t + impact.seconds + rad.delay_seconds,
+                    events.push(PendingLanding {
+                        instance,
+                        follows,
+                        splash: true,
                         radial_only: true,
-                        n_pellets: 1,
-                        rounds: Rounds::single(1, instance_each),
-                        burst_starts: false,
-                        burst_completed,
-                        ..l.clone()
+                        round_multishot: instance_each,
+                        ..PendingLanding::new(l.t + impact.seconds + rad.delay_seconds, impact)
                     });
                 }
             }
@@ -519,26 +543,10 @@ pub(super) fn launch(
         let indirect = !seeds.indirect.is_empty();
         for (impact, seed) in seeds.indirect {
             let beam_merge = if seed.multishot { l.beam_merge } else { 1. };
-            events.push(Landing {
-                spatial: Some(SpatialLanding {
-                    impact,
-                    miss: false,
-                    first: false,
-                    last: false,
-                    instance: 0,
-                    follows: false,
-                    contact: 0,
-                    splash: false,
-                    beam: Some(seed),
-                    redirected: false,
-                    progress: progress.clone(),
-                }),
-                n_pellets: 1,
-                rounds: Rounds::single(1, 1.),
-                beam_merge,
-                burst_starts: false,
-                burst_completed,
-                ..l.clone()
+            events.push(PendingLanding {
+                beam: Some(seed),
+                beam_merge: Some(beam_merge),
+                ..PendingLanding::new(l.t, impact)
             });
         }
         if miss_stopped_at.is_none() {
@@ -577,35 +585,12 @@ pub(super) fn launch(
             radial: false,
             radial_distance: 0.,
         };
-        events.push(Landing {
-            spatial: Some(SpatialLanding {
-                impact,
-                miss: true,
-                first: false,
-                last: false,
-                instance: 0,
-                follows: false,
-                contact: 0,
-                splash: false,
-                beam: None,
-                redirected: false,
-                progress,
-            }),
-            n_pellets: 0,
-            burst_starts: false,
-            burst_completed,
-            ..l.clone()
+        events.push(PendingLanding {
+            miss: true,
+            ..PendingLanding::new(l.t, impact)
         });
     }
-    events.sort_by(|a, b| a.t.total_cmp(&b.t));
-    if let Some(first) = events.first_mut() {
-        first.burst_starts = l.burst_starts;
-        first.spatial.as_mut().unwrap().first = true;
-    }
-    if let Some(last) = events.last_mut() {
-        last.spatial.as_mut().unwrap().last = true;
-    }
-    me.in_flight.extend(events);
+    enqueue_landings(&mut me.in_flight, events, l, &progress, burst_completed);
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -622,9 +607,7 @@ fn launch_forked_beam(
     head_weight: f64,
     all: f64,
     accuracy: crate::model::SpreadRuntime,
-    burst_completed: Option<bool>,
-    progress: Rc<Cell<Progress>>,
-    events: &mut Vec<Landing>,
+    events: &mut Vec<PendingLanding>,
     rec: &mut crate::record::Record,
 ) {
     let charging = me.incarnon.in_base_form && !me.params.gauge_charging_body_parts.is_empty();
@@ -710,51 +693,19 @@ fn launch_forked_beam(
     let forked = beam::forked_seeds(scene, &mut paths, active, eligible, me.tendril.count, &mut me.beam_radius_cache);
     let hit_any = !forked.direct.is_empty() || !forked.indirect.is_empty();
     for (contact, entry) in forked.direct.into_iter().enumerate() {
-        events.push(Landing {
-            spatial: Some(SpatialLanding {
-                impact: entry.impact,
-                miss: false,
-                first: false,
-                last: false,
-                instance: 0,
-                follows: false,
-                contact,
-                splash: false,
-                beam: entry.seed,
-                redirected: false,
-                progress: progress.clone(),
-            }),
-            t: l.t + entry.impact.seconds,
-            n_pellets: 1,
-            rounds: Rounds::single(1, 1.),
-            beam_merge: f64::from(entry.tags) * per_ray_merge,
-            burst_starts: false,
-            burst_completed,
-            ..l.clone()
+        events.push(PendingLanding {
+            contact,
+            beam: entry.seed,
+            beam_merge: Some(f64::from(entry.tags) * per_ray_merge),
+            ..PendingLanding::new(l.t + entry.impact.seconds, entry.impact)
         });
     }
     for (impact, seed) in forked.indirect {
         let beam_merge = if seed.multishot { l.beam_merge } else { 1. };
-        events.push(Landing {
-            spatial: Some(SpatialLanding {
-                impact,
-                miss: false,
-                first: false,
-                last: false,
-                instance: 0,
-                follows: false,
-                contact: 0,
-                splash: false,
-                beam: Some(seed),
-                redirected: false,
-                progress: progress.clone(),
-            }),
-            n_pellets: 1,
-            rounds: Rounds::single(1, 1.),
-            beam_merge,
-            burst_starts: false,
-            burst_completed,
-            ..l.clone()
+        events.push(PendingLanding {
+            beam: Some(seed),
+            beam_merge: Some(beam_merge),
+            ..PendingLanding::new(l.t, impact)
         });
     }
     if !hit_any {
@@ -932,5 +883,112 @@ fn lock_shot(
         hit.seconds = active.projectile_speed_mps.map_or(0., |speed| hit.travel / speed);
         path.stopped_at = Some(hit.point);
         path.impacts.push(hit);
+    }
+}
+
+#[cfg(test)]
+mod enqueue_tests {
+    use super::*;
+    use crate::fight::landing_queue::{tests::landing, LandingQueue};
+    use crate::rules::geometry::Vec3;
+    use crate::scene::Impact;
+
+    fn impact(body: usize) -> Impact {
+        Impact {
+            body,
+            proxy: 0,
+            part: 0,
+            point: Vec3([0.0; 3]),
+            exit: Vec3([0.0; 3]),
+            seconds: 0.0,
+            travel: 0.0,
+            material: 0.0,
+            remaining: 0.0,
+            radial: false,
+            radial_distance: 0.0,
+        }
+    }
+
+    #[test]
+    fn materializes_sorted_spatial_batch_with_stable_ties() {
+        let mut shot = landing(1.0, 42);
+        shot.burst_starts = true;
+        shot.beam_merge = 3.0;
+        let progress = Rc::new(Cell::new(Progress::default()));
+        let mut queue = LandingQueue::new();
+        queue.push_back(landing(-1.0, 7));
+        enqueue_landings(
+            &mut queue,
+            vec![
+                PendingLanding::new(0.0, impact(0)),
+                PendingLanding {
+                    instance: 2,
+                    follows: true,
+                    contact: 4,
+                    splash: true,
+                    redirected: true,
+                    radial_only: true,
+                    round_multishot: 2.5,
+                    ..PendingLanding::new(-0.0, impact(1))
+                },
+                PendingLanding {
+                    beam: Some(beam::Seed { kind: None, multishot: true, links: Vec::new() }),
+                    beam_merge: Some(1.0),
+                    ..PendingLanding::new(0.0, impact(2))
+                },
+                PendingLanding::new(f64::NAN, impact(3)),
+            ],
+            &shot,
+            &progress,
+            Some(true),
+        );
+        assert_eq!(queue.candidates().count(), 5);
+        let mut queued = queue.iter();
+        assert_eq!(queued.next().unwrap().shot, Some(7));
+        let batch: Vec<_> = queued.collect();
+        for ((event, body), index) in batch.iter().zip([1, 0, 2, 3]).zip(0..4) {
+            let spatial = event.spatial.as_ref().unwrap();
+            assert_eq!(spatial.impact.body, body);
+            assert_eq!(spatial.first, index == 0);
+            assert_eq!(spatial.last, index == 3);
+            assert_eq!(event.burst_starts, spatial.first);
+            assert_eq!(event.burst_completed, Some(true));
+            assert_eq!(event.shot, shot.shot);
+            assert_eq!(event.n_pellets, 1);
+            assert!(Rc::ptr_eq(&spatial.progress, &progress));
+        }
+        let radial = batch[0].spatial.as_ref().unwrap();
+        assert!(batch[0].radial_only && radial.splash && radial.redirected && radial.follows);
+        assert_eq!((radial.instance, radial.contact), (2, 4));
+        assert_eq!(batch[0].rounds.per_round(1), 2.5);
+        assert_eq!(batch[0].t.to_bits(), (-0.0f64).to_bits());
+        assert_eq!(batch[1].beam_merge, 3.0);
+        assert_eq!(batch[2].beam_merge, 1.0);
+        assert!(batch[2].spatial.as_ref().unwrap().beam.as_ref().unwrap().multishot);
+        assert!(batch[3].t.is_nan());
+    }
+
+    #[test]
+    fn singleton_miss_preserves_shot_rounds_and_both_boundaries() {
+        let mut shot = landing(1.0, 42);
+        shot.rounds = Rounds::single(3, 4.0);
+        shot.burst_starts = true;
+        shot.radial_only = true;
+        let mut queue = LandingQueue::new();
+        enqueue_landings(
+            &mut queue,
+            vec![PendingLanding { miss: true, ..PendingLanding::new(shot.t, impact(0)) }],
+            &shot,
+            &Rc::new(Cell::new(Progress::default())),
+            Some(false),
+        );
+        let event = queue.remove(0).unwrap();
+        let spatial = event.spatial.unwrap();
+        assert!(spatial.miss && spatial.first && spatial.last);
+        assert!(event.radial_only && event.burst_starts);
+        assert_eq!(event.burst_completed, Some(false));
+        assert_eq!(event.n_pellets, 0);
+        assert_eq!(event.rounds.total(), 3);
+        assert_eq!(event.rounds.per_round(3), 4.0);
     }
 }

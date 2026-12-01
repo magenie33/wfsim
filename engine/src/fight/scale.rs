@@ -1,5 +1,131 @@
 use super::*;
 
+pub(super) struct DamageSummary {
+    pub(super) total: f64,
+    pub(super) shares: TypeShares,
+}
+
+#[wfsim_gas_macro::metered]
+impl DamageSummary {
+    #[inline]
+    pub(super) fn new(vector: &DamageVector, total: f64) -> Self {
+        Self { total, shares: TypeShares::of_total(vector, total) }
+    }
+}
+
+#[inline]
+#[wfsim_gas_macro::metered]
+fn same_damage_bits(a: &DamageVector, b: &DamageVector) -> bool {
+    let mut different = 0;
+    for ty in DamageType::ALL {
+        different |= a.get(ty).to_bits() ^ b.get(ty).to_bits();
+    }
+    different == 0
+}
+
+// One recent entry per seat. The landed vector remains authoritative across
+// frenzy, form changes, and projectiles that arrive out of firing order.
+#[derive(Default)]
+pub(super) struct DamageSummaryCache(Option<(DamageVector, DamageSummary)>);
+
+#[wfsim_gas_macro::metered]
+impl DamageSummaryCache {
+    #[inline]
+    pub(super) fn get(
+        &mut self,
+        vector: &DamageVector,
+        prepared: Option<(&DamageVector, f64)>,
+    ) -> &DamageSummary {
+        if matches!(&self.0, Some((key, _)) if same_damage_bits(key, vector)) {
+            return &self.0.as_ref().unwrap().1;
+        }
+        let total = match prepared {
+            Some((key, total)) if std::ptr::eq(key, vector) || same_damage_bits(key, vector) => total,
+            _ => vector.total(),
+        };
+        &self.0.insert((*vector, DamageSummary::new(vector, total))).1
+    }
+}
+
+pub(super) struct RadialDamage {
+    input: DamageVector,
+    snap: Option<u64>,
+    pub(super) vector: DamageVector,
+    pub(super) summary: DamageSummary,
+}
+
+#[derive(Default)]
+pub(super) struct RadialDamageCache(Option<RadialDamage>);
+
+#[wfsim_gas_macro::metered]
+impl RadialDamageCache {
+    #[inline]
+    pub(super) fn get(&mut self, input: &DamageVector, snap: Option<f64>) -> &RadialDamage {
+        let snap_bits = snap.map(f64::to_bits);
+        if matches!(&self.0, Some(entry) if entry.snap == snap_bits && same_damage_bits(&entry.input, input)) {
+            return self.0.as_ref().unwrap();
+        }
+        let vector = match snap {
+            Some(base) => input.quantized_against(base),
+            None => *input,
+        };
+        self.0.insert(RadialDamage {
+            input: *input,
+            snap: snap_bits,
+            vector,
+            summary: DamageSummary::new(&vector, vector.total()),
+        })
+    }
+}
+
+#[cfg(test)]
+mod damage_cache_tests {
+    use super::*;
+
+    #[test]
+    fn cached_damage_keys_preserve_float_bits() {
+        use DamageType::{Impact, Toxin};
+        let base = DamageVector::new().with(Impact, 11.0);
+        let signed = base.with(Toxin, -0.0);
+        let nan = base.with(Toxin, f64::from_bits(0x7ff8_0000_0000_0001));
+        let other_nan = base.with(Toxin, f64::from_bits(0x7ff8_0000_0000_0002));
+        assert!(same_damage_bits(&nan, &nan));
+        assert!(!same_damage_bits(&nan, &other_nan));
+        assert!(!same_damage_bits(&base, &signed));
+
+        let mut cache = DamageSummaryCache::default();
+        for vector in [base, signed, nan, other_nan, base, signed, signed] {
+            let got = cache.get(&vector, Some((&base, base.total())));
+            let expected = DamageSummary::new(&vector, vector.total());
+            if expected.total.is_nan() {
+                assert!(got.total.is_nan());
+            } else {
+                assert_eq!(got.total.to_bits(), expected.total.to_bits());
+            }
+            for ty in DamageType::ALL {
+                assert_eq!(got.shares.share(ty).to_bits(), expected.shares.share(ty).to_bits());
+            }
+        }
+    }
+
+    #[test]
+    fn radial_cache_keys_use_selected_input_and_snap_denominator() {
+        use DamageType::Impact;
+        let base = DamageVector::new().with(Impact, 11.0);
+        let scaled = base.scale(1.5);
+        let mut cache = RadialDamageCache::default();
+        for (vector, snap) in [
+            (base, Some(32.0)), (base, Some(64.0)), (base, Some(64.0)),
+            (scaled, Some(64.0)), (scaled, None), (base, Some(32.0)),
+        ] {
+            let expected = snap.map_or(vector, |base| vector.quantized_against(base));
+            let got = cache.get(&vector, snap);
+            assert!(same_damage_bits(&got.vector, &expected));
+            assert_eq!(got.summary.total.to_bits(), expected.total().to_bits());
+        }
+    }
+}
+
 /// One instance's damage scaling, as the status payloads need it.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct InstanceScale {

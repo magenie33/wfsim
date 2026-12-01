@@ -163,7 +163,7 @@ pub(super) fn next_landing(seats: &[Combatant], by: Option<f64>, end: f64) -> Op
     let mut best_t = f64::INFINITY;
     let mut found = false;
     for (si, c) in seats.iter().enumerate() {
-        for (k, l) in c.in_flight.iter().enumerate() {
+        for (k, l) in c.in_flight.candidates().enumerate() {
             if l.t >= end {
                 continue;
             }
@@ -283,8 +283,6 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
             _ => 0.0,
         }
     };
-    let shot_qtotal = l.qvec.total();
-    let shot_shares = TypeShares::of_total(&l.qvec, shot_qtotal);
     let mut direct_proc_draw = crate::rules::status::SceneProcDraw::new(&l.qvec);
     let mut pellet_aims = Vec::new();
     let melee_3d = if let Some(scene) = me.params.scene_3d.as_ref().filter(|_| l.spatial.is_none() && !l.radial_only) {
@@ -501,6 +499,18 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
         } else {
             firing_params
         };
+        let prepared = if l.special_heavy || l.profile.is_some() {
+            None
+        } else if l.base_form && firing_params.cycle.is_some() {
+            firing_fixed.base_pre.as_ref()
+        } else {
+            Some(&firing_fixed.main_pre)
+        };
+        let shot_damage = if l.radial_only || l.spatial.as_ref().is_some_and(|s| s.impact.radial || s.miss) {
+            None
+        } else {
+            Some(me.direct_damage.get(&l.qvec, prepared.map(|p| (&p.0, p.1))))
+        };
         let shot = Strike {
             spread: l.spread,
             body_index: recipient,
@@ -519,9 +529,8 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
             arena: firing_params,
             active,
             qvec: &l.qvec,
-            shot_qtotal,
-            shot_shares,
-            direct_pre_snap: l.direct_pre_snap,
+            shot_damage,
+            direct_pre_snap: &l.direct_pre_snap,
             variants,
             variant_rad,
             modded_base: l.modded_base,
@@ -681,6 +690,8 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
                 bespoke: &mut me.bespoke,
                 round_aim: &mut round_aim,
                 target_ramps: &mut me.target_ramps,
+                radial_damage: &mut me.radial_damage,
+                variant_damage: &mut me.variant_damage,
             };
             if let Some(additional) = active.additional_projectile.as_deref()
                 .filter(|_| l.rounds.has_additional(l.n_pellets))
@@ -688,14 +699,13 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
                 let damage = additional_projectile_damage(additional, l);
                 let modded_base = additional.dot_modified_base.unwrap_or_else(|| damage.total());
                 let qvec = damage.quantized_against(modded_base);
-                let qtotal = qvec.total();
+                let damage_summary = DamageSummary::new(&qvec, qvec.total());
                 let mut extra_proc_draw = crate::rules::status::SceneProcDraw::new(&qvec);
                 let extra = Strike {
                     active: additional,
                     qvec: &qvec,
-                    shot_qtotal: qtotal,
-                    shot_shares: TypeShares::of_total(&qvec, qtotal),
-                    direct_pre_snap: damage,
+                    shot_damage: Some(&damage_summary),
+                    direct_pre_snap: &damage,
                     modded_base,
                     co_base: additional.co_base,
                     effective_cc: additional.direct_crit_chance(l.crit_chance_relative, l.direct_flat_crit),

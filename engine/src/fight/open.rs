@@ -113,11 +113,14 @@ pub(super) struct Combatant<'a> {
     pub(super) last_shot_t: f64,
     /// ITS SHOTS STILL IN THE AIR, in the order they were fired — see
     /// [`super::flight`]. Always empty for a weapon whose shot does not fly.
-    pub(super) in_flight: std::collections::VecDeque<Landing>,
+    pub(super) in_flight: super::landing_queue::LandingQueue,
     pub(super) fire_state: crate::scene::FireState,
     pub(super) spread_state: super::accuracy::SpreadState,
     pub(super) beam_spread_state: super::accuracy::BeamSpreadState,
     pub(super) spatial_recipient: Option<Box<super::spatial::Recipient<'a>>>,
+    pub(super) direct_damage: DamageSummaryCache,
+    pub(super) radial_damage: RadialDamageCache,
+    pub(super) variant_damage: DamageSummaryCache,
     /// WHAT IT ONLY READS — resolved once from its own build, constant for the
     /// whole engagement.
     pub(super) fixed: Fixed<'a>,
@@ -858,11 +861,14 @@ pub(super) fn open<'a>(
             melee,
             influence_until,
             last_shot_t,
-            in_flight: std::collections::VecDeque::new(),
+            in_flight: super::landing_queue::LandingQueue::new(),
             fire_state: crate::scene::FireState::default(),
             spread_state: super::accuracy::SpreadState::default(),
             beam_spread_state: super::accuracy::BeamSpreadState::default(),
             spatial_recipient: None,
+            direct_damage: DamageSummaryCache::default(),
+            radial_damage: RadialDamageCache::default(),
+            variant_damage: DamageSummaryCache::default(),
             other: None,
             fixed: Fixed {
                 uses_field_ctx: params.spawns_entities(),

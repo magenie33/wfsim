@@ -10,6 +10,58 @@ fn scene(enemy: usize, rows: usize, contact: bool) -> Scene {
 }
 
 #[test]
+fn prepared_neighbours_follow_pose_and_keep_distance_order() {
+    for rows in [1, 3, 9] {
+        let s = scene(1, rows, false);
+        let reference = s.compute_3d_neighbours();
+        let actual = s.build_3d_neighbours();
+        assert_eq!(s.radial_neighbours.is_some(), rows == 3);
+        for i in 0..s.body_count() {
+            assert_eq!(actual.list_from(i), reference.list_from(i));
+        }
+    }
+}
+
+#[test]
+fn blast_broad_phase_keeps_every_exact_distance_inside_the_radius() {
+    let mut input = scene(1, 3, false).input;
+    // Exercise accepted near-rigid transforms and the uncertified scale fallback.
+    input.placement = Placement::Supplied;
+    for (i, b) in input.enemies.iter_mut().enumerate() {
+        let scale = if i == 0 { 0.125 } else { 1.0 };
+        b.controller.scale = scale as f32;
+        b.world = Affine([scale, scale*0.00006, 0., i as f64*3., 0., scale, 0., 0., 0., 0., scale, 4.]);
+        if i == 2 { b.world.0[3] = 1e8; }
+    }
+    let s = Scene::new(input, 9).unwrap();
+    assert!(s.bodies[0].radial_bounds.is_none() && s.bodies[2].radial_bounds.is_none());
+    assert!(s.bodies[1].radial_bounds.is_some());
+    let eligible = [true, true, true, false, true, true, false, true, true];
+    let mut rng = 0x9122u64;
+    let mut random = || { rng ^= rng << 13; rng ^= rng >> 7; rng ^= rng << 17; (rng % 10000) as f64 / 400.0 - 5.0 };
+    for n in 0..500 {
+        let pt = match n {
+            0 => Vec3([f64::NAN, 0., 4.]),
+            1 => Vec3([1e8, 0., 4.]),
+            2 => Vec3([f64::MAX, 0., 4.]),
+            _ => Vec3([random(), random(), random()]),
+        };
+        let distances: Vec<_> = s.bodies.iter().enumerate().filter(|(i, _)| eligible[*i]).map(|(i, body)| {
+            let d = body.proxies.iter().filter(|p| p.proxy.ray_enabled)
+                .map(|p| p.collider.distance(pt)).fold(f64::INFINITY, f64::min);
+            (i, d)
+        }).collect();
+        let d = distances[n % distances.len()].1;
+        for radius in [0., 2.5, d.next_down(), d, d.next_up(), 1e10] {
+            let expected: Vec<_> = distances.iter().filter(|(_, v)| *v < radius).map(|(i, v)| (*i, v.to_bits())).collect();
+            let actual: Vec<_> = s.radial_distances(pt, radius, &eligible).filter(|(_, v)| *v < radius)
+                .map(|(i, v)| (i, v.to_bits())).collect();
+            assert_eq!(actual, expected, "{pt:?} with radius {radius}");
+        }
+    }
+}
+
+#[test]
 fn indirect_beam_attachment_uses_pose_order_and_current_origin() {
     let mut input = scene(1, 1, false).input;
     let original = input.enemies[0].proxies[0].clone();

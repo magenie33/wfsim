@@ -48,10 +48,9 @@ pub(super) struct Strike<'a> {
     pub(super) arena: &'a FightParams,
     pub(super) active: &'a FightParams,
     pub(super) qvec: &'a DamageVector,
-    pub(super) shot_qtotal: f64,
-    pub(super) shot_shares: TypeShares,
+    pub(super) shot_damage: Option<&'a DamageSummary>,
     /// Unquantized composition after the swing, before live added elements.
-    pub(super) direct_pre_snap: DamageVector,
+    pub(super) direct_pre_snap: &'a DamageVector,
     pub(super) variants: &'a [(DamageVector, f64, f64)],
     pub(super) variant_rad: &'a [DamageVector],
     pub(super) modded_base: f64,
@@ -144,6 +143,8 @@ pub(super) struct Live<'a> {
     pub(super) bespoke: &'a mut BespokeState,
     pub(super) round_aim: &'a mut RoundAim,
     pub(super) target_ramps: &'a mut Vec<TargetRamp>,
+    pub(super) radial_damage: &'a mut RadialDamageCache,
+    pub(super) variant_damage: &'a mut DamageSummaryCache,
 }
 
 /// WHERE A ROUND WENT — the part it found and the spread it drew — so every
@@ -268,8 +269,7 @@ pub(super) fn settle_pellet(
         arena,
         active,
         qvec,
-        shot_qtotal,
-        shot_shares,
+        shot_damage,
         direct_pre_snap,
         variants,
         variant_rad,
@@ -1640,22 +1640,27 @@ pub(super) fn settle_pellet(
         } else {
             Some(pellet_idx as usize % variants.len())
         };
-        let (qvec, tier) = match &rad {
+        let mut radial_damage = None;
+        let (base_vector, tier) = match &rad {
             None if replay => (
                 match own {
-                    Some(i) => variants[i].0,
-                    None => *qvec,
+                    Some(i) => &variants[i].0,
+                    None => qvec,
                 },
                 upgrade_crit_tier(roll_crit_tier(cc_pellet, &mut d.spine), active.crit_tier_upgrade_chance, &mut d.spine),
             ),
             None => (
                 match own {
-                    Some(i) => variants[i].0,
-                    None => *qvec,
+                    Some(i) => &variants[i].0,
+                    None => qvec,
                 },
                 tier,
             ),
-            Some(r) if r.fixed_damage => (r.damage, 0),
+            Some(r) if r.fixed_damage => {
+                let prepared = live.radial_damage.get(&r.damage, None);
+                radial_damage = Some(&prepared.summary);
+                (&r.damage, 0)
+            }
             Some(r) => {
                 // NO `weakened_cc` here. Puncture's Weakened is a flat
                 // crit-chance buff on the VICTIM, and the wiki states
@@ -1681,8 +1686,12 @@ pub(super) fn settle_pellet(
                     &mut d.spine,
                 );
                 let rq = match own {
-                    Some(i) => variant_rad[i],
-                    None => r.damage.quantized_against(r.modified_base),
+                    Some(i) => &variant_rad[i],
+                    None => {
+                        let prepared = live.radial_damage.get(&r.damage, Some(r.modified_base));
+                        radial_damage = Some(&prepared.summary);
+                        &prepared.vector
+                    }
                 };
                 (rq, t2)
             }
@@ -1694,13 +1703,13 @@ pub(super) fn settle_pellet(
         };
         let pre_quantization = match &rad {
             None => match own {
-                Some(i) => active.pellet_damage[i].0,
+                Some(i) => &active.pellet_damage[i].0,
                 None => direct_pre_snap,
             },
-            Some(r) if r.fixed_damage => r.damage,
+            Some(r) if r.fixed_damage => &r.damage,
             Some(r) => match own {
-                Some(i) => active.pellet_damage[i].1,
-                None => r.damage,
+                Some(i) => &active.pellet_damage[i].1,
+                None => &r.damage,
             },
         };
         let adaptive_enabled = !fixed_stage
@@ -1725,37 +1734,34 @@ pub(super) fn settle_pellet(
         } else {
             1.0
         } * ric_spatial_scale;
-        let is_plain_direct = rad.is_none()
-            && own.is_none()
-            && bespoke_toxin == 0.0
+        let has_adaptive_element = adaptive_enabled && active.adaptive_element.is_some();
+        let no_composition_edits = bespoke_toxin == 0.0
             && !shard_cycle
             && pm_scale == 1.0
             && !params.has_live_elements(t, windows)
-            && !(adaptive_enabled && active.adaptive_element.is_some());
-        let (qvec, pre_ability_total, live_element_total, spread_composition, status_vector, qtotal, shares) =
-            if fixed_stage {
-                let total = qvec.total();
-                let comp = TargetComposition {
-                    vector: qvec,
-                    stage_mb,
-                    aimed_total: total,
-                    adaptive_enabled: false,
+            && !has_adaptive_element;
+        let is_plain_direct = direct && own.is_none() && no_composition_edits;
+        let live_vector;
+        let adaptive_vector;
+        let stage_shares;
+        let (qvec, pre_ability_total, live_element_total, final_total, spread_vector, shares) =
+            if fixed_stage || no_composition_edits {
+                let prepared = if direct && own.is_none() { shot_damage } else { radial_damage };
+                let summary = match prepared {
+                    Some(summary) => summary,
+                    None => {
+                        let variant = if direct { own.map(|i| (&variants[i].0, variants[i].1)) } else { None };
+                        live.variant_damage.get(base_vector, variant)
+                    }
                 };
-                (qvec, total, total, comp, qvec, total, TypeShares::of_total(&qvec, total))
-            } else if is_plain_direct {
-                let comp = TargetComposition {
-                    vector: qvec,
-                    stage_mb,
-                    aimed_total: shot_qtotal,
-                    adaptive_enabled,
-                };
-                (qvec, shot_qtotal, shot_qtotal, comp, qvec, shot_qtotal * *beam_merge, shot_shares)
+                let total = summary.total;
+                (base_vector, total, total, total, base_vector, &summary.shares)
             } else {
-                let pre_ability_total = if rec.is_on() { qvec.total() } else { 0.0 };
+                let pre_ability_total = if rec.is_on() { base_vector.total() } else { 0.0 };
                 let mut qvec = if shard_cycle {
                     let mut rot = crate::rules::damage::DamageVector::new();
                     for dt in crate::rules::damage::DamageType::ALL {
-                        let v = qvec.get(dt);
+                        let v = base_vector.get(dt);
                         if v == 0.0 {
                             continue;
                         }
@@ -1769,7 +1775,7 @@ pub(super) fn settle_pellet(
                     }
                     rot
                 } else {
-                    qvec
+                    *base_vector
                 };
                 if pm_scale != 1.0 {
                     qvec = qvec.scale(pm_scale);
@@ -1778,19 +1784,27 @@ pub(super) fn settle_pellet(
                 if bespoke_toxin != 0.0 {
                     qvec.add(DamageType::Toxin, stage_mb * bespoke_toxin);
                 }
-                let live_total = qvec.total();
-                let mut comp = TargetComposition {
-                    vector: qvec,
-                    stage_mb,
-                    aimed_total: live_total,
-                    adaptive_enabled,
+                live_vector = qvec;
+                let live_total = live_vector.total();
+                let (landed_vector, landed_total) = if has_adaptive_element {
+                    adaptive_vector = active.with_adaptive_element(
+                        live_vector, stage_mb, &params.foe, &bodies[body_index].state, adaptive_enabled,
+                    );
+                    (&adaptive_vector, adaptive_vector.total())
+                } else {
+                    (&live_vector, live_total)
                 };
-                let qvec = comp.for_target(active, &params.foe, &bodies[body_index].state);
-                let final_total = qvec.total();
-                comp.aimed_total = final_total;
-                (qvec, pre_ability_total, live_total, comp, qvec, final_total * *beam_merge,
-                    TypeShares::of_total(&qvec, final_total))
+                stage_shares = TypeShares::of_total(landed_vector, landed_total);
+                (landed_vector, pre_ability_total, live_total, landed_total, &live_vector, &stage_shares)
             };
+        let shares = *shares;
+        let qtotal = if fixed_stage { final_total } else { final_total * *beam_merge };
+        let spread_composition = TargetComposition {
+            vector: *spread_vector,
+            stage_mb,
+            aimed_total: final_total,
+            adaptive_enabled,
+        };
         let crit_multiplier = match &rad {
             None if replay => crate::rules::critical::factor(tier, cd as f32) as f64,
             None => crit_multiplier,
@@ -2827,9 +2841,9 @@ pub(super) fn settle_pellet(
                         gunco,
                         ledger_bd,
                         ledger_arc_bd,
-                        &pre_quantization,
+                        pre_quantization,
                         if pre_ability_total > 0.0 { live_element_total / pre_ability_total } else { 1.0 },
-                        if live_element_total > 0.0 { qvec.total() / live_element_total } else { 1.0 },
+                        if live_element_total > 0.0 { final_total / live_element_total } else { 1.0 },
                         ledger_merge,
                         &hit_steps,
                         part.multiplier,
@@ -2899,7 +2913,7 @@ pub(super) fn settle_pellet(
                 let killing_procs = if is_plain_direct {
                     direct_proc_draw.hit_procs(forced, received_sc, handlers, &mut d.status)
                 } else {
-                    status::procs_for_hit(forced, received_sc, &status_vector, handlers, &mut d.status)
+                    status::procs_for_hit(forced, received_sc, qvec, handlers, &mut d.status)
                 };
                 killing_toxin = killing_procs.iter().filter(|&&p| p == DamageType::Toxin).count() as u32;
             }
@@ -3000,7 +3014,7 @@ pub(super) fn settle_pellet(
         let mut procs = if is_plain_direct {
             direct_proc_draw.hit_procs(forced, received_sc, handlers, &mut d.status)
         } else {
-            status::procs_for_hit(forced, received_sc, &status_vector, handlers, &mut d.status)
+            status::procs_for_hit(forced, received_sc, qvec, handlers, &mut d.status)
         };
         // HUNTER MUNITIONS: a critical hit rolls its OWN Slash status,
         // per pellet, "not affected by the weapon's Status Chance, or

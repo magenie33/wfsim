@@ -5,6 +5,7 @@ use crate::rules::geometry::{eye::{EyeAim, eye_aim}, glaive, guided::Guided, rot
 
 mod attachment;
 mod projectiles;
+mod radial_bounds;
 pub(crate) use attachment::FireState;
 pub use attachment::FireOrigin;
 
@@ -156,6 +157,7 @@ pub struct Scene {
     bodies: Vec<Body>,
     bounds: Vec<BoundsNode>,
     soa: SceneSoA,
+    radial_neighbours: Option<crate::rules::space::Neighbours>,
     melee_gap: Vec<(usize, f64, bool)>,
     slam_distance: Vec<f64>,
     equipped_fire: Option<attachment::PreparedFire>,
@@ -211,6 +213,7 @@ struct CcPoseGeometry {
 struct Body {
     world: Affine,
     proxies: Vec<Prepared>,
+    radial_bounds: Option<radial_bounds::RadialBounds>,
     melee_proxies: Vec<crate::rules::geometry::EnemyProxyShape>,
     melee_contact_r: f64,
     radial_proxy: Option<Collider>,
@@ -228,10 +231,14 @@ struct Body {
 #[wfsim_gas_macro::metered]
 impl Body {
     fn distance(&self, point: Vec3) -> f64 {
-        self.proxies.iter()
-            .filter(|p| p.proxy.ray_enabled)
-            .map(|p| p.collider.distance(point))
-            .fold(f64::INFINITY, f64::min)
+        let mut best = f64::INFINITY;
+        for p in &self.proxies {
+            if p.proxy.ray_enabled {
+                best = best.min(p.collider.distance(point));
+                if best == 0.0 { break; }
+            }
+        }
+        best
     }
 
     fn radial_distance(&self, point: Vec3) -> f64 {
@@ -904,6 +911,7 @@ impl Scene {
                 .map_or((0, posed), |p| (p.proxy.cache_index, p.center));
             bodies.push(Body {
                 world: body.world,
+                radial_bounds: radial_bounds::RadialBounds::prepare(&proxies),
                 proxies,
                 melee_proxies,
                 melee_contact_r,
@@ -958,7 +966,7 @@ impl Scene {
                 |v| (v.0[0], v.0[2]),
             );
         let player_scale = f64::from(input.player.controller.scale);
-        Ok(Self {
+        let mut scene = Self {
             input,
             reference_fallback: false,
             weakpoint_aim: None,
@@ -970,6 +978,7 @@ impl Scene {
             bodies,
             bounds,
             soa,
+            radial_neighbours: None,
             melee_gap,
             slam_distance,
             equipped_fire,
@@ -978,7 +987,12 @@ impl Scene {
             player_scale,
             aim_regime_default: 0,
             aim_regime_by_form: std::collections::BTreeMap::new(),
-        })
+        };
+        // The table depends only on the prepared pose. Bound retained rows for large explicit scenes.
+        if (2..=64).contains(&count) {
+            scene.radial_neighbours = Some(scene.compute_3d_neighbours());
+        }
+        Ok(scene)
     }
 
     pub fn using_reference_fallback(&self) -> bool {
@@ -1414,6 +1428,19 @@ impl Scene {
 
     pub fn distance_to_body(&self, point: Vec3, index: usize) -> f64 {
         self.bodies[index].distance(point)
+    }
+
+    /// Exact distances on eligible bodies which may intersect the blast.
+    pub(crate) fn radial_distances<'a>(&'a self, point: Vec3, radius: f64, eligible: &'a [bool])
+        -> impl Iterator<Item = (usize, f64)> + 'a
+    {
+        let query = radial_bounds::RadialBounds::query(point, radius);
+        self.bodies.iter().zip(eligible).enumerate().filter_map(move |(i, (body, &present))| {
+            if !present || query.zip(body.radial_bounds).is_some_and(|(q, b)| !q.overlaps(b)) {
+                return None;
+            }
+            Some((i, body.distance(point)))
+        })
     }
 
     pub(crate) fn distance_to_radial_body(&self, point: Vec3, index: usize) -> f64 {
@@ -2548,6 +2575,10 @@ impl Scene {
     /// to every enemy's PhysX radial overlap shape for area status/augment propagation
     /// (`Acid Shells`, `Thermagnetic Shells`, `Vulcan Blitz`, `Combustion Beam`, `Blast`, `Gas`, `Electricity`).
     pub fn build_3d_neighbours(&self) -> crate::rules::space::Neighbours {
+        self.radial_neighbours.clone().unwrap_or_else(|| self.compute_3d_neighbours())
+    }
+
+    fn compute_3d_neighbours(&self) -> crate::rules::space::Neighbours {
         let max_reach = 25.0 + crate::rules::space::BODY_RADIUS_M;
         let near = (0..self.bodies.len())
             .map(|from| {
