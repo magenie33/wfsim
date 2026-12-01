@@ -1,0 +1,965 @@
+# Ordinary player ability declarations. Field semantics and sources are in docs/WARFRAMES.md.
+/Lotus/Powersuits/Alchemist/Abilities/AlchemistDistillAbility:
+  activation_energy: 0
+  cooldown_seconds: 30
+  allow_during_override: true
+  inputs:
+    - { input: activate_ability_3, edge: press, event: CheckHold }
+    - { input: power_modifier, edge: press, event: CheckHold }
+/Lotus/Powersuits/Alchemist/Abilities/AlchemistSerpentAbility:
+  activation_energy: 0
+  cooldown_seconds: 8
+  inputs:
+    - { input: activate_ability_0, edge: press, event: CheckHold }
+    - { input: power_modifier, edge: press, event: CheckHold }
+/Lotus/Powersuits/Alchemist/Abilities/AlchemistTransmuteAbility:
+  activation_energy: 0
+  cooldown_seconds: 10
+  allow_during_override: true
+  inputs:
+    - { input: activate_ability_2, edge: press, event: CheckHold }
+    - { input: power_modifier, edge: press, event: CheckHold }
+    - { input: activate_ability_2, edge: release, event: CheckKeyUp }
+    - { input: power_modifier, edge: release, event: CheckKeyUp }
+/Lotus/Powersuits/Alchemist/Abilities/AlchemistVialAbility:
+  activation_energy: 0
+  cooldown_seconds: 5
+  allow_toggle: true
+  inputs:
+    - { input: activate_ability_1, edge: press, event: CheckHold }
+    - { input: power_modifier, edge: press, event: CheckHold }
+    - { input: jump, edge: press, event: OnJump }
+/Lotus/Powersuits/AntiMatter/Abilities/AntiMatterDrop:
+  activation_energy: 50
+  allow_reactivate: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/AntiMatter/Abilities/MolecularPrimeAbility:
+  activation_energy: 100
+  allow_reactivate: true
+  allow_during_override: true
+/Lotus/Powersuits/AntiMatter/Abilities/NullStarAbility:
+  allow_reactivate: true
+  allow_toggle: true
+  allow_during_override: true
+/Lotus/Powersuits/AntiMatter/Abilities/WormHoleAbility:
+  activation_energy: 75
+  allow_reactivate: true
+  allow_during_override: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Banshee/Abilities/PushAbility: {}
+/Lotus/Powersuits/Banshee/Abilities/SilenceAbility:
+  activation_energy: 75
+  allow_reactivate: true
+  allow_during_override: true
+/Lotus/Powersuits/Banshee/Abilities/SonarAbility:
+  activation_energy: 50
+  allow_reactivate: true
+  allow_during_override: true
+/Lotus/Powersuits/Banshee/Abilities/SonicEarthQuakeAbility:
+  activation_energy: 75
+  energy_per_second: 25
+  allow_toggle: true
+/Lotus/Powersuits/Bard/Abilities/BardAmplifyAbility:
+  activation_energy: 100
+  allow_reactivate: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Bard/Abilities/BardCharmAbility:
+  activation_energy: 50
+  allow_reactivate: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Bard/Abilities/BardJamAbility:
+  activation_energy: 75
+  allow_reactivate: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Bard/Abilities/BardMusicAbility:
+  allow_reactivate: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Berserker/Abilities/BerserkerScreamAbility:
+  activation_energy: 75
+  allow_reactivate: true
+  allow_during_override: true
+/Lotus/Powersuits/Berserker/Abilities/GrappleHookAbility:
+  cooldown_seconds: 0.40000001
+  allow_reactivate: true
+/Lotus/Powersuits/Berserker/Abilities/LastStandAbility:
+  allow_toggle: true
+  inputs:
+    - { input: melee, edge: press, event: AugmentAltFire }
+/Lotus/Powersuits/Berserker/Abilities/ShieldBashAbility: {}
+/Lotus/Powersuits/Brawler/Abilities/BrawlerBarrierAbility:
+  activation_energy: 50
+  allow_toggle: true
+  allow_during_override: true
+/Lotus/Powersuits/Brawler/Abilities/BrawlerGazeAbility:
+  activation_energy: 75
+/Lotus/Powersuits/Brawler/Abilities/BrawlerPunchAbility:
+  allow_reactivate: true
+/Lotus/Powersuits/Brawler/Abilities/BrawlerSummonAbility:
+  activation_energy: 100
+  allow_toggle: true
+  allow_during_override: true
+  inputs:
+    - { input: activate_ability_3, edge: press, event: DoTaunt }
+    - { input: power_modifier, edge: press, event: DoTaunt }
+    - { input: pre_attack, edge: press, event: AugmentPvpAttack }
+    - { input: melee, edge: press, event: AugmentPvpAttack }
+/Lotus/Powersuits/BrokenFrame/Abilities/BrokenDestructAbility:
+  activation_energy: 100
+  allow_reactivate: true
+  allow_during_override: true
+/Lotus/Powersuits/BrokenFrame/Abilities/BrokenEmbraceAbility:
+  activation_energy: 0
+/Lotus/Powersuits/BrokenFrame/Abilities/BrokenGraspAbility:
+  activation_energy: 50
+  allow_reactivate: true
+  allow_during_override: true
+/Lotus/Powersuits/BrokenFrame/Abilities/BrokenRotAbility:
+  allow_reactivate: true
+  allow_during_override: true
+/Lotus/Powersuits/Choir/Abilities/ChoirChorusAbility:
+  activation_energy: 0
+  allow_reactivate: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Choir/Abilities/ChoirEruptAbility:
+  energy_per_second: 5
+  allow_toggle: true
+  inputs:
+    - { input: jump, edge: press, event: HoverControls }
+    - { input: jump, edge: release, event: HoverControls }
+    - { input: hold_crouch, edge: press, event: HoverControls }
+    - { input: hold_crouch, edge: release, event: HoverControls }
+    - { input: crouch, edge: press, event: HoverControls }
+    - { input: crouch, edge: release, event: HoverControls }
+    - { input: secondary_fire, edge: press, event: AttackControls }
+/Lotus/Powersuits/Choir/Abilities/ChoirEyesAbility:
+  activation_energy: 50
+  allow_reactivate: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Choir/Abilities/ChoirPoolAbility:
+  allow_on_zip_lines: true
+/Lotus/Powersuits/ConcreteFrame/Abilities/ConcreteAuraAbility:
+  activation_energy: 75
+  allow_reactivate: true
+  allow_during_override: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/ConcreteFrame/Abilities/ConcreteLaserAbility:
+  activation_energy: 100
+  allow_toggle: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/ConcreteFrame/Abilities/ConcretePillarAbility:
+  allow_during_override: true
+/Lotus/Powersuits/ConcreteFrame/Abilities/ConcreteWallAbility:
+  activation_energy: 50
+/Lotus/Powersuits/Cowgirl/Abilities/BallisticBatteryAbility:
+  allow_toggle: true
+/Lotus/Powersuits/Cowgirl/Abilities/GunFuAbility:
+  allow_toggle: true
+/Lotus/Powersuits/Cowgirl/Abilities/RicochetArmorAbility:
+  activation_energy: 75
+  allow_during_override: true
+/Lotus/Powersuits/Cowgirl/Abilities/RussianRouletteAbility:
+  activation_energy: 50
+  allow_during_override: true
+/Lotus/Powersuits/Dagath/Abilities/DagathApparitionAbility:
+  activation_energy: 75
+  cooldown_seconds: 25
+  allow_during_override: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Dagath/Abilities/DagathCurseAbility:
+  activation_energy: 50
+  cooldown_seconds: 1
+  allow_reactivate: true
+  allow_during_override: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Dagath/Abilities/DagathHorseAbility:
+  activation_energy: 100
+  allow_reactivate: true
+  allow_during_override: true
+/Lotus/Powersuits/Dagath/Abilities/DagathVolleyAbility:
+  cooldown_seconds: 1
+  allow_reactivate: true
+  allow_during_override: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/DemonFrame/Abilities/DemonFrameBrimstoneAbility:
+  activation_energy: 75
+  allow_while_dodging: true
+/Lotus/Powersuits/DemonFrame/Abilities/DemonFrameCloneAbility:
+  activation_energy: 75
+  allow_while_dodging: true
+/Lotus/Powersuits/DemonFrame/Abilities/DemonFrameFireBallAbility:
+  allow_reactivate: true
+  allow_while_dodging: true
+  inputs:
+    - { input: action, edge: release, event: CancelDashRequest }
+/Lotus/Powersuits/DemonFrame/Abilities/DemonFrameHealAbility:
+  activation_energy: 50
+  allow_while_dodging: true
+/Lotus/Powersuits/Devourer/Abilities/DevourerBowlAbility:
+  activation_energy: 0
+  allow_toggle: true
+  inputs:
+    - { input: secondary_fire, edge: press, event: AugmentPush }
+/Lotus/Powersuits/Devourer/Abilities/DevourerConsumeAbility:
+  activation_energy: 50
+/Lotus/Powersuits/Devourer/Abilities/DevourerDevourAbility: {}
+/Lotus/Powersuits/Devourer/Abilities/DevourerRegurgitateAbility:
+  activation_energy: 50
+/Lotus/Powersuits/Dragon/Abilities/DragonBreathAbility:
+  activation_energy: 0
+  energy_per_second: 3
+  allow_toggle: true
+  inputs:
+    - { input: activate_ability_0, edge: press, event: CheckHold }
+    - { input: power_modifier, edge: press, event: CheckHold }
+/Lotus/Powersuits/Dragon/Abilities/DragonLuckAbility:
+  activation_energy: 50
+  allow_during_override: true
+/Lotus/Powersuits/Dragon/Abilities/DragonPeltAbility:
+  activation_energy: 50
+  energy_per_second: 10
+  allow_toggle: true
+  inputs:
+    - { input: activate_ability_3, edge: press, event: AugmentOneBlockInput }
+/Lotus/Powersuits/Dragon/Abilities/DragonScalesAbility:
+  activation_energy: 75
+  allow_reactivate: true
+  allow_during_override: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Duelist/Abilities/DuelistBladeDanceAbility:
+  allow_reactivate: true
+  allow_toggle: true
+  allow_during_override: true
+  inputs:
+    - { input: melee, edge: press, event: WindowInputs }
+    - { input: pre_attack, edge: press, event: WindowInputs }
+    - { input: action, edge: press, event: DodgeInput }
+    - { input: jump, edge: press, event: DodgeInput }
+/Lotus/Powersuits/Duelist/Abilities/DuelistLeapAbility:
+  activation_energy: 75
+  allow_toggle: true
+  allow_during_override: true
+  inputs:
+    - { input: jump, edge: press, event: HoverControls }
+    - { input: jump, edge: release, event: HoverControls }
+    - { input: hold_crouch, edge: press, event: HoverControls }
+    - { input: hold_crouch, edge: release, event: HoverControls }
+    - { input: crouch, edge: press, event: HoverControls }
+    - { input: crouch, edge: release, event: HoverControls }
+    - { input: pre_attack, edge: press, event: CancelControls }
+    - { input: melee, edge: press, event: CancelControls }
+/Lotus/Powersuits/Duelist/Abilities/DuelistRiposteAbility:
+  activation_energy: 50
+  allow_reactivate: true
+  allow_toggle: true
+  allow_during_override: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Duelist/Abilities/DuelistThrustAbility:
+  allow_reactivate: true
+  allow_toggle: true
+  allow_during_override: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Ember/Abilities/EmberImmolationAbility:
+  activation_energy: 50
+  allow_toggle: true
+/Lotus/Powersuits/Ember/Abilities/EmberInfernoAbility:
+  activation_energy: 0
+/Lotus/Powersuits/Ember/Abilities/FireBallAbility:
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Ember/Abilities/FireBlastAbility: {}
+/Lotus/Powersuits/Excalibur/Abilities/RadialBlindAbility:
+  activation_energy: 50
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Excalibur/Abilities/RadialJavelinAbility:
+  activation_energy: 75
+/Lotus/Powersuits/Excalibur/Abilities/SlashDashNewAbility:
+  inputs:
+    - { input: melee, edge: press, event: StopEarly }
+    - { input: melee_swing, edge: press, event: StopEarly }
+    - { input: jump, edge: press, event: StopEarly }
+    - { input: action, edge: press, event: StopEarly }
+/Lotus/Powersuits/Excalibur/Abilities/SwordOfDoomAbility:
+  energy_per_second: 2.5
+  allow_toggle: true
+/Lotus/Powersuits/Excalibur/Abilities/UmbraRadialJavelinAbility:
+  activation_energy: 75
+/Lotus/Powersuits/Excalibur/Abilities/UmbraRadialRoarAbility:
+  activation_energy: 50
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Excalibur/Abilities/UmbraSlashDashNewAbility:
+  inputs:
+    - { input: melee, edge: press, event: StopEarly }
+    - { input: melee_swing, edge: press, event: StopEarly }
+    - { input: jump, edge: press, event: StopEarly }
+    - { input: action, edge: press, event: StopEarly }
+/Lotus/Powersuits/Excalibur/Abilities/UmbraSwordOfDoomAbility:
+  energy_per_second: 2.5
+  allow_toggle: true
+/Lotus/Powersuits/Fairy/Abilities/FairyDustAbility: {}
+/Lotus/Powersuits/Fairy/Abilities/FairyFlightAbility:
+  energy_per_second: 5
+  allow_toggle: true
+/Lotus/Powersuits/Fairy/Abilities/FairyLightAbility:
+  activation_energy: 0
+/Lotus/Powersuits/Fairy/Abilities/FairySoulAbility: {}
+/Lotus/Powersuits/Frost/Abilities/AvalancheAbility:
+  activation_energy: 100
+/Lotus/Powersuits/Frost/Abilities/IceShieldAbility:
+  activation_energy: 50
+/Lotus/Powersuits/Frost/Abilities/IceSpikeAbility:
+  activation_energy: 50
+/Lotus/Powersuits/Frost/Abilities/IcicleAbility:
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Frumentarius/Abilities/FrumentariusAmmoAbility:
+  activation_energy: 50
+  cooldown_seconds: 0.34999999
+  allow_reactivate: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Frumentarius/Abilities/FrumentariusCloakAbility:
+  activation_energy: 75
+  cooldown_seconds: 60
+/Lotus/Powersuits/Frumentarius/Abilities/FrumentariusScanAbility:
+  allow_reactivate: true
+/Lotus/Powersuits/Frumentarius/Abilities/FrumentariusSniperAbility:
+  activation_energy: 5
+  allow_toggle: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Garuda/Abilities/GarudaBloodAbility:
+  activation_energy: 0
+/Lotus/Powersuits/Garuda/Abilities/GarudaShieldAbility:
+  inputs:
+    - { input: activate_ability_0, edge: press, event: Charge }
+    - { input: power_modifier, edge: press, event: Charge }
+/Lotus/Powersuits/Garuda/Abilities/GarudaSiphonAbility:
+  activation_energy: 50
+  allow_reactivate: true
+/Lotus/Powersuits/Garuda/Abilities/GarudaUnstoppableAbility:
+  activation_energy: 100
+/Lotus/Powersuits/Geode/Abilities/GeodeCrystalAbility:
+  activation_energy: 75
+  allow_reactivate: true
+/Lotus/Powersuits/Geode/Abilities/GeodeGrowthsAbility:
+  activation_energy: 100
+/Lotus/Powersuits/Geode/Abilities/GeodeShardsAbility: {}
+/Lotus/Powersuits/Geode/Abilities/GeodeShellAbility:
+  activation_energy: 50
+  allow_reactivate: true
+  inputs:
+    - { input: activate_ability_2, edge: press, event: OnRecast }
+    - { input: power_modifier, edge: press, event: OnRecast }
+/Lotus/Powersuits/Glass/Abilities/GlassFragmentAbility:
+  activation_energy: 75
+  allow_reactivate: true
+  allow_during_override: true
+/Lotus/Powersuits/Glass/Abilities/GlassRingAbility:
+  activation_energy: 75
+  allow_toggle: true
+/Lotus/Powersuits/Glass/Abilities/GlassShankAbility:
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Glass/Abilities/GlassShatterAbility:
+  activation_energy: 50
+/Lotus/Powersuits/Gyre/Abilities/GyreEnergizedAbility:
+  activation_energy: 75
+  cooldown_seconds: 60
+  allow_during_override: true
+/Lotus/Powersuits/Gyre/Abilities/GyreOverchargedAbility:
+  activation_energy: 100
+  allow_reactivate: true
+  allow_during_override: true
+/Lotus/Powersuits/Gyre/Abilities/GyrePulseAbility:
+  allow_toggle: true
+/Lotus/Powersuits/Gyre/Abilities/GyreSphereAbility:
+  activation_energy: 50
+  allow_reactivate: true
+/Lotus/Powersuits/Harlequin/Abilities/HarlequinObjectChangeAbility:
+  activation_energy: 50
+/Lotus/Powersuits/Harlequin/Abilities/IllusionAbility:
+  allow_during_override: true
+/Lotus/Powersuits/Harlequin/Abilities/LightAbility:
+  allow_reactivate: true
+  allow_during_override: true
+/Lotus/Powersuits/Harlequin/Abilities/Prism:
+  activation_energy: 50
+  energy_per_second: 10
+  allow_toggle: true
+/Lotus/Powersuits/Hoplite/Abilities/HopliteArmyAbility:
+  activation_energy: 100
+/Lotus/Powersuits/Hoplite/Abilities/HopliteBashAbility: {}
+/Lotus/Powersuits/Hoplite/Abilities/HopliteImpaleAbility:
+  activation_energy: 15
+/Lotus/Powersuits/Hoplite/Abilities/HopliteRallyAbility:
+  activation_energy: 75
+  allow_reactivate: true
+/Lotus/Powersuits/Infestation/Abilities/InfestLinkAbility:
+  activation_energy: 0
+  allow_reactivate: true
+  allow_during_override: true
+/Lotus/Powersuits/Infestation/Abilities/InfestPodsAbility:
+  activation_energy: 0
+  allow_reactivate: true
+/Lotus/Powersuits/Infestation/Abilities/InfestRuptureAbility:
+  activation_energy: 40
+  allow_reactivate: true
+/Lotus/Powersuits/Infestation/Abilities/InfestTendrilsAbility:
+  allow_reactivate: true
+  inputs:
+    - { input: activate_ability_1, edge: press, event: REACTIVATE_TENDRILS }
+    - { input: power_modifier, edge: press, event: REACTIVATE_TENDRILS }
+/Lotus/Powersuits/Inkblot/Abilities/InkBalloonAbility:
+  activation_energy: 75
+  cooldown_seconds: 1
+/Lotus/Powersuits/Inkblot/Abilities/InkCloneAbility:
+  activation_energy: 50
+  allow_reactivate: true
+  allow_during_override: true
+/Lotus/Powersuits/Inkblot/Abilities/InkFieldAbility:
+  activation_energy: 15
+  allow_reactivate: true
+  allow_during_override: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Inkblot/Abilities/InkSketchAbility:
+  activation_energy: 0
+/Lotus/Powersuits/IronFrame/Abilities/IronFrameAuraAbility:
+  activation_energy: 0
+  allow_toggle: true
+/Lotus/Powersuits/IronFrame/Abilities/IronFrameBlastAbility:
+  activation_energy: 0
+  allow_toggle: true
+/Lotus/Powersuits/IronFrame/Abilities/IronFrameEruptionAbility:
+  activation_energy: 0
+  allow_toggle: true
+  inputs:
+    - { input: jump, edge: press, event: HoverControls }
+    - { input: jump, edge: release, event: HoverControls }
+    - { input: hold_crouch, edge: press, event: HoverControls }
+    - { input: hold_crouch, edge: release, event: HoverControls }
+    - { input: crouch, edge: press, event: HoverControls }
+    - { input: crouch, edge: release, event: HoverControls }
+/Lotus/Powersuits/IronFrame/Abilities/IronFrameStripAbility:
+  activation_energy: 0
+  allow_toggle: true
+  allow_during_override: true
+/Lotus/Powersuits/Jade/Abilities/ChaosAbility:
+  activation_energy: 75
+/Lotus/Powersuits/Jade/Abilities/DaggerAbility:
+  activation_energy: 50
+  allow_reactivate: true
+  allow_during_override: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Jade/Abilities/MindControlAbility:
+  allow_reactivate: true
+  allow_during_override: true
+/Lotus/Powersuits/Jade/Abilities/SelfBulletAttractorAbility:
+  activation_energy: 75
+  allow_toggle: true
+  inputs:
+    - { input: jump, edge: press, event: HoverControls }
+    - { input: jump, edge: release, event: HoverControls }
+    - { input: hold_crouch, edge: press, event: HoverControls }
+    - { input: hold_crouch, edge: release, event: HoverControls }
+    - { input: crouch, edge: press, event: HoverControls }
+    - { input: crouch, edge: release, event: HoverControls }
+/Lotus/Powersuits/Khora/Abilities/KhoraCageAbility:
+  activation_energy: 100
+  allow_reactivate: true
+/Lotus/Powersuits/Khora/Abilities/KhoraCrackAbility:
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Khora/Abilities/KhoraKavatAbility:
+  activation_energy: 0
+  allow_reactivate: true
+/Lotus/Powersuits/Khora/Abilities/KhoraTwirlAbility:
+  activation_energy: 50
+/Lotus/Powersuits/Koumei/Abilities/KoumeiBlockAbility:
+  activation_energy: 75
+  allow_during_override: true
+/Lotus/Powersuits/Koumei/Abilities/KoumeiFortuneAbility:
+  activation_energy: 50
+/Lotus/Powersuits/Koumei/Abilities/KoumeiPuppetAbility:
+  activation_energy: 100
+  cooldown_seconds: 3
+/Lotus/Powersuits/Koumei/Abilities/KoumeiStringsAbility: {}
+/Lotus/Powersuits/Loki/Abilities/DecoyAbility:
+  allow_reactivate: true
+  allow_during_override: true
+/Lotus/Powersuits/Loki/Abilities/InvisibilityAbility:
+  activation_energy: 50
+  allow_during_override: true
+/Lotus/Powersuits/Loki/Abilities/RadialDisarmAbility:
+  activation_energy: 100
+/Lotus/Powersuits/Loki/Abilities/SwitchTeleportAbility: {}
+/Lotus/Powersuits/Mag/Abilities/BulletAttractorAbility:
+  activation_energy: 50
+  allow_toggle: true
+  inputs:
+    - { input: activate_ability_1, edge: press, event: AugmentOneCheck }
+    - { input: power_modifier, edge: press, event: AugmentOneCheck }
+/Lotus/Powersuits/Mag/Abilities/CrushAbility:
+  activation_energy: 100
+/Lotus/Powersuits/Mag/Abilities/PullAbility: {}
+/Lotus/Powersuits/Mag/Abilities/ShieldRegenAbility:
+  activation_energy: 75
+  allow_reactivate: true
+  allow_during_override: true
+/Lotus/Powersuits/Magician/Abilities/BanishAbility:
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Magician/Abilities/MagicianStasisAbility:
+  activation_energy: 50
+  allow_toggle: true
+  allow_during_override: true
+/Lotus/Powersuits/Magician/Abilities/TearInSpaceAbility:
+  activation_energy: 100
+  allow_toggle: true
+  allow_during_override: true
+/Lotus/Powersuits/Magician/Abilities/VolatileAbility:
+  activation_energy: 50
+/Lotus/Powersuits/MonkeyKing/Abilities/MonkeyCloudAbility:
+  allow_toggle: true
+  inputs:
+    - { input: jump, edge: press, event: FlyControls }
+    - { input: jump, edge: release, event: FlyControls }
+    - { input: hold_crouch, edge: press, event: FlyControls }
+    - { input: hold_crouch, edge: release, event: FlyControls }
+    - { input: crouch, edge: press, event: FlyControls }
+    - { input: crouch, edge: release, event: FlyControls }
+/Lotus/Powersuits/MonkeyKing/Abilities/MonkeyDeathNewAbility:
+  activation_energy: 50
+  allow_toggle: true
+  inputs:
+    - { input: melee, edge: press, event: Terminate }
+/Lotus/Powersuits/MonkeyKing/Abilities/MonkeyHairAbility:
+  allow_during_override: true
+  inputs:
+    - { input: activate_ability_0, edge: press, event: CommandClone }
+    - { input: power_modifier, edge: press, event: CommandClone }
+/Lotus/Powersuits/MonkeyKing/Abilities/MonkeyStaffAbility:
+  activation_energy: 10
+  energy_per_second: 5
+  allow_toggle: true
+/Lotus/Powersuits/Necro/Abilities/CloneTheDeadAbility:
+  activation_energy: 100
+/Lotus/Powersuits/Necro/Abilities/SearchTheDeadAbility:
+  activation_energy: 10
+  allow_toggle: true
+/Lotus/Powersuits/Necro/Abilities/SoulPunchAbility:
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Necro/Abilities/TerrorTotemAbility:
+  activation_energy: 75
+  allow_reactivate: true
+  allow_during_override: true
+/Lotus/Powersuits/Nezha/Abilities/NezhaRingAbility:
+  allow_reactivate: true
+/Lotus/Powersuits/Nezha/Abilities/NezhaSashAbility:
+  activation_energy: 75
+  allow_toggle: true
+/Lotus/Powersuits/Nezha/Abilities/NezhaSpearAbility:
+  activation_energy: 100
+  allow_toggle: true
+  allow_during_override: true
+/Lotus/Powersuits/Nezha/Abilities/NezhaTrailAbility:
+  allow_reactivate: true
+  allow_toggle: true
+/Lotus/Powersuits/Ninja/Abilities/GlaiveAbility:
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Ninja/Abilities/NinjaStormAbility:
+  activation_energy: 0
+/Lotus/Powersuits/Ninja/Abilities/SmokeScreenAbility:
+  activation_energy: 35
+  allow_during_override: true
+/Lotus/Powersuits/Ninja/Abilities/TeleportToAbility: {}
+/Lotus/Powersuits/Nokko/Abilities/NokkoLaunchAbility:
+  activation_energy: 75
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Nokko/Abilities/NokkoPowerShroomAbility:
+  activation_energy: 50
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Nokko/Abilities/NokkoShrinkAbility:
+  activation_energy: 50
+  allow_toggle: true
+/Lotus/Powersuits/Nokko/Abilities/NokkoToxicShroomAbility:
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Odalisk/Abilities/OdaliskAnchorAbility:
+  activation_energy: 100
+/Lotus/Powersuits/Odalisk/Abilities/OdaliskBFGAbility:
+  activation_energy: 50
+/Lotus/Powersuits/Odalisk/Abilities/OdaliskDispensaryAbility:
+  activation_energy: 75
+/Lotus/Powersuits/Odalisk/Abilities/OdaliskFanAbility: {}
+/Lotus/Powersuits/Oraxia/Abilities/OraxiaClimbAbility:
+  energy_per_second: 5
+  allow_toggle: true
+  inputs:
+    - { input: action, edge: press, event: DoWebGrapple }
+    - { input: dodge_forward, edge: press, event: DoWebGrapple }
+    - { input: dodge_left, edge: press, event: DoWebGrapple }
+    - { input: dodge_right, edge: press, event: DoWebGrapple }
+    - { input: dodge_backward, edge: press, event: DoWebGrapple }
+    - { input: jump, edge: press, event: OnJump }
+    - { input: melee, edge: press, event: OnMelee }
+/Lotus/Powersuits/Oraxia/Abilities/OraxiaEntangleAbility:
+  activation_energy: 50
+  allow_during_override: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Oraxia/Abilities/OraxiaLungeAbility: {}
+/Lotus/Powersuits/Oraxia/Abilities/OraxiaSpidersAbility:
+  activation_energy: 50
+  allow_during_override: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Pacifist/Abilities/PacifistDisarmAbility:
+  activation_energy: 75
+  allow_reactivate: true
+  allow_during_override: true
+/Lotus/Powersuits/Pacifist/Abilities/PacifistDodgeAbility:
+  energy_per_second: 2.5
+  allow_toggle: true
+/Lotus/Powersuits/Pacifist/Abilities/PacifistFistAbility:
+  activation_energy: 0
+  allow_toggle: true
+/Lotus/Powersuits/Pacifist/Abilities/PacifistWaveAbility:
+  activation_energy: 50
+  allow_during_override: true
+/Lotus/Powersuits/Pagemaster/Abilities/PagemasterBookAbility:
+  activation_energy: 5
+  allow_toggle: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Pagemaster/Abilities/PagemasterDeathAbility:
+  allow_during_override: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Pagemaster/Abilities/PagemasterFinalChapterAbility:
+  activation_energy: 50
+  allow_during_override: true
+/Lotus/Powersuits/Pagemaster/Abilities/PagemasterLifeAbility:
+  allow_during_override: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Paladin/Abilities/ReckoningAbility:
+  activation_energy: 100
+/Lotus/Powersuits/Paladin/Abilities/RegenerationAbility:
+  energy_per_second: 3.5
+  allow_toggle: true
+/Lotus/Powersuits/Paladin/Abilities/SmiteAbility:
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Paladin/Abilities/StairwayToHeavenAbility:
+  activation_energy: 50
+  allow_toggle: true
+  allow_during_override: true
+/Lotus/Powersuits/PaxDuviricus/Abilities/PaxBladesAbility:
+  activation_energy: 50
+/Lotus/Powersuits/PaxDuviricus/Abilities/PaxFieldAbility:
+  activation_energy: 100
+  allow_reactivate: true
+/Lotus/Powersuits/PaxDuviricus/Abilities/PaxLinkAbility:
+  activation_energy: 75
+/Lotus/Powersuits/PaxDuviricus/Abilities/PaxTeleportAbility:
+  cooldown_seconds: 1
+  allow_reactivate: true
+/Lotus/Powersuits/Pirate/Abilities/CannonBarrageAbility:
+  allow_during_override: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Pirate/Abilities/KrakenAbility:
+  activation_energy: 50
+  allow_reactivate: true
+  allow_during_override: true
+/Lotus/Powersuits/Pirate/Abilities/PirateArmourAbility:
+  activation_energy: 75
+/Lotus/Powersuits/Pirate/Abilities/TidalWaveAbility:
+  activation_energy: 50
+  allow_reactivate: true
+/Lotus/Powersuits/Priest/Abilities/PriestCondemnAbility:
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Priest/Abilities/PriestPactAbility:
+  activation_energy: 100
+  allow_during_override: true
+/Lotus/Powersuits/Priest/Abilities/PriestPenanceAbility:
+  activation_energy: 50
+/Lotus/Powersuits/Priest/Abilities/PriestRavageAbility:
+  allow_reactivate: true
+  allow_during_override: true
+  allow_on_zip_lines: true
+  inputs:
+    - { input: activate_ability_2, edge: press, event: StopDrain }
+    - { input: power_modifier, edge: press, event: StopDrain }
+/Lotus/Powersuits/Ranger/Abilities/RangerBowAbility:
+  activation_energy: 50
+  allow_toggle: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Ranger/Abilities/RangerControlAbility:
+  energy_per_second: 3
+  allow_toggle: true
+  allow_on_zip_lines: true
+  inputs:
+    - { input: pre_attack, edge: press, event: SpeedUp }
+    - { input: aim_weapon, edge: press, event: SlowDown }
+/Lotus/Powersuits/Ranger/Abilities/RangerQuiverAbility:
+  activation_energy: 0
+  allow_reactivate: true
+  allow_toggle: true
+  allow_on_zip_lines: true
+  allow_while_dodging: true
+/Lotus/Powersuits/Ranger/Abilities/RangerStealAbility:
+  energy_per_second: 1
+  allow_toggle: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Revenant/Abilities/RevenantAfflictionAbility:
+  activation_energy: 50
+  allow_toggle: true
+  inputs:
+    - { input: jump, edge: press, event: OnJump }
+/Lotus/Powersuits/Revenant/Abilities/RevenantMarkAbility:
+  activation_energy: 0
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Revenant/Abilities/RevenantRebornAbility:
+  energy_per_second: 20
+  allow_toggle: true
+  inputs:
+    - { input: pre_attack, edge: press, event: OnFireDown }
+    - { input: pre_attack, edge: release, event: OnFireUp }
+    - { input: melee, edge: press, event: OnFireDown }
+    - { input: melee, edge: release, event: OnFireUp }
+/Lotus/Powersuits/Revenant/Abilities/RevenantSentientAbility:
+  activation_energy: 50
+  allow_reactivate: true
+  allow_during_override: true
+/Lotus/Powersuits/Rhino/Abilities/IronSkinAbility:
+  activation_energy: 50
+  allow_toggle: true
+  allow_during_override: true
+/Lotus/Powersuits/Rhino/Abilities/RhinoChargeAbility: {}
+/Lotus/Powersuits/Rhino/Abilities/RhinoRoarAbility:
+  activation_energy: 75
+  allow_during_override: true
+/Lotus/Powersuits/Rhino/Abilities/RhinoStompAbility:
+  activation_energy: 100
+/Lotus/Powersuits/Runner/Abilities/RunnerPlatingAbility:
+  activation_energy: 50
+  allow_toggle: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Runner/Abilities/RunnerRedlineAbility:
+  activation_energy: 100
+  allow_toggle: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Runner/Abilities/RunnerRushAbility:
+  activation_energy: 15
+  allow_toggle: true
+  inputs:
+    - { input: pre_attack, edge: press, event: Terminate }
+    - { input: melee, edge: press, event: Terminate }
+    - { input: aim_weapon, edge: press, event: Terminate }
+    - { input: action, edge: press, event: Terminate }
+/Lotus/Powersuits/Runner/Abilities/RunnerTransferAbility:
+  activation_energy: 50
+  allow_reactivate: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Sandman/Abilities/SandmanArmorAbility:
+  activation_energy: 0
+  allow_toggle: true
+/Lotus/Powersuits/Sandman/Abilities/SandmanBlastAbility: {}
+/Lotus/Powersuits/Sandman/Abilities/SandmanStormAbility:
+  allow_toggle: true
+  allow_while_ragdolled: false
+  inputs:
+    - { input: melee, edge: press, event: Terminate }
+/Lotus/Powersuits/Sandman/Abilities/SandmanSwarmAbility:
+  activation_energy: 100
+  allow_reactivate: true
+/Lotus/Powersuits/Saryn/Abilities/ExplosiveDissolveAbility:
+  activation_energy: 75
+/Lotus/Powersuits/Saryn/Abilities/PoisonAbility:
+  activation_energy: 0
+  allow_reactivate: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Saryn/Abilities/ShedAbility:
+  activation_energy: 50
+  allow_reactivate: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Saryn/Abilities/WeaponPoisonAbility:
+  activation_energy: 50
+  allow_reactivate: true
+  allow_during_override: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Sentient/Abilities/SentientBlastAbility:
+  activation_energy: 100
+/Lotus/Powersuits/Sentient/Abilities/SentientStompAbility:
+  activation_energy: 50
+/Lotus/Powersuits/Sentient/Abilities/SentientSummonAbility:
+  activation_energy: 0
+  allow_while_dodging: true
+/Lotus/Powersuits/Sentient/Abilities/SentientWhirlwindAbility: {}
+/Lotus/Powersuits/SiriusOrion/Abilities/OrionBuffAbility:
+  activation_energy: 50
+  allow_reactivate: true
+/Lotus/Powersuits/SiriusOrion/Abilities/OrionScytheAbility:
+  activation_energy: 15
+  allow_reactivate: true
+/Lotus/Powersuits/SiriusOrion/Abilities/OrionVortexAbility:
+  activation_energy: 50
+  allow_reactivate: true
+/Lotus/Powersuits/SiriusOrion/Abilities/SiriusBuffAbility:
+  activation_energy: 50
+  allow_reactivate: true
+/Lotus/Powersuits/SiriusOrion/Abilities/SiriusFieldAbility:
+  activation_energy: 50
+  allow_reactivate: true
+/Lotus/Powersuits/SiriusOrion/Abilities/SiriusOrionUltimateAbility:
+  activation_energy: 100
+  allow_toggle: true
+  inputs:
+    - { input: jump, edge: press, event: HoverControls }
+    - { input: jump, edge: release, event: HoverControls }
+    - { input: hold_crouch, edge: press, event: HoverControls }
+    - { input: hold_crouch, edge: release, event: HoverControls }
+    - { input: crouch, edge: press, event: HoverControls }
+    - { input: crouch, edge: release, event: HoverControls }
+    - { input: pre_attack, edge: press, event: DashControls }
+    - { input: pre_attack, edge: release, event: DashControls }
+    - { input: aim_weapon, edge: press, event: DashControls }
+    - { input: aim_weapon, edge: release, event: DashControls }
+/Lotus/Powersuits/SiriusOrion/Abilities/SiriusScytheAbility:
+  activation_energy: 15
+/Lotus/Powersuits/Temple/Abilities/TempleGuitarAbility:
+  activation_energy: 75
+  allow_toggle: true
+  allow_on_zip_lines: true
+  inputs:
+    - { input: activate_ability_0, edge: press, event: OnAbility1 }
+    - { input: activate_ability_1, edge: press, event: OnAbility2 }
+    - { input: activate_ability_2, edge: press, event: OnAbility3 }
+    - { input: activate_ability_3, edge: press, event: OnAbility4 }
+/Lotus/Powersuits/Temple/Abilities/TempleShredAbility:
+  allow_reactivate: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Temple/Abilities/TempleSoloAbility:
+  activation_energy: 50
+  allow_reactivate: true
+/Lotus/Powersuits/Temple/Abilities/TempleSpeakersAbility:
+  allow_reactivate: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Tengu/Abilities/TailWindAbility:
+  inputs:
+    - { input: jump, edge: press, event: OnJump }
+/Lotus/Powersuits/Tengu/Abilities/TenguBurstAbility:
+  activation_energy: 50
+/Lotus/Powersuits/Tengu/Abilities/TornadoAbility:
+  activation_energy: 100
+  allow_reactivate: true
+  allow_during_override: true
+/Lotus/Powersuits/Tengu/Abilities/TurbulenceAbility:
+  activation_energy: 75
+  allow_during_override: true
+/Lotus/Powersuits/Trapper/Abilities/LevTrapAbility:
+  activation_energy: 100
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Trapper/Abilities/TrapperMultinadeAbility:
+  activation_energy: 0
+  allow_on_zip_lines: true
+  allow_while_dodging: true
+/Lotus/Powersuits/Trapper/Abilities/TrapperStrikeAbility:
+  activation_energy: 50
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Trapper/Abilities/ZapTrapAbility:
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Trinity/Abilities/BlessingAbility:
+  activation_energy: 100
+  allow_reactivate: true
+  allow_during_override: true
+/Lotus/Powersuits/Trinity/Abilities/EnergyVampireAbility:
+  activation_energy: 50
+  allow_reactivate: true
+  allow_during_override: true
+/Lotus/Powersuits/Trinity/Abilities/LinkAbility:
+  activation_energy: 75
+  allow_reactivate: true
+  allow_during_override: true
+/Lotus/Powersuits/Trinity/Abilities/WellOfLifeAbility:
+  allow_toggle: true
+  allow_during_override: true
+  inputs:
+    - { input: activate_ability_0, edge: press, event: CheckRecast }
+    - { input: power_modifier, edge: press, event: CheckRecast }
+/Lotus/Powersuits/Volt/Abilities/OverLoadAbility:
+  activation_energy: 100
+/Lotus/Powersuits/Volt/Abilities/ShieldAbility:
+  activation_energy: 50
+  inputs:
+    - { input: use, edge: release, event: TryPickup }
+/Lotus/Powersuits/Volt/Abilities/ShockAbility:
+  activation_energy: 15
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Volt/Abilities/SpeedAbility:
+  allow_reactivate: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Werewolf/Abilities/WerewolfBiteAbility:
+  activation_energy: 50
+  inputs:
+    - { input: activate_ability_2, edge: press, event: CheckHold }
+    - { input: power_modifier, edge: press, event: CheckHold }
+/Lotus/Powersuits/Werewolf/Abilities/WerewolfHowlAbility:
+  activation_energy: 100
+  allow_on_zip_lines: true
+  inputs:
+    - { input: activate_ability_3, edge: press, event: CheckHold }
+    - { input: power_modifier, edge: press, event: CheckHold }
+    - { input: pre_attack, edge: press, event: OnAttack }
+    - { input: melee, edge: press, event: OnAttack }
+/Lotus/Powersuits/Werewolf/Abilities/WerewolfLeapAbility:
+  activation_energy: 75
+  inputs:
+    - { input: activate_ability_3, edge: press, event: CheckHold }
+    - { input: power_modifier, edge: press, event: CheckHold }
+/Lotus/Powersuits/Werewolf/Abilities/WerewolfShroudAbility:
+  inputs:
+    - { input: activate_ability_1, edge: press, event: CheckHold }
+    - { input: power_modifier, edge: press, event: CheckHold }
+/Lotus/Powersuits/Wisp/Abilities/WispHarnessAbility:
+  activation_energy: 50
+  allow_during_override: true
+/Lotus/Powersuits/Wisp/Abilities/WispLightAbility:
+  activation_energy: 35
+  allow_toggle: true
+  allow_during_override: true
+/Lotus/Powersuits/Wisp/Abilities/WispReservoirAbility:
+  activation_energy: 0
+/Lotus/Powersuits/Wisp/Abilities/WispSunAbility:
+  energy_per_second: 12
+  allow_toggle: true
+  inputs:
+    - { input: pre_attack, edge: press, event: OnFireDown }
+    - { input: pre_attack, edge: release, event: OnFireUp }
+    - { input: melee, edge: press, event: OnFireDown }
+    - { input: melee, edge: release, event: OnFireUp }
+/Lotus/Powersuits/Wraith/Abilities/WraithGloomAbility:
+  activation_energy: 50
+  allow_toggle: true
+/Lotus/Powersuits/Wraith/Abilities/WraithReapAbility:
+  allow_reactivate: true
+  allow_during_override: true
+/Lotus/Powersuits/Wraith/Abilities/WraithReaperAbility:
+  activation_energy: 0
+/Lotus/Powersuits/Wraith/Abilities/WraithSowAbility:
+  activation_energy: 50
+  allow_reactivate: true
+  allow_during_override: true
+/Lotus/Powersuits/Yareli/Abilities/YareliBoardAbility:
+  allow_toggle: true
+/Lotus/Powersuits/Yareli/Abilities/YareliBubbleAbility:
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Yareli/Abilities/YareliDisksAbility:
+  activation_energy: 75
+  allow_during_override: true
+  allow_on_zip_lines: true
+  inputs:
+    - { input: activate_ability_2, edge: press, event: AugmentLaunch }
+    - { input: power_modifier, edge: press, event: AugmentLaunch }
+/Lotus/Powersuits/Yareli/Abilities/YareliSpoutAbility:
+  activation_energy: 100
+  allow_toggle: true
+  allow_during_override: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/YinYang/Abilities/YinYangAuraAbility:
+  activation_energy: 10
+  allow_toggle: true
+/Lotus/Powersuits/YinYang/Abilities/YinYangBurstAbility:
+  activation_energy: 50
+  energy_per_second: 3.5
+  allow_toggle: true
+/Lotus/Powersuits/YinYang/Abilities/YinYangSwitchAbility:
+  allow_reactivate: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/YinYang/Abilities/YinYangTargetAbility: {}

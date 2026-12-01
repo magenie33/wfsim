@@ -2,6 +2,7 @@ id: wrathful_advance
 name: "Wrathful Advance"
 frame: kullervo
 slot: 1
+cooldown_between_casts: true
 energy_cost: 25
 subsumable: true
 internal_name: /Lotus/Powersuits/PaxDuviricus/Abilities/PaxTeleportAbility

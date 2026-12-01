@@ -13,5 +13,18 @@ tags:
   - tag: invulnerable
     when: "while charging to the target"
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 20
+    unit: seconds
+    scales_with: duration
+  - id: targeting_range
+    label: Targeting range
+    value: 30
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Blood_Altar

@@ -9,5 +9,18 @@ internal_name: /Lotus/Powersuits/Dragon/Abilities/DragonLuckAbility
 icon: ElementalWardIcon(xWhite).png
 description: "Depending on Chroma's elemental alignment, an offensive area-of-effect is created. Chroma and its nearby allies are imbued with defensive energy."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 25
+    unit: seconds
+    scales_with: duration
+  - id: aura_radius
+    label: Aura radius
+    value: 12
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Elemental_Ward

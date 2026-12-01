@@ -9,6 +9,9 @@
 # an entry from being orphaned.
 
 notes:
+  warframe_ability_scaling: |
+    Max-rank ability stat lines follow the individual outputs in Module:Maximization/data.
+    Strength, Duration and Range multiply their corresponding base values. Channel rates use Efficiency and Duration.
   additional_projectiles: |
     Additional multishot projectile profiles and firing-iteration selection rules.
     See docs/DATA_SOURCES.md, Additional multishot projectiles.

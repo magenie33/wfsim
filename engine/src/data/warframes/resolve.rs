@@ -175,7 +175,11 @@ pub struct DerivedLine {
 pub struct ResolvedAbility {
     pub slot: u8,
     pub ability: &'static Ability,
+    pub resource: Option<&'static str>,
+    pub cast_declaration: Option<&'static CastDeclaration>,
     pub helminth: bool,
+    pub base_energy_cost: f64,
+    pub cooldown_seconds: Option<f64>,
     pub energy_cost: f64,
     pub drain_per_second: Option<f64>,
     pub lines: Vec<AbilityLine>,
@@ -607,15 +611,19 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
     let abilities: Vec<ResolvedAbility> = loadout
         .iter()
         .map(|&(slot, a, helminth)| {
+            let channel_replaced = a.replaces_channel_augment.as_ref()
+                .is_some_and(|id| seated.iter().any(|(m, _)| &m.id == id));
             let lines: Vec<AbilityLine> = a
                 .stats
                 .iter()
+                .filter(|st| !(channel_replaced && st.scales_with == Scaling::ChannelDrain))
                 .map(|st| {
                     let base = if helminth { st.helminth_value.unwrap_or(st.value) } else { st.value };
                     let mut value = match st.scales_with {
                         Scaling::Strength => base * strength,
                         Scaling::Duration => base * duration,
                         Scaling::Range => base * range,
+                        Scaling::ChannelDrain => base * drain_multiplier,
                         Scaling::CastingSpeed if casting > 0.0 => base / casting,
                         Scaling::CastingSpeed => f64::INFINITY,
                         Scaling::None => base,
@@ -660,13 +668,34 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
             for t in &a.unmodelled {
                 admissions.push(Admission { from: a.id.clone(), text: t.clone(), kind: AdmissionKind::Unmodelled });
             }
+            let resource = if helminth {
+                a.internal_name.as_deref()
+            } else {
+                frame.ability_resource_overrides.get(&slot).map(String::as_str).or(a.internal_name.as_deref())
+            };
+            let cast_declaration = resource.and_then(cast_declaration);
+            let infusion_cooldown = frame.infused_cooldown_seconds.filter(|_| helminth);
+            let cooldown_seconds = infusion_cooldown.or(a.recast_delay_seconds).or_else(|| {
+                cast_declaration.filter(|_| a.cost_type.as_deref() == Some("time"))
+                    .and_then(|cast| cast.cooldown_seconds)
+            });
+            let base_energy_cost = if infusion_cooldown.is_some() {
+                0.0
+            } else if helminth {
+                a.infused_energy_cost.unwrap_or(a.energy_cost)
+            } else {
+                a.energy_cost
+            };
             ResolvedAbility {
+                resource,
+                cast_declaration,
+                cooldown_seconds,
+                base_energy_cost,
                 slot,
                 ability: a,
                 helminth,
-                energy_cost: if helminth { a.infused_energy_cost.unwrap_or(a.energy_cost) } else { a.energy_cost }
-                    * cost_multiplier,
-                drain_per_second: a.drain_per_second.map(|d| d * drain_multiplier),
+                energy_cost: base_energy_cost * cost_multiplier,
+                drain_per_second: a.drain_per_second.filter(|_| !channel_replaced).map(|d| d * drain_multiplier),
                 lines,
                 derived,
             }

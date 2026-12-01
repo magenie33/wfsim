@@ -8,5 +8,13 @@ internal_name: /Lotus/Powersuits/Excalibur/Abilities/UmbraRadialRoarAbility
 icon: RadialHowlIcon(xWhite).png
 description: "Let out ferocious howl that stuns nearby enemies and causes Sentients to shed any built up resistances."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: radius
+    label: Radius
+    value: 25
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Radial_Howl

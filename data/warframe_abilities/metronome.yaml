@@ -8,5 +8,13 @@ internal_name: /Lotus/Powersuits/Bard/Abilities/BardJamAbility
 icon: MetronomeIcon(xWhite).png
 description: "Grants buffs to those who consistently perform actions in time to Octavia's music. Timed jumps offer the Vivace speed buff. Crouching on the beat grants cloaking with the Nocturne buff. Firing rhythmically bestows Opera multishot buff. Timed melee swings give the Forte damage buff."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: radius
+    label: Radius
+    value: 12
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Metronome

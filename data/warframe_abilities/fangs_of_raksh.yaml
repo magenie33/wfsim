@@ -8,5 +8,18 @@ internal_name: /Lotus/Powersuits/Werewolf/Abilities/WerewolfBiteAbility
 icon: FangsofRakshIcon(xWhite).png
 description: "(TAP) Raksh's fangs tear into your enemies. 5 random Status Effects are applied at 10 Stacks each on an enemy. On target's death, spread the Status Effects to other nearby enemies.\n\n(HOLD) Raksh guards Voruna with Status Effect resistance."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: targeting_range
+    label: Targeting range
+    value: 30
+    unit: m
+    scales_with: range
+  - id: slash_damage
+    label: Slash damage
+    value: 250
+    unit: flat
+    scales_with: strength
+
 source:
   url: https://wiki.warframe.com/w/Fangs_of_Raksh

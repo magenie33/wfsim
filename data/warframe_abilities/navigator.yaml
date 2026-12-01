@@ -3,11 +3,25 @@ id: navigator
 name: "Navigator"
 frame: ivara
 slot: 2
+drain_from_cast_declaration: true
 energy_cost: 25
 augments: [piercing_navigator]
 internal_name: /Lotus/Powersuits/Ranger/Abilities/RangerControlAbility
 icon: NavigatorIcon(xWhite).png
 description: "Assume control of any projectile launched by Ivara and guide it to the target."
+
+# see notes: warframe_ability_scaling
+stats:
+  - id: energy_drain_growth
+    label: Energy drain growth
+    value: 2
+    unit: energy_per_second_squared
+    scales_with: channel_drain
+  - id: maximum_energy_drain
+    label: Maximum energy drain
+    value: 50
+    unit: energy_per_second
+    scales_with: channel_drain
 
 source:
   url: https://wiki.warframe.com/w/Navigator

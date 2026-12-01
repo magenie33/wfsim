@@ -9,5 +9,18 @@ internal_name: /Lotus/Powersuits/Banshee/Abilities/PushAbility
 icon: SonicBoomIcon(xWhite).png
 description: "Banshee emits a sonic shockwave that pushes targets in range with enough force to incapacitate attackers and reduce their Armor."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: range
+    label: Range
+    value: 15
+    unit: m
+    scales_with: range
+  - id: impact_damage
+    label: Impact damage
+    value: 250
+    unit: flat
+    scales_with: strength
+
 source:
   url: https://wiki.warframe.com/w/Sonic_Boom

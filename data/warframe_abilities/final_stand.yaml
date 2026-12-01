@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Hoplite/Abilities/HopliteArmyAbility
 icon: FinalStandIcon(xWhite).png
 description: "Exude might and valor. Rise into the air and throw a barrage of Axios Javelins. The javelins deal damage to nearby enemies wherever they land. Direct hits to enemies deal greater damage."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: explosion_range
+    label: Explosion range
+    value: 6
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Final_Stand

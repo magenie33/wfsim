@@ -3,6 +3,7 @@ id: primal_fury
 name: "Primal Fury"
 frame: wukong
 slot: 4
+drain_from_cast_declaration: true
 energy_cost: 10
 augments: [primal_rage]
 internal_name: /Lotus/Powersuits/MonkeyKing/Abilities/MonkeyStaffAbility

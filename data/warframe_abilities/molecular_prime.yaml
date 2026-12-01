@@ -9,5 +9,18 @@ internal_name: /Lotus/Powersuits/AntiMatter/Abilities/MolecularPrimeAbility
 icon: MolecularPrimeIcon(xWhite).png
 description: "Primes all enemies in an expanding radius with volatile antimatter. Press the ability to slow down enemy movement, hold the ability to speed them up."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: explosion_radius
+    label: Explosion radius
+    value: 10
+    unit: m
+    scales_with: range
+  - id: blast_damage
+    label: Blast damage
+    value: 800
+    unit: flat
+    scales_with: strength
+
 source:
   url: https://wiki.warframe.com/w/Molecular_Prime

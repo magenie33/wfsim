@@ -10,5 +10,13 @@ internal_name: /Lotus/Powersuits/Devourer/Abilities/DevourerRegurgitateAbility
 icon: RegurgitateIcon(xWhite).png
 description: "Violently puke out a bile soaked enemy from Grendel's gut, turning the consumed into a toxic projectile. Nearby enemies are slowed and have their armor dissolved by the bile."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: radius
+    label: Radius
+    value: 6
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Regurgitate

@@ -143,6 +143,7 @@ pub struct AbilityDef {
     /// REFUSES TO CAST THEM rather than inventing a price — they keep the
     /// assumed-up reading, and the page says which.
     pub energy_cost: Option<f64>,
+    pub recast_delay_seconds: Option<f64>,
     /// Whether casting it STOPS THE SHOOTING. True is the honest default: most
     /// casts root the frame, and a fight that assumed otherwise would invent
     /// shots a player never took.
@@ -495,7 +496,8 @@ pub fn all() -> &'static [AbilityDef] {
             // BY THE BASE ID: a subsumed variant is the same ability, and its
             // card is filed under the name the frame casts it by.
             let base_id = f.id.trim_end_matches("_helminth");
-            let card_cost = crate::data::warframes::ability(base_id).map(|a| a.energy_cost);
+            let card = crate::data::warframes::ability(base_id);
+            let card_cost = card.map(|a| a.energy_cost);
             let energy_cost = match (card_cost, f.energy_cost) {
                 (Some(_), Some(_)) => {
                     panic!("{path}: the builder's card already states this energy cost")
@@ -522,6 +524,7 @@ pub fn all() -> &'static [AbilityDef] {
                     (leak(a.id), a.seconds_per_melee_kill, a.cap_multiple)
                 }),
                 energy_cost,
+                recast_delay_seconds: card.and_then(|a| a.recast_delay_seconds),
                 interrupts_fire: f.interrupts_fire.unwrap_or(true),
                 cast_seconds: f.cast_seconds.unwrap_or(CAST_SECONDS_UNMEASURED),
                 live_bugs: f.live_bugs.into_iter().map(leak).collect(),

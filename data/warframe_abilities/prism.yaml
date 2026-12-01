@@ -3,11 +3,20 @@ id: prism
 name: "Prism"
 frame: mirage
 slot: 4
+drain_from_cast_declaration: true
 energy_cost: 50
 augments: [prism_guard]
 internal_name: /Lotus/Powersuits/Harlequin/Abilities/Prism
 icon: PrismIcon(xWhite).png
 description: "Fires an energy prism that shoots lasers in all directions. Activating again detonates the prism, blinding nearby foes."
+
+# see notes: warframe_ability_scaling
+stats:
+  - id: energy_drain_with_lunar_eclipse
+    label: Energy drain with Lunar Eclipse
+    value: 5
+    unit: energy_per_second
+    scales_with: channel_drain
 
 source:
   url: https://wiki.warframe.com/w/Prism

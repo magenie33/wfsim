@@ -8,5 +8,18 @@ internal_name: /Lotus/Powersuits/Pagemaster/Abilities/PagemasterDeathAbility
 icon: DarkVerseIcon(xWhite).png
 description: "Dante's composition draws blood from nearby enemies, inflicting Slash Damage upon them."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: range
+    label: Range
+    value: 20
+    unit: m
+    scales_with: range
+  - id: slash_damage
+    label: Slash damage
+    value: 1250
+    unit: flat
+    scales_with: strength
+
 source:
   url: https://wiki.warframe.com/w/Dark_Verse

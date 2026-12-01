@@ -8,5 +8,13 @@ internal_name: /Lotus/Powersuits/Inkblot/Abilities/InkFieldAbility
 icon: ForcedPerspectiveIcon(xWhite).png
 description: "Drop through an inky frame and emerge invulnerable at the aimed location in a splash of ink that inflicts Inkblot on nearby enemies."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: corrosive_damage
+    label: Corrosive damage
+    value: 750
+    unit: flat
+    scales_with: strength
+
 source:
   url: https://wiki.warframe.com/w/Forced_Perspective

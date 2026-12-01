@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Mag/Abilities/CrushAbility
 icon: CrushIcon(xWhite).png
 description: "Magnetize the bones of nearby enemies, causing them to collapse upon themselves."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: radius
+    label: Radius
+    value: 18
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Crush

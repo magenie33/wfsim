@@ -9,5 +9,23 @@ internal_name: /Lotus/Powersuits/Pirate/Abilities/CannonBarrageAbility
 icon: TempestBarrageIcon(xWhite).png
 description: "Summon a tempest to rain down upon a target area."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 10
+    unit: seconds
+    scales_with: duration
+  - id: explosion_radius
+    label: Explosion radius
+    value: 5
+    unit: m
+    scales_with: range
+  - id: corrosive_damage
+    label: Corrosive damage
+    value: 300
+    unit: flat
+    scales_with: strength
+
 source:
   url: https://wiki.warframe.com/w/Tempest_Barrage

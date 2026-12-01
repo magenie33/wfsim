@@ -3,6 +3,7 @@ id: resupply
 name: "Resupply"
 frame: cyte_09
 slot: 2
+cooldown_between_casts: true
 energy_cost: 50
 internal_name: /Lotus/Powersuits/Frumentarius/Abilities/FrumentariusAmmoAbility
 icon: ResupplyIcon(xWhite).png

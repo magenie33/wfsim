@@ -3,6 +3,7 @@ id: silken_stride
 name: "Silken Stride"
 frame: oraxia
 slot: 4
+drain_from_cast_declaration: true
 energy_cost: 25
 internal_name: /Lotus/Powersuits/Oraxia/Abilities/OraxiaClimbAbility
 icon: SilkenStrideIcon(xWhite).png

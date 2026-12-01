@@ -9,5 +9,18 @@ internal_name: /Lotus/Powersuits/Loki/Abilities/RadialDisarmAbility
 icon: RadialDisarmIcon(xWhite).png
 description: "Lets forth a wave of energy, disrupting the projectile weapons of enemies in range and forcing them to revert to melee combat."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: radius
+    label: Radius
+    value: 20
+    unit: m
+    scales_with: range
+  - id: impact_damage
+    label: Impact damage
+    value: 500
+    unit: flat
+    scales_with: strength
+
 source:
   url: https://wiki.warframe.com/w/Radial_Disarm

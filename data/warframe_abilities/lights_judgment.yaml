@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Choir/Abilities/ChoirPoolAbility
 icon: Light'sJudgmentIcon(xWhite).png
 description: "Create a well of light that heals allies and hurts enemies. Those who enter the well will be highlighted by Judgments."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: buff_duration
+    label: Buff duration
+    value: 10
+    unit: seconds
+    scales_with: duration
+
 source:
   url: https://wiki.warframe.com/w/Light's_Judgment

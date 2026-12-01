@@ -3,12 +3,20 @@ id: ophidian_bite
 name: "Ophidian Bite"
 frame: lavos
 slot: 1
-energy_cost: 8
+energy_cost: 0
 cost_type: "time"
 augments: [swift_bite]
 internal_name: /Lotus/Powersuits/Alchemist/Abilities/AlchemistSerpentAbility
 icon: OphidianBiteIcon(xWhite).png
 description: "Lash out with a toxic serpentine strike, consuming the target to heal Lavos.\n\nHold to imbue all abilities with Toxin."
+
+# see notes: warframe_ability_scaling
+stats:
+  - id: toxin_damage
+    label: Toxin damage
+    value: 1000
+    unit: flat
+    scales_with: strength
 
 source:
   url: https://wiki.warframe.com/w/Ophidian_Bite

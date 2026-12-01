@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Trapper/Abilities/LevTrapAbility
 icon: BastilleIcon(xWhite).png
 description: "Erect a containment field to capture enemies and suspend them in stasis, stripping their armor and granting it to Vauban and any allies within Bastille's field.\n\nHOLD to collapse all Bastilles into a single damaging vortex."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: radius
+    label: Radius
+    value: 10
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Bastille

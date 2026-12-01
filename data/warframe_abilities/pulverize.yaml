@@ -10,5 +10,13 @@ internal_name: /Lotus/Powersuits/Devourer/Abilities/DevourerBowlAbility
 icon: PulverizeIcon(xWhite).png
 description: "Grendel curls into a ball. He heals over time as he rolls, knocking over anyone in his path. Jumping slams Grendel into the ground and generates a damaging shockwave."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: toxin_damage
+    label: Toxin damage
+    value: 25
+    unit: flat
+    scales_with: strength
+
 source:
   url: https://wiki.warframe.com/w/Pulverize

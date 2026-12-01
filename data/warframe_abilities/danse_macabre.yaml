@@ -3,10 +3,19 @@ id: danse_macabre
 name: "Danse Macabre"
 frame: revenant
 slot: 4
+drain_from_cast_declaration: true
 energy_cost: 25
 internal_name: /Lotus/Powersuits/Revenant/Abilities/RevenantRebornAbility
 icon: DanseMacabreIcon(xWhite).png
 description: "Erupt with a multitude of Eidolon energy beams and sweep a circle of death around Revenant. The beams will modify their Damage Type to target select defenses, while incoming damage is redirected back into the beams. Hold fire to boost Status Effects and Damage, at the cost of increased energy consumption. Thralls killed by this ability leave overshield pickups."
+
+# see notes: warframe_ability_scaling
+stats:
+  - id: boosted_energy_drain
+    label: Boosted energy drain
+    value: 40
+    unit: energy_per_second
+    scales_with: channel_drain
 
 source:
   url: https://wiki.warframe.com/w/Danse_Macabre

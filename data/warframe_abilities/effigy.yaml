@@ -3,6 +3,7 @@ id: effigy
 name: "Effigy"
 frame: chroma
 slot: 4
+drain_from_cast_declaration: true
 energy_cost: 50
 augments: [guided_effigy]
 internal_name: /Lotus/Powersuits/Dragon/Abilities/DragonPeltAbility

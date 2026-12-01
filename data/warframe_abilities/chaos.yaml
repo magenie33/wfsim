@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Jade/Abilities/ChaosAbility
 icon: ChaosIcon(xWhite).png
 description: "Nyx releases a devastating psychic pulse, disorienting enemies in a wide radius and forcing them to turn on each other. Confused foes lash out at random factions."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: radius
+    label: Radius
+    value: 25
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Chaos

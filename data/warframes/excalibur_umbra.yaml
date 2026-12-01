@@ -14,5 +14,10 @@ passive: "Umbra exhibits sentience in combat without Transference control. Attac
 passive_unmodelled: weapon
 abilities: [slash_dash, radial_howl, radial_javelin, exalted_blade]
 
+ability_resource_overrides:
+  1: /Lotus/Powersuits/Excalibur/Abilities/UmbraSlashDashNewAbility
+  3: /Lotus/Powersuits/Excalibur/Abilities/UmbraRadialJavelinAbility
+  4: /Lotus/Powersuits/Excalibur/Abilities/UmbraSwordOfDoomAbility
+
 source:
   url: https://wiki.warframe.com/w/Excalibur/Umbra

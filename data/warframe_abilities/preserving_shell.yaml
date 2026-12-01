@@ -8,5 +8,13 @@ internal_name: /Lotus/Powersuits/Geode/Abilities/GeodeShellAbility
 icon: PreservingShellIcon(xWhite).png
 description: "Citrine guards herself and nearby allies with a crystalline shell that gradually decays. Kills and assists increase the defensive power of the shell."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 25
+    unit: seconds
+    scales_with: duration
+
 source:
   url: https://wiki.warframe.com/w/Preserving_Shell

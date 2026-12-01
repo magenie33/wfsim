@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Cowgirl/Abilities/RicochetArmorAbility
 icon: ShatterShieldIcon(xWhite).png
 description: "Envelops Mesa in a barrier of energy, reflecting back incoming bullet damage."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 25
+    unit: seconds
+    scales_with: duration
+
 source:
   url: https://wiki.warframe.com/w/Shatter_Shield

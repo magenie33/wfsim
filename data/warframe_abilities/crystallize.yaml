@@ -9,5 +9,23 @@ internal_name: /Lotus/Powersuits/Geode/Abilities/GeodeGrowthsAbility
 icon: CrystallizeIcon(xWhite).png
 description: "Citrine summons crystal fractals. The fractals rush forward, seeking enemies. Enemies touched by the fractals are paralyzed by crystalline growths. Hit the growths to deal Critical Damage."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 8
+    unit: seconds
+    scales_with: duration
+  - id: range
+    label: Range
+    value: 30
+    unit: m
+    scales_with: range
+  - id: impact_damage
+    label: Impact damage
+    value: 500
+    unit: flat
+    scales_with: strength
+
 source:
   url: https://wiki.warframe.com/w/Crystallize

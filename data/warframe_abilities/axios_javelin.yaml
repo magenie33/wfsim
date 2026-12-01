@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Hoplite/Abilities/HopliteImpaleAbility
 icon: AxiosJavelinIcon(xWhite).png
 description: "Throw an Axios Javelin. When the javelin impales an enemy against a wall, surrounding enemies are pulled into the area and suffer a burst of damage."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: explosion_radius
+    label: Explosion radius
+    value: 15
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Axios_Javelin

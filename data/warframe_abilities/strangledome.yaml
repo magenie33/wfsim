@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Khora/Abilities/KhoraCageAbility
 icon: StrangledomeIcon(xWhite).png
 description: "Weave a dome of living chain that ensnares and strangles any enemy within, and any foolish enough to approach. Foes outside the trap will try to hasten their comrade's deaths by shooting them. Crack Whipclaw on the dome to further damage any trapped enemies."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 20
+    unit: seconds
+    scales_with: duration
+
 source:
   url: https://wiki.warframe.com/w/Strangledome

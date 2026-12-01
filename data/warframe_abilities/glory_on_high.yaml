@@ -3,6 +3,7 @@ id: glory_on_high
 name: "Glory on High"
 frame: jade
 slot: 4
+drain_from_cast_declaration: true
 energy_cost: 25
 internal_name: /Lotus/Powersuits/Choir/Abilities/ChoirEruptAbility
 icon: GloryOnHighIcon(xWhite).png

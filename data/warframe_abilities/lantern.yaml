@@ -9,5 +9,23 @@ internal_name: /Lotus/Powersuits/Fairy/Abilities/FairyLightAbility
 icon: LanternIcon(xWhite).png
 description: "Create a swarm of razorflies that transform an enemy into an irresistible floating beacon, attracting witless comrades before exploding on command."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 25
+    unit: seconds
+    scales_with: duration
+  - id: cast_range
+    label: Cast range
+    value: 25
+    unit: m
+    scales_with: range
+  - id: explosion_radius
+    label: Explosion radius
+    value: 8
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Lantern

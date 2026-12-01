@@ -8,5 +8,18 @@ internal_name: /Lotus/Powersuits/DemonFrame/Abilities/DemonFrameBrimstoneAbility
 icon: BrimstoneIcon(xWhite).png
 description: "Uriel and his demons create a growing ring of flaming brimstone. Charge the ability by utilizing demon abilities. Damage inflicted increases with each consecutive hit."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 10
+    unit: seconds
+    scales_with: duration
+  - id: radius
+    label: Radius
+    value: 15
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Brimstone

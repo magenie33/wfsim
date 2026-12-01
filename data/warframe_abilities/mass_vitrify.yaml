@@ -8,5 +8,13 @@ internal_name: /Lotus/Powersuits/Glass/Abilities/GlassRingAbility
 icon: MassVitrifyIcon(xWhite).png
 description: "Create an expanding ring of molten glass that slowly crystallizes enemies who enter. When the expansion is complete, the ring hardens to block weapons fire. The ring draws extra strength from the health and shields of crystallized enemies. Use Shattered Lash to smash the ring and send razor-sharp glass flying."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: explosion_radius
+    label: Explosion radius
+    value: 15
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Mass_Vitrify

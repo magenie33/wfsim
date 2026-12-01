@@ -9,5 +9,23 @@ internal_name: /Lotus/Powersuits/Rhino/Abilities/RhinoStompAbility
 icon: RhinoStompIcon(xWhite).png
 description: "Rhino stomps with force sufficient to disrupt time, tumbling enemies around him in stasis."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 8
+    unit: seconds
+    scales_with: duration
+  - id: radius
+    label: Radius
+    value: 25
+    unit: m
+    scales_with: range
+  - id: blast_damage
+    label: Blast damage
+    value: 800
+    unit: flat
+    scales_with: strength
+
 source:
   url: https://wiki.warframe.com/w/Rhino_Stomp

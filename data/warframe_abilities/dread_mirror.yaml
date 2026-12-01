@@ -9,5 +9,18 @@ internal_name: /Lotus/Powersuits/Garuda/Abilities/GarudaShieldAbility
 icon: DreadMirrorIcon(xWhite).png
 description: "Rip the life force from an enemy and use it as a shield that captures damage, this kills significantly weakened enemies instantly. Charge to channel the captured damage into an explosive projectile."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: targeting_range
+    label: Targeting range
+    value: 30
+    unit: m
+    scales_with: range
+  - id: explosion_radius
+    label: Explosion radius
+    value: 10
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Dread_Mirror

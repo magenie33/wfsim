@@ -8,5 +8,13 @@ internal_name: /Lotus/Powersuits/Pagemaster/Abilities/PagemasterLifeAbility
 icon: LightVerseIcon(xWhite).png
 description: "Dante's vitalizing composition grants him and his allies Overguard and restores their Health."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: radius
+    label: Radius
+    value: 20
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Light_Verse

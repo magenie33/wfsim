@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Oraxia/Abilities/OraxiaSpidersAbility
 icon: Widow'sBroodIcon(xWhite).png
 description: "Oraxia launches a barrage of stinging darts in front of her that applies  Toxin Status Effect. Poisoned enemies spawn Scuttlers when killed."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: mark_duration
+    label: Mark duration
+    value: 15
+    unit: seconds
+    scales_with: duration
+
 source:
   url: https://wiki.warframe.com/w/Widow's_Brood

@@ -3,6 +3,7 @@ id: renewal
 name: "Renewal"
 frame: oberon
 slot: 3
+drain_from_cast_declaration: true
 energy_cost: 25
 augments: [phoenix_renewal]
 internal_name: /Lotus/Powersuits/Paladin/Abilities/RegenerationAbility

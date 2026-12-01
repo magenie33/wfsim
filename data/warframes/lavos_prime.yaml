@@ -12,6 +12,7 @@ aura_polarity: naramon
 
 passive: "Energy and Universal Orbs give Lavos status immunity for 10s.\n\nHold any ability to imbue the next cast with additional Elemental Damage and Status."
 passive_unmodelled: frame
+infused_cooldown_seconds: 10
 abilities: [ophidian_bite, vial_rush, transmutation_probe, catalyze]
 
 source:

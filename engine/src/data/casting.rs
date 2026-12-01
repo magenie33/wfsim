@@ -162,6 +162,7 @@ pub struct FrameRuntime {
     /// Power Ramp's stacks, and the ability that earned the last one.
     ramp: (u32, Option<String>),
     once_done: Vec<bool>,
+    recast_ready: std::collections::BTreeMap<&'static str, f64>,
     kill_mark: u32,
     pub summon: Summon,
     /// Ability casts made since the fight last asked (`Self::take_casts`).
@@ -176,7 +177,7 @@ impl FrameRuntime {
     pub fn new(spec: Arc<FrameSpec>, live: Arc<Mutex<Vec<ActiveAbility>>>) -> Self {
         let n = spec.rules.len();
         let summon = Summon { at_seconds: f64::NEG_INFINITY, strength: spec.strength };
-        FrameRuntime { spec, live, strength: Vec::new(), vigor: 0.0, ramp: (0, None), once_done: vec![false; n], kill_mark: 0, summon, casts: 0 }
+        FrameRuntime { spec, live, strength: Vec::new(), vigor: 0.0, ramp: (0, None), once_done: vec![false; n], recast_ready: Default::default(), kill_mark: 0, summon, casts: 0 }
     }
 
     /// The frame's Ability Strength at `t` with `kills` made so far: its own,
@@ -271,7 +272,7 @@ impl FrameRuntime {
             },
             Action::Cast { ability } if self.spec.summoned_by.as_deref() == Some(ability.as_str()) => once,
             Action::Cast { ability } => {
-                if self.spec.castable(ability).is_none() {
+                if self.spec.castable(ability).is_none() || self.recast_ready.get(ability.as_str()).is_some_and(|ready| t < *ready) {
                     return false;
                 }
                 let (remains, snapshot) = self.window(ability, t).unwrap_or((0.0, f64::NEG_INFINITY));
@@ -354,6 +355,9 @@ impl FrameRuntime {
         else {
             return 0.0;
         };
+        if let Some(delay) = def.recast_delay_seconds {
+            self.recast_ready.insert(def.id, t + delay);
+        }
         cast.starts_at_seconds = t;
         cast.ends_at_seconds = t + window;
         // THE CAP IS THIS CAST'S: "up to a maximum of double the ability's

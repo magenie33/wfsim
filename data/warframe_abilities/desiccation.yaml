@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Sandman/Abilities/SandmanBlastAbility
 icon: DesiccationIcon(xWhite).png
 description: "Blast enemies with a wave of cursed sand that blinds them and steals their health."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: range
+    label: Range
+    value: 15
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Desiccation

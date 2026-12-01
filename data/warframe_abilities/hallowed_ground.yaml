@@ -9,5 +9,18 @@ internal_name: /Lotus/Powersuits/Paladin/Abilities/StairwayToHeavenAbility
 icon: HallowedGroundIcon(xWhite).png
 description: "Sanctifies the ground around Oberon, inflicting Radiation Damage to all enemies within the radius. Also grants protection against Status Effects for Oberon and his allies."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: radius
+    label: Radius
+    value: 15
+    unit: m
+    scales_with: range
+  - id: radiation_damage
+    label: Radiation damage
+    value: 100
+    unit: flat
+    scales_with: strength
+
 source:
   url: https://wiki.warframe.com/w/Hallowed_Ground

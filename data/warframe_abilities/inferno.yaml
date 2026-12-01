@@ -10,5 +10,13 @@ internal_name: /Lotus/Powersuits/Ember/Abilities/EmberInfernoAbility
 icon: InfernoIcon(xWhite).png
 description: "Command a flaming comet to crash down in front of Ember, engulfing enemies with a fire that can spread through their ranks."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 15
+    unit: seconds
+    scales_with: duration
+
 source:
   url: https://wiki.warframe.com/w/Inferno

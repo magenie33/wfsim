@@ -9,5 +9,23 @@ internal_name: /Lotus/Powersuits/YinYang/Abilities/YinYangTargetAbility
 icon: RestRageIcon(xWhite).png
 description: "In Night-Form, targets are put to sleep. In Day-Form, targets become more vulnerable to damage."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 22
+    unit: seconds
+    scales_with: duration
+  - id: cast_range
+    label: Cast range
+    value: 50
+    unit: m
+    scales_with: range
+  - id: effect_radius
+    label: Effect radius
+    value: 5
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Rest_&_Rage

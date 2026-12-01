@@ -9,5 +9,18 @@ internal_name: /Lotus/Powersuits/Banshee/Abilities/SilenceAbility
 icon: SilenceIcon(xWhite).png
 description: "Using Silence surrounds Banshee in an aura that stuns enemies and will limit their perceptions and tactical response to gunfire and Warframe attacks."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 30
+    unit: seconds
+    scales_with: duration
+  - id: radius
+    label: Radius
+    value: 20
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Silence

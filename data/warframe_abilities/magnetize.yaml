@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Mag/Abilities/BulletAttractorAbility
 icon: MagnetizeIcon(xWhite).png
 description: "(TAP) Enclose a target in a magnetic field that ensnares nearby enemies and deals damage over time. The field pulls Polarize Shards that orbited Mag and shrapnel into the deadly mix.\n(HOLD) Mag surrounds herself in a magnetic field that absorbs ranged attacks and reflects damage back in a destructive cone."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 15
+    unit: seconds
+    scales_with: duration
+
 source:
   url: https://wiki.warframe.com/w/Magnetize

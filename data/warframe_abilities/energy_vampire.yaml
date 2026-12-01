@@ -9,5 +9,18 @@ internal_name: /Lotus/Powersuits/Trinity/Abilities/EnergyVampireAbility
 icon: EnergyVampireIcon(xWhite).png
 description: "Allies will gain energy over time when enemies are marked with Energy Vampire."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 9
+    unit: seconds
+    scales_with: duration
+  - id: targeting_range
+    label: Targeting range
+    value: 100
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Energy_Vampire

@@ -75,6 +75,38 @@ needs beyond them, and loading one whose id is not in the roster panics.
   freely between the eight slots, the exilus slot and the aura slot: the exilus
   slot's since Techrot Encore, the aura slot's since 38.5.
 
+## Ability casts
+
+The panel resolves each installed slot to its ability resource. A frame may
+override the resource of a shared ability in a native slot. An infusion takes
+the selected ability’s resource. Stable ability ids still identify builds.
+
+`data/warframe_casts.yaml` records ordinary player activation declarations by
+exact resource. The panel’s `cast_declaration` returns the declared energy,
+channel rate, cooldown, recast and toggle permissions, movement exceptions
+and input events. Each event keeps its input, press or release edge, and event
+tag. A missing field is unknown. Input handlers and flags describe the source
+ability. Their availability on a particular cast depends on script state,
+augments and infusion. NPC cooldowns have a separate clock.
+
+The panel’s resolved costs, drains, cooldowns and stat lines describe the
+build. A card opts into the declared channel rate when its max-rank channel
+uses that rate. Navigator’s base drain is its initial rate and Prowl’s is its
+stationary rate. Alternate channel rates scale with the same Efficiency and
+Duration multiplier. Cataclysmic Gate replaces Sol Gate’s channel with a
+single blast. A recast delay counts between casts for Resupply and Wrathful
+Advance, including casts from distinct APL rules. Lavos pays zero energy and
+uses the ability’s native cooldown or the frame’s infusion cooldown. Ability
+Efficiency scales energy costs independently of those timers.
+
+The resource and slot keys follow the frame modeling receipt’s
+`ability-slots.csv` and `ability-declarations.json`. Scalar rank-three stat
+lines use the ability’s formula in the wiki’s
+[Maximization table](https://wiki.warframe.com/w/Module:Maximization/data).
+A stat line gives an input to a cast. Fight effects use their own execution
+rules. Damage delivery, branch-specific input locks and accepted attack
+timestamps require evidence for each execution path.
+
 ## Tags
 
 **A FRAME'S BUILD IS READ BY WHAT IT CAN DO, NOT RANKED BY A NUMBER.** A frame

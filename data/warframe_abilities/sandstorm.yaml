@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Sandman/Abilities/SandmanStormAbility
 icon: SandstormIcon(xWhite).png
 description: "Become a sandstorm. Inaros devours enemies pulled into his whirlwind, healing himself."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 4
+    unit: seconds
+    scales_with: duration
+
 source:
   url: https://wiki.warframe.com/w/Sandstorm

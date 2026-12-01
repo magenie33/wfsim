@@ -3,6 +3,7 @@ id: razorwing
 name: "Razorwing"
 frame: titania
 slot: 4
+drain_from_cast_declaration: true
 energy_cost: 25
 augments: [ironclad_flight, razorwing_blitz]
 internal_name: /Lotus/Powersuits/Fairy/Abilities/FairyFlightAbility

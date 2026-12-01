@@ -9,5 +9,18 @@ internal_name: /Lotus/Powersuits/Ninja/Abilities/SmokeScreenAbility
 icon: SmokeScreenIcon(xWhite).png
 description: "Drops a smoke bomb that stuns enemies and obscures their vision, rendering Ash invisible for a short time."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 12
+    unit: seconds
+    scales_with: duration
+  - id: radius
+    label: Radius
+    value: 10
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Smoke_Screen

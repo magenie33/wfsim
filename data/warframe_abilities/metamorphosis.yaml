@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/YinYang/Abilities/YinYangSwitchAbility
 icon: MetamorphosisIcon(xWhite).png
 description: "Switch forms, temporarily gaining bonus Shields and Armor in Night-Form, or bonus Damage and Speed in Day-Form."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: buff_duration
+    label: Buff duration
+    value: 25
+    unit: seconds
+    scales_with: duration
+
 source:
   url: https://wiki.warframe.com/w/Metamorphosis

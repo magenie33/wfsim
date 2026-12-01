@@ -8,6 +8,7 @@ pub enum Scaling {
     Range,
     /// A TIME divided by `1 + casting speed bonus` (W`Abilities#Casting Speed`).
     CastingSpeed,
+    ChannelDrain,
     None,
 }
 
@@ -39,6 +40,7 @@ pub struct Ability {
     /// 1-4 on its own frame; `None` for a Helminth ability.
     pub slot: Option<u8>,
     pub energy_cost: f64,
+    pub recast_delay_seconds: Option<f64>,
     /// When the cost is not energy (shields, health …), what it is.
     pub cost_type: Option<String>,
     pub subsumable: bool,
@@ -48,6 +50,7 @@ pub struct Ability {
     pub icon: String,
     pub description: crate::prose::Prose,
     pub drain_per_second: Option<f64>,
+    pub replaces_channel_augment: Option<String>,
     pub stats: Vec<AbilityStat>,
     pub unmodelled: Vec<String>,
     pub tags: Vec<TagGrant>,
@@ -93,6 +96,8 @@ pub(super) struct RawAbility {
     pub(super) slot: Option<u8>,
     pub(super) energy_cost: f64,
     #[serde(default)]
+    pub(super) cooldown_between_casts: bool,
+    #[serde(default)]
     pub(super) cost_type: Option<String>,
     #[serde(default)]
     pub(super) subsumable: bool,
@@ -106,6 +111,9 @@ pub(super) struct RawAbility {
     pub(super) description: crate::prose::Prose,
     #[serde(default)]
     pub(super) drain_per_second: Option<f64>,
+    #[serde(default)]
+    pub(super) drain_from_cast_declaration: bool,
+    pub(super) replaces_channel_augment: Option<String>,
     #[serde(default)]
     pub(super) stats: Vec<RawStat>,
     #[serde(default)]
@@ -128,6 +136,7 @@ pub(super) fn scaling(path: &str, s: &str) -> Scaling {
         "duration" => Scaling::Duration,
         "range" => Scaling::Range,
         "casting_speed" => Scaling::CastingSpeed,
+        "channel_drain" => Scaling::ChannelDrain,
         "none" => Scaling::None,
         other => panic!("{path}: unknown scaling `{other}`"),
     }
@@ -139,6 +148,16 @@ pub fn abilities() -> &'static [Ability] {
         leak_all("warframe_abilities/")
             .map(|(p, text)| {
                 let r: RawAbility = serde_norway::from_str(text).unwrap_or_else(|e| panic!("{p}: {e}"));
+                let declaration = r.internal_name.as_deref().and_then(cast_declaration);
+                let recast_delay_seconds = r.cooldown_between_casts.then(|| {
+                    declaration.and_then(|cast| cast.cooldown_seconds).expect("declared recast delay")
+                });
+                let drain_per_second = if r.drain_from_cast_declaration {
+                    assert!(r.drain_per_second.is_none(), "{p}: channel drain declared twice");
+                    Some(declaration.and_then(|cast| cast.energy_per_second).expect("declared channel drain"))
+                } else {
+                    r.drain_per_second
+                };
                 Ability {
                     stats: r
                         .stats
@@ -170,7 +189,9 @@ pub fn abilities() -> &'static [Ability] {
                     augments: r.augments,
                     icon: r.icon,
                     description: r.description,
-                    drain_per_second: r.drain_per_second,
+                    drain_per_second,
+                    recast_delay_seconds,
+                    replaces_channel_augment: r.replaces_channel_augment,
                     tags: tags_of(p, &r.tags),
                     infused_energy_cost: r.infused_energy_cost,
                     infused_notes: r.infused_notes,

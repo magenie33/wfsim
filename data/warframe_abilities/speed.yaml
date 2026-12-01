@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Volt/Abilities/SpeedAbility
 icon: SpeedIcon(xWhite).png
 description: "Embody an electric current. Volt and his allies receive a brief movement speed boost and a reload speed buff."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 12
+    unit: seconds
+    scales_with: duration
+
 source:
   url: https://wiki.warframe.com/w/Speed

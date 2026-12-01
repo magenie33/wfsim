@@ -15,6 +15,22 @@ the page is for a player deciding whether to trust a number.
 
 ---
 
+## Warframe ability execution
+
+The Warframe panel resolves the four equipped slots, their declared input
+events and the available build-scaled stat lines. The fight executes the
+ability effects registered in its casting and weapon systems. An arbitrary
+slot still needs its script's target selection, payment and refund rules,
+activation and effect times, hit delivery, and transitions on recast,
+interruption and expiry before an APL rule can execute it. Tap, hold,
+infusion and augment branches can each change those rules.
+
+For example, Sound Quake's resource declares a channel rate, while its ordinary
+cast deploys a timed zone and Gaseous Quake changes the channel over time.
+Its declared rate alone cannot price either branch. A projectile resource
+or animation length likewise gives neither the damage dealt nor the instant
+the next weapon input is accepted. See [Warframe casts](WARFRAMES.md#ability-casts).
+
 ## Saying WHICH kind of gap it is, in the data
 
 A perk clause declares its class rather than being sorted into one by a reader:

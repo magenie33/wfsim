@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Bard/Abilities/BardMusicAbility
 icon: MalletIcon(xWhite).png
 description: "Rhythmically beats damage into nearby enemies and draws their fire. Damage inflicted on the Mallet increases its lethality."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 20
+    unit: seconds
+    scales_with: duration
+
 source:
   url: https://wiki.warframe.com/w/Mallet

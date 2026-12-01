@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Revenant/Abilities/RevenantMarkAbility
 icon: EnthrallIcon(xWhite).png
 description: "Convert a target into a zealous thrall. Thralls turn on their allies and enthrall through damage. On death, they disintegrate into a damaging pillar of energy. The thrall horde remains under Revenants spell until this ability runs out."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: cast_range
+    label: Cast range
+    value: 25
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Enthrall

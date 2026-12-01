@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/AntiMatter/Abilities/AntiMatterDrop
 icon: AntimatterDropIcon(xWhite).png
 description: "Launch a large particle of charged antimatter that will detonate on contact. Direct the particle by aiming, shoot it to charge it further. Deals Blast Damage with a guaranteed Status Effect."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: explosion_radius
+    label: Explosion radius
+    value: 15
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Antimatter_Drop

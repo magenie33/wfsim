@@ -3,11 +3,20 @@ id: prowl
 name: "Prowl"
 frame: ivara
 slot: 3
+drain_from_cast_declaration: true
 energy_cost: 25
 augments: [infiltrate]
 internal_name: /Lotus/Powersuits/Ranger/Abilities/RangerStealAbility
 icon: ProwlIcon(xWhite).png
 description: "Become invisible and steal loot from unsuspecting enemies or take out prey with deadly headshots."
+
+# see notes: warframe_ability_scaling
+stats:
+  - id: moving_energy_drain
+    label: Moving energy drain
+    value: 3
+    unit: energy_per_second
+    scales_with: channel_drain
 
 source:
   url: https://wiki.warframe.com/w/Prowl

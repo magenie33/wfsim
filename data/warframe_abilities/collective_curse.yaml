@@ -8,5 +8,13 @@ internal_name: /Lotus/Powersuits/PaxDuviricus/Abilities/PaxLinkAbility
 icon: CollectiveCurseIcon(xWhite).png
 description: "Kullervo sends forth a curse that binds enemies. When a cursed enemy takes damage from him, every other cursed enemy also suffers a portion of that damage."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 25
+    unit: seconds
+    scales_with: duration
+
 source:
   url: https://wiki.warframe.com/w/Collective_Curse

@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/ConcreteFrame/Abilities/ConcreteWallAbility
 icon: ContainmentWallIcon(xWhite).png
 description: "Contain the threat. Qorvex summons walls that slam together, damaging all enemies caught between them and inflicting Radiation Status."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: impact_damage
+    label: Impact damage
+    value: 3500
+    unit: flat
+    scales_with: strength
+
 source:
   url: https://wiki.warframe.com/w/Containment_Wall

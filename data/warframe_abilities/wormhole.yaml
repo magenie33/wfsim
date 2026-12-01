@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/AntiMatter/Abilities/WormHoleAbility
 icon: WormholeIcon(xWhite).png
 description: "Creates a wormhole allowing instantaneous travel. Hold the ability to visualize placement."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: range
+    label: Range
+    value: 50
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Wormhole

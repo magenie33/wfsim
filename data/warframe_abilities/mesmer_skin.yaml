@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Revenant/Abilities/RevenantSentientAbility
 icon: MesmerSkinIcon(xWhite).png
 description: "Become enveloped in Sentient energy, redirecting damage and stunning all those who dare attack. Stunned enemies can be Enthralled at no energy cost."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: stun_duration
+    label: Stun duration
+    value: 5
+    unit: seconds
+    scales_with: duration
+
 source:
   url: https://wiki.warframe.com/w/Mesmer_Skin

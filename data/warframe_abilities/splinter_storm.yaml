@@ -9,5 +9,18 @@ internal_name: /Lotus/Powersuits/Glass/Abilities/GlassShatterAbility
 icon: SplinterStormIcon(xWhite).png
 description: "Gara's armor splinters into a maelstrom of shattered glass. Allies who contact the cloud are fortified against damage."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 22
+    unit: seconds
+    scales_with: duration
+  - id: cast_range
+    label: Cast range
+    value: 30
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Splinter_Storm

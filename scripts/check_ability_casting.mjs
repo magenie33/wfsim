@@ -15,7 +15,7 @@ const r = await evaluate(`(async () => {
   history.pushState({}, '', '/weapons/Valkyr_Talons/simulator'); route(); await sleep(4500);
   // WARCRY UP, the way the buff block hands it to you: no rule names it.
   setWfAbility('warcry', true); await sleep(1200);
-  const base = theFight({ runs: 1 });
+  const base = currentSimulationRequest({ runs: 1 });
   const assumed = await api('/api/simulate', base);
   // …AND THE SAME FIGHT WITH ONE RULE INSERTED: cast it whenever it is down.
   const rule = { action: { do: 'cast', ability: 'warcry' },

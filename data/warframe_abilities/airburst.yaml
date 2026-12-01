@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Tengu/Abilities/TenguBurstAbility
 icon: AirburstIcon(xWhite).png
 description: "Launch a burst of massively dense air. Hold to send enemies flying, tap to pull them toward the burst. Damage increases per enemy hit."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: radius
+    label: Radius
+    value: 8
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Airburst

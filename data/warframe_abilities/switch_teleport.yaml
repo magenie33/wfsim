@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Loki/Abilities/SwitchTeleportAbility
 icon: SwitchTeleportIcon(xWhite).png
 description: "Loki instantaneously swaps positions with a target, confusing the enemy."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: range
+    label: Range
+    value: 75
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Switch_Teleport

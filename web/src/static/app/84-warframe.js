@@ -266,6 +266,7 @@ const wfNum = (v) => (Number.isFinite(v) ? String(Math.round(v * 100) / 100) : "
 const wfPct = (v) => `${Math.round(v * 1000) / 10}%`;
 const wfSigned = (v) => { const r = Math.round(v * 10) / 10; return (r >= 0 ? "+" : "") + r; };
 const wfUnit = (v, unit) => (unit === "pct" ? wfPct(v) : unit === "m" ? `${wfNum(v)} m`
+  : unit === "energy_per_second" ? `${wfNum(v)} ⚡/s` : unit === "energy_per_second_squared" ? `${wfNum(v)} ⚡/s²`
   : unit === "seconds" ? `${wfNum(v)} s` : unit === "multiplier" ? `${wfNum(v)}x` : wfNum(v));
 const wfRank = (r, max) => (max > 0
   ? `<span class="rank ${r < max ? "lowered" : ""}"><button class="rk" data-d="-1">−</button><b>R${r}${r < max ? "/" + max : ""}</b><button class="rk" data-d="1">+</button></span>`
@@ -523,6 +524,7 @@ function renderWfAbilities(r) {
   $("wf-abilities").innerHTML = (r.abilities || []).map((x) => {
     const a = wfAbility(x.id) || { name: x.id, description: "" };
     const cost = x.cost_type ? "" : `<span class="wf-cost" title="${escHtml(tr("energy cost"))}">⚡ ${wfArrow(x.base_energy_cost, x.energy_cost)}</span>`;
+    const cooldown = x.cooldown_seconds == null ? "" : `<span class="wf-cost">${escHtml(tr("Cooldown"))} ${wfUnit(x.cooldown_seconds, "seconds")}</span>`;
     const drain = x.drain_per_second != null
       ? `<span class="wf-cost" title="${escHtml(tr("energy drained per second"))}">⚡/s ${wfArrow(x.base_drain_per_second, x.drain_per_second)}</span>` : "";
     const rows = (x.lines || []).map((l) => `<div class="row"><span class="k">${escHtml(tr(l.label))}${
@@ -532,7 +534,7 @@ function renderWfAbilities(r) {
     return `<div class="wf-ab${x.helminth ? " infused" : ""}">
       <div class="wf-ab-h"><span class="wf-key">${x.slot}</span>${imgTag(IMG(a.icon), "wf-ab-icon")}
         <div class="info"><div class="mn">${wl(a.name, wikiUrl(a.name_en || a.name))}${x.helminth ? ` <span class="exchip">${escHtml(tr("Helminth"))}</span>` : ""}${wfTagChips(a.tags)}</div>
-        <div class="wf-costs">${cost}${drain}</div></div></div>
+        <div class="wf-costs">${cost}${drain}${cooldown}</div></div></div>
       <div class="wf-ab-desc">${escHtml((I18N && (I18N.warframe_ability_descriptions || {})[x.id]) || a.description || "")}</div>
       ${(x.infused_notes || []).map((n) => `<div class="srownote">⚙ ${escHtml(n)}</div>`).join("")}
       ${rows ? `<div class="stat-table wf-ab-stats">${rows}</div>`

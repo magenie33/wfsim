@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Ember/Abilities/FireBallAbility
 icon: FireballIcon(xWhite).png
 description: "Release a fiery projectile that ignites enemies on contact."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: damage_radius
+    label: Damage radius
+    value: 3
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Fireball

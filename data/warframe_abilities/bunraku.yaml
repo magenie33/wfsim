@@ -8,5 +8,23 @@ internal_name: /Lotus/Powersuits/Koumei/Abilities/KoumeiPuppetAbility
 icon: BunrakuIcon(xWhite).png
 description: "Wield your foe's fate threads like the strings of marionettes. Koumei's dice determine how many Status Effects foes in front of Koumei will suffer.\n\nA roll of triple sixes causes further Status Effects over time and extends Bunraku to enemies behind Koumei."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 20
+    unit: seconds
+    scales_with: duration
+  - id: radius
+    label: Radius
+    value: 30
+    unit: m
+    scales_with: range
+  - id: puncture_damage
+    label: Puncture damage
+    value: 500
+    unit: flat
+    scales_with: strength
+
 source:
   url: https://wiki.warframe.com/w/Bunraku

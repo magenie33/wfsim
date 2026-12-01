@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Pirate/Abilities/TidalWaveAbility
 icon: TidalSurgeIcon(xWhite).png
 description: "Crash through enemies in a ferocious wall of water."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: corrosive_damage
+    label: Corrosive damage
+    value: 300
+    unit: flat
+    scales_with: strength
+
 source:
   url: https://wiki.warframe.com/w/Tidal_Surge

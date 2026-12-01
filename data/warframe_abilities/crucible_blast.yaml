@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/ConcreteFrame/Abilities/ConcreteLaserAbility
 icon: CrucibleBlastIcon(xWhite).png
 description: "Release a beam from Qorvex's Crucible Core. Each enemy struck suffers Radiation Damage with a guaranteed Status Effect. Enemies affected by Radiation Status explode in a chain reaction."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: explosion_radius
+    label: Explosion radius
+    value: 8
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Crucible_Blast

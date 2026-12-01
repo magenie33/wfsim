@@ -10,5 +10,13 @@ internal_name: /Lotus/Powersuits/Infestation/Abilities/InfestPodsAbility
 icon: RavenousIcon(xWhite).png
 description: "Gluttonous maggots swarm nearby enemies, feasting until they are hit with Virulence and burst with Infestation. The maggots benefit from Mutation and each enemy hit adds to the Mutation stack."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 40
+    unit: seconds
+    scales_with: duration
+
 source:
   url: https://wiki.warframe.com/w/Ravenous

@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Brawler/Abilities/BrawlerSummonAbility
 icon: RumblersIcon(xWhite).png
 description: "Summon two elemental stone brawlers to the melee. Summoning petrifies enemies in close proximity to Atlas. When finished, Rumblers collapse into a pile of healing Rubble."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 45
+    unit: seconds
+    scales_with: duration
+
 source:
   url: https://wiki.warframe.com/w/Rumblers

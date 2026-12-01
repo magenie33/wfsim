@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Loki/Abilities/InvisibilityAbility
 icon: InvisibilityIcon(xWhite).png
 description: "Loki camouflages himself, becoming invisible to enemies."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 12
+    unit: seconds
+    scales_with: duration
+
 source:
   url: https://wiki.warframe.com/w/Invisibility

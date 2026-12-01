@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Frost/Abilities/IceSpikeAbility
 icon: IceWaveIcon(xWhite).png
 description: "Sends a wave of razor sharp, crystalized ice toward an enemy, dealing heavy damage."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: cold_damage
+    label: Cold damage
+    value: 700
+    unit: flat
+    scales_with: strength
+
 source:
   url: https://wiki.warframe.com/w/Ice_Wave

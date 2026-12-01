@@ -9,5 +9,18 @@ internal_name: /Lotus/Powersuits/Wraith/Abilities/WraithSowAbility
 icon: SowIcon(xWhite).png
 description: "Plant a death seed in nearby targets to drain their lifeforce. Reap what has been sown to detonate afflicted enemies, dealing a percentage of their health as radial damage. The souls of the dead fill the Death Well."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 10
+    unit: seconds
+    scales_with: duration
+  - id: radius
+    label: Radius
+    value: 16
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Sow

@@ -8,5 +8,13 @@ internal_name: /Lotus/Powersuits/SiriusOrion/Abilities/SiriusFieldAbility
 icon: Light'sSanctuaryIcon(xWhite).png
 description: "Sirius creates a well of light that heals and revives allies, while reducing incoming damage. The well slowly grows in size and power.\n\n(HOLD) Swap to Orion and use Event Horizon."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 30
+    unit: seconds
+    scales_with: duration
+
 source:
   url: https://wiki.warframe.com/w/Light's_Sanctuary

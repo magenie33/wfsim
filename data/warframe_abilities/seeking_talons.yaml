@@ -9,5 +9,18 @@ internal_name: /Lotus/Powersuits/Garuda/Abilities/GarudaUnstoppableAbility
 icon: SeekingTalonsIcon(xWhite).png
 description: "Charge to expand the targeting area, release to send Garuda's talons careening toward each target in area. Surviving enemies are prone to Slash Status."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: mark_duration
+    label: Mark duration
+    value: 10
+    unit: seconds
+    scales_with: duration
+  - id: slash_damage
+    label: Slash damage
+    value: 300
+    unit: flat
+    scales_with: strength
+
 source:
   url: https://wiki.warframe.com/w/Seeking_Talons

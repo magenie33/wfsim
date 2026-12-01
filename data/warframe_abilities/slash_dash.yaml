@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Excalibur/Abilities/SlashDashNewAbility
 icon: SlashDashIcon(xWhite).png
 description: "Slash and dash through enemies alongside a radial specter. The powerful Exalted Blade's slashes inflict Slash Status."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: targeting_range
+    label: Targeting range
+    value: 20
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Slash_Dash

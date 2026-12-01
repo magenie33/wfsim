@@ -17,5 +17,13 @@ tags:
   - tag: status_cleanse
     when: "on cast, inside the cloud"
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 16
+    unit: seconds
+    scales_with: duration
+
 source:
   url: https://wiki.warframe.com/w/Spellbind

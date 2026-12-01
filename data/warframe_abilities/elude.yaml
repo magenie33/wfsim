@@ -3,6 +3,7 @@ id: elude
 name: "Elude"
 frame: baruuk
 slot: 1
+drain_from_cast_declaration: true
 energy_cost: 25
 augments: [elusive_retribution]
 internal_name: /Lotus/Powersuits/Pacifist/Abilities/PacifistDodgeAbility

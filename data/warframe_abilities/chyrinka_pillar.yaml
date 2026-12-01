@@ -8,5 +8,18 @@ internal_name: /Lotus/Powersuits/ConcreteFrame/Abilities/ConcretePillarAbility
 icon: ChyrinkaPillarIcon(xWhite).png
 description: "Summon a Chyrinka Pillar that slows enemies. It pulses Radiation Damage with a guaranteed Status Effect."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 35
+    unit: seconds
+    scales_with: duration
+  - id: radius
+    label: Radius
+    value: 8
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Chyrinka_Pillar

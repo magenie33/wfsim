@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/MonkeyKing/Abilities/MonkeyCloudAbility
 icon: CloudWalkerIcon(xWhite).png
 description: "Evaporate into a cloud of mist and float through the battlefield, dazing any enemies encountered, while healing Wukong and his twin."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: cloud_duration
+    label: Cloud duration
+    value: 2
+    unit: seconds
+    scales_with: duration
+
 source:
   url: https://wiki.warframe.com/w/Cloud_Walker

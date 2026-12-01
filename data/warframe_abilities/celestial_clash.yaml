@@ -8,5 +8,13 @@ internal_name: /Lotus/Powersuits/SiriusOrion/Abilities/SiriusOrionUltimateAbilit
 icon: CelestialClashIcon(xWhite).png
 description: "Sirius & Orion take to the skies in a cosmic duel. Each attack consumes a Constellation Star to inflict colossal collateral Heat or Slash damage. Match the star's color to the Warframes color to gain increased Critical Chance.\n\n|LEFT_ATTACK| Sirius attacks\n|RIGHT_ATTACK| Orion attacks\n\nGenerate Constellation Stars by using abilities. No more than two stars of the same color can be added in a row."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: radius
+    label: Radius
+    value: 26
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Celestial_Clash

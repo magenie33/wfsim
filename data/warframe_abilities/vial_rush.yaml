@@ -2,7 +2,7 @@ id: vial_rush
 name: "Vial Rush"
 frame: lavos
 slot: 2
-energy_cost: 5
+energy_cost: 0
 cost_type: time
 subsumable: true
 internal_name: /Lotus/Powersuits/Alchemist/Abilities/AlchemistVialAbility

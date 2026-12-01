@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Tengu/Abilities/TornadoAbility
 icon: TornadoIcon(xWhite).png
 description: "Create deadly tornadoes that seek out and engulf enemies. Tornadoes deal the elemental Damage Type they absorb the most. Shoot engulfed enemies to inflict extra damage. Hold for stationary tornadoes or tap for wandering ones."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 20
+    unit: seconds
+    scales_with: duration
+
 source:
   url: https://wiki.warframe.com/w/Tornado

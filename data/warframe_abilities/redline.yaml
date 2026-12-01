@@ -8,5 +8,13 @@ internal_name: /Lotus/Powersuits/Runner/Abilities/RunnerRedlineAbility
 icon: RedlineIcon(xWhite).png
 description: "Push Gauss' battery beyond the redline, supercharging his Abilities and setting Fire Rate, Attack Speed, Reload Speed, and Casting Speed into overdrive. When past the redline, bolts of arcing electricity dance periodically from Gauss, exploding en masse when the ability is deactivated."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 30
+    unit: seconds
+    scales_with: duration
+
 source:
   url: https://wiki.warframe.com/w/Redline

@@ -234,6 +234,7 @@ pub fn warframe_panel_json(v: &Value) -> Value {
         wf::Scaling::Duration => "duration",
         wf::Scaling::Range => "range",
         wf::Scaling::CastingSpeed => "casting_speed",
+        wf::Scaling::ChannelDrain => "channel_drain",
         wf::Scaling::None => "none",
     };
     json!({
@@ -255,16 +256,15 @@ pub fn warframe_panel_json(v: &Value) -> Value {
             "slot": x.slot,
             "id": x.ability.id,
             "helminth": x.helminth,
-            "base_energy_cost": if x.helminth {
-                x.ability.infused_energy_cost.unwrap_or(x.ability.energy_cost)
-            } else {
-                x.ability.energy_cost
-            },
+            "ability_resource": x.resource,
+            "cast_declaration": x.cast_declaration,
+            "base_energy_cost": x.base_energy_cost,
+            "cooldown_seconds": x.cooldown_seconds,
             // WHAT THE INFUSED VERSION DOES DIFFERENTLY, only when it is infused.
             "infused_notes": if x.helminth { x.ability.infused_notes.clone() } else { Vec::new() },
             "energy_cost": x.energy_cost,
             "cost_type": x.ability.cost_type,
-            "base_drain_per_second": x.ability.drain_per_second,
+            "base_drain_per_second": x.drain_per_second.and(x.ability.drain_per_second),
             "drain_per_second": x.drain_per_second,
             "lines": x.lines.iter().map(|l| json!({
                 "id": l.stat.id,

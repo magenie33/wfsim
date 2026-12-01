@@ -9,5 +9,18 @@ internal_name: /Lotus/Powersuits/Pirate/Abilities/PirateArmourAbility
 icon: PlunderIcon(xWhite).png
 description: "Plunder Armor from nearby enemies and increase Corrosive Damage on your Abilities and weapons. Enemies affected by Corrosive Status offer a greater increase."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 25
+    unit: seconds
+    scales_with: duration
+  - id: range
+    label: Range
+    value: 25
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Plunder

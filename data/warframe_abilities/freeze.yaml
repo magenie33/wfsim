@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Frost/Abilities/IcicleAbility
 icon: FreezeIcon(xWhite).png
 description: "A frigid energy blast that freezes targets in their tracks."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: radius
+    label: Radius
+    value: 5
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Freeze

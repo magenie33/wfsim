@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Trapper/Abilities/TrapperStrikeAbility
 icon: PhotonStrikeIcon(xWhite).png
 description: "Drop a targeting beacon that calls in a devastating laser artillery strike. Deals doubled damage to enemies with Overguard."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: explosion_radius
+    label: Explosion radius
+    value: 7
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Photon_Strike

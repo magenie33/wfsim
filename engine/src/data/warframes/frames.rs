@@ -28,6 +28,9 @@ pub struct WarframeDef {
     pub helminth_damage_buff_slot: Option<String>,
     /// Ability ids in slot order.
     pub abilities: Vec<String>,
+    pub infused_cooldown_seconds: Option<f64>,
+    /// Variant resources keyed by the native one-based ability slot.
+    pub ability_resource_overrides: BTreeMap<u8, String>,
     pub url: Option<String>,
 }
 
@@ -93,6 +96,10 @@ pub(super) struct RawFrame {
     pub(super) helminth_damage_buff_slot: Option<String>,
     pub(super) abilities: Vec<String>,
     #[serde(default)]
+    pub(super) infused_cooldown_seconds: Option<f64>,
+    #[serde(default)]
+    pub(super) ability_resource_overrides: BTreeMap<u8, String>,
+    #[serde(default)]
     pub(super) source: SourceFile,
 }
 
@@ -142,6 +149,8 @@ pub fn warframes() -> &'static [WarframeDef] {
                     passive_unmodelled: r.passive_unmodelled,
                     helminth_damage_buff_slot: r.helminth_damage_buff_slot,
                     abilities: r.abilities,
+                    infused_cooldown_seconds: r.infused_cooldown_seconds,
+                    ability_resource_overrides: r.ability_resource_overrides,
                     url: r.source.url,
                 }
             })

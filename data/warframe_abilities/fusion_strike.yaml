@@ -8,5 +8,13 @@ internal_name: /Lotus/Powersuits/Sentient/Abilities/SentientBlastAbility
 icon: FusionStrikeIcon(xWhite).png
 description: "Converge three streams of raw energy upon a single point, causing a massive explosion. The streams strip armor and shields, and each enemy struck detonates on stream convergence. Summoned Conculysts can wield their own mini Fusion Strikes."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 15
+    unit: seconds
+    scales_with: duration
+
 source:
   url: https://wiki.warframe.com/w/Fusion_Strike

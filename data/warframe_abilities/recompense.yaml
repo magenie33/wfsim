@@ -9,5 +9,23 @@ internal_name: /Lotus/Powersuits/PaxDuviricus/Abilities/PaxBladesAbility
 icon: RecompenseIcon(xWhite).png
 description: "Kullervo surrounds himself with daggers. Each dagger that strikes an enemy restores his health, but each dagger that misses an enemy strikes Kullervo, dealing a bit of damage. When Kullervo has max Health, he receives Overguard from struck enemies."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: radius
+    label: Radius
+    value: 8
+    unit: m
+    scales_with: range
+  - id: slash_damage
+    label: Slash damage
+    value: 500
+    unit: flat
+    scales_with: strength
+  - id: blast_damage
+    label: Blast damage
+    value: 1000
+    unit: flat
+    scales_with: strength
+
 source:
   url: https://wiki.warframe.com/w/Recompense

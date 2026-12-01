@@ -217,3 +217,17 @@ fn the_fight_is_told_each_cast_once() {
     assert_eq!(casts(&w).len(), 4);
     assert_eq!(rt.take_casts(), 0, "a cast is paid once");
 }
+
+#[test]
+fn resupply_recast_waits_for_its_own_clock() {
+    let picks = [AbilityPick { id: "resupply", duration_seconds: None, element: Some("heat"), strength: None }];
+    let caster = Caster::default();
+    let assumed = abilities::resolve(&picks, &caster, "rifle", "primary");
+    let apl = Apl(vec![rule(cast("resupply"), When::Once), rule(cast("resupply"), When::Once)]);
+    let spec = Arc::new(spec(&apl, &caster, &picks, &assumed, "", None, "rifle", "primary", &CastArcanes::default()));
+    let mut rt = FrameRuntime::new(spec.clone(), Arc::new(Mutex::new(spec.opening())));
+    assert!(rt.act(0.0, 0).is_some());
+    assert!(rt.act(0.34, 0).is_none());
+    assert!(rt.act(0.35, 0).is_some());
+    assert_eq!(rt.take_casts(), 2);
+}

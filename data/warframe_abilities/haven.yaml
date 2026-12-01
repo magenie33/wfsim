@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/IronFrame/Abilities/IronFrameAuraAbility
 icon: HavenIcon(xWhite).png
 description: "Create a shield aura around allies. Enemies that approach shielded allies will take damage."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: radius
+    label: Radius
+    value: 15
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Haven

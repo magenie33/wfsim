@@ -8,5 +8,18 @@ internal_name: /Lotus/Powersuits/Temple/Abilities/TempleSpeakersAbility
 icon: OverdriveIcon(xWhite).png
 description: "Drive loudspeakers into epic distortion to create a damaging wave of Heat Damage while also increasing vulnerability to Critical Chance. \n\nBackbeat Timing: Doubles Critical Chance. Increases the Duration and Heat Damage of Ripper's Wail when it deals damage."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: range
+    label: Range
+    value: 20
+    unit: m
+    scales_with: range
+  - id: heat_damage
+    label: Heat damage
+    value: 750
+    unit: flat
+    scales_with: strength
+
 source:
   url: https://wiki.warframe.com/w/Overdrive

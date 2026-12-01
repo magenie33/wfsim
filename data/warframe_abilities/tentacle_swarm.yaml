@@ -9,5 +9,18 @@ internal_name: /Lotus/Powersuits/Pirate/Abilities/KrakenAbility
 icon: TentacleSwarmIcon(xWhite).png
 description: "Summon a creature from the depths. Its watery tentacles emerge from nearby surfaces to wreak havoc."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 20
+    unit: seconds
+    scales_with: duration
+  - id: radius
+    label: Radius
+    value: 15
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Tentacle_Swarm

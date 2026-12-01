@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Glass/Abilities/GlassFragmentAbility
 icon: SpectrorageIcon(xWhite).png
 description: "Trap enemies in a carousel of mirrors, forcing them to attack visions of their true selves. Destroyed mirrors damage their attackers, as does the collapse of the carousel."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 22
+    unit: seconds
+    scales_with: duration
+
 source:
   url: https://wiki.warframe.com/w/Spectrorage

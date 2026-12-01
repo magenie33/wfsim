@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Excalibur/Abilities/RadialJavelinAbility
 icon: RadialJavelinIcon(xWhite).png
 description: "Radial javelins impale nearby enemies, inflicting Slash Status."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: radius
+    label: Radius
+    value: 25
+    unit: m
+    scales_with: range
+
 source:
   url: https://wiki.warframe.com/w/Radial_Javelin

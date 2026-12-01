@@ -9,5 +9,18 @@ internal_name: /Lotus/Powersuits/Hoplite/Abilities/HopliteBashAbility
 icon: TharrosStrikeIcon(xWhite).png
 description: "Summon Tharros, the shield of Styanax. Swing Tharros to repel enemies and reduce their shields and armor. Styanax regenerates health for every enemy struck."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: range
+    label: Range
+    value: 9
+    unit: m
+    scales_with: range
+  - id: impact_damage
+    label: Impact damage
+    value: 1000
+    unit: flat
+    scales_with: strength
+
 source:
   url: https://wiki.warframe.com/w/Tharros_Strike

@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Harlequin/Abilities/IllusionAbility
 icon: HallOfMirrorsIcon(xWhite).png
 description: "Mirage creates an entourage of doppelgangers to confuse and distract the enemy."
 
+# see notes: warframe_ability_scaling
+stats:
+  - id: duration
+    label: Duration
+    value: 25
+    unit: seconds
+    scales_with: duration
+
 source:
   url: https://wiki.warframe.com/w/Hall_of_Mirrors

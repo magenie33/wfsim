@@ -179,7 +179,7 @@ fn a_damage_buff_infusion_replaces_only_the_listed_ability() {
 fn an_unmodelled_passive_and_an_unnumbered_ability_are_admitted() {
     let r = resolve(&Build { frame: "ash".into(), ..Build::default() }).unwrap();
     let from = |id: &str| r.admissions.iter().any(|a| a.from == id && a.kind == AdmissionKind::Unmodelled);
-    assert!(from("ash") && from("blade_storm"), "{:?}", r.admissions);
+    assert!(from("ash") && from("shuriken"), "{:?}", r.admissions);
     // Rage is run, so Valkyr admits no passive.
     let r = resolve(&build(&[])).unwrap();
     assert!(!r.admissions.iter().any(|a| a.from == "valkyr"), "{:?}", r.admissions);
@@ -443,4 +443,76 @@ fn molt_augmented_opens_with_the_stacks_the_build_states() {
     assert!(close(at(None), 1.0));
     assert!(close(at(Some(100)), 1.24));
     assert!(close(at(Some(999)), 1.6), "capped at 250 stacks");
+}
+
+#[test]
+fn native_slots_bind_cast_resources_and_preserve_undeclared_controls() {
+    for f in warframes().iter().filter(|f| f.id != PROTOTYPE) {
+        let r = resolve(&Build { frame: f.id.clone(), ..Build::default() }).unwrap();
+        for a in r.abilities {
+            assert!(a.cast_declaration.is_some(), "{} slot {}", f.id, a.slot);
+        }
+    }
+    let mut b = Build { frame: "excalibur_umbra".into(), ..Build::default() };
+    let r = resolve(&b).unwrap();
+    let blade = &r.abilities[3];
+    assert!(blade.resource.unwrap().ends_with("/UmbraSwordOfDoomAbility"));
+    assert_eq!(blade.cast_declaration.unwrap().allow_toggle, Some(true));
+    assert_eq!(blade.drain_per_second, Some(2.5));
+    let dash = r.abilities[0].cast_declaration.unwrap();
+    assert_eq!(dash.allow_toggle, None);
+    assert!(dash.inputs.iter().any(|i| i.input == "melee" && i.edge == InputEdge::Press));
+    b.helminth = Some(HelminthPick { slot: 1, ability: "vial_rush".into() });
+    let r = resolve(&b).unwrap();
+    assert_eq!(r.abilities[0].resource, ability("vial_rush").unwrap().internal_name.as_deref());
+    assert_eq!(r.abilities[0].cooldown_seconds, Some(5.0));
+    assert_eq!(r.abilities[0].energy_cost, 0.0);
+}
+
+#[test]
+fn lavos_cooldowns_are_in_seconds_at_modded_efficiency() {
+    let mut b = build(&["streamline"]);
+    b.frame = "lavos_prime".into();
+    let r = resolve(&b).unwrap();
+    for (a, cooldown) in r.abilities.iter().zip([8.0, 5.0, 10.0, 30.0]) {
+        assert_eq!(a.energy_cost, 0.0);
+        assert_eq!(a.cooldown_seconds, Some(cooldown));
+    }
+    b.helminth = Some(HelminthPick { slot: 1, ability: "roar".into() });
+    let r = resolve(&b).unwrap();
+    assert_eq!(r.abilities[0].cooldown_seconds, Some(10.0));
+    assert_eq!(r.abilities[0].energy_cost, 0.0);
+}
+
+#[test]
+fn smoke_screen_separates_duration_from_modded_radius() {
+    let mut b = build(&["stretch"]);
+    b.frame = "ash".into();
+    let r = resolve(&b).unwrap();
+    let lines = &r.abilities[1].lines;
+    let value = |id: &str| lines.iter().find(|l| l.stat.id == id).unwrap().value;
+    assert!(close(value("radius"), 14.5));
+    assert!(close(value("duration"), 12.0));
+}
+
+#[test]
+fn navigator_channel_growth_and_cap_scale_with_the_initial_rate() {
+    let mut b = build(&["streamline"]);
+    b.frame = "ivara".into();
+    let r = resolve(&b).unwrap();
+    let nav = &r.abilities[1];
+    assert!(close(nav.drain_per_second.unwrap(), 2.1));
+    let value = |id: &str| nav.lines.iter().find(|l| l.stat.id == id).unwrap().value;
+    assert!(close(value("energy_drain_growth"), 1.4));
+    assert!(close(value("maximum_energy_drain"), 35.0));
+}
+
+#[test]
+fn replacing_sol_gates_channel_removes_both_drain_rates() {
+    let mut b = build(&["cataclysmic_gate"]);
+    b.frame = "wisp".into();
+    let r = resolve(&b).unwrap();
+    assert!(r.refused.is_empty());
+    assert_eq!(r.abilities[3].drain_per_second, None);
+    assert!(r.abilities[3].lines.iter().all(|l| l.stat.scales_with != Scaling::ChannelDrain));
 }
