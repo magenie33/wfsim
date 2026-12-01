@@ -63,6 +63,25 @@ fn direct(rec: &Record) -> Vec<(u16, bool)> {
 }
 
 #[test]
+fn missing_scene_uses_the_standard_fight_geometry() {
+    let with = json!({"weapon":"phantasma_prime","mode":"alternate","duration":4,
+        "scene_3d":{"preset":"source_standard"},"clip_hold_seconds":0.13,"run":[0,42]});
+    let expected = crate::log::log_json(&with);
+    assert_eq!(expected["ok"],true,"{expected}");
+    let mut without = with.clone();
+    without.as_object_mut().unwrap().remove("scene_3d");
+    let got = crate::log::log_json(&without);
+    assert_eq!(got["scene_3d"], expected["scene_3d"]);
+    assert_eq!(got["events"], expected["events"]);
+    assert!(got["scene_3d"]["flights"].as_array().unwrap().iter()
+        .any(|f| f["flight"]["entity"] == "cluster_child"));
+    without["scene_3d"] = Value::Null;
+    assert_eq!(crate::log::log_json(&without)["events"], expected["events"]);
+    without["scene_3d"] = json!({"preset":"planar"});
+    assert_eq!(crate::log::log_json(&without)["ok"], false);
+}
+
+#[test]
 fn head_intent_does_not_override_homing_contact_or_gauge() {
     let mut p = params(&request("akarius_prime", 1, true));
     p.spread = None;
@@ -109,34 +128,29 @@ fn a_delayed_incarnon_hit_cannot_charge_the_next_cycle() {
     base.spread = None;
     base.multishot = 6.;
 
-    for spatial in [true, false] {
-        if !spatial {
-            p.scene_3d = None;
-        }
-        let rec = fight::record(&p, 7, 0., 18., 20000, 0);
-        let events = rec.events();
-        let origin = |cause| {
-            events.iter().find(|e| Some(e.id) == cause && matches!(e.kind, Kind::Strike { .. }))
-        };
-        let return_start = events.iter().find(|e| {
-            matches!(e.kind, Kind::TransformStart { into_transmuted: false, .. })
-        }).expect("the first magazine runs out");
-        let return_end = events.iter().find(|e| {
-            matches!(e.kind, Kind::TransformEnd { transmuted: false })
-        }).expect("the first return completes");
-        assert!(events.iter().any(|e| {
-            return_start.t < e.t && e.t < return_end.t
-                && matches!(&e.kind, Kind::Damage(d) if d.head && !d.radial)
-                && origin(e.cause).is_some_and(|shot| shot.weapon.transmuted)
-        }), "an in-flight Incarnon round still hits during the return, spatial={spatial}");
-        let next_entry = events.iter().find(|e| {
-            e.t > return_start.t
-                && matches!(e.kind, Kind::TransformStart { into_transmuted: true, .. })
-        }).expect("the base shots fill the next gauge");
-        let shot = origin(next_entry.cause).expect("the hit that fills the next gauge");
-        assert!(!shot.weapon.transmuted && shot.t >= return_end.t,
-            "only a base shot after the return can fill the gauge, spatial={spatial}");
-    }
+    let rec = fight::record(&p, 7, 0., 18., 20000, 0);
+    let events = rec.events();
+    let origin = |cause| {
+        events.iter().find(|e| Some(e.id) == cause && matches!(e.kind, Kind::Strike { .. }))
+    };
+    let return_start = events.iter().find(|e| {
+        matches!(e.kind, Kind::TransformStart { into_transmuted: false, .. })
+    }).expect("the first magazine runs out");
+    let return_end = events.iter().find(|e| {
+        matches!(e.kind, Kind::TransformEnd { transmuted: false })
+    }).expect("the first return completes");
+    assert!(events.iter().any(|e| {
+        return_start.t < e.t && e.t < return_end.t
+            && matches!(&e.kind, Kind::Damage(d) if d.head && !d.radial)
+            && origin(e.cause).is_some_and(|shot| shot.weapon.transmuted)
+    }), "an in-flight Incarnon round still hits during the return");
+    let next_entry = events.iter().find(|e| {
+        e.t > return_start.t
+            && matches!(e.kind, Kind::TransformStart { into_transmuted: true, .. })
+    }).expect("the base shots fill the next gauge");
+    let shot = origin(next_entry.cause).expect("the hit that fills the next gauge");
+    assert!(!shot.weapon.transmuted && shot.t >= return_end.t,
+        "only a base shot after the return can fill the gauge");
 }
 
 #[test]

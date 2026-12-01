@@ -720,6 +720,7 @@ fn metered() -> FightParams {
 
 fn frail_target(mode: TargetMode, armor: f64, overguard: f64) -> Foe {
     Foe {
+        spec_id: "test_target".into(),
         proc_handlers: None,
         valid_double_procs: crate::model::ProcCounters::ORDINARY_MASK,
         magnetic_break_proxy: None,

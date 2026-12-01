@@ -29,8 +29,7 @@ const adoptBodyRadius = (m) => {
 // ZERO while the panel is on another tab — so the geometry came out NaN and a
 // drag wrote `[null, null]` into the fight. A viewBox has no such moment.
 function arenaControllerRadius(s, enemy) {
-  const scene = s.scene_3d;
-  if (!scene) return BODY_R_M;
+  const scene = s.scene_3d || { preset: "source_standard" };
   const profiles = META?.scene_3d_source_default;
   if (enemy === undefined) {
     const model = scene.carrier?.player || scene.player;
@@ -44,12 +43,13 @@ function arenaControllerRadius(s, enemy) {
 }
 
 function arenaDisplayPlacement(s) {
-  const placement = s.scene_3d?.placement;
+  const scene = s.scene_3d || { preset: "source_standard" };
+  const placement = scene.placement;
   const span = arenaSpan(s);
-  if (!s.scene_3d || !span || s.scene_3d.carrier || s.scene_3d.player) return s;
+  if (!span || scene.carrier || scene.player) return s;
   const contact = Math.fround(Math.fround(arenaControllerRadius(s)
     + arenaControllerRadius(s, 0)) + (META?.scene_3d_source_default?.player_controller_skin_m || 0));
-  const defaultDist = s.scene_3d.preset === "source_standard"
+  const defaultDist = scene.preset === "source_standard"
     && typeof weaponInfo === "function" && typeof presetWeapon === "function"
     && weaponInfo(presetWeapon())?.weapon_type !== "melee" ? 5 : contact;
   const distance = !placement ? defaultDist
@@ -113,7 +113,7 @@ function setArenaDistance(s, want) {
   if (d < 1e-9) { dx = 0; dy = 1; }
   const u = d < 1e-9 ? 1 : d;
   const contact = arenaContactDistance(s);
-  const m = Math.max(contact, s.scene_3d ? want : want + contact);
+  const m = Math.max(contact, want);
   const nx = ax + (dx / u) * m, ny = ay + (dy / u) * m;
   const sx = nx - ox, sy = ny - oy;
   s.target_at = [nx, ny];
@@ -136,10 +136,8 @@ const arenaSpan = (s) =>
   Math.hypot(s.target_at[0] - s.player_at[0], s.target_at[1] - s.player_at[1]);
 
 /// The agent gap is surface to surface. 3D floor controls use centre distance.
-const arenaContactDistance = (s) => s.scene_3d
-  ? arenaControllerRadius(s) + arenaControllerRadius(s, 0)
-    + (META?.scene_3d_source_default?.player_controller_skin_m || 0)
-  : CONTACT_M;
+const arenaContactDistance = (s) => arenaControllerRadius(s) + arenaControllerRadius(s, 0)
+    + (META?.scene_3d_source_default?.player_controller_skin_m || 0);
 const arenaDistance = (s) => Math.max(0, arenaSpan(s) - arenaContactDistance(s));
 
 /// EVERY BODY ON THE FLOOR, aimed one first — the order the api and the engine
@@ -190,26 +188,15 @@ const arenaAim = (s) => s.aim_at || s.target_at;
 // meta that failed to load, where nothing else works either.
 const ARENA_MAX_BODIES = () => (META && META.max_bodies) || 50;
 
-/// WHICH BODY A SHOT CROSSES FIRST — `engine::rules::space::first_hit`, drawn rather
-/// than computed for damage. The page needs it for ONE reason: to show which
-/// body the beam is on, because aiming is a direction and the answer is not
-/// always the nearest thing to the cursor.
-function arenaFirstHit(s) {
-  const bodies = arenaBodies(s);
+/// The controller under the floor reticle. Contacts come from the combat record.
+function arenaAimedBody(s) {
   const aim = arenaAim(s);
-  const [px, py] = s.player_at;
-  const span = Math.hypot(aim[0] - px, aim[1] - py) || 1;
-  const [ux, uy] = [(aim[0] - px) / span, (aim[1] - py) / span];
-  const [mx, my] = s.scene_3d ? [px, py] : [px + ux * BODY_R_M, py + uy * BODY_R_M];
-  let best = null;
-  bodies.forEach((b, i) => {
-    const [dx, dy] = [b[0] - mx, b[1] - my];
-    const along = dx * ux + dy * uy;
-    if (along < 0) return;
-    if (Math.abs(dx * uy - dy * ux) > arenaControllerRadius(s, i)) return;
-    if (!best || along < best[1]) best = [i, along];
+  let nearest = -1, distance = Infinity;
+  arenaBodies(s).forEach((at, i) => {
+    const gap = Math.hypot(at[0] - aim[0], at[1] - aim[1]);
+    if (gap < distance) { nearest = i; distance = gap; }
   });
-  return best ? best[0] : -1;
+  return nearest >= 0 && distance <= arenaControllerRadius(s, nearest) ? nearest : -1;
 }
 
 /// THE SCENE. `heat` shades each body by what it TOOK and `sel` marks the one
@@ -242,40 +229,18 @@ function arenaSvg(s, en, heat, sel) {
     const yy = g.px([0, y])[1].toFixed(1);
     lines.push(`<line class="ar-grid" x1="0" y1="${yy}" x2="${w}" y2="${yy}"/>`);
   }
-  const d = s.scene_3d ? arenaSpan(s) : arenaDistance(s);
-  // THE MUZZLE — where the shot actually leaves, a point on the player's own
-  // circumference facing the target (`engine::rules::space::muzzle`). Drawn because
-  // it is load-bearing rather than decorative: the cone widens over the flight
-  // from HERE, which is one radius shorter than the line between the two
-  // bodies, and at contact it puts the muzzle on the enemy's surface — which
-  // is why nothing misses there.
-  // …AND IT FACES WHERE THE WEAPON POINTS, which may be a body or bare floor.
+  const d = arenaSpan(s);
+  // Draw the floor-map bearing from the player to the reticle.
   const span = Math.hypot(tx - px, ty - py) || 1;
   const ux = (tx - px) / span, uy = (ty - py) / span;
-  const mx = s.scene_3d ? px : px + ux * r, my = s.scene_3d ? py : py + uy * r;
-  const struck = arenaFirstHit(s);
+  const mx = px, my = py;
+  const aimed = arenaAimedBody(s);
   // In 3D the floor line indicates aim. The collision is resolved in the engine.
-  // In a legacy planar scene the line indicates the first projected body. Solid from the muzzle
-  // to the body it actually reaches; DASHED on from there to wherever you are
-  // pointing. Aiming past a body is legal and common — you point at the one
-  // behind — and without this the scene showed a line running through a body it
-  // cannot pass. No punch-through is modelled, so the first
-  // body on the line is where it ends.
-  const hitPx = struck >= 0 ? g.px(bodies[struck]) : null;
-  const stop = !s.scene_3d && hitPx
-    ? [hitPx[0] - ux * r, hitPx[1] - uy * r]
-    : [tx, ty];
   const sight = `<line class="ar-link" x1="${mx.toFixed(1)}" y1="${my.toFixed(1)}" `
-    + `x2="${stop[0].toFixed(1)}" y2="${stop[1].toFixed(1)}"/>`
-    + (hitPx && (Math.abs(stop[0] - tx) > 1 || Math.abs(stop[1] - ty) > 1)
-      ? `<line class="ar-past" x1="${stop[0].toFixed(1)}" y1="${stop[1].toFixed(1)}" `
-        + `x2="${tx.toFixed(1)}" y2="${ty.toFixed(1)}"/>`
-      : "");
+    + `x2="${tx.toFixed(1)}" y2="${ty.toFixed(1)}"/>`;
   const foes = bodies.map((b, i) => {
     const [bx, by] = g.px(b);
-    // THE ONE THE BEAM IS ON is marked, because aiming at a place means the
-    // answer is not always what the cursor is nearest to.
-    const cls = (i === struck ? " ar-struck" : "")
+    const cls = (i === aimed ? " ar-aimed" : "")
       + (heat ? " ar-heat" : "")
       + (sel === i ? " ar-sel" : "");
     // HOW MUCH IT TOOK, as a share of the worst-hit body. A body that took
@@ -300,7 +265,7 @@ function arenaSvg(s, en, heat, sel) {
     <circle class="ar-body ar-you" data-drag="player_at" cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${r.toFixed(1)}"/>
     ${nose}
     <text class="ar-tag ar-tag-you" x="${px.toFixed(1)}" y="${(py + r + 13).toFixed(1)}">${escHtml(tr("You"))}</text>
-    <text class="ar-tag ar-tag-foe" x="${g.px(bodies[Math.max(struck, 0)])[0].toFixed(1)}" y="${(g.px(bodies[Math.max(struck, 0)])[1] - r - 6).toFixed(1)}">${escHtml((en && en.name) || tr("Enemy"))}</text>
+    <text class="ar-tag ar-tag-foe" x="${g.px(bodies[Math.max(aimed, 0)])[0].toFixed(1)}" y="${(g.px(bodies[Math.max(aimed, 0)])[1] - r - 6).toFixed(1)}">${escHtml((en && en.name) || tr("Enemy"))}</text>
     <text class="ar-dist" x="${((px + tx) / 2).toFixed(1)}" y="${((py + ty) / 2 - 8).toFixed(1)}">${d.toFixed(2)} m</text>
     <text class="ar-scale" x="6" y="${h - 6}">${step} m ${escHtml(tr("grid"))}</text>
   </svg>`;

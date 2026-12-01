@@ -116,7 +116,7 @@ fn main() {
             others: Vec::new(),
             // …and the weapon points AT it.
             aim_at: None,
-        },
+        }.with_standard_scene("dual_toxocyst"),
         policy: wfsim_engine::model::StackPolicy::Emergent,
     };
     println!(

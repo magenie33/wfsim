@@ -2095,6 +2095,7 @@ pub fn resolve_for(
             } else { selected }
     };
     ResolvedPanel {
+        weapon_group: base.group_id,
         additional_projectile,
         heavy_damage_mods_apply: base.heavy_damage_mods_apply,
         combo_damage_applies: base.combo_damage_applies,

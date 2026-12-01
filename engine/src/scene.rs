@@ -5,6 +5,7 @@ use crate::rules::geometry::{eye::{EyeAim, eye_aim}, glaive, guided::Guided, rot
 
 mod attachment;
 mod projectiles;
+pub mod profiles;
 mod cluster;
 pub(crate) use cluster::ChildLaunch;
 mod radial_bounds;

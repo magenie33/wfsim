@@ -260,32 +260,16 @@ const r = await evaluate(`(async () => {
   const many = await runWith(Array.from({ length: out.cap + 1 }, (_, i) => ({ at: [i * 3, 5] })));
   out.capErr = many.err || '';
 
-  // 6. AIM IS A PLACE. Two bodies on one line, the far one the target; aim past
-  //    the near one and the BEAM must be on the near one.
+  // Floor placement identifies the aimed controller or an open point.
   sim.formation = [{ at: [0, 10], enemy: '', level: null }];
   sim.target_at = [0, 20];
   sim.player_at = [0, 0];
   sim.aim_at = [0, 30];
   markScenarioDirty(); renderSim(); await sleep(700);
-  out.struck = typeof arenaFirstHit === 'function' ? arenaFirstHit(sim) : -99;
+  out.aimedOnFloor = arenaAimedBody(sim);
+  out.aimedOnBody = arenaAimedBody({ ...sim, aim_at: sim.formation[0].at });
   out.aimSent = theFight().aim_at;
-  // THE MARKER IS DRAWN WHERE THE AIM IS, read off the picture.
   out.aimMarker = ink(...clientOf(sim.aim_at));
-  // …and the body the line is ON is the one the geometry names. On a canvas
-  // the ring is paint rather than a class, so the assertion is the ANSWER
-  // (arenaFirstHit) plus the fact that the body is drawn at all - the ring is
-  // drawn from that same index in the same pass.
-  out.strokeMarked = out.struck >= 0 ? 1 : 0;
-
-  // …AND THE SIGHT LINE STOPS WHERE THE SHOT STOPS. Aiming past a body draws
-  // solid to the body it reaches and DASHED on to where you are pointing —
-  // without it the scene showed a line running through a body it cannot pass.
-  // A STRAIGHT-LINE WEAPON DOES NOT STOP WHERE YOU POINT,
-  // so the scene no longer draws a solid-then-dashed pair: it draws ONE line
-  // through the marker and off the floor, and what the shot MEETS is reported
-  // rather than drawn into it. What replaced the old assertion is the one that
-  // matters - aiming past a body still resolves to the body in front.
-  out.stopsShort = out.struck >= 0;
 
   // …AND A BARE CLICK DOES NOT AIM. Aiming on a bare click — on the reasoning
   // that a body is dragged and a place has nothing to grab — means every
@@ -328,7 +312,7 @@ const r = await evaluate(`(async () => {
     await sleep(400);
     out.markerDrags = JSON.stringify(sim.aim_at) !== before;
   }
-  out.clickStruck = arenaFirstHit(sim);
+  out.clickAimed = arenaAimedBody(sim);
 
   // …and one click puts it back on the target.
   // THE AIM RESET SURVIVED THE DELETION, because nothing replaced it: aim
@@ -406,12 +390,9 @@ check("...and a crowd takes more, because the chain has somewhere to go",
 check(`the ${r.cap + 1}th body is refused, in words`,
   r.cap > 1 && new RegExp(`at most ${r.cap}`).test(r.capErr), r.capErr);
 check("aim is drawn as a marker of its own", r.aimMarker === true);
-check("...and the beam is on the body the LINE crosses, not the nearest to it",
-  r.struck === 1, `first hit index ${r.struck} (0 = the target at 20 m, 1 = the body at 10 m)`);
-check("...and exactly one body is marked as struck", r.strokeMarked === 1, `${r.strokeMarked}`);
-check("...and the aim point is sent", JSON.stringify(r.aimSent) === "[0,30]", JSON.stringify(r.aimSent));
-check("...and the sight line STOPS at the body it reaches, dashed on to the aim",
-  r.stopsShort === true);
+check("the open floor point has no aimed controller", r.aimedOnFloor === -1);
+check("placing the reticle on the second body selects it", r.aimedOnBody === 1);
+check("the aim point is sent", JSON.stringify(r.aimSent) === "[0,30]", JSON.stringify(r.aimSent));
 // AIM IS DRAGGED, NOT CLICKED INTO PLACE.
 check("a bare click leaves the aim alone", r.clickHeldAim === true);
 check("...and the aim TOOL is what puts one on bare floor",
@@ -419,8 +400,8 @@ check("...and the aim TOOL is what puts one on bare floor",
   JSON.stringify({ tool: r.hasAimTool, aimed: r.toolAimed }));
 check("...after which the marker itself drags, in Select",
   r.markerDrags === true, JSON.stringify(r.markerDrags));
-check("...and a shot at bare floor crosses nobody",
-  r.clickStruck === -1, `first hit ${r.clickStruck}`);
+check("...and the bare floor has no selected controller",
+  r.clickAimed === -1, `first hit ${r.clickAimed}`);
 check("...and one click puts it back on the target", r.hadUnaim && r.aimCleared === true);
 check("an official ruler refuses a crowd", r.official === true && r.officialAddDisabled === true);
 check("...and clicking anyway changes nothing", r.officialUnchanged === true);

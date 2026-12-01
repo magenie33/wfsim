@@ -4,7 +4,7 @@ use crate::rules::space::MELEE_ARC_DEG;
 #[wfsim_gas_macro::metered]
 impl FightParams {
     pub fn scene_3d_error(&self) -> Option<&'static str> {
-        let scene = self.scene_3d.as_ref()?;
+        let Some(scene) = &self.scene_3d else { return Some("fight needs a prepared 3D scene") };
         if scene.input().enemies.len() != self.others.len() + 1 {
             return Some("scene_3d needs one model per arena enemy");
         }
@@ -1178,6 +1178,13 @@ impl FightParams {
         arena: &crate::arena::Arena,
         arcane: &ArcaneFx,
     ) -> Self {
+        let prepared;
+        let arena = if arena.scene_3d.is_none() && panel.cluster.is_some_and(|c| c.flight.is_some()) {
+            prepared = arena.clone().with_standard_scene(panel.weapon_group);
+            &prepared
+        } else {
+            arena
+        };
         // PRIMARY COMPRESSION: the panel brings the metres, the arcane brings
         // what a metre is worth. `adds` joins the live base-damage bracket
         // (diluted by Serration, and it reaches status payloads through

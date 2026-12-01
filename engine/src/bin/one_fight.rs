@@ -293,7 +293,7 @@ fn measure(weapon: &str, c: &Cfg) -> Shape {
         }
     }
     let panel = resolve(&base, &refs, StackPolicy::Emergent);
-    let arena = arena_for(c);
+    let arena = arena_for(c).with_standard_scene(base.group_id);
     // THE SAME SEATS `ablate` FILLS. They were `none` here while `ablate` read
     // `arcanes=`, so the two halves of this tool measured different builds and
     // printed them as one — the mistake `arena_for` already carries a paragraph
@@ -370,7 +370,7 @@ fn ablate(weapon: &str, c: &Cfg) {
     // this board's makespan are 361-body ones, and their cost is 141x what the
     // same build pays against one. A profile taken against one body is a
     // profile of the cheap 0.7%.
-    let arena = crowd(Arena::training(c.duration), c.bodies, c.spacing);
+    let arena = crowd(Arena::training(c.duration), c.bodies, c.spacing).with_standard_scene(base.group_id);
     let fx = arcanes_for(weapon, c.arcanes);
     let full = FightParams::from_panel(&panel, &arena, &fx);
 
@@ -417,7 +417,7 @@ fn ablate(weapon: &str, c: &Cfg) {
     // THE CROWD ITSELF, which no other axis touches. The shot count is the
     // weapon's and does not know how many bodies stand there, so this removes
     // work without changing the fight — the two refusals below still check it.
-    let alone = FightParams::from_panel(&panel, &Arena::training(c.duration), &fx);
+    let alone = FightParams::from_panel(&panel, &Arena::training(c.duration).with_standard_scene(base.group_id), &fx);
     // …AND THE ARCANE, when the shape wears one. Debilitate splits a combined
     // element's proc into a component once a target is at ten stacks, so on a
     // crowd it is a multiplier on the proc count rather than a flat cost.

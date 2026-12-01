@@ -79,6 +79,7 @@ fn main() {
             .copied()
             .collect();
         let panel = resolve(&base, &refs, StackPolicy::Emergent);
+        let arena = arena.clone().with_standard_scene(base.group_id);
         let p = FightParams::from_panel(&panel, &arena, &ArcaneFx::none());
         let rep = replay(&p, 0x5eed, 600);
         println!("\n=== {weapon} ({} mods on, missing {:?}) ===", refs.len(), missing);

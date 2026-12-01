@@ -289,32 +289,24 @@ fn phantasma_multishot_uses_its_selected_cluster() {
         scene.enemies.truncate(1);
         scene.enemies[0].world = translated(0.0, 0.0, 3.0);
         let target = std::sync::Arc::new(crate::scene::Scene::new(scene, 1).unwrap());
-        for scene in [None, Some(target)] {
-            p.scene_3d = scene;
-            let rec = crate::fight::record(&p, 0x2301, 0.0, f64::INFINITY, 100_000, 0);
-            let hits: Vec<_> = rec.events().iter().filter_map(|event| match &event.kind {
-                Kind::Damage(row) if row.pellet.is_some() => Some(row.base),
-                _ => None,
-            }).collect();
-            let count = |amount: f64| hits.iter().filter(|v| (**v - amount).abs() < 1e-6).count();
-            let shots = count(803.0) / 2;
-            assert!(shots > 0, "{id}: {hits:?}");
-            if p.scene_3d.is_some() {
-                let children: Vec<_> = rec.spatial_flights().iter()
-                    .filter(|f| f.flight.entity == Some("cluster_child")).collect();
-                let parents = rec.spatial_flights().iter().filter(|f| f.flight.entity.is_none() && !f.flight.detonations.is_empty()).count();
-                assert_eq!(children.len(), 7 * parents / 2, "{id}: 5 ordinary and 2 additional children");
-                for (index, amount) in [(0..5, 3.0), (5..7, 6.0)] {
-                    let expected = children.chunks_exact(7).flat_map(|group| &group[index.clone()])
-                        .filter(|child| child.flight.impacts.first().is_some_and(|h|
-                            child.time + h.seconds < p.duration_seconds)).count();
-                    assert_eq!(count(amount), expected, "{id}: independently arriving contacts");
-                }
-            } else {
-                for (amount, per_shot) in [(3.0, 5), (18.0, 5), (6.0, 2), (36.0, 2)] {
-                    assert_eq!(count(amount), per_shot * shots, "{id}: {hits:?}");
-                }
-            }
+        p.scene_3d = Some(target);
+        let rec = crate::fight::record(&p, 0x2301, 0.0, f64::INFINITY, 100_000, 0);
+        let hits: Vec<_> = rec.events().iter().filter_map(|event| match &event.kind {
+            Kind::Damage(row) if row.pellet.is_some() => Some(row.base),
+            _ => None,
+        }).collect();
+        let count = |amount: f64| hits.iter().filter(|v| (**v - amount).abs() < 1e-6).count();
+        let shots = count(803.0) / 2;
+        assert!(shots > 0, "{id}: {hits:?}");
+        let children: Vec<_> = rec.spatial_flights().iter()
+            .filter(|f| f.flight.entity == Some("cluster_child")).collect();
+        let parents = rec.spatial_flights().iter().filter(|f| f.flight.entity.is_none() && !f.flight.detonations.is_empty()).count();
+        assert_eq!(children.len(), 7 * parents / 2, "{id}: 5 ordinary and 2 additional children");
+        for (index, amount) in [(0..5, 3.0), (5..7, 6.0)] {
+            let expected = children.chunks_exact(7).flat_map(|group| &group[index.clone()])
+                .filter(|child| child.flight.impacts.first().is_some_and(|h|
+                    child.time + h.seconds < p.duration_seconds)).count();
+            assert_eq!(count(amount), expected, "{id}: independently arriving contacts");
         }
     }
 }

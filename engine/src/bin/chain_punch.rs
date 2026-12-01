@@ -79,7 +79,7 @@ fn run(weapon: &str, mods: &[&str], bodies: usize, spacing: f64) -> (f64, f64, u
         }
     }
     let panel = resolve(&base, &refs, StackPolicy::Emergent);
-    let a = arena(bodies, spacing);
+    let a = arena(bodies, spacing).with_standard_scene(base.group_id);
     let p = FightParams::from_panel(&panel, &a, &ArcaneFx::none());
     let punch = p.punch_through_m;
     let s = monte_carlo(&p, RUNS, SEED);

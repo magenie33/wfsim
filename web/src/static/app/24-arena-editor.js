@@ -218,7 +218,7 @@ function mountArenaCanvas(host, s, en, opts) {
     const r = arenaControllerRadius(s) * view.k;
     const bodies = arenaBodies(s);
     const aim = arenaAim(s);
-    const struck = arenaFirstHit(s);
+    const aimed = arenaAimedBody(s);
     const you = px(s.player_at), aimS = px(aim);
 
     // The floor-map aim passes through the reticle. Projectiles use their
@@ -249,14 +249,14 @@ function mountArenaCanvas(host, s, en, opts) {
       const col = unitColor(unitAt(s, i));
       ctx.beginPath(); ctx.arc(x, y, r, 0, 7);
       ctx.fillStyle = col;
-      ctx.globalAlpha = i === struck ? 0.62 : on ? 0.5 : 0.3; ctx.fill();
+      ctx.globalAlpha = i === aimed ? 0.62 : on ? 0.5 : 0.3; ctx.fill();
       ctx.globalAlpha = 1;
-      ctx.lineWidth = on || i === struck ? 2 : 1.25;
+      ctx.lineWidth = on || i === aimed ? 2 : 1.25;
       ctx.strokeStyle = on ? cssv("accent") : col;
       ctx.stroke();
       // THE ONE THE SHOT IS ON, ringed: aiming at a place means the answer is
       // not always the body nearest the cursor.
-      if (i === struck) {
+      if (i === aimed) {
         ctx.beginPath(); ctx.arc(x, y, r + 4, 0, 7);
         ctx.strokeStyle = cssv("accent"); ctx.lineWidth = 1.3;
         ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]);
@@ -300,14 +300,14 @@ function mountArenaCanvas(host, s, en, opts) {
   /// something else would be the fourth spelling of the same body.
   function paintInspector() {
     const bodies = arenaBodies(s);
-    const struck = arenaFirstHit(s);
+    const aimed = arenaAimedBody(s);
     const nameOf = (i) => (i === 0
       ? tr("the aimed target")
       : (s.formation[i - 1] || {}).id || "e" + (i + 1));
     const row = (k, v) => `<div class="ai-row"><span>${escHtml(k)}</span>`
       + `<span class="num">${escHtml(String(v))}</span></div>`;
     const gapTo = (b) => Math.max(0,
-      Math.hypot(b[0] - s.player_at[0], b[1] - s.player_at[1]) - (s.scene_3d ? 0 : CONTACT_M)).toFixed(2) + " m";
+      Math.hypot(b[0] - s.player_at[0], b[1] - s.player_at[1])).toFixed(2) + " m";
 
     // WHO IT IS COMES FIRST. A body's NAME is `e3` — what
     // the roll call, the heat map and the debuff table call it, so the header
@@ -346,7 +346,7 @@ function mountArenaCanvas(host, s, en, opts) {
           + `<span>${escHtml(enemyMeta(en))}</span></div></div>`
           + row(tr("at"), `${b[0].toFixed(1)}, ${b[1].toFixed(1)}`)
           + row(tr("from you"), gapTo(b))
-          + row(tr("on the shot line"), i === struck ? tr("yes") : tr("no"));
+          + row(tr("under the reticle"), i === aimed ? tr("yes") : tr("no"));
         return;
       }
     }
@@ -374,7 +374,7 @@ function mountArenaCanvas(host, s, en, opts) {
       + `<span>${escHtml(tr("Level"))} ${escHtml(String(level))}`
       + `${empowermentLabel(s.steel_path, s.empowered) ? " · " + escHtml(empowermentLabel(s.steel_path, s.empowered)) : ""}</span></div></div>`
       + row(tr("enemy count"), bodies.length)
-      + row(tr("range"), gapTo(bodies[Math.max(struck, 0)] || s.target_at))
+      + row(tr("range"), gapTo(bodies[Math.max(aimed, 0)] || s.target_at))
       + row(tr("aim"), s.aim_at ? tr("a place of its own") : tr("on the target"))
       + `<p class="ai-hint">${escHtml(tr("click a body to inspect it"))}</p>`;
   }
@@ -382,7 +382,7 @@ function mountArenaCanvas(host, s, en, opts) {
   function paintReadout() {
     const n = arenaBodies(s).length;
     readout.textContent =
-      `${n} ${n === 1 ? tr("enemy") : tr("enemies")}  ·  ${(s.scene_3d ? arenaSpan(s) : arenaDistance(s)).toFixed(2)} m` +
+      `${n} ${n === 1 ? tr("enemy") : tr("enemies")}  ·  ${arenaSpan(s).toFixed(2)} m` +
       (sel.size ? `  ·  ${sel.size} ${tr("selected")}` : "");
   }
 
@@ -818,7 +818,7 @@ function mountArena(host, s, en, opts) {
   const chips = () => {
     const n = 1 + (s.formation || []).length;
     const jumps = ARENA_JUMPS.map((m) => {
-      const on = Math.abs((s.scene_3d && m > 0 ? arenaSpan(s) : arenaDistance(s)) - m) < 0.05;
+      const on = Math.abs((m > 0 ? arenaSpan(s) : arenaDistance(s)) - m) < 0.05;
       const label = m === 0 ? tr("contact") : `${m} m`;
       return `<button class="ar-jump${on ? " on" : ""}" data-jump="${m}"${dis}>${escHtml(label)}</button>`;
     }).join("");

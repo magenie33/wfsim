@@ -1668,8 +1668,7 @@ Four rules, and each is a decision a reader can argue with:
    order within 15 m, wrapping the list. Each child flies at 10 m/s for 0.7 s
    with sampled angular noise, then transitions to 6 m/s guided flight over
    0.4 s. Contact and expiry use the child's own time and position. A parent
-   reaching expiry spawns children without a parent blast. The planar fallback
-   and clusters without flight data use the parent epicentre.
+   reaching expiry spawns children without a parent blast. Clusters without a guided flight profile use the parent epicentre.
 2. **A CONTACT HIT IS AN EXPLOSION OF ONE BODY RADIUS.** Both halves resolve
    through the radial machinery so neither re-derives a damage rule, and the
    contact's radius is `space::BODY_RADIUS_M` — the smallest sphere that means
@@ -4333,9 +4332,8 @@ its two grants want the same treatment `OnReloadFireRate` already has — a
 **Status:** known gap, not a wrong number — the Stats panel's reading is right
 for what that panel is.
 
-## Experimental supplied 3D scene
+## Combat geometry
 
-An explicit `scene_3d` request uses the shared collision and flight adapter in
-[GEOMETRY](GEOMETRY.md). In this scene, headshot percentage controls reticle
-intent and recoil compensation; intrinsic spread, player/enemy models and
-homing determine the actual part. The default planar policy remains §11.
+The shared simulator and optimizer use the posed scene in [GEOMETRY](GEOMETRY.md).
+Weak-point aim sets reticle intent. Spread, projectile flight and contact with
+the target's collision shapes determine where the attack lands.

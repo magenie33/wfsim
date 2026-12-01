@@ -136,6 +136,7 @@ fn main() {
             .filter(|(i, _)| *i != f.aimed)
             .map(|(_, x)| x.clone())
             .collect();
+        let arena = arena.with_standard_scene(base.group_id);
         let p = FightParams::from_panel(&panel, &arena, &fx);
 
         let t0 = Instant::now();

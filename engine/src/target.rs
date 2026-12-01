@@ -62,6 +62,7 @@ pub const ANCIENT_PROTECTOR_OVERGUARD: f64 = 8.0;
 /// and the spec brought to a level and ready to be fought.
 #[derive(Debug, Clone)]
 pub struct Foe {
+    pub spec_id: String,
     pub proc_handlers: Option<crate::rules::status::SceneProcHandlers>,
     pub valid_double_procs: u32,
     pub magnetic_break_proxy: Option<crate::rules::status::HitProxy>,
@@ -404,6 +405,7 @@ impl Foe {
         Self {
             valid_double_procs: crate::model::ProcCounters::ORDINARY_MASK,
             proc_handlers: None,
+            spec_id: "training_dummy".into(),
             name: "training dummy".into(),
             magnetic_break_proxy: None,
             // A DUMMY DIES ONCE, like everything but a Thrax.
@@ -740,6 +742,7 @@ impl crate::data::enemies::EnemySpec {
                 }
             },
             magnetic_break_proxy: crate::rules::status::magnetic_break_proxy(&self.hit_proxies),
+            spec_id: self.id.clone(),
             name: self.name.clone(),
             base_level: self.stats.base_level,
             level,

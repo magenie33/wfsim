@@ -17,9 +17,6 @@ grip_type: ""
 # full base; the child bomblets carry their own Multiplying class on `cluster:`.
 co_behavior: additive_with_base_damage
 
-unmodeled:
-- In a planar scenario without collision shapes, children resolve at the parent detonation. The 3D scenario traces individual child contacts and explosions.
-
 attack:
   extra_hit_reads: even   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from

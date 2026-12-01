@@ -414,20 +414,14 @@ pub(crate) fn seats_beside(
 pub(crate) fn seat_from(v: &Value, arena: &wfsim_engine::arena::Arena) -> Result<FightParams, Value> {
     let e = Entrant::new(v, true)?;
     let refs = e.seat(&mod_ids(v))?;
-    if let Some(scene) = arena.scene_3d.as_ref() {
-        let mut arena = arena.clone();
-        if e.fight.info.sentinel {
-            arena.scene_3d = Some(
-                crate::scene_profiles::companion_seat_scene(scene, &e.fight.info.id, arena.player_at)
-                    .map_err(err_json)?,
-            );
-        } else {
-            arena.scene_3d = Some(std::sync::Arc::new(scene.reference_wielder()));
-        }
-        Ok(e.bare(&refs, &arena)?.1)
+    let scene = arena.scene_3d.as_ref().ok_or_else(|| err_json("missing prepared seat geometry"))?;
+    let mut arena = arena.clone();
+    arena.scene_3d = Some(if e.fight.info.sentinel {
+        crate::scene_profiles::companion_seat_scene(scene, &e.fight.info.id, arena.player_at).map_err(err_json)?
     } else {
-        Ok(e.bare(&refs, arena)?.1)
-    }
+        std::sync::Arc::new(scene.reference_wielder())
+    });
+    Ok(e.bare(&refs, &arena)?.1)
 }
 
 /// WHAT THE BUILD COSTS IN CAPACITY AND FORMA — a report about the build, and
@@ -2570,9 +2564,7 @@ mod wide_beam {
         assert_eq!(fight.params.also_acting.len(), 1, "the search fought with nobody else in it: {out}");
     }
 
-    /// THE FURIS INCARNON BEAM IS 2 M WIDE and pierces only on a modded punch
-    /// through: a body a metre off the line, behind the target, is reached with
-    /// Seeker and not without it.
+    /// A glancing beam contact leaves enough of Seeker's budget for the next posed body.
     #[test]
     fn a_wide_beam_reaches_off_the_line_only_through_punch_through() {
         // The bodies a fight reports are the ones it damaged, by position.
@@ -2583,7 +2575,8 @@ mod wide_beam {
                 "mods": mods, "enemy": "corrupted_heavy_gunner", "level": 100,
                 "runs": 2, "seed": 7, "duration": 3,
                 "player_at": [0, 0], "target_at": [0, 5],
-                "formation": [{ "at": [1.0, 7.0] }, { "at": [2.0, 9.0] }],
+                "aim_at": [1.1, 5.0], "weakpoint_aim_pct": 0,
+                "formation": [{ "at": [1.0, 7.0] }, { "at": [4.0, 9.0] }],
             }));
             r["bodies"]
                 .as_array()
@@ -2594,7 +2587,7 @@ mod wide_beam {
                 .collect()
         };
         assert_eq!(hit(json!([])), vec![0.0]);
-        assert_eq!(hit(json!(["seeker"])), vec![0.0, 1.0], "1 m in, 2 m out");
+        assert_eq!(hit(json!(["seeker"])), vec![0.0, 1.0], "Seeker reaches the next body along the sightline");
     }
 }
 

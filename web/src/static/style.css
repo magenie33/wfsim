@@ -263,7 +263,7 @@ body:is(.on-enemies,.on-rivens,.on-ranalyst,.on-build-library,.on-optimizer) :is
    standing on bare floor. */
 .ar-aim{fill:none;stroke:var(--accent);stroke-width:1.6;stroke-dasharray:3 2;cursor:grab}
 /* THE BODY THE BEAM IS ON, which is not always the nearest one to the marker. */
-.ar-body.ar-struck{stroke:var(--accent);stroke-width:2}
+.ar-body.ar-aimed{stroke:var(--accent);stroke-width:2}
 .ar-crowd{margin-top:4px}
 .ar-count{font-size:11px;color:var(--dim);align-self:center;margin-left:2px}
 .ar-jumps{display:flex;gap:4px;padding:5px 6px;border-top:1px solid var(--line);flex-wrap:wrap}
@@ -285,7 +285,6 @@ body:is(.on-enemies,.on-rivens,.on-ranalyst,.on-build-library,.on-optimizer) :is
 /* PAST THE BODY THE SHOT STOPS AT — where you are POINTING, which is not always
    where the round ends. Fainter than the sight line, because it is the half
    nothing travels. */
-.ar-past{stroke:var(--dim);stroke-width:1;stroke-dasharray:2 3;opacity:.5}
 /* THE SCENE IS CLICKABLE FLOOR: pointing somewhere is a click, moving a body is
    a drag. */
 .ar-svg{cursor:crosshair}

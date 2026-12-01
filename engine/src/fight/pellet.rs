@@ -1344,7 +1344,7 @@ pub(super) fn settle_pellet(
     };
     let child_stage = spatial.and_then(|s| s.child);
     let bomblets = match cluster {
-        Some(c) if spatial.is_some() && c.flight.is_some() => usize::from(child_stage.is_some()),
+        Some(c) if c.flight.is_some() => usize::from(child_stage.is_some()),
         Some(c) => c.count.round().clamp(0.0, 20.0) as usize,
         None => 0,
     };

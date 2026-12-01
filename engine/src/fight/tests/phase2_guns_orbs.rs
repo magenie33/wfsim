@@ -198,8 +198,17 @@ fn cluster_bomblet_co_applies_unclamped_fraction_on_contact_only() {
     parent_only.cluster.as_mut().unwrap().contact_co_behavior = None;
     let parent = run_once(&parent_only, &mut Rng::new(7)).effective_damage();
     let all = run_once(&ph1, &mut Rng::new(7)).effective_damage();
-    assert!((all - parent - 30.0).abs() < 1e-6,
-        "five 3-damage contacts across two active types: {parent} -> {all}");
+    let total = |p: &FightParams, origin| {
+        let log = crate::fight::record(p, 7, 0.0, p.duration_seconds, 10000, 0);
+        log.events().iter().filter_map(|e| match &e.kind {
+            crate::record::Kind::Damage(hit) if hit.origin == origin => Some(hit.effective),
+            _ => None,
+        }).sum::<f64>()
+    };
+    let origin = crate::record::Origin::BombletContact;
+    let child_delta = total(&ph1, origin) - total(&parent_only, origin);
+    assert!(child_delta > 0.0 && (all - parent - child_delta).abs() < 1e-5,
+        "only independently landed child contacts gain this term: {parent} -> {all}, contacts {child_delta}");
 }
 
 #[test]

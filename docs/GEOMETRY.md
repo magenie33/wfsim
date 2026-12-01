@@ -1,9 +1,8 @@
 # Explicit 3D combat
 
-An optional `scene_3d` request drives the shared simulator and optimizer with
-supplied player and enemy models. Without it, the planar policy in MECHANICS
-§11 applies. This is an experimental scene adapter, not a calibrated replacement
-for the live game's pose, emission, world-query and explosion providers.
+Simulation, optimization and combat records use posed player, weapon and
+enemy models. The default request uses `source_standard`. A supplied
+`scene_3d` object selects a preset or provides the poses directly.
 
 ## Aim and actors
 
@@ -331,8 +330,7 @@ support. The production and board presets retain their scene.
 The Akarius entries carry homing steering inputs: initial speed 40, maximum
 80, acceleration 40, turn duration 0.08, seek range 30, cone 10 degrees,
 strict flight-distance-greater-than-zero acquisition gate, and blade radius
-0.02. These fields are consumed by the explicit scene. The default planar
-scene retains its declared projectile-flight convention.
+0.02. Guided flight uses the prepared scene.
 
 The numerical step retains the quaternion, three angular velocities and bank
 state. It uses deterministic look-at, Euler/quaternion conversions, angle
@@ -380,7 +378,6 @@ cargo run --release -p wfsim-webapi --example scene_fights -- fights.json
 cargo run --release -p wfsim-webapi --example scene_fights -- equipped-fights.json --equipped
 cargo run --release -p wfsim-webapi --example scene_fights -- standing-head.json --standing-head
 cargo run --release -p wfsim-webapi --example geometry_builds -- calls.json builds.json
-cargo run --release -p wfsim-webapi --example scene_controls -- calls.json controls.json
 ```
 
 `scene_fights` runs 5x5 supplied models at 3-unit spacing for both enemy
@@ -416,8 +413,3 @@ sensitivity experiment; it does not measure geometric headshot probability.
 Full gameplay calibration still needs live equipped poses/origins, world-query
 bindings and independent in-game measurements. No golden value is changed by
 these supplied-state experiments.
-
-`scene_controls` projects every actor root from the prepared engine scene into
-a planar control request. It preserves the complete formation, including bodies
-that took zero damage. A simulation report lists damaged bodies and cannot
-serve as the formation source. The explicit scene remains the authority.

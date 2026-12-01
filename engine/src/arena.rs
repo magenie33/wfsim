@@ -35,8 +35,7 @@ pub struct Arena {
     /// that scale off armor or energy) and what they are DOING (the state every
     /// `condition:` on a mod card asks about).
     pub tenno: Tenno,
-    /// Where the player stands, and where the target stands — the fight's 2D
-    /// layer (`crate::rules::space`).
+    /// Player and target placement on the floor map, in metres.
     ///
     /// Two POINTS rather than one distance, because the distance is what a
     /// second body cannot be described by. They belong to the arena rather than
@@ -142,6 +141,19 @@ pub struct OwnedAbilityPick {
 }
 
 impl Arena {
+    /// Prepare the same posed scene used by the service for a native caller.
+    pub fn with_standard_scene(mut self, weapon_group: &str) -> Self {
+        if self.scene_3d.is_some() { return self; }
+        let scene = crate::scene::profiles::source_default(
+            &serde_json::json!({"preset":"source_standard","placement":{"kind":"supplied"}}),
+            weapon_group, &self.tenno.id, self.player_at, (self.target.spec_id.as_str(), self.target_at),
+            self.others.iter().map(|f| (f.params.spec_id.as_str(),f.at)), self.aim_at,
+            self.tenno.state.aiming,self.tenno.state.sliding,
+        ).expect("valid native arena geometry");
+        self.scene_3d = Some(scene);
+        self
+    }
+
     /// Metres between the two of them, CENTRE TO CENTRE. The model's own
     /// distance: it never goes below `rules::space::CONTACT_RANGE_M`, because circles
     /// do not overlap.

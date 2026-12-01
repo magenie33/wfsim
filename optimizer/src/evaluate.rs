@@ -56,7 +56,12 @@ impl Scenario {
     pub fn from_panels(arena: Arena, policy: StackPolicy, arcanes: Vec<wfsim_engine::data::arcanes::ArcaneFx>) -> Self {
         let fight = arena.clone();
         let params = move |c: &Candidate, ai: usize| -> Option<FightParams> {
-            let mut p = FightParams::from_panel(&c.panel, &fight, arcanes.get(ai)?);
+            let prepared;
+            let arena = if fight.scene_3d.is_some() { &fight } else {
+                prepared = fight.clone().with_standard_scene(c.panel.weapon_group);
+                &prepared
+            };
+            let mut p = FightParams::from_panel(&c.panel, arena, arcanes.get(ai)?);
             p.infinite_reserve = c.panel.reserve_is_infinite(true);
             Some(p)
         };

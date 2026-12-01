@@ -739,10 +739,15 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
                 a[1].as_f64().unwrap_or(0.0),
             )
         });
-    let (target, body_parts, mut target_at, mut others, aimed_id) =
-        aimed_body(v, if v.get("scene_3d").is_some() { None } else { aim_at },
-            player_at, target, body_parts, target_at, formation);
-    let scene_3d = v.get("scene_3d").map(|raw| {
+    let aimed_id = v.get("target_id").and_then(Value::as_str).filter(|id| !id.is_empty()).unwrap_or("e1").to_owned();
+    let mut others = formation;
+    let standard = if ["target_at", "player_at", "aim_at", "distance"].iter().any(|k| v.get(*k).is_some()) {
+        json!({"preset":"source_standard", "placement":{"kind":"supplied"}})
+    } else {
+        json!({"preset":"source_standard"})
+    };
+    let raw = v.get("scene_3d").filter(|scene| !scene.is_null()).unwrap_or(&standard);
+    let scene = (|| {
         if raw.get("preset").is_none() {
             if aim_at.is_some() { return Err("explicit scene_3d requires its supplied reticle anchor".to_string()); }
             if info.sentinel && raw.get("player").and_then(|p| p.get("world")).is_none() {
@@ -758,12 +763,13 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
         let models = roster.zip(&others).map(|(entry, body)| (formation_enemy(entry, enemy_id), body.at));
         let ads = get_bool(v, "aiming", true);
         let crouched = get_bool(v, "sliding", false);
-        crate::scene_profiles::source_default(raw, info, &tenno.id, player_at, (enemy_id, target_at), models, aim_at, ads, crouched)
-    }).transpose().map_err(err_json)?;
-    let scene_3d = scene_3d.map(|mut scene| {
-        let weakpoint_aim = v.get("weakpoint_aim_pct").map(|_| {
+        crate::scene_profiles::source_default(raw, &info.id, &tenno.id, player_at, (enemy_id, target_at), models, aim_at, ads, crouched)
+    })().map_err(err_json)?;
+    let scene = {
+        let mut scene = scene;
+        let weakpoint_aim = v.get("weakpoint_aim_pct").or_else(||v.get("headshot_pct")).map(|_| {
             resolved_number("weakpoint_aim_pct", &info.id, rule("weakpoint_aim_pct"),
-                get_f64(v, "weakpoint_aim_pct", 100.)).clamp(0., 100.) / 100.
+                get_f64(v, "weakpoint_aim_pct", headshot_pct)).clamp(0., 100.) / 100.
         });
         let miss_chance = resolved_number("miss_pct", &info.id, rule("miss_pct"),
             get_f64(v, "miss_pct", 0.)).clamp(0., 100.) / 100.;
@@ -772,19 +778,16 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
             scene = std::sync::Arc::new(policy);
         }
         scene
-    });
-    let mut player_at = player_at;
-    if let Some(scene) = &scene_3d {
-        let planar = |p: wfsim_engine::rules::geometry::Vec3| wfsim_engine::rules::space::Vec2::new(p.0[0], p.0[2]);
-        player_at = planar(scene.input().player.world.point(wfsim_engine::rules::geometry::Vec3([0.; 3])));
-        target_at = planar(scene.root(0));
-        for (i, other) in others.iter_mut().enumerate() { other.at = planar(scene.root(i + 1)); }
-    }
+    };
+    let floor_point = |p: wfsim_engine::rules::geometry::Vec3| wfsim_engine::rules::space::Vec2::new(p.0[0], p.0[2]);
+    let player_at = floor_point(scene.input().player.world.point(wfsim_engine::rules::geometry::Vec3([0.; 3])));
+    let target_at = floor_point(scene.root(0));
+    for (i, other) in others.iter_mut().enumerate() { other.at = floor_point(scene.root(i + 1)); }
     // ---- the ARENA: both actors, and how long they are at it. Assembled
     // once and handed whole to whichever constructor runs, so the two forms
     // of a cycle cannot end up fighting two different fights.
     let arena = wfsim_engine::arena::Arena {
-        scene_3d,
+        scene_3d: Some(scene),
         apl,
         // THE SQUAD THE SCENARIO NAMED. It rides on the arena so the optimizer
         // inherits it from the same constructor rather than re-deriving it.
@@ -992,7 +995,7 @@ pub(crate) fn played_mode(v: &Value, info: &'static WeaponInfo) -> Result<Played
     Ok(PlayedMode { mode_id, evos, cycle_from, single_form, mode_rules })
 }
 
-/// WHERE THE TWO OF THEM STAND, in metres — the fight's 2D layer. Two
+/// Floor placement in metres. Two
 /// POINTS, which is what the engine takes and what a dragged scene produces;
 /// `distance` is still accepted and read as "the target, that far up the y
 /// axis", so a scenario or a link written before the scene existed opens as
@@ -1211,95 +1214,6 @@ fn formation_from(
         }
     }
     Ok(formation)
-}
-
-/// WHICH BODY THE BEAM IS ON.
-///
-/// AIM IS A DIRECTION: the request names a PLACE, and
-/// whatever the line from the muzzle runs through is what gets hit —
-/// `space::first_hit`. Aiming at the floor two metres short of a body still
-/// hits it, because the body's circle is still on the line.
-///
-/// RESOLVED HERE, ONCE, and that is exact rather than a shortcut: bodies do
-/// not move, so the first one on the line is the first one on the line for
-/// the whole engagement. The sim keeps its aimed body as a distinguished
-/// one and never has to re-decide.
-fn aimed_body(
-    v: &Value,
-    aim_at: Option<wfsim_engine::rules::space::Vec2>,
-    player_at: wfsim_engine::rules::space::Vec2,
-    target: wfsim_engine::target::Foe,
-    body_parts: Vec<BodyPart>,
-    target_at: wfsim_engine::rules::space::Vec2,
-    formation: Vec<wfsim_engine::formation::FoeSpec>,
-) -> (
-    wfsim_engine::target::Foe,
-    Vec<BodyPart>,
-    wfsim_engine::rules::space::Vec2,
-    Vec<wfsim_engine::formation::FoeSpec>,
-    String,
-) {
-    if let Some(aim) = aim_at {
-        // WHICHEVER BODY THE LINE CROSSES FIRST — and a shot that crosses
-        // NOBODY is a legal shot: *"the engine mechanically
-        // fires toward the aim point; if it hits, it hits, and if it does not,
-        // it is zero"*. Refusing it was wrong twice over — a miss is an answer,
-        // and aiming BESIDE a crowd so the splash catches more of it is a real
-        // tactic rather than a mistake.
-        //
-        // The arena still names a target, because a fight has one and every
-        // report reads its pools; what changes is that the weapon is not
-        // pointed at it. `FightParams::off_axis_deg` is how far off the line it
-        // sits, the spread cone is measured from the LINE, and a body far
-        // enough off it is simply never hit.
-        let mut all: Vec<wfsim_engine::formation::FoeSpec> =
-            vec![wfsim_engine::formation::FoeSpec {
-                // THE AIMED BODY IS `e1`, always. It is not in the `formation`
-                // list — it is the fight's own target — so it takes the first
-                // name rather than one out of that list's numbering.
-                id: v
-                    .get("target_id")
-                    .and_then(Value::as_str)
-                    .filter(|s| !s.is_empty())
-                    .map_or_else(|| "e1".to_string(), str::to_string),
-                params: target,
-                body_parts,
-                at: target_at,
-            }];
-        all.extend(formation);
-        let muzzle = wfsim_engine::rules::space::muzzle(player_at, aim);
-        let dir = wfsim_engine::rules::space::Vec2::new(aim.x - muzzle.x, aim.y - muzzle.y);
-        let bodies: Vec<_> = all.iter().map(|f| f.at).collect();
-        // NOBODY ON THE LINE keeps the NEAREST body as the arena's target. It
-        // is not being shot at — the geometry says so and the numbers follow —
-        // but it is the body whose pools the run reports, and the one a chain
-        // or a splash is most likely to reach.
-        let aimed = wfsim_engine::rules::space::first_hit(muzzle, dir, &bodies)
-            .map(|(i, _)| i)
-            .or_else(|| {
-                (0..bodies.len()).min_by(|&a, &b| {
-                    bodies[a]
-                        .distance(aim)
-                        .partial_cmp(&bodies[b].distance(aim))
-                        .unwrap_or(std::cmp::Ordering::Equal)
-                        .then(a.cmp(&b))
-                })
-            })
-            .unwrap_or(0);
-        let aimed = all.remove(aimed);
-        (aimed.params, aimed.body_parts, aimed.at, all, aimed.id)
-    } else {
-        // NO AIM POINT is the fight this engine has always run: the beam is on
-        // the target, wherever it stands.
-        // NO AIM POINT, so the aimed body is the fight's own target and it keeps
-        // the first name — the formation is numbered from `e2`.
-        let id = v
-            .get("target_id")
-            .and_then(Value::as_str)
-            .filter(|s| !s.is_empty())
-            .map_or_else(|| "e1".to_string(), str::to_string);
-        (target, body_parts, target_at, formation, id)
-    }
 }
 
 /// **A GUARANTEED STATUS IS WHAT OVERWHELMING ATTRITION ASKS NOT TO HAPPEN.**

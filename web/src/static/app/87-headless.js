@@ -646,7 +646,7 @@ function headlessScenarioOnto(meta, st, contact, metric) {
   const sim = { ...headlessDefaultScenario(meta, contact, metric), ...st, buffs: JSON.parse(JSON.stringify(st.buffs || {})),
     abilities: JSON.parse(JSON.stringify(Array.isArray(st.abilities) ? st.abilities : [])),
     apl: JSON.parse(JSON.stringify(Array.isArray(st.apl) ? st.apl : [])) };
-  if (!sim.scene_3d) {
+  if (!st.scene_3d) {
     const p = sim.player_at || [0, 0], t = sim.target_at || [0, contact];
     const moved = Array.isArray(st.target_at) && Math.hypot(t[0] - p[0], t[1] - p[1]) > contact + 1e-6;
     sim.scene_3d = moved ? { preset: "source_standard", placement: { kind: "supplied" } }

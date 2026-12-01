@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! Supplied current models and state for the opt-in 3D fight (docs/GEOMETRY.md).
+//! Supplied current models and state for the combat scene (docs/GEOMETRY.md).
 use std::collections::BTreeMap;
 
 use crate::rules::geometry::{Affine, Proxy, Shape, Vec3};
