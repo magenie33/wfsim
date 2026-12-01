@@ -1002,6 +1002,7 @@ pub(super) struct Swung {
     pub(super) tennokai_kill_mark: u32,
     pub(super) swing_mult: f64,
     pub(super) melee_struck: Vec<usize>,
+    pub(super) live_melee_range: f64,
     pub(super) swing_forced_types: Vec<DamageType>,
     pub(super) swing_forced_independent: Vec<&'static str>,
     pub(super) qvec: DamageVector,
@@ -1020,6 +1021,7 @@ pub(super) struct Swung {
 pub(super) fn swing_this_shot(
     apl: &crate::data::apl::Apl,
     active: &FightParams,
+    input_form: &FightParams,
     t: f64,
     qvec: &DamageVector,
     pre_quantization: &DamageVector,
@@ -1035,7 +1037,7 @@ pub(super) fn swing_this_shot(
     //
     // A gun's script is empty and every line below is a no-op for it: the
     // swing is `None`, the multiplier is 1.0, and the counter never moves.
-    let swing = current_melee_event(active, melee).cloned();
+    let swing = current_melee_event(input_form, melee).cloned();
     // THE COUNTER, BEFORE THIS SWING. A heavy attack reads it and then
     // empties it, so the multiplier it pays is the one that was standing
     // when the trigger went down — the same rule the game states by
@@ -1320,6 +1322,7 @@ pub(super) fn swing_this_shot(
         tennokai_kill_mark,
         swing_mult,
         melee_struck,
+        live_melee_range,
         swing_forced_types,
         swing_forced_independent,
         qvec: *qvec,

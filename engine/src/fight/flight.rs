@@ -52,6 +52,7 @@ pub(super) struct Landing {
     pub(super) detonates: bool,
     pub(super) recalls: bool,
     pub(super) melee_struck: Vec<usize>,
+    pub(super) live_melee_range: f64,
     /// THE PUNCH THROUGH A LIVE GRANT GAVE THE ROUND AS IT LEFT THE MUZZLE
     /// (Ripper Rounds' kill window): a property of the projectile, so a kill
     /// that lands while it flies does not lengthen it.
@@ -406,7 +407,7 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
                 profile,
                 swing.event_timing.and_then(|e| e.sweep_3d),
                 is_projectile,
-                active.range_m,
+                active.range_m + l.live_melee_range,
                 swing.all_around,
                 &eligible,
                 reaction_poses.as_deref(),
@@ -444,7 +445,7 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
                 .locomotion_3d
                 .get_or_insert_with(|| scene.init_melee_locomotion());
             let preferred = l.melee_struck.first().copied();
-            let bonus_r = active.melee_radius.map_or(0.0, |mr| (mr.radius_m - 1.0).max(0.0));
+            let bonus_r = active.melee_radius.map_or(0.0, |mr| mr.radius_m - f64::from(bspec.rad_m)) + l.live_melee_range;
             let max_targets = active.melee_radius.map_or(1, |mr| mr.max_targets);
             let outcome = scene.sweep_beast_melee(
                 bspec,

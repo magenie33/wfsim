@@ -2794,9 +2794,12 @@ pub(super) fn settle_pellet(
                 weakpoint_contact(params, arc, windows, buff_stacks, weakpoint_pile,
                     rec_buff_index, rec, t, d, effective_wp, params.foe.eximus);
             }
-        } else if direct && redirected && part.is_weak_point {
-            weakpoint_contact(params, arc, windows, buff_stacks, weakpoint_pile,
-                rec_buff_index, rec, t, d, true, params.foe.eximus);
+        } else if direct && redirected && !no_headshot_bonus {
+            *any_head |= part.is_head;
+            if part.is_weak_point {
+                weakpoint_contact(params, arc, windows, buff_stacks, weakpoint_pile,
+                    rec_buff_index, rec, t, d, true, params.foe.eximus);
+            }
         }
 
         let break_killed = match broke {

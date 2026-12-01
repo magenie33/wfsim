@@ -894,7 +894,7 @@ impl Scene {
                 continue;
             }
             if let Some((proxy_idx, part, pt, dist)) =
-                evaluate_query_against_proxies(&query, &body.melee_proxies, false)
+                evaluate_query_against_proxies(&query, &body.melee_proxies, true)
             {
                 hits.push(MeleeSweepHit {
                     body: bi,
@@ -907,10 +907,13 @@ impl Scene {
                 });
             }
         }
-        hits.sort_unstable_by(|a, b| a.distance.total_cmp(&b.distance).then(a.body.cmp(&b.body)));
+        let score = |i: usize| companion_avatar_score(self.bodies[i].root.minus(pet_pos), fwd);
+        hits.sort_by(|a, b| score(a.body).total_cmp(&score(b.body)).then(a.body.cmp(&b.body)));
         hits.truncate(max_targets.max(1));
         let mut out = self.fallback_melee_outcome(pet_pos, (fwd.0[0], fwd.0[2]), hits);
         out.flight.entity = Some("beast_melee_3d");
+        out.flight.muzzle = query.start;
+        out.flight.aim_target = query.end;
         out
     }
     /// Where a straight non-homing projectile meets the open-arena floor, if within reach.
@@ -932,11 +935,44 @@ impl Scene {
     }
 }
 
+/// Native recipient score for arena avatars (0x7900d0, DATA_SOURCES.md).
+fn companion_avatar_score(delta: Vec3, forward: Vec3) -> f32 {
+    let [x, y, z] = delta.0.map(|v| v as f32);
+    let distance = (x * x + y * y + z * z).sqrt();
+    if distance == 0.0 {
+        return 0.0;
+    }
+    let [fx, fy, fz] = forward.0.map(|v| v as f32);
+    let cosine = (x * fx + y * fy + z * fz) / distance;
+    distance - (cosine - 1.0)
+}
+
 #[wfsim_gas_macro::metered]
 fn floor_distance(from: Vec3, direction: Vec3, floor: f64) -> f64 {
     if direction.0[1] >= 0. || from.0[1] < floor {
         f64::INFINITY
     } else {
         (floor - from.0[1]) / direction.0[1]
+    }
+}
+
+#[cfg(test)]
+mod companion_tests {
+    use super::*;
+
+    #[test]
+    fn avatar_recipient_scores_match_the_crowded_formation() {
+        let forward = Vec3([0.0, 0.0, 1.0]);
+        for (delta, score) in [
+            ([0.0, 0.0, 2.8], 2.8_f32),
+            ([0.0, 0.0, -1.2], 3.2),
+            ([0.0, 0.0, 1.5], 1.5),
+            ([1.4, 0.0, 0.0], 2.4),
+            ([1.0, 0.0, 1.5], 1.9707253),
+            ([0.0, 0.0, 1.1], 1.1),
+            ([-1.2, 0.0, 1.2], 1.9899495),
+        ] {
+            assert_eq!(companion_avatar_score(Vec3(delta), forward), score);
+        }
     }
 }

@@ -433,6 +433,7 @@ fn thrown_glaive_spends_tennokai_only_on_detonation_and_pauses_window_in_flight(
     let swung = crate::fight::melee::swing_this_shot(
         &apl,
         &no_det,
+        &no_det,
         0.0,
         &qvec,
         &qvec,

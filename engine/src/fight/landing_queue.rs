@@ -118,6 +118,7 @@ pub(in crate::fight) mod tests {
             detonates: false,
             recalls: false,
             melee_struck: Vec::new(),
+            live_melee_range: 0.0,
             pierce_live_m: 0.0,
             effective_cc: 0.0,
             direct_flat_crit: 0.0,

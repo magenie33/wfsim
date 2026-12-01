@@ -758,6 +758,49 @@ pub fn seg_seg_dist_sq(p1: Vec3, q1: Vec3, p2: Vec3, q2: Vec3) -> f64 {
     diff.dot(diff)
 }
 
+/// Squared distance between a linearly swept segment and a target segment.
+/// The swept centreline fills a parallelogram including its four edges.
+fn swept_segment_distance_sq(a: Vec3, b: Vec3, translation: Vec3, p: Vec3, q: Vec3) -> f64 {
+    let end_a = a.along(translation, 1.0);
+    let end_b = b.along(translation, 1.0);
+    let mut distance = seg_seg_dist_sq(a, b, p, q);
+    if translation.dot(translation) == 0.0 {
+        return distance;
+    }
+    for (from, to) in [(end_a, end_b), (a, end_a), (b, end_b)] {
+        distance = distance.min(seg_seg_dist_sq(from, to, p, q));
+    }
+    let ab = b.minus(a);
+    let uu = ab.dot(ab);
+    let vv = translation.dot(translation);
+    let uv = ab.dot(translation);
+    let det = uu * vv - uv * uv;
+    if det <= f64::EPSILON * uu * vv {
+        return distance;
+    }
+    let normal = Vec3([
+        ab.0[1] * translation.0[2] - ab.0[2] * translation.0[1],
+        ab.0[2] * translation.0[0] - ab.0[0] * translation.0[2],
+        ab.0[0] * translation.0[1] - ab.0[1] * translation.0[0],
+    ]);
+    let start = p.minus(a);
+    let end = q.minus(a);
+    let h0 = start.dot(normal);
+    let h1 = end.dot(normal);
+    let t = if h0 == h1 { 0.0 } else { (h0 / (h0 - h1)).clamp(0.0, 1.0) };
+    for point in [start, end, start.along(q.minus(p), t)] {
+        let x = point.dot(ab);
+        let y = point.dot(translation);
+        let u = x * vv - y * uv;
+        let v = y * uu - x * uv;
+        if (0.0..=det).contains(&u) && (0.0..=det).contains(&v) {
+            let height = point.dot(normal);
+            distance = distance.min(height * height / normal.dot(normal));
+        }
+    }
+    distance
+}
+
 #[wfsim_gas_macro::metered]
 pub fn query_aabb(q: &SweepQuery) -> (Vec3, Vec3) {
     let b = if q.shape_kind == 2 { q.start } else { q.end };
@@ -785,39 +828,21 @@ pub fn evaluate_query_against_proxies(
 ) -> Option<(usize, u8, Vec3, f64)> {
     let b_seg = if q.shape_kind == 2 { q.start } else { q.end };
     let d_len = q.translation.length();
-    let steps = (((d_len / 0.05).ceil() as usize) + 1).clamp(2, 16);
     let mut best_direct: Option<(f64, usize, u8, Vec3)> = None;
     let mut any_overlap = false;
 
-    for k in 0..steps {
-        let u = if steps > 1 { k as f64 / (steps - 1) as f64 } else { 0.0 };
-        let pa = q.start.along(q.translation, u);
-        let pb = b_seg.along(q.translation, u);
-        for sh in proxies {
-            let thresh = q.radius + sh.world_radius;
-            let dsq = seg_seg_dist_sq(pa, pb, sh.seg_a, sh.seg_b);
-            if dsq <= thresh * thresh {
-                any_overlap = true;
-                if direct_contact {
-                    let gap = libm::sqrt(dsq) - sh.world_radius;
-                    if best_direct.is_none_or(|b| gap < b.0) {
-                        let pt = Vec3([
-                            0.5 * (sh.seg_a.0[0] + sh.seg_b.0[0]),
-                            0.5 * (sh.seg_a.0[1] + sh.seg_b.0[1]),
-                            0.5 * (sh.seg_a.0[2] + sh.seg_b.0[2]),
-                        ]);
-                        best_direct = Some((gap, sh.cache_index, sh.part, pt));
-                    }
-                } else {
-                    break;
-                }
-            }
-        }
-        if any_overlap && !direct_contact {
-            break;
+    for sh in proxies {
+        let threshold = q.radius + sh.world_radius;
+        let distance_sq = swept_segment_distance_sq(q.start, b_seg, q.translation, sh.seg_a, sh.seg_b);
+        if distance_sq > threshold * threshold { continue; }
+        any_overlap = true;
+        if !direct_contact { break; }
+        let gap = libm::sqrt(distance_sq) - sh.world_radius;
+        if best_direct.is_none_or(|b| gap < b.0) {
+            let point = sh.seg_a.along(sh.seg_b.minus(sh.seg_a), 0.5);
+            best_direct = Some((gap, sh.cache_index, sh.part, point));
         }
     }
-
     if !any_overlap {
         return None;
     }
@@ -869,4 +894,21 @@ pub fn evaluate_query_against_proxies(
         }
     }
     winner
+}
+
+#[cfg(test)]
+mod sweep_distance_tests {
+    use super::*;
+
+    #[test]
+    fn a_fast_sweep_covers_the_space_between_its_endpoints() {
+        let a = Vec3([0.0, -1.0, 0.0]);
+        let b = Vec3([0.0, 1.0, 0.0]);
+        let travel = Vec3([0.0, 0.0, 30.0]);
+        let point = Vec3([0.25, 0.0, 25.0]);
+        assert_eq!(swept_segment_distance_sq(a, b, travel, point, point), 0.0625);
+        assert_eq!(swept_segment_distance_sq(a, b, travel, point, Vec3([-0.25, 0.0, 25.0])), 0.0);
+        let beyond = Vec3([0.0, 0.0, 32.0]);
+        assert_eq!(swept_segment_distance_sq(a, b, travel, beyond, beyond), 4.0);
+    }
 }
