@@ -122,6 +122,13 @@ struct LeadMemo {
 
 type ScopeForms = std::sync::OnceLock<Vec<wfsim_engine::model::WeaponBase>>;
 
+struct OrderInput<'a> {
+    variant: usize,
+    subset: Vec<usize>,
+    cap: u32,
+    exilus: &'a [Option<&'a ModDef>],
+}
+
 impl LeadMemo {
     fn bind(&mut self, scope: &Arc<ScopeForms>, fresh: bool) {
         let scope = Arc::downgrade(scope);
@@ -266,16 +273,18 @@ impl QuickCtx<'_> {
         os
     }
 
-    fn orders_now(&self, b: &QBuild) -> Vec<Candidate> {
-        let Some(vi) = self.variant(b) else { return Vec::new() };
-        let Some(&stance) = self.stances.get(b.stance) else { return Vec::new() };
+    fn order_input(&self, b: &QBuild) -> Option<OrderInput<'_>> {
+        let vi = self.variant(b)?;
+        let &stance = self.stances.get(b.stance)?;
         let base = &self.forms[vi];
-        if !super::stance::supported(self.weapon_id, base.form, stance.map(|i| &self.pool[i])) { return Vec::new(); }
+        if !super::stance::supported(self.weapon_id, base.form, stance.map(|i| &self.pool[i])) {
+            return None;
+        }
         let mut subset: Vec<usize> = b.mods.iter().flatten().copied().collect();
         subset.extend(stance);
         let forbids = &self.variant_forbids[self.variants[vi].1];
         if subset.iter().any(|&i| forbids[i]) {
-            return Vec::new();
+            return None;
         }
         subset.sort_unstable();
         let cap = super::stance::capacity(self.weapon_id, stance.map(|i| &self.pool[i]));
@@ -284,8 +293,16 @@ impl QuickCtx<'_> {
         let exilus = match self.exilus_refs.get(b.exilus) {
             Some(x) => std::slice::from_ref(x),
             None if self.exilus_refs.is_empty() && b.exilus == 0 => &[],
-            None => return Vec::new(),
+            None => return None,
         };
+        Some(OrderInput { variant: vi, subset, cap, exilus })
+    }
+
+    fn orders_now(&self, b: &QBuild) -> Vec<Candidate> {
+        let Some(OrderInput { variant: vi, subset, cap, exilus }) = self.order_input(b) else {
+            return Vec::new();
+        };
+        let base = &self.forms[vi];
         let mut out = Vec::new();
         if b.fixed_slots != 0 {
             let x = exilus.first().copied().flatten();
@@ -1093,7 +1110,23 @@ impl QuickCtx<'_> {
         if b.mods.iter().flatten().count() > self.mod_slots || !self.has_required(b) { return false; }
         let key = self.key(b);
         let held = self.orders_of.lock().ok().and_then(|m| m.legal.get(&key).copied());
-        held.unwrap_or_else(|| !self.orders_by_key(b, &key).is_empty())
+        if let Some(legal) = held {
+            return legal;
+        }
+        if self.lead && b.fixed_slots == 0 && b.mods.iter().any(Option::is_some) {
+            // The scorer builds its own order table. The leader only needs the
+            // Forma verdict here, and materializes orders later for finalists.
+            let legal = self.order_input(b).is_some_and(|input| {
+                Candidate::unpinned_fits(self.pool, &input.subset, input.cap, self.innate,
+                    input.exilus.first().copied().flatten())
+            });
+            if let Ok(mut cache) = self.orders_of.lock() {
+                cache.legal.insert(key, legal);
+            }
+            legal
+        } else {
+            !self.orders_by_key(b, &key).is_empty()
+        }
     }
 
     /// Every build's score at its best element order, and WHICH order that is
@@ -1685,6 +1718,390 @@ pub(super) fn arcane_matches(ids: &[Value], ranks: &[Value], i: usize, option: &
 #[cfg(test)]
 mod tests {
     use super::*;
+    use wfsim_engine::{
+        model::{StackPolicy, WeaponBase},
+        rules::capacity::Polarity,
+    };
+
+    static EMPTY_AXIS: [Vec<String>; 1] = [Vec::new()];
+    static NO_ASSEMBLY: [Value; 1] = [Value::Null];
+    static NO_REQUEST: Value = Value::Null;
+
+    #[allow(clippy::too_many_arguments)]
+    fn legality_ctx<'a>(
+        weapon: &'a str,
+        pool: &'a [ModDef],
+        forms: &'a [WeaponBase],
+        exilus_defs: &'a [Option<ModDef>],
+        exilus_refs: &'a [Option<&'a ModDef>],
+        innate: &'a [Option<Polarity>],
+        variant_forbids: &'a [Vec<bool>],
+        scenario: &'a wfsim_optimizer::Scenario,
+    ) -> QuickCtx<'a> {
+        QuickCtx {
+            weapon_id: weapon,
+            pool,
+            stances: &[None],
+            usable: vec![true; pool.len()],
+            required: vec![],
+            final_required: &[],
+            forms,
+            variants: &[(0, 0, 0, 0)],
+            assemblies: &NO_ASSEMBLY,
+            variant_forbids,
+            evo_sets: &EMPTY_AXIS,
+            mode_ids: vec!["base".into()],
+            valences: &[],
+            valence_bonus: 0.0,
+            arcane_sets: &EMPTY_AXIS,
+            exilus_defs,
+            exilus_refs,
+            innate,
+            scenario,
+            request: &NO_REQUEST,
+            runs: 1,
+            seed: 0xDEAD_BEEF,
+            best: Default::default(),
+            spread: Default::default(),
+            sims: Default::default(),
+            work: Default::default(),
+            progress: None,
+            lead: true,
+            mod_slots: 8,
+            screen_ratio: 0.0,
+            keep_ratio: 1.0,
+            orders_of: Default::default(),
+            screened_runs: Default::default(),
+            best_runs: Default::default(),
+        }
+    }
+
+    fn legality_scenario() -> wfsim_optimizer::Scenario {
+        wfsim_optimizer::Scenario::from_panels(
+            wfsim_engine::arena::Arena::training(1.0),
+            StackPolicy::Emergent,
+            vec![],
+        )
+    }
+
+    fn test_cards(weapon: &str, ids: &[&str]) -> Vec<ModDef> {
+        let pool = wfsim_engine::data::mods::pool_for_weapon(weapon);
+        ids.iter()
+            .map(|id| {
+                pool.iter()
+                    .find(|m| m.id == *id)
+                    .cloned()
+                    .or_else(|| wfsim_engine::data::mods::at_rank(id))
+                    .unwrap_or_else(|| panic!("missing {id}"))
+            })
+            .collect()
+    }
+
+    fn qbuild(cards: &[usize]) -> QBuild {
+        let mut mods = [None; 8];
+        for (slot, &card) in mods.iter_mut().zip(cards) {
+            *slot = Some(card);
+        }
+        QBuild {
+            mods,
+            exilus: 0,
+            stance: 0,
+            arcane: 0,
+            evo: 0,
+            mode: 0,
+            val: 0,
+            assembly: 0,
+            fixed_slots: 0,
+        }
+    }
+
+    fn full_order_legality(ctx: &QuickCtx<'_>, b: &QBuild) -> bool {
+        b.mods.iter().flatten().count() <= ctx.mod_slots
+            && ctx.has_required(b)
+            && !ctx.orders_now(b).is_empty()
+    }
+
+    #[test]
+    fn leader_legality_matches_full_orders_and_keeps_fallback_tables() {
+        let pool = test_cards(
+            "braton",
+            &[
+                "cryo_rounds@0",
+                "cryo_rounds",
+                "hellfire",
+                "stormbringer",
+                "infected_clip",
+                "terminal_velocity",
+            ],
+        );
+        let forms = [WeaponBase::from_data("braton", false, &[])];
+        let exilus_defs = [None, Some(pool[5].clone())];
+        let exilus_refs = exilus_defs.each_ref().map(Option::as_ref);
+        let innate = super::super::innate_slots_for("braton");
+        let forbids = [vec![false, false, false, false, true, false]];
+        let all_allowed = [vec![false; pool.len()]];
+        let scenario = legality_scenario();
+        let mut ctx = legality_ctx(
+            "braton",
+            &pool,
+            &forms,
+            &exilus_defs,
+            &exilus_refs,
+            &innate,
+            &forbids,
+            &scenario,
+        );
+        let four = qbuild(&[1, 2, 3, 4]);
+        let ranked = QBuild {
+            exilus: 1,
+            ..qbuild(&[0, 2, 3])
+        };
+        let pinned = QBuild {
+            fixed_slots: 0b1001,
+            ..ranked.clone()
+        };
+        let empty = qbuild(&[]);
+        let check = |ctx: &QuickCtx<'_>, b: &QBuild, expected, materializes| {
+            assert_eq!(full_order_legality(ctx, b), expected, "full orders: {b:?}");
+            assert_eq!(ctx.legal_now(b), expected, "legal_now: {b:?}");
+            assert_eq!(
+                ctx.orders_of.lock().unwrap().get(&ctx.key(b)).is_some(),
+                materializes,
+                "order cache: {b:?}"
+            );
+        };
+
+        check(&ctx, &four, false, false); // Evolution equip refusal.
+        check(
+            &ctx,
+            &QBuild {
+                mode: 1,
+                ..ranked.clone()
+            },
+            false,
+            false,
+        );
+        check(
+            &ctx,
+            &QBuild {
+                stance: 1,
+                ..ranked.clone()
+            },
+            false,
+            false,
+        );
+        check(
+            &ctx,
+            &QBuild {
+                exilus: 2,
+                ..ranked.clone()
+            },
+            false,
+            false,
+        );
+        check(
+            &ctx,
+            &QBuild {
+                exilus: 1,
+                ..qbuild(&[0, 5])
+            },
+            false,
+            false,
+        );
+        check(&ctx, &empty, true, true);
+        check(
+            &ctx,
+            &QBuild {
+                fixed_slots: 1,
+                ..empty
+            },
+            true,
+            true,
+        );
+        check(&ctx, &pinned, true, true); // One pinned card and one pinned empty seat.
+
+        let open = legality_ctx(
+            "braton",
+            &pool,
+            &forms,
+            &exilus_defs,
+            &exilus_refs,
+            &innate,
+            &all_allowed,
+            &scenario,
+        );
+        assert_eq!(open.orders_now(&four).len(), 3);
+        check(&open, &four, true, false);
+
+        ctx.required = vec![0];
+        let final_required = ["terminal_velocity".to_owned()];
+        ctx.final_required = &final_required;
+        check(&ctx, &ranked, true, false);
+        check(
+            &ctx,
+            &QBuild {
+                mods: qbuild(&[1, 2, 3]).mods,
+                ..ranked.clone()
+            },
+            false,
+            false,
+        );
+        check(
+            &ctx,
+            &QBuild {
+                exilus: 0,
+                ..ranked.clone()
+            },
+            false,
+            false,
+        );
+        check(&ctx, &qbuild(&[0, 2, 5]), true, false); // Final requirement in a main slot.
+        ctx.mod_slots = 2;
+        check(&ctx, &ranked, false, false); // Run the cap before consulting the cached true.
+        ctx.mod_slots = 3;
+
+        let key = ctx.key(&ranked);
+        let mut permuted = ranked.clone();
+        permuted.mods.swap(0, 2);
+        assert_eq!(ctx.key(&permuted), key);
+        check(&ctx, &permuted, true, false);
+        let old = ctx.orders_now(&ranked);
+        let materialized = ctx.orders_by_key(&permuted, &key);
+        assert_eq!(format!("{old:?}"), format!("{materialized:?}"));
+
+        ctx.lead = false;
+        ctx.orders_of = Default::default();
+        check(&ctx, &ranked, true, true);
+        let cached = ctx.orders_of.lock().unwrap().get(&key).unwrap();
+        assert!(Arc::ptr_eq(&cached, &ctx.orders_by_key(&ranked, &key)));
+    }
+
+    #[test]
+    fn paracesis_leader_uses_the_same_polarized_capacity_as_full_orders() {
+        let mut pool = test_cards(
+            "paracesis",
+            &["sacrificial_steel", "sacrificial_pressure", "organ_shatter"],
+        );
+        // Exercise the planner's cap with deterministic drains and unique cards.
+        // Two unmatched Umbras pay 32 and the other six pay 42 after Forma.
+        for id in ["test_a", "test_b", "test_c", "test_d", "test_e"] {
+            pool.push(ModDef {
+                id,
+                ..pool[2].clone()
+            });
+        }
+        for (i, m) in pool.iter_mut().enumerate() {
+            (m.base_drain, m.polarity) = if i < 2 {
+                (16, Polarity::Umbra)
+            } else {
+                (14, Polarity::Madurai)
+            };
+        }
+        let forms = [WeaponBase::from_data("paracesis_heavy", false, &[])];
+        let innate = super::super::innate_slots_for("paracesis");
+        let mut ordinary = innate.clone();
+        ordinary[..6].fill(Some(Polarity::Madurai));
+        let mut polarized = innate.clone();
+        polarized[..2].fill(Some(Polarity::Umbra));
+        let forbids = [vec![false; pool.len()]];
+        let scenario = legality_scenario();
+        let b = qbuild(&[0, 1, 2, 3, 4, 5, 6, 7]);
+        for (innate, expected) in [(&innate, false), (&ordinary, false), (&polarized, true)] {
+            let ctx = legality_ctx(
+                "paracesis",
+                &pool,
+                &forms,
+                &[],
+                &[],
+                innate,
+                &forbids,
+                &scenario,
+            );
+            assert_eq!(full_order_legality(&ctx, &b), expected);
+            assert_eq!(ctx.legal_now(&b), expected);
+            let cache = ctx.orders_of.lock().unwrap();
+            let key = ctx.key(&b);
+            assert_eq!(cache.legal.get(&key), Some(&expected));
+            assert!(cache.get(&key).is_none());
+        }
+    }
+
+    #[test]
+    fn leader_pending_order_matches_full_order_legality_after_replay_and_reset() {
+        let pool = test_cards("braton", &["hellfire", "infected_clip", "stormbringer"]);
+        let forms = [WeaponBase::from_data("braton", false, &[])];
+        let exilus_defs = [None];
+        let exilus_refs = [None];
+        let scope = Arc::new(ScopeForms::new());
+        let innate = super::super::innate_slots_for("braton");
+        let forbids = [vec![false; pool.len()]];
+        let scenario = legality_scenario();
+        let start = QuickStart {
+            build: qbuild(&[]),
+            fixed: vec![],
+            unnamed: vec![],
+        };
+        let cfg = wfsim_optimizer::quick::QuickConfig {
+            max_evals: 0,
+            stop: vec![],
+        };
+        let descend = |legacy| {
+            let mut scores = Vec::new();
+            let mut batches = Vec::new();
+            for step in 0..2 {
+                let mut ctx = legality_ctx(
+                    "braton",
+                    &pool,
+                    &forms,
+                    &exilus_defs,
+                    &exilus_refs,
+                    &innate,
+                    &forbids,
+                    &scenario,
+                );
+                ctx.mod_slots = 2;
+                QuickCtx::lead_take(&scores, step == 0, &scope);
+                FLEET.with_borrow(|f| {
+                    assert_eq!(f.legal.is_empty(), step == 0);
+                    assert_eq!(f.candidates.is_empty(), step == 0);
+                    assert_eq!(f.scores.len(), if step == 0 { 0 } else { 3 });
+                });
+                if legacy {
+                    // Seed every possible unpinned key with the old actual verdict.
+                    for mask in 0..1 << pool.len() {
+                        let cards: Vec<_> =
+                            (0..pool.len()).filter(|&i| mask & (1 << i) != 0).collect();
+                        let b = qbuild(&cards);
+                        let legal = full_order_legality(&ctx, &b);
+                        ctx.orders_of
+                            .lock()
+                            .unwrap()
+                            .legal
+                            .insert(ctx.key(&b), legal);
+                    }
+                }
+                wfsim_optimizer::quick::quick_descent(&ctx, std::slice::from_ref(&start), &cfg);
+                let batch = QuickCtx::lead_pending().expect("waiting for scores");
+                scores = batch["pending"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .enumerate()
+                    .map(|(i, row)| {
+                        let b = QBuild::from_json(row).unwrap();
+                        json!({"key": ctx.key(&b), "score": [i, 0], "order": 0, "sd": 0})
+                    })
+                    .collect();
+                batches.push(batch);
+            }
+            batches
+        };
+        let full = descend(true);
+        let split = descend(false);
+        assert_eq!(split, full);
+        assert_eq!(split[0]["pending"].as_array().unwrap().len(), 3);
+        assert_eq!(split[1]["pending"].as_array().unwrap().len(), 2);
+    }
 
     #[test]
     fn expired_panels_do_not_forget_legality() {

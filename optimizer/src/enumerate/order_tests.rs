@@ -10,6 +10,40 @@ use wfsim_engine::fight::{monte_carlo, FightParams};
 use wfsim_engine::model::{ModEffect, TennoCondition};
 use wfsim_engine::rules::damage::DamageType::*;
 
+fn legacy_orders(
+    rest: &[DamageType],
+    prefix: &mut Vec<DamageType>,
+    out: &mut Vec<Vec<DamageType>>,
+) {
+    if rest.is_empty() {
+        out.push(prefix.clone());
+        return;
+    }
+    for (i, &t) in rest.iter().enumerate() {
+        let mut remaining = rest.to_vec();
+        remaining.remove(i);
+        prefix.push(t);
+        legacy_orders(&remaining, prefix, out);
+        prefix.pop();
+    }
+}
+
+#[test]
+fn streaming_orders_match_legacy_dfs_and_restore_discovery_order() {
+    let elements = [Toxin, Electricity, Cold, Heat];
+    for n in 0..=elements.len() {
+        let mut input = elements[..n].to_vec();
+        let mut expected = Vec::new();
+        legacy_orders(&input, &mut Vec::new(), &mut expected);
+        for _ in 0..2 {
+            let mut actual = Vec::new();
+            for_each_order(&mut input, |order| actual.push(order.to_vec()));
+            assert_eq!(actual, expected);
+            assert_eq!(input, elements[..n]);
+        }
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Probe {
     pub(super) legacy: bool,
@@ -181,7 +215,7 @@ fn same_class_direct_vectors_match_bit_for_bit() {
     let subset = [1, 0, 4, 2, 3, 5];
     for n in 2..=4 {
         let mut orders = Vec::new();
-        permutations(&groups[..n], &mut Vec::new(), &mut orders);
+        legacy_orders(&groups[..n], &mut Vec::new(), &mut orders);
         let mut vectors = std::collections::HashMap::new();
         for order in orders {
             let mods: Vec<_> = order

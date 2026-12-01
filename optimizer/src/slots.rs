@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Element orders that can occupy prescribed physical slots.
-use crate::Candidate;
+use crate::{enumerate::for_each_order, Candidate};
 use std::collections::HashSet;
 use wfsim_engine::{
     build::loadout::resolve_for,
@@ -65,8 +65,6 @@ pub fn expand_with_slots(
             }
         }
     }
-    let mut orders = Vec::new();
-    permutations(&elements, &mut Vec::new(), &mut orders);
     let mut free: Vec<usize> = subset
         .iter()
         .copied()
@@ -85,7 +83,7 @@ pub fn expand_with_slots(
     let mut out = Vec::new();
     let mut dead = HashSet::new();
     let mut refs = Vec::with_capacity(subset.len() + usize::from(exilus.is_some()));
-    for order in orders {
+    for_each_order(&mut elements, |order| {
         let mut layout = [None; 8];
         dead.clear();
         if !seat(
@@ -93,14 +91,14 @@ pub fn expand_with_slots(
             &free,
             slots,
             fixed,
-            &order,
+            order,
             &mut layout,
             0,
             0,
             0,
             &mut dead,
         ) {
-            continue;
+            return;
         }
         let mut ordered: Vec<usize> = Vec::with_capacity(subset.len());
         for s in layout.iter().flatten() {
@@ -131,25 +129,8 @@ pub fn expand_with_slots(
                 exilus: 0,
             });
         }
-    }
+    });
     out
-}
-
-fn permutations(rest: &[DamageType], prefix: &mut Vec<DamageType>, out: &mut Vec<Vec<DamageType>>) {
-    if rest.is_empty() {
-        out.push(prefix.clone());
-        return;
-    }
-    for (i, &t) in rest.iter().enumerate() {
-        prefix.push(t);
-        let next: Vec<_> = rest
-            .iter()
-            .enumerate()
-            .filter_map(|(j, &v)| (i != j).then_some(v))
-            .collect();
-        permutations(&next, prefix, out);
-        prefix.pop();
-    }
 }
 
 #[allow(clippy::too_many_arguments)]

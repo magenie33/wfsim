@@ -46,6 +46,22 @@ pub struct Candidate {
     pub exilus: u32,
 }
 
+impl Candidate {
+    /// Whether a prefiltered subset can produce an unpinned candidate with
+    /// this Exilus. A passing Forma plan yields at least one order: the first
+    /// order is always retained, even if its damage vector is empty.
+    pub fn unpinned_fits(
+        pool: &[ModDef],
+        subset: &[usize],
+        cap: u32,
+        innate: &[Option<Polarity>],
+        exilus: Option<&ModDef>,
+    ) -> bool {
+        let mut planned = planned_subset(pool, subset);
+        plan_unpinned(pool, subset, cap, innate, exilus, &mut planned).is_some_and(|r| r.is_ok())
+    }
+}
+
 #[derive(Debug, Clone, Copy, Default)]
 pub struct EnumStats {
     pub subsets: u64,
@@ -414,79 +430,58 @@ fn expand_subset(
 ) {
     // Legalization is order-independent (drain/polarity multiset only), so
     // it happens once per exilus option, outside the order loop.
-    let base_planned: Vec<PlannedMod> = subset
-        .iter()
-        .filter(|&&i| pool[i].stance.is_none())
-        .map(|&i| PlannedMod {
-            base_drain: pool[i].base_drain,
-            polarity: pool[i].polarity,
-        })
-        .collect();
-
-    // Distinct primary elements in this subset (position-sensitive).
-    let mut elems: Vec<DamageType> = Vec::new();
-    for &i in subset {
-        if let Some(t) = pool[i].primary_element() {
-            if !elems.contains(&t) {
-                elems.push(t);
-            }
-        }
-    }
-    let mut orders = Vec::new();
-    permutations(&elems, &mut Vec::new(), &mut orders);
+    let mut planned = planned_subset(pool, subset);
     let allow_classes = true;
     #[cfg(test)]
     let allow_classes = !probe.as_ref().is_some_and(|p| p.legacy) && allow_classes;
-    let anchor = if allow_classes {
-        order_classes::anchor(&elems, pool, subset, base)
-    } else {
-        None
-    };
+    let mut element_order = None;
+    let mut ordered = Vec::new();
+    let mut refs = Vec::new();
 
-    for (xi, xopt) in exilus_opts.iter().enumerate() {
-        // Equip-once + family exclusivity across the 8+1 slots (future-proof;
-        // today's exilus mods share no family with damage mods).
-        if let Some(x) = xopt {
-            if subset
-                .iter()
-                .any(|&i| pool[i].id == x.id || (x.family.is_some() && pool[i].family == x.family))
-            {
-                continue;
-            }
-        }
-        // The exilus option is a 9th planned mod in the weapon's 9th slot
-        // (matching the web UI's exilus model); its drain counts against the
-        // cap like any other (game rule).
-        let mut planned = base_planned.clone();
-        if let Some(x) = xopt {
-            planned.push(PlannedMod {
-                base_drain: x.base_drain,
-                polarity: x.polarity,
-            });
-        }
-        let mut slots_vec = Vec::new();
-        let slots: &[Option<Polarity>] = padded(innate, planned.len(), &mut slots_vec);
-        let Ok(plan) = plan_forma(cap, slots, &planned) else {
+    for (xi, &xopt) in exilus_opts.iter().enumerate() {
+        let Some(plan) = plan_unpinned(pool, subset, cap, innate, xopt, &mut planned) else {
+            continue;
+        };
+        let Ok(plan) = plan else {
             stats.illegal += 1;
             continue;
         };
+
+        let (elems, anchor) = element_order.get_or_insert_with(|| {
+            let mut elems = Vec::new();
+            for &i in subset {
+                if let Some(t) = pool[i].primary_element() {
+                    if !elems.contains(&t) {
+                        elems.push(t);
+                    }
+                }
+            }
+            let anchor = if allow_classes {
+                order_classes::anchor(&elems, pool, subset, base)
+            } else {
+                None
+            };
+            ordered.reserve_exact(subset.len());
+            refs.reserve_exact(subset.len() + usize::from(exilus_opts.iter().any(Option::is_some)));
+            (elems, anchor)
+        });
 
         // Order dedup is scoped PER exilus option: same-vector orders are the
         // same build, but the same vector under a different exilus option is
         // a different build (drain/Forma differ).
         let mut seen_vectors: Vec<Vec<(DamageType, i64)>> = Vec::new();
-        let anchor = anchor.filter(|_| xopt.is_none_or(order_classes::fixed_tail));
+        let anchor = (*anchor).filter(|_| xopt.is_none_or(order_classes::fixed_tail));
         let mut seen_classes = 0;
-        for order in &orders {
+        for_each_order(elems, |order| {
             stats.order_variants += 1;
             let class = anchor.map_or(0, |t| order_classes::pair_class(order, t));
             if seen_classes & class != 0 {
                 stats.deduped += 1;
-                continue;
+                return;
             }
             // Canonical form: element mods first, grouped by the chosen
             // element order; the (order-free) rest after.
-            let mut ordered: Vec<usize> = Vec::with_capacity(subset.len());
+            ordered.clear();
             for &t in order {
                 ordered.extend(
                     subset
@@ -502,7 +497,8 @@ fn expand_subset(
                     .filter(|&i| pool[i].primary_element().is_none()),
             );
 
-            let mut refs: Vec<&ModDef> = ordered.iter().map(|&i| &pool[i]).collect();
+            refs.clear();
+            refs.extend(ordered.iter().map(|&i| &pool[i]));
             // The exilus mod resolves too (honesty: any modeled effect
             // applies; today's exilus mods are damage no-ops). Last =
             // canonical position; exilus mods carry no primary element.
@@ -528,7 +524,7 @@ fn expand_subset(
                 .collect();
             if seen_vectors.contains(&key) {
                 stats.deduped += 1;
-                continue;
+                return;
             }
             seen_vectors.push(key);
             #[cfg(test)]
@@ -539,14 +535,54 @@ fn expand_subset(
                 ordered: ordered.clone(),
                 slots: None,
                 panel,
-                base_panel: second_form
-                    .map(|b| resolve_for(b, &refs, policy, tenno)),
+                base_panel: second_form.map(|b| resolve_for(b, &refs, policy, tenno)),
                 plan: plan.clone(),
                 variant,
                 exilus: xi as u32,
             });
-        }
+        });
     }
+}
+
+fn planned_subset(pool: &[ModDef], subset: &[usize]) -> Vec<PlannedMod> {
+    subset
+        .iter()
+        .filter(|&&i| pool[i].stance.is_none())
+        .map(|&i| PlannedMod {
+            base_drain: pool[i].base_drain,
+            polarity: pool[i].polarity,
+        })
+        .collect()
+}
+
+// A conflicting Exilus is skipped. A Forma refusal counts as a capacity failure.
+fn plan_unpinned(
+    pool: &[ModDef],
+    subset: &[usize],
+    cap: u32,
+    innate: &[Option<Polarity>],
+    exilus: Option<&ModDef>,
+    planned: &mut Vec<PlannedMod>,
+) -> Option<Result<FormaPlan, String>> {
+    if let Some(x) = exilus {
+        if subset
+            .iter()
+            .any(|&i| pool[i].id == x.id || (x.family.is_some() && pool[i].family == x.family))
+        {
+            return None;
+        }
+        planned.push(PlannedMod {
+            base_drain: x.base_drain,
+            polarity: x.polarity,
+        });
+    }
+    let mut slots_vec = Vec::new();
+    let slots = padded(innate, planned.len(), &mut slots_vec);
+    let plan = plan_forma(cap, slots, planned);
+    if exilus.is_some() {
+        planned.pop();
+    }
+    Some(plan)
 }
 
 /// Rebuild ONE candidate from its identity — the three things that are not
@@ -626,18 +662,20 @@ fn padded<'a>(
     buf
 }
 
-fn permutations(rest: &[DamageType], acc: &mut Vec<DamageType>, out: &mut Vec<Vec<DamageType>>) {
-    if rest.is_empty() {
-        out.push(acc.clone());
-        return;
+pub(crate) fn for_each_order(order: &mut [DamageType], mut visit: impl FnMut(&[DamageType])) {
+    fn walk(order: &mut [DamageType], start: usize, visit: &mut impl FnMut(&[DamageType])) {
+        if start == order.len() {
+            visit(order);
+            return;
+        }
+        for end in start..order.len() {
+            // Keep the suffix in discovery order so the first representative stays the same.
+            order[start..=end].rotate_right(1);
+            walk(order, start + 1, visit);
+            order[start..=end].rotate_left(1);
+        }
     }
-    for (i, &t) in rest.iter().enumerate() {
-        let mut r = rest.to_vec();
-        r.remove(i);
-        acc.push(t);
-        permutations(&r, acc, out);
-        acc.pop();
-    }
+    walk(order, 0, &mut visit);
 }
 
 #[cfg(test)]
