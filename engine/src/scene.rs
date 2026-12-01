@@ -4,6 +4,10 @@ use crate::model::{GuidedUpdate, Homing, Placement, Scene3d};
 use crate::rules::geometry::{eye::{EyeAim, eye_aim}, glaive, guided::Guided, rotation, Affine, Proxy, Shape, Vec3};
 
 mod attachment;
+mod beam_direct;
+pub(crate) use beam_direct::DirectBeam;
+mod ray_screen;
+pub(crate) use ray_screen::RayScreen;
 mod beam_radius;
 mod projectiles;
 mod radial_bounds;
@@ -214,6 +218,7 @@ struct CcPoseGeometry {
 struct Body {
     world: Affine,
     proxies: Vec<Prepared>,
+    head_ray_mask: u32,
     radial_bounds: Option<radial_bounds::RadialBounds>,
     melee_proxies: Vec<crate::rules::geometry::EnemyProxyShape>,
     melee_contact_r: f64,
@@ -913,6 +918,10 @@ impl Scene {
             bodies.push(Body {
                 world: body.world,
                 radial_bounds: radial_bounds::RadialBounds::prepare(&proxies),
+                head_ray_mask: if proxies.len() > 32 { u32::MAX } else {
+                    proxies.iter().enumerate().filter(|(_, p)| p.proxy.ray_enabled && p.proxy.part == 1)
+                        .fold(0, |mask, (slot, _)| mask | (1 << slot))
+                },
                 proxies,
                 melee_proxies,
                 melee_contact_r,
@@ -1113,6 +1122,14 @@ impl Scene {
         seg_min: [f32; 3],
         seg_max: [f32; 3],
     ) -> Option<BodyHit> {
+        Self::intersect_body_slots::<false, false>(body, index, ray, inv_dir, zero_dir, soa, seg_min, seg_max, 0)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn intersect_body_slots<const MASKED: bool, const ANY: bool>(
+        body: &Body, index: usize, ray: Ray, inv_dir: [f64; 3], zero_dir: [bool; 3],
+        soa: Option<&SceneSoA>, seg_min: [f32; 3], seg_max: [f32; 3], mut mask: u32,
+    ) -> Option<BodyHit> {
         let mut enter_slab = 0.0_f64;
         let mut exit_slab = ray.maximum;
         for i in 0..3 {
@@ -1148,7 +1165,20 @@ impl Scene {
             (ray.width, 0., 0., Vec3([1., 0., 0.]), Vec3([0., 1., 0.]))
         };
         let (mut enter, mut exit, mut proxy, mut part) = (f64::INFINITY, 0.0_f64, 0, 0);
-        for (slot, p) in body.proxies.iter().enumerate() {
+        let mut cursor = 0;
+        loop {
+            let slot = if MASKED {
+                if mask == 0 { break; }
+                let i = mask.trailing_zeros() as usize;
+                mask &= mask - 1;
+                i
+            } else {
+                if cursor == body.proxies.len() { break; }
+                let i = cursor;
+                cursor += 1;
+                i
+            };
+            let p = &body.proxies[slot];
             if !p.proxy.ray_enabled {
                 continue;
             }
@@ -1219,9 +1249,13 @@ impl Scene {
                 Shape::Capsule { radius, height } => Shape::Capsule { radius: radius + expansion, height },
                 Shape::Box { half_extents } => Shape::Box { half_extents: half_extents.map(|h| h + expansion) },
             };
-            if let Some((a, b)) =
-                shape.interval(p.collider.inverse.point(origin), p.collider.inverse.direction(ray.direction))
-            {
+            let local_origin = p.collider.inverse.point(origin);
+            let local_direction = p.collider.inverse.direction(ray.direction);
+            if ANY {
+                if let Some(a) = shape.intersect(local_origin, local_direction).filter(|&a| a < ray.maximum) {
+                    return Some(BodyHit { body: index, proxy: slot, part: p.proxy.part, enter: a, exit: a });
+                }
+            } else if let Some((a, b)) = shape.interval(local_origin, local_direction) {
                 if a < enter {
                     enter = a;
                     proxy = slot;
@@ -1239,7 +1273,24 @@ impl Scene {
         soa: Option<&SceneSoA>,
         ray: Ray,
         accepts: impl Fn(usize) -> bool,
+        hit: impl FnMut(BodyHit),
+    ) {
+        Self::visit_screened(bodies, bounds, soa, ray, None, accepts, hit);
+    }
+
+    fn visit_screened(
+        bodies: &[Body], bounds: &[BoundsNode], soa: Option<&SceneSoA>, ray: Ray,
+        screen: Option<ray_screen::Candidates<'_>>, accepts: impl Fn(usize) -> bool,
         mut hit: impl FnMut(BodyHit),
+    ) {
+        Self::visit_ray::<false>(bodies, bounds, soa, ray, screen, [0; 2], accepts, |_, h| hit(h.unwrap()));
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn visit_ray<const TAGS: bool>(
+        bodies: &[Body], bounds: &[BoundsNode], soa: Option<&SceneSoA>, ray: Ray,
+        screen: Option<ray_screen::Candidates<'_>>, retained: [u64; 2], accepts: impl Fn(usize) -> bool,
+        mut hit: impl FnMut(usize, Option<BodyHit>),
     ) {
         let zero_dir = std::array::from_fn(|i| ray.direction.0[i].abs() < 1e-15);
         let inv_dir = std::array::from_fn(|i| if zero_dir[i] { 0.0 } else { 1.0 / ray.direction.0[i] });
@@ -1269,37 +1320,61 @@ impl Scene {
             }
         }
 
-        let mut body = |index: usize| {
+        let mut body = |index: usize, slots: Option<u32>| {
             if !accepts(index) {
                 return;
             }
-            if let Some(contact) = Self::intersect_body_fast(
-                &bodies[index], index, ray, inv_dir, zero_dir, soa, seg_min, seg_max,
-            ) {
-                hit(contact);
+            let b = &bodies[index];
+            let tag_only = TAGS && index < 64 && ((retained[1] >> index) & 1 != 0 ||
+                ((retained[0] >> index) & 1 != 0 && slots.unwrap_or(u32::MAX) & b.head_ray_mask == 0));
+            let contact = match (slots, tag_only) {
+                (Some(mask), true) => Self::intersect_body_slots::<true, true>(
+                    b, index, ray, inv_dir, zero_dir, soa, seg_min, seg_max, mask,
+                ),
+                (None, true) => Self::intersect_body_slots::<false, true>(
+                    b, index, ray, inv_dir, zero_dir, soa, seg_min, seg_max, 0,
+                ),
+                (Some(mask), false) => Self::intersect_body_slots::<true, false>(
+                    &bodies[index], index, ray, inv_dir, zero_dir, soa, seg_min, seg_max, mask,
+                ),
+                (None, false) => Self::intersect_body_fast(
+                    &bodies[index], index, ray, inv_dir, zero_dir, soa, seg_min, seg_max,
+                ),
+            };
+            if let Some(contact) = contact {
+                hit(index, (!tag_only).then_some(contact));
             }
         };
 
         // Contiguous SoA scan for <= 64 actors (covers 1-body, 5x5=25-body and squad formations with zero tree pointer chases).
         if let Some(s) = soa.filter(|_| bounded_seg && bodies.len() <= 64) {
-            for i in 0..bodies.len() {
-                if seg_max[0] < s.actor_min_x[i]
+            let accepts_box = |i: usize| {
+                !(seg_max[0] < s.actor_min_x[i]
                     || seg_min[0] > s.actor_max_x[i]
                     || seg_max[1] < s.actor_min_y[i]
                     || seg_min[1] > s.actor_max_y[i]
                     || seg_max[2] < s.actor_min_z[i]
-                    || seg_min[2] > s.actor_max_z[i]
-                {
-                    continue;
+                    || seg_min[2] > s.actor_max_z[i])
+            };
+            if let Some(c) = screen {
+                let mut actors = c.actors;
+                while actors != 0 {
+                    let i = actors.trailing_zeros() as usize;
+                    actors &= actors - 1;
+                    let mask = c.slots(i);
+                    if mask != 0 && accepts_box(i) { body(i, Some(mask)); }
                 }
-                body(i);
+            } else {
+                for i in 0..bodies.len() {
+                    if accepts_box(i) { body(i, None); }
+                }
             }
             return;
         }
 
         if bounds.is_empty() || ray.width < 0. {
             for index in 0..bodies.len() {
-                body(index);
+                body(index, None);
             }
             return;
         }
@@ -1325,7 +1400,7 @@ impl Scene {
         let mut index = 0;
         while let Some(node) = bounds.get(index) {
             if let Some(actor) = node.body {
-                body(actor);
+                body(actor, None);
                 index += 1;
             } else if reaches_node(node.low, node.high) {
                 index += 1;
@@ -1565,50 +1640,14 @@ impl Scene {
         fire_origin: Option<FireOrigin>,
         regime: u8,
     ) -> Flight {
-        let reticle = &self.reticles[usize::from(head)];
-        let aim = if self.weakpoint_aim.is_some() {
-            &reticle.fallback
-        } else {
-            reticle.hits.iter()
-                .find(|(body, _)| eligible.get(*body) == Some(&true))
-                .map_or(&reticle.fallback, |(_, aim)| aim)
-        };
-        let muzzle = fire_origin.map_or(self.muzzle, |fire| fire.position);
-        let basis_origin = Vec3([aim.basis[12], aim.basis[13], aim.basis[14]].map(f64::from));
-        let aim_target = Vec3(aim.target.map(f64::from));
-        let eye_forward = Vec3(std::array::from_fn(|i| f64::from(aim.basis[8 + i])));
-        let [x, y, z] = muzzle.0.map(|v| v as f32);
-        let to_target = aim_target.minus(Vec3([x, y, z].map(f64::from)));
-        let launch_basis = if regime == 1 {
-            // Regime 1 (`EyeBasedAimSource == 1 && AlwaysUseAimEndPoint == 0 && OverrideLaunchDir == 0`):
-            // Physical rays and projectiles launch from `B_basis` along `D_cam` (`0.0` parallax at contact),
-            // while `muzzle` retains `P_muzzle` (`[proj + 0xd0]`) for visual and close-contact AoE.
-            aim.basis
-        } else if to_target.dot(eye_forward) > 0.
-            && to_target.dot(to_target) > f64::from(f32::MIN_POSITIVE)
-        {
-            rotation::look_at(
-                [x, y, z, 1.],
-                [aim.target[0], aim.target[1], aim.target[2], 1.],
-                self.avatar_up,
-            )
-        } else {
-            aim.basis
-        };
-        let (s, c) = libm::sincos(deviation.to_radians());
-        let (sp, cp) = libm::sincos(phase * std::f64::consts::TAU);
-        let direction = Vec3(std::array::from_fn(|i| {
-            f64::from(launch_basis[8 + i]) * c
-                + f64::from(launch_basis[i]) * s * cp
-                + f64::from(launch_basis[4 + i]) * s * sp
-        }));
+        let frame = self.launch_aim_frame(head, eligible, fire_origin, regime);
         Flight {
-            muzzle,
+            muzzle: frame.muzzle,
             camera: self.camera,
-            basis_origin,
-            head_anchor: reticle.anchor,
-            aim_target,
-            direction,
+            basis_origin: frame.basis_origin,
+            head_anchor: frame.anchor,
+            aim_target: frame.aim_target,
+            direction: frame.direction(deviation, phase),
             steering_target: self.input.preselected_target,
             impacts: Vec::new(),
             blast_center: None,
@@ -1676,6 +1715,17 @@ impl Scene {
         eligible: &[bool],
         fire_origin: Option<FireOrigin>,
     ) -> Flight {
+        self.trace_for_form_screened(form_id, head, deviation, phase, speed, homing, pierce, every_body,
+            projectile_reverse_query, width, wave_resize, range, eligible, fire_origin, None)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn trace_for_form_screened(
+        &self, form_id: Option<&str>, head: bool, deviation: f64, phase: f64, speed: Option<f64>,
+        homing: Option<Homing>, pierce: f64, every_body: bool, projectile_reverse_query: bool,
+        width: f64, wave_resize: Option<crate::model::WaveResize>, range: f64, eligible: &[bool],
+        fire_origin: Option<FireOrigin>, screen: Option<&mut RayScreen>,
+    ) -> Flight {
         let regime = self.active_aim_regime(form_id);
         let mut flight = self.launch_flight_with_regime(head, deviation, phase, eligible, fire_origin, regime);
         let phys_origin = if regime == 1 { flight.basis_origin } else { flight.muzzle };
@@ -1700,52 +1750,26 @@ impl Scene {
         });
         let ray = Ray::with_wave(phys_origin, line, max_distance, width * 0.5, wave_resize.zip(speed));
         let mut hits = Vec::new();
-        Self::visit_hits(&self.bodies, &self.bounds, Some(&self.soa), ray,
+        let candidates = screen.and_then(|held| held.candidates(self, ray, head));
+        Self::visit_screened(&self.bodies, &self.bounds, Some(&self.soa), ray, candidates,
             |body| eligible.get(body) == Some(&true), |hit| hits.push(hit));
         hits.sort_by(BodyHit::cmp_entry);
-        for BodyHit { body, proxy, part, enter, exit } in hits {
-            let seconds = speed.map_or(0., |v| enter / v);
+        for hit in hits {
+            let seconds = speed.map_or(0., |v| hit.enter / v);
             if let Some(limit_s) = live_life {
                 if seconds > limit_s {
-                    flight.stopped_at = Some(phys_origin.along(line, speed.map_or(enter, |v| limit_s * v)));
+                    flight.stopped_at = Some(phys_origin.along(line, speed.map_or(hit.enter, |v| limit_s * v)));
                     break;
                 }
                 if let Some(w) = wave_resize {
                     live_life = Some((limit_s + f64::from(w.life_per_hit_seconds)).min(max_life_s));
                 }
             }
-            let point = phys_origin.along(line, enter);
-            let end = phys_origin.along(line, exit);
-            let material = end.minus(point).length();
-            let crossing = crate::rules::geometry::penetration::traverse(
-                point.0.map(|v| v as f32),
-                body as u64 + 1,
-                &[crate::rules::geometry::penetration::ReverseHit {
-                    reference: body as u64 + 1,
-                    point: end.0.map(|v| v as f32),
-                }],
-                crate::rules::geometry::penetration::Budget {
-                    maximum,
-                    accumulated,
-                    infinite: every_body,
-                },
-            );
-            accumulated = crossing.accumulated;
-            let remaining = (maximum - accumulated).max(0.);
-            flight.impacts.push(Impact {
-                body,
-                proxy: self.bodies[body].proxies[proxy].proxy.cache_index,
-                part,
-                point,
-                exit: end,
-                seconds,
-                travel: enter,
-                material,
-                remaining,
-                radial: false,
-                radial_distance: 0.,
-            });
-            if !crossing.continues {
+            let point = phys_origin.along(line, hit.enter);
+            let exit = phys_origin.along(line, hit.exit);
+            let (remaining, continues) = Self::direct_crossing(hit.body, point, exit, maximum, &mut accumulated, every_body);
+            flight.impacts.push(self.direct_impact(hit, point, exit, seconds, remaining));
+            if !continues {
                 flight.stopped_at = Some(point);
                 break;
             }

@@ -24,8 +24,9 @@ pub(super) fn dispatch(round: FinalRound) -> Value {
         .as_u64()
         .expect("replay runs");
     let requests: Vec<String> = round.replays().map(Value::to_string).collect();
+    let order = round.dispatch_order();
     ROUND.with(|r| r.replace(Some((id, round))));
-    json!({"ok":true,"verify":requests,"generation":id,"runs":runs})
+    json!({"ok":true,"verify":requests,"generation":id,"runs":runs,"order":order})
 }
 
 #[wasm_bindgen]

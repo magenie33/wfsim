@@ -57,11 +57,22 @@ pub struct FinalRound {
     pub(super) metric: &'static wfsim_engine::rules::metrics::MetricDef,
     pub(super) report: Value,
     pub(super) rows: Vec<Value>,
+    pub(super) pilot_work: Vec<u64>,
 }
 
 impl FinalRound {
     pub fn replays(&self) -> impl ExactSizeIterator<Item = &Value> {
         self.rows.iter().map(|r| &r["replay"])
+    }
+
+    /// Every descent pilot used the same run count. Start the estimated
+    /// longest replays first and retain screen order for equal estimates.
+    pub fn dispatch_order(&self) -> Vec<usize> {
+        let mut order: Vec<_> = (0..self.rows.len()).collect();
+        if self.pilot_work.len() == order.len() && !self.pilot_work.contains(&0) {
+            order.sort_by_key(|&i| std::cmp::Reverse(self.pilot_work[i]));
+        }
+        order
     }
 
     pub fn measured(mut self, scores: Vec<FinalScore>) -> Value {
@@ -119,6 +130,7 @@ mod tests {
                 metric,
                 report: json!({"finalists": 2, "metric": metric.id}),
                 rows: vec![json!({}), json!({})],
+                pilot_work: vec![],
             };
             let result = round.measured(vec![score(1, 1000), score(2, 100)]);
             let rows = result["results"].as_array().unwrap();
@@ -137,6 +149,7 @@ mod tests {
                 json!({"mod":"b","from_starts":[{"start":1}]}),
                 json!({"mod":"c"}),
             ],
+            pilot_work: vec![2, 5, 5],
         };
         let score = |work| {
             FinalScore::Measured(Box::new([
@@ -151,6 +164,10 @@ mod tests {
             ]))
         };
         let big = (1_u64 << 53) + 1;
+        assert_eq!(round().dispatch_order(), vec![1, 2, 0]);
+        let mut missing_pilot = round();
+        missing_pilot.pilot_work[2] = 0;
+        assert_eq!(missing_pilot.dispatch_order(), vec![0, 1, 2]);
         let result = round().measured(vec![
             score(big),
             score(4),

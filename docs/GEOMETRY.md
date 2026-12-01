@@ -410,3 +410,34 @@ these supplied-state experiments.
 a planar control request. It preserves the complete formation, including bodies
 that took zero damage. A simulation report lists damaged bodies and cannot
 serve as the formation source. The explicit scene remains the authority.
+
+## Repeated rays from a fixed origin
+
+Each firing seat can index two origins in a posed scene, one per aim choice.
+The index is built on a repeated origin and width, matched by their exact
+bits. On a forward face it projects each enabled round proxy into two ranges
+of slopes. Looking up a ray intersects the two sets of candidate slots. A
+candidate still passes the original actor and proxy bounds and the exact
+primitive query, in slot order. Projection uses infinite forward rays because
+a proxy beyond the weapon's reach can extend the exit of a nearer contact on
+the same body.
+
+The projected box encloses the transformed capsule stem, expanded by
+`(17/16) * (scale * radius + ray_width) + 0.02` on each axis. A sphere uses
+a zero-length stem. The existing inverse-transform check bounds world stretch
+by 17/16. The screen additionally checks both stem endpoints against the
+stored inverse, limits local half-height and radius to 16, scale to [0.5, 2],
+and endpoint offsets from the origin to 128 per axis. The 2 cm guard covers
+roundoff at tangencies in this range. Both directions near a capsule axis
+always remain candidates, including the reference quadratic's subnormal
+roots. Boxes and unsupported poses keep all their slots. Rays outside the
+indexed face and formations above 64 actors or 32 slots per actor use the
+ordinary query.
+
+For independent direct beam rays with infinite body punch-through, the first
+contact on a body and its first upgrade to a head hit supply the retained
+impact. Later hits add one tag each. With a zero metre budget, an already
+retained head only requires an existence query. A retained body hit can use
+the same query when the candidate slots contain no heads. Positive metre
+budgets still accumulate crossings in entry order. Recording, guided and
+secondary paths keep the individual flight records they consume.

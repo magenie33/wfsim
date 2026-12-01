@@ -201,6 +201,27 @@
 },
 {
 "record": {
+"weapon": "phantasma_prime",
+"mods": [
+"primed_charged_shell",
+"toxic_barrage",
+"scattering_inferno",
+"galvanized_hell",
+"magnetic_strafe",
+"repeater_clip",
+"shotgun_elementalist",
+"vicious_spread"
+],
+"evolutions": [],
+"arcanes": ["primary_crux"],
+"valence": "",
+"exilus": "vigilante_supplies"
+},
+"ruler": "standard_multi_target__aimed_half",
+"mode": "base"
+},
+{
+"record": {
 "weapon": "zenith",
 "mods": [
 "hellfire",

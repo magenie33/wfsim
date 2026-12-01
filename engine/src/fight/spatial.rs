@@ -4,6 +4,7 @@ use super::*;
 use std::{cell::Cell, rc::Rc};
 
 pub(super) mod beam;
+mod direct_fork;
 mod fork_contacts;
 pub(super) use fork_contacts::ForkContacts;
 
@@ -361,12 +362,16 @@ pub(super) fn launch<'p>(
                     })
             });
             let trace_width = active_trace_width_m(active, l.beam_ramp);
-            let mut path = scene.trace_for_form(
+            let wave = active.ballistics.and_then(|b| b.wave_resize);
+            let screen = if (active.continuous || (split_multishot && total_emissions > 1))
+                && homing.is_none() && !active.projectile_reverse_query && wave.is_none() {
+                crate::scene::RayScreen::bind(&mut me.ray_screen, &scene)
+            } else { None };
+            let mut path = scene.trace_for_form_screened(
                 Some(active.form.id()),
                 head, dev, phi, active.projectile_speed_mps, homing, pierce,
                 every_body, active.projectile_reverse_query,
-                trace_width, active.ballistics.and_then(|b| b.wave_resize),
-                max_range, &eligible, fire_origin,
+                trace_width, wave, max_range, &eligible, fire_origin, screen,
             );
             let phys_origin = if scene.active_aim_regime(Some(active.form.id())) == 1 {
                 path.basis_origin
@@ -668,7 +673,19 @@ fn launch_forked_beam<'p>(
             return;
         }
     }
-    let mut paths = Vec::with_capacity(ray_count as usize);
+    let mut screen = if ray_count > 1 && key.is_none() && active.homing.is_none()
+        && !active.projectile_reverse_query && active.ballistics.is_none_or(|b| b.wave_resize.is_none()) {
+        crate::scene::RayScreen::bind(&mut me.ray_screen, scene)
+    } else { None };
+    let mut direct = direct_fork::supports(
+        active, accuracy.beam_mode, mode_cone_deg, spread.is_pinpoint(), me.tendril.count,
+        rec.is_on() || rec.native_trace_is_on(), head_attractors,
+    ).then(|| direct_fork::DirectFork::new(
+        crate::scene::DirectBeam::new(scene, eligible, active.form.id(), head, fire_origin,
+            active.projectile_speed_mps, active.range_m, trace_width, pierce),
+        scene.body_count(),
+    ));
+    let mut paths = if direct.is_some() { Vec::new() } else { Vec::with_capacity(ray_count as usize) };
     for ray in 0..ray_count {
         let (dev, phi) = if let (Some(mode), Some(cone_deg)) = (accuracy.beam_mode, mode_cone_deg) {
             me.beam_spread_state.sample_ray(
@@ -690,11 +707,16 @@ fn launch_forked_beam<'p>(
                 ray_count,
             )
         };
-        let mut path = scene.trace_for_form(
+        if let Some(direct) = &mut direct {
+            direct.push_ray(dev, phi, screen.as_deref_mut());
+            continue;
+        }
+        let mut path = scene.trace_for_form_screened(
             Some(active.form.id()),
             head, dev, phi, active.projectile_speed_mps, active.homing, pierce,
             active.infinite_body_punch_through, active.projectile_reverse_query,
             trace_width, active.ballistics.and_then(|b| b.wave_resize), active.range_m, eligible, fire_origin,
+            screen.as_deref_mut(),
         );
         let phys_origin = if scene.active_aim_regime(Some(active.form.id())) == 1 {
             path.basis_origin
@@ -710,7 +732,10 @@ fn launch_forked_beam<'p>(
     if let Some(mode) = accuracy.beam_mode {
         me.beam_spread_state.finish_tick(mode, dt);
     }
-    let forked = beam::forked_seeds(scene, &mut paths, active, eligible, me.tendril.count, &mut me.beam_radius_cache);
+    let forked = match direct {
+        Some(direct) => beam::ForkedSeeds { direct: direct.into_direct(), indirect: Vec::new() },
+        None => beam::forked_seeds(scene, &mut paths, active, eligible, me.tendril.count, &mut me.beam_radius_cache),
+    };
     if let Some(key) = key {
         ForkContacts::store(&mut me.fork_contacts, active, scene, key, &forked.direct);
     }

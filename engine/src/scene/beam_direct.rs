@@ -1,0 +1,255 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+use super::{ray_screen::Candidates, BodyHit, FireOrigin, Impact, Ray, RayScreen, Scene, Vec3};
+use crate::rules::geometry::rotation;
+
+pub(super) struct LaunchAimFrame {
+    pub(super) muzzle: Vec3,
+    pub(super) basis_origin: Vec3,
+    pub(super) aim_target: Vec3,
+    pub(super) anchor: Vec3,
+    basis: [f32; 16],
+}
+
+#[wfsim_gas_macro::metered]
+impl LaunchAimFrame {
+    pub(super) fn direction(&self, deviation: f64, phase: f64) -> Vec3 {
+        let (s, c) = libm::sincos(deviation.to_radians());
+        let (sp, cp) = libm::sincos(phase * std::f64::consts::TAU);
+        Vec3(std::array::from_fn(|i| {
+            f64::from(self.basis[8 + i]) * c
+                + f64::from(self.basis[i]) * s * cp
+                + f64::from(self.basis[4 + i]) * s * sp
+        }))
+    }
+}
+
+#[wfsim_gas_macro::metered]
+impl Scene {
+    pub(super) fn launch_aim_frame(
+        &self,
+        head: bool,
+        eligible: &[bool],
+        fire_origin: Option<FireOrigin>,
+        regime: u8,
+    ) -> LaunchAimFrame {
+        let reticle = &self.reticles[usize::from(head)];
+        let aim = if self.weakpoint_aim.is_some() {
+            &reticle.fallback
+        } else {
+            reticle
+                .hits
+                .iter()
+                .find(|(body, _)| eligible.get(*body) == Some(&true))
+                .map_or(&reticle.fallback, |(_, aim)| aim)
+        };
+        let muzzle = fire_origin.map_or(self.muzzle, |fire| fire.position);
+        let basis_origin = Vec3([aim.basis[12], aim.basis[13], aim.basis[14]].map(f64::from));
+        let aim_target = Vec3(aim.target.map(f64::from));
+        let eye_forward = Vec3(std::array::from_fn(|i| f64::from(aim.basis[8 + i])));
+        let [x, y, z] = muzzle.0.map(|v| v as f32);
+        let to_target = aim_target.minus(Vec3([x, y, z].map(f64::from)));
+        // EyeBasedAimSource without AlwaysUseAimEndPoint or OverrideLaunchDir launches
+        // along D_cam while retaining P_muzzle for visual and close-contact AoE.
+        let basis = if regime == 1 {
+            aim.basis
+        } else if to_target.dot(eye_forward) > 0.
+            && to_target.dot(to_target) > f64::from(f32::MIN_POSITIVE)
+        {
+            rotation::look_at(
+                [x, y, z, 1.],
+                [aim.target[0], aim.target[1], aim.target[2], 1.],
+                self.avatar_up,
+            )
+        } else {
+            aim.basis
+        };
+        LaunchAimFrame {
+            muzzle,
+            basis_origin,
+            aim_target,
+            anchor: reticle.anchor,
+            basis,
+        }
+    }
+
+    pub(super) fn direct_crossing(
+        body: usize,
+        point: Vec3,
+        exit: Vec3,
+        maximum: f32,
+        accumulated: &mut f32,
+        every_body: bool,
+    ) -> (f32, bool) {
+        use crate::rules::geometry::penetration::{traverse, Budget, ReverseHit};
+        let reference = body as u64 + 1;
+        let crossing = traverse(
+            point.0.map(|v| v as f32),
+            reference,
+            &[ReverseHit {
+                reference,
+                point: exit.0.map(|v| v as f32),
+            }],
+            Budget {
+                maximum,
+                accumulated: *accumulated,
+                infinite: every_body,
+            },
+        );
+        *accumulated = crossing.accumulated;
+        ((maximum - *accumulated).max(0.), crossing.continues)
+    }
+
+    pub(super) fn direct_impact(
+        &self,
+        hit: BodyHit,
+        point: Vec3,
+        exit: Vec3,
+        seconds: f64,
+        remaining: f32,
+    ) -> Impact {
+        Impact {
+            body: hit.body,
+            proxy: self.bodies[hit.body].proxies[hit.proxy].proxy.cache_index,
+            part: hit.part,
+            point,
+            exit,
+            seconds,
+            travel: hit.enter,
+            material: exit.minus(point).length(),
+            remaining,
+            radial: false,
+            radial_distance: 0.,
+        }
+    }
+}
+
+
+/// Aim inputs held constant during one tick of direct, independent beam rays.
+pub(crate) struct DirectBeam<'a> {
+    scene: &'a Scene,
+    eligible: &'a [bool],
+    frame: LaunchAimFrame,
+    origin: Vec3,
+    head: bool,
+    speed: Option<f64>,
+    reach: f64,
+    radius: f64,
+    maximum: f32,
+    prefix: Vec<BodyHit>,
+}
+
+#[wfsim_gas_macro::metered]
+impl<'a> DirectBeam<'a> {
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn new(
+        scene: &'a Scene,
+        eligible: &'a [bool],
+        form_id: &str,
+        head: bool,
+        fire_origin: Option<FireOrigin>,
+        speed: Option<f64>,
+        range: f64,
+        width: f64,
+        pierce: f64,
+    ) -> Self {
+        let regime = scene.active_aim_regime(Some(form_id));
+        let frame = scene.launch_aim_frame(head, eligible, fire_origin, regime);
+        let origin = if regime == 1 {
+            frame.basis_origin
+        } else {
+            frame.muzzle
+        };
+        Self {
+            scene,
+            eligible,
+            frame,
+            origin,
+            head,
+            speed,
+            reach: range.min(speed.unwrap_or(100_000.) * scene.input.maximum_flight_seconds),
+            radius: width * 0.5,
+            maximum: pierce.max(0.) as f32,
+            prefix: Vec::new(),
+        }
+    }
+
+    pub(crate) fn ray<'b, 'c>(
+        &'b mut self,
+        deviation: f64,
+        phase: f64,
+        screen: Option<&'c mut RayScreen>,
+    ) -> DirectBeamRay<'b, 'a, 'c> {
+        let direction = self
+            .frame
+            .direction(deviation, phase)
+            .normalized()
+            .unwrap_or(self.scene.reticles[usize::from(self.head)].direction);
+        let ray = Ray::plain(self.origin, direction, self.reach, self.radius);
+        let candidates = screen.and_then(|screen| screen.candidates(self.scene, ray, self.head));
+        DirectBeamRay {
+            beam: self,
+            ray,
+            candidates,
+        }
+    }
+}
+
+pub(crate) struct DirectBeamRay<'b, 'a, 'c> {
+    beam: &'b mut DirectBeam<'a>,
+    ray: Ray,
+    candidates: Option<Candidates<'c>>,
+}
+
+pub(crate) struct DirectContact<'a> {
+    scene: &'a Scene,
+    hit: BodyHit,
+    ray: Ray,
+    speed: Option<f64>,
+    remaining: f32,
+}
+
+#[wfsim_gas_macro::metered]
+impl DirectContact<'_> {
+    pub(crate) fn impact(self) -> Impact {
+        let point = self.ray.origin.along(self.ray.direction, self.hit.enter);
+        let exit = self.ray.origin.along(self.ray.direction, self.hit.exit);
+        let seconds = self.speed.map_or(0., |v| self.hit.enter / v);
+        self.scene.direct_impact(self.hit, point, exit, seconds, self.remaining)
+    }
+}
+
+#[wfsim_gas_macro::metered]
+impl DirectBeamRay<'_, '_, '_> {
+    pub(crate) fn contacts(
+        &mut self, retained: [u64; 2], mut deliver: impl FnMut(usize, u8, Option<DirectContact<'_>>),
+    ) {
+        let beam = &mut *self.beam;
+        let ray = self.ray;
+        let scene = beam.scene;
+        let hits = &mut beam.prefix;
+        hits.clear();
+        let zero_budget = beam.maximum.to_bits() == 0;
+        let eligible = |i: usize| beam.eligible.get(i) == Some(&true);
+        if zero_budget && retained[0] != 0 && scene.body_count() <= 64 {
+            Scene::visit_ray::<true>(&scene.bodies, &scene.bounds, Some(&scene.soa), ray,
+                self.candidates.take(), retained, eligible, |i, hit| match hit {
+                    Some(hit) => hits.push(hit),
+                    None => deliver(i, 0, None),
+                });
+        } else {
+            Scene::visit_screened(&scene.bodies, &scene.bounds, Some(&scene.soa), ray,
+                self.candidates.take(), eligible, |hit| hits.push(hit));
+        }
+        hits.sort_unstable_by(BodyHit::cmp_entry);
+        let mut accumulated = 0.0;
+        for &hit in hits.iter() {
+            // With infinite body pierce the nonnegative prefix leaves a +0 metre budget at +0.
+            let remaining = if zero_budget { 0. } else {
+                let from = ray.origin.along(ray.direction, hit.enter);
+                let to = ray.origin.along(ray.direction, hit.exit);
+                Scene::direct_crossing(hit.body, from, to, beam.maximum, &mut accumulated, true).0
+            };
+            deliver(hit.body, hit.part, Some(DirectContact { scene, hit, ray, speed: beam.speed, remaining }));
+        }
+    }
+}

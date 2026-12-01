@@ -381,10 +381,12 @@ function quickFleet(body, n, pace = async () => {}, { keep = false, rest = () =>
     }
   };
   // Each replay stays whole: worker count cannot regroup floating-point sums or reroll a seed.
-  const verify = async ({ verify: requests, generation, runs }) => {
+  const verify = async ({ verify: requests, generation, runs, order }) => {
     const total = requests.length;
     const k = Math.min(lanesNow(), total);
     if (!total || !Number.isInteger(generation) || !Number.isInteger(runs) || runs < 1) throw Error("Invalid finalist round.");
+    if (order !== undefined && (!Array.isArray(order) || order.length !== total || new Set(order).size !== total ||
+        order.some(i => !Number.isInteger(i) || i < 0 || i >= total))) throw Error("Invalid finalist dispatch order.");
     grow(k);
     activity = "final_simulation";
     finalStatus = { phase: "running", jobs: total, round: 1, rounds: 1, sims_done: 0, sims_planned: total * runs };
@@ -393,7 +395,8 @@ function quickFleet(body, n, pace = async () => {}, { keep = false, rest = () =>
     let next = 0;
     await Promise.all(Array.from({ length: k }, async (_, i) => {
       while (!job.cancelled && !job.result && next < total) {
-        const index = next++;
+        const position = next++;
+        const index = k > 1 && order ? order[position] : position;
         await pace();
         if (job.cancelled || job.result) return;
         const out = await timed(i, { kind: "verify_final", generation, index, replay: requests[index] },

@@ -79,6 +79,61 @@ fn hitscan_and_point_blank_land_at_the_pull() {
     assert_lands_after(&fight("boltor", &[], 0.0), 0.0);
 }
 
+#[test]
+fn spatial_delayed_contacts_ignore_planar_aim_at_settlement() {
+    let mut p = fight("boltor", &[], 5.0 - CONTACT_RANGE_M);
+    let input = serde_json::from_value(crate::scene::fixture::scene(1, 1, false, false, false))
+        .unwrap();
+    let scene = crate::scene::Scene::new(input, 1)
+        .unwrap()
+        .with_shooting_policy(Some(0.0), 0.0);
+    p.scene_3d = Some(std::sync::Arc::new(scene));
+    p.multishot = 3.0;
+    p.status_chance = 1.0;
+    let settle = |p: &FightParams| {
+        let mut rec = crate::record::Record::window(0.0, p.duration_seconds, 10_000, 0);
+        let mut rng = Rng::new(7);
+        let result = run_once_traced(p, &mut rng, None, &mut rec);
+        (result, rec, rng.state())
+    };
+    let (baseline, baseline_rec, baseline_rng) = settle(&p);
+    assert!(baseline.procs > 0);
+    let events = baseline_rec.events();
+    assert!(events.iter().any(|event| {
+        matches!(&event.kind, Kind::Damage(d) if d.origin == Origin::Own && !d.radial)
+            && events.iter().any(|pull| {
+                Some(pull.id) == event.cause
+                    && matches!(pull.kind, Kind::Strike { .. })
+                    && pull.t < event.t
+            })
+    }));
+
+    // Change the planar aim while keeping the prepared spatial ray and contacts fixed.
+    p.aim_at = Some(Vec2::new(6.0, 5.0));
+    assert!(p.off_axis_deg() > 0.0);
+    let (off_axis, off_axis_rec, off_axis_rng) = settle(&p);
+    assert_eq!(off_axis_rec.events().len(), events.len());
+    for (actual, expected) in off_axis_rec.events().iter().zip(events) {
+        let (mut actual, mut expected) = (actual.clone(), expected.clone());
+        if let (Kind::Damage(a), Kind::Damage(b)) = (&mut actual.kind, &mut expected.kind) {
+            // Untracked status expiries are NaN. Compare their payloads bit for bit.
+            let bits = |d: &mut crate::record::Damage| std::mem::take(&mut d.debuffs)
+                .into_iter().map(|(n, t)| (n, t.to_bits())).collect::<Vec<_>>();
+            assert_eq!(bits(a), bits(b));
+        }
+        assert_eq!(actual, expected);
+    }
+    assert_eq!(off_axis.pellets, baseline.pellets);
+    assert_eq!(off_axis.procs, baseline.procs);
+    assert_eq!(off_axis.effective_damage().to_bits(), baseline.effective_damage().to_bits());
+    assert_eq!(off_axis_rng, baseline_rng);
+
+    p.scene_3d = None;
+    let (planar, _, _) = settle(&p);
+    assert!(planar.shots > 0);
+    assert_eq!(planar.effective_damage(), 0.0);
+}
+
 /// A HEADSHOT-TRIGGERED BUFF OPENS AT THE LANDING. A +100% fire-rate window on
 /// a weak-point hit: at contact the second pull is already quick; at 42.5 m
 /// (0.5 s of flight) every pull before the first round arrives keeps the base
