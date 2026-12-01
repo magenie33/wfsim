@@ -120,6 +120,15 @@ unguided noise, guided transition, contact/expiry, Compression source
 matching and charge release/cancellation. Numerical regression fixtures
 cover the native directions and collision times at 30, 60 and 120 Hz.
 
+The Tenet Envoy's player resource selects `LotusHomingBeaconStateBehavior`
+and `CrpBriefcaseLauncherHomingProjectile`. In the client metadata archive
+`20261106T150853Z-client-metadata-offline`, the projectile declares
+40 m/s kinematic initial, minimum and maximum speeds, a six-second lifetime,
+and a separate `MaxHomingSpeed` of 10. The projectile roster in
+`20261128T092539Z-unified-projectile-hitscan-and-melee-ranged-calibration`
+reports `ExplodeOnLifeExpired=false`. The speed panel reports the resolved
+launch speed. Reticle updates and the death callback require separate controls.
+
 The CO and 3D receiver controls in batch
 `20261201T113914Z-integrated-model-closure` join 492 catalog bindings to their
 stages. Pass its directory as `--stage-batch DIR` to the audit script to

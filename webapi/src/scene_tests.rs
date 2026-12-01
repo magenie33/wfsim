@@ -101,6 +101,31 @@ fn envoy_velocity_mod_changes_three_dimensional_arrival_time() {
 }
 
 #[test]
+fn a_rocket_cannot_hit_the_floor_after_its_lifetime() {
+    let mut input = request("tenet_envoy", 1, false);
+    input["enemy"] = json!("angst");
+    input["target_at"] = json!([1.5, 22.0]);
+    input["aim_at"] = json!([0.0, 2.0]);
+    input["aiming"] = json!(false);
+    input["headshot_pct"] = json!(0);
+    input["weakpoint_aim_pct"] = json!(0);
+    input["scene_3d"] = json!({"preset":"source_standard","placement":{"kind":"supplied"}});
+    let mut p = params(&input);
+    p.spread = None;
+    let original = record(&p);
+    let path = &original.spatial_flights()[0].flight;
+    assert!(path.impacts.is_empty());
+    let distance = path.detonations[0].travel;
+    let lifetime = f64::from(p.ballistics.unwrap().max_life_seconds);
+    for (arrival, reaches_floor) in [(lifetime - 0.1, true), (lifetime + 0.1, false)] {
+        p.projectile_speed_mps = Some(distance / arrival);
+        let replay = record(&p);
+        let flight = &replay.spatial_flights()[0].flight;
+        assert_eq!(flight.detonations.iter().any(|d| !d.expired), reaches_floor);
+    }
+}
+
+#[test]
 fn head_intent_does_not_override_homing_contact_or_gauge() {
     let mut p = params(&request("akarius_prime", 1, true));
     p.spread = None;

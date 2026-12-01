@@ -518,7 +518,8 @@ pub fn source_default<'a>(
             cluster_motion: Default::default(),
             head_proxy: first.head_proxy,
             body_proxy: first.body_proxy,
-            maximum_flight_seconds: 2.,
+            maximum_flight_seconds: data::weapons::ballistic_profile(weapon_id)
+                .map_or(2.0, |profile| f64::from(profile.max_life_seconds).clamp(2.0, 10.0)),
             placement: resolved_placement,
             preselected_target: None,
         },

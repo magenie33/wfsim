@@ -128,7 +128,7 @@ struct Store {
     attacks: Box<[(&'static str, u16)]>,
 }
 
-pub(super) fn profile(id: &str) -> Option<&'static BallisticsRuntime> {
+pub(crate) fn profile(id: &str) -> Option<&'static BallisticsRuntime> {
     static STORE: OnceLock<Store> = OnceLock::new();
     let store = STORE.get_or_init(|| {
         let Some(text) = crate::data::file("geometry/ballistics-runtime.yaml") else {

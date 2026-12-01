@@ -35,6 +35,7 @@ mod traits;
 mod panel;
 mod accuracy;
 mod ballistics;
+pub(crate) use ballistics::profile as ballistic_profile;
 #[cfg(test)]
 mod tests;
 
