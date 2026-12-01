@@ -84,7 +84,7 @@ function readerWouldLose(lately = true) {
 /// whose build is a chat's, restores nothing. And where the page was scrolled.
 function stashForReload() {
   try {
-    const st = appraisal ? null : startEdit ? startEdit.saved : snapshotState();
+    const st = appraisal ? null : startEdit ? startEdit.saved : snapshotBuildDocument();
     if (st) sessionStorage.setItem("wfsim-lang-stash", JSON.stringify({ ...st,
       __preset: startEdit ? startEdit.savedPreset : activePreset, __preview: buildPreviewActive() }));
     sessionStorage.setItem(RELOAD_SCROLL_KEY, String(Math.round(scrollY)));

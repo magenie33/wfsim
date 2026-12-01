@@ -55,18 +55,16 @@ pub(crate) fn apply_valence_from(v: &Value, id: &str, b: &mut WeaponBase) {
     if el.is_empty() {
         return;
     }
-    // NO DEFAULT PERCENTAGE. A request that names an element and no number gets
-    // the roll's FLOOR, because a valence nobody stated is the one every Lich
-    // hands out and not the one five fusions bought — the optimistic reading
-    // belongs to the player who typed it.
     let bonus = valence_bonus_of(v, id);
     wfsim_engine::data::weapons::apply_valence(b, id, &el, bonus);
 }
 
 /// Resolved roll carried by the weapon, across search candidates and replay requests.
 pub(crate) fn valence_bonus_of(v: &Value, id: &str) -> f64 {
-    wfsim_engine::data::weapons::valence_of(id).map_or(0.0, |spec|
-        get_f64(v, "valence_bonus", spec.min).clamp(spec.min, spec.max))
+    wfsim_engine::data::weapons::valence_of(id).map_or(0.0, |spec| {
+        let roll = get_f64(v, "valence_bonus", spec.max);
+        if roll == 0.0 { spec.max } else { roll.clamp(spec.min, spec.max) }
+    })
 }
 
 /// The progenitor element a request is for.

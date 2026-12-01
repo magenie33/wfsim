@@ -88,10 +88,19 @@ const stateOf = (r) => {
     : ["disputed", "nondeterministic"].includes(r.state) ? "checking" : r.state === "open" ? "waiting" : "gone";
   return { question: r.id, state, ...(state === "confirmed" && r.fact_at ? { at: r.fact_at } : {}) };
 };
-async function statesOf(db, device, ids) {
-  if (!ids.length) return [];
-  const { results } = await db.prepare("SELECT * FROM factory_states(?1::text, ?2::text)").bind(device, JSON.stringify(ids)).all();
-  return results.map(stateOf);
+// Read the device gate, requested answer states and live pack count together
+// after unnamed leases have been released. Maintenance calls skip the lease scan.
+async function syncStatus(db, device, at, states, requesting) {
+  return db.prepare(`SELECT d.banned, d.refused_until, d.last_at, d.next_at, h.questions, h.packs,
+      CASE WHEN r.states IS NULL THEN '[]'::jsonb ELSE COALESCE((
+        SELECT jsonb_agg(s) FROM factory_states(r.device, r.states) s
+      ), '[]'::jsonb) END AS states
+    FROM (VALUES (?1::text, ?2::text, ?3::text, ?4::boolean)) AS r(device, at, states, requesting)
+    LEFT JOIN entity_compute_devices d ON d.id = r.device
+    LEFT JOIN LATERAL (
+      SELECT count(*) AS questions, count(DISTINCT lease) AS packs FROM state_compute_work
+      WHERE r.requesting AND coalesce(d.banned, 0) = 0 AND leased_to = r.device AND lease_until > r.at
+    ) h ON true`).bind(device, at, states.length ? JSON.stringify(states) : null, requesting).first();
 }
 
 /// A DEVICE'S POINTS AS worker/contribution.js `devicePointsOf` says them, from
@@ -231,11 +240,11 @@ async function rest(x, { taken, dropped }) {
   const keptIds = new Set(await f.renewMany(env, id, heldRows, d.sync_lease_ms, now));
   await f.releaseUnnamed(env, id, [...keptIds, ...(p.keep && !stale ? [p.keep.question] : [])], now);
   const held = heldRows.map((r) => ({ question: r.question, held: keptIds.has(r.question) }));
-  const states = await statesOf(db, id, p.states);
   const points = typeof b.since === "string" ? await devicePointsOf(env, id, b.since).catch(() => null) : null;
+  const me = await syncStatus(db, id, at, p.states, want > 0 && consented && !stale);
+  const states = me.states.map(stateOf);
   const base = { release, kept: true, taken, dropped, held, states, ...(withdrawn.length ? { withdrawn } : {}), ...(points ? { points } : {}) };
 
-  const me = await db.prepare("SELECT banned, refused_until, last_at, next_at FROM entity_compute_devices WHERE id = ?").bind(id).first() || {};
   const idle = async (extra = {}, classify = false) => {
     const next = now + ms(d.sync_idle_ms);
     if (classify && !grace) {
@@ -254,11 +263,10 @@ async function rest(x, { taken, dropped }) {
   }
   const full = () => say({ ...base, pack: null, work: null, next_ms: 0 });
   if (want <= 0) return full();
-  const holds = await db.prepare("SELECT count(*) AS questions, count(DISTINCT lease) AS packs FROM state_compute_work WHERE leased_to = ? AND lease_until > ?").bind(id, at).first();
-  if (holds.packs >= packsHeld) return full();
+  if (me.packs >= packsHeld) return full();
 
   const engine = b.engine;
-  if (!grace && holds.questions === 0) {
+  if (!grace && me.questions === 0) {
     const head = await f.headOf(env, w, engine, now, d).first();
     if (!head) return idle({}, true);
     if (!f.packable(head)) return alone(x, base, idle);
@@ -268,20 +276,20 @@ async function rest(x, { taken, dropped }) {
     .bind(at, null, iso(now - 2 * d.asked_every_ms), rcs ? packMax : rows).first();
   const { open, asking } = fair;
   if (d.compute_cap && asking > d.compute_cap && !(me.last_at && me.last_at > iso(now - 600_000))) {
-    if (!grace && holds.questions > 0 && !await f.headOf(env, w, engine, now, d, true).first()) return idle();
+    if (!grace && me.questions > 0 && !await f.headOf(env, w, engine, now, d, true).first()) return idle();
     return idle({ busy: true });
   }
   // WHILE WORK IS SHORT: an account past its fair share is handed nothing this
   // sync, and a pack is a short one, leased short — the last rows go to many.
   const short = Math.floor(open / Math.max(1, asking)) < rows;
-  if (holds.packs > 0 && open < asking) return idle();
-  if (short && holds.packs >= 2 && twoSpares) return idle();
+  if (me.packs > 0 && open < asking) return idle();
+  if (short && me.packs >= 2 && twoSpares) return idle();
   if (short && throttled(await fairTable(request, env, served.engine, now), accountOf(who.owner, id))) return idle();
   const n = packSize(pace, open, asking, per), lease_ms = short ? d.pack_lease_ms : d.sync_lease_ms;
   const price = rcs && !short ? { ...rcs, fallback_rows: n } : null;
   const limit = price ? Math.min(packMax, Math.floor(open / Math.max(1, asking))) : n;
   const got = await f.nextPack(env, w, engine, { n: limit, lease_ms, rcs: price, most: packsHeld,
-    heldRowLimit: HELD_MAX, spareSlots: holds.packs > 0 ? d.spare_pick_slots : 0, exclude: grace && !grace.join ? grace.changed : null, join: grace && grace.join ? served.engine : null,
+    heldRowLimit: HELD_MAX, spareSlots: me.packs > 0 ? d.spare_pick_slots : 0, exclude: grace && !grace.join ? grace.changed : null, join: grace && grace.join ? served.engine : null,
     producer: null }, now);
   if (got?.deferred) return deferredSpare(x, base);
   return packed(x, base, () => idle({}, true), got && got.lease, lease_ms, got ? got.questions : []);

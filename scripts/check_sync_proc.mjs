@@ -257,22 +257,27 @@ async function measured(proc) {
   const w = await world(proc, 1);
   await books(w, rng(5), 12);
   const v = DEVICES[3], body = { verifier: v, engine: "e1", protocol: 8, consent: { v: 1, at: "2026-10-08T08:00:00.000Z" }, lanes: 4, want_ms: 600_000, pace_ms: 60_000 };
+  const waits = () => w.env.LIBRARY.cost.calls + w.env.ACCOUNTS.cost.calls;
+  const beforeFirst = waits();
   const first = await post(w.env, syncRoute, "/api/board/sync", body, IPS[3]);
+  const firstCalls = waits() - beforeFirst;
   const rows = first.pack.tasks.map((t) => t.question);
   const lease = (await w.L.get("SELECT lease FROM state_compute_work WHERE id = ?", rows[0])).lease;
   await w.L.run("UPDATE entity_compute_devices SET next_at = NULL WHERE id = ?", v);
   T += 30_000;
-  const before = w.env.LIBRARY.cost.calls + w.env.ACCOUNTS.cost.calls;
+  const before = waits();
   const r = await post(w.env, syncRoute, "/api/board/sync", { ...body, since: "2026-10-15T00", states: rows.slice(0, 2),
     results: rows.slice(0, 3).map((q) => ({ lease, question: q, score: 1.5, metric: "kpm", work: 1_000_000, compute_ms: 900 })),
     held: [{ lease, rows: rows.slice(3) }] }, IPS[3]);
-  return { calls: w.env.LIBRARY.cost.calls + w.env.ACCOUNTS.cost.calls - before, r };
+  return { firstCalls, calls: waits() - before, r };
 }
 const viaProc = await measured(1), viaStatements = await measured(0);
 check(`through the procedure a sync with results, renewals, states and points is at most 2 waits on a database (${viaProc.calls})`,
   viaProc.calls <= 2 && viaProc.r.taken.length === 3 && !!viaProc.r.points && !!viaProc.r.pack,
   JSON.stringify({ ...viaProc.r, held: undefined, dials: undefined }).slice(0, 600));
-check(`…where the statements one by one are many (${viaStatements.calls}): the count counts`, viaStatements.calls > 2);
+check(`a first pack uses at most 13 statement-path waits (${viaStatements.firstCalls})`, viaStatements.firstCalls <= 13);
+check(`a refill with results, states and points uses at most 16 statement-path waits (${viaStatements.calls})`,
+  viaStatements.calls <= 16 && viaStatements.r.taken.length === 3 && !!viaStatements.r.points && !!viaStatements.r.pack);
 
 const rolling = await world(1, 1);
 await books(rolling, rng(41), 12);

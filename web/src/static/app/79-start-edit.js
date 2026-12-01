@@ -130,7 +130,7 @@ function editStart(i) {
   if (!s) return;
   flushPresetSaves();
   const w = $("weapon").value;
-  startEdit = { idx: i, weapon: w, saved: snapshotState(), savedPreset: activePreset, fixed: new Set(s.fixed || []) };
+  startEdit = { idx: i, weapon: w, saved: snapshotBuildDocument(), savedPreset: activePreset, fixed: new Set(s.fixed || []) };
   const build = searchStartBuild(s.build, w);
   history.pushState({}, "", weaponPath(w) + "/builder");
   route();

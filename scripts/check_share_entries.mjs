@@ -100,10 +100,31 @@ const r = await evaluate(`(async () => {
   await copy();
   out.simEntry = entries().at(-1);
   const resultRead = window.resultForShare;
-  window.resultForShare = async () => ({engine:"test-player-engine", r:{[metricOf(sim.metric).field]:2, duration:60}});
+  let release, signal;
+  window.resultForShare = async (progress, abort) => {
+    signal = abort;
+    progress(3, 8);
+    await new Promise(resolve => { release = resolve; });
+    return {engine:"test-player-engine", r:{[metricOf(sim.metric).field]:2, duration:60}};
+  };
   try {
+    localStorage.setItem("wfsim-share-result", "1");
+    panel().hidden = true;
+    await openSharePanel(bar(), "simulator");
+    out.optIn = !signal && !panel().querySelector(".sh-result").checked;
     panel().querySelector(".sh-result").click();
-    for (let i=0; i<40 && !panel().querySelector(".sh-result:checked"); i++) await sleep(100);
+    const meter = panel().querySelector("progress");
+    out.progress = meter?.value === 3 && meter.max === 8 &&
+      panel().querySelector(".sh-progress").textContent.includes(weaponInfo(presetWeapon()).name);
+    await copy();
+    out.during = copied === panel().querySelector(".sh-url").value;
+    panel().querySelector(".sh-progress button").click();
+    release();
+    await sleep(20);
+    out.cancel = signal.aborted && !panel().querySelector(".sh-result").checked && !panel().querySelector(".sh-opt b");
+    panel().querySelector(".sh-result").click();
+    release();
+    for (let i=0; i<40 && !panel().querySelector(".sh-opt b"); i++) await sleep(100);
     const personal = await copyText();
     out.personalUnpublished = personal.includes(tr("Player simulation")) && personal.includes("test-player-engine") &&
       !personal.includes(tr("Published leaderboard result"));
@@ -159,6 +180,9 @@ check("the copied board citation includes its published score, fight, recorded e
 check("the link carries the cited build and denied clipboard access selects the citation", r.boardMods && r.manualCopy);
 check("the pinned build bar and the preset library cite the same published row", r.pinnedBoard && r.libraryBoard);
 check("an older published row reports its missing version", r.legacy);
+check("each opening starts with the build alone even after a saved result preference", r.optIn);
+check("the selected fight shows real progress and its build link remains usable", r.progress && r.during);
+check("cancel aborts the run and discards its late result", r.cancel);
 check("the simulator does not present the open build as a leaderboard result", r.personalUnpublished);
 check("a small search finishes, so a finalist can be shared", r.searched === true);
 check("a finalist carries a share", r.optButton === true);

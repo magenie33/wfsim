@@ -173,6 +173,7 @@ function weaponFormaPartners() {
   // A BUILD NAMING A RIVEN THIS BROWSER DOES NOT HOLD is planned where it is
   // whole: placed without it, its riven's slot could be handed to another card.
   return loadPresetList(BUILDS).filter((p) => presetId(p) !== activePreset && want.has(presetId(p))
+    && !(p.state.slots || []).some(s => s?.mod && !modById(s.mod))
     && !customRefs(p.state).some((x) => !customHeld(x.ref)));
 }
 
@@ -182,8 +183,8 @@ function weaponFormaPartners() {
 /// `onto`: a layout already chosen (the optimizer's point) — the builds are
 /// placed on it for no further Forma, and its own bill is what is shown.
 async function autoForma({ alone = false, onto = null } = {}) {
-  if (!alone && absentOf(BUILDS, activePreset).length) {
-    noteInline(tr("This build's riven is not on this browser. Plan its Forma once it syncs."));
+  if (absentOf(BUILDS, activePreset).length) {
+    noteInline(tr("Forma planning needs every mod in this build to be available."));
     return null;
   }
   const w = $("weapon").value;

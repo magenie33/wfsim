@@ -435,10 +435,10 @@ function restoreState(st, weapon) {
   applyWeapon(w, null, false); // reset axes without drawing an intermediate blank build
   releaseAbsent(BUILDS);
   (st.slots || []).forEach((s, i) => {
-    if (i >= slots.length) return;
-    // A RIVEN THIS BROWSER DOES NOT HOLD is held, not dropped (`holdAbsent`).
-    if (isRivenId(s.mod) && !modById(s.mod) && !customHeld(s.mod)) holdAbsent(BUILDS, activePreset, ["slots", i, "mod"], s.mod, null);
-    slots[i].mod = s.mod && modById(s.mod) ? s.mod : null; // drop ids gone from the pool
+    if (!s || i >= slots.length) return;
+    const available = s.mod && modById(s.mod);
+    if (s.mod && !available) holdAbsent(BUILDS, activePreset, ["slots", i, "mod"], s.mod, null);
+    slots[i].mod = available ? s.mod : null;
     slots[i].pol = s.pol ?? null;
     slots[i].rank = s.rank ?? null;
   });
@@ -491,10 +491,10 @@ function restoreState(st, weapon) {
   renderAssembly();
   renderWielder(); renderWeaponName();
   renderMods(); renderArcanes(); renderEvo(); renderMode(); renderValence(); renderSim(); renderOpt(); refreshPanel();
-  if ((st.slots || []).some((s) => isReadOnlyRivenId(s.mod))) refreshRivenNames();
+  if ((st.slots || []).some((s) => isReadOnlyRivenId(s?.mod))) refreshRivenNames();
   renderStoredSimResult(); // the simulator shows THIS preset's last test
   if (absentOf(BUILDS, activePreset).length) {
-    noteInline(tr("This build's riven is not on this browser. It is kept, and the numbers here leave it out until it syncs."));
+    noteInline(tr("Unavailable mods are kept in this build. Its stats exclude them until they are available."));
   }
   observeBuildState();
   // A restored entry replaces any routing still pending for the old address.

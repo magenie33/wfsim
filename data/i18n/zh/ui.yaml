@@ -347,6 +347,18 @@ ui:
   "Close": 关闭
   "Shared by": 分享者
   "checked with wfsim.app": 已由 wfsim.app 验证
+  "Fight duration: {s} s": 场景时长 {s} 秒
+  "Elapsed: {s} s": 已用时 {s} 秒
+  "{done} / {total} runs": 已完成 {done} / {total} 轮
+  "Preparing result link…": 正在生成结果链接…
+  "Forward original link": 转发原链接
+  "Generate build image": 生成配装图
+  "Copy build and result": 复制配装和结果
+  "Result unavailable": 未能取得模拟结果
+  "Build changed": 配装已更改
+  "Preparing image assets…": 正在准备图片素材…
+  "Exporting PNG…": 正在导出高清图…
+  "Image unavailable": 未能生成图片
   "drawing the card…": 正在生成卡片…
   "the card shows the build; the link beside it opens the same build, and never touches the reader's own scenario": "卡片展示的是这套配装；旁边的链接打开的是同一套配装，不会动对方自己的场景"
   "Every number here is the WFSim engine's — open the link to run it yourself.": "这里的每个数字都来自 WF模拟 引擎——打开链接，自己跑一遍。"
@@ -3568,6 +3580,9 @@ ui:
   "This build's riven is not on this browser. Plan its Forma once it syncs.": "这套配装用的裂罅不在这个浏览器上，等它同步过来再规划极化。"
   "This fight's custom target is not on this browser. It is kept, and the fight here is against {name} until it syncs.": "这个场景用的自定义敌人不在这个浏览器上。它仍保留在场景里；同步过来之前，这里暂时以 {name} 作为目标。"
   "It is kept in the build, and seated when it syncs to this browser.": "它仍保留在配装里，同步到这个浏览器后会自动装上。"
+  "Unavailable mod: {id}": "无法载入的 MOD：{id}"
+  "Unavailable mods are kept in this build. Its stats exclude them until they are available.": "无法载入的 MOD 已保留在配装中，当前数值未计入这些 MOD。"
+  "Forma planning needs every mod in this build to be available.": "配装中的所有 MOD 均可载入后才能规划极化。"
   "riven not on this browser": "裂罅不在这个浏览器上"
   "{n} synced items use this one. On other browsers it will be missing from them.": "有 {n} 项已同步的内容用到了它。在其他浏览器上，这些内容会缺少它。"
   "Not synced, the account's allowance for customs is used: {names}. Items here that use them will miss them on other browsers.": "自定义项额度已用完，以下未同步：{names}。用到它们的内容在其他浏览器上会缺少它们。"

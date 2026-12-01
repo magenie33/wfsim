@@ -144,6 +144,18 @@ fn a_required_exact_rank_survives_a_full_start() {
 }
 
 #[test]
+fn legacy_and_missing_rolls_use_the_weapon_default() {
+    for (input, expected) in [(None, 0.6), (Some(0.0), 0.6), (Some(0.25), 0.25)] {
+        let mut v = json!({"weapon": "coda_hema"});
+        if let Some(bonus) = input {
+            v["valence_bonus"] = json!(bonus);
+        }
+        assert_eq!(crate::weapon_options::valence_bonus_of(&v, "coda_hema"), expected);
+        assert_eq!(crate::weapon_options::valence_bonus_of(&v, "braton"), 0.0);
+    }
+}
+
+#[test]
 fn adversary_weapon_elements_keep_their_start_pin() {
     for weapon in ["kuva_bramma", "tenet_glaxion", "coda_motovore"] {
         let mut v = request();

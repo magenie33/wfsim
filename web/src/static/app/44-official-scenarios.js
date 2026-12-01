@@ -219,7 +219,15 @@ const lowerRanks = (m) => (!m.riven && !m.lower_ranks_unmodelled && everyRank().
 /// id empties the slot.
 /// Redrawing is the caller's: a batch seats several and repaints once.
 function equipMod(i, id, rank) {
-  if (id === null) { slots[i].mod = null; return; }
+  if (id === null) {
+    const hold = absentAt(BUILDS, activePreset, ["slots", i, "mod"]);
+    if (hold) {
+      const held = absentHolds.get(BUILDS);
+      held.list = held.list.filter(h => h !== hold);
+    }
+    slots[i].mod = null;
+    return;
+  }
   if (slots[i].mod === id) { if (rank != null) slots[i].rank = rank; return; }
   const at = placedAt(id, i);
   if (at >= 0) {
@@ -236,6 +244,7 @@ function equipMod(i, id, rank) {
 /// A BARE WEAPON: no mods, and every slot back to the polarity the weapon
 /// itself came with — a polarity a reader changed is theirs, not the build's.
 function clearMods() {
+  releaseAbsent(BUILDS);
   slots.forEach((s, i) => { s.mod = null; s.pol = innate[i]; });
   renderMods();
 }

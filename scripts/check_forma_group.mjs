@@ -45,7 +45,8 @@ const r = await evaluate(`(async () => {
   const box = document.getElementById('forma-plan');
   const under = (id) => {
     let before=document.getElementById(id).previousElementSibling;
-    while(before?.hidden)before=before.previousElementSibling;
+    const buildControls = ["build-save-status", "build-save-preview", "build-apply-preview", "build-version-history"];
+    while (before && (before.hidden || buildControls.includes(before.id))) before = before.previousElementSibling;
     return before?.id;
   };
   const out = { active: (loadPresetList('builder-builds').find((p) => p.id === activePreset) || {}).name || activePreset, live0: slots.slice(0, 8).map((s) => s.mod),

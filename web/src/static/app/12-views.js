@@ -120,7 +120,11 @@ async function route() {
       await drawn;
       if (routeGen !== expected) return;
       if (!code) { presetToast(tr("that share link could not be found")); return; }
-      if (await importShare(code, true) && sig) showShareBy(id, sig);
+      if (await importShare(code, true)) {
+        incomingShare = { preset: activePreset, key: prepareShare().key,
+          url: SHARE_ORIGIN + weaponPath(presetWeapon()) + "/s/" + id + (sig ? "/" + sig : "") };
+        if (sig) showShareBy(id, sig);
+      }
     });
     return;
   }

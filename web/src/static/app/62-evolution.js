@@ -443,6 +443,7 @@ function setValence({ element, bonus }) {
   if (element != null) valence.element = element;
   if (bonus != null && !startEdit) valence.bonus = Math.min(Math.max(Number.isFinite(bonus) ? bonus : s.min, s.min), s.max);
   markPresetDirty(); renderValence(); refreshPanel();
+  if (bonus != null && !startEdit && modSuffix() === "optimizer") renderOptStarts();
 }
 
 /// HOW THE BUILD IS PLAYED, set by the dropdown and the agent door alike.

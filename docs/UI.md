@@ -350,6 +350,8 @@ TO THE ACCOUNT**, free to every account — every entry under `wfsim-presets-*`
 and `wfsim-customs-*`, and every reminder (`wfsim-reminders`), the reader leaves
 synced, entry by entry, matched by `id`.
 An effective edit writes its identified local preset before the editor returns.
+A saved slot whose mod is unavailable shows a placeholder. Editing another slot
+preserves the original mod ID, rank and polarity. Replacing the mod updates that slot.
 Account uploads coalesce in the background. The build bar reports local persistence
 and compares the current entry with the account's acknowledged signature.
 An independent rename and weapon build edit merge against the acknowledged
@@ -770,7 +772,7 @@ its own here, so where nothing is mounted a link names nobody
 
 **THE SHARER'S RESULT MAY TRAVEL BESIDE THE LINK, NEVER IN IT.** A scenario is
 always selected, so the panel offers "include my result in this scenario" (off
-until chosen; the choice is browser storage). The result is a CLAIM stored in
+for each opening until selected). The result is a CLAIM stored in
 the `shares` row and hashed into the id, never a field of the code: opening the
 link still lands the build alone. An OFFICIAL scenario is named by its id — the
 whole fight, which any reader can run; any other fight is stated by its terms
@@ -779,6 +781,8 @@ target the sharer built left unnamed. `shareClaim` in the worker rebuilds it
 field by field against `share-names.json`: no typed text reaches a preview, so
 a forger can misstate the number and nothing else. The value is `fmtScore`'s
 spelling, sent as text, so the preview prints what the page printed.
+
+The build link is available while the immutable short ID is being stored. An unchanged imported preview also offers its original link for forwarding. A requested simulation shows the current fight and run progress while the build link remains available.
 
 **THE PANEL OFFERS THREE WAYS OUT**: copy the link; copy it AS TEXT — the same
 build decoded from the link's own code, named in the sharer's language, for a
@@ -803,13 +807,13 @@ both drawn from the open build and would describe another.
 
 ## The share card
 
-**THE CARD IS THE BUILDER'S STEPS, IN THE BUILDER'S ORDER.** "…as a card" in
+**THE CARD IS THE BUILDER'S STEPS, IN THE BUILDER'S ORDER.** "Generate build image" in
 the share panel draws a long picture of the build (`31-share-card.js`): one
 block per builder step, keyed by the step's id in `CARD_BLOCKS` and ordered by
 `builderSteps()`, so a step moved on the page moves on the card and a step
 with no block fails `check_share_card`. A block with nothing to say for this
 build draws nothing; small blocks (arcane, valence, parts, wielder) pair on a
-row. The link beside it is the same build link.
+row. The canvas previews the card during PNG export. Copy and download use the same PNG, which the panel keeps for repeat exports of the same card.
 
 **THE HEAD IS A POSTER.** The backdrop is one word of the weapon's ENGLISH name
 in outlined capitals, in every locale: the word the fewest roster names share

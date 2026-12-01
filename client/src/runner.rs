@@ -514,6 +514,10 @@ fn run_device<E: Send + Sync + 'static>(
                     }
                     next_renew = now + Duration::from_millis(renew_after.max(1000));
                     next_report = report_deadline(now, &dials);
+                    // Start newly buffered work on the next loop without a polling delay.
+                    if active.is_none() && !queue.is_empty() {
+                        main_thread.unpark();
+                    }
                     return Ok(());
                 }
                 for (lease, code) in &give_back {

@@ -31,6 +31,7 @@ const cardThemeRegister = (id, tokens) => { CARD_THEMES[id] = { ...CARD_THEMES.d
 const loadImg = (src) => new Promise((res) => {
   if (!src) return res(null);
   const im = new Image();
+  im.crossOrigin = "anonymous";
   im.onload = () => res(im);
   im.onerror = () => res(null);      // same-origin art, but never block on it
   im.src = src;
@@ -393,6 +394,7 @@ function cardBlocks(c) {
 }
 
 /// Every picture the card may draw, fetched before anything is laid out.
+let lastCardImages;
 function cardImages(w) {
   const want = new Set([IMG(w.image)]);
   slots.forEach((s) => {
@@ -408,7 +410,14 @@ function cardImages(w) {
   const f = (META.warframes || []).find((x) => x.id === buildWielder.frame);
   if (f && f.image) want.add(IMG(f.image));
   const list = [...want].filter(Boolean);
-  return Promise.all(list.map(loadImg)).then((ims) => new Map(list.map((k, i) => [k, ims[i]])));
+  const key = JSON.stringify(list);
+  if (lastCardImages?.key === key) return lastCardImages.ready;
+  const ready = Promise.all(list.map(loadImg)).then(images => {
+    if (images.some(image => !image) && lastCardImages?.ready === ready) lastCardImages = null;
+    return new Map(list.map((src, i) => [src, images[i]]));
+  });
+  lastCardImages = { key, ready };
+  return ready;
 }
 
 /// THE SHOWCASE, under the head: who shared it and what they gave the board —
@@ -455,10 +464,10 @@ function cardShowcase(c, t, s, y0) {
 /// signer's name and mark when the link is signed; `opts.showcase` what the
 /// sharer chose to show of themselves (`cardShowcase`), which then names them
 /// and the foot does not.
-async function drawShareCard(canvas, url, opts = {}) {
+async function drawShareCard(canvas, url, opts = {}, images = null) {
   const t = CARD_THEMES[opts.theme] || CARD_THEMES.default;
   const w = weaponInfo($("weapon").value);
-  const c = { g: null, img: await cardImages(w) };
+  const c = { g: null, img: images || await cardImages(w) };
   // Measured on a scratch context first: the height is the sum of the blocks.
   const scratch = document.createElement("canvas").getContext("2d");
   c.g = scratch;

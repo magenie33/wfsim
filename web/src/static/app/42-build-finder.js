@@ -700,7 +700,7 @@ function renderPresetBar() {
   buildHistoryPanel();
   const save = $("build-save-preview");
   save.hidden = !!startEdit || !buildPreviewActive();
-  save.onclick = () => saveBuildCopy(snapshotState(), presetWeapon());
+  save.onclick = () => saveBuildCopy(snapshotBuildDocument(), presetWeapon());
   const apply = $("build-apply-preview"), dest = previewDestination;
   const entry = !save.hidden && dest?.weapon === presetWeapon() && loadPresetList(BUILDS).find(p => p.id === dest.id);
   apply.hidden = !entry || syncSig(entry) !== dest.signature;
@@ -709,7 +709,7 @@ function renderPresetBar() {
     apply.onclick = () => {
       const ps = loadPresetList(BUILDS, dest.weapon), i = ps.findIndex(p => p.id === dest.id);
       if (!buildPreviewActive() || i < 0 || syncSig(ps[i]) !== dest.signature) { renderPresetBar(); return; }
-      const state = materialiseReferencedRivens(snapshotState());
+      const state = materialiseReferencedRivens(snapshotBuildDocument());
       ps[i] = { ...ps[i], state, savedAt: Date.now() };
       if (!storePresetList(BUILDS, ps, dest.weapon)) return;
       buildBarCfg().setActive(dest.id);

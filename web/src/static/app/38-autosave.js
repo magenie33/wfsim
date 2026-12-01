@@ -65,11 +65,14 @@ const sameState = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b)
 /// through, and remembered. Derived rather than declared: an axis added
 /// tomorrow is in the snapshot on the day it is added, and nobody has to be
 /// told about this variable.
-let pristineBuild = null;
-const notePristineBuild = () => { pristineBuild = JSON.stringify(canon(snapshotState())); };
+const pristineBuilds = new Map();
+const notePristineBuild = () => pristineBuilds.set(presetWeapon(), JSON.stringify(canon(snapshotState())));
 // The last realized editor state distinguishes an edit from a panel refresh.
 let buildEditorState = null;
-function observeBuildState(state = snapshotState()) {
+function snapshotBuildDocument() {
+  return keepAbsent(BUILDS, activePreset, snapshotState());
+}
+function observeBuildState(state = snapshotBuildDocument()) {
   const entry = loadPresetList(BUILDS).find(p => p.id === activePreset);
   buildEditorState = { id: activePreset, weapon: presetWeapon(), value: JSON.stringify(canon(state)),
     stored: entry ? JSON.stringify(canon(entry.state)) : null, name: entry?.name };
@@ -79,18 +82,17 @@ function markPresetDirty() {
   refreshResultStatus();
   if (presetApplying || startEdit || !weaponEditorReady || officialBuildActive() || buildPreviewActive()) return;
   const weapon = presetWeapon(), id = activePreset;
-  const snapshot = snapshotState(), value = JSON.stringify(canon(snapshot));
+  const state = snapshotBuildDocument(), value = JSON.stringify(canon(state));
   if (buildEditorState?.weapon === weapon && buildEditorState.id === id && buildEditorState.value === value) return;
   const ps = loadPresetList(BUILDS, weapon);
   let at = ps.findIndex(p => presetId(p) === id);
   const base = buildEditorState?.id === id && buildEditorState.weapon === weapon ? buildEditorState : null;
   const conflict = !!(id && base?.stored && (!ps[at] || JSON.stringify(canon(ps[at].state)) !== base.stored));
   if (id && at < 0 && !conflict) return;
-  if (!id && (!pristineBuild || value === pristineBuild)) return;
-  const state = keepAbsent(BUILDS, id, snapshot);
-  if (at >= 0 && sameState(ps[at].state, state)) { observeBuildState(snapshot); return; }
+  if (!id && (!pristineBuilds.has(weapon) || value === pristineBuilds.get(weapon))) return;
+  if (at >= 0 && sameState(ps[at].state, state)) { observeBuildState(state); return; }
   if (conflict) at = -1;
-  if (at >= 0 && deleteIfBlank(buildBarCfg(), ps[at].state, state)) { if (!buildSaveFailed) observeBuildState(snapshot); return; }
+  if (at >= 0 && deleteIfBlank(buildBarCfg(), ps[at].state, state)) { if (!buildSaveFailed) observeBuildState(state); return; }
   const entry = at >= 0 ? { ...ps[at], savedAt: Date.now(), state } : presetEntry(newPresetName(ps, BUILDS), state);
   if (conflict) {
     entry.name = tr("{name} (conflict)").replace("{name}", base.name || "");
@@ -98,8 +100,12 @@ function markPresetDirty() {
   }
   if (at >= 0) ps[at] = entry; else ps.push(entry);
   if (!storePresetList(BUILDS, ps, weapon)) return;
-  if (entry.id !== id) buildBarCfg().setActive(entry.id);
-  observeBuildState(snapshot);
+  if (entry.id !== id) {
+    const held = absentHolds.get(BUILDS);
+    if (held?.entry === id) held.entry = entry.id;
+    buildBarCfg().setActive(entry.id);
+  }
+  observeBuildState(state);
   if (entry.id !== id) renderPresetBar(); else renderBuildSaveStatus();
 }
 
