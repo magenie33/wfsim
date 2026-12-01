@@ -2575,8 +2575,8 @@ mod wide_beam {
                 "mods": mods, "enemy": "corrupted_heavy_gunner", "level": 100,
                 "runs": 2, "seed": 7, "duration": 3,
                 "player_at": [0, 0], "target_at": [0, 5],
-                "aim_at": [1.1, 5.0], "weakpoint_aim_pct": 0,
-                "formation": [{ "at": [1.0, 7.0] }, { "at": [4.0, 9.0] }],
+                "aim_at": [0.5, 5.0], "weakpoint_aim_pct": 0,
+                "formation": [{ "at": [0.7, 7.0] }, { "at": [4.0, 9.0] }],
             }));
             r["bodies"]
                 .as_array()
@@ -2587,7 +2587,7 @@ mod wide_beam {
                 .collect()
         };
         assert_eq!(hit(json!([])), vec![0.0]);
-        assert_eq!(hit(json!(["seeker"])), vec![0.0, 1.0], "Seeker reaches the next body along the sightline");
+        assert_eq!(hit(json!(["seeker"])), vec![0.0, 0.7], "Seeker reaches the next body along the sightline");
     }
 }
 
