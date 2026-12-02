@@ -637,6 +637,12 @@ body:is(.on-enemies,.on-rivens,.on-ranalyst,.on-build-library,.on-optimizer) :is
    placed so it costs the row NO width — the grid is two tracks wide on a
    phone and the mod NAME is what has to keep the room (check_mobile). */
 .slot .slotno{position:absolute;right:6px;bottom:3px;font-size:9px;line-height:1;color:var(--muted);opacity:.75;pointer-events:none;font-variant-numeric:tabular-nums}
+/* Polarity art is black line work on transparent: keep it dark on light
+   surfaces, invert it to white in dark mode and on active accent pills. */
+img.pol{filter:var(--pol-filter,none)}
+@media (prefers-color-scheme: dark){:root:where(:not([data-theme="light"])){--pol-filter:invert(1)}}
+:root[data-theme="dark"]{--pol-filter:invert(1)}
+.oseg .seg.pol.on img.pol{filter:invert(1)}
 .slot .pol{width:16px;height:16px}
 .pol-btn{flex:none;width:26px;height:26px;display:flex;align-items:center;justify-content:center;background:var(--plane);border:1px solid var(--line);border-radius:6px;cursor:pointer;padding:0}
 .pol-btn:hover{border-color:var(--accent)}
@@ -1635,17 +1641,22 @@ body.on-home #home-nav .slotf-search{display:none}
 .pundo .pop[disabled]{opacity:.3;cursor:default}
 
 /* Share panel — the link and the card, on the build bar. */
-.pshare{flex-basis:100%;margin-top:8px}
+.pshare{flex-basis:100%;margin-top:8px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
 .sh-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .sh-url{flex:1;min-width:240px;background:var(--panel3);color:var(--text);
   border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;font-size:12px}
+.cu-btn.sh-primary{background:var(--accent);color:var(--accent-ink,#0b0f14);border-color:var(--accent);font-weight:600}
+.cu-btn.sh-primary:hover:not([disabled]){filter:brightness(1.08)}
+.cu-btn.sh-primary[disabled]{opacity:.5;cursor:default}
+.cu-btn.sh-close{margin-left:auto;padding:4px 9px;color:var(--muted);background:transparent}
+.cu-btn.sh-close:hover{color:var(--text)}
 .sh-note{color:var(--muted);font-size:12px;margin:8px 0 6px}
 .sh-opt{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;margin-top:8px;cursor:pointer}
 /* A SIGNATURE ONLY SOME READERS GET: the option greyed, its words naming whose it is. */
 .sh-opt.sh-locked{color:var(--muted);cursor:default}
 .sh-opt.sh-locked a{color:var(--accent)}
 .sh-opt b{color:var(--gold);font-weight:600}
-.sh-canvas{max-width:100%;height:auto;border:1px solid var(--line);border-radius:10px;display:block}
+.sh-canvas{max-width:100%;max-height:540px;width:auto;height:auto;margin-top:8px;border:1px solid var(--line);border-radius:10px;display:block}
 
 /* THE FIGHT — a target card over the knobs that shape it. The card is the
    selection; the grid under it is what the same encounter is set to. */

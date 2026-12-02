@@ -373,7 +373,7 @@ function renderBuildFinder() {
       `<div class="fd-sbar"><i style="width:${(score(p) / maxScore * 100).toFixed(1)}%"></i></div></td>` +
       `<td>${card(p, ref && ref !== p ? ref : lead && lead !== p ? lead : null)}${n > 1 ? freeHtml(g) +
         `<button type="button" class="fd-tiex" data-ftie="${escHtml(g.key)}">${escHtml(opened ? tr("Hide the exact builds") : trF("Show the {n} exact builds", { n }))}</button>` : ""}</td>` +
-      `<td>${recommendationControl(p)}${openBtn(p)}</td></tr>` +
+      `<td>${recommendationControl(p)}${openBtn(p)}${SHARE_ENABLED ? `<button type="button" class="fd-share" data-fshare-row="${escHtml(presetId(p))}">${escHtml(tr("share"))}</button>` : ""}</td></tr>` +
       (finder.open === presetId(p) && !opened ? detail(p) : "") +
       (opened ? g.members.map((m) => rowHtml(m, maxScore, null, g.members[0])).join("") : "");
   };
@@ -594,9 +594,9 @@ function renderBuildFinder() {
       return openLibraryBuild(p);
     }
     // SHARE IS OPEN, THEN THE BAR'S PANEL: what leaves is the open build.
-    if ((el = g("[data-fshare]"))) {
+    if ((el = g("[data-fshare], [data-fshare-row]"))) {
       e.stopPropagation();
-      const p = byId(el.dataset.fshare);
+      const p = byId(el.dataset.fshare || el.dataset.fshareRow);
       if (!p) return;
       await openLibraryBuild(p);
       return openBuildShare("finder", null, p);

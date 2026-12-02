@@ -533,7 +533,10 @@ async function drawShareCard(canvas, url, opts = {}, images = null) {
     g.imageSmoothingEnabled = false;
     g.drawImage(qc, CARD_W - CARD_PAD - QR, fy, QR, QR);
     g.imageSmoothingEnabled = true;
-    g.textAlign = "right"; g.font = `13px ${t.body}`; g.fillStyle = t.muted;
+    g.textAlign = "right";
+    g.font = `600 13px ${t.body}`; g.fillStyle = t.text;
+    g.fillText(tr("Scan to open build"), CARD_W - CARD_PAD - QR - 16, fy + QR - 24);
+    g.font = `13px ${t.body}`; g.fillStyle = t.muted;
     g.fillText(SITE_HOST, CARD_W - CARD_PAD - QR - 16, fy + QR - 4);
     g.textAlign = "left";
   }

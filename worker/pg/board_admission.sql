@@ -246,14 +246,142 @@ BEGIN
   RETURN cardinality(wfs)+cardinality(qs);
 END $$;
 
+-- Bounded-scan cursor step for settled intermediate pruning so permanently
+-- protected rows at the head of state_compute_scheduling never stall progress.
+CREATE OR REPLACE FUNCTION factory_prune_settled_step(text,bigint,text,text,text,text) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
+DECLARE
+  cap bigint:=least(greatest(coalesce($2,0),0),1000);
+  scan_cap bigint:=cap*4;
+  f_after_at text:=coalesce($3,'');
+  f_after_id text:=coalesce($4,'');
+  w_after_at text:=coalesce($5,'');
+  w_after_id text:=coalesce($6,'');
+  wfs text[]:='{}';
+  qs text[]:='{}';
+  f_scanned bigint:=0;
+  w_scanned bigint:=0;
+  f_last_at text:=f_after_at;
+  f_last_id text:=f_after_id;
+  w_last_at text:=w_after_at;
+  w_last_id text:=w_after_id;
+  f_done boolean:=true;
+  w_done boolean:=true;
+BEGIN
+  IF $1 IS NULL OR cap=0 THEN
+    RETURN jsonb_build_object('n',0,'fact_at',f_after_at,'fact_id',f_after_id,'withdrawn_at',w_after_at,'withdrawn_id',w_after_id,'done',true);
+  END IF;
+  PERFORM compute_order_cut_lock();
+  SELECT coalesce(array_agg(t.id),'{}') INTO wfs FROM (
+    SELECT f.id FROM state_build_workflows f JOIN entity_build_workflows w ON w.id=f.id
+     WHERE f.state IN('succeeded','failed','cancelled') AND f.completed_at IS NOT NULL AND f.completed_at<$1
+       AND coalesce(w.source->>'family','')<>'true'
+       AND NOT EXISTS(SELECT 1 FROM state_build_workflow_nodes n WHERE n.workflow=f.id
+         AND (n.state IN('pending','queued','awaiting_intake') OR n.definition->>'kind'='optimize'))
+       AND NOT EXISTS(SELECT 1 FROM entity_measurement_reviews r WHERE r.workflow=f.id AND r.state='waiting')
+       AND NOT EXISTS(SELECT 1 FROM state_build_admission_work a WHERE a.kind='expansion'
+         AND a.key>=f.id||':' AND a.key<f.id||';' AND a.lease_until>=$1)
+     ORDER BY f.completed_at,f.id LIMIT cap FOR UPDATE OF f SKIP LOCKED) t;
+  IF cardinality(wfs)>0 THEN
+    DELETE FROM state_build_admission_work WHERE kind='expansion'
+      AND key IN(SELECT id FROM entity_build_workflow_expansions WHERE workflow=ANY(wfs));
+    DELETE FROM state_build_workflow_nodes WHERE workflow=ANY(wfs);
+    DELETE FROM entity_build_workflow_expansions WHERE workflow=ANY(wfs);
+    DELETE FROM record_build_workflow_triggers WHERE workflow=ANY(wfs);
+    DELETE FROM state_build_workflows WHERE id=ANY(wfs);
+    DELETE FROM entity_build_workflows WHERE id=ANY(wfs);
+  END IF;
+
+  WITH f_raw AS MATERIALIZED (
+    SELECT q.id,q.fact_at FROM state_compute_scheduling q
+     WHERE q.state='fact' AND q.fact_at IS NOT NULL AND q.fact_at<$1
+       AND (f_after_at='' OR q.fact_at>f_after_at OR (q.fact_at=f_after_at AND q.id>f_after_id))
+     ORDER BY q.fact_at,q.id LIMIT scan_cap
+  ), w_raw AS MATERIALIZED (
+    SELECT q.id,q.opened_at FROM state_compute_scheduling q
+     WHERE q.state='withdrawn' AND q.opened_at<$1 AND coalesce(q.withdrawn_at,q.opened_at)<$1
+       AND (w_after_at='' OR q.opened_at>w_after_at OR (q.opened_at=w_after_at AND q.id>w_after_id))
+     ORDER BY q.opened_at,q.id LIMIT scan_cap
+  ), f_meta AS (
+    SELECT count(*) AS cnt,
+           (SELECT fact_at FROM f_raw ORDER BY fact_at DESC,id DESC LIMIT 1) AS last_at,
+           (SELECT id FROM f_raw ORDER BY fact_at DESC,id DESC LIMIT 1) AS last_id
+      FROM f_raw
+  ), w_meta AS (
+    SELECT count(*) AS cnt,
+           (SELECT opened_at FROM w_raw ORDER BY opened_at DESC,id DESC LIMIT 1) AS last_at,
+           (SELECT id FROM w_raw ORDER BY opened_at DESC,id DESC LIMIT 1) AS last_id
+      FROM w_raw
+  ), candidates AS MATERIALIZED (
+    SELECT id FROM (
+      SELECT id FROM f_raw
+      UNION ALL
+      SELECT id FROM w_raw
+    ) u
+     WHERE factory_past_safe(u.id,$1)
+       AND NOT EXISTS(SELECT 1 FROM entity_calculation_reports p WHERE p.question=u.id)
+       AND NOT EXISTS(SELECT 1 FROM entity_user_calculation_requests req WHERE req.question=u.id AND (req.state='waiting' OR req.expires_at>=$1))
+       AND NOT EXISTS(SELECT 1 FROM entity_measurement_reviews r WHERE r.question=u.id AND r.task_id IS NOT NULL)
+       AND NOT EXISTS(SELECT 1 FROM relation_compute_order_cut_protection cp WHERE cp.question=u.id)
+       AND NOT EXISTS(SELECT 1 FROM record_compute_order_cancellations oc WHERE oc.question=u.id)
+     LIMIT cap
+  ), locked AS (
+    SELECT q.id FROM state_compute_scheduling q
+     WHERE q.id IN(SELECT id FROM candidates)
+       AND ((q.state='fact' AND q.fact_at<$1)
+         OR (q.state='withdrawn' AND q.opened_at<$1 AND coalesce(q.withdrawn_at,q.opened_at)<$1))
+       AND factory_past_safe(q.id,$1)
+       AND NOT EXISTS(SELECT 1 FROM entity_calculation_reports p WHERE p.question=q.id)
+       AND NOT EXISTS(SELECT 1 FROM entity_user_calculation_requests req WHERE req.question=q.id AND (req.state='waiting' OR req.expires_at>=$1))
+       AND NOT EXISTS(SELECT 1 FROM entity_measurement_reviews r WHERE r.question=q.id AND r.task_id IS NOT NULL)
+       AND NOT EXISTS(SELECT 1 FROM relation_compute_order_cut_protection cp WHERE cp.question=q.id)
+       AND NOT EXISTS(SELECT 1 FROM record_compute_order_cancellations oc WHERE oc.question=q.id)
+     ORDER BY q.id FOR UPDATE OF q SKIP LOCKED
+  )
+  SELECT coalesce((SELECT array_agg(id) FROM locked),'{}'),
+         (SELECT cnt FROM f_meta), (SELECT last_at FROM f_meta), (SELECT last_id FROM f_meta),
+         (SELECT cnt FROM w_meta), (SELECT last_at FROM w_meta), (SELECT last_id FROM w_meta)
+    INTO qs, f_scanned, f_last_at, f_last_id, w_scanned, w_last_at, w_last_id;
+
+  IF cardinality(qs)>0 THEN
+    DELETE FROM relation_task_answer_evidence WHERE task_id IN(SELECT id FROM entity_compute_tasks WHERE computation=ANY(qs));
+    DELETE FROM record_candidate_answers WHERE question=ANY(qs);
+    DELETE FROM record_candidate_answers WHERE task_id IN(SELECT id FROM entity_compute_tasks WHERE computation=ANY(qs));
+    DELETE FROM relation_task_consumers WHERE question=ANY(qs) AND state<>'live';
+    DELETE FROM record_engine_refusals WHERE question=ANY(qs);
+    DELETE FROM state_pending_verifications WHERE question=ANY(qs);
+    DELETE FROM state_task_answer_heads WHERE question=ANY(qs);
+    DELETE FROM state_compute_order_stock_holds WHERE task_id IN(SELECT id FROM entity_compute_tasks WHERE computation=ANY(qs));
+    DELETE FROM record_compute_result_selections WHERE computation=ANY(qs);
+    DELETE FROM state_compute_scheduling WHERE id=ANY(qs) AND state IN('fact','withdrawn');
+    DELETE FROM record_compute_result_proofs WHERE result_id IN(SELECT id FROM entity_compute_results WHERE computation=ANY(qs));
+    DELETE FROM entity_compute_results WHERE computation=ANY(qs);
+    DELETE FROM relation_compute_task_sources WHERE task_id IN(SELECT id FROM entity_compute_tasks WHERE computation=ANY(qs));
+    DELETE FROM entity_compute_tasks WHERE computation=ANY(qs);
+    DELETE FROM entity_compute_specs WHERE id=ANY(qs);
+  END IF;
+
+  f_done:=f_scanned<scan_cap;
+  w_done:=w_scanned<scan_cap;
+  RETURN jsonb_build_object(
+    'n', cardinality(wfs)+cardinality(qs),
+    'fact_at', CASE WHEN f_done THEN '' ELSE coalesce(f_last_at,'') END,
+    'fact_id', CASE WHEN f_done THEN '' ELSE coalesce(f_last_id,'') END,
+    'withdrawn_at', CASE WHEN w_done THEN '' ELSE coalesce(w_last_at,'') END,
+    'withdrawn_id', CASE WHEN w_done THEN '' ELSE coalesce(w_last_id,'') END,
+    'done', f_done AND w_done
+  );
+END $$;
+
 REVOKE ALL ON FUNCTION board_admission_changed(),board_admission_seed(bigint,text,bigint),board_admission_claim(bigint,text,text),
   board_admission_finish(text),board_admission_retry(text,text,text),board_admission_status(text),
-  factory_assert_official_claim(text,bigint,text,text),factory_prune_settled(text,bigint) FROM PUBLIC;
+  factory_assert_official_claim(text,bigint,text,text),factory_prune_settled(text,bigint),
+  factory_prune_settled_step(text,bigint,text,text,text,text) FROM PUBLIC;
 DO $board_admission_grants$ BEGIN
   IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='wfsim_factoryd') THEN
     GRANT INSERT ON relation_task_consumers TO wfsim_factoryd;
     GRANT EXECUTE ON FUNCTION board_admission_seed(bigint,text,bigint),board_admission_claim(bigint,text,text),board_admission_finish(text),
       board_admission_retry(text,text,text),board_admission_status(text),factory_assert_official_claim(text,bigint,text,text),
-      factory_prune_settled(text,bigint) TO wfsim_factoryd;
+      factory_prune_settled(text,bigint),factory_prune_settled_step(text,bigint,text,text,text,text) TO wfsim_factoryd;
   END IF;
 END $board_admission_grants$;
