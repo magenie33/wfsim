@@ -1,0 +1,55 @@
+name: RCS reference
+on:
+  push:
+    paths:
+      - '.github/workflows/rcs-reference.yml'
+      - 'scripts/rcs_reference*'
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: rcs-reference-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  price:
+    runs-on: macos-15
+    timeout-minutes: 40
+    env:
+      LIVE_QUEUE: ${{ github.ref == 'refs/heads/main' && github.event_name != 'push' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare signed reference engine
+        run: |
+          set -euo pipefail
+          node scripts/rcs_reference_engine.mjs "$RUNNER_TEMP/reference"
+          cd scripts
+          python -c 'import os,json,rcs_reference as r; m=json.load(open(os.environ["RUNNER_TEMP"]+"/reference/engine.json")); print("RCS_ENGINE="+m["engine"]); print("RCS_MODEL="+r.model_for(m))' >> "$GITHUB_ENV"
+      - uses: ./.github/actions/databases
+        if: env.LIVE_QUEUE == 'true'
+        with:
+          access_client_id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          access_client_secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          pg_url: ${{ secrets.PG_PIPELINE_URL }}
+      - name: Measure and verify CPU prices
+        run: |
+          set -euo pipefail
+          mode=sample; if [[ "$LIVE_QUEUE" == true ]]; then mode=queue; fi
+          node scripts/rcs_reference_queue.mjs "$mode" "$RCS_ENGINE" "$RCS_MODEL" "$RUNNER_TEMP/rows.json"
+          python scripts/rcs_reference.py "$RUNNER_TEMP/reference/engine.json" "$RUNNER_TEMP/rows.json" "$RUNNER_TEMP/prices.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rcs-reference
+          path: ${{ runner.temp }}/prices.json
+          if-no-files-found: error
+      - name: Record qualified prices
+        if: env.LIVE_QUEUE == 'true'
+        run: node scripts/rcs_reference_queue.mjs store "$RCS_ENGINE" "$RCS_MODEL" "$RUNNER_TEMP/prices.json"

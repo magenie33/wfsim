@@ -1,0 +1,109 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Estimate immutable board simulation costs on the GitHub M1 reference."""
+import argparse
+import hashlib
+import json
+import platform
+import statistics
+import subprocess
+import time
+from pathlib import Path
+
+from bench_popular_dll import Native, answer, encode
+from compute_rcs import digest
+
+ROOT = Path(__file__).resolve().parents[1]
+CHUNK = 4
+REPEATS = 3
+STRATA = 4
+REFERENCE = {"runner": "macos-15", "arch": "arm64", "cpu": "Apple M1", "threads": 1}
+
+
+def model_for(manifest):
+    # Price rows are immutable under this version of the sampling procedure.
+    return digest({"reference": REFERENCE, "procedure": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+                   "adapter": hashlib.sha256((ROOT / "scripts/bench_popular_dll.py").read_bytes()).hexdigest(),
+                   "engine": manifest["engine"], "binary": manifest["sha256"], "data": manifest["data_sha256"]})
+
+
+def indexes(task, runs, repeat):
+    if runs <= CHUNK * STRATA:
+        return list(range(0, runs, CHUNK))
+    starts = []
+    for k in range(STRATA):
+        lo, hi = k * runs // STRATA, (k + 1) * runs // STRATA
+        seed = int(digest([task, repeat, k]), 16)
+        starts.append(lo + seed % (hi - lo - CHUNK + 1))
+    return starts
+
+
+def duration(call):
+    start = time.process_time_ns()
+    result = call()
+    return result, (time.process_time_ns() - start) / 1e6
+
+
+def measure(native, task, row, full=False):
+    def api(route, body):
+        return answer(native.api(route, encode(body)))
+    order, setup = duration(lambda: api(b"/api/board/order", row))
+    req = order["request"]
+    runs = req["runs"]
+    if type(runs) is not int or not 1 <= runs <= 1_000_000:
+        raise ValueError("unsupported run count")
+    estimates = []
+    for rep in range(REPEATS):
+        acc, cpu, sampled = None, 0, 0
+        starts = range(0, runs, CHUNK) if full else indexes(task, runs, rep)
+        for start in starts:
+            count = min(CHUNK, runs - start)
+            def piece():
+                shards = api(b"/api/board/runs", {"request": req, "from": start, "count": count})["shards"]
+                if len(shards) != count:
+                    raise ValueError("incomplete native sample")
+                return api(b"/api/board/fold", {"request": req, "pieces": shards, "acc": acc})["acc"]
+            acc, elapsed = duration(piece)
+            cpu += elapsed
+            sampled += count
+        _, finish = duration(lambda: api(b"/api/board/score", {"request": req, "ruler": row["ruler"], "acc": acc}))
+        estimates.append(max(1, round(setup + cpu * runs / sampled + finish)))
+    return estimates
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("manifest", type=Path)
+    parser.add_argument("input", type=Path)
+    parser.add_argument("output", type=Path)
+    args = parser.parse_args()
+    chip = subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"], text=True).strip()
+    if platform.machine() != REFERENCE["arch"] or platform.mac_ver()[0].split(".")[0] != "15" or chip.removesuffix(" (Virtual)") != REFERENCE["cpu"]:
+        raise ValueError(f"Reference mismatch: {chip}, {platform.platform()}")
+    manifest = json.loads(args.manifest.read_text())
+    native = Native("reference", "official", args.manifest)
+    rows = json.loads(args.input.read_text())
+    # Prime the native registry and allocator outside the measured region.
+    warm = json.loads((ROOT / "tests/gas/rows.json").read_text())[0]
+    measure(native, "warm", warm)
+    prices, checks, rejected = [], [], 0
+    for task, row in sorted(rows.items(), key=lambda pair: digest(pair[0])):
+        samples = measure(native, task, row)
+        price = int(statistics.median(samples))
+        if (max(samples) - min(samples)) / price > .50 or price > 86_400_000:
+            rejected += 1
+            continue
+        if len(checks) < 3:
+            actual = statistics.median(measure(native, task, row, full=True))
+            checks.append({"task": task, "prediction": price, "observed": actual, "error": abs(price / actual - 1)})
+        prices.append({"task": task, "rcs_ms": price, "samples": samples})
+    errors = [row["error"] for row in checks]
+    qualified = len(errors) >= 3 and statistics.median(errors) <= .25 and max(errors) <= .50
+    receipt = {"engine": manifest["engine"], "model": model_for(manifest), "reference": REFERENCE,
+               "os": platform.mac_ver()[0], "qualified": qualified, "checks": checks,
+               "noisy_or_oversize": rejected, "prices": prices}
+    args.output.write_text(json.dumps(receipt, indent=2) + "\n")
+    print(f"{len(rows)} inputs, {len(prices)} estimates, holdout errors {errors}, qualified={qualified}")
+
+
+if __name__ == "__main__":
+    main()
