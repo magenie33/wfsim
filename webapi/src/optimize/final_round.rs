@@ -22,11 +22,12 @@ const FIELDS: [(&str, &str); 8] = [
 
 impl FinalScore {
     pub fn simulate(replay: &Value, progress: &mut impl FnMut(u32, u32)) -> Self {
-        let sim = crate::simulate::simulate_json_reporting(replay, progress);
-        if sim["ok"] == false {
-            return Self::Refused(sim["error"].clone());
+        match crate::simulate::simulate_score_json_reporting(replay, progress) {
+            Ok(mut fields) => {
+                Self::Measured(Box::new(FIELDS.map(|(_, from)| fields.remove(from).unwrap_or(Value::Null))))
+            }
+            Err(error) => Self::Refused(error["error"].clone()),
         }
-        Self::Measured(Box::new(FIELDS.map(|(_, from)| sim[from].clone())))
     }
 
     fn apply(self, row: &mut Value, metric: &wfsim_engine::rules::metrics::MetricDef) {
@@ -57,11 +58,22 @@ pub struct FinalRound {
     pub(super) metric: &'static wfsim_engine::rules::metrics::MetricDef,
     pub(super) report: Value,
     pub(super) rows: Vec<Value>,
+    pub(super) pilot_work: Vec<u64>,
 }
 
 impl FinalRound {
     pub fn replays(&self) -> impl ExactSizeIterator<Item = &Value> {
         self.rows.iter().map(|r| &r["replay"])
+    }
+
+    /// Every descent pilot used the same run count. Start the estimated
+    /// longest replays first and retain screen order for equal estimates.
+    pub fn dispatch_order(&self) -> Vec<usize> {
+        let mut order: Vec<_> = (0..self.rows.len()).collect();
+        if self.pilot_work.len() == order.len() && !self.pilot_work.contains(&0) {
+            order.sort_by_key(|&i| std::cmp::Reverse(self.pilot_work[i]));
+        }
+        order
     }
 
     pub fn measured(mut self, scores: Vec<FinalScore>) -> Value {
@@ -110,6 +122,34 @@ mod tests {
     use super::*;
 
     #[test]
+    fn finalist_receipt_matches_all_simulator_fields_and_progress() {
+        use crate::simulate::simulate_json_reporting;
+
+        let mut replay = json!({
+            "weapon": "braton", "mods": ["serration", "split_chamber"],
+            "enemy": "thrax_centurion", "level": 100, "duration": 4.5,
+            "headshot_pct": 50, "runs": 5, "seed": 0xC0FFEE, "run_series": true,
+        });
+        for refused in [false, true] {
+            if refused {
+                replay["mods"] = json!(["not_a_mod"]);
+            }
+            let mut ticks = Vec::new();
+            let full = simulate_json_reporting(&replay, &mut |done, total| ticks.push((done, total)));
+            assert_eq!(full["ok"], !refused);
+            let mut final_ticks = Vec::new();
+            let actual = FinalScore::simulate(&replay, &mut |done, total| final_ticks.push((done, total)));
+            let expected = if refused {
+                FinalScore::Refused(full["error"].clone())
+            } else {
+                FinalScore::Measured(Box::new(FIELDS.map(|(_, from)| full[from].clone())))
+            };
+            assert_eq!(serde_json::to_string(&actual).unwrap(), serde_json::to_string(&expected).unwrap());
+            assert_eq!(final_ticks, ticks);
+        }
+    }
+
+    #[test]
     fn each_metric_ranks_by_the_simulator_field_it_declares() {
         for metric in wfsim_engine::rules::metrics::ALL {
             let score = |progress, dps| FinalScore::Measured(Box::new([
@@ -119,6 +159,7 @@ mod tests {
                 metric,
                 report: json!({"finalists": 2, "metric": metric.id}),
                 rows: vec![json!({}), json!({})],
+                pilot_work: vec![],
             };
             let result = round.measured(vec![score(1, 1000), score(2, 100)]);
             let rows = result["results"].as_array().unwrap();
@@ -137,6 +178,7 @@ mod tests {
                 json!({"mod":"b","from_starts":[{"start":1}]}),
                 json!({"mod":"c"}),
             ],
+            pilot_work: vec![2, 5, 5],
         };
         let score = |work| {
             FinalScore::Measured(Box::new([
@@ -151,6 +193,10 @@ mod tests {
             ]))
         };
         let big = (1_u64 << 53) + 1;
+        assert_eq!(round().dispatch_order(), vec![1, 2, 0]);
+        let mut missing_pilot = round();
+        missing_pilot.pilot_work[2] = 0;
+        assert_eq!(missing_pilot.dispatch_order(), vec![0, 1, 2]);
         let result = round().measured(vec![
             score(big),
             score(4),

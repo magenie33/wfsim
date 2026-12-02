@@ -1539,7 +1539,7 @@ pub(crate) fn run_quick(
         .zip(&built_keys)
         .map(|((c, ai), k)| {
             let sh = ctx.kept_runs(k).filter(|sh| sh.runs == ctx.runs)?;
-            Some(sh.finish(&(ctx.scenario.params)(c, *ai)?, ctx.runs).0)
+            Some(sh.finish_without_median(&(ctx.scenario.params)(c, *ai)?).0)
         })
         .collect();
     let jobs: Vec<(&Candidate, usize)> =

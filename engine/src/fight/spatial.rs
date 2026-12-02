@@ -4,8 +4,11 @@ use super::*;
 use std::{cell::Cell, rc::Rc};
 
 pub(super) mod beam;
+mod direct_fork;
 mod fork_contacts;
+mod straight_flights;
 pub(super) use fork_contacts::ForkContacts;
+pub(super) use straight_flights::StraightFlights;
 
 #[wfsim_gas_macro::metered]
 fn active_trace_width_m(active: &FightParams, beam_ramp: f64) -> f64 {
@@ -59,7 +62,6 @@ impl<'p> Recipient<'p> {
     }
 }
 
-#[derive(Debug, Clone)]
 pub(super) struct SpatialLanding {
     pub impact: crate::scene::Impact,
     pub miss: bool,
@@ -71,7 +73,21 @@ pub(super) struct SpatialLanding {
     pub splash: bool,
     pub beam: Option<beam::Seed>,
     pub redirected: bool,
-    progress: Rc<Cell<Progress>>,
+}
+
+struct SpatialShot {
+    landing: Landing,
+    progress: Cell<Progress>,
+}
+
+/// A queued contact owns its geometry and shares the pull's resolved values.
+pub(super) struct SpatialArrival {
+    pub(super) t: f64,
+    pub(super) spatial: SpatialLanding,
+    pub(super) radial_only: bool,
+    pub(super) round_multishot: f64,
+    pub(super) beam_merge: Option<f64>,
+    shot: Rc<SpatialShot>,
 }
 
 #[derive(Debug, Clone, Copy, Default)]
@@ -82,20 +98,24 @@ struct Progress {
 }
 
 #[wfsim_gas_macro::metered]
-impl SpatialLanding {
-    pub fn aggregate(&self, landed: &mut bool, big: &mut bool, head: &mut bool) {
-        let mut p = self.progress.get();
+impl SpatialArrival {
+    pub(super) fn shot(&self) -> &Landing {
+        &self.shot.landing
+    }
+
+    pub(super) fn aggregate(&self, landed: &mut bool, big: &mut bool, head: &mut bool) {
+        let mut p = self.shot.progress.get();
         p.landed |= *landed;
         p.big |= *big;
         p.head |= *head;
         *landed = p.landed;
         *big = p.big;
         *head = p.head;
-        self.progress.set(p);
+        self.shot.progress.set(p);
     }
 }
 
-/// Per-impact data needed to sort a launch before cloning its shot payload.
+/// Per-impact data needed to sort a launch before queueing its contacts.
 struct PendingLanding {
     t: f64,
     impact: crate::scene::Impact,
@@ -130,17 +150,15 @@ impl PendingLanding {
         }
     }
 
-    fn into_landing(
+    fn into_arrival(
         self,
-        shot: &Landing,
-        progress: &Rc<Cell<Progress>>,
-        burst_completed: Option<bool>,
+        shot: &Rc<SpatialShot>,
         first: bool,
         last: bool,
-    ) -> Landing {
-        Landing {
+    ) -> super::landing_queue::Arrival {
+        super::landing_queue::Arrival::Spatial(SpatialArrival {
             t: self.t,
-            spatial: Some(SpatialLanding {
+            spatial: SpatialLanding {
                 impact: self.impact,
                 miss: self.miss,
                 first,
@@ -151,20 +169,12 @@ impl PendingLanding {
                 splash: self.splash,
                 beam: self.beam,
                 redirected: self.redirected,
-                progress: progress.clone(),
-            }),
-            radial_only: self.radial_only || shot.radial_only,
-            n_pellets: u32::from(!self.miss),
-            rounds: if self.miss {
-                shot.rounds
-            } else {
-                Rounds::single(1, self.round_multishot)
             },
-            beam_merge: self.beam_merge.unwrap_or(shot.beam_merge),
-            burst_starts: first && shot.burst_starts,
-            burst_completed,
-            ..shot.clone()
-        }
+            radial_only: self.radial_only || shot.landing.radial_only,
+            round_multishot: self.round_multishot,
+            beam_merge: self.beam_merge,
+            shot: Rc::clone(shot),
+        })
     }
 }
 
@@ -172,25 +182,26 @@ impl PendingLanding {
 fn enqueue_landings(
     queue: &mut super::landing_queue::LandingQueue,
     mut events: Vec<PendingLanding>,
-    shot: &Landing,
-    progress: &Rc<Cell<Progress>>,
+    mut shot: Landing,
     burst_completed: Option<bool>,
 ) {
     events.sort_by(|a, b| a.t.total_cmp(&b.t));
     let Some(first) = events.first() else { return };
     let last = events.len() - 1;
+    shot.burst_completed = burst_completed;
+    let shot = Rc::new(SpatialShot { landing: shot, progress: Cell::default() });
     queue.extend_sorted_iter(
         first.t,
         events[last].t,
         events.into_iter().enumerate().map(|(i, event)| {
-            event.into_landing(shot, progress, burst_completed, i == 0, i == last)
+            event.into_arrival(&shot, i == 0, i == last)
         }),
     );
 }
 
 #[wfsim_gas_macro::metered]
 pub(super) fn launch<'p>(
-    l: &Landing,
+    l: Landing,
     active: &'p FightParams,
     me: &mut Combatant<'p>,
     bodies: &[Body],
@@ -232,7 +243,6 @@ pub(super) fn launch<'p>(
         .map(|b| b.state.phase == Phase::Physical && b.debuffs.head_attractor_until.is_some_and(|u| u > l.t))
         .collect();
     let mut miss_stopped_at: Option<crate::rules::geometry::Vec3> = None;
-    let progress = Rc::new(Cell::new(Progress::default()));
     let mut events = Vec::new();
     let accuracy = active.spread_scaling.map_or_else(crate::model::SpreadRuntime::default, |s| s.runtime);
     let enter_forked_beam = active.continuous && l.spread.is_some() && match accuracy.beam_mode {
@@ -242,7 +252,7 @@ pub(super) fn launch<'p>(
     };
     if enter_forked_beam {
         launch_forked_beam(
-            l, active, me, &scene, &eligible, &head_attractors, &origins, misses.as_deref(),
+            &l, active, me, &scene, &eligible, &head_attractors, &origins, misses.as_deref(),
             head_weight, all, accuracy, &mut events, rec,
         );
     } else {
@@ -254,6 +264,8 @@ pub(super) fn launch<'p>(
                 || accuracy.extra_spread.is_some()
         });
         let total_emissions = if split_multishot { l.n_pellets as usize } else { groups.len() };
+        let each = l.rounds.per_round(l.n_pellets);
+        let instance_each = if split_multishot { 1.0 } else { each };
         let ordinary = groups.iter().copied().enumerate().filter(|(_, copies)| *copies > 0)
             .map(|(round, copies)| (round, if split_multishot { 1 } else { copies }, 0u32));
         let additional_groups: &[u32] = if split_multishot { &groups } else { &[] };
@@ -361,13 +373,40 @@ pub(super) fn launch<'p>(
                     })
             });
             let trace_width = active_trace_width_m(active, l.beam_ramp);
-            let mut path = scene.trace_for_form(
-                Some(active.form.id()),
-                head, dev, phi, active.projectile_speed_mps, homing, pierce,
-                every_body, active.projectile_reverse_query,
-                trace_width, active.ballistics.and_then(|b| b.wave_resize),
-                max_range, &eligible, fire_origin,
-            );
+            let wave = active.ballistics.and_then(|b| b.wave_resize);
+            let key = if active.continuous && !split_multishot
+                && dev.to_bits() == 0 && phi.to_bits() == 0
+                && active.projectile_speed_mps.is_none() && homing.is_none()
+                && wave.is_none() && !active.projectile_reverse_query
+                && active.rebound_blast.is_none() && active.lock_on.is_none()
+                && active.ricochet.is_none() && active.attractor_seconds.is_none()
+                && !rec.is_on() && !rec.native_trace_is_on()
+            {
+                straight_flights::Key::new(
+                    &scene, head, &eligible, &head_attractors, fire_origin,
+                    trace_width, max_range, pierce, every_body,
+                )
+            } else { None };
+            let mut path = if let Some(path) = key.and_then(|key| {
+                StraightFlights::get(&me.straight_flights, active, &scene, key)
+            }) {
+                path
+            } else {
+                let screen = if (active.continuous || (split_multishot && total_emissions > 1))
+                    && homing.is_none() && !active.projectile_reverse_query && wave.is_none() {
+                    crate::scene::RayScreen::bind(&mut me.ray_screen, &scene)
+                } else { None };
+                let path = scene.trace_for_form_screened(
+                    Some(active.form.id()),
+                    head, dev, phi, active.projectile_speed_mps, homing, pierce,
+                    every_body, active.projectile_reverse_query,
+                    trace_width, wave, max_range, &eligible, fire_origin, screen,
+                );
+                if let Some(key) = key {
+                    StraightFlights::store(&mut me.straight_flights, active, &scene, key, &path);
+                }
+                path
+            };
             let phys_origin = if scene.active_aim_regime(Some(active.form.id())) == 1 {
                 path.basis_origin
             } else {
@@ -471,8 +510,6 @@ pub(super) fn launch<'p>(
                 surface_blasts.extend(hits);
             }
         }
-        let each = l.rounds.per_round(l.n_pellets);
-        let instance_each = if split_multishot { 1.0 } else { each };
         for (contact, hit) in path.impacts.iter().enumerate() {
             let count = if split_multishot || contact == 0 || rebound.is_some() {
                 copies
@@ -592,7 +629,7 @@ pub(super) fn launch<'p>(
             ..PendingLanding::new(l.t, impact)
         });
     }
-    enqueue_landings(&mut me.in_flight, events, l, &progress, burst_completed);
+    enqueue_landings(&mut me.in_flight, events, l, burst_completed);
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -668,7 +705,19 @@ fn launch_forked_beam<'p>(
             return;
         }
     }
-    let mut paths = Vec::with_capacity(ray_count as usize);
+    let mut screen = if ray_count > 1 && key.is_none() && active.homing.is_none()
+        && !active.projectile_reverse_query && active.ballistics.is_none_or(|b| b.wave_resize.is_none()) {
+        crate::scene::RayScreen::bind(&mut me.ray_screen, scene)
+    } else { None };
+    let mut direct = direct_fork::supports(
+        active, accuracy.beam_mode, mode_cone_deg, spread.is_pinpoint(), me.tendril.count,
+        rec.is_on() || rec.native_trace_is_on(), head_attractors,
+    ).then(|| direct_fork::DirectFork::new(
+        crate::scene::DirectBeam::new(scene, eligible, active.form.id(), head, fire_origin,
+            active.projectile_speed_mps, active.range_m, trace_width, pierce),
+        scene.body_count(),
+    ));
+    let mut paths = if direct.is_some() { Vec::new() } else { Vec::with_capacity(ray_count as usize) };
     for ray in 0..ray_count {
         let (dev, phi) = if let (Some(mode), Some(cone_deg)) = (accuracy.beam_mode, mode_cone_deg) {
             me.beam_spread_state.sample_ray(
@@ -690,11 +739,16 @@ fn launch_forked_beam<'p>(
                 ray_count,
             )
         };
-        let mut path = scene.trace_for_form(
+        if let Some(direct) = &mut direct {
+            direct.push_ray(dev, phi, screen.as_deref_mut());
+            continue;
+        }
+        let mut path = scene.trace_for_form_screened(
             Some(active.form.id()),
             head, dev, phi, active.projectile_speed_mps, active.homing, pierce,
             active.infinite_body_punch_through, active.projectile_reverse_query,
             trace_width, active.ballistics.and_then(|b| b.wave_resize), active.range_m, eligible, fire_origin,
+            screen.as_deref_mut(),
         );
         let phys_origin = if scene.active_aim_regime(Some(active.form.id())) == 1 {
             path.basis_origin
@@ -710,7 +764,10 @@ fn launch_forked_beam<'p>(
     if let Some(mode) = accuracy.beam_mode {
         me.beam_spread_state.finish_tick(mode, dt);
     }
-    let forked = beam::forked_seeds(scene, &mut paths, active, eligible, me.tendril.count, &mut me.beam_radius_cache);
+    let forked = match direct {
+        Some(direct) => beam::ForkedSeeds { direct: direct.into_direct(), indirect: Vec::new() },
+        None => beam::forked_seeds(scene, &mut paths, active, eligible, me.tendril.count, &mut me.beam_radius_cache),
+    };
     if let Some(key) = key {
         ForkContacts::store(&mut me.fork_contacts, active, scene, key, &forked.direct);
     }
@@ -912,7 +969,7 @@ fn lock_shot(
 #[cfg(test)]
 mod enqueue_tests {
     use super::*;
-    use crate::fight::landing_queue::{tests::landing, LandingQueue};
+    use crate::fight::landing_queue::{tests::landing, Arrival, LandingQueue};
     use crate::rules::geometry::Vec3;
     use crate::scene::Impact;
 
@@ -937,9 +994,10 @@ mod enqueue_tests {
         let mut shot = landing(1.0, 42);
         shot.burst_starts = true;
         shot.beam_merge = 3.0;
-        let progress = Rc::new(Cell::new(Progress::default()));
+        shot.profile = Some(String::from("profile"));
         let mut queue = LandingQueue::new();
         queue.push_back(landing(-1.0, 7));
+        let profile_ptr = shot.profile.as_ref().unwrap().as_ptr();
         enqueue_landings(
             &mut queue,
             vec![
@@ -956,39 +1014,42 @@ mod enqueue_tests {
                 },
                 PendingLanding {
                     beam: Some(beam::Seed { kind: None, multishot: true, links: Vec::new() }),
-                    beam_merge: Some(1.0),
+                    beam_merge: Some(-0.0),
                     ..PendingLanding::new(0.0, impact(2))
                 },
-                PendingLanding::new(f64::NAN, impact(3)),
+                PendingLanding::new(f64::from_bits(0x7ff8_0000_0000_0042), impact(3)),
             ],
-            &shot,
-            &progress,
+            shot,
             Some(true),
         );
         assert_eq!(queue.candidates().count(), 5);
         let mut queued = queue.iter();
-        assert_eq!(queued.next().unwrap().shot, Some(7));
-        let batch: Vec<_> = queued.collect();
+        assert_eq!(queued.next().unwrap().shot().shot, Some(7));
+        let batch: Vec<_> = queued.map(|event| match event {
+            Arrival::Spatial(arrival) => arrival,
+            Arrival::Shot(_) => panic!("expected spatial arrival"),
+        }).collect();
         for ((event, body), index) in batch.iter().zip([1, 0, 2, 3]).zip(0..4) {
-            let spatial = event.spatial.as_ref().unwrap();
+            let spatial = &event.spatial;
             assert_eq!(spatial.impact.body, body);
             assert_eq!(spatial.first, index == 0);
             assert_eq!(spatial.last, index == 3);
-            assert_eq!(event.burst_starts, spatial.first);
-            assert_eq!(event.burst_completed, Some(true));
-            assert_eq!(event.shot, shot.shot);
-            assert_eq!(event.n_pellets, 1);
-            assert!(Rc::ptr_eq(&spatial.progress, &progress));
+            assert!(event.shot().burst_starts);
+            assert_eq!(event.shot().burst_completed, Some(true));
+            assert_eq!(event.shot().shot, Some(42));
+            assert_eq!(event.shot().profile.as_ref().unwrap().as_ptr(), profile_ptr);
+            assert!(Rc::ptr_eq(&event.shot, &batch[0].shot));
         }
-        let radial = batch[0].spatial.as_ref().unwrap();
+        let radial = &batch[0].spatial;
         assert!(batch[0].radial_only && radial.splash && radial.redirected && radial.follows);
         assert_eq!((radial.instance, radial.contact), (2, 4));
-        assert_eq!(batch[0].rounds.per_round(1), 2.5);
+        assert_eq!(batch[0].round_multishot.to_bits(), 2.5f64.to_bits());
         assert_eq!(batch[0].t.to_bits(), (-0.0f64).to_bits());
-        assert_eq!(batch[1].beam_merge, 3.0);
-        assert_eq!(batch[2].beam_merge, 1.0);
-        assert!(batch[2].spatial.as_ref().unwrap().beam.as_ref().unwrap().multishot);
-        assert!(batch[3].t.is_nan());
+        assert_eq!(batch[1].beam_merge, None);
+        assert_eq!(batch[1].shot().beam_merge, 3.0);
+        assert_eq!(batch[2].beam_merge.unwrap().to_bits(), (-0.0f64).to_bits());
+        assert!(batch[2].spatial.beam.as_ref().unwrap().multishot);
+        assert_eq!(batch[3].t.to_bits(), 0x7ff8_0000_0000_0042);
     }
 
     #[test]
@@ -1001,17 +1062,51 @@ mod enqueue_tests {
         enqueue_landings(
             &mut queue,
             vec![PendingLanding { miss: true, ..PendingLanding::new(shot.t, impact(0)) }],
-            &shot,
-            &Rc::new(Cell::new(Progress::default())),
+            shot,
             Some(false),
         );
-        let event = queue.remove(0).unwrap();
-        let spatial = event.spatial.unwrap();
+        let Arrival::Spatial(event) = queue.remove(0).unwrap() else {
+            panic!("expected spatial arrival");
+        };
+        let spatial = &event.spatial;
         assert!(spatial.miss && spatial.first && spatial.last);
-        assert!(event.radial_only && event.burst_starts);
-        assert_eq!(event.burst_completed, Some(false));
-        assert_eq!(event.n_pellets, 0);
-        assert_eq!(event.rounds.total(), 3);
-        assert_eq!(event.rounds.per_round(3), 4.0);
+        assert!(event.radial_only && event.shot().burst_starts);
+        assert_eq!(event.shot().burst_completed, Some(false));
+        assert_eq!(event.shot().rounds.total(), 3);
+        assert_eq!(event.shot().rounds.per_round(3), 4.0);
+    }
+
+    #[test]
+    fn interleaved_launches_keep_independent_progress() {
+        let mut queue = LandingQueue::new();
+        enqueue_landings(
+            &mut queue,
+            vec![PendingLanding::new(1.0, impact(0)), PendingLanding::new(3.0, impact(1))],
+            landing(0.0, 1),
+            Some(true),
+        );
+        enqueue_landings(
+            &mut queue,
+            vec![PendingLanding::new(2.0, impact(2))],
+            landing(1.5, 2),
+            Some(false),
+        );
+        for (id, time, input, expected) in [
+            (1, 1.0, (true, false, true), (true, false, true)),
+            (2, 2.0, (false, true, false), (false, true, false)),
+            (1, 3.0, (false, false, false), (true, false, true)),
+        ] {
+            let (index, _) = queue.candidates().enumerate().min_by(|(_, a), (_, b)| {
+                a.time().total_cmp(&b.time())
+            }).unwrap();
+            let Arrival::Spatial(event) = queue.remove(index).unwrap() else {
+                panic!("expected spatial arrival");
+            };
+            assert_eq!(event.t, time);
+            assert_eq!(event.shot().shot, Some(id));
+            let (mut landed, mut big, mut head) = input;
+            event.aggregate(&mut landed, &mut big, &mut head);
+            assert_eq!((landed, big, head), expected);
+        }
     }
 }

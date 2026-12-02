@@ -896,7 +896,13 @@ pub(super) fn settle_pellet(
     // form (M32).
     // ---- WHERE THIS PELLET WENT (MECHANICS §11) --------------
     // Spread samples retain both angle and direction, including vertical scatter.
-    let range = params.range_to_centre();
+    // A spatial impact already supplies the hit and its detonation point.
+    let check_planar_aim = spatial.is_none();
+    let range = if check_planar_aim {
+        params.range_to_centre()
+    } else {
+        0.0
+    };
     let gap_m = spatial.map_or_else(
         || {
             params.scene_3d.as_ref().filter(|_| active.uses_melee_volume())
@@ -946,22 +952,23 @@ pub(super) fn settle_pellet(
     }
     };
     (round_aim.dev, round_aim.phi) = (dev, phi);
-    let off_axis_miss = if off_axis > 0.0 {
-        let aim = params.aim_point();
-        Some(crate::rules::space::detonation_of_miss(
-            crate::rules::space::muzzle(params.player_at, aim),
-            aim,
-            params.target_at,
-            dev,
-            phi,
-        ))
+    let (off_axis_miss, aim_offset) = if check_planar_aim {
+        if off_axis > 0.0 {
+            let aim = params.aim_point();
+            let projected = crate::rules::space::detonation_of_miss(
+                crate::rules::space::muzzle(params.player_at, aim),
+                aim,
+                params.target_at,
+                dev,
+                phi,
+            );
+            (Some(projected), projected.distance_to(params.target_at))
+        } else {
+            // R*sin(deviation) is the ray distance without a basis.
+            (None, crate::rules::space::miss_distance(range, dev))
+        }
     } else {
-        None
-    };
-    // On-axis R*sin(deviation) is the exact same 3D ray distance, without a basis.
-    let aim_offset = match off_axis_miss {
-        Some(projected) => projected.distance_to(params.target_at),
-        None => crate::rules::space::miss_distance(range, dev),
+        (None, 0.0)
     };
     // …AND A BODY IS A CIRCLE OF ONE RADIUS: hitting the circle is a
     // hit, so this is ray-versus-circle and nothing more

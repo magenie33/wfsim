@@ -653,28 +653,35 @@ pub fn run_once_traced(
             continue;
         }
         if let Some((si, k)) = landing {
+            use super::landing_queue::Arrival;
             let mut l = seats[si].in_flight.remove(k).expect("selected landing");
+            let arrival_t = l.time();
             if track_counter_turns {
                 begin_counter_turn(&mut r, &mut counter_turn, si);
                 if trace.is_some() {
                     sample_frames_up_to(
-                        l.t, params, &mut trace, &mut next_frame, frame_seconds,
+                        arrival_t, params, &mut trace, &mut next_frame, frame_seconds,
                         &mut seats, &r, &bodies,
                     );
                 }
             }
             let me = &mut seats[si];
-            let active = l.active(l.params_for(me.params, &me.other));
+            let shot = l.shot();
+            let active = shot.active(shot.params_for(me.params, &me.other));
             // What is due before the hit settles first, as it does before a pull.
             process_ticks(
-                &mut me.windows, &mut bodies[0], &mut me.gal, &mut me.arc, l.t + 1e-9,
+                &mut me.windows, &mut bodies[0], &mut me.gal, &mut me.arc, arrival_t + 1e-9,
                 me.params, active, &mut r, rec, &mut me.d.status, &me.params.foe, 0,
             );
             let mut area_pending = bodies[0].debuffs.has_area_pending();
-            if let Some(b) = l.spatial.as_ref().map(|s| s.impact.body).filter(|&b| b > 0 && !bodies[b].debuffs.idle()) {
+            let spatial_body = match &l {
+                Arrival::Shot(_) => None,
+                Arrival::Spatial(arrival) => Some(arrival.spatial.impact.body),
+            };
+            if let Some(b) = spatial_body.filter(|&b| b > 0 && !bodies[b].debuffs.idle()) {
                 if let Some(spec) = me.params.body(b) {
                     process_ticks(
-                        &mut me.windows, &mut bodies[b], &mut me.gal, &mut me.arc, l.t + 1e-9,
+                        &mut me.windows, &mut bodies[b], &mut me.gal, &mut me.arc, arrival_t + 1e-9,
                         me.params, active, &mut r, rec, &mut me.d.status, spec.params, b,
                     );
                     area_pending |= bodies[b].debuffs.has_area_pending();
@@ -683,15 +690,15 @@ pub fn run_once_traced(
             if bodies.len() > 1 && area_pending {
                 drain_area_procs(
                     &mut me.windows, &mut bodies, me.params, active, &mut area_procs,
-                    &mut me.gal, &mut me.arc, &mut r, rec, l.t,
+                    &mut me.gal, &mut me.arc, &mut r, rec, arrival_t,
                     &mut me.d.status,
                 );
             }
             // …AND EVERY ENTITY OF THIS SEAT DUE BEFORE IT: a pile whose fuse ran
             // out goes off before the round that would have fed it lands.
-            process_entities(&mut entities, l.t, &mut turn!(me, active, &mut me.d), &mut r, rec, &mut bodies);
+            process_entities(&mut entities, arrival_t, &mut turn!(me, active, &mut me.d), &mut r, rec, &mut bodies);
             tick_interactive_orbs(
-                l.t,
+                arrival_t,
                 me.seat,
                 &mut me.bespoke,
                 &mut me.windows,
@@ -707,13 +714,20 @@ pub fn run_once_traced(
                 &mut me.d,
                 &mut bodies,
             );
-            l.pellets_before = r.pellets;
-            l.headshots_before = r.weakpoint_hits + r.headshots_on_others;
+            let (shot, spatial_arrival) = match &mut l {
+                Arrival::Shot(shot) => {
+                    shot.pellets_before = r.pellets;
+                    shot.headshots_before = r.weakpoint_hits + r.headshots_on_others;
+                    (&*shot, None)
+                }
+                Arrival::Spatial(arrival) => (arrival.shot(), Some(&*arrival)),
+            };
             // WHAT IT DEALS POINTS BACK AT THE PULL THAT FIRED IT, not at
             // whichever pull is the latest.
-            let latest = rec.attribute_to(l.shot);
+            let latest = rec.attribute_to(shot.shot);
             let after = land_the_shot(
-                &l,
+                shot,
+                spatial_arrival,
                 me,
                 &mut Ground {
                     r: &mut r,
@@ -833,8 +847,8 @@ pub fn run_once_traced(
                 if let Some(arrive_t) = me
                     .in_flight
                     .iter()
-                    .filter(|l| !l.radial_only && l.t < me.params.duration_seconds)
-                    .map(|l| l.t)
+                    .filter(|l| !l.radial_only() && l.time() < me.params.duration_seconds)
+                    .map(|l| l.time())
                     .reduce(f64::max)
                     .filter(|&at| at > t)
                 {
@@ -906,8 +920,8 @@ pub fn run_once_traced(
             if let Some(arrive_t) = me
                 .in_flight
                 .iter()
-                .filter(|l| !l.radial_only && l.t < me.params.duration_seconds)
-                .map(|l| l.t)
+                .filter(|l| !l.radial_only() && l.time() < me.params.duration_seconds)
+                .map(|l| l.time())
                 .reduce(f64::max)
                 .filter(|&at| at > t)
             {
@@ -1515,7 +1529,6 @@ pub fn run_once_traced(
         });
         let landing = Landing {
             spread,
-            spatial: None,
             radial_only: false,
             pellet_aims: Vec::new(),
             t,
@@ -1619,7 +1632,7 @@ pub fn run_once_traced(
                     let stagger = 0.04 * f64::from(si_idx);
                     if proj_spatial {
                         sl.t = t + stagger;
-                        spatial::launch(&sl, proj, me, &bodies, rec);
+                        spatial::launch(sl, proj, me, &bodies, rec);
                     } else {
                         sl.t = t + stagger + proj.flight_seconds(me.params.gap()).max(1e-4);
                         me.in_flight.push_back(sl);
@@ -1633,7 +1646,6 @@ pub fn run_once_traced(
         if spatial && active.attractor_seconds.is_some() {
             entities.retain(|e| !matches!(e, Entity::Attractor(f) if f.owner == me.seat));
         }
-        if spatial { spatial::launch(&landing, active, me, &bodies, rec); }
         let arrival_delay = if spatial {
             0.0
         } else if let Some(dt) = drag_flight_t {
@@ -1644,12 +1656,16 @@ pub fn run_once_traced(
         };
         if spatial || arrival_delay > 0.0 {
             let swing = landing.swing.clone();
-            let burst_len = active.burst.map_or(1, |b| b.count.max(1));
-            if !spatial { me.in_flight.push_back(Landing {
-                t: t + arrival_delay,
-                burst_completed: Some(me.ammo.rounds_this_mag.is_multiple_of(burst_len)),
-                ..landing
-            }); }
+            if spatial {
+                spatial::launch(landing, active, me, &bodies, rec);
+            } else {
+                let burst_len = active.burst.map_or(1, |b| b.count.max(1));
+                me.in_flight.push_back(Landing {
+                    t: t + arrival_delay,
+                    burst_completed: Some(me.ammo.rounds_this_mag.is_multiple_of(burst_len)),
+                    ..landing
+                });
+            }
             if single_shot {
                 me.incarnon.in_base_form = true;
                 me.incarnon.base_magazine = me.ammo.loaded;
@@ -1678,6 +1694,7 @@ pub fn run_once_traced(
         } else {
             t = land_the_shot(
                 &landing,
+                None,
                 me,
                 &mut Ground {
                     r: &mut r,

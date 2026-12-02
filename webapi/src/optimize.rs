@@ -2245,7 +2245,12 @@ pub fn run_optimize_resumable(
         "failed_starts": quick_report.map(|r| r.failures).unwrap_or_default(),
         "target": { "name": target_name, "level": level, "steel_path": steel_path },
     });
-    let round = FinalRound { metric: scenario.metric, report, rows: results };
+    let pilot_work = if measure {
+        last.iter().map(|(_, summary)| summary.work).collect()
+    } else {
+        Vec::new()
+    };
+    let round = FinalRound { metric: scenario.metric, report, rows: results, pilot_work };
     if !measure { return round.report(0); }
     if let Some(dispatch) = dispatch_finals.filter(|_| round.rows.len() > 1) { return dispatch(round); }
     let measure_row = |row: &Value| FinalScore::simulate(&row["replay"], &mut |_, _| {
@@ -2253,7 +2258,17 @@ pub fn run_optimize_resumable(
         wfsim_optimizer::tick();
     });
     #[cfg(not(target_arch = "wasm32"))]
-    let scores = wfsim_optimizer::descent::map_ordered(&round.rows, threads, measure_row);
+    let scores = if threads == 1 {
+        round.rows.iter().map(measure_row).collect()
+    } else {
+        let order = round.dispatch_order();
+        let scores = wfsim_optimizer::descent::map_ordered(&order, threads, |&index| {
+            measure_row(&round.rows[index])
+        });
+        let mut indexed: Vec<_> = order.into_iter().zip(scores).collect();
+        indexed.sort_unstable_by_key(|(index, _)| *index);
+        indexed.into_iter().map(|(_, score)| score).collect()
+    };
     #[cfg(target_arch = "wasm32")]
     let scores = round.rows.iter().map(measure_row).collect();
     round.measured(scores)

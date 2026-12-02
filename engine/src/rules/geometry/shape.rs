@@ -19,13 +19,16 @@ pub enum Shape {
 }
 
 #[wfsim_gas_macro::metered]
-fn roots(a: f64, b: f64, c: f64) -> [Option<f64>; 2] {
+fn roots(a: f64, b: f64, c: f64) -> Option<[f64; 2]> {
     let discriminant = b * b - 4.0 * a * c;
-    if a == 0.0 || discriminant < 0.0 {
-        return [None, None];
+    // A NaN discriminant yields two NaN roots, neither of which is forward.
+    if a != 0.0 && discriminant >= 0.0 {
+        let root = discriminant.sqrt();
+        let divisor = 2.0 * a;
+        Some([(-b - root) / divisor, (-b + root) / divisor])
+    } else {
+        None
     }
-    let root = discriminant.sqrt();
-    [Some((-b - root) / (2.0 * a)), Some((-b + root) / (2.0 * a))]
 }
 
 #[wfsim_gas_macro::metered]
@@ -94,7 +97,6 @@ impl Shape {
             || half < 0.0
             || !radius.is_finite()
             || !half.is_finite()
-            || !origin.0.iter().chain(&direction.0).all(|v| v.is_finite())
             || direction_sq == 0.0
         {
             return None;
@@ -102,8 +104,17 @@ impl Shape {
         let [x, y, z] = origin.0;
         let [dx, dy, dz] = direction.0;
         let closest = Vec3([x, y - y.clamp(-half, half), z]);
+        let closest_sq = closest.dot(closest);
+        // A finite squared norm implies finite components. The clamp bounds
+        // are finite, so a nonfinite y also makes the origin norm nonfinite.
+        // Finite inputs can overflow a norm, so check the components in that case.
+        if (!direction_sq.is_finite() || !closest_sq.is_finite())
+            && !origin.0.iter().chain(&direction.0).all(|v| v.is_finite())
+        {
+            return None;
+        }
         let radius_sq = radius * radius;
-        let inside = closest.dot(closest) <= radius_sq;
+        let inside = closest_sq <= radius_sq;
         if inside && !EXIT {
             return Some((0.0, 0.0));
         }
@@ -111,18 +122,17 @@ impl Shape {
         let mut exit = if inside { 0.0 } else { f64::NEG_INFINITY };
         // The local Y coordinate is monotone for every forward root.
         if half > 0.0 && !(y > half && dy >= 0.0 || y < -half && dy <= 0.0) {
-            for t in roots(
+            if let Some(ts) = roots(
                 dx * dx + dz * dz,
                 2.0 * (x * dx + z * dz),
                 x * x + z * z - radius_sq,
-            )
-            .into_iter()
-            .flatten()
-            {
-                if t >= 0.0 && (y + dy * t).abs() <= half {
-                    best = best.min(t);
-                    if EXIT {
-                        exit = exit.max(t);
+            ) {
+                for t in ts {
+                    if t >= 0.0 && (y + dy * t).abs() <= half {
+                        best = best.min(t);
+                        if EXIT {
+                            exit = exit.max(t);
+                        }
                     }
                 }
             }
@@ -135,14 +145,14 @@ impl Shape {
                 continue;
             }
             let shifted = Vec3([x, y - cap, z]);
-            for t in roots(
+            let Some(ts) = roots(
                 direction_sq,
                 2.0 * shifted.dot(direction),
                 shifted.dot(shifted) - radius_sq,
-            )
-            .into_iter()
-            .flatten()
-            {
+            ) else {
+                continue;
+            };
+            for t in ts {
                 let py = y + dy * t;
                 if t >= 0.0
                     && (half == 0.0 || (cap < 0.0 && py <= -half) || (cap >= 0.0 && py >= half))

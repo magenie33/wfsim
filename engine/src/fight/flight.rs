@@ -17,7 +17,6 @@ use super::*;
 #[derive(Clone)]
 pub(super) struct Landing {
     pub(super) spread: Option<crate::model::Spread>,
-    pub(super) spatial: Option<spatial::SpatialLanding>,
     /// The collision already settled; only its delayed explosion remains.
     pub(super) radial_only: bool,
     pub(super) pellet_aims: Vec<RoundAim>,
@@ -164,18 +163,19 @@ pub(super) fn next_landing(seats: &[Combatant], by: Option<f64>, end: f64) -> Op
     let mut found = false;
     for (si, c) in seats.iter().enumerate() {
         for (k, l) in c.in_flight.candidates().enumerate() {
-            if l.t >= end {
+            let t = l.time();
+            if t >= end {
                 continue;
             }
             if let Some(b) = by {
-                if l.t > b {
+                if t > b {
                     continue;
                 }
             }
-            if !found || l.t < best_t {
+            if !found || t < best_t {
                 best_si = si;
                 best_k = k;
-                best_t = l.t;
+                best_t = t;
                 found = true;
             }
         }
@@ -198,15 +198,25 @@ pub(super) struct Ground<'w> {
 
 type CachedChainPair<'a> = (&'a [crate::rules::chain::Instance], &'a [crate::rules::chain::Instance]);
 
-/// SETTLE ONE HIT at `l.t`: every pellet, what they spread, and what the hit
+/// SETTLE ONE ARRIVAL: every pellet, what they spread, and what the hit
 /// owes afterwards. Returns the clock, which a transform the gauge fills here
 /// moves on.
 #[inline]
 #[wfsim_gas_macro::metered]
-pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> f64 {
-    let t = l.t;
-    let pellets_before = if l.spatial.is_some() {g.r.pellets} else {l.pellets_before};
-    let headshots_before = if l.spatial.is_some() {g.r.weakpoint_hits+g.r.headshots_on_others} else {l.headshots_before};
+pub(super) fn land_the_shot(
+    l: &Landing,
+    arrival: Option<&spatial::SpatialArrival>,
+    me: &mut Combatant,
+    g: &mut Ground,
+) -> f64 {
+    let t = arrival.map_or(l.t, |a| a.t);
+    let spatial = arrival.map(|a| &a.spatial);
+    let radial_only = arrival.map_or(l.radial_only, |a| a.radial_only);
+    let n_pellets = spatial.map_or(l.n_pellets, |s| u32::from(!s.miss));
+    let first = spatial.is_none_or(|s| s.first);
+    let finalizes = spatial.is_none_or(|s| s.last);
+    let pellets_before = if spatial.is_some() { g.r.pellets } else { l.pellets_before };
+    let headshots_before = if spatial.is_some() { g.r.weakpoint_hits + g.r.headshots_on_others } else { l.headshots_before };
     let (firing_params, firing_fixed) = l.mode_for(me.params, &me.fixed, &me.other);
     let active = l.active(firing_params);
     // …AND WHO IS ON THE LINE IS THE FIRING FORM'S ANSWER TOO: a form's punch
@@ -245,18 +255,18 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
     // A SHOT STARTS WITH EVERY BODY STANDING: a kill between shots — a cloud's
     // tick, an orb — is no part of this one (`Body::fallen`). A burst's later
     // rounds are the same shot.
-    if l.burst_starts {
+    if l.burst_starts && first {
         for b in g.bodies.iter_mut() {
             b.fallen = false;
         }
-        if !l.radial_only && l.spatial.as_ref().is_none_or(|s| s.first) {
+        if !radial_only {
             me.bespoke.burst_rounds_fired = 0;
             me.bespoke.burst_all_headshots = true;
         }
     }
     // ONE INSTANCE for a per-instance arcane cap: the whole pull, pellets and
     // radial included.
-    if l.spatial.as_ref().is_none_or(|s|s.first) {me.arc.next_instance();}
+    if first { me.arc.next_instance(); }
     // Secondary Encumber: at most ONE extra proc per instant — pellets of one
     // pull land simultaneously, so one roll per pull.
     // DID THIS SHOT HIT ANYTHING AT ALL — the question the SHOT COMBO COUNTER
@@ -267,25 +277,25 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
     // `SpreadStrike`. `None` when nothing landed, and then nothing spreads.
     let mut strike_spread: Option<SpreadStrike> = None;
     let (mut any_head, mut any_big) = (false, false);
-    let mut beam_merge = l.beam_merge;
+    let mut beam_merge = arrival.and_then(|a| a.beam_merge).unwrap_or(l.beam_merge);
     let ramp_spec = active.beam_ramp.or_else(|| active.beam.and_then(|b| b.ramp));
     let per_target_ramp = active.continuous && ramp_spec.is_none_or(|r| r.per_target);
     let tick = 1.0 / l.live_rate.max(1e-9);
     let mut beam_ramp = l.beam_ramp;
     let radial_delay = if active.bespoke.as_deref().is_some_and(|b| b.turret_disc.is_some())
-        && !l.radial_only
-        && l.spatial.is_none()
+        && !radial_only
+        && spatial.is_none()
     {
         me.bespoke.turret_duration_seconds
     } else {
         match active.radial {
-            Some(r) if !l.radial_only && l.spatial.is_none() => r.delay_seconds,
+            Some(r) if !radial_only && spatial.is_none() => r.delay_seconds,
             _ => 0.0,
         }
     };
     let mut direct_proc_draw = crate::rules::status::SceneProcDraw::new(&l.qvec);
     let mut pellet_aims = Vec::new();
-    let melee_3d = if let Some(scene) = me.params.scene_3d.as_ref().filter(|_| l.spatial.is_none() && !l.radial_only) {
+    let melee_3d = if let Some(scene) = me.params.scene_3d.as_ref().filter(|_| spatial.is_none() && !radial_only) {
         let eligible: Vec<bool> = g.bodies.iter().map(|b| b.state.phase == Phase::Physical).collect();
         let has_reaction = g.bodies.iter().any(|b| {
             b.debuffs.lifted.is_some_and(|e| e > t) || b.debuffs.knockdown.is_some_and(|e| e > t)
@@ -475,13 +485,11 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
             .as_ref()
             .filter(|m| !m.is_projectile)
             .and_then(|m| m.hits.first().map(|h| h.body));
-        let recipient = l
-            .spatial
-            .as_ref()
+        let recipient = spatial
             .map_or_else(|| m3d_first_body.unwrap_or(0), |s| s.impact.body);
         if per_target_ramp
             && !g.bodies[recipient].fallen
-            && l.spatial.as_ref().is_none_or(|s| !s.miss)
+            && spatial.is_none_or(|s| !s.miss)
         {
             me.target_ramps.resize(g.bodies.len(), TargetRamp::default());
             beam_ramp = me.target_ramps[recipient].hit(
@@ -494,7 +502,7 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
             floor: active.beam_ramp_floor,
             spec: ramp_spec,
         });
-        let params = if l.spatial.is_some() || m3d_first_body.is_some_and(|b| b != 0) {
+        let params = if spatial.is_some() || m3d_first_body.is_some_and(|b| b != 0) {
             spatial::Recipient::params(firing_params, &mut me.spatial_recipient, recipient)
         } else {
             firing_params
@@ -506,7 +514,7 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
         } else {
             Some(&firing_fixed.main_pre)
         };
-        let shot_damage = if l.radial_only || l.spatial.as_ref().is_some_and(|s| s.impact.radial || s.miss) {
+        let shot_damage = if radial_only || spatial.is_some_and(|s| s.impact.radial || s.miss) {
             None
         } else {
             Some(me.direct_damage.get(&l.qvec, prepared.map(|p| (&p.0, p.1))))
@@ -514,17 +522,23 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
         let shot = Strike {
             spread: l.spread,
             body_index: recipient,
-            spatial: l.spatial.as_ref(),
+            spatial,
             melee_3d: melee_3d.as_ref(),
-            radial_only: l.radial_only,
+            radial_only,
             skip_radial: radial_delay > 0.0
                 || active.max_live_projectiles.is_some()
-                || l.spatial.as_ref().is_some_and(|s| !s.impact.radial),
+                || spatial.is_some_and(|s| !s.impact.radial),
             ordinary_projectile_count: active.additional_projectile.as_ref()
                 .map(|_| active.base_multishot as u32),
             // Continuous beams already merge multishot into `beam_merge`;
             // punch-through must never roll extra copies on top of it.
-            round_multishot: if active.continuous { 1.0 } else { l.rounds.per_round(l.n_pellets) },
+            round_multishot: if active.continuous {
+                1.0
+            } else if let Some(a) = arrival.filter(|a| !a.spatial.miss) {
+                a.round_multishot
+            } else {
+                l.rounds.per_round(n_pellets)
+            },
             seat: me.seat,
             arena: firing_params,
             active,
@@ -593,9 +607,9 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
                 me.bespoke.peacemaker_shots = (me.bespoke.peacemaker_shots + 1).min(pm.max_shots);
             }
         }
-        if let Some(parts) = active.simulor_parts.as_ref().filter(|_| !l.radial_only) {
+        if let Some(parts) = active.simulor_parts.as_ref().filter(|_| !radial_only) {
             land_simulor_shot(
-                l.n_pellets,
+                n_pellets,
                 t,
                 l.orb_pos,
                 parts,
@@ -615,9 +629,9 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
                 g.bodies,
             );
             landed_this_shot = true;
-        } else if let Some(parts) = active.mutalist_parts.as_ref().filter(|_| !l.radial_only) {
+        } else if let Some(parts) = active.mutalist_parts.as_ref().filter(|_| !radial_only) {
             land_mutalist_orb_shot(
-                l.n_pellets,
+                n_pellets,
                 t,
                 l.orb_pos,
                 parts,
@@ -642,14 +656,14 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
             .as_deref()
             .and_then(|b| b.shootable_cube)
             .zip(active.radial)
-            .filter(|_| !l.radial_only && me.other.is_some())
+            .filter(|_| !radial_only && me.other.is_some())
         {
             let cube_at = crate::rules::space::detonation_point(
                 firing_params.aim_point(),
                 firing_params.player_at,
             );
             spawn_quanta_cubes(
-                l.n_pellets,
+                n_pellets,
                 t,
                 sc,
                 rad,
@@ -693,8 +707,13 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
                 radial_damage: &mut me.radial_damage,
                 variant_damage: &mut me.variant_damage,
             };
-            if let Some(additional) = active.additional_projectile.as_deref()
-                .filter(|_| l.rounds.has_additional(l.n_pellets))
+            if let Some(s) = spatial {
+                // A spatial arrival carries zero or one instance of its own.
+                if !s.miss {
+                    settle_pellet(s.instance, s.follows, s.follows, &shot, &mut live, &mut direct_proc_draw);
+                }
+            } else if let Some(additional) = active.additional_projectile.as_deref()
+                .filter(|_| l.rounds.has_additional(n_pellets))
             {
                 let damage = additional_projectile_damage(additional, l);
                 let modded_base = additional.dot_modified_base.unwrap_or_else(|| damage.total());
@@ -712,8 +731,8 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
                     ..shot
                 };
                 let mut aims = [RoundAim::default(); super::resolve::Rounds::MAX];
-                for (pellet_idx, (round, follows)) in (0..l.n_pellets).zip(l.rounds.ordinary_first()) {
-                    if l.radial_only && l.spatial.is_none() {
+                for (pellet_idx, (round, follows)) in (0..n_pellets).zip(l.rounds.ordinary_first()) {
+                    if radial_only {
                         *live.round_aim = l.pellet_aims[pellet_idx as usize];
                     } else if follows {
                         *live.round_aim = aims[round];
@@ -723,40 +742,31 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
                     } else {
                         (&shot, &mut direct_proc_draw)
                     };
-                    let (instance, reuse_aim, multishot_copy) = l.spatial.as_ref().map_or(
-                        (pellet_idx, follows || l.radial_only, follows), |s| (s.instance, s.follows, s.follows),
-                    );
-                    if l.spatial.as_ref().is_none_or(|s| !s.miss) {
-                        settle_pellet(instance, reuse_aim, multishot_copy, projectile, &mut live, proc_draw);
-                    }
+                    let reuse_aim = follows || radial_only;
+                    settle_pellet(pellet_idx, reuse_aim, follows, projectile, &mut live, proc_draw);
                     if !reuse_aim { aims[round] = *live.round_aim; }
                     if radial_delay > 0.0 { pellet_aims.push(*live.round_aim); }
                 }
             } else {
-                for (pellet_idx, follows) in (0..l.n_pellets).zip(l.rounds.follows(l.n_pellets)) {
-                    if l.radial_only && l.spatial.is_none() {
+                for (pellet_idx, follows) in (0..n_pellets).zip(l.rounds.follows(n_pellets)) {
+                    if radial_only {
                         *live.round_aim = l.pellet_aims[pellet_idx as usize];
                     }
-                    let (instance, reuse_aim, multishot_copy) = l.spatial.as_ref().map_or(
-                        (pellet_idx, follows || l.radial_only, follows), |s| (s.instance, s.follows, s.follows),
-                    );
-                    if l.spatial.as_ref().is_none_or(|s| !s.miss) {
-                        settle_pellet(instance, reuse_aim, multishot_copy, &shot, &mut live, &mut direct_proc_draw);
-                    }
+                    settle_pellet(pellet_idx, follows || radial_only, follows, &shot, &mut live, &mut direct_proc_draw);
                     if radial_delay > 0.0 { pellet_aims.push(*live.round_aim); }
                 }
             }
             if let Some((cap, rad)) = active
                 .max_live_projectiles
                 .zip(active.radial)
-                .filter(|_| !l.radial_only)
+                .filter(|_| !radial_only)
             {
                 let det_at = crate::rules::space::detonation_point(
                     firing_params.aim_point(),
                     firing_params.player_at,
                 );
                 plant_mines(
-                    l.n_pellets,
+                    n_pellets,
                     cap,
                     rad,
                     det_at,
@@ -768,7 +778,7 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
                 .bespoke
                 .as_deref()
                 .is_some_and(|b| b.detonates_live_cubes)
-                && !l.radial_only
+                && !radial_only
             {
                 detonate_quanta_cubes(
                     t,
@@ -815,7 +825,7 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
         me.melee.deployed_until = until;
         me.bespoke.deployed_until = until;
     }
-    let planting = l.spatial.as_ref().filter(|s| s.last).zip(active.attractor_seconds);
+    let planting = spatial.filter(|s| s.last).zip(active.attractor_seconds);
     if let Some((s, seconds)) = planting {
         if let Some(scene) = &me.params.scene_3d {
             let until_attr = t + seconds;
@@ -836,7 +846,7 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
     // THE BLOB EMBEDS in the body the shot struck, and a pile this shot takes
     // to its cap goes off now (`fight::blobs`).
     if let Some((part, (spot, head, weakpoint, critical_head))) = active.blob.zip(blob_contact) {
-        let hit = l.spatial.as_ref().map(|s| s.impact);
+        let hit = spatial.map(|s| s.impact);
         let body = hit.map_or(0, |h| h.body);
         let contact = BlobContact {
             body, spot: hit.map_or(spot, |h| h.proxy), head, weakpoint, critical_head, base_form: l.base_form,
@@ -856,8 +866,8 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
     }
 
     if let (Some(spatial_hit), Some(seed), Some(strike)) = (
-        l.spatial.as_ref(),
-        l.spatial.as_ref().and_then(|s| s.beam.as_ref()),
+        spatial,
+        spatial.and_then(|s| s.beam.as_ref()),
         &strike_spread,
     ) {
         let seed_norm = me
@@ -902,11 +912,11 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
         }
     }
     // NO FORMATION, NOTHING TO REACH — see [`spread_beyond_the_target`].
-    if g.bodies.len() > 1 && l.spatial.is_none() {
+    if g.bodies.len() > 1 && spatial.is_none() {
         // Only a swing reads the final body count. A delayed radial leaves
         // its mask in place for the next landing.
         let mut storage;
-        let snapshot: &[(u32, f64)] = if l.swing.is_some() || l.radial_only {
+        let snapshot: &[(u32, f64)] = if l.swing.is_some() || radial_only {
             storage = [(0, 0.0); 64];
             let n = g.bodies.len().min(storage.len());
             let slots = &mut storage[..n];
@@ -949,12 +959,12 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
             }
         }
     }
-    if l.spatial.is_some() && me.params.arcane.echo_share > 0.0 {
+    if spatial.is_some() && me.params.arcane.echo_share > 0.0 {
         irradiate::drain_echoes(me.seat, &mut me.windows, g.bodies, me.params, active,
             &me.fixed.spread_geometry, &mut me.gal, &mut me.arc, g.r, g.rec, d, t);
     }
     // Settle non-aimed bodies' due status ticks once per spatial shot before area procs drain.
-    if g.bodies.len() > 1 && l.spatial.as_ref().is_some_and(|s| s.last) {
+    if g.bodies.len() > 1 && spatial.is_some() && finalizes {
         settle_crowd_ticks(
             &mut me.windows, g.bodies, &mut me.gal, &mut me.arc, t + 1e-9,
             me.params, active, g.r, g.rec, &mut d.status,
@@ -970,7 +980,7 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
         Some(done) => done,
         None => me.ammo.rounds_this_mag.is_multiple_of(burst_len),
     };
-    if burst_done && l.spatial.as_ref().is_none_or(|s| s.last) {
+    if burst_done && finalizes {
         for b in g.bodies.iter_mut() {
             b.fallen = false;
         }
@@ -978,7 +988,7 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
 
     // THE NEXT SHOT IS ARMED BY THIS ONE, pellets and spread included, and a
     // shot that found no weak point leaves it unarmed.
-    me.weakpoint_next_shot_armed = g.r.weakpoint_hits + g.r.headshots_on_others > l.headshots_before;
+    me.weakpoint_next_shot_armed = g.r.weakpoint_hits + g.r.headshots_on_others > headshots_before;
 
     // …AND THE RADIAL TICKS AND AREA HITS THIS SHOT LEFT reach the bodies
     // standing in them (`DebuffState::radial_ticks` and `area_hit`).
@@ -1004,15 +1014,15 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
     );
     make_toxin_bursts(me.seat, me.params, active, t, d, g.bodies, g.entities);
 
-    if l.spatial.is_none() && l.radial_only { return t; }
-    if let Some(s)=&l.spatial {
-        s.aggregate(&mut landed_this_shot,&mut any_big,&mut any_head);
+    if spatial.is_none() && radial_only { return t; }
+    if let Some(a) = arrival {
+        a.aggregate(&mut landed_this_shot, &mut any_big, &mut any_head);
         me.weakpoint_next_shot_armed=any_head;
     }
     if active.consume_ammo_only_on_hit
         && !landed_this_shot
-        && !l.radial_only
-        && l.spatial.as_ref().is_none_or(|s| s.last)
+        && !radial_only
+        && finalizes
     {
         if active.uses_reserve_arrows() {
             if !firing_params.infinite_reserve {
@@ -1025,14 +1035,13 @@ pub(super) fn land_the_shot(l: &Landing, me: &mut Combatant, g: &mut Ground) -> 
         }
         me.ammo.rounds_this_mag = me.ammo.rounds_this_mag.saturating_sub(1);
     }
-    if l.spatial.as_ref().is_none_or(|s| s.last) && !l.radial_only {
+    if finalizes && !radial_only {
         me.bespoke.burst_rounds_fired += 1;
         if !any_head {
             me.bespoke.burst_all_headshots = false;
         }
     }
 
-    let finalizes = l.spatial.as_ref().is_none_or(|s| s.last);
     let enemies_hit = if finalizes {
         std::mem::take(&mut me.bespoke.shot_hit_bodies_mask).count_ones()
     } else {
