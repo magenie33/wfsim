@@ -137,6 +137,18 @@ for (const proc of [0, 1]) {
   check("first-grant latency records the granted task count", metric.blobs[3] === "foreground" && metric.blobs[4] === "grant" && metric.doubles[5] === firstWithBusySpares.pack?.tasks.length);
   await sync(emptyDevice, { ...trial, want_ms: 0 });
 }
+const gapRows = [
+  {question:"a",pack_gap_ms:0,pack_slots:3}, {question:"b",pack_gap_ms:37,pack_slots:2},
+  {question:"b",pack_gap_ms:50,pack_slots:2}, {question:"c",pack_gap_ms:800,pack_slots:3},
+  {question:"d",pack_gap_ms:-1,pack_slots:1},
+];
+await noteFactoryCall(new Request("https://wfsim.app/api/board/sync", {method:"POST",
+  body:JSON.stringify({verifier:A,protocol:8,results:gapRows})}), env, "/api/board/sync", observe => {
+  observe({taken:["a","b","d"],dropped:[{question:"c"}]});
+  return new Response("{}");
+});
+check("acknowledged pack handoffs retain their slot count and exclude retries within a reply",
+  JSON.stringify(metric.doubles.slice(8)) === JSON.stringify([0,0,1,37,1,0,0,37,0]));
 delete env.FACTORY_CALLS;
 await L.exec(slotDefinition);
 for (const proc of [0, 1]) {

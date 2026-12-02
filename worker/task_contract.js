@@ -91,11 +91,11 @@ export function acceptedWitnesses(answers, creditedAt, previous = []) {
 /// it, or the device itself — and every device of that owner, so a further answer
 /// never comes from the same person's other computer.
 export async function witnessOf(env, device) {
-  const row = env.ACCOUNTS
-    && await env.ACCOUNTS.prepare("SELECT account FROM relation_account_compute_devices WHERE verifier = ?").bind(device).first();
-  if (!row) return { owner: device, siblings: [device] };
-  const { results } = await env.ACCOUNTS.prepare("SELECT verifier FROM relation_account_compute_devices WHERE account = ?").bind(row.account).all();
-  return { owner: row.account, siblings: [...new Set([device, ...results.map((r) => r.verifier)])] };
+  const row = env.ACCOUNTS && await env.ACCOUNTS.prepare(`SELECT d.account,
+    to_json(ARRAY(SELECT peer.verifier FROM relation_account_compute_devices peer
+      WHERE peer.account = d.account AND peer.verifier <> d.verifier ORDER BY peer.verifier)) AS peers
+    FROM relation_account_compute_devices d WHERE d.verifier = ?`).bind(device).first();
+  return row ? { owner: row.account, siblings: [device, ...row.peers] } : { owner: device, siblings: [device] };
 }
 
 /// THE ANSWERS THAT COUNT AS WITNESSES, in the order they came: no owner and no

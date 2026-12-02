@@ -98,7 +98,8 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
       if (!taken.results.length) break;
       const ids = new Set(taken.results.map((q) => q.id));
       const owed = await sift(env, ds.results.filter((x) => ids.has(x.question)).map((x) => ({ ...x, payload: JSON.parse(x.payload) })));
-      const gone = taken.results.filter((q) => !owed.some((x) => x.question === q.id)).map((q) => q.id);
+      const owedIds = new Set(owed.map(x => x.question));
+      const gone = taken.results.filter(q => !owedIds.has(q.id)).map(q => q.id);
       if (gone.length) {
         await db.prepare(`UPDATE state_compute_work SET lease = NULL, lease_until = NULL, leased_to = NULL
             WHERE ${inIdOrder(`id IN ${listOf(db, "?")} AND lease = ?`)}`).bind(JSON.stringify(gone), lease).run();
@@ -106,15 +107,20 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
         // open, it heads every pack's pick again and every ask is handed nothing.
         await restateAll(db, gone);
       }
-      kept.push(...taken.results.filter((q) => !gone.includes(q.id)));
+      kept.push(...taken.results.filter(q => owedIds.has(q.id)));
       wanted.push(...owed);
       if (!gone.length || (rcs && kept.length)) break;
     }
     for (const x of wanted) await onLease(env, x, now);
+    const demands = new Map();
+    for (const { question, producer, ref, payload } of wanted) {
+      if (!demands.has(question)) demands.set(question, []);
+      demands.get(question).push({ producer, ref, payload });
+    }
     const questions = kept
       .sort((a, b) => a.zone-b.zone || Number(b.review)-Number(a.review) || a.zone_position-b.zone_position || a.id.localeCompare(b.id))
       .map((q) => ({ question: q.id, review: q.review, verb: q.verb, request: JSON.parse(q.request), due_at: q.due_at,
-        demands: wanted.filter((x) => x.question === q.id).map(({ producer, ref, payload }) => ({ producer, ref, payload })) }));
+        demands: demands.get(q.id) || [] }));
     return questions.length ? { lease, lease_ms, questions } : null;
   }
 
@@ -179,8 +185,8 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
 
   /// …AND A SYNC STATES EVERYTHING ITS ID HOLDS: a live lease on a row it names
   /// nowhere is one its page lost, given back here rather than waited out.
-  async function releaseUnnamed(env, device, named, now = Date.now()) {
-    await env.LIBRARY.prepare("SELECT factory_release_unnamed(?1::text, ?2::text, ?3::text)").bind(device, iso(now), JSON.stringify(named)).run();
+  function releaseUnnamedOf(env, device, named, now = Date.now()) {
+    return env.LIBRARY.prepare("SELECT factory_release_unnamed(?1::text, ?2::text, ?3::text)").bind(device, iso(now), JSON.stringify(named));
   }
 
 
@@ -324,5 +330,5 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
   }
 
 
-  return { next, nextPack, renew, renewRow, renewMany, release, releaseAll, releaseUnnamed, refuseRows, claim, releaseAllOf, headOf, packable };
+  return { next, nextPack, renew, renewRow, renewMany, release, releaseAll, releaseUnnamedOf, refuseRows, claim, releaseAllOf, headOf, packable };
 }

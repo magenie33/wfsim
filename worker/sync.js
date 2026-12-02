@@ -90,17 +90,18 @@ const stateOf = (r) => {
 };
 // Read the device gate, requested answer states and live pack count together
 // after unnamed leases have been released. Maintenance calls skip the lease scan.
-async function syncStatus(db, device, at, states, requesting) {
+function syncStatusOf(db, device, at, states, requesting, points) {
   return db.prepare(`SELECT d.banned, d.refused_until, d.last_at, d.next_at, h.questions, h.packs,
       CASE WHEN r.states IS NULL THEN '[]'::jsonb ELSE COALESCE((
         SELECT jsonb_agg(s) FROM factory_states(r.device, r.states) s
       ), '[]'::jsonb) END AS states
+      ${points ? ", device_points(r.device, ?5::text, ?6::text, ?7::text, ?8::text) AS points" : ""}
     FROM (VALUES (?1::text, ?2::text, ?3::text, ?4::boolean)) AS r(device, at, states, requesting)
     LEFT JOIN entity_compute_devices d ON d.id = r.device
     LEFT JOIN LATERAL (
       SELECT count(*) AS questions, count(DISTINCT lease) AS packs FROM state_compute_work
       WHERE r.requesting AND coalesce(d.banned, 0) = 0 AND leased_to = r.device AND lease_until > r.at
-    ) h ON true`).bind(device, at, states.length ? JSON.stringify(states) : null, requesting).first();
+    ) h ON true`).bind(device, at, states.length ? JSON.stringify(states) : null, requesting, ...(points || []));
 }
 
 /// A DEVICE'S POINTS AS worker/contribution.js `devicePointsOf` says them, from
@@ -112,6 +113,14 @@ async function spanOf(env, id) {
   const last = env.ACCOUNTS && await env.ACCOUNTS.prepare("SELECT until_hour FROM record_compute_device_ownership_intervals WHERE verifier = ?1 ORDER BY from_hour DESC LIMIT 1")
     .bind(id).first();
   return last ? last.until_hour ?? null : "";
+}
+async function pointsSpan(env, id, since, now) {
+  if (typeof since !== "string") return null;
+  try {
+    const from = await spanOf(env, id);
+    const { month, week } = periodStarts(now);
+    return { from, recent_from: month, week_from: week, since_hour: HOUR.test(since) ? since : null };
+  } catch { return null; }
 }
 const pointsSaid = (x) => ({ points: pointsOf(x.work), recent: pointsOf(x.recent), week: pointsOf(x.week), claimed: x.held,
   ...(x.today ? { today: { tasks: x.today.tasks, ms: x.today.ms, points: pointsOf(x.today.work) } } : {}) });
@@ -182,27 +191,30 @@ async function sync(request, env, onReply) {
   const x = { rcs, queuedPack, twoSpares, packsHeld, rowMax, packMax, request, env, b, p, d, db, now, at, id, ms, say, served, release, grace, stale, consented, lanes, pace, want, who, w, f };
 
   // THE CLIENT, ITS YES, ITS DAY, ITS IDLE HOURS — one batch, as `/work` writes them.
-  const seen = () => db.batch([
+  const seen = () => [
     seenOf(db, id, at, consented ? c : null),
     askedOf(db, { ...b, lanes, ahead: false }, now, d),
     asksOf(db, id, false, idleHours(b), now, viaRelay(request, env)),
-  ]);
+  ];
   // THE OWNER'S OTHER SWITCH: the database work in one call (`sync_proc`). With
   // answers settled in the request (`settle_async` 0) they are recorded here
   // first, so they are settled before anything the call decides.
   if (d.sync_proc === 1 && env.FACTORY_DRAINING!=="1") {
     const whole = d.settle_async === 1;
     let given = null;
-    if (!whole) { await seen(); given = await results(x); }
+    if (!whole) { await db.batch(seen()); given = await results(x); }
     try {
       return await viaProcedure(x, given);
     } catch (e) {
       if (!(e && e.code === NEEDS_JS)) throw e;
     }
-    if (whole) { await seen(); given = await results(x); }
+    if (whole) { await db.batch(seen()); given = await results(x); }
     return rest(x, given);
   }
-  await seen();
+  if (!p.results.length && !p.refused.length && !p.held.length) {
+    return rest(x, { taken: [], dropped: [] }, seen());
+  }
+  await db.batch(seen());
   return rest(x, await results(x));
 }
 const idleHours = (b) => (Array.isArray(b.idle) ? b.idle : []).filter((x) => x && HOUR.test(x.hour || ""));
@@ -230,7 +242,7 @@ const byLease = (results) => {
 };
 
 /// EVERYTHING AFTER THE RESULTS, statement by statement.
-async function rest(x, { taken, dropped }) {
+async function rest(x, { taken, dropped }, seen = []) {
   const { request, env, b, p, d, db, now, at, id, ms, say, served, release, grace, stale, consented, pace, want, who, w, f, packsHeld, rowMax, packMax, twoSpares, rcs } = x;
   // ROWS ITS ENGINE REFUSED: given back, never handed to it again on this engine.
   const withdrawn = stale ? [] : await f.refuseRows(env, w, b.engine, served.engine, p.refused, d.refusals_to_withdraw, now);
@@ -238,10 +250,25 @@ async function rest(x, { taken, dropped }) {
   // RENEWED: every row it names as held; ANY OTHER LIVE LEASE IT HOLDS GOES BACK.
   const heldRows = stale ? [] : p.held.filter((r) => !done.has(r.question));
   const keptIds = new Set(await f.renewMany(env, id, heldRows, d.sync_lease_ms, now));
-  await f.releaseUnnamed(env, id, [...keptIds, ...(p.keep && !stale ? [p.keep.question] : [])], now);
+  const named = [...keptIds, ...(p.keep && !stale ? [p.keep.question] : [])];
+  const releaseUnnamed = f.releaseUnnamedOf(env, id, named, now);
+  const status = points => syncStatusOf(db, id, at, p.states, want > 0 && consented && !stale, points);
+  let me, points;
+  if (seen.length) {
+    // The existing seen transaction releases lost leases before counting the buffer.
+    const replies = await db.batch([...seen, releaseUnnamed, status()]);
+    me = replies.at(-1).results[0];
+    if (typeof b.since === "string") points = await devicePointsOf(env, id, b.since).catch(() => null);
+  } else {
+    const [, span] = await Promise.all([releaseUnnamed.run(), pointsSpan(env, id, b.since, now)]);
+    if (span) {
+      // Optional accounting can fail independently of dispatch.
+      me = await status([span.from, span.recent_from, span.week_from, span.since_hour]).first().catch(() => null);
+      if (me?.points) points = pointsSaid(me.points);
+    }
+    if (!me) me = await status().first();
+  }
   const held = heldRows.map((r) => ({ question: r.question, held: keptIds.has(r.question) }));
-  const points = typeof b.since === "string" ? await devicePointsOf(env, id, b.since).catch(() => null) : null;
-  const me = await syncStatus(db, id, at, p.states, want > 0 && consented && !stale);
   const states = me.states.map(stateOf);
   const base = { release, kept: true, taken, dropped, held, states, ...(withdrawn.length ? { withdrawn } : {}), ...(points ? { points } : {}) };
 
@@ -342,7 +369,7 @@ async function packed({ db, now, id, ms, say, d, grace, served, pace, queuedPack
 async function viaProcedure(x, given) {
   const { request, env, b, p, d, db, now, at, id, ms, say, served, release, grace, stale, consented, pace, want, who, w, f, packsHeld, rowMax, packMax, queuedPack, twoSpares, rcs } = x;
   const rules = f.syncRules, rows = packRows(pace, { ...d, pack_ms: Math.max(1, want), pack_max: rowMax }), a = askedArgs({ ...b, lanes: w.lanes, ahead: false }, now, d);
-  const span = typeof b.since === "string" ? await spanOf(env, id).then((from) => ({ from }), () => null) : null;
+  const span = await pointsSpan(env, id, b.since, now);
   const throttle = throttled(await fairTable(request, env, served.engine, now), accountOf(who.owner, id));
   const call = {
     id, at, day: day(), seen: !given, consent_v: consented ? b.consent.v : null, consent_at: consented ? b.consent.at : null,
@@ -358,8 +385,7 @@ async function viaProcedure(x, given) {
     packable: rules.packable, queueable: rules.queueable, owed: rules.owed, share: PRODUCER_MEAN_SHARE,
     refused: p.refused.map(({ question, step }) => ({ question, step })), withdraw_at: d.refusals_to_withdraw,
     held: p.held, keep: p.keep ? p.keep.question : null, renew_until: iso(now + d.sync_lease_ms), states: p.states,
-    points: span && { from: span.from, recent_from: periodStarts().month, week_from: periodStarts().week,
-      since_hour: HOUR.test(b.since) ? b.since : null },
+    points: span,
     consented, idle_at: iso(now + ms(d.sync_idle_ms)), floor_at: iso(now + ms(d.sync_floor_ms)), want, packs_held: packsHeld, two_spares: twoSpares, spare_slots: d.spare_pick_slots, held_row_limit: HELD_MAX,
     ceiling_s: Math.round(d.row_ceiling_ms / 1000), grace_s: Math.round(d.settle_grace_ms / 1000), official_states: JSON.stringify(OFFICIAL_STATES),
     grace: grace ? { exclude: grace.join ? null : JSON.stringify(grace.changed), join: grace.join ? served.engine : null } : null,

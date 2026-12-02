@@ -25,7 +25,9 @@ export async function noteFactoryCall(request, env, path, handle) {
   const peek = env.FACTORY_CALLS ? request.clone() : null;
   const isSync = path === "/api/board/sync";
   let outcome = "", granted = 0, first = 0, verification = 0;
+  let acknowledged;
   const onReply = (body) => {
+    acknowledged = body.taken;
     granted = body.pack?.tasks?.length || (body.work ? 1 : 0);
     for (const task of body.pack?.tasks || (body.work ? [body.work] : [])) {
       if (task.dispatch_phase === "verification") verification++;
@@ -42,10 +44,24 @@ export async function noteFactoryCall(request, env, path, handle) {
     const after = costOf(env);
     const kind = b.want_ms === 0 ? "maintenance" :
       Array.isArray(b.held) && b.held.some(h => Array.isArray(h?.rows) && h.rows.length) ? "refill" : "foreground";
+    // One aggregate per slot limit, so a mixed outbox retains each sample's policy.
+    const gaps = [0, 0, 0, 0, 0, 0];
+    const sampledGap = [0, 0, 0];
+    if (acknowledged?.length && Array.isArray(b.results)) {
+      const ids = new Set(acknowledged);
+      for (const row of b.results) {
+        const ms = row?.pack_gap_ms, slots = row?.pack_slots;
+        if (!Number.isSafeInteger(slots) || slots < 1 || slots > 3 ||
+            !Number.isSafeInteger(ms) || ms < 0 || ms > 86_400_000 || !ids.delete(row.question)) continue;
+        const count = ++gaps[(slots - 1) * 2];
+        gaps[(slots - 1) * 2 + 1] += ms;
+        if (count === 1 || Math.random() < 1 / count) sampledGap[slots - 1] = ms;
+      }
+    }
     env.FACTORY_CALLS.writeDataPoint({
       indexes: [await deviceHash(env, typeof b.verifier === "string" ? b.verifier : "")],
       blobs: [path, Number.isInteger(b.protocol) ? String(b.protocol) : "", String(response.status), ...(isSync ? [kind, outcome] : [])],
-      doubles: [1, after.calls - before.calls, after.statements - before.statements, after.db_ms - before.db_ms, Date.now() - t0, ...(isSync ? [granted, first, verification] : [])],
+      doubles: [1, after.calls - before.calls, after.statements - before.statements, after.db_ms - before.db_ms, Date.now() - t0, ...(isSync ? [granted, first, verification, ...gaps, ...sampledGap] : [])],
     });
   } catch { /* unmeasured */ }
   return response;

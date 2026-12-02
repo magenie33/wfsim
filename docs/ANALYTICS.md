@@ -283,12 +283,16 @@ and `/points` writes one point to the Analytics Engine dataset
 | `double1` | schema |
 | `double2` | database calls — a statement, or a batch pipelined as one |
 | `double3` | statements |
-| `double4` | ms spent waiting on the databases |
+| `double4` | summed database wait ms; simultaneous account and library reads may overlap |
 | `double5` | wall ms of the call |
 | `blob4` | protocol 8 sync request with no held rows (`foreground`), with held rows (`refill`), or asking for no work (`maintenance`) |
 | `blob5` | sync outcome, including `grant`, `spare_deferred` and `empty`; empty when the dispatch decision was never reached |
 | `double6` | tasks granted by the sync |
 | `double7`, `double8` | first computations and independent verifications granted |
+| `double9`–`double14` | three count/sum-ms pairs for CLI pack handoffs at one, two and three total slots |
+| `double15`–`double17` | one uniformly sampled handoff in ms per slot limit in this acknowledgement |
+
+A handoff spans the preceding row's compute finish and the next pack's first row starting on the same runner. Cold starts, pauses, releases and standalone searches have no sample. The next completed row carries the sample in its outbox. Only acknowledgements count; a retry after a lost reply may repeat a sample. Divide the sum by its matching count. For median or P95, weight each sampled handoff by its matching count times `_sample_interval`. A zero count means no observation. Outstanding waits have no completed handoff yet.
 
 Worker calls per device-hour and database calls per call are read from it;
 `check_board_verify` ratchets the database calls of a protocol 7 ask and send.

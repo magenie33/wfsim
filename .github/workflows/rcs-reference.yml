@@ -1,0 +1,85 @@
+name: RCS reference
+on:
+  push:
+    paths:
+      - '.github/workflows/rcs-reference.yml'
+      - 'scripts/rcs_reference*'
+      - 'tests/rcs/reference.json'
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: rcs-reference-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  price:
+    runs-on: macos-15
+    timeout-minutes: 40
+    env:
+      LIVE_QUEUE: ${{ github.ref == 'refs/heads/main' && github.event_name != 'push' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare signed reference engine
+        run: |
+          set -euo pipefail
+          node scripts/rcs_reference_engine.mjs "$RUNNER_TEMP/reference"
+          cd scripts
+          python -c 'import os,json,rcs_reference as r; m=json.load(open(os.environ["RUNNER_TEMP"]+"/reference/engine.json")); print("RCS_ENGINE="+m["engine"]); print("RCS_MODEL="+r.model_for(m))' >> "$GITHUB_ENV"
+      - uses: ./.github/actions/databases
+        if: env.LIVE_QUEUE == 'true'
+        with:
+          access_client_id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          access_client_secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          pg_url: ${{ secrets.PG_PIPELINE_URL }}
+      - id: inputs
+        name: Read eligible reference inputs
+        run: |
+          set -euo pipefail
+          mode=sample; if [[ "$LIVE_QUEUE" == true ]]; then mode=queue; fi
+          node scripts/rcs_reference_queue.mjs "$mode" "$RCS_ENGINE" "$RCS_MODEL" "$RUNNER_TEMP/rows.json"
+          echo "count=$(jq length "$RUNNER_TEMP/rows.json")" >> "$GITHUB_OUTPUT"
+      - name: Check reference machine drift
+        if: steps.inputs.outputs.count != '0'
+        run: |
+          node scripts/rcs_reference_engine.mjs "$RUNNER_TEMP/anchor" anchor
+          python scripts/rcs_reference.py "$RUNNER_TEMP/anchor/engine.json" tests/rcs/reference.json "$RUNNER_TEMP/control.json" --control
+      - name: Measure and verify CPU prices
+        if: steps.inputs.outputs.count != '0'
+        run: |
+          set -euo pipefail
+          python scripts/rcs_reference.py "$RUNNER_TEMP/reference/engine.json" "$RUNNER_TEMP/rows.json" "$RUNNER_TEMP/raw-prices.json"
+          python scripts/rcs_reference.py "$RUNNER_TEMP/anchor/engine.json" tests/rcs/reference.json "$RUNNER_TEMP/post-control.json" --control
+          ref="$RUNNER_TEMP/reference/engine.json"; anchor="$RUNNER_TEMP/anchor/engine.json"
+          rc=0
+          python scripts/rcs_reference.py "$ref" "$RUNNER_TEMP/raw-prices.json" "$RUNNER_TEMP/prices.json" --normalize "$RUNNER_TEMP/control.json" "$RUNNER_TEMP/post-control.json" || rc=$?
+          if [[ "$rc" == 75 ]]; then
+            python scripts/rcs_reference.py "$ref" "$RUNNER_TEMP/rows.json" "$RUNNER_TEMP/recovery.json" --direct-recovery "$RUNNER_TEMP/raw-prices.json"
+            python scripts/rcs_reference.py "$anchor" tests/rcs/reference.json "$RUNNER_TEMP/recovery-control.json" --control
+            python scripts/rcs_reference.py "$ref" "$RUNNER_TEMP/recovery.json" "$RUNNER_TEMP/prices.json" --normalize "$RUNNER_TEMP/post-control.json" "$RUNNER_TEMP/recovery-control.json"
+          elif [[ "$rc" != 0 ]]; then exit "$rc"; fi
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.inputs.outcome == 'success' && steps.inputs.outputs.count != '0'
+        with:
+          name: rcs-reference
+          path: |
+            ${{ runner.temp }}/recovery*.json
+            ${{ runner.temp }}/raw-prices.json
+            ${{ runner.temp }}/prices.json
+            ${{ runner.temp }}/control.json
+            ${{ runner.temp }}/post-control.json
+          if-no-files-found: warn
+      - name: Check reference evidence
+        if: success() && steps.inputs.outputs.count != '0'
+        run: jq -e '.inputs == 0 or .qualified == true' "$RUNNER_TEMP/prices.json"
+      - name: Record qualified prices
+        if: success() && env.LIVE_QUEUE == 'true' && steps.inputs.outputs.count != '0'
+        run: node scripts/rcs_reference_queue.mjs store "$RCS_ENGINE" "$RCS_MODEL" "$RUNNER_TEMP/prices.json"

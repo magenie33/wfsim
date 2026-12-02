@@ -23,7 +23,7 @@ struct Active {
     task: Value,
     search: bool,
     budget: Arc<Budget>,
-    answer: mpsc::Receiver<Result<Value>>,
+    answer: mpsc::Receiver<(Instant, Result<Value>)>,
     progress: mpsc::Receiver<Progress>,
     began: Instant,
 }
@@ -145,6 +145,7 @@ fn run_device<E: Send + Sync + 'static>(
     let mut last_held = false;
     let mut queue: VecDeque<(String, Value)> = VecDeque::new();
     let mut active: Option<Active> = None;
+    let mut previous_row: Option<(String, Instant)> = None;
     let mut sync_flight: Option<SyncFlight> = None;
     let mut pack_slots = 2;
     let mut waiting_for_witness = false;
@@ -181,7 +182,8 @@ fn run_device<E: Send + Sync + 'static>(
                     }
                 };
             }
-            if let Ok(result) = job.answer.try_recv() {
+            if let Ok((finished, result)) = job.answer.try_recv() {
+                previous_row = None;
                 match result {
                     Ok(mut answer) => {
                         if !job.search {
@@ -211,6 +213,12 @@ fn run_device<E: Send + Sync + 'static>(
                         });
                         save(dir, &out)?;
                         completed += 1;
+                        if protocol == 8
+                            && !job.search
+                            && !job.budget.cancelled.load(Ordering::Relaxed)
+                        {
+                            previous_row = Some((job.lease.clone(), finished));
+                        }
                     }
                     Err(e) if !job.budget.cancelled.load(Ordering::Relaxed) => {
                         if job.search {
@@ -272,6 +280,9 @@ fn run_device<E: Send + Sync + 'static>(
         }
         shared_budget.set(previous);
         let paused = previous <= 0.0;
+        if paused || stopping || releasing || engine.is_none() || protocol != 8 {
+            previous_row = None;
+        }
         if paused || stopping {
             if let Some(flight) = &mut sync_flight {
                 flight.return_grant = true;
@@ -337,9 +348,18 @@ fn run_device<E: Send + Sync + 'static>(
                 let (tx, answer) = mpsc::channel();
                 let (ptx, progress_rx) = mpsc::channel();
                 let wake = main_thread.clone();
+                let handoff = previous_row
+                    .take()
+                    .filter(|(last, _)| !search && *last != lease);
                 std::thread::spawn(move || {
-                    let r = execute(&e, &budget, &t, &ptx);
-                    let _ = tx.send(r);
+                    let started = Instant::now();
+                    let mut result = execute(&e, &budget, &t, &ptx);
+                    let finished = Instant::now();
+                    if let (Ok(row), Some((_, end))) = (&mut result, handoff) {
+                        row["pack_gap_ms"] = json!(started.duration_since(end).as_millis() as u64);
+                        row["pack_slots"] = json!(pack_slots);
+                    }
+                    let _ = tx.send((finished, result));
                     wake.unpark();
                 });
                 active = Some(Active {

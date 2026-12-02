@@ -40,8 +40,12 @@ runs:
         [ -n "$TUNNEL_SERVICE_TOKEN_ID" ] && [ -n "$TUNNEL_SERVICE_TOKEN_SECRET" ] || missing="CF_ACCESS_CLIENT_ID/SECRET"
         [ -n "$LIBRARY_URL" ] || [ -n "$ACCOUNTS_URL" ] || missing="$missing PG_PIPELINE_URL or PG_ACCOUNTS_PIPELINE_URL"
         [ -z "$missing" ] || { echo "::error::the databases need these, and they are not set: $missing"; exit 1; }
-        curl -fsSL --retry 3 -o /tmp/cloudflared \
-          https://github.com/cloudflare/cloudflared/releases/download/2025.4.0/cloudflared-linux-amd64
+        source=https://github.com/cloudflare/cloudflared/releases/download/2025.4.0
+        if [[ "$RUNNER_OS/$RUNNER_ARCH" == "macOS/ARM64" ]]; then
+          curl -fsSL --retry 3 "$source/cloudflared-darwin-arm64.tgz" | tar -xz -C /tmp cloudflared
+        else
+          curl -fsSL --retry 3 -o /tmp/cloudflared "$source/cloudflared-linux-amd64"
+        fi
         chmod +x /tmp/cloudflared
         nohup /tmp/cloudflared access tcp --hostname pg.wfsim.app --url 127.0.0.1:15432 > /tmp/cloudflared.log 2>&1 &
         for _ in $(seq 1 30); do (exec 3<>/dev/tcp/127.0.0.1/15432) 2>/dev/null && break; sleep 1; done

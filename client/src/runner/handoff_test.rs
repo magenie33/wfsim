@@ -160,6 +160,9 @@ fn next_pack_runs_and_is_saved_during_a_ten_second_sync() -> Result<()> {
                     if !results.is_empty() {
                         let ids: Vec<_> = results.iter().map(|r| r["question"].clone()).collect();
                         assert_eq!(ids, vec![json!("a"), json!("b")]);
+                        assert!(results[0].get("pack_gap_ms").is_none());
+                        assert!(results[1]["pack_gap_ms"].as_u64().unwrap() < 2000);
+                        assert_eq!(results[1]["pack_slots"], 3);
                         reply["taken"] = json!(ids);
                         acknowledged = true;
                         quit.store(true, Ordering::Release);

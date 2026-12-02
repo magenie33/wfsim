@@ -275,9 +275,9 @@ const viaProc = await measured(1), viaStatements = await measured(0);
 check(`through the procedure a sync with results, renewals, states and points is at most 2 waits on a database (${viaProc.calls})`,
   viaProc.calls <= 2 && viaProc.r.taken.length === 3 && !!viaProc.r.points && !!viaProc.r.pack,
   JSON.stringify({ ...viaProc.r, held: undefined, dials: undefined }).slice(0, 600));
-check(`a first pack uses at most 13 statement-path waits (${viaStatements.firstCalls})`, viaStatements.firstCalls <= 13);
-check(`a refill with results, states and points uses at most 16 statement-path waits (${viaStatements.calls})`,
-  viaStatements.calls <= 16 && viaStatements.r.taken.length === 3 && !!viaStatements.r.points && !!viaStatements.r.pack);
+check(`a first pack uses at most 11 statement-path waits (${viaStatements.firstCalls})`, viaStatements.firstCalls <= 11);
+check(`a refill with results, states and points uses at most 14 statement-path waits (${viaStatements.calls})`,
+  viaStatements.calls <= 14 && viaStatements.r.taken.length === 3 && !!viaStatements.r.points && !!viaStatements.r.pack);
 
 const rolling = await world(1, 1);
 await books(rolling, rng(41), 12);
