@@ -22,6 +22,7 @@ REFERENCE = {"runner": "macos-15", "arch": "arm64", "cpu": "Apple M1", "threads"
 def model_for(manifest):
     # Price rows are immutable under this version of the sampling procedure.
     return digest({"reference": REFERENCE, "procedure": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+                   "controls": digest(json.loads((ROOT / "tests/rcs/reference.json").read_text())),
                    "adapter": hashlib.sha256((ROOT / "scripts/bench_popular_dll.py").read_bytes()).hexdigest(),
                    "engine": manifest["engine"], "binary": manifest["sha256"], "data": manifest["data_sha256"]})
 
@@ -75,19 +76,40 @@ def main():
     parser.add_argument("manifest", type=Path)
     parser.add_argument("input", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--control", action="store_true")
     args = parser.parse_args()
     chip = subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"], text=True).strip()
     if platform.machine() != REFERENCE["arch"] or platform.mac_ver()[0].split(".")[0] != "15" or chip.removesuffix(" (Virtual)") != REFERENCE["cpu"]:
         raise ValueError(f"Reference mismatch: {chip}, {platform.platform()}")
     manifest = json.loads(args.manifest.read_text())
     native = Native("reference", "official", args.manifest)
+    if args.control:
+        anchor = json.loads(args.input.read_text())
+        if any(manifest[k] != anchor[k] for k in ("engine", "sha256", "data_sha256")):
+            raise ValueError("Reference control artifacts changed")
+        checks = []
+        for control in anchor["controls"]:
+            row, task = control["request"], control["task"]
+            measure(native, task, row)
+            observed = statistics.median(measure(native, task, row, full=True))
+            checks.append(observed / control["cpu_ms"])
+        args.output.write_text(json.dumps({"ratios": checks, "calibration_run": anchor["calibration_run"]}))
+        if not .80 <= statistics.median(checks) <= 1.20 or not all(.70 <= x <= 1.30 for x in checks):
+            raise ValueError(f"Reference control CPU drift: {checks}")
+        print(f"Reference control ratios: {checks}")
+        return
     rows = json.loads(args.input.read_text())
     # Prime the native registry and allocator outside the measured region.
     warm = json.loads((ROOT / "tests/gas/rows.json").read_text())[0]
-    measure(native, "warm", warm)
+    if rows:
+        measure(native, "warm", warm)
     prices, checks, rejected = [], [], 0
     for task, row in sorted(rows.items(), key=lambda pair: digest(pair[0])):
-        samples = measure(native, task, row)
+        try:
+            samples = measure(native, task, row)
+        except ValueError:
+            rejected += 1
+            continue
         price = int(statistics.median(samples))
         if (max(samples) - min(samples)) / price > .50 or price > 86_400_000:
             rejected += 1
@@ -96,10 +118,14 @@ def main():
             actual = statistics.median(measure(native, task, row, full=True))
             checks.append({"task": task, "prediction": price, "observed": actual, "error": abs(price / actual - 1)})
         prices.append({"task": task, "rcs_ms": price, "samples": samples})
+    # A short tail can be priced directly from its three complete timings.
+    if 0 < len(prices) < 3:
+        for price, check in zip(prices, checks, strict=True):
+            price["rcs_ms"] = check["observed"]
     errors = [row["error"] for row in checks]
-    qualified = len(errors) >= 3 and statistics.median(errors) <= .25 and max(errors) <= .50
+    qualified = bool(prices) and (len(prices) < 3 or (statistics.median(errors) <= .25 and max(errors) <= .50))
     receipt = {"engine": manifest["engine"], "model": model_for(manifest), "reference": REFERENCE,
-               "os": platform.mac_ver()[0], "qualified": qualified, "checks": checks,
+               "os": platform.mac_ver()[0], "inputs": len(rows), "qualified": qualified, "checks": checks,
                "noisy_or_oversize": rejected, "prices": prices}
     args.output.write_text(json.dumps(receipt, indent=2) + "\n")
     print(f"{len(rows)} inputs, {len(prices)} estimates, holdout errors {errors}, qualified={qualified}")

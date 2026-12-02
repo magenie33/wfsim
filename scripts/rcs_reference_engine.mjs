@@ -5,7 +5,8 @@ import { join } from "node:path";
 
 const dir = process.argv[2];
 const release = JSON.parse(await readFile("site/release.json", "utf8"));
-const engine = release.engine;
+const anchor = JSON.parse(await readFile("tests/rcs/reference.json", "utf8"));
+const engine = process.argv[3] === "anchor" ? anchor.engine : release.engine;
 if (!/^[a-f0-9]{12}$/.test(engine)) throw Error("Invalid engine identity");
 const trust = await readFile("desktop/src/trust.rs", "utf8");
 const keys = trust.match(/PUBLIC_KEYS[^=]*=([^;]+);/)[1].match(/[a-f0-9]{64}/g);

@@ -49,6 +49,16 @@ fresh holdout evidence for successive promotions. An estimator with
 insufficient evidence keeps its existing factor, or uses the provider's
 base estimate. No device timings enter the fit.
 
+## Automatic reference prices
+
+The `RCS reference` workflow measures official board simulation requests on a standard GitHub-hosted `macos-15` ARM64 runner. The runner checks for an Apple M1 and macOS 15. It verifies the release engine's signed native manifest using the official client's public keys, pins library and data hashes, and runs one synchronous compute lane. A model ID binds the reference profile, measurement code, adapter, engine and data. The runner label, hardware profile and OS version are recorded with each receipt. Before pricing, a separate process replays three frozen timing controls using the pinned reference engine and data in `tests/rcs/reference.json`. Median CPU drift must stay within 20% of the initial hosted measurement and each control within 30%.
+
+The reference warms the engine, then measures process CPU time for preparation, indexed runs, folds and scoring. Each of three pilot estimates samples four strata of run indices in chunks of four and projects the sampled cost over the order's actual run count. Small orders use all indices. A spread over 50% of the median leaves the input unpriced. Three different inputs compare short predictions with the median of three complete executions each. A batch with only one or two stable inputs uses those complete timings directly. The batch requires median relative error at most 25% and maximum error at most 50%. The price is an estimate in integer reference core-ms. No provider-supplied starting price is needed. No score, witness or credit is submitted.
+
+On a branch push that changes the reference implementation, only public fixtures are timed. After integration, the hourly and manual jobs on main sample up to 32 unpriced simulations from the first 1,024 open tasks. The sample rotates hourly so persistently unsupported inputs do not block the prefix. Install `scripts/pg/install_rcs_reference.sql` once as the library owner to expose the bounded reader and append-only price writer to the pipeline role. The job records prices only under the same live engine. A retry keeps the first price for that computation and model. The `rcs-reference` artifact carries the model ID, validation results and sample timings. Selecting that model for dispatch remains the separate pilot control below.
+
+To examine buffer depth, run `psql -v engine=<engine> -v refill_p95_s=<seconds> -f scripts/pg/dispatch_buffer_sample.sql` on the library. It groups recent devices by live lease count and estimates how long their first spare covers at their own highest five-minute completion rate in the previous six complete windows. At least three observed windows are required. Results can arrive in batches, and lease order approximates client execution order.
+
 ## Queue replay
 
 Run `python3 scripts/compute_rcs.py replay queue.json`. Its input contains

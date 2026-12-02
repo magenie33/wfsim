@@ -17,7 +17,7 @@ SET search_path=pg_catalog,public,pg_temp AS $$
   WHERE h.verb='simulate' AND h.waits=0 AND (h.required_engine IS NULL OR h.required_engine=e)
     AND e ~ '^[0-9a-f]{12}$' AND m ~ '^[0-9a-f]{64}$'
     AND NOT EXISTS (SELECT FROM state_compute_rcs_prices p WHERE (p.engine,p.model,p.computation)=(e,m,h.id))
-  ORDER BY h.z,h.pos,h.id LIMIT 32
+  ORDER BY md5(h.id || to_char(now() AT TIME ZONE 'UTC','YYYY-MM-DD-HH24')) LIMIT 32
 $$;
 CREATE OR REPLACE FUNCTION public.rcs_reference_store(e text,m text,prices jsonb)
 RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public,pg_temp AS $$

@@ -289,6 +289,9 @@ and `/points` writes one point to the Analytics Engine dataset
 | `blob5` | sync outcome, including `grant`, `spare_deferred` and `empty`; empty when the dispatch decision was never reached |
 | `double6` | tasks granted by the sync |
 | `double7`, `double8` | first computations and independent verifications granted |
+| `double9`–`double14` | three count/sum-ms pairs for CLI pack handoffs at one, two and three total slots |
+
+A handoff spans the preceding row's compute finish and the next pack's first row starting on the same runner. Cold starts, pauses, releases and standalone searches have no sample. The next completed row carries the sample in its outbox. Only acknowledgements count; a retry after a lost reply may repeat a sample. Divide the sum by its matching count. A zero count means no observation. Outstanding waits have no completed handoff yet.
 
 Worker calls per device-hour and database calls per call are read from it;
 `check_board_verify` ratchets the database calls of a protocol 7 ask and send.

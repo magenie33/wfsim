@@ -90,7 +90,7 @@ const stateOf = (r) => {
 };
 // Read the device gate, requested answer states and live pack count together
 // after unnamed leases have been released. Maintenance calls skip the lease scan.
-async function syncStatus(db, device, at, states, requesting) {
+function syncStatusOf(db, device, at, states, requesting) {
   return db.prepare(`SELECT d.banned, d.refused_until, d.last_at, d.next_at, h.questions, h.packs,
       CASE WHEN r.states IS NULL THEN '[]'::jsonb ELSE COALESCE((
         SELECT jsonb_agg(s) FROM factory_states(r.device, r.states) s
@@ -100,7 +100,7 @@ async function syncStatus(db, device, at, states, requesting) {
     LEFT JOIN LATERAL (
       SELECT count(*) AS questions, count(DISTINCT lease) AS packs FROM state_compute_work
       WHERE r.requesting AND coalesce(d.banned, 0) = 0 AND leased_to = r.device AND lease_until > r.at
-    ) h ON true`).bind(device, at, states.length ? JSON.stringify(states) : null, requesting).first();
+    ) h ON true`).bind(device, at, states.length ? JSON.stringify(states) : null, requesting);
 }
 
 /// A DEVICE'S POINTS AS worker/contribution.js `devicePointsOf` says them, from
@@ -182,27 +182,30 @@ async function sync(request, env, onReply) {
   const x = { rcs, queuedPack, twoSpares, packsHeld, rowMax, packMax, request, env, b, p, d, db, now, at, id, ms, say, served, release, grace, stale, consented, lanes, pace, want, who, w, f };
 
   // THE CLIENT, ITS YES, ITS DAY, ITS IDLE HOURS — one batch, as `/work` writes them.
-  const seen = () => db.batch([
+  const seen = () => [
     seenOf(db, id, at, consented ? c : null),
     askedOf(db, { ...b, lanes, ahead: false }, now, d),
     asksOf(db, id, false, idleHours(b), now, viaRelay(request, env)),
-  ]);
+  ];
   // THE OWNER'S OTHER SWITCH: the database work in one call (`sync_proc`). With
   // answers settled in the request (`settle_async` 0) they are recorded here
   // first, so they are settled before anything the call decides.
   if (d.sync_proc === 1 && env.FACTORY_DRAINING!=="1") {
     const whole = d.settle_async === 1;
     let given = null;
-    if (!whole) { await seen(); given = await results(x); }
+    if (!whole) { await db.batch(seen()); given = await results(x); }
     try {
       return await viaProcedure(x, given);
     } catch (e) {
       if (!(e && e.code === NEEDS_JS)) throw e;
     }
-    if (whole) { await seen(); given = await results(x); }
+    if (whole) { await db.batch(seen()); given = await results(x); }
     return rest(x, given);
   }
-  await seen();
+  if (!p.results.length && !p.refused.length && !p.held.length) {
+    return rest(x, { taken: [], dropped: [] }, seen());
+  }
+  await db.batch(seen());
   return rest(x, await results(x));
 }
 const idleHours = (b) => (Array.isArray(b.idle) ? b.idle : []).filter((x) => x && HOUR.test(x.hour || ""));
@@ -230,7 +233,7 @@ const byLease = (results) => {
 };
 
 /// EVERYTHING AFTER THE RESULTS, statement by statement.
-async function rest(x, { taken, dropped }) {
+async function rest(x, { taken, dropped }, seen = []) {
   const { request, env, b, p, d, db, now, at, id, ms, say, served, release, grace, stale, consented, pace, want, who, w, f, packsHeld, rowMax, packMax, twoSpares, rcs } = x;
   // ROWS ITS ENGINE REFUSED: given back, never handed to it again on this engine.
   const withdrawn = stale ? [] : await f.refuseRows(env, w, b.engine, served.engine, p.refused, d.refusals_to_withdraw, now);
@@ -238,10 +241,13 @@ async function rest(x, { taken, dropped }) {
   // RENEWED: every row it names as held; ANY OTHER LIVE LEASE IT HOLDS GOES BACK.
   const heldRows = stale ? [] : p.held.filter((r) => !done.has(r.question));
   const keptIds = new Set(await f.renewMany(env, id, heldRows, d.sync_lease_ms, now));
-  await f.releaseUnnamed(env, id, [...keptIds, ...(p.keep && !stale ? [p.keep.question] : [])], now);
+  const named = [...keptIds, ...(p.keep && !stale ? [p.keep.question] : [])];
+  // The status read sees the releases ahead of it on the same transaction.
+  const replies = await db.batch([...seen, f.releaseUnnamedOf(env, id, named, now),
+    syncStatusOf(db, id, at, p.states, want > 0 && consented && !stale)]);
+  const me = replies.at(-1).results[0];
   const held = heldRows.map((r) => ({ question: r.question, held: keptIds.has(r.question) }));
   const points = typeof b.since === "string" ? await devicePointsOf(env, id, b.since).catch(() => null) : null;
-  const me = await syncStatus(db, id, at, p.states, want > 0 && consented && !stale);
   const states = me.states.map(stateOf);
   const base = { release, kept: true, taken, dropped, held, states, ...(withdrawn.length ? { withdrawn } : {}), ...(points ? { points } : {}) };
 

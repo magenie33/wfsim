@@ -1,0 +1,94 @@
+{
+  "engine": "1eef3862924a",
+  "sha256": "4c75593a630e85ce3beb7a69db015b00805d30ec3f3797806d56072309a745e4",
+  "data_sha256": "fd0f5b110709b7fbace86051ae1fe7a50bd6bf4f0227cf38cbdd7e4684f9b421",
+  "calibration_run": 46814032304,
+  "controls": [
+    {
+      "task": "57d5cf9cc0fc374d00b69346be0aadcf",
+      "request": {
+        "record": {
+          "weapon": "zenith",
+          "mods": [
+            "hellfire",
+            "thermite_rounds",
+            "heavy_caliber",
+            "primary_acuity",
+            "primed_shred",
+            "galvanized_scope",
+            "vile_acceleration",
+            "vital_sense"
+          ],
+          "evolutions": [],
+          "arcanes": [
+            "primary_deadhead"
+          ],
+          "valence": "",
+          "exilus": "vigilante_supplies"
+        },
+        "ruler": "demolisher",
+        "mode": "base"
+      },
+      "cpu_ms": 2149
+    },
+    {
+      "task": "7b801493143050845d9f412e83376769",
+      "request": {
+        "record": {
+          "weapon": "fulmin_prime",
+          "mods": [
+            "thermite_rounds",
+            "primed_shred",
+            "split_chamber",
+            "serration",
+            "hammer_shot",
+            "rifle_elementalist",
+            "magnetic_capacity",
+            "continuous_misery@2"
+          ],
+          "evolutions": [],
+          "arcanes": [
+            "primary_debilitate"
+          ],
+          "valence": "",
+          "exilus": "vigilante_supplies"
+        },
+        "ruler": "heavy_gunner",
+        "mode": "semi_auto"
+      },
+      "cpu_ms": 1566
+    },
+    {
+      "task": "18a567a92884d340bb9071cce9a720ee",
+      "request": {
+        "record": {
+          "weapon": "phenmor",
+          "mods": [
+            "primed_cryo_rounds",
+            "malignant_force",
+            "thermite_rounds",
+            "galvanized_chamber",
+            "galvanized_aptitude",
+            "vigilante_armaments",
+            "vile_acceleration",
+            "radiated_reload"
+          ],
+          "evolutions": [
+            "phenmor_evo1_incarnon_form",
+            "phenmor_rapid_wrath",
+            "phenmor_retributions_vessel",
+            "phenmor_elemental_excess",
+            "phenmor_devouring_attrition"
+          ],
+          "arcanes": [
+            "primary_debilitate"
+          ],
+          "valence": ""
+        },
+        "ruler": "standard_single_target",
+        "mode": "cycle"
+      },
+      "cpu_ms": 16049
+    }
+  ]
+}

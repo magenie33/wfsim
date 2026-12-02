@@ -53,7 +53,7 @@ export function factory({ verbs, producers, threshold = 2, spot = 0.05, recheck 
     demand, demandAll, withdraw: ledger.withdraw,
     next: dispatch.next, nextPack: dispatch.nextPack, headOf: dispatch.headOf, packable: dispatch.packable,
     renew: dispatch.renew, renewRow: dispatch.renewRow, renewMany: dispatch.renewMany, release: dispatch.release,
-    releaseAll: dispatch.releaseAll, releaseAllOf: dispatch.releaseAllOf, releaseUnnamed: dispatch.releaseUnnamed, refuseRows: dispatch.refuseRows,
+    releaseAll: dispatch.releaseAll, releaseAllOf: dispatch.releaseAllOf, releaseUnnamedOf: dispatch.releaseUnnamedOf, refuseRows: dispatch.refuseRows,
     claim: dispatch.claim, answer: verification.answer, answerPack: verification.answerPack, answerOfficial: verification.answerOfficial,
     settle: verification.settle, settleQueued: verification.settleQueued, refuse: verification.refuse, syncRules: verification.syncRules,
     redeliver: delivery.redeliver, repay: credit.repay, liftIdle: usage.liftIdle, audit: observation.audit,
