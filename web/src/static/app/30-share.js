@@ -634,11 +634,12 @@ async function openSharePanel(bar, from = "bar", build = null) {
     const native = typeof navigator.share === "function";
     panel.innerHTML =
       `<div class="sh-row"><input class="sh-url" type="text" readonly value="${escHtml(bUrl)}">` +
-      `<button class="cu-btn sh-copy">${escHtml(tr(measured ? "Copy build and result" : "copy link"))}</button>` +
+      `<button class="cu-btn sh-primary sh-copy">${escHtml(tr(measured ? "Copy build and result" : "copy link"))}</button>` +
       (original ? `<button class="cu-btn sh-original">${escHtml(tr("Forward original link"))}</button>` : "") +
       (SHARE_CARD_ENABLED && openBuild ? `<button class="cu-btn sh-full">${escHtml(tr("Generate build image"))}</button>` : "") +
       `<button class="cu-btn sh-text">${escHtml(tr("copy as text"))}</button>` +
       (native ? `<button class="cu-btn sh-native">${escHtml(tr("share…"))}</button>` : "") +
+      `<button type="button" class="cu-btn sh-close" aria-label="${escHtml(tr("Close"))}">×</button>` +
       `</div>` +
       (!openBuild ? "" : `<label class="sh-opt"><input type="checkbox" class="sh-result"${run || measured ? " checked" : ""}> ` +
       `${escHtml(tr("include my result in this scenario"))}` +
@@ -655,17 +656,20 @@ async function openSharePanel(bar, from = "bar", build = null) {
         : "");
     const bBox = panel.querySelector(".sh-url");
     bBox.onclick = () => bBox.select();
-    // `n` says HOW it left: 1 the link, 2 as text, 3 through the system's share sheet.
+    // `n` says HOW it left: 1 link, 2 text, 3 share sheet, 4 image copy, 5 image download.
     const copyLink = async url => {
       track("share.create", weapon, 1);
       track("share.entry", from);
       try { await navigator.clipboard.writeText(url); presetToast(tr("link copied")); }
       catch (_) { bBox.value = url; bBox.select(); presetToast(tr("press Ctrl+C to copy the selected link")); }
     };
+    panel.querySelector(".sh-close").onclick = () => { slot.hidden = true; };
     panel.querySelector(".sh-copy").onclick = () => measured && !bUrl.includes("/s/")
       ? panel.querySelector(".sh-text").onclick() : copyLink(bUrl);
     const forward = panel.querySelector(".sh-original");
     if (forward) forward.onclick = async () => {
+      track("share.create", weapon, 1);
+      track("share.entry", from);
       try { await navigator.clipboard.writeText(original); presetToast(tr("link copied")); }
       catch (_) {
         const field = document.createElement("input");
@@ -696,7 +700,7 @@ async function openSharePanel(bar, from = "bar", build = null) {
     };
     const nat = panel.querySelector(".sh-native");
     if (nat) nat.onclick = async () => {
-      track("share.create", $("weapon").value, 3);
+      track("share.create", weapon, 3);
       track("share.entry", from);
       // A CANCELLED SHEET REJECTS, and a reader closing it is not an error.
       const url = bUrl, result = measured;
@@ -775,7 +779,7 @@ async function openSharePanel(bar, from = "bar", build = null) {
         panel.querySelector(".sh-progress").textContent = tr("Build changed");
         return;
       }
-      openShareClaim(panel, bUrl, measured).catch(() => {
+      openShareClaim(panel, bUrl, measured, weapon, from).catch(() => {
         const note = panel.querySelector(".sh-more .sh-note");
         if (note) note.textContent = tr("Image unavailable");
       });
@@ -866,14 +870,15 @@ function showcaseOf(st, pick, mark) {
 /// signed, drawn from the paid half's answer for that link and nothing else,
 /// and the showcase the sharer chose.
 let lastShareCard;
-async function openShareClaim(panel, url, measured) {
+async function openShareClaim(panel, url, measured, weapon = $("weapon").value, from = "bar") {
   const more = panel.querySelector(".sh-more");
   if (!more) return;
   const content = document.createElement("div");
   more.replaceChildren(content);
-  content.innerHTML = `<div class="sh-note" role="status"></div><canvas hidden></canvas><img hidden alt="">` +
-    `<div class="sh-row"><button class="cu-btn sh-img" disabled>${escHtml(tr("copy image"))}</button>` +
-    `<button class="cu-btn sh-dl" disabled>${escHtml(tr("download image"))}</button></div>`;
+  content.innerHTML = `<div class="sh-note" role="status"></div>` +
+    `<div class="sh-row"><button class="cu-btn sh-primary sh-img" disabled>${escHtml(tr("copy image"))}</button>` +
+    `<button class="cu-btn sh-dl" disabled>${escHtml(tr("download image"))}</button></div>` +
+    `<canvas hidden></canvas><img hidden alt="">`;
   const canvas = content.querySelector("canvas"), shown = content.querySelector("img");
   const status = content.querySelector(".sh-note");
   const copy = content.querySelector(".sh-img"), download = content.querySelector(".sh-dl");
@@ -939,7 +944,7 @@ async function openShareClaim(panel, url, measured) {
       if (k === "on") pick = { ...pick, on: e.target.checked };
       else pick = { ...pick, items: e.target.checked ? [...pick.items, k] : pick.items.filter((x) => x !== k) };
       try { localStorage.setItem(SHOWCASE_PICK, JSON.stringify(pick)); } catch (_) { /* this page only */ }
-      if (pick.on && !standing) return openShareClaim(panel, url, measured);
+      if (pick.on && !standing) return openShareClaim(panel, url, measured, weapon, from);
       paint();
       await draw();
     };
@@ -947,6 +952,8 @@ async function openShareClaim(panel, url, measured) {
   }
   const say = (msg) => presetToast(tr(msg));
   copy.onclick = async () => {
+    track("share.create", weapon, 4);
+    track("share.entry", from);
     try {
       await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
       say("image copied");
@@ -954,6 +961,8 @@ async function openShareClaim(panel, url, measured) {
   };
   const touch = matchMedia("(pointer: coarse)").matches;
   download.onclick = async () => {
+    track("share.create", weapon, 5);
+    track("share.entry", from);
     const name = `wfsim-${$("weapon").value}-${presetLabel(buildNamed(activePreset))}.png`.replace(/[\s#]+/g, "-");
     const file = new File([blob], name, { type: "image/png" });
     // A PHONE SAVES THROUGH THE SHARE SHEET ("Save Image"): iOS Safari ignores
