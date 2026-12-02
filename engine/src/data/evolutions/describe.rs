@@ -157,6 +157,7 @@ impl EvolutionDef {
                 EvoEffect::BaseHeavyAttackEfficiency(v) => format!("base heavy attack efficiency {:.0}%", v * 100.0),
                 EvoEffect::SlideAttackRange(v) => format!("+{v:.1} m slide attack range"),
                 EvoEffect::SlidingAttackSpeed(v) => format!("+{:.0}% slide attack speed", v * 100.0),
+                EvoEffect::SlidingBaseCritDamage(v) => format!("base critical multiplier ×{v} while sliding"),
                 EvoEffect::HeavyAttackEfficiency(v) => format!(
                     "+{:.0}% heavy attack efficiency, summed with Reflex Coil's and capped at 90%",
                     v * 100.0

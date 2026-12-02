@@ -34,6 +34,7 @@ pub enum EvoEffect {
     BaseHeavyAttackEfficiency(f64),
     SlideAttackRange(f64),
     SlidingAttackSpeed(f64),
+    SlidingBaseCritDamage(f64),
     /// COMBO POINTS PER BODY A SLAM REACHED (Shockwave Synergy's `+4`).
     ///
     /// THE ONE THING THAT EARNS COMBO ON A HEAVY MODE. A heavy attack adds

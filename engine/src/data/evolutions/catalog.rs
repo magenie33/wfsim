@@ -70,6 +70,13 @@ impl EvolutionDef {
             .sum()
     }
 
+    pub fn sliding_base_crit_damage(&self) -> Option<f64> {
+        self.active_effects().find_map(|effect| match effect {
+            EvoEffect::SlidingBaseCritDamage(value) => Some(*value),
+            _ => None,
+        })
+    }
+
     /// Σ flat BASE multishot (Rain of Lead).
     pub fn flat_base_multishot(&self) -> f64 {
         self.active_effects()

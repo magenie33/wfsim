@@ -147,6 +147,7 @@ pub fn panel_json(v: &Value) -> Value {
     let inputs = SectionInputs {
         v, info, refs: &refs, policy, src, evo_src, evo_flat,
         aiming: panel_tenno.state.aiming,
+        sliding: panel_tenno.state.sliding,
         compression_per_m: arcane_fx.compression_damage_per_m,
     };
 
@@ -298,6 +299,7 @@ struct SectionInputs<'a> {
     refs: &'a [&'a ModDef],
     policy: StackPolicy,
     aiming: bool,
+    sliding: bool,
     src: Vec<ModSource>,
     evo_src: Vec<OtherSource>,
     /// The flat base additions the evolutions make — base damage, crit chance,
@@ -312,6 +314,7 @@ struct SectionInputs<'a> {
 /// The source key of a heavy-doubled crit card's second copy, listed under
 /// Crit Chance on a heavy form only.
 const CRIT_CHANCE_HEAVY_AGAIN: &str = "crit_chance_heavy_again";
+const CRIT_CHANCE_SLIDE: &str = "crit_chance_slide";
 
 /// Every equipped mod's share of each bucket, and the lines that never merge
 /// into one.
@@ -881,9 +884,7 @@ fn mod_sources(
                     push("crit_chance", x, None);
                     push(CRIT_CHANCE_HEAVY_AGAIN, x, Some("the card's x2 on a heavy attack".into()));
                 }
-                CritChanceOnSlide(_) => conditionals.push(json!({
-                    "mod": name, "desc": e.describe(), "active": true,
-                    "why": "it names an attack — a SLIDE — so it is worth its whole number in                             that mode and exactly nothing in the other six"})),
+                CritChanceOnSlide(x) => push(CRIT_CHANCE_SLIDE, x, None),
                 HeavyWindUpSpeed(_) => conditionals.push(json!({
                     "mod": name, "desc": e.describe(), "active": true,
                     "why": "it shortens the CHARGE before a heavy swing, which attack speed does                             not touch — so it pays in the two heavy modes and nowhere else"})),
@@ -1009,6 +1010,11 @@ fn evolution_sources(
     // came to disagree.
     let (mut evo_flat_bd, mut evo_flat_cc) = (0.0f64, 0.0f64);
     let (mut evo_flat_sc, mut evo_flat_mag) = (0.0f64, 0.0f64);
+    for def in evo_refs.iter().filter_map(|id| wfsim_engine::data::evolutions::get(id)) {
+        if let Some(value) = def.sliding_base_crit_damage() {
+            evo_src.push(("sliding_base_crit_damage", def.name.clone(), format!("×{value}"), None));
+        }
+    }
     if form_unlock_evo(info).is_some() {
         // Tiers are per weapon (adapters I-IV, Zariman weapons I-V), so the
         // numeral is BUILT, not indexed - a fixed table silently rendered the
@@ -1175,15 +1181,18 @@ fn form_section(
     let (src, evo_src) = (&inputs.src, &inputs.evo_src);
     let (evo_flat_bd, evo_flat_cc, evo_flat_sc, evo_flat_mag) = inputs.evo_flat;
     let sources = |key: &str, tag: Option<&str>| -> Vec<Value> {
+        let slide_form = base.form == wfsim_engine::model::FormKind::Slide;
+        let sliding_cd = key == "crit_damage" && (slide_form || inputs.sliding) && base.sliding_base_crit_damage.is_some();
         let evo = evo_src
             .iter()
-            .filter(move |(k, _, _, _)| *k == key && tag.is_none())
+            .filter(move |(k, _, _, _)| (*k == key || (sliding_cd && *k == "sliding_base_crit_damage")) && tag.is_none())
             .map(|(_, name, v, note)| json!({ "mod": name, "value": v, "note": note }));
         let heavy_again = key == "crit_chance" && base.form.is_heavy();
+        let slide = key == "crit_chance" && slide_form;
         let mut out: Vec<Value> = evo.chain(
             src.iter()
                 .filter(move |(k, _, _, note)| {
-                    (*k == key || (heavy_again && *k == CRIT_CHANCE_HEAVY_AGAIN))
+                    (*k == key || (heavy_again && *k == CRIT_CHANCE_HEAVY_AGAIN) || (slide && *k == CRIT_CHANCE_SLIDE))
                         && tag.is_none_or(|t| note.as_deref() == Some(t))
                 })
                 .map(|(_, name, v, note)| {
@@ -2673,6 +2682,44 @@ mod weakpoint_panel_tests {
             }
         }
         assert!(seen > 8, "the glaive's forms and parts were read: {seen}");
+    }
+
+    #[test]
+    fn slide_crit_sources_match_the_form_and_attack() {
+        let p = panel_json(&json!({"weapon":"furax","mode":"slide","mods":["maiming_strike"]}));
+        for (label, chance, terms) in [("Slide Attack", "62.5%", 1), ("Neutral Combo", "25.0%", 0), ("Heavy Attack", "25.0%", 0)] {
+            let crit = row(part(form(&p, label), "direct"), "crit_chance").unwrap();
+            assert_eq!(crit["final"], chance);
+            assert_eq!(crit["sources"].as_array().unwrap().len(), terms);
+            if terms != 0 { assert_eq!(crit["sources"][0]["fraction"], 1.5); }
+        }
+    }
+
+    #[test]
+    fn slide_crit_damage_names_the_base_set_and_the_relative_mod() {
+        let p = panel_json(&json!({"weapon":"furax","mode":"slide","mods":["organ_shatter"],
+            "evolutions":["furax_evo1_incarnon_form","furax_kinetic_killer"]}));
+        let cd = row(part(form(&p, "Slide Attack"), "direct"), "crit_damage").unwrap();
+        assert_eq!(cd["final"], "×7.6");
+        assert!(cd["sources"].as_array().unwrap().iter().any(|s| s["mod"] == "Kinetic Killer" && s["value"] == "×4"));
+        let normal = row(part(form(&p, "Neutral Combo"), "direct"), "crit_damage").unwrap();
+        assert_eq!(normal["sources"].as_array().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn riven_slide_crit_combines_with_the_card_only_on_slide() {
+        let p = panel_json(&json!({"weapon":"furax","mode":"slide","mods":["maiming_strike","riven:spin"],
+            "rivens":[{"id":"spin","spec":{"bonuses":[{"id":"critical_chance_for_slide_attack","roll":1.0},
+                {"id":"attack_speed","roll":1.0}]}}]}));
+        let crit = row(part(form(&p, "Slide Attack"), "direct"), "crit_chance").unwrap();
+        let terms = crit["sources"].as_array().unwrap();
+        assert_eq!(terms.len(), 2);
+        let bonus: f64 = terms.iter().map(|s| s["fraction"].as_f64().unwrap()).sum();
+        assert!(bonus > 1.5);
+        assert_eq!(crit["final"], format!("{:.1}%", 25.0 * (1.0 + bonus)));
+        let heavy = row(part(form(&p, "Heavy Attack"), "direct"), "crit_chance").unwrap();
+        assert_eq!(heavy["final"], "25.0%");
+        assert!(heavy["sources"].as_array().unwrap().is_empty());
     }
 
     #[test]

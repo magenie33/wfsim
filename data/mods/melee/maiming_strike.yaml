@@ -7,7 +7,7 @@ polarity: madurai
 base_drain: 2
 max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Melee/Event/SlideAttackCritChanceMod
-excludes_weapon: [sentinel_weapon]
+excludes_weapon: [sentinel_weapon, hound_weapon, no_slide]
 description: "+X% Critical Chance for Slide Attack"
 
 # Rank 0: +25% Critical Chance for Slide Attack

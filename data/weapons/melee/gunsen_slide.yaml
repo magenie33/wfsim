@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: gunsen_slide
+name: Gunsen
+# see notes: melee_from_the_modules
+inherits: gunsen
+form: slide
+transform_group: gunsen
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.1666666666666667
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.16
+  crit_multiplier: 2.0
+  status_chance: 0.28
+  punch_through_m: 0.0
+  range_m: 1.7
+  follow_through: 1
+  heavy:
+    multiplier: 4.0
+    windup_seconds: 2.0
+  damage:
+    impact: 12.8
+    puncture: 19.2
+    slash: 128
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/WarfanMeleeTree
+    context: CC_SLIDING
+source:
+  url: https://wiki.warframe.com/w/Gunsen
+
+# see notes: melee_calibration

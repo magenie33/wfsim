@@ -971,6 +971,7 @@ fn panel_for_spec(
         // Raised by evolutions, never by the raw weapon data.
         evo_fire_rate_bonus: 0.0,
         sliding_fire_rate_bonus: 0.0,
+        sliding_base_crit_damage: None,
         evo_reload_bonus: 0.0,
         rs_on_empty_reload: 0.0,
         armor_strip_per_puncture: 0.0,

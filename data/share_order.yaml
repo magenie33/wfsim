@@ -7,8 +7,8 @@
 #
 # Never edit by hand: run the generator, which only ever appends.
 #
-digest: 040486037567af7c
-count: 3981
+digest: 6c8ae94520d54f03
+count: 4028
 ids:
   - acceltra
   - acceltra_prime
@@ -3991,3 +3991,50 @@ ids:
   - ravenous_wraith
   - razorwing_stance
   - serene_storm_stance
+  - ankyros_prime_slide
+  - ankyros_slide
+  - furax_slide
+  - furax_wraith_slide
+  - mk1_furax_slide
+  - ruvox_slide
+  - tekko_prime_slide
+  - tekko_slide
+  - anku_slide
+  - argo_and_vel_slide
+  - arum_spinosa_slide
+  - azothane_slide
+  - caustacyst_slide
+  - ceti_lacera_slide
+  - cobra_and_crane_prime_slide
+  - cobra_and_crane_slide
+  - coda_caustacyst_slide
+  - corufell_slide
+  - dorrclave_slide
+  - ether_reaper_slide
+  - galariak_prime_slide
+  - gunsen_prime_slide
+  - gunsen_slide
+  - harmony_slide
+  - hespar_slide
+  - jat_kusar_slide
+  - lacera_slide
+  - mios_slide
+  - pennant_slide
+  - pride_slide
+  - quassus_prime_slide
+  - quassus_slide
+  - reaper_prime_slide
+  - sigma_and_octantis_slide
+  - silva_and_aegis_prime_slide
+  - silva_and_aegis_slide
+  - tak_and_lug_slide
+  - tenet_agendus_slide
+  - tenet_grigori_slide
+  - tenet_livia_slide
+  - thalys_slide
+  - venato_prime_slide
+  - venato_slide
+  - vericres_slide
+  - war_prime_slide
+  - war_slide
+  - wrath_slide

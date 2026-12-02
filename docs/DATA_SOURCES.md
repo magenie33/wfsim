@@ -132,6 +132,14 @@ resources for Bo, Furax and Destreza Overhand declare `SET_BASE` on combo
 usage efficiency. Thalys' `VoidHeavyScytheEvoTier1A` declares the grouped
 20-stack range buff, and the Praedos slide range uses `CC_SLIDING`.
 
+The melee package tree `FistMeleeTree.CC_SLIDING` selects `FistSlideA`,
+a 0.9 s animation with a 3× sweep at 0.534857418 s. Maiming Strike's
+`SlideAttackCritChanceMod.Upgrades` applies `WEAPON_CRIT_CHANCE` with
+`STACKING_MULTIPLY` and the PvE selector `CC_SLIDING`. Furax's
+`FuraxEvoTier3B` and its MK1 and Wraith variants set `WEAPON_CRIT_DAMAGE`
+to 4 with `SET_BASE` and `ValidPostures={SLIDE}`. This posture can also
+apply to a different attack made while the wielder is sliding.
+
 The Tenet Envoy's player resource selects `LotusHomingBeaconStateBehavior`
 and `CrpBriefcaseLauncherHomingProjectile`. In the client metadata archive
 `20261106T150853Z-client-metadata-offline`, the projectile declares

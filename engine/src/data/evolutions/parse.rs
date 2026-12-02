@@ -99,6 +99,7 @@ pub(super) fn effect(v: &Value) -> Option<EvoEffect> {
         "base_heavy_attack_efficiency" => EvoEffect::BaseHeavyAttackEfficiency(f(v, "value")?),
         "slide_attack_range_m" => EvoEffect::SlideAttackRange(f(v, "value")?),
         "sliding_attack_speed" => EvoEffect::SlidingAttackSpeed(f(v, "value")?),
+        "sliding_base_crit_damage" => EvoEffect::SlidingBaseCritDamage(f(v, "value")?),
         "heavy_attack_efficiency" => EvoEffect::HeavyAttackEfficiency(f(v, "value").unwrap_or(0.0)),
         "incarnon_window" => EvoEffect::IncarnonWindow {
             arm_at_combo: f(v, "arm_at_combo"),

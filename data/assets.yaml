@@ -922,18 +922,21 @@ weapons:
   anku_block: Anku.png
   anku_block_forward: Anku.png
   anku_forward: Anku.png
+  anku_slide: Anku.png
   anku_heavy: Anku.png
   anku_heavy_slam: Anku.png
   ankyros: Ankyros.png
   ankyros_block: Ankyros.png
   ankyros_block_forward: Ankyros.png
   ankyros_forward: Ankyros.png
+  ankyros_slide: Ankyros.png
   ankyros_heavy: Ankyros.png
   ankyros_heavy_slam: Ankyros.png
   ankyros_prime: AnkyrosPrime.png
   ankyros_prime_block: AnkyrosPrime.png
   ankyros_prime_block_forward: AnkyrosPrime.png
   ankyros_prime_forward: AnkyrosPrime.png
+  ankyros_prime_slide: AnkyrosPrime.png
   ankyros_prime_heavy: AnkyrosPrime.png
   ankyros_prime_heavy_slam: AnkyrosPrime.png
   arca_titron: ArcaTitron.png
@@ -947,11 +950,13 @@ weapons:
   argo_and_vel_block: DaxDuviriMaceShieldWeapon.png
   argo_and_vel_block_forward: DaxDuviriMaceShieldWeapon.png
   argo_and_vel_forward: DaxDuviriMaceShieldWeapon.png
+  argo_and_vel_slide: DaxDuviriMaceShieldWeapon.png
   argo_and_vel_heavy_slam: DaxDuviriMaceShieldWeapon.png
   arum_spinosa: InfWarfanWeapon.png
   arum_spinosa_block: InfWarfanWeapon.png
   arum_spinosa_block_forward: InfWarfanWeapon.png
   arum_spinosa_forward: InfWarfanWeapon.png
+  arum_spinosa_slide: InfWarfanWeapon.png
   arum_spinosa_heavy_slam: InfWarfanWeapon.png
   atterax: Atterax.png
   atterax_block: Atterax.png
@@ -964,6 +969,7 @@ weapons:
   azothane_block: DaxDuviriTwoHandedKatana.png
   azothane_block_forward: DaxDuviriTwoHandedKatana.png
   azothane_forward: DaxDuviriTwoHandedKatana.png
+  azothane_slide: DaxDuviriTwoHandedKatana.png
   azothane_heavy: DaxDuviriTwoHandedKatana.png
   azothane_heavy_slam: DaxDuviriTwoHandedKatana.png
   bo: Bo.png
@@ -1019,6 +1025,7 @@ weapons:
   caustacyst_block: Caustacyst.png
   caustacyst_block_forward: Caustacyst.png
   caustacyst_forward: Caustacyst.png
+  caustacyst_slide: Caustacyst.png
   caustacyst_heavy_slam: Caustacyst.png
   ceramic_dagger: CeramicDagger.png
   ceramic_dagger_block: CeramicDagger.png
@@ -1039,24 +1046,28 @@ weapons:
   ceti_lacera_block: OperationsLacera.png
   ceti_lacera_block_forward: OperationsLacera.png
   ceti_lacera_forward: OperationsLacera.png
+  ceti_lacera_slide: OperationsLacera.png
   ceti_lacera_heavy: OperationsLacera.png
   ceti_lacera_heavy_slam: OperationsLacera.png
   cobra_and_crane: PacifistShieldSword.png
   cobra_and_crane_block: PacifistShieldSword.png
   cobra_and_crane_block_forward: PacifistShieldSword.png
   cobra_and_crane_forward: PacifistShieldSword.png
+  cobra_and_crane_slide: PacifistShieldSword.png
   cobra_and_crane_heavy: PacifistShieldSword.png
   cobra_and_crane_heavy_slam: PacifistShieldSword.png
   cobra_and_crane_prime: CobraCranePrime.png
   cobra_and_crane_prime_block: CobraCranePrime.png
   cobra_and_crane_prime_block_forward: CobraCranePrime.png
   cobra_and_crane_prime_forward: CobraCranePrime.png
+  cobra_and_crane_prime_slide: CobraCranePrime.png
   cobra_and_crane_prime_heavy: CobraCranePrime.png
   cobra_and_crane_prime_heavy_slam: CobraCranePrime.png
   coda_caustacyst: CodaCaustacyst.png
   coda_caustacyst_block: CodaCaustacyst.png
   coda_caustacyst_block_forward: CodaCaustacyst.png
   coda_caustacyst_forward: CodaCaustacyst.png
+  coda_caustacyst_slide: CodaCaustacyst.png
   coda_caustacyst_heavy_slam: CodaCaustacyst.png
   coda_hirudo: CodaHirudo.png
   coda_hirudo_block: CodaHirudo.png
@@ -1093,6 +1104,7 @@ weapons:
   corufell_block: ExaltedAWScytheWeapon.png
   corufell_block_forward: ExaltedAWScytheWeapon.png
   corufell_forward: ExaltedAWScytheWeapon.png
+  corufell_slide: ExaltedAWScytheWeapon.png
   corufell_heavy_slam: ExaltedAWScytheWeapon.png
   corufell_prime: CorufellPrime.png
   corufell_prime_block: CorufellPrime.png
@@ -1166,6 +1178,7 @@ weapons:
   dorrclave_block: Dorrclave.png
   dorrclave_block_forward: Dorrclave.png
   dorrclave_forward: Dorrclave.png
+  dorrclave_slide: Dorrclave.png
   dorrclave_heavy: Dorrclave.png
   dorrclave_heavy_slam: Dorrclave.png
   dragon_nikana: DragonNikana.png
@@ -1297,6 +1310,7 @@ weapons:
   ether_reaper_block: EtherReaper.png
   ether_reaper_block_forward: EtherReaper.png
   ether_reaper_forward: EtherReaper.png
+  ether_reaper_slide: EtherReaper.png
   ether_reaper_heavy: EtherReaper.png
   ether_reaper_heavy_slam: EtherReaper.png
   ether_sword: EtherSword.png
@@ -1346,18 +1360,21 @@ weapons:
   furax_block: Furax.png
   furax_block_forward: Furax.png
   furax_forward: Furax.png
+  furax_slide: Furax.png
   furax_heavy: Furax.png
   furax_heavy_slam: Furax.png
   furax_wraith: FuraxWraith.png
   furax_wraith_block: FuraxWraith.png
   furax_wraith_block_forward: FuraxWraith.png
   furax_wraith_forward: FuraxWraith.png
+  furax_wraith_slide: FuraxWraith.png
   furax_wraith_heavy: FuraxWraith.png
   furax_wraith_heavy_slam: FuraxWraith.png
   galariak_prime: GrnDrillScythe.png
   galariak_prime_block: GrnDrillScythe.png
   galariak_prime_block_forward: GrnDrillScythe.png
   galariak_prime_forward: GrnDrillScythe.png
+  galariak_prime_slide: GrnDrillScythe.png
   galariak_prime_heavy: GrnDrillScythe.png
   galariak_prime_heavy_slam: GrnDrillScythe.png
   galatine: Galatine.png
@@ -1457,12 +1474,14 @@ weapons:
   gunsen_block: Gunsen.png
   gunsen_block_forward: Gunsen.png
   gunsen_forward: Gunsen.png
+  gunsen_slide: Gunsen.png
   gunsen_heavy: Gunsen.png
   gunsen_heavy_slam: Gunsen.png
   gunsen_prime: GunsenPrime.png
   gunsen_prime_block: GunsenPrime.png
   gunsen_prime_block_forward: GunsenPrime.png
   gunsen_prime_forward: GunsenPrime.png
+  gunsen_prime_slide: GunsenPrime.png
   gunsen_prime_heavy: GunsenPrime.png
   gunsen_prime_heavy_slam: GunsenPrime.png
   halikar: Halikar.png
@@ -1485,6 +1504,7 @@ weapons:
   harmony_block: TnChoirScythe.png
   harmony_block_forward: TnChoirScythe.png
   harmony_forward: TnChoirScythe.png
+  harmony_slide: TnChoirScythe.png
   harmony_heavy: TnChoirScythe.png
   harmony_heavy_slam: TnChoirScythe.png
   hate: Hate.png
@@ -1518,6 +1538,7 @@ weapons:
   hespar_block: DuviriHeavyScythe.png
   hespar_block_forward: DuviriHeavyScythe.png
   hespar_forward: DuviriHeavyScythe.png
+  hespar_slide: DuviriHeavyScythe.png
   hespar_heavy: DuviriHeavyScythe.png
   hespar_heavy_slam: DuviriHeavyScythe.png
   hirudo: Hirudo.png
@@ -1545,6 +1566,7 @@ weapons:
   jat_kusar_block: JatKusar.png
   jat_kusar_block_forward: JatKusar.png
   jat_kusar_forward: JatKusar.png
+  jat_kusar_slide: JatKusar.png
   jat_kusar_heavy: JatKusar.png
   jat_kusar_heavy_slam: JatKusar.png
   jaw_sword: JawSword.png
@@ -1679,6 +1701,7 @@ weapons:
   lacera_block: Lacera.png
   lacera_block_forward: Lacera.png
   lacera_forward: Lacera.png
+  lacera_slide: Lacera.png
   lacera_heavy: Lacera.png
   lacera_heavy_slam: Lacera.png
   lecta: Lecta.png
@@ -1727,6 +1750,7 @@ weapons:
   mios_block: Mios.png
   mios_block_forward: Mios.png
   mios_forward: Mios.png
+  mios_slide: Mios.png
   mios_heavy: Mios.png
   mios_heavy_slam: Mios.png
   mire: Mire.png
@@ -1747,6 +1771,7 @@ weapons:
   mk1_furax_block: WeaponsFurax.png
   mk1_furax_block_forward: WeaponsFurax.png
   mk1_furax_forward: WeaponsFurax.png
+  mk1_furax_slide: WeaponsFurax.png
   mk1_furax_heavy: WeaponsFurax.png
   mk1_furax_heavy_slam: WeaponsFurax.png
   nami_skyla: NamiSkyla.png
@@ -1873,6 +1898,7 @@ weapons:
   pennant_block: TnRailjackGreatKatana.png
   pennant_block_forward: TnRailjackGreatKatana.png
   pennant_forward: TnRailjackGreatKatana.png
+  pennant_slide: TnRailjackGreatKatana.png
   pennant_heavy: TnRailjackGreatKatana.png
   pennant_heavy_slam: TnRailjackGreatKatana.png
   plasma_sword: PlasmaSword.png
@@ -1886,6 +1912,7 @@ weapons:
   pride_block: TnSiriusScytheWeapon.png
   pride_block_forward: TnSiriusScytheWeapon.png
   pride_forward: TnSiriusScytheWeapon.png
+  pride_slide: TnSiriusScytheWeapon.png
   pride_heavy: TnSiriusScytheWeapon.png
   pride_heavy_slam: TnSiriusScytheWeapon.png
   prisma_dual_cleavers: PrismaDualCleavers.png
@@ -1955,11 +1982,13 @@ weapons:
   quassus_block: BrokenFrameWarfan.png
   quassus_block_forward: BrokenFrameWarfan.png
   quassus_forward: BrokenFrameWarfan.png
+  quassus_slide: BrokenFrameWarfan.png
   quassus_heavy_slam: BrokenFrameWarfan.png
   quassus_prime: QuassusPrime.png
   quassus_prime_block: QuassusPrime.png
   quassus_prime_block_forward: QuassusPrime.png
   quassus_prime_forward: QuassusPrime.png
+  quassus_prime_slide: QuassusPrime.png
   quassus_prime_heavy_slam: QuassusPrime.png
   rakta_dark_dagger: RaktaDarkDagger.png
   rakta_dark_dagger_block: RaktaDarkDagger.png
@@ -1972,6 +2001,7 @@ weapons:
   reaper_prime_block: ReaperPrime.png
   reaper_prime_block_forward: ReaperPrime.png
   reaper_prime_forward: ReaperPrime.png
+  reaper_prime_slide: ReaperPrime.png
   reaper_prime_heavy: ReaperPrime.png
   reaper_prime_heavy_slam: ReaperPrime.png
   redeemer: Redeemer.png
@@ -2004,6 +2034,7 @@ weapons:
   ruvox_block: EntFistIncarnon.png
   ruvox_block_forward: EntFistIncarnon.png
   ruvox_forward: EntFistIncarnon.png
+  ruvox_slide: EntFistIncarnon.png
   ruvox_heavy: EntFistIncarnon.png
   ruvox_heavy_slam: EntFistIncarnon.png
   sampotes: DaxDuviriHammer.png
@@ -2093,18 +2124,21 @@ weapons:
   sigma_and_octantis_block: SigmaOctantis.png
   sigma_and_octantis_block_forward: SigmaOctantis.png
   sigma_and_octantis_forward: SigmaOctantis.png
+  sigma_and_octantis_slide: SigmaOctantis.png
   sigma_and_octantis_heavy: SigmaOctantis.png
   sigma_and_octantis_heavy_slam: SigmaOctantis.png
   silva_and_aegis: SilvaAegis.png
   silva_and_aegis_block: SilvaAegis.png
   silva_and_aegis_block_forward: SilvaAegis.png
   silva_and_aegis_forward: SilvaAegis.png
+  silva_and_aegis_slide: SilvaAegis.png
   silva_and_aegis_heavy: SilvaAegis.png
   silva_and_aegis_heavy_slam: SilvaAegis.png
   silva_and_aegis_prime: SilvaAegisPrime.png
   silva_and_aegis_prime_block: SilvaAegisPrime.png
   silva_and_aegis_prime_block_forward: SilvaAegisPrime.png
   silva_and_aegis_prime_forward: SilvaAegisPrime.png
+  silva_and_aegis_prime_slide: SilvaAegisPrime.png
   silva_and_aegis_prime_heavy: SilvaAegisPrime.png
   silva_and_aegis_prime_heavy_slam: SilvaAegisPrime.png
   skana: Skana.png
@@ -2179,6 +2213,7 @@ weapons:
   tak_and_lug_block: MortiforShieldAndSword.png
   tak_and_lug_block_forward: MortiforShieldAndSword.png
   tak_and_lug_forward: MortiforShieldAndSword.png
+  tak_and_lug_slide: MortiforShieldAndSword.png
   tak_and_lug_heavy_slam: MortiforShieldAndSword.png
   tatsu: TnTwoHandedKatana.png
   tatsu_block: TnTwoHandedKatana.png
@@ -2198,12 +2233,14 @@ weapons:
   tekko_block: Tekko.png
   tekko_block_forward: Tekko.png
   tekko_forward: Tekko.png
+  tekko_slide: Tekko.png
   tekko_heavy: Tekko.png
   tekko_heavy_slam: Tekko.png
   tekko_prime: TekkoPrime.png
   tekko_prime_block: TekkoPrime.png
   tekko_prime_block_forward: TekkoPrime.png
   tekko_prime_forward: TekkoPrime.png
+  tekko_prime_slide: TekkoPrime.png
   tekko_prime_heavy: TekkoPrime.png
   tekko_prime_heavy_slam: TekkoPrime.png
   telos_boltace: WeaponsBoltace.png
@@ -2217,6 +2254,7 @@ weapons:
   tenet_agendus_block: CrpHammerShield.png
   tenet_agendus_block_forward: CrpHammerShield.png
   tenet_agendus_forward: CrpHammerShield.png
+  tenet_agendus_slide: CrpHammerShield.png
   tenet_agendus_heavy: CrpHammerShield.png
   tenet_agendus_heavy_slam: CrpHammerShield.png
   tenet_exec: CrpBigSlash.png
@@ -2230,18 +2268,21 @@ weapons:
   tenet_grigori_block: CrpBriefcaseScythe.png
   tenet_grigori_block_forward: CrpBriefcaseScythe.png
   tenet_grigori_forward: CrpBriefcaseScythe.png
+  tenet_grigori_slide: CrpBriefcaseScythe.png
   tenet_grigori_heavy: CrpBriefcaseScythe.png
   tenet_grigori_heavy_slam: CrpBriefcaseScythe.png
   tenet_livia: CrpBriefcase2HKatana.png
   tenet_livia_block: CrpBriefcase2HKatana.png
   tenet_livia_block_forward: CrpBriefcase2HKatana.png
   tenet_livia_forward: CrpBriefcase2HKatana.png
+  tenet_livia_slide: CrpBriefcase2HKatana.png
   tenet_livia_heavy: CrpBriefcase2HKatana.png
   tenet_livia_heavy_slam: CrpBriefcase2HKatana.png
   thalys: ZarimanHeavyScythe.png
   thalys_block: ZarimanHeavyScythe.png
   thalys_block_forward: ZarimanHeavyScythe.png
   thalys_forward: ZarimanHeavyScythe.png
+  thalys_slide: ZarimanHeavyScythe.png
   thalys_heavy: ZarimanHeavyScythe.png
   thalys_heavy_slam: ZarimanHeavyScythe.png
   tipedo: Tipedo.png
@@ -2303,12 +2344,14 @@ weapons:
   venato_block: SentJointedScytheWeapon.png
   venato_block_forward: SentJointedScytheWeapon.png
   venato_forward: SentJointedScytheWeapon.png
+  venato_slide: SentJointedScytheWeapon.png
   venato_heavy: SentJointedScytheWeapon.png
   venato_heavy_slam: SentJointedScytheWeapon.png
   venato_prime: VenatoPrime.png
   venato_prime_block: VenatoPrime.png
   venato_prime_block_forward: VenatoPrime.png
   venato_prime_forward: VenatoPrime.png
+  venato_prime_slide: VenatoPrime.png
   venato_prime_heavy: VenatoPrime.png
   venato_prime_heavy_slam: VenatoPrime.png
   venka: Venka.png
@@ -2336,6 +2379,7 @@ weapons:
   vericres_block: MoonWarfan.png
   vericres_block_forward: MoonWarfan.png
   vericres_forward: MoonWarfan.png
+  vericres_slide: MoonWarfan.png
   vericres_heavy: MoonWarfan.png
   vericres_heavy_slam: MoonWarfan.png
   vitrica: NWOrokinSword.png
@@ -2363,12 +2407,14 @@ weapons:
   war_block: War.png
   war_block_forward: War.png
   war_forward: War.png
+  war_slide: War.png
   war_heavy: War.png
   war_heavy_slam: War.png
   war_prime: WarPrime.png
   war_prime_block: WarPrime.png
   war_prime_block_forward: WarPrime.png
   war_prime_forward: WarPrime.png
+  war_prime_slide: WarPrime.png
   war_prime_heavy: WarPrime.png
   war_prime_heavy_slam: WarPrime.png
   wolf_sledge: WolfHammerSkin.png
@@ -2382,6 +2428,7 @@ weapons:
   wrath_block: TnOrionScytheWeapon.png
   wrath_block_forward: TnOrionScytheWeapon.png
   wrath_forward: TnOrionScytheWeapon.png
+  wrath_slide: TnOrionScytheWeapon.png
   wrath_heavy: TnOrionScytheWeapon.png
   wrath_heavy_slam: TnOrionScytheWeapon.png
   xoris: ProteaPolarizerCrpGlaive.png

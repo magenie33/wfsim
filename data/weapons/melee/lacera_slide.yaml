@@ -1,0 +1,37 @@
+# see notes: melee_shared_package_actions
+id: lacera_slide
+name: Lacera
+# see notes: melee_from_the_modules
+inherits: lacera
+form: slide
+transform_group: lacera
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.9166666666666666
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.05
+  crit_multiplier: 2.0
+  status_chance: 0.45
+  punch_through_m: 0.0
+  range_m: 2.5
+  follow_through: 1
+  heavy:
+    multiplier: 16.0
+    windup_seconds: 0.69999999
+  damage:
+    impact: 12
+    puncture: 38
+    slash: 66
+    electricity: 100
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/SwordWhipMeleeTree
+    context: CC_SLIDING
+source:
+  url: https://wiki.warframe.com/w/Lacera
+
+# see notes: melee_calibration

@@ -75,6 +75,7 @@ impl EvolutionDef {
                 | EvoEffect::BaseHeavyAttackEfficiency(_)
                 | EvoEffect::SlideAttackRange(_)
                 | EvoEffect::SlidingAttackSpeed(_)
+                | EvoEffect::SlidingBaseCritDamage(_)
                 | EvoEffect::HeavyAttackEfficiency(_)
                 | EvoEffect::ComboCountOnSlamHit(_)
                 | EvoEffect::ComboCountOnStatusHit { .. }

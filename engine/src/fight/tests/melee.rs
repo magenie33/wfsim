@@ -2362,3 +2362,31 @@ fn parsed_evolutions_preserve_their_posture_and_base_stat_brackets() {
     let grant = onos.stacking_buffs.iter().find(|b| b.grant == crate::model::BuffGrant::PunchThrough).unwrap();
     assert_eq!((grant.trigger, grant.per_stack, grant.max_stacks, grant.duration), (crate::model::BuffTrigger::Kill, 2.5, 1, 20.0));
 }
+
+#[test]
+fn furax_slide_uses_the_native_sweep_and_sets_crit_damage_before_mods() {
+    for weapon in ["furax", "mk1_furax", "furax_wraith"] {
+        let slide = format!("{weapon}_slide");
+        let perk = format!("{weapon}_kinetic_killer");
+        let resolve = |id: &str, sliding| {
+            let base = crate::model::WeaponBase::from_data(id, false, &[&perk]);
+            let pool = crate::data::mods::pool_for_weapon(id);
+            let mods = named_combo_mods(&pool, &["maiming_strike", "organ_shatter"], &base);
+            let mut tenno = crate::data::tenno::default_tenno().clone();
+            tenno.state.sliding = sliding;
+            crate::build::loadout::resolve_for(&base, &mods, crate::model::StackPolicy::Emergent, &tenno)
+        };
+        let spin = resolve(&slide, false);
+        let neutral = resolve(weapon, false);
+        let moving = resolve(weapon, true);
+        assert!(spin.combo_script.iter().any(|hit| hit.multiplier == 3.0));
+        let want = crate::rules::damage::quantize_base_crit_damage(4.0) * 1.9;
+        assert!((spin.crit_damage - want).abs() < 1e-5);
+        assert_eq!(moving.crit_damage, spin.crit_damage);
+        assert!(neutral.crit_damage < moving.crit_damage);
+        assert_eq!(neutral.crit_chance, moving.crit_chance);
+        assert!((spin.crit_chance - 2.5 * neutral.crit_chance).abs() < 1e-5);
+        let fight = |perks: &[&str]| melee_fight(&slide, perks, &["maiming_strike"], None, 10.0, None).mean_damage;
+        assert!(fight(&[&perk]) > fight(&[]));
+    }
+}

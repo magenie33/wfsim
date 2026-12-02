@@ -128,6 +128,7 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                     if base.form == crate::model::FormKind::Slide { base.evo_melee_range_m += v; }
                 }
                 EvoEffect::SlidingAttackSpeed(v) => base.sliding_fire_rate_bonus += v,
+                EvoEffect::SlidingBaseCritDamage(v) => base.sliding_base_crit_damage = Some(*v),
                 EvoEffect::HeavyAttackEfficiency(v) => base.evo_heavy_attack_efficiency += v,
                 EvoEffect::ComboCountOnSlamHit(v) => base.evo_combo_count_on_slam_hit += v,
                 EvoEffect::MeleeRange(v) => base.evo_melee_range_m += v,

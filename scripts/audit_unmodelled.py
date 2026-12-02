@@ -148,9 +148,9 @@ def source_evidence(root, rows, batch):
             if row['resource']:
                 row['binding'] = 'ability_id'
         if row['area'] == 'evolutions':
-            owner = owners.get(('weapons', entry.get('weapon')))
-            if owner:
-                queries.setdefault((owner, entry['name']), set()).add(path)
+            weapon_resource = owners.get(('weapons', entry.get('weapon')))
+            if weapon_resource:
+                queries.setdefault((weapon_resource, entry['name']), set()).add(path)
     wanted = {r['resource'] for r in rows if r['resource']}
     records, evo_candidates = {}, {}
     with ZipFile(payload) as z:
@@ -160,13 +160,13 @@ def source_evidence(root, rows, batch):
             record = json.loads(line)
             parents[record['path']] = record.get('parent')
         by_compatibility = {}
-        for (owner, name), filenames in queries.items():
+        for (weapon_resource, name), filenames in queries.items():
             seen = set()
-            while owner and owner not in seen:
+            while weapon_resource and weapon_resource not in seen:
                 depth = len(seen)
-                seen.add(owner)
-                by_compatibility.setdefault((owner, name), []).extend((f, depth) for f in filenames)
-                owner = parents.get(owner)
+                seen.add(weapon_resource)
+                by_compatibility.setdefault((weapon_resource, name), []).extend((f, depth) for f in filenames)
+                weapon_resource = parents.get(weapon_resource)
         for line in z.open('packages_effective.jsonl'):
             entry = json.loads(line)
             fields = entry['fields']

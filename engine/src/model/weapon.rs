@@ -1345,6 +1345,7 @@ pub struct WeaponBase {
     /// fire-rate-mod bucket.
     pub evo_fire_rate_bonus: f64,
     pub sliding_fire_rate_bonus: f64,
+    pub sliding_base_crit_damage: Option<f64>,
     // ---- WHAT A MELEE GENESIS GRANTS ------------------------------------
     //
     // Their own channels rather than the mod buckets, for the reason

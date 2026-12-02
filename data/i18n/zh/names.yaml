@@ -672,18 +672,21 @@ weapons:
   anku_block: 夺魂死神
   anku_block_forward: 夺魂死神
   anku_forward: 夺魂死神
+  anku_slide: 夺魂死神
   anku_heavy: 夺魂死神
   anku_heavy_slam: 夺魂死神
   ankyros: 甲龙双拳
   ankyros_block: 甲龙双拳
   ankyros_block_forward: 甲龙双拳
   ankyros_forward: 甲龙双拳
+  ankyros_slide: 甲龙双拳
   ankyros_heavy: 甲龙双拳
   ankyros_heavy_slam: 甲龙双拳
   ankyros_prime: 甲龙双拳 Prime
   ankyros_prime_block: 甲龙双拳 Prime
   ankyros_prime_block_forward: 甲龙双拳 Prime
   ankyros_prime_forward: 甲龙双拳 Prime
+  ankyros_prime_slide: 甲龙双拳 Prime
   ankyros_prime_heavy: 甲龙双拳 Prime
   ankyros_prime_heavy_slam: 甲龙双拳 Prime
   arca_titron: 弧电振子锤
@@ -697,11 +700,13 @@ weapons:
   argo_and_vel_block: 星舟 & 帆
   argo_and_vel_block_forward: 星舟 & 帆
   argo_and_vel_forward: 星舟 & 帆
+  argo_and_vel_slide: 星舟 & 帆
   argo_and_vel_heavy_slam: 星舟 & 帆
   arum_spinosa: 疆南星刺
   arum_spinosa_block: 疆南星刺
   arum_spinosa_block_forward: 疆南星刺
   arum_spinosa_forward: 疆南星刺
+  arum_spinosa_slide: 疆南星刺
   arum_spinosa_heavy_slam: 疆南星刺
   atterax: 阿特拉克斯
   atterax_block: 阿特拉克斯
@@ -714,6 +719,7 @@ weapons:
   azothane_block: 溶灵尊
   azothane_block_forward: 溶灵尊
   azothane_forward: 溶灵尊
+  azothane_slide: 溶灵尊
   azothane_heavy: 溶灵尊
   azothane_heavy_slam: 溶灵尊
   bo: 玻之武杖
@@ -769,6 +775,7 @@ weapons:
   caustacyst_block: 灼蚀变体镰
   caustacyst_block_forward: 灼蚀变体镰
   caustacyst_forward: 灼蚀变体镰
+  caustacyst_slide: 灼蚀变体镰
   caustacyst_heavy_slam: 灼蚀变体镰
   ceramic_dagger: 陶瓷匕首
   ceramic_dagger_block: 陶瓷匕首
@@ -787,24 +794,28 @@ weapons:
   ceti_lacera_block: 天仓·悲痛之刃
   ceti_lacera_block_forward: 天仓·悲痛之刃
   ceti_lacera_forward: 天仓·悲痛之刃
+  ceti_lacera_slide: 天仓·悲痛之刃
   ceti_lacera_heavy: 天仓·悲痛之刃
   ceti_lacera_heavy_slam: 天仓·悲痛之刃
   cobra_and_crane: 眼镜蛇 & 鹤
   cobra_and_crane_block: 眼镜蛇 & 鹤
   cobra_and_crane_block_forward: 眼镜蛇 & 鹤
   cobra_and_crane_forward: 眼镜蛇 & 鹤
+  cobra_and_crane_slide: 眼镜蛇 & 鹤
   cobra_and_crane_heavy: 眼镜蛇 & 鹤
   cobra_and_crane_heavy_slam: 眼镜蛇 & 鹤
   cobra_and_crane_prime: 眼镜蛇 & 鹤 Prime
   cobra_and_crane_prime_block: 眼镜蛇 & 鹤 Prime
   cobra_and_crane_prime_block_forward: 眼镜蛇 & 鹤 Prime
   cobra_and_crane_prime_forward: 眼镜蛇 & 鹤 Prime
+  cobra_and_crane_prime_slide: 眼镜蛇 & 鹤 Prime
   cobra_and_crane_prime_heavy: 眼镜蛇 & 鹤 Prime
   cobra_and_crane_prime_heavy_slam: 眼镜蛇 & 鹤 Prime
   coda_caustacyst: 终幕·灼蚀变体镰
   coda_caustacyst_block: 终幕·灼蚀变体镰
   coda_caustacyst_block_forward: 终幕·灼蚀变体镰
   coda_caustacyst_forward: 终幕·灼蚀变体镰
+  coda_caustacyst_slide: 终幕·灼蚀变体镰
   coda_caustacyst_heavy_slam: 终幕·灼蚀变体镰
   coda_hirudo: 终幕·蚂蟥
   coda_hirudo_block: 终幕·蚂蟥
@@ -839,6 +850,7 @@ weapons:
   corufell_block: 闪劫
   corufell_block_forward: 闪劫
   corufell_forward: 闪劫
+  corufell_slide: 闪劫
   corufell_heavy_slam: 闪劫
   corufell_prime: 闪劫 Prime
   corufell_prime_block: 闪劫 Prime
@@ -912,6 +924,7 @@ weapons:
   dorrclave_block: 怒斩
   dorrclave_block_forward: 怒斩
   dorrclave_forward: 怒斩
+  dorrclave_slide: 怒斩
   dorrclave_heavy: 怒斩
   dorrclave_heavy_slam: 怒斩
   dragon_nikana: 龙之侍刃
@@ -1043,6 +1056,7 @@ weapons:
   ether_reaper_block: 苍穹死神
   ether_reaper_block_forward: 苍穹死神
   ether_reaper_forward: 苍穹死神
+  ether_reaper_slide: 苍穹死神
   ether_reaper_heavy: 苍穹死神
   ether_reaper_heavy_slam: 苍穹死神
   ether_sword: 苍穹之剑
@@ -1090,18 +1104,21 @@ weapons:
   furax_block: 弗拉克斯
   furax_block_forward: 弗拉克斯
   furax_forward: 弗拉克斯
+  furax_slide: 弗拉克斯
   furax_heavy: 弗拉克斯
   furax_heavy_slam: 弗拉克斯
   furax_wraith: 弗拉克斯·亡魂
   furax_wraith_block: 弗拉克斯·亡魂
   furax_wraith_block_forward: 弗拉克斯·亡魂
   furax_wraith_forward: 弗拉克斯·亡魂
+  furax_wraith_slide: 弗拉克斯·亡魂
   furax_wraith_heavy: 弗拉克斯·亡魂
   furax_wraith_heavy_slam: 弗拉克斯·亡魂
   galariak_prime: 加拉亚 Prime
   galariak_prime_block: 加拉亚 Prime
   galariak_prime_block_forward: 加拉亚 Prime
   galariak_prime_forward: 加拉亚 Prime
+  galariak_prime_slide: 加拉亚 Prime
   galariak_prime_heavy: 加拉亚 Prime
   galariak_prime_heavy_slam: 加拉亚 Prime
   galatine: 迦伦提恩
@@ -1197,12 +1214,14 @@ weapons:
   gunsen_block: 军扇
   gunsen_block_forward: 军扇
   gunsen_forward: 军扇
+  gunsen_slide: 军扇
   gunsen_heavy: 军扇
   gunsen_heavy_slam: 军扇
   gunsen_prime: 军扇 Prime
   gunsen_prime_block: 军扇 Prime
   gunsen_prime_block_forward: 军扇 Prime
   gunsen_prime_forward: 军扇 Prime
+  gunsen_prime_slide: 军扇 Prime
   gunsen_prime_heavy: 军扇 Prime
   gunsen_prime_heavy_slam: 军扇 Prime
   halikar: 哈利卡
@@ -1221,6 +1240,7 @@ weapons:
   harmony_block: 和谐
   harmony_block_forward: 和谐
   harmony_forward: 和谐
+  harmony_slide: 和谐
   harmony_heavy: 和谐
   harmony_heavy_slam: 和谐
   hate: 憎恨
@@ -1254,6 +1274,7 @@ weapons:
   hespar_block: 暮斩
   hespar_block_forward: 暮斩
   hespar_forward: 暮斩
+  hespar_slide: 暮斩
   hespar_heavy: 暮斩
   hespar_heavy_slam: 暮斩
   hirudo: 蚂蟥
@@ -1281,6 +1302,7 @@ weapons:
   jat_kusar_block: 喷射锁镰
   jat_kusar_block_forward: 喷射锁镰
   jat_kusar_forward: 喷射锁镰
+  jat_kusar_slide: 喷射锁镰
   jat_kusar_heavy: 喷射锁镰
   jat_kusar_heavy_slam: 喷射锁镰
   jaw_sword: 蛇颚刀
@@ -1411,6 +1433,7 @@ weapons:
   lacera_block: 悲痛之刃
   lacera_block_forward: 悲痛之刃
   lacera_forward: 悲痛之刃
+  lacera_slide: 悲痛之刃
   lacera_heavy: 悲痛之刃
   lacera_heavy_slam: 悲痛之刃
   lecta: 勒克塔
@@ -1459,6 +1482,7 @@ weapons:
   mios_block: 牡狮神
   mios_block_forward: 牡狮神
   mios_forward: 牡狮神
+  mios_slide: 牡狮神
   mios_heavy: 牡狮神
   mios_heavy_slam: 牡狮神
   mire: 米尔
@@ -1479,6 +1503,7 @@ weapons:
   mk1_furax_block: MK1-弗拉克斯
   mk1_furax_block_forward: MK1-弗拉克斯
   mk1_furax_forward: MK1-弗拉克斯
+  mk1_furax_slide: MK1-弗拉克斯
   mk1_furax_heavy: MK1-弗拉克斯
   mk1_furax_heavy_slam: MK1-弗拉克斯
   nami_skyla: 海波斯库拉对剑
@@ -1602,6 +1627,7 @@ weapons:
   pennant_block: 尖幡
   pennant_block_forward: 尖幡
   pennant_forward: 尖幡
+  pennant_slide: 尖幡
   pennant_heavy: 尖幡
   pennant_heavy_slam: 尖幡
   plasma_sword: 等离子长剑
@@ -1615,6 +1641,7 @@ weapons:
   pride_block: 骄傲
   pride_block_forward: 骄傲
   pride_forward: 骄傲
+  pride_slide: 骄傲
   pride_heavy: 骄傲
   pride_heavy_slam: 骄傲
   prisma_dual_cleavers: 棱晶·斩肉双刀
@@ -1684,11 +1711,13 @@ weapons:
   quassus_block: 威震武扇
   quassus_block_forward: 威震武扇
   quassus_forward: 威震武扇
+  quassus_slide: 威震武扇
   quassus_heavy_slam: 威震武扇
   quassus_prime: 威震武扇 Prime
   quassus_prime_block: 威震武扇 Prime
   quassus_prime_block_forward: 威震武扇 Prime
   quassus_prime_forward: 威震武扇 Prime
+  quassus_prime_slide: 威震武扇 Prime
   quassus_prime_heavy_slam: 威震武扇 Prime
   rakta_dark_dagger: 绯红·暗黑匕首
   rakta_dark_dagger_block: 绯红·暗黑匕首
@@ -1701,6 +1730,7 @@ weapons:
   reaper_prime_block: 收割者 Prime
   reaper_prime_block_forward: 收割者 Prime
   reaper_prime_forward: 收割者 Prime
+  reaper_prime_slide: 收割者 Prime
   reaper_prime_heavy: 收割者 Prime
   reaper_prime_heavy_slam: 收割者 Prime
   redeemer: 救赎者
@@ -1733,6 +1763,7 @@ weapons:
   ruvox_block: 古声
   ruvox_block_forward: 古声
   ruvox_forward: 古声
+  ruvox_slide: 古声
   ruvox_heavy: 古声
   ruvox_heavy_slam: 古声
   sampotes: 三宝聚
@@ -1822,18 +1853,21 @@ weapons:
   sigma_and_octantis_block: 西格玛 & 南极座
   sigma_and_octantis_block_forward: 西格玛 & 南极座
   sigma_and_octantis_forward: 西格玛 & 南极座
+  sigma_and_octantis_slide: 西格玛 & 南极座
   sigma_and_octantis_heavy: 西格玛 & 南极座
   sigma_and_octantis_heavy_slam: 西格玛 & 南极座
   silva_and_aegis: 席瓦 & 神盾
   silva_and_aegis_block: 席瓦 & 神盾
   silva_and_aegis_block_forward: 席瓦 & 神盾
   silva_and_aegis_forward: 席瓦 & 神盾
+  silva_and_aegis_slide: 席瓦 & 神盾
   silva_and_aegis_heavy: 席瓦 & 神盾
   silva_and_aegis_heavy_slam: 席瓦 & 神盾
   silva_and_aegis_prime: 席瓦 & 神盾 Prime
   silva_and_aegis_prime_block: 席瓦 & 神盾 Prime
   silva_and_aegis_prime_block_forward: 席瓦 & 神盾 Prime
   silva_and_aegis_prime_forward: 席瓦 & 神盾 Prime
+  silva_and_aegis_prime_slide: 席瓦 & 神盾 Prime
   silva_and_aegis_prime_heavy: 席瓦 & 神盾 Prime
   silva_and_aegis_prime_heavy_slam: 席瓦 & 神盾 Prime
   skana: 空刃
@@ -1908,6 +1942,7 @@ weapons:
   tak_and_lug_block: 塔克 & 卢格
   tak_and_lug_block_forward: 塔克 & 卢格
   tak_and_lug_forward: 塔克 & 卢格
+  tak_and_lug_slide: 塔克 & 卢格
   tak_and_lug_heavy_slam: 塔克 & 卢格
   tatsu: 龙辰
   tatsu_block: 龙辰
@@ -1927,12 +1962,14 @@ weapons:
   tekko_block: 铁钩手甲
   tekko_block_forward: 铁钩手甲
   tekko_forward: 铁钩手甲
+  tekko_slide: 铁钩手甲
   tekko_heavy: 铁钩手甲
   tekko_heavy_slam: 铁钩手甲
   tekko_prime: 铁钩手甲 Prime
   tekko_prime_block: 铁钩手甲 Prime
   tekko_prime_block_forward: 铁钩手甲 Prime
   tekko_prime_forward: 铁钩手甲 Prime
+  tekko_prime_slide: 铁钩手甲 Prime
   tekko_prime_heavy: 铁钩手甲 Prime
   tekko_prime_heavy_slam: 铁钩手甲 Prime
   telos_boltace: 终极·螺钉拐刃
@@ -1946,6 +1983,7 @@ weapons:
   tenet_agendus_block: 信条·集议
   tenet_agendus_block_forward: 信条·集议
   tenet_agendus_forward: 信条·集议
+  tenet_agendus_slide: 信条·集议
   tenet_agendus_heavy: 信条·集议
   tenet_agendus_heavy_slam: 信条·集议
   tenet_exec: 信条·枢密
@@ -1959,18 +1997,21 @@ weapons:
   tenet_grigori_block: 信条·格里高利
   tenet_grigori_block_forward: 信条·格里高利
   tenet_grigori_forward: 信条·格里高利
+  tenet_grigori_slide: 信条·格里高利
   tenet_grigori_heavy: 信条·格里高利
   tenet_grigori_heavy_slam: 信条·格里高利
   tenet_livia: 信条·莉薇娅
   tenet_livia_block: 信条·莉薇娅
   tenet_livia_block_forward: 信条·莉薇娅
   tenet_livia_forward: 信条·莉薇娅
+  tenet_livia_slide: 信条·莉薇娅
   tenet_livia_heavy: 信条·莉薇娅
   tenet_livia_heavy_slam: 信条·莉薇娅
   thalys: 大力士
   thalys_block: 大力士
   thalys_block_forward: 大力士
   thalys_forward: 大力士
+  thalys_slide: 大力士
   thalys_heavy: 大力士
   thalys_heavy_slam: 大力士
   tipedo: 提佩多
@@ -2032,12 +2073,14 @@ weapons:
   venato_block: 脉纹
   venato_block_forward: 脉纹
   venato_forward: 脉纹
+  venato_slide: 脉纹
   venato_heavy: 脉纹
   venato_heavy_slam: 脉纹
   venato_prime: 脉纹 Prime
   venato_prime_block: 脉纹 Prime
   venato_prime_block_forward: 脉纹 Prime
   venato_prime_forward: 脉纹 Prime
+  venato_prime_slide: 脉纹 Prime
   venato_prime_heavy: 脉纹 Prime
   venato_prime_heavy_slam: 脉纹 Prime
   venka: 凯旋之爪
@@ -2065,6 +2108,7 @@ weapons:
   vericres_block: 真月武扇
   vericres_block_forward: 真月武扇
   vericres_forward: 真月武扇
+  vericres_slide: 真月武扇
   vericres_heavy: 真月武扇
   vericres_heavy_slam: 真月武扇
   vitrica: 金璃剑
@@ -2092,12 +2136,14 @@ weapons:
   war_block: 战争之剑
   war_block_forward: 战争之剑
   war_forward: 战争之剑
+  war_slide: 战争之剑
   war_heavy: 战争之剑
   war_heavy_slam: 战争之剑
   war_prime: 战争之剑 Prime
   war_prime_block: 战争之剑 Prime
   war_prime_block_forward: 战争之剑 Prime
   war_prime_forward: 战争之剑 Prime
+  war_prime_slide: 战争之剑 Prime
   war_prime_heavy: 战争之剑 Prime
   war_prime_heavy_slam: 战争之剑 Prime
   wolf_sledge: 恶狼战锤
@@ -2111,6 +2157,7 @@ weapons:
   wrath_block: 愤怒
   wrath_block_forward: 愤怒
   wrath_forward: 愤怒
+  wrath_slide: 愤怒
   wrath_heavy: 愤怒
   wrath_heavy_slam: 愤怒
   xoris: 驱魔之刃

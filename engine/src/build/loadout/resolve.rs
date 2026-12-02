@@ -88,6 +88,8 @@ pub fn resolve_for(
         adjusted = Some(t);
     }
     let tenno = adjusted.as_ref().unwrap_or(tenno);
+    let sliding = tenno.state.sliding || base.form == crate::model::FormKind::Slide;
+    let sliding_cd = base.sliding_base_crit_damage.filter(|_| sliding);
     let open_flat = || {
         base.gated
             .iter()
@@ -134,7 +136,7 @@ pub fn resolve_for(
         .and_then(|bs| bs.signature.as_ref())
         .filter(|s| s.matches(&tenno.id))
         .map_or(0.0, |s| s.flat_base_status_chance);
-    let base = if gated_flat > 0.0 || gated_mag > 0.0 || strength != 1.0 || fight_flat > 0.0 || fight_flat_co > 0.0 || sig_flat_sc > 0.0 {
+    let base = if gated_flat > 0.0 || gated_mag > 0.0 || strength != 1.0 || fight_flat > 0.0 || fight_flat_co > 0.0 || sig_flat_sc > 0.0 || sliding_cd.is_some() {
         let mut b = base.clone();
         b.scale_base_damage(strength);
         if gated_flat > 0.0 {
@@ -149,6 +151,10 @@ pub fn resolve_for(
         b.add_flat_base_damage(fight_flat, 0.0);
         b.magazine_size += gated_mag;
         b.base_status_chance += sig_flat_sc;
+        if let Some(cd) = sliding_cd {
+            b.base_crit_damage = cd;
+            for part in b.slam.iter_mut().chain(b.radial.iter_mut()) { part.base_crit_damage = cd; }
+        }
         owned = b;
         &owned
     } else {
@@ -593,7 +599,7 @@ pub fn resolve_for(
                 }
                 ModEffect::CritChanceOnSlide(v) => {
                     if base.form == crate::model::FormKind::Slide {
-                        cc += v;
+                        cc = stacking_add(cc, v);
                     }
                 }
                 ModEffect::MagazineRefillOnKill(v) => mag_refill += v,
@@ -1065,7 +1071,7 @@ pub fn resolve_for(
         // a perk gated on speed pays nothing until someone says which frame is
         // holding the gun.
         base.evo_fire_rate_bonus
-            + if tenno.state.sliding || base.form == crate::model::FormKind::Slide { base.sliding_fire_rate_bonus } else { 0.0 }
+            + if sliding { base.sliding_fire_rate_bonus } else { 0.0 }
             + gate(GatedGrant::FireRate) + physical_bonus.fire_rate_bonus
     };
     // PRELUDE OF MIGHT, resolved here because it is the one evolution whose

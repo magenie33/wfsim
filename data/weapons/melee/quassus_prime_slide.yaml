@@ -1,0 +1,32 @@
+# see notes: melee_shared_package_actions
+id: quassus_prime_slide
+name: Quassus Prime
+inherits: quassus_prime
+form: slide
+transform_group: quassus_prime
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 0.8333333333333334
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.35
+  crit_multiplier: 2.5
+  status_chance: 0.18
+  punch_through_m: 0.0
+  range_m: 1.7
+  follow_through: 1
+  damage:
+    impact: 26
+    puncture: 52
+    slash: 182
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/WarfanMeleeTree
+    context: CC_SLIDING
+source:
+  url: https://wiki.warframe.com/w/Quassus_Prime
+
+# see notes: melee_calibration

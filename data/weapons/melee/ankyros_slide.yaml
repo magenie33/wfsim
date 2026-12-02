@@ -1,0 +1,36 @@
+# see notes: melee_shared_package_actions
+id: ankyros_slide
+name: Ankyros
+# see notes: melee_from_the_modules
+inherits: ankyros
+form: slide
+transform_group: ankyros
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.1666666666666667
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.2
+  crit_multiplier: 2.0
+  status_chance: 0.1
+  punch_through_m: 0.0
+  range_m: 1.25
+  follow_through: 1
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.75
+  damage:
+    impact: 63
+    puncture: 13.5
+    slash: 13.5
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/FistMeleeTree
+    context: CC_SLIDING
+source:
+  url: https://wiki.warframe.com/w/Ankyros
+
+# see notes: melee_calibration
