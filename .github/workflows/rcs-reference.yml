@@ -34,34 +34,44 @@ jobs:
           node scripts/rcs_reference_engine.mjs "$RUNNER_TEMP/reference"
           cd scripts
           python -c 'import os,json,rcs_reference as r; m=json.load(open(os.environ["RUNNER_TEMP"]+"/reference/engine.json")); print("RCS_ENGINE="+m["engine"]); print("RCS_MODEL="+r.model_for(m))' >> "$GITHUB_ENV"
-      - name: Check reference machine drift
-        run: |
-          node scripts/rcs_reference_engine.mjs "$RUNNER_TEMP/anchor" anchor
-          python scripts/rcs_reference.py "$RUNNER_TEMP/anchor/engine.json" tests/rcs/reference.json "$RUNNER_TEMP/control.json" --control
       - uses: ./.github/actions/databases
         if: env.LIVE_QUEUE == 'true'
         with:
           access_client_id: ${{ secrets.CF_ACCESS_CLIENT_ID }}
           access_client_secret: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
           pg_url: ${{ secrets.PG_PIPELINE_URL }}
-      - name: Measure and verify CPU prices
+      - id: inputs
+        name: Read eligible reference inputs
         run: |
           set -euo pipefail
           mode=sample; if [[ "$LIVE_QUEUE" == true ]]; then mode=queue; fi
           node scripts/rcs_reference_queue.mjs "$mode" "$RCS_ENGINE" "$RCS_MODEL" "$RUNNER_TEMP/rows.json"
+          echo "count=$(jq length "$RUNNER_TEMP/rows.json")" >> "$GITHUB_OUTPUT"
+      - name: Check reference machine drift
+        if: steps.inputs.outputs.count != '0'
+        run: |
+          node scripts/rcs_reference_engine.mjs "$RUNNER_TEMP/anchor" anchor
+          python scripts/rcs_reference.py "$RUNNER_TEMP/anchor/engine.json" tests/rcs/reference.json "$RUNNER_TEMP/control.json" --control
+      - name: Measure and verify CPU prices
+        if: steps.inputs.outputs.count != '0'
+        run: |
+          set -euo pipefail
           python scripts/rcs_reference.py "$RUNNER_TEMP/reference/engine.json" "$RUNNER_TEMP/rows.json" "$RUNNER_TEMP/raw-prices.json"
           python scripts/rcs_reference.py "$RUNNER_TEMP/anchor/engine.json" tests/rcs/reference.json "$RUNNER_TEMP/post-control.json" --control
           python scripts/rcs_reference.py "$RUNNER_TEMP/reference/engine.json" "$RUNNER_TEMP/raw-prices.json" "$RUNNER_TEMP/prices.json" --normalize "$RUNNER_TEMP/control.json" "$RUNNER_TEMP/post-control.json"
       - uses: actions/upload-artifact@v4
+        if: always() && steps.inputs.outcome == 'success' && steps.inputs.outputs.count != '0'
         with:
           name: rcs-reference
           path: |
+            ${{ runner.temp }}/raw-prices.json
             ${{ runner.temp }}/prices.json
             ${{ runner.temp }}/control.json
             ${{ runner.temp }}/post-control.json
-          if-no-files-found: error
+          if-no-files-found: warn
       - name: Check reference evidence
+        if: success() && steps.inputs.outputs.count != '0'
         run: jq -e '.inputs == 0 or .qualified == true' "$RUNNER_TEMP/prices.json"
       - name: Record qualified prices
-        if: env.LIVE_QUEUE == 'true'
+        if: success() && env.LIVE_QUEUE == 'true' && steps.inputs.outputs.count != '0'
         run: node scripts/rcs_reference_queue.mjs store "$RCS_ENGINE" "$RCS_MODEL" "$RUNNER_TEMP/prices.json"
