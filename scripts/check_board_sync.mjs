@@ -148,7 +148,7 @@ await noteFactoryCall(new Request("https://wfsim.app/api/board/sync", {method:"P
   return new Response("{}");
 });
 check("acknowledged pack handoffs retain their slot count and exclude retries within a reply",
-  JSON.stringify(metric.doubles.slice(8)) === JSON.stringify([0,0,1,37,1,0]));
+  JSON.stringify(metric.doubles.slice(8)) === JSON.stringify([0,0,1,37,1,0,0,37,0]));
 delete env.FACTORY_CALLS;
 await L.exec(slotDefinition);
 for (const proc of [0, 1]) {

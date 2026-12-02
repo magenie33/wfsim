@@ -46,20 +46,22 @@ export async function noteFactoryCall(request, env, path, handle) {
       Array.isArray(b.held) && b.held.some(h => Array.isArray(h?.rows) && h.rows.length) ? "refill" : "foreground";
     // One aggregate per slot limit, so a mixed outbox retains each sample's policy.
     const gaps = [0, 0, 0, 0, 0, 0];
+    const sampledGap = [0, 0, 0];
     if (acknowledged?.length && Array.isArray(b.results)) {
       const ids = new Set(acknowledged);
       for (const row of b.results) {
         const ms = row?.pack_gap_ms, slots = row?.pack_slots;
         if (!Number.isSafeInteger(slots) || slots < 1 || slots > 3 ||
             !Number.isSafeInteger(ms) || ms < 0 || ms > 86_400_000 || !ids.delete(row.question)) continue;
-        gaps[(slots - 1) * 2]++;
+        const count = ++gaps[(slots - 1) * 2];
         gaps[(slots - 1) * 2 + 1] += ms;
+        if (count === 1 || Math.random() < 1 / count) sampledGap[slots - 1] = ms;
       }
     }
     env.FACTORY_CALLS.writeDataPoint({
       indexes: [await deviceHash(env, typeof b.verifier === "string" ? b.verifier : "")],
       blobs: [path, Number.isInteger(b.protocol) ? String(b.protocol) : "", String(response.status), ...(isSync ? [kind, outcome] : [])],
-      doubles: [1, after.calls - before.calls, after.statements - before.statements, after.db_ms - before.db_ms, Date.now() - t0, ...(isSync ? [granted, first, verification, ...gaps] : [])],
+      doubles: [1, after.calls - before.calls, after.statements - before.statements, after.db_ms - before.db_ms, Date.now() - t0, ...(isSync ? [granted, first, verification, ...gaps, ...sampledGap] : [])],
     });
   } catch { /* unmeasured */ }
   return response;
