@@ -92,7 +92,17 @@ const enemyCard = (id) => allEnemies().find((e) => e.id === id);
 
 /// The custom targets a request has to carry, given the fight it describes.
 /// Empty for a published unit — the server has heard of those.
-const customEnemiesFor = (id) => customEnemySpecs().filter((e) => e.id === id);
+///
+/// A FIGHT NAMES SEVERAL UNITS: the one being aimed at and every body in the
+/// formation that brought its own. Shipping only the aimed one left the server
+/// unable to resolve the others (`unknown enemy: custom:…`), which is why the
+/// list is the FIGHT's and not the target's.
+const customEnemiesIn = (s) => {
+  const ids = new Set([s.enemy]);
+  for (const f of s.formation || []) if (f && f.enemy) ids.add(f.enemy);
+  return customEnemySpecs().filter((e) => ids.has(e.id));
+};
+const customEnemiesFor = (id) => customEnemiesIn({ enemy: id });
 
 /// THE FIGHT AS A REQUEST BODY. Every path that sends a scenario goes through
 /// here, so "a custom target travels with the fight that names it" is one rule

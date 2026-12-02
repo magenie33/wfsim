@@ -693,6 +693,10 @@ function renderScenarioFields(ids, opts = {}) {
         // knob does not dirty the build preset: this is the scenario's edit
         // and nobody else's.
         markScenarioDirty();
+        // THE READ-OUTS ARE PART OF THE FIELD. The canvas inspector and the
+        // target card print what this level and this Eximus switch produce,
+        // and neither is rebuilt by an edit — so ask again and repaint them.
+        refreshFightReadouts();
         // Whichever tab drew the field, both are looking at this one state.
         if (opts.after) opts.after();
       });
@@ -965,9 +969,19 @@ const enemyEffectsNulled = (en) => {
 // per repaint.
 let targetStats = { key: null, by: {} };
 async function loadTargetStats() {
-  const key = `${sim.level}|${sim.steel_path ? 1 : 0}`;
+  // AND THE CUSTOM TARGETS, WHOLE: the endpoint knows the published roster, so
+  // a target the player made has to travel with the question — its pools at
+  // this level are the engine's answer too, and a second implementation here
+  // would be the drift the row exists to avoid. The cache key carries them, so
+  // editing one's health invalidates the row that showed it.
+  const custom = customEnemySpecs();
+  const aimed = allEnemies().find((e) => e.id === sim.enemy);
+  const eximus = eximusOn(aimed);
+  const key = `${sim.level}|${sim.steel_path ? 1 : 0}|${eximus ? 1 : 0}|${JSON.stringify(custom)}`;
   if (targetStats.key === key) return false;
-  const r = await api("/api/targets", { level: sim.level, steel_path: sim.steel_path });
+  const r = await api("/api/targets", {
+    level: sim.level, steel_path: sim.steel_path, enemy: sim.enemy, eximus, custom_enemies: custom,
+  });
   if (!r || !r.targets) return false;
   const by = {};
   r.targets.forEach((t) => { by[t.id] = t; });
@@ -983,6 +997,20 @@ async function loadTargetStats() {
 // would recurse. One line of text is the whole difference the answer makes,
 // and both tabs draw the same card from the same state, so both are patched
 // by one selector.
+/// …AND THE SAME ANSWERS ON THE FLOOR. The canvas inspector prints the level,
+/// the pools and whether the unit is Eximus, all from state a field edit
+/// changes — so a level typed into the box has to repaint it or the panel goes
+/// on describing the fight it was drawn for.
+function refreshFightReadouts() {
+  loadTargetStats().then(() => {
+    paintTargetMeta();
+    document.querySelectorAll(".arena").forEach((host) => {
+      const scene = host.__arena;
+      if (scene && typeof scene.draw === "function") scene.draw();
+    });
+  });
+}
+
 function paintTargetMeta() {
   const en = allEnemies().find((e) => e.id === sim.enemy);
   if (!en) return;
@@ -1003,6 +1031,11 @@ function enemyMeta(en) {
   // "4.9M Health · 500 Armor" would be a lie about both.
   const at = targetStats.by[en.id];
   const src = at && !at.error ? at : en;
+  // THE FIGHT'S OWN ANSWER for the body being shot: `sim.eximus` is what the
+  // engine runs, and null means the unit's default. Rows for the other units —
+  // the picker's — keep each unit's own default, which is what picking it
+  // would give.
+  const eximusHere = en.id === sim.enemy ? eximusOn(en) : at ? !!at.eximus : !!en.can_be_eximus;
   const pools = [
     src.health ? `${Math.round(src.health).toLocaleString()} ${tr("Health")}` : null,
     src.shield ? `${Math.round(src.shield).toLocaleString()} ${tr("Shield")}` : null,
@@ -1017,7 +1050,7 @@ function enemyMeta(en) {
     // "Lv" stays untranslated, the way every other level label in the app is.
     const lv = src === en
       ? `Lv ${en.base_level ?? 1}`
-      : `Lv ${sim.level}${empowermentLabel(sim.steel_path, sim.empowered, true) ? " " + empowermentLabel(sim.steel_path, sim.empowered, true) : ""}${at.eximus ? ` ${tr("Eximus")}` : ""}`;
+      : `Lv ${sim.level}${empowermentLabel(sim.steel_path, sim.empowered, true) ? " " + empowermentLabel(sim.steel_path, sim.empowered, true) : ""}${eximusHere ? ` ${tr("Eximus")}` : ""}`;
     bits.push(`${lv}: ${pools.join(" · ")}`);
     // What the armour is WORTH — at these levels the raw figure says little
     // and the reduction it buys says everything.

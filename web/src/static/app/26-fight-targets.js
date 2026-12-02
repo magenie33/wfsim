@@ -19,7 +19,7 @@
 /// the quick calc's RUN COUNT, a reader's precision rather than an edit. It
 /// lands LAST, which is the whole of that decoupling.
 function theFight(over) {
-  return { ...sim, runs: simRuns(), custom_enemies: customEnemiesFor(sim.enemy),
+  return { ...sim, runs: simRuns(), custom_enemies: customEnemiesIn(sim),
     buffs: sim.buffs || {},
     // THE ROSTER, RESOLVED — links in the scenario, whole builds on the wire.
     // Resolved HERE rather than stored resolved, so a seat's preset edited in
