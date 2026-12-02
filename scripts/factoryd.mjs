@@ -191,6 +191,7 @@ export async function run({ once = false, opened = null, servedNow = served, tar
   const written = { open: true, urgent: true }, edge = { stale: 0, uncached: 0 };
   const boardOrderRefill = createBoardOrderRefill();
   let unconfiguredSaid = false, tallyAt = 0, tallyKept = null, forgotAt = 0, admittedAt = 0, boardOrderRefillAt = 0;
+  let pruneCursor = { factAt: "", factId: "", withdrawnAt: "", withdrawnId: "" };
   // Only the signal clock and wave probe share this writer.
   const writeSignal = async (snap) => {
     if(stopping)return null;
@@ -387,9 +388,25 @@ export async function run({ once = false, opened = null, servedNow = served, tar
       if (dials.settled_prune_on !== 1) return false;
       const before = iso(Date.now() - dials.settled_keep_ms);
       for (let i = 0; i < PRUNE_CALLS; i++) {
-        const { n } = await backgroundEnv.LIBRARY.prepare("SELECT factory_prune_settled(?::text, ?::bigint) AS n")
-          .bind(before, PRUNE_BATCH).first();
-        if (Number(n) < PRUNE_BATCH) break;
+        try {
+          const row = await backgroundEnv.LIBRARY.prepare(
+            "SELECT factory_prune_settled_step(?::text, ?::bigint, ?::text, ?::text, ?::text, ?::text) AS step"
+          ).bind(before, PRUNE_BATCH, pruneCursor.factAt, pruneCursor.factId, pruneCursor.withdrawnAt, pruneCursor.withdrawnId).first();
+          const step = typeof row?.step === "string" ? JSON.parse(row.step) : row?.step;
+          if (!step) break;
+          pruneCursor = {
+            factAt: String(step.fact_at || ""),
+            factId: String(step.fact_id || ""),
+            withdrawnAt: String(step.withdrawn_at || ""),
+            withdrawnId: String(step.withdrawn_id || ""),
+          };
+          if (step.done) break;
+        } catch (error) {
+          if (error?.code !== "42883") throw error;
+          const { n } = await backgroundEnv.LIBRARY.prepare("SELECT factory_prune_settled(?::text, ?::bigint) AS n")
+            .bind(before, PRUNE_BATCH).first();
+          if (Number(n) < PRUNE_BATCH) break;
+        }
       }
     },
   };
@@ -421,11 +438,20 @@ export async function run({ once = false, opened = null, servedNow = served, tar
   every(SETTLE_MS,"delivery");every(SETTLE_MS,"contribution");every(FAIR_MS,"shadow");
   every(WAVE_MS, "wave"); every(SIGNAL_CHECK_MS, "signalCheck");
   let stop;
+  const onUncaught = (error) => {
+    // Guard postgres.js Immediate.nextWrite null-socket race after statement/transaction timeout disconnect.
+    if (error instanceof TypeError && /reading 'write'/.test(String(error.message)) && /nextWrite/.test(String(error.stack))) {
+      log("pg socket race ignored", error.message);
+      return;
+    }
+    throw error;
+  };
   const stopped=new Promise((resolve) => {
     stop = () => { stopping = true;statistics.stop();clock.stop();resolve(); };
     stopRun = stop;
     process.once("SIGTERM", stop);
     process.once("SIGINT", stop);
+    process.on("uncaughtException", onUncaught);
   });
   if(stopping)stop();
   if(listen && !stopping)try {await listen(stage=>{if(stage==='statistics'){statistics.changed();statisticsAt=0;clock.wake('statistics');}
@@ -433,7 +459,7 @@ export async function run({ once = false, opened = null, servedNow = served, tar
   catch(error){log("pipeline notification unavailable; polling retained",error.message);}
   if(!stopping)log("factoryd up",commit,release.engine);
   await stopped;
-  process.removeListener("SIGTERM",stop);process.removeListener("SIGINT",stop);
+  process.removeListener("SIGTERM",stop);process.removeListener("SIGINT",stop);process.removeListener("uncaughtException",onUncaught);
   // A TICK UNDER WAY FINISHES, so no transaction is cut by the connection closing.
   await clock.drain();
   await close();
