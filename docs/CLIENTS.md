@@ -247,6 +247,13 @@ and a download is all that costs.
   For `quick_fleet`, keep every leader call of one search on the same thread
   until it finishes; scorer calls may run on any other threads. Start the next
   search with `fresh: true`. Keep the request unchanged between its rounds.
+  A host with spare lanes can set `quick_fleet.split_finals` on a leader call.
+  If the engine returns `verify`, send each replay string to `wfsim_api` or WASM
+  `api` at the same path with `{quick_fleet:{verify_final:{generation,index,replay}}}`.
+  Use the supplied `order` to schedule the replays and carry each `receipt`
+  string intact. On the leader thread send
+  `{quick_fleet:{finish_finals:{generation,receipts}}}` to obtain the ranked
+  report. A leader that returns `results` has already completed the final round.
 - To follow the served engine: when `/release.json` names an engine other than
   the loaded one, fetch its `engine/<engine>.json`, verify, download the
   library and its `data`, load, install, and compute the next pack on it. The old one keeps working meanwhile within its

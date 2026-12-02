@@ -24,6 +24,7 @@ mod final_constraints;
 mod builds;
 mod prepared;
 mod stance;
+pub mod final_dispatch;
 mod final_round;
 mod carry;
 
@@ -1636,10 +1637,31 @@ pub fn run_optimize(
 /// A blocking call for native or wasm compute hosts without a progress channel.
 /// Quick-fleet leaders keep their caller thread between rounds; scorers are independent.
 pub(crate) fn compute_optimize_json(body: &Value) -> Value {
+    compute_optimize(body, false)
+}
+
+pub(crate) fn compute_optimize_host_json(body: &Value) -> Value {
+    if let Some(out) = final_dispatch::operation(body) {
+        return out;
+    }
+    let fleet = &body["quick_fleet"];
+    let lead = body["strategy"] == "quick" && fleet["lead"] == true;
+    if lead && fleet["fresh"] == true {
+        final_dispatch::clear();
+    }
+    compute_optimize(body, lead && fleet["split_finals"] == true)
+}
+
+fn compute_optimize(body: &Value, split_finals: bool) -> Value {
     let mut request = body.clone();
     if let Some(object)=request.as_object_mut(){object.insert("threads".into(),json!(1));}
     match parse_optimize(&request) {
-        Ok(plan) => run_optimize(plan, &FunnelState::default(), |_, _| {}, None),
+        Ok(mut plan) => {
+            if split_finals {
+                plan.dispatch_finals = Some(final_dispatch::dispatch);
+            }
+            run_optimize(plan, &FunnelState::default(), |_, _| {}, None)
+        }
         Err(error) => error,
     }
 }

@@ -30,6 +30,13 @@ impl FinalScore {
         }
     }
 
+    pub(super) fn can_rank(&self) -> bool {
+        match self {
+            Self::Measured(values) => values[0].is_number() && values[5].is_number(),
+            Self::Refused(_) => true,
+        }
+    }
+
     fn apply(self, row: &mut Value, metric: &wfsim_engine::rules::metrics::MetricDef) {
         match self {
             Self::Refused(reason) => {

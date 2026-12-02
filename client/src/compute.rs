@@ -3,6 +3,8 @@ use crate::{budget::Budget, engine::Engine, state::Result};
 use serde_json::{json, Value};
 use std::sync::{atomic::Ordering, mpsc::Sender, Arc};
 
+mod finals;
+
 #[derive(Clone, Debug)]
 pub enum Progress {
     Row { done: usize, total: usize },
@@ -130,8 +132,16 @@ pub fn search(
     let mut step = 0;
     loop {
         let mut body = work["request"].clone();
-        body["quick_fleet"] = json!({"lead":true,"fresh":step==0,"scores":scores});
+        body["quick_fleet"] = json!({"lead":true,"fresh":step==0,"scores":scores,
+            "split_finals":budget.lanes()>1});
         let r = ask(engine, budget, "/api/compute/optimize", &body, &mut spent)?;
+        let r = if r.get("verify").is_some() {
+            finals::complete(budget, &r, &mut spent, |body| {
+                engine.call("/api/compute/optimize", body)
+            })?
+        } else {
+            r
+        };
         let Some(pending) = r["pending"].as_array() else {
             let best = r["results"]
                 .as_array()

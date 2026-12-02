@@ -50,6 +50,7 @@ pub use forma::{forma_optimize_json, forma_plan_json};
 pub use i18n::i18n_json;
 pub use log::log_json;
 pub use meta::meta_json;
+pub use optimize::final_dispatch;
 pub use optimize::{
     funnel_status_json, grade_optimize, opt_buffs_json, optimize_check_json, parse_optimize, run_optimize,
     run_optimize_resumable, BoardSink, BuildStream, CheckpointSink, FinalRound, FinalScore, JobIdentity, OptimizePlan, ResumeFrom,
@@ -170,14 +171,16 @@ pub fn packs_missing(endpoint: &str) -> Option<String> {
     (!missing.is_empty()).then(|| err_json(format!("engine data not installed: {}", missing.join(", "))).to_string())
 }
 
-/// [`route`] as text in and text out: the door the wasm module's `api` and the
-/// desktop's native library both are, so the two answer one request one way.
+/// The wasm and native hosts' text door, including thread-affine optimizer calls.
 /// A body that is not JSON is `null`; a path [`ROUTES`] does not hold is an error.
 pub fn route_text(path: &str, body: &str) -> String {
     if let Some(e) = packs_missing(path) {
         return e;
     }
     let v: Value = serde_json::from_str(body).unwrap_or(Value::Null);
+    if path == "/api/compute/optimize" {
+        return optimize::compute_optimize_host_json(&v).to_string();
+    }
     route(path, &v).unwrap_or_else(|| err_json(format!("unknown endpoint: {path}"))).to_string()
 }
 
