@@ -9,5 +9,14 @@ internal_name: /Lotus/Powersuits/Oraxia/Abilities/OraxiaSpidersAbility
 icon: Widow'sBroodIcon(xWhite).png
 description: "Oraxia launches a barrage of stinging darts in front of her that applies  Toxin Status Effect. Poisoned enemies spawn Scuttlers when killed."
 
+stats:
+  - {"id": "avatar_ability_range", "label": "RANGE", "value": 25.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "damage", "label": "Damage", "value": 750.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害"}
+  - {"id": "ability_duration", "label": "Duration", "value": 15.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "angle", "label": "Angle", "value": 35.0, "unit": "degrees", "scales_with": "none", "label_zh": "角度"}
+  - {"id": "oraxiabroodabilityspidersdurarionlabel", "label": "Scuttlers Duration", "value": 45.0, "unit": "seconds", "scales_with": "duration", "label_zh": "急行蛛持续时间"}
+  - {"id": "oraxiabroodabilitymaxspiderslabel", "label": "Max Scuttlers", "value": 10.0, "unit": "flat", "scales_with": "none", "label_zh": "急行蛛上限"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Oraxia/Abilities/OraxiaSpiders.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Widow's_Brood

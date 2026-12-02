@@ -8,5 +8,14 @@ internal_name: /Lotus/Powersuits/Frumentarius/Abilities/FrumentariusSniperAbilit
 icon: NeutralizeIcon(xWhite).png
 description: "Summon the Neutralizer, Cyte-09's exalted Sniper Rifle. Bullets ricochet off Weak Points to seek out other nearby Weak Points. Alt fire lobs a Cold grenade that completely freezes enemies."
 
+stats:
+  - {"id": "drain_per_shot", "label": "Drain / Shot", "value": 10.0, "unit": "flat", "scales_with": "unverified", "label_zh": "耗能/发"}
+  - {"id": "choireruptabilitystataltfirecost", "label": "Alternate Fire Drain", "value": 20.0, "unit": "flat", "scales_with": "unverified", "label_zh": "次要射击消耗"}
+  - {"id": "damage_multiplier", "label": "Damage Multiplier", "value": 1.25, "unit": "multiplier", "scales_with": "strength", "label_zh": "伤害倍率"}
+  - {"id": "frumentariusexaltedsnipernumberricochetlabel", "label": "Number of Ricochets", "value": 4.0, "unit": "flat", "scales_with": "none", "label_zh": "弹射次数"}
+  - {"id": "frumentariusexaltedsniperricochetradiuslabel", "label": "Ricochet Range", "value": 10.0, "unit": "m", "scales_with": "range", "label_zh": "弹射范围"}
+  - {"id": "frumentartiusexaltedsniperreductionperricochetlabel", "label": "Damage Loss / Ricochet", "value": 0.20000000000000007, "unit": "pct", "scales_with": "none", "label_zh": "伤害损失/弹射"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Frumentarius/Abilities/FrumentariusSniper.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Neutralize

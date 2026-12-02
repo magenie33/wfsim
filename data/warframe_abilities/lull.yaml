@@ -9,5 +9,11 @@ internal_name: /Lotus/Powersuits/Pacifist/Abilities/PacifistWaveAbility
 icon: LullIcon(xWhite).png
 description: "A calming wave slows enemies until they fall into a slumber. Enemies woken by damage will be confused and disoriented. Short-term amnesia means all waking enemies forget anything that happened before the lull."
 
+stats:
+  - {"id": "ability_radius", "label": "Radius", "value": 25.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "ability_duration", "label": "Duration", "value": 5.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "sleep_duration", "label": "Sleep Duration", "value": 20.0, "unit": "seconds", "scales_with": "duration", "label_zh": "沉睡时间"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Pacifist/Abilities/PacifistWave.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Lull

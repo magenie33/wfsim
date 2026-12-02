@@ -8,5 +8,18 @@ internal_name: /Lotus/Powersuits/Sentient/Abilities/SentientBlastAbility
 icon: FusionStrikeIcon(xWhite).png
 description: "Converge three streams of raw energy upon a single point, causing a massive explosion. The streams strip armor and shields, and each enemy struck detonates on stream convergence. Summoned Conculysts can wield their own mini Fusion Strikes."
 
+stats:
+  - {"id": "avatar_ability_range", "label": "RANGE", "value": 30.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "avatar_ability_duration", "label": "DURATION", "value": 15.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "dps", "label": "Damage / Second", "value": 15000.0, "unit": "flat", "scales_with": "strength", "label_zh": "每秒伤害"}
+  - {"id": "sentientblastabilitybeamstatuschance", "label": "Stream Status Chance", "value": 0.2, "unit": "pct", "scales_with": "none", "label_zh": "能量流触发几率"}
+  - {"id": "sentientblastabilitybeamdetonation", "label": "Convergence Explosion", "value": 750.0, "unit": "flat", "scales_with": "unverified", "label_zh": "汇聚爆炸"}
+  - {"id": "sentientblastabilitybeamexplosion", "label": "Enemy Detonation", "value": 5000.0, "unit": "flat", "scales_with": "strength", "label_zh": "敌人引爆"}
+  - {"id": "weapon_explosion_radius", "label": "Explosion Radius", "value": 2.0, "unit": "m", "scales_with": "range", "label_zh": "爆炸半径"}
+  - {"id": "sentientblastexplosionfallofflabel", "label": "Explosion Falloff", "value": 1.0, "unit": "m", "scales_with": "none", "label_zh": "爆炸衰减"}
+  - {"id": "sentientblastsummonmultiplier", "label": "Conculyst Damage", "value": 0.5, "unit": "multiplier", "scales_with": "none", "label_zh": "震荡使伤害"}
+  - {"id": "defense_reduction", "label": "Defense Reduction", "value": 0.5, "unit": "pct", "scales_with": "unverified", "label_zh": "防御减免"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Sentient/Abilities/SentientBlast.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Fusion_Strike

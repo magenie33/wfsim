@@ -9,5 +9,12 @@ internal_name: /Lotus/Powersuits/Priest/Abilities/PriestPactAbility
 icon: CovenantIcon(xWhite).png
 description: "Protect nearby allies with an energy force that absorbs all damage and converts it to a Critical Chance bonus for all those under the Covenant. Weak Points are amplified even further."
 
+stats:
+  - {"id": "ability_invulnerability_duration", "label": "Protection Duration", "value": 6.0, "unit": "seconds", "scales_with": "duration", "label_zh": "防护持续时间"}
+  - {"id": "ability_retribution_duration", "label": "Retaliation Duration", "value": 12.0, "unit": "seconds", "scales_with": "duration", "label_zh": "反击持续时间"}
+  - {"id": "ability_crit_per_hundred_damage", "label": "Crit / 100 Damage", "value": 0.015000015000014999, "unit": "pct", "scales_with": "strength", "label_zh": "暴击 / 100 伤害"}
+  - {"id": "priestthuribleabilityweakpointmultlabel", "label": "Weak Point Multiplier", "value": 4.0, "unit": "multiplier", "scales_with": "none", "label_zh": "弱点倍率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Priest/Abilities/PriestPact.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Covenant

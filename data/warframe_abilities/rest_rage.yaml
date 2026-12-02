@@ -9,5 +9,14 @@ internal_name: /Lotus/Powersuits/YinYang/Abilities/YinYangTargetAbility
 icon: RestRageIcon(xWhite).png
 description: "In Night-Form, targets are put to sleep. In Day-Form, targets become more vulnerable to damage."
 
+stats:
+  - {"id": "weapon_range", "label": "RANGE", "value": 50.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "duration", "label": "DURATION", "value": 22.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "ability_radius", "label": "Radius", "value": 5.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "damage_vulnerability", "label": "Day · Damage Vulnerability", "value": 0.5, "unit": "pct", "scales_with": "unverified", "label_zh": "白昼 · 伤害弱点"}
+  - {"id": "speed_increase_no_unit", "label": "Day · Speed Increase", "value": 0.2, "unit": "pct", "scales_with": "unverified", "label_zh": "白昼 · 速度增加"}
+  - {"id": "wakeup_health_threshold", "label": "Night · Wakeup Health Threshold", "value": 0.5, "unit": "pct", "scales_with": "none", "label_zh": "黑夜 · 目标惊醒伤害量"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/YinYang/Abilities/YinYangTarget.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Rest_&_Rage

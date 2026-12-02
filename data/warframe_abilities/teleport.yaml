@@ -9,5 +9,11 @@ internal_name: /Lotus/Powersuits/Ninja/Abilities/TeleportToAbility
 icon: TeleportIcon(xWhite).png
 description: "Teleport to a target and perform a Finisher. If the finisher kills the target, Ash regains a portion of the energy spent."
 
+stats:
+  - {"id": "weapon_range", "label": "RANGE", "value": 60.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "ninjateleportfinisherbonuslabel", "label": "Finisher Bonus", "value": 2.0, "unit": "pct", "scales_with": "strength", "label_zh": "处决加成"}
+  - {"id": "avatar_ability", "label": "ENERGY", "value": 0.5, "unit": "pct", "scales_with": "none", "label_zh": "能量"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Ninja/Abilities/TeleportTo.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Teleport

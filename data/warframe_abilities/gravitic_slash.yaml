@@ -8,5 +8,13 @@ internal_name: /Lotus/Powersuits/SiriusOrion/Abilities/OrionScytheAbility
 icon: GraviticSlashIcon(xWhite).png
 description: "Repel enemies with Orion's sinister scythe, dealing Slash Damage and Status Effect while reducing shields and armor.\n\n(HOLD) Swap to Sirius and use Coronal Ejection."
 
+stats:
+  - {"id": "damage", "label": "Damage", "value": 2000.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害"}
+  - {"id": "ability_radius", "label": "Radius", "value": 8.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "angle", "label": "Angle", "value": 67.5, "unit": "degrees", "scales_with": "none", "label_zh": "角度"}
+  - {"id": "defense_reduction", "label": "Defense Reduction", "value": 0.5, "unit": "pct", "scales_with": "unverified", "label_zh": "防御减免"}
+  - {"id": "weapon_proc_chance", "label": "STATUS CHANCE", "value": 1.0, "unit": "pct", "scales_with": "strength", "label_zh": "触发几率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/SiriusOrion/Abilities/OrionScythe.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Gravitic_Slash

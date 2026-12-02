@@ -8,5 +8,12 @@ internal_name: /Lotus/Powersuits/Runner/Abilities/RunnerPlatingAbility
 icon: KineticPlatingIcon(xWhite).png
 description: "Generate armor plating that converts a portion of absorbed Kinetic Damage (Physical, Heat, Cold, and Blast) into Energy. Also protects Gauss from being staggered or knocked down. Damage Resistance is relative to the battery level."
 
+stats:
+  - {"id": "ability_duration", "label": "Duration", "value": 30.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "damage_reduction", "label": "Damage Reduction (minimum)", "value": 0.2, "unit": "pct", "scales_with": "strength", "cap": 0.5, "label_zh": "伤害减免（最小值）"}
+  - {"id": "damage_reduction_maximum", "label": "Damage Reduction (maximum)", "value": 1.0, "unit": "pct", "scales_with": "strength", "cap": 1.0, "label_zh": "伤害减免（最大值）"}
+  - {"id": "ability_energy_conversion_no_unit", "label": "Energy Conversion", "value": 0.05, "unit": "pct", "scales_with": "none", "label_zh": "能量转换"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Runner/Abilities/RunnerPlating.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Kinetic_Plating

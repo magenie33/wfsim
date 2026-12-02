@@ -171,9 +171,13 @@ impl ArcRuntime {
     }
 
     pub(super) fn status_duration(&self, params: &FightParams, now: f64) -> f64 {
+        self.status_duration_with_bonus(params, now, 0.0)
+    }
+
+    pub(super) fn status_duration_with_bonus(&self, params: &FightParams, now: f64, typed_bonus: f64) -> f64 {
         let bonus = params.heavy_status.filter(|_| now < self.heavy_status_duration_until)
             .map_or(0.0, |s| s.duration_bonus);
-        (params.status_duration_multiplier + bonus).max(0.0)
+        (params.status_duration_multiplier + bonus + typed_bonus).max(0.0)
     }
 
     /// Rage's share of the base-damage bucket at `now`; 0 without one.

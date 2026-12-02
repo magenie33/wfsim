@@ -9,5 +9,15 @@ internal_name: /Lotus/Powersuits/AntiMatter/Abilities/MolecularPrimeAbility
 icon: MolecularPrimeIcon(xWhite).png
 description: "Primes all enemies in an expanding radius with volatile antimatter. Press the ability to slow down enemy movement, hold the ability to speed them up."
 
+stats:
+  - {"id": "ability_radius", "label": "Radius", "value": 35.0, "unit": "m", "scales_with": "unverified", "label_zh": "半径"}
+  - {"id": "novaslowspeed", "label": "Enemy Slow or Speed", "value": 0.5, "unit": "pct", "scales_with": "unverified", "label_zh": "敌人减速或加速"}
+  - {"id": "damage_vulnerability", "label": "Damage Vulnerability", "value": 1.0, "unit": "pct", "scales_with": "none", "label_zh": "伤害弱点"}
+  - {"id": "explosion_damage", "label": "Explosion Damage (Blast)", "value": 800.0, "unit": "flat", "scales_with": "strength", "label_zh": "爆炸伤害（爆炸）"}
+  - {"id": "weapon_explosion_radius", "label": "EXPLOSION RADIUS", "value": 10.0, "unit": "m", "scales_with": "range", "label_zh": "爆炸半径"}
+  - {"id": "power_duration", "label": "Duration", "value": 6.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "effect_duration", "label": "Effect Duration", "value": 30.0, "unit": "seconds", "scales_with": "duration", "label_zh": "效果持续时间"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/AntiMatter/Abilities/MolecularPrime.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Molecular_Prime

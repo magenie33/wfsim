@@ -13,5 +13,14 @@ infused_notes:
   - "The Ability Strength bonus is diminished to 10% / 13% / 17% / 20% and energy restore is reduced to 6.67 / 8 / 8.67 / 10."
   - "The Ability Strength bonus cap is diminished to 100%."
 
+stats:
+  - {"id": "power_strength", "label": "Strength", "value": 0.3, "unit": "pct", "scales_with": "unverified", "label_zh": "强度", "helminth_value": 0.2}
+  - {"id": "nokkopowershroomregenstat", "label": "Energy Restore", "value": 15.0, "unit": "flat", "scales_with": "unverified", "label_zh": "能量恢复", "helminth_value": 10.0}
+  - {"id": "ability_radius", "label": "Radius", "value": 15.0, "unit": "m", "scales_with": "range", "scaling_assumed": true, "label_zh": "半径"}
+  - {"id": "ability_duration", "label": "Duration", "value": 25.0, "unit": "seconds", "scales_with": "duration", "scaling_assumed": true, "label_zh": "持续时间"}
+  - {"id": "effect_duration", "label": "Effect Duration", "value": 5.0, "unit": "seconds", "scales_with": "unverified", "label_zh": "效果持续时间"}
+  - {"id": "nokkopulseintervallabel", "label": "Pulse Rate", "value": 3.0, "unit": "seconds", "scales_with": "unverified", "label_zh": "脉冲频率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Nokko/Abilities/NokkoPowerShroom.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Brightbonnet

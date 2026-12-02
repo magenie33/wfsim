@@ -9,5 +9,11 @@ internal_name: /Lotus/Powersuits/Tengu/Abilities/TenguBurstAbility
 icon: AirburstIcon(xWhite).png
 description: "Launch a burst of massively dense air. Hold to send enemies flying, tap to pull them toward the burst. Damage increases per enemy hit."
 
+stats:
+  - {"id": "damage", "label": "Damage (Slash / Impact / Puncture)", "value": 500.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（切割 / 冲击 / 穿刺）"}
+  - {"id": "ability_radius", "label": "Radius", "value": 8.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "growth_rate", "label": "Damage Growth / Enemy", "value": 0.35, "unit": "pct", "scales_with": "none", "label_zh": "伤害增长/敌人"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Tengu/Abilities/TenguBurst.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Airburst

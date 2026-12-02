@@ -11,7 +11,8 @@ kinds, lower-rank restrictions, Warframe passives and companion equipment
 are included. The audit also runs the production loaders to find named mod,
 arcane and evolution effects that resolve to an inert result. Warframe abilities
 with empty stat cards are counted under `missing_ability_stats` even when the YAML
-contains no explicit disclosure. Shared reason templates expand with the declaring entry's
+contains no explicit disclosure. Cards with base values awaiting a build-scaling
+rule are counted once as `partial_ability_scaling`. Shared reason templates expand with the declaring entry's
 parameters. Translations and historical notes do not add work items.
 `out_of_scope` describes scenario boundaries separately.
 

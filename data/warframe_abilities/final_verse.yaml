@@ -8,5 +8,22 @@ internal_name: /Lotus/Powersuits/Pagemaster/Abilities/PagemasterFinalChapterAbil
 icon: FinalVerseIcon(xWhite).png
 description: "Dante must compose two other Verses before his Final Verse.\n\nTRIUMPH: Two Light Verses cast in succession invigorate allies with a buff that increases Health and grants Overguard. Kills and assists briefly regenerate Overguard.Dante must compose two other Verses before his Final Verse.\n\nTRAGEDY: Two Dark Verses cast in succession attack enemies. Damage Over Time from Slash, Heat and Toxin Status Effects accumulates in a single blast.Dante must compose two other Verses before his Final Verse.\n\nWORDWARDEN: A Light Verse followed by a Dark Verse supports allies with copies of Noctua. Noctua copies synchronize their attacks with their designated ally's attacks.Dante must compose two other Verses before his Final Verse.\n\nPAGEFLIGHT: A Dark Verse followed by a Light Verse summons Paragrimms that swoop at enemies, making them vulnerable to Status Chance and Status Damage, as well as drawing enemy attacks away from allies."
 
+stats:
+  - {"id": "ability_duration", "label": "Duration", "value": 45.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "ability_radius", "label": "Radius", "value": 30.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "avatar_overguard", "label": "Triumph · OVERGUARD", "value": 3000.0, "unit": "flat", "scales_with": "strength", "label_zh": "胜利 · 超宏防护"}
+  - {"id": "avatar_overguard_cap", "label": "Triumph · OVERGUARD CAP", "value": 15000.0, "unit": "flat", "scales_with": "strength", "label_zh": "胜利 · 超宏防护上限"}
+  - {"id": "pagemasterbookoflifeabilitystat", "label": "Triumph · Overguard / Second", "value": 100.0, "unit": "flat", "scales_with": "strength", "label_zh": "胜利 · 超宏防护 / 秒"}
+  - {"id": "pagemasterbookoflifeabilitystat2", "label": "Triumph · Regeneration Duration", "value": 2.0, "unit": "flat", "scales_with": "none", "label_zh": "胜利 · 恢复持续时间"}
+  - {"id": "damage", "label": "Tragedy · Damage (Slash)", "value": 6500.0, "unit": "flat", "scales_with": "strength", "label_zh": "悲剧 · 伤害（切割）"}
+  - {"id": "damage_multiplier", "label": "Tragedy · Damage Multiplier", "value": 3.0, "unit": "multiplier", "scales_with": "strength", "label_zh": "悲剧 · 伤害倍率"}
+  - {"id": "damage_12", "label": "Wordwarden · Damage", "value": 0.5, "unit": "pct", "scales_with": "none", "label_zh": "守词者 · 伤害"}
+  - {"id": "pagemasterbookofundeadabilitystat", "label": "Pageflight · Paragrimms", "value": 3.0, "unit": "flat", "scales_with": "none", "label_zh": "书页飞羽 · 幽幽鹰"}
+  - {"id": "damage_15", "label": "Pageflight · Damage (Slash)", "value": 300.0, "unit": "flat", "scales_with": "strength", "label_zh": "书页飞羽 · 伤害（切割）"}
+  - {"id": "pagemasterbookofundeadabilitystat4", "label": "Pageflight · Status Damage Increase", "value": 0.5, "unit": "pct", "scales_with": "unverified", "label_zh": "书页飞羽 · 异常状态伤害提升"}
+  - {"id": "pagemasterbookofundeadabilitystat2", "label": "Pageflight · Status Vulnerability", "value": 0.5, "unit": "pct", "scales_with": "unverified", "label_zh": "书页飞羽 · 异常状态易伤"}
+  - {"id": "pagemasterbookofundeadabilitystat3", "label": "Pageflight · Vulnerability Duration", "value": 30.0, "unit": "seconds", "scales_with": "duration", "label_zh": "书页飞羽 · 弱点持续时间"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Pagemaster/Abilities/PagemasterFinalChapter.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Final_Verse

@@ -8,5 +8,11 @@ internal_name: /Lotus/Powersuits/Inkblot/Abilities/InkSketchAbility
 icon: ShadowgraphIcon(xWhite).png
 description: "Bring shadowgraphs from Follie's sketchbook to life as items that can be used for tactical advantage. Shadowgraphs splash Inkblot onto nearby enemies when created.\n\nHOLD to open the Shadowgraph gear wheel."
 
+stats:
+  - {"id": "damage", "label": "Damage", "value": 250.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害"}
+  - {"id": "ability_radius", "label": "Radius", "value": 4.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "duration", "label": "DURATION", "value": 20.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Inkblot/Abilities/InkSketch.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Shadowgraph

@@ -9,5 +9,11 @@ internal_name: /Lotus/Powersuits/AntiMatter/Abilities/AntiMatterDrop
 icon: AntimatterDropIcon(xWhite).png
 description: "Launch a large particle of charged antimatter that will detonate on contact. Direct the particle by aiming, shoot it to charge it further. Deals Blast Damage with a guaranteed Status Effect."
 
+stats:
+  - {"id": "ability_radius", "label": "Radius", "value": 15.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "orb_damage", "label": "Orb Damage (Blast)", "value": 200.0, "unit": "flat", "scales_with": "strength", "label_zh": "球体伤害（爆炸）"}
+  - {"id": "novaantimatterdropprojmultiplierlabel", "label": "Projectile Multiplier", "value": 8.0, "unit": "multiplier", "scales_with": "strength", "label_zh": "投射物倍率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/AntiMatter/Abilities/NovaDrop.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Antimatter_Drop

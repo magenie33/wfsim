@@ -12,5 +12,15 @@ description: "Draw an ink effigy to absorb the damage dealt to Follie and allies
 infused_notes:
   - "Subsumed Self Portrait's maximum Damage Reduction caps at 75% and does not apply Inkblot."
 
+stats:
+  - {"id": "damage", "label": "Damage", "value": 550.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害"}
+  - {"id": "duration", "label": "DURATION", "value": 30.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "ability_radius", "label": "Radius (minimum)", "value": 8.0, "unit": "m", "scales_with": "range", "label_zh": "半径（最小值）"}
+  - {"id": "ability_radius_maximum", "label": "Radius (maximum)", "value": 20.0, "unit": "m", "scales_with": "range", "label_zh": "半径（最大值）"}
+  - {"id": "damage_reduction", "label": "Damage Reduction (minimum)", "value": 0.1, "unit": "pct", "scales_with": "none", "label_zh": "伤害减免（最小值）"}
+  - {"id": "damage_reduction_maximum", "label": "Damage Reduction (maximum)", "value": 0.5, "unit": "pct", "scales_with": "unverified", "label_zh": "伤害减免（最大值）"}
+  - {"id": "duration_per_kill", "label": "Duration / Kill", "value": 3.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间 / 击杀数量"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Inkblot/Abilities/InkClone.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Self_Portrait

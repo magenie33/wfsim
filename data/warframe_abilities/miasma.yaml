@@ -8,5 +8,12 @@ internal_name: /Lotus/Powersuits/Saryn/Abilities/ExplosiveDissolveAbility
 icon: MiasmaIcon(xWhite).png
 description: "Release a poisonous miasma that deals Viral Damage to enemies in range. Foes afflicted by spores are more susceptible to the mist."
 
+stats:
+  - {"id": "ability_radius", "label": "Radius", "value": 20.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "dps", "label": "Damage / Second (Viral)", "value": 150.0, "unit": "flat", "scales_with": "strength", "label_zh": "每秒伤害（病毒）"}
+  - {"id": "duration", "label": "DURATION", "value": 6.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "spore_damage_mult", "label": "Spore Damage Multiplier", "value": 4.0, "unit": "multiplier", "scales_with": "none", "label_zh": "孢子伤害倍数"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Saryn/Abilities/ExplosiveDissolve.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Miasma

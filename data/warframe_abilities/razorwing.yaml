@@ -9,5 +9,15 @@ internal_name: /Lotus/Powersuits/Fairy/Abilities/FairyFlightAbility
 icon: RazorwingIcon(xWhite).png
 description: "Shrink down and take flight, while razorflies attack nearby enemies and amplify the damage they take."
 
+stats:
+  - {"id": "number_of_drones", "label": "Number of Drones", "value": 6.0, "unit": "flat", "scales_with": "unverified", "label_zh": "无人机数量"}
+  - {"id": "avatar_evade_npc_bullet", "label": "EVASION", "value": 0.5, "unit": "pct", "scales_with": "unverified", "label_zh": "回避能力"}
+  - {"id": "damage", "label": "Damage (Slash / Impact / Puncture)", "value": 160.0, "unit": "flat", "scales_with": "strength", "scaling_assumed": true, "label_zh": "伤害（切割 / 冲击 / 穿刺）"}
+  - {"id": "weapon_melee_damage", "label": "MELEE DAMAGE (Impact / Puncture / Slash)", "value": 200.0, "unit": "flat", "scales_with": "unverified", "label_zh": "近战伤害（冲击 / 穿刺 / 切割）"}
+  - {"id": "drone_damage", "label": "Drone Damage (Slash / Impact / Puncture)", "value": 80.0, "unit": "flat", "scales_with": "unverified", "label_zh": "无人机伤害（切割 / 冲击 / 穿刺）"}
+  - {"id": "damage_vulnerability", "label": "Damage Vulnerability", "value": 1.0, "unit": "pct", "scales_with": "unverified", "label_zh": "伤害弱点"}
+  - {"id": "eps", "label": "Energy / Second", "value": 5.0, "unit": "flat", "scales_with": "unverified", "label_zh": "能量/秒"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Fairy/Abilities/FairyFlight.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Razorwing

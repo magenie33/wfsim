@@ -13,5 +13,13 @@ infused_notes:
   - "Subsumed Wyrd Scythe's slow is reduced to 15 / 18 / 22 / 26%."
   - "Slow is capped to 71%."
 
+stats:
+  - {"id": "dagathvolleyabilitystat", "label": "SLOW DURATION", "value": 5.0, "unit": "seconds", "scales_with": "duration", "label_zh": "缓速时间"}
+  - {"id": "slow_percent_no_unit", "label": "Slow", "value": 0.35, "unit": "pct", "scales_with": "unverified", "label_zh": "减速", "helminth_value": 0.26}
+  - {"id": "spread_range", "label": "Spread Range", "value": 15.0, "unit": "m", "scales_with": "range", "label_zh": "扩散距离"}
+  - {"id": "dagathvolleyabilityspinstat", "label": "SPIN DAMAGE (Viral)", "value": 500.0, "unit": "flat", "scales_with": "strength", "label_zh": "旋转伤害（病毒）"}
+  - {"id": "dagathvolleyabilitythrowstat", "label": "THROW DAMAGE (Viral)", "value": 1000.0, "unit": "flat", "scales_with": "strength", "label_zh": "投掷伤害（病毒）"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Dagath/Abilities/DagathVolley.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Wyrd_Scythes

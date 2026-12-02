@@ -8,5 +8,15 @@ internal_name: /Lotus/Powersuits/Temple/Abilities/TempleSoloAbility
 icon: Ripper'sWailIcon(xWhite).png
 description: "Rip on the guitar to make Temple briefly invulnerable while healing them. Ally's weapons in Affinity Range are lit-up with extra Heat Damage each time an ability is used on the Backbeat and successfully hits enemies.\n\nBackbeat Timing: Invulnerability lasts longer."
 
+stats:
+  - {"id": "ability_duration", "label": "Duration", "value": 30.0, "unit": "seconds", "scales_with": "duration", "cap": 60.0, "label_zh": "持续时间"}
+  - {"id": "avatar_duration_cap", "label": "Max Duration", "value": 60.0, "unit": "seconds", "scales_with": "none", "label_zh": "最大持续时间"}
+  - {"id": "templesolobuffstartlabel", "label": "Heat Damage", "value": 0.75, "unit": "pct", "scales_with": "unverified", "label_zh": "火焰伤害"}
+  - {"id": "templesolosweetspotlabel", "label": "Backbeat Bonus (Heat)", "value": 0.05, "unit": "pct", "scales_with": "unverified", "label_zh": "反拍加成（火焰）"}
+  - {"id": "templesolobuffcaplabel", "label": "Heat Damage Cap", "value": 7.5, "unit": "pct", "scales_with": "none", "label_zh": "火焰伤害上限"}
+  - {"id": "health_per_sec", "label": "Health / Second", "value": 0.5, "unit": "pct", "scales_with": "unverified", "label_zh": "生命/秒"}
+  - {"id": "templesolometronomeinvulnerabilitybonuslabel", "label": "Invulnerability Bonus", "value": 4.0, "unit": "seconds", "scales_with": "none", "label_zh": "无敌加成"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Temple/Abilities/TempleSolo.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Ripper's_Wail

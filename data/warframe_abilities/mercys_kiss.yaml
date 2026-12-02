@@ -8,5 +8,13 @@ internal_name: /Lotus/Powersuits/Oraxia/Abilities/OraxiaLungeAbility
 icon: Mercy'sKissIcon(xWhite).png
 description: "Leap onto an enemy and pierce them with Oraxia's spider legs, dealing Toxin Damage. Enemies defeated by this attack have a chance to drop Health or Energy Orbs."
 
+stats:
+  - {"id": "avatar_ability_range", "label": "RANGE", "value": 40.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "damage", "label": "Damage", "value": 4000.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害"}
+  - {"id": "kill_health_percent", "label": "Instant Kill Threshold", "value": 0.5, "unit": "pct", "scales_with": "none", "label_zh": "直接击杀门槛"}
+  - {"id": "health_orb_drop_no_unit", "label": "Health Orb Drop", "value": 2.0, "unit": "pct", "scales_with": "strength", "label_zh": "生命球掉落率"}
+  - {"id": "energy_orb_drop_no_unit", "label": "Energy Orb Drop", "value": 0.5, "unit": "pct", "scales_with": "unverified", "label_zh": "能量球掉落"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Oraxia/Abilities/OraxiaLunge.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Mercy's_Kiss

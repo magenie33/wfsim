@@ -6,6 +6,24 @@ wielder (§A weapon's wielder). `engine::data::warframes` is the whole engine si
 `/api/warframe/catalog` and `/api/warframe/panel` are its two doors, and
 `/warframes/<Wiki_Name>` is the page.
 
+## Client ability cards
+
+The numeric card uses the ordinary PvE, unaugmented, maximum-level client query.
+Labels and units come from the client dictionaries. Title rows and damage icons
+identify groups of values. Separate endpoints are kept for ranged values.
+The weapon side and the card share a single amount and duration when a stat
+declares `buff_field`; the subsumed combat buff supplies its own value.
+
+Strength, duration and range were varied one at a time, then together. Where the
+same formula fits the low, neutral, mixed and high inputs, the card applies it
+to the build. Bounds and offsets are applied after choosing the normal or
+infused base. A row marked Estimated uses the usual attribute for that
+named damage, range or duration. A row marked Unmodded shows the original
+base and the API omits its adjusted number. A number on an ability card
+does not schedule an attack or create a target in the weapon simulation.
+Photon Strike's two projectile speeds describe its beacon; its orbital impact
+has a separate execution path.
+
 ## What a build is
 
 Complete loadouts enter the public Build Library automatically after editing

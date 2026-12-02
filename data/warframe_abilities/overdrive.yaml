@@ -8,5 +8,15 @@ internal_name: /Lotus/Powersuits/Temple/Abilities/TempleSpeakersAbility
 icon: OverdriveIcon(xWhite).png
 description: "Drive loudspeakers into epic distortion to create a damaging wave of Heat Damage while also increasing vulnerability to Critical Chance. \n\nBackbeat Timing: Doubles Critical Chance. Increases the Duration and Heat Damage of Ripper's Wail when it deals damage."
 
+stats:
+  - {"id": "damage", "label": "Damage (Heat)", "value": 750.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（火焰）"}
+  - {"id": "avatar_ability_range", "label": "RANGE", "value": 20.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "ability_duration", "label": "Duration", "value": 20.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "weapon_crit_chance", "label": "CRITICAL CHANCE", "value": 0.25, "unit": "pct", "scales_with": "unverified", "label_zh": "暴击几率"}
+  - {"id": "angle", "label": "Angle", "value": 100.0, "unit": "degrees", "scales_with": "none", "label_zh": "角度"}
+  - {"id": "templespeakersmetronomebonuscritlabel", "label": "Overdrive Bonus", "value": 2.0, "unit": "multiplier", "scales_with": "none", "label_zh": "超负荷加成"}
+  - {"id": "templeshredmetronomebonusdurationlabel", "label": "Ripper's Wail Bonus", "value": 5.0, "unit": "seconds", "scales_with": "duration", "label_zh": "撕裂者之嚎加成"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Temple/Abilities/TempleSpeakers.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Overdrive

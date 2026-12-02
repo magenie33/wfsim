@@ -8,5 +8,16 @@ internal_name: /Lotus/Powersuits/SiriusOrion/Abilities/SiriusFieldAbility
 icon: Light'sSanctuaryIcon(xWhite).png
 description: "Sirius creates a well of light that heals and revives allies, while reducing incoming damage. The well slowly grows in size and power.\n\n(HOLD) Swap to Orion and use Event Horizon."
 
+stats:
+  - {"id": "ability_duration", "label": "Duration", "value": 30.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "ability_radius", "label": "Radius (minimum)", "value": 5.0, "unit": "m", "scales_with": "range", "label_zh": "半径（最小值）"}
+  - {"id": "ability_radius_maximum", "label": "Radius (maximum)", "value": 10.0, "unit": "m", "scales_with": "range", "label_zh": "半径（最大值）"}
+  - {"id": "avatar_heal_rate", "label": "HEAL RATE (minimum)", "value": 25.0, "unit": "flat", "scales_with": "strength", "label_zh": "治愈率（最小值）"}
+  - {"id": "avatar_heal_rate_maximum", "label": "HEAL RATE (maximum)", "value": 55.0, "unit": "flat", "scales_with": "strength", "label_zh": "治愈率（最大值）"}
+  - {"id": "damage_reduction", "label": "Damage Reduction (minimum)", "value": 0.15, "unit": "pct", "scales_with": "strength", "label_zh": "伤害减免（最小值）"}
+  - {"id": "damage_reduction_maximum", "label": "Damage Reduction (maximum)", "value": 0.45, "unit": "pct", "scales_with": "strength", "cap": 0.75, "label_zh": "伤害减免（最大值）"}
+  - {"id": "siriussanctuaryrevivecooldownlabel", "label": "Revive Cooldown", "value": 60.0, "unit": "seconds", "scales_with": "none", "label_zh": "复活冷却时间"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/SiriusOrion/Abilities/SiriusField.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Light's_Sanctuary

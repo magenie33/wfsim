@@ -9,5 +9,12 @@ internal_name: /Lotus/Powersuits/Volt/Abilities/SpeedAbility
 icon: SpeedIcon(xWhite).png
 description: "Embody an electric current. Volt and his allies receive a brief movement speed boost and a reload speed buff."
 
+stats:
+  - {"id": "ability_radius", "label": "Radius", "value": 25.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "power_duration", "label": "Duration", "value": 12.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "speed_multipier", "label": "Speed Multiplier", "value": 1.75, "unit": "multiplier", "scales_with": "strength", "scaling_offset": 1, "label_zh": "速度倍率"}
+  - {"id": "weapon_reload_speed", "label": "RELOAD SPEED", "value": 0.25, "unit": "pct", "scales_with": "strength", "label_zh": "装填速度"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Volt/Abilities/Speed.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Speed

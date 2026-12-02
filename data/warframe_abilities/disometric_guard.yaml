@@ -8,5 +8,12 @@ internal_name: /Lotus/Powersuits/ConcreteFrame/Abilities/ConcreteAuraAbility
 icon: DisometricGuardIcon(xWhite).png
 description: "Guard yourself and nearby allies against Status Effects. Each time Qorvex kills or assists in killing an enemy affected by Radiation Status, the number of Status Effects Disometric Guard can prevent increases."
 
+stats:
+  - {"id": "aoe_damage", "label": "Area Damage (Radiation)", "value": 500.0, "unit": "flat", "scales_with": "strength", "label_zh": "范围伤害（辐射）"}
+  - {"id": "qorvexauramaxstackdesc", "label": "Max Stacks", "value": 10.0, "unit": "flat", "scales_with": "unverified", "label_zh": "最大次数"}
+  - {"id": "qorvexaurainitialstackdesc", "label": "Initial Stacks", "value": 5.0, "unit": "flat", "scales_with": "unverified", "label_zh": "初始次数"}
+  - {"id": "qorvexaurachancestackdesc", "label": "Chance Per Status", "value": 0.1, "unit": "pct", "scales_with": "none", "label_zh": "每种异常状态的几率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/ConcreteFrame/Abilities/ConcreteAura.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Disometric_Guard

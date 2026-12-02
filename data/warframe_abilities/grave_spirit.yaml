@@ -9,5 +9,12 @@ internal_name: /Lotus/Powersuits/Dagath/Abilities/DagathApparitionAbility
 icon: GraveSpiritIcon(xWhite).png
 description: "Supercharge Dagath's weapons with extra Critical Damage. The effects are doubled on Doomed enemies. Escape fatal blows by briefly assuming a spectral form."
 
+stats:
+  - {"id": "weapon_crit_damage", "label": "CRITICAL DAMAGE", "value": 0.5, "unit": "pct", "scales_with": "unverified", "label_zh": "暴击伤害"}
+  - {"id": "dagathapparitionabilitystat", "label": "DOOM CRITICAL DAMAGE", "value": 1.0, "unit": "pct", "scales_with": "strength", "label_zh": "厄运暴击伤害"}
+  - {"id": "invulnerability_duartion", "label": "Time Invulnerable", "value": 10.0, "unit": "seconds", "scales_with": "duration", "label_zh": "无敌时间"}
+  - {"id": "avatar_bullet_dodge_chance", "label": "DODGE CHANCE", "value": 1.0, "unit": "pct", "scales_with": "strength", "cap": 1.0, "label_zh": "闪避几率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Dagath/Abilities/DagathApparition.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Grave_Spirit

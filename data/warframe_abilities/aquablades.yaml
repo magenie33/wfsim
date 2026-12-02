@@ -9,5 +9,10 @@ internal_name: /Lotus/Powersuits/Yareli/Abilities/YareliDisksAbility
 icon: AquabladesIcon(xWhite).png
 description: "Tear through foes with a trio of orbiting aquatic blades."
 
+stats:
+  - {"id": "ability_duration", "label": "Duration", "value": 45.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "damage", "label": "Damage (Slash)", "value": 750.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（切割）"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Yareli/Abilities/YareliDisks.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Aquablades

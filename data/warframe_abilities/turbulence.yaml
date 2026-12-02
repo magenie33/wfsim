@@ -9,5 +9,10 @@ internal_name: /Lotus/Powersuits/Tengu/Abilities/TurbulenceAbility
 icon: TurbulenceIcon(xWhite).png
 description: "Creates a wind shield around Zephyr, redirecting all incoming projectiles."
 
+stats:
+  - {"id": "duration", "label": "DURATION", "value": 20.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "shield_radius", "label": "Shield Radius", "value": 6.0, "unit": "m", "scales_with": "range", "label_zh": "护盾半径"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Tengu/Abilities/Turbulence.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Turbulence

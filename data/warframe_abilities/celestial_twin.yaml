@@ -9,5 +9,10 @@ internal_name: /Lotus/Powersuits/MonkeyKing/Abilities/MonkeyHairAbility
 icon: CelestialTwinIcon(xWhite).png
 description: "Shedding part of himself, Wukong creates a twin to fight by his side. Attack at range and the twin will melee, pull a blade and the twin will lay down covering fire.\nUse again to command the twin to attack a target with increased damage."
 
+stats:
+  - {"id": "health_multiplier", "label": "Health Multiplier", "value": 2.0, "unit": "multiplier", "scales_with": "strength", "label_zh": "生命值乘数"}
+  - {"id": "amped_damage", "label": "Boosted Damage", "value": 3.0, "unit": "multiplier", "scales_with": "none", "label_zh": "加成伤害"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/MonkeyKing/Abilities/MonkeyHair.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Celestial_Twin

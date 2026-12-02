@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Nezha/Abilities/NezhaSashAbility
 icon: WardingHaloIcon(xWhite).png
 description: "Create a protective ring of fire, that also stuns and damages enemies who get too close."
 
+stats:
+  - {"id": "absorb_amount", "label": "Damage Absorption", "value": 1000.0, "unit": "flat", "scales_with": "unverified", "label_zh": "伤害吸收"}
+  - {"id": "ability_radius", "label": "Radius", "value": 2.0, "unit": "m", "scales_with": "range", "scaling_assumed": true, "label_zh": "半径"}
+  - {"id": "dps", "label": "Damage / Second (Slash)", "value": 125.0, "unit": "flat", "scales_with": "strength", "scaling_assumed": true, "label_zh": "每秒伤害（切割）"}
+  - {"id": "invulnerability_duartion", "label": "Time Invulnerable", "value": 3.0, "unit": "seconds", "scales_with": "unverified", "label_zh": "无敌时间"}
+  - {"id": "absorb_multiplier", "label": "Absorption Multiplier", "value": 2.5, "unit": "multiplier", "scales_with": "unverified", "label_zh": "吸收倍率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Nezha/Abilities/NezhaSash.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Warding_Halo

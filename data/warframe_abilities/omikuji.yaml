@@ -9,5 +9,10 @@ internal_name: /Lotus/Powersuits/Koumei/Abilities/KoumeiFortuneAbility
 icon: OmikujiIcon(xWhite).png
 description: "Koumei glimpses a favorable future and the precise steps needed to reach it. Complete the challenge to earn a Decree. Unlucky rolls add a debuff, but you can hold the ability to reject the Omikuji.\n\nA roll of triple sixes grants a Decree without a challenge."
 
+stats:
+  - {"id": "koumeiboonrarechance", "label": "Rare Decree Chance", "value": 0.15, "unit": "pct", "scales_with": "none", "label_zh": "稀有王令几率"}
+  - {"id": "koumeifortunatecooldowncaplabel", "label": "Cooldown Cap", "value": 150.0, "unit": "seconds", "scales_with": "none", "label_zh": "冷却时间上限"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Koumei/Abilities/KoumeiFortune.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Omikuji

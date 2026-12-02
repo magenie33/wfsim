@@ -8,5 +8,14 @@ internal_name: /Lotus/Powersuits/Wraith/Abilities/WraithGloomAbility
 icon: GloomIcon(xWhite).png
 description: "Summon a radial pulse wave that ensnares and slows enemies, siphoning their lifeforce for the Death Well. Allies within the wave steal health with each attack."
 
+stats:
+  - {"id": "ability_duration", "label": "Duration", "value": 12.0, "unit": "seconds", "scales_with": "unverified", "label_zh": "持续时间"}
+  - {"id": "avatar_ability_range", "label": "RANGE (minimum)", "value": 4.0, "unit": "m", "scales_with": "range", "label_zh": "范围（最小值）", "infused_base_only": true}
+  - {"id": "avatar_ability_range_maximum", "label": "RANGE (maximum)", "value": 16.0, "unit": "m", "scales_with": "range", "label_zh": "范围（最大值）", "infused_base_only": true}
+  - {"id": "range_increase", "label": "RANGE INCREASE", "value": 2.0, "unit": "mps", "scales_with": "duration", "label_zh": "范围增大", "infused_base_only": true}
+  - {"id": "slow_percent_no_unit", "label": "Slow", "value": 0.35, "unit": "pct", "scales_with": "unverified", "label_zh": "减速"}
+  - {"id": "weapon_life_steal", "label": "LIFE STEAL", "value": 0.05, "unit": "pct", "scales_with": "unverified", "label_zh": "生命窃取"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Wraith/Abilities/WraithGloom.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Gloom

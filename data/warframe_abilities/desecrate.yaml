@@ -9,5 +9,11 @@ internal_name: /Lotus/Powersuits/Necro/Abilities/SearchTheDeadAbility
 icon: DesecrateIcon(xWhite).png
 description: "Forces fallen enemies around you to drop additional loot."
 
+stats:
+  - {"id": "energy_per_enemy", "label": "Energy / Enemy", "value": 10.0, "unit": "flat", "scales_with": "unverified", "label_zh": "每影响一名敌人，消耗自身能量"}
+  - {"id": "ability_radius", "label": "Radius", "value": 25.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "additional_loot_no_unit", "label": "Extra Loot", "value": 0.54, "unit": "pct", "scales_with": "none", "label_zh": "额外战利品几率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Necro/Abilities/SearchTheDead.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Desecrate

@@ -9,5 +9,11 @@ internal_name: /Lotus/Powersuits/Magician/Abilities/TearInSpaceAbility
 icon: CataclysmIcon(xWhite).png
 description: "A violent blast of Void energy tears open a pocket of rift plane which can sustain itself for a short period before collapsing in another lethal blast."
 
+stats:
+  - {"id": "duration", "label": "DURATION", "value": 30.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "ability_radius", "label": "Radius", "value": 16.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "avatar_explosion_damage", "label": "EXPLOSION DAMAGE (Blast)", "value": 500.0, "unit": "flat", "scales_with": "strength", "label_zh": "爆炸伤害（爆炸）"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Magician/Abilities/TearInSpace.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Cataclysm

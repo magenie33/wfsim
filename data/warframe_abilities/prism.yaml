@@ -9,5 +9,15 @@ internal_name: /Lotus/Powersuits/Harlequin/Abilities/Prism
 icon: PrismIcon(xWhite).png
 description: "Fires an energy prism that shoots lasers in all directions. Activating again detonates the prism, blinding nearby foes."
 
+stats:
+  - {"id": "energypersec", "label": "Drain / Second", "value": 10.0, "unit": "flat", "scales_with": "unverified", "label_zh": "耗能/秒"}
+  - {"id": "number_of_lasers", "label": "Number of Lasers", "value": 20.0, "unit": "flat", "scales_with": "unverified", "label_zh": "激光数量"}
+  - {"id": "ability_radius", "label": "Radius", "value": 30.0, "unit": "m", "scales_with": "range", "scaling_assumed": true, "label_zh": "半径"}
+  - {"id": "power_duration", "label": "Duration", "value": 12.0, "unit": "seconds", "scales_with": "duration", "scaling_assumed": true, "label_zh": "持续时间"}
+  - {"id": "blind_duration", "label": "Blind Duration", "value": 15.0, "unit": "seconds", "scales_with": "unverified", "label_zh": "致盲时间"}
+  - {"id": "loadout_upgradesystemdamage", "label": "DAMAGE (Radiation)", "value": 250.0, "unit": "flat", "scales_with": "unverified", "label_zh": "伤害（辐射）"}
+  - {"id": "weapon_range", "label": "RANGE", "value": 25.0, "unit": "m", "scales_with": "unverified", "label_zh": "范围"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Harlequin/Abilities/Prism.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Prism

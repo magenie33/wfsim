@@ -16,8 +16,8 @@ pub struct MeleePassive {
 
 #[derive(Debug, Clone, Copy, serde::Deserialize, PartialEq)]
 pub struct BleedPassive {
-    pub damage_multiplier: f64,
-    pub duration_multiplier: f64,
+    pub damage_bonus: f64,
+    pub duration_bonus: f64,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

@@ -10,5 +10,9 @@ internal_name: /Lotus/Powersuits/Garuda/Abilities/GarudaBloodAbility
 icon: BloodlettingIcon(xWhite).png
 description: "Garuda sacrifices her health to generate energy and clear Status Effects."
 
+stats:
+  - {"id": "avatar_ability", "label": "ENERGY", "value": 0.4, "unit": "pct", "scales_with": "unverified", "label_zh": "能量"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Garuda/Abilities/GarudaBlood.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Bloodletting

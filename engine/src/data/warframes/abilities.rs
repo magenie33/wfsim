@@ -8,6 +8,7 @@ pub enum Scaling {
     Range,
     /// A TIME divided by `1 + casting speed bonus` (W`Abilities#Casting Speed`).
     CastingSpeed,
+    Unverified,
     None,
 }
 
@@ -15,6 +16,11 @@ pub enum Scaling {
 pub struct AbilityStat {
     pub id: String,
     pub label: String,
+    pub label_zh: Option<String>,
+    pub scaling_offset: f64,
+    pub ordinary_only: bool,
+    pub infused_base_only: bool,
+    pub scaling_assumed: bool,
     /// At max rank and 100% of every stat.
     pub value: f64,
     /// `pct`, `flat`, `m`, `seconds` or `multiplier`.
@@ -57,6 +63,19 @@ pub struct Ability {
     pub infused_notes: Vec<String>,
     pub internal_name: Option<String>,
     pub url: Option<String>,
+    pub client_stat_source: Option<String>,
+}
+
+impl Ability {
+    pub fn stat_gap(&self) -> Option<(&'static str, &'static str)> {
+        if self.stats.is_empty() {
+            return Some(("missing_ability_stats", "Its numbers are not entered."));
+        }
+        if self.stats.iter().any(|s| s.scales_with == Scaling::Unverified || s.infused_base_only) {
+            return Some(("partial_ability_scaling", "Some values are shown at their unmodified base; build scaling is unresolved."));
+        }
+        None
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -65,11 +84,45 @@ pub(super) struct RawChannel {
     pub(super) value: f64,
 }
 
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum BuffField { Value, DurationSeconds }
+
+#[derive(Deserialize)]
+struct CombatBuffValues {
+    value: f64,
+    duration_seconds: Option<f64>,
+}
+
+impl CombatBuffValues {
+    fn read(id: &str) -> Option<Self> {
+        let text = crate::data::file(&format!("abilities/{id}.yaml"))?;
+        Some(serde_norway::from_str(text).expect("combat buff stat source"))
+    }
+
+    fn field(&self, which: BuffField) -> f64 {
+        match which {
+            BuffField::Value => self.value,
+            BuffField::DurationSeconds => self.duration_seconds.expect("combat buff duration"),
+        }
+    }
+}
+
 #[derive(Debug, Deserialize)]
 pub(super) struct RawStat {
     pub(super) id: String,
     pub(super) label: String,
-    pub(super) value: f64,
+    pub(super) label_zh: Option<String>,
+    pub(super) value: Option<f64>,
+    pub(super) buff_field: Option<BuffField>,
+    #[serde(default)]
+    pub(super) scaling_offset: f64,
+    #[serde(default)]
+    pub(super) ordinary_only: bool,
+    #[serde(default)]
+    pub(super) infused_base_only: bool,
+    #[serde(default)]
+    pub(super) scaling_assumed: bool,
     pub(super) unit: String,
     pub(super) scales_with: String,
     #[serde(default)]
@@ -129,6 +182,7 @@ pub(super) fn scaling(path: &str, s: &str) -> Scaling {
         "range" => Scaling::Range,
         "casting_speed" => Scaling::CastingSpeed,
         "none" => Scaling::None,
+        "unverified" => Scaling::Unverified,
         other => panic!("{path}: unknown scaling `{other}`"),
     }
 }
@@ -139,6 +193,9 @@ pub fn abilities() -> &'static [Ability] {
         leak_all("warframe_abilities/")
             .map(|(p, text)| {
                 let r: RawAbility = serde_norway::from_str(text).unwrap_or_else(|e| panic!("{p}: {e}"));
+                let linked = r.stats.iter().any(|s| s.buff_field.is_some());
+                let buff = linked.then(|| CombatBuffValues::read(&r.id).expect("linked combat buff"));
+                let infused = if linked { CombatBuffValues::read(&format!("{}_helminth", r.id)) } else { None };
                 Ability {
                     stats: r
                         .stats
@@ -146,10 +203,19 @@ pub fn abilities() -> &'static [Ability] {
                         .map(|s| AbilityStat {
                             id: s.id.clone(),
                             label: s.label.clone(),
-                            value: s.value,
+                            label_zh: s.label_zh.clone(),
+                            scaling_offset: s.scaling_offset,
+                            ordinary_only: s.ordinary_only,
+                            infused_base_only: s.infused_base_only,
+                            scaling_assumed: s.scaling_assumed,
+                            value: match (s.value, s.buff_field) {
+                                (Some(value), None) => value,
+                                (None, Some(field)) => buff.as_ref().expect("linked combat buff").field(field),
+                                _ => panic!("{p}: a stat must state one value source"),
+                            },
                             unit: s.unit.clone(),
                             scales_with: scaling(p, &s.scales_with),
-                            helminth_value: s.helminth_value,
+                            helminth_value: s.buff_field.and_then(|field| infused.as_ref().map(|b| b.field(field))).or(s.helminth_value),
                             min: s.min,
                             cap: s.cap,
                             adds_to_base: s.adds_to_base.as_deref().map(FrameStat::parse),
@@ -177,6 +243,7 @@ pub fn abilities() -> &'static [Ability] {
                     unmodelled: r.unmodelled,
                     internal_name: r.internal_name,
                     url: r.source.url,
+                    client_stat_source: r.source.client_stat_source,
                 }
             })
             .collect()

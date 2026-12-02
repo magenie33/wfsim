@@ -18,5 +18,13 @@ tags:
     when: "on a triple-six roll of Five Fates, until that cast's charms are spent"
     not_when_infused: true
 
+stats:
+  - {"id": "koumeiomamoriblocklabel", "label": "Block Chance", "value": 0.5, "unit": "pct", "scales_with": "none", "label_zh": "格挡几率"}
+  - {"id": "koumeiomamoriheallabel", "label": "Heal Multiplier", "value": 1.0, "unit": "multiplier", "scales_with": "strength", "label_zh": "治疗倍率"}
+  - {"id": "koumeiomamorirecastlabel", "label": "Recast Count", "value": 5.0, "unit": "flat", "scales_with": "none", "label_zh": "重新施放次数"}
+  - {"id": "koumeiblockinternalcooldownlabel", "label": "Internal Cooldown", "value": 3.0, "unit": "seconds", "scales_with": "none", "label_zh": "内部冷却时间"}
+  - {"id": "koumeiblockcharmsrolllabel", "label": "Number of Charms", "value": 1.0, "unit": "dice", "scales_with": "none", "label_zh": "护符数量"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Koumei/Abilities/KoumeiBlock.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Omamori

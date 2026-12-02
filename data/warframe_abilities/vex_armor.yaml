@@ -9,5 +9,14 @@ internal_name: /Lotus/Powersuits/Dragon/Abilities/DragonScalesAbility
 icon: VexArmorIcon(xWhite).png
 description: "Chroma fortifies squad Armor when his Shields are damaged or he kills an enemy with a melee weapon. He increases squad Weapon Damage when he loses Health or he kills an enemy with a ranged weapon, double the effect on weak point kills."
 
+stats:
+  - {"id": "duration", "label": "DURATION", "value": 25.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "ability_radius", "label": "Radius", "value": 18.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "percent_armor_increase_no_unit", "label": "Armor Increase", "value": 3.5, "unit": "pct", "scales_with": "unverified", "label_zh": "护甲增量"}
+  - {"id": "symbiotic_damage_boost_no_unit", "label": "Damage Increase", "value": 2.75, "unit": "pct", "scales_with": "unverified", "label_zh": "伤害增量"}
+  - {"id": "vexarmorarmorperkill", "label": "Armor Boost Per Melee Kill", "value": 0.15, "unit": "pct", "scales_with": "unverified", "label_zh": "每次近战击杀的护甲加成"}
+  - {"id": "vexarmordamageperkill", "label": "Damage Boost Per Ranged Kill", "value": 0.15, "unit": "pct", "scales_with": "unverified", "label_zh": "每次远程击杀的伤害加成"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Dragon/Abilities/DragonScales.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Vex_Armor

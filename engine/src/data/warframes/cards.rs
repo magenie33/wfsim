@@ -53,6 +53,7 @@ pub enum ArcaneRule {
 
 #[derive(Debug, Default, Deserialize)]
 pub(super) struct SourceFile {
+    pub(super) client_stat_source: Option<String>,
     #[serde(default)]
     pub(super) url: Option<String>,
 }

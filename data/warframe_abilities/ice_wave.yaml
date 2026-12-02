@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Frost/Abilities/IceSpikeAbility
 icon: IceWaveIcon(xWhite).png
 description: "Sends a wave of razor sharp, crystalized ice toward an enemy, dealing heavy damage."
 
+stats:
+  - {"id": "weapon_damage_amount", "label": "DAMAGE (Cold)", "value": 700.0, "unit": "flat", "scales_with": "strength", "scaling_assumed": true, "label_zh": "伤害（冰冻）"}
+  - {"id": "freezeduration", "label": "Freeze Duration (Cold)", "value": 10.0, "unit": "seconds", "scales_with": "unverified", "label_zh": "冻结持续时间（冰冻）"}
+  - {"id": "wave_width_no_unit", "label": "Wave Width", "value": 3.0, "unit": "m", "scales_with": "unverified", "label_zh": "波宽"}
+  - {"id": "wave_length_no_unit", "label": "Wave Length", "value": 20.0, "unit": "m", "scales_with": "unverified", "label_zh": "波长"}
+  - {"id": "angle", "label": "Angle", "value": 45.0, "unit": "degrees", "scales_with": "unverified", "label_zh": "角度"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Frost/Abilities/IceSpike.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Ice_Wave

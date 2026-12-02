@@ -7,5 +7,11 @@ internal_name: /Lotus/Powersuits/PowersuitAbilities/HelminthSpeedAbility
 icon: InfestedMobilityIcon(xWhite).png
 description: "Increase your parkour velocity."
 
+stats:
+  - {"id": "ability_duration", "label": "Duration", "value": 8.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "avatar_sprint_speed", "label": "SPRINT SPEED", "value": 0.6, "unit": "pct", "scales_with": "unverified", "label_zh": "冲刺速度"}
+  - {"id": "avatar_parkour_boost", "label": "PARKOUR VELOCITY", "value": 0.3, "unit": "pct", "scales_with": "unverified", "label_zh": "跑酷速度"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/PowersuitAbilities/HelminthSpeed.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Infested_Mobility

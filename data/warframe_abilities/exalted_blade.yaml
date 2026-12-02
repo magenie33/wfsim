@@ -9,5 +9,12 @@ internal_name: /Lotus/Powersuits/Excalibur/Abilities/SwordOfDoomAbility
 icon: ExaltedBladeIcon(xWhite).png
 description: "Summon a sword of pure light and immense power."
 
+stats:
+  - {"id": "energypersec", "label": "Drain / Second", "value": 2.5, "unit": "flat", "scales_with": "unverified", "label_zh": "耗能/秒"}
+  - {"id": "damage", "label": "Damage (Slash / Impact / Puncture)", "value": 250.0, "unit": "flat", "scales_with": "strength", "scaling_assumed": true, "label_zh": "伤害（切割 / 冲击 / 穿刺）"}
+  - {"id": "blind_radius_no_unit", "label": "Blind Radius", "value": 5.0, "unit": "m", "scales_with": "unverified", "label_zh": "致盲半径"}
+  - {"id": "blind_duration", "label": "Blind Duration", "value": 6.0, "unit": "seconds", "scales_with": "unverified", "label_zh": "致盲时间"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Excalibur/Abilities/SwordOfDoom.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Exalted_Blade

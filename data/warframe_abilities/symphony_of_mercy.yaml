@@ -8,5 +8,14 @@ internal_name: /Lotus/Powersuits/Choir/Abilities/ChoirChorusAbility
 icon: SymphonyOfMercyIcon(xWhite).png
 description: "Cycle through three songs that strengthen allies. Power of The Seven increases Ability Strength. Deathbringer increases Weapon Damage. Spirit of Resilience increases Shield Effectiveness. Extend the duration of each song by killing enemies surrounded by Judgments."
 
+stats:
+  - {"id": "ability_duration", "label": "Duration", "value": 30.0, "unit": "seconds", "scales_with": "duration", "scaling_assumed": true, "label_zh": "持续时间"}
+  - {"id": "choirchorusabilitystat1", "label": "Duration Increase / Judgment", "value": 2.0, "unit": "seconds", "scales_with": "unverified", "label_zh": "持续时间延长 / 审判"}
+  - {"id": "power_strength", "label": "Power of The Seven · Strength", "value": 0.25, "unit": "pct", "scales_with": "unverified", "label_zh": "七人众之力 · 强度"}
+  - {"id": "symbiotic_damage_boost_no_unit", "label": "Deathbringer · Damage Increase", "value": 1.0, "unit": "pct", "scales_with": "unverified", "label_zh": "死亡使者 · 伤害增量"}
+  - {"id": "ability_shields_per_second", "label": "Spirit of Resilience · Shields / Second", "value": 0.1, "unit": "pct", "scales_with": "unverified", "label_zh": "坚韧之灵 · 护盾 / 秒"}
+  - {"id": "avatar_shield_recharge_delay", "label": "Spirit of Resilience · SHIELD RECHARGE DELAY", "value": -0.1, "unit": "pct", "scales_with": "unverified", "label_zh": "坚韧之灵 · 护盾恢复延迟"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Choir/Abilities/ChoirChorus.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Symphony_of_Mercy

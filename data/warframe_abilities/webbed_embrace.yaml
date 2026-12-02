@@ -12,5 +12,13 @@ description: "Oraxia throws a creeping web to ensnare her prey. Enemies caught w
 infused_notes:
   - "Subsumed Webbed Embrace's range is reduced to 6.67 meters."
 
+stats:
+  - {"id": "ability_radius", "label": "Radius", "value": 10.0, "unit": "m", "scales_with": "range", "label_zh": "半径", "helminth_value": 6.666666666666666}
+  - {"id": "damage", "label": "Damage", "value": 250.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害"}
+  - {"id": "ability_duration", "label": "Duration", "value": 25.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "damage_vulnerability", "label": "Damage Vulnerability", "value": 0.5, "unit": "pct", "scales_with": "unverified", "label_zh": "伤害弱点"}
+  - {"id": "oraxiaentanglemaxwebslabel", "label": "Max Webs", "value": 3.0, "unit": "flat", "scales_with": "none", "label_zh": "最大蛛网数"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Oraxia/Abilities/OraxiaEntangle.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Webbed_Embrace

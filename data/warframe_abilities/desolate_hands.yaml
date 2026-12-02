@@ -8,5 +8,13 @@ internal_name: /Lotus/Powersuits/Pacifist/Abilities/PacifistDisarmAbility
 icon: DesolateHandsIcon(xWhite).png
 description: "Summon a bevy of orbiting daggers to seek out enemy guns, destroying them with a small explosion. Combine with Elude to double the range."
 
+stats:
+  - {"id": "ability_radius", "label": "Radius", "value": 6.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "number_of_charges", "label": "Number of Charges", "value": 8.0, "unit": "flat", "scales_with": "unverified", "label_zh": "充能数量"}
+  - {"id": "explosion_range", "label": "Explosion Range", "value": 3.0, "unit": "m", "scales_with": "range", "label_zh": "爆炸范围"}
+  - {"id": "aoe_damage", "label": "Area Damage (Blast)", "value": 250.0, "unit": "flat", "scales_with": "strength", "label_zh": "范围伤害（爆炸）"}
+  - {"id": "damage_reduction", "label": "Damage Reduction", "value": 80.0, "unit": "flat", "scales_with": "unverified", "label_zh": "伤害减免"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Pacifist/Abilities/PacifistDisarm.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Desolate_Hands

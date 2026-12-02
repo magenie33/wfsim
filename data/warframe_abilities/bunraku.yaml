@@ -8,5 +8,12 @@ internal_name: /Lotus/Powersuits/Koumei/Abilities/KoumeiPuppetAbility
 icon: BunrakuIcon(xWhite).png
 description: "Wield your foe's fate threads like the strings of marionettes. Koumei's dice determine how many Status Effects foes in front of Koumei will suffer.\n\nA roll of triple sixes causes further Status Effects over time and extends Bunraku to enemies behind Koumei."
 
+stats:
+  - {"id": "damage", "label": "Damage (Puncture)", "value": 500.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（穿刺）"}
+  - {"id": "avatar_ability_range", "label": "RANGE", "value": 30.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "avatar_ability_duration", "label": "DURATION", "value": 20.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "koumeipuppetstatusrolllabel", "label": "Status / Enemy", "value": 1.0, "unit": "dice", "scales_with": "none", "label_zh": "异常状态 / 敌人"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Koumei/Abilities/KoumeiPuppets.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Bunraku

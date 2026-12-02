@@ -13,5 +13,13 @@ description: "Creates antimatter particles that orbit Nova and attack nearby tar
 infused_notes:
   - "Damage reduction caps at 75% instead of 90%."
 
+stats:
+  - {"id": "anti_matter", "label": "Antimatter Particles", "value": 12.0, "unit": "flat", "scales_with": "unverified", "label_zh": "反物质粒子"}
+  - {"id": "novanullstardamagereductionperparticlelabel", "label": "Damage Reduction / Particle", "value": 0.05, "unit": "pct", "scales_with": "unverified", "label_zh": "伤害减免 / 粒子"}
+  - {"id": "damage_reduction_cap", "label": "Damage Reduction Cap", "value": 0.9, "unit": "pct", "scales_with": "none", "label_zh": "伤害减免上限", "helminth_value": 0.75}
+  - {"id": "weapon_range", "label": "RANGE", "value": 10.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "damage", "label": "Damage (Blast)", "value": 300.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（爆炸）"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/AntiMatter/Abilities/NullStar.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Null_Star

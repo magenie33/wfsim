@@ -8,5 +8,13 @@ internal_name: /Lotus/Powersuits/Revenant/Abilities/RevenantRebornAbility
 icon: DanseMacabreIcon(xWhite).png
 description: "Erupt with a multitude of Eidolon energy beams and sweep a circle of death around Revenant. The beams will modify their Damage Type to target select defenses, while incoming damage is redirected back into the beams. Hold fire to boost Status Effects and Damage, at the cost of increased energy consumption. Thralls killed by this ability leave overshield pickups."
 
+stats:
+  - {"id": "dps", "label": "Damage / Second", "value": 1250.0, "unit": "flat", "scales_with": "strength", "scaling_assumed": true, "label_zh": "每秒伤害"}
+  - {"id": "amped_dps", "label": "Boosted Damage / Second", "value": 2500.0, "unit": "flat", "scales_with": "unverified", "label_zh": "加成伤害 / 秒"}
+  - {"id": "ability_radius", "label": "Radius", "value": 0.1, "unit": "m", "scales_with": "range", "scaling_assumed": true, "label_zh": "半径"}
+  - {"id": "amped_radius", "label": "Boosted Radius", "value": 0.2, "unit": "m", "scales_with": "unverified", "label_zh": "加成半径"}
+  - {"id": "eps", "label": "Energy / Second", "value": 20.0, "unit": "flat", "scales_with": "unverified", "label_zh": "能量/秒"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Revenant/Abilities/RevenantReborn.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Danse_Macabre

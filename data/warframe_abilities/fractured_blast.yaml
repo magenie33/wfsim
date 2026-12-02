@@ -12,5 +12,12 @@ description: "Slash and stagger enemies with a crystal blast that inflicts Slash
 infused_notes:
   - "Subsumed Fractured Blast's damage is reduced to 125 / 150 / 200 / 250, Health Orb drop chance reduced to 25%, and Energy Orb drop chance reduced to 10%."
 
+stats:
+  - {"id": "avatar_ability_range", "label": "RANGE", "value": 14.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "damage", "label": "Damage (Impact / Slash)", "value": 500.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（冲击 / 切割）", "helminth_value": 250.0}
+  - {"id": "health_orb_drop_no_unit", "label": "Health Orb Drop", "value": 0.5, "unit": "pct", "scales_with": "unverified", "label_zh": "生命球掉落率", "helminth_value": 0.25}
+  - {"id": "energy_orb_drop_no_unit", "label": "Energy Orb Drop", "value": 0.2, "unit": "pct", "scales_with": "strength", "label_zh": "能量球掉落", "helminth_value": 0.1, "infused_base_only": true}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Geode/Abilities/GeodeShards.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Fractured_Blast

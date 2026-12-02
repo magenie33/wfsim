@@ -8,5 +8,18 @@ internal_name: /Lotus/Powersuits/Runner/Abilities/RunnerRedlineAbility
 icon: RedlineIcon(xWhite).png
 description: "Push Gauss' battery beyond the redline, supercharging his Abilities and setting Fire Rate, Attack Speed, Reload Speed, and Casting Speed into overdrive. When past the redline, bolts of arcing electricity dance periodically from Gauss, exploding en masse when the ability is deactivated."
 
+stats:
+  - {"id": "ability_duration", "label": "Duration", "value": 30.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "weapon_fire_rate", "label": "FIRE RATE (minimum)", "value": 0.15, "unit": "pct", "scales_with": "unverified", "label_zh": "射速（最小值）"}
+  - {"id": "weapon_fire_rate_maximum", "label": "FIRE RATE (maximum)", "value": 0.75, "unit": "pct", "scales_with": "unverified", "label_zh": "射速（最大值）"}
+  - {"id": "weapon_melee_fire_rate", "label": "ATTACK SPEED (minimum)", "value": 0.08, "unit": "pct", "scales_with": "unverified", "label_zh": "攻击速度（最小值）"}
+  - {"id": "weapon_melee_fire_rate_maximum", "label": "ATTACK SPEED (maximum)", "value": 0.4, "unit": "pct", "scales_with": "duration", "label_zh": "攻击速度（最大值）"}
+  - {"id": "weapon_reload_speed", "label": "RELOAD SPEED (minimum)", "value": 0.1, "unit": "pct", "scales_with": "unverified", "label_zh": "装填速度（最小值）"}
+  - {"id": "weapon_reload_speed_maximum", "label": "RELOAD SPEED (maximum)", "value": 0.5, "unit": "pct", "scales_with": "unverified", "label_zh": "装填速度（最大值）"}
+  - {"id": "avatar_casting_speed", "label": "CASTING SPEED (minimum)", "value": 0.1, "unit": "pct", "scales_with": "unverified", "label_zh": "施放速度（最小值）"}
+  - {"id": "avatar_casting_speed_maximum", "label": "CASTING SPEED (maximum)", "value": 0.5, "unit": "pct", "scales_with": "unverified", "label_zh": "施放速度（最大值）"}
+  - {"id": "aoe_damage", "label": "Area Damage (Impact / Puncture)", "value": 400.0, "unit": "flat", "scales_with": "strength", "label_zh": "范围伤害（冲击 / 穿刺）"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Runner/Abilities/RunnerRedline.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Redline

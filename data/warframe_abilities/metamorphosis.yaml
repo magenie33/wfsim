@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/YinYang/Abilities/YinYangSwitchAbility
 icon: MetamorphosisIcon(xWhite).png
 description: "Switch forms, temporarily gaining bonus Shields and Armor in Night-Form, or bonus Damage and Speed in Day-Form."
 
+stats:
+  - {"id": "duration", "label": "DURATION", "value": 25.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "damage_multiplier", "label": "Day · Damage Multiplier", "value": 1.25, "unit": "multiplier", "scales_with": "strength", "scaling_offset": 1, "label_zh": "白昼 · 伤害倍率"}
+  - {"id": "speed_increase_no_unit", "label": "Day · Speed Increase", "value": 0.15, "unit": "pct", "scales_with": "unverified", "label_zh": "白昼 · 速度增加"}
+  - {"id": "avatar_shield_max", "label": "Night · SHIELD CAPACITY", "value": 150.0, "unit": "flat", "scales_with": "strength", "label_zh": "黑夜 · 护盾容量"}
+  - {"id": "avatar_armour", "label": "Night · ARMOR", "value": 250.0, "unit": "flat", "scales_with": "strength", "label_zh": "黑夜 · 护甲"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/YinYang/Abilities/YinYangSwitch.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Metamorphosis

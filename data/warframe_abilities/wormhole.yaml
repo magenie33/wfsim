@@ -9,5 +9,11 @@ internal_name: /Lotus/Powersuits/AntiMatter/Abilities/WormHoleAbility
 icon: WormholeIcon(xWhite).png
 description: "Creates a wormhole allowing instantaneous travel. Hold the ability to visualize placement."
 
+stats:
+  - {"id": "number_of_portals", "label": "Number of Portals", "value": 4.0, "unit": "flat", "scales_with": "none", "label_zh": "传送门数量"}
+  - {"id": "number_of_uses", "label": "Number of Uses", "value": 4.0, "unit": "flat", "scales_with": "none", "label_zh": "使用次数"}
+  - {"id": "weapon_range", "label": "RANGE", "value": 50.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/AntiMatter/Abilities/WormHole.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Wormhole

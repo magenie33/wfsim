@@ -9,5 +9,14 @@ internal_name: /Lotus/Powersuits/YinYang/Abilities/YinYangBurstAbility
 icon: MendMaimIcon(xWhite).png
 description: "In Night-Form, allies' Shields are replenished with each nearby enemy killed. In Day-Form, enemies are inflicted with Slash Status Effect. Deactivate while in Night-Form to restore Health and Shields for Equinox and allies. Deactivate while in Day-Form to cast a wave of slashing force."
 
+stats:
+  - {"id": "energypersec", "label": "Drain / Second", "value": 3.5, "unit": "flat", "scales_with": "unverified", "label_zh": "耗能/秒"}
+  - {"id": "ability_radius", "label": "Radius", "value": 18.0, "unit": "m", "scales_with": "range", "scaling_assumed": true, "label_zh": "半径"}
+  - {"id": "weapon_damage_amount", "label": "Day · DAMAGE (Slash)", "value": 150.0, "unit": "flat", "scales_with": "strength", "scaling_assumed": true, "label_zh": "白昼 · 伤害（切割）"}
+  - {"id": "damage_multiplier", "label": "Day · Damage Multiplier", "value": 0.75, "unit": "multiplier", "scales_with": "unverified", "label_zh": "白昼 · 伤害倍率"}
+  - {"id": "health_multiplier", "label": "Night · Health Multiplier", "value": 0.75, "unit": "multiplier", "scales_with": "unverified", "label_zh": "黑夜 · 生命值乘数"}
+  - {"id": "shield_per_kill", "label": "Night · Shield / Kill", "value": 25.0, "unit": "flat", "scales_with": "unverified", "label_zh": "黑夜 · 护盾/击杀"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/YinYang/Abilities/YinYangBurst.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Mend_&_Maim

@@ -8,5 +8,13 @@ internal_name: /Lotus/Powersuits/Dagath/Abilities/DagathCurseAbility
 icon: DoomIcon(xWhite).png
 description: "Condemn nearby enemies to their doom. A portion of the damage Dagath deals is revisited upon them by a Wyrd Scythe. They also suffer Viral Damage."
 
+stats:
+  - {"id": "avatar_ability_duration", "label": "DURATION", "value": 15.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "weapon_range", "label": "RANGE", "value": 15.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "angle", "label": "Angle", "value": 40.0, "unit": "degrees", "scales_with": "none", "label_zh": "角度"}
+  - {"id": "weapon_damage_amount", "label": "DAMAGE (Viral)", "value": 500.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（病毒）"}
+  - {"id": "symbiotic_damage_redirection_no_unit", "label": "Damage Redirection", "value": 0.35, "unit": "pct", "scales_with": "unverified", "label_zh": "伤害偏导量"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Dagath/Abilities/DagathCurse.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Doom

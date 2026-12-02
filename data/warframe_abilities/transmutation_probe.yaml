@@ -10,5 +10,11 @@ internal_name: /Lotus/Powersuits/Alchemist/Abilities/AlchemistTransmuteAbility
 icon: TransmutationProbeIcon(xWhite).png
 description: "Launch a probe that converts Health and Energy Orbs into Universal Orbs that provide both, and ammo pickups into Universal Ammo Pickups. The probe shocks enemies in close proximity. Each electrocuted foe reduces other ability cooldowns by 1.5s.\n\nHold to imbue the next ability cast with Electricity."
 
+stats:
+  - {"id": "damage", "label": "Damage (Electricity)", "value": 250.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（电击）"}
+  - {"id": "avatar_ability_range", "label": "RANGE", "value": 6.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "cooldown_reduction", "label": "COOLDOWN REDUCTION", "value": 1.5, "unit": "seconds", "scales_with": "unverified", "label_zh": "冷却时间缩短"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Alchemist/Abilities/AlchemistTransmute.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Transmutation_Probe

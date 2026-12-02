@@ -18,5 +18,12 @@ tags:
   - tag: status_cleanse
     when: "on cast, 60 s cooldown"
 
+stats:
+  - {"id": "power_duration", "label": "Duration", "value": 10.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "duration_per_weakpoint_kill", "label": "Duration / Weak Point Kill", "value": 2.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间 / 弱点击杀"}
+  - {"id": "health_per_kill", "label": "Health / Kill", "value": 100.0, "unit": "flat", "scales_with": "strength", "label_zh": "每次击杀获得生命值"}
+  - {"id": "avatar_duration_cap", "label": "Max Duration", "value": 30.0, "unit": "seconds", "scales_with": "duration", "label_zh": "最大持续时间", "helminth_value": 15.0}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Frumentarius/Abilities/FrumentariusCloak.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Evade

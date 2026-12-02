@@ -9,5 +9,15 @@ internal_name: /Lotus/Powersuits/Pirate/Abilities/PirateArmourAbility
 icon: PlunderIcon(xWhite).png
 description: "Plunder Armor from nearby enemies and increase Corrosive Damage on your Abilities and weapons. Enemies affected by Corrosive Status offer a greater increase."
 
+stats:
+  - {"id": "avatar_ability_range", "label": "RANGE", "value": 25.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "ability_duration", "label": "Duration", "value": 25.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "hydroidarmorperenemy", "label": "Armor / Enemy", "value": 40.0, "unit": "flat", "scales_with": "strength", "label_zh": "护甲 / 敌人"}
+  - {"id": "hydroidarmormax", "label": "Max Armor", "value": 750.0, "unit": "flat", "scales_with": "strength", "label_zh": "最大护甲"}
+  - {"id": "hydroiddamageperenemy", "label": "Damage / Enemy (Corrosive)", "value": 0.1, "unit": "pct", "scales_with": "strength", "label_zh": "伤害 / 敌人（腐蚀）"}
+  - {"id": "hydroiddamageperstatus", "label": "Damage /  Status Effect (Corrosive)", "value": 0.1, "unit": "pct", "scales_with": "strength", "label_zh": "伤害 /  异常状态（腐蚀）"}
+  - {"id": "hydroiddamagemax", "label": "Max Corrosive Damage", "value": 2.0, "unit": "pct", "scales_with": "strength", "label_zh": "最大 腐蚀伤害"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Pirate/Abilities/PirateArmour.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Plunder

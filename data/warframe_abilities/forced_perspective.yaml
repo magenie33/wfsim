@@ -8,5 +8,10 @@ internal_name: /Lotus/Powersuits/Inkblot/Abilities/InkFieldAbility
 icon: ForcedPerspectiveIcon(xWhite).png
 description: "Drop through an inky frame and emerge invulnerable at the aimed location in a splash of ink that inflicts Inkblot on nearby enemies."
 
+stats:
+  - {"id": "damage", "label": "Damage", "value": 750.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害"}
+  - {"id": "ability_radius", "label": "Radius", "value": 5.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Inkblot/Abilities/InkField.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Forced_Perspective

@@ -8,5 +8,13 @@ internal_name: /Lotus/Powersuits/Odalisk/Abilities/OdaliskFanAbility
 icon: GrenadeFanIcon(xWhite).png
 description: "Throw out grenades in an arc.\n\n(TAP) SHRAPNEL VORTEX\nCreates a slashing, staggering swirl of shrapnel.\n\n(HOLD) SHIELD SATELLITES\nProtea reconfigures Grenades to work as overcharging shield generators, protecting her, her allies and companions. When Shields break, a Satellite is destroyed to double minimum Shield Gate invincibility time."
 
+stats:
+  - {"id": "ability_duration", "label": "Duration", "value": 13.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "ability_radius", "label": "Radius", "value": 5.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "damage", "label": "(Tap) Shrapnel Vortex · Damage (Slash)", "value": 500.0, "unit": "flat", "scales_with": "strength", "label_zh": "（轻按）破片漩涡 · 伤害（切割）"}
+  - {"id": "avatar_shield", "label": "(Hold) Shield Satellites · SHIELD", "value": 500.0, "unit": "flat", "scales_with": "strength", "label_zh": "（长按）护盾卫星 · 护盾"}
+  - {"id": "ability_shields_per_second", "label": "(Hold) Shield Satellites · Shields / Second", "value": 50.0, "unit": "flat", "scales_with": "strength", "label_zh": "（长按）护盾卫星 · 护盾 / 秒"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Odalisk/Abilities/OdaliskFan.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Grenade_Fan

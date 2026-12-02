@@ -24,5 +24,13 @@ tags:
   - tag: status_cleanse
     when: "during the dash"
 
+stats:
+  - {"id": "ability_width_no_unit", "label": "Width", "value": 6.0, "unit": "m", "scales_with": "unverified", "label_zh": "宽度"}
+  - {"id": "power_duration", "label": "Duration", "value": 1.0, "unit": "seconds", "scales_with": "duration", "scaling_assumed": true, "label_zh": "持续时间"}
+  - {"id": "avatar_movement_speed", "label": "SPEED", "value": 25.0, "unit": "mps", "scales_with": "unverified", "label_zh": "移动速度"}
+  - {"id": "dt_health_drain", "label": "Health Drain", "value": 0.4, "unit": "pct", "scales_with": "unverified", "label_zh": "生命消耗"}
+  - {"id": "dt_shield_drain", "label": "Drain", "value": 0.4, "unit": "pct", "scales_with": "unverified", "label_zh": "消耗"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Revenant/Abilities/RevenantAffliction.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Reave

@@ -8,5 +8,12 @@ internal_name: /Lotus/Powersuits/Hoplite/Abilities/HopliteRallyAbility
 icon: RallyPointIcon(xWhite).png
 description: "Draw enemy attention to Styanax. His resolve uplifts him and nearby allies, regenerating the squad's energy over time. Styanax and his allies also regenerate shields for every kill assist they contribute."
 
+stats:
+  - {"id": "ability_duration", "label": "Duration", "value": 30.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "ability_radius", "label": "Radius", "value": 30.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "shield_per_kill", "label": "Shield / Kill", "value": 50.0, "unit": "flat", "scales_with": "strength", "label_zh": "护盾/击杀"}
+  - {"id": "avatar_power_rate", "label": "ENERGY RATE", "value": 3.0, "unit": "flat", "scales_with": "strength", "label_zh": "能量恢复率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Hoplite/Abilities/HopliteRally.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Rally_Point

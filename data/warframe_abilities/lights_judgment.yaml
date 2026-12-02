@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Choir/Abilities/ChoirPoolAbility
 icon: Light'sJudgmentIcon(xWhite).png
 description: "Create a well of light that heals allies and hurts enemies. Those who enter the well will be highlighted by Judgments."
 
+stats:
+  - {"id": "ability_radius", "label": "Radius", "value": 6.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "ability_duration", "label": "Duration", "value": 10.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "dps", "label": "Damage / Second (Heat)", "value": 500.0, "unit": "flat", "scales_with": "strength", "label_zh": "每秒伤害（火焰）"}
+  - {"id": "health_per_sec", "label": "Health / Second", "value": 0.08, "unit": "pct", "scales_with": "unverified", "label_zh": "生命/秒"}
+  - {"id": "choirpoolabilitystat", "label": "Max Light's Judgment", "value": 5.0, "unit": "flat", "scales_with": "none", "label_zh": "最多圣光审判"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Choir/Abilities/ChoirPool.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Light's_Judgment

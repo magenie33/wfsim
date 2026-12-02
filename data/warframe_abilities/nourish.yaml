@@ -13,5 +13,16 @@ description: "Regenerate health as Grendel absorbs nourishment from enemies in h
 infused_notes:
   - "Subsumed Nourish does not provide healing, the explosion only applies 1 Viral stack, the energy multiplier is reduced to 1.3 / 1.39 / 1.48 / 1.6x, and Viral weapon bonus damage is reduced to +24% / +30% / +36% / +45%."
 
+stats:
+  - {"id": "damage", "label": "Damage", "value": 0.2, "unit": "pct", "scales_with": "strength", "label_zh": "伤害"}
+  - {"id": "ability_duration", "label": "Duration", "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间", "buff_field": "duration_seconds"}
+  - {"id": "ability_radius", "label": "Radius", "value": 25.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "health", "label": "Health", "value": 1000.0, "unit": "flat", "scales_with": "strength", "label_zh": "生命值"}
+  - {"id": "energy_multiplier_no_unit", "label": "Energy Multiplier", "value": 2.0, "unit": "multiplier", "scales_with": "strength", "scaling_offset": 1, "label_zh": "能量倍率", "helminth_value": 1.6}
+  - {"id": "explosion_damage", "label": "Explosion Damage (Viral)", "value": 250.0, "unit": "flat", "scales_with": "strength", "label_zh": "爆炸伤害（病毒）"}
+  - {"id": "weapon_explosion_radius", "label": "Explosion Radius", "value": 12.0, "unit": "m", "scales_with": "range", "label_zh": "爆炸半径"}
+  - {"id": "symbiotic_damage_boost_no_unit", "label": "Damage Increase (Viral)", "unit": "pct", "scales_with": "strength", "label_zh": "伤害增量（病毒）", "buff_field": "value"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Devourer/Abilities/DevourerConsume.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Nourish

@@ -14,5 +14,14 @@ infused_notes:
   - "Armor reduction per cast is capped at 75%, achievable with 100% Ability Strength."
   - "Healing Flame will not generate Overguard on other Warframes."
 
+stats:
+  - {"id": "damage", "label": "Damage (Heat)", "value": 200.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（火焰）"}
+  - {"id": "ability_radius", "label": "Radius", "value": 25.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "emberheatoncaststat", "label": "Immolation Meter On Cast", "value": -0.5, "unit": "pct", "scales_with": "none", "label_zh": "浴火献祭施放计量表"}
+  - {"id": "emberheatovertimestat", "label": "Immolation Meter", "value": -0.02, "unit": "pct_per_second", "scales_with": "none", "label_zh": "浴火献祭计量表"}
+  - {"id": "weapon_melee_armor_reduction", "label": "ARMOR REDUCTION (minimum)", "value": 0.5, "unit": "pct", "scales_with": "unverified", "label_zh": "护甲减免（最小值）", "helminth_value": 0.75}
+  - {"id": "weapon_melee_armor_reduction_maximum", "label": "ARMOR REDUCTION (maximum)", "value": 1.0, "unit": "pct", "scales_with": "strength", "cap": 1.0, "label_zh": "护甲减免（最大值）", "ordinary_only": true}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Ember/Abilities/FireBlastAbility.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Fire_Blast

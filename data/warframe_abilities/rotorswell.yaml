@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Gyre/Abilities/GyreOverchargedAbility
 icon: RotorswellIcon(xWhite).png
 description: "Gyre's mechanisms spin at incredible speeds, generating an Electric Field that shocks nearby enemies. When Gyre gets a critical hit, a large electrical discharge will chain from the enemy that was hit to nearby enemies."
 
+stats:
+  - {"id": "avatar_ability_duration", "label": "DURATION", "value": 22.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "avatar_ability_range", "label": "RANGE", "value": 4.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "damage", "label": "Damage (Electricity)", "value": 250.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（电击）"}
+  - {"id": "discharge_range", "label": "Discharge Range", "value": 10.0, "unit": "m", "scales_with": "range", "label_zh": "电击范围"}
+  - {"id": "discharge_damage", "label": "Discharge Damage (Electricity)", "value": 500.0, "unit": "flat", "scales_with": "strength", "label_zh": "电击伤害（电击）"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Gyre/Abilities/GyreOvercharged.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Rotorswell

@@ -18,5 +18,11 @@ tags:
   - tag: invulnerable
     when: "during a tap cast's wind-up, not on a hold-cast teleport"
 
+stats:
+  - {"id": "avatar_ability_range", "label": "RANGE", "value": 25.0, "unit": "m", "scales_with": "range", "label_zh": "范围", "helminth_value": 12.5}
+  - {"id": "weapon_melee_critical_chance", "label": "MELEE CRITICAL CHANCE", "unit": "pct", "scales_with": "strength", "label_zh": "近战暴击几率", "buff_field": "value"}
+  - {"id": "avatar_ability_duration", "label": "DURATION", "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间", "buff_field": "duration_seconds"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/PaxDuviricus/Abilities/PaxTeleport.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Wrathful_Advance

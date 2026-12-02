@@ -9,5 +9,14 @@ internal_name: /Lotus/Powersuits/Frost/Abilities/AvalancheAbility
 icon: AvalancheIcon(xWhite).png
 description: "Summons a treacherous landslide of ice that instantly freezes and shatters all enemies in its radius."
 
+stats:
+  - {"id": "weapon_damage_amount", "label": "DAMAGE (Cold)", "value": 1500.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（冰冻）"}
+  - {"id": "ability_radius", "label": "Radius", "value": 15.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "freezeduration", "label": "Freeze Duration (Cold)", "value": 8.0, "unit": "seconds", "scales_with": "duration", "label_zh": "冻结持续时间（冰冻）"}
+  - {"id": "weapon_melee_armor_reduction", "label": "ARMOR REDUCTION", "value": 0.6, "unit": "pct", "scales_with": "unverified", "label_zh": "护甲减免"}
+  - {"id": "weapon_explosion_radius", "label": "Explosion Radius", "value": 4.5, "unit": "m", "scales_with": "range", "label_zh": "爆炸半径"}
+  - {"id": "explosion_damage", "label": "Explosion Damage (Cold)", "value": 400.0, "unit": "flat", "scales_with": "strength", "label_zh": "爆炸伤害（冰冻）"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Frost/Abilities/Avalanche.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Avalanche

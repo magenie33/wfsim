@@ -9,5 +9,10 @@ internal_name: /Lotus/Powersuits/Cowgirl/Abilities/BallisticBatteryAbility
 icon: BallisticBatteryIcon(xWhite).png
 description: "When activated, this power stores damage caused by guns. When triggered again, that damage is channelled through the next gunshot."
 
+stats:
+  - {"id": "weapon_damage_amount", "label": "DAMAGE", "value": 1.0, "unit": "pct", "scales_with": "strength", "label_zh": "伤害"}
+  - {"id": "buffer_cap", "label": "Buffer Limit", "value": 5000.0, "unit": "flat", "scales_with": "strength", "label_zh": "加成限制"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Cowgirl/Abilities/BallisticBattery.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Ballistic_Battery

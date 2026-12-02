@@ -12,5 +12,15 @@ description: "Jade summons an accusatory gaze that slows nearby enemies and diss
 infused_notes:
   - "Subsumed Ophanim Eyes will not have the ability to revive allies from Bleedout."
 
+stats:
+  - {"id": "avatar_ability_range", "label": "RANGE", "value": 20.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "ability_duration", "label": "Duration", "value": 30.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "damage", "label": "Damage (Heat)", "value": 50.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（火焰）"}
+  - {"id": "armor_shield_reduction_per_sec", "label": "Defense Reduction / Second", "value": 0.1, "unit": "pct", "scales_with": "unverified", "label_zh": "防御减免 / 秒"}
+  - {"id": "slow_percent_per_sec_no_unit", "label": "Slow / Second", "value": 0.15, "unit": "pct", "scales_with": "none", "label_zh": "缓速 / 秒"}
+  - {"id": "slow_cap", "label": "Slow Cap", "value": 0.9, "unit": "pct", "scales_with": "none", "label_zh": "缓速上限"}
+  - {"id": "angle", "label": "Angle", "value": 70.0, "unit": "degrees", "scales_with": "none", "label_zh": "角度"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Choir/Abilities/ChoirEyes.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Ophanim_Eyes

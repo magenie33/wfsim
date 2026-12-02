@@ -9,5 +9,15 @@ internal_name: /Lotus/Powersuits/Ember/Abilities/FireBallAbility
 icon: FireballIcon(xWhite).png
 description: "Release a fiery projectile that ignites enemies on contact."
 
+stats:
+  - {"id": "weapon_damage_amount", "label": "DAMAGE (Heat) (minimum)", "value": 400.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（火焰）（最小值）"}
+  - {"id": "weapon_damage_amount_maximum", "label": "DAMAGE (Heat) (maximum)", "value": 800.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（火焰）（最大值）"}
+  - {"id": "aoe_damage", "label": "Area Damage (Heat) (minimum)", "value": 150.0, "unit": "flat", "scales_with": "strength", "label_zh": "范围伤害（火焰）（最小值）"}
+  - {"id": "aoe_damage_maximum", "label": "Area Damage (Heat) (maximum)", "value": 300.0, "unit": "flat", "scales_with": "strength", "label_zh": "范围伤害（火焰）（最大值）"}
+  - {"id": "ability_radius", "label": "Radius", "value": 3.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "combo_window", "label": "Combo Window", "value": 1.5, "unit": "seconds", "scales_with": "duration", "min": 0.5, "label_zh": "连击倍率时间"}
+  - {"id": "emberheatovertimestat", "label": "Immolation Meter", "value": 0.01, "unit": "pct_per_second", "scales_with": "none", "label_zh": "浴火献祭计量表"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Ember/Abilities/FireBall.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Fireball

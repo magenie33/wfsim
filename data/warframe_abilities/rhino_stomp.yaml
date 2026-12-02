@@ -9,5 +9,12 @@ internal_name: /Lotus/Powersuits/Rhino/Abilities/RhinoStompAbility
 icon: RhinoStompIcon(xWhite).png
 description: "Rhino stomps with force sufficient to disrupt time, tumbling enemies around him in stasis."
 
+stats:
+  - {"id": "weapon_damage_amount", "label": "DAMAGE (Blast)", "value": 800.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（爆炸）"}
+  - {"id": "ability_radius", "label": "Radius", "value": 25.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "speed_decrease_no_unit", "label": "Speed Decrease", "value": 0.975, "unit": "pct", "scales_with": "none", "label_zh": "速度降低"}
+  - {"id": "duration", "label": "DURATION", "value": 8.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Rhino/Abilities/RhinoStompAbility.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Rhino_Stomp

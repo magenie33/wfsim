@@ -9,5 +9,18 @@ internal_name: /Lotus/Powersuits/BrokenFrame/Abilities/BrokenEmbraceAbility
 icon: TheLostIcon(xWhite).png
 description: "Cycle through a trio of lost Warframe powers. Accuse manifests a Void fissure to corrupt enemies into allies. Gaze grasps targets in Void tendrils that capture damage and inflict it when the target is released. Deny annihilates with a beam of Void energy, wiping Sentient resistances."
 
+stats:
+  - {"id": "ability_radius", "label": "Accuse · Radius", "value": 11.0, "unit": "m", "scales_with": "range", "scaling_assumed": true, "label_zh": "指责 · 半径"}
+  - {"id": "ability_duration", "label": "Accuse · Duration", "value": 16.0, "unit": "seconds", "scales_with": "duration", "scaling_assumed": true, "label_zh": "指责 · 持续时间"}
+  - {"id": "max_targets", "label": "Accuse · Max Targets", "value": 8.0, "unit": "flat", "scales_with": "unverified", "label_zh": "指责 · 最大目标数"}
+  - {"id": "avatar_ability_range", "label": "Gaze · RANGE", "value": 25.0, "unit": "m", "scales_with": "range", "scaling_assumed": true, "label_zh": "凝视 · 范围"}
+  - {"id": "ability_radius_7", "label": "Gaze · Radius", "value": 12.0, "unit": "m", "scales_with": "range", "scaling_assumed": true, "label_zh": "凝视 · 半径"}
+  - {"id": "defense_reduction", "label": "Gaze · Defense Reduction", "value": 0.5, "unit": "pct", "scales_with": "unverified", "label_zh": "凝视 · 防御减免"}
+  - {"id": "ability_duration_9", "label": "Gaze · Duration", "value": 14.0, "unit": "seconds", "scales_with": "duration", "scaling_assumed": true, "label_zh": "凝视 · 持续时间"}
+  - {"id": "avatar_ability_range_11", "label": "Deny · RANGE", "value": 40.0, "unit": "m", "scales_with": "range", "scaling_assumed": true, "label_zh": "否认 · 范围"}
+  - {"id": "damage", "label": "Deny · Damage (Void)", "value": 4000.0, "unit": "flat", "scales_with": "strength", "scaling_assumed": true, "label_zh": "否认 · 伤害（虚空）"}
+  - {"id": "ability_duration_13", "label": "Deny · Duration", "value": 14.0, "unit": "seconds", "scales_with": "duration", "scaling_assumed": true, "label_zh": "否认 · 持续时间"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/BrokenFrame/Abilities/BrokenEmbrace.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/The_Lost

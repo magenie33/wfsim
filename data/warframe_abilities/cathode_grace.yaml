@@ -9,5 +9,12 @@ internal_name: /Lotus/Powersuits/Gyre/Abilities/GyreEnergizedAbility
 icon: CathodeGraceIcon(xWhite).png
 description: "Gain a brief burst of increased Critical Chance and Energy Regen, with each kill extending duration of Cathode Grace. Casting is on a cooldown."
 
+stats:
+  - {"id": "ability_duration", "label": "Duration", "value": 8.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "duration_per_kill", "label": "Duration / Kill", "value": 3.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间 / 击杀数量"}
+  - {"id": "weapon_crit_chance", "label": "CRITICAL CHANCE", "value": 0.5, "unit": "pct", "scales_with": "unverified", "label_zh": "暴击几率"}
+  - {"id": "avatar_power_rate", "label": "ENERGY RATE", "value": 1.5, "unit": "flat", "scales_with": "strength", "label_zh": "能量恢复率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Gyre/Abilities/GyreEnergized.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Cathode_Grace

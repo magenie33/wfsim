@@ -9,5 +9,11 @@ internal_name: /Lotus/Powersuits/Nokko/Abilities/NokkoShrinkAbility
 icon: RerootIcon(xWhite).png
 description: "Revert to Sprodling form, spawning orbs that heal Nokko and grant a speed boost. While in this state, Nokko is untargetable and heals gradually."
 
+stats:
+  - {"id": "power_duration", "label": "Duration", "value": 10.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "health_per_sec", "label": "Health / Second", "value": 10.0, "unit": "flat", "scales_with": "strength", "label_zh": "生命/秒"}
+  - {"id": "nokkoshrinkpickupheallabel", "label": "Health / Pickup", "value": 80.0, "unit": "flat", "scales_with": "strength", "label_zh": "生命 / 拾取"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Nokko/Abilities/NokkoShrink.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Reroot

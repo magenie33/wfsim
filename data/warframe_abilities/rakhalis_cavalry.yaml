@@ -8,5 +8,11 @@ internal_name: /Lotus/Powersuits/Dagath/Abilities/DagathHorseAbility
 icon: RakhalisCavalryIcon(xWhite).png
 description: "Phantom Kaithes charge forth, inflicting Viral Damage upon all in their path. Their attack strips the defenses of Doomed enemies."
 
+stats:
+  - {"id": "avatar_ability_duration", "label": "DURATION", "value": 3.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "weapon_damage_amount", "label": "DAMAGE (Viral)", "value": 30000.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（病毒）"}
+  - {"id": "defense_reduction", "label": "Defense Reduction", "value": 0.35, "unit": "pct", "scales_with": "unverified", "label_zh": "防御减免"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Dagath/Abilities/DagathHorse.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Rakhali's_Cavalry

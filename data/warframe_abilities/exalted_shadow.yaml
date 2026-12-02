@@ -9,5 +9,9 @@ internal_name: /Lotus/Powersuits/Wraith/Abilities/WraithReaperAbility
 icon: ExaltedShadowIcon(xWhite).png
 description: "When the Death Well fills, Sevagoth's Shadow form is ready to be released. Tear the enemy asunder with a collection of melee-focused abilities."
 
+stats:
+  - {"id": "damage", "label": "Damage (Slash / Impact / Puncture)", "value": 250.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（切割 / 冲击 / 穿刺）"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Wraith/Abilities/WraithReaper.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Exalted_Shadow

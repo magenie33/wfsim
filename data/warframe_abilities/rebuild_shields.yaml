@@ -7,5 +7,9 @@ internal_name: /Lotus/Powersuits/PowersuitAbilities/HelminthShieldsAbility
 icon: RebuildShieldsIcon(xWhite).png
 description: "Instantly restore your shields."
 
+stats:
+  - {"id": "avatar_shield_recharge_rate", "label": "SHIELD RECHARGE", "value": 1.0, "unit": "pct", "scales_with": "none", "label_zh": "护盾恢复"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/PowersuitAbilities/HelminthShields.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Rebuild_Shields

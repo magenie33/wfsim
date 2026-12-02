@@ -9,5 +9,18 @@ internal_name: /Lotus/Powersuits/Jade/Abilities/SelfBulletAttractorAbility
 icon: AbsorbIcon(xWhite).png
 description: "Nyx draws in and contains the damage dealt to her and the damage confused enemies deal to each other then converts it into a devastating radial blast. Following the blast, she enters a brief invulnerable state and gains a Weapon Damage boost proportional to the absorbed damage."
 
+stats:
+  - {"id": "power_duration", "label": "Duration", "value": 5.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "speed_multipier", "label": "Speed Multiplier", "value": 0.7, "unit": "pct", "scales_with": "none", "label_zh": "速度倍率"}
+  - {"id": "weapon_explosion_radius", "label": "EXPLOSION RADIUS (minimum)", "value": 15.0, "unit": "m", "scales_with": "range", "label_zh": "爆炸半径（最小值）"}
+  - {"id": "weapon_explosion_radius_maximum", "label": "EXPLOSION RADIUS (maximum)", "value": 50.0, "unit": "m", "scales_with": "none", "label_zh": "爆炸半径（最大值）"}
+  - {"id": "conversion_percent", "label": "Conversion Percent", "value": 0.00025, "unit": "pct", "scales_with": "unverified", "label_zh": "转换比率"}
+  - {"id": "nyxabsorbweaponbuffmaxlabel", "label": "Max Weapon Damage Buff", "value": 4.0, "unit": "pct", "scales_with": "none", "label_zh": "最大武器伤害增益"}
+  - {"id": "buffduration", "label": "Buff Duration", "value": 8.0, "unit": "seconds", "scales_with": "duration", "label_zh": "增益持续时间"}
+  - {"id": "nyxabsorbdamagetresholdslabel", "label": "Absorb Threshold", "value": 5000.0, "unit": "flat", "scales_with": "none", "label_zh": "聚合吸收阈值"}
+  - {"id": "nyxabsorbinvuldurationlabel", "label": "Invulnerability Duration Boost", "value": 1.0, "unit": "seconds", "scales_with": "none", "label_zh": "无敌持续时间加成"}
+  - {"id": "nyxabsorbinvuldurationcaplabel", "label": "Invulnerability Duration Cap", "value": 6.0, "unit": "seconds", "scales_with": "none", "label_zh": "无敌持续时间上限"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Jade/Abilities/SelfBulletAttractor.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Absorb

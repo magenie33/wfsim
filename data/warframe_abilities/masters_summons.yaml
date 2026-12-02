@@ -7,5 +7,9 @@ internal_name: /Lotus/Powersuits/PowersuitAbilities/HelminthCompanionAbility
 icon: Master%27sSummonsIcon(xWhite).png
 description: "Heal your companion and call it to your side."
 
+stats:
+  - {"id": "avatar_heal_rate", "label": "HEAL RATE", "value": 1.0, "unit": "pct", "scales_with": "none", "label_zh": "治愈率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/PowersuitAbilities/HelminthCompanion.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Master%27s_Summons

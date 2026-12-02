@@ -9,5 +9,12 @@ internal_name: /Lotus/Powersuits/Priest/Abilities/PriestRavageAbility
 icon: ThuribleIcon(xWhite).png
 description: "Channel Harrow's energy into the Thurible to generate a buff. Once finished, kill enemies to bestow nearby allies with bursts of energy. The more energy channeled the greater the reward for each kill. Weak Points produce extra energy."
 
+stats:
+  - {"id": "ability_energy_conversion_no_unit", "label": "Energy Conversion", "value": 0.15, "unit": "pct", "scales_with": "unverified", "label_zh": "能量转换"}
+  - {"id": "ability_duration", "label": "Duration", "value": 35.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "ability_radius", "label": "Radius", "value": 20.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "priestthuribleabilityweakpointmultlabel", "label": "Weak Point Multiplier", "value": 4.0, "unit": "multiplier", "scales_with": "none", "label_zh": "弱点倍率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Priest/Abilities/PriestRavage.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Thurible

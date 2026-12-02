@@ -9,5 +9,15 @@ internal_name: /Lotus/Powersuits/Dragon/Abilities/DragonPeltAbility
 icon: EffigyIcon(xWhite).png
 description: "Chroma turns his pelt into a massive sentry that strengthens nearby allies and engulfs enemies in elemental attacks."
 
+stats:
+  - {"id": "energypersec", "label": "Drain / Second", "value": 10.0, "unit": "flat", "scales_with": "unverified", "label_zh": "耗能/秒"}
+  - {"id": "damage", "label": "Damage", "value": 400.0, "unit": "flat", "scales_with": "strength", "scaling_assumed": true, "label_zh": "伤害"}
+  - {"id": "health", "label": "Health", "value": 8000.0, "unit": "flat", "scales_with": "unverified", "label_zh": "生命值"}
+  - {"id": "credit_multiplier", "label": "Credit Multiplier", "value": 2.0, "unit": "multiplier", "scales_with": "unverified", "label_zh": "现金倍率"}
+  - {"id": "additional_credit_chance_no_unit", "label": "Extra Credit Chance", "value": 0.6, "unit": "pct", "scales_with": "unverified", "label_zh": "额外现金获得几率"}
+  - {"id": "speed_increase_no_unit", "label": "Speed Increase", "value": 0.2, "unit": "pct", "scales_with": "unverified", "label_zh": "速度增加"}
+  - {"id": "weapon_melee_armor_reduction", "label": "ARMOR REDUCTION", "value": 0.5, "unit": "pct", "scales_with": "unverified", "label_zh": "护甲减免"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Dragon/Abilities/DragonPelt.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Effigy

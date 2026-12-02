@@ -9,5 +9,12 @@ internal_name: /Lotus/Powersuits/Loki/Abilities/DecoyAbility
 icon: DecoyIcon(xWhite).png
 description: "Loki deploys a holographic copy of himself that draws enemy fire. The decoy gains health and shield based on enemies nearby."
 
+stats:
+  - {"id": "duration", "label": "DURATION", "value": 25.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "avatar_health_absorb", "label": "HEALTH ABSORB", "value": 0.15, "unit": "pct", "scales_with": "unverified", "label_zh": "生命值吸收"}
+  - {"id": "avatar_shield_absorb", "label": "SHIELD ABSORB", "value": 0.15, "unit": "pct", "scales_with": "unverified", "label_zh": "护盾吸收"}
+  - {"id": "avatar_ability_range", "label": "RANGE", "value": 15.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Loki/Abilities/DecoyAbility.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Decoy

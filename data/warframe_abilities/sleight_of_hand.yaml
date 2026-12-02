@@ -9,5 +9,12 @@ internal_name: /Lotus/Powersuits/Harlequin/Abilities/HarlequinObjectChangeAbilit
 icon: SleightOfHandIcon(xWhite).png
 description: "Booby trap nearby objects while conjuring an irresistible jewel that bursts with radial blind when touched in darkness, or a radial explosion in light. Conjure multiple smaller jewels with the help of Hall of Mirrors."
 
+stats:
+  - {"id": "ability_radius", "label": "Radius", "value": 40.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "power_duration", "label": "Duration", "value": 18.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "explosion_damage", "label": "Explosion Damage (Blast)", "value": 200.0, "unit": "flat", "scales_with": "strength", "label_zh": "爆炸伤害（爆炸）"}
+  - {"id": "weapon_explosion_radius", "label": "Explosion Radius", "value": 8.0, "unit": "m", "scales_with": "range", "label_zh": "爆炸半径"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Harlequin/Abilities/HarlequinObjectChange.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Sleight_of_Hand

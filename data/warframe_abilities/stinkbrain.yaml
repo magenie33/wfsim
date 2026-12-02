@@ -8,5 +8,12 @@ internal_name: /Lotus/Powersuits/Nokko/Abilities/NokkoToxicShroomAbility
 icon: StinkbrainIcon(xWhite).png
 description: "Throw a mushroom that periodically sheds poisonous spores, inflicting  Viral Damage and Status Effect upon nearby enemies while also lulling them to sleep."
 
+stats:
+  - {"id": "nokkotoxicshroomdamageperpulselabel", "label": "Damage / Pulse", "value": 250.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害 / 脉冲"}
+  - {"id": "ability_radius", "label": "Radius", "value": 5.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "ability_duration", "label": "Duration", "value": 25.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "nokkopulseintervallabel", "label": "Pulse Rate", "value": 3.0, "unit": "seconds", "scales_with": "none", "label_zh": "脉冲频率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Nokko/Abilities/NokkoToxicShroom.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Stinkbrain

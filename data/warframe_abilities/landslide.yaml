@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Brawler/Abilities/BrawlerPunchAbility
 icon: LandslideIcon(xWhite).png
 description: "Bash enemies with an explosive sliding punch, repeat up to three times for a combo attack. Each hit in the three-punch combo increases the radius of the attack. Energy cost is reduced with each hit of Landslide. Install mods on the Landslide Fists to boost stats."
 
+stats:
+  - {"id": "damage", "label": "Damage (Impact)", "value": 350.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（冲击）"}
+  - {"id": "brawlerfirstpunchradiuslabel", "label": "First Punch", "value": 4.0, "unit": "m", "scales_with": "range", "label_zh": "第一拳"}
+  - {"id": "brawlersecondpunchradiuslabel", "label": "Second Punch", "value": 6.0, "unit": "m", "scales_with": "range", "label_zh": "第二拳"}
+  - {"id": "brawlerthirdpunchradiuslabel", "label": "Third Punch", "value": 8.0, "unit": "m", "scales_with": "range", "label_zh": "第三拳"}
+  - {"id": "energy_multiplier_no_unit", "label": "Energy Multiplier", "value": 0.5, "unit": "multiplier", "scales_with": "none", "label_zh": "能量倍率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/PowersuitAbilities/BrawlerPunch.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Landslide

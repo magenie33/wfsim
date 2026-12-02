@@ -627,15 +627,16 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
             let lines: Vec<AbilityLine> = a
                 .stats
                 .iter()
+                .filter(|st| !(helminth && st.ordinary_only))
                 .map(|st| {
                     let base = if helminth { st.helminth_value.unwrap_or(st.value) } else { st.value };
                     let mut value = match st.scales_with {
-                        Scaling::Strength => base * strength,
-                        Scaling::Duration => base * duration,
-                        Scaling::Range => base * range,
+                        Scaling::Strength => st.scaling_offset + (base - st.scaling_offset) * strength,
+                        Scaling::Duration => st.scaling_offset + (base - st.scaling_offset) * duration,
+                        Scaling::Range => st.scaling_offset + (base - st.scaling_offset) * range,
                         Scaling::CastingSpeed if casting > 0.0 => base / casting,
                         Scaling::CastingSpeed => f64::INFINITY,
-                        Scaling::None => base,
+                        Scaling::None | Scaling::Unverified => base,
                     };
                     if let Some(m) = st.min {
                         value = value.max(m);
@@ -667,10 +668,10 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
             }
             // A CARD WITHOUT `stats:` shows no numbers, which must not read as an
             // ability that has none.
-            if a.stats.is_empty() {
+            if let Some((_, reason)) = a.stat_gap() {
                 admissions.push(Admission {
                     from: a.id.clone(),
-                    text: "Its numbers are not entered.".to_string(),
+                    text: reason.to_string(),
                     kind: AdmissionKind::Unmodelled,
                 });
             }

@@ -13,5 +13,13 @@ description: "Focuses deadly energy within a target, dealing massive damage and 
 infused_notes:
   - "Subsumed Smite's percentage damage cap is reduced to 50% and the AoE percentage damage cap is reduced to 20%."
 
+stats:
+  - {"id": "initial_damage", "label": "Initial Damage", "value": 500.0, "unit": "flat", "scales_with": "strength", "label_zh": "起始伤害"}
+  - {"id": "additional_damage", "label": "Additional Damage", "value": 0.35, "unit": "pct", "scales_with": "strength", "cap": 0.75, "label_zh": "额外伤害"}
+  - {"id": "avatar_radial_damage", "label": "Radial Damage", "value": 0.1, "unit": "pct", "scales_with": "strength", "cap": 0.3, "label_zh": "范围伤害"}
+  - {"id": "ability_radius", "label": "Radius", "value": 6.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "weapon_range", "label": "RANGE", "value": 50.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Paladin/Abilities/Smite.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Smite

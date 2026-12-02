@@ -7,5 +7,10 @@ internal_name: /Lotus/Powersuits/PowersuitAbilities/HelminthShieldArmorAbility
 icon: ParasiticArmorIcon(xWhite).png
 description: "Sacrifice Shields to reinforce Armor for a period of time."
 
+stats:
+  - {"id": "ability_duration", "label": "Duration", "value": 25.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "conversion_percent", "label": "Conversion Percent", "value": 1.0, "unit": "pct", "scales_with": "strength", "label_zh": "转换比率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/PowersuitAbilities/HelminthShieldArmor.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Parasitic_Armor

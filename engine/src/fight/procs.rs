@@ -1164,11 +1164,12 @@ pub(super) fn settle_procs(
                 let weapon_duration = active.bespoke.as_ref().map_or(1.0, |b| {
                     if b.slash_duration_multiplier > 0.0 { b.slash_duration_multiplier } else { 1.0 }
                 });
-                let duration = status_damage * weapon_duration * passive.map_or(1.0, |p| p.duration_multiplier);
+                let duration = arc.status_duration_with_bonus(params, at, passive.map_or(0.0, |p| p.duration_bonus)) * weapon_duration;
                 let ticks = ((BLEED_TICKS as f64 * duration - BLEED_DELAY).floor() + 1.0).max(0.0) as u32;
-                let ctx = ProcDotCtx { duration: super::debuffs::proc_duration(STATUS_DURATION, duration), ..*dot_context() };
+                let ctx = ProcDotCtx { duration: super::debuffs::proc_duration(STATUS_DURATION, duration),
+                    sdm: sdm + passive.map_or(0.0, |p| p.damage_bonus), ..*dot_context() };
                 push_proc_dot(&ctx, debuffs, rec, DamageType::Slash, BLEED_COEFFICIENT,
-                    passive.map_or(1.0, |p| p.damage_multiplier), BLEED_DELAY, ticks, true);
+                    1.0, BLEED_DELAY, ticks, true);
             }
             DamageType::Toxin => {
                 // Primary Blight: each Toxin status THIS WEAPON

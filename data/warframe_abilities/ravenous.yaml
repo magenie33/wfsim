@@ -10,5 +10,14 @@ internal_name: /Lotus/Powersuits/Infestation/Abilities/InfestPodsAbility
 icon: RavenousIcon(xWhite).png
 description: "Gluttonous maggots swarm nearby enemies, feasting until they are hit with Virulence and burst with Infestation. The maggots benefit from Mutation and each enemy hit adds to the Mutation stack."
 
+stats:
+  - {"id": "infect_adaptation_cost", "label": "Mutation Stacks Cost", "value": 3.0, "unit": "flat", "scales_with": "none", "label_zh": "突变适性消耗"}
+  - {"id": "weapon_explosion_radius", "label": "EXPLOSION RADIUS", "value": 4.0, "unit": "m", "scales_with": "range", "label_zh": "爆炸半径"}
+  - {"id": "maggot_rupture_damage", "label": "Rupture Damage / Mutation Stack", "value": 150.0, "unit": "flat", "scales_with": "strength", "label_zh": "爆裂伤害 / 突变适性"}
+  - {"id": "ability_radius", "label": "Radius", "value": 8.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "infest_heal_rate", "label": "Regen Rate / Second", "value": 75.0, "unit": "flat", "scales_with": "strength", "label_zh": "恢复率/秒"}
+  - {"id": "ability_duration", "label": "Duration", "value": 40.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Infestation/Abilities/InfestPods.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Ravenous

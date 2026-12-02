@@ -9,5 +9,10 @@ internal_name: /Lotus/Powersuits/Alchemist/Abilities/AlchemistDistillAbility
 icon: CatalyzeIcon(xWhite).png
 description: "Catalyst Probes erupt from Lavos and douse combatants in a fiery gel. Damage is doubled for each element afflicting an enemy.\n\nHold to imbue the next ability cast with Heat."
 
+stats:
+  - {"id": "avatar_ability_range", "label": "RANGE", "value": 25.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "damage", "label": "Damage (Heat)", "value": 2000.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（火焰）"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Alchemist/Abilities/AlchemistDistill.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Catalyze

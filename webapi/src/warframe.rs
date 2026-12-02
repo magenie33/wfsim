@@ -237,6 +237,7 @@ pub fn warframe_panel_json(v: &Value) -> Value {
         wf::Scaling::Range => "range",
         wf::Scaling::CastingSpeed => "casting_speed",
         wf::Scaling::None => "none",
+        wf::Scaling::Unverified => "unverified",
     };
     json!({
         "ok": true,
@@ -256,6 +257,7 @@ pub fn warframe_panel_json(v: &Value) -> Value {
         "abilities": r.abilities.iter().map(|x| json!({
             "slot": x.slot,
             "id": x.ability.id,
+            "client_stat_source": x.ability.client_stat_source,
             "helminth": x.helminth,
             "base_energy_cost": if x.helminth {
                 x.ability.infused_energy_cost.unwrap_or(x.ability.energy_cost)
@@ -270,11 +272,12 @@ pub fn warframe_panel_json(v: &Value) -> Value {
             "drain_per_second": x.drain_per_second,
             "lines": x.lines.iter().map(|l| json!({
                 "id": l.stat.id,
-                "label": l.stat.label,
+                "label": l.stat.label, "label_zh": l.stat.label_zh,
                 "unit": l.stat.unit,
                 "scales_with": scaling(l.stat.scales_with),
                 "base": l.base,
-                "value": l.value,
+                "value": (l.stat.scales_with != wf::Scaling::Unverified && !(x.helminth && l.stat.infused_base_only)).then_some(l.value),
+                "scaling_assumed": l.stat.scaling_assumed,
             })).collect::<Vec<_>>(),
             "derived": x.derived.iter().map(|d| json!({
                 "label": d.label, "stat": d.stat.id(), "value": d.value,

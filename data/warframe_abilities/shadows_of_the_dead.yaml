@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Necro/Abilities/CloneTheDeadAbility
 icon: ShadowsOfTheDeadIcon(xWhite).png
 description: "Summon shadow versions of vanquished enemies to fight alongside you for a short period."
 
+stats:
+  - {"id": "enemies_effected", "label": "Enemies Affected", "value": 7.0, "unit": "flat", "scales_with": "none", "label_zh": "敌人数量"}
+  - {"id": "damage_multiplier", "label": "Damage Multiplier", "value": 2.5, "unit": "multiplier", "scales_with": "strength", "scaling_offset": 1, "label_zh": "伤害倍率"}
+  - {"id": "health_multiplier", "label": "Health Multiplier", "value": 2.0, "unit": "multiplier", "scales_with": "strength", "scaling_offset": 1, "label_zh": "生命值乘数"}
+  - {"id": "shield_multiplier", "label": "Shield Multiplier", "value": 2.0, "unit": "multiplier", "scales_with": "strength", "scaling_offset": 1, "label_zh": "护盾倍率"}
+  - {"id": "health_decay_rate_no_unit", "label": "Health Decay / Second", "value": 0.03, "unit": "pct", "scales_with": "unverified", "label_zh": "生命值衰减/秒"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Necro/Abilities/CloneTheDead.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Shadows_of_the_Dead

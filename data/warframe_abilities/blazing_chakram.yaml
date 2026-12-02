@@ -9,5 +9,14 @@ internal_name: /Lotus/Powersuits/Nezha/Abilities/NezhaRingAbility
 icon: BlazingChakramIcon(xWhite).png
 description: "Hurl a flaming ring that sets enemies ablaze making them vulnerable to any damage. Flaming enemies drop Restorative Orbs on death. Charge to amplify the power of the ring, and reactivate to instantly travel to the ring's location."
 
+stats:
+  - {"id": "power_duration", "label": "Duration", "value": 15.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "damage_vulnerability", "label": "Damage Vulnerability", "value": 1.0, "unit": "pct", "scales_with": "strength", "label_zh": "伤害弱点"}
+  - {"id": "damage", "label": "Damage (Heat)", "value": 250.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（火焰）"}
+  - {"id": "amped_damage", "label": "Boosted Damage (Heat)", "value": 1000.0, "unit": "flat", "scales_with": "strength", "label_zh": "加成伤害（火焰）"}
+  - {"id": "health_orb_drop_no_unit", "label": "Health Orb Drop", "value": 1.0, "unit": "multiplier", "scales_with": "none", "label_zh": "生命球掉落率"}
+  - {"id": "energy_orb_drop_no_unit", "label": "Energy Orb Drop", "value": 0.35, "unit": "multiplier", "scales_with": "none", "label_zh": "能量球掉落"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Nezha/Abilities/NezhaRing.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Blazing_Chakram

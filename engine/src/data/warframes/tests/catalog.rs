@@ -456,3 +456,36 @@ fn movement_and_recharge_use_the_parsed_rank_values_on_the_equipped_frame() {
         assert!((result.stat(stat).value-ratio).abs()<1e-6,"{stat:?}");
     }
 }
+
+#[test]
+fn native_cards_resolve_build_stats_and_share_weapon_buff_inputs() {
+    let pick = |id: &str| SlotPick { id:id.into(), rank:None, stacks:None };
+    let mods=vec![pick("intensify"),pick("continuity"),pick("stretch")];
+    let rhino=resolve(&Build {frame:"rhino".into(),mods:mods.clone(),..Build::default()}).unwrap();
+    let stat = |r: &Resolved, ability:&str, id:&str| {
+        r.abilities.iter().find(|a| a.ability.id==ability).unwrap().lines.iter()
+            .find(|l| l.stat.id==id).map(|l|(l.base,l.value)).unwrap()
+    };
+    let strength=rhino.stat(FrameStat::AbilityStrength).value;
+    let duration=rhino.stat(FrameStat::AbilityDuration).value;
+    let range=rhino.stat(FrameStat::AbilityRange).value;
+    assert_eq!(stat(&rhino,"rhino_stomp","weapon_damage_amount"),(800.0,800.0*strength));
+    assert_eq!(stat(&rhino,"rhino_stomp","ability_radius"),(25.0,25.0*range));
+    assert_eq!(stat(&rhino,"roar","duration"),(30.0,30.0*duration));
+    let weapon_buff=crate::data::abilities::get("roar").unwrap().value;
+    assert_eq!(stat(&rhino,"roar","symbiotic_damage_boost_no_unit"),(weapon_buff,weapon_buff*strength));
+    let infused=resolve(&Build {frame:"loki".into(),mods,helminth:Some(HelminthPick {slot:1,ability:"roar".into()}),..Build::default()}).unwrap();
+    let lesser=crate::data::abilities::get("roar_helminth").unwrap().value;
+    assert_eq!(stat(&infused,"roar","symbiotic_damage_boost_no_unit"),(lesser,lesser*strength));
+}
+
+#[test]
+fn numeric_cards_keep_unique_stat_ids_and_a_finite_base() {
+    for ability in abilities() {
+        assert!(!ability.stats.is_empty(), "{}", ability.id);
+        let mut ids = std::collections::BTreeSet::new();
+        for stat in &ability.stats {
+            assert!(ids.insert(&stat.id) && stat.value.is_finite(), "{} / {}",ability.id,stat.id);
+        }
+    }
+}

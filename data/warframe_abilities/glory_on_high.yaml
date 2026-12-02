@@ -8,5 +8,17 @@ internal_name: /Lotus/Powersuits/Choir/Abilities/ChoirEruptAbility
 icon: GloryOnHighIcon(xWhite).png
 description: "Soar with destructive power. Use alternate-fire to detonate Judgments, causing an explosion of Jade Light. Enemies inside the Light's Judgment radius empower the explosion."
 
+stats:
+  - {"id": "energypersec", "label": "Drain / Second", "value": 5.0, "unit": "flat", "scales_with": "unverified", "label_zh": "耗能/秒"}
+  - {"id": "choireruptabilitystataltfirecost", "label": "Alternate Fire Drain", "value": 25.0, "unit": "flat", "scales_with": "unverified", "label_zh": "次要射击消耗"}
+  - {"id": "ability_radius", "label": "Radius", "value": 2.0, "unit": "m", "scales_with": "range", "scaling_assumed": true, "label_zh": "半径"}
+  - {"id": "damage", "label": "Damage (Heat)", "value": 150.0, "unit": "flat", "scales_with": "strength", "scaling_assumed": true, "label_zh": "伤害（火焰）"}
+  - {"id": "weapon_alt_fire", "label": "Alternate Fire (Heat)", "value": 1500.0, "unit": "flat", "scales_with": "unverified", "label_zh": "次要射击（火焰）"}
+  - {"id": "weapon_alt_fire_radius", "label": "Alternate Fire Radius", "value": 4.0, "unit": "m", "scales_with": "unverified", "label_zh": "次要射击范围"}
+  - {"id": "choireruptabilitystatempowered", "label": "Empowered Range Multiplier", "value": 1.5, "unit": "multiplier", "scales_with": "unverified", "label_zh": "强化范围倍率"}
+  - {"id": "choireruptabilitystat", "label": "Judgment Chance", "value": 0.1, "unit": "pct", "scales_with": "unverified", "label_zh": "审判几率"}
+  - {"id": "damage_reduction", "label": "Damage Reduction", "value": 0.35, "unit": "pct", "scales_with": "unverified", "label_zh": "伤害减免"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Choir/Abilities/ChoirErupt.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Glory_on_High

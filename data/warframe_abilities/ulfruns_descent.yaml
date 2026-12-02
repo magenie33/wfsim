@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Werewolf/Abilities/WerewolfHowlAbility
 icon: Ulfrun'sDescentIcon(xWhite).png
 description: "(TAP) Voruna drops to all fours and prepares 5 brutal charges that lock onto enemies. Ulfrun, the most powerful wolf, leads the attack as Voruna dashes toward her target. The pack deals increased damage to targets and nearby enemies that are inflicted by Status Effects. Lethal attacks double the damage of Voruna's remaining charges.\n\n(HOLD) Ulfrun guards Voruna. If Voruna falls during this time, Ulfrun dies in her place."
 
+stats:
+  - {"id": "avatar_ability_range", "label": "RANGE", "value": 30.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "damage", "label": "Damage (Slash)", "value": 5000.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（切割）"}
+  - {"id": "dps", "label": "Damage / Second (Slash)", "value": 1000.0, "unit": "flat", "scales_with": "strength", "label_zh": "每秒伤害（切割）"}
+  - {"id": "ability_duration", "label": "Duration", "value": 4.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "ability_radius", "label": "Radius", "value": 10.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Werewolf/Abilities/WerewolfHowl.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Ulfrun's_Descent

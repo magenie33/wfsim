@@ -9,5 +9,11 @@ internal_name: /Lotus/Powersuits/Yareli/Abilities/YareliBoardAbility
 icon: MerulinaIcon(xWhite).png
 description: "Summon Merulina, a rideable creature of the waves, and the inspiration for K-Driving. Merulina protects Yareli by absorbing a large portion of incoming damage."
 
+stats:
+  - {"id": "health", "label": "Health", "value": 7500.0, "unit": "flat", "scales_with": "strength", "label_zh": "生命值"}
+  - {"id": "damage_reduction", "label": "Damage Reduction", "value": 0.9, "unit": "pct", "scales_with": "none", "label_zh": "伤害减免"}
+  - {"id": "invulnerability_duartion", "label": "Time Invulnerable", "value": 4.0, "unit": "seconds", "scales_with": "none", "label_zh": "无敌时间"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Yareli/Abilities/YareliBoard.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Merulina

@@ -9,5 +9,15 @@ internal_name: /Lotus/Powersuits/Saryn/Abilities/PoisonAbility
 icon: SporesIcon(xWhite).png
 description: "Inflict a target with a pox of Corrosive spores. Spread spores to nearby enemies by destroying them or killing their host. The longer the Spore spreads, its damage will increase."
 
+stats:
+  - {"id": "weapon_range", "label": "RANGE", "value": 60.0, "unit": "m", "scales_with": "unverified", "label_zh": "范围"}
+  - {"id": "dps", "label": "Damage / Second (Corrosive)", "value": 10.0, "unit": "flat", "scales_with": "strength", "scaling_assumed": true, "label_zh": "每秒伤害（腐蚀）"}
+  - {"id": "growth_rate", "label": "Damage Growth / Enemy (Corrosive)", "value": 2.0, "unit": "flat", "scales_with": "unverified", "label_zh": "伤害增长/敌人（腐蚀）"}
+  - {"id": "weapon_proc_chance", "label": "STATUS CHANCE", "value": 0.5, "unit": "pct", "scales_with": "unverified", "label_zh": "触发几率"}
+  - {"id": "spread_radius_no_unit", "label": "Spread Radius", "value": 16.0, "unit": "m", "scales_with": "unverified", "label_zh": "扩散半径"}
+  - {"id": "decay_rate", "label": "Decay Rate", "value": 0.1, "unit": "pct", "scales_with": "unverified", "label_zh": "衰减率"}
+  - {"id": "reset_decay", "label": "Reset Decay", "value": 0.2, "unit": "pct", "scales_with": "unverified", "label_zh": "重置衰减量"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Saryn/Abilities/Poison.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Spores

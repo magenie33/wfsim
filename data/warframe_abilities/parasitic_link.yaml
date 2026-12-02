@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Infestation/Abilities/InfestLinkAbility
 icon: ParasiticLinkIcon(xWhite).png
 description: "Bind to a target with parasitic link. When cast on an ally, both the host and Nidus have their Ability Strength and Weapon Damage increased. Linked enemies take some of the damage inflicted on Nidus."
 
+stats:
+  - {"id": "ability_duration", "label": "Duration", "value": 60.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "symbiotic_ally_range_no_unit", "label": "Ally Range", "value": 40.0, "unit": "m", "scales_with": "range", "label_zh": "友军距离"}
+  - {"id": "symbiotic_damage_boost_no_unit", "label": "Damage Increase", "value": 0.25, "unit": "pct", "scales_with": "strength", "scaling_assumed": true, "label_zh": "伤害增量"}
+  - {"id": "symbiotic_foe_range_no_unit", "label": "Enemy Range", "value": 20.0, "unit": "m", "scales_with": "range", "label_zh": "敌人距离"}
+  - {"id": "symbiotic_damage_redirection_no_unit", "label": "Damage Redirection", "value": 0.5, "unit": "pct", "scales_with": "strength", "cap": 0.9, "label_zh": "伤害偏导量"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Infestation/Abilities/InfestLink.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Parasitic_Link

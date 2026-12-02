@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/BrokenFrame/Abilities/BrokenGraspAbility
 icon: GraspOfLohkIcon(xWhite).png
 description: "Void Tendrils steal weapons from nearby enemies to use as your own floating, auto-targeting armament. Damage output increases based on enemy level. The number of weapons grabbed also determines the damage multiplier for The Lost: Deny's Void beam."
 
+stats:
+  - {"id": "grab_range", "label": "Grab Range", "value": 15.0, "unit": "m", "scales_with": "range", "label_zh": "抓取范围"}
+  - {"id": "ability_duration", "label": "Duration", "value": 12.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "max_targets", "label": "Max Targets", "value": 6.0, "unit": "flat", "scales_with": "unverified", "label_zh": "最大目标数"}
+  - {"id": "avatar_ability_range", "label": "RANGE", "value": 8.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "damage", "label": "Damage (Void)", "value": 50.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（虚空）"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/BrokenFrame/Abilities/BrokenGrasp.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Grasp_of_Lohk

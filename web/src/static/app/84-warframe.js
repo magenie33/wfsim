@@ -266,7 +266,9 @@ const wfNum = (v) => (Number.isFinite(v) ? String(Math.round(v * 100) / 100) : "
 const wfPct = (v) => `${Math.round(v * 1000) / 10}%`;
 const wfSigned = (v) => { const r = Math.round(v * 10) / 10; return (r >= 0 ? "+" : "") + r; };
 const wfUnit = (v, unit) => (unit === "pct" ? wfPct(v) : unit === "m" ? `${wfNum(v)} m`
-  : unit === "seconds" ? `${wfNum(v)} s` : unit === "multiplier" ? `${wfNum(v)}x` : wfNum(v));
+  : unit === "seconds" ? `${wfNum(v)} s` : unit === "multiplier" ? `${wfNum(v)}x`
+  : unit === "pct_per_second" ? wfPct(v) + "/s" : unit === "dice" ? wfNum(v) + "×⚄"
+  : unit === "degrees" ? `${wfNum(v)}°` : unit === "mps" ? `${wfNum(v)} m/s` : wfNum(v));
 const wfRank = (r, max) => (max > 0
   ? `<span class="rank ${r < max ? "lowered" : ""}"><button class="rk" data-d="-1">−</button><b>R${r}${r < max ? "/" + max : ""}</b><button class="rk" data-d="1">+</button></span>`
   : "");
@@ -525,9 +527,9 @@ function renderWfAbilities(r) {
     const cost = x.cost_type ? "" : `<span class="wf-cost" title="${escHtml(tr("energy cost"))}">⚡ ${wfArrow(x.base_energy_cost, x.energy_cost)}</span>`;
     const drain = x.drain_per_second != null
       ? `<span class="wf-cost" title="${escHtml(tr("energy drained per second"))}">⚡/s ${wfArrow(x.base_drain_per_second, x.drain_per_second)}</span>` : "";
-    const rows = (x.lines || []).map((l) => `<div class="row"><span class="k">${escHtml(tr(l.label))}${
-      WF_SCALE_TAG[l.scales_with] ? ` <span class="wf-scale">${WF_SCALE_TAG[l.scales_with]}</span>` : ""}</span><span class="v">${
-      Math.abs(l.value - l.base) > 1e-9 ? `<span class="sbase">${wfUnit(l.base, l.unit)}</span> → ` : ""}${wfUnit(l.value, l.unit)}</span></div>`).join("")
+    const rows = (x.lines || []).map((l) => `<div class="row"><span class="k">${escHtml((LANG === "zh" && l.label_zh) || tr(l.label))}${
+      l.value == null ? ` <span class="wf-scale">${escHtml(tr("Unmodded"))}</span>` : WF_SCALE_TAG[l.scales_with] ? ` <span class="wf-scale">${WF_SCALE_TAG[l.scales_with]}</span>` : ""}</span><span class="v">${
+      l.value != null && Math.abs(l.value - l.base) > 1e-9 ? `<span class="sbase">${wfUnit(l.base, l.unit)}</span> → ` : ""}${wfUnit(l.value ?? l.base, l.unit)}${l.scaling_assumed && l.value != null ? ` <small>${escHtml(tr("Estimated"))}</small>` : ""}</span></div>`).join("")
       + (x.derived || []).map((d) => `<div class="row wf-der"><span class="k">${escHtml(tr(d.label))}</span><span class="v">${Math.round(d.value)}</span></div>`).join("");
     return `<div class="wf-ab${x.helminth ? " infused" : ""}">
       <div class="wf-ab-h"><span class="wf-key">${x.slot}</span>${imgTag(IMG(a.icon), "wf-ab-icon")}

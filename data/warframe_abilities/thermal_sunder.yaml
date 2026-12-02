@@ -14,5 +14,16 @@ infused_notes:
   - "The damage dealt by Subsumed Thermal Sunder is equivalent to 50% of Gauss's battery: 225 / 300 / 375 / 450 Cold damage and 450 / 600 / 750 / 900 Heat damage."
   - "The damage scaling from Heat status is capped to 10x of the ability's damage."
 
+stats:
+  - {"id": "ability_radius", "label": "Radius", "value": 12.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "ability_duration", "label": "Duration", "value": 15.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "weapon_proc_time", "label": "STATUS DURATION (minimum)", "value": 4.0, "unit": "seconds", "scales_with": "duration", "label_zh": "触发时间（最小值）", "helminth_value": 6.0}
+  - {"id": "weapon_proc_time_maximum", "label": "STATUS DURATION (maximum)", "value": 8.0, "unit": "seconds", "scales_with": "duration", "label_zh": "触发时间（最大值）", "ordinary_only": true}
+  - {"id": "weapon_freeze_damage", "label": "COLD DAMAGE (minimum)", "value": 150.0, "unit": "flat", "scales_with": "strength", "label_zh": "冰冻伤害（最小值）", "helminth_value": 450.0}
+  - {"id": "weapon_freeze_damage_maximum", "label": "COLD DAMAGE (maximum)", "value": 750.0, "unit": "flat", "scales_with": "strength", "label_zh": "冰冻伤害（最大值）", "ordinary_only": true}
+  - {"id": "weapon_fire_damage", "label": "HEAT DAMAGE (minimum)", "value": 300.0, "unit": "flat", "scales_with": "strength", "label_zh": "火焰伤害（最小值）", "helminth_value": 900.0}
+  - {"id": "weapon_fire_damage_maximum", "label": "HEAT DAMAGE (maximum)", "value": 1500.0, "unit": "flat", "scales_with": "strength", "label_zh": "火焰伤害（最大值）", "ordinary_only": true}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Runner/Abilities/RunnerTransfer.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Thermal_Sunder

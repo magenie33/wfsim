@@ -8,5 +8,9 @@ internal_name: /Lotus/Powersuits/Magician/Abilities/MagicianStasisAbility
 icon: StasisIcon(xWhite).png
 description: "Freezes Rift-bound enemies. While active, enemy projectiles are arrested in mid-air, resuming its trajectory when stasis ends."
 
+stats:
+  - {"id": "duration", "label": "DURATION", "value": 15.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Magician/Abilities/MagicianStasis.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Stasis

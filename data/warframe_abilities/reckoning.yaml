@@ -9,5 +9,17 @@ internal_name: /Lotus/Powersuits/Paladin/Abilities/ReckoningAbility
 icon: ReckoningIcon(xWhite).png
 description: "Lifts enemies into the air and then hurls them down with conviction, removing their Armor. Enemies hit by this ability will grant Oberon additional Armor and have a chance to spawn a Health Orb when they die."
 
+stats:
+  - {"id": "ability_radius", "label": "Radius", "value": 15.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "weapon_damage_amount", "label": "DAMAGE", "value": 7500.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害"}
+  - {"id": "paladinreckoningbonusdamagelabel", "label": "Bonus / Radiation Status", "value": 750.0, "unit": "flat", "scales_with": "strength", "label_zh": "加成 / 辐射异常状态"}
+  - {"id": "weapon_melee_armor_reduction", "label": "ARMOR REDUCTION", "value": 0.6, "unit": "pct", "scales_with": "strength", "cap": 1.0, "label_zh": "护甲减免"}
+  - {"id": "paladinreckoningarmorpertargetlabel", "label": "Armor / Targets", "value": 10.0, "unit": "flat", "scales_with": "unverified", "label_zh": "护甲 / 目标"}
+  - {"id": "paladinreckoningarmorperstatuslabel", "label": "Armor / Radiation Status", "value": 5.0, "unit": "flat", "scales_with": "unverified", "label_zh": "护甲 / 辐射异常状态"}
+  - {"id": "paladinreckoningabilityarmorbuffcaplabel", "label": "Armor Buff Cap", "value": 1000.0, "unit": "flat", "scales_with": "none", "label_zh": "护甲增益上限"}
+  - {"id": "ability_duration", "label": "Duration", "value": 30.0, "unit": "flat", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "health_orb_drop_no_unit", "label": "Health Orb Drop", "value": 0.5, "unit": "pct", "scales_with": "none", "label_zh": "生命球掉落率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Paladin/Abilities/Reckoning.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Reckoning

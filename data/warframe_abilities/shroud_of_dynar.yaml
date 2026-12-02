@@ -9,5 +9,15 @@ internal_name: /Lotus/Powersuits/Werewolf/Abilities/WerewolfShroudAbility
 icon: ShroudofDynarIcon(xWhite).png
 description: "(TAP) Dynar shrouds Voruna with invisibility and accelerates her speed. Invisibility ends when Voruna attacks. For a short time after invisibility ends, melee attacks have increased Critical Damage, Status Chance, Critical Chance and inflict Slash Status Effects. Melee kill an enemy during this time to extend the melee buff once per cast.\n\n(HOLD) Dynar guards Voruna, increasing her Parkour Velocity."
 
+stats:
+  - {"id": "ability_duration", "label": "Duration", "value": 14.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "avatar_movement_speed", "label": "SPEED", "value": 2.0, "unit": "pct", "scales_with": "none", "label_zh": "移动速度"}
+  - {"id": "weapon_crit_multiplier", "label": "CRITICAL DAMAGE", "value": 2.0, "unit": "multiplier", "scales_with": "strength", "label_zh": "暴击伤害"}
+  - {"id": "weapon_proc_chance", "label": "STATUS CHANCE", "value": 1.0, "unit": "pct", "scales_with": "none", "label_zh": "触发几率"}
+  - {"id": "weapon_crit_chance", "label": "CRITICAL CHANCE", "value": 1.0, "unit": "pct", "scales_with": "none", "label_zh": "暴击几率"}
+  - {"id": "buffduration", "label": "Buff Duration (minimum)", "value": 3.0, "unit": "seconds", "scales_with": "none", "label_zh": "增益持续时间（最小值）"}
+  - {"id": "buffduration_maximum", "label": "Buff Duration (maximum)", "value": 8.0, "unit": "seconds", "scales_with": "unverified", "label_zh": "增益持续时间（最大值）"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Werewolf/Abilities/WerewolfShroud.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Shroud_of_Dynar

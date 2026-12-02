@@ -8,5 +8,16 @@ internal_name: /Lotus/Powersuits/DemonFrame/Abilities/DemonFrameCloneAbility
 icon: DemoniumIcon(xWhite).png
 description: "Uriel rips out the souls of his demons, draining their health, and sends them in search of new victims. Souls explode on contact with an enemy, rendering it vulnerable to Damage."
 
+stats:
+  - {"id": "damage", "label": "Damage", "value": 250.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害"}
+  - {"id": "avatar_ability_duration", "label": "DURATION", "value": 5.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "weapon_explosion_radius", "label": "EXPLOSION RADIUS", "value": 6.0, "unit": "m", "scales_with": "range", "label_zh": "爆炸半径"}
+  - {"id": "damage_vulnerability", "label": "Damage Vulnerability", "value": 0.5, "unit": "pct", "scales_with": "unverified", "label_zh": "伤害弱点"}
+  - {"id": "demonframedemoniumdemonshealthdrainlabel", "label": "Demon Health Drain", "value": 0.1, "unit": "pct", "scales_with": "none", "label_zh": "恶魔生命消耗"}
+  - {"id": "weapon_fire_rate", "label": "Vythelas · FIRE RATE", "value": 0.3, "unit": "pct", "scales_with": "unverified", "label_zh": "烙魔 · 射速"}
+  - {"id": "extra_damage", "label": "Vythelas · Extra Damage", "value": 0.3, "unit": "pct", "scales_with": "unverified", "label_zh": "烙魔 · 额外伤害"}
+  - {"id": "buffduration", "label": "Vythelas · Buff Duration", "value": 10.0, "unit": "seconds", "scales_with": "duration", "label_zh": "烙魔 · 增益持续时间"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/DemonFrame/Abilities/DemonFrameClone.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Demonium

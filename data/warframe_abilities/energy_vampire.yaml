@@ -9,5 +9,14 @@ internal_name: /Lotus/Powersuits/Trinity/Abilities/EnergyVampireAbility
 icon: EnergyVampireIcon(xWhite).png
 description: "Allies will gain energy over time when enemies are marked with Energy Vampire."
 
+stats:
+  - {"id": "energy_per_pulse", "label": "Energy / Pulse", "value": 25.0, "unit": "flat", "scales_with": "strength", "label_zh": "每波能量"}
+  - {"id": "pulse_interval", "label": "Pulse Interval", "value": 2.25, "unit": "seconds", "scales_with": "duration", "cap": 2.25, "label_zh": "脉冲间隔"}
+  - {"id": "weapon_range", "label": "RANGE", "value": 100.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "ability_radius", "label": "Radius", "value": 25.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "duration", "label": "DURATION", "value": 9.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "damage", "label": "Damage", "value": 0.25, "unit": "pct", "scales_with": "unverified", "label_zh": "伤害"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Trinity/Abilities/EnergyVampireAbility.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Energy_Vampire

@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Volt/Abilities/OverLoadAbility
 icon: DischargeIcon(xWhite).png
 description: "Volt discharges the electricity that courses through him. The shockwave paralyzes and damages nearby enemies. Enemies on the edge of the shockwave are stunned."
 
+stats:
+  - {"id": "ability_radius", "label": "Radius", "value": 20.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "effect_radius", "label": "Effect Radius", "value": 8.0, "unit": "m", "scales_with": "range", "label_zh": "效果半径"}
+  - {"id": "power_duration", "label": "Duration", "value": 4.0, "unit": "seconds", "scales_with": "none", "label_zh": "持续时间"}
+  - {"id": "dps", "label": "Damage / Second (Electricity)", "value": 1200.0, "unit": "flat", "scales_with": "strength", "label_zh": "每秒伤害（电击）"}
+  - {"id": "effect_duration", "label": "Effect Duration", "value": 6.0, "unit": "seconds", "scales_with": "duration", "label_zh": "效果持续时间"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Volt/Abilities/OverLoad.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Discharge

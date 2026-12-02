@@ -9,5 +9,11 @@ internal_name: /Lotus/Powersuits/Volt/Abilities/ShockAbility
 icon: ShockIcon(xWhite).png
 description: "Launch a voltaic projectile that stuns and damages its target. A chain of electricity extends from the target to shock nearby enemies."
 
+stats:
+  - {"id": "chain_links", "label": "Chain Links", "value": 5.0, "unit": "flat", "scales_with": "none", "label_zh": "连锁数量"}
+  - {"id": "damage", "label": "Damage (Electricity)", "value": 200.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（电击）"}
+  - {"id": "weapon_range", "label": "RANGE", "value": 15.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Volt/Abilities/Shock.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Shock

@@ -7,5 +7,9 @@ internal_name: /Lotus/Powersuits/PowersuitAbilities/HelminthHackAbility
 icon: PerspicacityIcon(xWhite).png
 description: "Your next hack will be automatic."
 
+stats:
+  - {"id": "avatar_hack_chance", "label": "HACK CHANCE", "value": 1.0, "unit": "pct", "scales_with": "none", "label_zh": "入侵几率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/PowersuitAbilities/HelminthHack.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Perspicacity

@@ -9,5 +9,11 @@ internal_name: /Lotus/Powersuits/Devourer/Abilities/DevourerDevourAbility
 icon: FeastIcon(xWhite).png
 description: "Swallow enemies whole and store them in Grendel's gut. Hold to vomit out stored enemies, covering them in toxic bile."
 
+stats:
+  - {"id": "ability_radius", "label": "Radius", "value": 25.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "damage", "label": "Damage (Toxin)", "value": 500.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（毒素）"}
+  - {"id": "dps", "label": "Damage / Second", "value": 0.01, "unit": "pct", "scales_with": "none", "label_zh": "每秒伤害"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Devourer/Abilities/DevourerDevour.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Feast

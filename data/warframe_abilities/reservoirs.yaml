@@ -9,5 +9,17 @@ internal_name: /Lotus/Powersuits/Wisp/Abilities/WispReservoirAbility
 icon: ReservoirsIcon(xWhite).png
 description: "Choose and summon a Reservoir filled with Motes that attach to and aid Wisp and her allies. Haste Mote grants increased movement and attack speed. Vitality Mote increases maximum health and heals over time. Shock Mote stuns nearby enemies."
 
+stats:
+  - {"id": "ability_radius", "label": "Radius", "value": 5.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "buffduration", "label": "Buff Duration", "value": 30.0, "unit": "seconds", "scales_with": "duration", "label_zh": "增益持续时间"}
+  - {"id": "max_health", "label": "Vitality Mote · Max Health", "value": 300.0, "unit": "flat", "scales_with": "strength", "label_zh": "活力尘埃 · 最大生命值"}
+  - {"id": "health_per_sec", "label": "Vitality Mote · Health / Second", "value": 30.0, "unit": "flat", "scales_with": "strength", "label_zh": "活力尘埃 · 生命/秒"}
+  - {"id": "speed_multipier", "label": "Haste Mote · Speed Multiplier", "value": 0.2, "unit": "pct", "scales_with": "strength", "label_zh": "急速尘埃 · 速度倍率"}
+  - {"id": "weapon_fire_rate", "label": "Haste Mote · FIRE RATE", "value": 0.3, "unit": "pct", "scales_with": "unverified", "label_zh": "急速尘埃 · 射速"}
+  - {"id": "weapon_proc_chance", "label": "Shock Mote · STATUS CHANCE (Electricity)", "value": 1.0, "unit": "pct", "scales_with": "none", "label_zh": "震荡尘埃 · 触发几率（电击）"}
+  - {"id": "avatar_ability_range", "label": "Shock Mote · RANGE", "value": 15.0, "unit": "m", "scales_with": "range", "label_zh": "震荡尘埃 · 范围"}
+  - {"id": "targets", "label": "Shock Mote · Targets", "value": 5.0, "unit": "flat", "scales_with": "none", "label_zh": "震荡尘埃 · 目标"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Wisp/Abilities/WispReservoir.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Reservoirs

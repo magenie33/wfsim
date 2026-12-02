@@ -9,5 +9,12 @@ internal_name: /Lotus/Powersuits/Koumei/Abilities/KoumeiStringsAbility
 icon: KumihimoIcon(xWhite).png
 description: "Weave the threads of destiny. Enemies who touch the threads suffer a random Elemental Status Effect.\n\nA roll of triple sixes creates threads that inflict one of every Elemental Status Effect."
 
+stats:
+  - {"id": "damage", "label": "Damage", "value": 25.0, "unit": "dice", "scales_with": "strength", "label_zh": "伤害"}
+  - {"id": "avatar_ability_range", "label": "RANGE", "value": 30.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "avatar_ability_duration", "label": "DURATION", "value": 12.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "koumeistringlengthlabel", "label": "Thread Length", "value": 15.0, "unit": "m", "scales_with": "range", "label_zh": "丝线长度"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Koumei/Abilities/KoumeiStrings.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Kumihimo

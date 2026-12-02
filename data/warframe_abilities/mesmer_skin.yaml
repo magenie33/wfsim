@@ -9,5 +9,10 @@ internal_name: /Lotus/Powersuits/Revenant/Abilities/RevenantSentientAbility
 icon: MesmerSkinIcon(xWhite).png
 description: "Become enveloped in Sentient energy, redirecting damage and stunning all those who dare attack. Stunned enemies can be Enthralled at no energy cost."
 
+stats:
+  - {"id": "number_of_charges", "label": "Number of Charges", "value": 6.0, "unit": "flat", "scales_with": "strength", "label_zh": "充能数量"}
+  - {"id": "ability_duration", "label": "Duration", "value": 5.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Revenant/Abilities/RevenantSentient.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Mesmer_Skin

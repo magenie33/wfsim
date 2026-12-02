@@ -8,5 +8,15 @@ internal_name: /Lotus/Powersuits/Glass/Abilities/GlassRingAbility
 icon: MassVitrifyIcon(xWhite).png
 description: "Create an expanding ring of molten glass that slowly crystallizes enemies who enter. When the expansion is complete, the ring hardens to block weapons fire. The ring draws extra strength from the health and shields of crystallized enemies. Use Shattered Lash to smash the ring and send razor-sharp glass flying."
 
+stats:
+  - {"id": "energypersec", "label": "Drain / Second", "value": 5.0, "unit": "flat", "scales_with": "unverified", "label_zh": "耗能/秒"}
+  - {"id": "max_radius", "label": "Max Radius", "value": 11.0, "unit": "m", "scales_with": "unverified", "label_zh": "最大半径"}
+  - {"id": "health", "label": "Health", "value": 1600.0, "unit": "flat", "scales_with": "unverified", "label_zh": "生命值"}
+  - {"id": "damage_multiplier", "label": "Damage Multiplier", "value": 1.5, "unit": "multiplier", "scales_with": "unverified", "label_zh": "伤害倍率"}
+  - {"id": "effect_duration", "label": "Effect Duration", "value": 16.0, "unit": "seconds", "scales_with": "unverified", "label_zh": "效果持续时间"}
+  - {"id": "explosion_range", "label": "Explosion Range", "value": 15.0, "unit": "m", "scales_with": "unverified", "label_zh": "爆炸范围"}
+  - {"id": "explosion_damage", "label": "Explosion Damage (Puncture / Slash / Impact)", "value": 800.0, "unit": "flat", "scales_with": "strength", "scaling_assumed": true, "label_zh": "爆炸伤害（穿刺 / 切割 / 冲击）"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Glass/Abilities/GlassRing.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Mass_Vitrify

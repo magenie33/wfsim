@@ -92,7 +92,7 @@ def add_loader_gaps(root, rows, loader):
         if area == 'warframe_abilities':
             rows.append(dict(area=area, owner=owner, resource=source.get('internal_name', ''),
                              file=path.relative_to(root).as_posix(), pointer='/stats',
-                             declaration='missing_ability_stats', mechanism='ability_stat_card', clause=reason,
+                             declaration=finding.get('kind', 'missing_ability_stats'), mechanism='ability_stat_card', clause=reason,
                              context=json.dumps(source.get('description', ''), ensure_ascii=False)))
             continue
         for i, effect in enumerate(source['effects']):

@@ -8,5 +8,14 @@ internal_name: /Lotus/Powersuits/Yareli/Abilities/YareliSpoutAbility
 icon: RiptideIcon(xWhite).png
 description: "Drag enemies into a crushing maelstrom and then blow them away in a watery burst. Each enemy trapped in the vortex increases the burst's damage."
 
+stats:
+  - {"id": "avatar_ability_range", "label": "RANGE", "value": 15.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "avatar_ability_duration", "label": "DURATION", "value": 10.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "ability_radius", "label": "Radius", "value": 15.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "damage", "label": "Damage (Cold)", "value": 2500.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（冰冻）"}
+  - {"id": "damage_increase_per_enemy_no_unit", "label": "DAMAGE INCREASE / ENEMY", "value": 0.5, "unit": "pct", "scales_with": "none", "label_zh": "伤害增加 / 敌人"}
+  - {"id": "dps", "label": "Damage / Second (Cold)", "value": 500.0, "unit": "flat", "scales_with": "strength", "label_zh": "每秒伤害（冰冻）"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Yareli/Abilities/YareliSpout.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Riptide

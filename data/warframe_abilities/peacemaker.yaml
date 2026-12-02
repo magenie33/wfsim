@@ -9,5 +9,11 @@ internal_name: /Lotus/Powersuits/Cowgirl/Abilities/GunFuAbility
 icon: PeacemakerIcon(xWhite).png
 description: "With intense focus, Mesa draws her Regulator pistols, shooting down her foes in rapid succession."
 
+stats:
+  - {"id": "eps", "label": "Energy / Second", "value": 15.0, "unit": "flat", "scales_with": "unverified", "label_zh": "能量/秒"}
+  - {"id": "damage_multiplier", "label": "Damage Multiplier", "value": 1.5, "unit": "multiplier", "scales_with": "unverified", "label_zh": "伤害倍率"}
+  - {"id": "fov", "label": "Field of View", "value": 15.0, "unit": "degrees", "scales_with": "unverified", "label_zh": "可视范围"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Cowgirl/Abilities/GunFu.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Peacemaker

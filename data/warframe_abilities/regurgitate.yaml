@@ -10,5 +10,12 @@ internal_name: /Lotus/Powersuits/Devourer/Abilities/DevourerRegurgitateAbility
 icon: RegurgitateIcon(xWhite).png
 description: "Violently puke out a bile soaked enemy from Grendel's gut, turning the consumed into a toxic projectile. Nearby enemies are slowed and have their armor dissolved by the bile."
 
+stats:
+  - {"id": "damage", "label": "Damage (Toxin)", "value": 2000.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（毒素）"}
+  - {"id": "grendelregurgitateabilitybonusdamagelabel", "label": "Max Health Damage (Toxin)", "value": 0.1, "unit": "pct", "scales_with": "none", "label_zh": "最大生命值伤害（毒素）"}
+  - {"id": "ability_radius", "label": "Radius", "value": 6.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "weapon_melee_armor_reduction", "label": "ARMOR REDUCTION", "value": 0.75, "unit": "pct", "scales_with": "unverified", "label_zh": "护甲减免"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Devourer/Abilities/DevourerRegurgitate.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Regurgitate

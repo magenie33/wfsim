@@ -7,5 +7,10 @@ internal_name: /Lotus/Powersuits/PowersuitAbilities/HelminthEfficiencyAbility
 icon: EnergizedMunitionsIcon(xWhite).png
 description: "Imbue your weapons with ammo efficiency."
 
+stats:
+  - {"id": "ability_duration", "label": "Duration", "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间", "buff_field": "duration_seconds"}
+  - {"id": "weapon_ammo_consume_rate", "label": "AMMO EFFICIENCY", "unit": "pct", "scales_with": "none", "label_zh": "弹药效率", "buff_field": "value"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/PowersuitAbilities/HelminthEfficiency.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Energized_Munitions

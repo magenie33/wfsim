@@ -9,5 +9,10 @@ internal_name: /Lotus/Powersuits/Necro/Abilities/SoulPunchAbility
 icon: SoulPunchIcon(xWhite).png
 description: "A blow so powerful, it turns the enemy's very soul into a deadly projectile, damaging all in its path. Enemies that survive the blow are Marked for Harvest and become one of Nekros' Shadows of the Dead if killed while marked."
 
+stats:
+  - {"id": "weapon_range", "label": "RANGE", "value": 50.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "weapon_damage_amount", "label": "DAMAGE (Impact)", "value": 500.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（冲击）"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Necro/Abilities/SoulPunch.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Soul_Punch

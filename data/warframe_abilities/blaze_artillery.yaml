@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Odalisk/Abilities/OdaliskBFGAbility
 icon: BlazeArtilleryIcon(xWhite).png
 description: "Deploys an artillery unit to blast plasma charges at enemies it faces. Each enemy hit increases the power of subsequent plasma attacks."
 
+stats:
+  - {"id": "damage", "label": "Damage (Heat)", "value": 500.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（火焰）"}
+  - {"id": "ability_duration", "label": "Duration", "value": 3.0, "unit": "seconds", "scales_with": "unverified", "label_zh": "持续时间"}
+  - {"id": "odaliskbfgdamageincrease", "label": "+ Damage Per Hit", "value": 1.0, "unit": "pct", "scales_with": "none", "label_zh": "+ 每次命中伤害"}
+  - {"id": "avatar_ability_range", "label": "RANGE", "value": 30.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "odaliskbfgfov", "label": "Firing Arc", "value": 130.0, "unit": "degrees", "scales_with": "none", "label_zh": "发射弧迹"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Odalisk/Abilities/OdaliskBFG.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Blaze_Artillery

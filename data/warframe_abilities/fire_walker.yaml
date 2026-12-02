@@ -21,5 +21,14 @@ tags:
   - tag: status_cleanse
     when: "continuously while standing on the flames"
 
+stats:
+  - {"id": "ability_duration", "label": "Duration", "value": 30.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "effect_duration", "label": "Effect Duration", "value": 10.0, "unit": "seconds", "scales_with": "duration", "label_zh": "效果持续时间"}
+  - {"id": "speed_increase_no_unit", "label": "Speed Increase", "value": 0.25, "unit": "pct", "scales_with": "none", "label_zh": "速度增加"}
+  - {"id": "weapon_explosion_radius", "label": "EXPLOSION RADIUS", "value": 6.0, "unit": "m", "scales_with": "range", "label_zh": "爆炸半径"}
+  - {"id": "dps", "label": "Damage / Second (Heat)", "value": 200.0, "unit": "flat", "scales_with": "strength", "label_zh": "每秒伤害（火焰）"}
+  - {"id": "explosion_damage", "label": "Explosion Damage (Heat)", "value": 1250.0, "unit": "flat", "scales_with": "strength", "label_zh": "爆炸伤害（火焰）"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Nezha/Abilities/NezhaTrail.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Fire_Walker

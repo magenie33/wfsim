@@ -186,8 +186,10 @@ for the ordinary pistol entry. The single-weapon simulation arms these buffs
 through its own weapon events. Arcane Battery uses StatIncreasePerArmor's
 flat energy grant on equipped armor, capped at 1000. Ash's installed
 NinjaPassive and its localized bleed description bind the status family.
-The model applies the card's damage and duration multipliers to the bleed
-seed and clock, including weapon-specific bleed duration.
+NinjaPassive.AddUpgrades emits STACKING_MULTIPLY entries for attributes
+367 and 370 with values 0.25 and 0.5 and the bleeding proc filter. These
+join existing proc damage and duration bonuses before weapon-specific
+bleed duration is applied.
 
 Syndicate augments declare WEAPON_SYNDICATE_POWER ADD, 0.25 through 1.0.
 The model treats this value as the fraction of earned affinity charging the
@@ -219,6 +221,20 @@ multipliers of the unmodified value. A build's parkour stat does not
 supply a player trajectory, and a recharge-rate stat does not schedule
 incoming fire in the weapon encounter. The Swarmer missile's ExplosionFallOff is 0.25;
 the Fluctus wave already traces the ArchRocketProjectile resize profile.
+
+The player ability cards use `20261107T010645Z-all-ability-actions`'s
+validated Luau instruction streams, closure captures, typed parameter
+views and exact script identities. Run the exported
+`GetAbilityUpgradeLevelInfo` call for an unaugmented PvE actor at the top
+ability level and read its labeled table. Individual and mixed build-stat
+probes distinguish the common scaling axes. Unresolved numerical calls
+remain unmodified base values; an unresolved branch is never taken as zero.
+For existing weapon buffs the unrounded normalized combat value and its
+subsumed variant take precedence over the game's rounded display number.
+`OrbitalStrikeProjectile` separately declares kinematic movement, initial
+speed 20 and maximum speed 40. Its `DoStrike` script is absent from the
+action bundle. The receiver calibration package preserves the probing
+scripts, row-level results, input hashes and outstanding branches.
 
 The melee package tree `FistMeleeTree.CC_SLIDING` selects `FistSlideA`,
 a 0.9 s animation with a 3× sweep at 0.534857418 s. Maiming Strike's

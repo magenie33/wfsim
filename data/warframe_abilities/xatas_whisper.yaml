@@ -10,5 +10,10 @@ internal_name: /Lotus/Powersuits/BrokenFrame/Abilities/BrokenRotAbility
 icon: Xata'sWhisperIcon(xWhite).png
 description: "Wield Void Damage for all attacks from equipped weapons when activated."
 
+stats:
+  - {"id": "extra_damage", "label": "Extra Damage (Void)", "unit": "pct", "scales_with": "strength", "label_zh": "额外伤害（虚空）", "buff_field": "value"}
+  - {"id": "duration", "label": "DURATION", "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间", "buff_field": "duration_seconds"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/BrokenFrame/Abilities/BrokenRot.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Xata%27s_Whisper

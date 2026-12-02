@@ -9,5 +9,11 @@ internal_name: /Lotus/Powersuits/Cowgirl/Abilities/RussianRouletteAbility
 icon: ShootingGalleryIcon(xWhite).png
 description: "Gives an ally Extra Damage while jamming the guns of nearby enemies. This power shifts between team members."
 
+stats:
+  - {"id": "weapon_damage_amount", "label": "DAMAGE", "value": 0.25, "unit": "pct", "scales_with": "strength", "label_zh": "伤害"}
+  - {"id": "duration", "label": "DURATION", "value": 30.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "ability_radius", "label": "Radius", "value": 16.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Cowgirl/Abilities/RussianRoulette.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Shooting_Gallery

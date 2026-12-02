@@ -9,5 +9,16 @@ internal_name: /Lotus/Powersuits/Brawler/Abilities/BrawlerSummonAbility
 icon: RumblersIcon(xWhite).png
 description: "Summon two elemental stone brawlers to the melee. Summoning petrifies enemies in close proximity to Atlas. When finished, Rumblers collapse into a pile of healing Rubble."
 
+stats:
+  - {"id": "power_duration", "label": "Duration", "value": 45.0, "unit": "seconds", "scales_with": "duration", "scaling_assumed": true, "label_zh": "持续时间"}
+  - {"id": "health", "label": "Health", "value": 1200.0, "unit": "flat", "scales_with": "unverified", "label_zh": "生命值"}
+  - {"id": "avatar_armour", "label": "ARMOR", "value": 500.0, "unit": "flat", "scales_with": "unverified", "label_zh": "护甲"}
+  - {"id": "damage", "label": "Damage (Impact)", "value": 500.0, "unit": "flat", "scales_with": "strength", "scaling_assumed": true, "label_zh": "伤害（冲击）"}
+  - {"id": "explosion_damage", "label": "Explosion Damage (Blast)", "value": 1250.0, "unit": "flat", "scales_with": "strength", "scaling_assumed": true, "label_zh": "爆炸伤害（爆炸）"}
+  - {"id": "weapon_explosion_radius", "label": "EXPLOSION RADIUS", "value": 6.0, "unit": "m", "scales_with": "range", "scaling_assumed": true, "label_zh": "爆炸半径"}
+  - {"id": "stone_radius", "label": "Stone Radius", "value": 6.0, "unit": "m", "scales_with": "unverified", "label_zh": "石化范围"}
+  - {"id": "speed_multipier", "label": "Speed Multiplier", "value": 1.0, "unit": "multiplier", "scales_with": "unverified", "label_zh": "速度倍率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Brawler/Abilities/BrawlerSummon.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Rumblers

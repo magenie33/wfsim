@@ -9,5 +9,10 @@ internal_name: /Lotus/Powersuits/Ranger/Abilities/RangerBowAbility
 icon: ArtemisBowIcon(xWhite).png
 description: "Summon a mighty bow and unleash a volley of devastating arrows."
 
+stats:
+  - {"id": "damage", "label": "Damage (Impact / Puncture / Slash)", "value": 240.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（冲击 / 穿刺 / 切割）"}
+  - {"id": "weapon_fire_iterations", "label": "MULTISHOT", "value": 7.0, "unit": "flat", "scales_with": "none", "label_zh": "多重射击"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Ranger/Abilities/RangerBow.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Artemis_Bow

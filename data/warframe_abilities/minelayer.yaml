@@ -8,5 +8,16 @@ internal_name: /Lotus/Powersuits/Trapper/Abilities/TrapperMultinadeAbility
 icon: MinelayerIcon(xWhite).png
 description: "Control the battelfield with masterful mines. Vauban's Tether-Flechette orb immobilizes and draws in enemies while launching deadly nails in all directions.\n\nHOLD to launch a Vector-Overdrive pad that accelerates foes and allies alike in the pad's direction, increasing ally Movement Speed and Weapon Damage."
 
+stats:
+  - {"id": "ability_duration", "label": "Duration", "value": 25.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "max_targets", "label": "Tether-Flechette Orb · Max Targets", "value": 2.0, "unit": "flat", "scales_with": "none", "label_zh": "桎梏飞掷丸 · 最大目标数"}
+  - {"id": "damage", "label": "Tether-Flechette Orb · Damage", "value": 250.0, "unit": "flat", "scales_with": "strength", "label_zh": "桎梏飞掷丸 · 伤害"}
+  - {"id": "grab_range", "label": "Tether-Flechette Orb · Grab Range", "value": 20.0, "unit": "m", "scales_with": "range", "label_zh": "桎梏飞掷丸 · 抓取范围"}
+  - {"id": "damage_6", "label": "Tether-Flechette Orb · Damage", "value": 300.0, "unit": "flat", "scales_with": "strength", "label_zh": "桎梏飞掷丸 · 伤害"}
+  - {"id": "vehicle_sprint_speed", "label": "Vector-Overdrive Pad · BOOST SPEED", "value": 25.0, "unit": "mps", "scales_with": "strength", "label_zh": "矢量超载垫 · 冲刺速度"}
+  - {"id": "speed_multipier", "label": "Vector-Overdrive Pad · Speed Multiplier", "value": 1.25, "unit": "multiplier", "scales_with": "strength", "scaling_offset": 1, "label_zh": "矢量超载垫 · 速度倍率"}
+  - {"id": "nextshotdamagemultiplier", "label": "Vector-Overdrive Pad · Damage Multiplier", "value": 1.25, "unit": "multiplier", "scales_with": "strength", "scaling_offset": 1, "label_zh": "矢量超载垫 · 伤害倍率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Trapper/Abilities/TrapperMultinade.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Minelayer

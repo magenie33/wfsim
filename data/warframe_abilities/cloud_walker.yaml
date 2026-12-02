@@ -9,5 +9,11 @@ internal_name: /Lotus/Powersuits/MonkeyKing/Abilities/MonkeyCloudAbility
 icon: CloudWalkerIcon(xWhite).png
 description: "Evaporate into a cloud of mist and float through the battlefield, dazing any enemies encountered, while healing Wukong and his twin."
 
+stats:
+  - {"id": "duration", "label": "DURATION", "value": 2.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "stun_radius", "label": "Stun Radius", "value": 8.0, "unit": "m", "scales_with": "range", "label_zh": "眩晕半径"}
+  - {"id": "health_per_meter", "label": "Health / Meter", "value": 0.01, "unit": "pct", "scales_with": "unverified", "label_zh": "血量/米"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/MonkeyKing/Abilities/MonkeyCloud.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Cloud_Walker

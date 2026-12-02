@@ -9,5 +9,10 @@ internal_name: /Lotus/Powersuits/Rhino/Abilities/IronSkinAbility
 icon: IronSkinIcon(xWhite).png
 description: "Rhino hardens his skin, insulating himself from all damage and gaining Overguard."
 
+stats:
+  - {"id": "avatar_overguard", "label": "OVERGUARD", "value": 1200.0, "unit": "flat", "scales_with": "unverified", "label_zh": "超宏防护"}
+  - {"id": "invulnerability_duartion", "label": "Time Invulnerable", "value": 3.0, "unit": "seconds", "scales_with": "unverified", "label_zh": "无敌时间"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Rhino/Abilities/IronSkin.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Iron_Skin

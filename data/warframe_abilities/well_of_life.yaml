@@ -22,5 +22,16 @@ tags:
     when: "on fatal damage inside the aura, 5 s, a 60 s cooldown per ally"
     infused_when: "on fatal damage inside the aura, 5 s, a 120 s cooldown per ally"
 
+stats:
+  - {"id": "weapon_range", "label": "RANGE", "value": 100.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "duration", "label": "DURATION", "value": 20.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "ability_radius", "label": "Radius", "value": 20.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "health_per_sec", "label": "Health / Second", "value": 100.0, "unit": "flat", "scales_with": "strength", "label_zh": "生命/秒"}
+  - {"id": "weapon_life_steal", "label": "LIFE STEAL", "value": 0.01, "unit": "pct", "scales_with": "strength", "label_zh": "生命窃取"}
+  - {"id": "trinitywelloflifeabilityimmortalitycooldownlabel", "label": "Immortality Cooldown", "value": 60.0, "unit": "flat", "scales_with": "none", "label_zh": "免死效果冷却时间", "helminth_value": 120.0}
+  - {"id": "trinitywelloflifeabilityimmortalitydurationlabel", "label": "Immortality Duration", "value": 5.0, "unit": "seconds", "scales_with": "none", "label_zh": "免死效果持续时间"}
+  - {"id": "max_targets", "label": "Max Targets", "value": 3.0, "unit": "flat", "scales_with": "none", "label_zh": "最大目标数"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Trinity/Abilities/WellOfLifeAbility.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Well_of_Life

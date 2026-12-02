@@ -8,5 +8,10 @@ internal_name: /Lotus/Powersuits/Wisp/Abilities/WispLightAbility
 icon: Wil-O-WispIcon(xWhite).png
 description: "Cast forward a spectral image of Wisp to confuse and distract enemies. Reactivate to travel to its position. Hold to have the image travel faster and teleport to its position on release."
 
+stats:
+  - {"id": "avatar_ability_duration", "label": "DURATION", "value": 4.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "invulnerability_duartion", "label": "Time Invulnerable", "value": 3.0, "unit": "seconds", "scales_with": "none", "label_zh": "无敌时间"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Wisp/Abilities/WispLight.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Wil-O-Wisp

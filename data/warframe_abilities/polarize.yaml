@@ -9,5 +9,12 @@ internal_name: /Lotus/Powersuits/Mag/Abilities/ShieldRegenAbility
 icon: PolarizeIcon(xWhite).png
 description: "Emit an energy pulse that depletes enemy shields and armor as it restores ally shields. Debris left over from the pulse becomes Polarize Shards. Nearby Polarize Shards orbit Mag and cut enemies, inflicting Slash Status Effect."
 
+stats:
+  - {"id": "ability_radius", "label": "Radius", "value": 8.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "damage", "label": "Damage (Magnetic)", "value": 400.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（磁力）"}
+  - {"id": "power_duration", "label": "Duration", "value": 5.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "damage_multiplier", "label": "Damage Multiplier", "value": 2.5, "unit": "multiplier", "scales_with": "strength", "label_zh": "伤害倍率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Mag/Abilities/ShieldRegen.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Polarize

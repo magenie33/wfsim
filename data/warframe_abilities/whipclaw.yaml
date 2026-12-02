@@ -9,5 +9,11 @@ internal_name: /Lotus/Powersuits/Khora/Abilities/KhoraCrackAbility
 icon: WhipclawIcon(xWhite).png
 description: "Send enemies reeling with a deafening whipcrack. Stats are boosted by the equipped mods on Whipclaw."
 
+stats:
+  - {"id": "weapon_range", "label": "RANGE", "value": 10.0, "unit": "m", "scales_with": "unverified", "label_zh": "范围"}
+  - {"id": "ability_radius", "label": "Radius", "value": 5.0, "unit": "m", "scales_with": "range", "scaling_assumed": true, "label_zh": "半径"}
+  - {"id": "damage", "label": "Damage (Impact / Puncture / Slash)", "value": 150.0, "unit": "flat", "scales_with": "strength", "scaling_assumed": true, "label_zh": "伤害（冲击 / 穿刺 / 切割）"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Khora/Abilities/KhoraCrack.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Whipclaw

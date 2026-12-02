@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Dragon/Abilities/DragonBreathAbility
 icon: SpectralScreamIcon(xWhite).png
 description: "Exhale a deep breath of elemental destruction. Tap to cycle through elements, hold to cast. The chosen element applies to all of Chroma's abilities."
 
+stats:
+  - {"id": "energypersec", "label": "Drain / Second", "value": 3.0, "unit": "flat", "scales_with": "unverified", "label_zh": "耗能/秒"}
+  - {"id": "dps", "label": "Damage / Second", "value": 400.0, "unit": "flat", "scales_with": "strength", "scaling_assumed": true, "label_zh": "每秒伤害"}
+  - {"id": "weapon_range", "label": "RANGE", "value": 10.0, "unit": "m", "scales_with": "unverified", "label_zh": "范围"}
+  - {"id": "weapon_proc_chance", "label": "STATUS CHANCE", "value": 1.0, "unit": "pct", "scales_with": "unverified", "label_zh": "触发几率"}
+  - {"id": "spread_range", "label": "Spread Range (Meters)", "value": 10.0, "unit": "m", "scales_with": "unverified", "label_zh": "扩散距离（米）"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Dragon/Abilities/DragonBreath.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Spectral_Scream

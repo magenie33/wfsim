@@ -9,5 +9,10 @@ internal_name: /Lotus/Powersuits/Saryn/Abilities/WeaponPoisonAbility
 icon: ToxicLashIcon(xWhite).png
 description: "While active, attacks deal additional Toxin Damage; this effect is doubled for Melee Strikes. Instantly burst spores when attacking afflicted enemies."
 
+stats:
+  - {"id": "extra_damage", "label": "Extra Damage (Toxin)", "unit": "pct", "scales_with": "strength", "label_zh": "额外伤害（毒素）", "buff_field": "value"}
+  - {"id": "duration", "label": "DURATION", "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间", "buff_field": "duration_seconds"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Saryn/Abilities/WeaponPoison.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Toxic_Lash

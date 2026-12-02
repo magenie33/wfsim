@@ -13,5 +13,13 @@ description: "Cycle through and shoot one of four tactical arrows. Cloak creates
 infused_notes:
   - "Subsumed Quiver only features Cloak on tap-cast and Noise on hold-cast. Dashwire and Sleep arrows are unavailable."
 
+stats:
+  - {"id": "dome_radius", "label": "Bubble Radius", "value": 2.5, "unit": "m", "scales_with": "range", "label_zh": "球体范围"}
+  - {"id": "dome_duration", "label": "Bubble Duration", "value": 12.0, "unit": "seconds", "scales_with": "duration", "label_zh": "球体持续时间"}
+  - {"id": "noise_radius", "label": "Noise Radius", "value": 20.0, "unit": "m", "scales_with": "range", "label_zh": "噪音范围"}
+  - {"id": "sleep_radius", "label": "Sleep Radius", "value": 6.0, "unit": "m", "scales_with": "range", "label_zh": "沉睡范围"}
+  - {"id": "sleep_duration", "label": "Sleep Duration", "value": 10.0, "unit": "seconds", "scales_with": "duration", "label_zh": "沉睡时间"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Ranger/Abilities/RangerQuiver.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Quiver

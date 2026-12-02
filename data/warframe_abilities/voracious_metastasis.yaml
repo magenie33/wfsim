@@ -7,5 +7,11 @@ internal_name: /Lotus/Powersuits/PowersuitAbilities/HelminthEnergyShareAbility
 icon: VoraciousMetastasisIcon(xWhite).png
 description: "Consume Energy to heal yourself and grant matching Energy to each ally."
 
+stats:
+  - {"id": "health", "label": "Health", "value": 500.0, "unit": "flat", "scales_with": "strength", "label_zh": "生命值"}
+  - {"id": "avatar_ability", "label": "ENERGY", "value": 50.0, "unit": "flat", "scales_with": "none", "label_zh": "能量"}
+  - {"id": "ability_duration", "label": "Duration", "value": 10.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/PowersuitAbilities/HelminthEnergyShare.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Voracious_Metastasis

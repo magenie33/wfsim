@@ -9,5 +9,19 @@ internal_name: /Lotus/Powersuits/Jade/Abilities/DaggerAbility
 icon: PsychicBoltsIcon(xWhite).png
 description: "Nyx unleashes a volley of psychic bolts that track and strike nearby enemies with telekinetic precision. When enemies are slain, additional bolts scatter to new targets. Striking foes weakens their defenses and transfers a portion to Nyx."
 
+stats:
+  - {"id": "numberofbolts", "label": "Bolts", "value": 6.0, "unit": "flat", "scales_with": "none", "label_zh": "飞射物"}
+  - {"id": "nyxpsychicdaggeradditionalboltslabel", "label": "Additional Bolts / Death", "value": 2.0, "unit": "flat", "scales_with": "none", "label_zh": "额外飞刃/击杀"}
+  - {"id": "debuff_duration", "label": "Debuff Duration", "value": 15.0, "unit": "seconds", "scales_with": "duration", "label_zh": "减益持续时间"}
+  - {"id": "defense_reduction", "label": "Defense Reduction", "value": 0.8, "unit": "pct", "scales_with": "strength", "cap": 1.0, "label_zh": "防御减免"}
+  - {"id": "hydroidarmorperenemy", "label": "Armor / Enemy", "value": 25.0, "unit": "flat", "scales_with": "strength", "label_zh": "护甲 / 敌人"}
+  - {"id": "nyxpsychicdaggerarmordurationlabel", "label": "Armor Buff Duration", "value": 20.0, "unit": "seconds", "scales_with": "duration", "label_zh": "护甲增益持续时间"}
+  - {"id": "hydroidarmormax", "label": "Max Armor", "value": 1000.0, "unit": "flat", "scales_with": "strength", "label_zh": "最大护甲"}
+  - {"id": "avatar_shield_restore", "label": "Shield Restore", "value": 75.0, "unit": "flat", "scales_with": "strength", "label_zh": "护盾恢复"}
+  - {"id": "nyxpsychicdaggerogsteallabel", "label": "Overguard Steal", "value": 500.0, "unit": "flat", "scales_with": "strength", "label_zh": "超宏防护窃取"}
+  - {"id": "avatar_sentinel_pack_leader_overguard_cap", "label": "Overguard Max", "value": 7500.0, "unit": "flat", "scales_with": "strength", "label_zh": "超宏防护上限"}
+  - {"id": "speed_decrease_no_unit", "label": "Speed Decrease", "value": 0.2, "unit": "pct", "scales_with": "unverified", "label_zh": "速度降低"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Jade/Abilities/PsychicDagger.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Psychic_Bolts

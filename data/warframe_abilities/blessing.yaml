@@ -9,5 +9,11 @@ internal_name: /Lotus/Powersuits/Trinity/Abilities/BlessingAbility
 icon: BlessingIcon(xWhite).png
 description: "Restore the health and shields of allies within Affinity Range while reducing the damage they take from enemies."
 
+stats:
+  - {"id": "duration", "label": "DURATION", "value": 15.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "restoration_no_unit", "label": "Restoration", "value": 0.8, "unit": "pct", "scales_with": "strength", "cap": 1.0, "label_zh": "恢复量"}
+  - {"id": "damage_reduction", "label": "Damage Reduction", "value": 0.5, "unit": "pct", "scales_with": "strength", "cap": 0.75, "label_zh": "伤害减免"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Trinity/Abilities/BlessingAbility.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Blessing

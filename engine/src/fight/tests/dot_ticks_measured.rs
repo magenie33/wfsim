@@ -1009,6 +1009,12 @@ fn ash_bleeds_tick_harder_and_longer_without_changing_toxin_or_direct_hits() {
         monte_carlo(&p,1,1)
     };
     let total=|t,active,d| fight(t,active,d).mean_dot_damage;
+    let mut modded = FightParams { duration_seconds:12.1, fire_rate:0.01, unmodded_fire_rate:0.01,
+        status_damage_multiplier:2.0, status_duration_multiplier:1.5, ..bare(DamageType::Slash) };
+    let ordinary = monte_carlo(&modded,1,1).mean_dot_damage;
+    modded.tenno.bleed_passive=passive;
+    let combined = monte_carlo(&modded,1,1).mean_dot_damage;
+    assert!((combined / ordinary - (12.0 * 2.25) / (9.0 * 2.0)).abs()<1e-6);
     let slash=DamageType::Slash;
     let first=total(slash,false,1.1);
     assert!(first>0.0);

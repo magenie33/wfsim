@@ -9,5 +9,12 @@ internal_name: /Lotus/Powersuits/Trapper/Abilities/TrapperStrikeAbility
 icon: PhotonStrikeIcon(xWhite).png
 description: "Drop a targeting beacon that calls in a devastating laser artillery strike. Deals doubled damage to enemies with Overguard."
 
+stats:
+  - {id: beacon_initial_speed, label: Beacon launch speed, label_zh: 信标初速度, value: 20, unit: mps, scales_with: none}
+  - {id: beacon_speed_cap, label: Beacon speed cap, label_zh: 信标速度上限, value: 40, unit: mps, scales_with: none}
+unmodelled:
+  - "The orbital strike's damage, radius and impact time need the player TrapperStrike.lua handler."
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Trapper/Deployables/OrbitalStrikeProjectile"
   url: https://wiki.warframe.com/w/Photon_Strike

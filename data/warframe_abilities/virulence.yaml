@@ -9,5 +9,12 @@ internal_name: /Lotus/Powersuits/Infestation/Abilities/InfestRuptureAbility
 icon: VirulenceIcon(xWhite).png
 description: "Rupture the ground with a damaging fungal growth that steals energy from each enemy it strikes. For every five enemies hit, the Infestation mutates, multiplying its destructive force."
 
+stats:
+  - {"id": "infestationrupturedamagelabel", "label": "Damage / Mutation Stack", "value": 200.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害 / 突变适性"}
+  - {"id": "ability_length_no_unit", "label": "Length", "value": 16.0, "unit": "m", "scales_with": "unverified", "label_zh": "长度"}
+  - {"id": "energy_refund", "label": "Energy Refund / Hit", "value": 10.0, "unit": "flat", "scales_with": "unverified", "label_zh": "能量返回 / 击打"}
+  - {"id": "avatar_ability_duration", "label": "DURATION", "value": 5.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Infestation/Abilities/InfestRupture.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Virulence

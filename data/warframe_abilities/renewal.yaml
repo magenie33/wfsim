@@ -9,5 +9,14 @@ internal_name: /Lotus/Powersuits/Paladin/Abilities/RegenerationAbility
 icon: RenewalIcon(xWhite).png
 description: "Generates a protective aura that grants bonus Armor to Oberon and his allies and restores allies' Health over time. Healing is doubled while within the radius of Hallowed Ground."
 
+stats:
+  - {"id": "energypersec", "label": "Drain / Second", "value": 3.5, "unit": "flat", "scales_with": "unverified", "label_zh": "耗能/秒"}
+  - {"id": "initial_heal", "label": "Initial Heal", "value": 125.0, "unit": "flat", "scales_with": "unverified", "label_zh": "起始治疗"}
+  - {"id": "health_per_sec", "label": "Health / Second", "value": 40.0, "unit": "flat", "scales_with": "unverified", "label_zh": "生命/秒"}
+  - {"id": "avatar_armour", "label": "ARMOR", "value": 0.5, "unit": "pct", "scales_with": "unverified", "label_zh": "护甲"}
+  - {"id": "paladinrenewalbonusarmorallieslabel", "label": "Allies Bonus Armor", "value": 2.0, "unit": "multiplier", "scales_with": "unverified", "label_zh": "队友护甲加成"}
+  - {"id": "bleedout_reduction_no_unit", "label": "Bleedout Slow", "value": 0.45, "unit": "pct", "scales_with": "unverified", "label_zh": "倒地出血减慢率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Paladin/Abilities/Regeneration.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Renewal

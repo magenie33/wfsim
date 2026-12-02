@@ -8,5 +8,11 @@ internal_name: /Lotus/Powersuits/SiriusOrion/Abilities/SiriusScytheAbility
 icon: CoronalEjectionIcon(xWhite).png
 description: "Hurl Sirius' Jade Light infused scythe, dealing Heat Damage while collecting any pickups in its path.\n\n(HOLD) Swap to Orion and use Gravitic Slash."
 
+stats:
+  - {"id": "damage", "label": "Damage", "value": 1500.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害"}
+  - {"id": "ability_radius", "label": "Radius", "value": 5.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "weapon_proc_chance", "label": "STATUS CHANCE", "value": 1.0, "unit": "pct", "scales_with": "strength", "label_zh": "触发几率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/SiriusOrion/Abilities/SiriusScythe.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Coronal_Ejection

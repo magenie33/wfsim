@@ -9,5 +9,12 @@ internal_name: /Lotus/Powersuits/Frost/Abilities/IcicleAbility
 icon: FreezeIcon(xWhite).png
 description: "A frigid energy blast that freezes targets in their tracks."
 
+stats:
+  - {"id": "weapon_damage_amount", "label": "DAMAGE (Cold)", "value": 350.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（冰冻）"}
+  - {"id": "aoe_damage", "label": "Area Damage (Cold)", "value": 150.0, "unit": "flat", "scales_with": "strength", "label_zh": "范围伤害（冰冻）"}
+  - {"id": "freezeduration", "label": "Freeze Duration (Cold)", "value": 15.0, "unit": "seconds", "scales_with": "duration", "label_zh": "冻结持续时间（冰冻）"}
+  - {"id": "ability_radius", "label": "Radius", "value": 5.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/PowersuitAbilities/ProjLauncher.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Freeze

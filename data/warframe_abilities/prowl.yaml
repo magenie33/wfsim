@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Ranger/Abilities/RangerStealAbility
 icon: ProwlIcon(xWhite).png
 description: "Become invisible and steal loot from unsuspecting enemies or take out prey with deadly headshots."
 
+stats:
+  - {"id": "energypersec", "label": "Drain / Second", "value": 1.0, "unit": "flat", "scales_with": "unverified", "label_zh": "耗能/秒"}
+  - {"id": "weapon_range", "label": "RANGE", "value": 4.0, "unit": "m", "scales_with": "unverified", "label_zh": "范围"}
+  - {"id": "additional_loot_no_unit", "label": "Extra Loot", "value": 1.0, "unit": "pct", "scales_with": "unverified", "label_zh": "额外战利品几率"}
+  - {"id": "steal_time", "label": "Steal Time", "value": 2.5, "unit": "seconds", "scales_with": "unverified", "label_zh": "偷窃所需时间"}
+  - {"id": "weapon_headshot_multiplier", "label": "HEADSHOT DAMAGE", "value": 1.4, "unit": "multiplier", "scales_with": "unverified", "label_zh": "爆头伤害"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Ranger/Abilities/RangerSteal.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Prowl

@@ -8,5 +8,14 @@ internal_name: /Lotus/Powersuits/Nokko/Abilities/NokkoLaunchAbility
 icon: SporespringIcon(xWhite).png
 description: "Unleash a chaotic ballistic mushroom that seeks enemies and bounces explosively off whatever it touches. Contact with any of Nokko's mushrooms invigorates them, doubling their pulse rate."
 
+stats:
+  - {"id": "damage", "label": "Damage", "value": 2500.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害"}
+  - {"id": "ability_radius", "label": "Radius", "value": 8.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "nokkolaunchmaxbounceslabel", "label": "Max Bounces", "value": 10.0, "unit": "flat", "scales_with": "none", "label_zh": "最大反弹次数"}
+  - {"id": "nokkolaunchmultiplierbouncelabel", "label": "Critical Chance / Bounce", "value": 0.25, "unit": "pct", "scales_with": "none", "label_zh": "暴击几率 / 反弹"}
+  - {"id": "weapon_explosion_radius", "label": "EXPLOSION RADIUS", "value": 3.0, "unit": "m", "scales_with": "range", "label_zh": "爆炸半径"}
+  - {"id": "nokkolaunchmaxprojectileslabel", "label": "Max Projectiles", "value": 3.0, "unit": "flat", "scales_with": "none", "label_zh": "投射物上限"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Nokko/Abilities/NokkoLaunch.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Sporespring

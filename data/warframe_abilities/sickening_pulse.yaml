@@ -7,5 +7,11 @@ internal_name: /Lotus/Powersuits/PowersuitAbilities/HelminthMaxStatusAbility
 icon: SickeningPulseIcon(xWhite).png
 description: "Emit a pulse that adds stacks to Status Effects already afflicting enemies. The damage of Slash, Heat, and Toxin effects, excluding those created by Sickening Pulse itself, are added together to create a new instance of the Effect with a refreshed timer"
 
+stats:
+  - {"id": "avatar_ability_range", "label": "RANGE", "value": 48.0, "unit": "m", "scales_with": "unverified", "label_zh": "范围"}
+  - {"id": "power_duration", "label": "Duration", "value": 2.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "weapon_proc", "label": "STATUS", "value": 10.0, "unit": "multiplier", "scales_with": "none", "label_zh": "触发几率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/PowersuitAbilities/HelminthMaxStatus.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Sickening_Pulse

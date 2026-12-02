@@ -9,5 +9,11 @@ internal_name: /Lotus/Powersuits/Ranger/Abilities/RangerControlAbility
 icon: NavigatorIcon(xWhite).png
 description: "Assume control of any projectile launched by Ivara and guide it to the target."
 
+stats:
+  - {"id": "energypersec", "label": "Drain / Second", "value": 3.0, "unit": "flat", "scales_with": "unverified", "label_zh": "耗能/秒"}
+  - {"id": "damage_multiplier", "label": "Damage Multiplier", "value": 5.0, "unit": "multiplier", "scales_with": "unverified", "label_zh": "伤害倍率"}
+  - {"id": "multiplier_growth", "label": "Multiplier Growth", "value": 1.0, "unit": "multiplier", "scales_with": "unverified", "label_zh": "倍率增长"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Ranger/Abilities/RangerControl.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Navigator

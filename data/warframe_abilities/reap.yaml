@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/Wraith/Abilities/WraithReapAbility
 icon: ReapIcon(xWhite).png
 description: "Sevagoth's Shadow flies outward ravaging enemies in his path. Survivors are damaged by Death's Harvest over time. The souls of the dead fill the Death Well."
 
+stats:
+  - {"id": "avatar_ability_duration", "label": "DURATION", "value": 6.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "ability_radius", "label": "Radius", "value": 8.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "damage", "label": "Damage (Radiation)", "value": 250.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（辐射）"}
+  - {"id": "debuff_duration", "label": "Debuff Duration", "value": 10.0, "unit": "seconds", "scales_with": "duration", "label_zh": "减益持续时间"}
+  - {"id": "damage_vulnerability", "label": "Damage Vulnerability", "value": 0.5, "unit": "pct", "scales_with": "unverified", "label_zh": "伤害弱点"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Wraith/Abilities/WraithReap.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Reap

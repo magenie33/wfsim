@@ -8,5 +8,13 @@ internal_name: /Lotus/Powersuits/SiriusOrion/Abilities/OrionVortexAbility
 icon: EventHorizonIcon(xWhite).png
 description: "Orion forms a drifting black hole, trapping enemies within its gravity. Hitting the black hole with Gravitic Slash or Coronal Ejection will extend its duration and change its trajectory: Gravitic Slash will direct it away from Orion, and Coronal Ejection will pull it towards Sirius.\n\n(HOLD) Swap to Sirius and use Light's Sanctuary."
 
+stats:
+  - {"id": "ability_duration", "label": "Duration", "value": 18.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "damage", "label": "Damage", "value": 750.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害"}
+  - {"id": "ability_radius", "label": "Radius", "value": 8.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "orionblackholedurationincreaselabel", "label": "Duration Bonus", "value": 5.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间加成"}
+  - {"id": "avatar_explosion_radius", "label": "EXPLOSION RADIUS", "value": 12.0, "unit": "m", "scales_with": "range", "label_zh": "爆炸半径"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/SiriusOrion/Abilities/OrionVortex.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Event_Horizon

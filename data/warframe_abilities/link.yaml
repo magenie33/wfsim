@@ -9,5 +9,12 @@ internal_name: /Lotus/Powersuits/Trinity/Abilities/LinkAbility
 icon: LinkIcon(xWhite).png
 description: "Any damage taken while Link is active will be channeled to a nearby enemy."
 
+stats:
+  - {"id": "enemies_effected", "label": "Enemies Affected", "value": 3.0, "unit": "flat", "scales_with": "unverified", "label_zh": "敌人数量"}
+  - {"id": "symbiotic_damage_redirection_no_unit", "label": "Damage Redirection", "value": 0.75, "unit": "pct", "scales_with": "none", "label_zh": "伤害偏导量"}
+  - {"id": "ability_radius", "label": "Radius", "value": 20.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "duration", "label": "DURATION", "value": 20.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Trinity/Abilities/LinkAbility.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Link

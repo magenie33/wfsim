@@ -8,5 +8,19 @@ internal_name: /Lotus/Powersuits/Fairy/Abilities/FairySoulAbility
 icon: TributeIcon(xWhite).png
 description: "Cycle through and extract one of the four Buffs when cast on an enemy. Thorns reduces incoming damage. Dust degrades enemy accuracy. Full Moon increases companion damage. Entangle slows enemies within range."
 
+stats:
+  - {"id": "damage", "label": "Damage (Impact)", "value": 500.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（冲击）"}
+  - {"id": "weapon_range", "label": "RANGE", "value": 25.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "debuff_duration", "label": "Debuff Duration", "value": 12.0, "unit": "seconds", "scales_with": "duration", "label_zh": "减益持续时间"}
+  - {"id": "effect_radius", "label": "Effect Radius", "value": 35.0, "unit": "m", "scales_with": "none", "label_zh": "效果半径"}
+  - {"id": "effect_duration", "label": "Effect Duration", "value": 120.0, "unit": "seconds", "scales_with": "none", "label_zh": "效果持续时间"}
+  - {"id": "damage_reduction", "label": "Thorns · Damage Reduction", "value": 0.5, "unit": "pct", "scales_with": "none", "label_zh": "荆棘 · 伤害减免"}
+  - {"id": "avatar_npc_hit_chance", "label": "Dust · HIT CHANCE", "value": -0.5, "unit": "pct", "scales_with": "none", "label_zh": "尘埃 · 命中几率"}
+  - {"id": "damage_11", "label": "Full Moon · Damage", "value": 0.75, "unit": "pct", "scales_with": "none", "label_zh": "满月 · 伤害"}
+  - {"id": "health", "label": "Full Moon · Health", "value": 0.5, "unit": "pct", "scales_with": "none", "label_zh": "满月 · 生命值"}
+  - {"id": "avatar_armour", "label": "Full Moon · ARMOR", "value": 0.5, "unit": "pct", "scales_with": "none", "label_zh": "满月 · 护甲"}
+  - {"id": "avatar_movement_speed", "label": "Entangle · SPEED", "value": -0.25, "unit": "pct", "scales_with": "none", "label_zh": "纠缠 · 移动速度"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Fairy/Abilities/FairySoul.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Tribute

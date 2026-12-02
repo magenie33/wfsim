@@ -9,5 +9,12 @@ internal_name: /Lotus/Powersuits/Bard/Abilities/BardCharmAbility
 icon: ResonatorIcon(xWhite).png
 description: "Launches a rollerball that charms foes to follow it. Combines with the Mallet to create a roving ball of sonic destruction."
 
+stats:
+  - {"id": "power_duration", "label": "Duration", "value": 20.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "charmradiusmin", "label": "Min Charm Radius", "value": 6.0, "unit": "m", "scales_with": "range", "label_zh": "最小渲染力半径"}
+  - {"id": "charmradiusmax", "label": "Max Charm Radius", "value": 15.0, "unit": "m", "scales_with": "range", "label_zh": "最大渲染力半径"}
+  - {"id": "damagepercharm", "label": "Damage / Charm (Blast)", "value": 125.0, "unit": "flat", "scales_with": "strength", "label_zh": "每点渲染力伤害（爆炸）"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Bard/Abilities/BardCharm.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Resonator

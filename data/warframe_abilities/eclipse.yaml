@@ -15,5 +15,11 @@ description: "(TAP) Temporarily reduce the damage Mirage takes from enemies.\n(H
 infused_notes:
   - "Subsumed Eclipse's damage reduction caps at 75% and damage bonus is reduced to 2% / 9% / 15% / 30%."
 
+stats:
+  - {"id": "power_duration", "label": "Duration", "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间", "buff_field": "duration_seconds"}
+  - {"id": "symbiotic_damage_boost_no_unit", "label": "Damage Increase", "unit": "pct", "scales_with": "strength", "label_zh": "伤害增量", "buff_field": "value"}
+  - {"id": "damage_reduction", "label": "Damage Reduction", "value": 0.75, "unit": "pct", "scales_with": "strength", "cap": 0.9, "label_zh": "伤害减免", "infused_base_only": true}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Harlequin/Abilities/Light.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Eclipse

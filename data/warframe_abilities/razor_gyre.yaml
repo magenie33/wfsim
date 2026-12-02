@@ -9,5 +9,14 @@ internal_name: /Lotus/Powersuits/Sentient/Abilities/SentientWhirlwindAbility
 icon: RazorGyreIcon(xWhite).png
 description: "Dash forward in a spinning vortex of death. Struck enemies are inflicted with Tau Status Effect, making them more vulnerable to all other status effects. For each enemy hit, recover a portion of the energy cost, as well as health and shields. Enemies lifted by Sentient Wrath take increased damage."
 
+stats:
+  - {"id": "ability_radius", "label": "Radius", "value": 10.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "damage", "label": "Damage", "value": 500.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害"}
+  - {"id": "calibandamageonlifted", "label": "Damage On Lifted", "value": 1000.0, "unit": "flat", "scales_with": "strength", "label_zh": "浮空时的伤害"}
+  - {"id": "weapon_proc_chance", "label": "STATUS CHANCE", "value": 0.25, "unit": "pct", "scales_with": "none", "label_zh": "触发几率"}
+  - {"id": "calibanregenperenemypertick", "label": "Regen / Enemy", "value": 30.0, "unit": "flat", "scales_with": "strength", "label_zh": "恢复 / 敌人"}
+  - {"id": "calibanrefundenergyperhit", "label": "Energy Refund / Enemy", "value": 0.25, "unit": "pct", "scales_with": "none", "label_zh": "能量返还 / 敌人"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Sentient/Abilities/SentientWhirlwind.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Razor_Gyre

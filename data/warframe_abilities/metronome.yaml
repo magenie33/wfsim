@@ -8,5 +8,15 @@ internal_name: /Lotus/Powersuits/Bard/Abilities/BardJamAbility
 icon: MetronomeIcon(xWhite).png
 description: "Grants buffs to those who consistently perform actions in time to Octavia's music. Timed jumps offer the Vivace speed buff. Crouching on the beat grants cloaking with the Nocturne buff. Firing rhythmically bestows Opera multishot buff. Timed melee swings give the Forte damage buff."
 
+stats:
+  - {"id": "ability_radius", "label": "Radius", "value": 12.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "ability_duration", "label": "Duration", "value": 20.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "percent_armor_increase_no_unit", "label": "Armor Increase", "value": 0.35, "unit": "pct", "scales_with": "strength", "label_zh": "护甲增量"}
+  - {"id": "buffduration", "label": "Buff Duration", "value": 15.0, "unit": "seconds", "scales_with": "duration", "label_zh": "增益持续时间"}
+  - {"id": "avatar_movement_speed", "label": "Vivace · SPEED", "value": 0.3, "unit": "pct", "scales_with": "strength", "label_zh": "轻挑快板 · 移动速度"}
+  - {"id": "weapon_fire_iterations", "label": "Opera · MULTISHOT", "value": 0.3, "unit": "pct", "scales_with": "strength", "label_zh": "歌剧戏曲 · 多重射击"}
+  - {"id": "weapon_melee_damage", "label": "Forte · MELEE DAMAGE", "value": 0.3, "unit": "pct", "scales_with": "strength", "label_zh": "强音奏鸣曲 · 近战伤害"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Bard/Abilities/BardJam.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Metronome

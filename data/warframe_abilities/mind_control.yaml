@@ -9,5 +9,11 @@ internal_name: /Lotus/Powersuits/Jade/Abilities/MindControlAbility
 icon: MindControlIcon(xWhite).png
 description: "Nyx seizes control of a target's mind, compelling them to fight for the Tenno cause. Controlled enemies have increased Radiation Status Chance. When Nyx shoots them, they also have an increased Damage Multiplier."
 
+stats:
+  - {"id": "weapon_range", "label": "RANGE", "value": 60.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "duration", "label": "DURATION", "value": 60.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "nyxmindcontrolradiationbufflabel", "label": "Status Chance", "value": 1.0, "unit": "pct", "scales_with": "none", "label_zh": "触发几率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Jade/Abilities/MindControl.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Mind_Control

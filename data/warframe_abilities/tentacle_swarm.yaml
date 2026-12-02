@@ -9,5 +9,12 @@ internal_name: /Lotus/Powersuits/Pirate/Abilities/KrakenAbility
 icon: TentacleSwarmIcon(xWhite).png
 description: "Summon a creature from the depths. Its watery tentacles emerge from nearby surfaces to wreak havoc."
 
+stats:
+  - {"id": "ability_radius", "label": "Radius", "value": 15.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "number_of_tentacles", "label": "Number of Tentacles", "value": 20.0, "unit": "flat", "scales_with": "none", "label_zh": "触手数量"}
+  - {"id": "weapon_damage_amount", "label": "DAMAGE (Corrosive)", "value": 200.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（腐蚀）"}
+  - {"id": "duration", "label": "DURATION", "value": 20.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Pirate/Abilities/Kraken.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Tentacle_Swarm

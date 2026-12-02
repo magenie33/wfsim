@@ -8,5 +8,12 @@ internal_name: /Lotus/Powersuits/Sandman/Abilities/SandmanSwarmAbility
 icon: ScarabSwarmIcon(xWhite).png
 description: "Summon a Scarab Swarm to attack enemies with guaranteed Corrosive Status. Damage scales with Inaros' Health. Enemies killed while immersed in the swarm summon a Swarm Kavat that fights alongside Inaros and guides the scarabs to other enemies."
 
+stats:
+  - {"id": "damage", "label": "Damage (Corrosive)", "value": 0.0, "unit": "flat", "scales_with": "unverified", "label_zh": "伤害（腐蚀）"}
+  - {"id": "avatar_ability_range", "label": "RANGE", "value": 30.0, "unit": "m", "scales_with": "range", "scaling_assumed": true, "label_zh": "范围"}
+  - {"id": "spread_range", "label": "Spread Range", "value": 12.0, "unit": "m", "scales_with": "unverified", "label_zh": "扩散距离"}
+  - {"id": "ability_duration", "label": "Duration", "value": 15.0, "unit": "seconds", "scales_with": "duration", "scaling_assumed": true, "label_zh": "持续时间"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Sandman/Abilities/SandmanSwarm.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Scarab_Swarm

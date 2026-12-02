@@ -9,5 +9,10 @@ internal_name: /Lotus/Powersuits/Excalibur/Abilities/RadialBlindAbility
 icon: RadialBlindIcon(xWhite).png
 description: "Emit a bright flash of light, blinding all nearby enemies."
 
+stats:
+  - {"id": "ability_radius", "label": "Radius", "value": 25.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "power_duration", "label": "Duration", "value": 15.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Excalibur/Abilities/RadialBlindAbility.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Radial_Blind

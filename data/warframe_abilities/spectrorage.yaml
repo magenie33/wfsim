@@ -9,5 +9,12 @@ internal_name: /Lotus/Powersuits/Glass/Abilities/GlassFragmentAbility
 icon: SpectrorageIcon(xWhite).png
 description: "Trap enemies in a carousel of mirrors, forcing them to attack visions of their true selves. Destroyed mirrors damage their attackers, as does the collapse of the carousel."
 
+stats:
+  - {"id": "duration", "label": "DURATION", "value": 22.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "number_of_mirrors", "label": "Number of Mirrors", "value": 12.0, "unit": "flat", "scales_with": "unverified", "label_zh": "镜面数量"}
+  - {"id": "damage", "label": "Damage (Impact / Puncture / Slash)", "value": 800.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（冲击 / 穿刺 / 切割）"}
+  - {"id": "aoe_damage", "label": "Area Damage (Impact / Puncture / Slash)", "value": 1500.0, "unit": "flat", "scales_with": "strength", "label_zh": "范围伤害（冲击 / 穿刺 / 切割）"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Glass/Abilities/GlassFragment.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Spectrorage

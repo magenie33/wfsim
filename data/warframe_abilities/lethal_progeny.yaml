@@ -8,5 +8,19 @@ internal_name: /Lotus/Powersuits/Sentient/Abilities/SentientSummonAbility
 icon: LethalProgenyIcon(xWhite).png
 description: "Cycle through Sentient unit types, then summon them to Caliban's side. Conculysts focus on raw melee damage. Ortholysts specialize in ranged attacks and inflict Tau Status Effect. Summulysts summon their own Choralysts and provide shield protection for the squad."
 
+stats:
+  - {"id": "ability_duration", "label": "Duration", "value": 45.0, "unit": "seconds", "scales_with": "duration", "scaling_assumed": true, "label_zh": "持续时间"}
+  - {"id": "damage_multiplier", "label": "Damage Multiplier", "value": 2.5, "unit": "multiplier", "scales_with": "unverified", "label_zh": "伤害倍率"}
+  - {"id": "health_multiplier", "label": "Health Multiplier", "value": 2.0, "unit": "multiplier", "scales_with": "unverified", "label_zh": "生命值乘数"}
+  - {"id": "requiredrank", "label": "Rank", "value": 1.0, "unit": "flat", "scales_with": "unverified", "label_zh": "等级"}
+  - {"id": "ability_shields_per_second", "label": "Shields / Second", "value": 25.0, "unit": "flat", "scales_with": "unverified", "label_zh": "护盾 / 秒"}
+  - {"id": "sentientsummontankshieldregenrangelabel", "label": "Shield Regen Range", "value": 25.0, "unit": "m", "scales_with": "unverified", "label_zh": "护盾恢复范围"}
+  - {"id": "sentientsummonmeleespincooldownlabel", "label": "Conculyst · Whirlwind Cooldown", "value": 10.0, "unit": "seconds", "scales_with": "unverified", "label_zh": "震荡使 · 旋风冷却时间"}
+  - {"id": "sentientsummonmeleespindurationlabel", "label": "Conculyst · Whirlwind Duration", "value": 6.0, "unit": "seconds", "scales_with": "unverified", "label_zh": "震荡使 · 旋风持续时间"}
+  - {"id": "sentientsummonrangeweaponstatuslabel", "label": "Ortholyst · Cannon Status Chance", "value": 1.0, "unit": "pct", "scales_with": "unverified", "label_zh": "直垂使 · 火炮触发几率"}
+  - {"id": "sentientsummonrangeartillerystatuslabel", "label": "Ortholyst · Mortar Status Chance", "value": 3.0, "unit": "pct", "scales_with": "unverified", "label_zh": "直垂使 · 迫击炮触发几率"}
+  - {"id": "summon_cap", "label": "Summulyst · Max Choralysts", "value": 6.0, "unit": "flat", "scales_with": "unverified", "label_zh": "召唤使 · 唱鸣使最大数"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Sentient/Abilities/SentientSummon.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Lethal_Progeny

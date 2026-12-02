@@ -9,5 +9,14 @@ internal_name: /Lotus/Powersuits/Tengu/Abilities/TailWindAbility
 icon: TailWindIcon(xWhite).png
 description: "Hold while airborne to hover Zephyr with reduced movement. From the air, tap to dash forward, or aim down to dive bomb enemies below."
 
+stats:
+  - {"id": "energypersec", "label": "Drain / Second", "value": 5.0, "unit": "flat", "scales_with": "unverified", "label_zh": "耗能/秒"}
+  - {"id": "air_range_no_unit", "label": "Tail Wind · Air Range", "value": 2.0, "unit": "m", "scales_with": "unverified", "label_zh": "顺风 · 空中距离"}
+  - {"id": "air_speed", "label": "Tail Wind · Air Speed", "value": 30.0, "unit": "mps", "scales_with": "unverified", "label_zh": "顺风 · 空速"}
+  - {"id": "damage", "label": "Tail Wind · Damage (Slash)", "value": 750.0, "unit": "flat", "scales_with": "strength", "scaling_assumed": true, "label_zh": "顺风 · 伤害（切割）"}
+  - {"id": "ability_radius", "label": "Dive Bomb · Radius", "value": 7.0, "unit": "m", "scales_with": "range", "scaling_assumed": true, "label_zh": "俯冲轰炸 · 半径"}
+  - {"id": "damage_8", "label": "Dive Bomb · Damage (Impact)", "value": 4500.0, "unit": "flat", "scales_with": "strength", "scaling_assumed": true, "label_zh": "俯冲轰炸 · 伤害（冲击）"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Tengu/Abilities/TailWind.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Tail_Wind

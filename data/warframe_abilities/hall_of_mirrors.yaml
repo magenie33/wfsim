@@ -9,5 +9,11 @@ internal_name: /Lotus/Powersuits/Harlequin/Abilities/IllusionAbility
 icon: HallOfMirrorsIcon(xWhite).png
 description: "Mirage creates an entourage of doppelgangers to confuse and distract the enemy."
 
+stats:
+  - {"id": "numberclones", "label": "Doppelgangers", "value": 4.0, "unit": "flat", "scales_with": "none", "label_zh": "分身"}
+  - {"id": "power_duration", "label": "Duration", "value": 25.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "weapon_damage_amount", "label": "DAMAGE", "value": 0.2, "unit": "pct", "scales_with": "strength", "label_zh": "伤害"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Harlequin/Abilities/Illusion.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Hall_of_Mirrors

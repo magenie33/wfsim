@@ -7,5 +7,11 @@ internal_name: /Lotus/Powersuits/PowersuitAbilities/HelminthStunAbility
 icon: MarkedForDeathIcon(xWhite).png
 description: "Stun an enemy; a portion of the next damage you deal to it will be dealt to all enemies around it."
 
+stats:
+  - {"id": "avatar_ability_range", "label": "RANGE", "value": 30.0, "unit": "m", "scales_with": "range", "scaling_assumed": true, "label_zh": "范围"}
+  - {"id": "explosion_range", "label": "Explosion Range", "value": 10.0, "unit": "m", "scales_with": "unverified", "label_zh": "爆炸范围"}
+  - {"id": "damage", "label": "Damage", "value": 0.75, "unit": "pct", "scales_with": "strength", "scaling_assumed": true, "label_zh": "伤害"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/PowersuitAbilities/HelminthStun.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Marked_For_Death

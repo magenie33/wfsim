@@ -9,5 +9,10 @@ internal_name: /Lotus/Powersuits/Pacifist/Abilities/PacifistDodgeAbility
 icon: EludeIcon(xWhite).png
 description: "Dodge all incoming projectiles, but only while not attacking. Use again to deactivate this ability."
 
+stats:
+  - {"id": "energypersec", "label": "Drain / Second", "value": 2.5, "unit": "flat", "scales_with": "unverified", "label_zh": "耗能/秒"}
+  - {"id": "angle", "label": "Angle", "value": 180.0, "unit": "degrees", "scales_with": "unverified", "label_zh": "角度"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Pacifist/Abilities/PacifistDodge.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Elude

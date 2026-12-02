@@ -9,5 +9,12 @@ internal_name: /Lotus/Powersuits/Mag/Abilities/CrushAbility
 icon: CrushIcon(xWhite).png
 description: "Magnetize the bones of nearby enemies, causing them to collapse upon themselves."
 
+stats:
+  - {"id": "ability_radius", "label": "Radius", "value": 18.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "damage", "label": "Damage (Magnetic)", "value": 500.0, "unit": "flat", "scales_with": "unverified", "label_zh": "伤害（磁力）"}
+  - {"id": "magnetized_damage", "label": "Magnetized Damage (Magnetic)", "value": 500.0, "unit": "flat", "scales_with": "unverified", "label_zh": "磁化伤害（磁力）"}
+  - {"id": "ability_shield_per_hit", "label": "Shield / Hit", "value": 25.0, "unit": "flat", "scales_with": "strength", "label_zh": "护盾 / 击打"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Mag/Abilities/Crush.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Crush

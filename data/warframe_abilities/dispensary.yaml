@@ -13,5 +13,10 @@ description: "Deploys a device that generates 3 pickups after a short delay: emp
 infused_notes:
   - "Subsumed Dispensary's duration is reduced to 5 / 7.5 / 10 / 12.5 seconds."
 
+stats:
+  - {"id": "ability_duration", "label": "Duration", "value": 25.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间", "helminth_value": 12.5}
+  - {"id": "odaliskdispensarypickupchance", "label": "Extra Pickup Chance", "value": 0.25, "unit": "pct", "scales_with": "unverified", "label_zh": "额外拾取物的几率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Odalisk/Abilities/OdaliskDispensary.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Dispensary

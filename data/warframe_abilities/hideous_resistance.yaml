@@ -15,5 +15,9 @@ tags:
   - tag: status_cleanse
     when: "on cast, not what lands during the cast animation"
 
+stats:
+  - {"id": "number_of_uses", "label": "Number of Uses", "value": 10.0, "unit": "flat", "scales_with": "unverified", "label_zh": "使用次数"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/PowersuitAbilities/HelminthProcBlock.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Hideous_Resistance

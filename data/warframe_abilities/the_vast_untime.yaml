@@ -9,5 +9,14 @@ internal_name: /Lotus/Powersuits/BrokenFrame/Abilities/BrokenDestructAbility
 icon: TheVastUntimeIcon(xWhite).png
 description: "Temporarily shed the outer pieces of Xaku in a destructive blast, then stalk the battlefield in a new, swifter skeletal form. Enemies damaged by the body shrapnel are rendered weaker to Void Damage. Xaku's other active abilities' duration is frozen in time and resumes once The Vast Untime expires."
 
+stats:
+  - {"id": "avatar_ability_range", "label": "RANGE", "value": 25.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "damage", "label": "Damage (Void)", "value": 1200.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（虚空）"}
+  - {"id": "ability_duration", "label": "Duration", "value": 25.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "damage_vulnerability", "label": "Damage Vulnerability (Void)", "value": 0.5, "unit": "pct", "scales_with": "none", "label_zh": "伤害弱点（虚空）"}
+  - {"id": "slow_percent_no_unit", "label": "Slow", "value": 0.25, "unit": "pct", "scales_with": "unverified", "label_zh": "减速"}
+  - {"id": "avatar_bullet_dodge_chance", "label": "DODGE CHANCE", "value": 0.75, "unit": "pct", "scales_with": "none", "label_zh": "闪避几率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/BrokenFrame/Abilities/BrokenDestruct.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/The_Vast_Untime

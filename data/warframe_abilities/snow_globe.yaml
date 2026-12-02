@@ -9,5 +9,14 @@ internal_name: /Lotus/Powersuits/Frost/Abilities/IceShieldAbility
 icon: SnowGlobeIcon(xWhite).png
 description: "Frost deep freezes any vapor and moisture in the area, creating a protective sphere with brief invulnerability to boost its strength."
 
+stats:
+  - {"id": "ability_radius", "label": "Radius", "value": 5.0, "unit": "m", "scales_with": "range", "scaling_assumed": true, "label_zh": "半径"}
+  - {"id": "freezepersecond", "label": "Cold Status / Second", "value": 0.3333333333333333, "unit": "flat", "scales_with": "unverified", "label_zh": "冰冻异常状态 / 秒"}
+  - {"id": "freezeduration", "label": "Freeze Duration (Cold)", "value": 10.0, "unit": "seconds", "scales_with": "unverified", "label_zh": "冻结持续时间（冰冻）"}
+  - {"id": "health", "label": "Health", "value": 3500.0, "unit": "flat", "scales_with": "unverified", "label_zh": "生命值"}
+  - {"id": "invulnerability_duartion", "label": "Time Invulnerable", "value": 4.0, "unit": "seconds", "scales_with": "unverified", "label_zh": "无敌时间"}
+  - {"id": "aoe_damage", "label": "Area Damage (Cold)", "value": 150.0, "unit": "flat", "scales_with": "unverified", "label_zh": "范围伤害（冰冻）"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Frost/Abilities/IceShield.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Snow_Globe

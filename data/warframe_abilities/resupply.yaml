@@ -8,5 +8,11 @@ internal_name: /Lotus/Powersuits/Frumentarius/Abilities/FrumentariusAmmoAbility
 icon: ResupplyIcon(xWhite).png
 description: "Throw two Elemental Ammo Packs that instantly refill the active weapon's magazine, while granting the weapon an additional instance of the selected Elemental Damage and Status Effect. Reload clears the effect. Sniper Rifles gain extra damage.\n\nHold the ability to select the Elemental Damage type."
 
+stats:
+  - {"id": "frumentariusammoabilitypackcaplabel", "label": "Max Packs", "value": 6.0, "unit": "flat", "scales_with": "none", "label_zh": "最大弹药包数"}
+  - {"id": "extra_damage", "label": "Extra Damage", "unit": "pct", "scales_with": "strength", "label_zh": "额外伤害", "buff_field": "value"}
+  - {"id": "frumentariusammoabilitysniperdamagelabel", "label": "Sniper Extra Damage", "value": 0.5, "unit": "pct", "scales_with": "unverified", "label_zh": "狙击步枪额外伤害"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Frumentarius/Abilities/FrumentariusAmmo.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Resupply

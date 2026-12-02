@@ -13,5 +13,12 @@ description: "Cast a wave of energy that chains them where they stand. Each enem
 infused_notes:
   - "Other Warframes cannot make use of the Tribunal augment, due to their inability to cast Penance and Thurible."
 
+stats:
+  - {"id": "avatar_ability_range", "label": "RANGE", "value": 20.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "range_increase", "label": "RANGE INCREASE", "value": 2.5, "unit": "m", "scales_with": "range", "label_zh": "范围增大"}
+  - {"id": "ability_duration", "label": "Duration", "value": 6.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "ability_shield_per_hit", "label": "Shield / Hit", "value": 150.0, "unit": "flat", "scales_with": "strength", "label_zh": "护盾 / 击打"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Priest/Abilities/PriestCondemn.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Condemn

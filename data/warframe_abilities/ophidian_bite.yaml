@@ -10,5 +10,11 @@ internal_name: /Lotus/Powersuits/Alchemist/Abilities/AlchemistSerpentAbility
 icon: OphidianBiteIcon(xWhite).png
 description: "Lash out with a toxic serpentine strike, consuming the target to heal Lavos.\n\nHold to imbue all abilities with Toxin."
 
+stats:
+  - {"id": "weapon_range", "label": "RANGE", "value": 10.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
+  - {"id": "damage", "label": "Damage (Toxin)", "value": 1000.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（毒素）"}
+  - {"id": "dt_health_drain", "label": "Health Drain", "value": 0.15, "unit": "pct", "scales_with": "unverified", "label_zh": "生命消耗"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Alchemist/Abilities/AlchemistSerpent.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Ophidian_Bite

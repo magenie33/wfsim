@@ -9,5 +9,13 @@ internal_name: /Lotus/Powersuits/YinYang/Abilities/YinYangAuraAbility
 icon: PacifyProvokeIcon(xWhite).png
 description: "In Night-Form, reduces damage inflicted by nearby enemies. In Day-Form, increases Ability Strength of nearby allies."
 
+stats:
+  - {"id": "ability_radius", "label": "Radius", "value": 16.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "energy_per_power", "label": "Day · Energy / Ability", "value": 3.0, "unit": "flat", "scales_with": "unverified", "label_zh": "白昼 · 能量/技能"}
+  - {"id": "avatar_ability_strength", "label": "Day · STRENGTH", "value": 0.2, "unit": "pct", "scales_with": "strength", "cap": 0.5, "label_zh": "白昼 · 强度"}
+  - {"id": "energy_per_enemy", "label": "Night · Energy / Enemy", "value": 0.5, "unit": "flat", "scales_with": "unverified", "label_zh": "黑夜 · 每影响一名敌人，消耗自身能量"}
+  - {"id": "damage_multiplier", "label": "Night · Damage Multiplier", "value": 0.5, "unit": "multiplier", "scales_with": "unverified", "label_zh": "黑夜 · 伤害倍率"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/YinYang/Abilities/YinYangAura.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Pacify_&_Provoke

@@ -10,5 +10,11 @@ internal_name: /Lotus/Powersuits/Sandman/Abilities/SandmanArmorAbility
 icon: ScarabShellIcon(xWhite).png
 description: "Activate to form Armor by draining Inaros' Health. Activate again to stop the formation early. The protective layer reduces incoming Damage and absorbs Status Effects."
 
+stats:
+  - {"id": "sandmanarmorstatusprotection", "label": "STATUS PROTECTION COST", "value": 0.05, "unit": "pct", "scales_with": "none", "label_zh": "异常状态保护消耗"}
+  - {"id": "avatar_armour", "label": "ARMOR", "value": 350.0, "unit": "flat", "scales_with": "strength", "label_zh": "护甲"}
+  - {"id": "avatar_health_max", "label": "HEALTH", "value": 2500.0, "unit": "flat", "scales_with": "none", "label_zh": "生命值"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Sandman/Abilities/SandmanArmor.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Scarab_Shell

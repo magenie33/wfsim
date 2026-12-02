@@ -12,5 +12,10 @@ description: "(TAP) Lycath hunts to sustain the pack. Enemies killed by melee at
 infused_notes:
   - "Subsumed Lycath's Hunt orb drop rate is reduced to 50% and cannot activate the passive."
 
+stats:
+  - {"id": "ability_duration", "label": "Duration", "value": 20.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "duration_per_kill", "label": "Duration / Kill", "value": 5.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间 / 击杀数量"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Werewolf/Abilities/WerewolfLeap.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Lycath%27s_Hunt

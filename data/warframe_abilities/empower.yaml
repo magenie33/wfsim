@@ -7,5 +7,9 @@ internal_name: /Lotus/Powersuits/PowersuitAbilities/HelminthStrengthAbility
 icon: EmpowerIcon(xWhite).png
 description: "Increase the strength of your next ability use."
 
+stats:
+  - {"id": "avatar_ability_strength", "label": "STRENGTH", "value": 0.5, "unit": "pct", "scales_with": "none", "label_zh": "强度"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/PowersuitAbilities/HelminthStrength.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Empower

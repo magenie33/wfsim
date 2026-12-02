@@ -8,5 +8,14 @@ internal_name: /Lotus/Powersuits/Priest/Abilities/PriestPenanceAbility
 icon: PenanceIcon(xWhite).png
 description: "Sacrifice Shields to boost Reload Speed, and Fire Rate while converting damage inflicted on enemies into health for Harrow and nearby allies."
 
+stats:
+  - {"id": "initial_heal", "label": "Initial Heal", "value": 0.5, "unit": "pct", "scales_with": "strength", "label_zh": "起始治疗"}
+  - {"id": "ability_duration_per_hundred_shields", "label": "Duration / 100 Shields", "value": 1.5384615384615385, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间 / 100 护盾"}
+  - {"id": "weapon_life_steal", "label": "LIFE STEAL", "value": 0.05, "unit": "pct", "scales_with": "unverified", "label_zh": "生命窃取"}
+  - {"id": "ability_base_duration", "label": "Base Duration", "value": 4.0, "unit": "seconds", "scales_with": "duration", "label_zh": "基础持续时间"}
+  - {"id": "weapon_fire_rate", "label": "FIRE RATE", "value": 0.35, "unit": "pct", "scales_with": "unverified", "label_zh": "射速"}
+  - {"id": "weapon_reload_speed", "label": "RELOAD SPEED", "value": 0.7, "unit": "pct", "scales_with": "unverified", "label_zh": "装填速度"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Priest/Abilities/PriestPenance.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Penance

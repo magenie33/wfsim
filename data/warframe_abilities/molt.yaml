@@ -14,5 +14,14 @@ tags:
   - tag: status_cleanse
     when: "on cast"
 
+stats:
+  - {"id": "duration", "label": "DURATION", "value": 40.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "health", "label": "Health", "value": 500.0, "unit": "flat", "scales_with": "strength", "label_zh": "生命值"}
+  - {"id": "ability_radius", "label": "Radius", "value": 10.0, "unit": "m", "scales_with": "range", "label_zh": "半径"}
+  - {"id": "weapon_damage_amount", "label": "DAMAGE (Toxin)", "value": 400.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（毒素）"}
+  - {"id": "speed_multipier", "label": "Speed Multiplier", "value": 1.5, "unit": "multiplier", "scales_with": "strength", "scaling_offset": 1, "label_zh": "速度倍率"}
+  - {"id": "buffduration", "label": "Buff Duration", "value": 5.0, "unit": "seconds", "scales_with": "duration", "label_zh": "增益持续时间"}
+
 source:
+  client_stat_source: "/Lotus/Powersuits/Saryn/Abilities/Shed.lua#GetAbilityUpgradeLevelInfo"
   url: https://wiki.warframe.com/w/Molt
