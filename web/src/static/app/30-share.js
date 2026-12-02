@@ -632,6 +632,9 @@ async function openSharePanel(bar, from = "bar", build = null) {
   const active = () => panel.isConnected && !slot.hidden && slot.firstChild === panel;
   const draw = () => {
     const native = typeof navigator.share === "function";
+    const cachedRec = openBuild && !measured && typeof matchingResult === "function" ? matchingResult() : null;
+    const cachedLabel = cachedRec?.r
+      ? fmtScore(metricValue(metricOf(sim.metric), cachedRec.r)) + " " + metricLabel(metricOf(sim.metric)) : "";
     panel.innerHTML =
       `<div class="sh-row"><input class="sh-url" type="text" readonly value="${escHtml(bUrl)}">` +
       `<button class="cu-btn sh-primary sh-copy">${escHtml(tr(measured ? "Copy build and result" : "copy link"))}</button>` +
@@ -643,7 +646,7 @@ async function openSharePanel(bar, from = "bar", build = null) {
       `</div>` +
       (!openBuild ? "" : `<label class="sh-opt"><input type="checkbox" class="sh-result"${run || measured ? " checked" : ""}> ` +
       `${escHtml(tr("include my result in this scenario"))}` +
-      (measured ? ` <b>${escHtml(measured.line)}</b>` : "") + `</label>`) +
+      (measured ? ` <b>${escHtml(measured.line)}</b>` : cachedLabel ? ` <b>${escHtml(cachedLabel)}</b>` : "") + `</label>`) +
       `<div class="sh-progress" role="status"></div>` +
       `<div class="sh-sign-option"></div>` +
       `<div class="sh-note">${escHtml(tr(measured
@@ -774,12 +777,19 @@ async function openSharePanel(bar, from = "bar", build = null) {
       if (!measured) panel.querySelector(".sh-progress").textContent = tr("Result unavailable");
     };
     const full = panel.querySelector(".sh-full");
-    if (full) full.onclick = () => {
+    if (full) full.onclick = async () => {
       if (prepareShare().key !== prepared.key) {
         panel.querySelector(".sh-progress").textContent = tr("Build changed");
         return;
       }
-      openShareClaim(panel, bUrl, measured, weapon, from).catch(() => {
+      let cardUrl = bUrl;
+      if (!measured && !cardUrl.includes("/s/")) {
+        try {
+          const shortUrl = await Promise.race([plainReady, new Promise((r) => setTimeout(() => r(null), 1500))]);
+          if (shortUrl && shortUrl.includes("/s/")) cardUrl = bUrl = shortUrl;
+        } catch (_) { /* keep inline url */ }
+      }
+      openShareClaim(panel, cardUrl, measured, weapon, from).catch(() => {
         const note = panel.querySelector(".sh-more .sh-note");
         if (note) note.textContent = tr("Image unavailable");
       });

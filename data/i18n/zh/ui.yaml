@@ -379,6 +379,7 @@ ui:
   "drawing the card…": 正在生成卡片…
   "the card shows the build; the link beside it opens the same build, and never touches the reader's own scenario": "卡片展示的是这套配装；旁边的链接打开的是同一套配装，不会动对方自己的场景"
   "Every number here is the WFSim engine's — open the link to run it yourself.": "这里的每个数字都来自 WF模拟 引擎——打开链接，自己跑一遍。"
+  "Scan to open build": "扫码打开配装"
   "Stance": 架式
   "Back it ↗": "支持一下 ↗"
   "A Warframe calculator built to match the game, checked against in-game measurements item by item. The calculator is free for everyone, and the same for everyone.":
