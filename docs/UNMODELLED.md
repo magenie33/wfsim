@@ -946,7 +946,9 @@ Mecha Overdrive, Tandem Bond and Gazal Machete's Djinn Fatal Attraction synergy
 therefore retain explicit unmodelled boundary disclosures.
 Vulpaphyla/Predasite antigen polarity is applied; mutagen damage resistance and
 inherited mutagen/antigen combinations are not. Akaten, Batoten and Lacerten
-have legal Hound carrier metadata but no combat weapon entries.
+use the ordinary Hound contact profile with an estimated one-second attack
+interval. AI attack selection, per-hand contact frames and recovery remain
+unmeasured.
 
 ## Beast attack cycles
 

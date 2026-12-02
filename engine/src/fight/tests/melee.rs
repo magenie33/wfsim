@@ -2390,3 +2390,29 @@ fn furax_slide_uses_the_native_sweep_and_sets_crit_damage_before_mods() {
         assert!(fight(&[&perk]) > fight(&[]));
     }
 }
+
+#[test]
+fn drawn_combo_upgrades_keep_their_native_operation_and_parry_gate() {
+    let chance = |id: &str, evo: &str, drawn, armor, mods: &[&str]| {
+        let base = crate::model::WeaponBase::from_data(id, false, &[evo]);
+        let pool = crate::data::mods::pool_for_weapon(id);
+        let mods = named_combo_mods(&pool, mods, &base);
+        let mut tenno = crate::data::tenno::default_tenno().clone();
+        tenno.state.melee_equipped = drawn;
+        tenno.armor = armor;
+        crate::build::loadout::resolve_for(&base, &mods, crate::model::StackPolicy::Emergent, &tenno).combo_count_chance
+    };
+    for id in ["bo", "bo_prime", "mk1_bo", "furax", "furax_wraith", "mk1_furax", "hate"] {
+        let evo = format!("{id}_swordsmans_flourish");
+        assert_eq!(chance(id, &evo, true, 500.0, &[]), 1.0);
+        assert!((chance(id, &evo, true, 500.0, &["quickening"]) - 1.2).abs() < 1e-6);
+        assert_eq!(chance(id, &evo, false, 500.0, &[]), 0.0);
+    }
+    for id in ["bo", "bo_prime", "mk1_bo"] {
+        let evo = format!("{id}_stalwart_oak");
+        for (suffix, drawn, armor, expected) in [("",true,451.0,0.0),("_block",true,450.0,0.0),
+            ("_block",true,451.0,3.0),("_block_forward",true,451.0,3.0),("_block",false,451.0,0.0)] {
+            assert_eq!(chance(&format!("{id}{suffix}"), &evo, drawn, armor, &[]), expected);
+        }
+    }
+}

@@ -91,6 +91,9 @@ pub enum GatedGrant {
     FlatBaseMagazine,
     HeavyAttackEfficiency,
     BaseFollowThrough,
+    ComboChanceAdd,
+    ComboChanceRelative,
+    ParryComboChanceRelative,
 }
 
 /// WHAT TRIGGERS A STACKING BUFF. One arm per trigger, forever — a new buff

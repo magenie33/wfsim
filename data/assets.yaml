@@ -4,6 +4,9 @@
 # Files: python scripts/fetch_images.py (web/cache/img/, then site/img/).
 
 weapons:
+  akaten: ZanukaPetMeleeWeaponPS.png
+  lacerten: ZanukaPetMeleeWeaponIS.png
+  batoten: ZanukaPetMeleeWeaponIP.png
   adarza_claws: BeastClaws.png
   chesa_claws: BeastClaws.png
   crescent_claws: BeastClaws.png

@@ -131,6 +131,7 @@ def source_evidence(root, rows, batch):
     if checksum != declared['sha256']:
         raise ValueError('invalid client metadata archive')
     owners = local_owners(root)
+    assignments = yaml.safe_load((root / "data/surveys/client_gap_owners.yaml").read_text())
     files = {}
     queries = {}
     for row in rows:
@@ -139,6 +140,12 @@ def source_evidence(root, rows, batch):
             files[path] = yaml.safe_load((root / path).read_text(encoding='utf8'))
         entry = files[path]
         row['binding'] = 'declared' if row['resource'] else 'unbound'
+        assigned = assignments.get(path, {}).get(row['owner'])
+        if isinstance(assigned, dict):
+            assigned = assigned.get(row['clause'])
+        if assigned and not row['resource']:
+            row['resource'] = assigned
+            row['binding'] = 'verified_package_assignment'
         if not row['resource'] and row['area'] == 'weapons':
             row['resource'] = owners.get(('weapons', entry.get('transform_group')), '')
             if row['resource']:

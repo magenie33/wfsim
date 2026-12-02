@@ -164,7 +164,7 @@ fn a_base_form_only_evolution_reaches_the_base_form_and_stops_there() {
 
 #[test]
 fn the_number_of_unmodelled_evolution_effects_only_goes_down() {
-    const CEILING: usize = 67;
+    const CEILING: usize = 61;
     let n: usize = pool().iter().map(|d| d.unmodeled_effects().len()).sum();
     assert!(
         n <= CEILING,

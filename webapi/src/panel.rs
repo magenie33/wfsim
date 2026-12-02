@@ -1837,6 +1837,7 @@ fn form_section(
     // (`active.weakpoint_crit_chance_relative + params.arcane.weakpoint_crit_chance_relative`), so the row
     // below has to add it or it would state less than the sim applies.
     let mut arcane_wp_cc = 0.0;
+    let mut arcane_combo_chance = 0.0;
     let mut recoil_sources = Vec::new();
     let mut recoil_bonus = 0.0;
     for (pool, aid, want_rank) in arcane_choices(v, info) {
@@ -1844,6 +1845,7 @@ fn form_section(
             let rank = want_rank.unwrap_or(def.max_rank).min(def.max_rank);
             let fx = def.fx(rank, policy, base.traits, &tenno);
             arcane_wp_cc += fx.weakpoint_crit_chance_relative;
+            arcane_combo_chance += fx.combo_count_chance;
             if fx.recoil_bonus != 0.0 {
                 recoil_bonus += fx.recoil_bonus;
                 recoil_sources.push(json!({"mod": def.name, "value": fpct(fx.recoil_bonus)}));
@@ -1990,6 +1992,11 @@ fn form_section(
                 };
                 terms.push(json!({"mod":m.name, "value":value}));
             }
+        }
+        let extra_chance = panel.combo_count_chance + arcane_combo_chance;
+        if extra_chance != 0.0 {
+            stats.push(json!({"key":"additional_combo_chance", "label":"Additional Combo Count Chance",
+                "base":"0%", "final":fpct(extra_chance), "sources":[]}));
         }
         stats.push(json!({"key":"combo_duration","label":"Combo Duration","base":format!("{} s",display_number(base.combo_duration_seconds)),
             "final":format!("{} s",display_number(if panel.combo_frozen { 0.0 } else { panel.combo_duration_seconds })),"sources":terms}));

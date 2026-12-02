@@ -10,9 +10,9 @@ selection: choose_one
 effects:
   - kind: flat_base_damage
     value: 110.0
-  # from: \"With Melee Weapon Equipped: +100% Combo Count Chance\" — every swing is made with it
-  # equipped, so the gate is always open here; Quickening's sum.
-  - kind: combo_count_chance
+  - kind: gated_by_tenno
+    condition: melee_equipped
+    grants: combo_chance_add
     value: 1.0
 
 source:

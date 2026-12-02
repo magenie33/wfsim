@@ -33,13 +33,6 @@ scopes:
   - lacerten
   - akaten
   default: prototype_hound
-  unmodelled_weapons:
-  - id: batoten
-    name: Batoten
-  - id: lacerten
-    name: Lacerten
-  - id: akaten
-    name: Akaten
 - id: helios
   companions:
   - helios

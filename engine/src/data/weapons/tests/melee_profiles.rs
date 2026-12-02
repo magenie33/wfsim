@@ -8,7 +8,7 @@ fn every_melee_slide_keeps_full_follow_through_and_valid_combo_duration() {
         if s.form == "slide" {
             assert_eq!(s.attack.follow_through, Some(1.0), "{}: slide component keeps full damage", s.id);
         }
-        if s.class != "beast_claws" && !s.class.contains("sentinel") {
+        if s.slot != "sentinel" {
             assert!(s.combo_duration_seconds > 0.0, "{}: combo duration must be positive", s.id);
         }
     }

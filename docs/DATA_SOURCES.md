@@ -158,6 +158,25 @@ Skana Prime selects its Prime sub-upgrade. Prisma Skana's effective
 Nami Solo Lone Blade uses `OnMeleeOnlySet` and adds 0.6 to base follow
 through before the 3D sweep's 0–1 clamp.
 
+Batch `20261202T043833Z-r57-original-106` binds the remaining clause owners.
+The source index in `data/surveys/client_gap_owners.yaml` keeps Hound
+members separate and uses the ordinary actor when an enemy has named variants.
+Bo and Furax Swordsman's Flourish declare ADD 1 on the additional-combo
+attribute, and Hate declares STACKING_MULTIPLY 1. OnMeleeOnlySet gates all
+three on a drawn melee weapon. The ordinary swing uses a unit gain base per
+eligible point (M97); the fight rolls its excess over one. For Bo Stalwart
+Oak the working assumption is that drawn block and block-forward attacks
+carry PM_PARRY. Above 450 armor it applies STACKING_MULTIPLY 3 on those
+swings. The model does not generate incoming parries from the attack rate.
+
+The Zanuka melee IP/IS/PS records select two equal components of 300
+physical damage, 10% crit, a 3× crit multiplier and 15% status. The
+ordinary main-hand contact uses its 2.5 m distance and one-target limit.
+The assumed one-second interval comes from the reciprocal exported nominal
+rate. This fixed AI interval also applies with attack-speed mods until their
+effect on recovery is calibrated. Animation choice, approach and recovery
+can change sustained DPS. The simulation uses the ordinary additive melee CO rule.
+
 The melee package tree `FistMeleeTree.CC_SLIDING` selects `FistSlideA`,
 a 0.9 s animation with a 3× sweep at 0.534857418 s. Maiming Strike's
 `SlideAttackCritChanceMod.Upgrades` applies `WEAPON_CRIT_CHANCE` with

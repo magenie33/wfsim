@@ -30,6 +30,7 @@ resolved:
   afuris_prime:                  /Lotus/Weapons/Tenno/Pistols/PrimeAfuris/PrimeAFurisWeapon
   akarius:                       /Lotus/Weapons/Tenno/Pistols/SapientPistol/SapientPistol
   akarius_prime:                 /Lotus/Weapons/Tenno/Pistols/PrimeAkarius/PrimeAkariusWeapon
+  akaten:                        /Lotus/Types/Friendly/Pets/ZanukaPets/ZanukaPetMeleeWeaponPS
   akbolto:                       /Lotus/Weapons/Tenno/Akimbo/AkimboBolto
   akbolto_prime:                 /Lotus/Weapons/Tenno/Pistols/PrimeAkbolto/PrimeAkBoltoWeapon
   akbronco:                      /Lotus/Weapons/Tenno/Akimbo/AkimboShotGun
@@ -84,6 +85,7 @@ resolved:
   ballistica:                    /Lotus/Weapons/Tenno/Pistols/AutomaticHandCrossbow/AutoCrossBow
   ballistica_prime:              /Lotus/Weapons/Tenno/Pistols/PrimeBallistica/PrimeBallistica
   basmu:                         /Lotus/Weapons/Sentients/SentRifleNewWar/SentRifleNewWarGun
+  batoten:                       /Lotus/Types/Friendly/Pets/ZanukaPets/ZanukaPetMeleeWeaponIP
   battacor:                      /Lotus/Weapons/Corpus/LongGuns/CrpSentExperimentRifle/CrpSentExperimentRifle
   baza:                          /Lotus/Weapons/Tenno/LongGuns/TnSMG/TnSMGWeapon
   baza_prime:                    /Lotus/Weapons/Tenno/LongGuns/PrimeBaza/PrimeBazaGun
@@ -351,6 +353,7 @@ resolved:
   kuva_twin_stubbas:             /Lotus/Weapons/Grineer/KuvaLich/Secondaries/Stubba/KuvaStubba
   kuva_zarr:                     /Lotus/Weapons/Grineer/KuvaLich/LongGuns/Zarr/KuvaZarr
   lacera:                        /Lotus/Weapons/Tenno/Melee/Swords/StalkerMios/StalkerMios
+  lacerten:                      /Lotus/Types/Friendly/Pets/ZanukaPets/ZanukaPetMeleeWeaponIS
   laetum:                        /Lotus/Weapons/Tenno/Zariman/Pistols/HeavyPistol/ZarimanHeavyPistol
   landslide:                     /Lotus/Powersuits/Brawler/AtlasPunchWeapon
   lanka:                         /Lotus/Weapons/ClanTech/Energy/Railgun

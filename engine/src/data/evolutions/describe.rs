@@ -324,6 +324,9 @@ impl EvolutionDef {
                         G::FlatBaseDamage => {
                             format!("+{value:.0} base damage (pro-rata, before mods)")
                         }
+                        G::ComboChanceAdd => format!("+{:.0} percentage points of extra combo chance", value * 100.0),
+                        G::ComboChanceRelative => format!("+{:.0}% relative combo gain", value * 100.0),
+                        G::ParryComboChanceRelative => format!("+{:.0}% relative combo gain while blocking", value * 100.0),
                         G::BaseFollowThrough => format!("+{:.0}% base follow through", value * 100.0),
                         G::HeavyAttackEfficiency => format!("+{:.0}% heavy attack efficiency", value * 100.0),
                         G::FlatBaseMagazine => {

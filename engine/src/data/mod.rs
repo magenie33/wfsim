@@ -165,6 +165,7 @@ mod tests {
                 || [
                     "status_damage", "condition_overload", "magazine_refill", "crit_and_status", "toxin_damage",
                     "element_and_status_chance", "heavy_attack_efficiency", "base_follow_through",
+                    "combo_chance_add", "combo_chance_relative", "parry_combo_chance_relative",
                     "final_damage", "ammo_efficiency", "weakpoint_crit_chance", "flat_base_magazine",
                 ]
                 .contains(&w)

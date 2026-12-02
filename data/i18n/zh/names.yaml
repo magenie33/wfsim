@@ -19,6 +19,9 @@
 # the suffix says which form — which is why this section is hand-written
 # while `mods`/`arcanes` below are filled by the script.
 weapons:
+  akaten: 阿卡腾
+  lacerten: 莱斯腾
+  batoten: 巴托腾
   # (BurstRifle -> 伯斯顿, PrimeBurston -> 伯斯顿 Prime, FullAutoShotgun ->
   # Arch-Gun. Both entries are the same weapon; the FORM is
   # DE own strings (DE's Public Export in Chinese, joined on internal name).

@@ -7,8 +7,8 @@
 #
 # Never edit by hand: run the generator, which only ever appends.
 #
-digest: 6c8ae94520d54f03
-count: 4028
+digest: 4b84ca87cd5e32ba
+count: 4031
 ids:
   - acceltra
   - acceltra_prime
@@ -4038,3 +4038,6 @@ ids:
   - war_prime_slide
   - war_slide
   - wrath_slide
+  - akaten
+  - batoten
+  - lacerten

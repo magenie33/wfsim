@@ -2097,6 +2097,16 @@ pub fn resolve_for(
             swing_seconds: first.map(|h| h.delay_seconds).sum(),
         }
     }).or(base.heavy).filter(|_| base.tennokai_can_convert || base.form == crate::model::FormKind::Heavy);
+    let combo_add = gate(GatedGrant::ComboChanceAdd);
+    let mut combo_relative = gate(GatedGrant::ComboChanceRelative);
+    if tenno.state.melee_equipped && matches!(base.form, crate::model::FormKind::Block | crate::model::FormKind::BlockForward) {
+        combo_relative += gate(GatedGrant::ParryComboChanceRelative);
+    }
+    if combo_relative != 0.0 || combo_add != 0.0 {
+        // M97 measures gains per eligible base point. The fight rolls the excess above that point.
+        combo_count_chance = relative_for(UpgradeType::WEAPON_MELEE_COMBO_GAIN_EXTRA_CHANCE,
+            1.0, combo_count_chance + combo_relative, combo_add) - 1.0;
+    }
     let critical_inputs = {
             let selected = CriticalInputs::selected(base.base_crit_chance + cc_from_sc,
                 quantize_base_crit_damage(base.base_crit_damage + prelude_cd + gate(GatedGrant::BaseCritDamage)),

@@ -1,0 +1,77 @@
+# Package identities from the R57 original-106 receiver batch.
+{
+  "data/abilities/demonium_rune.yaml": {
+    "demonium_rune": "/Lotus/Powersuits/DemonFrame/Vythelas/VythelasRuneAbility"
+  },
+  "data/abilities/gastroparesis.yaml": {
+    "gastroparesis": "/Lotus/Powersuits/Devourer/DevourerPassiveAugmentCard"
+  },
+  "data/abilities/sangodae.yaml": {
+    "sangodae": "/Lotus/Powersuits/Duelist/DuelistBaseSuit"
+  },
+  "data/abilities/wrathful_advance_helminth.yaml": {
+    "wrathful_advance_helminth": {
+      "The teleport and its heavy attack are not modelled: the ability swaps to melee and strikes the target it jumps to. Only the buff the cast leaves behind is modelled.": "/Lotus/Powersuits/PaxDuviricus/Abilities/PaxTeleportAbility",
+      "Kullervo's passive, +75% Heavy Attack Efficiency and +100% Heavy Attack Wind Up speed, belongs to the Warframe, and this fight has no Warframe.": "/Lotus/Powersuits/PaxDuviricus/PaxDuviricusBaseSuit"
+    }
+  },
+  "data/companion_scopes.yaml": {
+    "hounds": {
+      "{\"id\": \"batoten\", \"name\": \"Batoten\"}": "/Lotus/Types/Friendly/Pets/ZanukaPets/ZanukaPetMeleeWeaponIP",
+      "{\"id\": \"lacerten\", \"name\": \"Lacerten\"}": "/Lotus/Types/Friendly/Pets/ZanukaPets/ZanukaPetMeleeWeaponIS",
+      "{\"id\": \"akaten\", \"name\": \"Akaten\"}": "/Lotus/Types/Friendly/Pets/ZanukaPets/ZanukaPetMeleeWeaponPS"
+    }
+  },
+  "data/enemies/acolytes/angst.yaml": {
+    "angst": "/Lotus/Types/Enemies/Acolytes/StrikerAcolyteAvatar"
+  },
+  "data/enemies/acolytes/malice.yaml": {
+    "malice": "/Lotus/Types/Enemies/Acolytes/HeavyAcolyteAvatar"
+  },
+  "data/enemies/acolytes/mania.yaml": {
+    "mania": "/Lotus/Types/Enemies/Acolytes/RogueAcolyteAvatar"
+  },
+  "data/enemies/acolytes/misery.yaml": {
+    "misery": "/Lotus/Types/Enemies/Acolytes/AreaCasterAcolyteAvatar"
+  },
+  "data/enemies/acolytes/torment.yaml": {
+    "torment": "/Lotus/Types/Enemies/Acolytes/ControlAcolyteAvatar"
+  },
+  "data/enemies/acolytes/violence.yaml": {
+    "violence": "/Lotus/Types/Enemies/Acolytes/DuellistAcolyteAvatar"
+  },
+  "data/enemies/crewman.yaml": {
+    "crewman": "/Lotus/Types/Enemies/Corpus/Spaceman/AIWeek/RifleSpacemanAvatar"
+  },
+  "data/enemies/demolisher_devourer.yaml": {
+    "demolisher_devourer": "/Lotus/Types/Enemies/Grineer/Disruption/Avatars/DemoDevourerAvatar"
+  },
+  "data/enemies/legacyte.yaml": {
+    "legacyte": "/Lotus/Types/Enemies/WF1999Infested/InfestedWarframeCapture/InfestedCaptureMutalistAvatar"
+  },
+  "data/enemies/techrot_babau.yaml": {
+    "techrot_babau": "/Lotus/Types/Enemies/WF1999Infested/InfestedBabau/InfestedBabau1999Avatar"
+  },
+  "data/evolutions/destreza_evo1_incarnon_form.yaml": {
+    "destreza_evo1_incarnon_form": "/Lotus/Weapons/Tenno/Melee/Swords/TnoRapier/DestrezaIncarnonEvolutions/DestrezaEvoTransformUnlock"
+  },
+  "data/evolutions/destreza_prime_evo1_incarnon_form.yaml": {
+    "destreza_prime_evo1_incarnon_form": "/Lotus/Weapons/Tenno/Melee/Swords/TnoRapier/DestrezaIncarnonEvolutions/DestrezaEvoTransformUnlock"
+  },
+  "data/evolutions/thalys_evo1_incarnon_form.yaml": {
+    "thalys_evo1_incarnon_form": "/Lotus/Weapons/Tenno/Zariman/Melee/HeavyScythe/ZarimanHeavyScythe/IncarnonEvolutions/VoidHeavyScytheEvoTransformUnlock"
+  },
+  "data/rivens/melee.yaml": {
+    "finisher_damage": "/Lotus/Upgrades/Mods/Randomized/PlayerMeleeWeaponRandomModRare",
+    "parry_angle": "/Lotus/Upgrades/Mods/Randomized/PlayerMeleeWeaponRandomModRare"
+  },
+  "data/rivens/pistol.yaml": {
+    "reload_while_holstered": "/Lotus/Upgrades/Mods/Randomized/LotusPistolRandomModRare"
+  },
+  "data/rivens/rifle.yaml": {
+    "reload_while_holstered": "/Lotus/Upgrades/Mods/Randomized/LotusRifleRandomModRare"
+  },
+  "data/rivens/shotgun.yaml": {
+    "reload_while_holstered": "/Lotus/Upgrades/Mods/Randomized/LotusShotgunRandomModRare"
+  }
+}

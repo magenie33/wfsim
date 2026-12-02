@@ -336,3 +336,16 @@ fn lone_blade_reads_the_drawn_melee_and_caps_the_damage_on_later_targets() {
     v["melee_equipped"] = json!(true);
     assert_eq!(ft(&v),1.0);
 }
+
+#[test]
+fn hound_weapons_run_their_estimated_cycle_on_the_hound_seat() {
+    for weapon in ["akaten", "batoten", "lacerten"] {
+        let v = json!({"weapon":weapon,"mods":["pressure_point"],"duration":1.01,"runs":1,"distance":0,"headshot_pct":0});
+        let p = PreparedSimulation::new(&v).unwrap();
+        assert_eq!(p.params.refire.assumed_interval(), Some(1.0));
+        assert_eq!(p.params.tenno.id,"prototype_hound");
+        assert_eq!(simulate_json(&v)["shots"],2.0);
+        assert!(crate::parse_optimize(&json!({"weapon":weapon,"mods":{"pressure_point":"search"},
+            "build_min":1,"build_size":1})).is_ok());
+    }
+}
