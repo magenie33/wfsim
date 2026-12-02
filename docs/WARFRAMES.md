@@ -21,8 +21,10 @@ infused base. A row marked Estimated uses the usual attribute for that
 named damage, range or duration. A row marked Unmodded shows the original
 base and the API omits its adjusted number. A number on an ability card
 does not schedule an attack or create a target in the weapon simulation.
-Photon Strike's two projectile speeds describe its beacon; its orbital impact
-has a separate execution path.
+Photon Strike previews all four ranks. The optional candidate levels represent
+positive query returns inside its radius. Their mean sets one extra stacking
+multiplier per ten levels above one. The two speeds describe the beacon.
+Smoke Screen uses its fixed eight-second duration in the Sirius/Orion encounter.
 
 ## What a build is
 

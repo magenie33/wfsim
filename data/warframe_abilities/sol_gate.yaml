@@ -10,9 +10,9 @@ icon: SolGateIcon(xWhite).png
 description: "Open a portal to the sun to irradiate enemies with a devastating beam of pure solar plasma. Hold fire to double Damage at the cost of increased energy consumption. For the duration of an attack enemies damaged by Sol Gate are increasingly more vulnerable to it."
 
 stats:
-  - {"id": "energypersec", "label": "Drain / Second", "value": 12.0, "unit": "flat", "scales_with": "unverified", "label_zh": "耗能/秒"}
-  - {"id": "dps", "label": "Damage / Second (Heat / Radiation)", "value": 1500.0, "unit": "flat", "scales_with": "strength", "scaling_assumed": true, "label_zh": "每秒伤害（火焰 / 辐射）"}
-  - {"id": "avatar_ability_range", "label": "RANGE", "value": 40.0, "unit": "m", "scales_with": "range", "scaling_assumed": true, "label_zh": "范围"}
+  - {"id": "energypersec", "label": "Drain / Second", "value": 12.0, "unit": "flat", "scales_with": "channel_cost", "label_zh": "耗能/秒"}
+  - {"id": "dps", "label": "Damage / Second (Heat / Radiation)", "value": 1500.0, "unit": "flat", "scales_with": "strength", "label_zh": "每秒伤害（火焰 / 辐射）"}
+  - {"id": "avatar_ability_range", "label": "RANGE", "value": 40.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
 
 source:
   client_stat_source: "/Lotus/Powersuits/Wisp/Abilities/WispSun.lua#GetAbilityUpgradeLevelInfo"

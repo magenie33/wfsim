@@ -264,6 +264,12 @@ pub(super) fn shard_stat(effect: &str) -> Option<(FrameStat, bool)> {
 /// Resolve a build. An `Err` is a build that names no frame this data has;
 /// everything else the build cannot seat is `refused`, and the rest resolves.
 pub fn resolve(b: &Build) -> Result<Resolved, String> {
+    resolve_preview(b, &[], 4, false)
+}
+
+/// Positive candidate query returns sampled inside the strike radius.
+pub fn resolve_preview(b: &Build, candidates: &[i32], preview_rank: usize, sirius_orion: bool) -> Result<Resolved, String> {
+    if !(1..=4).contains(&preview_rank) { return Err("preview_rank must be 1 through 4".into()); }
     let frame = warframe(&b.frame).ok_or_else(|| format!("unknown Warframe: {}", b.frame))?;
     let mut refused: Vec<String> = Vec::new();
     let mut admissions: Vec<Admission> = Vec::new();
@@ -615,11 +621,13 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
     let efficiency = val(FrameStat::AbilityEfficiency);
     let casting = val(FrameStat::CastingSpeed);
 
-    // W`Ability_Efficiency`:
-    //   "Final Ability Cost = Ability Cost · max(200% − Ability Efficiency, 25%)"
-    //   "Final Energy Drain = Energy Drain · max((200% − Ability Efficiency) / Ability Duration, 25%)"
-    let cost_multiplier = (2.0 - efficiency).max(0.25);
-    let drain_multiplier = if duration > 0.0 { ((2.0 - efficiency) / duration).max(0.25) } else { f64::INFINITY };
+    use crate::rules::ability_cost::ResourceCost;
+    let armor = val(FrameStat::Armor);
+    let (sum, count) = candidates.iter().filter(|v| **v > 0)
+        .fold((0_i64, 0_usize), |(sum, count), &v| (sum + i64::from(v), count + 1));
+    let candidate_tier = if count == 0 { 0.0 } else {
+        (((sum as f64 / count as f64) as f32 - 1.0) / 10.0).floor()
+    };
 
     let abilities: Vec<ResolvedAbility> = loadout
         .iter()
@@ -629,13 +637,18 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
                 .iter()
                 .filter(|st| !(helminth && st.ordinary_only))
                 .map(|st| {
-                    let base = if helminth { st.helminth_value.unwrap_or(st.value) } else { st.value };
+                    let ordinary = st.base_by_rank.get(preview_rank - 1).copied().unwrap_or(st.value);
+                    let base = if helminth { st.helminth_value.unwrap_or(ordinary) } else { ordinary };
                     let mut value = match st.scales_with {
                         Scaling::Strength => st.scaling_offset + (base - st.scaling_offset) * strength,
                         Scaling::Duration => st.scaling_offset + (base - st.scaling_offset) * duration,
                         Scaling::Range => st.scaling_offset + (base - st.scaling_offset) * range,
                         Scaling::CastingSpeed if casting > 0.0 => base / casting,
                         Scaling::CastingSpeed => f64::INFINITY,
+                        Scaling::CastCost => ResourceCost::Cast.resolve(base, efficiency, duration),
+                        Scaling::ChannelCost => ResourceCost::Channel.resolve(base, efficiency, duration),
+                        Scaling::ArmoredStrength => ((base as f32 + armor as f32 * st.armor_coefficient as f32) * strength as f32) as f64,
+                        Scaling::CandidateStrength => f64::from(base as f32 * (1.0 + ((strength as f32 - 1.0) + candidate_tier))),
                         Scaling::None | Scaling::Unverified => base,
                     };
                     if let Some(m) = st.min {
@@ -644,6 +657,7 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
                     if let Some(c) = st.cap {
                         value = value.min(c);
                     }
+                    if sirius_orion { value = st.sirius_orion_value.unwrap_or(value); }
                     AbilityLine { stat: st, base, value }
                 })
                 .collect();
@@ -682,9 +696,8 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
                 slot,
                 ability: a,
                 helminth,
-                energy_cost: if helminth { a.infused_energy_cost.unwrap_or(a.energy_cost) } else { a.energy_cost }
-                    * cost_multiplier,
-                drain_per_second: a.drain_per_second.map(|d| d * drain_multiplier),
+                energy_cost: ResourceCost::Cast.resolve(if helminth { a.infused_energy_cost.unwrap_or(a.energy_cost) } else { a.energy_cost }, efficiency, duration),
+                drain_per_second: a.drain_per_second.map(|d| ResourceCost::Channel.resolve(d, efficiency, duration)),
                 lines,
                 derived,
             }

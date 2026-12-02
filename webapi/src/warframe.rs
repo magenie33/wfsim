@@ -227,11 +227,24 @@ pub fn warframe_panel_json(v: &Value) -> Value {
         Ok(b) => b,
         Err(e) => return err_json(format!("bad Warframe build: {e}")),
     };
-    let r = match wf::resolve(&build) {
+    let candidates = match v.get("candidate_levels").cloned().map(serde_json::from_value::<Vec<i32>>) {
+        Some(Err(e)) => return err_json(format!("invalid candidate_levels: {e}")),
+        Some(Ok(values)) => values,
+        None => Vec::new(),
+    };
+    let rank = match v.get("preview_rank") {
+        None => 4,
+        Some(raw) => raw.as_u64().and_then(|n| usize::try_from(n).ok()).unwrap_or(0),
+    };
+    let r = match wf::resolve_preview(&build, &candidates, rank, v.get("sirius_orion_fight").and_then(Value::as_bool).unwrap_or(false)) {
         Ok(r) => r,
         Err(e) => return err_json(e),
     };
     let scaling = |s: wf::Scaling| match s {
+        wf::Scaling::CastCost => "cast_cost",
+        wf::Scaling::ChannelCost => "channel_cost",
+        wf::Scaling::ArmoredStrength => "armored_strength",
+        wf::Scaling::CandidateStrength => "candidate_strength",
         wf::Scaling::Strength => "strength",
         wf::Scaling::Duration => "duration",
         wf::Scaling::Range => "range",
@@ -274,6 +287,8 @@ pub fn warframe_panel_json(v: &Value) -> Value {
                 "id": l.stat.id,
                 "label": l.stat.label, "label_zh": l.stat.label_zh,
                 "unit": l.stat.unit,
+                "base_by_rank": l.stat.base_by_rank,
+                "sirius_orion_value": l.stat.sirius_orion_value,
                 "scales_with": scaling(l.stat.scales_with),
                 "base": l.base,
                 "value": (l.stat.scales_with != wf::Scaling::Unverified && !(x.helminth && l.stat.infused_base_only)).then_some(l.value),

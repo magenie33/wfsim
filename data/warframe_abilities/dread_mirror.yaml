@@ -16,7 +16,7 @@ stats:
   - {"id": "kill_health_percent", "label": "Instant Kill Threshold", "value": 0.4, "unit": "pct", "scales_with": "none", "label_zh": "直接击杀门槛"}
   - {"id": "capture_multiplier", "label": "Damage Capture Multiplier", "value": 2.0, "unit": "multiplier", "scales_with": "strength", "label_zh": "伤害捕捉倍率"}
   - {"id": "charge_per_second_percent", "label": "Charge Damage / Second (Impact)", "value": 1.0, "unit": "pct", "scales_with": "none", "label_zh": "充能伤害 / 秒（冲击）"}
-  - {"id": "charge_per_second_energy", "label": "Charge Drain / Second", "value": 50.0, "unit": "flat", "scales_with": "unverified", "label_zh": "充能消耗 / 秒"}
+  - {"id": "charge_per_second_energy", "label": "Charge Drain / Second", "value": 50.0, "unit": "flat", "scales_with": "cast_cost", "label_zh": "充能消耗 / 秒"}
   - {"id": "weapon_explosion_radius", "label": "Explosion Radius", "value": 10.0, "unit": "m", "scales_with": "range", "label_zh": "爆炸半径"}
 
 source:

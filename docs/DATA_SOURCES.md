@@ -232,8 +232,15 @@ remain unmodified base values; an unresolved branch is never taken as zero.
 For existing weapon buffs the unrounded normalized combat value and its
 subsumed variant take precedence over the game's rounded display number.
 `OrbitalStrikeProjectile` separately declares kinematic movement, initial
-speed 20 and maximum speed 40. Its `DoStrike` script is absent from the
-action bundle. The receiver calibration package preserves the probing
+speed 20 and maximum speed 40. Batch `20261202T085859Z-r59-player-strike` binds the player
+`TrapperStrike.lua` card and strike rank branches. The candidate-level
+preview interprets positive returns from virtual slot +0x700 as levels and
+feeds the tier into the same stacking bracket as ability strength. Target
+filters, the separate per-target packet and actual impact timing remain open.
+The R59 cast/channel getters operate in binary32 with neutral cap attributes
+0.25 and 1.75 and a minimum duration divisor of 0.01. Iron Skin estimates
+the damage-controller input as equipped armor and the additional suit-getter
+contribution as zero, before accounting for any live absorbed damage. The receiver calibration package preserves the probing
 scripts, row-level results, input hashes and outstanding branches.
 
 The melee package tree `FistMeleeTree.CC_SLIDING` selects `FistSlideA`,

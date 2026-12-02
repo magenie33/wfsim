@@ -10,7 +10,7 @@ icon: ImmolationIcon(xWhite).png
 description: "Protect Ember with flame armor that burns stronger over time, consuming energy once its meter is at full strength. Cast again to extinguish the flame."
 
 stats:
-  - {"id": "drain_increase_per_sec", "label": "Drain Increase / Second", "value": 0.4, "unit": "flat", "scales_with": "unverified", "label_zh": "消耗增加 / 秒"}
+  - {"id": "drain_increase_per_sec", "label": "Drain Increase / Second", "value": 0.4, "unit": "flat", "scales_with": "channel_cost", "label_zh": "消耗增加 / 秒"}
   - {"id": "damage_reduction", "label": "Damage Reduction (minimum)", "value": 0.4, "unit": "pct", "scales_with": "strength", "cap": 0.5, "label_zh": "伤害减免（最小值）"}
   - {"id": "damage_reduction_maximum", "label": "Damage Reduction (maximum)", "value": 0.85, "unit": "pct", "scales_with": "unverified", "label_zh": "伤害减免（最大值）"}
   - {"id": "emberheatovertimestat", "label": "Immolation Meter", "value": 0.005, "unit": "pct_per_second", "scales_with": "none", "label_zh": "浴火献祭计量表"}

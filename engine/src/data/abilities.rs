@@ -712,7 +712,7 @@ pub fn resolve(
             // strength knob is spent here (W`Ability_Efficiency`:
             // `cost x max(2 - efficiency, 25%)`; W`Ability_Duration`'s sibling
             // rule for speed: `time / (1 + bonus)`).
-            energy_cost: def.energy_cost.map(|c| c * (2.0 - efficiency).max(0.25)),
+            energy_cost: def.energy_cost.map(|c| crate::rules::ability_cost::ResourceCost::Cast.resolve(c, efficiency, 1.0)),
             cast_seconds: def.cast_seconds / crate::rules::sim::time_divisor(1.0 + casting_speed_bonus),
             interrupts_fire: def.interrupts_fire,
             window_seconds: p.duration_seconds.unwrap_or(f64::INFINITY),

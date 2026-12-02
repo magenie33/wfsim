@@ -10,7 +10,7 @@ const WF_AURA = 9;
 // "30 [Base] × 2 [Orokin Reactor]" (W`Orokin_Reactor`).
 const WF_BASE_CAPACITY = 60;
 const WF_POLS = ["Madurai", "Naramon", "Vazarin", "Zenurik", "Unairu", "Umbra", "Omni"];
-const WF_SCALE_TAG = { strength: "STR", duration: "DUR", range: "RNG", casting_speed: "CAST" };
+const WF_SCALE_TAG = { strength: "STR", duration: "DUR", range: "RNG", casting_speed: "CAST", cast_cost: "EFF", channel_cost: "EFF / DUR", armored_strength: "ARM / STR", candidate_strength: "STR" };
 const WF_CAPS = [["invulnerable", "Invulnerable"], ["status_cleanse", "Status cleanse"],
   ["status_immunity", "Status immunity"], ["damage_cap", "Damage cap"]];
 /// An item's tags as chips, for the card that carries them.
@@ -521,6 +521,9 @@ function renderWfHelminth() {
 const wfArrow = (a, b) => (a != null && Math.abs(a - b) > 1e-9
   ? `<span class="sbase">${wfNum(a)}</span> → <b>${wfNum(b)}</b>` : `<b>${wfNum(b)}</b>`);
 
+let wfPreviewRank = 4;
+let wfCandidateLevels = [];
+let wfSiriusOrionFight = false;
 function renderWfAbilities(r) {
   $("wf-abilities").innerHTML = (r.abilities || []).map((x) => {
     const a = wfAbility(x.id) || { name: x.id, description: "" };
@@ -536,11 +539,29 @@ function renderWfAbilities(r) {
         <div class="info"><div class="mn">${wl(a.name, wikiUrl(a.name_en || a.name))}${x.helminth ? ` <span class="exchip">${escHtml(tr("Helminth"))}</span>` : ""}${wfTagChips(a.tags)}</div>
         <div class="wf-costs">${cost}${drain}</div></div></div>
       <div class="wf-ab-desc">${escHtml((I18N && (I18N.warframe_ability_descriptions || {})[x.id]) || a.description || "")}</div>
+      ${(x.lines || []).some(l => l.sirius_orion_value != null) ? `<label class="check"><input type="checkbox" data-wf-sirius-orion${wfSiriusOrionFight ? " checked" : ""}> ${escHtml(tr("Sirius/Orion encounter"))}</label>` : ""}
+      ${(x.lines || []).some(l => l.scales_with === "candidate_strength") ? `<label>${escHtml(tr("Ability rank"))} <select data-wf-preview-rank>${[1,2,3,4].map(n => `<option value="${n}"${n === wfPreviewRank ? " selected" : ""}>${n}</option>`).join("")}</select></label>
+        <label>${escHtml(tr("Candidate enemy levels (estimated)"))} <input data-wf-candidates value="${wfCandidateLevels.join(', ')}" placeholder="10, 11"></label>` : ""}
       ${(x.infused_notes || []).map((n) => `<div class="srownote">⚙ ${escHtml(n)}</div>`).join("")}
       ${rows ? `<div class="stat-table wf-ab-stats">${rows}</div>`
         : `<div class="wf-ab-none">${escHtml(tr("this ability's numbers are not transcribed yet"))}</div>`}
     </div>`;
   }).join("");
+  const levels = $("wf-abilities").querySelector("[data-wf-candidates]");
+  if (levels) levels.onchange = () => {
+    const tokens = levels.value.trim().split(/[,，\s]+/).filter(Boolean);
+    const values = tokens.map(Number);
+    if (values.some(n => !Number.isInteger(n) || n < 1 || n > 2147483647)) {
+      levels.value = wfCandidateLevels.join(", ");
+      return;
+    }
+    wfCandidateLevels = values;
+    refreshWfPanel();
+  };
+  const rank = $("wf-abilities").querySelector("[data-wf-preview-rank]");
+  if (rank) rank.onchange = () => { wfPreviewRank = Number(rank.value); refreshWfPanel(); };
+  const encounter = $("wf-abilities").querySelector("[data-wf-sirius-orion]");
+  if (encounter) encounter.onchange = () => { wfSiriusOrionFight = encounter.checked; refreshWfPanel(); };
 }
 
 function wfSourceName(from) {
@@ -597,7 +618,7 @@ function refreshWfPanel() {
   wfPanelTimer = setTimeout(async () => {
     const gen = ++wfPanelGen;
     let r = null;
-    try { r = await api("/api/warframe/panel", wfPayload()); } catch (e) { r = { ok: false, error: String(e) }; }
+    try { r = await api("/api/warframe/panel", { ...wfPayload(), preview_rank: wfPreviewRank, candidate_levels: wfCandidateLevels, sirius_orion_fight: wfSiriusOrionFight }); } catch (e) { r = { ok: false, error: String(e) }; }
     if (gen !== wfPanelGen) return;
     if (!r || r.ok === false) {
       $("wf-stats").innerHTML = `<div class="error">${escHtml((r && r.error) || "no data")}</div>`;

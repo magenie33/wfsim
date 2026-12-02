@@ -10,8 +10,8 @@ icon: HavenIcon(xWhite).png
 description: "Create a shield aura around allies. Enemies that approach shielded allies will take damage."
 
 stats:
-  - {"id": "drain_per_ally", "label": "Drain / Ally", "value": 5.0, "unit": "flat", "scales_with": "unverified", "label_zh": "耗能/队友"}
-  - {"id": "drain_per_enemy", "label": "Drain / Enemy", "value": 25.0, "unit": "flat", "scales_with": "unverified", "label_zh": "耗能/敌人"}
+  - {"id": "drain_per_ally", "label": "Drain / Ally", "value": 5.0, "unit": "flat", "scales_with": "channel_cost", "label_zh": "耗能/队友"}
+  - {"id": "drain_per_enemy", "label": "Drain / Enemy", "value": 25.0, "unit": "flat", "scales_with": "channel_cost", "label_zh": "耗能/敌人"}
   - {"id": "ability_radius", "label": "Radius", "value": 15.0, "unit": "flat", "scales_with": "range", "label_zh": "半径"}
   - {"id": "avatar_shield_max", "label": "SHIELD CAPACITY", "value": 500.0, "unit": "flat", "scales_with": "strength", "label_zh": "护盾容量"}
   - {"id": "avatar_shield_recharge_rate", "label": "SHIELD RECHARGE", "value": 0.8, "unit": "pct", "scales_with": "duration", "label_zh": "护盾恢复"}

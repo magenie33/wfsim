@@ -10,7 +10,7 @@ icon: NoctuaIcon(xWhite).png
 description: "Open Noctua, Dante's Exalted Tome, and unleash a tale of woe upon his enemies."
 
 stats:
-  - {"id": "drain_per_shot", "label": "Drain / Shot", "value": 2.0, "unit": "flat", "scales_with": "unverified", "label_zh": "耗能/发"}
+  - {"id": "drain_per_shot", "label": "Drain / Shot", "value": 2.0, "unit": "flat", "scales_with": "cast_cost", "label_zh": "耗能/发"}
   - {"id": "weapon_primary_fire", "label": "Primary Fire (Slash)", "value": 250.0, "unit": "flat", "scales_with": "strength", "label_zh": "主要射击（切割）"}
   - {"id": "pagemasterbookabilitydescfragments", "label": "Number of Fragments", "value": 4.0, "unit": "flat", "scales_with": "none", "label_zh": "碎片数量"}
   - {"id": "pagemasterbookabilitydescfragmentsangle", "label": "Fragment Seek Angle", "value": 60.0, "unit": "degrees", "scales_with": "none", "label_zh": "碎片锁定角度"}

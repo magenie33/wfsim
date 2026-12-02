@@ -11,8 +11,8 @@ icon: BladeStormIcon(xWhite).png
 description: "Project fierce Shadow Clones of Ash upon groups of distant enemies. Join the fray using Teleport. The Shadow Clones can be upgraded with mods."
 
 stats:
-  - {"id": "energy_per_mark", "label": "Energy / Mark", "value": 12.0, "unit": "flat", "scales_with": "unverified", "label_zh": "每个标记消耗能量"}
-  - {"id": "energy_per_mark_invis", "label": "Energy / Mark (Invisible)", "value": 6.0, "unit": "flat", "scales_with": "unverified", "label_zh": "隐身时每个标记消耗能量"}
+  - {"id": "energy_per_mark", "label": "Energy / Mark", "value": 12.0, "unit": "flat", "scales_with": "cast_cost", "label_zh": "每个标记消耗能量"}
+  - {"id": "energy_per_mark_invis", "label": "Energy / Mark (Invisible)", "value": 6.0, "unit": "flat", "scales_with": "cast_cost", "label_zh": "隐身时每个标记消耗能量"}
   - {"id": "weapon_damage_amount", "label": "DAMAGE (Slash)", "value": 1500.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（切割）"}
   - {"id": "weapon_range", "label": "RANGE", "value": 50.0, "unit": "m", "scales_with": "range", "label_zh": "范围"}
 

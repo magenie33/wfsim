@@ -8,6 +8,10 @@ pub enum Scaling {
     Range,
     /// A TIME divided by `1 + casting speed bonus` (W`Abilities#Casting Speed`).
     CastingSpeed,
+    CastCost,
+    ChannelCost,
+    ArmoredStrength,
+    CandidateStrength,
     Unverified,
     None,
 }
@@ -18,6 +22,9 @@ pub struct AbilityStat {
     pub label: String,
     pub label_zh: Option<String>,
     pub scaling_offset: f64,
+    pub base_by_rank: Vec<f64>,
+    pub armor_coefficient: f64,
+    pub sirius_orion_value: Option<f64>,
     pub ordinary_only: bool,
     pub infused_base_only: bool,
     pub scaling_assumed: bool,
@@ -118,6 +125,11 @@ pub(super) struct RawStat {
     #[serde(default)]
     pub(super) scaling_offset: f64,
     #[serde(default)]
+    pub(super) base_by_rank: Vec<f64>,
+    #[serde(default)]
+    pub(super) armor_coefficient: f64,
+    pub(super) sirius_orion_value: Option<f64>,
+    #[serde(default)]
     pub(super) ordinary_only: bool,
     #[serde(default)]
     pub(super) infused_base_only: bool,
@@ -180,6 +192,10 @@ pub(super) fn scaling(path: &str, s: &str) -> Scaling {
         "strength" => Scaling::Strength,
         "duration" => Scaling::Duration,
         "range" => Scaling::Range,
+        "cast_cost" => Scaling::CastCost,
+        "channel_cost" => Scaling::ChannelCost,
+        "armored_strength" => Scaling::ArmoredStrength,
+        "candidate_strength" => Scaling::CandidateStrength,
         "casting_speed" => Scaling::CastingSpeed,
         "none" => Scaling::None,
         "unverified" => Scaling::Unverified,
@@ -205,11 +221,15 @@ pub fn abilities() -> &'static [Ability] {
                             label: s.label.clone(),
                             label_zh: s.label_zh.clone(),
                             scaling_offset: s.scaling_offset,
+                            armor_coefficient: s.armor_coefficient,
+                            sirius_orion_value: s.sirius_orion_value,
+                            base_by_rank: s.base_by_rank.clone(),
                             ordinary_only: s.ordinary_only,
                             infused_base_only: s.infused_base_only,
                             scaling_assumed: s.scaling_assumed,
                             value: match (s.value, s.buff_field) {
-                                (Some(value), None) => value,
+                                (Some(value), None) if s.base_by_rank.is_empty() => value,
+                                (None, None) => *s.base_by_rank.last().expect("missing ability base value"),
                                 (None, Some(field)) => buff.as_ref().expect("linked combat buff").field(field),
                                 _ => panic!("{p}: a stat must state one value source"),
                             },

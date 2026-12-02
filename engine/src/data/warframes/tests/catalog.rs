@@ -133,7 +133,7 @@ fn cost_and_drain_follow_the_efficiency_page() {
     assert!(close(r.abilities[1].energy_cost, 75.0 * 0.25), "the 25% floor");
     let h = &r.abilities[3];
     let dur = r.stat(FrameStat::AbilityDuration).value;
-    assert!(close(h.drain_per_second.unwrap(), 5.0 * ((2.0 - eff) / dur).max(0.25)));
+    assert_eq!(h.drain_per_second.unwrap(), f64::from(5.0 * ((2.0 - eff as f32) / dur as f32).clamp(0.25,1.75)));
     // "300 × (1+1.85+0.25) + 75 = 1005" — here on Valkyr's 150.
     let mut b = build(&["primed_flow"]);
     b.shards.push(ShardPick { shard: "azure_archon_shard".into(), effect: "energy_max".into(), tauforged: true });
@@ -488,4 +488,51 @@ fn numeric_cards_keep_unique_stat_ids_and_a_finite_base() {
             assert!(ids.insert(&stat.id) && stat.value.is_finite(), "{} / {}",ability.id,stat.id);
         }
     }
+}
+
+#[test]
+fn player_orbital_strike_matches_rank_and_candidate_controls() {
+    let build = Build {frame:"vauban".into(), ..Default::default()};
+    let strike = |rank, candidates:&[i32]| {
+        let r=resolve_preview(&build, candidates, rank, false).unwrap();
+        let strike = r.abilities.iter().find(|a| a.ability.id=="photon_strike").unwrap();
+        let stat=|id| strike.lines.iter().find(|l|l.stat.id==id).unwrap().value;
+        (stat("orbital_damage"),stat("orbital_radius"))
+    };
+    for (index,pair) in [(1000.,4.),(1500.,5.),(2000.,6.),(2500.,7.)].into_iter().enumerate() {
+        assert_eq!(strike(index+1,&[]),pair);
+    }
+    for (inputs, damage) in [(&[][..],2500.),(&[1][..],2500.),(&[10][..],2500.),(&[11][..],5000.),
+        (&[20][..],5000.),(&[21][..],7500.),(&[1,21][..],5000.),(&[11,31][..],7500.),
+        (&[0,-1][..],2500.),(&[10,11][..],2500.)] {
+        assert_eq!(strike(4,inputs).0,damage);
+    }
+}
+
+#[test]
+fn r59_card_costs_and_actor_stats_use_the_build_inputs() {
+    let panel = |frame: &str, mods: &[&str], encounter| {
+        let mut b=build(mods);
+        b.frame=frame.into();
+        resolve_preview(&b, &[], 4, encounter).unwrap()
+    };
+    let value=|r:&Resolved, ability:&str, stat:&str| {
+        r.abilities.iter().find(|a|a.ability.id==ability).unwrap().lines.iter()
+            .find(|l|l.stat.id==stat).unwrap().value
+    };
+    let ash=panel("ash",&["continuity","streamline"],false);
+    assert_eq!(value(&ash,"blade_storm","energy_per_mark"), f64::from(12.0*(2.0-1.3_f32)));
+    assert_eq!(value(&ash,"blade_storm","energy_per_mark_invis"), f64::from(6.0*(2.0-1.3_f32)));
+    assert!(close(value(&ash,"smoke_screen","power_duration"),12.0*ash.stat(FrameStat::AbilityDuration).value));
+    let special=panel("ash",&["continuity","stretch"],true);
+    assert_eq!(value(&special,"smoke_screen","power_duration"),8.0);
+    assert!(close(value(&special,"smoke_screen","ability_radius"),10.0*special.stat(FrameStat::AbilityRange).value));
+    let hildryn=panel("hildryn",&["continuity","streamline"],false);
+    let cost=f64::from(25.0*((2.0-1.3_f32)/1.3_f32));
+    assert_eq!(value(&hildryn,"aegis_storm","energypersec"),cost);
+    assert_eq!(value(&hildryn,"aegis_storm","drain_per_enemy"),cost);
+    let rhino=panel("rhino",&["steel_fiber","intensify","continuity"],false);
+    let guard=(1200.0+2.5*rhino.stat(FrameStat::Armor).value as f32)*rhino.stat(FrameStat::AbilityStrength).value as f32;
+    assert_eq!(value(&rhino,"iron_skin","avatar_overguard"),f64::from(guard));
+    assert_eq!(value(&rhino,"iron_skin","invulnerability_duartion"),3.0);
 }

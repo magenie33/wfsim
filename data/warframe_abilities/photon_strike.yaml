@@ -10,11 +10,13 @@ icon: PhotonStrikeIcon(xWhite).png
 description: "Drop a targeting beacon that calls in a devastating laser artillery strike. Deals doubled damage to enemies with Overguard."
 
 stats:
+  - {id: orbital_damage, label: Orbital blast damage, label_zh: 轨道爆炸伤害, base_by_rank: [1000, 1500, 2000, 2500], unit: flat, scales_with: candidate_strength}
+  - {id: orbital_radius, label: Orbital blast radius, label_zh: 轨道爆炸半径, base_by_rank: [4, 5, 6, 7], unit: m, scales_with: range}
   - {id: beacon_initial_speed, label: Beacon launch speed, label_zh: 信标初速度, value: 20, unit: mps, scales_with: none}
   - {id: beacon_speed_cap, label: Beacon speed cap, label_zh: 信标速度上限, value: 40, unit: mps, scales_with: none}
 unmodelled:
-  - "The orbital strike's damage, radius and impact time need the player TrapperStrike.lua handler."
+  - "Orbital strike impact timing, live target eligibility and the separate per-target damage packet remain unverified."
 
 source:
-  client_stat_source: "/Lotus/Powersuits/Trapper/Deployables/OrbitalStrikeProjectile"
+  client_stat_source: "/Lotus/Powersuits/PowersuitAbilities/TrapperStrike.lua#DoStrike"
   url: https://wiki.warframe.com/w/Photon_Strike

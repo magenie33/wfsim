@@ -10,8 +10,8 @@ icon: PrimalFuryIcon(xWhite).png
 description: "Summon the iron staff and unleash fury."
 
 stats:
-  - {"id": "eps", "label": "Energy / Second", "value": 5.0, "unit": "flat", "scales_with": "unverified", "label_zh": "能量/秒"}
-  - {"id": "damage", "label": "Damage (Impact / Puncture)", "value": 300.0, "unit": "flat", "scales_with": "strength", "scaling_assumed": true, "label_zh": "伤害（冲击 / 穿刺）"}
+  - {"id": "eps", "label": "Energy / Second", "value": 5.0, "unit": "flat", "scales_with": "channel_cost", "label_zh": "能量/秒"}
+  - {"id": "damage", "label": "Damage (Impact / Puncture)", "value": 300.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（冲击 / 穿刺）"}
 
 source:
   client_stat_source: "/Lotus/Powersuits/MonkeyKing/Abilities/MonkeyStaff.lua#GetAbilityUpgradeLevelInfo"

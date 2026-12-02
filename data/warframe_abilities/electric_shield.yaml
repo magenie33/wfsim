@@ -10,8 +10,8 @@ icon: ElectricShieldIcon(xWhite).png
 description: "Volt deploys an electric shield that blocks enemy fire and adds Electricity Damage to projectiles.\n \nHOLD to equip the shield for mobile cover."
 
 stats:
-  - {"id": "power_duration", "label": "Duration", "value": 25.0, "unit": "seconds", "scales_with": "duration", "scaling_assumed": true, "label_zh": "持续时间"}
-  - {"id": "extra_damage", "label": "Extra Damage (Electricity)", "value": 0.5, "unit": "pct", "scales_with": "unverified", "label_zh": "额外伤害（电击）"}
+  - {"id": "power_duration", "label": "Duration", "value": 25.0, "unit": "seconds", "scales_with": "duration", "label_zh": "持续时间"}
+  - {"id": "extra_damage", "label": "Extra Damage (Electricity)", "value": 0.5, "unit": "pct", "scales_with": "none", "label_zh": "额外伤害（电击）"}
 
 source:
   client_stat_source: "/Lotus/Powersuits/Volt/Abilities/Shield.lua#GetAbilityUpgradeLevelInfo"

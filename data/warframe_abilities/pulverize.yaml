@@ -11,7 +11,7 @@ icon: PulverizeIcon(xWhite).png
 description: "Grendel curls into a ball. He heals over time as he rolls, knocking over anyone in his path. Jumping slams Grendel into the ground and generates a damaging shockwave."
 
 stats:
-  - {"id": "energypersec", "label": "Drain / Second", "value": 3.0, "unit": "flat", "scales_with": "unverified", "label_zh": "耗能/秒"}
+  - {"id": "energypersec", "label": "Drain / Second", "value": 3.0, "unit": "flat", "scales_with": "channel_cost", "label_zh": "耗能/秒"}
   - {"id": "damage", "label": "Damage (Impact) (minimum)", "value": 500.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（冲击）（最小值）"}
   - {"id": "damage_maximum", "label": "Damage (Impact) (maximum)", "value": 2000.0, "unit": "flat", "scales_with": "strength", "label_zh": "伤害（冲击）（最大值）"}
   - {"id": "dps", "label": "Damage / Second (Toxin)", "value": 25.0, "unit": "flat", "scales_with": "strength", "label_zh": "每秒伤害（毒素）"}

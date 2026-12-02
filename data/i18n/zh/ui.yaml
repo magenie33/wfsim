@@ -6,6 +6,9 @@
 # localized strings in descriptions.yaml, whole sentences at a time.
 
 ui:
+  "Sirius/Orion encounter": "Sirius/Orion 战斗"
+  "Candidate enemy levels (estimated)": "范围内敌人等级（估算）"
+  "Ability rank": "技能阶级"
   "Unmodded": "未装 Mod"
   "Estimated": "估算"
   "Parkour Velocity": "跑酷速度"

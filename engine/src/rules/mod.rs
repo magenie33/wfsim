@@ -6,6 +6,7 @@
 //! `status`, `scaling`); stateful modifiers are `perks` granting buffs onto a
 //! `buffs` bar, read by the fight as one summed snapshot (docs/BUFFS.md).
 
+pub mod ability_cost;
 pub mod ammo;
 pub mod buffs;
 pub mod capacity;
