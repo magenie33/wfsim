@@ -112,7 +112,7 @@ const stagedBoardOrdersSql = `SELECT zone::smallint zone,sum(greatest(total_item
   FROM entity_board_orders WHERE state IN('admitting','active')
   GROUP BY zone HAVING sum(greatest(total_items-admitted_items,0))>0`;
 
-const zoneTotalsSql = `WITH epoch AS MATERIALIZED (SELECT compute_order_cut_epoch() at),
+export const zoneTotalsSql = `WITH epoch AS MATERIALIZED (SELECT compute_order_cut_epoch() at),
   seed AS MATERIALIZED (SELECT s.zones FROM state_queue_zone_seed s WHERE epoch=coalesce((SELECT at FROM epoch),'')),
   pieces AS (
     SELECT (v->>0)::smallint zone,(v->>1)::bigint n FROM seed CROSS JOIN LATERAL jsonb_array_elements(zones) v

@@ -5,7 +5,7 @@ import { iso } from "./instant.js";
 import { facts, DEADLINE_MS, factoryAuthed } from "./factory.js";
 import { servedRelease } from "./verify.js";
 import { dialsOf } from "./dials.js";
-import { readQueueCounts } from "./queue_counts.js";
+import { readQueueCounts, zoneTotalsSql } from "./queue_counts.js";
 import { scoreWitnessWrites } from "./computation_records.js";
 import { BOARD_KINDS } from "./board_kinds.js";
 import { BOARD_ORDER_CATALOG } from "./board_order_catalog.js";
@@ -327,6 +327,25 @@ export async function countReadyInPool(db, now = Date.now()) {
   return Math.max(0, open - Number(busyRow?.n || 0));
 }
 
+// Every unavailable open row occurs in at least one of these sets. Counting
+// duplicates and historical rows widens the bounds without overstating ready stock.
+async function readyBounds(db) {
+  try {
+    const row = await db.prepare(`WITH stock AS MATERIALIZED (${zoneTotalsSql})
+      SELECT stock.zones,
+        (SELECT count(*) FROM state_compute_scheduling WHERE leased_to IS NOT NULL)
+        + (SELECT count(*) FROM state_task_answer_heads)
+        + (SELECT count(*) FROM state_pending_verifications) AS busy_ceiling
+      FROM stock`).first();
+    if (!Array.isArray(row?.zones) || row.zones.some(([, n]) => !Number.isSafeInteger(n) || n < 0)) return null;
+    const max = row.zones.reduce((total, [, n]) => total + n, 0);
+    return { min: Math.max(0, max - Number(row.busy_ceiling)), max };
+  } catch (error) {
+    if (error.code === "42P01" || error.code === "42883") return null;
+    throw error;
+  }
+}
+
 const MAX_REFILL_ORDER_HOPS = 4;
 
 async function nextAdmittingOrderId(db) {
@@ -362,19 +381,23 @@ export function createBoardOrderRefill() {
         return { mode: "empty", refilling, admitted: 0 };
       }
 
-      const ready = await countReadyInPool(env.LIBRARY, now);
-      if (!refilling) {
-        if (ready >= low) {
-          return { mode: "idle", refilling, ready, low, high, admitted: 0 };
-        }
-        refilling = true;
-      }
-      if (ready >= high) {
+      const bounds = await readyBounds(env.LIBRARY);
+      const stopAt = refilling ? high : low;
+      if (bounds && bounds.min >= stopAt) {
+        const mode = refilling ? "reached_high" : "idle";
         refilling = false;
-        return { mode: "reached_high", refilling, ready, low, high, admitted: 0 };
+        return { mode, refilling, bounds, low, high, admitted: 0 };
       }
-
-      const target = Math.max(1, Math.min(slice, high - ready));
+      const certain = bounds && (refilling || bounds.max < low) && bounds.max < high;
+      const ready = bounds && bounds.min === bounds.max ? bounds.max
+        : certain ? null : await countReadyInPool(env.LIBRARY, now);
+      if (ready !== null && ready >= stopAt) {
+        const mode = refilling ? "reached_high" : "idle";
+        refilling = false;
+        return { mode, refilling, ready, low, high, admitted: 0 };
+      }
+      refilling = true;
+      const target = Math.min(slice, high - (ready ?? bounds.max));
       let admittedTotal = 0;
       let lastOrderId = candidateId;
       for (let hops = 0; hops < MAX_REFILL_ORDER_HOPS && admittedTotal < target && candidateId; hops++) {
@@ -389,14 +412,15 @@ export function createBoardOrderRefill() {
         candidateId = await nextAdmittingOrderId(env.LIBRARY);
       }
 
-      const projectedReady = ready + admittedTotal;
-      if (projectedReady >= high || !candidateId) {
+      const projectedReady = ready === null ? null : ready + admittedTotal;
+      if ((projectedReady !== null && projectedReady >= high) || !candidateId) {
         refilling = false;
       }
       return {
         mode: admittedTotal > 0 ? "admitted" : "drained",
         refilling,
         ready,
+        bounds,
         projected_ready: projectedReady,
         low,
         high,
