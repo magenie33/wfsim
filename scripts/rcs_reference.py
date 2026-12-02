@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Estimate immutable board simulation costs on the GitHub M1 reference."""
 import argparse
+import ctypes
 import hashlib
 import json
 import platform
@@ -44,7 +45,7 @@ def duration(call):
     return result, (time.process_time_ns() - start) / 1e6
 
 
-def measure(native, task, row, full=False):
+def measure(native, task, row, full=False, repetitions=range(REPEATS)):
     def api(route, body):
         return answer(native.api(route, encode(body)))
     order, setup = duration(lambda: api(b"/api/board/order", row))
@@ -53,7 +54,7 @@ def measure(native, task, row, full=False):
     if type(runs) is not int or not 1 <= runs <= 1_000_000:
         raise ValueError("unsupported run count")
     estimates = []
-    for rep in range(REPEATS):
+    for rep in repetitions:
         acc, cpu, sampled = None, 0, 0
         starts = range(0, runs, CHUNK) if full else indexes(task, runs, rep)
         for start in starts:
@@ -112,18 +113,27 @@ def main():
     chip = subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"], text=True).strip()
     if platform.machine() != REFERENCE["arch"] or platform.mac_ver()[0].split(".")[0] != "15" or chip.removesuffix(" (Virtual)") != REFERENCE["cpu"]:
         raise ValueError(f"Reference mismatch: {chip}, {platform.platform()}")
+    # Select a consistent macOS scheduler class for this serial compute lane.
+    qos = ctypes.CDLL("/usr/lib/libSystem.B.dylib").pthread_set_qos_class_self_np
+    if qos(0x19, 0) != 0:  # QOS_CLASS_USER_INITIATED
+        raise RuntimeError("could not set reference thread QoS")
     manifest = json.loads(args.manifest.read_text())
     native = Native("reference", "official", args.manifest)
     if args.control:
         anchor = json.loads(args.input.read_text())
         if any(manifest[k] != anchor[k] for k in ("engine", "sha256", "data_sha256")):
             raise ValueError("Reference control artifacts changed")
-        checks = []
-        for control in anchor["controls"]:
-            row, task = control["request"], control["task"]
-            measure(native, task, row)
-            observed = statistics.median(measure(native, task, row, full=True))
-            checks.append(observed / control["cpu_ms"])
+        controls = anchor["controls"]
+        for control in controls:
+            measure(native, control["task"], control["request"], full=True, repetitions=[0])
+        timings = [[] for _ in controls]
+        # Rotate positions so warm-up and time-dependent drift are not confounded with task.
+        for rep in range(REPEATS):
+            for offset in range(len(controls)):
+                i = (rep + offset) % len(controls)
+                control = controls[i]
+                timings[i].extend(measure(native, control["task"], control["request"], full=True, repetitions=[rep]))
+        checks = [statistics.median(times) / c["cpu_ms"] for times, c in zip(timings, controls, strict=True)]
         args.output.write_text(json.dumps({"ratios": checks, "calibration_run": anchor["calibration_run"]}))
         control_scale(checks)
         print(f"Reference control ratios: {checks}")
@@ -133,29 +143,42 @@ def main():
     warm = json.loads((ROOT / "tests/gas/rows.json").read_text())[0]
     if rows:
         measure(native, "warm", warm)
-    prices, checks, rejected = [], [], 0
-    for task, row in sorted(rows.items(), key=lambda pair: digest(pair[0])):
+    prices, checks, exact, rejected = [], [], {}, 0
+    controls = {item["task"] for item in json.loads((ROOT / "tests/rcs/reference.json").read_text())["controls"]}
+    ordered = sorted(rows, key=digest)
+    independent = [task for task in ordered if task not in controls]
+    direct = len(independent) < 3
+    audits = set(ordered if direct else independent[:3])
+    for task in ordered:
+        row, samples, complete = rows[task], [], []
         try:
-            samples = measure(native, task, row)
+            for rep in range(REPEATS):
+                if task in audits and rep % 2:
+                    complete.extend(measure(native, task, row, True, [rep]))
+                samples.extend(measure(native, task, row, False, [rep]))
+                if task in audits and not rep % 2:
+                    complete.extend(measure(native, task, row, True, [rep]))
         except ValueError:
             rejected += 1
             continue
         price = int(statistics.median(samples))
-        if (max(samples) - min(samples)) / price > .50 or price > 86_400_000:
+        if complete:
+            actual = int(statistics.median(complete))
+            checks.append({"task": task, "prediction": price, "observed": actual, "error": abs(price / actual - 1),
+                           "complete_cpu_ms": complete})
+            if (max(complete) - min(complete)) / actual <= .50 and actual <= 86_400_000:
+                exact[task] = actual
+        if (max(samples) - min(samples)) / price <= .50 and price <= 86_400_000:
+            prices.append({"task": task, "rcs_ms": price, "samples": samples})
+        else:
             rejected += 1
-            continue
-        prices.append({"task": task, "rcs_ms": price, "samples": samples})
-    controls = {item["task"] for item in json.loads((ROOT / "tests/rcs/reference.json").read_text())["controls"]}
-    independent = [item for item in prices if item["task"] not in controls]
-    direct = len(independent) < 3
-    for item in prices if direct else independent[:3]:
-        task, price = item["task"], item["rcs_ms"]
-        actual = statistics.median(measure(native, task, rows[task], full=True))
-        checks.append({"task": task, "prediction": price, "observed": actual, "error": abs(price / actual - 1)})
-        if direct:
-            item["rcs_ms"] = actual
     errors = [row["error"] for row in checks]
-    qualified = bool(prices) and (direct or (statistics.median(errors) <= .25 and max(errors) <= .50))
+    predictions_ok = len(errors) >= 3 and statistics.median(errors) <= .25 and max(errors) <= .50
+    if direct or not predictions_ok:
+        # A poor predictor cannot invalidate an independent full CPU measurement.
+        prices = [{"task": task, "rcs_ms": value} for task, value in exact.items()]
+        direct = True
+    qualified = bool(prices)
     receipt = {"engine": manifest["engine"], "model": model_for(manifest), "reference": REFERENCE,
                "os": platform.mac_ver()[0], "inputs": len(rows), "qualified": qualified, "direct_measurement": direct, "checks": checks,
                "noisy_or_oversize": rejected, "prices": prices}
