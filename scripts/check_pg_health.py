@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 import pg_health as health
 
 
@@ -14,7 +15,7 @@ class Health(unittest.TestCase):
         return now, {name: {'ok': True, 'value': value} for name, value in {
             'database': {'snapshot': {'daemon_at': health.instant(now), 'at': health.instant(now), 'engine': 'engine', 'settle_queue_rows': 0},
                          'inventory': {'started_at': health.instant(now), 'engine': 'engine'}, 'sessions': []},
-            'board': {'newest_epoch': now},
+            'board': {'rows': 1},
             'services': {'wfsim-factoryd.service': {'ActiveState': 'active'},
                          'wfsim-task-archive.timer': {'ActiveState': 'active'},
                          'wfsim-task-archive.service': {'ExecMainStatus': '0'}},
@@ -23,12 +24,12 @@ class Health(unittest.TestCase):
     def test_active_services_do_not_hide_stale_outputs_or_lock_failure(self):
         now, probes = self.fixture()
         self.assertEqual(health.assess(probes, now=now)['status'], 'healthy')
-        probes['board']['value']['newest_epoch'] -= 86400
+        probes['database']['value']['publication_wait'] = {'available_at': health.instant(now - 86400)}
         db = probes['database']['value']
         db['inventory']['started_at'] = health.instant(now - 14400)
         db['sessions'] = [{'state': 'idle in transaction', 'transaction_seconds': 400, 'idle_seconds': 400}, {'blockers': [123]}]
         report = health.assess(probes, now=now)
-        self.assertEqual(set(report['alerts']), {'board_stale', 'inventory_stale', 'idle_transaction', 'database_lock_wait'})
+        self.assertEqual(set(report['alerts']), {'board_publication_wait', 'inventory_stale', 'idle_transaction', 'database_lock_wait'})
         self.assertEqual(report['event'], 'incident')
         repeated = health.assess(probes, report, now + 60)
         self.assertEqual(repeated['incident_id'], report['incident_id'])
@@ -36,6 +37,19 @@ class Health(unittest.TestCase):
         recovered = health.assess(self.fixture()[1], repeated, now + 60)
         self.assertEqual(recovered['event'], 'recovered')
         self.assertEqual(recovered['incident_id'], report['incident_id'])
+
+    def test_public_board_reads_the_selected_revision(self):
+        head = {'weapon': 'weapon', 'ruler': 'ruler', 'revision': 'a' * 64, 'rows': 0}
+        keys = {k: head[k] for k in ('weapon', 'ruler', 'revision')}
+        catalog = {'ok': True, 'partitions': [head]}
+        page = {'ok': True, **keys, 'count': 0, 'rows': []}
+        with patch.object(health, 'board_json', side_effect=[catalog, page]) as fetch:
+            self.assertEqual(health.public_board(), head)
+            self.assertEqual(fetch.call_args.args, ('', keys))
+        for broken in ({'revision': 'other'}, {'rows': [1]}, {'ok': False}):
+            with patch.object(health, 'board_json', side_effect=[catalog, {**page, **broken}]):
+                with self.assertRaisesRegex(RuntimeError, 'board_page_mismatch'):
+                    health.public_board()
 
     def test_daemon_liveness_and_snapshot_freshness_are_independent(self):
         now, probes = self.fixture()

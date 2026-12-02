@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import time
+import urllib.parse
 import urllib.request
 import uuid
 
@@ -25,6 +26,10 @@ SELECT json_build_object(
    'expires_at',body::jsonb->>'expires_at','generation',body::jsonb->>'generation',
    'epoch',body::jsonb->>'epoch','engine',body::jsonb->>'engine') FROM state_factory_findings WHERE kind='task_inventory'),
  'generation',inventory_status(),
+ 'publication_wait',(SELECT row_to_json(p) FROM (SELECT weapon,ruler,available_at
+   FROM state_board_rank_publication_ready d JOIN state_board_read_partitions s USING(weapon,ruler)
+   WHERE s.enabled AND d.version>d.applied_version AND d.available_at IS NOT NULL
+   ORDER BY d.available_at,weapon,ruler LIMIT 1)p),
  'dirty',(SELECT json_build_object('estimated',n_live_tup,'dead',n_dead_tup,'last_analyze',last_autoanalyze)
    FROM pg_stat_user_tables WHERE relname='state_compute_inventory_invalidations'),
  'sessions',(SELECT coalesce(json_agg(s),'[]'::json) FROM (SELECT pid,left(application_name,60) application,
@@ -62,15 +67,29 @@ def database():
     return json.loads(result.stdout)
 
 
-def public_board():
-    request = urllib.request.Request('https://cdn.wfsim.app/board.meta.json', headers={'User-Agent': 'WFSim-health/1'})
-    with urllib.request.urlopen(request, timeout=8) as response:
+def board_json(path, params):
+    url = 'https://wfsim.app/api/board/pages' + path + '?' + urllib.parse.urlencode(params)
+    request = urllib.request.Request(url, headers={'User-Agent': 'WFSim-health/1'})
+    with urllib.request.urlopen(request, timeout=6) as response:
         raw = response.read(1024 * 1024 + 1)
         if len(raw) > 1024 * 1024:
             raise RuntimeError('response_too_large')
-        body = json.loads(raw)
-    values = [int(row.get('scored_at_epoch_seconds') or 0) for row in body['boards'].values()]
-    return {'newest_epoch': max(values, default=0), 'boards': len(values)}
+        return json.loads(raw)
+
+
+def public_board():
+    catalog = board_json('/catalog', {'limit': 1})
+    if catalog.get('ok') is not True or len(catalog['partitions']) != 1:
+        raise RuntimeError('catalog_unavailable')
+    head = catalog['partitions'][0]
+    keys = {key: head[key] for key in ('weapon', 'ruler', 'revision')}
+    count = head['rows']
+    page = board_json('', keys)
+    if (page.get('ok') is not True or any(page.get(key) != value for key, value in keys.items())
+            or type(count) is not int or count < 0 or page.get('count') != count
+            or not isinstance(page.get('rows'), list) or len(page['rows']) != min(128, count)):
+        raise RuntimeError('board_page_mismatch')
+    return {**keys, 'rows': count}
 
 
 def services():
@@ -134,10 +153,9 @@ def assess(probes, previous=None, now=None):
         if any((row.get('idle_seconds') or 0) > 300 and row.get('state', '').startswith('idle in transaction')
                for row in db.get('sessions', [])):
             alerts.append('idle_transaction')
-    board = probes.get('board', {}).get('value') or {}
-    newest = board.get('newest_epoch') or 0
-    if probes.get('board', {}).get('ok') and (not newest or now - newest > 21600):
-        alerts.append('board_stale')
+    wait = db.get('publication_wait') or {}
+    if (age(wait.get('available_at'), now) or 0) > 21600:
+        alerts.append('board_publication_wait')
     since = previous.get('settlement_backlog_since') if snapshot.get('settle_queue_rows', 0) else None
     if snapshot.get('settle_queue_rows', 0):
         since = since or instant(now)

@@ -66,6 +66,7 @@ try {
   writeFileSync(doneFile,'review:prefix\n');commit();assert.equal(readInboxCursor(cursorFile),'input-004');
   assert.throws(()=>checkInboxReceipt({receiptFile,inputFile:input}),/read failed/,'committed prefix does not turn the failed read into success');
   const url=new URL(inboxReadUrl('postgres://fixture:local@127.0.0.1/db?sslmode=disable'));
+  assert.equal(url.searchParams.get('jit'),'off');
   assert.equal(url.searchParams.get('statement_timeout'),'5000');assert.equal(url.searchParams.get('default_transaction_read_only'),'on');
   writeFileSync(input,'preserved previous capture');
   const refused=spawnSync(process.execPath,[new URL('./inbox_reader.mjs',import.meta.url).pathname,'--out',input],
