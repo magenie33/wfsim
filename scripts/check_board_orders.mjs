@@ -399,6 +399,17 @@ export async function boardOrderCases(db) {
       ...over,
     });
 
+    const boundedDb = Object.create(db);
+    boundedDb.prepare = sql => {
+      if (sql.includes("AS busy_ceiling")) return { first: async () => ({ zones: [[0, 900000]], busy_ceiling: 200000 }) };
+      assert.ok(!sql.includes("led_ids AS MATERIALIZED"), "an above-watermark proof skips the exact inventory scan");
+      return db.prepare(sql);
+    };
+    const standby = await refill.step({ ...env, LIBRARY: boundedDb }, { engine: "eng-new", now: refillNow, dials: mkDials() });
+    assert.deepEqual(standby.bounds, { min: 700000, max: 900000 });
+    assert.equal(standby.mode, "idle");
+    assert.equal(standby.admitted, 0);
+
     // Disabled switch admits nothing.
     const rOff = await refill.step(env, { engine: "eng-new", now: refillNow, dials: mkDials({ board_order_refill_on: 0 }) });
     assert.equal(rOff.mode, "disabled");

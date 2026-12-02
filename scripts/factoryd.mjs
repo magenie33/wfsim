@@ -191,6 +191,7 @@ export async function run({ once = false, opened = null, servedNow = served, tar
   const written = { open: true, urgent: true }, edge = { stale: 0, uncached: 0 };
   const boardOrderRefill = createBoardOrderRefill();
   let unconfiguredSaid = false, tallyAt = 0, tallyKept = null, forgotAt = 0, admittedAt = 0, boardOrderRefillAt = 0;
+  let refillMode = null, refillLoggedAt = 0;
   let pruneCursor = { factAt: "", factId: "", withdrawnAt: "", withdrawnId: "" };
   // Only the signal clock and wave probe share this writer.
   const writeSignal = async (snap) => {
@@ -245,6 +246,11 @@ export async function run({ once = false, opened = null, servedNow = served, tar
       if (now - boardOrderRefillAt < budget.interval("boardOrderRefill", base) - SETTLE_MS / 2) return false;
       boardOrderRefillAt = now;
       const result = await boardOrderRefill.step(backgroundEnv, { engine: release.engine, now });
+      if (result.mode !== refillMode || now - refillLoggedAt >= 60_000) {
+        log("boardOrderRefill", JSON.stringify(result));
+        refillMode = result.mode;
+        refillLoggedAt = now;
+      }
       return result.mode === "admitted";
     },
     heartbeat: async () => owner ? owner.pulse(commit) : false,
