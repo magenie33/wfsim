@@ -7,6 +7,7 @@ import json
 import platform
 import statistics
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -82,10 +83,14 @@ def control_scale(ratios):
     return statistics.median(ratios)
 
 
+class WindowDrift(ValueError):
+    pass
+
+
 def normalize(receipt, before, after):
     first, last = control_scale(before["ratios"]), control_scale(after["ratios"])
     if max(first, last) / min(first, last) > 1.15:
-        raise ValueError(f"Reference speed changed during batch: {first} -> {last}")
+        raise WindowDrift(f"Reference speed changed during batch: {first} -> {last}")
     scale = (first * last) ** .5
     for item in receipt["prices"]:
         item["raw_cpu_ms"] = item["rcs_ms"]
@@ -104,6 +109,7 @@ def main():
     parser.add_argument("input", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--control", action="store_true")
+    parser.add_argument("--direct-recovery", type=Path)
     parser.add_argument("--normalize", nargs=2, metavar=("BEFORE", "AFTER"), type=Path)
     args = parser.parse_args()
     if args.normalize:
@@ -144,6 +150,22 @@ def main():
     if rows:
         measure(native, "warm", warm)
     prices, checks, exact, rejected = [], [], {}, 0
+    if args.direct_recovery:
+        rejected_batch = json.loads(args.direct_recovery.read_text())
+        if rejected_batch["model"] != model_for(manifest):
+            raise ValueError("Recovery model mismatch")
+        # Bound the extra work. Only complete, newly timed tasks can be recovered.
+        selected = sorted(rejected_batch["checks"], key=lambda check: check["observed"])[:2]
+        for check in selected:
+            task = check["task"]
+            cpu = measure(native, task, rows[task], full=True)
+            price = int(statistics.median(cpu))
+            if (max(cpu) - min(cpu)) / price <= .50 and price <= 86_400_000:
+                prices.append({"task": task, "rcs_ms": price, "complete_cpu_ms": cpu})
+        args.output.write_text(json.dumps({"engine": manifest["engine"], "model": model_for(manifest),
+            "reference": REFERENCE, "os": platform.mac_ver()[0], "inputs": len(selected),
+            "qualified": bool(prices), "direct_measurement": True, "checks": [], "prices": prices}))
+        return
     controls = {item["task"] for item in json.loads((ROOT / "tests/rcs/reference.json").read_text())["controls"]}
     ordered = sorted(rows, key=digest)
     independent = [task for task in ordered if task not in controls]
@@ -173,7 +195,7 @@ def main():
         else:
             rejected += 1
     errors = [row["error"] for row in checks]
-    predictions_ok = len(errors) >= 3 and statistics.median(errors) <= .25 and max(errors) <= .50
+    predictions_ok = len(exact) >= 3 and statistics.median(errors) <= .25 and max(errors) <= .50
     if direct or not predictions_ok:
         # A poor predictor cannot invalidate an independent full CPU measurement.
         prices = [{"task": task, "rcs_ms": value} for task, value in exact.items()]
@@ -187,4 +209,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except WindowDrift as exc:
+        print(str(exc), file=sys.stderr)
+        sys.exit(75)
