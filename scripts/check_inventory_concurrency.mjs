@@ -150,6 +150,7 @@ try {
   });
   await check('health SQL reads real PostgreSQL activity without changing inventory', async () => {
     const sql = execFileSync('python3', ['-c', 'import sys; sys.path.insert(0,"scripts"); import pg_health; print(pg_health.SQL)'], { encoding: 'utf8' });
+    await a.unsafe(['board_mailbox','board_pages','board_rank'].map(ddl).join('\n'));
     const before = await call('inventory_status');
     await a.unsafe(sql);
     assert.deepEqual(await call('inventory_status'), before);
