@@ -49,13 +49,16 @@ jobs:
           set -euo pipefail
           mode=sample; if [[ "$LIVE_QUEUE" == true ]]; then mode=queue; fi
           node scripts/rcs_reference_queue.mjs "$mode" "$RCS_ENGINE" "$RCS_MODEL" "$RUNNER_TEMP/rows.json"
-          python scripts/rcs_reference.py "$RUNNER_TEMP/reference/engine.json" "$RUNNER_TEMP/rows.json" "$RUNNER_TEMP/prices.json"
+          python scripts/rcs_reference.py "$RUNNER_TEMP/reference/engine.json" "$RUNNER_TEMP/rows.json" "$RUNNER_TEMP/raw-prices.json"
+          python scripts/rcs_reference.py "$RUNNER_TEMP/anchor/engine.json" tests/rcs/reference.json "$RUNNER_TEMP/post-control.json" --control
+          python scripts/rcs_reference.py "$RUNNER_TEMP/reference/engine.json" "$RUNNER_TEMP/raw-prices.json" "$RUNNER_TEMP/prices.json" --normalize "$RUNNER_TEMP/control.json" "$RUNNER_TEMP/post-control.json"
       - uses: actions/upload-artifact@v4
         with:
           name: rcs-reference
           path: |
             ${{ runner.temp }}/prices.json
             ${{ runner.temp }}/control.json
+            ${{ runner.temp }}/post-control.json
           if-no-files-found: error
       - name: Check reference evidence
         run: jq -e '.inputs == 0 or .qualified == true' "$RUNNER_TEMP/prices.json"

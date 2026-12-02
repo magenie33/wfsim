@@ -71,13 +71,44 @@ def measure(native, task, row, full=False):
     return estimates
 
 
+def control_scale(ratios):
+    if len(ratios) < 3 or not all(.5 <= r <= 2.0 for r in ratios):
+        raise ValueError(f"Reference speed outside calibration range: {ratios}")
+    for i, ratio in enumerate(ratios):
+        other = statistics.median(ratios[:i] + ratios[i+1:])
+        if abs(ratio / other - 1) > .20:
+            raise ValueError(f"Reference controls disagree across workload types: {ratios}")
+    return statistics.median(ratios)
+
+
+def normalize(receipt, before, after):
+    first, last = control_scale(before["ratios"]), control_scale(after["ratios"])
+    if max(first, last) / min(first, last) > 1.15:
+        raise ValueError(f"Reference speed changed during batch: {first} -> {last}")
+    scale = (first * last) ** .5
+    for item in receipt["prices"]:
+        item["raw_cpu_ms"] = item["rcs_ms"]
+        item["rcs_ms"] = max(1, round(item["raw_cpu_ms"] / scale))
+        if item["rcs_ms"] > 86_400_000:
+            raise ValueError("Reference price exceeds the supported range")
+    receipt["scale"] = scale
+    receipt["control_before"] = before
+    receipt["control_after"] = after
+    return receipt
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("manifest", type=Path)
     parser.add_argument("input", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--control", action="store_true")
+    parser.add_argument("--normalize", nargs=2, metavar=("BEFORE", "AFTER"), type=Path)
     args = parser.parse_args()
+    if args.normalize:
+        receipt = normalize(json.loads(args.input.read_text()), *(json.loads(f.read_text()) for f in args.normalize))
+        args.output.write_text(json.dumps(receipt, indent=2) + "\n")
+        return
     chip = subprocess.check_output(["sysctl", "-n", "machdep.cpu.brand_string"], text=True).strip()
     if platform.machine() != REFERENCE["arch"] or platform.mac_ver()[0].split(".")[0] != "15" or chip.removesuffix(" (Virtual)") != REFERENCE["cpu"]:
         raise ValueError(f"Reference mismatch: {chip}, {platform.platform()}")
@@ -94,8 +125,7 @@ def main():
             observed = statistics.median(measure(native, task, row, full=True))
             checks.append(observed / control["cpu_ms"])
         args.output.write_text(json.dumps({"ratios": checks, "calibration_run": anchor["calibration_run"]}))
-        if not .80 <= statistics.median(checks) <= 1.20 or not all(.70 <= x <= 1.30 for x in checks):
-            raise ValueError(f"Reference control CPU drift: {checks}")
+        control_scale(checks)
         print(f"Reference control ratios: {checks}")
         return
     rows = json.loads(args.input.read_text())

@@ -8,7 +8,7 @@ if (!/^[a-f0-9]{12}$/.test(engine) || !/^[a-f0-9]{64}$/.test(model)) throw Error
 try {
   if (action === "store") {
     const receipt = JSON.parse(await readFile(file, "utf8"));
-    if (receipt.engine !== engine || receipt.model !== model) throw Error("Reference version changed");
+    if (receipt.engine !== engine || receipt.model !== model || !Number.isFinite(receipt.scale) || receipt.scale <= 0) throw Error("Reference version changed");
     if (receipt.prices.length && !receipt.qualified) throw Error("Reference validation failed");
     const live = await fetch("https://wfsim.app/release.json", {cache:"no-store"});
     if (!live.ok || (await live.json()).engine !== engine) throw Error("Served engine changed");

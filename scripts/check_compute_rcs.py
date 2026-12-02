@@ -80,3 +80,18 @@ suite = {"reference": reference, "samples": 3, "timeout_seconds": 10, "tasks": [
 assert len(measure(suite)["measurements"][0]["cpu_ms"]) == 3
 rejects(measure, {**suite, "tasks": [{**task, "stdout_sha256": "changed"}]})
 print("RCS measurements, held-out calibration, FIFO packing and tuning guardrails pass")
+
+# Reference time uses the same scale when the entire runner slows down.
+from rcs_reference import control_scale, indexes, normalize
+for count in [1, 16, 17, 101, 1000]:
+    idx = indexes("row", count, 0)
+    assert len(idx) == len(set(idx)) and all(0 <= i < count for i in idx)
+assert control_scale([1.4, 1.4, 1.4]) == 1.4
+priced = normalize({"prices":[{"rcs_ms":1400}]}, {"ratios":[1.4]*3}, {"ratios":[1.4]*3})
+assert priced["prices"] == [{"rcs_ms":1000, "raw_cpu_ms":1400}]
+for ratios in ([1, 1, 1.4], [.4]*3):
+    try:
+        control_scale(ratios)
+    except ValueError:
+        continue
+    raise AssertionError("unstable reference admitted")
