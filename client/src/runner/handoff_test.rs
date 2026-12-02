@@ -7,6 +7,7 @@ use std::{
 };
 
 fn read_request(stream: &TcpStream) -> Result<(String, Value)> {
+    stream.set_nonblocking(false)?;
     stream.set_read_timeout(Some(Duration::from_secs(5)))?;
     let mut reader = BufReader::new(stream);
     let mut header = String::new();
