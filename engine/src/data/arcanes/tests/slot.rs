@@ -41,14 +41,6 @@ fn an_arcane_that_does_nothing_with_an_effect_says_so() {
     }
     found.sort();
     let expected = [
-        // Recoil is a stat this arena has no shot placement to spend, and
-        // both Deadheads carry a reduction.
-        "primary_deadhead :: recoil reduction",
-        "secondary_deadhead :: recoil reduction",
-        // A MELEE combo counter, on a gun arcane: the bonus is real and it
-        // acts on something no weapon in this roster has.
-        "primary_dexterity :: combo duration bonus",
-        "secondary_dexterity :: combo duration bonus",
         // Overguard is Tenno survivability, not weapon damage.
         "secondary_fortifier :: overguard on damage",
     ];
@@ -64,18 +56,20 @@ fn an_arcane_that_does_nothing_with_an_effect_says_so() {
 #[test]
 fn extra_upgrades_appear_at_the_client_unlock_rank() {
     for slot in ["primary", "secondary"] {
-        for (power, lines, gap) in [
-            ("deadhead", &["+30% to Headshot Multiplier", "-50% Weapon Recoil"][..], Some("recoil reduction")),
-            ("dexterity", &["+7.5s Combo Duration"][..], Some("combo duration bonus")),
-            ("merciless", &["+30% Reload Speed"][..], None),
+        for (power, lines) in [
+            ("deadhead", &["+30% to Headshot Multiplier", "-50% Weapon Recoil"][..]),
+            ("dexterity", &["+7.5s Combo Duration"][..]),
+            ("merciless", &["+30% Reload Speed"][..]),
         ] {
             let arcane = secondary(&format!("{slot}_{power}")).unwrap();
             for rank in 0..=5 {
                 let card = arcane.desc_at(rank);
                 assert!(card.contains("Damage for"), "{card}");
                 for line in lines { assert_eq!(card.lines().any(|text| text == *line), rank == 5, "{card}"); }
-                let missing = arcane.unmodeled_effects_at(rank);
-                assert_eq!(missing.first().map(String::as_str), gap.filter(|_| rank == 5));
+                let fx = arcane.fx(rank, crate::model::StackPolicy::Emergent, &[], crate::data::tenno::default_tenno());
+                assert_eq!(fx.recoil_bonus, if power == "deadhead" && rank == 5 { -0.5 } else { 0.0 });
+                assert_eq!(fx.melee_combo_seconds, if power == "dexterity" && rank == 5 { 7.5 } else { 0.0 });
+                assert!(arcane.unmodeled_effects_at(rank).is_empty());
             }
         }
     }

@@ -164,7 +164,7 @@ mod tests {
                 || IndirectStat::from_id(w).is_some()
                 || [
                     "status_damage", "condition_overload", "magazine_refill", "crit_and_status", "toxin_damage",
-                    "element_and_status_chance",
+                    "element_and_status_chance", "heavy_attack_efficiency", "base_follow_through",
                     "final_damage", "ammo_efficiency", "weakpoint_crit_chance", "flat_base_magazine",
                 ]
                 .contains(&w)

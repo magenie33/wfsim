@@ -182,3 +182,13 @@ fn precept_limits_and_incompatible_mod_families_are_refused() {
     }
     assert!(resolve(&CompanionBuild { mods: picks(&["null_audit", "evasive_denial", "focused_prospectus"]), ..build("hound") }).unwrap().refused.is_empty());
 }
+
+#[test]
+fn installed_companion_set_members_count_once_independent_of_rank() {
+    let pick = |id: &str, rank| crate::data::warframes::SlotPick { id:id.into(), rank:Some(rank), stacks:None };
+    let mods = vec![pick("hunter_command", 0), pick("hunter_recovery", 5), pick("synth_fiber", 0),
+        pick("synth_deconstruct", 5), pick("hunter_command", 0)];
+    let result = resolve(&CompanionBuild { mods, ..build("adarza_kavat") }).unwrap();
+    assert_eq!(result.mod_sets, ["hunter", "hunter", "synth", "synth"]);
+    assert_eq!(result.refused, ["duplicate mod: hunter_command"]);
+}

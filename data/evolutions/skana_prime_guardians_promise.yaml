@@ -10,9 +10,9 @@ selection: choose_one
 effects:
   - kind: flat_base_damage
     value: 10.0
-  # from: "With Overshields: +80% Heavy Attack Efficiency" — the
-  # overshield gate exists, but not for this bucket.
-  - kind: unmodelled_with_overshields_heavy_attack_efficiency
+  - kind: gated_by_tenno
+    condition: overshields
+    grants: heavy_attack_efficiency
     value: 0.8
 
 source:

@@ -111,7 +111,7 @@ def local_owners(root):
     owners = {}
     # Transform forms can inherit their group's resource. Ability buff rows can
     # reference the same ability id as the Warframe catalog.
-    for directory in ('weapons', 'warframe_abilities'):
+    for directory in ('weapons', 'warframe_abilities', 'warframe_arcanes', 'companion_mods'):
         for path in (root / 'data' / directory).rglob('*.yaml'):
             row = yaml.safe_load(path.read_text(encoding='utf8'))
             if isinstance(row, dict) and row.get('internal_name'):
@@ -144,15 +144,19 @@ def source_evidence(root, rows, batch):
             if row['resource']:
                 row['binding'] = 'transform_group'
         if not row['resource'] and row['area'] == 'abilities':
-            row['resource'] = owners.get(('warframe_abilities', row['owner']), '')
-            if row['resource']:
-                row['binding'] = 'ability_id'
+            candidates = {owners[area, row['owner']] for area in ('warframe_abilities', 'warframe_arcanes', 'companion_mods')
+                          if (area, row['owner']) in owners}
+            if len(candidates) == 1:
+                row['resource'] = candidates.pop()
+                row['binding'] = 'ability_source_catalog_id'
         if row['area'] == 'evolutions':
             weapon_resource = owners.get(('weapons', entry.get('weapon')))
             if weapon_resource:
                 queries.setdefault((weapon_resource, entry['name']), set()).add(path)
     wanted = {r['resource'] for r in rows if r['resource']}
     records, evo_candidates = {}, {}
+    weapon_paths = {resource for resource, _ in queries}
+    equipped_evolutions = {}
     with ZipFile(payload) as z:
         english = json.loads(z.read('dict.en.json'))
         parents = {}
@@ -171,6 +175,19 @@ def source_evidence(root, rows, batch):
             entry = json.loads(line)
             fields = entry['fields']
             path = entry['path']
+            if path in weapon_paths:
+                references = re.findall(r'^Upgrades=\{\n([^{}]+?)\n\}', fields.get('Evolutions', ''), re.M)
+                slots = set()
+                for group in references:
+                    for ref in group.splitlines():
+                        ancestor = path
+                        while ancestor:
+                            target = ref if ref.startswith('/') else ancestor.rpartition('/')[0] + '/' + ref
+                            if target in parents:
+                                slots.add(target)
+                                break
+                            ancestor = parents.get(ancestor)
+                equipped_evolutions[path] = slots
             if path not in wanted:
                 compat = fields.get('ItemCompatibility', '').removeprefix('ItemCompatibility=')
                 tag = fields.get('LocalizeTag', '').removeprefix('LocalizeTag=')
@@ -184,6 +201,7 @@ def source_evidence(root, rows, batch):
             fields = {k: v for k, v in fields.items() if k in {
                 'LocalizeTag', 'ItemCompatibility', 'Upgrades', 'LevelUpgrades',
                 'DefaultUpgrades', 'ApplyUpgradesByDefault', 'ConditionalUpgrades',
+                'SubUpgrades', 'Script', 'ConditionTag', 'ExtraUpgrades',
                 'UpgradeDuration', 'StackMode', 'MaxConditionalStacks',
                 'FusionPowerCurve', 'FusionPowerStep', 'MaxFusionLimit',
                 'Behaviors', 'WeaponScripts', 'PowerScript', 'PassiveAbilityLocTag',
@@ -193,6 +211,13 @@ def source_evidence(root, rows, batch):
     for row in rows:
         depths = evo_candidates.get(row['file'], {})
         candidates = depths[min(depths)] if depths else set()
+        if not row['resource'] and depths:
+            weapon = files[row['file']].get('weapon')
+            assigned = equipped_evolutions.get(owners.get(('weapons', weapon)), set())
+            selected = assigned.intersection(set.union(*depths.values()))
+            if len(selected) == 1:
+                row['resource'] = selected.pop()
+                row['binding'] = 'weapon_evolutions_and_localization'
         if not row['resource'] and len(candidates) == 1:
             row['resource'] = next(iter(candidates))
             row['binding'] = ('ancestor_compatibility_and_localization' if min(depths) else 'exact_compatibility_and_localization')

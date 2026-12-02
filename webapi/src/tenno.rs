@@ -40,6 +40,7 @@ pub(crate) fn wielder_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::
         t.energy = 0.0;
         t.sprint = 0.0;
         t.element_per_hit = resolved.element_per_hit;
+        t.mod_sets = resolved.mod_sets;
         return t;
     }
     let mut t = if info.sentinel {
@@ -168,6 +169,15 @@ pub(crate) fn tenno_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::te
     // is not the Tenno's loadout at all, and nothing in the roster asks a
     // companion about its other slots, so it takes the same field.
     t.state.solo_weapon = get_bool(v, "solo_weapon", t.state.solo_weapon);
+    if info.slot == "melee" && !info.sentinel && !t.state.solo_weapon {
+        for (slot, key) in [("primary", "primary_support_arcane"), ("secondary", "secondary_support_arcane")] {
+            if let Some((def, rank)) = v.get(key).and_then(Value::as_str)
+                .and_then(|mark| crate::buffs::arcane_at_rank(slot, mark)) {
+                let seconds = def.fx(rank, wfsim_engine::model::StackPolicy::Emergent, &[], &t).melee_combo_seconds;
+                if seconds != 0.0 { t.gun_arcane_combo_seconds.push((def.name.clone(), seconds)); }
+            }
+        }
+    }
     // THE FIGHT'S OWN STAT BONUSES — "the effect equals stuffing in another
     // mod". One flat object, every key a bucket the mods
     // already feed, and every key optional: a fight that says nothing gets the

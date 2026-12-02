@@ -324,6 +324,8 @@ impl EvolutionDef {
                         G::FlatBaseDamage => {
                             format!("+{value:.0} base damage (pro-rata, before mods)")
                         }
+                        G::BaseFollowThrough => format!("+{:.0}% base follow through", value * 100.0),
+                        G::HeavyAttackEfficiency => format!("+{:.0}% heavy attack efficiency", value * 100.0),
                         G::FlatBaseMagazine => {
                             format!("+{value:.0} base magazine (magazine mods multiply it)")
                         }

@@ -174,6 +174,12 @@ pub(super) fn effect(v: &Value, max_rank: u32) -> Option<ArcEffect> {
             unlocks_at: u(v, "unlocks_at_rank"),
         },
         "rechargeable_magazine" => ArcEffect::RechargeableMagazine { scale: scale(v, max_rank) },
+        "recoil_reduction" => ArcEffect::Recoil {
+            value: -f(v, "rankMax")?.abs(), unlocks_at: u(v, "unlocks_at_rank"),
+        },
+        "combo_duration_bonus" => ArcEffect::MeleeComboDuration {
+            seconds: f(v, "rankMax")?, unlocks_at: u(v, "unlocks_at_rank"),
+        },
         "reload_speed_bonus" => ArcEffect::ReloadSpeed {
             value: f(v, "rankMax").unwrap_or(0.0),
             unlocks_at: u(v, "unlocks_at_rank"),

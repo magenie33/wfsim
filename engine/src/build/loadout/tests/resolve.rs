@@ -886,9 +886,6 @@ fn every_overshield_card_pays_the_number_on_its_own_variant() {
         assert!((got - want).abs() < 1e-6,
             "{evo}: overshields are worth {want} on the card, the panel moved by {got}");
     }
-    // …and the roster is CLOSED: exactly these ten ask, so a new card that
-    // spells the condition some other way fails here rather than paying
-    // nothing in silence.
     let asking: Vec<&str> = crate::data::evolutions::pool()
         .iter()
         .filter(|e| {
@@ -899,8 +896,11 @@ fn every_overshield_card_pays_the_number_on_its_own_variant() {
         })
         .map(|e| e.id.as_str())
         .collect();
-    assert_eq!(asking.len(), roster.len(),
-        "cards asking about overshields: {asking:?}");
+    let mut expected: Vec<&str> = roster.iter().map(|(_, perk, _)| *perk).collect();
+    expected.extend(["anku_guardians_promise", "skana_guardians_promise", "skana_prime_guardians_promise",
+        "prisma_skana_guardians_promise"]);
+    expected.sort_unstable();
+    assert_eq!(asking, expected);
 }
 
 /// LONE GUN — the first perk that asks about the LOADOUT, and the first

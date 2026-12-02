@@ -29,9 +29,6 @@ effects:
     rankMax: 0.3
     unlocks_at_rank: 5
     description_line: 3
-  # NOT LOADED: `data::arcanes` has no `recoil_reduction` arm, so this entry is
-  # dropped (data/README.md). The MODS loader has one — different loader,
-  # different vocabulary. Recoil is handling, not a damage bucket.
   - kind: recoil_reduction
     rankMax: 0.5
     unlocks_at_rank: 5

@@ -474,6 +474,7 @@ function headlessDefaultScenario(meta, contact, metric) {
     invisible: !!d.invisible, airborne: !!d.airborne, sliding: !!d.sliding, aim_gliding: !!d.aim_gliding,
     overshields: !!d.overshields,
     channeling: !!d.channeling, melee_equipped: d.melee_equipped !== false,
+    primary_support_arcane: d.primary_support_arcane || "", secondary_support_arcane: d.secondary_support_arcane || "",
     solo_weapon: !!d.solo_weapon,
     // KEPT WHOLE, unknown names included: an older page must not strip a
     // newer fight's terms.

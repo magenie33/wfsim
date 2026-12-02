@@ -60,6 +60,7 @@ impl ArcaneDef {
                 | ArcEffect::HeavyCritPerInput { .. }
                 | ArcEffect::DamageVsFrozen(_)
                 | ArcEffect::HeadshotMultiplier { .. }
+                | ArcEffect::Recoil { .. } | ArcEffect::MeleeComboDuration { .. }
                 | ArcEffect::ReloadSpeed { .. }
                 | ArcEffect::Inert { .. } | ArcEffect::Elsewhere(_) => {}
             }

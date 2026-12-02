@@ -54,6 +54,7 @@ pub struct CompanionMod {
     pub element_per_hit: Option<crate::model::ElementPerHit>,
     pub stat_bonuses: Vec<(String, f64)>,
     pub family: Option<String>,
+    pub set: Option<String>,
     pub url: Option<String>,
 }
 
@@ -96,8 +97,8 @@ struct RawMod {
     family: Option<String>,
     #[serde(default, rename = "combos")]
     _combos: Option<serde_norway::Value>,
-    #[serde(default, rename = "set")]
-    _set: Option<String>,
+    #[serde(default)]
+    set: Option<String>,
     id: String,
     name: String,
     rarity: String,
@@ -210,6 +211,7 @@ pub fn companion_mods() -> &'static [CompanionMod] {
                     element_per_hit,
                     stat_bonuses,
                     family: r.family,
+                    set: r.set,
                     url: r.source.url,
                 }
             })

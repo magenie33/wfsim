@@ -136,9 +136,27 @@ Receiver batch `20261202T013512Z-r56-cumulative-source-bindings` resolves
 the four Primary/Secondary Deadhead and Dexterity extra-upgrade rank gates.
 The archived native checks reject ranks 0–4 and accept rank 5. The accepted
 entries declare −50% weapon recoil and +7.5 s melee combo duration,
-respectively. Live recoil displacement and cross-weapon combo expiry remain
-open. An arcane effect's one-based `description_line` uses its own
+respectively. The panel sums the recoil modifier with the weapon's other
+recoil entries and floors the resulting kick at zero (native firing branch
+`0x1744a0e`). The modeled shooter compensates for kick. Each selected gun
+seat's combo seconds feed the wielder's melee combo-duration bucket before
+duration multipliers. These are predictions from the declared operations.
+Live camera displacement and the double-Dexterity expiry still need a control. An arcane effect's one-based `description_line` uses its own
 `unlocks_at_rank` for the English card and its disclosure follows the same gate.
+
+The R56 set-binding batch `20261202T040555Z-r56-set-bonus-bindings` ties
+43 card resources to 12 set definitions through their native `ModSet` fields.
+Nira's members point to `NiraSetMod` despite that definition's Boreal
+localization tag. A legal companion body slot counts once independently of
+card rank. Runtime set payouts require their own condition and recipient.
+
+Anku and Skana Guardian's Promise point to a tier sub-upgrade with
+`RequireOvershields.lua` and `WEAPON_MELEE_COMBO_USAGE_EFFICIENCY ADD 0.8`.
+Skana Prime selects its Prime sub-upgrade. Prisma Skana's effective
+`Evolutions` selects the ordinary one. Ack & Brunt Templar's Wrath uses
+`RequireArmor.lua` with a 450 threshold and adds 0.7 to the same bucket.
+Nami Solo Lone Blade uses `OnMeleeOnlySet` and adds 0.6 to base follow
+through before the 3D sweep's 0–1 clamp.
 
 The melee package tree `FistMeleeTree.CC_SLIDING` selects `FistSlideA`,
 a 0.9 s animation with a 3× sweep at 0.534857418 s. Maiming Strike's

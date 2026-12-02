@@ -1837,11 +1837,17 @@ fn form_section(
     // (`active.weakpoint_crit_chance_relative + params.arcane.weakpoint_crit_chance_relative`), so the row
     // below has to add it or it would state less than the sim applies.
     let mut arcane_wp_cc = 0.0;
+    let mut recoil_sources = Vec::new();
+    let mut recoil_bonus = 0.0;
     for (pool, aid, want_rank) in arcane_choices(v, info) {
         if let Some(def) = wfsim_engine::data::arcanes::for_slot(&pool, &aid) {
             let rank = want_rank.unwrap_or(def.max_rank).min(def.max_rank);
             let fx = def.fx(rank, policy, base.traits, &tenno);
             arcane_wp_cc += fx.weakpoint_crit_chance_relative;
+            if fx.recoil_bonus != 0.0 {
+                recoil_bonus += fx.recoil_bonus;
+                recoil_sources.push(json!({"mod": def.name, "value": fpct(fx.recoil_bonus)}));
+            }
             if fx.per_cold_base_damage > 0.0 {
                 stats.push(json!({ "key": "shiver", "label": "Per Cold Status (Shiver)",
                 "base": "—",
@@ -1963,6 +1969,31 @@ fn form_section(
     // are METRES, a double-jump refresh is a COUNT, an explosion-on-kill is
     // flat DAMAGE. `IndirectStat::format` owns that, so this table and the
     // effect line on the card cannot drift apart.
+    use wfsim_engine::model::IndirectStat;
+    let recoil = panel.indirect.iter().find(|(stat, _)| *stat == IndirectStat::Recoil);
+    if recoil.is_some() || !recoil_sources.is_empty() {
+        let mut terms = indirect_sources(IndirectStat::Recoil);
+        terms.extend(recoil_sources);
+        let modifier = recoil.map_or(0.0, |(_, value)| *value) + recoil_bonus;
+        indirect_rows.push(json!({"key":"indirect","label":IndirectStat::Recoil.label(),"base":"—",
+            "final":fpct(modifier.max(-1.0)),"sources":terms}));
+    }
+    if info.slot == "melee" {
+        let mut terms: Vec<_> = tenno.gun_arcane_combo_seconds.iter()
+            .map(|(name, seconds)| json!({"mod":name, "value":format!("+{seconds} s")})).collect();
+        for m in refs {
+            for e in &m.effects {
+                let value = match e {
+                    ModEffect::MeleeComboDuration(seconds) => format!("{seconds:+} s"),
+                    ModEffect::MeleeComboDurationMultiplier(bonus) => format!("×{}", display_number(1.0 + bonus)),
+                    _ => continue,
+                };
+                terms.push(json!({"mod":m.name, "value":value}));
+            }
+        }
+        stats.push(json!({"key":"combo_duration","label":"Combo Duration","base":format!("{} s",display_number(base.combo_duration_seconds)),
+            "final":format!("{} s",display_number(if panel.combo_frozen { 0.0 } else { panel.combo_duration_seconds })),"sources":terms}));
+    }
     for (stat, total) in &panel.indirect {
         // PUNCH THROUGH IS REPORTED RESOLVED, below — this bucket is the
         // raw sum of what the mods GRANT, and since 2026-08-17 that is not
@@ -1970,7 +2001,7 @@ fn form_section(
         // AoE weapons cannot have their Punch Through stat modified"*), so
         // a Primed Shred on a Torid would have posted +2.2 m against an
         // engine that spends 0.
-        if *stat == wfsim_engine::model::IndirectStat::PunchThrough
+        if *stat == IndirectStat::Recoil || *stat == wfsim_engine::model::IndirectStat::PunchThrough
             || (*stat == wfsim_engine::model::IndirectStat::ProjectileSpeed && flight_speed.is_some()) {
             continue;
         }
@@ -2704,6 +2735,20 @@ mod weakpoint_panel_tests {
         assert!(cd["sources"].as_array().unwrap().iter().any(|s| s["mod"] == "Kinetic Killer" && s["value"] == "×4"));
         let normal = row(part(form(&p, "Neutral Combo"), "direct"), "crit_damage").unwrap();
         assert_eq!(normal["sources"].as_array().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn deadhead_recoil_combines_with_mods_and_stops_at_zero_kick() {
+        for (rank, mods, expected) in [(4, vec![], None), (5, vec![], Some("−50%")),
+            (5, vec!["stabilizer"], Some("−100%"))] {
+            let p = panel_json(&json!({"weapon":"braton","mods":mods,"arcane":["primary_deadhead"],"arcane_rank":[rank]}));
+            let indirect = p["forms"][0]["indirect"].as_array().unwrap();
+            let recoil = indirect.iter().find(|r| r["label"] == "Recoil");
+            assert_eq!(recoil.and_then(|r| r["final"].as_str()), expected);
+            if let Some(row) = recoil {
+                assert!(row["sources"].as_array().unwrap().iter().any(|s| s["mod"] == "Primary Deadhead"));
+            }
+        }
     }
 
     #[test]

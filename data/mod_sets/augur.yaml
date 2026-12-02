@@ -1,4 +1,5 @@
 id: augur
+internal_name: /Lotus/Upgrades/Mods/Sets/Augur/AugurSetMod
 name: Augur
 # The set bonus is a WARFRAME effect, not a weapon one: energy spent casting is
 # converted to shields. Nothing about it touches a weapon's damage, so the

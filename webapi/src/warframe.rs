@@ -110,6 +110,7 @@ pub fn warframe_catalog_json() -> Value {
             "precept": m.precept,
             "pays": m.pays(),
             "models_body": m.models_body(),
+            "set": m.set,
             "family": m.family,
             "description": m.description,
             "effects": m.effects,

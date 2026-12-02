@@ -347,6 +347,8 @@ pub(super) fn effect(v: &Value) -> Option<EvoEffect> {
                 Some("projectile_speed") => crate::model::GatedGrant::ProjectileSpeed,
                 Some("accuracy") => crate::model::GatedGrant::Accuracy,
                 Some("flat_base_damage") => crate::model::GatedGrant::FlatBaseDamage,
+                Some("base_follow_through") => crate::model::GatedGrant::BaseFollowThrough,
+                Some("heavy_attack_efficiency") => crate::model::GatedGrant::HeavyAttackEfficiency,
                 Some("flat_base_magazine") => crate::model::GatedGrant::FlatBaseMagazine,
                 other => {
                     return Some(EvoEffect::Inert(format!(

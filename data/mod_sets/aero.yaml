@@ -1,4 +1,5 @@
 id: aero
+internal_name: /Lotus/Upgrades/Mods/Sets/Hawk/HawkSetMod
 name: Aero
 # DE's internal id for this set is "Hawk" (DE's Public Export:
 # /Lotus/Upgrades/Mods/Sets/Hawk/HawkSetMod); the wiki and the cards call it

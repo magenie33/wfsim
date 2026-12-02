@@ -310,8 +310,11 @@ pub fn resolve_for(
     let mut sc_per_combo = 0.0f64;
     // AN EVOLUTION'S COMBO TERMS JOIN THE MODS' BUCKETS, the same sums.
     let mut combo_duration_add = base.evo_melee_combo_duration;
+    if base.slot == "melee" && !tenno.state.solo_weapon {
+        combo_duration_add += tenno.gun_arcane_combo_seconds.iter().map(|(_, seconds)| seconds).sum::<f64>();
+    }
     let mut initial_combo = 0.0f64;
-    let mut heavy_efficiency = base.base_heavy_attack_efficiency + base.evo_heavy_attack_efficiency;
+    let mut heavy_efficiency = base.base_heavy_attack_efficiency + base.evo_heavy_attack_efficiency + gate(GatedGrant::HeavyAttackEfficiency);
     let mut combo_duration_mult = 1.0f64;
     let mut melee_range_add = 0.0f64;
     let mut additional_targets = 0.0f64;
@@ -2274,7 +2277,9 @@ pub fn resolve_for(
                 } else {
                     f
                 };
-                f * (1.0 + base.evo_follow_through_bonus)
+                let added = gate(GatedGrant::BaseFollowThrough);
+                let ft = (f + added) * (1.0 + base.evo_follow_through_bonus);
+                if added == 0.0 { ft } else { ft.min(1.0) }
             }),
         target_preference,
         overguard_damage_bonus,

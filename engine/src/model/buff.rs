@@ -89,6 +89,8 @@ pub enum GatedGrant {
     /// ammo ratio. "Increased Base Magazine Capacity does not affect Incarnon
     /// Form" is the same `incarnon.is_none()` guard `apply` uses.
     FlatBaseMagazine,
+    HeavyAttackEfficiency,
+    BaseFollowThrough,
 }
 
 /// WHAT TRIGGERS A STACKING BUFF. One arm per trigger, forever — a new buff

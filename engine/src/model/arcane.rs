@@ -85,6 +85,8 @@ pub enum ArcEffect {
     CondReloadSpeed(Scale),
     HeadshotMultiplier { value: f64, unlocks_at: u32 },
     ReloadSpeed { value: f64, unlocks_at: u32 },
+    Recoil { value: f64, unlocks_at: u32 },
+    MeleeComboDuration { seconds: f64, unlocks_at: u32 },
     PerColdDamage { scale: Scale, max_stacks: u32 },
     /// AN ADDED ELEMENT, at every stack it can hold — see
     /// [`ArcaneFx::added_elements`].
@@ -157,9 +159,7 @@ pub enum ArcEffect {
     RechargeableMagazine { scale: Scale },
     Unmodeled { scale: Scale },
     OutOfScope { scale: Scale },
-    /// No single-target sim payload and NO description number of its own
-    /// (recoil, combo duration, overguard-on-damage: the description states
-    /// those literally). Kept so the arcane loads.
+    /// An unsupported effect preserves its reason and the rank that unlocks it.
     Inert { reason: String, unlocks_at: u32 },
     /// An effect this loader deliberately does NOT build, because something
     /// else already does. Secondary Enervate's on-hit trigger is implemented

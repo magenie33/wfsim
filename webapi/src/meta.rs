@@ -888,6 +888,7 @@ pub fn meta_json() -> Value {
             // trade there, and that absence is the whole rule.
             "market_slug": wfsim_engine::data::market::arcane_slug(&a.id),
             "ranks": ranks,
+            "grants_melee_combo_duration": a.fx(a.max_rank, wfsim_engine::model::StackPolicy::Emergent, &[], wfsim_engine::data::tenno::default_tenno()).melee_combo_seconds != 0.0,
             "desc_ranks": desc_ranks,
             "max_rank": a.max_rank,
             "rarity": format!("{:?}", a.rarity).to_lowercase(),
@@ -1424,6 +1425,7 @@ pub fn meta_json() -> Value {
             "melee_equipped": true,
             // The LOADOUT: false = a full one, which is the standing ruling and
             // the fight the board is scored under.
+            "primary_support_arcane":"", "secondary_support_arcane":"",
             "solo_weapon": false,
             // THE FIGHT'S OWN STAT BONUSES, all zero: whatever this weapon is
             // handed by something that is not its build. Empty is a fight that

@@ -1,4 +1,5 @@
 id: gladiator
+internal_name: /Lotus/Upgrades/Mods/Sets/Gladiator/GladiatorSetMod
 name: Gladiator
 # THE SET BONUS READS THE MELEE COMBO COUNTER: "+X% Critical Chance for Melee
 # Weapons per Combo Multiplier" — 10% per equipped piece, 60% with all six.

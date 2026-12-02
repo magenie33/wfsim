@@ -548,6 +548,13 @@ function renderScenarioFields(ids, opts = {}) {
       <label class="check" title="${escHtml(tr("the wielder's state: what a card means by \"With Channeled Ability active\". The ability must DRAIN ENERGY over time — Desecrate, Haven and an empty Gloom do not count"))}"><input type="checkbox" data-k="channeling"${sim.channeling ? " checked" : ""}> ${escHtml(tr("Channeled ability"))}</label>
       <label class="check" title="${escHtml(tr("the wielder's state: what a card means by \"With Melee Weapon Equipped\". It means the weapon is DRAWN — a quick-melee swing out of a gun does not satisfy it. Every ruler runs it drawn"))}"><input type="checkbox" data-k="melee_equipped"${sim.melee_equipped !== false ? " checked" : ""}> ${escHtml(tr("Melee drawn"))}</label>
       <label class="check" title="${escHtml(tr("the LOADOUT, not what the wielder is doing: off means a full one, which is what the board is scored under. On, this weapon is the only one carried — the Vasto's Lone Gun pays its \"With No Primary Equipped\" half, and every \"On Equip from Primary\" or \"while Holstered\" clause becomes impossible rather than merely unmodelled"))}"><input type="checkbox" data-k="solo_weapon"${sim.solo_weapon ? " checked" : ""}> ${escHtml(tr("Only this weapon"))}</label>
+      ${w.slot === "melee" && !sim.solo_weapon ? (META.arcanes || []).filter(a => a.grants_melee_combo_duration).map(a => {
+        const key = a.slot + "_support_arcane";
+        return `<label>${escHtml(a.name)} <select data-k="${key}"><option value="">${escHtml(tr("None"))}</option>${Array.from({length:a.max_rank + 1}, (_, rank) => {
+          const mark = rank === a.max_rank ? a.id : a.id + "@" + rank;
+          return `<option value="${mark}"${sim[key] === mark ? " selected" : ""}>${escHtml(tr("Rank"))} ${rank}</option>`;
+        }).join("")}</select></label>`;
+      }).join("") : ""}
       ${wfFloorLine()}
       ${wfOverride("wf_health", tr("Health"), "health", 1, 100000, 1,
         tr("your Warframe's health, buffs included — the Basmu's Dreadful Killshot pays +20% damage and status chance for every 75 of it"))}

@@ -79,20 +79,7 @@ impl ArcaneDef {
             .any(|e| matches!(e, ArcEffect::Unmodeled { .. }))
     }
 
-    /// The effects on this arcane that load but do NOTHING — what the card
-    /// must admit it does not do.
-    ///
-    /// `ArcEffect::Inert` is where an effect goes when the loader has no arm
-    /// for its kind, or has one and cannot use the shape it was given. That
-    /// was invisible: `describe_at` prints nothing for it, `has_unmodeled`
-    /// does not count it, and so Primary Deadhead's recoil reduction, Primary
-    /// Dexterity's combo duration and Secondary Fortifier's overguard were
-    /// silently doing zero on a card that promised them.
-    ///
-    /// DERIVED, never listed — the same rule the mod side follows
-    /// (`data::mods::unmodeled_effects`): it reads the effects the loader
-    /// actually built, so an arcane that starts dropping one discloses it
-    /// without anyone remembering to come back here.
+    /// Remaining unsupported effects at the arcane's maximum rank.
     pub fn unmodeled_effects(&self) -> Vec<String> {
         self.unmodeled_effects_at(self.max_rank)
     }
@@ -282,6 +269,12 @@ impl ArcaneDef {
                     // `reload_seconds` IS the delay with nothing to recompute.
                     fx.reload_bonus += scale.at(rank, self.max_rank);
                     fx.rechargeable_magazine = true;
+                }
+                ArcEffect::Recoil { value, unlocks_at } => {
+                    if rank >= *unlocks_at { fx.recoil_bonus += value; }
+                }
+                ArcEffect::MeleeComboDuration { seconds, unlocks_at } => {
+                    if rank >= *unlocks_at { fx.melee_combo_seconds += seconds; }
                 }
                 ArcEffect::ReloadSpeed { value, unlocks_at } => {
                     if rank >= *unlocks_at {
@@ -481,6 +474,12 @@ impl ArcaneDef {
                     "the magazine RECHARGES instead of reloading, {} Recharge Delay",
                     pct(at(scale))
                 )),
+                ArcEffect::Recoil { value, unlocks_at } => {
+                    if rank >= *unlocks_at { out.push(format!("{} Recoil", pct(*value))); }
+                }
+                ArcEffect::MeleeComboDuration { seconds, unlocks_at } => {
+                    if rank >= *unlocks_at { out.push(format!("+{seconds}s Combo Duration")); }
+                }
                 ArcEffect::ReloadSpeed { value, unlocks_at } => {
                     if rank >= *unlocks_at {
                         out.push(format!("{} Reload Speed", pct(*value)));

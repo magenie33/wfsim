@@ -147,6 +147,7 @@ let sim = { enemy: "thrax_centurion", level: 9999, steel_path: true, eximus: nul
   // THE LOADOUT, not what the wielder is doing: false = carrying a full one,
   // which is the fight the board is scored under and what every clause about
   // the other slots has always been answered with.
+  primary_support_arcane: "", secondary_support_arcane: "",
   solo_weapon: false,
   // WHICH TRIGGERS FIRE NO BUFF HERE — the events still happen and
   // still score. Empty is the engagement this app has always run.

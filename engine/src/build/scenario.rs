@@ -352,6 +352,8 @@ pub const SCENARIO_AXES: &[ScenarioAxis] = &[
     ScenarioAxis { id: "aim_gliding", kind: AxisKind::Flag, group: Group::Wielder, requires: FREE },
     ScenarioAxis { id: "overshields", kind: AxisKind::Flag, group: Group::Wielder, requires: FREE },
     ScenarioAxis { id: "channeling", kind: AxisKind::Flag, group: Group::Wielder, requires: FREE },
+    ScenarioAxis { id: "primary_support_arcane", kind: AxisKind::Id, group: Group::Wielder, requires: FREE },
+    ScenarioAxis { id: "secondary_support_arcane", kind: AxisKind::Id, group: Group::Wielder, requires: FREE },
     ScenarioAxis { id: "solo_weapon", kind: AxisKind::Flag, group: Group::Wielder, requires: FREE },
     // DRAWN, OR SWUNG OUT OF A GUN. Absent on anything but a melee weapon, and
     // TRUE there — a gun is never quick-melee'd with itself, so the state it

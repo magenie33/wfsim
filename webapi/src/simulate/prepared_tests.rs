@@ -285,3 +285,54 @@ fn gladiator_wielder_and_weapon_members_share_the_combo_bonus() {
     request["weapon"] = json!("braton");
     check(&request, 0.0);
 }
+
+#[test]
+fn gun_arcane_combo_duration_is_scoped_to_the_wielders_melee_clock() {
+    let params = |v: Value| PreparedSimulation::new(&v).unwrap().params;
+    let mut v = json!({"weapon":"magistar","mods":[]});
+    let bare = params(v.clone()).combo_duration_seconds;
+    for (primary, secondary, extra) in [
+        ("primary_dexterity@4", "", 0.0),
+        ("primary_dexterity", "", 7.5),
+        ("", "secondary_dexterity", 7.5),
+        ("primary_dexterity", "secondary_dexterity", 15.0),
+        ("secondary_dexterity", "primary_dexterity", 0.0),
+    ] {
+        v["primary_support_arcane"] = json!(primary);
+        v["secondary_support_arcane"] = json!(secondary);
+        let built = params(v.clone());
+        assert_eq!(built.combo_duration_seconds, bare + extra);
+        assert!(built.arcane.buffs.is_empty());
+    }
+    v["primary_support_arcane"] = json!("primary_dexterity");
+    v["solo_weapon"] = json!(true);
+    assert_eq!(params(v.clone()).combo_duration_seconds, bare);
+    v["solo_weapon"] = json!(false);
+    v["weapon"] = json!("braton");
+    let gun = params(v.clone());
+    v["primary_support_arcane"] = Value::Null;
+    assert_eq!(params(v).combo_duration_seconds, gun.combo_duration_seconds);
+}
+
+#[test]
+fn heavy_attack_efficiency_reads_the_subupgrade_condition() {
+    for weapon in ["skana", "skana_prime", "prisma_skana", "anku", "ack_and_brunt"] {
+        let armor = weapon == "ack_and_brunt";
+        let suffix = if armor { "templars_wrath" } else { "guardians_promise" };
+        let mut v = json!({"weapon":weapon, "mods":[], "mode":"heavy",
+            "evolutions":[format!("{weapon}_{suffix}")],"wf_armor":450,"overshields":false});
+        let efficiency = |v:&Value| PreparedSimulation::new(v).unwrap().params.heavy_attack_efficiency;
+        assert_eq!(efficiency(&v),0.0,"{weapon}");
+        if armor { v["wf_armor"] = json!(451); } else { v["overshields"] = json!(true); }
+        assert!((efficiency(&v) - if armor {0.7} else {0.8}).abs() < 1e-6,"{weapon}");
+    }
+}
+
+#[test]
+fn lone_blade_reads_the_drawn_melee_and_caps_the_damage_on_later_targets() {
+    let mut v = json!({"weapon":"nami_solo","mods":[],"mode":"base","evolutions":["nami_solo_lone_blade"],"melee_equipped":false});
+    let ft = |v:&Value| PreparedSimulation::new(v).unwrap().params.follow_through.unwrap();
+    assert!((ft(&v) - 0.7).abs() < 1e-6);
+    v["melee_equipped"] = json!(true);
+    assert_eq!(ft(&v),1.0);
+}

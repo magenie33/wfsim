@@ -1,4 +1,5 @@
 id: vigilante
+internal_name: /Lotus/Upgrades/Mods/Sets/Vigilante/VigilanteSetMod
 name: Vigilante
 # The set bonus, from the wiki (Vigilante_Set): "X% chance to enhance Critical
 # Hits from Primary Weapons" - 5% per equipped member, 30% with all six.

@@ -473,7 +473,7 @@ for (const lang of ["en", "zh"]) {
   check(`[${lang}] and more than one KIND of admission is on screen`,
     kinds.size >= 3, [...kinds].join(" | "));
   check(`[${lang}] an arcane with a dead effect is flagged in the data`,
-    r.arcPartly.length >= 2, r.arcPartly.join(","));
+    r.arcPartly.includes("secondary_fortifier") && !r.arcPartly.includes("secondary_deadhead") && !r.arcPartly.includes("secondary_dexterity"), r.arcPartly.join(","));
   check(`[${lang}] …and the flag reaches its card`,
     (r.arcChips || []).length >= 1, r.arcErr || (r.arcChips || []).join(" / "));
   // THE FOURTH KIND. Every other admission on this page says the number is
