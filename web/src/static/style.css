@@ -637,6 +637,12 @@ body:is(.on-enemies,.on-rivens,.on-ranalyst,.on-build-library,.on-optimizer) :is
    placed so it costs the row NO width — the grid is two tracks wide on a
    phone and the mod NAME is what has to keep the room (check_mobile). */
 .slot .slotno{position:absolute;right:6px;bottom:3px;font-size:9px;line-height:1;color:var(--muted);opacity:.75;pointer-events:none;font-variant-numeric:tabular-nums}
+/* Polarity art is black line work on transparent: keep it dark on light
+   surfaces, invert it to white in dark mode and on active accent pills. */
+img.pol{filter:var(--pol-filter,none)}
+@media (prefers-color-scheme: dark){:root:where(:not([data-theme="light"])){--pol-filter:invert(1)}}
+:root[data-theme="dark"]{--pol-filter:invert(1)}
+.oseg .seg.pol.on img.pol{filter:invert(1)}
 .slot .pol{width:16px;height:16px}
 .pol-btn{flex:none;width:26px;height:26px;display:flex;align-items:center;justify-content:center;background:var(--plane);border:1px solid var(--line);border-radius:6px;cursor:pointer;padding:0}
 .pol-btn:hover{border-color:var(--accent)}
