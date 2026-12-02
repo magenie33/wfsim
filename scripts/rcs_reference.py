@@ -144,18 +144,20 @@ def main():
         if (max(samples) - min(samples)) / price > .50 or price > 86_400_000:
             rejected += 1
             continue
-        if len(checks) < 3:
-            actual = statistics.median(measure(native, task, row, full=True))
-            checks.append({"task": task, "prediction": price, "observed": actual, "error": abs(price / actual - 1)})
         prices.append({"task": task, "rcs_ms": price, "samples": samples})
-    # A short tail can be priced directly from its three complete timings.
-    if 0 < len(prices) < 3:
-        for price, check in zip(prices, checks, strict=True):
-            price["rcs_ms"] = check["observed"]
+    controls = {item["task"] for item in json.loads((ROOT / "tests/rcs/reference.json").read_text())["controls"]}
+    independent = [item for item in prices if item["task"] not in controls]
+    direct = len(independent) < 3
+    for item in prices if direct else independent[:3]:
+        task, price = item["task"], item["rcs_ms"]
+        actual = statistics.median(measure(native, task, rows[task], full=True))
+        checks.append({"task": task, "prediction": price, "observed": actual, "error": abs(price / actual - 1)})
+        if direct:
+            item["rcs_ms"] = actual
     errors = [row["error"] for row in checks]
-    qualified = bool(prices) and (len(prices) < 3 or (statistics.median(errors) <= .25 and max(errors) <= .50))
+    qualified = bool(prices) and (direct or (statistics.median(errors) <= .25 and max(errors) <= .50))
     receipt = {"engine": manifest["engine"], "model": model_for(manifest), "reference": REFERENCE,
-               "os": platform.mac_ver()[0], "inputs": len(rows), "qualified": qualified, "checks": checks,
+               "os": platform.mac_ver()[0], "inputs": len(rows), "qualified": qualified, "direct_measurement": direct, "checks": checks,
                "noisy_or_oversize": rejected, "prices": prices}
     args.output.write_text(json.dumps(receipt, indent=2) + "\n")
     print(f"{len(rows)} inputs, {len(prices)} estimates, holdout errors {errors}, qualified={qualified}")

@@ -283,7 +283,7 @@ and `/points` writes one point to the Analytics Engine dataset
 | `double1` | schema |
 | `double2` | database calls — a statement, or a batch pipelined as one |
 | `double3` | statements |
-| `double4` | ms spent waiting on the databases |
+| `double4` | summed database wait ms; simultaneous account and library reads may overlap |
 | `double5` | wall ms of the call |
 | `blob4` | protocol 8 sync request with no held rows (`foreground`), with held rows (`refill`), or asking for no work (`maintenance`) |
 | `blob5` | sync outcome, including `grant`, `spare_deferred` and `empty`; empty when the dispatch decision was never reached |
