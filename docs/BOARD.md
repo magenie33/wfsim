@@ -1211,6 +1211,13 @@ the copy in). It writes:
 - `fair_shares`, every minute: the fair-share table for the served engine;
 - an official check of another engine undone, every minute
   (`factory_moot_checks`, §"A release carries a result");
+- automatic board-order refill (`boardOrderRefill` in `scripts/factoryd.mjs`,
+  `createBoardOrderRefill` in `worker/board_orders.js`): when
+  `board_order_refill_on` is `1` and ready-in-pool work (`open - verifying -
+  computing`) falls below `board_order_refill_low` (default `100,000`), admits
+  staged `entity_board_orders` slices (`board_order_refill_slice`, default
+  `1,000`) in `zone, order_base, id` order until ready work reaches
+  `board_order_refill_high` (default `1,000,000`) or no admitting orders remain;
 - settled task detail expires after seven days (`KEPT_MS`), across engines and
   producers. `scripts/pg_task_archive.py` compresses bounded batches into private
   R2 and verifies every object and manifest by full readback before calling
