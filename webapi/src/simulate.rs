@@ -723,10 +723,8 @@ fn measure(r: &Ready, work: Work, keep_series: bool, on_run: &mut impl FnMut(u32
     }
 }
 
-fn metric_fields(s: &Summary, requested_runs: u32, series: Option<RunSeries>) -> Map<String, Value> {
-    // For a partial merge the SE still uses the request's count, as the full
-    // report does. The shard's actual count is already reflected in its moments.
-    let sqrt_n = f64::from(requested_runs.max(1)).sqrt();
+fn metric_fields(s: &Summary, series: Option<RunSeries>) -> Map<String, Value> {
+    let sqrt_n = f64::from(s.runs.max(1)).sqrt();
     let mut fields: Map<String, Value> = [
         ("score", json!(s.mean_kill_progress)),
         ("score_se", json!(s.std_kill_progress / sqrt_n)),
@@ -752,7 +750,7 @@ pub(crate) fn simulate_score_json_reporting(
     let r = ready(v, false)?;
     let shard = measure(&r, Work::All, false, on_run);
     let (s, _) = shard.finish_without_median(&r.params);
-    Ok(metric_fields(&s, r.fight.runs, None))
+    Ok(metric_fields(&s, None))
 }
 
 fn simulate_ready(v: &Value, r: Ready, work: Work, on_run: &mut impl FnMut(u32, u32)) -> Value {
@@ -762,7 +760,7 @@ fn simulate_ready(v: &Value, r: Ready, work: Work, on_run: &mut impl FnMut(u32, 
     let requested_runs = r.fight.runs;
     if metrics_only(v) {
         let (s, series) = shard.finish_without_median(&r.params);
-        let mut fields = metric_fields(&s, requested_runs, Some(series));
+        let mut fields = metric_fields(&s, Some(series));
         fields.insert("ok".into(), json!(true));
         fields.insert("runs".into(), json!(s.runs));
         return Value::Object(fields);
@@ -774,7 +772,7 @@ fn simulate_ready(v: &Value, r: Ready, work: Work, on_run: &mut impl FnMut(u32, 
 fn simulate_report(v: &Value, ready: Ready, s: Summary, series: RunSeries) -> Value {
     let Ready { fight, panel: report_panel, params, seat_weapons, forma } = ready;
     let Fight {
-        arena, enemy_name, level, steel_path, eximus, runs, tenno, ..
+        arena, enemy_name, level, steel_path, eximus, tenno, ..
     } = fight;
     // Report the resolved fight's pools, including the squad's Shield auras.
     let (og, sh, hp, ar) = (
@@ -1336,7 +1334,7 @@ fn simulate_report(v: &Value, ready: Ready, s: Summary, series: RunSeries) -> Va
             "armor": ar,
         },
     });
-    report.as_object_mut().expect("simulation report").extend(metric_fields(&s, runs, Some(series)));
+    report.as_object_mut().expect("simulation report").extend(metric_fields(&s, Some(series)));
     report
 }
 
@@ -1421,6 +1419,14 @@ mod asset_tests {
         let metrics = prepared.merged_json(&pieces);
         assert_eq!(metrics["work"].as_u64(), Some(combined.work()));
         metrics_match_full_report(&metrics, &full, 5);
+        let mut complete_request = body.clone();
+        complete_request["runs"] = json!(combined.runs);
+        let complete = simulate_merged_json(&complete_request, &pieces);
+        for key in ["score_se", "dps_se"] {
+            assert!(complete[key].as_f64().unwrap() > 0.0);
+            assert_eq!(full[key], complete[key], "{key} for the same five runs");
+            assert_eq!(metrics[key], complete[key]);
+        }
         assert_eq!(simulate_merged_json(&compact, &pieces).to_string(), metrics.to_string());
 
         let mut bad = body.clone();
