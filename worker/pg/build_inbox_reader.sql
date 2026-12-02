@@ -9,6 +9,7 @@ LANGUAGE sql STABLE SECURITY DEFINER ROWS 100 SET search_path FROM CURRENT AS $$
     SELECT active.id FROM (
       SELECT p.id FROM state_build_inbox_positions p
       WHERE p.generation IS NOT NULL AND p.id>$1 COLLATE "C"
+        AND EXISTS(SELECT FROM state_build_inbox_generations g WHERE g.generation=p.generation OFFSET 0)
         AND EXISTS(SELECT FROM record_build_inbox_payloads b
           WHERE (b.generation,b.id)=(p.payload_generation,p.id) AND b.state='pending' OFFSET 0)
       ORDER BY p.id LIMIT (SELECT rows FROM bounds)
