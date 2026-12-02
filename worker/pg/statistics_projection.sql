@@ -9,6 +9,16 @@ CREATE TABLE IF NOT EXISTS state_statistics_journal (
   owner text COLLATE "C" NOT NULL,kind text COLLATE "C" NOT NULL, key text COLLATE "C" NOT NULL,
   revision bigint NOT NULL, PRIMARY KEY(owner,kind,key)
 );
+ALTER TABLE state_statistics_journal ADD COLUMN IF NOT EXISTS captured_at timestamptz NOT NULL DEFAULT statement_timestamp();
+DO $journal_index$
+BEGIN
+ IF EXISTS(SELECT 1 FROM state_statistics_journal LIMIT 1)
+ AND NOT EXISTS(SELECT 1 FROM pg_index WHERE indexrelid=to_regclass('statistics_journal_oldest')
+   AND indrelid='state_statistics_journal'::regclass AND indisvalid AND indisready) THEN
+  RAISE EXCEPTION 'install the journal clock and its concurrent index before upgrading a populated journal';
+ END IF;
+END $journal_index$;
+CREATE INDEX IF NOT EXISTS statistics_journal_oldest ON state_statistics_journal(captured_at,owner,kind,key);
 CREATE TABLE IF NOT EXISTS state_statistics_invalidations (
   id text COLLATE "C" PRIMARY KEY,reason text COLLATE "C" NOT NULL
 );
@@ -45,6 +55,13 @@ CREATE TABLE IF NOT EXISTS state_statistics_expiry (
 );
 CREATE INDEX IF NOT EXISTS statistics_expiry_due ON state_statistics_expiry(namespace,at,question);
 
+-- The host sampler qualifies journal growth from the PostgreSQL and WAL filesystems.
+CREATE TABLE IF NOT EXISTS state_statistics_disk_sample (
+ id integer PRIMARY KEY CHECK(id=1), valid_until timestamptz NOT NULL,
+ journal_ceiling bigint NOT NULL, stale_ceiling bigint NOT NULL, projection_ceiling bigint NOT NULL, baseline_allowed boolean NOT NULL
+);
+ALTER TABLE state_statistics_namespaces ADD COLUMN IF NOT EXISTS retired_since timestamptz;
+
 CREATE OR REPLACE FUNCTION statistics_invalidate(text DEFAULT NULL) RETURNS void
 LANGUAGE sql VOLATILE SECURITY DEFINER SET search_path FROM CURRENT AS $$
   UPDATE state_statistics_generation SET revision=nextval('statistics_revision'),blocked=coalesce($1,blocked)
@@ -54,7 +71,12 @@ CREATE OR REPLACE FUNCTION statistics_touch(text,jsonb,text DEFAULT 'manual') RE
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path FROM CURRENT AS $$
 BEGIN
   IF (SELECT blocked IS NOT NULL FROM state_statistics_generation WHERE id=1) OR EXISTS(SELECT 1 FROM state_statistics_invalidations) THEN RETURN; END IF;
-  IF octet_length($2::text)>1024 OR octet_length($3)>1024 OR pg_total_relation_size('state_statistics_journal')>268435456 THEN
+  IF octet_length($2::text)>1024 OR octet_length($3)>1024 THEN
+    INSERT INTO state_statistics_invalidations(id,reason) VALUES(pg_current_xact_id()::text,'statistics capture key too large') ON CONFLICT DO NOTHING; RETURN;
+  END IF;
+  IF pg_total_relation_size('state_statistics_journal') > coalesce((
+    SELECT CASE WHEN valid_until>clock_timestamp() THEN journal_ceiling ELSE stale_ceiling END
+    FROM state_statistics_disk_sample WHERE id=1),268435456) THEN
     INSERT INTO state_statistics_invalidations(id,reason) VALUES(pg_current_xact_id()::text,'statistics capture storage budget') ON CONFLICT DO NOTHING; RETURN;
   END IF;
   INSERT INTO state_statistics_journal(owner,kind,key,revision) VALUES($3,$1,$2::text,nextval('statistics_revision'))
@@ -200,7 +222,7 @@ END $$;
 CREATE OR REPLACE FUNCTION statistics_preflight(text DEFAULT current_user) RETURNS jsonb LANGUAGE plpgsql STABLE AS $$
 DECLARE tables text[]:=ARRAY['state_statistics_generation','state_statistics_journal','state_statistics_invalidations',
  'state_statistics_namespaces','state_statistics_head','state_statistics_obligations','state_statistics_checkpoints',
- 'state_statistics_contributions','state_statistics_rollup','state_statistics_expiry'];
+ 'state_statistics_contributions','state_statistics_rollup','state_statistics_expiry','state_statistics_disk_sample'];
 schema_ready boolean; capture_ready boolean; index_ready boolean; grants_ready boolean; index_oid oid;
 BEGIN
  SELECT bool_and(to_regclass(name) IS NOT NULL) INTO schema_ready FROM unnest(tables)name;
@@ -239,7 +261,7 @@ BEGIN
    AND has_column_privilege($1::name,'relation_compute_order_cut_protection','cut_id','SELECT')
    AND has_column_privilege($1::name,'relation_compute_order_cut_protection','question','SELECT');
  ELSE grants_ready:=false; END IF;
- RETURN jsonb_build_object('contract','statistics-projection-1','role',$1,'schema',schema_ready,'capture',capture_ready,
+ RETURN jsonb_build_object('disk_sampler',true,'contract','statistics-projection-1','role',$1,'schema',schema_ready,'capture',capture_ready,
   'index',index_ready,'index_oid',index_oid,'grants',coalesce(grants_ready,false),
   'ready',schema_ready AND capture_ready AND index_ready AND coalesce(grants_ready,false));
 END $$;

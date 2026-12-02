@@ -45,7 +45,7 @@ export function createStatisticsProjection({transaction,currentIdentity,stopped=
  if(bound.maxNamespaces>STATISTICS_RETAINED_GENERATIONS)throw Error('invalid statistics generation budget');
  if(bound.pageRows>4096)throw Error('statistics page exceeds input bound');
  if(typeof currentIdentity!=='function')throw Error('statistics current identity is required');
- let scanRows=bound.pageRows;
+ let scanRows=bound.pageRows, deferredBaseline=0;
  const batchRows={q:128,p:128,k:128,r:64};
  const pageBudgetError=error=>error?.code==='57014'||error instanceof StatisticsProjectionBudget
   && /statistics (time|input|query) budget/.test(error.message);
@@ -130,12 +130,13 @@ export function createStatisticsProjection({transaction,currentIdentity,stopped=
  const finishPage=(q,ns,kind,keys)=>q(`DELETE FROM state_statistics_obligations WHERE namespace=$1 AND kind=$2
    AND key IN(SELECT jsonb_array_elements_text(($3::text)::jsonb))`,[ns,kind,encoded(keys)]);
  const save=async(q,ns,work,cursor)=>q('UPDATE state_statistics_obligations SET cursor=($4::text)::jsonb WHERE namespace=$1 AND kind=$2 AND key=$3',[ns,work.kind,work.key,encoded(cursor)]);
+ const replayFull=async(q,ns)=>!!(await q(`SELECT 1 FROM state_statistics_obligations
+  WHERE namespace=$1 OFFSET $2::bigint LIMIT 1`,[ns,Math.min(bound.maxWork,2*bound.pageRows)-1])).length;
  const importJournal=async(q,ns)=>{
-  const [size]=await q('SELECT count(*)::text n FROM state_statistics_obligations WHERE namespace=$1',[ns]);
-  if(BigInt(size.n)>=BigInt(2*bound.pageRows))return;
+  if(await replayFull(q,ns))return;
   return q(`WITH page AS MATERIALIZED(SELECT j.* FROM state_statistics_journal j WHERE NOT EXISTS(
    SELECT 1 FROM state_statistics_checkpoints c WHERE c.namespace=$1 AND(c.owner,c.kind,c.key,c.revision)=(j.owner,j.kind,j.key,j.revision))
-   ORDER BY j.owner,j.kind,j.key LIMIT $2::bigint),
+   ORDER BY j.captured_at,j.owner,j.kind,j.key LIMIT $2::bigint),
   enqueued AS(INSERT INTO state_statistics_obligations(namespace,kind,key)
    SELECT DISTINCT $1,kind,key FROM page ON CONFLICT(namespace,kind,key) DO UPDATE SET cursor='{}'::jsonb RETURNING 1)
   INSERT INTO state_statistics_checkpoints(namespace,owner,kind,key,revision)
@@ -416,11 +417,18 @@ export function createStatisticsProjection({transaction,currentIdentity,stopped=
  // This is qualified admission headroom, not a PostgreSQL allocation or WAL cap.
  // Zero refuses writes until the operator supplies a measured capacity reservation.
  const storage=async(q,ns,{admit=false}={})=>{
-  const [row]=await q(`SELECT(SELECT count(*) FROM state_statistics_obligations WHERE namespace=$1)::text work,
+  const [row]=await q(`SELECT(SELECT count(*) FROM (SELECT 1 FROM state_statistics_obligations WHERE namespace=$1 LIMIT $2::bigint) pending)::text work,
    (SELECT sum(pg_total_relation_size(c.oid)) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-    WHERE n.nspname=current_schema() AND c.relkind='r' AND c.relname LIKE 'state_statistics_%')::text bytes`,[ns]);
+    WHERE n.nspname=current_schema() AND c.relkind='r' AND starts_with(c.relname,'state_statistics_'))::text bytes`,[ns,(BigInt(bound.maxWork)+1n).toString()]);
+  const [disk]=await q('SELECT journal_ceiling::text,projection_ceiling::text,valid_until>clock_timestamp() fresh FROM state_statistics_disk_sample WHERE id=1');
+  if(disk?.journal_ceiling==='0')throw Error('statistics filesystem reserve');
   const capacity={bytes:row.bytes,work:row.work,limitBytes:bound.maxStorageBytes,reserveBytes:bound.storageReserveBytes};
   if(admit&&!bound.storageReserveBytes)throw new StatisticsStorageCapacityHold('storage reservation unqualified',capacity);
+  if(disk){
+   if(!disk.fresh||BigInt(row.bytes)+BigInt(admit?bound.storageReserveBytes:0)>BigInt(disk.projection_ceiling))
+    throw Error('statistics filesystem reserve');
+   return {...capacity,limitBytes:disk.projection_ceiling};
+  }
   if(BigInt(row.work)>BigInt(bound.maxWork)||BigInt(row.bytes)+BigInt(admit?bound.storageReserveBytes:0)>BigInt(bound.maxStorageBytes))
    throw new StatisticsStorageCapacityHold('retained storage budget',capacity);
   return capacity;
@@ -456,9 +464,18 @@ export function createStatisticsProjection({transaction,currentIdentity,stopped=
    if(!state)throw Error('statistics baseline not started');
    await storage(q,ns,{admit:true});
    let seeded=0;
-   if(Number(state.phase)<2 && Number((await q('SELECT count(*) n FROM state_statistics_obligations WHERE namespace=$1',[ns]))[0].n)<2*bound.pageRows)
-    seeded=await baseline(q,ns,state,key,at)??0;
-   await importJournal(q,ns);const processed=seeded+await consume(q,ns,await nextWork(q,ns),key,at);
+   await importJournal(q,ns);
+   if(Number(state.phase)<2){
+    const [pressure]=await q(`SELECT EXISTS(SELECT 1 FROM state_statistics_disk_sample
+      WHERE id=1 AND (NOT baseline_allowed OR valid_until<=clock_timestamp())) disk`);
+    if(!pressure.disk&&!await replayFull(q,ns)){
+     if(deferredBaseline>=7||!await pendingImports(q,ns)){
+      seeded=await baseline(q,ns,state,key,at)??0;
+      deferredBaseline=0;
+     }else deferredBaseline++;
+    }
+   }
+   const processed=seeded+await consume(q,ns,await nextWork(q,ns),key,at);
    await storage(q,ns);return{baseline:Number(state.phase)===2,worked:processed>0,processed,usage};
   },{key,context});
    await run(async(q,_usage,ns)=>{await storage(q,ns,{admit:true});const value=await cleanup(q,ns);await storage(q,ns);return value;},{key,context,validateAfter:false});return progress;});},
