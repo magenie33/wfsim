@@ -161,7 +161,7 @@ function mountArenaCanvas(host, s, en, opts) {
   let snapGrid = false, collide = true;
   const sel = new Set();          // indices into `arenaBodies(s)`
   let space = false, panning = false, dragging = false, marquee = null;
-  let mode = null, last = null, dragAnchor = null, dragStart = null, painted = null;
+  let mode = null, last = null, dragAnchor = null, dragStart = null, dragBase = null, painted = null;
   const touches = new Map();
   let pinch = null;
 
@@ -675,6 +675,20 @@ function mountArenaCanvas(host, s, en, opts) {
       else if (!sel.has(i)) { sel.clear(); sel.add(i); }
       mode = "move"; dragging = true;
       dragAnchor = i; dragStart = [p[0], p[1]];
+      // WHERE EVERY SELECTED BODY STOOD WHEN THE GESTURE BEGAN. A drag reads
+      // from HERE on every move, never from where the previous move left it:
+      // adding the pointer's total travel to a body that has already moved
+      // spends that travel again each frame, which walks a body off the floor
+      // in a dozen pixels.
+      dragBase = new Map();
+      for (const k of sel) {
+        const at = bodyAt(k);
+        if (at) dragBase.set(k, [at[0], at[1]]);
+      }
+      if (!dragBase.has(i)) {
+        const at = bodyAt(i);
+        if (at) dragBase.set(i, [at[0], at[1]]);
+      }
       cursor(); draw();
       return;
     }
@@ -711,8 +725,8 @@ function mountArenaCanvas(host, s, en, opts) {
       draw(); return;
     }
     if (mode === "move") {
-      const anchor = bodyAt(dragAnchor);
-      if (!anchor) return;
+      const base = dragBase && dragBase.get(dragAnchor);
+      if (!base) return;
       // SNAP THE BODY, NOT THE FINGER. Quantising the POINTER would move a body
       // by whole grid steps from wherever it already stood, so one pinned at
       // (0.1, 0) could never reach an intersection. The grabbed body is placed
@@ -720,20 +734,21 @@ function mountArenaCanvas(host, s, en, opts) {
       // keeps a formation's shape while it lands on the lines.
       let dx = p[0] - dragStart[0], dy = p[1] - dragStart[1];
       if (snapGrid) {
-        const to = snapTo([anchor[0] + dx, anchor[1] + dy]);
-        dx = to[0] - anchor[0];
-        dy = to[1] - anchor[1];
+        const to = snapTo([base[0] + dx, base[1] + dy]);
+        dx = to[0] - base[0];
+        dy = to[1] - base[1];
       }
       if (!dx && !dy) return;
-      // EVERY SELECTED BODY MOVES BY ONE DELTA, and each is settled on its own
-      // so the block cannot be pushed through somebody standing outside it.
-      for (const i of sel) {
-        const b = bodyAt(i);
-        if (!b) continue;
-        const want = [b[0] + dx, b[1] + dy];
-        const at = collide ? arenaSettle(s, want, i) : want;
+      // EVERY SELECTED BODY MOVES BY ONE DELTA FROM ITS OWN START, and each is
+      // settled on its own so the block cannot be pushed through somebody
+      // standing outside it.
+      for (const k of sel) {
+        const from = dragBase.get(k);
+        if (!from) continue;
+        const want = [from[0] + dx, from[1] + dy];
+        const at = collide ? arenaSettle(s, want, k) : want;
         if (at === null) continue;
-        if (i === 0) s.target_at = at; else s.formation[i - 1].at = at;
+        if (k === 0) s.target_at = at; else s.formation[k - 1].at = at;
       }
       draw(); return;
     }
@@ -774,7 +789,7 @@ function mountArenaCanvas(host, s, en, opts) {
       if (moved < 4) { sel.clear(); }
       marquee = null;
     }
-    mode = null; panning = false; dragging = false; painted = null;
+    mode = null; panning = false; dragging = false; painted = null; dragBase = null;
     cursor();
     if (wrote) changed(); else draw();
   };

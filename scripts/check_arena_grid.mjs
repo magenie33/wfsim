@@ -83,13 +83,21 @@ const r = await evaluate(`(async () => {
   const [x, y] = atPx(sim.target_at);
   const fire = (t, cx, cy) => c.dispatchEvent(new PointerEvent(t,
     { clientX: cx, clientY: cy, bubbles: true, cancelable: true, pointerId: 1, button: 0 }));
+  // A DRAG IS MANY MOVES, not one: a delta recomputed from the body's LAST
+  // position spends the pointer's travel again on every frame, and one move
+  // would never show it.
   fire('pointerdown', x, y);
-  fire('pointermove', x + 70, y - 30);
-  fire('pointerup', x + 70, y - 30);
+  for (let i = 1; i <= 8; i++) fire('pointermove', x + i * 9, y - i * 4);
+  fire('pointerup', x + 72, y - 32);
   await sleep(400);
   out.after = [...sim.target_at];
   out.onGrid = out.after.every((v) => Math.abs(v - Math.round(v)) < 1e-9);
   out.moved = Math.hypot(out.after[0] - out.before[0], out.after[1] - out.before[1]);
+  // …AND IT STAYS UNDER THE POINTER: the body's travel is the pointer's, not
+  // a multiple of it.
+  const [wx, wy] = arena().mt((x - cv().getBoundingClientRect().left) + 72,
+    (y - cv().getBoundingClientRect().top) - 32);
+  out.pointerGap = Math.hypot(out.after[0] - wx, out.after[1] - wy);
   return out;
 })()`);
 
@@ -103,5 +111,6 @@ check("snap is a switch, and it was off", r.snapOn === true, String(r.snapOn));
 check("a body pinned off-grid starts off-grid", Math.abs(r.before[0] - Math.round(r.before[0])) > 1e-6, JSON.stringify(r.before));
 check("…and a drag lands it on an intersection", r.onGrid === true, JSON.stringify(r.after));
 check("…having actually moved", r.moved > 1, String(r.moved));
+check("…by the pointer's own travel, not a multiple of it", r.pointerGap < 2, JSON.stringify({ gap: r.pointerGap, after: r.after }));
 
 await finish("the floor is in metres and snapping lands on it");
