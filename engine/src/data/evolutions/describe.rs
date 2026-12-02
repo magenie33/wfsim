@@ -154,6 +154,9 @@ impl EvolutionDef {
                 EvoEffect::ComboCountChance(v) => {
                     format!("+{:.0}% additional combo count chance, summed with Quickening's", v * 100.0)
                 }
+                EvoEffect::BaseHeavyAttackEfficiency(v) => format!("base heavy attack efficiency {:.0}%", v * 100.0),
+                EvoEffect::SlideAttackRange(v) => format!("+{v:.1} m slide attack range"),
+                EvoEffect::SlidingAttackSpeed(v) => format!("+{:.0}% slide attack speed", v * 100.0),
                 EvoEffect::HeavyAttackEfficiency(v) => format!(
                     "+{:.0}% heavy attack efficiency, summed with Reflex Coil's and capped at 90%",
                     v * 100.0

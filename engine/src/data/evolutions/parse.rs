@@ -96,6 +96,9 @@ pub(super) fn effect(v: &Value) -> Option<EvoEffect> {
         "initial_combo" => EvoEffect::InitialCombo(f(v, "value").unwrap_or(0.0)),
         "melee_combo_duration" => EvoEffect::MeleeComboDuration(f(v, "value").unwrap_or(0.0)),
         "combo_count_chance" => EvoEffect::ComboCountChance(f(v, "value").unwrap_or(0.0)),
+        "base_heavy_attack_efficiency" => EvoEffect::BaseHeavyAttackEfficiency(f(v, "value")?),
+        "slide_attack_range_m" => EvoEffect::SlideAttackRange(f(v, "value")?),
+        "sliding_attack_speed" => EvoEffect::SlidingAttackSpeed(f(v, "value")?),
         "heavy_attack_efficiency" => EvoEffect::HeavyAttackEfficiency(f(v, "value").unwrap_or(0.0)),
         "incarnon_window" => EvoEffect::IncarnonWindow {
             arm_at_combo: f(v, "arm_at_combo"),
@@ -511,6 +514,11 @@ pub(super) fn effect(v: &Value) -> Option<EvoEffect> {
         ),
         // A QUALIFIER, not an effect: "Stacks up to 4x" caps the bonus above
         // it. See `EvoEffect::Qualifier`.
+        "stack_limit_qualifier" => {
+            let cap = v.get("max_stacks").and_then(Value::as_u64).filter(|cap| *cap > 0)
+                .expect("a stack limit qualifier needs a positive cap");
+            EvoEffect::Qualifier(format!("stacks up to {cap}x"))
+        }
         other if other.starts_with("unmodelled_stacks_up_to") => {
             EvoEffect::Qualifier(other.to_string())
         }

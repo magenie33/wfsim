@@ -923,6 +923,7 @@ pub struct ZoomLevel {
 #[derive(Debug, Clone)]
 pub struct WeaponBase {
     pub weapon_id: &'static str,
+    pub syndicate_effect: Option<&'static str>,
     pub group_id: &'static str,
     pub additional_projectile: Option<Box<WeaponBase>>,
     pub weakness_bonus: Option<f64>,
@@ -1343,6 +1344,7 @@ pub struct WeaponBase {
     /// Evolution-granted additive fire rate (Rapid Wrath) — joins the
     /// fire-rate-mod bucket.
     pub evo_fire_rate_bonus: f64,
+    pub sliding_fire_rate_bonus: f64,
     // ---- WHAT A MELEE GENESIS GRANTS ------------------------------------
     //
     // Their own channels rather than the mod buckets, for the reason
@@ -1359,6 +1361,7 @@ pub struct WeaponBase {
     /// Additional combo count chance from an evolution.
     pub evo_combo_count_chance: f64,
     /// Heavy attack efficiency from an evolution.
+    pub base_heavy_attack_efficiency: f64,
     pub evo_heavy_attack_efficiency: f64,
     /// Combo points per body a slam reached, from an evolution (Shockwave
     /// Synergy). Zero everywhere else.

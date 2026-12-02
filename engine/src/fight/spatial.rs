@@ -74,6 +74,7 @@ pub(super) struct SpatialLanding {
     pub child: Option<ChildStage>,
     pub beam: Option<beam::Seed>,
     pub redirected: bool,
+    pub pierced: bool,
     progress: Rc<Cell<Progress>>,
 }
 
@@ -109,6 +110,7 @@ struct PendingLanding {
     splash: bool,
     child: Option<ChildStage>,
     redirected: bool,
+    pierced: bool,
     radial_only: bool,
     miss: bool,
     terminal_miss: Option<&'static str>,
@@ -129,6 +131,7 @@ impl PendingLanding {
             splash: false,
             child: None,
             redirected: false,
+            pierced: false,
             radial_only: false,
             miss: false,
             terminal_miss: None,
@@ -160,6 +163,7 @@ impl PendingLanding {
                 child: self.child,
                 beam: self.beam,
                 redirected: self.redirected,
+                pierced: self.pierced,
                 progress: progress.clone(),
             }),
             radial_only: self.radial_only || shot.radial_only,
@@ -553,6 +557,7 @@ pub(super) fn launch(
                     contact,
                     beam: seeds.direct.get_mut(contact).and_then(Option::take),
                     redirected: contact >= reflected_from,
+                    pierced: (active.infinite_body_punch_through || pierce > 0.) && Some(hit.point) != path.stopped_at,
                     round_multishot: instance_each,
                     ..PendingLanding::new(l.t + hit.seconds, *hit)
                 });

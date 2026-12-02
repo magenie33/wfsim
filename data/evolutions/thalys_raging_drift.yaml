@@ -9,7 +9,7 @@ selection: choose_one
 
 effects:
   # No condition reads sliding alone.
-  - kind: unmodelled_attack_speed_while_sliding
+  - kind: sliding_attack_speed
     value: 0.8
   - kind: out_of_scope
     clause: "+20% Slide"

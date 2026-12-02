@@ -45,7 +45,6 @@ attack:
 
 unmodeled:
 - 'The Archwing version is not offered: in space it fires a single 440-damage Impact/Heat projectile at 13% status, which is a different weapon.'
-- The 11-degree spread is not modelled; at zero distance all eleven pellets land.
 
 source:
   url: https://wiki.warframe.com/w/Corvas

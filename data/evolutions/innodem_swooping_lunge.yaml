@@ -11,7 +11,8 @@ effects:
   - kind: unmodelled_on_airborne_melee_kill_melee_damage_for_10s
     value: 0.5
   # VERBATIM: "Stacks up to 3x"
-  - kind: unmodelled_stacks_up_to_x
+  - kind: stack_limit_qualifier
+    max_stacks: 3
 
 source:
   url: https://wiki.warframe.com/w/Innodem

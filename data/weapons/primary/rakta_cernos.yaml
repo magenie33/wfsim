@@ -1,4 +1,5 @@
 id: rakta_cernos
+syndicate_effect: blight
 name: Rakta Cernos
 slot: primary
 weapon_type: primary
@@ -66,7 +67,7 @@ attack:
   damage: { impact: 423, puncture: 23.5, slash: 23.5 }   # total 470
 
 unmodeled:
-- The Blight syndicate effect blinds enemies in a radius and opens them to finishers (wiki). It runs on a syndicate meter the sim does not track, and blindness is crowd control; it is not counted.
+- "Energy restoration and the movement speed buff from Blight are unmodelled."
 
 source:
   url: https://wiki.warframe.com/w/Rakta_Cernos

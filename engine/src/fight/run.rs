@@ -761,6 +761,7 @@ pub fn run_once_traced(
         // `Now` no other part of the fight can answer.
         let flash = me.params.tennokai.enabled && t < me.melee.tennokai_until;
         let flow = if me.melee.input.is_some() { Flow::Go } else { before_the_shot(
+            me.seat,
             me.params,
             &me.apl,
             flash,

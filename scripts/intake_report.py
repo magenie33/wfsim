@@ -6,7 +6,7 @@ weapon in the library in one day, and "in the library" is not "verified". This
 prints, per weapon, everything that would make a number wrong or a page
 incomplete — so a calibration session can be aimed rather than exhaustive.
 
-    python scripts/intake_report.py            # one line per weapon
+    uv run --with pyyaml python scripts/intake_report.py   # one line per weapon
     python scripts/intake_report.py --full     # and every detail under it
     python scripts/intake_report.py --csv      # for a spreadsheet
 
@@ -33,6 +33,8 @@ import re
 import sys
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parent.parent
 W = ROOT / "data" / "weapons"
 E = ROOT / "data" / "evolutions"
@@ -51,7 +53,8 @@ def weapons():
                 "group": (re.search(r"^transform_group: (\S+)$", t, re.M) or [None, p.stem])[1]
                 if re.search(r"^transform_group: (\S+)$", t, re.M) else p.stem,
                 "bulk": "# BULK INTAKE" in t,
-                "unmodeled": re.findall(r'^  - "(.+)"$', t, re.M),
+                "unmodeled": [item if isinstance(item, str) else str(item)
+                              for item in (yaml.safe_load(t).get("unmodeled") or [])],
                 "co": (re.search(r"^co_behavior: (\S+)$", t, re.M) or [None, "-"])[1]
                 if re.search(r"^co_behavior: (\S+)$", t, re.M) else "-",
                 "co_frac": (re.search(r"^co_base_fraction: (\S+)$", t, re.M) or [None, ""])[1]
@@ -192,7 +195,7 @@ def main():
     print("  %d more are declared EDGES — understood, and unable to pay out in a"
           " one-target fight (docs/UNMODELLED.md)" % sum(r.get("scope", 0) for r in rows))
     print("     …plus the ones the loader drops for a shape it cannot use — see"
-          " `cargo test -p wfsim-engine the_number_of_unmodelled`, ceiling 254")
+          " `cargo test -p wfsim-engine the_number_of_unmodelled`")
     print("  %d weapons carry at least one `unmodeled:` line"
           % sum(1 for r in rows if r["gaps"]))
     named = sum(int(r["zh_perks"].split("/")[0]) for r in rows)

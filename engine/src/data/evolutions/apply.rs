@@ -97,7 +97,7 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                     }
                     if let Some(e) = base.embed.as_mut() {
                         e.hit.base_crit_chance += v;
-                        e.explosion.base_crit_chance += v;
+                        if let Some(rad) = &mut e.explosion { rad.base_crit_chance += v; }
                     }
                     if let Some(g) = base.spectral_dagger.as_mut() {
                         g.strike.base_crit_chance += v;
@@ -123,6 +123,11 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                 EvoEffect::InitialCombo(v) => base.evo_initial_combo += v,
                 EvoEffect::MeleeComboDuration(v) => base.evo_melee_combo_duration += v,
                 EvoEffect::ComboCountChance(v) => base.evo_combo_count_chance += v,
+                EvoEffect::BaseHeavyAttackEfficiency(v) => base.base_heavy_attack_efficiency = *v,
+                EvoEffect::SlideAttackRange(v) => {
+                    if base.form == crate::model::FormKind::Slide { base.evo_melee_range_m += v; }
+                }
+                EvoEffect::SlidingAttackSpeed(v) => base.sliding_fire_rate_bonus += v,
                 EvoEffect::HeavyAttackEfficiency(v) => base.evo_heavy_attack_efficiency += v,
                 EvoEffect::ComboCountOnSlamHit(v) => base.evo_combo_count_on_slam_hit += v,
                 EvoEffect::MeleeRange(v) => base.evo_melee_range_m += v,
@@ -209,7 +214,7 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                     }
                     if let Some(e) = base.embed.as_mut() {
                         e.hit.base_status_chance += v;
-                        e.explosion.base_status_chance += v;
+                        if let Some(rad) = &mut e.explosion { rad.base_status_chance += v; }
                     }
                     if let Some(g) = base.spectral_dagger.as_mut() {
                         g.strike.base_status_chance += v;
@@ -234,7 +239,7 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                     }
                     if let Some(e) = base.embed.as_mut() {
                         e.hit.base_status_chance += v;
-                        e.explosion.base_status_chance += v;
+                        if let Some(rad) = &mut e.explosion { rad.base_status_chance += v; }
                     }
                     if let Some(g) = base.spectral_dagger.as_mut() {
                         g.strike.base_status_chance += v;
@@ -255,7 +260,7 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                     }
                     if let Some(e) = base.embed.as_mut() {
                         e.hit.base_crit_damage += v;
-                        e.explosion.base_crit_damage += v;
+                        if let Some(rad) = &mut e.explosion { rad.base_crit_damage += v; }
                     }
                     if let Some(g) = base.spectral_dagger.as_mut() {
                         g.strike.base_crit_damage += v;

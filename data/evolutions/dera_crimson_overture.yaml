@@ -18,7 +18,8 @@ effects:
     clause: "On Kill: +25% Ammo Efficiency for 5 seconds"
     reason: infinite_ammo
   # see notes: modelled_no_rule_clause
-  - kind: unmodelled_stacks_up_to_x
+  - kind: stack_limit_qualifier
+    max_stacks: 3
 
 source:
   url: https://wiki.warframe.com/w/Dera_Incarnon_Genesis

@@ -31,6 +31,9 @@ pub enum EvoEffect {
     /// HEAVY ATTACK EFFICIENCY, Reflex Coil's sum, capped with it at 90%
     /// (`ModEffect::HeavyAttackEfficiency`).
     HeavyAttackEfficiency(f64),
+    BaseHeavyAttackEfficiency(f64),
+    SlideAttackRange(f64),
+    SlidingAttackSpeed(f64),
     /// COMBO POINTS PER BODY A SLAM REACHED (Shockwave Synergy's `+4`).
     ///
     /// THE ONE THING THAT EARNS COMBO ON A HEAVY MODE. A heavy attack adds

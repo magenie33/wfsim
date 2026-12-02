@@ -1,4 +1,5 @@
 id: vaykor_hek
+syndicate_effect: justice
 name: Vaykor Hek
 slot: primary
 weapon_type: primary
@@ -61,7 +62,7 @@ attack:
   damage: { impact: 11.25, puncture: 48.75, slash: 15 }   # 75 a pellet, 525 a shot
 
 unmodeled:
-- The Justice syndicate effect detonates a radial blast and heals the wielder (wiki). It runs on a syndicate meter the sim does not track; the blast is not counted.
+- "Health restoration, the armour buff and the stun from Justice are unmodelled."
 
 source:
   url: https://wiki.warframe.com/w/Vaykor_Hek

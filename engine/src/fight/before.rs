@@ -14,6 +14,7 @@ use super::*;
 #[allow(clippy::too_many_arguments)]
 #[wfsim_gas_macro::metered]
 pub(super) fn before_the_shot(
+    seat: Seat,
     params: &FightParams,
     apl: &crate::data::apl::Apl,
     tennokai: bool,
@@ -250,18 +251,13 @@ pub(super) fn before_the_shot(
                 // all until the cooldown is out.
                 syndicate.points = 0.0;
                 syndicate.ready_at = t + sy.cooldown_seconds;
-                fire_syndicate_radial(
-                    Seat::WIELDER,
-                    &sy,
-                    r,
-                    rec,
-                    &mut bodies[0],
-                    gal,
-                    arc,
-                    params,
-                    &mut d.status,
-                    t,
-                );
+                let scene = stormpath::posed_scene(&params.scene_3d, bodies, t);
+                for (index, body) in bodies.iter_mut().enumerate() {
+                    let distance = scene.distance_to_radial_body(scene.player_origin(), index);
+                    if body.state.phase == Phase::Physical && crate::rules::space::within(distance, sy.radius_m) {
+                        fire_syndicate_radial(seat, &sy, r, rec, body, index, gal, arc, params, &mut d.status, t);
+                    }
+                }
             }
         }
 

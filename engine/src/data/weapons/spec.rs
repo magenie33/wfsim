@@ -68,6 +68,8 @@ pub struct FormRef {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct WeaponSpec {
+    /// Intrinsic WEAPON_SYNDICATE_POWER owner from weapon LevelUpgrades.
+    pub syndicate_effect: Option<String>,
     /// Base weak-point bonus, independent of equipped headshot-damage bonuses (M8).
     #[serde(default)]
     pub weakness_bonus: Option<f64>,

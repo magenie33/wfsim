@@ -72,6 +72,9 @@ impl EvolutionDef {
                 | EvoEffect::InitialCombo(_)
                 | EvoEffect::MeleeComboDuration(_)
                 | EvoEffect::ComboCountChance(_)
+                | EvoEffect::BaseHeavyAttackEfficiency(_)
+                | EvoEffect::SlideAttackRange(_)
+                | EvoEffect::SlidingAttackSpeed(_)
                 | EvoEffect::HeavyAttackEfficiency(_)
                 | EvoEffect::ComboCountOnSlamHit(_)
                 | EvoEffect::ComboCountOnStatusHit { .. }
@@ -241,6 +244,7 @@ pub(super) fn stacking_card_id(
         (T::ReloadComplete, G::BaseDamage) => "on_reload_damage",
         (T::ReloadComplete, G::FireRate) => "on_reload_fire_rate",
         (T::Kill, G::FlatBaseDamage) => "on_kill_damage",
+        (T::StatusApplied, G::MeleeRange) => "on_status_melee_range",
         (T::Kill, G::PunchThrough) => "on_kill_punch_through",
         (T::Kill, G::FireRate) => "on_kill_fire_rate",
         (T::ReloadFromEmpty, G::FlatBaseDamage) => "on_empty_reload_damage",

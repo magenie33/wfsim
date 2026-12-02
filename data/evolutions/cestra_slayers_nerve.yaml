@@ -16,7 +16,8 @@ effects:
   # NOT MODELLED — no rule for this clause, so it loads as
   # `EvoEffect::Inert` and both the builder and the optimizer print it
   # as such. VERBATIM: "Stacks up to 10x"
-  - kind: unmodelled_stacks_up_to_x
+  - kind: stack_limit_qualifier
+    max_stacks: 10
 
 source:
   url: https://wiki.warframe.com/w/Cestra_Incarnon_Genesis

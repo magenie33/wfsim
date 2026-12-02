@@ -2524,7 +2524,7 @@ pub(super) fn settle_pellet(
                 }
                 entities.push(Entity::Cloud(fresh));
             }
-            if let Some(e) = active.embed {
+            if let Some(e) = active.embed.filter(|e| !killed || e.explosion.is_some()) {
                 entities.push(Entity::Embed(EmbedState::new(
                     seat,
                     e,
@@ -2532,6 +2532,8 @@ pub(super) fn settle_pellet(
                     spatial.map_or_else(|| arena.scene_3d.target_anchor(body_index, head_direct), |s| s.impact.point),
                     t,
                     head_direct,
+                    spatial.is_some_and(|s| s.pierced),
+                    bodies[body_index].state.generation,
                     pm_mult * cc_mult * combo_multiplier,
                     landing.factor,
                     co_mult.types as u32,

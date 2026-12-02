@@ -242,8 +242,9 @@ fn incarnon_shot(
     if let Some(e) = p.embed.as_mut() {
         e.hit.crit_chance = cc;
         if let Some(inputs) = e.hit.critical_inputs.as_mut() { inputs.set_supplied_chance(e.hit.crit_chance, e.hit.base_crit_chance); }
-        e.explosion.crit_chance = cc;
-        if let Some(inputs) = e.explosion.critical_inputs.as_mut() { inputs.set_supplied_chance(e.explosion.crit_chance, e.explosion.base_crit_chance); }
+        let explosion = e.explosion.as_mut().expect("Vectis head explosion");
+        explosion.crit_chance = cc;
+        if let Some(inputs) = explosion.critical_inputs.as_mut() { inputs.set_supplied_chance(explosion.crit_chance, explosion.base_crit_chance); }
     }
     p.status_chance = 0.0;
     p.base_status_chance = 0.0;

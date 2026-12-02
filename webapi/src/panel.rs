@@ -2400,6 +2400,27 @@ fn form_section(
         }
     }
 
+    if let Some(embed) = panel.embed {
+        let part = &embed.hit;
+        let mut stats = vec![
+            json!({"key":"embed_ticks","label":"Embedded Hits","base":1 + embed.body_more_hits,
+                   "final":1 + embed.body_more_hits,"sources":[]}),
+            json!({"key":"embed_interval","label":"Hit Interval","base":format!("{} s", display_number(embed.body_every_seconds)),
+                   "final":format!("{} s", display_number(embed.body_every_seconds)),"sources":[]}),
+        ];
+        if embed.explosion.is_none() {
+            stats.push(json!({"key":"embed_pierced","label":"Hits on Penetration","base":1,"final":1,"sources":[]}));
+        }
+        parts.push(json!({"id":"embed_hit","label":"Embedded hit","meta":"per hit","stats":stats,
+            "damage":vector_rows(&part.damage),"damage_total":num(part.damage.total())}));
+        if let Some(burst) = embed.explosion {
+            parts.push(json!({"id":"embed_explosion","label":"Embedded head explosion","meta":"per hit",
+                "stats":[{"key":"embed_head_count","label":"Explosion Instances","base":embed.head_explosion_hits,
+                          "final":embed.head_explosion_hits,"sources":[]}],
+                "damage":vector_rows(&burst.damage),"damage_total":num(burst.damage.total())}));
+        }
+    }
+
     // The lingering FIELD is a THIRD kind of part (MECHANICS §7): it does
     // not land once, it ticks. So it states its own clock — rate, lifetime
     // and the resulting total — on top of the same per-instance stats,
@@ -2814,6 +2835,21 @@ mod source_row_tests {
         for (weapon, width) in [("furis", "0.48 m"), ("mk1_furis", "0 m")] {
             let panel = panel_json(&json!({"weapon":weapon,"mods":[],"evolutions":["furis_evo1_incarnon_form"]}));
             assert_eq!(row(&panel, "Incarnon Form", "Beam Hit Width")["final"], width);
+        }
+    }
+
+    #[test]
+    fn dart_panel_reports_the_periodic_and_direct_packets_separately() {
+        for (id, direct, tick) in [("tysis", 49.0, 27.0), ("coda_tysis", 95.0, 73.8)] {
+            let panel = panel_json(&json!({"weapon": id, "mods": [], "valence_bonus": 0.25}));
+            let form = &panel["forms"][0];
+            let parts = form["parts"].as_array().unwrap();
+            let amount = |part: &Value| part["damage_total"].as_str().unwrap().parse::<f64>().unwrap();
+            assert_eq!(amount(parts.iter().find(|part| part["id"] == "direct").unwrap()), direct);
+            let embed = parts.iter().find(|part| part["id"] == "embed_hit").unwrap();
+            assert_eq!(amount(embed), tick);
+            assert!(embed["stats"].as_array().unwrap().iter().any(|row| row["key"] == "embed_ticks" && row["final"] == 3));
+            assert!(parts.iter().all(|part| part["id"] != "embed_explosion"));
         }
     }
 

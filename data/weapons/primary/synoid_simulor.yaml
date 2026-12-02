@@ -1,4 +1,5 @@
 id: synoid_simulor
+syndicate_effect: entropy
 name: Synoid Simulor
 slot: primary
 weapon_type: primary
@@ -106,7 +107,7 @@ modes:
       - { action: { do: alt_fire }, when: { if: detonate_ready } }
 
 unmodeled:
-- The Entropy syndicate effect detonates enemies and restores the wielder's Energy (wiki). It runs on a syndicate meter the sim does not track; it is not counted.
+- "Energy restoration and the energy capacity buff from Entropy are unmodelled."
 
 source:
   url: https://wiki.warframe.com/w/Synoid_Simulor

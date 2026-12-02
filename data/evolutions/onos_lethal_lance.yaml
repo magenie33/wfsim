@@ -9,9 +9,13 @@ description: "On Kill: +2.5 Punch Through for 20 seconds."
 selection: choose_one
 
 effects:
-  # see notes: one_target_is_not_an_edge
-  # from: "On Kill: +2.5 Punch Through for 20 seconds"
-  - kind: unmodelled_punch_through_on_kill_for_a_window
+  - kind: stacking_buff
+    trigger: kill
+    grants: punch_through
+    per_stack: 2.5
+    max_stacks: 1
+    duration_seconds: 20.0
+    decay: all_at_once
 
 source:
   url: https://wiki.warframe.com/w/Onos

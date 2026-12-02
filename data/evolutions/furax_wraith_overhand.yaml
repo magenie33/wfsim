@@ -8,9 +8,7 @@ description: "Heavy Attack Efficiency set at 20%"
 selection: choose_one
 
 effects:
-  # Heavy attack efficiency is a mod bucket the evolution loader has no
-  # kind for.
-  - kind: unmodelled_heavy_attack_efficiency_set_at
+  - kind: base_heavy_attack_efficiency
     value: 0.2
 
 source:

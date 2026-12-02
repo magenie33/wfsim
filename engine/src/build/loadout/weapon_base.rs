@@ -115,7 +115,7 @@ impl WeaponBase {
         }
         if let Some(e) = self.embed.as_mut() {
             e.hit.base_vector = e.hit.base_vector.scale(by);
-            e.explosion.base_vector = e.explosion.base_vector.scale(by);
+            if let Some(rad) = &mut e.explosion { rad.base_vector = rad.base_vector.scale(by); }
         }
     }
 
@@ -174,7 +174,7 @@ impl WeaponBase {
         // (M117).
         if let Some(e) = self.embed.as_mut() {
             flat_added(&mut e.hit);
-            flat_added(&mut e.explosion);
+            if let Some(rad) = &mut e.explosion { flat_added(rad); }
         }
         // …AND A LINGERING FIELD, measured: the Torid's cloud reads 460 under
         // Final Fusillade's +51 and 359 under Plentiful Mayhem's +31 — 91 and 71

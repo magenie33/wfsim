@@ -158,6 +158,10 @@ pub fn apply_valence(base: &mut WeaponBase, id: &str, element: &str, bonus: f64)
     if let Some(slam) = base.slam.as_mut() {
         scale_part(slam);
     }
+    if let Some(embed) = base.embed.as_mut() {
+        scale_part(&mut embed.hit);
+        if let Some(explosion) = &mut embed.explosion { scale_part(explosion); }
+    }
     if let Some(c) = base.cluster.as_mut() {
         scale_part(&mut c.contact);
         scale_part(&mut c.blast);

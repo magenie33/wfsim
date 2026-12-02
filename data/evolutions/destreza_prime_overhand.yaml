@@ -8,7 +8,7 @@ description: "Base Heavy Attack Efficiency set at 30%."
 selection: choose_one
 
 effects:
-  - kind: unmodelled_base_heavy_attack_efficiency_set_at
+  - kind: base_heavy_attack_efficiency
     value: 0.3
 
 source:

@@ -120,6 +120,18 @@ unguided noise, guided transition, contact/expiry, Compression source
 matching and charge release/cancellation. Numerical regression fixtures
 cover the native directions and collision times at 30, 60 and 120 Hz.
 
+Catalog closure uses the effective client package fields for
+`TazronWeapon.Behaviors[0]` (`NumChains=3`, `SequentialChains=1`,
+`ChainDistance=5`, `ChainDamageMultiplier=0.5`). For Tysis and Coda Tysis
+the dart's `EmbedAttack` has base amounts 27 and 59 respectively. The
+`20261129T050710Z` attachment controls bind the immediate tick, 1 s repeat,
+2.5 s fuse and host-only delivery at zero radius. The client weapon
+`LevelUpgrades` identify the twelve intrinsic syndicate emitters through
+`WEAPON_SYNDICATE_POWER` and their explicit syndicate resource. The evolution
+resources for Bo, Furax and Destreza Overhand declare `SET_BASE` on combo
+usage efficiency. Thalys' `VoidHeavyScytheEvoTier1A` declares the grouped
+20-stack range buff, and the Praedos slide range uses `CC_SLIDING`.
+
 The Tenet Envoy's player resource selects `LotusHomingBeaconStateBehavior`
 and `CrpBriefcaseLauncherHomingProjectile`. In the client metadata archive
 `20261106T150853Z-client-metadata-offline`, the projectile declares

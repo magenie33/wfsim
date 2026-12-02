@@ -2325,3 +2325,40 @@ fn permanent_condition_overload_does_not_earn_stacks_on_kill() {
 
 
 
+
+#[test]
+fn dreadful_reach_uses_one_refreshable_eight_second_status_window() {
+    let base = crate::model::WeaponBase::from_data("thalys", false, &["thalys_dreadful_reach"]);
+    let panel = crate::build::loadout::resolve(&base, &[], crate::model::StackPolicy::Emergent);
+    let p = FightParams::from_panel(&panel, &crate::arena::Arena::training(5.0), &ArcaneFx::none());
+    let b = p.stacking_buffs.iter().find(|b| b.id == "on_status_melee_range").unwrap();
+    assert_eq!(b.trigger, crate::model::BuffTrigger::StatusApplied);
+    assert_eq!(b.grant, crate::model::BuffGrant::MeleeRange);
+    assert_eq!(b.decay, crate::model::BuffDecay::AllAtOnce);
+    assert_eq!((b.per_stack, b.max_stacks, b.duration), (0.1, 20, 8.0));
+}
+
+#[test]
+fn parsed_evolutions_preserve_their_posture_and_base_stat_brackets() {
+    let panel = |weapon: &str, options: &[&str], sliding| {
+        let w = crate::model::WeaponBase::from_data(weapon, false, options);
+        let mut tenno = crate::data::tenno::default_tenno().clone();
+        tenno.state.sliding = sliding;
+        crate::build::loadout::resolve_for(&w, &[], crate::model::StackPolicy::Emergent, &tenno)
+    };
+    for (weapon, bonus) in [("praedos", 0.0), ("praedos_slide", 1.5)] {
+        let gain = panel(weapon, &["praedos_reaching_lunge"], false).range_m - panel(weapon, &[], false).range_m;
+        assert!((gain - bonus).abs() < 1e-6);
+    }
+    for (weapon, sliding, gain) in [("thalys", false, 1.0), ("thalys", true, 1.8)] {
+        let ratio = panel(weapon, &["thalys_raging_drift"], sliding).fire_rate / panel(weapon, &[], sliding).fire_rate;
+        assert!((ratio - gain).abs() < 1e-5);
+    }
+    for (weapon, base_efficiency) in [("bo_prime", 0.2), ("furax_wraith", 0.2), ("destreza_prime", 0.3)] {
+        let id = format!("{weapon}_overhand");
+        assert!((panel(weapon, &[&id], false).heavy_attack_efficiency - base_efficiency).abs() < 1e-6);
+    }
+    let onos = panel("onos", &["onos_lethal_lance"], false);
+    let grant = onos.stacking_buffs.iter().find(|b| b.grant == crate::model::BuffGrant::PunchThrough).unwrap();
+    assert_eq!((grant.trigger, grant.per_stack, grant.max_stacks, grant.duration), (crate::model::BuffTrigger::Kill, 2.5, 1, 20.0));
+}

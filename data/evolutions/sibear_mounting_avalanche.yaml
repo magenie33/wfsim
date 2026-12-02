@@ -11,7 +11,8 @@ effects:
   - kind: unmodelled_on_kill_with_3_cold_stacks_initial_combo_for_10s
     value: 15.0
   # VERBATIM: "Stacks up to 4x"
-  - kind: unmodelled_stacks_up_to_x
+  - kind: stack_limit_qualifier
+    max_stacks: 4
 
 source:
   url: https://wiki.warframe.com/w/Sibear_Incarnon_Genesis

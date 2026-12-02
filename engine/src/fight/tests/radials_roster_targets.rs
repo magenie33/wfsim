@@ -1147,3 +1147,36 @@ fn incarnon_procs_at_the_listed_rate_per_pellet() {
     // Bleeds are flowing and feeding damage.
     assert!(s.mean_dot_damage > 0.0);
 }
+
+#[test]
+fn intrinsic_syndicate_powers_resolve_by_owner_and_burst_in_range() {
+    let families = [
+        ("justice", "vaykor_hek", "vaykor_marelok"), ("blight", "rakta_cernos", "rakta_ballistica"),
+        ("purity", "sancti_tigris", "sancti_castanas"), ("entropy", "synoid_simulor", "synoid_gammacor"),
+        ("truth", "telos_boltor", "telos_akbolto"), ("sequence", "secura_penta", "secura_dual_cestra"),
+    ];
+    for (effect, a, b) in families {
+        for id in [a, b] {
+            let base = crate::model::WeaponBase::from_data(id, false, &[]);
+            let panel = crate::build::loadout::resolve(&base, &[], crate::model::StackPolicy::Emergent);
+            assert_eq!(panel.syndicate_radial.unwrap().id, effect, "{id}");
+        }
+    }
+    let base = crate::model::WeaponBase::from_data("telos_akbolto", false, &[]);
+    let panel = crate::build::loadout::resolve(&base, &[], crate::model::StackPolicy::Emergent);
+    let mut arena = crate::arena::Arena::training(2.0);
+    arena.target = frail_target(TargetMode::InstantRespawn, 0.0, 0.0);
+    arena.target.base_affinity = 5000.0;
+    arena.body_parts = mono_body(1.0);
+    arena.others = [5.0, 30.0].into_iter().map(|x| crate::formation::FoeSpec {
+        id: format!("side{x}"), params: Foe::training_dummy(), body_parts: mono_body(1.0),
+        at: crate::rules::space::Vec2::new(x, 0.0),
+    }).collect();
+    let p = FightParams::from_panel(&panel, &arena, &ArcaneFx::none());
+    let log = posed::record(&p, 5, 0.0, 2.0, 3000, 0);
+    let recipients: Vec<_> = log.events().iter().filter_map(|e| match &e.kind {
+        crate::record::Kind::Damage(d) if d.origin == crate::record::Origin::Arcane => e.subject,
+        _ => None,
+    }).collect();
+    assert_eq!(recipients, [0, 1]);
+}

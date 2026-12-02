@@ -186,3 +186,42 @@ fn an_on_kill_punch_through_window_opens_at_the_landing() {
         "the first round through is the first pulled after the kill at {kill}:          landed {reached}, pulls {pulls:?}"
     );
 }
+
+#[test]
+fn embedded_darts_tick_per_projectile_and_only_on_the_attached_individual() {
+    for (weapon, raw) in [("tysis", 27.0), ("coda_tysis", 59.0)] {
+        for pierced in [false, true] {
+            let mut p = fight(weapon, &[], 3.0);
+            p.duration_seconds = 2.9;
+            p.magazine_size = 1.0;
+            p.infinite_reserve = false;
+            p.reserve_ammo = 0.0;
+            p.base_multishot = 1.0;
+            p.multishot = 2.0;
+            p.punch_through_m = if pierced { 0.6 } else { 0.0 };
+            p.others = vec![crate::formation::FoeSpec {
+                id: "behind".into(), params: p.foe.clone(), body_parts: mono_body(1.0),
+                at: Vec2::new(0.0, p.target_at.y + 2.0),
+            }];
+            let part = &mut p.embed.as_mut().unwrap().hit;
+            part.crit_chance = 0.0;
+            if let Some(inputs) = part.critical_inputs.as_mut() {
+                inputs.set_supplied_chance(0.0, part.base_crit_chance);
+            }
+            part.status_chance = 0.0;
+            let log = posed::record(&p, 4, 0.0, p.duration_seconds, 1000, 0);
+            for body in 0..2 {
+                let ticks: Vec<_> = log.events().iter().filter_map(|e| match &e.kind {
+                    Kind::Damage(d) if e.subject == Some(body) && d.origin == Origin::Embed => Some((e.t, d.raw)),
+                    _ => None,
+                }).collect();
+                let count = match (pierced, body) { (true, 0) => 2, (false, 1) => 0, _ => 6 };
+                assert_eq!(ticks.len(), count, "{weapon} pierced={pierced} body={body}: {ticks:?}");
+                for (i, (at, damage)) in ticks.iter().enumerate() {
+                    assert!((damage - raw).abs() < 1e-6, "{weapon}: {ticks:?}");
+                    assert!((at - ticks[0].0 - (i / 2) as f64).abs() < 1e-6);
+                }
+            }
+        }
+    }
+}

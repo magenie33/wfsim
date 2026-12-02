@@ -8,11 +8,13 @@ description: "On Weapon Status Effect: +0.1 Range for 8 seconds. Stacks 20x"
 selection: choose_one
 
 effects:
-  # No stacking payload grants range.
-  - kind: unmodelled_on_weapon_status_effect_range_for_8s
-    value: 0.1
-  # VERBATIM: "Stacks 20x"
-  - kind: unmodelled_stacks_up_to_x
+  - kind: stacking_buff
+    trigger: status_applied
+    grants: melee_range
+    per_stack: 0.1
+    max_stacks: 20
+    duration_seconds: 8.0
+    decay: all_at_once
 
 source:
   url: https://wiki.warframe.com/w/Thalys

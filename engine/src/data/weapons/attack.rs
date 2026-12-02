@@ -1078,9 +1078,11 @@ pub struct EmbedSpec {
     /// In a head: seconds until it explodes, and how many hits the explosion
     /// lands. The explosion takes the additive headshot bracket (the scope,
     /// Deadhead) and not the head's location multiplier.
+    #[serde(default)]
     pub head_after_seconds: f64,
+    #[serde(default)]
     pub head_explosion_hits: u32,
-    pub explosion: RadialSpec,
+    pub explosion: Option<RadialSpec>,
 }
 
 /// ONE THROW'S GRENADE: a contact hit and an explosion, laid out like a bomblet.

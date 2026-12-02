@@ -78,7 +78,6 @@ attack:
 
 unmodeled:
 - 'The lingering flames the grenades leave are not modelled: the page gives 11 s of damage but no per-tick figure. The number reads low.'
-- The explosion's falloff is not modelled; the one target stands at the centre and always takes the full 2,000, never the 1,400 at the rim.
 
 source:
   url: https://wiki.warframe.com/w/Cortege

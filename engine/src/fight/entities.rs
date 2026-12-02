@@ -61,6 +61,7 @@ pub(super) struct EmbedState {
     /// chamber's first round, the shot combo counter. Measured for the last two
     /// (M117): a first round's orb reads 835 on all three of its hits.
     pub(super) carried: f64,
+    generation: u32,
     /// The additive headshot bracket as of the shot, which the explosion takes
     /// (M117: x1.6 with the scope, x1.9 with Deadhead, x1 from the hip).
     pub(super) head_bracket: f64,
@@ -85,21 +86,25 @@ impl EmbedState {
         point: crate::rules::geometry::Vec3,
         t: f64,
         head: bool,
+        pierced: bool,
+        generation: u32,
         carried: f64,
         head_bracket: f64,
         types_before: u32,
     ) -> Self {
+        let detonates = head && part.explosion.is_some();
         Self {
             owner,
             part,
             body,
             point,
             carried,
+            generation,
             head_bracket,
             types_before,
             next_hit: t,
-            hits_left: if head { 1 } else { 1 + part.body_more_hits },
-            explodes_at: head.then_some(t + part.head_after_seconds),
+            hits_left: if detonates || (pierced && part.explosion.is_none()) { 1 } else { 1 + part.body_more_hits },
+            explodes_at: detonates.then_some(t + part.head_after_seconds),
         }
     }
 
@@ -634,6 +639,10 @@ fn embed_event(
         &mut turn.d.status, &params.foe, 0,
     );
     let Entity::Embed(e) = &mut entities[i] else { unreachable!() };
+    if e.part.explosion.is_none() && e.generation != bodies[e.body].state.generation {
+        entities.remove(i);
+        return Flow::Go;
+    }
     let is_hit = e.hits_left > 0 && e.explodes_at.is_none_or(|x| e.next_hit <= x);
     // THE FIRST HIT is the one that lands with the round: none spent yet.
     let first = is_hit && e.hits_left == if e.explodes_at.is_some() { 1 } else { 1 + e.part.body_more_hits };
@@ -647,24 +656,25 @@ fn embed_event(
         // ITS HITS TAKE THE WEAPON'S CO TERM ON THE ROUND'S BASE, and the
         // compression beside it; the explosion takes neither (M118): 788 =
         // 596.25 x 1.12 + 150 x 0.8, a 10391 headshot explosion beside a status.
-        let mut hit = lingering_of(&orb.part.hit, Some(active.co_behavior));
+        let mut hit = lingering_of(&orb.part.hit, orb.part.hit.takes_condition_overload.then_some(active.co_behavior));
         hit.co_base = Some(active.co_base.against(orb.part.hit.co_base.of()).borrowed_for(crate::model::CoStage::Field));
         hit.co_status_types = first.then_some(orb.types_before);
-        hit.takes_compression = true;
+        hit.takes_compression = orb.part.explosion.is_some();
         (hit, 1, orb.carried)
     } else {
         entities.remove(i);
-        (lingering_of(&orb.part.explosion, None), orb.part.head_explosion_hits, orb.carried * orb.head_bracket)
+        (lingering_of(orb.part.explosion.as_ref().expect("head burst was armed"), None), orb.part.head_explosion_hits, orb.carried * orb.head_bracket)
     };
     let scene = &params.scene_3d;
     // TWO HITS OF THE EXPLOSION ARE TWO INSTANCES, each its own crit and its own
     // forced Cold (M117: 5195 beside 1484 off one headshot).
     for _ in 0..hits {
         for b in 0..bodies.len() {
+            if part.radius_m == 0.0 && b != orb.body { continue; }
             let distance = if b == orb.body { 0.0 } else { scene.distance_to_body(orb.point, b) };
             if !crate::rules::space::within(distance, part.radius_m) { continue; }
             let (Some(spec), Some(here)) = (params.body(b), bodies.get_mut(b)) else { continue };
-            let falloff = part.falloff_at(distance);
+            let falloff = if part.radius_m == 0.0 { 1.0 } else { part.falloff_at(distance) };
             let killed = field_tick(
                 turn.w, orb.owner, &part, multiplier * falloff, at, turn.ctx, here, b, turn.gal,
                 turn.arc, params, active, r, rec, turn.d, spec.params, crate::record::Origin::Embed,

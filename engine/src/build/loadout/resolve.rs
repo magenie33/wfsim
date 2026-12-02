@@ -229,7 +229,7 @@ pub fn resolve_for(
     // died) that the panel cannot know.
     let (mut per_tendril_cc, mut per_tendril_sc, mut mag_refill) = (0.0, 0.0, 0.0);
     // A syndicate augment's radial, resolved from the six-effect table.
-    let mut syndicate_radial: Option<crate::data::syndicates::SyndicateDef> = None;
+    let mut syndicate_radial = base.syndicate_effect.map(|id| *crate::data::syndicates::get(id).expect("catalog syndicate effect"));
     // Blast RANGE bucket (Firestorm / Fulmination): + the sum, of base radius.
     let mut br = 0.0;
     let mut base_damage_if_no_enemy_within = Vec::new();
@@ -305,7 +305,7 @@ pub fn resolve_for(
     // AN EVOLUTION'S COMBO TERMS JOIN THE MODS' BUCKETS, the same sums.
     let mut combo_duration_add = base.evo_melee_combo_duration;
     let mut initial_combo = 0.0f64;
-    let mut heavy_efficiency = base.evo_heavy_attack_efficiency;
+    let mut heavy_efficiency = base.base_heavy_attack_efficiency + base.evo_heavy_attack_efficiency;
     let mut combo_duration_mult = 1.0f64;
     let mut melee_range_add = 0.0f64;
     let mut additional_targets = 0.0f64;
@@ -1064,7 +1064,9 @@ pub fn resolve_for(
         // Tenno is; the neutral player sprints at 0.9 — the slowest frame — so
         // a perk gated on speed pays nothing until someone says which frame is
         // holding the gun.
-        base.evo_fire_rate_bonus + gate(GatedGrant::FireRate) + physical_bonus.fire_rate_bonus
+        base.evo_fire_rate_bonus
+            + if tenno.state.sliding || base.form == crate::model::FormKind::Slide { base.sliding_fire_rate_bonus } else { 0.0 }
+            + gate(GatedGrant::FireRate) + physical_bonus.fire_rate_bonus
     };
     // PRELUDE OF MIGHT, resolved here because it is the one evolution whose
     // condition is the BUILD's own output: "with Critical Chance below 40%".
@@ -1680,7 +1682,7 @@ pub fn resolve_for(
         body_more_hits: e.body_more_hits,
         head_after_seconds: e.head_after_seconds,
         head_explosion_hits: e.head_explosion_hits,
-        explosion: a_resolved(&e.explosion),
+        explosion: e.explosion.as_ref().map(&a_resolved),
     });
 
     // The lingering FIELD (Torid's Toxin cloud): its own base vector, crit and

@@ -369,7 +369,7 @@ fn panel_for_spec(
         body_more_hits: e.body_more_hits,
         head_after_seconds: e.head_after_seconds,
         head_explosion_hits: e.head_explosion_hits,
-        explosion: a_radial(&RadialSpec { takes_multishot: false, ..e.explosion.clone() }),
+        explosion: e.explosion.as_ref().map(|r| a_radial(&RadialSpec { takes_multishot: false, ..r.clone() })),
     });
 
     // THE BOMBLETS, both halves through the same builder — see `ClusterSpec`.
@@ -521,6 +521,7 @@ fn panel_for_spec(
     let accuracy = super::accuracy::profile(id);
     let mut base = WeaponBase {
         weapon_id: metadata.id.as_str(),
+        syndicate_effect: metadata.syndicate_effect.as_deref(),
         group_id: metadata.transform_group.as_deref().unwrap_or(metadata.id.as_str()),
         additional_projectile: None,
         weakness_bonus: s.weakness_bonus.or_else(|| s.transforms_from.as_deref()
@@ -875,6 +876,7 @@ fn panel_for_spec(
         evo_initial_combo: 0.0,
         evo_melee_combo_duration: 0.0,
         evo_combo_count_chance: 0.0,
+        base_heavy_attack_efficiency: 0.0,
         evo_heavy_attack_efficiency: 0.0,
         evo_melee_range_m: 0.0,
         evo_follow_through_bonus: 0.0,
@@ -968,6 +970,7 @@ fn panel_for_spec(
         multishot_ammo_bonus: 0.0,           // raised by Plentiful Mayhem
         // Raised by evolutions, never by the raw weapon data.
         evo_fire_rate_bonus: 0.0,
+        sliding_fire_rate_bonus: 0.0,
         evo_reload_bonus: 0.0,
         rs_on_empty_reload: 0.0,
         armor_strip_per_puncture: 0.0,

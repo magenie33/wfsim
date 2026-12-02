@@ -2260,3 +2260,29 @@ fn radial_status_pulses_do_not_pollute_neighbour_co_or_evict_other_gas_clouds() 
         "each cloud must land full 10-stack damage (~{expected_10_stack}) without eviction: {gas_hits_on_b:?}"
     );
 }
+
+#[test]
+fn tazicor_pays_three_sequential_half_damage_links() {
+    let base = crate::model::WeaponBase::from_data("tazicor", false, &[]);
+    let panel = crate::build::loadout::resolve(&base, &[], crate::model::StackPolicy::Emergent);
+    let mut arena = crate::arena::Arena::training(0.06);
+    arena.target_at = crate::rules::space::Vec2::new(0.0, 5.0);
+    arena.body_parts = mono_body(1.0);
+    arena.others = (1..=4).map(|i| crate::formation::FoeSpec {
+        id: format!("link{i}"), params: arena.target.clone(), body_parts: mono_body(1.0),
+        at: crate::rules::space::Vec2::new(4.0 * f64::from(i), 5.0),
+    }).collect();
+    let mut p = FightParams::from_panel(&panel, &arena, &ArcaneFx::none());
+    p.beam_ramp_floor = 1.0;
+    p.base_crit_chance = 0.0;
+    if let Some(inputs) = p.critical_inputs.as_mut() {
+        inputs.set_supplied_chance(0.0, p.unmodded_crit_chance);
+    }
+    p.status_chance = 0.0;
+    let log = posed::record(&p, 7, 0.0, p.duration_seconds, 1000, 0);
+    let hits: Vec<_> = log.events().iter().filter_map(|event| match &event.kind {
+        crate::record::Kind::Damage(hit) => Some((event.subject.unwrap(), hit.raw)),
+        _ => None,
+    }).collect();
+    assert_eq!(hits, [(0, 5.0), (1, 2.5), (2, 1.25), (3, 0.625)]);
+}

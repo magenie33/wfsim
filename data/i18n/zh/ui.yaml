@@ -1443,6 +1443,16 @@ ui:
   "Procs": 触发数量
   "Guided Projectile Speed": 制导弹速
   "Guided speed cap after the initial unguided interval.": 初始直飞阶段结束后的制导弹速上限。
+  "Health restoration and the parkour buff from Truth are unmodelled.": "真理的生命恢复和跑酷增益尚未建模。"
+  "Health restoration, the armour buff and the stun from Justice are unmodelled.": "正义的生命恢复、护甲增益和眩晕尚未建模。"
+  "Energy restoration and the energy capacity buff from Entropy are unmodelled.": "熵数的能量恢复和能量上限增益尚未建模。"
+  "Energy restoration and the movement speed buff from Blight are unmodelled.": "毁坏的能量恢复和移动速度增益尚未建模。"
+  "Embedded Hits": 嵌入命中次数
+  "Hit Interval": 命中间隔
+  "Hits on Penetration": 穿透目标命中次数
+  "Embedded hit": 嵌入伤害
+  "Embedded head explosion": 头部嵌入爆炸
+  "Explosion Instances": 爆炸次数
   "Projectile Speed": 投射物速度
   "Punch Through": 穿透
   "Body Punch Through": 躯体穿透
@@ -1586,8 +1596,6 @@ ui:
   "The grenade's damage scales with how full the magazine is (page), and this entry always fires the full-magazine grenade. Every later shot in a magazine reads high unless the rifle is reloaded first, which is how it is played.": "榴弹伤害与弹匣剩余比例成正比（页面），本条目每次都打满弹匣的那一发。一个弹匣里第一发之后的每一发都偏高，除非先换弹，而这正是它的实际用法。"
   "The explosion comes on the reload: rounds lodge in surfaces and explode in 1.5 m when reloading, up to 32 at a time (wiki). The engine's explosions go off on impact, so the 48 Blast a round is not counted, and against anything that survives a magazine the number reads low by about four fifths.": "爆炸发生在换弹时：子弹嵌在表面，换弹时在 1.5 米内爆炸，一次最多 32 发（wiki）。引擎的爆炸在命中时发生，所以每发 48 点爆炸伤害未计入；面对能扛过一个弹匣的目标，数字大约偏低五分之四。"
   "The explosion is the whole weapon, and its radius is not modelled: the mine deals no contact damage, so this entry carries the blast as the shot's own damage. Against one target, as in this fight and on the boards, the number is exact; against a crowd it reads low.": "爆炸就是这把武器的全部，而它的半径未建模：地雷没有接触伤害，所以本条目把爆炸当作这一发自己的伤害。对单个目标（本场和榜单都是如此）数字是准确的；面对人群时偏低。"
-  "The innate Corrosive damage over time, 177 of each dart's 253, is dealt in 3 ticks of 59 over 2 s, per multishot pellet. The engine has no damage-over-time attack, so it is not counted, and against one target the number is about a third of the real one.": "自带的腐蚀持续伤害占每根飞镖 253 点中的 177 点，在 2 秒内分 3 跳、每跳 59 点，多重射击的每一发各自生成一份。引擎没有持续伤害类攻击，所以未计入；对单个目标，数字大约只有真实值的三分之一。"
-  "The innate Corrosive damage over time, 81 of each dart's 130, ticks at 27, per multishot pellet. The engine has no damage-over-time attack, so it is not counted, and against one target the number is about a third of the real one.": "自带的腐蚀持续伤害占每根飞镖 130 点中的 81 点，每跳 27 点，多重射击的每一发各自生成一份。引擎没有持续伤害类攻击，所以未计入；对单个目标，数字大约只有真实值的三分之一。"
   "The pellet count spools up too, one more per consecutive shot (page); this entry fires the full count from the first shot. No fire-rate ramp is published either, so the rate is the settled one.": "弹丸数也会累积，每连续一发多一颗（页面）；本条目从第一发起就打满弹丸数。页面同样没有公布射速的爬升数据，所以射速也是稳定后的数值。"
   "The perfect shot is not carried: the module gives a third attack, an arrow released in a window at 1.05 s, for more damage than this full draw. The engine has no way to describe a timing window, so one weapon cannot carry both. A player who hits the window does better than this number.": "完美射击未录入：模块给了第三段攻击，在 1.05 秒窗口内松手射出的箭，伤害高于这里的满蓄力。引擎无法描述时机窗口，所以一把武器不能同时带两者。抓住窗口的玩家高于这个数字。"
   "The field pulls enemies within 10 m toward it for 30 s, the reason it is thrown. Grouping enemies helps every area weapon in a real room; enemies here do not move, so it changes nothing.": "力场会在 30 秒内把 10 米内的敌人拉向自己，这正是投出它的目的。把敌人聚在一起对真实房间里的每件范围武器都有帮助；这里的敌人不会移动，所以没有影响。"
@@ -2154,9 +2162,7 @@ ui:
   "The +50% reload speed while sprinting is not modelled: the player stands still here (Gauss and Gauss Prime double it to +100%).": "冲刺时 +50% 换弹速度未建模：这里的玩家站着不动（Gauss 和 Gauss Prime 翻倍为 +100%）。"
   "The 0.8 s embed delay before the slug detonates, during which it pulls in enemies within 6 m, is not modelled.": "弹丸引爆前 0.8 秒的嵌入延迟未建模；期间它会把 6 米内的敌人拉过来。"
   "The 11-degree spread is not modelled; at zero distance all eleven pellets land.": "11 度散布未建模；零距离时十一颗弹丸全部命中。"
-  "The 20-40 degree spread is not modelled; at zero distance all six pellets land.": "20–40 度散布未建模；零距离时六颗弹丸全部命中。"
   "The 5% life steal on headshots adds nothing here: there is nothing to heal.": "爆头附带的 5% 吸血在这里不产生收益：没有需要回复的生命。"
-  "The 8-degree spread is not modelled; at zero distance all six missiles land on the one target.": "8 度散布未建模；零距离时六枚导弹全部命中唯一的目标。"
   "Accuracy also improves during the spool (wiki); this entry uses the settled spread, so an early burst is tighter here than in game.": "转膛过程中精度也会提升（wiki）；本条目用的是收紧后的散布，所以前段连射比游戏里更集中。"
   "The alt-fire spends the whole magazine to deploy a turret that shoots on its own, with a 75 Blast expiry blast (wiki, module). The engine has no deployed turret, so neither the turret nor the magazine it costs is counted.": "副射击会耗尽整个弹匣，部署一座自动射击的炮台，到期时爆炸造成 75 爆炸伤害（wiki、模块）。引擎没有可部署的炮台，所以炮台和它消耗的弹匣都未计入。"
   "The alt-fire only changes the zoom (wiki), so this weapon has one attack and no mode to choose.": "副攻击只调整倍率（wiki），所以这把武器只有一种攻击，没有可选的模式。"
@@ -2166,7 +2172,6 @@ ui:
   "The battery discharge when the magazine empties, a 20 m pulse for 100 Impact, is not built yet. Its rule is published: base damage, faction damage and Firestorm apply; elemental and multishot bonuses do not, and blast-radius mods reach it. Its status is a 100% chance, not a forced proc. The number reads low.": "弹匣打空时的电池放电（20 米范围、100 冲击伤害）尚未实现。它的规则是公开的：受基础伤害、派系伤害和 Firestorm 影响，不受元素和多重射击加成影响，爆炸半径 MOD 对它有效。它的触发是 100% 几率，不是必定触发。数字偏低。"
   "The beam's cone, 'radial damage varying from 1 to 4 meters in a cone shape' (wiki), has no published damage figure and is not modelled. Only the direct beam is applied, so against anything the cone would catch the number reads low.": "光束的锥形范围（wiki：「1 到 4 米不等的锥形范围伤害」）没有公布伤害数值，未建模。这里只计光束直击，所以面对锥形能覆盖到的目标时数字偏低。"
   "The beam's 0.15 m thickness, the largest of any continuous weapon, is not modelled: the beam here is a ray, so a shot that would clip an enemy with its edge misses, and Heavy Caliber's accuracy penalty costs more than in game.": "光束 0.15 米的粗细（所有连续武器中最粗）未建模：这里的光束是射线，所以本该用边缘擦到敌人的一击会打空，Heavy Caliber 的精度惩罚也比游戏里代价更大。"
-  "The Blight syndicate effect blinds enemies in a radius and opens them to finishers (wiki). It runs on a syndicate meter the sim does not track, and blindness is crowd control; it is not counted.": "Blight 集团特效会让一定范围内的敌人致盲，并可被处决（wiki）。它由模拟不追踪的集团能量驱动，致盲又属于控制效果；未计入。"
   "The Bullet Attractor deals no damage. Its value, redirecting enemy fire and letting a punch-through round hit twice, needs enemies that shoot back and a second target; the number is unaffected.": "子弹吸引力场本身不造成伤害。它的价值（引开敌人火力、让穿透弹命中两次）需要会还击的敌人和第二个目标，数字不受影响。"
   "The Burst Shot is not modelled; this entry carries only the Charged Shot.": "Burst Shot 未建模；本条目只有 Charged Shot。"
   "The wiki's Condition Overload catalog gives this weapon's lingering cloud its own row, 4100% of its base; that row is not entered here yet, so the cloud takes 100% and a status-stacking build reads low on it.": "wiki 的异况超量目录给这把武器的毒云单独一行，按其基础值的 4100%；这一行在这里还没有录入，所以毒云按 100% 计算，堆异况的配装在它身上数字偏低。"
@@ -2177,13 +2182,11 @@ ui:
   "The wiki's Condition Overload catalog gives this weapon's radial its own row, 350% of its base; that row is not entered here yet, so the radial takes 100% and a status-stacking build reads low on it.": "wiki 的异况超量目录给这把武器的爆炸单独一行，按其基础值的 350%；这一行在这里还没有录入，所以爆炸按 100% 计算，堆异况的配装在它身上数字偏低。"
   "The wiki's Condition Overload catalog gives this weapon's radial its own row, 75% of its base; that row is not entered here yet, so the radial takes 100% and a status-stacking build reads high on it.": "wiki 的异况超量目录给这把武器的爆炸单独一行，按其基础值的 75%；这一行在这里还没有录入，所以爆炸按 100% 计算，堆异况的配装在它身上数字偏高。"
   "Chain lightning is not modelled, and it is a third of the weapon: each hit rolls 0-3 extra strikes (30/35/17.5/17.5%), guaranteed after three failures, chaining twice within 10 m. There is one target here, so the number reads low against a crowd.": "连锁闪电未建模，而它占这把武器的三分之一：每次命中掷出 0–3 道额外闪电（30/35/17.5/17.5%），连续三次落空后必定触发，在 10 米内连锁两次。这里只有一个目标，所以面对人群时数字偏低。"
-  "Chaining is not modelled, and it is what the weapon is for: the beam jumps to up to 3 enemies within 5 m of each other. There is one target here, so against a crowd the number reads low.": "连锁未建模，而这正是这把武器的用途：光束会在彼此 5 米内的最多 3 个敌人之间跳跃。这里只有一个目标，所以面对人群时数字偏低。"
   "The charge time is not modelled because the page publishes none: mods treat it as a charge weapon, but it fires at the listed 1.00/s. A real draw can only be slower, so the rate is a ceiling.": "蓄力时间没有公开，所以未建模：MOD 仍按蓄力武器对待它，但它按面板的 1.00/秒 开火。真实蓄力只会更慢，所以射速是上限。"
   "This form is called a Charged Shot but has a semi-auto trigger with no charge time, so it is paced as a slow semi-auto shot.": "这个形态叫 Charged Shot，但它是半自动扳机、没有蓄力时间，所以按慢速半自动射击计算。"
   "The Condition Overload bonus ignores damage falloff (the catalog's notes on this row).": "异况超量的加成无视伤害衰减（目录这一行的备注）。"
   "The Condition Overload bonus ignores damage falloff (the catalog's notes on both rows); here it falls off with the shot, so a status-stacking build at range reads low.": "异况超量的加成无视伤害衰减（目录在两行备注中都写明）；这里它会随子弹一起衰减，所以远距离堆异况的配装数字偏低。"
   "The cold field is not modelled, and it is most of the weapon: each grenade leaves a 1.5 m field dealing 20 Cold a second at 30% status, with no published duration. Only the grenade's 10 Impact is counted, so the number reads low.": "冰冻力场未建模，而它是这把武器的主体：每颗榴弹留下一个 1.5 米的力场，每秒 20 冰冻伤害、触发率 30%，没有公开的持续时间。这里只计榴弹本身的 10 冲击伤害，所以数字偏低。"
-  "The Entropy syndicate effect detonates enemies and restores the wielder's Energy (wiki). It runs on a syndicate meter the sim does not track; it is not counted.": "Entropy 集团特效会引爆敌人并为持有者恢复能量（wiki）。它由模拟不追踪的集团能量驱动；未计入。"
   "the FIVE-KILL GATE is not modelled — in game this alt-fire has to be earned with five kills from the primary fire before it can be used at all, and this entry fires it from the first second": 五杀解锁条件尚未建模 —— 游戏里这个副射击必须先用主射击拿到五个击杀才能使用，而这个条目从第一秒就能开火
   "Its drawback, converting health to ammo (up to 5% of max health), is not modelled: nothing shoots back and the Tenno has no health here, so the rifle is shown without its cost.": "它的代价（把生命转换为弹药，最多消耗最大生命的 5%）未建模：这里没有东西会还击，Tenno 也没有生命值，所以展示的是没有代价的这把步枪。"
   "Its drawback, converting health to ammo, is not modelled: nothing shoots back and the Tenno has no health here, so the rifle is shown without its cost.": "它的代价（把生命转换为弹药）未建模：这里没有东西会还击，Tenno 也没有生命值，所以展示的是没有代价的这把步枪。"
@@ -2194,7 +2197,6 @@ ui:
   "The charged shot's explosion is not modelled either: 1,100 Heat in 3 m at 38% crit and 3.2x, falling off to 70% at the rim, needing no line of sight.": "蓄力射击的爆炸同样未建模：3 米内 1100 火焰伤害，暴击率 38%、3.2 倍，边缘衰减到 70%，不需要视线。"
   "The Incarnon form's bouncing secondary projectiles are not modelled: a stacked shot releases 2 to 5, each exploding on up to 3 bounces.": "灵化形态的弹跳次级弹体未建模：叠层的一发会放出 2 到 5 个，每个最多弹 3 次并各自爆炸。"
   "the Incarnon form's route to stacks is not modelled — entering grants 1 and leaving grants one per shell that was missing, on top of a free magazine refill, and played to the edge that is 2 x magazine - 1 stacks in one cycle": 灵化形态那条攒层路线尚未建模 —— 进形态给 1 层，出形态按进去时缺的每一发再给 1 层，还外送一次装满弹匣；打到极限是一个循环 2×弹匣−1 层
-  "The Justice syndicate effect detonates a radial blast and heals the wielder (wiki). It runs on a syndicate meter the sim does not track; the blast is not counted.": "Justice 集团特效会引爆一次范围爆炸并治疗持有者（wiki）。它由模拟不追踪的集团能量驱动；这次爆炸未计入。"
   "The Lifted synergy is not modelled: the wiki gives up to 13 extra direct-hit instances against a Lifted enemy, and its alt-fire guarantees Lifted. Only the Lifted status is applied (Condition Overload counts it), so the primary reads low while the target is lifted.": "浮空联动未建模：wiki 写明打浮空目标时最多 13 次额外直击伤害，而它的副射击必定浮空。这里只应用了浮空状态（异况超量会计入），所以目标浮空期间主射击数字偏低。"
   "The lingering flames the grenades leave are not modelled: the page gives 11 s of damage but no per-tick figure. The number reads low.": "榴弹留下的持续火焰未建模：页面给出持续 11 秒，但没有每跳数值。数字偏低。"
   "the LOADOUT, not what the wielder is doing: off means a full one, which is what the board is scored under. On, this weapon is the only one carried — the Vasto's Lone Gun pays its \"With No Primary Equipped\" half, and every \"On Equip from Primary\" or \"while Holstered\" clause becomes impossible rather than merely unmodelled": 配装本身，而不是使用者在做什么：关闭时表示带着完整的一套武器，榜单也是按这个跑分的。开启后这把枪就是身上唯一的武器——瓦斯托的「孤枪」会付出它「未装备主武器时」的那一半，而所有「从主武器切换时」「收枪状态下」的词条则从「没做建模」变成「根本不可能触发」
@@ -2209,7 +2211,6 @@ ui:
   "The Void proc's reset of Sentient and Shadow Stalker damage adaptation is not modelled.": "虚空异况对 Sentient 与暗影 Stalker 伤害适应的重置未建模。"
   "The Single Rocket Explosion is not modelled; this entry carries only the Single Rocket Impact.": "Single Rocket Explosion 未建模；本条目只有 Single Rocket Impact。"
   "The Toxin embed, a second attack dealing damage over 3 s on top of the hit (page), is not modelled; only the hit is carried.": "毒素嵌入（命中之外再用 3 秒造成伤害的第二段攻击，页面）未建模；只计命中本身。"
-  "The Truth syndicate effect detonates a radial blast that strips some armour (wiki). It runs on a syndicate meter the sim does not track; the blast is not counted.": "Truth 集团特效会引爆一次削减部分护甲的范围爆炸（wiki）。它由模拟不追踪的集团能量驱动；这次爆炸未计入。"
   "The Uncharged Shot is not modelled; this entry carries only the Charged Shot.": "Uncharged Shot 未建模；本条目只有 Charged Shot。"
   "the aimed target": "被瞄准的目标"
   "The alt-fire cannot be reloaded early to skip its delay, and Kinetic Ricochet does not affect it; the sim does not interrupt reloads, so neither changes anything here.": "副射击不能提前换弹来跳过延迟，Kinetic Ricochet 也对它无效；模拟不打断换弹，所以两者在这里都没有影响。"
@@ -2267,7 +2268,6 @@ ui:
   "The cone is 2 m thick (wiki); the sim fires a ray with no width.": "锥形范围有 2 米厚（wiki）；模拟发射的射线没有宽度。"
   "The damage type rotation is averaged: the weapon deals 130 of one type at a time, cycling Impact, Puncture, Slash, and this entry splits it evenly. Total damage and status mix are exact; armour is not, because mitigation applies per instance.": "伤害类型轮换按平均计算：这把武器每次打 130 点单一类型，按冲击、穿刺、切割循环，本条目则平均分成三份。总伤害和异况比例是准确的；护甲减伤不准确，因为减伤按每次伤害分别计算。"
   "The damage type rotation is averaged: the weapon deals 160 of one type at a time, cycling Impact, Puncture, Slash, and this entry splits it evenly. Total damage and status mix are exact; armour is not, because mitigation applies per instance.": "伤害类型轮换按平均计算：这把武器每次打 160 点单一类型，按冲击、穿刺、切割循环，本条目则平均分成三份。总伤害和异况比例是准确的；护甲减伤不准确，因为减伤按每次伤害分别计算。"
-  "A dart that pierces an enemy deals it only 1 tick of the damage over time (page); not modelled either.": "飞镖穿过的敌人只吃 1 跳持续伤害（页面）；同样未建模。"
   "The dart's 1.5 s explosion delay is not modelled: the blast arrives with the dart, so a short fight gets its damage early.": "飞镖 1.5 秒的爆炸延迟未建模：爆炸与飞镖同时到达，所以短时间的战斗拿到伤害的时间偏早。"
   "The discharge also strips Sentient and Shadow Stalker damage resistances; no target here has any.": "放电还会移除 Sentient 和暗影 Stalker 的伤害抗性；这里没有目标带有这种抗性。"
   "The duplex trigger is not modelled: one pull fires two rounds in game, and this entry paces one per pull.": "双发扳机未建模：游戏里扣一次发射两发，本条目按每次一发计算。"
@@ -2279,7 +2279,6 @@ ui:
   "The explosion arrives 0.6 s after the bolt lands, which lets an enemy walk out of it (page); here it resolves on impact, so nothing escapes.": "爆炸在弩箭落地 0.6 秒后才发生，敌人可以趁机走出范围（页面）；这里命中即结算，所以没有东西能躲开。"
   "The explosion's +9 s status duration is applied before other percentage duration bonuses (page), and is not modelled.": "爆炸的 +9 秒异况持续时间会在其他百分比持续时间加成之前生效（页面），未建模。"
   "The catalog says the explosion takes Condition Overload computed on the direct hit's base, 200 against the radial's own 60. That base is not entered, so the radial takes none and a status-stacking build reads low on it.": "目录写明爆炸会吃异况超量，并按直击的基础伤害计算（200，而爆炸自身为 60）。这个基数没有录入，所以爆炸不吃这一项，堆异况的配装在它身上数字偏低。"
-  "The explosion's falloff is not modelled; the one target stands at the centre and always takes the full 2,000, never the 1,400 at the rim.": "爆炸衰减未建模；唯一的目标站在中心，始终吃满 2000，不会是边缘的 1400。"
   "The explosion's falloff is not published, so it is not modelled; the target stands at the centre and takes the full 228.": "爆炸衰减没有公布，所以未建模；目标站在中心，吃满 228。"
   "The explosion's falloff is not published, so it is not modelled; the target stands at the centre and takes the full 30.": "爆炸衰减没有公布，所以未建模；目标站在中心，吃满 30。"
   "The explosion's forced ragdoll and the alt-fire's forced knockdown on embed are crowd control; enemies here do not move, so neither applies.": "爆炸的必定布娃娃效果和副射击嵌入时的必定击倒都是控制效果；这里的敌人不会移动，所以都不适用。"
@@ -2337,7 +2336,6 @@ ui:
   "The projectiles home on enemies (wiki); shots here already land where aimed, so homing adds nothing.": "弹体会追踪敌人（wiki）；这里的子弹本来就落在瞄准处，所以追踪不产生收益。"
   "The projectiles arc and travel slowly, so at range they must be led; every shot here connects, so against a moving target the real hit rate is lower.": "弹体弧线大、飞得慢，远距离需要提前量；这里每一发都命中，所以面对移动目标时实际命中率更低。"
   "The projectiles are 1 m thick (wiki); the sim fires a ray with no width.": "弹体有 1 米厚（wiki）；模拟发射的射线没有宽度。"
-  "The radial's falloff is not modelled; the one target at the centre always takes the full 72, never the 58 at the rim.": "范围伤害衰减未建模；中心的目标始终吃满 72，不会是边缘的 58。"
   "Its radius is not affected by Fulmination (wiki); this entry has no radius for it to change anyway.": "它的半径不受 Fulmination 影响（wiki）；本条目本来也没有可以改变的半径。"
   "the reload-from-empty penalty that pays for it: an innate -20% Reload Speed, taking the 1.7 s reload to 2.125 s. Not applied, because what it buys is not either": "为那枚榴弹买单的空匣换弹惩罚：自带 -20% 换弹速度，把 1.7 秒的换弹拖到 2.125 秒。这里没有施加，因为它买到的东西这里也没算"
   "the reload-from-empty penalty that pays for them: an innate -20% Reload Speed, additive with Quickdraw, taking the 1.7 s reload to 2.125 s. Not applied, because what it buys is not either": "为那些榴弹买单的空匣换弹惩罚：自带 -20% 换弹速度，与「快速拔枪」加算，把 1.7 秒的换弹拖到 2.125 秒。这里没有施加，因为它买到的东西这里也没算"

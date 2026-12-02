@@ -239,7 +239,7 @@ pub struct EmbedBase {
     pub body_more_hits: u32,
     pub head_after_seconds: f64,
     pub head_explosion_hits: u32,
-    pub explosion: RadialBase,
+    pub explosion: Option<RadialBase>,
 }
 
 /// One throw's grenade, the bomblet's shape.

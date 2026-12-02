@@ -17,7 +17,8 @@ effects:
     clause: "On 50 Energy Spent: Increase Base Damage by +10 for 10 seconds"
     reason: warframe_abilities
   # see notes: modelled_no_rule_clause
-  - kind: unmodelled_stacks_up_to_x
+  - kind: stack_limit_qualifier
+    max_stacks: 4
 
 source:
   url: https://wiki.warframe.com/w/Bronco_Incarnon_Genesis

@@ -2,9 +2,6 @@ id: coda_tysis
 name: Coda Tysis
 slot: secondary
 weapon_type: secondary
-# THE ONE WEAPON IN THIS BATCH WHOSE NUMBER IS MATERIALLY UNDERSTATED, and it is
-# stated here rather than discovered: 70% of what this dart deals is a DoT the
-# engine has no shape for. See the unmodelled list.
 class: pistol
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
@@ -38,11 +35,7 @@ co_behavior: additive_with_base_damage
 # Cold, Electricity, Toxin, Magnetic, or Radiation damage, which increases the
 # listed base damage of the weapon by 25%-60%."
 #
-# THIS WEAPON APPLIES IT TWICE AND THE ARSENAL LIES ABOUT IT — "The progenitor
-# bonus is applied separately to the dart impact and the DoT effect, using the
-# relative base damage of each attack", and the page files the arsenal's own
-# display of that as a UI bug. Only the DART's share is modelled here, since
-# only the dart is.
+# Direct and embedded packets use their own base damage for valence.
 valence:
   elements: [impact, heat, cold, electricity, toxin, magnetic, radiation]
   min: 0.25
@@ -65,20 +58,16 @@ attack:
   crit_multiplier: 2.0
   status_chance: 0.50
   punch_through_m: 0.0
-  # NO RANGE ROW on this attack — Projectile at 75 m/s, and the page states no
-  # reach. See data/surveys/weapon_range.yaml.
-  #
-  # THE 76 IS THE DART ALONE. The in-game codex shows 135 and the page calls
-  # that wrong: "the base damage listed in the in-game codex (135) is incorrect
-  # as it is split between the two attacks (76 and 59, respectively)". So this
-  # entry carries the dart's 76 and the DoT's 59 is admitted below rather than
-  # folded in — folding it in would get the total right and the timing, the
-  # crit rolls, the proc draws and the progenitor split all wrong.
   damage: { impact: 18, puncture: 32, slash: 26 }   # total 76
 
+  embed:
+    hit:
+      damage: { corrosive: 59 }
+      radius_m: 0
+    body_every_seconds: 1.0
+    body_more_hits: 2
+
 unmodeled:
-  - "The innate Corrosive damage over time, 177 of each dart's 253, is dealt in 3 ticks of 59 over 2 s, per multishot pellet. The engine has no damage-over-time attack, so it is not counted, and against one target the number is about a third of the real one."
-  - "A dart that pierces an enemy deals it only 1 tick of the damage over time (page); not modelled either."
   - "On a kill the body follows the dart, damaging anyone in its path (page). There is no ragdoll here, so against a crowd the number reads low."
 
 source:

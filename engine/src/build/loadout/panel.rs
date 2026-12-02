@@ -340,7 +340,7 @@ pub struct ResolvedEmbed {
     pub body_more_hits: u32,
     pub head_after_seconds: f64,
     pub head_explosion_hits: u32,
-    pub explosion: ResolvedRadial,
+    pub explosion: Option<ResolvedRadial>,
 }
 
 impl ResolvedBlob {

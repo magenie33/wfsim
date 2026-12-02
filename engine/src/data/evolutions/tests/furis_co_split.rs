@@ -164,27 +164,7 @@ fn a_base_form_only_evolution_reaches_the_base_form_and_stops_there() {
 
 #[test]
 fn the_number_of_unmodelled_evolution_effects_only_goes_down() {
-    // TWO OF THEM ARE THE PRAEDOS'S, and both are per-MODE facts this
-    // engine has no shape for: Reaching Lunge's `+1.5 m Slide Attack Range`
-    // is a reach bonus for one form of seven, and Transfigured Momentum's
-    // trigger (a slide kill) and payoff (heavy attack efficiency) belong to
-    // different modes, which are different BUILDS here. A per-form
-    // evolution effect would retire both at once.
-    //
-    // …AND EIGHT CAME FROM RETIRING `one_target`, which is the one raise this
-    // line has taken that added no gap. Those clauses were filed as EDGES
-    // that could never pay out because the fight had one body; the arena
-    // holds a formation, so they were work all along and the count was
-    // hiding it (`notes: one_target_is_not_an_edge`). Eight of the sixteen
-    // are computed now — a punch-through gate the Boltor Prime already had
-    // — and these are what is left: a window a KILL opens, a trigger that
-    // reads a punch-through hit, and two radius clauses.
-    //
-    // THE REST ARE THE MELEE GENESES, every one entered at once: each a thing
-    // the form MAKES (rapiers, axes, fields, shards, finisher radials) or a
-    // gated, finisher or per-kill clause no kind expresses yet. They were one
-    // weapon-level admission each before; now every clause is counted.
-    const CEILING: usize = 94;
+    const CEILING: usize = 76;
     let n: usize = pool().iter().map(|d| d.unmodeled_effects().len()).sum();
     assert!(
         n <= CEILING,

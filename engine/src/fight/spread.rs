@@ -1708,6 +1708,7 @@ pub(super) fn fire_syndicate_radial(
     // THE BODY THIS LANDS ON. Its pools and the statuses on them are
     // one thing, so they arrive as one.
     body: &mut Body,
+    index: usize,
     gal: &mut GalStacks,
     arc: &mut ArcRuntime,
     params: &FightParams,
@@ -1717,14 +1718,15 @@ pub(super) fn fire_syndicate_radial(
     let Body { state: target, debuffs, .. } = body;
     let status_damage = params.status_duration_multiplier;
     let mit = debuffs.mitigation(at, status_damage, params.armor_strip_per_puncture, params.squad.enemy_armor_multiplier);
-    let amt = sy.damage * params.faction_at_time(at);
+    let foe = params.body(index).expect("syndicate recipient").params;
+    let amt = sy.damage * params.faction_at_time_for(at, foe);
     let mut breakdown = watching(rec);
     let settled = target.apply(
         amt,
         TypeShares::single(sy.element),
         false,
         at,
-        &params.foe,
+        foe,
         false,
         &mit,
         params.overguard_multiplier(),
@@ -1734,20 +1736,20 @@ pub(super) fn fire_syndicate_radial(
     r.sources.syndicate += eff;
     r.sources.syndicate_by_type[sy.element as usize] += eff;
     ledger::settle(
-        r, rec, at, seat, 0, || sy.element, PopKind::Arcane, breakdown.as_ref(), settled,
+        r, rec, at, seat, index, || sy.element, PopKind::Arcane, breakdown.as_ref(), settled,
         Some(debuffs),
         ledger::Clock::Hit,
         || Instance {
             origin: crate::record::Origin::Arcane,
             base: sy.damage,
-            layers: mul_layers(sy.damage, &faction_layers(params, at, DEPTH_HIT)),
+            layers: mul_layers(sy.damage, &faction_layers_for(params, foe, at, DEPTH_HIT)),
             ..Instance::default()
         },
     );
-    r.note_kills(u32::from(killed), at, params.drop_is_in_reach(0));
+    r.note_kills(u32::from(killed), at, params.drop_is_in_reach(index));
     if let Some(pool) = broke.filter(|_| !killed) {
-        if push_break_proc(debuffs, seat, params, at, pool, params, &params.foe,
-            target, gal, arc, r, rec, rng, 0.0, 0) {
+        if push_break_proc(debuffs, seat, params, at, pool, params, foe,
+            target, gal, arc, r, rec, rng, 0.0, index) {
             return;
         }
     }
@@ -1766,7 +1768,7 @@ pub(super) fn fire_syndicate_radial(
             &[sy.element],
             seat,
             at,
-            0,
+            index,
             InstanceScale { native_source: None, native_part: None,
                 mb_live: sy.damage,
                 crit_multiplier: 1.0,
@@ -1789,7 +1791,7 @@ pub(super) fn fire_syndicate_radial(
             r,
             rec,
             rng,
-            &params.foe,
+            foe,
             DEPTH_PROC,
         );
     }

@@ -80,7 +80,7 @@ pub fn of_builtin(id: &str) -> Option<Option<&'static str>> {
         "evo_reload_damage" | "on_empty_reload_damage"
         | "on_empty_reload_crit_damage" => "reload_from_empty",
         "on_firing_fire_rate" | "on_firing_damage" | "on_firing_multishot" => "firing",
-        "on_status_fire_rate" | "on_status_damage" => "status_applied",
+        "on_status_fire_rate" | "on_status_damage" | "on_status_melee_range" => "status_applied",
         // MELEE INFLUENCE OPENS ON AN ELECTRICITY STATUS, and it is the
         // narrowest trigger on this list: the roll is only taken while the
         // window is SHUT, which is the card's "cannot refresh while active".

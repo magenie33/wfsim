@@ -3,15 +3,23 @@
 A catalogue of the EDGES, so that "why is this perk worth nothing" is a lookup
 rather than an investigation.
 
-It is deliberately not a list of perks — `python scripts/intake_report.py --full`
-prints that, per weapon, derived from the data and therefore never stale. This
-is the other half: the half-dozen REASONS behind every entry on that list, and
-what each one is waiting for. A gap with no class here is a gap nobody has
-thought about yet, which is itself worth knowing.
+The normalized catalogs are the source of the closure queue. Run
+`python scripts/audit_unmodelled.py --csv remaining.csv` with PyYAML
+installed. Each row identifies the owner, source file, YAML pointer and
+original clause. Both spellings of the declaration, unsupported evolution
+kinds, lower-rank restrictions, Warframe passives and companion equipment
+are included. The audit also runs the production loaders to find named mod,
+arcane and evolution effects that resolve to an inert result. Shared reason templates expand with the declaring entry's
+parameters. Translations and historical notes do not add work items.
+`out_of_scope` describes scenario boundaries separately.
 
-Everything here is also on the PAGE — a weapon banner, an evolution chip, a mod
-line (`scripts/check_disclosure.mjs`). This file is for deciding what to build;
-the page is for a player deciding whether to trust a number.
+With `--client-batch DIR --evidence parsed-owner-fields.jsonl`, the audit
+verifies the archived metadata and exports original fields for matched
+resources. Weapon forms inherit a resource through their declared transform
+group. Evolution bindings require a unique closest compatibility owner
+and an exact localization match. A field declaration identifies inputs;
+closing a clause also needs the runtime branch and a regression through
+the public build or fight entry point. Keep partial clauses in the queue.
 
 ---
 
@@ -49,33 +57,19 @@ go down every fight) and one it can never fire.
 
 ## The classes
 
-### 1. ONE TARGET
+### 1. Target roster and contact
 
-The arena has a single enemy. Anything whose payoff is a second body is worth
-exactly zero and always will be, until the sim is spatial.
+The arena accepts multiple posed enemies. Punch through, beam chains,
+radial hits, corpse effects and melee sweeps can settle separately on each
+recipient. A remaining `one_target` clause needs review against the named
+attack and its actual recipient or object. A Nullifier generator, for
+example, needs its own target and callback even when its owner is present.
 
-- punch through (innate, mod-granted, or perk-granted) — the Felarx's infinite
-  body punch-through, Dual-Mode Chamber's +4 m;
-- "on punch through N enemies" triggers — Ruptured Plentitude, and **Unseen
-  Dread**, whose invisibility needs one shot to strike three enemies. Its
-  CRITICAL DAMAGE half still pays, because the wiki says the bonus takes
-  invisibility "from any source" — so the mod is partly modelled rather than
-  filed here whole;
-- a SECOND ENTITY beside the target: **Neutralizing Justice**'s Nullifier
-  generator (the wiki: it "has no effect on any other enemy in Warframe"), and
-  **Double Tap**'s object-hit reset, which needs a bubble or a tornado to hit;
-- chaining, radial spread onto others, corpse effects.
+### 2. Distance
 
-**What would have to exist first:** more than one body. That is the same change
-AoE geometry needs (see `docs/CORE.md` and the AoE reference in memory), and it
-is the single biggest structural gap in the model.
-
-### 2. DISTANCE — MOSTLY MODELLED SINCE 2026-08-15
-
-The fight has a range. The arena carries two POINTS rather than a distance
-(`engine::rules::space`), the scenario's *Distance (m)* sets it, and **both official
-rulers pin it at 0**, which is the fight every board row and every golden value
-was measured under — so nothing moved when this landed.
+Scene inputs place the player and targets in three dimensions. The weapon's
+muzzle, physical collision shape, reach and travel time determine contact.
+The scenario distance controls the initial placement.
 
 What it turned on:
 
