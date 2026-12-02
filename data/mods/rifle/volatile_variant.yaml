@@ -7,17 +7,24 @@ max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Rifle/Event/Nightwave/NightwaveSporothrixAugmentMod
 description: "Shots have +Xm Punch Through and barbs explode instantly. Barbs that strike enemies directly have +4m radius and +50% Status Chance."
 exclusive_to: [coda_sporothrix, sporothrix]
-lower_ranks_unmodelled: true
+description_by_rank:
+  - "Shots have +3 Punch Through and barbs explode instantly. Barbs that strike enemies directly have +4m radius and +25% Status Chance."
+  - "Shots have +3 Punch Through and barbs explode instantly. Barbs that strike enemies directly have +4m radius and +30% Status Chance."
+  - "Shots have +3 Punch Through and barbs explode instantly. Barbs that strike enemies directly have +4m radius and +35% Status Chance."
+  - "Shots have +3 Punch Through and barbs explode instantly. Barbs that strike enemies directly have +4m radius and +40% Status Chance."
+  - "Shots have +3 Punch Through and barbs explode instantly. Barbs that strike enemies directly have +4m radius and +45% Status Chance."
+  - "Shots have +3 Punch Through and barbs explode instantly. Barbs that strike enemies directly have +4m radius and +50% Status Chance."
+
 effects:
   - kind: punch_through_bonus
-    rank0: 0.5
+    rank0: 3.0
     rankMax: 3.0
   - kind: volatile_variant_instant_barb
   - kind: flat_blast_radius
     rank0: 4.0
     rankMax: 4.0
   - kind: radial_status_chance_bonus
-    rank0: 0.50
-    rankMax: 3.00
+    rank_values: [0.25, 0.30000001, 0.34999999, 0.40000001, 0.44999999, 0.5]
+    rankMax: 0.5
 source:
   url: https://wiki.warframe.com/w/Volatile_Variant

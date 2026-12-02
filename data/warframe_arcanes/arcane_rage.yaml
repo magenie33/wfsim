@@ -6,10 +6,13 @@ internal_name: /Lotus/Upgrades/CosmeticEnhancers/Offensive/LongGunDamageOnHeadsh
 description: "On Headshot:\n15% chance for +180% Damage to Primary Weapons for 24s"
 
 effects:
-  - kind: unmodelled
-    text: "On Headshot:"
-  - kind: unmodelled
-    text: "15% chance for +180% Damage to Primary Weapons for 24s"
+  - kind: weapon_buff
+    slot: primary
+    trigger: headshot
+    grants: base_damage
+    chance: 0.15000001
+    duration: 24
+    ranks: [0.30000001192092896, 0.6000000238418579, 0.9000000357627869, 1.2000000476837158, 1.5, 1.7999999523162842]
 
 source:
   url: https://wiki.warframe.com/w/Arcane_Rage

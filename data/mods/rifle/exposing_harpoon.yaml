@@ -7,7 +7,14 @@ max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Rifle/Event/Arbitration/GrnHarpoonGunArbitrationMod
 description: "Pulling an enemy will give +300% Critical Chance for 15s."
 exclusive_to: [harpak, harpak_harpoon]
-lower_ranks_unmodelled: true
+description_by_rank:
+  - "Pulling an enemy will give +100% Critical Chance for 15s."
+  - "Pulling an enemy will give +130% Critical Chance for 15s."
+  - "Pulling an enemy will give +160% Critical Chance for 15s."
+  - "Pulling an enemy will give +200% Critical Chance for 15s."
+  - "Pulling an enemy will give +250% Critical Chance for 15s."
+  - "Pulling an enemy will give +300% Critical Chance for 15s."
+
 effects:
   - kind: unmodelled
     clause: "+300% Critical Chance for 15s"

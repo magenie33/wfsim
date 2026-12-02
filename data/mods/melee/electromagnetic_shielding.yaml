@@ -13,9 +13,16 @@ exclusive_to:
 - ack_and_brunt_forward
 - ack_and_brunt_heavy
 - ack_and_brunt_heavy_slam
-lower_ranks_unmodelled: true
 description: While blocking, redirect 50% of damage taken by allies within 12m to yourself.
 # Redirecting allies' incoming damage needs ally damage events and blocking.
+description_by_rank:
+  - "While blocking, redirect 25% of damage taken by allies within 2m to yourself."
+  - "While blocking, redirect 30% of damage taken by allies within 4m to yourself."
+  - "While blocking, redirect 35% of damage taken by allies within 6m to yourself."
+  - "While blocking, redirect 40% of damage taken by allies within 8m to yourself."
+  - "While blocking, redirect 45% of damage taken by allies within 10m to yourself."
+  - "While blocking, redirect 50% of damage taken by allies within 12m to yourself."
+
 effects:
 - kind: unmodelled
 source:

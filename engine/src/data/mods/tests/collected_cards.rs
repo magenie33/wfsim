@@ -13,7 +13,9 @@ fn partially_modelled_cards_name_their_unsupported_clauses() {
         .iter().any(|s| s.contains("shotgun")));
     assert_eq!(unmodeled_clauses("sentient_incision").len(), 2);
     assert!(!lower_ranks_unmodelled("no_return"));
-    assert!(lower_ranks_unmodelled("blade_of_truth"));
+    assert!(!lower_ranks_unmodelled("blade_of_truth"));
+    assert!(at_rank("thunderbolt@0").is_some());
+    assert!(!unmodeled_clauses("thunderbolt").is_empty() || card("thunderbolt").effects.is_empty());
 }
 
 #[test]
@@ -59,7 +61,8 @@ fn syndicate_augment_stats_and_the_shared_radial_are_both_kept() {
         ("avenging_truth", "truth"), ("entropy_detonation", "entropy")] {
         assert!(card(id).effects.iter().any(|e| matches!(e,
             ModEffect::SyndicateRadial { syndicate: s, amount } if *s == syndicate && (*amount - 1.0).abs() < 1e-12)), "{id}");
-        assert!(at_rank(&format!("{id}@0")).is_none(), "{id}: lower-rank affinity thresholds are not simulated");
+        assert!(at_rank(&format!("{id}@0")).unwrap().effects.iter().any(|e| matches!(e,
+            ModEffect::SyndicateRadial { syndicate: s, amount } if *s == syndicate && *amount == 0.25)));
     }
     assert!(card("covert_lethality").effects.iter().any(|e| matches!(e, ModEffect::InitialCombo(x) if *x == 16.0)));
     assert!(card("amanata_pressure").effects.iter().any(|e| matches!(e, ModEffect::BaseDamage(x) if *x == 3.3)));

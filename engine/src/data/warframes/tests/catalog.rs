@@ -179,7 +179,7 @@ fn a_damage_buff_infusion_replaces_only_the_listed_ability() {
 fn an_unmodelled_passive_and_an_unnumbered_ability_are_admitted() {
     let r = resolve(&Build { frame: "ash".into(), ..Build::default() }).unwrap();
     let from = |id: &str| r.admissions.iter().any(|a| a.from == id && a.kind == AdmissionKind::Unmodelled);
-    assert!(from("ash") && from("blade_storm"), "{:?}", r.admissions);
+    assert!(!from("ash") && from("blade_storm"), "{:?}", r.admissions);
     // Rage is run, so Valkyr admits no passive.
     let r = resolve(&build(&[])).unwrap();
     assert!(!r.admissions.iter().any(|a| a.from == "valkyr"), "{:?}", r.admissions);
@@ -443,4 +443,16 @@ fn molt_augmented_opens_with_the_stacks_the_build_states() {
     assert!(close(at(None), 1.0));
     assert!(close(at(Some(100)), 1.24));
     assert!(close(at(Some(999)), 1.6), "capped at 250 stacks");
+}
+
+#[test]
+fn movement_and_recharge_use_the_parsed_rank_values_on_the_equipped_frame() {
+    let pick = |id: &str, rank| SlotPick {id:id.into(), rank:Some(rank), stacks:None};
+    let b=Build {frame:"ash".into(),mods:vec![pick("niras_anguish",0),pick("fast_deflection",5),pick("handspring",0)],..Default::default()};
+    let result=resolve(&b).unwrap();
+    assert!(result.refused.is_empty());
+    for (stat,ratio) in [(FrameStat::ParkourVelocity,1.025),(FrameStat::AimGlideWallLatchDuration,1.025),
+        (FrameStat::ShieldRechargeRate,1.9),(FrameStat::ShieldRechargeDelay,0.55),(FrameStat::KnockdownRecoverySpeed,1.4)] {
+        assert!((result.stat(stat).value-ratio).abs()<1e-6,"{stat:?}");
+    }
 }

@@ -6,10 +6,15 @@ internal_name: /Lotus/Upgrades/CosmeticEnhancers/Offensive/GolemArcanePistolDama
 description: "On Weak Point Hit:\n+300% Damage for 18s on Secondary Weapon"
 
 effects:
-  - kind: unmodelled
-    text: "On Weak Point Hit:"
-  - kind: unmodelled
-    text: "+300% Damage for 18s on Secondary Weapon"
+  - kind: weapon_buff
+    slot: secondary
+    required_pool: pistol
+    alternate_recipient: [peacemaker, [0.30000001192092896, 0.6000000238418579, 0.9000000357627869, 1.2000000476837158, 1.5, 1.7999999523162842]]
+    trigger: headshot
+    grants: base_damage
+    chance: 1
+    duration: 18
+    ranks: [0.5, 1.0, 1.5, 2.0, 2.5, 3.0]
 
 source:
   url: https://wiki.warframe.com/w/Arcane_Precision

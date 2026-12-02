@@ -179,6 +179,8 @@ pub fn resolve_for(
     // `fb`'s own terms rather than beside them, so every lock, every panel line
     // and the optimizer's scoring treat a socket as one more card.
     let shards = tenno.shard_bonuses(base.slot);
+    let melee_passive = tenno.melee_passive.as_ref().filter(|p| base.slot == "melee" &&
+        (p.classes.is_empty() || p.classes.iter().any(|class| class == base.class)));
     let (mut base_damage, mut multishot, mut cc, mut cd, mut sc, mut fr, mut status_damage) = (
         // THE AMP AURAS JOIN THIS BUCKET, which is where their own page puts
         // them: "Rifle Amp adds to the base damage as Serration and Heavy
@@ -194,14 +196,14 @@ pub fn resolve_for(
         // `+14 Base Damage`, which is added to the weapon's own number.
         universal_base_damage
             + tenno.aura_damage_bonus(base.class, base.mod_pools)
-            + base.evo_base_damage_bonus,
+            + base.evo_base_damage_bonus + melee_passive.map_or(0.0, |p| p.damage),
         fb.multishot,
         fb.crit_chance + shards.crit_chance,
         fb.crit_damage + shards.crit_damage,
         fb.status_chance + shards.status_chance,
         // NOT doubled by `fire_rate_mod_multiplier`: the bow x2 is printed on
         // the CARD of a fire-rate mod, and a fight bonus has no card.
-        fb.fire_rate,
+        fb.fire_rate + melee_passive.map_or(0.0, |p| p.speed),
         fb.status_damage,
     );
     // THE SCOPE'S OWN CRIT, and it joins the ordinary buckets. Most snipers'
@@ -291,7 +293,7 @@ pub fn resolve_for(
     // THE WIELDER'S ARCANES THAT ARM A BUFF ON THIS SLOT (Arcane Fury) run as
     // a mod's buff does: the same trigger, grant and clock.
     let mut mod_buffs: Vec<StackingBuff> =
-        tenno.weapon_buffs.iter().filter(|w| w.slot == base.slot).map(|w| w.buff).collect();
+        tenno.weapon_buffs.iter().filter_map(|w| crate::data::weapons::spec(base.weapon_id).and_then(|spec| w.for_weapon(spec))).collect();
     // Degrees of cone added AFTER the accuracy divisor — see
     // `ModEffect::AddedSpread`.
     let mut added_spread = 0.0f64;
@@ -314,7 +316,8 @@ pub fn resolve_for(
         combo_duration_add += tenno.gun_arcane_combo_seconds.iter().map(|(_, seconds)| seconds).sum::<f64>();
     }
     let mut initial_combo = 0.0f64;
-    let mut heavy_efficiency = base.base_heavy_attack_efficiency + base.evo_heavy_attack_efficiency + gate(GatedGrant::HeavyAttackEfficiency);
+    let mut heavy_efficiency = base.base_heavy_attack_efficiency + base.evo_heavy_attack_efficiency + gate(GatedGrant::HeavyAttackEfficiency)
+        + melee_passive.map_or(0.0, |p| p.heavy_efficiency);
     let mut combo_duration_mult = 1.0f64;
     let mut melee_range_add = 0.0f64;
     let mut additional_targets = 0.0f64;
@@ -327,7 +330,7 @@ pub fn resolve_for(
     let mut combo_count_chance_on_lifted = 0.0f64;
     let mut combo_gain_chance = 0.0f64;
     let mut status_chance_on_lifted = 0.0f64;
-    let mut windup_speed = 0.0f64;
+    let mut windup_speed = melee_passive.map_or(0.0, |p| p.heavy_windup);
     // TENNOKAI: off until a card says otherwise, and every knob a sum.
     let mut tk = Tennokai::default();
     // Seconds a mod adds to the sniper combo's decay window (Harkonar Scope).
@@ -607,8 +610,13 @@ pub fn resolve_for(
                 }
                 ModEffect::MagazineRefillOnKill(v) => mag_refill += v,
                 // The card names one of six; the payload is the syndicate's.
-                ModEffect::SyndicateRadial { syndicate, .. } => {
-                    syndicate_radial = crate::data::syndicates::get(syndicate).copied();
+                ModEffect::SyndicateRadial { syndicate, amount } => {
+                    if amount > 0.0 {
+                        syndicate_radial = crate::data::syndicates::get(syndicate).copied().map(|mut effect| {
+                            effect.affinity_to_fill /= amount;
+                            effect
+                        });
+                    }
                 }
                 ModEffect::CritDamage(v) => cd = stacking_add(cd, v),
                 ModEffect::StatusChance(v) => sc = stacking_add(sc, v),
@@ -1942,9 +1950,14 @@ pub fn resolve_for(
         .sum();
     // Gladiator shares Blood Rush's bracket, including the linked Warframe's cards.
     let set_crit_per_combo: f64 = if base.slot == "melee" {
-        crate::data::mod_sets::combo_crit_sets(mods, tenno)
+        crate::data::mod_sets::equipped_sets(crate::data::mod_sets::SetBonusKind::CritChancePerCombo, mods, tenno)
             .map(|(set, count)| set.per_mod * count as f64).sum()
     } else { 0.0 };
+
+    if base.slot == "melee" && !base.exalted {
+        slam_damage += crate::data::mod_sets::equipped_sets(crate::data::mod_sets::SetBonusKind::SlamDamage, mods, tenno)
+            .map(|(set, count)| set.per_mod * count as f64).sum::<f64>();
+    }
 
     // Spread-sampled profiles use endpoint reductions.
     // Wiki profiles retain the inverse-accuracy rule; docs/MECHANICS.md §11.

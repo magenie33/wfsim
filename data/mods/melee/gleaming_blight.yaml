@@ -14,9 +14,13 @@ exclusive_to:
 - dark_dagger_heavy_slam
 - dark_dagger_slide
 - rakta_dark_dagger
-lower_ranks_unmodelled: true
 description: "+X% Status Chance\n+X 'Blight'"
-# The syndicate affinity threshold is simulated only at max rank.
+description_by_rank:
+  - "+25% Status Chance\n+0.3 'Blight'"
+  - "+50% Status Chance\n+0.5 'Blight'"
+  - "+75% Status Chance\n+0.8 'Blight'"
+  - "+100% Status Chance\n+1 'Blight'"
+
 effects:
 - kind: status_chance_bonus
   UpgradeType: 365

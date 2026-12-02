@@ -9,10 +9,10 @@ internal_name: /Lotus/Upgrades/Mods/Sets/Vigilante/WarframeVigilanteVigorMod
 description: "+60% Shield Recharge\n-30% Shield Recharge Delay"
 
 effects:
-  - kind: unmodelled
-    text: "+60% Shield Recharge"
-  - kind: unmodelled
-    text: "-30% Shield Recharge Delay"
+  - kind: shield_recharge_rate_bonus
+    ranks: [0.10000000149011612, 0.20000000298023224, 0.30000001192092896, 0.4000000059604645, 0.5, 0.6000000238418579]
+  - kind: shield_recharge_delay_bonus
+    ranks: [-0.05000000074505806, -0.10000000149011612, -0.15000000596046448, -0.20000000298023224, -0.25, -0.30000001192092896]
 
 source:
   url: https://wiki.warframe.com/w/Vigilante_Vigor

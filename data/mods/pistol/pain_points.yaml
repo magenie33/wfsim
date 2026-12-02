@@ -7,7 +7,14 @@ max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Nightwave/NightwaveTnJetTurbinePistolAugmentMod
 description: "On Weak Point hits with Primary Fire:\n+60% Weak Point Damage for 5s. Stacks up to 10x."
 exclusive_to: [athodai, athodai_alt, athodai_prime, athodai_prime_alt]
-lower_ranks_unmodelled: true
+description_by_rank:
+  - "On Weak Point hits with Primary Fire:\r\n+10% Weak Point Damage for 5s. Stacks up to 10x."
+  - "On Weak Point hits with Primary Fire:\r\n+20% Weak Point Damage for 5s. Stacks up to 10x."
+  - "On Weak Point hits with Primary Fire:\r\n+30% Weak Point Damage for 5s. Stacks up to 10x."
+  - "On Weak Point hits with Primary Fire:\r\n+40% Weak Point Damage for 5s. Stacks up to 10x."
+  - "On Weak Point hits with Primary Fire:\r\n+50% Weak Point Damage for 5s. Stacks up to 10x."
+  - "On Weak Point hits with Primary Fire:\r\n+60% Weak Point Damage for 5s. Stacks up to 10x."
+
 effects:
   - kind: unmodelled
     clause: "+60% Weak Point Damage for 5s, stacking 10x"

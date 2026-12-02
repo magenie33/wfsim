@@ -10,10 +10,10 @@ internal_name: /Lotus/Upgrades/Mods/Warframe/ParkourTwoMod
 description: "+20% to Parkour Velocity\n+20% Aim Glide/Wall Latch Duration"
 
 effects:
-  - kind: unmodelled
-    text: "+20% to Parkour Velocity"
-  - kind: unmodelled
-    text: "+20% Aim Glide/Wall Latch Duration"
+  - kind: parkour_velocity_bonus
+    ranks: [0.05000000074505806, 0.10000000149011612, 0.15000000596046448, 0.20000000298023224]
+  - kind: aim_glide_wall_latch_duration_bonus
+    ranks: [0.05000000074505806, 0.10000000149011612, 0.15000000596046448, 0.20000000298023224]
 
 source:
   url: https://wiki.warframe.com/w/Mobilize

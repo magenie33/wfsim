@@ -13,10 +13,15 @@ pub enum FrameStat {
     AbilityEfficiency,
     AbilityRange,
     CastingSpeed,
+    ParkourVelocity,
+    AimGlideWallLatchDuration,
+    ShieldRechargeRate,
+    ShieldRechargeDelay,
+    KnockdownRecoverySpeed,
 }
 
 impl FrameStat {
-    pub const ALL: [FrameStat; 10] = [
+    pub const ALL: [FrameStat; 15] = [
         FrameStat::Health,
         FrameStat::Shield,
         FrameStat::Armor,
@@ -27,6 +32,11 @@ impl FrameStat {
         FrameStat::AbilityEfficiency,
         FrameStat::AbilityRange,
         FrameStat::CastingSpeed,
+        FrameStat::ParkourVelocity,
+        FrameStat::AimGlideWallLatchDuration,
+        FrameStat::ShieldRechargeRate,
+        FrameStat::ShieldRechargeDelay,
+        FrameStat::KnockdownRecoverySpeed,
     ];
 
     pub fn id(self) -> &'static str {
@@ -41,6 +51,11 @@ impl FrameStat {
             FrameStat::AbilityEfficiency => "ability_efficiency",
             FrameStat::AbilityRange => "ability_range",
             FrameStat::CastingSpeed => "casting_speed",
+            FrameStat::ParkourVelocity => "parkour_velocity",
+            FrameStat::AimGlideWallLatchDuration => "aim_glide_wall_latch_duration",
+            FrameStat::ShieldRechargeRate => "shield_recharge_rate",
+            FrameStat::ShieldRechargeDelay => "shield_recharge_delay",
+            FrameStat::KnockdownRecoverySpeed => "knockdown_recovery_speed",
         }
     }
 
@@ -57,6 +72,11 @@ impl FrameStat {
             FrameStat::AbilityEfficiency => "Ability Efficiency",
             FrameStat::AbilityRange => "Ability Range",
             FrameStat::CastingSpeed => "Casting Speed",
+            FrameStat::ParkourVelocity => "Parkour Velocity",
+            FrameStat::AimGlideWallLatchDuration => "Aim Glide/Wall Latch Duration",
+            FrameStat::ShieldRechargeRate => "Shield Recharge Rate",
+            FrameStat::ShieldRechargeDelay => "Shield Recharge Delay",
+            FrameStat::KnockdownRecoverySpeed => "Knockdown Recovery Speed",
         }
     }
 
@@ -70,7 +90,17 @@ impl FrameStat {
                 | FrameStat::AbilityEfficiency
                 | FrameStat::AbilityRange
                 | FrameStat::CastingSpeed
+                | FrameStat::ParkourVelocity
+                | FrameStat::AimGlideWallLatchDuration
+                | FrameStat::ShieldRechargeRate
+                | FrameStat::ShieldRechargeDelay
+                | FrameStat::KnockdownRecoverySpeed
         )
+    }
+
+    pub fn show_without_sources(self) -> bool {
+        !matches!(self, Self::ParkourVelocity | Self::AimGlideWallLatchDuration | Self::ShieldRechargeRate
+            | Self::ShieldRechargeDelay | Self::KnockdownRecoverySpeed)
     }
 
     /// The yaml `kind:` that adds to it is `<id>_bonus`.

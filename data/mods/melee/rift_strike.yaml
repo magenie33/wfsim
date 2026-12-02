@@ -13,9 +13,16 @@ exclusive_to:
 - twin_basolk_heavy
 - twin_basolk_heavy_slam
 - twin_basolk_slide
-lower_ranks_unmodelled: true
 description: Heavy attacks now step through the rift to attack enemies up to 25m away
 # The heavy-attack teleport needs player movement and target acquisition.
+description_by_rank:
+  - "Heavy attacks now step through the rift to attack enemies up to 5m away"
+  - "Heavy attacks now step through the rift to attack enemies up to 9m away"
+  - "Heavy attacks now step through the rift to attack enemies up to 13m away"
+  - "Heavy attacks now step through the rift to attack enemies up to 17m away"
+  - "Heavy attacks now step through the rift to attack enemies up to 21m away"
+  - "Heavy attacks now step through the rift to attack enemies up to 25m away"
+
 effects:
 - kind: unmodelled
 source:

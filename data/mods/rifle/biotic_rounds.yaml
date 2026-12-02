@@ -7,7 +7,14 @@ max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Nightwave/NightwaveTC2024AK47AugmentMod
 description: "On Weak Point Kill:\n+150% Viral and Magnetic Damage and Status Chance for 15s"
 exclusive_to: [ax_52]
-lower_ranks_unmodelled: true
+description_by_rank:
+  - "On Weak Point Kill:\r\n+25% <DT_VIRAL_COLOR>Viral and <DT_MAGNETIC_COLOR>Magnetic Damage and Status Chance for 15s"
+  - "On Weak Point Kill:\r\n+50% <DT_VIRAL_COLOR>Viral and <DT_MAGNETIC_COLOR>Magnetic Damage and Status Chance for 15s"
+  - "On Weak Point Kill:\r\n+75% <DT_VIRAL_COLOR>Viral and <DT_MAGNETIC_COLOR>Magnetic Damage and Status Chance for 15s"
+  - "On Weak Point Kill:\r\n+100% <DT_VIRAL_COLOR>Viral and <DT_MAGNETIC_COLOR>Magnetic Damage and Status Chance for 15s"
+  - "On Weak Point Kill:\r\n+125% <DT_VIRAL_COLOR>Viral and <DT_MAGNETIC_COLOR>Magnetic Damage and Status Chance for 15s"
+  - "On Weak Point Kill:\r\n+150% <DT_VIRAL_COLOR>Viral and <DT_MAGNETIC_COLOR>Magnetic Damage and Status Chance for 15s"
+
 effects:
   - kind: unmodelled
     clause: "+150% Viral and Magnetic Damage and Status Chance for 15s"

@@ -14,9 +14,16 @@ exclusive_to:
 - prova_heavy_slam
 - prova_slide
 - prova_vandal
-lower_ranks_unmodelled: true
 description: Heavy Attacks electrify nearby enemies for Electricity Damage equal to 80% of weapon damage.
 # Heavy-order-dependent area ticks require their own timed damage instances and player-centred geometry.
+description_by_rank:
+  - "Heavy Attacks electrify nearby enemies for <DT_ELECTRICITY_COLOR>Electricity Damage equal to 30% of weapon damage."
+  - "Heavy Attacks electrify nearby enemies for <DT_ELECTRICITY_COLOR>Electricity Damage equal to 40% of weapon damage."
+  - "Heavy Attacks electrify nearby enemies for <DT_ELECTRICITY_COLOR>Electricity Damage equal to 50% of weapon damage."
+  - "Heavy Attacks electrify nearby enemies for <DT_ELECTRICITY_COLOR>Electricity Damage equal to 60% of weapon damage."
+  - "Heavy Attacks electrify nearby enemies for <DT_ELECTRICITY_COLOR>Electricity Damage equal to 70% of weapon damage."
+  - "Heavy Attacks electrify nearby enemies for <DT_ELECTRICITY_COLOR>Electricity Damage equal to 80% of weapon damage."
+
 effects:
 - kind: unmodelled
 source:

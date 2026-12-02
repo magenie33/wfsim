@@ -7,9 +7,17 @@ max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Rifle/Event/Arbitration/GrnSniperRifleArbitrationMod
 description: "+105% Headshot Damage\n-45% Bodyshot Damage"
 exclusive_to: [vulkar, vulkar_wraith]
-lower_ranks_unmodelled: true
+description_by_rank:
+  - "+17.5% Headshot Damage\n-7.5% Bodyshot Damage"
+  - "+35% Headshot Damage\n-15% Bodyshot Damage"
+  - "+52.5% Headshot Damage\n-22.5% Bodyshot Damage"
+  - "+70% Headshot Damage\n-30% Bodyshot Damage"
+  - "+87.5% Headshot Damage\n-37.5% Bodyshot Damage"
+  - "+105% Headshot Damage\n-45% Bodyshot Damage"
+
 effects:
   - kind: headshot_damage_bonus
+    rank0: 0.175
     rankMax: 1.05
   - kind: unmodelled
     clause: "-45% Bodyshot Damage"

@@ -5,9 +5,21 @@ polarity: naramon
 base_drain: 2
 max_rank: 10
 internal_name: /Lotus/Upgrades/Mods/Rifle/EnergyOnHeadshotRifle
-lower_ranks_unmodelled: true
 description: "On Weak Point Kill:\n+15 Energy"
 # Energy granted by weak-point kills needs the player energy consumer.
+description_by_rank:
+  - "On Weak Point Kill:\r\n+5 Energy"
+  - "On Weak Point Kill:\r\n+6 Energy"
+  - "On Weak Point Kill:\r\n+7 Energy"
+  - "On Weak Point Kill:\r\n+8 Energy"
+  - "On Weak Point Kill:\r\n+9 Energy"
+  - "On Weak Point Kill:\r\n+10 Energy"
+  - "On Weak Point Kill:\r\n+11 Energy"
+  - "On Weak Point Kill:\r\n+12 Energy"
+  - "On Weak Point Kill:\r\n+13 Energy"
+  - "On Weak Point Kill:\r\n+14 Energy"
+  - "On Weak Point Kill:\r\n+15 Energy"
+
 effects:
 - kind: unmodelled
 source:

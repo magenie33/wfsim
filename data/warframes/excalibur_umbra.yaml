@@ -11,7 +11,9 @@ polarities: [madurai, umbra, umbra, umbra]
 aura_polarity: madurai
 
 passive: "Umbra exhibits sentience in combat without Transference control. Attacks 10% faster and deals 10% more damage while wielding swords."
+melee_passive: {classes: [sword, dual_swords, nikana, rapier], damage: 0.1, speed: 0.1}
 passive_unmodelled: weapon
+passive_remainder: "Umbra exhibits sentience in combat without Transference control."
 abilities: [slash_dash, radial_howl, radial_javelin, exalted_blade]
 
 source:

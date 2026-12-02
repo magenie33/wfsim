@@ -10,10 +10,10 @@ internal_name: /Lotus/Upgrades/Mods/Warframe/ElectricalParkourTwoMod
 description: "+24.2% to Bullet Jump\n+24.2% Aim Glide/Wall Latch Duration\n+275% Electricity on Bullet Jump"
 
 effects:
-  - kind: unmodelled
-    text: "+24.2% to Bullet Jump"
-  - kind: unmodelled
-    text: "+24.2% Aim Glide/Wall Latch Duration"
+  - kind: parkour_velocity_bonus
+    ranks: [0.02199999988079071, 0.04399999976158142, 0.06599999964237213, 0.08799999952316284, 0.10999999940395355, 0.13199999928474426, 0.15399999916553497, 0.17599999904632568, 0.1979999989271164, 0.2199999988079071, 0.24199999868869781]
+  - kind: aim_glide_wall_latch_duration_bonus
+    ranks: [0.02199999988079071, 0.04399999976158142, 0.06599999964237213, 0.08799999952316284, 0.10999999940395355, 0.13199999928474426, 0.15399999916553497, 0.17599999904632568, 0.1979999989271164, 0.2199999988079071, 0.24199999868869781]
   - kind: unmodelled
     text: "+275% Electricity on Bullet Jump"
 

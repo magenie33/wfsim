@@ -26,6 +26,7 @@ pub enum SetBonusKind {
     /// own bracket and its own `(combo - 1)` scaling, bought with set pieces
     /// instead of a mod slot.
     CritChancePerCombo,
+    SlamDamage,
     /// A SET THAT ENHANCES ITS OWN MEMBERS (Sacrificial): *"The Sacrificial Set
     /// enhances all equipped mods within the set … Increases the effects of
     /// both mods by 25% when both are equipped together"* (wiki).
@@ -76,6 +77,7 @@ fn all() -> &'static [ModSetDef] {
                 members: f.members,
                 kind: match f.bonus.kind.as_str() {
                     "crit_tier_upgrade_chance" => SetBonusKind::CritTierUpgrade,
+                    "slam_damage" => SetBonusKind::SlamDamage,
                     "crit_chance_per_combo" => SetBonusKind::CritChancePerCombo,
                     "enhances_own_mods" => SetBonusKind::SelfScaling,
                     _ => SetBonusKind::Unmodeled,
@@ -129,9 +131,9 @@ pub fn members_carried(set_id: &str) -> u32 {
     counts.iter().find(|(s, _)| s == set_id).map_or(0, |(_, n)| *n)
 }
 
-/// Count the weapon and linked Warframe members of a combo-crit set.
-pub fn combo_crit_sets<'a>(mods: &'a [&'a crate::model::ModDef], tenno: &'a crate::data::tenno::Tenno) -> impl Iterator<Item = (&'static ModSetDef, usize)> + 'a {
-    sets().iter().filter(|s| s.kind == SetBonusKind::CritChancePerCombo).filter_map(move |s| {
+/// Count equipped members of each matching set across the weapon and wielder.
+pub fn equipped_sets<'a>(kind: SetBonusKind, mods: &'a [&'a crate::model::ModDef], tenno: &'a crate::data::tenno::Tenno) -> impl Iterator<Item = (&'static ModSetDef, usize)> + 'a {
+    sets().iter().filter(move |s| s.kind == kind).filter_map(move |s| {
         let count = mods.iter().filter(|m| m.set == Some(s.id)).count()
             + tenno.mod_sets.iter().filter(|id| id.as_str() == s.id).count();
         (count > 0).then_some((s, count.min(s.members as usize)))

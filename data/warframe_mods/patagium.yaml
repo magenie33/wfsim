@@ -10,8 +10,8 @@ internal_name: /Lotus/Upgrades/Mods/Warframe/SuperGlideParkourTwoMod
 description: "+90% Aim Glide/Wall Latch Duration"
 
 effects:
-  - kind: unmodelled
-    text: "+90% Aim Glide/Wall Latch Duration"
+  - kind: aim_glide_wall_latch_duration_bonus
+    ranks: [0.15000000596046448, 0.30000001192092896, 0.45000001788139343, 0.6000000238418579, 0.75, 0.8999999761581421]
 
 source:
   url: https://wiki.warframe.com/w/Patagium

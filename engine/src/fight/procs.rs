@@ -866,6 +866,7 @@ pub(super) const GAS_RADIUS_MAX_M: f64 = 6.0;
 /// THE TESLA CHAIN's, and it does not grow: "all enemies in a 3-meter radius".
 pub(super) const TESLA_RADIUS_M: f64 = 3.0;
 
+#[derive(Clone, Copy)]
 struct ProcDotCtx<'a> {
     params: &'a FightParams,
     owner: Seat,
@@ -1068,12 +1069,6 @@ pub(super) fn settle_procs(
     // Signed until the end: a duration under the delay is floor(<0) + 1 = 0
     // ticks, and casting the floor first wrapped it to 0 + 1.
     let delayed_ticks = || ((BLEED_TICKS as f64 * status_damage - BLEED_DELAY).floor() + 1.0).max(0.0) as u32;
-    let slash_delayed_ticks = || {
-        let slash_mult = active.bespoke.as_ref().map_or(1.0, |b| {
-            if b.slash_duration_multiplier > 0.0 { b.slash_duration_multiplier } else { 1.0 }
-        });
-        ((BLEED_TICKS as f64 * status_damage * slash_mult - BLEED_DELAY).floor() + 1.0).max(0.0) as u32
-    };
     // ONE TICK AT LEAST, until the duration is gone: past -100% status duration
     // "all duration/DoT procs are nullified" (MECHANICS §6), Tesla and Gas included.
     let immediate_ticks = || if status_damage <= 0.0 {
@@ -1164,17 +1159,17 @@ pub(super) fn settle_procs(
                     debuffs.apply_cold_proc(at, status_damage, target.overguard > 0.0, caps, foe.cannot_be_frozen);
                 }
             }
-            DamageType::Slash => { push_proc_dot(
-                dot_context(),
-                debuffs,
-                rec,
-                DamageType::Slash,
-                BLEED_COEFFICIENT,
-                1.0, // Bleed: elemental mods never scale the ticks
-                BLEED_DELAY,
-                slash_delayed_ticks(),
-                true, // Cinematic: ignores armor
-            ); }
+            DamageType::Slash => {
+                let passive = params.tenno.bleed_passive;
+                let weapon_duration = active.bespoke.as_ref().map_or(1.0, |b| {
+                    if b.slash_duration_multiplier > 0.0 { b.slash_duration_multiplier } else { 1.0 }
+                });
+                let duration = status_damage * weapon_duration * passive.map_or(1.0, |p| p.duration_multiplier);
+                let ticks = ((BLEED_TICKS as f64 * duration - BLEED_DELAY).floor() + 1.0).max(0.0) as u32;
+                let ctx = ProcDotCtx { duration: super::debuffs::proc_duration(STATUS_DURATION, duration), ..*dot_context() };
+                push_proc_dot(&ctx, debuffs, rec, DamageType::Slash, BLEED_COEFFICIENT,
+                    passive.map_or(1.0, |p| p.damage_multiplier), BLEED_DELAY, ticks, true);
+            }
             DamageType::Toxin => {
                 // Primary Blight: each Toxin status THIS WEAPON
                 // applies grants one stack to both of its buffs

@@ -5,12 +5,18 @@ polarity: vazarin
 base_drain: 4
 max_rank: 3
 internal_name: /Lotus/Upgrades/Mods/Syndicate/ViperMod
-description: "+40 Magazine Capacity\n+X Truth"
+description: "+X Magazine Capacity\n+X Truth"
 exclusive_to: [viper, viper_wraith]
-lower_ranks_unmodelled: true
+
+description_by_rank:
+  - "+10 Magazine Capacity\n+0.3 'Truth'"
+  - "+20 Magazine Capacity\n+0.5 'Truth'"
+  - "+30 Magazine Capacity\n+0.8 'Truth'"
+  - "+40 Magazine Capacity\n+1 'Truth'"
 
 effects:
   - kind: flat_base_magazine
+    rank0: 10.0
     rankMax: 40.0
   - kind: syndicate_radial
     syndicate: truth

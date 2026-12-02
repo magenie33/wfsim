@@ -177,6 +177,49 @@ rate. This fixed AI interval also applies with attack-speed mods until their
 effect on recovery is calibrated. Animation choice, approach and recovery
 can change sustained DPS. The simulation uses the ordinary additive melee CO rule.
 
+Warframe weapon-buff arcanes use each cosmetic enhancer's conditional event,
+chance and duration, and its six binary32 upgrade values from the precision
+archive. Rifle, shotgun, sniper and pistol recipients follow their equipment
+pool across forms. Modular weapons use their configured pool. Precision's
+separate SlingerPistols entry gives Regulators 1.8 at rank 5 versus 3.0
+for the ordinary pistol entry. The single-weapon simulation arms these buffs
+through its own weapon events. Arcane Battery uses StatIncreasePerArmor's
+flat energy grant on equipped armor, capped at 1000. Ash's installed
+NinjaPassive and its localized bleed description bind the status family.
+The model applies the card's damage and duration multipliers to the bleed
+seed and clock, including weapon-specific bleed duration.
+
+Syndicate augments declare WEAPON_SYNDICATE_POWER ADD, 0.25 through 1.0.
+The model treats this value as the fraction of earned affinity charging the
+meter; damage, radius and cooldown come from the syndicate definition at
+every rank. The English Public Export levelStats are display text only.
+Nonlinear combat levels come from the corresponding package upgrades or
+script parameters, including Precision Strike's reload ladder, Volatile
+Variant's constant 3 m punch through and 25–50% barb status bonus, and
+Range Advantage's 50–300% damage ladder. Double Tap uses a four-unit
+damage ceiling with whole stacks per rank. Firing through another weapon's
+event, unimplemented secondary clauses and mixed-source affinity retain
+their existing scope.
+
+NiraSetMod declares WEAPON_MELEE_SLAM_DAMAGE_BONUS, STACKING_MULTIPLY
+1.5. The player melee compatibility excludes POWER_WEAPON. One, two and
+three installed pieces give 150%, 300% and 450% as cross-checked against
+the exported set table. The simulated ground slam spends this bonus on
+the slam damage path. Excalibur's sword passive uses the sword, dual-swords,
+nikana and rapier equipment classes (including Exalted Blade); Umbra's
+independent Transference behavior remains open. Kullervo's passive adds
+0.75 heavy efficiency and 1.0 wind-up speed before the normal caps and
+timing rules. Helminth infusion does not transfer the caster passive.
+
+Frame movement and shield-handling rows with per-rank tables read the
+client's binary32 AVATAR_PARKOUR_BOOST, AVATAR_PARKOUR_GLIDE,
+AVATAR_KNOCKDOWN_RECOVERY_SPEED, AVATAR_SHIELD_RECHARGE_RATE and
+AVATAR_SHIELD_RECHARGE_DELAY entries. The frame builder reports these as
+multipliers of the unmodified value. A build's parkour stat does not
+supply a player trajectory, and a recharge-rate stat does not schedule
+incoming fire in the weapon encounter. The Swarmer missile's ExplosionFallOff is 0.25;
+the Fluctus wave already traces the ArchRocketProjectile resize profile.
+
 The melee package tree `FistMeleeTree.CC_SLIDING` selects `FistSlideA`,
 a 0.9 s animation with a 3× sweep at 0.534857418 s. Maiming Strike's
 `SlideAttackCritChanceMod.Upgrades` applies `WEAPON_CRIT_CHANCE` with

@@ -10,8 +10,8 @@ description: "+40% Chance to Resist Knockdown\n+100% Shield Recharge"
 effects:
   - kind: unmodelled
     text: "+40% Chance to Resist Knockdown"
-  - kind: unmodelled
-    text: "+100% Shield Recharge"
+  - kind: shield_recharge_rate_bonus
+    ranks: [0.25, 0.5, 0.75, 1.0]
 
 source:
   url: https://wiki.warframe.com/w/Fortitude

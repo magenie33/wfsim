@@ -6,10 +6,14 @@ internal_name: /Lotus/Upgrades/CosmeticEnhancers/Offensive/LongGunSpeedOnCrit
 description: "On Critical Hit:\n30% chance for +90% Fire Rate to Primary Weapons (Excludes Shotguns) for 9s"
 
 effects:
-  - kind: unmodelled
-    text: "On Critical Hit:"
-  - kind: unmodelled
-    text: "30% chance for +90% Fire Rate to Primary Weapons (Excludes Shotguns) for 9s"
+  - kind: weapon_buff
+    slot: primary
+    required_pool: rifle
+    trigger: crit
+    grants: fire_rate
+    chance: 0.30000001
+    duration: 9
+    ranks: [0.15000000596046448, 0.30000001192092896, 0.45000001788139343, 0.6000000238418579, 0.75, 0.8999999761581421]
 
 source:
   url: https://wiki.warframe.com/w/Arcane_Acceleration

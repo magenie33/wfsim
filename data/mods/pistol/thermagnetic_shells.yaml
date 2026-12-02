@@ -7,7 +7,12 @@ max_rank: 3
 internal_name: /Lotus/Upgrades/Mods/Rifle/Event/CorpusArena/SupraCorpusArenaMod
 description: "Enemies explode on death, dealing 80 Magnetic Damage (+40% Enemy Max Health) in a 6m radius."
 exclusive_to: [detron, mara_detron, tenet_detron, tenet_detron_mag_burst]
-lower_ranks_unmodelled: true
+description_by_rank:
+  - "Enemies explode on death, dealing 20 <DT_MAGNETIC_COLOR>Magnetic Damage (+10% Enemy Max Health) in a 6m radius."
+  - "Enemies explode on death, dealing 40 <DT_MAGNETIC_COLOR>Magnetic Damage (+20% Enemy Max Health) in a 6m radius."
+  - "Enemies explode on death, dealing 60 <DT_MAGNETIC_COLOR>Magnetic Damage (+30% Enemy Max Health) in a 6m radius."
+  - "Enemies explode on death, dealing 80 <DT_MAGNETIC_COLOR>Magnetic Damage (+40% Enemy Max Health) in a 6m radius."
+
 effects:
   - kind: unmodelled
     clause: "Enemies explode for Magnetic and maximum-Health damage"

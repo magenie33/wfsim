@@ -184,7 +184,7 @@ pub fn panel_json(v: &Value) -> Value {
 
     // Combo-crit sets count both seats, and pay according to the live counter.
     if info.slot == "melee" {
-        for (set, count) in wfsim_engine::data::mod_sets::combo_crit_sets(&refs, &panel_tenno) {
+        for (set, count) in wfsim_engine::data::mod_sets::equipped_sets(wfsim_engine::data::mod_sets::SetBonusKind::CritChancePerCombo, &refs, &panel_tenno) {
             let bonus = set.per_mod * count as f64;
             conditionals.push(json!({
                 "mod": set.name,
@@ -192,6 +192,13 @@ pub fn panel_json(v: &Value) -> Value {
                 "active": true,
                 "why": format!("{count} of {} equipped across the weapon and linked Warframe; nothing at 1x, {} at the 12x cap", set.members, fpct(bonus * 11.0)),
             }));
+        }
+    }
+    if info.slot == "melee" && !wspec(&info.id).exalted {
+        for (set, count) in wfsim_engine::data::mod_sets::equipped_sets(
+            wfsim_engine::data::mod_sets::SetBonusKind::SlamDamage, &refs, &panel_tenno) {
+            conditionals.push(json!({"mod": set.name, "desc":format!("{} Slam Damage", fpct(set.per_mod * count as f64)),
+                "active":true, "why":format!("{count} / {}",set.members)}));
         }
     }
     // Other cross-loadout sets still disclose their weapon-side limit.
@@ -202,7 +209,7 @@ pub fn panel_json(v: &Value) -> Value {
             let Some(set_id) = m.set else { continue };
             if !said.insert(set_id) { continue; }
             let Some(def) = wfsim_engine::data::mod_sets::set_def(set_id) else { continue };
-            if def.kind == wfsim_engine::data::mod_sets::SetBonusKind::CritChancePerCombo { continue; }
+            if matches!(def.kind, wfsim_engine::data::mod_sets::SetBonusKind::CritChancePerCombo | wfsim_engine::data::mod_sets::SetBonusKind::SlamDamage) { continue; }
             let ours = wfsim_engine::data::mod_sets::members_carried(set_id);
             if ours >= def.members { continue; }
             conditionals.push(json!({

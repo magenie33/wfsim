@@ -14,9 +14,13 @@ exclusive_to:
 - mire_heavy
 - mire_heavy_slam
 - mire_slide
-lower_ranks_unmodelled: true
 description: "+X% Toxin\n+X 'Blight'"
-# The syndicate affinity threshold is simulated only at max rank.
+description_by_rank:
+  - "+25% <DT_POISON_COLOR>Toxin\n+0.3 'Blight'"
+  - "+50% <DT_POISON_COLOR>Toxin\n+0.5 'Blight'"
+  - "+75% <DT_POISON_COLOR>Toxin\n+0.8 'Blight'"
+  - "+100% <DT_POISON_COLOR>Toxin\n+1 'Blight'"
+
 effects:
 - kind: elemental_damage_bonus
   element: toxin

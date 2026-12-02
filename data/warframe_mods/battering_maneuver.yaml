@@ -10,10 +10,10 @@ internal_name: /Lotus/Upgrades/Mods/Warframe/ImpactParkourTwoMod
 description: "+18% to Bullet Jump\n+18% Aim Glide/Wall Latch Duration\n+60% Impact on Bullet Jump"
 
 effects:
-  - kind: unmodelled
-    text: "+18% to Bullet Jump"
-  - kind: unmodelled
-    text: "+18% Aim Glide/Wall Latch Duration"
+  - kind: parkour_velocity_bonus
+    ranks: [0.029999999329447746, 0.05999999865889549, 0.08999999612569809, 0.11999999731779099, 0.14999999105930328, 0.17999999225139618]
+  - kind: aim_glide_wall_latch_duration_bonus
+    ranks: [0.029999999329447746, 0.05999999865889549, 0.08999999612569809, 0.11999999731779099, 0.14999999105930328, 0.17999999225139618]
   - kind: unmodelled
     text: "+60% Impact on Bullet Jump"
 

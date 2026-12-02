@@ -8,7 +8,14 @@ internal_name: /Lotus/Upgrades/Mods/Rifle/Event/CorpusArena/PentaCorpusArenaMod
 description: "Grenades tether up to 5 enemies from 9m away."
 exilus: true
 exclusive_to: [carmine_penta, penta, secura_penta]
-lower_ranks_unmodelled: true
+description_by_rank:
+  - "Grenades tether up to 2 enemies from 4m away."
+  - "Grenades tether up to 3 enemies from 5m away."
+  - "Grenades tether up to 3 enemies from 6m away."
+  - "Grenades tether up to 4 enemies from 7m away."
+  - "Grenades tether up to 4 enemies from 8m away."
+  - "Grenades tether up to 5 enemies from 9m away."
+
 effects:
   - kind: unmodelled
     clause: "Grenades tether up to 5 enemies from 9m away"

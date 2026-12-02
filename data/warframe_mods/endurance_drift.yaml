@@ -12,8 +12,8 @@ effects:
   # +10% Energy Max
   - kind: energy_bonus
     rankMax: 0.1
-  - kind: unmodelled
-    text: "+12% Parkour Velocity"
+  - kind: parkour_velocity_bonus
+    ranks: [0.019999999552965164, 0.03999999910593033, 0.05999999865889549, 0.07999999821186066, 0.09999999403953552, 0.11999998986721039]
 
 source:
   url: https://wiki.warframe.com/w/Endurance_Drift

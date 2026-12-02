@@ -4,6 +4,22 @@
 
 use super::*;
 
+#[derive(Debug, Clone, Default, serde::Deserialize, PartialEq)]
+#[serde(default, deny_unknown_fields)]
+pub struct MeleePassive {
+    pub classes: Vec<String>,
+    pub damage: f64,
+    pub speed: f64,
+    pub heavy_efficiency: f64,
+    pub heavy_windup: f64,
+}
+
+#[derive(Debug, Clone, Copy, serde::Deserialize, PartialEq)]
+pub struct BleedPassive {
+    pub damage_multiplier: f64,
+    pub duration_multiplier: f64,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TimedBuff {
     /// The ABSOLUTE bonus this buff contributes while active.

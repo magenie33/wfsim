@@ -51,7 +51,7 @@ def walk(node, pointer, owner, resource, description, reasons):
                 for k, v in item.items():
                     text = text.replace('{' + k + '}', str(v))
             elif key == 'passive_unmodelled':
-                text = node['passive']
+                text = node.get('passive_remainder') or node['passive']
             elif key == 'lower_ranks_unmodelled':
                 text = description or str(owner)
             else:
@@ -80,7 +80,7 @@ def inventory(root):
 
 def add_loader_gaps(root, rows, loader):
     declared = {(r['area'], r['owner'], r['mechanism']) for r in rows if r['declaration'] == 'effect'}
-    paths = {(area, p.stem): p for area in ('mods', 'arcanes', 'evolutions')
+    paths = {(area, p.stem): p for area in ('mods', 'arcanes', 'evolutions', 'warframe_abilities')
              for p in (root / 'data' / area).rglob('*.yaml')}
     consumed = set()
     for finding in loader:
@@ -89,6 +89,12 @@ def add_loader_gaps(root, rows, loader):
             continue
         path = paths[area, owner]
         source = yaml.safe_load(path.read_text(encoding='utf8'))
+        if area == 'warframe_abilities':
+            rows.append(dict(area=area, owner=owner, resource=source.get('internal_name', ''),
+                             file=path.relative_to(root).as_posix(), pointer='/stats',
+                             declaration='missing_ability_stats', mechanism='ability_stat_card', clause=reason,
+                             context=json.dumps(source.get('description', ''), ensure_ascii=False)))
+            continue
         for i, effect in enumerate(source['effects']):
             kind = effect.get('kind', '')
             if kind.replace('_', ' ') != reason.replace('_', ' ') or (path, i) in consumed:

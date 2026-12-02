@@ -6,10 +6,14 @@ internal_name: /Lotus/Upgrades/CosmeticEnhancers/Utility/PistolDamageOnReload
 description: "On Reload:\n60% chance for +150% Damage to Pistols for 24s"
 
 effects:
-  - kind: unmodelled
-    text: "On Reload:"
-  - kind: unmodelled
-    text: "60% chance for +150% Damage to Pistols for 24s"
+  - kind: weapon_buff
+    slot: secondary
+    required_pool: pistol
+    trigger: reload_complete
+    grants: base_damage
+    chance: 0.60000002
+    duration: 24
+    ranks: [0.25, 0.5, 0.75, 1.0, 1.25, 1.5]
 
 source:
   url: https://wiki.warframe.com/w/Arcane_Awakening

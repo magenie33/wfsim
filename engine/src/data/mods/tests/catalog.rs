@@ -737,7 +737,9 @@ fn a_mod_that_varies_by_rank_has_an_x_on_its_card() {
                 || n(e, "duration_rank0").is_some()
                 || !field_ladders(e).is_empty()
         });
-        if ladders && !desc.contains('X') {
+        let explicit = v.get("description_by_rank").and_then(Value::as_sequence)
+            .is_some_and(|texts| texts.len() == u(&v, "max_rank") as usize + 1 && texts.first() != texts.last());
+        if ladders && !desc.contains('X') && !explicit {
             blind.push(path.to_string());
         }
     }

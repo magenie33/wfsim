@@ -39,7 +39,12 @@ exclusive_to: [latron, latron_wraith, latron_prime]
 family: double_tap
 # The 80/40/26/20 stack cap above is no ladder `rank0`/`rankMax` can state, so a
 # lower rank would fight with the wrong ceiling.
-lower_ranks_unmodelled: true
+
+description_by_rank:
+  - "ON HIT:\r\n5% Bonus Damage on next Shot for 0.5s.\r\nStacks up to 80x outside of Conclave."
+  - "ON HIT:\r\n10% Bonus Damage on next Shot for 1s.\r\nStacks up to 40x outside of Conclave."
+  - "ON HIT:\r\n15% Bonus Damage on next Shot for 1.5s.\r\nStacks up to 26x outside of Conclave."
+  - "ON HIT:\r\n20% Bonus Damage on next Shot for 2s.\r\nStacks up to 20x outside of Conclave."
 
 effects:
   # VERBATIM (Notes): "Consecutive hits on enemies increase the damage bonus by
@@ -69,6 +74,7 @@ effects:
     rank0: 0.05
     rankMax: 0.20
     max_stacks: 20
+    max_stacks_by_rank: [80, 40, 26, 20]
     duration_seconds: 2
     duration_rank0: 0.5       # 0.5 / 1 / 1.5 / 2 — linear, unlike the cap
 

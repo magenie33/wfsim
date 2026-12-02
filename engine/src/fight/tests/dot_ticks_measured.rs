@@ -998,3 +998,22 @@ fn zero_or_negative_status_duration_boosts_same_batch_pellets_only_with_zero_dot
         }
     }
 }
+
+#[test]
+fn ash_bleeds_tick_harder_and_longer_without_changing_toxin_or_direct_hits() {
+    let passive = crate::data::warframes::warframe("ash").unwrap().bleed_passive;
+    assert_eq!(passive, crate::data::warframes::warframe("ash_prime").unwrap().bleed_passive);
+    let fight = |element, ash, duration| {
+        let mut p=FightParams { duration_seconds:duration, fire_rate:0.01, unmodded_fire_rate:0.01, ..bare(element) };
+        if ash { p.tenno.bleed_passive=passive; }
+        monte_carlo(&p,1,1)
+    };
+    let total=|t,active,d| fight(t,active,d).mean_dot_damage;
+    let slash=DamageType::Slash;
+    let first=total(slash,false,1.1);
+    assert!(first>0.0);
+    assert!((total(slash,true,1.1)/first-1.25).abs()<1e-6);
+    assert!((total(slash,true,9.1)/total(slash,false,9.1)-1.875).abs()<1e-6);
+    assert_eq!(total(DamageType::Toxin,false,9.1),total(DamageType::Toxin,true,9.1));
+    assert_eq!(fight(slash,true,0.9).mean_damage,fight(slash,false,0.9).mean_damage);
+}

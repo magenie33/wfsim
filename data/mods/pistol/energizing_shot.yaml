@@ -8,9 +8,21 @@ internal_name: /Lotus/Upgrades/Mods/Pistol/Event/ShootPickUpPistolMod
 exilus: true
 excludes_weapon:
 - aoe
-lower_ranks_unmodelled: true
 description: Shoot Energy Orbs to obtain them with +110% extra effect.
 # Shooting an energy orb needs an orb entity and player pickup/energy accounting.
+description_by_rank:
+  - "Shoot Energy Orbs to obtain them with +10% extra effect."
+  - "Shoot Energy Orbs to obtain them with +20% extra effect."
+  - "Shoot Energy Orbs to obtain them with +30% extra effect."
+  - "Shoot Energy Orbs to obtain them with +40% extra effect."
+  - "Shoot Energy Orbs to obtain them with +50% extra effect."
+  - "Shoot Energy Orbs to obtain them with +60% extra effect."
+  - "Shoot Energy Orbs to obtain them with +70% extra effect."
+  - "Shoot Energy Orbs to obtain them with +80% extra effect."
+  - "Shoot Energy Orbs to obtain them with +90% extra effect."
+  - "Shoot Energy Orbs to obtain them with +100% extra effect."
+  - "Shoot Energy Orbs to obtain them with +110% extra effect."
+
 effects:
 - kind: unmodelled
 source:

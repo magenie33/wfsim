@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Effects the production loaders cannot dispatch, including named YAML kinds.
 use serde::Serialize;
-use wfsim_engine::data::{arcanes, evolutions, files_under, mods};
+use wfsim_engine::data::{arcanes, evolutions, files_under, mods, warframes};
 
 #[derive(Serialize)]
 struct Gap<'a> {
@@ -28,6 +28,9 @@ fn main() {
         for reason in arcane.unmodeled_effects() {
             rows.push(Gap { area: "arcanes", id: &arcane.id, reason });
         }
+    }
+    for ability in warframes::abilities().iter().filter(|a| a.stats.is_empty()) {
+        rows.push(Gap { area: "warframe_abilities", id: &ability.id, reason: "Its numbers are not entered.".into() });
     }
     println!("{}", serde_json::to_string(&rows).unwrap());
 }

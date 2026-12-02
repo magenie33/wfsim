@@ -6,6 +6,11 @@
 # localized strings in descriptions.yaml, whole sentences at a time.
 
 ui:
+  "Parkour Velocity": "跑酷速度"
+  "Aim Glide/Wall Latch Duration": "飞身瞄准/壁面攀附持续时间"
+  "Shield Recharge Rate": "护盾恢复"
+  "Shield Recharge Delay": "护盾恢复延迟"
+  "Knockdown Recovery Speed": "倒地恢复"
   "Saved on this device · sync needs attention": "已保存在此设备，请查看同步状态"
   "Apply to {name}": "应用到「{name}」"
   "account sync enabled - click to keep it on this browser only": "已启用账户同步，点击改为仅保存在此设备"

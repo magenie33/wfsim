@@ -7,7 +7,14 @@ max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Rifle/Event/Nightwave/NightwaveTigrisAugmentMod
 description: "If 5 pellets are headshots, increase reload speed by +120% for 3s."
 exclusive_to: [sancti_tigris, tigris, tigris_prime]
-lower_ranks_unmodelled: true
+description_by_rank:
+  - "If 5 pellets are headshots, increase reload speed by +20% for 3s."
+  - "If 5 pellets are headshots, increase reload speed by +40% for 3s."
+  - "If 5 pellets are headshots, increase reload speed by +60% for 3s."
+  - "If 5 pellets are headshots, increase reload speed by +80% for 3s."
+  - "If 5 pellets are headshots, increase reload speed by +100% for 3s."
+  - "If 5 pellets are headshots, increase reload speed by +120% for 3s."
+
 effects:
   - kind: unmodelled
     clause: "+120% Reload Speed for 3s"

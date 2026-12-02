@@ -13,6 +13,8 @@ pub(super) struct ModFile {
     #[serde(default)]
     pub(super) description: Option<crate::prose::Prose>,
     #[serde(default)]
+    pub(super) description_by_rank: Vec<String>,
+    #[serde(default)]
     pub(super) exilus: bool,
     /// The card cannot be simulated below max rank: a number on its ladder is
     /// not linear in rank, so [`at_rank`] refuses every lower rank.
@@ -729,7 +731,7 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
 /// and the engine does not apply.
 #[cfg(test)]
 pub(crate) const STACKING_BUFF_KEYS: &[&str] = &[
-    "kind", "trigger", "grants", "rank0", "rankMax", "max_stacks", "duration",
+    "kind", "trigger", "grants", "rank0", "rankMax", "rank_values", "max_stacks", "duration",
     "duration_rank0", "chance", "chance_rank0", "decay", "precombat", "per_shell", "cleared_by", "condition",
 ];
 
@@ -772,6 +774,10 @@ pub(super) fn effect_at_rank(e: &Value, rank: u32, max_rank: u32) -> Value {
         set("rankMax", values[rank.min(max_rank) as usize].clone());
     } else if let (Some(a), Some(b)) = (n(e, "rank0"), n(e, "rankMax")) {
         set("rankMax", Value::from(lerp(a, b)));
+    }
+    if let Some(values) = e.get("max_stacks_by_rank").and_then(Value::as_sequence) {
+        assert_eq!(values.len(), max_rank as usize + 1);
+        set("max_stacks", values[rank.min(max_rank) as usize].clone());
     }
     if let Some(d0) = n(e, "duration_rank0") {
         for k in ["duration", "duration_seconds"] {

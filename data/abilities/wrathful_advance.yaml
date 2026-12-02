@@ -33,7 +33,6 @@ effect:
 
 unmodelled:
   - "The teleport and its heavy attack are not modelled: the ability swaps to melee and strikes the target it jumps to. Only the buff the cast leaves behind is modelled."
-  - "Kullervo's passive, +75% Heavy Attack Efficiency and +100% Heavy Attack Wind Up speed, belongs to the Warframe, and this fight has no Warframe."
 
 source:
   url: https://wiki.warframe.com/w/Wrathful_Advance

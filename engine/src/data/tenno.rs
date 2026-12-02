@@ -66,6 +66,10 @@ pub struct Tenno {
     /// Equipped gun arcane names and their unlocked melee combo duration in seconds.
     #[serde(default)]
     pub gun_arcane_combo_seconds: Vec<(String, f64)>,
+    #[serde(default)]
+    pub bleed_passive: Option<crate::model::BleedPassive>,
+    #[serde(default)]
+    pub melee_passive: Option<crate::model::MeleePassive>,
     /// THE SQUAD'S AURAS. On the Tenno rather than the build, because an aura
     /// is the WARFRAME's: two players with the same gun and different squads
     /// are two fights, which is the rule `data/abilities/` already follows —

@@ -13,9 +13,13 @@ exclusive_to:
 - jaw_sword_heavy
 - jaw_sword_heavy_slam
 - jaw_sword_slide
-lower_ranks_unmodelled: true
 description: "+X% Melee Damage\n+X 'Truth'"
-# The syndicate affinity threshold is simulated only at max rank.
+description_by_rank:
+  - "+25% Melee Damage\n+0.3 'Truth'"
+  - "+50% Melee Damage\n+0.5 'Truth'"
+  - "+75% Melee Damage\n+0.8 'Truth'"
+  - "+100% Melee Damage\n+1 'Truth'"
+
 effects:
 - kind: base_damage_bonus
   rank0: 0.25

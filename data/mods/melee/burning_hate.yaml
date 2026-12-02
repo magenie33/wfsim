@@ -12,9 +12,16 @@ exclusive_to:
 - hate_forward
 - hate_heavy
 - hate_heavy_slam
-lower_ranks_unmodelled: true
 description: When Hate damages enemies inflicted with Heat Status, they become vulnerable to 120% more Status Damage.
 # Persistent target vulnerability applies only to procs created after activation; this is not the ordinary status-damage bucket.
+description_by_rank:
+  - "When Hate damages enemies inflicted with <DT_FIRE_COLOR>Heat Status, they become vulnerable to 20% more Status Damage."
+  - "When Hate damages enemies inflicted with <DT_FIRE_COLOR>Heat Status, they become vulnerable to 40% more Status Damage."
+  - "When Hate damages enemies inflicted with <DT_FIRE_COLOR>Heat Status, they become vulnerable to 60% more Status Damage."
+  - "When Hate damages enemies inflicted with <DT_FIRE_COLOR>Heat Status, they become vulnerable to 80% more Status Damage."
+  - "When Hate damages enemies inflicted with <DT_FIRE_COLOR>Heat Status, they become vulnerable to 100% more Status Damage."
+  - "When Hate damages enemies inflicted with <DT_FIRE_COLOR>Heat Status, they become vulnerable to 120% more Status Damage."
+
 effects:
 - kind: unmodelled
 source:

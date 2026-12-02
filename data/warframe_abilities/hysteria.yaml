@@ -78,9 +78,6 @@ stats:
     unit: seconds
     scales_with: casting_speed
 
-unmodelled:
-  - "The Valkyr Talons as a weapon, with their damage, mods and arcanes, belong to a weapon build, not to this panel."
-
 tags:
   # "while also becoming immune to Status Effects. / switching weapons will disable Hysteria's effects, including the status immunity"
   - tag: status_immunity

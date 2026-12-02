@@ -13,9 +13,16 @@ exclusive_to:
 - jat_kittag_heavy
 - jat_kittag_heavy_slam
 - jat_kittag_slide
-lower_ranks_unmodelled: true
 description: Enemies explode on death, dealing 300 Blast Damage (+60% Enemy Max Health) in a 6m radius.
 # The corpse blast has linear falloff, faction and stealth scaling; it is not an Acid Shells payload.
+description_by_rank:
+  - "Enemies explode on death, dealing 50 <DT_EXPLOSION_COLOR>Blast Damage (+10% Enemy Max Health) in a 6m radius."
+  - "Enemies explode on death, dealing 100 <DT_EXPLOSION_COLOR>Blast Damage (+20% Enemy Max Health) in a 6m radius."
+  - "Enemies explode on death, dealing 150 <DT_EXPLOSION_COLOR>Blast Damage (+30% Enemy Max Health) in a 6m radius."
+  - "Enemies explode on death, dealing 200 <DT_EXPLOSION_COLOR>Blast Damage (+40% Enemy Max Health) in a 6m radius."
+  - "Enemies explode on death, dealing 250 <DT_EXPLOSION_COLOR>Blast Damage (+50% Enemy Max Health) in a 6m radius."
+  - "Enemies explode on death, dealing 300 <DT_EXPLOSION_COLOR>Blast Damage (+60% Enemy Max Health) in a 6m radius."
+
 effects:
 - kind: unmodelled
 source:

@@ -11,7 +11,7 @@ polarities: [naramon, madurai, madurai]
 aura_polarity: madurai
 
 passive: "Bleed effects inflicted on enemies do 25% increased damage and last 50% longer."
-passive_unmodelled: weapon
+bleed_passive: {damage_multiplier: 1.25, duration_multiplier: 1.5}
 abilities: [shuriken, smoke_screen, teleport, blade_storm]
 
 source:

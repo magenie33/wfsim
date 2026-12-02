@@ -102,6 +102,8 @@ pub(crate) fn wielder_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::
     if !info.sentinel {
         let stat = |s: wf::FrameStat| r.stat(s).value;
         t.id = r.frame.id.clone();
+        t.bleed_passive = r.frame.bleed_passive;
+        t.melee_passive = r.frame.melee_passive.clone();
         t.name = r.frame.name.clone();
         t.health = stat(wf::FrameStat::Health);
         t.shield = stat(wf::FrameStat::Shield);

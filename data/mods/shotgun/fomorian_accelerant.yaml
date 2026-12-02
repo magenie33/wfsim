@@ -8,7 +8,12 @@ internal_name: /Lotus/Upgrades/Mods/Shotgun/Event/ProjectNightwatch/DrakgoonNigh
 description: "Flak now bounces up to 4x and travels X% faster."
 exilus: true
 exclusive_to: [drakgoon, drakgoon_uncharged, kuva_drakgoon, kuva_drakgoon_uncharged]
-lower_ranks_unmodelled: true
+
+description_by_rank:
+  - "Flak now bounces up to 1x and travels 15% faster."
+  - "Flak now bounces up to 2x and travels 30% faster."
+  - "Flak now bounces up to 3x and travels 45% faster."
+  - "Flak now bounces up to 4x and travels 60% faster."
 
 effects:
   - kind: unmodelled

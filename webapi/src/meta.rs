@@ -993,7 +993,7 @@ pub fn meta_json() -> Value {
             // A PASSIVE THAT WOULD MOVE THIS WEAPON'S NUMBERS AND IS NOT RUN: the
             // weapon page lists it among what its numbers leave out.
             "weapon_passive_unmodelled": (f.passive_unmodelled == Some(wfsim_engine::data::warframes::PassiveReach::Weapon))
-                .then_some(&f.passive),
+                .then_some(f.passive_remainder.as_ref().unwrap_or(&f.passive)),
         })).collect::<Vec<_>>(),
         // Concrete bodies and derived prototypes share the same resolver.
         "companions": wfsim_engine::data::companions::companions().iter().map(|c| json!({

@@ -12,8 +12,8 @@ description: "Rip Line Augment: Rip Lines has no Energy cost while Airborne.\n+2
 effects:
   - kind: unmodelled
     text: "Rip Line Augment: Rip Lines has no Energy cost while Airborne."
-  - kind: unmodelled
-    text: "+20% Parkour Velocity"
+  - kind: parkour_velocity_bonus
+    ranks: [0.05000000074505806, 0.10000000149011612, 0.15000000596046448, 0.20000000298023224]
 
 source:
   url: https://wiki.warframe.com/w/Swing_Line

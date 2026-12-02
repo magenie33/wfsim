@@ -349,3 +349,76 @@ fn hound_weapons_run_their_estimated_cycle_on_the_hound_seat() {
             "build_min":1,"build_size":1})).is_ok());
     }
 }
+
+#[test]
+fn frame_arcane_grants_use_the_recipient_and_rank_of_the_equipped_card() {
+    let effect = |weapon: &str, card: &str, rank: u32| {
+        let frame = if weapon == "peacemaker" { "mesa" } else { "ash" };
+        let v = json!({"weapon":weapon,"mods":[],"wielder":{"frame":frame,"arcanes":[{"id":card,"rank":rank}]}});
+        let built=PreparedSimulation::new(&v).unwrap();
+        built.params.stacking_buffs.into_iter().find(|b| b.id == card)
+    };
+    for (card, yes, no) in [
+        ("arcane_acceleration","braton","hek"), ("arcane_tempo","hek","braton"),
+        ("arcane_momentum","vectis","braton"), ("arcane_velocity","lato","braton"),
+        ("arcane_rage","hek","lato"), ("arcane_awakening","lato","hek"), ("arcane_precision","lato","braton"),
+    ] {
+        let first = effect(yes,card,0).unwrap_or_else(|| panic!("missing rank 0 {card} on {yes}"));
+        let last = effect(yes,card,5).unwrap();
+        assert!(last.per_stack > first.per_stack && last.chance == first.chance);
+        assert_eq!(last.duration,first.duration);
+        assert!(effect(no,card,5).is_none(),"{card} on {no}");
+    }
+    assert_eq!(effect("lato","arcane_precision",5).unwrap().per_stack,3.0);
+    assert!((effect("peacemaker","arcane_precision",5).unwrap().per_stack-1.8).abs()<1e-6);
+}
+
+#[test]
+fn syndicate_augment_rank_changes_weapon_affinity_required_but_not_the_radial() {
+    for (rank, fill) in [(0,4000.0),(1,2000.0),(2,1000.0/0.75),(3,1000.0)] {
+        let id = if rank==3 { "blade_of_truth".into() } else {format!("blade_of_truth@{rank}")};
+        let v=json!({"weapon":"jaw_sword","mods":[id]});
+        let effect=PreparedSimulation::new(&v).unwrap().params.syndicate_radial.unwrap();
+        assert_eq!(effect.affinity_to_fill,fill);
+        assert_eq!((effect.damage,effect.radius_m,effect.cooldown_seconds),(1000.0,25.0,30.0));
+    }
+}
+
+#[test]
+fn nira_slam_counts_both_frame_slots_and_the_whip_card() {
+    for (piece, extra) in [("",0.0),("niras_contempt",1.5)] {
+        let mods = if piece.is_empty() { vec![] } else { vec![piece] };
+        let mut v=json!({"weapon":"atterax","mode":"heavy_slam","mods":mods,
+            "wielder":{"frame":"valkyr","mods":[{"id":"niras_hatred","rank":0}],"exilus":{"id":"niras_anguish"}}});
+        assert_eq!(PreparedSimulation::new(&v).unwrap().params.slam_damage,3.0+extra);
+        v["wielder"]["exilus"]=Value::Null;
+        assert_eq!(PreparedSimulation::new(&v).unwrap().params.slam_damage,1.5+extra);
+    }
+}
+
+#[test]
+fn battery_reads_armor_after_mods_at_each_arcane_rank() {
+    let energy=|mods: Vec<Value>,arcanes:Vec<Value>| {
+        let v=json!({"weapon":"braton","mods":[],"wielder":{"frame":"valkyr","mods":mods,"arcanes":arcanes}});
+        let t=PreparedSimulation::new(&v).unwrap().params.tenno;
+        (t.energy,t.armor)
+    };
+    let mods=vec![json!({"id":"steel_fiber"})];
+    let (base, armor)=energy(mods.clone(),vec![]);
+    for rank in 0..=5 {
+        let (actual,_)=energy(mods.clone(),vec![json!({"id":"arcane_battery","rank":rank})]);
+        assert!((actual-base-(armor*0.05*f64::from(rank+1)).min(1000.0)).abs()<1e-5);
+    }
+}
+
+#[test]
+fn selected_melee_frame_passives_follow_the_weapon_class_and_heavy_input() {
+    let p=|w:&str, frame:&str| PreparedSimulation::new(&json!({"weapon":w,"mode":"heavy","mods":[],"wielder":{"frame":frame}})).unwrap().params;
+    let base=p("skana","ash");
+    let k=p("skana","kullervo");
+    assert!((k.heavy_attack_efficiency - base.heavy_attack_efficiency - 0.75).abs()<1e-7);
+    for frame in ["excalibur","excalibur_prime","excalibur_umbra"] {
+        assert!((p("skana",frame).fire_rate / base.fire_rate - 1.1).abs()<1e-6);
+        assert_eq!(p("magistar",frame).fire_rate,p("magistar","ash").fire_rate);
+    }
+}

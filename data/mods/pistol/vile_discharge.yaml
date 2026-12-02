@@ -7,7 +7,14 @@ max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Rifle/Event/Nightwave/NightwaveEmbolistAugmentMod
 description: "Damage is accumulated up to 30,000. Use Alt-fire to launch an explosive vile sac dealing and resetting the accumulated damage."
 exclusive_to: [embolist]
-lower_ranks_unmodelled: true
+description_by_rank:
+  - "Damage is accumulated up to 5,000. Use Alt-fire to launch an explosive vile sac dealing and resetting the accumulated damage."
+  - "Damage is accumulated up to 10,000. Use Alt-fire to launch an explosive vile sac dealing and resetting the accumulated damage."
+  - "Damage is accumulated up to 15,000. Use Alt-fire to launch an explosive vile sac dealing and resetting the accumulated damage."
+  - "Damage is accumulated up to 20,000. Use Alt-fire to launch an explosive vile sac dealing and resetting the accumulated damage."
+  - "Damage is accumulated up to 25,000. Use Alt-fire to launch an explosive vile sac dealing and resetting the accumulated damage."
+  - "Damage is accumulated up to 30,000. Use Alt-fire to launch an explosive vile sac dealing and resetting the accumulated damage."
+
 effects:
   - kind: unmodelled
     clause: "Damage accumulates into an Alt-Fire explosive sac"

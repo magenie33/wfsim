@@ -7,11 +7,19 @@ max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Rifle/GrenadeLauncherProjectileMod
 description: "Grenades leave a burning patch on impact.\n+30 Final Status Chance"
 exclusive_to: [carmine_penta, penta, secura_penta]
-lower_ranks_unmodelled: true
+description_by_rank:
+  - "+5 Final Status Chance"
+  - "+10 Final Status Chance"
+  - "+15 Final Status Chance"
+  - "+20 Final Status Chance"
+  - "+25 Final Status Chance"
+  - "+30 Final Status Chance"
+
 effects:
   - kind: unmodelled
     clause: "Grenades leave a burning patch"
   - kind: final_status_chance
+    rank0: 5.0
     rankMax: 30.0
 source:
   url: https://wiki.warframe.com/w/Napalm_Grenades

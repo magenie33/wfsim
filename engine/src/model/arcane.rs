@@ -34,6 +34,8 @@ impl CastArcanes {
 #[derive(Debug, Clone, PartialEq)]
 pub struct WielderBuff {
     pub slot: String,
+    pub required_pool: Option<String>,
+    pub alternate_recipient: Option<(String, f64)>,
     pub buff: StackingBuff,
 }
 

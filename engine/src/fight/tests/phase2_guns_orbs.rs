@@ -526,9 +526,9 @@ fn sporothrix_delay_and_volatile_variant_instant_multi_pierce_blast() {
         rad.radius_m
     );
     assert!(
-        (rad.status_chance - 0.53 * 4.0).abs() < 1e-6,
-        "+300% radial status chance: expected {}, got {}",
-        0.53 * 4.0,
+        (rad.status_chance - 0.53 * 1.5).abs() < 1e-6,
+        "+50% radial status chance: expected {}, got {}",
+        0.53 * 1.5,
         rad.status_chance
     );
 

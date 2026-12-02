@@ -6,10 +6,14 @@ internal_name: /Lotus/Upgrades/CosmeticEnhancers/Offensive/GolemArcanePistolSpee
 description: "On Critical Hit:\n90% chance for +120% Fire Rate to Pistols for 9s"
 
 effects:
-  - kind: unmodelled
-    text: "On Critical Hit:"
-  - kind: unmodelled
-    text: "90% chance for +120% Fire Rate to Pistols for 9s"
+  - kind: weapon_buff
+    slot: secondary
+    required_pool: pistol
+    trigger: crit
+    grants: fire_rate
+    chance: 0.89999998
+    duration: 9
+    ranks: [0.20000000298023224, 0.4000000059604645, 0.6000000238418579, 0.800000011920929, 1.0, 1.2000000476837158]
 
 source:
   url: https://wiki.warframe.com/w/Arcane_Velocity

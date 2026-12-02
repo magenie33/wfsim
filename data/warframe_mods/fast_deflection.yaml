@@ -8,10 +8,10 @@ internal_name: /Lotus/Upgrades/Mods/Warframe/AvatarShieldRechargeRateMod
 description: "+90% Shield Recharge\n-45% Shield Recharge Delay"
 
 effects:
-  - kind: unmodelled
-    text: "+90% Shield Recharge"
-  - kind: unmodelled
-    text: "-45% Shield Recharge Delay"
+  - kind: shield_recharge_rate_bonus
+    ranks: [0.15000000596046448, 0.30000001192092896, 0.45000001788139343, 0.6000000238418579, 0.75, 0.8999999761581421]
+  - kind: shield_recharge_delay_bonus
+    ranks: [-0.07500000298023224, -0.15000000596046448, -0.22500000894069672, -0.30000001192092896, -0.375, -0.44999998807907104]
 
 source:
   url: https://wiki.warframe.com/w/Fast_Deflection

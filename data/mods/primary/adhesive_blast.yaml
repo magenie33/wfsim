@@ -20,9 +20,16 @@ exclusive_to:
 - zarr
 - kuva_zarr
 - helstrum
-lower_ranks_unmodelled: true
 description: Grenades have 100% chance to stick to surfaces.
 # Sticky grenades alter projectile collisions and fuse timing, including manually detonated Penta grenades.
+description_by_rank:
+  - "Grenades have 17% chance to stick to surfaces."
+  - "Grenades have 33% chance to stick to surfaces."
+  - "Grenades have 50% chance to stick to surfaces."
+  - "Grenades have 67% chance to stick to surfaces."
+  - "Grenades have 83% chance to stick to surfaces."
+  - "Grenades have 100% chance to stick to surfaces."
+
 effects:
 - kind: unmodelled
 source:

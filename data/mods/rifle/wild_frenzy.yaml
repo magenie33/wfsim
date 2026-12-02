@@ -7,7 +7,14 @@ max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Rifle/Event/Arbitration/GrnAssaultRifleArbitrationMod
 description: "Secondary Fire will shoot with +400% Fire Rate until the magazine is empty. Killing 2 or more enemies will refund 100% of the ammo."
 exclusive_to: [grakata, prisma_grakata]
-lower_ranks_unmodelled: true
+description_by_rank:
+  - "Secondary Fire will shoot with +200% Fire Rate until the magazine is empty. Killing 2 or more enemies will refund 25% of the ammo."
+  - "Secondary Fire will shoot with +222% Fire Rate until the magazine is empty. Killing 2 or more enemies will refund 40% of the ammo."
+  - "Secondary Fire will shoot with +250% Fire Rate until the magazine is empty. Killing 2 or more enemies will refund 55% of the ammo."
+  - "Secondary Fire will shoot with +285% Fire Rate until the magazine is empty. Killing 2 or more enemies will refund 70% of the ammo."
+  - "Secondary Fire will shoot with +333% Fire Rate until the magazine is empty. Killing 2 or more enemies will refund 85% of the ammo."
+  - "Secondary Fire will shoot with +400% Fire Rate until the magazine is empty. Killing 2 or more enemies will refund 100% of the ammo."
+
 effects:
   - kind: unmodelled
     clause: "Secondary Fire gains Fire Rate and multikills refund its ammo"

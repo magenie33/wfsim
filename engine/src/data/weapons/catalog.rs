@@ -490,3 +490,18 @@ pub fn polarity(name: &str) -> Polarity {
         other => panic!("unknown polarity in weapon data: {other}"),
     }
 }
+
+impl crate::model::WielderBuff {
+    /// An alternate attack inherits the equipment pool of the weapon that holds the arcane.
+    pub fn for_weapon(&self, weapon: &WeaponSpec) -> Option<crate::model::StackingBuff> {
+        let base = weapon.group_default().unwrap_or(weapon);
+        if self.slot != base.rules_slot() { return None; }
+        let mut buff = self.buff;
+        if let Some((_, amount)) = self.alternate_recipient.as_ref().filter(|(id, _)| id == base.group()) {
+            buff.per_stack = *amount;
+        } else if self.required_pool.as_ref().is_some_and(|pool| !base.mod_pools.contains(pool)) {
+            return None;
+        }
+        Some(buff)
+    }
+}

@@ -78,6 +78,7 @@ pub fn warframe_catalog_json() -> Value {
             // of ids of its own.
             "fight_rules": x.effects.iter().filter_map(|e| match e {
                 wf::FrameEffect::Arcane(r) => Some(match r {
+                    wf::ArcaneRule::EnergyPerArmor { .. } => json!({"rule":"energy_per_armor"}),
                     wf::ArcaneRule::StrengthPerMaxHealth { .. } => json!({"rule": "per_max_health"}),
                     wf::ArcaneRule::StrengthPerKill { max_stacks, .. } => json!({"rule": "per_kill", "max_stacks": max_stacks}),
                     wf::ArcaneRule::StrengthAfterOperatorAbility(_) => json!({"rule": "after_operator_ability"}),
@@ -240,7 +241,7 @@ pub fn warframe_panel_json(v: &Value) -> Value {
     json!({
         "ok": true,
         "frame": r.frame.id,
-        "stats": r.stats.iter().map(|l| json!({
+        "stats": r.stats.iter().filter(|l| l.stat.show_without_sources() || !l.sources.is_empty()).map(|l| json!({
             "id": l.stat.id(),
             "label": l.stat.label(),
             "ratio": l.stat.is_ratio(),

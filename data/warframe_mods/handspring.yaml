@@ -9,8 +9,8 @@ internal_name: /Lotus/Upgrades/Mods/Warframe/AvatarKnockdownRecoveryMod
 description: "+160% Faster Knockdown Recovery"
 
 effects:
-  - kind: unmodelled
-    text: "+160% Faster Knockdown Recovery"
+  - kind: knockdown_recovery_speed_bonus
+    ranks: [0.4000000059604645, 0.800000011920929, 1.2000000476837158, 1.600000023841858]
 
 source:
   url: https://wiki.warframe.com/w/Handspring

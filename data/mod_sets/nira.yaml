@@ -3,7 +3,7 @@ internal_name: /Lotus/Upgrades/Mods/Sets/Nira/NiraSetMod
 name: Nira
 members: 3
 bonus:
-  kind: unmodelled
-  per_mod: 0.0
+  kind: slam_damage
+  per_mod: 1.5
 source:
   url: "https://wiki.warframe.com/w/Nira_Set"

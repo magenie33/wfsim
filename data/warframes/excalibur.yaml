@@ -10,7 +10,7 @@ shield: 370
 polarities: [vazarin, madurai]
 
 passive: "Excalibur deals 10% increased damage and attacks 10% faster when wielding swords."
-passive_unmodelled: weapon
+melee_passive: {classes: [sword, dual_swords, nikana, rapier], damage: 0.1, speed: 0.1}
 abilities: [slash_dash, radial_blind, radial_javelin, exalted_blade]
 
 source:

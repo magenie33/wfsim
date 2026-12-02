@@ -387,6 +387,7 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
         for e in &m.effects {
             match e {
                 FrameEffect::Bonus(s, v) => add(*s, &m.id, at_rank(*v, *rank, m.max_rank) * (1.0 + set_share), false),
+                FrameEffect::RankedBonus(s, ranks) => add(*s, &m.id, by_rank(ranks, *rank) * (1.0 + set_share), false),
                 FrameEffect::Flat(s, v) => add(*s, &m.id, *v, true),
                 FrameEffect::ShieldMultiplier(r) => shield_times.push((m.id.clone(), by_rank(r, *rank))),
                 FrameEffect::ShieldGateSeconds(r) => gate_fixed = Some((m.id.clone(), by_rank(r, *rank))),
@@ -407,6 +408,7 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
 
     let mut arcane_ids: Vec<&str> = Vec::new();
     // `(from, per, increase, cap)`, spent once Max Health is known.
+    let mut energy_per_armor = None;
     let mut per_health: Vec<(String, f64, f64, f64)> = Vec::new();
     let mut cast_arcanes = crate::model::CastArcanes::default();
     let mut weapon_buffs: Vec<crate::model::WielderBuff> = Vec::new();
@@ -424,6 +426,7 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
         for e in &a.effects {
             match e {
                 FrameEffect::Bonus(s, v) => add(*s, &a.id, at_rank(*v, rank, a.max_rank), false),
+                FrameEffect::RankedBonus(s, ranks) => add(*s, &a.id, by_rank(ranks, rank), false),
                 FrameEffect::Flat(s, v) => add(*s, &a.id, *v, true),
                 FrameEffect::ShieldMultiplier(r) => shield_times.push((a.id.clone(), by_rank(r, rank))),
                 FrameEffect::ShieldGateSeconds(r) => gate_fixed = Some((a.id.clone(), by_rank(r, rank))),
@@ -439,6 +442,9 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
                 }),
                 FrameEffect::Arcane(ArcaneRule::StrengthPerMaxHealth { per, increase, cap }) => {
                     per_health.push((a.id.clone(), *per, by_rank(increase, rank), by_rank(cap, rank)));
+                }
+                FrameEffect::Arcane(ArcaneRule::EnergyPerArmor { per_point, cap }) => {
+                    energy_per_armor = Some((a.id.clone(), by_rank(per_point, rank), *cap));
                 }
                 FrameEffect::Arcane(ArcaneRule::StrengthPerKill { per_stack, max_stacks }) => {
                     let stacks = p.stacks.unwrap_or(0).min(*max_stacks);
@@ -460,9 +466,11 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
                         kind: AdmissionKind::OutOfScope,
                     });
                 }
-                FrameEffect::Arcane(ArcaneRule::WeaponBuff { slot, trigger, grant, chance, duration, per_stack }) => {
+                FrameEffect::Arcane(ArcaneRule::WeaponBuff { slot, required_pool, alternate_recipient, trigger, grant, chance, duration, per_stack }) => {
                     weapon_buffs.push(crate::model::WielderBuff {
                         slot: slot.clone(),
+                        required_pool: required_pool.clone(),
+                        alternate_recipient: alternate_recipient.as_ref().map(|(id, ladder)| (id.clone(), by_rank(ladder, rank))),
                         buff: crate::model::StackingBuff {
                             id: a.id.as_str(),
                             trigger: *trigger,
@@ -543,6 +551,7 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
             for e in &n.effects {
                 match e {
                     FrameEffect::Bonus(st, v) => add(*st, &from, *v, false),
+                    FrameEffect::RankedBonus(st, ranks) => add(*st, &from, by_rank(ranks,u32::MAX), false),
                     FrameEffect::Flat(st, v) => add(*st, &from, *v, true),
                     FrameEffect::ShieldMultiplier(r) => shield_times.push((from.clone(), by_rank(r, 99))),
                     FrameEffect::ShieldGateSeconds(r) => gate_fixed = Some((from.clone(), by_rank(r, 99))),
@@ -580,6 +589,14 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
             StatLine { stat: s, base, bonus: pct, flat, value, sources }
         })
         .collect();
+    if let Some((from, per_point, cap)) = energy_per_armor {
+        let armor = stats.iter().find(|s| s.stat == FrameStat::Armor).unwrap().value;
+        let gain = (armor * per_point).clamp(0.0, cap);
+        let energy = stats.iter_mut().find(|s| s.stat == FrameStat::Energy).unwrap();
+        energy.flat += gain;
+        energy.value += gain;
+        energy.sources.push(Contribution { from, value: gain, flat: true, times: false });
+    }
     // A SHARE OF MAX HEALTH, read off the finished health: "round(Max Health ÷
     // 250 × Strength Increase)" (W`Arcane_Bellicose`).
     let health = stats.iter().find(|l| l.stat == FrameStat::Health).map_or(0.0, |l| l.value);

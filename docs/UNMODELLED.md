@@ -9,7 +9,9 @@ installed. Each row identifies the owner, source file, YAML pointer and
 original clause. Both spellings of the declaration, unsupported evolution
 kinds, lower-rank restrictions, Warframe passives and companion equipment
 are included. The audit also runs the production loaders to find named mod,
-arcane and evolution effects that resolve to an inert result. Shared reason templates expand with the declaring entry's
+arcane and evolution effects that resolve to an inert result. Warframe abilities
+with empty stat cards are counted under `missing_ability_stats` even when the YAML
+contains no explicit disclosure. Shared reason templates expand with the declaring entry's
 parameters. Translations and historical notes do not add work items.
 `out_of_scope` describes scenario boundaries separately.
 

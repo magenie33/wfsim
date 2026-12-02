@@ -8,7 +8,14 @@ internal_name: /Lotus/Upgrades/Mods/Rifle/Event/CorpusArena/TetraCorpusArenaMod
 description: "Shots now bounce up to 6x and travel X% further."
 exilus: true
 exclusive_to: [tetra, prisma_tetra, tenet_tetra, tenet_tetra_grenade]
-lower_ranks_unmodelled: true
+
+description_by_rank:
+  - "Shots now bounce up to 1x and travel 5% further."
+  - "Shots now bounce up to 2x and travel 10% further."
+  - "Shots now bounce up to 3x and travel 15% further."
+  - "Shots now bounce up to 4x and travel 20% further."
+  - "Shots now bounce up to 5x and travel 25% further."
+  - "Shots now bounce up to 6x and travel 30% further."
 
 effects:
   - kind: unmodelled

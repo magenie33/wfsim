@@ -7,11 +7,17 @@ max_rank: 3
 internal_name: /Lotus/Upgrades/Mods/Rifle/Event/Arbitration/GrnGrenadeLauncherArbitrationMod
 description: "Hitting an enemy directly with the grenade increases Reload Speed by 150% for 5s."
 exclusive_to: [kuva_tonkor, tonkor]
-lower_ranks_unmodelled: true
+description_by_rank:
+  - "Hitting an enemy directly with the grenade increases Reload Speed by 37% for 5s."
+  - "Hitting an enemy directly with the grenade increases Reload Speed by 75% for 5s."
+  - "Hitting an enemy directly with the grenade increases Reload Speed by 110% for 5s."
+  - "Hitting an enemy directly with the grenade increases Reload Speed by 150% for 5s."
+
 effects:
   - kind: stacking_buff
     trigger: direct_hit
     grants: reload_speed
+    rank_values: [0.375, 0.75, 1.1, 1.5]
     rankMax: 1.5
     max_stacks: 1
     duration: 5.0

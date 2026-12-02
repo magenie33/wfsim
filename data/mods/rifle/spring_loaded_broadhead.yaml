@@ -7,10 +7,18 @@ max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/PvPMods/Rifle/DaikyuMoreDamageOverDistanceMod
 description: "Increase damage by +40% if the target is over 15m away."
 exclusive_to: [daikyu, daikyu_prime, daikyu_prime_quick]
-lower_ranks_unmodelled: true
+description_by_rank:
+  - "Increase damage by +40%\nif the target is over 45m away."
+  - "Increase damage by +40%\nif the target is over 39m away."
+  - "Increase damage by +40%\nif the target is over 33m away."
+  - "Increase damage by +40%\nif the target is over 27m away."
+  - "Increase damage by +40%\nif the target is over 21m away."
+  - "Increase damage by +40%\nif the target is over 15m away."
+
 effects:
   - kind: base_damage_beyond_target_range
     rankMax: 0.4
+    range_m_rank0: 45.0
     range_m: 15.0
 source:
   url: https://wiki.warframe.com/w/Spring-Loaded_Broadhead

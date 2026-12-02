@@ -5,6 +5,7 @@ use super::*;
 pub enum FrameEffect {
     /// A percentage bonus at MAX rank, additive with every other source of it.
     Bonus(FrameStat, f64),
+    RankedBonus(FrameStat, Vec<f64>),
     /// A flat amount added after the multiplier (`<stat>_flat`, `value:`).
     Flat(FrameStat, f64),
     /// "x0.20 Max Shield Capacity": a multiplier on the finished shields, per rank.
@@ -26,6 +27,7 @@ pub enum FrameEffect {
 pub enum ArcaneRule {
     /// Arcane Bellicose: `round(Max Health ÷ per × increase)`% and not whole
     /// steps of `per` (W`Arcane_Bellicose`), up to `cap`.
+    EnergyPerArmor { per_point: Vec<f64>, cap: f64 },
     StrengthPerMaxHealth { per: f64, increase: Vec<f64>, cap: Vec<f64> },
     /// Molt Augmented: a stack per kill that "persists until death"
     /// (W`Molt_Augmented`). The build states the stacks it opens with.
@@ -39,6 +41,8 @@ pub enum ArcaneRule {
     /// by the same stacking machinery a mod's is (`model::StackingBuff`).
     WeaponBuff {
         slot: String,
+        required_pool: Option<String>,
+        alternate_recipient: Option<(String, Vec<f64>)>,
         trigger: crate::model::BuffTrigger,
         grant: crate::model::BuffGrant,
         chance: f64,
@@ -77,6 +81,8 @@ pub(super) struct RawEffect {
     pub(super) max_stacks: u32,
     #[serde(default)]
     pub(super) slot: Option<String>,
+    pub(super) required_pool: Option<String>,
+    pub(super) alternate_recipient: Option<(String, Vec<f64>)>,
     #[serde(default)]
     pub(super) trigger: Option<String>,
     #[serde(default)]
@@ -120,6 +126,10 @@ pub(super) fn effect(path: &str, e: &RawEffect) -> FrameEffect {
                 _ => ArcaneRule::StrengthAfterOperatorAbility(e.ranks.clone()),
             })
         }
+        "energy_per_armor" => {
+            assert!(!e.ranks.is_empty() && e.value > 0.0);
+            FrameEffect::Arcane(ArcaneRule::EnergyPerArmor { per_point: e.ranks.clone(), cap: e.value })
+        }
         "weapon_buff" => {
             let word = |w: &Option<String>, what: &str| {
                 w.clone().unwrap_or_else(|| panic!("{path}: a `weapon_buff` names its `{what}`"))
@@ -129,6 +139,8 @@ pub(super) fn effect(path: &str, e: &RawEffect) -> FrameEffect {
             let grants = word(&e.grants, "grants");
             FrameEffect::Arcane(ArcaneRule::WeaponBuff {
                 slot: word(&e.slot, "slot"),
+                required_pool: e.required_pool.clone(),
+                alternate_recipient: e.alternate_recipient.clone(),
                 trigger: crate::model::BuffTrigger::from_id(&trigger)
                     .unwrap_or_else(|| panic!("{path}: unknown trigger `{trigger}`")),
                 grant: crate::model::BuffGrant::from_id(&grants)
@@ -146,6 +158,7 @@ pub(super) fn effect(path: &str, e: &RawEffect) -> FrameEffect {
             }
         }
         kind => match FrameStat::from_kind(kind) {
+            Some(s) if !e.ranks.is_empty() => FrameEffect::RankedBonus(s, e.ranks.clone()),
             Some(s) => FrameEffect::Bonus(s, e.rank_max),
             // AN UNKNOWN KIND IS REFUSED, never dropped: a card that silently
             // loses a line reads exactly like a card that has none.

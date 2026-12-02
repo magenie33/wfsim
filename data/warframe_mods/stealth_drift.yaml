@@ -11,8 +11,8 @@ description: "+18m Enemy Radar\n+12% Aim Glide/Wall Latch Duration"
 effects:
   - kind: unmodelled
     text: "+18m Enemy Radar"
-  - kind: unmodelled
-    text: "+12% Aim Glide/Wall Latch Duration"
+  - kind: aim_glide_wall_latch_duration_bonus
+    ranks: [0.019999999552965164, 0.03999999910593033, 0.05999999865889549, 0.07999999821186066, 0.09999999403953552, 0.11999998986721039]
 
 source:
   url: https://wiki.warframe.com/w/Stealth_Drift

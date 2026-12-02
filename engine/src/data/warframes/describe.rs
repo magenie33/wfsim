@@ -39,17 +39,21 @@ fn card_lines(effects: &[FrameEffect], description: &str, rank: u32, max_rank: u
     effects
         .iter()
         .zip(lines)
-        .map(|(e, line)| match e {
-            FrameEffect::Bonus(s, v) => {
-                let pct = (at_rank(*v, rank, max_rank) * 1000.0).round() / 10.0;
-                format!("{}{}% {}", if pct >= 0.0 { "+" } else { "" }, pct, s.label())
-            }
-            _ => line.to_string(),
+        .map(|(effect, line)| {
+            let amount = match effect {
+                FrameEffect::Bonus(_, v) => at_rank(*v, rank, max_rank),
+                FrameEffect::RankedBonus(_, ranks) => by_rank(ranks, rank),
+                _ => return line.to_string(),
+            };
+            let Some((_, suffix)) = line.split_once('%') else { return line.to_string() };
+            if rank >= max_rank { return line.to_string(); }
+            let pct = (amount * 1000.0).round() / 10.0;
+            format!("{}{pct}%{suffix}", if pct >= 0.0 { "+" } else { "" })
         })
         .collect()
 }
 
 /// The admission a frame whose passive is not modelled carries.
 pub(super) fn passive_not_modelled(frame: &WarframeDef) -> String {
-    format!("Passive not modelled: {}", frame.passive.shown())
+    format!("Passive not modelled: {}", frame.passive_remainder.as_ref().unwrap_or(&frame.passive).shown())
 }

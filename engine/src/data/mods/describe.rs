@@ -9,6 +9,7 @@ use super::*;
 pub struct ModDescInfo {
     pub description: crate::prose::Prose,
     pub xvals: Vec<(f64, f64)>,
+    description_by_rank: Vec<String>,
     pub max_rank: u32,
 }
 
@@ -16,6 +17,7 @@ impl ModDescInfo {
     /// The description with each `X` filled at `rank` (linear rank0→rankMax
     /// — the schema stores real endpoints; regular mods scale linearly).
     pub fn at(&self, rank: u32) -> String {
+        if let Some(text) = self.description_by_rank.get(rank.min(self.max_rank) as usize) { return text.clone(); }
         let r = rank.min(self.max_rank) as f64;
         let m = self.max_rank.max(1) as f64;
         let vals: Vec<f64> = self.xvals.iter().map(|(a, b)| a + (b - a) * r / m).collect();
@@ -137,6 +139,7 @@ pub fn desc_info(id: &str) -> Option<&'static ModDescInfo> {
         for (_, text) in crate::data::files_under("mods/") {
             let Ok(mut mf) = serde_norway::from_str::<ModFile>(text) else { continue };
             let Some(desc) = mf.description else { continue };
+            assert!(mf.description_by_rank.is_empty() || mf.description_by_rank.len() == mf.max_rank as usize + 1, "{}: incomplete card ranks", mf.id);
             mf.effects = mf.effects.iter().map(|e| super::parse::description_inputs(e, mf.max_rank)).collect();
             // Values are matched to placeholders by KIND and by SENTENCE,
             // never by position in a flat queue.
@@ -275,7 +278,7 @@ pub fn desc_info(id: &str) -> Option<&'static ModDescInfo> {
             }
             map.insert(
                 mf.id,
-                ModDescInfo { description: desc, xvals, max_rank: mf.max_rank },
+                ModDescInfo { description: desc, xvals, max_rank: mf.max_rank, description_by_rank: mf.description_by_rank },
             );
         }
         map

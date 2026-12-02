@@ -8,9 +8,17 @@ internal_name: /Lotus/Upgrades/Mods/DualSource/Rifle/DaikyuKatanaMod
 description: "+75% to Headshot Multiplier\n+3% Life Steal on Nikanas\n60% chance to pickup used arrows."
 exclusive_to: [daikyu, daikyu_prime, daikyu_prime_quick]
 excludes_weapon: [sentinel_weapon]
-lower_ranks_unmodelled: true
+description_by_rank:
+  - "+12.5% to Headshot Multiplier\n+0.5% Life Steal on Nikanas\n<LINE_SEPARATOR>\r\n10% chance to pickup used arrows."
+  - "+25% to Headshot Multiplier\n+1% Life Steal on Nikanas\n<LINE_SEPARATOR>\r\n20% chance to pickup used arrows."
+  - "+37.5% to Headshot Multiplier\n+1.5% Life Steal on Nikanas\n<LINE_SEPARATOR>\r\n30% chance to pickup used arrows."
+  - "+50% to Headshot Multiplier\n+2% Life Steal on Nikanas\n<LINE_SEPARATOR>\r\n40% chance to pickup used arrows."
+  - "+62.5% to Headshot Multiplier\n+2.5% Life Steal on Nikanas\n<LINE_SEPARATOR>\r\n50% chance to pickup used arrows."
+  - "+75% to Headshot Multiplier\n+3% Life Steal on Nikanas\n<LINE_SEPARATOR>\r\n60% chance to pickup used arrows."
+
 effects:
   - kind: headshot_damage_bonus
+    rank0: 0.125
     rankMax: 0.75
   - kind: unmodelled
     clause: "Nikana Life Steal and arrow recovery"

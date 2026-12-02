@@ -7,7 +7,12 @@ max_rank: 3
 internal_name: /Lotus/Upgrades/Mods/Nightwave/MagnusNightwaveMod
 description: "On Dodge, gain 400% Headshot Critical Chance for your next 2 shots."
 exclusive_to: [magnus, magnus_prime]
-lower_ranks_unmodelled: true
+description_by_rank:
+  - "On Dodge, gain 100% Headshot Critical Chance for your next 2 shots."
+  - "On Dodge, gain 200% Headshot Critical Chance for your next 2 shots."
+  - "On Dodge, gain 300% Headshot Critical Chance for your next 2 shots."
+  - "On Dodge, gain 400% Headshot Critical Chance for your next 2 shots."
+
 effects:
   - kind: unmodelled
     clause: "+400% Headshot Critical Chance for the next 2 shots"

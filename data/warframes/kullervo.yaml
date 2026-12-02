@@ -11,7 +11,7 @@ polarities: [madurai, madurai]
 aura_polarity: naramon
 
 passive: "Kullervo boasts +75% Heavy Attack Efficiency and +100% Heavy Attack Wind Up Speed on all melee weapons."
-passive_unmodelled: weapon
+melee_passive: {heavy_efficiency: 0.75, heavy_windup: 1.0}
 abilities: [wrathful_advance, recompense, collective_curse, storm_of_ukko]
 
 source:
