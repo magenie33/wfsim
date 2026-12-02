@@ -4,6 +4,8 @@
 import { iso } from "./instant.js";
 import { facts, DEADLINE_MS, factoryAuthed } from "./factory.js";
 import { servedRelease } from "./verify.js";
+import { dialsOf } from "./dials.js";
+import { readQueueCounts } from "./queue_counts.js";
 import { scoreWitnessWrites } from "./computation_records.js";
 import { BOARD_KINDS } from "./board_kinds.js";
 import { BOARD_ORDER_CATALOG } from "./board_order_catalog.js";
@@ -170,7 +172,7 @@ export async function previewBoardOrder(env, body = {}, options = {}) {
   };
 }
 
-export async function admitBoardOrderSlice(env, { order_id, limit = DEFAULT_ADMIT_SLICE } = {}, now = Date.now()) {
+export async function admitBoardOrderSlice(env, { order_id, limit = DEFAULT_ADMIT_SLICE, engine = null } = {}, now = Date.now()) {
   if (!ORDER_ID.test(String(order_id || ""))) throw new Error("bad_order_id");
   const db = env.LIBRARY, at = iso(now);
   const sliceSize = Math.max(1, Math.min(2_500, Number(limit) || DEFAULT_ADMIT_SLICE));
@@ -179,6 +181,7 @@ export async function admitBoardOrderSlice(env, { order_id, limit = DEFAULT_ADMI
   if (order.state === "cancelled" || order.state === "completed") {
     return { ok: true, order_id, state: order.state, admitted: 0, admitted_items: Number(order.admitted_items), total_items: Number(order.total_items), left: 0, done: true };
   }
+  const targetEngine = typeof engine === "string" && engine.trim() ? engine.trim() : order.engine;
 
   const { results: pending } = await db.prepare(
     `SELECT i.ordinal, i.computation, i.identity, i.ruler, i.mode, i.force_recalculation, b.record
@@ -225,7 +228,7 @@ export async function admitBoardOrderSlice(env, { order_id, limit = DEFAULT_ADMI
       },
     }));
     const ordinalsJson = JSON.stringify(chunk.map((item) => Number(item.ordinal)));
-    await facts().demandAll(env, asks, order.engine, now, {
+    await facts().demandAll(env, asks, targetEngine, now, {
       after: [
         db.prepare(
           `UPDATE relation_board_order_items SET state = 'queued'
@@ -270,6 +273,137 @@ export async function admitBoardOrderSlice(env, { order_id, limit = DEFAULT_ADMI
     total_items: Number(updated.total_items),
     left,
     done: left === 0,
+  };
+}
+
+/// Ready-in-pool count matching `queueFleetOf` + `queuePipeline` (`open - verifying - computing`).
+export async function countReadyInPool(db, now = Date.now()) {
+  const at = iso(now);
+  let open = null;
+  try {
+    const counts = await readQueueCounts(db);
+    if (counts && Array.isArray(counts.zones)) {
+      open = counts.zones.reduce((sum, pair) => sum + Number(pair[1] || 0), 0);
+    }
+  } catch { /* fall back to direct count */ }
+  if (open === null) {
+    const openRow = await db.prepare(
+      `WITH cut_epoch AS MATERIALIZED (SELECT compute_order_cut_epoch() AS epoch)
+       SELECT count(*)::bigint AS n
+       FROM state_compute_scheduling s
+       WHERE s.state = 'open'
+         AND ((SELECT epoch FROM cut_epoch) IS NULL
+           OR compute_order_cancelled(s.id, s.task_id, coalesce(s.zone, factory_default_zone(s.producer)), coalesce(s.zone_position, s.task_id), 'open') IS NULL)`
+    ).first();
+    open = Number(openRow?.n || 0);
+  }
+  if (open <= 0) return 0;
+  const busyRow = await db.prepare(
+    `WITH cut_epoch AS MATERIALIZED (SELECT compute_order_cut_epoch() AS epoch),
+     held AS MATERIALIZED (
+       SELECT s.id, s.task_id, coalesce(s.zone, factory_default_zone(s.producer)) AS z, coalesce(s.zone_position, s.task_id) AS pos
+       FROM state_compute_scheduling s
+       WHERE s.leased_to IS NOT NULL AND s.lease_until > ?1::text AND s.state = 'open'
+     ),
+     led_ids AS MATERIALIZED (
+       SELECT h.question AS id FROM state_task_answer_heads h
+       UNION
+       SELECT pv.question AS id FROM state_pending_verifications pv
+     ),
+     led AS MATERIALIZED (
+       SELECT s.id, s.task_id, coalesce(s.zone, factory_default_zone(s.producer)) AS z, coalesce(s.zone_position, s.task_id) AS pos
+       FROM led_ids l JOIN state_compute_scheduling s ON s.id = l.id AND s.state = 'open'
+     ),
+     combined AS (
+       SELECT coalesce(h.id, l.id) AS id, coalesce(h.task_id, l.task_id) AS task_id,
+         coalesce(h.z, l.z) AS z, coalesce(h.pos, l.pos) AS pos
+       FROM held h FULL OUTER JOIN led l ON h.id = l.id
+     )
+     SELECT count(*)::bigint AS n
+     FROM combined c
+     WHERE (SELECT epoch FROM cut_epoch) IS NULL
+        OR compute_order_cancelled(c.id, c.task_id, c.z, c.pos, 'open') IS NULL`
+  ).bind(at).first();
+  return Math.max(0, open - Number(busyRow?.n || 0));
+}
+
+const MAX_REFILL_ORDER_HOPS = 4;
+
+async function nextAdmittingOrderId(db) {
+  const row = await db.prepare(
+    `SELECT id FROM entity_board_orders
+     WHERE state = 'admitting'
+     ORDER BY zone ASC, order_base ASC, id ASC
+     LIMIT 1`
+  ).first();
+  return row?.id || null;
+}
+
+/// Dual-watermark controller that admits staged `entity_board_orders` slices
+/// when `ready` drops below `board_order_refill_low` until it reaches `board_order_refill_high`.
+export function createBoardOrderRefill() {
+  let refilling = false;
+  return {
+    state: () => ({ refilling }),
+    reset: () => { refilling = false; },
+    step: async (env, { engine = null, now = Date.now(), dials = null } = {}) => {
+      const d = dials || await dialsOf(env, now);
+      if (d.board_order_refill_on !== 1) {
+        refilling = false;
+        return { mode: "disabled", refilling, admitted: 0 };
+      }
+      const low = d.board_order_refill_low;
+      const high = Math.max(low, d.board_order_refill_high);
+      const slice = d.board_order_refill_slice;
+
+      let candidateId = await nextAdmittingOrderId(env.LIBRARY);
+      if (!candidateId) {
+        refilling = false;
+        return { mode: "empty", refilling, admitted: 0 };
+      }
+
+      const ready = await countReadyInPool(env.LIBRARY, now);
+      if (!refilling) {
+        if (ready >= low) {
+          return { mode: "idle", refilling, ready, low, high, admitted: 0 };
+        }
+        refilling = true;
+      }
+      if (ready >= high) {
+        refilling = false;
+        return { mode: "reached_high", refilling, ready, low, high, admitted: 0 };
+      }
+
+      const target = Math.max(1, Math.min(slice, high - ready));
+      let admittedTotal = 0;
+      let lastOrderId = candidateId;
+      for (let hops = 0; hops < MAX_REFILL_ORDER_HOPS && admittedTotal < target && candidateId; hops++) {
+        const res = await admitBoardOrderSlice(env, {
+          order_id: candidateId,
+          limit: target - admittedTotal,
+          engine: engine || undefined,
+        }, now);
+        admittedTotal += res.admitted;
+        lastOrderId = candidateId;
+        if (!res.done || admittedTotal >= target) break;
+        candidateId = await nextAdmittingOrderId(env.LIBRARY);
+      }
+
+      const projectedReady = ready + admittedTotal;
+      if (projectedReady >= high || !candidateId) {
+        refilling = false;
+      }
+      return {
+        mode: admittedTotal > 0 ? "admitted" : "drained",
+        refilling,
+        ready,
+        projected_ready: projectedReady,
+        low,
+        high,
+        order_id: lastOrderId,
+        admitted: admittedTotal,
+      };
+    },
   };
 }
 

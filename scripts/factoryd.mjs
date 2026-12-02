@@ -20,6 +20,7 @@ import { putObject } from "./sigv4.mjs";
 import { iso } from "../worker/instant.js";
 import { KEPT_MS } from "../worker/tasks.js";
 import { BOARD_KINDS } from "../worker/board_kinds.js";
+import { createBoardOrderRefill } from "../worker/board_orders.js";
 import { recoverBoardTasks } from "../worker/board_tasks.js";
 import { DEMAND_KEY, DEMAND_CACHE, queueDemandOf, queueFleetOf, tallyOf, tallyBase, scorePace, TALLY_KEY, TALLY_CACHE, TALLY_BASE_MS } from "../worker/contribution.js";
 import { capacity, backgroundLane, paceCache, claimDaemon } from "./factory_capacity.mjs";
@@ -30,7 +31,7 @@ import { availabilityWriter, publishAvailability } from "../worker/factory_avail
 import {createStatisticsProvider,STATISTICS_PUMP_MS} from '../worker/statistics_provider.js';
 
 /// HOW OFTEN EACH TICK RUNS, and where the served release is read.
-export const SNAPSHOT_MS = 10_000, FAIR_MS = 60_000, DEMAND_MS = 60_000, STATS_TICK_MS = 10_000, SETTLE_MS = 2_000, RELEASE_MS = 60_000, WAVE_MS = 2_000, SIGNAL_CHECK_MS = 60_000;
+export const SNAPSHOT_MS = 10_000, FAIR_MS = 60_000, DEMAND_MS = 60_000, STATS_TICK_MS = 10_000, SETTLE_MS = 2_000, RELEASE_MS = 60_000, WAVE_MS = 2_000, SIGNAL_CHECK_MS = 60_000, BOARD_ORDER_REFILL_IDLE_MS = 30_000;
 
 export function statisticsLimitsFromEnv(env) {
   const maximum = env.FACTORY_STATISTICS_MAX_BYTES;
@@ -188,7 +189,8 @@ export async function run({ once = false, opened = null, servedNow = served, tar
   };
   const failed = new Map();
   const written = { open: true, urgent: true }, edge = { stale: 0, uncached: 0 };
-  let unconfiguredSaid = false, tallyAt = 0, tallyKept = null, forgotAt = 0, admittedAt = 0;
+  const boardOrderRefill = createBoardOrderRefill();
+  let unconfiguredSaid = false, tallyAt = 0, tallyKept = null, forgotAt = 0, admittedAt = 0, boardOrderRefillAt = 0;
   // Only the signal clock and wave probe share this writer.
   const writeSignal = async (snap) => {
     if(stopping)return null;
@@ -234,6 +236,15 @@ export async function run({ once = false, opened = null, servedNow = served, tar
       admittedAt = now;
       const result = await recoverBoardTasks(backgroundEnv, release.engine);
       return result.mode !== "disabled";
+    },
+    boardOrderRefill: async () => {
+      if (!release.engine) return false;
+      const now = Date.now();
+      const base = boardOrderRefill.state().refilling ? SETTLE_MS : BOARD_ORDER_REFILL_IDLE_MS;
+      if (now - boardOrderRefillAt < budget.interval("boardOrderRefill", base) - SETTLE_MS / 2) return false;
+      boardOrderRefillAt = now;
+      const result = await boardOrderRefill.step(backgroundEnv, { engine: release.engine, now });
+      return result.mode === "admitted";
     },
     heartbeat: async () => owner ? owner.pulse(commit) : false,
     snapshot: async () => {
@@ -384,7 +395,7 @@ export async function run({ once = false, opened = null, servedNow = served, tar
     },
   };
   if (once) {
-    for (const name of ["signal","statistics", "snapshot", "fair", "workflowAdmission", "settle", "delivery", "contribution", "shadow", "admission", "queueMaintenance", "queueCosts", "queueFleet", "demand", "tally", "forget", "past", "prune", "moot"]) await tick(name, jobs[name]);
+    for (const name of ["signal","statistics", "snapshot", "fair", "workflowAdmission", "settle", "delivery", "contribution", "shadow", "admission", "boardOrderRefill", "queueMaintenance", "queueCosts", "queueFleet", "demand", "tally", "forget", "past", "prune", "moot"]) await tick(name, jobs[name]);
     statistics.stop();
     await close();
     const bad = [...failed].filter(([, n]) => n > 0).map(([k]) => k);
@@ -397,7 +408,7 @@ export async function run({ once = false, opened = null, servedNow = served, tar
   const every = (ms, name) => {
     clock.add(name,ms,async()=>{
       if (stopping) return;
-      await (["statistics","admission", "queueMaintenance", "queueCosts", "queueFleet", "tally", "forget", "past", "prune", "moot", "shadow"].includes(name)
+      await (["statistics","admission", "boardOrderRefill", "queueMaintenance", "queueCosts", "queueFleet", "tally", "forget", "past", "prune", "moot", "shadow"].includes(name)
         ? background(() => stopping ? undefined : tick(name, jobs[name])) : tick(name, jobs[name])
       );
     });
@@ -406,6 +417,7 @@ export async function run({ once = false, opened = null, servedNow = served, tar
   every(STATISTICS_PUMP_MS,'statistics');
   every(RELEASE_MS, "release"); every(SNAPSHOT_MS, "signal"); every(SNAPSHOT_MS, "snapshot"); every(FAIR_MS, "fair"); every(SETTLE_MS, "settle"); every(FAIR_MS,"queueMaintenance"); every(DEMAND_MS,"queueCosts"); every(DEMAND_MS,"queueFleet"); every(DEMAND_MS, "demand"); every(STATS_TICK_MS, "tally"); every(STATS_TICK_MS, "forget"); every(PAST_MS, "past"); every(PRUNE_MS, "prune"); every(PAST_MS, "moot");
   every(SETTLE_MS, "admission");
+  every(SETTLE_MS, "boardOrderRefill");
   every(SETTLE_MS,"workflowAdmission");
   every(SETTLE_MS,"delivery");every(SETTLE_MS,"contribution");every(FAIR_MS,"shadow");
   every(WAVE_MS, "wave"); every(SIGNAL_CHECK_MS, "signalCheck");

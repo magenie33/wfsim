@@ -18,6 +18,8 @@ import {
   cancelBoardOrder,
   updateBoardOrderReason,
   inspectQueueAndOrders,
+  countReadyInPool,
+  createBoardOrderRefill,
 } from "../worker/board_orders.js";
 
 function fullMods(prefix = "serration") {
@@ -345,7 +347,121 @@ export async function boardOrderCases(db) {
     await accounts.close();
   }
 
-  console.log("board orders: planner, popularity sort, zone merge, in-zone reorder, cross-zone move, lossless cancel rollback and 2-witness rescore overwrite pass");
+  // 8. Automatic dual-watermark board-order refill (ready low -> high hysteresis,
+  //    excluding leased/verifying rows from ready, crossing orders in zone/base order).
+  {
+    const refillNow = baseNow + 60_000;
+    const extraBuilds = [
+      ["60000000000000000000000000000001", { weapon: "torid", mods: fullMods("serration"), evolutions: ["evo1", "evo2", "evo3", "evo4"], arcanes: ["primary_merciless"] }],
+      ["60000000000000000000000000000002", { weapon: "torid", mods: fullMods("heavy_caliber"), evolutions: ["evo1", "evo2", "evo3", "evo4"], arcanes: ["primary_merciless"] }],
+      ["60000000000000000000000000000003", { weapon: "torid", mods: fullMods("galvanized_aptitude"), evolutions: ["evo1", "evo2", "evo3", "evo4"], arcanes: ["primary_merciless"] }],
+      ["60000000000000000000000000000004", { weapon: "torid", mods: fullMods("vile_acceleration"), evolutions: ["evo1", "evo2", "evo3", "evo4"], arcanes: ["primary_merciless"] }],
+      ["60000000000000000000000000000005", { weapon: "tenet_glaxion", mods: fullMods("shred"), valence: "magnetic", arcanes: ["primary_merciless"] }],
+      ["60000000000000000000000000000006", { weapon: "tenet_glaxion", mods: fullMods("heavy_caliber"), valence: "magnetic", arcanes: ["primary_merciless"] }],
+      ["60000000000000000000000000000007", { weapon: "tenet_glaxion", mods: fullMods("galvanized_aptitude"), valence: "magnetic", arcanes: ["primary_merciless"] }],
+      ["60000000000000000000000000000008", { weapon: "tenet_glaxion", mods: fullMods("vile_acceleration"), valence: "magnetic", arcanes: ["primary_merciless"] }],
+    ];
+    for (const [id, rec] of extraBuilds) {
+      await db.run("INSERT INTO entity_weapon_builds (id, at, record) VALUES (?, '2026-11-20', ?)", id, JSON.stringify(rec));
+    }
+
+    // Create two staged orders with admit_limit: 1 (each has 1 initially admitted + 3 staged pending items).
+    const z0 = await createBoardOrder(env, {
+      order_id: "order-refill-z0",
+      zone: 0,
+      why: "refill z0",
+      engine: "eng-new",
+      admit_limit: 1,
+      specification: { policy: "missing", build_ids: extraBuilds.slice(0, 4).map(([id]) => id), rulers: ["standard_single_target"], modes: ["cycle"] },
+    }, refillNow);
+    const z1 = await createBoardOrder(env, {
+      order_id: "order-refill-z1",
+      zone: 1,
+      why: "refill z1",
+      engine: "eng-new",
+      admit_limit: 1,
+      specification: { policy: "missing", build_ids: extraBuilds.slice(4, 8).map(([id]) => id), rulers: ["standard_single_target"], modes: ["base"] },
+    }, refillNow + 1_000);
+    assert.equal(z0.total_items, 4);
+    assert.equal(z0.admitted_items, 1);
+    assert.equal(z0.state, "admitting");
+    assert.equal(z1.total_items, 4);
+    assert.equal(z1.admitted_items, 1);
+    assert.equal(z1.state, "admitting");
+    assert.equal(await countReadyInPool(db, refillNow), 2);
+
+    const refill = createBoardOrderRefill();
+    const mkDials = (over = {}) => ({
+      board_order_refill_on: 1,
+      board_order_refill_low: 3,
+      board_order_refill_high: 6,
+      board_order_refill_slice: 2,
+      ...over,
+    });
+
+    // Disabled switch admits nothing.
+    const rOff = await refill.step(env, { engine: "eng-new", now: refillNow, dials: mkDials({ board_order_refill_on: 0 }) });
+    assert.equal(rOff.mode, "disabled");
+    assert.equal(rOff.admitted, 0);
+    assert.equal(await countReadyInPool(db, refillNow), 2);
+
+    // ready=2 < low=3 -> latches refilling=true, admits slice=2 from zone 0 first (ready becomes 4).
+    const r1 = await refill.step(env, { engine: "eng-new", now: refillNow, dials: mkDials() });
+    assert.equal(r1.mode, "admitted");
+    assert.equal(r1.admitted, 2);
+    assert.equal(r1.order_id, "order-refill-z0");
+    assert.equal(r1.refilling, true, "must stay latched while ready (4) < high (6)");
+    assert.equal(await countReadyInPool(db, refillNow), 4);
+
+    // ready=4 is >= low=3, but refilling is latched true -> admits 2 more (1 remaining from z0 + 1 from z1) to reach high=6!
+    const r2 = await refill.step(env, { engine: "eng-new", now: refillNow, dials: mkDials() });
+    assert.equal(r2.mode, "admitted");
+    assert.equal(r2.admitted, 2);
+    assert.equal(r2.order_id, "order-refill-z1", "must cross into next admitting order in zone order");
+    assert.equal(r2.refilling, false, "must unlatch once projected ready reaches high=6");
+    assert.equal(await countReadyInPool(db, refillNow), 6);
+
+    // Simulate 2 tasks leased (computing) and 1 task answered (verifying): open is still 6, but ready drops to 3 (>= low=3).
+    const openIds = (await db.all("SELECT id FROM state_compute_scheduling WHERE state = 'open' ORDER BY task_id ASC")).map((r) => r.id);
+    assert.equal(openIds.length, 6);
+    await db.run(
+      "UPDATE state_compute_scheduling SET leased_to = 'dev-x', lease_until = ? WHERE id IN (?, ?)",
+      iso(refillNow + 600_000),
+      openIds[0],
+      openIds[1],
+    );
+    await db.run(
+      "INSERT INTO state_task_answer_heads (question, engine) VALUES (?, 'eng-new')",
+      openIds[2],
+    );
+    assert.equal(await countReadyInPool(db, refillNow), 3, "leased and verifying rows must not count as ready");
+
+    // While unlatched and ready (3) >= low (3), refill must stay idle (hysteresis!).
+    const rIdle = await refill.step(env, { engine: "eng-new", now: refillNow, dials: mkDials() });
+    assert.equal(rIdle.mode, "idle");
+    assert.equal(rIdle.admitted, 0);
+    assert.equal(rIdle.refilling, false);
+
+    // Lease one more row so ready drops to 2 (< low=3) -> triggers refill again and drains remaining 2 items from z1.
+    await db.run(
+      "UPDATE state_compute_scheduling SET leased_to = 'dev-y', lease_until = ? WHERE id = ?",
+      iso(refillNow + 600_000),
+      openIds[3],
+    );
+    assert.equal(await countReadyInPool(db, refillNow), 2);
+    const r3 = await refill.step(env, { engine: "eng-new", now: refillNow, dials: mkDials() });
+    assert.equal(r3.mode, "admitted");
+    assert.equal(r3.admitted, 2);
+    assert.equal(r3.order_id, "order-refill-z1");
+    assert.equal(await countReadyInPool(db, refillNow), 4);
+
+    // No admitting orders left -> empty & unlatched.
+    const rEmpty = await refill.step(env, { engine: "eng-new", now: refillNow, dials: mkDials() });
+    assert.equal(rEmpty.mode, "empty");
+    assert.equal(rEmpty.refilling, false);
+  }
+
+  console.log("board orders: planner, popularity sort, zone merge, in-zone reorder, cross-zone move, lossless cancel rollback, 2-witness rescore overwrite and dual-watermark refill pass");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
