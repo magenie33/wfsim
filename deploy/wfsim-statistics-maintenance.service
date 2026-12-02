@@ -1,0 +1,13 @@
+[Unit]
+Description=Measure statistics storage and reclaim retired projections
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=postgres
+WorkingDirectory=/opt/wfsim-statistics-maintenance
+EnvironmentFile=/etc/wfsim-statistics-maintenance.env
+ExecStart=/usr/bin/python3 scripts/statistics_maintenance.py --root-reserve-bytes ${ROOT_RESERVE_BYTES} --data-reserve-bytes ${DATA_RESERVE_BYTES} --operation-reserve-bytes ${OPERATION_RESERVE_BYTES} --rollback-seconds ${ROLLBACK_SECONDS}
+Nice=15
+NoNewPrivileges=true
+ProtectSystem=strict

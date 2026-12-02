@@ -44,6 +44,13 @@ export async function statisticsStorageCases({create=productionProjection,only=n
   const [size]=await q(`SELECT sum(pg_total_relation_size(c.oid))::text bytes FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname=current_schema() AND c.relkind='r' AND c.relname LIKE 'state_statistics_%'`);
   await assert.rejects(make({maxStorageBytes:Number(size.bytes)+1023,storageReserveBytes:1024}).start(),/retained storage budget/,'reserve was not included');
   await make().start();assert.equal(await snapshot(),before,'admitted same head restart changed evidence');
+  await q(`INSERT INTO state_statistics_disk_sample VALUES
+    (1,now()+interval '1 minute',1000000000,1000000000,2000000000,true)`);
+  assert.equal((await make({maxStorageBytes:1,storageReserveBytes:1}).start()).namespace,kept.namespace);
+  await q("UPDATE state_statistics_disk_sample SET valid_until=now()-interval '1 minute'");
+  await assert.rejects(make().step(),/filesystem reserve/);
+  await q("UPDATE state_statistics_disk_sample SET valid_until=now()+interval '1 minute'");
+  assert.equal((await make().start()).namespace,kept.namespace);
   console.log('PASS actual PGlite same/new-head, step/seal prewrite admission, qualified reserve, unchanged revision/cursor/old clock');
  }finally{await pg.close();}
 }
@@ -134,7 +141,32 @@ try{
  for(const name of ['schema','library','sync','inventory','build_workflows','board_admission'])await sql.unsafe(readFileSync(new URL('../worker/pg/'+name+'.sql',import.meta.url),'utf8'));
  await sql.unsafe(readFileSync(new URL('../worker/pg/order_cut_indexes.sql',import.meta.url),'utf8').replaceAll('INDEX CONCURRENTLY','INDEX'));
  await sql.unsafe(ddl);await sql.unsafe(consumerIndex);
- if(process.argv.includes('--baseline-only')){
+ if(process.argv.includes('--managed-pressure')){
+  await exec(`INSERT INTO state_statistics_disk_sample VALUES(1,now()+interval '1 hour',1000000000,1000000000,2000000000,false)`);
+  const start=await unit.start();
+  for(let pass=0;pass<16;pass++){
+   await write(`SELECT statistics_touch('q',jsonb_build_array('seen-'||i),'load-'||i)
+    FROM generate_series($1::int,$2::int) i`,[pass*24,pass*24+23]);
+   await unit.step();
+   if(pass===7){unit=projection();assert.equal((await unit.start()).namespace,start.namespace);}
+  }
+  const backlog=async()=>Number((await exec('SELECT count(*) n FROM state_statistics_journal'))[0].n);
+  const peak=await backlog();assert(peak>limits.pageRows);
+  for(let pass=0;pass<256&&await backlog();pass++)await unit.step();
+  assert.equal(await backlog(),0);
+  assert.equal((await exec('SELECT phase FROM state_statistics_namespaces WHERE id=$1',[start.namespace]))[0].phase,0);
+  await exec("UPDATE state_statistics_disk_sample SET baseline_allowed=true");
+  await qualify('managed backlog drains while baseline paused and seals after headroom recovers');
+  await exec("UPDATE state_statistics_disk_sample SET valid_until=now()-interval '1 minute'");
+  await write("SELECT statistics_touch('q','[\"stale-sample\"]','test')");
+  assert.equal(await backlog(),1);await assert.rejects(unit.step(),/filesystem reserve/);
+  await exec("UPDATE state_statistics_disk_sample SET valid_until=now()+interval '1 minute'");
+  await qualify('fresh filesystem observation resumes without clearing any capture');
+  await exec('UPDATE state_statistics_disk_sample SET journal_ceiling=0');
+  await write("SELECT statistics_touch('q','[\"no-room\"]','test')");
+  assert.equal((await currentIdentity()).blocked,'statistics capture storage budget');
+  console.log('PASS managed pressure, peak pending keys',peak);
+ }else if(process.argv.includes('--baseline-only')){
   const captureTables=['state_compute_scheduling','relation_task_consumers','state_board_pending_work','entity_compute_batches','entity_compute_tasks','entity_compute_results','record_candidate_answers','state_pending_verifications','record_compute_order_cancellations','relation_compute_order_cut_protection','entity_compute_order_cuts','record_compute_order_cut_activations','state_factory_findings'];
   for(const name of captureTables)await exec('ALTER TABLE '+name+' DISABLE TRIGGER statistics_capture');
   await exec(`INSERT INTO entity_compute_specs(id,verb,request) SELECT lpad(i::text,32,'0'),'simulate',jsonb_build_object('fixture',i)::text FROM generate_series(1,100000)i;
@@ -205,7 +237,7 @@ try{
   await exec('DELETE FROM state_statistics_invalidations');
   const longResult=await sourceLockCase(true,long);assert(!longResult.blocked&&longResult.results.every(x=>x.ok),'oversized fallback blocks source delivery');
   assert((await exec('SELECT 1 FROM state_statistics_invalidations')).length,'oversized source did not stop derived capture');
-  await assert.rejects(unit.start(),/capture storage budget/);console.log('PASS source canonical-row ownership and independent oversized halt marker',JSON.stringify(longResult));
+  await assert.rejects(unit.start(),/capture key too large/);console.log('PASS source canonical-row ownership and independent oversized halt marker',JSON.stringify(longResult));
  }else{
  if(!process.argv.includes('--performance-only')){
  await unit.start();assert.equal(await unit.read(),null);await assert.rejects(unit.seal(),/baseline incomplete/);

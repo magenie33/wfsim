@@ -1,5 +1,5 @@
 -- Explicit statistics installation only; ordinary daemon bootstrap does not apply this file.
-GRANT SELECT ON state_statistics_generation,state_statistics_journal,state_statistics_invalidations,
+GRANT SELECT ON state_statistics_disk_sample,state_statistics_generation,state_statistics_journal,state_statistics_invalidations,
  state_statistics_namespaces,state_statistics_head,state_statistics_obligations,state_statistics_checkpoints,
  state_statistics_contributions,state_statistics_rollup,state_statistics_expiry TO wfsim_factoryd;
 GRANT INSERT,UPDATE ON state_statistics_namespaces,state_statistics_head TO wfsim_factoryd;

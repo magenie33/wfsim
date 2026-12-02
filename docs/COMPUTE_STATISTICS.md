@@ -63,7 +63,11 @@ commit together. Short cleanup uses exact revision CAS.
 Evidence changes capture keys only when they can affect membership. Inserts
 for already-retained work use the order write guard to skip redundant replay.
 Settlement details remain available to the sealed pace read.
-The baseline advances while replay has room for another page of keys.
+The journal preserves a pending key's first capture time across updates and
+imports oldest keys first. Replay gets the first page of each turn. While
+more journal input is ready, the baseline receives one in eight eligible
+turns. A full obligation buffer or low filesystem headroom defers the
+baseline. Status exposes the oldest pending change and the disk sample expiry.
 Ordinary questions, references and pending rows use bounded set operations
 with the same contribution replacements as their resumable cursors. Wide
 fanout and ambiguous references retain their individual cursor. A timed-out
@@ -92,12 +96,9 @@ served engine can seal again from the same projection, including legacy
 namespaces with an engine in their stored identity.
 The current identical head resumes on restart; reentering a retired identity
 creates a new incarnation and baseline. Unknown canonical SQL fails closed.
-The production default retains at most two namespaces. The identical current
-head can resume when that budget is full; a third incarnation stops before
-allocating a revision, changing head or modifying retained evidence. Status
-reports `capacity_hold`. Runtime options may lower this budget; they cannot
-raise it. Membership tests retain their fixture incarnations through an explicit
-source copy; the unmodified module rejects that test budget.
+The projector retains at most two namespaces. An identical active head resumes.
+At capacity the projector waits for the maintenance timer to reclaim a retired
+namespace before allocating another incarnation.
 Pause, owner stop, source change, head/clock change, capture halt and dependency
 loss are checked around awaits, at the last SQL write and before the R2 PUT.
 
@@ -116,12 +117,33 @@ Schema and index rendering require an explicit tablespace. Index creation is
 outside a transaction and does not replace any source index. Repeated schema
 and grant installation preserves nonempty progress.
 
-The daemon reads the qualified statistics allocation from
-`FACTORY_STATISTICS_MAX_BYTES` and the reserved physical growth per operation
-from `FACTORY_STATISTICS_RESERVE_BYTES`. Set both in its environment as
-positive integer byte counts, with the reserve smaller than the allocation.
-Absent values keep statistics writes on capacity hold. The operator budgets
-WAL and the filesystem floors independently of the derived relation limit.
+For populated journals first apply the SQL rendered by
+`scripts/statistics_schema.mjs journal-clock` and
+`journal-index --tablespace=NAME` using Node. The latter builds the index
+concurrently. Verify the index is valid before applying the schema and grants.
+A failed concurrent build needs index inspection before retry.
+
+Install `scripts/statistics_maintenance.py` under
+`/opt/wfsim-statistics-maintenance/scripts/` and the matching service and timer
+under `/etc/systemd/system/`. Configure `ROOT_RESERVE_BYTES`, `DATA_RESERVE_BYTES`,
+`OPERATION_RESERVE_BYTES` and `ROLLBACK_SECONDS` in
+`/etc/wfsim-statistics-maintenance.env`. Use the approved floors for the
+actual PostgreSQL and WAL volumes, the daemon's operation reserve and the
+operator's rollback window. Reload systemd, start the oneshot, inspect
+`state_statistics_disk_sample` and enable the timer. Install before recovering
+a halted capture. The sampler connects over the local PostgreSQL socket.
+
+Each sample resolves the relation and index paths and WAL directory. Half of
+the smallest remaining margin above the filesystem floors is available for
+growth until the next sample. Baseline scans yield before the operation
+reserve is exhausted. A stale observation stops projection growth and permits
+capture within its last measured allocation plus one reserved operation,
+bounded by the last qualified ceiling. Crossing a disk floor sets the
+capture ceiling to zero. Capture records a gap upon the next affected write.
+The sampler renews capacity independently of the projector. Before the first
+sample the fixed journal guard and the daemon's qualified
+`FACTORY_STATISTICS_MAX_BYTES` and `FACTORY_STATISTICS_RESERVE_BYTES` apply.
+The sampler and daemon must use the same operation reserve.
 
 `statistics_preflight` validates the source paging index's keys, predicate and
 readiness, all capture triggers, schema and required runtime privileges.
@@ -137,11 +159,17 @@ a new generation, incarnation and complete baseline. After pausing statistics,
 the explicit `recover` SQL takes the projector lock and a `NOWAIT` source-write
 fence over every captured relation before rotating generation and clearing
 head/markers. An active writer causes the entire recovery to roll back; retry
-only after it commits. Retired namespace state is retained for separately
-qualified cleanup.
-No namespace is deleted to satisfy the generation budget. Logical row deletion
-from shared heaps is not a physical-space recovery guarantee. An exhausted
-budget requires a separately qualified lifecycle or capacity decision.
+only after it commits. The sampler marks abandoned baselines and superseded sealed states under the
+projector lock. It protects the active head and the last complete result.
+After the rollback window it deletes at most 512 derived rows per transaction
+before releasing a namespace slot. Ordinary PostgreSQL maintenance makes
+vacated pages reusable. The projector role has no namespace deletion grant.
+
+For production recovery, verify the backup manifest and isolated restore,
+pause statistics, run the reviewed recovery transaction and resume statistics.
+A busy source fence rolls back the transaction. Confirm the new head advances,
+its journal drains, a complete sample seals and its timestamp reaches the
+factory snapshot. Keep the backup through this readback.
 
 `task_pipeline.mjs status statistics` reads dependency flags, phase/cursor,
 last sealed clock, halt reason and existence of work. It does not count the

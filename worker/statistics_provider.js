@@ -35,6 +35,7 @@ export async function statisticsDependencies(query,role=null){
  if(!fn.allowed)return{ready:false,state:'missing_grants'};
  let value;try{[{value}]=await query('SELECT statistics_preflight(coalesce($1::text,current_user::text)) value',[role]);}
  catch(error){if(['42501','42883','42P01'].includes(error.code))return{ready:false,state:error.code==='42501'?'missing_grants':'missing_schema'};throw error;}
+ if(value.disk_sampler!==true)return {...value,schema:false,ready:false,state:'missing_schema'};
  if(value.contract!==STATISTICS_PROJECTION_CONTRACT)return{...value,ready:false,state:'unsupported_contract'};
  return {...value,state:value.ready?'ready':!value.schema?'missing_schema':!value.capture?'missing_capture':!value.index?'missing_index':'missing_grants'};
 }
@@ -50,6 +51,8 @@ export async function statisticsStatus(env,now=Date.now(),role='wfsim_factoryd')
  if(dependencies.schema&&dependencies.grants)[projection]=await query(`SELECT h.namespace,n.phase::text,n.cursor,n.counts_at,
   coalesce(g.blocked,(SELECT reason FROM state_statistics_invalidations LIMIT 1)) blocked,
   EXISTS(SELECT 1 FROM state_statistics_journal LIMIT 1) captured_changes,
+  (SELECT captured_at FROM state_statistics_journal ORDER BY captured_at LIMIT 1) oldest_change,
+  (SELECT valid_until FROM state_statistics_disk_sample WHERE id=1) disk_sample_valid_until,
   EXISTS(SELECT 1 FROM state_statistics_obligations o WHERE o.namespace=h.namespace LIMIT 1) work
   FROM state_statistics_generation g LEFT JOIN state_statistics_head h ON h.id=1 LEFT JOIN state_statistics_namespaces n ON n.id=h.namespace WHERE g.id=1`,[]);
  return{name:'statistics',paused:control.paused,control,snapshot:snapshot??null,pending:null,progress:progress??null,

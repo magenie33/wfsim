@@ -1,0 +1,9 @@
+[Unit]
+Description=Refresh statistics volume headroom and retire derived state
+
+[Timer]
+OnBootSec=10s
+OnUnitInactiveSec=20s
+
+[Install]
+WantedBy=timers.target
