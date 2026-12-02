@@ -16,7 +16,8 @@ const save=(path,value)=>{const temporary=path+'.pending-'+process.pid;writeFile
 export function inboxReadUrl(value) {
   if(value.startsWith('pglite:'))return value;
   const url=new URL(value);
-  for(const [key,setting] of Object.entries({statement_timeout:'5000',lock_timeout:'500',
+  // Bound compilation cost for keyed reads over the partitioned payload table.
+  for(const [key,setting] of Object.entries({jit:'off',statement_timeout:'5000',lock_timeout:'500',
     default_transaction_read_only:'on',application_name:'wfsim-inbox'}))url.searchParams.set(key,setting);
   return url.toString();
 }

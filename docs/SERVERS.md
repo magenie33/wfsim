@@ -299,8 +299,8 @@ Catalog batches also reserve their forecast allocation and WAL headroom.
 `python scripts/ship_health.py` installs `wfsim-health.timer`, using the same
 explicit target options as the daemon deploy. It runs `scripts/pg_health.py`
 each minute on the data core.
-It uses bounded read-only SQL and one bounded board metadata read. It records
-daemon heartbeat, snapshot and inventory age separately, engine mismatch, actual board score age, settlement
+It uses bounded read-only SQL and bounded reads of the public ranking catalog and its revision-bound first page. It records
+daemon heartbeat, snapshot and inventory age separately, engine mismatch, oldest outstanding publication for an enabled ranking by availability time, settlement
 backlog, archive failure, lock holders, idle transactions and resource pressure.
 An unsuccessful probe is unknown and degraded, never an empty healthy result.
 The monitor neither repairs services nor changes work or credit.
@@ -326,6 +326,12 @@ before the work-price job uses it. The pipeline role can execute this bounded
 function without selecting factory tables. Its query is also the official
 calibration API's source. Reads use short read-only transactions, and native
 sample bodies remain inside the fitting job.
+
+The inbox reader disables PostgreSQL JIT on its read-only connections. Its ID
+cursor seeks the global position primary key, checks pending payloads at their
+recorded physical generation and merges the bounded result with legacy and
+equipment IDs in the same order. Install the reader function rendered by
+`node scripts/build_inbox_schema.mjs --reader` under the canonical schema owner.
 
 Raw inbox retirement uses the library owner's connection on the data host.
 Install the build-admission schema before the requested submission upgrade
