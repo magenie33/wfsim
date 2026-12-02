@@ -272,6 +272,27 @@ check("factory_prune_settled retains recent, optimize, unpaid, live, open, repor
   && !!(await auto.get("SELECT 1 FROM entity_compute_specs WHERE id = 'auto-reported'"))
   && (await auto.get("SELECT score FROM state_board_measurement_selection WHERE identity = 'b1'")).score === 42
   && (await auto.get("SELECT work FROM record_hourly_compute_totals WHERE verifier = 'o1'")).work === 500);
+
+// ---- bounded-scan cursor step skips permanently-protected head rows ----
+for (let i = 0; i < 6; i++) {
+  await seedAuto(`auto-sel-${i}`, "fact", `2026-09-01T00:00:0${i}Z`, { live: true });
+}
+await seedAuto("auto-after-sel", "fact", "2026-09-01T00:01:00Z");
+let cursor = { fact_at: "", fact_id: "", withdrawn_at: "", withdrawn_id: "" };
+let stepPruned = 0, steps = 0;
+for (; steps < 10; steps++) {
+  const raw = (await auto.get("SELECT factory_prune_settled_step(?::text, 1, ?::text, ?::text, ?::text, ?::text) AS step",
+    AUTO_BEFORE, cursor.fact_at, cursor.fact_id, cursor.withdrawn_at, cursor.withdrawn_id)).step;
+  const st = typeof raw === "string" ? JSON.parse(raw) : raw;
+  stepPruned += Number(st.n);
+  cursor = st;
+  if (st.done) break;
+}
+check("factory_prune_settled_step advances past protected head rows in bounded scans and deletes eligible rows behind them",
+  stepPruned === 1 && steps >= 1
+  && !(await auto.get("SELECT 1 FROM state_compute_scheduling WHERE id = 'auto-after-sel'"))
+  && !!(await auto.get("SELECT 1 FROM state_compute_scheduling WHERE id = 'auto-sel-0'")),
+  `pruned=${stepPruned} steps=${steps}`);
 await auto.close();
 
 console.log(failures ? `\n${failures} failed` : "\nthe library keeps a window, and only what the window and the board still need");
