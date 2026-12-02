@@ -60,6 +60,10 @@ pub fn load_pool(prefix: &str) -> Vec<ArcaneDef> {
                 .into_iter()
                 .map(|s| &*Box::leak(s.into_boxed_str()))
                 .collect(),
+            description_line_unlocks: af.effects.iter().filter_map(|effect| {
+                let line = effect.get("description_line")?.as_u64()? as usize;
+                Some((line, u(effect, "unlocks_at_rank")))
+            }).collect(),
             description: af.description.unwrap_or_default(),
             live_bugs: af.live_bugs,
             perk: af.perk,

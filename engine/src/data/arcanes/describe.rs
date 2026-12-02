@@ -61,7 +61,7 @@ impl ArcaneDef {
                 | ArcEffect::DamageVsFrozen(_)
                 | ArcEffect::HeadshotMultiplier { .. }
                 | ArcEffect::ReloadSpeed { .. }
-                | ArcEffect::Inert(_) | ArcEffect::Elsewhere(_) => {}
+                | ArcEffect::Inert { .. } | ArcEffect::Elsewhere(_) => {}
             }
         }
         let xs = count_x(self.description.shown());
@@ -83,6 +83,11 @@ impl ArcaneDef {
                 vals.push(at(scale) * *max_stacks as f64);
             }
         }
-        fill_x(self.description.shown(), &vals)
+        let description = fill_x(self.description.shown(), &vals);
+        if self.description_line_unlocks.is_empty() { return description; }
+        description.lines().enumerate().filter_map(|(index, text)| {
+            self.description_line_unlocks.iter().all(|&(line, unlock)| line != index + 1 || rank >= unlock)
+                .then_some(text)
+        }).collect::<Vec<_>>().join("\n")
     }
 }

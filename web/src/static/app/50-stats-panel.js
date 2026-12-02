@@ -493,7 +493,7 @@ const evoGapChips = (o, tag) => {
   return out.length ? " " + out.join(" ") : "";
 };
 
-const notModeledLines = (o) => {
+const notModeledLines = (o, rank) => {
   const out = [];
   if (o.not_modeled) {
     out.push(`<span class="unmodeled" title="${escHtml(
@@ -503,7 +503,7 @@ const notModeledLines = (o) => {
   // PARTLY modelled: the mod works, and one named effect on it does not. A
   // third line rather than a third flag, because "not modelled yet" over a card
   // that lands 1,000 damage a blast is as wrong as saying nothing.
-  const partial = o.unmodeled_effects || [];
+  const partial = o.unmodeled_effects_by_rank?.[rank] ?? o.unmodeled_effects ?? [];
   if (partial.length && !o.not_modeled) {
     out.push(`<span class="unmodeled part" title="${escHtml(
       // Each line TRANSLATED, not the label only. An arcane's are short derived
@@ -535,7 +535,7 @@ const notModeledLines = (o) => {
 
 const cardLines = (o, r, fallback) =>
   (officialDesc(o, r) || (descAt(o, r) || fallback || o.effects || []).map(tf))
-    .concat(notModeledLines(o));
+    .concat(notModeledLines(o, r));
 
 // One slot card (regular or exilus) with its polarity / rank / menu wiring.
 function buildSlot(i) {

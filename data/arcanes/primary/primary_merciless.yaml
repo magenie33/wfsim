@@ -20,6 +20,7 @@ effects:
   - kind: reload_speed_bonus
     rankMax: 0.3
     unlocks_at_rank: 5
+    description_line: 3
 
 source:
   url: https://wiki.warframe.com/w/Primary_Merciless

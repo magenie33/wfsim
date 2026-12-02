@@ -160,7 +160,7 @@ pub enum ArcEffect {
     /// No single-target sim payload and NO description number of its own
     /// (recoil, combo duration, overguard-on-damage: the description states
     /// those literally). Kept so the arcane loads.
-    Inert(String),
+    Inert { reason: String, unlocks_at: u32 },
     /// An effect this loader deliberately does NOT build, because something
     /// else already does. Secondary Enervate's on-hit trigger is implemented
     /// in the perk layer, so filing it with the effects that do nothing would

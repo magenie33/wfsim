@@ -24,6 +24,7 @@ effects:
   - kind: combo_duration_bonus
     rankMax: 7.5
     unlocks_at_rank: 5
+    description_line: 3
 
 source:
   url: https://wiki.warframe.com/w/Secondary_Dexterity

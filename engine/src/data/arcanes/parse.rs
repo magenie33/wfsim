@@ -93,7 +93,7 @@ pub fn arc_condition(v: &Value) -> Option<ArcCondition> {
 
 pub(super) fn effect(v: &Value, max_rank: u32) -> Option<ArcEffect> {
     let kind = s(v, "kind")?;
-    let inert = |why: &str| Some(ArcEffect::Inert(why.to_string()));
+    let inert = |why: &str| Some(ArcEffect::Inert { reason: why.to_string(), unlocks_at: u(v, "unlocks_at_rank") });
     Some(match kind {
         "combo_count_chance" => ArcEffect::ComboCountChance(scale(v, max_rank)),
         "combo_count_chance_on_lifted" => ArcEffect::ComboCountChanceOnLifted(scale(v, max_rank)),

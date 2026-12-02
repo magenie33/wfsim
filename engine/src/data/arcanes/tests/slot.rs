@@ -60,3 +60,23 @@ fn an_arcane_that_does_nothing_with_an_effect_says_so() {
     let dh = secondary("secondary_deadhead").expect("secondary deadhead");
     assert!(dh.unmodeled_effects().iter().all(|w| !w.contains('_')));
 }
+
+#[test]
+fn extra_upgrades_appear_at_the_client_unlock_rank() {
+    for slot in ["primary", "secondary"] {
+        for (power, lines, gap) in [
+            ("deadhead", &["+30% to Headshot Multiplier", "-50% Weapon Recoil"][..], Some("recoil reduction")),
+            ("dexterity", &["+7.5s Combo Duration"][..], Some("combo duration bonus")),
+            ("merciless", &["+30% Reload Speed"][..], None),
+        ] {
+            let arcane = secondary(&format!("{slot}_{power}")).unwrap();
+            for rank in 0..=5 {
+                let card = arcane.desc_at(rank);
+                assert!(card.contains("Damage for"), "{card}");
+                for line in lines { assert_eq!(card.lines().any(|text| text == *line), rank == 5, "{card}"); }
+                let missing = arcane.unmodeled_effects_at(rank);
+                assert_eq!(missing.first().map(String::as_str), gap.filter(|_| rank == 5));
+            }
+        }
+    }
+}

@@ -132,6 +132,14 @@ resources for Bo, Furax and Destreza Overhand declare `SET_BASE` on combo
 usage efficiency. Thalys' `VoidHeavyScytheEvoTier1A` declares the grouped
 20-stack range buff, and the Praedos slide range uses `CC_SLIDING`.
 
+Receiver batch `20261202T013512Z-r56-cumulative-source-bindings` resolves
+the four Primary/Secondary Deadhead and Dexterity extra-upgrade rank gates.
+The archived native checks reject ranks 0–4 and accept rank 5. The accepted
+entries declare −50% weapon recoil and +7.5 s melee combo duration,
+respectively. Live recoil displacement and cross-weapon combo expiry remain
+open. An arcane effect's one-based `description_line` uses its own
+`unlocks_at_rank` for the English card and its disclosure follows the same gate.
+
 The melee package tree `FistMeleeTree.CC_SLIDING` selects `FistSlideA`,
 a 0.9 s animation with a 3× sweep at 0.534857418 s. Maiming Strike's
 `SlideAttackCritChanceMod.Upgrades` applies `WEAPON_CRIT_CHANCE` with

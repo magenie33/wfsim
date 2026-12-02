@@ -48,6 +48,7 @@ pub struct ArcaneDef {
     pub seats: Vec<&'static str>,
     /// Verbatim in-game text with rank-varying numbers as `X`.
     pub description: crate::prose::Prose,
+    pub(super) description_line_unlocks: Vec<(usize, u32)>,
     /// WHAT THIS ARCANE DOES IN THE LIVE GAME THAT DE DID NOT MEAN IT TO.
     ///
     /// A FOURTH admission, and the only one that is not a shortfall: the sim
@@ -93,12 +94,16 @@ impl ArcaneDef {
     /// actually built, so an arcane that starts dropping one discloses it
     /// without anyone remembering to come back here.
     pub fn unmodeled_effects(&self) -> Vec<String> {
+        self.unmodeled_effects_at(self.max_rank)
+    }
+
+    pub fn unmodeled_effects_at(&self, rank: u32) -> Vec<String> {
         self.effects
             .iter()
             .filter_map(|e| match e {
                 // `combo_duration_bonus` -> "combo duration bonus": the kind
                 // IS the description, in the vocabulary the yaml chose.
-                ArcEffect::Inert(why) => Some(why.replace('_', " ")),
+                ArcEffect::Inert { reason, unlocks_at } if rank >= *unlocks_at => Some(reason.replace('_', " ")),
                 _ => None,
             })
             .collect()
@@ -359,7 +364,7 @@ impl ArcaneDef {
                 ArcEffect::CompressionAmmoEfficiency(sc) => {
                     fx.compression_effectiveness_per_m += sc.at(rank, self.max_rank);
                 }
-                ArcEffect::Inert(_) | ArcEffect::Elsewhere(_) => {}
+                ArcEffect::Inert { .. } | ArcEffect::Elsewhere(_) => {}
             }
         }
         fx
@@ -577,7 +582,7 @@ impl ArcaneDef {
                 ArcEffect::OutOfScope { .. } => {
                     out.push("outside this simulator".to_string())
                 }
-                ArcEffect::Inert(_) | ArcEffect::Elsewhere(_) => {}
+                ArcEffect::Inert { .. } | ArcEffect::Elsewhere(_) => {}
             }
         }
         out

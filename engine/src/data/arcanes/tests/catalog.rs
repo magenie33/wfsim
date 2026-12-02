@@ -562,7 +562,7 @@ fn desc_at_spot_checks() {
     let d = |id: &str, r: u32| secondary(id).unwrap().desc_at(r);
     // Linear percent fill.
     assert_eq!(d("secondary_merciless", 5), "On Kill:\n+30% Damage for 4s. Stacks up to 12x.\n+30% Reload Speed");
-    assert_eq!(d("secondary_merciless", 0), "On Kill:\n+5% Damage for 4s. Stacks up to 12x.\n+30% Reload Speed");
+    assert_eq!(d("secondary_merciless", 0), "On Kill:\n+5% Damage for 4s. Stacks up to 12x.");
     // Flare: per-stack AND the derived stack cap (per × 40).
     assert_eq!(d("cascadia_flare", 0), "On Heat Status Effect:\n+2% Damage for 10s. Stacks up to 80%.");
     assert_eq!(d("cascadia_flare", 5), "On Heat Status Effect:\n+12% Damage for 10s. Stacks up to 480%.");

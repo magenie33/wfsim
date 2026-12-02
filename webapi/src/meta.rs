@@ -896,6 +896,7 @@ pub fn meta_json() -> Value {
             // meaning as a mod's, so the card renders both with one function:
             // everything else on this arcane works and these do not.
             "unmodeled_effects": a.unmodeled_effects(),
+            "unmodeled_effects_by_rank": (0..=a.max_rank).map(|rank| a.unmodeled_effects_at(rank)).collect::<Vec<_>>(),
             // WHICH WEAPON CLASSES MAY EQUIP IT. Empty = any weapon whose slot
             // seats it. The page filters its picker on this so the arsenal and
             // the app offer the same set — `data::arcanes::pool_for_weapon` is
