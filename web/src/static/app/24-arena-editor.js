@@ -738,15 +738,45 @@ function mountArenaCanvas(host, s, en, opts) {
         dx = to[0] - base[0];
         dy = to[1] - base[1];
       }
-      if (!dx && !dy) return;
-      // EVERY SELECTED BODY MOVES BY ONE DELTA FROM ITS OWN START, and each is
-      // settled on its own so the block cannot be pushed through somebody
-      // standing outside it.
-      for (const k of sel) {
+      // A DISPLACEMENT OF ZERO IS STILL A POSITION: the frame that returns to
+      // where the gesture began has to write the starting coordinates back, or
+      // a drag out and back leaves the body at the last frame's offset.
+      //
+      // ONE BODY SLIDES AROUND WHAT IT MEETS (arenaSettle); A SELECTION CANNOT,
+      // because every body deflected on its own breaks the block apart — a 1 m
+      // drag of two touching targets came back as a 0.5 m jog. A selection
+      // moves by ONE delta, with only the player and the bodies OUTSIDE it as
+      // obstacles, and stays put when there is no room for it.
+      const moving = [...sel].filter((k) => dragBase.has(k));
+      if (moving.length > 1 && collide) {
+        const outside = [s.player_at, ...arenaBodies(s).filter((_, i) => !sel.has(i))];
+        // HOW FAR THE WHOLE SELECTION MAY TRAVEL ALONG THIS DELTA before one of
+        // its bodies touches something outside it — solved as a first contact
+        // along the line, not as a per-frame test. A pointer produces sixty
+        // moves and a script one; both must land in the same place, so the
+        // answer may not depend on how many frames the gesture was sampled at.
+        const a = dx * dx + dy * dy;
+        let t = 1;
+        if (a > 1e-18) {
+          for (const k of moving) {
+            const from = dragBase.get(k);
+            for (const q of outside) {
+              const ox = from[0] - q[0], oy = from[1] - q[1];
+              const b = 2 * (ox * dx + oy * dy);
+              const c = ox * ox + oy * oy - CONTACT_M * CONTACT_M;
+              const disc = b * b - 4 * a * c;
+              if (disc < 0) continue;
+              const root = (-b - Math.sqrt(disc)) / (2 * a);
+              if (root > 0 && root < t) t = root;
+            }
+          }
+          if (t < 1) { dx *= t; dy *= t; }
+        }
+      }
+      for (const k of moving) {
         const from = dragBase.get(k);
-        if (!from) continue;
         const want = [from[0] + dx, from[1] + dy];
-        const at = collide ? arenaSettle(s, want, k) : want;
+        const at = collide && moving.length === 1 ? arenaSettle(s, want, k) : want;
         if (at === null) continue;
         if (k === 0) s.target_at = at; else s.formation[k - 1].at = at;
       }
