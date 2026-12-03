@@ -846,3 +846,27 @@ fn simultaneous_pool_break_combines_sources_before_truncation_and_forces_one_pro
         assert!(hit(&mut q, 0.2).broken.is_none());
     }
 }
+
+#[test]
+fn blast_detonations_force_electricity_only_on_a_magnetized_neighbours_shield_break() {
+    for stacks in [0, 1] {
+        let mut q = Probe::new();
+        let at = crate::rules::space::Vec2::new(2.0, 0.0);
+        let foe = Foe { base_shield: 1000.0, base_health: 1e6, mode: TargetMode::InstantRespawn, ..Foe::training_dummy() };
+        let mut neighbour = Body { state: TargetState::spawn(&foe, at), debuffs: DebuffState::default(),
+            fallen: false, irradiate: Default::default() };
+        neighbour.debuffs.disrupt = vec![6.0; stacks];
+        q.p.target_at = crate::rules::space::Vec2::ORIGIN;
+        q.p.others.push(crate::formation::FoeSpec { id: "neighbour".into(), params: foe, at, body_parts: mono_body(1.0) });
+        let blast = AreaHit { owner: Seat::WIELDER, damage: 2000.0, radius_m: 5.0,
+            shares: TypeShares::single(DamageType::Blast), linear_falloff: false,
+            blast_xh_bracket: 0.0, corpse_explosion: false };
+        q.body.debuffs.area_hit.extend([blast, blast]);
+        let mut area = AreaProcs::new(crate::rules::space::Neighbours::build(&q.p.body_positions()));
+        let mut bodies = vec![q.body, neighbour];
+        drain_area_procs(&mut q.w, &mut bodies, &q.p, &q.p, &mut area, &mut q.gal, &mut q.arc,
+            &mut q.r, &mut q.rec, 0.0, &mut q.rng);
+        assert_eq!(bodies[1].state.shield, 0.0);
+        assert_eq!(bodies[1].debuffs.live_dot_count(DamageType::Electricity), stacks);
+    }
+}
