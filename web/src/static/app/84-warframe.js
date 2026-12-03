@@ -63,7 +63,7 @@ function wfBlank(id) {
   slots[WF_EXILUS].pol = f.exilus_polarity || null;
   slots[WF_AURA].pol = f.aura_polarity || null;
   return { frame: id, slots, arcanes: [{ id: null, rank: null }, { id: null, rank: null }],
-    shards: [null, null, null, null, null], helminth: { slot: 0, ability: null }, operator: null };
+    shards: [null, null, null, null, null], helminth: { slot: 0, ability: null }, operator: null, exalted: {} };
 }
 
 /// A stored build, repaired against today's catalogue: an id that is gone
@@ -101,6 +101,9 @@ function wfRepair(st, id) {
     operator: typeof s.operator === "string" && s.operator
       ? (s.operator === DEFAULT_PRESET_ID ? s.operator
         : ((opList().find((p) => p.id === s.operator || p.name === s.operator) || {}).id || DEFAULT_PRESET_ID)) : null,
+    exalted: s.exalted && typeof s.exalted === "object" && !Array.isArray(s.exalted)
+      ? Object.fromEntries(Object.entries(s.exalted).filter(([, v]) => typeof v === "string" && v))
+      : {},
   };
 }
 
@@ -733,5 +736,462 @@ function wfChanged() {
   refreshWfPanel();
   wfMarkDirty();
   scheduleEquipmentPublish("warframe", wfPayload());
+}
+
+// ---- EXALTED WEAPON TAB (OPTION B: INDEPENDENT PRESETS) -----------------
+//
+// An Exalted weapon is a Warframe ability that carries its own mod loadout.
+// Presets are stored under the weapon's own `BUILDS` list so builds are shared
+// across Warframe configs; each Warframe build stores its selected preset id
+// in `wf.exalted[weaponId]`.
+let wfExWeaponId = "";
+let wfExActive = "";
+let wfExState = null;
+let wfExForm = "";
+let wfExPanelTimer = null;
+let wfExPanelGen = 0;
+
+function wfExaltedWeapons(frameId) {
+  if (!META || !Array.isArray(META.weapons) || !frameId) return [];
+  return META.weapons.filter((w) => w.summoned_by && (w.wielders || []).includes(frameId));
+}
+
+function wfExaltedDisplayName(w, frameId) {
+  const custom = w && w.wielder_names && w.wielder_names[frameId];
+  return custom ? LN("weapons", custom.toLowerCase().replace(/\s+/g, "_"), custom) : LN("weapons", w.id, w.name);
+}
+
+function wfExNormalize(raw, w) {
+  const base = stateFromBuild({}, w.id);
+  (w.innate_polarities || []).forEach((p, i) => { if (i < base.slots.length && p) base.slots[i].pol = p; });
+  if (w.stance_polarity) base.slots[STANCE].pol = w.stance_polarity;
+  const s = raw ? JSON.parse(JSON.stringify(raw)) : {};
+  const slots = base.slots.map((x, i) => {
+    const y = (s.slots || [])[i];
+    return y ? { mod: y.mod || null, pol: y.pol ?? x.pol ?? null, rank: y.rank ?? null } : x;
+  });
+  if (w.fixed_stance) {
+    slots[STANCE] = { mod: w.fixed_stance, pol: w.stance_polarity || null, rank: null };
+  }
+  const nArc = w.arcane_slots || 0;
+  const rawArc = Array.isArray(s.arcane) ? s.arcane : (s.arcane ? [s.arcane] : []);
+  const rawRank = Array.isArray(s.arcaneRank) ? s.arcaneRank : (s.arcaneRank != null ? [s.arcaneRank] : []);
+  const arcane = Array.from({ length: nArc }, (_, i) => (rawArc[i] && rawArc[i] !== "none" ? rawArc[i] : "none"));
+  const arcaneRank = Array.from({ length: nArc }, (_, i) => (rawRank[i] ?? null));
+  const form = (w.forms || []).some((f) => f.id === s.mode)
+    ? s.mode
+    : ((w.forms || []).find((f) => f.is_default) || (w.forms || [])[0] || { id: "base" }).id;
+  return { ...base, ...s, weapon: w.id, slots, arcane, arcaneRank, mode: form };
+}
+
+function wfExResolvePresetId(w) {
+  const list = presetListWithIds(BUILDS, w.id);
+  const linked = wf && wf.exalted && wf.exalted[w.id];
+  if (linked === DEFAULT_PRESET_ID) return DEFAULT_PRESET_ID;
+  if (linked && list.some((p) => presetId(p) === linked)) return linked;
+  const last = localStorage.getItem(presetActiveKey(BUILDS, w.id));
+  const open = presetToOpen(list, null, last);
+  return open ? presetId(open) : DEFAULT_PRESET_ID;
+}
+
+function wfExActiveStateFor(w) {
+  const pid = wfExResolvePresetId(w);
+  const list = presetListWithIds(BUILDS, w.id);
+  const hit = list.find((p) => presetId(p) === pid);
+  return { presetId: pid, preset: hit || null, state: wfExNormalize(hit ? hit.state : null, w) };
+}
+
+function wfExBarCfg(w) {
+  const blank = () => wfExNormalize(null, w);
+  const def = () => ({ builtin: DEFAULT_PRESET_ID, name: tr("Default"), scope: w.id, state: blank() });
+  return {
+    domain: BUILDS,
+    label: tr("Builds"),
+    noun: BUILD_NOUN,
+    load: () => presetListWithIds(BUILDS, w.id),
+    defaultEntry: def,
+    fallback: def,
+    readonly: (p) => !!p.builtin,
+    store: (ps) => storePresetList(BUILDS, ps, w.id),
+    active: () => wfExActive || DEFAULT_PRESET_ID,
+    setActive: (n) => {
+      wfExActive = n || DEFAULT_PRESET_ID;
+      localStorage.setItem(presetActiveKey(BUILDS, w.id), wfExActive);
+      if (wf) {
+        wf.exalted = wf.exalted || {};
+        wf.exalted[w.id] = wfExActive;
+        if (wfActive && wfActive !== DEFAULT_PRESET_ID) wfMarkDirty();
+      }
+    },
+    snapshot: () => JSON.parse(JSON.stringify(wfExState)),
+    apply: (st) => {
+      wfExState = wfExNormalize(st, w);
+      wfExForm = wfExState.mode || wfExForm;
+      renderWfExaltedBody(w);
+    },
+    blank,
+    isBlank: (st) => sameState(wfExNormalize(st, w), blank()),
+    rerender: () => renderWfExPresetBar(w),
+  };
+}
+
+function renderWfExPresetBar(w) {
+  if (!w || !wfExState) return;
+  renderPresetBarIn($("preset-bar-wf-exalted"), wfExBarCfg(w));
+  const locked = (wfExActive || DEFAULT_PRESET_ID) === DEFAULT_PRESET_ID;
+  for (const id of ["wf-ex-mode-block", "wf-ex-mod-block", "wf-ex-arcane-block"]) lockReadOnly($(id), locked, () => wfExBarCfg(w));
+}
+
+function wfExChanged(w) {
+  if (!presetApplying && wfExState) savePresetEdit(wfExBarCfg(w), wfExBarCfg(w).snapshot());
+  renderWfExaltedBody(w);
+}
+
+function wfExModById(w, id) {
+  if (!id) return null;
+  return weaponModPool(w).find((m) => m.id === id) || null;
+}
+
+function wfExArcaneById(w, id) {
+  if (!id) return null;
+  return (META.arcanes || []).find((a) => a.id === id) || null;
+}
+
+function wfExCapacity(w) {
+  const baseCap = (formaRules().catalyst ? 60 : 30);
+  const st = wfExState.slots[STANCE];
+  const m = st && wfExModById(w, st.mod);
+  if (!m) return baseCap;
+  const g = wfDrainAt(m, st.rank);
+  const grant = !st.pol ? g : (st.pol === m.polarity || st.pol === "Omni" ? g * 2 : Math.floor(g * 0.8));
+  return baseCap + grant;
+}
+
+function wfExUsed(w) {
+  let n = 0;
+  for (let i = 0; i <= EXILUS; i++) {
+    const s = wfExState.slots[i];
+    const m = s && wfExModById(w, s.mod);
+    if (m) n += slotDrain(wfDrainAt(m, s.rank), m.polarity, s.pol);
+  }
+  return n;
+}
+
+function wfExFormaCount(w) {
+  const need = {}, pool = {};
+  let umbra = 0, omni = 0;
+  for (let i = 0; i <= EXILUS; i++) {
+    const p = wfExState.slots[i].pol;
+    if (!p) continue;
+    if (p === "Omni") omni++;
+    else if (p === "Umbra") umbra++;
+    else need[p] = (need[p] || 0) + 1;
+  }
+  (w.innate_polarities || []).filter(Boolean).forEach((p) => { pool[p] = (pool[p] || 0) + 1; });
+  let added = 0, removed = 0;
+  for (const p of new Set([...Object.keys(need), ...Object.keys(pool)])) {
+    const d = (need[p] || 0) - (pool[p] || 0);
+    if (d > 0) added += d; else removed -= d;
+  }
+  return { regular: Math.max(added, removed), umbra, omni };
+}
+
+function wfExModLines(m, r) {
+  const zh = I18N && (I18N.mod_descriptions || {})[m.id];
+  if (zh && zh.length) return String(zh[Math.max(0, Math.min(zh.length - 1, r))]).split("\n").filter(Boolean);
+  const all = m.desc_ranks || [m.description || ""];
+  return String(all[Math.max(0, Math.min(all.length - 1, r))] || "").split("\n").filter(Boolean).map(tf);
+}
+
+function wfExSlotEl(w, i) {
+  const s = wfExState.slots[i];
+  const m = wfExModById(w, s.mod);
+  const fixed = i === STANCE && !!w.fixed_stance;
+  const el = document.createElement("div");
+  if (m) {
+    el.className = "slot filled" + (m.rarity ? " rar-" + m.rarity : "") + (fixed ? " fixed" : "");
+    const r = s.rank == null ? m.max_rank : s.rank;
+    const base = wfDrainAt(m, r);
+    const eff = i === STANCE
+      ? (!s.pol ? base : (s.pol === m.polarity || s.pol === "Omni" ? base * 2 : Math.floor(base * 0.8)))
+      : slotDrain(base, m.polarity, s.pol);
+    const matched = s.pol === m.polarity || (s.pol === "Omni" && m.polarity !== "Umbra");
+    const fit = !s.pol ? "" : matched ? " matched" : " mismatched";
+    const cost = i === STANCE ? `+${eff} ${escHtml(tr("capacity"))}`
+      : `${eff} drain${eff !== base ? ` (base ${base})` : ""}`;
+    el.innerHTML = (fixed ? `<span class="pol-btn fixed">${polGlyph(s.pol)}</span>` : polBtn(s.pol, i))
+      + imgTag(IMG(m.image), "mod")
+      + `<div class="info"><div class="mn">${wl(m.name, wikiUrl(m.name_en || m.name))}${fixed ? ` <span class="exchip">${escHtml(tr("fixed"))}</span>` : ""}</div>`
+      + `<div class="me">${wfExModLines(m, r).map((x) => `<div>${escHtml(x)}</div>`).join("")}</div>`
+      + `<div class="drow"><div class="dr${fit}"><span class="mpol">${polGlyph(m.polarity)}</span>${cost}</div>${fixed ? "" : wfRank(r, m.max_rank)}</div></div>`
+      + (fixed ? "" : `<button class="dots" title="options">⋯</button>`);
+    if (!fixed) {
+      el.querySelector(".dots").addEventListener("click", (e) => {
+        e.stopPropagation();
+        openSlotMenu(e.currentTarget, null, {
+          label: tr(i === STANCE ? "Stance" : "Mod"), removable: true,
+          onSwap: () => openWfExPicker(w, "mod", i, el),
+          onPick: () => { s.mod = null; s.rank = null; wfExChanged(w); },
+        });
+      });
+      el.querySelectorAll(".rk").forEach((b) => b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        s.rank = Math.max(0, Math.min(m.max_rank, r + Number(b.dataset.d)));
+        wfExChanged(w);
+      }));
+    }
+  } else {
+    el.className = "slot empty";
+    const plus = i === STANCE ? "+ add stance" : i === EXILUS ? "+ add exilus mod" : "+ add mod";
+    el.innerHTML = polBtn(s.pol, i) + `<span class="plus">${escHtml(tr(plus))}</span>`;
+    el.addEventListener("click", (e) => { e.stopPropagation(); openWfExPicker(w, "mod", i, el); });
+  }
+  if (i < EXILUS) {
+    const no = document.createElement("span");
+    no.className = "slotno";
+    no.textContent = String(i + 1);
+    el.appendChild(no);
+  }
+  if (!fixed) {
+    el.querySelector(".pol-btn").addEventListener("click", (e) => { e.stopPropagation(); openWfExPolMenu(w, i, el); });
+  }
+  return el;
+}
+
+function openWfExPolMenu(w, i, anchor) {
+  closePopovers();
+  const menu = $("slot-menu");
+  const cur = wfExState.slots[i].pol;
+  menu.innerHTML = WF_POLS.map((p) => `<div class="mi ${p === cur ? "sel" : ""}" data-p="${p}">${polGlyph(p)} ${p === "Omni" ? "Omni (any)" : p}</div>`).join("")
+    + `<div class="mi ${!cur ? "sel" : ""}" data-p="">◇ none</div>`;
+  place(menu, anchor);
+  menu.querySelectorAll(".mi").forEach((o) => o.addEventListener("click", () => {
+    wfExState.slots[i].pol = o.dataset.p || null;
+    closePopovers();
+    wfExChanged(w);
+  }));
+}
+
+function openWfExPicker(w, kind, idx, anchor) {
+  closePopovers();
+  const pop = $("wf-popover");
+  place(pop, anchor);
+  const s = $("wf-search");
+  s.value = "";
+  s.oninput = () => renderWfExMenu(w, kind, idx, s.value);
+  renderWfExMenu(w, kind, idx, "");
+  s.focus();
+}
+
+function renderWfExMenu(w, kind, idx, query) {
+  const q = query.trim().toLowerCase();
+  const menu = $("wf-menu");
+  const none = `<div class="opt dis">${escHtml(tr("no matches"))}</div>`;
+  if (kind === "arcane") {
+    const cur = (wfExState.arcane || [])[idx];
+    const curId = cur && cur !== "none" ? cur : null;
+    const allowed = new Set(w.arcanes || []);
+    const hits = (META.arcanes || []).filter((a) => allowed.has(a.id) && searchHit(a, q))
+      .sort((a, b) => (b.id === curId) - (a.id === curId) || a.name.localeCompare(b.name));
+    menu.innerHTML = hits.length ? hits.map((a) => `<div class="opt ${a.id === curId ? "cur" : ""} rar-${a.rarity || ""}" data-id="${a.id}">
+      ${imgTag(IMG(a.image), "mod")}<div class="info"><div class="mn">${wl(a.name, wikiUrl(a.name_en || a.name))}</div>${effLines(wfExModLines(a, a.max_rank || 5).map(escHtml))}</div></div>`).join("") : none;
+    menu.querySelectorAll(".opt[data-id]:not(.dis)").forEach((o) => o.addEventListener("click", () => {
+      wfExState.arcane[idx] = o.dataset.id;
+      wfExState.arcaneRank[idx] = null;
+      closePopovers();
+      wfExChanged(w);
+    }));
+    return;
+  }
+  const pool = weaponModPool(w);
+  const fits = (m, i) => (i === STANCE ? !!m.stance : i === EXILUS ? !!m.exilus : !m.stance);
+  const at = (id) => wfExState.slots.findIndex((s, i) => i !== idx && s.mod === id);
+  const own = wfExModById(w, wfExState.slots[idx].mod);
+  const hits = pool.filter((m) => fits(m, idx) && searchHit(m, q))
+    .sort((a, b) => (b.id === (own && own.id)) - (a.id === (own && own.id)) || a.name.localeCompare(b.name));
+  menu.innerHTML = hits.length ? hits.map((m) => {
+    const placed = at(m.id);
+    const family = placed < 0 && m.family && wfExState.slots.some((s, i) => i !== idx && (wfExModById(w, s.mod) || {}).family === m.family);
+    const noSwap = placed >= 0 && own && !fits(own, placed);
+    const title = family ? tr("incompatible with a card already seated")
+      : noSwap ? tr("cannot swap: the card in this slot does not fit that one") : "";
+    const chip = placed >= 0 ? ` <span class="slotchip">${escHtml(placed === EXILUS ? tr("exilus") : tr("slot") + " " + (placed + 1))}</span>` : "";
+    return modRow(m, {
+      cls: `${family || noSwap ? "dis" : ""} ${own && own.id === m.id ? "cur" : placed >= 0 ? "placed" : ""}`,
+      attrs: `data-id="${m.id}"`, title: escHtml(title), exilusChip: idx !== EXILUS,
+      chips: chip, trailing: `<span class="dr">${m.drain}</span>`,
+    });
+  }).join("") : none;
+  menu.querySelectorAll(".opt[data-id]:not(.dis)").forEach((o) => o.addEventListener("click", () => {
+    const id = o.dataset.id;
+    const here = wfExState.slots[idx];
+    const from = at(id);
+    if (here.mod === id) { closePopovers(); return; }
+    if (from >= 0) {
+      const there = wfExState.slots[from];
+      [here.mod, there.mod] = [there.mod, here.mod];
+      [here.rank, there.rank] = [there.rank, here.rank];
+    } else {
+      here.mod = id;
+      here.rank = null;
+    }
+    closePopovers();
+    wfExChanged(w);
+  }));
+}
+
+function renderWfExArcanes(w) {
+  const block = $("wf-ex-arcane-block");
+  const n = w.arcane_slots || 0;
+  block.hidden = n === 0;
+  if (!n) return;
+  const box = $("wf-ex-arcane-slots");
+  box.innerHTML = "";
+  for (let i = 0; i < n; i++) {
+    const aid = (wfExState.arcane || [])[i];
+    const a = aid && aid !== "none" ? wfExArcaneById(w, aid) : null;
+    const el = document.createElement("div");
+    if (!a) {
+      el.className = "slot empty arc";
+      el.innerHTML = `<span class="plus">+ ${escHtml(tr("add arcane"))}</span>`;
+      el.addEventListener("click", (e) => { e.stopPropagation(); openWfExPicker(w, "arcane", i, el); });
+    } else {
+      const maxR = a.max_rank == null ? 5 : a.max_rank;
+      const curRank = (wfExState.arcaneRank || [])[i];
+      const r = curRank == null ? maxR : curRank;
+      el.className = "slot filled arc" + (a.rarity ? " rar-" + a.rarity : "");
+      el.innerHTML = imgTag(IMG(a.image), "mod")
+        + `<div class="info"><div class="mn">${wl(a.name, wikiUrl(a.name_en || a.name))}</div>${effLines(wfExModLines(a, r).map(escHtml))}${wfRank(r, maxR)}</div>`
+        + `<button class="dots" title="options">⋯</button>`;
+      el.querySelector(".dots").addEventListener("click", (e) => {
+        e.stopPropagation();
+        openSlotMenu(e.currentTarget, null, {
+          label: tr("Arcane"), removable: true,
+          onSwap: () => openWfExPicker(w, "arcane", i, el),
+          onPick: () => { wfExState.arcane[i] = "none"; wfExState.arcaneRank[i] = null; wfExChanged(w); },
+        });
+      });
+      el.querySelectorAll(".rk").forEach((b) => b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        wfExState.arcaneRank[i] = Math.max(0, Math.min(maxR, r + Number(b.dataset.d)));
+        wfExChanged(w);
+      }));
+    }
+    box.appendChild(el);
+  }
+}
+
+function refreshWfExaltedPanel(w) {
+  clearTimeout(wfExPanelTimer);
+  wfExPanelTimer = setTimeout(async () => {
+    const gen = ++wfExPanelGen;
+    const seat = headlessSeat(META, wfExState, wfPayload());
+    let r = null;
+    try { r = await api("/api/panel", { ...seat, form: wfExForm || undefined }); } catch (e) { r = { ok: false, error: String(e) }; }
+    if (gen !== wfExPanelGen) return;
+    const box = $("wf-ex-stats");
+    if (!r || r.ok === false) {
+      box.innerHTML = `<div class="error">${escHtml((r && r.error) || "no data")}</div>`;
+      return;
+    }
+    const p = r.panel || r;
+    const rows = [
+      [tr("Total damage"), p.total_damage != null ? wfNum(p.total_damage) : null],
+      [tr("Critical chance"), p.crit_chance != null ? wfPct(p.crit_chance) : null],
+      [tr("Critical multiplier"), p.crit_multiplier != null ? `${wfNum(p.crit_multiplier)}x` : null],
+      [tr("Status chance"), p.status_chance != null ? wfPct(p.status_chance) : null],
+      [tr("Attack speed"), p.fire_rate != null ? `${wfNum(p.fire_rate)}/s` : null],
+      [tr("Range"), p.range_m != null ? `${wfNum(p.range_m)} m` : null],
+      [tr("Follow through"), p.follow_through != null ? wfPct(p.follow_through) : null],
+    ].filter(([, v]) => v != null);
+    const dmgEntries = Object.entries(p.damage || {}).filter(([, v]) => v > 0);
+    const wld = r.wielder;
+    $("wf-ex-wielder-note").textContent = wld && wld.ability_strength != null
+      ? `${wfFrame(wf.frame).name} · ${tr("Ability Strength")} ${Math.round(wld.ability_strength * 100)}%`
+      : "";
+    box.innerHTML = `<div class="stat-table">${rows.map(([k, v]) =>
+      `<div class="row"><span class="k">${escHtml(k)}</span><span class="v"><b>${escHtml(v)}</b></span></div>`).join("")}</div>`
+      + (dmgEntries.length ? `<div class="sb-h" style="margin-top:10px">${escHtml(tr("Damage breakdown"))}</div><div class="stat-table">${
+        dmgEntries.map(([k, v]) => `<div class="row"><span class="k">${escHtml(tr(cap1(k)))}</span><span class="v">${wfNum(v)}</span></div>`).join("")}</div>` : "");
+  }, 120);
+}
+
+function renderWfExaltedBody(w) {
+  const used = wfExUsed(w), cap = wfExCapacity(w);
+  $("wf-ex-capacity").textContent = `${used} / ${cap}`;
+  $("wf-ex-capacity").classList.toggle("over", used > cap);
+  const f = wfExFormaCount(w);
+  $("wf-ex-forma").textContent = [`${f.regular} Forma`, f.umbra ? `${f.umbra} Umbra` : null, f.omni ? `${f.omni} Omni` : null]
+    .filter(Boolean).join(" · ");
+  const hasStance = !!w.fixed_stance || weaponModPool(w).some((m) => m.stance);
+  $("wf-ex-stance-block").hidden = !hasStance;
+  if (hasStance) {
+    $("wf-ex-stance").innerHTML = "";
+    $("wf-ex-stance").appendChild(wfExSlotEl(w, STANCE));
+  }
+  const box = $("wf-ex-mod-slots");
+  box.innerHTML = "";
+  for (let i = 0; i < 8; i++) box.appendChild(wfExSlotEl(w, i));
+  const hasExilus = w.has_exilus_slot !== false && weaponModPool(w).some((m) => m.exilus);
+  $("wf-ex-exilus-block").hidden = !hasExilus;
+  if (hasExilus) {
+    $("wf-ex-exilus").innerHTML = "";
+    $("wf-ex-exilus").appendChild(wfExSlotEl(w, EXILUS));
+  }
+  renderWfExArcanes(w);
+  const modes = (w.modes && w.modes.length) ? w.modes : [["base", "Base"]];
+  if (!modes.some(([id]) => id === wfExForm)) wfExForm = modes[0][0];
+  wfExState.mode = wfExForm;
+  const fr = wfFrame(wf.frame);
+  const simHref = fr ? `${warframePath(fr)}/simulator` : "#";
+  $("wf-ex-mode-sub").textContent = tr("how this build is played");
+  $("wf-ex-mode-row").innerHTML = `<label>${escHtml(tr("Mode"))} ${ddButton("dd-wf-ex-mode", {
+    value: wfExForm,
+    items: modes.map(([id, label]) => ({ value: id, label: tr(label) })),
+    onPick: (v) => {
+      wfExForm = v;
+      wfExState.mode = v;
+      if (typeof wfSimByFrame !== "undefined" && wfSimByFrame.has(wf.frame)) {
+        wfSimByFrame.get(wf.frame).mode = v;
+      }
+      wfExChanged(w);
+    },
+  })}</label><a class="ghost-btn small" href="${simHref}">${escHtml(tr("Edit APL in Simulator"))}</a>`;
+  renderWfExPresetBar(w);
+  refreshWfExaltedPanel(w);
+}
+
+function renderWfExalted() {
+  if (!wf) return;
+  const list = wfExaltedWeapons(wf.frame);
+  if (!list.length) return;
+  const w = list.find((x) => x.id === wfExWeaponId) || list[0];
+  wfExWeaponId = w.id;
+  const sw = $("wf-ex-switch");
+  sw.hidden = list.length < 2;
+  if (list.length >= 2) {
+    sw.innerHTML = list.map((x) => `<button type="button" class="ghost-btn small${x.id === w.id ? " sel" : ""}" data-wf-ex-pick="${escHtml(x.id)}">${escHtml(wfExaltedDisplayName(x, wf.frame))}</button>`).join("");
+    sw.querySelectorAll("[data-wf-ex-pick]").forEach((b) => b.addEventListener("click", () => {
+      wfExWeaponId = b.dataset.wfExPick;
+      wfExState = null;
+      renderWfExalted();
+    }));
+  }
+  const ab = wfAbility(w.summoned_by);
+  const name = wfExaltedDisplayName(w, wf.frame);
+  $("wf-ex-head").innerHTML = `${w.image ? imgTag(IMG(w.image), "") : ""}<div><h2>${escHtml(name)}</h2>`
+    + `<div class="sim-hint">${escHtml(tr("Summoned by"))} ${escHtml(ab ? ab.name : w.summoned_by)} · ${escHtml(tr("scales with this Warframe build"))}</div></div>`;
+  const resolved = wfExActiveStateFor(w);
+  if (!wfExState || wfExState.weapon !== w.id || wfExActive !== resolved.presetId) {
+    wfExActive = resolved.presetId;
+    wfExState = resolved.state;
+    wfExForm = wfExState.mode || ((w.forms || []).find((f) => f.is_default) || (w.forms || [])[0] || { id: "base" }).id;
+  }
+  $("wf-ex-clear").onclick = () => {
+    const fresh = wfExNormalize(null, w);
+    wfExState.slots = fresh.slots;
+    wfExChanged(w);
+  };
+  renderWfExaltedBody(w);
 }
 
