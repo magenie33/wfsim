@@ -98,6 +98,98 @@ const r = await evaluate(`(async () => {
   const [wx, wy] = arena().mt((x - cv().getBoundingClientRect().left) + 72,
     (y - cv().getBoundingClientRect().top) - 32);
   out.pointerGap = Math.hypot(out.after[0] - wx, out.after[1] - wy);
+
+  // 4. A DRAG THAT COMES BACK TO ITS START PUTS THE BODY BACK. Displacement is
+  //    measured from where the gesture began, so the frame that returns to the
+  //    start is a displacement of zero — and it still has to WRITE the starting
+  //    positions, or the body stays where the last frame left it.
+  sim.player_at = [-5, 0]; sim.target_at = [0, 0]; sim.aim_at = null; sim.formation = [];
+  markScenarioDirty(); renderSim(); await sleep(600);
+  {
+    const c2 = cv(); c2.setPointerCapture = () => {};
+    const b2 = c2.getBoundingClientRect();
+    const [sx, sy] = atPx([0, 0]);
+    const perM = arena().view.k;   // pixels per metre, from the renderer itself
+    const fire2 = (t, cx, cy) => c2.dispatchEvent(new PointerEvent(t,
+      { clientX: cx, clientY: cy, bubbles: true, cancelable: true, pointerId: 3, button: 0 }));
+    fire2('pointerdown', sx, sy);
+    for (let i = 1; i <= 6; i++) fire2('pointermove', sx + i * (2 * perM / 6), sy);
+    for (let i = 5; i >= 0; i--) fire2('pointermove', sx + i * (2 * perM / 6), sy);
+    fire2('pointerup', sx, sy);
+    await sleep(300);
+    out.roundTrip = [...sim.target_at];
+  }
+
+  // 5. A MULTI-BODY DRAG MOVES AS ONE. The selection keeps its own shape and
+  //    only the player and the bodies OUTSIDE it are obstacles; settling each
+  //    body against the others let the first one shove its neighbour, which
+  //    turned a 1 m drag into a 0.5 m jog.
+  sim.player_at = [-5, 0]; sim.target_at = [0, 0]; sim.aim_at = null;
+  sim.formation = [{ at: [1, 0], enemy: sim.enemy }];
+  markScenarioDirty(); renderSim(); await sleep(600);
+  {
+    const c3 = cv(); c3.setPointerCapture = () => {};
+    const fire3 = (t, cx, cy, shift) => c3.dispatchEvent(new PointerEvent(t,
+      { clientX: cx, clientY: cy, bubbles: true, cancelable: true, pointerId: 4, button: 0, shiftKey: !!shift }));
+    const [ax, ay] = atPx([0, 0]);
+    fire3('pointerdown', ax, ay); fire3('pointerup', ax, ay);
+    const [bx, by] = atPx([1, 0]);
+    const perM3 = arena().view.k;
+    fire3('pointerdown', bx, by, true);
+    // ONE MOVE, not five: the bug is that each body is settled against where
+    // its neighbours stood at THIS frame, so splitting the drag lets them step
+    // out of each other's way one frame at a time and the fault disappears.
+    fire3('pointermove', bx + perM3, by, true);
+    fire3('pointerup', bx + perM3, by, true);
+    await sleep(300);
+    out.selected = arena().sel.size;
+    out.group = [ [...sim.target_at], [...(sim.formation[0] ? sim.formation[0].at : [0, 0])] ];
+  }
+
+  // 6. THE SAME DRAG, SAMPLED LIKE A MOUSE RATHER THAN A SCRIPT. A human drag
+  //    arrives as dozens of pointermoves and a script may send one; the answer
+  //    must not depend on that sampling, so the selection travels the same 1 m
+  //    in twelve steps and has to land in the same place.
+  sim.player_at = [-5, 0]; sim.target_at = [0, 0]; sim.aim_at = null;
+  sim.formation = [{ at: [1, 0], enemy: sim.enemy }];
+  markScenarioDirty(); renderSim(); await sleep(600);
+  {
+    const c4 = cv(); c4.setPointerCapture = () => {};
+    const fire4 = (t, cx, cy, shift) => c4.dispatchEvent(new PointerEvent(t,
+      { clientX: cx, clientY: cy, bubbles: true, cancelable: true, pointerId: 5, button: 0, shiftKey: !!shift }));
+    const [ax, ay] = atPx([0, 0]);
+    fire4('pointerdown', ax, ay); fire4('pointerup', ax, ay);
+    const [bx, by] = atPx([1, 0]);
+    const perM4 = arena().view.k;
+    fire4('pointerdown', bx, by, true);
+    for (let i = 1; i <= 12; i++) fire4('pointermove', bx + i * (perM4 / 12), by, true);
+    fire4('pointerup', bx + perM4, by, true);
+    await sleep(300);
+    out.groupSteps = [ [...sim.target_at], [...(sim.formation[0] ? sim.formation[0].at : [0, 0])] ];
+  }
+
+  // 7. A BLOCKED DRAG STOPS AT CONTACT, and stops in the SAME place whether it
+  //    arrived as one move or twelve. The player stands at (3, 0), so the body
+  //    at (1, 0) can travel 1.5 m before the two touch.
+  const blockedRun = async (steps) => {
+    sim.player_at = [3, 0]; sim.target_at = [0, 0]; sim.aim_at = null;
+    sim.formation = [{ at: [1, 0], enemy: sim.enemy }];
+    markScenarioDirty(); renderSim(); await sleep(600);
+    const c5 = cv(); c5.setPointerCapture = () => {};
+    const fire5 = (t, cx, cy, shift) => c5.dispatchEvent(new PointerEvent(t,
+      { clientX: cx, clientY: cy, bubbles: true, cancelable: true, pointerId: 6, button: 0, shiftKey: !!shift }));
+    const [ax, ay] = atPx([0, 0]);
+    fire5('pointerdown', ax, ay); fire5('pointerup', ax, ay);
+    const [bx, by] = atPx([1, 0]);
+    const perM5 = arena().view.k;
+    fire5('pointerdown', bx, by, true);
+    for (let i = 1; i <= steps; i++) fire5('pointermove', bx + i * (2 * perM5 / steps), by, true);
+    fire5('pointerup', bx + 2 * perM5, by, true);
+    await sleep(300);
+    return [ [...sim.target_at], [...(sim.formation[0] ? sim.formation[0].at : [0, 0])] ];
+  };
+  out.blockedOne = await blockedRun(1);
+  out.blockedMany = await blockedRun(12);
   const roundTrip = async (group, snapping) => {
     sim.player_at = [12, 2];
     sim.target_at = [0, 0];
@@ -141,13 +233,22 @@ check("a body pinned off-grid starts off-grid", Math.abs(r.before[0] - Math.roun
 check("…and a drag lands it on an intersection", r.onGrid === true, JSON.stringify(r.after));
 check("…having actually moved", r.moved > 1, String(r.moved));
 check("…by the pointer's own travel, not a multiple of it", r.pointerGap < 2, JSON.stringify({ gap: r.pointerGap, after: r.after }));
+check("a drag that returns to its start restores the body", Math.hypot(r.roundTrip[0], r.roundTrip[1]) < 1e-6, JSON.stringify(r.roundTrip));
+check("both bodies are in the selection", r.selected === 2, String(r.selected));
+check("a multi-body drag moves the whole selection", Math.abs(r.group[0][0] - 1) < 1e-6 && Math.abs(r.group[0][1]) < 1e-6 && Math.abs(r.group[1][0] - 2) < 1e-6 && Math.abs(r.group[1][1]) < 1e-6, JSON.stringify(r.group));
+check("…and keeps its shape", Math.abs((r.group[1][0] - r.group[0][0]) - 1) < 1e-6 && Math.abs(r.group[1][1] - r.group[0][1]) < 1e-6, JSON.stringify(r.group));
+
+const same = (a, b) => Math.abs(a[0] - b[0]) < 1e-9 && Math.abs(a[1] - b[1]) < 1e-9;
+check("…and the same drag sampled in many moves lands in the same place", same(r.groupSteps[0], r.group[0]) && same(r.groupSteps[1], r.group[1]), JSON.stringify({ one: r.group, many: r.groupSteps }));
+check("a blocked drag stops at contact", Math.abs(r.blockedOne[1][0] - 2.5) < 1e-6 && Math.abs(r.blockedOne[1][1]) < 1e-6, JSON.stringify(r.blockedOne));
+check("…and stops in the same place however it is sampled", same(r.blockedMany[0], r.blockedOne[0]) && same(r.blockedMany[1], r.blockedOne[1]), JSON.stringify({ one: r.blockedOne, many: r.blockedMany }));
 
 const near = (point, x, y) => Math.hypot(point[0]-x, point[1]-y) < .1;
 for (const p of r.probes) {
   check("drag returns to its origin (snap=" + p.snapping + ", group=" + p.group + ")",
     near(p.away, p.group ? 1 : 2, 0) && near(p.back, 0, 0), JSON.stringify(p));
   if (p.group) check("a selection moves together and stops together at an outside obstacle",
-    near(p.other, 2, 0) && near(p.blocked, 1, 0) && near(p.blockedOther, 2, 0), JSON.stringify(p));
+    near(p.other, 2, 0) && near(p.blockedOther, p.blocked[0] + 1, p.blocked[1]) && Math.abs(Math.hypot(p.blockedOther[0] - 12, p.blockedOther[1] - 2) - .5) < .01, JSON.stringify(p));
 }
 
 await finish("the floor is in metres and snapping lands on it");
