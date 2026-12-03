@@ -745,7 +745,7 @@ pub(super) fn drain_area_procs(
                     params.overguard_multiplier(),
                     breakdown.as_mut(),
                 );
-                let (eff, killed, _broke) = (settled.effective, settled.killed, settled.broken);
+                let (eff, killed, broke) = (settled.effective, settled.killed, settled.broken);
                 r.sources.add_status(dtype, eff);
                 ledger::settle(
                     r, rec, at_now, hit.owner, j, || dtype, PopKind::BlastArea,
@@ -774,6 +774,12 @@ pub(super) fn drain_area_procs(
                 // the room. Only a formation reaches here, and the single-target
                 // fight returns above.
                 r.note_kills(u32::from(killed), at_now, params.drop_is_in_reach(spec.at));
+                if let Some(pool) = broke.filter(|_| !killed) {
+                    if push_break_proc(dbf, hit.owner, params, at_now, pool, active, fp,
+                        state, gal, arc, r, rec, status_rng, 0.0, j) {
+                        continue;
+                    }
+                }
                 if killed {
                     // A CHAIN, and it needs no arranging: this body's own corpse
                     // explosion is queued here and drained on the next pass, which

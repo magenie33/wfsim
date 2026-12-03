@@ -186,11 +186,12 @@ pub(super) fn push_break_proc(
     if stacks == 0 {
         return false;
     }
-    let pool_max = match pool {
-        BrokenPool::Overguard => foe.overguard(),
-        BrokenPool::Shield => foe.max_shield(),
+    let (shield, overguard) = match pool {
+        BrokenPool::Overguard => (0.0, foe.overguard()),
+        BrokenPool::Shield => (foe.max_shield(), 0.0),
+        BrokenPool::ShieldAndOverguard => (foe.max_shield(), foe.overguard()),
     };
-    let base = crate::rules::status::magnetic_break_source(pool_max, stacks);
+    let base = crate::rules::status::magnetic_break_pool_sum(shield, overguard, stacks);
     let base = match (params.weakness_bonus, foe.magnetic_break_proxy) {
         (Some(weakness), Some(proxy)) => crate::rules::status::magnetic_break_normalized_source(base, weakness, proxy) as f64,
         _ => base,
