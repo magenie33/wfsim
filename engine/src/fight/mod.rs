@@ -31,6 +31,7 @@ mod irradiate;
 mod params;
 mod pools;
 mod target_state;
+mod shield_recharge;
 mod dot;
 mod bumps;
 mod cycle;

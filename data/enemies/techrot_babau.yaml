@@ -34,6 +34,7 @@ status_immunities: [viral]
 
 # Base stats at base_level. NO ARMOUR: the Normal tab's infobox lists none, so
 # the 500 shield is the whole of what stands in front of the health.
+shield_recharge: { flat: 0, percent: 0.1 }
 stats:
   base_level: 1
   spawn_level: 65        # Hell-Scrub runs it at 65-70

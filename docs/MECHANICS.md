@@ -2768,6 +2768,22 @@ component** of the hit vector:
   - within one window hits can alternate `body 5% / head 100% / body 5%`.
   Headshot play never feels the gate; body-aimed rapid fire eats it on
   every shield break.
+- Natural enemy shield recharge uses each body's own DamageController. Ordinary
+  Crewmen and Techrot Babau start at 10% of maximum shield per second. The six
+  Acolytes use the flat controller rate of 50 shield per second. Their shared
+  Lotus controller supplies the acceleration of 1.5% of maximum shield,
+  scaled by the NPC recharge-rate curve. The delay curve scales the 3 s and
+  5 s endpoints down to floors of 0.5 s and 3 s. Losing shield consumes the
+  remaining two bars of shield exhaustion. Partial hits interpolate the delay
+  by the remaining fraction; depletion starts the maximum delay. A fresh
+  individual starts at full shield with fresh exhaustion and timers.
+  WFSim advances recharge at a deterministic 60 Hz. Each frame advances the
+  active recharge clock, queries the current rate, retains fractional shield
+  points, and credits whole points up to the maximum. Magnetic and Frozen
+  suppress recharge. Overguard has its own pool and does not recharge here.
+  Native bindings: M8, DamageController shield setter 0x29d0e0, delay
+  0x9e2980, rate 0xc94500, per-frame updates 0x159ef7f and 0x123a980,
+  fractional credit 0xc1df00. [Enemy shield adjustments](https://www.warframe.com/en/patch-notes/pc/36-0-0).
 - Magnetic status: +100% damage to shields/Overguard on the first stack,
   +25%/stack after (max +325%), and blocks natural shield regen. A shield or
   Overguard break snapshots the current Magnetic count. Its Electric damage
@@ -2786,8 +2802,6 @@ component** of the hit vector:
   This precedes the HEAD-only gate and leaves the packet's body anchor intact
   (M8). Missing inputs retain the pool/count source; coverage is in
   `UNMODELLED.md` §Magnetic break source inputs.
-- Shields recharge after a delay when not hit; status DoTs do not reset the
-  delay timer.
 - Faction vulnerability/resistance (×1.5/×0.5) applies **per component at
   all times** — the same multiplier whether the component lands on shields
   or health (post-U36).

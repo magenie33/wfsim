@@ -50,6 +50,7 @@ pub(super) struct TargetState {
     /// within `pickup_range_m` of it. A respawn puts the new body in the same
     /// place, which is what `TargetMode::InstantRespawn` means.
     pub(super) at: crate::rules::space::Vec2,
+    recharge: super::shield_recharge::ShieldClock,
     pub(super) max_overguard: f64,
     pub(super) max_shield: f64,
     pub(super) max_health: f64,
@@ -80,8 +81,8 @@ pub(super) struct TargetState {
 /// and there a wrong implementation reads the same "undamaged" a right one does.
 #[inline]
 #[wfsim_gas_macro::metered]
-pub(super) fn target_undamaged(t: &TargetState, _p: &Foe) -> bool {
-    t.health >= t.max_health - 1e-9 && t.shield >= t.max_shield - 1e-9
+pub(super) fn target_undamaged(t: &TargetState, p: &Foe, now: f64) -> bool {
+    t.health >= t.max_health - 1e-9 && t.shield_at(p, now) >= t.max_shield - 1e-9
 }
 
 #[wfsim_gas_macro::metered]
@@ -102,6 +103,7 @@ impl TargetState {
         Self {
             at,
             generation: 0,
+            recharge: super::shield_recharge::ShieldClock::spawn(now),
             phase: Phase::Physical,
             max_overguard,
             max_shield,
@@ -117,16 +119,43 @@ impl TargetState {
         }
     }
 
+    fn advance_shield(&mut self, p: &Foe, now: f64) {
+        if let Some(profile) = p.shield_recharge {
+            if self.phase == Phase::Physical && p.mode != TargetMode::InfiniteHealth {
+                self.recharge.advance(&mut self.shield, self.max_shield, profile, now);
+            }
+        }
+    }
+
+    pub(super) fn shield_at(&self, p: &Foe, now: f64) -> f64 {
+        let mut value = self.shield;
+        if let Some(profile) = p.shield_recharge {
+            if self.phase == Phase::Physical && p.mode != TargetMode::InfiniteHealth {
+                let mut clock = self.recharge;
+                clock.advance(&mut value, self.max_shield, profile, now);
+            }
+        }
+        value
+    }
+
+    pub(super) fn sync_shield_block(&mut self, p: &Foe, now: f64, debuffs: &DebuffState) {
+        if p.shield_recharge.is_some() {
+            let until = debuffs.disrupt.iter().copied().fold(debuffs.frozen_until.unwrap_or(now), f64::max);
+            self.advance_shield(p, now);
+            self.recharge.block(until);
+        }
+    }
+
     /// THE POOLS AND THE LIVE ARMOUR, as a row of the combat record needs them.
     ///
     /// Taken BEFORE the instance lands, which is what makes the record a chain
     /// a reader can walk: row `n`'s pools are row `n−1`'s minus what row `n−1`
     /// took out of them, so damage counted twice or never recorded breaks the
     /// chain where it happened (see [`crate::record::TargetAt`]).
-    pub(super) fn snapshot(&self, _p: &Foe, mit: &Mitigation, now: f64) -> crate::record::TargetAt {
+    pub(super) fn snapshot(&self, p: &Foe, mit: &Mitigation, now: f64) -> crate::record::TargetAt {
         crate::record::TargetAt {
             overguard: self.overguard,
-            shield: self.shield,
+            shield: self.shield_at(p, now),
             health: self.health,
             armor: self.scaled_armor * mit.armor_multiplier,
             shield_gate_until: (self.gate_until > now).then_some(self.gate_until),
@@ -219,6 +248,7 @@ impl TargetState {
         led: Option<&mut Breakdown>,
         mut by_type: Option<&mut DamageVector>,
     ) -> Settled {
+        self.advance_shield(p, now);
         if let Some(out) = by_type.as_deref_mut() { *out = DamageVector::new(); }
         // A BODY PAST ITS FIRST DEATH TAKES NOTHING FROM A WEAPON. The
         // reforming window is invulnerable, and the spectre after it is
@@ -711,6 +741,9 @@ impl TargetState {
         }
         if shield_part > 0.0 {
             self.shield -= shield_part;
+            if let Some(profile) = p.shield_recharge {
+                self.recharge.damaged(shield_part, self.max_shield, self.shield <= 0.0, profile);
+            }
             if self.shield <= 0.0 {
                 out.spilled += -self.shield;
                 self.shield = 0.0; // no spill
@@ -749,6 +782,7 @@ impl TargetState {
             self.phase = Phase::Physical;
             self.overguard = self.max_overguard;
             self.shield = self.max_shield;
+            self.recharge = super::shield_recharge::ShieldClock::spawn(now);
             self.health = self.max_health;
             self.gate_until = 0.0;
             self.atten_window_start = now;

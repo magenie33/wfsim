@@ -2893,7 +2893,7 @@ pub(super) fn settle_pellet(
                         other_body.debuffs.spore_until = Some(t + sp.duration_seconds);
                         other_body.debuffs.spore_damage_multiplier = sp.damage_multiplier;
                         if !spec.params.status_immunities.contains(&DamageType::Cold) {
-                            other_body.debuffs.apply_cold_proc(t, status_damage, other_body.state.overguard > 0.0, spec.params.stack_caps, spec.params.cannot_be_frozen);
+                            other_body.debuffs.apply_cold_to_target(&mut other_body.state, spec.params, t, status_damage);
                         }
                         infected += 1;
                         if infected >= sp.targets {

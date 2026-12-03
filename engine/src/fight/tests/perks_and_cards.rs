@@ -1666,21 +1666,21 @@ fn vicious_promise_reads_health_and_shield_and_ignores_overguard() {
     // for real. Only the last one ends the perk.
     let tp = Foe { base_overguard: 5_000.0, ..Foe::training_dummy() };
     let whole = TargetState::spawn(&tp, crate::rules::space::Vec2::ORIGIN);
-    assert!(target_undamaged(&whole, &tp), "a fresh target is undamaged");
+    assert!(target_undamaged(&whole, &tp, 0.0), "a fresh target is undamaged");
 
     let mut chewed = whole.clone();
     chewed.overguard = 1.0;
     assert!(
-        target_undamaged(&chewed, &tp),
+        target_undamaged(&chewed, &tp, 0.0),
         "overguard is not taken into account — a target down to its last point of it is still undamaged"
     );
 
     let mut hurt = whole.clone();
     hurt.health -= 1.0;
-    assert!(!target_undamaged(&hurt, &tp), "one point of health ends it");
+    assert!(!target_undamaged(&hurt, &tp, 0.0), "one point of health ends it");
     let mut stripped = whole.clone();
     stripped.shield -= 1.0;
-    assert!(!target_undamaged(&stripped, &tp), "…and so does one point of shield");
+    assert!(!target_undamaged(&stripped, &tp, 0.0), "…and so does one point of shield");
 }
 
 /// THE BELOW-HALF-HEALTH BONUS GOES WHEREVER CO GOES, which is one rule

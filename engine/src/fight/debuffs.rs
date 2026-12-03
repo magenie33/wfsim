@@ -1942,6 +1942,15 @@ impl DebuffState {
         }
     }
 
+    pub(super) fn apply_cold_to_target(&mut self, target: &mut TargetState, foe: &Foe,
+        at: f64, duration: f64) -> bool {
+        let applied = self.apply_cold_proc(at, duration, target.overguard > 0.0, foe.stack_caps, foe.cannot_be_frozen);
+        if applied && self.frozen_until.is_some_and(|until| until > at) {
+            target.sync_shield_block(foe, at, self);
+        }
+        applied
+    }
+
     /// Apply one Cold proc (data/debuffs/freeze.yaml + frozen.yaml):
     /// inert while Frozen; the 10th stack CONSUMES all Freeze stacks and
     /// enters Frozen; overguard holders cap at 4 (never Frozen).

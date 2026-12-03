@@ -10,6 +10,7 @@ type: ranged
 weapons: [opticor, heat_dagger]
 introduced: "18.4.1"
 
+shield_recharge: { flat: 50, percent: 0 }
 stats:
   base_level: 1
   health: 2500

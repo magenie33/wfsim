@@ -870,3 +870,78 @@ fn blast_detonations_force_electricity_only_on_a_magnetized_neighbours_shield_br
         assert_eq!(bodies[1].debuffs.live_dot_count(DamageType::Electricity), stacks);
     }
 }
+
+#[test]
+fn crewman_recharge_matches_native_frame_controls_and_preserves_pool_ownership() {
+    let spec = crate::data::enemies::all().into_iter().find(|e| e.id == "crewman").unwrap();
+    let foe = spec.target_params(1, false, false, TargetMode::InstantRespawn).unwrap();
+    let mut q = Probe::new();
+    q.p.foe = foe.clone();
+    let hit = |q: &mut Probe, at: f64, amount: f64| {
+        let mit = q.body.debuffs.mitigation(at, 1.0, 0.0, 1.0);
+        q.body.state.apply(amount, TypeShares::single(DamageType::Cinematic), false,
+            at, &q.p.foe, false, &mit, 1.0, None)
+    };
+    // Native 60 Hz controls for the 120-shield RifleSpaceman.
+    for (depletion, blocked, expected) in [
+        (60.0, false, [66.0, 82.0, 101.0, 120.0]),
+        (120.0, false, [0.0, 0.0, 14.0, 31.0]),
+        (120.0, true, [0.0, 0.0, 0.0, 14.0]),
+    ] {
+        q.body.state = TargetState::spawn(&foe, q.p.target_at);
+        let shield = q.body.state.shield;
+        q.body.state.finish(&foe, 0.0, 0.0, depletion, 0.0, Default::default());
+        assert_eq!(shield, 120.0);
+        if blocked {
+            let mit = q.body.debuffs.mitigation(0.0, 1.0, 0.0, 1.0);
+            settle_procs(&[DamageType::Magnetic], Seat::WIELDER, 0.0, 0,
+                InstanceScale { native_source: None, native_part: None, mb_live: 0.0,
+                    crit_multiplier: 1.0, part_factor: 1.0, landing: ProcLanding::default(),
+                    attrition: 1.0, xh_bracket: 1.0, status_damage_live: 0.0 },
+                &mut q.body.debuffs, &mut q.gal, &mut q.arc, &mut q.body.state,
+                &q.p, &q.p, &mit, &mut q.r, &mut q.rec, &mut q.rng, &foe, DEPTH_PROC);
+        }
+        for (t, points) in [4.0, 5.0, 6.0, 7.0].into_iter().zip(expected) {
+            assert_eq!(q.body.state.shield_at(&foe, t), points, "t={t}, depleted={depletion}, blocked={blocked}");
+        }
+        assert_eq!(q.body.state.generation, 0);
+    }
+    assert!(hit(&mut q, 7.0, 1e9).killed);
+    assert_eq!(q.body.state.generation, 1);
+    assert_eq!(q.body.state.shield_at(&foe, 7.0), 120.0);
+}
+
+#[test]
+fn shield_recharge_uses_enemy_level_curves_and_the_receivers_own_clock() {
+    let crew = crate::data::enemies::all().into_iter().find(|e| e.id == "crewman").unwrap();
+    for (level, scale) in [(1, 0x3f800000), (50, 0x409d70a4), (76, 0x410decb8),
+        (79, 0x412b0aa5), (80, 0x413191bb), (100, 0x41581698), (250, 0x41ed74ba), (9999, 0x44474489)] {
+        let foe = crew.target_params(level, false, false, TargetMode::InstantRespawn).unwrap();
+        assert_eq!(foe.shield_recharge.unwrap().acceleration_scale.to_bits(), scale, "level {level}");
+    }
+    // FNV-1a of both delay endpoints and the rate curve across the public level range.
+    let mut digest = 0xcbf29ce484222325_u64;
+    for level in 1..=9999 {
+        let p = crew.target_params(level, false, false, TargetMode::InstantRespawn).unwrap().shield_recharge.unwrap();
+        for byte in [p.min_delay, p.max_delay, p.acceleration_scale].into_iter().flat_map(f32::to_le_bytes) {
+            digest = (digest ^ u64::from(byte)).wrapping_mul(0x100000001b3);
+        }
+    }
+    assert_eq!(digest, 0x65de915a9793fb8c);
+    let foe = crew.target_params(100, false, true, TargetMode::InstantRespawn).unwrap();
+    let mut a = TargetState::spawn(&foe, crate::rules::space::Vec2::ORIGIN);
+    let mut b = a.clone();
+    let og = a.overguard;
+    let max = a.max_shield;
+    a.finish(&foe, 0.0, og, max, 0.0, Default::default());
+    b.finish(&foe, 0.0, og, max, 0.0, Default::default());
+    let mut debuffs = DebuffState::default();
+    debuffs.disrupt.push(6.0);
+    a.sync_shield_block(&foe, 0.0, &debuffs);
+    assert_eq!(a.shield_at(&foe, 4.0), 0.0);
+    assert!(b.shield_at(&foe, 4.0) > 0.0);
+    assert_eq!((a.overguard, b.overguard), (0.0, 0.0));
+    for _ in 0..10 { debuffs.apply_cold_to_target(&mut a, &foe, 5.5, 1.0); }
+    assert_eq!(a.shield_at(&foe, 8.0), 0.0);
+    assert!(a.shield_at(&foe, 9.0) > 0.0);
+}

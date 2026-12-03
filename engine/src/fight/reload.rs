@@ -185,8 +185,7 @@ pub(super) fn reload_cold_wave(
         here.debuffs.prune(wave.at, turn.params.status_duration_multiplier);
         let mut bonus = None;
         for _ in 0..wave.rounds {
-            let applied = here.debuffs.apply_cold_proc(wave.at, turn.params.status_duration_multiplier,
-                here.state.overguard > 0.0, spec.params.stack_caps, spec.params.cannot_be_frozen);
+            let applied = here.debuffs.apply_cold_to_target(&mut here.state, spec.params, wave.at, turn.params.status_duration_multiplier);
             r.procs += u32::from(applied);
             let mut payload = if applied { vec![DamageType::Cold] } else { Vec::new() };
             turn.arc.encumber(turn.params, wave.at, spec.params, &mut payload);

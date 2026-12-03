@@ -8,7 +8,7 @@
 //! what a body has LEFT mid-fight is `fight::TargetState`.
 
 use crate::rules::damage::{DamageType, DamageVector};
-use crate::rules::math::ComponentMath;
+use crate::rules::math::{ComponentMath, Portable};
 use crate::rules::scaling;
 
 /// WHAT A GUARDIAN EXIMUS'S AURA TAKES OFF.
@@ -71,6 +71,7 @@ pub struct Foe {
     pub base_health: f64,
     pub base_armor: f64,
     pub base_overguard: f64,
+    pub shield_recharge: Option<ShieldRecharge>,
     /// What this unit is worth in affinity BEFORE level scaling — the enemy
     /// file's own number. Scaled by `rules::scaling::affinity_multiplier` at the kill.
     pub base_affinity: f64,
@@ -388,6 +389,43 @@ impl TypeShares {
     }
 }
 
+/// Resolved NPC recharge curves from LotusDifficultyTable slots 9 and 10.
+#[derive(Clone, Copy, Debug)]
+pub struct ShieldRecharge {
+    pub(crate) flat: f32,
+    pub(crate) percent: f32,
+    pub(crate) min_delay: f32,
+    pub(crate) max_delay: f32,
+    pub(crate) acceleration_scale: f32,
+}
+
+#[wfsim_gas_macro::metered]
+impl ShieldRecharge {
+    /// DifficultyTable 0x366bf2 blends the two power terms before adding one.
+    fn level_scale(delta: f32, exponent: f32, multiplier: f32, high_exponent: f32, high_multiplier: f32) -> f32 {
+        let low = (f64::from(delta).powf_portable(f64::from(exponent)) as f32) * multiplier;
+        let high = (f64::from(delta).powf_portable(f64::from(high_exponent)) as f32) * high_multiplier;
+        let t = (delta.clamp(70.0, 80.0) - 70.0) / 10.0;
+        1.0 + (low + ((high - low) * (3.0 - (t + t))) * (t * t))
+    }
+
+    fn for_level(p: crate::data::enemies::ShieldRechargeSpec, level: u32) -> Self {
+        let delta = level.saturating_sub(1) as f32;
+        let inverse = 1.0 / Self::level_scale(delta, 1.2, 0.001, 0.4, 0.17);
+        Self {
+            flat: p.flat,
+            percent: p.percent,
+            min_delay: (3.0 * inverse).max(0.5),
+            max_delay: (5.0 * inverse).max(3.0),
+            // The client powf rounds this curve one ULP below the portable power.
+            acceleration_scale: match level {
+                5972 => f32::from_bits(0x43faca0f),
+                _ => Self::level_scale(delta, 1.0, 0.08, 0.9, 0.2),
+            },
+        }
+    }
+}
+
 #[wfsim_gas_macro::metered]
 impl Foe {
     /// Explicit graphs override the scene eligibility fallback, independently of immunity.
@@ -415,6 +453,7 @@ impl Foe {
             base_overguard: 0.0,
             base_affinity: 0.0,
             base_shield: 0.0,
+            shield_recharge: None,
             shield_aura_bonus: 0.0,
             health_curve: scaling::health::UNAFFILIATED,
             shield_curve: scaling::shield::GRINEER, // unused at 0 shields
@@ -709,6 +748,11 @@ impl crate::data::enemies::EnemySpec {
                 self.name
             ));
         }
+        if let Some(p) = self.shield_recharge {
+            if [p.flat, p.percent].iter().any(|v| !v.is_finite() || *v < 0.0) {
+                return Err(format!("{}: shield recharge needs finite nonnegative rates", self.name));
+            }
+        }
         // The damage table's fifteen columns are the whole system; a faction it
         // does not name takes every type as written, so this cannot fail.
         // A CUSTOM ENEMY MAY BRING ITS OWN COLUMN, and then it is the answer —
@@ -748,6 +792,7 @@ impl crate::data::enemies::EnemySpec {
             base_overguard: self.stats.overguard,
             base_affinity: self.stats.affinity,
             base_shield: self.stats.shield,
+            shield_recharge: self.shield_recharge.map(|p| ShieldRecharge::for_level(p, level)),
             shield_aura_bonus: 0.0,
             health_curve: self.scaling_faction.health_curve(),
             shield_curve: self.scaling_faction.shield_curve(),

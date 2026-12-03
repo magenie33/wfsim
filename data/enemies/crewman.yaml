@@ -35,6 +35,7 @@ tilesets: [corpus_ship]
 # Base stats at base_level (scale per docs/MECHANICS.md §8 level-scaling;
 # corpus faction curves). base_level is 1, so a level 1 Crewman IS these
 # numbers — which is what makes it the right target to measure against.
+shield_recharge: { flat: 0, percent: 0.1 }
 stats:
   base_level: 1
   health: 90

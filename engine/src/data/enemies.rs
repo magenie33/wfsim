@@ -123,10 +123,18 @@ fn one() -> f64 {
     1.0
 }
 
+#[derive(Clone, Copy, Debug, Deserialize)]
+pub struct ShieldRechargeSpec {
+    pub flat: f32,
+    pub percent: f32,
+}
+
 /// An enemy entry from `data/enemies/`. Unknown YAML fields (source,
 /// mechanics, notes, ...) are ignored by the loader.
 #[derive(Debug, Clone, Deserialize)]
 pub struct EnemySpec {
+    #[serde(default)]
+    pub shield_recharge: Option<ShieldRechargeSpec>,
     /// Missing uses the audited base controller declaration; empty disables candidates.
     #[serde(default, rename = "ValidDoubleProcs")]
     pub valid_double_procs: Option<Vec<u8>>,

@@ -15,6 +15,7 @@ type: melee
 weapons: [valkyr_talons]
 introduced: "18.4.1"
 
+shield_recharge: { flat: 50, percent: 0 }
 stats:
   base_level: 1
   health: 2500

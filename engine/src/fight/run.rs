@@ -334,7 +334,7 @@ pub(super) fn sample_frames_up_to(
                     .iter()
                     .map(|&bi| Pools {
                         overguard: bodies[bi].state.overguard,
-                        shield: bodies[bi].state.shield,
+                        shield: bodies[bi].state.shield_at(params.body(bi).expect("tracked body").params, *next_frame),
                         health: bodies[bi].state.health,
                     })
                     .collect(),
@@ -1922,7 +1922,7 @@ pub fn run_once_traced(
     let remaining = if aimed.health <= 0.0 {
         0.0
     } else {
-        aimed.overguard + aimed.shield + aimed.health
+        aimed.overguard + aimed.shield_at(&params.foe, params.duration_seconds) + aimed.health
     };
     let partial = if pool > 0.0 {
         (1.0 - remaining / pool).clamp(0.0, 1.0)
