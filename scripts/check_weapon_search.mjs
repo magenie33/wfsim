@@ -28,6 +28,13 @@ const r = await evaluate(`(async () => {
   out.draws = draws;
   const all = await type('a');
   out.rows = all.length;
+  input.scrollIntoView({block:"center"});
+  const listBounds = document.getElementById("wsearch-list").getBoundingClientRect();
+  const navBounds = document.getElementById("home-nav").getBoundingClientRect();
+  const top = Math.max(0, listBounds.top, navBounds.top);
+  const bottom = Math.min(innerHeight, listBounds.bottom, navBounds.bottom);
+  const hit = document.elementFromPoint((listBounds.left + listBounds.right) / 2, (top + bottom) / 2);
+  out.hitAboveNav = bottom > top && !!hit?.closest("#wsearch-list .opt");
   out.noTools = !document.querySelector('#wsearch-panel .pchip, #wsearch-panel .dd');
   const shotguns = META.weapons.filter((w) => w.mod_class === 'shotgun').map((w) => w.id);
   const word = tr('Shotgun');
@@ -72,7 +79,7 @@ const r = await evaluate(`(async () => {
   };
   out.frameRoute = await visit(frames[0].name, 'warframe', frames[0].id, warframePath(frames[0]));
   out.companionRoute = await visit('Sentinel', 'companion', 'sentinel', companionPath(compHost('sentinel')));
-  out.weaponRoute = await visit('Torid', 'weapon', 'torid', weaponModPath('torid'));
+  out.weaponRoute = await visit('Torid', 'weapon', 'torid', weaponPath('torid'));
   await nav('/');
   const homeSearch = async q => {
     const box = document.getElementById('home-q');
@@ -96,6 +103,7 @@ const r = await evaluate(`(async () => {
   out.homeTightName = !!spaced && (await homeSearch('野猪Prime')).includes(weaponPath(spaced.id));
   return out;
 })()`);
+check("home search results receive clicks over the equipment navigation", r.hitAboveNav);
 check("an empty box opens nothing", r.emptyShut === true, JSON.stringify(r));
 check("...a burst of typing draws the list once, when it pauses", r.draws === 1, JSON.stringify(r));
 check("the panel is one list, with no filter row or sort above it", r.noTools === true && r.rows > 50, JSON.stringify(r));

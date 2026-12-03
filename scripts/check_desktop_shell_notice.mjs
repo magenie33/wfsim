@@ -37,12 +37,13 @@ const old = await as("2026.9.20 52e99d11");
 check("a shell older than the minimum is offered the download", old.bar && /pan\.quark\.cn/.test(old.href), JSON.stringify(old));
 const bare = await as("none");
 check("...and so is one too old to state its build", bare.bar, JSON.stringify(bare));
-const now = await as("2026.10.10 7f87e1da");
+const currentShell = await evaluate('SHELL_MINIMUM.join(".")');
+const now = await as(currentShell);
 check("the current shell is offered nothing", !now.bar, JSON.stringify(now));
 
 const dlOld = await as("2026.9.20 52e99d11", "/download");
 check("/download in an old shell offers the file", /dl-btn/.test(dlOld.offer || ""), dlOld.offer);
-const dlNow = await as("2026.10.10 7f87e1da", "/download");
+const dlNow = await as(currentShell, "/download");
 check("/download in the current shell says there is nothing to install",
   !/dl-btn/.test(dlNow.offer || "") && /nothing to download/.test(dlNow.offer || ""), dlNow.offer);
 
@@ -50,5 +51,21 @@ await as("2026.9.20 52e99d11");
 await evaluate(`document.querySelector(".dtup-shell .dtup-x").click()`);
 const closed = await as("2026.9.20 52e99d11");
 check("a notice closed stays closed", !closed.bar, JSON.stringify(closed));
+
+const dismissedErrors = await evaluate(`(async () => {
+  const say = window.__wfsimBootFailed;
+  say("Test error", "first detail");
+  const notice = () => document.getElementById("boot-note");
+  const button = notice()?.querySelector("button");
+  button?.click();
+  say("Test error", "first detail");
+  const stayedClosed = !notice();
+  say("Test error", "second detail");
+  const newError = notice()?.textContent.includes("second detail");
+  notice()?.querySelector("button")?.click();
+  if (notice()) notice().remove();
+  return !!button && stayedClosed && newError;
+})()`);
+check("a desktop error can be dismissed and a distinct error still appears", dismissedErrors);
 
 await app.finish("an old shell hears that a new one is out, and only an old one");

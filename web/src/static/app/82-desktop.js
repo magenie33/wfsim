@@ -243,7 +243,7 @@ async function renderDesktopSettings() {
     : `<div class="dt-acts"><button type="button" class="ghost-btn btn-sm" data-dt-a="uninstall">${escHtml(tr("Uninstall"))}</button></div>`;
   host.innerHTML = section("Settings", switches
       + `<div class="dt-acts"><button type="button" class="ghost-btn btn-sm" data-dt-a="folder">${escHtml(tr("Open the data folder"))}</button></div>`
-      + (desktopError ? `<p class="dt-err">${escHtml(desktopError)}</p>` : ""))
+      + (desktopError ? `<p class="dt-err dt-error-notice"><span>${escHtml(desktopError)}</span><button type="button" class="dtup-x" data-dt-a="close-error" aria-label="${escHtml(tr("Close"))}">×</button></p>` : ""))
     + section("Uninstall", `<p class="dl-why">${escHtml(tr("Removes this program and everything it keeps on this computer."))}</p>${uninstall}`);
   host.onchange = async (e) => {
     const box = e.target.closest && e.target.closest("[data-dt]");
@@ -258,6 +258,7 @@ async function renderDesktopSettings() {
     const b = e.target.closest && e.target.closest("[data-dt-a]");
     if (!b) return;
     const a = b.getAttribute("data-dt-a");
+    if (a === "close-error") { desktopError = ""; renderDesktopSettings(); }
     if (a === "folder") invoke("open_data_dir").catch((err) => { desktopError = String(err); renderDesktopSettings(); });
     if (a === "uninstall" || a === "uninstall-no") { uninstallAsked = a === "uninstall"; renderDesktopSettings(); }
     if (a === "uninstall-go") {
@@ -286,12 +287,9 @@ function mountDesktopUpdater() {
   // the update wait behind a button — so the fetch happens on its own and the
   // notice appears when there is something a click can finish.
   const render = (s) => {
-    // A version the reader has already waved away stays away until the NEXT
-    // one — a notice that comes back every hour is a notice people learn to
-    // close without reading. A status with NO version was never dismissed:
-    // a check that fails before it reads one carries the empty string, and
-    // matching that against a fresh `dismissed` would hide the failure.
-    if (s.version && dismissed === s.version) return hide();
+    const notice = JSON.stringify([s.phase, s.version || "", s.phase === "failed" ? s.message || "" : ""]);
+    if (dismissed === notice) return hide();
+    bar.dataset.notice = notice;
     let html = "";
     if (s.phase === "ready") {
       html = `<span class="dtup-t">${escHtml(tr("Update ready — restart to finish"))}</span>`
@@ -302,7 +300,7 @@ function mountDesktopUpdater() {
       // that cannot update is a client frozen for good, and silence here is
       // indistinguishable from being up to date.
       html = `<span class="dtup-t dtup-e">${escHtml(tr("Update failed"))}: ${escHtml(s.message || "")}</span>`
-        + `<button class="dtup-x" data-a="no">×</button>`;
+        + `<button type="button" class="dtup-x" data-a="no" aria-label="${escHtml(tr("Close"))}">×</button>`;
     } else {
       return hide();
     }
@@ -332,7 +330,7 @@ function mountDesktopUpdater() {
     if (!b) return;
     const a = b.getAttribute("data-a");
     if (a === "no") {
-      try { const s = await invoke("update_status"); dismissed = s.version; } catch (_) { /* hide anyway */ }
+      dismissed = bar.dataset.notice;
       return hide();
     }
     if (a === "go") {

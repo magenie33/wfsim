@@ -1237,6 +1237,7 @@ span.warn{color:var(--critical);font-size:11px;align-self:center}
 .hero-note a:hover{color:var(--accent)}
 body.on-home .home-page{max-width:1120px;padding-top:0}
 .home-hero{position:relative;padding:48px 0 34px;isolation:isolate}
+.on-home.wsearch-open .home-hero{z-index:16}
 .home-hero::before{content:"";position:absolute;z-index:-1;inset:0 0 0 25%;pointer-events:none;background:radial-gradient(ellipse at 75% 25%,color-mix(in srgb,var(--gold) 7%,transparent),transparent 65%);mask-image:linear-gradient(90deg,transparent,black 18%,black 78%,transparent)}
 .home-hero>.hero-stance{font-size:11px;letter-spacing:.19em;text-transform:uppercase;color:var(--gold);margin:0 0 18px;font-weight:600}
 .home-hero .hero-h{font-size:72px;line-height:1.04;font-weight:650;letter-spacing:-.055em;margin:0 0 20px;max-width:1000px}
@@ -3126,6 +3127,8 @@ a.dtup-b{text-decoration:none}
 .dt-sw small{grid-column:2;color:var(--text-2)}
 .dt-sw:has(input:disabled){opacity:.5;cursor:default}
 .dt-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.dt-error-notice{display:flex;align-items:baseline;gap:8px;overflow-wrap:anywhere}
+.dt-error-notice .dtup-x{flex:none}
 .dt-err{color:var(--critical);font-size:13px;margin:8px 0 0}
 
 /* /download — a reading page, so it takes the support page's measure and its

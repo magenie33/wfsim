@@ -61,8 +61,10 @@
     (function () {
       var NL = String.fromCharCode(10);
       var shown = false;
+      var dismissed = null;
       function say(kind, detail) {
-        if (shown) return;
+        var message = kind + NL + NL + detail;
+        if (shown || dismissed === message) return;
         shown = true;
         var el = document.createElement("div");
         el.id = "boot-note";
@@ -70,7 +72,25 @@
           "position:fixed;left:0;right:0;top:0;z-index:9999;padding:14px 16px;" +
           "font:14px/1.6 system-ui,sans-serif;background:#2a1416;color:#f3d9d9;" +
           "border-bottom:1px solid #6b2b2b;white-space:pre-wrap;word-break:break-word");
-        el.textContent = kind + NL + NL + detail + NL + NL + navigator.userAgent;
+        el.style.display = "flex";
+        el.style.alignItems = "flex-start";
+        el.style.gap = "12px";
+        var text = document.createElement("div");
+        text.setAttribute("role", "alert");
+        text.style.cssText = "flex:1;min-width:0;max-height:55vh;overflow:auto";
+        text.textContent = message + NL + NL + navigator.userAgent;
+        var close = document.createElement("button");
+        close.type = "button";
+        close.setAttribute("aria-label", "Close / 关闭");
+        close.style.cssText = "flex:none;min-width:32px;min-height:32px;color:inherit;background:transparent;border:1px solid currentColor;border-radius:4px;font:20px/1 system-ui;cursor:pointer";
+        close.textContent = "×";
+        close.onclick = function () {
+          el.parentNode.removeChild(el);
+          dismissed = message;
+          shown = false;
+        };
+        el.appendChild(text);
+        el.appendChild(close);
         function put() { document.body.appendChild(el); }
         if (document.body) put();
         else document.addEventListener("DOMContentLoaded", put);
