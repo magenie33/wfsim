@@ -56,8 +56,10 @@ try{
   app=await openApp({base:origin,boot:200});
   await app.load(`/compute?device_code=${code}`,200);
   await ready(`!!document.querySelector('#compute-device-link a')`);
-  await ready(`document.querySelectorAll('#compute-cli a.ghost-btn').length===4`);
-  app.check('four native downloads load through the same-origin manifest gateway',await app.evaluate(`document.querySelectorAll('#compute-cli a.ghost-btn').length===4`));
+  const downloadLinks = "Array.from(document.querySelectorAll('#compute-cli a.ghost-btn'), a => a.href).sort()";
+  const expectedLinks = Object.values(manifest.files).map(file => file.urls[0]).sort();
+  await ready(`${downloadLinks}.length > 0`);
+  app.check('every published native download has its manifest URL', JSON.stringify(await app.evaluate(downloadLinks)) === JSON.stringify(expectedLinks));
   app.check('signed-out approval preserves the short code through sign-in',await app.evaluate(`document.querySelector('#compute-device-link a').getAttribute('href').includes(encodeURIComponent('/compute?device_code=${code}'))`));
   await app.evaluate(`accountState.account={id:'alice'};computeDraw($('auth-page'))`);await ready(`!!document.querySelector('[data-auth="compute-device-link-approve"]')`);
   app.check('the actual approval component reviews the device before claiming',await app.evaluate(`document.querySelector('#compute-device-link').textContent.includes('My server') && !!document.querySelector('[data-auth="compute-device-link-approve"]')`));
