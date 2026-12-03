@@ -1105,6 +1105,9 @@ jobs:
       - name: Protocol 8 on the page keeps every result and holds to the signal and next_ms
         if: matrix.group == 'community'
         run: node scripts/check_compute_queue.mjs
+      - name: Arena grid scale, snapping and formation drags
+        if: matrix.group == 'controls'
+        run: node scripts/check_arena_grid.mjs
       - name: A new release is taken at once, and the reload loses the reader nothing
         if: matrix.group == 'controls'
         run: node scripts/check_release_follow.mjs

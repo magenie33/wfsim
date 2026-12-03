@@ -180,6 +180,35 @@ function mountArenaCanvas(host, s, en, opts) {
   };
   const bodyAt = (i) => (i === 0 ? s.target_at : (s.formation[i - 1] || {}).at);
 
+  function selectionOrigins() {
+    const origins = new Map();
+    for (const id of sel) {
+      const at = bodyAt(id);
+      if (at) origins.set(id, at.slice());
+    }
+    return origins;
+  }
+
+  function moveSelection(origins, dx, dy) {
+    const positions = [...origins].map(([id, p]) => ({ id, at: [p[0] + dx, p[1] + dy] }));
+    if (collide && (dx || dy)) {
+      if (positions.length === 1) {
+        const item = positions[0];
+        item.at = arenaSettle(s, item.at, item.id);
+        if (!item.at) return;
+      } else {
+        const obstacles = [s.player_at, ...arenaBodies(s).filter((_, i) => !origins.has(i))];
+        if (positions.some(({ at }) => obstacles.some(p =>
+          Math.hypot(at[0] - p[0], at[1] - p[1]) < CONTACT_M - 1e-9))) return;
+      }
+    }
+    for (const { id, at } of positions) {
+      if (id === 0) s.target_at = at;
+      else s.formation[id - 1].at = at;
+    }
+  }
+
+
   // ---- drawing ----------------------------------------------------------
   const cssv = (n) => getComputedStyle(document.documentElement)
     .getPropertyValue("--" + n).trim() || "#888";
@@ -673,22 +702,10 @@ function mountArenaCanvas(host, s, en, opts) {
     if (i !== null) {
       if (e.shiftKey) (sel.has(i) ? sel.delete(i) : sel.add(i));
       else if (!sel.has(i)) { sel.clear(); sel.add(i); }
+      if (!sel.has(i)) { mode = null; cursor(); draw(); return; }
       mode = "move"; dragging = true;
-      dragAnchor = i; dragStart = [p[0], p[1]];
-      // WHERE EVERY SELECTED BODY STOOD WHEN THE GESTURE BEGAN. A drag reads
-      // from HERE on every move, never from where the previous move left it:
-      // adding the pointer's total travel to a body that has already moved
-      // spends that travel again each frame, which walks a body off the floor
-      // in a dozen pixels.
-      dragBase = new Map();
-      for (const k of sel) {
-        const at = bodyAt(k);
-        if (at) dragBase.set(k, [at[0], at[1]]);
-      }
-      if (!dragBase.has(i)) {
-        const at = bodyAt(i);
-        if (at) dragBase.set(i, [at[0], at[1]]);
-      }
+      dragAnchor = i; dragStart = p;
+      dragBase = selectionOrigins();
       cursor(); draw();
       return;
     }
@@ -733,23 +750,12 @@ function mountArenaCanvas(host, s, en, opts) {
       // on the grid and everything selected follows by that same delta, which
       // keeps a formation's shape while it lands on the lines.
       let dx = p[0] - dragStart[0], dy = p[1] - dragStart[1];
-      if (snapGrid) {
+      if (snapGrid && (dx || dy)) {
         const to = snapTo([base[0] + dx, base[1] + dy]);
         dx = to[0] - base[0];
         dy = to[1] - base[1];
       }
-      if (!dx && !dy) return;
-      // EVERY SELECTED BODY MOVES BY ONE DELTA FROM ITS OWN START, and each is
-      // settled on its own so the block cannot be pushed through somebody
-      // standing outside it.
-      for (const k of sel) {
-        const from = dragBase.get(k);
-        if (!from) continue;
-        const want = [from[0] + dx, from[1] + dy];
-        const at = collide ? arenaSettle(s, want, k) : want;
-        if (at === null) continue;
-        if (k === 0) s.target_at = at; else s.formation[k - 1].at = at;
-      }
+      moveSelection(dragBase, dx, dy);
       draw(); return;
     }
     if (mode === "marquee") {
@@ -836,13 +842,7 @@ function mountArenaCanvas(host, s, en, opts) {
       const d = e.shiftKey ? 1 : 0.1;
       const dx = ((e.key === "ArrowRight") - (e.key === "ArrowLeft")) * d;
       const dy = ((e.key === "ArrowUp") - (e.key === "ArrowDown")) * d;
-      for (const i of sel) {
-        const b = bodyAt(i);
-        if (!b) continue;
-        const at = collide ? arenaSettle(s, [b[0] + dx, b[1] + dy], i) : [b[0] + dx, b[1] + dy];
-        if (at === null) continue;
-        if (i === 0) s.target_at = at; else s.formation[i - 1].at = at;
-      }
+      moveSelection(selectionOrigins(), dx, dy);
       changed(); e.preventDefault();
     }
   });

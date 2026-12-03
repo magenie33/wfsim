@@ -98,6 +98,35 @@ const r = await evaluate(`(async () => {
   const [wx, wy] = arena().mt((x - cv().getBoundingClientRect().left) + 72,
     (y - cv().getBoundingClientRect().top) - 32);
   out.pointerGap = Math.hypot(out.after[0] - wx, out.after[1] - wy);
+  const roundTrip = async (group, snapping) => {
+    sim.player_at = [12, 2];
+    sim.target_at = [0, 0];
+    sim.aim_at = null;
+    sim.formation = group ? [{id: 'e2', enemy: sim.enemy, level: sim.level, at: [1, 0]}] : [];
+    renderSim();
+    await sleep(150);
+    arena().fit();
+    if (arena().snap !== snapping) host().querySelector('[data-opt="snap"]').click();
+    const canvas = cv();
+    canvas.setPointerCapture = () => {};
+    arena().sel.add(0);
+    if (group) arena().sel.add(1);
+    const drag = (event, point) => {
+      const [clientX, clientY] = atPx(point);
+      canvas.dispatchEvent(new PointerEvent(event, {clientX, clientY, pointerId: 2, button: 0, bubbles: true}));
+    };
+    drag('pointerdown', [0, 0]);
+    drag('pointermove', [group ? 1 : 2, 0]);
+    const away = [...sim.target_at];
+    const other = group ? [...sim.formation[0].at] : null;
+    if (group) drag('pointermove', [11, 2]);
+    const blocked = [...sim.target_at];
+    const blockedOther = group ? [...sim.formation[0].at] : null;
+    drag('pointermove', [0, 0]);
+    drag('pointerup', [0, 0]);
+    return {group, snapping, away, other, blocked, blockedOther, back: [...sim.target_at]};
+  };
+  out.probes = [await roundTrip(false, true), await roundTrip(false, false), await roundTrip(true, true)];
   return out;
 })()`);
 
@@ -112,5 +141,13 @@ check("a body pinned off-grid starts off-grid", Math.abs(r.before[0] - Math.roun
 check("…and a drag lands it on an intersection", r.onGrid === true, JSON.stringify(r.after));
 check("…having actually moved", r.moved > 1, String(r.moved));
 check("…by the pointer's own travel, not a multiple of it", r.pointerGap < 2, JSON.stringify({ gap: r.pointerGap, after: r.after }));
+
+const near = (point, x, y) => Math.hypot(point[0]-x, point[1]-y) < .1;
+for (const p of r.probes) {
+  check("drag returns to its origin (snap=" + p.snapping + ", group=" + p.group + ")",
+    near(p.away, p.group ? 1 : 2, 0) && near(p.back, 0, 0), JSON.stringify(p));
+  if (p.group) check("a selection moves together and stops together at an outside obstacle",
+    near(p.other, 2, 0) && near(p.blocked, 1, 0) && near(p.blockedOther, 2, 0), JSON.stringify(p));
+}
 
 await finish("the floor is in metres and snapping lands on it");
