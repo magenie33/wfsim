@@ -368,7 +368,7 @@ fn magnetic_parent_and_electric_child_filter_status_upgrades_independently() {
 
 #[test]
 fn m8_break_uses_the_breaking_weapons_normal_electric_modifiers_and_duration() {
-    for pool in [BrokenPool::Overguard, BrokenPool::Shield] {
+    for pool in [BrokenPool::Overguard, BrokenPool::Shield, BrokenPool::ShieldAndOverguard] {
         let mut q = Probe::new();
         q.body.debuffs.disrupt = vec![6.0; 10];
         q.p.elem_dot_bonus = vec![(DamageType::Electricity, 2.65)];
@@ -381,7 +381,11 @@ fn m8_break_uses_the_breaking_weapons_normal_electric_modifiers_and_duration() {
         assert_eq!(dot.bracket, 2.65);
         assert_eq!(dot.depth, DEPTH_PROC);
         assert_eq!(dot.landing, ProcLanding::default());
-        let max = match pool { BrokenPool::Overguard => q.p.foe.overguard(), BrokenPool::Shield => q.p.foe.max_shield() };
+        let max = match pool {
+            BrokenPool::Overguard => q.p.foe.overguard(),
+            BrokenPool::Shield => q.p.foe.max_shield(),
+            BrokenPool::ShieldAndOverguard => q.p.foe.max_shield() + q.p.foe.overguard(),
+        };
         let source = 0.005 * 10.0 * max;
         let parent_source = source as f32 * (1.0_f32 + 0.6_f32);
         let parent = parent_source as f64 * 1.55;
@@ -680,6 +684,20 @@ fn m8_break_packet_kill_earns_one_kill_and_leaves_no_proc_on_the_fresh_spawn() {
         assert_eq!(q.r.kills, 1);
         assert_eq!(q.arc.states[0].stacks, expected, "{id}");
         assert!(q.body.debuffs.dots.is_empty());
+        assert!(q.body.debuffs.disrupt.is_empty());
+        assert_eq!(q.body.state.generation, 1);
+        let prior_damage = q.r.sources.magnetic_break;
+        for (pool, raw) in [(BrokenPool::Overguard, q.body.state.overguard),
+                            (BrokenPool::Shield, q.body.state.shield)] {
+            let mit = q.body.debuffs.mitigation(0.1, 1.0, 0.0, 1.0);
+            let settled = q.body.state.apply(raw, TypeShares::single(DamageType::Impact), true,
+                0.1, &q.p.foe, false, &mit, 1.0, None);
+            assert!(!settled.killed);
+            assert_eq!(settled.broken, Some(pool));
+            q.break_pool(pool, 0.1);
+            assert!(q.body.debuffs.dots.is_empty());
+            assert_eq!(q.r.sources.magnetic_break, prior_damage);
+        }
         q.tick(1.01);
         assert_eq!(q.r.kills, 1);
     }
@@ -800,4 +818,31 @@ fn eg01_magnetic_break_inherits_latest_magnetic_group_and_reverts_head_landing_o
     rev.tick(3.01);
     assert_eq!(rev.r.kills, 1);
     assert_eq!(rev.arc.states[0].stacks, 1, "reverted HEAD tick kill grants Primary Deadhead");
+}
+
+#[test]
+fn simultaneous_pool_break_combines_sources_before_truncation_and_forces_one_proc() {
+    for stacks in [1, 0] {
+        let mut q = Probe::new();
+        q.p.foe.mode = TargetMode::InstantRespawn;
+        q.p.foe.base_shield = 350.0;
+        q.p.foe.base_overguard = 550.0;
+        q.p.foe.base_health = 1_000_000.0;
+        q.body.state = TargetState::spawn(&q.p.foe, q.p.target_at);
+        assert_eq!((q.body.state.shield, q.body.state.overguard), (350.0, 550.0));
+        q.body.debuffs.disrupt = vec![6.0; stacks];
+        let hit = |q: &mut Probe, now| {
+            let mit = q.body.debuffs.mitigation(now, 1.0, 0.0, 1.0);
+            q.body.state.apply(2000.0, TypeShares::single(DamageType::Impact), true,
+                now, &q.p.foe, false, &mit, 1.0, None)
+        };
+        let settled = hit(&mut q, 0.0);
+        assert!(!settled.killed);
+        assert_eq!((q.body.state.shield, q.body.state.overguard), (0.0, 0.0));
+        q.break_pool(settled.broken.unwrap(), 0.0);
+        // M8: truncate the sum of 1.75 (Shield) and 2.75 (Overguard) once.
+        assert_eq!(q.r.sources.magnetic_break, 4.0 * stacks as f64);
+        assert_eq!(q.body.debuffs.dots.len(), stacks);
+        assert!(hit(&mut q, 0.2).broken.is_none());
+    }
 }

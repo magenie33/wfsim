@@ -41,7 +41,15 @@ impl SceneProcHandlers {
 /// M8 native pool fixtures: multiply pool then count in f32, truncate once.
 #[wfsim_gas_macro::metered]
 pub fn magnetic_break_source(maximum_pool: f64, stacks: usize) -> f64 {
-    ((maximum_pool as f32 * 0.005_f32) * stacks.min(10) as f32).trunc() as f64
+    magnetic_break_pool_sum(maximum_pool, 0.0, stacks)
+}
+
+/// M8 / EG-01: accumulate the two float32 contributions before creating one integer packet.
+#[wfsim_gas_macro::metered]
+pub(crate) fn magnetic_break_pool_sum(shield: f64, overguard: f64, stacks: usize) -> f64 {
+    let count = stacks.min(10) as f32;
+    let contribution = |maximum: f64| (maximum as f32 * 0.005_f32) * count;
+    (contribution(shield) + contribution(overguard)).trunc() as f64
 }
 
 /// Declared proxy values used before Magnetic's body-part classification (M8).
@@ -491,6 +499,11 @@ mod magnetic_break_tests {
         assert_eq!(selected.damage_multiplier, Some(2.0));
         assert_eq!(super::magnetic_break_proxy_source(5181.0, -1.0, selected), 10362.0);
         assert_eq!(super::magnetic_break_proxy_source(5181.0, 0.2, selected), 8636.0);
+    }
+
+    #[test]
+    fn magnetic_break_rounds_each_float32_product_before_adding() {
+        assert_eq!(super::magnetic_break_pool_sum(19_240.0, 238_460.0, 2), 2576.0);
     }
 
     #[test]

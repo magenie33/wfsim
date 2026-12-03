@@ -715,7 +715,11 @@ impl TargetState {
                 out.spilled += -self.shield;
                 self.shield = 0.0; // no spill
                 self.gate_until = now + 0.1;
-                out.broken = Some(BrokenPool::Shield);
+                out.broken = Some(if out.broken == Some(BrokenPool::Overguard) {
+                    BrokenPool::ShieldAndOverguard
+                } else {
+                    BrokenPool::Shield
+                });
             }
         }
         self.health -= health_part;

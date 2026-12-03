@@ -1,11 +1,12 @@
 use super::*;
 use crate::target::Pool;
 
-/// Which pool a damage instance just emptied.
+/// Defensive pools emptied by one damage instance.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum BrokenPool {
     Overguard,
     Shield,
+    ShieldAndOverguard,
 }
 
 /// ONE POOL'S SHARE of a damage instance, with every factor between the raw

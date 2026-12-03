@@ -2771,8 +2771,9 @@ component** of the hit vector:
 - Magnetic status: +100% damage to shields/Overguard on the first stack,
   +25%/stack after (max +325%), and blocks natural shield regen. A shield or
   Overguard break snapshots the current Magnetic count. Its Electric damage
-  source is the truncated float32 product of the pool maximum, 0.005 and
-  count, capped at 10 (M8). The body-applied damage packet
+  source sums each broken pool's float32 product of its maximum, 0.005 and
+  count (capped at 10), then truncates once (M8). Simultaneous Shield and
+  Overguard depletion produces one packet and one forced proc attempt. The body-applied damage packet
   forces ordinary Electricity; the breaking weapon supplies its context.
   Status damage scales the packet's source and then the child proc, so the
   child receives it twice. Electricity modifiers and duration follow the
