@@ -714,15 +714,15 @@ function mountArenaCanvas(host, s, en, opts) {
     if (mode === "pan") {
       view.x -= (lx - last[0]) / view.k;
       view.y += (ly - last[1]) / view.k;
-      last = [lx, ly]; draw(); return;
+      last = [lx, ly]; scheduleDraw(); return;
     }
     if (mode === "paint") { placeAt(p); return; }
     if (mode === "erase") { eraseAt(p); return; }
-    if (mode === "aim") { s.aim_at = aimPoint(p); draw(); paintChips(); return; }
+    if (mode === "aim") { s.aim_at = aimPoint(p); scheduleDraw(); paintChips(); return; }
     if (mode === "you") {
       s.player_at = snapTo(p);
       s.target_at = keepApart(s.player_at, s.target_at);
-      draw(); return;
+      scheduleDraw(); return;
     }
     if (mode === "move") {
       const base = dragBase && dragBase.get(dragAnchor);
@@ -780,7 +780,7 @@ function mountArenaCanvas(host, s, en, opts) {
         if (at === null) continue;
         if (k === 0) s.target_at = at; else s.formation[k - 1].at = at;
       }
-      draw(); return;
+      scheduleDraw(); return;
     }
     if (mode === "marquee") {
       marquee.b = [lx, ly];
@@ -792,7 +792,7 @@ function mountArenaCanvas(host, s, en, opts) {
       arenaBodies(s).forEach((b, i) => {
         if (b[0] >= lo[0] && b[0] <= hi[0] && b[1] >= lo[1] && b[1] <= hi[1]) sel.add(i);
       });
-      draw();
+      scheduleDraw();
     }
   });
 
@@ -836,7 +836,7 @@ function mountArenaCanvas(host, s, en, opts) {
     const after = mt(lx, ly);
     view.x += before[0] - after[0];
     view.y += before[1] - after[1];
-    draw();
+    scheduleDraw();
   }, { passive: false });
 
   // KEYS ONLY WHILE THE SCENE HAS FOCUS, so typing a level into the box beside
@@ -879,6 +879,22 @@ function mountArenaCanvas(host, s, en, opts) {
   wrap.addEventListener("keyup", (e) => {
     if (e.code === "Space") { space = false; cursor(); }
   });
+
+  // ONE PAINT PER FRAME. A pointer produces at most a frame's worth of moves in
+  // a browser, but a script can dispatch a hundred in one task, and a slow
+  // device pays for every one of them — measured at ~1 ms a paint with a full
+  // formation, two hundred synthetic moves block the main thread for a sixth of
+  // a second. The STATE is still written on every event (it is a pure function
+  // of the gesture's start and the current pointer), so coalescing the PAINT
+  // changes nothing the fight sees; only how many times it is drawn.
+  let paintQueued = 0;
+  function scheduleDraw() {
+    if (paintQueued) return;
+    paintQueued = requestAnimationFrame(() => {
+      paintQueued = 0;
+      if (cv.isConnected) draw();
+    });
+  }
 
   // THE SCENE, ADDRESSABLE. A canvas has no per-body element, so anything that
   // needs to point at a body -- a check driving a drag, a caller re-framing the
