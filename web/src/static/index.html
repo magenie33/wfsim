@@ -981,6 +981,73 @@
     <nav class="module-tabs" id="wf-module-tabs"></nav>
     <div id="wf-library-status" class="sim-hint" aria-live="polite"></div>
     <section id="wf-library" class="library-panel" hidden></section>
+    <!-- THE FRAME'S EXALTED WEAPON(S) — independent presets (Option B), linked
+         by the Warframe build and resolved against the open Warframe stats. -->
+    <section id="wf-exalted-panel" hidden>
+      <div id="wf-ex-switch" class="wf-ex-switch" hidden></div>
+      <div id="wf-ex-head" class="wf-ex-head"></div>
+      <div class="preset-bar" id="preset-bar-wf-exalted"></div>
+      <section class="block" id="wf-ex-mode-block">
+        <div class="bh"><span class="n">1</span><h2 data-i18n>Mode</h2><span class="sub" id="wf-ex-mode-sub"></span></div>
+        <div class="bb"><div id="wf-ex-mode-row" class="field-grid"></div></div>
+      </section>
+      <section class="block" id="wf-ex-mod-block">
+        <div class="bh"><span class="n">2</span><h2 id="wf-ex-mod-h" data-i18n>Mods</h2>
+          <span class="sub">
+            <span class="cap" id="wf-ex-capacity">0 / 0</span>
+            <span class="forma" id="wf-ex-forma">0 Forma</span>
+            <button id="wf-ex-clear" class="ghost-btn small" data-i18n>clear</button>
+          </span>
+        </div>
+        <div class="bb">
+          <div id="wf-ex-stance-block" hidden>
+            <div class="exlabel" data-i18n>Stance</div>
+            <div id="wf-ex-stance" class="slots"></div>
+          </div>
+          <div id="wf-ex-mod-slots" class="slots"></div>
+          <div id="wf-ex-exilus-block" hidden>
+            <div class="exlabel" data-i18n>Exilus</div>
+            <div id="wf-ex-exilus" class="slots"></div>
+          </div>
+        </div>
+      </section>
+      <section class="block" id="wf-ex-arcane-block" hidden>
+        <div class="bh"><span class="n">3</span><h2 data-i18n>Arcane</h2></div>
+        <div class="bb"><div id="wf-ex-arcane-slots" class="slots"></div></div>
+      </section>
+      <section class="block" id="wf-ex-stats-block">
+        <div class="bh"><span class="n">Σ</span><h2 data-i18n>Stats</h2>
+          <span class="sub" id="wf-ex-wielder-note"></span>
+        </div>
+        <div class="bb">
+          <div id="wf-ex-stats"></div>
+        </div>
+      </section>
+    </section>
+    <!-- WARFRAME SIMULATOR — ability & exalted APL simulation driven by the
+         open Warframe build, its linked Exalted preset and its Operator. -->
+    <section id="wf-sim-panel" hidden>
+      <div id="wf-sim-loadout" class="wf-sim-loadout"></div>
+      <section class="block" id="wf-sim-apl-block">
+        <div class="bh"><span class="n">1</span><h2 data-i18n>Action Priority List</h2>
+          <span class="sub" id="wf-sim-apl-sub"></span>
+        </div>
+        <div class="bb" id="wf-sim-apl"></div>
+      </section>
+      <section class="block" id="wf-sim-target-block">
+        <div class="bh"><span class="n">2</span><h2 data-i18n>Target &amp; Scenario</h2></div>
+        <div class="bb" id="wf-sim-scenario"></div>
+      </section>
+      <section class="block" id="wf-sim-results-block">
+        <div class="bh"><span class="n">3</span><h2 data-i18n>Results</h2>
+          <span class="sub"><button id="wf-sim-run" class="primary" data-i18n>Run simulation</button></span>
+        </div>
+        <div class="bb">
+          <div id="wf-sim-status" class="sim-hint" aria-live="polite"></div>
+          <div id="wf-sim-results"></div>
+        </div>
+      </section>
+    </section>
     <!-- WHAT THE BUILD CAN DO, as tags with their sources — a frame's build is
          read by these, not ranked by a number. -->
     <div id="wf-caps" class="wf-caps"></div>

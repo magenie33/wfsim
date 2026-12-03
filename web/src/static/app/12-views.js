@@ -145,7 +145,7 @@ async function route() {
   const authKind = authKindOf(location.pathname);
   // `/warframes/<Wiki_Name>` — the Warframe builder, a page of its own that
   // belongs to no weapon. Matched by id or by the wiki name, like a weapon.
-  const wfRoute = location.pathname.match(/^\/warframes\/([^/]+?)(?:\/(?:builder|build-library))?\/?$/);
+  const wfRoute = location.pathname.match(/^\/warframes\/([^/]+?)(?:\/(?:builder|build-library|exalted|simulator))?\/?$/);
   const wfSlug = wfRoute && decodeURIComponent(wfRoute[1]).trim().toLowerCase().replace(/[\s-]+/g, "_");
   const wfHit = wfSlug && wfFrames().find((f) =>
     f.id === wfSlug || f.name.toLowerCase().replace(/[\s-]+/g, "_") === wfSlug) || null;

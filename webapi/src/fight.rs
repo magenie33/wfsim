@@ -632,7 +632,13 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
     // …AND THE MODE'S OWN, below them: a mode is a written list, and a detonated
     // throw is the throw with `detonate` above it.
     let mut apl = inserted_apl(v)?;
-    apl.0.extend(mode_rules.0);
+    // A `custom` mode carrying its own weapon action already states the full
+    // priority list; official modes and ability-only inserts append the mode's
+    // own rules below them.
+    let has_weapon_action = apl.0.iter().any(|r| !r.action.is_planned());
+    if mode_id != "custom" || !has_weapon_action {
+        apl.0.extend(mode_rules.0);
+    }
     // …AND THE STRENGTH AN EXALTED WEAPON WAS SUMMONED AT, which is the
     // WEAPON's number and so has to be known before its build is resolved. The
     // fight runs the same frame where the build is known (`FightParams::from_panel`),
@@ -900,30 +906,35 @@ pub(crate) struct PlayedMode {
 pub(crate) fn played_mode(v: &Value, info: &'static WeaponInfo) -> Result<PlayedMode, Value> {
     let modes = wfsim_engine::data::weapons::play_modes(&info.id);
     let asked = v.get("mode").and_then(Value::as_str);
+    let is_custom = asked == Some("custom");
     let form = match asked {
+        Some("custom") | None => get_str(v, "form", "default"),
         Some(want) => modes
             .iter()
             .find(|m| m.id == want)
             .map(|m| m.form())
             .unwrap_or("default"),
-        None => get_str(v, "form", "default"),
     };
-    // The mode NAME, kept beside the form it resolved to. A request naming a
-    // mode this weapon does not have gets the weapon's own first one, which is
-    // the same fallback the form takes.
-    let mode_id = asked
-        .filter(|want| modes.iter().any(|m| m.id == *want))
-        .map(String::from)
-        .or_else(|| {
-            // No mode named: say which one the FORM means, so a share link
-            // written before the vocabulary existed still reports honestly.
-            modes
-                .iter()
-                .find(|m| m.form() == form)
-                .or(modes.first())
-                .map(|m| m.id.to_string())
-        })
-        .unwrap_or_else(|| "base".to_string());
+    // The mode NAME, kept beside the form it resolved to. Non-preset unified
+    // APLs travel as `custom`; a request naming an unknown mode gets the
+    // weapon's own first one, matching the form fallback.
+    let mode_id = if is_custom {
+        "custom".to_string()
+    } else {
+        asked
+            .filter(|want| modes.iter().any(|m| m.id == *want))
+            .map(String::from)
+            .or_else(|| {
+                // No mode named: say which one the FORM means, so a share link
+                // written before the vocabulary existed still reports honestly.
+                modes
+                    .iter()
+                    .find(|m| m.form() == form)
+                    .or(modes.first())
+                    .map(|m| m.id.to_string())
+            })
+            .unwrap_or_else(|| "base".to_string())
+    };
     let evos = match chosen_evolutions(v, info) {
         Ok(e) => e,
         Err(e) => return Err(err_json(e)),
@@ -987,7 +998,11 @@ pub(crate) fn played_mode(v: &Value, info: &'static WeaponInfo) -> Result<Played
             .or_else(|| registered.iter().find(|f| f.is_default).map(|f| f.weapon_id))
             .unwrap_or(&info.id)
     };
-    let mode_rules = modes.iter().find(|m| m.id == mode_id).map(|m| m.rules()).unwrap_or_default();
+    let mode_rules = if is_custom {
+        modes.iter().find(|m| m.form() == form).map(|m| m.rules()).unwrap_or_default()
+    } else {
+        modes.iter().find(|m| m.id == mode_id).map(|m| m.rules()).unwrap_or_default()
+    };
     Ok(PlayedMode { mode_id, evos, cycle_from, single_form, mode_rules })
 }
 

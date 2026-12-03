@@ -4238,9 +4238,35 @@ body.on-build-library #quick-calc,body.on-build-library #share-by,body.on-build-
 
 #warframe-page.wf-library>section:not(#wf-library),
 #warframe-page.wf-library>#wf-caps,#warframe-page.wf-library>#wf-gate,
-#warframe-page.wf-library>#preset-bar-warframes{display:none}
+#warframe-page.wf-library>#preset-bar-warframes,
+#warframe-page.wf-tab-exalted>section:not(#wf-exalted-panel),
+#warframe-page.wf-tab-exalted>#wf-caps,#warframe-page.wf-tab-exalted>#wf-gate,
+#warframe-page.wf-tab-exalted>#preset-bar-warframes,
+#warframe-page.wf-tab-exalted>#wf-library-status,
+#warframe-page.wf-tab-simulator>section:not(#wf-sim-panel),
+#warframe-page.wf-tab-simulator>#wf-caps,#warframe-page.wf-tab-simulator>#wf-gate,
+#warframe-page.wf-tab-simulator>#preset-bar-warframes,
+#warframe-page.wf-tab-simulator>#wf-library-status{display:none}
 #wf-library,#comp-library{border:1px solid var(--line);border-radius:12px;margin-top:14px}
-#wf-library[hidden],#comp-library[hidden]{display:none}
+#wf-library[hidden],#comp-library[hidden],#wf-exalted-panel[hidden],#wf-sim-panel[hidden]{display:none}
+#wf-exalted-panel,#wf-sim-panel{margin-top:14px}
+.wf-ex-switch{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.wf-ex-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.wf-ex-head img{width:48px;height:48px;object-fit:contain;border-radius:8px;background:var(--panel);border:1px solid var(--line)}
+.wf-ex-head h2{margin:0;font-size:18px}
+.wf-ex-forms{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.wf-sim-loadout{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-bottom:14px;font-size:13px}
+.wf-sim-loadout .wf-sim-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg)}
+.wf-sim-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px 14px;align-items:end}
+.wf-sim-grid label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.wf-sim-grid label.check{flex-direction:row;align-items:center;gap:6px;color:var(--fg);padding:6px 0}
+.wf-sim-grid input,.wf-sim-grid select{padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font-size:13px}
+.wf-sim-apl-code{margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-family:var(--mono,monospace);font-size:12px;white-space:pre-wrap;color:var(--muted)}
+.wf-sim-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.wf-sim-kpi{padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+.wf-sim-kpi .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.wf-sim-kpi .v{font-size:20px;font-weight:700;margin-top:4px}
+.wf-sim-kpi .sub{font-size:11px;color:var(--muted);margin-top:2px}
 #wf-module-tabs{margin-top:16px}
 #wf-library .library-toolbar-row>b{font-size:13px}
 #wf-library .library-toolbar-row>a{margin-left:auto;text-decoration:none}
