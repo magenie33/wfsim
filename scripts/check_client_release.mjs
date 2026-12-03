@@ -10,7 +10,7 @@ const args = Object.fromEntries(process.argv.slice(2).map(a => { const i = a.ind
 const helper = path.resolve('scripts/client_release_files.mjs');
 const temporary = mkdtempSync(path.join(os.tmpdir(), 'wfsim-release-'));
 const directory = path.join(temporary, 'release assets');
-const natives = ['wfsim-x86_64-linux', 'wfsim-x86_64-windows.exe', 'wfsim-aarch64-macos', 'wfsim-x86_64-macos'];
+const natives = ['wfsim-x86_64-linux', 'wfsim-aarch64-linux', 'wfsim-x86_64-windows.exe', 'wfsim-aarch64-macos', 'wfsim-x86_64-macos'];
 const manifest = { version: '0.1.0', files: Object.fromEntries(natives.map(name => [name, { name }])) };
 const save = (name, value) => writeFileSync(path.join(directory, name), JSON.stringify(value));
 const run = () => spawnSync(process.execPath, [helper, directory], { encoding: 'utf8' });

@@ -23,7 +23,7 @@ def main():
     if not re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?", version):
         raise ValueError("invalid CLI release version")
     items = []
-    expected = {"x86_64-linux", "x86_64-windows", "aarch64-macos", "x86_64-macos"}
+    expected = {"x86_64-linux", "aarch64-linux", "x86_64-windows", "aarch64-macos", "x86_64-macos"}
     if set(manifest["files"]) != expected:
         raise ValueError("one build for every supported target is required")
     for target, item in manifest["files"].items():

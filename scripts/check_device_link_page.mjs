@@ -15,7 +15,7 @@ const verifier='a'.repeat(24);
 const computeSource=readFileSync('web/src/static/app/73-compute.js','utf8');
 const widget=computeSource.slice(computeSource.indexOf('let deviceLink ='));
 const action=readFileSync('web/src/static/app/73-compute.js','utf8').match(/async function computeAct[\s\S]*?\n\}/)[0];
-const manifest={v:1,version:'0.1.0-test',npm:false,files:Object.fromEntries(['x86_64-linux','x86_64-windows','aarch64-macos','x86_64-macos']
+const manifest={v:1,version:'0.1.0-test',npm:false,files:Object.fromEntries(['x86_64-linux','aarch64-linux','x86_64-windows','aarch64-macos','x86_64-macos']
   .map(target=>[target,{sha256:'a'.repeat(64),urls:[`https://wfsim-1388973035.cos.ap-shanghai.myqcloud.com/cli/releases/0.1.0-test/wfsim-${target}`]}]))};
 let origin;
 const server=createServer(async(req,res)=>{

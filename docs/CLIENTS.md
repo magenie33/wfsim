@@ -224,7 +224,7 @@ and a download is all that costs.
 - `GET https://wfsim-1388973035.cos.ap-shanghai.myqcloud.com/engine/latest.json`
   (or `engine/<engine>.json` for one engine) → `{ sig, signed }`. `signed` is
   JSON text `{ engine, commit, abi, files, data }`, `files` by target
-  (`x86_64-windows`, `x86_64-linux`, `aarch64-macos`, `x86_64-macos`) each
+  (`x86_64-windows`, `x86_64-linux`, `aarch64-linux`, `aarch64-macos`, `x86_64-macos`) each
   `{ path, sha256, size }`, the library
   at `<bucket>/<path>`, and `data` the official data pack the same way. `sig` is the hex Ed25519 signature of the bytes of
   `signed` under the key the desktop client verifies

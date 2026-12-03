@@ -16,15 +16,17 @@ wfsim
 `npx wfsim@latest` also opens the panel for a one-time run.
 
 The native download needs neither Node.js nor Rust. The npm launcher needs
-Node.js 22.23.4 or newer. Builds cover x86-64 Linux (glibc 2.31+), Windows,
-Apple Silicon macOS and Intel macOS. An engine without a native slice for the
-current platform waits for an available official build without accepting work.
+Node.js 22.23.4 or newer. Builds cover x86-64 and ARM64 (`aarch64`) Linux
+(glibc 2.31+), Windows, Apple Silicon macOS and Intel macOS. An engine without
+a native slice for the current platform waits for an available official build
+without accepting work.
 
 For a Linux download, first run `chmod +x wfsim-x86_64-linux`, then
-`./wfsim-x86_64-linux`. On macOS use the matching `wfsim-aarch64-macos`
-or `wfsim-x86_64-macos` filename in those commands. On Windows, PowerShell
-runs `./wfsim-x86_64-windows.exe`. Rename the file to `wfsim` (or
-`wfsim.exe`) and put it on your PATH to use the shorter commands below.
+`./wfsim-x86_64-linux` (or `wfsim-aarch64-linux` on 64-bit ARM). On macOS use
+the matching `wfsim-aarch64-macos` or `wfsim-x86_64-macos` filename in those
+commands. On Windows, PowerShell runs `./wfsim-x86_64-windows.exe`. Rename the
+file to `wfsim` (or `wfsim.exe`) and put it on your PATH to use the shorter
+commands below.
 
 ```sh
 wfsim join

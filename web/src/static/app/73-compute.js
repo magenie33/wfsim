@@ -286,7 +286,7 @@ async function loadComputeCli(main) {
 function computeCliHtml() {
   const r = computeCliRelease;
   if (!r) return "";
-  const names = { "x86_64-linux": "Linux x86-64", "x86_64-windows": "Windows x86-64", "aarch64-macos": "macOS Apple Silicon", "x86_64-macos": "macOS Intel" };
+  const names = { "x86_64-linux": "Linux x86-64", "aarch64-linux": "Linux ARM64", "x86_64-windows": "Windows x86-64", "aarch64-macos": "macOS Apple Silicon", "x86_64-macos": "macOS Intel" };
   const links = Object.entries(names).flatMap(([target, label]) => {
     const file = r.files[target], url = file?.urls?.[0];
     if (typeof url !== "string" || !url.startsWith(`${CLI_RELEASE_ORIGIN}/cli/releases/`) || !/^[a-f0-9]{64}$/.test(file.sha256 || "")) return [];

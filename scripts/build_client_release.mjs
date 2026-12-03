@@ -10,7 +10,7 @@ const artifacts = path.resolve(args.artifacts || 'target/client-artifacts');
 const out = path.resolve(args.out || 'target/client-release');
 mkdirSync(out, { recursive: true });
 const files = {};
-for (const target of ['x86_64-linux','x86_64-windows','aarch64-macos','x86_64-macos']) {
+for (const target of ['x86_64-linux','aarch64-linux','x86_64-windows','aarch64-macos','x86_64-macos']) {
   const name = `wfsim-${target}${target.endsWith('windows') ? '.exe' : ''}`;
   const bytes = readFileSync(path.join(artifacts, name));
   const sha256 = createHash('sha256').update(bytes).digest('hex');
@@ -30,4 +30,4 @@ writeFileSync(path.join(npm, 'package.json'), JSON.stringify(pkg, null, 2) + '\n
 copyFileSync(path.join(out, 'release.json'), path.join(npm, 'release.json'));
 copyFileSync('LICENSE', path.join(npm, 'LICENSE'));
 copyFileSync('client/README.md', path.join(npm, 'README.md'));
-console.log(`Prepared CLI ${version}: four native files, immutable manifest, checksums and npm launcher in ${out}`);
+console.log(`Prepared CLI ${version}: five native files, immutable manifest, checksums and npm launcher in ${out}`);

@@ -49,33 +49,73 @@ NATIVE = ROOT / "desktop" / "payload" / "native"
 OUT = ROOT / "target" / "engine-lib"
 
 
-def linux_library(*, prebuilt: bool = True) -> bytes | None:
-    """`libwfsim_native.so` for x86_64 Linux, or None with the reason said."""
+LINUX_PLATFORMS = {"x86_64": "linux/amd64", "aarch64": "linux/arm64"}
+
+
+def linux_library(arch: str = "x86_64", *, prebuilt: bool = True) -> bytes | None:
+    """`libwfsim_native.so` for one Linux arch (`x86_64` or `aarch64`), or None with the reason said."""
+    platform_arg = LINUX_PLATFORMS.get(arch)
+    if not platform_arg:
+        print(f"engine library: unsupported Linux arch {arch}")
+        return None
     if prebuilt:
         try:
             release = json.loads((ROOT / "site/release.json").read_text(encoding="utf-8"))
-            body = native_artifact.load(OUT / "linux/libwfsim_native.so", release)
-            if body is not None:
-                print("engine library: checked Linux CI artifact")
-                return body
+            candidates = [OUT / "linux" / arch / "libwfsim_native.so"]
+            if arch == "x86_64":
+                candidates.append(OUT / "linux/libwfsim_native.so")
+            for candidate in candidates:
+                body = native_artifact.load(candidate, release)
+                if body is not None:
+                    print(f"engine library: checked {arch}-linux CI artifact")
+                    return body
         except (OSError, ValueError, KeyError) as error:
-            print(f"engine library: invalid Linux CI artifact — {error}; using wasm")
+            print(f"engine library: invalid {arch}-linux CI artifact — {error}; using wasm")
             return None
     if subprocess.run(["docker", "version"], capture_output=True).returncode != 0:
-        print("engine library: Docker is not running — no Linux library this time")
+        print(f"engine library: Docker is not running — no {arch}-linux library this time")
         return None
-    OUT.mkdir(parents=True, exist_ok=True)
-    r = subprocess.run(["docker", "run", "--rm", "--platform=linux/amd64", "-v", f"{ROOT}:/src:ro", "-v", f"{OUT}:/out",
-                        "-v", "wfsim-lib-target:/target", "-v", "wfsim-cargo-reg:/usr/local/cargo/registry",
+    out_dir = OUT / "linux" / arch
+    out_dir.mkdir(parents=True, exist_ok=True)
+    r = subprocess.run(["docker", "run", "--rm", f"--platform={platform_arg}", "-v", f"{ROOT}:/src:ro", "-v", f"{out_dir}:/out",
+                        "-v", f"wfsim-lib-target-{arch}:/target", "-v", "wfsim-cargo-reg:/usr/local/cargo/registry",
                         "-e", "CARGO_TARGET_DIR=/target",
                         *(["-e", "WFSIM_DATA_APART=1"] if data_packs.apart() else []),
                         "-w", "/src", f"rust:{toolchain()}-bullseye", "bash", "-c",
                         "cargo build --release --locked -p wfsim-native && cp /target/release/libwfsim_native.so /out/"],
                        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode != 0:
-        print(f"engine library: the Linux build failed — {r.stderr.strip()[-400:]}")
+        print(f"engine library: the {arch}-linux build failed — {r.stderr.strip()[-400:]}")
         return None
-    return (OUT / "libwfsim_native.so").read_bytes()
+    return (out_dir / "libwfsim_native.so").read_bytes()
+
+
+def linux_libraries(*, prebuilt_only: bool = False) -> dict:
+    """Checked Linux slices (`x86_64-linux` and `aarch64-linux`)."""
+    libs = {}
+    release = json.loads((ROOT / "site/release.json").read_text(encoding="utf-8"))
+    for arch in ("x86_64", "aarch64"):
+        candidates = [OUT / "linux" / arch / "libwfsim_native.so"]
+        if arch == "x86_64":
+            candidates.append(OUT / "linux/libwfsim_native.so")
+        body = None
+        for candidate in candidates:
+            try:
+                body = native_artifact.load(candidate, release)
+            except (OSError, ValueError, KeyError) as error:
+                print(f"engine library: invalid {arch}-linux CI artifact — {error}; using wasm")
+                body = None
+                break
+            if body is not None:
+                print(f"engine library: checked {arch}-linux CI artifact")
+                break
+        if body is None and not prebuilt_only and arch == "x86_64":
+            body = linux_library(arch, prebuilt=False)
+        if body is not None:
+            libs[f"{arch}-linux"] = ("so", body)
+        else:
+            print(f"engine library: no {arch}-linux library this time")
+    return libs
 
 
 def signed(body: str) -> bytes:
@@ -125,12 +165,7 @@ def add_missing(c, engine: str, stage: bool) -> bool:
     that loaded one finds it unchanged. True when the library was re-signed."""
     with urllib.request.urlopen(f"https://{cos.host(c)}/engine/{engine}.json", timeout=60) as r:
         body = json.loads(json.loads(r.read())["signed"])
-    new = {t: lib for t, lib in macos_libraries().items() if t not in body["files"]}
-    if "x86_64-linux" not in body["files"]:
-        release = json.loads((ROOT / "site/release.json").read_text(encoding="utf-8"))
-        linux = native_artifact.load(OUT / "linux/libwfsim_native.so", release)
-        if linux is not None:
-            new["x86_64-linux"] = ("so", linux)
+    new = {t: lib for t, lib in {**macos_libraries(), **linux_libraries(prebuilt_only=True)}.items() if t not in body["files"]}
     if not new:
         return False
     body["files"] = {**upload(c, engine, new, False), **body["files"]}
@@ -159,9 +194,7 @@ def main() -> None:
     named = json.loads((NATIVE / "engine.json").read_text(encoding="utf-8")) if (NATIVE / "engine.json").is_file() else {}
     if named.get("engine") == engine and (NATIVE / str(named.get("file"))).is_file():
         libs["x86_64-windows"] = ("dll", (NATIVE / named["file"]).read_bytes())
-    linux = linux_library()
-    if linux:
-        libs["x86_64-linux"] = ("so", linux)
+    libs.update(linux_libraries())
     libs.update(macos_libraries())
     if not libs:
         print(f"engine library {engine}: nothing built — not published")
