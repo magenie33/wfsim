@@ -18,11 +18,11 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Prisma Skana","description":"Prisma Skana (棱晶·空刃) — Sword · Melee · Mastery Rank 8. 170 base damage (impact 25.5, puncture 25.5, slash 119), 28% crit chance, 2.2x crit multiplier, 16% status chance. Archived board 2026-11-07: best riven-free score 2.7534 under Standard Single Target · Thrax Centurion Lv 9999 SP · 100% weak-point aim · 180 s · KPM.","url":"https://wfsim.app/weapons/Prisma_Skana","inLanguage":"en","isPartOf":{"@type":"WebApplication","name":"WFSim","url":"https://wfsim.app/"},"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"WFSim","item":"https://wfsim.app/"},{"@type":"ListItem","position":2,"name":"Prisma Skana","item":"https://wfsim.app/weapons/Prisma_Skana"}]},"dateModified":"2026-11-07","about":{"@type":"Thing","name":"Prisma Skana","alternateName":"棱晶·空刃"}}</script>
   <meta name="twitter:card" content="summary" />
   
-  <link rel="stylesheet" href="/asset/style.d9412901bc02.css" />
+  <link rel="stylesheet" href="/asset/style.6f5c14a3f013.css" />
   
-  <link rel="preload" href="/pkg/wfsim_wasm_bg.5deab3998da0.wasm" as="fetch" crossorigin />
+  <link rel="preload" href="/pkg/wfsim_wasm_bg.75df8b6c93c3.wasm" as="fetch" crossorigin />
   <link rel="preload" href="/pkg/meta.4316693cd8b0.json" as="fetch" crossorigin />
-  <link rel="preload" href="/pkg/i18n.290ab8902138.json" as="fetch" crossorigin />
+  <link rel="preload" href="/pkg/i18n.ce35e7fae957.json" as="fetch" crossorigin />
   <link rel="preload" href="/pkg/pack.data.fd0f5b110709.json" as="fetch" crossorigin />
   <link rel="icon" type="image/svg+xml" href="/logo.svg" />
   <link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/json" />
@@ -37,8 +37,10 @@
     (function () {
       var NL = String.fromCharCode(10);
       var shown = false;
+      var dismissed = null;
       function say(kind, detail) {
-        if (shown) return;
+        var message = kind + NL + NL + detail;
+        if (shown || dismissed === message) return;
         shown = true;
         var el = document.createElement("div");
         el.id = "boot-note";
@@ -46,7 +48,25 @@
           "position:fixed;left:0;right:0;top:0;z-index:9999;padding:14px 16px;" +
           "font:14px/1.6 system-ui,sans-serif;background:#2a1416;color:#f3d9d9;" +
           "border-bottom:1px solid #6b2b2b;white-space:pre-wrap;word-break:break-word");
-        el.textContent = kind + NL + NL + detail + NL + NL + navigator.userAgent;
+        el.style.display = "flex";
+        el.style.alignItems = "flex-start";
+        el.style.gap = "12px";
+        var text = document.createElement("div");
+        text.setAttribute("role", "alert");
+        text.style.cssText = "flex:1;min-width:0;max-height:55vh;overflow:auto";
+        text.textContent = message + NL + NL + navigator.userAgent;
+        var close = document.createElement("button");
+        close.type = "button";
+        close.setAttribute("aria-label", "Close / 关闭");
+        close.style.cssText = "flex:none;min-width:32px;min-height:32px;color:inherit;background:transparent;border:1px solid currentColor;border-radius:4px;font:20px/1 system-ui;cursor:pointer";
+        close.textContent = "×";
+        close.onclick = function () {
+          el.parentNode.removeChild(el);
+          dismissed = message;
+          shown = false;
+        };
+        el.appendChild(text);
+        el.appendChild(close);
         function put() { document.body.appendChild(el); }
         if (document.body) put();
         else document.addEventListener("DOMContentLoaded", put);
@@ -564,6 +584,71 @@
     <div id="wf-library-status" class="sim-hint" aria-live="polite"></div>
     <section id="wf-library" class="library-panel" hidden></section>
     
+    <section id="wf-exalted-panel" hidden>
+      <div id="wf-ex-switch" class="wf-ex-switch" hidden></div>
+      <div id="wf-ex-head" class="wf-ex-head"></div>
+      <div class="preset-bar" id="preset-bar-wf-exalted"></div>
+      <section class="block" id="wf-ex-mode-block">
+        <div class="bh"><span class="n">1</span><h2 data-i18n>Mode</h2><span class="sub" id="wf-ex-mode-sub"></span></div>
+        <div class="bb"><div id="wf-ex-mode-row" class="field-grid"></div></div>
+      </section>
+      <section class="block" id="wf-ex-mod-block">
+        <div class="bh"><span class="n">2</span><h2 id="wf-ex-mod-h" data-i18n>Mods</h2>
+          <span class="sub">
+            <span class="cap" id="wf-ex-capacity">0 / 0</span>
+            <span class="forma" id="wf-ex-forma">0 Forma</span>
+            <button id="wf-ex-clear" class="ghost-btn small" data-i18n>clear</button>
+          </span>
+        </div>
+        <div class="bb">
+          <div id="wf-ex-stance-block" hidden>
+            <div class="exlabel" data-i18n>Stance</div>
+            <div id="wf-ex-stance" class="slots"></div>
+          </div>
+          <div id="wf-ex-mod-slots" class="slots"></div>
+          <div id="wf-ex-exilus-block" hidden>
+            <div class="exlabel" data-i18n>Exilus</div>
+            <div id="wf-ex-exilus" class="slots"></div>
+          </div>
+        </div>
+      </section>
+      <section class="block" id="wf-ex-arcane-block" hidden>
+        <div class="bh"><span class="n">3</span><h2 data-i18n>Arcane</h2></div>
+        <div class="bb"><div id="wf-ex-arcane-slots" class="slots"></div></div>
+      </section>
+      <section class="block" id="wf-ex-stats-block">
+        <div class="bh"><span class="n">Σ</span><h2 data-i18n>Stats</h2>
+          <span class="sub" id="wf-ex-wielder-note"></span>
+        </div>
+        <div class="bb">
+          <div id="wf-ex-stats"></div>
+        </div>
+      </section>
+    </section>
+    
+    <section id="wf-sim-panel" hidden>
+      <div id="wf-sim-loadout" class="wf-sim-loadout"></div>
+      <section class="block" id="wf-sim-apl-block">
+        <div class="bh"><span class="n">1</span><h2 data-i18n>Action Priority List</h2>
+          <span class="sub" id="wf-sim-apl-sub"></span>
+        </div>
+        <div class="bb" id="wf-sim-apl"></div>
+      </section>
+      <section class="block" id="wf-sim-target-block">
+        <div class="bh"><span class="n">2</span><h2 data-i18n>Target &amp; Scenario</h2></div>
+        <div class="bb" id="wf-sim-scenario"></div>
+      </section>
+      <section class="block" id="wf-sim-results-block">
+        <div class="bh"><span class="n">3</span><h2 data-i18n>Results</h2>
+          <span class="sub"><button id="wf-sim-run" class="primary" data-i18n>Run simulation</button></span>
+        </div>
+        <div class="bb">
+          <div id="wf-sim-status" class="sim-hint" aria-live="polite"></div>
+          <div id="wf-sim-results"></div>
+        </div>
+      </section>
+    </section>
+    
     <div id="wf-caps" class="wf-caps"></div>
     
     <div id="wf-gate" class="wf-gate"></div>
@@ -760,7 +845,7 @@
     <a href="/mechanics" data-native data-i18n data-i18n-href="/mechanics/zh">Mechanics</a> ·
     <a href="/method" data-native data-i18n>Method</a>
     
-    · <span class="build-stamp" id="build-stamp" title="which build this page is">9670ee44</span>
+    · <span class="build-stamp" id="build-stamp" title="which build this page is">8f5378dd</span>
     </div>
   </footer>
 
@@ -775,7 +860,7 @@
   </div>
 </div>
   <script>window.WFSIM_WASM = true;</script>
-  <script src="/asset/app.db8921e3b030.js"></script>
+  <script src="/asset/app.8c264740269a.js"></script>
   <script type="module" src="/asset/nona.b40b3fff76a5/index.js"></script>
 </body>
 </html>
