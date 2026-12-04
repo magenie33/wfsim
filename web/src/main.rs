@@ -174,7 +174,7 @@ fn respond(stream: &mut TcpStream, status: &str, content_type: &str, body: &[u8]
 fn respond_json(stream: &mut TcpStream, value: &Value) -> std::io::Result<()> {
     respond(
         stream,
-        "200 OK",
+        if value.get("ok") == Some(&Value::Bool(false)) { "400 Bad Request" } else { "200 OK" },
         "application/json; charset=utf-8",
         value.to_string().as_bytes(),
     )
@@ -364,7 +364,12 @@ fn handle(mut stream: TcpStream) -> std::io::Result<()> {
     };
     // Strip any query string.
     let path = req.path.split('?').next().unwrap_or("/");
-    let body = serde_json::from_slice::<Value>(&req.body).unwrap_or(Value::Null);
+    let body = if req.body.is_empty() { Value::Null } else {
+        match serde_json::from_slice::<Value>(&req.body) {
+            Ok(value) => value,
+            Err(_) => return respond(&mut stream, "400 Bad Request", "application/json", br#"{"ok":false,"error":"invalid JSON"}"#),
+        }
+    };
     if req.method == endpoint_method(path) {
         if let Some(out) = wfsim_webapi::route(path, &body) {
             return respond_json(&mut stream, &out);
@@ -406,6 +411,15 @@ fn handle(mut stream: TcpStream) -> std::io::Result<()> {
         ("GET", p) if p.starts_with("/lib/") => pinned_response(&mut stream, "lib", LIB_PINS, &p[5..]),
         ("GET", p) if p == "/board.json" || p == "/board.meta.json" || p.starts_with("/board/") => {
             board_response(&mut stream, p)
+        }
+        (_, p) if p.starts_with("/api/") => {
+            let known = wfsim_webapi::ROUTES.iter().any(|(route, _)| *route == p)
+                || matches!(p, "/api/optimize" | "/api/optimize/status" | "/api/optimize/cancel");
+            if known {
+                respond(&mut stream, "405 Method Not Allowed", "application/json", br#"{"ok":false,"error":"method"}"#)
+            } else {
+                respond(&mut stream, "404 Not Found", "application/json", br#"{"ok":false,"error":"unknown endpoint"}"#)
+            }
         }
         // SPA fallback, DERIVED RATHER THAN LISTED. Every page path is a
         // client-side route, so serve the shell and let app.js's router
