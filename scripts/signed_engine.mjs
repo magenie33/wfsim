@@ -4,11 +4,19 @@ import { readFile } from "node:fs/promises";
 
 const trust = await readFile("desktop/src/trust.rs", "utf8");
 const keys = trust.match(/PUBLIC_KEYS[^=]*=([^;]+);/)[1].match(/[a-f0-9]{64}/g);
-const base = trust.match(/DEFAULT_SOURCES[^=]*=\s*&\[\s*"([^"]+)"/)[1];
+const sources = [...trust.match(/DEFAULT_SOURCES[^=]*=\s*&\[([^\]]+)\]/)[1].matchAll(/"(https:[^"]+)"/g)]
+  .map(match => match[1]);
 export async function fetchBytes(path) {
-  const reply = await fetch(base + "/" + path, { signal: AbortSignal.timeout(90000) });
-  if (!reply.ok) throw Error("Native source returned " + reply.status);
-  return Buffer.from(await reply.arrayBuffer());
+  const failures = [];
+  for (const source of sources) {
+    try {
+      const reply = await fetch(source + "/" + path, { signal: AbortSignal.timeout(90000) });
+      if (!reply.ok) throw Error("HTTP " + reply.status);
+      if (reply.headers.get("content-type")?.includes("text/html")) throw Error("unexpected HTML response");
+      return Buffer.from(await reply.arrayBuffer());
+    } catch (error) { failures.push(source + ": " + error.message); }
+  }
+  throw Error("Native asset unavailable: " + failures.join(", "));
 }
 export async function signedEngine(engine) {
   if (!/^[a-f0-9]{12}$/.test(engine)) throw Error("Invalid engine identity");
