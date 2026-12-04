@@ -57,6 +57,8 @@ pub(super) struct BleedCombo {
 /// like [`GalStacks`]), plus the Sharpened Bullets on-kill CD buff clock.
 #[derive(Default)]
 pub(super) struct ArcRuntime {
+    pub(super) wielder: Option<super::wielder::Wielder>,
+    pub(super) wielder_scaling: Vec<crate::data::arcanes::WielderScaling>,
     pub(super) irradiate: crate::rules::perks::secondary_irradiate::SecondaryIrradiate,
     pub(super) heavy_puncture_stacks: usize,
     pub(super) owner_seat: Seat,
@@ -174,6 +176,8 @@ impl ArcRuntime {
 
     pub(super) fn init(params: &FightParams) -> Self {
         Self {
+            wielder: None,
+            wielder_scaling: if params.syndicate_radial.is_some() { params.arcane.wielder_scaling.clone() } else { Vec::new() },
             irradiate: crate::rules::perks::secondary_irradiate::SecondaryIrradiate::default(),
             ready_echoes: Vec::new(),
             owner_seat: Seat::WIELDER,
@@ -252,10 +256,16 @@ impl ArcRuntime {
     /// Σ per_stack × live stacks over every buff granting `grant`.
     #[inline]
     pub(super) fn total(&mut self, specs: &[ArcBuffSpec], grant: ArcGrant, now: f64) -> f64 {
-        if specs.is_empty() {
-            return 0.0;
-        }
         let mut sum = 0.0;
+        if let Some(wielder) = self.wielder.as_mut().filter(|_| !self.wielder_scaling.is_empty()) {
+            wielder.expire(now);
+            for rule in self.wielder_scaling.iter().filter(|r| r.grant == grant) {
+                let bonus = if wielder.energy_fraction() + 1e-12 < rule.min_energy_pct { 0.0 } else {
+                    ((wielder.stat(rule.stat) - rule.above).max(0.0) * rule.per_unit).min(rule.cap)
+                };
+                sum += bonus - rule.initial_bonus;
+            }
+        }
         for (s, st) in specs.iter().zip(self.states.iter_mut()) {
             if s.grant == grant {
                 sum += s.per_stack * st.current(s, now) as f64;

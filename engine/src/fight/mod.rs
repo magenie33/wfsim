@@ -28,6 +28,7 @@ use crate::record::PopKind;
 mod locks;
 mod afflictions;
 mod incoming;
+mod wielder;
 mod arcane;
 mod irradiate;
 mod params;

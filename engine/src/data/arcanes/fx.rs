@@ -1,5 +1,17 @@
 use super::*;
 
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WielderScaling {
+    pub stat: crate::model::TennoStat,
+    pub grant: ArcGrant,
+    pub above: f64,
+    pub per_unit: f64,
+    pub min_energy_pct: f64,
+    pub cap: f64,
+    pub initial_bonus: f64,
+}
+
+
 /// One emergent stacking buff, resolved at a rank.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ArcBuffSpec {
@@ -68,6 +80,7 @@ pub struct ArcaneFx {
     pub id: String,
     /// Emergent stacking buffs (kill/status families).
     pub buffs: Vec<ArcBuffSpec>,
+    pub wielder_scaling: Vec<WielderScaling>,
     /// Secondary Enervate: run the ramp/reset perk at this rank.
     pub enervate_rank: Option<u8>,
     /// Deadhead rank 5: joins the additive headshot bracket that multiplies
@@ -170,6 +183,7 @@ impl Default for ArcaneFx {
             combo_count_chance_on_lifted: 0.0,
             id: String::new(),
             buffs: Vec::new(),
+            wielder_scaling: Vec::new(),
             enervate_rank: None,
             echo_share: 0.0,
             echo_radius_m: 0.0,
@@ -279,6 +293,7 @@ impl ArcaneFx {
                     out.combo_count_chance += a.combo_count_chance;
                     out.combo_count_chance_on_lifted += a.combo_count_chance_on_lifted;
                     out.buffs.extend(a.buffs.iter().cloned());
+                    out.wielder_scaling.extend_from_slice(&a.wielder_scaling);
                     out.enervate_rank = out.enervate_rank.or(a.enervate_rank);
                     out.headshot_multiplier_bonus += a.headshot_multiplier_bonus;
                     out.reload_bonus += a.reload_bonus;

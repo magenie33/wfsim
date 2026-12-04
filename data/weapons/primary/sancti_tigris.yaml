@@ -59,8 +59,6 @@ attack:
     reduction: 0.571428571429
   damage: { impact: 21, puncture: 21, slash: 168 }   # 210 a pellet, 1260 a shot
 
-unmodeled:
-- The Purity blast is applied. Its health restoration and temporary maximum health bonus remain unmodelled.
 
 bespoke:
   innate_syndicate: purity

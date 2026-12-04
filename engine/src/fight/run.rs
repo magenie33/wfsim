@@ -697,7 +697,7 @@ pub fn run_once_traced(
                 match hit.ally_distance_m {
                     Some(distance) => {
                         let share = if guard && distance <= me.params.ally_transfer_radius { me.params.blocking_ally_transfer } else { 0.0 };
-                        me.bespoke.received_damage(&me.params.tenno, hit.damage * share);
+                        r.incoming.health_damage += me.arc.wielder_at(&me.params.tenno, hit.at).take_damage(hit.damage * share);
                         r.incoming.wielder += hit.damage * share;
                         r.incoming.ally += hit.damage * (1.0 - share);
                     }
@@ -713,7 +713,7 @@ pub fn run_once_traced(
                         me.blocked_damage_bank += hit.damage * me.params.blocked_damage_storage;
                     }
                     None => {
-                        me.bespoke.received_damage(&me.params.tenno, hit.damage);
+                        r.incoming.health_damage += me.arc.wielder_at(&me.params.tenno, hit.at).take_damage(hit.damage);
                         r.incoming.wielder += hit.damage;
                     }
                 }

@@ -1648,12 +1648,8 @@ ui:
   "Adhesive Blast sticking and fuse timing are not simulated.": "模拟尚未计算黏附爆弹的黏附和引信时间。"
   "Silent Running reduces the chance of nearby enemies hearing gunfire.": "Silent Running 会降低附近敌人听见枪声的概率。"
   "Holster to refill the magazine": "收起武器以补充弹匣"
-  "The Justice blast is applied. Its stun, health restoration and temporary armor bonus remain unmodelled.": "已结算正义的范围伤害；眩晕、生命回复和临时护甲加成仍待建模。"
-  "The Entropy blast is applied. Its energy restoration and temporary maximum energy bonus remain unmodelled.": "已结算熵数的范围伤害；能量回复和临时最大能量加成仍待建模。"
-  "The Blight blast is applied. Its energy restoration and temporary movement speed bonus remain unmodelled.": "已结算荒疫的范围伤害；能量回复和临时移动速度加成仍待建模。"
-  "The Purity blast is applied. Its health restoration and temporary maximum health bonus remain unmodelled.": "已结算纯净的范围伤害；生命回复和临时最大生命值加成仍待建模。"
-  "The Sequence blast is applied. Its shield restoration and temporary maximum shield bonus remain unmodelled.": "已结算数列的范围伤害；护盾回复和临时护盾上限加成仍待建模。"
-  "The Truth blast is applied. Its health restoration and temporary parkour bonus remain unmodelled.": "已结算真理的范围伤害；生命回复和临时跑酷加成仍待建模。"
+  "The temporary Blight movement speed bonus still lacks player traversal.": "荒疫的临时移动速度加成仍未反映在玩家位移中。"
+  "The temporary Truth parkour bonus still lacks player traversal.": "真理的临时跑酷加成仍未反映在玩家位移中。"
   "Trigger release between shots (s)": "两发之间松开扳机的时间（秒）"
   "Detonate after release (s, 0 for impact)": "发射后引爆时间（秒，0 表示碰撞引爆）"
   "Release at charge (%, -1 follows mode)": "松开发射时的蓄力（%，-1 跟随模式）"
@@ -2275,7 +2271,7 @@ ui:
   "The card says Sprint Speed 1.2 or higher; the effect requires 1.1, so it pays on Warframes the card excludes. Amalgam Serration alone carries any Warframe past it.": "卡面写冲刺速度 1.2 或以上，实际只需 1.1，所以在卡面排除的战甲上也生效。单装「并合 膛线」就能让任何战甲达标。"
   "the card states this and the game does not do it — measured, and the simulation matches the game rather than the card": 卡面写了这一条，而游戏并不执行 —— 实测所得，模拟器跟随的是游戏而不是卡面
   "The charged shot travels 26 m (wiki), which is not entered, so it reaches a target at any distance.": "蓄力射击飞行 26 米（wiki），这一点未录入，所以任何距离的目标都能命中。"
-  "The cloud confuses enemies in it, turning them on each other (wiki); crowd control, and enemies here neither turn nor stop.": "毒云会让其中的敌人陷入混乱、互相攻击（wiki）；这是控制效果，这里的敌人既不会倒戈也不会停下。"
+  "The arrow and its attached cloud can travel with a killed enemy. Corpse flight and secondary collision damage remain unmodelled.": "箭和附着的毒云可随被击杀目标移动。尸体飞行和二次碰撞伤害仍待建模。"
   "The cloud arrives 1 s after the dart lands (wiki); here it resolves on impact, so nothing walks out of it.": "毒云在飞镖落地 1 秒后才出现（wiki）；这里命中即结算，所以没有东西能走出去。"
   "The cloud's Condition Overload term is 50 against its own base of 20, the catalog's 250%; that is not entered here, so it takes 100% and a status-stacking build reads low on it.": "毒云的异况超量为 50，而它自身的基础值是 20，即目录中的 250%；这一点这里没有录入，所以按 100% 计算，堆异况的配装在它身上数字偏低。"
   "The companion fires this weapon: it picks its targets, fires when it decides, and stops while reviving or out of range. Here it fires continuously at one target, so the number is the ceiling.": "这把武器由同伴开火：它自己选目标、自己决定何时开火，复苏或超出范围时会停火。这里它对一个目标持续开火，所以数字是上限。"
@@ -2362,8 +2358,6 @@ ui:
   "Homing is resolved only with an explicit scene_3d; the default planar scene assumes its configured hit parts.": "仅在显式 scene_3d 场景中计算追踪；默认平面场景沿用设定的命中部位。"
   "An Enkaus hit that leaves an ink-stained enemy below 35% health kills it outright, as one hit at 600% critical chance, 1x critical multiplier and a forced Corrosive status (wiki); the stain comes from the alternate fire or Follie's passive, and bosses and enemies with special states are spared. Nothing is ink-stained here, so every enemy is shot down to zero and the number reads low.": "Enkaus 的命中若让被墨迹沾染的敌人血量低于 35%，会直接将其击杀，这一击为 600% 暴击率、1 倍暴击伤害并必定触发腐蚀异况（wiki）；墨迹来自替代射击或 Follie 的被动，首领和处于特殊状态的敌人不受影响。这里没有任何敌人被墨迹沾染，所以每个敌人都要打到零血，数字偏低。"
   "Primary fire on an ink-stained enemy spends no ammo and restores 0.33 rounds per enemy hit (wiki). Nothing is ink-stained here, so every tick spends a round and the beam reloads on its usual schedule; the number reads low.": "主射击命中被墨迹沾染的敌人时不消耗弹药，且每命中一个敌人返还 0.33 发（wiki）。这里没有任何敌人被墨迹沾染，所以每跳都消耗一发，光束按平常的节奏换弹；数字偏低。"
-  "Unmeasured: the page gives the beam a 30 m range and the weapon module 36 m. The sim uses 36 m, so a fight set between 30 m and 36 m reads high if the page is right.": "未实测：页面写光束射程 30 米，武器模块写 36 米。模拟用 36 米，所以如果页面是对的，设定在 30 到 36 米之间的战斗数字偏高。"
-  "Unmeasured: the page says the weapon uses no ammo pickups and has an infinite reserve, and the weapon module lists a reserve of 60. The sim uses the 60, so a fight with Infinite ammo unticked can run dry where the game would not, and reads low.": "未实测：页面说这把武器不使用弹药拾取、备弹无限，武器模块则写备弹 60。模拟用 60，所以取消勾选「无限弹药」的战斗可能在游戏里不会打空的地方打空，数字偏低。"
   "The blast ink-stains every enemy it hits for 20 s and leaves an 8 m puddle that stains anyone in it for 10 s, and an Enkaus hit that then leaves a stained enemy below 35% health kills it outright (wiki). Neither is modelled, so every enemy is shot down to zero and the number reads low.": "爆炸会让命中的每个敌人沾染墨迹 20 秒，并留下 8 米的墨池，10 秒内沾染进入其中的敌人；之后 Enkaus 的命中若让被沾染的敌人血量低于 35%，会直接将其击杀（wiki）。两者都未建模，所以每个敌人都要打到零血，数字偏低。"
   "the same fight on every weapon, so results can be compared. It cannot be edited.": 每把武器都是同一场战斗，所以结果之间可以比较。它不可编辑。
   "the same fight on every weapon, so results can be compared. It cannot be edited: use ⧉ on its chip to copy it into a scenario of your own.": 每把武器都是同一场战斗，所以结果之间可以比较。它不可编辑：点它标签上的 ⧉ 复制成一份你自己的场景。

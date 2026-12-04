@@ -1289,11 +1289,9 @@ notes:
     A WALL, NOT A RAMP: full damage to the end of it and nothing past.
     wiki, Fully Spooled: "Range: 300.0 m", Hit-Scan
   warframe_half_read_weapon: |
-    THE WARFRAME HALF — NOT READ by a weapon-damage sim, and recorded because it
-    is real and because these two lines are what tell the six effects apart for a
-    player choosing between them. The restore scales off maximum MODDED health or
-    shield (rank-0 values for energy), and the buff is additive to mods of its
-    own type and lasts 30 s.
+    Health and shield restore from modded capacity. Energy restores from the
+    rank-zero pool. Resource and armor enhancements add a share of unmodded
+    rank-30 stats for their stated duration.
   was_galvanized_rule_here: |
     It was the Galvanized rule here, HARDCODED in the loader on the reading
     that the card says nothing else. The difference is not cosmetic and it is

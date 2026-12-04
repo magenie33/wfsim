@@ -18,15 +18,17 @@
 //! effect, Justice stuns nearby enemies" — its damage is Blast and its proc is
 //! not, which is why `guaranteed_status` is a field.
 //!
-//! WHAT THIS SIM USES is the explosion, whole. The restore and the buff act on
-//! the WARFRAME and are carried unread: they tell the six apart for a player,
-//! and a weapon-damage sim has nowhere to spend them.
+//! The radial, resource restoration and timed attribute change share the affinity event.
 
 use std::sync::OnceLock;
 
 use serde::Deserialize;
 
 use crate::rules::damage::DamageType;
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Attribute { Health, Shield, Energy, Armor, MovementSpeed, ParkourVelocity }
 
 /// One syndicate radial effect, resolved.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -41,6 +43,11 @@ pub struct SyndicateDef {
     /// Does it force its element's status? True for five; Justice stuns
     /// instead.
     pub guaranteed_status: bool,
+    pub restore: Attribute,
+    pub restore_fraction: f64,
+    pub enhancement: Attribute,
+    pub enhancement_amount: f64,
+    pub enhancement_seconds: f64,
     /// Affinity the WEAPON must earn to fill the gauge. 1000 at a maxed
     /// augment (a lower rank needs more) and 1000 flat on a Syndicate weapon.
     pub affinity_to_fill: f64,
@@ -52,19 +59,14 @@ pub struct SyndicateDef {
 
 #[derive(Debug, Deserialize)]
 struct RestoreFile {
-    #[allow(dead_code)]
-    stat: String,
-    #[allow(dead_code)]
+    stat: Attribute,
     fraction: f64,
 }
 
 #[derive(Debug, Deserialize)]
 struct BuffFile {
-    #[allow(dead_code)]
-    stat: String,
-    #[allow(dead_code)]
+    stat: Attribute,
     amount: f64,
-    #[allow(dead_code)]
     duration_seconds: f64,
 }
 
@@ -78,12 +80,7 @@ struct SyndicateFile {
     guaranteed_status: bool,
     affinity_to_fill: f64,
     cooldown_seconds: f64,
-    // Carried in the file and not in the resolved type: the Warframe half has
-    // nowhere to go in a weapon-damage sim, and a field nothing reads would be
-    // prose. It is parsed so the file is validated rather than ignored.
-    #[allow(dead_code)]
     restore: RestoreFile,
-    #[allow(dead_code)]
     buff: BuffFile,
 }
 
@@ -99,6 +96,8 @@ fn all() -> &'static [SyndicateDef] {
                     element: crate::data::weapons::damage_type(&f.element),
                     radius_m: f.radius_m,
                     guaranteed_status: f.guaranteed_status,
+                    restore: f.restore.stat, restore_fraction: f.restore.fraction,
+                    enhancement: f.buff.stat, enhancement_amount: f.buff.amount, enhancement_seconds: f.buff.duration_seconds,
                     affinity_to_fill: f.affinity_to_fill,
                     cooldown_seconds: f.cooldown_seconds,
                     id: Box::leak(f.id.into_boxed_str()),

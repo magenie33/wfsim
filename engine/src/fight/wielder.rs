@@ -1,0 +1,196 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! Per-seat health costs, recovery and timed syndicate attributes.
+use super::*;
+use crate::data::{
+    syndicates::{Attribute, SyndicateDef},
+    tenno::Tenno,
+};
+
+pub(super) struct Wielder {
+    base_health: f64,
+    base_shield: f64,
+    base_energy: f64,
+    base_armor: f64,
+    unmodded: [f64; 4],
+    rank_zero_energy: f64,
+    health: f64,
+    shield: f64,
+    energy: f64,
+    overguard: f64,
+    bonus: Option<(Attribute, f64, f64)>,
+}
+
+#[wfsim_gas_macro::metered]
+impl ArcRuntime {
+    pub(super) fn wielder_at(&mut self, tenno: &Tenno, at: f64) -> &mut Wielder {
+        let state = self.wielder.get_or_insert_with(|| {
+            let frame = crate::data::warframes::warframe(&tenno.id);
+            let roster = crate::data::tenno::frame(&tenno.id);
+            Wielder {
+                unmodded: frame
+                    .filter(|f| f.id != crate::data::warframes::PROTOTYPE)
+                    .map_or(
+                        [tenno.health, tenno.shield, tenno.energy, tenno.armor],
+                        |f| [f.health, f.shield, f.energy, f.armor],
+                    ),
+                rank_zero_energy: roster.map_or(tenno.energy, |f| f.rank_zero_energy),
+                base_health: tenno.health,
+                base_shield: tenno.shield,
+                base_energy: tenno.energy,
+                base_armor: tenno.armor,
+                health: tenno.health,
+                shield: tenno.shield,
+                energy: tenno.energy * tenno.state.energy_pct,
+                overguard: tenno.overguard,
+                bonus: None,
+            }
+        });
+        state.expire(at);
+        state
+    }
+}
+
+#[wfsim_gas_macro::metered]
+impl Wielder {
+    fn capacity(&self, attr: Attribute) -> f64 {
+        let (current, base) = match attr {
+            Attribute::Health => (self.base_health, self.unmodded[0]),
+            Attribute::Shield => (self.base_shield, self.unmodded[1]),
+            Attribute::Energy => (self.base_energy, self.unmodded[2]),
+            Attribute::Armor => (self.base_armor, self.unmodded[3]),
+            _ => unreachable!("resource capacity or armor"),
+        };
+        current
+            + base
+                * self
+                    .bonus
+                    .filter(|(s, _, _)| *s == attr)
+                    .map_or(0.0, |(_, v, _)| v)
+    }
+
+    pub(super) fn expire(&mut self, at: f64) {
+        if self.bonus.is_some_and(|(_, _, expiry)| expiry <= at) {
+            self.bonus = None;
+            self.health = self.health.min(self.base_health);
+            self.shield = self.shield.min(self.base_shield);
+            self.energy = self.energy.min(self.base_energy);
+        }
+    }
+
+    pub(super) fn energy_fraction(&self) -> f64 {
+        self.energy / (self.capacity(Attribute::Energy)).max(1.0)
+    }
+
+    pub(super) fn stat(&self, stat: crate::model::TennoStat) -> f64 {
+        use crate::model::TennoStat as S;
+        match stat {
+            S::Armor => self.capacity(Attribute::Armor),
+            S::MaxEnergy => self.capacity(Attribute::Energy),
+            S::Health => self.health,
+            S::Shields => self.shield,
+        }
+    }
+
+    pub(super) fn take_damage(&mut self, damage: f64) -> f64 {
+        let guard = self.overguard.min(damage);
+        self.overguard -= guard;
+        let shields = self.shield.min(damage - guard);
+        self.shield -= shields;
+        let amount = ((damage - guard - shields).max(0.0)
+            * (1.0
+                - crate::rules::scaling::armor_damage_reduction(
+                    self.stat(crate::model::TennoStat::Armor),
+                )))
+        .min(self.health);
+        self.health -= amount;
+        amount
+    }
+
+    pub(super) fn heal(&mut self, by: f64) -> f64 {
+        let amount = by.min((self.capacity(Attribute::Health) - self.health).max(0.0));
+        self.health += amount;
+        amount
+    }
+
+    pub(super) fn pay_health(&mut self, fraction: f64) -> f64 {
+        let amount =
+            (self.capacity(Attribute::Health) * fraction).min((self.health - 1.0).max(0.0));
+        self.health -= amount;
+        amount
+    }
+
+    pub(super) fn surge(&mut self, effect: SyndicateDef, at: f64, totals: &mut IncomingDamage) {
+        self.bonus = Some((
+            effect.enhancement,
+            effect.enhancement_amount,
+            at + effect.enhancement_seconds,
+        ));
+        match effect.restore {
+            Attribute::Health => {
+                totals.syndicate_health +=
+                    self.heal(self.capacity(Attribute::Health) * effect.restore_fraction)
+            }
+            Attribute::Shield => {
+                let cap = self.capacity(Attribute::Shield);
+                let amount = (cap * effect.restore_fraction).min((cap - self.shield).max(0.0));
+                self.shield += amount;
+                totals.syndicate_shield += amount;
+            }
+            Attribute::Energy => {
+                let cap = self.capacity(Attribute::Energy);
+                let amount = (self.rank_zero_energy * effect.restore_fraction)
+                    .min((cap - self.energy).max(0.0));
+                self.energy += amount;
+                totals.syndicate_energy += amount;
+            }
+            _ => unreachable!("restorable syndicate resource"),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::data::{syndicates, tenno::default_tenno};
+    use crate::model::TennoStat;
+
+    #[test]
+    fn entropy_restores_rank_zero_energy_and_adds_unmodded_capacity() {
+        let mut frame = default_tenno().clone();
+        frame.id = "volt_prime".into();
+        frame.energy = 950.;
+        frame.state.energy_pct = 0.0;
+        let mut runtime = ArcRuntime::default();
+        let wielder = runtime.wielder_at(&frame, 0.);
+        let mut totals = IncomingDamage::default();
+        wielder.surge(*syndicates::get("entropy").unwrap(), 1., &mut totals);
+        assert_eq!(totals.syndicate_energy, 50.);
+        assert_eq!(wielder.stat(TennoStat::MaxEnergy), 1012.5);
+        wielder.expire(31.);
+        assert_eq!(wielder.stat(TennoStat::MaxEnergy), 950.);
+        assert_eq!(wielder.energy, 50.);
+    }
+
+    #[test]
+    fn purity_and_sequence_expire_and_justice_mitigates_incoming_damage() {
+        let mut frame = default_tenno().clone();
+        frame.health = 1000.;
+        frame.shield = 100.;
+        frame.armor = 300.;
+        let mut runtime = ArcRuntime::default();
+        let wielder = runtime.wielder_at(&frame, 0.);
+        let mut totals = IncomingDamage::default();
+        wielder.surge(*syndicates::get("purity").unwrap(), 0., &mut totals);
+        assert_eq!(totals.syndicate_health, 250.);
+        wielder.expire(30.);
+        assert_eq!(wielder.health, 1000.);
+        wielder.take_damage(50.);
+        wielder.surge(*syndicates::get("sequence").unwrap(), 30., &mut totals);
+        assert_eq!(totals.syndicate_shield, 37.5);
+        let before = wielder.take_damage(wielder.shield + 100.);
+        wielder.surge(*syndicates::get("justice").unwrap(), 60., &mut totals);
+        assert!(wielder.take_damage(100.) < before);
+        wielder.expire(90.);
+        assert_eq!(wielder.take_damage(100.), before);
+    }
+}

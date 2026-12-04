@@ -60,8 +60,6 @@ attack:
     reduction: 0.733333346667
   damage: { impact: 11.25, puncture: 48.75, slash: 15 }   # 75 a pellet, 525 a shot
 
-unmodeled:
-- The Justice blast is applied. Its stun, health restoration and temporary armor bonus remain unmodelled.
 
 bespoke:
   innate_syndicate: justice

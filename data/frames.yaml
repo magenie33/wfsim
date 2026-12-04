@@ -64,616 +64,739 @@
 frames:
   - id: ash
     name: Ash
+    rank_zero_energy: 100
     armor: 105
     energy: 150
     sprint: 1.15
   - id: ash_prime
     name: Ash Prime
+    rank_zero_energy: 100
     armor: 185
     energy: 150
     sprint: 1.2
   - id: atlas
     name: Atlas
+    rank_zero_energy: 175
     armor: 475
     energy: 225
     sprint: 0.89999998
   - id: atlas_prime
     name: Atlas Prime
+    rank_zero_energy: 215
     armor: 500
     energy: 265
     sprint: 1
   - id: banshee
     name: Banshee
+    rank_zero_energy: 175
     armor: 105
     energy: 225
     sprint: 1.1
   - id: banshee_prime
     name: Banshee Prime
+    rank_zero_energy: 215
     armor: 135
     energy: 265
     sprint: 1.15
   - id: baruuk
     name: Baruuk
+    rank_zero_energy: 200
     armor: 185
     energy: 250
     sprint: 1.2
   - id: baruuk_prime
     name: Baruuk Prime
+    rank_zero_energy: 200
     armor: 240
     energy: 250
     sprint: 1.2
   - id: bonewidow
     name: Bonewidow
+    rank_zero_energy: 175
     armor: 480
     energy: 225
     sprint: 1.1
   - id: caliban
     name: Caliban
+    rank_zero_energy: 140
     armor: 290
     energy: 190
     sprint: 1.1
   - id: caliban_prime
     name: Caliban Prime
+    rank_zero_energy: 175
     armor: 290
     energy: 225
     sprint: 1.1
   - id: chroma
     name: Chroma
+    rank_zero_energy: 175
     armor: 370
     energy: 225
     sprint: 1
   - id: chroma_prime
     name: Chroma Prime
+    rank_zero_energy: 200
     armor: 450
     energy: 250
     sprint: 1
   - id: citrine
     name: Citrine
+    rank_zero_energy: 130
     armor: 265
     energy: 180
     sprint: 1
   - id: citrine_prime
     name: Citrine Prime
+    rank_zero_energy: 150
     armor: 325
     energy: 200
     sprint: 1
   - id: cyte_09
     name: Cyte-09
+    rank_zero_energy: 180
     armor: 150
     energy: 230
     sprint: 1.1
   - id: dagath
     name: Dagath
+    rank_zero_energy: 175
     armor: 125
     energy: 225
     sprint: 1.1
   - id: dante
     name: Dante
+    rank_zero_energy: 200
     armor: 145
     energy: 250
     sprint: 1.15
   - id: ember
     name: Ember
+    rank_zero_energy: 175
     armor: 135
     energy: 225
     sprint: 1.1
   - id: ember_prime
     name: Ember Prime
+    rank_zero_energy: 175
     armor: 160
     energy: 225
     sprint: 1.1
   - id: equinox
     name: Equinox
+    rank_zero_energy: 175
     armor: 135
     energy: 225
     sprint: 1.15
   - id: equinox_prime
     name: Equinox Prime
+    rank_zero_energy: 200
     armor: 160
     energy: 250
     sprint: 1.15
   - id: excalibur
     name: Excalibur
+    rank_zero_energy: 100
     armor: 240
     energy: 150
     sprint: 1
   - id: excalibur_prime
     name: Excalibur Prime
+    rank_zero_energy: 175
     armor: 315
     energy: 225
     sprint: 1
   - id: excalibur_umbra
     name: Excalibur Umbra
+    rank_zero_energy: 175
     armor: 315
     energy: 225
     sprint: 1
   - id: follie
     name: Follie
+    rank_zero_energy: 175
     armor: 325
     energy: 225
     sprint: 0.94999999
   - id: frost
     name: Frost
+    rank_zero_energy: 100
     armor: 315
     energy: 150
     sprint: 0.94999999
   - id: frost_prime
     name: Frost Prime
+    rank_zero_energy: 100
     armor: 315
     energy: 150
     sprint: 0.94999999
   - id: gara
     name: Gara
+    rank_zero_energy: 175
     armor: 160
     energy: 225
     sprint: 1.15
   - id: gara_prime
     name: Gara Prime
+    rank_zero_energy: 175
     armor: 200
     energy: 225
     sprint: 1.15
   - id: garuda
     name: Garuda
+    rank_zero_energy: 140
     armor: 315
     energy: 190
     sprint: 1
   - id: garuda_prime
     name: Garuda Prime
+    rank_zero_energy: 220
     armor: 420
     energy: 270
     sprint: 1
   - id: gauss
     name: Gauss
+    rank_zero_energy: 175
     armor: 185
     energy: 225
     sprint: 1.4
   - id: gauss_prime
     name: Gauss Prime
+    rank_zero_energy: 175
     armor: 185
     energy: 225
     sprint: 1.5
   - id: grendel
     name: Grendel
+    rank_zero_energy: 175
     armor: 370
     energy: 225
     sprint: 0.94999999
   - id: grendel_prime
     name: Grendel Prime
+    rank_zero_energy: 200
     armor: 400
     energy: 250
     sprint: 0.94999999
   - id: gyre
     name: Gyre
+    rank_zero_energy: 190
     armor: 105
     energy: 240
     sprint: 1
   - id: gyre_prime
     name: Gyre Prime
+    rank_zero_energy: 190
     armor: 105
     energy: 240
     sprint: 1.05
   - id: harrow
     name: Harrow
+    rank_zero_energy: 100
     armor: 185
     energy: 150
     sprint: 1
   - id: harrow_prime
     name: Harrow Prime
+    rank_zero_energy: 140
     armor: 185
     energy: 190
     sprint: 1
   - id: helminth
     name: Helminth
+    rank_zero_energy: 0
     armor: 0
     energy: 0
     sprint: 1.0
   - id: hildryn
     name: Hildryn
+    rank_zero_energy: 0
     armor: 315
     energy: 0
     sprint: 1
   - id: hildryn_prime
     name: Hildryn Prime
+    rank_zero_energy: 0
     armor: 315
     energy: 0
     sprint: 1.05
   - id: hydroid
     name: Hydroid
+    rank_zero_energy: 140
     armor: 240
     energy: 190
     sprint: 1.05
   - id: hydroid_prime
     name: Hydroid Prime
+    rank_zero_energy: 175
     armor: 290
     energy: 225
     sprint: 1.05
   - id: inaros
     name: Inaros
+    rank_zero_energy: 100
     armor: 240
     energy: 150
     sprint: 1
   - id: inaros_prime
     name: Inaros Prime
+    rank_zero_energy: 140
     armor: 240
     energy: 190
     sprint: 1.05
   - id: ivara
     name: Ivara
+    rank_zero_energy: 215
     armor: 105
     energy: 265
     sprint: 1.15
   - id: ivara_prime
     name: Ivara Prime
+    rank_zero_energy: 250
     armor: 135
     energy: 300
     sprint: 1.2
   - id: jade
     name: Jade
+    rank_zero_energy: 150
     armor: 135
     energy: 200
     sprint: 1
   - id: khora
     name: Khora
+    rank_zero_energy: 140
     armor: 290
     energy: 190
     sprint: 1.05
   - id: khora_prime
     name: Khora Prime
+    rank_zero_energy: 175
     armor: 345
     energy: 225
     sprint: 1.05
   - id: koumei
     name: Koumei
+    rank_zero_energy: 122
     armor: 444
     energy: 172
     sprint: 1
   - id: kullervo
     name: Kullervo
+    rank_zero_energy: 175
     armor: 550
     energy: 225
     sprint: 1.1
   - id: lavos
     name: Lavos
+    rank_zero_energy: 0
     armor: 575
     energy: 0
     sprint: 1.15
   - id: lavos_prime
     name: Lavos Prime
+    rank_zero_energy: 0
     armor: 575
     energy: 0
     sprint: 1.15
   - id: limbo
     name: Limbo
+    rank_zero_energy: 175
     armor: 105
     energy: 225
     sprint: 1.15
   - id: limbo_prime
     name: Limbo Prime
+    rank_zero_energy: 215
     armor: 135
     energy: 265
     sprint: 1.15
   - id: loki
     name: Loki
+    rank_zero_energy: 175
     armor: 105
     energy: 225
     sprint: 1.25
   - id: loki_prime
     name: Loki Prime
+    rank_zero_energy: 215
     armor: 135
     energy: 265
     sprint: 1.25
   - id: mag
     name: Mag
+    rank_zero_energy: 140
     armor: 105
     energy: 190
     sprint: 1
   - id: mag_prime
     name: Mag Prime
+    rank_zero_energy: 215
     armor: 135
     energy: 265
     sprint: 1
   - id: mesa
     name: Mesa
+    rank_zero_energy: 100
     armor: 105
     energy: 150
     sprint: 1.1
   - id: mesa_prime
     name: Mesa Prime
+    rank_zero_energy: 140
     armor: 135
     energy: 190
     sprint: 1.1
   - id: mirage
     name: Mirage
+    rank_zero_energy: 175
     armor: 105
     energy: 225
     sprint: 1.2
   - id: mirage_prime
     name: Mirage Prime
+    rank_zero_energy: 175
     armor: 185
     energy: 225
     sprint: 1.2
   - id: narin
     name: Narin
+    rank_zero_energy: 200
     armor: 165
     energy: 300
     sprint: 1.1
   - id: nekros
     name: Nekros
+    rank_zero_energy: 100
     armor: 105
     energy: 150
     sprint: 1.1
   - id: nekros_prime
     name: Nekros Prime
+    rank_zero_energy: 140
     armor: 135
     energy: 190
     sprint: 1.1
   - id: nezha
     name: Nezha
+    rank_zero_energy: 175
     armor: 200
     energy: 225
     sprint: 1.15
   - id: nezha_prime
     name: Nezha Prime
+    rank_zero_energy: 175
     armor: 265
     energy: 225
     sprint: 1.2
   - id: nidus
     name: Nidus
+    rank_zero_energy: 100
     armor: 350
     energy: 150
     sprint: 1
   - id: nidus_prime
     name: Nidus Prime
+    rank_zero_energy: 140
     armor: 425
     energy: 190
     sprint: 1
   - id: nokko
     name: Nokko
+    rank_zero_energy: 130
     armor: 135
     energy: 180
     sprint: 1.25
   - id: nova
     name: Nova
+    rank_zero_energy: 175
     armor: 105
     energy: 225
     sprint: 1.2
   - id: nova_prime
     name: Nova Prime
+    rank_zero_energy: 215
     armor: 135
     energy: 265
     sprint: 1.2
   - id: nyx
     name: Nyx
+    rank_zero_energy: 175
     armor: 105
     energy: 225
     sprint: 1.1
   - id: nyx_prime
     name: Nyx Prime
+    rank_zero_energy: 175
     armor: 135
     energy: 225
     sprint: 1.125
   - id: oberon
     name: Oberon
+    rank_zero_energy: 175
     armor: 385
     energy: 225
     sprint: 1
   - id: oberon_prime
     name: Oberon Prime
+    rank_zero_energy: 215
     armor: 450
     energy: 265
     sprint: 1
   - id: octavia
     name: Octavia
+    rank_zero_energy: 175
     armor: 160
     energy: 225
     sprint: 1.05
   - id: octavia_prime
     name: Octavia Prime
+    rank_zero_energy: 215
     armor: 160
     energy: 265
     sprint: 1.05
   - id: oraxia
     name: Oraxia
+    rank_zero_energy: 150
     armor: 125
     energy: 200
     sprint: 1
   - id: orion_sirius
     name: Orion & Sirius
+    rank_zero_energy: 200
     armor: 300
     energy: 250
     sprint: 1.15
   - id: protea
     name: Protea
+    rank_zero_energy: 175
     armor: 135
     energy: 225
     sprint: 1.2
   - id: protea_prime
     name: Protea Prime
+    rank_zero_energy: 200
     armor: 185
     energy: 250
     sprint: 1.2
   - id: qorvex
     name: Qorvex
+    rank_zero_energy: 150
     armor: 875
     energy: 200
     sprint: 0.89999998
   - id: revenant
     name: Revenant
+    rank_zero_energy: 140
     armor: 135
     energy: 190
     sprint: 1
   - id: revenant_prime
     name: Revenant Prime
+    rank_zero_energy: 175
     armor: 135
     energy: 225
     sprint: 1.1
   - id: rhino
     name: Rhino
+    rank_zero_energy: 100
     armor: 240
     energy: 150
     sprint: 0.94999999
   - id: rhino_prime
     name: Rhino Prime
+    rank_zero_energy: 100
     armor: 290
     energy: 150
     sprint: 1
   - id: saryn
     name: Saryn
+    rank_zero_energy: 175
     armor: 240
     energy: 225
     sprint: 0.94999999
   - id: saryn_prime
     name: Saryn Prime
+    rank_zero_energy: 200
     armor: 315
     energy: 250
     sprint: 1
   - id: sevagoth
     name: Sevagoth
+    rank_zero_energy: 140
     armor: 160
     energy: 190
     sprint: 0.94999999
   - id: sevagoth_prime
     name: Sevagoth Prime
+    rank_zero_energy: 175
     armor: 185
     energy: 225
     sprint: 0.94999999
   - id: sirius_orion
     name: Sirius & Orion
+    rank_zero_energy: 200
     armor: 160
     energy: 250
     sprint: 1.15
   - id: styanax
     name: Styanax
+    rank_zero_energy: 175
     armor: 265
     energy: 225
     sprint: 1
   - id: styanax_prime
     name: Styanax Prime
+    rank_zero_energy: 215
     armor: 265
     energy: 265
     sprint: 1
   - id: temple
     name: Temple
+    rank_zero_energy: 165
     armor: 325
     energy: 215
     sprint: 1
   - id: titania
     name: Titania
+    rank_zero_energy: 175
     armor: 105
     energy: 225
     sprint: 1
   - id: titania_prime
     name: Titania Prime
+    rank_zero_energy: 215
     armor: 135
     energy: 265
     sprint: 1
   - id: trinity
     name: Trinity
+    rank_zero_energy: 175
     armor: 105
     energy: 225
     sprint: 1
   - id: trinity_prime
     name: Trinity Prime
+    rank_zero_energy: 175
     armor: 135
     energy: 225
     sprint: 1.1
   - id: uriel
     name: Uriel
+    rank_zero_energy: 100
     armor: 105
     energy: 150
     sprint: 1.1
   - id: valkyr
     name: Valkyr
+    rank_zero_energy: 100
     armor: 855
     energy: 150
     sprint: 1.1
   - id: valkyr_prime
     name: Valkyr Prime
+    rank_zero_energy: 175
     armor: 1000
     energy: 225
     sprint: 1.1
   - id: vauban
     name: Vauban
+    rank_zero_energy: 175
     armor: 160
     energy: 225
     sprint: 1
   - id: vauban_prime
     name: Vauban Prime
+    rank_zero_energy: 175
     armor: 210
     energy: 225
     sprint: 1
   - id: voidrig
     name: Voidrig
+    rank_zero_energy: 175
     armor: 385
     energy: 225
     sprint: 1
   - id: volt
     name: Volt
+    rank_zero_energy: 100
     armor: 105
     energy: 150
     sprint: 1
   - id: volt_prime
     name: Volt Prime
+    rank_zero_energy: 200
     armor: 135
     energy: 250
     sprint: 1
   - id: voruna
     name: Voruna
+    rank_zero_energy: 100
     armor: 200
     energy: 150
     sprint: 0.94999999
   - id: voruna_prime
     name: Voruna Prime
+    rank_zero_energy: 130
     armor: 265
     energy: 180
     sprint: 1.2
   - id: wisp
     name: Wisp
+    rank_zero_energy: 200
     armor: 185
     energy: 250
     sprint: 1.2
   - id: wisp_prime
     name: Wisp Prime
+    rank_zero_energy: 200
     armor: 210
     energy: 250
     sprint: 1.25
   - id: wukong
     name: Wukong
+    rank_zero_energy: 130
     armor: 265
     energy: 180
     sprint: 1
   - id: wukong_prime
     name: Wukong Prime
+    rank_zero_energy: 145
     armor: 290
     energy: 195
     sprint: 1.05
   - id: xaku
     name: Xaku
+    rank_zero_energy: 160
     armor: 146
     energy: 210
     sprint: 1.02
   - id: xaku_prime
     name: Xaku Prime
+    rank_zero_energy: 181
     armor: 167
     energy: 231
     sprint: 1.0700001
   - id: yareli
     name: Yareli
+    rank_zero_energy: 200
     armor: 105
     energy: 250
     sprint: 1
   - id: yareli_prime
     name: Yareli Prime
+    rank_zero_energy: 215
     armor: 105
     energy: 265
     sprint: 1.1
   - id: zephyr
     name: Zephyr
+    rank_zero_energy: 100
     armor: 105
     energy: 150
     sprint: 1.1
   - id: zephyr_prime
     name: Zephyr Prime
+    rank_zero_energy: 175
     armor: 135
     energy: 225
     sprint: 1.15

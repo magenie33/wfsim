@@ -77,7 +77,7 @@ attack:
     damage: { blast: 300 }   # total 300
 
 unmodeled:
-- The Sequence blast is applied. Its shield restoration and temporary maximum shield bonus remain unmodelled.
+- Tether Grenades tethering and the Napalm Grenades burning patches remain unmodelled.
 
 bespoke:
   innate_syndicate: sequence

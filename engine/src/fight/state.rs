@@ -141,8 +141,6 @@ pub(super) struct BespokeState {
     pub(super) deployment_refill: Option<u32>,
     pub(super) lightning_failures: u32,
     pub(super) speed_chamber: bool,
-    pub(super) missing_health: f64,
-    pub(super) incoming_guard_spent: f64,
     pub(super) clip_rounds_consumed: f64,
     pub(super) deployed_until: f64,
     pub(super) shot_aimed_generation: u32,
@@ -196,12 +194,7 @@ impl BespokeState {
         incarnon.charges = (incarnon.charges + whole as u32).min(charges_to_fill);
     }
 
-    pub(super) fn received_damage(&mut self, tenno: &crate::data::tenno::Tenno, damage: f64) {
-        let guard = (tenno.shield + tenno.overguard - self.incoming_guard_spent).max(0.0);
-        self.incoming_guard_spent += damage.min(guard);
-        let health_damage = (damage - guard).max(0.0) * (1.0 - crate::rules::scaling::armor_damage_reduction(tenno.armor));
-        self.missing_health = (self.missing_health + health_damage).min(tenno.health);
-    }
+
 
     pub(super) fn new() -> Self {
         Self {
@@ -231,8 +224,6 @@ impl BespokeState {
             speed_chamber: false,
             lightning_failures: 0,
             beam_extension: None,
-            missing_health: 0.0,
-            incoming_guard_spent: 0.0,
             clip_rounds_consumed: 0.0,
             deployed_until: 0.0,
             shot_aimed_generation: 0,

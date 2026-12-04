@@ -79,7 +79,7 @@ bespoke:
   innate_syndicate: truth
 
 unmodeled:
-- The Truth blast is applied. Its health restoration and temporary parkour bonus remain unmodelled.
+- The temporary Truth parkour bonus still lacks player traversal.
 
 source:
   url: https://wiki.warframe.com/w/Telos_Boltor

@@ -2147,6 +2147,9 @@ pub(super) fn fire_syndicate_radial(
     // not off the weapon's modified base, because the blast is what applied it.
     // The five whose procs are multipliers rather than DoTs (Viral, Corrosive,
     // Magnetic, Radiation) do not read that number at all.
+    if !sy.guaranteed_status && target.overguard <= 0.0 && !killed {
+        debuffs.stunned_until = debuffs.stunned_until.max(at + 3.0);
+    }
     if sy.guaranteed_status {
         // Its own instance, like the field tick above.
         arc.next_instance();

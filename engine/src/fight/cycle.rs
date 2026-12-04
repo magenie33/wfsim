@@ -391,11 +391,10 @@ pub(super) fn charge_magazine_cycle(
             let loaded = draw_from(&mut ammo.reserve, params.infinite_reserve, want);
             ammo.loaded += loaded;
             if let Some(rule) = params.bespoke.as_ref().filter(|b| b.reload_health_fraction > 0.0) {
-                let health = params.tenno.health;
-                let cost = health * rule.reload_health_fraction * (loaded / ammo.cap.max(1.0)).clamp(0.0, 1.0);
-                let paid = cost.min((health - bespoke.missing_health - 1.0).max(0.0));
-                r.incoming.reload_health_paid += paid;
-                bespoke.missing_health += paid;
+                if *t <= params.duration_seconds {
+                    r.incoming.reload_health_paid += arc.wielder_at(&params.tenno, *t)
+                        .pay_health(rule.reload_health_fraction * (loaded / ammo.cap.max(1.0)).clamp(0.0, 1.0));
+                }
             }
             record_weapon(params, rec, ammo, incarnon);
             rec.push(*t, None, crate::record::Kind::ReloadEnd);

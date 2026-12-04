@@ -2191,11 +2191,9 @@ pub(super) fn settle_pellet(
         if random_heavy_status {
             bespoke.heavy_status_spent = true;
         }
-        if head_direct && settled.health > 0.0 && bespoke.missing_health > 0.0 {
-            if let Some(spec) = active.bespoke.as_ref() {
-                let healed = (settled.health * spec.headshot_health_steal).min(bespoke.missing_health);
-                bespoke.missing_health -= healed;
-                r.incoming.headshot_health_restored += healed;
+        if head_direct && settled.health > 0.0 {
+            if let Some(spec) = active.bespoke.as_ref().filter(|b| b.headshot_health_steal > 0.0) {
+                r.incoming.headshot_health_restored += arc.wielder_at(&params.tenno, t).heal(settled.health * spec.headshot_health_steal);
             }
         }
         if active.base_armor_strip_on_impact > 0.0 && !fixed_stage && !killed && effective > 0.0

@@ -66,7 +66,7 @@ attack:
   damage: { impact: 423, puncture: 23.5, slash: 23.5 }   # total 470
 
 unmodeled:
-- The Blight blast is applied. Its energy restoration and temporary movement speed bonus remain unmodelled.
+- The temporary Blight movement speed bonus still lacks player traversal.
 
 bespoke:
   innate_syndicate: blight

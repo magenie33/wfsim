@@ -614,6 +614,7 @@ pub struct Frame {
     pub name: String,
     pub armor: f64,
     /// MAX energy at rank 30 (the export's rank-0 pool + 50).
+    pub rank_zero_energy: f64,
     pub energy: f64,
     pub sprint: f64,
 }

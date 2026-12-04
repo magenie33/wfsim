@@ -250,6 +250,7 @@ pub(super) fn before_the_shot(
                 // all until the cooldown is out.
                 syndicate.points = 0.0;
                 syndicate.ready_at = t + sy.cooldown_seconds;
+                arc.wielder_at(&params.tenno, t).surge(sy, t, &mut r.incoming);
                 for (index, body) in bodies.iter_mut().enumerate() {
                     if body.state.phase != Phase::Physical || params.player_distance_m(index, body.state.at) > sy.radius_m {
                         continue;

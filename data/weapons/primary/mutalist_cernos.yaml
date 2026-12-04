@@ -84,6 +84,7 @@ attack:
     #
     takes_condition_overload: true
     co_from_parent: true
+    first_tick_delay_seconds: 0.25
     tick_rate: 1.0
     duration_seconds: 10.0
     radius_m: 2.5
@@ -109,7 +110,7 @@ attack:
   damage: { impact: 369, puncture: 20.5, slash: 20.5 }   # total 410
 
 unmodeled:
-- The cloud confuses enemies in it, turning them on each other (wiki); crowd control, and enemies here neither turn nor stop.
+- The arrow and its attached cloud can travel with a killed enemy. Corpse flight and secondary collision damage remain unmodelled.
 
 source:
   url: https://wiki.warframe.com/w/Mutalist_Cernos

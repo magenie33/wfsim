@@ -4459,3 +4459,10 @@ magazine. This reproduces the published 22-round example (2, 2, 2, 3, 3, 4,
 6). Each surplus round reduces the parent shot by one damage point before
 its impact and blast settle. The curve outside the example is an assumption.
 [Phantasma](https://wiki.warframe.com/w/Phantasma)
+
+Syndicate affinity discharges apply restoration and their timed stat bonus to
+the firing seat. Health and shield restoration uses the enhanced modded cap.
+Energy restoration uses rank-zero energy. The temporary capacity and armor
+bonuses add a percentage of the bare rank-30 stat. A custom wielder without a
+frame uses its declared stats as the bare values. The roster carries rank-zero energy separately.
+Incoming damage consumes Overguard, shields and then armored health.

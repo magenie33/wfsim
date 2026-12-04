@@ -106,8 +106,6 @@ modes:
     rules:
       - { action: { do: alt_fire }, when: { if: detonate_ready } }
 
-unmodeled:
-- The Entropy blast is applied. Its energy restoration and temporary maximum energy bonus remain unmodelled.
 
 source:
   url: https://wiki.warframe.com/w/Synoid_Simulor
