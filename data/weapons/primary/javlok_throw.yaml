@@ -34,6 +34,7 @@ attack:
   # AN AoE ATTACK TAKES NO PUNCH THROUGH (MECHANICS §13).
   punch_through_m: 0.0
   # A GUARANTEED IMPACT PROC — the module's ForcedProcs.
+  knockdown_on_contact: true
   forced_procs: [impact]
   # see notes: no_range_row_attack_2
   #
@@ -54,6 +55,7 @@ attack:
     status_chance: 0.25
     takes_multishot: false
     takes_blast_radius_mods: true
+    forced_procs: [impact]
     damage: { heat: 300 }   # total 300
 
 unmodeled:

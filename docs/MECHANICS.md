@@ -4466,3 +4466,17 @@ Energy restoration uses rank-zero energy. The temporary capacity and armor
 bonuses add a percentage of the bare rank-30 stat. A custom wielder without a
 frame uses its declared stats as the bare values. The roster carries rank-zero energy separately.
 Incoming damage consumes Overguard, shields and then armored health.
+
+Nunchasa's charged alternate arrow lays its Cold trail along the projectile's
+3D path up to its stopping point. Ground contact uses the declared downward
+probe, trail width and height. A stationary body in the strip receives its
+first Cold application when the arrow reaches it, then one per second.
+
+Enkaus beam range is the client trace distance of 36 m. Its clip draws no
+reserve on reload. The alternate blast stains targets for 20 s, with a 10 s
+puddle at the projectile contact. Hits on stained enemies grant the beam its
+0.2 s ammo-efficiency window and restore one round per three contacts. The
+culling threshold uses combined health and shields. The strike has its own
+Corrosive combat-record row and uses the usual death transition. Boss
+attenuation and spectral phases stand in for VIP and special death states
+where the encounter lacks the client's classifications.

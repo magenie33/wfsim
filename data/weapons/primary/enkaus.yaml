@@ -8,6 +8,7 @@ class: rifle
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 transform_group: enkaus
+mode_switch_seconds: 0.0
 mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags BEAM
 mastery_rank: 12
 max_rank: 30
@@ -66,9 +67,12 @@ attack:
   range_m: 36.0
   damage: { corrosive: 20, puncture: 8 }   # total 28
 
+bespoke:
+  ink_cull_fraction: 0.35
+  ink_ammo_hits_per_round: 3
+
 unmodeled:
-- An Enkaus hit that leaves an ink-stained enemy below 35% health kills it outright, as one hit at 600% critical chance, 1x critical multiplier and a forced Corrosive status (wiki); the stain comes from the alternate fire or Follie's passive, and bosses and enemies with special states are spared. Nothing is ink-stained here, so every enemy is shot down to zero and the number reads low.
-- Primary fire on an ink-stained enemy spends no ammo and restores 0.33 rounds per enemy hit (wiki). Nothing is ink-stained here, so every tick spends a round and the beam reloads on its usual schedule; the number reads low.
+- Ink from Follie's ability hits is not yet supplied by the caster.
 
 source:
   url: https://wiki.warframe.com/w/Enkaus

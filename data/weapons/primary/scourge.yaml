@@ -30,6 +30,7 @@ weakness_bonus: 0.0
 traits: [tenno]
 introduced: "Update 21.0"
 noise: alarming
+holstered_reload_fraction: 0.33
 ammo_type: primary
 ammo_max: 200
 ammo_pickup: 60

@@ -163,3 +163,32 @@ fn nunchasa_blast_status_hits_also_fill_the_gauge() {
     assert!(!shots[0].weapon.transmuted);
     assert!(shots[1].weapon.transmuted, "the ten Blast hits, beside the arrow contact, fill the gauge");
 }
+
+#[test]
+fn spatial_cold_trail_uses_arrow_direction_floor_height_and_stop_point() {
+    use crate::rules::geometry::{Affine, Vec3};
+    let params = cycle("nunchasa", 20.);
+    let mut input: crate::model::Scene3d =
+        serde_json::from_value(crate::scene::fixture::scene(1, 2, false, false, false)).unwrap();
+    input.placement = crate::model::Placement::Supplied;
+    for (body, [x, y, z]) in input.enemies.iter_mut().zip([
+        [1., 0., 4.], [4., 0., 4.], [0., 2., 4.], [0., 0., 20.],
+    ]) {
+        body.controller.scale = 1.;
+        body.world = Affine::IDENTITY;
+        body.world.0[3] = x;
+        body.world.0[7] = y;
+        body.world.0[11] = z;
+    }
+    let scene = crate::scene::Scene::new(input, 4).unwrap();
+    let mut flight = scene.launch_flight(false, 0., 0., &[true; 4], None);
+    flight.muzzle = Vec3([0., 1., 0.]);
+    flight.direction = Vec3([0., 0., 1.]);
+    flight.stopped_at = Some(Vec3([0., 1., 8.]));
+    let mut entities = Vec::new();
+    lay_spatial_cold_trail(Seat::WIELDER, &params, &scene, &flight, 3., 1, &mut entities);
+    let [Entity::ColdTrail(tick)] = entities.as_slice() else { panic!("one body intersects the trail") };
+    assert_eq!(tick.body, 0);
+    assert_eq!(tick.at, 3. + 4. / params.projectile_speed_mps.unwrap());
+    assert_eq!(tick.left, 10);
+}

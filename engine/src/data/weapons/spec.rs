@@ -427,6 +427,8 @@ pub struct WeaponSpec {
     pub ammo_pickup: Option<f64>,
     #[serde(default)]
     pub innate_ammo_conversion: f64,
+    #[serde(default)]
+    pub holstered_reload_fraction: f64,
     /// Can this weapon NOT be refilled mid-fight? A ground Arch-Gun is the
     /// case this exists for: "Archguns only have a limited amount of ammo",
     /// and when it is gone the weapon is removed for a five-minute cooldown

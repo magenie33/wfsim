@@ -2183,8 +2183,28 @@ pub(super) fn settle_pellet(
             params.overguard_multiplier(),
             breakdown.as_mut(),
         );
+        let culling = active.bespoke.as_ref().filter(|b| b.ink_cull_fraction > 0.0)
+            .filter(|_| !fixed_stage && settled.effective > 0.0 && !settled.killed)
+            .and_then(|ink| {
+                let body = &mut bodies[body_index];
+                if !direct && ink.ink_on_blast_seconds > 0.0 {
+                    body.debuffs.ink_until = body.debuffs.ink_until.max(t + ink.ink_on_blast_seconds);
+                }
+                let in_pool = params.scene_3d.as_ref().is_some_and(|scene| bespoke.ink_puddles.iter()
+                    .any(|&(at, start, end, radius)| t >= start && t < end && scene.distance_to_body(at, body_index) <= radius));
+                if !in_pool && body.debuffs.ink_until <= t { return None; }
+                if direct && ink.ink_ammo_hits_per_round > 0 {
+                    bespoke.free_ammo_until = t + 0.2;
+                    bespoke.ink_ammo_hits += 1;
+                    if bespoke.ink_ammo_hits >= ink.ink_ammo_hits_per_round {
+                        bespoke.ink_ammo_hits = 0;
+                        ammo.loaded = (ammo.loaded + 1.0).min(ammo.cap);
+                    }
+                }
+                body.state.cull_inked(&params.foe, ink.ink_cull_fraction, t, &mit, rec)
+            });
         let (effective, killed, broke) =
-            (settled.effective, settled.killed, settled.broken);
+            (settled.effective, settled.killed || culling.as_ref().is_some_and(|(hit, _)| hit.killed), settled.broken);
         let random_heavy_status = active.heavy_random_status_at_combo > 0.0
             && shot.combo_multiplier >= active.heavy_random_status_at_combo
             && (active.spends_combo || tennokai_heavy) && effective > 0.0 && !bespoke.heavy_status_spent;
@@ -3098,6 +3118,13 @@ pub(super) fn settle_pellet(
                 }
             }
             log_this_pellet!(Vec::new());
+            if let Some((hit, cull_breakdown)) = culling {
+                r.sources.direct += hit.effective;
+                r.sources.direct_by_type[DamageType::Corrosive as usize] += hit.effective;
+                ledger::settle(r, rec, t, seat, body_index, || DamageType::Corrosive, PopKind::Crit,
+                    cull_breakdown.as_ref(), hit, None, ledger::Clock::Hit, || Instance { base: hit.raw, crit_tier: 6,
+                        crit_damage: 1., procs: vec![DamageType::Corrosive], ..Instance::default() });
+            }
             continue;
         }
         if break_killed {

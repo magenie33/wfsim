@@ -703,6 +703,15 @@ pub(super) fn launch<'p>(
                 surface_blasts.extend(hits);
             }
         }
+        if let Some(ink) = active.bespoke.as_ref().filter(|b| b.ink_puddle_seconds > 0.) {
+            let contact = path.detonations.first().map(|d| (d.point, d.seconds))
+                .or_else(|| path.impacts.last().map(|h| (h.point, h.seconds)));
+            if let Some(((point, seconds), radial)) = contact.zip(active.radial) {
+                let start = l.t + seconds;
+                me.bespoke.ink_puddles.retain(|&(_, _, end, _)| end > l.t);
+                me.bespoke.ink_puddles.push((point, start, start + ink.ink_puddle_seconds, radial.radius_m));
+            }
+        }
         // The immediate pulse queries its own sphere at projectile contact.
         let mut pulse_hits = Vec::new();
         let mut pulse_on_surface = false;

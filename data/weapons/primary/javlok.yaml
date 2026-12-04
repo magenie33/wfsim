@@ -24,6 +24,7 @@ introduced: "19.4"
 internal_name: /Lotus/Weapons/Grineer/LongGuns/GrnFlameSpear/GrnFlameSpear
 weakness_bonus: 0.0
 noise: alarming
+holstered_reload_fraction: 0.33
 ammo_type: primary
 ammo_max: 150
 ammo_pickup: 60

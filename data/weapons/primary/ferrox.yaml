@@ -26,6 +26,7 @@ introduced: "19.13"
 internal_name: /Lotus/Weapons/Corpus/LongGuns/Spears/Railgun/CorpusRailgun
 weakness_bonus: 0.5
 noise: alarming
+holstered_reload_fraction: 0.33
 ammo_type: primary
 ammo_max: 100
 ammo_pickup: 20

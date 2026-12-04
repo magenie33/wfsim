@@ -565,10 +565,10 @@ fn panel_for_spec(
         )),
         form: FormKind::parse(&s.form),
         alt_fire_toggles: s.alt_fire_toggles,
-        // Empty until an evolution writes into it (data::evolutions::apply).
-        indirect: if s.innate_ammo_conversion > 0.0 {
-            vec![(crate::model::IndirectStat::AmmoConversion, s.innate_ammo_conversion)]
-        } else { Vec::new() },
+        indirect: [
+            (crate::model::IndirectStat::AmmoConversion, s.innate_ammo_conversion),
+            (crate::model::IndirectStat::HolsteredReload, s.holstered_reload_fraction),
+        ].into_iter().filter(|(_, amount)| *amount > 0.0).collect(),
         base_vector: vector,
         extra_hit_reads: s.attack.extra_hit_reads.as_deref().map(|x| x.0),
         base_crit_chance: s.attack.crit_chance,

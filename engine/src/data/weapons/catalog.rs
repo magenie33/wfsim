@@ -58,7 +58,7 @@ pub fn fill_template(tpl: &str, params: &BTreeMap<String, String>) -> String {
 ///   - `form`, `default_form`, `transform_group`, `transforms_to/from`,
 ///     `incarnon`, `id`, `name` — the entry's own identity;
 ///   - `source`, because a form that shares a page still says so itself.
-pub(super) const INHERITED: [&str; 36] = [
+pub(super) const INHERITED: [&str; 37] = [
     "weakness_bonus", "innate_weakpoint_crit_chance",
     "slot", "class", "weapon_type", "mod_pools", "mastery_rank", "max_rank", "accuracy", "exalted", "fixed_stance",
     "no_exilus_slot",
@@ -67,7 +67,7 @@ pub(super) const INHERITED: [&str; 36] = [
     "wielders", "wielder_names",
     "disposition", "polarities", "exilus_polarity", "stance_polarity", "riven_family",
     "internal_name", "noise", "magazine", "reload_seconds", "ammo_type",
-    "ammo_max", "ammo_pickup", "innate_ammo_conversion", "traits", "deployment", "no_resupply",
+    "ammo_max", "ammo_pickup", "innate_ammo_conversion", "holstered_reload_fraction", "traits", "deployment", "no_resupply",
     "innate_co_per_type", "reload_from_empty_speed",
     // THE COMBO COUNTER'S CLOCK IS THE WEAPON'S, not a way of swinging it —
     // five seconds on almost every melee. A form that does not inherit it reads

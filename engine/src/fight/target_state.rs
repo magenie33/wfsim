@@ -168,6 +168,26 @@ impl TargetState {
         }
     }
 
+    /// The ink culling strike reads the remaining health and shield together.
+    pub(super) fn cull_inked(&mut self, foe: &Foe, threshold: f64, t: f64,
+        mit: &Mitigation, rec: &crate::record::Record) -> Option<(Settled, Option<Breakdown>)> {
+        let left = self.health + self.shield;
+        if self.phase != Phase::Physical || foe.mode == TargetMode::InfiniteHealth || self.overguard > 0.0
+            || foe.attenuation.is_some() || foe.spectral.is_some()
+            || left >= (self.max_health + self.max_shield) * threshold { return None; }
+        let amount = Settled { raw: left, effective: left, health: self.health, ..Default::default() };
+        let mut breakdown = watching(rec);
+        if let Some(b) = &mut breakdown {
+            let before = self.snapshot(foe, mit, t);
+            b.reset(1., before.armor, before);
+            for (pool, effective) in [(crate::target::Pool::Shield, self.shield), (crate::target::Pool::Health, self.health)] {
+                b.push(Portion { pool, dtype: DamageType::Corrosive, share: effective / left,
+                    effective, ..Default::default() });
+            }
+        }
+        Some((self.finish(foe, t, 0., self.shield, self.health, amount), breakdown))
+    }
+
     /// THE POOLS AND THE LIVE ARMOUR, as a row of the combat record needs them.
     ///
     /// Taken BEFORE the instance lands, which is what makes the record a chain

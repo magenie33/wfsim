@@ -2479,6 +2479,10 @@ fn health_fed_reload_draws_from_the_wielder_and_headshots_can_restore_it() {
 
 #[test]
 fn holstered_refill_spends_reserve_and_never_fires_a_reload_trigger() {
+    for id in ["javlok", "ferrox", "tenet_ferrox", "scourge", "scourge_prime", "afentis", "afentis_prime"] {
+        let spear = params(&json!({"weapon":id, "mode":"base", "holster_to_refill":true}));
+        assert_eq!(spear.holstered_reload_fraction, 0.33, "{id}");
+    }
     for (weapon, perk) in [("dera","dera_evolved_autoloader"),("dera_vandal","dera_vandal_evolved_autoloader"),
         ("felarx","felarx_evolved_autoloader")] {
         let mut p = params(&json!({"weapon":weapon,"mode":"base","evolutions":[perk],"holster_to_refill":true,
@@ -2790,8 +2794,50 @@ fn aiming_blocks_frontal_projectiles_and_charges_the_single_shot_gauge() {
     };
     let frontal = run(&v);
     assert!(frontal.incoming.blocked > 0. && frontal.transforms > 0 && frontal.kills == 0, "{:?} {}", frontal.incoming, frontal.transforms);
+    let mut attempt = v.clone();
+    attempt["apl"] = json!([{"action":{"do":"attempt_alt_fire"},"when":{"if":"always"}}]);
+    let drained = run(&attempt);
+    assert!(drained.incoming.blocked > 0. && drained.kills == 0);
+    assert_eq!(drained.transforms, 0, "repeated partial releases must spend the charge without firing");
     for h in v["incoming_hits"].as_array_mut().unwrap() { h["source_body"] = json!(1); }
     let back = run(&v);
     assert_eq!(back.incoming.blocked,0.);
     assert_eq!(back.transforms,0);
+}
+
+#[test]
+fn ink_blast_culls_once_per_life_and_uses_no_reserve() {
+    let mut p = params(&json!({"weapon":"enkaus","mode":"alternate","enemy":"corrupted_heavy_gunner",
+        "level":1,"duration":10,"infinite_ammo":false,"target_at":[0.,6.],
+        "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}}));
+    assert!(p.infinite_reserve);
+    p.spread = None;
+    p.foe.base_armor = 0.;
+    p.foe.base_shield = 0.;
+    p.foe.base_overguard = 0.;
+    p.foe.base_health = 100.;
+    p.foe.level = p.foe.base_level;
+    let culls = |p: &fight::FightParams| record(p).events().iter().filter(|e|
+        matches!(&e.kind, Kind::Damage(d) if d.crit_tier == 6 && d.crit_damage == 1.
+            && d.dtype == wfsim_engine::rules::damage::DamageType::Corrosive)).count();
+    assert!(culls(&p) > 0, "a wounded stained enemy receives a separate culling strike");
+    p.foe.mode = wfsim_engine::target::TargetMode::InfiniteHealth;
+    assert_eq!(culls(&p), 0);
+}
+
+
+#[test]
+fn switching_from_an_ink_grenade_to_the_beam_preserves_ammo_on_stained_targets() {
+    let mut p = params(&json!({"weapon":"enkaus","mode":"alternate","enemy":"corrupted_heavy_gunner",
+        "level":9999,"duration":18,"infinite_ammo":false,"target_at":[0.,6.],
+        "apl":[{"action":{"do":"switch_mode","form":"base"},"when":{"if":"magazine_at_most","pct":0.75}}],
+        "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}}));
+    p.spread = None;
+    let mut plain = p.clone();
+    plain.bespoke.as_mut().unwrap().ink_on_blast_seconds = 0.;
+    plain.bespoke.as_mut().unwrap().ink_puddle_seconds = 0.;
+    let run = |p: &fight::FightParams| fight::run_once(p, &mut wfsim_engine::rules::rng::Rng::new(7));
+    let (with, without) = (run(&p), run(&plain));
+    assert!(with.shots > without.shots && with.reloads < without.reloads,
+        "stained {}/{} control {}/{}", with.shots, with.reloads, without.shots, without.reloads);
 }

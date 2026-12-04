@@ -26,6 +26,7 @@ introduced: "32.2"
 internal_name: /Lotus/Weapons/Corpus/BoardExec/Primary/CrpBEFerrox/CrpBEFerrox
 weakness_bonus: 0.5
 noise: alarming
+holstered_reload_fraction: 0.33
 ammo_type: primary
 ammo_max: 100
 ammo_pickup: 20
