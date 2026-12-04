@@ -119,6 +119,7 @@ jobs:
       # the last step. The run that just scored holds the newest numbers; it
       # takes whatever base is current and writes them on top.
       - name: Verify CI for the snapshot assembler source
+        if: inputs.revalidate_only != true || github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -156,6 +157,10 @@ jobs:
             rm -rf /tmp/out && mkdir -p /tmp/out
             cp -r --parents $GENERATED /tmp/out/
             git fetch origin "$SNAPSHOT_REF"
+            if ! git diff --quiet "$GITHUB_SHA" "origin/$SNAPSHOT_REF" -- . ':!site' ':!desktop/payload' ':!mcp/engine.js' ':!data/board_state.yaml'; then
+              echo "::error::source changed during assembly; rebuild the snapshot on the new source"
+              exit 1
+            fi
             git reset --hard "origin/$SNAPSHOT_REF"
             cp -r /tmp/out/. .
             if git diff --quiet -- $GENERATED; then

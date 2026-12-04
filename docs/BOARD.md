@@ -49,7 +49,10 @@ same engine admission helper as the published-board test. It removes illegal
 rows and rebuilds indexes without fetching the library or score facts. Legal
 row bytes and measurement clocks remain intact; listed counts follow the rows,
 and submission counts retain the last full projection. No row or score is
-added. The daily full projection still reads the authoritative facts.
+added. A full archive projection resolves each active measurement's engine
+through its signed manifest and requires successful engine tests on that
+source. Publishing to main also requires successful CI for the assembler.
+A removal-only repair on an integration branch precedes that branch's CI.
 
 ## Build workflows
 

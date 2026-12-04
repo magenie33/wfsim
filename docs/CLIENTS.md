@@ -223,7 +223,9 @@ and a download is all that costs.
 
 - `GET https://wfsim-1388973035.cos.ap-shanghai.myqcloud.com/engine/latest.json`
   (or `engine/<engine>.json` for one engine) → `{ sig, signed }`. `signed` is
-  JSON text `{ engine, commit, abi, files, data }`, `files` by target
+  JSON text with `engine`, `commit`, `abi`, `files` and `data`. When CI supplies
+  the release, `ci.sha` and `ci.run` identify its full source commit and run.
+  Older manifests carry the source abbreviation in `commit`. The `files` map is keyed by target
   (`x86_64-windows`, `x86_64-linux`, `aarch64-linux`, `aarch64-macos`, `x86_64-macos`) each
   `{ path, sha256, size }`, the library
   at `<bucket>/<path>`, and `data` the official data pack the same way. `sig` is the hex Ed25519 signature of the bytes of
