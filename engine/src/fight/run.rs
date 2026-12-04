@@ -927,6 +927,11 @@ pub fn run_once_traced(
             // THE OTHER MODE, TAKEN UP: its params, what it reads and its list,
             // and the one magazine held to what this mode holds.
             Flow::Switch => {
+                let was_paired_rifle = me.params.bespoke.as_ref().is_some_and(|b| b.precision_on_headshot > 0);
+                if me.params.bespoke.as_ref().is_some_and(|b| b.paired_charge_cap > 0) {
+                    me.bespoke.paired_swap_pending = true;
+                }
+                if was_paired_rifle { me.bespoke.rifle_magazine = Some(me.ammo.loaded); }
                 me.bespoke.deployment_refill = None;
                 if let Some(o) = me.other.as_mut() {
                     if me.params.beam_ramp.is_some_and(|s| s.reset_on_release) {
@@ -938,7 +943,11 @@ pub fn run_once_traced(
                     std::mem::swap(&mut me.apl, &mut o.apl);
                 }
                 me.ammo.cap = me.params.magazine_size;
-                me.ammo.loaded = me.ammo.loaded.min(me.ammo.cap);
+                if !was_paired_rifle && me.params.bespoke.as_ref().is_some_and(|b| b.precision_on_headshot > 0) {
+                    me.ammo.loaded = me.bespoke.rifle_magazine.take().unwrap_or(me.ammo.cap);
+                } else {
+                    me.ammo.loaded = me.ammo.loaded.min(me.ammo.cap);
+                }
                 me.next_t = t;
                 continue;
             }
@@ -1620,6 +1629,7 @@ pub fn run_once_traced(
         } else {
             (interactive_orbs::OrbCentre::Planar(me.params.aim_point()), None)
         };
+        me.bespoke.paired_swap_pending = false;
         r.shots += 1;
         r.body_shots += bodies.len() as u32;
 

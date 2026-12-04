@@ -52,11 +52,26 @@ const seatPresetItems = (weapon) => [
     hint: tr("no build — unmodded") },
 ];
 
-function carriedMeleePayload() {
-  const ref = sim.carried_melee;
-  if (!ref || !weaponExists(ref.weapon)) return null;
+function carriedPrimaryPayload() {
+  const ref = sim.carried_primary;
+  if (!ref || !weaponExists(ref.weapon) || !(META?.weapons || []).find(w => w.id === presetWeapon())?.mod_pools?.includes("nikana")) return null;
   const build = seatPayload(seatState(ref));
-  return { weapon: build.weapon, mods: build.mods };
+  return {weapon: build.weapon, mods: build.mods};
+}
+
+function carriedMeleeRef() {
+  const paired = (META?.weapons || []).find(w => w.id === presetWeapon())?.paired_melee;
+  return paired && sim.carried_melee?.weapon !== paired
+    ? {weapon: paired, preset: DEFAULT_PRESET_ID} : sim.carried_melee;
+}
+
+function carriedMeleePayload() {
+  const ref = carriedMeleeRef();
+  if (!ref || !weaponExists(ref.weapon)) return null;
+  const paired = (META?.weapons || []).find(w => w.id === presetWeapon())?.paired_melee;
+  if (ref.weapon === paired && ref.preset === DEFAULT_PRESET_ID) return null;
+  const build = seatPayload(seatState(ref));
+  return paired ? build : { weapon: build.weapon, mods: build.mods };
 }
 
 function setRoster(list) {
@@ -105,23 +120,38 @@ function renderRoster() {
     ${hit.ally_distance_m == null ? "" : `<label>${escHtml(tr("Ally distance (m)"))} <input type="number" data-hit="ally_distance_m" min="0" step="any" value="${Number(hit.ally_distance_m)}"></label>`}
     <button type="button" data-remove-hit>${escHtml(tr("Remove"))}</button></div>`).join("");
   const full = list.length >= ROSTER_MAX();
+  const carried = carriedMeleeRef();
+  const paired = (META.weapons || []).find(w => w.id === presetWeapon())?.paired_melee;
   host.innerHTML = `<div class="rs">
     <div class="rs-row rs-you">
       <span class="rs-n">1</span>
       <span class="rs-me">${escHtml(tr("this build"))}</span>
       <span class="rs-hint">${escHtml(tr("the one this page is about, and the only one a board takes"))}</span>
     </div>
+    ${(META.weapons || []).find(w => w.id === presetWeapon())?.mod_pools?.includes("nikana") ? `<div class="carried-melee">
+      <span>${escHtml(tr("Carried primary"))}</span>
+      ${ddButton("dd-carried-primary", {
+        value: sim.carried_primary?.weapon || "", search: true,
+        items: [{value: "", label: tr("None")}, ...META.weapons.filter(w => w.slot === "primary")
+          .map(w => ({value: w.id, label: weaponEntryName(w), image: w.image}))],
+        onPick: id => setScenarioFields({carried_primary: id ? {weapon:id, preset:DEFAULT_PRESET_ID} : null}),
+      })}
+      ${sim.carried_primary && weaponExists(sim.carried_primary.weapon) ? ddButton("dd-carried-primary-preset", {
+        value: sim.carried_primary.preset, items: seatPresetItems(sim.carried_primary.weapon),
+        onPick: preset => setScenarioFields({carried_primary:{...sim.carried_primary, preset}}),
+      }) : ""}
+    </div>` : ""}
     <div class="carried-melee">
       <span>${escHtml(tr("Carried melee"))}</span>
-      ${ddButton("dd-carried-melee", {
-        value: sim.carried_melee?.weapon || "", search: true,
+      ${paired ? escHtml(weaponEntryName(META.weapons.find(w => w.id === paired))) : ddButton("dd-carried-melee", {
+        value: carried?.weapon || "", search: true,
         items: [{value: "", label: tr("None")}, ...(META.weapons || []).filter(w => w.slot === "melee")
           .map(w => ({value: w.id, label: weaponEntryName(w), image: w.image}))],
         onPick: id => setScenarioFields({carried_melee: id ? {weapon: id, preset: DEFAULT_PRESET_ID} : null}),
       })}
-      ${sim.carried_melee && weaponExists(sim.carried_melee.weapon) ? ddButton("dd-carried-melee-preset", {
-        value: sim.carried_melee.preset, items: seatPresetItems(sim.carried_melee.weapon),
-        onPick: preset => setScenarioFields({carried_melee: {...sim.carried_melee, preset}}),
+      ${carried && weaponExists(carried.weapon) ? ddButton("dd-carried-melee-preset", {
+        value: carried.preset, items: seatPresetItems(carried.weapon),
+        onPick: preset => setScenarioFields({carried_melee: {...carried, preset}}),
       }) : ""}
     </div>
     ${rows}

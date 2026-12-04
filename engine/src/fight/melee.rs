@@ -408,7 +408,7 @@ pub(super) fn prepare_melee_event(active: &FightParams, apl: &crate::data::apl::
                 can_fire: true, can_alt_fire: false, gauge_pct: 0.0, magazine_pct: 1.0, tennokai: true,
                 battery_would_empty: false, switch_to: None, glaive_in_flight: false,
                 in_base_form: true, can_perfect_reload: false, beacon_needed: false, beacon_sent: false,
-                detonate_ready: false, orb_needed: false, orb_active: false, remaining: &|_| 0.0,
+                detonate_ready: false, orb_needed: false, orb_active: false, paired_charges: [0; 2], remaining: &|_| 0.0,
             }).is_some_and(|r| r.action == crate::data::apl::Action::Heavy && r.when == crate::data::apl::When::Tennokai);
         let tennokai = flash && (converts || active.spends_combo);
         melee.input = Some(MeleeInputState {
@@ -1204,7 +1204,7 @@ pub(super) fn swing_this_shot(
             beacon_sent: false,
             detonate_ready: false,
             orb_needed: false,
-            orb_active: false,
+            orb_active: false, paired_charges: [0; 2],
             remaining: &|_| 0.0,
         })
         .is_some_and(|r| {
@@ -1228,7 +1228,7 @@ pub(super) fn swing_this_shot(
             beacon_sent: false,
             detonate_ready: false,
             orb_needed: false,
-            orb_active: false,
+            orb_active: false, paired_charges: [0; 2],
             remaining: &|_| 0.0,
         }));
     let detonates = active.form.is_throw()

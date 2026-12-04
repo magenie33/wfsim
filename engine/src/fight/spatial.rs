@@ -842,6 +842,22 @@ pub(super) fn launch<'p>(
                 })
             });
         }
+        if active.arrow_recovery > 0. && !active.infinite_reserve {
+            let stop = path.stopped_at.map(|point| (point, point.minus(path.muzzle).length()))
+                .or_else(|| scene.floor_contact(path.muzzle, path.direction, projectile_speed_mps, range).map(|(pt, travel, _)| (pt, travel)))
+                .or_else(|| path.impacts.last().map(|h| (h.exit, h.travel + h.material)));
+            if let Some((point, travel)) = stop {
+                let root = scene.player_origin();
+                let hip = crate::rules::geometry::Vec3([root.0[0], root.0[1] + 1.09 * f64::from(scene.input().player.controller.scale), root.0[2]]);
+                if point.minus(hip).length() <= active.pickup_range_m {
+                    for _ in 0..copies {
+                        if me.d.extra.chance(active.arrow_recovery) {
+                            me.bespoke.arrow_pickups.push(l.t + projectile_speed_mps.map_or(0., |speed| travel / speed));
+                        }
+                    }
+                }
+            }
+        }
         if active.cold_trail.is_some() {
             lay_spatial_cold_trail(me.seat, active, &scene, &path, l.t, copies, entities);
         }

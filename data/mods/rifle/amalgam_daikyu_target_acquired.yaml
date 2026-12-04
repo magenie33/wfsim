@@ -5,14 +5,18 @@ polarity: madurai
 base_drain: 10
 max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/DualSource/Rifle/DaikyuKatanaMod
-description: "+75% to Headshot Multiplier\n+3% Life Steal on Nikanas\n60% chance to pickup used arrows."
+description: "+X% to Headshot Multiplier\n+X% Life Steal on Nikanas\nX% chance to pickup used arrows."
 exclusive_to: [daikyu, daikyu_prime, daikyu_prime_quick]
 excludes_weapon: [sentinel_weapon]
-lower_ranks_unmodelled: true
 effects:
   - kind: headshot_damage_bonus
+    rank0: 0.125
     rankMax: 0.75
-  - kind: unmodelled
-    clause: "Nikana Life Steal and arrow recovery"
+  - kind: nikana_life_steal
+    rank0: 0.005
+    rankMax: 0.03
+  - kind: arrow_recovery
+    rank0: 0.10
+    rankMax: 0.60
 source:
   url: https://wiki.warframe.com/w/Amalgam_Daikyu_Target_Acquired

@@ -419,6 +419,7 @@ pub fn meta_json() -> Value {
                 "has_charge_release_input": wfsim_engine::data::weapons::forms_of(&w.id).iter()
                     .filter_map(|f| wfsim_engine::data::weapons::spec(f.weapon_id))
                     .any(|s| s.attack.charge_ammo_per_second.is_some() || s.bespoke.as_ref().is_some_and(|b| b.charge_input.is_some())),
+                "paired_melee": wfsim_engine::data::weapons::spec(&w.id).and_then(|s| s.paired_melee.as_deref()),
                 "has_trigger_spool": wfsim_engine::data::weapons::forms_of(&w.id).iter()
                     .filter_map(|f| wfsim_engine::data::weapons::spec(f.weapon_id))
                     .any(|s| s.attack.sustained_fire_rate.is_some()),

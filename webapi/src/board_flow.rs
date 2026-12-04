@@ -173,7 +173,9 @@ pub fn observation(record: &Value, raw: Option<&Value>) -> Value {
             for field in ["custom_enemies","also_acting","incoming_hits"] {
                 if object.get(field).is_some_and(|v|v.as_array().is_some_and(Vec::is_empty)) {object.remove(field);}
             }
-            if object.get("carried_melee").is_some_and(Value::is_null) {object.remove("carried_melee");}
+            for field in ["carried_melee", "carried_primary"] {
+                if object.get(field).is_some_and(Value::is_null) {object.remove(field);}
+            }
             if object.get("ground_finishers").and_then(Value::as_bool)==Some(false) {object.remove("ground_finishers");}
             if object.get("overshield_points").and_then(Value::as_f64)==Some(0.0) {object.remove("overshield_points");}
         }

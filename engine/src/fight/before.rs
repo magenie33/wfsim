@@ -49,6 +49,11 @@ pub(super) fn before_the_shot(
     switch_to: Option<super::cycle::SwitchTo>,) -> Flow {
     let t = *t_at;
     bespoke.advance_guard(params, incarnon, t);
+    if !bespoke.arrow_pickups.is_empty() {
+        let before = bespoke.arrow_pickups.len();
+        bespoke.arrow_pickups.retain(|at| *at > t);
+        ammo.reserve = (ammo.reserve + (before - bespoke.arrow_pickups.len()) as f64).min(params.reserve_ammo);
+    }
         // THE FRAME FOR THIS INSTANT IS ALREADY DRAWN, by the scan loop just
         // before it chose whose turn this is. It has to be sampled there: a
         // frame carries EVERY seat's buffs and this function holds only the
@@ -121,6 +126,7 @@ pub(super) fn before_the_shot(
                 contribs.infinite_ammo
                     || weakpoint_ammo(params.weakpoint_stacks, weakpoint_pile, t)
                     || buff_total(active, crate::model::BuffGrant::InfiniteAmmo, buff_stacks, t) > 0.0
+                    || (bespoke.ferocity > 0 && active.bespoke.as_ref().is_some_and(|b| b.precision_on_headshot > 0))
                     || t < bespoke.free_ammo_until
                     || t < bespoke.overdrive_until,
             );
@@ -293,6 +299,10 @@ pub(super) fn before_the_shot(
             return Flow::Break;
         }
         if active.uses_reserve_arrows() && !can_fire(ammo.available(params, incarnon), next_cost) {
+            if let Some(at) = bespoke.arrow_pickups.iter().copied().min_by(f64::total_cmp) {
+                *t_at = at;
+                return Flow::Continue;
+            }
             return Flow::Break;
         }
         // …AND A CLOCK ENDS THE OTHER KIND, before the magazine block below,

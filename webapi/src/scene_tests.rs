@@ -2841,3 +2841,75 @@ fn switching_from_an_ink_grenade_to_the_beam_preserves_ammo_on_stained_targets()
     assert!(with.shots > without.shots && with.reloads < without.reloads,
         "stained {}/{} control {}/{}", with.shots, with.reloads, without.shots, without.reloads);
 }
+
+#[test]
+fn rifle_headshots_charge_the_independently_modded_bayonet() {
+    let mut v = json!({"weapon":"vinquibus","mode":"base","target_at":[0.,1.5],"enemy":"corrupted_heavy_gunner",
+        "level":9999,"runs":1,"duration":10.,"headshot_pct":100.,
+        "apl":[{"action":{"do":"switch_mode","form":"neutral"},"when":{"if":"precision_at_least","stacks":2}}],
+        "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}});
+    let p = params(&v);
+    let bare = p.toggle.as_ref().unwrap().other.damage.total();
+    v["carried_melee"] = json!({"weapon":"vinquibus_melee","mods":["pressure_point"]});
+    let mut p = params(&v);
+    assert!(p.toggle.as_ref().unwrap().other.damage.total() > bare);
+    p.spread = None;
+    let mut control = p.clone();
+    control.toggle.as_mut().unwrap().other.bespoke.as_mut().unwrap().melee_precision_bonus = 0.;
+    let total = |p: &fight::FightParams| record(p).events().iter().filter_map(|e| match &e.kind {
+        Kind::Damage(d) => Some(d.effective), _ => None,
+    }).sum::<f64>();
+    assert!(total(&p) > total(&control), "earned precision must change the melee hit");
+}
+
+#[test]
+fn returning_to_the_rifle_spends_ferocity_instead_of_ammunition() {
+    let mut p = params(&json!({"weapon":"vinquibus","mode":"base","target_at":[0.,1.5],
+        "enemy":"corrupted_heavy_gunner","level":1,"duration":24.,"headshot_pct":100.,
+        "apl":[{"action":{"do":"switch_mode","form":"neutral"},"when":{"if":"precision_at_least","stacks":2}},
+        {"action":{"do":"switch_mode","form":"base"},"when":{"if":"ferocity_at_least","stacks":4}}],
+        "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}}));
+    p.spread = None;
+    let c = p.toggle.as_mut().unwrap();
+    c.other.foe.base_health = 5.;
+    c.other.foe.base_armor = 0.;
+    let run = |p: &fight::FightParams| fight::run_once(p,&mut wfsim_engine::rules::rng::Rng::new(7));
+    let with = run(&p);
+    p.toggle.as_mut().unwrap().other.bespoke.as_mut().unwrap().ferocity_on_melee_kill = 0;
+    let without = run(&p);
+    assert!(with.headshots > without.headshots && with.kills > 0, "the bayonet kill sends the wielder back to the rifle");
+}
+
+#[test]
+fn amalgam_arrow_recovery_requires_a_reachable_used_arrow() {
+    let mut p = params(&json!({"weapon":"daikyu","mods":["amalgam_daikyu_target_acquired"],
+        "enemy":"corrupted_heavy_gunner","level":9999,"infinite_ammo":false,"duration":18.,"target_at":[0.,6.],
+        "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}}));
+    assert_eq!(p.arrow_recovery, 0.6);
+    p.arrow_recovery = 1.;
+    p.spread = None;
+    p.reserve_ammo = 2.;
+    p.pickup_range_m = f64::INFINITY;
+    let run = |p: &fight::FightParams| fight::run_once(p,&mut wfsim_engine::rules::rng::Rng::new(7));
+    assert!(run(&p).shots > 2);
+    p.pickup_range_m = 0.;
+    assert_eq!(run(&p).shots, 2);
+}
+
+#[test]
+fn a_carried_bow_grants_life_steal_to_one_handed_nikanas() {
+    let mut v = json!({"weapon":"nikana","carried_primary":{"weapon":"daikyu_prime",
+        "mods":["amalgam_daikyu_target_acquired@0"]},"target_at":[0.,1.5],"duration":8.,
+        "wf_health":2000.,"wf_shield":0.,"wf_armor":0.,"enemy":"corrupted_heavy_gunner","level":10,
+        "incoming_hits":[{"at":0.,"damage":1000.,"blocking":false}],
+        "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}});
+    for id in ["nikana","sepfahn_one_handed"] {
+        v["weapon"] = json!(id);
+        let p = params(&v);
+        assert_eq!(p.tenno.carried_life_steal, 0.005);
+        let r = fight::run_once(&p,&mut wfsim_engine::rules::rng::Rng::new(7));
+        assert!(r.incoming.melee_health_restored > 0.);
+    }
+    v["weapon"] = json!("tatsu");
+    assert_eq!(params(&v).tenno.carried_life_steal, 0.);
+}

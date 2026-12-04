@@ -55,6 +55,8 @@ pub struct Tenno {
     pub incoming_hits: Vec<IncomingHit>,
     #[serde(default)]
     pub carried_gore_chance: f64,
+    #[serde(default)]
+    pub carried_life_steal: f64,
     /// Mitigates health damage only, and the number **Primary Bulwark** reads:
     /// "+1% damage for each unit of armor past 1,000". 0 = no frame chosen.
     pub armor: f64,

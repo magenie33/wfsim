@@ -1110,7 +1110,6 @@ ui:
   3D · Contact: 三维 · 贴身
   3D · Custom scene: 三维 · 自定义场景
   "Each pellet adds 2 to the melee combo count, up to 28 a shot, and on Kullervo it adds 7 s of combo duration (wiki). There is no melee weapon here, so none of this applies.": "每颗弹丸给近战连击数 +2，单发上限 28；装在 Kullervo 身上还会给近战 +7 秒连击持续时间（wiki）。这里没有近战武器，所以都不适用。"
-  "Equipping it also takes the melee slot, so a Vinquibus loadout has no melee weapon; this fight has no melee to give up.": "装备它会同时占用近战槽位，所以带 Vinquibus 的配置没有近战武器；本场本来就没有近战。"
   "Each way costs an animation — {in}s in, {out}s out, both scaled by reload speed.": 两个方向各有一段动作 —— 进入 {in} 秒、退出 {out} 秒，都会被装填速度缩放。
   "Effective Fire Rate": 实际射速
   "Efficient Beams, the Convectrix-exclusive mod — a weapon-exclusive card outside the pools this roster loads": "「Efficient Beams」，Convectrix 的专属 MOD——这是一张武器专属卡，不在本武器库载入的卡池里"
@@ -1655,7 +1654,6 @@ ui:
   "Detonate after release (s, 0 for impact)": "发射后引爆时间（秒，0 表示碰撞引爆）"
   "Release at charge (%, -1 follows mode)": "松开发射时的蓄力（%，-1 跟随模式）"
   "The deployed disc highlights enemy heads within 20 m.": "部署的圆盘会高亮其周围 20 米内的敌人头部。"
-  "Amalgam Daikyu Target Acquired still lacks arrow recovery and its Nikana life steal.": "尚未模拟该专属 MOD 的箭矢回收和侍刃吸血。"
   "Tether Grenades tethering and the Napalm Grenades burning patches remain unmodelled.": "尚未模拟牵引榴弹的牵引和燃烧榴弹的持续火区。"
   "Sprint while reloading": "装填时冲刺"
   "Aiming highlights enemies within 100 m.": "瞄准时会高亮 100 米内的敌人。"
@@ -1819,7 +1817,6 @@ ui:
   "has an Eximus variant": 存在卓越者变体
   head: 头部
   "headshots": 爆头
-  "Headshots grant 2 stacks (max 16) of Vinquibus Precision, +250% melee damage; it lands on a weapon the sim does not fire, so it adds nothing here.": "爆头会获得 2 层（上限 16 层）Vinquibus Precision，近战伤害 +250%；它作用在模拟不会使用的武器上，所以这里不产生收益。"
   "held": 持续
   "hip-fire": 腰射
   "how big the roll was, as a share of base damage — a Lich rolls it randomly and Valence Fusion raises it, capping at the number on the right": 这次roll出来多大，按基础伤害的比例算——Lich 随机给，效价融合可以往上提，上限就是右边那个数

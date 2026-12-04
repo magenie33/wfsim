@@ -202,6 +202,7 @@ pub(crate) struct Entrant {
     /// The other mode a list that switches inside the fight goes to
     /// (`switch_mode,form=…`), resolved from the same build.
     toggle: Option<WeaponBase>,
+    paired: Option<Box<FightParams>>,
     roster: Vec<FightParams>,
     pub(crate) seat_weapons: Vec<String>,
 }
@@ -257,6 +258,30 @@ impl Entrant {
                 .find(|f| f.kind.id() == form && f.weapon_id != fight.single_form)
                 .map(|f| base_for(v, f.weapon_id, &evo_refs))
         });
+        let mut paired = None;
+        if let Some(id) = wfsim_engine::data::weapons::spec(&info.id).and_then(|s| s.paired_melee.as_deref()) {
+            let forms = wfsim_engine::data::weapons::forms_of(id);
+            let selected = fight.arena.apl.0.iter().find_map(|r| match &r.action {
+                wfsim_engine::data::apl::Action::SwitchMode { form } => forms.iter().find(|f| f.kind.id() == form),
+                _ => None,
+            });
+            if let Some(form) = selected {
+                let mut blade = v.get("carried_melee").filter(|c| c.get("weapon").and_then(Value::as_str) == Some(id))
+                    .cloned().unwrap_or_else(|| serde_json::json!({"weapon":id}));
+                blade["form"] = serde_json::json!(form.kind.id());
+                blade["apl"] = serde_json::json!([]);
+                for key in ["wielder","wf_health","wf_energy","wf_shield","wf_armor"] {
+                    if let Some(value) = v.get(key) { blade[key] = value.clone(); }
+                }
+                let blade = Self::new(&blade, true)?;
+                let ids = v.get("carried_melee").filter(|b| b.get("weapon").and_then(Value::as_str) == Some(id))
+                    .map_or_else(Vec::new, mod_ids);
+                let seated = blade.seat(&ids)?;
+                let (_, mut blade_params) = blade.bare(&seated, &fight.arena)?;
+                blade_params.apl_inserted = fight.arena.apl.clone();
+                paired = Some(Box::new(blade_params));
+            }
+        }
         // EVERYTHING ELSE ACTING IN THIS FIGHT. Each entry is a request of its
         // own and resolves through the same path; the ARENA is this fight's, so
         // no seat can quietly be fighting a different enemy.
@@ -272,6 +297,7 @@ impl Entrant {
             from,
             unarmed,
             toggle,
+            paired,
             roster,
             seat_weapons,
         })
@@ -326,6 +352,9 @@ impl Entrant {
         }, arena, &self.arcane_fx, &self.terms);
         // …HOLDING THE OTHER MODE when the list switches, which only a weapon
         // stating its switch time may do.
+        if let Some(blade) = &self.paired {
+            return Ok((panel, params.with_toggle((**blade).clone(), 0., 0.)));
+        }
         let params = match &self.toggle {
             Some(tb) => {
                 let secs = wfsim_engine::data::weapons::spec(&info.id).and_then(|s| {

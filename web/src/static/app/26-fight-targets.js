@@ -25,7 +25,7 @@ function theFight(over) {
     // Resolved HERE rather than stored resolved, so a seat's preset edited in
     // its own weapon page is the build this fight runs on the next Run.
     also_acting: alsoActingPayload(),
-    carried_melee: carriedMeleePayload(),
+    carried_primary: carriedPrimaryPayload(), carried_melee: carriedMeleePayload(),
     ...(over || {}) };
 }
 

@@ -353,6 +353,7 @@ pub struct FightParams {
     pub ammo_cost: f64,
     /// Reserve pool, consumed by reloads when `infinite_reserve` is off.
     pub reserve_ammo: f64,
+    pub arrow_recovery: f64,
     pub holstered_reload_fraction: f64,
     /// DO THE BODIES DROP AMMO? The fight's own switch (`engine::ammo` rolls
     /// it per kill). It decides nothing while `infinite_reserve` is on, which

@@ -158,7 +158,7 @@ const frameOf = (id) => frames().find((f) => f.id === id);
 // scenario, and the enemy half of the scenario has no business travelling with
 // a panel request.
 function tennoPayload() {
-  return { ...Object.fromEntries(TENNO_KEYS.map((k) => [k, sim[k]])), carried_melee: carriedMeleePayload() };
+  return { ...Object.fromEntries(TENNO_KEYS.map((k) => [k, sim[k]])), carried_primary: carriedPrimaryPayload(), carried_melee: carriedMeleePayload() };
 }
 
 /// ONE SEAT'S HALF OF A REQUEST, from a BUILD STATE rather than from the

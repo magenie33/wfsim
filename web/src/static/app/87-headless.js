@@ -468,6 +468,7 @@ function headlessDefaultScenario(meta, contact, metric) {
     ground_finishers: !!d.ground_finishers,
     incoming_hits: Array.isArray(d.incoming_hits) ? d.incoming_hits.map(hit => ({...hit})) : [],
     carried_melee: d.carried_melee || null,
+    carried_primary: d.carried_primary || null,
     also_acting: (Array.isArray(d.also_acting) ? d.also_acting : [])
       .map((x) => ({ weapon: x.weapon, preset: x.preset || "" })),
     // WHERE THE WEAPON IS POINTED. `null` means "at the target", which is the

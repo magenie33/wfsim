@@ -252,7 +252,8 @@ pub(super) fn resolve_the_shot(
             contribs.infinite_ammo
                 || weakpoint_ammo(params.weakpoint_stacks, weakpoint_pile, t)
                 || buff_total(active, crate::model::BuffGrant::InfiniteAmmo, buff_stacks, t) > 0.0
-                || t < bespoke.free_ammo_until
+                || (bespoke.ferocity > 0 && active.bespoke.as_ref().is_some_and(|b| b.precision_on_headshot > 0))
+                    || t < bespoke.free_ammo_until
                 || t < bespoke.overdrive_until,
         );
         // The cost of one round, the expression the spend below pays — one
@@ -267,6 +268,9 @@ pub(super) fn resolve_the_shot(
             active.bespoke.as_ref().and_then(|b| b.pellet_spool)
                 .map_or(active.ammo_cost, |spool| spool.ammo_cost_at(shots_now))
         };
+        if active.bespoke.as_ref().is_some_and(|b| b.precision_on_headshot > 0) {
+            bespoke.ferocity = bespoke.ferocity.saturating_sub(1);
+        }
         let mut round_cost = base_cost * (1.0 - efficiency);
         if active.bespoke.as_ref().is_some_and(|b| b.clip_explosion_bonus_per_round > 0.0) {
             bespoke.clip_rounds_consumed = ammo.loaded.max(0.0);

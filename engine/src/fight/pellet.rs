@@ -565,7 +565,8 @@ pub(super) fn settle_pellet(
             _ => 0.0,
         };
     let arcane_base_damage = live_base_damage_additions(params, active, arc, buff_stacks,
-        bd_reload_add + bd_eximus_add, t, tennokai_heavy);
+        bd_reload_add + bd_eximus_add, t, tennokai_heavy)
+        + if bespoke.precision_live { active.bespoke.as_ref().map_or(0., |b| b.melee_precision_bonus) } else { 0. };
     // FEIGNED RETREAT / SWIFT CONCLUSION: a condition on the TARGET,
     // evaluated per instance because the target's health is falling
     // while the shot is being resolved.

@@ -57,6 +57,11 @@ attack:
   combo_script:
     tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/BayonetMeleeTree
     context: CC_GROUND
+bespoke:
+  melee_precision_bonus: 2.5
+  ferocity_on_melee_kill: 4
+  paired_charge_cap: 16
+
 source:
   url: https://wiki.warframe.com/w/Vinquibus
 

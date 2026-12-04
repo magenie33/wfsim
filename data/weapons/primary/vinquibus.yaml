@@ -1,6 +1,7 @@
 id: vinquibus
 name: Vinquibus
 slot: primary
+paired_melee: vinquibus_melee
 weapon_type: primary
 # A BAYONET RIFLE THAT TAKES THE MELEE SLOT WITH IT, and the only entry in the
 # roster whose published polarities include one this engine's polarity set does
@@ -60,9 +61,9 @@ attack:
   range_m: 300.0
   damage: { puncture: 280, slash: 120 }   # total 400
 
-unmodeled:
-- Equipping it also takes the melee slot, so a Vinquibus loadout has no melee weapon; this fight has no melee to give up.
-- Headshots grant 2 stacks (max 16) of Vinquibus Precision, +250% melee damage; it lands on a weapon the sim does not fire, so it adds nothing here.
+bespoke:
+  precision_on_headshot: 2
+  paired_charge_cap: 16
 
 source:
   url: https://wiki.warframe.com/w/Vinquibus

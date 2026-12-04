@@ -4480,3 +4480,16 @@ culling threshold uses combined health and shields. The strike has its own
 Corrosive combat-record row and uses the usual death transition. Boss
 attenuation and spectral phases stand in for VIP and special death states
 where the encounter lacks the client's classifications.
+
+Vinquibus occupies the rifle and melee slots. Its bayonet uses a separate melee
+build. A weapon switch can select a bayonet form after two Precision stacks
+or return to the rifle after four Ferocity stacks. Rifle head contacts grant
+two Precision charges apiece. A connected melee attack spends one for its
+250% melee damage bonus. Each bayonet kill grants four free rifle shots.
+Both counters cap at sixteen. Swapping preserves the rifle magazine.
+
+Amalgam Daikyu Target Acquired rolls recovery where each used arrow stops.
+A recovered arrow within pickup range re-enters the reserve at its arrival
+time. A one-handed Nikana, including a Sepfahn Nikana, can read the equipped
+bow's augment through the carried primary build. The wielder heals on melee
+damage up to its current health cap.

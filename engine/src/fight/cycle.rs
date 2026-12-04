@@ -82,6 +82,8 @@ pub(super) fn charge_magazine_cycle(
         // is what decides — a rule inserted above `reload` stops the reload.
         let remains = ability_remains(params, *t);
         let mut now_state = incarnon.now(params, ammo, next_cost, *t, tennokai, &remains, switch_to.map(|s| s.form));
+        if bespoke.paired_swap_pending { now_state.switch_to = None; }
+        now_state.paired_charges = [bespoke.precision, bespoke.ferocity];
         now_state.beacon_needed = params.bespoke.as_ref().is_some_and(|b| b.beacon_crit_chance_bonus > 0.0)
             && *t >= bespoke.beacon_until
             && in_flight_count == 0

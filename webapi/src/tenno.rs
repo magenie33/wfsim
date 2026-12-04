@@ -220,9 +220,28 @@ pub(crate) fn tenno_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::te
     // THE OVERRIDES: a ticked stat replaces the wielder's, whatever built it —
     // the one gate no frame can open ("With Energy Max Over 700") is only
     // askable by typing. The Basmu's Dreadful Killshot reads health.
+    if !t.state.solo_weapon && info.mod_pools.iter().any(|pool| pool == "nikana") {
+        if let Some(build) = v.get("carried_primary") {
+            if let Ok(source) = crate::registry::weapon_of(build) {
+                if source.slot == "primary" {
+                    let ids = crate::simulate::mod_ids(build);
+                    let pool = wfsim_engine::data::mods::pool_naming(&source.id, &ids);
+                    t.carried_life_steal = ids.iter().filter_map(|id| pool.get(id))
+                        .flat_map(|card| &card.effects).filter_map(|effect| match effect {
+                            wfsim_engine::model::ModEffect::Indirect(wfsim_engine::model::IndirectStat::NikanaLifeSteal, fraction) => Some(*fraction),
+                            _ => None,
+                        }).fold(0., f64::max);
+                }
+            }
+        }
+    }
+    let paired = wfsim_engine::data::weapons::spec(&info.id).and_then(|s| s.paired_melee.as_deref());
+    if paired.is_some() { t.state.melee_equipped = true; }
     if !info.sentinel && info.slot != "melee" && !t.state.solo_weapon {
         if let Some(carried) = v.get("carried_melee") {
-            apply_carried_melee(carried, info, &mut t);
+            if paired.is_none_or(|id| carried.get("weapon").and_then(Value::as_str) == Some(id)) {
+                apply_carried_melee(carried, info, &mut t);
+            }
         }
     }
     t.health = get_f64(v, "wf_health", t.health).clamp(0.0, 100_000.0);
@@ -289,6 +308,9 @@ mod wielder_tests {
     fn carried_melee_grants_only_compatible_gun_bonuses_once() {
         let furax = json!({"carried_melee":{"weapon":"furax","mods":["amalgam_furax_body_count","amalgam_furax_body_count"]}});
         let ripkas = json!({"carried_melee":{"weapon":"ripkas","mods":["amalgam_ripkas_true_steel@0"]}});
+        let paired = tenno_from(&ripkas, crate::registry::weapon("vinquibus"));
+        assert_eq!(paired.carried_gore_chance, 0.);
+        assert!(paired.state.melee_equipped);
         let pistol = crate::registry::weapon("lex");
         let shotgun = crate::registry::weapon("sobek");
         assert!((tenno_from(&furax, pistol).bonuses.fire_rate - 0.45).abs() < 1e-9);

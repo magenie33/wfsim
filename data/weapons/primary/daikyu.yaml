@@ -81,9 +81,6 @@ attack:
 bespoke:
   charge_input: { minimum_ratio: 1.0, full_seconds: 1.0 }
 
-unmodeled:
-- Amalgam Daikyu Target Acquired still lacks arrow recovery and its Nikana life steal.
-
 source:
   url: https://wiki.warframe.com/w/Daikyu
 

@@ -206,6 +206,7 @@ impl Default for FightParams {
             ammo_class: Some(crate::rules::ammo::Pickup::Primary),
             ammo_cost: 1.0,
             reserve_ammo: 72.0,
+            arrow_recovery: 0.,
             holstered_reload_fraction: 0.0,
             ammo_efficiency_applies: true,
             multishot: 1.0,

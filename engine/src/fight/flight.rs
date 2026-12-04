@@ -220,6 +220,14 @@ pub(super) fn land_the_shot(
     let headshots_before = if spatial.is_some() { g.r.weakpoint_hits + g.r.headshots_on_others } else { l.headshots_before };
     let (firing_params, firing_fixed) = l.mode_for(me.params, &me.fixed, &me.other);
     let active = l.active(firing_params);
+    let melee_before = g.r.sources.direct + g.r.sources.radial;
+    let kills_before = g.r.kills;
+    let landed_before = g.r.hits;
+    let rifle_heads_before = g.r.headshots + g.r.headshots_on_others;
+    let paired = active.bespoke.as_deref().filter(|b| b.paired_charge_cap > 0);
+    if paired.is_some_and(|b| b.melee_precision_bonus > 0.) && me.bespoke.precision_swing != Some(l.t) {
+        me.bespoke.precision_live = me.bespoke.precision > 0;
+    }
     // …AND WHO IS ON THE LINE IS THE FIRING FORM'S ANSWER TOO: a form's punch
     // through is its own (`open`). A live grant's metres walk the line again
     // for this shot; with none, the engagement's list stands.
@@ -996,6 +1004,20 @@ pub(super) fn land_the_shot(
         }
     }
 
+    if active.form.is_melee() && active.tenno.carried_life_steal > 0. {
+        let damage = g.r.sources.direct + g.r.sources.radial - melee_before;
+        g.r.incoming.melee_health_restored += me.arc.wielder_at(&active.tenno, t).heal(damage.max(0.) * active.tenno.carried_life_steal);
+    }
+    if let Some(rule) = paired {
+        let heads = (g.r.headshots + g.r.headshots_on_others).saturating_sub(rifle_heads_before);
+        me.bespoke.precision = (me.bespoke.precision + heads * rule.precision_on_headshot).min(rule.paired_charge_cap);
+        me.bespoke.ferocity = (me.bespoke.ferocity + (g.r.kills - kills_before) * rule.ferocity_on_melee_kill).min(rule.paired_charge_cap);
+        if rule.melee_precision_bonus > 0. && me.bespoke.precision_live && g.r.hits > landed_before
+            && me.bespoke.precision_swing != Some(l.t) {
+            me.bespoke.precision -= 1;
+            me.bespoke.precision_swing = Some(l.t);
+        }
+    }
     // THE NEXT SHOT IS ARMED BY THIS ONE, pellets and spread included, and a
     // shot that found no weak point leaves it unarmed.
     me.weakpoint_next_shot_armed = g.r.weakpoint_hits + g.r.headshots_on_others > headshots_before;

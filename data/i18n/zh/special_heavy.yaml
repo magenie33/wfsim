@@ -1,6 +1,7 @@
 # Special melee attack limitations and existing DE weapon names.
 ui:
   "Three-dimensional bounces seek an eligible target in the reflected cone. Planar bounces use the reflected path.": "三维场景中，弹跳会在反射方向的锥形范围内寻找目标；平面场景沿反射路径弹跳。"
+  "Carried primary": "随身主武器"
   "Carried melee": "随身近战武器"
   "Overshield points": "过载护盾点数"
   "Attack wind-up (s)": "攻击前摇（秒）"
