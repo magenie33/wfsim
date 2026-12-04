@@ -109,7 +109,7 @@ fn default_headshot_pct(info: &WeaponInfo) -> f64 {
 /// A BROKEN ONE IS AN ERROR, not a silent fallback to the default target: the
 /// number a fight produces is meaningless if the target was quietly not the
 /// one asked for.
-fn custom_enemies(v: &Value) -> Result<Vec<wfsim_engine::data::enemies::EnemySpec>, String> {
+pub(crate) fn custom_enemies(v: &Value) -> Result<Vec<wfsim_engine::data::enemies::EnemySpec>, String> {
     let Some(arr) = v.get("custom_enemies").and_then(|a| a.as_array()) else {
         return Ok(Vec::new());
     };
