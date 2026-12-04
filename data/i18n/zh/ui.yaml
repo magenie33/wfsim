@@ -1651,6 +1651,7 @@ ui:
   "Attached mites highlight enemy heads for 5 seconds.": "附着的寄生虫会高亮显示敌人头部，持续 5 秒。"
   "The deployed disc highlights enemy heads within 20 m.": "部署的圆盘会高亮其周围 20 米内的敌人头部。"
   "Sprint while reloading": "装填时冲刺"
+  "Amalgam Argonak Metal Auger also reveals enemies near the reticle through cover.": "装备该专属 MOD 后，瞄准还会隔着掩体显示准星附近的敌人。"
   "Aiming highlights enemies within 100 m.": "瞄准时会高亮 100 米内的敌人。"
   "Kills leave an extra corpse for Desecrate.": "击杀时会为亵渎留下额外的尸体。"
   "Alternate fire changes the scope magnification.": "次要射击会切换瞄准镜倍率。"

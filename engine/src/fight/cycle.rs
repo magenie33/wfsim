@@ -144,7 +144,13 @@ pub(super) fn charge_magazine_cycle(
         } else {
             false
         };
-        let want = apl.pick(&now_state);
+        let want = if bespoke.dump_left>0 && now_state.can_fire {Action::MagazineBurst} else {apl.pick(&now_state)};
+        if want==Action::MagazineBurst && bespoke.dump_left==0 {
+            if let Some((delay,_))=params.bespoke.as_ref().and_then(|b|b.magazine_burst) {
+                bespoke.dump_left=ammo.loaded.ceil().max(0.) as u32;
+                bespoke.dump_spent=0.;bespoke.dump_kills=0;bespoke.dump_rate=Some(delay);
+            }
+        }
         if want == Action::AltFire
             && params.cycle.is_none()
             && params.form != crate::model::FormKind::AltFire
@@ -460,7 +466,8 @@ pub(super) fn charge_the_gauge(
         incarnon.weakpoint_mark = r.weakpoint_hits + r.headshots_on_others;
         incarnon.blast_mark = r.blast_gauge_hits;
         // Hits retain their firing form when they land after a return.
-        if incarnon.in_base_form && base_hit {
+        let recharge = !base_hit && params.bespoke.as_ref().is_some_and(|b|b.recharge_critical>0.);
+        if incarnon.in_base_form && (base_hit || recharge && bespoke.recharge_armed) {
             incarnon.charges += match charge_on {
                 crate::model::ChargeOn::WeakpointHits => {
                     ((r.weakpoint_hits + r.headshots_on_others) - headshots_before)
@@ -469,7 +476,7 @@ pub(super) fn charge_the_gauge(
                 crate::model::ChargeOn::DirectHits => {
                     (r.pellets - pellets_before).saturating_sub(overkill_pellets)
                 }
-                crate::model::ChargeOn::Kills => fresh_kills,
+                crate::model::ChargeOn::Kills => if recharge {0} else {fresh_kills},
                 crate::model::ChargeOn::HitsAndWeakpoints => weighted,
             };
             // A FULL GAUGE ARMS THE TRANSFORM; the cadence below still

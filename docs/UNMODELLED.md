@@ -65,26 +65,12 @@ go down every fight) and one it can never fire.
 
 ## The classes
 
-### 1. ONE TARGET
+### 1. Spatial targets
 
-The arena has a single enemy. Anything whose payoff is a second body is worth
-exactly zero and always will be, until the sim is spatial.
-
-- punch through (innate, mod-granted, or perk-granted) — the Felarx's infinite
-  body punch-through, Dual-Mode Chamber's +4 m;
-- "on punch through N enemies" triggers — Ruptured Plentitude, and **Unseen
-  Dread**, whose invisibility needs one shot to strike three enemies. Its
-  CRITICAL DAMAGE half still pays, because the wiki says the bonus takes
-  invisibility "from any source" — so the mod is partly modelled rather than
-  filed here whole;
-- a SECOND ENTITY beside the target: **Neutralizing Justice**'s Nullifier
-  generator (the wiki: it "has no effect on any other enemy in Warframe"), and
-  **Double Tap**'s object-hit reset, which needs a bubble or a tornado to hit;
-- chaining, radial spread onto others, corpse effects.
-
-**What would have to exist first:** more than one body. That is the same change
-AoE geometry needs (see `docs/CORE.md` and the AoE reference in memory), and it
-is the single biggest structural gap in the model.
+The primary combat model uses posed targets. Projectile contacts, punch
+through, multi-target triggers, corpse flight and room cover use the 3D scene.
+A supplied formation is required to exercise effects that need several
+different enemies. The planar fight remains available for diagnostics.
 
 ### 2. DISTANCE — MOSTLY MODELLED SINCE 2026-08-15
 
@@ -272,27 +258,16 @@ What the drops still do not model:
   it carries is consumed WHOLE here (a reserve one round short takes one round
   and loses fourteen). The wiki does not say whether the game tops up and leaves
   the rest; this is the pessimistic reading and it wants a measurement.
-- **WALKING.** The Tenno does not move, so a pack that falls outside
-  `pickup_range_m` is never collected rather than fetched a second later.
+- **Pickup movement.** The 3D scene supports supplied player travel. It has no
+  autonomous path planner that chases a missed pickup.
 
-### 6. NOBODY SHOOTS BACK
+### 6. Incoming attacks
 
-The target has no attack, so the player has no incoming damage, no shields to
-break, no overguard to gain.
-
-- Secondary Fortifier (overguard per damage dealt);
-- health/shield/overguard gating on the wielder;
-- HEALING — Winds of Purity's life steal, and **Bhisaj-Bal**'s 300 health per
-  three status effects. There is no pool for it to go into;
-- CROWD CONTROL, which is the mirror of the same fact: the target never acts, so
-  stopping it acting is worth nothing. **Metamorphic Magazine**'s petrify and
-  **Dizzying Rounds**' stun are here; both cards are equipped for their other
-  half (magazine/ammo, status chance);
-- `data/tenno/default.yaml`'s `health`/`shield` are placeholders at 1 for
-  exactly this reason.
-
-**What would have to exist first:** the target as an attacker. The `Arena`
-already has two actors, which is the seam.
+A scenario can supply incoming attacks. The wielder has health, shields,
+Overguard and energy. Bhisaj-Bal restores health after status contacts, and
+petrification interrupts the affected enemy. Unscheduled enemy AI attacks,
+Secondary Fortifier's defensive gain, Winds of Purity life steal and the
+Dizzying Rounds finisher window still have separate coverage limits.
 
 ### 7. WARFRAME ABILITIES, BEYOND THE BUFFS
 
@@ -497,11 +472,9 @@ numbers, and the engine does not apply, is admitted on that weapon:
 | infobox heavy total against the class table's | `melee_heavy_total_disputed` | where the two differ |
 | Incarnon Genesis / Form | `melee_incarnon_unmodelled` | the Incarnon melee |
 
-**Left out.** The **Vinquibus**'s melee row is the bayonet of
-the primary already in the roster (same `internal_name`); the **Dark
-Split-Sword**'s Dual Swords half is declared on its Heavy Blade entry; **Zaws**
-are modular and out by class like the rest of `Module:Weapons/data/modular`;
-**Harrowing Spire**, the Bayonet stance, therefore has no weapon to sit on.
+**Vinquibus.** Its dedicated bayonet occupies the melee slot and has an
+independent build. A fight can switch between rifle and bayonet while
+preserving their shared Precision and Ferocity counters.
 
 **The stances.** Available stance and bare weapon inputs use the shared melee
 actions (`notes: melee_shared_package_actions`). A missing bare ground branch

@@ -229,10 +229,21 @@ pub(crate) fn tenno_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::te
                     let pool = wfsim_engine::data::mods::pool_naming(&source.id, &ids);
                     for effect in ids.iter().filter_map(|id| pool.get(id)).flat_map(|card| &card.effects) {
                         match effect {
-                            ModEffect::Indirect(IndirectStat::NikanaLifeSteal, value) if info.mod_pools.iter().any(|p| p == "nikana") =>
-                                t.carried_life_steal = t.carried_life_steal.max(*value),
-                            ModEffect::Indirect(IndirectStat::ShieldBlockCombo, value) if info.mod_pools.iter().any(|p| p == "sword_and_shield") =>
-                                t.carried_block_combo = t.carried_block_combo.max(*value),
+                            ModEffect::Indirect(IndirectStat::NikanaLifeSteal, value)
+                                if info.mod_pools.iter().any(|p| p == "nikana") =>
+                            {
+                                t.carried_life_steal = t.carried_life_steal.max(*value)
+                            }
+                            ModEffect::Indirect(IndirectStat::DaggerArmorStrip, value)
+                                if info.mod_pools.iter().any(|p| p == "dagger") =>
+                            {
+                                t.carried_dagger_strip = t.carried_dagger_strip.max(*value)
+                            }
+                            ModEffect::Indirect(IndirectStat::ShieldBlockCombo, value)
+                                if info.mod_pools.iter().any(|p| p == "sword_and_shield") =>
+                            {
+                                t.carried_block_combo = t.carried_block_combo.max(*value)
+                            }
                             _ => {}
                         }
                     }
@@ -241,7 +252,9 @@ pub(crate) fn tenno_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::te
         }
     }
     let paired = wfsim_engine::data::weapons::spec(&info.id).and_then(|s| s.paired_melee.as_deref());
-    if paired.is_some() { t.state.melee_equipped = true; }
+    if paired.is_some() {
+        t.state.melee_equipped = true;
+    }
     if !info.sentinel && info.slot != "melee" && !t.state.solo_weapon {
         if let Some(carried) = v.get("carried_melee") {
             if paired.is_none_or(|id| carried.get("weapon").and_then(Value::as_str) == Some(id)) {

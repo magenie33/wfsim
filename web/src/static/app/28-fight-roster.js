@@ -54,7 +54,7 @@ const seatPresetItems = (weapon) => [
 
 function carriedPrimaryPayload() {
   const ref = sim.carried_primary;
-  if (!ref || !weaponExists(ref.weapon) || !(META?.weapons || []).find(w => w.id === presetWeapon())?.mod_pools?.some(p => ["nikana", "sword_and_shield"].includes(p))) return null;
+  if (!ref || !weaponExists(ref.weapon) || !(META?.weapons || []).find(w => w.id === presetWeapon())?.mod_pools?.some(p => ["nikana", "sword_and_shield", "dagger"].includes(p))) return null;
   const build = seatPayload(seatState(ref));
   return {weapon: build.weapon, mods: build.mods};
 }
@@ -128,7 +128,7 @@ function renderRoster() {
       <span class="rs-me">${escHtml(tr("this build"))}</span>
       <span class="rs-hint">${escHtml(tr("the one this page is about, and the only one a board takes"))}</span>
     </div>
-    ${(META.weapons || []).find(w => w.id === presetWeapon())?.mod_pools?.some(p => ["nikana", "sword_and_shield"].includes(p)) ? `<div class="carried-melee">
+    ${(META.weapons || []).find(w => w.id === presetWeapon())?.mod_pools?.some(p => ["nikana", "sword_and_shield", "dagger"].includes(p)) ? `<div class="carried-melee">
       <span>${escHtml(tr("Carried primary"))}</span>
       ${ddButton("dd-carried-primary", {
         value: sim.carried_primary?.weapon || "", search: true,

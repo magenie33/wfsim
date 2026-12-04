@@ -264,6 +264,15 @@ pub fn desc_info(id: &str) -> Option<&'static ModDescInfo> {
                         if ei.is_none() {
                             ei = seek(0, &|e| n(e, "max_stacks").is_some());
                         }
+                        if let Some(values) = ei
+                            .and_then(|i| mf.effects[i].get("max_stacks_by_rank"))
+                            .and_then(Value::as_sequence)
+                        {
+                            exact_ladders.push((
+                                xi,
+                                values.iter().map(|v| v.as_f64().expect("numeric stack cap")).collect(),
+                            ));
+                        }
                         // A stack CAP that scales with rank (Aerial Ace's
                         // 1x -> 6x) is a rank-varying value, not a constant.
                         ei.and_then(|i| n(&mf.effects[i], "max_stacks"))

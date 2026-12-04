@@ -22,27 +22,43 @@ impl Scene {
     }
 
     pub(crate) fn cover_contact(&self, from: Vec3, direction: Vec3) -> Option<(f64, Vec3)> {
-        self.input.cover.iter().filter_map(|wall| {
-            let local = from.minus(wall.center);
-            let shape = crate::rules::geometry::Shape::Box { half_extents: wall.half_extents };
-            let (distance, exit) = shape.interval(local, direction)?;
-            if exit <= 1e-8 { return None; }
-            let point = local.along(direction, distance);
-            let axis = (0..3).min_by(|&a, &b| (point.0[a].abs() - wall.half_extents[a]).abs()
-                .total_cmp(&(point.0[b].abs() - wall.half_extents[b]).abs()))?;
-            let mut normal = Vec3([0.;3]); normal.0[axis] = -direction.0[axis].signum();
-            Some((distance, normal))
-        }).min_by(|a,b| a.0.total_cmp(&b.0))
+        self.input
+            .cover
+            .iter()
+            .filter_map(|wall| {
+                let local = from.minus(wall.center);
+                let shape = crate::rules::geometry::Shape::Box {
+                    half_extents: wall.half_extents,
+                };
+                let (distance, exit) = shape.interval(local, direction)?;
+                if exit <= 1e-8 {
+                    return None;
+                }
+                let point = local.along(direction, distance);
+                let axis = (0..3).min_by(|&a, &b| {
+                    (point.0[a].abs() - wall.half_extents[a])
+                        .abs()
+                        .total_cmp(&(point.0[b].abs() - wall.half_extents[b]).abs())
+                })?;
+                let mut normal = Vec3([0.; 3]);
+                normal.0[axis] = -direction.0[axis].signum();
+                Some((distance, normal))
+            })
+            .min_by(|a, b| a.0.total_cmp(&b.0))
     }
 
     pub(crate) fn obstructed(&self, a: Vec3, b: Vec3) -> bool {
         let line = b.minus(a);
-        line.normalized().and_then(|d| self.cover_contact(a,d)).is_some_and(|(t,_)| t < line.length()-1e-8)
+        line.normalized()
+            .and_then(|d| self.cover_contact(a, d))
+            .is_some_and(|(t, _)| t < line.length() - 1e-8)
     }
 
     pub(super) fn wall_contact(&self, from: Vec3, direction: Vec3) -> Option<(f64, Vec3)> {
         let cover = self.cover_contact(from, direction);
-        let Some(half) = self.input.projectile_wall_half_extents_m else { return cover };
+        let Some(half) = self.input.projectile_wall_half_extents_m else {
+            return cover;
+        };
         let root = self.room_origin.0;
         let mut nearest = cover;
         for (axis, center, extent) in [(0, root[0], half[0]), (2, root[2], half[1])] {

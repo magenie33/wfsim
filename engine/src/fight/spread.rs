@@ -339,7 +339,7 @@ pub(super) fn spread_from_influence(
                     tparams,
                     false,
                     &mit,
-                    params.overguard_multiplier(),
+                    params.weapon_damage_rules(),
                     breakdown.as_mut(),
                 );
                 let (eff, killed) = (settled.effective, settled.killed);
@@ -563,7 +563,7 @@ pub(super) fn spread_hit(
         spec.params,
         false,
         &mit,
-        params.overguard_multiplier(),
+        params.weapon_damage_rules(),
         breakdown.as_mut(),
     );
     let (eff, killed, broke) = (settled.effective, settled.killed, settled.broken);
@@ -2133,6 +2133,13 @@ pub(super) fn fire_syndicate_radial(
         },
     );
     r.note_kills(u32::from(killed), at, params.drop_is_in_reach(target.at));
+    if killed {
+        debuffs.trap_mark = None;
+        gal.bump_on_kill(params, at);
+        arc.body_kill(seat, params, params, at, index, target.at);
+        debuffs.on_death(seat, None, foe);
+        return;
+    }
     if let Some(pool) = broke.filter(|_| !killed) {
         if push_break_proc(debuffs, seat, params, at, pool, params, foe,
             target, gal, arc, r, rec, rng, 0.0, index) {

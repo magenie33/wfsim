@@ -289,6 +289,10 @@ pub struct EnemySpec {
     pub mercy_eligible: bool,
     #[serde(default)]
     pub tether_immune: bool,
+    #[serde(default)]
+    pub flying: bool,
+    #[serde(default)]
+    pub nullifier_radius_m: f64,
     pub stats: StatsSpec,
     /// What a run against this unit does NOT account for — short phrases, in
     /// English like every other source string, shown on the target card.

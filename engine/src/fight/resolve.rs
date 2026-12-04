@@ -382,7 +382,7 @@ pub(super) fn resolve_the_shot(
             Some(c) => c.bonus(crit_per_hit.stacks),
             None => 0.0,
         };
-        let crit_chance_relative = cc_headshot + bespoke.reload_critical + bespoke.burst_critical
+        let crit_chance_relative = cc_headshot + bespoke.discharge_live_bonus + bespoke.reload_critical + bespoke.burst_critical
             + cc_stack
             + params.arcane.crit_chance_relative
             // SECONDARY OUTBURST's stacks, in the bracket its card names.
@@ -468,7 +468,12 @@ pub(super) fn resolve_the_shot(
             }
             low
         });
-        let sc_arc_shot = flux + arc.total(&params.arcane.buffs, ArcGrant::StatusChance, t)
+    let boon_status = if t < bespoke.elemental_boon_until {
+        active.bespoke.as_ref().map_or(0., |b| b.weakpoint_element_window)
+    } else {
+        0.
+    };
+    let sc_arc_shot = boon_status + flux + arc.total(&params.arcane.buffs, ArcGrant::StatusChance, t)
             + params.sc_per_tendril * f64::from(tendril.count)
             // WEEPING WOUNDS, the same sentence on the status side: `Status
             // Chance = Weapon Status Chance x [1 + Mod Status Bonus + Weeping

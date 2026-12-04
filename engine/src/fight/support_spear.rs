@@ -26,12 +26,7 @@ pub(super) fn sample(seats: &mut [Combatant], index: usize, at: f64) {
     };
     let mut point = scene.player_origin();
     if let Some(travel) = scene.input().player_travel {
-        point = point.along(
-            me.arc
-                .wielder_at(&me.params.tenno, at)
-                .travel_offset(travel),
-            1.,
-        );
+        point = point.along(me.arc.wielder_at(&me.params.tenno, at).travel_offset(travel), 1.);
     }
     if let Some(shift) = me.bespoke.teleport_shift {
         point = point.along(shift, 1.);

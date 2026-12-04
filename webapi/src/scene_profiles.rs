@@ -128,6 +128,8 @@ struct SourceRequest {
     #[serde(default)]
     inkblot_hits: Vec<wfsim_engine::model::AbilityContact>,
     #[serde(default)]
+    health_orbs: Vec<wfsim_engine::model::HealthOrb>,
+    #[serde(default)]
     incoming_fire: Vec<wfsim_engine::model::IncomingRay>,
     #[serde(default)]
     reticle_updates: Vec<wfsim_engine::model::ReticleUpdate>,
@@ -418,6 +420,7 @@ pub(crate) fn source_default<'a>(
         recoil,
         cover,
         inkblot_hits,
+        health_orbs,
         incoming_fire,
         reticle_updates,
         placement,
@@ -445,6 +448,7 @@ pub(crate) fn source_default<'a>(
         source
             .enemies
             .get(id)
+            .or_else(|| (id=="nullifier_crewman").then(||source.enemies.get("crewman")).flatten())
             .or_else(|| matches!(preset, Preset::SourceStandard)
                 .then(|| &source.enemies["corrupted_heavy_gunner"]))
             .ok_or_else(|| format!("scene_3d has no source-default enemy profile for {id}"))
@@ -543,10 +547,11 @@ pub(crate) fn source_default<'a>(
             maximum_flight_seconds: 2.,
             projectile_wall_half_extents_m,
             ballistic_target_velocities_mps,
-        player_travel,
-        recoil,
-        cover,
-        inkblot_hits,
+            player_travel,
+            recoil,
+            cover,
+            inkblot_hits,
+            health_orbs,
             incoming_fire,
             reticle_updates,
             placement: resolved_placement,

@@ -518,6 +518,26 @@ pub fn run_once_traced(
         let (_, other) = open(also, Seat(i + 1), rng, rec, &None);
         seats.push(other);
     }
+    if seats.iter().any(|s| s.params.syndicate_radial.is_some()) {
+        for (i, body) in bodies.iter_mut().enumerate() {
+            let foe = params.body(i).expect("roster body").params;
+            body.debuffs.affinity_award =
+                (foe.base_affinity * scaling::affinity_multiplier(foe.level, foe.eximus)).floor();
+        }
+        for seat in &seats {
+            if seat.params.syndicate_radial.is_some() {
+                let state = &seat.params.tenno.state;
+                let equipped = if state.solo_weapon {
+                    1.
+                } else if state.melee_equipped {
+                    3.
+                } else {
+                    2.
+                };
+                r.syndicate_accounts[seat.seat.0].shared_fraction = 0.75 / equipped;
+            }
+        }
+    }
     if seats.iter().any(|s| s.params.melee_perks.shard_proxy.is_some()
         || s.other.as_ref().is_some_and(|o| o.params.melee_perks.shard_proxy.is_some())) {
         for seat in &mut seats { seat.shard_scene = Some(Default::default()); }
@@ -575,8 +595,19 @@ pub fn run_once_traced(
     // **THE LIST THIS RUN EXECUTES**, composed once rather than per decision:
     // it is the same list for the whole engagement, and building it inside the
     // loop would allocate on every shot.
-    let has_support_field = seats.iter().any(|s| [Some(s.params),s.other.as_ref().map(|o|o.params)].into_iter()
-        .flatten().any(|p|p.bespoke.as_ref().is_some_and(|b|b.support_spear_radius>0.)));
+    let has_orbs = params
+        .scene_3d
+        .as_ref()
+        .is_some_and(|s| !s.input().health_orbs.is_empty());
+    let has_arc_traps = seats
+        .iter()
+        .any(|s| s.params.bespoke.as_ref().is_some_and(|b| b.airborne_trap_seconds > 0.));
+    let has_support_field = seats.iter().any(|s| {
+        [Some(s.params), s.other.as_ref().map(|o| o.params)]
+            .into_iter()
+            .flatten()
+            .any(|p| p.bespoke.as_ref().is_some_and(|b| b.support_spear_radius > 0.))
+    });
     let has_dissolving_blast = seats.iter().any(|seat| {
         let has = |p: &FightParams| p.impact_explosion.is_some_and(|b| b.dissolves_projectile);
         has(seat.params) || seat.params.cycle.as_ref().is_some_and(|c| has(&c.base_form))
@@ -611,6 +642,23 @@ pub fn run_once_traced(
             turns_until_beat = 128;
         }
         turns_until_beat -= 1;
+        if has_arc_traps {
+            if let Some(scene) = params.scene_3d.as_ref() {
+                for (index, b) in bodies.iter_mut().enumerate() {
+                    for (source, duration) in b.debuffs.pending_traps.drain(..) {
+                        let at = b.state.last_death_at.unwrap_or(0.);
+                        let mut center = scene.root(index);
+                        center.0[1] = scene.player_origin().0[1];
+                        entities.push(Entity::ArcTrap(super::ground_grenades::ArcTrap {
+                            owner: source,
+                            center,
+                            at,
+                            end: at + duration,
+                        }));
+                    }
+                }
+            }
+        }
         if has_evolution_fields {
             for s in &mut seats {
                 entities.extend(s.arc.pending_fields.drain(..).map(Entity::Cloud));
@@ -647,7 +695,7 @@ pub fn run_once_traced(
         };
         // Persistent melee fields act while their owner waits for deployment expiry.
         let mut entity_due: Option<(usize, f64)> = None;
-        if (has_scheduled_entities || has_evolution_fields) && !entities.is_empty() {
+        if (has_scheduled_entities || has_evolution_fields || has_arc_traps || has_orbs) && !entities.is_empty() {
             for e in &entities {
                 let cand = match e {
                     Entity::Embed(orb) if orb.part.hover_seconds.is_some() => e.due().map(|at| (e.owner().0, at)),
@@ -655,9 +703,18 @@ pub fn run_once_traced(
                     Entity::ShardHit(h) => Some((h.owner.0, h.at)),
                     Entity::Rapier(h) => Some((h.owner.0, h.at)),
                     Entity::Mite(h) => Some((h.owner.0, h.at)),
+                    Entity::HealthOrb { owner, at, .. } => Some((owner.0, *at)),
+                    Entity::ArcTrap(h) => Some((h.owner.0, h.at)),
                     Entity::Corpse(h) => Some((h.owner.0, h.at)),
                     Entity::Pile(p) => e.due().map(|at| (p.owner.0, at)),
-                    Entity::Cloud(f) if f.evolution || f.attraction.is_some() || f.attached_host.is_some() || f.part.melee_scaling.is_some() => e.due().map(|at| (f.owner.0, at)),
+                    Entity::Cloud(f)
+                        if f.evolution
+                            || f.attraction.is_some()
+                            || f.attached_host.is_some()
+                            || f.part.melee_scaling.is_some() =>
+                    {
+                        e.due().map(|at| (f.owner.0, at))
+                    }
                     _ => None,
                 };
                 if let Some((seat_idx, at)) = cand {
@@ -683,6 +740,8 @@ pub fn run_once_traced(
                     continue;
                 }
                 let me = &mut seats[seat];
+                if hit.projectile && (hit.at < me.bespoke.invisible_until ||
+                    hit.source_body.is_some_and(|i|bodies[i].debuffs.disarmed)) {continue;}
                 let active = me.params.cycle.as_ref().filter(|_| me.incarnon.in_base_form)
                     .map_or(me.params, |cy| &cy.base_form);
                 if let Some(guard) = active.bespoke.as_ref().and_then(|b| b.aimed_guard)
@@ -728,10 +787,14 @@ pub fn run_once_traced(
                 continue;
             }
         }
-        if ink_hits.peek().is_some_and(|hit| hit.at < params.duration_seconds && hit.at <= entity_due.map_or(next_action, |(_,at)| at)) {
+        if ink_hits.peek().is_some_and(|hit| {
+            hit.at < params.duration_seconds && hit.at <= entity_due.map_or(next_action, |(_, at)| at)
+        }) {
             let hit = ink_hits.next().expect("scheduled ability contact");
             let body = &mut bodies[hit.body];
-            if body.state.phase == Phase::Physical { body.debuffs.inkblot_until = hit.at + 10.; }
+            if body.state.phase == Phase::Physical {
+                body.debuffs.inkblot_until = hit.at + 10.;
+            }
             continue;
         }
         if let Some((si, at)) = entity_due {
@@ -778,6 +841,57 @@ pub fn run_once_traced(
                 }
             }
             let me = &mut seats[si];
+            if let Arrival::Spatial(arrival) = &mut l {
+                if arrival.was_blocked() {
+                    if !arrival.spatial.last {
+                        continue;
+                    }
+                    arrival.spatial.miss = true;
+                } else if let Some(contact) = arrival.spatial.bubble {
+                    let body = &mut bodies[arrival.spatial.impact.body];
+                    let radius = body.state.projector.radius(contact.max_radius, arrival_t);
+                    let next = contact.entry(radius);
+                    if let Some(when) = next.filter(|n| *n > arrival_t + 1e-7) {
+                        arrival.t = when;
+                        me.in_flight.extend_sorted_iter(when, when, std::iter::once(l));
+                        continue;
+                    }
+                    if next.is_some() {
+                        let shot = arrival.shot();
+                        let active = shot.active(shot.params_for(me.params, &me.other));
+                        let chance = active.bespoke.as_ref().map_or(0., |b| b.destroy_shield_projector);
+                        let broken = chance > 0. && me.d.extra.chance(chance);
+                        body.state.projector.strike(
+                            arrival_t,
+                            shot.qvec.total(),
+                            shot.qvec.get(DamageType::Magnetic) > 0.,
+                            broken,
+                        );
+                        arrival.block_ray();
+                        if !broken {
+                            if let Some(scene) = active.scene_3d.as_ref() {
+                                arrival.deflect(scene, active, &bodies, arrival_t, &mut me.in_flight, rec);
+                            }
+                        }
+                        if active.consecutive_hit_damage.is_some() {
+                            me.double_tap.hits = 0;
+                            me.double_tap.expiry = arrival_t;
+                        }
+                        rec.push(
+                            arrival_t,
+                            Some(arrival.spatial.impact.body as u16),
+                            crate::record::Kind::Miss {
+                                reason: if broken {
+                                    "Nullifier projector destroyed"
+                                } else {
+                                    "Nullifier bubble blocked the projectile"
+                                },
+                            },
+                        );
+                    }
+                    continue;
+                }
+            }
             let shot = l.shot();
             let active = shot.active(shot.params_for(me.params, &me.other));
             // What is due before the hit settles first, as it does before a pull.
@@ -831,7 +945,8 @@ pub fn run_once_traced(
                     if arrival.radial_only {
                         let h = &mut arrival.spatial.impact;
                         if let Some(scene) = me.params.scene_3d.as_deref() {
-                            h.radial_distance = super::displacement::distance(&bodies[h.body], scene, h.body, h.point, arrival_t);
+                            h.radial_distance =
+                                super::displacement::distance(&bodies[h.body], scene, h.body, h.point, arrival_t);
                         }
                     }
                 }
@@ -846,7 +961,8 @@ pub fn run_once_traced(
             };
             // WHAT IT DEALS POINTS BACK AT THE PULL THAT FIRED IT, not at
             // whichever pull is the latest.
-            let corpse_probe = spatial_arrival.filter(|a| a.spatial.rebound_leg.is_some() && !a.radial_only && a.spatial.impact.part == 1)
+            let corpse_probe = spatial_arrival
+                .filter(|a| a.spatial.rebound_leg.is_some() && !a.radial_only && a.spatial.impact.part == 1)
                 .map(|a| (a.spatial.impact.body, bodies[a.spatial.impact.body].state.generation));
             let latest = rec.attribute_to(shot.shot);
             let after = land_the_shot(
@@ -897,7 +1013,9 @@ pub fn run_once_traced(
                 );
             }
         }
-        if has_support_field { super::support_spear::sample(&mut seats,seat_index,t); }
+        if has_support_field {
+            super::support_spear::sample(&mut seats, seat_index, t);
+        }
         let me = &mut seats[seat_index];
         // The streams are threaded on as `&mut` from here: every function this
         // turn calls rolls off the ACTING SEAT'S own `Draws`, which is what
@@ -928,7 +1046,6 @@ pub fn run_once_traced(
             me.last_shot_t,
             &mut me.weakpoint_pile,
             &mut me.kill_buff_mark,
-            &mut me.syndicate,
             &mut ghost_pile,
             &mut me.double_tap,
             &mut me.rs_armed,
@@ -965,14 +1082,20 @@ pub fn run_once_traced(
                 if me.params.bespoke.as_ref().is_some_and(|b| b.paired_charge_cap > 0) {
                     me.bespoke.paired_swap_pending = true;
                 }
-                if was_paired_rifle { me.bespoke.rifle_magazine = Some(me.ammo.loaded); }
+                if was_paired_rifle {
+                    me.bespoke.rifle_magazine = Some(me.ammo.loaded);
+                }
                 me.bespoke.deployment_refill = None;
                 if let Some(o) = me.other.as_mut() {
                     if me.params.beam_ramp.is_some_and(|s| s.reset_on_release) {
                         me.beam = BeamRamp::default();
                     }
                     o.frozen_beam.swap(&mut me.beam, &mut me.target_ramps, me.next_t, t);
-                    if o.params.bespoke.as_ref().is_some_and(|b| b.clip_explosion_bonus_per_round > 0.) {
+                    if o.params
+                        .bespoke
+                        .as_ref()
+                        .is_some_and(|b| b.clip_explosion_bonus_per_round > 0.)
+                    {
                         me.bespoke.dry_throw_ready = me.ammo.loaded <= 0.;
                     }
                     std::mem::swap(&mut me.params, &mut o.params);
@@ -1324,6 +1447,14 @@ pub fn run_once_traced(
             &bodies,
         );
 
+        if t < me.bespoke.elemental_boon_until {
+            if let Some(rule) = active.bespoke.as_ref().filter(|b| b.weakpoint_element_window > 0.) {
+                for ty in [DamageType::Viral, DamageType::Magnetic] {
+                    direct_pre_snap.add(ty, modded_base * rule.weakpoint_element_window);
+                }
+                qvec = direct_pre_snap.quantized_against(modded_base);
+            }
+        }
         // Avenging Truth adds stored damage after modded base damage and before elements.
         // Source: https://wiki.warframe.com/w/Avenging_Truth
         if me.blocked_damage_bank > 0.0 && (active.spends_combo || tennokai_heavy) && modded_base > 0.0 {
@@ -1373,6 +1504,13 @@ pub fn run_once_traced(
             0.0
         };
 
+        let discharge = active.form == crate::model::FormKind::Charged
+            && active.bespoke.as_ref().is_some_and(|b| b.recharge_critical > 0.);
+        me.bespoke.discharge_live_bonus = if discharge && std::mem::take(&mut me.bespoke.recharge_armed) {
+            active.bespoke.as_ref().unwrap().recharge_critical
+        } else {
+            0.
+        };
         let loaded = me.ammo.available(me.params, &me.incarnon);
         let magazine_damage = if active.charges_from_magazine {
             let cost = (active.ammo_cost * me.ammo.cap / loaded.max(1.0)).round().min(loaded);
@@ -1719,6 +1857,22 @@ pub fn run_once_traced(
             }
             resolved
         });
+        let buckshot = active.form == crate::model::FormKind::AltFire
+            && me.bespoke.buckshot_ready
+            && active.bespoke.as_ref().is_some_and(|b| b.buckshot_exchange.is_some());
+        let spread = spread.map(|mut s| {
+            if buckshot {
+                s.min_deg *= 0.5;
+                s.max_deg *= 0.5;
+            }
+            s
+        });
+        let falloff_scale = if buckshot {
+            me.bespoke.buckshot_ready = false;
+            1. + active.bespoke.as_ref().unwrap().buckshot_exchange.unwrap().0
+        } else {
+            1.
+        };
         if let Some(fraction) = magazine_damage {
             qvec = qvec.scale(fraction);
             direct_pre_snap = direct_pre_snap.scale(fraction);
@@ -1731,6 +1885,7 @@ pub fn run_once_traced(
             None => (1.0, 0.0),
         };
         let landing = Landing {
+            falloff_scale,
             spread,
             radial_only: false,
             pellet_aims: Vec::new(),

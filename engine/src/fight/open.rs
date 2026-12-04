@@ -105,7 +105,6 @@ pub(super) struct Combatant<'a> {
     pub(super) bespoke: BespokeState,
     pub(super) weakpoint_next_shot_armed: bool,
     pub(super) incarnon: IncarnonState,
-    pub(super) syndicate: Syndicate,
     pub(super) crit_per_hit: CritPerHit,
     pub(super) sniper_combo: SniperComboCount,
     pub(super) tendril: Tendrils,
@@ -150,6 +149,7 @@ pub(super) struct OtherMode<'a> {
 /// engagement. On the combatant rather than in the world because every one of
 /// these is its BUILD's answer: a second one resolves its own.
 pub(super) struct Fixed<'a> {
+    pub(super) has_projectors: bool,
     pub(super) uses_field_ctx: bool,
     pub(super) aim_off_axis: f64,
     pub(super) spread_geometry: spread::SpreadGeometry<'a>,
@@ -485,7 +485,7 @@ pub(super) fn open<'a>(
         Vec::new()
     };
     let mut ammo = Ammo {
-            reserve_bonus: 0.,
+        reserve_bonus: 0.,
         drop_kill_mark: 0u32,
         refill_kill_mark: 0u32,
         rounds_this_mag: 0,
@@ -739,11 +739,6 @@ pub(super) fn open<'a>(
         standing: Vec::new(),
         kill_mark: 0u32,
     };
-    let syndicate = Syndicate {
-        kill_mark: 0u32,
-        points: 0.0f64,
-        ready_at: 0.0f64,
-    };
     let crit_per_hit = CritPerHit {
         hit_mark: 0u32,
         refill_mark: 0u32,
@@ -867,7 +862,6 @@ pub(super) fn open<'a>(
             bespoke: BespokeState::new(),
             weakpoint_next_shot_armed,
             incarnon,
-            syndicate,
             crit_per_hit,
             sniper_combo,
             tendril,
@@ -888,6 +882,8 @@ pub(super) fn open<'a>(
             variant_damage: DamageSummaryCache::default(),
             other: None,
             fixed: Fixed {
+                has_projectors: params.foe.nullifier_radius_m > 0.
+                    || params.others.iter().any(|b| b.params.nullifier_radius_m > 0.),
                 uses_field_ctx: params.spawns_entities(),
                 aim_off_axis,
                 spread_geometry: spread::SpreadGeometry::new(params),

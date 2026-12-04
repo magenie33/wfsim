@@ -60,6 +60,7 @@ attack:
 
 non_combat:
 - Aiming highlights enemies within 100 m.
+- Amalgam Argonak Metal Auger also reveals enemies near the reticle through cover.
 
 source:
   url: https://wiki.warframe.com/w/Argonak

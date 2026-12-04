@@ -9,6 +9,7 @@ class: rifle
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 transform_group: efv_5_jupiter
+mode_switch_seconds: 0.0
 mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags ASSAULT_AMMO
 mastery_rank: 14
 max_rank: 30

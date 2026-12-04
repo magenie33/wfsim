@@ -170,7 +170,7 @@ pub struct Scene {
     equipped_fire: Option<attachment::PreparedFire>,
     player_origin: Vec3,
     room_origin: Vec3,
-    pub(crate) recoil_pitch_degrees: f64,
+    pub(crate) recoil_pitch_deg: f64,
     player_heading_xz: (f64, f64),
     player_scale: f64,
     aim_regime_default: u8,
@@ -721,8 +721,8 @@ impl Scene {
     }
     /// The explicit unoccupied point chosen on the arena floor.
     pub(crate) fn aimed_ground_point(&self) -> Option<Vec3> {
-        let at=self.floor_aim?.at?;
-        Some(Vec3([at.x,self.room_origin.0[1],at.y]))
+        let at = self.floor_aim?.at?;
+        Some(Vec3([at.x, self.room_origin.0[1], at.y]))
     }
 
     pub fn muzzle(&self) -> Vec3 {
@@ -749,19 +749,35 @@ impl Scene {
     }
 
     fn prepare_internal(mut input: Scene3d, count: usize, head_center: bool, aim: Option<FloorAim>, proxy_limit: usize) -> Result<Self, String> {
-        if input.inkblot_hits.iter().any(|hit| !hit.at.is_finite() || hit.at < 0. || hit.body >= count) {
+        if input.health_orbs.iter().any(|orb| orb.position.0.iter().any(|n| !n.is_finite()) ||
+            !orb.at.is_finite() || orb.at<0. || !orb.health.is_finite() || orb.health<=0.) {
+            return Err("health_orbs requires finite positions, nonnegative times and positive healing".into());
+        }
+        if input
+            .inkblot_hits
+            .iter()
+            .any(|hit| !hit.at.is_finite() || hit.at < 0. || hit.body >= count)
+        {
             return Err("inkblot_hits needs a finite nonnegative time and an existing body".into());
         }
-        input.inkblot_hits.sort_by(|a,b| a.at.total_cmp(&b.at));
-        if input.cover.iter().any(|wall| wall.center.0.iter().any(|c| !c.is_finite()) ||
-            wall.half_extents.iter().any(|d| !d.is_finite() || *d <= 0.)) {
+        input.inkblot_hits.sort_by(|a, b| a.at.total_cmp(&b.at));
+        if input.cover.iter().any(|wall| {
+            wall.center.0.iter().any(|c| !c.is_finite()) || wall.half_extents.iter().any(|d| !d.is_finite() || *d <= 0.)
+        }) {
             return Err("cover needs a finite center and positive half extents".into());
         }
-        if input.recoil.is_some_and(|r| !r.kick_degrees.is_finite() || !r.recovery_degrees_per_second.is_finite()
-            || r.kick_degrees < 0. || r.recovery_degrees_per_second < 0.) {
+        if input.recoil.is_some_and(|r| {
+            !r.kick_deg.is_finite()
+                || !r.recovery_deg_per_second.is_finite()
+                || r.kick_deg < 0.
+                || r.recovery_deg_per_second < 0.
+        }) {
             return Err("recoil needs nonnegative finite kick and recovery".into());
         }
-        if input.player_travel.is_some_and(|travel| travel.velocity_mps.0.iter().any(|v| !v.is_finite())) {
+        if input
+            .player_travel
+            .is_some_and(|travel| travel.velocity_mps.0.iter().any(|v| !v.is_finite()))
+        {
             return Err("player_travel needs a finite XYZ velocity".into());
         }
         if input.reticle_updates.iter().any(|k| !k.at.is_finite() || k.at < 0.0 || k.point.0.iter().any(|v| !v.is_finite()))
@@ -1041,7 +1057,7 @@ impl Scene {
             equipped_fire,
             player_origin: root,
             room_origin: root,
-            recoil_pitch_degrees: 0.,
+            recoil_pitch_deg: 0.,
             player_heading_xz,
             player_scale,
             aim_regime_default: 0,
@@ -1108,7 +1124,7 @@ impl Scene {
         let mut input = self.input.clone();
         input.placement = Placement::Supplied;
         for (v, factor) in input.ballistic_target_velocities_mps.iter_mut().zip(factors) {
-            v.0 = v.0.map(|n| n*factor);
+            v.0 = v.0.map(|n| n * factor);
         }
         self.rebuild_pose(input)
     }

@@ -827,11 +827,7 @@ mod tests {
         /// to put there and hardcoding "9s" would be wrong at every rank below
         /// max (it ramps 2 → 9). The clause is off our card.
         ///
-        /// `double_tap`: "Stacks up to 80x" ramps 80 / 40 / 26 / 20 — a flat
-        /// +400% ceiling over a linear per-stack value — so two endpoints would
-        /// print 60x and 40x at ranks 1 and 2. The clause is off our card.
-        ///
-        const OMITS_A_CLAUSE: [&str; 2] = ["guided_ordnance", "double_tap"];
+        const OMITS_A_CLAUSE: [&str; 1] = ["guided_ordnance"];
         /// Cards whose ENGLISH text is a literal max-rank string ("+30% Attack
         /// Speed", no `X`), so our rank-0 card prints the max. DE's rank-0 card
         /// is right and ours is the gap; only the rank-0 comparison is waived.

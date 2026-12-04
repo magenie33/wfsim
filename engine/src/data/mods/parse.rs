@@ -691,13 +691,29 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
         "discharge_random_status" => ModEffect::DischargeRandomStatus,
         "reload_critical_per_step" => ModEffect::ReloadCriticalPerStep(max("rankMax")),
         "burst_head_critical" => ModEffect::BurstHeadCritical(max("rankMax")),
-        "flux_status" => ModEffect::FluxStatus(max("rankMax"), n(v,"peak")?),
+        "flux_status" => ModEffect::FluxStatus(max("rankMax"), n(v, "peak")?),
         "projectile_bounces" => ModEffect::ProjectileBounces(max("rankMax") as u32),
-        "field_heat_seconds" => ModEffect::GrantedFieldHeatSeconds(n(v,"seconds")?),
+        "field_heat_seconds" => ModEffect::GrantedFieldHeatSeconds(n(v, "seconds")?),
         "napalm_grenade" => ModEffect::GrenadePayload(crate::model::GrenadePayload::Napalm),
         "tether_grenade" => ModEffect::GrenadePayload(crate::model::GrenadePayload::Tether {
-            targets: max("rankMax") as u32, radius_m: n(v,"radius_m")?,
+            targets: max("rankMax") as u32,
+            radius_m: n(v, "radius_m")?,
         }),
+        "weakpoint_element_window" if v.get("trigger")?.as_str()? == "headshot_kill" => {
+            ModEffect::WeakpointElementWindow(max("rankMax"))
+        }
+        "disarm_on_hit" => ModEffect::DisarmOnHit(max("rankMax")),
+        "energy_orb_per_cold" => ModEffect::EnergyOrbPerCold(n(v, "chance")?),
+        "conceal_on_three_hits" => ModEffect::ConcealOnThreeHits(n(v, "duration")?),
+        "magazine_burst" => ModEffect::MagazineBurst(n(v, "delay")?, n(v, "refund")?),
+        "discharge_recharge" => ModEffect::DischargeRecharge(max("rankMax")),
+        "buckshot_exchange" => ModEffect::BuckshotExchange(max("rankMax"), n(v, "refund")?),
+        "airborne_kill_trap" => ModEffect::AirborneKillTrap(max("rankMax")),
+        "destroy_shield_projector" => ModEffect::DestroyShieldProjector(max("rankMax")),
+        "shoot_health_orb" => ModEffect::ShootHealthOrb(max("rankMax")),
+        "weakpoint_kill_energy" if v.get("trigger")?.as_str()? == "headshot_kill" => {
+            ModEffect::WeakpointKillEnergy(max("rankMax"))
+        }
         "ammo_only_on_hit" => ModEffect::AmmoOnlyOnHit,
         "sticky_grenade" => ModEffect::StickyGrenade(max("rankMax")),
         "impact_explosion" => ModEffect::ImpactExplosion {

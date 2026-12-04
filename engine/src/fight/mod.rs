@@ -30,6 +30,7 @@ mod afflictions;
 mod incoming;
 mod wielder;
 mod displacement;
+mod nullifier;
 mod support_spear;
 mod arcane;
 mod irradiate;

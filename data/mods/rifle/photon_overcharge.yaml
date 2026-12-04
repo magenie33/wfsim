@@ -15,9 +15,8 @@ effects:
     Value: 0.15000001
     FusionPowerStep: 0.0
     FusionPowerCurve: QC_LINEAR
-  - kind: unmodelled
-    clause: "2% Energy Orb chance per Cold Status on a slain enemy"
-
+  - kind: energy_orb_per_cold
+    chance: 0.02
 source:
   url: https://wiki.warframe.com/w/Photon_Overcharge
   # Rank table, orb rule and family compatibility; metadata from Module:Mods/data.

@@ -59,6 +59,8 @@ pub struct Tenno {
     pub carried_life_steal: f64,
     #[serde(default)]
     pub carried_block_combo: f64,
+    #[serde(default)]
+    pub carried_dagger_strip: f64,
     /// Mitigates health damage only, and the number **Primary Bulwark** reads:
     /// "+1% damage for each unit of armor past 1,000". 0 = no frame chosen.
     pub armor: f64,

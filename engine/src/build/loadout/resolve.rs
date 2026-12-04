@@ -137,10 +137,29 @@ pub fn resolve_for(
     let zoom = if tenno.state.aiming { base.zoom_level(tenno.state.scope_zoom) } else { crate::model::ZoomLevel::default() };
     let has_scoped_attack = base.scope.iter().any(|level| level.attack.is_some());
     let grenade_payload = mods.iter().flat_map(|m| &m.effects).find_map(|e| match e {
-        ModEffect::GrenadePayload(rule) => Some(*rule), _ => None,
+        ModEffect::GrenadePayload(rule) => Some(*rule),
+        _ => None,
     });
-    let base = if grenade_payload.is_some() || has_scoped_attack || gated_flat > 0.0 || gated_mag > 0.0 || strength != 1.0 || fight_flat > 0.0 || fight_flat_co > 0.0 || sig_flat_sc > 0.0 {
+    let piercing_discharge = base.form == crate::model::FormKind::Charged
+        && mods
+            .iter()
+            .flat_map(|m| &m.effects)
+            .any(|e| matches!(e, ModEffect::DischargeRecharge(_)));
+    let base = if piercing_discharge
+        || grenade_payload.is_some()
+        || has_scoped_attack
+        || gated_flat > 0.0
+        || gated_mag > 0.0
+        || strength != 1.0
+        || fight_flat > 0.0
+        || fight_flat_co > 0.0
+        || sig_flat_sc > 0.0
+    {
         let mut b = base.clone();
+        if piercing_discharge {
+            b.radial = None;
+            b.infinite_body_punch_through = true;
+        }
         if let Some(rule) = grenade_payload {
             let spec = b.bespoke.get_or_insert_with(Default::default);
             spec.grenade_payload = Some(rule);
@@ -157,7 +176,9 @@ pub fn resolve_for(
                     }
                 }
                 crate::model::GrenadePayload::Tether { .. } => {
-                    if let Some(rad) = &mut b.radial { rad.falloff_reduction = 0.5; }
+                    if let Some(rad) = &mut b.radial {
+                        rad.falloff_reduction = 0.5;
+                    }
                 }
             }
         }
@@ -877,10 +898,19 @@ pub fn resolve_for(
                         AcidShellsPart::RadiusM(v) => acid.radius_m += v,
                     }
                 }
-                ModEffect::HealEveryStatusHits(n, heal) => bespoke.get_or_insert_with(Default::default).heal_every_status_hits = Some((n, heal)),
-                ModEffect::PetrifyHits(n, seconds) => bespoke.get_or_insert_with(Default::default).petrify_hits = Some((n, seconds)),
+                ModEffect::HealEveryStatusHits(n, heal) => {
+                    bespoke.get_or_insert_with(Default::default).heal_every_status_hits = Some((n, heal))
+                }
+                ModEffect::PetrifyHits(n, seconds) => {
+                    bespoke.get_or_insert_with(Default::default).petrify_hits = Some((n, seconds))
+                }
                 ModEffect::DischargeRandomStatus => {
-                    if matches!(base.form, crate::model::FormKind::AltFire | crate::model::FormKind::Charged) { bespoke.get_or_insert_with(Default::default).discharge_random_status = true; }
+                    if matches!(
+                        base.form,
+                        crate::model::FormKind::AltFire | crate::model::FormKind::Charged
+                    ) {
+                        bespoke.get_or_insert_with(Default::default).discharge_random_status = true;
+                    }
                 }
                 ModEffect::ReloadCriticalPerStep(v) => {
                     let rule = bespoke.get_or_insert_with(Default::default);
@@ -888,20 +918,73 @@ pub fn resolve_for(
                     rule.reload_critical_per_step = v;
                 }
                 ModEffect::BurstHeadCritical(v) => {
-                    if base.burst.is_some() { bespoke.get_or_insert_with(Default::default).burst_head_critical = v; }
+                    if base.burst.is_some() {
+                        bespoke.get_or_insert_with(Default::default).burst_head_critical = v;
+                    }
                 }
-                ModEffect::FluxStatus(low, high) => bespoke.get_or_insert_with(Default::default).flux_status_range = Some((low, high)),
+                ModEffect::FluxStatus(low, high) => {
+                    bespoke.get_or_insert_with(Default::default).flux_status_range = Some((low, high))
+                }
                 ModEffect::ProjectileBounces(extra) => {
                     if base.radial.is_none() {
                         let profile = ricochet.get_or_insert(crate::model::Ricochet {
-                            reflects_from_surfaces: true, walls_only: true, weakpoint_only: false, chance: 1.,
-                            bounces: 0, headshot_chance: 0., damage_scale: 1., range_m: f64::INFINITY,
+                            reflects_from_surfaces: true,
+                            walls_only: true,
+                            weakpoint_only: false,
+                            chance: 1.,
+                            bounces: 0,
+                            headshot_chance: 0.,
+                            damage_scale: 1.,
+                            range_m: f64::INFINITY,
                         });
                         profile.bounces += extra;
                     }
                 }
-                ModEffect::GrantedFieldHeatSeconds(seconds) => bespoke.get_or_insert_with(Default::default).granted_field_heat_seconds = Some(seconds),
-                ModEffect::GrenadePayload(_) => {},
+                ModEffect::GrantedFieldHeatSeconds(seconds) => {
+                    bespoke.get_or_insert_with(Default::default).granted_field_heat_seconds = Some(seconds)
+                }
+                ModEffect::GrenadePayload(_) => {}
+                ModEffect::WeakpointElementWindow(v) => {
+                    bespoke.get_or_insert_with(Default::default).weakpoint_element_window = v
+                }
+                ModEffect::DisarmOnHit(v) => {
+                    if base.form == crate::model::FormKind::AltFire {
+                        bespoke.get_or_insert_with(Default::default).disarm_on_hit = v;
+                    }
+                }
+                ModEffect::EnergyOrbPerCold(v) => bespoke.get_or_insert_with(Default::default).energy_orb_per_cold = v,
+                ModEffect::ConcealOnThreeHits(seconds) => {
+                    let rule = bespoke.get_or_insert_with(Default::default);
+                    rule.conceal_seconds = seconds;
+                    if !tenno.state.invisible {
+                        for effect in mods.iter().flat_map(|m| &m.effects) {
+                            if let ModEffect::WhileTenno(crate::model::TennoCondition::Invisible, effect) = effect {
+                                match **effect {
+                                    ModEffect::CritDamage(v) => rule.concealed_crit += v,
+                                    ModEffect::BaseDamage(v) => rule.concealed_damage += v,
+                                    _ => {}
+                                }
+                            }
+                        }
+                    }
+                }
+                ModEffect::MagazineBurst(delay, refund) => {
+                    bespoke.get_or_insert_with(Default::default).magazine_burst = Some((delay, refund))
+                }
+                ModEffect::DischargeRecharge(v) => bespoke.get_or_insert_with(Default::default).recharge_critical = v,
+                ModEffect::BuckshotExchange(range, refund) => {
+                    bespoke.get_or_insert_with(Default::default).buckshot_exchange = Some((range, refund))
+                }
+                ModEffect::AirborneKillTrap(v) => {
+                    bespoke.get_or_insert_with(Default::default).airborne_trap_seconds = v
+                }
+                ModEffect::DestroyShieldProjector(v) => {
+                    bespoke.get_or_insert_with(Default::default).destroy_shield_projector = v
+                }
+                ModEffect::ShootHealthOrb(v) => bespoke.get_or_insert_with(Default::default).orb_shot_bonus = v,
+                ModEffect::WeakpointKillEnergy(v) => {
+                    bespoke.get_or_insert_with(Default::default).weakpoint_kill_energy = v
+                }
                 ModEffect::AmmoOnlyOnHit => ammo_only_on_hit = true,
                 ModEffect::StickyGrenade(v) => sticky_grenade_chance = v.clamp(0.0, 1.0),
                 ModEffect::ImpactExplosion { chance, damage, radius_m, falloff_reduction, dissolves_projectile } => {

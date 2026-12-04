@@ -381,6 +381,12 @@ pub struct IncomingDamage {
     #[serde(default)]
     pub syndicate_energy: f64,
     #[serde(default)]
+    pub orb_energy: f64,
+    #[serde(default)]
+    pub orb_health: f64,
+    #[serde(default)]
+    pub weakpoint_energy: f64,
+    #[serde(default)]
     pub health_damage: f64,
 }
 
@@ -392,6 +398,9 @@ impl IncomingDamage {
         self.ally += other.ally;
         self.syndicate_health += other.syndicate_health;
         self.syndicate_shield += other.syndicate_shield;
+        self.orb_energy += other.orb_energy;
+        self.orb_health += other.orb_health;
+        self.weakpoint_energy += other.weakpoint_energy;
         self.syndicate_energy += other.syndicate_energy;
         self.health_damage += other.health_damage;
         self.reload_health_paid += other.reload_health_paid;
@@ -404,7 +413,7 @@ impl IncomingDamage {
         let n = f64::from(runs.max(1));
         Self { blocked: self.blocked / n, wielder: self.wielder / n, ally: self.ally / n,
             syndicate_health: self.syndicate_health / n, syndicate_shield: self.syndicate_shield / n,
-            syndicate_energy: self.syndicate_energy / n, health_damage: self.health_damage / n,
+            orb_energy: self.orb_energy / n, orb_health:self.orb_health/n, weakpoint_energy:self.weakpoint_energy/n, syndicate_energy: self.syndicate_energy / n, health_damage: self.health_damage / n,
             status_health_restored: self.status_health_restored / n, melee_health_restored: self.melee_health_restored / n,
             reload_health_paid: self.reload_health_paid / n, headshot_health_restored: self.headshot_health_restored / n }
     }
@@ -413,6 +422,7 @@ impl IncomingDamage {
 /// Result of a single engagement.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct RunResult {
+    pub(super) syndicate_accounts: [Syndicate; crate::formation::MAX_COMBATANTS],
     pub shots: u32,      // trigger pulls
     pub pellets: u32,    // multishot instances (>= shots)
     pub crits: u32,      // tier >= 1, counted per pellet

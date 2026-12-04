@@ -35,7 +35,6 @@ pub(super) fn before_the_shot(
     last_shot_t: f64,
     weakpoint_pile: &mut LiveStacks,
     kill_buff_mark: &mut u32,
-    syndicate: &mut Syndicate,
     ghost_pile: &mut Ghosts,
     double_tap: &mut DoubleTap,
     rs_armed: &mut bool,
@@ -49,6 +48,19 @@ pub(super) fn before_the_shot(
     switch_to: Option<super::cycle::SwitchTo>,) -> Flow {
     let t = *t_at;
     bespoke.advance_guard(params, incarnon, t);
+    if params.bespoke.as_ref().is_some_and(|b| b.energy_orb_per_cold > 0.) {
+        for actor in bodies.iter_mut() {
+            actor.debuffs.pending_orbs.retain(|(recipient, chance)| {
+                if *recipient != arc.owner_seat {
+                    return true;
+                }
+                if d.extra.chance(*chance) && params.drop_is_in_reach(actor.state.at) {
+                    r.incoming.orb_energy += arc.wielder_at(&params.tenno, t).gain_energy(25.);
+                }
+                false
+            });
+        }
+    }
     if !bespoke.arrow_pickups.is_empty() {
         let before = bespoke.arrow_pickups.len();
         bespoke.arrow_pickups.retain(|at| *at > t);
@@ -241,18 +253,7 @@ pub(super) fn before_the_shot(
         // each kill's — "Kill with weapons: Half Affinity goes to the Warframe
         // and half to the killing weapon" (wiki Affinity).
         if let Some(sy) = params.syndicate_radial {
-            let fresh = r.kills - syndicate.kill_mark;
-            syndicate.kill_mark = r.kills;
-            if fresh > 0 && t >= syndicate.ready_at {
-                // Per kill: base affinity x the level multiplier, FLOORED to a
-                // whole number ("the base affinity multiplied by the Affinity
-                // Multiplier value is also rounded down"), then halved.
-                let per_kill = (params.foe.base_affinity
-                    * scaling::affinity_multiplier(params.foe.level, params.foe.eximus))
-                .floor()
-                    * WEAPON_AFFINITY_SHARE;
-                syndicate.points += f64::from(fresh) * per_kill;
-            }
+            let syndicate = &mut r.syndicate_accounts[arc.owner_seat.0];
             if syndicate.points >= sy.affinity_to_fill && t >= syndicate.ready_at {
                 // Fires, then BOTH rules: points to zero and no conversion at
                 // all until the cooldown is out.
@@ -273,7 +274,7 @@ pub(super) fn before_the_shot(
                         continue;
                     }
                     let foe = params.body(index).expect("arena body").params;
-                    fire_syndicate_radial(Seat::WIELDER, &sy, r, rec, body, index, foe, gal, arc,
+                    fire_syndicate_radial(arc.owner_seat, &sy, r, rec, body, index, foe, gal, arc,
                         params, &mut d.status, t);
                 }
             }

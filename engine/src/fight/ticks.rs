@@ -1296,10 +1296,23 @@ fn process_due_ticks(
             p,
             ignores_armor,
             &mit,
-            params.overguard_multiplier(),
+            params.weapon_damage_rules(),
             breakdown.as_mut(),
         );
         let (effective, killed, broke) = (settled.effective, settled.killed, settled.broken);
+        if !killed
+            && effective > 0.
+            && target.overguard <= 0.
+            && !debuffs.disarmed
+            && src == DamageType::Toxin
+            && active
+                .bespoke
+                .as_ref()
+                .is_some_and(|b| b.disarm_on_hit > 0. && rng.chance(b.disarm_on_hit))
+        {
+            debuffs.disarmed = true;
+            debuffs.last_interrupt = Some(now);
+        }
         // …AND WHOSE BODY IT WAS. Only worth recording once there is more than
         // one to tell apart, which is the same rule the direct hit follows.
         if killed && matches!(src, DamageType::Slash | DamageType::Toxin | DamageType::Heat) { r.dismember(dot_owner, foe, debuffs, now); }

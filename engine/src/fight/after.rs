@@ -312,6 +312,13 @@ pub(super) fn next_shot_due(
     rs_armed: bool,
     last_shot_t: &mut f64,
     bespoke: &mut BespokeState,) {
+        if let Some(delay)=bespoke.dump_rate {
+            *last_shot_t = *t;
+            *t += delay;
+            if bespoke.dump_left==0 {bespoke.dump_rate=None;}
+            spool.due = *t;
+            return;
+        }
         // Frame actions wait for a committed melee input to finish.
         let input_continues = swing.as_ref().is_some_and(|h| h.event_timing.is_some() && !h.ends_input());
         if let Some(f) = spool.frame.as_mut().filter(|_| !input_continues) {
@@ -383,7 +390,8 @@ pub(super) fn raw_cadence_rate_with_bespoke(
     let reload = active.fire_rate_on_reload.filter(|_| t < windows.fire_rate_after_reload).map_or(0.0, |b| b.value);
     let stacked = buff_total(active, crate::model::BuffGrant::FireRate, buff_stacks, t);
     let field = if t < windows.support_until { 0.2 } else { 0. };
-    let ability = (field + crate::data::abilities::fire_rate_at(&params.abilities_now(), t)) * active.unmodded_fire_rate;
+    let ability =
+        (field + crate::data::abilities::fire_rate_at(&params.abilities_now(), t)) * active.unmodded_fire_rate;
     let mut bespoke_add = 0.0;
     let mut bespoke_mult = 1.0;
     if let Some(b) = active.bespoke.as_deref() {

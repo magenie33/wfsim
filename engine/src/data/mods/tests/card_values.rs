@@ -53,11 +53,6 @@ fn a_mod_that_drops_an_effect_says_so_and_the_list_is_argued() {
             // crowd control against a target that never acts.
             "dizzying_rounds :: a stun that opens finishers no distance and no \
                  finishers here",
-            // The card's whole headline needs a Nullifier, and the wiki
-            // says outright it "has no effect on any other enemy in
-            // Warframe".
-            "neutralizing_justice :: destroys a nullifier shield generator no such \
-                 enemy in this roster",
             // TWO THINGS THE PAGE STATES AND THE MODEL CANNOT. One is an
             // open question — whether the bonus reaches a status payload —
             // and the other is a family of alt-fire and reload mechanics
@@ -69,8 +64,6 @@ fn a_mod_that_drops_an_effect_says_so_and_the_list_is_argued() {
             // is unreachable — but the crit damage half is modelled and
             // pays to an invisible Tenno, which is why only this line is
             // here and not the whole mod.
-            "unseen_dread :: invisibility on striking 3 enemies with one shot only \
-                 one target here",
             // Its Purity radial lands 1,000 damage a blast and its life
             // steal heals a Tenno this arena does not have — so the
             // disclosure has to be per effect. Flagging the whole mod

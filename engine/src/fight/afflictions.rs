@@ -100,7 +100,7 @@ pub(super) fn duplicate_status(
         foe,
         false,
         &mit,
-        params.overguard_multiplier(),
+        params.weapon_damage_rules(),
         breakdown.as_mut(),
     );
     r.sources.arcane_on_status += settled.effective;

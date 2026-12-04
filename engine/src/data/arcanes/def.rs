@@ -197,9 +197,15 @@ impl ArcaneDef {
                             let amount = if tenno.state.energy_pct + 1e-12 < *min_energy_pct { 0.0 } else {
                                 (per_unit * (stat.of(tenno) - above).max(0.0)).min(cap.at(rank, self.max_rank))
                             };
-                            fx.wielder_scaling.push(WielderScaling { stat: *stat, grant: *grant, above: *above,
-                                per_unit: *per_unit, min_energy_pct: *min_energy_pct, cap: cap.at(rank, self.max_rank),
-                                initial_bonus: amount });
+                            fx.wielder_scaling.push(WielderScaling {
+                                stat: *stat,
+                                grant: *grant,
+                                above: *above,
+                                per_unit: *per_unit,
+                                min_energy_pct: *min_energy_pct,
+                                cap: cap.at(rank, self.max_rank),
+                                initial_bonus: amount,
+                            });
                             (*grant, amount)
                         }
                         ArcEffect::ShieldStepDamage { scale, step, overshield_factor, cap } => {

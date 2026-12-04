@@ -1228,7 +1228,8 @@ pub(super) fn swing_this_shot(
             beacon_sent: false,
             detonate_ready: false,
             orb_needed: false,
-            orb_active: false, paired_charges: [0; 2],
+            orb_active: false,
+            paired_charges: [0; 2],
             remaining: &|_| 0.0,
         }));
     let detonates = active.form.is_throw()

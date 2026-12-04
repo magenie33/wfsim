@@ -59,6 +59,7 @@ pub enum Action {
     /// triggers has (`FormKind::SemiAuto`).
     AltFire,
     AttemptAltFire,
+    MagazineBurst,
     SemiAuto,
     Auto,
     /// The trigger pulled while aiming, on a weapon whose aim picks the mode
@@ -237,8 +238,12 @@ pub enum When {
     OrbNeeded,
     /// `if=orb.active` — secondary orb/cube/disc is deployed or magazine cannot pay for another.
     OrbActive,
-    PrecisionAtLeast { stacks: u32 },
-    FerocityAtLeast { stacks: u32 },
+    PrecisionAtLeast {
+        stacks: u32,
+    },
+    FerocityAtLeast {
+        stacks: u32,
+    },
 }
 
 /// One line of the list.
@@ -266,6 +271,7 @@ impl Rule {
             Action::Charged => "charged".into(),
             Action::AltFire => "alt_fire".into(),
             Action::AttemptAltFire => "attempt_alt_fire".into(),
+            Action::MagazineBurst => "magazine_burst".into(),
             Action::SemiAuto => "semi_auto".into(),
             Action::Auto => "auto".into(),
             Action::Aimed => "aimed".into(),
@@ -371,6 +377,7 @@ impl Apl {
         for r in &self.0 {
             let possible = match &r.action {
                 Action::AltFire => now.can_alt_fire,
+                Action::MagazineBurst => now.can_fire,
                 Action::AttemptAltFire => now.gauge_pct > 0.0 && now.in_base_form,
                 Action::TransformIn => now.in_base_form,
                 Action::TransformOut => !now.in_base_form,
@@ -614,7 +621,25 @@ mod tests {
     use super::*;
 
     fn now<'a>(remaining: &'a dyn Fn(&str) -> f64) -> Now<'a> {
-        Now { can_alt_fire: true, can_fire: true, gauge_pct: 0.0, magazine_pct: 1.0, tennokai: false, battery_would_empty: false, switch_to: None, glaive_in_flight: false, in_base_form: true, can_perfect_reload: false, beacon_needed: false, beacon_sent: false, detonate_ready: false, orb_needed: false, orb_active: false, paired_charges: [0; 2], remaining }
+        Now {
+            can_alt_fire: true,
+            can_fire: true,
+            gauge_pct: 0.0,
+            magazine_pct: 1.0,
+            tennokai: false,
+            battery_would_empty: false,
+            switch_to: None,
+            glaive_in_flight: false,
+            in_base_form: true,
+            can_perfect_reload: false,
+            beacon_needed: false,
+            beacon_sent: false,
+            detonate_ready: false,
+            orb_needed: false,
+            orb_active: false,
+            paired_charges: [0; 2],
+            remaining,
+        }
     }
 
     /// An ordinary gun: the trigger, and no flash to convert a swing.
@@ -816,9 +841,45 @@ prio: 3
         let none = |_: &str| 0.0;
         // IN THE FORM THE GAUGE FILLS IN, which is where `transform_in` is the
         // question; the way back is asked from the other half, below.
-        let at = |pct: f64| Now { can_alt_fire: true, can_fire: true, gauge_pct: pct, magazine_pct: 1.0, tennokai: false, battery_would_empty: false, switch_to: None, glaive_in_flight: false, in_base_form: true, can_perfect_reload: false, beacon_needed: false, beacon_sent: false, detonate_ready: false, orb_needed: false, orb_active: false, paired_charges: [0; 2], remaining: &none };
+        let at = |pct: f64| Now {
+            can_alt_fire: true,
+            can_fire: true,
+            gauge_pct: pct,
+            magazine_pct: 1.0,
+            tennokai: false,
+            battery_would_empty: false,
+            switch_to: None,
+            glaive_in_flight: false,
+            in_base_form: true,
+            can_perfect_reload: false,
+            beacon_needed: false,
+            beacon_sent: false,
+            detonate_ready: false,
+            orb_needed: false,
+            orb_active: false,
+            paired_charges: [0; 2],
+            remaining: &none,
+        };
         assert_eq!(apl.pick(&at(1.0)), Action::TransformIn, "full: go in");
-        let spent = Now { can_alt_fire: true, can_fire: true, gauge_pct: 0.0, magazine_pct: 1.0, tennokai: false, battery_would_empty: false, switch_to: None, glaive_in_flight: false, in_base_form: false, can_perfect_reload: false, beacon_needed: false, beacon_sent: false, detonate_ready: false, orb_needed: false, orb_active: false, paired_charges: [0; 2], remaining: &none };
+        let spent = Now {
+            can_alt_fire: true,
+            can_fire: true,
+            gauge_pct: 0.0,
+            magazine_pct: 1.0,
+            tennokai: false,
+            battery_would_empty: false,
+            switch_to: None,
+            glaive_in_flight: false,
+            in_base_form: false,
+            can_perfect_reload: false,
+            beacon_needed: false,
+            beacon_sent: false,
+            detonate_ready: false,
+            orb_needed: false,
+            orb_active: false,
+            paired_charges: [0; 2],
+            remaining: &none,
+        };
         assert_eq!(apl.pick(&spent), Action::TransformOut, "spent: come back");
         // …AND THE WAY OUT IS NOT OFFERED IN THE FORM YOU WOULD BE LEAVING FROM
         // ANYWAY: a fight opens in the base form with an empty gauge, which is
@@ -839,7 +900,25 @@ prio: 3
         assert_eq!(past_full.pick(&at(35.0 / 30.0)), Action::TransformIn);
         assert_eq!(past_full.pick(&at(1.0)), Action::Shoot, "exactly full is not past full");
         // …AND AN EMPTY MAGAZINE IS A RELOAD WHATEVER THE GAUGE SAYS.
-        let dry = Now { can_alt_fire: true, can_fire: false, gauge_pct: 0.5, magazine_pct: 0.0, tennokai: false, battery_would_empty: false, switch_to: None, glaive_in_flight: false, in_base_form: true, can_perfect_reload: false, beacon_needed: false, beacon_sent: false, detonate_ready: false, orb_needed: false, orb_active: false, paired_charges: [0; 2], remaining: &none };
+        let dry = Now {
+            can_alt_fire: true,
+            can_fire: false,
+            gauge_pct: 0.5,
+            magazine_pct: 0.0,
+            tennokai: false,
+            battery_would_empty: false,
+            switch_to: None,
+            glaive_in_flight: false,
+            in_base_form: true,
+            can_perfect_reload: false,
+            beacon_needed: false,
+            beacon_sent: false,
+            detonate_ready: false,
+            orb_needed: false,
+            orb_active: false,
+            paired_charges: [0; 2],
+            remaining: &none,
+        };
         assert_eq!(apl.pick(&dry), Action::Reload);
     }
 

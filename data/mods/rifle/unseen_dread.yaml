@@ -22,32 +22,8 @@ exclusive_to: [dread]
 family: unseen_dread
 
 effects:
-  # THE TRIGGER CANNOT FIRE HERE — one target, so "3 or more enemies" is
-  # unreachable no matter how the build is written (UNMODELLED.md §one target).
-  #
-  # Transcribed, because the requirement is not what the card says: "The augment
-  # description is misleading - 'single projectile' means 'same shot'." Punch
-  # through hitting >2 enemies triggers it, and so does MULTISHOT hitting >2 —
-  # and 37.0.4 closed the loophole in the other direction, "Fixed Dread's Unseen
-  # Dread Augment applying its invisibility when modded with multishot but
-  # hitting only one enemy", so multishot alone against a single body does
-  # nothing.
-  - kind: invisibility_on_striking_3_enemies_with_one_shot_only_one_target_here
-
-  # …BUT THE CRITICAL DAMAGE HALF IS REAL AND PAYS, and that is the whole point
-  # of transcribing this card rather than filing it as unmodelled. VERBATIM:
-  # "Critical Damage bonus can come from any source of Invisibility, not just
-  # from this augment." So the trigger being unreachable does NOT switch the
-  # bonus off — an invisible Tenno collects it, exactly as Spectral Serration
-  # collects its +330%.
-  #
-  # `condition: invisible` is asked of `data/tenno/`, whose neutral entry
-  # is not invisible, so this contributes nothing until the fight's Tenno is.
-  #
-  # "Critical Damage bonus is additive with other crit damage mods (e.g. Vital
-  # Sense)" — the ordinary relative bucket. And 39.1 settled which stat it is:
-  # "Fixed the Unseen Dread augment increasing Critical Chance instead of the
-  # intended Critical Damage while invisible."
+  - kind: conceal_on_three_hits
+    duration: 5
   - kind: crit_damage_bonus
     condition: invisible
     rank0: 0.50

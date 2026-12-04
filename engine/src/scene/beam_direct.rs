@@ -63,12 +63,12 @@ impl Scene {
         } else {
             aim.basis
         };
-        if self.recoil_pitch_degrees != 0. {
-            let (sine,cosine) = libm::sincosf(self.recoil_pitch_degrees.to_radians() as f32);
+        if self.recoil_pitch_deg != 0. {
+            let (sine, cosine) = libm::sincosf(self.recoil_pitch_deg.to_radians() as f32);
             for axis in 0..3 {
-                let (up,forward) = (basis[4+axis],basis[8+axis]);
-                basis[4+axis] = up*cosine-forward*sine;
-                basis[8+axis] = up*sine+forward*cosine;
+                let (up, forward) = (basis[4 + axis], basis[8 + axis]);
+                basis[4 + axis] = up * cosine - forward * sine;
+                basis[8 + axis] = up * sine + forward * cosine;
             }
         }
         LaunchAimFrame {

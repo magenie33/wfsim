@@ -57,6 +57,7 @@ pub(super) struct BleedCombo {
 /// like [`GalStacks`]), plus the Sharpened Bullets on-kill CD buff clock.
 #[derive(Default)]
 pub(super) struct ArcRuntime {
+    pub(super) picked_health_orbs: std::collections::BTreeSet<usize>,
     pub(super) support: super::support_spear::Boon,
     pub(super) wielder: Option<super::wielder::Wielder>,
     pub(super) wielder_scaling: Vec<crate::data::arcanes::WielderScaling>,
@@ -177,9 +178,19 @@ impl ArcRuntime {
 
     pub(super) fn init(params: &FightParams) -> Self {
         Self {
+            picked_health_orbs: Default::default(),
             support: Default::default(),
             wielder: None,
-            wielder_scaling: if params.syndicate_radial.is_some() { params.arcane.wielder_scaling.clone() } else { Vec::new() },
+            wielder_scaling: if params.syndicate_radial.is_some()
+                || params
+                    .bespoke
+                    .as_ref()
+                    .is_some_and(|b| b.energy_orb_per_cold > 0. || b.weakpoint_kill_energy > 0.)
+            {
+                params.arcane.wielder_scaling.clone()
+            } else {
+                Vec::new()
+            },
             irradiate: crate::rules::perks::secondary_irradiate::SecondaryIrradiate::default(),
             ready_echoes: Vec::new(),
             owner_seat: Seat::WIELDER,
@@ -258,11 +269,17 @@ impl ArcRuntime {
     /// Σ per_stack × live stacks over every buff granting `grant`.
     #[inline]
     pub(super) fn total(&mut self, specs: &[ArcBuffSpec], grant: ArcGrant, now: f64) -> f64 {
-        let mut sum = if grant == ArcGrant::ReloadSpeed && now < self.support.until { 0.5 } else { 0. };
+        let mut sum = if grant == ArcGrant::ReloadSpeed && now < self.support.until {
+            0.5
+        } else {
+            0.
+        };
         if let Some(wielder) = self.wielder.as_mut().filter(|_| !self.wielder_scaling.is_empty()) {
             wielder.expire(now);
             for rule in self.wielder_scaling.iter().filter(|r| r.grant == grant) {
-                let bonus = if wielder.energy_fraction() + 1e-12 < rule.min_energy_pct { 0.0 } else {
+                let bonus = if wielder.energy_fraction() + 1e-12 < rule.min_energy_pct {
+                    0.0
+                } else {
                     ((wielder.stat(rule.stat) - rule.above).max(0.0) * rule.per_unit).min(rule.cap)
                 };
                 sum += bonus - rule.initial_bonus;

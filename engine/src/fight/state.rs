@@ -50,16 +50,11 @@ pub(super) struct Ghosts {
     pub(super) kill_mark: u32,
 }
 
-/// A SYNDICATE RADIAL'S GAUGE — affinity earned, its cooldown, the kills paid.
+/// Affinity credited to one equipped syndicate weapon on the combat clock.
+#[derive(Clone, Copy, Debug, Default)]
 pub(super) struct Syndicate {
-    /// A SYNDICATE RADIAL's gauge, in affinity, and the same derived-from-kills
-    /// trick the tendrils use: `r.kills` is maintained at six sites already.
-    pub(super) kill_mark: u32,
+    pub(super) shared_fraction: f64,
     pub(super) points: f64,
-    /// When the weapon may convert affinity again. During the cooldown it
-    /// converts NOTHING — "the weapon will not convert any affinity into
-    /// points, and all collected points are reset to zero" — so this gates the
-    /// accumulation, not just the firing.
     pub(super) ready_at: f64,
 }
 
@@ -143,7 +138,16 @@ pub(super) struct BespokeState {
     pub(super) speed_chamber: bool,
     pub(super) status_heal_hits: u32,
     pub(super) reload_critical: f64,
+    pub(super) elemental_boon_until: f64,
+    pub(super) invisible_until: f64,
     pub(super) burst_critical: f64,
+    pub(super) dump_left: u32,
+    pub(super) dump_spent: f64,
+    pub(super) dump_kills: u32,
+    pub(super) dump_rate: Option<f64>,
+    pub(super) buckshot_ready: bool,
+    pub(super) recharge_armed: bool,
+    pub(super) discharge_live_bonus: f64,
     pub(super) burst_connected: bool,
     pub(super) flux_next_roll: f64,
     pub(super) flux_multiplier: f64,
@@ -179,7 +183,7 @@ pub(super) struct BespokeState {
     pub(super) last_combo_tier: u32,
     pub(super) ammo_headshot_times: Vec<f64>,
     pub(super) ink_puddles: Vec<(crate::rules::geometry::Vec3, f64, f64, f64)>,
-    pub(super) last_recoil: Option<(f64,f64)>,
+    pub(super) last_recoil: Option<(f64, f64)>,
     pub(super) support_fields: Vec<super::support_spear::Field>,
     pub(super) moved_scene: Option<super::displacement::MovedScene>,
     pub(super) precision: u32,
@@ -249,7 +253,16 @@ impl BespokeState {
             beam_extension: None,
             status_heal_hits: 0,
             reload_critical: 0.,
+            elemental_boon_until: 0.,
+            invisible_until: 0.,
             burst_critical: 0.,
+            dump_left: 0,
+            dump_spent: 0.,
+            dump_kills: 0,
+            dump_rate: None,
+            buckshot_ready: false,
+            recharge_armed: false,
+            discharge_live_bonus: 0.,
             burst_connected: false,
             flux_next_roll: 0.,
             flux_multiplier: 1.,
@@ -484,7 +497,8 @@ impl IncarnonState {
                 beacon_sent: false,
                 detonate_ready: false,
                 orb_needed: false,
-                orb_active: false, paired_charges: [0; 2],
+                orb_active: false,
+                paired_charges: [0; 2],
                 remaining,
             };
         };
@@ -547,7 +561,8 @@ impl IncarnonState {
             beacon_sent: false,
             detonate_ready: false,
             orb_needed: false,
-            orb_active: false, paired_charges: [0; 2],
+            orb_active: false,
+            paired_charges: [0; 2],
             remaining,
         }
     }

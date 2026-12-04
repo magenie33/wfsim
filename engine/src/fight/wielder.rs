@@ -32,10 +32,9 @@ impl ArcRuntime {
             Wielder {
                 unmodded: frame
                     .filter(|f| f.id != crate::data::warframes::PROTOTYPE)
-                    .map_or(
-                        [tenno.health, tenno.shield, tenno.energy, tenno.armor],
-                        |f| [f.health, f.shield, f.energy, f.armor],
-                    ),
+                    .map_or([tenno.health, tenno.shield, tenno.energy, tenno.armor], |f| {
+                        [f.health, f.shield, f.energy, f.armor]
+                    }),
                 updated_at: 0.,
                 movement_extra: 0.,
                 parkour_extra: 0.,
@@ -66,12 +65,7 @@ impl Wielder {
             Attribute::Armor => (self.base_armor, self.unmodded[3]),
             _ => unreachable!("resource capacity or armor"),
         };
-        current
-            + base
-                * self
-                    .bonus
-                    .filter(|(s, _, _)| *s == attr)
-                    .map_or(0.0, |(_, v, _)| v)
+        current + base * self.bonus.filter(|(s, _, _)| *s == attr).map_or(0.0, |(_, v, _)| v)
     }
 
     pub(super) fn expire(&mut self, at: f64) {
@@ -93,7 +87,12 @@ impl Wielder {
     }
 
     pub(super) fn travel_offset(&self, travel: crate::model::PlayerTravel) -> crate::rules::geometry::Vec3 {
-        let elapsed = self.updated_at + if travel.parkour { self.parkour_extra } else { self.movement_extra };
+        let elapsed = self.updated_at
+            + if travel.parkour {
+                self.parkour_extra
+            } else {
+                self.movement_extra
+            };
         crate::rules::geometry::Vec3(travel.velocity_mps.0.map(|v| v * elapsed))
     }
 
@@ -117,10 +116,7 @@ impl Wielder {
         let shields = self.shield.min(damage - guard);
         self.shield -= shields;
         let amount = ((damage - guard - shields).max(0.0)
-            * (1.0
-                - crate::rules::scaling::armor_damage_reduction(
-                    self.stat(crate::model::TennoStat::Armor),
-                )))
+            * (1.0 - crate::rules::scaling::armor_damage_reduction(self.stat(crate::model::TennoStat::Armor))))
         .min(self.health);
         self.health -= amount;
         amount
@@ -132,9 +128,14 @@ impl Wielder {
         amount
     }
 
+    pub(super) fn gain_energy(&mut self, by: f64) -> f64 {
+        let amount = by.min((self.capacity(Attribute::Energy) - self.energy).max(0.));
+        self.energy += amount;
+        amount
+    }
+
     pub(super) fn pay_health(&mut self, fraction: f64) -> f64 {
-        let amount =
-            (self.capacity(Attribute::Health) * fraction).min((self.health - 1.0).max(0.0));
+        let amount = (self.capacity(Attribute::Health) * fraction).min((self.health - 1.0).max(0.0));
         self.health -= amount;
         amount
     }
@@ -147,8 +148,7 @@ impl Wielder {
         ));
         match effect.restore {
             Attribute::Health => {
-                totals.syndicate_health +=
-                    self.heal(self.capacity(Attribute::Health) * effect.restore_fraction)
+                totals.syndicate_health += self.heal(self.capacity(Attribute::Health) * effect.restore_fraction)
             }
             Attribute::Shield => {
                 let cap = self.capacity(Attribute::Shield);
@@ -158,8 +158,7 @@ impl Wielder {
             }
             Attribute::Energy => {
                 let cap = self.capacity(Attribute::Energy);
-                let amount = (self.rank_zero_energy * effect.restore_fraction)
-                    .min((cap - self.energy).max(0.0));
+                let amount = (self.rank_zero_energy * effect.restore_fraction).min((cap - self.energy).max(0.0));
                 self.energy += amount;
                 totals.syndicate_energy += amount;
             }
@@ -199,11 +198,23 @@ mod tests {
             let mut runtime = ArcRuntime::default();
             let frame = default_tenno();
             let mut totals = IncomingDamage::default();
-            let travel = PlayerTravel { velocity_mps: Vec3([1.,0.,0.]), parkour };
+            let travel = PlayerTravel {
+                velocity_mps: Vec3([1., 0., 0.]),
+                parkour,
+            };
             let state = runtime.wielder_at(frame, 10.);
             state.surge(*syndicates::get(id).unwrap(), 10., &mut totals);
             assert_eq!(runtime.wielder_at(frame, 80.).travel_offset(travel).0[0], expected);
-            assert_eq!(runtime.wielder_at(frame, 80.).travel_offset(PlayerTravel { parkour: !parkour, ..travel }).0[0], 80.);
+            assert_eq!(
+                runtime
+                    .wielder_at(frame, 80.)
+                    .travel_offset(PlayerTravel {
+                        parkour: !parkour,
+                        ..travel
+                    })
+                    .0[0],
+                80.
+            );
         }
     }
 

@@ -11,7 +11,6 @@ pub struct WielderScaling {
     pub initial_bonus: f64,
 }
 
-
 /// One emergent stacking buff, resolved at a rank.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ArcBuffSpec {

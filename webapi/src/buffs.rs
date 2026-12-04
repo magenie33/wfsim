@@ -790,6 +790,11 @@ pub(crate) fn part_triggers() -> &'static Value {
 /// reload, a magazine that grows, a corpse that explodes. A field on the effect
 /// (`condition: headshot_kill` on the Phenmor's reload) overrides the kind's.
 const EVENT_KINDS: &[(&str, &str)] = &[
+    ("airborne_kill_trap", "kill"),
+    ("weakpoint_element_window", "headshot_kill"),
+    ("disarm_on_hit", "hit"),
+    ("energy_orb_per_cold", "kill"),
+    ("conceal_on_three_hits", "hit"),
     ("instant_reload_on_kill", "kill"),
     ("instant_reload_on_headshot", "headshot"),
     ("explosion_on_kill", "kill"),

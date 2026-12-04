@@ -950,6 +950,13 @@ impl FightParams {
 
     /// Overguard damage bonuses share one additive bucket.
     #[inline]
+    pub(crate) fn weapon_damage_rules(&self) -> WeaponDamageRules {
+        WeaponDamageRules {
+            overguard: self.overguard_multiplier(),
+            strip_armor: self.tenno.carried_dagger_strip,
+        }
+    }
+
     pub fn overguard_multiplier(&self) -> f64 {
         (self.arcane.overguard_multiplier + self.overguard_damage_bonus).max(0.0)
     }

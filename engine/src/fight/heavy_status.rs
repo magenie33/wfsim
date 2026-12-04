@@ -73,7 +73,7 @@ pub(super) fn detonate_heavy_status(
     let mut breakdown = watching(rec);
     let mut effective_types = DamageVector::new();
     let settled = body.state.apply_with_types(raw, shares, false, t, foe, false, &mit,
-        params.overguard_multiplier(), breakdown.as_mut(), &mut effective_types);
+        params.weapon_damage_rules(), breakdown.as_mut(), &mut effective_types);
     let killed = settled.killed;
     let broke = settled.broken;
     for ty in DamageType::ALL {
@@ -119,7 +119,7 @@ pub(super) fn finisher_radial(owner: Seat, from: usize, raw: f64, radius: f64, p
             active.armor_strip_per_puncture, params.squad.enemy_armor_multiplier);
         let mut bd = watching(rec);
         let dmg = body.state.apply(raw, TypeShares::single(DamageType::True), false, at, spec.params,
-            true, &mit, params.overguard_multiplier(), bd.as_mut());
+            true, &mit, params.weapon_damage_rules(), bd.as_mut());
         r.sources.radial += dmg.effective;
         r.sources.radial_by_type[DamageType::True as usize] += dmg.effective;
         ledger::settle(r, rec, at, owner, i, || DamageType::True, PopKind::BlastArea, bd.as_ref(), dmg,

@@ -5,10 +5,11 @@ polarity: naramon
 base_drain: 2
 max_rank: 10
 internal_name: /Lotus/Upgrades/Mods/Rifle/EnergyOnHeadshotRifle
-lower_ranks_unmodelled: true
-description: "On Weak Point Kill:\n+15 Energy"
-# Energy granted by weak-point kills needs the player energy consumer.
+description: "On Weak Point Kill:\n+X Energy"
 effects:
-- kind: unmodelled
+- kind: weakpoint_kill_energy
+  trigger: headshot_kill
+  rank0: 5
+  rankMax: 15
 source:
   url: "https://wiki.warframe.com/w/Sharpshooter"

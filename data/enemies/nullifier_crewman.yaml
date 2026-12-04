@@ -1,0 +1,14 @@
+id: nullifier_crewman
+name: Nullifier Crewman
+scaling_faction: corpus
+faction: corpus
+can_be_eximus: true
+mercy_eligible: false
+nullifier_radius_m: 5
+shield_recharge: { flat: 0, percent: 0.1 }
+stats: { base_level: 1, health: 90, shield: 40, armor: 0, overguard: 0, affinity: 150 }
+body_parts:
+  - { name: body, multiplier: 1, is_head: false, crit_bonus: false }
+  - { name: head, multiplier: 3, is_head: true, crit_bonus: false }
+source:
+  url: https://wiki.warframe.com/w/Nullifier_Crewman

@@ -266,15 +266,22 @@ impl Entrant {
                 _ => None,
             });
             if let Some(form) = selected {
-                let mut blade = v.get("carried_melee").filter(|c| c.get("weapon").and_then(Value::as_str) == Some(id))
-                    .cloned().unwrap_or_else(|| serde_json::json!({"weapon":id}));
+                let mut blade = v
+                    .get("carried_melee")
+                    .filter(|c| c.get("weapon").and_then(Value::as_str) == Some(id))
+                    .cloned()
+                    .unwrap_or_else(|| serde_json::json!({"weapon":id}));
                 blade["form"] = serde_json::json!(form.kind.id());
                 blade["apl"] = serde_json::json!([]);
-                for key in ["wielder","wf_health","wf_energy","wf_shield","wf_armor"] {
-                    if let Some(value) = v.get(key) { blade[key] = value.clone(); }
+                for key in ["wielder", "wf_health", "wf_energy", "wf_shield", "wf_armor"] {
+                    if let Some(value) = v.get(key) {
+                        blade[key] = value.clone();
+                    }
                 }
                 let blade = Self::new(&blade, true)?;
-                let ids = v.get("carried_melee").filter(|b| b.get("weapon").and_then(Value::as_str) == Some(id))
+                let ids = v
+                    .get("carried_melee")
+                    .filter(|b| b.get("weapon").and_then(Value::as_str) == Some(id))
                     .map_or_else(Vec::new, mod_ids);
                 let seated = blade.seat(&ids)?;
                 let (_, mut blade_params) = blade.bare(&seated, &fight.arena)?;
@@ -342,7 +349,24 @@ impl Entrant {
             let params = FightParams::for_entrant(&fire, Some(&from), || unreachable!(), arena, &self.arcane_fx, &self.terms);
             return Ok((if fire.meter.is_some() { from } else { fire }, params));
         }
-        let panel = panel_of(&self.fire);
+        let panel = if self
+            .fight
+            .arena
+            .apl
+            .0
+            .iter()
+            .any(|r| r.action == wfsim_engine::data::apl::Action::MagazineBurst)
+            && refs
+                .iter()
+                .flat_map(|m| &m.effects)
+                .any(|e| matches!(e, wfsim_engine::model::ModEffect::MagazineBurst(..)))
+        {
+            let mut hip = self.fire.clone();
+            hip.cannot_zoom = true;
+            panel_of(&hip)
+        } else {
+            panel_of(&self.fire)
+        };
         let seated = refs.iter().find_map(|m| m.stance);
         if let Some(reason) = wfsim_engine::data::weapons::combo_error(&info.id, panel.form, seated) {
             return Err(err_json(reason));

@@ -163,7 +163,9 @@ pub(super) fn settle_area_radial(
             b,
         );
         let reach = match (centre, params.scene_3d.as_deref(), here.debuffs.displacement) {
-            (OrbCentre::Spatial(point), Some(scene), Some(motion)) => scene.distance_to_radial_body(point.minus(motion.offset(at)), b),
+            (OrbCentre::Spatial(point), Some(scene), Some(motion)) => {
+                scene.distance_to_radial_body(point.minus(motion.offset(at)), b)
+            }
             _ => centre.reach(params, b, pos),
         };
         let falloff = area.falloff_at(reach);
@@ -400,15 +402,20 @@ pub(super) fn tick_interactive_orbs(
 ) {
     if bespoke.simulor_orbs.is_empty()
         && bespoke.mutalist_orbs.is_empty()
-        && bespoke.live_cubes.is_empty() && bespoke.live_mines.iter().all(|m| !m.expires.is_finite())
+        && bespoke.live_cubes.is_empty()
+        && bespoke.live_mines.iter().all(|m| !m.expires.is_finite())
         && bespoke.heat_patches.is_empty()
     {
         return;
     }
     loop {
         let mut next_event = f64::INFINITY;
-        for m in &bespoke.live_mines { next_event=next_event.min(m.next_pull.min(m.expires)); }
-        for p in &bespoke.heat_patches { next_event=next_event.min(p.next); }
+        for m in &bespoke.live_mines {
+            next_event = next_event.min(m.next_pull.min(m.expires));
+        }
+        for p in &bespoke.heat_patches {
+            next_event = next_event.min(p.next);
+        }
 
         for o in &bespoke.simulor_orbs {
             if o.vortex_active && o.next_vortex_tick < o.expires_at - 1e-9 {
@@ -435,7 +442,26 @@ pub(super) fn tick_interactive_orbs(
             if m.expires <= next_event + 1e-9 {
                 bespoke.live_mines.remove(mine_index);
                 ground_grenades::start_patch(m.payload, m.at, next_event, &mut bespoke.heat_patches, bodies.len());
-                settle_area_radial(seat,w,&m.part,m.at,m.compression,next_event,ctx,bar,enervate,gal,arc,params,active,r,rec,d,bodies,crate::record::Origin::Own);
+                settle_area_radial(
+                    seat,
+                    w,
+                    &m.part,
+                    m.at,
+                    m.compression,
+                    next_event,
+                    ctx,
+                    bar,
+                    enervate,
+                    gal,
+                    arc,
+                    params,
+                    active,
+                    r,
+                    rec,
+                    d,
+                    bodies,
+                    crate::record::Origin::Own,
+                );
                 progressed = true;
             } else {
                 if m.next_pull <= next_event + 1e-9 {
@@ -446,7 +472,21 @@ pub(super) fn tick_interactive_orbs(
                 mine_index += 1;
             }
         }
-        if ground_grenades::patches(&mut bespoke.heat_patches, next_event, params, active, seat, gal, arc, r, rec, d, bodies) { progressed = true; }
+        if ground_grenades::patches(
+            &mut bespoke.heat_patches,
+            next_event,
+            params,
+            active,
+            seat,
+            gal,
+            arc,
+            r,
+            rec,
+            d,
+            bodies,
+        ) {
+            progressed = true;
+        }
         let mut i = 0;
         while i < bespoke.simulor_orbs.len() {
             if bespoke.simulor_orbs[i].vortex_active
@@ -844,22 +884,36 @@ pub(super) fn apply_mutalist_passthrough(
 
 #[wfsim_gas_macro::metered]
 impl PlantedMine {
-    pub(super) fn new(mut part: crate::build::loadout::ResolvedRadial, at: OrbCentre, compression: bool,
-        when: f64, fuse: Option<(f64,bool)>, payload: Option<crate::model::GrenadePayload>) -> Self {
+    pub(super) fn new(
+        mut part: crate::build::loadout::ResolvedRadial,
+        at: OrbCentre,
+        compression: bool,
+        when: f64,
+        fuse: Option<(f64, bool)>,
+        payload: Option<crate::model::GrenadePayload>,
+    ) -> Self {
         let tether = matches!(payload, Some(crate::model::GrenadePayload::Tether { .. }));
-        if tether && fuse.is_some_and(|(_,air)|air) {
+        if tether && fuse.is_some_and(|(_, air)| air) {
             part.damage = part.damage.scale(1.2);
             part.modified_base *= 1.2;
         }
-        Self { part, at, compression, payload, next_pull: if tether { when } else { f64::INFINITY },
-            expires: fuse.map_or(f64::INFINITY, |(delay,_)| when + delay) }
+        Self {
+            part,
+            at,
+            compression,
+            payload,
+            next_pull: if tether { when } else { f64::INFINITY },
+            expires: fuse.map_or(f64::INFINITY, |(delay, _)| when + delay),
+        }
     }
 }
 
 #[wfsim_gas_macro::metered]
 pub(super) fn plant_mines(n_pellets: u32, cap: u32, mine: PlantedMine, bespoke: &mut BespokeState) {
     for _ in 0..n_pellets {
-        if bespoke.live_mines.len() >= cap.max(1) as usize { bespoke.live_mines.remove(0); }
+        if bespoke.live_mines.len() >= cap.max(1) as usize {
+            bespoke.live_mines.remove(0);
+        }
         bespoke.live_mines.push(mine);
     }
 }

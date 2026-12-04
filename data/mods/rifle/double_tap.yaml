@@ -5,19 +5,7 @@ polarity: madurai
 base_drain: 10                # max drain 13 at rank 3
 max_rank: 3
 internal_name: /Lotus/Upgrades/Mods/PvPMods/Rifle/MoreDamageonTripleTapRifleMod
-# DE's own card, minus its third line — see OMITS_A_CLAUSE in data/i18n.rs.
-# VERBATIM, rank 0: "ON HIT:\n5% Bonus Damage on next Shot for 0.5s.\nStacks up
-# to 80x outside of Conclave."
-#
-# THE STACK CAP CANNOT BE WRITTEN HERE, and it is not a gap in the data: the
-# ladder is 80 / 40 / 26 / 20, which no pair of endpoints interpolates to. It is
-# not linear because it is not the quantity DE ranks — the CEILING is, at a flat
-# +400%, and the cap is what is left when that is divided by a per-stack value
-# that does rank linearly (5/10/15/20). Two endpoints would print 60x and 40x at
-# ranks 1 and 2 against the real 40x and 26x, so the clause is off our card
-# rather than wrong on it. The number the sim runs — 20 stacks at max rank, the
-# only rank it simulates — is in `max_stacks` below and on the effect line.
-description: "ON HIT:\nX% Bonus Damage on next Shot for Xs."
+description: "ON HIT:\nX% Bonus Damage on next Shot for Xs.\nStacks up to Xx outside of Conclave."
 
 # A CONCLAVE MOD THAT WORKS IN PvE, exclusive to the LATRON family. VERBATIM
 # (Double_Tap): "is a PvE and Conclave Latron, Latron Wraith, and Latron Prime
@@ -35,7 +23,7 @@ exclusive_to: [latron, latron_wraith, latron_prime]
 #
 # 5x80, 10x40 and 20x20 are all +400%, so RANK BUYS DURATION AND NOTHING ELSE —
 # except at rank 2, where 15x26 = 390% and the ceiling is a hair lower. Every
-# mod here simulates at max rank, which is the clean 20 x 20%.
+# rank has its own count and timeout.
 family: double_tap
 
 effects:

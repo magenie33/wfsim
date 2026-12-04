@@ -585,7 +585,8 @@ fn the_only_condition_overload_anomalies_are_the_ones_the_catalog_names() {
         .collect();
     field_co.sort_unstable();
     assert_eq!(
-        field_co, ["mutalist_cernos", "mutalist_cernos_uncharged", "pox", "torid"],
+        field_co,
+        ["mutalist_cernos", "mutalist_cernos_uncharged", "pox", "torid"],
         "a lingering field likewise"
     );
 }

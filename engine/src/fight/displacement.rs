@@ -42,11 +42,7 @@ pub(super) fn posed(
     }
     let offsets: Vec<_> = bodies
         .iter()
-        .map(|b| {
-            b.debuffs
-                .displacement
-                .map_or(Vec3([0.; 3]), |m| m.offset(at))
-        })
+        .map(|b| b.debuffs.displacement.map_or(Vec3([0.; 3]), |m| m.offset(at)))
         .collect();
     if let Some(saved) = cache
         .as_ref()
@@ -74,17 +70,11 @@ pub(super) fn reel(
     hook: crate::model::Harpoon,
     at: f64,
 ) -> bool {
-    if body.state.overguard > 0.
-        || body.debuffs.stunned_until > at
-        || !scene.can_apply_knockdown(index)
-    {
+    if body.state.overguard > 0. || body.debuffs.stunned_until > at || !scene.can_apply_knockdown(index) {
         return false;
     }
     let root = scene.root(index);
-    let offset = body
-        .debuffs
-        .displacement
-        .map_or(Vec3([0.; 3]), |m| m.offset(at));
+    let offset = body.debuffs.displacement.map_or(Vec3([0.; 3]), |m| m.offset(at));
     let from = root.along(offset, 1.);
     let player = scene.player_origin();
     let horizontal = Vec3([from.0[0] - player.0[0], 0., from.0[2] - player.0[2]]);
@@ -107,37 +97,18 @@ pub(super) fn reel(
 }
 
 #[wfsim_gas_macro::metered]
-pub(super) fn distance(
-    body: &Body,
-    scene: &crate::scene::Scene,
-    index: usize,
-    point: Vec3,
-    at: f64,
-) -> f64 {
-    let local = body
-        .debuffs
-        .displacement
-        .map_or(point, |m| point.minus(m.offset(at)));
+pub(super) fn distance(body: &Body, scene: &crate::scene::Scene, index: usize, point: Vec3, at: f64) -> f64 {
+    let local = body.debuffs.displacement.map_or(point, |m| point.minus(m.offset(at)));
     scene.distance_to_body(local, index)
 }
 
 #[wfsim_gas_macro::metered]
-pub(super) fn attract(
-    body: &mut Body,
-    scene: &crate::scene::Scene,
-    index: usize,
-    point: Vec3,
-    speed: f64,
-    at: f64,
-) {
+pub(super) fn attract(body: &mut Body, scene: &crate::scene::Scene, index: usize, point: Vec3, speed: f64, at: f64) {
     if body.state.overguard > 0. || !scene.can_apply_knockdown(index) {
         return;
     }
     let root = scene.root(index);
-    let from = body
-        .debuffs
-        .displacement
-        .map_or(Vec3([0.; 3]), |m| m.offset(at));
+    let from = body.debuffs.displacement.map_or(Vec3([0.; 3]), |m| m.offset(at));
     let to = Vec3([point.0[0] - root.0[0], 0., point.0[2] - root.0[2]]);
     body.debuffs.displacement = Some(Motion {
         from,
@@ -159,10 +130,7 @@ pub(super) struct CorpseMotion {
 #[wfsim_gas_macro::metered]
 impl CorpseMotion {
     pub(super) fn center(self, origin: Vec3, at: f64) -> Vec3 {
-        origin.along(
-            self.direction,
-            ((at - self.at) * self.speed).clamp(0., self.reach),
-        )
+        origin.along(self.direction, ((at - self.at) * self.speed).clamp(0., self.reach))
     }
 }
 
@@ -196,16 +164,11 @@ pub(super) fn launch_corpse(
         .projectile_surface(impact.point, direction)
         .0
         .min(speed * scene.input().maximum_flight_seconds);
-    let mut eligible: Vec<_> = bodies
-        .iter()
-        .map(|b| b.state.phase == Phase::Physical)
-        .collect();
+    let mut eligible: Vec<_> = bodies.iter().map(|b| b.state.phase == Phase::Physical).collect();
     eligible[impact.body] = false;
     let mut from = impact.point;
     let mut travel = 0.;
-    while let Some(hit) =
-        scene.contact_impact(from, direction, (reach - travel).max(0.), 0.35, &eligible)
-    {
+    while let Some(hit) = scene.contact_impact(from, direction, (reach - travel).max(0.), 0.35, &eligible) {
         travel += hit.travel;
         eligible[hit.body] = false;
         entities.push(Entity::Corpse(CorpseHit {
@@ -289,17 +252,9 @@ pub(super) fn corpse_hit(
     if hit_result.killed {
         r.note_kills(1, hit.at, turn.params.drop_is_in_reach(actor.state.at));
         turn.gal.bump_on_kill(turn.params, hit.at);
-        turn.arc.body_kill(
-            hit.owner,
-            turn.params,
-            turn.active,
-            hit.at,
-            hit.body,
-            actor.state.at,
-        );
-        actor
-            .debuffs
-            .on_death(hit.owner, turn.params.acid_shells, spec.params);
+        turn.arc
+            .body_kill(hit.owner, turn.params, turn.active, hit.at, hit.body, actor.state.at);
+        actor.debuffs.on_death(hit.owner, turn.params.acid_shells, spec.params);
     } else if actor.state.overguard <= 0. {
         actor.debuffs.last_interrupt = Some(hit.at);
     }
@@ -318,10 +273,7 @@ pub(super) fn blast_push(
         return;
     }
     let root = scene.root(index);
-    let from = body
-        .debuffs
-        .displacement
-        .map_or(Vec3([0.; 3]), |m| m.offset(at));
+    let from = body.debuffs.displacement.map_or(Vec3([0.; 3]), |m| m.offset(at));
     let gap = root.along(from, 1.).minus(center);
     let direction = Vec3([gap.0[0], 0., gap.0[2]])
         .normalized()
@@ -341,13 +293,7 @@ pub(super) fn blast_push(
 }
 
 #[wfsim_gas_macro::metered]
-pub(super) fn impale(
-    body: &mut Body,
-    scene: &crate::scene::Scene,
-    index: usize,
-    hit: crate::scene::Impact,
-    at: f64,
-) {
+pub(super) fn impale(body: &mut Body, scene: &crate::scene::Scene, index: usize, hit: crate::scene::Impact, at: f64) {
     if body.state.overguard > 0. || !scene.can_apply_knockdown(index) {
         return;
     }
@@ -357,10 +303,7 @@ pub(super) fn impale(
         .normalized()
         .or_else(|| hit.point.minus(scene.player_origin()).normalized());
     if let Some(direction) = direction {
-        let from = body
-            .debuffs
-            .displacement
-            .map_or(Vec3([0.; 3]), |m| m.offset(at));
+        let from = body.debuffs.displacement.map_or(Vec3([0.; 3]), |m| m.offset(at));
         let wall = scene.projectile_surface(hit.point, direction).0;
         if wall.is_finite() {
             body.debuffs.displacement = Some(Motion {

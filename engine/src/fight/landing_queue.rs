@@ -99,20 +99,26 @@ impl LandingQueue {
     }
 
     pub(super) fn replace_rebound(&mut self, contact: &SpatialArrival, replacements: impl Iterator<Item = Arrival>) {
-        self.events.retain(|a| !matches!(a, Arrival::Spatial(s) if s.same_shot(contact)
-            && s.spatial.instance == contact.spatial.instance && s.t > contact.t));
+        self.events.retain(|a| {
+            !matches!(a, Arrival::Spatial(s) if s.same_shot(contact)
+            && s.spatial.instance == contact.spatial.instance && s.t > contact.t)
+        });
         self.events.extend(replacements);
         let mut last = None;
         for (i, event) in self.events.iter_mut().enumerate() {
             if let Arrival::Spatial(s) = event {
                 if s.same_shot(contact) {
                     s.spatial.last = false;
-                    if last.is_none_or(|(_, t)| s.t >= t) { last = Some((i, s.t)); }
+                    if last.is_none_or(|(_, t)| s.t >= t) {
+                        last = Some((i, s.t));
+                    }
                 }
             }
         }
-        if let Some((i,_)) = last {
-            if let Arrival::Spatial(s) = &mut self.events[i] { s.spatial.last = true; }
+        if let Some((i, _)) = last {
+            if let Arrival::Spatial(s) = &mut self.events[i] {
+                s.spatial.last = true;
+            }
         }
         self.ordered = false;
     }
@@ -140,6 +146,7 @@ pub(in crate::fight) mod tests {
 
     pub(in crate::fight) fn landing(t: f64, id: u32) -> Landing {
         Landing {
+            falloff_scale: 1.,
             t,
             shot: Some(id),
             spread: None,

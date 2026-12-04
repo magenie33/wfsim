@@ -234,19 +234,45 @@ pub(super) struct MiteTick {
 }
 
 #[wfsim_gas_macro::metered]
-pub(super) fn mite_tick(tick: MiteTick, turn: &mut Turn, r: &mut RunResult,
-    rec: &mut crate::record::Record, bodies: &mut [Body]) {
+pub(super) fn mite_tick(
+    tick: MiteTick,
+    turn: &mut Turn,
+    r: &mut RunResult,
+    rec: &mut crate::record::Record,
+    bodies: &mut [Body],
+) {
     let active = turn.params;
     let Some(spec) = active.body(tick.body) else { return };
     let here = &mut bodies[tick.body];
-    let mit = here.debuffs.mitigation(tick.at, active.status_duration_multiplier, active.armor_strip_per_puncture,
-        active.squad.enemy_armor_multiplier);
+    let mit = here.debuffs.mitigation(
+        tick.at,
+        active.status_duration_multiplier,
+        active.armor_strip_per_puncture,
+        active.squad.enemy_armor_multiplier,
+    );
     let mut procs = vec![DamageType::Impact, DamageType::Magnetic];
     procs.retain(|p| !spec.params.status_immunities.contains(p));
     let mut scale = weapon_status_scale(turn, active, tick.at);
     scale.mb_live = 0.;
-    settle_procs(&procs, tick.owner, tick.at, tick.body, scale, &mut here.debuffs, turn.gal, turn.arc,
-        &mut here.state, turn.params, active, &mit, r, rec, &mut turn.d.status, spec.params, DEPTH_PROC);
+    settle_procs(
+        &procs,
+        tick.owner,
+        tick.at,
+        tick.body,
+        scale,
+        &mut here.debuffs,
+        turn.gal,
+        turn.arc,
+        &mut here.state,
+        turn.params,
+        active,
+        &mit,
+        r,
+        rec,
+        &mut turn.d.status,
+        spec.params,
+        DEPTH_PROC,
+    );
 }
 
 /// Static bodies enter the trail when the projectile passes them.
@@ -400,7 +426,7 @@ pub(super) fn settle_reload_return(
                     &params.foe,
                     false,
                     &mit,
-                    params.overguard_multiplier(),
+                    params.weapon_damage_rules(),
                     None,
                 );
                 r.pellets += 1;
@@ -511,7 +537,7 @@ pub(super) fn settle_reload_return(
                         spec.params,
                         false,
                         &mit,
-                        params.overguard_multiplier(),
+                        params.weapon_damage_rules(),
                         None,
                     );
                     r.sources.radial += settled.effective;

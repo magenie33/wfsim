@@ -5,11 +5,16 @@ polarity: naramon
 base_drain: 4
 max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Rifle/Event/Arbitration/GrnAssaultRifleArbitrationMod
-description: "Secondary Fire will shoot with +400% Fire Rate until the magazine is empty. Killing 2 or more enemies will refund 100% of the ammo."
+description: "Secondary Fire will shoot with +X% Fire Rate until the magazine is empty. Killing 2 or more enemies will refund X% of the ammo."
 exclusive_to: [grakata, prisma_grakata]
-lower_ranks_unmodelled: true
 effects:
-  - kind: unmodelled
-    clause: "Secondary Fire gains Fire Rate and multikills refund its ammo"
+  - kind: magazine_burst
+    rank0: 2
+    rankMax: 4
+    rank_values: [2, 2.22, 2.5, 2.85, 3.33, 4]
+    refund: 1
+    refund_rank0: 0.25
+    delay: 0.0125
+    delay_by_rank: [0.025, 0.0225, 0.020, 0.0175, 0.015, 0.0125]
 source:
   url: https://wiki.warframe.com/w/Wild_Frenzy

@@ -285,7 +285,7 @@ pub(super) fn fire_extra_hits(
             foe,
             false,
             mit,
-            params.overguard_multiplier(),
+            params.weapon_damage_rules(),
             breakdown.as_mut(),
         );
         let (eff, killed, broke) = (settled.effective, settled.killed, settled.broken);
@@ -627,7 +627,7 @@ pub(super) fn drain_area_procs(
                     fp,
                     false,
                     &mit,
-                    params.overguard_multiplier(),
+                    params.weapon_damage_rules(),
                     breakdown.as_mut(),
                 );
                 let (eff, killed, broke) = (settled.effective, settled.killed, settled.broken);
@@ -761,10 +761,23 @@ pub(super) fn drain_area_procs(
                     fp,
                     false,
                     &mit,
-                    params.overguard_multiplier(),
+                    params.weapon_damage_rules(),
                     breakdown.as_mut(),
                 );
                 let (eff, killed, broke) = (settled.effective, settled.killed, settled.broken);
+                if !killed
+                    && eff > 0.
+                    && state.overguard <= 0.
+                    && !dbf.disarmed
+                    && dtype == DamageType::Blast
+                    && active
+                        .bespoke
+                        .as_ref()
+                        .is_some_and(|b| b.disarm_on_hit > 0. && status_rng.chance(b.disarm_on_hit))
+                {
+                    dbf.disarmed = true;
+                    dbf.last_interrupt = Some(at_now);
+                }
                 r.sources.add_status(dtype, eff);
                 ledger::settle(
                     r, rec, at_now, hit.owner, j, || dtype, PopKind::BlastArea,
@@ -1489,7 +1502,7 @@ pub(super) fn settle_procs(
                             foe,
                             false,
                             &mit,
-                            params.overguard_multiplier(),
+                            params.weapon_damage_rules(),
                             breakdown.as_mut(),
                         );
                         let (eff, k, broke) = (settled.effective, settled.killed, settled.broken);
@@ -1596,7 +1609,7 @@ pub(super) fn settle_procs(
                 foe,
                 false,
                 mit,
-                params.overguard_multiplier(),
+                params.weapon_damage_rules(),
                 breakdown.as_mut(),
             );
             let (eff, killed, broke) = (settled.effective, settled.killed, settled.broken);

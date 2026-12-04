@@ -28,7 +28,14 @@ use crate::rules::damage::DamageType;
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum Attribute { Health, Shield, Energy, Armor, MovementSpeed, ParkourVelocity }
+pub enum Attribute {
+    Health,
+    Shield,
+    Energy,
+    Armor,
+    MovementSpeed,
+    ParkourVelocity,
+}
 
 /// One syndicate radial effect, resolved.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -96,8 +103,11 @@ fn all() -> &'static [SyndicateDef] {
                     element: crate::data::weapons::damage_type(&f.element),
                     radius_m: f.radius_m,
                     guaranteed_status: f.guaranteed_status,
-                    restore: f.restore.stat, restore_fraction: f.restore.fraction,
-                    enhancement: f.buff.stat, enhancement_amount: f.buff.amount, enhancement_seconds: f.buff.duration_seconds,
+                    restore: f.restore.stat,
+                    restore_fraction: f.restore.fraction,
+                    enhancement: f.buff.stat,
+                    enhancement_amount: f.buff.amount,
+                    enhancement_seconds: f.buff.duration_seconds,
                     affinity_to_fill: f.affinity_to_fill,
                     cooldown_seconds: f.cooldown_seconds,
                     id: Box::leak(f.id.into_boxed_str()),

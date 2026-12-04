@@ -958,7 +958,7 @@ fn mod_sources(
                     "mod": name, "desc": e.describe(), "active": true,
                     "why": "rolled per damage instance in the sim"})),
                 HealEveryStatusHits(..) | PetrifyHits(..) | DischargeRandomStatus | ReloadCriticalPerStep(_)
-                | BurstHeadCritical(_) | FluxStatus(..) | ProjectileBounces(_) | GrantedFieldHeatSeconds(_) | GrenadePayload(_) | AmmoOnlyOnHit | StickyGrenade(_) | ImpactExplosion { .. } => conditionals.push(json!({
+                | BurstHeadCritical(_) | FluxStatus(..) | ProjectileBounces(_) | GrantedFieldHeatSeconds(_) | GrenadePayload(_) | WeakpointElementWindow(_) | DisarmOnHit(_) | EnergyOrbPerCold(_) | ConcealOnThreeHits(_) | MagazineBurst(..) | DischargeRecharge(_) | BuckshotExchange(..) | AirborneKillTrap(_) | DestroyShieldProjector(_) | ShootHealthOrb(_) | WeakpointKillEnergy(_) | AmmoOnlyOnHit | StickyGrenade(_) | ImpactExplosion { .. } => conditionals.push(json!({
                     "mod": name, "desc": e.describe(), "active": true,
                     "why": "rolled per projectile impact in the sim"})),
                 // A BONUS THE PLAYER DECIDES. It IS in the panel's numbers —

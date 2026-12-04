@@ -1,5 +1,21 @@
 use super::*;
 
+#[derive(Clone, Copy)]
+pub(crate) struct WeaponDamageRules {
+    pub(super) overguard: f64,
+    pub(super) strip_armor: f64,
+}
+
+#[wfsim_gas_macro::metered]
+impl From<f64> for WeaponDamageRules {
+    fn from(overguard: f64) -> Self {
+        Self {
+            overguard,
+            strip_armor: 0.,
+        }
+    }
+}
+
 /// ONE ENEMY IN THE FORMATION — everything the fight does TO it, and nothing
 /// it does back.
 ///
@@ -27,13 +43,20 @@ pub(super) struct Body {
 #[wfsim_gas_macro::metered]
 impl Body {
     pub(super) fn can_mercy(&self, foe: &Foe, at: f64) -> bool {
-        self.state.phase == Phase::Physical && foe.mode != TargetMode::InfiniteHealth &&
-            crate::rules::mercy::can_mercy(&crate::rules::mercy::MercyContext {
-                mercy_eligible: foe.mercy_eligible || foe.eximus, eximus: foe.eximus,
-                corpus: foe.faction == crate::model::Faction::Corpus, level: foe.level,
-                impact_stacks: self.debuffs.stagger.iter().filter(|&&end| end > at).count() as u32,
-                shields: self.state.shield_at(foe, at), overguard: self.state.overguard,
-            }, self.state.health/self.state.max_health.max(1.))
+        self.state.phase == Phase::Physical
+            && foe.mode != TargetMode::InfiniteHealth
+            && crate::rules::mercy::can_mercy(
+                &crate::rules::mercy::MercyContext {
+                    mercy_eligible: foe.mercy_eligible || foe.eximus,
+                    eximus: foe.eximus,
+                    corpus: foe.faction == crate::model::Faction::Corpus,
+                    level: foe.level,
+                    impact_stacks: self.debuffs.stagger.iter().filter(|&&end| end > at).count() as u32,
+                    shields: self.state.shield_at(foe, at),
+                    overguard: self.state.overguard,
+                },
+                self.state.health / self.state.max_health.max(1.),
+            )
     }
 }
 
@@ -64,6 +87,7 @@ pub(super) struct TargetState {
     /// Distinguishes a corpse's attachments from the next spawned individual.
     pub(super) generation: u32,
     pub(super) glass: Option<Box<Glass>>,
+    pub(super) projector: super::nullifier::Projector,
     /// See [`Phase`]. `Physical` on every body in every fight but one.
     pub(super) phase: Phase,
     /// WHERE THIS BODY STANDS, so what it drops falls somewhere rather than
@@ -136,6 +160,7 @@ impl TargetState {
             at,
             generation: 0,
             glass: None,
+            projector: Default::default(),
             recharge: super::shield_recharge::ShieldClock::spawn(now),
             phase: Phase::Physical,
             max_overguard,
@@ -182,26 +207,57 @@ impl TargetState {
     }
 
     /// The ink culling strike reads the remaining health and shield together.
-    pub(super) fn cull_inked(&mut self, foe: &Foe, threshold: f64, t: f64,
-        mit: &Mitigation, rec: &crate::record::Record) -> Option<(Settled, Option<Breakdown>)> {
+    pub(super) fn cull_inked(
+        &mut self,
+        foe: &Foe,
+        threshold: f64,
+        t: f64,
+        mit: &Mitigation,
+        rec: &crate::record::Record,
+    ) -> Option<(Settled, Option<Breakdown>)> {
         let left = self.health + self.shield;
-        if self.phase != Phase::Physical || foe.mode == TargetMode::InfiniteHealth || self.overguard > 0.0
-            || foe.attenuation.is_some() || foe.spectral.is_some()
-            || left >= (self.max_health + self.max_shield) * threshold { return None; }
+        if self.phase != Phase::Physical
+            || foe.mode == TargetMode::InfiniteHealth
+            || self.overguard > 0.0
+            || foe.attenuation.is_some()
+            || foe.spectral.is_some()
+            || left >= (self.max_health + self.max_shield) * threshold
+        {
+            return None;
+        }
         Some(self.execution(foe, t, mit, rec, DamageType::Corrosive))
     }
 
-    pub(super) fn execution(&mut self, foe: &Foe, t: f64, mit: &Mitigation,
-        rec: &crate::record::Record, dtype: DamageType) -> (Settled, Option<Breakdown>) {
+    pub(super) fn execution(
+        &mut self,
+        foe: &Foe,
+        t: f64,
+        mit: &Mitigation,
+        rec: &crate::record::Record,
+        dtype: DamageType,
+    ) -> (Settled, Option<Breakdown>) {
         let left = self.health + self.shield;
-        let amount = Settled { raw: left, effective: left, health: self.health, ..Default::default() };
+        let amount = Settled {
+            raw: left,
+            effective: left,
+            health: self.health,
+            ..Default::default()
+        };
         let mut breakdown = watching(rec);
         if let Some(b) = &mut breakdown {
             let before = self.snapshot(foe, mit, t);
             b.reset(1., before.armor, before);
-            for (pool, effective) in [(crate::target::Pool::Shield, self.shield), (crate::target::Pool::Health, self.health)] {
-                b.push(Portion { pool, dtype, share: effective / left,
-                    effective, ..Default::default() });
+            for (pool, effective) in [
+                (crate::target::Pool::Shield, self.shield),
+                (crate::target::Pool::Health, self.health),
+            ] {
+                b.push(Portion {
+                    pool,
+                    dtype,
+                    share: effective / left,
+                    effective,
+                    ..Default::default()
+                });
             }
         }
         (self.finish(foe, t, 0., self.shield, self.health, amount), breakdown)
@@ -264,10 +320,26 @@ impl TargetState {
         p: &Foe,
         ignores_armor: bool,
         mit: &Mitigation,
-        overguard_multiplier: f64,
+        rules: impl Into<WeaponDamageRules>,
         led: Option<&mut Breakdown>,
     ) -> Settled {
-        self.apply_inner(raw, shares, head_direct, now, p, ignores_armor, mit, overguard_multiplier, led, None)
+        let rules = rules.into();
+        let result = self.apply_inner(
+            raw,
+            shares,
+            head_direct,
+            now,
+            p,
+            ignores_armor,
+            mit,
+            rules.overguard,
+            led,
+            None,
+        );
+        if rules.strip_armor > 0. && result.effective > 0. && !result.killed {
+            self.strip_base_armor(p, rules.strip_armor);
+        }
+        result
     }
 
     /// The same settlement, retaining the effective contribution of each type.
@@ -281,11 +353,27 @@ impl TargetState {
         p: &Foe,
         ignores_armor: bool,
         mit: &Mitigation,
-        overguard_multiplier: f64,
+        rules: impl Into<WeaponDamageRules>,
         led: Option<&mut Breakdown>,
         by_type: &mut DamageVector,
     ) -> Settled {
-        self.apply_inner(raw, shares, head_direct, now, p, ignores_armor, mit, overguard_multiplier, led, Some(by_type))
+        let rules = rules.into();
+        let result = self.apply_inner(
+            raw,
+            shares,
+            head_direct,
+            now,
+            p,
+            ignores_armor,
+            mit,
+            rules.overguard,
+            led,
+            Some(by_type),
+        );
+        if rules.strip_armor > 0. && result.effective > 0. && !result.killed {
+            self.strip_base_armor(p, rules.strip_armor);
+        }
+        result
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -845,6 +933,7 @@ impl TargetState {
                 self.scaled_armor = p.armor();
                 self.removed_base_armor = 0.0;
             }
+            self.projector = Default::default();
             self.generation = self.generation.wrapping_add(1);
             self.phase = Phase::Physical;
             self.overguard = self.max_overguard;

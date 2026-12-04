@@ -840,9 +840,18 @@ impl Record {
     pub fn spatial_flights(&self) -> &[crate::scene::FlightTrace] { &self.spatial_flights }
     pub fn spatial_flights_dropped(&self) -> u64 { self.spatial_flights_dropped }
     pub(crate) fn redirect_rebound(&mut self, shot: Option<u32>, hit: crate::scene::Impact) {
-        if !self.on { return; }
-        let Some(trace) = self.spatial_flights.iter_mut().rev().find(|f| f.shot == shot &&
-            f.flight.impacts.iter().any(|h| h.point == hit.point && h.travel == hit.travel)) else { return };
+        if !self.on {
+            return;
+        }
+        let Some(trace) = self.spatial_flights.iter_mut().rev().find(|f| {
+            f.shot == shot
+                && f.flight
+                    .impacts
+                    .iter()
+                    .any(|h| h.point == hit.point && h.travel == hit.travel)
+        }) else {
+            return;
+        };
         let path = &mut trace.flight;
         path.impacts.retain(|h| h.travel <= hit.travel);
         path.radial_impacts.retain(|h| h.travel <= hit.travel);

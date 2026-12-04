@@ -9,8 +9,7 @@ description: "Secondary Fire mode has a X% chance to disarm enemies.\n+X Purity"
 exclusive_to: [panthera, panthera_alt, panthera_prime, panthera_prime_alt]
 
 effects:
-  - kind: unmodelled
-    clause: "Secondary Fire mode has a 40% chance to disarm enemies"
+  - kind: disarm_on_hit
     rank0: 0.10
     rankMax: 0.40
   - kind: syndicate_radial

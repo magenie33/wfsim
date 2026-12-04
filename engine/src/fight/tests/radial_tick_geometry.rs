@@ -59,7 +59,11 @@ fn supplied_scene() -> Scene3d {
         })
         .collect();
     Scene3d {
-        recoil: None, player_travel: None, cover: Vec::new(), inkblot_hits: Vec::new(),
+        recoil: None,
+        player_travel: None,
+        cover: Vec::new(),
+        inkblot_hits: Vec::new(),
+        health_orbs: Vec::new(),
         player: PlayerModel {
             world: Affine::IDENTITY,
             controller,

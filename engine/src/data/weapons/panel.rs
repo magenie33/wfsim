@@ -568,7 +568,10 @@ fn panel_for_spec(
         indirect: [
             (crate::model::IndirectStat::AmmoConversion, s.innate_ammo_conversion),
             (crate::model::IndirectStat::HolsteredReload, s.holstered_reload_fraction),
-        ].into_iter().filter(|(_, amount)| *amount > 0.0).collect(),
+        ]
+        .into_iter()
+        .filter(|(_, amount)| *amount > 0.0)
+        .collect(),
         base_vector: vector,
         extra_hit_reads: s.attack.extra_hit_reads.as_deref().map(|x| x.0),
         base_crit_chance: s.attack.crit_chance,

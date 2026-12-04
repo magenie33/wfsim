@@ -55,6 +55,14 @@ attack:
   range_m: 300.0
   damage: { impact: 6, puncture: 5, slash: 4 }   # total 15
 
+modes:
+  - id: magazine_burst
+    name: "Wild Frenzy burst"
+    about: "With Wild Frenzy equipped, empty the magazine using Alternate Fire."
+    rules:
+      - {action: {do: reload}, when: {if: cannot_fire}}
+      - {action: {do: magazine_burst}, when: {if: always}}
+
 source:
   url: https://wiki.warframe.com/w/Prisma_Grakata
 

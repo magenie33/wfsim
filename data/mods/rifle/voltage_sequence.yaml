@@ -9,8 +9,7 @@ description: "Killing a flying enemy creates a lightning trap from their remains
 exclusive_to: [lanka, lanka_uncharged]
 
 effects:
-  - kind: unmodelled
-    clause: "Killing a flying enemy creates an 8s lightning trap"
+  - kind: airborne_kill_trap
     rank0: 2.0
     rankMax: 8.0
   - kind: syndicate_radial

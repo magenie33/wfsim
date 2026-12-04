@@ -4554,3 +4554,43 @@ field covers 5 m on Afentis and 10 m on Prime. A kill inside lets the
 recipient retain the buff for 40 s after departure. The recoil bonus applies
 to a supplied scene recoil kick and recovery rate. Surplus reserve ammo can
 be spent after the field expires.
+
+### Primary weapon augments
+
+- Rifle and bayonet kill windows, bow recovery, lifesteal and disarm use the
+  firing seat and the individual actually hit. Amalgam Argonak's dagger
+  reduction applies after each damaging packet, including status ticks.
+- Biotic Rounds adds its ranked amount separately to Viral damage, Magnetic
+  damage and the status-chance bucket for 15 seconds after a weak-point kill.
+  Critical Precision tracks headshots during burst fire and removes up to 100%
+  after a whole burst misses. Necrophagic Vigor reads health actually spent
+  at reload, in 20-health steps, up to its 360% cap.
+- Flux Overdrive combines a permanent additive status chance with a
+  multiplicative fluctuation while firing. The fluctuation is sampled once
+  per second using the fight seed. Its within-second waveform is an estimate.
+- Wild Frenzy's alternate burst uses the ranked client intervals. Two or more
+  kills return the ranked share of the rounds spent to reserve. Overpressured
+  Rounds reduces spread for the next buckshot and restores a share of clip
+  capacity on buckshot kills. Sentient Barrage counts distinct discharge
+  contacts towards the next charged discharge.
+- Voltage Sequence drops a trap to floor level on a flying victim's death. It
+  selects the nearest target within 4 m for each 60 Hz discharge, with a fixed
+  6–7 Electricity packet. Nearest-target selection is an estimate where the
+  target limit is unpublished. Trap and syndicate kills cannot spawn a new trap.
+- Neutralizing Justice rolls per blade at contact with the Nullifier field.
+  Ordinary projectiles deflect, hitscan fire is absorbed and a successful mod
+  roll disables the projector for that individual. The Corpus Crewman pose
+  and a 5 m alert field radius are used for the Nullifier Crewman. Field
+  recovery uses the client's four-second damage window and growth rate.
+
+Syndicate affinity is credited on the kill's timestamp, using the slain
+enemy's level, Eximus flag and base affinity. The killing weapon receives
+half. Other acting seats share three quarters across their equipped slots.
+The supplied squad occupies shared affinity range. A radial killing its
+recipient clears the old individual's statuses before the next spawn acts.
+
+Sharpshooter restores the equipped rank's energy on a weak-point kill.
+Mending Shot can collect a supplied `scene_3d.health_orbs` pickup by
+intersecting it with a shot after its spawn time. The orb carries its healing
+amount and world position. Each wielder can receive it once. The pickup
+radius used for the projectile query is an estimated 0.25 m.

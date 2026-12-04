@@ -41,6 +41,8 @@ pub struct Scene3d {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub inkblot_hits: Vec<AbilityContact>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub health_orbs: Vec<HealthOrb>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub incoming_fire: Vec<IncomingRay>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub reticle_updates: Vec<ReticleUpdate>,
@@ -50,9 +52,18 @@ pub struct Scene3d {
 
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct HealthOrb {
+    pub position: Vec3,
+    #[serde(default)]
+    pub at: f64,
+    pub health: f64,
+}
+
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RecoilInput {
-    pub kick_degrees: f64,
-    pub recovery_degrees_per_second: f64,
+    pub kick_deg: f64,
+    pub recovery_deg_per_second: f64,
 }
 
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]

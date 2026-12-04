@@ -207,6 +207,20 @@ pub(in crate::fight) fn settle(
     // call site the gate is a second thing a new site has to remember; as a
     // closure, forgetting it is not something the language allows.
         r.tally.book(settled.raw, settled.effective, clock);
+    if settled.killed {
+        if let Some(award) = debuffs.map(|d| d.affinity_award).filter(|v| *v > 0.) {
+            for (i, account) in r.syndicate_accounts.iter_mut().enumerate() {
+                if account.shared_fraction > 0. && t >= account.ready_at {
+                    let fraction = if i == who.0 {
+                        WEAPON_AFFINITY_SHARE
+                    } else {
+                        account.shared_fraction
+                    };
+                    account.points += award * fraction;
+                }
+            }
+        }
+    }
     r.hits += 1;
     // THE WASTE, through the same door as the damage. Booking it at the
     // call sites instead would be the exact split this function exists to

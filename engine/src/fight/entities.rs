@@ -28,6 +28,13 @@ pub(super) enum Entity {
     ReloadCold(ReloadCold),
     ColdTrail(ColdTrailTick),
     Mite(MiteTick),
+    ArcTrap(super::ground_grenades::ArcTrap),
+    HealthOrb {
+        owner: Seat,
+        at: f64,
+        index: usize,
+        health: f64,
+    },
     Corpse(super::displacement::CorpseHit),
     HeavyShock(heavy_shock::HeavyShock),
     ShardHit(melee_shards::ShardHit),
@@ -130,6 +137,8 @@ impl Entity {
             Entity::ReloadCold(v) => v.owner,
             Entity::ColdTrail(v) => v.owner,
             Entity::Mite(v) => v.owner,
+            Entity::ArcTrap(v) => v.owner,
+            Entity::HealthOrb { owner, .. } => *owner,
             Entity::Corpse(v) => v.owner,
             Entity::Rapier(h) => h.owner,
             Entity::ShardHit(h) => h.owner,
@@ -156,6 +165,8 @@ impl Entity {
             Entity::ReloadCold(v) => Some(v.at),
             Entity::ColdTrail(v) => Some(v.at),
             Entity::Mite(v) => Some(v.at),
+            Entity::ArcTrap(v) => Some(v.at),
+            Entity::HealthOrb { at, .. } => Some(*at),
             Entity::Corpse(v) => Some(v.at),
             Entity::Rapier(h) => Some(h.at),
             Entity::ShardHit(h) => Some(h.at),
@@ -341,17 +352,44 @@ pub(super) fn process_entities(
                 Flow::Go
             }
             Entity::Corpse(_) => {
-                let Entity::Corpse(hit) = entities.remove(i) else { unreachable!() };
+                let Entity::Corpse(hit) = entities.remove(i) else {
+                    unreachable!()
+                };
                 super::displacement::corpse_hit(hit, turn, bodies, r, rec);
                 Flow::Go
             }
+            Entity::HealthOrb { index, at, health, .. } => {
+                entities.remove(i);
+                if !turn.arc.picked_health_orbs.contains(&index) {
+                    let restored = turn.arc.wielder_at(&turn.params.tenno, at).heal(health);
+                    if restored > 0. {
+                        turn.arc.picked_health_orbs.insert(index);
+                        r.incoming.orb_health += restored;
+                    }
+                }
+                Flow::Go
+            }
+            Entity::ArcTrap(mut trap) => {
+                super::ground_grenades::shock(trap, turn, bodies, r, rec);
+                trap.at += 1. / 60.;
+                if trap.at < trap.end {
+                    entities[i] = Entity::ArcTrap(trap);
+                } else {
+                    entities.remove(i);
+                }
+                Flow::Go
+            }
             Entity::Mite(_) => {
-                let Entity::Mite(mut tick) = entities.remove(i) else { unreachable!() };
+                let Entity::Mite(mut tick) = entities.remove(i) else {
+                    unreachable!()
+                };
                 if bodies[tick.body].state.generation == tick.generation {
                     mite_tick(tick, turn, r, rec, bodies);
                     tick.remaining -= 1;
                     tick.at += 1.;
-                    if tick.remaining > 0 { entities.push(Entity::Mite(tick)); }
+                    if tick.remaining > 0 {
+                        entities.push(Entity::Mite(tick));
+                    }
                 }
                 Flow::Go
             }
@@ -428,12 +466,20 @@ fn cloud_tick(
                 crate::rules::space::Vec2::new(center.0[0], center.0[2]).distance(spec.at)),
                 |scene| super::displacement::distance(foe, scene, b, center, at));
             if let Some((rule, scene)) = f.attraction.zip(params.scene_3d.as_deref()) {
-                if gap > rule.radius_m { continue; }
+                if gap > rule.radius_m {
+                    continue;
+                }
                 super::displacement::attract(foe, scene, b, center, rule.pull_mps, at);
             }
             let gap = if f.attached_host.is_some() { 0. } else { gap };
-            let share = if f.attraction.is_some() { 1. } else { part.falloff_at(gap) };
-            if share <= 0. || gap > f.attraction.map_or(part.radius_m, |a| a.radius_m) { continue; }
+            let share = if f.attraction.is_some() {
+                1.
+            } else {
+                part.falloff_at(gap)
+            };
+            if share <= 0. || gap > f.attraction.map_or(part.radius_m, |a| a.radius_m) {
+                continue;
+            }
             part.takes_condition_overload = receives_co(b, foe.state.generation);
             let killed = field_tick(
                 turn.w, owner, &part, damage_multiplier * share, at, turn.ctx, foe, b,

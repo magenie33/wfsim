@@ -4,9 +4,15 @@ use super::*;
 /// vector can produce (data/debuffs/*.yaml; simplifications noted inline).
 #[derive(Default)]
 pub(super) struct DebuffState {
+    pub(super) affinity_award: f64,
     pub(super) displacement: Option<super::displacement::Motion>,
     pub(super) petrify_hits: [u32; crate::formation::MAX_COMBATANTS],
     pub(super) inkblot_until: f64,
+    pub(super) trap_mark: Option<(Seat, f64)>,
+    pub(super) pending_traps: Vec<(Seat, f64)>,
+    pub(super) disarmed: bool,
+    pub(super) orb_contributors: [f64; crate::formation::MAX_COMBATANTS],
+    pub(super) pending_orbs: Vec<(Seat, f64)>,
     pub(super) ink_until: f64,
     /// THE TICK SCHEDULER'S SCRATCH, reused across calls.
     ///
@@ -979,6 +985,25 @@ impl DebuffState {
         acid: Option<crate::model::AcidShells>,
         victim: &Foe,
     ) {
+        let mut traps=std::mem::take(&mut self.pending_traps);
+        if let Some(mark)=self.trap_mark.filter(|mark|mark.0==owner){traps.push(mark);}
+        let mut orbs = std::mem::take(&mut self.pending_orbs);
+        let cold = if self.frozen_until.is_some() {
+            10
+        } else {
+            self.freeze.len()
+        };
+        if cold > 0 {
+            for (seat, chance) in self
+                .orb_contributors
+                .iter()
+                .copied()
+                .enumerate()
+                .filter(|(_, v)| *v > 0.)
+            {
+                orbs.push((Seat(seat), (chance * cold as f64).min(1.)));
+            }
+        }
         let slow_fields = std::mem::take(&mut self.slow_fields);
         let mut tick_q = std::mem::take(&mut self.tick_q);
         tick_q.clear();
@@ -1057,7 +1082,9 @@ impl DebuffState {
         let gas_landing = self.proc_landings[1];
         let gas_history = self.radial_history & (HAD_GAS | HAD_GAS_FALLBACK);
         let gas_default_source = (!clouds.is_empty()).then_some(self.default_radial_source).flatten();
+        let affinity_award = self.affinity_award;
         *self = DebuffState::default();
+        self.affinity_award = affinity_award;
         self.weapon_status_mask = kept_weapon_gas;
         self.corpse_extra_status_mask = kept_corpse_gas;
         self.tick_q = tick_q;
@@ -1065,6 +1092,8 @@ impl DebuffState {
         self.radial_ticks = radial_ticks;
         self.area_hit = hits;
         self.slow_fields = slow_fields;
+        self.pending_orbs = orbs;
+        self.pending_traps = traps;
         self.pending_toxin_bursts = toxin_bursts;
         self.dots = clouds;
         self.native_groups = native_groups;
