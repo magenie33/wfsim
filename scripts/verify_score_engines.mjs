@@ -25,8 +25,12 @@ for (const engine of engines) {
   if (!commit) throw Error("Engine has no source commit: " + engine);
   const sha = api("commits/" + commit).sha;
   if (!/^[0-9a-f]{40}$/.test(sha) || !sha.startsWith(commit)) throw Error("Unresolved source commit");
-  const runs = api("actions/workflows/" + workflow + "/runs?head_sha=" + sha + "&status=success&per_page=100");
-  const passed = runs.workflow_runs.filter(run => trustedRun(run, { sha, repository: repo, workflow }));
+  if (manifest.ci && (manifest.ci.sha !== sha || !/^[1-9][0-9]*$/.test(manifest.ci.run))) {
+    throw Error("Signed CI provenance differs from source: " + engine);
+  }
+  const runs = manifest.ci ? [api("actions/runs/" + manifest.ci.run)]
+    : api("actions/workflows/" + workflow + "/runs?head_sha=" + sha + "&status=success&per_page=100").workflow_runs;
+  const passed = runs.filter(run => trustedRun(run, { sha, repository: repo, workflow }));
   // 'test' may be skipped on a docs-only run.
   const tested = passed.some(run => {
     const jobs = api("actions/runs/" + run.id + "/jobs?per_page=100").jobs;

@@ -32,7 +32,9 @@ by a client before the first call (docs/CLIENTS.md §"The official data pack").
 """
 import hashlib
 import json
+import os
 import pathlib
+import re
 import subprocess
 import sys
 import urllib.request
@@ -177,10 +179,22 @@ def add_missing(c, engine: str, stage: bool) -> bool:
     return True
 
 
+def ci_source(commit: str, env) -> dict:
+    source, run = env.get("WFSIM_RELEASE_SOURCE"), env.get("WFSIM_RELEASE_RUN")
+    if not source and not run:
+        return {}
+    short = commit.removesuffix("+")
+    if (not re.fullmatch(r"[0-9a-f]{7,40}", short) or not re.fullmatch(r"[0-9a-f]{40}", source or "")
+            or not source.startswith(short) or not re.fullmatch(r"[1-9][0-9]*", run or "")):
+        raise ValueError("engine manifest and selected CI source differ")
+    return {"ci": {"sha": source, "run": run}}
+
+
 def main() -> None:
     dry, stage = "--dry-run" in sys.argv, "--stage" in sys.argv
     release = json.loads((ROOT / "site" / "release.json").read_text(encoding="utf-8"))
     engine, commit = release["engine"], release["commit"]
+    provenance = ci_source(commit, os.environ)
     c = cos.creds()
     if not dry and cos.head(c, f"engine/{engine}.json") is not None:
         if add_missing(c, engine, stage):
@@ -206,7 +220,7 @@ def main() -> None:
     if not dry:
         cos.put(c, data["path"], pack, "application/json; charset=utf-8")
     print(f"engine library data: {data_name}, {len(pack) / 1e6:.1f} MB")
-    body = json.dumps({"engine": engine, "commit": commit, "abi": 2, "files": files, "data": data},
+    body = json.dumps({"engine": engine, "commit": commit, "abi": 2, "files": files, "data": data, **provenance},
                       ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     pointer = signed(body)
     if not dry:
