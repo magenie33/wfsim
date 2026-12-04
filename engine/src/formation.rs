@@ -41,6 +41,11 @@ use crate::rules::space::Vec2;
 /// 3.2 KB array a run produces one of.
 pub const MAX_BODIES: usize = 400;
 
+/// HOW MANY THINGS MAY ACT IN ONE FIGHT. A squad of four, each with a
+/// companion. `RunResult` is `Copy`, so this is 64 bytes on the hot path and
+/// the ceiling is stated rather than grown by accident.
+pub const MAX_COMBATANTS: usize = 8;
+
 /// One body in the formation, as the caller declares it — everything that
 /// makes it a target, and where it stands.
 #[derive(Debug, Clone)]

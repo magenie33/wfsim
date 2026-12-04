@@ -122,10 +122,7 @@ impl SeatCounters {
     }
 }
 
-/// HOW MANY THINGS MAY ACT IN ONE FIGHT. A squad of four, each with a
-/// companion. `RunResult` is `Copy`, so this is 64 bytes on the hot path and
-/// the ceiling is stated rather than grown by accident.
-pub const MAX_COMBATANTS: usize = 8;
+pub use crate::formation::MAX_COMBATANTS;
 
 /// EFFECTIVE DAMAGE PER COMBATANT, index for index with the fight's roster.
 /// Same door and same reason as [`BodyDamage`]: booked only by

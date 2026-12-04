@@ -1061,7 +1061,7 @@ impl Scene {
             host.proxies.push(proxy);
         }
         let mut scene = Self::prepare_internal(input, self.bodies.len(), self.head_center, self.floor_aim,
-            128 + crate::fight::MAX_COMBATANTS).ok()?;
+            128 + crate::formation::MAX_COMBATANTS).ok()?;
         scene.reference_fallback = self.reference_fallback;
         scene.weakpoint_aim = self.weakpoint_aim;
         scene.miss_chance = self.miss_chance;
