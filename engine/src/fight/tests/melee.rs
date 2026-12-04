@@ -2402,3 +2402,20 @@ fn separate_innate_toxin_and_range_gated_impact_use_the_attack_profile() {
     assert!(!gunblade.contains(4.0));
     assert!(gunblade.contains(4.001));
 }
+
+#[test]
+fn a_stagger_interrupts_only_the_source_already_winding_up() {
+    use crate::data::tenno::IncomingHit;
+    let p = FightParams::default();
+    let mut body = Body { state: TargetState::spawn(&p.foe, p.target_at),
+        debuffs: DebuffState::default(), fallen: false, irradiate: Default::default() };
+    let input = IncomingHit { at: 1.0, windup_seconds: 2.0, source_body: Some(0),
+        damage: 100.0, blocking: false, ally_distance_m: None };
+    let mut attacks = vec![incoming::IncomingAttack::new(0, input),
+        incoming::IncomingAttack::new(0, IncomingHit {at: 2.5, ..input})];
+    assert!(incoming::next(&mut attacks, std::slice::from_ref(&body), 2.0, 10.0).is_none());
+    body.debuffs.last_interrupt = Some(2.0);
+    let (_, hit) = incoming::next(&mut attacks, &[body], 10.0, 10.0).unwrap();
+    assert_eq!(hit.at, 4.5);
+    assert!(attacks.is_empty());
+}

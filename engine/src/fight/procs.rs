@@ -734,6 +734,9 @@ pub(super) fn drain_area_procs(
                 let dmg = hit.damage * share * f1;
                 let mit = dbf.mitigation(at_now, status_damage, params.armor_strip_per_puncture, params.squad.enemy_armor_multiplier);
                 if hit.blast_and_stagger {
+                    if state.overguard <= 0.0 {
+                        dbf.last_interrupt = Some(at_now);
+                    }
                     let proc_types = [DamageType::Blast];
                     settle_procs(&proc_types, hit.owner, at_now, j, InstanceScale {
                         native_source: None, native_part: None, mb_live: 0.0, crit_multiplier: 1.0,

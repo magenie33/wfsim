@@ -1879,20 +1879,6 @@ mod asset_tests {
         );
     }
 
-    /// THE MULTI-TARGET RULER RUNS, AND IT MEASURES THE CROWD.
-    ///
-    /// A benchmark is a yaml the engine never type-checks — its `scenario` is a
-    /// free-form map on purpose, so a field added to scenarios needs no second
-    /// definition — which means the only thing that can say a ruler is WELL
-    /// FORMED is running it. This does, through the same `simulate_json` every
-    /// module goes through, and it asserts the two claims the file makes:
-    ///
-    ///   · the crowd is REAL — cols x rows bodies, expanded from three numbers;
-    ///   · and it is what is being measured — a chaining weapon scores far
-    ///     higher here than under the single-target ruler, on the same build.
-    ///
-    /// Cheap terms (a short fight, few runs), because the claim is about the
-    /// SHAPE of the fight and not about the board's precision.
     #[test]
     fn incoming_hits_account_for_the_ally_and_only_fund_a_blocked_heavy() {
         let run = |blocking: bool, ally_distance: Option<f64>, weapon: &str, card: &str| {
@@ -1911,6 +1897,34 @@ mod asset_tests {
         assert_eq!(far["incoming_damage"]["ally"], 6000.0);
     }
 
+    #[test]
+    fn ripkas_reports_the_severed_crewman_independently_of_kills() {
+        let run = |mods: &[&str]| simulate_json(&json!({
+            "weapon": "ripkas", "mods": mods, "enemy": "crewman",
+            "level": 1, "duration": 6, "runs": 1
+        }));
+        let plain = run(&[]);
+        let geared = run(&["amalgam_ripkas_true_steel"]);
+        assert_eq!(plain["kills"], 1.0);
+        assert_eq!(plain["dismembered_corpses"], 0.0);
+        assert_eq!(geared["kills"], 1.0);
+        assert_eq!(geared["dismembered_corpses"], 1.0);
+    }
+
+    /// THE MULTI-TARGET RULER RUNS, AND IT MEASURES THE CROWD.
+    ///
+    /// A benchmark is a yaml the engine never type-checks — its `scenario` is a
+    /// free-form map on purpose, so a field added to scenarios needs no second
+    /// definition — which means the only thing that can say a ruler is WELL
+    /// FORMED is running it. This does, through the same `simulate_json` every
+    /// module goes through, and it asserts the two claims the file makes:
+    ///
+    ///   · the crowd is REAL — cols x rows bodies, expanded from three numbers;
+    ///   · and it is what is being measured — a chaining weapon scores far
+    ///     higher here than under the single-target ruler, on the same build.
+    ///
+    /// Cheap terms (a short fight, few runs), because the claim is about the
+    /// SHAPE of the fight and not about the board's precision.
     #[test]
     fn the_standard_multi_target_ruler_runs_and_measures_the_crowd() {
         let bench = wfsim_engine::board::benchmarks::get("standard_multi_target").expect("the ruler exists");

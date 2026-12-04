@@ -15,7 +15,12 @@ pub(super) struct IncomingAttack {
 #[wfsim_gas_macro::metered]
 impl IncomingAttack {
     pub(super) fn new(seat: usize, hit: IncomingHit) -> Self {
-        Self {seat, hit, clock: hit.at, remaining: hit.windup_seconds}
+        Self {
+            seat,
+            hit,
+            clock: hit.at,
+            remaining: hit.windup_seconds,
+        }
     }
 
     fn advance(&mut self, until: f64, source: Option<&Body>) {
@@ -44,14 +49,39 @@ impl IncomingAttack {
 
 /// Advance every pending windup only to the next world event. A slam may change its rate there.
 #[wfsim_gas_macro::metered]
-pub(super) fn next(attacks: &mut Vec<IncomingAttack>, bodies: &[Body], before: f64, end: f64) -> Option<(usize, IncomingHit)> {
+pub(super) fn next(
+    attacks: &mut Vec<IncomingAttack>,
+    bodies: &[Body],
+    before: f64,
+    end: f64,
+) -> Option<(usize, IncomingHit)> {
+    attacks.retain(|attack| {
+        let Some(index) = attack.hit.source_body else {
+            return true;
+        };
+        let Some(body) = bodies.get(index) else {
+            return false;
+        };
+        let interrupted = body
+            .debuffs
+            .last_interrupt
+            .into_iter()
+            .chain(body.state.last_death_at)
+            .any(|at| attack.hit.at <= at && at <= attack.clock);
+        !interrupted
+    });
     let mut next = None;
     let mut limit = before.min(end);
     for (i, attack) in attacks.iter().enumerate() {
-        if attack.clock > limit { continue; }
+        if attack.clock > limit {
+            continue;
+        }
         let mut predicted = *attack;
         predicted.advance(limit, attack.hit.source_body.and_then(|b| bodies.get(b)));
-        if predicted.remaining == 0.0 && predicted.clock < end && (next.is_none() || predicted.clock < limit) {
+        if predicted.remaining == 0.0
+            && predicted.clock < end
+            && (next.is_none() || predicted.clock < limit)
+        {
             limit = predicted.clock;
             next = Some(i);
         }
@@ -61,6 +91,12 @@ pub(super) fn next(attacks: &mut Vec<IncomingAttack>, bodies: &[Body], before: f
     }
     next.map(|i| {
         let event = attacks.remove(i);
-        (event.seat, IncomingHit {at: event.clock, ..event.hit})
+        (
+            event.seat,
+            IncomingHit {
+                at: event.clock,
+                ..event.hit
+            },
+        )
     })
 }

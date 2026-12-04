@@ -850,6 +850,7 @@ reload speed. Each actor resolves its own equipment. Incoming scenario hits
 declare time, damage, block state and an optional distance to the affected
 ally. A source enemy and wind-up can also be specified. Stun and impalement
 interrupt an attack from that enemy, and a slowing field affects its wind-up.
+Amalgam Furax Body Count interrupts an exposed enemy’s wind-up on stagger.
 Avenging Truth stores a fraction of blocked damage for the next heavy input.
 Electromagnetic Shielding transfers part of a nearby ally's hit to the wielder.
 The result reports blocked, redirected and remaining incoming damage.
