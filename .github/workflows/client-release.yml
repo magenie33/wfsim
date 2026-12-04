@@ -29,10 +29,10 @@ jobs:
       contents: read
       actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 200
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22.23.4'
       - name: Require qualified exact main commit
@@ -52,7 +52,7 @@ jobs:
           COS_BUCKET: ${{ secrets.COS_BUCKET }}
           COS_REGION: ${{ secrets.COS_REGION }}
         run: python3 scripts/client_cors.py --apply
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: cli-cors-audit
@@ -84,11 +84,11 @@ jobs:
     env:
       WFSIM_CLI_BUILD: ${{ needs.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@master
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
         with:
           toolchain: "1.97.1"
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
           workspaces: client
       - if: runner.os != 'Linux'
@@ -107,7 +107,7 @@ jobs:
           if [ "$RUNNER_OS" = Windows ]; then cp client/target/release/wfsim.exe "out/$ARTIFACT"; else cp client/target/release/wfsim "out/$ARTIFACT"; fi
           if [ "$RUNNER_OS" = macOS ]; then codesign --force --sign - "out/$ARTIFACT"; fi
           "out/$ARTIFACT" --version
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: cli-${{ matrix.target }}
           path: out/*
@@ -121,12 +121,12 @@ jobs:
       id-token: write
       actions: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22.23.4'
           registry-url: 'https://registry.npmjs.org'
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: cli-*
           path: target/client-artifacts
@@ -173,7 +173,7 @@ jobs:
           git archive --format=zip --output=target/client-release/source.zip HEAD
           python3 scripts/release_client.py target/client-release --dry-run
           npm pack ./target/client-release/npm --pack-destination target/client-release --json > target/client-release/npm-pack.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: cli-prepared-release
           path: target/client-release/*
@@ -198,8 +198,8 @@ jobs:
       group: cli-distribution
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22.23.4'
           registry-url: 'https://registry.npmjs.org'

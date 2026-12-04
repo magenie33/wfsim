@@ -67,7 +67,7 @@ jobs:
       count: ${{ steps.snap.outputs.count }}
       wired: ${{ steps.wired.outputs.yes }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       # NOT CONFIGURED IS NOT A FAILURE — the same rule the board job follows.
       - name: is the board wired up?
@@ -115,7 +115,7 @@ jobs:
 
       - name: keep it where a restore can reach it without a clone
         if: steps.wired.outputs.yes == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: library-${{ steps.snap.outputs.count }}
           path: out/library.ndjson

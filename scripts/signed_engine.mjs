@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { createPublicKey, verify } from "node:crypto";
+import { readFile } from "node:fs/promises";
+
+const trust = await readFile("desktop/src/trust.rs", "utf8");
+const keys = trust.match(/PUBLIC_KEYS[^=]*=([^;]+);/)[1].match(/[a-f0-9]{64}/g);
+const base = trust.match(/DEFAULT_SOURCES[^=]*=\s*&\[\s*"([^"]+)"/)[1];
+export async function fetchBytes(path) {
+  const reply = await fetch(base + "/" + path, { signal: AbortSignal.timeout(90000) });
+  if (!reply.ok) throw Error("Native source returned " + reply.status);
+  return Buffer.from(await reply.arrayBuffer());
+}
+export async function signedEngine(engine) {
+  if (!/^[a-f0-9]{12}$/.test(engine)) throw Error("Invalid engine identity");
+  const pointer = JSON.parse(await fetchBytes("engine/" + engine + ".json"));
+  if (!keys.some(key => verify(null, Buffer.from(pointer.signed), createPublicKey({
+    key: Buffer.from("302a300506032b6570032100" + key, "hex"), format: "der", type: "spki",
+  }), Buffer.from(pointer.sig, "hex")))) throw Error("Invalid engine signature");
+  const manifest = JSON.parse(pointer.signed);
+  if (manifest.engine !== engine || manifest.abi !== 2) throw Error("Wrong native release");
+  return manifest;
+}

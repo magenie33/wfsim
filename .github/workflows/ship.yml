@@ -149,7 +149,7 @@ jobs:
           find site -mindepth 1 -maxdepth 1 ! -name board -exec rm -rf {} +
           rm -rf desktop/payload
           (cd "$built" && tar cf - --exclude=site/board .) | tar xf -
-          git status --short | head -20
+          git status --short | sed -n '1,20p'
       - name: ship
         if: steps.lay.outputs.skip != 'true'
         env:
