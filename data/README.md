@@ -173,9 +173,9 @@ mod tagged `sentinel_weapon`. That last one is why plain Serration equips on
 Verglas Prime and **Amalgam** Serration does not — an Amalgam mod's second half
 buffs the Warframe, and a companion is not the Warframe.
 
-There is also an `incompatible_with:` key on 83 mods naming other MODS. It
-duplicates `family`, nothing reads it, and every entry is covered by a shared
-family (checked). Do not confuse it with `excludes_weapon`.
+Mod-to-mod equip conflicts are enforced through `family`.
+The source `incompatible_with` lists name other mods; the engine does not
+apply those lists. `excludes_weapon` names weapon kinds.
 
 ## Conventions
 
