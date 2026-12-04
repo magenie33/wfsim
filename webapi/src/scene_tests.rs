@@ -589,6 +589,27 @@ fn standing_sources_select_form_profiles_and_cycle_their_sockets() {
 }
 
 #[test]
+fn latron_family_first_direct_contact_follows_the_reticle_in_the_standard_scene() {
+    for weapon in ["latron", "latron_prime", "latron_wraith"] {
+        for form in ["base", "incarnon"] {
+            for (aim, part) in [(0, 0), (100, 1)] {
+                let v = json!({"weapon":weapon, "form":form, "mods":[], "duration":1,
+                    "enemy":"corrupted_heavy_gunner", "weakpoint_aim_pct":aim,
+                    "scene_3d":{"preset":"source_standard","placement":{"kind":"center_distance","distance":5}}});
+                let replay = record(&params(&v));
+                let flight = &replay.spatial_flights()[0].flight;
+                let hit = flight.impacts.first().expect("first projectile contacts the single target");
+                assert!(flight.muzzle.minus(flight.basis_origin).length() > 0.1);
+                let on_ray = flight.basis_origin.along(flight.direction, hit.travel);
+                assert!(on_ray.minus(hit.point).length() < 1e-5, "{weapon}/{form}: contact off the eye ray");
+                assert_eq!(hit.part, part, "{weapon}/{form}: aimed body part");
+                assert_eq!(direct(&replay).first(), Some(&(0, part == 1)), "{weapon}/{form}: first direct damage");
+            }
+        }
+    }
+}
+
+#[test]
 fn a_rebound_projectile_can_damage_a_body_from_expiry_without_direct_contact() {
     let mut v = request("latron_prime", 1, false);
     v.as_object_mut().unwrap().remove("mode");
@@ -598,12 +619,14 @@ fn a_rebound_projectile_can_damage_a_body_from_expiry_without_direct_contact() {
     let mut p = params(&v);
     p.spread = None;
     p.projectile_speed_mps = Some(8.);
-    p.rebound_blast.as_mut().unwrap().lifetime_seconds = 0.5;
+    let fuse = p.rebound_blast.as_mut().unwrap();
+    fuse.start_life_on_impact = false;
+    fuse.lifetime_seconds = 0.4;
     let replay = record(&p);
     let trace = replay.spatial_flights().first().unwrap();
     let [expiry] = trace.flight.detonations.as_slice() else { panic!("one expiry") };
     assert!(expiry.expired && trace.flight.impacts.is_empty());
-    assert_eq!(expiry.seconds, 0.5);
+    assert_eq!(expiry.seconds, 0.4);
     assert!(trace.flight.radial_impacts.iter().any(|hit| hit.body == 0));
     assert!(replay.events().iter().any(|e| e.t == trace.time + expiry.seconds
         && e.subject == Some(0) && matches!(&e.kind, Kind::Damage(d) if d.radial)));

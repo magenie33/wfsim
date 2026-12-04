@@ -359,11 +359,12 @@ pub(super) fn launch<'p>(
             active.punch_through_m + l.pierce_live_m
         };
         let fire_origin = origins.as_ref().and_then(|o| o[round]);
+        let regime = scene.active_aim_regime(Some(active.form.id()));
         let rebound = active.rebound_blast.zip(active.projectile_speed_mps);
         let (mut path, reflected_from) = if let Some((model, speed)) = rebound {
-            let mut path = scene.launch_flight(head, dev, phi, &eligible, fire_origin);
+            let mut path = scene.launch_flight_with_regime(head, dev, phi, &eligible, fire_origin, regime);
             let reflected = scene.trace_rebound_blast(
-                &mut path, model, speed, active.projectile_width_m * 0.5, &eligible,
+                &mut path, regime, model, speed, active.projectile_width_m * 0.5, &eligible,
             );
             (path, reflected)
         } else {
@@ -424,11 +425,7 @@ pub(super) fn launch<'p>(
                 }
                 path
             };
-            let phys_origin = if scene.active_aim_regime(Some(active.form.id())) == 1 {
-                path.basis_origin
-            } else {
-                path.muzzle
-            };
+            let phys_origin = path.physical_origin(regime);
             scene.apply_head_attractor(
                 &mut path, phys_origin, active.projectile_speed_mps, trace_width,
                 max_range, pierce, every_body, &head_attractors,

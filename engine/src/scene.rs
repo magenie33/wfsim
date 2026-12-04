@@ -447,6 +447,14 @@ pub struct Flight {
     pub fire_origin: Option<FireOrigin>,
 }
 
+#[wfsim_gas_macro::metered]
+impl Flight {
+    /// Eye-based collision starts at the reticle basis; the attachment supplies the visual muzzle.
+    pub(crate) fn physical_origin(&self, regime: u8) -> Vec3 {
+        if regime == 1 { self.basis_origin } else { self.muzzle }
+    }
+}
+
 #[derive(Debug, Clone, Copy, serde::Serialize)]
 pub struct SurfaceBend {
     pub point: Vec3,
@@ -1759,7 +1767,7 @@ impl Scene {
     ) -> Flight {
         let regime = self.active_aim_regime(form_id);
         let mut flight = self.launch_flight_with_regime(head, deviation, phase, eligible, fire_origin, regime);
-        let phys_origin = if regime == 1 { flight.basis_origin } else { flight.muzzle };
+        let phys_origin = flight.physical_origin(regime);
         if let Some(homing) = homing {
             self.trace_guided_ex(&mut flight, phys_origin, homing, speed, pierce, every_body, range, eligible, regime == 1);
             return flight;

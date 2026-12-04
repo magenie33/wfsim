@@ -295,15 +295,17 @@ capped at `min(K, 20)` per detonating parent, and infinite punch-through depth
 (`Zenith`). Kuva Drakgoon uses reflection at posed blocking surfaces and the
 open-arena floor with launch speed 130 and equal normal/tangent restitution.
 
-Latron Incarnon uses stationary posed surfaces and the open floor.
-[M103](measurements/M103-latron-bounces-punch-through-and-the-gauge.md)
-bounds the model at three reflections before the fourth collision. It uses
-120 m/s launch speed, 0.5 restitution, 2.4 s lifespan and explosions at contact
-and expiry. Each recorded detonation independently measures falloff against
-posed recipients at its own location. Expiry is scheduled 2.4 s after the first
-eligible contact, using the declared duration as the free-flight fallback for
-M103's no-contact detonation. The exact free-flight gate and live collider
-changes on death remain open.
+Latron, Prime and Wraith Incarnon launch the physical projectile along the
+reticle ray from the eye basis in their eye-based firing regime. The muzzle
+locates the visual emission. Each 3D surface contact has its own explosion
+and recipient falloff. The parsed projectile profile permits five reflections
+(six eligible contacts), with a launch speed of 120 m/s and 0.5 restitution.
+First contact arms the 2.4 s timer; later contacts keep the same expiry. An
+unarmed flight reaching the scene trace limit produces no timed explosion.
+These controls come from W3D-EMIT-01, W3D-ROUTES-01 and the unified 3D aim
+controls. [M103](measurements/M103-latron-bounces-punch-through-and-the-gauge.md)
+records three observed reflections. Missing walls and live collider changes
+on death limit which trajectories the arena can reproduce.
 
 Secondary Irradiate uses the original victim's entity root and a 3D overlap of
 eligible recipients within its declared radius, reading the root independently
