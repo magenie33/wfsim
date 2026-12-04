@@ -107,7 +107,12 @@ const computeRun = (kind, work, live) => computeBudget.run(kind, async () => {
 }, live);
 const computeElapsed = (result, began) => result?.[COMPUTE_TIMING] ?? performance.now() - began;
 const computeShare = kind => computeBudget.shares(kind)[kind];
-const computeLaneCount = kind => Math.max(1, Math.ceil(detectedCores().n * computeRange(kind).max / 100 - 1e-9));
+// Each browser lane owns a complete engine instance.
+const lanesForPercent = pct => {
+  const requested = Math.max(1, Math.ceil(detectedCores().n * pct / 100 - 1e-9));
+  return globalThis.__WFSIM_DESKTOP__ ? requested : Math.min(16, requested);
+};
+const computeLaneCount = kind => lanesForPercent(computeRange(kind).max);
 function setComputeRange(kind, end, value) {
   const number = computePercent(value);
   if (!(kind in computeRanges) || !["min", "max"].includes(end) || number === null) return false;
@@ -150,7 +155,7 @@ const poolSize = () => computeLaneCount("solo");
 const computeSteps = () => {
   const out = [], seen = new Set();
   for (let pct = 1; pct <= 100; pct++) {
-    const lanes = Math.max(1, Math.ceil(detectedCores().n * pct / 100));
+    const lanes = lanesForPercent(pct);
     if (!seen.has(lanes)) { seen.add(lanes); out.push({ pct, lanes }); }
   }
   return out;
@@ -845,6 +850,9 @@ async function simulateFleet(body, onProgress, opts) {
       // estimate says.
       const want = est ? Math.max(1, Math.round(TARGET_MS / est)) : 1;
       const count = Math.max(1, Math.min(want, Math.ceil(left / ls.length), left));
+      // Reserve the merge position in run order before a worker can yield.
+      const position = parts.length;
+      parts.push(null);
       const from = cursor;
       cursor += count;
       live.set(k, 0);
@@ -861,7 +869,7 @@ async function simulateFleet(body, onProgress, opts) {
       // from a fraction of the runs, and the reader asked for it to stop.
       if (r && r.cancelled) { if (!failed) stopped = true; return; }
       if (!r || r.error) { failed = r || { ok: false, error: "a shard failed" }; return; }
-      parts.push(r);
+      parts[position] = r;
       banked += count;
       // WHAT IT COST, WHICH SIZES THE NEXT ONE. Weighted rather than replaced:
       // one chunk that lands while the machine is busy elsewhere should move
@@ -884,9 +892,6 @@ async function simulateFleet(body, onProgress, opts) {
   // is arithmetic over sums — losing it to a corpse throws away the whole
   // simulation at the last step, and `freeLane` never hands back one.
   //
-  // THE PIECES MERGE IN ANY ORDER AND ANY NUMBER: a shard carries sums, and the
-  // median is chosen by ranking what every piece brought back. That is what
-  // lets the split be decided while the work is already running.
   return ask(() => freeLane().send({ kind: "merge", body, shards: parts, prepared: true }, null, false, () => !cancelled()));
 }
 

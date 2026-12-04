@@ -40,7 +40,9 @@ for (const ev of ["click", "change", "input", "keyup"]) {
 }
 
 let panelTimer = null;
+let panelGeneration = 0;
 function refreshPanel() {
+  const generation = ++panelGeneration;
   markPresetDirty(); // every build change funnels through here
   renderModeApl();
   clearTimeout(panelTimer);
@@ -53,20 +55,22 @@ function refreshPanel() {
     panelKey = buildKey();
     try {
       const r = await api("/api/panel", body);
+      if (generation !== panelGeneration) return;
       renderModeApl(r, requestKey);
       renderPanel(r);
       // A BUILD, not the default weapon opened: at least one card seated.
       if (r && r.ok !== false && body.mods && body.mods.length) track("builder.weapon", body.weapon);
     } catch (e) {
+      if (generation !== panelGeneration) return;
       renderModeApl({ error: String(e) }, requestKey);
-      $("stats-rows").innerHTML = `<div class="error">panel failed: ${e}</div>`;
+      $("stats-rows").innerHTML = `<div class="error">panel failed: ${escHtml(String(e))}</div>`;
     }
   }, 120);
 }
 
 function renderPanel(r) {
   if (!r || r.ok === false) {
-    $("stats-rows").innerHTML = `<div class="error">${r ? r.error : "no data"}</div>`;
+    $("stats-rows").innerHTML = `<div class="error">${escHtml(String(r ? r.error : "no data"))}</div>`;
     return;
   }
   $("stats-sub").textContent = `max-rank values · ${r.policy}`;

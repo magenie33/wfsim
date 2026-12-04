@@ -208,7 +208,9 @@ Unexpected skips, cancellations, missing results and failures block the gate.
 The explicitly optional native-library producers are separate: missing slices
 retain the clients' WASM fallback. Their results must be present, and a failed
 producer supplies no artifact; it cannot waive a required correctness job.
-Use `ci-required` as the required status check in branch protection. Selection
+Use `ci-required` as the required status check in branch protection. Ship pushes
+its generated commit to a temporary `ship-ci/` branch and dispatches CI there.
+The generated commit needs its own successful gate before it can advance main. Selection
 does not skip the workflow itself. The run summary records each path's class,
 the selected jobs and any reused run.
 Job outputs carry execution fields; path classifications stay in the summary

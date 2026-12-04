@@ -32,7 +32,9 @@ by a client before the first call (docs/CLIENTS.md §"The official data pack").
 """
 import hashlib
 import json
+import os
 import pathlib
+import re
 import subprocess
 import sys
 import urllib.request
@@ -159,36 +161,42 @@ def upload(c, engine: str, libs: dict, dry: bool) -> dict:
     return files
 
 
-def add_missing(c, engine: str, stage: bool) -> bool:
-    """A PUBLISHED LIBRARY GAINS A TARGET it was published without — a Mac slice
-    built after its engine shipped — and keeps every target it names: a client
-    that loaded one finds it unchanged. True when the library was re-signed."""
+def publish_existing(c, engine: str, stage: bool) -> None:
+    """Carry the verified pointer forward, adding checked native targets when available."""
     with urllib.request.urlopen(f"https://{cos.host(c)}/engine/{engine}.json", timeout=60) as r:
-        body = json.loads(json.loads(r.read())["signed"])
+        pointer = r.read()
+    checked = subprocess.run(["node", "scripts/signed_engine.mjs", engine], cwd=ROOT, input=pointer,
+                             stdout=subprocess.PIPE, check=True)
+    body = json.loads(checked.stdout)
     new = {t: lib for t, lib in {**macos_libraries(), **linux_libraries(prebuilt_only=True)}.items() if t not in body["files"]}
-    if not new:
-        return False
-    body["files"] = {**upload(c, engine, new, False), **body["files"]}
-    pointer = signed(json.dumps(body, ensure_ascii=False, separators=(",", ":"), sort_keys=True))
-    cos.put(c, f"engine/{engine}.json", pointer, "application/json; charset=utf-8")
+    if new:
+        body["files"] = {**upload(c, engine, new, False), **body["files"]}
+        pointer = signed(json.dumps(body, ensure_ascii=False, separators=(",", ":"), sort_keys=True))
+        cos.put(c, f"engine/{engine}.json", pointer, "application/json; charset=utf-8")
+        print(f"engine library {engine}: gained {', '.join(new)}")
     if not stage:
         cos.put(c, "engine/latest.json", pointer, "application/json; charset=utf-8")
-    print(f"engine library {engine}: gained {', '.join(new)}, now {', '.join(sorted(body['files']))}")
-    return True
+
+
+def ci_source(commit: str, env) -> dict:
+    source, run = env.get("WFSIM_RELEASE_SOURCE"), env.get("WFSIM_RELEASE_RUN")
+    if not source and not run:
+        return {}
+    short = commit.removesuffix("+")
+    if (not re.fullmatch(r"[0-9a-f]{7,40}", short) or not re.fullmatch(r"[0-9a-f]{40}", source or "")
+            or not source.startswith(short) or not re.fullmatch(r"[1-9][0-9]*", run or "")):
+        raise ValueError("engine manifest and selected CI source differ")
+    return {"ci": {"sha": source, "run": run}}
 
 
 def main() -> None:
     dry, stage = "--dry-run" in sys.argv, "--stage" in sys.argv
     release = json.loads((ROOT / "site" / "release.json").read_text(encoding="utf-8"))
     engine, commit = release["engine"], release["commit"]
+    provenance = ci_source(commit, os.environ)
     c = cos.creds()
     if not dry and cos.head(c, f"engine/{engine}.json") is not None:
-        if add_missing(c, engine, stage):
-            return
-        if not stage:
-            with urllib.request.urlopen(f"https://{cos.host(c)}/engine/{engine}.json", timeout=60) as r:
-                cos.put(c, "engine/latest.json", r.read(), "application/json; charset=utf-8")
-        print(f"engine library {engine}: already published" + ("" if stage else ", latest.json names it"))
+        publish_existing(c, engine, stage)
         return
     libs = {}
     named = json.loads((NATIVE / "engine.json").read_text(encoding="utf-8")) if (NATIVE / "engine.json").is_file() else {}
@@ -206,7 +214,7 @@ def main() -> None:
     if not dry:
         cos.put(c, data["path"], pack, "application/json; charset=utf-8")
     print(f"engine library data: {data_name}, {len(pack) / 1e6:.1f} MB")
-    body = json.dumps({"engine": engine, "commit": commit, "abi": 2, "files": files, "data": data},
+    body = json.dumps({"engine": engine, "commit": commit, "abi": 2, "files": files, "data": data, **provenance},
                       ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     pointer = signed(body)
     if not dry:

@@ -149,7 +149,7 @@ jobs:
           find site -mindepth 1 -maxdepth 1 ! -name board -exec rm -rf {} +
           rm -rf desktop/payload
           (cd "$built" && tar cf - --exclude=site/board .) | tar xf -
-          git status --short | head -20
+          git status --short | sed -n '1,20p'
       - name: ship
         if: steps.lay.outputs.skip != 'true'
         env:
@@ -175,6 +175,7 @@ jobs:
           WEBSITE_MIRROR_KNOWN_HOSTS: ${{ secrets.WEBSITE_MIRROR_KNOWN_HOSTS }}
           GH_TOKEN: ${{ github.token }}
           DRY_RUN: ${{ inputs.dry_run }}
+          WFSIM_VERIFY_GENERATED_CI: "1"
           WFSIM_RELEASE_SOURCE: ${{ needs.due.outputs.src }}
           WFSIM_RELEASE_RUN: ${{ needs.due.outputs.run }}
           WFSIM_RELEASE_BASE: ${{ needs.due.outputs.base }}

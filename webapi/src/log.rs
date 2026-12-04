@@ -41,17 +41,15 @@ pub fn log_json(v: &Value) -> Value {
 
     let from = get_f64(v, "from", 0.0);
     let to = get_f64(v, "to", f64::INFINITY);
-    // A CEILING THE READER SETS, and one this endpoint will not exceed. 60,000
-    // is twelve times an ordinary fight's whole stream and a seventh of the
-    // worst one measured, so the common case is never truncated and the
-    // pathological one is answered rather than refused.
-    let limit = get_f64(v, "limit", 60_000.0).clamp(1.0, 200_000.0) as usize;
+    // Events beyond a page remain available through the skip cursor.
+    const PAGE_EVENTS: f64 = 20_000.0;
+    let limit = get_f64(v, "limit", PAGE_EVENTS).clamp(1.0, PAGE_EVENTS) as usize;
     // WHERE THIS PAGE STARTS. A window bounds one read; the skip is what lets
     // several reads cover a stream no single one can hold, and the whole fight
     // is then a matter of asking again.
     let skip = get_f64(v, "skip", 0.0).max(0.0) as usize;
     let trace_limit = if v.get("native_trace").and_then(Value::as_bool).unwrap_or(false) {
-        get_f64(v, "native_trace_limit", 10000.0).clamp(1.0, 200000.0) as usize
+        get_f64(v, "native_trace_limit", 10000.0).clamp(1.0, PAGE_EVENTS) as usize
     } else { 0 };
     let rec = wfsim_engine::fight::record_with_native_trace(&params, state, from, to, limit, skip, trace_limit);
 
@@ -121,7 +119,23 @@ pub fn log_json(v: &Value) -> Value {
             "scope": "Supplied poses and state",
         });
     }
+    // Measure the encoded response without allocating a second copy of it.
+    let mut budget = ResponseBudget(32 * 1024 * 1024);
+    if serde_json::to_writer(&mut budget, &answer).is_err() {
+        return crate::request::err_json("combat record exceeds 32 MiB; request a smaller window or limit");
+    }
     answer
+}
+
+struct ResponseBudget(usize);
+
+impl std::io::Write for ResponseBudget {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0 = self.0.checked_sub(bytes.len()).ok_or_else(|| std::io::Error::other("response limit"))?;
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> { Ok(()) }
 }
 
 /// One event, on the wire. Written by hand rather than derived: the enum's

@@ -38,13 +38,11 @@ jobs:
     if: inputs.measurement_run == ''
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@master
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: ./.github/actions/rust-toolchain
         with:
-          # keep in sync with mise.toml
-          toolchain: "1.97.1"
           targets: wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
       - name: Build the engine the site would ship, and its native twin
         run: |
           # The shipped module carries no data; its packs are handed to it.
@@ -59,7 +57,7 @@ jobs:
           # …and its data packs, which the module is handed before its first call.
           WFSIM_DATA_APART=1 python3 scripts/data_packs.py pkg
           cp target/release/wfsim-gas pkg/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: pkg
           path: pkg
@@ -73,17 +71,17 @@ jobs:
       matrix:
         machine: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22.23.4"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: pkg
           path: pkg
       - name: Time the board's rows
         run: node scripts/work_calibrate.mjs measure out=measure-${{ matrix.machine }}.json rows=${{ inputs.rows }} pkg=pkg
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: measure-${{ matrix.machine }}
           path: measure-${{ matrix.machine }}.json
@@ -97,8 +95,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22.23.4"
       - name: Verify reusable timing inputs
@@ -107,13 +105,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           MEASUREMENT_RUN: ${{ inputs.measurement_run }}
         run: node scripts/work_reuse.mjs "$MEASUREMENT_RUN"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: pkg
           path: pkg
           run-id: ${{ inputs.measurement_run || github.run_id }}
           github-token: ${{ github.token }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: measure-*
           merge-multiple: true
@@ -135,7 +133,7 @@ jobs:
         run: |
           node scripts/work_calibrate.mjs fit measure-*.json sample="$RUNNER_TEMP/work-sample.json" total=${{ inputs.total }} | tee fit.txt
           { echo '```'; cat fit.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: fit
           path: |

@@ -213,13 +213,16 @@ def main() -> None:
             # The one commit `.githooks/pre-commit` lets carry site/.
             os.environ["WFSIM_SHIP"] = "1"
             run("git", "commit", "-m", "site: regenerate, and the desktop channel with it")
+            if os.environ.get("WFSIM_VERIFY_GENERATED_CI") == "1":
+                run("node", str(ROOT / "scripts/verify_release_commit.mjs"))
         else:
             print("\nsite/ is unchanged — nothing to commit")
         # A PUSH REJECTED IN THE SHIP WORKFLOW IS A NEWER MAIN, not a failure:
         # the workflow builds main again (`.github/workflows/ship.yml`, exit 75).
         print("\n$ git push", flush=True)
         if subprocess.run(("git", "push"), cwd=ROOT).returncode != 0:
-            if os.environ.get("GITHUB_ACTIONS"):
+            if (os.environ.get("GITHUB_ACTIONS")
+                    and git("ls-remote", "origin", "refs/heads/main").split()[0] != git("rev-parse", "origin/main")):
                 print("::notice::ship: main moved while this built — the workflow builds it again")
                 sys.exit(75)
             sys.exit("ship: `git push` failed — nothing after this ran")

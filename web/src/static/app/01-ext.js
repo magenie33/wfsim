@@ -55,6 +55,8 @@ const extReady = (async () => {
     try { r = await fetch("/api/cloud/page.js", { credentials: "same-origin" }); } catch (_) { return; }
     if (r.ok && /javascript/.test(r.headers.get("content-type") || "")) {
       const s = document.createElement("script");
+      const bootScript = document.querySelector("script[nonce]");
+      if (bootScript) s.nonce = bootScript.nonce;
       s.textContent = await r.text();
       document.head.appendChild(s);
       return;

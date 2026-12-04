@@ -285,3 +285,18 @@ fn gladiator_wielder_and_weapon_members_share_the_combo_bonus() {
     request["weapon"] = json!("braton");
     check(&request, 0.0);
 }
+
+#[test]
+fn simulation_limits_apply_to_the_request_and_each_prepared_range() {
+    let request = json!({"weapon":"braton", "duration":3600, "formation":[{"at":[0,3]}], "runs":1});
+    let mut large = request.clone();
+    large["runs"] = json!(20_000);
+    assert_eq!(simulate_json(&large)["ok"], false);
+    large["runs"] = json!(4294967296_u64);
+    assert_eq!(simulate_json(&large)["ok"], false);
+    let report = PreparedSimulationReport::new(request.clone()).unwrap();
+    for (from, count) in [(0, 20_000), (u32::MAX, 2)] {
+        assert_eq!(report.shard_json(from, count, &mut |_, _| {})["ok"], false);
+        assert_eq!(simulate_shard_json(&request, from, count, &mut |_, _| {})["ok"], false);
+    }
+}

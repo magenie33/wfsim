@@ -13,7 +13,7 @@ try {
     const live = await fetch("https://wfsim.app/release.json", {cache:"no-store"});
     if (!live.ok || (await live.json()).engine !== engine) throw Error("Served engine changed");
     const rows = receipt.prices.map(({task,rcs_ms}) => ({task,rcs_ms}));
-    const [result] = await query("SELECT rcs_reference_store(?, ?, ?::jsonb) AS added", [engine,model,JSON.stringify(rows)]);
+    const [result] = await query("SELECT rcs_reference_store(?, ?, (?::text)::jsonb) AS added", [engine,model,JSON.stringify(rows)]);
     console.log("New reference prices:", result.added);
   } else {
     let rows;

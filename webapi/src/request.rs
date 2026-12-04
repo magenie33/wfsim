@@ -36,7 +36,7 @@ pub(crate) fn get_f64(v: &Value, key: &str, default: f64) -> f64 {
 pub(crate) fn get_u32(v: &Value, key: &str, default: u32) -> u32 {
     v.get(key)
         .and_then(|x| x.as_u64())
-        .map(|n| n as u32)
+        .and_then(|n| u32::try_from(n).ok())
         .unwrap_or(default)
 }
 pub(crate) fn get_bool(v: &Value, key: &str, default: bool) -> bool {

@@ -134,7 +134,7 @@ jobs:
       work: ${{ steps.work.outputs.yes }}
       byruler: ${{ steps.work.outputs.byruler }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: "22.23.4"
@@ -152,7 +152,7 @@ jobs:
 
       # THE SCORER, HERE TOO. One build against the shared cache, so the step
       # below can ask it what is left rather than guessing from a hash.
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         if: steps.wired.outputs.yes == 'true'
         with:
           path: |
@@ -182,7 +182,7 @@ jobs:
 
       - name: keep input diagnostics even when capture fails
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: score-input-diagnostics
           path: diagnostics/
@@ -191,7 +191,7 @@ jobs:
 
       - name: keep captured leases even when preparation fails
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: score-claims
           path: claimed-leases.ndjson
@@ -200,14 +200,14 @@ jobs:
 
       - name: keep the leased builds for the scorers
         if: steps.wired.outputs.yes == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: library
           path: library.json
           retention-days: 1
 
       # …AND HANDED TO EVERY JOB BELOW, so the database is read ONCE a run.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: steps.wired.outputs.yes == 'true'
         with:
           name: facts
@@ -218,7 +218,7 @@ jobs:
       # ONE list, so they agree on who owns which row without talking — and a
       # shard that re-read it would get a different one, because the shards
       # ahead of it are spending rows as they go.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: steps.wired.outputs.yes == 'true'
         with:
           name: queue
@@ -334,15 +334,15 @@ jobs:
       # second branch's CI. A rescore is longer against hours it already takes.
       max-parallel: 24
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             target
           key: board-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: library
       - name: build the scorer
@@ -355,14 +355,14 @@ jobs:
       #
       # …AND IT MEANS EVERY SHARD DECIDES FROM THE SAME FACTS, which is what
       # lets them agree on who owns which row without talking to each other.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: facts
       # …AND THE SAME QUEUE, WHICH IS THE ORDER. Every shard takes its slice of
       # ONE list, so they agree on who owns which row without talking — and a
       # shard that re-read it would get a different one, because the shards
       # ahead of it are spending rows as they go.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: queue
 
@@ -434,7 +434,7 @@ jobs:
           BYRULER: ${{ needs.submissions.outputs.byruler }}
       - name: retain official results and captured receipts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: official-results-${{ matrix.shard }}
           path: |
@@ -454,13 +454,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22.23.4"
       - name: the captured leases from this run
         if: needs.submissions.outputs.wired == 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         continue-on-error: true
         with:
           name: score-claims

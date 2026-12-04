@@ -87,6 +87,28 @@ pub fn local_target(location: &str) -> String {
     }
 }
 
+/// Local HTML is delivered by the custom protocol, including the signed shell's
+/// inline boot scripts. Only those scripts receive this response's nonce.
+fn local_html(html: String) -> Response<Vec<u8>> {
+    let mut random = [0_u8; 16];
+    if getrandom::getrandom(&mut random).is_err() {
+        return failed(StatusCode::INTERNAL_SERVER_ERROR, "cannot initialize page security");
+    }
+    let nonce: String = random.iter().map(|b| format!("{b:02x}")).collect();
+    let policy = format!("default-src 'self'; script-src 'self' 'nonce-{nonce}' 'wasm-unsafe-eval'; \
+        script-src-attr 'unsafe-hashes' 'sha256-jHF5hTIlMDyGZRAsNK0HO/WFYrwPvI2I1q0o1xKKB6I=' 'sha256-3TqGLbB6AF6ph2vzAngDB4khT6rIwRdRGzpuPAX2zVM=' 'sha256-Z4UyIhvxXBAQAgNMeonwoth72HKGWYRJ0NMX/MLpk+A=' 'sha256-pwQduWxX3Cm7lLbQmAos7n73RLP4QrsCDFejmsBdZ78=' 'sha256-2v15HA+jcUVSuZj1qG3oTd5Ic+VBbl+6+8wh+TEIxBI='; \
+        worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; \
+        connect-src 'self' https: ipc: http://ipc.localhost http://localhost:* http://127.0.0.1:*; \
+        object-src 'none'; base-uri 'none'; frame-src 'self'");
+    Response::builder()
+        .header("Content-Type", "text/html; charset=utf-8")
+        .header("Content-Security-Policy", policy)
+        .header("X-Content-Type-Options", "nosniff")
+        .header("Cache-Control", "no-store")
+        .body(html.replace("<script>", &format!("<script nonce=\"{nonce}\">")).into_bytes())
+        .expect("local page")
+}
+
 fn failed(status: StatusCode, error: &str) -> Response<Vec<u8>> {
     Response::builder()
         .status(status)
@@ -148,12 +170,8 @@ pub fn proxy(req: &Request<Vec<u8>>, jar: &crate::session::Jar) -> Response<Vec<
             .and_then(|v| v.to_str().ok())
             .is_some_and(|a| a.contains("text/html"));
         if navigating {
-            let to = serde_json::Value::from(to).to_string();
-            return Response::builder()
-                .header("Content-Type", "text/html; charset=utf-8")
-                .header("Cache-Control", "no-store")
-                .body(format!("<!doctype html><meta charset=utf-8><script>location.replace({to})</script>").into_bytes())
-                .expect("redirect page");
+            let to = serde_json::Value::from(to).to_string().replace('<', "\\u003c");
+            return local_html(format!("<!doctype html><meta charset=utf-8><script>location.replace({to})</script>"));
         }
         return Response::builder()
             .status(StatusCode::from_u16(status).unwrap_or(StatusCode::FOUND))
@@ -174,6 +192,8 @@ pub fn proxy(req: &Request<Vec<u8>>, jar: &crate::session::Jar) -> Response<Vec<
 
     Response::builder()
         .status(StatusCode::from_u16(status).unwrap_or(StatusCode::BAD_GATEWAY))
+        .header("Content-Security-Policy", "default-src 'none'; sandbox")
+        .header("X-Content-Type-Options", "nosniff")
         .header("Content-Type", ctype)
         .header("Cache-Control", "no-store")
         .body(body)
@@ -406,6 +426,13 @@ pub fn serve(root: &Path, live: &Path, req: &Request<Vec<u8>>) -> Response<Vec<u
             }
         },
     };
+
+    if mime.starts_with("text/html") {
+        return match String::from_utf8(bytes) {
+            Ok(html) => local_html(html),
+            Err(_) => failed(StatusCode::INTERNAL_SERVER_ERROR, "invalid page encoding"),
+        };
+    }
 
     Response::builder()
         .header("Content-Type", mime)

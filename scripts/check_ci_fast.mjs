@@ -44,7 +44,7 @@ const oldSetup = newSetup.replace(publishGuard, '').replace(
 checkFastChanges(setupScope, 'head', fixture(oldSetup, newSetup));
 assert.throws(() => checkFastChanges(setupScope, 'head', fixture(oldSetup, newSetup.replace("= 'publish'", "= 'false'"))));
 assert.throws(() => checkFastChanges(setupScope, 'head', fixture(oldSetup, newSetup.replace('-ge 19', '-ge 1'))));
-assert.throws(() => checkFastChanges(setupScope, 'head', fixture(oldSetup, newSetup.replace('"1.97.1"', '"1.96.0"'))));
+assert.throws(() => checkFastChanges(setupScope, 'head', fixture(oldSetup, newSetup.replace("./.github/actions/rust-toolchain", "other/rust-toolchain@master"))));
 assert.throws(() => checkFastChanges({ ...setupScope, paths: [setupPath] }, 'head', fixture(oldSetup, newSetup)));
 const capture = 'scripts/capture_compute_inventory.mjs';
 const captureScope = fastScope([capture, 'scripts/check_inventory_capture.mjs'], options);

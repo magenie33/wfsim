@@ -4,9 +4,8 @@
 # `# see notes: <id>` instead. The same rule `data/unmodelled/reasons.yaml`
 # states for admissions: a note that repeats is a REASON, not a sentence.
 #
-# Nothing in the engine reads this file; `notes_are_referenced_and_every`
-# `_reference_resolves` in `engine::data` is what keeps an id from rotting and
-# an entry from being orphaned.
+# scripts/check_comment_style.mjs checks that every reference resolves and
+# every note has a reference.
 
 notes:
   warframe_ability_scaling: |

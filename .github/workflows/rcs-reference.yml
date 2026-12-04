@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/rcs-reference.yml'
       - 'scripts/rcs_reference*'
+      - 'scripts/signed_engine.mjs'
       - 'tests/rcs/reference.json'
   schedule:
     - cron: '17 * * * *'
@@ -22,10 +23,10 @@ jobs:
       LIVE_QUEUE: ${{ github.ref == 'refs/heads/main' && github.event_name != 'push' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
       - name: Prepare signed reference engine
@@ -66,7 +67,7 @@ jobs:
             python scripts/rcs_reference.py "$anchor" tests/rcs/reference.json "$RUNNER_TEMP/recovery-control.json" --control
             python scripts/rcs_reference.py "$ref" "$RUNNER_TEMP/recovery.json" "$RUNNER_TEMP/prices.json" --normalize "$RUNNER_TEMP/post-control.json" "$RUNNER_TEMP/recovery-control.json"
           elif [[ "$rc" != 0 ]]; then exit "$rc"; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always() && steps.inputs.outcome == 'success' && steps.inputs.outputs.count != '0'
         with:
           name: rcs-reference

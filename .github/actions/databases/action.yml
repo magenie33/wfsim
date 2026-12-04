@@ -41,13 +41,21 @@ runs:
         [ -n "$LIBRARY_URL" ] || [ -n "$ACCOUNTS_URL" ] || missing="$missing PG_PIPELINE_URL or PG_ACCOUNTS_PIPELINE_URL"
         [ -z "$missing" ] || { echo "::error::the databases need these, and they are not set: $missing"; exit 1; }
         source=https://github.com/cloudflare/cloudflared/releases/download/2025.4.0
-        if [[ "$RUNNER_OS/$RUNNER_ARCH" == "macOS/ARM64" ]]; then
-          curl -fsSL --retry 3 "$source/cloudflared-darwin-arm64.tgz" | tar -xz -C /tmp cloudflared
+        case "$RUNNER_OS/$RUNNER_ARCH" in
+          macOS/ARM64) asset=cloudflared-darwin-arm64.tgz; sha=7326d8684d759ff93d728ad35f136f987dd275712ae65b68589f5d544e6e6622 ;;
+          Linux/X64) asset=cloudflared-linux-amd64; sha=df13e7e0a027f648c410b5cc701fbcff028724d0e93209796cdbb79ec38695d4 ;;
+          *) echo "::error::unsupported tunnel platform"; exit 1 ;;
+        esac
+        tunnel_dir=$(mktemp -d "$RUNNER_TEMP/cloudflared.XXXXXX")
+        curl -fsSL --retry 3 -o "$tunnel_dir/$asset" "$source/$asset"
+        (cd "$tunnel_dir" && echo "$sha  $asset" | shasum -a 256 -c -)
+        if [[ "$asset" == *.tgz ]]; then
+          tar -xzf "$tunnel_dir/$asset" -C "$tunnel_dir" cloudflared
         else
-          curl -fsSL --retry 3 -o /tmp/cloudflared "$source/cloudflared-linux-amd64"
+          mv "$tunnel_dir/$asset" "$tunnel_dir/cloudflared"
         fi
-        chmod +x /tmp/cloudflared
-        nohup /tmp/cloudflared access tcp --hostname pg.wfsim.app --url 127.0.0.1:15432 > /tmp/cloudflared.log 2>&1 &
+        chmod +x "$tunnel_dir/cloudflared"
+        nohup "$tunnel_dir/cloudflared" access tcp --hostname pg.wfsim.app --url 127.0.0.1:15432 > /tmp/cloudflared.log 2>&1 &
         for _ in $(seq 1 30); do (exec 3<>/dev/tcp/127.0.0.1/15432) 2>/dev/null && break; sleep 1; done
         (exec 3<>/dev/tcp/127.0.0.1/15432) 2>/dev/null || { cat /tmp/cloudflared.log; echo "::error::the tunnel to Postgres did not open"; exit 1; }
         npm ci --silent --prefix scripts/pg

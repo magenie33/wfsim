@@ -1,0 +1,25 @@
+name: Install the repository Rust toolchain
+description: Use the version declared for local builds in mise.toml
+inputs:
+  components:
+    description: Additional rustup components
+    default: ""
+  targets:
+    description: Additional compilation targets
+    default: ""
+runs:
+  using: composite
+  steps:
+    - id: version
+      shell: bash
+      run: |
+        set -euo pipefail
+        version=$(sed -nE 's/^rust = "([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' mise.toml)
+        [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+        echo "WFSIM_RUST_VERSION=$version" >> "$GITHUB_ENV"
+    - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+      with:
+        toolchain: ${{ steps.version.outputs.version }}
+        components: ${{ inputs.components }}
+        targets: ${{ inputs.targets }}

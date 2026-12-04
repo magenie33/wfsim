@@ -1,0 +1,8 @@
+[[permission]]
+identifier = "use-shell"
+description = "Commands used by the local WFSim window"
+commands.allow = [
+  "mark_healthy", "app_version", "open_external", "update_check", "update_download",
+  "update_status", "update_apply", "source_url", "desktop_settings", "desktop_set",
+  "open_data_dir", "uninstall", "tray_labels", "engine", "notify"
+]

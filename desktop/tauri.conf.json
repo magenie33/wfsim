@@ -9,7 +9,15 @@
   "app": {
     "windows": [],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; object-src 'none'; base-uri 'none'",
+      "capabilities": [
+        {
+          "identifier": "main-shell",
+          "description": "Local WFSim window",
+          "windows": ["main"],
+          "permissions": ["use-shell"]
+        }
+      ]
     }
   },
   "bundle": {

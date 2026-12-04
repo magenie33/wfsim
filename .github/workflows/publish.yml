@@ -52,8 +52,10 @@ jobs:
       # and a guard that fails open never fires at all.
       actions: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/cache@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
             ~/.cargo/registry
@@ -84,6 +86,12 @@ jobs:
           FLOOR=0 bash scripts/fetch_library.sh library.json
           bash scripts/fetch_facts.sh facts-known.ndjson
 
+      - name: Verify the signed engine and completed tests for each active measurement
+        if: inputs.revalidate_only != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/verify_score_engines.mjs facts-known.ndjson
+
       - name: assemble every benchmark
         if: inputs.revalidate_only != true
         run: |
@@ -110,50 +118,16 @@ jobs:
       # happened on 2026-08-11, throwing away 83 minutes of completed scoring at
       # the last step. The run that just scored holds the newest numbers; it
       # takes whatever base is current and writes them on top.
-      # THE BOARD DOES NOT PUBLISH NUMBERS FROM CODE THAT FAILED ITS TESTS.
-      #
-      # CI ran red for two days and thirty-five pushes on a real defect — a
-      # geometric boundary decided by the host's `acos`, so the runner swept one
-      # body fewer than the rule says — and every hour of that the board went on
-      # publishing melee numbers computed with it. Nothing connected the two:
-      # scoring is hours, CI is minutes, and by publish time the answer has been
-      # THE JOB THAT BEARS ON A NUMBER, and not the whole workflow. `test`
-      # runs clippy and the suite, which is what can make a published score
-      # wrong. `parity` compares how two PAGES render one weapon: it cannot
-      # move a number, and while this read the workflow's own conclusion a race
-      # in a browser check froze the leaderboard — a UI flake stopping the
-      # board from publishing measurements trades a loud problem for a silent
-      # one, which is the trade this guard exists to refuse.
-      - name: did this commit's tests pass
+      - name: Verify CI for the snapshot assembler source
+        if: inputs.revalidate_only != true || github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # THE TWO WAYS THIS LEARNS NOTHING ARE DIFFERENT FACTS. "No CI run
-          # for this sha" is ordinary; "the API would not answer" means the
-          # guard is not working, and a fail-open check that cannot say which
-          # has quietly stopped being a check.
-          runs='repos/${{ github.repository }}/actions/runs?head_sha=${{ github.sha }}&per_page=50'
-          if ! ids=$(gh api "$runs" --jq '[.workflow_runs[] | select(.name == "CI") | .id] | join(" ")' 2>&1); then
-            echo "::warning::could not read CI for ${{ github.sha }} — publishing without that check"
-            printf "%s" "$ids" | head -3
-            exit 0
+          if [[ "$(node scripts/ci_runs.mjs base "$GITHUB_SHA")" != true ]]; then
+            echo "::error::missing successful CI for the snapshot assembler"
+            exit 1
           fi
-          got=""
-          for id in $ids; do
-            if ! j=$(gh api "repos/${{ github.repository }}/actions/runs/$id/jobs?per_page=100" \
-                     --jq '[.jobs[] | select(.name == "test" or (.name | startswith("test ("))) | .conclusion // "running"] | join(",")' 2>&1); then
-              echo "::warning::could not read the jobs of CI run $id — publishing without that check"
-              exit 0
-            fi
-            got="$got,$j"
-          done
-          echo "the test job for ${{ github.sha }}: ${got#,}"
-          case "$got," in
-            *,failure,*|*,timed_out,*)
-              echo "::error::the test job failed for this commit — the board will not publish numbers from it"
-              exit 1 ;;
-          esac
 
       - name: commit if the board moved
         run: |
@@ -183,6 +157,10 @@ jobs:
             rm -rf /tmp/out && mkdir -p /tmp/out
             cp -r --parents $GENERATED /tmp/out/
             git fetch origin "$SNAPSHOT_REF"
+            if ! git diff --quiet "$GITHUB_SHA" "origin/$SNAPSHOT_REF" -- . ':!site' ':!desktop/payload' ':!mcp/engine.js' ':!data/board_state.yaml'; then
+              echo "::error::source changed during assembly; rebuild the snapshot on the new source"
+              exit 1
+            fi
             git reset --hard "origin/$SNAPSHOT_REF"
             cp -r /tmp/out/. .
             if git diff --quiet -- $GENERATED; then

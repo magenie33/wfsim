@@ -49,7 +49,10 @@ same engine admission helper as the published-board test. It removes illegal
 rows and rebuilds indexes without fetching the library or score facts. Legal
 row bytes and measurement clocks remain intact; listed counts follow the rows,
 and submission counts retain the last full projection. No row or score is
-added. The daily full projection still reads the authoritative facts.
+added. A full archive projection resolves each active measurement's engine
+through its signed manifest and requires successful engine tests on that
+source. Publishing to main also requires successful CI for the assembler.
+A removal-only repair on an integration branch precedes that branch's CI.
 
 ## Build workflows
 
@@ -831,11 +834,11 @@ weapon files. Its hourly full-store refresh runs beside intake. The
 `publish_step` command yields between complete files; `publish` drains the
 whole current round and later changes.
 
-**A STALLED BOARD IS ASKED ABOUT EVERY HOUR, off the board server**
-(`board-age.yml`, `scripts/check_board_age.py`). The ranker stamps every ruler
-on each publish and each read of the store, so the newest
-`scored_at_epoch_seconds` in the public stamp older than four hours means the
-board stopped reaching readers, and the run fails, which mails the owner.
+The hourly board-age check reads the Torid standard single-target catalog entry
+and its first revision-bound page from the public site. An unreadable page or
+a publication outside the four-hour window fails the check. This monitors one
+active partition; historical partitions keep their own publication times.
+
 **A STARVED FLEET IS ASKED ABOUT EVERY HALF HOUR** the same way
 (`dispatch.yml`, `scripts/check_dispatch.py`): it fails on `demand.json`'s
 `now.starved`, and on a picture a quarter hour old, a daemon that stopped.
@@ -1404,11 +1407,9 @@ live demand exactly as `producer` is (`demandAll`, `factory_restate`):
   `system` (`submitRecord`).
 - `user:<code>` / `anonymous` — a player's submission signed in / signed out.
   `submit` writes it beside the record in `inbox`; `wfsim-intake` carries it
-  to the fight the arrival named and to every row it owes (`--asked`,
-  `--orders`; the first named one when two ask one row) and never into the
-  library; `ship_queue.sh` keeps it on the `queue` row, and
-  `ask` reads it there, never from the runner (`initiatorOf`). A backfill's row
-  is the system's though it is asked as an arrival is.
+  into the captured build workflow. Database admission stores the initiator
+  on the active workflow and copies it to the queued computation. The
+  `--asked` and `--orders` files are empty compatibility outputs.
 - NULL — not recorded: every ask before this, never back-filled.
 
 **A CODE IS A KEYED HASH** (`initiatorCode`, keyed by `AUTH_SECRET`): the
@@ -1594,8 +1595,9 @@ questions, never a heavier client.
   counts their work — submits its captured question, execution round and lease
   to the factory. Only an accepted round is delivered to its consumers; the
   settlement script never writes a measurement before acceptance. The board server
-  fights nothing. The factory credits whom the fact agrees with and refuses a client a
-  dispute or a spot check disproves: its answers stop counting, what it was
+  fights nothing. The factory credits matching answers. Disproved answers are
+  unpaid. Client penalties are currently disabled (`REFUSING` in
+  `worker/verify.js`). With penalties enabled, a disproved client is refused: its answers stop counting, what it was
   paid within the library's window (`KEPT_MS`) is taken back, and a fact it
   witnessed in that window that nobody official checked is opened again, its number taken off the board and its row owed again. A score
   within a part in 10^12 of the fact's, its work equal, is the runs folded in
@@ -1699,8 +1701,8 @@ yes, since each ask again is a reader interrupted. Eight rules:
    price applies to the answers of the engine that carries it.
 3. **THE WORK IS PART OF THE BITS.** A result names its work beside its score,
    and a further result agrees only if the work is equal too. A recheck and the
-   server's spot check hold the clients to the work as well as the score, so a claimed work
-   nobody did is a refused client.
+   server's spot check compare both the work and the score. Disproved work
+   receives no credit.
 4. **A FACT NEEDS DIFFERENT OWNERS AND DIFFERENT NETWORKS.** A further result
    is never handed to a device of an owner whose device already measured the
    order, an unclaimed device being its own owner — nor to one asking from the

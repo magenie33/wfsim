@@ -22,7 +22,7 @@
 //! the build is new or an exact-environment observation needs correction.
 
 use std::collections::BTreeMap;
-use std::io::{BufRead, Write};
+use std::io::{self, BufRead, Write};
 
 use serde_json::{json, Value};
 use wfsim_cli::args::flag;
@@ -31,21 +31,32 @@ fn id(rec: &Value, key: &str) -> String {
     rec.get(key).and_then(Value::as_str).unwrap_or("").to_string()
 }
 
+fn read_rows(lines: impl Iterator<Item = io::Result<String>>) -> impl Iterator<Item = io::Result<Value>> {
+    lines.enumerate().filter_map(|(index, line)| {
+        let line = match line { Ok(line) => line, Err(error) => return Some(Err(error)) };
+        if line.trim().is_empty() { return None; }
+        Some(serde_json::from_str(&line).map_err(|e| io::Error::new(
+            io::ErrorKind::InvalidData, format!("invalid NDJSON on line {}: {e}", index + 1),
+        )))
+    })
+}
+
+type IntakeResult = (Vec<Value>, Vec<Value>, Vec<String>, usize, usize);
+
 /// Normalize exact encountered builds and capture their current expansion.
 /// The database decides first registration, correction and active-ID reuse.
 fn intake(
-    lines: impl Iterator<Item = String>,
+    lines: impl Iterator<Item = io::Result<Value>>,
     deadline: Option<std::time::Duration>,
     _orders: Option<&mut Vec<Value>>,
-) -> (Vec<Value>, Vec<Value>, Vec<String>, usize, usize) {
+) -> io::Result<IntakeResult> {
     let started = std::time::Instant::now();
     let mut built: BTreeMap<String, Value> = BTreeMap::new();
     let mut done = Vec::new();
     let (mut seen, mut refused, mut left) = (0, 0, 0);
-    for line in lines {
-        if line.trim().is_empty() { continue; }
+    for row in lines {
+        let row = row?;
         if deadline.is_some_and(|d| started.elapsed() >= d) { left += 1; continue; }
-        let Ok(row) = serde_json::from_str::<Value>(&line) else { continue };
         let rec = match row.get("record") {
             Some(Value::String(s)) => serde_json::from_str(s).unwrap_or(Value::Null),
             Some(v) => v.clone(), None => Value::Null,
@@ -98,18 +109,18 @@ fn intake(
         built.insert(event,entry);
     }
     if left>0 {eprintln!("intake: {left} record(s) left for the next pass");}
-    (built.into_values().collect(),Vec::new(),done,seen,refused)
+    Ok((built.into_values().collect(),Vec::new(),done,seen,refused))
 }
 
 /// QUEUE ROWS THE BOARD DOES NOT ADMIT, read as `{build_id, ruler, mode, record}`
 /// one a line and written back in the queue's shape for `purge_orphans.sh`, the
 /// reason counted out loud. The door is `asked_row`'s, `owed_rows`, so a row
 /// this names is one no client's `/api/board/order` can open.
-fn sweep_admission(lines: impl Iterator<Item = String>) -> (Vec<Value>, BTreeMap<String, usize>) {
+fn sweep_admission(lines: impl Iterator<Item = io::Result<Value>>) -> io::Result<(Vec<Value>, BTreeMap<String, usize>)> {
     let mut refused = Vec::new();
     let mut why: BTreeMap<String, usize> = BTreeMap::new();
-    for line in lines {
-        let Ok(row) = serde_json::from_str::<Value>(&line) else { continue };
+    for row in lines {
+        let row = row?;
         let (build, ruler, mode) = (id(&row, "build_id"), id(&row, "ruler"), id(&row, "mode"));
         let record = row.get("record").cloned().unwrap_or(Value::Null);
         if wfsim_webapi::board_rows::owed_rows(&record).iter().any(|(r, m)| *r == ruler && *m == mode) {
@@ -123,12 +134,12 @@ fn sweep_admission(lines: impl Iterator<Item = String>) -> (Vec<Value>, BTreeMap
         *why.entry(reason).or_default() += 1;
         refused.push(json!({ "build_id": build, "ruler": ruler, "mode": mode }));
     }
-    (refused, why)
+    Ok((refused, why))
 }
 
-fn main() {
+fn main() -> io::Result<()> {
     if wfsim_cli::args::has_flag("--sweep-admission") {
-        let (refused, why) = sweep_admission(std::io::stdin().lock().lines().map_while(Result::ok));
+        let (refused, why) = sweep_admission(read_rows(io::stdin().lock().lines()))?;
         for r in &refused {
             println!("{r}");
         }
@@ -136,7 +147,7 @@ fn main() {
             eprintln!("sweep: {n} row(s) refused: {reason}");
         }
         eprintln!("sweep: {} queue row(s) the board does not admit", refused.len());
-        return;
+        return Ok(());
     }
     let done_path = flag("--done");
     let asked_path = flag("--asked");
@@ -149,18 +160,16 @@ fn main() {
         .map(std::time::Duration::from_secs);
     let (builds, asked, done, seen, refused) =
         intake(
-            std::io::stdin().lock().lines().map_while(Result::ok),
+            read_rows(io::stdin().lock().lines()),
             deadline,
             Some(&mut orders),
-        );
+        )?;
 
     let mut out = std::io::BufWriter::new(std::io::stdout().lock());
     for row in &builds {
-        if writeln!(out, "{row}").is_err() {
-            break;
-        }
+        writeln!(out, "{row}")?;
     }
-    let _ = out.flush();
+    out.flush()?;
 
     if let Some(path) = done_path {
         if let Err(e) = std::fs::write(&path, done.join("\n")) {
@@ -191,6 +200,7 @@ fn main() {
         builds.len(),
         asked.len(),
     );
+    Ok(())
 }
 
 #[cfg(test)]
@@ -203,7 +213,7 @@ mod tests {
         row.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());row
     }
     fn run(rows: Vec<Value>) -> (Vec<Value>,Vec<Value>,Vec<String>,usize,usize) {
-        intake(rows.into_iter().map(|r|r.to_string()),None,None)
+        intake(rows.into_iter().map(Ok),None,None).unwrap()
     }
     #[test]
     fn canonical_builds_merge_modes_and_equivalent_spellings() {
