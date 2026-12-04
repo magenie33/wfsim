@@ -4283,7 +4283,7 @@ body.on-build-library #quick-calc,body.on-build-library #share-by,body.on-build-
 
 /* Analysis reports and the shared-ruler submission window. */
 .analysis-panel{border:1px solid var(--line);border-radius:10px;padding:20px;margin-bottom:16px;min-width:0}
-.analysis-panel>summary,.analysis-build>summary,.analysis-standard>summary{cursor:pointer;font-weight:600;padding:8px 0}
+.analysis-panel>summary,.analysis-standard>summary{cursor:pointer;font-weight:600;padding:8px 0}
 .analysis-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
 .analysis-heading h3{margin:0 0 7px}.analysis-heading p{margin:0 0 14px}
 .analysis-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}

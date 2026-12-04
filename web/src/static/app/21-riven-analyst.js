@@ -273,31 +273,41 @@ async function refreshRivenAnalysis(redraw = false) {
   if (selected?.kind === "appraisal" && selected.request.weapon === weapon && selected.result?.verdict) renderRivenAnalysisReport(selected);
   else $("riven-analysis-report").innerHTML = chosen ? `<p class="wb-empty">${escHtml(tr("This result is no longer available."))}</p>` : "";
 }
+function analysisBuildHtml(state, w) {
+  return `<section class="analysis-build"><h4>${escHtml(tr("Graded build"))}</h4>${cardOfState(state, w)}`
+    + `<button type="button" class="ghost-btn" data-analysis-builder>${escHtml(tr("open in Builder"))}</button></section>`;
+}
+function wireAnalysisBuild(box, record) {
+  box.querySelector("[data-analysis-builder]").onclick = async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try { await openAnalysisBuild(record); }
+    catch (error) { presetToast(tr(error.message)); }
+    finally { button.disabled = false; }
+  };
+}
 function renderRivenAnalysisReport(record) {
   const box = $("riven-analysis-report"), v = record.result.verdict, w = weaponInfo(record.request.weapon);
   const state = analysisFrozenState(record);
   const notes = headlessRivenGradeNotes(pageSay(), v);
   box.innerHTML = `<article class="analysis-report"><div class="analysis-heading"><div><h3>${escHtml(record.origin.riven_name || tr("Riven"))}</h3><p class="sim-hint">${escHtml(benchmarkName(record.origin.ruler))}</p></div><div class="analysis-grade"><b>${v.grade}<small>/100</small></b><span>${escHtml(tr("Riven grade"))}</span></div></div>`
-    + rivenSpecCardHtml(w, { spec: v.riven })
     + `<div class="analysis-metrics"><div><span>${escHtml(tr("Score"))} · ${escHtml(tr((META.metrics || []).find(metric => metric.id === v.metric)?.label || v.metric))}</span><b>${escHtml(v.shown)}</b></div><div><span>${escHtml(tr("vs the best riven-free build"))}</span><b>${v.gain == null ? "—" : escHtml(gainPct(v.gain))}</b></div><div><span>${escHtml(tr("The board's best riven-free build"))}</span><b>${v.top == null ? "—" : escHtml(v.top)}</b></div></div>`
     + `<p class="sim-hint">${escHtml(new Date(v.at).toLocaleString())} · ${escHtml(tr("Engine"))}: ${escHtml(record.engine)}${record.engine !== ENGINE_ID ? ` · ${escHtml(tr("Measured with a different engine version."))}` : ""}</p>`
     + deliveryRecordHtml(record.result.delivery)
     + `<details class="analysis-standard"><summary>${escHtml(tr("Scoring standard (fx)"))}</summary>${notes.map(note => `<p>${escHtml(note)}</p>`).join("")}</details>`
-    + `<div class="analysis-actions"><button class="ghost-btn" data-analysis-builder>${escHtml(tr("open in Builder"))}</button><a class="ghost-btn" href="${analysisOptimizerLink(record)}">${escHtml(tr("Optimizer record"))}</a><button class="cu-btn" data-analysis-share>${escHtml(tr("Share analysis"))}</button></div>`
-    + `<div class="analysis-share" hidden></div><details class="analysis-build"><summary>${escHtml(tr("With this riven"))}</summary>${cardOfState(state, w)}</details></article>`;
-  box.querySelector("[data-analysis-builder]").onclick = async event => {
-    event.currentTarget.disabled = true;
-    try { await openAnalysisBuild(record); }
-    catch (error) { presetToast(tr(error.message)); }
-    finally { box.querySelector("[data-analysis-builder]")?.removeAttribute("disabled"); }
-  };
+    + analysisBuildHtml(state, w)
+    + `<div class="analysis-actions"><a class="ghost-btn" href="${analysisOptimizerLink(record)}">${escHtml(tr("Optimizer record"))}</a><button class="cu-btn" data-analysis-share>${escHtml(tr("Share analysis"))}</button></div>`
+    + `<div class="analysis-share" hidden></div></article>`;
+  wireAnalysisBuild(box, record);
   box.querySelector("[data-analysis-share]").onclick = () => openAnalysisShare(record, state, box.querySelector(".analysis-share")).catch(userTaskFailed);
 }
 async function openAnalysisBuild(record) {
   if (presetWeapon() !== record.request.weapon) throw new Error("This result belongs to another weapon.");
-  const path = location.pathname;
-  const url = new URL(await shareUrl(null, null, { state: analysisFrozenState(record) }));
-  if (location.pathname === path && presetWeapon() === record.request.weapon) nav(url.pathname + "/builder" + url.search);
+  const weapon = record.request.weapon;
+  const state = analysisFrozenState(record);
+  const path = weaponPath(weapon) + "/builder";
+  await nav(path);
+  if (location.pathname === path && presetWeapon() === weapon) openBuildPreview(state, weapon);
 }
 async function openAnalysisShare(record, state, host) {
   if (!host.hidden) { host.hidden = true; return; }

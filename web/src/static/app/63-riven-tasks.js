@@ -91,7 +91,9 @@ function renderSavedAppraisal(record) {
   const summary = document.createElement("div"); summary.className = "appraisal";
   summary.innerHTML = `<b>${escHtml(record.origin.riven_name || tr("Riven analysis"))}</b> · ${escHtml(tr("Riven grade"))}: ${verdict.grade}/100`
     + `<div>${escHtml(verdict.shown)} · ${escHtml(tr("vs the best riven-free build"))}: ${verdict.gain == null ? "—" : escHtml(gainPct(verdict.gain))}</div>`
-    + `<div>${escHtml(tr("Graded {g}.").replace("{g}", new Date(verdict.at).toLocaleString()))} · ${escHtml(record.request.weapon)}</div>` + deliveryRecordHtml(record.result.delivery);
+    + `<div>${escHtml(tr("Graded {g}.").replace("{g}", new Date(verdict.at).toLocaleString()))} · ${escHtml(record.request.weapon)}</div>` + deliveryRecordHtml(record.result.delivery)
+    + analysisBuildHtml(analysisFrozenState(record), weaponInfo(record.request.weapon));
+  wireAnalysisBuild(summary, record);
   box.prepend(summary);
 }
 function renderRivenAppraisalControls() {

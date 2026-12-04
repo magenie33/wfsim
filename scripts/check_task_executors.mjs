@@ -229,6 +229,9 @@ try {
     await refreshRivenAnalysis(true);
     out.reportGrade = document.querySelector('.analysis-grade b').textContent === graded.result.verdict.grade + '/100'
       && document.querySelector('#riven-analysis-report').textContent.includes(graded.result.verdict.shown);
+    const gradedBuild = document.querySelector('#riven-analysis-report .analysis-build');
+    out.reportBuild = !!gradedBuild?.querySelector('.sb-chip')?.getClientRects().length
+      && !!gradedBuild?.querySelector('[data-analysis-builder]');
     out.reportStandard = !!document.querySelector('.analysis-standard') && !!document.querySelector('#riven-analysis-report [data-analysis-share]');
     const state = analysisFrozenState(graded), frozenSpec = readOnlyRiven(state.slots.find(slot => isReadOnlyRivenId(slot.mod)).mod).state;
     const cards = loadPresetList(RIVENS); cards.find(card => card.id === id).state.bonuses[0].roll = 0.9;
@@ -247,10 +250,16 @@ try {
     out.optimizerRecord = optimizationReport?.id === graded.id && document.querySelector('#optimizer-history-rows').textContent.includes(graded.result.verdict.grade + '/100');
     window.analysisCheckReport = rivenAnalysisPath(presetWeapon(), graded.id);
     const existingBuilds = new Set(loadPresetList(BUILDS).map(build => build.id));
-    await openAnalysisBuild(graded);
-    await until(() => location.pathname.endsWith('/builder') && !existingBuilds.has(activePreset) && slots.some(slot => isRivenId(slot.mod)));
+    const localOpen = shareUrl;
+    shareUrl = () => { throw new Error('Builder tried to publish a share'); };
+    try {
+      document.querySelector('#opt-results .analysis-build [data-analysis-builder]').click();
+      await until(() => location.pathname.endsWith('/builder') && !existingBuilds.has(activePreset) && slots.some(slot => isRivenId(slot.mod)));
+    } finally { shareUrl = localOpen; }
     const openedRiven = rivenSpecFor(slots.find(slot => isRivenId(slot.mod)).mod).spec;
-    out.analysisBuild = JSON.stringify(openedRiven.bonuses) === JSON.stringify(frozenSpec.bonuses);
+    out.analysisBuild = slots.every((slot, i) => (isRivenId(slot.mod) && isRivenId(state.slots[i].mod)
+      || slot.mod === state.slots[i].mod) && slot.rank == state.slots[i].rank)
+      && JSON.stringify(openedRiven.bonuses) === JSON.stringify(frozenSpec.bonuses);
     const old = quickTask.replace('old', { weapon: 'torid' }), next = quickTask.replace('new', { weapon: 'phenmor' });
     out.transient = !quickTask.report(old, 'succeeded', {}) && quickTask.report(next, 'running', { done: 1, total: 2 });
     gainScan.want = null; observeQuickTask(); out.reset = quickTask.current === null;
@@ -273,7 +282,7 @@ try {
     analysisReplayEntry: "appraisal enters an indeterminate replay stage before waiting for its first fight",
   })) app.check(label, result[key] === true, JSON.stringify(result));
   app.check("an appraisal batch creates no independent calibration", result.calibration, JSON.stringify(result));
-  for (const [key, label] of Object.entries({ analysisEntry: "saved-card analysis opens the dedicated page and shared card preview", analysisDefault: "analysis defaults to the official ruler and local execution", executorAvailability: "the open dialog follows community availability after loading", fxRequest: "the accepted analysis is exactly the fx request and context", analysisLink: "the task result opens its analysis report", reportGrade: "the report displays its artifact's grade and score", reportStandard: "the report exposes the fx standard and sharing", analysisHistory: "deleting the card and task leaves immutable analysis history", reportFrozen: "the shared build keeps the submitted rolls after the owned card is deleted", analysisShare: "sharing includes the dated grade, ruler and frozen build", optimizerRecord: "the same artifact appears in optimizer history", analysisBuild: "opening the winner creates a build with the original submitted riven", realSearch: "the original optimizer executes through the task queue", fixedSearch: "optimization keeps its captured scope and owner", editor: "search completion leaves another weapon's editor unchanged", reportLink: "the search report has a durable result link", openReport: "the saved search report opens without changing the original editor", frozenRiven: "captured riven rolls and rank survive later edits to the owned card", artifact: "every ranked result retains its original replay request", typed: "typed cards use the shared reader and become editable saved rivens", batchControls: "saved rivens expose selection and batch appraisal", appraisalCapture: "appraisal captures the card, ruler and batch before execution", grade: "a real search is replayed and graded through the shared appraisal pipeline", reference: "the appraisal report retains its reference board and measurement time", transient: "a replaced automatic scan cannot report into its successor", reset: "resetting the calculator clears its transient running item" }))
+  for (const [key, label] of Object.entries({ analysisEntry: "saved-card analysis opens the dedicated page and shared card preview", analysisDefault: "analysis defaults to the official ruler and local execution", executorAvailability: "the open dialog follows community availability after loading", fxRequest: "the accepted analysis is exactly the fx request and context", analysisLink: "the task result opens its analysis report", reportGrade: "the report displays its artifact's grade and score", reportBuild: "the graded loadout is visible before any interaction", reportStandard: "the report exposes the fx standard and sharing", analysisHistory: "deleting the card and task leaves immutable analysis history", reportFrozen: "the shared build keeps the submitted rolls after the owned card is deleted", analysisShare: "sharing includes the dated grade, ruler and frozen build", optimizerRecord: "the same artifact appears in optimizer history", analysisBuild: "opening the winner previews the scored slots and original submitted riven", realSearch: "the original optimizer executes through the task queue", fixedSearch: "optimization keeps its captured scope and owner", editor: "search completion leaves another weapon's editor unchanged", reportLink: "the search report has a durable result link", openReport: "the saved search report opens without changing the original editor", frozenRiven: "captured riven rolls and rank survive later edits to the owned card", artifact: "every ranked result retains its original replay request", typed: "typed cards use the shared reader and become editable saved rivens", batchControls: "saved rivens expose selection and batch appraisal", appraisalCapture: "appraisal captures the card, ruler and batch before execution", grade: "a real search is replayed and graded through the shared appraisal pipeline", reference: "the appraisal report retains its reference board and measurement time", transient: "a replaced automatic scan cannot report into its successor", reset: "resetting the calculator clears its transient running item" }))
     app.check(label, result[key], JSON.stringify(result));
 } finally { await app.close(); }
 process.exitCode = app.failures ? 1 : 0;
