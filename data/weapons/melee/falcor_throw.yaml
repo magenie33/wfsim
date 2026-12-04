@@ -8,7 +8,7 @@ form: throw
 transform_group: falcor
 co_behavior: additive_with_base_damage
 unmodeled:
-- The glaive seeks enemies by itself (wiki, Volatile Rebound); here it flies straight and bounces where reflection takes it.
+- Three-dimensional bounces seek an eligible target in the reflected cone. Planar bounces use the reflected path.
 
 attack:
   extra_hit_reads: even   # see notes: extra_hit_reads

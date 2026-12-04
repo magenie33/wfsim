@@ -426,6 +426,10 @@ fn thrown_glaive_spends_tennokai_only_on_detonation_and_pauses_window_in_flight(
         detonating: false,
         recalling: false,
         locomotion_3d: None,
+        slow_field_id: 0, impale_bonus_until: 0.0, slide_slash_until: 0.0,
+        finisher_bonus_until: 0.0, finisher_combo_until: 0.0, slide_kill_bonus_until: 0.0, windup_bonus_until: 0.0,
+        planar_position: None,
+        downed_idx: None,
     };
     let qvec = DamageVector::default();
     let r = RunResult::default();
@@ -492,6 +496,10 @@ fn thrown_glaive_receives_melee_animosity_crit_without_spending_or_building_stac
         detonating: false,
         recalling: false,
         locomotion_3d: None,
+        slow_field_id: 0, impale_bonus_until: 0.0, slide_slash_until: 0.0,
+        finisher_bonus_until: 0.0, finisher_combo_until: 0.0, slide_kill_bonus_until: 0.0, windup_bonus_until: 0.0,
+        planar_position: None,
+        downed_idx: None,
     };
     let bonus = crate::fight::melee::animosity_crit(&p_anim, &melee, p_anim.form.is_throw());
     assert!(bonus > 4.0, "10 stacks grant +420% relative crit chance on throw: {bonus}");

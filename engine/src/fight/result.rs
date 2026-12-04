@@ -339,6 +339,14 @@ pub(super) fn add_positive_by_type(
 
 #[wfsim_gas_macro::metered]
 impl RunResult {
+    pub(super) fn dismember(&mut self, owner: Seat, foe: &Foe) {
+        let chance = self.gore_by_seat[owner.0].min(1.0) * foe.sever_body_chance;
+        if chance >= 1.0 || (chance > 0.0 && self.gore_rng.chance(chance)) {
+            self.dismembered_corpses += 1;
+        }
+    }
+
+
     /// Raw damage dealt (pre-mitigation), direct hits + DoT ticks.
     #[inline]
     pub fn total_damage(&self) -> f64 {
@@ -355,6 +363,27 @@ impl RunResult {
 /// How many kill times [`RunResult::kill_clock`] holds between two looks.
 pub const KILL_CLOCK_LEN: usize = 8;
 
+#[derive(Debug, Clone, Copy, Default, serde::Serialize, serde::Deserialize)]
+pub struct IncomingDamage {
+    pub blocked: f64,
+    pub wielder: f64,
+    pub ally: f64,
+}
+
+#[wfsim_gas_macro::metered]
+impl IncomingDamage {
+    pub(super) fn merge(&mut self, other: Self) {
+        self.blocked += other.blocked;
+        self.wielder += other.wielder;
+        self.ally += other.ally;
+    }
+
+    pub(super) fn mean(self, runs: u32) -> Self {
+        let n = f64::from(runs.max(1));
+        Self { blocked: self.blocked / n, wielder: self.wielder / n, ally: self.ally / n }
+    }
+}
+
 /// Result of a single engagement.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct RunResult {
@@ -364,6 +393,10 @@ pub struct RunResult {
     pub big_crits: u32,  // tier >= 2
     /// What the WIELDER took from their own build — see [`SelfDamage`].
     pub self_damage: SelfDamage,
+    pub incoming: IncomingDamage,
+    pub dismembered_corpses: u32,
+    pub(super) gore_rng: Rng,
+    pub(super) gore_by_seat: [f64; MAX_COMBATANTS],
     /// HOW MANY MOMENTS A BLAST WENT OFF IN — not how many stacks did.
     ///
     /// Nine expiring one at a time are nine; any number expiring together are

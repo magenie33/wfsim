@@ -448,9 +448,7 @@ Every new field is empty or zero on a gun.
 ## 5. THE ARCANE SLOT, AND ONE BUG THE AUDIT FOUND
 
 A melee weapon seats a MELEE arcane, and `arcane_pools` already answered
-`["melee"]` before there was a pool behind it. All twelve are in now. **Six of
-them pay and six declare**, which is an honest ratio for a family whose
-triggers are a Warframe's shields breaking, a roll, a finisher and a knockdown:
+`["melee"]` before there was a pool behind it. The melee slot applies its equipped arcane to each eligible attack.
 
 - **Melee Exposure** is the pool's biggest number and the one card that reaches
   a slam: *"On Ability Cast: Gain 60% Corrosive Damage on Melee strikes for 25s.
@@ -461,12 +459,17 @@ triggers are a Warframe's shields breaking, a roll, a finisher and a knockdown:
   already had), which is why it pays the explosion where Condition Overload
   cannot, and why it does not combine with what the mods make.
 
-- **Melee Retaliation** reads a PLAYER stat — `+30% Melee Damage per 200 current
-  Shields` — the way Primary Bulwark reads armour, through `tenno_scaled`. The
-  neutral Tenno has zero shields, so it pays nothing and the panel says why:
-  *"this Warframe has 0 shields — 0 whole steps of 200, so it pays 0%"*. That is
-  the honest answer rather than a broken gate, the same reading Secondary
-  Kinship gets in a solo fight.
+- **Melee Doughty** adds critical damage using the attack's Puncture damage
+  share and status chance, including live combo bonuses. Each 10% Puncture
+  status chance grants 0.5× to 1× by rank, capped at 50 continuous steps.
+  The damage query receives the unrounded value. [Melee Doughty](https://wiki.warframe.com/w/Melee_Doughty)
+- **Melee Retaliation** counts complete groups of 200 shields and 200
+  overshields separately. Overshield groups contribute half the rank bonus.
+  The combined damage increase caps at 420%. [Melee Retaliation](https://wiki.warframe.com/w/Melee_Retaliation)
+- **Melee Afflictions** creates a status hit on eligible melee displacement.
+  Its base damage sums the average stored proc base of each damaging family.
+  The new hit applies the equipped rank's stack count to the ordinary statuses
+  present on the recipient. [Melee Afflictions](https://wiki.warframe.com/w/Melee_Afflictions)
 - **Melee Duplicate** replays the instance: *"The Extra Hit copies all stats
   from the initial hit, and it rolls critical and status chance independently
   ... only applying faction damage once"* (wiki, Extra Hit). Every stage of a
@@ -832,6 +835,33 @@ mod under one display name, and the bare path is the player's card: join by
 
 ---
 
+### Ground finishers, airborne attacks and defensive events
+
+The scenario can request ground finishers against a knocked-down target.
+The equipped melee tree supplies the attack timing and individual contacts.
+Ground finishers bypass armor. An Obex corpse explosion requires a lethal
+ground-finisher contact. Hunter's Bonesaw increases damage only during that
+action. Airborne light attacks use the tree's aerial sequence. Projectile
+markers select the weapon's own profile. Innodem's Radiation projectile
+requires the transformed form and aim gliding.
+
+A carried melee preset can grant its wielder's secondary fire rate or shotgun
+reload speed. Each actor resolves its own equipment. Incoming scenario hits
+declare time, damage, block state and an optional distance to the affected
+ally. A source enemy and wind-up can also be specified. Stun and impalement
+interrupt an attack from that enemy, and a slowing field affects its wind-up.
+Avenging Truth stores a fraction of blocked damage for the next heavy input.
+Electromagnetic Shielding transfers part of a nearby ally's hit to the wielder.
+The result reports blocked, redirected and remaining incoming damage.
+The scenario supplies incoming attacks. Their amounts describe damage at the
+block and redirection stage.
+
+Dismemberment uses a separate random stream and an eligible target damage
+controller. The result reports dismembered corpses independently of kills.
+The Crewman and Corrupted Heavy Gunner use the default damage deformer with
+a 100% sever chance. Projectile-specific and special death-deformation paths
+remain listed on Amalgam Ripkas True Steel.
+
 ## 9. Sources and shared action data
 
 [Zaws](ZAW.md) share these actions. Each strike has two weapon entries with
@@ -1062,15 +1092,12 @@ path into Melee Influence after Electricity damage combines into Corrosive.
   zero catch recovery.
 - **Bounces off walls**, which is most of what a glaive bounces off in a
   mission; the flight between bounces, which adds no time here; the way home,
-  which strikes nothing; Falcor's and Orvius's seeking.
+  which strikes nothing. The planar formation does not resolve seeking contacts.
 - **Power Throw on the damage over time** a throw forces: the wiki calls the
   bonus additive with the universal weapon bonuses, which would reach the
   bleeds, and here it reaches only the strike.
 - **A quick throw's bounce count**: only the charged throw's is published.
 - **Orvius's quick throw** is a hover that explodes by itself, and has no form.
-- **Cerata's innate Toxin on throws**: its page says it stays separate from
-  modded elements; the model combines it as on a swing. Compare an unmodded
-  throw with Cold alone, then Cold and a Toxin mod, direct and radial separately.
 - **Falcor's punch through under Volatile cards**: its page reports that the
   innate metre survives despite the arsenal display. The model removes it as
   on other glaives; one aligned pair of enemies separates the two behaviours.

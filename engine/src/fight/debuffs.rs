@@ -73,6 +73,13 @@ pub(super) struct DebuffState {
     /// explain, and a sim that counted the vector alone was one type short for
     /// the whole engagement.
     pub(super) microwave: bool,
+    pub(super) slow_fields: Vec<(Seat, u64, f64, f64)>,
+    pub(super) sleep_until: f64,
+    pub(super) stunned_until: f64,
+    pub(super) impaled_until: f64,
+    pub(super) impale_vulnerability: f64,
+    pub(super) charge_shock_until: [f64; MAX_COMBATANTS],
+    pub(super) status_damage_vulnerability: f64,
     /// LIFTED expiry — a crowd-control state, and the second status in this
     /// struct whose whole payload is that it COUNTS.
     ///
@@ -600,7 +607,7 @@ pub(super) fn ten_stack_amp(stacks: usize) -> f64 {
 /// run reached. Four rows changed to it on 2026-08-21: a stated cap the fight
 /// routinely exceeds is worse than no cap, because the chart pins at the
 /// stated one and the reader is told a pile of 22 is a pile of 10.
-pub const DEBUFF_ROSTER: [(&str, Option<u32>); 19] = [
+pub const DEBUFF_ROSTER: [(&str, Option<u32>); 22] = [
     // The 10-stack families, and the three that are not.
     ("virus", Some(TEN_STACK_CAP as u32)),
     ("corrosion", Some(TEN_STACK_CAP as u32)),
@@ -665,10 +672,21 @@ pub const DEBUFF_ROSTER: [(&str, Option<u32>); 19] = [
     // Condition Overload bracket against the vector has to be able to see it.
     ("knockdown", Some(1)),
     ("tau", Some(TEN_STACK_CAP as u32)),
+    ("stunned", Some(1)),
+    ("impaled", Some(1)),
+    ("slow_field", Some(1)),
 ];
 
 #[wfsim_gas_macro::metered]
 impl DebuffState {
+    /// Burning Hate snapshots vulnerability on future status applications.
+    /// Source: https://wiki.warframe.com/w/Burning_Hate
+    pub(super) fn mark_heated_target(&mut self, bonus: f64, t: f64) {
+        if self.heat.as_ref().is_some_and(|h| h.expiry > t) || self.subtick_heat_until.is_some_and(|end| end > t) {
+            self.status_damage_vulnerability = self.status_damage_vulnerability.max(bonus);
+        }
+    }
+
     /// The roster's live counts at `now`, positionally matching
     /// [`DEBUFF_ROSTER`]. Expired entries are excluded rather than pruned —
     /// sampling must not change the fight it is sampling.
@@ -735,6 +753,9 @@ impl DebuffState {
             dots_of(DamageType::Gas),
             one(self.knockdown.is_some_and(|e| e > now), self.knockdown.unwrap_or(f64::NAN)),
             live(&self.tau),
+            one(self.stunned_until > now, self.stunned_until),
+            one(self.impaled_until > now, self.impaled_until),
+            one(self.slow_fields.iter().any(|f| f.2 > now), self.slow_fields.iter().map(|f| f.2).fold(0.0, f64::max)),
         ]
     }
 }
@@ -813,6 +834,7 @@ impl DebuffState {
     /// Scene-selected Tau entries enter the late target proc-vulnerability query.
     #[inline]
     pub(super) fn received_proc_chance(&self, packet_chance: f64, now: f64) -> f64 {
+        let packet_chance = packet_chance + if now < self.impaled_until { self.impale_vulnerability } else { 0.0 };
         if self.tau.is_empty() {
             return packet_chance as f32 as f64;
         }
@@ -951,6 +973,7 @@ impl DebuffState {
         acid: Option<crate::model::AcidShells>,
         victim: &Foe,
     ) {
+        let slow_fields = std::mem::take(&mut self.slow_fields);
         let mut tick_q = std::mem::take(&mut self.tick_q);
         tick_q.clear();
         let next_dots_gen = self.dots_gen.wrapping_add(1);
@@ -975,10 +998,11 @@ impl DebuffState {
         // what `Foe::base_max_health` holds.
         if let Some(a) = acid {
             let mut v = DamageVector::new();
-            v.add(DamageType::Corrosive, a.flat_damage);
+            v.add(a.flat_element, a.flat_damage);
             v.add(DamageType::Blast, a.health_fraction * victim.max_health_before_steel_path());
-            if v.total() > 0.0 {
+            if v.total() > 0.0 || a.blast_and_stagger {
                 hits.push(AreaHit {
+                    blast_and_stagger: a.blast_and_stagger,
                     owner,
                     damage: v.total(),
                     radius_m: a.radius_m,
@@ -1018,7 +1042,7 @@ impl DebuffState {
                 shares: TypeShares::single(DamageType::Blast),
                 linear_falloff: false,
                 blast_xh_bracket: if single > 0.0 { xh_sum / single } else { 0.0 },
-                corpse_explosion: false,
+                blast_and_stagger: false, corpse_explosion: false,
             });
         }
         let gas_bit = 1u32 << (DamageType::Gas as u32);
@@ -1034,6 +1058,7 @@ impl DebuffState {
         self.dots_gen = next_dots_gen;
         self.radial_ticks = radial_ticks;
         self.area_hit = hits;
+        self.slow_fields = slow_fields;
         self.pending_toxin_bursts = toxin_bursts;
         self.dots = clouds;
         self.native_groups = native_groups;
@@ -1739,22 +1764,25 @@ impl DebuffState {
         cap: Option<usize>,
         origin: HeatOrigin,
     ) {
-        let HeatOrigin { bracket, depth, unit } = origin;
+        let HeatOrigin { bracket, depth, unit, proc_base } = origin;
         // A BURN BORN DEAD IS NOT APPLIED — status duration at or below -100%
         // nullifies Ignite (wiki, Status Effect). Letting it in handed the
         // ramp-down a negative interval, which never steps: a permanent 50%.
-        if expiry <= t {
+        if expiry <= t || cap == Some(0) {
             return;
         }
         self.heat_gen = self.heat_gen.wrapping_add(1);
         match &mut self.heat {
             Some(h) => {
+                h.proc_base += proc_base;
                 match cap {
                     Some(c) => {
                         if h.recent.len() >= c {
-                            h.value -= h.recent.remove(0);
+                            let (value, base) = h.recent.remove(0);
+                            h.value -= value;
+                            h.proc_base -= base;
                         }
-                        h.recent.push(contrib);
+                        h.recent.push((contrib, proc_base));
                         h.value += contrib;
                         // The list IS the count under a cap, so it cannot drift
                         // from `value` however many procs are dropped.
@@ -1770,7 +1798,7 @@ impl DebuffState {
             None => {
                 let mut recent = Vec::new();
                 if cap.is_some() {
-                    recent.push(contrib);
+                    recent.push((contrib, proc_base));
                 }
                 self.heat = Some(HeatEntity {
                     // THE FIRST PROC SETS THE LINK. One entity, one clock, one
@@ -1783,6 +1811,7 @@ impl DebuffState {
                     expiry,
                     next_tick: t + 1.0,
                     value: contrib,
+                    proc_base,
                     recent,
                     stacks: 1,
                 });

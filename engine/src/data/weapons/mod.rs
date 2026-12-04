@@ -22,7 +22,7 @@ use crate::model::{Battery, BespokeSpec, BurstSpec, ChargeCadence, CompressionSp
 pub mod kitguns;
 pub mod zaws;
 pub mod assembly;
-use crate::model::{BlastKind, ComboHit};
+use crate::model::BlastKind;
 
 mod valence;
 mod attack;

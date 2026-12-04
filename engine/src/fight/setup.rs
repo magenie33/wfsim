@@ -859,9 +859,13 @@ impl FightParams {
     ) -> DamageVector {
         if !enabled { return vector; }
         let Some(spec) = &self.adaptive_element else { return vector; };
-        let Some(ty) = spec.element_for(&foe.damage_column, state.overguard > 0.0) else {
-            return vector;
-        };
+        // AbilitiesLib.GetElementalWeakness compares the thirteen ordinary types
+        // in native order and selects the last tied minimum resistance.
+        let ty = spec.element_for(&foe.damage_column, state.overguard > 0.0).unwrap_or_else(|| {
+            let column = state.incoming_column(foe);
+            crate::rules::status::ORDINARY_DAMAGE_TYPES.into_iter()
+                .max_by(|a, b| column.get(*a).total_cmp(&column.get(*b))).unwrap()
+        });
         vector.add(ty, stage_mb * spec.bonus);
         vector.quantized_against(stage_mb)
     }
@@ -1062,6 +1066,10 @@ impl FightParams {
     /// `extra_reach_m` is the reach a live buff adds at this swing
     /// (Spring-Loaded Blade's stacks), on top of the resolved range.
     pub fn melee_struck(&self, all_around: bool, extra_reach_m: f64) -> Vec<usize> {
+        self.melee_struck_from(all_around, extra_reach_m, self.player_at)
+    }
+
+    pub(super) fn melee_struck_from(&self, all_around: bool, extra_reach_m: f64, origin: crate::rules::space::Vec2) -> Vec<usize> {
         let reach = match self.range_m {
             r if r.is_finite() && r > 0.0 => r + extra_reach_m,
             _ => return vec![0],
@@ -1074,15 +1082,15 @@ impl FightParams {
         }
         // WHICH WAY THE SWING FACES — the same line the shot leaves on.
         let aim = self.aim_point();
-        let mut out: Vec<(usize, f64)> = vec![(0, crate::rules::space::gap(self.player_at, self.target_at))];
+        let mut out: Vec<(usize, f64)> = vec![(0, crate::rules::space::gap(origin, self.target_at))];
         for (i, f) in self.others.iter().enumerate() {
-            let gap = crate::rules::space::gap(self.player_at, f.at);
+            let gap = crate::rules::space::gap(origin, f.at);
             if !crate::rules::space::within(gap, reach) {
                 continue;
             }
             if !all_around
                 && !crate::rules::space::within(
-                    crate::rules::space::off_axis_deg(self.player_at, aim, f.at),
+                    crate::rules::space::off_axis_deg(origin, aim, f.at),
                     MELEE_ARC_DEG / 2.0,
                 )
             {
@@ -1593,7 +1601,12 @@ impl FightParams {
             unmodded_crit_damage: panel.base_crit_damage,
             status_chance: panel.status_chance,
             base_status_chance: panel.base_status_chance,
-            fire_rate: panel.fire_rate,
+            fire_rate: panel.fire_rate + panel.melee_perks.near_enemy_speed.map_or(0.0, |(per, radius, cap)| {
+                let near = std::iter::once(target_distance).chain(arena.others.iter().enumerate()
+                    .map(|(i, f)| arena.player_distance_to_body_m(i + 1, f.at)))
+                    .filter(|d| *d <= radius).take(cap).count();
+                per * near as f64 * panel.base_fire_rate
+            }),
             unmodded_fire_rate: panel.base_fire_rate,
             refire: panel.refire,
             charge_seconds: panel.charge_seconds,
@@ -1695,6 +1708,7 @@ impl FightParams {
             base_damage_on_reload: panel.base_damage_on_reload,
             base_damage_on_eximus_weakpoint: panel.base_damage_on_eximus_weakpoint,
             acid_shells: panel.acid_shells,
+            ground_finisher_explosion: panel.ground_finisher_explosion,
             consume_ammo_only_on_hit: panel.consume_ammo_only_on_hit,
             impact_radial: compressed_impact_radial,
             max_live_projectiles: panel.max_live_projectiles,
@@ -1708,6 +1722,7 @@ impl FightParams {
             crit_chance_per_hit: panel.crit_chance_per_hit,
             power_shot_crit_per_hit: panel.power_shot_crit_per_hit,
             combo_script: panel.combo_script.clone(),
+            downed_script: panel.downed_script.clone(),
             heavy_script: panel.heavy_script.clone(),
             melee_heavy,
             melee_profiles,
@@ -1772,6 +1787,21 @@ impl FightParams {
             combo_gain_chance: panel.combo_gain_chance,
             combo_count_on_slam_hit: panel.combo_count_on_slam_hit,
             combo_count_on_status_hit: panel.combo_count_on_status_hit,
+            base_armor_strip_on_impact: panel.base_armor_strip_on_impact,
+            status_vulnerability_on_heated_hit: panel.status_vulnerability_on_heated_hit,
+            heavy_random_status_at_combo: panel.heavy_random_status_at_combo,
+            combo_chance_on_bleed: panel.combo_chance_on_bleed,
+            blocked_damage_storage: panel.blocked_damage_storage,
+            blocking_ally_transfer: panel.blocking_ally_transfer,
+            ally_transfer_radius: panel.ally_transfer_radius,
+            gore_chance: panel.gore_chance,
+            heavy_teleport_range: panel.heavy_teleport_range,
+            evolution_field: panel.evolution_field,
+            melee_perks: panel.melee_perks,
+            windup_bonus: panel.windup_bonus,
+            unmodded_puncture: panel.unmodded_puncture,
+            ground_finisher_damage: panel.ground_finisher_damage,
+            heavy_shock_fraction: panel.heavy_shock_fraction,
             status_chance_on_lifted: panel.status_chance_on_lifted,
             heavy_attack_damage: panel.heavy_attack_damage,
             slam_damage: panel.slam_damage,
@@ -1800,6 +1830,9 @@ impl FightParams {
             independent_procs: panel.independent_procs,
             syndicate_radial: panel.syndicate_radial,
             forced_procs: panel.forced_procs.clone(),
+            stun_on_contact_seconds: panel.stun_on_contact_seconds,
+            knockdown_on_contact: panel.knockdown_on_contact,
+            forced_impact_range: panel.forced_impact_range,
             attractor_seconds: panel.attractor_seconds,
             lock_on: panel.lock_on,
             toggle: None,

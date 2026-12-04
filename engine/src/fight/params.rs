@@ -183,6 +183,9 @@ pub struct FightParams {
     pub base_status_chance: f64,
     /// Forced procs on every hit (weapon data, per attack part).
     pub forced_procs: Vec<DamageType>,
+    pub stun_on_contact_seconds: f64,
+    pub knockdown_on_contact: bool,
+    pub forced_impact_range: Option<crate::model::ImpactProcRange>,
     /// Seconds of Bullet Attractor this attack PLANTS on the target — see
     /// `data::weapons::AttackSpec::attractor_seconds`. `None` for every weapon
     /// but the thrown spearguns.
@@ -530,6 +533,7 @@ pub struct FightParams {
     /// ACID SHELLS: the corpse explosion every kill by this weapon sets off —
     /// see [`crate::model::AcidShells`]. It rides on the params rather than
     /// on the target, because it is a fact about the BUILD that a death reads.
+    pub ground_finisher_explosion: Option<crate::model::AcidShells>,
     pub acid_shells: Option<crate::model::AcidShells>,
     pub consume_ammo_only_on_hit: bool,
     pub impact_radial: Option<crate::build::loadout::ResolvedRadial>,
@@ -558,6 +562,7 @@ pub struct FightParams {
     /// Empty on every gun, and its emptiness is what keeps this loop unchanged
     /// for them.
     pub combo_script: Vec<crate::model::ComboHit>,
+    pub downed_script: std::sync::Arc<[crate::model::ComboHit]>,
     pub heavy_script: Vec<crate::model::ComboHit>,
     pub melee_heavy: Option<Box<FightParams>>,
     pub melee_profiles: std::collections::BTreeMap<String, FightParams>,
@@ -642,6 +647,21 @@ pub struct FightParams {
     pub combo_count_on_slam_hit: f64,
     /// COMBO POINTS PER LANDED HIT on a target carrying the status (Seeing Red).
     pub combo_count_on_status_hit: Option<(crate::rules::damage::DamageType, f64)>,
+    pub base_armor_strip_on_impact: f64,
+    pub status_vulnerability_on_heated_hit: f64,
+    pub heavy_random_status_at_combo: f64,
+    pub combo_chance_on_bleed: f64,
+    pub blocked_damage_storage: f64,
+    pub blocking_ally_transfer: f64,
+    pub ally_transfer_radius: f64,
+    pub gore_chance: f64,
+    pub heavy_teleport_range: f64,
+    pub unmodded_puncture: f64,
+    pub windup_bonus: f64,
+    pub evolution_field: Option<crate::build::loadout::ResolvedLingering>,
+    pub melee_perks: crate::model::MeleePerks,
+    pub ground_finisher_damage: f64,
+    pub heavy_shock_fraction: f64,
     pub status_chance_on_lifted: f64,
     /// `+X%` on a HEAVY attack alone (Killing Blow). Read only where
     /// `spends_combo` is true, which is what "heavy attack" means here.

@@ -46,14 +46,26 @@ impl ArcState {
     }
 }
 
+#[derive(Default)]
+pub(super) struct BleedCombo {
+    pub(super) chance: f64,
+    pub(super) points: Vec<(f64, f64)>,
+}
+
 /// The run's live arcane runtime: one state per spec in
 /// `params.arcane.buffs` (weapon-scoped: shared by both transform forms,
 /// like [`GalStacks`]), plus the Sharpened Bullets on-kill CD buff clock.
 #[derive(Default)]
 pub(super) struct ArcRuntime {
     pub(super) irradiate: crate::rules::perks::secondary_irradiate::SecondaryIrradiate,
+    pub(super) heavy_puncture_stacks: usize,
+    pub(super) owner_seat: Seat,
+    pub(super) shards: Vec<melee_shards::Shard>,
+    pub(super) shard_hits: Vec<melee_shards::ShardHit>,
+    pub(super) pending_fields: Vec<FieldState>,
     pub(super) ready_echoes: Vec<irradiate::ReadyEcho>,
     pub(super) native_random: crate::rules::rng::NativeRng,
+    pub(super) bleed_combo: Option<std::rc::Rc<std::cell::RefCell<Vec<BleedCombo>>>>,
     pub(super) shared_native_random: Option<std::rc::Rc<std::cell::RefCell<crate::rules::rng::NativeRng>>>,
     pub(super) encumber_state: crate::model::ConditionalState,
     encumber_updated_at: f64,
@@ -86,6 +98,38 @@ pub(super) struct ArcRuntime {
 
 #[wfsim_gas_macro::metered]
 impl ArcRuntime {
+    /// A melee bleed retains its owner's combo credit when another seat advances its ticks.
+    /// Source: https://wiki.warframe.com/w/Relentless_Combination
+    pub(super) fn bleed_combo_point(&self, owner: Seat, at: f64, rng: &mut Rng) {
+        if let Some(seats) = &self.bleed_combo {
+            let mut seats = seats.borrow_mut();
+            let seat = &mut seats[owner.0];
+            if seat.chance >= 1.0 || (seat.chance > 0.0 && rng.chance(seat.chance)) {
+                seat.points.push((at, 1.0));
+            }
+        }
+    }
+
+    pub(super) fn extra_combo(&self, owner: Seat, at: f64, amount: f64) {
+        if let Some(seats) = &self.bleed_combo { seats.borrow_mut()[owner.0].points.push((at, amount)); }
+    }
+
+    pub(super) fn collect_bleed_combo(&self, owner: Seat, active: &FightParams, melee: &mut MeleeState, until: f64) {
+        if let Some(seats) = &self.bleed_combo {
+            let mut seats = seats.borrow_mut();
+            let events = &mut seats[owner.0].points;
+            events.sort_by(|a,b| a.0.total_cmp(&b.0));
+            let due = events.partition_point(|(at, _)| *at <= until);
+            for (at, amount) in events.drain(..due) {
+                if at > melee.combo_expiry { melee.combo_points = 0.0; }
+                if !active.combo_frozen {
+                    melee.combo_points += amount;
+                    melee.combo_expiry = melee.combo_expiry.max(at + active.combo_duration_seconds);
+                }
+            }
+        }
+    }
+
     pub(super) fn split_packet(&mut self, incoming: &crate::model::ProcCounters, qualified: u32)
         -> crate::model::ProcCounters
     {
@@ -132,8 +176,13 @@ impl ArcRuntime {
         Self {
             irradiate: crate::rules::perks::secondary_irradiate::SecondaryIrradiate::default(),
             ready_echoes: Vec::new(),
+            owner_seat: Seat::WIELDER,
+            heavy_puncture_stacks: 0,
+            pending_fields: Vec::new(),
+            shards: Vec::new(), shard_hits: Vec::new(),
             native_random: crate::rules::rng::NativeRng::new(0),
             shared_native_random: None,
+            bleed_combo: None,
             encumber_state: crate::model::ConditionalState::default(),
             encumber_updated_at: 0.0,
             heavy_status_duration_until: params.heavy_status.map_or(0.0, |s| if s.initial_active { s.duration_seconds } else { 0.0 }),
@@ -165,6 +214,7 @@ impl ArcRuntime {
     }
 
     pub(super) fn heavy_kill(&mut self, active: &FightParams, now: f64) {
+        if let Some((_, cap)) = active.melee_perks.heavy_kill_puncture { self.heavy_puncture_stacks = (self.heavy_puncture_stacks + 1).min(cap); }
         if let Some(s) = active.heavy_status {
             self.heavy_status_duration_until = now + s.duration_seconds;
         }
@@ -259,6 +309,27 @@ impl ArcRuntime {
             }
             st.bump(s, now);
         }
+    }
+
+    pub(super) fn queue_evolution_field(&mut self, owner: Seat, active: &FightParams, heavy_slam: bool,
+        center: crate::rules::geometry::Vec3, at: f64) {
+        if let Some(part) = active.evolution_field.filter(|_| active.melee_perks.field.is_some_and(|f| f.heavy_slam == heavy_slam)) {
+            self.pending_fields.push(FieldState {
+                evolution: true, owner, part, center: Some(center),
+                damage_multiplier: if heavy_slam { 1.0 + active.slam_damage } else { 1.0 },
+                expires_at: None, ticks_left: (part.duration_seconds * part.tick_rate).round() as u32,
+                next_tick: at + part.first_tick_delay_seconds,
+            });
+        }
+    }
+
+    pub(super) fn body_kill(&mut self, owner: Seat, params: &FightParams, active: &FightParams, now: f64,
+        index: usize, at: crate::rules::space::Vec2) {
+        if active.evolution_field.is_some() {
+            let center = params.scene_3d.as_ref().map_or(crate::rules::geometry::Vec3([at.x, 0.0, at.y]), |s| s.root(index));
+            self.queue_evolution_field(owner, active, false, center, now);
+        }
+        self.on_kill(params, now, params.player_distance_m(index, at));
     }
 
     /// ANY kill: arcane on-kill buffs stack when within any per-spec distance

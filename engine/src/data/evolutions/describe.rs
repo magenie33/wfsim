@@ -154,6 +154,43 @@ impl EvolutionDef {
                 EvoEffect::ComboCountChance(v) => {
                     format!("+{:.0}% additional combo count chance, summed with Quickening's", v * 100.0)
                 }
+                EvoEffect::Impale(radius, duration, per) => format!("impales enemies within {radius} m for {duration} s plus {per} s per extra combo tier"),
+                EvoEffect::ImpalePuncture(n) => format!("{n} Puncture stacks while impaled"),
+                EvoEffect::ImpaleVulnerability(v) => format!("+{}% status chance against impaled enemies", 100.0 * v),
+                EvoEffect::ImpaleEfficiency(v, duration, n) => format!("+{}% heavy efficiency for {duration} s on impaling {n} enemies", 100.0 * v),
+                EvoEffect::SlideSlash(range, duration) => format!("slide hits grant {range} m reach and forced Slash for {duration} s"),
+                EvoEffect::DamageField(field) => format!("{} creates a {} m field dealing {} {} each second for {} s",
+                    if field.heavy_slam {"heavy slam"} else {"kill"}, field.radius_m, field.damage,
+                    if field.heavy_slam {"Heat"} else {"Toxin"}, field.seconds),
+                EvoEffect::FinisherStunRadius(radius) => format!("stuns enemies within {radius} m on transformation or finisher"),
+                EvoEffect::NeutralStunChance(v) => format!("{}% chance for a neutral combo to open a finisher", v * 100.0),
+                EvoEffect::FinisherRadius(radius) => format!("finisher strikes hit within {radius} m of their victim"),
+                EvoEffect::ShardEcho(share, duration) => format!("shards last {duration} s and echo {}% weapon damage on a new recipient", share * 100.0),
+                EvoEffect::ComboOnShard(v) => format!("+{v} combo per shard echo"),
+                EvoEffect::ShardGrowth(cap, mult, time) => format!("after {cap} growths shards erupt for ×{mult} damage and impale for {time} s"),
+                EvoEffect::ShardBlast(radius, mult, delay) => format!("heavy hits detonate shards for ×{mult} damage within {radius} m, chaining after {delay} s"),
+                EvoEffect::ShardWeakspot(duration, mult) => format!("shards last {duration} s at ×{mult} damage"),
+                EvoEffect::SpectralRapiers(speed, _, _, _) => format!("heavy attacks release five spectral rapiers at {speed} m/s"),
+                EvoEffect::HeavyKillPuncture(value, cap) => format!("+{}% Puncture per heavy kill, up to {cap} stacks", value * 100.0),
+                EvoEffect::AerialReach(v) => format!("+{v} m melee reach on aerial attacks"),
+                EvoEffect::AimGlideProjectile(_) => "aim-glide attacks launch their projectile".to_string(),
+                EvoEffect::HeavySlamSlow(radius, duration, speed) => format!("heavy slams slow enemies within {radius} m to {}% speed for {duration} s", speed * 100.0),
+                EvoEffect::NearbyAttackSpeed {value, range_m, cap} => format!("+{}% attack speed per enemy within {range_m} m, up to {cap}", value * 100.0),
+                EvoEffect::SlideCombo(v) => format!("{v} combo per slide contact"),
+                EvoEffect::FinisherCombo(v) => format!("{v} combo per finisher"),
+                EvoEffect::UndamagedCombo(v) => format!("{v} combo per undamaged target"),
+                EvoEffect::FinalSpeed(v) => format!("{v} final attack speed bonus"),
+                EvoEffect::FinisherEfficiency(v, seconds) => format!("+{}% heavy efficiency after a finisher for {seconds} s", v * 100.0),
+                EvoEffect::SlideKillEfficiency(v, seconds) => format!("+{}% heavy efficiency after a slide kill for {seconds} s", v * 100.0),
+                EvoEffect::FinisherComboChance(v, seconds) => format!("+{}% combo count chance after a finisher for {seconds} s", v * 100.0),
+                EvoEffect::HeavyKillWindup(v, seconds) => format!("+{}% wind-up speed after a heavy kill for {seconds} s", v * 100.0),
+                EvoEffect::SetHeavyEfficiency(v) => format!("sets base heavy attack efficiency to {v}"),
+                EvoEffect::SlideCritDamage(v) => format!("sets slide base critical damage to {v}"),
+                EvoEffect::SlideRange(v) => format!("adds slide reach in metres {v}"),
+                EvoEffect::GroundFinisherDamage(v) => format!("adds finisher damage {v}"),
+                EvoEffect::TransformedCritDamage(v) => format!("adds base crit damage in Incarnon form {v}"),
+                EvoEffect::HeavySlamEfficiency(v) => format!("adds heavy slam efficiency {v}"),
+                EvoEffect::ImpactToPuncture(v) => format!("converts Impact damage to Puncture {v}"),
                 EvoEffect::HeavyAttackEfficiency(v) => format!(
                     "+{:.0}% heavy attack efficiency, summed with Reflex Coil's and capped at 90%",
                     v * 100.0
@@ -320,6 +357,11 @@ impl EvolutionDef {
                         G::FlatBaseDamage => {
                             format!("+{value:.0} base damage (pro-rata, before mods)")
                         }
+                        G::ComboCountChance => format!("+{:.0}% combo count chance", value * 100.0),
+                        G::HeavyAttackEfficiency => format!("+{:.0}% heavy attack efficiency", value * 100.0),
+                        G::GroundFinisherDamage => format!("+{:.0}% ground finisher damage", value * 100.0),
+                        G::BlockComboChance => format!("+{}% combo count chance on block", value * 100.0),
+                        G::FlatFollowThrough => format!("+{value} base follow through"),
                         G::FlatBaseMagazine => {
                             format!("+{value:.0} base magazine (magazine mods multiply it)")
                         }

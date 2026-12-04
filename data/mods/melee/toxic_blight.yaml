@@ -14,9 +14,7 @@ exclusive_to:
 - mire_heavy
 - mire_heavy_slam
 - mire_slide
-lower_ranks_unmodelled: true
 description: "+X% Toxin\n+X 'Blight'"
-# The syndicate affinity threshold is simulated only at max rank.
 effects:
 - kind: elemental_damage_bonus
   element: toxin

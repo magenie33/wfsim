@@ -16,10 +16,9 @@ effects:
   # from: "+100% Melee Damage"
   - kind: base_damage_bonus
     value: 1.0
-  # "Successful slide attacks grant +3 Range and forced Slash Status for
-  # all attacks for 6s" (notes cell). Gated on a slide attack, and this
-  # weapon has no slide mode.
-  - kind: unmodelled_range_and_guaranteed_slash_after_a_slide_attack
+  - kind: slide_slash_and_reach
+    range_m: 3
+    duration: 6
   - kind: out_of_scope
     clause: "+20% Sprint Speed, +20% Bullet Jump"
     reason: no_movement

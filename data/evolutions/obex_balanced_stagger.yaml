@@ -10,7 +10,7 @@ selection: choose_one
 effects:
   - kind: flat_base_damage
     value: 50.0
-  - kind: unmodelled_chance_to_stun_on_neutral_combo_opening_finishers
+  - kind: stun_on_neutral_contact
     value: 0.2
 
 source:

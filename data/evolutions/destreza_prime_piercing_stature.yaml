@@ -10,8 +10,13 @@ selection: choose_one
 effects:
   - kind: flat_base_damage
     value: 40.0
-  - kind: unmodelled_on_puncture_status_status_chance_for_6s_stacks_5x
-    value: 0.2
+  - kind: stacking_buff
+    trigger: puncture_status
+    grants: status_chance
+    per_stack: 0.2
+    max_stacks: 5
+    duration_seconds: 6
+    decay: all_at_once
 
 source:
   url: https://wiki.warframe.com/w/Destreza_Incarnon_Genesis

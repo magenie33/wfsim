@@ -712,6 +712,10 @@ fn panel_for_spec(
         beam_ramp: s.attack.beam_ramp.as_deref().copied().or_else(|| s.attack.beam.as_ref().and_then(|b| b.ramp)),
         applies_microwave: s.applies_microwave,
         battery: s.battery.as_deref().copied(),
+        stun_on_contact_seconds: s.attack.stun_on_contact_seconds.unwrap_or(0.0),
+            knockdown_on_contact: s.attack.knockdown_on_contact,
+            forced_impact_range: s.attack.forced_impact_range,
+        separate_innate_element: s.attack.separate_innate_element.as_deref().map(damage_type),
         forced_procs: s.attack.forced_procs.iter().map(|t| damage_type(t)).collect(),
         pellet_elements: s.attack.pellet_elements.iter().map(|t| damage_type(t)).collect(),
         multishot_adds_damage: s.attack.multishot_adds_damage,
@@ -814,6 +818,8 @@ fn panel_for_spec(
             || s.compatibility_tags.iter().any(|t| t == "battery")
             || s.mod_pools.iter().any(|p| p == "tome"),
         combo_script: s.attack.combo_script.to_vec(),
+        aerial_script: s.attack.combo_script.aerial.clone(),
+        downed_script: s.attack.combo_script.downed.clone(),
         throw_charge_seconds: s.attack.throw_charge_seconds,
         melee_profiles: {
             let prof_map = if !is_profile && s.attack.profiles.is_empty() && !s.attack.spends_combo && s.slot == "melee" {
@@ -872,6 +878,8 @@ fn panel_for_spec(
         evo_initial_combo: 0.0,
         evo_melee_combo_duration: 0.0,
         evo_combo_count_chance: 0.0,
+        melee_perks: Default::default(),
+        evo_finisher_damage: 0.0,
         evo_heavy_attack_efficiency: 0.0,
         evo_melee_range_m: 0.0,
         evo_follow_through_bonus: 0.0,

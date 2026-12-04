@@ -326,9 +326,12 @@ stays on that instance when damage spills through a broken pool.
 The added component participates in direct damage and status weighting, and
 its status effects use the ordinary Melee Influence path. It does not increase
 ModifiedBase or the corresponding element's DoT bracket. Slam components do
-not receive it. Inline replacement vulnerability columns have no published
-adaptive mapping. Unmapped target columns and the bonus's contribution to
-non-copying Extra Hit brackets remain explicitly unmodelled.
+not receive it. For target columns without a named binding, the live resistance column selects
+the most vulnerable of the thirteen ordinary types. Ties use the last type in
+native order (AbilitiesLib.GetElementalWeakness). AdaptiveDamageMod writes its
+damage percentage to the victim packet. Toxic Lash and Xata rebuild their
+elemental brackets from weapon attack data before that callback. See the
+[Extra Hit accounting](EXTRA_HIT.md).
 
 Source: [Sentient Incision](https://wiki.warframe.com/w/Sentient_Incision),
 Stats, Notes and Bugs. Status: unverified. ModifiedBase sizing, additive

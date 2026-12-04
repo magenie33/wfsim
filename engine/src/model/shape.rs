@@ -7,6 +7,21 @@ use crate::rules::math::Portable;
 use crate::rules::damage::DamageVector;
 use serde::Deserialize;
 
+/// Weapon-authored distance gate on a direct hit's forced Impact.
+#[derive(Debug, Clone, Copy, Default, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct ImpactProcRange {
+    pub beyond_m: Option<f64>,
+    pub within_m: Option<f64>,
+}
+
+#[wfsim_gas_macro::metered]
+impl ImpactProcRange {
+    pub fn contains(self, distance: f64) -> bool {
+        self.beyond_m.is_none_or(|m| distance > m) && self.within_m.is_none_or(|m| distance <= m)
+    }
+}
+
 /// A projectile leaves one Cold proc per interval along its flight path.
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1038,6 +1053,8 @@ impl ComboHit {
                 match p.as_str() {
                     "lifted" => independent.push("lifted"),
                     "knockdown" => independent.push("knockdown"),
+                    "ragdoll" => independent.push("ragdoll"),
+                    "big_stagger" => independent.push("big_stagger"),
                     other => panic!(
                         "combo swing forces `{other}`, which is neither a damage type nor an                          independent proc the engine implements (`lifted`, `knockdown`)"
                     ),

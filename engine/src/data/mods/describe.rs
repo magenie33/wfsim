@@ -10,6 +10,7 @@ pub struct ModDescInfo {
     pub description: crate::prose::Prose,
     pub xvals: Vec<(f64, f64)>,
     pub max_rank: u32,
+    exact_ladders: Vec<(usize, Vec<f64>)>,
 }
 
 impl ModDescInfo {
@@ -18,7 +19,10 @@ impl ModDescInfo {
     pub fn at(&self, rank: u32) -> String {
         let r = rank.min(self.max_rank) as f64;
         let m = self.max_rank.max(1) as f64;
-        let vals: Vec<f64> = self.xvals.iter().map(|(a, b)| a + (b - a) * r / m).collect();
+        let mut vals: Vec<f64> = self.xvals.iter().map(|(a, b)| a + (b - a) * r / m).collect();
+        for (slot, values) in &self.exact_ladders {
+            vals[*slot] = values[rank.min(self.max_rank) as usize];
+        }
         crate::model::fill_x(self.description.shown(), &vals)
     }
 }
@@ -198,6 +202,7 @@ pub fn desc_info(id: &str) -> Option<&'static ModDescInfo> {
             let lines: Vec<String> = desc.shown().lines().map(str::to_lowercase).collect();
             let x_line = crate::model::x_lines(desc.shown());
             let mut xvals: Vec<(f64, f64)> = Vec::new();
+            let mut exact_ladders = Vec::new();
             let mut ei: Option<usize> = None; // the effect the sentence is on
             let mut used: Vec<usize> = Vec::new();
             for (xi, kind) in crate::model::x_kinds(desc.shown()).into_iter().enumerate() {
@@ -208,6 +213,7 @@ pub fn desc_info(id: &str) -> Option<&'static ModDescInfo> {
                 let seek = |from: usize, pick: &dyn Fn(&Value) -> bool| {
                     (from..mf.effects.len()).find(|&i| pick(&mf.effects[i]))
                 };
+                let used_before = used.len();
                 let next = match kind {
                     XKind::Value => {
                         // BY NAME FIRST. Position alone made the yaml's effect
@@ -227,7 +233,7 @@ pub fn desc_info(id: &str) -> Option<&'static ModDescInfo> {
                             })
                         });
                         ei = named.or_else(|| {
-                            (ei.map_or(0, |i| i + 1)..mf.effects.len()).find(|&i| left(i, &used))
+                            (ei.unwrap_or(0)..mf.effects.len()).find(|&i| left(i, &used))
                         });
                         ei.map(|i| {
                             let k = used.iter().filter(|&&u| u == i).count();
@@ -269,13 +275,29 @@ pub fn desc_info(id: &str) -> Option<&'static ModDescInfo> {
                     }
                 };
                 match next {
-                    Some(v) => xvals.push(v),
+                    Some(v) => {
+                        if used.len() > used_before {
+                            let i = used[used_before];
+                            let e = &mf.effects[i];
+                            let ordinal = used[..used_before].iter().filter(|&&u| u == i).count();
+                            if let Some(index) = ordinal.checked_sub(usize::from(varying(e).is_some())) {
+                                if let Some((field, _, _)) = super::parse::field_ladders(e).into_iter()
+                                    .filter(|(_, a, b)| (a - b).abs() > 1e-12).nth(index)
+                                {
+                                    if let Some(values) = e.get(format!("{field}_by_rank")).and_then(Value::as_sequence) {
+                                        exact_ladders.push((xi, values.iter().map(|v| v.as_f64().expect("numeric field ladder")).collect()));
+                                    }
+                                }
+                            }
+                        }
+                        xvals.push(v);
+                    }
                     None => break,
                 }
             }
             map.insert(
                 mf.id,
-                ModDescInfo { description: desc, xvals, max_rank: mf.max_rank },
+                ModDescInfo { description: desc, xvals, exact_ladders, max_rank: mf.max_rank },
             );
         }
         map

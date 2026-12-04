@@ -554,6 +554,14 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
         get_f64(v, "headshot_pct", default_headshot_pct(info)),
     );
     let mut tenno = tenno_from(v, info);
+    if let Some(hits) = v.get("incoming_hits").filter(|x| !x.is_null()) {
+        tenno.incoming_hits = serde_json::from_value(hits.clone())
+            .map_err(|_| err_json("incoming_hits requires at, damage, blocking and optional ally_distance_m"))?;
+        if tenno.incoming_hits.iter().any(|h| h.at < 0.0 || h.damage < 0.0 || h.windup_seconds < 0.0 || h.ally_distance_m.is_some_and(|d| d < 0.0)) {
+            return Err(err_json("incoming hit time, damage and distance must be nonnegative"));
+        }
+        tenno.incoming_hits.sort_by(|a,b| a.at.total_cmp(&b.at));
+    }
     // INFINITE AMMO, and it is the DEFAULT for every weapon.
     // The sim models no ammo PICKUPS, so a finite reserve is the pessimistic
     // half of a mechanic we only half have — and the headline number people

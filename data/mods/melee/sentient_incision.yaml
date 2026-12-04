@@ -34,9 +34,5 @@ effects:
     sentient: radiation
     the_murmur: radiation
     infested_deimos: gas
-- kind: unmodelled
-  clause: adaptive damage against targets without a published faction mapping
-- kind: unmodelled
-  clause: adaptive damage in non-copying Extra Hit elemental brackets
 source:
   url: "https://wiki.warframe.com/w/Sentient_Incision"

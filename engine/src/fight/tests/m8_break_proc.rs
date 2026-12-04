@@ -105,7 +105,7 @@ fn radial_tick_emission_uses_the_calling_seats_formation() {
                 } else {
                     crate::model::StoredStatusSeed::supplied(80.0)
                 };
-                q.body.debuffs.push_dot(Dot { owner: Seat(1), dtype, retained, ..template });
+                q.body.debuffs.push_dot(Dot { proc_base: 0.0, owner: Seat(1), dtype, retained, ..template });
 
                 let mut with_neighbours = q.p.clone();
                 with_neighbours.others.push(crate::formation::FoeSpec {
@@ -146,7 +146,7 @@ fn queued_radial_ticks_preserve_distinct_opaque_groups_at_the_same_time() {
             byteAt18: 0,
             opaqueIdentityAt38: 0,
         });
-        q.body.debuffs.push_dot(Dot { native_group: group, ..template });
+        q.body.debuffs.push_dot(Dot { proc_base: 0.0, native_group: group, ..template });
     }
     q.tick(0.01);
     assert_eq!(q.r.tally.effective(), 3841.0);
@@ -860,7 +860,7 @@ fn blast_detonations_force_electricity_only_on_a_magnetized_neighbours_shield_br
         q.p.others.push(crate::formation::FoeSpec { id: "neighbour".into(), params: foe, at, body_parts: mono_body(1.0) });
         let blast = AreaHit { owner: Seat::WIELDER, damage: 2000.0, radius_m: 5.0,
             shares: TypeShares::single(DamageType::Blast), linear_falloff: false,
-            blast_xh_bracket: 0.0, corpse_explosion: false };
+            blast_xh_bracket: 0.0, blast_and_stagger: false, corpse_explosion: false };
         q.body.debuffs.area_hit.extend([blast, blast]);
         let mut area = AreaProcs::new(crate::rules::space::Neighbours::build(&q.p.body_positions()));
         let mut bodies = vec![q.body, neighbour];

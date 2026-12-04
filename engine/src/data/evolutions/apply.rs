@@ -11,6 +11,7 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
     if let Some(additional) = base.additional_projectile.as_mut() { apply(additional, evos); }
     if let Some(heavy) = base.melee_heavy.as_mut() { apply(heavy, evos); }
     for profile in base.melee_profiles.values_mut() { apply(profile, evos); }
+    let transformed = evos.iter().any(|e| !e.currently_broken && e.effects.iter().any(|x| matches!(x, EvoEffect::IncarnonWindow { seconds: Some(_), .. })));
     let original_total = base.base_vector.total();
     let mut flat = 0.0;
     // …AND HOW MUCH OF IT THE GunCO TERM'S BASE GROWS BY. Two sums rather than
@@ -123,6 +124,49 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                 EvoEffect::InitialCombo(v) => base.evo_initial_combo += v,
                 EvoEffect::MeleeComboDuration(v) => base.evo_melee_combo_duration += v,
                 EvoEffect::ComboCountChance(v) => base.evo_combo_count_chance += v,
+                EvoEffect::Impale(radius, duration, per) => base.melee_perks.impale = Some((*radius, *duration, *per)),
+                EvoEffect::ImpalePuncture(n) => base.melee_perks.impale_puncture = *n,
+                EvoEffect::ImpaleVulnerability(v) => base.melee_perks.impale_vulnerability = *v,
+                EvoEffect::ImpaleEfficiency(v, duration, n) => base.melee_perks.impale_efficiency = Some((*v, *duration, *n)),
+                EvoEffect::SlideSlash(range, duration) => base.melee_perks.slide_slash = Some((*range, *duration)),
+                EvoEffect::DamageField(field) => base.melee_perks.field = Some(*field),
+                EvoEffect::FinisherStunRadius(radius) => base.melee_perks.finisher_stun_radius = *radius,
+                EvoEffect::NeutralStunChance(v) => base.melee_perks.neutral_stun_chance = *v,
+                EvoEffect::FinisherRadius(radius) => base.melee_perks.finisher_radius = *radius,
+                EvoEffect::ShardEcho(share, lifetime) => base.melee_perks.shard_echo = Some((*share, *lifetime)),
+                EvoEffect::ComboOnShard(v) => base.melee_perks.combo_on_shard = *v,
+                EvoEffect::ShardGrowth(cap, mult, time) => base.melee_perks.shard_growth = Some((*cap, *mult, *time)),
+                EvoEffect::ShardBlast(radius, mult, delay) => base.melee_perks.shard_blast = Some((*radius, *mult, *delay)),
+                EvoEffect::ShardWeakspot(duration, mult) => base.melee_perks.shard_weakspot = Some((*duration, *mult)),
+                EvoEffect::SpectralRapiers(speed, life, radius, delay) => base.melee_perks.rapiers = Some((*speed, *life, *radius, *delay)),
+                EvoEffect::HeavyKillPuncture(value, cap) => base.melee_perks.heavy_kill_puncture = Some((*value, *cap)),
+                EvoEffect::AerialReach(v) => base.melee_perks.aerial_reach = *v,
+                EvoEffect::AimGlideProjectile(enabled) => base.melee_perks.aim_glide_projectile = *enabled,
+                EvoEffect::HeavySlamSlow(radius, duration, speed) => base.melee_perks.slam_slow = Some((*radius, *duration, *speed)),
+                EvoEffect::NearbyAttackSpeed {value, range_m, cap} => base.melee_perks.near_enemy_speed = Some((*value, *range_m, *cap)),
+                EvoEffect::SlideCombo(v) => base.melee_perks.slide_combo += v,
+                EvoEffect::FinisherCombo(v) => base.melee_perks.finisher_combo += v,
+                EvoEffect::UndamagedCombo(v) => base.melee_perks.undamaged_combo += v,
+                EvoEffect::FinalSpeed(v) => base.melee_perks.final_speed_bonus += v,
+                EvoEffect::FinisherEfficiency(v, seconds) => base.melee_perks.finisher_efficiency = Some((*v, *seconds)),
+                EvoEffect::SlideKillEfficiency(v, seconds) => base.melee_perks.slide_kill_efficiency = Some((*v, *seconds)),
+                EvoEffect::FinisherComboChance(v, seconds) => base.melee_perks.finisher_combo_chance = Some((*v, *seconds)),
+                EvoEffect::HeavyKillWindup(v, seconds) => base.melee_perks.heavy_kill_windup = Some((*v, *seconds)),
+                EvoEffect::SetHeavyEfficiency(v) => base.evo_heavy_attack_efficiency = *v,
+                EvoEffect::GroundFinisherDamage(v) => base.evo_finisher_damage += v,
+                EvoEffect::SlideCritDamage(v) => { if base.form == crate::model::FormKind::Slide { base.base_crit_damage = *v; } }
+                EvoEffect::SlideRange(v) => { if base.form == crate::model::FormKind::Slide { base.evo_melee_range_m += v; } }
+                EvoEffect::HeavySlamEfficiency(v) => { if base.form == crate::model::FormKind::HeavySlam { base.evo_heavy_attack_efficiency += v; } }
+                EvoEffect::ImpactToPuncture(v) => {
+                    use crate::rules::damage::DamageType::{Impact, Puncture};
+                    let convert = |vector: &mut crate::rules::damage::DamageVector| {
+                        let amount = vector.get(Impact) * v;
+                        vector.add(Impact, -amount);
+                        vector.add(Puncture, amount);
+                    };
+                    convert(&mut base.base_vector);
+                    if let Some(radial) = &mut base.radial { convert(&mut radial.base_vector); }
+                }
                 EvoEffect::HeavyAttackEfficiency(v) => base.evo_heavy_attack_efficiency += v,
                 EvoEffect::ComboCountOnSlamHit(v) => base.evo_combo_count_on_slam_hit += v,
                 EvoEffect::MeleeRange(v) => base.evo_melee_range_m += v,
@@ -241,7 +285,8 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                         g.blast.base_status_chance += v;
                     }
                 }
-                EvoEffect::FlatBaseCritMultiplier(v) => {
+                EvoEffect::TransformedCritDamage(_) if !transformed => {}
+                EvoEffect::FlatBaseCritMultiplier(v) | EvoEffect::TransformedCritDamage(v) => {
                     base.base_crit_damage += v;
                     if let Some(b) = base.blob.as_mut() {
                         b.hit.base_crit_damage += v;

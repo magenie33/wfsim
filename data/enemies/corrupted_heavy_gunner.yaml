@@ -1,4 +1,6 @@
 id: corrupted_heavy_gunner
+# DefaultDamageDeformer, SeverBodyChance=100 on the damage controller.
+sever_body_chance: 1.0
 name: Corrupted Heavy Gunner
 image: OrokinHeavyFemaleAvatar.png
 # The theorycrafter's benchmark target: an ordinary armoured unit with no boss

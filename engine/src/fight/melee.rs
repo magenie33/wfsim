@@ -285,6 +285,14 @@ pub(super) fn combo_points_for(multiplier: f64, instances: f64) -> f64 {
 pub(super) struct MeleeState {
     pub(super) last_contact_target: Option<(usize, u32)>,
     pub(super) deployed_until: f64,
+    pub(super) impale_bonus_until: f64,
+    pub(super) slow_field_id: u64,
+    pub(super) slide_slash_until: f64,
+    pub(super) finisher_bonus_until: f64,
+    pub(super) finisher_combo_until: f64,
+    pub(super) slide_kill_bonus_until: f64,
+    pub(super) windup_bonus_until: f64,
+    pub(super) planar_position: Option<crate::rules::space::Vec2>,
     /// POINTS, not tiers. *"Stance attacks add combo points, scaling with the
     /// attack's stance damage multiplier (100% stance damage multiplier = 1
     /// point)"*, and the tier is `1 + floor(points / 20)` capped at 12 — see
@@ -312,6 +320,7 @@ pub(super) struct MeleeState {
     /// never reads this.
     pub(super) swing_idx: usize,
     pub(super) heavy_idx: usize,
+    pub(super) downed_idx: Option<(usize, u32)>,
     pub(super) input: Option<MeleeInputState>,
     /// A window a landed hit opens, in which a HEAVY attack costs no combo. The
     /// owner settled what to do with it in one clause — use it the moment it
@@ -348,6 +357,14 @@ impl MeleeState {
         if active.melee_combo_held { f64::from(active.melee_combo_initial) } else { 0.0 }
     }
 
+    pub(super) fn heavy_efficiency(&self, active: &FightParams, t: f64) -> f64 {
+        let perks = active.melee_perks;
+        let finisher = perks.finisher_efficiency.filter(|_| t < self.finisher_bonus_until).map_or(0.0, |(v, _)| v);
+        let slide = perks.slide_kill_efficiency.filter(|_| t < self.slide_kill_bonus_until).map_or(0.0, |(v, _)| v);
+        let impale = perks.impale_efficiency.filter(|_| t < self.impale_bonus_until).map_or(0.0, |(v, _, _)| v);
+        (active.heavy_attack_efficiency + finisher + slide + impale).min(0.9)
+    }
+
     pub(super) fn points_at(&self, active: &FightParams, initial: f64, t: f64) -> f64 {
         let held = if t > self.combo_expiry || active.combo_frozen { 0.0 } else { self.combo_points };
         melee_combo_points(held, initial, t - self.combo_spent_t).max(Self::maintained_points(active))
@@ -373,6 +390,7 @@ pub(super) fn melee_profile<'a>(active: &'a FightParams, melee: &MeleeState) -> 
 
 #[wfsim_gas_macro::metered]
 pub(super) fn current_melee_event<'a>(active: &'a FightParams, melee: &MeleeState) -> Option<&'a crate::model::ComboHit> {
+    if let Some((i, _)) = melee.downed_idx { return active.downed_script.get(i); }
     let (script, index) = if melee.input.as_ref().is_some_and(|i| i.converted) {
         (&active.heavy_script, melee.heavy_idx)
     } else { (&active.combo_script, melee.swing_idx) };
@@ -385,7 +403,7 @@ pub(super) fn prepare_melee_event(active: &FightParams, apl: &crate::data::apl::
     current_melee_event(active, melee)?.event_timing?;
     if melee.input.is_none() {
         let flash = active.tennokai.enabled && t < melee.tennokai_until;
-        let converts = flash && !active.spends_combo && !active.heavy_script.is_empty()
+        let converts = flash && melee.downed_idx.is_none() && !active.spends_combo && !active.heavy_script.is_empty()
             && apl.pick_rule(&crate::data::apl::Now {
                 can_fire: true, can_alt_fire: false, gauge_pct: 0.0, magazine_pct: 1.0, tennokai: true,
                 battery_would_empty: false, switch_to: None, glaive_in_flight: false,
@@ -405,6 +423,8 @@ pub(super) fn prepare_melee_event(active: &FightParams, apl: &crate::data::apl::
     if melee.input.as_ref().unwrap().ready { return None; }
     let h = current_melee_event(active, melee).unwrap();
     let charge = if melee.input.as_ref().unwrap().tennokai { 0.0 } else { h.windup_seconds };
+    let windup_buff = active.melee_perks.heavy_kill_windup.filter(|_| t < melee.windup_bonus_until).map_or(0.0, |(v, _)| v);
+    let charge = charge * (1.0 + active.windup_bonus) / (1.0 + active.windup_bonus + windup_buff).max(1e-9);
     let delay = charge + h.hit_delay_seconds.unwrap_or(0.0) / rate.max(1e-9);
     melee.input.as_mut().unwrap().ready = true;
     Some(delay)
@@ -576,7 +596,30 @@ pub(super) fn after_swing(
             .and_then(|b| b.signature.as_ref())
             .filter(|s| s.matches(&params.tenno.id))
             .map_or(0.0, |s| s.extra_combo_point_chance);
+        let perks = active.melee_perks;
+        if landed > 0.0 && h.event_timing.is_some_and(|e| e.ground_finisher) && input_ends {
+            if perks.finisher_combo > 0.0 {
+                melee.combo_points += perks.finisher_combo;
+                melee.combo_expiry = t + active.combo_duration_seconds;
+            }
+            if let Some((_, duration)) = perks.finisher_efficiency { melee.finisher_bonus_until = t + duration; }
+            if let Some((_, duration)) = perks.finisher_combo_chance { melee.finisher_combo_until = t + duration; }
+        }
+        if r.kills > tennokai_kill_mark && (active.spends_combo || tennokai_heavy) {
+            if let Some((_, duration)) = perks.heavy_kill_windup { melee.windup_bonus_until = t + duration; }
+        }
+        if active.form == crate::model::FormKind::Slide {
+            if let Some((_, duration)) = perks.slide_slash.filter(|_| landed > 0.0) { melee.slide_slash_until = t + duration; }
+            if landed > 0.0 && perks.slide_combo > 0.0 {
+                melee.combo_points += perks.slide_combo * f64::from(enemies_hit.max(1));
+                melee.combo_expiry = t + active.combo_duration_seconds;
+            }
+            if r.kills > tennokai_kill_mark {
+                if let Some((_, duration)) = perks.slide_kill_efficiency { melee.slide_kill_bonus_until = t + duration; }
+            }
+        }
         let chance_now = active.combo_count_chance
+            + perks.finisher_combo_chance.filter(|_| t < melee.finisher_combo_until).map_or(0.0, |(v, _)| v)
             + sig_chance
             + if bodies[0].debuffs.lifted.is_some_and(|e| e > t) {
                 active.combo_count_chance_on_lifted
@@ -677,7 +720,7 @@ pub(super) fn after_swing(
             // Spending only the EARNED half left a heavy mode at zero after
             // every swing — it earns none — so efficiency bought nothing at
             // all in the one family of modes whose cards sell it.
-            melee.combo_points = combo_now * active.heavy_attack_efficiency;
+            melee.combo_points = combo_now * melee.heavy_efficiency(active, t);
             melee.combo_spent_t = t;
         }
         // …AND A HEAVY SWING IS WHAT ARMS A MELEE INCARNON.
@@ -699,6 +742,9 @@ pub(super) fn after_swing(
         // condition, and a Tennokai swing is a heavy attack — which is what
         // gives a light combo mode any way in at all, since its loop
         // performs no heavy of its own.
+        let mut stun_radius = if h.event_timing.is_some_and(|e| e.ground_finisher) && input_ends && landed > 0.0 {
+            active.melee_perks.finisher_stun_radius
+        } else { 0.0 };
         if let Some(cy) = &params.cycle {
             if let (Arms::HeavyAtCombo { at, slam_arms }, Ends::After(window)) = (cy.arms, cy.ends) {
                 let is_slam = h.slam_multiplier.is_some()
@@ -709,6 +755,7 @@ pub(super) fn after_swing(
                 {
                     incarnon.in_base_form = false;
                     incarnon.incarnon_until = t + window;
+                    stun_radius = params.melee_perks.finisher_stun_radius;
                     record_weapon(params, rec, ammo, incarnon);
                 }
             }
@@ -729,6 +776,50 @@ pub(super) fn after_swing(
         // same rule the stance points above obey — a swing that SPENDS the
         // counter adds nothing to it — read off the same flag, so the perk
         // and every other earner cannot disagree about what a heavy is.
+        if let Some((radius, seconds, per_combo)) = perks.impale.filter(|_| active.form == crate::model::FormKind::HeavySlam && input_ends) {
+            let duration = seconds + per_combo * (melee_combo_multiplier_for(active, combo_now) - 1.0);
+            let mut count = 0;
+            for (i, body) in bodies.iter_mut().enumerate() {
+                let Some(spec) = params.body(i) else { continue };
+                if body.fallen || body.state.phase != Phase::Physical || body.state.overguard > 0.0
+                    || params.player_distance_m(i, body.state.at) > radius
+                    || params.scene_3d.as_ref().is_some_and(|scene| !scene.can_apply_lifted(i)) { continue; }
+                body.debuffs.impaled_until = t + duration;
+                body.debuffs.impale_vulnerability = perks.impale_vulnerability;
+                if !spec.params.status_immunities.contains(&DamageType::Puncture) {
+                    let cap = spec.params.stack_caps.as_ref().map_or(WEAKENED_CAP, |c| c.general.min(WEAKENED_CAP));
+                    for _ in 0..perks.impale_puncture.min(cap) {
+                        body.debuffs.push_proc_stack(super::debuffs::ProcStackKind::Weakened, t + duration, cap, t);
+                    }
+                }
+                count += 1;
+            }
+            if let Some((_, duration, _)) = perks.impale_efficiency.filter(|(_, _, n)| count >= *n) { melee.impale_bonus_until = t + duration; }
+        }
+        if active.evolution_field.is_some() && active.form == crate::model::FormKind::HeavySlam && input_ends {
+            let pos = melee.locomotion_3d.as_ref().map_or_else(|| params.scene_3d.as_ref().map_or(
+                crate::rules::geometry::Vec3([params.player_at.x, 0.0, params.player_at.y]),
+                |s| s.input().player.world.point(crate::rules::geometry::Vec3([0.0; 3]))), |l| l.pos);
+            arc.queue_evolution_field(arc.owner_seat, active, true, pos, t);
+        }
+        if stun_radius > 0.0 {
+            for (i, body) in bodies.iter_mut().enumerate() {
+                if !body.fallen && body.state.phase == Phase::Physical && body.state.overguard <= 0.0
+                    && params.player_distance_m(i, body.state.at) <= stun_radius {
+                    body.debuffs.stunned_until = t + 3.0;
+                }
+            }
+        }
+        if let Some((radius, duration, speed)) = perks.slam_slow.filter(|_| active.form == crate::model::FormKind::HeavySlam && input_ends) {
+            melee.slow_field_id += 1;
+            let id = melee.slow_field_id;
+            for (i, body) in bodies.iter_mut().enumerate() {
+                body.debuffs.slow_fields.retain(|f| f.2 > t && (f.0 != arc.owner_seat || id - f.1 < 3));
+                if params.player_distance_m(i, body.state.at) <= radius {
+                    body.debuffs.slow_fields.push((arc.owner_seat, id, t + duration, speed));
+                }
+            }
+        }
         let slam_hit_spec = active.bespoke.as_deref().and_then(|b| b.slam_hit_buff);
         let earns_slam_combo = active.combo_count_on_slam_hit > 0.0 && !(active.spends_combo || tennokai_heavy);
         if earns_slam_combo || slam_hit_spec.is_some() {
@@ -842,7 +933,9 @@ pub(super) fn seconds_to_next_shot(
             let gap = if melee.detonating || melee.recalling { active.gap() } else { active.throw_turn_m() };
             recovery = recovery.max(2.0 * active.flight_seconds(gap));
         }
-        if converted {
+        if let Some((i, generation)) = melee.downed_idx {
+            melee.downed_idx = (!h.ends_input()).then_some((i + 1, generation));
+        } else if converted {
             melee.heavy_idx = h.next_swing_index.unwrap_or(melee.heavy_idx + 1);
             if h.ends_input() { melee.swing_idx = 0; }
         } else {
@@ -1206,15 +1299,35 @@ pub(super) fn swing_this_shot(
         Some((dr, 4 | 6)) => dr.melee_range_m,
         _ => 0.0,
     };
-    let live_melee_range = buff_total(active, crate::model::BuffGrant::MeleeRange, buff_stacks, t) + dice_range;
+    if active.heavy_teleport_range > 0.0 && (active.spends_combo || tennokai_heavy)
+        && !is_slam && swing.as_ref().is_some_and(|h| h.event_timing.is_none_or(|e| e.starts_input))
+        && bodies[0].state.phase == Phase::Physical && active.aim_at.is_none_or(|at| at.distance(active.target_at) <= crate::rules::space::BODY_RADIUS_M) {
+        // MeleeChargeTeleport first tries one metre back along the approach direction.
+        if let Some(scene) = &active.scene_3d {
+            let loc = melee.locomotion_3d.get_or_insert_with(|| scene.init_melee_locomotion());
+            scene.teleport_to_melee_target(loc, active.heavy_teleport_range);
+        } else {
+            let from = melee.planar_position.unwrap_or(active.player_at);
+            let to = bodies[0].state.at;
+            let distance = from.distance(to);
+            if distance > 1.0 && distance <= active.heavy_teleport_range {
+                melee.planar_position = Some(crate::rules::space::Vec2::new(
+                    to.x + (from.x - to.x) / distance, to.y + (from.y - to.y) / distance));
+            }
+        }
+    }
+    let slide_reach = active.melee_perks.slide_slash.filter(|_| t < melee.slide_slash_until).map_or(0.0, |(r, _)| r);
+    let live_melee_range = slide_reach + buff_total(active, crate::model::BuffGrant::MeleeRange, buff_stacks, t)
+        + dice_range + if tennokai { active.tennokai.range_m } else { 0.0 };
     let mut melee_struck = match &swing {
+        _ if melee.downed_idx.is_some() => vec![0],
         _ if active.target_preference.is_some() => super::targeting::contact_targets(
             active, bodies, &mut melee.last_contact_target,
             live_melee_range),
         _ if active.melee_radius.is_some() => active.melee_radius_struck(
             live_melee_range),
         Some(h) if active.follow_through.is_some() => active
-            .melee_struck(h.all_around, live_melee_range),
+            .melee_struck_from(h.all_around, live_melee_range, melee.planar_position.unwrap_or(active.player_at)),
         _ => Vec::new(),
     };
     if pulled_bodies_mask != 0 && active.follow_through.is_some() {
@@ -1232,8 +1345,11 @@ pub(super) fn swing_this_shot(
     // Resolved once per swing rather than per pellet: a melee swing is one
     // instance, and the split is a string comparison over a list of at most
     // two.
-    let (swing_forced_types, swing_forced_independent) =
+    let (mut swing_forced_types, swing_forced_independent) =
         swing.as_ref().map_or_else(|| (Vec::new(), Vec::new()), |h| h.split_forced());
+    if t < melee.slide_slash_until && !swing_forced_types.contains(&DamageType::Slash) {
+        swing_forced_types.push(DamageType::Slash);
+    }
     // …AND THE PHYSICAL BONUS SOME SWINGS CARRY. `ImpactMultiplier = { 1.5 }`
     // on three of Crushing Ruin's swings, `SlashMultiplier = { 1.25 }` on one
     // of Sovereign Outcast's — the wiki's own module, and a different thing

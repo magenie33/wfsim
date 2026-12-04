@@ -414,20 +414,16 @@ pub(crate) fn seats_beside(
 pub(crate) fn seat_from(v: &Value, arena: &wfsim_engine::arena::Arena) -> Result<FightParams, Value> {
     let e = Entrant::new(v, true)?;
     let refs = e.seat(&mod_ids(v))?;
+    let mut seat_arena = arena.clone();
+    seat_arena.tenno = e.fight.tenno.clone();
     if let Some(scene) = arena.scene_3d.as_ref() {
-        let mut arena = arena.clone();
-        if e.fight.info.sentinel {
-            arena.scene_3d = Some(
-                crate::scene_profiles::companion_seat_scene(scene, &e.fight.info.id, arena.player_at)
-                    .map_err(err_json)?,
-            );
+        seat_arena.scene_3d = Some(if e.fight.info.sentinel {
+            crate::scene_profiles::companion_seat_scene(scene, &e.fight.info.id, arena.player_at).map_err(err_json)?
         } else {
-            arena.scene_3d = Some(std::sync::Arc::new(scene.reference_wielder()));
-        }
-        Ok(e.bare(&refs, &arena)?.1)
-    } else {
-        Ok(e.bare(&refs, arena)?.1)
+            std::sync::Arc::new(scene.reference_wielder())
+        });
     }
+    Ok(e.bare(&refs, &seat_arena)?.1)
 }
 
 /// WHAT THE BUILD COSTS IN CAPACITY AND FORMA — a report about the build, and
@@ -1195,6 +1191,8 @@ fn simulate_report(v: &Value, ready: Ready, s: Summary, series: RunSeries) -> Va
         // WHAT THE BUILD CHARGED ITS OWNER, by type and never applied — see
         // `SelfDamage`. Absent rather than zero when nothing charged anything,
         // so a reader is not shown a cost line for a build that has none.
+        "incoming_damage": s.incoming,
+        "dismembered_corpses": s.mean_dismembered_corpses,
         "self_damage": (s.mean_self_damage.total() > 0.0).then(|| json!({
             "total": s.mean_self_damage.total(),
             "by_type": s.mean_self_damage.parts().into_iter()
@@ -1895,6 +1893,24 @@ mod asset_tests {
     ///
     /// Cheap terms (a short fight, few runs), because the claim is about the
     /// SHAPE of the fight and not about the board's precision.
+    #[test]
+    fn incoming_hits_account_for_the_ally_and_only_fund_a_blocked_heavy() {
+        let run = |blocking: bool, ally_distance: Option<f64>, weapon: &str, card: &str| {
+            simulate_json(&json!({"weapon":weapon,"mode":"heavy","mods":[card],"duration":10,"runs":1,
+                "level":100,"enemy":"crewman","incoming_hits":[{"at":0,"damage":6000,
+                    "blocking":blocking,"ally_distance_m":ally_distance}]}))
+        };
+        let block = run(true, None, "silva_and_aegis", "avenging_truth");
+        let unblocked = run(false, None, "silva_and_aegis", "avenging_truth");
+        assert_eq!(block["incoming_damage"]["blocked"], 6000.0);
+        assert!(block["dps"].as_f64().unwrap() > unblocked["dps"].as_f64().unwrap());
+        let near = run(true, Some(12.0), "ack_and_brunt", "electromagnetic_shielding");
+        let far = run(true, Some(12.1), "ack_and_brunt", "electromagnetic_shielding");
+        assert_eq!(near["incoming_damage"]["wielder"], 3000.0);
+        assert_eq!(near["incoming_damage"]["ally"], 3000.0);
+        assert_eq!(far["incoming_damage"]["ally"], 6000.0);
+    }
+
     #[test]
     fn the_standard_multi_target_ruler_runs_and_measures_the_crowd() {
         let bench = wfsim_engine::board::benchmarks::get("standard_multi_target").expect("the ruler exists");

@@ -942,7 +942,7 @@ fn a_blast_is_one_hit_per_moment_however_many_stacks_share_it() {
 #[test]
 fn a_gas_cloud_survives_the_death_and_nothing_else_does() {
     let dot = |dtype| Dot {
-        native_part: None,
+        proc_base: 0.0, native_part: None,
         native_group: None,
         owner: Seat::WIELDER,
         cause: u32::MAX,

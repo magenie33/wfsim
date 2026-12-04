@@ -54,6 +54,11 @@ pub struct TennoScaledTerm {
 /// bonus and a crit-damage one are not interchangeable numbers.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum GatedGrant {
+    BlockComboChance,
+    ComboCountChance,
+    HeavyAttackEfficiency,
+    GroundFinisherDamage,
+    FlatFollowThrough,
     /// Per status type, into the Condition Overload rate.
     ConditionOverload,
     /// METRES OF PUNCH THROUGH, gated on a Warframe stat — Fortress Salvo's
@@ -175,6 +180,10 @@ pub enum BuffTrigger {
     /// target is ALREADY carrying: this one fires on the proc itself, so a
     /// build that lands nothing never earns it however long the fight runs.
     StatusApplied,
+    PunctureStatus,
+    FinalNeutralHit,
+    AirborneKill,
+    ColdKill,
     /// Striking Succession: ANY hit — a pellet reaching the target, crit or
     /// not, status or not.
     ///
@@ -440,6 +449,10 @@ impl BuffTrigger {
             BuffTrigger::Kill => "on a kill",
             BuffTrigger::Firing => "on firing",
             BuffTrigger::StatusApplied => "on a status landing",
+            BuffTrigger::PunctureStatus => "on applying Puncture",
+            BuffTrigger::FinalNeutralHit => "on the final neutral combo hit",
+            BuffTrigger::AirborneKill => "on an airborne melee kill",
+            BuffTrigger::ColdKill => "on killing a target with at least three Cold stacks",
             BuffTrigger::Hit => "on a hit",
             BuffTrigger::DirectHit => "on a direct hit",
             BuffTrigger::Crit => "on a critical hit",
@@ -668,6 +681,10 @@ impl BuffTrigger {
             BuffTrigger::BurstHeadshot => "burst_headshot",
             BuffTrigger::PunchThrough => "punch_through",
             BuffTrigger::StatusApplied => "status_applied",
+            BuffTrigger::PunctureStatus => "puncture_status",
+            BuffTrigger::FinalNeutralHit => "final_neutral_hit",
+            BuffTrigger::AirborneKill => "airborne_kill",
+            BuffTrigger::ColdKill => "cold_kill",
             // The element is not part of the id: the condition is "the target
             // already carries this status", and a fight handing out none of them
             // hands out none of any type.
@@ -694,6 +711,7 @@ impl BuffTrigger {
         use BuffTrigger as T;
         [
             T::Kill, T::Hit, T::DirectHit, T::Crit, T::PlainHit, T::Headshot, T::HeadshotKill, T::ConsecutiveHeadshot, T::BurstHeadshot, T::PunchThrough,
+            T::PunctureStatus, T::FinalNeutralHit, T::AirborneKill, T::ColdKill,
             T::StatusApplied, T::ReloadComplete, T::ReloadFromEmpty, T::FullBurst, T::AbilityCast, T::Firing,
         ]
         .into_iter()

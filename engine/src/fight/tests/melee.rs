@@ -2318,3 +2318,87 @@ fn permanent_condition_overload_does_not_earn_stacks_on_kill() {
 
 
 
+
+#[test]
+fn doughty_raises_damage_on_a_puncture_weighted_weapon() {
+    let run = |a| melee_fight("destreza_prime", &[], &["auger_strike", "drifting_contact", "weeping_wounds"], a, 30.0, None).dps;
+    assert!(run(Some("melee_doughty")) > run(None));
+}
+
+#[test]
+fn burning_hate_requires_heat_and_amplifies_later_status_damage() {
+    let run = |mods: &[&str]| melee_fight("hate", &[], mods, None, 30.0, None).dps;
+    assert_eq!(run(&["burning_hate"]), run(&[]));
+    assert!(run(&["burning_hate", "molten_impact"]) > run(&["molten_impact"]));
+}
+
+#[test]
+fn flat_base_armor_strip_scales_before_the_cap_and_resets_on_respawn() {
+    let mut foe = crate::target::Foe::training_dummy();
+    foe.mode = TargetMode::InstantRespawn;
+    foe.base_armor = 12.0;
+    foe.level = 9999;
+    let mut target = TargetState::spawn(&foe, crate::rules::space::Vec2::ORIGIN);
+    target.strip_base_armor(&foe, 6.0);
+    assert_eq!(target.scaled_armor, foe.armor_with_base(6.0));
+    target.strip_base_armor(&foe, 6.0);
+    assert_eq!(target.scaled_armor, 0.0);
+    let health = target.health;
+    assert!(target.finish(&foe, 1.0, 0.0, 0.0, health, Default::default()).killed);
+    assert_eq!(target.scaled_armor, foe.armor());
+}
+
+#[test]
+fn melee_displacement_reapplies_the_heavy_strikes_bleed() {
+    let run = |a| melee_fight("hate_heavy", &[], &[], a, 20.0, None);
+    let off = run(None);
+    let on = run(Some("melee_afflictions"));
+    assert!(on.dps > off.dps && on.mean_procs > off.mean_procs);
+}
+
+#[test]
+fn ground_finisher_uses_native_claw_contacts_and_the_prone_bonus() {
+    use crate::{arena::Arena, build::loadout, data::arcanes::ArcaneFx, model::{StackPolicy, WeaponBase}};
+    let base = WeaponBase::from_data("ripkas", false, &[]);
+    let panel = loadout::resolve(&base, &[], StackPolicy::Emergent);
+    let mut p = FightParams::from_panel(&panel, &Arena::training(14.0), &ArcaneFx::none());
+    assert_eq!(p.downed_script.len(), 6);
+    p.independent_procs = &["knockdown"];
+    p.tenno.state.ground_finishers = true;
+    let run = |p: &FightParams| run_once(p, &mut Rng::new(17)).sources.direct_by_type[DamageType::True as usize];
+    let plain = run(&p);
+    assert!(plain > 0.0);
+    p.ground_finisher_damage = 1.2;
+    assert!(run(&p) > plain * 2.1);
+    p.tenno.state.ground_finishers = false;
+    assert_eq!(run(&p), 0.0);
+}
+
+#[test]
+fn ranged_heavy_shock_requires_the_heavy_and_the_player_radius() {
+    let plain = melee_fight("prova_heavy", &[], &[], None, 8.0, None);
+    let charged = melee_fight("prova_heavy", &[], &["static_discharge"], None, 8.0, None);
+    assert!(charged.mean_field_ticks > plain.mean_field_ticks);
+    let light = melee_fight("prova", &[], &["static_discharge"], None, 8.0, None);
+    assert_eq!(light.mean_field_ticks, 0.0);
+}
+
+#[test]
+fn separate_innate_toxin_and_range_gated_impact_use_the_attack_profile() {
+    use crate::{build::loadout, model::{StackPolicy, WeaponBase}};
+    for form in ["cerata", "cerata_throw", "cerata_charged_throw"] {
+        let base = WeaponBase::from_data(form, false, &[]);
+        let pool = crate::data::mods::pool_for_weapon(form);
+        let cold = pool.iter().find(|m| m.id == "north_wind").unwrap();
+        let panel = loadout::resolve(&base, &[cold], StackPolicy::Emergent);
+        assert_eq!(panel.damage.get(DamageType::Viral) > 0.0, form == "cerata");
+        assert_eq!(panel.damage.get(DamageType::Toxin) > 0.0, form != "cerata");
+    }
+    let disk = WeaponBase::from_data("tenet_agendus_heavy", false, &[]);
+    let gate = disk.melee_profiles["disk"].forced_impact_range.unwrap();
+    assert!(gate.contains(20.0));
+    assert!(!gate.contains(20.001));
+    let gunblade = WeaponBase::from_data("redeemer_prime_heavy", false, &[]).forced_impact_range.unwrap();
+    assert!(!gunblade.contains(4.0));
+    assert!(gunblade.contains(4.001));
+}

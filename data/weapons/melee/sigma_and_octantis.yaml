@@ -27,11 +27,31 @@ combo_duration_seconds: 5.0
 
 co_behavior: additive_with_base_damage
 
-unmodeled:
-- reason: melee_aerial_out_of_scope
-  what: aerial Shield Throw and Shield Throw Explosion
-
 attack:
+  profiles:
+    shield_throw:
+      trigger: melee
+      shot_type: projectile
+      projectile_speed_mps: 60
+      range_m: 24
+      fire_rate: 1
+      multishot: 1
+      ammo_cost: 0
+      no_magazine: true
+      punch_through_m: 0
+      crit_chance: 0.28
+      crit_multiplier: 2.2
+      status_chance: 0.16
+      damage: {impact: 25.52, puncture: 18.56, slash: 71.92}
+      stun_on_contact_seconds: 3
+      radial:
+        damage: {blast: 50}
+        radius_m: 4
+        falloff_start_m: 0
+        falloff_reduction: 1
+        crit_chance: 0.28
+        crit_multiplier: 2.2
+        status_chance: 0.16
   trigger: melee
   shot_type: hit_scan
   fire_rate: 1.0833333333333333

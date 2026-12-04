@@ -67,6 +67,7 @@ pub(super) struct TargetComposition {
     pub(super) stage_mb: f64,
     pub(super) aimed_total: f64,
     pub(super) adaptive_enabled: bool,
+    pub(super) displacement: afflictions::Displacement,
 }
 
 pub(super) struct EchoInputs<'a> {
@@ -369,7 +370,7 @@ pub(super) fn spread_from_influence(
                     // cloud states (MEASUREMENTS M70), for the same reason, and it
                     // was counted here without firing anything.
                     gal.bump_on_kill(params, t);
-                    arc.on_kill(params, t, params.player_distance_m(b, at));
+                    arc.body_kill(seat, params, active, t, b, at);
                     continue;
                 }
             }
@@ -540,6 +541,8 @@ pub(super) fn spread_hit(
     // BEFORE `apply`, like the aimed path: breaking overguard changes which
     // column the next read returns, and the split belongs to the hit that
     // broke it rather than to the state it left behind.
+    if active.melee_perks.undamaged_combo > 0.0 && matches!(by, SpreadBy::FollowThrough | SpreadBy::MeleeRadius)
+        && target_undamaged(&foe.state, spec.params, t) { arc.extra_combo(seat, t, active.melee_perks.undamaged_combo); }
     let col = foe.state.incoming_column(spec.params);
     let mut breakdown = watching(rec);
     let settled = foe.state.apply(
@@ -564,6 +567,10 @@ pub(super) fn spread_hit(
         breakdown.as_mut(),
     );
     let (eff, killed, broke) = (settled.effective, settled.killed, settled.broken);
+    if active.base_armor_strip_on_impact > 0.0 && !fixed_dmg && !killed && eff > 0.0
+        && shares.share(DamageType::Impact) > 0.0 {
+        foe.state.strip_base_armor(spec.params, active.base_armor_strip_on_impact);
+    }
     // A SPREAD INSTANCE IS A WHOLE VECTOR, so the number reads as its biggest
     // component — see `DamageVector::dominant`. Computed only while tracing.
     ledger::settle(
@@ -647,6 +654,9 @@ pub(super) fn spread_hit(
     } else {
         add_by_type(by_type, shares, eff, &col);
     }
+    if killed && active.projectile_speed_mps.is_none() && matches!(by, SpreadBy::Contact | SpreadBy::FollowThrough | SpreadBy::PunchThrough | SpreadBy::MeleeRadius) {
+        r.dismember(seat, spec.params);
+    }
     if killed && by.is_the_shot_itself() && leaves_one(active, params, inst.target, spec.at) {
         r.ghost_kills += 1;
     }
@@ -674,7 +684,7 @@ pub(super) fn spread_hit(
     if killed {
         foe.fallen = true;
         gal.bump_on_kill(params, t);
-        arc.on_kill(params, t, params.player_distance_m(inst.target, foe.state.at));
+        arc.body_kill(seat, params, active, t, inst.target, foe.state.at);
         if by == SpreadBy::FollowThrough && (active.spends_combo || tennokai_heavy) { arc.heavy_kill(active, t); }
         // …AND THE BODY THAT STANDS BACK UP IS A NEW INDIVIDUAL, which the
         // aimed path has said since the engine had statuses and this one did
@@ -748,6 +758,13 @@ pub(super) fn spread_hit(
     arc.next_instance();
     let received_chance = foe.debuffs.received_proc_chance(status_chance, t);
     let handlers = foe.state.proc_handlers;
+    let extra_forced;
+    let forced = if matches!(by, SpreadBy::PunchThrough | SpreadBy::FollowThrough | SpreadBy::Contact)
+        && active.forced_impact_range.is_some_and(|range| range.contains(params.player_distance_m(inst.target, spec.at)))
+        && !forced.contains(&DamageType::Impact) {
+        extra_forced = forced.iter().copied().chain(std::iter::once(DamageType::Impact)).collect::<Vec<_>>();
+        &extra_forced
+    } else { forced };
     let ordinary;
     let procs: &[DamageType] = match echo {
         Some(e) if e.draw.is_some() => {
@@ -764,6 +781,10 @@ pub(super) fn spread_hit(
         status::applied_procs(procs, &spec.params.status_immunities).collect()
     } else { Vec::new() };
     let mb_here = modded_base * bucket.bucket * inst.share;
+    let duplicate = params.arcane.displacement_stacks > 0 && matches!(by,
+        SpreadBy::FollowThrough | SpreadBy::Contact | SpreadBy::Blast | SpreadBy::MeleeRadius)
+        && status_vector.displacement.accepted(foe, params.scene_3d.as_deref(), inst.target, t);
+    let hit_generation = foe.state.generation;
     let mut landed = Landed { procs: applied, raw, shares, mb_live: mb_here, killed };
     let landing = if inst.headshot {
         let mut found = ProcLanding::default();
@@ -821,6 +842,21 @@ pub(super) fn spread_hit(
         spec.params,
         DEPTH_PROC,
     );
+    if by == SpreadBy::FollowThrough && active.melee_perks.shard_echo.is_some() && foe.state.generation == hit_generation {
+        arc.shard_contact(seat, active, inst.target, hit_generation, active.spends_combo || tennokai_heavy, t);
+    }
+    if duplicate && foe.state.generation == hit_generation {
+        landed.killed |= afflictions::duplicate_status(seat, inst.target, foe, spec.params, params, active,
+            t, gal, arc, r, rec, &mut d.status, 0.0);
+    }
+    if by == SpreadBy::FollowThrough && active.form == crate::model::FormKind::Neutral
+        && active.melee_perks.neutral_stun_chance > 0.0 && foe.state.generation == hit_generation
+        && foe.state.overguard <= 0.0 && d.extra.chance(active.melee_perks.neutral_stun_chance) {
+        foe.debuffs.stunned_until = t + 3.0;
+    }
+    if active.status_vulnerability_on_heated_hit > 0.0 && foe.state.generation == hit_generation {
+        foe.debuffs.mark_heated_target(active.status_vulnerability_on_heated_hit, t);
+    }
     if by == SpreadBy::FollowThrough {
         landed.killed |= detonate_heavy_status(seat, inst.target, foe, spec.params, params, active, w,
             active.spends_combo || tennokai_heavy, t, gal, arc, r, rec, &mut d.status);

@@ -15,9 +15,7 @@ exclusive_to:
 - kestrel_prime
 - kestrel_slide
 - kestrel_throw
-lower_ranks_unmodelled: true
 description: "+X% Projectile Speed\n+X 'Entropy'"
-# The syndicate affinity threshold is simulated only at max rank.
 effects:
 - kind: projectile_speed_bonus
   UpgradeType: 380

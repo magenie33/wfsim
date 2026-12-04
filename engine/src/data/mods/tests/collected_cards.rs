@@ -8,12 +8,12 @@ fn card(id: &str) -> ModDef {
 #[test]
 fn partially_modelled_cards_name_their_unsupported_clauses() {
     assert_eq!(unmodeled_clauses("covert_lethality"), ["finisher damage"]);
-    assert_eq!(unmodeled_clauses("amalgam_furax_body_count").len(), 2);
+    assert!(unmodeled_clauses("amalgam_furax_body_count").is_empty());
     assert!(unmodeled_clauses("amalgam_ripkas_true_steel")
-        .iter().any(|s| s.contains("shotgun")));
-    assert_eq!(unmodeled_clauses("sentient_incision").len(), 2);
+        .iter().any(|s| s.contains("gore")));
+    assert!(unmodeled_clauses("sentient_incision").is_empty());
     assert!(!lower_ranks_unmodelled("no_return"));
-    assert!(lower_ranks_unmodelled("blade_of_truth"));
+    assert!(!lower_ranks_unmodelled("blade_of_truth"));
 }
 
 #[test]
@@ -26,8 +26,8 @@ fn collected_weapon_cards_apply_their_supported_clauses() {
         "target_acquired", "boreals_contempt", "niras_contempt", "aero_agility"] {
         assert!(!card(id).effects.is_empty(), "{id}: known clauses must reach the model");
     }
-    for id in ["covert_lethality", "amalgam_furax_body_count", "amalgam_ripkas_true_steel",
-        "amanata_pressure", "avenging_truth", "entropy_detonation"] {
+    for id in ["covert_lethality", "amalgam_ripkas_true_steel",
+        ] {
         assert!(card(id).unmodeled, "{id}: its unsupported clause is still disclosed");
     }
 }
@@ -59,7 +59,8 @@ fn syndicate_augment_stats_and_the_shared_radial_are_both_kept() {
         ("avenging_truth", "truth"), ("entropy_detonation", "entropy")] {
         assert!(card(id).effects.iter().any(|e| matches!(e,
             ModEffect::SyndicateRadial { syndicate: s, amount } if *s == syndicate && (*amount - 1.0).abs() < 1e-12)), "{id}");
-        assert!(at_rank(&format!("{id}@0")).is_none(), "{id}: lower-rank affinity thresholds are not simulated");
+        let low = at_rank(&format!("{id}@0")).unwrap();
+        assert!(low.effects.iter().any(|e| matches!(e, ModEffect::SyndicateRadial {amount, ..} if *amount == 0.25)));
     }
     assert!(card("covert_lethality").effects.iter().any(|e| matches!(e, ModEffect::InitialCombo(x) if *x == 16.0)));
     assert!(card("amanata_pressure").effects.iter().any(|e| matches!(e, ModEffect::BaseDamage(x) if *x == 3.3)));
@@ -102,5 +103,18 @@ fn aero_agility_speeds_reload_only_during_aim_glide() {
         let panel = resolve_for(&base, &[&aero], StackPolicy::Emergent, &tenno);
         assert!((panel.reload_seconds - expected).abs() < 1e-12,
             "airborne={airborne}, sliding={sliding}, aim_gliding={aim_gliding}: {} vs {expected}", panel.reload_seconds);
+    }
+}
+
+#[test]
+fn tennokai_ranges_and_curse_use_the_equipped_rank() {
+    for (rank, (damage, heat)) in [(0.3, 25.0), (0.4, 35.0), (0.6, 50.0), (1.2, 100.0)].into_iter().enumerate() {
+        let ranked = |id: &str| if rank == 3 { card(id) } else { at_rank(&format!("{id}@{rank}")).unwrap() };
+        let flame = ranked("truths_flame");
+        assert!(flame.effects.iter().any(|e| matches!(e,
+            ModEffect::Tennokai { damage: d, curse_heat_per_second: h, .. } if *d == damage && *h == heat)));
+        let reach = ranked("opportunitys_reach");
+        assert!(reach.effects.iter().any(|e| matches!(e,
+            ModEffect::Tennokai { range_m, .. } if *range_m == 0.75 * (rank + 1) as f64)));
     }
 }

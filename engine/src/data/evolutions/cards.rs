@@ -72,6 +72,41 @@ impl EvolutionDef {
                 | EvoEffect::InitialCombo(_)
                 | EvoEffect::MeleeComboDuration(_)
                 | EvoEffect::ComboCountChance(_)
+                | EvoEffect::Impale(..)
+                | EvoEffect::ImpalePuncture(..)
+                | EvoEffect::ImpaleVulnerability(..)
+                | EvoEffect::ImpaleEfficiency(..)
+                | EvoEffect::SlideSlash(..)
+                | EvoEffect::DamageField(..)
+                | EvoEffect::FinisherStunRadius(..)
+                | EvoEffect::NeutralStunChance(..)
+                | EvoEffect::FinisherRadius(..)
+                | EvoEffect::ShardEcho(..)
+                | EvoEffect::ComboOnShard(..)
+                | EvoEffect::ShardGrowth(..)
+                | EvoEffect::ShardBlast(..)
+                | EvoEffect::ShardWeakspot(..)
+                | EvoEffect::SpectralRapiers(..)
+                | EvoEffect::HeavyKillPuncture(..)
+                | EvoEffect::AerialReach(..)
+                | EvoEffect::AimGlideProjectile(..)
+                | EvoEffect::HeavySlamSlow(..)
+                | EvoEffect::NearbyAttackSpeed { .. }
+                | EvoEffect::SlideCombo(..)
+                | EvoEffect::FinisherCombo(..)
+                | EvoEffect::UndamagedCombo(..)
+                | EvoEffect::FinalSpeed(..)
+                | EvoEffect::FinisherEfficiency(..)
+                | EvoEffect::SlideKillEfficiency(..)
+                | EvoEffect::FinisherComboChance(..)
+                | EvoEffect::HeavyKillWindup(..)
+                | EvoEffect::SetHeavyEfficiency(_)
+                | EvoEffect::SlideCritDamage(_)
+                | EvoEffect::SlideRange(_)
+                | EvoEffect::GroundFinisherDamage(_)
+                | EvoEffect::TransformedCritDamage(_)
+                | EvoEffect::HeavySlamEfficiency(_)
+                | EvoEffect::ImpactToPuncture(_)
                 | EvoEffect::HeavyAttackEfficiency(_)
                 | EvoEffect::ComboCountOnSlamHit(_)
                 | EvoEffect::ComboCountOnStatusHit { .. }
@@ -229,6 +264,11 @@ pub(super) fn stacking_card_id(
         (T::Firing, G::FireRate) => "on_firing_fire_rate",
         (T::Firing, G::BaseDamage) => "on_firing_damage",
         (T::Firing, G::Multishot) => "on_firing_multishot",
+        (T::PunctureStatus, G::StatusChance) => "on_puncture_status_chance",
+        (T::FinalNeutralHit, G::FireRate) => "on_final_neutral_hit_fire_rate",
+        (T::AirborneKill, G::MeleeDamage) => "on_airborne_kill_damage",
+        (T::ColdKill, G::InitialCombo) => "on_cold_kill_initial_combo",
+        (T::StatusApplied, G::MeleeRange) => "on_status_range",
         (T::StatusApplied, G::FireRate) => "on_status_fire_rate",
         (T::StatusApplied, G::BaseDamage) => "on_status_damage",
         (T::Headshot, G::FireRate) => "on_headshot_fire_rate",

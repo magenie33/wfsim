@@ -18,16 +18,14 @@ effects:
     seconds: 90.0
   - kind: melee_range_bonus_m
     value: 3.0
-  # NOT `fire_rate_bonus`: "Melee Attack Speed curse is multiplicative to
-  # all other attack speed buffs" (W`Ruvox`), and that bucket is additive.
-  - kind: unmodelled_max_melee_attack_speed_multiplier
+  - kind: final_melee_speed_bonus
     value: -0.35
-  # No evolution kind converts one damage type into another.
-  - kind: unmodelled_impact_damage_converted_to_puncture
+  - kind: impact_to_puncture
     value: 1.0
-  # "Heavy Slam attacks impale enemies within 8 meters on Void spikes
-  # for 1.5s + 1.0s * (combo multiplier - 1)" (W`Ruvox`).
-  - kind: unmodelled_heavy_slam_attacks_impale_nearby_enemies_on_void_spikes
+  - kind: impale_on_heavy_slam
+    radius_m: 8
+    duration: 1.5
+    per_combo_seconds: 1
 
 source:
   url: https://wiki.warframe.com/w/Ruvox

@@ -10,9 +10,7 @@ selection: choose_one
 effects:
   - kind: flat_base_damage
     value: 90.0
-  # from: "+9 Combo Count on undamaged enemies" — "as long as their
-  # health and shield have not been damaged" (the page's notes).
-  - kind: unmodelled_combo_count_on_undamaged_enemies
+  - kind: combo_on_undamaged
     value: 9.0
 
 source:

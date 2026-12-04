@@ -5,6 +5,7 @@ use super::*;
 /// cloud. `FieldStacking::Reresh` keeps this list at length 1.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct FieldState {
+    pub(super) evolution: bool,
     /// An absolute lifetime for fields whose pulse speed can change in flight.
     pub(super) expires_at: Option<f64>,
     /// WHOSE CLOUD IT IS. A field outlives the pull that left it and burns
@@ -479,7 +480,7 @@ pub(super) fn field_tick_seeded(
     }
     if killed {
         gal.bump_on_kill(params, at);
-        arc.on_kill(params, at, params.player_distance_m(body_index, target.at));
+        arc.body_kill(owner, params, active, at, body_index, target.at);
         return FieldOutcome { killed: true, crit_tier: tier };
     }
     // Status per TICK, from the field's own vector and its own status chance,

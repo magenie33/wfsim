@@ -19,9 +19,10 @@ effects:
     value: 1.0
   - kind: heavy_windup_speed_bonus
     value: 0.5
-  # "Heavy slams create a slowing field over the radius of the slam for
-  # 4 seconds" (W`Sibear_Incarnon_Genesis`) -- a field the form MAKES.
-  - kind: unmodelled_heavy_slams_create_cold_blast_radius
+  - kind: heavy_slam_slow
+    radius_m: 10
+    seconds: 4
+    speed_multiplier: 0.6
   - kind: out_of_scope
     clause: "+10% Sprint Speed, +10% to Parkour Velocity"
     reason: no_movement

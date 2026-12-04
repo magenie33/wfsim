@@ -38,6 +38,10 @@ fn idle_counter() -> MeleeState {
         detonating: false,
         recalling: false,
         locomotion_3d: None,
+        slow_field_id: 0, impale_bonus_until: 0.0, slide_slash_until: 0.0,
+        finisher_bonus_until: 0.0, finisher_combo_until: 0.0, slide_kill_bonus_until: 0.0, windup_bonus_until: 0.0,
+        planar_position: None,
+        downed_idx: None,
     }
 }
 

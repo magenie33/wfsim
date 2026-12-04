@@ -411,17 +411,20 @@ pub(super) fn land_the_shot(
                 .melee
                 .locomotion_3d
                 .get_or_insert_with(|| scene.init_melee_locomotion());
-            let outcome = scene.sweep_melee_event_with_poses(
+            let mut outcome = scene.sweep_melee_event_with_poses(
                 profile,
                 swing.event_timing.and_then(|e| e.sweep_3d),
                 is_projectile,
-                active.range_m,
+                active.range_m + if l.tennokai && !is_projectile { active.tennokai.range_m } else { 0.0 },
                 swing.all_around,
                 &eligible,
                 reaction_poses.as_deref(),
                 false,
                 loc,
             );
+            if swing.event_timing.is_some_and(|e| e.ground_finisher) {
+                outcome.hits.retain(|hit| hit.body == 0);
+            }
             if !is_projectile {
                 g.rec.trace_spatial(t, l.shot, 0, outcome.flight);
                 if outcome.hits.is_empty()
@@ -551,6 +554,7 @@ pub(super) fn land_the_shot(
             co_base: l.co_base,
             combo_multiplier: l.combo_multiplier,
             melee_combo: l.combo_now,
+            planar_position: me.melee.planar_position,
             combo_spec: firing_fixed.combo_spec,
             swing: &l.swing,
             swing_mult: l.swing_mult,

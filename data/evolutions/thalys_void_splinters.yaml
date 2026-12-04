@@ -8,6 +8,9 @@ description: "Shard duration is increased to 30s. Shards become weak spots that 
 selection: choose_one
 
 effects:
+  - kind: shard_lifetime_damage
+    duration: 30
+    damage_multiplier: 0.5
   - kind: unmodelled_shards_become_weak_spots_with_critical_chance
     value: 1.0
 

@@ -134,6 +134,8 @@ pub struct ShieldRechargeSpec {
 #[derive(Debug, Clone, Deserialize)]
 pub struct EnemySpec {
     #[serde(default)]
+    pub sever_body_chance: f64,
+    #[serde(default)]
     pub shield_recharge: Option<ShieldRechargeSpec>,
     /// Missing uses the audited base controller declaration; empty disables candidates.
     #[serde(default, rename = "ValidDoubleProcs")]

@@ -94,6 +94,7 @@ pub enum TennoCondition {
     Airborne,
     AimGliding,
     SlidingOrAimGliding,
+    Sliding,
     /// `sprint_speed >= x`
     SprintAtLeast(f64),
     /// `armor > x`
@@ -144,6 +145,7 @@ impl TennoCondition {
             "invisible" => C::Invisible,
             "airborne" => C::Airborne,
             "aim_gliding" => C::AimGliding,
+            "sliding" => C::Sliding,
             "sliding_or_aim_gliding" => C::SlidingOrAimGliding,
             "overshields" => C::Overshields,
             "channeling" => C::Channeling,
@@ -161,6 +163,7 @@ impl TennoCondition {
             C::Invisible => "while Invisible".to_string(),
             C::Airborne => "while Airborne".to_string(),
             C::AimGliding => "while Aim Gliding".to_string(),
+            C::Sliding => "while sliding".to_string(),
             C::SlidingOrAimGliding => "while Sliding or Aim Gliding".to_string(),
             C::SprintAtLeast(x) => format!("at sprint speed {x} or higher"),
             C::ArmorOver(x) => format!("with armor over {x}"),
@@ -684,6 +687,7 @@ pub enum ModEffect {
         /// TRUTH'S FLAME'S THREE, and no other card has any of them — see
         /// [`Tennokai`] for what each one means.
         chain_seconds: f64,
+        range_m: f64,
         damage_needs_chain: bool,
         curse_resets_combo: bool,
         curse_heat_per_second: f64,
@@ -740,6 +744,19 @@ pub enum ModEffect {
     ComboCountChanceOnLifted(f64),
     /// RELATIVE STATUS CHANCE on a Lifted target (Enduring Affliction), in the
     /// same bracket Weeping Wounds lands in — and gated the same way.
+    BaseArmorStripOnImpact(f64),
+    StatusVulnerabilityOnHeatedHit(f64),
+    HeavyRandomStatusAtCombo(f64),
+    ComboChanceOnBleed(f64),
+    EquippedSecondaryFireRate(f64),
+    EquippedShotgunReload(f64),
+    BlockedDamageStorage(f64),
+    BlockingAllyTransfer(f64),
+    AllyTransferRadius(f64),
+    GoreChance(f64),
+    HeavyTeleportRange(f64),
+    GroundFinisherDamage(f64),
+    HeavyShockFraction(f64),
     StatusChanceOnLifted(f64),
     /// ...and that refill: a fraction of the magazine back on every kill,
     /// drawn from the reserve ("This mod does not generate ammo").
@@ -852,8 +869,10 @@ pub enum ModEffect {
 /// Three numbers off one rank ladder, kept together because none of them means
 /// anything alone: 450 Corrosive, 45% of the victim's maximum health as Blast,
 /// and a 15 m reach, all at max rank.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct AcidShells {
+    pub blast_and_stagger: bool,
+    pub flat_element: DamageType,
     pub flat_damage: f64,
     pub health_fraction: f64,
     pub radius_m: f64,
@@ -867,7 +886,9 @@ pub struct AcidShells {
 /// two X's nothing can answer.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum AcidShellsPart {
-    FlatDamage(f64),
+    BlastAndStagger(f64),
+    GroundFinisherRadius(f64),
+    FlatDamage(DamageType, f64),
     HealthFraction(f64),
     RadiusM(f64),
 }
@@ -1372,6 +1393,7 @@ pub struct Tennokai {
     /// in this mechanic to swing Tennokai twice without a normal hit between,
     /// since every other card has to build back to its own trigger.
     pub chain_seconds: f64,
+    pub range_m: f64,
     /// Does [`Self::damage`] pay only inside a CHAINED window? *"The damage
     /// bonus is only active following the first kill"* — so the swing that
     /// earns the chain does not carry it and the swing after it does.

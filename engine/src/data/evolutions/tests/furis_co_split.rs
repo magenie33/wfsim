@@ -112,7 +112,7 @@ fn a_qualifier_never_stands_alone() {
     // assertion only ever protected against the loader dropping the shape
     // entirely, so the floor is set well below the live count and lowered
     // when it is genuinely passed rather than raised to meet it.
-    assert!(seen > 10, "only {seen} qualifiers — did the loader stop reading them?");
+    assert!(seen >= 10, "only {seen} qualifiers — did the loader stop reading them?");
     assert!(
         alone.is_empty(),
         "a qualifier with nothing to qualify — the cap is real and uncounted: {alone:?}"
@@ -184,7 +184,7 @@ fn the_number_of_unmodelled_evolution_effects_only_goes_down() {
     // the form MAKES (rapiers, axes, fields, shards, finisher radials) or a
     // gated, finisher or per-kill clause no kind expresses yet. They were one
     // weapon-level admission each before; now every clause is counted.
-    const CEILING: usize = 94;
+    const CEILING: usize = 24;
     let n: usize = pool().iter().map(|d| d.unmodeled_effects().len()).sum();
     assert!(
         n <= CEILING,

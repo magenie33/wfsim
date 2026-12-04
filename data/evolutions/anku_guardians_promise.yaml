@@ -10,7 +10,9 @@ selection: choose_one
 effects:
   - kind: flat_base_damage
     value: 50.0
-  - kind: unmodelled_heavy_attack_efficiency_with_overshields
+  - kind: gated_by_tenno
+    condition: "overshields"
+    grants: heavy_attack_efficiency
     value: 0.8
 
 source:

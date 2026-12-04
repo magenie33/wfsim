@@ -57,6 +57,7 @@ pub(super) struct Strike<'a> {
     pub(super) co_base: crate::model::CoBase,
     pub(super) combo_multiplier: f64,
     pub(super) melee_combo: f64,
+    pub(super) planar_position: Option<crate::rules::space::Vec2>,
     pub(super) combo_spec: Option<crate::model::SniperCombo>,
     pub(super) swing: &'a Option<crate::model::ComboHit>,
     pub(super) swing_mult: f64,
@@ -277,6 +278,7 @@ pub(super) fn settle_pellet(
         co_base,
         combo_multiplier,
         melee_combo,
+        planar_position,
         combo_spec,
         swing,
         swing_mult,
@@ -531,7 +533,13 @@ pub(super) fn settle_pellet(
         Some((granted, below)) if effective_cc >= below => granted,
         _ => 0.0,
     };
-    let damage_flat = cd_abs
+    let puncture_cd = if params.arcane.crit_damage_per_puncture_chance > 0.0 {
+        let vector = params.with_live_elements_unquantized(*direct_pre_snap, modded_base, t, windows);
+        params.arcane.puncture_crit_damage(&vector, active.status_chance + active.base_status_chance * sc_arc_shot)
+    } else {
+        0.0
+    };
+    let damage_flat = cd_abs + puncture_cd
         + buff_total(active, crate::model::BuffGrant::BaseCritDamage, &mut *buff_stacks, t)
         + if undamaged { active.crit_damage_on_undamaged } else { 0.0 };
     let cd_total = (match active.critical_inputs {
@@ -906,7 +914,7 @@ pub(super) fn settle_pellet(
     let gap_m = spatial.map_or_else(
         || {
             params.scene_3d.as_ref().filter(|_| active.uses_melee_volume())
-                .map_or_else(|| params.gap(), |s| s.aimed_melee_gap())
+                .map_or_else(|| planar_position.map_or_else(|| params.gap(), |p| crate::rules::space::gap(p, params.target_at)), |s| s.aimed_melee_gap())
         },
         |s| s.impact.travel,
     );
@@ -1001,7 +1009,8 @@ pub(super) fn settle_pellet(
                 && !active.range_m.is_finite()
         })
         .and_then(|b| active.projectile_speed_mps.map(|v| v * f64::from(b.max_life_seconds)))
-        .unwrap_or(active.range_m);
+        .unwrap_or(active.range_m)
+        + if tennokai && active.follow_through.is_some() { active.tennokai.range_m } else { 0.0 };
     let in_range = m3d_sweep.is_some() || contact || gap_m <= effective_range_m;
     let pellet_lands = if let Some(m) = m3d_sweep {
         !m.hits.is_empty()
@@ -1508,6 +1517,8 @@ pub(super) fn settle_pellet(
             det
         };
         let direct = rad.is_none();
+        let ground_finisher = swing.as_ref().is_some_and(|h| h.event_timing.is_some_and(|e| e.ground_finisher));
+        if ground_finisher && !direct { continue; }
         if radial_only && direct { continue; }
         if !is_inline_radial && spatial.is_some_and(|s| s.impact.radial == direct) { continue; }
         let body_index = if direct || (is_inline_radial && spatial.is_some()) || melee_3d.is_none() { body_index } else { 0 };
@@ -1804,9 +1815,17 @@ pub(super) fn settle_pellet(
                 stage_shares = TypeShares::of_total(landed_vector, landed_total);
                 (landed_vector, pre_ability_total, live_total, landed_total, &live_vector, &stage_shares)
             };
-        let shares = *shares;
+        let shares = if ground_finisher { TypeShares::single(DamageType::True) } else { *shares };
         let qtotal = if fixed_stage { final_total } else { final_total * *beam_merge };
+        let displaces = |kind| if let Some(r) = &rad {
+            r.forced_procs.independent(kind)
+        } else {
+            active.independent_procs.contains(&kind) || (swing_forced_independent.contains(&kind)
+                && swing.as_ref().and_then(|h| h.forced_hits).is_none_or(|n| pellet_idx < n))
+        };
+        let displacement = afflictions::Displacement { knockdown: displaces("knockdown") || (direct && active.knockdown_on_contact), lifted: displaces("lifted"), ragdoll: displaces("ragdoll") };
         let spread_composition = TargetComposition {
+            displacement,
             vector: *spread_vector,
             stage_mb,
             aimed_total: final_total,
@@ -1826,9 +1845,14 @@ pub(super) fn settle_pellet(
                     } else {
                         0.0
                     };
+                let radial_flat = cd_abs - cold_cd + if params.arcane.crit_damage_per_puncture_chance > 0.0 {
+                    params.arcane.puncture_crit_damage(qvec, r.status_chance + r.base_status_chance * sc_arc_shot)
+                } else {
+                    0.0
+                };
                 let rcd = match r.critical_inputs {
-                    Some(inputs) => inputs.damage(0.0, rad_cd_rel, cd_abs - cold_cd),
-                    None => r.crit_damage + r.base_crit_damage * rad_cd_rel + cd_abs - cold_cd,
+                    Some(inputs) => inputs.damage(0.0, rad_cd_rel, radial_flat),
+                    None => r.crit_damage + r.base_crit_damage * rad_cd_rel + radial_flat,
                 };
                 crate::rules::critical::factor(tier, rcd as f32) as f64
             }
@@ -1905,6 +1929,7 @@ pub(super) fn settle_pellet(
                 }
             }
         }
+        if ground_finisher { status_chance = 0.0; }
         let has_abilities = params.has_any_abilities();
         let ability_forced = if fixed_stage || !has_abilities {
             Vec::new()
@@ -2025,7 +2050,8 @@ pub(super) fn settle_pellet(
             _ => 1.0,
         };
         let punch_raw = if struck.len() > 1 { raw_before_roll!(1.0, 1.0) * falloff / bucket } else { 0.0 };
-        let raw_at_epicentre = raw_before_roll!(crit_multiplier, attrition) * spore_mult;
+        let raw_at_epicentre = raw_before_roll!(crit_multiplier, attrition) * spore_mult
+            * if ground_finisher { 1.0 + active.ground_finisher_damage } else { 1.0 };
         let raw = raw_at_epicentre * falloff;
         if !direct && (falloff <= 0.0 || bodies[body_index].fallen) {
             if let (Some(rr), false) = (rad.filter(|_| spatial.is_none() || is_inline_radial), bodies.len() < 2) {
@@ -2083,6 +2109,10 @@ pub(super) fn settle_pellet(
             }
             continue;
         }
+        let hit_generation = bodies[body_index].state.generation;
+        if direct && raw > 0.0 && active.melee_perks.undamaged_combo > 0.0 && target_undamaged(&bodies[body_index].state, &params.foe, t) {
+            arc.extra_combo(seat, t, active.melee_perks.undamaged_combo);
+        }
         let head_direct = direct && part.is_head && !no_headshot_bonus;
         let col = bodies[body_index].state.incoming_column(&params.foe);
         let mut breakdown = watching(rec);
@@ -2092,13 +2122,27 @@ pub(super) fn settle_pellet(
             head_direct,
             t,
             &params.foe,
-            false,
+            ground_finisher,
             &mit,
             params.overguard_multiplier(),
             breakdown.as_mut(),
         );
         let (effective, killed, broke) =
             (settled.effective, settled.killed, settled.broken);
+        let random_heavy_status = active.heavy_random_status_at_combo > 0.0
+            && shot.combo_multiplier >= active.heavy_random_status_at_combo
+            && (active.spends_combo || tennokai_heavy) && effective > 0.0 && !bespoke.heavy_status_spent;
+        if random_heavy_status {
+            bespoke.heavy_status_spent = true;
+        }
+        if active.base_armor_strip_on_impact > 0.0 && !fixed_stage && !killed && effective > 0.0
+            && shares.share(DamageType::Impact) > 0.0 {
+            bodies[body_index].state.strip_base_armor(&params.foe, active.base_armor_strip_on_impact);
+        }
+        if ground_finisher && active.melee_perks.finisher_radius > 0.0 {
+            finisher_radial(seat, body_index, raw, active.melee_perks.finisher_radius, arena, active, t,
+                bodies, r, rec, gal, arc, &mut d.status);
+        }
         replay_armed = arms_replay(params, replay, tier, qtotal, killed, d);
         if let (Some(rr), false) = (rad.filter(|_| spatial.is_none() || is_inline_radial), bodies.len() < 2) {
             let arena_f_norm = if std::ptr::eq(params, arena) { 1.0 } else { arena.faction_at_time(t) / faction_now.max(1e-12) };
@@ -2600,6 +2644,9 @@ pub(super) fn settle_pellet(
                 r.note_kills(1, t, pickup_in_range);
             }
         }
+        if killed && direct && active.projectile_speed_mps.is_none() {
+            r.dismember(seat, &params.foe);
+        }
         if killed && direct && leaves_one(active, params, body_index, bodies[body_index].state.at) {
             r.ghost_kills += 1;
         }
@@ -2667,6 +2714,7 @@ pub(super) fn settle_pellet(
                     part.modified_base *= shot.combo_multiplier;
                 }
                 let fresh = FieldState {
+                    evolution: false,
                     expires_at: part.melee_scaling.map(|_| t + part.duration_seconds),
                     owner: seat,
                     next_tick: t + part.first_tick_delay_seconds,
@@ -2870,10 +2918,16 @@ pub(super) fn settle_pellet(
             };
         }
         if killed {
+            if params.tenno.state.airborne || params.tenno.state.aim_gliding {
+                bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::AirborneKill, t, d.extra);
+            }
+            if bodies[body_index].debuffs.cold_status_count(t) >= 3 {
+                bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::ColdKill, t, d.extra);
+            }
             let had_spore_hit = bodies[body_index].debuffs.spore_hit || active.bespoke.as_deref().is_some_and(|b| b.spore_on_kill.is_some() && direct);
             bodies[body_index].fallen = true;
             gal.bump_on_kill(params, t);
-            arc.on_kill(params, t, params.player_distance_m(body_index, bodies[body_index].state.at));
+            arc.body_kill(seat, params, active, t, body_index, bodies[body_index].state.at);
             if direct && (active.spends_combo || tennokai_heavy) {
                 arc.heavy_kill(active, t);
                 if let Some(hk) = active.bespoke.as_deref().and_then(|b| b.heavy_kill_speed) {
@@ -2928,7 +2982,8 @@ pub(super) fn settle_pellet(
             // individual; the CLOUDS do not — see the note in
             // `field_tick`. What follows hits the fresh spawn, standing
             // in whatever is still burning where it spawned.
-            bodies[body_index].debuffs.on_death(seat, params.acid_shells, &params.foe);
+            let explosion = if ground_finisher { active.ground_finisher_explosion.or(params.acid_shells) } else { params.acid_shells };
+            bodies[body_index].debuffs.on_death(seat, explosion, &params.foe);
             if killing_toxin > 0 {
                 if let Some(last) = bodies[body_index]
                     .debuffs
@@ -3054,7 +3109,13 @@ pub(super) fn settle_pellet(
         {
             procs.push(DamageType::Slash);
         }
-    arc.encumber(params, t, &params.foe, &mut procs);
+        if direct && active.forced_impact_range.is_some_and(|range| range.contains(gap_m))
+            && !forced.contains(&DamageType::Impact) { procs.push(DamageType::Impact); }
+        if random_heavy_status {
+            let pool = &status::ORDINARY_DAMAGE_TYPES;
+            procs.push(pool[d.extra.index(pool.len())]);
+        }
+        arc.encumber(params, t, &params.foe, &mut procs);
     // Internal Bleeding / Hemorrhage: one roll per damage INSTANCE
     // when a `from` status landed and no `to` status did; chance ×2
     // while the LIVE fire rate is strictly below 2.5.
@@ -3141,6 +3202,14 @@ pub(super) fn settle_pellet(
     // PELLET's own statuses land, and a field tick's or an extra hit's
     // are a different sentence that no card in the roster has written
     // yet.
+    if direct && active.form == crate::model::FormKind::Neutral && swing.as_ref().is_some_and(|h| h.next_swing_index.is_some()) {
+        bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::FinalNeutralHit, t, d.extra);
+    }
+    if !params.foe.status_immunities.contains(&DamageType::Puncture) {
+        for _ in procs.iter().filter(|p| **p == DamageType::Puncture) {
+            bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::PunctureStatus, t, d.extra);
+        }
+    }
     for _ in 0..applied_count {
         bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::StatusApplied, t, d.extra);
     }
@@ -3155,6 +3224,7 @@ pub(super) fn settle_pellet(
     // Mausolon's laser always arrive together, so no distinction is
     // drawn between which of the two lifts.
     let scene_cc = arena.scene_3d.as_deref();
+    let duplicate = params.arcane.displacement_stacks > 0 && displacement.accepted(&bodies[body_index], scene_cc, body_index, t);
     let og_blocks_cc = scene_cc.is_some() && bodies[body_index].state.overguard > 0.0;
     let can_lift = !og_blocks_cc && scene_cc.is_none_or(|s| s.can_apply_lifted(body_index));
     let can_kd = !og_blocks_cc && scene_cc.is_none_or(|s| s.can_apply_knockdown(body_index));
@@ -3170,7 +3240,18 @@ pub(super) fn settle_pellet(
         let until = t + super::debuffs::proc_duration(KNOCKDOWN_SECONDS, params.status_duration_multiplier);
         bodies[body_index].debuffs.knockdown = Some(bodies[body_index].debuffs.knockdown.map_or(until, |e| e.max(until)));
     }
-    if active.independent_procs.contains(&"knockdown") && can_kd {
+    if direct && can_kd {
+        if active.stun_on_contact_seconds > 0.0 {
+            bodies[body_index].debuffs.stunned_until = t + active.stun_on_contact_seconds;
+        }
+        if swing.as_ref().is_some_and(|h| h.event_timing.is_some_and(|timing| timing.starts_input && timing.input == 0)) {
+            if let Some(sig) = active.bespoke.as_ref().and_then(|b| b.signature.as_ref()).filter(|s|
+                s.opening_sleep_seconds > 0.0 && s.matches(&params.tenno.id)) {
+                bodies[body_index].debuffs.sleep_until = t + sig.opening_sleep_seconds;
+            }
+        }
+    }
+    if (active.independent_procs.contains(&"knockdown") || direct && active.knockdown_on_contact) && can_kd {
         let until = t + super::debuffs::proc_duration(KNOCKDOWN_SECONDS, params.status_duration_multiplier);
         bodies[body_index].debuffs.knockdown = Some(bodies[body_index].debuffs.knockdown.map_or(until, |e| e.max(until)));
     }
@@ -3237,6 +3318,20 @@ pub(super) fn settle_pellet(
             &params.foe,
             DEPTH_PROC,
         );
+        if direct && active.melee_perks.shard_echo.is_some() && bodies[body_index].state.generation == hit_generation {
+            arc.shard_contact(seat, active, body_index, hit_generation, active.spends_combo || tennokai_heavy, t);
+        }
+        if duplicate && bodies[body_index].state.generation == hit_generation
+            && afflictions::duplicate_status(seat, body_index, &mut bodies[body_index], &params.foe,
+                params, active, t, gal, arc, r, rec, &mut d.status, status_damage_live) { continue; }
+        if direct && active.form == crate::model::FormKind::Neutral && active.melee_perks.neutral_stun_chance > 0.0
+            && bodies[body_index].state.generation == hit_generation && bodies[body_index].state.overguard <= 0.0
+            && d.extra.chance(active.melee_perks.neutral_stun_chance) {
+            bodies[body_index].debuffs.stunned_until = t + 3.0;
+        }
+        if active.status_vulnerability_on_heated_hit > 0.0 && bodies[body_index].state.generation == hit_generation {
+            bodies[body_index].debuffs.mark_heated_target(active.status_vulnerability_on_heated_hit, t);
+        }
         if direct {
             detonate_heavy_status(seat, body_index, &mut bodies[body_index], &params.foe, params, active, windows,
                 active.spends_combo || tennokai_heavy, t, gal, arc, r, rec, &mut d.status);

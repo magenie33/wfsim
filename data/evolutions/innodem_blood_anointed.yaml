@@ -8,7 +8,8 @@ description: "On Finisher: +40% Heavy Attack Efficiency for 40s"
 selection: choose_one
 
 effects:
-  - kind: unmodelled_on_finisher_heavy_attack_efficiency_for_40s
+  - kind: finisher_heavy_efficiency
+    duration: 40
     value: 0.4
 
 source:

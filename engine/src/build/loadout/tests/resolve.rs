@@ -895,7 +895,7 @@ fn every_overshield_card_pays_the_number_on_its_own_variant() {
             WeaponBase::from_data(&e.weapon, true, &[e.id.as_str()])
                 .gated
                 .iter()
-                .any(|t| t.gate == TennoCondition::Overshields)
+                .any(|t| t.gate == TennoCondition::Overshields && t.grant == crate::model::GatedGrant::FlatBaseDamage)
         })
         .map(|e| e.id.as_str())
         .collect();

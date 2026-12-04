@@ -1417,6 +1417,7 @@ pub fn meta_json() -> Value {
             "sliding": false,
             "aim_gliding": false,
             "overshields": false,
+            "overshield_points": 0,
             "channeling": false,
             "melee_equipped": true,
             // The LOADOUT: false = a full one, which is the standing ruling and

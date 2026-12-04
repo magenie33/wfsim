@@ -13,10 +13,10 @@ exclusive_to:
 - twin_basolk_heavy
 - twin_basolk_heavy_slam
 - twin_basolk_slide
-lower_ranks_unmodelled: true
-description: Heavy attacks now step through the rift to attack enemies up to 25m away
-# The heavy-attack teleport needs player movement and target acquisition.
+description: Heavy attacks now step through the rift to attack enemies up to Xm away
 effects:
-- kind: unmodelled
+- kind: heavy_teleport_range
+  rank0: 5
+  rankMax: 25
 source:
   url: "https://wiki.warframe.com/w/Rift_Strike"

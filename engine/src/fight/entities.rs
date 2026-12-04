@@ -27,6 +27,9 @@ pub(super) enum Entity {
     Volley(Volley),
     ReloadCold(ReloadCold),
     ColdTrail(ColdTrailTick),
+    HeavyShock(heavy_shock::HeavyShock),
+    ShardHit(melee_shards::ShardHit),
+    Rapier(rapiers::RapierImpact),
     Embed(EmbedState),
 }
 
@@ -121,6 +124,9 @@ impl Entity {
             Entity::Volley(v) => v.owner,
             Entity::ReloadCold(v) => v.owner,
             Entity::ColdTrail(v) => v.owner,
+            Entity::Rapier(h) => h.owner,
+            Entity::ShardHit(h) => h.owner,
+            Entity::HeavyShock(s) => s.owner,
             Entity::Embed(e) => e.owner,
         }
     }
@@ -142,6 +148,9 @@ impl Entity {
             Entity::Volley(v) => Some(v.at),
             Entity::ReloadCold(v) => Some(v.at),
             Entity::ColdTrail(v) => Some(v.at),
+            Entity::Rapier(h) => Some(h.at),
+            Entity::ShardHit(h) => Some(h.at),
+            Entity::HeavyShock(s) => Some(s.at),
             Entity::Embed(e) => e.due(),
         }
     }
@@ -307,6 +316,21 @@ pub(super) fn process_entities(
                 );
                 Flow::Go
             }
+            Entity::Rapier(_) => {
+                let Entity::Rapier(hit) = entities.remove(i) else { unreachable!() };
+                rapiers::land(hit, turn, bodies, r, rec);
+                Flow::Go
+            }
+            Entity::ShardHit(_) => {
+                let Entity::ShardHit(hit) = entities.remove(i) else { unreachable!() };
+                melee_shards::resolve_shard(hit, turn, r, rec, bodies);
+                Flow::Go
+            }
+            Entity::HeavyShock(_) => {
+                let Entity::HeavyShock(shock) = entities.remove(i) else { unreachable!() };
+                heavy_shock::heavy_shock(shock, turn, bodies, r, rec);
+                Flow::Go
+            }
             Entity::ColdTrail(_) => {
                 let Entity::ColdTrail(mut tick) = entities.remove(i) else { unreachable!() };
                 cold_trail_tick(tick, turn, r, rec, bodies);
@@ -361,12 +385,14 @@ fn cloud_tick(
     if part.melee_scaling.is_some_and(|s| s.radius_from_melee_range) {
         part.radius_m += buff_total(active, crate::model::BuffGrant::MeleeRange, turn.buff_stacks, at);
     }
-    if let (Some(center), Some(scene)) = (f.center, &params.scene_3d) {
+    if let Some(center) = f.center.filter(|_| f.evolution || params.scene_3d.is_some()) {
         let mut aimed_died = false;
         for (b, foe) in bodies.iter_mut().enumerate() {
             let Some(spec) = params.body(b) else { continue };
             if foe.state.phase != Phase::Physical { continue; }
-            let gap = scene.distance_to_body(center, b);
+            if f.evolution && foe.state.last_death_at == Some(at) { continue; }
+            let gap = params.scene_3d.as_ref().map_or_else(|| crate::rules::space::blast_reach(
+                crate::rules::space::Vec2::new(center.0[0], center.0[2]).distance(spec.at)), |scene| scene.distance_to_body(center, b));
             let share = part.falloff_at(gap);
             if share <= 0. || gap > part.radius_m { continue; }
             let killed = field_tick(

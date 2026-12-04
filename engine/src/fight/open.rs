@@ -60,6 +60,7 @@ pub(super) struct Fight {
 /// crits; a second combatant sharing them would re-roll YOURS the moment it
 /// existed, and every measured number would move.
 pub(super) struct Combatant<'a> {
+    pub(super) blocked_damage_bank: f64,
     /// WHAT IT BRINGS. Every number the hit path reads off `params` is THIS
     /// seat's answer: two seats in one fight are two builds, and the loop that
     /// read one outer `params` could only ever be firing one of them.
@@ -516,6 +517,7 @@ pub(super) fn open<'a>(
     // Stacking arcanes start FULL (user setting) with a fresh timer; the
     // states run each spec's own decay family from there.
     let mut arc = ArcRuntime::init(params);
+    arc.owner_seat = seat;
     arc.native_random = crate::rules::rng::NativeRng::new(started_at);
     let windows = CardWindows {
         frenzy: f64::NEG_INFINITY,
@@ -794,6 +796,10 @@ pub(super) fn open<'a>(
         detonating: false,
         recalling: false,
         locomotion_3d: None,
+        slow_field_id: 0, impale_bonus_until: 0.0, slide_slash_until: 0.0,
+        finisher_bonus_until: 0.0, finisher_combo_until: 0.0, slide_kill_bonus_until: 0.0, windup_bonus_until: 0.0,
+        planar_position: None,
+        downed_idx: None,
     };
     // MELEE INFLUENCE'S WINDOW. One number, and the clause that makes it one:
     // *"Cannot refresh while active"* — so a roll that lands while it is open
@@ -820,6 +826,7 @@ pub(super) fn open<'a>(
             frame_seconds,
         },
         Combatant {
+            blocked_damage_bank: 0.0,
             seat,
             params,
             apl: params.apl().between_shots(),

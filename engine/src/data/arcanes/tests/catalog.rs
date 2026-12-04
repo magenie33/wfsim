@@ -698,3 +698,34 @@ fn compiled_status_arcane_ranks_scale_monotonically() {
         }
     }
 }
+
+#[test]
+fn puncture_crit_damage_reads_the_strike_and_live_status_chance() {
+    use crate::rules::damage::{DamageType, DamageVector};
+    let arcane = for_slot("melee", "melee_doughty").unwrap();
+    let fx = |rank| arcane.fx(rank, StackPolicy::Emergent, NO_TRAITS, crate::data::tenno::default_tenno());
+    // Destreza Prime, Auger Strike, Drifting Contact and Weeping Wounds at 12x.
+    let strike = DamageVector::new().with(DamageType::Impact, 20.4)
+        .with(DamageType::Puncture, 119.0 * 2.2).with(DamageType::Slash, 30.6);
+    let status = 0.2 * (1.0 + 0.4 + 11.0 * 0.4);
+    let expected = (119.0 * 2.2 / (51.0 + 119.0 * 2.2)) * status * 10.0;
+    assert!((fx(5).puncture_crit_damage(&strike, status) - expected).abs() < 1e-12);
+    assert!((fx(0).puncture_crit_damage(&strike, status) - expected * 0.5).abs() < 1e-12);
+    assert_eq!(fx(5).puncture_crit_damage(&strike, 10.0), 50.0);
+    assert_eq!(fx(5).puncture_crit_damage(&DamageVector::new().with(DamageType::Impact, 170.0), status), 0.0);
+}
+
+#[test]
+fn shield_damage_counts_complete_normal_and_over_shield_steps_separately() {
+    let a = for_slot("melee", "melee_retaliation").unwrap();
+    let bonus = |rank, shields, over| {
+        let mut t = crate::data::tenno::default_tenno().clone();
+        t.shield = shields;
+        t.state.overshield_points = over;
+        a.fx(rank, StackPolicy::Emergent, NO_TRAITS, &t).buffs.iter().map(|b| b.per_stack).sum::<f64>()
+    };
+    assert!((bonus(5, 700.0, 300.0) - 1.05).abs() < 1e-9);
+    assert_eq!(bonus(5, 199.0, 199.0), 0.0);
+    assert!((bonus(0, 200.0, 200.0) - 0.075).abs() < 1e-9);
+    assert_eq!(bonus(5, 2800.0, 1200.0), 4.2);
+}

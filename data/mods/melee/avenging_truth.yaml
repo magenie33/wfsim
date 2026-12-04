@@ -13,13 +13,9 @@ exclusive_to:
 - silva_and_aegis_heavy
 - silva_and_aegis_heavy_slam
 - silva_and_aegis_prime
-lower_ranks_unmodelled: true
 description: "Blocking absorbs X% of incoming damage, stored as Extra Damage for the next charge attack.\n+X 'Truth'"
-# Block absorption and stored heavy damage are not simulated; the affinity-triggered Truth radial is.
-# The syndicate affinity threshold is simulated only at max rank.
 effects:
-- kind: unmodelled
-  clause: blocked damage stored for the next heavy attack
+- kind: blocked_damage_storage
   rank0: 0.2
   rankMax: 0.5
 - kind: syndicate_radial

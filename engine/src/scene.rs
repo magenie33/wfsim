@@ -2003,6 +2003,27 @@ impl Scene {
         }
     }
 
+    /// MeleeChargeTeleport checks a one-metre approach offset, then samples
+    /// alternative positions at twenty-degree intervals around the target.
+    #[wfsim_gas_macro::metered]
+    pub(crate) fn teleport_to_melee_target(&self, loc: &mut Melee3dLocomotion, range: f64) {
+        let target = self.root(0);
+        let approach = target.minus(loc.pos);
+        if approach.length() > range || approach.length() <= 1.0 { return; }
+        let Some(dir) = approach.normalized() else { return };
+        let preferred = target.along(dir, -1.0);
+        let available = |p| self.bodies.iter().all(|b| b.distance(p) >= f64::from(controller_radius(self.input.player.controller)));
+        let landing = std::iter::once(preferred).chain((0..18).map(|step| {
+            let angle = (step as f64 * 20.0).to_radians();
+            target.along(Vec3([libm::sin(angle), 0.0, libm::cos(angle)]), 1.0)
+        })).find(|p| available(*p));
+        if let Some(p) = landing {
+            loc.pos = p;
+            loc.action_origin = p;
+            loc.clip_cursor = None;
+        }
+    }
+
     pub fn can_apply_lifted(&self, body: usize) -> bool {
         self.bodies.get(body).is_none_or(|b| b.can_lift_og0)
     }

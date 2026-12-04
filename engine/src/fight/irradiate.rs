@@ -96,7 +96,7 @@ mod tests {
         let mut w = windows_for(&p);
         let vector = DamageVector::new().with(DamageType::Impact, seed);
         let shares = TypeShares::of(&vector);
-        let composition = TargetComposition { vector, stage_mb: seed, aimed_total: seed, adaptive_enabled: false };
+        let composition = TargetComposition { vector, stage_mb: seed, aimed_total: seed, adaptive_enabled: false, displacement: Default::default() };
         let inst = crate::rules::chain::Instance { target: 1, share: 1.0, multishot: false,
             headshot: false, part_factor: 1.0, status_part_factor: 1.0, status_landing: 1.0 };
         spread_hit(Seat::WIELDER, &mut w, &inst, &mut bodies[1], &p.body(1).unwrap(),

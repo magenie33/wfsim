@@ -113,6 +113,9 @@ pub fn compile(combo: &MeleeCombo) -> Vec<ComboHit> {
             let timeline = MeleeTimeline { inputs, repeat_from_input };
             let mut hits = timeline.compile();
             super::melee_3d::bind_timeline(&timeline, &mut hits);
+            if context == "CC_DOWNED_ENEMY" {
+                for h in &mut hits { h.event_timing.as_mut().unwrap().ground_finisher = true; }
+            }
             hits
         }
         MeleeCombo::Timeline(timeline) => {
@@ -137,17 +140,38 @@ pub fn resolve(combos: &BTreeMap<String, MeleeCombo>, form: &str) -> Vec<ComboHi
     }
 }
 
-type SharedScripts = BTreeMap<(String, String), Arc<[ComboHit]>>;
+#[derive(Debug, Clone, Default)]
+pub struct Script {
+    rows: Arc<[ComboHit]>,
+    pub downed: Arc<[ComboHit]>,
+    pub aerial: Arc<[ComboHit]>,
+}
 
-pub fn deserialize_script<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Arc<[ComboHit]>, D::Error> {
+impl std::ops::Deref for Script {
+    type Target = Arc<[ComboHit]>;
+    fn deref(&self) -> &Self::Target { &self.rows }
+}
+
+type SharedScripts = BTreeMap<(String, String), Script>;
+
+pub fn deserialize_script<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Script, D::Error> {
     let combo = MeleeCombo::deserialize(deserializer)?;
-    let MeleeCombo::Package { tree, context } = &combo else { return Ok(compile(&combo).into()); };
+    let MeleeCombo::Package { tree, context } = &combo else { return Ok(Script { rows: compile(&combo).into(), ..Default::default() }); };
     // A package input is immutable; its weapon-specific charge is resolved
     // only when constructing a build, so the catalog can share its rows.
     static SCRIPTS: OnceLock<Mutex<SharedScripts>> = OnceLock::new();
     let mut scripts = SCRIPTS.get_or_init(Default::default).lock().expect("melee scripts cache");
     let key = (tree.clone(), context.clone());
-    Ok(Arc::clone(scripts.entry(key).or_insert_with(|| compile(&combo).into())))
+    Ok(scripts.entry(key).or_insert_with(|| {
+        let c = catalog();
+        let context_rows = |name: &str| {
+            c.trees.binary_search_by_key(&tree.as_str(), |&(k, _)| k).ok()
+                .filter(|&i| c.trees[i].1.iter().any(|&(context, _)| context == name))
+                .map(|_| compile(&MeleeCombo::Package {tree: tree.clone(), context: name.into()}))
+                .unwrap_or_default().into()
+        };
+        Script {rows: compile(&combo).into(), downed: context_rows("CC_DOWNED_ENEMY"), aerial: context_rows("CC_AIR")}
+    }).clone())
 }
 
 #[cfg(test)]

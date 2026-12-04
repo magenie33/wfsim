@@ -8,10 +8,13 @@ description: "On Killing Enemy With 3+ Cold Stacks: +15 Initial Combo for 10s. S
 selection: choose_one
 
 effects:
-  - kind: unmodelled_on_kill_with_3_cold_stacks_initial_combo_for_10s
-    value: 15.0
-  # VERBATIM: "Stacks up to 4x"
-  - kind: unmodelled_stacks_up_to_x
+  - kind: stacking_buff
+    trigger: cold_kill
+    grants: initial_combo
+    per_stack: 15.0
+    max_stacks: 4
+    duration_seconds: 10
+    decay: all_at_once
 
 source:
   url: https://wiki.warframe.com/w/Sibear_Incarnon_Genesis

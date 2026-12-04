@@ -97,9 +97,43 @@ pub(super) fn detonate_heavy_status(
     if killed {
         body.fallen = true;
         gal.bump_on_kill(params, t);
-        arc.on_kill(params, t, params.player_distance_m(body_index, body.state.at));
+        arc.body_kill(owner, params, active, t, body_index, body.state.at);
         arc.heavy_kill(active, t);
         body.debuffs.on_death(owner, params.acid_shells, foe);
     }
     killed
+}
+
+/// ObexIncarnon copies the finisher packet to a no-falloff radial and excludes its victim.
+#[allow(clippy::too_many_arguments)]
+#[wfsim_gas_macro::metered]
+pub(super) fn finisher_radial(owner: Seat, from: usize, raw: f64, radius: f64, params: &FightParams,
+    active: &FightParams, at: f64, bodies: &mut [Body], r: &mut RunResult, rec: &mut crate::record::Record,
+    gal: &mut GalStacks, arc: &mut ArcRuntime, rng: &mut Rng) {
+    let origin = bodies[from].state.at;
+    for (i, body) in bodies.iter_mut().enumerate() {
+        if i == from || body.fallen || body.state.phase != Phase::Physical { continue; }
+        let Some(spec) = params.body(i) else { continue };
+        if params.melee_area_distance(from, i, origin.distance(spec.at), radius).is_none() { continue; }
+        let mit = body.debuffs.mitigation(at, params.status_duration_multiplier,
+            active.armor_strip_per_puncture, params.squad.enemy_armor_multiplier);
+        let mut bd = watching(rec);
+        let dmg = body.state.apply(raw, TypeShares::single(DamageType::True), false, at, spec.params,
+            true, &mit, params.overguard_multiplier(), bd.as_mut());
+        r.sources.radial += dmg.effective;
+        r.sources.radial_by_type[DamageType::True as usize] += dmg.effective;
+        ledger::settle(r, rec, at, owner, i, || DamageType::True, PopKind::BlastArea, bd.as_ref(), dmg,
+            Some(&body.debuffs), ledger::Clock::Hit,
+            || Instance { origin: crate::record::Origin::Splash, base: raw, ..Instance::default() });
+        if dmg.killed {
+            r.note_kills(1, at, params.drop_is_in_reach(spec.at));
+            gal.bump_on_kill(params, at);
+            arc.body_kill(owner, params, active, at, i, spec.at);
+            body.debuffs.on_death(owner, params.acid_shells, spec.params);
+            body.fallen = true;
+        } else if let Some(pool) = dmg.broken {
+            body.fallen |= push_break_proc(&mut body.debuffs, owner, params, at, pool, active, spec.params,
+                &mut body.state, gal, arc, r, rec, rng, 0.0, i);
+        }
+    }
 }

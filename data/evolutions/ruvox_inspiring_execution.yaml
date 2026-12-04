@@ -8,7 +8,8 @@ description: "+30% Combo Count Chance on Finishers for 20s"
 selection: choose_one
 
 effects:
-  - kind: unmodelled_combo_count_chance_on_finishers_for_20s
+  - kind: finisher_combo_chance
+    duration: 20
     value: 0.3
 
 source:

@@ -55,6 +55,8 @@ pub(super) struct TargetState {
     pub(super) max_shield: f64,
     pub(super) max_health: f64,
     pub(super) scaled_armor: f64,
+    removed_base_armor: f64,
+    pub(super) last_death_at: Option<f64>,
     pub(super) proc_handlers: crate::rules::status::SceneProcHandlers,
     pub(super) overguard: f64,
     pub(super) shield: f64,
@@ -87,6 +89,15 @@ pub(super) fn target_undamaged(t: &TargetState, p: &Foe, now: f64) -> bool {
 
 #[wfsim_gas_macro::metered]
 impl TargetState {
+    /// Shattering Impact removes base armor independently of percentage strips.
+    /// Source: https://wiki.warframe.com/w/Shattering_Impact
+    pub(super) fn strip_base_armor(&mut self, foe: &Foe, amount: f64) {
+        if foe.base_armor > 0.0 && self.scaled_armor > 0.0 {
+            self.removed_base_armor = (self.removed_base_armor + amount).min(foe.base_armor);
+            self.scaled_armor = foe.armor_with_base(foe.base_armor - self.removed_base_armor);
+        }
+    }
+
     pub(super) fn spawn(p: &Foe, at: crate::rules::space::Vec2) -> Self {
         Self::spawn_at(p, 0.0, at)
     }
@@ -109,6 +120,8 @@ impl TargetState {
             max_shield,
             max_health,
             scaled_armor,
+            removed_base_armor: 0.0,
+            last_death_at: None,
             proc_handlers,
             overguard: max_overguard,
             shield: max_shield,
@@ -778,6 +791,11 @@ impl TargetState {
                 self.atten_window_damage = 0.0;
                 return out;
             }
+            if self.removed_base_armor > 0.0 {
+                self.scaled_armor = p.armor();
+                self.removed_base_armor = 0.0;
+            }
+            self.last_death_at = Some(now);
             self.generation = self.generation.wrapping_add(1);
             self.phase = Phase::Physical;
             self.overguard = self.max_overguard;

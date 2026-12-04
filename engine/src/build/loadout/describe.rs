@@ -157,10 +157,23 @@ impl ModEffect {
                 "+{} chance of an extra melee combo point per hit on a LIFTED target",
                 pct(v)
             ),
+            BaseArmorStripOnImpact(v) => format!("removes {v} base armor per melee hit dealing Impact"),
+            StatusVulnerabilityOnHeatedHit(v) => format!("+{} status damage received after a hit while burning", pct(v)),
+            HeavyRandomStatusAtCombo(v) => format!("at {v}x combo, the first enemy hit by a heavy attack receives a random status"),
+            ComboChanceOnBleed(v) => format!("{} chance for a combo point on each melee bleed application and tick", pct(v)),
+            EquippedSecondaryFireRate(v) => format!("+{} fire rate on the wielder's secondary", pct(v)),
+            EquippedShotgunReload(v) => format!("+{} reload speed on the wielder's shotgun", pct(v)),
+            BlockedDamageStorage(v) => format!("stores {} of blocked damage for the next heavy attack", pct(v)),
+            BlockingAllyTransfer(v) => format!("transfers {} of nearby allies' damage to the blocking wielder", pct(v)),
+            AllyTransferRadius(v) => format!("redirects damage within {v} m"),
+            GoreChance(v) => format!("{} chance to dismember a susceptible corpse", pct(v.min(1.0))),
+            HeavyTeleportRange(v) => format!("teleports to a target within {v} m on a heavy attack"),
+            GroundFinisherDamage(v) => format!("+{} ground finisher damage", pct(v)),
+            HeavyShockFraction(v) => format!("heavy attacks electrify nearby enemies for {} of weapon damage", pct(v)),
             StatusChanceOnLifted(v) => format!("+{} status chance on a LIFTED target", pct(v)),
             Tennokai {
                 enabled, chance, every_n_hits, window_seconds, damage, crit_damage,
-                status_chance, chain_seconds, damage_needs_chain, curse_resets_combo,
+                status_chance, range_m, chain_seconds, damage_needs_chain, curse_resets_combo,
                 curse_heat_per_second, curse_seconds,
             } => {
                 let mut parts: Vec<String> = Vec::new();
@@ -171,6 +184,7 @@ impl ModEffect {
                     parts.push(format!("the window opens every {every_n_hits} hits instead of at random"));
                 }
                 if chance > 0.0 { parts.push(format!("+{} chance of it", pct(chance))); }
+                if range_m > 0.0 { parts.push(format!("+{range_m} m melee range on a Tennokai attack")); }
                 if window_seconds > 0.0 { parts.push(format!("a {window_seconds}s window")); }
                 if damage > 0.0 { parts.push(format!("+{} damage on a Tennokai attack", pct(damage))); }
                 if crit_damage > 0.0 { parts.push(format!("+{} critical damage on one", pct(crit_damage))); }
@@ -288,8 +302,10 @@ impl ModEffect {
             ),
             LingeringAreaFraction(v) => format!("over {} of the explosion area", pct(v)),
             AcidShells(part) => match part {
-                AcidShellsPart::FlatDamage(v) => {
-                    format!("on kill, the corpse explodes for {v} Corrosive")
+                AcidShellsPart::GroundFinisherRadius(v) => format!("within {v} m on a lethal ground finisher"),
+                AcidShellsPart::BlastAndStagger(v) => format!("on kill, applies Blast and stagger within {v} m"),
+                AcidShellsPart::FlatDamage(element, v) => {
+                    format!("on kill, the corpse explodes for {v} {}", element.name())
                 }
                 AcidShellsPart::HealthFraction(v) => {
                     format!("…plus {} of its max health as Blast", pct(v))

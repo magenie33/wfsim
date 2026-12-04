@@ -96,7 +96,7 @@ function renderMods() {
 // NO `frame` AND NO `shards`: the wielder is the BUILD's (`buildWielder`), and
 // what the fight keeps is what others hand it — the squad's auras, its own stat
 // bonuses — and the ticked overrides.
-const TENNO_KEYS = ["aiming", "scope_zoom", "invisible", "airborne", "sliding", "aim_gliding", "overshields", "channeling", "melee_equipped", "solo_weapon", "wf_health", "wf_shield", "wf_armor", "wf_energy", "wf_sprint", "extra_stats", "auras"];
+const TENNO_KEYS = ["aiming", "scope_zoom", "invisible", "airborne", "sliding", "aim_gliding", "overshields", "overshield_points", "channeling", "melee_equipped", "solo_weapon", "wf_health", "wf_shield", "wf_armor", "wf_energy", "wf_sprint", "extra_stats", "auras"];
 
 // THE FIGHT'S OWN STAT BONUSES: what this weapon is handed by something that is
 // not its build — a squad buff, a Warframe ability, an arcane on another weapon.
@@ -158,7 +158,7 @@ const frameOf = (id) => frames().find((f) => f.id === id);
 // scenario, and the enemy half of the scenario has no business travelling with
 // a panel request.
 function tennoPayload() {
-  return Object.fromEntries(TENNO_KEYS.map((k) => [k, sim[k]]));
+  return { ...Object.fromEntries(TENNO_KEYS.map((k) => [k, sim[k]])), carried_melee: carriedMeleePayload() };
 }
 
 /// ONE SEAT'S HALF OF A REQUEST, from a BUILD STATE rather than from the

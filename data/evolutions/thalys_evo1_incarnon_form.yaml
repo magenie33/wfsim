@@ -16,17 +16,14 @@ effects:
   - kind: incarnon_window
     arm_at_combo: 6.0
     seconds: 90.0
-  # "non-Heavy Slams may be used as well" to activate it (W`Thalys`); the
-  # window arms on a heavy attack only.
-  - kind: unmodelled_slam_attack_also_activates_incarnon_form
+    slam_arms: true
   - kind: melee_range_bonus_m
     value: 3.0
   # from: "+40% Attack Speed" -- the fire-rate bucket.
   - kind: fire_rate_bonus
     value: 0.4
-  # "Shard trigger damage is 75% of Thalys's base damage" (W`Thalys`) -- a
-  # damage instance the form MAKES on other bodies.
-  - kind: unmodelled_attacks_embed_a_damaging_shard_in_enemies
+  - kind: shard_echo
+    duration: 15
     value: 0.75
 
 source:
