@@ -1397,11 +1397,9 @@ live demand exactly as `producer` is (`demandAll`, `factory_restate`):
   `system` (`submitRecord`).
 - `user:<code>` / `anonymous` — a player's submission signed in / signed out.
   `submit` writes it beside the record in `inbox`; `wfsim-intake` carries it
-  to the fight the arrival named and to every row it owes (`--asked`,
-  `--orders`; the first named one when two ask one row) and never into the
-  library; `ship_queue.sh` keeps it on the `queue` row, and
-  `ask` reads it there, never from the runner (`initiatorOf`). A backfill's row
-  is the system's though it is asked as an arrival is.
+  into the captured build workflow. Database admission stores the initiator
+  on the active workflow and copies it to the queued computation. The
+  `--asked` and `--orders` files are empty compatibility outputs.
 - NULL — not recorded: every ask before this, never back-filled.
 
 **A CODE IS A KEYED HASH** (`initiatorCode`, keyed by `AUTH_SECRET`): the

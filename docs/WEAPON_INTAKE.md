@@ -75,9 +75,8 @@ weapons that can be measured in one sitting**, and prefer batches where the
 weapons are already correct by construction — a weapon that reuses only
 mechanics already pinned by an existing measurement needs no new one.
 
-(Note: `tests/golden/` is an empty directory. The measured values live as
-`#[test]`s inside the engine modules, each citing an `M<n>` from
-docs/MEASUREMENTS.md.)
+Measured fixtures live in `tests/golden/`. Engine measurement tests cite the
+corresponding `M<n>` entry in `docs/MEASUREMENTS.md`.
 
 Whole-melee calibration follows `DATA_SOURCES.md` §Whole-melee client
 calibration: parsed inputs take priority after consumer review, while earlier

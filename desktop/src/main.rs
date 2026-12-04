@@ -133,6 +133,9 @@ fn app_version(state: tauri::State<Arc<Layout>>) -> String {
 /// built from other sources is refused, and the page computes on wasm.
 #[tauri::command]
 async fn engine(engine: String, path: String, body: String, native: tauri::State<'_, native::Native>) -> Result<String, String> {
+    if !matches!(path.as_str(), "/api/board/order" | "/api/board/runs" | "/api/board/fold" | "/api/board/score") {
+        return Err("unsupported native board operation".into());
+    }
     native.call(engine, path, body).await
 }
 
@@ -438,7 +441,7 @@ const SELFTEST_PROBE: &str = r#"
         await new Promise((r) => setTimeout(r, 400));
         const host = document.getElementById('dl-offer');
         const btn = host && host.querySelector('.dl-btn');
-        check('no download offer', !!host && !btn && !!host.textContent.trim(),
+        check('shell download offer', !!host && !!btn === shellIsOld() && !!host.textContent.trim(),
               !host ? 'element missing'
                 : btn ? 'OFFERS ONE: ' + btn.textContent.trim()
                 : 'says ' + JSON.stringify(host.textContent.trim().slice(0, 40)));
@@ -450,7 +453,7 @@ const SELFTEST_PROBE: &str = r#"
               : 'not drawn: ' + JSON.stringify((document.getElementById('dl-settings') || {}).textContent || '').slice(0, 60));
         history.pushState({}, '', '/'); route();
         await new Promise((r) => setTimeout(r, 200));
-      } catch (e) { check('no download offer', false, e.message); }
+      } catch (e) { check('shell download offer', false, e.message); }
       // THE BOARD IS A SERVICE, NOT A CALCULATION — the one thing the wasm
       // engine cannot answer. app.js fetches it same-origin on purpose, and in
       // here "same origin" is wfsim.localhost, so without a proxy the SPA
@@ -459,10 +462,10 @@ const SELFTEST_PROBE: &str = r#"
       // nothing. Asserting the CONTENT TYPE is the point: a status code cannot
       // tell those apart.
       try {
-        const r = await fetch('/api/board/pending');
+        const r = await fetch('/api/board/pages/catalog?weapon=torid&ruler=standard_single_target&limit=1');
         const ct = r.headers.get('content-type') || '';
         const body = await r.text();
-        check('board reaches out', r.ok && ct.includes('json') && !body.includes('<!doctype'),
+        check('board reaches out', r.ok && ct.includes('json') && JSON.parse(body).partitions?.[0]?.weapon === 'torid',
               'HTTP ' + r.status + ' ' + ct.split(';')[0] + ' — ' + body.slice(0, 40));
       } catch (e) { check('board reaches out', false, e.message); }
       // AND THE POST PATH, which is the one that matters: submitting is what a

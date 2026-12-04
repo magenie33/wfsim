@@ -107,7 +107,12 @@ const computeRun = (kind, work, live) => computeBudget.run(kind, async () => {
 }, live);
 const computeElapsed = (result, began) => result?.[COMPUTE_TIMING] ?? performance.now() - began;
 const computeShare = kind => computeBudget.shares(kind)[kind];
-const computeLaneCount = kind => Math.max(1, Math.ceil(detectedCores().n * computeRange(kind).max / 100 - 1e-9));
+// Each browser lane owns a complete engine instance.
+const lanesForPercent = pct => {
+  const requested = Math.max(1, Math.ceil(detectedCores().n * pct / 100 - 1e-9));
+  return globalThis.__WFSIM_DESKTOP__ ? requested : Math.min(16, requested);
+};
+const computeLaneCount = kind => lanesForPercent(computeRange(kind).max);
 function setComputeRange(kind, end, value) {
   const number = computePercent(value);
   if (!(kind in computeRanges) || !["min", "max"].includes(end) || number === null) return false;
@@ -150,7 +155,7 @@ const poolSize = () => computeLaneCount("solo");
 const computeSteps = () => {
   const out = [], seen = new Set();
   for (let pct = 1; pct <= 100; pct++) {
-    const lanes = Math.max(1, Math.ceil(detectedCores().n * pct / 100));
+    const lanes = lanesForPercent(pct);
     if (!seen.has(lanes)) { seen.add(lanes); out.push({ pct, lanes }); }
   }
   return out;

@@ -374,8 +374,10 @@ and a Cancel in front of it.
 ## A simulation runs on a worker fleet
 
 **A SIMULATION RUNS ON A WORKER FLEET.** The runs are INDEPENDENT given their
-index, so the page shards them across one worker per core (capped at eight)
-and the shards merge back into exactly what one worker would have produced.
+index. Browser pools use the selected CPU share with a ceiling of 16 lanes.
+The desktop pool can use every logical processor. Workers may finish in any
+order; the page merges their results in assigned run order so per-run gains
+remain paired.
 Measured on the multi-target ruler with the board's #1 Phantasma Prime build:
 **85.7 s → 18.3 s**. THE ENABLER IS THE SEED — each run's dice are a pure
 function of `(seed, index)`. THE MERGE IS IN RUST, so there is one

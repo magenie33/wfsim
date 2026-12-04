@@ -380,16 +380,24 @@ async function deflate(u8) {
 }
 const MAX_SHARE_BYTES = 1024 * 1024;
 async function inflate(u8) {
-  const stream = new Blob([u8]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+  const stream = new Response(u8).body.pipeThrough(new DecompressionStream("deflate-raw"));
+  const reader = stream.getReader();
+  const chunks = [];
   let size = 0;
-  const limited = stream.pipeThrough(new TransformStream({
-    transform(chunk, controller) {
-      size += chunk.byteLength;
-      if (size > MAX_SHARE_BYTES) throw new RangeError("share exceeds the size limit");
-      controller.enqueue(chunk);
-    },
-  }));
-  return new Uint8Array(await new Response(limited).arrayBuffer());
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_SHARE_BYTES) {
+      await reader.cancel();
+      throw new RangeError("share exceeds the size limit");
+    }
+    chunks.push(value);
+  }
+  const result = new Uint8Array(size);
+  let at = 0;
+  for (const chunk of chunks) { result.set(chunk, at); at += chunk.byteLength; }
+  return result;
 }
 
 // v2 — POSITIONAL, and nothing that can be derived travels.
