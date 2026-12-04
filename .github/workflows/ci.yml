@@ -1562,6 +1562,9 @@ jobs:
         run: node scripts/check_discord.mjs
 
   ci-required:
+    # GitHub evaluates job checks for push and PR events. Dispatched runs publish
+    # the same verdict as a commit status after this job finishes.
+    name: ${{ github.event_name == 'workflow_dispatch' && 'Validate CI proof' || 'ci-required' }}
     if: ${{ always() }}
     needs: [plan, quick, runtime, protocol, factory-cases, factory, prepare-desktop, prepare-live, commits, coordination, hotfix, test, gas, engine-apart, published-board, site, native-mac, native-linux, checks, services, pipeline, page, parity, page-rest, mcp, bot]
     runs-on: ubuntu-latest
@@ -1594,3 +1597,26 @@ jobs:
           path: ci-timing.json
           if-no-files-found: warn
           retention-days: 7
+
+  dispatched-status:
+    needs: ci-required
+    if: ${{ always() && github.event_name == 'workflow_dispatch' }}
+    permissions:
+      statuses: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the gate verdict on the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GATE_RESULT: ${{ needs.ci-required.result }}
+        run: |
+          set -euo pipefail
+          case "$GATE_RESULT" in
+            success) state=success ;;
+            failure) state=failure ;;
+            *) state=error ;;
+          esac
+          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
+            -f state="$state" -f context=ci-required \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            -f description="CI gate: $GATE_RESULT" --silent

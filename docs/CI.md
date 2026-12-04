@@ -210,7 +210,11 @@ retain the clients' WASM fallback. Their results must be present, and a failed
 producer supplies no artifact; it cannot waive a required correctness job.
 Use `ci-required` as the required status check in branch protection. Ship pushes
 its generated commit to a temporary `ship-ci/` branch and dispatches CI there.
-The generated commit needs its own successful gate before it can advance main. Selection
+The generated commit needs its own successful gate before it can advance main.
+For push and pull requests, GitHub evaluates the `ci-required` job check.
+For manual dispatches, a job with only status-write permission publishes the
+completed gate verdict on the exact tested SHA. Ship verifies the success
+status and its run URL before advancing main. Selection
 does not skip the workflow itself. The run summary records each path's class,
 the selected jobs and any reused run.
 Job outputs carry execution fields; path classifications stay in the summary

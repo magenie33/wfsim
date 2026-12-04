@@ -568,9 +568,15 @@ assert.deepEqual([...checkJobPaths('jobs:\n  factory-cases:\n    run: node scrip
 const gate = workflow.slice(workflow.indexOf('\n  ci-required:'));
 assert.match(gate, /if:.*always\(\)/);
 const jobIds = [...workflow.slice(workflow.indexOf('\njobs:\n')).matchAll(/^  ([\w-]+):$/gm)]
-  .map(m => m[1]).filter(j => j !== 'ci-required');
+  .map(m => m[1]).filter(j => !['ci-required', 'dispatched-status'].includes(j));
 const gateJobs = gate.match(/needs: \[([^\]]+)\]/)[1].split(',').map(j => j.trim());
 assert.deepEqual(new Set(gateJobs), new Set(jobIds), 'every workflow job must reach the required gate');
+const reporter = workflow.split('\n  dispatched-status:')[1];
+assert.match(reporter, /needs: ci-required/);
+assert.match(reporter, /always\(\).*github.event_name == 'workflow_dispatch'/);
+assert.match(reporter, /permissions:\s+statuses: write\s+runs-on:/);
+assert(!/^\s*(?:- )?uses:/m.test(reporter), 'the status writer never executes candidate code');
+assert.match(reporter, /GATE_RESULT:.*needs.ci-required.result/);
 assert.match(workflow, /cancel-in-progress:.*refs\/heads\/main/);
 assert(!workflow.split('\n  site:')[1].split('\n  native-mac:')[0].includes("github.event_name != 'pull_request'"), 'PRs build the current site');
 assert.match(workflow, /node scripts\/check_ci_policy\.mjs/);

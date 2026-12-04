@@ -29,7 +29,10 @@ try {
     if (run?.status === 'completed') {
       if (!trustedRun(run, { sha, repository, workflow })) throw Error('Release candidate CI failed: ' + run.html_url);
       const jobs = JSON.parse(gh('api', 'repos/' + repository + '/actions/runs/' + run.id + '/jobs?per_page=100')).jobs;
-      if (!jobs.some(j => j.name === 'ci-required' && j.conclusion === 'success')) throw Error('Missing ci-required on ' + sha);
+      if (!jobs.some(j => j.name === 'Validate CI proof' && j.conclusion === 'success')) throw Error('Missing CI proof on ' + sha);
+      const statuses = JSON.parse(gh('api', 'repos/' + repository + '/commits/' + sha + '/status')).statuses;
+      const gate = statuses.find(s => s.context === 'ci-required');
+      if (gate?.state !== 'success' || gate.target_url !== run.html_url) throw Error('Missing required commit status from ' + run.html_url);
       console.log('Generated commit passed CI: ' + run.html_url);
       verified = true;
       break;
