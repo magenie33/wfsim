@@ -21,7 +21,7 @@ const SERVICE_CHECK_JOBS = [...BROWSER_JOBS, 'runtime', 'protocol', 'factory-cas
 const CI_WIRING = ['.github/workflows/ci.yml', '.github/workflows/ship.yml',
   '.github/actions/rust-toolchain/action.yml', '.github/actions/site-tools/action.yml', '.github/actions/built-site/action.yml',
   '.github/actions/site-tools/install.sh', 'scripts/check_site_setup.mjs',
-  'scripts/ci_policy.mjs', 'scripts/ci_runs.mjs', 'scripts/check_ci_policy.mjs',
+  'scripts/ci_policy.mjs', 'scripts/ci_runs.mjs', 'scripts/verify_release_commit.mjs', 'scripts/check_ci_policy.mjs',
   'scripts/ci_client_inputs.mjs', 'scripts/gen_worker_parts.mjs',
   'scripts/ci_hotfix.mjs', 'scripts/check_ci_hotfix.mjs', 'scripts/check_ci_partitions.mjs',
   'scripts/ci_fast.mjs', 'scripts/check_ci_fast.mjs', 'scripts/full_work.mjs',
