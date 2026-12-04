@@ -16,7 +16,7 @@
 // optimizer's fleets rely on `onerror` for load failures.
 const loadFailed = (cause) => postMessage({ kind: "load_failed", cause });
 try {
-  importScripts("/pkg/wfsim_wasm.75df8b6c93c3.js");
+  importScripts("/pkg/wfsim_wasm.c474a23ac71a.js");
 } catch (err) {
   loadFailed("glue");
   throw err;
