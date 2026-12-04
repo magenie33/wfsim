@@ -32,8 +32,29 @@ pub struct Scene3d {
     /// Velocities of the posed targets during a ballistic flight, in XYZ order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ballistic_target_velocities_mps: Vec<Vec3>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub incoming_fire: Vec<IncomingRay>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reticle_updates: Vec<ReticleUpdate>,
     pub placement: Placement,
     pub preselected_target: Option<usize>,
+}
+
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReticleUpdate {
+    pub at: f64,
+    pub point: Vec3,
+}
+
+/// A supplied enemy shot segment in world coordinates on the fight clock.
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct IncomingRay {
+    pub at: f64,
+    pub from: Vec3,
+    pub to: Vec3,
+    pub radius_m: f64,
 }
 
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
@@ -120,6 +141,8 @@ pub struct Controller {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EnemyModel {
+    #[serde(default)]
+    pub in_rift: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enemy_id: Option<String>,
     pub world: Affine,

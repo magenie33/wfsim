@@ -441,6 +441,45 @@ pub struct PeacemakerRampSpec {
     pub max_shots: u32,
 }
 
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChargeInput {
+    pub minimum_ratio: f64,
+    pub full_seconds: f64,
+    pub partial_form: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReticleGuidance {
+    pub speed_fraction: f64,
+    pub delay_seconds: f64,
+    pub blend_seconds: f64,
+    pub degrees_per_second: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LightningChain {
+    pub chance: f64,
+    pub max_failures: u32,
+    pub chain_chance: f64,
+    pub delays: [f64; 3],
+    pub range_m: f64,
+    pub distance_weight: f64,
+    pub initial_victim_weight: f64,
+    pub combo_zoom: f64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AimedGuard {
+    pub break_damage: f64,
+    pub recharge_seconds: f64,
+    pub fill_fraction_per_second: f64,
+    pub fill_seconds: f64,
+}
+
 /// Weapon-declared bespoke combat mechanics, boxed so ordinary weapons pay one pointer.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -451,6 +490,13 @@ pub struct BespokeSpec {
     pub innate_syndicate: Option<String>,
     pub reload_health_fraction: f64,
     pub headshot_health_steal: f64,
+    pub ignores_dissolving_blast: bool,
+    pub reticle_guidance: Option<ReticleGuidance>,
+    pub magazine_deployment_seconds: f64,
+    pub intercept_radius_m: f64,
+    pub aimed_guard: Option<AimedGuard>,
+    pub charge_input: Option<ChargeInput>,
+    pub lightning_chain: Option<LightningChain>,
     pub airborne_detonation: bool,
     pub corpse_conduction_seconds: f64,
     pub extending_beam: Option<(f64, f64, f64)>,

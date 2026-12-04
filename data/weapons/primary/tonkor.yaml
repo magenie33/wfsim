@@ -76,9 +76,6 @@ attack:
     takes_blast_radius_mods: true
     damage: { blast: 650 }   # total 650
 
-unmodeled:
-- Adhesive Blast sticking and fuse timing are not simulated.
-
 source:
   url: https://wiki.warframe.com/w/Tonkor
 

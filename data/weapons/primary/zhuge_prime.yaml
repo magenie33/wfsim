@@ -84,6 +84,9 @@ attack:
 
 reload_from_empty_speed: 0.5
 
+bespoke:
+  ignores_dissolving_blast: true
+
 source:
   url: https://wiki.warframe.com/w/Zhuge_Prime
 

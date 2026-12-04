@@ -2604,3 +2604,194 @@ fn extending_beam_spends_ammo_before_its_first_distant_contact() {
     };
     assert!(first(14.) > first(5.));
 }
+
+#[test]
+fn an_exploding_arrow_ends_at_first_contact_and_its_fixed_blast_reaches_bystanders() {
+    for w in ["attica","zhuge"] {
+        let mut p = params(&json!({"weapon":w,"mods":["thunderbolt","serration","metal_auger"],
+            "enemy":"corrupted_heavy_gunner","level":9999,"duration":5.,
+            "formation":[{"at":[0.,22.]},{"at":[6.,20.]}],"target_at":[0.,20.],
+            "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}}));
+        let effect = p.impact_explosion.as_mut().unwrap();
+        assert!((effect.chance - 0.30).abs() < 1e-5);
+        assert_eq!((effect.part.modified_base, effect.part.radius_m), (250.,10.));
+        effect.chance = 1.;
+        p.spread = None;
+        p.fire_rate = 0.05;
+        let r = record(&p);
+        let direct = direct(&r);
+        assert!(!direct.is_empty() && direct.iter().all(|(i,_)| *i == 0), "{w}: {direct:?}");
+        for i in 0..3 {
+            assert!(r.events().iter().any(|e| e.subject == Some(i) &&
+                matches!(&e.kind, Kind::Damage(d) if d.radial && d.base == 250.)), "{w}: body {i}");
+        }
+    }
+    let no_effect = params(&json!({"weapon":"zhuge_prime","mods":["thunderbolt"]}));
+    assert!(no_effect.impact_explosion.is_none());
+}
+
+#[test]
+fn adhesive_fuse_delays_the_blast_without_delaying_the_direct_hit() {
+    for w in ["tonkor","ogris","kuva_ogris"] {
+        let compare = |cards: &[&str]| {
+            let mut p = params(&json!({"weapon":w,"mods":cards,"enemy":"crewman","level":9999,
+                "scene_3d":{"preset":"source_standard","placement":{"kind":"center_distance","distance":12.}},
+                "duration":8.}));
+            p.spread = None;
+            p.fire_rate = 0.05;
+            let r = record(&p);
+            let first = |radial| r.events().iter().find(|e| matches!(&e.kind, Kind::Damage(d)
+                if d.pellet.is_some() && d.radial == radial)).unwrap().t;
+            (first(false), first(true))
+        };
+        let without = compare(&[]);
+        let sticky = compare(&["adhesive_blast"]);
+        assert!((without.0 - sticky.0).abs() < 1e-8);
+        assert!((sticky.1 - without.1 - 4.0).abs() < 1e-8);
+    }
+}
+
+#[test]
+fn enemy_fire_can_intercept_a_rocket_only_while_it_crosses_the_shot_segment() {
+    for weapon in ["ogris", "kuva_ogris"] {
+        let mut v = json!({"weapon":weapon,"enemy":"crewman","level":9999,"duration":4,
+            "scene_3d":{"preset":"source_standard","placement":{"kind":"center_distance","distance":25.}}});
+        let run = |v: &Value| {
+            let mut p = params(v);
+            p.spread = None;
+            p.fire_rate = 0.1;
+            record(&p)
+        };
+        let bare = run(&v);
+        let trace = &bare.spatial_flights()[0];
+        let hit = trace.flight.impacts[0];
+        let point = trace.flight.muzzle.along(trace.flight.direction, hit.travel * 0.5).0;
+        let time = trace.time + hit.seconds * 0.5;
+        v["scene_3d"]["incoming_fire"] = json!([{"at":time,"from":[point[0]-3.,point[1],point[2]],
+            "to":[point[0]+3.,point[1],point[2]],"radius_m":0.1}]);
+        let stopped = run(&v);
+        let path = &stopped.spatial_flights()[0].flight;
+        assert!(path.impacts.is_empty());
+        assert!((path.detonations[0].seconds - hit.seconds * 0.5).abs() < 1e-6);
+        v["scene_3d"]["incoming_fire"][0]["at"] = json!(time + 1.);
+        assert!(!direct(&run(&v)).is_empty());
+    }
+}
+
+#[test]
+fn aiming_steers_and_slows_the_rocket_while_a_miss_expires_at_six_seconds() {
+    let run = |distance, aiming, updates| {
+        let mut p = params(&json!({"weapon":"tenet_envoy","aiming":aiming,"enemy":"crewman","level":9999,
+            "duration":8,"scene_3d":{"preset":"source_standard","reticle_updates":updates,
+                "placement":{"kind":"center_distance","distance":distance}}}));
+        p.spread = None;
+        p.fire_rate = 0.05;
+        record(&p)
+    };
+    let aimed = run(24., true, json!([]));
+    let hip = run(24., false, json!([]));
+    assert!(aimed.spatial_flights()[0].flight.impacts[0].seconds > hip.spatial_flights()[0].flight.impacts[0].seconds);
+    let miss = run(300., true, json!([{"at":0.11,"point":[300.,30.,200.]}]));
+    let path = &miss.spatial_flights()[0].flight;
+    assert!(path.impacts.is_empty());
+    let det = &path.detonations[0];
+    assert!(det.expired && (det.seconds - 6.).abs() < 1e-8 && det.point.0[0] > 20.);
+}
+
+#[test]
+fn release_ratio_selects_the_native_charge_projectile_or_an_unfired_input() {
+    let at = |weapon, pct| params(&json!({"weapon":weapon,"enemy":"crewman","level":9999,
+        "charge_release_pct":pct,"duration":5}));
+    for ratio in [20., 32.] {
+        let p = at("lanka", ratio);
+        assert!(!record(&p).events().iter().any(|e| matches!(e.kind, Kind::Strike { .. })));
+    }
+    for (pct, speed) in [(40.,200.), (75.,200.), (100.,250.)] {
+        let p = at("lanka", pct);
+        assert!((p.charge_seconds.unwrap() - pct / 100.).abs() < 1e-6);
+        assert_eq!(p.projectile_speed_mps, Some(speed));
+        assert!(!direct(&record(&p)).is_empty());
+    }
+    assert!(direct(&record(&at("daikyu", 99.))).is_empty());
+    assert!(!direct(&record(&at("daikyu", 100.))).is_empty());
+}
+
+#[test]
+fn tapping_a_charge_fed_magazine_costs_more_rounds_as_it_empties() {
+    for id in ["phantasma","phantasma_prime"] {
+        let mut p = params(&json!({"weapon":id,"mode":"alternate","charge_release_pct":0.,
+            "enemy":"crewman","level":9999,"duration":15}));
+        assert_eq!(p.ammo_cost, 2.);
+        p.magazine_size = 22.;
+        p.reserve_ammo = 0.;
+        p.infinite_reserve = false;
+        let r = fight::record(&p, 7, 0., 15., 20000, 0);
+        let remaining: Vec<_> = r.events().iter().filter(|e| matches!(e.kind, Kind::Strike { .. }))
+            .map(|e| e.weapon.magazine).collect();
+        assert_eq!(remaining, [20,18,16,13,10,6,0], "{id}");
+    }
+}
+
+#[test]
+fn lightning_fires_after_three_failures_and_ends_with_the_third_strike() {
+    let mut v = request("vadarya_prime", 1, true);
+    v["duration"] = json!(12.);
+    let mut p = params(&v);
+    let rule = p.bespoke.as_mut().unwrap().lightning_chain.as_mut().unwrap();
+    assert_eq!((rule.chance, rule.max_failures), (0.70, 3));
+    rule.chance = 0.;
+    rule.chain_chance = 1.;
+    p.spread = None;
+    let r = fight::record(&p, 7, 0., 12., 20000, 0);
+    let damage: Vec<_> = r.events().iter().filter_map(|e| match &e.kind {
+        Kind::Damage(d) if d.pellet.is_some() => Some((e.t,d.origin)), _ => None,
+    }).collect();
+    use wfsim_engine::record::Origin;
+    let contacts: Vec<_> = damage.iter().filter(|(_, o)| *o == Origin::Own).map(|(t,_)| *t).collect();
+    let strikes: Vec<_> = damage.iter().filter(|(_, o)| *o == Origin::Chain).map(|(t,_)| *t).collect();
+    assert!(contacts.len() >= 4 && strikes.len() >= 3, "{damage:?}");
+    for (at, delay) in strikes.iter().zip([0.5,0.8,1.0]) {
+        assert!((at - contacts[3] - delay).abs() < 1e-6);
+    }
+    assert!(strikes.len() <= 3 * (contacts.len()/4));
+}
+
+#[test]
+fn a_cold_pulse_can_slow_a_crossing_target_without_pinning_it_to_the_delayed_blast() {
+    let recipients = |speed| {
+        let mut p = params(&json!({"weapon":"lenz","enemy":"corrupted_heavy_gunner","level":9999,
+            "target_at":[0.,5.],"formation":[{"at":[1.0,5.]}],
+            "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"},
+                "ballistic_target_velocities_mps":[[0.,0.,0.],[speed,0.,0.]]},"duration":5.}));
+        p.spread = None;
+        p.fire_rate = 0.05;
+        let r = record(&p);
+        let hit = |ty| r.events().iter().any(|e| e.subject == Some(1)
+            && matches!(&e.kind, Kind::Damage(d) if d.radial && d.dtype == ty));
+        use wfsim_engine::rules::damage::DamageType;
+        (hit(DamageType::Cold), hit(DamageType::Blast))
+    };
+    assert_eq!(recipients(6.), (true, true));
+    assert_eq!(recipients(18.), (true, false));
+}
+
+#[test]
+fn aiming_blocks_frontal_projectiles_and_charges_the_single_shot_gauge() {
+    let hits: Vec<_> = (0..13).map(|i| json!({"at":i as f64+0.2,"damage":35.0,"blocking":false,
+        "projectile":true,"source_body":0})).collect();
+    let mut v = json!({"weapon":"higasa","mode":"cycle","enemy":"thrax_centurion","level":9999,
+        "target_at":[0,5],"formation":[{"at":[0,-5]}],"duration":16,"runs":1,
+        "incoming_hits":hits,"scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}});
+    let run = |v: &Value| {
+        let mut p = params(v);
+        p.magazine_size = 10000.;
+        if let Some(c) = p.cycle.as_mut() { c.base_form.magazine_size = 10000.; }
+        fight::run_once(&p,&mut wfsim_engine::rules::rng::Rng::new(42))
+    };
+    let frontal = run(&v);
+    assert!(frontal.incoming.blocked > 0. && frontal.transforms > 0 && frontal.kills == 0, "{:?} {}", frontal.incoming, frontal.transforms);
+    for h in v["incoming_hits"].as_array_mut().unwrap() { h["source_body"] = json!(1); }
+    let back = run(&v);
+    assert_eq!(back.incoming.blocked,0.);
+    assert_eq!(back.transforms,0);
+}

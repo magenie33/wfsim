@@ -17,9 +17,6 @@ grip_type: ""
 # full base; the child bomblets carry their own Multiplying class on `cluster:`.
 co_behavior: additive_with_base_damage
 
-unmodeled:
-- The escalating ammo cost the wiki lists under Bugs (2/2/2/3/3/4/6 through a magazine, and -1 damage per extra ammo) is not modelled, so the number reads slightly high.
-
 attack:
   extra_hit_reads: even   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from

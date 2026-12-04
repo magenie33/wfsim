@@ -362,7 +362,8 @@ pub fn resolve_for(
     let mut ss_vortex_chance = 0.0f64;
     let mut ss_seen = false;
     let mut bursting_mass: Option<(f64, f64)> = None;
-    let mut impact_explosion_spec: Option<(f64, f64, f64, f64)> = None;
+    let mut sticky_grenade_chance = 0.0;
+    let mut impact_explosion_spec: Option<(f64, f64, f64, f64, bool)> = None;
     // CARRIED, NOT SPENT — the mods that scale off the PLAYER. Folded in
     // `resolve_for`, which has the Tenno, the same way `base.gated` is.
     let mut tenno_scaled: Vec<TennoScaledTerm> = base.tenno_scaled.clone();
@@ -850,8 +851,11 @@ pub fn resolve_for(
                         AcidShellsPart::RadiusM(v) => acid.radius_m += v,
                     }
                 }
-                ModEffect::ImpactExplosion { chance, damage, radius_m, falloff_reduction } => {
-                    impact_explosion_spec = Some((chance, damage, radius_m, falloff_reduction));
+                ModEffect::StickyGrenade(v) => sticky_grenade_chance = v.clamp(0.0, 1.0),
+                ModEffect::ImpactExplosion { chance, damage, radius_m, falloff_reduction, dissolves_projectile } => {
+                    if !dissolves_projectile || base.bespoke.as_ref().is_none_or(|b| !b.ignores_dissolving_blast) {
+                        impact_explosion_spec = Some((chance, damage, radius_m, falloff_reduction, dissolves_projectile));
+                    }
                 }
                 ModEffect::GrantsLingering(field) => granted_lingering = Some(field),
                 ModEffect::LingeringAreaFraction(v) => granted_area_fraction = v,
@@ -1251,11 +1255,13 @@ pub fn resolve_for(
                 .round()
                 .max(1.0)
         });
+    let charge_ratio = tenno.state.charge_release_ratio.unwrap_or(1.0);
+    let charge_rounds = (mag_size * charge_ratio).ceil().max(base.ammo_cost).min(mag_size);
     let charge_scale = match (
         base.charge_ammo_per_second,
         base.bespoke.as_ref().and_then(|b| b.clip_charge),
     ) {
-        (Some(_), _) if base.magazine_size > 0.0 => mag_size / base.magazine_size,
+        (Some(_), _) if base.magazine_size > 0.0 => charge_rounds / base.magazine_size,
         (_, Some(cc_spec)) if cc_spec.base_magazine > 0.0 => {
             clip_charge_modded_magazine / cc_spec.base_magazine
         }
@@ -1635,12 +1641,15 @@ pub fn resolve_for(
             }
         }
     });
-    let impact_explosion = impact_explosion_spec.map(|(chance, dmg, rad_m, falloff)| {
+    let impact_explosion = impact_explosion_spec.map(|(chance, dmg, rad_m, falloff, dissolves_projectile)| {
         let mut bv = DamageVector::new();
         bv.add(DamageType::Blast, dmg);
-        (
+        ImpactExplosion {
             chance,
-            ResolvedRadial {
+            dissolves_projectile,
+            self_stagger_reduction: indirect.iter().filter(|(stat, _)| *stat == IndirectStat::SelfStagger)
+                .map(|(_, value)| value).sum::<f64>().clamp(0.0, 1.0),
+            part: ResolvedRadial {
                 damage: bv,
                 modified_base: dmg,
                 crit_damage: 1.0,
@@ -1655,7 +1664,7 @@ pub fn resolve_for(
                 co_base: CoBase::new(dmg, dmg, CoStage::Radial),
                 ..ResolvedRadial::default()
             },
-        )
+        }
     });
     // THE SPECTRAL DAGGER, through every bucket but the base-damage one — see
     // `build_in` — and only on a panel whose Genesis tier makes them.
@@ -2430,6 +2439,7 @@ pub fn resolve_for(
         combo_tier_heat,
         glaive_pods,
         reload_return,
+        sticky_grenade_chance,
         impact_explosion,
         shockwave: base.shockwave,
         // THE HEAVY'S WIND-UP TAKES THE SAME BUCKET the script's does, because
@@ -2582,7 +2592,7 @@ pub fn resolve_for(
                 } else {
                     0.0
                 };
-                Some(crate::rules::sim::charge_time(mag_size / rate, cr + from_rate))
+                Some(crate::rules::sim::charge_time(mag_size * charge_ratio / rate, cr + from_rate))
             }
             _ => base.charge_seconds.map(|c| {
             let from_rate = if base.fire_rate_shortens_draw {
@@ -2590,6 +2600,8 @@ pub fn resolve_for(
             } else {
                 0.0
             };
+            let c = base.bespoke.as_ref().and_then(|b| b.charge_input.as_ref())
+                .zip(tenno.state.charge_release_ratio).map_or(c, |(rule, fraction)| rule.full_seconds * fraction);
             crate::rules::sim::charge_time(c, cr + from_rate) + base.post_charge_hold_seconds
             }),
         },
@@ -2603,7 +2615,7 @@ pub fn resolve_for(
         // full magazine on full charge" — so the shot's price is the magazine
         // it just spent, which is also why a bigger magazine is not free.
         ammo_cost: match base.charge_ammo_per_second {
-            Some(rate) if rate > 0.0 => mag_size,
+            Some(rate) if rate > 0.0 => charge_rounds,
             _ => base.ammo_cost,
         },
         headshot_bonus_multiplicative: base.headshot_bonus_multiplicative,
@@ -2816,7 +2828,8 @@ pub fn resolve_for(
             seconds: c.seconds + combo_seconds_bonus,
             ..c
         }),
-        sniper_combo_builds: tenno.state.aiming,
+        sniper_combo_builds: tenno.state.aiming && base.bespoke.as_ref().and_then(|b| b.lightning_chain)
+            .is_none_or(|rule| zoom.magnification.unwrap_or(0.0) >= rule.combo_zoom),
         crit_chance_per_tendril: per_tendril_cc,
         crit_chance_per_hit,
         acid_shells: (acid_seen && !requires_ground_finisher).then_some(acid),

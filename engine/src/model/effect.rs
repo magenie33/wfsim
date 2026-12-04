@@ -855,8 +855,10 @@ pub enum ModEffect {
     FlatBlastRadius(f64),
     /// Additive status-chance bonus on the weapon's radial explosion only.
     RadialStatusChanceBonus(f64),
+    StickyGrenade(f64),
     /// Fixed-damage projectile impact explosion (Concealed Explosives).
     ImpactExplosion {
+        dissolves_projectile: bool,
         chance: f64,
         damage: f64,
         radius_m: f64,

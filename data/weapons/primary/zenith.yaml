@@ -61,8 +61,11 @@ attack:
   range_m: 300.0
   damage: { impact: 15, puncture: 120, slash: 15 }   # total 150
 
-unmodeled:
-- The semi-auto mode is entered by deploying a disc that lasts until a reload and highlights enemy heads within 20 m through walls (wiki). The sim does not use the highlight or the disc's timer, so the mode is available from the first shot.
+mode_switch_seconds: 0.0
+bespoke:
+  magazine_deployment_seconds: 0.833
+non_combat:
+- The deployed disc highlights enemy heads within 20 m.
 
 source:
   url: https://wiki.warframe.com/w/Zenith

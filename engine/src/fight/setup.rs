@@ -1617,6 +1617,7 @@ impl FightParams {
             unmodded_fire_rate: panel.base_fire_rate,
             refire: panel.refire,
             charge_seconds: panel.charge_seconds,
+            charges_from_magazine: panel.charge_ammo_per_second.is_some(),
             charge_speed: panel.charge_speed,
             bow_cycle: panel.bow_cycle,
             charge_cadence: panel.charge_cadence,
@@ -1745,6 +1746,7 @@ impl FightParams {
             combo_tier_heat: panel.combo_tier_heat.clone(),
             glaive_pods: panel.glaive_pods,
             reload_return: panel.reload_return,
+            sticky_grenade_chance: panel.sticky_grenade_chance,
             impact_explosion: panel.impact_explosion,
             toxin_death_burst_part: panel.bespoke.as_deref().and_then(|b| b.toxin_death_burst).map(|tb| {
                 let mut dv = DamageVector::new();

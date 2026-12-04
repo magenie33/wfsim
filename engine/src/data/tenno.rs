@@ -28,6 +28,8 @@ use crate::rules::damage::DamageType;
 /// One scenario hit at the block/redirection stage. Ally distance is in metres.
 #[derive(Debug, Clone, Copy, Deserialize, PartialEq)]
 pub struct IncomingHit {
+    #[serde(default)]
+    pub projectile: bool,
     pub at: f64,
     pub damage: f64,
     pub blocking: bool,
@@ -408,6 +410,8 @@ pub struct TennoState {
     #[serde(default)]
     pub trigger_release_seconds: f64,
     #[serde(default)]
+    pub charge_release_ratio: Option<f64>,
+    #[serde(default)]
     pub airborne_detonation_seconds: f64,
     #[serde(default)]
     pub aim_gliding: bool,
@@ -563,6 +567,7 @@ impl Default for TennoState {
             sprint_on_reload: false,
             holster_to_refill: false,
             trigger_release_seconds: 0.0,
+            charge_release_ratio: None,
             airborne_detonation_seconds: 0.0,
             aim_gliding: false,
             overshields: false,

@@ -34,7 +34,7 @@ attack:
   infinite_body_punch_through: true
   projectile_width_m: 2.0
   forced_procs: [cold]
-  cold_trail: { duration_seconds: 10.0, tick_interval_seconds: 1.0 }
+  cold_trail: { duration_seconds: 10.0, tick_interval_seconds: 1.0, half_width_m: 1.375, height_m: 1.0, ground_probe_m: 3.6 }
   damage: { cold: 500, puncture: 250, slash: 250 }
 
   spread:
@@ -45,8 +45,6 @@ attack:
       uniform: false
       hip_min_deg: 6.0
       hip_max_deg: 18.0
-unmodeled:
-- reason: projectile_callbacks
 
 source:
   url: https://wiki.warframe.com/w/Nunchasa

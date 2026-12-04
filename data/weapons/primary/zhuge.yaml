@@ -59,9 +59,6 @@ attack:
   # see notes: no_range_row_attack_5
   damage: { impact: 5, puncture: 75, slash: 20 }   # total 100
 
-unmodeled:
-- 'Not offered here: the bow-exclusive Thunderbolt, which on this weapon turns every bolt into a grenade, a second damage source.'
-
 source:
   url: https://wiki.warframe.com/w/Zhuge
 

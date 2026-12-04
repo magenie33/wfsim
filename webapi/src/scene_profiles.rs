@@ -119,6 +119,10 @@ struct SourceRequest {
     projectile_wall_half_extents_m: Option<[f64; 2]>,
     #[serde(default)]
     ballistic_target_velocities_mps: Vec<Vec3>,
+    #[serde(default)]
+    incoming_fire: Vec<wfsim_engine::model::IncomingRay>,
+    #[serde(default)]
+    reticle_updates: Vec<wfsim_engine::model::ReticleUpdate>,
     placement: Option<Placement>,
     #[serde(default)]
     enemy_yaw_deg: f64,
@@ -402,6 +406,8 @@ pub(crate) fn source_default<'a>(
         preset,
         projectile_wall_half_extents_m,
         ballistic_target_velocities_mps,
+        incoming_fire,
+        reticle_updates,
         placement,
         enemy_yaw_deg,
         carrier,
@@ -525,6 +531,8 @@ pub(crate) fn source_default<'a>(
             maximum_flight_seconds: 2.,
             projectile_wall_half_extents_m,
             ballistic_target_velocities_mps,
+            incoming_fire,
+            reticle_updates,
             placement: resolved_placement,
             preselected_target: None,
         },

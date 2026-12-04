@@ -101,8 +101,8 @@ attack:
     takes_blast_radius_mods: true
     damage: { puncture: 183.0, slash: 155.0, blast: 349.0 }   # total 687
 
-unmodeled:
-- The rocket flies at 60 m/s and can be shot down; nothing shoots back here, so every rocket arrives.
+bespoke:
+  intercept_radius_m: 0.15
 
 source:
   url: https://wiki.warframe.com/w/Kuva_Ogris

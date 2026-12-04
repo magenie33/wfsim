@@ -1950,6 +1950,10 @@ impl DebuffState {
     /// movement will be Slowed by 90%" — is the SLOW table's ninth rung and
     /// says nothing about this one. A measurement beats a reading of a
     /// neighbouring table.
+    pub(super) fn chill_speed(stacks: usize) -> f64 {
+        if stacks == 0 { 1.0 } else { 0.5 - 0.05 * stacks.saturating_sub(1).min(8) as f64 }
+    }
+
     pub(super) fn chill_cd_bonus(&self) -> f64 {
         match self.freeze.len() {
             0 => 0.0,

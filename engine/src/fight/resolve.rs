@@ -258,7 +258,10 @@ pub(super) fn resolve_the_shot(
         // The cost of one round, the expression the spend below pays — one
         // spelling, so the last-round gate and the payment cannot drift.
         let shots_now = spool_after_pause(active, spool, t);
-        let base_cost = if active.bespoke.as_ref().is_some_and(|b| b.magazine_fraction_damage) {
+        let base_cost = if active.charges_from_magazine {
+            let available = ammo.available(params, incarnon);
+            (active.ammo_cost * ammo.cap / available.max(1.0)).round().min(available)
+        } else if active.bespoke.as_ref().is_some_and(|b| b.magazine_fraction_damage) {
             ammo.available(params, incarnon).max(0.0)
         } else {
             active.bespoke.as_ref().and_then(|b| b.pellet_spool)

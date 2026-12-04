@@ -36,6 +36,8 @@ attack:
   range_m: 300.0
   damage: { impact: 4.5, puncture: 6, slash: 19.5 }   # total 30
 
+bespoke: {}
+
 source:
   url: https://wiki.warframe.com/w/Zenith
 reload_seconds: 1.6

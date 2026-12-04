@@ -741,6 +741,15 @@ impl Scene {
     }
 
     fn prepare_internal(mut input: Scene3d, count: usize, head_center: bool, aim: Option<FloorAim>, proxy_limit: usize) -> Result<Self, String> {
+        if input.reticle_updates.iter().any(|k| !k.at.is_finite() || k.at < 0.0 || k.point.0.iter().any(|v| !v.is_finite()))
+            || input.reticle_updates.windows(2).any(|pair| pair[0].at >= pair[1].at) {
+            return Err("reticle_updates needs finite points and strictly increasing times".into());
+        }
+        if input.incoming_fire.iter().any(|ray| !ray.at.is_finite() || ray.at < 0.0 ||
+            !ray.radius_m.is_finite() || ray.radius_m < 0.0 ||
+            ray.from.0.iter().chain(ray.to.0.iter()).any(|p| !p.is_finite())) {
+            return Err("incoming_fire needs a finite time, segment and nonnegative radius".into());
+        }
         let velocities = &input.ballistic_target_velocities_mps;
         if !velocities.is_empty() && (velocities.len() != count || velocities.iter().any(|v| v.0.iter().any(|n| !n.is_finite()))) {
             return Err("ballistic_target_velocities_mps needs one finite XYZ vector per enemy".into());
@@ -1776,7 +1785,7 @@ impl Scene {
         let mut accumulated = 0.0_f32;
         let max_distance = range.min(speed.unwrap_or(100_000.) * self.input.maximum_flight_seconds);
         let line = flight.direction.normalized().unwrap_or(self.reticles[usize::from(head)].direction);
-        let wall = self.wall_contact(phys_origin, line);
+        let wall = self.wall_contact(phys_origin, line).filter(|_| pierce < crate::rules::space::INFINITE_PUNCH_THROUGH_M);
         let max_distance = if let Some((distance, _)) = wall.filter(|(d, _)| *d <= max_distance) {
             flight.stopped_at = Some(phys_origin.along(line, distance));
             distance

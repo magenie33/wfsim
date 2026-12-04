@@ -20,10 +20,11 @@ exclusive_to:
 - zarr
 - kuva_zarr
 - helstrum
-lower_ranks_unmodelled: true
-description: Grenades have 100% chance to stick to surfaces.
+description: Grenades have X% chance to stick to surfaces.
 # Sticky grenades alter projectile collisions and fuse timing, including manually detonated Penta grenades.
 effects:
-- kind: unmodelled
+  - kind: sticky_grenade
+    rank0: 0.16666667
+    rankMax: 1.0
 source:
   url: "https://wiki.warframe.com/w/Adhesive_Blast"

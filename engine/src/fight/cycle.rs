@@ -254,6 +254,9 @@ pub(super) fn charge_magazine_cycle(
                 }
                 let rs = live_reload_speed(params, &cy.base_form, *rs_armed, buff_stacks, *t);
                 let spent = live_reload_time_for_capacity(&cy.base_form, params, arc, rs, *t, from_empty, cy.base_form.magazine_size);
+                if cy.base_form.bespoke.as_ref().is_some_and(|b| b.aimed_guard.is_some()) {
+                    bespoke.shield_closed_until = bespoke.shield_closed_until.max(*t + spent);
+                }
                 schedule_reload_effects(&cy.base_form, ammo, incarnon.base_magazine, cy.base_form.magazine_size, *t, spent, from_empty);
                 windows.perfect_reload_heat = false;
                 if from_empty && cy.base_form.empty_reload_radial.is_some() {
@@ -356,6 +359,9 @@ pub(super) fn charge_magazine_cycle(
                 Some(pr) => full_spent * pr.window_pct,
                 None => full_spent,
             };
+            if params.bespoke.as_ref().is_some_and(|b| b.aimed_guard.is_some()) {
+                bespoke.shield_closed_until = bespoke.shield_closed_until.max(*t + spent);
+            }
             schedule_reload_effects(params, ammo, ammo.loaded, ammo.cap, *t, spent, from_empty);
             if from_empty && params.empty_reload_radial.is_some() {
                 bespoke.empty_reload_burst_at = Some(*t);
@@ -477,8 +483,16 @@ pub(super) fn charge_the_gauge(
             // The completing shot has paid its ammunition. Select the next
             // input here; the top of the loop prices the selected form and
             // decides any reload before it fires.
-            let action = apl.pick(&incarnon.now(params, ammo, 0.0, *t, tennokai, &remains, None));
-            if action == Action::TransformIn || (cy.ends == Ends::SingleShot && action == Action::AltFire) {
+            let decision = incarnon.now(params, ammo, 0.0, *t, tennokai, &remains, None);
+            let has_guard = cy.base_form.bespoke.as_ref().is_some_and(|b| b.aimed_guard.is_some());
+            let action = apl.pick(&decision);
+            if has_guard && action == Action::AttemptAltFire && decision.gauge_pct < 1.0 {
+                incarnon.charges = 0;
+                bespoke.shield_fractional_charge = 0.0;
+                record_weapon(params, rec, ammo, incarnon);
+                return;
+            }
+            if action == Action::TransformIn || (cy.ends == Ends::SingleShot && (action == Action::AltFire || (has_guard && action == Action::AttemptAltFire))) {
                 if cy.ends == Ends::SingleShot {
                     incarnon.frozen_beam.swap(beam, target_ramps, *t, *t);
                     incarnon.in_base_form = false;

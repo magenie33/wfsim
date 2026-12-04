@@ -53,6 +53,7 @@ valence:
   max: 0.60
 
 attack:
+  ballistic_contact_blasts: true
   extra_hit_reads: even   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from
   spread:
@@ -110,9 +111,8 @@ attack:
     crit_multiplier: 2.6
     status_chance: 0.24
 
-unmodeled:
-- The rockets can be guided by aiming and fired from behind cover, at half speed while guided (20 m/s against 40). The target here does not move, so guidance changes nothing.
-- A rocket that hits nothing detonates after 6 s; the sim does not model a miss.
+bespoke:
+  reticle_guidance: { speed_fraction: 0.5, delay_seconds: 0.1, blend_seconds: 0.3, degrees_per_second: 720.0 }
 
 source:
   url: https://wiki.warframe.com/w/Tenet_Envoy

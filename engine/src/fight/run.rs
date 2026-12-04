@@ -575,6 +575,11 @@ pub fn run_once_traced(
     // **THE LIST THIS RUN EXECUTES**, composed once rather than per decision:
     // it is the same list for the whole engagement, and building it inside the
     // loop would allocate on every shot.
+    let has_dissolving_blast = seats.iter().any(|seat| {
+        let has = |p: &FightParams| p.impact_explosion.is_some_and(|b| b.dissolves_projectile);
+        has(seat.params) || seat.params.cycle.as_ref().is_some_and(|c| has(&c.base_form))
+            || seat.params.toggle.as_ref().is_some_and(|toggle| has(&toggle.other))
+    });
     let has_evolution_fields = seats.iter().any(|s| s.params.evolution_field.is_some() || s.params.melee_perks.shard_echo.is_some() || s.params.shockwave.is_some_and(|wave| wave.shatters_glass));
     let has_scheduled_entities = seats.iter().any(|s| {
         s.params.embed.is_some_and(|e| e.hover_seconds.is_some()) || s.params.melee_perks.rapiers.is_some() || s.params.heavy_shock_fraction > 0.0 || s.params.blob.is_some()
@@ -605,6 +610,20 @@ pub fn run_once_traced(
             for s in &mut seats {
                 entities.extend(s.arc.pending_fields.drain(..).map(Entity::Cloud));
                 entities.extend(s.arc.shard_hits.drain(..).map(Entity::ShardHit));
+            }
+        }
+        if has_dissolving_blast {
+            for actor in &mut seats {
+                if !actor.bespoke.stagger_events.is_empty() {
+                    actor.bespoke.stagger_events.sort_by(|a, b| a.0.total_cmp(&b.0));
+                    let before = actor.next_t;
+                    actor.bespoke.stagger_events.retain(|&(at, recovery)| {
+                        if at > actor.next_t { return true; }
+                        actor.next_t = actor.next_t.max(at + recovery);
+                        false
+                    });
+                    r.downtime_seconds += actor.next_t.min(params.duration_seconds) - before.min(params.duration_seconds);
+                }
             }
         }
         let due = next_seat(&seats, params.duration_seconds);
@@ -656,6 +675,24 @@ pub fn run_once_traced(
                     continue;
                 }
                 let me = &mut seats[seat];
+                let active = me.params.cycle.as_ref().filter(|_| me.incarnon.in_base_form)
+                    .map_or(me.params, |cy| &cy.base_form);
+                if let Some(guard) = active.bespoke.as_ref().and_then(|b| b.aimed_guard)
+                    .filter(|_| hit.projectile && hit.ally_distance_m.is_none() && me.params.tenno.state.aiming
+                        && hit.at >= me.bespoke.shield_closed_until && !me.incarnon.power_shot_armed) {
+                    let frontal = hit.source_body.and_then(|i| bodies.get(i)).is_none_or(|source|
+                        crate::rules::space::off_axis_deg(me.params.player_at, me.params.aim_point(), source.state.at) <= 90.0);
+                    if frontal {
+                        me.bespoke.advance_guard(me.params, &mut me.incarnon, hit.at);
+                        me.bespoke.shield_update = hit.at;
+                        me.bespoke.shield_fill_until = hit.at + guard.fill_seconds;
+                        if hit.damage >= guard.break_damage {
+                            me.bespoke.shield_closed_until = hit.at + guard.recharge_seconds;
+                        }
+                        r.incoming.blocked += hit.damage;
+                        continue;
+                    }
+                }
                 let guard = me.params.tenno.state.melee_equipped && hit.blocking;
                 match hit.ally_distance_m {
                     Some(distance) => {
@@ -890,6 +927,7 @@ pub fn run_once_traced(
             // THE OTHER MODE, TAKEN UP: its params, what it reads and its list,
             // and the one magazine held to what this mode holds.
             Flow::Switch => {
+                me.bespoke.deployment_refill = None;
                 if let Some(o) = me.other.as_mut() {
                     if me.params.beam_ramp.is_some_and(|s| s.reset_on_release) {
                         me.beam = BeamRamp::default();
@@ -1289,8 +1327,16 @@ pub fn run_once_traced(
             0.0
         };
 
-        let magazine_damage = active.bespoke.as_ref().filter(|b| b.magazine_fraction_damage)
-            .map(|_| (me.ammo.available(me.params, &me.incarnon) / me.ammo.cap.max(1.0)).clamp(0.0, 1.0));
+        let loaded = me.ammo.available(me.params, &me.incarnon);
+        let magazine_damage = if active.charges_from_magazine {
+            let cost = (active.ammo_cost * me.ammo.cap / loaded.max(1.0)).round().min(loaded);
+            let wasted = (cost - active.ammo_cost).max(0.0);
+            Some((loaded / active.ammo_cost.max(1.0)).min(1.0)
+                * (1.0 - wasted / modded_base.max(1.0)).max(0.0))
+        } else {
+            active.bespoke.as_ref().filter(|b| b.magazine_fraction_damage)
+                .map(|_| (loaded / me.ammo.cap.max(1.0)).clamp(0.0, 1.0))
+        };
         let Resolved {
             mut flat_crit,
             crit_chance_relative,
@@ -1709,7 +1755,7 @@ pub fn run_once_traced(
         };
         let single_shot = !me.incarnon.in_base_form
             && me.params.cycle.as_ref().is_some_and(|c| c.ends == Ends::SingleShot);
-        lay_cold_trail(me.seat, active, t, &mut entities);
+        if me.params.scene_3d.is_none() { lay_cold_trail(me.seat, active, t, &mut entities); }
         if soul_volley > 0 {
             if let Some((ss, proj)) = parent_active
                 .bespoke
@@ -1743,7 +1789,7 @@ pub fn run_once_traced(
                     let stagger = 0.04 * f64::from(si_idx);
                     if proj_spatial {
                         sl.t = t + stagger;
-                        spatial::launch(sl, proj, me, &bodies, rec);
+                        spatial::launch(sl, proj, me, &bodies, rec, &mut entities);
                     } else {
                         sl.t = t + stagger + proj.flight_seconds(me.params.gap()).max(1e-4);
                         me.in_flight.push_back(sl);
@@ -1768,7 +1814,7 @@ pub fn run_once_traced(
         if spatial || arrival_delay > 0.0 {
             let swing = landing.swing.clone();
             if spatial {
-                spatial::launch(landing, active, me, &bodies, rec);
+                spatial::launch(landing, active, me, &bodies, rec, &mut entities);
             } else {
                 let burst_len = active.burst.map_or(1, |b| b.count.max(1));
                 me.in_flight.push_back(Landing {

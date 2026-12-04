@@ -538,6 +538,7 @@ function renderScenarioFields(ids, opts = {}) {
     $(ids.technique).innerHTML = `
       ${aimField(w, sim)}
       ${zoomField(w, sim)}
+      ${w.has_charge_release_input ? `<label>${escHtml(tr("Release at charge (%, -1 follows mode)"))} <input type="number" data-k="charge_release_pct" min="-1" max="100" step="1" value="${sim.charge_release_pct ?? -1}"></label>` : ""}
       ${w.airborne_detonation ? `<label>${escHtml(tr("Detonate after release (s, 0 for impact)"))} <input type="number" data-k="airborne_detonation_seconds" min="0" max="10" step="0.01" value="${Number(sim.airborne_detonation_seconds) || 0}"></label>` : ""}
       ${w.has_trigger_spool ? `<label>${escHtml(tr("Trigger release between shots (s)"))} <input type="number" data-k="trigger_release_seconds" min="0" max="10" step="0.01" value="${Number(sim.trigger_release_seconds) || 0}"></label>` : ""}
       ${["primary", "secondary"].includes(w.slot) ? `<label class="check"><input type="checkbox" data-k="holster_to_refill"${sim.holster_to_refill ? " checked" : ""}> ${escHtml(tr("Holster to refill the magazine"))}</label>` : ""}

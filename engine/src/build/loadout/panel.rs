@@ -168,6 +168,14 @@ pub struct ResolvedSpectralDagger {
     pub rules: crate::model::SpectralDaggerRules,
 }
 
+#[derive(Debug, Clone, Copy)]
+pub struct ImpactExplosion {
+    pub chance: f64,
+    pub part: ResolvedRadial,
+    pub dissolves_projectile: bool,
+    pub self_stagger_reduction: f64,
+}
+
 /// The radial part after mod resolution.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct ResolvedRadial {
@@ -574,7 +582,8 @@ pub struct ResolvedPanel {
     pub combo_tier_heat: Option<ResolvedComboTierHeat>,
     pub glaive_pods: Option<ResolvedGlaivePods>,
     pub reload_return: Option<ResolvedReloadReturn>,
-    pub impact_explosion: Option<(f64, ResolvedRadial)>,
+    pub sticky_grenade_chance: f64,
+    pub impact_explosion: Option<ImpactExplosion>,
     /// See [`crate::data::weapons::AttackSpec::shockwave`]; nothing modifies it.
     pub shockwave: Option<crate::model::Shockwave>,
     /// THE CLASS'S HEAVY ATTACK — its multiplier, and its wind-up already

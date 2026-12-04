@@ -4423,3 +4423,39 @@ uses its own radius and clock.
   stopping position and use posed target volumes for field and burst reach.
   The 3D placement approximation uses the shot's reticle line for the emitted
   group. Orb merging and passthrough retain the existing grouping policy.
+
+### Thunderbolt
+
+Each arrow rolls the equipped rank's explosion chance. A successful roll
+retains the first direct impact and dissolves the arrow. Its fixed 250 Blast
+instance reaches targets within 10 m without radial falloff. Blast-radius
+mods change the radius. Elemental and ordinary weapon damage bonuses leave
+the fixed seed unchanged. A floor or wall intersection can also trigger the
+blast. Zhuge Prime keeps its own embedded explosion.
+
+The close-range recovery policy assumes knockdown within the inner quarter
+of the radius and a half-second stagger farther out. A successful stagger
+reduction roll reduces the reaction by one tier. Multiple recoveries that
+overlap wait for the latest expiry. The close-range boundary and stagger
+duration are assumptions. [Thunderbolt](https://wiki.warframe.com/w/Thunderbolt)
+
+Adhesive Blast rolls once per projectile. Accepted contact starts a four-second
+fuse for a contact grenade. The collision itself lands immediately. A sticky
+manually detonated Penta grenade instead retains its contact position until
+the alternate-fire input. [Adhesive Blast](https://wiki.warframe.com/w/Adhesive_Blast)
+
+### Controlled charge release
+
+An explicit `charge_release_pct` overrides the release time for supported
+charged attacks. Lanka uses the weak projectile from its minimum charge ratio
+of 0.33333299 until full draw. Daikyu requires full draw. Releasing earlier
+produces no projectile and spends no arrow. An omitted percentage uses the
+chosen firing mode.
+
+For Phantasma, the charge fraction selects productive rounds before ammo
+efficiency. The tapped-shot cost is approximated by rounding nominal cost
+times capacity divided by rounds remaining and limiting it to the remaining
+magazine. This reproduces the published 22-round example (2, 2, 2, 3, 3, 4,
+6). Each surplus round reduces the parent shot by one damage point before
+its impact and blast settle. The curve outside the example is an assumption.
+[Phantasma](https://wiki.warframe.com/w/Phantasma)

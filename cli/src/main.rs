@@ -39,6 +39,7 @@ fn dual_toxocyst_baseline() -> FightParams {
         heavy_radial: None,
         combo_tier_heat: None,
         glaive_pods: None,
+        sticky_grenade_chance: 0.0,
         impact_explosion: None,
         reload_return: None,
         toxin_death_burst_part: None,
@@ -240,6 +241,7 @@ fn dual_toxocyst_baseline() -> FightParams {
         status_duration_multiplier: 1.0,
         fire_rate: 1.0,
         unmodded_fire_rate: 1.0,
+        charges_from_magazine: false,
         charge_seconds: None, // not a charge weapon (that is a bow's cadence)
         charge_speed: None,
         frenzy: false,

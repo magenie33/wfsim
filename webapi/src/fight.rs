@@ -931,6 +931,13 @@ pub(crate) struct PlayedMode {
 pub(crate) fn played_mode(v: &Value, info: &'static WeaponInfo) -> Result<PlayedMode, Value> {
     let modes = wfsim_engine::data::weapons::play_modes(&info.id);
     let asked = v.get("mode").and_then(Value::as_str);
+    let release = v.get("charge_release_pct").and_then(Value::as_f64).filter(|p| *p >= 0.0);
+    let timed_mode = release.and_then(|percent| {
+        let rule = wfsim_engine::data::weapons::spec(&info.id)?.bespoke.as_ref()?.charge_input.as_ref()?;
+        let partial = rule.partial_form.as_deref()?;
+        if percent >= 100.0 { Some("base") } else { modes.iter().find(|mode| mode.form() == partial).map(|m| m.id) }
+    });
+    let asked = timed_mode.or(asked);
     let is_custom = asked == Some("custom");
     let form = match asked {
         Some("custom") | None => get_str(v, "form", "default"),

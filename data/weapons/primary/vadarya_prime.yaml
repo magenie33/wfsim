@@ -66,8 +66,16 @@ attack:
     stacking: multiplies
     radius_calculation: doesnt_work
   damage: { electricity: 400.0 }
-unmodeled:
-- 'Chain lightning is not modelled, and it is a third of the weapon: each hit rolls 0-3 extra strikes (30/35/17.5/17.5%), guaranteed after three failures, chaining twice within 10 m. There is one target here, so the number reads low against a crowd.'
+bespoke:
+  lightning_chain:
+    chance: 0.70
+    max_failures: 3
+    chain_chance: 0.50
+    delays: [0.5, 0.3, 0.2]
+    range_m: 10.0
+    distance_weight: 0.4
+    initial_victim_weight: 0.5
+    combo_zoom: 8.0
 
 source:
   url: https://wiki.warframe.com/w/Vadarya_Prime

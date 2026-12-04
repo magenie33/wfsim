@@ -210,6 +210,7 @@ pub struct FightParams {
     /// by the same factor they would have multiplied the rate by. `fire_rate`
     /// stays the listed stat, which is what Hemorrhage's below-2.5 gate reads.
     pub charge_seconds: Option<f64>,
+    pub charges_from_magazine: bool,
     pub charge_speed: Option<crate::model::ChargeSpeed>,
     /// See [`crate::model::BowCycle`]. A nock is not a magazine reload.
     pub bow_cycle: Option<crate::model::BowCycle>,
@@ -585,7 +586,8 @@ pub struct FightParams {
     pub combo_tier_heat: Option<crate::build::loadout::ResolvedComboTierHeat>,
     pub glaive_pods: Option<crate::build::loadout::ResolvedGlaivePods>,
     pub reload_return: Option<crate::build::loadout::ResolvedReloadReturn>,
-    pub impact_explosion: Option<(f64, crate::build::loadout::ResolvedRadial)>,
+    pub sticky_grenade_chance: f64,
+    pub impact_explosion: Option<crate::build::loadout::ImpactExplosion>,
     pub toxin_death_burst_part: Option<crate::build::loadout::ResolvedLingering>,
     /// The ground shockwave a slam of this form sends (Tenet Exec).
     pub shockwave: Option<crate::model::Shockwave>,

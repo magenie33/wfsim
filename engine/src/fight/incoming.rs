@@ -37,7 +37,7 @@ impl IncomingAttack {
                 }
                 if chill > 0 {
                     // Freeze's action-speed table spans 50% to 90% reduction.
-                    speed = 0.5 - 0.05 * f64::from(chill.min(9) - 1);
+                    speed = DebuffState::chill_speed(chill as usize);
                 }
                 for &(_, _, expiry, multiplier) in &body.debuffs.slow_fields {
                     if expiry > self.clock {

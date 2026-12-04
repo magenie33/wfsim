@@ -134,6 +134,12 @@ pub(super) struct BespokeState {
     pub(super) dice_pity: f64,
     pub(super) dice_face: u8,
     pub(super) beam_extension: Option<(f64, f64, f64)>,
+    pub(super) shield_closed_until: f64,
+    pub(super) shield_fill_until: f64,
+    pub(super) shield_update: f64,
+    pub(super) shield_fractional_charge: f64,
+    pub(super) deployment_refill: Option<u32>,
+    pub(super) lightning_failures: u32,
     pub(super) speed_chamber: bool,
     pub(super) missing_health: f64,
     pub(super) incoming_guard_spent: f64,
@@ -149,6 +155,7 @@ pub(super) struct BespokeState {
     pub(super) simulor_orbs: Vec<LiveSimulorOrb>,
     pub(super) mutalist_orbs: Vec<LiveMutalistOrb>,
     pub(super) live_mines: Vec<PlantedMine>,
+    pub(super) stagger_events: Vec<(f64, f64)>,
     pub(super) airborne_triggers: std::collections::VecDeque<f64>,
     pub(super) live_cubes: Vec<LiveQuantaCube>,
     pub(super) glass_cast_fired: bool,
@@ -176,6 +183,19 @@ pub(super) struct BespokeState {
 
 #[wfsim_gas_macro::metered]
 impl BespokeState {
+    pub(super) fn advance_guard(&mut self, params: &FightParams, incarnon: &mut IncarnonState, now: f64) {
+        let Some(cycle) = params.cycle.as_ref() else { return };
+        let Some(guard) = cycle.base_form.bespoke.as_ref().and_then(|b| b.aimed_guard) else { return };
+        let Arms::Gauge { charges_to_fill, .. } = cycle.arms else { return };
+        let elapsed = (now.min(self.shield_fill_until) - self.shield_update).max(0.0);
+        self.shield_update = now;
+        if elapsed <= 0.0 || !incarnon.in_base_form { return; }
+        self.shield_fractional_charge += elapsed * guard.fill_fraction_per_second * f64::from(charges_to_fill);
+        let whole = (self.shield_fractional_charge + 1e-9).floor();
+        self.shield_fractional_charge = (self.shield_fractional_charge - whole).max(0.0);
+        incarnon.charges = (incarnon.charges + whole as u32).min(charges_to_fill);
+    }
+
     pub(super) fn received_damage(&mut self, tenno: &crate::data::tenno::Tenno, damage: f64) {
         let guard = (tenno.shield + tenno.overguard - self.incoming_guard_spent).max(0.0);
         self.incoming_guard_spent += damage.min(guard);
@@ -203,7 +223,13 @@ impl BespokeState {
             dice_hits: 0,
             dice_pity: 0.0,
             dice_face: 0,
+            shield_closed_until: 0.0,
+            shield_fill_until: 0.0,
+            shield_update: 0.0,
+            shield_fractional_charge: 0.0,
+            deployment_refill: None,
             speed_chamber: false,
+            lightning_failures: 0,
             beam_extension: None,
             missing_health: 0.0,
             incoming_guard_spent: 0.0,
@@ -219,6 +245,7 @@ impl BespokeState {
             simulor_orbs: Vec::new(),
             mutalist_orbs: Vec::new(),
             live_mines: Vec::new(),
+            stagger_events: Vec::new(),
             airborne_triggers: Default::default(),
             live_cubes: Vec::new(),
             glass_cast_fired: false,

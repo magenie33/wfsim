@@ -772,11 +772,14 @@ pub(super) fn land_the_shot(
                     firing_params.aim_point(),
                     firing_params.player_at,
                 );
+                let planted = spatial.filter(|s| s.planted_contact);
+                let centre = planted.map_or(super::interactive_orbs::OrbCentre::Planar(det_at),
+                    |s| super::interactive_orbs::OrbCentre::Spatial(s.impact.point));
                 plant_mines(
-                    n_pellets,
+                    if planted.is_some() { 1 } else { n_pellets },
                     cap,
                     rad,
-                    det_at,
+                    centre,
                     active.compression_multiplier != 1.0,
                     &mut me.bespoke,
                 );

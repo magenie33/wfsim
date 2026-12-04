@@ -74,8 +74,8 @@ attack:
   # see notes: no_range_row_attack
   damage: { puncture: 15.6, slash: 10.4 }   # total 26
 
-unmodeled:
-- Aiming raises a shield that blocks frontal projectiles, closing on a reload or a charge (wiki). Nothing shoots back here; the number is unaffected.
+bespoke:
+  aimed_guard: { break_damage: 5000.0, recharge_seconds: 3.0, fill_fraction_per_second: 0.10, fill_seconds: 2.0 }
 
 source:
   url: https://wiki.warframe.com/w/Higasa

@@ -152,6 +152,7 @@ pub(crate) fn tenno_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::te
     t.state.invisible = get_bool(v, "invisible", t.state.invisible);
     t.state.airborne = get_bool(v, "airborne", t.state.airborne);
     t.state.airborne_detonation_seconds = get_f64(v, "airborne_detonation_seconds", 0.0).clamp(0.0, 10.0);
+    t.state.charge_release_ratio = v.get("charge_release_pct").and_then(Value::as_f64).filter(|p| *p >= 0.0).map(|p| p.min(100.0) / 100.0);
     t.state.trigger_release_seconds = get_f64(v, "trigger_release_seconds", 0.0).clamp(0.0, 10.0);
     t.state.holster_to_refill = get_bool(v, "holster_to_refill", false);
     t.state.sprint_on_reload = get_bool(v, "sprint_on_reload", false);

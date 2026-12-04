@@ -467,3 +467,12 @@ conduction use a 15 s stationary conductor. An occupied respawn position
 has one routing node. A corpse takes a hop and its attenuation but receives
 no damage. The conductor lifetime uses the ordinary Grineer/Corpus corpse
 duration from [Desecrate](https://wiki.warframe.com/w/Desecrate).
+
+`incoming_fire` supplies enemy shot segments (`at`, `from`, `to`,
+`radius_m`) on the engagement clock. A vulnerable rocket crossing the segment
+before its normal contact detonates at the intersection. Ogris variants use
+a 0.15 m interception radius as a collision-size assumption. The reticle-guided
+launcher uses optional `reticle_updates` (ordered release-relative times and
+world-space points). Its aimed speed transitions after 0.1 s, with a 0.3 s
+blend and a 720°/s turn limit. Both firing stances detonate a surviving rocket
+at six seconds.

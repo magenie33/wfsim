@@ -50,7 +50,7 @@ pub(super) struct LiveMutalistOrb {
 #[derive(Debug, Clone, Copy)]
 pub(super) struct PlantedMine {
     pub(super) part: crate::build::loadout::ResolvedRadial,
-    pub(super) at: Vec2,
+    pub(super) at: OrbCentre,
     pub(super) compression: bool,
 }
 
@@ -819,7 +819,7 @@ pub(super) fn plant_mines(
     n_pellets: u32,
     cap: u32,
     part: crate::build::loadout::ResolvedRadial,
-    at: Vec2,
+    at: OrbCentre,
     compression: bool,
     bespoke: &mut BespokeState,
 ) {
@@ -938,7 +938,7 @@ pub(super) fn detonate_manual_alt_fire(
                 seat,
                 w,
                 &mine.part,
-                OrbCentre::Planar(mine.at),
+                mine.at,
                 mine.compression,
                 at,
                 ctx,

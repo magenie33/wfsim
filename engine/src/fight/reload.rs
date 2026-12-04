@@ -1,4 +1,5 @@
 use super::*;
+use crate::rules::math::Portable;
 
 /// Battery delay scales with reload speed while `capacity / regen_per_second` stays constant.
 #[wfsim_gas_macro::metered]
@@ -256,6 +257,36 @@ pub(super) fn cold_trail_tick(tick: ColdTrailTick, turn: &mut Turn, r: &mut RunR
     let scale = weapon_status_scale(turn, active, tick.at);
     settle_procs(&procs, tick.owner, tick.at, tick.body, scale, &mut here.debuffs, turn.gal, turn.arc,
         &mut here.state, turn.params, active, &mit, r, rec, &mut turn.d.status, spec.params, DEPTH_PROC);
+}
+
+/// Each released trail has its own entry and interval clock. The floor strip
+/// coalesces overlapping patches from the same arrow over a static recipient.
+#[wfsim_gas_macro::metered]
+pub(super) fn lay_spatial_cold_trail(owner: Seat, active: &FightParams, scene: &crate::scene::Scene,
+    flight: &crate::scene::Flight, fired: f64, copies: u32, entities: &mut Vec<Entity>) {
+    let Some(trail) = active.cold_trail else { return };
+    let speed = active.projectile_speed_mps.unwrap_or(0.);
+    let horizontal = flight.direction.0[0].hypot_portable(flight.direction.0[2]);
+    if horizontal <= 1e-6 || speed <= 0.0 { return; }
+    let timed_reach = active.ballistics.filter(|b| b.max_life_seconds > 0.0)
+        .map_or(scene.input().maximum_flight_seconds, |b| f64::from(b.max_life_seconds)) * speed;
+    let reach = flight.stopped_at.map_or(active.range_m.min(timed_reach), |p| p.minus(flight.muzzle).length());
+    let floor = scene.player_origin().0[1];
+    let ticks = (trail.duration_seconds / trail.tick_interval_seconds).floor() as u32;
+    for body in 0..scene.body_count() {
+        let foot = scene.root(body);
+        if foot.0[1] > floor + trail.height_m || foot.0[1] < floor - trail.height_m { continue; }
+        let offset = foot.minus(flight.muzzle);
+        let along = (offset.0[0] * flight.direction.0[0] + offset.0[2] * flight.direction.0[2])
+            / (horizontal * horizontal);
+        let point = flight.muzzle.along(flight.direction, along.clamp(0.0, reach));
+        if point.0[1] - floor > trail.ground_probe_m || point.0[1] < floor { continue; }
+        if (foot.0[0] - point.0[0]).hypot_portable(foot.0[2] - point.0[2]) > trail.half_width_m { continue; }
+        for _ in 0..copies {
+            entities.push(Entity::ColdTrail(ColdTrailTick { owner, body,
+                at: fired + along.clamp(0.0, reach) / speed, left: ticks, interval_seconds: trail.tick_interval_seconds }));
+        }
+    }
 }
 
 /// Settle returning-blade or embedded-dart damage triggered on reload completion.

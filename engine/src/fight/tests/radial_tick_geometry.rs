@@ -33,6 +33,7 @@ fn supplied_scene() -> Scene3d {
         .into_iter()
         .enumerate()
         .map(|(i, x)| EnemyModel {
+            in_rift: false,
             enemy_id: None,
             world: translated(x, 0., 10.),
             controller,
@@ -76,6 +77,8 @@ fn supplied_scene() -> Scene3d {
         maximum_flight_seconds: 1.,
         projectile_wall_half_extents_m: None,
         ballistic_target_velocities_mps: Vec::new(),
+        incoming_fire: Vec::new(),
+        reticle_updates: Vec::new(),
         placement: Placement::Supplied,
         preselected_target: None,
     }

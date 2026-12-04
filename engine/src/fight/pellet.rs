@@ -1329,6 +1329,13 @@ pub(super) fn settle_pellet(
     let early_impact_dud = expiry_only_fuse_m.is_some_and(|fuse_m| {
         spatial.map_or(pellet_lands && params.gap() < fuse_m, |s| s.impact.travel + 1e-6 < fuse_m)
     });
+    let planar_dissolve = spatial.is_none() && !radial_only && active.impact_explosion
+        .is_some_and(|b| b.dissolves_projectile && d.extra.chance(b.chance));
+    let dissolved = planar_dissolve || spatial.is_some_and(|s| s.dissolving_blast.is_some());
+    let attack_radial = if spatial.is_some_and(|s| s.dissolving_blast == Some(true)) {
+        active.impact_explosion.map(|b| b.part)
+    } else if dissolved { None } else { attack_radial };
+    let struck = if planar_dissolve { &struck[..struck.len().min(1)] } else { struck };
     let radial_stage = match attack_radial {
         _ if skip_radial || under_arming || early_impact_dud || spatial.is_some_and(|s| s.impact_pulse) => None,
         Some(r) if pellet_lands && !r.on_direct_hit && spatial.is_none_or(|s| !s.splash) => None,
@@ -1381,7 +1388,7 @@ pub(super) fn settle_pellet(
             r.radius_m += sc.radius_per_stack_m * n;
         }
     }
-    let cluster = if radial_stage.is_some() {
+    let cluster = if radial_stage.is_some() && !dissolved {
         active.cluster
     } else {
         None
@@ -1464,7 +1471,9 @@ pub(super) fn settle_pellet(
     } else {
         None
     };
-    let ie_extra_rad = active.impact_explosion.and_then(|(chance, ie_rad)| {
+    let ie_extra_rad = active.impact_explosion.and_then(|b| {
+        let (chance, ie_rad) = (b.chance, b.part);
+        if b.dissolves_projectile { return planar_dissolve.then_some((ie_rad, false)); }
         let primary_impact = !radial_only
             && pellet_lands
             && spatial.is_none_or(|s| !s.impact.radial && s.contact == 0);
@@ -1917,7 +1926,7 @@ pub(super) fn settle_pellet(
             && (stage - 2) % 2 == 0
             && cluster.is_some_and(|c| c.contact_co_behavior.is_some());
         let gunco = match &rad {
-            None if replay => Gunco { bucket: arc_ratio, ..Default::default() },
+            None if replay || spatial.is_some_and(|s| s.lightning) => Gunco { bucket: arc_ratio, ..Default::default() },
             None => co_mult,
             Some(r) if r.fixed_damage => Gunco { bucket: 1.0, ..Default::default() },
             Some(_) if is_bomblet_contact => co_mult_bomblet_contact,
@@ -2029,7 +2038,8 @@ pub(super) fn settle_pellet(
         let forced: &[DamageType] = &forced_buf[..forced_len];
 
         let attrition = if fixed_stage { 1.0 } else { noncrit_mult(active.noncrit_bonus, tier, &mut d.spine) };
-        let combo_counts = direct && active.sniper_combo.is_some() && params.combo_builds;
+        let combo_counts = direct && active.sniper_combo.is_some() && params.combo_builds
+            && spatial.is_none_or(|s| !s.lightning);
         let combo_now =
             combo_at_with_reset(combo_spec, params.combo_held, sniper_resets, sniper_combo.count, sniper_combo.last_hit, t)
                 + u32::from(combo_counts);
@@ -2677,7 +2687,7 @@ pub(super) fn settle_pellet(
         };
         let indirect_beam = spatial.and_then(|s| s.beam.as_ref()).is_some_and(|b| b.kind.is_some());
         let redirected = spatial.is_some_and(|s| s.redirected);
-        let indirect_spatial = indirect_beam || redirected;
+        let indirect_spatial = indirect_beam || redirected || spatial.is_some_and(|s| s.lightning);
         if direct {
             if combo_counts && !indirect_spatial {
                 sniper_combo.count = combo_now;
@@ -2735,7 +2745,7 @@ pub(super) fn settle_pellet(
         for i in 0..punched.hits {
             roll_instant_reload(active, params, d, head_direct, i < punched.kills, incarnon, ammo);
         }
-        if direct {
+        if direct && !dissolved {
             if let Some(fp) = active
                 .lingering
                 .as_ref()
@@ -2953,7 +2963,9 @@ pub(super) fn settle_pellet(
                 Some(&bodies[body_index].debuffs),
                 ledger::Clock::Hit,
                 || Instance {
-                    origin: if spatial.is_some_and(|s| s.redirected) {
+                    origin: if spatial.is_some_and(|s| s.lightning) {
+                        crate::record::Origin::Chain
+                    } else if spatial.is_some_and(|s| s.redirected) {
                         crate::record::Origin::Ricochet
                     } else if spatial.and_then(|s| s.beam.as_ref()).is_some_and(|b| b.kind.is_some()) {
                         crate::record::Origin::Chain

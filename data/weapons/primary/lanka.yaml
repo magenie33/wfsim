@@ -83,8 +83,8 @@ attack:
     start_m: 400.0
     end_m: 600.0
     reduction: 0.52380952381
-unmodeled:
-- The partial charge is a separate entry; in game both are the same trigger released at different moments.
+bespoke:
+  charge_input: { minimum_ratio: 0.33333299, full_seconds: 1.0, partial_form: base }
 
 source:
   url: https://wiki.warframe.com/w/Lanka

@@ -28,6 +28,9 @@ impl ImpactProcRange {
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ColdTrail {
+    pub half_width_m: f64,
+    pub height_m: f64,
+    pub ground_probe_m: f64,
     pub duration_seconds: f64,
     pub tick_interval_seconds: f64,
 }

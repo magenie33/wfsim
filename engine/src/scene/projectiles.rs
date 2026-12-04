@@ -4,6 +4,23 @@ use crate::rules::geometry::penetration::{ReverseHit, projectile_exit, reverse_s
 
 #[wfsim_gas_macro::metered]
 impl Scene {
+    pub(crate) fn intercepted(&self, path: &Flight, at: f64, speed: f64, reach: f64, radius: f64)
+        -> Option<(Vec3, f64, f64)> {
+        let cap = path.impacts.first().map_or(reach, |h| reach.min(h.travel));
+        let cap = self.floor_contact(path.muzzle, path.direction, Some(speed), cap).map_or(cap, |(_, d, _)| d);
+        self.input.incoming_fire.iter().filter_map(|ray| {
+            let seconds = ray.at - at;
+            let travel = speed * seconds;
+            if seconds <= 0.0 || travel >= cap { return None; }
+            let point = path.muzzle.along(path.direction, travel);
+            let segment = ray.to.minus(ray.from);
+            let length_sq = segment.dot(segment);
+            let u = if length_sq > 0.0 { point.minus(ray.from).dot(segment) / length_sq } else { 0.0 };
+            let near = ray.from.along(segment, u.clamp(0.0, 1.0));
+            (point.minus(near).length() <= radius + ray.radius_m).then_some((point, travel, seconds))
+        }).min_by(|a, b| a.2.total_cmp(&b.2))
+    }
+
     pub(super) fn wall_contact(&self, from: Vec3, direction: Vec3) -> Option<(f64, Vec3)> {
         let half = self.input.projectile_wall_half_extents_m?;
         let root = self.input.player.world.0;
@@ -71,7 +88,7 @@ impl Scene {
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn trace_ballistic_bursts(&self, path: &mut Flight, model: crate::model::ReboundBlast,
         profile: &crate::rules::geometry::ballistics::BallisticsRuntime, speed: f64, width: f64,
-        manual_after: Option<f64>, eligible: &[bool]) -> usize {
+        manual_after: Option<f64>, guidance: Option<crate::model::ReticleGuidance>, timed_expiry: bool, eligible: &[bool]) -> usize {
         use crate::rules::geometry::ballistics::{restitution_reflect, step_kinematic_flight};
         let mut pos = path.muzzle;
         let mut vel = path.direction.0.map(|v| (v * speed) as f32);
@@ -92,6 +109,28 @@ impl Scene {
                 profile.accel_mps2, 0.0, profile.min_speed_mps, profile.max_speed_mps,
                 true, profile.gravity_multiplier, &mut delay);
             vel = next_velocity;
+            if let Some(g) = guidance.filter(|g| time >= g.delay_seconds) {
+                let blend = ((time + dt - g.delay_seconds) / g.blend_seconds.max(1e-9)).clamp(0.0, 1.0);
+                let target = self.input.reticle_updates.iter().take_while(|key| key.at <= time).last()
+                    .map_or(path.aim_target, |key| key.point);
+                let forward = Vec3(vel.map(f64::from)).normalized().unwrap_or(path.direction);
+                if let Some(toward) = target.minus(pos).normalized() {
+                    let cosine = forward.dot(toward).clamp(-1.0, 1.0);
+                    let angle = libm::acos(cosine);
+                    let limit = g.degrees_per_second.to_radians() * dt * blend;
+                    let steered = if angle <= limit {
+                        toward
+                    } else {
+                        let tangent = toward.along(forward, -cosine).normalized().unwrap_or_else(|| {
+                            let axis = if forward.0[1].abs() < 0.9 { Vec3([0.,1.,0.]) } else { Vec3([1.,0.,0.]) };
+                            axis.along(forward, -axis.dot(forward)).normalized().unwrap_or(forward)
+                        });
+                        Vec3(forward.0.map(|v| v * libm::cos(limit))).along(tangent, libm::sin(limit))
+                    };
+                    let magnitude = speed * (1.0 + (g.speed_fraction - 1.0) * blend);
+                    vel = steered.0.map(|v| (v * magnitude) as f32);
+                }
+            }
             let velocity = Vec3(vel.map(f64::from));
             let speed = velocity.length();
             let Some(direction) = velocity.normalized() else { break };
@@ -131,7 +170,7 @@ impl Scene {
             path.bends.push(SurfaceBend { point: pos, normal, direction: reflected, travel });
             pos = pos.along(reflected, 1e-5);
         }
-        if time >= lifetime && (manual.is_some() || profile.explode_on_expiry)
+        if time >= lifetime && (manual.is_some() || profile.explode_on_expiry || timed_expiry)
             && path.detonations.last().is_none_or(|d| d.seconds < time) {
             path.detonations.push(DetonationTrace { point: pos, seconds: time, travel, body: None, expired: true });
         }

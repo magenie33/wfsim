@@ -48,6 +48,7 @@ pub(super) fn before_the_shot(
     in_flight_count: usize,
     switch_to: Option<super::cycle::SwitchTo>,) -> Flow {
     let t = *t_at;
+    bespoke.advance_guard(params, incarnon, t);
         // THE FRAME FOR THIS INSTANT IS ALREADY DRAWN, by the scan loop just
         // before it chose whose turn this is. It has to be sampled there: a
         // frame carries EVERY seat's buffs and this function holds only the
@@ -127,7 +128,7 @@ pub(super) fn before_the_shot(
             // checked, so this is THAT form's cost.
             if eff >= 1.0 - 1e-9 {
                 0.0
-            } else if active.bespoke.as_ref().is_some_and(|b| b.magazine_fraction_damage) {
+            } else if active.charges_from_magazine || active.bespoke.as_ref().is_some_and(|b| b.magazine_fraction_damage) {
                 1.0
             } else if let Some(ps) = active.bespoke.as_ref().and_then(|b| b.pellet_spool) {
                 let shots_now = spool_after_pause(active, spool, t);
@@ -276,6 +277,20 @@ pub(super) fn before_the_shot(
         }
         let active = params.cycle.as_ref().filter(|_| incarnon.in_base_form)
             .map_or(params, |cy| &cy.base_form);
+        if let Some(weapon) = active.bespoke.as_ref().filter(|b| b.magazine_deployment_seconds > 0.0) {
+            if bespoke.deployment_refill != Some(ammo.refills) && can_fire(ammo.available(params, incarnon), next_cost) {
+                let speed = live_reload_speed(params, active, *rs_armed, buff_stacks, t);
+                let spent = crate::rules::sim::reload_time(weapon.magazine_deployment_seconds, active.reload_bonus + speed);
+                r.downtime_seconds += spent.min((params.duration_seconds - t).max(0.0));
+                *t_at += spent;
+                bespoke.deployment_refill = Some(ammo.refills);
+                return if *t_at >= params.duration_seconds { Flow::Break } else { Flow::Continue };
+            }
+        }
+        if active.bespoke.as_ref().and_then(|b| b.charge_input.as_ref())
+            .zip(active.tenno.state.charge_release_ratio).is_some_and(|(rule, fraction)| fraction < rule.minimum_ratio) {
+            return Flow::Break;
+        }
         if active.uses_reserve_arrows() && !can_fire(ammo.available(params, incarnon), next_cost) {
             return Flow::Break;
         }

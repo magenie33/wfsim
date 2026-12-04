@@ -2409,7 +2409,7 @@ fn a_stagger_interrupts_only_the_source_already_winding_up() {
     let p = FightParams::default();
     let mut body = Body { state: TargetState::spawn(&p.foe, p.target_at),
         debuffs: DebuffState::default(), fallen: false, irradiate: Default::default() };
-    let input = IncomingHit { at: 1.0, windup_seconds: 2.0, source_body: Some(0),
+    let input = IncomingHit { projectile: false, at: 1.0, windup_seconds: 2.0, source_body: Some(0),
         damage: 100.0, blocking: false, ally_distance_m: None };
     let mut attacks = vec![incoming::IncomingAttack::new(0, input),
         incoming::IncomingAttack::new(0, IncomingHit {at: 2.5, ..input})];
@@ -2429,7 +2429,7 @@ fn glass_cast_interrupts_the_source_only_while_aim_gliding() {
         arena.target_at = crate::rules::space::Vec2::new(0.0, 8.0);
         arena.tenno.state.airborne = true;
         arena.tenno.state.aim_gliding = gliding;
-        arena.tenno.incoming_hits.push(IncomingHit { at: 2.0, source_body: Some(0), damage: 10.0,
+        arena.tenno.incoming_hits.push(IncomingHit { projectile: false, at: 2.0, source_body: Some(0), damage: 10.0,
             windup_seconds: 0.0, blocking: false, ally_distance_m: None });
         let panel = loadout::resolve_for(&base, &[], StackPolicy::Emergent, &arena.tenno);
         let p = FightParams::from_panel(&panel, &arena, &ArcaneFx::none());
@@ -2447,7 +2447,7 @@ fn chill_slows_an_incoming_attack_only_until_each_stack_expires() {
     let mut body = Body { state: TargetState::spawn(&p.foe, p.target_at),
         debuffs: DebuffState::default(), fallen: false, irradiate: Default::default() };
     body.debuffs.freeze = vec![1., 2.];
-    let hit = IncomingHit { at: 0., windup_seconds: 2., source_body: Some(0),
+    let hit = IncomingHit { projectile: false, at: 0., windup_seconds: 2., source_body: Some(0),
         damage: 10., blocking: false, ally_distance_m: None };
     let mut attacks = vec![incoming::IncomingAttack::new(0, hit)];
     let (_, fired) = incoming::next(&mut attacks, &[body], 4., 4.).unwrap();

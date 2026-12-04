@@ -58,6 +58,7 @@ pub enum Action {
     /// The second trigger, and the two further pulls a weapon that CYCLES
     /// triggers has (`FormKind::SemiAuto`).
     AltFire,
+    AttemptAltFire,
     SemiAuto,
     Auto,
     /// The trigger pulled while aiming, on a weapon whose aim picks the mode
@@ -262,6 +263,7 @@ impl Rule {
             Action::Shoot => "shoot".into(),
             Action::Charged => "charged".into(),
             Action::AltFire => "alt_fire".into(),
+            Action::AttemptAltFire => "attempt_alt_fire".into(),
             Action::SemiAuto => "semi_auto".into(),
             Action::Auto => "auto".into(),
             Action::Aimed => "aimed".into(),
@@ -365,6 +367,7 @@ impl Apl {
         for r in &self.0 {
             let possible = match &r.action {
                 Action::AltFire => now.can_alt_fire,
+                Action::AttemptAltFire => now.gauge_pct > 0.0 && now.in_base_form,
                 Action::TransformIn => now.in_base_form,
                 Action::TransformOut => !now.in_base_form,
                 // A FULL MAGAZINE CANNOT BE RELOADED, so a rule that would is

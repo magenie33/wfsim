@@ -72,8 +72,6 @@ attack:
   punch_through_m: 1.4
   damage: { puncture: 200, cold: 200 }   # total 400
 
-unmodeled:
-- reason: projectile_callbacks
 
 source:
   url: https://wiki.warframe.com/w/Nunchasa

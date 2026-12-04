@@ -59,9 +59,6 @@ attack:
   # see notes: no_range_row_attack_5
   damage: { impact: 4, puncture: 60, slash: 16 }   # total 80
 
-unmodeled:
-- 'Not offered here: Spring-Loaded Broadhead and the bow-exclusive Thunderbolt. Thunderbolt turns every arrow into a grenade, a second damage source.'
-
 source:
   url: https://wiki.warframe.com/w/Attica
 

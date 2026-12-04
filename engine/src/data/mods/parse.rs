@@ -686,7 +686,9 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
         "acid_shells_radius_m" => {
             ModEffect::AcidShells(crate::model::AcidShellsPart::RadiusM(max("rankMax")))
         }
+        "sticky_grenade" => ModEffect::StickyGrenade(max("rankMax")),
         "impact_explosion" => ModEffect::ImpactExplosion {
+            dissolves_projectile: v.get("dissolves_projectile").and_then(serde_norway::Value::as_bool).unwrap_or(false),
             chance: max("rankMax"),
             damage: n(v, "damage")?,
             radius_m: n(v, "radius_m")?,
