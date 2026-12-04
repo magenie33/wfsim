@@ -1,0 +1,48 @@
+id: miter_held
+name: Miter
+inherits: miter
+form: full_draw
+form_name: Sawblade Storm (held charge)
+transform_group: miter
+co_behavior: additive_with_base_damage
+co_base_fraction: 0.4
+
+attack:
+  extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }
+  trigger: charge
+  shot_type: projectile
+  projectile_speed_mps: 100
+  fire_rate: 2.5
+  charge_seconds: 0.75
+  charge_cadence: draw_then_rate
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.1
+  crit_multiplier: 2
+  status_chance: 0.5
+  punch_through_m: 2.5
+  punch_through_mods: false
+  compression:
+    effectiveness: 1.00
+    stacking: multiplies
+    radius_calculation: snapshot
+    reads_radius_m: 0.2
+  damage: { impact: 25, slash: 450, puncture: 25 }
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+    sampling:
+      horizontal_ratio: 0.1
+      uniform: true
+      hip_min_deg: 0.0
+      hip_max_deg: 0.0
+  post_charge_hold_seconds: 1.0
+  rebound_blast: { reflections: 5, lifetime_seconds: 5, restitution: 1.0 }
+  radial:
+    damage: { blast: 1400 }
+    radius_m: 5.0
+    falloff_start_m: 0.0
+    falloff_reduction: 0.0
+
+source:
+  url: https://wiki.warframe.com/w/Miter_Incarnon_Genesis

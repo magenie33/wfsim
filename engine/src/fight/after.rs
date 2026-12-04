@@ -342,6 +342,11 @@ pub(super) fn next_shot_due(
             *t -= charge_span_at_rate(active, raw_rate, rate);
         }
         spool.due = *t;
+        if active.sustained_fire_rate.is_some() && active.tenno.state.trigger_release_seconds > 0.0 {
+            let released = active.tenno.state.trigger_release_seconds;
+            r.downtime_seconds += released.min((params.duration_seconds - *t).max(0.0));
+            *t += released;
+        }
 }
 
 /// One attack-speed bucket for animation lead-in, event gaps and recovery.
@@ -438,5 +443,5 @@ pub(super) fn charge_span_at_rate(active: &FightParams, raw_rate: f64, clock_rat
     };
     if !speed.fire_rate || raw_rate == active.fire_rate { return draw; }
     let live = speed.multiplier + (raw_rate - active.fire_rate) / active.unmodded_fire_rate.max(1e-9);
-    draw * crate::rules::sim::charge_divisor(speed.multiplier) / crate::rules::sim::charge_divisor(live)
+    (draw - speed.hold_seconds) * crate::rules::sim::charge_divisor(speed.multiplier) / crate::rules::sim::charge_divisor(live) + speed.hold_seconds
 }

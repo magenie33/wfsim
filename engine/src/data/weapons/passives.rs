@@ -182,7 +182,7 @@ pub fn passive_lines(weapon: &str) -> Vec<String> {
         let (start, end, over_shots) = sp.display_span();
         out.push(if end < start {
             format!(
-                "Its fire rate FALLS while the trigger is held — to {:.0}% of the listed rate over {:.0} shots — and rebuilds the moment you stop firing. This is simulated; the sim holds the trigger until the magazine is dry.",
+                "Its fire rate FALLS while the trigger is held — to {:.0}% of the listed rate over {:.0} shots — and rebuilds the moment you stop firing. Trigger release time sets the pause between shots.",
                 end * 100.0,
                 over_shots
             )

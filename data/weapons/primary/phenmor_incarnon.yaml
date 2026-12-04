@@ -46,9 +46,6 @@ pseudo_reload:
   # note: excludes charge-rebuilding time (assumed locked); both components
   # scale with reload-speed bonuses
 
-unmodeled:
-- The Incarnon form's fire rate falls to 60% over 51 held shots and resets when firing stops. The sim holds the trigger until the magazine is dry, so a player who taps keeps more of the 13.33/s. The spool-down itself is modelled.
-
 # Same class as the base entry: no Phenmor row exists in the wiki's CO catalog,
 # and absence there means ordinary. CO boosts the DIRECT hit, which is all this
 # form has — there is no radial part to exclude.
@@ -84,8 +81,7 @@ attack:
   # This is the weapon's whole case and its whole cost in one stat, so leaving
   # it out was not a rounding error: 51 shots is 3.8 s of a magazine that holds
   # 408, so a held dump spends 87% of its rounds at 8.0/s rather than the
-  # 13.33/s printed above. The sim holds the trigger — see `unmodeled` in
-  # phenmor.yaml for the player who does not.
+  # 13.33/s before the held-trigger reduction.
   sustained_fire_rate:
     start: 1.00
     end: 0.60

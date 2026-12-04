@@ -480,6 +480,8 @@ fn the_roster_reproduces_primary_compressions_published_column() {
         ("larkspur_charged", 0.0),
         ("larkspur_prime_charged", 0.0),
         ("lenz", 5.76),   // table prints +575%
+        ("miter_quick", 0.16),
+        ("miter_held", 0.16),
         ("miter", 0.16),   // 0.2 m declared: the blade's width, not a radial
         ("morgha", 0.0),
         ("morgha_alt", 0.0),
@@ -767,7 +769,7 @@ fn every_compression_row_is_one_the_engine_could_apply() {
         // row's radius is not that one, so it must not also be at full
         // effectiveness — two answers to one question. With nothing to read
         // (the Miter's blade width) the override is the only answer.
-        let own_radius = w.attack.radial.is_some() || w.attack.lingering.is_some();
+        let own_radius = (w.attack.radial.is_some() && w.attack.post_charge_hold_seconds == 0.0) || w.attack.lingering.is_some();
         assert!(
             c.reads_radius_m.is_none() || c.effectiveness != 1.0 || !own_radius,
             "{}: reads_radius_m with 100% effectiveness — which one is the radius?",

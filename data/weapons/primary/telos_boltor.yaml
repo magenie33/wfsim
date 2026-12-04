@@ -75,6 +75,12 @@ attack:
 # options: [telos_boltor_elemental_balance, telos_boltor_survivors_edge,
 # telos_boltor_commodores_fortune] }
 
+bespoke:
+  innate_syndicate: truth
+
+unmodeled:
+- The Truth blast is applied. Its health restoration and temporary parkour bonus remain unmodelled.
+
 source:
   url: https://wiki.warframe.com/w/Telos_Boltor
 

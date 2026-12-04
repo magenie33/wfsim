@@ -127,6 +127,13 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                 EvoEffect::Impale(radius, duration, per) => base.melee_perks.impale = Some((*radius, *duration, *per)),
                 EvoEffect::ImpalePuncture(n) => base.melee_perks.impale_puncture = *n,
                 EvoEffect::ImpaleVulnerability(v) => base.melee_perks.impale_vulnerability = *v,
+                EvoEffect::HeldChargeBlast => {
+                    if let Some(parts) = base.held_charge_blast.take() {
+                        let (blast, rebounds) = *parts;
+                        base.radial = Some(blast);
+                        base.rebound_blast = Some(rebounds);
+                    }
+                }
                 EvoEffect::ReloadChamber { speed_bonus, punch_through_m } => {
                     base.bespoke.get_or_insert_with(Default::default).reload_chamber = Some((*speed_bonus, *punch_through_m));
                 }

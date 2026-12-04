@@ -408,6 +408,7 @@ pub enum ChargeCadence {
 /// The selected draw-speed bucket, retained before the consumer's lower bound.
 #[derive(Debug, Clone, Copy)]
 pub struct ChargeSpeed {
+    pub hold_seconds: f64,
     pub multiplier: f64,
     pub fire_rate: bool,
 }
@@ -1019,6 +1020,7 @@ pub struct WeaponBase {
     /// the listed stat (Cernos Prime: 1.0), which is what reads it as a stat
     /// (Hemorrhage's below-2.5 gate) still sees.
     pub charge_seconds: Option<f64>,
+    pub post_charge_hold_seconds: f64,
     /// Nocking and ammunition supply, independent of the attack's charge.
     pub bow_cycle: Option<BowCycle>,
     /// See [`crate::data::weapons::AttackSpec::charge_ammo_per_second`]. Set,
@@ -1495,6 +1497,7 @@ pub struct WeaponBase {
     /// crit and status stats; the directly-hit enemy takes both parts.
     /// See MECHANICS §7 "Radial (AoE) attack parts" for the rule set.
     pub radial: Option<RadialBase>,
+    pub held_charge_blast: Option<Box<(RadialBase, ReboundBlast)>>,
     /// The bomblets this attack's explosion throws out — see [`ClusterBase`].
     pub cluster: Option<ClusterBase>,
     /// The grenades a reload from empty throws — see [`ReloadGrenadeBase`].

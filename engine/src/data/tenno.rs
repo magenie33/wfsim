@@ -406,6 +406,8 @@ pub struct TennoState {
     #[serde(default)]
     pub holster_to_refill: bool,
     #[serde(default)]
+    pub trigger_release_seconds: f64,
+    #[serde(default)]
     pub aim_gliding: bool,
     /// Haven Foray / Guardian's Might: *"With Overshields: Increase Base Damage
     /// by +Y"*. A STATE and not a stat — every frame can hold overshields and
@@ -558,6 +560,7 @@ impl Default for TennoState {
             sliding: false,
             sprint_on_reload: false,
             holster_to_refill: false,
+            trigger_release_seconds: 0.0,
             aim_gliding: false,
             overshields: false,
             ground_finishers: false,

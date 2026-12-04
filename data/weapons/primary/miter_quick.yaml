@@ -1,0 +1,40 @@
+id: miter_quick
+name: Miter
+inherits: miter
+form: base
+form_name: Uncharged Shot
+transform_group: miter
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 60
+  fire_rate: 2.5
+  charge_seconds: 0.025
+  charge_cadence: draw_then_rate
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.05
+  crit_multiplier: 2
+  status_chance: 0.2
+  punch_through_m: 0.0
+  punch_through_mods: false
+  compression:
+    effectiveness: 1.00
+    stacking: multiplies
+    radius_calculation: snapshot
+    reads_radius_m: 0.2
+  damage: { impact: 20, slash: 70, puncture: 10 }
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+    sampling:
+      horizontal_ratio: 0.1
+      uniform: true
+      hip_min_deg: 0.0
+      hip_max_deg: 0.0
+
+source:
+  url: https://wiki.warframe.com/w/Miter_Incarnon_Genesis

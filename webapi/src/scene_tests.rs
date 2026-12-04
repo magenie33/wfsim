@@ -2516,3 +2516,24 @@ fn a_manual_reload_changes_the_chamber_for_future_projectiles() {
     assert_eq!(speeds.len(), 3);
     assert!((speeds[1] - 2.0 * speeds[0]).abs() < 1e-6 && (speeds[2] - speeds[0]).abs() < 1e-6, "{speeds:?}");
 }
+
+#[test]
+fn innate_syndicate_radial_uses_affinity_and_each_bodys_distance_from_the_wielder() {
+    for (id, effect) in [("vaykor_hek","justice"), ("synoid_simulor","entropy"),
+        ("telos_boltor","truth"), ("sancti_tigris","purity"), ("secura_penta","sequence"),
+        ("rakta_cernos","blight")] {
+        let p = params(&json!({"weapon":id,"mode":"base","enemy":"crewman","level":1,"duration":4}));
+        assert_eq!(p.syndicate_radial.unwrap().id, effect);
+    }
+    let mut p = params(&json!({"weapon":"vaykor_hek","mode":"base","enemy":"crewman","level":1,
+        "target_at":[0,5],"formation":[{"at":[4,5]},{"at":[30,5]}],
+        "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}},"duration":6.}));
+    p.foe.base_health = 1.;
+    p.foe.base_shield = 0.;
+    p.foe.base_affinity = 3000.;
+    p.spread = None;
+    let r = record(&p);
+    let damaged = |index| r.events().iter().any(|e| e.subject == Some(index) &&
+        matches!(&e.kind, Kind::Damage(d) if d.origin == wfsim_engine::record::Origin::Arcane));
+    assert!(damaged(0) && damaged(1) && !damaged(2));
+}

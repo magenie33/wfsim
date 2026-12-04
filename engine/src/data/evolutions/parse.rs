@@ -99,6 +99,7 @@ pub(super) fn effect(v: &Value) -> Option<EvoEffect> {
         "impale_on_heavy_slam" => EvoEffect::Impale(f(v,"radius_m")?, f(v,"duration")?, f(v,"per_combo_seconds")?),
         "puncture_while_impaled" => EvoEffect::ImpalePuncture(f(v,"value")? as usize),
         "impale_status_vulnerability" => EvoEffect::ImpaleVulnerability(f(v,"value")?),
+        "held_charge_blast" => EvoEffect::HeldChargeBlast,
         "reload_chamber" => EvoEffect::ReloadChamber { speed_bonus: f(v, "speed_bonus")?, punch_through_m: f(v, "punch_through_m")? },
         "reserve_on_pierce" => EvoEffect::ReserveOnPierce { chance: f(v, "chance")?, fraction: f(v, "fraction")? },
         "heavy_efficiency_on_impale" => EvoEffect::ImpaleEfficiency(f(v,"value")?, f(v,"duration")?, v.get("min_targets")?.as_u64()? as usize),

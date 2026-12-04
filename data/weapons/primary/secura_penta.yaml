@@ -77,7 +77,10 @@ attack:
     damage: { blast: 300 }   # total 300
 
 unmodeled:
-- The Sequence syndicate effect turns damage dealt into shields for the wielder and nearby allies (wiki). There are no shields and no allies here; the number is unaffected.
+- The Sequence blast is applied. Its shield restoration and temporary maximum shield bonus remain unmodelled.
+
+bespoke:
+  innate_syndicate: sequence
 
 source:
   url: https://wiki.warframe.com/w/Secura_Penta

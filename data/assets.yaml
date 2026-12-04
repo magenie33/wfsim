@@ -772,6 +772,8 @@ weapons:
   lex_prime: LexPrime.png
   lex_prime_incarnon: LexPrime.png
   miter: Miter.png
+  miter_quick: Miter.png
+  miter_held: Miter.png
   mk1_braton: wiki:MK1-Braton.png
   mk1_braton_incarnon: wiki:MK1-Braton.png
   mk1_furis: wiki:MK1-Furis.png

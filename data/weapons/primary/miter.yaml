@@ -15,9 +15,6 @@ transform_group: miter
 transforms_to: miter_incarnon
 
 # see notes: bulk_intake_stats_are_2
-unmodeled:
-- The Uncharged Shot is not modelled; this entry carries only the Charged Shot.
-
 accuracy: 100
 disposition: 1.2
 polarities: [naramon]

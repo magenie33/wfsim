@@ -151,6 +151,7 @@ pub(crate) fn tenno_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::te
     t.state.scope_zoom = get_f64(v, "scope_zoom", 0.0).clamp(0.0, 20.0);
     t.state.invisible = get_bool(v, "invisible", t.state.invisible);
     t.state.airborne = get_bool(v, "airborne", t.state.airborne);
+    t.state.trigger_release_seconds = get_f64(v, "trigger_release_seconds", 0.0).clamp(0.0, 10.0);
     t.state.holster_to_refill = get_bool(v, "holster_to_refill", false);
     t.state.sprint_on_reload = get_bool(v, "sprint_on_reload", false);
     t.state.sliding = get_bool(v, "sliding", t.state.sliding);

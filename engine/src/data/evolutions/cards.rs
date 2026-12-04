@@ -75,6 +75,7 @@ impl EvolutionDef {
                 | EvoEffect::Impale(..)
                 | EvoEffect::ImpalePuncture(..)
                 | EvoEffect::ImpaleVulnerability(..)
+                | EvoEffect::HeldChargeBlast
                 | EvoEffect::ReloadChamber { .. }
                 | EvoEffect::ReserveOnPierce { .. }
                 | EvoEffect::ImpaleEfficiency(..)

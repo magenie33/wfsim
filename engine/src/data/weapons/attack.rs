@@ -177,6 +177,8 @@ pub struct AttackSpec {
     /// cadence rule rather than a tweak to this one.
     #[serde(default)]
     pub charge_seconds: Option<f64>,
+    #[serde(default)]
+    pub post_charge_hold_seconds: f64,
     /// An explicit cadence overrides the class default; zero refire adds no interval.
     #[serde(default)]
     pub charge_cadence: Option<ChargeCadence>,

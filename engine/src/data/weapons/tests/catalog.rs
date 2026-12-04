@@ -248,6 +248,7 @@ fn the_only_condition_overload_anomalies_are_the_ones_the_catalog_names() {
         ("latron_incarnon", "independent", 1.0),
         ("latron_prime_incarnon", "independent", 1.0),
         ("miter", "additive_with_base_damage", 0.40),
+        ("miter_held", "additive_with_base_damage", 0.40),
         ("miter_incarnon", "independent", 1.0),
         ("mk1_paris", "additive_with_base_damage", 0.5),
         ("paris", "additive_with_base_damage", 0.5),

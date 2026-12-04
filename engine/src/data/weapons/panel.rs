@@ -598,6 +598,8 @@ fn panel_for_spec(
         // states the draw even when it is 0.0 and anything else must not.
         // Silence here would mean falling back to the `1 / fire_rate` cadence,
         // which for a bow is the one reading the wiki rules out.
+        post_charge_hold_seconds: s.attack.post_charge_hold_seconds,
+        held_charge_blast: None,
         charge_seconds: match (s.class.as_str(), s.attack.charge_seconds) {
             ("bow", Some(c)) => {
                 // A zero draw makes the nock the whole cycle, which only reads
@@ -1025,6 +1027,11 @@ fn panel_for_spec(
         headshot_multiplier: s.headshot_multiplier,
         noncrit_bonus: None,
     };
+    if base.post_charge_hold_seconds > 0.0 {
+        if let (Some(blast), Some(rebounds)) = (base.radial.take(), base.rebound_blast.take()) {
+            base.held_charge_blast = Some(Box::new((blast, rebounds)));
+        }
+    }
     if let Some(spec) = &s.attack.additional_projectile {
         base.additional_projectile = Some(Box::new(spec.apply_to(&base)));
     }

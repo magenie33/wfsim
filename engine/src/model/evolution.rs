@@ -24,6 +24,7 @@ pub enum EvoEffect {
     DamageField(crate::model::MeleeDamageField),
     SlideSlash(f64, f64),
     ImpaleEfficiency(f64, f64, usize),
+    HeldChargeBlast,
     ReloadChamber { speed_bonus: f64, punch_through_m: f64 },
     ReserveOnPierce { chance: f64, fraction: f64 },
     ImpaleVulnerability(f64),

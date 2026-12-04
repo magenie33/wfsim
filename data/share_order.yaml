@@ -7,8 +7,8 @@
 #
 # Never edit by hand: run the generator, which only ever appends.
 #
-digest: ccba6d96f086982f
-count: 3985
+digest: 9181ca83fd59b63d
+count: 3987
 ids:
   - acceltra
   - acceltra_prime
@@ -3995,3 +3995,5 @@ ids:
   - cinta_perfect
   - nataruk_full_draw
   - tombfinger_primary_quick
+  - miter_held
+  - miter_quick

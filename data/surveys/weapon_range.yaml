@@ -278,6 +278,8 @@ checked:
   mandonel_uncharged:          { range: null, type: read, note: 'neither Mandonel block states a Range; its 2.4 m is punch through' }
   mausolon:                    { range: 300.0, type: read, note: 'wiki, ATMOSPHERE column, Auto block: "Range: 300.0 m", Hit-Scan (its 1.8 m Auto Radial Attack is a RADIUS)' }
   miter:                       { range: null, type: read, note: 'no Range on any of the three shot blocks; the 3.0 m is the Incarnon Radial Attack''s radius' }
+  miter_quick:                       { range: null, type: read, note: 'no Range on any of the three shot blocks; the 3.0 m is the Incarnon Radial Attack''s radius' }
+  miter_held:                       { range: null, type: read, note: 'no Range on any of the three shot blocks; the 3.0 m is the Incarnon Radial Attack''s radius' }
   miter_incarnon:              { range: null, type: read, note: 'Incarnon Form: no Range row; its 3.0 m is the Radial Attack''s radius' }
   mk1_braton:                  { range: 300.0, type: read, note: 'wiki: "Range: 300.0 m", Hit-Scan' }
   mk1_braton_incarnon:         { range: 300.0, type: read, note: 'wiki, Incarnon Form: "Range: 300.0 m", Hit-Scan (its 3.0 m AoE sub-block is a RADIUS)' }

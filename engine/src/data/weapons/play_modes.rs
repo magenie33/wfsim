@@ -274,6 +274,7 @@ pub(super) fn cycle_id(is_default_form: bool, kind: FormKind) -> &'static str {
     }
     match free_form_id(kind) {
         "alternate" => "alternate_cycle",
+        "full_draw" => "full_draw_cycle",
         "semi_auto" => "semi_auto_cycle",
         "auto" => "auto_cycle",
         _ => PlayMode::Cycle.id(),

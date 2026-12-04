@@ -151,3 +151,22 @@ fn merged_compression_keeps_the_two_modded_radii_in_their_own_brackets() {
         }
     }
 }
+
+#[test]
+fn only_the_held_release_with_sawblade_storm_has_the_rebound_blast() {
+    use crate::model::{StackPolicy, WeaponBase};
+    for (id, hold) in [("miter_quick", 0.025), ("miter", 0.75), ("miter_held", 1.75)] {
+        for equipped in [false, true] {
+            let perk = if equipped { &["miter_sawblade_storm"][..] } else { &[] };
+            let base = WeaponBase::from_data(id, true, perk);
+            let panel = crate::build::loadout::resolve(&base, &[], StackPolicy::Emergent);
+            assert!((panel.charge_seconds.unwrap() - hold).abs() < 1e-6);
+            let storm = equipped && id == "miter_held";
+            assert_eq!(panel.radial.is_some(), storm);
+            assert_eq!(panel.rebound_blast.is_some(), storm);
+            if let Some(blast) = panel.radial {
+                assert_eq!((blast.radius_m, blast.modified_base), (5., 1400.));
+            }
+        }
+    }
+}

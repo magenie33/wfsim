@@ -249,18 +249,14 @@ pub(super) fn before_the_shot(
                 // all until the cooldown is out.
                 syndicate.points = 0.0;
                 syndicate.ready_at = t + sy.cooldown_seconds;
-                fire_syndicate_radial(
-                    Seat::WIELDER,
-                    &sy,
-                    r,
-                    rec,
-                    &mut bodies[0],
-                    gal,
-                    arc,
-                    params,
-                    &mut d.status,
-                    t,
-                );
+                for (index, body) in bodies.iter_mut().enumerate() {
+                    if body.state.phase != Phase::Physical || params.player_distance_m(index, body.state.at) > sy.radius_m {
+                        continue;
+                    }
+                    let foe = params.body(index).expect("arena body").params;
+                    fire_syndicate_radial(Seat::WIELDER, &sy, r, rec, body, index, foe, gal, arc,
+                        params, &mut d.status, t);
+                }
             }
         }
 

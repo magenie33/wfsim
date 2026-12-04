@@ -241,7 +241,8 @@ pub fn resolve_for(
     // died) that the panel cannot know.
     let (mut per_tendril_cc, mut per_tendril_sc, mut mag_refill) = (0.0, 0.0, 0.0);
     // A syndicate augment's radial, resolved from the six-effect table.
-    let mut syndicate_radial: Option<crate::data::syndicates::SyndicateDef> = None;
+    let mut syndicate_radial = base.bespoke.as_ref().and_then(|b| b.innate_syndicate.as_deref())
+        .and_then(crate::data::syndicates::get).copied();
     // Blast RANGE bucket (Firestorm / Fulmination): + the sum, of base radius.
     let mut br = 0.0;
     let mut base_damage_if_no_enemy_within = Vec::new();
@@ -2589,11 +2590,12 @@ pub fn resolve_for(
             } else {
                 0.0
             };
-            crate::rules::sim::charge_time(c, cr + from_rate)
+            crate::rules::sim::charge_time(c, cr + from_rate) + base.post_charge_hold_seconds
             }),
         },
         charge_speed: (base.charge_seconds.is_some() || base.charge_ammo_per_second.is_some())
             .then_some(crate::model::ChargeSpeed {
+                hold_seconds: base.post_charge_hold_seconds,
                 multiplier: 1.0 + cr + if base.fire_rate_shortens_draw { fr + evo_fr_bonus } else { 0.0 },
                 fire_rate: base.fire_rate_shortens_draw,
             }),

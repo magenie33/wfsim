@@ -80,6 +80,7 @@ attack:
     damage: { magnetic: 240 }   # total 240
 
 bespoke:
+  innate_syndicate: entropy
   simulor_orb:
     max_stacks: 4
     max_live_orbs: 4
@@ -106,7 +107,7 @@ modes:
       - { action: { do: alt_fire }, when: { if: detonate_ready } }
 
 unmodeled:
-- The Entropy syndicate effect detonates enemies and restores the wielder's Energy (wiki). It runs on a syndicate meter the sim does not track; it is not counted.
+- The Entropy blast is applied. Its energy restoration and temporary maximum energy bonus remain unmodelled.
 
 source:
   url: https://wiki.warframe.com/w/Synoid_Simulor

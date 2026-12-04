@@ -77,6 +77,9 @@ attack:
 
 # incarnon_evolutions: see data/weapons/primary/telos_boltor.yaml (shared group)
 
+bespoke:
+  innate_syndicate: truth
+
 source:
   url: https://wiki.warframe.com/w/Boltor_Incarnon_Genesis
   # Attack stats and the 3x multishot are the wiki module's own

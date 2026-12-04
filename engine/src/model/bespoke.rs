@@ -448,6 +448,7 @@ pub struct BespokeSpec {
     pub beam_radius_hits_nearest_part: bool,
     pub radial_extra_proc_seconds: f64,
     pub excluded_final_damage_family: Option<String>,
+    pub innate_syndicate: Option<String>,
     pub reload_health_fraction: f64,
     pub headshot_health_steal: f64,
     pub gas_on_direct_kill: bool,
