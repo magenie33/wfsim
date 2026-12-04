@@ -6,10 +6,6 @@ Sword And Shield · Melee · Mastery Rank 10. 174 base damage (impact 38.28, pun
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=sigma_and_octantis
 
-## Not modelled here
-
-- Aerial and aim-glide attacks (aerial Shield Throw and Shield Throw Explosion) are out of scope for the ground melee loop.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Sigma_%26_Octantis

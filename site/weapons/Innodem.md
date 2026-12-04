@@ -6,10 +6,6 @@ Dagger · Melee · Mastery Rank 14. 360 base damage (impact 36, puncture 144, sl
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=innodem
 
-## Not modelled here
-
-- Aerial and aim-glide attacks (aim-glide Dagger Projectile) are out of scope for the ground melee loop.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Innodem

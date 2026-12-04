@@ -6,10 +6,6 @@ Sword And Shield · Melee · Mastery Rank 10. 296 base damage (impact 207.2, pun
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=cobra_and_crane
 
-## Not modelled here
-
-- Aerial and aim-glide attacks (aerial sleep attack) are out of scope for the ground melee loop.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Cobra_%26_Crane

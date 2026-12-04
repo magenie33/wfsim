@@ -6,10 +6,6 @@ Heavy Blade · Melee · Mastery Rank 13. 333 base damage (impact 99.9, puncture 
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=vitrica
 
-## Not modelled here
-
-- Aerial and aim-glide attacks (Glass Explosion aim-glide projectile) are out of scope for the ground melee loop.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Vitrica
