@@ -312,6 +312,8 @@ impl ModEffect {
                 }
                 AcidShellsPart::RadiusM(v) => format!("…within {v} m, falling to nothing at the rim"),
             },
+            ProjectileBounces(n) => format!("+{n} projectile bounces"),
+            AmmoOnlyOnHit => "Only consume ammo on damage".into(),
             StickyGrenade(v) => format!("{:.0}% chance for a grenade to stick on impact", 100.0 * v),
             ImpactExplosion { chance, damage, radius_m, .. } => {
                 format!("{} chance on projectile impact to deal {damage:.0} Blast within {radius_m:.0} m", pct(chance))

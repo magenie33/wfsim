@@ -957,7 +957,7 @@ fn mod_sources(
                 ProcConversion { .. } => conditionals.push(json!({
                     "mod": name, "desc": e.describe(), "active": true,
                     "why": "rolled per damage instance in the sim"})),
-                StickyGrenade(_) | ImpactExplosion { .. } => conditionals.push(json!({
+                ProjectileBounces(_) | AmmoOnlyOnHit | StickyGrenade(_) | ImpactExplosion { .. } => conditionals.push(json!({
                     "mod": name, "desc": e.describe(), "active": true,
                     "why": "rolled per projectile impact in the sim"})),
                 // A BONUS THE PLAYER DECIDES. It IS in the panel's numbers —

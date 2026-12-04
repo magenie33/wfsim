@@ -82,7 +82,8 @@ fn a_condition_on_the_card_is_a_condition_in_the_model() {
         // the check knew about aiming and weak points, so it walked past. A conditional is satisfied by a `condition:`,
         // by a `trigger:` the sim can evaluate, or by resolving to a
         // CondBuff — all three leave the word in the effects block.
-        let conditional = effects.contains("condition:") || effects.contains("trigger:") || effects.contains("minimum_combo:");
+        let conditional = effects.contains("condition:") || effects.contains("trigger:") || effects.contains("minimum_combo:")
+            || effects.contains("kind: ammo_only_on_hit");
         if !conditional && !admitted && has_damage {
             for clause in ["while ", "when "] {
                 if let Some(at) = desc.find(clause) {

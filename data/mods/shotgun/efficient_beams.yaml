@@ -16,8 +16,7 @@ effects:
     FusionPowerStep: 0.0
     FusionPowerCurve: QC_LINEAR
 
-  - kind: unmodelled
-    clause: "Only consume ammo when dealing damage"
+  - kind: ammo_only_on_hit
 
 source:
   url: https://wiki.warframe.com/w/Efficient_Beams

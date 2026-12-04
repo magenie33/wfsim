@@ -686,6 +686,8 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
         "acid_shells_radius_m" => {
             ModEffect::AcidShells(crate::model::AcidShellsPart::RadiusM(max("rankMax")))
         }
+        "projectile_bounces" => ModEffect::ProjectileBounces(max("rankMax") as u32),
+        "ammo_only_on_hit" => ModEffect::AmmoOnlyOnHit,
         "sticky_grenade" => ModEffect::StickyGrenade(max("rankMax")),
         "impact_explosion" => ModEffect::ImpactExplosion {
             dissolves_projectile: v.get("dissolves_projectile").and_then(serde_norway::Value::as_bool).unwrap_or(false),
@@ -749,7 +751,7 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
 /// and the engine does not apply.
 #[cfg(test)]
 pub(crate) const STACKING_BUFF_KEYS: &[&str] = &[
-    "kind", "trigger", "grants", "rank0", "rankMax", "max_stacks", "duration",
+    "kind", "trigger", "grants", "rank0", "rankMax", "rank_values", "max_stacks", "duration",
     "duration_rank0", "chance", "chance_rank0", "decay", "precombat", "per_shell", "cleared_by", "condition",
 ];
 

@@ -5,11 +5,15 @@ polarity: naramon
 base_drain: 4
 max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Rifle/Event/Nightwave/NightwaveTigrisAugmentMod
-description: "If 5 pellets are headshots, increase reload speed by +120% for 3s."
+description: "If 5 pellets are headshots, increase reload speed by +X% for 3s."
 exclusive_to: [sancti_tigris, tigris, tigris_prime]
-lower_ranks_unmodelled: true
 effects:
-  - kind: unmodelled
-    clause: "+120% Reload Speed for 3s"
+  - kind: stacking_buff
+    trigger: five_head_pellets
+    grants: reload_speed
+    rank0: 0.2
+    rankMax: 1.2
+    max_stacks: 1
+    duration: 3
 source:
   url: https://wiki.warframe.com/w/Combat_Reload

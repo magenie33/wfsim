@@ -876,6 +876,7 @@ pub(super) fn settle_pellet(
         1.0
     } else {
         wp_mult * (1.0 + head_bonus) * (1.0 + head_innate)
+            * if part.is_head { 1. } else { 1. + active.bodyshot_damage_bonus }
     };
     // …AND WHAT AN ELECTRICITY OR GAS TICK IS WORTH WHERE IT LANDS: the
     // same brackets over a 1x base, acuity left out (`lands_on_a_part`).
@@ -2217,6 +2218,7 @@ pub(super) fn settle_pellet(
             params.scene_3d.as_ref().is_some_and(|scene| super::displacement::reel(
                 &mut bodies[body_index], scene, body_index, hook, t))
         } else { false };
+        if grabbed { bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::ReelTarget, t, d.extra); }
         if head_direct && settled.health > 0.0 {
             if let Some(spec) = active.bespoke.as_ref().filter(|b| b.headshot_health_steal > 0.0) {
                 r.incoming.headshot_health_restored += arc.wielder_at(&params.tenno, t).heal(settled.health * spec.headshot_health_steal);

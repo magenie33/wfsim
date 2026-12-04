@@ -5,11 +5,16 @@ polarity: naramon
 base_drain: 4
 max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Rifle/Event/Arbitration/GrnHarpoonGunArbitrationMod
-description: "Pulling an enemy will give +300% Critical Chance for 15s."
+description: "Pulling an enemy will give +X% Critical Chance for 15s."
 exclusive_to: [harpak, harpak_harpoon]
-lower_ranks_unmodelled: true
 effects:
-  - kind: unmodelled
-    clause: "+300% Critical Chance for 15s"
+  - kind: stacking_buff
+    trigger: reel_target
+    grants: crit_chance
+    rank0: 1
+    rankMax: 3
+    rank_values: [1, 1.3, 1.6, 2, 2.5, 3]
+    max_stacks: 1
+    duration: 15
 source:
   url: https://wiki.warframe.com/w/Exposing_Harpoon

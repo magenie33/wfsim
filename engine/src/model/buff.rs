@@ -114,6 +114,8 @@ pub enum BuffTrigger {
     /// target — the mechanic, not an admission.
     PunchThrough,
     PierceThreeTargets,
+    ReelTarget,
+    FiveHeadPellets,
     /// Stormburst: a hit on a target that ALREADY carries this status. The
     /// condition is on the TARGET, not on the shot, so it is read where the
     /// target's debuffs are in hand: a live buff bumped inside the fight.
@@ -442,6 +444,8 @@ impl BuffTrigger {
             BuffTrigger::PlainHit => "on a hit that neither crits nor procs",
             BuffTrigger::Headshot => "on a weak-point hit",
             BuffTrigger::HeadshotKill => "on a weak-point kill",
+            BuffTrigger::ReelTarget => "on harpoon pull",
+            BuffTrigger::FiveHeadPellets => "on five pellet headshots",
             BuffTrigger::PierceThreeTargets => "on piercing three targets",
             BuffTrigger::PunchThrough => "on a punch-through hit",
             BuffTrigger::HitEnemyWithStatus(_) => "on hitting a target already carrying the status",
@@ -683,6 +687,8 @@ impl BuffTrigger {
             BuffTrigger::ConsecutiveHeadshot => "consecutive_headshot",
             BuffTrigger::BurstHeadshot => "burst_headshot",
             BuffTrigger::PierceThreeTargets => "pierce_three_targets",
+            BuffTrigger::ReelTarget => "reel_target",
+            BuffTrigger::FiveHeadPellets => "five_head_pellets",
             BuffTrigger::PunchThrough => "punch_through",
             BuffTrigger::StatusApplied => "status_applied",
             BuffTrigger::PunctureStatus => "puncture_status",
@@ -714,7 +720,7 @@ impl BuffTrigger {
     pub fn from_id(id: &str) -> Option<Self> {
         use BuffTrigger as T;
         [
-            T::Kill, T::Hit, T::DirectHit, T::Crit, T::PlainHit, T::Headshot, T::HeadshotKill, T::ConsecutiveHeadshot, T::BurstHeadshot, T::PunchThrough, T::PierceThreeTargets,
+            T::Kill, T::Hit, T::DirectHit, T::Crit, T::PlainHit, T::Headshot, T::HeadshotKill, T::ConsecutiveHeadshot, T::BurstHeadshot, T::PunchThrough, T::PierceThreeTargets, T::ReelTarget, T::FiveHeadPellets,
             T::PunctureStatus, T::FinalNeutralHit, T::AirborneKill, T::ColdKill,
             T::StatusApplied, T::ReloadComplete, T::ReloadFromEmpty, T::FullBurst, T::AbilityCast, T::Firing,
         ]

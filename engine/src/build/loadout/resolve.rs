@@ -362,6 +362,8 @@ pub fn resolve_for(
     let mut ss_vortex_chance = 0.0f64;
     let mut ss_seen = false;
     let mut bursting_mass: Option<(f64, f64)> = None;
+    let mut ricochet = base.ricochet;
+    let mut ammo_only_on_hit = base.consume_ammo_only_on_hit;
     let mut sticky_grenade_chance = 0.0;
     let mut impact_explosion_spec: Option<(f64, f64, f64, f64, bool)> = None;
     // CARRIED, NOT SPENT — the mods that scale off the PLAYER. Folded in
@@ -851,6 +853,16 @@ pub fn resolve_for(
                         AcidShellsPart::RadiusM(v) => acid.radius_m += v,
                     }
                 }
+                ModEffect::ProjectileBounces(extra) => {
+                    if base.radial.is_none() {
+                        let profile = ricochet.get_or_insert(crate::model::Ricochet {
+                            reflects_from_surfaces: true, walls_only: true, weakpoint_only: false, chance: 1.,
+                            bounces: 0, headshot_chance: 0., damage_scale: 1., range_m: f64::INFINITY,
+                        });
+                        profile.bounces += extra;
+                    }
+                }
+                ModEffect::AmmoOnlyOnHit => ammo_only_on_hit = true,
                 ModEffect::StickyGrenade(v) => sticky_grenade_chance = v.clamp(0.0, 1.0),
                 ModEffect::ImpactExplosion { chance, damage, radius_m, falloff_reduction, dissolves_projectile } => {
                     if !dissolves_projectile || base.bespoke.as_ref().is_none_or(|b| !b.ignores_dissolving_blast) {
@@ -2267,7 +2279,7 @@ pub fn resolve_for(
             damage_radius_m: b.damage_radius_m * (1.0 + br),
             ..b
         }),
-        ricochet: base.ricochet,
+        ricochet,
         rebound_blast: base.rebound_blast,
         ballistics: base.ballistics,
         melee_sweep: base.melee_sweep,
@@ -2834,7 +2846,7 @@ pub fn resolve_for(
         crit_chance_per_hit,
         acid_shells: (acid_seen && !requires_ground_finisher).then_some(acid),
         ground_finisher_explosion: requires_ground_finisher.then_some(acid),
-        consume_ammo_only_on_hit: base.consume_ammo_only_on_hit,
+        consume_ammo_only_on_hit: ammo_only_on_hit,
         impact_radial,
         max_live_projectiles: base.max_live_projectiles,
         clip_charge_modded_magazine,

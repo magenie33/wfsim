@@ -2974,3 +2974,22 @@ fn tendrils_draw_an_outer_body_into_the_delayed_blast_only_without_overguard() {
     let (protected, blasts) = hits(&p);
     assert!(!protected.is_empty() && blasts.is_empty());
 }
+
+#[test]
+fn primary_augments_resolve_their_rank_and_supported_fire_mode() {
+    let build = |id, mode, card| params(&json!({"weapon":id,"mode":mode,"mods":[card]}));
+    for (id, max) in [("tetra",6),("prisma_tetra",6),("tenet_tetra",6)] {
+        let p = build(id,"base","kinetic_ricochet");
+        assert_eq!(p.ricochet.unwrap().bounces, max);
+        assert_eq!(build(id,"base","kinetic_ricochet@0").ricochet.unwrap().bounces,1);
+    }
+    assert!(build("tenet_tetra","alternate","kinetic_ricochet").ricochet.is_none());
+    let flak = build("drakgoon","base","fomorian_accelerant");
+    let plain = params(&json!({"weapon":"drakgoon","mode":"base"}));
+    assert_eq!(flak.ricochet.unwrap().bounces,plain.ricochet.unwrap().bounces+4);
+    assert!(build("convectrix","base","efficient_beams").consume_ammo_only_on_hit);
+    let scoped = build("vulkar","base","meticulous_aim@0");
+    assert_eq!(scoped.bodyshot_damage_bonus,-0.075);
+    let p = build("harpak","alternate","exposing_harpoon@1");
+    assert!(p.stacking_buffs.iter().any(|b| b.trigger == wfsim_engine::model::BuffTrigger::ReelTarget && (b.per_stack-1.3).abs()<1e-9));
+}

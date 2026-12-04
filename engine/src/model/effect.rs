@@ -856,6 +856,8 @@ pub enum ModEffect {
     /// Additive status-chance bonus on the weapon's radial explosion only.
     RadialStatusChanceBonus(f64),
     StickyGrenade(f64),
+    ProjectileBounces(u32),
+    AmmoOnlyOnHit,
     /// Fixed-damage projectile impact explosion (Concealed Explosives).
     ImpactExplosion {
         dissolves_projectile: bool,
@@ -905,6 +907,7 @@ pub enum IndirectStat {
     ProjectileSpeed,
     HolsteredReload,
     ArrowRecovery,
+    BodyshotDamage,
     NikanaLifeSteal,
     DodgeSpeed,
     AcrobaticSpeed,
@@ -1010,6 +1013,7 @@ impl IndirectStat {
             "zoom" => IndirectStat::Zoom,
             "ammo_max" => IndirectStat::AmmoMax,
             "projectile_speed" => IndirectStat::ProjectileSpeed,
+            "bodyshot_damage" => IndirectStat::BodyshotDamage,
             "arrow_recovery" => IndirectStat::ArrowRecovery,
             "nikana_life_steal" => IndirectStat::NikanaLifeSteal,
             "holstered_reload" => IndirectStat::HolsteredReload,
@@ -1039,6 +1043,7 @@ impl IndirectStat {
         (IndirectStat::Noise, "noise_reduction"),
         (IndirectStat::AmmoMax, "ammo_max_bonus"),
         (IndirectStat::ProjectileSpeed, "projectile_speed_bonus"),
+        (IndirectStat::BodyshotDamage, "bodyshot_damage"),
         (IndirectStat::ArrowRecovery, "arrow_recovery"),
         (IndirectStat::NikanaLifeSteal, "nikana_life_steal"),
         (IndirectStat::HolsteredReload, "holstered_reload"),
@@ -1084,6 +1089,7 @@ impl IndirectStat {
             IndirectStat::Noise => "Noise Reduction",
             IndirectStat::AmmoMax => "Ammo Reserve",
             IndirectStat::ProjectileSpeed => "Projectile Speed",
+            IndirectStat::BodyshotDamage => "Bodyshot Damage",
             IndirectStat::ArrowRecovery => "Arrow Recovery",
             IndirectStat::NikanaLifeSteal => "Nikana Life Steal",
             IndirectStat::HolsteredReload => "Holstered Reload/s",

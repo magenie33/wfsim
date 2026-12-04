@@ -1008,6 +1008,10 @@ pub(super) fn land_the_shot(
         let damage = g.r.sources.direct + g.r.sources.radial - melee_before;
         g.r.incoming.melee_health_restored += me.arc.wielder_at(&active.tenno, t).heal(damage.max(0.) * active.tenno.carried_life_steal);
     }
+    let landed_heads = (g.r.headshots + g.r.headshots_on_others).saturating_sub(rifle_heads_before);
+    if landed_heads > 0 && arrival.map_or(landed_heads >= 5, |a| a.five_head_pellets(landed_heads)) {
+        bump_buffs!(me.params, me.buff_stacks, me.fixed.rec_buff_index, g.rec, crate::model::BuffTrigger::FiveHeadPellets, t, d.extra);
+    }
     if let Some(rule) = paired {
         let heads = (g.r.headshots + g.r.headshots_on_others).saturating_sub(rifle_heads_before);
         me.bespoke.precision = (me.bespoke.precision + heads * rule.precision_on_headshot).min(rule.paired_charge_cap);

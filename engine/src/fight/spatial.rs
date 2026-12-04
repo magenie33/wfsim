@@ -113,6 +113,7 @@ pub(super) struct SpatialArrival {
 
 #[derive(Debug, Clone, Copy, Default)]
 struct Progress {
+    head_pellets: u32,
     landed: bool,
     big: bool,
     head: bool,
@@ -122,6 +123,14 @@ struct Progress {
 impl SpatialArrival {
     pub(super) fn shot(&self) -> &Landing {
         &self.shot.landing
+    }
+
+    pub(super) fn five_head_pellets(&self, hits: u32) -> bool {
+        let mut progress = self.shot.progress.get();
+        let before = progress.head_pellets;
+        progress.head_pellets += hits;
+        self.shot.progress.set(progress);
+        before < 5 && progress.head_pellets >= 5
     }
 
     pub(super) fn aggregate(&self, landed: &mut bool, big: &mut bool, head: &mut bool) {
