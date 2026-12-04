@@ -357,7 +357,7 @@ pub(super) fn raw_cadence_rate(params: &FightParams, active: &FightParams, t: f6
     let reload = active.fire_rate_on_reload.filter(|_| t < windows.fire_rate_after_reload).map_or(0.0, |b| b.value);
     let stacked = buff_total(active, crate::model::BuffGrant::FireRate, buff_stacks, t);
     let ability = crate::data::abilities::fire_rate_at(&params.abilities_now(), t) * active.unmodded_fire_rate;
-    (active.fire_rate + reload + stacked + ability) * bar.total_contributions().fire_rate_multiplier
+    (active.fire_rate + reload + stacked + ability) * bar.total_contributions().fire_rate_multiplier * (1.0 + active.melee_perks.final_speed_bonus)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -405,7 +405,7 @@ pub(super) fn raw_cadence_rate_with_bespoke(
     }
     (active.fire_rate + reload + stacked + ability + bespoke_add)
         * bar.total_contributions().fire_rate_multiplier
-        * bespoke_mult
+        * bespoke_mult * (1.0 + active.melee_perks.final_speed_bonus)
 }
 
 /// A selected charge attack finishes its own draw before it can fire.

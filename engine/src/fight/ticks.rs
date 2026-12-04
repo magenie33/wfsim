@@ -1302,6 +1302,8 @@ fn process_due_ticks(
         let (effective, killed, broke) = (settled.effective, settled.killed, settled.broken);
         // …AND WHOSE BODY IT WAS. Only worth recording once there is more than
         // one to tell apart, which is the same rule the direct hit follows.
+        if killed && matches!(src, DamageType::Slash | DamageType::Toxin | DamageType::Heat) { r.dismember(dot_owner, foe, debuffs, now); }
+        if src == DamageType::Slash && effective > 0.0 { arc.bleed_combo_point(dot_owner, now, rng); }
         r.sources.add_status(src, effective);
         let was = rec.attribute_to((seeded_by != u32::MAX).then_some(seeded_by));
         ledger::settle(
@@ -1358,7 +1360,7 @@ fn process_due_ticks(
             // rather than the weapon's" is a reading the shape invites and the
             // game refuses (MEASUREMENTS M70).
             gal.bump_on_kill(params, now);
-            arc.on_kill(params, now, params.player_distance_m(body_index, target.at));
+            arc.body_kill(dot_owner, params, active, now, body_index, target.at);
             if tick_landing.weak_point {
                 weakpoint_kill(params, arc, w, now);
             }

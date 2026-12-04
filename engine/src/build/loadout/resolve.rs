@@ -305,18 +305,32 @@ pub fn resolve_for(
     // AN EVOLUTION'S COMBO TERMS JOIN THE MODS' BUCKETS, the same sums.
     let mut combo_duration_add = base.evo_melee_combo_duration;
     let mut initial_combo = 0.0f64;
-    let mut heavy_efficiency = base.evo_heavy_attack_efficiency;
+    let mut heavy_efficiency = base.evo_heavy_attack_efficiency + gate(GatedGrant::HeavyAttackEfficiency);
     let mut combo_duration_mult = 1.0f64;
-    let mut melee_range_add = 0.0f64;
+    let use_air_combo = (tenno.state.airborne || tenno.state.aim_gliding)
+        && matches!(base.form, crate::model::FormKind::Neutral | crate::model::FormKind::Forward | crate::model::FormKind::Block | crate::model::FormKind::BlockForward)
+        && !base.aerial_script.is_empty();
+    let mut melee_range_add = if use_air_combo { base.melee_perks.aerial_reach } else { 0.0 };
     let mut additional_targets = 0.0f64;
     let mut target_preference = None;
     let mut overguard_damage_bonus = 0.0;
     let mut extra_forced_procs = Vec::new();
     let mut slam_damage = 0.0f64;
     let mut heavy_damage = 0.0f64;
-    let mut combo_count_chance = base.evo_combo_count_chance;
+    let mut combo_count_chance = base.evo_combo_count_chance + gate(GatedGrant::ComboCountChance);
     let mut combo_count_chance_on_lifted = 0.0f64;
     let mut combo_gain_chance = 0.0f64;
+    let mut base_armor_strip_on_impact = 0.0;
+    let mut status_vulnerability_on_heated_hit = 0.0;
+    let mut heavy_random_status_at_combo = 0.0;
+    let mut combo_chance_on_bleed = 0.0;
+    let mut blocked_damage_storage = 0.0;
+    let mut blocking_ally_transfer = 0.0;
+    let mut ally_transfer_radius = 0.0;
+    let mut gore_chance = tenno.carried_gore_chance;
+    let mut heavy_teleport_range = 0.0;
+    let mut ground_finisher_damage = base.evo_finisher_damage + gate(GatedGrant::GroundFinisherDamage);
+    let mut heavy_shock_fraction = 0.0;
     let mut status_chance_on_lifted = 0.0f64;
     let mut windup_speed = 0.0f64;
     // TENNOKAI: off until a card says otherwise, and every knob a sum.
@@ -325,8 +339,9 @@ pub fn resolve_for(
     let mut combo_seconds_bonus = 0.0f64;
     // Assembled from the card's three columns; `seen` is what tells "no augment"
     // from "an augment whose radius happens to be zero".
-    let mut acid = AcidShells::default();
+    let mut acid = AcidShells { blast_and_stagger: false, flat_damage: 0.0, flat_element: DamageType::Corrosive, health_fraction: 0.0, radius_m: 0.0 };
     let mut acid_seen = false;
+    let mut requires_ground_finisher = false;
     let mut flat_blast_radius_m = 0.0f64;
     let mut radial_sc_bonus = 0.0f64;
     let mut volatile_variant_instant_barb = false;
@@ -546,15 +561,28 @@ pub fn resolve_for(
                 ModEffect::ComboCountChance(v) => combo_count_chance += v,
                 ModEffect::ComboCountChanceOnLifted(v) => combo_count_chance_on_lifted += v,
                 ModEffect::ComboGainChance(v) => combo_gain_chance += v,
+                ModEffect::BaseArmorStripOnImpact(v) => base_armor_strip_on_impact += v,
+                ModEffect::StatusVulnerabilityOnHeatedHit(v) => status_vulnerability_on_heated_hit += v,
+                ModEffect::HeavyRandomStatusAtCombo(v) => heavy_random_status_at_combo += v,
+                ModEffect::ComboChanceOnBleed(v) => combo_chance_on_bleed += v,
+                ModEffect::EquippedSecondaryFireRate(_) | ModEffect::EquippedShotgunReload(_) => {}
+                ModEffect::BlockedDamageStorage(v) => blocked_damage_storage += v,
+                ModEffect::BlockingAllyTransfer(v) => blocking_ally_transfer += v,
+                ModEffect::AllyTransferRadius(v) => ally_transfer_radius += v,
+                ModEffect::GoreChance(v) => gore_chance += v,
+                ModEffect::HeavyTeleportRange(v) => heavy_teleport_range += v,
+                ModEffect::GroundFinisherDamage(v) => ground_finisher_damage += v,
+                ModEffect::HeavyShockFraction(v) => heavy_shock_fraction += v,
                 ModEffect::StatusChanceOnLifted(v) => status_chance_on_lifted += v,
                 ModEffect::HeavyWindUpSpeed(v) => windup_speed += v,
                 ModEffect::Tennokai {
                     enabled, chance, every_n_hits, window_seconds, damage, crit_damage,
-                    status_chance, chain_seconds, damage_needs_chain, curse_resets_combo,
+                    status_chance, range_m, chain_seconds, damage_needs_chain, curse_resets_combo,
                     curse_heat_per_second, curse_seconds,
                 } => {
                     // ONE CARD CARRIES THESE and they compose the way the rest
                     // do: the longest chain, and a term either card states.
+                    tk.range_m += range_m;
                     tk.chain_seconds = tk.chain_seconds.max(chain_seconds);
                     tk.damage_needs_chain |= damage_needs_chain;
                     tk.curse_resets_combo |= curse_resets_combo;
@@ -598,8 +626,11 @@ pub fn resolve_for(
                 }
                 ModEffect::MagazineRefillOnKill(v) => mag_refill += v,
                 // The card names one of six; the payload is the syndicate's.
-                ModEffect::SyndicateRadial { syndicate, .. } => {
-                    syndicate_radial = crate::data::syndicates::get(syndicate).copied();
+                ModEffect::SyndicateRadial { syndicate, amount } => {
+                    syndicate_radial = crate::data::syndicates::get(syndicate).copied().filter(|_| amount > 0.0).map(|mut radial| {
+                        radial.affinity_to_fill /= amount;
+                        radial
+                    });
                 }
                 ModEffect::CritDamage(v) => cd = stacking_add(cd, v),
                 ModEffect::StatusChance(v) => sc = stacking_add(sc, v),
@@ -787,7 +818,18 @@ pub fn resolve_for(
                 ModEffect::AcidShells(part) => {
                     acid_seen = true;
                     match part {
-                        AcidShellsPart::FlatDamage(v) => acid.flat_damage += v,
+                        AcidShellsPart::GroundFinisherRadius(radius) => {
+                            requires_ground_finisher = true;
+                            acid.radius_m = radius;
+                        }
+                        AcidShellsPart::BlastAndStagger(radius) => {
+                            acid.blast_and_stagger = true;
+                            acid.radius_m = radius;
+                        }
+                        AcidShellsPart::FlatDamage(element, v) => {
+                            acid.flat_element = element;
+                            acid.flat_damage += v;
+                        }
                         AcidShellsPart::HealthFraction(v) => acid.health_fraction += v,
                         AcidShellsPart::RadiusM(v) => acid.radius_m += v,
                     }
@@ -1271,7 +1313,9 @@ pub fn resolve_for(
         let mut physical = DamageVector::new();
         let mut input = ElementalInput::default();
         for (t, v) in base_vector.iter_nonzero() {
-            if t.is_primary_element() {
+            if Some(t) == base.separate_innate_element {
+                physical.add(t, v * scale);
+            } else if t.is_primary_element() {
                 input.innate.push((t, v * scale));
             } else {
                 // Physical (IPS): base_t × (1 + Σ physical mods) × (1 + base dmg).
@@ -1685,6 +1729,7 @@ pub fn resolve_for(
         hit: a_resolved(&e.hit),
         body_every_seconds: e.body_every_seconds,
         body_more_hits: e.body_more_hits,
+        hover_seconds: e.hover_seconds,
         head_after_seconds: e.head_after_seconds,
         head_explosion_hits: e.head_explosion_hits,
         explosion: a_resolved(&e.explosion),
@@ -2218,6 +2263,7 @@ pub fn resolve_for(
         melee_profiles: base.melee_profiles.iter().map(|(id, profile)|
             (id.clone(), resolve_for(profile, mods, policy, tenno))).collect(),
         combo_hits_per_enemy: base.combo_hits_per_enemy,
+        downed_script: base.downed_script.clone(),
         combo_script: {
             let script = mods
                 .iter()
@@ -2228,6 +2274,35 @@ pub fn resolve_for(
                         && base.combo_script.iter().any(|h| h.profile.is_some()
                             || h.event_timing.is_some_and(|e| matches!(e.kind, crate::model::MeleeEventKind::Ranged)))))
                 .map_or_else(|| base.combo_script.clone(), |h| h.to_vec());
+            let mut script = if use_air_combo { base.aerial_script.to_vec() } else { script };
+            if use_air_combo {
+                for h in &mut script {
+                    if h.profile.as_deref() == Some("aim_glide_projectile") {
+                        if tenno.state.aim_gliding && base.melee_profiles.get("aim_glide_projectile").is_some_and(|p| p.glass_cast.is_some()) {
+                            h.incarnon_only = false;
+                            continue;
+                        }
+                        if tenno.state.aim_gliding && base.melee_perks.aim_glide_projectile { continue; }
+                        h.profile = None;
+                        h.multiplier = 0.0;
+                        if let Some(timing) = &mut h.event_timing { timing.kind = crate::model::MeleeEventKind::Idle; }
+                    }
+                }
+            }
+            if base.form == crate::model::FormKind::HeavySlam && tenno.state.aim_gliding
+                && base.shockwave.is_some_and(|sw| sw.shatters_glass) {
+                if let Some(index) = base.aerial_script.iter().position(|h| h.profile.as_deref() == Some("aim_glide_projectile")) {
+                    let mut cast = base.aerial_script[index].clone();
+                    let lead: f64 = base.aerial_script[..index].iter().map(|h| h.delay_seconds).sum();
+                    cast.hit_delay_seconds = Some(lead + cast.hit_delay_seconds.unwrap_or(0.0));
+                    cast.delay_seconds += lead;
+                    cast.incarnon_only = false;
+                    cast.input_end = Some(true);
+                    cast.next_swing_index = None;
+                    if let Some(timing) = &mut cast.event_timing { timing.starts_input = true; timing.ends_action = true; }
+                    script.insert(0, cast);
+                }
+            }
             let script = rewrite_profile_events(script, &base.melee_profiles);
             for (i, h) in script.iter().enumerate() {
                 assert!(h.hit_delay_seconds.is_none_or(|t| t.is_finite() && t >= 0.0 && t <= h.delay_seconds),
@@ -2270,7 +2345,7 @@ pub fn resolve_for(
                 } else {
                     f
                 };
-                f * (1.0 + base.evo_follow_through_bonus)
+                (f + gate(GatedGrant::FlatFollowThrough)) * (1.0 + base.evo_follow_through_bonus)
             }),
         target_preference,
         overguard_damage_bonus,
@@ -2337,6 +2412,31 @@ pub fn resolve_for(
         combo_count_on_slam_hit: base.evo_combo_count_on_slam_hit,
         combo_count_on_status_hit: base.evo_combo_count_on_status_hit,
         spectral_dagger,
+        base_armor_strip_on_impact,
+        status_vulnerability_on_heated_hit,
+        heavy_random_status_at_combo,
+        combo_chance_on_bleed,
+        blocked_damage_storage,
+        blocking_ally_transfer,
+        ally_transfer_radius,
+        gore_chance,
+        heavy_teleport_range,
+        evolution_field: base.melee_perks.field.map(|field| {
+            let element = if field.heavy_slam { DamageType::Heat } else { DamageType::Toxin };
+            let innate = field.damage + if field.heavy_slam { 0.0 } else { base.unswung_base };
+            let (damage, modified_base) = build_in(&DamageVector::new().with(element, innate), None,
+                if field.heavy_slam { base_damage - base.evo_base_damage_bonus } else { base_damage }, true, None);
+            ResolvedLingering {
+                damage, modified_base, base_crit_damage: 1.0, crit_damage: 1.0,
+                status_chance: field.status_chance, radius_m: field.radius_m, duration_seconds: field.seconds, tick_rate: 1.0,
+                first_tick_delay_seconds: field.first_tick, ..Default::default()
+            }
+        }),
+        melee_perks: crate::model::MeleePerks { block_combo_chance: gate(GatedGrant::BlockComboChance), ..base.melee_perks },
+        unmodded_puncture: base.base_vector.get(DamageType::Puncture) * (1.0 + base_damage),
+        windup_bonus: windup_speed + base.evo_heavy_windup_speed,
+        ground_finisher_damage,
+        heavy_shock_fraction,
         status_chance_on_lifted,
         heavy_attack_damage: heavy_damage,
         slam_damage,
@@ -2624,6 +2724,11 @@ pub fn resolve_for(
         beam_ramp: base.beam_ramp,
         applies_microwave: base.applies_microwave,
         independent_procs: base.independent_procs,
+        pins_corpses: base.pins_corpses,
+            glass_cast: base.glass_cast,
+            stun_on_contact_seconds: base.stun_on_contact_seconds,
+            knockdown_on_contact: base.knockdown_on_contact,
+            forced_impact_range: base.forced_impact_range,
         forced_procs: base.forced_procs.iter().copied().chain(extra_forced_procs).collect(),
         multishot_adds_damage: base.multishot_adds_damage,
         // ONE RESOLVE PER ELEMENT. The recursion terminates because the clone
@@ -2666,7 +2771,8 @@ pub fn resolve_for(
         sniper_combo_builds: tenno.state.aiming,
         crit_chance_per_tendril: per_tendril_cc,
         crit_chance_per_hit,
-        acid_shells: acid_seen.then_some(acid),
+        acid_shells: (acid_seen && !requires_ground_finisher).then_some(acid),
+        ground_finisher_explosion: requires_ground_finisher.then_some(acid),
         consume_ammo_only_on_hit: base.consume_ammo_only_on_hit,
         impact_radial,
         max_live_projectiles: base.max_live_projectiles,

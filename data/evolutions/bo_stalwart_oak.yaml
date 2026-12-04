@@ -12,7 +12,9 @@ effects:
     value: 110.0
   # from: "With Armor over 450: +300% Combo Count Chance while
   # Blocking". No evolution kind carries combo count chance.
-  - kind: unmodelled_with_armor_over_450_combo_count_chance_while_blocking
+  - kind: gated_by_tenno
+    condition: "armor > 450"
+    grants: block_combo_chance
     value: 3.0
   - kind: out_of_scope
     clause: "With Armor over 450: +30 Parry Angle"

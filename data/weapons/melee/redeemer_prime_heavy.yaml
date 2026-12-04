@@ -6,9 +6,10 @@ form: heavy
 transform_group: redeemer_prime
 co_behavior: additive_with_base_damage
 unmodeled:
-- Point-blank pellet loss and the distance-gated forced Impact proc are not modelled; this profile fires all ten pellets and applies no forced Impact.
+- Point-blank pellet loss is unmeasured.
 
 attack:
+  forced_impact_range: { beyond_m: 4 }
   trigger: melee
   shot_type: hit_scan
   fire_rate: 0.9166666666666666

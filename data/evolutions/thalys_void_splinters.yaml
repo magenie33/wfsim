@@ -8,8 +8,16 @@ description: "Shard duration is increased to 30s. Shards become weak spots that 
 selection: choose_one
 
 effects:
-  - kind: unmodelled_shards_become_weak_spots_with_critical_chance
-    value: 1.0
+  - kind: shard_lifetime_damage
+    duration: 30
+    damage_multiplier: 0.5
+    proxy:
+      crit_chance: 1
+      dimensions: [0.15, 0.64, 0.2]
+      offset: [-0.32, 0.025, -0.02]
+      local_rotation: [-0.27059799, 0.27059799, 0.65328097, 0.65328097]
+      attachment_offset: [-0.32, 0, 0]
+      rotation_limits: [80, 160, 30]
 
 source:
   url: https://wiki.warframe.com/w/Thalys

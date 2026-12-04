@@ -95,6 +95,9 @@ pub enum ArcEffect {
     OverguardDamage(Scale),
     /// MELEE CAREEN — a damage MULTIPLIER on a target at ten Cold stacks.
     DamageVsFrozen(Scale),
+    DuplicateStatusOnDisplacement(Scale),
+    CritDamagePerPunctureChance(Scale),
+    ShieldStepDamage { scale: Scale, step: f64, overshield_factor: f64, cap: f64 },
     /// Paid while `when` holds of the fight's Tenno; ungated, only under
     /// assumed-max.
     AmmoEfficiency { scale: Scale, when: Option<crate::model::TennoCondition> },

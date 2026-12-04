@@ -8,7 +8,10 @@ description: "Heavy attacks detonate shards. Shards caught within the blast radi
 selection: choose_one
 
 effects:
-  - kind: unmodelled_heavy_attacks_detonate_shards
+  - kind: shard_blast
+    value: 2
+    radius_m: 6
+    chain_delay: 1
 
 source:
   url: https://wiki.warframe.com/w/Thalys

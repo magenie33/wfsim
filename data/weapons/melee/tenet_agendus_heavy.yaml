@@ -5,9 +5,6 @@ inherits: tenet_agendus
 form: heavy
 transform_group: tenet_agendus
 co_behavior: additive_with_base_damage
-unmodeled:
-- The first heavy projectile has no known animation duration or release event. It launches at the start of a nominal one-second motion after a two-second charge; the page states a one-second wind-up. These clocks are unmeasured.
-- The disk forces Impact only within 20 m. This range gate is not modelled, so the disk applies no forced Impact.
 
 attack:
   trigger: melee
@@ -34,12 +31,12 @@ attack:
     - actions:
       - source: /Lotus/Weapons/Tenno/Melee/Attacks/CrpHammerShieldParryHeavyAttack
         animation: /Lotus/Animations/Tenno/Movement/MeleeWeapon/SwordandBoard/CrpHammerShield/CrpHammerShieldFire_anim.fbx
-        duration_seconds: 1.0
+        duration_seconds: 0.6666666865348816
         charge:
           animation: /Lotus/Animations/Tenno/Movement/MeleeWeapon/SwordandBoard/CrpHammerShield/CrpHammerShieldWindUp_anim.fbx
           weapon_heavy: true
         events:
-        - at_seconds: 0
+        - at_seconds: 0.006666666716337195
           kind: ranged
           profile: disk
           multiplier: 1
@@ -61,6 +58,7 @@ attack:
           - knockdown
   profiles:
     disk:
+      forced_impact_range: { within_m: 20 }
       trigger: melee
       shot_type: projectile
       projectile_speed_mps: 80

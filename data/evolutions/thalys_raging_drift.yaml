@@ -8,8 +8,9 @@ description: "+80% Attack Speed while sliding. +20% Slide"
 selection: choose_one
 
 effects:
-  # No condition reads sliding alone.
-  - kind: unmodelled_attack_speed_while_sliding
+  - kind: gated_by_tenno
+    condition: "sliding"
+    grants: fire_rate
     value: 0.8
   - kind: out_of_scope
     clause: "+20% Slide"

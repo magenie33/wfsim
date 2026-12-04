@@ -830,7 +830,7 @@ fn a_status_damage_card_pays_status_damage_and_a_damage_card_pays_damage() {
             .map(|s| s.iter().filter_map(|e| e["kind"].as_str()).collect())
             .unwrap_or_default();
         if desc.contains("Status Damage") && !kinds.contains(&"status_damage_bonus")
-            && kinds != ["unmodelled"] {
+            && !kinds.contains(&"status_vulnerability_on_heated_hit") && kinds != ["unmodelled"] {
             wrong.push(format!("{p}: card says Status Damage, kinds {kinds:?}"));
         }
         if kinds.contains(&"base_damage_bonus") && !desc.replace("Status Damage", "").contains("Damage") {

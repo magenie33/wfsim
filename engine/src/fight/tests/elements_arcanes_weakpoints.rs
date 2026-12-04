@@ -1517,7 +1517,7 @@ fn overguard_caps_freeze_at_four_and_never_freezes() {
 #[test]
 fn heat_strip_ramps_up_and_decays_after_the_entity_dies() {
     let mut d = DebuffState {
-        heat: Some(HeatEntity {
+        heat: Some(HeatEntity { proc_base: 0.0,
             bracket: 1.0,
             depth: 0,
             unit: 0.0,

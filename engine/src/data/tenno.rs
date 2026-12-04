@@ -25,6 +25,18 @@ use serde::Deserialize;
 use crate::model::{TennoCondition, TennoScaledTerm, TennoStat};
 use crate::rules::damage::DamageType;
 
+/// One scenario hit at the block/redirection stage. Ally distance is in metres.
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq)]
+pub struct IncomingHit {
+    pub at: f64,
+    pub damage: f64,
+    pub blocking: bool,
+    pub ally_distance_m: Option<f64>,
+    pub source_body: Option<usize>,
+    #[serde(default)]
+    pub windup_seconds: f64,
+}
+
 /// The player's stat block plus what the player is doing — the fight's second
 /// actor, and the counterpart of [`crate::target::Foe`].
 #[derive(Debug, Clone, Deserialize, PartialEq)]
@@ -37,6 +49,10 @@ pub struct Tenno {
     pub shield: f64,
     /// Above shields, and blocks status. 0 is its true unbuffed value.
     pub overguard: f64,
+    #[serde(default)]
+    pub incoming_hits: Vec<IncomingHit>,
+    #[serde(default)]
+    pub carried_gore_chance: f64,
     /// Mitigates health damage only, and the number **Primary Bulwark** reads:
     /// "+1% damage for each unit of armor past 1,000". 0 = no frame chosen.
     pub armor: f64,
@@ -398,6 +414,10 @@ pub struct TennoState {
     /// back — so this is a declaration rather than something the fight tracks.
     #[serde(default)]
     pub overshields: bool,
+    #[serde(default)]
+    pub ground_finishers: bool,
+    #[serde(default)]
+    pub overshield_points: f64,
     /// Daring Reverie, Hunter's Mantra: *"With Channeled Ability active"*.
     ///
     /// VERBATIM, and the note is the whole definition (Braton_Incarnon_Genesis):
@@ -534,6 +554,8 @@ impl Default for TennoState {
             sliding: false,
             aim_gliding: false,
             overshields: false,
+            ground_finishers: false,
+            overshield_points: 0.0,
             channeling: false,
             // TRUE, because a melee build is played with the melee weapon out —
             // and every ruler runs it that way.
@@ -640,6 +662,7 @@ impl TennoCondition {
             TennoCondition::Invisible => t.state.invisible,
             TennoCondition::Airborne => t.state.airborne || t.state.aim_gliding,
             TennoCondition::AimGliding => t.state.aim_gliding,
+            TennoCondition::Sliding => t.state.sliding,
             TennoCondition::SlidingOrAimGliding => t.state.sliding || t.state.aim_gliding,
             TennoCondition::SprintAtLeast(x) => t.sprint >= x,
             TennoCondition::ArmorOver(x) => t.armor > x,

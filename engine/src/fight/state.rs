@@ -113,6 +113,8 @@ pub(super) struct SniperComboCount {
 /// Per-seat runtime state for weapon-declared bespoke mechanics.
 #[derive(Clone)]
 pub(super) struct BespokeState {
+    pub(super) heavy_status_spent: bool,
+    pub(super) second_shock: bool,
     pub(super) lock_slots: [Option<(usize, u32)>; 4],
     pub(super) lock_polled_at: f64,
     pub(super) empty_reload_burst_at: Option<f64>,
@@ -144,6 +146,7 @@ pub(super) struct BespokeState {
     pub(super) mutalist_orbs: Vec<LiveMutalistOrb>,
     pub(super) live_mines: Vec<PlantedMine>,
     pub(super) live_cubes: Vec<LiveQuantaCube>,
+    pub(super) glass_cast_fired: bool,
     pub(super) shot_hit_bodies_mask: u64,
     pub(super) soul_charges: u32,
     pub(super) soul_kill_mark: u32,
@@ -200,6 +203,7 @@ impl BespokeState {
             mutalist_orbs: Vec::new(),
             live_mines: Vec::new(),
             live_cubes: Vec::new(),
+            glass_cast_fired: false,
             shot_hit_bodies_mask: 0,
             soul_charges: 0,
             soul_kill_mark: 0,
@@ -214,6 +218,8 @@ impl BespokeState {
             overdrive_until: f64::NEG_INFINITY,
             lodged_rounds: 0,
             cantare_reload_until: f64::NEG_INFINITY,
+            heavy_status_spent: false,
+            second_shock: false,
             pending_reload_return: None,
             dagger_last_spawn_at: f64::NEG_INFINITY,
             shard_cycle_idx: 0,

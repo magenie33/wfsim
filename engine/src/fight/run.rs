@@ -518,6 +518,18 @@ pub fn run_once_traced(
         let (_, other) = open(also, Seat(i + 1), rng, rec, &None);
         seats.push(other);
     }
+    if seats.iter().any(|s| s.params.melee_perks.shard_proxy.is_some()
+        || s.other.as_ref().is_some_and(|o| o.params.melee_perks.shard_proxy.is_some())) {
+        for seat in &mut seats { seat.shard_scene = Some(Default::default()); }
+    }
+    r.gore_rng = Rng::new(native_seed ^ 0x9fb543e89e24fb1d);
+    for seat in &seats { r.gore_by_seat[seat.seat.0] = seat.params.gore_chance; }
+    if seats.iter().any(|s| s.params.combo_chance_on_bleed > 0.0 || s.params.melee_perks.undamaged_combo > 0.0 || s.params.melee_perks.combo_on_shard > 0.0) {
+        let credits = std::rc::Rc::new(std::cell::RefCell::new(seats.iter().map(|s| BleedCombo {
+            chance: s.params.combo_chance_on_bleed, ..Default::default()
+        }).collect()));
+        for s in &mut seats { s.arc.bleed_combo = Some(std::rc::Rc::clone(&credits)); }
+    }
     // A charged SingleShot can abort a turn after counters have advanced.
     // Either mode can do so, even when the fight opens in the other one.
     let can_abort_turn = |p: &FightParams| p.cycle.as_ref().is_some_and(|c| c.ends == Ends::SingleShot);
@@ -563,8 +575,9 @@ pub fn run_once_traced(
     // **THE LIST THIS RUN EXECUTES**, composed once rather than per decision:
     // it is the same list for the whole engagement, and building it inside the
     // loop would allocate on every shot.
+    let has_evolution_fields = seats.iter().any(|s| s.params.evolution_field.is_some() || s.params.melee_perks.shard_echo.is_some() || s.params.shockwave.is_some_and(|wave| wave.shatters_glass));
     let has_scheduled_entities = seats.iter().any(|s| {
-        s.params.blob.is_some()
+        s.params.embed.is_some_and(|e| e.hover_seconds.is_some()) || s.params.melee_perks.rapiers.is_some() || s.params.heavy_shock_fraction > 0.0 || s.params.blob.is_some()
             || s.params.wait_for_lingering
             || s.params.cycle.as_ref().is_some_and(|c| c.base_form.blob.is_some())
             || s.other.as_ref().is_some_and(|o| {
@@ -577,6 +590,8 @@ pub fn run_once_traced(
     // WHOSE TURN, AND WHEN. The fight's clock is whatever the next seat is due
     // at; the body then reads `t` as "now" exactly as it did when there was
     // only ever one seat to be due. It ends when every seat has parked.
+    let mut incoming: Vec<_> = seats.iter().enumerate().flat_map(|(seat, s)|
+        s.params.tenno.incoming_hits.iter().copied().map(move |hit| incoming::IncomingAttack::new(seat, hit))).collect();
     let mut turns_until_beat = 128u8;
     let solo_counters_before = (!track_counter_turns).then(|| SeatCounters::of(&r));
     loop {
@@ -586,6 +601,12 @@ pub fn run_once_traced(
             turns_until_beat = 128;
         }
         turns_until_beat -= 1;
+        if has_evolution_fields {
+            for s in &mut seats {
+                entities.extend(s.arc.pending_fields.drain(..).map(Entity::Cloud));
+                entities.extend(s.arc.shard_hits.drain(..).map(Entity::ShardHit));
+            }
+        }
         let due = next_seat(&seats, params.duration_seconds);
         // A SHOT ARRIVING NO LATER THAN THE NEXT TURN LANDS FIRST, at its own
         // time (`fight::flight`). One that would arrive after the engagement
@@ -602,11 +623,15 @@ pub fn run_once_traced(
         };
         // Persistent melee fields act while their owner waits for deployment expiry.
         let mut entity_due: Option<(usize, f64)> = None;
-        if has_scheduled_entities && !entities.is_empty() {
+        if (has_scheduled_entities || has_evolution_fields) && !entities.is_empty() {
             for e in &entities {
                 let cand = match e {
+                    Entity::Embed(orb) if orb.part.hover_seconds.is_some() => e.due().map(|at| (e.owner().0, at)),
+                    Entity::HeavyShock(s) => Some((s.owner.0, s.at)),
+                    Entity::ShardHit(h) => Some((h.owner.0, h.at)),
+                    Entity::Rapier(h) => Some((h.owner.0, h.at)),
                     Entity::Pile(p) => e.due().map(|at| (p.owner.0, at)),
-                    Entity::Cloud(f) if f.part.melee_scaling.is_some() => e.due().map(|at| (f.owner.0, at)),
+                    Entity::Cloud(f) if f.evolution || f.part.melee_scaling.is_some() => e.due().map(|at| (f.owner.0, at)),
                     _ => None,
                 };
                 if let Some((seat_idx, at)) = cand {
@@ -620,6 +645,38 @@ pub fn run_once_traced(
                         }
                     }
                 }
+            }
+        }
+        if !incoming.is_empty() {
+            let before = entity_due.map_or(next_action, |(_, at)| at);
+            if let Some((seat, hit)) = incoming::next(&mut incoming, &bodies, before, params.duration_seconds) {
+                if hit.source_body.and_then(|index| bodies.get(index)).is_some_and(|source|
+                    source.state.phase != Phase::Physical || source.state.glass.as_ref().is_some_and(|g| g.expires > hit.at) || source.debuffs.sleep_until > hit.at || source.debuffs.stunned_until > hit.at
+                    || source.debuffs.impaled_until > hit.at || source.debuffs.frozen_until.is_some_and(|end| end > hit.at)) {
+                    continue;
+                }
+                let me = &mut seats[seat];
+                let guard = me.params.tenno.state.melee_equipped && hit.blocking;
+                match hit.ally_distance_m {
+                    Some(distance) => {
+                        let share = if guard && distance <= me.params.ally_transfer_radius { me.params.blocking_ally_transfer } else { 0.0 };
+                        r.incoming.wielder += hit.damage * share;
+                        r.incoming.ally += hit.damage * (1.0 - share);
+                    }
+                    None if guard => {
+                        r.incoming.blocked += hit.damage;
+                        if hit.damage > 0.0 && me.params.form.is_melee() && !me.params.combo_frozen {
+                            let chance = me.params.combo_count_chance + me.params.melee_perks.block_combo_chance;
+                            let gained = swing_combo_gain(1.0, 1.0, chance, me.params.combo_gain_chance, &mut |p| me.d.spine.chance(p));
+                            if hit.at > me.melee.combo_expiry { me.melee.combo_points = 0.0; }
+                            me.melee.combo_points += gained;
+                            if gained > 0.0 { me.melee.combo_expiry = hit.at + me.params.combo_duration_seconds; }
+                        }
+                        me.blocked_damage_bank += hit.damage * me.params.blocked_damage_storage;
+                    }
+                    None => r.incoming.wielder += hit.damage,
+                }
+                continue;
             }
         }
         if let Some((si, at)) = entity_due {
@@ -915,6 +972,17 @@ pub fn run_once_traced(
             Some(cy) if me.incarnon.in_base_form => &cy.base_form,
             _ => me.params,
         };
+        if me.melee.downed_idx.is_some_and(|(_, generation)| generation != bodies[0].state.generation) {
+            me.melee.downed_idx = None;
+            me.melee.input = None;
+        }
+        if me.params.tenno.state.ground_finishers && me.melee.input.is_none()
+            && me.melee.downed_idx.is_none() && !active.downed_script.is_empty() && !active.spends_combo
+            && !active.form.is_throw() && bodies[0].debuffs.knockdown.is_some_and(|e| e > t)
+            && active.player_distance_m(0, bodies[0].state.at) <= active.range_m {
+            me.melee.downed_idx = Some((0, bodies[0].state.generation));
+        }
+        me.arc.collect_bleed_combo(me.seat, active, &mut me.melee, t);
         let active = melee_profile(active, &me.melee);
         if active.bespoke.as_deref().is_some_and(|b| b.detonates_live_cubes) {
             if let Some(arrive_t) = me
@@ -962,10 +1030,27 @@ pub fn run_once_traced(
                 continue;
             }
         }
+        if me.melee.input.is_none() {
+            me.bespoke.heavy_status_spent = false;
+        }
         if !deploying_disc && current_melee_event(active, &me.melee).is_some_and(|h| h.event_timing.is_some()) {
             let raw_event_rate = raw_cadence_rate_with_bespoke(me.params, active, t, &mut me.bar, &mut me.buff_stacks, &me.windows, me.melee.deployed_until, &mut me.bespoke);
             let event_rate = active.refire.weapon_rate(raw_event_rate, active.unmodded_fire_rate);
+            let new_input = me.melee.input.is_none();
             if let Some(wait) = prepare_melee_event(active, &me.apl, t, event_rate, r.kills, &mut me.melee) {
+                if new_input && active.melee_perks.rapiers.is_some() && (active.spends_combo || me.melee.input.as_ref().is_some_and(|i| i.converted)) {
+                    let h = current_melee_event(active, &me.melee).unwrap();
+                    let release = t + (wait - h.hit_delay_seconds.unwrap_or(0.0) / event_rate.max(1e-9)).max(0.0);
+                    let puncture = active.melee_perks.heavy_kill_puncture.map_or(0.0, |(v, _)| v * me.arc.heavy_puncture_stacks as f64);
+                    rapiers::schedule(me.seat, active, &me.melee, release, &bodies, &mut entities, puncture);
+                }
+                if new_input && active.heavy_shock_fraction > 0.0 {
+                    if active.spends_combo || me.melee.input.as_ref().is_some_and(|i| i.converted) {
+                        heavy_shock::schedule_shocks(&mut entities, me.seat, active, &me.melee, t, event_rate,
+                            me.bespoke.second_shock, params.duration_seconds, &mut d.extra);
+                        me.bespoke.second_shock = !me.bespoke.second_shock;
+                    } else { me.bespoke.second_shock = false; }
+                }
                 if wait > 0.0 {
                     me.next_t = t + wait;
                     continue;
@@ -1108,6 +1193,14 @@ pub fn run_once_traced(
             }
             None => (qvec, pre_quantization),
         };
+        let puncture_vectors;
+        let (qvec, pre_quantization) = if let Some((v, _)) = active.melee_perks.heavy_kill_puncture.filter(|_| me.arc.heavy_puncture_stacks > 0) {
+            let mut vector = *pre_quantization;
+            vector.add(DamageType::Puncture, active.unmodded_puncture * me.arc.heavy_puncture_stacks as f64 * v);
+            puncture_vectors = (vector.quantized_against(modded_base), vector);
+            (&puncture_vectors.0, &puncture_vectors.1)
+        } else { (qvec, pre_quantization) };
+        if me.incarnon.in_base_form { me.arc.heavy_puncture_stacks = 0; }
         // ---- THE MELEE SWING THIS SHOT IS — see [`swing_this_shot`] ------
         let Swung {
             swing,
@@ -1143,6 +1236,15 @@ pub fn run_once_traced(
             &bodies,
         );
 
+        // Avenging Truth adds stored damage after modded base damage and before elements.
+        // Source: https://wiki.warframe.com/w/Avenging_Truth
+        if me.blocked_damage_bank > 0.0 && (active.spends_combo || tennokai_heavy) && modded_base > 0.0 {
+            let extra = std::mem::take(&mut me.blocked_damage_bank) * combo_multiplier;
+            let factor = 1.0 + extra / modded_base;
+            modded_base += extra;
+            direct_pre_snap = direct_pre_snap.scale(factor);
+            qvec = direct_pre_snap.quantized_against(modded_base);
+        }
         // Status events scheduled before this shot land first.
         process_ticks(
             &mut me.windows,
@@ -1500,7 +1602,7 @@ pub fn run_once_traced(
         let combo_spent_at_release = active.spends_combo && !tennokai
             && swing.as_ref().is_some_and(|h| h.event_timing.is_some_and(|e| e.starts_input));
         if combo_spent_at_release {
-            me.melee.combo_points = combo_now * active.heavy_attack_efficiency;
+            me.melee.combo_points = combo_now * me.melee.heavy_efficiency(active, t);
             me.melee.combo_spent_t = t;
         }
         let spread = active.spread.map(|spread| {
@@ -1681,7 +1783,7 @@ pub fn run_once_traced(
                 }
             }
             if deploying_disc {
-                me.melee.combo_points = combo_now * parent_active.heavy_attack_efficiency;
+                me.melee.combo_points = combo_now * me.melee.heavy_efficiency(parent_active, t);
                 me.melee.combo_spent_t = t;
                 t += (0.666667 - 0.103825385246) / live_rate.max(1e-9);
             } else {
@@ -1722,7 +1824,7 @@ pub fn run_once_traced(
                 }
             }
             if deploying_disc {
-                me.melee.combo_points = combo_now * parent_active.heavy_attack_efficiency;
+                me.melee.combo_points = combo_now * me.melee.heavy_efficiency(parent_active, t);
                 me.melee.combo_spent_t = t;
                 t += (0.666667 - 0.103825385246) / live_rate.max(1e-9);
             } else {

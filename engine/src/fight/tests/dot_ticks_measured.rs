@@ -28,7 +28,7 @@ fn longer_status_duration_slows_the_heat_strip_ramp() {
     // +100% duration means 1.0 s steps, full strip only at 4 s
     // (counter-intuitive: longer duration = SLOWER strip).
     let d = DebuffState {
-        heat: Some(HeatEntity {
+        heat: Some(HeatEntity { proc_base: 0.0,
             bracket: 1.0,
             depth: 0,
             unit: 0.0,
@@ -239,7 +239,7 @@ fn a_burn_nullified_by_negative_duration_strips_nothing() {
     // Status duration -110%: the proc's expiry is before its own instant.
     let sd = -0.1;
     let mut d = DebuffState::default();
-    d.apply_heat(1.0, 3.0, 1.0 + 6.0 * sd, None, HeatOrigin { bracket: 1.0, depth: 0, unit: 0.0 });
+    d.apply_heat(1.0, 3.0, 1.0 + 6.0 * sd, None, HeatOrigin { proc_base: 0.0, bracket: 1.0, depth: 0, unit: 0.0 });
     assert!(d.heat.is_none());
     for now in [1.5, 5.0, 60.0] {
         d.prune(now, sd);
@@ -253,7 +253,7 @@ fn a_tick_on_a_strip_boundary_sees_the_step_taken() {
     // +1 s tick one step short.
     let born = 0.0292;
     let d = DebuffState {
-        heat: Some(HeatEntity {
+        heat: Some(HeatEntity { proc_base: 0.0,
             bracket: 1.0,
             depth: 0,
             unit: 0.0,
@@ -277,7 +277,7 @@ fn heat_cap_keeps_the_most_recent_contributions_fifo() {
     // Uncapped: every contribution folds into the consolidated tick.
     let mut d = DebuffState::default();
     for c in [1.0, 2.0, 3.0, 4.0, 5.0] {
-        d.apply_heat(0.0, c, 6.0, None, HeatOrigin { bracket: 1.0, depth: 0, unit: 0.0 });
+        d.apply_heat(0.0, c, 6.0, None, HeatOrigin { proc_base: 0.0, bracket: 1.0, depth: 0, unit: 0.0 });
     }
     assert_eq!(d.heat.as_ref().unwrap().value, 15.0);
 
@@ -286,10 +286,10 @@ fn heat_cap_keeps_the_most_recent_contributions_fifo() {
     // ignore-new model would have frozen it at 1+2+3=6).
     let mut d = DebuffState::default();
     for c in [1.0, 2.0, 3.0, 4.0, 5.0] {
-        d.apply_heat(0.0, c, 6.0, Some(3), HeatOrigin { bracket: 1.0, depth: 0, unit: 0.0 });
+        d.apply_heat(0.0, c, 6.0, Some(3), HeatOrigin { proc_base: 0.0, bracket: 1.0, depth: 0, unit: 0.0 });
     }
     let h = d.heat.as_ref().unwrap();
-    assert_eq!(h.recent, vec![3.0, 4.0, 5.0]);
+    assert_eq!(h.recent, vec![(3.0, 0.0), (4.0, 0.0), (5.0, 0.0)]);
     assert_eq!(h.value, 12.0);
 }
 
@@ -327,7 +327,7 @@ fn a_heat_pile_reports_its_depth_and_not_just_that_it_is_burning() {
     let ignite = DEBUFF_ROSTER.iter().position(|(k, _)| *k == "ignite").expect("ignite");
     let mut d = DebuffState::default();
     for _ in 0..7 {
-        d.apply_heat(0.0, 3.0, 6.0, None, HeatOrigin { bracket: 1.0, depth: 0, unit: 0.0 });
+        d.apply_heat(0.0, 3.0, 6.0, None, HeatOrigin { proc_base: 0.0, bracket: 1.0, depth: 0, unit: 0.0 });
     }
     assert_eq!(d.sample(1.0)[ignite].0, 7, "seven procs, seven stacks");
     // The DAMAGE was always right — this is the number that was thrown away.
@@ -336,7 +336,7 @@ fn a_heat_pile_reports_its_depth_and_not_just_that_it_is_burning() {
     // dropped as the new one lands.
     let mut c = DebuffState::default();
     for _ in 0..7 {
-        c.apply_heat(0.0, 3.0, 6.0, Some(3), HeatOrigin { bracket: 1.0, depth: 0, unit: 0.0 });
+        c.apply_heat(0.0, 3.0, 6.0, Some(3), HeatOrigin { proc_base: 0.0, bracket: 1.0, depth: 0, unit: 0.0 });
     }
     assert_eq!(c.sample(1.0)[ignite].0, 3);
     // …and an expired burn is no stacks at all rather than a stale count.
@@ -347,7 +347,7 @@ fn a_heat_pile_reports_its_depth_and_not_just_that_it_is_burning() {
 #[test]
 fn independent_dots_cap_per_type_fifo() {
     let dot = |v: f64, ty| Dot {
-        native_part: None,
+        proc_base: 0.0, native_part: None,
         native_group: None,
         owner: Seat::WIELDER,
         cause: u32::MAX,
@@ -388,7 +388,7 @@ fn independent_dots_cap_per_type_fifo() {
 
 fn tagged_dot(tag: u32, dtype: DamageType) -> Dot {
     Dot {
-        native_part: None,
+        proc_base: 0.0, native_part: None,
         native_group: None,
         owner: Seat::WIELDER, cause: tag, next_tick: 0.0, ticks_left: 6,
         retained: crate::model::StoredStatusSeed::supplied(f64::from(tag)), landing: ProcLanding::default(), bracket: 1.0,
@@ -409,7 +409,7 @@ fn shared_dot_clock_requires_identical_live_family_and_clock() {
         Dot { next_tick: -0.0, ..dot },
         Dot { next_tick: f64::INFINITY, ..dot },
         Dot { ticks_left: 0, ..dot },
-        Dot { native_group: custom_id, ..dot },
+        Dot { proc_base: 0.0, native_group: custom_id, ..dot },
     ] {
         let mut state = DebuffState::default();
         state.push_dot(dot);
@@ -611,7 +611,7 @@ fn inactive_tick_pass_preserves_strict_cutoff_and_inclusive_heat_expiry() {
     let mut state = DebuffState::default();
     assert!(!state.tick_pass_needed(2.0));
     state.push_dot(Dot { next_tick: 3.0, ..tagged_dot(1, DamageType::Slash) });
-    state.apply_heat(1.0, 3.0, 2.0, None, HeatOrigin { bracket: 1.0, depth: 2, unit: 0.5 });
+    state.apply_heat(1.0, 3.0, 2.0, None, HeatOrigin { proc_base: 0.0, bracket: 1.0, depth: 2, unit: 0.5 });
     state.blast.push(BlastStack {
         charges_gauge: false, fuse: 2.5, value: 7.0, xh_bracket: 1.0, seed: u32::MAX,
     });

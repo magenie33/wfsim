@@ -465,6 +465,9 @@ function headlessDefaultScenario(meta, contact, metric) {
     // app has always run, one gun against the formation, and it is what every
     // official ruler means: a ruler never mentions this, so switching to one
     // empties the roster rather than carrying the last fight's squad into it.
+    ground_finishers: !!d.ground_finishers,
+    incoming_hits: Array.isArray(d.incoming_hits) ? d.incoming_hits.map(hit => ({...hit})) : [],
+    carried_melee: d.carried_melee || null,
     also_acting: (Array.isArray(d.also_acting) ? d.also_acting : [])
       .map((x) => ({ weapon: x.weapon, preset: x.preset || "" })),
     // WHERE THE WEAPON IS POINTED. `null` means "at the target", which is the
@@ -472,7 +475,8 @@ function headlessDefaultScenario(meta, contact, metric) {
     // meaning what it meant. Drag the marker and it becomes a place of its own.
     aim_at: d.aim_at ? [...d.aim_at] : null,
     invisible: !!d.invisible, airborne: !!d.airborne, sliding: !!d.sliding, aim_gliding: !!d.aim_gliding,
-    overshields: !!d.overshields,
+    overshields: !!d.overshields, overshield_points: Number(d.overshield_points) || 0,
+    ...(d.wf_shield === undefined ? {} : { wf_shield: d.wf_shield }),
     channeling: !!d.channeling, melee_equipped: d.melee_equipped !== false,
     solo_weapon: !!d.solo_weapon,
     // KEPT WHOLE, unknown names included: an older page must not strip a

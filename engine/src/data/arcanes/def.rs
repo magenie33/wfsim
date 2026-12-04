@@ -187,23 +187,31 @@ impl ArcaneDef {
                         initial_stacks: 0,
                     });
                 }
-                ArcEffect::TennoScaled { stat, above, per_unit, min_energy_pct, grant, cap } => {
+                e @ (ArcEffect::TennoScaled { .. } | ArcEffect::ShieldStepDamage { .. }) => {
                     if policy == StackPolicy::BaseOnly {
                         continue; // sentinel: no Tenno stands behind it
                     }
                     // The gate first, then the value, then the rank's cap.
-                    let bonus = if tenno.state.energy_pct + 1e-12 < *min_energy_pct {
-                        0.0
-                    } else {
-                        (per_unit * (stat.of(tenno) - above).max(0.0))
-                            .min(cap.at(rank, self.max_rank))
+                    let (grant, bonus) = match e {
+                        ArcEffect::TennoScaled { stat, above, per_unit, min_energy_pct, grant, cap } => {
+                            let amount = if tenno.state.energy_pct + 1e-12 < *min_energy_pct { 0.0 } else {
+                                (per_unit * (stat.of(tenno) - above).max(0.0)).min(cap.at(rank, self.max_rank))
+                            };
+                            (*grant, amount)
+                        }
+                        ArcEffect::ShieldStepDamage { scale, step, overshield_factor, cap } => {
+                            let normal = (tenno.shield / step).floor();
+                            let over = (tenno.state.overshield_points / step).floor();
+                            (ArcGrant::BaseDamage, ((normal + overshield_factor * over) * scale.at(rank, self.max_rank)).min(*cap))
+                        }
+                        _ => unreachable!(),
                     };
                     if bonus <= 0.0 {
                         continue; // no frame, or below the threshold: nothing to list
                     }
                     fx.buffs.push(ArcBuffSpec {
                         owner: self.id.clone(),
-                        grant: *grant,
+                        grant,
                         trigger: ArcTrigger::Passive,
                         per_stack: bonus,
                         max_stacks: 1,
@@ -339,6 +347,8 @@ impl ArcaneDef {
                     fx.heavy_crit_per_input = scale.at(rank, self.max_rank);
                     fx.heavy_crit_max_stacks = *max_stacks;
                 }
+                ArcEffect::CritDamagePerPunctureChance(sc) => fx.crit_damage_per_puncture_chance = sc.at(rank, self.max_rank),
+                ArcEffect::DuplicateStatusOnDisplacement(sc) => fx.displacement_stacks = sc.at(rank, self.max_rank) as usize,
                 ArcEffect::DamageVsFrozen(sc) => fx.frozen_multiplier = sc.at(rank, self.max_rank),
                 ArcEffect::OverguardDamage(sc) => {
                     fx.overguard_multiplier = 1.0 + sc.at(rank, self.max_rank);
@@ -540,6 +550,16 @@ impl ArcaneDef {
                     "each melee input that lands: +{} critical chance on the next heavy attack, up to {}; spent when that heavy connects",
                     pct(at(scale)),
                     pct(at(scale) * f64::from(*max_stacks))
+                )),
+                ArcEffect::ShieldStepDamage { scale, step, overshield_factor, cap } => out.push(format!(
+                    "+{} melee damage per {step} shields and +{} per {step} overshields, up to {}",
+                    pct(at(scale)), pct(at(scale) * overshield_factor), pct(*cap)
+                )),
+                ArcEffect::CritDamagePerPunctureChance(sc) => out.push(format!(
+                    "+{:.1}x critical damage per 10% Puncture status chance", at(sc)
+                )),
+                ArcEffect::DuplicateStatusOnDisplacement(sc) => out.push(format!(
+                    "{} additional stacks of active statuses on melee displacement", at(sc)
                 )),
                 ArcEffect::DamageVsFrozen(sc) => out.push(format!(
                     "x{:.2} damage to a target at ten Cold stacks — every melee hit and every spectral dagger",

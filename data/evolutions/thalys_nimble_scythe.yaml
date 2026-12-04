@@ -8,7 +8,7 @@ description: "For each enemy hit by Slide Attack, gain +5 Combo Count"
 selection: choose_one
 
 effects:
-  - kind: unmodelled_combo_count_per_enemy_hit_by_slide_attack
+  - kind: combo_per_slide_contact
     value: 5.0
 
 source:

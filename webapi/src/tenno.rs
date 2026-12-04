@@ -155,7 +155,9 @@ pub(crate) fn tenno_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::te
     t.state.aim_gliding = get_bool(v, "aim_gliding", t.state.aim_gliding);
     // Haven Foray / Guardian's Might: "With Overshields". Nothing here takes
     // them away, so it is a declaration and not something the fight tracks.
-    t.state.overshields = get_bool(v, "overshields", t.state.overshields);
+    t.state.ground_finishers = get_bool(v, "ground_finishers", false);
+    t.state.overshield_points = get_f64(v, "overshield_points", 0.0).clamp(0.0, 100_000.0);
+    t.state.overshields = t.state.overshield_points > 0.0 || get_bool(v, "overshields", t.state.overshields);
     // Daring Reverie, Hunter's Mantra: "With Channeled Ability active". The
     // card's note defines it — the ability must be DRAINING ENERGY over time.
     t.state.channeling = get_bool(v, "channeling", t.state.channeling);
@@ -213,6 +215,11 @@ pub(crate) fn tenno_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::te
     // THE OVERRIDES: a ticked stat replaces the wielder's, whatever built it —
     // the one gate no frame can open ("With Energy Max Over 700") is only
     // askable by typing. The Basmu's Dreadful Killshot reads health.
+    if !info.sentinel && info.slot != "melee" && !t.state.solo_weapon {
+        if let Some(carried) = v.get("carried_melee") {
+            apply_carried_melee(carried, info, &mut t);
+        }
+    }
     t.health = get_f64(v, "wf_health", t.health).clamp(0.0, 100_000.0);
     t.shield = get_f64(v, "wf_shield", t.shield).clamp(0.0, 100_000.0);
     t.armor = get_f64(v, "wf_armor", t.armor).clamp(0.0, 100_000.0);
@@ -237,6 +244,28 @@ pub(crate) fn floor_json(t: &wfsim_engine::data::tenno::Tenno) -> Value {
     })
 }
 
+fn apply_carried_melee(build: &Value, recipient: &WeaponInfo, t: &mut wfsim_engine::data::tenno::Tenno) {
+    use wfsim_engine::model::ModEffect;
+    let Ok(weapon) = crate::registry::weapon_of(build) else { return };
+    if weapon.slot != "melee" { return; }
+    let Some(mods) = build.get("mods").and_then(Value::as_array) else { return };
+    let ids: Vec<&str> = mods.iter().filter_map(Value::as_str).collect();
+    let pool = wfsim_engine::data::mods::pool_naming(&weapon.id, &ids);
+    let mut seen = std::collections::HashSet::new();
+    for id in ids {
+        let Some(card) = pool.get(id) else { continue };
+        if !seen.insert(wfsim_engine::data::mods::split_rank(id).0) { continue; }
+        for effect in &card.effects {
+            match effect {
+                ModEffect::GoreChance(value) => t.carried_gore_chance += value,
+                ModEffect::EquippedSecondaryFireRate(value) if recipient.slot == "secondary" => t.bonuses.fire_rate += value,
+                ModEffect::EquippedShotgunReload(value) if recipient.mod_pools.iter().any(|p| p == "shotgun") => t.bonuses.reload_speed += value,
+                _ => {}
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod wielder_tests {
     use super::*;
@@ -251,6 +280,18 @@ mod wielder_tests {
 
     /// THE WIELDER IS THE LINKED BUILD, THE LOCKED FRAME, OR THE PROTOTYPE — and
     /// a ticked override still wins over whichever it is.
+    #[test]
+    fn carried_melee_grants_only_compatible_gun_bonuses_once() {
+        let furax = json!({"carried_melee":{"weapon":"furax","mods":["amalgam_furax_body_count","amalgam_furax_body_count"]}});
+        let ripkas = json!({"carried_melee":{"weapon":"ripkas","mods":["amalgam_ripkas_true_steel@0"]}});
+        let pistol = crate::registry::weapon("lex");
+        let shotgun = crate::registry::weapon("sobek");
+        assert!((tenno_from(&furax, pistol).bonuses.fire_rate - 0.45).abs() < 1e-9);
+        assert_eq!(tenno_from(&furax, shotgun).bonuses.fire_rate, 0.0);
+        assert!((tenno_from(&ripkas, shotgun).bonuses.reload_speed - 0.033).abs() < 1e-9);
+        assert_eq!(tenno_from(&ripkas, pistol).bonuses.reload_speed, 0.0);
+    }
+
     #[test]
     fn the_wielder_is_the_linked_build_the_locked_frame_or_the_prototype() {
         use wfsim_engine::data::warframes::FrameStat;

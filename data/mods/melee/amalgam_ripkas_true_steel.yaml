@@ -14,19 +14,19 @@ exclusive_to:
 - ripkas_heavy_slam
 - ripkas_slide
 description: "+X% Critical Chance (x2 for Heavy Attacks)\n+X% Reload Speed on Shotguns\n+X% Gore Chance"
-# Shotgun reload affects the other equipped weapon; corpse dismemberment and loot are not simulated.
+# Shotgun reload applies to the wielder's gun while the Ripkas are carried.
 effects:
 - kind: crit_chance_bonus_heavy_doubled
   rank0: 0.3116
   rankMax: 1.8696
-- kind: unmodelled
-  clause: reload speed granted to an equipped shotgun
+- kind: equipped_shotgun_reload
   rank0: 0.033
   rankMax: 0.198
-- kind: unmodelled
-  clause: gore chance and corpse dismemberment
+- kind: gore_chance
   rank0: 0.167
   rankMax: 1.002
+- kind: unmodelled
+  clause: gore from non-pinning projectiles, radial and indirect attacks and enemy-specific death deformations
 source:
   url: "https://wiki.warframe.com/w/Amalgam_Ripkas_True_Steel"
 excludes_weapon:

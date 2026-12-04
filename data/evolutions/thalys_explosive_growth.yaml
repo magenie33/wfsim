@@ -8,7 +8,9 @@ description: "Shards grow when a new shard is created, up to 3 times. Fully grow
 selection: choose_one
 
 effects:
-  - kind: unmodelled_shards_grow_and_erupt_for_double_damage
+  - kind: shard_growth
+    max_growths: 3
+    impale_seconds: 5
     value: 2.0
 
 source:

@@ -8,8 +8,7 @@ description: "+60% Finisher Damage"
 selection: choose_one
 
 effects:
-  # Nothing here performs a finisher (docs/UNMODELLED.md).
-  - kind: unmodelled_finisher_damage
+  - kind: ground_finisher_damage
     value: 0.6
 
 source:

@@ -62,6 +62,7 @@ pub const ANCIENT_PROTECTOR_OVERGUARD: f64 = 8.0;
 /// and the spec brought to a level and ready to be fought.
 #[derive(Debug, Clone)]
 pub struct Foe {
+    pub sever_body_chance: f64,
     pub proc_handlers: Option<crate::rules::status::SceneProcHandlers>,
     pub valid_double_procs: u32,
     pub magnetic_break_proxy: Option<crate::rules::status::HitProxy>,
@@ -440,6 +441,7 @@ impl Foe {
     /// unmitigated, which keeps raw-damage calibration runs simple.
     pub fn training_dummy() -> Self {
         Self {
+            sever_body_chance: 0.0,
             valid_double_procs: crate::model::ProcCounters::ORDINARY_MASK,
             proc_handlers: None,
             name: "training dummy".into(),
@@ -535,7 +537,11 @@ impl Foe {
     /// armor since U36). The Icebind's multiplier lands on the scaled value and
     /// the cap still holds: no source lets an enemy's armor exceed 2,700.
     pub fn armor(&self) -> f64 {
-        let a = scaling::armor_at(self.base_armor, self.level, self.base_level);
+        self.armor_with_base(self.base_armor)
+    }
+
+    pub(crate) fn armor_with_base(&self, base: f64) -> f64 {
+        let a = scaling::armor_at(base, self.level, self.base_level);
         (a * self.empowered_mults().1).min(scaling::ARMOR_CAP)
     }
 
@@ -770,6 +776,7 @@ impl crate::data::enemies::EnemySpec {
         };
         Ok(Foe {
             proc_handlers: None,
+            sever_body_chance: self.sever_body_chance,
             valid_double_procs: match &self.valid_double_procs {
                 None => crate::model::ProcCounters::ORDINARY_MASK,
                 Some(types) => {

@@ -18,8 +18,11 @@ pub const ALL: &[(&str, &str)] = &[
     ("kill", "kill"),
     ("headshot_kill", "kill"),
     ("melee_kill", "kill"),
+    ("airborne_kill", "kill"),
+    ("cold_kill", "kill"),
     ("hit", "hit"),
     ("crit", "hit"),
+    ("final_neutral_hit", "hit"),
     ("plain_hit", "hit"),
     ("headshot", "hit"),
     ("weakpoint_hit", "hit"),
@@ -27,6 +30,7 @@ pub const ALL: &[(&str, &str)] = &[
     ("punch_through", "hit"),
     ("status_applied", "status"),
     ("hit_enemy_with_status", "status"),
+    ("puncture_status", "status"),
     ("heat_status", "status"),
     ("electricity_status", "status"),
     ("toxin_status", "status"),
@@ -80,7 +84,11 @@ pub fn of_builtin(id: &str) -> Option<Option<&'static str>> {
         "evo_reload_damage" | "on_empty_reload_damage"
         | "on_empty_reload_crit_damage" => "reload_from_empty",
         "on_firing_fire_rate" | "on_firing_damage" | "on_firing_multishot" => "firing",
-        "on_status_fire_rate" | "on_status_damage" => "status_applied",
+        "on_puncture_status_chance" => "puncture_status",
+        "on_final_neutral_hit_fire_rate" => "final_neutral_hit",
+        "on_airborne_kill_damage" => "airborne_kill",
+        "on_cold_kill_initial_combo" => "cold_kill",
+        "on_status_range" | "on_status_fire_rate" | "on_status_damage" => "status_applied",
         // MELEE INFLUENCE OPENS ON AN ELECTRICITY STATUS, and it is the
         // narrowest trigger on this list: the roll is only taken while the
         // window is SHUT, which is the card's "cannot refresh while active".
@@ -120,6 +128,7 @@ mod tests {
     fn the_switch_list_and_the_triggers_agree() {
         let mut spelled: Vec<&str> = Vec::new();
         for t in [
+            BuffTrigger::AirborneKill, BuffTrigger::ColdKill, BuffTrigger::FinalNeutralHit, BuffTrigger::PunctureStatus,
             BuffTrigger::Kill, BuffTrigger::Hit, BuffTrigger::Crit, BuffTrigger::PlainHit,
             BuffTrigger::Headshot, BuffTrigger::HeadshotKill, BuffTrigger::ConsecutiveHeadshot,
             BuffTrigger::PunchThrough, BuffTrigger::StatusApplied,

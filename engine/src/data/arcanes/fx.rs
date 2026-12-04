@@ -125,6 +125,7 @@ pub struct ArcaneFx {
     /// Melee Careen: the multiplier a hit takes on a target at ten Cold
     /// stacks (x1.25..x2.5). 1.0 = none.
     pub frozen_multiplier: f64,
+    pub crit_damage_per_puncture_chance: f64,
     /// Akimbo Slip Strike under assumed-max (sliding/aim-gliding not simmed):
     /// added to BuffBar ammo efficiency. Gated on the `dual_pistols` trait.
     pub ammo_efficiency: f64,
@@ -155,6 +156,7 @@ pub struct ArcaneFx {
     /// MELEE DUPLICATE — the chance a base-crit melee instance strikes again.
     /// Zero = not equipped. `fight::pellet`'s replay slot is the mechanism.
     pub duplicate_chance: f64,
+    pub displacement_stacks: usize,
     /// MELEE ANIMOSITY — relative crit chance per stack on the next heavy
     /// attack, and the stack cap. Zero = not equipped.
     pub heavy_crit_per_input: f64,
@@ -189,6 +191,7 @@ impl Default for ArcaneFx {
             cold_bursts_on_puncture: 0,
             overguard_multiplier: 1.0,
             frozen_multiplier: 1.0,
+            crit_damage_per_puncture_chance: 0.0,
             ammo_efficiency: 0.0,
             compression_damage_per_m: 0.0,
             compression_effectiveness_per_m: 0.0,
@@ -197,6 +200,7 @@ impl Default for ArcaneFx {
             influence_radius_m: 0.0,
             influence_seconds: 0.0,
             duplicate_chance: 0.0,
+            displacement_stacks: 0,
             heavy_crit_per_input: 0.0,
             heavy_crit_max_stacks: 0,
         }
@@ -204,6 +208,17 @@ impl Default for ArcaneFx {
 }
 
 impl ArcaneFx {
+    /// GiveStatForDamageType uses continuous 10% tiers capped at 50.
+    /// Source: https://wiki.warframe.com/w/Melee_Doughty
+    pub fn puncture_crit_damage(&self, vector: &crate::rules::damage::DamageVector, status: f64) -> f64 {
+        let puncture = vector.get(crate::rules::damage::DamageType::Puncture);
+        if puncture <= 0.0 || status <= 0.0 {
+            return 0.0;
+        }
+        let tiers = (10.0 * status * puncture / vector.total()).min(50.0);
+        tiers * self.crit_damage_per_puncture_chance
+    }
+
     /// Drop every buff whose grant a LOCKED stat silences.
     ///
     /// Five arcanes grant Multishot (Primary Blight, Frostbite, Overcharge,
@@ -295,7 +310,9 @@ impl ArcaneFx {
                     // would invent a stacking rule nothing states.
                     out.debilitate_chance = out.debilitate_chance.max(a.debilitate_chance);
                     out.overguard_multiplier *= a.overguard_multiplier;
+                    out.displacement_stacks = out.displacement_stacks.max(a.displacement_stacks);
                     out.frozen_multiplier *= a.frozen_multiplier;
+                    out.crit_damage_per_puncture_chance += a.crit_damage_per_puncture_chance;
                 }
                 out
             }

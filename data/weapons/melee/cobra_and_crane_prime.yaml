@@ -28,11 +28,28 @@ combo_duration_seconds: 5.0
 
 co_behavior: additive_with_base_damage
 
-unmodeled:
-- reason: melee_aerial_out_of_scope
-  what: aerial sleep attack
+bespoke:
+  signature:
+    warframes: [baruuk, baruuk_prime]
+    opening_sleep_seconds: 2
 
 attack:
+  profiles:
+    shield_throw:
+      trigger: melee
+      shot_type: projectile
+      projectile_speed_mps: 80
+      range_m: 1200
+      fire_rate: 1
+      multishot: 1
+      ammo_cost: 0
+      no_magazine: true
+      punch_through_m: 0
+      crit_chance: 0.18
+      crit_multiplier: 2
+      status_chance: 0.36
+      damage: {impact: 300}
+      knockdown_on_contact: true
   trigger: melee
   shot_type: hit_scan
   fire_rate: 1.0

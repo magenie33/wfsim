@@ -10,7 +10,7 @@ selection: choose_one
 effects:
   # A bonus to ONE mode's reach, and no stance script here swings an
   # aerial attack; the Praedos's Reaching Lunge is the same shape.
-  - kind: unmodelled_aerial_attack_range_metres
+  - kind: aerial_melee_reach
     value: 0.5
 
 source:

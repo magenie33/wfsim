@@ -92,6 +92,7 @@ pub struct MeleeEvent {
 /// Derived execution metadata; the authored timeline is the source.
 #[derive(Debug, Clone, Copy)]
 pub struct MeleeEventTiming {
+    pub ground_finisher: bool,
     pub input: usize,
     pub action: usize,
     pub starts_input: bool,
@@ -186,6 +187,7 @@ impl MeleeTimeline {
                         combo_points_base: e.combo_points,
                         sends_shockwave: false,
                         event_timing: Some(MeleeEventTiming {
+                            ground_finisher: false,
                             input, action, starts_input: script.len() == first, ends_action, kind: e.kind,
                             sweep_ordinal: current_sweep, sweep_3d: None,
                             weapon_charge: event == 0 && a.charge.as_ref().is_some_and(|c| c.weapon_heavy),
@@ -200,4 +202,60 @@ impl MeleeTimeline {
         script.last_mut().unwrap().next_swing_index = Some(repeat_row);
         script
     }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MeleeDamageField {
+    pub heavy_slam: bool,
+    pub damage: f64,
+    pub radius_m: f64,
+    pub seconds: f64,
+    pub status_chance: f64,
+    pub first_tick: f64,
+}
+
+/// Collision geometry of a shard attached to an enemy.
+#[derive(Debug, Clone, Copy, PartialEq, serde::Deserialize)]
+pub struct ShardProxy {
+    pub crit_chance: f64,
+    pub dimensions: [f64; 3],
+    pub offset: [f64; 3],
+    pub local_rotation: [f32; 4],
+    pub attachment_offset: [f64; 3],
+    pub rotation_limits: [f32; 3],
+}
+
+/// Conditional melee evolution terms that use the action, recipient or fight clock.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct MeleePerks {
+    pub slam_slow: Option<(f64, f64, f64)>,
+    pub aim_glide_projectile: bool,
+    pub aerial_reach: f64,
+    pub heavy_kill_puncture: Option<(f64, usize)>,
+    pub rapiers: Option<(f64, f64, f64, f64)>,
+    pub shard_proxy: Option<ShardProxy>,
+    pub shard_weakspot: Option<(f64, f64)>,
+    pub shard_blast: Option<(f64, f64, f64)>,
+    pub shard_growth: Option<(usize, f64, f64)>,
+    pub combo_on_shard: f64,
+    pub shard_echo: Option<(f64, f64)>,
+    pub finisher_radius: f64,
+    pub neutral_stun_chance: f64,
+    pub finisher_stun_radius: f64,
+    pub field: Option<MeleeDamageField>,
+    pub slide_slash: Option<(f64, f64)>,
+    pub impale_efficiency: Option<(f64, f64, usize)>,
+    pub impale_vulnerability: f64,
+    pub impale_puncture: usize,
+    pub impale: Option<(f64, f64, f64)>,
+    pub slide_combo: f64,
+    pub finisher_combo: f64,
+    pub undamaged_combo: f64,
+    pub block_combo_chance: f64,
+    pub near_enemy_speed: Option<(f64, f64, usize)>,
+    pub final_speed_bonus: f64,
+    pub finisher_efficiency: Option<(f64, f64)>,
+    pub slide_kill_efficiency: Option<(f64, f64)>,
+    pub finisher_combo_chance: Option<(f64, f64)>,
+    pub heavy_kill_windup: Option<(f64, f64)>,
 }

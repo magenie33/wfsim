@@ -231,6 +231,7 @@ pub(super) fn launch<'p>(
     let Some(scene) = me.params.scene_3d.as_ref().cloned() else {
         return;
     };
+    let scene = me.shard_scene.as_mut().and_then(|cache| cache.for_shot(&scene, bodies, l.t)).unwrap_or(scene);
     if active.beam.is_some_and(|beam| beam.damage_radius_m > 0. || beam.chain_hops > 0) {
         me.beam_radius_cache.bind_scene(&scene);
     }

@@ -83,6 +83,7 @@ pub struct Summary {
     pub mean_ghosts: f64,
     pub ghosts_peak: u32,
     pub mean_kills: f64,
+    pub mean_dismembered_corpses: f64,
     pub std_kills: f64,
     pub min_kills: u32,
     pub max_kills: u32,
@@ -103,6 +104,7 @@ pub struct Summary {
     pub mean_big_crit_rate: f64,
     /// What the wielder took from their own build, per run — see
     /// [`SelfDamage`]. Zero for every build that charges nothing.
+    pub incoming: IncomingDamage,
     pub mean_self_damage: SelfDamage,
     /// Mean crit TIER over every direct pellet: 0 = a normal hit, 1 yellow,
     /// 2 orange, 3 red, and ABOVE red keeps going — the game shows those and
@@ -297,6 +299,8 @@ pub struct Shard {
     pub(super) ghost_kills: u64,
     pub(super) ghosts_peak: u32,
     pub(super) kills: u64,
+    #[serde(default)]
+    pub(super) dismembered_corpses: u64,
     pub(super) kills_sq: u64,
     pub(super) kill_progress: f64,
     pub(super) kill_progress_sq: f64,
@@ -311,6 +315,8 @@ pub struct Shard {
     pub(super) pellets: u64,
     pub(super) crits: u64,
     pub(super) big_crits: u64,
+    #[serde(default)]
+    pub(super) incoming: IncomingDamage,
     pub(super) self_damage: SelfDamage,
     pub(super) crit_tier_sum: u64,
     pub(super) headshots: u64,
@@ -417,6 +423,7 @@ impl Default for Shard {
             ghost_kills: 0,
             ghosts_peak: 0,
             kills: 0,
+            dismembered_corpses: 0,
             kills_sq: 0,
             kill_progress: 0.0,
             kill_progress_sq: 0.0,
@@ -435,6 +442,7 @@ impl Default for Shard {
             crits: 0,
             big_crits: 0,
             self_damage: SelfDamage::default(),
+            incoming: IncomingDamage::default(),
             crit_tier_sum: 0,
             headshots: 0,
             sources: SourceDamage::default(),
@@ -528,6 +536,7 @@ impl Shard {
         self.ghost_kills += o.ghost_kills;
         self.ghosts_peak = self.ghosts_peak.max(o.ghosts_peak);
         self.kills += o.kills;
+        self.dismembered_corpses += o.dismembered_corpses;
         self.kills_sq += o.kills_sq;
         self.kill_progress += o.kill_progress;
         self.kill_progress_sq += o.kill_progress_sq;
@@ -543,6 +552,7 @@ impl Shard {
         self.crits += o.crits;
         self.big_crits += o.big_crits;
         self.self_damage.merge(&o.self_damage);
+        self.incoming.merge(o.incoming);
         self.crit_tier_sum += o.crit_tier_sum;
         self.headshots += o.headshots;
         add_sources(&mut self.sources, &o.sources);
@@ -690,6 +700,7 @@ pub fn shard_onto(
         a.ghost_kills += u64::from(r.ghost_kills);
         a.ghosts_peak = a.ghosts_peak.max(r.ghosts_peak);
         a.kills += u64::from(r.kills);
+        a.dismembered_corpses += u64::from(r.dismembered_corpses);
         a.kills_sq += u64::from(r.kills) * u64::from(r.kills);
         a.kill_progress += r.kill_progress;
         a.kill_progress_sq += r.kill_progress * r.kill_progress;
@@ -707,6 +718,7 @@ pub fn shard_onto(
         a.crits += u64::from(r.crits);
         a.big_crits += u64::from(r.big_crits);
         a.self_damage.merge(&r.self_damage);
+        a.incoming.merge(r.incoming);
         a.crit_tier_sum += u64::from(r.crit_tier_sum);
         a.headshots += u64::from(r.headshots);
         add_sources(&mut a.sources, &r.sources);
@@ -829,6 +841,7 @@ impl Shard {
         mean_ghosts: ghost_kills as f64 / n,
         ghosts_peak,
         mean_kills: kills as f64 / n,
+        mean_dismembered_corpses: self.dismembered_corpses as f64 / n,
         std_kills: {
             let mean_k = kills as f64 / n;
             (kills_sq as f64 / n - mean_k * mean_k).max(0.0).sqrt()
@@ -841,6 +854,7 @@ impl Shard {
         mean_pellets: pellets as f64 / n,
         mean_crit_rate: crits as f64 / total_pellets,
         mean_big_crit_rate: big_crits as f64 / total_pellets,
+        incoming: self.incoming.mean(runs),
         mean_self_damage: self.self_damage.scale(1.0 / runs.max(1) as f64),
         mean_crit_tier: crit_tier_sum as f64 / total_pellets,
         mean_headshot_rate: headshots as f64 / total_pellets,

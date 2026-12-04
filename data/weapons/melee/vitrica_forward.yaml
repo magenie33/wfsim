@@ -6,9 +6,6 @@ inherits: vitrica
 form: forward
 transform_group: vitrica
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_aerial_out_of_scope
-  what: Glass Explosion aim-glide projectile
 
 attack:
   trigger: melee

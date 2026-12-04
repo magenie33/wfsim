@@ -367,6 +367,7 @@ fn panel_for_spec(
         hit: a_radial(&RadialSpec { takes_multishot: false, ..e.hit.clone() }),
         body_every_seconds: e.body_every_seconds,
         body_more_hits: e.body_more_hits,
+        hover_seconds: e.hover_seconds,
         head_after_seconds: e.head_after_seconds,
         head_explosion_hits: e.head_explosion_hits,
         explosion: a_radial(&RadialSpec { takes_multishot: false, ..e.explosion.clone() }),
@@ -712,6 +713,18 @@ fn panel_for_spec(
         beam_ramp: s.attack.beam_ramp.as_deref().copied().or_else(|| s.attack.beam.as_ref().and_then(|b| b.ramp)),
         applies_microwave: s.applies_microwave,
         battery: s.battery.as_deref().copied(),
+        pins_corpses: s.attack.pins_corpses,
+        glass_cast: s.attack.glass_cast.map(|mut cast| {
+            if let Some(r) = &s.attack.radial {
+                let base = super::attack::projectile_damage(&r.damage);
+                if base.total() > 0.0 { cast.outer_weights = base.scale(1.0 / base.total()); }
+            }
+            cast
+        }),
+        stun_on_contact_seconds: s.attack.stun_on_contact_seconds.unwrap_or(0.0),
+            knockdown_on_contact: s.attack.knockdown_on_contact,
+            forced_impact_range: s.attack.forced_impact_range,
+        separate_innate_element: s.attack.separate_innate_element.as_deref().map(damage_type),
         forced_procs: s.attack.forced_procs.iter().map(|t| damage_type(t)).collect(),
         pellet_elements: s.attack.pellet_elements.iter().map(|t| damage_type(t)).collect(),
         multishot_adds_damage: s.attack.multishot_adds_damage,
@@ -814,6 +827,10 @@ fn panel_for_spec(
             || s.compatibility_tags.iter().any(|t| t == "battery")
             || s.mod_pools.iter().any(|p| p == "tome"),
         combo_script: s.attack.combo_script.to_vec(),
+        aerial_script: if !is_profile && s.form_kind() == crate::model::FormKind::HeavySlam && s.attack.shockwave.as_deref().is_some_and(|w| w.shatters_glass) {
+            s.group_default().map_or_else(Default::default, |e| e.attack.combo_script.aerial.clone())
+        } else { s.attack.combo_script.aerial.clone() },
+        downed_script: s.attack.combo_script.downed.clone(),
         throw_charge_seconds: s.attack.throw_charge_seconds,
         melee_profiles: {
             let prof_map = if !is_profile && s.attack.profiles.is_empty() && !s.attack.spends_combo && s.slot == "melee" {
@@ -824,12 +841,16 @@ fn panel_for_spec(
             } else {
                 &s.attack.profiles
             };
-            prof_map.iter().map(|(name, attack)| {
+            let opener = (!is_profile && s.form_kind() == crate::model::FormKind::HeavySlam
+                && s.attack.shockwave.as_deref().is_some_and(|w| w.shatters_glass))
+                .then(|| s.group_default()).flatten().and_then(|root|
+                    root.attack.profiles.iter().find(|(_, profile)| profile.glass_cast.is_some()));
+            prof_map.iter().chain(opener).map(|(name, attack)| {
                 let mut child = s.clone();
                 child.attack = attack.clone();
                 let profile_burst = child.attack.burst.take().map(|b| *b);
                 child.attack.combo_script = s.attack.combo_script.clone();
-                child.attack.spends_combo = s.attack.spends_combo;
+                child.attack.spends_combo = s.attack.spends_combo && attack.glass_cast.is_none();
                 if s.slot == "melee" {
                     child.attack.fire_rate = s.attack.fire_rate;
                 }
@@ -872,6 +893,8 @@ fn panel_for_spec(
         evo_initial_combo: 0.0,
         evo_melee_combo_duration: 0.0,
         evo_combo_count_chance: 0.0,
+        melee_perks: Default::default(),
+        evo_finisher_damage: 0.0,
         evo_heavy_attack_efficiency: 0.0,
         evo_melee_range_m: 0.0,
         evo_follow_through_bonus: 0.0,

@@ -60,6 +60,7 @@ pub(super) struct Dot {
     ///
     /// The SOURCE's half is not here: see [`Dot::live`].
     pub(super) retained: crate::model::StoredStatusSeed,
+    pub(super) proc_base: f64,
     /// This application's tick landing: 1.0 on a body, headshot brackets over
     /// a 1x base on a head. The pile keeps its latest one in `proc_landings`
     /// for the whole tick and accumulator; `retained` keeps the hit's part.
@@ -245,6 +246,7 @@ impl Dot {
 /// same weapon in the same fight.
 #[derive(Clone, Copy)]
 pub(super) struct HeatOrigin {
+    pub(super) proc_base: f64,
     /// The mod-side element bracket, as [`Dot::bracket`].
     pub(super) bracket: f64,
     /// The faction derivation step, as [`Dot::depth`].
@@ -255,6 +257,7 @@ pub(super) struct HeatOrigin {
 }
 
 pub(super) struct HeatEntity {
+    pub(super) proc_base: f64,
     pub(super) born: f64,
     pub(super) expiry: f64,
     pub(super) next_tick: f64,
@@ -276,7 +279,7 @@ pub(super) struct HeatEntity {
     /// stack cap applies, so a capped Heat can drop its OLDEST contribution
     /// (FIFO) when a new proc lands, exactly like every other capped status.
     /// Empty when uncapped (contributions just fold into `value`).
-    pub(super) recent: Vec<f64>,
+    pub(super) recent: Vec<(f64, f64)>,
     /// HOW MANY PROCS ARE IN `value`, which is the number a reader wants and
     /// the one thing an accumulator has no other way to report.
     ///
@@ -343,6 +346,7 @@ impl BlastStack {
 /// from the central enemy" and carries two damage types at once.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct AreaHit {
+    pub(super) blast_and_stagger: bool,
     /// WHOSE CLOUD OR ARC IT IS. It is left by a proc and pays out to whoever
     /// stands near the body, so it carries its applier for the same reason a
     /// DoT does — by the time it lands, the shot is long gone.

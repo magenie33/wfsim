@@ -223,6 +223,14 @@ pub(super) fn effect(v: &Value, max_rank: u32) -> Option<ArcEffect> {
             seconds1: f(v, "duration_rankMax").unwrap_or(0.0),
         },
         "overguard_damage_bonus" => ArcEffect::OverguardDamage(scale(v, max_rank)),
+        "shield_step_damage" => ArcEffect::ShieldStepDamage {
+            scale: scale(v, max_rank),
+            step: f(v, "shield_step").filter(|x| *x > 0.0)?,
+            overshield_factor: f(v, "overshield_factor")?,
+            cap: f(v, "cap")?,
+        },
+        "crit_damage_per_puncture_chance" => ArcEffect::CritDamagePerPunctureChance(scale(v, max_rank)),
+        "duplicate_status_on_displacement" => ArcEffect::DuplicateStatusOnDisplacement(scale(v, max_rank)),
         "damage_vs_frozen" => ArcEffect::DamageVsFrozen(scale(v, max_rank)),
         "ammo_efficiency" => ArcEffect::AmmoEfficiency {
             scale: scale(v, max_rank),

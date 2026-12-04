@@ -326,6 +326,8 @@ pub struct HeavyStatusSpec {
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Shockwave {
+    #[serde(default)]
+    pub shatters_glass: bool,
     pub lines: u32,
     #[serde(default)]
     pub fan_deg: f64,
@@ -340,6 +342,14 @@ pub struct Shockwave {
     pub combo_per_hit: f64,
     #[serde(default)]
     pub all_slams: bool,
+}
+
+#[derive(Debug, Clone, Copy, serde::Deserialize)]
+pub struct GlassCast {
+    #[serde(skip)]
+    pub outer_weights: crate::rules::damage::DamageVector,
+    pub radius_m: f64,
+    pub duration_seconds: f64,
 }
 
 #[wfsim_gas_macro::metered]
@@ -1052,6 +1062,8 @@ pub struct WeaponBase {
     /// melee form loops, unmodded. `resolve` shortens the delays by the
     /// attack-speed bucket and nothing else touches them.
     pub combo_script: Vec<crate::model::ComboHit>,
+    pub aerial_script: std::sync::Arc<[crate::model::ComboHit]>,
+    pub downed_script: std::sync::Arc<[crate::model::ComboHit]>,
     /// See [`crate::data::weapons::AttackSpec::follow_through`].
     pub follow_through: Option<f64>,
     /// See [`crate::data::weapons::AttackSpec::slam`] — the weapon's own slam,
@@ -1124,6 +1136,12 @@ pub struct WeaponBase {
     /// Damage types forced on every DIRECT hit — see
     /// `data::weapons::AttackSpec::forced_procs`.
     pub forced_procs: Vec<DamageType>,
+    pub pins_corpses: bool,
+    pub glass_cast: Option<crate::model::GlassCast>,
+    pub stun_on_contact_seconds: f64,
+    pub knockdown_on_contact: bool,
+    pub forced_impact_range: Option<crate::model::ImpactProcRange>,
+    pub separate_innate_element: Option<DamageType>,
     /// ONE PULL, ONE ELEMENT EACH — see
     /// `data::weapons::AttackSpec::pellet_elements`. Empty on every weapon
     /// whose projectiles share an element, which is all but one of them.
@@ -1356,6 +1374,8 @@ pub struct WeaponBase {
     pub evo_melee_combo_duration: f64,
     /// Additional combo count chance from an evolution.
     pub evo_combo_count_chance: f64,
+    pub melee_perks: crate::model::MeleePerks,
+    pub evo_finisher_damage: f64,
     /// Heavy attack efficiency from an evolution.
     pub evo_heavy_attack_efficiency: f64,
     /// Combo points per body a slam reached, from an evolution (Shockwave

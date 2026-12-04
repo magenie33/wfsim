@@ -414,20 +414,16 @@ pub(crate) fn seats_beside(
 pub(crate) fn seat_from(v: &Value, arena: &wfsim_engine::arena::Arena) -> Result<FightParams, Value> {
     let e = Entrant::new(v, true)?;
     let refs = e.seat(&mod_ids(v))?;
+    let mut seat_arena = arena.clone();
+    seat_arena.tenno = e.fight.tenno.clone();
     if let Some(scene) = arena.scene_3d.as_ref() {
-        let mut arena = arena.clone();
-        if e.fight.info.sentinel {
-            arena.scene_3d = Some(
-                crate::scene_profiles::companion_seat_scene(scene, &e.fight.info.id, arena.player_at)
-                    .map_err(err_json)?,
-            );
+        seat_arena.scene_3d = Some(if e.fight.info.sentinel {
+            crate::scene_profiles::companion_seat_scene(scene, &e.fight.info.id, arena.player_at).map_err(err_json)?
         } else {
-            arena.scene_3d = Some(std::sync::Arc::new(scene.reference_wielder()));
-        }
-        Ok(e.bare(&refs, &arena)?.1)
-    } else {
-        Ok(e.bare(&refs, arena)?.1)
+            std::sync::Arc::new(scene.reference_wielder())
+        });
     }
+    Ok(e.bare(&refs, &seat_arena)?.1)
 }
 
 /// WHAT THE BUILD COSTS IN CAPACITY AND FORMA — a report about the build, and
@@ -1195,6 +1191,8 @@ fn simulate_report(v: &Value, ready: Ready, s: Summary, series: RunSeries) -> Va
         // WHAT THE BUILD CHARGED ITS OWNER, by type and never applied — see
         // `SelfDamage`. Absent rather than zero when nothing charged anything,
         // so a reader is not shown a cost line for a build that has none.
+        "incoming_damage": s.incoming,
+        "dismembered_corpses": s.mean_dismembered_corpses,
         "self_damage": (s.mean_self_damage.total() > 0.0).then(|| json!({
             "total": s.mean_self_damage.total(),
             "by_type": s.mean_self_damage.parts().into_iter()
@@ -1879,6 +1877,73 @@ mod asset_tests {
             out.get("shots").and_then(serde_json::Value::as_f64).unwrap_or(0.0) > 0.0,
             "…and swing: {out}"
         );
+    }
+
+    #[test]
+    fn incoming_hits_account_for_the_ally_and_only_fund_a_blocked_heavy() {
+        let run = |blocking: bool, ally_distance: Option<f64>, weapon: &str, card: &str| {
+            simulate_json(&json!({"weapon":weapon,"mode":"heavy","mods":[card],"duration":10,"runs":1,
+                "level":100,"enemy":"crewman","incoming_hits":[{"at":0,"damage":6000,
+                    "blocking":blocking,"ally_distance_m":ally_distance}]}))
+        };
+        let block = run(true, None, "silva_and_aegis", "avenging_truth");
+        let unblocked = run(false, None, "silva_and_aegis", "avenging_truth");
+        assert_eq!(block["incoming_damage"]["blocked"], 6000.0);
+        assert!(block["dps"].as_f64().unwrap() > unblocked["dps"].as_f64().unwrap());
+        let near = run(true, Some(12.0), "ack_and_brunt", "electromagnetic_shielding");
+        let far = run(true, Some(12.1), "ack_and_brunt", "electromagnetic_shielding");
+        assert_eq!(near["incoming_damage"]["wielder"], 3000.0);
+        assert_eq!(near["incoming_damage"]["ally"], 3000.0);
+        assert_eq!(far["incoming_damage"]["ally"], 6000.0);
+    }
+
+    #[test]
+    fn the_airborne_shield_throws_damage_without_an_incarnon_cycle() {
+        for weapon in ["cobra_and_crane", "cobra_and_crane_prime", "sigma_and_octantis"] {
+            let result = simulate_json(&json!({
+                "weapon": weapon, "airborne": true, "duration": 8.0, "runs": 1,
+                "enemy": "crewman", "level": 100
+            }));
+            assert!(result["dps"].as_f64().unwrap() > 0.0, "{weapon}");
+        }
+    }
+
+    #[test]
+    fn carried_ripkas_applies_to_pinning_bolts_on_a_susceptible_corpse() {
+        let run = |enemy| simulate_json(&json!({
+            "weapon": "boltor_prime", "mods": ["serration"], "enemy": enemy, "level": 1,
+            "duration": 12, "runs": 1,
+            "carried_melee": {"weapon": "ripkas", "mods": ["amalgam_ripkas_true_steel"]}
+        }));
+        let crew = run("crewman");
+        assert!(crew["dismembered_corpses"].as_f64().unwrap() > 0.0);
+        let vip = run("demolisher_devourer");
+        assert_eq!(vip["dismembered_corpses"], 0.0);
+    }
+
+    #[test]
+    fn a_gliding_slam_shatters_its_own_glass() {
+        let run = |gliding| simulate_json(&json!({"weapon":"vitrica","mode":"heavy_slam",
+            "eximus":false,"aim_gliding":gliding,"duration":16,"runs":1,"enemy":"crewman","level":150}));
+        let plain = run(false);
+        let glass = run(true);
+        assert!(plain["dps"].as_f64().unwrap() > 0.0);
+        assert_eq!(plain["field_ticks"], 0.0);
+        assert!(glass["field_ticks"].as_f64().unwrap_or_default() > 0.0, "{glass}");
+    }
+
+    #[test]
+    fn ripkas_reports_the_severed_crewman_independently_of_kills() {
+        let run = |mods: &[&str]| simulate_json(&json!({
+            "weapon": "ripkas", "mods": mods, "enemy": "crewman",
+            "level": 1, "duration": 6, "runs": 1
+        }));
+        let plain = run(&[]);
+        let geared = run(&["amalgam_ripkas_true_steel"]);
+        assert_eq!(plain["kills"], 1.0);
+        assert_eq!(plain["dismembered_corpses"], 0.0);
+        assert_eq!(geared["kills"], 1.0);
+        assert_eq!(geared["dismembered_corpses"], 1.0);
     }
 
     /// THE MULTI-TARGET RULER RUNS, AND IT MEASURES THE CROWD.

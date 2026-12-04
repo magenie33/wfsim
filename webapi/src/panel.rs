@@ -147,7 +147,7 @@ pub fn panel_json(v: &Value) -> Value {
     let inputs = SectionInputs {
         v, info, refs: &refs, policy, src, evo_src, evo_flat,
         aiming: panel_tenno.state.aiming,
-        compression_per_m: arcane_fx.compression_damage_per_m,
+        arcane_fx: &arcane_fx,
     };
 
     // ONE PLAYER, BOTH ANSWERS. These rows resolved against
@@ -306,7 +306,7 @@ struct SectionInputs<'a> {
     /// Primary Compression's per-metre damage ramp, or 0 with no such arcane on
     /// the build. The BLAST RADIUS row needs it: the arcane keeps a fifth of the
     /// sphere and the panel is resolved without knowing what is equipped.
-    compression_per_m: f64,
+    arcane_fx: &'a wfsim_engine::data::arcanes::ArcaneFx,
 }
 
 /// The source key of a heavy-doubled crit card's second copy, listed under
@@ -899,6 +899,35 @@ fn mod_sources(
                 ComboCountChanceOnLifted(_) => conditionals.push(json!({
                     "mod": name, "desc": e.describe(), "active": true,
                     "why": "its gate is a status this fight tracks: every heavy slam forces Lifted, and                             a light combo forces none — so what it pays is decided by the mode                             rather than assumed"})),
+                BaseArmorStripOnImpact(_) => conditionals.push(json!({
+                    "mod": name, "desc": e.describe(), "active": true,
+                    "why": "each melee hit containing Impact reduces the target's base armor"})),
+                StatusVulnerabilityOnHeatedHit(_) => conditionals.push(json!({
+                    "mod": name, "desc": e.describe(), "active": true,
+                    "why": "a hit on a burning enemy increases the damage of subsequently applied statuses"})),
+                HeavyRandomStatusAtCombo(_) => conditionals.push(json!({
+                    "mod": name, "desc": e.describe(), "active": true,
+                    "why": "the first heavy attack contact rolls an additional status when the input has enough combo"})),
+                ComboChanceOnBleed(_) => conditionals.push(json!({
+                    "mod": name, "desc": e.describe(), "active": true,
+                    "why": "melee Slash applications and bleed ticks can each grant one combo point"})),
+                EquippedSecondaryFireRate(_) | EquippedShotgunReload(_) => conditionals.push(json!({
+                    "mod": name, "desc": e.describe(), "active": false,
+                    "why": "applies to the matching gun carried by this wielder"})),
+                BlockedDamageStorage(_) | BlockingAllyTransfer(_) | AllyTransferRadius(_) => conditionals.push(json!({
+                    "mod": name, "desc": e.describe(), "active": true,
+                    "why": "applies when an incoming hit in the scenario meets the block or transfer condition"})),
+                GoreChance(_) => conditionals.push(json!({
+                    "mod": name, "desc": e.describe(), "active": true,
+                    "why": "eligible killing hits roll dismemberment on the defeated body"})),
+                HeavyTeleportRange(_) => conditionals.push(json!({
+                    "mod": name, "desc": e.describe(), "active": true,
+                    "why": "a heavy input moves the wielder to an acquired target within range"})),
+                GroundFinisherDamage(_) => conditionals.push(json!({
+                    "mod": name, "desc": e.describe(), "active": true, "why": "applies on a ground finisher"})),
+                HeavyShockFraction(_) => conditionals.push(json!({
+                    "mod": name, "desc": e.describe(), "active": true,
+                    "why": "charging and releasing heavy attacks emits Electricity around the wielder"})),
                 StatusChanceOnLifted(_) => conditionals.push(json!({
                     "mod": name, "desc": e.describe(), "active": true,
                     "why": "its gate is a status this fight tracks: every heavy slam forces Lifted, so from                             the second slam on the target is carrying it"})),
@@ -1305,7 +1334,7 @@ fn form_section(
         "crit_damage",
         "Crit Damage",
         format!("×{}", num(base.base_crit_damage)),
-        format!("×{}", num(panel.crit_damage)),
+        format!("×{}", num(panel.crit_damage + inputs.arcane_fx.puncture_crit_damage(&panel.damage, panel.status_chance))),
     );
     row(
         "status_chance",
@@ -2083,7 +2112,7 @@ fn form_section(
         // otherwise find the panel's radius nowhere in the fight.
         let shown_radius = rr.radius_m
             * match panel.compression {
-                Some(c) if c.radius_lost_m > 0.0 && inputs.compression_per_m > 0.0 => {
+                Some(c) if c.radius_lost_m > 0.0 && inputs.arcane_fx.compression_damage_per_m > 0.0 => {
                     wfsim_engine::build::loadout::COMPRESSION_RADIUS_KEPT
                 }
                 _ => 1.0,
@@ -2098,7 +2127,7 @@ fn form_section(
                 "sources": radial_cc_sources(rb) }),
             json!({ "key": "crit_damage", "label": "Crit Damage",
                 "base": format!("×{}", num(rb.base_crit_damage)),
-                "final": format!("×{}", num(rr.crit_damage)),
+                "final": format!("×{}", num(rr.crit_damage + inputs.arcane_fx.puncture_crit_damage(&rr.damage, rr.status_chance))),
                 "sources": rsrc("crit_damage") }),
             json!({ "key": "status_chance", "label": "Status Chance",
                 "base": pc(rb.base_status_chance - evo_flat_sc),

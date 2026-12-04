@@ -319,7 +319,7 @@ pub(super) fn fire_extra_hits(
         }
         if killed {
             gal.bump_on_kill(params, at);
-            arc.on_kill(params, at, params.player_distance_m(body_index, target.at));
+            arc.body_kill(owner, params, active, at, body_index, target.at);
             // Script Extra Hits carry no weakpoint hit proxy, so weakpoint-kill
             // arcanes and mods (Deadhead, Galvanized Scope/Crosshairs) do not
             // trigger when the Extra Hit deals the killing blow.
@@ -664,7 +664,7 @@ pub(super) fn drain_area_procs(
                 rec.attribute_to(was);
                 if killed {
                     gal.bump_on_kill(params, pulse.at);
-                    arc.on_kill(params, pulse.at, params.player_distance_m(j, state.at));
+                    arc.body_kill(pulse.owner, params, active, pulse.at, j, state.at);
                     if landing.weak_point {
                         weakpoint_kill(params, arc, w, pulse.at);
                     }
@@ -733,6 +733,18 @@ pub(super) fn drain_area_procs(
                 };
                 let dmg = hit.damage * share * f1;
                 let mit = dbf.mitigation(at_now, status_damage, params.armor_strip_per_puncture, params.squad.enemy_armor_multiplier);
+                if hit.blast_and_stagger {
+                    if state.overguard <= 0.0 {
+                        dbf.last_interrupt = Some(at_now);
+                    }
+                    let proc_types = [DamageType::Blast];
+                    settle_procs(&proc_types, hit.owner, at_now, j, InstanceScale {
+                        native_source: None, native_part: None, mb_live: 0.0, crit_multiplier: 1.0,
+                        part_factor: 1.0, landing: ProcLanding::default(), attrition: 1.0,
+                        xh_bracket: 1.0, status_damage_live: 0.0,
+                    }, dbf, gal, arc, state, params, active, &mit, r, rec, status_rng, fp, DEPTH_PROC);
+                    continue;
+                }
                 let mut breakdown = watching(rec);
                 let settled = state.apply(
                     dmg,
@@ -876,6 +888,7 @@ pub(super) const GAS_RADIUS_MAX_M: f64 = 6.0;
 pub(super) const TESLA_RADIUS_M: f64 = 3.0;
 
 struct ProcDotCtx<'a> {
+    source_faction: f64,
     params: &'a FightParams,
     owner: Seat,
     at: f64,
@@ -945,13 +958,14 @@ fn push_proc_dot(
     ignores_armor: bool,
 ) -> Dot {
     let part = if dot_takes_weakpoint(dtype) { ctx.part_factor } else { 1.0 };
-    let sdm = ctx.sdm + ctx.params.status_damage_of(dtype);
+    let vulnerability = 1.0 + debuffs.status_damage_vulnerability;
+    let sdm = ctx.sdm + ctx.params.status_damage_of(dtype) * vulnerability;
     let base_seed = make_proc_seed(ctx.mb_live, coeff, sdm, ctx.crit_multiplier, part, ctx.attrition, ctx.ecl);
     let retained = match ctx.native_source {
         Some(source) if matches!(dtype, DamageType::Electricity | DamageType::Gas) => {
             let packet = crate::model::DamageData::new(source);
             let kind = crate::model::ProcType::from_damage_type(dtype).expect("ordinary status id");
-            let stored = packet.retained_proc_seed(kind, proc_damage_entries(ctx.params, ctx.status_damage_live));
+            let stored = packet.retained_proc_seed(kind, proc_damage_entries(ctx.params, ctx.status_damage_live)) * vulnerability as f32;
             if rec.native_trace_is_on() {
                 let at = ctx.at;
                 let body_index = ctx.body_index;
@@ -993,6 +1007,7 @@ fn push_proc_dot(
         ticks_left: ticks,
         cause: ctx.seeded_by,
         retained,
+        proc_base: retained.snapshot_damage() / coeff * ctx.source_faction,
         landing: if lands_on_a_part(dtype) { ctx.landing } else { ProcLanding::default() },
         unit: coeff * sdm * ctx.ecl,
         bracket,
@@ -1050,7 +1065,8 @@ pub(super) fn settle_procs(
     let InstanceScale { native_source, native_part, mb_live, crit_multiplier, part_factor, landing, attrition, xh_bracket, status_damage_live } =
         scale;
     let status_damage = arc.status_duration(params, at);
-    let sdm = params.status_damage_multiplier + status_damage_live;
+    let vulnerability = 1.0 + debuffs.status_damage_vulnerability;
+    let sdm = (params.status_damage_multiplier + status_damage_live) * vulnerability;
     let caps = foe.stack_caps;
     let general_cap = match caps {
         Some(c) => Some(c.general),
@@ -1102,6 +1118,7 @@ pub(super) fn settle_procs(
         at,
         body_index,
         seeded_by,
+        source_faction: params.faction_at_time_for(at, foe),
         mb_live,
         crit_multiplier,
         part_factor,
@@ -1173,7 +1190,9 @@ pub(super) fn settle_procs(
                     debuffs.apply_cold_to_target(target, foe, at, status_damage);
                 }
             }
-            DamageType::Slash => { push_proc_dot(
+            DamageType::Slash => {
+                arc.bleed_combo_point(owner, at, rng);
+                push_proc_dot(
                 dot_context(),
                 debuffs,
                 rec,
@@ -1271,6 +1290,7 @@ pub(super) fn settle_procs(
                         expiry,
                         heat_cap,
                         HeatOrigin {
+                            proc_base: contrib / DOT_COEFFICIENT * params.faction_at_time_for(at, foe),
                             bracket: active.elem_bracket(DamageType::Heat),
                             depth,
                             // The seed taken out of `contrib`, exactly as a Dot's.
@@ -1404,7 +1424,7 @@ pub(super) fn settle_procs(
                         radius_m: BLAST_AOE_RADIUS_M,
                         shares: TypeShares::single(DamageType::Blast),
                         linear_falloff: false,
-                        corpse_explosion: false,
+                        blast_and_stagger: false, corpse_explosion: false,
                         blast_xh_bracket: if total > 0.0 { xh_total / total } else { 0.0 },
                     });
                     let mit = debuffs.mitigation(
@@ -1485,7 +1505,7 @@ pub(super) fn settle_procs(
                     }
                     if killed {
                         gal.bump_on_kill(params, at);
-                        arc.on_kill(params, at, params.player_distance_m(body_index, target.at));
+                        arc.body_kill(owner, params, active, at, body_index, target.at);
                         let allow_acid = debuffs.allows_corpse_explosion_from_status(DamageType::Blast);
                         debuffs.on_death(owner, params.acid_shells.filter(|_| allow_acid), foe);
                     } else {
@@ -1572,7 +1592,7 @@ pub(super) fn settle_procs(
             }
             if killed {
                 gal.bump_on_kill(params, at);
-                arc.on_kill(params, at, params.player_distance_m(body_index, target.at));
+                arc.body_kill(owner, params, active, at, body_index, target.at);
                 let allow_acid = !debuffs.in_corpse_explosion_extra_hit;
                 debuffs.on_death(owner, params.acid_shells.filter(|_| allow_acid), foe);
             }

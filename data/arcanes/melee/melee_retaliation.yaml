@@ -8,20 +8,12 @@ description: "Gain 30% Melee Damage for every 200 current Shields, up to 420%. B
 
 # Rank 0: Gain 5% Melee Damage for every 200 current Shields, up to 420%. Bonus halved for Overshields.
 effects:
-  # WHAT THE PLAYER IS CARRYING, read the way Primary Bulwark reads armour.
-  # The NEUTRAL Tenno has ZERO shields, so this pays nothing and the panel
-  # says why — which is the honest answer rather than a broken gate, the same
-  # reading Secondary Kinship gets in a solo fight.
-  #
-  # THE OVERSHIELD HALF IS NOT MODELLED: the card halves the bonus for
-  # overshields, and this engine's Tenno has one shield number.
-  - kind: tenno_scaled
-    stat: shields
-    per_unit: 0.0015          # +30% per 200 shields
-    grants: base_damage
-    rank0: 4.2
-    rankMax: 4.2              # the 420% cap does not move with rank
-  - kind: unmodelled
+  - kind: shield_step_damage
+    rank0: 0.05
+    rankMax: 0.30
+    shield_step: 200
+    overshield_factor: 0.5
+    cap: 4.2
 
 source:
   url: https://wiki.warframe.com/w/Melee_Retaliation

@@ -1,4 +1,6 @@
 id: crewman
+# DefaultDamageDeformer, SeverBodyChance=100 on the damage controller.
+sever_body_chance: 1.0
 name: Crewman
 # Portrait, hosted on the WIKI — same arrangement as every other enemy here
 # (enemies are not in DE's Public Export at all), pulled through

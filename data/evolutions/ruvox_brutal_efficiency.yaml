@@ -8,7 +8,9 @@ description: "Gain +40% Heavy Attack Efficiency for 20s when impaling 5 or more 
 selection: choose_one
 
 effects:
-  - kind: unmodelled_heavy_attack_efficiency_for_20s_when_impaling_5_enemies
+  - kind: heavy_efficiency_on_impale
+    duration: 20
+    min_targets: 5
     value: 0.4
 
 source:

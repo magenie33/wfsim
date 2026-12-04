@@ -793,6 +793,8 @@ const EVENT_KINDS: &[(&str, &str)] = &[
     ("instant_reload_on_kill", "kill"),
     ("instant_reload_on_headshot", "headshot"),
     ("explosion_on_kill", "kill"),
+    ("blast_and_stagger_on_kill", "kill"),
+    ("ground_finisher_explosion_radius", "kill"),
     ("strip_on_kill_in_range", "kill"),
     ("crit_per_kill", "kill"),
     ("round_restore_on_status_hit", "hit_enemy_with_status"),

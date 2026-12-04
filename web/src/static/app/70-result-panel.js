@@ -720,6 +720,10 @@ function speedMarkup(r) {
     ${cell("First magazine", n(r.first_magazine), tr("before the first reload"))}
     ${cell("Biggest hit", n(r.max_hit), `${tr("best run")} · ${n(r.mean_max_hit)} ${tr("typical")}`)}
     ${cell("Per shot", n(r.damage_per_shot), `${n(r.damage_per_pellet)} ${tr("per pellet")}`)}
+    ${r.dismembered_corpses ? cell("Dismembered corpses", n(r.dismembered_corpses)) : ""}
+    ${r.incoming_damage?.blocked ? cell("Blocked damage", n(r.incoming_damage.blocked)) : ""}
+    ${r.incoming_damage?.wielder ? cell("Incoming damage to wielder", n(r.incoming_damage.wielder)) : ""}
+    ${r.incoming_damage?.ally ? cell("Incoming damage to allies", n(r.incoming_damage.ally)) : ""}
     ${cell("Not firing", secs(r.downtime), tr("reloads and transforms"))}
   </div>`;
   return foldBlock("speed", tr("Pace"), tr("what a room-clear is paced by, as opposed to a long fight"), body);

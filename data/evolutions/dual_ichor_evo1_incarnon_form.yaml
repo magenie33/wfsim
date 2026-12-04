@@ -16,9 +16,13 @@ effects:
   # from: "+100% Melee Damage"
   - kind: base_damage_bonus
     value: 1.0
-  # "Fields do 350 Toxin damage (increased to 440 by EVO2) and last
-  # for 7 seconds" (notes cell).
-  - kind: unmodelled_kills_create_a_toxin_damage_field
+  - kind: melee_damage_field
+    on: kill
+    damage: 350
+    radius_m: 4
+    status_chance: 0.5
+    duration: 7
+    first_tick: 0
   - kind: out_of_scope
     clause: "+20% Sprint Speed, +20% to Bullet Jump"
     reason: no_movement

@@ -19,9 +19,14 @@ effects:
   # from: "+100% Melee Damage"
   - kind: base_damage_bonus
     value: 1.0
-  - kind: unmodelled_heavy_attacks_summon_spectral_rapiers
+  - kind: spectral_rapiers
+    speed_mps: 25
+    lifetime: 1
+    radius_m: 0.3
+    stage_delay: 0.04
   # On kill, so never mined as a standing +300%.
-  - kind: unmodelled_puncture_damage_per_heavy_attack_kill_while_transformed
+  - kind: puncture_on_heavy_kill
+    max_stacks: 30
     value: 0.1
   - kind: out_of_scope
     clause: "+20% Sprint Speed, +20% Parkour Velocity"

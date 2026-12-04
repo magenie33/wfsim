@@ -20,7 +20,7 @@ fn shared_melee_actions_and_trees_load_cleanly() {
     let catalog: serde_json::Value = serde_norway::from_str(text).unwrap();
     let actions = catalog["actions"].as_object().unwrap();
     let trees = catalog["trees"].as_object().unwrap();
-    assert_eq!(actions.len(), 691);
+    assert_eq!(actions.len(), 770);
     assert_eq!(trees.len(), 117);
 }
 

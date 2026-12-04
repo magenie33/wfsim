@@ -5,12 +5,13 @@ polarity: vazarin
 base_drain: 4
 max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Melee/WeaponMeleeArmorShatterMod
-description: "<DT_IMPACT_COLOR>Impact Damage reduces enemy Armor by 6."
+description: "<DT_IMPACT_COLOR>Impact Damage reduces enemy Armor by X."
 
 # Rank 0: <DT_IMPACT_COLOR>Impact Damage reduces enemy Armor by 1.
 effects:
-  # Impact damage removes 6 armour per hit - a FLAT armour strip, a different mechanic from the per-Puncture-status one this engine has, and 6 against a level 9999 target is a rounding error either way
-  - kind: unmodelled
+  - kind: base_armor_strip_on_impact
+    rank0: 1
+    rankMax: 6
 
 source:
   url: https://wiki.warframe.com/w/Shattering_Impact

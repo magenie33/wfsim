@@ -52,6 +52,13 @@ const seatPresetItems = (weapon) => [
     hint: tr("no build — unmodded") },
 ];
 
+function carriedMeleePayload() {
+  const ref = sim.carried_melee;
+  if (!ref || !weaponExists(ref.weapon)) return null;
+  const build = seatPayload(seatState(ref));
+  return { weapon: build.weapon, mods: build.mods };
+}
+
 function setRoster(list) {
   setScenarioFields({ also_acting: list.length ? list : null });
 }
@@ -87,6 +94,16 @@ function renderRoster() {
       <button class="ghost-btn small rs-x" data-drop="${i}"
         title="${escHtml(tr("take this one out of the fight"))}">×</button>
     </div>`).join("");
+  const hits = sim.incoming_hits || [];
+  const hitRows = hits.map((hit, i) => `<div class="incoming-hit" data-incoming="${i}">
+    <label>${escHtml(tr("Time (s)"))} <input type="number" data-hit="at" min="0" step="any" value="${Number(hit.at)}"></label>
+    <label>${escHtml(tr("Attack wind-up (s)"))} <input type="number" data-hit="windup_seconds" min="0" step="any" value="${Number(hit.windup_seconds) || 0}"></label>
+    <label>${escHtml(tr("Attacking enemy number"))} <input type="number" data-hit="source_body" min="1" step="1" value="${hit.source_body == null ? "" : Number(hit.source_body) + 1}"></label>
+    <label>${escHtml(tr("Incoming damage"))} <input type="number" data-hit="damage" min="0" step="any" value="${Number(hit.damage)}"></label>
+    <label><input type="checkbox" data-hit="blocking"${hit.blocking ? " checked" : ""}> ${escHtml(tr("Blocking"))}</label>
+    <label><input type="checkbox" data-hit="ally"${hit.ally_distance_m != null ? " checked" : ""}> ${escHtml(tr("Hit on ally"))}</label>
+    ${hit.ally_distance_m == null ? "" : `<label>${escHtml(tr("Ally distance (m)"))} <input type="number" data-hit="ally_distance_m" min="0" step="any" value="${Number(hit.ally_distance_m)}"></label>`}
+    <button type="button" data-remove-hit>${escHtml(tr("Remove"))}</button></div>`).join("");
   const full = list.length >= ROSTER_MAX();
   host.innerHTML = `<div class="rs">
     <div class="rs-row rs-you">
@@ -94,7 +111,24 @@ function renderRoster() {
       <span class="rs-me">${escHtml(tr("this build"))}</span>
       <span class="rs-hint">${escHtml(tr("the one this page is about, and the only one a board takes"))}</span>
     </div>
+    <div class="carried-melee">
+      <span>${escHtml(tr("Carried melee"))}</span>
+      ${ddButton("dd-carried-melee", {
+        value: sim.carried_melee?.weapon || "", search: true,
+        items: [{value: "", label: tr("None")}, ...(META.weapons || []).filter(w => w.slot === "melee")
+          .map(w => ({value: w.id, label: weaponEntryName(w), image: w.image}))],
+        onPick: id => setScenarioFields({carried_melee: id ? {weapon: id, preset: DEFAULT_PRESET_ID} : null}),
+      })}
+      ${sim.carried_melee && weaponExists(sim.carried_melee.weapon) ? ddButton("dd-carried-melee-preset", {
+        value: sim.carried_melee.preset, items: seatPresetItems(sim.carried_melee.weapon),
+        onPick: preset => setScenarioFields({carried_melee: {...sim.carried_melee, preset}}),
+      }) : ""}
+    </div>
     ${rows}
+    <details${hits.length ? " open" : ""}><summary>${escHtml(tr("Incoming hits"))}</summary>
+      ${hitRows}
+      <button type="button" data-add-hit>${escHtml(tr("Add incoming hit"))}</button>
+    </details>
     <div class="rs-add">
       <button class="ghost-btn small" id="rs-add"${full ? " disabled" : ""}
         >+ ${escHtml(tr("another gun"))}</button>
@@ -103,6 +137,23 @@ function renderRoster() {
     : tr("a squadmate, a companion or a summon — anything with a build of its own"))}</span>
     </div>
   </div>`;
+  const saveHits = next => setScenarioFields({incoming_hits: next});
+  host.querySelector("[data-add-hit]").onclick = () => saveHits([...hits, {at: 0, damage: 0, blocking: true}]);
+  host.querySelectorAll("[data-incoming]").forEach(row => {
+    const i = Number(row.dataset.incoming);
+    row.querySelector("[data-remove-hit]").onclick = () => saveHits(hits.filter((_, index) => index !== i));
+    row.querySelectorAll("[data-hit]").forEach(el => {
+      el.onchange = () => {
+        const hit = {...hits[i]};
+        const field = el.dataset.hit;
+        if (field === "ally") hit.ally_distance_m = el.checked ? 0 : null;
+        else if (field === "source_body") hit.source_body = el.value === "" ? null : Math.max(0, Math.trunc(Number(el.value)) - 1);
+        else if (field === "blocking") hit.blocking = el.checked;
+        else if (el.value !== "" && el.validity.valid) hit[field] = Number(el.value);
+        saveHits(hits.map((v, index) => index === i ? hit : v));
+      };
+    });
+  });
   const add = $("rs-add");
   if (add) {
     add.onclick = () => {

@@ -221,6 +221,7 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
             damage: f(v, "damage").unwrap_or(0.0),
             crit_damage: f(v, "crit_damage").unwrap_or(0.0),
             status_chance: f(v, "status_chance").unwrap_or(0.0),
+            range_m: f(v, "range_m").unwrap_or(0.0),
             chain_seconds: f(v, "chain_seconds").unwrap_or(0.0),
             damage_needs_chain: v
                 .get("damage_needs_chain")
@@ -259,6 +260,19 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
         // THE TWO LIFTED CARDS. `Lifted` is a status this engine tracks, so the
         // gate is simulated rather than assumed — a condition about the TARGET.
         "combo_count_chance_on_lifted" => ModEffect::ComboCountChanceOnLifted(max("rankMax")),
+        "base_armor_strip_on_impact" => ModEffect::BaseArmorStripOnImpact(max("rankMax")),
+        "status_vulnerability_on_heated_hit" => ModEffect::StatusVulnerabilityOnHeatedHit(max("rankMax")),
+        "heavy_random_status_at_combo" => ModEffect::HeavyRandomStatusAtCombo(n(v, "minimum_combo")?),
+        "combo_chance_on_bleed" => ModEffect::ComboChanceOnBleed(max("rankMax")),
+        "equipped_secondary_fire_rate" => ModEffect::EquippedSecondaryFireRate(max("rankMax")),
+        "equipped_shotgun_reload" => ModEffect::EquippedShotgunReload(max("rankMax")),
+        "blocked_damage_storage" => ModEffect::BlockedDamageStorage(max("rankMax")),
+        "blocking_ally_transfer" => ModEffect::BlockingAllyTransfer(max("rankMax")),
+        "ally_transfer_radius" => ModEffect::AllyTransferRadius(max("rankMax")),
+        "gore_chance" => ModEffect::GoreChance(max("rankMax")),
+        "heavy_teleport_range" => ModEffect::HeavyTeleportRange(max("rankMax")),
+        "ground_finisher_damage" => ModEffect::GroundFinisherDamage(max("rankMax")),
+        "heavy_shock_fraction" => ModEffect::HeavyShockFraction(max("rankMax")),
         "status_chance_on_lifted" => ModEffect::StatusChanceOnLifted(max("rankMax")),
         "heavy_attack_efficiency" => ModEffect::HeavyAttackEfficiency(max("rankMax")),
         "melee_combo_duration_multiplier" => {
@@ -659,8 +673,11 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
         "lingering_area_fraction" => ModEffect::LingeringAreaFraction(max("rankMax")),
         // ACID SHELLS: the corpse explosion. Three numbers off one ladder,
         // read together because none of them means anything alone.
+        "ground_finisher_explosion_radius" => ModEffect::AcidShells(crate::model::AcidShellsPart::GroundFinisherRadius(n(v, "radius_m")?)),
+        "blast_and_stagger_on_kill" => ModEffect::AcidShells(crate::model::AcidShellsPart::BlastAndStagger(n(v, "radius_m")?)),
         "acid_shells_flat_damage" => {
-            ModEffect::AcidShells(crate::model::AcidShellsPart::FlatDamage(max("rankMax")))
+            let ty = element(v.get("element").and_then(Value::as_str).unwrap_or("corrosive"))?;
+            ModEffect::AcidShells(crate::model::AcidShellsPart::FlatDamage(ty, max("rankMax")))
         }
         "acid_shells_health_fraction" => {
             ModEffect::AcidShells(crate::model::AcidShellsPart::HealthFraction(max("rankMax")))
@@ -742,7 +759,12 @@ pub(super) fn field_ladders(e: &Value) -> Vec<(String, f64, f64)> {
     let Value::Mapping(m) = e else { return Vec::new() };
     m.iter()
         .filter_map(|(k, v0)| {
-            let field = k.as_str()?.strip_suffix("_rank0")?;
+            let key = k.as_str()?;
+            if let Some(field) = key.strip_suffix("_by_rank") {
+                let values = v0.as_sequence()?;
+                return Some((field.to_string(), values.first()?.as_f64()?, values.last()?.as_f64()?));
+            }
+            let field = key.strip_suffix("_rank0")?;
             (field != "duration").then_some(())?;
             Some((field.to_string(), v0.as_f64()?, n(e, field)?))
         })
@@ -781,7 +803,13 @@ pub(super) fn effect_at_rank(e: &Value, rank: u32, max_rank: u32) -> Value {
         }
     }
     for (k, a, b) in field_ladders(e) {
-        let x = lerp(a, b);
+        let x = match e.get(format!("{k}_by_rank")).and_then(Value::as_sequence) {
+            Some(values) => {
+                assert_eq!(values.len(), max_rank as usize + 1, "field ladder must cover every rank");
+                values[rank.min(max_rank) as usize].as_f64().expect("numeric field ladder")
+            }
+            None => lerp(a, b),
+        };
         // A COUNT STAYS A COUNT: Discipline's Merit's "every 7 melee hits" is
         // read as an integer, and 7 → 4 over three ranks lands on whole hits.
         let whole = a.fract() == 0.0 && b.fract() == 0.0 && x.fract() == 0.0;
@@ -833,7 +861,7 @@ pub(super) fn to_moddef(mf: ModFile) -> ModDef {
 pub(super) fn to_moddef_at(mut mf: ModFile, rank: Option<u32>) -> ModDef {
     let card_id = mf.id.clone();
     mf.effects = mf.effects.iter().map(|e| {
-        if rank.is_some() || e.get("UpgradeType").is_some() {
+        if rank.is_some() || e.get("UpgradeType").is_some() || e.as_mapping().is_some_and(|m| m.keys().any(|k| k.as_str().is_some_and(|s| s.ends_with("_by_rank")))) {
             effect_at_rank(e, rank.unwrap_or(mf.max_rank), mf.max_rank)
         } else { e.clone() }
     }).collect();

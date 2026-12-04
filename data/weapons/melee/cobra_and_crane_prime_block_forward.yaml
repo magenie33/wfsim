@@ -6,10 +6,6 @@ inherits: cobra_and_crane_prime
 form: block_forward
 transform_group: cobra_and_crane_prime
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_aerial_out_of_scope
-  what: aerial sleep attack
-
 attack:
   trigger: melee
   shot_type: hit_scan

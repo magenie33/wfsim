@@ -13,10 +13,13 @@ exclusive_to:
 - ack_and_brunt_forward
 - ack_and_brunt_heavy
 - ack_and_brunt_heavy_slam
-lower_ranks_unmodelled: true
-description: While blocking, redirect 50% of damage taken by allies within 12m to yourself.
-# Redirecting allies' incoming damage needs ally damage events and blocking.
+description: While blocking, redirect X% of damage taken by allies within Xm to yourself.
 effects:
-- kind: unmodelled
+- kind: blocking_ally_transfer
+  rank0: 0.25
+  rankMax: 0.5
+- kind: ally_transfer_radius
+  rank0: 2
+  rankMax: 12
 source:
   url: "https://wiki.warframe.com/w/Electromagnetic_Shielding"

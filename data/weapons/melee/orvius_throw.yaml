@@ -1,0 +1,86 @@
+# see notes: combo_points_from_multiplier
+# see notes: melee_shared_package_actions
+id: orvius_throw
+name: Orvius
+# see notes: glaive_throw_from_the_module
+inherits: orvius
+form: throw
+transform_group: orvius
+co_behavior: additive_with_base_damage
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  trigger: melee
+  shot_type: projectile
+  projectile_speed_mps: 35.0
+  fire_rate: 0.75
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.2
+  crit_multiplier: 2.2
+  status_chance: 0.2
+  punch_through_m: 0
+  range_m: 30
+  damage:
+    impact: 43
+    puncture: 10.75
+    slash: 161.25
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    damage:
+      blast: 586
+    radius_m: 4
+    blast_kind: in_flight
+    crit_chance: 0.2
+    crit_multiplier: 2.2
+    status_chance: 0.2
+    falloff_start_m: 0.0
+    falloff_reduction: 0
+    forced_procs:
+    - cold
+    takes_multishot: false
+  thrown_bounce:
+    bounces: 4
+    explosion:
+      damage:
+        blast: 293
+      radius_m: 4
+      crit_chance: 0.2
+      crit_multiplier: 2.2
+      status_chance: 0.2
+      falloff_start_m: 0.0
+      falloff_reduction: 0.4
+      takes_multishot: false
+  embed:
+    hover_seconds: 3
+    body_every_seconds: 1
+    body_more_hits: 2
+    head_after_seconds: 3
+    head_explosion_hits: 1
+    hit:
+      damage: {cold: 75}
+      radius_m: 0
+      crit_chance: 0.2
+      crit_multiplier: 2.2
+      status_chance: 0.6
+    explosion:
+      damage: {blast: 586}
+      forced_procs: [cold]
+      radius_m: 4
+      falloff_start_m: 0
+      falloff_reduction: 0
+      crit_chance: 0.2
+      crit_multiplier: 2.2
+      status_chance: 0.2
+  combo_script:
+  - multiplier: 1.0
+    delay_seconds: 1.0
+    combo_points: 1
+    combo_points_base: 1
+  throw_charge_seconds: 1.2
+  forced_procs: []
+source:
+  url: https://wiki.warframe.com/w/Orvius
+
+# see notes: melee_calibration

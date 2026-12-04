@@ -8,10 +8,14 @@ description: "On Airborne Melee Kill: +50% Melee Damage for 10s. Stacks up to 3x
 selection: choose_one
 
 effects:
-  - kind: unmodelled_on_airborne_melee_kill_melee_damage_for_10s
-    value: 0.5
+  - kind: stacking_buff
+    trigger: airborne_kill
+    grants: melee_damage
+    per_stack: 0.5
+    max_stacks: 1
+    duration_seconds: 10
+    decay: all_at_once
   # VERBATIM: "Stacks up to 3x"
-  - kind: unmodelled_stacks_up_to_x
 
 source:
   url: https://wiki.warframe.com/w/Innodem

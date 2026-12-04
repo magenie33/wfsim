@@ -27,11 +27,24 @@ combo_duration_seconds: 5.0
 
 co_behavior: additive_with_base_damage
 
-unmodeled:
-- reason: melee_aerial_out_of_scope
-  what: aim-glide Dagger Projectile
-
 attack:
+  profiles:
+    aim_glide_projectile:
+      trigger: melee
+      shot_type: projectile
+      projectile_speed_mps: 60
+      projectile_width_m: 0.4
+      fire_rate: 1
+      multishot: 1
+      ammo_cost: 0
+      no_magazine: true
+      range_m: 21
+      punch_through_m: 0
+      crit_chance: 0.22
+      crit_multiplier: 2
+      status_chance: 0.22
+      forced_procs: [impact]
+      damage: {radiation: 360}
   trigger: melee
   shot_type: hit_scan
   fire_rate: 0.75

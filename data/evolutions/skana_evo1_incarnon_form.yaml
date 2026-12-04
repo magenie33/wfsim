@@ -19,10 +19,7 @@ effects:
   # from: "+100% Melee Damage" — a bracket term beside Pressure Point.
   - kind: base_damage_bonus
     value: 1.0
-  # from: "stuns nearby enemies when it enters Incarnon Form and after
-  # Finisher attacks"; the notes: "within 10 meters". Nothing in the
-  # fight is stunned.
-  - kind: unmodelled_stuns_enemies_within_10m_on_activation_and_after_finishers
+  - kind: stun_radius_on_transform_or_finisher
     value: 10.0
   - kind: out_of_scope
     clause: "+20% Sprint Speed, +20% Parkour Velocity"

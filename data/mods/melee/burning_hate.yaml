@@ -12,10 +12,11 @@ exclusive_to:
 - hate_forward
 - hate_heavy
 - hate_heavy_slam
-lower_ranks_unmodelled: true
-description: When Hate damages enemies inflicted with Heat Status, they become vulnerable to 120% more Status Damage.
+description: When Hate damages enemies inflicted with Heat Status, they become vulnerable to X% more Status Damage.
 # Persistent target vulnerability applies only to procs created after activation; this is not the ordinary status-damage bucket.
 effects:
-- kind: unmodelled
+- kind: status_vulnerability_on_heated_hit
+  rank0: 0.2
+  rankMax: 1.2
 source:
   url: "https://wiki.warframe.com/w/Burning_Hate"

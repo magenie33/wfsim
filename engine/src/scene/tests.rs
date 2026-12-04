@@ -615,3 +615,21 @@ fn wave_hit_lifetime_expires_when_unhit_and_chains_across_hits() {
         "5m hit adds +0.3s life (0.8s = 16m), reaching the 15m target"
     );
 }
+
+#[test]
+fn an_attached_hit_proxy_enters_the_same_ray_query_as_its_host() {
+    let plain = scene(1, 1, false);
+    let shoot = |s: &Scene| s.trace(false, 0.0, 0.0, None, None, 0.0, false, false, 0.0, 100.0, &[true], None);
+    let original = shoot(&plain);
+    let contact = original.impacts.first().expect("the body is on the ray");
+    let point = contact.point.along(original.direction, -0.4);
+    let mut world = Affine::IDENTITY;
+    [world.0[3], world.0[7], world.0[11]] = point.0;
+    let proxy = Proxy {cache_index: 500, bone_token: 0, part: 6, world, ray_enabled: true,
+        shape: Shape::Box {half_extents: [0.075, 0.32, 0.1]}};
+    let posed = plain.with_attached_proxies(std::iter::once((0, proxy))).unwrap();
+    let decorated = shoot(&posed);
+    assert_eq!(decorated.impacts[0].proxy, 500);
+    assert!(decorated.impacts[0].travel < contact.travel);
+    assert_ne!(shoot(&plain).impacts[0].proxy, 500);
+}

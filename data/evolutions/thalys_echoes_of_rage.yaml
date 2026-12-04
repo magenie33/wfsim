@@ -8,7 +8,7 @@ description: "+1 Combo Count on Shard Damage"
 selection: choose_one
 
 effects:
-  - kind: unmodelled_combo_count_on_shard_damage
+  - kind: combo_on_shard
     value: 1.0
 
 source:

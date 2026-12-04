@@ -15,9 +15,7 @@ exclusive_to:
 - skana_heavy_slam
 - skana_prime
 - skana_slide
-lower_ranks_unmodelled: true
 description: "+X% Melee Damage\n+X 'Purity'"
-# The syndicate affinity threshold is simulated only at max rank.
 effects:
 - kind: base_damage_bonus
   rank0: 0.25

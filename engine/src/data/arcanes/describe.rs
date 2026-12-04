@@ -58,6 +58,9 @@ impl ArcaneDef {
                 ArcEffect::StatusSpread { .. }
                 | ArcEffect::DuplicateOnBaseCrit(_)
                 | ArcEffect::HeavyCritPerInput { .. }
+                | ArcEffect::ShieldStepDamage { .. }
+                | ArcEffect::CritDamagePerPunctureChance(_)
+                | ArcEffect::DuplicateStatusOnDisplacement(_)
                 | ArcEffect::DamageVsFrozen(_)
                 | ArcEffect::HeadshotMultiplier { .. }
                 | ArcEffect::ReloadSpeed { .. }

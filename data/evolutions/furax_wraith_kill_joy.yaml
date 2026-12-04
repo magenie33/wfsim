@@ -10,9 +10,9 @@ selection: choose_one
 effects:
   - kind: flat_base_damage
     value: 55.0
-  # from: "+10% Attack Speed per enemy within 6m, stacks up to 5x" —
-  # a count of nearby bodies, which no buff trigger reads.
-  - kind: unmodelled_attack_speed_per_enemy_within_6m
+  - kind: attack_speed_per_nearby_enemy
+    range_m: 6
+    max_stacks: 5
     value: 0.1
 
 source:

@@ -7,9 +7,6 @@ inherits: vitrica
 form: heavy_slam
 transform_group: vitrica
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_aerial_out_of_scope
-  what: Glass Explosion aim-glide projectile
 
 attack:
   trigger: melee
@@ -46,6 +43,7 @@ attack:
     width_m: 6.0
     step_interval_seconds: 0.06
     all_slams: true
+    shatters_glass: true
   combo_script:
   - multiplier: 1.0
     delay_seconds: 2.0

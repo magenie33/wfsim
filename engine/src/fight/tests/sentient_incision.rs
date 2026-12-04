@@ -233,10 +233,11 @@ fn the_new_element_participates_in_the_status_weight_draw() {
 }
 
 #[test]
-fn an_unpublished_damage_column_does_not_invent_a_fallback_element() {
+fn a_neutral_damage_column_selects_the_last_tied_ordinary_type() {
     let p = fixture("unpublished");
     let r = run_once(&p, &mut Rng::new(42));
-    close(r.sources.direct, 100.0);
+    close(r.sources.direct_by_type[DamageType::Corrosive as usize], 100.0);
+    close(r.sources.direct, 200.0);
     close(r.sources.direct_by_type[DamageType::Impact as usize], 100.0);
 }
 
@@ -334,5 +335,21 @@ fn ordinary_and_heavy_swings_gain_damage_but_heavy_slams_do_not() {
             assert!(b.sources.direct > a.sources.direct, "{form}: the adaptive bonus did not land");
             assert!(b.sources.direct_by_type[DamageType::Magnetic as usize] > 0.0, "{form}");
         }
+    }
+}
+
+#[test]
+fn noncopying_extra_hits_rebuild_the_weapon_bracket_before_the_victim_callback() {
+    use crate::data::abilities::{resolve, AbilityPick, Caster};
+    for id in ["toxic_lash", "xatas_whisper"] {
+        let mut with = fixture("corpus");
+        with.abilities = resolve(&[AbilityPick {id, duration_seconds: None, element: None, strength: None}],
+            &Caster {strength: 1.0, ..Default::default()}, "scythe", "melee");
+        let plain = FightParams {adaptive_element: None, ..with.clone()};
+        let a = run_once(&plain, &mut Rng::new(31));
+        let b = run_once(&with, &mut Rng::new(31));
+        assert!(a.sources.extra_hit > 0.0);
+        close(b.sources.direct, a.sources.direct * 2.0);
+        close(a.sources.extra_hit, b.sources.extra_hit);
     }
 }

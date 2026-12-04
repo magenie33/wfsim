@@ -19,16 +19,15 @@ effects:
   # from: "+100% Melee Damage" — a bracket term beside Pressure Point.
   - kind: base_damage_bonus
     value: 1.0
-  # from: "Incarnon Form gains 90% Heavy Slam Efficiency" — a mod
-  # bucket the evolution loader has no kind for.
-  - kind: unmodelled_heavy_slam_efficiency
+  - kind: heavy_slam_efficiency
     value: 0.9
-  # from: "leaves behind Heat Damage fields after Heavy Slams"; the
-  # notes: "Field does 50 Heat damage every second for 7 seconds", 5 m,
-  # 0% crit, 50% status, untouched by the combo multiplier. A made
-  # entity, and nothing makes it.
-  - kind: unmodelled_heat_damage_fields_after_heavy_slams
-    value: 50.0
+  - kind: melee_damage_field
+    on: heavy_slam
+    damage: 50
+    radius_m: 5
+    status_chance: 0.5
+    duration: 7
+    first_tick: 1
   - kind: out_of_scope
     clause: "+25% Sprint Speed, +25% to Bullet Jump"
     reason: no_movement

@@ -2,7 +2,7 @@ use super::*;
 
 fn stored_dot(dtype: DamageType, ticks_left: u32, frozen: f64) -> Dot {
     Dot {
-        native_part: None,
+        proc_base: 0.0, native_part: None,
         native_group: None,
         owner: Seat::WIELDER, cause: u32::MAX, seed: u32::MAX,
         next_tick: 1.0, ticks_left, retained: crate::model::StoredStatusSeed::supplied(frozen), landing: ProcLanding::default(), bracket: 1.0,
@@ -19,7 +19,7 @@ fn cashout_takes_only_pending_ticks_and_removes_them() {
     db.push_dot(stored_dot(DamageType::Toxin, 2, 20.0));
     db.push_dot(stored_dot(DamageType::Electricity, 4, 30.0));
     db.push_dot(stored_dot(DamageType::Gas, 1, 40.0));
-    db.heat = Some(HeatEntity { born: 0.0, expiry: 6.0, next_tick: 4.0,
+    db.heat = Some(HeatEntity { proc_base: 0.0, born: 0.0, expiry: 6.0, next_tick: 4.0,
         value: 50.0, bracket: 1.0, depth: DEPTH_PROC, unit: 0.0, recent: Vec::new(), stacks: 1 });
     let w = windows_for(&p);
     let got = db.take_status_damage(&p, &w, 0.0);

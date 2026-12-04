@@ -10,7 +10,8 @@ selection: choose_one
 effects:
   - kind: flat_base_damage
     value: 50.0
-  - kind: unmodelled_on_heavy_attack_kill_heavy_attack_wind_up_speed_for_8s
+  - kind: heavy_kill_windup
+    duration: 8
     value: 1.0
 
 source:

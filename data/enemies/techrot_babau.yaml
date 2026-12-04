@@ -1,4 +1,5 @@
 id: techrot_babau
+sever_body_chance: 1.0
 name: Techrot Babau
 # Portrait, hosted on the WIKI — enemy art is declared here rather than in
 # data/assets.yaml (enemies are not in DE's Public Export at all);

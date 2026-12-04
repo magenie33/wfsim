@@ -13,10 +13,17 @@ exclusive_to:
 - jat_kittag_heavy
 - jat_kittag_heavy_slam
 - jat_kittag_slide
-lower_ranks_unmodelled: true
-description: Enemies explode on death, dealing 300 Blast Damage (+60% Enemy Max Health) in a 6m radius.
-# The corpse blast has linear falloff, faction and stealth scaling; it is not an Acid Shells payload.
+description: Enemies explode on death, dealing X Blast Damage (+X% Enemy Max Health) in a 6m radius.
 effects:
-- kind: unmodelled
+- kind: acid_shells_flat_damage
+  element: blast
+  rank0: 50
+  rankMax: 300
+- kind: acid_shells_health_fraction
+  rank0: 0.1
+  rankMax: 0.6
+- kind: acid_shells_radius_m
+  rank0: 6
+  rankMax: 6
 source:
   url: "https://wiki.warframe.com/w/Vulcan_Blitz"

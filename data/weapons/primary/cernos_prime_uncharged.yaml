@@ -40,6 +40,7 @@ headshot_bonus_multiplicative: true
 co_behavior: additive_with_base_damage
 
 attack:
+  pins_corpses: true
   extra_hit_reads: even   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from
   spread:

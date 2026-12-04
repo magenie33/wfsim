@@ -169,6 +169,7 @@ pub struct SignatureSpec {
     pub combo_duration_seconds: f64,
     pub extra_combo_point_chance: f64,
     pub headshot_instant_reload_chance: f64,
+    pub opening_sleep_seconds: f64,
 }
 
 #[wfsim_gas_macro::metered]

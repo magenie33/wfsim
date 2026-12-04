@@ -6,10 +6,6 @@ inherits: sigma_and_octantis
 form: heavy
 transform_group: sigma_and_octantis
 co_behavior: additive_with_base_damage
-unmodeled:
-- reason: melee_aerial_out_of_scope
-  what: aerial Shield Throw and Shield Throw Explosion
-
 attack:
   trigger: melee
   shot_type: hit_scan

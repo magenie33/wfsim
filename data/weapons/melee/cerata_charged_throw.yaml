@@ -6,10 +6,9 @@ inherits: cerata
 form: charged_throw
 transform_group: cerata
 co_behavior: additive_with_base_damage
-unmodeled:
-- On a throw the innate Toxin never combines with modded elements (wiki); here it combines as on a swing.
 
 attack:
+  separate_innate_element: toxin
   extra_hit_reads: even   # see notes: extra_hit_reads
   trigger: melee
   shot_type: projectile

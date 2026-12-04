@@ -831,9 +831,7 @@ mod tests {
         /// +400% ceiling over a linear per-stack value — so two endpoints would
         /// print 60x and 40x at ranks 1 and 2. The clause is off our card.
         ///
-        /// `opportunitys_reach`: "melee range by 3m" ramps 0.75 → 3 and range
-        /// is unmodelled, so no ladder holds it — the clause is off our card.
-        const OMITS_A_CLAUSE: [&str; 3] = ["guided_ordnance", "double_tap", "opportunitys_reach"];
+        const OMITS_A_CLAUSE: [&str; 2] = ["guided_ordnance", "double_tap"];
         /// Cards whose ENGLISH text is a literal max-rank string ("+30% Attack
         /// Speed", no `X`), so our rank-0 card prints the max. DE's rank-0 card
         /// is right and ours is the gap; only the rank-0 comparison is waived.
@@ -841,7 +839,7 @@ mod tests {
         const ENGLISH_CARD_DOES_NOT_RANK: &[&str] = &[
             "combo_fury", "dispatch_overdrive", "energy_channel", "finishing_touch", "focused_defense", "guardian_derision",
             "healing_return", "life_strike", "mark_of_the_beast", "motus_impact", "parry", "proton_snap",
-            "relentless_combination", "shattering_impact", "strain_infection", "tek_gravity", "truths_flame",
+            "strain_infection", "tek_gravity",
         ];
 
         let mut bad: Vec<String> = Vec::new();

@@ -1,5 +1,21 @@
 # Special melee attack limitations and existing DE weapon names.
 ui:
+  "Three-dimensional bounces seek an eligible target in the reflected cone. Planar bounces use the reflected path.": "三维场景中，弹跳会在反射方向的锥形范围内寻找目标；平面场景沿反射路径弹跳。"
+  "Carried melee": "随身近战武器"
+  "Overshield points": "过载护盾点数"
+  "Attack wind-up (s)": "攻击前摇（秒）"
+  "Attacking enemy number": "攻击者的敌人编号"
+  "Incoming hits": "受击事件"
+  "Incoming damage": "受到的伤害"
+  "Blocking": "正在格挡"
+  "Hit on ally": "队友受击"
+  "Ally distance (m)": "队友距离（米）"
+  "Add incoming hit": "添加受击事件"
+  "Incoming damage to wielder": "持有者所受伤害"
+  "Incoming damage to allies": "队友所受伤害"
+  "Blocked damage": "格挡伤害"
+  "Dismembered corpses": "被肢解的尸体数"
+  "Use ground finishers on prone enemies": "对倒地敌人使用地面处决"
   ? The first heavy projectile has no known animation duration or release event. It launches at the start of
     a nominal one-second motion after a two-second charge; the page states a one-second wind-up. These
     clocks are unmeasured.
@@ -17,9 +33,7 @@ ui:
     status procs +30% duration for 30 s.
   : 重击直击的状态引爆包含该次命中自己施加的切割、火焰、毒素、电击和毒气状态。结算保留的伤害类型、减伤和爆头上限尚未在游戏内校准。径向攻击与重击捶地引爆、队友持续时间增益以及 Jade 的 Ensemble 尚未建模。重击击杀会使持有者普通武器施加的异常状态获得
     +30% 持续时间，增益持续 30 秒。
-  ? Point-blank pellet loss and the distance-gated forced Impact proc are not modelled; this profile fires all ten
-    pellets and applies no forced Impact.
-  : 贴脸时的弹丸损失和按距离生效的强制冲击触发尚未建模；当前发射全部十枚弹丸，不强制触发冲击。
+  "Point-blank pellet loss is unmeasured.": "尚未实测贴身射击时损失的弹丸数。"
   ? Heavy-attack mod bonuses apply only if the projectile lands during a heavy attack animation. The simulation
     applies them to every direct heavy projectile instead of checking the animation window.
   : 重击 MOD 加成只在弹体于重击动画期间命中时生效。当前模拟将加成应用于每次重击弹体直击，尚不检查动画窗口。
