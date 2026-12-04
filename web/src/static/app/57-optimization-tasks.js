@@ -294,12 +294,12 @@ async function openOptimizationReport(id) {
   }
   history.replaceState(null, "", `${weaponPath(weapon)}/optimizer?task-result=${encodeURIComponent(id)}`);
   renderOptimizationRecord(record);
-  if (record.kind === "appraisal") renderSavedAppraisal(record);
 }
 
 function renderOptimizationRecord(record) {
   const search = record.result.search || record.result;
   renderOptResults({ ...search, wielder_link: record.origin?.build?.wielder ?? null });
+  if (record.kind === "appraisal") renderSavedAppraisal(record);
 }
 
 function leaveOptimizationReport() {
