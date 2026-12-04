@@ -1587,8 +1587,9 @@ questions, never a heavier client.
   counts their work — submits its captured question, execution round and lease
   to the factory. Only an accepted round is delivered to its consumers; the
   settlement script never writes a measurement before acceptance. The board server
-  fights nothing. The factory credits whom the fact agrees with and refuses a client a
-  dispute or a spot check disproves: its answers stop counting, what it was
+  fights nothing. The factory credits matching answers. Disproved answers are
+  unpaid. Client penalties are currently disabled (`REFUSING` in
+  `worker/verify.js`). With penalties enabled, a disproved client is refused: its answers stop counting, what it was
   paid within the library's window (`KEPT_MS`) is taken back, and a fact it
   witnessed in that window that nobody official checked is opened again, its number taken off the board and its row owed again. A score
   within a part in 10^12 of the fact's, its work equal, is the runs folded in
@@ -1692,8 +1693,8 @@ yes, since each ask again is a reader interrupted. Eight rules:
    price applies to the answers of the engine that carries it.
 3. **THE WORK IS PART OF THE BITS.** A result names its work beside its score,
    and a further result agrees only if the work is equal too. A recheck and the
-   server's spot check hold the clients to the work as well as the score, so a claimed work
-   nobody did is a refused client.
+   server's spot check compare both the work and the score. Disproved work
+   receives no credit.
 4. **A FACT NEEDS DIFFERENT OWNERS AND DIFFERENT NETWORKS.** A further result
    is never handed to a device of an owner whose device already measured the
    order, an unclaimed device being its own owner — nor to one asking from the
