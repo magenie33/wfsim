@@ -845,6 +845,9 @@ async function simulateFleet(body, onProgress, opts) {
       // estimate says.
       const want = est ? Math.max(1, Math.round(TARGET_MS / est)) : 1;
       const count = Math.max(1, Math.min(want, Math.ceil(left / ls.length), left));
+      // Reserve the merge position in run order before a worker can yield.
+      const position = parts.length;
+      parts.push(null);
       const from = cursor;
       cursor += count;
       live.set(k, 0);
@@ -861,7 +864,7 @@ async function simulateFleet(body, onProgress, opts) {
       // from a fraction of the runs, and the reader asked for it to stop.
       if (r && r.cancelled) { if (!failed) stopped = true; return; }
       if (!r || r.error) { failed = r || { ok: false, error: "a shard failed" }; return; }
-      parts.push(r);
+      parts[position] = r;
       banked += count;
       // WHAT IT COST, WHICH SIZES THE NEXT ONE. Weighted rather than replaced:
       // one chunk that lands while the machine is busy elsewhere should move
@@ -884,9 +887,6 @@ async function simulateFleet(body, onProgress, opts) {
   // is arithmetic over sums — losing it to a corpse throws away the whole
   // simulation at the last step, and `freeLane` never hands back one.
   //
-  // THE PIECES MERGE IN ANY ORDER AND ANY NUMBER: a shard carries sums, and the
-  // median is chosen by ranking what every piece brought back. That is what
-  // lets the split be decided while the work is already running.
   return ask(() => freeLane().send({ kind: "merge", body, shards: parts, prepared: true }, null, false, () => !cancelled()));
 }
 

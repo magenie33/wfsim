@@ -225,7 +225,7 @@ const r = await evaluate(`(async () => {
       // the run's 64-bit RNG state came back ROUNDED and the merge replayed a
       // fight that never happened. Every mean matched; only the
       // benchmark fight's figures moved, which is why its score is compared too.
-      const body = { ...buildPayload(), ...theFight({ runs: 40 }) };
+      const body = { ...buildPayload(), ...theFight({ runs: 40 }), run_series: true };
       // THE PAGE'S ONE POOL. The simulator had a fleet of its own until
       // 2026-08-18, beside the quick calc's lanes and the single rpc worker;
       // they are one pool now and this reads it by its new name.
@@ -237,6 +237,8 @@ const r = await evaluate(`(async () => {
         .map((k) => [k, pick(fleet, k), pick(solo, k)])
         .filter(([, a, b]) => Math.abs(a - b) > Math.abs(b) * 1e-9 + 1e-9)
         .map(([k, a, b]) => k + ': ' + a + ' vs ' + b);
+      out.sameSeries = ['dps_runs', 'score_runs'].every(key =>
+        fleet[key]?.length === 40 && fleet[key].every((value, i) => value === solo[key]?.[i]));
       out.fleetRuns = [fleet.runs, solo.runs];
     }
   }
@@ -293,6 +295,7 @@ check("...says nothing was measured rather than reporting a failure",
 check("...frees the button", r.stopFreed === true);
 check("...and the next run still answers", r.stopRecovered === true, JSON.stringify(r.stopDetail));
 // A FLEET ANSWERS WHAT ONE WORKER ANSWERS.
+check("the paired series match one worker in run order", r.sameSeries === true);
 check(`the sim shards across ${r.fleetLanes} workers`, r.fleetLanes > 1, String(r.fleetLanes));
 check("...and every one of the runs is still run once",
   String(r.fleetRuns[0]) === String(r.fleetRuns[1]), JSON.stringify(r.fleetRuns));
