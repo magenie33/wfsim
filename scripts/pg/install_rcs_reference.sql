@@ -23,6 +23,10 @@ CREATE OR REPLACE FUNCTION public.rcs_reference_store(e text,m text,prices jsonb
 RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,public,pg_temp AS $$
 DECLARE added integer;
 BEGIN
+  -- Pipeline clients may bind an already encoded batch as a JSON scalar.
+  IF jsonb_typeof(prices) = 'string' AND octet_length(prices::text) <= 8192 THEN
+    prices := (prices #>> '{}')::jsonb;
+  END IF;
   IF e IS NULL OR m IS NULL OR e !~ '^[0-9a-f]{12}$' OR m !~ '^[0-9a-f]{64}$'
     OR jsonb_typeof(prices) IS DISTINCT FROM 'array' OR jsonb_array_length(prices)>32
   THEN RAISE EXCEPTION 'Invalid reference price batch'; END IF;
