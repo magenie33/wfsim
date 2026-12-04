@@ -824,11 +824,11 @@ weapon files. Its hourly full-store refresh runs beside intake. The
 `publish_step` command yields between complete files; `publish` drains the
 whole current round and later changes.
 
-**A STALLED BOARD IS ASKED ABOUT EVERY HOUR, off the board server**
-(`board-age.yml`, `scripts/check_board_age.py`). The ranker stamps every ruler
-on each publish and each read of the store, so the newest
-`scored_at_epoch_seconds` in the public stamp older than four hours means the
-board stopped reaching readers, and the run fails, which mails the owner.
+The hourly board-age check reads the Torid standard single-target catalog entry
+and its first revision-bound page from the public site. An unreadable page or
+a publication outside the four-hour window fails the check. This monitors one
+active partition; historical partitions keep their own publication times.
+
 **A STARVED FLEET IS ASKED ABOUT EVERY HALF HOUR** the same way
 (`dispatch.yml`, `scripts/check_dispatch.py`): it fails on `demand.json`'s
 `now.starved`, and on a picture a quarter hour old, a daemon that stopped.

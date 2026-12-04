@@ -1,72 +1,59 @@
 #!/usr/bin/env python3
-"""Is the live board still being ranked?
-
-A STALLED BOARD LOOKS LIKE A QUIET ONE. The page shows no board-wide age, and
-a row's own time says when that build was measured, so nothing a reader sees
-tells a dead pipeline from a day nobody submitted. The ranker stamps every
-ruler on each publish and on the hourly read of the store, however little
-moved (docs/BOARD.md §"The live board"), so the newest
-`scored_at_epoch_seconds` in the public stamp is the last time the pipeline
-reached readers end to end: the box, the loop, the push and the CDN.
-
-READ-ONLY AND CREDENTIAL-FREE: it fetches the stamp the page fetches. An
-unreachable stamp fails too, since readers cannot reach it either.
-
-    python scripts/check_board_age.py                 # exits non-zero when stale
-    python scripts/check_board_age.py --max-hours 6
-"""
+"""Check publication freshness and the first revision-bound page of a live partition."""
 import argparse
+from datetime import datetime, timezone
 import json
+import re
 import sys
-import time
+import urllib.parse
 import urllib.request
 
-STAMP = "https://cdn.wfsim.app/board.meta.json"
 
-# The read of the store takes most of an hour and the next starts an hour after
-# it ends, so a healthy board is stamped at least every two hours. Four is two
-# reads missed.
-MAX_HOURS = 4.0
-
-TIMEOUT = 60
-
-# Cloudflare refuses the default `Python-urllib/3.x` agent with a 403.
-UA = "wfsim-board-age-check/1 (+https://wfsim.app)"
-
-
-def newest(stamp: dict) -> int:
-    """The newest stamp over every ruler; zero when none says.
-
-    THE NEWEST, NOT THE OLDEST: a ruler the ranker no longer runs keeps its
-    last row in the state, and would hold the oldest at its last stamp.
-    """
-    boards = stamp.get("boards") or {}
-    return max((int(b.get("scored_at_epoch_seconds") or 0) for b in boards.values()), default=0)
+def fetch(origin, path, **params):
+    url = f"{origin.rstrip('/')}/api/board/pages{path}?{urllib.parse.urlencode(params)}"
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "wfsim-board-age-check/1 (+https://wfsim.app)", "Cache-Control": "no-cache"})
+    with urllib.request.urlopen(req, timeout=60) as response:
+        data = json.load(response)
+    if data.get("ok") is not True:
+        raise ValueError(f"board read refused: {path}")
+    return data
 
 
-def main() -> int:
+def publication(origin, weapon, ruler):
+    keys = dict(weapon=weapon, ruler=ruler)
+    catalog = fetch(origin, "/catalog", scene="", **keys)
+    entry, = catalog["partitions"]
+    revision = entry["revision"]
+    if (any(entry[k] != v for k, v in keys.items()) or not re.fullmatch("[0-9a-f]{64}", revision)
+            or entry["rows"] < 1):
+        raise ValueError("unexpected or empty monitored partition")
+    page = fetch(origin, "", **keys, revision=revision, after=0)
+    if (any(page[k] != v for k, v in keys.items()) or page["revision"] != revision
+            or page["after"] != 0 or page["count"] != entry["rows"]
+            or not page["rows"] or any(row["benchmark"] != ruler for row in page["rows"])):
+        raise ValueError("first page does not match the selected partition")
+    return datetime.fromisoformat(entry["published_at"].replace("Z", "+00:00")), revision
+
+
+def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--stamp", default=STAMP, help="the stamp's url")
-    ap.add_argument("--max-hours", type=float, default=MAX_HOURS)
+    ap.add_argument("--origin", default="https://wfsim.app")
+    ap.add_argument("--weapon", default="torid")
+    ap.add_argument("--ruler", default="standard_single_target")
+    ap.add_argument("--max-hours", type=float, default=4)
     args = ap.parse_args()
     try:
-        req = urllib.request.Request(args.stamp, headers={"User-Agent": UA, "Cache-Control": "no-cache"})
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-            stamp = json.loads(r.read())
-    except Exception as e:  # noqa: BLE001 — any failure to read is a reader's failure too
-        print(f"FAIL  {args.stamp} unreadable: {e}")
+        stamp, revision = publication(args.origin, args.weapon, args.ruler)
+        hours = (datetime.now(timezone.utc) - stamp).total_seconds() / 3600
+        detail = f"{args.weapon}/{args.ruler} {revision[:12]} published {stamp.isoformat()} ({hours:.2f} h)"
+        if not 0 <= hours <= args.max_hours:
+            raise ValueError(f"{detail}, outside 0–{args.max_hours:g} h")
+        print(f"ok    {detail}")
+        return 0
+    except Exception as exc:
+        print(f"FAIL  {exc}", file=sys.stderr)
         return 1
-    at = newest(stamp)
-    if not at:
-        print(f"FAIL  {args.stamp} dates no board")
-        return 1
-    hours = (time.time() - at) / 3600
-    when = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(at))
-    if hours > args.max_hours:
-        print(f"FAIL  last stamped {when}, {hours:.1f} h ago (limit {args.max_hours:g} h)")
-        return 1
-    print(f"ok    last stamped {when}, {hours:.1f} h ago (limit {args.max_hours:g} h)")
-    return 0
 
 
 if __name__ == "__main__":
