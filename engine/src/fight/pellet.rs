@@ -1846,7 +1846,8 @@ pub(super) fn settle_pellet(
                         0.0
                     };
                 let radial_flat = cd_abs - cold_cd + if params.arcane.crit_damage_per_puncture_chance > 0.0 {
-                    params.arcane.puncture_crit_damage(qvec, r.status_chance + r.base_status_chance * sc_arc_shot)
+                    let vector = params.with_live_elements_unquantized(*pre_quantization, stage_mb, t, windows);
+                    params.arcane.puncture_crit_damage(&vector, r.status_chance + r.base_status_chance * sc_arc_shot)
                 } else {
                     0.0
                 };

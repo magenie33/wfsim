@@ -1898,6 +1898,17 @@ mod asset_tests {
     }
 
     #[test]
+    fn the_airborne_shield_throws_damage_without_an_incarnon_cycle() {
+        for weapon in ["cobra_and_crane", "cobra_and_crane_prime", "sigma_and_octantis"] {
+            let result = simulate_json(&json!({
+                "weapon": weapon, "airborne": true, "duration": 8.0, "runs": 1,
+                "enemy": "crewman", "level": 100
+            }));
+            assert!(result["dps"].as_f64().unwrap() > 0.0, "{weapon}");
+        }
+    }
+
+    #[test]
     fn ripkas_reports_the_severed_crewman_independently_of_kills() {
         let run = |mods: &[&str]| simulate_json(&json!({
             "weapon": "ripkas", "mods": mods, "enemy": "crewman",

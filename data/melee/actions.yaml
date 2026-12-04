@@ -17661,8 +17661,7 @@
           "kind": "ranged",
           "profile": "shield_throw",
           "multiplier": 1,
-          "combo_points": 0,
-          "incarnon_only": true
+          "combo_points": 0
         }
       ]
     }
