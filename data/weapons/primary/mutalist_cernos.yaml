@@ -42,6 +42,7 @@ co_behavior: additive_with_base_damage
 co_base_fraction: 0.5
 
 attack:
+  pins_corpses: true
   extra_hit_reads: even   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from_2
   spread:
@@ -109,8 +110,9 @@ attack:
     radius_calculation: doesnt_work
   damage: { impact: 369, puncture: 20.5, slash: 20.5 }   # total 410
 
-unmodeled:
-- The arrow and its attached cloud can travel with a killed enemy. Corpse flight and secondary collision damage remain unmodelled.
+
+bespoke:
+  corpse_speed_fraction: 0.4
 
 source:
   url: https://wiki.warframe.com/w/Mutalist_Cernos

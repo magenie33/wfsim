@@ -28,7 +28,7 @@ fn a_rank_that_is_not_a_variant_is_refused() {
     assert!(at_rank("hunter_track@5").is_none(), "max rank is the bare id");
     assert!(at_rank("hunter_track").is_none());
     assert!(at_rank("no_such_card@0").is_none());
-    assert!(at_rank("double_tap@0").is_none(), "its stack cap is not linear");
+    assert!(at_rank("double_tap@0").is_some(), "the individual rank caps are published");
 }
 
 /// Every card the default list names exists and has a lower rank to try.

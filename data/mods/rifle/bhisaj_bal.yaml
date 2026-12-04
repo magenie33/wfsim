@@ -27,17 +27,8 @@ exclusive_to: [paris_prime]
 family: bhisaj_bal
 
 effects:
-  # NOBODY SHOOTS BACK, so a heal is worth nothing here — UNMODELLED.md's own
-  # first edge, and an EDGE rather than a todo: the Tenno takes no damage in
-  # this arena, so there is no pool for 300 health to go into. The rank values
-  # ride along so the card still prints its real number.
-  #
-  # The counting rules are transcribed for the day the arena has a Tenno to
-  # heal: "The number of status effects accumulated is shown as a buff",
-  # "Multiple status effects from Multishot or Punch Through will count towards
-  # the buff", and "Multiple status effects in one hit, from having over 100%
-  # Status Chance, will only count as 1 effect for Bhisaj-Bal."
-  - kind: health_restore_nothing_damages_the_tenno_here
+  - kind: heal_every_status_hits
+    hits: 3
     rank0: 50
     rankMax: 300
 

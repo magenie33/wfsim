@@ -75,9 +75,6 @@ attack:
     takes_blast_radius_mods: true
     damage: { blast: 350 }   # total 350
 
-unmodeled:
-- Tether Grenades tethering and the Napalm Grenades burning patches remain unmodelled.
-
 source:
   url: https://wiki.warframe.com/w/Penta
 

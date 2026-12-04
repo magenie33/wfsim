@@ -46,7 +46,5 @@ reasons:
     text: "Special attack components retain their declared sequence and modifier rules where selectors, intrinsic multipliers or secondary effects are unverified."
   orb_bounces_off_walls:
     text: "The orb bounces off walls and the floor, and there are neither here: it drifts on at {speed} m/s, leaves a standing target behind after about three seconds, lands {open_field} of its {total} strikes and detonates out of reach. In a room it stays near its target, worth about {worth} more damage. Every number for this form reads low."
-  latron_rebound:
-    text: "Rebounds use stationary posed surfaces in 3D. Corpse transitions, lifetime resets after impacts and wall geometry remain uncalibrated. The planar scene resolves the first contact."
   melee_aerial_out_of_scope:
     text: "Aerial and aim-glide attacks ({what}) are out of scope for the ground melee loop."

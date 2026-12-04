@@ -686,7 +686,18 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
         "acid_shells_radius_m" => {
             ModEffect::AcidShells(crate::model::AcidShellsPart::RadiusM(max("rankMax")))
         }
+        "heal_every_status_hits" => ModEffect::HealEveryStatusHits(n(v, "hits")? as u32, max("rankMax")),
+        "petrify_hits" => ModEffect::PetrifyHits(n(v, "hits")? as u32, n(v, "duration")?),
+        "discharge_random_status" => ModEffect::DischargeRandomStatus,
+        "reload_critical_per_step" => ModEffect::ReloadCriticalPerStep(max("rankMax")),
+        "burst_head_critical" => ModEffect::BurstHeadCritical(max("rankMax")),
+        "flux_status" => ModEffect::FluxStatus(max("rankMax"), n(v,"peak")?),
         "projectile_bounces" => ModEffect::ProjectileBounces(max("rankMax") as u32),
+        "field_heat_seconds" => ModEffect::GrantedFieldHeatSeconds(n(v,"seconds")?),
+        "napalm_grenade" => ModEffect::GrenadePayload(crate::model::GrenadePayload::Napalm),
+        "tether_grenade" => ModEffect::GrenadePayload(crate::model::GrenadePayload::Tether {
+            targets: max("rankMax") as u32, radius_m: n(v,"radius_m")?,
+        }),
         "ammo_only_on_hit" => ModEffect::AmmoOnlyOnHit,
         "sticky_grenade" => ModEffect::StickyGrenade(max("rankMax")),
         "impact_explosion" => ModEffect::ImpactExplosion {

@@ -21,10 +21,30 @@ impl Scene {
         }).min_by(|a, b| a.2.total_cmp(&b.2))
     }
 
+    pub(crate) fn cover_contact(&self, from: Vec3, direction: Vec3) -> Option<(f64, Vec3)> {
+        self.input.cover.iter().filter_map(|wall| {
+            let local = from.minus(wall.center);
+            let shape = crate::rules::geometry::Shape::Box { half_extents: wall.half_extents };
+            let (distance, exit) = shape.interval(local, direction)?;
+            if exit <= 1e-8 { return None; }
+            let point = local.along(direction, distance);
+            let axis = (0..3).min_by(|&a, &b| (point.0[a].abs() - wall.half_extents[a]).abs()
+                .total_cmp(&(point.0[b].abs() - wall.half_extents[b]).abs()))?;
+            let mut normal = Vec3([0.;3]); normal.0[axis] = -direction.0[axis].signum();
+            Some((distance, normal))
+        }).min_by(|a,b| a.0.total_cmp(&b.0))
+    }
+
+    pub(crate) fn obstructed(&self, a: Vec3, b: Vec3) -> bool {
+        let line = b.minus(a);
+        line.normalized().and_then(|d| self.cover_contact(a,d)).is_some_and(|(t,_)| t < line.length()-1e-8)
+    }
+
     pub(super) fn wall_contact(&self, from: Vec3, direction: Vec3) -> Option<(f64, Vec3)> {
-        let half = self.input.projectile_wall_half_extents_m?;
+        let cover = self.cover_contact(from, direction);
+        let Some(half) = self.input.projectile_wall_half_extents_m else { return cover };
         let root = self.room_origin.0;
-        let mut nearest = None;
+        let mut nearest = cover;
         for (axis, center, extent) in [(0, root[0], half[0]), (2, root[2], half[1])] {
             let v = direction.0[axis];
             if v.abs() < 1e-12 { continue; }
@@ -39,7 +59,7 @@ impl Scene {
         nearest
     }
 
-    fn projectile_surface(&self, from: Vec3, direction: Vec3) -> (f64, Vec3) {
+    pub(crate) fn projectile_surface(&self, from: Vec3, direction: Vec3) -> (f64, Vec3) {
         let floor = floor_distance(from, direction, self.room_origin.0[1]);
         self.wall_contact(from, direction).filter(|(d, _)| *d < floor)
             .unwrap_or((floor, Vec3([0., 1., 0.])))
@@ -193,7 +213,7 @@ impl Scene {
         for remaining in (0..=model.reflections).rev() {
             let reach = speed * (expires_at - seconds).max(0.);
             let (ground, surface_normal) = self.projectile_surface(from, direction);
-            let hit = self.contact_impact(from, direction, reach.min(ground), width, eligible);
+            let hit = self.ballistic_contact(from, direction, reach.min(ground), speed, seconds, width, eligible);
             let floor_contact = hit.is_none() && ground <= reach;
             let leg = hit.as_ref().map_or(reach.min(ground), |h| h.travel);
             let point = from.along(direction, leg);
@@ -209,7 +229,12 @@ impl Scene {
             path.stopped_at = Some(point);
             if expired || remaining == 0 { break; }
             let normal = match hit {
-                Some(h) => self.surface_normal(h),
+                Some(mut h) => {
+                    if let Some(velocity) = self.input.ballistic_target_velocities_mps.get(h.body) {
+                        h.point = h.point.along(*velocity, -seconds);
+                    }
+                    self.surface_normal(h)
+                }
                 None => Some(surface_normal),
             };
             let Some(normal) = normal else { break };

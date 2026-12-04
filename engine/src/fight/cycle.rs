@@ -336,6 +336,7 @@ pub(super) fn charge_magazine_cycle(
             return Flow::Continue;
         } else if matches!(want, Action::Reload | Action::PerfectReload) {
             let perfect = want == Action::PerfectReload;
+            bespoke.flux_next_roll = 0.;
             let from_empty = !can_fire(ammo.loaded, 1.0);
             let clears = if from_empty {
                 crate::model::ClearedBy::EmptyMagazine
@@ -394,8 +395,10 @@ pub(super) fn charge_magazine_cycle(
             ammo.loaded += loaded;
             if let Some(rule) = params.bespoke.as_ref().filter(|b| b.reload_health_fraction > 0.0) {
                 if *t <= params.duration_seconds {
-                    r.incoming.reload_health_paid += arc.wielder_at(&params.tenno, *t)
+                    let paid = arc.wielder_at(&params.tenno, *t)
                         .pay_health(rule.reload_health_fraction * (loaded / ammo.cap.max(1.0)).clamp(0.0, 1.0));
+                    r.incoming.reload_health_paid += paid;
+                    bespoke.reload_critical = ((paid / 20.).floor() * rule.reload_critical_per_step).min(3.6);
                 }
             }
             record_weapon(params, rec, ammo, incarnon);

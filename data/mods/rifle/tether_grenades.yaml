@@ -5,13 +5,17 @@ polarity: naramon
 base_drain: 2
 max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Rifle/Event/CorpusArena/PentaCorpusArenaMod
-description: "Grenades tether up to 5 enemies from 9m away."
+description: "Grenades tether up to X enemies from Xm away."
 exilus: true
 exclusive_to: [carmine_penta, penta, secura_penta]
-lower_ranks_unmodelled: true
+family: penta_projectile
 effects:
-  - kind: unmodelled
-    clause: "Grenades tether up to 5 enemies from 9m away"
+  - kind: tether_grenade
+    rank0: 2
+    rankMax: 5
+    rank_values: [2, 3, 3, 4, 4, 5]
+    radius_m: 9
+    radius_m_rank0: 4
 source:
   url: https://wiki.warframe.com/w/Tether_Grenades
 

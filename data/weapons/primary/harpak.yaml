@@ -33,6 +33,7 @@ reload_seconds: 2
 co_behavior: additive_with_base_damage
 
 attack:
+  pins_corpses: true
   extra_hit_reads: { impact: 0.75, slash: 0.1, puncture: 0.15 }   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from_2
   spread:
@@ -60,8 +61,9 @@ attack:
   # see notes: no_range_row_attack
   damage: { impact: 5, puncture: 37.5, slash: 7.5 }   # total 50
 
-unmodeled:
-- Bolts stick and fling bodies on a kill, and a flung body damages targets in its path (wiki). There is no ragdoll here, so against a crowd the number reads low.
+
+bespoke:
+  corpse_speed_fraction: 0.25
 
 source:
   url: https://wiki.warframe.com/w/Harpak

@@ -163,6 +163,7 @@ pub struct SignatureSpec {
     pub slam_radial_damage_bonus: f64,
     pub flat_base_magazine: f64,
     pub flat_ammo_max: f64,
+    pub inkblot_seconds: f64,
     pub ammo_max_bonus: f64,
     pub reload_speed_bonus: f64,
     pub sprint_reload_speed_bonus: f64,
@@ -505,14 +506,30 @@ pub struct MiteLauncher {
     pub ticks: u32,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum GrenadePayload {
+    Napalm,
+    Tether { targets: u32, radius_m: f64 },
+}
+
 /// Weapon-declared bespoke combat mechanics, boxed so ordinary weapons pay one pointer.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct BespokeSpec {
     pub beam_radius_hits_nearest_part: bool,
     pub radial_extra_proc_seconds: f64,
+    pub granted_field_heat_seconds: Option<f64>,
+    pub heal_every_status_hits: Option<(u32, f64)>,
+    pub petrify_hits: Option<(u32, f64)>,
+    pub discharge_random_status: bool,
+    pub reload_critical_per_step: f64,
+    pub burst_head_critical: f64,
+    pub flux_status_range: Option<(f64, f64)> ,
     pub excluded_final_damage_family: Option<String>,
     pub harpoon: Option<Harpoon>,
+    pub support_spear_radius: f64,
+    pub radial_launch_velocity: Option<(f64,f64)>,
     pub mite_launcher: Option<MiteLauncher>,
     pub mercy_boon_seconds: f64,
     pub attraction_field: Option<AttractionField>,
@@ -535,6 +552,8 @@ pub struct BespokeSpec {
     pub charge_input: Option<ChargeInput>,
     pub lightning_chain: Option<LightningChain>,
     pub airborne_detonation: bool,
+    pub corpse_speed_fraction: f64,
+    pub corpse_head_rebound: bool,
     pub corpse_conduction_seconds: f64,
     pub extending_beam: Option<(f64, f64, f64)>,
     pub gas_on_direct_kill: bool,
@@ -552,6 +571,7 @@ pub struct BespokeSpec {
     pub simulor_orb: Option<SimulorOrbSpec>,
     pub mutalist_orb: Option<MutalistOrbSpec>,
     pub mutalist_passthrough: bool,
+    pub grenade_payload: Option<GrenadePayload>,
     pub shootable_cube: Option<ShootableCubeSpec>,
     pub detonates_live_cubes: bool,
     pub deploys_turret_mode: bool,

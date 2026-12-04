@@ -7,6 +7,7 @@ class: rifle
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 transform_group: afentis_prime
+mode_switch_seconds: 0
 mod_pools: [primary, rifle]   # CompatibilityTags PROJECTILE, IMPACTEXPLODE
 mastery_rank: 13
 max_rank: 30
@@ -63,7 +64,9 @@ attack:
     radius_calculation: snapshot
   damage: { impact: 40, puncture: 120, slash: 40 }   # total 200
   # THE EXPLOSION — rules in MECHANICS §7.
+  rebound_blast: { reflections: 0, lifetime_seconds: 10, restitution: 0, start_life_on_impact: false }
   radial:
+    delay_seconds: 0.4
     extra_hit_reads: { impact: 0, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
     radius_m: 5.5
     falloff_start_m: 0.0
@@ -75,8 +78,9 @@ attack:
     takes_blast_radius_mods: true
     damage: { blast: 800, heat: 250 }   # total 1050
 
-unmodeled:
-- The explosion ragdolls enemies. Its displacement is not simulated.
+bespoke:
+  signature: { warframes: [styanax, styanax_prime], flat_ammo_max: 4 }
+  radial_launch_velocity: [5, 7.5]
 
 source:
   url: https://wiki.warframe.com/w/Afentis_Prime

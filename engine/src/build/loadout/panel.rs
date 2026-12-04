@@ -765,6 +765,7 @@ pub struct ResolvedPanel {
     /// whether the sim is allowed to spend them. Both travel together: a
     /// number without the flag is a panel figure, not a limit.
     pub ammo_reserve: f64,
+    pub unmodded_reserve: f64,
     pub has_reserve: bool,
     /// See [`WeaponBase::ammo_pickup`].
     pub ammo_pickup: f64,

@@ -5,6 +5,8 @@ use super::*;
 #[derive(Default)]
 pub(super) struct DebuffState {
     pub(super) displacement: Option<super::displacement::Motion>,
+    pub(super) petrify_hits: [u32; crate::formation::MAX_COMBATANTS],
+    pub(super) inkblot_until: f64,
     pub(super) ink_until: f64,
     /// THE TICK SCHEDULER'S SCRATCH, reused across calls.
     ///

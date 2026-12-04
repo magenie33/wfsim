@@ -46,7 +46,9 @@ effects:
   # are generated)", and the Tips say so from the other side: "Increasing
   # multishot as much as possible will allow the weapon to turn enemies to
   # stone faster."
-  - kind: petrify_after_20_hits_crowd_control_against_a_target_that_never_acts
+  - kind: petrify_hits
+    hits: 20
+    duration: 5
 
 source:
   url: https://wiki.warframe.com/w/Metamorphic_Magazine

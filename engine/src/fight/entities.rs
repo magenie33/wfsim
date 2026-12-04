@@ -28,6 +28,7 @@ pub(super) enum Entity {
     ReloadCold(ReloadCold),
     ColdTrail(ColdTrailTick),
     Mite(MiteTick),
+    Corpse(super::displacement::CorpseHit),
     HeavyShock(heavy_shock::HeavyShock),
     ShardHit(melee_shards::ShardHit),
     Rapier(rapiers::RapierImpact),
@@ -129,6 +130,7 @@ impl Entity {
             Entity::ReloadCold(v) => v.owner,
             Entity::ColdTrail(v) => v.owner,
             Entity::Mite(v) => v.owner,
+            Entity::Corpse(v) => v.owner,
             Entity::Rapier(h) => h.owner,
             Entity::ShardHit(h) => h.owner,
             Entity::HeavyShock(s) => s.owner,
@@ -154,6 +156,7 @@ impl Entity {
             Entity::ReloadCold(v) => Some(v.at),
             Entity::ColdTrail(v) => Some(v.at),
             Entity::Mite(v) => Some(v.at),
+            Entity::Corpse(v) => Some(v.at),
             Entity::Rapier(h) => Some(h.at),
             Entity::ShardHit(h) => Some(h.at),
             Entity::HeavyShock(s) => Some(s.at),
@@ -337,6 +340,11 @@ pub(super) fn process_entities(
                 heavy_shock::heavy_shock(shock, turn, bodies, r, rec);
                 Flow::Go
             }
+            Entity::Corpse(_) => {
+                let Entity::Corpse(hit) = entities.remove(i) else { unreachable!() };
+                super::displacement::corpse_hit(hit, turn, bodies, r, rec);
+                Flow::Go
+            }
             Entity::Mite(_) => {
                 let Entity::Mite(mut tick) = entities.remove(i) else { unreachable!() };
                 if bodies[tick.body].state.generation == tick.generation {
@@ -408,6 +416,7 @@ fn cloud_tick(
     let receives_co = |body, generation| f.part.takes_condition_overload
         && f.co_host.is_none_or(|host| host == (body, generation));
     if let Some(center) = f.center.filter(|_| f.evolution || params.scene_3d.is_some()) {
+        let center = f.corpse_motion.map_or(center, |motion| motion.center(center, at));
         let mut aimed_died = false;
         for (b, foe) in bodies.iter_mut().enumerate() {
             let Some(spec) = params.body(b) else { continue };

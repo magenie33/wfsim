@@ -136,8 +136,31 @@ pub fn resolve_for(
         .map_or(0.0, |s| s.flat_base_status_chance);
     let zoom = if tenno.state.aiming { base.zoom_level(tenno.state.scope_zoom) } else { crate::model::ZoomLevel::default() };
     let has_scoped_attack = base.scope.iter().any(|level| level.attack.is_some());
-    let base = if has_scoped_attack || gated_flat > 0.0 || gated_mag > 0.0 || strength != 1.0 || fight_flat > 0.0 || fight_flat_co > 0.0 || sig_flat_sc > 0.0 {
+    let grenade_payload = mods.iter().flat_map(|m| &m.effects).find_map(|e| match e {
+        ModEffect::GrenadePayload(rule) => Some(*rule), _ => None,
+    });
+    let base = if grenade_payload.is_some() || has_scoped_attack || gated_flat > 0.0 || gated_mag > 0.0 || strength != 1.0 || fight_flat > 0.0 || fight_flat_co > 0.0 || sig_flat_sc > 0.0 {
         let mut b = base.clone();
+        if let Some(rule) = grenade_payload {
+            let spec = b.bespoke.get_or_insert_with(Default::default);
+            spec.grenade_payload = Some(rule);
+            spec.airborne_detonation = true;
+            match rule {
+                crate::model::GrenadePayload::Napalm => {
+                    b.base_vector = DamageVector::new().with(DamageType::Heat, 325.);
+                    b.co_base = 325.;
+                    b.projectile_speed_mps = Some(30.);
+                    if let Some(rad) = &mut b.radial {
+                        rad.base_vector = b.base_vector;
+                        rad.co_base = 325.;
+                        rad.on_direct_hit = true;
+                    }
+                }
+                crate::model::GrenadePayload::Tether { .. } => {
+                    if let Some(rad) = &mut b.radial { rad.falloff_reduction = 0.5; }
+                }
+            }
+        }
         if has_scoped_attack {
             let profile = zoom.attack.unwrap_or_default();
             b.scale_base_damage(1.0 + profile.damage_bonus);
@@ -362,6 +385,7 @@ pub fn resolve_for(
     let mut ss_vortex_chance = 0.0f64;
     let mut ss_seen = false;
     let mut bursting_mass: Option<(f64, f64)> = None;
+    let mut bespoke = base.bespoke.clone();
     let mut ricochet = base.ricochet;
     let mut ammo_only_on_hit = base.consume_ammo_only_on_hit;
     let mut sticky_grenade_chance = 0.0;
@@ -853,6 +877,20 @@ pub fn resolve_for(
                         AcidShellsPart::RadiusM(v) => acid.radius_m += v,
                     }
                 }
+                ModEffect::HealEveryStatusHits(n, heal) => bespoke.get_or_insert_with(Default::default).heal_every_status_hits = Some((n, heal)),
+                ModEffect::PetrifyHits(n, seconds) => bespoke.get_or_insert_with(Default::default).petrify_hits = Some((n, seconds)),
+                ModEffect::DischargeRandomStatus => {
+                    if matches!(base.form, crate::model::FormKind::AltFire | crate::model::FormKind::Charged) { bespoke.get_or_insert_with(Default::default).discharge_random_status = true; }
+                }
+                ModEffect::ReloadCriticalPerStep(v) => {
+                    let rule = bespoke.get_or_insert_with(Default::default);
+                    rule.reload_health_fraction = 0.5;
+                    rule.reload_critical_per_step = v;
+                }
+                ModEffect::BurstHeadCritical(v) => {
+                    if base.burst.is_some() { bespoke.get_or_insert_with(Default::default).burst_head_critical = v; }
+                }
+                ModEffect::FluxStatus(low, high) => bespoke.get_or_insert_with(Default::default).flux_status_range = Some((low, high)),
                 ModEffect::ProjectileBounces(extra) => {
                     if base.radial.is_none() {
                         let profile = ricochet.get_or_insert(crate::model::Ricochet {
@@ -862,6 +900,8 @@ pub fn resolve_for(
                         profile.bounces += extra;
                     }
                 }
+                ModEffect::GrantedFieldHeatSeconds(seconds) => bespoke.get_or_insert_with(Default::default).granted_field_heat_seconds = Some(seconds),
+                ModEffect::GrenadePayload(_) => {},
                 ModEffect::AmmoOnlyOnHit => ammo_only_on_hit = true,
                 ModEffect::StickyGrenade(v) => sticky_grenade_chance = v.clamp(0.0, 1.0),
                 ModEffect::ImpactExplosion { chance, damage, radius_m, falloff_reduction, dissolves_projectile } => {
@@ -2758,6 +2798,7 @@ pub fn resolve_for(
         // for the same reason — a fraction of a round is not a round. The
         // bonus is the Ammo Reserve bucket the panel already shows, which is
         // where Ammo Chain and a riven's Ammo Maximum land.
+        unmodded_reserve: base.ammo_reserve,
         ammo_reserve: ((base.ammo_reserve
             + base
                 .bespoke
@@ -2779,7 +2820,7 @@ pub fn resolve_for(
             .map_or(0.0, |(_, v)| *v),
         no_resupply: base.no_resupply,
         super_crit_on_status: base.super_crit_on_status,
-        bespoke: base.bespoke.clone(),
+        bespoke,
         empty_reload_radial,
         heavy_status: base.heavy_status,
         physical_mod_bonus: base.physical_mods.as_ref().map(|_| Box::new(physical_bonus)),

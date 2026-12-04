@@ -485,6 +485,7 @@ pub(super) fn open<'a>(
         Vec::new()
     };
     let mut ammo = Ammo {
+            reserve_bonus: 0.,
         drop_kill_mark: 0u32,
         refill_kill_mark: 0u32,
         rounds_this_mag: 0,
@@ -523,6 +524,7 @@ pub(super) fn open<'a>(
     let windows = CardWindows {
         frenzy: f64::NEG_INFINITY,
         perfect_reload_heat: false,
+        support_until: 0.,
         fire_rate_after_reload: params
             .fire_rate_on_reload
             .map_or(0.0, |b| if b.initial_active { b.duration } else { 0.0 }),

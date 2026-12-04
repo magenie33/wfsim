@@ -857,7 +857,15 @@ pub enum ModEffect {
     RadialStatusChanceBonus(f64),
     StickyGrenade(f64),
     ProjectileBounces(u32),
+    HealEveryStatusHits(u32, f64),
+    PetrifyHits(u32, f64),
+    DischargeRandomStatus,
+    ReloadCriticalPerStep(f64),
+    BurstHeadCritical(f64),
+    FluxStatus(f64, f64),
     AmmoOnlyOnHit,
+    GrenadePayload(crate::model::GrenadePayload),
+    GrantedFieldHeatSeconds(f64),
     /// Fixed-damage projectile impact explosion (Concealed Explosives).
     ImpactExplosion {
         dissolves_projectile: bool,

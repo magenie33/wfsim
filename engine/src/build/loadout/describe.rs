@@ -312,7 +312,16 @@ impl ModEffect {
                 }
                 AcidShellsPart::RadiusM(v) => format!("…within {v} m, falling to nothing at the rim"),
             },
+            HealEveryStatusHits(n, value) => format!("Restore {value} health per {n} status hits"),
+            PetrifyHits(n, seconds) => format!("Petrify for {seconds}s on {n} hits"),
+            DischargeRandomStatus => "Random status on discharge hit".into(),
+            ReloadCriticalPerStep(v) => format!("{} critical chance and damage per 20 health spent", pct(v)),
+            BurstHeadCritical(v) => format!("{} critical chance per burst headshot", pct(v)),
+            FluxStatus(low, high) => format!("{} to {} status chance during sustained fire", pct(low), pct(high)),
             ProjectileBounces(n) => format!("+{n} projectile bounces"),
+            GrantedFieldHeatSeconds(seconds) => format!("Field Heat duration: {seconds}s"),
+            GrenadePayload(crate::model::GrenadePayload::Napalm) => "Heat grenades leave an ignition patch".into(),
+            GrenadePayload(crate::model::GrenadePayload::Tether { targets, radius_m }) => format!("Tether up to {targets} enemies within {radius_m}m"),
             AmmoOnlyOnHit => "Only consume ammo on damage".into(),
             StickyGrenade(v) => format!("{:.0}% chance for a grenade to stick on impact", 100.0 * v),
             ImpactExplosion { chance, damage, radius_m, .. } => {

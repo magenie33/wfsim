@@ -79,6 +79,13 @@ impl<'p> Recipient<'p> {
     }
 }
 
+#[derive(Clone, Copy)]
+pub(super) struct ReboundLeg {
+    speed: f64,
+    until: f64,
+    remaining: u32,
+}
+
 pub(super) struct SpatialLanding {
     pub impact: crate::scene::Impact,
     pub miss: bool,
@@ -91,13 +98,17 @@ pub(super) struct SpatialLanding {
     pub impact_pulse: bool,
     pub dissolving_blast: Option<bool>,
     pub planted_contact: bool,
+    pub grenade_fuse: Option<(f64,bool)>,
     pub mercy: bool,
+    pub rebound_leg: Option<ReboundLeg>,
     pub lightning: bool,
     pub beam: Option<beam::Seed>,
     pub redirected: bool,
 }
 
 struct SpatialShot {
+    combo_contacts: Option<u32>,
+    combo_factor: Cell<Option<f64>>,
     landing: Landing,
     progress: Cell<Progress>,
 }
@@ -124,6 +135,70 @@ struct Progress {
 impl SpatialArrival {
     pub(super) fn shot(&self) -> &Landing {
         &self.shot.landing
+    }
+
+    pub(super) fn same_shot(&self, other: &Self) -> bool {
+        Rc::ptr_eq(&self.shot, &other.shot)
+    }
+
+    pub(super) fn reflect_from_corpse(&self, at: f64, scene: &crate::scene::Scene,
+        active: &FightParams, bodies: &[Body], queue: &mut super::landing_queue::LandingQueue,
+        rec: &mut crate::record::Record) {
+        let offsets: Vec<_> = scene.input().ballistic_target_velocities_mps.iter()
+            .map(|v| crate::rules::geometry::Vec3(v.0.map(|n| n*(at-self.shot().t)))).collect();
+        let moving = (!offsets.is_empty()).then(|| scene.with_offsets(&offsets)).flatten();
+        let scene = moving.as_ref().unwrap_or(scene);
+        let Some(leg) = self.spatial.rebound_leg else { return };
+        let Some(radial) = active.radial else { return };
+        let hit = self.spatial.impact;
+        let mut eligible: Vec<_> = bodies.iter().map(|b| b.state.phase == Phase::Physical).collect();
+        // The first leg leaves the fallen part before the replacement body can intercept it.
+        eligible[hit.body] = false;
+        let up = crate::rules::geometry::Vec3([0.,1.,0.]);
+        let mut path = scene.launch_flight(false, 0., 0., &eligible, None);
+        path.muzzle = hit.point.along(up, 1e-5);
+        path.direction = up;
+        path.entity = Some("corpse_rebound");
+        let model = crate::model::ReboundBlast { reflections: leg.remaining, lifetime_seconds: (leg.until-at).max(0.),
+            restitution: active.rebound_blast.expect("rebound projectile").restitution, start_life_on_impact: false };
+        scene.trace_rebound_blast(&mut path, model, leg.speed, active.projectile_width_m * 0.5, &eligible);
+        eligible[hit.body] = true;
+        let mut events = Vec::new();
+        for (leg_idx, det) in path.detonations.iter().enumerate() {
+            let stamp = at + det.seconds;
+            if let Some(body) = det.body {
+                if let Some(impact) = path.impacts.iter().find(|h| h.body == body && h.travel == det.travel) {
+                    let depth = leg_idx as u32 + 1;
+                    let rebound_leg = (depth <= leg.remaining).then(|| ReboundLeg {
+                        remaining: leg.remaining-depth, speed: leg.speed * (0..depth).fold(1., |v,_| v*model.restitution), until: leg.until,
+                    });
+                    events.push(PendingLanding { instance: self.spatial.instance, redirected: true, rebound_leg,
+                        contact: self.spatial.contact + leg_idx + 1, ..PendingLanding::new(stamp, *impact) });
+                }
+            }
+            for (body, distance) in scene.burst_distances(det.point, radial.radius_m, det.seconds, &eligible) {
+                if radial.falloff_at(distance) <= 0. { continue; }
+                let impact = crate::scene::Impact { body, proxy: 0, part: 0, point: det.point, exit: det.point,
+                    travel: det.travel, seconds: det.seconds, material: 0., remaining: 0., radial: true, radial_distance: distance };
+                path.radial_impacts.push(impact);
+                events.push(PendingLanding { instance: self.spatial.instance, redirected: true, radial_only: true,
+                    splash: det.body != Some(body), ..PendingLanding::new(stamp, impact) });
+            }
+        }
+        rec.redirect_rebound(self.shot().shot, hit);
+        rec.trace_spatial(at, self.shot().shot, self.spatial.instance, path);
+        let arrivals = events.into_iter().map(|e| e.into_arrival(&self.shot, false, false));
+        queue.replace_rebound(self, arrivals);
+    }
+
+    pub(super) fn combo_factor(&self, active: &FightParams, state: &mut DoubleTap, firing_inactive_form: bool) -> f64 {
+        let (Some(count), Some((per, cap, duration))) = (self.shot.combo_contacts, active.consecutive_hit_damage) else {return self.shot().dt_mult};
+        if let Some(value)=self.shot.combo_factor.get(){return value;}
+        let previous=if firing_inactive_form {state.other.0} else if self.t<state.expiry {state.hits} else {0};
+        let hits=if count>0 {previous.saturating_add(count)}else{0};
+        if firing_inactive_form {state.other=(hits,duration);}else{state.hits=hits;state.expiry=self.t+duration;}
+        let value=1.+per*f64::from(hits.saturating_sub(1).min(cap));
+        self.shot.combo_factor.set(Some(value));value
     }
 
     pub(super) fn five_head_pellets(&self, hits: u32) -> bool {
@@ -158,7 +233,9 @@ struct PendingLanding {
     impact_pulse: bool,
     dissolving_blast: Option<bool>,
     planted_contact: bool,
+    grenade_fuse: Option<(f64,bool)>,
     mercy: bool,
+    rebound_leg: Option<ReboundLeg>,
     lightning: bool,
     redirected: bool,
     radial_only: bool,
@@ -181,7 +258,9 @@ impl PendingLanding {
             impact_pulse: false,
             dissolving_blast: None,
             planted_contact: false,
+            grenade_fuse: None,
             mercy: false,
+            rebound_leg: None,
             lightning: false,
             redirected: false,
             radial_only: false,
@@ -223,7 +302,9 @@ impl PendingLanding {
                 impact_pulse: self.impact_pulse,
                 dissolving_blast: self.dissolving_blast,
                 planted_contact: self.planted_contact,
+                grenade_fuse: self.grenade_fuse,
                 mercy: self.mercy,
+                rebound_leg: self.rebound_leg,
                 lightning: self.lightning,
                 beam: self.beam,
                 redirected: self.redirected,
@@ -239,15 +320,21 @@ impl PendingLanding {
 #[wfsim_gas_macro::metered]
 fn enqueue_landings(
     queue: &mut super::landing_queue::LandingQueue,
-    mut events: Vec<PendingLanding>,
-    mut shot: Landing,
+    events: Vec<PendingLanding>,
+    shot: Landing,
     burst_completed: Option<bool>,
 ) {
+    enqueue_contacts(queue,events,shot,burst_completed,None);
+}
+
+#[wfsim_gas_macro::metered]
+fn enqueue_contacts(queue:&mut super::landing_queue::LandingQueue,mut events:Vec<PendingLanding>,
+    mut shot:Landing,burst_completed:Option<bool>,combo_contacts:Option<u32>) {
     events.sort_by(|a, b| a.t.total_cmp(&b.t));
     let Some(first) = events.first() else { return };
     let last = events.len() - 1;
     shot.burst_completed = burst_completed;
-    let shot = Rc::new(SpatialShot { landing: shot, progress: Cell::default() });
+    let shot = Rc::new(SpatialShot { landing: shot, progress: Cell::default(), combo_contacts, combo_factor: Cell::default() });
     queue.extend_sorted_iter(
         first.t,
         events[last].t,
@@ -289,6 +376,16 @@ pub(super) fn launch<'p>(
         scene.with_player_offset(shift).map(std::sync::Arc::new).unwrap_or(scene)
     } else { scene };
     let scene = me.shard_scene.as_mut().and_then(|cache| cache.for_shot(&scene, bodies, l.t)).unwrap_or(scene);
+    let scene = if !scene.input().ballistic_target_velocities_mps.is_empty() && bodies.iter().any(|b| b.debuffs.inkblot_until > l.t) {
+        let factors: Vec<_> = bodies.iter().map(|b| if b.debuffs.inkblot_until > l.t && b.state.overguard <= 0. { 0.5 } else { 1. }).collect();
+        scene.with_target_speeds(&factors).map(std::sync::Arc::new).unwrap_or(scene)
+    } else { scene };
+    let scene = if let Some(recoil)=scene.input().recoil {
+        let before=me.bespoke.last_recoil.map_or(0.,|(at,kick)| (kick-(l.t-at)*recoil.recovery_degrees_per_second).max(0.));
+        let support = if l.t < me.windows.support_until {0.5} else {0.};
+        me.bespoke.last_recoil=Some((l.t,(before+recoil.kick_degrees*(1.-active.recoil_reduction-support).max(0.)).min(89.)));
+        if before>0. { let mut moved=(*scene).clone(); moved.recoil_pitch_degrees=before; std::sync::Arc::new(moved) } else { scene }
+    } else {scene};
     if active.beam.is_some_and(|beam| beam.damage_radius_m > 0. || beam.chain_hops > 0) {
         me.beam_radius_cache.bind_scene(&scene);
     }
@@ -389,6 +486,53 @@ pub(super) fn launch<'p>(
             let charging = me.incarnon.in_base_form && !me.params.gauge_charging_body_parts.is_empty();
             let weakpoint_aim = if charging { 1. } else { scene.weakpoint_aim.unwrap_or(head_weight / all.max(1e-20)) };
             let head = me.d.aim.next_f64() < weakpoint_aim;
+            if let Some(rule) = active.bespoke.as_ref().filter(|b| b.support_spear_radius > 0.) {
+                if iteration > 0 {continue;}
+                let mut path = scene.launch_flight(head,0.,0.,&eligible,origins.as_ref().and_then(|o|o[round]));
+                if let Some(ground)=scene.aimed_ground_point() {
+                    if let Some(dir)=ground.minus(path.muzzle).normalized() {path.direction=dir;path.aim_target=ground;}
+                }
+                let model=crate::model::ReboundBlast {reflections:0,lifetime_seconds:10.,restitution:0.,start_life_on_impact:false};
+                let profile=crate::model::BallisticsRuntime {gravity_multiplier:0.2,..Default::default()};
+                scene.trace_ballistic_bursts(&mut path,model,&profile,projectile_speed_mps.unwrap_or(90.),0.,None,None,false,&eligible);
+                if let Some(det)=path.detonations.first().filter(|d|!d.expired) {
+                    let start=l.t+det.seconds;
+                    let fields=&mut me.bespoke.support_fields;
+                    fields.retain(|f| f.end>l.t);
+                    for field in fields.iter_mut() { field.end=field.end.min(start); }
+                    if let Some(hit)=path.impacts.first() {
+                        events.push(PendingLanding::new(start,*hit));
+                        if det.point.minus(scene.player_origin()).length()<3. {me.bespoke.stagger_events.push((start,0.5));}
+                    } else {
+                        fields.push(super::support_spear::Field{center:det.point,start,end:start+10.,radius:rule.support_spear_radius});
+                    }
+                }
+                rec.trace_spatial(l.t,l.shot,0,path);
+                continue;
+            }
+            if let Some(payload) = active.bespoke.as_ref().and_then(|b| b.grenade_payload) {
+                let mut path = scene.launch_flight(head, 0., 0., &eligible, origins.as_ref().and_then(|o|o[round]));
+                let tether = matches!(payload, crate::model::GrenadePayload::Tether { .. });
+                let targets: Vec<_> = eligible.iter().enumerate().map(|(i, live)| *live &&
+                    (!tether || bodies[i].debuffs.knockdown.is_some_and(|end| end > l.t))).collect();
+                let speed = projectile_speed_mps.unwrap_or(20.);
+                let profile = crate::model::BallisticsRuntime { gravity_multiplier: 0.9, ..Default::default() };
+                let model = crate::model::ReboundBlast { reflections: 0, lifetime_seconds: 10., restitution: 0., start_life_on_impact: false };
+                scene.trace_ballistic_bursts(&mut path, model, &profile, speed, 0., airburst, None, true, &targets);
+                if let Some(det) = path.detonations.first() {
+                    let sticky = !tether && active.sticky_grenade_chance > 0. && me.d.extra.chance(active.sticky_grenade_chance);
+                    let arm = if det.expired { 0. } else if tether { 10. } else if sticky { 5. } else { 0. };
+                    let hit = path.impacts.first().copied().unwrap_or(crate::scene::Impact { body:0,proxy:0,part:0,
+                        point:det.point,exit:det.point,seconds:det.seconds,travel:det.travel,material:0.,remaining:0.,radial:false,radial_distance:0. });
+                    for local in 0..copies {
+                        events.push(PendingLanding { planted_contact:true, grenade_fuse: Some((arm, det.expired)),
+                            miss:tether || det.body.is_none(), instance:copy_offset+local,
+                            ..PendingLanding::new(l.t+det.seconds, hit) });
+                    }
+                }
+                rec.trace_spatial(l.t,l.shot,round as u32,path);
+                continue;
+            }
             if misses.as_ref().is_some_and(|misses| misses[round]) {
                 let origin = origins.as_ref().and_then(|origins| origins[round]);
                 let path = scene.launch_flight(head, 0., 0., &eligible, origin);
@@ -460,7 +604,11 @@ pub(super) fn launch<'p>(
         let (mut path, reflected_from) = if let Some((model, speed)) = rebound {
             let mut path = scene.launch_flight(head, dev, phi, &eligible, fire_origin);
             let guidance = active.bespoke.as_ref().and_then(|b| b.reticle_guidance);
-            let reflected = if let Some(profile) = active.ballistics.filter(|b| b.gravity_multiplier > 0.0 || guidance.is_some()) {
+            let spear_ballistics = active.bespoke.as_ref().is_some_and(|b|b.radial_launch_velocity.is_some()).then(|| {
+                let mut profile=active.ballistics.copied().unwrap_or_default();
+                profile.gravity_multiplier=0.2; profile
+            });
+            let reflected = if let Some(profile) = spear_ballistics.as_ref().or(active.ballistics).filter(|b| b.gravity_multiplier > 0.0 || guidance.is_some()) {
                 scene.trace_ballistic_bursts(&mut path, model, profile, speed, active.projectile_width_m * 0.5, airburst, guidance.filter(|_| active.tenno.state.aiming), guidance.is_some(), &eligible)
             } else {
                 scene.trace_rebound_blast(&mut path, model, speed, active.projectile_width_m * 0.5, &eligible)
@@ -764,7 +912,7 @@ pub(super) fn launch<'p>(
                 }
                 for _ in 0..copies {
                     entities.push(Entity::Cloud(FieldState {
-                        attraction: Some(rule), attached_host: None, evolution: false, co_host: None, glass_recipient: None,
+                        carrier: None, corpse_motion: None, attraction: Some(rule), attached_host: None, evolution: false, co_host: None, glass_recipient: None,
                         expires_at: Some(start + part.duration_seconds), owner: me.seat,
                         next_tick: start + part.first_tick_delay_seconds,
                         ticks_left: u32::MAX, part, damage_multiplier: 1., center: Some(center),
@@ -820,10 +968,18 @@ pub(super) fn launch<'p>(
             for local in 0..count {
                 let instance = copy_offset + local;
                 let follows = instance > 0;
+                let rebound_leg = rebound.filter(|_| active.bespoke.as_ref().is_some_and(|b| b.corpse_head_rebound))
+                    .and_then(|(model, speed)| {
+                        let bounce = path.detonations.iter().position(|det| det.body == Some(hit.body) && det.travel == hit.travel)? as u32 + 1;
+                        (bounce <= model.reflections).then(|| ReboundLeg { remaining: model.reflections-bounce,
+                            speed: speed * (0..bounce).fold(1.,|v,_|v*model.restitution),
+                            until: l.t + path.detonations[0].seconds + model.lifetime_seconds })
+                    });
                 events.push(PendingLanding {
                     instance,
                     follows,
                     contact,
+                    rebound_leg,
                     beam: seeds.direct.get_mut(contact).and_then(Option::take),
                     redirected: contact >= reflected_from,
                     planted_contact: sticky && contact == 0 && active.max_live_projectiles.is_some(),
@@ -971,7 +1127,15 @@ pub(super) fn launch<'p>(
             ..PendingLanding::new(l.t, impact)
         });
     }
-    enqueue_landings(&mut me.in_flight, events, l, burst_completed);
+    let contacts = active.consecutive_hit_damage.map(|_| {
+        events.iter().filter(|e| !e.miss && !e.radial_only && !e.redirected).map(|e|{
+            let count = if active.consecutive_hit_radial_only && active.radial.is_some() {2}else{1};
+            let debuffs=&bodies[e.impact.body].debuffs;
+            let attracted=debuffs.head_attractor_until.is_some_and(|t|t>e.t) || debuffs.attractor.iter().any(|t|*t>e.t);
+            count * if attracted {2}else{1}
+        }).sum()
+    });
+    enqueue_contacts(&mut me.in_flight, events, l, burst_completed,contacts);
 }
 
 #[allow(clippy::too_many_arguments)]

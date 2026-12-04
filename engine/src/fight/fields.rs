@@ -5,6 +5,8 @@ use super::*;
 /// cloud. `FieldStacking::Reresh` keeps this list at length 1.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct FieldState {
+    pub(super) carrier: Option<(usize,u32)>,
+    pub(super) corpse_motion: Option<super::displacement::CorpseMotion>,
     pub(super) attraction: Option<crate::model::AttractionField>,
     pub(super) attached_host: Option<(usize, u32)>,
     pub(super) evolution: bool,
@@ -541,6 +543,15 @@ pub(super) fn field_tick_seeded(
             .collect();
         s.scale = Some(scale);
     }
+    let heat_seconds = (origin == crate::record::Origin::Field).then(||
+        active.bespoke.as_ref().and_then(|b| b.granted_field_heat_seconds)).flatten();
+    if let Some(seconds) = heat_seconds.filter(|_| procs.contains(&DamageType::Heat)) {
+        for ty in procs.iter() {
+            let offset = if *ty == DamageType::Heat { seconds - STATUS_DURATION } else { 0. };
+            settle_procs(std::slice::from_ref(ty), owner, at, body_index, InstanceScale { extra_proc_seconds: offset, ..scale },
+                debuffs, gal, arc, target, params, active, &mit, r, rec, &mut d.status, foe, DEPTH_PROC);
+        }
+    } else {
     settle_procs(
         &procs,
         owner,
@@ -560,5 +571,6 @@ pub(super) fn field_tick_seeded(
         foe,
         DEPTH_PROC,
     );
+    }
     FieldOutcome { killed: false, crit_tier: tier }
 }

@@ -709,6 +709,13 @@ pub(super) fn drain_area_procs(
                 if j == from {
                     continue;
                 }
+                if hit.corpse_explosion && params.scene_3d.as_ref().is_some_and(|scene| {
+                    let point = |idx: usize| {
+                        let center = scene.body_aabb_center(idx);
+                        bodies[idx].debuffs.displacement.map_or(center, |m| center.along(m.offset(at_now), 1.))
+                    };
+                    scene.obstructed(point(from), point(j))
+                }) { continue; }
                 let (Some(spec), Some(here)) = (params.body(j), bodies.get_mut(j)) else { continue };
                 if here.state.phase != crate::fight::target_state::Phase::Physical {
                     continue;

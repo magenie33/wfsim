@@ -76,9 +76,6 @@ attack:
     takes_blast_radius_mods: true
     damage: { blast: 300 }   # total 300
 
-unmodeled:
-- Tether Grenades tethering and the Napalm Grenades burning patches remain unmodelled.
-
 bespoke:
   innate_syndicate: sequence
 

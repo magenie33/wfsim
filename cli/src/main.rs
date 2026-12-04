@@ -269,6 +269,8 @@ fn dual_toxocyst_baseline() -> FightParams {
         crit_chance_per_hit: None,
         crit_chance_per_hit_initial_stacks: 0,
         crit_chance_per_hit_held: false,
+        recoil_reduction: 0.,
+        unmodded_reserve: 0.,
         reserve_ammo: 72.0,
         bodyshot_damage_bonus: 0.,
         arrow_recovery: 0.,

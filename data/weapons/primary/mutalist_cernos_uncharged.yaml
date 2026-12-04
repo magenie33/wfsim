@@ -1,6 +1,6 @@
 id: mutalist_cernos_uncharged
 name: Mutalist Cernos
-# THE TAPPED SHOT: fired without drawing, and with no cloud at all.
+# The tapped arrow embeds a Toxin field on contact.
 inherits: mutalist_cernos
 form: base
 transform_group: mutalist_cernos
@@ -16,6 +16,7 @@ introduced: "18.5"
 co_behavior: independent
 
 attack:
+  pins_corpses: true
   extra_hit_reads: even   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from_2
   spread:
@@ -40,8 +41,33 @@ attack:
   crit_multiplier: 2.0
   status_chance: 0.49
   punch_through_m: 0.0
+  lingering:
+    damage: { toxin: 5.0 }
+    # see notes: catalog_says_aoe_part
+    #
+    #   Mutalist Cernos | Charged AoE Toxin Cloud | AoE | 5 | 205 | 4100% | Adding
+    #
+    takes_condition_overload: true
+    co_from_parent: true
+    first_tick_delay_seconds: 0.25
+    tick_rate: 1.0
+    duration_seconds: 10.0
+    radius_m: 2.5
+    falloff_start_m: 0.0
+    falloff_reduction: 0.0
+    crit_chance: 0.15
+    crit_multiplier: 2.0
+    status_chance: 0.49
+    stacking: stack
+    # "Each tick from the cloud has a forced Toxin status effect" (page), and
+    # the module's ForcedProcs on the Toxin Cloud.
+    forced_procs: [toxin]
+
   # see notes: no_range_row_attack
   damage: { impact: 184.5, puncture: 10.25, slash: 10.25 }   # total 205
+
+bespoke:
+  corpse_speed_fraction: 0.15
 
 source:
   url: https://wiki.warframe.com/w/Mutalist_Cernos

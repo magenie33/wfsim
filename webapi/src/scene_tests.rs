@@ -3063,3 +3063,184 @@ fn a_mercyable_target_triggers_an_execution_and_repositions_the_next_shot() {
     assert!(log.events().iter().any(|e| matches!(&e.kind, Kind::Damage(d) if d.dtype == wfsim_engine::rules::damage::DamageType::Cinematic)));
     assert!(log.spatial_flights().iter().any(|f| f.flight.muzzle.0[2] > 5.));
 }
+
+#[test]
+fn a_health_funded_magazine_uses_the_real_amount_paid_and_refreshes_crit() {
+    let mut v = json!({"weapon":"hema","mods":["necrophagic_vigor"],"enemy":"corrupted_heavy_gunner",
+        "level":9999,"duration":10.,"wf_health":1000.,"target_at":[0.,5.],"headshot_pct":0.,
+        "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}});
+    let mut p = params(&v);
+    p.magazine_size = 3.;
+    p.spread = None;
+    p.infinite_reserve = false;
+    p.reserve_ammo = 3.;
+    let boosted = fight::run_once(&p,&mut wfsim_engine::rules::rng::Rng::new(7));
+    assert_eq!(boosted.incoming.reload_health_paid, 500.);
+    v["mods"] = json!([]);
+    let mut q = params(&v);
+    q.magazine_size = 3.; q.spread = None; q.infinite_reserve = false; q.reserve_ammo = 3.;
+    let plain = fight::run_once(&q,&mut wfsim_engine::rules::rng::Rng::new(7));
+    assert!(boosted.effective_damage() > plain.effective_damage());
+}
+
+#[test]
+fn cumulative_gorgon_hits_interrupt_an_attack_only_after_twenty_contacts() {
+    let mut p = params(&json!({"weapon":"gorgon","mode":"base","mods":["metamorphic_magazine"],"enemy":"corrupted_heavy_gunner",
+        "level":9999,"target_at":[0.,5.],"duration":5.,"incoming_hits":[{"at":2.,"blocking":false,"damage":50.,"source_body":0}],
+        "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}}));
+    p.spread = None; p.fire_rate = 20.; p.foe.eximus=false; p.foe.base_overguard=0.;
+    p.status_chance = 0.;
+    p.base_status_chance = 0.;
+    p.foe.status_immunities = wfsim_engine::rules::damage::DamageType::ALL.to_vec();
+    p.foe.ancient_protector_aura = false;
+    let baseline = fight::record(&p, 12, 0., 5., 20000, 0);
+    let twentieth = baseline.events().iter().filter(|e| matches!(&e.kind, Kind::Damage(d)
+        if d.pellet.is_some() && !d.radial)).nth(19).expect("twenty landed pellets");
+    p.tenno.incoming_hits[0].at = twentieth.t + 0.01;
+    let r = fight::run_once(&p,&mut wfsim_engine::rules::rng::Rng::new(12));
+    assert!(r.pellets >= 20);
+    assert_eq!(r.incoming.wielder,0.);
+    p.bespoke.as_mut().unwrap().petrify_hits = None;
+    assert_eq!(fight::run_once(&p,&mut wfsim_engine::rules::rng::Rng::new(12)).incoming.wielder,50.);
+}
+
+#[test]
+fn three_status_contacts_restore_health_to_the_bow_wielder() {
+    let mut p = params(&json!({"weapon":"paris_prime","mods":["bhisaj_bal@0"],"target_at":[0.,5.],
+        "wf_health":1000.,"wf_armor":0.,"wf_shield":0.,"enemy":"corrupted_heavy_gunner","level":9999,"duration":12.,
+        "incoming_hits":[{"at":0.,"damage":500.,"blocking":false}],
+        "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}}));
+    p.spread = None; p.status_chance = 3.;
+    let r = fight::run_once(&p,&mut wfsim_engine::rules::rng::Rng::new(12));
+    assert!(r.incoming.status_health_restored > 0.);
+    assert!(r.incoming.status_health_restored <= f64::from(r.pellets / 3) * 50.);
+}
+
+#[test]
+fn a_lethal_weakpoint_replaces_the_remaining_rebound_path_at_contact() {
+    let mut v = request("latron_prime",1,true);
+    v["evolutions"] = json!(["latron_prime_evo1_incarnon_form"]);
+    v["mode"] = json!("cycle");
+    let mut p = params(&v);
+    assert!(p.rebound_blast.is_some());
+    p.cycle = None;
+    p.spread = None;
+    p.foe.base_health = 1.;
+    p.foe.level = p.foe.base_level;
+    p.foe.eximus = false;
+    p.foe.base_armor = 0.; p.foe.base_shield = 0.; p.foe.base_overguard = 0.;
+    p.foe.ancient_protector_aura = false;
+    p.foe.mode = wfsim_engine::target::TargetMode::InstantRespawn;
+    p.duration_seconds = 4.;
+    let r = record(&p);
+    assert!(r.spatial_flights().iter().any(|f| f.flight.entity == Some("corpse_rebound") &&
+        f.flight.direction == Vec3([0.,1.,0.])), "a killed head redirects upward");
+    p.foe.mode = wfsim_engine::target::TargetMode::InfiniteHealth;
+    assert!(!record(&p).spatial_flights().iter().any(|f| f.flight.entity == Some("corpse_rebound")));
+}
+
+#[test]
+fn cover_blocks_the_corpse_explosion_between_two_nearby_enemies() {
+    let v = json!({"weapon":"sobek","mods":["acid_shells"],"target_at":[0.,8.],"formation":[{"at":[3.,8.]}],
+        "duration":4.,"enemy":"corrupted_heavy_gunner","level":1,"scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}});
+    let damage = |v: &Value| {
+        let mut p = params(v); p.spread=None;
+        p.foe.base_health=1.;p.foe.level=p.foe.base_level;p.foe.eximus=false;p.foe.base_overguard=0.;
+        p.foe.ancient_protector_aura=false;p.foe.base_shield=0.;p.foe.base_armor=0.;
+        let r = fight::run_once(&p,&mut wfsim_engine::rules::rng::Rng::new(7));
+        r.taken.by_body().0[1]
+    };
+    assert!(damage(&v)>0.);
+    let mut blocked=v;
+    blocked["scene_3d"]["cover"]=json!([{"center":[1.5,1.,8.],"half_extents":[0.1,3.,3.]}]);
+    assert_eq!(damage(&blocked),0.);
+}
+
+#[test]
+fn incendiary_grenades_convert_both_packets_and_their_patch_applies_heat() {
+    let mut p = params(&json!({"weapon":"secura_penta","mode":"base","mods":["napalm_grenades"],
+        "enemy":"corrupted_heavy_gunner","level":9999,"duration":8.,"target_at":[0.,5.],
+        "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}}));
+    use wfsim_engine::rules::damage::DamageType;
+    assert_eq!(p.damage.get(DamageType::Heat),325.);
+    assert_eq!(p.radial.unwrap().damage.get(DamageType::Heat),325.);
+    p.foe.eximus = false; p.foe.base_overguard=0.; p.spread=None;
+    p.magazine_size=1.;p.infinite_reserve=false;p.reserve_ammo=0.;
+    p.status_chance=0.;p.radial.as_mut().unwrap().status_chance=0.;
+    let result=fight::run_once(&p,&mut wfsim_engine::rules::rng::Rng::new(4));
+    assert_eq!(result.shots,1);
+    assert!(result.procs>0 && result.sources.status[DamageType::Heat as usize]>0., "{}", result.procs);
+}
+
+#[test]
+fn tether_grenades_use_the_ranked_target_limit_and_pass_through_enemies() {
+    let mut v = json!({"weapon":"penta","mode":"base","mods":["tether_grenades@0"],
+        "enemy":"corrupted_heavy_gunner","level":9999,"duration":12.,"target_at":[0.,8.],
+        "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}});
+    let small=params(&v);
+    assert!(matches!(small.bespoke.as_ref().unwrap().grenade_payload,Some(wfsim_engine::model::GrenadePayload::Tether{targets:2,radius_m:4.})));
+    v["mods"]=json!(["tether_grenades"]);
+    let mut p=params(&v);
+    assert!(matches!(p.bespoke.as_ref().unwrap().grenade_payload,Some(wfsim_engine::model::GrenadePayload::Tether{targets:5,radius_m:9.})));
+    p.spread=None; p.magazine_size=1.; p.reserve_ammo=0.; p.infinite_reserve=false;
+    let r=record(&p);
+    assert!(r.spatial_flights()[0].flight.impacts.is_empty());
+    assert!(r.spatial_flights()[0].flight.detonations.iter().any(|d| !d.expired));
+    v["mods"]=json!(["tether_grenades","napalm_grenades"]);
+    assert!(crate::simulate::ready(&v,false).is_err());
+}
+
+#[test]
+fn the_corpse_carried_by_a_bolt_damages_a_rear_target_until_it_hits_cover() {
+    let mut value = json!({"weapon":"harpak","mode":"base","target_at":[0.,6.],"formation":[{"at":[0.,8.]}],
+        "enemy":"corrupted_heavy_gunner","level":1,"duration":6.,"headshot_pct":0.,
+        "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}});
+    let hits = |v: &Value| {
+        let mut p = params(v);
+        p.foe.eximus=false;p.foe.base_health=1.;p.foe.base_overguard=0.;p.foe.base_armor=0.;p.foe.base_shield=0.;
+        p.foe.ancient_protector_aura=false;p.foe.level=p.foe.base_level;p.spread=None;
+        let r=record(&p);
+        r.events().iter().filter(|e| e.subject==Some(1) && matches!(&e.kind,Kind::Damage(d)
+            if d.origin==wfsim_engine::record::Origin::CorpseCollision)).count()
+    };
+    assert!(hits(&value)>0);
+    value["scene_3d"]["cover"]=json!([{"center":[0.,1.,7.],"half_extents":[3.,3.,0.15]}]);
+    assert_eq!(hits(&value),0);
+}
+
+#[test]
+fn an_external_inkblot_contact_feeds_the_beam_until_it_expires() {
+    let mut v=json!({"weapon":"enkaus","mode":"base","duration":12.,"target_at":[0.,6.],"enemy":"corrupted_heavy_gunner",
+        "level":9999,"scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}});
+    let run=|v:&Value| {
+        let mut p=params(v);p.spread=None;p.magazine_size=4.;
+        fight::run_once(&p,&mut wfsim_engine::rules::rng::Rng::new(7))
+    };
+    let plain=run(&v);
+    v["scene_3d"]["inkblot_hits"]=json!([{"at":0.,"body":0}]);
+    let inked=run(&v);
+    assert!(inked.shots>plain.shots && inked.reloads<plain.reloads);
+    v["scene_3d"]["inkblot_hits"]=json!([{"at":0.,"body":2}]);
+    assert!(crate::simulate::ready(&v,false).is_err());
+}
+
+#[test]
+fn a_grounded_support_spear_changes_cadence_and_a_body_hit_impales_instead() {
+    for (id,radius) in [("afentis",5.),("afentis_prime",10.)] {
+        let mut v=json!({"weapon":id,"mode":"alternate","duration":12.,"target_at":[0.,12.],
+            "aim_at":[0.,2.],"enemy":"corrupted_heavy_gunner","level":9999,
+            "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}});
+        let run=|v:&Value| fight::run_once(&params(v),&mut wfsim_engine::rules::rng::Rng::new(7));
+        assert_eq!(params(&v).bespoke.as_ref().unwrap().support_spear_radius,radius);
+        let boosted=run(&v);
+        v["aim_at"]=json!([12.,12.]);
+        let distant=run(&v);
+        assert!(boosted.shots>distant.shots,"{id}: inside {} outside {}",boosted.shots,distant.shots);
+        v["aim_at"]=Value::Null;
+        v["eximus"]=json!(false);
+        v["incoming_hits"]=json!([{"at":1.5,"damage":20.,"blocking":false,"source_body":0}]);
+        let mut p=params(&v);
+        p.foe.eximus=false;p.foe.base_overguard=0.;p.foe.ancient_protector_aura=false;
+        assert_eq!(fight::run_once(&p,&mut wfsim_engine::rules::rng::Rng::new(7)).incoming.wielder,0.);
+    }
+}

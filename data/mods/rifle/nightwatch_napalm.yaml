@@ -132,15 +132,8 @@ effects:
     rank0: 0.15
     rankMax: 0.90
 
-  # …AND THE HEAT PROC IT LEAVES BURNS ON THIS ENGINE'S OWN CLOCK. "Napalm has
-  # 68% chance to proc Heat, ticking for 50% of napalm's damage per second for
-  # 3 seconds": the RATE is what every Heat proc here already does
-  # (data/debuffs/ignite.yaml: `0.5 x ModdedBaseDamage x (1 + Heat mods)`, and
-  # "Heat proc damage is affected by Heat mods" agrees), but the LENGTH is this
-  # mod's own and shorter than the standard burn. A per-proc duration is not
-  # something a field can state yet, so the burn runs long here and this weapon
-  # is overstated by the difference.
-  - kind: a_heat_proc_that_should_burn_for_three_seconds_and_burns_for_the_standard_time
+  - kind: field_heat_seconds
+    seconds: 3
 
 source:
   url: https://wiki.warframe.com/w/Nightwatch_Napalm

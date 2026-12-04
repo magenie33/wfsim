@@ -50,7 +50,7 @@ impl Scene {
         let to_target = aim_target.minus(Vec3([x, y, z].map(f64::from)));
         // EyeBasedAimSource without AlwaysUseAimEndPoint or OverrideLaunchDir launches
         // along D_cam while retaining P_muzzle for visual and close-contact AoE.
-        let basis = if regime == 1 {
+        let mut basis = if regime == 1 {
             aim.basis
         } else if to_target.dot(eye_forward) > 0.
             && to_target.dot(to_target) > f64::from(f32::MIN_POSITIVE)
@@ -63,6 +63,14 @@ impl Scene {
         } else {
             aim.basis
         };
+        if self.recoil_pitch_degrees != 0. {
+            let (sine,cosine) = libm::sincosf(self.recoil_pitch_degrees.to_radians() as f32);
+            for axis in 0..3 {
+                let (up,forward) = (basis[4+axis],basis[8+axis]);
+                basis[4+axis] = up*cosine-forward*sine;
+                basis[8+axis] = up*sine+forward*cosine;
+            }
+        }
         LaunchAimFrame {
             muzzle,
             basis_origin,

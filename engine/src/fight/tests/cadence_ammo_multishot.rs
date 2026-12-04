@@ -167,6 +167,7 @@ fn m126_stug_blazing_barrel_resets_in_both_forms() {
             .map(|b| LiveStacks::seed(0, b.max_stacks, b.duration)).collect();
         let mut rng = Rng::new(126);
         let mut ammo = Ammo {
+            reserve_bonus: 0.,
             drop_kill_mark: 0, refill_kill_mark: 0, rounds_this_mag: 0,
             refills: 0, cap: p.magazine_size, growth_stacks: 0,
             summon_multiplier: 1.0, owed_shells: 0, loaded: p.magazine_size,

@@ -32,6 +32,7 @@ pub(super) struct Melee3dStrike {
 
 #[derive(Clone, Copy)]
 pub(super) struct Strike<'a> {
+    pub(super) paid_ammo: f64,
     pub(super) spread: Option<crate::model::Spread>,
     pub(super) body_index: usize,
     pub(super) spatial: Option<&'a super::spatial::SpatialLanding>,
@@ -324,7 +325,7 @@ pub(super) fn settle_pellet(
         bar,
         rec_roster,
         rec_buff_index,
-        params,
+        params, paid_ammo,
     } = *shot;
     let r = &mut *live.r;
     let rec = &mut *live.rec;
@@ -473,7 +474,7 @@ pub(super) fn settle_pellet(
     // Same split as crit chance above: `crit_damage_relative` is a bucket bonus every
     // stage scales by its OWN base crit damage; `cd_abs` is a flat add
     // every stage takes as-is.
-    let crit_damage_relative = arc.total(&params.arcane.buffs, ArcGrant::CritDamage, t)
+    let crit_damage_relative = bespoke.reload_critical + arc.total(&params.arcane.buffs, ArcGrant::CritDamage, t)
         + arc.cd_bonus(active, t)
         + buff_total(active, crate::model::BuffGrant::CritDamage, &mut *buff_stacks, t)
         // DREAMER'S WRATH: `+32% critical damage for Tennokai attacks`
@@ -1982,6 +1983,7 @@ pub(super) fn settle_pellet(
                 }
             }
         }
+        if active.bespoke.as_ref().is_some_and(|b| b.flux_status_range.is_some()) { status_chance *= bespoke.flux_multiplier; }
         if ground_finisher { status_chance = 0.0; }
         let has_abilities = params.has_any_abilities();
         let ability_forced = if fixed_stage || !has_abilities {
@@ -2205,7 +2207,7 @@ pub(super) fn settle_pellet(
             }
         }
         let culling = active.bespoke.as_ref().filter(|b| b.ink_cull_fraction > 0.0)
-            .filter(|_| !fixed_stage && settled.effective > 0.0 && !settled.killed)
+            .filter(|_| !fixed_stage && settled.effective > 0.0)
             .and_then(|ink| {
                 let body = &mut bodies[body_index];
                 if !direct && ink.ink_on_blast_seconds > 0.0 {
@@ -2213,8 +2215,17 @@ pub(super) fn settle_pellet(
                 }
                 let in_pool = params.scene_3d.as_ref().is_some_and(|scene| bespoke.ink_puddles.iter()
                     .any(|&(at, start, end, radius)| t >= start && t < end && scene.distance_to_body(at, body_index) <= radius));
-                if !in_pool && body.debuffs.ink_until <= t { return None; }
+                if (in_pool || !direct && ink.ink_on_blast_seconds > 0.) && !settled.killed {
+                    if let Some(signature) = ink.signature.as_ref().filter(|s| s.matches(&active.tenno.id)) {
+                        body.debuffs.inkblot_until = body.debuffs.inkblot_until.max(t + signature.inkblot_seconds);
+                    }
+                }
+                if !in_pool && body.debuffs.ink_until <= t && body.debuffs.inkblot_until <= t { return None; }
                 if direct && ink.ink_ammo_hits_per_round > 0 {
+                    if bespoke.ink_last_paid_hit != Some(shot.t) {
+                        ammo.loaded = (ammo.loaded + paid_ammo).min(ammo.cap);
+                        bespoke.ink_last_paid_hit = Some(shot.t);
+                    }
                     bespoke.free_ammo_until = t + 0.2;
                     bespoke.ink_ammo_hits += 1;
                     if bespoke.ink_ammo_hits >= ink.ink_ammo_hits_per_round {
@@ -2222,7 +2233,7 @@ pub(super) fn settle_pellet(
                         ammo.loaded = (ammo.loaded + 1.0).min(ammo.cap);
                     }
                 }
-                body.state.cull_inked(&params.foe, ink.ink_cull_fraction, t, &mit, rec)
+                if settled.killed { None } else { body.state.cull_inked(&params.foe, ink.ink_cull_fraction, t, &mit, rec) }
             });
         let (effective, killed, broke) =
             (settled.effective, settled.killed || culling.as_ref().is_some_and(|(hit, _)| hit.killed), settled.broken);
@@ -2237,6 +2248,31 @@ pub(super) fn settle_pellet(
             params.scene_3d.as_ref().is_some_and(|scene| super::displacement::reel(
                 &mut bodies[body_index], scene, body_index, hook, t))
         } else { false };
+        if !killed && effective > 0. {
+            if let Some(((spatial, scene), weapon)) = spatial.zip(params.scene_3d.as_ref()).zip(active.bespoke.as_ref()) {
+                if !direct {
+                    if let Some(velocity) = weapon.radial_launch_velocity {
+                        super::displacement::blast_push(&mut bodies[body_index],scene,body_index,spatial.impact.point,velocity,t);
+                    }
+                } else if weapon.support_spear_radius > 0. {
+                    super::displacement::impale(&mut bodies[body_index],scene,body_index,spatial.impact,t);
+                }
+            }
+        }
+        if direct && effective > 0. && !killed {
+            if let Some((limit, duration)) = active.bespoke.as_ref().and_then(|b| b.petrify_hits) {
+                let actor = &mut bodies[body_index];
+                if actor.state.overguard <= 0. {
+                    let n = &mut actor.debuffs.petrify_hits[seat.0];
+                    *n += 1;
+                    if *n >= limit {
+                        *n = 0;
+                        actor.debuffs.stunned_until = actor.debuffs.stunned_until.max(t + duration);
+                        actor.debuffs.last_interrupt = Some(t);
+                    }
+                }
+            }
+        }
         if grabbed { bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::ReelTarget, t, d.extra); }
         if head_direct && settled.health > 0.0 {
             if let Some(spec) = active.bespoke.as_ref().filter(|b| b.headshot_health_steal > 0.0) {
@@ -2755,6 +2791,15 @@ pub(super) fn settle_pellet(
                 r.note_kills(1, t, pickup_in_range);
             }
         }
+        let corpse_motion = if killed && direct && active.pins_corpses {
+            spatial.zip(active.projectile_speed_mps).and_then(|(arrival, speed)| {
+                let scene = arena.scene_3d.as_deref()?;
+                let configured = active.bespoke.as_ref().map_or(0., |b| b.corpse_speed_fraction);
+                let speed = speed * if configured > 0. { configured } else { 0.25 };
+                super::displacement::launch_corpse(seat, scene, arrival.impact, hit_generation, t,
+                    speed, shot.modded_base, bodies, entities)
+            })
+        } else { None };
         if killed && direct && (active.projectile_speed_mps.is_none() || active.pins_corpses) {
             r.dismember(seat, &params.foe, &bodies[body_index].debuffs, t);
         }
@@ -2827,6 +2872,7 @@ pub(super) fn settle_pellet(
                     part.modified_base *= shot.combo_multiplier;
                 }
                 let fresh = FieldState {
+                    carrier: active.pins_corpses.then_some((body_index, hit_generation)), corpse_motion,
                     attraction: None, attached_host: grabbed.then_some((body_index, hit_generation)),
                     evolution: false, glass_recipient: None,
                     co_host: part.takes_condition_overload.then_some((body_index, hit_generation)),
@@ -3275,7 +3321,7 @@ pub(super) fn settle_pellet(
         {
             procs.push(DamageType::Slash);
         }
-        if random_heavy_status {
+        if random_heavy_status || (direct && active.bespoke.as_ref().is_some_and(|b| b.discharge_random_status)) {
             let pool = &status::ORDINARY_DAMAGE_TYPES;
             procs.push(pool[d.extra.index(pool.len())]);
         }
@@ -3295,6 +3341,15 @@ pub(super) fn settle_pellet(
     // "if both proc at the same time, only 1 slash proc is applied".
     roll_proc_conversion(active, d, live_rate, &params.foe.status_immunities, &mut procs);
     let applied_count = status::applied_procs_count(&procs, &params.foe.status_immunities);
+    if applied_count > 0 && direct {
+        if let Some((hits, health)) = active.bespoke.as_ref().and_then(|b| b.heal_every_status_hits) {
+            bespoke.status_heal_hits += 1;
+            if bespoke.status_heal_hits >= hits {
+                bespoke.status_heal_hits = 0;
+                r.incoming.status_health_restored += arc.wielder_at(&params.tenno, t).heal(health);
+            }
+        }
+    }
     // Overwhelming Attrition's TRIGGER, evaluated once the proc
     // list is final: "On Hit that is neither Critical nor applies
     // a Status Effect" (wiki). PER DAMAGE INSTANCE — measured

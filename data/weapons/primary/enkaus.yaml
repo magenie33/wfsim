@@ -69,10 +69,8 @@ attack:
 
 bespoke:
   ink_cull_fraction: 0.35
+  signature: { warframes: [follie], inkblot_seconds: 10 }
   ink_ammo_hits_per_round: 3
-
-unmodeled:
-- Ink from Follie's ability hits is not yet supplied by the caster.
 
 source:
   url: https://wiki.warframe.com/w/Enkaus

@@ -60,6 +60,7 @@ attack:
 
 bespoke:
   ink_cull_fraction: 0.35
+  signature: { warframes: [follie], inkblot_seconds: 10 }
   ink_on_blast_seconds: 20
   ink_puddle_seconds: 10
 

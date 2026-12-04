@@ -18,7 +18,7 @@ effects:
     FusionPowerStep: 0.0
     FusionPowerCurve: QC_LINEAR
 
-  - kind: alternate_fire_applies_a_random_status_effect
+  - kind: discharge_random_status
 
 source:
   url: https://wiki.warframe.com/w/Higasa_Serration

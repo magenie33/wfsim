@@ -98,6 +98,25 @@ impl LandingQueue {
         self.extend_sorted_iter(first, last, events.into_iter().map(Arrival::Shot));
     }
 
+    pub(super) fn replace_rebound(&mut self, contact: &SpatialArrival, replacements: impl Iterator<Item = Arrival>) {
+        self.events.retain(|a| !matches!(a, Arrival::Spatial(s) if s.same_shot(contact)
+            && s.spatial.instance == contact.spatial.instance && s.t > contact.t));
+        self.events.extend(replacements);
+        let mut last = None;
+        for (i, event) in self.events.iter_mut().enumerate() {
+            if let Arrival::Spatial(s) = event {
+                if s.same_shot(contact) {
+                    s.spatial.last = false;
+                    if last.is_none_or(|(_, t)| s.t >= t) { last = Some((i, s.t)); }
+                }
+            }
+        }
+        if let Some((i,_)) = last {
+            if let Arrival::Spatial(s) = &mut self.events[i] { s.spatial.last = true; }
+        }
+        self.ordered = false;
+    }
+
     pub(super) fn remove(&mut self, index: usize) -> Option<Arrival> {
         let event = self.events.remove(index);
         if self.events.is_empty() {

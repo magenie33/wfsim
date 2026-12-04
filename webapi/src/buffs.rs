@@ -802,6 +802,11 @@ const EVENT_KINDS: &[(&str, &str)] = &[
     ("magazine_growth_on_empty_reload", "reload_from_empty"),
     ("field_duration_on_empty_reload", "reload_from_empty"),
     ("flat_damage_on_status", "status_applied"),
+    ("heal_every_status_hits", "status_applied"),
+    ("petrify_hits", "hit"),
+    ("discharge_random_status", "hit"),
+    ("reload_critical_per_step", "reload_complete"),
+    ("burst_head_critical", "headshot"),
     ("consecutive_hit_damage", "hit"),
 ];
 

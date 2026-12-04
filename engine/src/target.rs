@@ -110,6 +110,7 @@ pub struct Foe {
     /// `Eximus/Compatibilities`; Thrax units do not).
     pub can_be_eximus: bool,
     pub mercy_eligible: bool,
+    pub tether_immune: bool,
     /// IS THIS BODY STANDING IN A GUARDIAN EXIMUS'S AURA?
     ///
     /// The first effect this engine models that a body's OWN side gave it. A
@@ -468,6 +469,7 @@ impl Foe {
             eximus: false,
             can_be_eximus: false,
             mercy_eligible: false,
+            tether_immune: false,
             guardian_aura: false,
             ancient_protector_aura: false,
             status_immunities: Vec::new(),
@@ -826,6 +828,7 @@ impl crate::data::enemies::EnemySpec {
             eximus,
             can_be_eximus: self.can_be_eximus,
             mercy_eligible: self.mercy_eligible,
+            tether_immune: self.tether_immune,
             // OFF UNLESS THE FIGHT ASKS, the same way `spectral` is: whether a
             // body stands in a Guardian's aura is a fact about the FIGHT, not
             // about the unit, so the scenario fills it and the spec cannot.

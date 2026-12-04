@@ -361,7 +361,8 @@ pub(super) fn raw_cadence_rate(params: &FightParams, active: &FightParams, t: f6
     if params.locks("fire_rate") { return active.fire_rate; }
     let reload = active.fire_rate_on_reload.filter(|_| t < windows.fire_rate_after_reload).map_or(0.0, |b| b.value);
     let stacked = buff_total(active, crate::model::BuffGrant::FireRate, buff_stacks, t);
-    let ability = crate::data::abilities::fire_rate_at(&params.abilities_now(), t) * active.unmodded_fire_rate;
+    let field = if t < windows.support_until { 0.2 } else { 0. };
+    let ability = (field + crate::data::abilities::fire_rate_at(&params.abilities_now(), t)) * active.unmodded_fire_rate;
     (active.fire_rate + reload + stacked + ability) * bar.total_contributions().fire_rate_multiplier * (1.0 + active.melee_perks.final_speed_bonus)
 }
 
@@ -381,7 +382,8 @@ pub(super) fn raw_cadence_rate_with_bespoke(
     if params.locks("fire_rate") { return active.fire_rate; }
     let reload = active.fire_rate_on_reload.filter(|_| t < windows.fire_rate_after_reload).map_or(0.0, |b| b.value);
     let stacked = buff_total(active, crate::model::BuffGrant::FireRate, buff_stacks, t);
-    let ability = crate::data::abilities::fire_rate_at(&params.abilities_now(), t) * active.unmodded_fire_rate;
+    let field = if t < windows.support_until { 0.2 } else { 0. };
+    let ability = (field + crate::data::abilities::fire_rate_at(&params.abilities_now(), t)) * active.unmodded_fire_rate;
     let mut bespoke_add = 0.0;
     let mut bespoke_mult = 1.0;
     if let Some(b) = active.bespoke.as_deref() {

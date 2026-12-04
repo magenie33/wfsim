@@ -1645,13 +1645,11 @@ ui:
   "Adhesive Blast sticking and fuse timing are not simulated.": "模拟尚未计算黏附爆弹的黏附和引信时间。"
   "Silent Running reduces the chance of nearby enemies hearing gunfire.": "Silent Running 会降低附近敌人听见枪声的概率。"
   "Holster to refill the magazine": "收起武器以补充弹匣"
-  "Ink from Follie's ability hits is not yet supplied by the caster.": "战甲技能命中施加的墨迹仍待接入。"
   "Trigger release between shots (s)": "两发之间松开扳机的时间（秒）"
   "Detonate after release (s, 0 for impact)": "发射后引爆时间（秒，0 表示碰撞引爆）"
   "Release at charge (%, -1 follows mode)": "松开发射时的蓄力（%，-1 跟随模式）"
   "Attached mites highlight enemy heads for 5 seconds.": "附着的寄生虫会高亮显示敌人头部，持续 5 秒。"
   "The deployed disc highlights enemy heads within 20 m.": "部署的圆盘会高亮其周围 20 米内的敌人头部。"
-  "Tether Grenades tethering and the Napalm Grenades burning patches remain unmodelled.": "尚未模拟牵引榴弹的牵引和燃烧榴弹的持续火区。"
   "Sprint while reloading": "装填时冲刺"
   "Aiming highlights enemies within 100 m.": "瞄准时会高亮 100 米内的敌人。"
   "Kills leave an extra corpse for Desecrate.": "击杀时会为亵渎留下额外的尸体。"
@@ -2329,7 +2327,6 @@ ui:
   "the player does not move or aim by hand here": 这里的玩家不移动，也不手动瞄准
   "The primary fire homes on a beaconed target for 20 s (wiki); shots here already land where aimed, so homing adds nothing.": "主射击会在 20 秒内追踪被标记的目标（wiki）；这里的子弹本来就落在瞄准处，所以追踪不产生收益。"
   "the progenitor element — pool = searched, req = pin one": 始祖元素——pool 表示纳入搜索，req 表示钉死一个
-  "Rebounds use stationary posed surfaces in 3D. Corpse transitions, lifetime resets after impacts and wall geometry remain uncalibrated. The planar scene resolves the first contact.": "3D 反弹使用固定姿态的碰撞面。尸体倒地、命中后寿命刷新和墙体几何仍待校准。平面场景结算首次命中。"
   "The projectile explodes on impact or after 15 m (wiki). This entry treats 15 m as the reach, which stops the direct hit correctly but also stops the explosion, so beyond 15 m it deals nothing here while in game it still explodes.": "弹体在命中或飞行 15 米后爆炸（wiki）。本条目把 15 米当作射程，这能正确地截断直击，但也截断了爆炸，所以超过 15 米时这里没有伤害，而游戏里仍会爆炸。"
   "The projectile's thickness is left blank on the page; the sim fires a ray, so only bodies on the line are hit either way.": "页面没有填写弹体的厚度；模拟发射的是射线，所以无论多厚，都只命中线上的目标。"
   "The projectile is a wall 3 m thick (4.4 m on the Tenet variant) that sweeps everything in that band; the sim fires a ray, so only bodies on the line are hit and against a crowd the number reads low.": "弹体是一道 3 米厚的墙（Tenet 版本为 4.4 米），会扫过这个宽度内的一切；模拟发射的是一条射线，只命中线上的目标，所以面对人群时数字偏低。"

@@ -49,52 +49,15 @@ fn a_mod_that_drops_an_effect_says_so_and_the_list_is_argued() {
     assert_eq!(
         found,
         [
-            // Line of sight is not a simplification here, it is a missing
-            // dimension: there are no walls at all, so every body in the
-            // radius is in sight of every other. On the group ruler's open
-            // grid that is the game's own answer too; in a corridor it is not.
-            "acid_shells :: a line of sight rule this arena has no walls to enforce",
-            // A HEAL, and nothing damages the Tenno here — the same edge
-            // Winds of Purity's life steal sits on.
-            "bhisaj_bal :: health restore nothing damages the tenno here",
             // TWO EDGES AT ONCE: no distance and no finishers. The stun is
             // crowd control against a target that never acts.
             "dizzying_rounds :: a stun that opens finishers no distance and no \
                  finishers here",
-            // Two clauses that need a SECOND thing in the world — a
-            // bubble to hit, an ability to cast. The third, the Latron
-            // Incarnon's, is modelled since M102.
-            "double_tap :: a bullet attraction bubble makes each hit count twice",
-            "double_tap :: hitting an object counts as a miss and clears the stacks",
-            // The random proc from alternate fire is stated but has no
-            // published distribution the status model can apply.
-            "higasa_serration :: alternate fire applies a random status effect",
-            // Crowd control again, and for the same reason it is worth
-            // nothing: the target never acts, so stone changes nothing it
-            // TAKES.
-            "metamorphic_magazine :: petrify after 20 hits crowd control against a \
-                 target that never acts",
             // The card's whole headline needs a Nullifier, and the wiki
             // says outright it "has no effect on any other enemy in
             // Warframe".
             "neutralizing_justice :: destroys a nullifier shield generator no such \
                  enemy in this roster",
-            // THE TWO HALVES OF THE NAPALM NOBODY PUBLISHED, and they are
-            // different kinds of gap. The tick rate is the whole DPS of the
-            // field and NOTHING states it — the page gives damage per tick
-            // and a duration in seconds and never joins them, and the
-            // Ogris's page, Napalm Grenades and DE's own card text are all
-            // silent — so one a second is an assumption a measurement
-            // settles rather than something the engine can derive.
-            //
-            // The Heat proc is the opposite: it is STATED and this engine
-            // cannot express it. "ticking for 50% of napalm's damage per
-            // second for 3 seconds" — the rate is what every Heat proc here
-            // already does; the LENGTH is this mod's own and a per-proc
-            // duration is not something a field can carry yet, so the burn
-            // runs the standard time and this weapon is overstated by the
-            // difference.
-            "nightwatch_napalm :: a heat proc that should burn for three seconds and burns for the standard time",
             // TWO THINGS THE PAGE STATES AND THE MODEL CANNOT. One is an
             // open question — whether the bonus reaches a status payload —
             // and the other is a family of alt-fire and reload mechanics

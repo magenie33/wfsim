@@ -382,7 +382,7 @@ pub(super) fn resolve_the_shot(
             Some(c) => c.bonus(crit_per_hit.stacks),
             None => 0.0,
         };
-        let crit_chance_relative = cc_headshot
+        let crit_chance_relative = cc_headshot + bespoke.reload_critical + bespoke.burst_critical
             + cc_stack
             + params.arcane.crit_chance_relative
             // SECONDARY OUTBURST's stacks, in the bracket its card names.
@@ -461,7 +461,14 @@ pub(super) fn resolve_the_shot(
             None => (0.0, 0.0),
         };
         weakpoint_sc += bespoke_flat_sc;
-        let sc_arc_shot = arc.total(&params.arcane.buffs, ArcGrant::StatusChance, t)
+        let flux = active.bespoke.as_ref().and_then(|b| b.flux_status_range).map_or(0., |(low, high)| {
+            if t >= bespoke.flux_next_roll {
+                bespoke.flux_multiplier = 1. + d.extra.next_f64() * (high - low);
+                bespoke.flux_next_roll = t + 1.;
+            }
+            low
+        });
+        let sc_arc_shot = flux + arc.total(&params.arcane.buffs, ArcGrant::StatusChance, t)
             + params.sc_per_tendril * f64::from(tendril.count)
             // WEEPING WOUNDS, the same sentence on the status side: `Status
             // Chance = Weapon Status Chance x [1 + Mod Status Bonus + Weeping
@@ -634,7 +641,7 @@ pub(super) fn resolve_the_shot(
         // additively … for up to 140% bonus damage" — so this is one factor
         // beside Synth Charge's rather than a second bracket.
         let cc_mult = if first_round { 1.0 + active.first_round_damage } else { 1.0 };
-        let dt_mult = match active.consecutive_hit_damage {
+        let dt_mult = match active.consecutive_hit_damage.filter(|_| params.scene_3d.is_none()) {
             Some((per_stack, max_stacks, duration)) => {
                 if t >= double_tap.expiry {
                     double_tap.hits = 0;

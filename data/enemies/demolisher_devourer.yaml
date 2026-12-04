@@ -1,3 +1,4 @@
+tether_immune: true
 id: demolisher_devourer
 name: Demolisher Devourer
 # Portrait, hosted on the WIKI — enemy art is declared here rather than in

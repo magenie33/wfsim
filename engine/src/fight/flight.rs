@@ -221,6 +221,8 @@ pub(super) fn land_the_shot(
     let (firing_params, firing_fixed) = l.mode_for(me.params, &me.fixed, &me.other);
     let active = l.active(firing_params);
     let melee_before = g.r.sources.direct + g.r.sources.radial;
+    let dt_mult = arrival.map_or(l.dt_mult, |a| a.combo_factor(active, &mut me.double_tap,
+        firing_params.cycle.is_some() && me.incarnon.in_base_form != l.base_form));
     let kills_before = g.r.kills;
     let landed_before = g.r.hits;
     let rifle_heads_before = g.r.headshots + g.r.headshots_on_others;
@@ -534,6 +536,7 @@ pub(super) fn land_the_shot(
             Some(me.direct_damage.get(&l.qvec, prepared.map(|p| (&p.0, p.1))))
         };
         let shot = Strike {
+            paid_ammo: l.spend_this_shot,
             spread: l.spread,
             body_index: recipient,
             spatial,
@@ -597,7 +600,7 @@ pub(super) fn land_the_shot(
             power_shot_crit_damage: l.power_shot_crit_damage,
             bd_reload_add: l.bd_reload_add,
             bd_eximus_add: l.bd_eximus_add,
-            dt_mult: l.dt_mult,
+            dt_mult,
             ms_damage: l.ms_damage,
             pellet_spool_sc_scale: l.pellet_spool_sc_scale,
             passthrough_crit_damage_multiplier: l.passthrough_crit_damage_multiplier,
@@ -781,16 +784,29 @@ pub(super) fn land_the_shot(
                     firing_params.player_at,
                 );
                 let planted = spatial.filter(|s| s.planted_contact);
+                if let Some(s) = planted.filter(|s| !s.miss && matches!(active.bespoke.as_ref().and_then(|b| b.grenade_payload),
+                    Some(crate::model::GrenadePayload::Napalm))) {
+                    let index = s.impact.body;
+                    if !g.bodies[index].fallen {
+                        let mut contact = lingering_of(&rad, None);
+                        contact.damage = DamageVector::new().with(DamageType::Heat, 100.);
+                        contact.modified_base = 100.;
+                        contact.critical_inputs = None;
+                        contact.crit_chance = 0.; contact.base_crit_chance = 0.;
+                        contact.status_chance = 0.; contact.base_status_chance = 0.;
+                        contact.forced_procs = crate::rules::damage::ForcedProcs::from_types([DamageType::Heat]);
+                        let foe = firing_params.body(index).expect("grenade contact body").params;
+                        if field_tick(&me.windows,me.seat,&contact,1.,t,&me.field_ctx,&mut g.bodies[index],index,
+                            &mut me.gal,&mut me.arc,firing_params,active,g.r,g.rec,d,foe,crate::record::Origin::Own,None,false) {
+                            g.bodies[index].debuffs.on_death(me.seat,active.acid_shells,foe);
+                        }
+                    }
+                }
                 let centre = planted.map_or(super::interactive_orbs::OrbCentre::Planar(det_at),
                     |s| super::interactive_orbs::OrbCentre::Spatial(s.impact.point));
-                plant_mines(
-                    if planted.is_some() { 1 } else { n_pellets },
-                    cap,
-                    rad,
-                    centre,
-                    active.compression_multiplier != 1.0,
-                    &mut me.bespoke,
-                );
+                let mine = super::interactive_orbs::PlantedMine::new(rad, centre, active.compression_multiplier != 1.0,
+                    t, planted.and_then(|s| s.grenade_fuse), active.bespoke.as_ref().and_then(|b| b.grenade_payload));
+                plant_mines(if planted.is_some() { 1 } else { n_pellets }, cap, mine, &mut me.bespoke);
             }
             if active
                 .bespoke
@@ -1009,6 +1025,14 @@ pub(super) fn land_the_shot(
         g.r.incoming.melee_health_restored += me.arc.wielder_at(&active.tenno, t).heal(damage.max(0.) * active.tenno.carried_life_steal);
     }
     let landed_heads = (g.r.headshots + g.r.headshots_on_others).saturating_sub(rifle_heads_before);
+    if let Some(rule) = active.bespoke.as_ref().filter(|b| b.burst_head_critical > 0.) {
+        me.bespoke.burst_connected |= g.r.hits > landed_before;
+        me.bespoke.burst_critical = (me.bespoke.burst_critical + f64::from(landed_heads) * rule.burst_head_critical).min(5.);
+        if finalizes && burst_done {
+            if !me.bespoke.burst_connected { me.bespoke.burst_critical = (me.bespoke.burst_critical - 1.).max(0.); }
+            me.bespoke.burst_connected = false;
+        }
+    }
     if landed_heads > 0 && arrival.map_or(landed_heads >= 5, |a| a.five_head_pellets(landed_heads)) {
         bump_buffs!(me.params, me.buff_stacks, me.fixed.rec_buff_index, g.rec, crate::model::BuffTrigger::FiveHeadPellets, t, d.extra);
     }

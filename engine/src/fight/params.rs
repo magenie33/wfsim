@@ -353,6 +353,8 @@ pub struct FightParams {
     pub ammo_cost: f64,
     /// Reserve pool, consumed by reloads when `infinite_reserve` is off.
     pub reserve_ammo: f64,
+    pub unmodded_reserve: f64,
+    pub recoil_reduction: f64,
     pub bodyshot_damage_bonus: f64,
     pub arrow_recovery: f64,
     pub holstered_reload_fraction: f64,

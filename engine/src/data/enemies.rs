@@ -287,6 +287,8 @@ pub struct EnemySpec {
     /// `Parazon` §Mercy). Defaults to false.
     #[serde(default)]
     pub mercy_eligible: bool,
+    #[serde(default)]
+    pub tether_immune: bool,
     pub stats: StatsSpec,
     /// What a run against this unit does NOT account for — short phrases, in
     /// English like every other source string, shown on the target card.

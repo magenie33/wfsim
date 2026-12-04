@@ -78,6 +78,7 @@ pub enum Origin {
     Multishot,
     /// The same round, still flying, arriving at a body behind the first.
     PunchThrough,
+    CorpseCollision,
     /// The same SWING, reaching past the first body — melee's Follow Through.
     ///
     /// Its own origin rather than `PunchThrough`'s, because a reader laying the
@@ -142,6 +143,7 @@ impl Origin {
             Origin::Own => "own",
             Origin::Multishot => "multishot",
             Origin::PunchThrough => "punch_through",
+            Origin::CorpseCollision => "corpse_collision",
             Origin::FollowThrough => "follow_through",
             Origin::MeleeRadius => "melee_radius",
             Origin::Chain => "chain",
@@ -837,6 +839,17 @@ pub struct Record {
 impl Record {
     pub fn spatial_flights(&self) -> &[crate::scene::FlightTrace] { &self.spatial_flights }
     pub fn spatial_flights_dropped(&self) -> u64 { self.spatial_flights_dropped }
+    pub(crate) fn redirect_rebound(&mut self, shot: Option<u32>, hit: crate::scene::Impact) {
+        if !self.on { return; }
+        let Some(trace) = self.spatial_flights.iter_mut().rev().find(|f| f.shot == shot &&
+            f.flight.impacts.iter().any(|h| h.point == hit.point && h.travel == hit.travel)) else { return };
+        let path = &mut trace.flight;
+        path.impacts.retain(|h| h.travel <= hit.travel);
+        path.radial_impacts.retain(|h| h.travel <= hit.travel);
+        path.bends.retain(|b| b.travel < hit.travel);
+        path.detonations.retain(|d| d.travel <= hit.travel);
+        path.stopped_at = Some(hit.point);
+    }
     pub fn trace_spatial(&mut self, time:f64, shot:Option<u32>, round:u32, flight:crate::scene::Flight) {
         if !self.on || time<self.from || time>=self.to {return;}
         if self.spatial_flights.len()>=self.limit {self.spatial_flights_dropped+=1;return;}

@@ -57,6 +57,7 @@ pub(super) struct BleedCombo {
 /// like [`GalStacks`]), plus the Sharpened Bullets on-kill CD buff clock.
 #[derive(Default)]
 pub(super) struct ArcRuntime {
+    pub(super) support: super::support_spear::Boon,
     pub(super) wielder: Option<super::wielder::Wielder>,
     pub(super) wielder_scaling: Vec<crate::data::arcanes::WielderScaling>,
     pub(super) irradiate: crate::rules::perks::secondary_irradiate::SecondaryIrradiate,
@@ -176,6 +177,7 @@ impl ArcRuntime {
 
     pub(super) fn init(params: &FightParams) -> Self {
         Self {
+            support: Default::default(),
             wielder: None,
             wielder_scaling: if params.syndicate_radial.is_some() { params.arcane.wielder_scaling.clone() } else { Vec::new() },
             irradiate: crate::rules::perks::secondary_irradiate::SecondaryIrradiate::default(),
@@ -256,7 +258,7 @@ impl ArcRuntime {
     /// Σ per_stack × live stacks over every buff granting `grant`.
     #[inline]
     pub(super) fn total(&mut self, specs: &[ArcBuffSpec], grant: ArcGrant, now: f64) -> f64 {
-        let mut sum = 0.0;
+        let mut sum = if grant == ArcGrant::ReloadSpeed && now < self.support.until { 0.5 } else { 0. };
         if let Some(wielder) = self.wielder.as_mut().filter(|_| !self.wielder_scaling.is_empty()) {
             wielder.expire(now);
             for rule in self.wielder_scaling.iter().filter(|r| r.grant == grant) {
@@ -334,7 +336,7 @@ impl ArcRuntime {
             } else {
                 part.damage = glass.outer;
             }
-            self.pending_fields.push(FieldState { attraction: None, attached_host: None,
+            self.pending_fields.push(FieldState { carrier: None, corpse_motion: None, attraction: None, attached_host: None,
                 evolution: true, co_host: None, glass_recipient: Some((index, host)), owner, part, center: Some(center),
                 damage_multiplier: 1.0, expires_at: None, ticks_left: 1, next_tick: t,
             });
@@ -344,7 +346,7 @@ impl ArcRuntime {
     pub(super) fn queue_evolution_field(&mut self, owner: Seat, active: &FightParams, heavy_slam: bool,
         center: crate::rules::geometry::Vec3, at: f64) {
         if let Some(part) = active.evolution_field.filter(|_| active.melee_perks.field.is_some_and(|f| f.heavy_slam == heavy_slam)) {
-            self.pending_fields.push(FieldState { attraction: None, attached_host: None,
+            self.pending_fields.push(FieldState { carrier: None, corpse_motion: None, attraction: None, attached_host: None,
                 evolution: true, co_host: None, glass_recipient: None, owner, part, center: Some(center),
                 damage_multiplier: if heavy_slam { 1.0 + active.slam_damage } else { 1.0 },
                 expires_at: None, ticks_left: (part.duration_seconds * part.tick_rate).round() as u32,
@@ -355,6 +357,7 @@ impl ArcRuntime {
 
     pub(super) fn body_kill(&mut self, owner: Seat, params: &FightParams, active: &FightParams, now: f64,
         index: usize, at: crate::rules::space::Vec2) {
+        if now < self.support.inside_until { self.support.earned = true; }
         if active.evolution_field.is_some() {
             let center = params.scene_3d.as_ref().map_or(crate::rules::geometry::Vec3([at.x, 0.0, at.y]), |s| s.root(index));
             self.queue_evolution_field(owner, active, false, center, now);

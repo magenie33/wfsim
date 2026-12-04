@@ -34,12 +34,39 @@ pub struct Scene3d {
     pub ballistic_target_velocities_mps: Vec<Vec3>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player_travel: Option<PlayerTravel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recoil: Option<RecoilInput>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cover: Vec<SceneCover>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub inkblot_hits: Vec<AbilityContact>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub incoming_fire: Vec<IncomingRay>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub reticle_updates: Vec<ReticleUpdate>,
     pub placement: Placement,
     pub preselected_target: Option<usize>,
+}
+
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RecoilInput {
+    pub kick_degrees: f64,
+    pub recovery_degrees_per_second: f64,
+}
+
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AbilityContact {
+    pub at: f64,
+    pub body: usize,
+}
+
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SceneCover {
+    pub center: Vec3,
+    pub half_extents: [f64; 3],
 }
 
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]

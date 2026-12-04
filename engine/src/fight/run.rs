@@ -575,6 +575,8 @@ pub fn run_once_traced(
     // **THE LIST THIS RUN EXECUTES**, composed once rather than per decision:
     // it is the same list for the whole engagement, and building it inside the
     // loop would allocate on every shot.
+    let has_support_field = seats.iter().any(|s| [Some(s.params),s.other.as_ref().map(|o|o.params)].into_iter()
+        .flatten().any(|p|p.bespoke.as_ref().is_some_and(|b|b.support_spear_radius>0.)));
     let has_dissolving_blast = seats.iter().any(|seat| {
         let has = |p: &FightParams| p.impact_explosion.is_some_and(|b| b.dissolves_projectile);
         has(seat.params) || seat.params.cycle.as_ref().is_some_and(|c| has(&c.base_form))
@@ -584,6 +586,7 @@ pub fn run_once_traced(
     let has_scheduled_entities = seats.iter().any(|s| {
         s.params.embed.is_some_and(|e| e.hover_seconds.is_some()) || s.params.melee_perks.rapiers.is_some() || s.params.heavy_shock_fraction > 0.0 || s.params.blob.is_some()
             || s.params.bespoke.as_ref().is_some_and(|b| b.attraction_field.is_some() || b.harpoon.is_some() || b.mite_launcher.is_some())
+            || s.params.pins_corpses
             || s.params.wait_for_lingering
             || s.params.cycle.as_ref().is_some_and(|c| c.base_form.blob.is_some())
             || s.other.as_ref().is_some_and(|o| {
@@ -598,6 +601,7 @@ pub fn run_once_traced(
     // only ever one seat to be due. It ends when every seat has parked.
     let mut incoming: Vec<_> = seats.iter().enumerate().flat_map(|(seat, s)|
         s.params.tenno.incoming_hits.iter().copied().map(move |hit| incoming::IncomingAttack::new(seat, hit))).collect();
+    let mut ink_hits = params.scene_3d.as_ref().into_iter().flat_map(|scene| &scene.input().inkblot_hits).peekable();
     let mut turns_until_beat = 128u8;
     let solo_counters_before = (!track_counter_turns).then(|| SeatCounters::of(&r));
     loop {
@@ -651,6 +655,7 @@ pub fn run_once_traced(
                     Entity::ShardHit(h) => Some((h.owner.0, h.at)),
                     Entity::Rapier(h) => Some((h.owner.0, h.at)),
                     Entity::Mite(h) => Some((h.owner.0, h.at)),
+                    Entity::Corpse(h) => Some((h.owner.0, h.at)),
                     Entity::Pile(p) => e.due().map(|at| (p.owner.0, at)),
                     Entity::Cloud(f) if f.evolution || f.attraction.is_some() || f.attached_host.is_some() || f.part.melee_scaling.is_some() => e.due().map(|at| (f.owner.0, at)),
                     _ => None,
@@ -670,6 +675,7 @@ pub fn run_once_traced(
         }
         if !incoming.is_empty() {
             let before = entity_due.map_or(next_action, |(_, at)| at);
+            let before = ink_hits.peek().map_or(before, |hit| before.min(hit.at));
             if let Some((seat, hit)) = incoming::next(&mut incoming, &bodies, before, params.duration_seconds) {
                 if hit.source_body.and_then(|index| bodies.get(index)).is_some_and(|source|
                     source.state.phase != Phase::Physical || source.state.glass.as_ref().is_some_and(|g| g.expires > hit.at) || source.debuffs.sleep_until > hit.at || source.debuffs.stunned_until > hit.at
@@ -721,6 +727,12 @@ pub fn run_once_traced(
                 }
                 continue;
             }
+        }
+        if ink_hits.peek().is_some_and(|hit| hit.at < params.duration_seconds && hit.at <= entity_due.map_or(next_action, |(_,at)| at)) {
+            let hit = ink_hits.next().expect("scheduled ability contact");
+            let body = &mut bodies[hit.body];
+            if body.state.phase == Phase::Physical { body.debuffs.inkblot_until = hit.at + 10.; }
+            continue;
         }
         if let Some((si, at)) = entity_due {
             if track_counter_turns {
@@ -834,6 +846,8 @@ pub fn run_once_traced(
             };
             // WHAT IT DEALS POINTS BACK AT THE PULL THAT FIRED IT, not at
             // whichever pull is the latest.
+            let corpse_probe = spatial_arrival.filter(|a| a.spatial.rebound_leg.is_some() && !a.radial_only && a.spatial.impact.part == 1)
+                .map(|a| (a.spatial.impact.body, bodies[a.spatial.impact.body].state.generation));
             let latest = rec.attribute_to(shot.shot);
             let after = land_the_shot(
                 shot,
@@ -850,6 +864,13 @@ pub fn run_once_traced(
                     area_procs: &mut area_procs,
                 },
             );
+            if let Some(((index, before), arrival)) = corpse_probe.zip(spatial_arrival) {
+                if bodies[index].state.generation != before {
+                    if let Some(scene) = &active.scene_3d {
+                        arrival.reflect_from_corpse(arrival_t, scene, active, &bodies, &mut me.in_flight, rec);
+                    }
+                }
+            }
             rec.attribute_to(latest);
             // A TRANSFORM THE HIT'S GAUGE STARTED holds the next pull.
             me.next_t = me.next_t.max(after);
@@ -876,6 +897,7 @@ pub fn run_once_traced(
                 );
             }
         }
+        if has_support_field { super::support_spear::sample(&mut seats,seat_index,t); }
         let me = &mut seats[seat_index];
         // The streams are threaded on as `&mut` from here: every function this
         // turn calls rolls off the ACTING SEAT'S own `Draws`, which is what

@@ -1896,6 +1896,8 @@ impl FightParams {
             infinite_reserve: !panel.has_reserve || !panel.no_resupply,
             ammo_cost: panel.ammo_cost,
             reserve_ammo: panel.ammo_reserve,
+            unmodded_reserve: panel.unmodded_reserve,
+            recoil_reduction: panel.indirect.iter().filter(|(s,_)|*s==crate::model::IndirectStat::Recoil).map(|(_,v)|v).sum(),
             bodyshot_damage_bonus: panel.indirect.iter().filter(|(stat, _)| *stat == crate::model::IndirectStat::BodyshotDamage).map(|(_, v)| v).sum(),
             arrow_recovery: panel.indirect.iter().filter(|(stat, _)| *stat == crate::model::IndirectStat::ArrowRecovery).map(|(_, v)| v).sum(),
             holstered_reload_fraction: panel.indirect.iter().filter(|(stat, _)| *stat == crate::model::IndirectStat::HolsteredReload).map(|(_, v)| v).sum(),

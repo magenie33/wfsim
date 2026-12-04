@@ -4518,3 +4518,39 @@ Its contact packet is 303 Blast and the separate script tick has zero base
 damage. An eligible enemy directly under the reticle instead triggers the
 Parazon Mercy predicate, teleports the wielder to the victim and refreshes the
 20 s additive base damage and multishot bonuses.
+
+Latron Incarnon reflections follow the posed body or room surface. When a
+direct weak-point collision kills its recipient, the remaining projectile
+path is rebuilt from that impact, retaining the unused rebounds and time.
+The post-kill direction is approximated as vertically upward from M103.
+Solid cover boxes in supplied scenes also occlude Acid Shells corpse blasts.
+
+Penta's projectile augments are mutually exclusive. Tethers pass through standing
+bodies, stick to terrain and acquire up to their rank's target limit every 0.25 s.
+The anchor has a 3 m equilibrium distance. Its ground fuse lasts 10 s and early
+air detonation gains 20% damage. Napalm replaces both base packets with 325 Heat.
+Its separate direct ignition is 100 Heat. Detonation leaves a 5 s patch that
+applies Heat on entry. The patch uses a fixed 4 m radius and status duration.
+
+A pinning projectile can carry the killed body along its incoming direction.
+The model uses a 0.35 m collision sweep and one Impact packet worth the
+killing projectile's modded base per new body touched. It stops at the first
+terrain surface or the arena's flight limit. Harpak and the two Mutalist
+Cernos draws use their client post-collision speed factors. Other pinning
+projectiles use a quarter of the projectile speed as an estimate. An embedded
+spore cloud follows its carrier's corpse to the stopping point.
+
+External Inkblot contacts are scene events in `scene_3d.inkblot_hits` with a
+time in seconds and a zero-based body index. A contact stains that individual
+for 10 s and halves its supplied movement while Overguard is down. Follie's
+own Enkaus alternate fire applies Inkblot on top of the weapon stain. A beam
+contact returns the round it paid once per tick, including a lethal hit.
+
+Afentis primary fire throws affected bodies on the delayed explosion. The
+unmeasured impulse response assumes initial horizontal and vertical speeds
+of 5 and 7.5 m/s with normal gravity. A thrown spear impales a living target
+for 20 s or plants a shared Ballistarii Might field on terrain. The 10 s
+field covers 5 m on Afentis and 10 m on Prime. A kill inside lets the
+recipient retain the buff for 40 s after departure. The recoil bonus applies
+to a supplied scene recoil kick and recovery rate. Surplus reserve ammo can
+be spent after the field expires.

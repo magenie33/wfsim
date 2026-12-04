@@ -32,8 +32,9 @@ attack:
 source:
   url: https://wiki.warframe.com/w/Afentis_Prime
 
-unmodeled:
-- reason: projectile_callbacks
+bespoke:
+  support_spear_radius: 10
+  signature: { warframes: [styanax, styanax_prime], flat_ammo_max: 4 }
 
 # see notes: primary_calibration
 magazine: 1

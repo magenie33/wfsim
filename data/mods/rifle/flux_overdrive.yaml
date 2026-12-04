@@ -5,11 +5,13 @@ polarity: madurai
 base_drain: 2
 max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Rifle/Event/CorpusArena/FluxRifleCorpusArenaMod
-description: "Status Chance fluctuates between +150% and +250% over 5s while the beam is fired."
+description: "Status Chance fluctuates between +X% and +X% over 5s while the beam is fired."
 exclusive_to: [flux_rifle, tenet_flux_rifle]
-lower_ranks_unmodelled: true
 effects:
-  - kind: unmodelled
-    clause: "Status Chance fluctuates over 5s"
+  - kind: flux_status
+    rank0: 0.25
+    rankMax: 1.5
+    peak: 2.508
+    peak_rank0: 0.418
 source:
   url: https://wiki.warframe.com/w/Flux_Overdrive

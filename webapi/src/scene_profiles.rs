@@ -122,6 +122,12 @@ struct SourceRequest {
     #[serde(default)]
     player_travel: Option<wfsim_engine::model::PlayerTravel>,
     #[serde(default)]
+    recoil: Option<wfsim_engine::model::RecoilInput>,
+    #[serde(default)]
+    cover: Vec<wfsim_engine::model::SceneCover>,
+    #[serde(default)]
+    inkblot_hits: Vec<wfsim_engine::model::AbilityContact>,
+    #[serde(default)]
     incoming_fire: Vec<wfsim_engine::model::IncomingRay>,
     #[serde(default)]
     reticle_updates: Vec<wfsim_engine::model::ReticleUpdate>,
@@ -409,6 +415,9 @@ pub(crate) fn source_default<'a>(
         projectile_wall_half_extents_m,
         ballistic_target_velocities_mps,
         player_travel,
+        recoil,
+        cover,
+        inkblot_hits,
         incoming_fire,
         reticle_updates,
         placement,
@@ -535,6 +544,9 @@ pub(crate) fn source_default<'a>(
             projectile_wall_half_extents_m,
             ballistic_target_velocities_mps,
         player_travel,
+        recoil,
+        cover,
+        inkblot_hits,
             incoming_fire,
             reticle_updates,
             placement: resolved_placement,

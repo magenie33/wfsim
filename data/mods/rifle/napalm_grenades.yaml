@@ -5,13 +5,13 @@ polarity: naramon
 base_drain: 4
 max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Rifle/GrenadeLauncherProjectileMod
-description: "Grenades leave a burning patch on impact.\n+30 Final Status Chance"
+description: "Grenades leave a burning patch on impact.\n+X Final Status Chance"
 exclusive_to: [carmine_penta, penta, secura_penta]
-lower_ranks_unmodelled: true
+family: penta_projectile
 effects:
-  - kind: unmodelled
-    clause: "Grenades leave a burning patch"
+  - kind: napalm_grenade
   - kind: final_status_chance
+    rank0: 5.0
     rankMax: 30.0
 source:
   url: https://wiki.warframe.com/w/Napalm_Grenades

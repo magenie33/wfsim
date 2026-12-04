@@ -84,7 +84,6 @@ effects:
   # active Extra Hits (Xata's Whisper, Toxic Lash, and Elemental Ammo abilities)
   # on each surviving neighbour; status effects applied by those Extra Hits do
   # not recursively retrigger Acid Shells on kill (Update 44.1.3).
-  - kind: a_line_of_sight_rule_this_arena_has_no_walls_to_enforce
 
 source:
   url: https://wiki.warframe.com/w/Acid_Shells
