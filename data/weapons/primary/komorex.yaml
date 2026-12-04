@@ -22,6 +22,7 @@ magazine: 20
 reload_seconds: 3.0
 ammo_type: primary
 ammo_max: 40
+innate_ammo_conversion: 5
 ammo_pickup: 15
 
 # No CO catalog row, so the ordinary class (absence means ORDINARY).
@@ -31,17 +32,11 @@ co_behavior: additive_with_base_damage
 sniper_combo:
   min: 5
 
-# NO `scope:` BLOCK, AND THAT IS THE POINT. This weapon's zoom levels are not
-# BUFFS, they are a stat TRADE, and docs/CATALOGS.md §3 says outright that one
-# does not belong in `ScopeSpec`:
-#
-#   2.0x  -50% Recoil, +2 m Punch Through
-#   3.5x  +100% Damage, +3 m Explosion Radius, -75% FIRE RATE
-#
-# The second level doubles the damage and quarters the rate, which is HALF the
-# DPS for a bigger single hit — a mode a player chooses, not a bonus they
-# collect. So the entry carries the FIRST level's numbers (neither of whose
-# effects this arena reads) and states the second as unmodelled.
+scope:
+  - magnification: 2.0
+    attack: { punch_through_m: 2.0, recoil_reduction: -0.5 }
+  - magnification: 3.5
+    attack: { damage_bonus: 1.0, blast_radius_m: 3.6, fire_rate_bonus: -0.75 }
 attack:
   extra_hit_reads: { impact: 0, slash: 1, puncture: 0 }   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from
@@ -75,12 +70,10 @@ attack:
     stacking: multiplies
     radius_calculation: doesnt_work
   damage: { impact: 9.7, puncture: 40.74, slash: 46.56 }   # 97 total
-  # A VIRAL explosion on every shot, 53 at the first zoom level and 106 at the
-  # second — the second is not carried, see above.
   radial:
     extra_hit_reads: { impact: 0, slash: 1, puncture: 0 }   # see notes: extra_hit_reads
     damage: { viral: 53.0 }
-    radius_m: 3.5
+    radius_m: 3.6
     falloff_start_m: 0.0
     # "Second zoom explosion has linear Damage Falloff from 100% to 60% from
     # central impact"; the module's Reduction is 0.4.
@@ -92,10 +85,6 @@ attack:
     start_m: 400.0
     end_m: 600.0
     reduction: 0.546391761649
-unmodeled:
-- 'The second zoom level is not modelled. On this weapon it is a trade, not a buff: 3.5x gives +100% damage, +3 m explosion radius and -75% fire rate, half the sustained DPS for a much bigger single hit. This entry is the first level.'
-- The first zoom's -50% recoil and +2 m punch through are not read here.
-
 source:
   url: https://wiki.warframe.com/w/Komorex
 

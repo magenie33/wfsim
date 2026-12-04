@@ -28,7 +28,10 @@ fn a_kitguns_two_slots_take_one_card() {
         let family = w.riven_family.as_deref().expect("a Kitgun names its chamber's family");
         by_family.entry(family).or_default().push((w.id.as_str(), super::class_for_weapon(&w.id)));
     }
-    assert!(by_family.values().filter(|m| m.len() == 2).count() >= 6, "{by_family:?}");
+    assert!(by_family.values().filter(|members| {
+        let slots: std::collections::BTreeSet<_> = members.iter().map(|(id, _)| crate::data::weapons::spec(id).unwrap().slot.as_str()).collect();
+        slots == ["primary", "secondary"].into_iter().collect()
+    }).count() >= 6, "{by_family:?}");
     for (family, members) in &by_family {
         assert!(
             members.iter().all(|(_, c)| *c == Some("pistol")),

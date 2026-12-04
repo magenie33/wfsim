@@ -127,6 +127,8 @@ pub(super) fn before_the_shot(
             // checked, so this is THAT form's cost.
             if eff >= 1.0 - 1e-9 {
                 0.0
+            } else if active.bespoke.as_ref().is_some_and(|b| b.magazine_fraction_damage) {
+                1.0
             } else if let Some(ps) = active.bespoke.as_ref().and_then(|b| b.pellet_spool) {
                 let shots_now = spool_after_pause(active, spool, t);
                 ps.ammo_cost_at(shots_now) * (1.0 - eff)

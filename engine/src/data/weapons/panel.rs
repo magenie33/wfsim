@@ -90,7 +90,7 @@ pub fn spec_assembled<'a>(
     // A CHARGE ONLY WHERE THE CHAMBER HAS ONE, and it is the GRIP's — the one
     // trigger in the roster whose charge belongs to a part rather than to the
     // weapon.
-    if built.charge_seconds.is_some() {
+    if built.charge_seconds.is_some() && s.attack.trigger == "charge" {
         out.attack.charge_seconds = built.charge_seconds;
     }
     out.attack.crit_chance = built.crit_chance;
@@ -566,7 +566,9 @@ fn panel_for_spec(
         form: FormKind::parse(&s.form),
         alt_fire_toggles: s.alt_fire_toggles,
         // Empty until an evolution writes into it (data::evolutions::apply).
-        indirect: Vec::new(),
+        indirect: if s.innate_ammo_conversion > 0.0 {
+            vec![(crate::model::IndirectStat::AmmoConversion, s.innate_ammo_conversion)]
+        } else { Vec::new() },
         base_vector: vector,
         extra_hit_reads: s.attack.extra_hit_reads.as_deref().map(|x| x.0),
         base_crit_chance: s.attack.crit_chance,
@@ -711,6 +713,7 @@ fn panel_for_spec(
             .iter()
             .map(|z| crate::model::ZoomLevel {
                 magnification: z.magnification,
+                attack: z.attack,
                 headshot_damage: z.headshot_damage,
                 crit_chance: z.crit_chance,
                 crit_multiplier: z.crit_multiplier,
@@ -923,6 +926,7 @@ fn panel_for_spec(
         meter: s.attack.meter.as_deref().copied(),
         ricochet: s.attack.ricochet.as_ref().map(|r| crate::model::Ricochet {
             reflects_from_surfaces: r.reflects_from_surfaces,
+            walls_only: r.walls_only,
             weakpoint_only: r.weakpoint_only,
             chance: r.chance,
             bounces: r.bounces,

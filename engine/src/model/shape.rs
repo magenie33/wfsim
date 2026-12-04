@@ -734,6 +734,7 @@ pub struct ThrownBounceBase {
 #[derive(Debug, Clone, Copy)]
 pub struct Ricochet {
     pub reflects_from_surfaces: bool,
+    pub walls_only: bool,
     pub weakpoint_only: bool,
     /// Per-hop ricochet activation probability.
     pub chance: f64,

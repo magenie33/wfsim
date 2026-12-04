@@ -7,6 +7,7 @@ pub struct Compression {
     /// Metres of blast radius surrendered while aiming — the MODDED radius
     /// times this weapon's row, times the four fifths the arcane takes.
     pub radius_lost_m: f64,
+    pub primary_radius_lost_m: f64,
     /// The row's Stacking Behavior: true = the bonus joins the base-damage
     /// bucket, false = it multiplies beside it.
     pub adds: bool,

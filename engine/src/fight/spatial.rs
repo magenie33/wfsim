@@ -223,6 +223,7 @@ pub(super) fn launch<'p>(
     bodies: &[Body],
     rec: &mut crate::record::Record,
 ) {
+    let projectile_speed_mps = active.projectile_speed_mps.map(|speed| speed * l.flight_speed_multiplier);
     let burst_completed = Some(
         me.ammo
             .rounds_this_mag
@@ -359,7 +360,7 @@ pub(super) fn launch<'p>(
             active.punch_through_m + l.pierce_live_m
         };
         let fire_origin = origins.as_ref().and_then(|o| o[round]);
-        let rebound = active.rebound_blast.zip(active.projectile_speed_mps);
+        let rebound = active.rebound_blast.zip(projectile_speed_mps);
         let (mut path, reflected_from) = if let Some((model, speed)) = rebound {
             let mut path = scene.launch_flight(head, dev, phi, &eligible, fire_origin);
             let reflected = scene.trace_rebound_blast(
@@ -372,10 +373,10 @@ pub(super) fn launch<'p>(
             let max_range = active
                 .ballistics
                 .filter(|b| b.max_life_seconds > 0.0 && !active.range_m.is_finite())
-                .and_then(|b| active.projectile_speed_mps.map(|v| v * f64::from(b.max_life_seconds)))
+                .and_then(|b| projectile_speed_mps.map(|v| v * f64::from(b.max_life_seconds)))
                 .unwrap_or(active.range_m);
             let homing = active.homing.or_else(|| {
-                let speed = active.projectile_speed_mps? as f32;
+                let speed = projectile_speed_mps? as f32;
                 (active.bespoke.as_ref().is_some_and(|b| b.beacon_crit_chance_bonus > 0.0)
                     && l.t < me.bespoke.beacon_until)
                     .then_some(crate::model::Homing {
@@ -393,7 +394,7 @@ pub(super) fn launch<'p>(
             let wave = active.ballistics.and_then(|b| b.wave_resize);
             let key = if active.continuous && !split_multishot
                 && dev.to_bits() == 0 && phi.to_bits() == 0
-                && active.projectile_speed_mps.is_none() && homing.is_none()
+                && projectile_speed_mps.is_none() && homing.is_none()
                 && wave.is_none() && !active.projectile_reverse_query
                 && active.rebound_blast.is_none() && active.lock_on.is_none()
                 && active.ricochet.is_none() && active.attractor_seconds.is_none()
@@ -415,7 +416,7 @@ pub(super) fn launch<'p>(
                 } else { None };
                 let path = scene.trace_for_form_screened(
                     Some(active.form.id()),
-                    head, dev, phi, active.projectile_speed_mps, homing, pierce,
+                    head, dev, phi, projectile_speed_mps, homing, pierce,
                     every_body, active.projectile_reverse_query,
                     trace_width, wave, max_range, &eligible, fire_origin, screen,
                 );
@@ -430,26 +431,48 @@ pub(super) fn launch<'p>(
                 path.muzzle
             };
             scene.apply_head_attractor(
-                &mut path, phys_origin, active.projectile_speed_mps, trace_width,
+                &mut path, phys_origin, projectile_speed_mps, trace_width,
                 max_range, pierce, every_body, &head_attractors,
             );
             if let Some(lock) = active.lock_on {
                 lock_shot(&scene, active, lock, &eligible, head, l.t, bodies, me, &mut path);
             }
             let reflected = active.ricochet.filter(|r| r.reflects_from_surfaces)
-                .map_or(usize::MAX, |r| scene.reflect_path(&mut path, r.bounces,
-                    active.projectile_speed_mps, active.projectile_width_m * 0.5,
+                .map_or(usize::MAX, |r| scene.reflect_path(&mut path, phys_origin, r, every_body,
+                    projectile_speed_mps, active.projectile_width_m * 0.5, wave,
                     max_range, pierce, &eligible));
             (path, reflected)
         };
+        let cube = active.bespoke.as_ref().and_then(|b| b.shootable_cube);
+        if let Some((spec, blast)) = cube.zip(active.radial) {
+            let floor = scene.floor_contact(path.muzzle, path.direction, projectile_speed_mps, active.range_m);
+            let plant = me.other.is_some();
+            if plant || (path.impacts.is_empty() && floor.is_none()) {
+                // The cube-and-beam policy aims short of the first surface so the beam can hit the cube.
+                let distance = if plant {
+                    path.impacts.first().map_or(active.range_m, |h| h.travel)
+                        .min(floor.map_or(active.range_m, |(_, dist, _)| dist)) - blast.radius_m
+                } else { active.range_m };
+                let point = path.muzzle.along(path.direction, distance.max(0.0));
+                spawn_quanta_cubes(copies, l.t, spec, blast, active.compression_keeps,
+                    super::interactive_orbs::OrbCentre::Spatial(point), active.compression_multiplier != 1.0,
+                    &mut me.bespoke);
+                path.impacts.clear();
+                path.radial_impacts.clear();
+                path.stopped_at = Some(point);
+                rec.trace_spatial(l.t, l.shot, round as u32, path);
+                continue;
+            }
+            path.impacts.truncate(1);
+        }
         let mut seeds = beam::seeds(&scene, &mut path, active, &eligible, me.tendril.count, &mut me.beam_radius_cache);
         let mut contact_blasts = Vec::new();
         let mut surface_blasts = Vec::new();
         let arming_m = active.ballistics.map_or(0.0, |b| f64::from(b.arming_distance_m));
         let expiry_only_fuse_m = active
             .ballistics
-            .filter(|b| active.orb.is_none() && b.explode_on_expiry && !b.explode_on_impact && b.max_life_seconds > 0.0)
-            .and_then(|b| active.projectile_speed_mps.map(|v| v * f64::from(b.max_life_seconds)));
+            .filter(|b| cube.is_none() && active.orb.is_none() && b.explode_on_expiry && !b.explode_on_impact && b.max_life_seconds > 0.0)
+            .and_then(|b| projectile_speed_mps.map(|v| v * f64::from(b.max_life_seconds)));
         if let Some(radial) = active.radial.filter(|_| rebound.is_some()) {
             for det in &path.detonations {
                 if det.travel < arming_m {
@@ -489,13 +512,13 @@ pub(super) fn launch<'p>(
             }
         } else if let Some(radial) = active.radial.filter(|_| rebound.is_none() && active.homing.is_none()) {
             let floor_hit = scene.floor_contact(
-                path.muzzle, path.direction, active.projectile_speed_mps, active.range_m,
+                path.muzzle, path.direction, projectile_speed_mps, active.range_m,
             );
             if let Some(fuse_m) = expiry_only_fuse_m {
                 if floor_hit.is_none_or(|(_, dist, _)| dist >= fuse_m) {
                     if let Some(line) = path.direction.normalized() {
                         let point = path.muzzle.along(line, fuse_m);
-                        let seconds = active.projectile_speed_mps.map_or(0., |v| fuse_m / v);
+                        let seconds = projectile_speed_mps.map_or(0., |v| fuse_m / v);
                         path.detonations.push(crate::scene::DetonationTrace {
                             point, seconds, travel: fuse_m, body: None, expired: true,
                         });
@@ -533,7 +556,7 @@ pub(super) fn launch<'p>(
         if let Some(pulse) = active.impact_radial.filter(|r| r.takes_multishot || copy_offset == 0) {
             let contact = match path.impacts.first() {
                 Some(hit) => Some((hit.point, hit.travel, hit.seconds)),
-                None => scene.floor_contact(path.muzzle, path.direction, active.projectile_speed_mps, active.range_m),
+                None => scene.floor_contact(path.muzzle, path.direction, projectile_speed_mps, active.range_m),
             };
             if let Some((point, travel, seconds)) = contact.filter(|(_, travel, _)| *travel >= arming_m) {
                 pulse_on_surface = path.impacts.is_empty();
@@ -647,7 +670,7 @@ pub(super) fn launch<'p>(
             miss_stopped_at = path.stopped_at.or_else(|| {
                 active.attractor_seconds.and_then(|_| {
                     scene
-                        .floor_contact(path.muzzle, path.direction, active.projectile_speed_mps, active.range_m)
+                        .floor_contact(path.muzzle, path.direction, projectile_speed_mps, active.range_m)
                         .map(|(pt, _, _)| pt)
                 })
             });

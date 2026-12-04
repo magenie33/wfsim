@@ -28,6 +28,17 @@ impl IncomingAttack {
             let mut speed: f64 = 1.0;
             let mut boundary = until;
             if let Some(body) = source {
+                let mut chill = 0_u32;
+                for &expiry in &body.debuffs.freeze {
+                    if expiry > self.clock {
+                        chill += 1;
+                        boundary = boundary.min(expiry);
+                    }
+                }
+                if chill > 0 {
+                    // Freeze's action-speed table spans 50% to 90% reduction.
+                    speed = 0.5 - 0.05 * f64::from(chill.min(9) - 1);
+                }
                 for &(_, _, expiry, multiplier) in &body.debuffs.slow_fields {
                     if expiry > self.clock {
                         speed = speed.min(multiplier);

@@ -246,7 +246,7 @@ fn m104_compression_shrinks_the_explosion_it_is_paid_for() {
     // A ROW THE TABLE MARKS `doesnt_work` TAKES NOTHING AND SHRINKS NOTHING —
     // the Komorex's zoom explosion, at 0% effectiveness.
     let (komorex, komorex_mult) = with_arcane(compression(5), "komorex");
-    assert!((komorex - 3.5).abs() < 1e-9, "the row pays nothing: {komorex}");
+    assert_eq!(komorex, with_arcane(ArcaneFx::none(), "komorex").0);
     assert!((komorex_mult - 1.0).abs() < 1e-9, "…and multiplies nothing");
 }
 

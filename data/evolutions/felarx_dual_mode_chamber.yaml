@@ -9,24 +9,9 @@ description: "Reload toggles the weapon between +100% Projectile Speed and +4m P
 selection: choose_one
 
 effects:
-  # from: "Reload toggles the weapon between +100% Projectile Speed and +4m Punch Through"
-  # …of which only the projectile-speed side is modelled; the toggle and the
-  # punch-through side are declared below.
-  - kind: projectile_speed_bonus
-    value: 1.0
-  # NOT MODELLED — a TODO, not an edge, and the clause is why. It is a TOGGLE
-  # between two grants and only ONE of them is out of scope: +4 m punch through
-  # buys a second body this arena does not have, but +100% Projectile Speed is a
-  # stat this engine does model where it changes a pool (UNMODELLED.md §2). A
-  # perk that is half an edge is not an edge.
-  #
-  # What it actually needs is a DECISION rather than machinery: the toggle is a
-  # play pattern, and picking a side for the player is the owner's call, not the
-  # model's (UNMODELLED.md §"Open decisions").
-  #
-  # The intake's own transcription dropped the projectile-speed half here — the
-  # clause below is the card's, restored.
-  - kind: unmodelled_reload_toggles_projectile_speed_or_punch_through
+  - kind: reload_chamber
+    speed_bonus: 1.0
+    punch_through_m: 4.0
 
 source:
   url: https://wiki.warframe.com/w/Felarx

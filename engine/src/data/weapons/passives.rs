@@ -120,7 +120,18 @@ pub fn passive_lines(weapon: &str) -> Vec<String> {
             c.seconds
         ));
     }
-    if let Some(top) = s.scope.last() {
+    for level in &s.scope {
+        if let (Some(m), Some(profile)) = (level.magnification, level.attack) {
+            let mut effects = Vec::new();
+            if profile.damage_bonus != 0.0 { effects.push(format!("{:+.0}% damage", 100.0 * profile.damage_bonus)); }
+            if profile.fire_rate_bonus != 0.0 { effects.push(format!("{:+.0}% fire rate", 100.0 * profile.fire_rate_bonus)); }
+            if profile.blast_radius_m > 0.0 { effects.push(format!("{} m blast radius", profile.blast_radius_m)); }
+            if profile.punch_through_m > 0.0 { effects.push(format!("+{} m punch through", profile.punch_through_m)); }
+            if profile.recoil_reduction != 0.0 { effects.push(format!("{:+.0}% recoil", 100.0 * profile.recoil_reduction)); }
+            out.push(format!("{m}x zoom: {}.", effects.join(", ")));
+        }
+    }
+    if let Some(top) = s.scope.last().filter(|z| z.attack.is_none()) {
         // THE SENTENCE NAMES WHAT THE SCOPE ACTUALLY PAYS. A level grants
         // exactly ONE of the four fields — that is why they are four fields —
         // so the top level's first non-zero one is the kind, and each level is

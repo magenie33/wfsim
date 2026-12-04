@@ -647,14 +647,6 @@ notes:
     AN EDGE, NOT A GAP — see docs/UNMODELLED.md. The clause is understood;
     this simulator cannot pay it out, and the reason will not change with
     any amount of work on evolutions.
-  edge_gap_see_docs_2: |
-    AN EDGE, NOT A GAP — see docs/UNMODELLED.md. VERBATIM
-    (Braton_Incarnon_Genesis, the row's effect cell and its notes):
-      * On Punch Through Hit: '''20%''' chance for '''10%''' Ammo restored.
-      * The bonus does not apply to the Incarnon form.
-      * A second target does not need to be hit, the bullet just has to have
-        some amount of punch-through.
-    The variant cell is one colspan="4" dash, so all four Bratons take it.
   edge_gap_whose_shield: |
     AN EDGE, NOT A GAP. WHOSE shield is the whole question, and only one page
     in the family answers it — the Gorgon's notes cell: "This is on personal
@@ -1222,12 +1214,6 @@ notes:
     It is transcribed PER ROW rather than generalised: the Bronco's Speeding
     Bullet prints the same 1.2 and its Notes cell carries no such line, so it
     keeps 1.2. Six of the roster's eight sprint gates move and two do not.
-  trigger_reachable_here_does: |
-    THE TRIGGER IS REACHABLE HERE. It does NOT need a second body behind the
-    first — the wiki says the opposite in as many words — so `one_target` is
-    the wrong reason to admit anything about it.
-    What it cannot pay out is the payload: this arena runs on infinite ammo, so
-    a restored round buys nothing.
   two_at_time_across: |
     TWO AT A TIME, ACROSS BOTH WEAPONS: "Residual Arcanes can only have **two**
     active puddles at a time. For example; creating two puddles with a primary

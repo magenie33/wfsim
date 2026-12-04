@@ -328,7 +328,11 @@ impl Entrant {
         // stating its switch time may do.
         let params = match &self.toggle {
             Some(tb) => {
-                let secs = wfsim_engine::data::weapons::spec(&info.id).and_then(|s| s.mode_switch_seconds).ok_or_else(|| {
+                let secs = wfsim_engine::data::weapons::spec(&info.id).and_then(|s| {
+                    let signature = s.bespoke.as_ref().and_then(|b| b.signature.as_ref())
+                        .filter(|bonus| bonus.matches(&tenno.id)).and_then(|bonus| bonus.mode_switch_seconds);
+                    signature.or(s.mode_switch_seconds)
+                }).ok_or_else(|| {
                     err_json(format!("{} states no time to switch modes, so its list cannot switch inside the fight", info.name))
                 })?;
                 let other = FightParams::for_entrant(&panel_of(tb), None, || unreachable!("a toggled mode states no window"), arena, &self.arcane_fx, &self.terms);

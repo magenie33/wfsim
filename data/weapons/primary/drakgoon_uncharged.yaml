@@ -12,6 +12,7 @@ introduced: "11.6"
 co_behavior: additive_with_base_damage
 
 attack:
+  ricochet: { reflects_from_surfaces: true, walls_only: true, bounces: 1, headshot_chance: 0.0 }
   extra_hit_reads: even   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from_2
   spread:
@@ -29,9 +30,6 @@ attack:
   punch_through_m: 1.5
   # see notes: no_range_row_attack
   damage: { impact: 8, puncture: 8, slash: 24 }   # 40 a pellet, 400 a shot
-
-unmodeled:
-- Shots ricochet once (wiki); there are no walls here.
 
 source:
   url: https://wiki.warframe.com/w/Drakgoon

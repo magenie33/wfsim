@@ -157,6 +157,8 @@ impl EvolutionDef {
                 EvoEffect::Impale(radius, duration, per) => format!("impales enemies within {radius} m for {duration} s plus {per} s per extra combo tier"),
                 EvoEffect::ImpalePuncture(n) => format!("{n} Puncture stacks while impaled"),
                 EvoEffect::ImpaleVulnerability(v) => format!("+{}% status chance against impaled enemies", 100.0 * v),
+                EvoEffect::ReloadChamber { speed_bonus, punch_through_m } => format!("Reload alternates +{punch_through_m} m punch through and +{:.0}% projectile speed.", speed_bonus * 100.0),
+                EvoEffect::ReserveOnPierce { chance, fraction } => format!("{:.0}% chance to restore {:.0}% of reserve capacity on a punch-through hit", chance * 100.0, fraction * 100.0),
                 EvoEffect::ImpaleEfficiency(v, duration, n) => format!("+{}% heavy efficiency for {duration} s on impaling {n} enemies", 100.0 * v),
                 EvoEffect::SlideSlash(range, duration) => format!("slide hits grant {range} m reach and forced Slash for {duration} s"),
                 EvoEffect::DamageField(field) => format!("{} creates a {} m field dealing {} {} each second for {} s",

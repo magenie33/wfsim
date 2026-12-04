@@ -2167,7 +2167,7 @@ fn radial_status_pulses_do_not_pollute_neighbour_co_or_evict_other_gas_clouds() 
         v
     };
     let mut area = AreaProcs::new(crate::rules::space::Neighbours::build(&p.body_positions()));
-    let scale = InstanceScale {
+    let scale = InstanceScale { extra_proc_seconds: 0.0,
         native_source: None, native_part: None, mb_live: 200.0, crit_multiplier: 1.0,
         part_factor: 1.0, landing: ProcLanding::default(), attrition: 1.0,
         xh_bracket: 1.0, status_damage_live: 0.0,

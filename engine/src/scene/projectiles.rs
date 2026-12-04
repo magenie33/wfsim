@@ -4,13 +4,36 @@ use crate::rules::geometry::penetration::{ReverseHit, projectile_exit, reverse_s
 
 #[wfsim_gas_macro::metered]
 impl Scene {
+    pub(super) fn wall_contact(&self, from: Vec3, direction: Vec3) -> Option<(f64, Vec3)> {
+        let half = self.input.projectile_wall_half_extents_m?;
+        let root = self.input.player.world.0;
+        let mut nearest = None;
+        for (axis, center, extent) in [(0, root[3], half[0]), (2, root[11], half[1])] {
+            let v = direction.0[axis];
+            if v.abs() < 1e-12 { continue; }
+            let sign = v.signum();
+            let distance = (center + sign * extent - from.0[axis]) / v;
+            if distance >= 0.0 && nearest.is_none_or(|(d, _)| distance < d) {
+                let mut normal = Vec3([0.0; 3]);
+                normal.0[axis] = -sign;
+                nearest = Some((distance, normal));
+            }
+        }
+        nearest
+    }
+
+    fn projectile_surface(&self, from: Vec3, direction: Vec3) -> (f64, Vec3) {
+        let floor = floor_distance(from, direction, self.input.player.world.0[7]);
+        self.wall_contact(from, direction).filter(|(d, _)| *d < floor)
+            .unwrap_or((floor, Vec3([0., 1., 0.])))
+    }
+
     /// An explosive projectile follows each reflected leg until a blocking
     /// contact spends its final rebound or the flight timer expires.
     pub(crate) fn trace_rebound_blast(
         &self, path: &mut Flight, model: crate::model::ReboundBlast,
         mut speed: f64, width: f64, eligible: &[bool],
     ) -> usize {
-        let floor = self.input.player.world.0[7];
         let Some(mut direction) = path.direction.normalized() else { return 0 };
         let mut from = path.muzzle;
         let mut seconds = 0.;
@@ -19,7 +42,7 @@ impl Scene {
         let mut direct_before_reflection = None;
         for remaining in (0..=model.reflections).rev() {
             let reach = speed * (expires_at - seconds).max(0.);
-            let ground = floor_distance(from, direction, floor);
+            let (ground, surface_normal) = self.projectile_surface(from, direction);
             let hit = self.contact_impact(from, direction, reach.min(ground), width, eligible);
             let floor_contact = hit.is_none() && ground <= reach;
             let leg = hit.as_ref().map_or(reach.min(ground), |h| h.travel);
@@ -37,7 +60,7 @@ impl Scene {
             if expired || remaining == 0 { break; }
             let normal = match hit {
                 Some(h) => self.surface_normal(h),
-                None => Some(Vec3([0., 1., 0.])),
+                None => Some(surface_normal),
             };
             let Some(normal) = normal else { break };
             if model.start_life_on_impact && direct_before_reflection.is_none() {
@@ -56,32 +79,35 @@ impl Scene {
     /// proxy. Equal normal/tangent restitution preserves mirror direction.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn reflect_path(
-        &self, path: &mut Flight, bounces: u32, speed: Option<f64>, width: f64,
+        &self, path: &mut Flight, origin: Vec3, reflection: crate::model::Ricochet, every_body: bool, speed: Option<f64>, width: f64,
+        wave: Option<crate::model::WaveResize>,
         range: f64, pierce: f64, eligible: &[bool],
     ) -> usize {
         let end = range.min(speed.unwrap_or(100_000.) * self.input.maximum_flight_seconds);
-        let floor = self.input.player.world.0[7];
         let Some(mut direction) = path.direction.normalized() else { return path.impacts.len() };
-        let first_floor = floor_distance(path.muzzle, direction, floor);
+        let (first_floor, first_normal) = self.projectile_surface(origin, direction);
         let stop = path.stopped_at.and_then(|at| path.impacts.last().copied().filter(|h| h.point == at));
         let stopping = stop.filter(|h| h.travel <= first_floor);
         path.impacts.retain(|h| h.travel <= first_floor);
         path.stopped_at = stopping.map(|h| h.point);
         let first = path.impacts.len();
         let (mut from, mut travel, mut normal) = if let Some(hit) = stopping {
+            if reflection.walls_only { return first; }
             let Some(normal) = self.surface_normal(hit) else { return first };
             (hit.point, hit.travel, normal)
         } else if first_floor < end {
-            (path.muzzle.along(direction, first_floor), first_floor, Vec3([0., 1., 0.]))
+            (origin.along(direction, first_floor), first_floor, first_normal)
         } else {
             return first;
         };
+        let eligible_at_launch = eligible;
         let mut eligible = eligible.to_vec();
         let mut budget = path.impacts.last().map_or(pierce as f32, |h| h.remaining);
         for hit in &path.impacts {
             eligible[hit.body] = false;
         }
-        for _ in 0..bounces {
+        for _ in 0..reflection.bounces {
+            if reflection.walls_only { eligible.copy_from_slice(eligible_at_launch); }
             direction = direction.along(normal, -2. * direction.dot(normal));
             path.bends.push(SurfaceBend { point: from, normal, direction, travel });
             // Step past the contact to avoid querying that surface at zero.
@@ -89,18 +115,27 @@ impl Scene {
             travel += 1e-6;
             let reach = end - travel;
             if reach <= 0. { break; }
-            let step_to_floor = floor_distance(from, direction, floor);
+            let (step_to_floor, next_normal) = self.projectile_surface(from, direction);
             let limit = reach.min(step_to_floor);
             let mut first_blocking = None;
+            let wave = wave.zip(speed).map(|(mut wave, speed)| {
+                let elapsed = (travel / speed) as f32;
+                let (radius, height) = crate::rules::geometry::ballistics::wave_dimensions(wave, elapsed, 1.0);
+                wave.initial_radius_m = radius;
+                wave.initial_height_m = height;
+                wave.resize_duration_seconds = (wave.resize_duration_seconds - elapsed).max(0.0);
+                (wave, speed)
+            });
+            let ray = super::Ray::with_wave(from, direction, limit, width, wave);
             for BodyHit { body, proxy, part, enter, exit } in Self::hits(
-                &self.bodies, &self.bounds, Some(&self.soa), super::Ray::plain(from, direction, limit, width),
+                &self.bodies, &self.bounds, Some(&self.soa), ray,
             ) {
                 if !eligible[body] { continue; }
                 let point = from.along(direction, enter);
                 let leaving = from.along(direction, exit);
                 let thickness = point.minus(leaving).length();
                 let material = thickness as f32;
-                let passes = budget > 0. && material <= budget;
+                let passes = every_body || (budget > 0. && material <= budget);
                 let hit = Impact {
                     body, proxy: self.bodies[body].proxies[proxy].proxy.cache_index, part,
                     point, exit: leaving, travel: travel + enter,
@@ -117,13 +152,17 @@ impl Scene {
                 }
             }
             if let Some(hit) = first_blocking {
+                path.stopped_at = Some(hit.point);
+                if reflection.walls_only { break; }
                 let Some(next_normal) = self.surface_normal(hit) else { break };
                 (from, travel, normal) = (hit.point, hit.travel, next_normal);
             } else if step_to_floor < reach {
                 from = from.along(direction, step_to_floor);
                 travel += step_to_floor;
-                normal = Vec3([0., 1., 0.]);
+                normal = next_normal;
+                path.stopped_at = Some(from);
             } else {
+                path.stopped_at = Some(from.along(direction, reach));
                 break;
             }
         }
@@ -866,8 +905,7 @@ impl Scene {
     ) -> Option<(Vec3, f64, f64)> {
         let line = direction.normalized()?;
         let max_distance = range.min(speed.unwrap_or(100_000.) * self.input.maximum_flight_seconds);
-        let floor = self.input.player.world.0[7];
-        let dist = floor_distance(from, line, floor);
+        let (dist, _) = self.projectile_surface(from, line);
         if !dist.is_finite() || dist > max_distance {
             return None;
         }

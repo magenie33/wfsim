@@ -36,6 +36,18 @@ pub(super) struct ForkedSeeds {
 }
 
 #[wfsim_gas_macro::metered]
+fn radius_recipient(scene: &Scene, active: &FightParams, body: usize, endpoint: Vec3) -> Impact {
+    let mut impact = scene.beam_recipient(body, endpoint);
+    if active.bespoke.as_ref().is_some_and(|b| b.beam_radius_hits_nearest_part) {
+        impact.part = scene.nearest_part_to(endpoint, body);
+        impact.point = scene.body_part_origin(body, impact.part);
+        impact.exit = impact.point;
+        impact.travel = impact.point.minus(endpoint).length();
+    }
+    impact
+}
+
+#[wfsim_gas_macro::metered]
 impl Seed {
     fn new(kind: Option<BeamContactKind>, multishot: bool) -> Self {
         Self { kind, multishot, links: Vec::new() }
@@ -73,7 +85,7 @@ pub(super) fn seeds(
             radius_cache.visit(
                 scene, radius::Query { center: endpoint, radius: beam.damage_radius_m, node: None },
                 eligible, &mut taken, None, |body| {
-                    let impact = scene.beam_recipient(body, endpoint);
+                    let impact = radius_recipient(scene, active, body, endpoint);
                     add_seed(&mut seeds, path, impact, endpoint,
                              BeamContactKind::Radius, beam.radius_takes_multishot);
                 },
@@ -189,7 +201,7 @@ pub(super) fn forked_seeds(
                 radius_cache.visit(
                     scene, radius::Query { center: endpoint, radius: beam.damage_radius_m, node: None },
                     eligible, &mut taken, None, |body| {
-                        let impact = scene.beam_recipient(body, endpoint);
+                        let impact = radius_recipient(scene, active, body, endpoint);
                         path.beam_contacts.push(BeamContact {
                             kind: BeamContactKind::Radius, from: endpoint, impact, share: 1.,
                         });

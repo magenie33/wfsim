@@ -134,8 +134,21 @@ pub fn resolve_for(
         .and_then(|bs| bs.signature.as_ref())
         .filter(|s| s.matches(&tenno.id))
         .map_or(0.0, |s| s.flat_base_status_chance);
-    let base = if gated_flat > 0.0 || gated_mag > 0.0 || strength != 1.0 || fight_flat > 0.0 || fight_flat_co > 0.0 || sig_flat_sc > 0.0 {
+    let zoom = if tenno.state.aiming { base.zoom_level(tenno.state.scope_zoom) } else { crate::model::ZoomLevel::default() };
+    let has_scoped_attack = base.scope.iter().any(|level| level.attack.is_some());
+    let base = if has_scoped_attack || gated_flat > 0.0 || gated_mag > 0.0 || strength != 1.0 || fight_flat > 0.0 || fight_flat_co > 0.0 || sig_flat_sc > 0.0 {
         let mut b = base.clone();
+        if has_scoped_attack {
+            let profile = zoom.attack.unwrap_or_default();
+            b.scale_base_damage(1.0 + profile.damage_bonus);
+            b.base_fire_rate *= 1.0 + profile.fire_rate_bonus;
+            b.punch_through_m += profile.punch_through_m;
+            if profile.blast_radius_m == 0.0 {
+                b.radial = None;
+            } else if let Some(radial) = b.radial.as_mut() {
+                radial.radius_m = profile.blast_radius_m;
+            }
+        }
         b.scale_base_damage(strength);
         if gated_flat > 0.0 {
             // A GATED FLAT ADD ASKS THE SAME QUESTION THE UNGATED ONE DOES,
@@ -207,7 +220,6 @@ pub fn resolve_for(
     // wipes this too: "set to its default ignoring other bonuses" does not make
     // an exception for where the bonus came from.
     // THE LEVEL THE TENNO IS ON, and nothing at all from the hip.
-    let zoom = if tenno.state.aiming { base.zoom_level(tenno.state.scope_zoom) } else { crate::model::ZoomLevel::default() };
     cc += zoom.crit_chance;
     cd += zoom.crit_multiplier;
     // …and the Lanka's, which is NOT a bucket term. Its bonus is "a flat
@@ -393,6 +405,9 @@ pub fn resolve_for(
     // property of the weapon by the time `resolve` runs (evolutions are folded
     // into `WeaponBase` first), and it shares its bucket with the mods'.
     let mut indirect: Vec<(IndirectStat, f64)> = base.indirect.clone();
+    if let Some(recoil) = zoom.attack.map(|p| p.recoil_reduction).filter(|v| *v != 0.0) {
+        indirect.push((IndirectStat::Recoil, recoil));
+    }
     // …plus any the PLAYER's state opens. Same bucket the mods and the
     // unconditional evolutions feed, so it sums rather than multiplying.
     {
@@ -1278,10 +1293,18 @@ pub fn resolve_for(
             .map(|r| (r.radius_m + flat_blast_radius_m) * if r.takes_blast_radius_mods { 1.0 + br } else { 1.0 })
             .or_else(|| base.lingering.as_ref().map(|f| f.radius_m * (1.0 + br)))
             .unwrap_or(0.0);
+        let merged = c.radius_calculation == "merged";
+        let primary_radius_lost_m = if merged {
+            crate::data::weapons::spec(base.group_id).and_then(|s| s.attack.radial.as_ref()).map_or(0.0, |r| {
+                let radius = (r.radius_m + flat_blast_radius_m) * if r.takes_blast_radius_mods { 1.0 + br } else { 1.0 };
+                radius * (1.0 - COMPRESSION_RADIUS_KEPT)
+            })
+        } else { 0.0 };
         let considered = c
             .reads_radius_m
-            .map_or(attack_radius * c.effectiveness, |m| m * (1.0 + br));
+            .map_or(if merged { attack_radius } else { attack_radius * c.effectiveness }, |m| m * (1.0 + br));
         compression = Some(Compression {
+            primary_radius_lost_m,
             radius_lost_m: considered * (1.0 - COMPRESSION_RADIUS_KEPT),
             // THE ROW'S OTHER COLUMN, and the same split Condition Overload
             // has: `adds` joins the base-damage bucket and is diluted by

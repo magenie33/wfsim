@@ -2294,3 +2294,225 @@ fn both_timed_bows_keep_three_distinct_release_profiles_in_combat() {
         assert!(!direct(&record(&p)).is_empty(), "{weapon} {mode}");
     }
 }
+
+#[test]
+fn direct_kill_cloud_reaches_only_nearby_survivors() {
+    let mut p = params(&json!({"weapon":"purgator_1","mode":"base","enemy":"crewman","level":1,
+        "target_at":[0,5],"formation":[{"at":[2,5]},{"at":[10,5]}],
+        "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}},
+        "duration":4,"runs":1}));
+    p.foe.base_shield = 0.;
+    p.foe.base_health = 1.;
+    p.spread = None;
+    p.status_chance = 0.;
+    p.fire_rate = 0.08;
+    let run = |p: &fight::FightParams| fight::run_once(p, &mut wfsim_engine::rules::rng::Rng::new(7));
+    let killed = run(&p);
+    assert!(killed.kills > 0);
+    assert!(killed.taken.by_body().0[1] > 0.);
+    assert_eq!(killed.taken.by_body().0[2], 0.);
+    p.foe.base_health = 1e9;
+    assert_eq!(run(&p).taken.by_body().0[1], 0.);
+}
+
+#[test]
+fn reserve_recovery_requires_penetration_but_only_one_target() {
+    let mut v = request("braton", 1, true);
+    v["mods"] = json!(["metal_auger"]);
+    v["evolutions"] = json!(["braton_gunsmoke_pick_up"]);
+    let mut p = params(&v);
+    p.spread = None;
+    let spec = p.bespoke.as_mut().unwrap();
+    assert_eq!(spec.reserve_on_pierce, Some((0.2,0.1)));
+    spec.reserve_on_pierce = Some((1.,0.1));
+    p.reserve_ammo = 7.;
+    p.magazine_size = 2.;
+    p.infinite_reserve = false;
+    p.reload_seconds = 0.2;
+    p.duration_seconds = 8.;
+    let run = |p: &fight::FightParams| fight::run_once(p, &mut wfsim_engine::rules::rng::Rng::new(7));
+    assert!(run(&p).shots > 9);
+    p.punch_through_m = 0.;
+    assert_eq!(run(&p).shots, 9);
+}
+
+#[test]
+fn a_cube_that_stops_short_uses_the_contact_blast_on_expiry() {
+    for weapon in ["quanta", "quanta_vandal", "tenet_quanta"] {
+        let mut p = params(&json!({"weapon":weapon,"mode":"alternate",
+            "enemy":"thrax_centurion","level":9999,"duration":10.,
+            "scene_3d":{"preset":"source_standard","placement":{"kind":"center_distance","distance":16.5}}}));
+        p.spread = None;
+        p.fire_rate = 0.05;
+        let rec = record(&p);
+        let hits: Vec<_> = rec.events().iter().filter_map(|e| match &e.kind {
+            Kind::Damage(d) => Some((e.t, d.origin)), _ => None,
+        }).collect();
+        assert!(hits.iter().any(|(t,o)| (*t - 9.).abs() < 0.01 && *o == wfsim_engine::record::Origin::Orb),
+            "{weapon} {hits:?} {:?}", rec.spatial_flights().first().map(|f| (&f.flight.muzzle, &f.flight.impacts)));
+        assert!(hits.iter().all(|(t,_)| *t >= 9.));
+    }
+}
+
+#[test]
+fn radial_proc_time_is_added_before_duration_mods_and_does_not_extend_direct_procs() {
+    use wfsim_engine::rules::damage::{DamageType, ForcedProcs};
+    let mut p = params(&json!({"weapon":"coda_bubonico","mode":"alternate",
+        "enemy":"corrupted_heavy_gunner","level":9999, "duration":35.,
+        "scene_3d":{"preset":"source_standard","placement":{"kind":"center_distance","distance":5.}}}));
+    p.spread = None;
+    p.burst = None;
+    p.fire_rate = 0.01;
+    p.status_chance = 0.;
+    p.radial.as_mut().unwrap().status_chance = 0.;
+    p.forced_procs = vec![DamageType::Slash];
+    p.radial.as_mut().unwrap().forced_procs = ForcedProcs::from_names(["toxin"]);
+    for (mult, direct_ticks, radial_ticks) in [(1., 6, 15), (2., 12, 30)] {
+        p.status_duration_multiplier = mult;
+        let r = fight::record(&p, 7, 0., 35., 20000, 0);
+        let ticks = |dtype| r.events().iter().filter(|e| matches!(&e.kind, Kind::Damage(d)
+            if d.origin == wfsim_engine::record::Origin::Status && d.dtype == dtype)).count();
+        assert_eq!(ticks(DamageType::Slash), direct_ticks);
+        assert_eq!(ticks(DamageType::Toxin), radial_ticks);
+    }
+}
+
+#[test]
+fn a_partial_magazine_pays_for_one_weaker_grenade() {
+    let mut p = params(&json!({"weapon":"tenet_tetra","mode":"alternate","enemy":"crewman","level":9999,
+        "duration":8,"scene_3d":{"preset":"source_standard","placement":{"kind":"center_distance","distance":5.}}}));
+    p.infinite_reserve = false;
+    p.reserve_ammo = p.magazine_size / 2.;
+    p.spread = None;
+    p.base_crit_chance = 0.;
+    p.status_chance = 0.;
+    let rad = p.radial.as_mut().unwrap();
+    rad.crit_chance = 0.;
+    rad.status_chance = 0.;
+    let r = record(&p);
+    for radial in [false, true] {
+        let hits: Vec<_> = r.events().iter().filter_map(|e| match &e.kind {
+            Kind::Damage(d) if d.radial == radial && d.pellet.is_some() => Some(d.base), _ => None
+        }).collect();
+        assert_eq!(hits.len(), 2, "{radial} {hits:?}");
+        assert!((hits[1] * 2. - hits[0]).abs() < 1e-5, "{radial} {hits:?}");
+    }
+}
+
+#[test]
+fn a_single_projectile_must_reach_three_bodies_for_the_ammo_window() {
+    for (rear_count, opens) in [(1, false), (2, true)] {
+        let mut v = request("felarx", 1, true);
+        for i in 0..rear_count {
+            let mut rear = v["scene_3d"]["enemies"][0].clone();
+            rear["world"][11] = json!(8. + i as f64 * 1.5);
+            rear["world"][7] = json!(0.9);
+            v["scene_3d"]["enemies"].as_array_mut().unwrap().push(rear);
+        }
+        v["scene_3d"]["placement"] = json!({"kind":"supplied"});
+        v["formation"] = fixture::formation(&v["scene_3d"]);
+        v["evolutions"] = json!(["felarx_ruptured_plentitude"]);
+        let mut p = params(&v);
+        p.spread = None;
+        p.reserve_ammo = 0.;
+        p.infinite_reserve = false;
+        p.duration_seconds = 12.;
+        let shots = fight::run_once(&p, &mut wfsim_engine::rules::rng::Rng::new(7)).shots;
+        assert_eq!(f64::from(shots) > p.magazine_size, opens, "{rear_count} rear targets: {shots} shots");
+    }
+}
+
+#[test]
+fn a_wave_stops_at_the_room_wall_and_the_reflected_wave_can_hit_the_same_body() {
+    let trace = |weapon: &str, wall: f64| {
+        let mut p = params(&json!({"weapon":weapon,"mode":"base","enemy":"thrax_centurion","level":9999,
+            "scene_3d":{"preset":"source_standard","projectile_wall_half_extents_m":[20.,wall],
+                "placement":{"kind":"center_distance","distance":6.}},"headshot_pct":0,"duration":2,"runs":1}));
+        p.spread = None;
+        p.fire_rate = 0.05;
+        record(&p)
+    };
+    assert!(direct(&trace("arca_plasmor", 3.)).is_empty());
+    assert_eq!(direct(&trace("arca_plasmor", 8.)).len(), 1);
+    let bounced = trace("tenet_arca_plasmor", 8.);
+    let impacts = &bounced.spatial_flights()[0].flight.impacts;
+    assert!(impacts.len() >= 2 && impacts[0].body == impacts[1].body, "{impacts:?}");
+    assert!(impacts[1].seconds > impacts[0].seconds);
+}
+
+#[test]
+fn signature_mode_switch_keeps_the_battery_and_uses_the_holders_animation() {
+    for weapon in ["fulmin", "fulmin_prime"] {
+        for (frame, seconds) in [("volt", 1.), ("wisp", 0.5), ("wisp_prime", 0.5)] {
+            let p = params(&json!({"weapon":weapon,"form":"base","wielder":{"frame":frame},
+                "apl":[{"action":{"do":"switch_mode","form":"semi_auto"},"when":{"if":"always"}}]}));
+            let toggle = p.toggle.as_ref().unwrap();
+            assert_eq!(toggle.switch_seconds, seconds);
+            assert!(toggle.other.battery.is_some() && p.battery.is_some());
+        }
+    }
+}
+
+#[test]
+fn health_fed_reload_draws_from_the_wielder_and_headshots_can_restore_it() {
+    for weapon in ["hema","coda_hema"] {
+        let input = |pct| json!({"weapon":weapon,"enemy":"corrupted_heavy_gunner","level":9999,
+            "eximus":false,"steel_path":false,"wf_health":400,"headshot_pct":pct,"duration":12,"runs":1,
+            "scene_3d":{"preset":"source_standard","placement":{"kind":"center_distance","distance":5.}}});
+        let run = |pct| {
+            let mut p = params(&input(pct));
+            p.magazine_size = 3.;
+            p.spread = None;
+            p.foe.base_shield = 0.;
+            p.foe.base_overguard = 0.;
+            p.foe.base_armor = 0.;
+            fight::run_once(&p, &mut wfsim_engine::rules::rng::Rng::new(7))
+        };
+        let body = run(0);
+        assert!(body.incoming.reload_health_paid >= 20.);
+        assert_eq!(body.incoming.headshot_health_restored, 0.);
+        let head = run(100);
+        assert!(head.incoming.headshot_health_restored > 0., "{weapon}: heads {} paid {} damage {}", head.headshots, head.incoming.reload_health_paid, head.health_damage);
+        assert!(head.incoming.headshot_health_restored <= head.incoming.reload_health_paid);
+    }
+}
+
+#[test]
+fn holstered_refill_spends_reserve_and_never_fires_a_reload_trigger() {
+    for (weapon, perk) in [("dera","dera_evolved_autoloader"),("dera_vandal","dera_vandal_evolved_autoloader"),
+        ("felarx","felarx_evolved_autoloader")] {
+        let mut p = params(&json!({"weapon":weapon,"mode":"base","evolutions":[perk],"holster_to_refill":true,
+            "enemy":"corrupted_heavy_gunner","level":9999,"duration":15,"runs":1}));
+        assert_eq!(p.holstered_reload_fraction, 0.5);
+        p.magazine_size = 4.;
+        p.infinite_reserve = false;
+        p.reserve_ammo = 4.;
+        p.spread = None;
+        let ran = fight::run_once(&p, &mut wfsim_engine::rules::rng::Rng::new(7));
+        assert_eq!(ran.shots, 8, "{weapon}");
+        assert_eq!(ran.reloads, 0);
+        assert!(ran.downtime_seconds >= 2.);
+        p.tenno.state.holster_to_refill = false;
+        let normal = fight::run_once(&p, &mut wfsim_engine::rules::rng::Rng::new(7));
+        assert!(normal.reloads > 0);
+    }
+}
+
+#[test]
+fn a_manual_reload_changes_the_chamber_for_future_projectiles() {
+    let mut p = params(&json!({"weapon":"felarx","mode":"base","evolutions":["felarx_dual_mode_chamber"],
+        "enemy":"corrupted_heavy_gunner","level":9999,"duration":30,
+        "scene_3d":{"preset":"source_standard","placement":{"kind":"center_distance","distance":8.}}}));
+    p.magazine_size = 1.;
+    p.spread = None;
+    let r = fight::record(&p, 7, 0., 30., 20000, 0);
+    let mut shots = std::collections::BTreeMap::new();
+    for f in r.spatial_flights() {
+        if let Some(hit) = f.flight.impacts.first() {
+            shots.entry(f.shot).or_insert(hit.travel / hit.seconds);
+        }
+    }
+    let speeds: Vec<_> = shots.into_values().take(3).collect();
+    assert_eq!(speeds.len(), 3);
+    assert!((speeds[1] - 2.0 * speeds[0]).abs() < 1e-6 && (speeds[2] - speeds[0]).abs() < 1e-6, "{speeds:?}");
+}

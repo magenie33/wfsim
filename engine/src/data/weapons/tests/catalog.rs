@@ -378,6 +378,7 @@ fn the_only_condition_overload_anomalies_are_the_ones_the_catalog_names() {
         ("catchmoon_secondary", "independent", 1.0),
         ("sporelacer_primary", "independent", 1.0),
         ("tombfinger_primary", "independent", 1.0),
+        ("tombfinger_primary_quick", "independent", 1.0),
         ("tombfinger_secondary", "independent", 1.0),
 
         // THE 2026-08-20 SWEEP, and the reason it found so many at once:

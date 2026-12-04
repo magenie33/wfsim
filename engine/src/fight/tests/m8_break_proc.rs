@@ -35,7 +35,7 @@ impl Probe {
     fn electric(&mut self, head: bool, at: f64) {
         let part = if head { all_head().remove(0) } else { mono_body(1.0).remove(0) };
         let mit = self.body.debuffs.mitigation(at, 1.0, 0.0, 1.0);
-        settle_procs(&[DamageType::Electricity], Seat::WIELDER, at, 0, InstanceScale { native_source: None, native_part: None,
+        settle_procs(&[DamageType::Electricity], Seat::WIELDER, at, 0, InstanceScale { extra_proc_seconds: 0.0, native_source: None, native_part: None,
             mb_live: 160.0, crit_multiplier: 1.0, part_factor: if head { 5.4 } else { 1.0 },
             landing: ProcLanding::at(if head { 1.8 } else { 1.0 }, &part),
             attrition: 1.0, xh_bracket: 1.0, status_damage_live: 0.0,
@@ -760,7 +760,7 @@ fn eg01_magnetic_break_inherits_latest_magnetic_group_and_reverts_head_landing_o
     let mit = split.body.debuffs.mitigation(0.0, 1.0, 0.0, 1.0);
     settle_procs(
         &[DamageType::Magnetic; 10], Seat::WIELDER, 0.0, 0,
-        InstanceScale {
+        InstanceScale { extra_proc_seconds: 0.0,
             native_source: None, native_part: None, mb_live: 10.0, crit_multiplier: 1.0,
             part_factor: 1.0, landing: ProcLanding::default(), attrition: 1.0,
             xh_bracket: 1.0, status_damage_live: 0.0,
@@ -786,7 +786,7 @@ fn eg01_magnetic_break_inherits_latest_magnetic_group_and_reverts_head_landing_o
     let mit0 = rev.body.debuffs.mitigation(0.0, 2.0, 0.0, 1.0);
     settle_procs(
         &[DamageType::Electricity], Seat::WIELDER, 0.0, 0,
-        InstanceScale {
+        InstanceScale { extra_proc_seconds: 0.0,
             native_source: None, native_part: None, mb_live: 160.0, crit_multiplier: 1.0,
             part_factor: 5.4, landing: ProcLanding::at(1.8, &head_part), attrition: 1.0,
             xh_bracket: 1.0, status_damage_live: 0.0,
@@ -798,7 +798,7 @@ fn eg01_magnetic_break_inherits_latest_magnetic_group_and_reverts_head_landing_o
     let mit1 = rev.body.debuffs.mitigation(0.0, 0.5, 0.0, 1.0);
     settle_procs(
         &[DamageType::Magnetic; 10], Seat::WIELDER, 0.0, 0,
-        InstanceScale {
+        InstanceScale { extra_proc_seconds: 0.0,
             native_source: None, native_part: None, mb_live: 10.0, crit_multiplier: 1.0,
             part_factor: 1.0, landing: ProcLanding::default(), attrition: 1.0,
             xh_bracket: 1.0, status_damage_live: 0.0,
@@ -895,7 +895,7 @@ fn crewman_recharge_matches_native_frame_controls_and_preserves_pool_ownership()
         if blocked {
             let mit = q.body.debuffs.mitigation(0.0, 1.0, 0.0, 1.0);
             settle_procs(&[DamageType::Magnetic], Seat::WIELDER, 0.0, 0,
-                InstanceScale { native_source: None, native_part: None, mb_live: 0.0,
+                InstanceScale { extra_proc_seconds: 0.0, native_source: None, native_part: None, mb_live: 0.0,
                     crit_multiplier: 1.0, part_factor: 1.0, landing: ProcLanding::default(),
                     attrition: 1.0, xh_bracket: 1.0, status_damage_live: 0.0 },
                 &mut q.body.debuffs, &mut q.gal, &mut q.arc, &mut q.body.state,

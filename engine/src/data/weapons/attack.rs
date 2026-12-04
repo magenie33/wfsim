@@ -1133,6 +1133,8 @@ pub struct RicochetSpec {
     #[serde(default)]
     pub reflects_from_surfaces: bool,
     #[serde(default)]
+    pub walls_only: bool,
+    #[serde(default)]
     pub weakpoint_only: bool,
     /// Per-hop ricochet activation probability.
     #[serde(default = "one")]

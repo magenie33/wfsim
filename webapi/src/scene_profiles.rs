@@ -116,6 +116,7 @@ fn catalog_mount_keys() -> Result<BTreeMap<String, serde::de::IgnoredAny>, Strin
 #[serde(deny_unknown_fields)]
 struct SourceRequest {
     preset: Preset,
+    projectile_wall_half_extents_m: Option<[f64; 2]>,
     placement: Option<Placement>,
     #[serde(default)]
     enemy_yaw_deg: f64,
@@ -397,6 +398,7 @@ pub(crate) fn source_default<'a>(
 ) -> Result<Arc<Scene>, String> {
     let SourceRequest {
         preset,
+        projectile_wall_half_extents_m,
         placement,
         enemy_yaw_deg,
         carrier,
@@ -518,6 +520,7 @@ pub(crate) fn source_default<'a>(
             head_proxy: first.head_proxy,
             body_proxy: first.body_proxy,
             maximum_flight_seconds: 2.,
+            projectile_wall_half_extents_m,
             placement: resolved_placement,
             preselected_target: None,
         },

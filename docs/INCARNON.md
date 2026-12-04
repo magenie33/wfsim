@@ -335,8 +335,10 @@ Every gap here is four rows of the same fact.
 - **Munitions Grit**'s +20% multishot has no flat-multishot arm. Its surcharge
   (`multishot_consumes_ammo`) IS modelled, and the pair is circular: the
   surcharge only pays on projectiles multishot generated.
-- **Gunsmoke Pick Up** is out of reach twice — no ammo-restore kind, and a
-  PUNCH THROUGH trigger needs a second body behind the first.
+- **Gunsmoke Pick Up** applies on a base-form projectile hit with positive punch
+  through, including the first target. Each successful roll restores reserve
+  ammo, capped at the weapon's reserve capacity. The client script rounds the
+  restored amount up before granting ammo.
 
 ### The Latron family — three weapons, four kinds
 

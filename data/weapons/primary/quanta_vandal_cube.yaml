@@ -87,9 +87,6 @@ bespoke:
     radius_multiplier: 12.0
     life_seconds: 9.0
 
-unmodeled:
-- A cube left alone detonates after 9 s, which needs a miss and a timer the sim does not run.
-
 source:
   url: https://wiki.warframe.com/w/Quanta_Vandal
 reload_seconds: 2

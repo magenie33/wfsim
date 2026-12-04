@@ -127,6 +127,12 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                 EvoEffect::Impale(radius, duration, per) => base.melee_perks.impale = Some((*radius, *duration, *per)),
                 EvoEffect::ImpalePuncture(n) => base.melee_perks.impale_puncture = *n,
                 EvoEffect::ImpaleVulnerability(v) => base.melee_perks.impale_vulnerability = *v,
+                EvoEffect::ReloadChamber { speed_bonus, punch_through_m } => {
+                    base.bespoke.get_or_insert_with(Default::default).reload_chamber = Some((*speed_bonus, *punch_through_m));
+                }
+                EvoEffect::ReserveOnPierce { chance, fraction } => {
+                    base.bespoke.get_or_insert_with(Default::default).reserve_on_pierce = Some((*chance, *fraction));
+                }
                 EvoEffect::ImpaleEfficiency(v, duration, n) => base.melee_perks.impale_efficiency = Some((*v, *duration, *n)),
                 EvoEffect::SlideSlash(range, duration) => base.melee_perks.slide_slash = Some((*range, *duration)),
                 EvoEffect::DamageField(field) => base.melee_perks.field = Some(*field),

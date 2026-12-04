@@ -129,6 +129,7 @@ mod damage_cache_tests {
 /// One instance's damage scaling, as the status payloads need it.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct InstanceScale {
+    pub(super) extra_proc_seconds: f64,
     pub(super) native_source: Option<crate::rules::upgrades::NativeScalar>,
     pub(super) native_part: Option<crate::model::HitPart>,
     /// Live ModifiedBase (base-damage bucket applied).

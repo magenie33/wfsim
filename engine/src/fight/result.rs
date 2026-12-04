@@ -366,6 +366,10 @@ pub struct IncomingDamage {
     pub blocked: f64,
     pub wielder: f64,
     pub ally: f64,
+    #[serde(default)]
+    pub reload_health_paid: f64,
+    #[serde(default)]
+    pub headshot_health_restored: f64,
 }
 
 #[wfsim_gas_macro::metered]
@@ -374,11 +378,14 @@ impl IncomingDamage {
         self.blocked += other.blocked;
         self.wielder += other.wielder;
         self.ally += other.ally;
+        self.reload_health_paid += other.reload_health_paid;
+        self.headshot_health_restored += other.headshot_health_restored;
     }
 
     pub(super) fn mean(self, runs: u32) -> Self {
         let n = f64::from(runs.max(1));
-        Self { blocked: self.blocked / n, wielder: self.wielder / n, ally: self.ally / n }
+        Self { blocked: self.blocked / n, wielder: self.wielder / n, ally: self.ally / n,
+            reload_health_paid: self.reload_health_paid / n, headshot_health_restored: self.headshot_health_restored / n }
     }
 }
 

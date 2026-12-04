@@ -210,7 +210,7 @@ pub(super) fn weapon_status_scale(turn: &mut Turn, active: &FightParams, at: f64
     let base = active.dot_modified_base.unwrap_or_else(|| active.damage.total());
     let mb_live = base * (1.0 + active.base_damage_bonus + add) / (1.0 + active.base_damage_bonus);
     let status_damage_live = buff_total(active, crate::model::BuffGrant::StatusDamage, turn.buff_stacks, at);
-    InstanceScale { native_source: None, native_part: None, mb_live, crit_multiplier: 1.0, part_factor: 1.0, landing: ProcLanding::default(),
+    InstanceScale { extra_proc_seconds: 0.0, native_source: None, native_part: None, mb_live, crit_multiplier: 1.0, part_factor: 1.0, landing: ProcLanding::default(),
         attrition: 1.0, xh_bracket: active.extra_hit_bracket(at, turn.w), status_damage_live }
 }
 
@@ -367,7 +367,7 @@ pub(super) fn settle_reload_return(
                         bodies[0].state.proc_handlers,
                         &mut d.status,
                     );
-                    let scale = InstanceScale {
+                    let scale = InstanceScale { extra_proc_seconds: 0.0,
                         native_source: None,
                         native_part: None,
                         mb_live: mb,
@@ -474,7 +474,7 @@ pub(super) fn settle_reload_return(
                             body.state.proc_handlers,
                             &mut d.status,
                         );
-                        let scale = InstanceScale {
+                        let scale = InstanceScale { extra_proc_seconds: 0.0,
                             native_source: None,
                             native_part: None,
                             mb_live: explosion.modified_base * falloff,

@@ -741,6 +741,9 @@ impl Scene {
     }
 
     fn prepare_internal(mut input: Scene3d, count: usize, head_center: bool, aim: Option<FloorAim>, proxy_limit: usize) -> Result<Self, String> {
+        if input.projectile_wall_half_extents_m.is_some_and(|v| v.iter().any(|m| !m.is_finite() || *m <= 0.0)) {
+            return Err("projectile wall half extents must be finite and positive".into());
+        }
         if input.enemies.len() != count || count == 0 || count > 361 {
             return Err("scene_3d needs one model per arena enemy (maximum 361)".into());
         }
@@ -1769,6 +1772,11 @@ impl Scene {
         let mut accumulated = 0.0_f32;
         let max_distance = range.min(speed.unwrap_or(100_000.) * self.input.maximum_flight_seconds);
         let line = flight.direction.normalized().unwrap_or(self.reticles[usize::from(head)].direction);
+        let wall = self.wall_contact(phys_origin, line);
+        let max_distance = if let Some((distance, _)) = wall.filter(|(d, _)| *d <= max_distance) {
+            flight.stopped_at = Some(phys_origin.along(line, distance));
+            distance
+        } else { max_distance };
         if projectile_reverse_query && !every_body && maximum.is_finite() && wave_resize.is_none() {
             self.trace_kinematic_from(&mut flight, phys_origin, line, max_distance, width * 0.5, speed, maximum, eligible);
             return flight;

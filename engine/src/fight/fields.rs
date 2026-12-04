@@ -513,7 +513,7 @@ pub(super) fn field_tick_seeded(
         foe.proc_handlers(),
         &mut d.status,
     );
-    let scale = InstanceScale { native_source: None, native_part: None,
+    let scale = InstanceScale { extra_proc_seconds: 0.0, native_source: None, native_part: None,
             mb_live,
             crit_multiplier,
             // A STATUS IS STAMPED WITH THE MULTIPLIERS OF THE HIT THAT APPLIED

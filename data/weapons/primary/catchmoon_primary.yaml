@@ -85,8 +85,8 @@ attack:
   forced_impact_range: { within_m: 9, scales_with_projectile_speed: true }
   damage: { heat: 126, impact: 90 }
 
-unmodeled:
-- Eclipse's damage buff does not reach this chamber in game (wiki, Bugs); here a buff reaches every weapon, so with Eclipse up the number reads high.
+bespoke:
+  excluded_final_damage_family: eclipse
 
 source:
   url: https://wiki.warframe.com/w/Catchmoon

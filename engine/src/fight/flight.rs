@@ -54,6 +54,7 @@ pub(super) struct Landing {
     /// (Ripper Rounds' kill window): a property of the projectile, so a kill
     /// that lands while it flies does not lengthen it.
     pub(super) pierce_live_m: f64,
+    pub(super) flight_speed_multiplier: f64,
     pub(super) effective_cc: f64,
     pub(super) direct_flat_crit: f64,
     pub(super) frenzy_down: bool,
@@ -662,7 +663,7 @@ pub(super) fn land_the_shot(
             .as_deref()
             .and_then(|b| b.shootable_cube)
             .zip(active.radial)
-            .filter(|_| !radial_only && me.other.is_some())
+            .filter(|_| !radial_only && me.other.is_some() && spatial.is_none())
         {
             let cube_at = crate::rules::space::detonation_point(
                 firing_params.aim_point(),
@@ -674,7 +675,7 @@ pub(super) fn land_the_shot(
                 sc,
                 rad,
                 active.compression_keeps,
-                cube_at,
+                super::interactive_orbs::OrbCentre::Planar(cube_at),
                 active.compression_multiplier != 1.0,
                 &mut me.bespoke,
             );

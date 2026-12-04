@@ -441,3 +441,13 @@ retained head only requires an existence query. A retained body hit can use
 the same query when the candidate slots contain no heads. Positive metre
 budgets still accumulate crossings in entry order. Recording, guided and
 secondary paths keep the individual flight records they consume.
+
+### Projectile walls
+
+A supplied scene or standing preset may set `projectile_wall_half_extents_m`
+to the positive X and Z distances from the player root to the walls. The
+default arena is open on both horizontal axes. Straight firearm rays end at
+the nearest wall. A surface-reflecting round spends its remaining reach along
+each reflected leg. A wall reflection can carry a wave through a previously
+struck body again. The player projectile profiles supply the reflection
+budgets for Drakgoon flak, Panthera blades and the Tenet Arca Plasmor wave.

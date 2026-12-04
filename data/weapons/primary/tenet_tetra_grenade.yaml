@@ -1,16 +1,5 @@
 id: tenet_tetra_grenade
 name: Tenet Tetra
-# THE GRENADE. "Alt fire launches a single grenade that explode in an 8 meter
-# radius on impact with a surface or enemy, dealing Blast damage. Consumes all
-# remaining ammunition. Damage of the alt-fire scales linearly with the
-# percentage of the remaining magazine."
-#
-# TWO THINGS ARE TRUE AT ONCE and they pull opposite ways: the shot costs the
-# whole magazine, and its damage is a FRACTION of the listed 1000 set by how
-# full that magazine was. The infobox's 80 ammo cost and 1000 damage are the
-# FULL-MAGAZINE case, which is what is transcribed here — so this entry is the
-# best the weapon can do, fired at a full magazine, and any other moment is
-# worth less. Admitted below.
 inherits: tenet_tetra
 form: alt_fire
 transform_group: tenet_tetra
@@ -89,9 +78,8 @@ attack:
     crit_multiplier: 2.2
     status_chance: 0.30
 
-unmodeled:
-- The grenade's damage scales with how full the magazine is (page), and this entry always fires the full-magazine grenade. Every later shot in a magazine reads high unless the rifle is reloaded first, which is how it is played.
-- The alt-fire cannot be reloaded early to skip its delay, and Kinetic Ricochet does not affect it; the sim does not interrupt reloads, so neither changes anything here.
+bespoke:
+  magazine_fraction_damage: true
 
 source:
   url: https://wiki.warframe.com/w/Tenet_Tetra

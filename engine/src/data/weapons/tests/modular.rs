@@ -135,6 +135,7 @@ fn every_modular_entry_matches_its_chamber() {
             "Semi-Auto" => "semi_auto",
             "Auto" => "auto",
             "Held" => "held",
+            "Charge" if s.form == "base" => "semi_auto",
             "Charge" => "charge",
             t => panic!("{}: chamber trigger {t:?}", c.id),
         };
@@ -227,7 +228,7 @@ fn every_grip_of_every_modular_entry_builds_and_fires() {
             ran += 1;
         }
     }
-    assert_eq!(ran, 60, "twelve entries, five grips each");
+    assert_eq!(ran, 65, "thirteen firing forms, five grips each");
 }
 
 /// A BEAM'S GRIP REACHES THE PANEL as the beam's range — Gaze, secondary,
@@ -285,7 +286,7 @@ fn pax_charge_turns_the_magazine_into_a_battery() {
     // All eight, on every modular entry, in the Kitgun seat and nowhere else.
     let modular: Vec<&str> =
         super::all().iter().filter(|s| s.kitgun.is_some()).map(|s| s.id.as_str()).collect();
-    assert_eq!(modular.len(), 12, "six chambers, two slots each");
+    assert_eq!(modular.len(), 13, "each kitgun firing form takes its chamber arcanes");
     for w in modular {
         let kit = crate::data::arcanes::pool_for_weapon(w, "kitgun");
         assert_eq!(kit.len(), 8, "{w}: the four Pax and four Residual arcanes");

@@ -26,6 +26,7 @@ weakness_bonus: 0.5
 noise: alarming
 ammo_type: primary
 ammo_max: 6
+innate_ammo_conversion: 1
 ammo_pickup: 1
 magazine: 1
 reload_seconds: 0.6

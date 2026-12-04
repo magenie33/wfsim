@@ -57,7 +57,8 @@ pub(super) struct PlantedMine {
 #[derive(Debug, Clone, Copy)]
 pub(super) struct LiveQuantaCube {
     pub(super) shot_blast: crate::build::loadout::ResolvedRadial,
-    pub(super) at: Vec2,
+    pub(super) expiry_blast: crate::build::loadout::ResolvedRadial,
+    pub(super) at: OrbCentre,
     pub(super) expires_at: f64,
     pub(super) compression: bool,
 }
@@ -529,7 +530,9 @@ pub(super) fn tick_interactive_orbs(
         let mut k = 0;
         while k < bespoke.live_cubes.len() {
             if bespoke.live_cubes[k].expires_at <= next_event + 1e-9 {
-                bespoke.live_cubes.remove(k);
+                let cube = bespoke.live_cubes.remove(k);
+                settle_area_radial(seat, w, &cube.expiry_blast, cube.at, cube.compression, next_event,
+                    ctx, bar, enervate, gal, arc, params, active, r, rec, d, bodies, crate::record::Origin::Orb);
                 progressed = true;
             } else {
                 k += 1;
@@ -837,7 +840,7 @@ pub(super) fn spawn_quanta_cubes(
     sc: crate::model::ShootableCubeSpec,
     base_rad: crate::build::loadout::ResolvedRadial,
     compression_keeps: f64,
-    at: Vec2,
+    at: OrbCentre,
     compression: bool,
     bespoke: &mut BespokeState,
 ) {
@@ -851,6 +854,7 @@ pub(super) fn spawn_quanta_cubes(
     for _ in 0..n_pellets {
         bespoke.live_cubes.push(LiveQuantaCube {
             shot_blast,
+            expiry_blast: base_rad,
             at,
             expires_at: t + sc.life_seconds,
             compression,
@@ -887,7 +891,7 @@ pub(super) fn detonate_quanta_cubes(
                 seat,
                 w,
                 &cube.shot_blast,
-                OrbCentre::Planar(cube.at),
+                cube.at,
                 cube.compression,
                 at,
                 ctx,

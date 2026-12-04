@@ -26,6 +26,9 @@ pub struct Scene3d {
     pub head_proxy: usize,
     pub body_proxy: usize,
     pub maximum_flight_seconds: f64,
+    /// Horizontal distances from the player root to each pair of projectile walls.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub projectile_wall_half_extents_m: Option<[f64; 2]>,
     pub placement: Placement,
     pub preselected_target: Option<usize>,
 }

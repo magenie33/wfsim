@@ -2,10 +2,6 @@ id: purgator_1
 name: Purgator 1
 slot: primary
 weapon_type: primary
-# A LAUNCHER WITH NO EXPLOSION. The module gives it one attack and no radial at
-# all: it is a 781-damage single-target slug with a guaranteed Impact proc, and
-# what it leaves behind is a GAS cloud on the bodies it KILLS — a mechanic keyed
-# on a death, which this engine has no shape for. See the admission.
 class: launcher
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
@@ -59,8 +55,8 @@ attack:
   # data/surveys/weapon_range.yaml.
   damage: { impact: 351.45, puncture: 429.55 }   # total 781
 
-unmodeled:
-- An enemy killed directly by it leaves a Gas cloud whose ticks deal half the killing shot's damage (wiki). The engine has no hit that exists only after a kill, so against anything that dies the number reads low by roughly a third.
+bespoke:
+  gas_on_direct_kill: true
 
 source:
   url: https://wiki.warframe.com/w/Purgator_1

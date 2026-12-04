@@ -158,7 +158,7 @@ pub(super) fn duplicate_status(
         owner,
         t,
         index,
-        InstanceScale {
+        InstanceScale { extra_proc_seconds: 0.0,
             native_source: None,
             native_part: None,
             mb_live: base,

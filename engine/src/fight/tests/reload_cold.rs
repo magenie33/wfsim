@@ -163,7 +163,7 @@ fn aksondol_encumber_uses_the_weapons_status_payload_and_live_buffs() {
                 let mit = here.debuffs.mitigation(2.0, p.status_duration_multiplier,
                     p.armor_strip_per_puncture, p.squad.enemy_armor_multiplier);
                 settle_procs(&[DamageType::Cold, bonus], Seat::WIELDER, 2.0, 0,
-                    InstanceScale { native_source: None, native_part: None,
+                    InstanceScale { extra_proc_seconds: 0.0, native_source: None, native_part: None,
                         mb_live: base, crit_multiplier: 1.0, part_factor: 1.0, landing: ProcLanding::default(),
                         attrition: 1.0, xh_bracket: p.extra_hit_bracket(2.0, &shot_me.windows), status_damage_live: 0.0,
                     }, &mut here.debuffs, &mut shot_me.gal, &mut shot_me.arc, &mut here.state,

@@ -110,3 +110,44 @@ fn silent_running_feeds_the_same_noise_reduction_stat_as_hush() {
         assert!(panel.indirect.contains(&(IndirectStat::Noise, 1.0)));
     }
 }
+
+#[test]
+fn scoped_projectile_trades_piercing_for_a_slower_viral_blast() {
+    use crate::model::{StackPolicy, WeaponBase};
+    let base = WeaponBase::from_data("komorex", true, &[]);
+    let build = |aiming, zoom| {
+        let mut tenno = crate::data::tenno::default_tenno().clone();
+        tenno.state.aiming = aiming;
+        tenno.state.scope_zoom = zoom;
+        crate::build::loadout::resolve_for(&base, &[], StackPolicy::Emergent, &tenno)
+    };
+    let hip = build(false, 3.5);
+    let low = build(true, 2.0);
+    let high = build(true, 3.5);
+    assert!(hip.radial.is_none() && low.radial.is_none());
+    assert_eq!(hip.punch_through_m, 0.);
+    assert_eq!(low.punch_through_m, 2.);
+    assert_eq!(high.punch_through_m, 0.);
+    assert_eq!(high.fire_rate * 4., low.fire_rate);
+    assert_eq!(high.modified_base, low.modified_base * 2.);
+    let blast = high.radial.unwrap();
+    assert_eq!((blast.radius_m, blast.modified_base), (3.6, 106.));
+    assert_eq!(high.ammo_conversion, 5.);
+}
+
+#[test]
+fn merged_compression_keeps_the_two_modded_radii_in_their_own_brackets() {
+    use crate::model::{StackPolicy, WeaponBase};
+    for id in ["trumna_grenade", "trumna_prime_grenade"] {
+        let base = WeaponBase::from_data(id, true, &[]);
+        let pool = crate::data::mods::pool_for_weapon(id);
+        let modded = pool.iter().find(|m| m.id == "primed_firestorm").unwrap();
+        for mods in [vec![], vec![modded]] {
+            let p = crate::build::loadout::resolve(&base, &mods, StackPolicy::Emergent);
+            let compression = p.compression.unwrap();
+            assert!((compression.primary_radius_lost_m - 1.28).abs() < 1e-9);
+            let own_loss = if mods.is_empty() { 4.8 } else { 6.912 };
+            assert!((compression.radius_lost_m - own_loss).abs() < 1e-6);
+        }
+    }
+}

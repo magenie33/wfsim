@@ -425,6 +425,8 @@ pub struct WeaponSpec {
     /// reserve to fill. Read by `engine::ammo` when a kill drops one.
     #[serde(default)]
     pub ammo_pickup: Option<f64>,
+    #[serde(default)]
+    pub innate_ammo_conversion: f64,
     /// Can this weapon NOT be refilled mid-fight? A ground Arch-Gun is the
     /// case this exists for: "Archguns only have a limited amount of ammo",
     /// and when it is gone the weapon is removed for a five-minute cooldown
@@ -627,6 +629,8 @@ pub(super) fn tendril_cone_default() -> f64 {
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ScopeSpec {
+    #[serde(default)]
+    pub attack: Option<crate::model::ScopedAttack>,
     /// This zoom level's magnification, carried for the card and the picker.
     ///
     /// `None` where the page publishes none — the Vesper 77's laser sight is an

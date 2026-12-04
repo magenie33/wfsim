@@ -155,6 +155,7 @@ pub struct DiceRollSpec {
 #[serde(default, deny_unknown_fields)]
 pub struct SignatureSpec {
     pub warframes: Vec<String>,
+    pub mode_switch_seconds: Option<f64>,
     pub projectile_speed_bonus: f64,
     pub heavy_windup_speed_bonus: f64,
     pub heavy_attack_efficiency_bonus: f64,
@@ -444,6 +445,14 @@ pub struct PeacemakerRampSpec {
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct BespokeSpec {
+    pub beam_radius_hits_nearest_part: bool,
+    pub radial_extra_proc_seconds: f64,
+    pub excluded_final_damage_family: Option<String>,
+    pub reload_health_fraction: f64,
+    pub headshot_health_steal: f64,
+    pub gas_on_direct_kill: bool,
+    pub reload_chamber: Option<(f64, f64)>,
+    pub reserve_on_pierce: Option<(f64, f64)>,
     pub sprint_reload_speed_bonus: f64,
     pub spindown_seconds: f64,
     pub burst_empties_magazine: bool,
@@ -471,6 +480,7 @@ pub struct BespokeSpec {
     pub sentient_damage_bonus: f64,
     pub aimed_headshot_crit_chance_bonus: f64,
     pub hip_ammo_efficiency_bonus: f64,
+    pub magazine_fraction_damage: bool,
     pub clip_explosion_bonus_per_round: f64,
     pub flat_crit_chance_per_status_type: f64,
     pub extra_tau_on_status_chance: f64,

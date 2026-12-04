@@ -75,6 +75,8 @@ impl EvolutionDef {
                 | EvoEffect::Impale(..)
                 | EvoEffect::ImpalePuncture(..)
                 | EvoEffect::ImpaleVulnerability(..)
+                | EvoEffect::ReloadChamber { .. }
+                | EvoEffect::ReserveOnPierce { .. }
                 | EvoEffect::ImpaleEfficiency(..)
                 | EvoEffect::SlideSlash(..)
                 | EvoEffect::DamageField(..)
@@ -285,6 +287,7 @@ pub(super) fn stacking_card_id(
         (T::Kill, G::FireRate) => "on_kill_fire_rate",
         (T::ReloadFromEmpty, G::FlatBaseDamage) => "on_empty_reload_damage",
         (T::ReloadFromEmpty, G::BaseCritDamage) => "on_empty_reload_crit_damage",
+        (T::PierceThreeTargets, G::AmmoEfficiency) => "on_pierce_three_ammo_efficiency",
         (T::PunchThrough, G::CritChance) => "on_punch_through_crit_chance",
         (T::PunchThrough, G::FireRate) => "on_punch_through_fire_rate",
         (T::Crit, G::StatusDamage) => "on_crit_status_damage",

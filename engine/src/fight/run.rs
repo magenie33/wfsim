@@ -660,6 +660,7 @@ pub fn run_once_traced(
                 match hit.ally_distance_m {
                     Some(distance) => {
                         let share = if guard && distance <= me.params.ally_transfer_radius { me.params.blocking_ally_transfer } else { 0.0 };
+                        me.bespoke.received_damage(&me.params.tenno, hit.damage * share);
                         r.incoming.wielder += hit.damage * share;
                         r.incoming.ally += hit.damage * (1.0 - share);
                     }
@@ -674,7 +675,10 @@ pub fn run_once_traced(
                         }
                         me.blocked_damage_bank += hit.damage * me.params.blocked_damage_storage;
                     }
-                    None => r.incoming.wielder += hit.damage,
+                    None => {
+                        me.bespoke.received_damage(&me.params.tenno, hit.damage);
+                        r.incoming.wielder += hit.damage;
+                    }
                 }
                 continue;
             }
@@ -1285,6 +1289,8 @@ pub fn run_once_traced(
             0.0
         };
 
+        let magazine_damage = active.bespoke.as_ref().filter(|b| b.magazine_fraction_damage)
+            .map(|_| (me.ammo.available(me.params, &me.incarnon) / me.ammo.cap.max(1.0)).clamp(0.0, 1.0));
         let Resolved {
             mut flat_crit,
             crit_chance_relative,
@@ -1620,6 +1626,17 @@ pub fn run_once_traced(
             }
             resolved
         });
+        if let Some(fraction) = magazine_damage {
+            qvec = qvec.scale(fraction);
+            direct_pre_snap = direct_pre_snap.scale(fraction);
+            modded_base *= fraction;
+        }
+        let chamber = active.bespoke.as_ref().and_then(|b| b.reload_chamber);
+        let (flight_speed_multiplier, chamber_pierce) = match chamber {
+            Some((speed, _)) if me.bespoke.speed_chamber => (1.0 + speed, 0.0),
+            Some((_, pierce)) => (1.0, pierce),
+            None => (1.0, 0.0),
+        };
         let landing = Landing {
             spread,
             radial_only: false,
@@ -1638,7 +1655,7 @@ pub fn run_once_traced(
             combo_now,
             combo_multiplier,
             swing,
-            swing_mult,
+            swing_mult: swing_mult * magazine_damage.unwrap_or(1.0),
             swing_forced_types,
             swing_forced_independent,
             tennokai,
@@ -1648,7 +1665,8 @@ pub fn run_once_traced(
             detonates,
             recalls,
             melee_struck,
-            pierce_live_m: buff_total(active, crate::model::BuffGrant::PunchThrough, &mut me.buff_stacks, t),
+            flight_speed_multiplier,
+            pierce_live_m: chamber_pierce + buff_total(active, crate::model::BuffGrant::PunchThrough, &mut me.buff_stacks, t),
             effective_cc,
             direct_flat_crit,
             frenzy_down,
@@ -1744,7 +1762,7 @@ pub fn run_once_traced(
         } else if let Some(dt) = drag_flight_t {
             dt
         } else {
-            active.flight_seconds(me.params.gap())
+            active.flight_seconds(me.params.gap()) / flight_speed_multiplier
                 + swing_contact_delay(active, landing.swing.as_ref(), live_rate, tennokai, tennokai_heavy)
         };
         if spatial || arrival_delay > 0.0 {

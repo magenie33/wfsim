@@ -1424,6 +1424,7 @@ pub fn meta_json() -> Value {
             "sliding": false,
             "aim_gliding": false,
             "sprint_on_reload": false,
+            "holster_to_refill": false,
             "overshields": false,
             "overshield_points": 0,
             "channeling": false,

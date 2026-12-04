@@ -9,10 +9,8 @@ description: "+50% Magazine reloaded per second while Holstered."
 selection: choose_one
 
 effects:
-  # see notes: edge_gap_see_docs
-  - kind: out_of_scope
-    clause: "+50% Magazine reloaded per second while Holstered"
-    reason: no_holster
+  - kind: holstered_reload
+    value: 0.50
 
 source:
   url: https://wiki.warframe.com/w/Dera_Incarnon_Genesis

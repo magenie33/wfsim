@@ -33,6 +33,7 @@ reload_seconds: 2.4
 co_behavior: additive_with_base_damage
 
 attack:
+  ricochet: { reflects_from_surfaces: true, walls_only: true, bounces: 2, headshot_chance: 0.0 }
   extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from_2
   spread:
@@ -75,9 +76,6 @@ attack:
     takes_multishot: false
     takes_blast_radius_mods: true
     damage: { slash: 20 }   # total 20
-
-unmodeled:
-- The blades ricochet off surfaces (wiki); there are no walls here.
 
 source:
   url: https://wiki.warframe.com/w/Panthera_Prime

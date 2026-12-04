@@ -759,7 +759,13 @@ pub fn fire_rate_at(list: &[ActiveAbility], t: f64) -> f64 {
 /// distinct sources, which is what "an unique multiplier" says — and there is
 /// only ever one of these today, since Eclipse's two variants share a family.
 pub fn final_mult_at(list: &[ActiveAbility], t: f64) -> f64 {
+    final_mult_except(list, t, None)
+}
+
+#[wfsim_gas_macro::metered]
+pub fn final_mult_except(list: &[ActiveAbility], t: f64, excluded_family: Option<&str>) -> f64 {
     list.iter()
+        .filter(|a| excluded_family.is_none_or(|family| get(a.id).is_none_or(|def| def.family != family)))
         .filter(|a| a.live_at(t))
         .flat_map(|a| a.effects.iter())
         .filter_map(|e| match *e {

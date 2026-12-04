@@ -987,18 +987,12 @@ One weapon spans several Zoom Level rows and states Minimum Combo once.
 | Vectis | 3x +30% Headshot Damage · 4.5x +50% | 1 shot |
 | Vectis Prime | 3.5x +40% Headshot Damage · 6x +60% | 5 shots |
 
-Only the TOP level is declared (`ScopeSpec`): this arena has no field of view,
-so nothing is traded for magnification and the highest level is free.
-
-**What is NOT in the roster yet, and what it will need.** Three of the buff
-kinds have no field. The table grants critical chance (Lanka 3x/5x/6x:
-+20/+30/+40%) and critical multiplier as well as headshot damage, and the
-mechanic page calls the Lanka's and the Komorex's out as exceptions to the
-"additive with similar buffs from mods" rule. The Lanka also carries the only
-non-2-second combo duration (6 s), which is why `sniper_combo.seconds` is a
-field with a default rather than a constant. The Komorex's second zoom is not
-a buff at all but a stat trade (+100% Damage, +3 m Explosion Radius, −75% Fire
-Rate) — that one is not a `ScopeSpec` and should not be forced into it.
+The scope picker defaults to the highest magnification. Hip fire uses the
+unscoped attack. A scope level can change critical chance, critical or headshot
+damage, or the projectile attack itself. The Komorex player weapon declares
+two zoom upgrades. At 2× it halves recoil and adds 2 m of punch through. At
+3.5× it doubles damage, quarters fire rate and activates the 3.6 m Viral blast.
+The attack profile is resolved before weapon mods.
 
 ## Adding a catalog
 

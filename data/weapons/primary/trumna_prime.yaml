@@ -89,7 +89,7 @@ attack:
     crit_multiplier: 2.4
     status_chance: 0.34
     takes_multishot: false
-    takes_blast_radius_mods: true
+    takes_blast_radius_mods: false
     damage: { heat: 50 }   # total 50
 
 

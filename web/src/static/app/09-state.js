@@ -140,7 +140,7 @@ let sim = { enemy: "thrax_centurion", level: 9999, steel_path: true, eximus: nul
   // rulers pin. Dragged on the arena scene; see `mountArena`.
   player_at: [0, 0.5 - 0.5],
   target_at: [0, 0.5],
-  invisible: false, airborne: false, sliding: false, sprint_on_reload: false, aim_gliding: false, overshields: false, overshield_points: 0, channeling: false,
+  invisible: false, airborne: false, sliding: false, sprint_on_reload: false, holster_to_refill: false, aim_gliding: false, overshields: false, overshield_points: 0, channeling: false,
   // DRAWN by default — what "With Melee Weapon Equipped" asks, and what every
   // ruler runs. Quick-melee is the OTHER answer and the reason it is a knob.
   melee_equipped: true,

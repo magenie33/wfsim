@@ -733,6 +733,12 @@ impl FightParams {
         crate::data::abilities::final_mult_at(&self.abilities_now(), t)
     }
 
+    pub(super) fn weapon_final_at(&self, active: &FightParams, t: f64) -> f64 {
+        if !self.has_any_abilities() { return 1.0; }
+        let family = active.bespoke.as_ref().and_then(|b| b.excluded_final_damage_family.as_deref());
+        crate::data::abilities::final_mult_except(&self.abilities_now(), t, family)
+    }
+
     /// ONE ELEMENT'S LIVE BONUS AT `t` — every source of it, and there is no
     /// second path.
     ///
@@ -1199,7 +1205,7 @@ impl FightParams {
         let (compression_multiplier, mut compression_base_damage) = match panel.compression {
             Some(c) => {
                 let bonus = arcane.compression_damage_per_m * c.radius_lost_m;
-                if c.adds { (1.0, bonus) } else { (1.0 + bonus, 0.0) }
+                if c.adds { (1.0, bonus) } else { (1.0 + bonus, arcane.compression_damage_per_m * c.primary_radius_lost_m) }
             }
             None => (1.0, 0.0),
         };
@@ -1887,6 +1893,7 @@ impl FightParams {
             infinite_reserve: !panel.has_reserve || !panel.no_resupply,
             ammo_cost: panel.ammo_cost,
             reserve_ammo: panel.ammo_reserve,
+            holstered_reload_fraction: panel.indirect.iter().filter(|(stat, _)| *stat == crate::model::IndirectStat::HolsteredReload).map(|(_, v)| v).sum(),
             // THE BODIES DROP unless a scenario says otherwise, which is the
             // game's own behaviour; `parse_fight` applies the setting on top.
             ammo_drops: true,

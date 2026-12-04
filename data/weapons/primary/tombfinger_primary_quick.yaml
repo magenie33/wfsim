@@ -1,0 +1,45 @@
+id: tombfinger_primary_quick
+name: Tombfinger
+inherits: tombfinger_primary
+form: base
+form_name: Quick Shot
+transform_group: tombfinger_primary
+kitgun: tombfinger_primary
+riven_class: pistol
+co_behavior: independent
+attack:
+  extra_hit_reads: { impact: 0, slash: 0.5, puncture: 0.5 }   # see notes: extra_hit_reads
+  spread:
+    min_deg: 1
+    max_deg: 3
+  trigger: semi_auto
+  shot_type: projectile
+  fire_rate: 3.13
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.24
+  crit_multiplier: 2
+  status_chance: 0.24
+  punch_through_m: 0.0
+  projectile_speed_mps: 180
+  forced_procs: [impact]
+  compression:
+    effectiveness: 1.00
+    stacking: multiplies
+    radius_calculation: snapshot
+  damage: { impact: 35, radiation: 13 }
+
+  radial:
+    extra_hit_reads: { impact: 0, slash: 0.5, puncture: 0.5 }   # see notes: extra_hit_reads
+    damage: { radiation: 40 }
+    radius_m: 1.7
+    blast_kind: contact
+    takes_blast_radius_mods: true
+    falloff_start_m: 0.0
+    falloff_reduction: 0.25
+
+source:
+  url: https://wiki.warframe.com/w/Tombfinger
+  module: https://wiki.warframe.com/w/Module:Modular/data
+
+# see notes: primary_calibration

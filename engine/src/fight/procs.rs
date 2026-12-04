@@ -358,7 +358,7 @@ pub(super) fn fire_extra_hits(
             owner,
             at,
             body_index,
-            InstanceScale { native_source: None, native_part: None,
+            InstanceScale { extra_proc_seconds: 0.0, native_source: None, native_part: None,
                 // THE CATEGORY'S RULE, not this function's: an extra hit that
                 // deals damage replaces the base its status burns off, and one
                 // that deals none leaves the level above standing. `raw` is
@@ -738,7 +738,7 @@ pub(super) fn drain_area_procs(
                         dbf.last_interrupt = Some(at_now);
                     }
                     let proc_types = [DamageType::Blast];
-                    settle_procs(&proc_types, hit.owner, at_now, j, InstanceScale {
+                    settle_procs(&proc_types, hit.owner, at_now, j, InstanceScale { extra_proc_seconds: 0.0,
                         native_source: None, native_part: None, mb_live: 0.0, crit_multiplier: 1.0,
                         part_factor: 1.0, landing: ProcLanding::default(), attrition: 1.0,
                         xh_bracket: 1.0, status_damage_live: 0.0,
@@ -1030,6 +1030,31 @@ fn push_proc_dot(
     dot
 }
 
+/// ForcedDeathProcs on the killing projectile retains the hit for the corpse cloud.
+#[allow(clippy::too_many_arguments)]
+#[wfsim_gas_macro::metered]
+pub(super) fn gas_on_direct_kill(
+    owner: Seat, params: &FightParams, active: &FightParams, body_index: usize, at: f64,
+    raw: f64, status_damage_live: f64, duration_multiplier: f64,
+    debuffs: &mut DebuffState, rec: &mut crate::record::Record,
+) {
+    if duration_multiplier <= 0.0 || params.foe.status_immunities.contains(&DamageType::Gas) {
+        return;
+    }
+    let duration = super::debuffs::proc_duration(STATUS_DURATION, duration_multiplier);
+    let ctx = ProcDotCtx {
+        source_faction: 1.0, params, owner, at, body_index, seeded_by: rec.shot().unwrap_or(u32::MAX),
+        mb_live: raw, crit_multiplier: 1.0, part_factor: 1.0, landing: ProcLanding::default(),
+        attrition: 1.0, sdm: (params.status_damage_multiplier + status_damage_live)
+            * (1.0 + debuffs.status_damage_vulnerability), ecl: 1.0, depth: DEPTH_HIT,
+        native_source: None, native_part: None,
+        general_cap: params.foe.stack_caps.map(|caps| caps.general), status_damage_live,
+        duration, group_key: radial_group_key(owner, active),
+    };
+    push_proc_dot(&ctx, debuffs, rec, DamageType::Gas, DOT_COEFFICIENT, 1.0, 0.0,
+        (duration.floor() as u32).max(1), false);
+}
+
 #[allow(clippy::too_many_arguments, clippy::manual_map)]
 #[wfsim_gas_macro::metered]
 pub(super) fn settle_procs(
@@ -1062,9 +1087,10 @@ pub(super) fn settle_procs(
     depth: u32,
 ) {
     if procs.is_empty() { return; }
-    let InstanceScale { native_source, native_part, mb_live, crit_multiplier, part_factor, landing, attrition, xh_bracket, status_damage_live } =
+    let InstanceScale { extra_proc_seconds, native_source, native_part, mb_live, crit_multiplier, part_factor, landing, attrition, xh_bracket, status_damage_live } =
         scale;
     let status_damage = arc.status_duration(params, at);
+    let duration = |base| super::debuffs::proc_duration(base + extra_proc_seconds, status_damage);
     let vulnerability = 1.0 + debuffs.status_damage_vulnerability;
     let sdm = (params.status_damage_multiplier + status_damage_live) * vulnerability;
     let caps = foe.stack_caps;
@@ -1092,23 +1118,23 @@ pub(super) fn settle_procs(
     // Gas) at 0..+5 s (the +6 s event is a dud).
     // Signed until the end: a duration under the delay is floor(<0) + 1 = 0
     // ticks, and casting the floor first wrapped it to 0 + 1.
-    let delayed_ticks = || ((BLEED_TICKS as f64 * status_damage - BLEED_DELAY).floor() + 1.0).max(0.0) as u32;
+    let delayed_ticks = || (((BLEED_TICKS as f64 + extra_proc_seconds) * status_damage - BLEED_DELAY).floor() + 1.0).max(0.0) as u32;
     let slash_delayed_ticks = || {
         let slash_mult = active.bespoke.as_ref().map_or(1.0, |b| {
             if b.slash_duration_multiplier > 0.0 { b.slash_duration_multiplier } else { 1.0 }
         });
-        ((BLEED_TICKS as f64 * status_damage * slash_mult - BLEED_DELAY).floor() + 1.0).max(0.0) as u32
+        (((BLEED_TICKS as f64 + extra_proc_seconds) * status_damage * slash_mult - BLEED_DELAY).floor() + 1.0).max(0.0) as u32
     };
     // ONE TICK AT LEAST, until the duration is gone: past -100% status duration
     // "all duration/DoT procs are nullified" (MECHANICS §6), Tesla and Gas included.
     let immediate_ticks = || if status_damage <= 0.0 {
         0
     } else {
-        ((BLEED_TICKS as f64 * status_damage).floor() as u32).max(1)
+        (((BLEED_TICKS as f64 + extra_proc_seconds) * status_damage).floor() as u32).max(1)
     };
     let mut blast_faction = None;
     let ability_final = std::cell::OnceCell::new();
-    let ecl = || *ability_final.get_or_init(|| params.ability_final_at(at));
+    let ecl = || *ability_final.get_or_init(|| params.weapon_final_at(active, at));
     let seeded_by = rec.shot().unwrap_or(u32::MAX);
     let group_key = || radial_group_key(owner, active);
     let dot_ctx = std::cell::OnceCell::new();
@@ -1131,7 +1157,7 @@ pub(super) fn settle_procs(
         native_part,
         general_cap,
         status_damage_live,
-        duration: super::debuffs::proc_duration(STATUS_DURATION, status_damage),
+        duration: duration(STATUS_DURATION),
         group_key: group_key(),
     });
     if active.applies_microwave && status::has_applied_proc(procs, &foe.status_immunities) {
@@ -1162,14 +1188,14 @@ pub(super) fn settle_procs(
         match proc {
             DamageType::Impact => debuffs.push_proc_stack(
                 super::debuffs::ProcStackKind::Stagger,
-                at + super::debuffs::proc_duration(STAGGER_DURATION, status_damage),
+                at + duration(STAGGER_DURATION),
                 stagger_cap,
                 at,
             ),
             DamageType::Puncture => {
                 debuffs.push_proc_stack(
                     super::debuffs::ProcStackKind::Weakened,
-                    at + super::debuffs::proc_duration(WEAKENED_DURATION, status_damage),
+                    at + duration(WEAKENED_DURATION),
                     weakened_cap,
                     at,
                 );
@@ -1283,7 +1309,7 @@ pub(super) fn settle_procs(
                     let contrib = DOT_COEFFICIENT * mb_live * sdm * crit_multiplier * part_factor * ecl;
                     let had_live = debuffs.heat.as_ref().is_some_and(|h| h.expiry > at);
                     debuffs.note_status_corpse_origin(DamageType::Heat, had_live);
-                    let expiry = at + STATUS_DURATION * status_damage;
+                    let expiry = at + duration(STATUS_DURATION);
                     debuffs.apply_heat(
                         at,
                         contrib,
@@ -1308,14 +1334,14 @@ pub(super) fn settle_procs(
                 // proc is inert. Frozen lasts 3 s against a 12 s buff, so
                 // getting this wrong never shows as the arcane going dark, only
                 // as it never quite decaying.
-                if debuffs.apply_cold_to_target(target, foe, at, status_damage) {
+                if debuffs.apply_cold_to_target_extra(target, foe, at, status_damage, extra_proc_seconds) {
                     arc.bump_trigger(&params.arcane.buffs, ArcTrigger::ColdStatus, at);
                 }
             }
             DamageType::Magnetic => {
                 debuffs.push_proc_stack(
                     super::debuffs::ProcStackKind::Disrupt,
-                    at + super::debuffs::proc_duration(STATUS_DURATION, status_damage),
+                    at + duration(STATUS_DURATION),
                     ten_cap,
                     at,
                 );
@@ -1324,13 +1350,13 @@ pub(super) fn settle_procs(
             }
             DamageType::Viral => debuffs.push_proc_stack(
                 super::debuffs::ProcStackKind::Virus,
-                at + super::debuffs::proc_duration(STATUS_DURATION, status_damage),
+                at + duration(STATUS_DURATION),
                 ten_cap,
                 at,
             ),
             DamageType::Corrosive => debuffs.push_proc_stack(
                 super::debuffs::ProcStackKind::Corrosion,
-                at + super::debuffs::proc_duration(CORROSION_DURATION, status_damage),
+                at + duration(CORROSION_DURATION),
                 *corrosion_cap.get_or_insert_with(|| {
                     let cap = TEN_STACK_CAP + params.squad.cap_bonus("corrosion");
                     general_cap.map_or(cap, |g| cap.min(g))
@@ -1339,7 +1365,7 @@ pub(super) fn settle_procs(
             ),
             DamageType::Radiation => debuffs.push_proc_stack(
                 super::debuffs::ProcStackKind::Confusion,
-                at + super::debuffs::proc_duration(STATUS_DURATION, status_damage),
+                at + duration(STATUS_DURATION),
                 ten_cap,
                 at,
             ),
@@ -1349,13 +1375,13 @@ pub(super) fn settle_procs(
             // counter and nothing else — see `DebuffState::attractor`.
             DamageType::Void => debuffs.push_proc_stack(
                 super::debuffs::ProcStackKind::Attractor,
-                at + super::debuffs::proc_duration(ATTRACTOR_DURATION, status_damage),
+                at + duration(ATTRACTOR_DURATION),
                 1,
                 at,
             ),
             DamageType::Tau => debuffs.push_proc_stack(
                 super::debuffs::ProcStackKind::Tau,
-                at + super::debuffs::proc_duration(TAU_DURATION, status_damage),
+                at + duration(TAU_DURATION),
                 ten_cap,
                 at,
             ),
@@ -1379,7 +1405,7 @@ pub(super) fn settle_procs(
                 let fm2 = *blast_faction.get_or_insert_with(|| faction_at(params.faction_at_time_for(at, foe), depth));
                 debuffs.blast.push(BlastStack {
                     charges_gauge,
-                    fuse: at + super::debuffs::proc_duration(BLAST_FUSE, status_damage),
+                    fuse: at + duration(BLAST_FUSE),
                     value: BLAST_COEFFICIENT
                         * mb_live
                         * sdm

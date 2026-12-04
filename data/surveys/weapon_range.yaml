@@ -490,6 +490,7 @@ checked:
   # "an accurate and powerful semi-auto chamber, with no damage falloff".
   tombfinger_secondary:        { range: null, type: read, note: 'no Range row in the modular module; Projectile with travel time, and the page states no falloff' }
   tombfinger_primary:          { range: null, type: read, note: 'no Range row in the modular module; Projectile with travel time, and the page states no falloff' }
+  tombfinger_primary_quick:          { range: null, type: read, note: 'no Range row in the modular module; Projectile with travel time, and the page states no falloff' }
   # THE OTHER FIVE. A beam chamber's reach is PER GRIP in the module and on the
   # page, and lives in the chamber record; the entry states its default grip's.
   catchmoon_primary:           { range: 42.0, type: read, note: 'page: "Limited range of 42 meters"; module Range = 42' }

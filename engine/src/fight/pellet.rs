@@ -710,7 +710,8 @@ pub(super) fn settle_pellet(
         let head = !s.impact.radial
             && !active.wave_ignore_headshot
             && s.impact.part == 1
-            && s.beam.as_ref().is_none_or(|b| b.kind.is_none());
+            && s.beam.as_ref().is_none_or(|b| b.kind.is_none() || (b.kind == Some(crate::scene::BeamContactKind::Radius)
+                && active.bespoke.as_ref().is_some_and(|spec| spec.beam_radius_hits_nearest_part)));
         parts.iter().find(|p| p.is_head == head).unwrap_or(&parts[0])
     }).or_else(|| m3d_sweep.map(|m| {
         let head = m.hits.first().is_some_and(|h| h.part == 1) && !m.ignore_headshot_bonus;
@@ -2060,7 +2061,7 @@ pub(super) fn settle_pellet(
             dt_mult
         };
         let faction_now = params.faction_at_time(t);
-        let eclipse_now = if fixed_stage { 1.0 } else { eclipse_at(params.ability_final_at(t), co_mult.co_share) };
+        let eclipse_now = if fixed_stage { 1.0 } else { eclipse_at(params.weapon_final_at(active, t), co_mult.co_share) };
         macro_rules! raw_before_roll {
             ($cm:expr, $attr:expr) => {
                 if fixed_stage {
@@ -2179,6 +2180,13 @@ pub(super) fn settle_pellet(
             && (active.spends_combo || tennokai_heavy) && effective > 0.0 && !bespoke.heavy_status_spent;
         if random_heavy_status {
             bespoke.heavy_status_spent = true;
+        }
+        if head_direct && settled.health > 0.0 && bespoke.missing_health > 0.0 {
+            if let Some(spec) = active.bespoke.as_ref() {
+                let healed = (settled.health * spec.headshot_health_steal).min(bespoke.missing_health);
+                bespoke.missing_health -= healed;
+                r.incoming.headshot_health_restored += healed;
+            }
         }
         if active.base_armor_strip_on_impact > 0.0 && !fixed_stage && !killed && effective > 0.0
             && shares.share(DamageType::Impact) > 0.0 {
@@ -2653,7 +2661,7 @@ pub(super) fn settle_pellet(
                     faction_layers(params, t, DEPTH_HIT)[1],
                     (crate::record::Factor::ArcaneFinal, arc_final * beside_co / range_falloff.max(1e-12)),
                     (crate::record::Factor::Attrition, attrition),
-                    (crate::record::Factor::WarframeAbility, eclipse_at(params.ability_final_at(t), co_mult.co_share)),
+                    (crate::record::Factor::WarframeAbility, eclipse_at(params.weapon_final_at(active, t), co_mult.co_share)),
                     (crate::record::Factor::BeamRamp, beam_ramp),
                     (crate::record::Factor::DoubleTap, dt_here),
                     (crate::record::Factor::SynthCharge, sc_mult),
@@ -2868,6 +2876,19 @@ pub(super) fn settle_pellet(
             if struck.len() > 1 {
                 bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::PunchThrough, t, d.extra);
             }
+            if !params.infinite_reserve && (active.punch_through_m + pierce_live_m > 0.0 || active.infinite_body_punch_through) {
+                if let Some((chance, fraction)) = active.bespoke.as_ref().and_then(|b| b.reserve_on_pierce) {
+                    let hits = spatial.map_or(struck.len().max(1), |_| 1);
+                    for _ in 0..hits {
+                        if d.extra.chance(chance) {
+                            ammo.reserve = (ammo.reserve + (params.reserve_ammo * fraction).ceil()).min(params.reserve_ammo);
+                        }
+                    }
+                }
+            }
+            if spatial.map_or(struck.len() >= 3, |s| s.contact == 2) {
+                bump_buffs!(params, buff_stacks, rec_buff_index, rec, crate::model::BuffTrigger::PierceThreeTargets, t, d.extra);
+            }
             let effective_head = part.is_head && !no_headshot_bonus;
             let effective_wp = part.is_weak_point && !no_headshot_bonus;
             r.crits += (tier >= 1) as u32;
@@ -2912,7 +2933,7 @@ pub(super) fn settle_pellet(
         let ledger_eclipse = if fixed_stage {
             (0.0, 1.0)
         } else {
-            (params.ability_final_at(t) - 1.0, 1.0 - co_mult.co_share.clamp(0.0, 1.0))
+            (params.weapon_final_at(active, t) - 1.0, 1.0 - co_mult.co_share.clamp(0.0, 1.0))
         };
         macro_rules! log_this_pellet {
             ($procs:expr) => {
@@ -3027,6 +3048,13 @@ pub(super) fn settle_pellet(
                         bespoke.overdrive_until = t + od.duration_seconds;
                     }
                 }
+            }
+            if direct && !indirect_spatial && active.bespoke.as_ref().is_some_and(|b| b.gas_on_direct_kill) {
+                let duration = arc.status_duration(params, t);
+                super::procs::gas_on_direct_kill(
+                    seat, params, active, body_index, t, raw, status_damage_live, duration,
+                    &mut bodies[body_index].debuffs, rec,
+                );
             }
             let mut killing_toxin = 0u32;
             if active.bespoke.as_deref().is_some_and(|b| b.toxin_death_burst.is_some())
@@ -3361,7 +3389,7 @@ pub(super) fn settle_pellet(
             // layers — the split instance rolls one, and the other can
             // only be the applying hit's, carried here. A DoT is not a
             // hit, so it never rolls one of its own. MEASUREMENTS M37.
-            InstanceScale { native_source: None, native_part: None,
+            InstanceScale { extra_proc_seconds: if direct { 0.0 } else { active.bespoke.as_ref().map_or(0.0, |b| b.radial_extra_proc_seconds) }, native_source: None, native_part: None,
                 mb_live,
                 crit_multiplier,
                 part_factor,
@@ -3430,7 +3458,7 @@ pub(super) fn settle_pellet(
             // also spreads, and assuming it would invent a copy of the
             // swing.
             let open = t < *influence_until;
-            let mut scale = InstanceScale { native_source: None, native_part: None,
+            let mut scale = InstanceScale { extra_proc_seconds: 0.0, native_source: None, native_part: None,
                 // THE STATUS IS THE SWING'S OWN, one derivation further
                 // out — so it burns off the base the struck body's statuses
                 // burn off, and only the faction rung differs. The wiki

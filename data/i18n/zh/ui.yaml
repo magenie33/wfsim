@@ -1647,6 +1647,7 @@ ui:
   "The explosion ragdolls enemies. Its displacement is not simulated.": "爆炸会使敌人进入布娃娃状态，模拟尚未计算这段位移。"
   "Adhesive Blast sticking and fuse timing are not simulated.": "模拟尚未计算黏附爆弹的黏附和引信时间。"
   "Silent Running reduces the chance of nearby enemies hearing gunfire.": "Silent Running 会降低附近敌人听见枪声的概率。"
+  "Holster to refill the magazine": "收起武器以补充弹匣"
   "Sprint while reloading": "装填时冲刺"
   "Aiming highlights enemies within 100 m.": "瞄准时会高亮 100 米内的敌人。"
   "Kills leave an extra corpse for Desecrate.": "击杀时会为亵渎留下额外的尸体。"

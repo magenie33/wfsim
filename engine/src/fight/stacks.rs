@@ -241,7 +241,7 @@ pub(super) fn push_break_proc(
         0.0, &DamageVector::new(), foe.proc_handlers(), rng);
     let generation = target.generation;
     debuffs.pending_break_group = Some(break_key);
-    settle_procs(&procs, break_owner, now, body_index, InstanceScale { native_source: Some(parent.scalar), native_part: Some(parent.part),
+    settle_procs(&procs, break_owner, now, body_index, InstanceScale { extra_proc_seconds: 0.0, native_source: Some(parent.scalar), native_part: Some(parent.part),
         mb_live,
         crit_multiplier: 1.0,
         part_factor: 1.0,

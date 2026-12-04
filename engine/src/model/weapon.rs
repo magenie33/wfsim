@@ -926,8 +926,19 @@ impl SniperCombo {
 
 /// ONE ZOOM LEVEL'S BUFF — see `data::weapons::ScopeSpec`. A level grants one
 /// kind, so the other fields stay zero; each lands in a different bucket.
+#[derive(Debug, Clone, Copy, Default, PartialEq, serde::Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct ScopedAttack {
+    pub damage_bonus: f64,
+    pub fire_rate_bonus: f64,
+    pub punch_through_m: f64,
+    pub recoil_reduction: f64,
+    pub blast_radius_m: f64,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct ZoomLevel {
+    pub attack: Option<ScopedAttack>,
     pub magnification: Option<f64>,
     pub headshot_damage: f64,
     pub crit_chance: f64,

@@ -3061,6 +3061,30 @@ refire is zero, so both its full and minimum draws use `draw_only`; the positive
 bindings are in `DATA_SOURCES.md` §Whole-primary calibration. This source-backed
 cadence is not a new in-game measurement.
 
+### Ammo mechanics attached to impact and reload
+
+A base-form Braton projectile with punch through rolls Gunsmoke Pick Up on its
+first hit and on subsequent hits. The finite-reserve model credits 10% of
+reserve capacity rounded up, limited by available space. The inventory query
+in `RestoreAmmoMod.OnUpgradeApplied` is treated as maximum reserve for the
+projectile's ammo type. It never refills the magazine.
+
+The holstered refill policy waits for whole one-second intervals while the
+weapon is put away. Each interval draws the holstered-reload stat's share of
+magazine capacity from reserve. It assumes immediate switching and no attack
+from the other weapon. It produces no conventional reload event. Manual
+Felarx reloads alternate the chamber's punch-through and velocity upgrades.
+
+Health Ammo uses the fraction of the magazine actually restored. A full
+reload costs 5% of maximum health, bounded to leave one health. Headshots
+restore 5% of damage dealt to health up to the holder's missing health.
+The simulator reports the actual amounts paid and restored in `incoming_damage`.
+
+The Purgator player's projectile declares a forced Gas death proc. The
+3D direct kill retains its killing hit as the cloud seed, giving Gas its own
+tick multiplier, status modifiers and faction layer. Its impact decoration
+is independent of damage. A surviving target does not spawn a death cloud.
+
 ### Headshot-triggered ammo and signature reserve
 
 The Perigale family's innate mod grants four seconds of free ammo on either

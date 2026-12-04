@@ -87,8 +87,8 @@ attack:
     radius_calculation: doesnt_work
   damage: { heat: 35 }   # total 35
 
-unmodeled:
-- The area damage can headshot, which the page marks as a bug; the sim applies headshots to the direct hit only, so the blast is never a headshot here.
+bespoke:
+  beam_radius_hits_nearest_part: true
 
 source:
   url: https://wiki.warframe.com/w/Ignis_Wraith

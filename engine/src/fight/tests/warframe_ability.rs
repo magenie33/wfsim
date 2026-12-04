@@ -1699,3 +1699,17 @@ fn acid_shells_takes_faction_triggers_extra_hits_chains_on_direct_kill_and_block
         "C must take 0 damage when B dies to a status applied by an Acid Shells Extra Hit"
     );
 }
+
+#[test]
+fn chamber_ignores_either_eclipse_variant_and_keeps_roar() {
+    let chamber = crate::model::WeaponBase::from_data("catchmoon_primary", false, &[]);
+    for eclipse in ["eclipse", "eclipse_helminth"] {
+        let mut p = params(&[(eclipse, None), ("roar", None)], 1.0);
+        let boosted = p.weapon_final_at(&p, 0.);
+        assert!(boosted > 1.);
+        p.bespoke = chamber.bespoke.clone();
+        assert_eq!(p.weapon_final_at(&p, 0.), 1.);
+        assert_eq!(p.ability_final_at(0.), boosted);
+        assert!(p.faction_at_time(0.) > 1.);
+    }
+}

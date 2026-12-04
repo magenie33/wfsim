@@ -151,6 +151,26 @@ pub(super) fn charge_magazine_cycle(
         }
         let active = params.cycle.as_ref().filter(|_| incarnon.in_base_form)
             .map_or(params, |cy| &cy.base_form);
+        if want == Action::Reload && params.tenno.state.holster_to_refill && !params.tenno.state.solo_weapon
+            && active.holstered_reload_fraction > 0.0 && active.ammo_efficiency_applies
+            && !active.uses_reserve_arrows() && active.battery.is_none() {
+            let (loaded, cap) = if incarnon.in_base_form && params.cycle.is_some() {
+                (&mut incarnon.base_magazine, active.magazine_size)
+            } else { (&mut ammo.loaded, ammo.cap) };
+            let want = reload_draw(cap, *loaded);
+            let available = if params.infinite_reserve { want } else { want.min(ammo.reserve) };
+            if available <= 0.0 { return Flow::Break; }
+            let per_second = (cap * active.holstered_reload_fraction).round().max(1.0);
+            let seconds = (available / per_second).ceil();
+            let elapsed = seconds.min((params.duration_seconds - *t).max(0.0));
+            *loaded += draw_from(&mut ammo.reserve, params.infinite_reserve, available.min(elapsed.floor() * per_second));
+            r.downtime_seconds += elapsed;
+            *t += elapsed;
+            record_weapon(params, rec, ammo, incarnon);
+            return if *t >= params.duration_seconds || !can_fire(ammo.available(params, incarnon), next_cost) {
+                Flow::Break
+            } else { Flow::Go };
+        }
         if active.uses_reserve_arrows() && want == Action::Reload {
             return if can_fire(ammo.available(params, incarnon), next_cost) { Flow::Go } else { Flow::Break };
         }
@@ -246,6 +266,9 @@ pub(super) fn charge_magazine_cycle(
                 r.downtime_seconds += spent;
                 *t += spent;
                 magazine_refilled(params, ammo, r, buff_stacks, rs_armed, opening_closed, true, Some(from_empty));
+                if cy.base_form.bespoke.as_ref().is_some_and(|b| b.reload_chamber.is_some()) {
+                    bespoke.speed_chamber = !bespoke.speed_chamber;
+                }
                 r.reloads += 1;
                 if let Some(b) = cy.base_form.fire_rate_on_reload {
                     windows.fire_rate_after_reload = *t + b.duration;
@@ -346,6 +369,9 @@ pub(super) fn charge_magazine_cycle(
             windows.perfect_reload_heat = perfect && params.bespoke.as_ref().is_some_and(|b| b.perfect_reload.is_some());
             let is_magazine_reload = params.battery.is_none();
             magazine_refilled(params, ammo, r, buff_stacks, rs_armed, opening_closed, is_magazine_reload, is_magazine_reload.then_some(from_empty));
+            if is_magazine_reload && params.bespoke.as_ref().is_some_and(|b| b.reload_chamber.is_some()) {
+                bespoke.speed_chamber = !bespoke.speed_chamber;
+            }
             r.reloads += 1;
             if is_magazine_reload {
                 if let Some(b) = params.fire_rate_on_reload {
@@ -358,6 +384,13 @@ pub(super) fn charge_magazine_cycle(
             let want = reload_draw(ammo.cap, ammo.loaded);
             let loaded = draw_from(&mut ammo.reserve, params.infinite_reserve, want);
             ammo.loaded += loaded;
+            if let Some(rule) = params.bespoke.as_ref().filter(|b| b.reload_health_fraction > 0.0) {
+                let health = params.tenno.health;
+                let cost = health * rule.reload_health_fraction * (loaded / ammo.cap.max(1.0)).clamp(0.0, 1.0);
+                let paid = cost.min((health - bespoke.missing_health - 1.0).max(0.0));
+                r.incoming.reload_health_paid += paid;
+                bespoke.missing_health += paid;
+            }
             record_weapon(params, rec, ammo, incarnon);
             rec.push(*t, None, crate::record::Kind::ReloadEnd);
             if is_magazine_reload {

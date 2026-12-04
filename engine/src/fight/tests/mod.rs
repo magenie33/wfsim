@@ -205,6 +205,7 @@ impl Default for FightParams {
             ammo_class: Some(crate::rules::ammo::Pickup::Primary),
             ammo_cost: 1.0,
             reserve_ammo: 72.0,
+            holstered_reload_fraction: 0.0,
             ammo_efficiency_applies: true,
             multishot: 1.0,
             base_multishot: 1.0,
@@ -515,6 +516,7 @@ fn a_bouncing_projectile_in_a_crowd(n: usize, head_chance: f64) -> FightParams {
     }];
     p.ricochet = Some(crate::model::Ricochet {
         reflects_from_surfaces: false,
+        walls_only: false,
         weakpoint_only: false,
         chance: 1.0,
         bounces: 5,

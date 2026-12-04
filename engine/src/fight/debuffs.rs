@@ -1975,7 +1975,12 @@ impl DebuffState {
 
     pub(super) fn apply_cold_to_target(&mut self, target: &mut TargetState, foe: &Foe,
         at: f64, duration: f64) -> bool {
-        let applied = self.apply_cold_proc(at, duration, target.overguard > 0.0, foe.stack_caps, foe.cannot_be_frozen);
+        self.apply_cold_to_target_extra(target, foe, at, duration, 0.0)
+    }
+
+    pub(super) fn apply_cold_to_target_extra(&mut self, target: &mut TargetState, foe: &Foe,
+        at: f64, duration: f64, extra: f64) -> bool {
+        let applied = self.apply_cold_proc_extra(at, duration, target.overguard > 0.0, foe.stack_caps, foe.cannot_be_frozen, extra);
         if applied && self.frozen_until.is_some_and(|until| until > at) {
             target.sync_shield_block(foe, at, self);
         }
@@ -1992,6 +1997,7 @@ impl DebuffState {
     /// applied a Cold status" must read this rather than the attempt: no
     /// status landed, so Primary Frostbite has nothing to stack off. A CAPPED stack list still returns true — pushing past a
     /// cap replaces the oldest, which is an application.
+    #[cfg(test)]
     pub(super) fn apply_cold_proc(
         &mut self,
         t: f64,
@@ -2000,6 +2006,11 @@ impl DebuffState {
         caps: Option<StackCaps>,
         no_frozen: bool,
     ) -> bool {
+        self.apply_cold_proc_extra(t, status_damage, under_overguard, caps, no_frozen, 0.0)
+    }
+
+    fn apply_cold_proc_extra(&mut self, t: f64, status_damage: f64, under_overguard: bool,
+        caps: Option<StackCaps>, no_frozen: bool, extra: f64) -> bool {
         if self.frozen_until.is_some_and(|f| f > t) {
             return false; // inert
         }
@@ -2021,7 +2032,7 @@ impl DebuffState {
             (false, Some(c)) => c.general,
             (false, None) => TEN_STACK_CAP,
         };
-        let expiry = t + proc_duration(STATUS_DURATION, status_damage);
+        let expiry = t + proc_duration(STATUS_DURATION + extra, status_damage);
         let pruned = self.proc_piles_live(t);
         Self::push_timed(&mut self.freeze, expiry, cap, t, pruned);
         if expiry > t || expiry.is_nan() {

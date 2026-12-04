@@ -671,6 +671,7 @@ weapons:
   # hosts the chamber's own image, which is what both slots show because the
   # chamber IS the weapon.
   tombfinger_primary: wiki:Tombfinger.png
+  tombfinger_primary_quick: wiki:Tombfinger.png
   tombfinger_secondary: wiki:Tombfinger.png
   catchmoon_primary: wiki:Catchmoon.png
   catchmoon_secondary: wiki:Catchmoon.png

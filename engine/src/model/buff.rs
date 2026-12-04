@@ -113,6 +113,7 @@ pub enum BuffTrigger {
     /// another. One per landing pellet, and nothing at all against a lone
     /// target — the mechanic, not an admission.
     PunchThrough,
+    PierceThreeTargets,
     /// Stormburst: a hit on a target that ALREADY carries this status. The
     /// condition is on the TARGET, not on the shot, so it is read where the
     /// target's debuffs are in hand: a live buff bumped inside the fight.
@@ -441,6 +442,7 @@ impl BuffTrigger {
             BuffTrigger::PlainHit => "on a hit that neither crits nor procs",
             BuffTrigger::Headshot => "on a weak-point hit",
             BuffTrigger::HeadshotKill => "on a weak-point kill",
+            BuffTrigger::PierceThreeTargets => "on piercing three targets",
             BuffTrigger::PunchThrough => "on a punch-through hit",
             BuffTrigger::HitEnemyWithStatus(_) => "on hitting a target already carrying the status",
             BuffTrigger::ReloadComplete => "on a completed reload",
@@ -680,6 +682,7 @@ impl BuffTrigger {
             BuffTrigger::HeadshotKill => "headshot_kill",
             BuffTrigger::ConsecutiveHeadshot => "consecutive_headshot",
             BuffTrigger::BurstHeadshot => "burst_headshot",
+            BuffTrigger::PierceThreeTargets => "pierce_three_targets",
             BuffTrigger::PunchThrough => "punch_through",
             BuffTrigger::StatusApplied => "status_applied",
             BuffTrigger::PunctureStatus => "puncture_status",
@@ -711,7 +714,7 @@ impl BuffTrigger {
     pub fn from_id(id: &str) -> Option<Self> {
         use BuffTrigger as T;
         [
-            T::Kill, T::Hit, T::DirectHit, T::Crit, T::PlainHit, T::Headshot, T::HeadshotKill, T::ConsecutiveHeadshot, T::BurstHeadshot, T::PunchThrough,
+            T::Kill, T::Hit, T::DirectHit, T::Crit, T::PlainHit, T::Headshot, T::HeadshotKill, T::ConsecutiveHeadshot, T::BurstHeadshot, T::PunchThrough, T::PierceThreeTargets,
             T::PunctureStatus, T::FinalNeutralHit, T::AirborneKill, T::ColdKill,
             T::StatusApplied, T::ReloadComplete, T::ReloadFromEmpty, T::FullBurst, T::AbilityCast, T::Firing,
         ]

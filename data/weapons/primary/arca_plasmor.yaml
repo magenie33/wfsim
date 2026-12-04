@@ -94,9 +94,6 @@ attack:
   forced_impact_range: { within_m: 14, scales_with_projectile_speed: true }
   damage: { radiation: 600 }   # total 600
 
-unmodeled:
-- Its innate punch through does not pass surfaces when the projectile's centre hits one; this fight has no surfaces, so this changes nothing here.
-
 source:
   url: https://wiki.warframe.com/w/Arca_Plasmor
 

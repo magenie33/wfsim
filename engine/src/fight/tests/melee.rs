@@ -2439,3 +2439,17 @@ fn glass_cast_interrupts_the_source_only_while_aim_gliding() {
     assert_eq!(run(false), 10.0);
     assert_eq!(run(true), 0.0);
 }
+
+#[test]
+fn chill_slows_an_incoming_attack_only_until_each_stack_expires() {
+    use crate::data::tenno::IncomingHit;
+    let p = FightParams::default();
+    let mut body = Body { state: TargetState::spawn(&p.foe, p.target_at),
+        debuffs: DebuffState::default(), fallen: false, irradiate: Default::default() };
+    body.debuffs.freeze = vec![1., 2.];
+    let hit = IncomingHit { at: 0., windup_seconds: 2., source_body: Some(0),
+        damage: 10., blocking: false, ally_distance_m: None };
+    let mut attacks = vec![incoming::IncomingAttack::new(0, hit)];
+    let (_, fired) = incoming::next(&mut attacks, &[body], 4., 4.).unwrap();
+    assert!((fired.at - 3.05).abs() < 1e-9);
+}

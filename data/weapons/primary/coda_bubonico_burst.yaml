@@ -101,8 +101,10 @@ attack:
     crit_multiplier: 3.5
     status_chance: 0.57
 
+bespoke:
+  radial_extra_proc_seconds: 9.0
+
 unmodeled:
-- The explosion's +9 s status duration is applied before other percentage duration bonuses (page), and is not modelled.
 - The projectiles arc and travel slowly, so at range they must be led; every shot here connects, so against a moving target the real hit rate is lower.
 
 source:

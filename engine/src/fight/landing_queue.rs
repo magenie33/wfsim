@@ -149,6 +149,7 @@ pub(in crate::fight) mod tests {
             recalls: false,
             melee_struck: Vec::new(),
             pierce_live_m: 0.0,
+            flight_speed_multiplier: 1.0,
             effective_cc: 0.0,
             direct_flat_crit: 0.0,
             frenzy_down: false,

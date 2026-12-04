@@ -307,13 +307,13 @@ fn only_the_shedus_explosion_refuses_the_blast_radius_bucket() {
     // radial weapon that does take the bucket.
     let laetum = radius("laetum_incarnon", &[]);
     assert!(laetum.is_some(), "the Laetum's Incarnon form explodes");
-    // …and the flag is declared exactly once in the whole roster.
+    // These primary fire explosions keep their base radius.
     let refusing: Vec<&str> = all()
         .iter()
         .filter(|w| w.attack.radial.as_ref().is_some_and(|r| !r.takes_blast_radius_mods))
         .map(|w| w.id.as_str())
         .collect();
-    assert_eq!(refusing, ["shedu"], "a second weapon started refusing the bucket");
+    assert_eq!(refusing, ["shedu", "trumna", "trumna_prime"], "these weapons ignore blast-radius mods");
 }
 
 /// EVERY COMPRESSION ROW IS TRANSCRIBED, AND EVERY ONE IS SAYABLE.
@@ -501,11 +501,12 @@ fn the_roster_reproduces_primary_compressions_published_column() {
         ("stahlta_charged", 0.0),
         ("synoid_simulor", 4.00),
         ("tombfinger_primary", 4.96),
+        ("tombfinger_primary_quick", 1.36),
         ("tonkor", 5.60),
         ("trumna", 1.28),
-        ("trumna_grenade", 1.28),
+        ("trumna_grenade", 4.80),
         ("trumna_prime", 1.28),
-        ("trumna_prime_grenade", 1.28),
+        ("trumna_prime_grenade", 4.80),
         ("vadarya_prime", 0.0),
         ("zarr", 3.92),
         ("zhuge_prime", 2.08),
@@ -741,7 +742,7 @@ fn every_compression_row_is_one_the_engine_could_apply() {
         let Some(c) = &w.attack.compression else { continue };
         rows += 1;
         assert!(
-            matches!(c.stacking.as_str(), "multiplies" | "adds"),
+            matches!(c.stacking.as_str(), "multiplies" | "adds" | "both"),
             "{}: `{}` is not a stacking class",
             w.id, c.stacking
         );
@@ -757,7 +758,7 @@ fn every_compression_row_is_one_the_engine_could_apply() {
         assert!(
             matches!(
                 c.radius_calculation.as_str(),
-                "snapshot" | "stolen" | "doesnt_work" | "constant_check"
+                "snapshot" | "stolen" | "doesnt_work" | "constant_check" | "merged"
             ),
             "{}: `{}` is not a Radius Calculation",
             w.id, c.radius_calculation

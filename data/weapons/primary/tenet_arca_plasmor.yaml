@@ -71,6 +71,7 @@ valence:
   max: 0.60
 
 attack:
+  ricochet: { reflects_from_surfaces: true, walls_only: true, bounces: 3, headshot_chance: 0.0 }
   # see notes: cone_half_angle_from
   spread:
     min_deg: 6.0
@@ -111,10 +112,6 @@ attack:
     reduction: 0.5
   forced_impact_range: { within_m: 29, scales_with_projectile_speed: true }
   damage: { radiation: 760 }   # total 760
-
-unmodeled:
-- Shots bounce off surfaces up to 4 times, which can double a shot's hits off a wall behind the target (page); there are no surfaces here.
-- Its innate punch through does not pass surfaces when the projectile's centre hits one; there are no surfaces here.
 
 source:
   url: https://wiki.warframe.com/w/Tenet_Arca_Plasmor
