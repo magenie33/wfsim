@@ -930,14 +930,14 @@ modelled card keeps its ordinary stat lines active and declares unsupported
 clauses separately. Anchored Glide, Controlled Slide and Warrior's Rest apply
 their Ability Strength bonus; their passive-disabling clauses are unmodelled.
 
-Sentient Incision applies its published faction/Overguard elemental mapping
-on non-slam hits. Its fallback for unmapped targets and its contribution to
-non-copying Extra Hit elemental brackets remain unmodelled; MECHANICS §3
-states the Wiki-sourced rules and their calibration limits.
+Amalgam Ripkas True Steel has partial dismemberment coverage. Projectile and
+indirect damage sources and enemy-specific death deformations can require their
+own eligibility rules. Thalys models shard attachment, echoes and eruptions.
+Void Splinters still needs collision against the attached shard to grant its
+critical chance on a shard hit. See [MELEE.md](MELEE.md) for the supported
+combat events and [MECHANICS.md](MECHANICS.md) for Sentient Incision.
 
-Burning Hate's persistent target vulnerability and Static Discharge's
-attack-dependent pulses remain unmodelled. Biting Frost needs frozen-target
-weapon bonuses; Abundant Mutation,
+Biting Frost needs frozen-target weapon bonuses; Abundant Mutation,
 Rhythm Guard and Rubble Heap need their frame-specific state. Gastroparesis is
 modelled as a fight buff at a full gut of five consumed enemies (75% Gas Extra
 Hit), while Feast digestion drain and lower stomach counts are not tracked
