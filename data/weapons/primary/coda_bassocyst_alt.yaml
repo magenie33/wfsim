@@ -6,6 +6,7 @@ transform_group: coda_bassocyst
 introduced: "38.5"
 co_behavior: additive_with_base_damage
 attack:
+  spread: { min_deg: 0.0, max_deg: 0.0 }
   trigger: semi_auto
   shot_type: projectile
   projectile_speed_mps: 40
