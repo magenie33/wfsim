@@ -164,7 +164,7 @@ fn every_modular_entry_matches_its_chamber() {
             assert_eq!(s.attack.punch_through_m, p, "{}: punch through", s.id);
         }
         for p in &c.forced_procs {
-            assert!(s.attack.forced_procs.contains(p), "{}: the module forces {p}", s.id);
+            assert!(s.attack.forced_procs.contains(p) || (p == "impact" && s.attack.forced_impact_range.is_some()), "{}: the module forces {p}", s.id);
         }
     }
 }

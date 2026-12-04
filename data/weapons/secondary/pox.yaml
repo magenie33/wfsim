@@ -4,7 +4,7 @@ slot: secondary
 weapon_type: secondary
 # A SILENT THROWN SPORE, and the only weapon in this batch whose CLOUD takes
 # Condition Overload — at 250% of its own base, which is a catalog row nothing
-# else in the roster has. See `co_behavior` below and the unmodelled list.
+# else in the roster has. See the cloud and its CO row below.
 class: pistol
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
@@ -42,11 +42,6 @@ reload_seconds: 1.0
 # no area part does — and its term is computed on 50 against a cloud whose own
 # base is 20, which is where the 250% comes from.
 #
-# THE SECOND HALF IS NOT EXPRESSIBLE HERE. There is no per-part CO fraction:
-# `co_base_fraction` is one number per ENTRY and this entry's THROW is ordinary,
-# so a 2.5 would be wrong for the half the row does not name. The cloud takes CO
-# at 100% of its own base, which understates a status-stacking build and is
-# admitted below.
 co_behavior: additive_with_base_damage
 
 attack:
@@ -91,12 +86,11 @@ attack:
     crit_multiplier: 2.0
     status_chance: 0.35
     stacking: stack
-    # THE CATALOG SAYS THE CLOUD TAKES IT, which almost no area part does. The
-    # 250% half of that row is the part this cannot hold — see `co_behavior`.
+    # The field reads the same absolute CO amount as the dart.
     takes_condition_overload: true
+    co_from_parent: true
 
 unmodeled:
-  - "The cloud's Condition Overload term is 50 against its own base of 20, the catalog's 250%; that is not entered here, so it takes 100% and a status-stacking build reads low on it."
   - "The throw is silent and the cloud is not; there is nobody to alert here."
 
 source:

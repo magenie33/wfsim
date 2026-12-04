@@ -671,6 +671,9 @@ pub struct SpectralDaggerSpec {
 /// the radial this is not one instance at impact: it persists and TICKS.
 #[derive(Debug, Clone, Deserialize)]
 pub struct LingeringSpec {
+    /// The cloud reads its parent's CO amount against its own unmodded tick.
+    #[serde(default)]
+    pub co_from_parent: bool,
     #[serde(default)]
     pub melee_scaling: Option<crate::model::MeleeFieldScaling>,
     pub damage: BTreeMap<String, f64>,
@@ -860,6 +863,9 @@ pub struct RadialSpec {
     /// Seconds from projectile contact to its explosion, independent of fire rate.
     #[serde(default)]
     pub delay_seconds: f64,
+    /// Upper endpoint of a projectile embed timer.
+    #[serde(default)]
+    pub delay_max_seconds: Option<f32>,
     /// See [`BlastKind`] — `contact` unless the entry says otherwise.
     #[serde(default)]
     pub blast_kind: BlastKind,
@@ -900,6 +906,9 @@ pub struct RadialSpec {
     /// the CO catalog lists (the Zylok's Incarnon radial has such a row).
     #[serde(default)]
     pub takes_condition_overload: bool,
+    /// Hitscan radial CO reads the direct damage vector on its directly struck target.
+    #[serde(default)]
+    pub co_from_direct_hit: bool,
     /// Does the explosion fire once PER PELLET, or once per trigger pull?
     ///
     /// **MOST AoE TAKES MULTISHOT**, by the mechanism rather than a table: a

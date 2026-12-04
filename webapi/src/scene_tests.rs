@@ -2135,3 +2135,136 @@ fn spatial_bow_pulse_grants_frostbite_before_the_delayed_blast() {
         assert_eq!(sim["replay"]["stacks"][0][0].as_array().unwrap().last().unwrap(), 2);
     }
 }
+
+#[test]
+fn projectile_range_gates_only_the_guaranteed_impact_at_each_3d_contact() {
+    use wfsim_engine::rules::damage::DamageType;
+    for (weapon, mode, reach) in [
+        ("fulmin", "semi_auto", 9.), ("fulmin_prime", "semi_auto", 9.),
+        ("catchmoon_primary", "base", 9.), ("catchmoon_secondary", "base", 9.),
+        ("arca_plasmor", "base", 14.), ("tenet_arca_plasmor", "base", 29.),
+    ] {
+        for (distance, expected) in [(reach - 3.0, true), (reach + 3.0, false)] {
+            let input = json!({"weapon":weapon, "mode":mode, "enemy":"thrax_centurion", "level":9999,
+                "scene_3d":{"preset":"source_standard","placement":{"kind":"center_distance","distance":distance}},
+                "extra_stats":{"status_chance":-1}, "duration":4, "runs":1});
+            let mut p = params(&input);
+            p.spread = None;
+            let r = record(&p);
+            let hit = r.events().iter().find_map(|e| match &e.kind {
+                Kind::Damage(d) if !d.radial => Some(d), _ => None,
+            }).unwrap_or_else(|| panic!("{weapon}: expected direct contact at {distance}"));
+            assert_eq!(hit.procs.contains(&DamageType::Impact), expected, "{weapon} at {distance}");
+        }
+    }
+}
+
+#[test]
+fn embedded_darts_and_bubbles_keep_their_fuse_at_every_recipient() {
+    for weapon in ["zakti", "zakti_prime", "kompressa", "kompressa_prime"] {
+        let mut p = params(&json!({"weapon":weapon, "enemy":"thrax_centurion","level":9999,
+            "formation":[{"at":[1,5]}],"target_at":[0,5],
+            "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}},
+            "duration":4,"runs":1}));
+        p.spread = None;
+        let r = record(&p);
+        let mut contacts = std::collections::BTreeMap::new();
+        let mut bursts = std::collections::BTreeMap::new();
+        for e in r.events() {
+            if let Kind::Damage(d) = &e.kind {
+                if let (Some(cause),Some(_)) = (e.cause, d.pellet) {
+                    let key = cause;
+                    if d.radial {
+                        bursts.entry((key,e.t.to_bits())).or_insert_with(Vec::new).push(e.subject);
+                    } else { contacts.entry(key).or_insert(e.t); }
+                }
+            }
+        }
+        let mut delays = Vec::new();
+        for ((key, time), hits) in bursts {
+            let Some(at) = contacts.get(&key) else { continue };
+            let delay = f64::from_bits(time) - at;
+            assert!(hits.contains(&Some(0)) && hits.contains(&Some(1)), "{weapon} shared recipient clock: {hits:?}");
+            if weapon.starts_with("zakti") { assert!((delay - 1.0).abs() < 1e-8); }
+            else { assert!((0.6..=0.800001).contains(&delay)); }
+            delays.push(delay);
+        }
+        assert!(!delays.is_empty(), "{weapon} fuse never settled");
+        if weapon.starts_with("kompressa") {
+            assert!(delays.windows(2).any(|d| (d[0]-d[1]).abs() > 1e-4), "{weapon} distinct timers");
+        }
+    }
+}
+
+#[test]
+fn gunco_from_the_projectile_reaches_only_the_direct_radial_recipient() {
+    use wfsim_engine::rules::damage::{DamageType,ForcedProcs};
+    let mut p = params(&json!({"weapon":"trumna","mode":"base","enemy":"thrax_centurion","level":9999,
+        "target_at":[0,5],"formation":[{"at":[1,5]}],
+        "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}},"duration":4}));
+    p.spread = None;
+    p.forced_procs = vec![DamageType::Cold];
+    p.radial.as_mut().unwrap().forced_procs = ForcedProcs::from_names(["cold"]);
+    let read = |r: Record, body| r.events().iter().filter_map(|e| match &e.kind {
+        Kind::Damage(d) if d.radial && e.subject == Some(body) => Some((e.t, d.raw)),
+        _ => None,
+    }).collect::<Vec<_>>();
+    let control = record(&p);
+    let direct_control = read(control, 0);
+    let splash_control = read(record(&p), 1);
+    p.co_per_type = 1.0;
+    let direct = read(record(&p), 0);
+    let splash = read(record(&p), 1);
+    assert!(direct.len() > 1 && splash.len() > 1);
+    assert!(direct.iter().zip(&direct_control).any(|(a,b)| a.0 == b.0 && a.1 > b.1));
+    assert_eq!(splash, splash_control);
+}
+
+#[test]
+fn earned_burst_primary_can_fire_in_a_3d_cycle_without_a_precharged_gauge() {
+    let v = json!({"weapon":"higasa", "mode":"cycle","enemy":"thrax_centurion","level":9999, "runs":1,"duration":4,
+        "scene_3d":{"preset":"source_standard","placement":{"kind":"center_distance","distance":5.}}});
+    let result = crate::simulate::simulate_json(&v);
+    assert!(result["shots"].as_f64().unwrap() > 0.0 && result["dps"].as_f64().unwrap() > 0.0, "{result}");
+}
+
+#[test]
+fn free_flying_orbs_can_damage_nearby_bodies_without_a_direct_hit() {
+    let v = json!({"weapon":"mutalist_quanta","mode":"alternate","enemy":"thrax_centurion","level":9999,
+        "duration":12,"runs":1,"target_at":[0,5],"formation":[{"at":[0,30]}],
+        "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}});
+    let p = params(&v);
+    let stream = record(&p);
+    assert!(stream.events().iter().any(|e| e.subject == Some(0)
+        && matches!(&e.kind, Kind::Damage(d) if d.origin == wfsim_engine::record::Origin::Orb && d.raw > 0.0)));
+    assert!(!stream.events().iter().any(|e| e.subject == Some(1) && matches!(&e.kind, Kind::Damage(_))));
+}
+
+#[test]
+fn embedded_cloud_co_counts_status_on_its_host_and_excludes_neighbour_ticks() {
+    use wfsim_engine::{record::Origin, rules::damage::{DamageType, ForcedProcs}};
+    for weapon in ["pox","mutalist_cernos","torid"] {
+        let mut p = params(&json!({"weapon":weapon,"mode":"base","enemy":"thrax_centurion","level":9999,
+            "target_at":[0,5],"formation":[{"at":[1,5]}],
+            "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}},"duration":6}));
+        p.spread = None;
+        p.forced_procs = vec![DamageType::Cold];
+        let field = p.lingering.as_mut().expect("field on the primary attack");
+        field.forced_procs = ForcedProcs::from_names(["cold"]);
+        let amounts = |p: &fight::FightParams| {
+            let mut damage = [0.0; 2];
+            for e in record(p).events() {
+                if let (Some(index), Kind::Damage(hit)) = (e.subject, &e.kind) {
+                    if hit.origin == Origin::Field { damage[usize::from(index)] += hit.raw; }
+                }
+            }
+            damage
+        };
+        let bare = amounts(&p);
+        p.co_per_type = 1.0;
+        let boosted = amounts(&p);
+        assert!(bare[0] > 0.0 && bare[1] > 0.0, "{weapon} {bare:?}");
+        assert!(boosted[0] > bare[0], "{weapon} host");
+        assert_eq!(boosted[1],bare[1], "{weapon} splash");
+    }
+}

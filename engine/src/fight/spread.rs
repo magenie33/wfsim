@@ -1865,7 +1865,7 @@ pub(super) fn blast_at_ex(
             t,
             by,
             rad.blast_kind == crate::model::BlastKind::InFlight,
-            rad.takes_condition_overload,
+            rad.takes_condition_overload && !rad.co_from_direct_hit,
             rad.co_base,
             Some(grp),
         );

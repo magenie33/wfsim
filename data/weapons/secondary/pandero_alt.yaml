@@ -3,6 +3,7 @@ name: Pandero
 # THE MAGAZINE DUMP: eight rounds at 0.1 s apart, same damage, in a cone half
 # again as wide.
 inherits: pandero
+cannot_zoom: true
 form: alt_fire
 transform_group: pandero
 
@@ -41,8 +42,6 @@ attack:
   range_m: 300.0
   damage: { impact: 18, puncture: 18, slash: 36 }   # total 72
 
-unmodeled:
-- The alt-fire prevents zoom, so Hydraulic Crosshairs and Sharpened Bullets do not work on it (page); this entry does not apply that limit, so with those mods it reads high.
 
 bespoke:
   burst_empties_magazine: true

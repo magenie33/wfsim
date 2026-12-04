@@ -136,7 +136,7 @@ which is a different and useful statement.
 | Coda Hema | Normal Attack (Projectile) | 52 | 52 | 100% | Multiplying | `coda_hema` → `independent` |
 | Tenet Plinx | Alt Fire Impact (Projectile) | **1000** | 1000 | 100% | Multiplying — *"Scales properly with magazine size"* | `tenet_plinx_charged` → `independent` |
 | Tenet Spirex | Slug Impact (Projectile) | 120 | 120 | 100% | Multiplying | `tenet_spirex` → `independent` |
-| Tenet Ferrox | Hitscan AoE Direct (**AoE**) | 60 | **200** | **333%** | Adding — *"Radial hit receives CO bonus on direct hit only"* | **not expressible** — see below |
+| Tenet Ferrox | Hitscan AoE Direct (**AoE**) | 60 | **200** | **333%** | Adding — *"Radial hit receives CO bonus on direct hit only"* | direct-recipient radial uses the projectile base |
 | Tenet Detron | Normal Attack (Projectile) | 26 | 26 | 100% | **Adding** — *"CO-bonus ignores Damage Falloff"* | ordinary; transcribed anyway |
 | Tenet Detron | Burst Shot (Projectile) | 26 | 26 | 100% | **Adding** — *"CO-bonus ignores Damage Falloff"* | ordinary; transcribed anyway |
 
@@ -151,14 +151,9 @@ Four things these rows show.
 2. **A WEAPON CAN HAVE TWO ROWS WITH OPPOSITE ANSWERS.** The Coda Bassocyst's
    primary fire is Multiplying and its alt fire is `Does not apply` — the two
    ends of the vocabulary, on one weapon, three columns apart.
-3. **THE FERROX ROW IS ONE THIS ENGINE CANNOT CARRY.** It says two
-   things at once: that a RADIAL takes Condition Overload at all, which no
-   ordinary radial does, and that its term reads the DIRECT hit's base (200)
-   rather than its own (60). `co_base_fraction` is one number per ENTRY, and
-   that entry's direct hit is ordinary — so a 3.333 would be wrong for the half
-   of the attack the row does not name. The radial takes none, which understates
-   a status-stacking build, and the weapon's own `unmodeled:` says so on the
-   card.
+3. **The Tenet Ferrox radial uses 200 against its 60 base.** Only the directly
+   struck body receives this CO term. The same explosion still deals its
+   ordinary radial damage to other bodies in range.
 4. **A ROW THAT SAYS "ORDINARY" IS STILL WORTH TRANSCRIBING.** Both Tenet Detron
    rows are `Adding` at 100%, which is the default — so they add nothing to the
    engine and everything to the reader: they are the difference between *checked
@@ -278,13 +273,12 @@ it under-reports.
 | `trumna_grenade` | independent | 100% |
 | `nunchasa_alt` | independent | 100% |
 
-**Seven AoE PARTS** have a row of their own, so they take the WHOLE term on an
-explosion that is most of the weapon: the Ambassador's radial
-(75%), both Ferroxes (350% / 333%), both Opticors (250% / 200%), the Trumna's
-main fire (164%), and the Mutalist Cernos's charged cloud at **4100%**, which is
-the most extreme relative column in the catalog. The per-part fraction is still
-not expressible — `co_base_fraction` is one number per ENTRY — and each says so
-on its card, as the Pox does for its own 250% row.
+The six listed hitscan radial attacks use the parent projectile's unmodded
+damage as their CO base on the struck target. WFSim applies the direct-recipient
+rule documented for the Tenet Ferrox to the other five direct-radial rows.
+The ratios use the two damage vectors instead of the rounded percentage in
+the table. Mutalist Cernos and Pox fields use the dart or arrow's absolute CO
+amount against the tick's own damage: 205 against 5 and 50 against 20.
 
 ### "CO-bonus does not use base damage increase Evolution" — eleven rows
 

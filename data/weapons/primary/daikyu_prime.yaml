@@ -25,6 +25,8 @@ traits: [tenno]
 introduced: "38.6"
 internal_name: /Lotus/Weapons/Tenno/Bows/PrimeDaikyu/PrimeDaikyuBow
 weakness_bonus: 1.0
+# PrimeDaikyuInnateMod: WEAPON_CRIT_CHANCE_WEAKPOINT, STACKING_MULTIPLY.
+innate_weakpoint_crit_chance: 2.5
 noise: silent
 ammo_type: primary
 ammo_max: 72
@@ -72,9 +74,6 @@ attack:
     impact: 225.0
     puncture: 300.0
     slash: 224.9999625
-
-unmodeled:
-- Weak-point hits get +250% critical chance, additive with Point Strike (wiki). The engine has no headshot-only crit bonus, so the crit chance here is 40% where a headshot lands at 290%. It is most of the weapon; the number reads low.
 
 source:
   url: https://wiki.warframe.com/w/Daikyu_Prime

@@ -590,6 +590,8 @@ pub(super) fn launch<'p>(
                     } else {
                         &[]
                     };
+                    if radial_impacts.is_empty() { continue; }
+                    let delay = rad.contact_delay(&mut me.d.extra);
                     for &impact in radial_impacts {
                         events.push(PendingLanding {
                             instance,
@@ -599,13 +601,15 @@ pub(super) fn launch<'p>(
                             redirected: contact >= reflected_from,
                             radial_only: true,
                             round_multishot: instance_each,
-                            ..PendingLanding::new(l.t + hit.seconds + rad.delay_seconds, impact)
+                            ..PendingLanding::new(l.t + hit.seconds + delay, impact)
                         });
                     }
                 }
             }
         }
         if let Some(rad) = active.radial {
+            let delays = (!surface_blasts.is_empty() && rad.delay_max_seconds.is_some()).then(||
+                (0..copies).map(|_| rad.contact_delay(&mut me.d.extra)).collect::<Vec<_>>());
             for &impact in &surface_blasts {
                 for local in 0..copies {
                     let instance = copy_offset + local;
@@ -616,7 +620,7 @@ pub(super) fn launch<'p>(
                         splash: true,
                         radial_only: true,
                         round_multishot: instance_each,
-                        ..PendingLanding::new(l.t + impact.seconds + rad.delay_seconds, impact)
+                        ..PendingLanding::new(l.t + impact.seconds + delays.as_ref().map_or(rad.delay_seconds, |v| v[local as usize]), impact)
                     });
                 }
             }

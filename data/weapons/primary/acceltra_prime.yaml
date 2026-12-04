@@ -93,7 +93,6 @@ attack:
     end_m: 60.0
     reduction: 0.204545454545
 unmodeled:
-- The rockets arm only after 7 m (wiki); closer, they hit without exploding. The sim applies the explosion at every range, so a fight set inside 7 m reads high by the whole explosion, most of the weapon.
 - Reloading while sprinting gives +25% reload speed (+50% on Gauss); nobody moves here, so the reload is always the standing one.
 
 source:

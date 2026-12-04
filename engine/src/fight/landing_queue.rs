@@ -182,7 +182,7 @@ pub(in crate::fight) mod tests {
             pellet_spool_sc_scale: 1.0,
             passthrough_crit_damage_multiplier: 1.0,
             spend_this_shot: 0.0,
-            orb_pos: crate::rules::space::Vec2::ORIGIN,
+            orb_pos: super::super::interactive_orbs::OrbCentre::Planar(crate::rules::space::Vec2::ORIGIN),
         }
     }
 

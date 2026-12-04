@@ -109,14 +109,11 @@ attack:
     start_m: 18.0
     end_m: 36.0
     reduction: 0.5
-  # "Shots have a guaranteed Impact proc to enemies up to 29 meters" — the range
-  # limit on the proc is the part this cannot hold; see the unmodelled list.
-  forced_procs: [impact]
+  forced_impact_range: { within_m: 29, scales_with_projectile_speed: true }
   damage: { radiation: 760 }   # total 760
 
 unmodeled:
 - Shots bounce off surfaces up to 4 times, which can double a shot's hits off a wall behind the target (page); there are no surfaces here.
-- The guaranteed Impact proc reaches only 29 m but is applied at every distance here; past 29 m the damage is already at its falloff floor.
 - Its innate punch through does not pass surfaces when the projectile's centre hits one; there are no surfaces here.
 
 source:

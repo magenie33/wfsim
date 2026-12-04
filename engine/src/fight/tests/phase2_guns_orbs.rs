@@ -284,7 +284,7 @@ fn mutalist_quanta_passthrough_and_bursting_mass_scale_correctly() {
     let mut bs = BespokeState::new();
     bs.mutalist_orbs.push(super::super::interactive_orbs::LiveMutalistOrb {
         stacks: 3,
-        at: Vec2::new(1.0, 0.0),
+        at: super::super::interactive_orbs::OrbCentre::Planar(Vec2::new(1.0, 0.0)),
         expires_at: 10.0,
         next_contact_tick: 1.0,
         accumulated_damage: DamageVector::new(),

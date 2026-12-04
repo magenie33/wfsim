@@ -73,12 +73,10 @@ attack:
     start_m: 8
     end_m: 16
     reduction: 0.9375
-  # "a guaranteed Impact proc against enemies within 9 meters".
-  forced_procs: [impact]
+  forced_impact_range: { within_m: 9, scales_with_projectile_speed: true }
   damage: { heat: 184, impact: 106 }
 
 unmodeled:
-- The guaranteed Impact proc reaches only 9 m (further with Projectile Speed mods) but is applied at every distance here.
 - Eclipse's damage buff does not reach this chamber in game (wiki, Bugs); here a buff reaches every weapon, so with Eclipse up the number reads high.
 
 source:

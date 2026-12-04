@@ -91,13 +91,10 @@ attack:
     start_m: 10.0
     end_m: 20.0
     reduction: 0.666666666667
-  # "Shots have a guaranteed Impact proc to enemies up to 14 meters" — less than
-  # half the Tenet's 29 m, and the range limit is the part this cannot hold.
-  forced_procs: [impact]
+  forced_impact_range: { within_m: 14, scales_with_projectile_speed: true }
   damage: { radiation: 600 }   # total 600
 
 unmodeled:
-- The guaranteed Impact proc reaches only 14 m but is applied at every distance here, so past 14 m the number reads slightly high.
 - Its innate punch through does not pass surfaces when the projectile's centre hits one; this fight has no surfaces, so this changes nothing here.
 
 source:

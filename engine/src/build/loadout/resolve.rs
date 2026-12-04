@@ -1461,6 +1461,7 @@ pub fn resolve_for(
                 cc + if r.blast_kind == crate::model::BlastKind::InFlight { cc_heavy_again } else { 0.0 }, cd,
                 base.post_mod_crit_chance + post_mod_cc_extra, fb.final_crit_damage)),
             delay_seconds: r.delay_seconds,
+            delay_max_seconds: r.delay_max_seconds,
             blast_kind: r.blast_kind,
             damage: rd,
             modified_base: rmb,
@@ -1498,6 +1499,7 @@ pub fn resolve_for(
                 * if r.takes_blast_radius_mods { 1.0 + br } else { 1.0 },
             falloff_reduction: r.falloff_reduction,
             takes_condition_overload: r.takes_condition_overload,
+            co_from_direct_hit: r.co_from_direct_hit,
             takes_multishot: r.takes_multishot,
             on_direct_hit: r.on_direct_hit,
             combo_scales: r.combo_scales,
@@ -1576,6 +1578,8 @@ pub fn resolve_for(
             let mut bv = DamageVector::new();
             bv.add(DamageType::Blast, blast_damage);
             let rb = RadialBase {
+                co_from_direct_hit: false,
+                delay_max_seconds: None,
                 delay_seconds: 0.0,
                 base_vector: bv,
                 base_crit_chance: crit_chance,
@@ -1650,6 +1654,7 @@ pub fn resolve_for(
         }
         if volatile_variant_instant_barb {
             r.delay_seconds = 0.0;
+            r.delay_max_seconds = None;
         }
         if r.blast_kind == crate::model::BlastKind::Slam {
             r.radius_m *= SLAM_HEIGHT_RADIUS_SCALE;
@@ -1829,7 +1834,7 @@ pub fn resolve_for(
             co_behavior: None,
             forced_proc_count: 1,
             excludes_live_base_damage: false,
-            co_base: None,
+            co_base: f.co_from_parent.then(|| CoBase::unclamped(base.co_base, f.base_vector.total(), CoStage::Field)),
             co_status_types: None,
             takes_compression: f.takes_compression,
         }
@@ -1841,6 +1846,8 @@ pub fn resolve_for(
         let bsc = base.radial.as_ref().map_or(base.base_status_chance, |r| r.base_status_chance);
         let mk_rad = |dmg: f64, radius: f64, falloff: f64, forced: crate::rules::damage::ForcedProcs| {
             a_resolved(&RadialBase {
+                co_from_direct_hit: false,
+                delay_max_seconds: None,
                 delay_seconds: 0.0,
                 base_vector: DamageVector::new().with(DamageType::Magnetic, dmg),
                 base_crit_chance: bcc,
@@ -1890,6 +1897,7 @@ pub fn resolve_for(
             spontaneous_impact.modified_base *= mult;
         }
         let vortex = a_lingering(&LingeringBase {
+            co_from_parent: false,
             melee_scaling: None,
             base_vector: DamageVector::new().with(DamageType::Magnetic, spec.vortex_damage),
             base_crit_chance: bcc,
@@ -1923,6 +1931,8 @@ pub fn resolve_for(
         let bcd = base.radial.as_ref().map_or(1.5, |r| r.base_crit_damage);
         let bsc = base.radial.as_ref().map_or(0.40, |r| r.base_status_chance);
         let merge = a_resolved(&RadialBase {
+            co_from_direct_hit: false,
+            delay_max_seconds: None,
             delay_seconds: 0.0,
             base_vector: DamageVector::new().with(DamageType::Electricity, spec.merge_electricity_damage),
             base_crit_chance: bcc,
@@ -1943,6 +1953,7 @@ pub fn resolve_for(
             takes_melee_damage_mods: false,
         });
         let contact = a_lingering(&LingeringBase {
+            co_from_parent: false,
             melee_scaling: None,
             base_vector: DamageVector::new().with(DamageType::Radiation, spec.contact_radiation_dps),
             base_crit_chance: 0.0,
@@ -2728,7 +2739,13 @@ pub fn resolve_for(
             glass_cast: base.glass_cast,
             stun_on_contact_seconds: base.stun_on_contact_seconds,
             knockdown_on_contact: base.knockdown_on_contact,
-            forced_impact_range: base.forced_impact_range,
+            forced_impact_range: base.forced_impact_range.map(|mut r| {
+                if r.scales_with_projectile_speed {
+                    r.within_m = r.within_m.map(|m| m * projectile_range_scale);
+                    r.beyond_m = r.beyond_m.map(|m| m * projectile_range_scale);
+                }
+                r
+            }),
         forced_procs: base.forced_procs.iter().copied().chain(extra_forced_procs).collect(),
         multishot_adds_damage: base.multishot_adds_damage,
         // ONE RESOLVE PER ELEMENT. The recursion terminates because the clone

@@ -71,6 +71,8 @@ pub struct WeaponSpec {
     /// Base weak-point bonus, independent of equipped headshot-damage bonuses (M8).
     #[serde(default)]
     pub weakness_bonus: Option<f64>,
+    #[serde(default)]
+    pub innate_weakpoint_crit_chance: f64,
     /// A FORM INHERITS ITS WEAPON. The id of the entry this one is a form of —
     /// every WEAPON-LEVEL field this entry does not state is filled in from
     /// there, and only what actually DIFFERS is written down here.

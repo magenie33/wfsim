@@ -4,11 +4,28 @@
 use super::*;
 use crate::rules::math::Portable;
 use crate::rules::space::Vec2;
+use crate::rules::geometry::Vec3;
+
+#[derive(Debug, Clone, Copy)]
+pub(super) enum OrbCentre {
+    Planar(Vec2),
+    Spatial(Vec3),
+}
+
+#[wfsim_gas_macro::metered]
+impl OrbCentre {
+    fn reach(self, params: &FightParams, body: usize, pos: Vec2) -> f64 {
+        match self {
+            Self::Spatial(point) => params.scene_3d.as_ref().expect("spatial orb").distance_to_radial_body(point, body),
+            Self::Planar(point) => crate::rules::space::blast_reach(pos.distance(point)),
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy)]
 pub(super) struct LiveSimulorOrb {
     pub(super) stacks: u32,
-    pub(super) at: Vec2,
+    pub(super) at: OrbCentre,
     pub(super) expires_at: f64,
     pub(super) vortex_active: bool,
     pub(super) next_vortex_tick: f64,
@@ -20,7 +37,7 @@ pub(super) struct LiveSimulorOrb {
 #[derive(Debug, Clone, Copy)]
 pub(super) struct LiveMutalistOrb {
     pub(super) stacks: u32,
-    pub(super) at: Vec2,
+    pub(super) at: OrbCentre,
     pub(super) expires_at: f64,
     pub(super) next_contact_tick: f64,
     pub(super) accumulated_damage: DamageVector,
@@ -46,15 +63,28 @@ pub(super) struct LiveQuantaCube {
 }
 
 #[wfsim_gas_macro::metered]
+#[allow(clippy::too_many_arguments)]
 pub(super) fn drag_stop_position(
     params: &FightParams,
     active: &FightParams,
     initial_speed_mps: f64,
     drag_per_second: f64,
-) -> (Vec2, f64) {
+    bodies: &[Body],
+    aim_rng: &mut Rng,
+    fired_at: f64,
+    rec: &mut crate::record::Record,
+) -> (OrbCentre, f64) {
     let aim = params.aim_point();
     let muz = crate::rules::space::muzzle(params.player_at, aim);
-    let gap = muz.distance(aim);
+    let flight = params.scene_3d.as_ref().map(|scene| {
+        let eligible: Vec<_> = bodies.iter().map(|b| b.state.phase == Phase::Physical).collect();
+        let head_weight = params.body_parts.iter().filter(|p| p.is_head).map(|p| p.aim_weight).sum::<f64>();
+        let total = params.body_parts.iter().map(|p| p.aim_weight).sum::<f64>();
+        let head = aim_rng.chance(scene.weakpoint_aim.unwrap_or(head_weight / total.max(1e-20)));
+        scene.launch_flight_with_regime(head, 0.0, 0.0, &eligible, None,
+            scene.active_aim_regime(Some(active.form.id())))
+    });
+    let gap = flight.as_ref().map_or_else(|| muz.distance(aim), |f| f.aim_target.minus(f.muzzle).length());
     let speed_mult = active
         .projectile_speed_mps
         .map_or(1.0, |v| v / initial_speed_mps.max(1e-6))
@@ -68,7 +98,16 @@ pub(super) fn drag_stop_position(
     } else {
         travel / v0.max(1e-6)
     };
-    (muz.toward(aim, travel), flight_t)
+    let centre = match flight {
+        Some(mut f) => {
+            let point = f.muzzle.along(f.direction, travel);
+            f.stopped_at = Some(point);
+            rec.trace_spatial(fired_at, rec.shot(), 0, f);
+            OrbCentre::Spatial(point)
+        }
+        None => OrbCentre::Planar(muz.toward(aim, travel)),
+    };
+    (centre, flight_t)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -77,7 +116,7 @@ pub(super) fn settle_area_radial(
     seat: Seat,
     w: &mut CardWindows,
     part: &crate::build::loadout::ResolvedRadial,
-    centre: Vec2,
+    centre: OrbCentre,
     compression: bool,
     at: f64,
     ctx: &FieldCtx,
@@ -119,11 +158,7 @@ pub(super) fn settle_area_radial(
             spec.params,
             b,
         );
-        let distance = pos.distance(centre);
-        if !crate::rules::space::caught_by_blast(distance, area.radius_m) {
-            continue;
-        }
-        let reach = crate::rules::space::blast_reach(distance);
+        let reach = centre.reach(params, b, pos);
         let falloff = area.falloff_at(reach);
         if falloff <= 0.0 {
             continue;
@@ -173,7 +208,7 @@ fn settle_area_field_tick(
     seat: Seat,
     w: &mut CardWindows,
     area: &crate::build::loadout::ResolvedLingering,
-    centre: Vec2,
+    centre: OrbCentre,
     at: f64,
     ctx: &FieldCtx,
     bar: &mut BuffBar,
@@ -209,11 +244,7 @@ fn settle_area_field_tick(
             spec.params,
             b,
         );
-        let distance = pos.distance(centre);
-        if !crate::rules::space::caught_by_blast(distance, area.radius_m) {
-            continue;
-        }
-        let reach = crate::rules::space::blast_reach(distance);
+        let reach = centre.reach(params, b, pos);
         let falloff = area.falloff_at(reach);
         if falloff <= 0.0 {
             continue;
@@ -292,6 +323,8 @@ fn detonate_mutalist_orb(
     if let Some((share, radius_m)) = orb.bursting_mass {
         if orb.accumulated_damage.total() > 0.0 && share > 0.0 {
             let bm_rad = crate::build::loadout::ResolvedRadial {
+                co_from_direct_hit: false,
+                delay_max_seconds: None,
                 critical_inputs: None,
                 delay_seconds: 0.0,
                 blast_kind: crate::model::BlastKind::Contact,
@@ -513,7 +546,7 @@ pub(super) fn tick_interactive_orbs(
 pub(super) fn land_simulor_shot(
     n_pellets: u32,
     at: f64,
-    orb_pos: Vec2,
+    orb_pos: OrbCentre,
     parts: &crate::build::loadout::ResolvedSimulorParts,
     seat: Seat,
     bespoke: &mut BespokeState,
@@ -662,7 +695,7 @@ pub(super) fn land_simulor_shot(
 pub(super) fn land_mutalist_orb_shot(
     n_pellets: u32,
     at: f64,
-    orb_pos: Vec2,
+    orb_pos: OrbCentre,
     parts: &crate::build::loadout::ResolvedMutalistParts,
     seat: Seat,
     bespoke: &mut BespokeState,
@@ -854,7 +887,7 @@ pub(super) fn detonate_quanta_cubes(
                 seat,
                 w,
                 &cube.shot_blast,
-                cube.at,
+                OrbCentre::Planar(cube.at),
                 cube.compression,
                 at,
                 ctx,
@@ -901,7 +934,7 @@ pub(super) fn detonate_manual_alt_fire(
                 seat,
                 w,
                 &mine.part,
-                mine.at,
+                OrbCentre::Planar(mine.at),
                 mine.compression,
                 at,
                 ctx,

@@ -95,7 +95,7 @@ pub(super) struct Landing {
     pub(super) pellet_spool_sc_scale: f64,
     pub(super) passthrough_crit_damage_multiplier: f64,
     pub(super) spend_this_shot: f64,
-    pub(super) orb_pos: crate::rules::space::Vec2,
+    pub(super) orb_pos: super::interactive_orbs::OrbCentre,
 }
 
 #[wfsim_gas_macro::metered]
@@ -289,7 +289,7 @@ pub(super) fn land_the_shot(
         me.bespoke.turret_duration_seconds
     } else {
         match active.radial {
-            Some(r) if !radial_only && spatial.is_none() => r.delay_seconds,
+            Some(r) if !radial_only && spatial.is_none() => r.contact_delay(&mut d.extra),
             _ => 0.0,
         }
     };
@@ -617,7 +617,7 @@ pub(super) fn land_the_shot(
             land_simulor_shot(
                 n_pellets,
                 t,
-                l.orb_pos,
+                spatial.map_or(l.orb_pos, |s| super::interactive_orbs::OrbCentre::Spatial(s.impact.point)),
                 parts,
                 me.seat,
                 &mut me.bespoke,

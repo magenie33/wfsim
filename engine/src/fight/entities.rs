@@ -388,6 +388,8 @@ fn cloud_tick(
     if part.melee_scaling.is_some_and(|s| s.radius_from_melee_range) {
         part.radius_m += buff_total(active, crate::model::BuffGrant::MeleeRange, turn.buff_stacks, at);
     }
+    let receives_co = |body, generation| f.part.takes_condition_overload
+        && f.co_host.is_none_or(|host| host == (body, generation));
     if let Some(center) = f.center.filter(|_| f.evolution || params.scene_3d.is_some()) {
         let mut aimed_died = false;
         for (b, foe) in bodies.iter_mut().enumerate() {
@@ -399,6 +401,7 @@ fn cloud_tick(
                 crate::rules::space::Vec2::new(center.0[0], center.0[2]).distance(spec.at)), |scene| scene.distance_to_body(center, b));
             let share = part.falloff_at(gap);
             if share <= 0. || gap > part.radius_m { continue; }
+            part.takes_condition_overload = receives_co(b, foe.state.generation);
             let killed = field_tick(
                 turn.w, owner, &part, damage_multiplier * share, at, turn.ctx, foe, b,
                 turn.gal, turn.arc, params, active, r, rec, turn.d, spec.params,
@@ -411,6 +414,7 @@ fn cloud_tick(
         }
         return if aimed_died { Flow::Stop } else { Flow::Go };
     }
+    part.takes_condition_overload = receives_co(0, bodies[0].state.generation);
     let killed = field_tick(
         turn.w, owner, &part, damage_multiplier, at, turn.ctx, &mut bodies[0], 0, turn.gal, turn.arc,
         params, active, r, rec, turn.d, &params.foe, crate::record::Origin::Field, None, false,
@@ -428,6 +432,7 @@ fn cloud_tick(
         if !crate::rules::space::caught_by_blast(dist, part.radius_m) {
             continue;
         }
+        part.takes_condition_overload = receives_co(b, foe.state.generation);
         field_tick(
             turn.w, owner, &part,
             damage_multiplier * part.falloff_at(crate::rules::space::blast_reach(dist)),

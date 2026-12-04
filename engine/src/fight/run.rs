@@ -1558,24 +1558,15 @@ pub fn run_once_traced(
                 effective_cc = active.direct_crit_chance(crit_chance_relative, direct_flat_crit);
             }
         }
-        let (orb_pos, drag_flight_t) = if let Some(sp) = &active.simulor_parts {
-            let (pos, dt) = drag_stop_position(
-                me.params,
-                active,
-                sp.spec.initial_speed_mps,
-                sp.spec.drag_per_second,
-            );
-            (pos, Some(dt))
-        } else if let Some(mp) = &active.mutalist_parts {
-            let (pos, dt) = drag_stop_position(
-                me.params,
-                active,
-                mp.spec.initial_speed_mps,
-                mp.spec.drag_per_second,
-            );
+        let drag = active.simulor_parts.as_ref()
+            .filter(|_| me.params.scene_3d.is_none() || active.spontaneous_singularity.is_none())
+            .map(|p| (p.spec.initial_speed_mps, p.spec.drag_per_second))
+            .or_else(|| active.mutalist_parts.as_ref().map(|p| (p.spec.initial_speed_mps, p.spec.drag_per_second)));
+        let (orb_pos, drag_flight_t) = if let Some((speed, drag)) = drag {
+            let (pos, dt) = drag_stop_position(me.params, active, speed, drag, &bodies, &mut d.aim, t, rec);
             (pos, Some(dt))
         } else {
-            (me.params.aim_point(), None)
+            (interactive_orbs::OrbCentre::Planar(me.params.aim_point()), None)
         };
         r.shots += 1;
         r.body_shots += bodies.len() as u32;
@@ -1744,7 +1735,7 @@ pub fn run_once_traced(
         }
         // Contact follows charge and the animation event, then projectile
         // travel where present. The next input has its own completion clock.
-        let spatial = me.params.scene_3d.is_some() && !active.uses_melee_volume();
+        let spatial = drag_flight_t.is_none() && me.params.scene_3d.is_some() && !active.uses_melee_volume();
         if spatial && active.attractor_seconds.is_some() {
             entities.retain(|e| !matches!(e, Entity::Attractor(f) if f.owner == me.seat));
         }

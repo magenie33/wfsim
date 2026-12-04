@@ -795,6 +795,8 @@ fn radial_of(status_chance: f64, crit_chance: f64) -> crate::build::loadout::Res
     let mut damage = DamageVector::default();
     damage.set(DamageType::Heat, 300.0);
     crate::build::loadout::ResolvedRadial {
+        co_from_direct_hit: false,
+        delay_max_seconds: None,
         critical_inputs: None,
         delay_seconds: 0.0,
         blast_kind: crate::model::BlastKind::Contact,

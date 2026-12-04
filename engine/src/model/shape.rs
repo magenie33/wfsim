@@ -13,6 +13,8 @@ use serde::Deserialize;
 pub struct ImpactProcRange {
     pub beyond_m: Option<f64>,
     pub within_m: Option<f64>,
+    #[serde(default)]
+    pub scales_with_projectile_speed: bool,
 }
 
 #[wfsim_gas_macro::metered]
@@ -60,6 +62,7 @@ pub struct MeleeFieldScaling {
 /// A persistent field's base stats and damage rules.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LingeringBase {
+    pub co_from_parent: bool,
     pub melee_scaling: Option<MeleeFieldScaling>,
     pub base_vector: DamageVector,
     pub base_crit_chance: f64,
@@ -103,6 +106,8 @@ pub struct LingeringBase {
 pub struct RadialBase {
     /// Seconds after contact before this explosion settles.
     pub delay_seconds: f64,
+    /// Upper endpoint of a projectile embed timer.
+    pub delay_max_seconds: Option<f32>,
     pub base_vector: DamageVector,
     pub base_crit_chance: f64,
     pub base_crit_damage: f64,
@@ -130,6 +135,7 @@ pub struct RadialBase {
     /// receives CO bonus on target directly hit by bullet", which the sim's
     /// single-target arena always is. Declared per weapon because it is a
     /// per-entry quirk, never a rule (MECHANICS §6).
+    pub co_from_direct_hit: bool,
     pub takes_condition_overload: bool,
     /// See [`crate::data::weapons::RadialSpec::takes_multishot`].
     pub takes_multishot: bool,
@@ -353,7 +359,11 @@ impl CoBase {
 impl RadialBase {
     /// See [`WeaponBase::co_base_pair`] — paired, never stored.
     pub fn co_base_pair(&self) -> CoBase {
-        CoBase::new(self.co_base, self.base_vector.total(), CoStage::Radial)
+        if self.co_from_direct_hit {
+            CoBase::unclamped(self.co_base, self.base_vector.total(), CoStage::Radial)
+        } else {
+            CoBase::new(self.co_base, self.base_vector.total(), CoStage::Radial)
+        }
     }
 
     /// The share alone, for a reader with no stage to pair it with.

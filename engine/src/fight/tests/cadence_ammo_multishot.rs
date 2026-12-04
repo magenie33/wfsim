@@ -1506,6 +1506,8 @@ fn a_field_with_condition_overload_scales_its_dot_payloads() {
 #[test]
 fn a_radial_takes_condition_overload_only_where_the_weapon_declares_it() {
     let radial = |takes: bool| crate::build::loadout::ResolvedRadial {
+        co_from_direct_hit: false,
+        delay_max_seconds: None,
         critical_inputs: None,
         delay_seconds: 0.0,
         blast_kind: crate::model::BlastKind::Contact,

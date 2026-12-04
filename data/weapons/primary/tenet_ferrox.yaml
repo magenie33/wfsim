@@ -45,12 +45,6 @@ reload_seconds: 1.8
 # ordinary radial does; and its term is computed on 200 — the DIRECT hit's base
 # — against a radial whose own base is 60, which is where the 333% comes from.
 #
-# NEITHER IS EXPRESSIBLE HERE. `co_base_fraction` is one number per ENTRY and
-# this entry's direct hit is ordinary at 1.0, so a 3.333 would be wrong for the
-# half of the attack the catalog does not name. The radial therefore takes no
-# Condition Overload, which is the engine's standing rule and the conservative
-# reading — a build stacking statuses is understated on this weapon's explosion,
-# and it says so on the card.
 co_behavior: additive_with_base_damage
 
 # THE PROGENITOR BONUS — verbatim: "Comes with an additional bonus Impact, Heat,
@@ -123,12 +117,7 @@ attack:
     #
     #   Tenet Ferrox | Hitscan AoE Direct | Hitscan | 240 | 800 | 333% | Adding
     #
-    # The RELATIVE column is 333% and there is no per-part CO fraction —
-    # `co_base_fraction` is one number per ENTRY and this entry's direct hit
-    # has its own — so this part takes the term at 100% of its own base and
-    # the difference is admitted below. It read FALSE until 2026-08-20, which
-    # was the whole term missing rather than the fraction being off.
-    takes_condition_overload: true
+    co_from_direct_hit: true
     radius_m: 4.0
     falloff_start_m: 0.0
     # "Explosion has linear Damage Falloff from 100% to 70% from central
@@ -137,10 +126,6 @@ attack:
     crit_chance: 0.34
     crit_multiplier: 3
     status_chance: 0.26
-
-unmodeled:
-- The wiki's Condition Overload catalog gives this weapon's radial its own row, 333% of its base; that row is not entered here yet, so the radial takes 100% and a status-stacking build reads low on it.
-- The catalog says the explosion takes Condition Overload computed on the direct hit's base, 200 against the radial's own 60. That base is not entered, so the radial takes none and a status-stacking build reads low on it.
 
 source:
   url: https://wiki.warframe.com/w/Tenet_Ferrox

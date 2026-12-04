@@ -4363,3 +4363,22 @@ homing determine the actual part. Player simulations use the 3D scene. The
 planar path in §11 is a debugging control. A projectile with an impact pulse
 queries recipients at its 3D contact point when it lands. Its delayed blast
 uses its own radius and clock.
+
+### Gun-specific 3D projectile and status rules
+
+- Zakti and Zakti Prime darts detonate one second after contact.
+  Kompressa and Kompressa Prime use their Bolto projectile's embed range of
+  0.6–0.8 seconds. The engine makes one binary32 uniform draw per projectile
+  contact and schedules all recipients of that explosion together. The range
+  and interpolation are from the projectile declarations and native embed
+  timer at 0xc9c2a4. The simulator supplies its seeded extra-effect stream.
+- The Arca Plasmor and Tenet variant force Impact up to 14 and 29 metres.
+  Both Catchmoon chambers and Fulmin semi-auto forms use 9 metres. Projectile
+  Speed scales those distances. Each direct contact uses its own travel.
+- Daikyu Prime's innate upgrade adds 2.5 to the relative weak-point crit
+  bracket on both releases. A 40% base chance becomes 140% on a weak point
+  without mods. The bow's ordinary critical chance stays 40%.
+- Interactive Simulor and Mutalist Quanta orbs deploy at the drag-model
+  stopping position and use posed target volumes for field and burst reach.
+  The 3D placement approximation uses the shot's reticle line for the emitted
+  group. Orb merging and passthrough retain the existing grouping policy.

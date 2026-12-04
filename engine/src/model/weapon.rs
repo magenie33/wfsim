@@ -1236,9 +1236,7 @@ pub struct WeaponBase {
     /// own units so `resolve` can scale it: the card says BASE capacity, which
     /// is the number a magazine mod multiplies.
     pub magazine_growth_on_empty_reload: Option<(f64, u32)>,
-    /// King's Gambit's weak-point half, held on the WEAPON so it can seed the
-    /// same bucket the mods write to — "Weakpoint modifier is additive with
-    /// mods such as Pistol Gambit". Same shape as `evo_reload_bonus`.
+    /// Innate and evolution weak-point critical chance in the relative mod bracket.
     pub evo_weakpoint_crit_chance_relative: f64,
     /// Double Tap: `(per stack, max stacks, seconds)`. See
     /// [`ModEffect::ConsecutiveHitDamage`].

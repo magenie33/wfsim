@@ -6,6 +6,7 @@ use super::*;
 #[derive(Debug, Clone, Copy)]
 pub(super) struct FieldState {
     pub(super) evolution: bool,
+    pub(super) co_host: Option<(usize, u32)>,
     pub(super) glass_recipient: Option<(usize, bool)>,
     /// An absolute lifetime for fields whose pulse speed can change in flight.
     pub(super) expires_at: Option<f64>,

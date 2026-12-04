@@ -319,11 +319,7 @@ fn the_only_condition_overload_anomalies_are_the_ones_the_catalog_names() {
         // AND ONE THE CATALOG NAMES THAT THIS ROSTER CANNOT TAKE:
         //   Tenet Ferrox | Hitscan AoE Direct | AoE | 60 | 200 | 333%
         //     | Adding | "Radial hit receives CO bonus on direct hit only"
-        // It is about the RADIAL, whose term reads the DIRECT hit's base of
-        // 200 against its own 60. `co_base_fraction` is one number per
-        // ENTRY and that entry's direct hit is ordinary, so the radial takes
-        // no Condition Overload at all — the conservative reading, stated in
-        // the weapon's own `unmodeled:`.
+        // The radial reads 200 against its own 60 on the struck body.
         ("shedu", "independent", 1.0),
         // The row is `Blob Impact | 0% | Does not apply`, and its unmodded 4
         // names the BASE form (the Incarnon deals 50).
@@ -555,19 +551,13 @@ fn the_only_condition_overload_anomalies_are_the_ones_the_catalog_names() {
         "burston_incarnon", "burston_prime_incarnon",
         // Zylok / Zylok Prime — Incarnon Form Radial Attack
         "zylok_incarnon", "zylok_prime_incarnon",
-        // THE 2026-08-20 SWEEP. Five more radials the catalog gives their
-        // own row and this roster had at `false` — which is not the
-        // fraction being off, it is the WHOLE CO term missing from an AoE
-        // that is most of the weapon. Each carries its relative column in
-        // its own comment and admits the fraction it cannot hold:
-        //   Ambassador  75%  | Ferrox      350% | Tenet Ferrox 333%
-        //   Opticor    250%  | Opt. Vandal 200% | Trumna       164%
+        // Direct-recipient radials that read their projectile damage.
         "ambassador_charged", "ferrox", "tenet_ferrox",
         "opticor", "opticor_vandal", "trumna",
     ];
     let mut radial_co: Vec<&str> = all()
         .iter()
-        .filter(|s| s.attack.radial.as_ref().is_some_and(|r| r.takes_condition_overload))
+        .filter(|s| s.attack.radial.as_ref().is_some_and(|r| r.takes_condition_overload || r.co_from_direct_hit))
         .map(|s| s.id.as_str())
         .collect();
     radial_co.sort_unstable();
@@ -584,21 +574,11 @@ fn the_only_condition_overload_anomalies_are_the_ones_the_catalog_names() {
     //   Pox             | DoT Cloud               | 20 |  50 |  250% | Adding
     //   Mutalist Cernos | Charged AoE Toxin Cloud |  5 | 205 | 4100% | Adding
     //
-    // THE POX'S 250% IS NOT EXPRESSIBLE and the weapon says so: its term
-    // reads 50 against a cloud whose own base is 20, and `co_base_fraction`
-    // is one number per ENTRY whose THROW is ordinary. It takes the
-    // ordinary 100% here, which understates a status-stacking build.
-    let field_co: Vec<&str> = all()
+    let mut field_co: Vec<&str> = all()
         .iter()
         .filter(|s| s.attack.lingering.as_ref().is_some_and(|f| f.takes_condition_overload))
         .map(|s| s.id.as_str())
         .collect();
-    // THE MUTALIST CERNOS JOINED THEM ON 2026-08-20, and its 4100% is the
-    // most extreme relative column in the catalog: a cloud whose own base
-    // is 5 and whose CO term reads 205. Same shape as the Pox's 250% and
-    // the same admission — the field takes the term at 100% of its own
-    // base, which understates a status-stacking build enormously.
-    let mut field_co: Vec<&str> = field_co;
     field_co.sort_unstable();
     assert_eq!(
         field_co, ["mutalist_cernos", "pox", "torid"],

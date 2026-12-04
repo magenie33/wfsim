@@ -1923,7 +1923,8 @@ pub(super) fn settle_pellet(
             // …or the explosion's own bracket: Killing Blow's term on a
             // detonated glaive, and CO where the entry takes it on Hit 1 only.
             Some(r) if r.blast_kind == crate::model::BlastKind::InFlight => co_mult_radial,
-            Some(r) if !replay && r.takes_condition_overload => co_mult_radial,
+            Some(r) if !replay && r.takes_condition_overload
+                && (!r.co_from_direct_hit || (pellet_lands && spatial.is_none_or(|s| !s.splash))) => co_mult_radial,
             Some(_) => Gunco { bucket: arc_ratio, ..Default::default() },
         };
         let bucket = gunco.bucket;
@@ -2761,6 +2762,7 @@ pub(super) fn settle_pellet(
                 }
                 let fresh = FieldState {
                     evolution: false, glass_recipient: None,
+                    co_host: part.takes_condition_overload.then_some((body_index, hit_generation)),
                     expires_at: part.melee_scaling.map(|_| t + part.duration_seconds),
                     owner: seat,
                     next_tick: t + part.first_tick_delay_seconds,
@@ -3123,6 +3125,13 @@ pub(super) fn settle_pellet(
         // N07A generates counters before final immunity; the scene supplies this instance.
         let received_sc = bodies[body_index].debuffs.received_proc_chance(status_chance, t);
         let handlers = bodies[body_index].state.proc_handlers;
+        let mut ranged_forced;
+        let forced = if direct && active.forced_impact_range.is_some_and(|range| range.contains(gap_m))
+            && !forced.contains(&DamageType::Impact) {
+            ranged_forced = forced_buf;
+            ranged_forced[forced_len] = DamageType::Impact;
+            &ranged_forced[..forced_len + 1]
+        } else { forced };
         let mut procs = if is_plain_direct {
             direct_proc_draw.hit_procs(forced, received_sc, handlers, &mut d.status)
         } else {
@@ -3159,8 +3168,6 @@ pub(super) fn settle_pellet(
         {
             procs.push(DamageType::Slash);
         }
-        if direct && active.forced_impact_range.is_some_and(|range| range.contains(gap_m))
-            && !forced.contains(&DamageType::Impact) { procs.push(DamageType::Impact); }
         if random_heavy_status {
             let pool = &status::ORDINARY_DAMAGE_TYPES;
             procs.push(pool[d.extra.index(pool.len())]);

@@ -173,6 +173,8 @@ pub struct ResolvedRadial {
     /// Authoritative pending queries; numeric crit fields are display or supplied-fixture projections.
     pub critical_inputs: Option<crate::rules::critical::CriticalInputs>,
     pub delay_seconds: f64,
+    /// Upper endpoint of a projectile embed timer.
+    pub delay_max_seconds: Option<f32>,
     /// Where this explosion goes off — see
     /// [`crate::model::BlastKind`]. `Contact` on every weapon but the
     /// handful whose round bores on through and detonates behind what it hit.
@@ -204,6 +206,7 @@ pub struct ResolvedRadial {
     pub forced_procs: crate::rules::damage::ForcedProcs,
     /// See [`RadialBase::takes_condition_overload`] — CO on an explosion is the
     /// exception, not the default.
+    pub co_from_direct_hit: bool,
     pub takes_condition_overload: bool,
     /// See [`RadialBase::takes_multishot`].
     pub takes_multishot: bool,
@@ -362,6 +365,18 @@ impl ResolvedBlob {
 }
 
 impl ResolvedRadial {
+    /// Bolto embed timers interpolate the two binary32 endpoints on contact.
+    pub fn contact_delay(&self, rng: &mut crate::rules::rng::Rng) -> f64 {
+        match self.delay_max_seconds {
+            Some(max) => {
+                let min = self.delay_seconds as f32;
+                f64::from(min + rng.unit() * (max - min))
+            }
+            None => self.delay_seconds,
+        }
+    }
+
+
     /// The share the CO term reads, for a reader — the damage path takes the
     /// pair in [`Self::co_base`] instead.
     pub fn co_base_fraction(&self) -> f64 {

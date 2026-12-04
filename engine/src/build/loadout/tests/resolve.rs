@@ -1196,12 +1196,14 @@ fn a_form_that_cannot_zoom_pays_no_aim_gated_bonus() {
     assert!(lex_aim > lex_hip,
         "an Incarnon form that CAN zoom still pays it: {lex_aim} vs {lex_hip}");
 
-    // THE ROSTER IS CLOSED at the two Vastos — the only "cannot Zoom" in the
-    // whole Incarnon Evolutions page. The four "-30% Zoom" perks there cut
-    // magnification and leave the aim state alone, so they must not appear.
-    let flagged: Vec<&str> = crate::data::weapons::all().iter()
+    for (normal, burst) in [("pandero","pandero_alt"), ("pandero_prime","pandero_prime_alt")] {
+        assert!(cc(normal, aiming) > cc(normal, &hipfire));
+        assert_eq!(cc(burst, aiming), cc(burst, &hipfire));
+    }
+    let mut flagged: Vec<&str> = crate::data::weapons::all().iter()
         .filter(|w| w.cannot_zoom).map(|w| w.id.as_str()).collect();
-    assert_eq!(flagged, vec!["glory_on_high", "peacemaker", "vasto_incarnon", "vasto_prime_incarnon"], "{flagged:?}");
+    flagged.sort_unstable();
+    assert_eq!(flagged, vec!["glory_on_high", "pandero_alt", "pandero_prime_alt", "peacemaker", "vasto_incarnon", "vasto_prime_incarnon"], "{flagged:?}");
 }
 
 /// **A FORM ENTERED BY AIMING IS AIMING**, the other half of the rule above:
@@ -2796,4 +2798,39 @@ fn a_quills_element_takes_its_own_mods_and_combines_with_none() {
     let jolt = resolve(&base, &[&elec], StackPolicy::Emergent);
     assert!(jolt.damage.get(Radiation) == 0.0 && jolt.damage.get(Electricity) > 0.0, "no Radiation from the quill");
     assert_eq!(bracket(&jolt), 1.0, "and nothing for the Heat proc");
+}
+
+#[test]
+fn gun_stage_co_bases_use_the_catalogued_parent_amount() {
+    for (id, absolute, radial) in [
+        ("ambassador_charged", 600.0, 800.0), ("ferrox", 350.0, 100.0),
+        ("tenet_ferrox", 200.0, 60.0), ("opticor", 1000.0, 400.0),
+        ("opticor_vandal", 400.0, 200.0), ("trumna", 82.0, 50.0),
+    ] {
+        let w = WeaponBase::from_data(id, false, &[]);
+        let panel = resolve(&w, &[], StackPolicy::Emergent);
+        let r = panel.radial.unwrap();
+        assert!(r.co_from_direct_hit && r.takes_condition_overload, "{id}");
+        assert!((r.co_base_fraction() - absolute / radial).abs() < 1e-6, "{id}: {:?}", r.co_base);
+    }
+    for (id, ratio) in [("pox", 2.5), ("mutalist_cernos", 41.0)] {
+        let w = WeaponBase::from_data(id, false, &[]);
+        let panel = resolve(&w, &[], StackPolicy::Emergent);
+        assert_eq!(panel.lingering.unwrap().co_base.unwrap().fraction(), ratio, "{id}");
+    }
+}
+
+#[test]
+fn innate_weakpoint_crit_and_range_mods_follow_the_firing_form() {
+    for id in ["daikyu_prime", "daikyu_prime_quick", "daikyu"] {
+        let w = WeaponBase::from_data(id, false, &[]);
+        let p = resolve(&w, &[], StackPolicy::Emergent);
+        assert_eq!(p.weakpoint_crit_chance_relative, if id == "daikyu" { 0.0 } else { 2.5 }, "{id}");
+    }
+    let w = WeaponBase::from_data("arca_plasmor", false, &[]);
+    let pool = crate::data::mods::pool_for_weapon("arca_plasmor");
+    let speed = pool.iter().find(|m| m.id == "fatal_acceleration").unwrap();
+    let p = resolve(&w, &[speed], StackPolicy::Emergent);
+    let reach = p.forced_impact_range.unwrap().within_m.unwrap();
+    assert!((reach - 14.0 * 1.4).abs() < 1e-5, "{reach}");
 }

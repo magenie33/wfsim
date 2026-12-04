@@ -284,12 +284,15 @@ fn panel_for_spec(
     // light combo has that reaches past the weapon's own reach.
     let a_radial = |r: &RadialSpec| {
         assert!(r.delay_seconds.is_finite() && r.delay_seconds >= 0.0, "radial delay must be finite and non-negative");
+        assert!(r.delay_max_seconds.is_none_or(|max| max.is_finite() && max >= r.delay_seconds as f32),
+            "radial delay endpoints must be ordered");
         let mut v = DamageVector::new();
         for (t, val) in &r.damage {
             v.add(damage_type(t), *val);
         }
         RadialBase {
             delay_seconds: r.delay_seconds,
+            delay_max_seconds: r.delay_max_seconds,
             base_vector: v,
             blast_kind: r.blast_kind,
             // Each stat falls back to the direct part's when unstated.
@@ -303,7 +306,8 @@ fn panel_for_spec(
             forced_procs: crate::rules::damage::ForcedProcs::from_names(
                 r.forced_procs.iter().map(String::as_str),
             ),
-            takes_condition_overload: r.takes_condition_overload,
+            co_from_direct_hit: r.co_from_direct_hit,
+            takes_condition_overload: r.takes_condition_overload || r.co_from_direct_hit,
             takes_multishot: r.takes_multishot,
             on_direct_hit: r.on_direct_hit,
             combo_scales: r.combo_scales,
@@ -312,7 +316,7 @@ fn panel_for_spec(
             // AN EXPLOSION STARTS WITH ITS OWN BASE as the CO base, and stays
             // there — see `WeaponBase::add_flat_base_damage`, where the radial's
             // never grows.
-            co_base: v.total(),
+            co_base: if r.co_from_direct_hit { vector.total() } else { v.total() },
         }
     };
     let radial = s.attack.radial.as_deref().map(&a_radial);
@@ -379,6 +383,8 @@ fn panel_for_spec(
     // is exclusive at the edge and a zero would reach nobody at all.
     let cluster = s.attack.cluster.as_ref().map(|c| {
         let contact = a_radial(&RadialSpec {
+            co_from_direct_hit: false,
+            delay_max_seconds: None,
             delay_seconds: 0.0,
             damage: c.damage.clone(),
             radius_m: crate::rules::space::BODY_RADIUS_M,
@@ -425,6 +431,8 @@ fn panel_for_spec(
     // not affect the reload grenade", and the throw's count is the weapon's.
     let a_throw = |t: &crate::data::weapons::GrenadeThrowSpec| crate::model::GrenadeThrowBase {
         contact: a_radial(&RadialSpec {
+            co_from_direct_hit: false,
+            delay_max_seconds: None,
             delay_seconds: 0.0,
             damage: t.damage.clone(),
             radius_m: crate::rules::space::BODY_RADIUS_M,
@@ -461,6 +469,8 @@ fn panel_for_spec(
     // a kill makes one dagger.
     let spectral_dagger = s.attack.spectral_dagger.as_ref().map(|g| crate::model::SpectralDaggerBase {
         strike: a_radial(&RadialSpec {
+            co_from_direct_hit: false,
+            delay_max_seconds: None,
             delay_seconds: 0.0,
             damage: g.damage.clone(),
             radius_m: crate::rules::space::BODY_RADIUS_M,
@@ -491,6 +501,7 @@ fn panel_for_spec(
             v.add(damage_type(t), *val);
         }
         LingeringBase {
+            co_from_parent: f.co_from_parent,
             melee_scaling: f.melee_scaling,
             base_vector: v,
             base_crit_chance: f.crit_chance.unwrap_or(s.attack.crit_chance),
@@ -743,7 +754,7 @@ fn panel_for_spec(
         round_restore_on_status: None,
         instant_reload_on_kill: None,
         magazine_growth_on_empty_reload: None,
-        evo_weakpoint_crit_chance_relative: 0.0,
+        evo_weakpoint_crit_chance_relative: s.innate_weakpoint_crit_chance,
         base_status_from_crit: None,
         base_crit_from_status: None,
         base_damage_below_half_health: 0.0,

@@ -10,6 +10,7 @@ class: rifle
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 transform_group: higasa
+transforms_to: higasa_charged
 mod_pools: [primary, rifle, assault_rifle]
 mastery_rank: 2
 max_rank: 30
