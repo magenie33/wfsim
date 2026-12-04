@@ -98,7 +98,7 @@ function renderRoster() {
   const hitRows = hits.map((hit, i) => `<div class="incoming-hit" data-incoming="${i}">
     <label>${escHtml(tr("Time (s)"))} <input type="number" data-hit="at" min="0" step="any" value="${Number(hit.at)}"></label>
     <label>${escHtml(tr("Attack wind-up (s)"))} <input type="number" data-hit="windup_seconds" min="0" step="any" value="${Number(hit.windup_seconds) || 0}"></label>
-    <label>${escHtml(tr("Attacking enemy number"))} <input type="number" data-hit="source_body" min="1" step="1" value="${hit.source_body == null ? "" : Number(hit.source_body) + 1}"></label>
+    <label>${escHtml(tr("Attacking enemy number"))} <input type="number" data-hit="source_body" min="1" max="${1 + (sim.formation || []).length}" step="1" value="${hit.source_body == null ? "" : Number(hit.source_body) + 1}"></label>
     <label>${escHtml(tr("Incoming damage"))} <input type="number" data-hit="damage" min="0" step="any" value="${Number(hit.damage)}"></label>
     <label><input type="checkbox" data-hit="blocking"${hit.blocking ? " checked" : ""}> ${escHtml(tr("Blocking"))}</label>
     <label><input type="checkbox" data-hit="ally"${hit.ally_distance_m != null ? " checked" : ""}> ${escHtml(tr("Hit on ally"))}</label>
@@ -146,6 +146,7 @@ function renderRoster() {
       el.onchange = () => {
         const hit = {...hits[i]};
         const field = el.dataset.hit;
+        if (!el.reportValidity()) return;
         if (field === "ally") hit.ally_distance_m = el.checked ? 0 : null;
         else if (field === "source_body") hit.source_body = el.value === "" ? null : Math.max(0, Math.trunc(Number(el.value)) - 1);
         else if (field === "blocking") hit.blocking = el.checked;

@@ -251,4 +251,42 @@ for (const p of r.probes) {
     near(p.other, 2, 0) && near(p.blockedOther, p.blocked[0] + 1, p.blocked[1]) && Math.abs(Math.hypot(p.blockedOther[0] - 12, p.blockedOther[1] - 2) - .5) < .01, JSON.stringify(p));
 }
 
+const readouts = await evaluate(`(async () => {
+  const savedSim = sim, savedApi = api;
+  const calls = [];
+  const load = () => loadTargetStats();
+  const answer = call => call.resolve({ targets: [{ id: call.body.enemy, level: call.body.level }] });
+  try {
+    sim = { ...sim, enemy: 'crewman', level: 101, eximus: false, empowered: 'archimedea', squad_size: 4 };
+    api = (path, body) => new Promise(resolve => calls.push({ body, resolve }));
+    const first = load();
+    answer(calls[0]);
+    await first;
+    sim.enemy = 'corrupted_heavy_gunner';
+    const other = load();
+    if (calls.length !== 2) return {};
+    sim.level = 201;
+    const latest = load();
+    answer(calls[2]);
+    await latest;
+    answer(calls[1]);
+    await other;
+    const ordered = targetStats.by[sim.enemy]?.level === 201;
+    sim.squad_size = 2;
+    const squad = load();
+    if (calls.length !== 4) return {};
+    answer(calls[3]);
+    await squad;
+    sim.empowered = 'icebind';
+    const mode = load();
+    if (calls.length !== 5) return {};
+    answer(calls[4]);
+    await mode;
+    return { ordered, terms: calls[0].body.squad_size === 4 && calls[0].body.empowered === 'archimedea'
+      && calls[3].body.squad_size === 2 && calls[4].body.empowered === 'icebind' };
+  } finally { sim = savedSim; api = savedApi; }
+})()`);
+check("target, empowerment and squad changes request their own rows", readouts.terms === true);
+check("late responses keep the most recent target rows", readouts.ordered === true);
+
 await finish("the floor is in metres and snapping lands on it");

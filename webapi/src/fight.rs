@@ -742,6 +742,11 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
     };
 
     let formation = formation_from(v, &specs, enemy_id, level, steel_path, empowered, headshot_pct)?;
+    let body_count = formation.len() + 1;
+    if let Some(source) = tenno.incoming_hits.iter().filter_map(|hit| hit.source_body).find(|&i| i >= body_count) {
+        return Err(err_json(format!("incoming hit source_body {source} is outside this formation ({body_count} bodies)")));
+    }
+
 
     let aim_at = v
         .get("aim_at")

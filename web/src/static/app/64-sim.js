@@ -626,10 +626,7 @@ function renderScenarioFields(ids, opts = {}) {
     }));
     return;
   }
-  // The pools at THIS fight's level, fetched once per (level, Steel Path) and
-  // painted in when they arrive. Fired from here because this is the one
-  // function that draws the target card, on either tab.
-  loadTargetStats().then((changed) => { if (changed) paintTargetMeta(); });
+  refreshFightReadouts();
   boxes.forEach((box) =>
     box.querySelectorAll("[data-cr]").forEach((el) =>
       el.addEventListener("change", () => { applyClassRule(el); renderSim(); })));
@@ -967,44 +964,35 @@ const enemyEffectsNulled = (en) => {
 //
 // Fetched, not computed here: the level curves belong to the engine and a
 // second implementation in JavaScript is a second answer waiting to drift.
-// Keyed on the two inputs, so it costs one call per level change and nothing
-// per repaint.
 let targetStats = { key: null, by: {} };
 async function loadTargetStats() {
-  // AND THE CUSTOM TARGETS, WHOLE: the endpoint knows the published roster, so
-  // a target the player made has to travel with the question — its pools at
-  // this level are the engine's answer too, and a second implementation here
-  // would be the drift the row exists to avoid. The cache key carries them, so
-  // editing one's health invalidates the row that showed it.
-  const custom = customEnemySpecs();
-  const aimed = allEnemies().find((e) => e.id === sim.enemy);
-  const eximus = eximusOn(aimed);
-  const key = `${sim.level}|${sim.steel_path ? 1 : 0}|${eximus ? 1 : 0}|${JSON.stringify(custom)}`;
-  if (targetStats.key === key) return false;
-  const r = await api("/api/targets", {
-    level: sim.level, steel_path: sim.steel_path, enemy: sim.enemy, eximus, custom_enemies: custom,
+  const body = {
+    level: sim.level, steel_path: sim.steel_path, empowered: sim.empowered, squad_size: sim.squad_size,
+    enemy: sim.enemy, eximus: eximusOn(enemyCard(sim.enemy)), custom_enemies: customEnemySpecs(),
+  };
+  const key = JSON.stringify(body);
+  if (targetStats.key === key) return targetStats.pending || false;
+  const entry = { key, by: {} };
+  targetStats = entry;
+  entry.pending = api("/api/targets", body).then(r => {
+    if (targetStats !== entry || !r?.targets) return false;
+    entry.by = Object.fromEntries(r.targets.map(t => [t.id, t]));
+    return true;
   });
-  if (!r || !r.targets) return false;
-  const by = {};
-  r.targets.forEach((t) => { by[t.id] = t; });
-  // Written together with the key: a half-applied cache would serve one
-  // level's numbers under another's label.
-  targetStats = { key, by };
-  return true;
+  try {
+    const changed = await entry.pending;
+    if (!changed) entry.key = null;
+    return changed;
+  } catch (error) {
+    entry.key = null;
+    throw error;
+  } finally { delete entry.pending; }
 }
 
-// Repaint the target cards' meta line IN PLACE when the numbers land.
-//
-// Not a re-render: the renderer is what asked for them, so calling it back
-// would recurse. One line of text is the whole difference the answer makes,
-// and both tabs draw the same card from the same state, so both are patched
-// by one selector.
-/// …AND THE SAME ANSWERS ON THE FLOOR. The canvas inspector prints the level,
-/// the pools and whether the unit is Eximus, all from state a field edit
-/// changes — so a level typed into the box has to repaint it or the panel goes
-/// on describing the fight it was drawn for.
+// Both cards and the arena inspector read the same resolved pools.
 function refreshFightReadouts() {
-  loadTargetStats().then(() => {
+  loadTargetStats().then(changed => {
+    if (!changed) return;
     paintTargetMeta();
     document.querySelectorAll(".arena").forEach((host) => {
       const scene = host.__arena;

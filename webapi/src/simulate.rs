@@ -1880,6 +1880,16 @@ mod asset_tests {
     }
 
     #[test]
+    fn incoming_attack_source_must_name_a_body_in_the_formation() {
+        let mut v = json!({"weapon":"braton", "enemy":"crewman", "duration":1, "runs":1,
+            "incoming_hits":[{"at":0,"damage":10,"blocking":false,"source_body":1}]});
+        let rejected = simulate_json(&v);
+        assert!(rejected["error"].as_str().is_some_and(|msg| msg.contains("source_body")), "{rejected}");
+        v["formation"] = json!([{"at":[2,5]}]);
+        assert_eq!(simulate_json(&v)["incoming_damage"]["wielder"], 10.0);
+    }
+
+    #[test]
     fn incoming_hits_account_for_the_ally_and_only_fund_a_blocked_heavy() {
         let run = |blocking: bool, ally_distance: Option<f64>, weapon: &str, card: &str| {
             simulate_json(&json!({"weapon":weapon,"mode":"heavy","mods":[card],"duration":10,"runs":1,
