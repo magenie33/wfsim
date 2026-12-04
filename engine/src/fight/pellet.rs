@@ -2828,6 +2828,17 @@ pub(super) fn settle_pellet(
                 if b.toxin_death_burst.is_some() {
                     bodies[body_index].debuffs.spinnerex_hit_at = Some((seat, t));
                 }
+                if let Some(fa) = b.free_ammo_on_headshots.filter(|_| part.is_head) {
+                    let times = &mut bespoke.ammo_headshot_times;
+                    times.retain(|&at| t - at <= fa.within_seconds);
+                    times.push(t);
+                    if times.len() >= fa.hits || killed {
+                        bespoke.free_ammo_until = t + fa.duration_seconds;
+                        if times.len() >= fa.hits {
+                            times.clear();
+                        }
+                    }
+                }
                 if let Some(fa) = b.free_ammo_on_hit {
                     if d.extra.chance(fa.chance) {
                         bespoke.free_ammo_until = t + fa.duration_seconds;

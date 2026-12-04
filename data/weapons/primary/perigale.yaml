@@ -64,9 +64,10 @@ attack:
     reduction: 0.639534883721
 
 bespoke:
+  free_ammo_on_headshots: { hits: 4, within_seconds: 0.4, duration_seconds: 4.0 }
   signature:
     warframes: [voruna, voruna_prime]
-    ammo_max_bonus: 1.0
+    flat_ammo_max: 24
 
 source:
   url: https://wiki.warframe.com/w/Perigale

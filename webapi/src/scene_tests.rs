@@ -1438,6 +1438,10 @@ fn beam_spread_regimes_and_nonbeam_multishot_subregimes_resolve_in_3d() {
         .unwrap();
     assert!((phage_first - 31.853).abs() < 0.1, "phage tick 0 off-axis: {phage_first}");
     assert!(phage_last < 1.0, "phage converged off-axis: {phage_last}");
+    phage["aiming"] = json!(false);
+    let hip = record(&params(&phage));
+    assert!(hip.spatial_flights().iter().filter(|f| f.round == 0)
+        .all(|f| (off_axis_deg(&f.flight) - phage_first).abs() < 0.1));
 
     // 4. Non-beam MultishotAmmoSpread (Kuva Bramma) & First-Iteration Pinpoint (Nataruk Perfect).
     let mut bramma = request("kuva_bramma", 1, false);
@@ -2140,11 +2144,11 @@ fn spatial_bow_pulse_grants_frostbite_before_the_delayed_blast() {
 fn projectile_range_gates_only_the_guaranteed_impact_at_each_3d_contact() {
     use wfsim_engine::rules::damage::DamageType;
     for (weapon, mode, reach) in [
-        ("fulmin", "semi_auto", 9.), ("fulmin_prime", "semi_auto", 9.),
+        ("quellor", "alternate", 18.), ("fulmin", "semi_auto", 9.), ("fulmin_prime", "semi_auto", 9.),
         ("catchmoon_primary", "base", 9.), ("catchmoon_secondary", "base", 9.),
         ("arca_plasmor", "base", 14.), ("tenet_arca_plasmor", "base", 29.),
     ] {
-        for (distance, expected) in [(reach - 3.0, true), (reach + 3.0, false)] {
+        for (distance, expected) in [(reach - 3.0, true), (reach + 5.0, false)] {
             let input = json!({"weapon":weapon, "mode":mode, "enemy":"thrax_centurion", "level":9999,
                 "scene_3d":{"preset":"source_standard","placement":{"kind":"center_distance","distance":distance}},
                 "extra_stats":{"status_chance":-1}, "duration":4, "runs":1});
@@ -2154,14 +2158,16 @@ fn projectile_range_gates_only_the_guaranteed_impact_at_each_3d_contact() {
             let hit = r.events().iter().find_map(|e| match &e.kind {
                 Kind::Damage(d) if !d.radial => Some(d), _ => None,
             }).unwrap_or_else(|| panic!("{weapon}: expected direct contact at {distance}"));
-            assert_eq!(hit.procs.contains(&DamageType::Impact), expected, "{weapon} at {distance}");
+            let travel = r.spatial_flights()[0].flight.impacts[0].travel;
+            assert_eq!(travel <= reach, expected, "{weapon} contact at {travel}");
+            assert_eq!(hit.procs.contains(&DamageType::Impact), expected, "{weapon} at {travel}");
         }
     }
 }
 
 #[test]
 fn embedded_darts_and_bubbles_keep_their_fuse_at_every_recipient() {
-    for weapon in ["zakti", "zakti_prime", "kompressa", "kompressa_prime"] {
+    for weapon in ["zhuge_prime", "zakti", "zakti_prime", "kompressa", "kompressa_prime"] {
         let mut p = params(&json!({"weapon":weapon, "enemy":"thrax_centurion","level":9999,
             "formation":[{"at":[1,5]}],"target_at":[0,5],
             "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}},
@@ -2186,6 +2192,7 @@ fn embedded_darts_and_bubbles_keep_their_fuse_at_every_recipient() {
             let delay = f64::from_bits(time) - at;
             assert!(hits.contains(&Some(0)) && hits.contains(&Some(1)), "{weapon} shared recipient clock: {hits:?}");
             if weapon.starts_with("zakti") { assert!((delay - 1.0).abs() < 1e-8); }
+            else if weapon == "zhuge_prime" { assert!((delay - 0.6).abs() < 1e-8); }
             else { assert!((0.6..=0.800001).contains(&delay)); }
             delays.push(delay);
         }
@@ -2266,5 +2273,24 @@ fn embedded_cloud_co_counts_status_on_its_host_and_excludes_neighbour_ticks() {
         assert!(bare[0] > 0.0 && bare[1] > 0.0, "{weapon} {bare:?}");
         assert!(boosted[0] > bare[0], "{weapon} host");
         assert_eq!(boosted[1],bare[1], "{weapon} splash");
+    }
+}
+
+#[test]
+fn both_timed_bows_keep_three_distinct_release_profiles_in_combat() {
+    for (weapon, mode, speed, cc) in [
+        ("cinta", "base", 80., 0.20),
+        ("cinta", "alternate", 120., 0.36),
+        ("cinta", "perfect_release", 50., 0.20),
+        ("nataruk_perfect", "base", 80., 0.60),
+        ("nataruk_perfect", "alternate", 140., 0.20),
+        ("nataruk_perfect", "full_draw", 70., 0.50),
+    ] {
+        let p = params(&json!({"weapon":weapon, "mode":mode,
+            "scene_3d":{"preset":"source_standard","placement":{"kind":"center_distance","distance":5.}},
+            "duration":5,"enemy":"thrax_centurion","level":9999}));
+        assert_eq!(p.projectile_speed_mps, Some(speed), "{weapon} {mode}");
+        assert!((p.unmodded_crit_chance - cc).abs() < 1e-6);
+        assert!(!direct(&record(&p)).is_empty(), "{weapon} {mode}");
     }
 }

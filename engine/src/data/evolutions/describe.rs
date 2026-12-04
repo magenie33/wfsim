@@ -380,6 +380,7 @@ impl EvolutionDef {
                         // stat's name: at point blank it is worth nothing and
                         // at a range it is the difference between landing and
                         // not (`space`, `build::loadout::Spread`).
+                        G::AmmoEfficiency => format!("+{:.0}% ammo efficiency", value * 100.0),
                         G::Accuracy => format!(
                             "+{:.0}% accuracy — a tighter cone, so more pellets land at a distance",
                             value * 100.0

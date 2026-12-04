@@ -164,6 +164,7 @@ pub struct SignatureSpec {
     pub flat_ammo_max: f64,
     pub ammo_max_bonus: f64,
     pub reload_speed_bonus: f64,
+    pub sprint_reload_speed_bonus: f64,
     pub multishot_bonus: f64,
     pub punch_through_m: f64,
     pub combo_duration_seconds: f64,
@@ -389,6 +390,15 @@ pub struct FreeAmmoOnHitSpec {
     pub duration_seconds: f64,
 }
 
+/// The native headshot challenge counts head contacts within its time limit.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FreeAmmoOnHeadshots {
+    pub hits: usize,
+    pub within_seconds: f64,
+    pub duration_seconds: f64,
+}
+
 /// Weak-point kill Overdrive buff granting fire rate and true free ammo (Athodai family).
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -434,6 +444,7 @@ pub struct PeacemakerRampSpec {
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct BespokeSpec {
+    pub sprint_reload_speed_bonus: f64,
     pub spindown_seconds: f64,
     pub burst_empties_magazine: bool,
     pub fixed_burst_delay: bool,
@@ -478,6 +489,7 @@ pub struct BespokeSpec {
     pub toxin_death_burst: Option<ToxinDeathBurstSpec>,
     pub glaive_pods: Option<GlaivePodSpec>,
     pub free_ammo_on_hit: Option<FreeAmmoOnHitSpec>,
+    pub free_ammo_on_headshots: Option<FreeAmmoOnHeadshots>,
     pub overdrive_on_weakpoint_kill: Option<OverdriveSpec>,
     pub reload_return: Option<ReloadReturnSpec>,
     pub peacemaker_ramp: Option<PeacemakerRampSpec>,

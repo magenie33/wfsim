@@ -3,8 +3,7 @@ name: Tonkor
 slot: primary
 weapon_type: primary
 # 650 BLAST IN SEVEN METRES out of a one-round magazine, at a 25% crit chance.
-# The Kuva variant is this weapon rebuilt; what this one still has is the 7.5 m
-# arming distance the Kuva's page says it dropped.
+# The client projectile requires 7 m of flight to arm the blast.
 class: launcher
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
@@ -34,6 +33,7 @@ reload_seconds: 1.7
 co_behavior: additive_with_base_damage
 
 attack:
+  knockdown_on_contact: true
   extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from
   spread:
@@ -77,9 +77,7 @@ attack:
     damage: { blast: 650 }   # total 650
 
 unmodeled:
-- The grenades arm only after 7.5 m and deal much less damage without exploding (wiki). The sim applies the explosion at every range, so a fight set inside 7.5 m reads high by the whole explosion, 90% of the weapon.
-- A direct hit forces a knockdown (wiki). Enemies here are not knocked down; the number is unaffected.
-- 'Not offered here: Precision Strike and the launcher-exclusive Adhesive Blast.'
+- Adhesive Blast sticking and fuse timing are not simulated.
 
 source:
   url: https://wiki.warframe.com/w/Tonkor

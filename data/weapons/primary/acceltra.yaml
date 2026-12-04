@@ -88,8 +88,11 @@ attack:
     takes_blast_radius_mods: true
     damage: { puncture: 35.2, slash: 8.8 }   # total 44
 
-unmodeled:
-- Reloading while sprinting gives +25% reload speed (+50% on Gauss); nobody moves here, so the reload is always the standing one.
+bespoke:
+  sprint_reload_speed_bonus: 0.25
+  signature:
+    warframes: [gauss, gauss_prime]
+    sprint_reload_speed_bonus: 0.25
 
 source:
   url: https://wiki.warframe.com/w/Acceltra

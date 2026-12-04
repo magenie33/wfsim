@@ -50,9 +50,6 @@ attack:
     reduction: 0.988505747701
   damage: { impact: 13.05, puncture: 56.55, slash: 17.4 }   # 87 per pellet
 
-unmodeled:
-- The alt-fire needs four rounds and reloads instead when there are fewer; the sim fires it whenever the mode is chosen, so a low magazine does not force a reload here.
-
 source:
   url: https://wiki.warframe.com/w/Kuva_Hek
 

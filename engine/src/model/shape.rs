@@ -547,6 +547,7 @@ pub enum BeamSpreadMode {
         expansion_time: f32,
         reverse: bool,
         force_loop: bool,
+        focus_while_aiming: bool,
         inner_ring: bool,
         horizontal_ratio: f32,
     },

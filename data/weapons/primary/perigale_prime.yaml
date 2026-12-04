@@ -61,8 +61,12 @@ attack:
     start_m: 300.0
     end_m: 600.0
     reduction: 0.663043478261
-unmodeled:
-- 'Voruna''s signature bonus is not modelled: carried by her, the ammo pool grows to 56.'
+
+bespoke:
+  free_ammo_on_headshots: { hits: 4, within_seconds: 0.4, duration_seconds: 4.0 }
+  signature:
+    warframes: [voruna, voruna_prime]
+    flat_ammo_max: 24
 
 source:
   url: https://wiki.warframe.com/w/Perigale_Prime

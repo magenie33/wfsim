@@ -665,7 +665,8 @@ function collectScopeData() {
     if (w.passive_unmodeled) gaps.unshift(tr("this weapon's passive is not modelled yet"));
     const bugs = (w.live_bugs || []).map(tr);
     if (!gaps.length) wClean++;
-    if (gaps.length || bugs.length) {
+    const nonCombat = (w.non_combat || []).map(tr);
+    if (gaps.length || bugs.length || nonCombat.length) {
       rows.push({
         cat: "weapons",
         badge: tr("Weapon"),
@@ -673,8 +674,8 @@ function collectScopeData() {
         search: `${w.name || ""} ${w.name_en || ""} ${w.id || ""}`.toLowerCase(),
         href: `${weaponPath(w.id)}/builder`,
         external: false,
-        kind: gaps.length ? "todo" : "bug",
-        lines: [...gaps, ...bugs.map((b) => `⚠ ${b}`)],
+        kind: gaps.length ? "todo" : (bugs.length ? "bug" : "scope"),
+        lines: [...gaps, ...bugs.map((b) => `⚠ ${b}`), ...nonCombat],
       });
     }
   }

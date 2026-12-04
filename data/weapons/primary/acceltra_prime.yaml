@@ -92,8 +92,11 @@ attack:
     start_m: 40.0
     end_m: 60.0
     reduction: 0.204545454545
-unmodeled:
-- Reloading while sprinting gives +25% reload speed (+50% on Gauss); nobody moves here, so the reload is always the standing one.
+bespoke:
+  sprint_reload_speed_bonus: 0.25
+  signature:
+    warframes: [gauss, gauss_prime]
+    sprint_reload_speed_bonus: 0.25
 
 source:
   url: https://wiki.warframe.com/w/Acceltra_Prime

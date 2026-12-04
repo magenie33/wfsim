@@ -431,6 +431,8 @@ pub enum FormKind {
     /// because the draw REPLACES the fire-rate cadence and, on a bow, the
     /// damage is the uncharged base times the charge multiplier.
     Charged,
+    PerfectRelease,
+    FullDraw,
     /// The gauge-backed transformed form (Incarnon Genesis).
     Incarnon,
     /// A SECOND TRIGGER, chosen freely and costing no meter — the Scourge pair
@@ -529,6 +531,8 @@ impl FormKind {
         match self {
             FormKind::Base => "base",
             FormKind::Charged => "charged",
+            FormKind::PerfectRelease => "perfect_release",
+            FormKind::FullDraw => "full_draw",
             FormKind::Incarnon => "incarnon",
             FormKind::AltFire => "alt_fire",
             FormKind::SemiAuto => "semi_auto",
@@ -556,6 +560,8 @@ impl FormKind {
         match self {
             FormKind::Base => "Base Form",
             FormKind::Charged => "Charged Strike",
+            FormKind::PerfectRelease => "Perfect Shot",
+            FormKind::FullDraw => "Charged Shot",
             FormKind::Incarnon => "Incarnon Form",
             FormKind::AltFire => "Alternate Fire",
             FormKind::SemiAuto => "Semi-Auto",
@@ -645,6 +651,8 @@ impl FormKind {
         Some(match s {
             "base" => FormKind::Base,
             "charged" => FormKind::Charged,
+            "perfect_release" => FormKind::PerfectRelease,
+            "full_draw" => FormKind::FullDraw,
             "incarnon" => FormKind::Incarnon,
             "alt_fire" => FormKind::AltFire,
             "semi_auto" => FormKind::SemiAuto,

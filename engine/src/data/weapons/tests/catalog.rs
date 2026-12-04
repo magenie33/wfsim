@@ -403,6 +403,7 @@ fn the_only_condition_overload_anomalies_are_the_ones_the_catalog_names() {
         ("cernos", "additive_with_base_damage", 0.5),
         ("cinta", "independent", 1.0),
         ("cinta_charged", "independent", 1.0),
+        ("cinta_perfect", "independent", 1.0),
         ("daikyu_prime", "additive_with_base_damage", 0.5),
         ("drakgoon", "additive_with_base_damage", 0.57),
         ("epitaph", "independent", 1.0),
@@ -416,6 +417,7 @@ fn the_only_condition_overload_anomalies_are_the_ones_the_catalog_names() {
         ("mutalist_cernos", "additive_with_base_damage", 0.5),
         ("mutalist_cernos_uncharged", "independent", 1.0),
         ("nataruk_perfect", "independent", 1.0),
+        ("nataruk_full_draw", "independent", 1.0),
         ("nunchasa_alt", "independent", 1.0),
         ("paracyst_harpoon", "independent", 1.0),
         ("prime_laser_rifle", "independent", 1.0),
@@ -1104,7 +1106,7 @@ fn every_weapon_registers_a_form_that_matches_its_mechanics() {
         // second drawn attack alongside a bow's charged primary.
         let charged_alt = kind == FormKind::AltFire && s.gauge_form.as_ref().is_some_and(|g| g.single_shot);
         assert_eq!(charge_trigger && !kind.is_adapter_form() && !charged_alt,
-            kind == FormKind::Charged, "{}: charge trigger/form mismatch", s.id);
+            matches!(kind, FormKind::Charged | FormKind::PerfectRelease | FormKind::FullDraw), "{}: charge trigger/form mismatch", s.id);
         // AN IMPLICATION, NOT AN EQUIVALENCE. An adapter form is always
         // bought with a gauge, so one without the economy is a half-written
         // entry — but the converse stopped holding when the Mausolon landed

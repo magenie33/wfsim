@@ -402,6 +402,8 @@ pub struct TennoState {
     #[serde(default)]
     pub sliding: bool,
     #[serde(default)]
+    pub sprint_on_reload: bool,
+    #[serde(default)]
     pub aim_gliding: bool,
     /// Haven Foray / Guardian's Might: *"With Overshields: Increase Base Damage
     /// by +Y"*. A STATE and not a stat — every frame can hold overshields and
@@ -552,6 +554,7 @@ impl Default for TennoState {
             invisible: false,
             airborne: false,
             sliding: false,
+            sprint_on_reload: false,
             aim_gliding: false,
             overshields: false,
             ground_finishers: false,

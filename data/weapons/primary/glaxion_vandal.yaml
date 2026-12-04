@@ -89,8 +89,8 @@ attack:
       per_target: true
 beam_ramp_floor: 0.2
 
-unmodeled:
-- Kills leave an extra corpse, which the page notes for Nekros' Desecrate; it is a loot mechanic and changes nothing here.
+non_combat:
+- Kills leave an extra corpse for Desecrate.
 
 source:
   url: https://wiki.warframe.com/w/Glaxion_Vandal

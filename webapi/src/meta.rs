@@ -414,11 +414,18 @@ pub fn meta_json() -> Value {
                 // the page said nothing about it. Deduped, since
                 // a group's forms can carry the same perk.
                 "passives": passives_of(&w.id),
+                "sprint_reload_bonus": wfsim_engine::data::weapons::spec(&w.id)
+                    .and_then(|s| s.bespoke.as_deref()).is_some_and(|b| b.sprint_reload_speed_bonus > 0.0),
                 // WHAT THIS ENTRY DOES NOT MODEL, verbatim from the weapon file
                 // — the one place a weapon yaml carries prose as a value, the
                 // way the enemy files already do. A reader is owed the gap in
                 // words, not only the number that omits it.
                 "unmodeled": w.unmodeled.clone(),
+                "non_combat": wfsim_engine::data::weapons::forms_of(&w.id)
+                    .iter()
+                    .filter_map(|f| wfsim_engine::data::weapons::spec(f.weapon_id))
+                    .flat_map(|s| &s.non_combat)
+                    .collect::<std::collections::BTreeSet<_>>(),
                 "live_bugs": w.live_bugs.clone(),
                 // THE SAME ADMISSIONS, STRUCTURED. `unmodeled` above is the
                 // finished English and stays for everything that just prints
@@ -1416,6 +1423,7 @@ pub fn meta_json() -> Value {
             "airborne": false,
             "sliding": false,
             "aim_gliding": false,
+            "sprint_on_reload": false,
             "overshields": false,
             "overshield_points": 0,
             "channeling": false,

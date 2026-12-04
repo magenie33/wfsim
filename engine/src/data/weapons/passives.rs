@@ -313,6 +313,12 @@ pub fn passive_lines(weapon: &str) -> Vec<String> {
                 gp.on_hit_chance * 100.0, gp.on_detonate_count, gp.damage, gp.radius_m, gp.status_chance * 100.0
             ));
         }
+        if let Some(fa) = b.free_ammo_on_headshots {
+            out.push(format!(
+                "A headshot kill or {} headshots in {} s grants {} s of free ammo.",
+                fa.hits, fa.within_seconds, fa.duration_seconds
+            ));
+        }
         if let Some(fa) = b.free_ammo_on_hit {
             out.push(format!(
                 "Chamber Cascade: {:.0}% chance on hit to consume zero ammo for {:.0} s.",

@@ -398,6 +398,7 @@ function renderResults(r, testedAt, build, context) {
       ...(fight.scene_3d ? [chip(`${tr("Miss %")} ${fight.miss_pct ?? 0}%`)] : []),
       fight.invisible ? chip(tr("invisible")) : "",
       fight.airborne ? chip(tr("airborne")) : "",
+      fight.sprint_on_reload ? chip(tr("Sprint while reloading")) : "",
       fight.sliding ? chip(tr("sliding")) : "",
       fight.aim_gliding ? chip(tr("aim gliding")) : "",
       fight.channeling ? chip(tr("channeling")) : "",

@@ -22,6 +22,7 @@ magazine: 1
 co_behavior: additive_with_base_damage
 
 attack:
+  knockdown_on_contact: true
   extra_hit_reads: even   # see notes: extra_hit_reads
   # Cone half-angle from the reticle, degrees — wiki
   # Module:Weapons/data (MinSpread/MaxSpread on this attack). The same cone as
@@ -86,7 +87,6 @@ attack:
 
 unmodeled:
 - The field pulls enemies within 10 m toward it for 30 s, the reason it is thrown. Grouping enemies helps every area weapon in a real room; enemies here do not move, so it changes nothing.
-- The throw's forced knockdown is crowd control, worth time and safety rather than damage; it changes nothing here.
 - The spear must be picked up or waited out; here it is thrown and firing continues.
 
 source:

@@ -1644,6 +1644,13 @@ ui:
   "A partly charged shot is not modelled: an early release multiplies the Normal Shot's own base by (1 + charge) and adds the evolution's flat damage outside that, so 50% is 40 x 1.5 + 3, not 43 x 1.5. Only the two ends are carried: no charge, and the full charge.": "半蓄力射击未建模：提前松手时，乘以 (1 + 蓄力进度) 的是普通射击自己的基数，进化的固定伤害加在倍率之外，所以 50% 蓄力是 40 × 1.5 + 3，不是 43 × 1.5。这里只有两端：不蓄力和满蓄力。"
   "A ghost is counted, not fought: a charged-shot kill leaves one for 7 s and the run reports how many there were, but a ghost neither attacks nor blocks here.": "灵体只统计、不参战：蓄力射击击杀会留下一个，持续 7 秒，本次运行会报告数量；但这里灵体既不攻击，也不阻挡。"
   "A cube left alone detonates after 9 s, which needs a miss and a timer the sim does not run.": "无人理会的方块会在 9 秒后自行引爆，这需要一次打空和一个模拟不运行的计时。"
+  "The explosion ragdolls enemies. Its displacement is not simulated.": "爆炸会使敌人进入布娃娃状态，模拟尚未计算这段位移。"
+  "Adhesive Blast sticking and fuse timing are not simulated.": "模拟尚未计算黏附爆弹的黏附和引信时间。"
+  "Silent Running reduces the chance of nearby enemies hearing gunfire.": "Silent Running 会降低附近敌人听见枪声的概率。"
+  "Sprint while reloading": "装填时冲刺"
+  "Aiming highlights enemies within 100 m.": "瞄准时会高亮 100 米内的敌人。"
+  "Kills leave an extra corpse for Desecrate.": "击杀时会为亵渎留下额外的尸体。"
+  "Alternate fire changes the scope magnification.": "次要射击会切换瞄准镜倍率。"
   "A direct hit forces a knockdown and the explosion a ragdoll; neither is damage, and enemies here are neither knocked down nor thrown.": "直击必定击倒，爆炸必定造成布娃娃效果；两者都不是伤害，这里的敌人既不会被击倒也不会被抛飞。"
   "A direct hit forces a knockdown (wiki). Enemies here are not knocked down; the number is unaffected.": "直击必定击倒（wiki）。这里的敌人不会被击倒，数字不受影响。"
   "a per-PELLET aim weight, not a whole-spread promise — the landing spot is rolled for each pellet": 这是逐弹丸的瞄准权重，不是整片弹丸都爆头 —— 落点对每颗弹丸单独掷点

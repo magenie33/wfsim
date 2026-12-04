@@ -7,8 +7,8 @@
 #
 # Never edit by hand: run the generator, which only ever appends.
 #
-digest: 790c45db9ffa06d3
-count: 3982
+digest: 4480d8dfcb8f6d23
+count: 3984
 ids:
   - acceltra
   - acceltra_prime
@@ -3992,3 +3992,5 @@ ids:
   - razorwing_stance
   - serene_storm_stance
   - orvius_throw
+  - cinta_perfect
+  - nataruk_full_draw

@@ -42,6 +42,7 @@ valence:
   max: 0.60
 
 attack:
+  knockdown_on_contact: true
   extra_hit_reads: { impact: 1, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
   # "Very High (0 degree spread)".
   spread:
@@ -84,9 +85,6 @@ attack:
     takes_multishot: false
     takes_blast_radius_mods: true
     damage: { puncture: 168.0, slash: 204.0, blast: 302.0 }   # total 674
-
-unmodeled:
-- A direct hit forces a knockdown (wiki). Enemies here are not knocked down; the number is unaffected.
 
 source:
   url: https://wiki.warframe.com/w/Kuva_Tonkor

@@ -92,6 +92,8 @@ enum RawBeamSpreadMode {
         expansion_time: f32,
         reverse: bool,
         force_loop: bool,
+        #[serde(default)]
+        focus_while_aiming: bool,
         inner_ring: bool,
         horizontal_ratio: f32,
     },
@@ -121,6 +123,7 @@ impl RawBeamSpreadMode {
                 expansion_time,
                 reverse,
                 force_loop,
+                focus_while_aiming,
                 inner_ring,
                 horizontal_ratio,
             } => BeamSpreadMode::Fan {
@@ -130,6 +133,7 @@ impl RawBeamSpreadMode {
                 expansion_time,
                 reverse,
                 force_loop,
+                focus_while_aiming,
                 inner_ring,
                 horizontal_ratio,
             },

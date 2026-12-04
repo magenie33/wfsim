@@ -65,6 +65,8 @@ fn primary_accuracy_evolutions_apply_endpoint_reductions_and_aim_gate() {
     for (weapon, evo, delta, aimed_only) in [
         ("boar", "boar_practiced_grip", -0.5, false),
         ("boar_prime", "boar_prime_practiced_grip", -0.5, false),
+        ("soma", "soma_practiced_grip", -0.5, false),
+        ("soma_prime", "soma_prime_practiced_grip", -0.5, false),
         ("felarx", "felarx_attuned_accuracy", -0.4, true),
     ] {
         let bare = WeaponBase::from_data(weapon, true, &[]);
@@ -81,5 +83,30 @@ fn primary_accuracy_evolutions_apply_endpoint_reductions_and_aim_gate() {
                 assert_eq!(plain.min_deg, hip);
             }
         }
+    }
+}
+
+#[test]
+fn agile_executor_grants_ammo_efficiency_once_while_sliding_or_gliding() {
+    use crate::model::{StackPolicy, WeaponBase};
+    let weapon = WeaponBase::from_data("felarx", true, &["felarx_agile_executor"]);
+    for sliding in [false, true] {
+        for gliding in [false, true] {
+            let mut tenno = crate::data::tenno::default_tenno().clone();
+            tenno.state.sliding = sliding;
+            tenno.state.aim_gliding = gliding;
+            let panel = crate::build::loadout::resolve_for(&weapon, &[], StackPolicy::Emergent, &tenno);
+            assert_eq!(panel.ammo_efficiency, if sliding || gliding { 0.5 } else { 0.0 });
+        }
+    }
+}
+
+#[test]
+fn silent_running_feeds_the_same_noise_reduction_stat_as_hush() {
+    use crate::model::{IndirectStat, StackPolicy, WeaponBase};
+    for (weapon, evo) in [("vectis", "vectis_silent_running"), ("vectis_prime", "vectis_prime_silent_running")] {
+        let evolved = WeaponBase::from_data(weapon, true, &[evo]);
+        let panel = crate::build::loadout::resolve(&evolved, &[], StackPolicy::Emergent);
+        assert!(panel.indirect.contains(&(IndirectStat::Noise, 1.0)));
     }
 }

@@ -7,6 +7,7 @@ weapon_type: primary
 # (`_TooltipAttackDisplay: 3`).
 class: bow
 form: base
+form_name: Quick Shot
 transform_group: nataruk
 mod_pools: [primary, rifle, bow]
 compatibility_tags: [projectile, omicrus, battery]   # see notes: de_compatibility_tags

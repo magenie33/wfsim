@@ -301,6 +301,7 @@ checked:
   nagantaka_prime:             { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 100 m/s' }
   nagantaka_prime_burst:       { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 100 m/s' }
   nataruk:                     { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 140 m/s' }
+  nataruk_full_draw: { range: null, type: projectile, note: 'Charged shot travels at 70 m/s.' }
   nataruk_perfect:             { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 70 m/s' }
   ocucor:                      { range: 20.0,  type: continuous, note: 'Normal Attack Range: 20.0 m (the tendrils are a separate 20 m about a separate thing)' }
   ogris:                       { range: null, type: projectile, note: 'the direct-hit block states no Range; Projectile at 60 m/s. Its 7.1 m is the explosion RADIUS, not a reach' }
@@ -338,7 +339,7 @@ checked:
   prisma_twin_gremlins:        { range: null, type: projectile, note: 'the Normal Attack block states no Range; Projectile at 90 m/s' }
   proboscis_cernos:            { range: null, type: projectile, note: 'this form’s own attack block states no Range; its 7.0 m is the explosion RADIUS, not a reach; Projectile at 45 m/s' }
   purgator_1:                  { range: null, type: projectile, note: 'the Normal Attack block states no Range; Projectile at 200 m/s. Its 1.1 m is PUNCH THROUGH, which reads like a reach and is not one' }
-  quellor_alt:                 { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 200 m/s' }
+  quellor_alt:                 { range: 26.0, type: read, note: 'The charged wave reaches 26 m including its surface.' }
   rakta_ballistica:            { range: null, type: read, note: 'neither the burst nor the charged block states a Range; Projectile' }
   rakta_ballistica_incarnon:   { range: 80.0, type: read, note: 'wiki, Incarnon Form: "Range: 80.0 m", Projectile — the whole Ballistica family agrees on 80' }
   rakta_cernos:                { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 100 m/s — the bows state none' }

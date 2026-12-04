@@ -241,6 +241,7 @@ it under-reports.
 | `cernos` | additive_with_base_damage | 50% |
 | `cinta` | independent | 100% |
 | `cinta_charged` | independent | 100% |
+| `cinta_perfect` | independent | 100% |
 | `cyanex` | independent | 100% |
 | `cyanex_burst` | independent | 100% |
 | `daikyu_prime` | additive_with_base_damage | 50% |
@@ -257,6 +258,7 @@ it under-reports.
 | `mutalist_cernos` | additive_with_base_damage | 50% |
 | `mutalist_cernos_uncharged` | independent | 100% |
 | `nataruk_perfect` | independent | 100% |
+| `nataruk_full_draw` | independent | 100% |
 | `paracyst_harpoon` | independent | 100% |
 | `prime_laser_rifle` | independent | 100% |
 | `quellor_alt` | independent | 100% |

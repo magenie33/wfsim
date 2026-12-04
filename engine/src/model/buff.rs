@@ -54,6 +54,7 @@ pub struct TennoScaledTerm {
 /// bonus and a crit-damage one are not interchangeable numbers.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum GatedGrant {
+    AmmoEfficiency,
     BlockComboChance,
     ComboCountChance,
     HeavyAttackEfficiency,

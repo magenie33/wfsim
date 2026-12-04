@@ -210,6 +210,7 @@ function fightCardHtml(s = sim) {
   ];
   if (s.invisible) play.push(chip(tr("invisible")));
   if (s.airborne) play.push(chip(tr("airborne")));
+  if (s.sprint_on_reload) play.push(chip(tr("Sprint while reloading")));
   if (s.sliding) play.push(chip(tr("sliding")));
   if (s.aim_gliding) play.push(chip(tr("aim gliding")));
   if (!s.infinite_ammo) play.push(chip(tr("ammo counts")));
@@ -536,6 +537,7 @@ function renderScenarioFields(ids, opts = {}) {
     $(ids.technique).innerHTML = `
       ${aimField(w, sim)}
       ${zoomField(w, sim)}
+      ${w.sprint_reload_bonus ? `<label class="check"><input type="checkbox" data-k="sprint_on_reload"${sim.sprint_on_reload ? " checked" : ""}> ${escHtml(tr("Sprint while reloading"))}</label>` : ""}
       ${headshotField(w, sim)}
       ${chargingHeadshotField(w, sim)}
       ${Number(w.assumed_attack_interval_seconds) > 0 ? `<span class="sim-hint" data-attack-interval>${escHtml(tr("Estimated attack interval (s)"))}: ${Number(w.assumed_attack_interval_seconds.toFixed(3))}</span>` : ""}

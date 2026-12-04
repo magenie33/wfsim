@@ -166,7 +166,7 @@ impl Action {
         match form {
             // …AND A MODE THE TOGGLE SELECTS, fired on the same trigger.
             F::Base | F::Incarnon | F::Heat | F::Electricity | F::Cold => Action::Shoot,
-            F::Charged => Action::Charged,
+            F::Charged | F::FullDraw | F::PerfectRelease => Action::Charged,
             F::AltFire => Action::AltFire,
             F::SemiAuto => Action::SemiAuto,
             F::Auto => Action::Auto,

@@ -756,7 +756,7 @@ fn launch_forked_beam<'p>(
                     ..PendingLanding::new(l.t + impact.seconds, impact)
                 });
             }
-            me.beam_spread_state.finish_tick(accuracy.beam_mode.unwrap(), dt);
+            me.beam_spread_state.finish_tick(accuracy.beam_mode.unwrap(), dt, active.tenno.state.aiming);
             return;
         }
     }
@@ -817,7 +817,7 @@ fn launch_forked_beam<'p>(
         paths.push(path);
     }
     if let Some(mode) = accuracy.beam_mode {
-        me.beam_spread_state.finish_tick(mode, dt);
+        me.beam_spread_state.finish_tick(mode, dt, active.tenno.state.aiming);
     }
     let forked = match direct {
         Some(direct) => beam::ForkedSeeds { direct: direct.into_direct(), indirect: Vec::new() },

@@ -2,14 +2,10 @@ id: cinta
 name: Cinta
 slot: primary
 weapon_type: primary
-# AN ENTRATI BOW WITH A TIMED RELEASE. The arsenal shows the QUICK shot, which
-# is this entry; the full draw is the other. A PERFECT release — a window on the
-# draw worth more than the full one — is admitted there rather than carried as a
-# third form, because the form vocabulary maps `alt_fire` and `charged` to the
-# same mode and a group may not hold two.
 class: bow
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
+form_name: Quick Shot
 transform_group: cinta
 mod_pools: [primary, rifle, bow]
 compatibility_tags: [projectile]   # see notes: de_compatibility_tags

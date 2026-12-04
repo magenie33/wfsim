@@ -395,3 +395,55 @@ fn exalted_weapons_scale_with_strength_augments_and_bespoke_ricochet() {
     let slh_panel = resolve_for(&sl_hold, &[], StackPolicy::Emergent, &tenno_for("gara_prime", 1.5, &[]));
     assert!((slh_panel.damage.get(DamageType::Slash) - 1200.0).abs() < 1e-6);
 }
+
+#[test]
+fn timed_headshots_and_headshot_kills_preserve_the_signature_rifles_magazine() {
+    for (id, reserve) in [("perigale", 24.), ("perigale_prime", 64.)] {
+        let mut p = build_fight_with_tenno(id, &[], crate::data::tenno::default_tenno(), 9.);
+        assert_eq!(p.reserve_ammo, reserve);
+        for frame in ["voruna", "voruna_prime"] {
+            let held = build_fight_with_tenno(id, &[], &tenno_for(frame, 1., &[]), 9.);
+            assert_eq!(held.reserve_ammo, reserve + 24.);
+        }
+        p.body_parts = mono_body(1.);
+        assert!(monte_carlo(&p, 1, 7).mean_reloads > 0.);
+        p.body_parts[0].is_head = true;
+        assert_eq!(monte_carlo(&p, 1, 7).mean_reloads, 0.);
+        p.bespoke.as_mut().unwrap().free_ammo_on_headshots.as_mut().unwrap().within_seconds = 0.001;
+        assert!(monte_carlo(&p, 1, 7).mean_reloads > 0.);
+        p.foe = frail_target(TargetMode::InstantRespawn, 1., 0.);
+        assert_eq!(monte_carlo(&p, 1, 7).mean_reloads, 0.);
+    }
+}
+
+#[test]
+fn sprint_reload_bonus_requires_the_action_and_uses_the_matching_frame() {
+    for id in ["acceltra", "acceltra_prime"] {
+        let base = WeaponBase::from_data(id, false, &[]);
+        let neutral = resolve(&base, &[], StackPolicy::Emergent);
+        for (frame, bonus) in [("volt", 0.25), ("gauss", 0.5), ("gauss_prime", 0.5)] {
+            let mut holder = tenno_for(frame, 1., &[]);
+            let stationary = resolve_for(&base, &[], StackPolicy::Emergent, &holder);
+            assert_eq!(stationary.reload_seconds, neutral.reload_seconds);
+            holder.state.sprint_on_reload = true;
+            let sprinting = resolve_for(&base, &[], StackPolicy::Emergent, &holder);
+            assert_eq!(sprinting.reload_bonus - stationary.reload_bonus, bonus);
+            assert!((sprinting.reload_seconds * (1. + bonus) - stationary.reload_seconds).abs() < 1e-6);
+        }
+    }
+}
+
+#[test]
+fn quad_barrel_cannot_fire_the_three_rounds_left_after_a_volley() {
+    let mut p = build_fight_with_tenno("kuva_hek_quad", &[], crate::data::tenno::default_tenno(), 10.);
+    assert_eq!(p.ammo_cost, 4.);
+    p.magazine_size = 7.;
+    p.infinite_reserve = false;
+    p.reserve_ammo = 0.;
+    let empty = run_once(&p, &mut crate::rules::rng::Rng::new(9));
+    assert_eq!(empty.shots, 1);
+    p.reserve_ammo = 1.;
+    let reloaded = run_once(&p, &mut crate::rules::rng::Rng::new(9));
+    assert_eq!(reloaded.shots, 2);
+    assert!(reloaded.reloads > 0);
+}

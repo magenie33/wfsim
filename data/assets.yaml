@@ -316,6 +316,7 @@ weapons:
   cestra: Cestra.png
   cestra_incarnon: Cestra.png
   cinta: DaxDuviriAsymmetricalLongBow.png
+  cinta_perfect: DaxDuviriAsymmetricalLongBow.png
   cinta_charged: DaxDuviriAsymmetricalLongBow.png
   convectrix: Convectrix.png
   convectrix_alt: Convectrix.png
@@ -583,6 +584,7 @@ weapons:
   nagantaka_prime: NagantakaPrime.png
   nagantaka_prime_burst: NagantakaPrime.png
   nataruk: OmicrusBow.png
+  nataruk_full_draw: OmicrusBow.png
   nataruk_perfect: OmicrusBow.png
   nunchasa: DuelistBow.png
   nunchasa_alt: DuelistBow.png

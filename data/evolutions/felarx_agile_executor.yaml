@@ -9,10 +9,10 @@ description: "Gain 50% Ammo Efficiency while Aim Gliding and Sliding."
 selection: choose_one
 
 effects:
-  # see notes: edge_gap_see_docs
-  - kind: out_of_scope
-    clause: "Gain 50% Ammo Efficiency while Aim Gliding and Sliding"
-    reason: infinite_ammo
+  - kind: gated_by_tenno
+    condition: sliding_or_aim_gliding
+    grants: ammo_efficiency
+    value: 0.5
 
 source:
   url: https://wiki.warframe.com/w/Felarx

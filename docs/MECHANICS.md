@@ -3061,6 +3061,15 @@ refire is zero, so both its full and minimum draws use `draw_only`; the positive
 bindings are in `DATA_SOURCES.md` §Whole-primary calibration. This source-backed
 cadence is not a new in-game measurement.
 
+### Headshot-triggered ammo and signature reserve
+
+The Perigale family's innate mod grants four seconds of free ammo on either
+a direct headshot kill or four head contacts within 0.4 s. A new trigger
+refreshes the expiry. The client declares both conditions in
+`TnQuadSniperInnateMod` and the count and time in `OnFourHeadshotsCondition`.
+`TnQuadSniperSignatureMod` supplies 24 extra reserve rounds when carried by
+Voruna. Prime inherits those mods from the same weapon resource.
+
 ### Bow supply and the nock are independent of charge
 
 A bow opens with an arrow nocked and pays the selected attack's draw before
@@ -3068,6 +3077,14 @@ its first release. Every release starts a nock; the next draw starts when
 that nock finishes. `model::BowCycle` carries the nock separately from
 `charge_seconds`. A tapped shot has a zero draw, while a full or perfect shot
 uses its own attack data. The tapped cycle is the modded nock time.
+
+Cinta and Nataruk expose quick, perfect and fully drawn releases as separate
+firing policies. The unmodified Cinta draw lasts 1.5 s and its perfect window
+runs from 70% to 90% of the draw. Nataruk takes 1 s and its perfect window
+begins at 70% and ends at full draw. The perfect policy releases when the
+window opens. The full-draw policy fires the ordinary charged projectile.
+The client records these fractions in `PerfectChargeRange` on the two player
+bows. The selected policy assumes the player hits that release consistently.
 
 Ordinary arrows draw directly from reserve. Magazine bonuses do not add
 arrows to the string. Ammo efficiency reduces the fractional reserve cost,

@@ -64,9 +64,6 @@ attack:
     end: 1.00
     over_shots: 8.0
 
-unmodeled:
-- It needs 40 shots to reach full accuracy (wiki); this entry uses the settled spread, so an early burst is tighter here than in game.
-
 bespoke:
   spindown_seconds: 1.0
 

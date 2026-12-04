@@ -58,8 +58,8 @@ attack:
   range_m: 300.0
   damage: { impact: 24.51, puncture: 6.27, slash: 26.22 }   # total 57
 
-unmodeled:
-- Aiming highlights enemies within 100 m (wiki), an aiming aid the sim does not use.
+non_combat:
+- Aiming highlights enemies within 100 m.
 
 source:
   url: https://wiki.warframe.com/w/Argonak

@@ -77,6 +77,9 @@ attack:
 
 # incarnon_evolutions: definitions live in data/evolutions/vectis_*.yaml.
 
+non_combat:
+- Silent Running reduces the chance of nearby enemies hearing gunfire.
+
 source:
   url: https://wiki.warframe.com/w/Vectis
 

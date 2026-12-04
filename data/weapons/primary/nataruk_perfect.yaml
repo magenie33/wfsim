@@ -1,10 +1,8 @@
 id: nataruk_perfect
 name: Nataruk
-# THE PERFECT SHOT: released inside a window at 0.7 s, and the arsenal's own
-# display for this weapon — which is why it is the charged form here rather than
-# the ordinary full draw.
 inherits: nataruk
 form: charged
+form_name: Perfect Shot
 transform_group: nataruk
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 
@@ -42,9 +40,6 @@ attack:
   infinite_body_punch_through: true
   # see notes: no_range_row_attack
   damage: { puncture: 648, slash: 252 }   # total 900
-
-unmodeled:
-- 'This is the perfect release, not the ordinary full draw: the arsenal shows it and this entry carries its numbers. A mistimed release gets the module''s second attack instead, a one-second draw for less damage, which is not carried. The engine has no way to describe a timing window, so one weapon cannot carry both.'
 
 source:
   url: https://wiki.warframe.com/w/Nataruk

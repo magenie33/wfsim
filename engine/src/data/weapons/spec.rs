@@ -149,6 +149,9 @@ pub struct WeaponSpec {
     /// carries, for the same reason: it is shown to a reader verbatim.
     #[serde(default)]
     pub unmodeled: Vec<Cow<'static, str>>,
+    /// Presentation and loot effects listed separately in the modelling scope.
+    #[serde(default)]
+    pub non_combat: Vec<String>,
     /// WHAT THIS ENTRY DOES THAT NOBODY CAN EXPLAIN, and the engine reproduces
     /// anyway — the weapon's half of the `live_bugs:` an arcane, an ability and
     /// an enemy already carry.

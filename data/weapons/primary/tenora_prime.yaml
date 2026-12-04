@@ -63,9 +63,6 @@ attack:
     end: 1.00
     over_shots: 8.0
 
-unmodeled:
-- Accuracy improves the longer it fires (wiki); this entry uses the settled spread.
-
 bespoke:
   spindown_seconds: 1.0
 

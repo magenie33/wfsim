@@ -25,6 +25,7 @@ magazine: 1
 co_behavior: additive_with_base_damage
 
 attack:
+  knockdown_on_contact: true
   extra_hit_reads: even   # see notes: extra_hit_reads
   # Cone half-angle from the reticle, degrees — wiki
   # Module:Weapons/data (MinSpread/MaxSpread on this attack). The same cone as
@@ -97,7 +98,6 @@ attack:
 unmodeled:
 - reason: forced_reload
 - The field pulls enemies within 10 m toward it for 30 s, the reason it is thrown. Grouping enemies helps every area weapon in a real room; enemies here do not move, so it changes nothing.
-- The throw's forced knockdown is crowd control, worth time and safety rather than damage; it changes nothing here.
 - The page lists as a bug that the field is disabled entirely against enemies with both shields and armor, or with Overguard. Against such a target the 2,250 above is zero.
 - The spear must be picked up or waited out; here it is thrown and firing continues.
 

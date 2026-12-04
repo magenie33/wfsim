@@ -32,6 +32,7 @@ reload_seconds: 1.8
 co_behavior: additive_with_base_damage
 
 attack:
+  knockdown_on_contact: true
   extra_hit_reads: { impact: 0, slash: 0, puncture: 0 }   # see notes: extra_hit_reads
   # see notes: cone_half_angle_from_2
   spread:
@@ -74,7 +75,7 @@ attack:
     damage: { blast: 800, heat: 250 }   # total 1050
 
 unmodeled:
-- A direct hit forces a knockdown and the explosion a ragdoll; neither is damage, and enemies here are neither knocked down nor thrown.
+- The explosion ragdolls enemies. Its displacement is not simulated.
 
 source:
   url: https://wiki.warframe.com/w/Afentis_Prime

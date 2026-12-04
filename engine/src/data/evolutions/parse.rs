@@ -391,6 +391,7 @@ pub(super) fn effect(v: &Value) -> Option<EvoEffect> {
                 Some("multishot") => crate::model::GatedGrant::Multishot,
                 Some("base_crit_damage") => crate::model::GatedGrant::BaseCritDamage,
                 Some("projectile_speed") => crate::model::GatedGrant::ProjectileSpeed,
+                Some("ammo_efficiency") => crate::model::GatedGrant::AmmoEfficiency,
                 Some("accuracy") => crate::model::GatedGrant::Accuracy,
                 Some("flat_base_damage") => crate::model::GatedGrant::FlatBaseDamage,
                 Some("flat_base_magazine") => crate::model::GatedGrant::FlatBaseMagazine,

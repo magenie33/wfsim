@@ -1,0 +1,37 @@
+id: cinta_perfect
+name: Cinta
+inherits: cinta
+form: perfect_release
+form_name: Perfect Shot
+transform_group: cinta
+co_behavior: independent
+
+attack:
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  # see notes: cone_half_angle_from_2
+  spread:
+    min_deg: 0.0
+    max_deg: 12.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.0
+      hip_max_deg: 18.0
+  trigger: charge
+  shot_type: projectile
+  projectile_speed_mps: 50
+  fire_rate: 0.666666666666667
+  charge_seconds: 1.05
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.2
+  crit_multiplier: 2.0
+  status_chance: 0.34
+  punch_through_m: 0.0
+  infinite_body_punch_through: true
+  knockdown_on_contact: true
+  range_m: 150
+  damage: { heat: 600 }
+
+source:
+  url: https://wiki.warframe.com/w/Cinta

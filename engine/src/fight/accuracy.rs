@@ -317,9 +317,10 @@ impl BeamSpreadState {
     }
 
     /// Beam fan expand/collapse progress update.
-    pub(super) fn finish_tick(&mut self, mode: BeamSpreadMode, frame_seconds: f32) {
+    pub(super) fn finish_tick(&mut self, mode: BeamSpreadMode, frame_seconds: f32, aiming: bool) {
         let BeamSpreadMode::Fan {
             expansion_time,
+            focus_while_aiming,
             reverse,
             force_loop,
             ..
@@ -327,6 +328,9 @@ impl BeamSpreadState {
         else {
             return;
         };
+        if focus_while_aiming && !aiming {
+            return;
+        }
         if !force_loop {
             if expansion_time > 0.0 {
                 self.fan_progress = (self.fan_progress + frame_seconds / expansion_time).min(1.0);
@@ -487,6 +491,7 @@ mod tests {
             expansion_time: 0.6,
             reverse: false,
             force_loop: false,
+            focus_while_aiming: true,
             inner_ring: true,
             horizontal_ratio: 0.6,
         };
@@ -504,7 +509,7 @@ mod tests {
             if step == 12 {
                 step12_ray0 = dev;
             }
-            phage_state.finish_tick(phage, frame_seconds);
+            phage_state.finish_tick(phage, frame_seconds, true);
         }
         assert!((step0_ray0 - 31.853_439).abs() < 1e-3, "step 0: {step0_ray0}");
         assert!((step12_ray0 - 0.690_064).abs() < 1e-3, "step 12: {step12_ray0}");
@@ -517,6 +522,7 @@ mod tests {
             expansion_time: 1.5,
             reverse: true,
             force_loop: true,
+            focus_while_aiming: false,
             inner_ring: true,
             horizontal_ratio: 0.6,
         };
@@ -525,7 +531,7 @@ mod tests {
         for _ in 0..=25 {
             let c = alt_state.prepare_tick(std::ptr::null(), 0, conv_alt, None, 92.0, 0.0);
             cones.push(c);
-            alt_state.finish_tick(conv_alt, 0.1);
+            alt_state.finish_tick(conv_alt, 0.1, false);
         }
         assert!((cones[0] - 0.23).abs() < 1e-3);
         assert!((cones[15] - 92.0).abs() < 1e-3);

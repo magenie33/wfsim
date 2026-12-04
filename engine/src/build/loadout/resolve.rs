@@ -239,7 +239,6 @@ pub fn resolve_for(
     let mut headshot_damage = 0.0;
     // Hunter Munitions: its own bucket, because its roll is its own.
     let mut slash_on_crit = 0.0;
-    let mut ammo_efficiency = 0.0;
     // Unconditional weapon-level CO (Carnage Reign) seeds the static rate.
     // …AND THE HALF THAT ASKS ABOUT THE PLAYER. "With Sprint Speed 1.2 or
     // Higher" is a question about who is carrying the gun, so it is answered
@@ -257,6 +256,7 @@ pub fn resolve_for(
             .map(|t| t.value)
             .sum()
     };
+    let mut ammo_efficiency = gate(GatedGrant::AmmoEfficiency);
     let mut co = base.innate_co_per_type + gate(GatedGrant::ConditionOverload);
     let (mut co_stack, mut multishot_stack): (Option<StackSpec>, Option<StackSpec>) = (None, None);
     let mut crit_chance_on_headshot: Option<TimedBuff> = None;
@@ -1034,12 +1034,18 @@ pub fn resolve_for(
         } else {
             ammo_efficiency += b.hip_ammo_efficiency_bonus;
         }
+        if tenno.state.sprint_on_reload {
+            rl += b.sprint_reload_speed_bonus;
+        }
         if let Some(sig) = b.signature.as_ref().filter(|s| s.matches(&tenno.id)) {
             flat_base_magazine += sig.flat_base_magazine;
             windup_speed += sig.heavy_windup_speed_bonus;
             heavy_efficiency += sig.heavy_attack_efficiency_bonus;
             slam_damage += sig.slam_radial_damage_bonus;
             rl += sig.reload_speed_bonus;
+            if tenno.state.sprint_on_reload {
+                rl += sig.sprint_reload_speed_bonus;
+            }
             multishot += sig.multishot_bonus;
             combo_duration_add += sig.combo_duration_seconds;
             if sig.projectile_speed_bonus != 0.0 {
