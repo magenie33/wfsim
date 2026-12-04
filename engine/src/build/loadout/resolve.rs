@@ -1729,6 +1729,7 @@ pub fn resolve_for(
         hit: a_resolved(&e.hit),
         body_every_seconds: e.body_every_seconds,
         body_more_hits: e.body_more_hits,
+        hover_seconds: e.hover_seconds,
         head_after_seconds: e.head_after_seconds,
         head_explosion_hits: e.head_explosion_hits,
         explosion: a_resolved(&e.explosion),
@@ -2274,13 +2275,32 @@ pub fn resolve_for(
                             || h.event_timing.is_some_and(|e| matches!(e.kind, crate::model::MeleeEventKind::Ranged)))))
                 .map_or_else(|| base.combo_script.clone(), |h| h.to_vec());
             let mut script = if use_air_combo { base.aerial_script.to_vec() } else { script };
-            if use_air_combo && !(base.melee_perks.aim_glide_projectile && tenno.state.aim_gliding) {
+            if use_air_combo {
                 for h in &mut script {
                     if h.profile.as_deref() == Some("aim_glide_projectile") {
+                        if tenno.state.aim_gliding && base.melee_profiles.get("aim_glide_projectile").is_some_and(|p| p.glass_cast.is_some()) {
+                            h.incarnon_only = false;
+                            continue;
+                        }
+                        if tenno.state.aim_gliding && base.melee_perks.aim_glide_projectile { continue; }
                         h.profile = None;
                         h.multiplier = 0.0;
                         if let Some(timing) = &mut h.event_timing { timing.kind = crate::model::MeleeEventKind::Idle; }
                     }
+                }
+            }
+            if base.form == crate::model::FormKind::HeavySlam && tenno.state.aim_gliding
+                && base.shockwave.is_some_and(|sw| sw.shatters_glass) {
+                if let Some(index) = base.aerial_script.iter().position(|h| h.profile.as_deref() == Some("aim_glide_projectile")) {
+                    let mut cast = base.aerial_script[index].clone();
+                    let lead: f64 = base.aerial_script[..index].iter().map(|h| h.delay_seconds).sum();
+                    cast.hit_delay_seconds = Some(lead + cast.hit_delay_seconds.unwrap_or(0.0));
+                    cast.delay_seconds += lead;
+                    cast.incarnon_only = false;
+                    cast.input_end = Some(true);
+                    cast.next_swing_index = None;
+                    if let Some(timing) = &mut cast.event_timing { timing.starts_input = true; timing.ends_action = true; }
+                    script.insert(0, cast);
                 }
             }
             let script = rewrite_profile_events(script, &base.melee_profiles);
@@ -2704,7 +2724,9 @@ pub fn resolve_for(
         beam_ramp: base.beam_ramp,
         applies_microwave: base.applies_microwave,
         independent_procs: base.independent_procs,
-        stun_on_contact_seconds: base.stun_on_contact_seconds,
+        pins_corpses: base.pins_corpses,
+            glass_cast: base.glass_cast,
+            stun_on_contact_seconds: base.stun_on_contact_seconds,
             knockdown_on_contact: base.knockdown_on_contact,
             forced_impact_range: base.forced_impact_range,
         forced_procs: base.forced_procs.iter().copied().chain(extra_forced_procs).collect(),

@@ -137,7 +137,10 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                 EvoEffect::ComboOnShard(v) => base.melee_perks.combo_on_shard = *v,
                 EvoEffect::ShardGrowth(cap, mult, time) => base.melee_perks.shard_growth = Some((*cap, *mult, *time)),
                 EvoEffect::ShardBlast(radius, mult, delay) => base.melee_perks.shard_blast = Some((*radius, *mult, *delay)),
-                EvoEffect::ShardWeakspot(duration, mult) => base.melee_perks.shard_weakspot = Some((*duration, *mult)),
+                EvoEffect::ShardWeakspot(duration, mult, proxy) => {
+                    base.melee_perks.shard_weakspot = Some((*duration, *mult));
+                    base.melee_perks.shard_proxy = Some(*proxy);
+                }
                 EvoEffect::SpectralRapiers(speed, life, radius, delay) => base.melee_perks.rapiers = Some((*speed, *life, *radius, *delay)),
                 EvoEffect::HeavyKillPuncture(value, cap) => base.melee_perks.heavy_kill_puncture = Some((*value, *cap)),
                 EvoEffect::AerialReach(v) => base.melee_perks.aerial_reach = *v,

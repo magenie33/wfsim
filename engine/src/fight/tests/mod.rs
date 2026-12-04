@@ -319,6 +319,7 @@ impl Default for FightParams {
             heavy_shock_fraction: 0.0,
             status_chance_on_lifted: 0.0,
             forced_impact_range: None,
+            pins_corpses: false, glass_cast: None,
             stun_on_contact_seconds: 0.0, knockdown_on_contact: false,
             heavy_attack_damage: 0.0,
             slam_damage: 0.0,

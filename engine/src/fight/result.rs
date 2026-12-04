@@ -339,7 +339,8 @@ pub(super) fn add_positive_by_type(
 
 #[wfsim_gas_macro::metered]
 impl RunResult {
-    pub(super) fn dismember(&mut self, owner: Seat, foe: &Foe) {
+    pub(super) fn dismember(&mut self, owner: Seat, foe: &Foe, debuffs: &DebuffState, at: f64) {
+        if debuffs.frozen_until.is_some_and(|expiry| expiry > at) { return; }
         let chance = self.gore_by_seat[owner.0].min(1.0) * foe.sever_body_chance;
         if chance >= 1.0 || (chance > 0.0 && self.gore_rng.chance(chance)) {
             self.dismembered_corpses += 1;

@@ -233,6 +233,7 @@ pub struct EmbedBase {
     pub hit: RadialBase,
     pub body_every_seconds: f64,
     pub body_more_hits: u32,
+    pub hover_seconds: Option<f64>,
     pub head_after_seconds: f64,
     pub head_explosion_hits: u32,
     pub explosion: RadialBase,

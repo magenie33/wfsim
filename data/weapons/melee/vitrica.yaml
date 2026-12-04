@@ -27,9 +27,6 @@ combo_duration_seconds: 10.0
 
 co_behavior: additive_with_base_damage
 
-unmodeled:
-- reason: melee_aerial_out_of_scope
-  what: Glass Explosion aim-glide projectile
 
 attack:
   trigger: melee
@@ -69,10 +66,32 @@ attack:
     width_m: 4.0
     step_interval_seconds: 0.1
     all_slams: true
+    shatters_glass: true
   combo_script:
     tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/AxeMeleeTree
     context: CC_GROUND
   profiles:
+    aim_glide_projectile:
+      trigger: melee
+      shot_type: projectile
+      projectile_speed_mps: 120
+      fire_rate: 1
+      multishot: 1
+      ammo_cost: 0
+      no_magazine: true
+      crit_chance: 0
+      crit_multiplier: 1
+      status_chance: 0
+      damage: {impact: 0}
+      glass_cast: {radius_m: 5, duration_seconds: 7}
+      radial:
+        damage: {impact: 299.7, puncture: 299.7, slash: 399.6}
+        radius_m: 6
+        falloff_start_m: 0
+        falloff_reduction: 0.9
+        crit_chance: 0.23
+        crit_multiplier: 2.3
+        status_chance: 0.33
     shockwave:
       trigger: melee
       shot_type: hit_scan

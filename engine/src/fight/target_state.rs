@@ -40,9 +40,17 @@ pub(super) enum Phase {
 
 /// Live pools of the target during a run.
 #[derive(Clone)]
+pub(super) struct Glass {
+    pub(super) expires: f64,
+    pub(super) burst: crate::build::loadout::ResolvedRadial,
+    pub(super) outer: DamageVector,
+}
+
+#[derive(Clone)]
 pub(super) struct TargetState {
     /// Distinguishes a corpse's attachments from the next spawned individual.
     pub(super) generation: u32,
+    pub(super) glass: Option<Box<Glass>>,
     /// See [`Phase`]. `Physical` on every body in every fight but one.
     pub(super) phase: Phase,
     /// WHERE THIS BODY STANDS, so what it drops falls somewhere rather than
@@ -114,6 +122,7 @@ impl TargetState {
         Self {
             at,
             generation: 0,
+            glass: None,
             recharge: super::shield_recharge::ShieldClock::spawn(now),
             phase: Phase::Physical,
             max_overguard,
@@ -740,6 +749,7 @@ impl TargetState {
         health_part: f64,
         mut out: Settled,
     ) -> Settled {
+        if self.glass.is_some() && (og_part > 0.0 || shield_part > 0.0 || health_part > 0.0) { self.glass = None; }
         if p.mode == TargetMode::InfiniteHealth {
             return out;
         }

@@ -326,6 +326,8 @@ pub struct HeavyStatusSpec {
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Shockwave {
+    #[serde(default)]
+    pub shatters_glass: bool,
     pub lines: u32,
     #[serde(default)]
     pub fan_deg: f64,
@@ -340,6 +342,14 @@ pub struct Shockwave {
     pub combo_per_hit: f64,
     #[serde(default)]
     pub all_slams: bool,
+}
+
+#[derive(Debug, Clone, Copy, serde::Deserialize)]
+pub struct GlassCast {
+    #[serde(skip)]
+    pub outer_weights: crate::rules::damage::DamageVector,
+    pub radius_m: f64,
+    pub duration_seconds: f64,
 }
 
 #[wfsim_gas_macro::metered]
@@ -1126,6 +1136,8 @@ pub struct WeaponBase {
     /// Damage types forced on every DIRECT hit — see
     /// `data::weapons::AttackSpec::forced_procs`.
     pub forced_procs: Vec<DamageType>,
+    pub pins_corpses: bool,
+    pub glass_cast: Option<crate::model::GlassCast>,
     pub stun_on_contact_seconds: f64,
     pub knockdown_on_contact: bool,
     pub forced_impact_range: Option<crate::model::ImpactProcRange>,

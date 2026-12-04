@@ -311,11 +311,31 @@ impl ArcRuntime {
         }
     }
 
+    pub(super) fn shatter_glass(&mut self, owner: Seat, body: &mut Body, index: usize, params: &FightParams, t: f64) {
+        let Some(glass) = body.state.glass.take() else { return };
+        if glass.expires <= t { return; }
+        let pos = body.state.at;
+        let center = params.scene_3d.as_ref().map_or(crate::rules::geometry::Vec3([pos.x, 0.0, pos.y]), |s| s.beam_center(index));
+        for host in [true, false] {
+            let mut part = lingering_of(&glass.burst, None);
+            if host {
+                part.status_chance = 1.0;
+                part.base_status_chance = 0.0;
+            } else {
+                part.damage = glass.outer;
+            }
+            self.pending_fields.push(FieldState {
+                evolution: true, glass_recipient: Some((index, host)), owner, part, center: Some(center),
+                damage_multiplier: 1.0, expires_at: None, ticks_left: 1, next_tick: t,
+            });
+        }
+    }
+
     pub(super) fn queue_evolution_field(&mut self, owner: Seat, active: &FightParams, heavy_slam: bool,
         center: crate::rules::geometry::Vec3, at: f64) {
         if let Some(part) = active.evolution_field.filter(|_| active.melee_perks.field.is_some_and(|f| f.heavy_slam == heavy_slam)) {
             self.pending_fields.push(FieldState {
-                evolution: true, owner, part, center: Some(center),
+                evolution: true, glass_recipient: None, owner, part, center: Some(center),
                 damage_multiplier: if heavy_slam { 1.0 + active.slam_damage } else { 1.0 },
                 expires_at: None, ticks_left: (part.duration_seconds * part.tick_rate).round() as u32,
                 next_tick: at + part.first_tick_delay_seconds,

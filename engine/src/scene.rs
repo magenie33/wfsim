@@ -153,6 +153,8 @@ impl SceneSoA {
 pub struct Scene {
     input: Scene3d,
     reference_fallback: bool,
+    head_center: bool,
+    floor_aim: Option<FloorAim>,
     pub(crate) weakpoint_aim: Option<f64>,
     pub(crate) miss_chance: f64,
     muzzle: Vec3,
@@ -734,7 +736,11 @@ impl Scene {
         Self::prepare(input, count, true, aim)
     }
 
-    fn prepare(mut input: Scene3d, count: usize, head_center: bool, aim: Option<FloorAim>) -> Result<Self, String> {
+    fn prepare(input: Scene3d, count: usize, head_center: bool, aim: Option<FloorAim>) -> Result<Self, String> {
+        Self::prepare_internal(input, count, head_center, aim, 128)
+    }
+
+    fn prepare_internal(mut input: Scene3d, count: usize, head_center: bool, aim: Option<FloorAim>, proxy_limit: usize) -> Result<Self, String> {
         if input.enemies.len() != count || count == 0 || count > 361 {
             return Err("scene_3d needs one model per arena enemy (maximum 361)".into());
         }
@@ -854,7 +860,7 @@ impl Scene {
             {
                 return Err("nonfinite scene target state".into());
             }
-            if body.proxies.is_empty() || body.proxies.len() > 128 {
+            if body.proxies.is_empty() || body.proxies.len() > proxy_limit {
                 return Err("scene body needs 1..128 posed proxies".into());
             }
             let (mut low, mut high) = (Vec3([f64::INFINITY; 3]), Vec3([f64::NEG_INFINITY; 3]));
@@ -979,6 +985,8 @@ impl Scene {
         let mut scene = Self {
             input,
             reference_fallback: false,
+            head_center,
+            floor_aim: aim,
             weakpoint_aim: None,
             miss_chance: 0.,
             muzzle,
@@ -1041,6 +1049,29 @@ impl Scene {
         self.weakpoint_aim = weakpoint_aim;
         self.miss_chance = miss_chance;
         self
+    }
+
+    pub(crate) fn with_attached_proxies(&self, extra: impl Iterator<Item = (usize, Proxy)>) -> Option<Self> {
+        let mut extra = extra.peekable();
+        extra.peek()?;
+        let mut input = self.input.clone();
+        for (index, mut proxy) in extra {
+            let host = input.enemies.get_mut(index)?;
+            proxy.world = host.world.inverse()?.compose(proxy.world);
+            host.proxies.push(proxy);
+        }
+        let mut scene = Self::prepare_internal(input, self.bodies.len(), self.head_center, self.floor_aim,
+            128 + crate::fight::MAX_COMBATANTS).ok()?;
+        scene.reference_fallback = self.reference_fallback;
+        scene.weakpoint_aim = self.weakpoint_aim;
+        scene.miss_chance = self.miss_chance;
+        scene.aim_regime_default = self.aim_regime_default;
+        scene.aim_regime_by_form.clone_from(&self.aim_regime_by_form);
+        Some(scene)
+    }
+
+    pub(crate) fn attachment_frame(&self, index: usize, proxy: usize) -> Option<crate::rules::geometry::Affine> {
+        self.bodies.get(index)?.proxies.iter().find(|p| p.proxy.cache_index == proxy).map(|p| p.proxy.world)
     }
 
     pub fn root(&self, index: usize) -> Vec3 {

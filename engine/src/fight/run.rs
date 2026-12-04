@@ -518,6 +518,10 @@ pub fn run_once_traced(
         let (_, other) = open(also, Seat(i + 1), rng, rec, &None);
         seats.push(other);
     }
+    if seats.iter().any(|s| s.params.melee_perks.shard_proxy.is_some()
+        || s.other.as_ref().is_some_and(|o| o.params.melee_perks.shard_proxy.is_some())) {
+        for seat in &mut seats { seat.shard_scene = Some(Default::default()); }
+    }
     r.gore_rng = Rng::new(native_seed ^ 0x9fb543e89e24fb1d);
     for seat in &seats { r.gore_by_seat[seat.seat.0] = seat.params.gore_chance; }
     if seats.iter().any(|s| s.params.combo_chance_on_bleed > 0.0 || s.params.melee_perks.undamaged_combo > 0.0 || s.params.melee_perks.combo_on_shard > 0.0) {
@@ -571,9 +575,9 @@ pub fn run_once_traced(
     // **THE LIST THIS RUN EXECUTES**, composed once rather than per decision:
     // it is the same list for the whole engagement, and building it inside the
     // loop would allocate on every shot.
-    let has_evolution_fields = seats.iter().any(|s| s.params.evolution_field.is_some() || s.params.melee_perks.shard_echo.is_some());
+    let has_evolution_fields = seats.iter().any(|s| s.params.evolution_field.is_some() || s.params.melee_perks.shard_echo.is_some() || s.params.shockwave.is_some_and(|wave| wave.shatters_glass));
     let has_scheduled_entities = seats.iter().any(|s| {
-        s.params.melee_perks.rapiers.is_some() || s.params.heavy_shock_fraction > 0.0 || s.params.blob.is_some()
+        s.params.embed.is_some_and(|e| e.hover_seconds.is_some()) || s.params.melee_perks.rapiers.is_some() || s.params.heavy_shock_fraction > 0.0 || s.params.blob.is_some()
             || s.params.wait_for_lingering
             || s.params.cycle.as_ref().is_some_and(|c| c.base_form.blob.is_some())
             || s.other.as_ref().is_some_and(|o| {
@@ -622,6 +626,7 @@ pub fn run_once_traced(
         if (has_scheduled_entities || has_evolution_fields) && !entities.is_empty() {
             for e in &entities {
                 let cand = match e {
+                    Entity::Embed(orb) if orb.part.hover_seconds.is_some() => e.due().map(|at| (e.owner().0, at)),
                     Entity::HeavyShock(s) => Some((s.owner.0, s.at)),
                     Entity::ShardHit(h) => Some((h.owner.0, h.at)),
                     Entity::Rapier(h) => Some((h.owner.0, h.at)),
@@ -646,7 +651,7 @@ pub fn run_once_traced(
             let before = entity_due.map_or(next_action, |(_, at)| at);
             if let Some((seat, hit)) = incoming::next(&mut incoming, &bodies, before, params.duration_seconds) {
                 if hit.source_body.and_then(|index| bodies.get(index)).is_some_and(|source|
-                    source.state.phase != Phase::Physical || source.debuffs.sleep_until > hit.at || source.debuffs.stunned_until > hit.at
+                    source.state.phase != Phase::Physical || source.state.glass.as_ref().is_some_and(|g| g.expires > hit.at) || source.debuffs.sleep_until > hit.at || source.debuffs.stunned_until > hit.at
                     || source.debuffs.impaled_until > hit.at || source.debuffs.frozen_until.is_some_and(|end| end > hit.at)) {
                     continue;
                 }

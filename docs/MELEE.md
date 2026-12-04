@@ -859,8 +859,9 @@ block and redirection stage.
 
 Dismemberment uses a separate random stream and an eligible target damage
 controller. The result reports dismembered corpses independently of kills.
-The Crewman and Corrupted Heavy Gunner use the default damage deformer with
-a 100% sever chance. Projectile-specific and special death-deformation paths
+Crewman, Corrupted Heavy Gunner, Thrax Centurion and Techrot Babau have a
+100% controller sever chance. Ordinary attacks on the VIP damage deformer
+are ineligible. A frozen corpse cannot split. Pinning bolts and arrows use the direct-kill roll. Radial and special death-deformation paths
 remain listed on Amalgam Ripkas True Steel.
 
 ## 9. Sources and shared action data
@@ -1084,6 +1085,16 @@ not the manual detonation's; only Glaive Prime's quick bounce forces Impact.
 `fight::tests::glaive` checks each throw's three lists and the forced Electricity
 path into Melee Influence after Electricity damage combines into Corrosive.
 
+Orvius's quick throw holds its target for three seconds, ticks once each
+second and explodes before returning. Overguard prevents suspension. An
+explicit recall or detonation at contact skips the hover.
+
+Vitrica's first aim-glide shot glasses exposed targets within five metres for
+up to seven seconds. Ordinary damage removes the glass. A slam or shockwave
+shatters it. Selecting heavy slam while aim gliding plays the glass release
+before the slam. The host has a guaranteed status roll, and nearby bodies
+use the burst's six-metre falloff and radial status chance.
+
 ### …and what is still owed
 
 - **Quick ground throws lack a release event.** The quick ground throws retain
@@ -1098,7 +1109,6 @@ path into Melee Influence after Electricity damage combines into Corrosive.
   bonus additive with the universal weapon bonuses, which would reach the
   bleeds, and here it reaches only the strike.
 - **A quick throw's bounce count**: only the charged throw's is published.
-- **Orvius's quick throw** is a hover that explodes by itself, and has no form.
 - **Falcor's punch through under Volatile cards**: its page reports that the
   innate metre survives despite the arsenal display. The model removes it as
   on other glaives; one aligned pair of enemies separates the two behaviours.

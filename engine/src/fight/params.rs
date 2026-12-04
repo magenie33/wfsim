@@ -183,6 +183,8 @@ pub struct FightParams {
     pub base_status_chance: f64,
     /// Forced procs on every hit (weapon data, per attack part).
     pub forced_procs: Vec<DamageType>,
+    pub pins_corpses: bool,
+    pub glass_cast: Option<crate::model::GlassCast>,
     pub stun_on_contact_seconds: f64,
     pub knockdown_on_contact: bool,
     pub forced_impact_range: Option<crate::model::ImpactProcRange>,

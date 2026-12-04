@@ -26,7 +26,7 @@ effects:
   rank0: 0.167
   rankMax: 1.002
 - kind: unmodelled
-  clause: gore from projectiles, indirect attacks and enemy-specific death deformations
+  clause: gore from non-pinning projectiles, radial and indirect attacks and enemy-specific death deformations
 source:
   url: "https://wiki.warframe.com/w/Amalgam_Ripkas_True_Steel"
 excludes_weapon:

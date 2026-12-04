@@ -2419,3 +2419,23 @@ fn a_stagger_interrupts_only_the_source_already_winding_up() {
     assert_eq!(hit.at, 4.5);
     assert!(attacks.is_empty());
 }
+
+#[test]
+fn glass_cast_interrupts_the_source_only_while_aim_gliding() {
+    use crate::{arena::Arena, build::loadout, data::{arcanes::ArcaneFx, tenno::IncomingHit}, model::{StackPolicy, WeaponBase}};
+    let base = WeaponBase::from_data("vitrica", false, &[]);
+    let run = |gliding| {
+        let mut arena = Arena::training(5.0);
+        arena.target_at = crate::rules::space::Vec2::new(0.0, 8.0);
+        arena.tenno.state.airborne = true;
+        arena.tenno.state.aim_gliding = gliding;
+        arena.tenno.incoming_hits.push(IncomingHit { at: 2.0, source_body: Some(0), damage: 10.0,
+            windup_seconds: 0.0, blocking: false, ally_distance_m: None });
+        let panel = loadout::resolve_for(&base, &[], StackPolicy::Emergent, &arena.tenno);
+        let p = FightParams::from_panel(&panel, &arena, &ArcaneFx::none());
+        if gliding {assert!(p.combo_script.iter().any(|h| h.profile.as_deref() == Some("aim_glide_projectile")));}
+        run_once(&p, &mut Rng::new(17)).incoming.wielder
+    };
+    assert_eq!(run(false), 10.0);
+    assert_eq!(run(true), 0.0);
+}

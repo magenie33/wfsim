@@ -1909,6 +1909,30 @@ mod asset_tests {
     }
 
     #[test]
+    fn carried_ripkas_applies_to_pinning_bolts_on_a_susceptible_corpse() {
+        let run = |enemy| simulate_json(&json!({
+            "weapon": "boltor_prime", "mods": ["serration"], "enemy": enemy, "level": 1,
+            "duration": 12, "runs": 1,
+            "carried_melee": {"weapon": "ripkas", "mods": ["amalgam_ripkas_true_steel"]}
+        }));
+        let crew = run("crewman");
+        assert!(crew["dismembered_corpses"].as_f64().unwrap() > 0.0);
+        let vip = run("demolisher_devourer");
+        assert_eq!(vip["dismembered_corpses"], 0.0);
+    }
+
+    #[test]
+    fn a_gliding_slam_shatters_its_own_glass() {
+        let run = |gliding| simulate_json(&json!({"weapon":"vitrica","mode":"heavy_slam",
+            "eximus":false,"aim_gliding":gliding,"duration":16,"runs":1,"enemy":"crewman","level":150}));
+        let plain = run(false);
+        let glass = run(true);
+        assert!(plain["dps"].as_f64().unwrap() > 0.0);
+        assert_eq!(plain["field_ticks"], 0.0);
+        assert!(glass["field_ticks"].as_f64().unwrap_or_default() > 0.0, "{glass}");
+    }
+
+    #[test]
     fn ripkas_reports_the_severed_crewman_independently_of_kills() {
         let run = |mods: &[&str]| simulate_json(&json!({
             "weapon": "ripkas", "mods": mods, "enemy": "crewman",

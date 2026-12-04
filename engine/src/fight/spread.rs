@@ -654,8 +654,8 @@ pub(super) fn spread_hit(
     } else {
         add_by_type(by_type, shares, eff, &col);
     }
-    if killed && active.projectile_speed_mps.is_none() && matches!(by, SpreadBy::Contact | SpreadBy::FollowThrough | SpreadBy::PunchThrough | SpreadBy::MeleeRadius) {
-        r.dismember(seat, spec.params);
+    if killed && (active.projectile_speed_mps.is_none() || active.pins_corpses) && matches!(by, SpreadBy::Contact | SpreadBy::FollowThrough | SpreadBy::PunchThrough | SpreadBy::MeleeRadius) {
+        r.dismember(seat, spec.params, &foe.debuffs, t);
     }
     if killed && by.is_the_shot_itself() && leaves_one(active, params, inst.target, spec.at) {
         r.ghost_kills += 1;
@@ -928,6 +928,7 @@ pub(super) struct Melee3dSpread<'a> {
     pub hits: &'a [crate::rules::geometry::MeleeSweepHit],
     pub ignore_headshot_bonus: bool,
     pub qtotal: f64,
+    pub first_shard_tiers: u32,
     pub non_crit_non_part_scale: f64,
     pub crit_damage_total: f64,
     pub hb_head: f64,
@@ -1008,6 +1009,9 @@ pub(super) fn spread_from_melee(
                 };
                 (pf, sl, cd_here, part_n.is_head)
             };
+            let shard_bonus = bodies[sidx].debuffs.shard_proxies.iter()
+                .map(|p| p.bonus(t, hit.proxy, hit.point, None)).fold(0.0, f64::max);
+            let crit_tier = crit_tier.saturating_sub(m3d.first_shard_tiers) + shard_bonus as u32;
             let cm_n = f64::from(crate::rules::critical::factor(crit_tier, crit_damage_n as f32));
             let raw_per_bucket_n =
                 f64::from(crate::rules::critical::apply_factor(m3d.qtotal as f32, cm_n as f32))
@@ -1054,6 +1058,11 @@ pub(super) fn spread_from_melee(
                 co_base,
                 None,
             );
+            if !landed.killed && active.melee_perks.shard_proxy.is_some() {
+                if let Some(scene) = &params.scene_3d {
+                    melee_shards::install(seat, active, foe, sidx, hit.proxy, scene, t, &mut d.extra);
+                }
+            }
             if params.arcane.influence_chance > 0.0 {
                 seeds.push((sidx, landed));
             }
@@ -1810,6 +1819,9 @@ pub(super) fn blast_at_ex(
         let share = rad.falloff_at(distance);
         if share <= 0.0 {
             continue;
+        }
+        if rad.blast_kind == crate::model::BlastKind::Slam && active.shockwave.is_some_and(|wave| wave.shatters_glass) {
+            arc.shatter_glass(seat, foe, b, params, t);
         }
         let inst = crate::rules::chain::Instance {
             target: b,

@@ -296,6 +296,8 @@ pub(super) fn land_the_shot(
     let mut direct_proc_draw = crate::rules::status::SceneProcDraw::new(&l.qvec);
     let mut pellet_aims = Vec::new();
     let melee_3d = if let Some(scene) = me.params.scene_3d.as_ref().filter(|_| spatial.is_none() && !radial_only) {
+        let decorated = me.shard_scene.as_mut().and_then(|cache| cache.for_shot(scene, g.bodies, t));
+        let scene = decorated.as_ref().unwrap_or(scene);
         let eligible: Vec<bool> = g.bodies.iter().map(|b| b.state.phase == Phase::Physical).collect();
         let has_reaction = g.bodies.iter().any(|b| {
             b.debuffs.lifted.is_some_and(|e| e > t) || b.debuffs.knockdown.is_some_and(|e| e > t)

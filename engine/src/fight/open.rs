@@ -60,6 +60,7 @@ pub(super) struct Fight {
 /// crits; a second combatant sharing them would re-roll YOURS the moment it
 /// existed, and every measured number would move.
 pub(super) struct Combatant<'a> {
+    pub(super) shard_scene: Option<melee_shards::ProxySceneCache>,
     pub(super) blocked_damage_bank: f64,
     /// WHAT IT BRINGS. Every number the hit path reads off `params` is THIS
     /// seat's answer: two seats in one fight are two builds, and the loop that
@@ -826,6 +827,7 @@ pub(super) fn open<'a>(
             frame_seconds,
         },
         Combatant {
+            shard_scene: None,
             blocked_damage_bank: 0.0,
             seat,
             params,

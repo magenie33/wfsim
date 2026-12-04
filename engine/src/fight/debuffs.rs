@@ -75,6 +75,7 @@ pub(super) struct DebuffState {
     pub(super) microwave: bool,
     pub(super) slow_fields: Vec<(Seat, u64, f64, f64)>,
     pub(super) last_interrupt: Option<f64>,
+    pub(super) shard_proxies: Vec<melee_shards::AttachedProxy>,
     pub(super) sleep_until: f64,
     pub(super) stunned_until: f64,
     pub(super) impaled_until: f64,

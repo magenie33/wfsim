@@ -6,9 +6,6 @@ inherits: orvius
 form: forward
 transform_group: orvius
 co_behavior: additive_with_base_damage
-unmodeled:
-- 'Not modelled: the quick throw, which hovers over the first enemy for 3 s, strikes it three times and explodes by itself (wiki); only the charged throw is played here.'
-
 attack:
   trigger: melee
   shot_type: hit_scan

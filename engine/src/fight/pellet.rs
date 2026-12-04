@@ -757,6 +757,20 @@ pub(super) fn settle_pellet(
         }
     }
     };
+    let shard_cc = if !bodies[body_index].debuffs.shard_proxies.is_empty() {
+        let contact = spatial.filter(|s| !s.miss && !s.impact.radial && !s.redirected).map(|s| {
+            let hit = s.impact;
+            let start = hit.exit.minus(hit.point).normalized().map(|v| hit.point.along(v, -hit.travel));
+            (hit.proxy, hit.point, start)
+        }).or_else(|| m3d_sweep.and_then(|m| m.hits.first()).map(|h| (h.proxy, h.point, None)));
+        contact.map_or(0.0, |(proxy, point, start)| bodies[body_index].debuffs.shard_proxies.iter()
+            .map(|s| s.bonus(t, proxy, point, start)).fold(0.0, f64::max))
+    } else { 0.0 };
+    let shard_part;
+    let part = if shard_cc > 0.0 {
+        shard_part = BodyPart { is_weak_point: true, is_head: false, crit_bonus: false, multiplier: 1.0, ..part.clone() };
+        &shard_part
+    } else { part };
     let weakpoint_relative = if part.is_weak_point {
         active.weakpoint_crit_chance_relative + params.arcane.weakpoint_crit_chance_relative
     } else { 0.0 };
@@ -765,7 +779,7 @@ pub(super) fn settle_pellet(
         .as_deref()
         .filter(|b| b.flat_crit_chance_per_status_type > 0.0)
         .map_or(0.0, |b| b.flat_crit_chance_per_status_type * f64::from(bodies[body_index].debuffs.distinct_statuses() as u32));
-    let cc_pellet = effective_cc + active.unmodded_crit_chance * weakpoint_relative + per_status_cc;
+    let cc_pellet = effective_cc + shard_cc + active.unmodded_crit_chance * weakpoint_relative + per_status_cc;
     // KING'S GAMBIT, the other half of the same bullet: "x0 Critical
     // Chance on Bodyshots". MULTIPLICATIVE, and the card's own note is
     // why it is applied here rather than folded into a bucket —
@@ -1091,6 +1105,30 @@ pub(super) fn settle_pellet(
             });
         }
     }
+    if let Some(cast) = active.glass_cast {
+        if !radial_only && !bespoke.glass_cast_fired {
+            bespoke.glass_cast_fired = true;
+            if !pellet_lands { return; }
+            let at = bodies[body_index].state.at;
+            let center = spatial.map(|s| s.impact.point).or_else(|| m3d_sweep.and_then(|m| m.hits.first().map(|h| h.point)));
+            if let Some(burst) = active.radial {
+                for (i, body) in bodies.iter_mut().enumerate() {
+                    let inside = match (&arena.scene_3d, center) {
+                        (Some(scene), Some(point)) => scene.distance_to_body(point, i) <= cast.radius_m,
+                        _ => arena.melee_area_distance(body_index, i, at.distance(body.state.at), cast.radius_m).is_some(),
+                    };
+                    if inside && body.state.phase == Phase::Physical && body.state.overguard <= 0.0 {
+                        body.state.glass = Some(Box::new(target_state::Glass {
+                            expires: t + cast.duration_seconds, burst,
+                            outer: cast.outer_weights.scale(burst.modified_base),
+                        }));
+                    }
+                }
+                r.pellets += 1;
+            }
+        }
+        return;
+    }
     // M127: contact feeds an entity; only that entity deals damage.
     if active.blob.is_some() {
         if pellet_lands {
@@ -1142,7 +1180,7 @@ pub(super) fn settle_pellet(
                     glaive_stop_along = Some(
                         ((b.x - muzzle.x) * dx + (b.y - muzzle.y) * dy) / len - crate::rules::space::BODY_RADIUS_M,
                     );
-                    let hops = if detonates || recalls || tb.bounces <= 1 {
+                    let hops = if detonates || recalls || active.embed.is_some_and(|e| e.hover_seconds.is_some()) || tb.bounces <= 1 {
                         Vec::new()
                     } else {
                         crate::rules::space::bounce_path(
@@ -2117,6 +2155,10 @@ pub(super) fn settle_pellet(
         let head_direct = direct && part.is_head && !no_headshot_bonus;
         let col = bodies[body_index].state.incoming_column(&params.foe);
         let mut breakdown = watching(rec);
+        if rad.is_some_and(|r| r.blast_kind == crate::model::BlastKind::Slam) && active.shockwave.is_some_and(|wave| wave.shatters_glass) {
+            bespoke.glass_cast_fired = false;
+            arc.shatter_glass(seat, &mut bodies[body_index], body_index, arena, t);
+        }
         let settled = bodies[body_index].state.apply(
             raw,
             shares,
@@ -2140,6 +2182,7 @@ pub(super) fn settle_pellet(
             && shares.share(DamageType::Impact) > 0.0 {
             bodies[body_index].state.strip_base_armor(&params.foe, active.base_armor_strip_on_impact);
         }
+
         if ground_finisher && active.melee_perks.finisher_radius > 0.0 {
             finisher_radial(seat, body_index, raw, active.melee_perks.finisher_radius, arena, active, t,
                 bodies, r, rec, gal, arc, &mut d.status);
@@ -2451,6 +2494,7 @@ pub(super) fn settle_pellet(
             };
             if let Some(ft) = melee_ft {
                 let m3d_spread = m3d_sweep.map(|m| spread::Melee3dSpread {
+                    first_shard_tiers: shard_cc as u32,
                     hits: &m.hits,
                     ignore_headshot_bonus: m.ignore_headshot_bonus,
                     qtotal,
@@ -2645,8 +2689,8 @@ pub(super) fn settle_pellet(
                 r.note_kills(1, t, pickup_in_range);
             }
         }
-        if killed && direct && active.projectile_speed_mps.is_none() {
-            r.dismember(seat, &params.foe);
+        if killed && direct && (active.projectile_speed_mps.is_none() || active.pins_corpses) {
+            r.dismember(seat, &params.foe, &bodies[body_index].debuffs, t);
         }
         if killed && direct && leaves_one(active, params, body_index, bodies[body_index].state.at) {
             r.ghost_kills += 1;
@@ -2715,7 +2759,7 @@ pub(super) fn settle_pellet(
                     part.modified_base *= shot.combo_multiplier;
                 }
                 let fresh = FieldState {
-                    evolution: false,
+                    evolution: false, glass_recipient: None,
                     expires_at: part.melee_scaling.map(|_| t + part.duration_seconds),
                     owner: seat,
                     next_tick: t + part.first_tick_delay_seconds,
@@ -2729,13 +2773,17 @@ pub(super) fn settle_pellet(
                 }
                 entities.push(Entity::Cloud(fresh));
             }
-            if let Some(e) = active.embed {
+            if let Some(e) = active.embed.filter(|e| e.hover_seconds.is_none() || (!detonates && !recalls && !killed)) {
+                if let Some(duration) = e.hover_seconds.filter(|_| bodies[body_index].state.overguard <= 0.0) {
+                    bodies[body_index].debuffs.stunned_until = bodies[body_index].debuffs.stunned_until.max(t + duration);
+                }
                 entities.push(Entity::Embed(EmbedState::new(
                     seat,
                     e,
                     body_index,
                     t,
                     head_direct,
+                    bodies[body_index].state.generation,
                     pm_mult * cc_mult * combo_multiplier,
                     landing.factor,
                     co_mult.types as u32,
@@ -3320,6 +3368,12 @@ pub(super) fn settle_pellet(
             DEPTH_PROC,
         );
         if direct && active.melee_perks.shard_echo.is_some() && bodies[body_index].state.generation == hit_generation {
+            if active.melee_perks.shard_proxy.is_some() {
+                let proxy = spatial.map(|s| s.impact.proxy).or_else(|| m3d_sweep.and_then(|m| m.hits.first()).map(|h| h.proxy));
+                if let (Some(proxy), Some(scene)) = (proxy, &arena.scene_3d) {
+                    melee_shards::install(seat, active, &mut bodies[body_index], body_index, proxy, scene, t, &mut d.extra);
+                }
+            }
             arc.shard_contact(seat, active, body_index, hit_generation, active.spends_combo || tennokai_heavy, t);
         }
         if duplicate && bodies[body_index].state.generation == hit_generation

@@ -214,6 +214,17 @@ pub struct MeleeDamageField {
     pub first_tick: f64,
 }
 
+/// Collision geometry of a shard attached to an enemy.
+#[derive(Debug, Clone, Copy, PartialEq, serde::Deserialize)]
+pub struct ShardProxy {
+    pub crit_chance: f64,
+    pub dimensions: [f64; 3],
+    pub offset: [f64; 3],
+    pub local_rotation: [f32; 4],
+    pub attachment_offset: [f64; 3],
+    pub rotation_limits: [f32; 3],
+}
+
 /// Conditional melee evolution terms that use the action, recipient or fight clock.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct MeleePerks {
@@ -222,6 +233,7 @@ pub struct MeleePerks {
     pub aerial_reach: f64,
     pub heavy_kill_puncture: Option<(f64, usize)>,
     pub rapiers: Option<(f64, f64, f64, f64)>,
+    pub shard_proxy: Option<ShardProxy>,
     pub shard_weakspot: Option<(f64, f64)>,
     pub shard_blast: Option<(f64, f64, f64)>,
     pub shard_growth: Option<(usize, f64, f64)>,

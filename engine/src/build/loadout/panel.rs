@@ -337,6 +337,7 @@ pub struct ResolvedEmbed {
     pub hit: ResolvedRadial,
     pub body_every_seconds: f64,
     pub body_more_hits: u32,
+    pub hover_seconds: Option<f64>,
     pub head_after_seconds: f64,
     pub head_explosion_hits: u32,
     pub explosion: ResolvedRadial,
@@ -768,6 +769,8 @@ pub struct ResolvedPanel {
     pub independent_procs: &'static [&'static str],
     /// Forced procs, carried through unmodded — no mod grants or removes one.
     pub forced_procs: Vec<DamageType>,
+    pub pins_corpses: bool,
+    pub glass_cast: Option<crate::model::GlassCast>,
     pub stun_on_contact_seconds: f64,
     pub knockdown_on_contact: bool,
     pub forced_impact_range: Option<crate::model::ImpactProcRange>,

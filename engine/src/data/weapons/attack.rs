@@ -398,6 +398,10 @@ pub struct AttackSpec {
     #[serde(default)]
     pub stun_on_contact_seconds: Option<f64>,
     #[serde(default)]
+    pub pins_corpses: bool,
+    #[serde(default)]
+    pub glass_cast: Option<crate::model::GlassCast>,
+    #[serde(default)]
     pub knockdown_on_contact: bool,
     #[serde(default)]
     pub forced_impact_range: Option<crate::model::ImpactProcRange>,
@@ -1074,6 +1078,8 @@ pub struct EmbedSpec {
     /// In a body: seconds between hits after the first, and how many more.
     pub body_every_seconds: f64,
     pub body_more_hits: u32,
+    #[serde(default)]
+    pub hover_seconds: Option<f64>,
     /// In a head: seconds until it explodes, and how many hits the explosion
     /// lands. The explosion takes the additive headshot bracket (the scope,
     /// Deadhead) and not the head's location multiplier.

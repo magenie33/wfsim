@@ -1830,6 +1830,8 @@ impl FightParams {
             independent_procs: panel.independent_procs,
             syndicate_radial: panel.syndicate_radial,
             forced_procs: panel.forced_procs.clone(),
+            pins_corpses: panel.pins_corpses,
+            glass_cast: panel.glass_cast,
             stun_on_contact_seconds: panel.stun_on_contact_seconds,
             knockdown_on_contact: panel.knockdown_on_contact,
             forced_impact_range: panel.forced_impact_range,

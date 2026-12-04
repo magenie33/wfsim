@@ -1040,7 +1040,10 @@ pub(super) fn seconds_to_next_shot(
             let motion = (w + animation).max(1e-6);
             let cycle = if active.form.is_throw() {
                 let gap = if melee.detonating || melee.recalling { active.gap() } else { active.throw_turn_m() };
-                let round_trip = 2.0 * active.flight_seconds(gap);
+                let hover = active.embed.and_then(|e| e.hover_seconds)
+                    .filter(|_| !melee.recalling && !melee.detonating && active.gap() <= active.range_m);
+                let round_trip = hover.map_or_else(|| 2.0 * active.flight_seconds(gap),
+                    |duration| 2.0 * active.flight_seconds(active.gap()) + duration);
                 match swing.as_ref().and_then(|h| h.hit_delay_seconds) {
                     // Release, flight and recovery share a timeline: flight
                     // starts at release rather than after the animation ends.

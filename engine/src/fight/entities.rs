@@ -54,6 +54,7 @@ pub(super) struct Volley {
 /// AN ORB EMBEDDED IN A BODY — see [`crate::data::weapons::EmbedSpec`].
 #[derive(Debug, Clone, Copy)]
 pub(super) struct EmbedState {
+    pub(super) generation: u32,
     pub(super) owner: Seat,
     pub(super) part: crate::build::loadout::ResolvedEmbed,
     /// The body it is stuck in.
@@ -85,6 +86,7 @@ impl EmbedState {
         body: usize,
         t: f64,
         head: bool,
+        generation: u32,
         carried: f64,
         head_bracket: f64,
         types_before: u32,
@@ -96,9 +98,10 @@ impl EmbedState {
             carried,
             head_bracket,
             types_before,
-            next_hit: t,
-            hits_left: if head { 1 } else { 1 + part.body_more_hits },
-            explodes_at: head.then_some(t + part.head_after_seconds),
+            generation,
+            next_hit: t + part.hover_seconds.map_or(0.0, |_| part.body_every_seconds),
+            hits_left: if head && part.hover_seconds.is_none() { 1 } else { 1 + part.body_more_hits },
+            explodes_at: part.hover_seconds.map(|seconds| t + seconds).or_else(|| head.then_some(t + part.head_after_seconds)),
         }
     }
 
@@ -391,6 +394,7 @@ fn cloud_tick(
             let Some(spec) = params.body(b) else { continue };
             if foe.state.phase != Phase::Physical { continue; }
             if f.evolution && foe.state.last_death_at == Some(at) { continue; }
+            if f.glass_recipient.is_some_and(|(host, only)| (b == host) != only) { continue; }
             let gap = params.scene_3d.as_ref().map_or_else(|| crate::rules::space::blast_reach(
                 crate::rules::space::Vec2::new(center.0[0], center.0[2]).distance(spec.at)), |scene| scene.distance_to_body(center, b));
             let share = part.falloff_at(gap);
@@ -692,6 +696,10 @@ fn embed_event(
         &mut turn.d.status, &params.foe, 0,
     );
     let Entity::Embed(e) = &mut entities[i] else { unreachable!() };
+    if e.part.hover_seconds.is_some() && bodies[e.body].state.generation != e.generation {
+        e.hits_left = 0;
+        if e.explodes_at.is_some_and(|expiry| expiry > at) { return Flow::Go; }
+    }
     let is_hit = e.hits_left > 0 && e.explodes_at.is_none_or(|x| e.next_hit <= x);
     // THE FIRST HIT is the one that lands with the round: none spent yet.
     let first = is_hit && e.hits_left == if e.explodes_at.is_some() { 1 } else { 1 + e.part.body_more_hits };
@@ -720,12 +728,15 @@ fn embed_event(
     // forced Cold (M117: 5195 beside 1484 off one headshot).
     for _ in 0..hits {
         for (b, &pos) in body_at.iter().enumerate() {
+            if is_hit && orb.part.hover_seconds.is_some() && b != orb.body { continue; }
             let dist = pos.distance(centre);
             if !crate::rules::space::caught_by_blast(dist, part.radius_m) {
                 continue;
             }
             let (Some(spec), Some(here)) = (params.body(b), bodies.get_mut(b)) else { continue };
-            let falloff = part.falloff_at(crate::rules::space::blast_reach(dist));
+            let falloff = if is_hit && orb.part.hover_seconds.is_some() { 1.0 } else {
+                part.falloff_at(crate::rules::space::blast_reach(dist))
+            };
             let killed = field_tick(
                 turn.w, orb.owner, &part, multiplier * falloff, at, turn.ctx, here, b, turn.gal,
                 turn.arc, params, active, r, rec, turn.d, spec.params, crate::record::Origin::Embed,

@@ -13,7 +13,7 @@ pub enum EvoEffect {
     AerialReach(f64),
     HeavyKillPuncture(f64, usize),
     SpectralRapiers(f64, f64, f64, f64),
-    ShardWeakspot(f64, f64),
+    ShardWeakspot(f64, f64, crate::model::ShardProxy),
     ShardBlast(f64, f64, f64),
     ShardGrowth(usize, f64, f64),
     ComboOnShard(f64),

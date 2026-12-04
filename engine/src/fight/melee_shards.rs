@@ -3,6 +3,202 @@
 //! Source: https://wiki.warframe.com/w/Thalys
 
 use super::*;
+use crate::rules::geometry::{rotation, Affine, Shape, Vec3};
+
+#[derive(Debug)]
+pub(super) struct AttachedProxy {
+    owner: Seat,
+    born: f64,
+    index: usize,
+    expires: f64,
+    inverse: Affine,
+    half: [f64; 3],
+    chance: f64,
+}
+
+#[wfsim_gas_macro::metered]
+impl AttachedProxy {
+    pub(super) fn bonus(&self, at: f64, index: usize, point: Vec3, approach: Option<Vec3>) -> f64 {
+        if at >= self.expires {
+            return 0.0;
+        }
+        if self.index == index {
+            return self.chance;
+        }
+        let end = self.inverse.point(point);
+        let inside = end.0.iter().zip(self.half).all(|(v, h)| v.abs() <= h);
+        let crossed = approach.is_some_and(|start| {
+            let origin = self.inverse.point(start);
+            let delta = end.minus(origin);
+            Shape::Box {
+                half_extents: self.half,
+            }
+            .intersect(origin, delta)
+            .is_some_and(|d| (0.0..=1.0).contains(&d))
+        });
+        if inside || crossed {
+            self.chance
+        } else {
+            0.0
+        }
+    }
+}
+
+#[derive(Default)]
+pub(super) struct ProxySceneCache {
+    keys: Vec<(usize, Seat, u64)>,
+    scene: Option<std::sync::Arc<crate::scene::Scene>>,
+}
+
+#[wfsim_gas_macro::metered]
+impl ProxySceneCache {
+    pub(super) fn for_shot(
+        &mut self,
+        scene: &crate::scene::Scene,
+        bodies: &[Body],
+        at: f64,
+    ) -> Option<std::sync::Arc<crate::scene::Scene>> {
+        let keys = bodies.iter().enumerate().flat_map(|(i, b)| {
+            b.debuffs
+                .shard_proxies
+                .iter()
+                .filter(move |p| p.expires > at)
+                .map(move |p| (i, p.owner, p.born.to_bits()))
+        });
+        if self.keys.iter().copied().ne(keys.clone()) {
+            self.keys.clear();
+            self.keys.extend(keys);
+            self.scene = overlay(scene, bodies, at);
+        }
+        self.scene.clone()
+    }
+}
+
+#[wfsim_gas_macro::metered]
+fn overlay(
+    scene: &crate::scene::Scene,
+    bodies: &[Body],
+    at: f64,
+) -> Option<std::sync::Arc<crate::scene::Scene>> {
+    let proxies = bodies.iter().enumerate().flat_map(|(index, b)| {
+        b.debuffs
+            .shard_proxies
+            .iter()
+            .filter(move |p| p.expires > at)
+            .filter_map(move |p| {
+                Some((
+                    index,
+                    crate::rules::geometry::Proxy {
+                        cache_index: p.index,
+                        bone_token: 0,
+                        part: 6,
+                        shape: Shape::Box {
+                            half_extents: p.half,
+                        },
+                        world: p.inverse.inverse()?,
+                        ray_enabled: true,
+                    },
+                ))
+            })
+    });
+    scene
+        .with_attached_proxies(proxies)
+        .map(std::sync::Arc::new)
+}
+
+#[allow(clippy::too_many_arguments)]
+#[wfsim_gas_macro::metered]
+pub(super) fn install(
+    owner: Seat,
+    active: &FightParams,
+    body: &mut Body,
+    index: usize,
+    host_proxy: usize,
+    scene: &crate::scene::Scene,
+    at: f64,
+    rng: &mut Rng,
+) {
+    if let Some(existing) = body
+        .debuffs
+        .shard_proxies
+        .iter_mut()
+        .find(|p| p.owner == owner && p.expires > at)
+    {
+        if let Some((duration, _)) = active.melee_perks.shard_weakspot {
+            existing.expires = at + duration;
+        }
+        return;
+    }
+    let Some(frame) = scene.attachment_frame(index, host_proxy) else {
+        return;
+    };
+    let Some(cache) = scene.input().enemies[index]
+        .proxies
+        .iter()
+        .map(|p| p.cache_index)
+        .max()
+        .and_then(|n| n.checked_add(owner.0 + 1))
+    else {
+        return;
+    };
+    attach_proxy(owner, active, body, frame, cache, at, rng);
+}
+
+#[wfsim_gas_macro::metered]
+fn pose(angles: [f32; 3], offset: [f64; 3]) -> Affine {
+    let basis = rotation::euler_to_basis(angles);
+    Affine(std::array::from_fn(|i| {
+        if i % 4 == 3 {
+            offset[i / 4]
+        } else {
+            f64::from(basis[4 * (i % 4) + i / 4])
+        }
+    }))
+}
+
+#[wfsim_gas_macro::metered]
+pub(super) fn attach_proxy(
+    owner: Seat,
+    active: &FightParams,
+    body: &mut Body,
+    frame: Affine,
+    index: usize,
+    at: f64,
+    rng: &mut Rng,
+) {
+    let (Some(spec), Some((duration, _))) = (
+        active.melee_perks.shard_proxy,
+        active.melee_perks.shard_weakspot,
+    ) else {
+        return;
+    };
+    let live = &mut body.debuffs.shard_proxies;
+    live.retain(|s| s.expires > at);
+    if let Some(s) = live.iter_mut().find(|s| s.owner == owner) {
+        s.expires = at + duration;
+        return;
+    }
+    let angles = spec
+        .rotation_limits
+        .map(|limit| limit * (2.0 * rng.unit() - 1.0));
+    let world = frame
+        .compose(pose(angles, spec.attachment_offset))
+        .compose(pose(
+            rotation::quaternion_to_euler(spec.local_rotation),
+            spec.offset,
+        ));
+    if let Some(inverse) = world.inverse() {
+        live.push(AttachedProxy {
+            owner,
+            born: at,
+            index,
+            expires: at + duration,
+            inverse,
+            half: spec.dimensions.map(|v| v * 0.5),
+            chance: spec.crit_chance,
+        });
+    }
+}
 
 #[derive(Debug)]
 pub(super) struct Shard {
@@ -170,5 +366,27 @@ pub(super) fn resolve_shard(
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod proxy_tests {
+    use super::*;
+
+    #[test]
+    fn an_attached_box_is_a_separate_contact_and_expires() {
+        let proxy = AttachedProxy {
+            owner: Seat(0),
+            index: 88,
+            expires: 4.0,
+            born: 0.0,
+            inverse: Affine::IDENTITY,
+            half: [0.075, 0.32, 0.1],
+            chance: 1.0,
+        };
+        let start = Vec3([0.0, 0.0, -1.0]);
+        assert_eq!(proxy.bonus(2.0, 1, Vec3([0.0, 0.0, 0.5]), Some(start)), 1.0);
+        assert_eq!(proxy.bonus(2.0, 1, Vec3([1.0, 0.0, 0.0]), None), 0.0);
+        assert_eq!(proxy.bonus(4.0, 88, Vec3([0.0; 3]), None), 0.0);
     }
 }

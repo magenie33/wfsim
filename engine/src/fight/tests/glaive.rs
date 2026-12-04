@@ -180,7 +180,7 @@ fn rebound_bounces_into_the_crowd_and_quick_return_turns_home() {
 }
 
 /// **A DETONATABLE THROW IS ITS OWN MODE**, the throw's form with one more line
-/// on the list — and a quick throw that is not a strike has no form at all.
+/// on the list.
 #[test]
 fn a_detonatable_throw_is_played_both_ways() {
     let ids = |w: &str| {
@@ -191,7 +191,7 @@ fn a_detonatable_throw_is_played_both_ways() {
         assert!(gp.contains(&want), "glaive_prime: {want:?} in {gp:?}");
     }
     let orvius = ids("orvius");
-    assert!(!orvius.iter().any(|(id, _)| *id == "throw"), "orvius: {orvius:?}");
+    assert!(orvius.iter().any(|(id, _)| *id == "throw"), "orvius: {orvius:?}");
     let mode = crate::data::weapons::play_modes("glaive_prime").into_iter().find(|m| m.id == "throw_detonate").unwrap();
     assert_eq!(mode.rules().to_simc(), "detonate");
 }
@@ -217,9 +217,6 @@ fn every_glaive_keeps_each_instances_own_forced_procs() {
     ];
     for &(weapon, quick, charged, recall) in cases {
         for (suffix, direct) in [("throw", quick), ("charged_throw", charged)] {
-            if weapon == "orvius" && suffix == "throw" {
-                continue;
-            }
             let id = format!("{weapon}_{suffix}");
             let p = throw_params(&id, &[], true, 0.0, &[]);
             let swing = p.combo_script.first().cloned();
@@ -255,7 +252,7 @@ fn glaive_throw_forms_declare_direct_recall_and_bounce_profiles() {
         }
         checked += 1;
     }
-    assert_eq!(checked, 23);
+    assert_eq!(checked, 24);
 }
 
 #[test]
@@ -503,4 +500,23 @@ fn thrown_glaive_receives_melee_animosity_crit_without_spending_or_building_stac
     };
     let bonus = crate::fight::melee::animosity_crit(&p_anim, &melee, p_anim.form.is_throw());
     assert!(bonus > 4.0, "10 stacks grant +420% relative crit chance on throw: {bonus}");
+}
+
+#[test]
+fn hover_pulses_and_expiry_are_separate_from_a_manual_detonation() {
+    let trace = |detonate| {
+        let mut p = throw_params("orvius_throw", &[], detonate, 0.0, &[]);
+        p.duration_seconds = 4.0;
+        let rec = record(&p, 17, 0.0, 4.0, 10000, 0);
+        rec.events().iter().filter_map(|e| match &e.kind {
+            crate::record::Kind::Damage(d) if d.origin == crate::record::Origin::Embed => Some(e.t),
+            _ => None,
+        }).collect::<Vec<_>>()
+    };
+    let ticks = trace(false);
+    assert_eq!(ticks.len(), 4, "{ticks:?}");
+    assert!((ticks[1] - ticks[0] - 1.0).abs() < 1e-8);
+    assert!((ticks[2] - ticks[1] - 1.0).abs() < 1e-8);
+    assert_eq!(ticks[2], ticks[3]);
+    assert!(trace(true).is_empty());
 }

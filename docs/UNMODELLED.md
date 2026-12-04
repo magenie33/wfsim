@@ -490,7 +490,7 @@ numbers, and the engine does not apply, is admitted on that weapon:
 | a glaive's heavy is an in-flight detonation, with no standing heavy | `glaive_heavy_is_a_throw` | glaives |
 | shooting within light gunblade stance combos | `gunblade_light_shots_unmodelled` | gunblades; their separate heavy shots are modelled |
 | special-heavy release, geometry and delivery limits | per-form admissions and `special_heavy_profile_limits` | ranged and mixed heavy profiles |
-| a glaive's throw beyond what the arena holds — walls to bounce off, how the bounce count and the bounce explosion are read, the throw's animation, Tennokai and Melee Animosity on a throw (docs/MELEE.md §10) | `glaive_bounce_*`, `glaive_detonation_ends_bounces`, `glaive_throw_*` | every glaive's throws; Orvius's quick throw (a hover, not a strike) has no form |
+| a glaive's throw beyond what the arena holds — walls to bounce off, how the bounce count and the bounce explosion are read, the throw's animation, Tennokai and Melee Animosity on a throw (docs/MELEE.md §10) | `glaive_bounce_*`, `glaive_detonation_ends_bounces`, `glaive_throw_*` | every glaive's throws |
 | a missing action, duration or attack event | `melee_legacy` | unavailable weapon inputs and legacy stance modes; no projectile is replaced with an invented sweep |
 | a weapon's special attack beyond its modeled collision events | `melee_own_combo_unmodelled` | the named weapon's admission |
 | a passive, a signature bonus, a wielder bonus | `melee_passive_unmodelled` (says what it is) | Wrath, Pride, Lesion, Tonkkatt, the block-charge Sword and Shields, … |
@@ -930,11 +930,10 @@ modelled card keeps its ordinary stat lines active and declares unsupported
 clauses separately. Anchored Glide, Controlled Slide and Warrior's Rest apply
 their Ability Strength bonus; their passive-disabling clauses are unmodelled.
 
-Amalgam Ripkas True Steel has partial dismemberment coverage. Projectile and
-indirect damage sources and enemy-specific death deformations can require their
-own eligibility rules. Thalys models shard attachment, echoes and eruptions.
-Void Splinters still needs collision against the attached shard to grant its
-critical chance on a shard hit. See [MELEE.md](MELEE.md) for the supported
+Amalgam Ripkas True Steel has partial dismemberment coverage. Non-pinning projectiles, indirect damage and radial
+severing depend on the damage source and the target’s death deformer.
+Thalys adds the Void Splinters hit box to posed 3D geometry. The attachment
+uses the struck proxy frame. Planar fights have no shard collision geometry. See [MELEE.md](MELEE.md) for the supported
 combat events and [MECHANICS.md](MECHANICS.md) for Sentient Incision.
 
 Biting Frost needs frozen-target weapon bonuses; Abundant Mutation,

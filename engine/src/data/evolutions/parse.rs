@@ -117,7 +117,7 @@ pub(super) fn effect(v: &Value) -> Option<EvoEffect> {
         "combo_on_shard" => EvoEffect::ComboOnShard(f(v,"value")?),
         "shard_growth" => EvoEffect::ShardGrowth(v.get("max_growths")?.as_u64()? as usize, f(v,"value")?, f(v,"impale_seconds")?),
         "shard_blast" => EvoEffect::ShardBlast(f(v,"radius_m")?, f(v,"value")?, f(v,"chain_delay")?),
-        "shard_lifetime_damage" => EvoEffect::ShardWeakspot(f(v,"duration")?, f(v,"damage_multiplier")?),
+        "shard_lifetime_damage" => EvoEffect::ShardWeakspot(f(v,"duration")?, f(v,"damage_multiplier")?, serde_norway::from_value(v.get("proxy")?.clone()).ok()?),
         "spectral_rapiers" => EvoEffect::SpectralRapiers(f(v,"speed_mps")?, f(v,"lifetime")?, f(v,"radius_m")?, f(v,"stage_delay")?),
         "puncture_on_heavy_kill" => EvoEffect::HeavyKillPuncture(f(v,"value")?, v.get("max_stacks")?.as_u64()? as usize),
         "aerial_melee_reach" => EvoEffect::AerialReach(f(v,"value")?),

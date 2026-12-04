@@ -1,4 +1,5 @@
 id: thrax_centurion
+sever_body_chance: 1.0
 name: Thrax Centurion
 # Portrait, hosted on the WIKI — not in data/assets.yaml, which maps ids to
 # DE's Public Export image names and has nothing for enemies (enemies are not

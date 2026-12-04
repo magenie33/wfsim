@@ -169,7 +169,7 @@ impl EvolutionDef {
                 EvoEffect::ComboOnShard(v) => format!("+{v} combo per shard echo"),
                 EvoEffect::ShardGrowth(cap, mult, time) => format!("after {cap} growths shards erupt for ×{mult} damage and impale for {time} s"),
                 EvoEffect::ShardBlast(radius, mult, delay) => format!("heavy hits detonate shards for ×{mult} damage within {radius} m, chaining after {delay} s"),
-                EvoEffect::ShardWeakspot(duration, mult) => format!("shards last {duration} s at ×{mult} damage"),
+                EvoEffect::ShardWeakspot(duration, mult, proxy) => format!("shards last {duration} s at ×{mult} damage, +{}% critical chance on shard contact", proxy.crit_chance * 100.0),
                 EvoEffect::SpectralRapiers(speed, _, _, _) => format!("heavy attacks release five spectral rapiers at {speed} m/s"),
                 EvoEffect::HeavyKillPuncture(value, cap) => format!("+{}% Puncture per heavy kill, up to {cap} stacks", value * 100.0),
                 EvoEffect::AerialReach(v) => format!("+{v} m melee reach on aerial attacks"),

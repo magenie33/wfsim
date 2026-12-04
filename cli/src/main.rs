@@ -123,7 +123,7 @@ fn dual_toxocyst_baseline() -> FightParams {
         heavy_shock_fraction: 0.0,
         status_chance_on_lifted: 0.0,
             forced_impact_range: None,
-            stun_on_contact_seconds: 0.0, knockdown_on_contact: false,
+            pins_corpses: false, glass_cast: None, stun_on_contact_seconds: 0.0, knockdown_on_contact: false,
         status_chance_per_combo: 0.0,
         combo_count_chance: 0.0,
         heavy_attack_damage: 0.0,
