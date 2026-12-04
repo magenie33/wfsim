@@ -1,9 +1,9 @@
 # Explicit 3D combat
 
-An optional `scene_3d` request drives the shared simulator and optimizer with
-supplied player and enemy models. Without it, the planar policy in MECHANICS
-§11 applies. This is an experimental scene adapter, not a calibrated replacement
-for the live game's pose, emission, world-query and explosion providers.
+Player simulations and the optimizer use `scene_3d` with player and enemy models.
+Diagnostic requests can omit it to exercise the planar control in MECHANICS §11.
+Live pose, emission, world-query and explosion providers have the calibration
+limits described below.
 
 ## Aim and actors
 
@@ -320,7 +320,7 @@ support. The production and board presets retain their scene.
 The Akarius entries carry homing steering inputs: initial speed 40, maximum
 80, acceleration 40, turn duration 0.08, seek range 30, cone 10 degrees,
 strict flight-distance-greater-than-zero acquisition gate, and blade radius
-0.02. These fields are consumed by the explicit scene. The default planar
+0.02. These fields are consumed by the explicit scene. The planar debugging
 scene retains its declared projectile-flight convention.
 
 The numerical step retains the quaternion, three angular velocities and bank

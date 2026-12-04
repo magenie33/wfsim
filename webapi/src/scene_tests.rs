@@ -2103,3 +2103,35 @@ fn exalted_weapons_and_vinquibus_bayonet_simulate_cleanly_in_3d() {
     let out = crate::simulate::simulate_json(&bay);
     assert_eq!(out["ok"], true, "vinquibus_melee block GunbladeGunshot 3D failed: {}", out["error"]);
 }
+
+#[test]
+fn spatial_bow_pulse_grants_frostbite_before_the_delayed_blast() {
+    for weapon in ["lenz", "prisma_lenz"] {
+        let mut v = json!({
+            "weapon":weapon, "enemy":"thrax_centurion", "level":9999, "steel_path":true,
+            "arcane":["primary_frostbite"], "headshot_pct":100, "infinite_ammo":true,
+            "extra_stats":{"status_chance":-1,"multishot":1},
+            "formation":[{"at":[2,5]},{"at":[30,5]}], "target_at":[0,5],
+            "scene_3d":{"preset":"source_default","placement":{"kind":"center_distance","distance":5}},
+            "run":[0,17], "duration":4
+        });
+        let log = crate::log::log_json(&v);
+        assert_eq!(log["ok"], true, "{log}");
+        let hits: Vec<_> = log["events"].as_array().unwrap().iter().filter(|e| e["kind"] == "damage").collect();
+        let first = hits[0]["t"].as_f64().unwrap();
+        let bodies_at = |dt: f64, dtype: &str| {
+            let mut bodies: Vec<_> = hits.iter().filter(|e| e["type"] == dtype &&
+                (e["t"].as_f64().unwrap() - first - dt).abs() < 0.002)
+                .map(|e| e["body"].as_u64().unwrap()).collect();
+            bodies.sort();
+            bodies
+        };
+        assert_eq!(bodies_at(0.0, "cold"), [0,1], "{weapon} impact pulse");
+        assert_eq!(bodies_at(1.3, "blast"), [0,1], "{weapon} delayed blast");
+        v["duration"] = json!(first + 0.3);
+        v["runs"] = json!(1);
+        v["replay"] = json!(true);
+        let sim = crate::simulate::simulate_json(&v);
+        assert_eq!(sim["replay"]["stacks"][0][0].as_array().unwrap().last().unwrap(), 2);
+    }
+}

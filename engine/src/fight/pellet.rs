@@ -1282,7 +1282,7 @@ pub(super) fn settle_pellet(
         spatial.map_or(pellet_lands && params.gap() < fuse_m, |s| s.impact.travel + 1e-6 < fuse_m)
     });
     let radial_stage = match attack_radial {
-        _ if skip_radial || under_arming || early_impact_dud => None,
+        _ if skip_radial || under_arming || early_impact_dud || spatial.is_some_and(|s| s.impact_pulse) => None,
         Some(r) if pellet_lands && !r.on_direct_hit && spatial.is_none_or(|s| !s.splash) => None,
         Some(r) if !r.takes_multishot && multishot_copy => None,
         // A THROW NOBODY DETONATES explodes not at all.
@@ -1379,7 +1379,8 @@ pub(super) fn settle_pellet(
         _ => None,
     };
     let impact_radial_stage = match active.impact_radial {
-        Some(r) if !radial_only && (r.takes_multishot || !multishot_copy) => Some(r),
+        Some(r) if spatial.map_or(!radial_only, |s| s.impact_pulse)
+            && (r.takes_multishot || !multishot_copy) => Some(r),
         _ => None,
     };
     let is_any_slam = swing_slam || matches!(active.radial, Some(r) if r.blast_kind == crate::model::BlastKind::Slam);

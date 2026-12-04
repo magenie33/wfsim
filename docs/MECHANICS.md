@@ -4351,9 +4351,12 @@ its two grants want the same treatment `OnReloadFireRate` already has — a
 **Status:** known gap, not a wrong number — the Stats panel's reading is right
 for what that panel is.
 
-## Experimental supplied 3D scene
+## 3D combat scene
 
 An explicit `scene_3d` request uses the shared collision and flight adapter in
 [GEOMETRY](GEOMETRY.md). In this scene, headshot percentage controls reticle
 intent and recoil compensation; intrinsic spread, player/enemy models and
-homing determine the actual part. The default planar policy remains §11.
+homing determine the actual part. Player simulations use the 3D scene. The
+planar path in §11 is a debugging control. A projectile with an impact pulse
+queries recipients at its 3D contact point when it lands. Its delayed blast
+uses its own radius and clock.

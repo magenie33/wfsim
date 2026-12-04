@@ -71,6 +71,7 @@ pub(super) struct SpatialLanding {
     pub follows: bool,
     pub contact: usize,
     pub splash: bool,
+    pub impact_pulse: bool,
     pub beam: Option<beam::Seed>,
     pub redirected: bool,
 }
@@ -124,6 +125,7 @@ struct PendingLanding {
     contact: usize,
     follows: bool,
     splash: bool,
+    impact_pulse: bool,
     redirected: bool,
     radial_only: bool,
     miss: bool,
@@ -142,11 +144,24 @@ impl PendingLanding {
             contact: 0,
             follows: false,
             splash: false,
+            impact_pulse: false,
             redirected: false,
             radial_only: false,
             miss: false,
             round_multishot: 1.0,
             beam_merge: None,
+        }
+    }
+
+    fn pulse(fired_at: f64, impact: crate::scene::Impact, instance: u32, splash: bool, round_multishot: f64) -> Self {
+        Self {
+            instance,
+            follows: instance > 0,
+            splash,
+            impact_pulse: true,
+            radial_only: true,
+            round_multishot,
+            ..Self::new(fired_at + impact.seconds, impact)
         }
     }
 
@@ -167,6 +182,7 @@ impl PendingLanding {
                 follows: self.follows,
                 contact: self.contact,
                 splash: self.splash,
+                impact_pulse: self.impact_pulse,
                 beam: self.beam,
                 redirected: self.redirected,
             },
@@ -510,6 +526,26 @@ pub(super) fn launch<'p>(
                 surface_blasts.extend(hits);
             }
         }
+        // The immediate pulse queries its own sphere at projectile contact.
+        let mut pulse_hits = Vec::new();
+        let mut pulse_on_surface = false;
+        if let Some(pulse) = active.impact_radial.filter(|r| r.takes_multishot || copy_offset == 0) {
+            let contact = match path.impacts.first() {
+                Some(hit) => Some((hit.point, hit.travel, hit.seconds)),
+                None => scene.floor_contact(path.muzzle, path.direction, active.projectile_speed_mps, active.range_m),
+            };
+            if let Some((point, travel, seconds)) = contact.filter(|(_, travel, _)| *travel >= arming_m) {
+                pulse_on_surface = path.impacts.is_empty();
+                for (body, distance) in scene.radial_distances(point, pulse.radius_m, &eligible) {
+                    if pulse.falloff_at(distance) > 0.0 {
+                        pulse_hits.push(crate::scene::Impact {
+                            body, part: 0, proxy: 0, point, exit: point, seconds, travel,
+                            material: 0.0, remaining: 0.0, radial: true, radial_distance: distance,
+                        });
+                    }
+                }
+            }
+        }
         for (contact, hit) in path.impacts.iter().enumerate() {
             let count = if split_multishot || contact == 0 || rebound.is_some() {
                 copies
@@ -538,6 +574,11 @@ pub(super) fn launch<'p>(
                             round_multishot: instance_each,
                             ..PendingLanding::new(l.t + hit.seconds, impact)
                         });
+                    }
+                }
+                if contact == 0 && active.impact_radial.is_some_and(|r| r.takes_multishot || !follows) {
+                    for &impact in &pulse_hits {
+                        events.push(PendingLanding::pulse(l.t, impact, instance, impact.body != hit.body, instance_each));
                     }
                 }
                 if let Some(rad) = active.radial {
@@ -579,6 +620,15 @@ pub(super) fn launch<'p>(
                 }
             }
         }
+        if pulse_on_surface {
+            let count = if active.impact_radial.is_some_and(|r| r.takes_multishot) { copies } else { 1 };
+            for local in 0..count {
+                for &impact in &pulse_hits {
+                    events.push(PendingLanding::pulse(l.t, impact, copy_offset + local, true, instance_each));
+                }
+            }
+        }
+        path.radial_impacts.extend(pulse_hits);
         let indirect = !seeds.indirect.is_empty();
         for (impact, seed) in seeds.indirect {
             let beam_merge = if seed.multishot { l.beam_merge } else { 1. };
@@ -597,7 +647,7 @@ pub(super) fn launch<'p>(
                 })
             });
         }
-        if path.impacts.is_empty() && !indirect && surface_blasts.is_empty() {
+        if path.impacts.is_empty() && !indirect && path.radial_impacts.is_empty() {
             rec.push(
                 l.t,
                 None,
