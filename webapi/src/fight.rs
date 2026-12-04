@@ -427,6 +427,14 @@ pub fn pairings_json(v: &Value) -> Value {
     json!({ "ok": true, "form": fire, "sets": out })
 }
 
+/// A batch fits the maximum legal single-target duration and run count combined.
+pub(crate) fn simulation_budget(duration: f64, bodies: usize, runs: u32) -> Result<(), Value> {
+    if runs > 20_000 || duration * bodies as f64 * f64::from(runs) > 3600.0 * 20_000.0 {
+        return Err(err_json("simulation exceeds the run, duration and formation budget"));
+    }
+    Ok(())
+}
+
 pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
     // ---- parse inputs ----
     // EVERY SCENARIO HAS ONE CORE METRIC, and it has to be one this build
@@ -593,6 +601,9 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
     let landscape = get_bool(v, "landscape", false);
     let duration = get_f64(v, "duration", 180.0).clamp(1.0, 3600.0);
     let (player_at, target_at) = positions(v);
+    if v.get("runs").and_then(Value::as_u64).is_some_and(|n| n > u64::from(u32::MAX)) {
+        return Err(err_json("runs exceeds the supported integer range"));
+    }
     let runs = get_u32(v, "runs", DEFAULT_RUNS).clamp(1, 20_000);
     let seed = v.get("seed").and_then(|x| x.as_u64()).unwrap_or(DEFAULT_SEED);
 
@@ -743,6 +754,7 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
 
     let formation = formation_from(v, &specs, enemy_id, level, steel_path, empowered, headshot_pct)?;
     let body_count = formation.len() + 1;
+    simulation_budget(duration, body_count, runs)?;
     if let Some(source) = tenno.incoming_hits.iter().filter_map(|hit| hit.source_body).find(|&i| i >= body_count) {
         return Err(err_json(format!("incoming hit source_body {source} is outside this formation ({body_count} bodies)")));
     }

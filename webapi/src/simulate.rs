@@ -147,7 +147,7 @@ pub fn simulate_shard_json(
     on_run: &mut impl FnMut(u32, u32),
 ) -> Value {
     match PreparedSimulation::cached(v) {
-        Ok(p) => p.unchecked_shard_json(from, count, on_run),
+        Ok(p) => p.progress_shard_json(from, count, on_run),
         Err(e) => e,
     }
 }
@@ -616,23 +616,23 @@ impl PreparedSimulation {
         if from.checked_add(count).is_none() {
             return Err(err_json("run range overflows u32"));
         }
+        crate::fight::simulation_budget(self.params.duration_seconds, self.params.others.len() + 1, count)?;
         Ok(wfsim_engine::fight::shard(
             &self.params, from, count, self.seed, self.keeps_series,
             &mut |done| on_run(done, count),
         ))
     }
 
-    pub(crate) fn unchecked_shard_json(
+    pub(crate) fn progress_shard_json(
         &self,
         from: u32,
         count: u32,
         on_run: &mut impl FnMut(u32, u32),
     ) -> Value {
-        let s = wfsim_engine::fight::shard(
-            &self.params, from, count, self.seed, self.keeps_series,
-            &mut |done| on_run(done, count),
-        );
-        serde_json::to_value(&s).unwrap_or_else(|e| err_json(format!("shard: {e}")))
+        match self.shard(from, count, on_run) {
+            Ok(s) => serde_json::to_value(&s).unwrap_or_else(|e| err_json(format!("shard: {e}"))),
+            Err(e) => e,
+        }
     }
 
     #[cfg(test)]
@@ -696,6 +696,12 @@ fn simulate_from(v: &Value, work: Work, on_run: &mut impl FnMut(u32, u32)) -> Va
 }
 
 fn shard_json(v: &Value, r: &Ready, from: u32, count: u32, on_run: &mut impl FnMut(u32, u32)) -> Value {
+    if from.checked_add(count).is_none() {
+        return err_json("run range overflows u32");
+    }
+    if let Err(e) = crate::fight::simulation_budget(r.params.duration_seconds, r.params.others.len() + 1, count) {
+        return e;
+    }
     let s = wfsim_engine::fight::shard(
         &r.params, from, count, r.fight.seed, get_bool(v, "run_series", false),
         &mut |done| on_run(done, count),

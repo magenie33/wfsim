@@ -378,11 +378,18 @@ async function deflate(u8) {
   w.write(u8); w.close();
   return new Uint8Array(await new Response(cs.readable).arrayBuffer());
 }
+const MAX_SHARE_BYTES = 1024 * 1024;
 async function inflate(u8) {
-  const ds = new DecompressionStream("deflate-raw");
-  const w = ds.writable.getWriter();
-  w.write(u8); w.close();
-  return new Uint8Array(await new Response(ds.readable).arrayBuffer());
+  const stream = new Blob([u8]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+  let size = 0;
+  const limited = stream.pipeThrough(new TransformStream({
+    transform(chunk, controller) {
+      size += chunk.byteLength;
+      if (size > MAX_SHARE_BYTES) throw new RangeError("share exceeds the size limit");
+      controller.enqueue(chunk);
+    },
+  }));
+  return new Uint8Array(await new Response(limited).arrayBuffer());
 }
 
 // v2 — POSITIONAL, and nothing that can be derived travels.
@@ -411,7 +418,7 @@ const LETTER_POL = Object.fromEntries(Object.entries(POL_LETTER).map(([k, x]) =>
 const r3 = (x) => Math.round((Number(x) || 0) * 1000) / 1000;
 
 async function decodeShare(code) {
-  if (!code) return null;
+  if (!code || code.length > MAX_SHARE_BYTES) return null;
   // THE COMPACT FORMS ARE TEXT, so they never go near base64 or inflate.
   // Dispatched on the version character the code has always carried, which is
   // why adding a form costs every older one nothing.

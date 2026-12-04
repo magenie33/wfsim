@@ -74,13 +74,21 @@ fn main() {
     });
     println!("wfsim-web listening on http://{addr}  (Ctrl-C to stop)");
 
+    let connections = Arc::new(());
     for stream in listener.incoming() {
         match stream {
-            Ok(s) => {
+            Ok(mut s) => {
+                if Arc::strong_count(&connections) > 64 {
+                    s.set_write_timeout(Some(std::time::Duration::from_millis(100))).ok();
+                    let _ = respond(&mut s, "503 Service Unavailable", "text/plain", b"server busy");
+                    continue;
+                }
+                let slot = Arc::clone(&connections);
                 std::thread::spawn(move || {
                     if let Err(e) = handle(s) {
                         eprintln!("connection error: {e}");
                     }
+                    drop(slot);
                 });
             }
             Err(e) => eprintln!("accept error: {e}"),
@@ -97,7 +105,8 @@ struct Request {
 }
 
 fn read_request(stream: &TcpStream) -> std::io::Result<Option<Request>> {
-    let mut reader = BufReader::new(stream);
+    const HEADER_LIMIT: u64 = 32 * 1024;
+    let mut reader = BufReader::new(stream).take(HEADER_LIMIT);
     let mut request_line = String::new();
     if reader.read_line(&mut request_line)? == 0 {
         return Ok(None); // connection closed
@@ -106,29 +115,49 @@ fn read_request(stream: &TcpStream) -> std::io::Result<Option<Request>> {
     let method = parts.next().unwrap_or("").to_string();
     let path = parts.next().unwrap_or("/").to_string();
 
-    let mut content_length = 0usize;
+    let invalid = |msg| std::io::Error::new(std::io::ErrorKind::InvalidData, msg);
+    let mut length = None;
+    let mut host = None;
+    let mut origin = None;
+    let mut cross_site = false;
+    let mut content_type = None;
     loop {
         let mut line = String::new();
-        if reader.read_line(&mut line)? == 0 {
-            break;
+        if reader.read_line(&mut line)? == 0 || !line.ends_with('\n') {
+            return Err(invalid("incomplete or oversized headers"));
         }
         let line = line.trim_end();
-        if line.is_empty() {
-            break; // end of headers
-        }
-        if let Some(v) = line
-            .to_ascii_lowercase()
-            .strip_prefix("content-length:")
-            .map(|s| s.trim().to_string())
-        {
-            content_length = v.parse().unwrap_or(0);
+        if line.is_empty() { break; }
+        let (key, value) = line.split_once(':').ok_or_else(|| invalid("invalid header"))?;
+        let value = value.trim();
+        match key.to_ascii_lowercase().as_str() {
+            "host" if host.replace(value.to_ascii_lowercase()).is_some() => return Err(invalid("duplicate host")),
+            "origin" if origin.replace(value.to_ascii_lowercase()).is_some() => return Err(invalid("duplicate origin")),
+            "content-length" => {
+                let n = value.parse::<usize>().map_err(|_| invalid("invalid content length"))?;
+                if n > 8 * 1024 * 1024 || length.replace(n).is_some() {
+                    return Err(invalid("invalid or oversized body"));
+                }
+            }
+            "content-type" => content_type = value.split(';').next().map(|s| s.trim().to_ascii_lowercase()),
+            "transfer-encoding" => return Err(invalid("unsupported transfer encoding")),
+            "sec-fetch-site" if value.eq_ignore_ascii_case("cross-site") => cross_site = true,
+            _ => {}
         }
     }
-
-    let mut body = vec![0u8; content_length];
-    if content_length > 0 {
-        reader.read_exact(&mut body)?;
+    let port = stream.local_addr()?.port();
+    let host = host.ok_or_else(|| invalid("missing host"))?;
+    let local = ["localhost", "127.0.0.1"].iter().any(|name|
+        host == format!("{name}:{port}") || (port == 80 && host == *name));
+    if method == "POST" && origin.is_some() && content_type.as_deref() != Some("application/json") {
+        return Err(invalid("expected JSON"));
     }
+    if !local || origin.is_some_and(|value| value != format!("http://{host}"))
+        || (cross_site && method != "GET") {
+        return Err(invalid("local requests only"));
+    }
+    let mut body = vec![0; length.unwrap_or(0)];
+    reader.into_inner().read_exact(&mut body)?;
     Ok(Some(Request { method, path, body }))
 }
 
@@ -323,8 +352,15 @@ fn endpoint_method(path: &str) -> &'static str {
 }
 
 fn handle(mut stream: TcpStream) -> std::io::Result<()> {
-    let Some(req) = read_request(&stream)? else {
-        return Ok(());
+    let timeout = Some(std::time::Duration::from_secs(10));
+    stream.set_read_timeout(timeout)?;
+    stream.set_write_timeout(timeout)?;
+    let req = match read_request(&stream) {
+        Ok(Some(req)) => req,
+        Ok(None) => return Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::InvalidData =>
+            return respond(&mut stream, "400 Bad Request", "application/json", br#"{"ok":false,"error":"invalid request"}"#),
+        Err(e) => return Err(e),
     };
     // Strip any query string.
     let path = req.path.split('?').next().unwrap_or("/");
