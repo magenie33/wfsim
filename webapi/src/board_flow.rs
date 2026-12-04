@@ -170,9 +170,12 @@ pub fn observation(record: &Value, raw: Option<&Value>) -> Value {
                 "strategy","search_strategy","candidate_runs","finalists","final_runs","max_evals","max_jobs",
                 "build_min","build_size","every_rank","screen_ratio","keep_ratio","shard","shards","threads",
                 "quick_fleet","arcanes","modes","valence","exilus","stance","assemblies"] {object.remove(field);}
-            for field in ["custom_enemies","also_acting"] {
+            for field in ["custom_enemies","also_acting","incoming_hits"] {
                 if object.get(field).is_some_and(|v|v.as_array().is_some_and(Vec::is_empty)) {object.remove(field);}
             }
+            if object.get("carried_melee").is_some_and(Value::is_null) {object.remove("carried_melee");}
+            if object.get("ground_finishers").and_then(Value::as_bool)==Some(false) {object.remove("ground_finishers");}
+            if object.get("overshield_points").and_then(Value::as_f64)==Some(0.0) {object.remove("overshield_points");}
         }
         let fight=crate::fight::parse_fight(&request)?;
         // Placement policies project to the same physical fight when their roots agree.
@@ -393,6 +396,18 @@ mod tests {
         let mut report=raw.clone();report["request"]["replay"]=json!(true);report["request"]["custom_enemies"]=json!([]);report["request"]["also_acting"]=json!([]);
         report["request"]["player_at"]=json!([0,0]);report["request"]["target_at"]=json!([0,5]);
         assert_eq!(observation(&record,Some(&report))["valid"],true);
+        for (key, neutral, active) in [
+            ("incoming_hits", json!([]), json!([{"at":0,"damage":10,"blocking":false}])),
+            ("carried_melee", Value::Null, json!({"weapon":"furax","mods":["amalgam_furax_body_count"]})),
+            ("ground_finishers", json!(false), json!(true)),
+            ("overshield_points", json!(0), json!(100)),
+        ] {
+            report["request"][key] = neutral;
+            assert_eq!(observation(&record,Some(&report))["valid"],true,"neutral {key}");
+            let mut changed = report.clone();
+            changed["request"][key] = active;
+            assert_eq!(observation(&record,Some(&changed))["valid"],false,"active {key}");
+        }
         let mut editable = report.clone();
         editable["request"]["scene_3d"]["placement"] = json!({"kind":"supplied"});
         assert_eq!(observation(&record, Some(&editable))["valid"], true);
