@@ -41,9 +41,17 @@ attack:
   punch_through_mods: false
   damage: { toxin: 15 }   # total 15
 
-unmodeled:
-  - "The harpoon reels the target in and holds it (wiki); enemies here are neither moved nor held, so the mode's purpose adds nothing."
-  - "The module's third attack, 'Infested Harpoon Contact', is the damage dealt while the target is held, a state the engine does not track; it is not counted."
+  lingering:
+    damage: { toxin: 15 }
+    tick_rate: 1
+    duration_seconds: 5
+    radius_m: 0.1
+    crit_chance: 0
+    crit_multiplier: 1
+    status_chance: 0.3
+
+bespoke:
+  harpoon: { pull_limit_m: 25, reel_mps: 50, hold_seconds: 4, contact_ticks: true }
 
 source:
   url: https://wiki.warframe.com/w/Paracyst

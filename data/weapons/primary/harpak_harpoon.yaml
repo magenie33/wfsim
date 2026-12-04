@@ -40,8 +40,8 @@ attack:
   punch_through_mods: false
   damage: { impact: 40, puncture: 50, slash: 10 }   # total 100
 
-unmodeled:
-  - "The harpoon pulls enemies in, knocks them down, grounds flyers and interrupts casting (wiki); all crowd control, and enemies here are neither moved nor interrupted."
+bespoke:
+  harpoon: { pull_limit_m: 40, reel_mps: 60, hold_seconds: 1, contact_ticks: false }
 
 source:
   url: https://wiki.warframe.com/w/Harpak

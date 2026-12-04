@@ -269,6 +269,7 @@ pub(super) fn launch<'p>(
     let Some(scene) = me.params.scene_3d.as_ref().cloned() else {
         return;
     };
+    let scene = super::displacement::posed(scene, bodies, l.t, &mut me.bespoke.moved_scene);
     let scene = me.shard_scene.as_mut().and_then(|cache| cache.for_shot(&scene, bodies, l.t)).unwrap_or(scene);
     if active.beam.is_some_and(|beam| beam.damage_radius_m > 0. || beam.chain_hops > 0) {
         me.beam_radius_cache.bind_scene(&scene);
@@ -701,6 +702,40 @@ pub(super) fn launch<'p>(
                 }).collect();
                 path.radial_impacts.extend_from_slice(&hits);
                 surface_blasts.extend(hits);
+            }
+        }
+        if let Some((rule, part)) = active.bespoke.as_ref().and_then(|b| b.attraction_field).zip(active.lingering) {
+            let impact = path.impacts.first().map(|h| (h.point, h.seconds))
+                .or_else(|| path.detonations.first().map(|d| (d.point, d.seconds)))
+                .or_else(|| scene.floor_contact(path.muzzle, path.direction, projectile_speed_mps, range).map(|(p, _, t)| (p, t)));
+            if let Some((center, flight)) = impact {
+                let start = l.t + flight;
+                if rule.replace_previous {
+                    for entity in entities.iter_mut() {
+                        if let Entity::Cloud(field) = entity {
+                            if field.owner == me.seat && field.attraction.is_some_and(|f| f.replace_previous) {
+                                field.expires_at = Some(field.expires_at.unwrap_or(start).min(start));
+                            }
+                        }
+                    }
+                }
+                for _ in 0..copies {
+                    entities.push(Entity::Cloud(FieldState {
+                        attraction: Some(rule), attached_host: None, evolution: false, co_host: None, glass_recipient: None,
+                        expires_at: Some(start + part.duration_seconds), owner: me.seat,
+                        next_tick: start + part.first_tick_delay_seconds,
+                        ticks_left: u32::MAX, part, damage_multiplier: 1., center: Some(center),
+                    }));
+                }
+                if let Some(blast) = active.radial.filter(|r| r.delay_seconds > 0.) {
+                    let mut candidates: Vec<_> = scene.radial_distances(center, rule.radius_m.max(blast.radius_m), &eligible)
+                        .map(|(body, distance)| crate::scene::Impact { body, part: 0, proxy: 0, point: center, exit: center,
+                            seconds: flight, travel: center.minus(path.muzzle).length(), material: 0., remaining: 0.,
+                            radial: true, radial_distance: distance }).collect();
+                    if path.impacts.is_empty() { surface_blasts.clone_from(&candidates); }
+                    path.radial_impacts.clear();
+                    path.radial_impacts.append(&mut candidates);
+                }
             }
         }
         if let Some(ink) = active.bespoke.as_ref().filter(|b| b.ink_puddle_seconds > 0.) {

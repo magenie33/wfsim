@@ -5,6 +5,8 @@ use super::*;
 /// cloud. `FieldStacking::Reresh` keeps this list at length 1.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct FieldState {
+    pub(super) attraction: Option<crate::model::AttractionField>,
+    pub(super) attached_host: Option<(usize, u32)>,
     pub(super) evolution: bool,
     pub(super) co_host: Option<(usize, u32)>,
     pub(super) glass_recipient: Option<(usize, bool)>,

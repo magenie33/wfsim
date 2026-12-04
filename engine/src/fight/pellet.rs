@@ -2212,6 +2212,11 @@ pub(super) fn settle_pellet(
         if random_heavy_status {
             bespoke.heavy_status_spent = true;
         }
+        let grabbed = if let Some(hook) = active.bespoke.as_ref().and_then(|b| b.harpoon)
+            .filter(|_| direct && !killed && effective > 0. && !fixed_stage) {
+            params.scene_3d.as_ref().is_some_and(|scene| super::displacement::reel(
+                &mut bodies[body_index], scene, body_index, hook, t))
+        } else { false };
         if head_direct && settled.health > 0.0 {
             if let Some(spec) = active.bespoke.as_ref().filter(|b| b.headshot_health_steal > 0.0) {
                 r.incoming.headshot_health_restored += arc.wielder_at(&params.tenno, t).heal(settled.health * spec.headshot_health_steal);
@@ -2768,6 +2773,8 @@ pub(super) fn settle_pellet(
             if let Some(fp) = active
                 .lingering
                 .as_ref()
+                .filter(|_| spatial.is_none() || active.bespoke.as_ref().is_none_or(|b| b.attraction_field.is_none()))
+                .filter(|_| active.bespoke.as_ref().and_then(|b| b.harpoon).is_none_or(|h| !h.contact_ticks || grabbed))
                 .filter(|_| !multishot_copy || active.bespoke.as_deref().is_none_or(|b| b.turret_disc.is_none()))
             {
                 // Renewed Horror doubles THIS field's lifetime, so it
@@ -2798,6 +2805,7 @@ pub(super) fn settle_pellet(
                     part.modified_base *= shot.combo_multiplier;
                 }
                 let fresh = FieldState {
+                    attraction: None, attached_host: grabbed.then_some((body_index, hit_generation)),
                     evolution: false, glass_recipient: None,
                     co_host: part.takes_condition_overload.then_some((body_index, hit_generation)),
                     expires_at: part.melee_scaling.map(|_| t + part.duration_seconds),

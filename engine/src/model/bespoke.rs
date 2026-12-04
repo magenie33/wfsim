@@ -480,6 +480,23 @@ pub struct AimedGuard {
     pub fill_seconds: f64,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Harpoon {
+    pub pull_limit_m: f64,
+    pub reel_mps: f64,
+    pub hold_seconds: f64,
+    pub contact_ticks: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttractionField {
+    pub radius_m: f64,
+    pub pull_mps: f64,
+    pub replace_previous: bool,
+}
+
 /// Weapon-declared bespoke combat mechanics, boxed so ordinary weapons pay one pointer.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -487,6 +504,8 @@ pub struct BespokeSpec {
     pub beam_radius_hits_nearest_part: bool,
     pub radial_extra_proc_seconds: f64,
     pub excluded_final_damage_family: Option<String>,
+    pub harpoon: Option<Harpoon>,
+    pub attraction_field: Option<AttractionField>,
     pub precision_on_headshot: u32,
     pub melee_precision_bonus: f64,
     pub ferocity_on_melee_kill: u32,

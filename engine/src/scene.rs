@@ -1076,6 +1076,21 @@ impl Scene {
             proxy.world = host.world.inverse()?.compose(proxy.world);
             host.proxies.push(proxy);
         }
+        self.rebuild_pose(input)
+    }
+
+    pub(crate) fn with_offsets(&self, offsets: &[Vec3]) -> Option<Self> {
+        let mut input = self.input.clone();
+        input.placement = Placement::Supplied;
+        for (body, offset) in input.enemies.iter_mut().zip(offsets) {
+            for (axis, delta) in offset.0.into_iter().enumerate() {
+                body.world.0[axis * 4 + 3] += delta;
+            }
+        }
+        self.rebuild_pose(input)
+    }
+
+    fn rebuild_pose(&self, input: Scene3d) -> Option<Self> {
         let mut scene = Self::prepare_internal(input, self.bodies.len(), self.head_center, self.floor_aim,
             128 + crate::formation::MAX_COMBATANTS).ok()?;
         scene.reference_fallback = self.reference_fallback;

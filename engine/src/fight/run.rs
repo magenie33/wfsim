@@ -583,6 +583,7 @@ pub fn run_once_traced(
     let has_evolution_fields = seats.iter().any(|s| s.params.evolution_field.is_some() || s.params.melee_perks.shard_echo.is_some() || s.params.shockwave.is_some_and(|wave| wave.shatters_glass));
     let has_scheduled_entities = seats.iter().any(|s| {
         s.params.embed.is_some_and(|e| e.hover_seconds.is_some()) || s.params.melee_perks.rapiers.is_some() || s.params.heavy_shock_fraction > 0.0 || s.params.blob.is_some()
+            || s.params.bespoke.as_ref().is_some_and(|b| b.attraction_field.is_some() || b.harpoon.is_some())
             || s.params.wait_for_lingering
             || s.params.cycle.as_ref().is_some_and(|c| c.base_form.blob.is_some())
             || s.other.as_ref().is_some_and(|o| {
@@ -650,7 +651,7 @@ pub fn run_once_traced(
                     Entity::ShardHit(h) => Some((h.owner.0, h.at)),
                     Entity::Rapier(h) => Some((h.owner.0, h.at)),
                     Entity::Pile(p) => e.due().map(|at| (p.owner.0, at)),
-                    Entity::Cloud(f) if f.evolution || f.part.melee_scaling.is_some() => e.due().map(|at| (f.owner.0, at)),
+                    Entity::Cloud(f) if f.evolution || f.attraction.is_some() || f.attached_host.is_some() || f.part.melee_scaling.is_some() => e.due().map(|at| (f.owner.0, at)),
                     _ => None,
                 };
                 if let Some((seat_idx, at)) = cand {
@@ -812,6 +813,16 @@ pub fn run_once_traced(
                 &mut me.d,
                 &mut bodies,
             );
+            if active.bespoke.as_ref().is_some_and(|b| b.attraction_field.is_some()) {
+                if let Arrival::Spatial(arrival) = &mut l {
+                    if arrival.radial_only {
+                        let h = &mut arrival.spatial.impact;
+                        if let Some(scene) = me.params.scene_3d.as_deref() {
+                            h.radial_distance = super::displacement::distance(&bodies[h.body], scene, h.body, h.point, arrival_t);
+                        }
+                    }
+                }
+            }
             let (shot, spatial_arrival) = match &mut l {
                 Arrival::Shot(shot) => {
                     shot.pellets_before = r.pellets;

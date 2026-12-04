@@ -4493,3 +4493,13 @@ A recovered arrow within pickup range re-enters the reserve at its arrival
 time. A one-handed Nikana, including a Sepfahn Nikana, can read the equipped
 bow's augment through the carried primary build. The wielder heals on melee
 damage up to its current health cap.
+
+Harpoons and attraction fields move each eligible enemy's collision model.
+The reel stops near the player's feet, interrupts the target and grounds it.
+The Paracyst's five contact ticks stay with the grabbed individual and end on
+death. The Ferrox family refreshes one thrown 10 m field. The Proboscis Cernos
+has two separate tendril ticks within 9 m before the 1.7 s explosion. The
+explosion queries the moved bodies at detonation. Overguard prevents movement.
+Where a source gives a reach without a reel curve, the simulation assumes
+constant speed. The declared speeds are 60 m/s for Harpak, 50 m/s for Paracyst,
+5 m/s for Ferrox and 8 m/s for Proboscis Cernos.

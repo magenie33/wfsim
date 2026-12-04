@@ -2913,3 +2913,64 @@ fn a_carried_bow_grants_life_steal_to_one_handed_nikanas() {
     v["weapon"] = json!("tatsu");
     assert_eq!(params(&v).tenno.carried_life_steal, 0.);
 }
+
+#[test]
+fn a_harpoon_reels_a_living_target_into_later_three_dimensional_shots() {
+    for id in ["harpak", "paracyst"] {
+        let mut p = params(&json!({"weapon":id,"mode":"alternate","target_at":[0.,10.],"level":9999,
+            "enemy":"corrupted_heavy_gunner","duration":6.,"runs":1,"headshot_pct":0.,
+            "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}}));
+        assert!(p.bespoke.as_ref().unwrap().harpoon.is_some());
+        assert!(p.scene_3d.as_ref().unwrap().can_apply_knockdown(0), "fixture must allow knockdown");
+        p.foe.eximus = false;
+        p.foe.base_overguard = 0.;
+        p.foe.ancient_protector_aura = false;
+        p.spread = None;
+        let run = |p: &fight::FightParams| {
+            let r = record(p);
+            let distances: Vec<_> = r.spatial_flights().iter()
+                .filter_map(|f| f.flight.impacts.first().map(|hit| hit.travel)).collect();
+            let ticks = r.events().iter().filter(|e| matches!(&e.kind, Kind::Damage(row)
+                if row.origin == wfsim_engine::record::Origin::Field)).count();
+            (distances,ticks)
+        };
+        let (hits,ticks) = run(&p);
+        assert!(hits.len() >= 2 && hits.iter().copied().fold(f64::INFINITY, f64::min) < hits[0] - 3., "{id} {hits:?}");
+        if id == "paracyst" { assert!(ticks > 0); }
+        p.foe.base_overguard = 1e8;
+        let (protected,_) = run(&p);
+        assert!(protected.iter().all(|d| *d >= hits[0] - 2.), "{protected:?}");
+    }
+}
+
+#[test]
+fn tendrils_draw_an_outer_body_into_the_delayed_blast_only_without_overguard() {
+    let mut p = params(&json!({"weapon":"proboscis_cernos", "target_at":[0.,10.],
+        "enemy":"corrupted_heavy_gunner","level":9999,"duration":5.,
+        "formation":[{"at":[8.,10.]}],"scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}}));
+    p.foe.eximus = false;
+    p.foe.base_overguard = 0.;
+    p.others[0].params.eximus = false;
+    p.others[0].params.base_overguard = 0.;
+    p.others[0].params.ancient_protector_aura = false;
+    p.spread = None;
+    p.fire_rate = 0.1;
+    let hits = |p: &fight::FightParams| {
+        let r = record(p);
+        let mut ticks = Vec::new();
+        let mut explosions = Vec::new();
+        for e in r.events().iter().filter(|e| e.subject == Some(1)) {
+            if let Kind::Damage(d) = &e.kind {
+                if d.origin == wfsim_engine::record::Origin::Field { ticks.push(e.t); }
+                else if d.radial { explosions.push(e.t); }
+            }
+        }
+        (ticks, explosions)
+    };
+    let (ticks, blasts) = hits(&p);
+    assert!(ticks.len() >= 2 && !blasts.is_empty(), "ticks {ticks:?} blasts {blasts:?}");
+    assert!((blasts[0] - ticks[0] - 1.7).abs() < 1e-6);
+    p.others[0].params.base_overguard = 1e8;
+    let (protected, blasts) = hits(&p);
+    assert!(!protected.is_empty() && blasts.is_empty());
+}

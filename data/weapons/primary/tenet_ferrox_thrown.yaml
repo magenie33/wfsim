@@ -95,11 +95,8 @@ attack:
     status_chance: 0.50
     stacking: refresh
 
-unmodeled:
-- reason: forced_reload
-- The field pulls enemies within 10 m toward it for 30 s, the reason it is thrown. Grouping enemies helps every area weapon in a real room; enemies here do not move, so it changes nothing.
-- The page lists as a bug that the field is disabled entirely against enemies with both shields and armor, or with Overguard. Against such a target the 2,250 above is zero.
-- The spear must be picked up or waited out; here it is thrown and firing continues.
+bespoke:
+  attraction_field: { radius_m: 10, pull_mps: 5, replace_previous: true }
 
 source:
   url: https://wiki.warframe.com/w/Tenet_Ferrox

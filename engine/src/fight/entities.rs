@@ -375,6 +375,10 @@ fn cloud_tick(
         &mut turn.d.status, &params.foe, 0,
     );
     let Entity::Cloud(f) = &mut entities[i] else { unreachable!() };
+    if f.attraction.is_some() && f.expires_at.is_some_and(|end| at >= end) {
+        f.ticks_left = 0;
+        return Flow::Go;
+    }
     let (mut part, damage_multiplier, owner) = (f.part, f.damage_multiplier, f.owner);
     let speed = if part.melee_scaling.is_some_and(|s| s.tick_rate_from_attack_speed) {
         cadence_rate(params, active, at, turn.bar, turn.buff_stacks, turn.w) / active.fire_rate.max(1e-9)
@@ -396,11 +400,18 @@ fn cloud_tick(
             let Some(spec) = params.body(b) else { continue };
             if foe.state.phase != Phase::Physical { continue; }
             if f.evolution && foe.state.last_death_at == Some(at) { continue; }
+            if f.attached_host.is_some_and(|host| host != (b, foe.state.generation)) { continue; }
             if f.glass_recipient.is_some_and(|(host, only)| (b == host) != only) { continue; }
             let gap = params.scene_3d.as_ref().map_or_else(|| crate::rules::space::blast_reach(
-                crate::rules::space::Vec2::new(center.0[0], center.0[2]).distance(spec.at)), |scene| scene.distance_to_body(center, b));
-            let share = part.falloff_at(gap);
-            if share <= 0. || gap > part.radius_m { continue; }
+                crate::rules::space::Vec2::new(center.0[0], center.0[2]).distance(spec.at)),
+                |scene| super::displacement::distance(foe, scene, b, center, at));
+            if let Some((rule, scene)) = f.attraction.zip(params.scene_3d.as_deref()) {
+                if gap > rule.radius_m { continue; }
+                super::displacement::attract(foe, scene, b, center, rule.pull_mps, at);
+            }
+            let gap = if f.attached_host.is_some() { 0. } else { gap };
+            let share = if f.attraction.is_some() { 1. } else { part.falloff_at(gap) };
+            if share <= 0. || gap > f.attraction.map_or(part.radius_m, |a| a.radius_m) { continue; }
             part.takes_condition_overload = receives_co(b, foe.state.generation);
             let killed = field_tick(
                 turn.w, owner, &part, damage_multiplier * share, at, turn.ctx, foe, b,

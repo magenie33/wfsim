@@ -67,6 +67,7 @@ attack:
   damage: { impact: 103.23, puncture: 30.69, slash: 145.08 }   # total 279
   # THE EXPLOSION — rules in MECHANICS §7.
   radial:
+    delay_seconds: 1.7
     extra_hit_reads: even   # see notes: extra_hit_reads
     radius_m: 7.0
     falloff_start_m: 0.0
@@ -78,9 +79,17 @@ attack:
     takes_blast_radius_mods: true
     damage: { viral: 1003 }   # total 1003
 
-unmodeled:
-- reason: projectile_callbacks
-- The arrow also throws appendages that grab enemies within 9 m and drag them in, dealing 90 damage each (module). The engine carries one explosion per attack, so neither the pull nor the damage is counted.
+  lingering:
+    damage: { slash: 49, viral: 41 }
+    tick_rate: 1
+    duration_seconds: 1.7
+    radius_m: 9
+    crit_chance: 0.07
+    crit_multiplier: 1.9
+    status_chance: 0.43
+
+bespoke:
+  attraction_field: { radius_m: 9, pull_mps: 8, replace_previous: false }
 
 source:
   url: https://wiki.warframe.com/w/Proboscis_Cernos

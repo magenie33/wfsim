@@ -4,6 +4,7 @@ use super::*;
 /// vector can produce (data/debuffs/*.yaml; simplifications noted inline).
 #[derive(Default)]
 pub(super) struct DebuffState {
+    pub(super) displacement: Option<super::displacement::Motion>,
     pub(super) ink_until: f64,
     /// THE TICK SCHEDULER'S SCRATCH, reused across calls.
     ///
