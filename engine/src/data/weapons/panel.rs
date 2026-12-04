@@ -939,7 +939,14 @@ fn panel_for_spec(
             // hit yet, however far".
             range_m: r.range_m.unwrap_or(f64::INFINITY),
         }),
-        rebound_blast: s.attack.rebound_blast.as_deref().copied(),
+        rebound_blast: s.attack.rebound_blast.as_deref().copied().or_else(|| {
+            let profile = super::ballistics::profile(id).filter(|_| s.attack.ballistic_contact_blasts)?;
+            Some(crate::model::ReboundBlast {
+                reflections: if profile.can_bounce { u32::from(profile.max_bounces) } else { 0 },
+                lifetime_seconds: f64::from(profile.max_life_seconds),
+                restitution: f64::from(profile.restitution_normal), start_life_on_impact: false,
+            })
+        }),
         ballistics: super::ballistics::profile(id)
             .filter(|b| s.attack.shot_type == Some(super::ShotType::Projectile) || b.infinite_puncture_depth),
         melee_sweep: (s.rules_slot() == "melee")

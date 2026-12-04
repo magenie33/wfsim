@@ -78,8 +78,8 @@ attack:
       per_target: true
   damage: { electricity: 22 }   # total 22
 
-unmodeled:
-- In game the chain can route through corpses (wiki); here a body that dies leaves the formation, so in a long fight the chain reaches fewer enemies and the number reads low.
+bespoke:
+  corpse_conduction_seconds: 15.0
 
 source:
   url: https://wiki.warframe.com/w/Amprex

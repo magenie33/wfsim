@@ -45,6 +45,7 @@ valence:
   max: 0.60
 
 attack:
+  ballistic_contact_blasts: true
   extra_hit_reads: even   # see notes: extra_hit_reads
   spread:
     min_deg: 0.0
@@ -114,8 +115,8 @@ attack:
       crit_multiplier: 2.1
       status_chance: 0.21
 
-unmodeled:
-- The alt-fire detonates the arrow mid-flight; the sim lets it land, so choosing when to burst it is not modelled.
+bespoke:
+  airborne_detonation: true
 
 source:
   url: https://wiki.warframe.com/w/Kuva_Bramma

@@ -1686,7 +1686,7 @@ function headlessDefaultScenario(meta, contact, metric) {
     // fight this app has always run and what keeps every stored scenario
     // meaning what it meant. Drag the marker and it becomes a place of its own.
     aim_at: d.aim_at ? [...d.aim_at] : null,
-    invisible: !!d.invisible, airborne: !!d.airborne, sliding: !!d.sliding, sprint_on_reload: !!d.sprint_on_reload, holster_to_refill: !!d.holster_to_refill, trigger_release_seconds: Number(d.trigger_release_seconds) || 0, aim_gliding: !!d.aim_gliding,
+    invisible: !!d.invisible, airborne: !!d.airborne, sliding: !!d.sliding, sprint_on_reload: !!d.sprint_on_reload, holster_to_refill: !!d.holster_to_refill, trigger_release_seconds: Number(d.trigger_release_seconds) || 0, airborne_detonation_seconds: Number(d.airborne_detonation_seconds) || 0, aim_gliding: !!d.aim_gliding,
     overshields: !!d.overshields, overshield_points: Number(d.overshield_points) || 0,
     ...(d.wf_shield === undefined ? {} : { wf_shield: d.wf_shield }),
     channeling: !!d.channeling, melee_equipped: d.melee_equipped !== false,

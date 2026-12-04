@@ -791,6 +791,7 @@ impl TargetState {
             // buff, no drop, no respawn — every one of those waits for the
             // spectre, which no weapon can reach. Its bar is what is left of
             // the individual, and the statuses on the body go with the body.
+            self.last_death_at = Some(now);
             if let Some(sp) = p.spectral {
                 self.phase = Phase::Reforming { until: now + sp.delay_seconds };
                 self.overguard = 0.0;
@@ -805,7 +806,6 @@ impl TargetState {
                 self.scaled_armor = p.armor();
                 self.removed_base_armor = 0.0;
             }
-            self.last_death_at = Some(now);
             self.generation = self.generation.wrapping_add(1);
             self.phase = Phase::Physical;
             self.overguard = self.max_overguard;

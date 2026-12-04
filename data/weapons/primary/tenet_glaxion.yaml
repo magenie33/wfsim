@@ -102,8 +102,8 @@ attack:
 # Tenet Cycron beside it needs one and this does not, and writing the default
 # down would be a second copy of a constant that could drift from it.
 
-unmodeled:
-- In game the chain can pass through corpses (page); here a body that dies is removed, so a chain that would hop through a corpse to an enemy behind it finds nothing.
+bespoke:
+  corpse_conduction_seconds: 15.0
 
 source:
   url: https://wiki.warframe.com/w/Tenet_Glaxion

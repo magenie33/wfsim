@@ -29,6 +29,9 @@ pub struct Scene3d {
     /// Horizontal distances from the player root to each pair of projectile walls.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub projectile_wall_half_extents_m: Option<[f64; 2]>,
+    /// Velocities of the posed targets during a ballistic flight, in XYZ order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ballistic_target_velocities_mps: Vec<Vec3>,
     pub placement: Placement,
     pub preselected_target: Option<usize>,
 }

@@ -741,6 +741,10 @@ impl Scene {
     }
 
     fn prepare_internal(mut input: Scene3d, count: usize, head_center: bool, aim: Option<FloorAim>, proxy_limit: usize) -> Result<Self, String> {
+        let velocities = &input.ballistic_target_velocities_mps;
+        if !velocities.is_empty() && (velocities.len() != count || velocities.iter().any(|v| v.0.iter().any(|n| !n.is_finite()))) {
+            return Err("ballistic_target_velocities_mps needs one finite XYZ vector per enemy".into());
+        }
         if input.projectile_wall_half_extents_m.is_some_and(|v| v.iter().any(|m| !m.is_finite() || *m <= 0.0)) {
             return Err("projectile wall half extents must be finite and positive".into());
         }

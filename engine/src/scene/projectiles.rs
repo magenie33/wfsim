@@ -28,6 +28,117 @@ impl Scene {
             .unwrap_or((floor, Vec3([0., 1., 0.])))
     }
 
+    #[allow(clippy::too_many_arguments)]
+    fn ballistic_contact(&self, from: Vec3, direction: Vec3, distance: f64, speed: f64,
+        at: f64, radius: f64, eligible: &[bool]) -> Option<Impact> {
+        if self.input.ballistic_target_velocities_mps.is_empty() {
+            return self.contact_impact(from, direction, distance, radius, eligible);
+        }
+        let mut first: Option<Impact> = None;
+        for (body, &v) in self.input.ballistic_target_velocities_mps.iter().enumerate() {
+            if !eligible[body] { continue; }
+            let relative_velocity = Vec3(direction.0.map(|n| n * speed)).minus(v);
+            let relative_speed = relative_velocity.length();
+            let Some(line) = relative_velocity.normalized() else { continue };
+            let start = from.along(v, -at);
+            let reach = distance / speed * relative_speed;
+            let Some(h) = self.first_hit(start, line, reach, radius, |i| i == body) else { continue };
+            let travel = h.enter / relative_speed * speed;
+            if first.is_some_and(|prev| prev.travel <= travel) { continue; }
+            first = Some(Impact {
+                body, proxy: self.bodies[body].proxies[h.proxy].proxy.cache_index, part: h.part,
+                point: from.along(direction, travel), exit: from.along(direction, h.exit / relative_speed * speed),
+                travel, material: h.exit - h.enter, seconds: 0.0, remaining: 0.0,
+                radial: false, radial_distance: 0.0,
+            });
+        }
+        first
+    }
+
+    pub(crate) fn burst_distances<'a>(&'a self, point: Vec3, radius: f64, at: f64, eligible: &'a [bool])
+        -> impl Iterator<Item = (usize, f64)> + 'a {
+        let velocities = &self.input.ballistic_target_velocities_mps;
+        let fixed = velocities.is_empty().then(|| self.radial_distances(point, radius, eligible));
+        let moving = self.bodies.iter().zip(velocities).enumerate().filter_map(move |(i, (body, &v))| {
+            if !eligible[i] { return None; }
+            let distance = body.distance(point.along(v, -at));
+            (distance <= radius).then_some((i, distance))
+        });
+        fixed.into_iter().flatten().chain(moving)
+    }
+
+    /// Integrate gravity until a contact, then resolve the remainder of the flight from that surface.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn trace_ballistic_bursts(&self, path: &mut Flight, model: crate::model::ReboundBlast,
+        profile: &crate::rules::geometry::ballistics::BallisticsRuntime, speed: f64, width: f64,
+        manual_after: Option<f64>, eligible: &[bool]) -> usize {
+        use crate::rules::geometry::ballistics::{restitution_reflect, step_kinematic_flight};
+        let mut pos = path.muzzle;
+        let mut vel = path.direction.0.map(|v| (v * speed) as f32);
+        let mut delay = profile.gravity_delay_seconds;
+        let mut time = 0.0;
+        let mut travel = 0.0;
+        let mut remaining = model.reflections;
+        let mut first = None;
+        let mut available = eligible.to_vec();
+        let mut last_body = None;
+        let radius = profile.wave_resize.map_or(width, |wave| f64::from(wave.initial_radius_m).max(width));
+        let lifetime = if model.lifetime_seconds > 0.0 { model.lifetime_seconds } else { self.input.maximum_flight_seconds };
+        let manual = manual_after.filter(|t| *t <= lifetime);
+        let lifetime = manual.unwrap_or(lifetime);
+        while time < lifetime {
+            let dt = self.input.frame_seconds.min(lifetime - time);
+            let (_, next_velocity) = step_kinematic_flight([0.; 3], vel, dt as f32,
+                profile.accel_mps2, 0.0, profile.min_speed_mps, profile.max_speed_mps,
+                true, profile.gravity_multiplier, &mut delay);
+            vel = next_velocity;
+            let velocity = Vec3(vel.map(f64::from));
+            let speed = velocity.length();
+            let Some(direction) = velocity.normalized() else { break };
+            let step = speed * dt;
+            let (surface, surface_normal) = self.projectile_surface(pos, direction);
+            let hit = self.ballistic_contact(pos, direction, step.min(surface), speed, time, radius, &available);
+            if hit.is_none() && surface > step {
+                pos = pos.along(direction, step);
+                travel += step;
+                time += dt;
+                continue;
+            }
+            let distance = hit.map_or(surface, |contact| contact.travel);
+            pos = pos.along(direction, distance);
+            travel += distance;
+            time += distance / speed;
+            let normal = hit.and_then(|h| self.surface_normal(h)).unwrap_or(surface_normal);
+            if let Some(mut contact) = hit {
+                contact.seconds = time;
+                contact.travel = travel;
+                path.impacts.push(contact);
+            }
+            path.detonations.push(DetonationTrace { point: pos, seconds: time, travel,
+                body: hit.map(|h| h.body), expired: false });
+            path.stopped_at = Some(pos);
+            if remaining == 0 { break; }
+            first.get_or_insert(path.impacts.len());
+            remaining -= 1;
+            if let Some(body) = last_body.take() { available[body] = eligible[body]; }
+            if let Some(contact) = hit {
+                available[contact.body] = false;
+                last_body = Some(contact.body);
+            }
+            vel = restitution_reflect(vel, normal.0.map(|v| v as f32), profile.restitution_normal,
+                profile.restitution_tangent, 1.0);
+            let reflected = Vec3(vel.map(f64::from)).normalized().unwrap_or(normal);
+            path.bends.push(SurfaceBend { point: pos, normal, direction: reflected, travel });
+            pos = pos.along(reflected, 1e-5);
+        }
+        if time >= lifetime && (manual.is_some() || profile.explode_on_expiry)
+            && path.detonations.last().is_none_or(|d| d.seconds < time) {
+            path.detonations.push(DetonationTrace { point: pos, seconds: time, travel, body: None, expired: true });
+        }
+        path.stopped_at = Some(pos);
+        first.unwrap_or(path.impacts.len())
+    }
+
     /// An explosive projectile follows each reflected leg until a blocking
     /// contact spends its final rebound or the flight timer expires.
     pub(crate) fn trace_rebound_blast(

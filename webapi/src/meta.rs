@@ -414,6 +414,8 @@ pub fn meta_json() -> Value {
                 // the page said nothing about it. Deduped, since
                 // a group's forms can carry the same perk.
                 "passives": passives_of(&w.id),
+                "airborne_detonation": wfsim_engine::data::weapons::spec(&w.id)
+                    .and_then(|s| s.bespoke.as_ref()).is_some_and(|b| b.airborne_detonation),
                 "has_trigger_spool": wfsim_engine::data::weapons::forms_of(&w.id).iter()
                     .filter_map(|f| wfsim_engine::data::weapons::spec(f.weapon_id))
                     .any(|s| s.attack.sustained_fire_rate.is_some()),
@@ -1429,6 +1431,7 @@ pub fn meta_json() -> Value {
             "sprint_on_reload": false,
             "holster_to_refill": false,
             "trigger_release_seconds": 0.0,
+            "airborne_detonation_seconds": 0.0,
             "overshields": false,
             "overshield_points": 0,
             "channeling": false,

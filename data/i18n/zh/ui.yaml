@@ -1655,6 +1655,7 @@ ui:
   "The Sequence blast is applied. Its shield restoration and temporary maximum shield bonus remain unmodelled.": "已结算数列的范围伤害；护盾回复和临时护盾上限加成仍待建模。"
   "The Truth blast is applied. Its health restoration and temporary parkour bonus remain unmodelled.": "已结算真理的范围伤害；生命回复和临时跑酷加成仍待建模。"
   "Trigger release between shots (s)": "两发之间松开扳机的时间（秒）"
+  "Detonate after release (s, 0 for impact)": "发射后引爆时间（秒，0 表示碰撞引爆）"
   "Sprint while reloading": "装填时冲刺"
   "Aiming highlights enemies within 100 m.": "瞄准时会高亮 100 米内的敌人。"
   "Kills leave an extra corpse for Desecrate.": "击杀时会为亵渎留下额外的尸体。"

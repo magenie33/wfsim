@@ -2537,3 +2537,70 @@ fn innate_syndicate_radial_uses_affinity_and_each_bodys_distance_from_the_wielde
         matches!(&e.kind, Kind::Damage(d) if d.origin == wfsim_engine::record::Origin::Arcane));
     assert!(damaged(0) && damaged(1) && !damaged(2));
 }
+
+#[test]
+fn a_ballistic_burst_can_miss_a_target_crossing_the_original_sightline() {
+    for weapon in ["bubonico", "coda_bubonico"] {
+        let shoot = |velocity| {
+            let mut p = params(&json!({"weapon":weapon,"mode":"alternate","enemy":"crewman","level":9999,
+                "scene_3d":{"preset":"source_standard","placement":{"kind":"center_distance","distance":8.},
+                    "ballistic_target_velocities_mps":[[velocity,0.,0.]]},"duration":3}));
+            p.spread = None;
+            p.burst = None;
+            p.fire_rate = 0.05;
+            record(&p)
+        };
+        assert!(!direct(&shoot(0.)).is_empty(), "{weapon} static");
+        let moving = shoot(30.);
+        assert!(direct(&moving).is_empty(), "{weapon} moving");
+    }
+}
+
+#[test]
+fn a_spore_sac_detonates_at_three_distinct_ballistic_contacts() {
+    let mut p = params(&json!({"weapon":"sporelacer_primary","enemy":"crewman","level":9999,
+        "scene_3d":{"preset":"source_standard","placement":{"kind":"center_distance","distance":5.},
+            "projectile_wall_half_extents_m":[8.,8.]},"duration":5}));
+    p.spread = None;
+    p.fire_rate = 0.05;
+    let r = record(&p);
+    let det = &r.spatial_flights()[0].flight.detonations;
+    assert_eq!(det.len(), 3, "{det:?}");
+    assert!(det.windows(2).all(|pair| pair[0].seconds < pair[1].seconds &&
+        pair[0].point != pair[1].point));
+}
+
+#[test]
+fn remote_detonation_uses_the_arrows_flight_time_and_position() {
+    let run = |delay: f64| {
+        let mut p = params(&json!({"weapon":"kuva_bramma","enemy":"crewman","level":9999,
+            "airborne_detonation_seconds":delay,
+            "scene_3d":{"preset":"source_standard","placement":{"kind":"center_distance","distance":12.}},
+            "duration":4}));
+        p.spread = None;
+        record(&p)
+    };
+    let midair = run(0.12);
+    let air = &midair.spatial_flights()[0].flight;
+    assert!(air.impacts.is_empty());
+    assert!((air.detonations[0].seconds - 0.12).abs() < 1e-8);
+    let normal = run(0.);
+    let impact = &normal.spatial_flights()[0].flight.detonations[0];
+    assert!(impact.body.is_some() && impact.seconds > air.detonations[0].seconds);
+}
+
+#[test]
+fn extending_beam_spends_ammo_before_its_first_distant_contact() {
+    let first = |distance| {
+        let mut p = params(&json!({"weapon":"vermisplicer_primary","enemy":"corrupted_heavy_gunner","level":9999,
+            "scene_3d":{"preset":"source_standard","placement":{"kind":"center_distance","distance":distance}},
+            "duration":3.}));
+        p.spread = None;
+        let r = record(&p);
+        let fired = r.events().iter().find(|e| matches!(e.kind, Kind::Strike { .. })).unwrap();
+        let hit = r.events().iter().find(|e| matches!(&e.kind, Kind::Damage(d) if d.pellet.is_some())).unwrap();
+        assert!(hit.t > fired.t && hit.weapon.magazine < p.magazine_size as u32);
+        hit.t
+    };
+    assert!(first(14.) > first(5.));
+}

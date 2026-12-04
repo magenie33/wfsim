@@ -11,6 +11,22 @@ pub(super) use fork_contacts::ForkContacts;
 pub(super) use straight_flights::StraightFlights;
 
 #[wfsim_gas_macro::metered]
+fn acquire_extending_beam(scene: &crate::scene::Scene, active: &FightParams, path: &mut crate::scene::Flight,
+    range: f64, eligible: &[bool]) {
+    let Some((_, _, cone)) = active.bespoke.as_ref().and_then(|b| b.extending_beam) else { return };
+    if !path.impacts.is_empty() || range <= 0.0 { return; }
+    let Some(line) = path.aim_target.minus(path.camera).normalized() else { return };
+    let Some(target) = scene.beam_acquire(path.muzzle, path.camera, line, cone, range, eligible).into_iter().next() else { return };
+    let Some(direction) = target.point.minus(path.muzzle).normalized() else { return };
+    let reach = scene.floor_contact(path.muzzle, direction, None, range).map_or(range, |(_, d, _)| d);
+    if let Some(hit) = scene.contact_impact(path.muzzle, direction, reach, active.projectile_width_m * 0.5, eligible) {
+        path.direction = direction;
+        path.stopped_at = Some(hit.point);
+        path.impacts.push(hit);
+    }
+}
+
+#[wfsim_gas_macro::metered]
 fn active_trace_width_m(active: &FightParams, beam_ramp: f64) -> f64 {
     match active.beam_ramp.or_else(|| active.beam.and_then(|b| b.ramp)) {
         Some(ramp) if ramp.initial_width_m > 0.0 && ramp.ceiling > active.beam_ramp_floor => {
@@ -223,6 +239,13 @@ pub(super) fn launch<'p>(
     bodies: &[Body],
     rec: &mut crate::record::Record,
 ) {
+    let airburst = if active.bespoke.as_ref().is_some_and(|b| b.airborne_detonation)
+        && active.tenno.state.airborne_detonation_seconds > 0.0 {
+        let triggers = &mut me.bespoke.airborne_triggers;
+        while triggers.front().is_some_and(|t| *t <= l.t) { triggers.pop_front(); }
+        triggers.push_back(l.t + active.tenno.state.airborne_detonation_seconds);
+        triggers.front().map(|t| *t - l.t)
+    } else { None };
     let projectile_speed_mps = active.projectile_speed_mps.map(|speed| speed * l.flight_speed_multiplier);
     let burst_completed = Some(
         me.ammo
@@ -247,6 +270,15 @@ pub(super) fn launch<'p>(
         .map(|p| p.aim_weight)
         .sum();
     let all: f64 = parts.iter().map(|p| p.aim_weight).sum();
+    let extension = active.bespoke.as_ref().and_then(|b| b.extending_beam);
+    let range = if let Some((extend, retract, _)) = extension {
+        let fraction = me.bespoke.beam_extension.map_or(0.0, |(last, interval, fraction)| {
+            let dt = (l.t - last).max(0.0);
+            ((fraction + dt.min(interval) / extend).min(1.0) - (dt - interval).max(0.0) / retract).max(0.0)
+        });
+        me.bespoke.beam_extension = Some((l.t, 1.0 / l.live_rate.max(1e-6), fraction));
+        active.range_m * fraction
+    } else { active.range_m };
     let groups = l.rounds.groups(l.n_pellets);
     let misses = (scene.miss_chance > 0.).then(|| {
         groups.iter().map(|&copies| copies > 0 && me.d.aim.chance(scene.miss_chance)).collect::<Vec<_>>()
@@ -256,6 +288,12 @@ pub(super) fn launch<'p>(
         .iter()
         .map(|b| b.state.phase == Phase::Physical)
         .collect();
+    let corpse_mask = active.bespoke.as_ref().filter(|b| b.corpse_conduction_seconds > 0.0).and_then(|rule| {
+        eligible.iter().any(|live| !live).then(|| bodies.iter().zip(&eligible).map(|(b, live)| {
+            *live || b.state.last_death_at.is_some_and(|at| l.t < at + rule.corpse_conduction_seconds)
+        }).collect::<Vec<_>>())
+    });
+    let conductors = corpse_mask.as_deref().unwrap_or(&eligible);
     let head_attractors: Vec<_> = bodies
         .iter()
         .map(|b| b.state.phase == Phase::Physical && b.debuffs.head_attractor_until.is_some_and(|u| u > l.t))
@@ -270,7 +308,7 @@ pub(super) fn launch<'p>(
     };
     if enter_forked_beam {
         launch_forked_beam(
-            &l, active, me, &scene, &eligible, &head_attractors, &origins, misses.as_deref(),
+            &l, active, me, &scene, range, &eligible, conductors, &head_attractors, &origins, misses.as_deref(),
             head_weight, all, accuracy, &mut events, rec,
         );
     } else {
@@ -363,9 +401,11 @@ pub(super) fn launch<'p>(
         let rebound = active.rebound_blast.zip(projectile_speed_mps);
         let (mut path, reflected_from) = if let Some((model, speed)) = rebound {
             let mut path = scene.launch_flight(head, dev, phi, &eligible, fire_origin);
-            let reflected = scene.trace_rebound_blast(
-                &mut path, model, speed, active.projectile_width_m * 0.5, &eligible,
-            );
+            let reflected = if let Some(profile) = active.ballistics.filter(|b| b.gravity_multiplier > 0.0) {
+                scene.trace_ballistic_bursts(&mut path, model, profile, speed, active.projectile_width_m * 0.5, airburst, &eligible)
+            } else {
+                scene.trace_rebound_blast(&mut path, model, speed, active.projectile_width_m * 0.5, &eligible)
+            };
             (path, reflected)
         } else {
             let every_body = active.infinite_body_punch_through
@@ -374,7 +414,7 @@ pub(super) fn launch<'p>(
                 .ballistics
                 .filter(|b| b.max_life_seconds > 0.0 && !active.range_m.is_finite())
                 .and_then(|b| projectile_speed_mps.map(|v| v * f64::from(b.max_life_seconds)))
-                .unwrap_or(active.range_m);
+                .unwrap_or(range);
             let homing = active.homing.or_else(|| {
                 let speed = projectile_speed_mps? as f32;
                 (active.bespoke.as_ref().is_some_and(|b| b.beacon_crit_chance_bonus > 0.0)
@@ -397,7 +437,7 @@ pub(super) fn launch<'p>(
                 && projectile_speed_mps.is_none() && homing.is_none()
                 && wave.is_none() && !active.projectile_reverse_query
                 && active.rebound_blast.is_none() && active.lock_on.is_none()
-                && active.ricochet.is_none() && active.attractor_seconds.is_none()
+                && extension.is_none() && active.ricochet.is_none() && active.attractor_seconds.is_none()
                 && !rec.is_on() && !rec.native_trace_is_on()
             {
                 straight_flights::Key::new(
@@ -443,6 +483,7 @@ pub(super) fn launch<'p>(
                     max_range, pierce, &eligible));
             (path, reflected)
         };
+        acquire_extending_beam(&scene, active, &mut path, range, &eligible);
         let cube = active.bespoke.as_ref().and_then(|b| b.shootable_cube);
         if let Some((spec, blast)) = cube.zip(active.radial) {
             let floor = scene.floor_contact(path.muzzle, path.direction, projectile_speed_mps, active.range_m);
@@ -465,7 +506,7 @@ pub(super) fn launch<'p>(
             }
             path.impacts.truncate(1);
         }
-        let mut seeds = beam::seeds(&scene, &mut path, active, &eligible, me.tendril.count, &mut me.beam_radius_cache);
+        let mut seeds = beam::seeds(&scene, &mut path, active, &eligible, conductors, me.tendril.count, &mut me.beam_radius_cache);
         let mut contact_blasts = Vec::new();
         let mut surface_blasts = Vec::new();
         let arming_m = active.ballistics.map_or(0.0, |b| f64::from(b.arming_distance_m));
@@ -481,7 +522,7 @@ pub(super) fn launch<'p>(
                     }
                     continue;
                 }
-                let hits: Vec<_> = scene.radial_distances(det.point, radial.radius_m, &eligible).filter_map(|(body, distance)| {
+                let hits: Vec<_> = scene.burst_distances(det.point, radial.radius_m, det.seconds, &eligible).filter_map(|(body, distance)| {
                     (radial.falloff_at(distance) > 0.).then_some(crate::scene::Impact {
                         body, proxy: 0, part: 0, point: det.point, exit: det.point,
                         seconds: det.seconds, travel: det.travel, material: 0., remaining: 0.,
@@ -717,7 +758,9 @@ fn launch_forked_beam<'p>(
     active: &'p FightParams,
     me: &mut Combatant<'p>,
     scene: &std::sync::Arc<crate::scene::Scene>,
+    range: f64,
     eligible: &[bool],
+    conductors: &[bool],
     head_attractors: &[bool],
     origins: &Option<Vec<Option<crate::scene::FireOrigin>>>,
     misses: Option<&[bool]>,
@@ -770,6 +813,8 @@ fn launch_forked_beam<'p>(
         eligible, head_attractors, fire_origin,
         head, ray_count, trace_width, pierce,
     );
+    let extending = active.bespoke.as_ref().is_some_and(|b| b.extending_beam.is_some());
+    let key = key.filter(|_| !extending);
     if let Some(key) = key {
         if let Some(direct) = ForkContacts::get(&me.fork_contacts, active, scene, key) {
             for (contact, &(impact, tags)) in direct.iter().enumerate() {
@@ -787,12 +832,12 @@ fn launch_forked_beam<'p>(
         && !active.projectile_reverse_query && active.ballistics.is_none_or(|b| b.wave_resize.is_none()) {
         crate::scene::RayScreen::bind(&mut me.ray_screen, scene)
     } else { None };
-    let mut direct = direct_fork::supports(
+    let mut direct = (!extending && direct_fork::supports(
         active, accuracy.beam_mode, mode_cone_deg, spread.is_pinpoint(), me.tendril.count,
         rec.is_on() || rec.native_trace_is_on(), head_attractors,
-    ).then(|| direct_fork::DirectFork::new(
+    )).then(|| direct_fork::DirectFork::new(
         crate::scene::DirectBeam::new(scene, eligible, active.form.id(), head, fire_origin,
-            active.projectile_speed_mps, active.range_m, trace_width, pierce),
+            active.projectile_speed_mps, range, trace_width, pierce),
         scene.body_count(),
     ));
     let mut paths = if direct.is_some() { Vec::new() } else { Vec::with_capacity(ray_count as usize) };
@@ -825,7 +870,7 @@ fn launch_forked_beam<'p>(
             Some(active.form.id()),
             head, dev, phi, active.projectile_speed_mps, active.homing, pierce,
             active.infinite_body_punch_through, active.projectile_reverse_query,
-            trace_width, active.ballistics.and_then(|b| b.wave_resize), active.range_m, eligible, fire_origin,
+            trace_width, active.ballistics.and_then(|b| b.wave_resize), range, eligible, fire_origin,
             screen.as_deref_mut(),
         );
         let phys_origin = if scene.active_aim_regime(Some(active.form.id())) == 1 {
@@ -835,8 +880,9 @@ fn launch_forked_beam<'p>(
         };
         scene.apply_head_attractor(
             &mut path, phys_origin, active.projectile_speed_mps, trace_width,
-            active.range_m, pierce, active.infinite_body_punch_through, head_attractors,
+            range, pierce, active.infinite_body_punch_through, head_attractors,
         );
+        acquire_extending_beam(scene, active, &mut path, range, eligible);
         paths.push(path);
     }
     if let Some(mode) = accuracy.beam_mode {
@@ -844,7 +890,7 @@ fn launch_forked_beam<'p>(
     }
     let forked = match direct {
         Some(direct) => beam::ForkedSeeds { direct: direct.into_direct(), indirect: Vec::new() },
-        None => beam::forked_seeds(scene, &mut paths, active, eligible, me.tendril.count, &mut me.beam_radius_cache),
+        None => beam::forked_seeds(scene, &mut paths, active, eligible, conductors, me.tendril.count, &mut me.beam_radius_cache),
     };
     if let Some(key) = key {
         ForkContacts::store(&mut me.fork_contacts, active, scene, key, &forked.direct);

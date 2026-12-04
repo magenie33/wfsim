@@ -75,6 +75,7 @@ fn supplied_scene() -> Scene3d {
         body_proxy: 0,
         maximum_flight_seconds: 1.,
         projectile_wall_half_extents_m: None,
+        ballistic_target_velocities_mps: Vec::new(),
         placement: Placement::Supplied,
         preselected_target: None,
     }

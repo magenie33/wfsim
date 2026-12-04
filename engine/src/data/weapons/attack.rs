@@ -431,6 +431,8 @@ pub struct AttackSpec {
     pub ricochet: Option<Box<RicochetSpec>>,
     #[serde(default)]
     pub rebound_blast: Option<Box<crate::model::ReboundBlast>>,
+    #[serde(default)]
+    pub ballistic_contact_blasts: bool,
     /// A THROWN GLAIVE'S BOUNCES — a throw form's, and nothing else's.
     #[serde(default)]
     pub thrown_bounce: Option<Box<ThrownBounceSpec>>,

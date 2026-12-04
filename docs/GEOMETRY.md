@@ -451,3 +451,19 @@ the nearest wall. A surface-reflecting round spends its remaining reach along
 each reflected leg. A wall reflection can carry a wave through a previously
 struck body again. The player projectile profiles supply the reflection
 budgets for Drakgoon flak, Panthera blades and the Tenet Arca Plasmor wave.
+
+For a gravity-driven contact blast, `ballistic_target_velocities_mps` can
+supply one XYZ velocity per posed enemy. The supplied pose is the sight
+picture at release for each shot. Each physics step sweeps the projectile
+relative to that enemy. Each explosion queries the victim at the elapsed
+flight time. This models repeating the same shot against a crossing target.
+Omitting velocities leaves the targets stationary. Spore sacs use the
+projectile profile's separate normal and tangential bounce restitution.
+
+A timed airburst is an alternate-fire input after each release. Every live
+arrow uses the earliest scheduled input following its release. Contact
+before the scheduled input detonates it once. Beam chains with corpse
+conduction use a 15 s stationary conductor. An occupied respawn position
+has one routing node. A corpse takes a hop and its attenuation but receives
+no damage. The conductor lifetime uses the ordinary Grineer/Corpus corpse
+duration from [Desecrate](https://wiki.warframe.com/w/Desecrate).

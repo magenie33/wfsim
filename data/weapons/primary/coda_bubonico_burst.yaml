@@ -35,6 +35,7 @@ battery:
 co_behavior: independent
 
 attack:
+  ballistic_contact_blasts: true
   extra_hit_reads: even   # see notes: extra_hit_reads
   # Cone half-angle from the reticle, degrees — wiki
   # Module:Weapons/data (MinSpread/MaxSpread on this attack). PERFECT, where the
@@ -103,9 +104,6 @@ attack:
 
 bespoke:
   radial_extra_proc_seconds: 9.0
-
-unmodeled:
-- The projectiles arc and travel slowly, so at range they must be led; every shot here connects, so against a moving target the real hit rate is lower.
 
 source:
   url: https://wiki.warframe.com/w/Coda_Bubonico

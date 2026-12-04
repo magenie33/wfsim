@@ -35,7 +35,8 @@ impl FightParams {
         }
         if self.rebound_blast.is_some_and(|r| {
             !r.lifetime_seconds.is_finite()
-                || r.lifetime_seconds <= 0.
+                || r.lifetime_seconds < 0.
+                || (r.lifetime_seconds == 0. && self.ballistics.is_none_or(|b| b.gravity_multiplier <= 0.))
                 || !(0. ..=1.).contains(&r.restitution)
                 || r.reflections > 64
                 || self.projectile_speed_mps.is_none_or(|s| !s.is_finite() || s <= 0.)

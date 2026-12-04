@@ -105,7 +105,7 @@ fn chain_contacts_and_taken_match_rescan_across_seeds() {
                     for body in [0, 2, 1, 0] {
                         let seed = scene.beam_recipient(body, scene.muzzle());
                         let expected = rescan_links(&scene, seed, beam, &eligible, &mut expected_taken);
-                        let actual = links(&scene, seed, beam, &eligible, &mut actual_taken, &mut seen, &mut cache);
+                        let actual = links(&scene, seed, beam, &eligible, &eligible, &mut actual_taken, &mut seen, &mut cache);
                         assert_eq!(serde_json::to_vec(&actual).unwrap(), serde_json::to_vec(&expected).unwrap(),
                             "fanout={fanout}, node_radius={node_radius}, hops={hops}, seed={body}");
                         assert_eq!(actual_taken, expected_taken);
@@ -125,7 +125,7 @@ fn fanout_refills_after_node_splash_and_uses_3d_range_and_body_order() {
     let beam = BeamGeometry { chain_fanout: true, chain_nodes_have_radius: true, ..geometry() };
     let seed = scene.beam_recipient(0, scene.muzzle());
     let mut taken = [false; 9];
-    let contacts = links(&scene, seed, beam, &[true; 9], &mut taken, &mut Vec::new(), &mut RadiusCache::default());
+    let contacts = links(&scene, seed, beam, &[true; 9], &[true; 9], &mut taken, &mut Vec::new(), &mut RadiusCache::default());
     let ordered: Vec<_> = contacts.iter().map(|c| (c.kind, c.impact.body, c.share)).collect();
     assert_eq!(ordered, [
         (BeamContactKind::Chain, 1, 0.75),
@@ -159,7 +159,7 @@ fn forked_beams_count_each_ray_once_and_keep_first_head_from_a_distinct_ray() {
         ..FightParams::default()
     };
     let mut paths = [first, empty, third, fourth];
-    let out = forked_seeds(&scene, &mut paths, &active, &eligible, 0, &mut RadiusCache::default());
+    let out = forked_seeds(&scene, &mut paths, &active, &eligible, &eligible, 0, &mut RadiusCache::default());
     let tags: Vec<_> = out.direct.iter().map(|d| (d.impact.body, d.tags, d.impact.part)).collect();
     assert_eq!(tags, [(0, 3, 1), (1, 2, 0)]);
     assert_eq!(out.direct[0].impact.travel, head.travel);
@@ -241,13 +241,13 @@ fn seeds_and_forked_seeds_share_endpoint_geometry_but_apply_current_exclusions()
     eligible[3] = false;
     for _ in 0..2 {
         let mut path = fresh();
-        let result = seeds(&scene, &mut path, &active, &eligible, 0, &mut cache);
+        let result = seeds(&scene, &mut path, &active, &eligible, &eligible, 0, &mut cache);
         assert_eq!(result.indirect.iter().map(|(hit, _)| hit.body).collect::<Vec<_>>(), [2]);
     }
     let mut first = fresh();
     first.impacts.push(scene.beam_recipient(2, first.muzzle));
     let mut paths = [first, fresh()];
-    let result = forked_seeds(&scene, &mut paths, &active, &all, 0, &mut cache);
+    let result = forked_seeds(&scene, &mut paths, &active, &all, &all, 0, &mut cache);
     assert_eq!(result.direct[0].impact.body, 2);
     assert_eq!(result.indirect.iter().map(|(hit, _)| hit.body).collect::<Vec<_>>(), [3]);
     assert_eq!(paths[0].beam_contacts[0].from, endpoint);
@@ -288,7 +288,7 @@ fn switching_scene_arcs_discards_radius_rows_for_the_old_proxies() {
     cache.bind_scene(&Arc::clone(&first));
     assert!(cache.members(&first, endpoint, 9).is_some());
     let mut path = flight(&first);
-    let warm = seeds(&first, &mut path, &active, &eligible, 0, &mut cache);
+    let warm = seeds(&first, &mut path, &active, &eligible, &eligible, 0, &mut cache);
     assert_eq!(warm.indirect.iter().map(|(hit, _)| hit.body).collect::<Vec<_>>(), [1, 2]);
 
     cache.bind_scene(&second);
@@ -296,13 +296,35 @@ fn switching_scene_arcs_discards_radius_rows_for_the_old_proxies() {
     assert_eq!(cache.members(&second, node, 9).unwrap()[0] & (1 << 2), 0);
     for _ in 0..3 {
         let mut paths = [flight(&second)];
-        let result = forked_seeds(&second, &mut paths, &active, &eligible, 0, &mut cache);
+        let result = forked_seeds(&second, &mut paths, &active, &eligible, &eligible, 0, &mut cache);
         assert_eq!(result.indirect.iter().map(|(hit, _)| hit.body).collect::<Vec<_>>(), [1]);
     }
     assert_eq!(cache.members(&second, endpoint, 9).unwrap()[0] & (1 << 2), 0);
 
     cache.bind_scene(&first);
     let mut path = flight(&first);
-    let restored = seeds(&first, &mut path, &active, &eligible, 0, &mut cache);
+    let restored = seeds(&first, &mut path, &active, &eligible, &eligible, 0, &mut cache);
     assert_eq!(restored.indirect.iter().map(|(hit, _)| hit.body).collect::<Vec<_>>(), [1, 2]);
+}
+
+#[test]
+fn a_corpse_uses_a_chain_hop_without_receiving_damage() {
+    let scene = scene();
+    let beam = BeamGeometry { chain_range_m: 1.05, chain_hops: 2, ..geometry() };
+    let mut live = [false; 9];
+    live[0] = true;
+    live[4] = true;
+    let mut routing = live;
+    routing[2] = true;
+    let chain = |mask: &[bool]| {
+        let mut taken = [false; 9];
+        taken[0] = true;
+        links(&scene, scene.beam_recipient(0, scene.muzzle()), beam, &live, mask, &mut taken,
+            &mut Vec::new(), &mut RadiusCache::default())
+    };
+    assert!(chain(&live).is_empty());
+    let hits = chain(&routing);
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].impact.body, 4);
+    assert_eq!(hits[0].share, 0.75 * 0.75);
 }

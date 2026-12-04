@@ -233,6 +233,7 @@ mod tests {
                 &mut paths,
                 &active,
                 &eligible,
+                &eligible,
                 0,
                 &mut RadiusCache::default(),
             );
@@ -298,6 +299,7 @@ mod tests {
                         &scene,
                         &mut paths,
                         &active,
+                        &eligible,
                         &eligible,
                         0,
                         &mut RadiusCache::default(),
