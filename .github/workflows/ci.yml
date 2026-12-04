@@ -350,6 +350,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/site/board/
+      - name: Restore the historical board for the selected source
+        run: |
+          set -euo pipefail
+          pin=deploy/board-archive.json
+          if [[ "$(git rev-parse HEAD:site/board)" == "$(jq -r .board_tree "$pin")" &&
+                "$(git rev-parse HEAD:site/board.meta.json)" == "$(jq -r .meta_blob "$pin")" ]]; then
+            python3 scripts/restore_board_archive.py "$RUNNER_TEMP/historical-board"
+            cmp site/board.meta.json "$RUNNER_TEMP/historical-board/board.meta.json"
+            mv "$RUNNER_TEMP/historical-board/board" site/board
+          else
+            git sparse-checkout disable
+          fi
       - uses: dtolnay/rust-toolchain@master
         with:
           # keep in sync with mise.toml

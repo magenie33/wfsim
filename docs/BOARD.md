@@ -812,6 +812,13 @@ site, desktop, Nona, bots and MCP use the shared reader in
 `83-headless-card.js`. An absent partition or failed page makes that ranking
 unavailable. A published empty partition is a successful empty ranking.
 
+The historical bundle pinned by `deploy/board-archive.json` can be restored
+into a new directory with `python3 scripts/restore_board_archive.py <directory>`.
+The archive digest, manifest digest and every member are verified before the
+directory appears. The published-board CI job uses this bundle when both
+tracked Git object IDs match its pin. A different tracked snapshot uses the
+candidate commit's own files.
+
 The archived board bundle carries file digests, a build time and independent
 measurement dates. Its publication sends the stamp after every file it names.
 The Build Library links to dated historical files separately from its current
