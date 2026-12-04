@@ -42,7 +42,7 @@ runs:
         [ -z "$missing" ] || { echo "::error::the databases need these, and they are not set: $missing"; exit 1; }
         source=https://github.com/cloudflare/cloudflared/releases/download/2025.4.0
         case "$RUNNER_OS/$RUNNER_ARCH" in
-          macOS/ARM64) asset=cloudflared-darwin-arm64.tgz; sha=7326d8684d759ff93d728ad35f136f987dd275712ae65b68589f5d544e6e6622 ;;
+          macOS/ARM64) asset=cloudflared-darwin-arm64.tgz; sha=7a9f9d72895cf3c5374327f65472789259eaedd82af93ac16f82035109fa121f ;;
           Linux/X64) asset=cloudflared-linux-amd64; sha=df13e7e0a027f648c410b5cc701fbcff028724d0e93209796cdbb79ec38695d4 ;;
           *) echo "::error::unsupported tunnel platform"; exit 1 ;;
         esac
@@ -50,7 +50,9 @@ runs:
         curl -fsSL --retry 3 -o "$tunnel_dir/$asset" "$source/$asset"
         (cd "$tunnel_dir" && echo "$sha  $asset" | shasum -a 256 -c -)
         if [[ "$asset" == *.tgz ]]; then
-          tar -xzf "$tunnel_dir/$asset" -C "$tunnel_dir" cloudflared
+          # The release supplies the digest of the executable inside the pinned archive.
+          tar -xOzf "$tunnel_dir/$asset" cloudflared > "$tunnel_dir/cloudflared"
+          (cd "$tunnel_dir" && echo "7326d8684d759ff93d728ad35f136f987dd275712ae65b68589f5d544e6e6622  cloudflared" | shasum -a 256 -c -)
         else
           mv "$tunnel_dir/$asset" "$tunnel_dir/cloudflared"
         fi
