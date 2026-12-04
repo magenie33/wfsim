@@ -274,7 +274,8 @@ pub(super) fn resolve_the_shot(
         let mut round_cost = base_cost * (1.0 - efficiency);
         if active.bespoke.as_ref().is_some_and(|b| b.clip_explosion_bonus_per_round > 0.0) {
             bespoke.clip_rounds_consumed = ammo.loaded.max(0.0);
-            round_cost = ammo.loaded.max(round_cost);
+            round_cost = ammo.loaded.max(0.);
+            bespoke.dry_throw_ready = false;
         } else {
             bespoke.clip_rounds_consumed = 0.0;
         }
@@ -541,6 +542,7 @@ pub(super) fn resolve_the_shot(
         let scaled_ms_base = (active.base_multishot - fixed_central).max(0.0);
         let ms_bucket_ratio = (active.multishot - fixed_central) / scaled_ms_base.max(1e-9);
         let ms_eff = active.multishot
+            + if !ms_locked && t < bespoke.mercy_boon_until { scaled_ms_base } else { 0. }
             + params
                 .multishot_stack
                 .as_ref()

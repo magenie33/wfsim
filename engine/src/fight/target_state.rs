@@ -24,6 +24,19 @@ pub(super) struct Body {
     pub(super) fallen: bool,
 }
 
+#[wfsim_gas_macro::metered]
+impl Body {
+    pub(super) fn can_mercy(&self, foe: &Foe, at: f64) -> bool {
+        self.state.phase == Phase::Physical && foe.mode != TargetMode::InfiniteHealth &&
+            crate::rules::mercy::can_mercy(&crate::rules::mercy::MercyContext {
+                mercy_eligible: foe.mercy_eligible || foe.eximus, eximus: foe.eximus,
+                corpus: foe.faction == crate::model::Faction::Corpus, level: foe.level,
+                impact_stacks: self.debuffs.stagger.iter().filter(|&&end| end > at).count() as u32,
+                shields: self.state.shield_at(foe, at), overguard: self.state.overguard,
+            }, self.state.health/self.state.max_health.max(1.))
+    }
+}
+
 /// WHICH HALF OF ITS DEATH A BODY IS IN. Only a Thrax has a second half, and
 /// only when the fight asked for it (`Foe::spectral`).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -175,17 +188,23 @@ impl TargetState {
         if self.phase != Phase::Physical || foe.mode == TargetMode::InfiniteHealth || self.overguard > 0.0
             || foe.attenuation.is_some() || foe.spectral.is_some()
             || left >= (self.max_health + self.max_shield) * threshold { return None; }
+        Some(self.execution(foe, t, mit, rec, DamageType::Corrosive))
+    }
+
+    pub(super) fn execution(&mut self, foe: &Foe, t: f64, mit: &Mitigation,
+        rec: &crate::record::Record, dtype: DamageType) -> (Settled, Option<Breakdown>) {
+        let left = self.health + self.shield;
         let amount = Settled { raw: left, effective: left, health: self.health, ..Default::default() };
         let mut breakdown = watching(rec);
         if let Some(b) = &mut breakdown {
             let before = self.snapshot(foe, mit, t);
             b.reset(1., before.armor, before);
             for (pool, effective) in [(crate::target::Pool::Shield, self.shield), (crate::target::Pool::Health, self.health)] {
-                b.push(Portion { pool, dtype: DamageType::Corrosive, share: effective / left,
+                b.push(Portion { pool, dtype, share: effective / left,
                     effective, ..Default::default() });
             }
         }
-        Some((self.finish(foe, t, 0., self.shield, self.health, amount), breakdown))
+        (self.finish(foe, t, 0., self.shield, self.health, amount), breakdown)
     }
 
     /// THE POOLS AND THE LIVE ARMOUR, as a row of the combat record needs them.

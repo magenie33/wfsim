@@ -59,6 +59,7 @@ fn supplied_scene() -> Scene3d {
         })
         .collect();
     Scene3d {
+        player_travel: None,
         player: PlayerModel {
             world: Affine::IDENTITY,
             controller,

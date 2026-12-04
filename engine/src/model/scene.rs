@@ -32,12 +32,22 @@ pub struct Scene3d {
     /// Velocities of the posed targets during a ballistic flight, in XYZ order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ballistic_target_velocities_mps: Vec<Vec3>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub player_travel: Option<PlayerTravel>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub incoming_fire: Vec<IncomingRay>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub reticle_updates: Vec<ReticleUpdate>,
     pub placement: Placement,
     pub preselected_target: Option<usize>,
+}
+
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlayerTravel {
+    pub velocity_mps: Vec3,
+    #[serde(default)]
+    pub parkour: bool,
 }
 
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]

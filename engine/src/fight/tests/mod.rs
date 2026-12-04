@@ -769,6 +769,7 @@ fn frail_target(mode: TargetMode, armor: f64, overguard: f64) -> Foe {
         empowered: None,
         eximus: false,
         can_be_eximus: false,
+        mercy_eligible: false,
         status_immunities: Vec::new(),
         faction: crate::model::Faction::Unknown,
         type_mods: crate::data::factions::Columns::NEUTRAL,

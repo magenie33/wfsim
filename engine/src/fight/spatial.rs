@@ -91,6 +91,7 @@ pub(super) struct SpatialLanding {
     pub impact_pulse: bool,
     pub dissolving_blast: Option<bool>,
     pub planted_contact: bool,
+    pub mercy: bool,
     pub lightning: bool,
     pub beam: Option<beam::Seed>,
     pub redirected: bool,
@@ -157,6 +158,7 @@ struct PendingLanding {
     impact_pulse: bool,
     dissolving_blast: Option<bool>,
     planted_contact: bool,
+    mercy: bool,
     lightning: bool,
     redirected: bool,
     radial_only: bool,
@@ -179,6 +181,7 @@ impl PendingLanding {
             impact_pulse: false,
             dissolving_blast: None,
             planted_contact: false,
+            mercy: false,
             lightning: false,
             redirected: false,
             radial_only: false,
@@ -220,6 +223,7 @@ impl PendingLanding {
                 impact_pulse: self.impact_pulse,
                 dissolving_blast: self.dissolving_blast,
                 planted_contact: self.planted_contact,
+                mercy: self.mercy,
                 lightning: self.lightning,
                 beam: self.beam,
                 redirected: self.redirected,
@@ -279,6 +283,11 @@ pub(super) fn launch<'p>(
         return;
     };
     let scene = super::displacement::posed(scene, bodies, l.t, &mut me.bespoke.moved_scene);
+    let player_shift = scene.input().player_travel.map(|travel| me.arc.wielder_at(&me.params.tenno, l.t).travel_offset(travel));
+    let scene = if player_shift.is_some() || me.bespoke.teleport_shift.is_some() {
+        let shift = player_shift.unwrap_or(crate::rules::geometry::Vec3([0.;3])).along(me.bespoke.teleport_shift.unwrap_or(crate::rules::geometry::Vec3([0.;3])), 1.);
+        scene.with_player_offset(shift).map(std::sync::Arc::new).unwrap_or(scene)
+    } else { scene };
     let scene = me.shard_scene.as_mut().and_then(|cache| cache.for_shot(&scene, bodies, l.t)).unwrap_or(scene);
     if active.beam.is_some_and(|beam| beam.damage_radius_m > 0. || beam.chain_hops > 0) {
         me.beam_radius_cache.bind_scene(&scene);
@@ -312,6 +321,31 @@ pub(super) fn launch<'p>(
         .iter()
         .map(|b| b.state.phase == Phase::Physical)
         .collect();
+    if let Some(mites) = active.bespoke.as_ref().and_then(|b| b.mite_launcher) {
+        let mut path = scene.launch_flight(false, 0., 0., &eligible, None);
+        let forward = path.aim_target.minus(path.camera).normalized().unwrap_or(path.direction);
+        let speed = projectile_speed_mps.unwrap_or(40.);
+        let reach = active.range_m * speed / 40.;
+        let aim = scene.contact_impact(path.camera, forward, reach, 0., &eligible);
+        let execution = aim.filter(|h| active.body(h.body).is_some_and(|spec|
+            bodies[h.body].can_mercy(spec.params, l.t)));
+        let impacts = execution.map_or_else(|| scene.beam_acquire(path.muzzle, path.camera, forward, mites.cone_deg,
+            reach, &eligible).into_iter().take(mites.targets).collect(), |h| vec![h]);
+        let mut events = Vec::new();
+        for (index, mut impact) in impacts.into_iter().enumerate() {
+            impact.part = 0;
+            impact.seconds = if execution.is_some() { 0. } else { impact.travel/speed };
+            path.impacts.push(impact);
+            events.push(PendingLanding { instance: index as u32, mercy: execution.is_some(),
+                ..PendingLanding::new(l.t + impact.seconds, impact) });
+        }
+        if events.is_empty() {
+            me.ammo.loaded = (me.ammo.loaded + l.spend_this_shot).min(me.ammo.cap);
+        }
+        rec.trace_spatial(l.t, l.shot, 0, path);
+        enqueue_landings(&mut me.in_flight, events, l, burst_completed);
+        return;
+    }
     let corpse_mask = active.bespoke.as_ref().filter(|b| b.corpse_conduction_seconds > 0.0).and_then(|rule| {
         eligible.iter().any(|live| !live).then(|| bodies.iter().zip(&eligible).map(|(b, live)| {
             *live || b.state.last_death_at.is_some_and(|at| l.t < at + rule.corpse_conduction_seconds)

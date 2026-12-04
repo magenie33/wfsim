@@ -78,8 +78,6 @@ attack:
 bespoke:
   innate_syndicate: truth
 
-unmodeled:
-- The temporary Truth parkour bonus still lacks player traversal.
 
 source:
   url: https://wiki.warframe.com/w/Telos_Boltor

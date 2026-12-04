@@ -2,10 +2,8 @@ id: coda_bassocyst
 name: Coda Bassocyst
 slot: primary
 weapon_type: primary
-# 808 DAMAGE A SHOT THROUGH AN UNLIMITED NUMBER OF BODIES — the second infinite
-# body punch through in this batch, beside the Tenet Arca Plasmor. Its alternate
-# fire is a Mercy-finisher tool rather than a way to fight, and is recorded as a
-# gap rather than modelled; see the unmodelled list.
+transform_group: coda_bassocyst
+mode_switch_seconds: 0
 class: shotgun
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
@@ -98,9 +96,8 @@ attack:
     reduction: 0.6745
   damage: { blast: 789, radiation: 19 }   # total 808
 
-unmodeled:
-- 'The alt-fire is a finisher tool: it latches a mite onto up to 6 enemies, marking their heads for 5 s and dealing Impact and Magnetic damage each second for 10 s, and against an enemy open to a Mercy it teleports the player in. It is out of reach here: it needs a target within 25 m, its damage over time has no form in the engine, and this fight has no execution threshold. The catalog''s row for it reads ''Does not apply''.'
-- A Mercy kill grants +100% damage and multishot for 20 s, refreshed on each Mercy, which doubles the weapon. This fight cannot perform a Mercy, so the number reads low.
+non_combat:
+- Attached mites highlight enemy heads for 5 seconds.
 
 source:
   url: https://wiki.warframe.com/w/Coda_Bassocyst

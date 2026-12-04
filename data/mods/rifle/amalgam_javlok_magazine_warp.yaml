@@ -13,8 +13,7 @@ effects:
   - kind: magazine_capacity_bonus
     rank0: 0.075
     rankMax: 0.45
-  - kind: unmodelled
-    clause: "+100% Combo Count Chance while Blocking with a Shield"
+  - kind: shield_block_combo
     rank0: 0.16666
     rankMax: 0.99996   # see notes: package_rank_value
 

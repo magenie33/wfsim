@@ -220,17 +220,22 @@ pub(crate) fn tenno_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::te
     // THE OVERRIDES: a ticked stat replaces the wielder's, whatever built it —
     // the one gate no frame can open ("With Energy Max Over 700") is only
     // askable by typing. The Basmu's Dreadful Killshot reads health.
-    if !t.state.solo_weapon && info.mod_pools.iter().any(|pool| pool == "nikana") {
+    if !t.state.solo_weapon && info.slot == "melee" {
         if let Some(build) = v.get("carried_primary") {
             if let Ok(source) = crate::registry::weapon_of(build) {
                 if source.slot == "primary" {
+                    use wfsim_engine::model::{IndirectStat, ModEffect};
                     let ids = crate::simulate::mod_ids(build);
                     let pool = wfsim_engine::data::mods::pool_naming(&source.id, &ids);
-                    t.carried_life_steal = ids.iter().filter_map(|id| pool.get(id))
-                        .flat_map(|card| &card.effects).filter_map(|effect| match effect {
-                            wfsim_engine::model::ModEffect::Indirect(wfsim_engine::model::IndirectStat::NikanaLifeSteal, fraction) => Some(*fraction),
-                            _ => None,
-                        }).fold(0., f64::max);
+                    for effect in ids.iter().filter_map(|id| pool.get(id)).flat_map(|card| &card.effects) {
+                        match effect {
+                            ModEffect::Indirect(IndirectStat::NikanaLifeSteal, value) if info.mod_pools.iter().any(|p| p == "nikana") =>
+                                t.carried_life_steal = t.carried_life_steal.max(*value),
+                            ModEffect::Indirect(IndirectStat::ShieldBlockCombo, value) if info.mod_pools.iter().any(|p| p == "sword_and_shield") =>
+                                t.carried_block_combo = t.carried_block_combo.max(*value),
+                            _ => {}
+                        }
+                    }
                 }
             }
         }

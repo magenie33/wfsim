@@ -1,0 +1,26 @@
+id: coda_bassocyst_alt
+name: Coda Bassocyst
+inherits: coda_bassocyst
+form: alt_fire
+transform_group: coda_bassocyst
+introduced: "38.5"
+co_behavior: additive_with_base_damage
+attack:
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 40
+  fire_rate: 1.67
+  multishot: 1
+  ammo_cost: 4
+  crit_chance: 0.18
+  crit_multiplier: 2.2
+  status_chance: 0.40
+  punch_through_m: 0
+  range_m: 25
+  forced_procs: [impact, magnetic]
+  damage: { blast: 303 }
+bespoke:
+  mite_launcher: { targets: 6, cone_deg: 30, ticks: 10 }
+  mercy_boon_seconds: 20
+source:
+  url: https://wiki.warframe.com/w/Coda_Bassocyst

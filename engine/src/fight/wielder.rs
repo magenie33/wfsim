@@ -13,6 +13,9 @@ pub(super) struct Wielder {
     base_armor: f64,
     unmodded: [f64; 4],
     rank_zero_energy: f64,
+    updated_at: f64,
+    movement_extra: f64,
+    parkour_extra: f64,
     health: f64,
     shield: f64,
     energy: f64,
@@ -33,6 +36,9 @@ impl ArcRuntime {
                         [tenno.health, tenno.shield, tenno.energy, tenno.armor],
                         |f| [f.health, f.shield, f.energy, f.armor],
                     ),
+                updated_at: 0.,
+                movement_extra: 0.,
+                parkour_extra: 0.,
                 rank_zero_energy: roster.map_or(tenno.energy, |f| f.rank_zero_energy),
                 base_health: tenno.health,
                 base_shield: tenno.shield,
@@ -69,12 +75,26 @@ impl Wielder {
     }
 
     pub(super) fn expire(&mut self, at: f64) {
+        if let Some((attribute, fraction, until)) = self.bonus {
+            let extra = (at.min(until) - self.updated_at).max(0.) * fraction;
+            match attribute {
+                Attribute::MovementSpeed => self.movement_extra += extra,
+                Attribute::ParkourVelocity => self.parkour_extra += extra,
+                _ => {}
+            }
+        }
+        self.updated_at = self.updated_at.max(at);
         if self.bonus.is_some_and(|(_, _, expiry)| expiry <= at) {
             self.bonus = None;
             self.health = self.health.min(self.base_health);
             self.shield = self.shield.min(self.base_shield);
             self.energy = self.energy.min(self.base_energy);
         }
+    }
+
+    pub(super) fn travel_offset(&self, travel: crate::model::PlayerTravel) -> crate::rules::geometry::Vec3 {
+        let elapsed = self.updated_at + if travel.parkour { self.parkour_extra } else { self.movement_extra };
+        crate::rules::geometry::Vec3(travel.velocity_mps.0.map(|v| v * elapsed))
     }
 
     pub(super) fn energy_fraction(&self) -> f64 {
@@ -169,6 +189,22 @@ mod tests {
         wielder.expire(31.);
         assert_eq!(wielder.stat(TennoStat::MaxEnergy), 950.);
         assert_eq!(wielder.energy, 50.);
+    }
+
+    #[test]
+    fn travel_integrates_only_the_active_mobility_bonus() {
+        use crate::model::PlayerTravel;
+        use crate::rules::geometry::Vec3;
+        for (id, parkour, expected) in [("blight", false, 83.), ("truth", true, 87.5)] {
+            let mut runtime = ArcRuntime::default();
+            let frame = default_tenno();
+            let mut totals = IncomingDamage::default();
+            let travel = PlayerTravel { velocity_mps: Vec3([1.,0.,0.]), parkour };
+            let state = runtime.wielder_at(frame, 10.);
+            state.surge(*syndicates::get(id).unwrap(), 10., &mut totals);
+            assert_eq!(runtime.wielder_at(frame, 80.).travel_offset(travel).0[0], expected);
+            assert_eq!(runtime.wielder_at(frame, 80.).travel_offset(PlayerTravel { parkour: !parkour, ..travel }).0[0], 80.);
+        }
     }
 
     #[test]

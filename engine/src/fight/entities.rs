@@ -27,6 +27,7 @@ pub(super) enum Entity {
     Volley(Volley),
     ReloadCold(ReloadCold),
     ColdTrail(ColdTrailTick),
+    Mite(MiteTick),
     HeavyShock(heavy_shock::HeavyShock),
     ShardHit(melee_shards::ShardHit),
     Rapier(rapiers::RapierImpact),
@@ -127,6 +128,7 @@ impl Entity {
             Entity::Volley(v) => v.owner,
             Entity::ReloadCold(v) => v.owner,
             Entity::ColdTrail(v) => v.owner,
+            Entity::Mite(v) => v.owner,
             Entity::Rapier(h) => h.owner,
             Entity::ShardHit(h) => h.owner,
             Entity::HeavyShock(s) => s.owner,
@@ -151,6 +153,7 @@ impl Entity {
             Entity::Volley(v) => Some(v.at),
             Entity::ReloadCold(v) => Some(v.at),
             Entity::ColdTrail(v) => Some(v.at),
+            Entity::Mite(v) => Some(v.at),
             Entity::Rapier(h) => Some(h.at),
             Entity::ShardHit(h) => Some(h.at),
             Entity::HeavyShock(s) => Some(s.at),
@@ -332,6 +335,16 @@ pub(super) fn process_entities(
             Entity::HeavyShock(_) => {
                 let Entity::HeavyShock(shock) = entities.remove(i) else { unreachable!() };
                 heavy_shock::heavy_shock(shock, turn, bodies, r, rec);
+                Flow::Go
+            }
+            Entity::Mite(_) => {
+                let Entity::Mite(mut tick) = entities.remove(i) else { unreachable!() };
+                if bodies[tick.body].state.generation == tick.generation {
+                    mite_tick(tick, turn, r, rec, bodies);
+                    tick.remaining -= 1;
+                    tick.at += 1.;
+                    if tick.remaining > 0 { entities.push(Entity::Mite(tick)); }
+                }
                 Flow::Go
             }
             Entity::ColdTrail(_) => {

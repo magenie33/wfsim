@@ -2993,3 +2993,73 @@ fn primary_augments_resolve_their_rank_and_supported_fire_mode() {
     let p = build("harpak","alternate","exposing_harpoon@1");
     assert!(p.stacking_buffs.iter().any(|b| b.trigger == wfsim_engine::model::BuffTrigger::ReelTarget && (b.per_stack-1.3).abs()<1e-9));
 }
+
+#[test]
+fn a_speargun_can_throw_its_empty_magazine_once_before_reloading() {
+    let mut p = params(&json!({"weapon":"javlok","mode":"base","infinite_ammo":false,"duration":20.,
+        "apl":[{"action":{"do":"switch_mode","form":"alt_fire"},"when":{"if":"cannot_fire"}}],
+        "target_at":[0.,7.],"scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}}));
+    p.magazine_size = 1.;
+    p.reserve_ammo = 0.;
+    p.toggle.as_mut().unwrap().other.magazine_size = 1.;
+    let r = fight::run_once(&p,&mut wfsim_engine::rules::rng::Rng::new(2));
+    assert_eq!((r.shots, r.reloads), (2,0));
+}
+
+#[test]
+fn supplied_travel_moves_the_muzzle_on_the_simulation_clock() {
+    let mut p = params(&json!({"weapon":"telos_boltor","mode":"base","duration":2.,"target_at":[0.,5.],
+        "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"},
+        "player_travel":{"velocity_mps":[1.,0.,0.],"parkour":true}}}));
+    p.spread = None;
+    p.foe.base_affinity = 0.;
+    let r = record(&p);
+    let paths = r.spatial_flights();
+    assert!(paths.len() > 2);
+    let dx = paths[2].flight.muzzle.0[0] - paths[0].flight.muzzle.0[0];
+    let dt = paths[2].time - paths[0].time;
+    assert!((dx-dt).abs()<0.001,"{dx} vs {dt}");
+}
+
+#[test]
+fn mites_choose_distinct_nearby_targets_and_ignore_multishot() {
+    let formation: Vec<_> = (1..8).map(|i| json!({"at":[(i as f64-4.)*0.5,10.]})).collect();
+    let mut value = json!({"weapon":"coda_bassocyst","mode":"alternate","target_at":[0.,10.],"formation":formation,
+        "duration":9.,"enemy":"corrupted_heavy_gunner","level":9999,
+        "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}});
+    let mut p = params(&value);
+    p.magazine_size = 4.;
+    p.infinite_reserve = false;
+    p.reserve_ammo = 0.;
+    let base = record(&p);
+    let first = base.spatial_flights().first().unwrap();
+    let reached = first.flight.impacts.iter().map(|hit| hit.body).collect::<std::collections::HashSet<_>>();
+    assert_eq!(reached.len(), 6);
+    assert_eq!(first.flight.impacts.len(), 6);
+    let result = fight::run_once(&p,&mut wfsim_engine::rules::rng::Rng::new(7));
+    assert!(result.procs >= 6 * 2 * 7);
+    value["mods"] = json!(["hells_chamber"]);
+    let modded = record(&params(&value));
+    assert_eq!(modded.spatial_flights()[0].flight.impacts.len(),6);
+    value["formation"] = json!([]);
+    value["target_at"] = json!([0.,40.]);
+    assert_eq!(fight::run_once(&params(&value),&mut wfsim_engine::rules::rng::Rng::new(7)).shots,0);
+}
+
+#[test]
+fn a_mercyable_target_triggers_an_execution_and_repositions_the_next_shot() {
+    let mut p = params(&json!({"weapon":"coda_bassocyst","mode":"alternate","target_at":[0.,10.],
+        "duration":10.,"enemy":"corrupted_heavy_gunner","level":5,
+        "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}}));
+    p.foe.mercy_eligible = true;
+    p.foe.eximus = false;
+    p.foe.base_armor = 0.;
+    p.foe.base_health = 1100.;
+    p.foe.base_shield = 0.;
+    p.foe.base_overguard = 0.;
+    p.foe.ancient_protector_aura = false;
+    p.foe.level = p.foe.base_level;
+    let log = record(&p);
+    assert!(log.events().iter().any(|e| matches!(&e.kind, Kind::Damage(d) if d.dtype == wfsim_engine::rules::damage::DamageType::Cinematic)));
+    assert!(log.spatial_flights().iter().any(|f| f.flight.muzzle.0[2] > 5.));
+}

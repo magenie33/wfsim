@@ -1574,7 +1574,6 @@ ui:
   "Download WFSim for Windows, Mac and Linux": 下载 WFSim 桌面版（Windows / Mac / Linux）
   "Sustained DPS": 持续 DPS
   "Pressing reload again 22-38% into a reload cuts it to 1 s and loads Heat rounds with +25% damage and guaranteed status (wiki). It is a timed input the sim does not press, so every reload is the full 5 s with ordinary rounds, and the number reads well low.": "在换弹进行到 22%–38% 时再按一次换弹，换弹缩短到 1 秒，并装入 +25% 伤害、必定触发的火焰弹（wiki）。这是一个有时机的按键，模拟不会按，所以每次都是完整的 5 秒换弹和普通子弹，数字明显偏低。"
-  "The alt-fire is a finisher tool: it latches a mite onto up to 6 enemies, marking their heads for 5 s and dealing Impact and Magnetic damage each second for 10 s, and against an enemy open to a Mercy it teleports the player in. It is out of reach here: it needs a target within 25 m, its damage over time has no form in the engine, and this fight has no execution threshold. The catalog's row for it reads 'Does not apply'.": "副射击是处决工具：它会把寄生虫附在最多 6 个敌人身上，标记头部 5 秒，并在 10 秒内每秒造成冲击和磁力伤害；对可被慈悲处决的敌人，则把玩家传送过去。这里用不上：它需要 25 米内的目标，它的持续伤害在引擎里没有对应形式，本场也没有处决血线。目录给它的那一行写的是「Does not apply」。"
   "A cube that is shot explodes for 600 Blast in 6 m, four times this blast (wiki). The sim never shoots a cube, so the number reads low.": "被打中的方块会在 6 米内爆炸，造成 600 爆炸伤害，是这次爆炸的四倍（wiki）。模拟从不打方块，所以数字偏低。"
   "The grenade's damage scales with how full the magazine is (page), and this entry always fires the full-magazine grenade. Every later shot in a magazine reads high unless the rifle is reloaded first, which is how it is played.": "榴弹伤害与弹匣剩余比例成正比（页面），本条目每次都打满弹匣的那一发。一个弹匣里第一发之后的每一发都偏高，除非先换弹，而这正是它的实际用法。"
   "The explosion comes on the reload: rounds lodge in surfaces and explode in 1.5 m when reloading, up to 32 at a time (wiki). The engine's explosions go off on impact, so the 48 Blast a round is not counted, and against anything that survives a magazine the number reads low by about four fifths.": "爆炸发生在换弹时：子弹嵌在表面，换弹时在 1.5 米内爆炸，一次最多 32 发（wiki）。引擎的爆炸在命中时发生，所以每发 48 点爆炸伤害未计入；面对能扛过一个弹匣的目标，数字大约偏低五分之四。"
@@ -1647,11 +1646,10 @@ ui:
   "Silent Running reduces the chance of nearby enemies hearing gunfire.": "Silent Running 会降低附近敌人听见枪声的概率。"
   "Holster to refill the magazine": "收起武器以补充弹匣"
   "Ink from Follie's ability hits is not yet supplied by the caster.": "战甲技能命中施加的墨迹仍待接入。"
-  "The temporary Blight movement speed bonus still lacks player traversal.": "荒疫的临时移动速度加成仍未反映在玩家位移中。"
-  "The temporary Truth parkour bonus still lacks player traversal.": "真理的临时跑酷加成仍未反映在玩家位移中。"
   "Trigger release between shots (s)": "两发之间松开扳机的时间（秒）"
   "Detonate after release (s, 0 for impact)": "发射后引爆时间（秒，0 表示碰撞引爆）"
   "Release at charge (%, -1 follows mode)": "松开发射时的蓄力（%，-1 跟随模式）"
+  "Attached mites highlight enemy heads for 5 seconds.": "附着的寄生虫会高亮显示敌人头部，持续 5 秒。"
   "The deployed disc highlights enemy heads within 20 m.": "部署的圆盘会高亮其周围 20 米内的敌人头部。"
   "Tether Grenades tethering and the Napalm Grenades burning patches remain unmodelled.": "尚未模拟牵引榴弹的牵引和燃烧榴弹的持续火区。"
   "Sprint while reloading": "装填时冲刺"
@@ -2207,7 +2205,6 @@ ui:
   "The lingering flames the grenades leave are not modelled: the page gives 11 s of damage but no per-tick figure. The number reads low.": "榴弹留下的持续火焰未建模：页面给出持续 11 秒，但没有每跳数值。数字偏低。"
   "the LOADOUT, not what the wielder is doing: off means a full one, which is what the board is scored under. On, this weapon is the only one carried — the Vasto's Lone Gun pays its \"With No Primary Equipped\" half, and every \"On Equip from Primary\" or \"while Holstered\" clause becomes impossible rather than merely unmodelled": 配装本身，而不是使用者在做什么：关闭时表示带着完整的一套武器，榜单也是按这个跑分的。开启后这把枪就是身上唯一的武器——瓦斯托的「孤枪」会付出它「未装备主武器时」的那一半，而所有「从主武器切换时」「收枪状态下」的词条则从「没做建模」变成「根本不可能触发」
   "Lower zoom levels are not modelled: the scope always sits at its top level and its best buff.": "较低的变焦档位未建模：瞄准镜始终在最高档，吃最好的加成。"
-  "A Mercy kill grants +100% damage and multishot for 20 s, refreshed on each Mercy, which doubles the weapon. This fight cannot perform a Mercy, so the number reads low.": "慈悲击杀会获得 20 秒 +100% 伤害与多重射击，每次慈悲都会刷新，相当于把武器翻倍。本场无法执行慈悲处决，所以数字偏低。"
   "The Microwave status enlarges the body part that was shot (wiki). It deals no damage and has no entry in the engine; its effect is an aiming aid the sim does not use.": "微波异况会放大被击中的身体部位（wiki）。它本身不造成伤害，引擎里也没有对应条目；它的作用是瞄准辅助，模拟用不上。"
   "The partial charge is a separate entry; in game both are the same trigger released at different moments.": "半蓄力射击是一个独立条目；游戏里两者是同一个扳机在不同时刻松开。"
   "The pellet count spools from 1 to 12, and this entry fires 12 from the first shot. The fire-rate spool is modelled and the pellet spool is not, so a short burst reads high.": "弹丸数从 1 爬升到 12，本条目从第一发起就打 12 颗。射速爬升已建模，弹丸数爬升未建模，所以短点射数字偏高。"
@@ -2388,7 +2385,6 @@ ui:
   "the target's armour, column and attenuation": 目标的护甲、易伤列与衰减
   "The throw is silent and the cloud is not; there is nobody to alert here.": "投掷是静音的，毒云不是；这里没有会被惊动的敌人。"
   "The throw's forced knockdown is crowd control, worth time and safety rather than damage; it changes nothing here.": "投掷必定击倒属于控制效果，价值在时间和安全，不在伤害；这里没有影响。"
-  "The spear must be retrieved before the weapon can be used again (wiki); the sim throws on a cadence and never retrieves it.": "长矛必须捡回后才能再次使用（wiki）；模拟按固定节奏投掷，从不捡回。"
   "Not offered here: the thrown-exclusive Concealed Explosives.": "这里不提供：投掷专属的 Concealed Explosives。"
   "Not offered here: the thrown-exclusive Concealed Explosives, a second damage source on a weapon with this fire rate.": "这里不提供：投掷专属的 Concealed Explosives；对这种射速的武器来说，它是一整个第二伤害来源。"
   "The very heavy side-to-side recoil (page) makes its accuracy hold only for the first shot; the sim has no recoil.": "很大的左右后坐力（页面）让它的精度只对第一发有效；模拟没有后坐力。"

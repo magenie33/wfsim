@@ -8,6 +8,7 @@ class: rifle
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 transform_group: javlok
+mode_switch_seconds: 0.0
 mod_pools: [primary, rifle]   # CompatibilityTags PROJECTILE, AOE, IMPACTEXPLODE
 compatibility_tags: [aoe]
 mastery_rank: 7

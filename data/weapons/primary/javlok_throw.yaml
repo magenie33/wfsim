@@ -58,10 +58,6 @@ attack:
     forced_procs: [impact]
     damage: { heat: 300 }   # total 300
 
-unmodeled:
-- reason: forced_reload
-- The spear must be retrieved before the weapon can be used again (wiki); the sim throws on a cadence and never retrieves it.
-
 bespoke:
   clip_explosion_bonus_per_round: 0.20
 

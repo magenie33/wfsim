@@ -132,7 +132,9 @@ pub(super) fn before_the_shot(
             );
             // `active` already picks the form whose magazine is about to be
             // checked, so this is THAT form's cost.
-            if eff >= 1.0 - 1e-9 {
+            if active.bespoke.as_ref().is_some_and(|b| b.clip_explosion_bonus_per_round > 0.) {
+                if bespoke.dry_throw_ready { 0. } else { 1. }
+            } else if eff >= 1.0 - 1e-9 {
                 0.0
             } else if active.charges_from_magazine || active.bespoke.as_ref().is_some_and(|b| b.magazine_fraction_damage) {
                 1.0
@@ -256,9 +258,18 @@ pub(super) fn before_the_shot(
                 // all until the cooldown is out.
                 syndicate.points = 0.0;
                 syndicate.ready_at = t + sy.cooldown_seconds;
-                arc.wielder_at(&params.tenno, t).surge(sy, t, &mut r.incoming);
+                let wielder = arc.wielder_at(&params.tenno, t);
+                wielder.surge(sy, t, &mut r.incoming);
+                let moving_center = params.scene_3d.as_ref().and_then(|scene| scene.input().player_travel
+                    .map(|travel| (scene, scene.player_origin().along(wielder.travel_offset(travel), 1.))));
+
                 for (index, body) in bodies.iter_mut().enumerate() {
-                    if body.state.phase != Phase::Physical || params.player_distance_m(index, body.state.at) > sy.radius_m {
+                    let distance = moving_center.map_or_else(|| params.player_distance_m(index, body.state.at), |(scene, center)| {
+                        let root = scene.root(index);
+                        let pos = body.debuffs.displacement.map_or(root, |m| root.along(m.offset(t), 1.));
+                        pos.minus(center).length()
+                    });
+                    if body.state.phase != Phase::Physical || distance > sy.radius_m {
                         continue;
                     }
                     let foe = params.body(index).expect("arena body").params;
@@ -284,6 +295,18 @@ pub(super) fn before_the_shot(
         }
         let active = params.cycle.as_ref().filter(|_| incarnon.in_base_form)
             .map_or(params, |cy| &cy.base_form);
+        if let Some((mites, scene)) = active.bespoke.as_ref().and_then(|b| b.mite_launcher).zip(params.scene_3d.as_deref()) {
+            let eligible: Vec<_> = bodies.iter().map(|b| b.state.phase == Phase::Physical).collect();
+            let offset = bespoke.teleport_shift.unwrap_or(crate::rules::geometry::Vec3([0.; 3]));
+            let origin = scene.player_origin().along(offset, 1.);
+            let camera = scene.camera().along(offset, 1.);
+            let flight = scene.launch_flight(false, 0., 0., &eligible, None);
+            let dir = flight.aim_target.minus(camera).normalized().unwrap_or(flight.direction);
+            let reach = active.range_m * active.projectile_speed_mps.unwrap_or(40.) / 40.;
+            if scene.beam_acquire(origin, camera, dir, mites.cone_deg, reach, &eligible).is_empty() {
+                return Flow::Break;
+            }
+        }
         if let Some(weapon) = active.bespoke.as_ref().filter(|b| b.magazine_deployment_seconds > 0.0) {
             if bespoke.deployment_refill != Some(ammo.refills) && can_fire(ammo.available(params, incarnon), next_cost) {
                 let speed = live_reload_speed(params, active, *rs_armed, buff_stacks, t);

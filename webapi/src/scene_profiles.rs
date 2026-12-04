@@ -120,6 +120,8 @@ struct SourceRequest {
     #[serde(default)]
     ballistic_target_velocities_mps: Vec<Vec3>,
     #[serde(default)]
+    player_travel: Option<wfsim_engine::model::PlayerTravel>,
+    #[serde(default)]
     incoming_fire: Vec<wfsim_engine::model::IncomingRay>,
     #[serde(default)]
     reticle_updates: Vec<wfsim_engine::model::ReticleUpdate>,
@@ -406,6 +408,7 @@ pub(crate) fn source_default<'a>(
         preset,
         projectile_wall_half_extents_m,
         ballistic_target_velocities_mps,
+        player_travel,
         incoming_fire,
         reticle_updates,
         placement,
@@ -531,6 +534,7 @@ pub(crate) fn source_default<'a>(
             maximum_flight_seconds: 2.,
             projectile_wall_half_extents_m,
             ballistic_target_velocities_mps,
+        player_travel,
             incoming_fire,
             reticle_updates,
             placement: resolved_placement,

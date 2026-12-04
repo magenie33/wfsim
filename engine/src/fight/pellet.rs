@@ -565,7 +565,7 @@ pub(super) fn settle_pellet(
             _ => 0.0,
         };
     let arcane_base_damage = live_base_damage_additions(params, active, arc, buff_stacks,
-        bd_reload_add + bd_eximus_add, t, tennokai_heavy)
+        bd_reload_add + bd_eximus_add + f64::from(t < bespoke.mercy_boon_until), t, tennokai_heavy)
         + if bespoke.precision_live { active.bespoke.as_ref().map_or(0., |b| b.melee_precision_bonus) } else { 0. };
     // FEIGNED RETREAT / SWIFT CONCLUSION: a condition on the TARGET,
     // evaluated per instance because the target's health is falling
@@ -2174,7 +2174,19 @@ pub(super) fn settle_pellet(
             bespoke.glass_cast_fired = false;
             arc.shatter_glass(seat, &mut bodies[body_index], body_index, arena, t);
         }
-        let settled = bodies[body_index].state.apply(
+        let mercy = spatial.is_some_and(|impact| impact.mercy) && direct && bodies[body_index].can_mercy(&params.foe, t);
+        let settled = if mercy {
+            let (hit, account) = bodies[body_index].state.execution(&params.foe, t, &mit, rec, DamageType::Cinematic);
+            breakdown = account;
+            if let Some(scene) = &params.scene_3d {
+                let root = scene.root(body_index);
+                let dir = scene.player_origin().minus(root).normalized().unwrap_or(crate::rules::geometry::Vec3([0.,0.,-1.]));
+                bespoke.teleport_shift = Some(root.along(dir, 1.).minus(scene.player_origin()));
+            }
+            bespoke.mercy_boon_until = t + active.bespoke.as_ref().map_or(0., |b| b.mercy_boon_seconds);
+            hit
+        } else {
+            bodies[body_index].state.apply(
             raw,
             shares,
             head_direct,
@@ -2184,7 +2196,14 @@ pub(super) fn settle_pellet(
             &mit,
             params.overguard_multiplier(),
             breakdown.as_mut(),
-        );
+        )
+        };
+        if direct && !settled.killed && !mercy {
+            if let Some(mites) = active.bespoke.as_ref().and_then(|b| b.mite_launcher) {
+                entities.push(Entity::Mite(MiteTick { owner: seat, body: body_index, generation: hit_generation,
+                    at: t + 1., remaining: mites.ticks }));
+            }
+        }
         let culling = active.bespoke.as_ref().filter(|b| b.ink_cull_fraction > 0.0)
             .filter(|_| !fixed_stage && settled.effective > 0.0 && !settled.killed)
             .and_then(|ink| {
@@ -2720,7 +2739,8 @@ pub(super) fn settle_pellet(
                 sniper_combo.last_hit = t;
             }
             r.sources.direct += effective;
-            add_by_type(&mut r.sources.direct_by_type, shares, effective, &col);
+            if mercy { r.sources.direct_by_type[DamageType::Cinematic as usize] += effective; }
+            else { add_by_type(&mut r.sources.direct_by_type, shares, effective, &col); }
         } else {
             r.sources.radial += effective;
             add_by_type(&mut r.sources.radial_by_type, shares, effective, &col);
@@ -2981,7 +3001,7 @@ pub(super) fn settle_pellet(
                 t,
                 seat,
                 body_index,
-                || qvec.dominant(),
+                || if mercy { DamageType::Cinematic } else { qvec.dominant() },
                 match (part.is_head && !fixed_stage, tier > 0) {
                     (true, true) => PopKind::HeadCrit,
                     (true, false) => PopKind::Head,
@@ -2991,7 +3011,7 @@ pub(super) fn settle_pellet(
                 breakdown.as_ref(), settled,
                 Some(&bodies[body_index].debuffs),
                 ledger::Clock::Hit,
-                || Instance {
+                || if mercy { Instance { base: settled.raw, ..Default::default() } } else { Instance {
                     origin: if spatial.is_some_and(|s| s.lightning) {
                         crate::record::Origin::Chain
                     } else if spatial.is_some_and(|s| s.redirected) {
@@ -3038,7 +3058,7 @@ pub(super) fn settle_pellet(
                     head: part.is_head && !fixed_stage,
                     crit_tier: tier,
                     procs: $procs,
-                },
+                } },
             );
             };
         }

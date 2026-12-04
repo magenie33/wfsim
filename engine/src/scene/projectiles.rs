@@ -23,9 +23,9 @@ impl Scene {
 
     pub(super) fn wall_contact(&self, from: Vec3, direction: Vec3) -> Option<(f64, Vec3)> {
         let half = self.input.projectile_wall_half_extents_m?;
-        let root = self.input.player.world.0;
+        let root = self.room_origin.0;
         let mut nearest = None;
-        for (axis, center, extent) in [(0, root[3], half[0]), (2, root[11], half[1])] {
+        for (axis, center, extent) in [(0, root[0], half[0]), (2, root[2], half[1])] {
             let v = direction.0[axis];
             if v.abs() < 1e-12 { continue; }
             let sign = v.signum();
@@ -40,7 +40,7 @@ impl Scene {
     }
 
     fn projectile_surface(&self, from: Vec3, direction: Vec3) -> (f64, Vec3) {
-        let floor = floor_distance(from, direction, self.input.player.world.0[7]);
+        let floor = floor_distance(from, direction, self.room_origin.0[1]);
         self.wall_contact(from, direction).filter(|(d, _)| *d < floor)
             .unwrap_or((floor, Vec3([0., 1., 0.])))
     }

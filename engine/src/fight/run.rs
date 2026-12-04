@@ -583,7 +583,7 @@ pub fn run_once_traced(
     let has_evolution_fields = seats.iter().any(|s| s.params.evolution_field.is_some() || s.params.melee_perks.shard_echo.is_some() || s.params.shockwave.is_some_and(|wave| wave.shatters_glass));
     let has_scheduled_entities = seats.iter().any(|s| {
         s.params.embed.is_some_and(|e| e.hover_seconds.is_some()) || s.params.melee_perks.rapiers.is_some() || s.params.heavy_shock_fraction > 0.0 || s.params.blob.is_some()
-            || s.params.bespoke.as_ref().is_some_and(|b| b.attraction_field.is_some() || b.harpoon.is_some())
+            || s.params.bespoke.as_ref().is_some_and(|b| b.attraction_field.is_some() || b.harpoon.is_some() || b.mite_launcher.is_some())
             || s.params.wait_for_lingering
             || s.params.cycle.as_ref().is_some_and(|c| c.base_form.blob.is_some())
             || s.other.as_ref().is_some_and(|o| {
@@ -650,6 +650,7 @@ pub fn run_once_traced(
                     Entity::HeavyShock(s) => Some((s.owner.0, s.at)),
                     Entity::ShardHit(h) => Some((h.owner.0, h.at)),
                     Entity::Rapier(h) => Some((h.owner.0, h.at)),
+                    Entity::Mite(h) => Some((h.owner.0, h.at)),
                     Entity::Pile(p) => e.due().map(|at| (p.owner.0, at)),
                     Entity::Cloud(f) if f.evolution || f.attraction.is_some() || f.attached_host.is_some() || f.part.melee_scaling.is_some() => e.due().map(|at| (f.owner.0, at)),
                     _ => None,
@@ -705,7 +706,7 @@ pub fn run_once_traced(
                     None if guard => {
                         r.incoming.blocked += hit.damage;
                         if hit.damage > 0.0 && me.params.form.is_melee() && !me.params.combo_frozen {
-                            let chance = me.params.combo_count_chance + me.params.melee_perks.block_combo_chance;
+                            let chance = me.params.combo_count_chance + me.params.melee_perks.block_combo_chance + me.params.tenno.carried_block_combo;
                             let gained = swing_combo_gain(1.0, 1.0, chance, me.params.combo_gain_chance, &mut |p| me.d.spine.chance(p));
                             if hit.at > me.melee.combo_expiry { me.melee.combo_points = 0.0; }
                             me.melee.combo_points += gained;
@@ -949,6 +950,9 @@ pub fn run_once_traced(
                         me.beam = BeamRamp::default();
                     }
                     o.frozen_beam.swap(&mut me.beam, &mut me.target_ramps, me.next_t, t);
+                    if o.params.bespoke.as_ref().is_some_and(|b| b.clip_explosion_bonus_per_round > 0.) {
+                        me.bespoke.dry_throw_ready = me.ammo.loaded <= 0.;
+                    }
                     std::mem::swap(&mut me.params, &mut o.params);
                     std::mem::swap(&mut me.fixed, &mut o.fixed);
                     std::mem::swap(&mut me.apl, &mut o.apl);

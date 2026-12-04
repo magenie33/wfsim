@@ -169,6 +169,7 @@ pub struct Scene {
     slam_distance: Vec<f64>,
     equipped_fire: Option<attachment::PreparedFire>,
     player_origin: Vec3,
+    room_origin: Vec3,
     player_heading_xz: (f64, f64),
     player_scale: f64,
     aim_regime_default: u8,
@@ -741,6 +742,9 @@ impl Scene {
     }
 
     fn prepare_internal(mut input: Scene3d, count: usize, head_center: bool, aim: Option<FloorAim>, proxy_limit: usize) -> Result<Self, String> {
+        if input.player_travel.is_some_and(|travel| travel.velocity_mps.0.iter().any(|v| !v.is_finite())) {
+            return Err("player_travel needs a finite XYZ velocity".into());
+        }
         if input.reticle_updates.iter().any(|k| !k.at.is_finite() || k.at < 0.0 || k.point.0.iter().any(|v| !v.is_finite()))
             || input.reticle_updates.windows(2).any(|pair| pair[0].at >= pair[1].at) {
             return Err("reticle_updates needs finite points and strictly increasing times".into());
@@ -1017,6 +1021,7 @@ impl Scene {
             slam_distance,
             equipped_fire,
             player_origin: root,
+            room_origin: root,
             player_heading_xz,
             player_scale,
             aim_regime_default: 0,
@@ -1079,6 +1084,16 @@ impl Scene {
         self.rebuild_pose(input)
     }
 
+    pub(crate) fn with_player_offset(&self, offset: Vec3) -> Option<Self> {
+        let mut input = self.input.clone();
+        input.placement = Placement::Supplied;
+        for (axis, delta) in offset.0.into_iter().enumerate() {
+            input.player.world.0[axis * 4 + 3] += delta;
+        }
+        input.reference_point = input.reference_point.along(offset, 1.);
+        self.rebuild_pose(input)
+    }
+
     pub(crate) fn with_offsets(&self, offsets: &[Vec3]) -> Option<Self> {
         let mut input = self.input.clone();
         input.placement = Placement::Supplied;
@@ -1093,6 +1108,7 @@ impl Scene {
     fn rebuild_pose(&self, input: Scene3d) -> Option<Self> {
         let mut scene = Self::prepare_internal(input, self.bodies.len(), self.head_center, self.floor_aim,
             128 + crate::formation::MAX_COMBATANTS).ok()?;
+        scene.room_origin = self.room_origin;
         scene.reference_fallback = self.reference_fallback;
         scene.weakpoint_aim = self.weakpoint_aim;
         scene.miss_chance = self.miss_chance;

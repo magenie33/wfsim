@@ -224,6 +224,31 @@ pub(super) struct ColdTrailTick {
     pub(super) interval_seconds: f64,
 }
 
+#[derive(Debug, Clone, Copy)]
+pub(super) struct MiteTick {
+    pub(super) owner: Seat,
+    pub(super) body: usize,
+    pub(super) generation: u32,
+    pub(super) at: f64,
+    pub(super) remaining: u32,
+}
+
+#[wfsim_gas_macro::metered]
+pub(super) fn mite_tick(tick: MiteTick, turn: &mut Turn, r: &mut RunResult,
+    rec: &mut crate::record::Record, bodies: &mut [Body]) {
+    let active = turn.params;
+    let Some(spec) = active.body(tick.body) else { return };
+    let here = &mut bodies[tick.body];
+    let mit = here.debuffs.mitigation(tick.at, active.status_duration_multiplier, active.armor_strip_per_puncture,
+        active.squad.enemy_armor_multiplier);
+    let mut procs = vec![DamageType::Impact, DamageType::Magnetic];
+    procs.retain(|p| !spec.params.status_immunities.contains(p));
+    let mut scale = weapon_status_scale(turn, active, tick.at);
+    scale.mb_live = 0.;
+    settle_procs(&procs, tick.owner, tick.at, tick.body, scale, &mut here.debuffs, turn.gal, turn.arc,
+        &mut here.state, turn.params, active, &mit, r, rec, &mut turn.d.status, spec.params, DEPTH_PROC);
+}
+
 /// Static bodies enter the trail when the projectile passes them.
 #[wfsim_gas_macro::metered]
 pub(super) fn lay_cold_trail(owner: Seat, active: &FightParams, at: f64, entities: &mut Vec<Entity>) {

@@ -4503,3 +4503,18 @@ explosion queries the moved bodies at detonation. Overguard prevents movement.
 Where a source gives a reach without a reel curve, the simulation assumes
 constant speed. The declared speeds are 60 m/s for Harpak, 50 m/s for Paracyst,
 5 m/s for Ferrox and 8 m/s for Proboscis Cernos.
+
+A supplied 3D scene can give the wielder a world-space velocity through
+`player_travel.velocity_mps`. Ground movement integrates Blight's speed bonus.
+Travel with `parkour: true` integrates Truth's parkour velocity bonus. The
+camera and muzzle move together, including when the active boon expires
+between shots. Scenario room walls stay fixed in world space.
+
+Coda Bassocyst alternate fire requires a target within a 25 m lock range
+scaled by projectile speed. The client lock cone is 30 degrees. Up to six
+distinct targets receive one attachment per pull. Each attachment follows
+the current individual, forcing Impact and Magnetic each second for 10 s.
+Its contact packet is 303 Blast and the separate script tick has zero base
+damage. An eligible enemy directly under the reticle instead triggers the
+Parazon Mercy predicate, teleports the wielder to the victim and refreshes the
+20 s additive base damage and multishot bonuses.

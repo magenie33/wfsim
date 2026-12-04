@@ -497,6 +497,14 @@ pub struct AttractionField {
     pub replace_previous: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MiteLauncher {
+    pub targets: usize,
+    pub cone_deg: f64,
+    pub ticks: u32,
+}
+
 /// Weapon-declared bespoke combat mechanics, boxed so ordinary weapons pay one pointer.
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -505,6 +513,8 @@ pub struct BespokeSpec {
     pub radial_extra_proc_seconds: f64,
     pub excluded_final_damage_family: Option<String>,
     pub harpoon: Option<Harpoon>,
+    pub mite_launcher: Option<MiteLauncher>,
+    pub mercy_boon_seconds: f64,
     pub attraction_field: Option<AttractionField>,
     pub precision_on_headshot: u32,
     pub melee_precision_bonus: f64,
