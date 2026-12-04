@@ -85,9 +85,7 @@ jobs:
       WFSIM_CLI_BUILD: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
-        with:
-          toolchain: "1.97.1"
+      - uses: ./.github/actions/rust-toolchain
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
           workspaces: client
@@ -97,7 +95,7 @@ jobs:
         run: cargo build --release --locked --manifest-path client/Cargo.toml
       - if: runner.os == 'Linux'
         run: |
-          docker run --rm -v "$PWD:/src" -w /src -e WFSIM_CLI_BUILD rust:1.97.1-bullseye \
+          docker run --rm -v "$PWD:/src" -w /src -e WFSIM_CLI_BUILD "rust:${WFSIM_RUST_VERSION}-bullseye" \
             sh -c 'cargo test --locked --manifest-path client/Cargo.toml && cargo build --release --locked --manifest-path client/Cargo.toml'
       - shell: bash
         env:

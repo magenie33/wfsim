@@ -79,10 +79,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
 
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+      - uses: ./.github/actions/rust-toolchain
         with:
-          # keep in sync with mise.toml and ci.yml
-          toolchain: "1.97.1"
           # Both slices of the universal Mac binary; ignored elsewhere.
           targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
 

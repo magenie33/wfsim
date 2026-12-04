@@ -33,7 +33,30 @@ function fixture(source, saved = {}) {
 }
 const equal = (actual, expected, label) => assert.equal(JSON.stringify(actual), JSON.stringify(expected), label);
 
+async function checkPairedFleet(source) {
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  const lane = { busy: 0, async send(message) {
+    if (message.kind === "merge") return message.shards.flat();
+    if (message.from === 0) await held;
+    return Array.from({ length: message.count }, (_, i) => 2 * (message.from + i + 1));
+  } };
+  const scope = vm.createContext({ WASM: true, performance, lanes: () => [lane, lane],
+    poolSize: () => 2, freeLane: () => lane });
+  const fleet = source.slice(source.indexOf("async function simulateFleet("), source.indexOf("/// STOP EVERY WASM CALL"));
+  const result = vm.runInContext(fleet + "\nsimulateFleet({ runs: 12 })", scope);
+  await new Promise(resolve => setImmediate(resolve));
+  release();
+  const runs = Array.from(await result);
+  const baseline = Array.from({ length: 12 }, (_, i) => i + 1);
+  assert.deepEqual(runs, baseline.map(value => 2 * value), "a late first shard retains its position");
+  const gains = readFileSync(new URL("../web/src/static/app/54-gains.js", import.meta.url), "utf8");
+  const compare = vm.runInContext(gains.slice(0, gains.indexOf("const GAIN_SEED")) + "\ngainOver", scope);
+  assert.equal(compare({ v: 13, runs }, { v: 6.5, runs: baseline }).se, 0);
+}
+
 export async function checkComputeRanges(source = read()) {
+  await checkPairedFleet(source);
   const defaults = fixture(source);
   equal(defaults.computeRange("solo"), { min: 0, max: 50 }, "Solo defaults to 0–50");
   equal(defaults.computeRange("together"), { min: 0, max: 50 }, "Together defaults to 0–50");

@@ -19,7 +19,7 @@ export const CONSUMER_JOBS = { mcp: ['site', 'checks', 'mcp'], bot: ['site', 'ch
 export const OPTIONAL_NATIVE_JOBS = ['native-mac', 'native-linux'];
 const SERVICE_CHECK_JOBS = [...BROWSER_JOBS, 'runtime', 'protocol', 'factory-cases', 'factory'];
 const CI_WIRING = ['.github/workflows/ci.yml', '.github/workflows/ship.yml',
-  '.github/actions/site-tools/action.yml', '.github/actions/built-site/action.yml',
+  '.github/actions/rust-toolchain/action.yml', '.github/actions/site-tools/action.yml', '.github/actions/built-site/action.yml',
   '.github/actions/site-tools/install.sh', 'scripts/check_site_setup.mjs',
   'scripts/ci_policy.mjs', 'scripts/ci_runs.mjs', 'scripts/check_ci_policy.mjs',
   'scripts/ci_client_inputs.mjs', 'scripts/gen_worker_parts.mjs',

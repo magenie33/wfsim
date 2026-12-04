@@ -30,10 +30,8 @@ runs:
         bash "$GITHUB_ACTION_PATH/install.sh" '${{ inputs.build }}' "$v"
         test -f /usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc
         echo "$llvm/bin" >> "$GITHUB_PATH"
-    - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+    - uses: ./.github/actions/rust-toolchain
       with:
-        # keep in sync with mise.toml
-        toolchain: "1.97.1"
         targets: wasm32-unknown-unknown, x86_64-pc-windows-msvc
     # A partial cache hit can clean the prepared release files under target.
     - if: inputs.build != 'publish'

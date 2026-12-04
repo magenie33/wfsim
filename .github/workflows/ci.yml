@@ -258,10 +258,8 @@ jobs:
       matrix: ${{ fromJSON(needs.plan.outputs.test_matrix) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+      - uses: ./.github/actions/rust-toolchain
         with:
-          # keep in sync with mise.toml
-          toolchain: "1.97.1"
           components: clippy
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
@@ -304,10 +302,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+      - uses: ./.github/actions/rust-toolchain
         with:
-          # keep in sync with mise.toml
-          toolchain: "1.97.1"
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -331,10 +327,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+      - uses: ./.github/actions/rust-toolchain
         with:
-          # keep in sync with mise.toml
-          toolchain: "1.97.1"
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
       - name: One source builds one module, and data moves only the pack
@@ -350,10 +344,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
-        with:
-          # keep in sync with mise.toml
-          toolchain: "1.97.1"
+      - uses: ./.github/actions/rust-toolchain
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
       - name: Every published row is a legal build
         run: cargo test -p wfsim-cli --lib every_published_row_is_a_legal_build -- --ignored
@@ -514,10 +505,8 @@ jobs:
           fi
           echo "go=true" >> "$GITHUB_OUTPUT"
       - if: steps.due.outputs.go == 'true'
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        uses: ./.github/actions/rust-toolchain
         with:
-          # keep in sync with mise.toml and ci.yml
-          toolchain: "1.97.1"
           targets: ${{ matrix.arch }}-apple-darwin
           components: llvm-tools-preview
       - if: steps.due.outputs.go == 'true'
@@ -813,9 +802,8 @@ jobs:
       - name: Live board uploads preserve progress within bounded cycles
         if: matrix.group == 'pg-factory'
         run: node scripts/check_live_publish.mjs
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+      - uses: ./.github/actions/rust-toolchain
         with:
-          toolchain: "1.97.1"
           components: clippy
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
@@ -1433,9 +1421,7 @@ jobs:
       # what came out the far end. What a player PLACES and what the library
       # HOLDS is one question; this is the only place it is asked.
       - if: matrix.group == 'library'
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
-        with:
-          toolchain: "1.97.1"
+        uses: ./.github/actions/rust-toolchain
       - if: matrix.group == 'library'
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2
         with:
