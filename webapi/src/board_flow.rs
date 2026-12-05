@@ -176,8 +176,13 @@ pub fn observation(record: &Value, raw: Option<&Value>) -> Value {
             for field in ["carried_melee", "carried_primary"] {
                 if object.get(field).is_some_and(Value::is_null) {object.remove(field);}
             }
-            if object.get("ground_finishers").and_then(Value::as_bool)==Some(false) {object.remove("ground_finishers");}
-            if object.get("overshield_points").and_then(Value::as_f64)==Some(0.0) {object.remove("overshield_points");}
+            for field in ["ground_finishers", "sprint_on_reload", "holster_to_refill"] {
+                if object.get(field).and_then(Value::as_bool) == Some(false) { object.remove(field); }
+            }
+            for (field, default) in [("overshield_points", 0.0), ("trigger_release_seconds", 0.0),
+                ("airborne_detonation_seconds", 0.0), ("charge_release_pct", -1.0)] {
+                if object.get(field).and_then(Value::as_f64) == Some(default) { object.remove(field); }
+            }
         }
         let fight=crate::fight::parse_fight(&request)?;
         // Placement policies project to the same physical fight when their roots agree.
@@ -401,6 +406,12 @@ mod tests {
         for (key, neutral, active) in [
             ("incoming_hits", json!([]), json!([{"at":0,"damage":10,"blocking":false}])),
             ("carried_melee", Value::Null, json!({"weapon":"furax","mods":["amalgam_furax_body_count"]})),
+            ("carried_primary", Value::Null, json!({"weapon":"argonak","mods":[]})),
+            ("sprint_on_reload", json!(false), json!(true)),
+            ("holster_to_refill", json!(false), json!(true)),
+            ("trigger_release_seconds", json!(0), json!(1)),
+            ("charge_release_pct", json!(-1), json!(0)),
+            ("airborne_detonation_seconds", json!(0), json!(0.5)),
             ("ground_finishers", json!(false), json!(true)),
             ("overshield_points", json!(0), json!(100)),
         ] {
