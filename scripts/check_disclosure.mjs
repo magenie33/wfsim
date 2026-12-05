@@ -270,20 +270,12 @@ for (const lang of ["en", "zh"]) {
         return marked === !!(w && (w.unmodeled || []).length);
       });
 
-    // 7b. THE TODO CHIP, on a weapon that still has one.
-    //
-    // NOT read off the Stug above: that stops working the day its last inert
-    // perk is modelled, which is the check succeeding at its job and then
-    // failing for it. The assertion is
-    // that the gold "not modelled YET" chip still RENDERS, so it has to be
-    // asked of a weapon that has one; the Felarx does, and it also carries
-    // three weapon-level gaps of its own.
-    //
-    // The day nothing in the roster is inert, this stops finding a weapon and
-    // says so, which is the right way to learn that the ratchet reached zero.
-    history.pushState({}, '', '/weapons/Felarx/builder'); route(); await sleep(3200);
+    const todoCarrier = META.weapons.find(w => (w.evolutions || []).some(t =>
+      t.options.some(o => o.fully_unmodeled && o.unmodeled.length && !o.out_of_scope.length)));
+    if (!todoCarrier) throw new Error('The disclosure check needs a fully unmodelled evolution fixture');
+    out.todoCarrier = todoCarrier.id;
+    history.pushState({}, '', '/weapons/' + urlSlug(todoCarrier) + '/builder'); route(); await sleep(3200);
     out.todoChips = evoRows('.exchip.unmod').map(e => e.textContent.trim());
-    out.todoScope = evoRows('.exchip.scope').map(e => e.textContent.trim());
 
     // 7b-2. THE FIFTH KIND OF ADMISSION: THE CARD ITSELF IS WRONG.
     //
@@ -411,7 +403,7 @@ for (const lang of ["en", "zh"]) {
   // drawn", and the pair below says that better: a todo AND an edge, both on
   // screen, told apart.
   check(`[${lang}] evolution tiles carry a chip`, r.todoChips.length >= 1,
-    `${r.todoChips.length} chips on the Felarx`);
+    `${r.todoChips.length} chips on ${r.todoCarrier}`);
 
   // THE FIFTH ADMISSION, and the one that is not a shortfall.
   check(`[${lang}] a perk whose CARD is wrong says so on the card`,
