@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.6769 | Frostbite, Pistol Pestilence, Primed Heated Charge, Scorch, Galvanized Diffusion, Hornet Strike, Primed Target Cracker, Pistol Elementalist, Secondary Enervate | 2026-10-24 05:57 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 1.9762 | Frostbite, Pistol Pestilence, Primed Heated Charge, Galvanized Diffusion, Hornet Strike, Primed Target Cracker, Pistol Elementalist, Magnetic Might, Secondary Enervate | 2026-10-24 05:57 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- The cloud arrives 1 s after the dart lands (wiki); here it resolves on impact, so nothing walks out of it.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Zakti_Prime

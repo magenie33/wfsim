@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.3341 | Jolt, Pistol Pestilence, Primed Heated Charge, Galvanized Diffusion, Hornet Strike, Primed Target Cracker, Galvanized Shot, Pistol Elementalist, Secondary Enervate | 2026-10-24 06:11 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 1.1464 | Primed Heated Charge, Pistol Acuity, Hornet Strike, Primed Target Cracker, Galvanized Shot, Pistol Elementalist, Pressurized Magazine, Magnetic Might, Primed Steady Hands, Secondary Fortifier | 2026-10-31 05:41 UTC · ea828b371375 |
 
-## Not modelled here
-
-- The bubbles explode 0.6-0.8 s after landing, which can let enemies leave the radius (page); here the blast resolves on impact, so nothing escapes.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Kompressa_Prime

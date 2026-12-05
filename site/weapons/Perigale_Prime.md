@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 5.1453 | Cryo Rounds, Infected Clip, Wildfire, Heavy Caliber, Primary Acuity, Serration, Vile Acceleration, Vital Sense, Primary Crux | 2026-10-24 05:48 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 14.4730 | Cryo Rounds, Infected Clip, Wildfire, Heavy Caliber, Primary Acuity, Serration, Vile Acceleration, Vital Sense, Primary Crux | 2026-10-24 05:35 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- Voruna's signature bonus is not modelled: carried by her, the ammo pool grows to 56.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Perigale_Prime

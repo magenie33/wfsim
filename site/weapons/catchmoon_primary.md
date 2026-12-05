@@ -19,11 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.1635 | Incendiary Coat, Blaze, Galvanized Hell, Primed Point Blank, Primed Ravage, Galvanized Savvy, Critical Deceleration, Shotgun Elementalist, Pax Seeker, Primary Crux | 2026-10-27 12:59 UTC · 14c617506965 |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 0.5788 | Incendiary Coat, Galvanized Hell, Primed Point Blank, Primed Ravage, Galvanized Savvy, Critical Deceleration, Shotgun Elementalist, Magnetic Strafe, Pax Seeker, Primary Crux | 2026-10-27 12:35 UTC · 14c617506965 |
 
-## Not modelled here
-
-- The guaranteed Impact proc reaches only 9 m (further with Projectile Speed mods) but is applied at every distance here.
-- Eclipse's damage buff does not reach this chamber in game (wiki, Bugs); here a buff reaches every weapon, so with Eclipse up the number reads high.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/catchmoon_primary

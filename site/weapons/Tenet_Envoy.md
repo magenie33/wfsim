@@ -19,11 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.4236 | Primed Cryo Rounds, Malignant Force, Galvanized Chamber, Heavy Caliber, Galvanized Aptitude, Critical Delay, Vile Acceleration, Vital Sense, Vigilante Supplies, Primary Compression | 2026-10-24 03:12 UTC · db272037fe1d |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 4.6875 | Primed Cryo Rounds, Malignant Force, Galvanized Chamber, Heavy Caliber, Galvanized Aptitude, Critical Delay, Vile Acceleration, Vital Sense, Vigilante Supplies, Primary Compression | 2026-10-24 03:23 UTC · db272037fe1d |
 
-## Not modelled here
-
-- The rockets can be guided by aiming and fired from behind cover, at half speed while guided (20 m/s against 40). The target here does not move, so guidance changes nothing.
-- A rocket that hits nothing detonates after 6 s; the sim does not model a miss.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Tenet_Envoy

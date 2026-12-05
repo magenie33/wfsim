@@ -19,11 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 1.9085 | Malignant Force, Rime Rounds, Thermite Rounds, Primary Acuity, Serration, Galvanized Aptitude, Vital Sense, Magnetic Capacity, Primary Compression | 2026-10-24 04:37 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 10.1571 | Primed Cryo Rounds, Malignant Force, Hellfire, Primary Acuity, Galvanized Aptitude, Vile Acceleration, Vital Sense, Magnetic Capacity, Primary Compression | 2026-10-24 04:56 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- The rockets arm only after 7 m (wiki); closer, they hit without exploding. The sim applies the explosion at every range, so a fight set inside 7 m reads high by the whole explosion, most of the weapon.
-- Reloading while sprinting gives +25% reload speed (+50% on Gauss); nobody moves here, so the reload is always the standing one.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Acceltra_Prime

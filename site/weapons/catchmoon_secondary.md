@@ -21,7 +21,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 
 ## Not modelled here
 
-- The guaranteed Impact proc reaches only 9 m (further with Projectile Speed mods) but is applied at every distance here.
 - Eclipse's damage buff does not reach this chamber in game (wiki, Bugs); here a buff reaches every weapon, so with Eclipse up the number reads high.
 
 ## In WFSim

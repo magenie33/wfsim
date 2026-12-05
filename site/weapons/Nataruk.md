@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | alternate | 1.4164 | Hellfire, Thermite Rounds, Heavy Caliber, Primary Acuity, Primed Shred, Serration, Galvanized Aptitude, Vital Sense, Terminal Velocity, Primary Crux | 2026-10-22 18:44 UTC · 62a82930d1d3 |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | alternate | 4.1336 | Hellfire, Thermite Rounds, Heavy Caliber, Primary Acuity, Primed Shred, Serration, Galvanized Aptitude, Vital Sense, Terminal Velocity, Primary Crux | 2026-10-24 05:18 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- This is the perfect release, not the ordinary full draw: the arsenal shows it and this entry carries its numbers. A mistimed release gets the module's second attack instead, a one-second draw for less damage, which is not carried. The engine has no way to describe a timing window, so one weapon cannot carry both.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Nataruk

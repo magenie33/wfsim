@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.7957 | Primed Cryo Rounds, Malignant Force, Thermite Rounds, Primary Acuity, Internal Bleeding, Serration, Semi-Rifle Cannonade, Vital Sense, Vigilante Supplies, Primary Deadhead | 2026-10-24 05:34 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 4.3510 | Primed Cryo Rounds, Malignant Force, Thermite Rounds, Primary Acuity, Internal Bleeding, Serration, Semi-Rifle Cannonade, Vital Sense, Vigilante Supplies, Primary Deadhead | 2026-10-24 05:34 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- An enemy killed directly by it leaves a Gas cloud whose ticks deal half the killing shot's damage (wiki). The engine has no hit that exists only after a kill, so against anything that dies the number reads low by roughly a third.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Purgator_1

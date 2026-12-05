@@ -19,11 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.009576 | Primed Charged Shell, Toxic Barrage, Primed Chilling Grasp, Galvanized Hell, Primed Point Blank, Primed Ravage, Critical Deceleration, Vigilante Armaments, Galvanized Acceleration, Primary Frostbite | 2026-10-26 05:43 UTC · 3194962a0af7 |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 0.07775 | Primed Charged Shell, Toxic Barrage, Primed Chilling Grasp, Galvanized Hell, Primed Point Blank, Primed Ravage, Critical Deceleration, Vigilante Armaments, Galvanized Acceleration, Primary Frostbite | 2026-10-26 05:43 UTC · 3194962a0af7 |
 
-## Not modelled here
-
-- The guaranteed Impact proc reaches only 14 m but is applied at every distance here, so past 14 m the number reads slightly high.
-- Its innate punch through does not pass surfaces when the projectile's centre hits one; this fight has no surfaces, so this changes nothing here.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Arca_Plasmor

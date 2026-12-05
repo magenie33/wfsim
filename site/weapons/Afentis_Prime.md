@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | alternate | 0.7581 | Hellfire, Thermite Rounds, Heavy Caliber, Primary Acuity, Critical Delay, Hammer Shot, Semi-Rifle Cannonade, Vital Sense, Primary Bulwark | 2026-10-24 05:26 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | alternate | 2.6114 | Hellfire, Thermite Rounds, Heavy Caliber, Primary Acuity, Critical Delay, Hammer Shot, Semi-Rifle Cannonade, Vital Sense, Primary Bulwark | 2026-10-24 05:32 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- A direct hit forces a knockdown and the explosion a ragdoll; neither is damage, and enemies here are neither knocked down nor thrown.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Afentis_Prime

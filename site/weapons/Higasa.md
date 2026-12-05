@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.5964 | Hellfire, Primary Acuity, Primed Shred, Galvanized Scope, Higasa Serration, Rifle Elementalist, Vile Acceleration, Vital Sense, Terminal Velocity, Primary Crux | 2026-10-22 21:55 UTC · 62a82930d1d3 |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 1.6460 | Hellfire, Primary Acuity, Primed Shred, Galvanized Scope, Higasa Serration, Rifle Elementalist, Vile Acceleration, Vital Sense, Terminal Velocity, Primary Crux | 2026-10-22 17:18 UTC · 62a82930d1d3 |
 
-## Not modelled here
-
-- Aiming raises a shield that blocks frontal projectiles, closing on a reload or a charge (wiki). Nothing shoots back here; the number is unaffected.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Higasa

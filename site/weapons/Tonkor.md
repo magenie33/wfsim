@@ -19,12 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.06580 | Primed Cryo Rounds, Malignant Force, Hellfire, Galvanized Chamber, Serration, Critical Delay, Semi-Rifle Cannonade, Vital Sense, Primary Compression | 2026-10-24 05:45 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 0.4395 | Primed Cryo Rounds, Malignant Force, Hellfire, Galvanized Chamber, Serration, Critical Delay, Semi-Rifle Cannonade, Vital Sense, Primary Compression | 2026-10-24 05:46 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- The grenades arm only after 7.5 m and deal much less damage without exploding (wiki). The sim applies the explosion at every range, so a fight set inside 7.5 m reads high by the whole explosion, 90% of the weapon.
-- A direct hit forces a knockdown (wiki). Enemies here are not knocked down; the number is unaffected.
-- Not offered here: Precision Strike and the launcher-exclusive Adhesive Blast.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Tonkor

@@ -19,11 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.3996 | High Voltage, Malignant Force, Galvanized Chamber, Heavy Caliber, Primed Firestorm, Serration, Speed Trigger, Vile Acceleration, Vigilante Supplies, Primary Compression | 2026-10-22 22:08 UTC · 62a82930d1d3 |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 1.0653 | High Voltage, Malignant Force, Galvanized Chamber, Heavy Caliber, Primed Firestorm, Serration, Speed Trigger, Vile Acceleration, Vigilante Supplies, Primary Compression | 2026-10-22 17:20 UTC · 62a82930d1d3 |
 
-## Not modelled here
-
-- Unverified projectile callback timing, scaling and secondary effects are not simulated.
-- The arrow also throws appendages that grab enemies within 9 m and drag them in, dealing 90 damage each (module). The engine carries one explosion per attack, so neither the pull nor the damage is counted.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Proboscis_Cernos

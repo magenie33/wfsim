@@ -19,11 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 1.4569 | Shell Shock, Toxic Barrage, Incendiary Coat, Galvanized Hell, Primed Ravage, Galvanized Savvy, Critical Deceleration, Shotgun Elementalist, Vigilante Supplies, Primary Crux | 2026-10-24 05:05 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 7.1776 | Incendiary Coat, Galvanized Hell, Primed Ravage, Galvanized Savvy, Critical Deceleration, Shotgun Barrage, Shotgun Elementalist, Magnetic Strafe, Vigilante Supplies, Primary Deadhead | 2026-10-24 05:17 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- Configured 3D projectile forms apply their declared fan or charge endpoints. Custom beam patterns and unselected firing variants use the declared approximation.
-- From the hip the seven beams spread; aiming focuses them on the crosshair (wiki). The sim aims, so all seven land: the ceiling against one enemy.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Phage

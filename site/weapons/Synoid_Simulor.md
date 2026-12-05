@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.3091 | Malignant Force, Rime Rounds, Wildfire, Thermite Rounds, Critical Delay, Rifle Elementalist, Semi-Rifle Cannonade, Vital Sense, Vigilante Supplies, Primary Crux | 2026-10-31 15:25 UTC · 4233a1ed03df |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 1.0664 | Malignant Force, Rime Rounds, Wildfire, Thermite Rounds, Critical Delay, Rifle Elementalist, Semi-Rifle Cannonade, Vital Sense, Vigilante Supplies, Primary Crux | 2026-10-31 15:25 UTC · 4233a1ed03df |
 
-## Not modelled here
-
-- The Entropy syndicate effect detonates enemies and restores the wielder's Energy (wiki). It runs on a syndicate meter the sim does not track; it is not counted.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Synoid_Simulor

@@ -6,10 +6,6 @@ Bow · Primary · Mastery Rank 8. 50 base damage (impact 50), 50% crit chance, 2
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=lenz
 
-## Not modelled here
-
-- The bubble holds what it catches until it collapses (wiki); crowd control, and enemies here neither move nor stop.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Lenz

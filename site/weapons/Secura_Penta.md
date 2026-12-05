@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.2207 | Primed Cryo Rounds, Malignant Force, Hellfire, Galvanized Chamber, Critical Delay, Napalm Grenades, Semi-Rifle Cannonade, Vital Sense, Primary Compression | 2026-10-24 05:29 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 0.9907 | Primed Cryo Rounds, Malignant Force, Hellfire, Galvanized Chamber, Serration, Critical Delay, Semi-Rifle Cannonade, Vital Sense, Primary Compression | 2026-10-24 05:29 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- The Sequence syndicate effect turns damage dealt into shields for the wielder and nearby allies (wiki). There are no shields and no allies here; the number is unaffected.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Secura_Penta

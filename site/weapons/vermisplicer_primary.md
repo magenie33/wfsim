@@ -19,11 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.5297 | Malignant Force, Rime Rounds, Hellfire, Primary Acuity, Galvanized Aptitude, Vile Acceleration, Vital Sense, Magnetic Capacity, Vigilante Supplies, Pax Charge, Primary Deadhead | 2026-10-24 08:41 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 8.7061 | Primed Cryo Rounds, Malignant Force, Thermite Rounds, Primary Acuity, Galvanized Aptitude, Vile Acceleration, Vital Sense, Magnetic Capacity, Vigilante Supplies, Pax Charge, Primary Deadhead | 2026-10-24 09:16 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- The tendrils fan out from the final direct contact and skip directly struck enemies in 3D. The planar scene uses a sequential chain.
-- The tendril auto-targets, with a noticeable delay between firing and dealing damage while ammo is spent (page); the delay is not modelled.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/vermisplicer_primary

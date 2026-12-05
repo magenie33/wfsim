@@ -19,11 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 2.1964 | Hellfire, Thermite Rounds, Primary Acuity, Primed Bane of Grineer, Hammer Shot, Rifle Elementalist, Semi-Rifle Cannonade, Vital Sense, Aerial Ace, Primary Crux | 2026-10-24 05:31 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 3.7065 | Hellfire, Thermite Rounds, Primary Acuity, Primed Bane of Grineer, Hammer Shot, Rifle Elementalist, Semi-Rifle Cannonade, Vital Sense, Aerial Ace, Primary Crux | 2026-10-24 05:32 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- Equipping it also takes the melee slot, so a Vinquibus loadout has no melee weapon; this fight has no melee to give up.
-- Headshots grant 2 stacks (max 16) of Vinquibus Precision, +250% melee damage; it lands on a weapon the sim does not fire, so it adds nothing here.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/vinquibus

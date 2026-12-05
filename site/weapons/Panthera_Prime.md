@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | alternate | 0.3694 | Primary Acuity, Serration, Critical Delay, Hammer Shot, Rifle Elementalist, Speed Trigger, Vital Sense, Continuous Misery, Primary Crux | 2026-10-24 05:59 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | alternate | 1.6681 | Primary Acuity, Serration, Critical Delay, Hammer Shot, Rifle Elementalist, Speed Trigger, Vital Sense, Continuous Misery, Primary Crux | 2026-10-24 05:22 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- The blades ricochet off surfaces (wiki); there are no walls here.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Panthera_Prime

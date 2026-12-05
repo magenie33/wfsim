@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.3601 | Hellfire, Primary Acuity, Primed Shred, Galvanized Aptitude, Galvanized Scope, Rifle Elementalist, Vital Sense, Magnetic Capacity, Primary Crux | 2026-10-24 04:20 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 1.2455 | Hellfire, Primary Acuity, Primed Shred, Galvanized Aptitude, Galvanized Scope, Rifle Elementalist, Vital Sense, Magnetic Capacity, Primary Crux | 2026-10-24 04:20 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- Accuracy improves the longer it fires (wiki); this entry uses the settled spread.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Tenora_Prime

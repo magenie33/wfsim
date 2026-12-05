@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.3632 | Primed Cryo Rounds, Malignant Force, Hellfire, Galvanized Chamber, Heavy Caliber, Critical Delay, Vile Acceleration, Vital Sense, Vigilante Supplies, Pax Charge, Primary Compression | 2026-10-22 21:30 UTC · 62a82930d1d3 |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 1.8102 | Primed Cryo Rounds, Malignant Force, Hellfire, Heavy Caliber, Primary Acuity, Galvanized Aptitude, Vile Acceleration, Vital Sense, Vigilante Supplies, Pax Charge, Primary Compression | 2026-10-24 01:48 UTC · 5c64c380e5f2 |
 
-## Not modelled here
-
-- The quick shot is not a form here: tapping fires a smaller explosion (1.7 m, 30-108 Radiation by grip, falloff to 75%) with the same total damage split differently, and that split is unpublished. One in-game reading would settle it.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/tombfinger_primary

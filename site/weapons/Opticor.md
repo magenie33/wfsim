@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | alternate | 0.7770 | Primed Cryo Rounds, Malignant Force, Hellfire, Primary Acuity, Galvanized Aptitude, Hammer Shot, Vile Acceleration, Vital Sense, Vigilante Supplies, Primary Compression | 2026-10-23 02:28 UTC |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | alternate | 4.0994 | Primed Cryo Rounds, Malignant Force, Hellfire, Primary Acuity, Galvanized Aptitude, Hammer Shot, Vile Acceleration, Vital Sense, Vigilante Supplies, Primary Compression | 2026-10-22 19:16 UTC · 62a82930d1d3 |
 
-## Not modelled here
-
-- The wiki's Condition Overload catalog gives this weapon's radial its own row, 250% of its base; that row is not entered here yet, so the radial takes 100% and a status-stacking build reads low on it.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Opticor

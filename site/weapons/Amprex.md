@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.3812 | High Voltage, Malignant Force, Hellfire, Galvanized Chamber, Heavy Caliber, Critical Delay, Vile Acceleration, Vital Sense, Primary Crux | 2026-10-24 05:25 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 1.0683 | High Voltage, Malignant Force, Hellfire, Galvanized Chamber, Heavy Caliber, Critical Delay, Vile Acceleration, Vital Sense, Primary Crux | 2026-10-24 05:34 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- In game the chain can route through corpses (wiki); here a body that dies leaves the formation, so in a long fight the chain reaches fewer enemies and the number reads low.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Amprex

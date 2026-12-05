@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.1124 | Primed Cryo Rounds, Malignant Force, Hellfire, Galvanized Chamber, Primed Firestorm, Serration, Critical Delay, Vital Sense, Primary Compression | 2026-10-24 05:24 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 0.6251 | Primed Cryo Rounds, Malignant Force, Hellfire, Galvanized Chamber, Primed Firestorm, Serration, Critical Delay, Vital Sense, Primary Compression | 2026-10-24 05:34 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- The bubble holds what it catches until it collapses (wiki); crowd control, and enemies here neither move nor stop.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Prisma_Lenz

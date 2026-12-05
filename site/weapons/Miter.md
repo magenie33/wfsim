@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | cycle | 1.4926 | Hellfire, Thermite Rounds, Heavy Caliber, Primary Acuity, Rifle Elementalist, Vile Acceleration, Vital Sense, Magnetic Capacity, Vigilante Supplies, Primary Crux | 2026-10-24 03:45 UTC · db272037fe1d |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | cycle | 10.6122 | Primed Cryo Rounds, Malignant Force, Galvanized Chamber, Serration, Galvanized Aptitude, Critical Delay, Vital Sense, Magnetic Capacity, Primary Compression | 2026-10-24 03:35 UTC · db272037fe1d |
 
-## Not modelled here
-
-- The Uncharged Shot is not modelled; this entry carries only the Charged Shot.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Miter

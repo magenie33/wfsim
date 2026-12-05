@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 1.6893 | Primed Cryo Rounds, Infected Clip, Heavy Caliber, Primed Firestorm, Critical Delay, Vigilante Supplies, Vile Acceleration, Vital Sense, Ammo Drum, Primary Compression | 2026-10-24 05:38 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 6.7883 | Primed Cryo Rounds, Infected Clip, Heavy Caliber, Primed Firestorm, Critical Delay, Vigilante Supplies, Vile Acceleration, Vital Sense, Ammo Drum, Primary Compression | 2026-10-24 05:52 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- The alt-fire detonates the arrow mid-flight; the sim lets it land, so choosing when to burst it is not modelled.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Kuva_Bramma

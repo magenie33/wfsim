@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.09402 | Frostbite, Jolt, Primed Heated Charge, Scorch, Pistol Acuity, Hornet Strike, Pistol Elementalist, Pressurized Magazine, Primed Steady Hands, Secondary Fortifier | 2026-11-03 09:38 UTC · 4393e1730621 |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 0.7504 | Frostbite, Jolt, Primed Heated Charge, Scorch, Pistol Acuity, Hornet Strike, Pistol Elementalist, Pressurized Magazine, Primed Steady Hands, Secondary Fortifier | 2026-11-03 09:38 UTC · 4393e1730621 |
 
-## Not modelled here
-
-- The bubbles explode 0.6-0.8 s after landing, which can let enemies leave the radius (page); here the blast resolves on impact, so nothing escapes.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Kompressa

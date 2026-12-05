@@ -6,11 +6,6 @@ Bow · Primary · Mastery Rank 7. 410 base damage (impact 369, puncture 20.5, sl
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=mutalist_cernos
 
-## Not modelled here
-
-- The wiki's Condition Overload catalog gives this weapon's lingering cloud its own row, 4100% of its base; that row is not entered here yet, so the cloud takes 100% and a status-stacking build reads low on it.
-- The cloud confuses enemies in it, turning them on each other (wiki); crowd control, and enemies here neither turn nor stop.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Mutalist_Cernos

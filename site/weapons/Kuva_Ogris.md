@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.4040 | Malignant Force, Rime Rounds, Hellfire, Galvanized Chamber, Primed Firestorm, Serration, Nightwatch Napalm, Semi-Rifle Cannonade, Primary Compression | 2026-10-24 05:01 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 1.8735 | Primed Cryo Rounds, Malignant Force, Thermite Rounds, Galvanized Chamber, Heavy Caliber, Primed Firestorm, Semi-Rifle Cannonade, Magnetic Capacity, Primed Stabilizer, Primary Compression | 2026-11-06 09:53 UTC · 0ae1bf8edb0f |
 
-## Not modelled here
-
-- The rocket flies at 60 m/s and can be shot down; nothing shoots back here, so every rocket arrives.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Kuva_Ogris
