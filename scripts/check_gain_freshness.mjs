@@ -88,8 +88,8 @@ const r = await evaluate(`(async () => {
   gainPrefs = { ...gainPrefs, on: true };
   await sleep(200);
   openPicker(0, slotEl(0));   // (slotIdx, anchor) — the order the app uses
-  for (let i = 0; i < 200 && (gainScan.running || gainScan.key === null); i++) await sleep(500);
-  out.scanned = gainScan.key !== null;
+  out.firstWait = await waitForFreshScan();
+  out.scanned = out.firstWait.complete;
   out.freshBefore = gainScan.key === gainKey();
   const keyBefore = gainScan.key;
   // Edit the fight and touch NOTHING else — no reopening, no clicking.
@@ -270,7 +270,7 @@ const r = await evaluate(`(async () => {
 for (const k of ["buffs", "metric", "level", "dur", "future"]) {
   check(`a change to ${r[k].label} moves the scan key`, r[k].changed === true);
 }
-check("a scan ran at all", r.scanned === true);
+check("a scan ran at all", r.scanned === true, JSON.stringify(r.firstWait));
 check("its key matched the fight it measured", r.freshBefore === true);
 // WITHOUT REOPENING ANYTHING — the picker is still the one opened above, and
 // the edit alone has to make it re-ask. It was a REPAINT for the mod picker
