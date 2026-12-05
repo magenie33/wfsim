@@ -22,6 +22,17 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
 
 export const boardOrderRef = (orderId, ordinal) => `${orderId}|${ordinal}`;
 
+// Check the parent first, then seek the first unfinished item in its state index.
+function completeOrder(db, id, at) {
+  return db.prepare(
+    `UPDATE entity_board_orders o SET state = 'completed', updated_at = ?2::text
+     WHERE o.id = ?1::text AND o.state = 'active' AND o.admitted_items >= o.total_items
+       AND (SELECT i.ordinal FROM relation_board_order_items i
+            WHERE i.order_id = o.id AND i.state IN ('pending', 'queued')
+            ORDER BY i.state, i.ordinal LIMIT 1) IS NULL`
+  ).bind(id, at);
+}
+
 export const BOARD_ORDER_PRODUCER = {
   wanted_in_sql: true,
   still_wanted: async (env, d) => !!(await env.LIBRARY.prepare("SELECT board_order_wanted(?1::text, ?2::text) AS x")
@@ -67,12 +78,7 @@ export const BOARD_ORDER_PRODUCER = {
         `UPDATE relation_board_order_items SET state = 'settled', settled_at = ?3::text
          WHERE order_id = ?1::text AND ordinal = ?2::bigint AND state IN ('pending', 'queued')`
       ).bind(order_id, ordinal, finishedAt),
-      db.prepare(
-        `UPDATE entity_board_orders SET state = 'completed', updated_at = ?2::text
-         WHERE id = ?1::text AND state = 'active'
-           AND admitted_items >= total_items
-           AND NOT EXISTS (SELECT 1 FROM relation_board_order_items WHERE order_id = ?1::text AND state IN ('pending', 'queued'))`
-      ).bind(order_id, finishedAt),
+      completeOrder(db, order_id, finishedAt),
     ];
   },
   on_retract: async (env, d) => {
@@ -250,12 +256,7 @@ export async function admitBoardOrderSlice(env, { order_id, limit = DEFAULT_ADMI
     });
   }
 
-  await db.prepare(
-    `UPDATE entity_board_orders SET state = 'completed', updated_at = ?2::text
-     WHERE id = ?1::text AND state = 'active'
-       AND admitted_items >= total_items
-       AND NOT EXISTS (SELECT 1 FROM relation_board_order_items WHERE order_id = ?1::text AND state IN ('pending', 'queued'))`
-  ).bind(order_id, at).run();
+  await completeOrder(db, order_id, at).run();
 
   const updated = await db.prepare(
     `SELECT o.state, o.admitted_items, o.total_items,

@@ -117,11 +117,14 @@ export function createDelivery({ producerOf, liveDemands, commit } = {}) {
 
   async function redeliver(env, now = Date.now(), max = 100) {
     const db = env.LIBRARY, latest = now - 10 * 60_000, floor = iso(now - REDELIVER_BACK_MS);
-    const { results: ready } = await db.prepare(`WITH pending AS (
-      SELECT d.question,min(d.delivery_at) retry_at FROM relation_task_consumers d WHERE d.state='live' AND d.delivery_at<=?1::text
-        AND EXISTS (SELECT 1 FROM state_compute_work q WHERE q.id=d.question AND q.state IN ('fact','spot'))
-      GROUP BY d.question ORDER BY retry_at,d.question LIMIT ?2::bigint)
-      SELECT q.* FROM pending p JOIN state_compute_work q ON q.id=p.question ORDER BY p.retry_at,q.id`).bind(iso(now), max).all();
+    const { results: ready } = await db.prepare(`WITH due AS MATERIALIZED (
+      SELECT d.question,d.delivery_at FROM relation_task_consumers d
+      WHERE d.state='live' AND d.delivery_at<=?1::text
+        AND EXISTS (SELECT 1 FROM state_compute_scheduling s WHERE s.id=d.question AND s.state IN ('fact','spot') OFFSET 0)
+      ORDER BY d.delivery_at,d.question LIMIT ?2::bigint
+    ), pending AS (
+      SELECT question,min(delivery_at) retry_at FROM due GROUP BY question
+    ) SELECT q.* FROM pending p JOIN state_compute_work q ON q.id=p.question AND q.state IN ('fact','spot') ORDER BY p.retry_at,q.id`).bind(iso(now), max).all();
     let told = 0, stuck = null;
     for (const q of ready) {
       try { await deliver(env, q, now); told++; } catch (_) { /* demands retain their retry time */ }
