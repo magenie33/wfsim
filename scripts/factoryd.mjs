@@ -441,11 +441,20 @@ export async function run({ once = false, opened = null, servedNow = served, tar
   every(SETTLE_MS,"delivery");every(SETTLE_MS,"contribution");every(FAIR_MS,"shadow");
   every(WAVE_MS, "wave"); every(SIGNAL_CHECK_MS, "signalCheck");
   let stop;
+  const onUncaught = (error) => {
+    // Guard postgres.js Immediate.nextWrite null-socket race after statement/transaction timeout disconnect.
+    if (error instanceof TypeError && /reading 'write'/.test(String(error.message)) && /nextWrite/.test(String(error.stack))) {
+      log("pg socket race ignored", error.message);
+      return;
+    }
+    throw error;
+  };
   const stopped=new Promise((resolve) => {
     stop = () => { stopping = true;statistics.stop();clock.stop();resolve(); };
     stopRun = stop;
     process.once("SIGTERM", stop);
     process.once("SIGINT", stop);
+    process.on("uncaughtException", onUncaught);
   });
   if(stopping)stop();
   if(listen && !stopping)try {await listen(stage=>{if(stage==='statistics'){statistics.changed();statisticsAt=0;clock.wake('statistics');}
@@ -453,7 +462,7 @@ export async function run({ once = false, opened = null, servedNow = served, tar
   catch(error){log("pipeline notification unavailable; polling retained",error.message);}
   if(!stopping)log("factoryd up",commit,release.engine);
   await stopped;
-  process.removeListener("SIGTERM",stop);process.removeListener("SIGINT",stop);
+  process.removeListener("SIGTERM",stop);process.removeListener("SIGINT",stop);process.removeListener("uncaughtException",onUncaught);
   // A TICK UNDER WAY FINISHES, so no transaction is cut by the connection closing.
   await clock.drain();
   await close();
