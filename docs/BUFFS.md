@@ -734,12 +734,13 @@ That is the whole design, and everything else follows from it:
 - **They are not in the buff bar**, and should not be: the bar shows what this
   build gained during the run. An ability you cast is an input to the run.
 
-**NOT EVERY ENTRY IS AN ABILITY.** Arcane Crepuscular and Tenacious Bond sit in
-the same list because they are the same kind of input — a flat bonus the fight
-hands the weapon — and their conditions (invisible; a companion over 50% crit
-chance) are not simulated: the tick says they hold, and each card says so in its
-`unmodelled` lines. `scales_with: none` keeps Ability Strength off them, and no
-`duration_seconds` means no window of their own.
+Arcane Crepuscular, Reinforced Bond and Tenacious Bond are scenario buffs.
+Selecting one assumes its condition holds for the fight. Reinforced Bond adds
+60% fire rate to the owner's firearms when the companion's maximum shields or
+current shields (including overshields) exceed 1200. Tenacious Bond adds 1.2
+to the final critical multiplier when the companion's critical chance exceeds
+50%. The two bonds can run together. All three buffs have fixed values and
+no duration of their own.
 
 ### The effect kinds — multipliers, an INSTANCE, and one that buys no damage
 

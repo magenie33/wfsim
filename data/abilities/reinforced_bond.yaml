@@ -1,0 +1,14 @@
+id: reinforced_bond
+name: Reinforced Bond
+frame: Companion mod
+family: reinforced_bond
+helminth: false
+excludes_slots: [melee, archgun, sentinel]
+scales_with: none
+value: 0.60
+effect:
+  kind: fire_rate
+unmodelled:
+  - "Selecting this buff assumes the companion's maximum shields or current shields including overshields exceed 1200 for the fight."
+source:
+  url: https://wiki.warframe.com/w/Reinforced_Bond

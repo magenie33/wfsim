@@ -1023,6 +1023,23 @@ mod tests {
         }
     }
 
+    #[test]
+    fn companion_bonds_grant_independent_fixed_bonuses() {
+        let picks = ["reinforced_bond", "tenacious_bond"].map(|id| AbilityPick {
+            id, duration_seconds: None, element: None, strength: None,
+        });
+        let caster = Caster { strength: 2.0, ..Default::default() };
+        for slot in ["primary", "secondary"] {
+            let live = resolve(&picks, &caster, "", slot);
+            assert_eq!(fire_rate_at(&live, 60.0), 0.6, "{slot}");
+            assert_eq!(final_crit_damage_at(&live, 60.0), 1.2, "{slot}");
+        }
+        for slot in ["melee", "archgun", "sentinel"] {
+            let live = resolve(&picks, &caster, "", slot);
+            assert_eq!(fire_rate_at(&live, 60.0), 0.0, "{slot}");
+        }
+    }
+
     /// THE ONE RULE THE PAGE CANNOT BE TRUSTED WITH. Picking Roar and Roar
     /// (Helminth) is an ordinary thing to do — one is your frame, one is a
     /// squadmate's — and adding them would be worth +80% instead of +50%.

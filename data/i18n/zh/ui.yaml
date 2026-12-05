@@ -3771,6 +3771,7 @@ ui:
   "On Narin herself, Sangodae also grants a 1.25x Cold damage multiplier to Hakchum and Nurinarim; ability damage is outside weapon combat.": "对 Narin 自身而言，霜花还会为鹤舞与垂雪赋予 1.25 倍冰冻技能伤害乘数；战甲技能伤害不在武器模拟范围内。"
   "Modelled at a full gut of 5 consumed enemies (5 x 15% = 75% Gas Extra Hit at max rank); Feast digestion drain over time and lower stomach counts (15% / 30% / 45% / 60%) are not tracked dynamically.": "按腹中装满 5 名敌人建模（满级 5 × 15% = 75% 毒气额外命中）；大快朵颐随时间的消化递减与较低吞食层数（15% / 30% / 45% / 60%）不做动态追踪。"
   "Arch-guns and battery weapons (Kitguns with Pax Charge included) get nothing from it in game. The sim does not exclude them, so on those weapons it reads high.": "空战枪和电池类武器（包括装了 Pax Charge 的组合枪）在游戏里吃不到它。模拟没有排除它们，所以在这些武器上数字偏高。"
+  "Selecting this buff assumes the companion's maximum shields or current shields including overshields exceed 1200 for the fight.": "选中此增益即视为同伴的最大护盾或当前护盾（含过载护盾）在整场战斗中超过 1200。"
   "The condition, the companion's critical chance over 50%, is not checked: ticking this treats it as met.": "条件（同伴暴击率超过 50%）不做检查：勾选即视为满足。"
   "Headshot kills shorten the companion's recovery timer. There is no companion to revive here; the number is unaffected.": "爆头击杀会缩短同伴的复苏计时。本场没有需要复苏的同伴，数字不受影响。"
   "The card doubles this on melee strikes; the sim fires guns, so only the gun half applies.": "卡面在近战攻击时翻倍；模拟器只开枪，所以只计入枪械那一半。"
