@@ -5,8 +5,8 @@ import { openApp } from "./cdp.mjs";
 const app = await openApp({ boot: 12000, lang: "en" });
 const r = await app.evaluate(`(async () => {
   const card = (id) => Object.values(META.mod_pools).flat().find((m) => m.id === id);
-  const partial = card('amalgam_daikyu_target_acquired');
-  const unknown = card('adhesive_blast');
+  const partial = card('covert_lethality');
+  const unknown = card('velox_conclusion');
   const adaptive = card('sentient_incision');
   const lex = (mods) => api('/api/panel', { weapon: 'lex', mods, evolutions: [] });
   const bare = await lex([]), ranked = await lex(['no_return@0']);
@@ -22,7 +22,9 @@ const r = await app.evaluate(`(async () => {
     adaptive: { full: adaptive.not_modeled, clauses: adaptive.unmodeled_effects,
       ranked: adaptive.lower_ranks_unmodelled === false },
     supportedRanks: card('no_return').lower_ranks_unmodelled === false,
-    maxOnly: partial.lower_ranks_unmodelled === true,
+    maxOnly: card('range_advantage').lower_ranks_unmodelled === true,
+    primarySupport: ['amalgam_daikyu_target_acquired', 'adhesive_blast'].every(id =>
+      !card(id).not_modeled && !card(id).lower_ranks_unmodelled && card(id).unmodeled_effects.length === 0),
     meleeSupport: ['amalgam_furax_body_count', 'burning_hate', 'blade_of_truth'].every(id =>
       card(id).not_modeled === false && card(id).unmodeled_effects.length === 0),
     lex: { bare: damage(bare, 'Puncture'), ranked: damage(ranked, 'Puncture') },
@@ -32,8 +34,9 @@ const r = await app.evaluate(`(async () => {
 })()`);
 console.log(JSON.stringify(r, null, 1));
 app.check("a partial weapon card names its missing clauses without hiding its working effects",
-  !r.partial.full && r.partial.clauses.includes("Nikana Life Steal and arrow recovery") && r.partial.label.includes("partly modelled"));
-app.check("Adhesive Blast identifies its unsupported grenade behavior", r.unknown);
+  !r.partial.full && r.partial.clauses.includes("finisher damage") && r.partial.label.includes("partly modelled"));
+app.check("Velox Conclusion identifies its unsupported ability effect", r.unknown);
+app.check("Daikyu Target Acquired and Adhesive Blast support every rank", r.primarySupport);
 app.check("implemented melee cards show their supported effects", r.meleeSupport);
 app.check("Sentient Incision supports its rank ladder and adaptive effects",
   !r.adaptive.full && r.adaptive.ranked && r.adaptive.clauses.length === 0);
