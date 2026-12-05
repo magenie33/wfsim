@@ -120,7 +120,7 @@ export function createDelivery({ producerOf, liveDemands, commit } = {}) {
     const { results: ready } = await db.prepare(`WITH due AS MATERIALIZED (
       SELECT d.question,d.delivery_at FROM relation_task_consumers d
       WHERE d.state='live' AND d.delivery_at<=?1::text
-        AND EXISTS (SELECT 1 FROM state_compute_scheduling s WHERE s.id=d.question AND s.state IN ('fact','spot') OFFSET 0)
+        AND EXISTS (SELECT 1 FROM state_compute_work q WHERE q.id=d.question AND q.state IN ('fact','spot') OFFSET 0)
       ORDER BY d.delivery_at,d.question LIMIT ?2::bigint
     ), pending AS (
       SELECT question,min(delivery_at) retry_at FROM due GROUP BY question
