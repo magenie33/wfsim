@@ -55,7 +55,8 @@ gauge twice**. A weak-point hit is a LANDING, not a trigger pull.
 
 The three `latron*_incarnon` entries use `rebound_blast` in 3D scenes and
 `punch_through_mods: false`. Rebounds follow posed surface normals, detonate
-at contacts and spend three reflections before the fourth collision. The
+at contacts. The parsed package permits five reflections before the sixth
+eligible contact; the three reflections recorded above are the observed path. The
 planar scene settles the first contact. `FightParams::struck_bodies` is computed per FORM
 (`fight::open`), and `spread::PunchedWeakPoints` carries the punched weak
 points back to the aimed path, which fires each trigger once per landing and
@@ -70,7 +71,7 @@ Galvanized Scope's per-stack clocks and the two guards on a locked buff.
 
 ### Still open
 
-In 3D scenes, expiry is scheduled 2.4 s after the first eligible contact, and
-further contacts preserve that appointment; the declared lifespan serves as a
-fallback for free-flight detonation. The exact no-contact gate, dynamic terrain
-and lethal-contact collider order still need calibration.
+In 3D scenes, the parsed route arms expiry 2.4 s after first contact and
+retains it across subsequent contacts. The distance-dependent disappearance
+observed in open flight above has no established separate trigger. Dynamic
+terrain and lethal-contact collider order still need calibration.

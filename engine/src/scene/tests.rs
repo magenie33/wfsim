@@ -88,7 +88,7 @@ fn indirect_beam_attachment_uses_pose_order_and_current_origin() {
 }
 
 #[test]
-fn explosive_reflections_stop_on_the_fourth_contact_or_expiry() {
+fn explosive_reflections_stop_at_the_contact_limit_or_armed_expiry() {
     let mut input = scene(1, 1, false).input;
     input.placement = Placement::Supplied;
     input.enemies.push(input.enemies[0].clone());
@@ -108,32 +108,39 @@ fn explosive_reflections_stop_on_the_fourth_contact_or_expiry() {
     input.body_proxy = 1;
     let scene = Scene::new(input, 2).unwrap();
     let model = crate::model::ReboundBlast {
-        reflections: 3, lifetime_seconds: 2.4, restitution: 0.5, start_life_on_impact: true,
+        reflections: 5, lifetime_seconds: 2.4, restitution: 0.5, start_life_on_impact: true,
     };
     let mut flight = scene.launch_flight(false, 0., 0., &[true; 2], None);
     flight.direction = Vec3([0., 0., 1.]);
-    let first = scene.trace_rebound_blast(&mut flight, model, 120., 0., &[true; 2]);
+    let first = scene.trace_rebound_blast(&mut flight, 0, model, 120., 0., &[true; 2]);
     assert_eq!(first, 1);
-    assert_eq!(flight.bends.len(), 3);
-    assert_eq!(flight.impacts.iter().map(|h| h.body).collect::<Vec<_>>(), [0, 1, 0, 1]);
-    assert_eq!(flight.detonations.len(), 4);
+    assert_eq!(flight.bends.len(), 5);
+    assert_eq!(flight.impacts.iter().map(|h| h.body).collect::<Vec<_>>(), [0, 1, 0, 1, 0, 1]);
+    assert_eq!(flight.detonations.len(), 6);
     assert!(flight.detonations.iter().all(|d| !d.expired));
-    for (hits, speed) in flight.detonations.windows(2).zip([60., 30., 15.]) {
+    for (hits, speed) in flight.detonations.windows(2).zip([60., 30., 15., 7.5, 3.75]) {
         assert!(((hits[1].travel - hits[0].travel) / (hits[1].seconds - hits[0].seconds) - speed).abs() < 1e-8);
     }
     let mut open = scene.launch_flight(false, 0., 0., &[false; 2], None);
     open.direction = Vec3([0., 0., 1.]);
-    scene.trace_rebound_blast(&mut open, model, 120., 0., &[false; 2]);
+    scene.trace_rebound_blast(&mut open, 0, model, 120., 0., &[false; 2]);
     assert!(open.impacts.is_empty());
-    let [expiry] = open.detonations.as_slice() else { panic!("one expiry") };
-    assert!(expiry.expired);
-    assert_eq!((expiry.seconds, expiry.travel), (2.4, 288.));
+    assert!(open.detonations.is_empty());
+
+    // The first contact can arrive later than the entire fuse duration.
+    let short = crate::model::ReboundBlast { lifetime_seconds: 0.001, ..model };
+    let mut late = scene.launch_flight(false, 0., 0., &[true; 2], None);
+    late.direction = Vec3([0., 0., 1.]);
+    scene.trace_rebound_blast(&mut late, 0, short, 120., 0., &[true; 2]);
+    let [landing, expiry] = late.detonations.as_slice() else { panic!("one contact arms expiry") };
+    assert!(landing.body.is_some() && landing.seconds > short.lifetime_seconds && expiry.expired);
+    assert_eq!(expiry.seconds, landing.seconds + short.lifetime_seconds);
 
     // Lifetime countdown starts only on the first eligible contact.
     let model = crate::model::ReboundBlast { lifetime_seconds: 0.1, ..model };
     let mut timed = scene.launch_flight(false, 0., 0., &[true; 2], None);
     timed.direction = Vec3([0., 0., 1.]);
-    scene.trace_rebound_blast(&mut timed, model, 120., 0., &[true; 2]);
+    scene.trace_rebound_blast(&mut timed, 0, model, 120., 0., &[true; 2]);
     let [first, second, expiry] = timed.detonations.as_slice() else { panic!("two impacts and expiry") };
     assert!(!first.expired && !second.expired && expiry.expired);
     assert_eq!(expiry.seconds, first.seconds + model.lifetime_seconds);

@@ -247,7 +247,7 @@ impl SpatialArrival {
             restitution: active.rebound_blast.expect("rebound projectile").restitution,
             start_life_on_impact: false,
         };
-        scene.trace_rebound_blast(&mut path, model, leg.speed, active.projectile_width_m * 0.5, &eligible);
+        scene.trace_rebound_blast(&mut path, 0, model, leg.speed, active.projectile_width_m * 0.5, &eligible);
         eligible[hit.body] = true;
         let mut events = Vec::new();
         for (leg_idx, det) in path.detonations.iter().enumerate() {
@@ -838,9 +838,10 @@ pub(super) fn launch<'p>(
             active.punch_through_m + l.pierce_live_m
         };
         let fire_origin = origins.as_ref().and_then(|o| o[round]);
+        let regime = scene.active_aim_regime(Some(active.form.id()));
         let rebound = active.rebound_blast.zip(projectile_speed_mps);
         let (mut path, reflected_from) = if let Some((model, speed)) = rebound {
-            let mut path = scene.launch_flight(head, dev, phi, &eligible, fire_origin);
+            let mut path = scene.launch_flight_with_regime(head, dev, phi, &eligible, fire_origin, regime);
             let guidance = active.bespoke.as_ref().and_then(|b| b.reticle_guidance);
             let spear_ballistics = active.bespoke.as_ref().is_some_and(|b|b.radial_launch_velocity.is_some()).then(|| {
                 let mut profile=active.ballistics.copied().unwrap_or_default();
@@ -849,7 +850,7 @@ pub(super) fn launch<'p>(
             let reflected = if let Some(profile) = spear_ballistics.as_ref().or(active.ballistics).filter(|b| b.gravity_multiplier > 0.0 || guidance.is_some()) {
                 scene.trace_ballistic_bursts(&mut path, model, profile, speed, active.projectile_width_m * 0.5, airburst, guidance.filter(|_| active.tenno.state.aiming), guidance.is_some(), &eligible)
             } else {
-                scene.trace_rebound_blast(&mut path, model, speed, active.projectile_width_m * 0.5, &eligible)
+                scene.trace_rebound_blast(&mut path, regime, model, speed, active.projectile_width_m * 0.5, &eligible)
             };
             (path, reflected)
         } else {
@@ -910,11 +911,7 @@ pub(super) fn launch<'p>(
                 }
                 path
             };
-            let phys_origin = if scene.active_aim_regime(Some(active.form.id())) == 1 {
-                path.basis_origin
-            } else {
-                path.muzzle
-            };
+            let phys_origin = path.physical_origin(regime);
             scene.apply_head_attractor(
                 &mut path, phys_origin, projectile_speed_mps, trace_width,
                 max_range, pierce, every_body, &head_attractors,

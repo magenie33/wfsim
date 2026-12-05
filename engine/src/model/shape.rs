@@ -757,6 +757,8 @@ pub struct Ricochet {
 #[derive(Debug, Clone, Copy, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ReboundBlast {
+    /// A resolved ballistic profile supplies the reflection limit when available.
+    #[serde(default)]
     pub reflections: u32,
     pub lifetime_seconds: f64,
     pub restitution: f64,

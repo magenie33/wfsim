@@ -340,23 +340,14 @@ Every gap here is four rows of the same fact.
   ammo, capped at the weapon's reserve capacity. The client script rounds the
   restored amount up before granting ammo.
 
-### The Latron family — three weapons, four kinds
+### The Latron family
 
-Two are near-misses rather than absences.
-
-- **Riddled Target** wants the live stacking-multishot buff the engine already
-  has; that one's trigger is an ELECTRICITY status and this one is PUNCTURE.
-  The machinery exists and the trigger arm does not — a large gap here, since
-  the base form is 60–80% Puncture, so four stacks of +25% would be held up
-  indefinitely off the weapon's own main damage type.
-- **Flensing Spikes** strips armour per PUNCTURE status. Armour stripping exists
-  for Corrosive and Heat, the two the game strips with; a third rule has no arm.
-  Against the official ruler's Thrax at level 9999 it would be worth a great
-  deal.
-- **Marksman's Focus** is zoom, which is not merely cosmetic in general — a zoom
-  level carries its own damage or crit bonus on many weapons — but carries none
-  on this one. Marksman's Hand is recoil and IS loaded, into the indirect
-  bucket.
+Riddled Target grants multishot on Puncture status, with four independent
+eight-second stack clocks. Flensing Spikes strips 20% armour once per bullet
+that applies Puncture. Double Tap applies to the Incarnon explosion; the base
+form and the Incarnon form retain separate stacks across swaps. See
+[M102](measurements/M102-latron-prime-double-tap-flensing-riddled.md)
+and [3D rebound geometry](GEOMETRY.md).
 
 ### The Boltor family — three weapons, three kinds
 

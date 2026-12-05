@@ -530,6 +530,8 @@ fn panel_for_spec(
     });
 
     let accuracy = super::accuracy::profile(id);
+    let ballistics = super::ballistics::profile(id)
+        .filter(|b| s.attack.shot_type == Some(super::ShotType::Projectile) || b.infinite_puncture_depth);
     let mut base = WeaponBase {
         weapon_id: metadata.id.as_str(),
         group_id: metadata.transform_group.as_deref().unwrap_or(metadata.id.as_str()),
@@ -942,7 +944,13 @@ fn panel_for_spec(
             // hit yet, however far".
             range_m: r.range_m.unwrap_or(f64::INFINITY),
         }),
-        rebound_blast: s.attack.rebound_blast.as_deref().copied().or_else(|| {
+        rebound_blast: s.attack.rebound_blast.as_deref().copied().map(|mut model| {
+            // The runtime profile already converts the native contact limit to reflections.
+            if let Some(profile) = ballistics.filter(|b| model.reflections == 0 && model.start_life_on_impact && b.can_bounce) {
+                model.reflections = u32::from(profile.max_bounces);
+            }
+            model
+        }).or_else(|| {
             let profile = super::ballistics::profile(id).filter(|_| s.attack.ballistic_contact_blasts)?;
             Some(crate::model::ReboundBlast {
                 reflections: if profile.can_bounce { u32::from(profile.max_bounces) } else { 0 },
@@ -950,8 +958,7 @@ fn panel_for_spec(
                 restitution: f64::from(profile.restitution_normal), start_life_on_impact: false,
             })
         }),
-        ballistics: super::ballistics::profile(id)
-            .filter(|b| s.attack.shot_type == Some(super::ShotType::Projectile) || b.infinite_puncture_depth),
+        ballistics,
         melee_sweep: (s.rules_slot() == "melee")
             .then(|| {
                 crate::data::melee_3d::profile(id, false)

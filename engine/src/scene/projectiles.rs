@@ -217,24 +217,26 @@ impl Scene {
     /// An explosive projectile follows each reflected leg until a blocking
     /// contact spends its final rebound or the flight timer expires.
     pub(crate) fn trace_rebound_blast(
-        &self, path: &mut Flight, model: crate::model::ReboundBlast,
+        &self, path: &mut Flight, regime: u8, model: crate::model::ReboundBlast,
         mut speed: f64, width: f64, eligible: &[bool],
     ) -> usize {
         let Some(mut direction) = path.direction.normalized() else { return 0 };
-        let mut from = path.muzzle;
+        let mut from = path.physical_origin(regime);
         let mut seconds = 0.;
         let mut travel = 0.;
-        let mut expires_at = model.lifetime_seconds;
+        let mut expires_at = (!model.start_life_on_impact).then_some(model.lifetime_seconds);
         let mut direct_before_reflection = None;
         for remaining in (0..=model.reflections).rev() {
-            let reach = speed * (expires_at - seconds).max(0.);
+            let deadline = expires_at.unwrap_or(self.input.maximum_flight_seconds);
+            let reach = speed * (deadline - seconds).max(0.);
             let (ground, surface_normal) = self.projectile_surface(from, direction);
             let hit = self.ballistic_contact(from, direction, reach.min(ground), speed, seconds, width, eligible);
             let floor_contact = hit.is_none() && ground <= reach;
             let leg = hit.as_ref().map_or(reach.min(ground), |h| h.travel);
             let point = from.along(direction, leg);
             let expired = hit.is_none() && !floor_contact;
-            seconds = if expired || speed == 0. { expires_at } else { seconds + leg / speed };
+            if expired && expires_at.is_none() { break; }
+            seconds = if expired || speed == 0. { deadline } else { seconds + leg / speed };
             travel += leg;
             if let Some(hit) = hit {
                 path.impacts.push(Impact { seconds, travel, ..hit });
@@ -254,9 +256,7 @@ impl Scene {
                 None => Some(surface_normal),
             };
             let Some(normal) = normal else { break };
-            if model.start_life_on_impact && direct_before_reflection.is_none() {
-                expires_at = seconds + model.lifetime_seconds;
-            }
+            expires_at.get_or_insert(seconds + model.lifetime_seconds);
             direct_before_reflection.get_or_insert(path.impacts.len());
             direction = direction.along(normal, -2. * direction.dot(normal));
             path.bends.push(SurfaceBend { point, normal, direction, travel });
