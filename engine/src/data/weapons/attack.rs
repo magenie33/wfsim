@@ -402,7 +402,7 @@ pub struct AttackSpec {
     #[serde(default)]
     pub pins_corpses: bool,
     #[serde(default)]
-    pub glass_cast: Option<crate::model::GlassCast>,
+    pub glass_cast: Option<Box<crate::model::GlassCast>>,
     #[serde(default)]
     pub knockdown_on_contact: bool,
     #[serde(default)]

@@ -735,7 +735,7 @@ fn panel_for_spec(
         applies_microwave: s.applies_microwave,
         battery: s.battery.as_deref().copied(),
         pins_corpses: s.attack.pins_corpses,
-        glass_cast: s.attack.glass_cast.map(|mut cast| {
+        glass_cast: s.attack.glass_cast.as_deref().copied().map(|mut cast| {
             if let Some(r) = &s.attack.radial {
                 let base = super::attack::projectile_damage(&r.damage);
                 if base.total() > 0.0 { cast.outer_weights = base.scale(1.0 / base.total()); }
