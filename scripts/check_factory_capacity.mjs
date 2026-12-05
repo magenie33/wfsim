@@ -8,7 +8,7 @@ import { createServer } from "node:net";
 import postgres from "./pg/node_modules/postgres/src/index.js";
 import { POSTGRES_OPTIONS, placeholders } from "../worker/db.js";
 import { capacity, backgroundLane, paceCache, claimDaemon } from "./factory_capacity.mjs";
-const {openEnv}=await import(process.env.WFSIM_FACTORYD_MODULE||"./factoryd.mjs");
+const {openEnv,deliveryClient}=await import(process.env.WFSIM_FACTORYD_MODULE||"./factoryd.mjs");
 import {demandOf as renderDemand,scorePace,tallyBase,tallyOf} from '../worker/contribution.js';
 import { testDb } from "./pg/test_db.mjs";
 import { factory } from "../worker/tasks.js";
@@ -204,6 +204,23 @@ assert.deepEqual(pools.slice(5).map(p=>p.connection.application_name),
   ["wfsim-factoryd-admission","wfsim-factoryd-verification","wfsim-factoryd-delivery","wfsim-factoryd-contribution"]);
 for(const resolve of blockedPools.values())resolve();await Promise.all([waiting,primary]);await opened.close();
 console.log("ok: signal and statistics control stay independent while primary and background pools are busy");
+
+// A disconnected driver can leave the in-flight transaction unresolved.
+let deliveryPools = 0;
+const ended = [];
+const recoverable = deliveryClient(() => {
+  const id = ++deliveryPools;
+  return {
+    transaction: () => new Promise(() => {}),
+    query: async () => id,
+    end: async () => { ended.push(id); },
+  };
+}, 25);
+await assert.rejects(recoverable.transaction(() => {}), /deadline exceeded/);
+assert.equal(await recoverable.query("SELECT 1", []), 2);
+await recoverable.end();
+assert.deepEqual(ended, [1, 2]);
+await assert.rejects(recoverable.query("SELECT 1", []), /pool closed/);
 
 const writeDb=await testDb('library');
 for(const stopAt of ['before','last-sql','last-check']){

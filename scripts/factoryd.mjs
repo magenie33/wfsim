@@ -75,6 +75,37 @@ const commitOf = () => {
 };
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 
+// The delivery pool has one connection. Retire the entire pool if the driver
+// leaves an operation unresolved past the server's transaction deadline.
+export function deliveryClient(open, deadlineMs = 35_000) {
+  let current = open();
+  let closed = false;
+  async function run(operation) {
+    if (closed) throw Error("delivery pool closed");
+    const client = current;
+    let timer;
+    try {
+      const deadline = new Promise((_, reject) => {
+        timer = setTimeout(() => {
+          if (!closed && current === client) {
+            current = open();
+            void client.end().catch(error => log("delivery pool close failed", error.message));
+          }
+          reject(Error("delivery database deadline exceeded"));
+        }, deadlineMs);
+      });
+      return await Promise.race([operation(client), deadline]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return {
+    query: (sql, args) => run(client => client.query(sql, args)),
+    transaction: fn => run(client => client.transaction(fn)),
+    end: () => { closed = true; return current.end(); },
+  };
+}
+
 export async function openEnv(env = process.env, connect = postgres) {
   if (!env.PG_URL) throw new Error("PG_URL is required");
   const clients = [];
@@ -94,10 +125,11 @@ export async function openEnv(env = process.env, connect = postgres) {
     // Background batches can contain several bounded statements; the connection stays alive between them.
     const connection = { ...CONNECTION, ...(background ? { transaction_timeout: 0 } : {}),
       ...(stage ? {statement_timeout:5000,transaction_timeout:30000} : {}),
-      ...(signal ? { jit: "off" } : {}),
+      ...(signal || stage === "delivery" ? { jit: "off" } : {}),
       application_name: signal ? "wfsim-factoryd-signal" : stage ? "wfsim-factoryd-"+stage : background ? "wfsim-factoryd-background" : CONNECTION.application_name };
-    const c = postgresClient(connect(url, { ...POSTGRES_OPTIONS, max, idle_timeout: 0, connection, onnotice: () => {},
+    const open = () => postgresClient(connect(url, { ...POSTGRES_OPTIONS, max, idle_timeout: 0, connection, onnotice: () => {},
       ...(env.PG_SOCKET ? { host: env.PG_SOCKET } : {}) }));
+    const c = stage === "delivery" ? deliveryClient(open) : open();
     clients.push(c);
     if(signal)writeAvailability=availabilityWriter(c);
     if(background&&!statisticsTransaction)statisticsTransaction=fn=>c.transaction(fn);
@@ -283,7 +315,7 @@ export async function run({ once = false, opened = null, servedNow = served, tar
     },
     settle: async () => settleBatch(stageEnvs.verification),
     workflowAdmission: async () => facts().runStage(stageEnvs.admission,"admission"),
-    delivery: async () => facts().runStage(stageEnvs.delivery,"delivery"),
+    delivery: async () => facts().runStage(stageEnvs.delivery,"delivery",Date.now(),{max: 24}),
     contribution: async () => facts().runStage(stageEnvs.contribution,"contribution"),
     shadow: async () => {
       const result=await settleShadow(backgroundEnv,{threshold:CLIENTS_PER_FACT,from:cursor});
