@@ -1092,7 +1092,8 @@ not the manual detonation's; only Glaive Prime's quick bounce forces Impact.
 path into Melee Influence after Electricity damage combines into Corrosive.
 
 Orvius's quick throw holds its target for three seconds, ticks once each
-second and explodes before returning. Overguard prevents suspension. An
+second and explodes before returning. The pulses and expiry explosion carry
+the release multiplier of the hovering weapon. Overguard prevents suspension. An
 explicit recall or detonation at contact skips the hover.
 
 Vitrica's first aim-glide shot glasses exposed targets within five metres for

@@ -635,3 +635,27 @@ fn hover_pulses_and_expiry_are_separate_from_a_manual_detonation() {
     assert_eq!(ticks[2], ticks[3]);
     assert!(trace(true).is_empty());
 }
+
+
+#[test]
+fn hovering_glaive_keeps_its_throw_factor_until_expiry() {
+    use crate::record::{Kind, Origin};
+    let mut p = throw_params("orvius_throw", &["power_throw", "pressure_point"], false, 0.0, &[]);
+    p.duration_seconds = 24.0;
+    p.foe.base_health = 1e15;
+    let hits = |p: &FightParams| record(p, 17, 0.0, p.duration_seconds, 5000, 0).events().iter()
+        .filter_map(|e| match &e.kind {
+            Kind::Damage(d) if d.origin == Origin::Embed => Some((e.t, d.raw)),
+            _ => None,
+        }).collect::<Vec<_>>();
+    let boosted = hits(&p);
+    p.consecutive_throw_damage = None;
+    let plain = hits(&p);
+    assert_eq!(boosted.len(), plain.len());
+    assert!(plain.len() >= 16);
+    for (i, ((t, a), (u, b))) in boosted.iter().zip(&plain).enumerate() {
+        assert_eq!(t, u);
+        let expected = (i / 4 + 1).min(4) as f64;
+        assert!((a / b - expected).abs() < 1e-4, "pulse {i}: {a}/{b}");
+    }
+}

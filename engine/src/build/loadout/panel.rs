@@ -374,6 +374,15 @@ impl ResolvedBlob {
 }
 
 impl ResolvedRadial {
+    /// A thrown weapon carries its release multiplier into mod-scaled blasts and their proc seeds.
+    pub(crate) fn with_throw_factor(mut self, factor: f64) -> Self {
+        if factor != 1.0 && !self.fixed_damage {
+            self.damage = self.damage.scale(factor);
+            self.modified_base *= factor;
+        }
+        self
+    }
+
     /// Bolto embed timers interpolate the two binary32 endpoints on contact.
     pub fn contact_delay(&self, rng: &mut crate::rules::rng::Rng) -> f64 {
         match self.delay_max_seconds {

@@ -1554,13 +1554,7 @@ pub(super) fn settle_pellet(
         let throw_explosion = (stage == 1 && radial_stage.is_some())
             || (first_bounce..first_impact_radial).contains(&stage);
         let rad = if throw_factor != 1.0 && throw_explosion {
-            rad.map(|mut r| {
-                if !r.fixed_damage {
-                    r.damage = r.damage.scale(throw_factor);
-                    r.modified_base *= throw_factor;
-                }
-                r
-            })
+            rad.map(|r| r.with_throw_factor(throw_factor))
         } else { rad };
         let det = if stage >= first_melee_extra && stage < first_ie_extra && melee_extra_rad.is_some_and(|(_, at_feet)| at_feet) {
             crate::rules::space::Detonation { at: player_slam_at, height_m: 0.0 }
@@ -3014,9 +3008,14 @@ pub(super) fn settle_pellet(
                 if let Some(duration) = e.hover_seconds.filter(|_| bodies[body_index].state.overguard <= 0.0) {
                     bodies[body_index].debuffs.stunned_until = bodies[body_index].debuffs.stunned_until.max(t + duration);
                 }
+                let mut embed = e;
+                if e.hover_seconds.is_some() && throw_factor != 1.0 {
+                    embed.hit = e.hit.with_throw_factor(throw_factor);
+                    embed.explosion = e.explosion.with_throw_factor(throw_factor);
+                }
                 entities.push(Entity::Embed(EmbedState::new(
                     seat,
-                    e,
+                    embed,
                     body_index,
                     t,
                     head_direct,
