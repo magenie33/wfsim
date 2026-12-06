@@ -169,7 +169,10 @@ function rivenCardGot(w, sp, resolve = true) {
     document.querySelectorAll("[data-riven-card]").forEach((el) => {
       if (el.dataset.rivenCard === key) el.innerHTML = headlessRivenCardBody(pageSay(), done);
     });
-  }, () => {}).finally(() => rivenCardPending.delete(ask));
+  }, () => {}).finally(() => {
+    if (rivenCardStats.get(key) === got) rivenCardStats.delete(key);
+    rivenCardPending.delete(ask);
+  });
   rivenCardPending.add(ask);
   return got;
 }

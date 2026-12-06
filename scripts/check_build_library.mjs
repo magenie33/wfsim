@@ -53,6 +53,21 @@ try {
   const ready = await evaluate("document.body.classList.contains('on-build-library') && !!document.querySelector('.library-toolbar')");
   check("the weapon root is Build Library", ready);
   if (!ready) { await app.finish("library missing"); }
+  const rivenValues = await evaluate(`(async () => {
+    const previous = finder.rv;
+    try {
+      finder.rv = "riven"; renderBuildFinder();
+      await Promise.all([...rivenCardPending]);
+      const card = document.querySelector("#library-results tr.fr [data-riven-card]");
+      if (!card || document.querySelector("#library-results tr.fdet")) return false;
+      const [weapon, spec] = JSON.parse(card.dataset.rivenCard);
+      const answer = await api("/api/riven", {weapon, ...spec});
+      const expected = headlessRivenAnswer(pageSay(), answer).stats.map(stat => stat.label);
+      const labels = [...card.querySelectorAll(".sb-chip > span:first-child")].map(el => el.textContent);
+      return expected.length > 0 && expected.length === labels.length && expected.every((label, i) => label === labels[i]);
+    } finally { finder.rv = previous; renderBuildFinder(); }
+  })()`);
+  check("collapsed library cards show the engine's actual Riven stat lines", rivenValues);
   const initial = await evaluate(`(() => {
     const b=benchList().find(b=>b.id===finder.b);
     const first=document.querySelector('#build-finder tr.fr'), p=builtinBuilds().find(p=>presetId(p)===first.dataset.frow);

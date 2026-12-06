@@ -263,7 +263,7 @@ function renderBuildFinder() {
       mode: p.modeName || modeLabel(w, p.mode),
       ...headlessWeaponModSections(META, w, headlessBoardRowAxes(pageSay(), w, r, {}).slots, (s) => s?.mod
         ? modChip(s.mod.startsWith("riven:") ? BOARD_RIVEN_SLOT : rankedId(s.mod, s.rank)) : null),
-      riven: r.riven ? rivenSpecCardHtml(w, { name: "", spec: boardRivenState(r.riven) }, Boolean(big)) : "",
+      riven: r.riven ? rivenSpecCardHtml(w, { name: "", spec: boardRivenState(r.riven) }, ready || Boolean(big)) : "",
       parts: r.grip ? marked(partChipsOf(w.id, r.grip, r.link || r.loader)) : null,
       arcanes: (w.arcane_slots || 0) >= 1
         ? (r.arcanes || []).filter((id) => id && id !== "none").map((id) => {
