@@ -69,18 +69,18 @@ addEventListener("message", (e) => {
 // and anything volatile in it rewrites every one of them on every build: a
 // clock did it once per run, a commit sha does it once per commit, and both
 // bury the diffs that matter under 386 identical one-line changes.
-const BUILD_ID = "84f421ab";
+const BUILD_ID = "2c87db2e";
 // …AND WHICH COMMIT, for a human reading the footer. It is NOT part of the
 // guard and never goes into the HTML: it changes on every commit, including the
 // ones that touch nothing this page serves. Drawn at boot instead.
-const BUILD_SHA = "ac5bb897+";
+const BUILD_SHA = "8f12cf81+";
 /// …AND WHICH RELEASE — the one identifier that is comparable ACROSS SHELLS.
 ///
 /// `BUILD_ID` covers this file and the markup; a release covers the engine
 /// module too, which is where two clients disagreeing about a NUMBER actually
 /// differ. When a reader says "the desktop gives me something else", this is
 /// the string that answers it, so every shell prints it — docs/DISTRIBUTION.md.
-const RELEASE_ID = "5b85cf443f5e";
+const RELEASE_ID = "d05b02e63eb9";
 /// …AND WHICH ENGINE: a digest of the code and data a number is computed from
 /// (`engine_id` in the site build), which two results must share to be compared
 /// run by run. Translations are not in it. The dev server's is `dev`.
@@ -18565,7 +18565,7 @@ function renderBuildFinder() {
       mode: p.modeName || modeLabel(w, p.mode),
       ...headlessWeaponModSections(META, w, headlessBoardRowAxes(pageSay(), w, r, {}).slots, (s) => s?.mod
         ? modChip(s.mod.startsWith("riven:") ? BOARD_RIVEN_SLOT : rankedId(s.mod, s.rank)) : null),
-      riven: r.riven ? rivenSpecCardHtml(w, { name: "", spec: boardRivenState(r.riven) }, Boolean(big)) : "",
+      riven: r.riven ? rivenSpecCardHtml(w, { name: "", spec: boardRivenState(r.riven) }, ready || Boolean(big)) : "",
       parts: r.grip ? marked(partChipsOf(w.id, r.grip, r.link || r.loader)) : null,
       arcanes: (w.arcane_slots || 0) >= 1
         ? (r.arcanes || []).filter((id) => id && id !== "none").map((id) => {
@@ -27106,7 +27106,10 @@ function rivenCardGot(w, sp, resolve = true) {
     document.querySelectorAll("[data-riven-card]").forEach((el) => {
       if (el.dataset.rivenCard === key) el.innerHTML = headlessRivenCardBody(pageSay(), done);
     });
-  }, () => {}).finally(() => rivenCardPending.delete(ask));
+  }, () => {}).finally(() => {
+    if (rivenCardStats.get(key) === got) rivenCardStats.delete(key);
+    rivenCardPending.delete(ask);
+  });
   rivenCardPending.add(ask);
   return got;
 }
