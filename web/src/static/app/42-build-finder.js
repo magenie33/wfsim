@@ -175,7 +175,7 @@ function finderVocabulary(data) {
 function finderDepthLabel(w, d) {
   const text = d ? `≥${Math.round(d * 100)}%` : `${tr("All")} (≥${finderDepthFloor()}%)`;
   return `<span title="${escHtml(d ? trF("builds scoring at least {p}% of their group's leader", { p: Math.round(d * 100) })
-    : tr("every build the board has scored"))}">${escHtml(text)}</span><em>${depthCount(w, d)}</em>`;
+    : tr("every build the board has scored"))}">${escHtml(text)}</span><em>${boardHasCell(w.id, finder.b) ? depthCount(w, d) : "—"}</em>`;
 }
 function finderDepthHtml(w) {
   const floor = finderDepthFloor();
@@ -330,6 +330,7 @@ function renderBuildFinder() {
       `<p class="fd-hint">${escHtml(tr("The gap is to the best board build without that piece — not a measured one-for-one swap."))}</p>`;
   };
   const detail = (p) => {
+    if (!ready) return `<tr class="fdet"><td colspan="3">${loadingHtml("Loading all builds…")}</td></tr>`;
     const isRef = ref === p;
     return `<tr class="fdet"><td colspan="3"><div class="fd-open-row">` +
       `<div class="fd-ans-head"><div class="fd-ans-t"><div class="fd-sd">${escHtml(trF("#{r} on the board", { r: p.rank }))} · ` +
@@ -407,10 +408,12 @@ function renderBuildFinder() {
   // Board counts fix the vocabulary and order; filters change matching counts
   // and ranks without moving the condition under the reader's pointer.
   const overviewHtml = (expanded = !folded("finder-overview", true)) => {
+    const summary = ready ? trF("{n} matching builds · {total} on this board", { n: list.length, total: scope.length }) : "";
     const wrap = (body) => `<div class="fold sect shut fd-ov" data-fold="finder-overview"><h3 class="sim-h fold-h">${escHtml(tr("Overview"))}`
-      + ` <span class="sim-hint">${escHtml(trF("{n} matching builds · {total} on this board", { n: list.length, total: scope.length }))}</span></h3>`
+      + ` <span class="sim-hint">${escHtml(summary)}</span></h3>`
       + `<div class="fd-ov-body fold-b">${body}</div></div>`;
     if (!expanded) return wrap("");
+    if (!ready) return wrap(loadingHtml("Loading all builds…"));
     if (!data.available.has(finder.b)) {
       const counts = new Map();
       for (const p of scope) for (const t of new Set(toks.get(p))) counts.set(t, (counts.get(t) || 0) + 1);
