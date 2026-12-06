@@ -200,7 +200,7 @@ try {
   await app.send("Emulation.setCPUThrottlingRate",{rate:4});
   if(process.env.WFSIM_PERF_EAGER)await evaluate("window.perfEagerRead=loadBoardRulers;loadBoardRulers=id=>window.perfEagerRead(id,benchList().map(b=>b.id))");
   await evaluate("window.perfCheckLag=0;window.perfCheckLast=performance.now();window.perfCheckTimer=setInterval(()=>{const now=performance.now();window.perfCheckLag=Math.max(window.perfCheckLag,now-window.perfCheckLast-25);window.perfCheckLast=now;},25)");
-  await evaluate("history.pushState(null,'','/weapons/Torid/');route()");
+  await evaluate("history.pushState(null,'','/weapons/Torid/');void route()");
   const waitFor=async expression=>{
     for(let i=0;i<100;i++){if(await evaluate(expression))return true;await sleep(100);}return false;
   };
