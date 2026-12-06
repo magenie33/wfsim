@@ -20,10 +20,18 @@
   
   <link rel="stylesheet" href="/asset/style.793fee263fc3.css" />
   
-  <link rel="preload" href="/pkg/wfsim_wasm_bg.d3f507f6a5c7.wasm" as="fetch" crossorigin />
   <link rel="preload" href="/pkg/meta.f26beed2312a.json" as="fetch" crossorigin />
-  <link rel="preload" href="/pkg/i18n.d99df6c5f932.json" as="fetch" crossorigin />
+  <link rel="preload" href="/pkg/i18n.642a80d851bc.json" as="fetch" crossorigin />
+<template id="engine-preloads">
+  <link rel="preload" href="/pkg/wfsim_wasm_bg.d3f507f6a5c7.wasm" as="fetch" crossorigin />
   <link rel="preload" href="/pkg/pack.data.972f13332558.json" as="fetch" crossorigin />
+</template>
+<script>
+          window.__wfsimDeferEngine = /^\/(?:weapons|warframes|companions)\/[^/]+(?:\/(?:build-library|benchmark))?\/?$/.test(location.pathname);
+          const preloads = document.getElementById("engine-preloads");
+          if (!window.__wfsimDeferEngine) document.head.append(preloads.content);
+          preloads.remove();
+        </script>
   <link rel="icon" type="image/svg+xml" href="/logo.svg" />
   <link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/json" />
   
@@ -909,7 +917,7 @@
     <a href="/mechanics" data-native data-i18n data-i18n-href="/mechanics/zh">Mechanics</a> ·
     <a href="/method" data-native data-i18n>Method</a>
     
-    · <span class="build-stamp" id="build-stamp" title="which build this page is">c0de658a</span>
+    · <span class="build-stamp" id="build-stamp" title="which build this page is">1b238a06</span>
     </div>
   </footer>
 
@@ -924,7 +932,7 @@
   </div>
 </div>
   <script>window.WFSIM_WASM = true;</script>
-  <script src="/asset/app.6e22b881b9c6.js"></script>
+  <script src="/asset/app.001cc11cc408.js"></script>
   <script type="module" src="/asset/nona.b40b3fff76a5/index.js"></script>
 </body>
 </html>

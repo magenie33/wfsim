@@ -2,7 +2,7 @@
 import module from "../site/pkg/wfsim_wasm_bg.d3f507f6a5c7.wasm";
 import pack0 from "../site/pkg/pack.data.972f13332558.json";
 import pack1 from "../site/pkg/pack.site.af28f3d672b6.json";
-import pack2 from "../site/pkg/pack.text.d644afc26d76.json";
+import pack2 from "../site/pkg/pack.text.47e070cbf5bc.json";
 let wasm_bindgen = (function(exports) {
     let script_src;
     if (typeof document !== 'undefined' && document.currentScript !== null) {
