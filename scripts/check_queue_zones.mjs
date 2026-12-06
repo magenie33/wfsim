@@ -51,7 +51,7 @@ export async function queueZoneCases(db) {
     await assert.rejects(f.demand(env,row('zone-invalid',100),'e',at),/zone/);
     await assert.rejects(db.run('UPDATE state_compute_scheduling SET zone=-1 WHERE id=?',officialIds[0]),/zone_bounds/);
     assert.equal((await db.get("SELECT factory_default_zone('user_calculation') zone")).zone,0);
-    assert.equal((await db.get("SELECT factory_default_zone('board_review') zone")).zone,1);
+    assert.equal((await db.get("SELECT factory_default_zone('board_review') zone")).zone,0);
     assert.equal((await db.get("SELECT factory_default_zone('new_build') zone")).zone,3);
     console.log('queue zones: priority, FIFO, held-source promotion, mixed packs, official claims and bounds pass');
   } finally { await clean(); }

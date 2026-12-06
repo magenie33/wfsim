@@ -56,7 +56,7 @@ export function taskSchemaSql() {
     "REVOKE ALL ON FUNCTION compute_remove_untraced(text,bigint,text) FROM PUBLIC;",
     sync.match(/CREATE OR REPLACE FUNCTION factory_task_detail[^]*?END \$\$;/)?.[0],
   ];
-  const zonePrelude = schema.match(/CREATE OR REPLACE FUNCTION factory_default_zone[^]*?(?=CREATE TABLE IF NOT EXISTS state_compute_scheduling)/)?.[0];
+  const zonePrelude = schema.match(/DO \$correction_zone\$[^]*?CREATE OR REPLACE FUNCTION factory_default_zone[^]*?(?=CREATE TABLE IF NOT EXISTS state_compute_scheduling)/)?.[0];
   const zones = [
     sync.match(/CREATE OR REPLACE FUNCTION factory_pack_room\([^]*?END \$\$;/)?.[0],
     sync.match(/CREATE OR REPLACE FUNCTION factory_admit_spare\([^]*?END \$\$;/)?.[0],

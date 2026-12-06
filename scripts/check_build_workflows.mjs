@@ -150,7 +150,7 @@ export async function buildWorkflowCases(db) {
   assert.equal((await db.get('SELECT state FROM entity_measurement_reviews WHERE id=?',validReview.id)).state,'waiting');
   await intake({...corrected,observation:{...JSON.parse(validInbox.observation),valid:true}});
   assert.equal(await count(corrected.id),2);const latest=(await nodes(corrected.id)).at(-1);
-  assert.equal((await db.get('SELECT zone FROM state_compute_work WHERE id=?',latest.computation)).zone,1);
+  assert.equal((await db.get('SELECT zone FROM state_compute_work WHERE id=?',latest.computation)).zone,0);
   assert.notEqual(latest.task_id,correctionNode.task_id,'a completed flow releases its ID for sourced correction');
   assert.equal((await db.get('SELECT score FROM state_board_measurement_selection WHERE identity=?',corrected.id)).score,10);
   await f.answerOfficial(env,{device:'official:workflow',owner:'official:workflow'},

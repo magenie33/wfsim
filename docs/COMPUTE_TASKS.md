@@ -98,7 +98,7 @@ witnesses are execution attempts under that entry. Engine changes neither
 reopen results nor recreate disputes.
 
 The queue consists of zones `00` through `99`. Explicit human calculations use
-`00`, matching-environment corrections use `01`, ordinary intake uses `03`, and periodic board refresh uses `04`.
+`00`, matching-environment corrections use `00`, ordinary intake uses `03`, and periodic board refresh uses `04`.
 A system source may select any zone. Dispatch selects the first executable
 entry by zone, then FIFO position within that zone. A source promotion joins
 the destination tail. Dependencies, unsupported capabilities and held leases
@@ -284,6 +284,14 @@ The move records the exact object key before upload and retains superseded
 keys until the generation is cut or abandoned. Copy, cut, abort and retirement
 use the same private work directory. An upload holds that directory's lock
 until its process exits.
+
+An engine-mismatched normalization refusal keeps the request pending; repeated
+refusals back off from 30 seconds to six hours so other FIFO entries advance.
+To upgrade an existing database, run `scripts/upgrade_correction_priority.sql`
+as the schema owner using psql with `ON_ERROR_STOP=1`. Repeat `-v prepare=true`
+until zero, run without flags, then repeat `-v promote=true` until all counts are zero.
+Preparation preserves historical keys in the dispatch expression indexes.
+Promotion retains active computation rounds, leases and answers.
 
 A correction observation's engine identifies its measurement. It does not pin
 the workflow's future execution engine. Execution uses the factory's current
@@ -503,7 +511,7 @@ Intermediate search scores are not correction observations. New and known builds
 check current coverage and enter missing ordinary work in zone `03`. Completed user-visible finalists also pass their frozen final replay and
 measured number to the existing simulation review entry. Only an exact official
 fight with the same runs and seed and a differing current baseline creates
-correction work in zone `01`. Cancelled, rough and refused rows do not qualify.
+correction work in zone `00`. Cancelled, rough and refused rows do not qualify.
 
 Selecting an official scenario pins the optimizer's final round to that ruler's
 run count. Candidate screening keeps its own budget. The request and precision

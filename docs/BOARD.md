@@ -459,7 +459,7 @@ override it for one pass. An engine ID change does not generate orders.
 The old fact remains selected until an independent replacement is verified.
 Even an equal result refreshes the measurement time. Repeated passes join the
 retained source. A failed round can be retried on the next pass. A user correction on the same computation promotes its active
-round to zone 01.
+round to zone 00.
 
 **THE PUBLISH DOES NOT CARE WHAT IS BEING COMPUTED.** It reads the table, ranks
 it, writes the files and commits if they moved. A scoring run may be halfway
@@ -1378,7 +1378,7 @@ at any call.
 ### Queue zones
 
 The queue consists of zones `00`–`99`, each with FIFO order. Human requests use
-`00`, mismatch corrections `01`, and ordinary intake `03`. System commands may
+`00`, mismatch corrections `00`, and ordinary intake `03`. System commands may
 select a zone explicitly. Dispatch chooses the earliest zone with executable
 work, then its earliest eligible entry. A held lease, unsupported capability
 or dependency does not block the next eligible entry. Adding a source to an

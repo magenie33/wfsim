@@ -67,7 +67,7 @@ try {
   await db.run('SELECT build_ack_submissions(?::text)',JSON.stringify([inbox]));
   await drainBuildAdmission(db);
   const promoted = await db.get('SELECT * FROM state_compute_work WHERE id=?',held.id);
-  assert.equal(promoted.zone,1);
+  assert.equal(promoted.zone,0);
   assert.equal(promoted.task_id,held.task_id,'promotion must preserve the independent computation round');
   await f.answerOfficial(env,{device:'official:refresh',owner:'official:refresh'},
     {question:held.id,engine:'e1',result:{score:10,metric:'kpm'},work:1});
@@ -75,7 +75,7 @@ try {
   assert.equal(after.score,10);
   assert.ok(after.finished_at > old);
   assert.equal((await page()).asked,0);
-  console.log('a user correction joins the same task in zone 01 and equal independent results renew the measurement clock');
+  console.log('a user correction joins the same task in zone 00 and equal independent results renew the measurement clock');
   const retry = 'd'.repeat(32);
   await db.run('INSERT INTO entity_weapon_builds(id,at,record) VALUES(?,?,?)',retry,old,JSON.stringify(record));
   await db.run('INSERT INTO state_board_measurement_selection(identity,ruler,mode,measured_by,score,metric,cost_seconds,started_at,finished_at) VALUES(?,?,?,?,?,?,?,?,?)',

@@ -196,10 +196,18 @@ CREATE TABLE IF NOT EXISTS record_compute_result_selections (
   at TEXT COLLATE "C" NOT NULL
 );
 CREATE INDEX IF NOT EXISTS compute_selections_by_computation ON record_compute_result_selections(computation, id);
+-- Existing expression indexes must retain their historical review keys at upgrade.
+DO $correction_zone$
+BEGIN
+  IF to_regprocedure('factory_default_zone(text)') IS NOT NULL THEN
+    IF factory_default_zone('board_review')=1 AND to_regclass('compute_scheduling_zone') IS NOT NULL THEN
+      RAISE EXCEPTION 'run scripts/upgrade_correction_priority.sql before installing the task schema';
+    END IF;
+  END IF;
+END $correction_zone$;
 CREATE OR REPLACE FUNCTION factory_default_zone(text) RETURNS bigint
 LANGUAGE sql IMMUTABLE AS $$
-  SELECT CASE WHEN $1 IN ('user_calculation','chat','survey') THEN 0
-    WHEN $1='board_review' THEN 1 ELSE 3 END::bigint
+  SELECT CASE WHEN $1 IN ('user_calculation','chat','survey','board_review') THEN 0 ELSE 3 END::bigint
 $$;
 CREATE SEQUENCE IF NOT EXISTS compute_queue_position;
 SELECT setval('compute_queue_position',GREATEST((SELECT coalesce(max(id),0) FROM entity_compute_tasks),

@@ -229,6 +229,7 @@ try{
  assert.equal((await db.get('SELECT state FROM entity_measurement_reviews WHERE id=?',legacy)).state,'superseded');
  assert(await db.get('SELECT 1 FROM record_build_submissions WHERE id=?',legacyInput.id),'the old inbox is retained');
  const correction='review:'+review.id;assert.equal((await requestRow(correction)).kind,'correction');
+ assert.equal(Number((await requestRow(correction)).zone),0,'player correction enters the same zone as a direct request');
  assert(!(await db.get('SELECT 1 FROM record_build_submissions WHERE id=?',correction)),'the enabled review queue owns its observation');
  const ownedReview=(await requestRow(correction)).input;
  const retryReview=record=>db.run(`INSERT INTO record_build_submissions(id,at,record,initiator,observation)
@@ -247,6 +248,8 @@ try{
  assert.deepEqual(await db.get('SELECT to_jsonb(i) body FROM entity_build_intake_intents i WHERE id=?',legacy),legacyIntent,'fresh admission never changes the old intent');
  assert(await db.get("SELECT 1 FROM state_build_admission_work WHERE kind='intake' AND key=?",legacy),'the old staged work is not admitted');
  assert.equal(await count('state_compute_work'),2,'correction retains the computation identity and opens its execution round');
+ assert.equal(Number((await db.get("SELECT q.zone FROM entity_measurement_reviews r JOIN state_compute_work q ON q.id=r.question WHERE r.id=?",review.id)).zone),0,
+   'the requested correction is dispatched in zone 00');
  await answer('3',12);
  assert.equal((await db.get('SELECT score FROM state_board_measurement_selection WHERE identity=?',normalized.id)).score,10);
  await answer('4',12);
@@ -296,6 +299,11 @@ try{
  assert.equal((await requestRow('review:'+invalid.id)).phase,'pending');
  await db.run('UPDATE state_board_requests SET retry_at=board_input_timestamp(clock_timestamp()) WHERE id=?','review:'+invalid.id);
  await assert.rejects(requestedBoardPass(runner,{source,binary,nativeEngine:'bad0bad0bad0'}),/awaits matching native engine/);
+ // A repeatedly incompatible source yields the FIFO to fresh work without being rejected.
+ await db.run("UPDATE state_board_requests SET attempts=30,retry_at=board_input_timestamp(clock_timestamp()) WHERE id=?",'review:'+invalid.id);
+ await assert.rejects(requestedBoardPass(runner,{source,binary,nativeEngine:'bad0bad0bad0'}),/awaits matching native engine/);
+ const deferred=await requestRow('review:'+invalid.id);
+ assert(Date.parse(deferred.retry_at)>Date.now()+5*60*60*1000);
  assert.equal((await requestRow('review:'+invalid.id)).phase,'pending');
  assert.equal((await db.get('SELECT state FROM entity_measurement_reviews WHERE id=?',invalid.id)).state,'waiting');
  await db.run('UPDATE state_board_requests SET retry_at=board_input_timestamp(clock_timestamp()) WHERE id=?','review:'+invalid.id);

@@ -314,11 +314,11 @@ BEGIN
     END IF;
     IF coalesce((input->>'derived')::boolean,false) THEN CONTINUE; END IF;
     reason:=NULL;
-    IF recovery IS NOT NULL THEN reason:=prior.kind;priority:=prior.zone;
+    IF recovery IS NOT NULL THEN reason:=prior.kind;priority:=CASE WHEN prior.kind='correction' THEN factory_default_zone('board_review') ELSE prior.zone END;
     ELSIF jsonb_typeof(input->'system_source')='object' THEN reason:='system';priority:=coalesce((input->>'zone')::bigint,0);
     ELSIF input->>'family_creation'='true' THEN reason:='intake';priority:=3;
     ELSIF build_intake_matches_observation(input) THEN
-      reason:='correction';priority:=1;
+      reason:='correction';priority:=factory_default_zone('board_review');
     ELSE
       captured_key:=md5((input->>'id')||E'\n'||plan::text);
       IF inserted IS NOT NULL OR coalesce((input->>'admission_new')::boolean,false) OR EXISTS(SELECT 1 FROM jsonb_array_elements(plan->'nodes') n
@@ -605,7 +605,7 @@ BEGIN
     SELECT coalesce(jsonb_agg(position ORDER BY ordinal),'[]'::jsonb) INTO positions
       FROM(SELECT ordinality ordinal,nextval('compute_queue_position') position FROM jsonb_array_elements(input#>'{flow,nodes}') WITH ORDINALITY) reserved;
     priority:=CASE WHEN jsonb_typeof(input->'system_source')='object' THEN coalesce((input->>'zone')::bigint,0)
-      WHEN input#>>'{observation,valid}'='true' THEN 1 ELSE 3 END;
+      WHEN input#>>'{observation,valid}'='true' THEN factory_default_zone('board_review') ELSE 3 END;
     lane:=CASE WHEN input->>'initiator'='anonymous' OR input->>'initiator' LIKE 'user:%' OR input->>'initiator' LIKE 'bot:%'
       OR input#>>'{observation,valid}'='true' THEN 'requested' ELSE 'bulk' END;
     INSERT INTO entity_build_intake_intents(id,build_id,plan_id,input,created_at)

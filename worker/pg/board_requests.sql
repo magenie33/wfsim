@@ -2,7 +2,7 @@
 CREATE TABLE entity_board_requests (
   id TEXT COLLATE "C" PRIMARY KEY,
   kind TEXT NOT NULL CHECK(kind IN('missing','correction')),
-  zone BIGINT GENERATED ALWAYS AS(CASE kind WHEN 'missing' THEN 0 ELSE 1 END) STORED,
+  zone BIGINT GENERATED ALWAYS AS(0::bigint) STORED,
   input JSONB NOT NULL CHECK(jsonb_typeof(input)='object'),
   ruler TEXT COLLATE "C" NOT NULL,
   mode TEXT COLLATE "C" NOT NULL,
@@ -89,7 +89,9 @@ CREATE FUNCTION board_request_retry(text,uuid,text,boolean) RETURNS boolean
 LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
 BEGIN
   UPDATE state_board_requests SET phase=CASE WHEN $4 THEN 'rejected' ELSE phase END,
-    lease=NULL,lease_until=NULL,error=left($3,1000),retry_at=board_input_timestamp(clock_timestamp()+interval '30seconds')
+    lease=NULL,lease_until=NULL,error=left($3,1000),retry_at=board_input_timestamp(clock_timestamp()+interval '30 seconds' * CASE
+      WHEN NOT $4 AND $3='requested correction awaits matching native engine'
+      THEN least(720,1 << least(greatest(attempts-1,0),10)::int) ELSE 1 END)
     WHERE id=$1 AND lease=$2 AND lease_until>board_input_timestamp(clock_timestamp());
   IF NOT FOUND THEN RETURN false; END IF;
   IF $4 THEN
