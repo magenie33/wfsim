@@ -335,6 +335,7 @@ function renderWarframe() {
     .map(([k, v]) => `<span class="tag">${escHtml(tr(k))} ${wfNum(v)}</span>`).join("");
   const passive = (I18N && (I18N.warframe_passives || {})[f.id]) || f.passive;
   $("wf-passive").innerHTML = passive ? `<div>${escHtml(passive)}${wfTagChips(f.passive_tags)}</div>` : "";
+  if (wfTabOf(f.id) === "library") return;
   renderWfPresetBar();
   renderWfMods();
   renderWfArcanes();
@@ -955,10 +956,12 @@ function renderEquipmentLibrary(kind, id, box) {
   if (!entry) readEquipmentLibrary(kind, id);
 }
 
+const companionEditorRoute = () => /\/builder\/?$/.test(location.pathname) || !!EMBED || new URLSearchParams(location.search).has("build");
+
 function renderCompanionLibrary() {
   if (!comp || $("companion-page").hidden) return;
   const base = companionPath(compHost(comp.companion));
-  const editor = /\/builder\/?$/.test(location.pathname) || !!EMBED || new URLSearchParams(location.search).has("build");
+  const editor = companionEditorRoute();
   $("comp-module-tabs").innerHTML = [["", "Build Library"], ["/builder", "Builder"]]
     .map(([suffix, label]) => `<a class="mtab${editor === (suffix === "/builder") ? " sel" : ""}" href="${base + suffix}">${escHtml(tr(label))}</a>`).join("");
   $("comp-module-tabs").hidden = !!EMBED;

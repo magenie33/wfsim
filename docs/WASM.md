@@ -154,7 +154,7 @@ The catalogs (`/api/meta`, `/api/i18n`, `/api/warframe/catalog`,
 the build asks the module it publishes once (`scripts/engine_views.mjs`
 `VIEWS`) and writes each answer beside it as `<view>.<hash>.json`, named in
 app.js `ENGINE_VIEWS`; the two every boot reads are preloaded. `api()` reads the file and asks a lane only where the file did not
-come. Weapon library routes defer engine and pack downloads until a computation needs them. Other routes start the engine at boot and do not wait for it. The page draws
+come. Build Library routes defer engine and pack downloads until a computation needs them. Other routes start the engine at boot and do not wait for it. The page draws
 from the catalog, and the first computation is what waits (`engine.ready`
 says how long the engine took).
 

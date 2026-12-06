@@ -340,17 +340,17 @@ async function route() {
       };
       renderWeaponIdentity(w);
       renderModuleTabs(mod, w.id);
-      const inFlight = [...state.pending.values()];
+      const board = loadWeaponBoard(w.id);
       renderBuildLibrary();
-      // ensureBoardCell owns new reads. Boot may already own this one.
-      const existing = inFlight.find(read => read.wanted.has(finder.b));
-      if (existing) existing.promise.then(() => {
+      const complete = board.then(() => {
         if (gen === routeGen) refreshLibraryRows();
       });
       refreshExecutionDock();
       renderQuickCalc();
       renderJump();
       markPageUsable(gen);
+      // Navigation callers can use the complete selection; the cold shell is already usable.
+      if (window.__wfsimReady) await complete;
       return;
     }
     const board = loadWeaponBoard(w.id);

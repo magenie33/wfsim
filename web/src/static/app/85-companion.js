@@ -106,9 +106,10 @@ async function showCompanion(id) {
 function renderCompanion() {
   const c = compHost(comp.companion);
   $("comp-name").textContent = c.name;
-  renderCompBody();
   renderCompStats();
   refreshCompPanel();
+  if (!companionEditorRoute()) return;
+  renderCompBody();
   renderCompPresetBar();
   renderCompMods();
   renderCompCatalogue();

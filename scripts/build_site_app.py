@@ -2981,7 +2981,7 @@ def main() -> None:
     engine = [line, *[line.replace(f"/pkg/{pkg['wasm']}", f"/pkg/{n}") for n in page_packs(pkg)]]
     flagged = flagged.replace(line, "\n".join([*views, '<template id="engine-preloads">', *engine, '</template>',
         r"""<script>
-          window.__wfsimDeferEngine = /^\/weapons\/[^/]+(?:\/(?:build-library|benchmark))?\/?$/.test(location.pathname);
+          window.__wfsimDeferEngine = /^\/(?:weapons|warframes|companions)\/[^/]+(?:\/(?:build-library|benchmark))?\/?$/.test(location.pathname);
           const preloads = document.getElementById("engine-preloads");
           if (!window.__wfsimDeferEngine) document.head.append(preloads.content);
           preloads.remove();
