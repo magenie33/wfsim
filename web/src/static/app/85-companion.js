@@ -108,9 +108,9 @@ function renderCompanion() {
   $("comp-name").textContent = c.name;
   renderCompStats();
   refreshCompPanel();
+  renderCompPresetBar();
   if (!companionEditorRoute()) return;
   renderCompBody();
-  renderCompPresetBar();
   renderCompMods();
   renderCompCatalogue();
   $("comp-catalogue-search").oninput = renderCompCatalogue;

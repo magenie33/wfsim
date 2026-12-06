@@ -335,8 +335,8 @@ function renderWarframe() {
     .map(([k, v]) => `<span class="tag">${escHtml(tr(k))} ${wfNum(v)}</span>`).join("");
   const passive = (I18N && (I18N.warframe_passives || {})[f.id]) || f.passive;
   $("wf-passive").innerHTML = passive ? `<div>${escHtml(passive)}${wfTagChips(f.passive_tags)}</div>` : "";
-  if (wfTabOf(f.id) === "library") return;
   renderWfPresetBar();
+  if (wfTabOf(f.id) === "library") return;
   renderWfMods();
   renderWfArcanes();
   renderWfShards();

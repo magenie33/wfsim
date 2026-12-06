@@ -224,7 +224,7 @@ function publishedBoardReader(read) {
     Promise.resolve().then(job.read).then(job.resolve, job.reject).finally(() => { active--; pump(); });
   };
 
-  async function rows(entries, signal) {
+  async function rows(entries, signal, firstPage) {
     const controller = new AbortController();
     if (signal?.aborted) controller.abort(signal.reason);
     else signal?.addEventListener("abort", () => controller.abort(signal.reason), { once: true, signal: controller.signal });
@@ -239,8 +239,15 @@ function publishedBoardReader(read) {
     }, { once: true });
 
     async function partition({ weapon, ruler, revision, rows: count }) {
-      const at = (after) => limited(async () => {
-        const page = await query("/api/board/pages", { weapon, ruler, revision, after }, controller.signal);
+      const at = (after, pages = 1) => limited(async () => {
+        const params = { weapon, ruler, revision, after, ...(pages > 1 ? { pages } : {}) };
+        let page;
+        try {
+          page = await query("/api/board/pages", params, controller.signal);
+        } catch (error) {
+          if (controller.signal.aborted) throw error;
+          page = await query("/api/board/pages", { weapon, ruler, revision, after }, controller.signal, 15000);
+        }
         if (!page?.ok || page.weapon !== weapon || page.ruler !== ruler || page.revision !== revision ||
             page.after !== after || page.count !== count || !Array.isArray(page.rows) ||
             page.rows.some(row => row.benchmark !== ruler)) fail();
@@ -250,22 +257,28 @@ function publishedBoardReader(read) {
       });
       const first = await at(0);
       if (first.next === null) return first.rows;
-      const step = first.rows.length, pages = new Map([[0, first.rows]]);
+      firstPage?.(weapon, ruler, first.rows);
+      const step = first.rows.length, stride = step * 8;
+      const result = new Array(count);
+      function copy(page) {
+        for (let i = 0; i < page.rows.length; i++) result[page.after + i] = page.rows[i];
+      }
+      copy(first);
       let next = first.next;
       await Promise.all(Array.from({ length: 4 }, async () => {
         while (next < count) {
-          const after = next;
-          next += step;
-          const page = await at(after);
-          if (page.rows.length !== Math.min(step, count - after)) fail();
-          pages.set(after, page.rows);
+          const begin = next, end = Math.min(begin + stride, count);
+          next = end;
+          for (let after = begin; after < end;) {
+            const n = Math.ceil((end - after) / step);
+            const page = await at(after, n);
+            // Older readers serve one slice per request.
+            if (page.rows.length !== end - after && page.rows.length !== step) fail();
+            copy(page);
+            after += page.rows.length;
+          }
         }
       }));
-      const result = [];
-      for (let after = 0; after < count; after += step) {
-        if (!pages.has(after)) fail();
-        result.push(...pages.get(after));
-      }
       return result;
     }
     try {
