@@ -763,6 +763,7 @@ ui:
   "Back to the top {n}": "收起，只看前 {n} 个"
   "Board rank": "排名"
   "Build finder": "配装查找器"
+  "Loading all builds…": 正在加载完整配装列表…
   "Build Library": "配装库"
   "Board conditions": "榜单条件"
   "Browse Build Library": "浏览配装库"

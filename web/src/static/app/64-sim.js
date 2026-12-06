@@ -148,7 +148,7 @@ const rivenCardPending = new Set();
 /// A RIVEN'S STATS FOR A CARD: the engine's answer once it has one, and until
 /// then each stat named with its roll — the answer then fills every card on the
 /// page that shows this riven, whoever drew it.
-function rivenCardGot(w, sp) {
+function rivenCardGot(w, sp, resolve = true) {
   const key = JSON.stringify([w.id, sp]);
   let got = rivenCardStats.get(key);
   if (got) return got;
@@ -160,6 +160,7 @@ function rivenCardGot(w, sp) {
     return { label: def ? rivenStatName(def) : x.id, roll: x.roll, malus: x.slot === "malus" };
   });
   got = { stats, generated: "" };
+  if (!resolve) return got;
   rivenCardStats.set(key, got);
   const ask = api("/api/riven", { weapon: w.id, ...sp }).then((a) => {
     if (!a || a.ok === false) return;
@@ -176,7 +177,7 @@ function rivenCardGot(w, sp) {
 /// THE RIVEN SECTION OF A BUILD CARD.
 const rivenCardHtml = (w, id) => rivenSpecCardHtml(w, id && rivenSpecFor(id, w.id));
 /// …and a riven that is no saved card, given as `{ name, spec }` (an appraisal's).
-const rivenSpecCardHtml = (w, r) => (r ? headlessRivenSection(pageSay(), w, r, rivenCardGot(w, r.spec)) : "");
+const rivenSpecCardHtml = (w, r, resolve = true) => (r ? headlessRivenSection(pageSay(), w, r, rivenCardGot(w, r.spec, resolve)) : "");
 
 /// A BUILD AS CHIPS (`headlessBuildCardHtml`).
 const buildCardHtml = (d) => headlessBuildCardHtml(pageSay(), d);

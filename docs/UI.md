@@ -516,6 +516,11 @@ unmeasured weapon links to the library. The weapon strip and module links
 are visible before the board request finishes. The editor remains hidden
 until its data is ready. Prerendered library summaries remain visible during
 startup and are replaced by the current board only when it answers.
+The default score view can show up to 20 places from the first validated page
+while the remaining slices of that revision load. Filters, custom ordering,
+ranks, tie counts, and total counts use the complete partition. The reader
+groups up to eight consecutive 128-row slices per request. Opening a result
+during loading resolves its stable build identity against the complete revision.
 `/build-library` and the weapon's `/benchmark` are aliases of the library.
 Existing root links carrying a shared build or board build open Builder;
 report parameters retain their Simulator or Optimizer destination. A library

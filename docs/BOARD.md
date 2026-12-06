@@ -217,8 +217,10 @@ cut define one recovery boundary. It uses the same public queries and keeps the
 previous complete view until the replacement is ready.
 
 `GET /api/board/pages/catalog` pages through complete partition metadata and
-leaders. `GET /api/board/pages` reads at most 128 rows using a revision and
-ordinal cursor. Readers revalidate the current catalog and unversioned pages against the database.
+leaders. `GET /api/board/pages` reads 128-row slices using a revision and
+ordinal cursor. A pinned request can set `pages` from 1 to 8 to combine adjacent
+slices in one database snapshot. Readers revalidate the current catalog and
+unversioned pages against the database.
 Only revision-bound pages use the ten-second response cache. Publication
 retains two immutable snapshots in the complete-input reader. The incremental
 reader retains at least three and every revision younger than ten minutes.

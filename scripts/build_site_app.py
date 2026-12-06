@@ -2977,9 +2977,15 @@ def main() -> None:
     flagged = flagged.replace(preload, quote_attr(f"/pkg/{pkg['wasm']}"))
     # …AND ITS PACKS, each a preload of its own beside the module's.
     line = next(l for l in flagged.split("\n") if quote_attr(f"/pkg/{pkg['wasm']}") in l)
-    flagged = flagged.replace(line, "\n".join(
-        [line] + [line.replace(f"/pkg/{pkg['wasm']}", f"/pkg/{pkg['views'][v]}") for v in ("/api/meta", "/api/i18n")]
-        + [line.replace(f"/pkg/{pkg['wasm']}", f"/pkg/{n}") for n in page_packs(pkg)]), 1)
+    views = [line.replace(f"/pkg/{pkg['wasm']}", f"/pkg/{pkg['views'][v]}") for v in ("/api/meta", "/api/i18n")]
+    engine = [line, *[line.replace(f"/pkg/{pkg['wasm']}", f"/pkg/{n}") for n in page_packs(pkg)]]
+    flagged = flagged.replace(line, "\n".join([*views, '<template id="engine-preloads">', *engine, '</template>',
+        r"""<script>
+          window.__wfsimDeferEngine = /^\/weapons\/[^/]+(?:\/(?:build-library|benchmark))?\/?$/.test(location.pathname);
+          const preloads = document.getElementById("engine-preloads");
+          if (!window.__wfsimDeferEngine) document.head.append(preloads.content);
+          preloads.remove();
+        </script>"""]), 1)
     # …AND ONLY NOW ARE THE THREE FINAL. Every substitution above rewrites the
     # bytes, so a digest taken before any of them would name a file that is no
     # longer what was hashed.

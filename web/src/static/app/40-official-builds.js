@@ -311,7 +311,7 @@ const pageBoardReader = () => publishedBoardReader((path, signal) => {
   return fetchJsonPatient(base + path, 1, signal);
 });
 
-async function readCurrentBoardRows(weapon, scene, signal, previous, wanted, reader = pageBoardReader()) {
+async function readCurrentBoardRows(weapon, scene, signal, previous, wanted, reader = pageBoardReader(), firstPage) {
   const catalog = await reader.catalog(scene, weapon, signal);
   const partitions = wanted ? catalog.filter(p => wanted.has(p.ruler)) : catalog;
   const versions = new Map(wanted ? previous : []);
@@ -319,7 +319,7 @@ async function readCurrentBoardRows(weapon, scene, signal, previous, wanted, rea
   for (const p of partitions) versions.set(p.ruler, p.revision);
   if (previous?.size === versions.size && [...versions].every(([r, v]) => previous.get(r) === v)) return null;
   const changed = partitions.filter(p => previous?.get(p.ruler) !== p.revision);
-  const rows = await reader.rows(changed, signal);
+  const rows = await reader.rows(changed, signal, firstPage);
   const retained = new Set([...versions].filter(([, rev]) => rev).map(([ruler]) => ruler));
   for (const p of changed) retained.delete(p.ruler);
   return { rows, versions, rulers: partitions.map(p => p.ruler), retained };
@@ -439,7 +439,11 @@ async function loadBoardRulers(id, rulers = boardRequestedRulers(id), refresh = 
     const previous = state.loaded.get(dir);
     const wanted = new Set(requested.filter(r => refresh || (!previous?.has(r) && !state.failed.has(r))));
     if (!wanted.size) return;
-    const promise = readCurrentBoardRows(id, dir, state.controller.signal, previous, wanted, state.reader)
+    const promise = readCurrentBoardRows(id, dir, state.controller.signal, previous, wanted, state.reader, (weapon, ruler, rows) => {
+      if (boardFiles.get(weapon) !== state) return;
+      (state.firstPages ??= new Map()).set(ruler, rows);
+      state.preview?.(ruler);
+    })
       .then(update => {
         if (boardFiles.get(id) !== state) return;
         for (const r of wanted) state.failed.delete(r);
@@ -450,7 +454,10 @@ async function loadBoardRulers(id, rulers = boardRequestedRulers(id), refresh = 
         BOARD_HAVE.add(id);
       })
       .catch(() => { if (boardFiles.get(id) === state) for (const r of wanted) state.failed.add(r); })
-      .finally(() => state.pending.delete(dir));
+      .finally(() => {
+        state.pending.delete(dir);
+        for (const ruler of wanted) state.firstPages?.delete(ruler);
+      });
     state.pending.set(dir, { wanted, promise });
     await promise;
   }
@@ -627,6 +634,7 @@ function boardRowsLanded(id) {
   const target = routeWeaponId();
   // The next route owns the page while its board is still loading.
   if (!target || target !== id) return;
+  if (!weaponEditorReady && modSuffix() === "build-library") { renderBuildLibrary(); return; }
   const reportWeapon = optimizationReport?.request?.weapon || simulationReport?.weapon;
   if (reportWeapon === id || ((optimizationReport?.unavailable && new URLSearchParams(location.search).has("task-result"))
       || (simulationReport?.id && new URLSearchParams(location.search).has("measurement")))) {
@@ -799,7 +807,7 @@ const builtinBuilds = (benchmark = null) => {
   builtinMemo.views.set(benchmark, out);
   return out;
 };
-const builtinBuildsUncached = (w, benchmark = null) => {
+const builtinBuildsUncached = (w, benchmark = null, source = BOARD[w.id]) => {
   // Scene arrivals replace the array while retaining its existing immutable rows.
   if (!builtinRowsMemo || builtinRowsMemo.w !== w.id
       || (builtinRowsMemo.pool !== currentPool && (builtinRowsMemo.pool.length !== currentPool.length
@@ -816,7 +824,7 @@ const builtinBuildsUncached = (w, benchmark = null) => {
   // exactly on the line is shown. FILTERING BEFORE THE RANK IS WHAT KEEPS `#1`
   // MEANING `#1`: what survives is always a prefix of a group, and every
   // group's leader survives it.
-  const scope = benchmark ? (BOARD[w.id] || []).filter((r) => r.benchmark === benchmark) : BOARD[w.id];
+  const scope = benchmark ? (source || []).filter((r) => r.benchmark === benchmark) : source;
   const deep = boardGroupLeaders(scope);
   const rows = (scope || []).filter((r) => deep(r, boardDepth));
   return rankBoard(rows, benchList().map((b) => b.id), w.modes).map(({ row, mode, riven: rv, rank: n, key }) => {

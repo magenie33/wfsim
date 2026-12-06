@@ -105,6 +105,21 @@ function libraryWriteQuery() {
   libraryKey = path; libraryLastUrls.set(finder.weapon, path);
   return changed;
 }
+// Keep draft filter text and its caret when a background page replaces the list.
+function refreshLibraryRows() {
+  if (!libraryActive || modSuffix() !== "build-library") return;
+  const input = document.activeElement;
+  const editing = input?.id && $("build-finder").contains(input) && input.matches('textarea,input[type="text"]');
+  const draft = editing && { id: input.id, value: input.value, start: input.selectionStart, end: input.selectionEnd };
+  renderBuildFinder();
+  const next = draft && $(draft.id);
+  if (next) {
+    next.value = draft.value;
+    next.focus({ preventScroll: true });
+    next.setSelectionRange(draft.start, draft.end);
+    if (next.id === "fd-input") next.dispatchEvent(new Event("input"));
+  }
+}
 function renderBuildLibrary() {
   const w = weaponInfo($("weapon").value), entry = $("library-entry");
   if (entry && w) {
@@ -121,8 +136,14 @@ function renderBuildLibrary() {
   libraryRestoring = false; libraryWriteQuery();
   if (arriving && y) requestAnimationFrame(() => { window.scrollTo({ top: y, behavior: "instant" }); libraryScroll = y; });
 }
-function openLibraryBuild(p) {
+async function openLibraryBuild(p) {
   if (!p) return;
+  const weapon = presetWeapon(), gen = routeGen;
+  if (!boardHasCell(weapon, p.benchmark)) {
+    await loadBoardRulers(weapon, [p.benchmark]);
+    if (gen !== routeGen || !boardHasCell(weapon, p.benchmark)) return;
+  }
+  if (!weaponEditorReady) switchWeapon(weapon);
   p = builtinBuilds().find((current) => sameBoardRef(boardRef(current), boardRef(p)));
   if (!p) return;
   libraryScroll = scrollY; librarySaveView(); libraryNavigating = true;
@@ -130,7 +151,8 @@ function openLibraryBuild(p) {
   rememberPublished(buildBarCfg(), p);
   if (presetId(p) !== activePreset) pickPreset(buildBarCfg(), presetId(p));
   history.replaceState(history.state, "", back);
-  return nav(weaponPath($("weapon").value) + "/builder");
+  await nav(weaponPath(weapon) + "/builder");
+  return modSuffix() === "" && presetWeapon() === weapon;
 }
 function libraryBaseDrain(p) {
   const w = weaponInfo(finder.weapon), key = w.id + "\0" + boardRowIdentity(p.board);
@@ -193,7 +215,7 @@ function libraryFilterChips(all) {
 }
 function libraryAfterRender(w, all, list, groups, drawList) {
   if (!libraryActive || libraryNavigating) return;
-  loadLibraryRecommendations(w, all);
+  if (boardHasCell(w.id, finder.b)) loadLibraryRecommendations(w, all);
   const changed = libraryWriteQuery();
   // An unanswered request must not replace the archived summary with an empty board.
   const absent = boardFiles.get(w.id)?.loaded.get(boardCellDir(finder.b))?.get(finder.b) === null;
@@ -209,7 +231,7 @@ function libraryAfterRender(w, all, list, groups, drawList) {
     const ruler = finder.b;
     const failed = boardCellUnavailable(w.id, finder.b);
     const count = box.querySelector(".library-result-count");
-    count.innerHTML = failed ? escHtml(tr("The board could not be reached.")) : loadingHtml();
+    count.innerHTML = failed ? escHtml(tr("The board could not be reached.")) : loadingHtml("Loading all builds…");
     if (failed) {
       const retry = document.createElement("button"); retry.className = "ghost-btn small"; retry.textContent = tr("Retry");
       retry.onclick = () => { loadBoardRulers(w.id, [ruler], true).then(renderBuildFinder); };

@@ -365,7 +365,7 @@ async function init() {
   // THE ENGINE IS STARTED NOW and not awaited: the catalog and the names come
   // from the build's files (`ENGINE_VIEWS`), so the page draws while the module
   // compiles, and the first computation is what waits for it.
-  if (WASM) engineLoad().catch(() => {});
+  if (WASM && !window.__wfsimDeferEngine) engineLoad().catch(() => {});
   const names = api("/api/i18n").catch(() => null);
   META = await bootMeta();
   META.benchmarks = benchHierarchyFirst(META.benchmarks || []);

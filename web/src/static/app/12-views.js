@@ -319,6 +319,40 @@ async function route() {
       $("weapon-route-status").innerHTML = loadingHtml();
       $("weapon-route-status").hidden = false;
     }
+    if (mod === "build-library") {
+      // A cold library only needs the equipment catalog and published rows.
+      if ($("weapon").value !== w.id) {
+        flushPresetSaves();
+        clearTimeout(panelTimer);
+        panelGeneration++;
+        panelKey = null;
+        weaponEditorReady = false;
+        activePreset = null;
+        activeScenario = null;
+        $("weapon").value = w.id;
+      }
+      if (!weaponEditorReady) currentPool = weaponModPool(w);
+      workspace.removeAttribute("data-route-pending");
+      $("weapon-route-status").hidden = true;
+      const state = boardFileState(w.id);
+      state.preview = ruler => {
+        if (gen === routeGen && libraryActive && finder.b === ruler) refreshLibraryRows();
+      };
+      renderWeaponIdentity(w);
+      renderModuleTabs(mod, w.id);
+      const inFlight = [...state.pending.values()];
+      renderBuildLibrary();
+      // ensureBoardCell owns new reads. Boot may already own this one.
+      const existing = inFlight.find(read => read.wanted.has(finder.b));
+      if (existing) existing.promise.then(() => {
+        if (gen === routeGen) refreshLibraryRows();
+      });
+      refreshExecutionDock();
+      renderQuickCalc();
+      renderJump();
+      markPageUsable(gen);
+      return;
+    }
     const board = loadWeaponBoard(w.id);
     if (pending && !document.hidden) {
       // Yield a paint even when the board is already cached.
@@ -347,15 +381,14 @@ async function route() {
       || (initialTaskReport?.path === location.pathname ? initialTaskReport.optimization : null);
     const analysisQuery = mod === "riven-analyst" ? (location.search || (initialTaskReport?.path === location.pathname ? initialTaskReport.analysis : "")) : "";
     initialTaskReport = null;
-    const libraryAddress = mod === "build-library" ? location.pathname + location.search + location.hash : null;
-    const wantMode = libraryAddress ? null : new URLSearchParams(location.search).get("mode");
+    const wantMode = new URLSearchParams(location.search).get("mode");
     // …AND THE CARD'S OWN QUESTION, for the same reason (45-card-page.js).
     const cardAsk = mod === "card" ? cardParams() : null;
     // WHICH RULER, from a board row. A row is a build AND the ruler it was
     // measured under; arriving with only the build gives you a number you
     // cannot reproduce, and arriving with neither gave you the FIRST ruler's
     // leader whichever board you clicked.
-    const wantBench = libraryAddress ? null : new URLSearchParams(location.search).get("bench");
+    const wantBench = new URLSearchParams(location.search).get("bench");
     const benchAddress = wantBench ? location.pathname + location.search + location.hash : null;
     // WHICH OF THE TWO LEADERS — see the link builder. Null when the link
     // predates the parameter, which means "whichever row leads".
@@ -369,7 +402,6 @@ async function route() {
     if (!weaponEditorReady || $("weapon").value !== w.id) {
       switchWeapon(w.id);
     }
-    if (libraryAddress && location.pathname + location.search + location.hash !== libraryAddress) history.replaceState(history.state, "", libraryAddress);
     if (wantBench && !applyBenchLink(w, wantBench, wantMode, wantRiven)) {
       history.replaceState(history.state, "", benchAddress);
       workspace.dataset.routePending = w.id;

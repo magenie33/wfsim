@@ -147,6 +147,42 @@ const narrowCatalog = vm.runInNewContext(cut(shared, "const publishedBoardRevisi
     deadlines.push(ms);
     return AbortSignal.timeout(ms);
   } } });
+const packedRows = Array.from({ length: 128 * 10 + 7 }, (_, score) => ({ benchmark: ruler, score }));
+let releaseTail, firstVisible = 0, batchReads = 0;
+const gate = new Promise(resolve => { releaseTail = resolve; });
+const packedPage = after => ({
+  ok: true, weapon, ruler, revision, count: packedRows.length, after,
+  rows: packedRows.slice(after, after + 128), next: after + 128 < packedRows.length ? after + 128 : null,
+});
+const packedEnv = { LIBRARY: { prepare() { return { bind(w, r, rev, offset, pages) {
+  assert.deepEqual([w, r, rev], [weapon, ruler, revision]);
+  const after = Number(offset);
+  return {
+    first: async () => ({ page: packedPage(after) }),
+    all: async () => {
+      batchReads++;
+      await gate;
+      return { results: Array.from({ length: pages }, (_, i) => ({ page: packedPage(after + 128 * i) })) };
+    },
+  };
+} }; } } };
+const packedReader = narrowCatalog(async path => {
+  const response = await boardPagesRoute(new Request("https://wfsim.invalid" + path), packedEnv);
+  assert.equal(response.status, 200);
+  return response.json();
+});
+const packedRead = packedReader.rows([{ weapon, ruler, revision, rows: packedRows.length }], undefined, (w, r, rows) => {
+  assert.deepEqual([w, r], [weapon, ruler]);
+  firstVisible = rows.length;
+});
+await new Promise(resolve => setTimeout(resolve, 0));
+assert.equal(firstVisible, 128);
+assert.equal(batchReads, 2);
+releaseTail();
+assert.deepEqual(Array.from(await packedRead, row => row.score), packedRows.map(row => row.score));
+deadlines.length = 0;
+console.log("  ok  the first slice is available before the tail; two bounded reads return all remaining rows in order");
+
 const expectedCatalog = Array.from({ length: 65 }, (_, i) => ({ weapon: `weapon${String(i).padStart(2, "0")}`,
   ruler, revision, scene: "", rows: 1 }));
 const asks = [];

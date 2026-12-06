@@ -37,9 +37,31 @@ export async function boardPagesRoute(request,env,ctx) {
    data={...data,partitions:all.slice(0,size),next:all.length>size?all[size-1].weapon+'/'+all[size-1].ruler:null};
   }else{
    if(!weapon||!ruler||!/^(0|[1-9][0-9]{0,14})$/.test(after||'0'))return reply({ok:false,error:'invalid board cursor'},400);
-   const result=await env.LIBRARY.prepare('SELECT board_read_page(?::text,?::text,?::text,?::bigint,128::bigint) page')
-    .bind(weapon,ruler,revision,after||'0').first();
-   data=result.page;
+   const pages=params.get('pages');
+   if(pages!==null&&(!pinned||!/^[1-8]$/.test(pages)))return reply({ok:false,error:'invalid board page count'},400);
+   if(Number(pages)>1){
+    // A single statement keeps all slices on the same publication and withdrawal snapshot.
+    const {results}=await env.LIBRARY.prepare(`SELECT board_read_page(?1::text,?2::text,?3::text,
+      ?4::bigint+n*128,128::bigint) page FROM generate_series(0,?5::int-1) n ORDER BY n`)
+      .bind(weapon,ruler,revision,after||'0',Number(pages)).all();
+    data=results[0].page;
+    if(data.ok){
+     const rows=[...data.rows];
+     let next=data.next;
+     for(const {page} of results.slice(1)){
+      if(next===null)break;
+      if(!page.ok||page.after!==next||page.revision!==data.revision||page.count!==data.count)
+       throw Error('inconsistent board page');
+      rows.push(...page.rows);
+      next=page.next;
+     }
+     data={...data,rows,next};
+    }
+   }else{
+    const result=await env.LIBRARY.prepare('SELECT board_read_page(?::text,?::text,?::text,?::bigint,128::bigint) page')
+     .bind(weapon,ruler,revision,after||'0').first();
+    data=result.page;
+   }
   }
  }catch(_){return reply({ok:false,error:'board query unavailable'},503);}
  const response=reply(data,data.ok?200:data.error==='revision_unavailable'?409:404,pinned);

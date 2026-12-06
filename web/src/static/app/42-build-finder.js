@@ -194,8 +194,12 @@ function renderBuildFinder() {
   box.hidden = false;
   box.classList.remove("shut");
   if (!benchList().some((b) => b.id === finder.b)) finder.b = benchList()[0]?.id;
-  const ready = ensureBoardCell(w.id, finder.b, renderBuildFinder);
-  const all = ready ? builtinBuilds(finder.b) : [];
+  const ready = ensureBoardCell(w.id, finder.b, refreshLibraryRows);
+  const first = !ready && boardDepth === BOARD_DEPTH_DEFAULT && !libraryQueryLeaves().length
+    && finder.query.orderBy.length === 1 && finder.query.orderBy[0].field === "score"
+    && finder.query.orderBy[0].direction === "desc" && !recommendationRequested()
+    && boardFiles.get(w.id)?.firstPages?.get(finder.b);
+  const all = ready ? builtinBuilds(finder.b) : first ? builtinBuildsUncached(w, finder.b, first) : [];
   const data = finderData(all), scope = data.boards.get(finder.b) || [];
   const benchOf = (id) => benchList().find((b) => b.id === id) || { name: id };
   const inMo = (p) => p.benchmark === finder.b && (finder.mo === FINDER_EVERY_MODE || p.mode === finder.mo);
@@ -239,6 +243,7 @@ function renderBuildFinder() {
   // what it does not is marked.
   const card = (p, lead, big) => {
     const r = p.board || {};
+    const record = ready ? measuredRecordHtml(r) : headlessMeasuredRecord(pageSay(), r, true);
     const mark = (t) => [lead ? (toks.get(lead).includes(t) ? "same" : "diff") : "", finder.req.has(t) ? "hit" : ""]
       .filter(Boolean).join(" ");
     const modChip = (id) => {
@@ -258,7 +263,7 @@ function renderBuildFinder() {
       mode: p.modeName || modeLabel(w, p.mode),
       ...headlessWeaponModSections(META, w, headlessBoardRowAxes(pageSay(), w, r, {}).slots, (s) => s?.mod
         ? modChip(s.mod.startsWith("riven:") ? BOARD_RIVEN_SLOT : rankedId(s.mod, s.rank)) : null),
-      riven: r.riven ? rivenSpecCardHtml(w, { name: "", spec: boardRivenState(r.riven) }) : "",
+      riven: r.riven ? rivenSpecCardHtml(w, { name: "", spec: boardRivenState(r.riven) }, Boolean(big)) : "",
       parts: r.grip ? marked(partChipsOf(w.id, r.grip, r.link || r.loader)) : null,
       arcanes: (w.arcane_slots || 0) >= 1
         ? (r.arcanes || []).filter((id) => id && id !== "none").map((id) => {
@@ -268,7 +273,7 @@ function renderBuildFinder() {
         : null,
       evolutions: w.uses_evo2 ? marked(evoChipsOf(r.evolutions || [])) : null,
       valence: r.valence ? `${DT(r.valence)} +${Math.round(((valenceSpec(w.id) || {}).max || 0) * 1000) / 10}%` : null,
-    }) + libraryAttributeCard(w, p) + (measuredRecordHtml(r) ? `<span class="sb-h">${escHtml(tr("Record"))}</span><span class="fd-when" title="${escHtml(measuredNote())}">${measuredRecordHtml(r)}</span>` : "")
+    }) + libraryAttributeCard(w, p) + (record ? `<span class="sb-h">${escHtml(tr("Record"))}</span><span class="fd-when" title="${escHtml(measuredNote())}">${record}</span>` : "")
       + `</div>`;
   };
   const inBar = new Set(openedPublished(buildBarCfg()).map(presetId));
@@ -363,11 +368,11 @@ function renderBuildFinder() {
     g.free.map(([pos, alts]) => `<div class="fd-free-r"><span>${escHtml(posName(pos))}</span><div class="sb-chips">${
       alts.map(altChip).join(`<span class="or">/</span>`)}</div></div>`).join("") + `</div>`;
   const rowHtml = (p, maxScore, g, lead) => {
-    const n = g ? g.members.length : 1;
-    const opened = g && finder.ties.has(g.key);
+    const n = ready && g ? g.members.length : 1;
+    const opened = ready && g && finder.ties.has(g.key);
     const d = ref && ref !== p ? gap(p, ref) : null;
     return `<tr class="fr${lead ? " mem" : ""}${n > 1 ? " tie" : ""}${finder.open === presetId(p) && !opened ? " x" : ""}${ref === p ? " ref" : ""}" data-frow="${escHtml(presetId(p))}">` +
-      `<td><div class="fd-sv"><span class="fd-rank">#${p.rank}</span><b>${escHtml(shown(p))}</b></div>` +
+      `<td><div class="fd-sv">${ready ? `<span class="fd-rank">#${p.rank}</span>` : ""}<b>${escHtml(shown(p))}</b></div>` +
       (n > 1 ? `<div class="fd-tie">${escHtml(trF("tied · {n} builds", { n }))}</div>` : "") +
       `<div class="fd-sd">${ref === p ? escHtml(tr("reference")) : d != null ? `<span class="${sgn(d)}">${escHtml(pct(d))}</span>` : escHtml(unit)}</div>` +
       `<div class="fd-sbar"><i style="width:${(score(p) / maxScore * 100).toFixed(1)}%"></i></div></td>` +
@@ -379,6 +384,8 @@ function renderBuildFinder() {
   };
 
   const listHtml = () => {
+    if (!ready && !first) return boardFiles.get(w.id)?.loaded.get(boardCellDir(finder.b))?.get(finder.b) === null
+      ? `<div class="fd-empty">${escHtml(tr("No build has been measured under these board conditions."))}</div>` : "";
     if ((!list.length || finder.query.orderBy.some((o) => libraryStaticField(o.field))) && libraryStatBounds().length
       && libraryStatScope(w, all).some((p) => !libraryStatCache.has(libraryStatKey(w, p)))) {
       return `<div class="fd-empty">${escHtml(tr(libraryStatRun?.error ? "Static attributes could not be calculated." : "Calculating static attributes…"))}</div>`;
@@ -392,8 +399,8 @@ function renderBuildFinder() {
       ? `<div class="fd-refbar">${escHtml(tr("Comparing with"))} <b>#${ref.rank} ${escHtml(shown(ref))}</b> — ${escHtml(tr("muted: the same as it; the percentage is against it"))}` +
         ` <button type="button" data-fref="${escHtml(presetId(ref))}">${escHtml(tr("Stop comparing"))}</button></div>`
       : `<div class="fd-refbar off">${escHtml(tr("Click a build to open it; from there, make it the reference to compare the others with."))}</div>`;
-    return refBar + `<table><thead><tr><th>${escHtml(tr("Board rank"))} · ${escHtml(tr("Score"))}</th>` +
-      `<th>${escHtml(tr("Configuration"))}</th><th></th></tr></thead><tbody>${rows}</tbody></table>${more}`;
+    return (ready ? refBar : "") + `<table><thead><tr><th>${escHtml(tr("Board rank"))} · ${escHtml(tr("Score"))}</th>` +
+      `<th>${escHtml(tr("Configuration"))}</th><th></th></tr></thead><tbody>${rows}</tbody></table>${ready ? more : ""}`;
   };
 
   // ---- THE OVERVIEW, FOLDED ------------------------------------------------
@@ -598,7 +605,7 @@ function renderBuildFinder() {
       e.stopPropagation();
       const p = byId(el.dataset.fshare || el.dataset.fshareRow);
       if (!p) return;
-      await openLibraryBuild(p);
+      if (!await openLibraryBuild(p)) return;
       return openBuildShare("finder", null, p);
     }
     if (g("tr.fdet")) return;

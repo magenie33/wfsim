@@ -153,9 +153,12 @@ try {
       Array.from({length:rowsPerCell},(_,i)=>({benchmark:b.id,mode:w.modes[0],score:rowsPerCell-i,
         mods,arcanes:[],evolutions:[],fixture:i})))};
   });
+  let releaseLibraryTail;
+  const libraryTail = new Promise(resolve => { releaseLibraryTail = resolve; });
   app.on("Fetch.requestPaused",async event=>{
     const url=new URL(event.request.url);
     if(url.pathname.endsWith("/catalog"))requests.push({weapon:url.searchParams.get("weapon"),dir:url.searchParams.get("scene")});
+    if (url.pathname === "/api/board/pages" && Number(url.searchParams.get("after")) > 0) await libraryTail;
     const answer=url.pathname==="/board.meta.json"?{}:await publication(url);
     if(process.env.WFSIM_PERF_DROP_CARD_ROW && url.pathname==="/api/board/pages" && requests.some(r=>r.card))answer.rows.shift();
     await app.send("Fetch.fulfillRequest",{requestId:event.requestId,responseCode:answer.ok===false?409:200,
@@ -202,7 +205,10 @@ try {
     for(let i=0;i<100;i++){if(await evaluate(expression))return true;await sleep(100);}return false;
   };
   check("the large published fixture opens",await waitFor("document.body.classList.contains('on-build-library')&&!!document.querySelector('#build-finder tr.fr')"));
+  check("preview leaves the editor and complete ranking unloaded",await evaluate("!weaponEditorReady && !boardHasCell('torid',finder.b)"));
+  releaseLibraryTail();
   check("opening a weapon downloads only its selected scene",requests.length===1&&requests[0].dir===(primary.cell_dir||""),JSON.stringify(requests));
+  check("the full revision commits after its first visible results",await waitFor("boardHasCell('torid',finder.b)"));
   const view=await evaluate("({rows:builtinBuilds(finder.b).length,raw:BOARD.torid.length,visible:document.querySelectorAll('#build-finder tr.fr').length})");
   check("ranking covers the complete selected ruler while DOM results stay bounded",view.rows===rowsPerCell&&view.raw===view.rows&&view.visible===20,JSON.stringify(view));
   for(const dir of dirs.filter(dir=>dir!==(primary.cell_dir||""))) {
