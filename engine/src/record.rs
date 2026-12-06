@@ -283,6 +283,7 @@ pub enum Factor {
     HeatBurn,
     /// `binary32 rounding`
     FloatRounding,
+    PowerThrow,
 }
 
 #[wfsim_gas_macro::metered]
@@ -291,7 +292,7 @@ impl Factor {
     /// for as long as a client older than the server can exist — which for a
     /// page served from the same deploy is never, so this is a convention
     /// rather than a ratchet.
-    pub const ALL: [Factor; 49] = [
+    pub const ALL: [Factor; 50] = [
         Factor::BaseDamageBracket,
         Factor::BaseDamageMods,
         Factor::HalfHealth,
@@ -341,6 +342,7 @@ impl Factor {
         Factor::TickLanding,
         Factor::HeatBurn,
         Factor::FloatRounding,
+        Factor::PowerThrow,
     ];
 
     /// What a reader is shown, and the key the i18n overlay is written against.
@@ -360,6 +362,7 @@ impl Factor {
             Factor::WarframeAbilityElement => "Warframe ability element",
             Factor::BeamRamp => "beam ramp",
             Factor::DoubleTap => "Double Tap",
+            Factor::PowerThrow => "Power Throw",
             Factor::SynthCharge => "Synth Charge",
             Factor::ChamberFirstRound => "Chamber (first round)",
             Factor::SniperCombo => "sniper combo",

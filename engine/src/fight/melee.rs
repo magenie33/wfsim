@@ -347,6 +347,7 @@ pub(super) struct MeleeState {
     /// thrown (`swing_this_shot`), because the next throw's timing depends on
     /// it. The explosion is read where it lands, where the explosion SPENDS the counter as a heavy attack does.
     pub(super) detonating: bool,
+    pub(super) consecutive_throws: u32,
     pub(super) recalling: bool,
     pub(super) locomotion_3d: Option<crate::scene::Melee3dLocomotion>,
 }

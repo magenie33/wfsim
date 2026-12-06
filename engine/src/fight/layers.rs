@@ -30,6 +30,7 @@ pub(super) fn watching(rec: &crate::record::Record) -> Option<Breakdown> {
 #[wfsim_gas_macro::metered]
 pub(super) fn pellet_layers(
     stage_mb: f64,
+    throw_factor: f64,
     gunco: Gunco,
     base_damage: f64,
     arcane_base_damage: f64,
@@ -78,6 +79,9 @@ pub(super) fn pellet_layers(
 
     let mut at = base;
     let mut out: Vec<Layer> = Vec::new();
+    if throw_factor != 1.0 {
+        out.push(Layer::Mul { factor: Factor::PowerThrow, value: throw_factor, of: Vec::new(), head: throw_factor, out: base });
+    }
     // AN EMPTY BRACKET IS NOT A LAYER. That is where the pile of `x1.00` went:
     // a bracket with nothing in it has nothing to say, so it is not drawn.
     if !terms.is_empty() {

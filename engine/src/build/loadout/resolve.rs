@@ -323,8 +323,7 @@ pub fn resolve_for(
     // …and the weak-point crit bucket starts at the EVOLUTION's, not at zero,
     // because the card says it is additive with the mods that write here.
     let mut consecutive_hit: Option<(f64, u32, f64)> = None;
-    // POWER THROW pays the thrown glaive and not its explosion.
-    let mut consecutive_hit_direct_only = false;
+    let mut consecutive_throw_damage = None;
     // A THROWN GLAIVE'S BOUNCE CARDS — docs/MELEE.md §10.
     let mut bounce_delta = 0.0f64;
     let mut explode_on_bounce = 0.0f64;
@@ -560,8 +559,7 @@ pub fn resolve_for(
                 // a swing is not a throw.
                 ModEffect::ConsecutiveThrowDamage { per_stack, max_stacks } => {
                     if base.form.is_throw() || (base.slot == "sentinel" && base.mod_pools.contains(&"glaive")) {
-                        consecutive_hit = Some((per_stack, max_stacks, f64::INFINITY));
-                        consecutive_hit_direct_only = true;
+                        consecutive_throw_damage = Some((per_stack, max_stacks));
                     }
                 }
                 ModEffect::BounceCount(v) => bounce_delta += v,
@@ -3030,7 +3028,7 @@ pub fn resolve_for(
         bodyshot_crit_chance_multiplier: base.bodyshot_crit_chance_multiplier,
         consecutive_hit_damage: consecutive_hit.or(base.consecutive_hit_damage),
         consecutive_hit_radial_only: base.consecutive_hit_radial_only,
-        consecutive_hit_direct_only,
+        consecutive_throw_damage,
         // OFF ON A CONTINUOUS WEAPON AND ON AN INCARNON FORM, both the mod's
         // own words. `base.form` is the entry being resolved, so an Incarnon
         // half of a cycle drops it while the base half keeps it — which is

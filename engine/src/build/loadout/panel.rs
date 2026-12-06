@@ -978,9 +978,8 @@ pub struct ResolvedPanel {
     pub consecutive_hit_damage: Option<(f64, u32, f64)>,
     /// See [`crate::data::weapons::AttackSpec::consecutive_hit_radial_only`].
     pub consecutive_hit_radial_only: bool,
-    /// See [`ModEffect::ConsecutiveThrowDamage`] — the opposite: only the
-    /// direct hit takes the bonus.
-    pub consecutive_hit_direct_only: bool,
+    /// Per consecutive release, capped and snapshotted for the whole flight.
+    pub consecutive_throw_damage: Option<(f64, u32)>,
     /// SYNTH CHARGE's multiplier for the magazine's LAST round — see
     /// [`ModEffect::LastRoundDamage`]. Zero on a continuous weapon and on an
     /// Incarnon form, resolved here because only this layer knows the form.

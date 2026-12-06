@@ -92,7 +92,7 @@ impl ModEffect {
                 pct(per_stack), pct(per_stack * f64::from(max_stacks))
             ),
             ConsecutiveThrowDamage { per_stack, max_stacks } => format!(
-                "{} Throw Damage per consecutive throw, up to {max_stacks} ({}) — its own multiplier, on the thrown glaive alone",
+                "{} Throw Damage per consecutive throw, up to {max_stacks} ({}) — multiplies the throw, its explosions and their status damage",
                 pct(per_stack), pct(per_stack * f64::from(max_stacks))
             ),
             BounceCount(v) => format!("{v:+} Bounce"),

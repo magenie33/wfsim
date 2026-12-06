@@ -1024,6 +1024,7 @@ pub fn run_once_traced(
         // THE FLASH, READ ONCE FOR THIS SCAN. Melee state, and the one fact in
         // `Now` no other part of the fight can answer.
         let flash = me.params.tennokai.enabled && t < me.melee.tennokai_until;
+        let before_action = t;
         let flow = if me.melee.input.is_some() { Flow::Go } else { before_the_shot(
             me.params,
             &me.apl,
@@ -1058,6 +1059,9 @@ pub fn run_once_traced(
             me.in_flight.len(),
             me.other.as_ref().map(|o| super::cycle::SwitchTo { form: o.params.form.id(), seconds: o.seconds, bucket: o.bucket }),
         ) };
+        if t > before_action || matches!(flow, Flow::Switch) {
+            me.melee.consecutive_throws = 0;
+        }
         match flow {
             // A SEAT THAT CANNOT ACT AGAIN IS DONE, and the FIGHT is not:
             // your magazine running out at second 40 does not stop a companion
@@ -1447,6 +1451,21 @@ pub fn run_once_traced(
             &bodies,
         );
 
+        // Power Throw counts released inputs. Contacts and detonations share the release snapshot.
+        // https://wiki.warframe.com/w/Power_Throw
+        let throw_factor = if let Some((per_stack, cap)) = active.consecutive_throw_damage {
+            let factor = 1.0 + per_stack * f64::from(me.melee.consecutive_throws.min(cap));
+            me.melee.consecutive_throws = me.melee.consecutive_throws.saturating_add(1).min(cap);
+            factor
+        } else {
+            me.melee.consecutive_throws = 0;
+            1.0
+        };
+        if throw_factor != 1.0 {
+            qvec = qvec.scale(throw_factor);
+            direct_pre_snap = direct_pre_snap.scale(throw_factor);
+            modded_base *= throw_factor;
+        }
         if t < me.bespoke.elemental_boon_until {
             if let Some(rule) = active.bespoke.as_ref().filter(|b| b.weakpoint_element_window > 0.) {
                 for ty in [DamageType::Viral, DamageType::Magnetic] {
@@ -1903,6 +1922,7 @@ pub fn run_once_traced(
             combo_now,
             combo_multiplier,
             swing,
+            throw_factor,
             swing_mult: swing_mult * magazine_damage.unwrap_or(1.0),
             swing_forced_types,
             swing_forced_independent,

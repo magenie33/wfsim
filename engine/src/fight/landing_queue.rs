@@ -165,6 +165,7 @@ pub(in crate::fight) mod tests {
             combo_multiplier: 1.0,
             swing: None,
             swing_mult: 1.0,
+            throw_factor: 1.0,
             swing_forced_types: Vec::new(),
             swing_forced_independent: Vec::new(),
             tennokai: false,

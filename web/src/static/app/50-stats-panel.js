@@ -245,7 +245,7 @@ function renderPanel(r) {
       + `</div>`
     : "") + ((r.conditionals && r.conditionals.length)
     ? `<div class="sdmg-title">Conditional / not merged</div>` +
-      r.conditionals.map((c) => `<div class="scond ${c.active ? "" : "off"}"><b>${c.mod}</b>: ${c.desc} <span class="snote">${c.why}</span></div>`).join("")
+      r.conditionals.map((c) => `<div class="scond ${c.active ? "" : "off"}"><b>${c.mod}</b>: ${c.desc} <span class="snote">${escHtml(tr(c.why))}</span></div>`).join("")
     : "");
   // The build's configurable buffs (weapon-scoped) drive the Sim section 2.
   buffList = r.buffs || [];

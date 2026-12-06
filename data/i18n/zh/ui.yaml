@@ -1317,6 +1317,7 @@ ui:
   "Heavy Attack": 重击
   "Slide Attack": 滑行攻击
   "Heavy Slam": 重击震地
+  "A buffered throw adds one stack. Its hits, explosions and status damage use the multiplier from release.": "接住战刃前按住近战键，衔接的下一投增加一层。这一投的直击、爆炸和异常伤害沿用出手时的倍率。"
   # DE's own word, from 奋力一掷's card (`投掷伤害`). "Charged Throw" has no
   # Chinese source that could be reached, so it is left out and reads in English.
   "Throw": 投掷
@@ -2998,6 +2999,7 @@ ui:
   "ModifiedBase": "改装后基伤"
   "element bracket + quantization": "元素加成 + 量化"
   "Double Tap": "二连击"
+  "Power Throw": "奋力一掷"
   "Synth Charge": "合成充能"
   "Chamber (first round)": "弹膛（首发）"
   "sniper combo": "狙击连击"

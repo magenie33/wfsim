@@ -322,12 +322,8 @@ pub enum ModEffect {
     /// way (see `data/mods/pistol/synth_charge.yaml`).
     FirstRoundDamage(f64),
     ConsecutiveHitDamage { per_stack: f64, max_stacks: u32, duration: f64 },
-    /// POWER THROW's second line — *"On Consecutive throw (Max stacks 3): +100%
-    /// Throw Damage"*. A throw buffered before the glaive is caught is
-    /// consecutive, and a loop of throws buffers every one, so this is
-    /// [`Self::ConsecutiveHitDamage`] counted per throw and never lapsing. Its
-    /// own multiplier (*"multiplicative to … Pressure Point"*, wiki), paid on the
-    /// thrown glaive and not on its explosion, and on a throw form alone.
+    /// A buffered release adds one stack. The throw, its explosions and their
+    /// status damage share the same weapon-damage multiplier (wiki, Power Throw).
     ConsecutiveThrowDamage { per_stack: f64, max_stacks: u32 },
     /// Bounces a thrown glaive gains (Rebound) or loses (Quick Return).
     BounceCount(f64),

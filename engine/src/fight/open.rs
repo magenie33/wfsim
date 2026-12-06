@@ -792,6 +792,7 @@ pub(super) fn open<'a>(
         animosity_stacks: 0u32,
         animosity_input_landed: false,
         detonating: false,
+        consecutive_throws: 0,
         recalling: false,
         locomotion_3d: None,
         slow_field_id: 0, impale_bonus_until: 0.0, slide_slash_until: 0.0,

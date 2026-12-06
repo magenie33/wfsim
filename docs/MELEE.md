@@ -1055,8 +1055,14 @@ order (overriding Power Throw's punch-through grant while keeping Power Throw's
 consecutive-throw damage stacks) and give each bounce a chance to set off the
 Bounce Explosion row — no counter, no heavy-attack card, Volatile Quick Return's
 +3 m on it alone. Power Throw's +100% a consecutive throw (three stacks) is its
-own multiplier on the thrown strike, never on an explosion, and a loop buffers
-every throw. Whirlwind speeds the flight and, *"as a direct result"*, stretches
+weapon-damage multiplier relative to Pressure Point and similar melee bonuses.
+The release snapshots one factor for all its contacts, manual detonation,
+Volatile explosions and their status ticks. The opener has zero stacks;
+a buffered loop reaches four times damage on its fourth release, even when
+a preceding throw misses. An intervening attack, timed cast, reload or weapon
+switch breaks the simulated chain. The simulator treats consecutive autonomous
+Deconstructor projectiles within a magazine as releases; its exact in-game
+buffering behavior remains unmeasured. Whirlwind speeds the flight and, *"as a direct result"*, stretches
 the range with it. Combo Fury and Mark of the Beast buff the secondary weapon
 and are out of this arena.
 
@@ -1105,9 +1111,11 @@ use the burst's six-metre falloff and radial status chance.
 - **Bounces off walls**, which is most of what a glaive bounces off in a
   mission; the flight between bounces, which adds no time here; the way home,
   which strikes nothing. The planar formation does not resolve seeking contacts.
-- **Power Throw on the damage over time** a throw forces: the wiki calls the
-  bonus additive with the universal weapon bonuses, which would reach the
-  bleeds, and here it reaches only the strike.
+- **Power Throw with external weapon-damage buffs**: Arcane Arachne shares
+  its additive bucket ([wiki](https://wiki.warframe.com/w/Arcane_Arachne)).
+  The wall-latch buff is outside the current simulation. For throw and status
+  behavior see [Power Throw](https://wiki.warframe.com/w/Power_Throw) and
+  the [heavy-detonation and status comparison](https://www.reddit.com/r/Warframe/comments/k4icuh/).
 - **A quick throw's bounce count**: only the charged throw's is published.
 - **Falcor's punch through under Volatile cards**: its page reports that the
   innate metre survives despite the arsenal display. The model removes it as

@@ -1712,7 +1712,7 @@ impl FightParams {
             derived_crit_from_status: panel.derived_crit_from_status,
             consecutive_hit_damage: panel.consecutive_hit_damage,
             consecutive_hit_radial_only: panel.consecutive_hit_radial_only,
-            consecutive_hit_direct_only: panel.consecutive_hit_direct_only,
+            consecutive_throw_damage: panel.consecutive_throw_damage,
             last_round_damage: panel.last_round_damage,
             first_round_damage: panel.first_round_damage,
             round_restore_on_status: panel.round_restore_on_status,

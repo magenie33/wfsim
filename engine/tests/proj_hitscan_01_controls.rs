@@ -402,11 +402,11 @@ fn track3_melee_ranged_stropha_quassus_glaive_volatile_override_and_zenistar() {
             "Volatile bounce mod must SET punch_through_m = 0 in order {mods:?}"
         );
         assert_eq!(
-            p.consecutive_hit_damage,
-            Some((1.0, 3, f64::INFINITY)),
+            p.consecutive_throw_damage,
+            Some((1.0, 3)),
             "Power Throw consecutive throw damage buff must remain active"
         );
-        assert!(p.consecutive_hit_direct_only);
+        assert!(p.consecutive_hit_damage.is_none());
     }
 
     // Glaive heavy recall radial takes no Condition Overload, while direct throw does.

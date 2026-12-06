@@ -12,13 +12,8 @@ effects:
   - kind: punch_through_bonus
     rank0: 0.3334
     rankMax: 2.0004   # see notes: package_rank_value
-  # VERBATIM (Notes): "Damage bonus is multiplicative to the one provided by
-  # Pressure Point and other Melee Damage buffs", and a consecutive throw is
-  # one "buffered" before the glaive is caught — which a loop of throws does
-  # every time, so every throw after the first is one. The patch history's
-  # "Added 60% projectile speed" (Update 29.5) is on neither the card nor the
-  # rank table, and is not applied. The bleeds a throw forces are not raised
-  # either (docs/MELEE.md §10).
+  # Each buffered release adds weapon damage, multiplicative with melee base
+  # damage. The throw and both explosion types carry it into their status damage.
   - kind: consecutive_throw_damage
     rank0: 0.166667
     rankMax: 1.0

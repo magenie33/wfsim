@@ -63,6 +63,7 @@ pub(super) struct Strike<'a> {
     pub(super) combo_spec: Option<crate::model::SniperCombo>,
     pub(super) swing: &'a Option<crate::model::ComboHit>,
     pub(super) swing_mult: f64,
+    pub(super) throw_factor: f64,
     pub(super) swing_forced_types: &'a [DamageType],
     pub(super) swing_forced_independent: &'a [&'static str],
     pub(super) tennokai: bool,
@@ -284,6 +285,7 @@ pub(super) fn settle_pellet(
         combo_spec,
         swing,
         swing_mult,
+        throw_factor,
         swing_forced_types,
         swing_forced_independent,
         tennokai,
@@ -1549,6 +1551,17 @@ pub(super) fn settle_pellet(
                 None => None,
             },
         };
+        let throw_explosion = (stage == 1 && radial_stage.is_some())
+            || (first_bounce..first_impact_radial).contains(&stage);
+        let rad = if throw_factor != 1.0 && throw_explosion {
+            rad.map(|mut r| {
+                if !r.fixed_damage {
+                    r.damage = r.damage.scale(throw_factor);
+                    r.modified_base *= throw_factor;
+                }
+                r
+            })
+        } else { rad };
         let det = if stage >= first_melee_extra && stage < first_ie_extra && melee_extra_rad.is_some_and(|(_, at_feet)| at_feet) {
             crate::rules::space::Detonation { at: player_slam_at, height_m: 0.0 }
         } else if stage >= first_impact_radial {
@@ -2072,7 +2085,6 @@ pub(super) fn settle_pellet(
         };
         let dt_here = if fixed_stage
             || (direct && active.consecutive_hit_radial_only)
-            || (!direct && active.consecutive_hit_direct_only)
         {
             1.0
         } else {
@@ -3141,6 +3153,7 @@ pub(super) fn settle_pellet(
             ),
             _ => false,
         };
+        let ledger_throw = if !fixed_stage && (direct || throw_explosion) { throw_factor } else { 1.0 };
         let ledger_bd = if fixed_stage { 0.0 } else { base_damage };
         let ledger_arc_bd = if fixed_stage { 0.0 } else { arcane_base_damage };
         let ledger_merge = if fixed_stage { 1.0 } else { *beam_merge };
@@ -3190,9 +3203,10 @@ pub(super) fn settle_pellet(
                         stage_mb / (1.0 + ledger_bd)
                     } else {
                         stage_mb
-                    },
+                    } / ledger_throw,
                     layers: pellet_layers(
                         stage_mb,
+                        ledger_throw,
                         gunco,
                         ledger_bd,
                         ledger_arc_bd,

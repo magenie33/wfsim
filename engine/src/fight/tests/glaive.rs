@@ -125,23 +125,136 @@ fn whirlwind_is_worth_time_only_where_the_glaive_turns_short() {
     assert!((far_ww / far - 1.8 / (0.8 + 1.0 / 2.8)).abs() < 0.1, "a faster flight out: {far} / {far_ww}");
 }
 
-/// **POWER THROW PAYS THE THROW AND NOT ITS EXPLOSION**: *"On Consecutive
-/// throw (Max stacks 3): +100% Throw Damage"*, and a loop buffers every throw,
-/// so all but the first carry up to +300% — sixteen throws a minute here, so
-/// `(0 + 1 + 2 + 3 x 13) / 16 + 1` = 3.6x on the hits.
 #[test]
-fn power_throw_pays_the_thrown_glaive_alone() {
-    let hits = |s: &Summary| s.mean_damage - s.mean_dot_damage;
-    let left = throw("glaive_prime_charged_throw", &[], false, 0.0);
-    let left_pt = throw("glaive_prime_charged_throw", &["power_throw"], false, 0.0);
-    assert_eq!(left.mean_shots, left_pt.mean_shots);
-    let expected = 4.0 - 6.0 / left.mean_shots;
-    assert!((hits(&left_pt) / hits(&left) - expected).abs() < 0.1, "three stacks on the throw: {}", hits(&left_pt) / hits(&left));
-    let plain = left.damage_per_shot;
-    let pt = left_pt.damage_per_shot;
-    let boom = throw("glaive_prime_charged_throw", &[], true, 0.0).damage_per_shot - plain;
-    let boom_pt = throw("glaive_prime_charged_throw", &["power_throw"], true, 0.0).damage_per_shot - pt;
-    assert!((boom_pt / boom - 1.0).abs() < 0.15, "Power Throw reached the explosion: {}", boom_pt / boom);
+fn power_throw_applies_to_quick_and_charged_releases_at_every_rank() {
+    use crate::data::mods;
+    use crate::model::{StackPolicy, WeaponBase};
+    for spec in crate::data::weapons::all().iter().filter(|s| s.class == "glaive") {
+        let base = WeaponBase::from_data(&spec.id, true, &[]);
+        let pool = mods::pool_for_weapon(&spec.id);
+        let full = pool.iter().find(|m| m.id == "power_throw").unwrap();
+        for rank in 0..=full.max_rank {
+            let lower = mods::at_rank(&format!("power_throw@{rank}"));
+            let panel = crate::build::loadout::resolve(&base, &[lower.as_ref().unwrap_or(full)], StackPolicy::Emergent);
+            if base.form.is_throw() {
+                let (per, cap) = panel.consecutive_throw_damage.expect("throw form");
+                assert_eq!(cap, 3);
+                assert!((per - f64::from(rank + 1) / 6.0).abs() < 1e-5, "{} rank {rank}: {per}", spec.id);
+            } else {
+                assert!(panel.consecutive_throw_damage.is_none(), "{}: swing or slam", spec.id);
+            }
+        }
+    }
+    assert!(!mods::pool_for_weapon("wolf_sledge_throw").iter().any(|m| m.id == "power_throw"));
+}
+
+#[test]
+fn deconstructor_reloads_start_a_new_throw_chain() {
+    use crate::record::{Kind, Origin};
+    for id in ["deconstructor", "deconstructor_prime"] {
+        let mut p = throw_params(id, &["power_throw", "pressure_point"], false, 0.0, &[]);
+        p.duration_seconds = 22.0;
+        p.foe.base_health = 1e15;
+        p.status_chance = 0.0;
+        let hits = |p: &FightParams| record(p, 7, 0.0, p.duration_seconds, 5000, 0).events().iter()
+            .filter_map(|e| match &e.kind { Kind::Damage(d) if d.origin == Origin::Own && !d.radial => Some(d.raw), _ => None })
+            .collect::<Vec<_>>();
+        let boosted = hits(&p);
+        p.consecutive_throw_damage = None;
+        let plain = hits(&p);
+        assert_eq!(boosted.len(), plain.len());
+        assert!(plain.len() > 6, "{id} must reload");
+        for (i, (a, b)) in boosted.iter().zip(&plain).enumerate() {
+            let expected = 1 + (i % 6).min(3);
+            assert!((a / b - expected as f64).abs() < 1e-4, "{id} release {i}: {a}/{b}");
+        }
+    }
+}
+
+#[test]
+fn power_throw_uses_one_release_for_every_target_in_the_blast() {
+    use crate::record::Kind;
+    let mut p = throw_params("glaive_prime_throw", &["power_throw"], true, 0.0,
+        &[Vec2::new(1.0, crate::rules::space::CONTACT_RANGE_M)]);
+    p.duration_seconds = 12.0;
+    p.foe.base_health = 1e15;
+    p.others[0].params.base_health = 1e15;
+    let radial = |p: &FightParams| {
+        let rec = record(p, 12, 0.0, p.duration_seconds, 5000, 0);
+        let mut releases = std::collections::HashMap::new();
+        rec.events().iter().filter_map(|e| {
+            if matches!(e.kind, Kind::Strike { .. }) { releases.insert(e.id, releases.len() + 1); }
+            match &e.kind {
+                Kind::Damage(d) if e.subject == Some(1) && d.raw > 0.0 && d.origin == crate::record::Origin::Splash =>
+                    Some((releases[&e.cause.unwrap()], d.raw)),
+                _ => None,
+            }
+        }).collect::<Vec<_>>()
+    };
+    let boosted = radial(&p);
+    p.consecutive_throw_damage = None;
+    let plain = radial(&p);
+    assert_eq!(boosted.len(), plain.len());
+    assert!(plain.len() >= 4);
+    for ((release, damage), (_, base)) in boosted.iter().zip(&plain) {
+        assert!((damage / base - (*release).min(4) as f64).abs() < 1e-4);
+    }
+}
+
+/// A release owns its direct, radial and status packets, including delayed ticks.
+#[test]
+fn power_throw_scales_each_release_once_including_detonations_bounces_and_bleeds() {
+    use crate::record::{Kind, Origin};
+    for (detonate, volatile, spatial) in [
+        (true, None, false), (false, Some("volatile_quick_return"), false),
+        (true, None, true), (false, Some("volatile_quick_return"), true),
+        (true, Some("volatile_rebound"), false), (false, Some("volatile_rebound"), true),
+    ] {
+        let mut mods = vec!["power_throw", "pressure_point"];
+        if let Some(card) = volatile { mods.push(card); }
+        let mut p = throw_params("glaive_prime_charged_throw", &mods, detonate, 0.0, &[]);
+        if spatial {
+            let input = serde_json::from_value(crate::scene::fixture::scene(1, 1, false, false, false)).unwrap();
+            p.scene_3d = Some(std::sync::Arc::new(crate::scene::Scene::new(input, 1).unwrap()));
+        }
+        p.duration_seconds = 15.0;
+        p.foe.base_health = 1e15;
+        p.status_chance = 0.0;
+        if let Some(rad) = &mut p.radial { rad.status_chance = 0.0; }
+        let run = |params: &FightParams| record(params, 7, 0.0, f64::INFINITY, 10_000, 0);
+        let boosted = run(&p);
+        // Keep punch through, flight time, build and RNG identical.
+        p.consecutive_throw_damage = None;
+        let plain = run(&p);
+        assert_eq!(plain.events().len(), boosted.events().len());
+        let mut releases = std::collections::HashMap::new();
+        let (mut direct, mut radial, mut bleed) = (0, 0, 0);
+        for (a, b) in plain.events().iter().zip(boosted.events()) {
+            if matches!(a.kind, Kind::Strike { .. }) {
+                releases.insert(a.id, 1 + releases.len().min(3));
+            }
+            let (Kind::Damage(base), Kind::Damage(scaled)) = (&a.kind, &b.kind) else { continue };
+            if base.raw == 0.0 { continue; }
+            if base.origin == Origin::Status {
+                if base.dtype != DamageType::Slash { continue; }
+                bleed += 1;
+            } else if base.radial { radial += 1; } else { direct += 1; }
+            let factor = releases[&a.cause.expect("damage must identify its release")] as f64;
+            if base.origin == Origin::Own {
+                let logged = scaled.layers.iter().find_map(|layer| match layer {
+                    crate::record::Layer::Mul { factor: crate::record::Factor::PowerThrow, value, .. } => Some(*value),
+                    _ => None,
+                });
+                assert_eq!(logged.unwrap_or(1.0), factor);
+                assert!((scaled.base - base.base).abs() < 1e-6);
+            }
+            let ratio = scaled.raw / base.raw;
+            // Status packets round to whole damage independently in each run.
+            let tolerance = if base.origin == Origin::Status { factor } else { 0.001 * factor };
+            assert!((scaled.raw - factor * base.raw).abs() <= tolerance, "3D={spatial} detonate={detonate} at {} {:?} radial={} got {ratio}, expected {factor} ({} -> {})", a.t, base.origin, base.radial, base.raw, scaled.raw);
+        }
+        assert!(releases.len() > 4 && direct > 0 && radial > 0 && bleed > 0);
+    }
 }
 
 /// **A VOLATILE CARD TAKES THE PUNCH THROUGH AND EXPLODES ON THE BOUNCE**:
@@ -421,6 +534,7 @@ fn thrown_glaive_spends_tennokai_only_on_detonation_and_pauses_window_in_flight(
         animosity_stacks: 0,
         animosity_input_landed: false,
         detonating: false,
+        consecutive_throws: 0,
         recalling: false,
         locomotion_3d: None,
         slow_field_id: 0, impale_bonus_until: 0.0, slide_slash_until: 0.0,
@@ -491,6 +605,7 @@ fn thrown_glaive_receives_melee_animosity_crit_without_spending_or_building_stac
         animosity_stacks: 10,
         animosity_input_landed: false,
         detonating: false,
+        consecutive_throws: 0,
         recalling: false,
         locomotion_3d: None,
         slow_field_id: 0, impale_bonus_until: 0.0, slide_slash_until: 0.0,
