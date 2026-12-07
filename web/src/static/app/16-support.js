@@ -277,10 +277,11 @@ const PARTNERS = [
 ];
 
 let partnersBizOpen = false;
+const partnerSubject = (id, slot) => `${String(id || "").toLowerCase().replace(/[^a-z0-9_]+/g, "_")}_${slot}`.slice(0, 64);
 
 function partnerCardHtml(p, featured) {
   const codeBtn = p.code
-    ? `<button type="button" class="partner-code" data-partner-copy="${escHtml(p.code)}"><span>口令</span><code>${escHtml(p.code)}</code><span class="partner-copy-hint">复制 ⧉</span></button>`
+    ? `<button type="button" class="partner-code" data-partner-id="${escHtml(p.id)}" data-partner-copy="${escHtml(p.code)}"><span>口令</span><code>${escHtml(p.code)}</code><span class="partner-copy-hint">复制 ⧉</span></button>`
     : "";
   return `<article class="${featured ? "pcard" : "pcard-sm"}">
     <div class="pcard-main">
@@ -295,15 +296,16 @@ function partnerCardHtml(p, featured) {
     </div>
     <div class="pcard-acts">
       ${codeBtn}
-      <a class="partner-cta" href="${escHtml(p.url)}" target="_blank" rel="noopener sponsored">${escHtml(p.cta)}</a>
+      <a class="partner-cta" data-partner-link="${escHtml(p.id)}" href="${escHtml(p.url)}" target="_blank" rel="noopener sponsored">${escHtml(p.cta)}</a>
     </div>
   </article>`;
 }
 
-function bindPartnerCopy(root) {
+function bindPartnerActions(root, slot) {
   root.querySelectorAll("[data-partner-copy]").forEach((btn) => {
     btn.onclick = () => {
       const code = btn.dataset.partnerCopy || "";
+      if (btn.dataset.partnerId) track("partner.copy", partnerSubject(btn.dataset.partnerId, slot));
       if (navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
       btn.classList.add("copied");
       const hint = btn.querySelector(".partner-copy-hint");
@@ -316,9 +318,16 @@ function bindPartnerCopy(root) {
       }, 1500);
     };
   });
+  root.querySelectorAll("[data-partner-link]").forEach((a) => {
+    const onClick = () => {
+      if (a.dataset.partnerLink) track("partner.click", partnerSubject(a.dataset.partnerLink, slot));
+    };
+    a.onclick = onClick;
+    a.onauxclick = (e) => { if (e.button === 1) onClick(); };
+  });
 }
 
-function renderPartnerSection(el, title) {
+function renderPartnerSection(el, title, slot) {
   if (!el) return;
   const list = PARTNERS.filter((p) => p.langs.includes(LANG));
   el.hidden = !list.length;
@@ -336,23 +345,29 @@ function renderPartnerSection(el, title) {
     ${featured.length ? `<div class="partners-featured${featured.length > 1 ? " is-multi" : ""}">${featured.map((p) => partnerCardHtml(p, true)).join("")}</div>` : ""}
     ${standard.length ? `<div class="partners-grid">${standard.map((p) => partnerCardHtml(p, false)).join("")}</div>` : ""}`;
   const biz = el.querySelector("[data-partner-biz]");
-  if (biz) biz.onclick = () => { partnersBizOpen = !partnersBizOpen; renderPartners(); };
-  bindPartnerCopy(el);
+  if (biz) biz.onclick = () => {
+    partnersBizOpen = !partnersBizOpen;
+    if (partnersBizOpen) track("partner.inquiry", slot);
+    renderPartners();
+  };
+  bindPartnerActions(el, slot);
+  if (!el.closest("[hidden]")) list.forEach((p) => track("partner.view", partnerSubject(p.id, slot)));
 }
 
 function renderPartners() {
-  renderPartnerSection($("home-partners"), "合作伙伴 · 福利与支持");
-  renderPartnerSection($("support-partners"), "零成本合作支持");
+  renderPartnerSection($("home-partners"), "合作伙伴 · 福利与支持", "home");
+  renderPartnerSection($("support-partners"), "零成本合作支持", "support");
   const foot = $("footer-partners");
   if (!foot) return;
   const list = PARTNERS.filter((p) => p.langs.includes(LANG));
   foot.hidden = !list.length;
   if (!list.length) { foot.innerHTML = ""; return; }
   const p = list[0];
-  foot.innerHTML = `<span class="foot-partner">合作加速：<a href="${escHtml(p.url)}" target="_blank" rel="noopener sponsored">${escHtml(p.name)}</a>${
-    p.code ? `（口令 <b>${escHtml(p.code)}</b><button type="button" class="qq-copy-btn" data-partner-copy="${escHtml(p.code)}" title="复制口令">⧉</button>）` : ""
+  foot.innerHTML = `<span class="foot-partner">合作加速：<a data-partner-link="${escHtml(p.id)}" href="${escHtml(p.url)}" target="_blank" rel="noopener sponsored">${escHtml(p.name)}</a>${
+    p.code ? `（口令 <b>${escHtml(p.code)}</b><button type="button" class="qq-copy-btn" data-partner-id="${escHtml(p.id)}" data-partner-copy="${escHtml(p.code)}" title="复制口令">⧉</button>）` : ""
   }</span> · `;
-  bindPartnerCopy(foot);
+  bindPartnerActions(foot, "footer");
+  if (!foot.closest("[hidden]")) track("partner.view", partnerSubject(p.id, "footer"));
 }
 
 function renderSupport() {

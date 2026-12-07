@@ -225,5 +225,68 @@ check(`${tag} zh ...so are the figures' labels`,
 check(`${tag} zh ...and the line the build fills in`,
   facts.dev ? !zh.built : han(zh.built) && /\d/.test(zh.built), zh.built);
 
+// 7. PARTNER PLACEMENT USAGE POINTS — visible placements only, plus copy,
+//    outbound click and partnership-note open, with no points in English.
+const partnerEvents = await evaluate(`(async () => {
+  const seen = [];
+  const origTrack = track;
+  const stopLink = (ev) => {
+    if (ev.target && ev.target.closest && ev.target.closest("[data-partner-link]")) ev.preventDefault();
+  };
+  document.addEventListener("click", stopLink, true);
+  track = (e, subject, n) => {
+    if (String(e).startsWith("partner.")) seen.push([e, subject]);
+    return origTrack(e, subject, n);
+  };
+  try {
+    partnersBizOpen = false;
+    renderPartners();
+    const supportViews = seen.slice();
+    seen.length = 0;
+    document.querySelector("#support-partners [data-partner-copy]")?.click();
+    document.querySelector("#support-partners [data-partner-link]")?.click();
+    document.querySelector("#support-partners [data-partner-biz]")?.click();
+    document.querySelector("#support-partners [data-partner-biz]")?.click();
+    document.querySelector("#footer-partners [data-partner-copy]")?.click();
+    document.querySelector("#footer-partners [data-partner-link]")?.click();
+    const supportActions = seen.slice();
+    seen.length = 0;
+    history.pushState({}, "", "/");
+    route();
+    await new Promise((r) => setTimeout(r, 200));
+    const homeViews = seen.slice();
+    seen.length = 0;
+    const prevLang = LANG;
+    LANG = "en";
+    renderPartners();
+    const enViews = seen.slice();
+    LANG = prevLang;
+    renderPartners();
+    return { supportViews, supportActions, homeViews, enViews };
+  } finally {
+    track = origTrack;
+    document.removeEventListener("click", stopLink, true);
+  }
+})()`);
+const hasEvt = (list, e, s) => list.some(([ev, sub]) => ev === e && sub === s);
+check(`${tag} zh partner views count visible support and footer placements only`,
+  hasEvt(partnerEvents.supportViews, "partner.view", "biubiu_support")
+    && hasEvt(partnerEvents.supportViews, "partner.view", "biubiu_footer")
+    && !hasEvt(partnerEvents.supportViews, "partner.view", "biubiu_home"),
+  JSON.stringify(partnerEvents.supportViews));
+check(`${tag} zh partner copy, click and inquiry open fire with placement subjects`,
+  hasEvt(partnerEvents.supportActions, "partner.copy", "biubiu_support")
+    && hasEvt(partnerEvents.supportActions, "partner.click", "biubiu_support")
+    && hasEvt(partnerEvents.supportActions, "partner.copy", "biubiu_footer")
+    && hasEvt(partnerEvents.supportActions, "partner.click", "biubiu_footer")
+    && partnerEvents.supportActions.filter(([e, s]) => e === "partner.inquiry" && s === "support").length === 1,
+  JSON.stringify(partnerEvents.supportActions));
+check(`${tag} zh home partner view fires on home and not for hidden support`,
+  hasEvt(partnerEvents.homeViews, "partner.view", "biubiu_home")
+    && !hasEvt(partnerEvents.homeViews, "partner.view", "biubiu_support"),
+  JSON.stringify(partnerEvents.homeViews));
+check(`${tag} en emits no partner placement views`,
+  partnerEvents.enViews.length === 0, JSON.stringify(partnerEvents.enViews));
+
 await sleep(200);
 await finish("the support page counts what it claims, and keeps what is the reader's");

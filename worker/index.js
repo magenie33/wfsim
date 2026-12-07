@@ -677,6 +677,7 @@ export const USAGE_EVENTS = [
   "simulator.start", "simulator.run", "optimizer.start", "optimizer.run",
   "share.create", "share.entry", "share.open", "board.open", "board.submit", "desktop.download",
   "recommendation.view", "recommendation.ready", "recommendation.click", "recommendation.signin", "recommendation.error",
+  "partner.view", "partner.copy", "partner.click", "partner.inquiry",
   "presets.saved", "door.seen", "door.open", "account.state",
   "nona.open", "nona.ask", "nona.concise", "road.probe",
 ];

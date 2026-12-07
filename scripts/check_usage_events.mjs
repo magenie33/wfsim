@@ -131,6 +131,13 @@ for (const mod of ["", "build-library", "simulator", "optimizer", "rivens", "riv
   const response = await post({ ...good, e: "app.view", subject });
   check(`the weapon route's actual view subject is accepted: ${mod || "builder"}`, response.status === 204, subject);
 }
+for (const [e, subject] of [
+  ["partner.view", "biubiu_home"], ["partner.view", "biubiu_support"], ["partner.view", "biubiu_footer"],
+  ["partner.copy", "biubiu_home"], ["partner.click", "biubiu_footer"], ["partner.inquiry", "support"],
+]) {
+  const response = await post({ ...good, e, subject, n: 0 });
+  check(`partner usage event is accepted: ${e} ${subject}`, response.status === 204, `${e}:${subject}`);
+}
 
 const refused = [
   ["an event nobody declared", { ...good, e: "builder.click" }],

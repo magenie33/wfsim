@@ -1747,6 +1747,7 @@ ui:
   "It also counts what kind of device opens it, in broad classes only — touch or mouse, a narrow or wide screen, how many processor cores in a few steps, whether it is inside WeChat or QQ — never the model or the browser, whether computing for the board carries on with the page out of sight, and, once a day, how long a small public file takes to load directly and through WFSim's Hong Kong relay.": "另外还会统计打开它的设备属于哪一大类——触屏还是鼠标、窄屏还是宽屏、处理器核数分几档、是否在微信或 QQ 里打开——从不记录型号或浏览器；页面不在眼前时，为排行榜的计算是否还在继续；以及每天一次，一个公开的小文件直连和经 WF模拟香港中转各要多久才加载完。"
   "This browser's id:": 这个浏览器的编号：
   "Recommendation usage counts entry points, visible and ready controls, clicks, sign-in handoffs and failure categories. These points contain no account or build identifiers.": 推荐功能会统计入口、按钮曝光和可用状态、点击、登录往返及失败类别。这些统计不包含账号或配装标识。
+  "Partner placements count visible placements, code copies, link clicks and partnership-note opens by placement and partner id.": 合作展示位会按位置与合作方标识统计可见曝光、口令复制、外链点击和商务合作说明展开。
   "stop counting this browser": 不再统计这个浏览器
   "count this browser again": 恢复统计这个浏览器
   "Each count is kept under this id for 90 days; after that only daily totals that name no one remain. The id is replaced after 13 months.": 每条统计在这个编号下保存 90 天，之后只留下不指向任何人的每日总数。编号满 13 个月会自动更换。

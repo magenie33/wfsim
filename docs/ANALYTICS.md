@@ -116,6 +116,10 @@ Weapon page kinds replace route hyphens with underscores, including
 | `recommendation.click` | a recommendation or withdrawal control is clicked | `<entry>_recommend` or `<entry>_withdraw` | signed in: 0 or 1 |
 | `recommendation.signin` | a guest leaves to sign in, or returns with a valid recommendation intent | `<entry>_start` or `<entry>_return` | 0 on departure, 1 on return |
 | `recommendation.error` | recommendation data or an action fails | `<entry>_<stage>_<reason>`; account points and history reads use `account` and `history`; reasons are fixed categories, never error text | — |
+| `partner.view` | a language-scoped partner placement is drawn visibly on the current page | `<partner_id>_<slot>` (`home`, `support`, `footer`) | — |
+| `partner.copy` | a partner code copy button is clicked | `<partner_id>_<slot>` (`home`, `support`, `footer`) | — |
+| `partner.click` | a partner outbound link is clicked (primary or middle click) | `<partner_id>_<slot>` (`home`, `support`, `footer`) | — |
+| `partner.inquiry` | the partnership-note toggle is opened | `<slot>` (`home`, `support`) | — |
 | `app.longtask` | the route's performance window is flushed, where Long Tasks are supported | page kind | longest observed main-thread task, ms |
 | `app.blocking` | beside `app.longtask` | page kind | sum of each task's duration above 50 ms |
 | `app.interaction` | the window is flushed and Event Timing reported an interaction | page kind | maximum observed event duration, ms; not a field INP estimate |
