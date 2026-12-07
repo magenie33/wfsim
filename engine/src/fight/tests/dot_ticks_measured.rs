@@ -289,8 +289,24 @@ fn heat_cap_keeps_the_most_recent_contributions_fifo() {
         d.apply_heat(0.0, c, 6.0, Some(3), HeatOrigin { proc_base: 0.0, bracket: 1.0, depth: 0, unit: 0.0 });
     }
     let h = d.heat.as_ref().unwrap();
-    assert_eq!(h.recent, vec![(3.0, 0.0), (4.0, 0.0), (5.0, 0.0)]);
+    assert_eq!(h.recent.iter().map(|entry| entry.value).collect::<Vec<_>>(), [3.0, 4.0, 5.0]);
     assert_eq!(h.value, 12.0);
+}
+
+#[test]
+fn capped_heat_expires_each_hit_even_when_a_later_hit_lasts_longer() {
+    let mut state = DebuffState::default();
+    for (at, value, expiry) in [(0.0, 8.0, 6.0), (1.0, 2.0, 3.0), (2.0, 4.0, 8.0)] {
+        state.apply_heat(at, value, expiry, Some(4),
+            HeatOrigin { proc_base: value * 2.0, bracket: 1.0, depth: 0, unit: 0.0 });
+    }
+    for (at, expected, count) in [(3.0, 14.0, 3), (3.1, 12.0, 2), (6.1, 4.0, 1)] {
+        state.prune(at, 1.0);
+        let heat = state.heat.as_ref().unwrap();
+        assert_eq!((heat.value, heat.proc_base, heat.stacks), (expected, expected * 2.0, count));
+    }
+    state.prune(8.1, 1.0);
+    assert!(state.heat.is_none());
 }
 
 /// GAS IS THE ONLY DoT FAMILY WITH A STACK CAP, and the other three say so

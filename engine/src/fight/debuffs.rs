@@ -1813,27 +1813,28 @@ impl DebuffState {
                 match cap {
                     Some(c) => {
                         if h.recent.len() >= c {
-                            let (value, base) = h.recent.remove(0);
-                            h.value -= value;
-                            h.proc_base -= base;
+                            let oldest = h.recent.remove(0);
+                            h.value -= oldest.value;
+                            h.proc_base -= oldest.proc_base;
                         }
-                        h.recent.push((contrib, proc_base));
+                        h.recent.push(super::dot::HeatContribution { value: contrib, proc_base, expiry });
                         h.value += contrib;
                         // The list IS the count under a cap, so it cannot drift
                         // from `value` however many procs are dropped.
                         h.stacks = h.recent.len() as u32;
+                        h.expiry = h.recent.iter().map(|entry| entry.expiry).fold(expiry, f64::max);
                     }
                     None => {
                         h.value += contrib;
                         h.stacks += 1;
+                        h.expiry = expiry.max(h.expiry);
                     }
                 }
-                h.expiry = expiry; // refresh regardless
             }
             None => {
                 let mut recent = Vec::new();
                 if cap.is_some() {
-                    recent.push((contrib, proc_base));
+                    recent.push(super::dot::HeatContribution { value: contrib, proc_base, expiry });
                 }
                 self.heat = Some(HeatEntity {
                     // THE FIRST PROC SETS THE LINK. One entity, one clock, one
@@ -1932,6 +1933,14 @@ impl DebuffState {
                 self.heat_decay = Some((h.expiry, self.heat_ramp_up(h.expiry, status_damage)));
                 self.heat = None;
                 self.heat_gen = self.heat_gen.wrapping_add(1);
+            }
+        }
+        if let Some(h) = &mut self.heat {
+            if h.recent.iter().any(|entry| entry.expiry < now) {
+                h.recent.retain(|entry| entry.expiry >= now);
+                h.stacks = h.recent.len() as u32;
+                h.value = h.recent.iter().map(|entry| entry.value).sum();
+                h.proc_base = h.recent.iter().map(|entry| entry.proc_base).sum();
             }
         }
         if let Some((t0, s0)) = self.heat_decay {

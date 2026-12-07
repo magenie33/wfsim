@@ -619,11 +619,12 @@ pub struct Attenuation {
     pub dps_fraction: f64,
 }
 
-/// Per-unit status stack caps (Acolytes: any status 4, Impact 3).
+/// Per-unit status stack caps (Acolytes: general 4, Impact and Puncture 3).
 #[derive(Debug, Clone, Copy)]
 pub struct StackCaps {
     pub general: usize,
     pub impact: usize,
+    pub puncture: usize,
 }
 
 /// One aimable location on the target (wiki `Enemy_Body_Parts`).
@@ -819,6 +820,7 @@ impl crate::data::enemies::EnemySpec {
             stack_caps: self.status_stack_caps.map(|c| StackCaps {
                 general: c.general,
                 impact: c.impact,
+                puncture: c.puncture.unwrap_or(c.general),
             }),
             cannot_be_frozen: self.cannot_be_frozen,
             // OFF UNLESS THE FIGHT ASKS. `spectral_form` is what the second

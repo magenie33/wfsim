@@ -33,10 +33,15 @@ impl DebuffState {
         });
         self.dots_due = Some(self.dots.iter().map(|d| d.next_tick).fold(f64::INFINITY, f64::min));
         if let Some(h) = &self.heat {
-            let ticks = if h.next_tick <= h.expiry { (h.expiry - h.next_tick).floor() + 1.0 } else { 0.0 };
+            let ticks = |expiry: f64| ((expiry - h.next_tick).floor() + 1.0).max(0.0);
+            let seed = if h.recent.is_empty() {
+                h.value * ticks(h.expiry)
+            } else {
+                h.recent.iter().map(|entry| entry.value * ticks(entry.expiry)).sum()
+            };
             let bracket = h.bracket + params.element_at(DamageType::Heat, now, w);
             let faction = params.faction_at_time(now);
-            damage.add(DamageType::Heat, ticks * bracket * (h.value * faction_at(faction, h.depth) + h.unit * faction));
+            damage.add(DamageType::Heat, bracket * (seed * faction_at(faction, h.depth) + ticks(h.expiry) * h.unit * faction));
             let strip = self.heat_ramp_up(now, params.status_duration_multiplier);
             self.heat_decay = Some((now, strip));
             self.heat = None;

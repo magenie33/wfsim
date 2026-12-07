@@ -2119,7 +2119,11 @@ fn radial_status_pulses_do_not_pollute_neighbour_co_or_evict_other_gas_clouds() 
             // Body 1: neighbour B sitting between host A1 (body 0 at x=-2) and host A2 (body 2 at x=+2).
             crate::formation::FoeSpec {
                 id: "b_centre".into(),
-                params: Foe { base_health: 1e9, mode: TargetMode::InfiniteHealth, ..Foe::training_dummy() },
+                params: Foe {
+                    base_health: 1e9, mode: TargetMode::InfiniteHealth,
+                    stack_caps: Some(crate::target::StackCaps { general: 4, impact: 3, puncture: 3 }),
+                    ..Foe::training_dummy()
+                },
                 body_parts: mono_body(1.0),
                 at: crate::rules::space::Vec2::new(0.0, 0.0),
             },
@@ -2130,19 +2134,19 @@ fn radial_status_pulses_do_not_pollute_neighbour_co_or_evict_other_gas_clouds() 
                 body_parts: mono_body(1.0),
                 at: crate::rules::space::Vec2::new(2.0, 0.0),
             },
-            // Body 3: bystander at 3.10 m from A1 (reach = 3.10 - 0.2 = 2.90 <= 3.0 m -> IN 1-stack Gas).
+            // Body 3: bystander at 3.40 m from A1 (reach = 3.40 - 0.2 = 3.20 <= 3.3 m -> IN 1-stack Gas).
             crate::formation::FoeSpec {
                 id: "edge_in".into(),
                 params: Foe { base_health: 1e9, mode: TargetMode::InfiniteHealth, ..Foe::training_dummy() },
                 body_parts: mono_body(1.0),
-                at: crate::rules::space::Vec2::new(-5.10, 0.0),
+                at: crate::rules::space::Vec2::new(-5.40, 0.0),
             },
-            // Body 4: bystander at 3.35 m from A1 (reach = 3.35 - 0.2 = 3.15 > 3.0 m -> OUT of 1-stack Gas, IN 2-stack Gas 3.3 m).
+            // Body 4: bystander at 3.65 m from A1 (reach = 3.65 - 0.2 = 3.45 > 3.3 m -> OUT of 1-stack Gas, IN 2-stack Gas 3.6 m).
             crate::formation::FoeSpec {
                 id: "edge_step".into(),
                 params: Foe { base_health: 1e9, mode: TargetMode::InfiniteHealth, ..Foe::training_dummy() },
                 body_parts: mono_body(1.0),
-                at: crate::rules::space::Vec2::new(-5.35, 0.0),
+                at: crate::rules::space::Vec2::new(-5.65, 0.0),
             },
         ],
         target_at: crate::rules::space::Vec2::new(-2.0, 0.0),
@@ -2173,7 +2177,7 @@ fn radial_status_pulses_do_not_pollute_neighbour_co_or_evict_other_gas_clouds() 
         xh_bracket: 1.0, status_damage_live: 0.0,
     };
 
-    // Part (a): 1-stack Gas radius is 3.0 m (reaches 3.10 m, misses 3.35 m); 2-stack Gas radius is 3.3 m (reaches 3.35 m).
+    // Part (a): 1-stack Gas radius is 3.3 m (reaches 3.40 m, misses 3.65 m); 2-stack Gas radius is 3.6 m (reaches 3.65 m).
     for (stacks, expect_step_hit) in [(1usize, false), (2usize, true)] {
         let mut bodies = make_bodies(&p);
         let mut w = windows_for(&p);
@@ -2193,8 +2197,8 @@ fn radial_status_pulses_do_not_pollute_neighbour_co_or_evict_other_gas_clouds() 
         process_ticks(&mut w, &mut bodies[0], &mut gal, &mut arc, 0.01, &p, &p, &mut r, &mut rec, &mut rng_s, &p.foe, 0);
         drain_area_procs(&mut w, &mut bodies, &p, &p, &mut area, &mut gal, &mut arc, &mut r, &mut rec, 0.01, &mut rng_s);
         let by = &r.taken.by_body().0;
-        assert!(by[3] > 0.0, "stacks={stacks}: body at 3.10 m (2.90 m reach) must be hit");
-        assert_eq!(by[4] > 0.0, expect_step_hit, "stacks={stacks}: body at 3.35 m (3.15 m reach) mismatch: {:?}", &by[..5]);
+        assert!(by[3] > 0.0, "stacks={stacks}: body at 3.40 m (3.20 m reach) must be hit");
+        assert_eq!(by[4] > 0.0, expect_step_hit, "stacks={stacks}: body at 3.65 m (3.45 m reach) mismatch: {:?}", &by[..5]);
     }
 
     // Part (b): CO isolation + two independent 10-stack Gas clouds on A1 and A2 both land full damage on B.
@@ -2238,4 +2242,24 @@ fn radial_status_pulses_do_not_pollute_neighbour_co_or_evict_other_gas_clouds() 
         gas_hits_on_b.iter().all(|&dmg| (dmg - expected_10_stack).abs() <= 1.0),
         "each cloud must land full 10-stack damage (~{expected_10_stack}) without eviction: {gas_hits_on_b:?}"
     );
+
+    // Fill the receiver before the two hosts emit their next pulse.
+    let receiver = &mut bodies[1];
+    let foe = p.body(1).unwrap().params;
+    let mit = receiver.debuffs.mitigation(0.5, 1.0, 0.0, 1.0);
+    settle_procs(
+        &[DamageType::Gas; 5], Seat::WIELDER, 0.5, 1, scale, &mut receiver.debuffs,
+        &mut gal, &mut arc, &mut receiver.state, &p, &p, &mit, &mut r, &mut rec,
+        &mut rng_s, foe, DEPTH_PROC,
+    );
+    assert_eq!(receiver.debuffs.live_dot_count(DamageType::Gas), 4);
+    let before = r.taken.by_body().0[1];
+    for host in [0, 2] {
+        process_ticks(&mut w, &mut bodies[host], &mut gal, &mut arc, 1.01, &p, &p,
+            &mut r, &mut rec, &mut rng_s, p.body(host).unwrap().params, host);
+    }
+    drain_area_procs(&mut w, &mut bodies, &p, &p, &mut area, &mut gal, &mut arc,
+        &mut r, &mut rec, 1.01, &mut rng_s);
+    assert!(r.taken.by_body().0[1] - before >= 2.0 * (expected_10_stack - 1.0));
+    assert_eq!(bodies[1].debuffs.live_dot_count(DamageType::Gas), 4);
 }

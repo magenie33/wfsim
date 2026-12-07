@@ -67,11 +67,12 @@ pub struct AttenuationSpec {
     pub max_dps_fraction_of_health: f64,
 }
 
-/// Per-unit status stack caps (Acolytes: any status 4, Impact 3).
+/// Per-unit status stack caps (Acolytes: general 4, Impact and Puncture 3).
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct StackCapsSpec {
     pub general: usize,
     pub impact: usize,
+    pub puncture: Option<usize>,
 }
 
 /// Base stats at `base_level` (mirrors the wiki enemy data module fields).
@@ -697,16 +698,15 @@ body_parts: [{ name: body, multiplier: 1.0 }]
             assert_eq!(a.stats.armor, 50.0, "{}", a.id);
             assert_eq!(a.stats.overguard, 0.0, "{}", a.id);
             assert_eq!(a.stats.base_level, 1, "{}", a.id);
-            // DE U27.3, extended to the Acolytes in U29.5.4.
+            // VIP injury handlers supply the per-type ceilings.
             let caps = a.status_stack_caps.unwrap_or_else(|| panic!("{}", a.id));
-            assert_eq!((caps.general, caps.impact), (4, 6), "{}", a.id);
+            assert_eq!((caps.general, caps.impact, caps.puncture), (4, 3, Some(3)), "{}", a.id);
             // Multis "Head: 1.0x" — no headshot damage, so no crit headshot.
             let head = a.body_parts.iter().find(|p| p.is_head).unwrap();
             assert_eq!(head.multiplier, 1.0, "{}", a.id);
             assert!(!head.crit_bonus, "{}", a.id);
             assert!(!a.can_be_eximus && !a.mercy_eligible, "{}", a.id);
-            // The attenuation constants are unpublished, so nothing is set —
-            // and the gap is stated on the card instead of left implicit.
+            // The target card identifies the uncalibrated attenuation curve.
             assert!(a.attenuation.is_none(), "{}", a.id);
             assert!(!a.unmodeled.is_empty(), "{}", a.id);
         }

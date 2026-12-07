@@ -899,8 +899,7 @@ pub(super) fn drain_area_procs(
     }
 }
 
-/// THE GAS CLOUD's reach, from that element's own page: 3 m, growing 0.3 m per
-/// further proc on the same body, capped at 6 m.
+/// Gas radius grows from the base by one step per live stack in the emitting group.
 pub(super) const GAS_RADIUS_M: f64 = 3.0;
 pub(super) const GAS_RADIUS_STEP_M: f64 = 0.3;
 pub(super) const GAS_RADIUS_MAX_M: f64 = 6.0;
@@ -1122,8 +1121,8 @@ pub(super) fn settle_procs(
         Some(g) => TEN_STACK_CAP.min(g),
         None => TEN_STACK_CAP,
     };
-    let weakened_cap = match general_cap {
-        Some(g) => WEAKENED_CAP.min(g),
+    let weakened_cap = match caps {
+        Some(c) => WEAKENED_CAP.min(c.puncture),
         None => WEAKENED_CAP,
     };
     let mut corrosion_cap = None;

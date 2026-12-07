@@ -3519,18 +3519,12 @@ from the other side, which is the check that the two halves agree.
 epicentre, wherever the pellet actually crossed. Each distance is chosen by
 what is asking, which is why the model is not "one distance for everything".
 
-**THE CONE ITSELF HAS TWO BRACKETS, and a mod picks one.** Accuracy DIVIDES:
-the wiki's `Accuracy` page says *"Bonuses that increase accuracy decrease the
-deviation (spread) of a shot"* and accuracy is `100 / spread`, so a +30% card
-divides the angle by 1.3 rather than subtracting from it. ADDED SPREAD does not
-go through that divisor. Split Flights is the roster's first — its rank ladder
-is published as a spread table in DEGREES (+0.3 → +1.8) beside a card that words
-it as accuracy, and its page settles the bracket outright: *"Added spread is not
-affected by bonuses that increase accuracy, such as Twitch or Guided
-Ordnance."* So `ModEffect::AddedSpread` lands after the division and a Twitch on
-the same build narrows the weapon's own cone while leaving this alone. Filing it
-in the accuracy bucket would have been wrong twice — scaling instead of adding,
-and clawed back by exactly the mods the source says cannot touch it.
+Accuracy scales each base spread endpoint by `1 − accuracy_bonus`.
+Flat spread modifiers add degrees before the endpoint is clamped at zero. Heavy Caliber at rank 10 adds 2.97°
+to compatible weapons and a further 33° to both Torid forms. Its damage
+bonus enters the base damage calculation separately. The resulting spread
+sets emission directions. Distance and the geometry of the first contact,
+cloud or chained beam determine damage to each target. [Heavy Caliber](https://wiki.warframe.com/w/Heavy_Caliber)
 
 Configured `spread.sampling` profiles use elliptical disk emission geometry:
 randomize `A = clamp(u0 * S, 0, 179)`, sample azimuth and square-root disk
@@ -3541,7 +3535,7 @@ its own cone parameter. Ordinary multishot copies retain that direction (M119).
 The simulator supplies its own deterministic random stream.
 
 Forms select their hip or aimed profile. `WEAPON_SPREAD` upgrades scale
-the endpoints by `max(1 - accuracy_bonus, 0)`; added spread follows that bracket.
+the endpoints before flat spread is added.
 Attuned Accuracy requires aiming. Hit-triggered Accuracy starts on landing
 and affects later emissions. Every round in a release uses the same
 pre-emission Accuracy state, including projectiles that land later.
@@ -4158,8 +4152,8 @@ the arena holds one body, and half the mechanic once it holds 361. Verbatim, fro
 Voltage, Primary Blight), the Condition Overload status bit and the stack counts
 all stay on the host body that was hit; what reaches neighbours is each
 consolidated tick pulse emitted by the host. The gas cloud's radius grows with
-the host's active stacks (`3.0 + 0.3 × (stacks - 1)` m, capped at 6 m), which
-makes a single stack 3.0 m rather than 3.3 m.
+the emitting group's active stacks (`3.0 + 0.3 × stacks` m, capped at 6 m).
+A single stack reaches 3.3 m and four stacks reach 4.2 m.
 
 **Host-emitted radial ticks (`DebuffState::radial_ticks`).** Every time
 `process_ticks` fires a consolidated Electricity or Gas tick on a host body, it

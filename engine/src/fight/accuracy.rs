@@ -31,11 +31,11 @@ impl SpreadState {
         let frame = (time / frame_seconds + 1e-9).floor() as u64;
         let frame_seconds = frame_seconds as f32;
         let factor = scaling.factor(live) as f32;
-        let min = scaling.base.min_deg as f32 * factor;
-        let max = scaling.base.max_deg as f32 * factor;
-        let inverse = scaling.runtime.inverse;
-        let rest = if inverse { max } else { min };
-        if self.active != Some(active) || (self.factor == 0.0 && factor > 0.0) {
+        let endpoints = spread;
+        let min = endpoints.min_deg.min(endpoints.max_deg) as f32;
+        let max = endpoints.min_deg.max(endpoints.max_deg) as f32;
+        let rest = if scaling.runtime.inverse { endpoints.max_deg } else { endpoints.min_deg } as f32;
+        if self.active != Some(active) || (self.factor <= 0.0 && factor > 0.0) {
             *self = Self {
                 active: Some(active),
                 frame,
@@ -45,9 +45,10 @@ impl SpreadState {
                 ..Self::default()
             };
         } else if self.factor != factor {
-            let ratio = factor / self.factor;
-            self.raw *= ratio;
-            self.smooth *= ratio;
+            let ratio = if self.factor > 0.0 { factor.max(0.0) / self.factor } else { 0.0 };
+            let offset = scaling.added_spread as f32;
+            self.raw = ((self.raw - offset) * ratio + offset).clamp(min, max);
+            self.smooth = ((self.smooth - offset) * ratio + offset).clamp(min, max);
             self.velocity *= ratio;
             self.factor = factor;
         }
@@ -80,14 +81,14 @@ impl SpreadState {
 
         // Growth updates the shooting channel, while launch reads the previously
         // smoothed value. All rounds sharing this release use that value.
-        spread.min_deg = f64::from(self.smooth.max(0.0)) + scaling.added_spread;
-        let rate = timing.rate * factor;
+        spread.min_deg = f64::from(self.smooth.max(0.0));
+        let rate = timing.rate * factor.max(0.0);
         let delta = if timing.exponential {
             rate * libm::expf(rate * self.raw)
         } else {
             rate
         };
-        self.raw = if inverse {
+        self.raw = if rest == max {
             (self.raw - delta).max(min)
         } else {
             (self.raw + delta).min(max)
@@ -395,6 +396,20 @@ mod tests {
         for (actual, expected) in direction.into_iter().zip(native) {
             assert!((actual - expected).abs() < 1e-7);
         }
+    }
+
+    #[test]
+    fn flat_spread_is_added_before_clamping_each_endpoint() {
+        let scaling = SpreadScaling {
+            base: Spread { min_deg: 2.0, max_deg: 6.0, sampling: None },
+            accuracy_bonus: 0.25,
+            added_spread: 1.5,
+            runtime: Default::default(),
+        };
+        let steady = scaling.resolved(0.0);
+        assert_eq!((steady.min_deg, steady.max_deg), (3.0, 6.0));
+        let boosted = scaling.resolved(1.0);
+        assert_eq!((boosted.min_deg, boosted.max_deg), (1.0, 0.0));
     }
 
     #[test]

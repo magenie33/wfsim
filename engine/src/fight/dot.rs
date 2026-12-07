@@ -256,6 +256,12 @@ pub(super) struct HeatOrigin {
     pub(super) unit: f64,
 }
 
+pub(super) struct HeatContribution {
+    pub(super) value: f64,
+    pub(super) proc_base: f64,
+    pub(super) expiry: f64,
+}
+
 pub(super) struct HeatEntity {
     pub(super) proc_base: f64,
     pub(super) born: f64,
@@ -279,7 +285,7 @@ pub(super) struct HeatEntity {
     /// stack cap applies, so a capped Heat can drop its OLDEST contribution
     /// (FIFO) when a new proc lands, exactly like every other capped status.
     /// Empty when uncapped (contributions just fold into `value`).
-    pub(super) recent: Vec<(f64, f64)>,
+    pub(super) recent: Vec<HeatContribution>,
     /// HOW MANY PROCS ARE IN `value`, which is the number a reader wants and
     /// the one thing an accumulator has no other way to report.
     ///

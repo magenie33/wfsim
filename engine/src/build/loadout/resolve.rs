@@ -2170,8 +2170,7 @@ pub fn resolve_for(
             .map(|(set, count)| set.per_mod * count as f64).sum()
     } else { 0.0 };
 
-    // Spread-sampled profiles use endpoint reductions.
-    // Wiki profiles retain the inverse-accuracy rule; docs/MECHANICS.md §11.
+    // Accuracy scales the base envelope before flat spread additions.
     let effective_base_spread = base.spread.or_else(|| {
         (added_spread > 0.0 && !base.form.is_melee()).then_some(crate::model::SpreadSpec {
             min_deg: 0.0,

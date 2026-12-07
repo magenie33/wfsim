@@ -605,19 +605,14 @@ pub struct SpreadScaling {
 #[wfsim_gas_macro::metered]
 impl SpreadScaling {
     pub fn factor(self, live_accuracy: f64) -> f64 {
-        let bonus = self.accuracy_bonus + live_accuracy;
-        if self.base.sampling.is_some() || self.runtime.beam_mode.is_some() {
-            (1.0 - bonus).max(0.0)
-        } else {
-            1.0 / (1.0 + bonus).max(0.05)
-        }
+        1.0 - (self.accuracy_bonus + live_accuracy)
     }
 
     pub fn resolved(self, live_accuracy: f64) -> Spread {
         let factor = self.factor(live_accuracy);
         Spread {
-            min_deg: self.base.min_deg * factor + self.added_spread,
-            max_deg: self.base.max_deg * factor + self.added_spread,
+            min_deg: (self.base.min_deg * factor + self.added_spread).max(0.0),
+            max_deg: (self.base.max_deg * factor + self.added_spread).max(0.0),
             ..self.base
         }
     }

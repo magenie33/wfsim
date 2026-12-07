@@ -1093,20 +1093,31 @@ the object the game spawns — and the other one is explainable:
 
 Unresolved until measured in-game. Recorded so a measurement can settle it.
 
-**Impact stacks: 6, not 3.** The EN Acolytes page says any status caps at 4
-"with the exception of Impact which can stack up to 3 times". It is the ONLY
-page on the wiki that says 3 — `insource:"which can stack up to 6 times"`
-hits Bosses, Adversary System, Kuva Lich, Sisters of Parvos, Void Angel,
-Necramech and Technocyte Coda, and DE's own U27.3 note (the origin of the
-rule, extended to the Acolytes in U29.5.4) reads 6.
-Since the ordinary Impact cap is 5, the exception is inert either way — what
-bites is the 4 on everything else.
+**Status limits.** The Acolyte damage controller binds the VIP injury handlers for Heat,
+Electricity, Toxin, Gas and Slash. These handlers allow four stacks of each
+damaging status. Impact and Puncture each cap at three. Heat uses one record
+per hit with a separate duration. At capacity the next hit evicts the oldest
+live contribution. Tests for ordinary Heat's shared refresh cannot establish
+which weapon supplies the elemental multiplier after a VIP Heat record leaves.
 
-**Damage attenuation is NOT set.** The Acolytes keep it after U40.0.2, but DE
-publishes no MDPI/MDPS constants and we have measured none, so inventing a
-fraction would be a faithful-looking guess. The files instead declare
-`unmodeled: [damage attenuation]`, which the target card prints — a gap the
-reader can see is a limitation; a gap they cannot is a wrong number.
+**Damage attenuation.** All six use the `DPS_TONEMAP_FIXED` controller mode. The Acolyte
+controller declares lower and upper peak-health factors of 10, DPS-health
+factors of 1 and 0.3, upper scaling level 100, and post-critical scaling.
+Misery overrides the resistance curve. The simulator's fixed one-second
+budget cannot represent this controller. Its target cards flag attenuation
+until the response to an isolated hit, repeated hits, and grouped status
+damage is calibrated. [DE hotfix 40.0.2](https://www.warframe.com/en/patch-notes/pc/40-0-2)
+
+**Calibration controls.** Use a fixed target level, hit location and critical
+tier. Measure one low-damage hit, an isolated heavy hit, and a burst of the
+same raw total, then repeat at a second level and on Misery. For status, keep
+damage below the attenuation range established by the low-damage control.
+Apply a strong first stack and four distinguishable weaker stacks, then stop
+firing. Record each tick and expiry. Repeat Heat with two distinct Heat
+bonuses in both orders, including a shorter-lived first source. For
+Electricity and Gas, repeat with a second nearby host and record damage on
+both targets. Nearby radial ticks can hit an Acolyte without occupying a
+slot on it. Isolate the Acolyte for the four-stack control.
 
 ## The faction vulnerability column, checked cell by cell
 

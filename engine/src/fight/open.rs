@@ -612,7 +612,7 @@ pub(super) fn open<'a>(
     let base_variant_rad =
         params.cycle.as_ref().map_or_else(Vec::new, |c| variant_rad(&c.base_form));
     let status_damage = params.status_duration_multiplier;
-    // The per-unit status stack caps (Acolytes: any 4, Impact 3) and the
+    // The per-unit status stack caps (Acolytes: general 4, Impact and Puncture 3) and the
     // status-payload scaling now live in `settle_procs`, which every instance
     // kind shares.
     // A continuous weapon's damage ramp, per run.

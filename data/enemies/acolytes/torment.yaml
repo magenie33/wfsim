@@ -21,7 +21,8 @@ stats:
 
 status_stack_caps:
   general: 4
-  impact: 6
+  impact: 3
+  puncture: 3
 
 
 hit_proxies:
@@ -46,7 +47,7 @@ body_parts:
     is_head: true
     crit_bonus: false
 
-unmodeled: [damage attenuation]
+unmodeled: [damage attenuation, mixed-source Heat inheritance]
 
 source:
   url: https://wiki.warframe.com/w/Module:Enemies/data/stalker

@@ -1177,7 +1177,7 @@ fn process_due_ticks(
                         DamageType::Electricity => TESLA_RADIUS_M,
                         DamageType::Gas => (GAS_RADIUS_M
                             + GAS_RADIUS_STEP_M
-                                * active_stacks.saturating_sub(1).min(TEN_STACK_CAP as u32) as f64)
+                                * active_stacks.min(TEN_STACK_CAP as u32) as f64)
                             .min(GAS_RADIUS_MAX_M),
                         _ => 0.0,
                     };
