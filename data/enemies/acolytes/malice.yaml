@@ -20,7 +20,7 @@ stats:
   affinity: 750
 
 attenuation:
-  fixed_post_crit: { peak_fraction: 10, dps_low: 1, dps_high: 0.3, upper_level: 100, native_pellet_factor: 0.25 }
+  fixed_post_crit: /Lotus/Types/Enemies/Acolytes/HeavyAcolyteAvatar
 status_stack_caps:
   general: 4
   impact: 3

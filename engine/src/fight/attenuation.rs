@@ -30,7 +30,7 @@ impl Default for PoolHistory {
 
 #[wfsim_gas_macro::metered]
 impl PoolHistory {
-    fn advance(&mut self, frame: u64, dt: f32) {
+    fn advance(&mut self, frame: u64, dt: f32, recovery_seconds: f32) {
         if self.pending == 0. && self.sum == 0. && self.smooth == 0. && self.velocity == 0. {
             self.frame = frame;
             self.cursor = ((frame as f64 * f64::from(dt) * 64.).floor() as u64 % 64) as usize;
@@ -46,15 +46,17 @@ impl PoolHistory {
             self.buckets[self.cursor] += self.pending;
             self.sum = (self.sum + self.pending).max(0.);
             self.pending = 0.;
-            // Critically damped response with a two-second smoothing time.
+            // Rise immediately and recover with the controller smoothing time.
             if self.sum > self.smooth {
                 self.smooth = self.sum;
                 self.velocity = 0.;
             }
-            let decay = 1. / (1. + dt * (1. + dt * (0.48 + dt * 0.235)));
+            let omega = 2. / recovery_seconds;
+            let x = omega * dt;
+            let decay = 1. / (1. + x * (1. + x * (0.48 + x * 0.235)));
             let change = self.smooth - self.sum;
-            let step = (self.velocity + change) * dt;
-            self.velocity = (self.velocity - step) * decay;
+            let step = (self.velocity + omega * change) * dt;
+            self.velocity = (self.velocity - omega * step) * decay;
             self.smooth = self.sum + (change + step) * decay;
         }
     }
@@ -72,17 +74,23 @@ impl PoolHistory {
             return 0.;
         }
         let dt = rules.frame_seconds;
-        self.advance((now / dt + 1e-7).floor() as u64, dt as f32);
+        self.advance(
+            (now / dt + 1e-7).floor() as u64,
+            dt as f32,
+            profile.recovery_seconds,
+        );
         let t = (level as f32 / profile.upper_level as f32).clamp(0., 1.);
         let dps = (health as f32 * (profile.dps_low + t * (profile.dps_high - profile.dps_low)))
-            .max(1000.);
+            .max(profile.dps_floor);
         let rate = rules.rate.max(1.)
             * if rules.native_multishot {
                 profile.native_pellet_factor
             } else {
                 1.
             };
-        let knee = (health as f32 * profile.peak_fraction).max(1000.) / rate;
+        let peak_fraction = profile.peak_fraction
+            + t * (profile.peak_high.unwrap_or(profile.peak_fraction) - profile.peak_fraction);
+        let knee = (health as f32 * peak_fraction).max(profile.peak_floor) / rate;
         let ratio = raw as f32 / knee;
         let peak = ratio / (1. + ratio) * knee;
         let incoming = peak.round();
@@ -105,6 +113,10 @@ mod tests {
     fn profile() -> FixedAttenuation {
         FixedAttenuation {
             peak_fraction: 10.,
+            peak_high: None,
+            peak_floor: 1000.,
+            dps_floor: 1000.,
+            recovery_seconds: 2.,
             dps_low: 1.,
             dps_high: 0.3,
             upper_level: 100,
@@ -139,5 +151,85 @@ mod tests {
             let observed = pool.damage(10000., time, 1.0.into(), profile(), 100, 10000.);
             assert_eq!(observed.round(), expected, "probe at {time}");
         }
+    }
+    #[test]
+    fn distinct_controller_bindings_replay_the_same_packet_sequence() {
+        use crate::data::enemies::AttenuationSpec;
+        for (path, head, expected) in [
+            (
+                "/Lotus/Types/Enemies/Acolytes/StrikerAcolyteAvatar",
+                14985.,
+                [10714., 2000., 1825.],
+            ),
+            (
+                "/Lotus/Types/Enemies/Corpus/Lawyers/LawyerAscensionAvatarA",
+                90000.,
+                [10714., 10714., 47368.],
+            ),
+            (
+                "/Lotus/Types/Enemies/NewWar/Archons/ArchonAmarAvatarPNW",
+                90000.,
+                [2069., 1667., 1470.],
+            ),
+        ] {
+            let binding = serde_norway::from_str(&format!("fixed_post_crit: {path}")).unwrap();
+            let AttenuationSpec::Fixed {
+                fixed_post_crit: profile,
+            } = binding
+            else {
+                panic!("{path}")
+            };
+            let mut history = PoolHistory::default();
+            let rules = super::super::WeaponDamageRules {
+                rate: 2.,
+                ..1.0.into()
+            };
+            let mut hits = [0.; 5];
+            for (frame, raw) in [12000., 12000., 12000., 12000., head]
+                .into_iter()
+                .enumerate()
+            {
+                hits[frame] = history
+                    .damage(raw, frame as f64 / 60., rules, profile, 100, 20000.)
+                    .round();
+            }
+            assert_eq!([hits[0], hits[3], hits[4]], expected, "{path}");
+        }
+    }
+
+    #[test]
+    fn legacyte_scales_the_peak_independently_of_the_dps_budget() {
+        use crate::data::enemies::{all, AttenuationSpec};
+        let unit = all()
+            .into_iter()
+            .find(|unit| unit.id == "legacyte")
+            .unwrap();
+        let Some(AttenuationSpec::Fixed {
+            fixed_post_crit: profile,
+        }) = unit.attenuation
+        else {
+            panic!("Legacyte profile")
+        };
+        for (level, health, knee) in [
+            (1, 7500., 460000.),
+            (150, 10000000., 1750000.),
+            (300, 10000000., 500000.),
+        ] {
+            let raw = 100000.;
+            let actual = PoolHistory::default().damage(raw, 0., 1.0.into(), profile, level, health);
+            let expected = raw / (1. + raw / knee);
+            assert_eq!(actual.round(), expected.round(), "level {level}");
+        }
+
+        let shotgun = super::super::WeaponDamageRules {
+            rate: 4.,
+            native_multishot: true,
+            ..1.0.into()
+        };
+        let knee = 460000. / (4. * 0.70);
+        let raw = 100000.;
+        let predicted = raw / (1. + raw / knee);
+        let actual = PoolHistory::default().damage(raw, 0., shotgun, profile, 65, 7500.);
+        assert_eq!(actual.round(), predicted.round());
     }
 }

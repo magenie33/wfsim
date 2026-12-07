@@ -67,16 +67,55 @@ pub enum AttenuationSpec {
         #[serde(rename = "max_dps_fraction_of_health")]
         dps_fraction: f64,
     },
-    Fixed { fixed_post_crit: FixedAttenuation },
+    Fixed {
+        #[serde(deserialize_with = "fixed_profile")]
+        fixed_post_crit: FixedAttenuation,
+    },
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct FixedAttenuation {
     pub peak_fraction: f32,
+    #[serde(default)]
+    pub peak_high: Option<f32>,
+    #[serde(default = "default_attenuation_floor")]
+    pub peak_floor: f32,
+    #[serde(default = "default_attenuation_floor")]
+    pub dps_floor: f32,
+    #[serde(default = "default_recovery_seconds")]
+    pub recovery_seconds: f32,
     pub dps_low: f32,
     pub dps_high: f32,
     pub upper_level: u32,
     pub native_pellet_factor: f32,
+}
+
+fn default_attenuation_floor() -> f32 { 1000. }
+fn default_recovery_seconds() -> f32 { 2. }
+
+#[derive(Deserialize)]
+struct FixedCatalog {
+    avatars: std::collections::BTreeMap<String, String>,
+    controllers: std::collections::BTreeMap<String, FixedAttenuation>,
+}
+
+fn fixed_profile<'de, D: serde::Deserializer<'de>>(de: D) -> Result<FixedAttenuation, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Binding { Avatar(String), Inline(FixedAttenuation) }
+
+    match Binding::deserialize(de)? {
+        Binding::Inline(profile) => Ok(profile),
+        Binding::Avatar(path) => {
+            static CATALOG: std::sync::OnceLock<Result<FixedCatalog, String>> = std::sync::OnceLock::new();
+            let catalog = CATALOG.get_or_init(|| {
+                let text = crate::data::file("attenuation.yaml").ok_or("missing attenuation catalog")?;
+                serde_norway::from_str(text).map_err(|e| e.to_string())
+            }).as_ref().map_err(serde::de::Error::custom)?;
+            catalog.avatars.get(&path).and_then(|controller| catalog.controllers.get(controller)).copied()
+                .ok_or_else(|| serde::de::Error::custom(format!("unknown fixed attenuation binding {path}")))
+        }
+    }
 }
 
 /// Per-unit status stack caps (Acolytes: general 4, Impact and Puncture 3).
@@ -689,6 +728,23 @@ body_parts: [{ name: body, multiplier: 1.0 }]
             .target_params(100, false, true, TargetMode::InstantRespawn)
             .unwrap_err();
         assert!(err.contains("cannot be an Eximus"), "err: {err}");
+    }
+
+    #[test]
+    fn fixed_attenuation_catalog_resolves_all_bindings() {
+        let catalog: super::FixedCatalog =
+            serde_norway::from_str(crate::data::file("attenuation.yaml").unwrap()).unwrap();
+        let mut used = std::collections::BTreeSet::new();
+        for (path, controller) in &catalog.avatars {
+            let yaml = format!("fixed_post_crit: {path}");
+            let binding: super::AttenuationSpec = serde_norway::from_str(&yaml).unwrap();
+            let mut foe = crate::target::Foe::training_dummy();
+            foe.attenuation = Some(binding);
+            assert!(foe.validate().is_ok(), "{path}");
+            used.insert(controller);
+        }
+        assert_eq!(used, catalog.controllers.keys().collect());
+        assert!(serde_norway::from_str::<super::AttenuationSpec>("fixed_post_crit: Legacyte").is_err());
     }
 
     /// The six Acolytes are ONE unit six times over as far as a build is

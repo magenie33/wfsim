@@ -67,8 +67,10 @@ body_parts:
     is_head: true
     crit_bonus: false
 
+attenuation:
+  fixed_post_crit: /Lotus/Types/Enemies/WF1999Infested/InfestedWarframeCapture/InfestedCaptureMutalistAvatar
+
 unmodeled:
-  - "Its damage attenuation is not applied, and it is this unit's main defence: the game caps damage per instance and per second as a share of its max health. A build here removes far more of it than in game, so the number reads high. The caps are unpublished."
   - "Its capped status vulnerability is not applied: the game gives it partial status immunity, and the sim supports only full immunity, so each status type either lands or does not."
   - "Its left-arm CRT monitor is a second weak point the sim never aims at; it takes 3x and raises a hit's crit tier by one."
   - "Each generation gains random abilities from a pool of more than twenty; the Legacyte here is the same every time."

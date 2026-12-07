@@ -495,7 +495,8 @@ impl Foe {
             ));
         }
         if let Some(Attenuation::Fixed { fixed_post_crit: f }) = self.attenuation {
-            if f.upper_level == 0 || [f.peak_fraction, f.dps_low, f.dps_high, f.native_pellet_factor]
+            if f.upper_level == 0 || [f.peak_floor, f.dps_floor].iter().any(|x| !x.is_finite() || *x < 0.)
+                || [f.peak_fraction, f.peak_high.unwrap_or(f.peak_fraction), f.recovery_seconds, f.dps_low, f.dps_high, f.native_pellet_factor]
                 .iter().any(|x| !x.is_finite() || *x <= 0.) {
                 return Err(format!("{} requires positive attenuation parameters", self.name));
             }

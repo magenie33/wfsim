@@ -1121,6 +1121,37 @@ Status records keep the incoming seed and undergo attenuation when they tick.
 The client controls A2, A5, A8, A9 and S1–S3 provide the regression values.
 [DE hotfix 40.0.2](https://www.warframe.com/en/patch-notes/pc/40-0-2)
 
+### Damage attenuation across enemies
+
+`data/attenuation.yaml` binds exact avatar paths to the effective controller for
+fixed post-critical attenuation. A selectable target declares its avatar in
+`attenuation.fixed_post_crit`. The shield, health, hit proxies, immunities and
+mission phases are separate target inputs. The `PLAYABLE-ATTENUATION-ROSTER-01`
+index includes ordinary, disabled, conditional and unresolved paths.
+
+| Encounter | Scope of the published rule |
+| --- | --- |
+| Acolytes and Infested Oni | Retain attenuation and can be killed by one hit. |
+| Archon Hunts, Void Angels and revival variants, The Fragmented variants, Legacyte | Select the encounter body and phase. Hunt Amar and quest Amar select different controller methods. |
+| Kuva Liches, Sisters of Parvos, Technocyte Coda and Duets | Include adversary encounter variants and Railjack crew. Sister Hounds are excluded from the standardized group. |
+| Eidolon Teralyst, Gantulyst and Hydrolyst | Distinguish shield, limb and body hits. |
+| Lephantis, Hemocyte, Mocking Whispers, Zealoid Prelate, Juggernaut variants | Check each encounter binding. The standardized removal for Demolishers includes their Necramechs. |
+| Isleweaver Oraxia and Deadlock Protocol Protea | The named quest or encounter owns the rule. |
+
+Sources: [Update 40](https://www.warframe.com/en/patch-notes/pc/40-0-0),
+[40.0.2 removals](https://www.warframe.com/en/patch-notes/pc/40-0-2),
+[40.0.3 per-instance adjustments](https://www.warframe.com/en/patch-notes/pc/40-0-3).
+
+Each fixed controller interpolates both peak and sustained health fractions
+over its own level range, applies a separate absolute minimum to each, and
+supplies a recovery time and native multi-pellet adjustment. Legacyte uses
+level 300, peak fractions 0.30 to 0.05 (minimum 460,000), DPS fractions 0.20
+to 0.10 (minimum 935,000), three-second smoothing and a 0.70 pellet factor.
+Its clone resolves to another controller. Regression controls cover cold
+body hits, sustained hits and critical head hits on the Acolyte, Ascension
+Sister and Hunt Amar. Cross-target shotgun replay for the 0.70 factor awaits
+a fixture with the coefficient written at its aligned location.
+
 ## The faction vulnerability column, checked cell by cell
 
 `data/factions/damage_modifiers.yaml` was transcribed by hand from the wiki's
