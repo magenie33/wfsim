@@ -69,18 +69,18 @@ addEventListener("message", (e) => {
 // and anything volatile in it rewrites every one of them on every build: a
 // clock did it once per run, a commit sha does it once per commit, and both
 // bury the diffs that matter under 386 identical one-line changes.
-const BUILD_ID = "92e7fc75";
+const BUILD_ID = "6c86e34a";
 // …AND WHICH COMMIT, for a human reading the footer. It is NOT part of the
 // guard and never goes into the HTML: it changes on every commit, including the
 // ones that touch nothing this page serves. Drawn at boot instead.
-const BUILD_SHA = "a2d54be0+";
+const BUILD_SHA = "d82cef8d+";
 /// …AND WHICH RELEASE — the one identifier that is comparable ACROSS SHELLS.
 ///
 /// `BUILD_ID` covers this file and the markup; a release covers the engine
 /// module too, which is where two clients disagreeing about a NUMBER actually
 /// differ. When a reader says "the desktop gives me something else", this is
 /// the string that answers it, so every shell prints it — docs/DISTRIBUTION.md.
-const RELEASE_ID = "796905ec0938";
+const RELEASE_ID = "28d947550d1b";
 /// …AND WHICH ENGINE: a digest of the code and data a number is computed from
 /// (`engine_id` in the site build), which two results must share to be compared
 /// run by run. Translations are not in it. The dev server's is `dev`.
@@ -1208,7 +1208,7 @@ const ENGINE_WASM_BYTES = 15541256;
 /// THE ANSWERS THE BUILD ALREADY KNOWS, path to file (scripts/engine_views.mjs):
 /// a page reads its catalog from these and draws before the engine has
 /// downloaded, which then only has to be there by the first computation.
-const ENGINE_VIEWS = {"/api/meta": "/pkg/meta.c8b5bc550402.json", "/api/i18n": "/pkg/i18n.3df64506f0a2.json", "/api/warframe/catalog": "/pkg/warframes.ab88d769a28d.json", "/api/catalogue": "/pkg/catalogue.ff7684a050b5.json"};
+const ENGINE_VIEWS = {"/api/meta": "/pkg/meta.c8b5bc550402.json", "/api/i18n": "/pkg/i18n.bb6f632a3425.json", "/api/warframe/catalog": "/pkg/warframes.ab88d769a28d.json", "/api/catalogue": "/pkg/catalogue.ff7684a050b5.json"};
 /// A DOWNLOAD THAT RECEIVES NOTHING FOR THIS LONG IS CUT, so a stalled line ends
 /// in a failure the lanes can report rather than in lanes that wait for ever.
 const ENGINE_STALL_MS = 60_000;
@@ -4753,6 +4753,17 @@ let hotFilter = slotFilterNew();
 let hotAll = false;
 const HOT_SHOWN = 9;
 
+const HOT_COMPANION_KIND = {
+  sentinel: "Sentinel",
+  kavat: "Kavat",
+  kubrow: "Kubrow",
+  vulpaphyla: "Vulpaphyla",
+  predasite: "Predasite",
+  hound: "Hound",
+  moa: "MOA",
+  helminth: "Helminth Charger",
+};
+
 const HOT_FOCUS_SCHOOLS = [
   { id: "madurai", name: "Madurai", pol: "Madurai_Pol.svg" },
   { id: "naramon", name: "Naramon", pol: "Naramon_Pol.svg" },
@@ -4829,7 +4840,7 @@ function hotBuildEntries() {
         name: tr(c.name),
         href: companionPath(c),
         img: null,
-        tags: [tr(c.kind || "Companion")],
+        tags: [tr(HOT_COMPANION_KIND[c.kind] || c.kind || "Companion")],
         score: Number(cScores[c.id]) || 0,
       });
     }
@@ -4927,7 +4938,7 @@ function renderHomeHot() {
           ${hotArtHtml(e, "hart")}
           <div class="hmain">
             <div class="hname">${escHtml(e.name)}</div>
-            <div class="hmeta">${pct ? `<span class="hbar" aria-hidden="true"><i style="width:${pct}%"></i></span>` : ""}<span class="hsub">${escHtml(e.tags.join(" · "))}</span></div>
+            <div class="hmeta">${pct ? `<span class="hot-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>` : ""}<span class="hsub">${escHtml(e.tags.join(" · "))}</span></div>
           </div>
           <span class="hkind">${escHtml(e.kind)}</span>
         </a>`;
@@ -4935,7 +4946,7 @@ function renderHomeHot() {
     : "";
 
   box.innerHTML = `<div class="hot-top">
-      <h2 class="home-h">${escHtml(tr("Popular"))} <span class="muted">${ranked} / ${rows.length}</span></h2>
+      <h2 class="home-h">${escHtml(tr("Popular"))}</h2>
       <div class="hot-tabs">${tabsHtml}</div>
     </div>
     ${filterHtml}
