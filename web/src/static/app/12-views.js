@@ -570,6 +570,7 @@ document.addEventListener("keydown", (event) => {
 
 function renderHome() {
   renderHomeFacts();
+  renderPartners();
   renderHomeHot();
   const box = $("home-sections");
   if (!box) return;

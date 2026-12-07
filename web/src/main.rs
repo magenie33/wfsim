@@ -210,6 +210,7 @@ const POL_ZENURIK: &[u8] = include_bytes!("static/pol/Zenurik_Pol.svg");
 const POL_UNAIRU: &[u8] = include_bytes!("static/pol/Unairu_Pol.svg");
 const POL_PENJAGA: &[u8] = include_bytes!("static/pol/Penjaga_Pol.svg");
 const POL_ANY: &[u8] = include_bytes!("static/pol/Any_Pol.png");
+const PARTNER_BIUBIU: &[u8] = include_bytes!("static/partners/biubiu.png");
 
 /// Serve a vendored polarity icon by filename.
 fn pol_icon(file: &str) -> Option<(&'static [u8], &'static str)> {
@@ -222,6 +223,14 @@ fn pol_icon(file: &str) -> Option<(&'static [u8], &'static str)> {
         "Penjaga_Pol.svg" => (POL_PENJAGA, "image/svg+xml"),
         "Umbra_Pol.svg" => (POL_UMBRA, "image/svg+xml"),
         "Any_Pol.png" => (POL_ANY, "image/png"),
+        _ => return None,
+    })
+}
+
+/// Serve a vendored partner icon by filename.
+fn partner_icon(file: &str) -> Option<(&'static [u8], &'static str)> {
+    Some(match file {
+        "biubiu.png" => (PARTNER_BIUBIU, "image/png"),
         _ => return None,
     })
 }
@@ -403,6 +412,10 @@ fn handle(mut stream: TcpStream) -> std::io::Result<()> {
             None => respond(&mut stream, "404 Not Found", "text/plain; charset=utf-8", b"not found"),
         },
         ("GET", p) if p.starts_with("/pol/") => match pol_icon(&p[5..]) {
+            Some((bytes, ct)) => respond_asset(&mut stream, ct, bytes),
+            None => respond(&mut stream, "404 Not Found", "text/plain; charset=utf-8", b"not found"),
+        },
+        ("GET", p) if p.starts_with("/partners/") => match partner_icon(&p[10..]) {
             Some((bytes, ct)) => respond_asset(&mut stream, ct, bytes),
             None => respond(&mut stream, "404 Not Found", "text/plain; charset=utf-8", b"not found"),
         },

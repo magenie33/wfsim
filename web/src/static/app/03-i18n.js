@@ -210,6 +210,7 @@ function applyI18n() {
     if (!el.dataset.i18nHrefEn) el.dataset.i18nHrefEn = el.getAttribute("href");
     el.setAttribute("href", LANG === "zh" ? el.dataset.i18nHref : el.dataset.i18nHrefEn);
   });
+  if (typeof renderPartners === "function") renderPartners();
 }
 // META's names in the reader's language, once (`headlessApplyNames`); the
 // English stays as `name_en`, which URLs and wiki links are built from.

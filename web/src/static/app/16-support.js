@@ -260,9 +260,105 @@ function identityLines() {
   draw();
 }
 
+// Language-scoped partner placements shared across home, support and footer.
+const PARTNERS = [
+  {
+    id: "biubiu",
+    langs: ["zh"],
+    tier: "featured",
+    badge: "官方合作 · 网络加速",
+    name: "biubiu 加速器",
+    desc: "WF周末免费加速，电竞世界冠军都在用 biubiu 加速器 · 3天全平台会员，口令激活7天内开通年卡免费加送180天",
+    code: "wfsim",
+    url: "https://www.biubiu001.com/",
+    cta: "前往下载 ↗",
+    logo: "/partners/biubiu.png",
+  },
+];
+
+let partnersBizOpen = false;
+
+function partnerCardHtml(p, featured) {
+  const codeBtn = p.code
+    ? `<button type="button" class="partner-code" data-partner-copy="${escHtml(p.code)}"><span>口令</span><code>${escHtml(p.code)}</code><span class="partner-copy-hint">复制 ⧉</span></button>`
+    : "";
+  return `<article class="${featured ? "pcard" : "pcard-sm"}">
+    <div class="pcard-main">
+      <span class="pcard-logo"><img src="${escHtml(p.logo)}" alt="${escHtml(p.name)}" loading="lazy" decoding="async" /></span>
+      <div class="pcard-copy">
+        <div class="pcard-top">
+          <span class="pcard-name">${escHtml(p.name)}</span>
+          ${p.badge ? `<span class="pcard-tag">${escHtml(p.badge)}</span>` : ""}
+        </div>
+        <div class="pcard-desc">${escHtml(p.desc)}</div>
+      </div>
+    </div>
+    <div class="pcard-acts">
+      ${codeBtn}
+      <a class="partner-cta" href="${escHtml(p.url)}" target="_blank" rel="noopener sponsored">${escHtml(p.cta)}</a>
+    </div>
+  </article>`;
+}
+
+function bindPartnerCopy(root) {
+  root.querySelectorAll("[data-partner-copy]").forEach((btn) => {
+    btn.onclick = () => {
+      const code = btn.dataset.partnerCopy || "";
+      if (navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
+      btn.classList.add("copied");
+      const hint = btn.querySelector(".partner-copy-hint");
+      if (hint) hint.textContent = "已复制 ✓";
+      else btn.textContent = "✓";
+      setTimeout(() => {
+        btn.classList.remove("copied");
+        if (hint) hint.textContent = "复制 ⧉";
+        else btn.textContent = "⧉";
+      }, 1500);
+    };
+  });
+}
+
+function renderPartnerSection(el, title) {
+  if (!el) return;
+  const list = PARTNERS.filter((p) => p.langs.includes(LANG));
+  el.hidden = !list.length;
+  if (!list.length) { el.innerHTML = ""; return; }
+  const featured = list.filter((p) => p.tier === "featured");
+  const standard = list.filter((p) => p.tier !== "featured");
+  el.innerHTML = `<div class="partners-head">
+      <span class="partners-title"><span class="partners-dot" aria-hidden="true"></span>${escHtml(title)}</span>
+      <button type="button" class="partners-biz-btn" data-partner-biz>${partnersBizOpen ? "收起说明" : "商务合作 ↗"}</button>
+    </div>
+    <div class="partners-biz-note"${partnersBizOpen ? "" : " hidden"}>
+      <span>面向 Warframe 国际服核心玩家的垂直工具站 · 开放首页与支持页合作席位</span>
+      <span>联系邮箱：<b>magenie33@moginlabs.com</b></span>
+    </div>
+    ${featured.length ? `<div class="partners-featured${featured.length > 1 ? " is-multi" : ""}">${featured.map((p) => partnerCardHtml(p, true)).join("")}</div>` : ""}
+    ${standard.length ? `<div class="partners-grid">${standard.map((p) => partnerCardHtml(p, false)).join("")}</div>` : ""}`;
+  const biz = el.querySelector("[data-partner-biz]");
+  if (biz) biz.onclick = () => { partnersBizOpen = !partnersBizOpen; renderPartners(); };
+  bindPartnerCopy(el);
+}
+
+function renderPartners() {
+  renderPartnerSection($("home-partners"), "合作伙伴 · 福利与支持");
+  renderPartnerSection($("support-partners"), "零成本合作支持");
+  const foot = $("footer-partners");
+  if (!foot) return;
+  const list = PARTNERS.filter((p) => p.langs.includes(LANG));
+  foot.hidden = !list.length;
+  if (!list.length) { foot.innerHTML = ""; return; }
+  const p = list[0];
+  foot.innerHTML = `<span class="foot-partner">合作加速：<a href="${escHtml(p.url)}" target="_blank" rel="noopener sponsored">${escHtml(p.name)}</a>${
+    p.code ? `（口令 <b>${escHtml(p.code)}</b><button type="button" class="qq-copy-btn" data-partner-copy="${escHtml(p.code)}" title="复制口令">⧉</button>）` : ""
+  }</span> · `;
+  bindPartnerCopy(foot);
+}
+
 function renderSupport() {
   if (!META) return;
   renderUsageNote();
+  renderPartners();
   // WHAT AN EXTENSION ADDS to this page, drawn into its one slot.
   const slot = $("ext-support");
   if (slot) { slot.innerHTML = ""; extHook("support", slot); }

@@ -316,6 +316,8 @@ EDGE_HEADERS = """\
   Cache-Control: public, max-age=604800
 /pol/*
   Cache-Control: public, max-age=604800
+/partners/*
+  Cache-Control: public, max-age=604800
 /logo.svg
   Cache-Control: public, max-age=604800
 /nona.svg
@@ -2875,6 +2877,7 @@ def main() -> None:
     for name in ("style.css", "worker.js", "page_cache.js", "logo.svg", "nona.svg"):
         shutil.copy2(STATIC / name, APP / name)
     shutil.copytree(STATIC / "pol", APP / "pol", dirs_exist_ok=True)
+    shutil.copytree(STATIC / "partners", APP / "partners", dirs_exist_ok=True)
 
     # THE WORKER LEARNS THE HASHED NAMES. The dev server keeps the plain ones,
     # where there is no cache to be wrong about and no build step to rename.
