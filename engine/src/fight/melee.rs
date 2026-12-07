@@ -788,7 +788,7 @@ pub(super) fn after_swing(
                 body.debuffs.impaled_until = t + duration;
                 body.debuffs.impale_vulnerability = perks.impale_vulnerability;
                 if !spec.params.status_immunities.contains(&DamageType::Puncture) {
-                    let cap = spec.params.stack_caps.as_ref().map_or(WEAKENED_CAP, |c| c.general.min(WEAKENED_CAP));
+                    let cap = spec.params.stack_caps.as_ref().map_or(WEAKENED_CAP, |c| c.puncture.min(WEAKENED_CAP));
                     for _ in 0..perks.impale_puncture.min(cap) {
                         body.debuffs.push_proc_stack(super::debuffs::ProcStackKind::Weakened, t + duration, cap, t);
                     }

@@ -4,6 +4,10 @@ use super::*;
 pub(crate) struct WeaponDamageRules {
     pub(super) overguard: f64,
     pub(super) strip_armor: f64,
+    pub(super) owner: Seat,
+    pub(super) rate: f32,
+    pub(super) native_multishot: bool,
+    pub(super) frame_seconds: f64,
 }
 
 #[wfsim_gas_macro::metered]
@@ -11,7 +15,7 @@ impl From<f64> for WeaponDamageRules {
     fn from(overguard: f64) -> Self {
         Self {
             overguard,
-            strip_armor: 0.,
+            strip_armor: 0., owner: Seat::WIELDER, rate: 1., native_multishot: false, frame_seconds: 1. / 60.,
         }
     }
 }
@@ -112,6 +116,7 @@ pub(super) struct TargetState {
     /// Attenuation bookkeeping: 1 s buckets anchored at spawn.
     pub(super) atten_window_start: f64,
     pub(super) atten_window_damage: f64,
+    pool_histories: Vec<[super::attenuation::PoolHistory; 2]>,
 }
 
 /// THE UNDAMAGED TEST, and every perk that asks the question asks it here.
@@ -176,6 +181,7 @@ impl TargetState {
             gate_until: 0.0,
             atten_window_start: now,
             atten_window_damage: 0.0,
+            pool_histories: Vec::new(),
         }
     }
 
@@ -332,7 +338,7 @@ impl TargetState {
             p,
             ignores_armor,
             mit,
-            rules.overguard,
+            rules,
             led,
             None,
         );
@@ -366,7 +372,7 @@ impl TargetState {
             p,
             ignores_armor,
             mit,
-            rules.overguard,
+            rules,
             led,
             Some(by_type),
         );
@@ -391,12 +397,13 @@ impl TargetState {
         // the damage lands (its own Overguard), so it is decided here and
         // nowhere else: a hit, a tick, an extra hit and a body a shot spread
         // to all pass through this door.
-        overguard_multiplier: f64,
+        rules: WeaponDamageRules,
         // WHERE THE BREAKDOWN GOES, when anyone is watching. `None` is the
         // 999 runs of a thousand that are never replayed.
         led: Option<&mut Breakdown>,
         mut by_type: Option<&mut DamageVector>,
     ) -> Settled {
+        let overguard_multiplier = rules.overguard;
         self.advance_shield(p, now);
         if let Some(out) = by_type.as_deref_mut() { *out = DamageVector::new(); }
         // A BODY PAST ITS FIRST DEATH TAKES NOTHING FROM A WEAPON. The
@@ -454,6 +461,21 @@ impl TargetState {
         // — so `share × column` is recovered by dividing the
         // portion this function already computed, which is O(1) and cannot
         // disagree with it by construction.
+        let fixed = match p.attenuation {
+            Some(crate::target::Attenuation::Fixed { fixed_post_crit }) => Some(fixed_post_crit),
+            _ => None,
+        };
+        let mut attenuate = |channel: usize, amount: f64| {
+            if let Some(profile) = fixed {
+                if self.pool_histories.len() <= rules.owner.0 {
+                    self.pool_histories.resize_with(rules.owner.0 + 1, Default::default);
+                }
+                self.pool_histories[rules.owner.0][channel].damage(amount, now, rules, profile, p.level, self.max_health)
+            } else { amount }
+        };
+        let mut shield_factor = 1.;
+        let mut health_factor = 1.;
+        let mut overflow_fraction = 1.;
         let mut shield_part = 0.0f64;
         let mut health_part = 0.0f64;
         let mut og_part = 0.0f64;
@@ -538,7 +560,12 @@ impl TargetState {
         passed *= led_guardian;
         if passed > 0.0 {
             let col = &p.type_mods.faction;
-            let (whole, bypass, blocked) = shares.pool_portions(col);
+            let (whole, mut bypass, mut blocked) = shares.pool_portions(col);
+            if fixed.is_some() {
+                let cinematic = shares.share(DamageType::Cinematic) * col.get(DamageType::Cinematic);
+                bypass += cinematic;
+                blocked -= cinematic;
+            }
             non_toxin_cached = Some(blocked);
             let toxin = passed * bypass;
             let rest = passed * blocked;
@@ -560,7 +587,9 @@ impl TargetState {
                 // 2 / 12 / 33 / 80, which is `0.05 × (damage − 120)` to the last
                 // digit every time. The five per cent is of the OVERFLOW, not of
                 // the whole hit — `0.05 × 160` would be 8 and the pop-up read 2.
-                let to_shield = rest * mit.disrupt_amp;
+                let unscaled = rest * mit.disrupt_amp;
+                let to_shield = attenuate(1, unscaled);
+                if unscaled > 0. { shield_factor = to_shield / unscaled; }
                 if to_shield > self.shield {
                     // …AND A WEAKPOINT HIT IGNORES IT COMPLETELY: *"Any
                     // Headshots or shots to Weakspots completely bypass Corpus
@@ -577,7 +606,7 @@ impl TargetState {
                         led_shield_cap = self.shield / to_shield;
                         led_past_shield = overflow / to_shield;
                     }
-                    led_gate_leak = if head_direct { 1.0 } else { ENEMY_SHIELD_GATE_LEAK };
+                    led_gate_leak = if fixed.is_some() || head_direct { 1.0 } else { ENEMY_SHIELD_GATE_LEAK };
                     // KEPT APART FROM THE TOXIN THAT BYPASSED. Both end up in
                     // health and they got there by different routes: Toxin
                     // never met the shield, this crossed a broken one — so it
@@ -586,9 +615,13 @@ impl TargetState {
                     // sum of two chains, so they are two (found by
                     // `check_combat_record`).
                     leak_part = overflow * led_gate_leak;
+                    if fixed.is_some() {
+                        overflow_fraction = (rest * led_past_shield + toxin) / (rest + toxin);
+                        leak_part = rest * led_past_shield;
+                    }
                     health_part += leak_part;
                 } else {
-                    shield_part = to_shield;
+                    shield_part = if fixed.is_some() { to_shield.round().min(self.shield) } else { to_shield };
                 }
             } else {
                 health_part += rest;
@@ -606,7 +639,9 @@ impl TargetState {
                 // Cinematic damage bypasses armour within a mixed instance too.
                 let cinematic = if ignores_armor { 0.0 } else {
                     let portion = shares.share(DamageType::Cinematic) * col.get(DamageType::Cinematic);
-                    if self.shield > 0.0 || leak_part > 0.0 {
+                    if self.shield > 0.0 && fixed.is_some() {
+                        passed * portion
+                    } else if self.shield > 0.0 || leak_part > 0.0 {
                         leak_part * portion / blocked.max(1e-12)
                     } else {
                         health_part * portion / whole.max(1e-12)
@@ -623,14 +658,20 @@ impl TargetState {
                 }
                 // THE 1-DAMAGE FLOOR, armoured or not — see below.
                 health_part = mitigated.max(1.0);
+                if fixed.is_some() {
+                    let full = health_part / overflow_fraction;
+                    let result = (attenuate(0, full) * overflow_fraction).round();
+                    health_factor = result / health_part;
+                    health_part = result;
+                }
                 if led.is_some() {
                     // WHAT VIRUS, ARMOUR AND THE FLOOR DID, as one factor — it
                     // is the same for both halves of `health_part`, so applying
                     // it to the leak's share is exact rather than proportional.
-                    led_health_scale = if before > 0.0 { health_part / before } else { 1.0 };
+                    led_health_scale = if before > 0.0 { mitigated.max(1.0) / before } else { 1.0 };
                     led_armor_effective = self.scaled_armor * mit.armor_multiplier;
                     led_hp_armor = if cinematic > 0.0 && boosted > 0.0 { mitigated / boosted } else { 1.0 - dr };
-                    led_hp_floor = if mitigated > 0.0 { health_part / mitigated } else { 1.0 };
+                    led_hp_floor = if mitigated > 0.0 { mitigated.max(1.0) / mitigated } else { 1.0 };
                     led_hp_floored = mitigated < 1.0;
                 }
             }
@@ -644,7 +685,7 @@ impl TargetState {
                 // reached this pool, and the column falls out of the division
                 // unchanged because the same fraction is in both halves.
                 let carried = passed / gated;
-                let toxin_share = shares.toxin() * carried;
+                let toxin_share = (shares.toxin() + if fixed.is_some() { shares.share(DamageType::Cinematic) } else { 0. }) * carried;
                 let split = |portion: f64, share: f64| {
                     if share > 1e-12 {
                         (share, portion / gated / share)
@@ -656,7 +697,7 @@ impl TargetState {
                     led_sh = split(rest, carried - toxin_share);
                     led_hp = split(toxin, toxin_share);
                     led_sh_dtype = shares.dominant_non_toxin();
-                    led_hp_dtype = DamageType::Toxin;
+                    led_hp_dtype = if fixed.is_some() && shares.toxin() == 0. { DamageType::Cinematic } else { DamageType::Toxin };
                 } else {
                     led_hp = split(before, carried);
                     led_hp_dtype = shares.dominant();
@@ -696,14 +737,14 @@ impl TargetState {
         // Attenuation: clamp the instance total, then the 1 s bucket.
         let mut effective = og_part + shield_part + health_part;
         let mut atten = 1.0f64;
-        if let Some(a) = p.attenuation {
+        if let Some(crate::target::Attenuation::Budget { instance_fraction, dps_fraction }) = p.attenuation {
             while now >= self.atten_window_start + 1.0 {
                 self.atten_window_start += 1.0;
                 self.atten_window_damage = 0.0;
             }
             let hp = self.max_health;
-            let allowed = (a.instance_fraction * hp)
-                .min(a.dps_fraction * hp - self.atten_window_damage)
+            let allowed = (instance_fraction * hp)
+                .min(dps_fraction * hp - self.atten_window_damage)
                 .max(0.0);
             if effective > allowed {
                 let k = if effective > 0.0 {
@@ -734,10 +775,17 @@ impl TargetState {
                 let share = shares.share(ty);
                 if share <= 0.0 { continue; }
                 let og_weight = share * p.type_mods.overguard.get(ty) / og_total.max(1e-12);
-                let rest_weight = if ty == DamageType::Toxin { 0.0 } else {
+                let bypass = ty == DamageType::Toxin || (fixed.is_some() && ty == DamageType::Cinematic);
+                let rest_weight = if bypass { 0.0 } else {
                     share * p.type_mods.faction.get(ty) / non_toxin.max(1e-12)
                 };
-                let health_seed = if ty == DamageType::Toxin { health_toxin } else { health_rest * rest_weight };
+                let health_seed = if bypass {
+                    let bypass_weight = if fixed.is_some() {
+                        shares.toxin() * p.type_mods.faction.get(DamageType::Toxin)
+                            + shares.share(DamageType::Cinematic) * p.type_mods.faction.get(DamageType::Cinematic)
+                    } else { shares.toxin() * p.type_mods.faction.get(DamageType::Toxin) };
+                    health_toxin * share * p.type_mods.faction.get(ty) / bypass_weight.max(1e-12)
+                } else { health_rest * rest_weight };
                 let health_weight = if health_total > 0.0 {
                     health_seed * (common + if ty == DamageType::Cinematic { cinematic_extra } else { 0.0 }) / health_total
                 } else { 0.0 };
@@ -805,7 +853,7 @@ impl TargetState {
             armor: 1.0,
             floored: led_sh_floor != 1.0,
             floor: led_sh_floor,
-            attenuation: atten,
+            attenuation: atten * shield_factor,
             fortifier: 1.0,
             pool_remaining: led_shield_cap,
             effective: shield_part,
@@ -813,7 +861,7 @@ impl TargetState {
         // TWO WAYS INTO HEALTH, and each gets its own row when both happened.
         // Toxin never met the shield; the leak crossed a broken one, so it
         // carries the Disrupt amp and the gate and Toxin carries neither.
-        let leak_effective = leak_part * led_health_scale;
+        let leak_effective = leak_part * led_health_scale * health_factor;
         b.push(Portion {
             pool: Pool::Health,
             dtype: led_hp_dtype,
@@ -827,7 +875,7 @@ impl TargetState {
             armor: led_hp_armor,
             floored: led_hp_floored,
             floor: led_hp_floor,
-            attenuation: atten,
+            attenuation: atten * health_factor,
             fortifier: 1.0,
             pool_remaining: 1.0,
             effective: health_part - leak_effective,
@@ -853,7 +901,7 @@ impl TargetState {
             armor: led_hp_armor,
             floored: led_hp_floored,
             floor: led_hp_floor,
-            attenuation: atten,
+            attenuation: atten * health_factor,
             fortifier: 1.0,
             pool_remaining: 1.0,
             effective: leak_effective,
@@ -927,6 +975,7 @@ impl TargetState {
                 self.gate_until = 0.0;
                 self.atten_window_start = now;
                 self.atten_window_damage = 0.0;
+                self.pool_histories.clear();
                 return out;
             }
             if self.removed_base_armor > 0.0 {
@@ -943,6 +992,7 @@ impl TargetState {
             self.gate_until = 0.0;
             self.atten_window_start = now;
             self.atten_window_damage = 0.0;
+            self.pool_histories.clear();
             out.killed = true;
         }
         out

@@ -136,7 +136,7 @@ pub(super) fn throw_reload_grenades(
         };
         if let Some(b) = hit {
             if settle(w, owner, &contact, last_round_factor, at, ctx, b, gal, arc, params, active, r, rec, d, bodies) && b == 0 {
-                bodies[0].debuffs.on_death(owner, params.acid_shells, &params.foe);
+                bodies[0].debuffs.on_death(at, owner, params.acid_shells, &params.foe);
                 return;
             }
         }
@@ -152,7 +152,7 @@ pub(super) fn throw_reload_grenades(
             aimed_died |= settle(w, owner, &blast, multiplier, at, ctx, b, gal, arc, params, active, r, rec, d, bodies) && b == 0;
         }
         if aimed_died {
-            bodies[0].debuffs.on_death(owner, params.acid_shells, &params.foe);
+            bodies[0].debuffs.on_death(at, owner, params.acid_shells, &params.foe);
             break;
         }
     }

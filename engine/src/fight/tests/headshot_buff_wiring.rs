@@ -199,7 +199,7 @@ fn a_burning_cloud_reads_the_window_at_every_tick() {
     // ONE CLOUD, SEEDED BEFORE ANY OF THIS: its own bracket carries the mods
     // and nothing else, which is what a stored `bracket` is.
     let cloud = Dot {
-        proc_base: 0.0, native_part: None,
+        vip_slot: 0, expiry: f64::INFINITY, proc_base: 0.0, native_part: None,
         native_group: None,
         owner: Seat::WIELDER,
         cause: u32::MAX,

@@ -226,7 +226,7 @@ pub(super) fn corpse_hit(
         spec.params,
         false,
         &mit,
-        turn.params.overguard_multiplier(),
+        WeaponDamageRules { owner: hit.owner, strip_armor: 0., ..turn.params.weapon_damage_rules() },
         breakdown.as_mut(),
     );
     ledger::settle(
@@ -254,7 +254,7 @@ pub(super) fn corpse_hit(
         turn.gal.bump_on_kill(turn.params, hit.at);
         turn.arc
             .body_kill(hit.owner, turn.params, turn.active, hit.at, hit.body, actor.state.at);
-        actor.debuffs.on_death(hit.owner, turn.params.acid_shells, spec.params);
+        actor.debuffs.on_death(hit.at, hit.owner, turn.params.acid_shells, spec.params);
     } else if actor.state.overguard <= 0. {
         actor.debuffs.last_interrupt = Some(hit.at);
     }

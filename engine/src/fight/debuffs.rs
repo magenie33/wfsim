@@ -4,6 +4,9 @@ use super::*;
 /// vector can produce (data/debuffs/*.yaml; simplifications noted inline).
 #[derive(Default)]
 pub(super) struct DebuffState {
+    pub(super) vip_slots: Vec<(DamageType, u32, f64)>,
+    pub(super) vip_serial: u32,
+    pub(super) vip_duration_cache: Option<(f64, f64, f64)>,
     pub(super) affinity_award: f64,
     pub(super) displacement: Option<super::displacement::Motion>,
     pub(super) petrify_hits: [u32; crate::formation::MAX_COMBATANTS],
@@ -50,6 +53,7 @@ pub(super) struct DebuffState {
     /// consolidated tick fired, waiting for `drain_area_procs` to deliver to
     /// neighbours within radius.
     pub(super) radial_ticks: Vec<RadialTick>,
+    pub(super) corpse_clouds: Vec<(RadialTick, f64)>,
     /// INSTANT area damage this body owes its neighbours — Blast detonations
     /// and Acid Shells corpse explosions.
     pub(super) area_hit: Vec<AreaHit>,
@@ -719,6 +723,10 @@ impl DebuffState {
         };
         let live = |v: &Vec<f64>| (v.iter().filter(|&&e| e > now).count() as u16, soonest(v));
         let dots_of = |t: DamageType| {
+            let slots = self.vip_slots.iter().filter(|s| s.0 == t && s.2 > now);
+            if let Some(next) = slots.clone().map(|s| s.2).reduce(f64::min) {
+                return (slots.count() as u16, next);
+            }
             let live: Vec<&Dot> = self
                 .dots
                 .iter()
@@ -944,8 +952,8 @@ impl DebuffState {
     }
 
     #[inline]
-    pub(super) fn has_area_pending(&self) -> bool {
-        !self.radial_ticks.is_empty() || !self.area_hit.is_empty()
+    pub(super) fn has_area_pending(&self, at: f64) -> bool {
+        !self.radial_ticks.is_empty() || !self.area_hit.is_empty() || self.corpse_clouds.iter().any(|(p, _)| p.at <= at)
     }
 
     #[inline]
@@ -981,6 +989,7 @@ impl DebuffState {
     // blast belongs to whoever finished the body.
     pub(super) fn on_death(
         &mut self,
+        now: f64,
         owner: Seat,
         acid: Option<crate::model::AcidShells>,
         victim: &Foe,
@@ -1044,19 +1053,40 @@ impl DebuffState {
                 });
             }
         }
-        let mut clouds: Vec<Dot> = Vec::new();
+        let mut clouds = std::mem::take(&mut self.corpse_clouds);
+        clouds.retain(|(_, expiry)| *expiry > now);
         if self.radial_history & HAD_GAS != 0 {
-            for d in &self.dots {
-                if d.dtype == DamageType::Gas {
-                    clouds.push(*d);
+            // S3: the world cloud keeps the group damage, phase, radius and mean remaining duration.
+            let mut groups = Vec::new();
+            for d in self.dots.iter().filter(|d| d.dtype == DamageType::Gas && d.expiry > now) {
+                let key = (d.owner, d.native_group);
+                if !groups.contains(&key) { groups.push(key); }
+            }
+            for (seat, group) in groups {
+                let mut damage = 0.;
+                let mut count = 0u32;
+                let mut total_remaining = 0.;
+                let mut pulse = None;
+                for d in self.dots.iter().filter(|d| d.dtype == DamageType::Gas && d.owner == seat
+                    && d.native_group == group && d.expiry > now) {
+                    let remaining = if d.expiry.is_finite() { d.expiry - now } else { f64::from(d.ticks_left) };
+                    total_remaining += remaining;
+                    count += 1;
+                    damage += d.snapshot_damage();
+                    pulse = Some(RadialTick {
+                        owner: seat, dtype: DamageType::Gas, at: d.next_tick.max(now),
+                        base_damage: (damage + d.unit) * d.bracket,
+                        radius_m: (GAS_RADIUS_M + GAS_RADIUS_STEP_M * f64::from(count)).min(GAS_RADIUS_MAX_M),
+                        origin_part: d.native_part.map_or(0, |part| part.0),
+                        head_landing: d.landing.factor, cause: d.cause,
+                        no_corpse_explosion: !self.allows_corpse_explosion_from_status(DamageType::Gas),
+                    });
+                }
+                if let Some(pulse) = pulse {
+                    clouds.push((pulse, now + total_remaining / f64::from(count)));
                 }
             }
         }
-        let native_groups = if clouds.is_empty() {
-            Vec::new()
-        } else {
-            std::mem::take(&mut self.native_groups)
-        };
         if !self.blast.is_empty() {
             let mut single = 0.0;
             let mut xh_sum = 0.0;
@@ -1076,17 +1106,9 @@ impl DebuffState {
                 blast_and_stagger: false, corpse_explosion: false,
             });
         }
-        let gas_bit = 1u32 << (DamageType::Gas as u32);
-        let kept_weapon_gas = if clouds.is_empty() { 0 } else { self.weapon_status_mask & gas_bit };
-        let kept_corpse_gas = if clouds.is_empty() { 0 } else { self.corpse_extra_status_mask & gas_bit };
-        let gas_landing = self.proc_landings[1];
-        let gas_history = self.radial_history & (HAD_GAS | HAD_GAS_FALLBACK);
-        let gas_default_source = (!clouds.is_empty()).then_some(self.default_radial_source).flatten();
         let affinity_award = self.affinity_award;
         *self = DebuffState::default();
         self.affinity_award = affinity_award;
-        self.weapon_status_mask = kept_weapon_gas;
-        self.corpse_extra_status_mask = kept_corpse_gas;
         self.tick_q = tick_q;
         self.dots_gen = next_dots_gen;
         self.radial_ticks = radial_ticks;
@@ -1095,17 +1117,7 @@ impl DebuffState {
         self.pending_orbs = orbs;
         self.pending_traps = traps;
         self.pending_toxin_bursts = toxin_bursts;
-        self.dots = clouds;
-        self.native_groups = native_groups;
-        self.default_radial_source = gas_default_source;
-        self.proc_landings[1] = gas_landing;
-        if self.dots.is_empty() {
-            self.dots_due = Some(f64::INFINITY);
-        } else {
-            self.radial_history = gas_history;
-            let due = self.rebuild_dot_indices();
-            self.dots_due = Some(due);
-        }
+        self.corpse_clouds = clouds;
     }
 
     #[inline]
@@ -1168,7 +1180,7 @@ impl DebuffState {
     }
 
     #[inline]
-    fn first_live_consolidated_clock(&mut self, dtype: DamageType) -> Option<f64> {
+    pub(super) fn first_live_consolidated_clock(&mut self, dtype: DamageType) -> Option<f64> {
         let c = consolidated_slot(dtype)?;
         if self.live_dot_types != u32::MAX && (self.live_dot_types & (1 << dtype as u32)) == 0 {
             return None;
@@ -1261,6 +1273,47 @@ impl DebuffState {
             self.live_dot_types = 0;
         }
     }
+
+    // S1: the handler advances a float32 elapsed time once per frame.
+    pub(super) fn vip_lifetime(&mut self, duration: f64, params: &FightParams) -> f64 {
+        let dt = params.scene_3d.as_ref().map_or(1. / 60., |s| s.input().frame_seconds);
+        if let Some((d, step, lifetime)) = self.vip_duration_cache {
+            if d == duration && dt == step { return lifetime; }
+        }
+        if duration > params.duration_seconds + 1. { return duration; }
+        let mut elapsed = 0.0f32;
+        let mut frames = 0u64;
+        while elapsed < duration as f32 {
+            let next = elapsed + dt as f32;
+            if next == elapsed { return f64::INFINITY; }
+            elapsed = next;
+            frames += 1;
+        }
+        let lifetime = frames as f64 * dt;
+        self.vip_duration_cache = Some((duration, dt, lifetime));
+        lifetime
+    }
+
+    pub(super) fn push_vip_dot(&mut self, mut dot: Dot, cap: usize, at: f64) -> Dot {
+        self.vip_slots.retain(|slot| slot.2 > at);
+        if cap == 0 { return dot; }
+        if self.vip_slots.iter().filter(|slot| slot.0 == dot.dtype).count() >= cap {
+            let index = self.vip_slots.iter().position(|slot| slot.0 == dot.dtype).unwrap();
+            let (_, evicted, _) = self.vip_slots.remove(index);
+            self.retain_dots(|d| d.vip_slot != evicted);
+        }
+        self.vip_serial = self.vip_serial.wrapping_add(1).max(1);
+        dot.vip_slot = self.vip_serial;
+        self.vip_slots.push((dot.dtype, dot.vip_slot, dot.expiry));
+        if dot.ticks_left > 0 { self.push_dot(dot); }
+        dot
+    }
+
+    pub(super) fn vip_status_count(&self, dtype: DamageType) -> usize {
+        self.vip_slots.iter().filter(|slot| slot.0 == dtype).count()
+    }
+
+    pub(super) fn clear_vip_slots(&mut self) { self.vip_slots.clear(); }
 
     pub(super) fn push_dot_capped(&mut self, mut dot: Dot, cap: Option<usize>) {
         // A CONSOLIDATED FAMILY TICKS ON ONE CLOCK PER BODY, anchored to the
@@ -1779,6 +1832,10 @@ impl DebuffState {
 
     #[inline]
     pub(super) fn proc_landing(&self, dot: &Dot) -> ProcLanding {
+        if dot.vip_slot != 0 && consolidated(dot.dtype) {
+            return self.dots.iter().rev().find(|d| d.dtype == dot.dtype && d.native_group == dot.native_group
+                && d.ticks_left > 0 && d.expiry > dot.next_tick).map_or(dot.landing, |d| d.landing);
+        }
         match dot.dtype {
             DamageType::Electricity => self.proc_landings[0],
             DamageType::Gas => self.proc_landings[1],
@@ -1799,12 +1856,24 @@ impl DebuffState {
         cap: Option<usize>,
         origin: HeatOrigin,
     ) {
-        let HeatOrigin { bracket, depth, unit, proc_base } = origin;
+        let HeatOrigin { bracket, depth, unit, proc_base, source } = origin;
         // A BURN BORN DEAD IS NOT APPLIED — status duration at or below -100%
         // nullifies Ignite (wiki, Status Effect). Letting it in handed the
         // ramp-down a negative interval, which never steps: a permanent 50%.
         if expiry <= t || cap == Some(0) {
             return;
+        }
+        if cap.is_some() {
+            if let Some(h) = &mut self.heat {
+                // Ticks due at this instant have already settled before the next application.
+                h.recent.retain(|record| record.expiry > t);
+                if h.recent.is_empty() {
+                    self.heat = None;
+                } else {
+                    h.value = h.recent.iter().map(|entry| entry.value).sum();
+                    h.proc_base = h.recent.iter().map(|entry| entry.proc_base).sum();
+                }
+            }
         }
         self.heat_gen = self.heat_gen.wrapping_add(1);
         match &mut self.heat {
@@ -1813,27 +1882,29 @@ impl DebuffState {
                 match cap {
                     Some(c) => {
                         if h.recent.len() >= c {
-                            let (value, base) = h.recent.remove(0);
-                            h.value -= value;
-                            h.proc_base -= base;
+                            let oldest = h.recent.remove(0);
+                            h.value -= oldest.value;
+                            h.proc_base -= oldest.proc_base;
                         }
-                        h.recent.push((contrib, proc_base));
+                        h.recent.push(super::dot::HeatContribution { origin, next_tick: h.next_tick, value: contrib, proc_base, expiry });
                         h.value += contrib;
                         // The list IS the count under a cap, so it cannot drift
                         // from `value` however many procs are dropped.
                         h.stacks = h.recent.len() as u32;
+                        h.expiry = h.recent.iter().map(|entry| entry.expiry).fold(expiry, f64::max);
                     }
                     None => {
                         h.value += contrib;
                         h.stacks += 1;
+                        h.expiry = expiry.max(h.expiry);
                     }
                 }
-                h.expiry = expiry; // refresh regardless
             }
             None => {
+                let next_tick = t + source.map_or(1.0, |s| s.first_delay);
                 let mut recent = Vec::new();
                 if cap.is_some() {
-                    recent.push((contrib, proc_base));
+                    recent.push(super::dot::HeatContribution { origin, next_tick, value: contrib, proc_base, expiry });
                 }
                 self.heat = Some(HeatEntity {
                     // THE FIRST PROC SETS THE LINK. One entity, one clock, one
@@ -1844,7 +1915,7 @@ impl DebuffState {
                     unit,
                     born: t,
                     expiry,
-                    next_tick: t + 1.0,
+                    next_tick,
                     value: contrib,
                     proc_base,
                     recent,
@@ -1879,6 +1950,7 @@ impl DebuffState {
             return;
         }
         self.pruned_at = Some(now);
+        self.vip_slots.retain(|slot| slot.2 > now);
         if let Some(e) = self.lifted {
             if e <= now { self.lifted = None; }
         }
@@ -1932,6 +2004,14 @@ impl DebuffState {
                 self.heat_decay = Some((h.expiry, self.heat_ramp_up(h.expiry, status_damage)));
                 self.heat = None;
                 self.heat_gen = self.heat_gen.wrapping_add(1);
+            }
+        }
+        if let Some(h) = &mut self.heat {
+            if h.recent.iter().any(|entry| entry.expiry < now) {
+                h.recent.retain(|entry| entry.expiry >= now);
+                h.stacks = h.recent.len() as u32;
+                h.value = h.recent.iter().map(|entry| entry.value).sum();
+                h.proc_base = h.recent.iter().map(|entry| entry.proc_base).sum();
             }
         }
         if let Some((t0, s0)) = self.heat_decay {
@@ -2255,6 +2335,7 @@ impl DebuffState {
                 dot_types |= 1 << dtype as u32;
             }
         }
+        for slot in &self.vip_slots { dot_types |= 1 << slot.0 as u32; }
         n + dot_types.count_ones() as usize
     }
 }

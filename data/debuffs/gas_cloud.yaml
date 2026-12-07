@@ -39,14 +39,8 @@ dot:
   radius_growth:
     per_stack_m: 0.3
     max_m: 6.0
-    # Wording ambiguity: "3 m; subsequent procs +0.3 m; 6 m total after 10
-    # stacks". Linear from 3.0 with +0.3 per SUBSEQUENT stack gives 5.7 at
-    # 10; reaching exactly 6.0 requires either +0.3 per stack including
-    # the first (radius = 3 + 0.3xstacks, but then 1 stack = 3.3) or a
-    # 1/3 m step. Minor - needs measurement.
-  # Cloud PERSISTS AFTER HOST DEATH: keeps ticking on enemies inside the
-  # dead host's radius for the remaining duration (explicit on this page;
-  # matches the Damage-page note).
+    # The first stack adds one step. Four live stacks reach 4.2 m.
+  # On death each source group retains its phase for the mean remaining duration.
   persists_after_host_death: true
   # ...AND A KILL IT LANDS IS STILL THE WEAPON'S. An entity with its own
   # radius that outlives its host reads like something that kills on its own

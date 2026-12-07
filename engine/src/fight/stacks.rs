@@ -266,7 +266,7 @@ pub(super) fn push_break_proc(
     let raw = parent.scalar.value(false) as f64 * params.faction_bracket_at(now) * foe.faction_bracket_multiplier;
     let mut breakdown = watching(rec);
     let settled = target.apply(raw, TypeShares::single(DamageType::Electricity), false,
-        now, foe, false, &mit, params.weapon_damage_rules(), breakdown.as_mut());
+        now, foe, false, &mit, WeaponDamageRules { owner, ..params.weapon_damage_rules() }, breakdown.as_mut());
     r.sources.magnetic_break += settled.effective;
     ledger::settle(r, rec, now, owner, body_index, || DamageType::Electricity, PopKind::Direct,
         breakdown.as_ref(), settled, Some(debuffs), ledger::Clock::Hit,
@@ -276,7 +276,7 @@ pub(super) fn push_break_proc(
     if settled.killed {
         gal.bump_on_kill(params, now);
         arc.body_kill(owner, params, active, now, body_index, target.at);
-        debuffs.on_death(owner, params.acid_shells, foe);
+        debuffs.on_death(now, owner, params.acid_shells, foe);
         return true;
     }
     if let Some(pool) = settled.broken {

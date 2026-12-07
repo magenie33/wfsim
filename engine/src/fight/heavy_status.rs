@@ -31,12 +31,34 @@ impl DebuffState {
             damage.add(kind, total);
             false
         });
+        self.clear_vip_slots();
         self.dots_due = Some(self.dots.iter().map(|d| d.next_tick).fold(f64::INFINITY, f64::min));
         if let Some(h) = &self.heat {
-            let ticks = if h.next_tick <= h.expiry { (h.expiry - h.next_tick).floor() + 1.0 } else { 0.0 };
-            let bracket = h.bracket + params.element_at(DamageType::Heat, now, w);
-            let faction = params.faction_at_time(now);
-            damage.add(DamageType::Heat, ticks * bracket * (h.value * faction_at(faction, h.depth) + h.unit * faction));
+            let ticks = |expiry: f64| ((expiry - h.next_tick).floor() + 1.0).max(0.0);
+            if h.recent.iter().any(|entry| entry.origin.source.is_some()) {
+                let mut groups = Vec::new();
+                for entry in &h.recent {
+                    let Some(source) = entry.origin.source else { continue };
+                    let (element, faction) = source.live(params, &params.foe, now, w);
+                    let bracket = entry.origin.bracket + element;
+                    let count = ticks(entry.expiry);
+                    damage.add(DamageType::Heat, count * entry.value * bracket * faction_at(source.faction, entry.origin.depth.saturating_sub(1)) * faction);
+                    if groups.contains(&source.group) { continue; }
+                    groups.push(source.group);
+                    let until = h.recent.iter().filter(|e| e.origin.source.is_some_and(|s| s.group == source.group))
+                        .map(|e| e.expiry).fold(entry.expiry, f64::max);
+                    damage.add(DamageType::Heat, ticks(until) * entry.origin.unit * bracket * faction);
+                }
+            } else {
+                let seed = if h.recent.is_empty() {
+                    h.value * ticks(h.expiry)
+                } else {
+                    h.recent.iter().map(|entry| entry.value * ticks(entry.expiry)).sum()
+                };
+                let bracket = h.bracket + params.element_at(DamageType::Heat, now, w);
+                let faction = params.faction_at_time(now);
+                damage.add(DamageType::Heat, bracket * (seed * faction_at(faction, h.depth) + ticks(h.expiry) * h.unit * faction));
+            }
             let strip = self.heat_ramp_up(now, params.status_duration_multiplier);
             self.heat_decay = Some((now, strip));
             self.heat = None;
@@ -73,7 +95,7 @@ pub(super) fn detonate_heavy_status(
     let mut breakdown = watching(rec);
     let mut effective_types = DamageVector::new();
     let settled = body.state.apply_with_types(raw, shares, false, t, foe, false, &mit,
-        params.weapon_damage_rules(), breakdown.as_mut(), &mut effective_types);
+        WeaponDamageRules { owner, ..params.weapon_damage_rules() }, breakdown.as_mut(), &mut effective_types);
     let killed = settled.killed;
     let broke = settled.broken;
     for ty in DamageType::ALL {
@@ -99,7 +121,7 @@ pub(super) fn detonate_heavy_status(
         gal.bump_on_kill(params, t);
         arc.body_kill(owner, params, active, t, body_index, body.state.at);
         arc.heavy_kill(active, t);
-        body.debuffs.on_death(owner, params.acid_shells, foe);
+        body.debuffs.on_death(t, owner, params.acid_shells, foe);
     }
     killed
 }
@@ -119,7 +141,7 @@ pub(super) fn finisher_radial(owner: Seat, from: usize, raw: f64, radius: f64, p
             active.armor_strip_per_puncture, params.squad.enemy_armor_multiplier);
         let mut bd = watching(rec);
         let dmg = body.state.apply(raw, TypeShares::single(DamageType::True), false, at, spec.params,
-            true, &mit, params.weapon_damage_rules(), bd.as_mut());
+            true, &mit, WeaponDamageRules { owner, ..params.weapon_damage_rules() }, bd.as_mut());
         r.sources.radial += dmg.effective;
         r.sources.radial_by_type[DamageType::True as usize] += dmg.effective;
         ledger::settle(r, rec, at, owner, i, || DamageType::True, PopKind::BlastArea, bd.as_ref(), dmg,
@@ -129,7 +151,7 @@ pub(super) fn finisher_radial(owner: Seat, from: usize, raw: f64, radius: f64, p
             r.note_kills(1, at, params.drop_is_in_reach(spec.at));
             gal.bump_on_kill(params, at);
             arc.body_kill(owner, params, active, at, i, spec.at);
-            body.debuffs.on_death(owner, params.acid_shells, spec.params);
+            body.debuffs.on_death(at, owner, params.acid_shells, spec.params);
             body.fallen = true;
         } else if let Some(pool) = dmg.broken {
             body.fallen |= push_break_proc(&mut body.debuffs, owner, params, at, pool, active, spec.params,

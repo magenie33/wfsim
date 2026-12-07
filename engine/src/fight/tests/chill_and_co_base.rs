@@ -67,7 +67,7 @@ fn a_target_that_cannot_freeze_just_never_trips_the_trigger() {
     assert_eq!(og.freeze.len(), FREEZE_CAP_UNDER_OVERGUARD, "Overguard caps at four");
     assert!(og.frozen_until.is_none(), "so ten is unreachable — no flag needed");
 
-    let capped = chill(14, Some(StackCaps { general: 4, impact: 4 }), false, false);
+    let capped = chill(14, Some(StackCaps { general: 4, impact: 4, puncture: 4 }), false, false);
     assert_eq!(capped.freeze.len(), 4, "an Acolyte caps at four");
     assert!(capped.frozen_until.is_none(), "…and cannot freeze, by arithmetic");
 }

@@ -57,21 +57,73 @@ impl ScalingFaction {
     }
 }
 
-/// Boss-type damage attenuation parameters from the data file. The wiki
-/// documents the STRUCTURE (per-instance and per-second caps proportional
-/// to Max Health, per player) but not the constants - data files record
-/// current-belief estimates.
+/// Pool attenuation selected by the target's damage controller.
 #[derive(Debug, Clone, Copy, Deserialize)]
-pub struct AttenuationSpec {
-    pub max_instance_fraction_of_health: f64,
-    pub max_dps_fraction_of_health: f64,
+#[serde(untagged)]
+pub enum AttenuationSpec {
+    Budget {
+        #[serde(rename = "max_instance_fraction_of_health")]
+        instance_fraction: f64,
+        #[serde(rename = "max_dps_fraction_of_health")]
+        dps_fraction: f64,
+    },
+    Fixed {
+        #[serde(deserialize_with = "fixed_profile")]
+        fixed_post_crit: FixedAttenuation,
+    },
 }
 
-/// Per-unit status stack caps (Acolytes: any status 4, Impact 3).
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct FixedAttenuation {
+    pub peak_fraction: f32,
+    #[serde(default)]
+    pub peak_high: Option<f32>,
+    #[serde(default = "default_attenuation_floor")]
+    pub peak_floor: f32,
+    #[serde(default = "default_attenuation_floor")]
+    pub dps_floor: f32,
+    #[serde(default = "default_recovery_seconds")]
+    pub recovery_seconds: f32,
+    pub dps_low: f32,
+    pub dps_high: f32,
+    pub upper_level: u32,
+    pub native_pellet_factor: f32,
+}
+
+fn default_attenuation_floor() -> f32 { 1000. }
+fn default_recovery_seconds() -> f32 { 2. }
+
+#[derive(Deserialize)]
+struct FixedCatalog {
+    avatars: std::collections::BTreeMap<String, String>,
+    controllers: std::collections::BTreeMap<String, FixedAttenuation>,
+}
+
+fn fixed_profile<'de, D: serde::Deserializer<'de>>(de: D) -> Result<FixedAttenuation, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Binding { Avatar(String), Inline(FixedAttenuation) }
+
+    match Binding::deserialize(de)? {
+        Binding::Inline(profile) => Ok(profile),
+        Binding::Avatar(path) => {
+            static CATALOG: std::sync::OnceLock<Result<FixedCatalog, String>> = std::sync::OnceLock::new();
+            let catalog = CATALOG.get_or_init(|| {
+                let text = crate::data::file("attenuation.yaml").ok_or("missing attenuation catalog")?;
+                serde_norway::from_str(text).map_err(|e| e.to_string())
+            }).as_ref().map_err(serde::de::Error::custom)?;
+            catalog.avatars.get(&path).and_then(|controller| catalog.controllers.get(controller)).copied()
+                .ok_or_else(|| serde::de::Error::custom(format!("unknown fixed attenuation binding {path}")))
+        }
+    }
+}
+
+/// Per-unit status stack caps (Acolytes: general 4, Impact and Puncture 3).
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct StackCapsSpec {
     pub general: usize,
     pub impact: usize,
+    pub puncture: Option<usize>,
 }
 
 /// Base stats at `base_level` (mirrors the wiki enemy data module fields).
@@ -678,6 +730,23 @@ body_parts: [{ name: body, multiplier: 1.0 }]
         assert!(err.contains("cannot be an Eximus"), "err: {err}");
     }
 
+    #[test]
+    fn fixed_attenuation_catalog_resolves_all_bindings() {
+        let catalog: super::FixedCatalog =
+            serde_norway::from_str(crate::data::file("attenuation.yaml").unwrap()).unwrap();
+        let mut used = std::collections::BTreeSet::new();
+        for (path, controller) in &catalog.avatars {
+            let yaml = format!("fixed_post_crit: {path}");
+            let binding: super::AttenuationSpec = serde_norway::from_str(&yaml).unwrap();
+            let mut foe = crate::target::Foe::training_dummy();
+            foe.attenuation = Some(binding);
+            assert!(foe.validate().is_ok(), "{path}");
+            used.insert(controller);
+        }
+        assert_eq!(used, catalog.controllers.keys().collect());
+        assert!(serde_norway::from_str::<super::AttenuationSpec>("fixed_post_crit: Legacyte").is_err());
+    }
+
     /// The six Acolytes are ONE unit six times over as far as a build is
     /// concerned: same pools, same caps, same 1x head. The files are separate
     /// (each target stands on its own), so the invariant is asserted here
@@ -697,18 +766,16 @@ body_parts: [{ name: body, multiplier: 1.0 }]
             assert_eq!(a.stats.armor, 50.0, "{}", a.id);
             assert_eq!(a.stats.overguard, 0.0, "{}", a.id);
             assert_eq!(a.stats.base_level, 1, "{}", a.id);
-            // DE U27.3, extended to the Acolytes in U29.5.4.
+            // VIP injury handlers supply the per-type ceilings.
             let caps = a.status_stack_caps.unwrap_or_else(|| panic!("{}", a.id));
-            assert_eq!((caps.general, caps.impact), (4, 6), "{}", a.id);
-            // Multis "Head: 1.0x" — no headshot damage, so no crit headshot.
+            assert_eq!((caps.general, caps.impact, caps.puncture), (4, 3, Some(3)), "{}", a.id);
+            // HeadNoCrit combines its part and proxy multipliers.
             let head = a.body_parts.iter().find(|p| p.is_head).unwrap();
-            assert_eq!(head.multiplier, 1.0, "{}", a.id);
+            assert_eq!(head.multiplier, 0.999, "{}", a.id);
             assert!(!head.crit_bonus, "{}", a.id);
             assert!(!a.can_be_eximus && !a.mercy_eligible, "{}", a.id);
-            // The attenuation constants are unpublished, so nothing is set —
-            // and the gap is stated on the card instead of left implicit.
-            assert!(a.attenuation.is_none(), "{}", a.id);
-            assert!(!a.unmodeled.is_empty(), "{}", a.id);
+            assert!(matches!(a.attenuation, Some(AttenuationSpec::Fixed { .. })), "{}", a.id);
+            assert!(!a.unmodeled.iter().any(|gap| gap == "damage attenuation"));
         }
     }
 
@@ -776,7 +843,7 @@ body_parts: [ { name: body, multiplier: 1.0 } ]
         assert_eq!(t.base_shield, 50.0);
         assert!((t.max_shield() - 50.0).abs() < 1e-9);
         let a = t.attenuation.unwrap();
-        assert!((a.instance_fraction - 0.05).abs() < 1e-12);
+        assert!(matches!(a, AttenuationSpec::Budget { instance_fraction: 0.05, .. }));
         let c = t.stack_caps.unwrap();
         assert_eq!((c.general, c.impact), (4, 3));
     }

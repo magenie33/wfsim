@@ -166,7 +166,7 @@ pub(super) fn heavy_shock(
             );
             if killed {
                 body.debuffs
-                    .on_death(shock.owner, params.acid_shells, spec.params);
+                    .on_death(shock.at, shock.owner, params.acid_shells, spec.params);
             }
         } else {
             if body.debuffs.charge_shock_until[shock.owner.0] > shock.at {

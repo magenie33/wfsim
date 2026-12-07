@@ -1332,7 +1332,8 @@ fn negative_accuracy_mods_apply_flat_weapon_overrides_and_fork_3d_beams() {
     assert!((resolved_min("flux_rifle", &["heavy_caliber"], true) - 5.94).abs() < 1e-4);
     assert!((resolved_min("coda_synapse", &["heavy_caliber"], true) - 6.93).abs() < 1e-4);
     assert!((resolved_min("ferrox", &["heavy_caliber"], true) - 13.97).abs() < 1e-4);
-    assert!((resolved_min("torid", &["heavy_caliber"], true) - 35.97).abs() < 2.0);
+    let torid_base = resolved_min("torid", &[], true);
+    assert!((resolved_min("torid", &["heavy_caliber"], true) - torid_base - 35.97).abs() < 1e-4);
     assert!((resolved_min("kuva_ogris", &["heavy_caliber"], true) - 57.97).abs() < 2.0);
     assert!((resolved_min("ocucor", &["magnum_force"], true) - 22.0).abs() < 1e-4);
     assert!((resolved_min("atomos", &["magnum_force"], true) - 15.7).abs() < 1e-4);
@@ -1378,7 +1379,13 @@ fn negative_accuracy_mods_apply_flat_weapon_overrides_and_fork_3d_beams() {
         {"id": "e6", "at": [1.2, 16.5]},
     ]);
     torid["scene_3d"] = json!({"preset": "source_default", "placement": {"kind": "supplied"}});
-    let torid_rec = record(&params(&torid));
+    let modded = params(&torid);
+    let envelope = modded.spread.unwrap();
+    torid["mods"] = json!(["split_chamber", "vigilante_armaments"]);
+    let bare = params(&torid).spread.unwrap();
+    assert!((envelope.min_deg - bare.min_deg - 35.97).abs() < 1e-4);
+    assert!((envelope.max_deg - bare.max_deg - 35.97).abs() < 1e-4);
+    let torid_rec = record(&modded);
     // Verify at least one tick spawns > 5 chain contacts (multiple independent 5-hop chain trees on the same tick!).
     let max_chains_in_tick = torid_rec
         .spatial_flights()

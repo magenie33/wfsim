@@ -1,10 +1,7 @@
 id: angst
 name: Angst
 image: StrikerAcolyte.png
-# One of the Stalker's six Acolytes. Their DEFENSIVE statline and their
-# mechanics are IDENTICAL across all six — only the art, the weapons and the
-# abilities differ. Sourcing, and the three-way conflict over health/shields:
-# docs/DATA_SOURCES.md §Acolytes.
+# Shared pools and status caps are documented in docs/DATA_SOURCES.md.
 faction: stalker                   # no faction damage MOD exists for Stalker
 scaling_faction: unaffiliated      # the catch-all row (MECHANICS.md §8)
 # Absent from the wiki Eximus/Compatibilities table and from the Parazon
@@ -24,20 +21,14 @@ stats:
   overguard: 0
   affinity: 750
 
-# DE, U27.3 (written for Kuva Liches; U29.5.4 gave the Acolytes "the same
-# Status Effect eligibility treatment"): "No Status Effect will exceed a
-# maximum of 4 stacks, with the exception of Impact which can stack up to 6
-# times." Impact's ordinary cap is 5, so the exception is not a restriction —
-# what bites is the 4 on everything else.
+attenuation:
+  fixed_post_crit: /Lotus/Types/Enemies/Acolytes/StrikerAcolyteAvatar
 status_stack_caps:
   general: 4
-  impact: 6
+  impact: 3
+  puncture: 3
 
-# Multis "Head: 1.0x": a headshot deals no extra damage, and a 1x location is
-# not crit-headshot eligible either (wiki Critical_Hit §Critical Headshots
-# doubles crit damage only above 1x). `is_head` still holds — a mod that gates
-# on a headshot reads the LOCATION, not its multiplier.
-
+# The head proxy combines a 1.5 part multiplier with 0.666 attenuation.
 hit_proxies:
   - {"weakness": 0.0, "damage_multiplier": 0.666}
   - {"weakness": 0.0}
@@ -56,22 +47,12 @@ body_parts:
     is_head: false
     crit_bonus: false
   - name: head
-    multiplier: 1.0
+    multiplier: 0.999
     is_head: true
     crit_bonus: false
 
-# What this target's numbers do NOT account for. Shown on the target card:
-# a caveat the reader never sees is a wrong number, not a known limitation.
-unmodeled: [damage attenuation]
-
 # Raw wiki text, not yet modeled in the engine.
 mechanics:
-  # attenuation: >-
-  # Standardized (Archon-model) Damage Attenuation: caps on damage per
-  # instance and per second, both proportional to Max Health, per player.
-  # Retained in U40.0.2 ("Boss Enemies with Damage Attenuation that can be
-  # One-Shot"), but DE publishes no constants and none are measured here, so
-  # the field is left unset and the sim OVERSTATES damage against an Acolyte.
   # radiation: >-
   # A Radiation proc only amplifies the damage the Acolyte takes from its own
   # allies; it never turns the Acolyte against them.

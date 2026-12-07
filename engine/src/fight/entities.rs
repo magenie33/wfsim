@@ -487,7 +487,7 @@ fn cloud_tick(
                 crate::record::Origin::Field, None, false,
             );
             if killed {
-                foe.debuffs.on_death(owner, params.acid_shells, spec.params);
+                foe.debuffs.on_death(at, owner, params.acid_shells, spec.params);
                 aimed_died |= b == 0;
             }
         }
@@ -525,7 +525,7 @@ fn cloud_tick(
         // remain at their position even if they disintegrate" — and the
         // respawned individual stands where the dead one did, so the cloud is
         // on it.
-        bodies[0].debuffs.on_death(owner, params.acid_shells, &params.foe);
+        bodies[0].debuffs.on_death(at, owner, params.acid_shells, &params.foe);
         return Flow::Stop;
     }
     Flow::Go
@@ -653,7 +653,7 @@ fn orb_event(
         aimed_died |= killed && b == 0;
     }
     if aimed_died {
-        bodies[0].debuffs.on_death(orb.owner, params.acid_shells, &params.foe);
+        bodies[0].debuffs.on_death(at, orb.owner, params.acid_shells, &params.foe);
         return Flow::Stop;
     }
     Flow::Go
@@ -715,9 +715,9 @@ fn dagger_strike(
         // the explosion forces lands on the one standing there.
         if killed {
             if k == 0 {
-                bodies[0].debuffs.on_death(dagger.owner, params.acid_shells, &params.foe);
+                bodies[0].debuffs.on_death(at, dagger.owner, params.acid_shells, &params.foe);
             } else {
-                bodies[k].debuffs.on_death(dagger.owner, None, spec.params);
+                bodies[k].debuffs.on_death(at, dagger.owner, None, spec.params);
             }
             return None;
         }
@@ -829,9 +829,9 @@ fn embed_event(
             // THE BODY THAT STANDS BACK UP IS A NEW INDIVIDUAL.
             if killed {
                 if b == 0 {
-                    bodies[0].debuffs.on_death(orb.owner, params.acid_shells, &params.foe);
+                    bodies[0].debuffs.on_death(at, orb.owner, params.acid_shells, &params.foe);
                 } else {
-                    bodies[b].debuffs.on_death(orb.owner, None, spec.params);
+                    bodies[b].debuffs.on_death(at, orb.owner, None, spec.params);
                 }
             }
         }
@@ -885,7 +885,7 @@ fn toxin_burst_strike(
             crate::record::Origin::Field, None, true,
         );
         if killed {
-            foe.debuffs.on_death(burst.owner, if k == 0 { params.acid_shells } else { None }, spec.params);
+            foe.debuffs.on_death(at, burst.owner, if k == 0 { params.acid_shells } else { None }, spec.params);
         }
     }
 }

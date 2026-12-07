@@ -494,6 +494,13 @@ impl Foe {
                 self.name
             ));
         }
+        if let Some(Attenuation::Fixed { fixed_post_crit: f }) = self.attenuation {
+            if f.upper_level == 0 || [f.peak_floor, f.dps_floor].iter().any(|x| !x.is_finite() || *x < 0.)
+                || [f.peak_fraction, f.peak_high.unwrap_or(f.peak_fraction), f.recovery_seconds, f.dps_low, f.dps_high, f.native_pellet_factor]
+                .iter().any(|x| !x.is_finite() || *x <= 0.) {
+                return Err(format!("{} requires positive attenuation parameters", self.name));
+            }
+        }
         Ok(())
     }
 
@@ -606,24 +613,14 @@ pub enum TargetMode {
     InstantRespawn,
 }
 
-/// Damage attenuation (wiki U40 STRUCTURE: the enemy caps the damage it
-/// can take per INSTANCE and per SECOND, both proportional to Max
-/// Health, measured per player). The exact constants are UNPUBLISHED —
-/// these fractions are recorded estimates pending in-game calibration
-/// (the data file marks them as such).
-#[derive(Debug, Clone, Copy)]
-pub struct Attenuation {
-    /// Max effective damage per damage instance / max health.
-    pub instance_fraction: f64,
-    /// Max effective damage per second / max health.
-    pub dps_fraction: f64,
-}
+pub use crate::data::enemies::AttenuationSpec as Attenuation;
 
-/// Per-unit status stack caps (Acolytes: any status 4, Impact 3).
+/// Per-unit status stack caps (Acolytes: general 4, Impact and Puncture 3).
 #[derive(Debug, Clone, Copy)]
 pub struct StackCaps {
     pub general: usize,
     pub impact: usize,
+    pub puncture: usize,
 }
 
 /// One aimable location on the target (wiki `Enemy_Body_Parts`).
@@ -811,14 +808,12 @@ impl crate::data::enemies::EnemySpec {
             shield_aura_bonus: 0.0,
             health_curve: self.scaling_faction.health_curve(),
             shield_curve: self.scaling_faction.shield_curve(),
-            attenuation: self.attenuation.map(|a| Attenuation {
-                instance_fraction: a.max_instance_fraction_of_health,
-                dps_fraction: a.max_dps_fraction_of_health,
-            }),
+            attenuation: self.attenuation,
             faction_bracket_multiplier: self.faction_bracket_multiplier,
             stack_caps: self.status_stack_caps.map(|c| StackCaps {
                 general: c.general,
                 impact: c.impact,
+                puncture: c.puncture.unwrap_or(c.general),
             }),
             cannot_be_frozen: self.cannot_be_frozen,
             // OFF UNLESS THE FIGHT ASKS. `spectral_form` is what the second

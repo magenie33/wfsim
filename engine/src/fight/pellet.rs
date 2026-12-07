@@ -2215,7 +2215,7 @@ pub(super) fn settle_pellet(
             &params.foe,
             ground_finisher,
             &mit,
-            params.weapon_damage_rules(),
+            active.ranged_rules(seat, live_rate),
             breakdown.as_mut(),
         )
         };
@@ -3308,7 +3308,7 @@ pub(super) fn settle_pellet(
             // `field_tick`. What follows hits the fresh spawn, standing
             // in whatever is still burning where it spawned.
             let explosion = if ground_finisher { active.ground_finisher_explosion.or(params.acid_shells) } else { params.acid_shells };
-            bodies[body_index].debuffs.on_death(seat, explosion, &params.foe);
+            bodies[body_index].debuffs.on_death(t, seat, explosion, &params.foe);
             if killing_toxin > 0 {
                 if let Some(last) = bodies[body_index]
                     .debuffs

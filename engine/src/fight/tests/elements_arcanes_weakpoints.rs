@@ -1343,7 +1343,7 @@ fn attenuation_caps_damage_per_instance_and_per_second() {
     let mut t = shielded_target(0.0, 1000.0);
     t.base_health = 1000.0;
     t.mode = TargetMode::InfiniteHealth;
-    t.attenuation = Some(Attenuation {
+    t.attenuation = Some(Attenuation::Budget {
         instance_fraction: 0.05,
         dps_fraction: 0.50,
     });

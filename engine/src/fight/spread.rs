@@ -339,7 +339,7 @@ pub(super) fn spread_from_influence(
                     tparams,
                     false,
                     &mit,
-                    params.weapon_damage_rules(),
+                    active.ranged_rules(seat, active.fire_rate),
                     breakdown.as_mut(),
                 );
                 let (eff, killed) = (settled.effective, settled.killed);
@@ -563,7 +563,7 @@ pub(super) fn spread_hit(
         spec.params,
         false,
         &mit,
-        params.weapon_damage_rules(),
+        active.ranged_rules(seat, active.fire_rate),
         breakdown.as_mut(),
     );
     let (eff, killed, broke) = (settled.effective, settled.killed, settled.broken);
@@ -701,7 +701,7 @@ pub(super) fn spread_hit(
         // once-per-corpse guard (`exploded`); this path has none, so passing
         // them would detonate a Sobek's corpse once per spread instance. It
         // does not fire them today and this does not start.
-        foe.debuffs.on_death(seat, None, spec.params);
+        foe.debuffs.on_death(t, seat, None, spec.params);
         // A FRESH INDIVIDUAL TAKES NO STATUS FROM THE HIT THAT KILLED THE LAST
         // ONE — the aimed path returns here for the same reason.
         return Landed { procs: Vec::new(), raw, shares, mb_live: 0.0, killed };
@@ -2118,7 +2118,7 @@ pub(super) fn fire_syndicate_radial(
         foe,
         false,
         &mit,
-        params.overguard_multiplier(),
+        WeaponDamageRules { owner: seat, strip_armor: 0., ..params.weapon_damage_rules() },
         breakdown.as_mut(),
     );
     let (eff, killed, broke) = (settled.effective, settled.killed, settled.broken);
@@ -2140,7 +2140,7 @@ pub(super) fn fire_syndicate_radial(
         debuffs.trap_mark = None;
         gal.bump_on_kill(params, at);
         arc.body_kill(seat, params, params, at, index, target.at);
-        debuffs.on_death(seat, None, foe);
+        debuffs.on_death(at, seat, None, foe);
         return;
     }
     if let Some(pool) = broke.filter(|_| !killed) {

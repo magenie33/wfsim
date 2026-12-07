@@ -1177,7 +1177,7 @@ fn process_due_ticks(
                         DamageType::Electricity => TESLA_RADIUS_M,
                         DamageType::Gas => (GAS_RADIUS_M
                             + GAS_RADIUS_STEP_M
-                                * active_stacks.saturating_sub(1).min(TEN_STACK_CAP as u32) as f64)
+                                * active_stacks.min(TEN_STACK_CAP as u32) as f64)
                             .min(GAS_RADIUS_MAX_M),
                         _ => 0.0,
                     };
@@ -1226,16 +1226,30 @@ fn process_due_ticks(
                 // would read as a fact and be an arbitrary pick.
                 dot_owner = Seat::WIELDER;
                 let h = debuffs.heat.as_mut().expect("heat event needs entity");
-                h.next_tick += 1.0;
-                // AT `now`. See `Dot::live` — the same rule, on the one status
-                // whose stacks all share a clock.
-                let bracket = h.bracket + params.element_at(DamageType::Heat, now, w);
-                let f = params.faction_at_time_for(now, p);
-                // ONE ACCUMULATOR for the whole consolidated tick, whatever
-                // `stacks` says — `Dot::accumulator_unit`, and Heat is the case
-                // the page spells out.
-                let seeds = h.value * bracket * faction_at(f, h.depth);
-                let acc = h.unit * bracket * f;
+                let (base, unit, depth, bracket, f) = if let Some(first) = h.recent.iter()
+                    .filter(|entry| entry.next_tick <= now)
+                    .filter_map(|entry| entry.origin.source.map(|source| (source, entry.origin)))
+                    .min_by_key(|(source, _)| source.group)
+                {
+                    let (source, origin) = first;
+                    dot_owner = source.owner;
+                    let (live_element, faction) = source.live(params, p, now, w);
+                    let mut base = 0.;
+                    for entry in &mut h.recent {
+                        if entry.next_tick <= now && entry.origin.source.is_some_and(|s| s.group == source.group) {
+                            base += entry.value * faction_at(entry.origin.source.unwrap().faction, entry.origin.depth.saturating_sub(1));
+                            entry.next_tick += 1.;
+                        }
+                    }
+                    h.next_tick = h.recent.iter().map(|entry| entry.next_tick).fold(f64::INFINITY, f64::min);
+                    ((base + origin.unit).max(1.) - origin.unit, origin.unit, DEPTH_HIT, origin.bracket + live_element, faction)
+                } else {
+                    h.next_tick += 1.;
+                    (h.value, h.unit, h.depth, h.bracket + params.element_at(DamageType::Heat, now, w),
+                        params.faction_at_time_for(now, p))
+                };
+                let seeds = base * bracket * faction_at(f, depth);
+                let acc = unit * bracket * f;
                 // THE BURN AND ITS `1`, each over the shooter's bracket and the
                 // target's multiplier at its own depth — `Dot::explain`'s split.
                 dot_parts = rec.is_on().then(|| {
@@ -1247,9 +1261,9 @@ fn process_due_ticks(
                         Scale { factor: Factor::TargetMultiplier, value: faction_at(m, depth) },
                     ]);
                     vec![
-                        Part { factor: Factor::StatusSeeds, amount: seeds, head: h.value,
-                            head_factor: Some(Factor::HeatBurn), of: over(h.depth) },
-                        Part { factor: Factor::StatusAccumulator, amount: acc, head: h.unit,
+                        Part { factor: Factor::StatusSeeds, amount: seeds, head: base,
+                            head_factor: Some(Factor::HeatBurn), of: over(depth) },
+                        Part { factor: Factor::StatusAccumulator, amount: acc, head: unit,
                             head_factor: None, of: over(DEPTH_HIT) },
                     ]
                 });
@@ -1296,7 +1310,7 @@ fn process_due_ticks(
             p,
             ignores_armor,
             &mit,
-            params.weapon_damage_rules(),
+            WeaponDamageRules { owner: dot_owner, ..params.weapon_damage_rules() },
             breakdown.as_mut(),
         );
         let (effective, killed, broke) = (settled.effective, settled.killed, settled.broken);
@@ -1379,7 +1393,7 @@ fn process_due_ticks(
             }
             // Fresh individual: clean DebuffBar (Gas clouds survive on place).
             let allow_acid = debuffs.allows_corpse_explosion_from_status(src);
-            debuffs.on_death(dot_owner, params.acid_shells.filter(|_| allow_acid), p);
+            debuffs.on_death(now, dot_owner, params.acid_shells.filter(|_| allow_acid), p);
             if debuffs.idle() || !matches!(p.mode, TargetMode::InstantRespawn) {
                 break;
             }

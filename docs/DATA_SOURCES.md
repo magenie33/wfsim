@@ -1091,22 +1091,66 @@ the object the game spawns — and the other one is explainable:
   the same revision that carried the U40 changes (rev 2731762, health
   550→2500, shield 200→1500), i.e. after seeing both.
 
-Unresolved until measured in-game. Recorded so a measurement can settle it.
+The Acolyte client records also give 2500 health and 1500 shields. A head
+hit combines 1.5 × 0.666 for a net 0.999 multiplier and uses the ordinary
+weapon critical multiplier. The
+controller has no explicit armour override. The catalog retains the wiki
+base armour of 50 pending a spawned-target armour measurement.
 
-**Impact stacks: 6, not 3.** The EN Acolytes page says any status caps at 4
-"with the exception of Impact which can stack up to 3 times". It is the ONLY
-page on the wiki that says 3 — `insource:"which can stack up to 6 times"`
-hits Bosses, Adversary System, Kuva Lich, Sisters of Parvos, Void Angel,
-Necramech and Technocyte Coda, and DE's own U27.3 note (the origin of the
-rule, extended to the Acolytes in U29.5.4) reads 6.
-Since the ordinary Impact cap is 5, the exception is inert either way — what
-bites is the 4 on everything else.
+**Status limits.** The Acolyte damage controller binds the VIP injury handlers for Heat,
+Electricity, Toxin, Gas and Slash. These handlers allow four stacks of each
+damaging status. Impact and Puncture each cap at three. Heat uses one record
+per hit with a separate duration. At capacity the next hit evicts the oldest
+live contribution, including when its replacement has insufficient duration to
+deal damage. VIP Heat groups independently by attacker, weapon and behavior.
+A second weapon uses its own Heat modifier. Electricity and Gas damage from
+a neighbouring host consumes no status slots on the recipient. On host death,
+Gas keeps its phase for the mean remaining record duration and Electricity ends.
 
-**Damage attenuation is NOT set.** The Acolytes keep it after U40.0.2, but DE
-publishes no MDPI/MDPS constants and we have measured none, so inventing a
-fraction would be a faithful-looking guess. The files instead declare
-`unmodeled: [damage attenuation]`, which the target card prints — a gap the
-reader can see is a limitation; a gap they cannot is a wrong number.
+**Damage attenuation.** All six targets apply fixed post-critical attenuation.
+The peak knee is ten times maximum health, with a minimum of 1000, divided by
+fire rate (minimum one). Native multi-pellet firearms multiply the denominator
+by 0.25. Melee and status ticks use a denominator of one. A hit of size D
+at knee K becomes K × (D/K) / (1 + D/K) before DPS scaling. The DPS reference
+falls linearly from 100% of maximum health at level zero to 30% at level 100,
+with a minimum of 1000. Each attacker maintains separate shield and health
+histories, with 64 buckets per second, pending damage in the current frame,
+and a two-second smoothed response. Overguard bypasses both histories.
+Misery uses the same calculation; its tier table is inactive in this mode.
+Status records keep the incoming seed and undergo attenuation when they tick.
+The client controls A2, A5, A8, A9 and S1–S3 provide the regression values.
+[DE hotfix 40.0.2](https://www.warframe.com/en/patch-notes/pc/40-0-2)
+
+### Damage attenuation across enemies
+
+`data/attenuation.yaml` binds exact avatar paths to the effective controller for
+fixed post-critical attenuation. A selectable target declares its avatar in
+`attenuation.fixed_post_crit`. The shield, health, hit proxies, immunities and
+mission phases are separate target inputs. The `PLAYABLE-ATTENUATION-ROSTER-01`
+index includes ordinary, disabled, conditional and unresolved paths.
+
+| Encounter | Scope of the published rule |
+| --- | --- |
+| Acolytes and Infested Oni | Retain attenuation and can be killed by one hit. |
+| Archon Hunts, Void Angels and revival variants, The Fragmented variants, Legacyte | Select the encounter body and phase. Hunt Amar and quest Amar select different controller methods. |
+| Kuva Liches, Sisters of Parvos, Technocyte Coda and Duets | Include adversary encounter variants and Railjack crew. Sister Hounds are excluded from the standardized group. |
+| Eidolon Teralyst, Gantulyst and Hydrolyst | Distinguish shield, limb and body hits. |
+| Lephantis, Hemocyte, Mocking Whispers, Zealoid Prelate, Juggernaut variants | Check each encounter binding. The standardized removal for Demolishers includes their Necramechs. |
+| Isleweaver Oraxia and Deadlock Protocol Protea | The named quest or encounter owns the rule. |
+
+Sources: [Update 40](https://www.warframe.com/en/patch-notes/pc/40-0-0),
+[40.0.2 removals](https://www.warframe.com/en/patch-notes/pc/40-0-2),
+[40.0.3 per-instance adjustments](https://www.warframe.com/en/patch-notes/pc/40-0-3).
+
+Each fixed controller interpolates both peak and sustained health fractions
+over its own level range, applies a separate absolute minimum to each, and
+supplies a recovery time and native multi-pellet adjustment. Legacyte uses
+level 300, peak fractions 0.30 to 0.05 (minimum 460,000), DPS fractions 0.20
+to 0.10 (minimum 935,000), three-second smoothing and a 0.70 pellet factor.
+Its clone resolves to another controller. Regression controls cover cold
+body hits, sustained hits and critical head hits on the Acolyte, Ascension
+Sister and Hunt Amar. Cross-target shotgun replay for the 0.70 factor awaits
+a fixture with the coefficient written at its aligned location.
 
 ## The faction vulnerability column, checked cell by cell
 

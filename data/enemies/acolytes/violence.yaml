@@ -19,9 +19,12 @@ stats:
   overguard: 0
   affinity: 750
 
+attenuation:
+  fixed_post_crit: /Lotus/Types/Enemies/Acolytes/DuellistAcolyteAvatar
 status_stack_caps:
   general: 4
-  impact: 6
+  impact: 3
+  puncture: 3
 
 
 hit_proxies:
@@ -42,11 +45,10 @@ body_parts:
     is_head: false
     crit_bonus: false
   - name: head
-    multiplier: 1.0
+    multiplier: 0.999
     is_head: true
     crit_bonus: false
 
-unmodeled: [damage attenuation]
 
 source:
   url: https://wiki.warframe.com/w/Module:Enemies/data/stalker

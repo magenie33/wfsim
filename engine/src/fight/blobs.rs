@@ -168,7 +168,7 @@ fn settle_blob(
             }
         }
         if killed {
-            bodies[b].debuffs.on_death(pile.owner,
+            bodies[b].debuffs.on_death(at, pile.owner,
                 if b == 0 { params.acid_shells } else { None }, spec.params);
         }
     }

@@ -113,7 +113,7 @@ pub(super) fn combined_stacks(debuffs: &DebuffState, t: DamageType) -> usize {
         DamageType::Radiation => debuffs.confusion.len(),
         DamageType::Blast => debuffs.blast.len(),
         // Gas lives in the DoT list rather than a stack vector.
-        DamageType::Gas => debuffs.live_dot_count(DamageType::Gas),
+        DamageType::Gas => debuffs.live_dot_count(t).max(debuffs.vip_status_count(t)),
         _ => 0,
     }
 }
@@ -149,7 +149,7 @@ pub(super) fn has_status(debuffs: &DebuffState, t: DamageType) -> bool {
     };
     let subtick = super::debuffs::dot_family_slot(t)
         .is_some_and(|f| debuffs.subtick_dot_until[f].is_some());
-    own || subtick || debuffs.live_dot_count(t) > 0
+    own || subtick || debuffs.live_dot_count(t) > 0 || debuffs.vip_status_count(t) > 0
 }
 
 /// Stacks of a combined status the target must be AT, counting the one this
@@ -285,7 +285,7 @@ pub(super) fn fire_extra_hits(
             foe,
             false,
             mit,
-            params.weapon_damage_rules(),
+            WeaponDamageRules { owner, ..params.weapon_damage_rules() },
             breakdown.as_mut(),
         );
         let (eff, killed, broke) = (settled.effective, settled.killed, settled.broken);
@@ -323,7 +323,7 @@ pub(super) fn fire_extra_hits(
             // Script Extra Hits carry no weakpoint hit proxy, so weakpoint-kill
             // arcanes and mods (Deadhead, Galvanized Scope/Crosshairs) do not
             // trigger when the Extra Hit deals the killing blow.
-            debuffs.on_death(owner, if allow_acid_shells { params.acid_shells } else { None }, foe);
+            debuffs.on_death(at, owner, if allow_acid_shells { params.acid_shells } else { None }, foe);
             // A fresh individual, so the remaining extra hits of this trigger
             // are gone with the one that earned them — the same rule the wiki
             // states for the trigger itself ("If a hit that would trigger an
@@ -539,6 +539,7 @@ pub(super) fn drain_area_procs(
 ) {
     if bodies.len() < 2 {
         for f in bodies.iter_mut() {
+            f.debuffs.corpse_clouds.clear();
             if !f.debuffs.radial_ticks.is_empty() {
                 f.debuffs.radial_ticks.clear();
             }
@@ -550,7 +551,15 @@ pub(super) fn drain_area_procs(
     }
     let mut tick_count = 0usize;
     let mut hit_count = 0usize;
-    for f in bodies.iter() {
+    for f in bodies.iter_mut() {
+        let debuffs = &mut f.debuffs;
+        debuffs.corpse_clouds.retain_mut(|(pulse, expiry)| {
+            while pulse.at <= at_now && pulse.at < *expiry {
+                debuffs.radial_ticks.push(*pulse);
+                pulse.at += 1.;
+            }
+            pulse.at < *expiry
+        });
         tick_count += f.debuffs.radial_ticks.len();
         hit_count += f.debuffs.area_hit.len();
     }
@@ -627,7 +636,7 @@ pub(super) fn drain_area_procs(
                     fp,
                     false,
                     &mit,
-                    params.weapon_damage_rules(),
+                    WeaponDamageRules { owner: pulse.owner, ..params.weapon_damage_rules() },
                     breakdown.as_mut(),
                 );
                 let (eff, killed, broke) = (settled.effective, settled.killed, settled.broken);
@@ -672,7 +681,7 @@ pub(super) fn drain_area_procs(
                     if acid.is_some() {
                         exploded[j] = true;
                     }
-                    dbf.on_death(pulse.owner, acid, fp);
+                    dbf.on_death(pulse.at, pulse.owner, acid, fp);
                 }
             }
         }
@@ -761,7 +770,7 @@ pub(super) fn drain_area_procs(
                     fp,
                     false,
                     &mit,
-                    params.weapon_damage_rules(),
+                    WeaponDamageRules { owner: hit.owner, ..params.weapon_damage_rules() },
                     breakdown.as_mut(),
                 );
                 let (eff, killed, broke) = (settled.effective, settled.killed, settled.broken);
@@ -821,7 +830,7 @@ pub(super) fn drain_area_procs(
                     if acid.is_some() {
                         exploded[j] = true;
                     }
-                    dbf.on_death(hit.owner, acid, fp);
+                    dbf.on_death(at_now, hit.owner, acid, fp);
                 } else if hit.corpse_explosion && (params.has_any_abilities() || w.perfect_reload_heat) {
                     // Acid Shells counts as Sobek weapon damage for Extra Hit buffs;
                     // direct Extra Hit kills can chain Acid Shells, while status kills
@@ -899,8 +908,7 @@ pub(super) fn drain_area_procs(
     }
 }
 
-/// THE GAS CLOUD's reach, from that element's own page: 3 m, growing 0.3 m per
-/// further proc on the same body, capped at 6 m.
+/// Gas radius grows from the base by one step per live stack in the emitting group.
 pub(super) const GAS_RADIUS_M: f64 = 3.0;
 pub(super) const GAS_RADIUS_STEP_M: f64 = 0.3;
 pub(super) const GAS_RADIUS_MAX_M: f64 = 6.0;
@@ -909,6 +917,7 @@ pub(super) const TESLA_RADIUS_M: f64 = 3.0;
 
 struct ProcDotCtx<'a> {
     source_faction: f64,
+    slash_duration_factor: f64,
     params: &'a FightParams,
     owner: Seat,
     at: f64,
@@ -1007,6 +1016,19 @@ fn push_proc_dot(
             crate::model::StoredStatusSeed::radial(base_seed),
         _ => crate::model::StoredStatusSeed::from_unbound_source(base_seed),
     };
+    let duration = if dtype == DamageType::Slash { ctx.duration * ctx.slash_duration_factor } else { ctx.duration };
+    let expiry = ctx.at + if ctx.general_cap.is_some() { debuffs.vip_lifetime(duration, ctx.params) } else { duration };
+    let radial = matches!(dtype, DamageType::Electricity | DamageType::Gas);
+    let (first_tick, ticks) = if ctx.general_cap.is_some() {
+        let first = if radial {
+            debuffs.first_live_consolidated_clock(dtype).unwrap_or_else(|| {
+                ctx.at + ctx.params.scene_3d.as_ref().map_or(1. / 60., |s| s.input().frame_seconds)
+            })
+        } else { ctx.at + vip_dot_delay(ctx.params) };
+        let span = expiry - first;
+        let count = if radial { span.ceil() } else { span.floor() + 1. };
+        (first, count.max(0.) as u32)
+    } else { (ctx.at + delay, ticks) };
     let group_key = debuffs.pending_break_group.unwrap_or(ctx.group_key);
     let native_group = if matches!(dtype, DamageType::Electricity | DamageType::Gas) && ticks > 0 {
         debuffs.resolve_radial_group(group_key)
@@ -1014,16 +1036,16 @@ fn push_proc_dot(
         None
     };
     if let Some(f) = super::debuffs::dot_family_slot(dtype) {
-        if ticks == 0 || (matches!(dtype, DamageType::Electricity | DamageType::Gas) && ctx.duration < 1.0) {
+        if ctx.general_cap.is_none() && (ticks == 0 || (radial && ctx.duration < 1.0)) {
             let until = ctx.at + ctx.duration;
             debuffs.subtick_dot_until[f] = Some(debuffs.subtick_dot_until[f].map_or(until, |e| e.max(until)));
         }
     }
     let dot = Dot {
-        native_group,
+        vip_slot: 0, expiry, native_group,
         native_part: ctx.native_part,
         owner: ctx.owner,
-        next_tick: ctx.at + delay,
+        next_tick: first_tick,
         ticks_left: ticks,
         cause: ctx.seeded_by,
         retained,
@@ -1042,12 +1064,30 @@ fn push_proc_dot(
             _ => base_seed,
         }),
     };
+    if let Some(cap) = ctx.general_cap {
+        let had_live = debuffs.vip_status_count(dtype) > 0;
+        debuffs.note_status_corpse_origin(dtype, had_live);
+        return debuffs.push_vip_dot(dot, cap.min(dot_family_cap(dtype).unwrap_or(cap)), ctx.at);
+    }
     if ticks > 0 {
         let had_live = debuffs.live_dot_count(dtype) > 0;
         debuffs.note_status_corpse_origin(dtype, had_live);
         debuffs.push_dot_capped(dot, dot_cap_with_unit(dtype, ctx.general_cap));
     }
     dot
+}
+
+// Consolidated VIP buckets fire on the first frame whose countdown is negative (S1).
+#[wfsim_gas_macro::metered]
+pub(super) fn vip_dot_delay(params: &FightParams) -> f64 {
+    let dt = params.scene_3d.as_ref().map_or(1. / 60., |s| s.input().frame_seconds);
+    let mut remaining = 1.0f32;
+    let mut frames = 0;
+    while remaining >= 0.0 {
+        remaining -= dt as f32;
+        frames += 1;
+    }
+    f64::from(frames) * dt
 }
 
 /// ForcedDeathProcs on the killing projectile retains the hit for the corpse cloud.
@@ -1058,17 +1098,18 @@ pub(super) fn gas_on_direct_kill(
     raw: f64, status_damage_live: f64, duration_multiplier: f64,
     debuffs: &mut DebuffState, rec: &mut crate::record::Record,
 ) {
-    if duration_multiplier <= 0.0 || params.foe.status_immunities.contains(&DamageType::Gas) {
+    let foe = params.body(body_index).map_or(&params.foe, |s| s.params);
+    if duration_multiplier <= 0.0 || foe.status_immunities.contains(&DamageType::Gas) {
         return;
     }
     let duration = super::debuffs::proc_duration(STATUS_DURATION, duration_multiplier);
     let ctx = ProcDotCtx {
-        source_faction: 1.0, params, owner, at, body_index, seeded_by: rec.shot().unwrap_or(u32::MAX),
+        source_faction: 1.0, slash_duration_factor: 1., params, owner, at, body_index, seeded_by: rec.shot().unwrap_or(u32::MAX),
         mb_live: raw, crit_multiplier: 1.0, part_factor: 1.0, landing: ProcLanding::default(),
         attrition: 1.0, sdm: (params.status_damage_multiplier + status_damage_live)
             * (1.0 + debuffs.status_damage_vulnerability), ecl: 1.0, depth: DEPTH_HIT,
         native_source: None, native_part: None,
-        general_cap: params.foe.stack_caps.map(|caps| caps.general), status_damage_live,
+        general_cap: foe.stack_caps.map(|caps| caps.general), status_damage_live,
         duration, group_key: radial_group_key(owner, active),
     };
     push_proc_dot(&ctx, debuffs, rec, DamageType::Gas, DOT_COEFFICIENT, 1.0, 0.0,
@@ -1122,8 +1163,8 @@ pub(super) fn settle_procs(
         Some(g) => TEN_STACK_CAP.min(g),
         None => TEN_STACK_CAP,
     };
-    let weakened_cap = match general_cap {
-        Some(g) => WEAKENED_CAP.min(g),
+    let weakened_cap = match caps {
+        Some(c) => WEAKENED_CAP.min(c.puncture),
         None => WEAKENED_CAP,
     };
     let mut corrosion_cap = None;
@@ -1139,11 +1180,11 @@ pub(super) fn settle_procs(
     // Signed until the end: a duration under the delay is floor(<0) + 1 = 0
     // ticks, and casting the floor first wrapped it to 0 + 1.
     let delayed_ticks = || (((BLEED_TICKS as f64 + extra_proc_seconds) * status_damage - BLEED_DELAY).floor() + 1.0).max(0.0) as u32;
-    let slash_delayed_ticks = || {
-        let slash_mult = active.bespoke.as_ref().map_or(1.0, |b| {
+    let slash_duration_factor = || active.bespoke.as_ref().map_or(1.0, |b| {
             if b.slash_duration_multiplier > 0.0 { b.slash_duration_multiplier } else { 1.0 }
         });
-        (((BLEED_TICKS as f64 + extra_proc_seconds) * status_damage * slash_mult - BLEED_DELAY).floor() + 1.0).max(0.0) as u32
+    let slash_delayed_ticks = || {
+        (((BLEED_TICKS as f64 + extra_proc_seconds) * status_damage * slash_duration_factor() - BLEED_DELAY).floor() + 1.0).max(0.0) as u32
     };
     // ONE TICK AT LEAST, until the duration is gone: past -100% status duration
     // "all duration/DoT procs are nullified" (MECHANICS §6), Tesla and Gas included.
@@ -1165,6 +1206,7 @@ pub(super) fn settle_procs(
         body_index,
         seeded_by,
         source_faction: params.faction_at_time_for(at, foe),
+        slash_duration_factor: slash_duration_factor(),
         mb_live,
         crit_multiplier,
         part_factor,
@@ -1318,7 +1360,7 @@ pub(super) fn settle_procs(
                 // procs only — the "any source" clause waits on a
                 // multi-actor world).
                 arc.bump_trigger(&params.arcane.buffs, ArcTrigger::HeatStatus, at);
-                if status_damage <= 0.0 {
+                if status_damage <= 0.0 && heat_cap.is_none() {
                     let until = at + super::debuffs::MIN_PROC_DURATION;
                     debuffs.subtick_heat_until =
                         Some(debuffs.subtick_heat_until.map_or(until, |e| e.max(until)));
@@ -1329,18 +1371,24 @@ pub(super) fn settle_procs(
                     let contrib = DOT_COEFFICIENT * mb_live * sdm * crit_multiplier * part_factor * ecl;
                     let had_live = debuffs.heat.as_ref().is_some_and(|h| h.expiry > at);
                     debuffs.note_status_corpse_origin(DamageType::Heat, had_live);
-                    let expiry = at + duration(STATUS_DURATION);
+                    let lifetime = duration(STATUS_DURATION);
+                    let expiry = at + if heat_cap.is_some() { debuffs.vip_lifetime(lifetime, params) } else { lifetime };
                     debuffs.apply_heat(
                         at,
                         contrib,
                         expiry,
                         heat_cap,
                         HeatOrigin {
+                            source: heat_cap.map(|_| super::dot::HeatSource {
+                                group: group_key(), owner, panel: params as *const FightParams as usize,
+                                faction: params.faction_at_time_for(at, foe),
+                                first_delay: vip_dot_delay(params),
+                            }),
                             proc_base: contrib / DOT_COEFFICIENT * params.faction_at_time_for(at, foe),
                             bracket: active.elem_bracket(DamageType::Heat),
                             depth,
                             // The seed taken out of `contrib`, exactly as a Dot's.
-                            unit: DOT_COEFFICIENT * sdm * ecl,
+                            unit: if heat_cap.is_some() { DOT_COEFFICIENT } else { DOT_COEFFICIENT * sdm * ecl },
                         },
                     );
                 }
@@ -1502,7 +1550,7 @@ pub(super) fn settle_procs(
                             foe,
                             false,
                             &mit,
-                            params.weapon_damage_rules(),
+                            WeaponDamageRules { owner, ..params.weapon_damage_rules() },
                             breakdown.as_mut(),
                         );
                         let (eff, k, broke) = (settled.effective, settled.killed, settled.broken);
@@ -1553,7 +1601,7 @@ pub(super) fn settle_procs(
                         gal.bump_on_kill(params, at);
                         arc.body_kill(owner, params, active, at, body_index, target.at);
                         let allow_acid = debuffs.allows_corpse_explosion_from_status(DamageType::Blast);
-                        debuffs.on_death(owner, params.acid_shells.filter(|_| allow_acid), foe);
+                        debuffs.on_death(at, owner, params.acid_shells.filter(|_| allow_acid), foe);
                     } else {
                         // THE ONE STATUS PAYLOAD THAT TRIGGERS AN EXTRA HIT, and
                         // only Xata's Whisper's.
@@ -1609,7 +1657,7 @@ pub(super) fn settle_procs(
                 foe,
                 false,
                 mit,
-                params.weapon_damage_rules(),
+                WeaponDamageRules { owner, ..params.weapon_damage_rules() },
                 breakdown.as_mut(),
             );
             let (eff, killed, broke) = (settled.effective, settled.killed, settled.broken);
@@ -1640,7 +1688,7 @@ pub(super) fn settle_procs(
                 gal.bump_on_kill(params, at);
                 arc.body_kill(owner, params, active, at, body_index, target.at);
                 let allow_acid = !debuffs.in_corpse_explosion_extra_hit;
-                debuffs.on_death(owner, params.acid_shells.filter(|_| allow_acid), foe);
+                debuffs.on_death(at, owner, params.acid_shells.filter(|_| allow_acid), foe);
             }
         }
     }

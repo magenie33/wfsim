@@ -165,6 +165,6 @@ pub(super) fn land(
     if killed {
         turn.arc.heavy_kill(turn.active, hit.at);
         body.debuffs
-            .on_death(hit.owner, turn.params.acid_shells, spec.params);
+            .on_death(hit.at, hit.owner, turn.params.acid_shells, spec.params);
     }
 }

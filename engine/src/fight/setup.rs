@@ -813,7 +813,7 @@ impl FightParams {
     /// The share the ABILITIES and the arcane add, which is a pure function of
     /// time — [`Self::element_at`] is what everything reads.
     #[inline]
-    fn scheduled_element_at(&self, ty: DamageType, t: f64) -> f64 {
+    pub(super) fn scheduled_element_at(&self, ty: DamageType, t: f64) -> f64 {
         let mut arcane = 0.0;
         for &(e, v) in &self.arcane.added_elements {
             if e == ty {
@@ -954,6 +954,17 @@ impl FightParams {
         WeaponDamageRules {
             overguard: self.overguard_multiplier(),
             strip_armor: self.tenno.carried_dagger_strip,
+            frame_seconds: self.scene_3d.as_ref().map_or(1. / 60., |s| s.input().frame_seconds),
+            ..1.0.into()
+        }
+    }
+
+    pub(super) fn ranged_rules(&self, owner: Seat, rate: f64) -> WeaponDamageRules {
+        WeaponDamageRules {
+            owner,
+            rate: if self.form.is_melee() { 1. } else { rate as f32 },
+            native_multishot: !self.form.is_melee() && self.base_multishot > 1.,
+            ..self.weapon_damage_rules()
         }
     }
 
