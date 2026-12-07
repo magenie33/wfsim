@@ -1917,6 +1917,13 @@ ui:
   "Arch-Gun": 曲翼枪械
   "Companion": 同伴
   "Sentinel": 守护
+  "Kavat": 库娃
+  "Kubrow": 库狛
+  "Vulpaphyla": 狐帕菲拉
+  "Predasite": 扑猎达赛
+  "Hound": 猎犬
+  "MOA": 恐鸟
+  "Helminth Charger": Helminth 疾冲者
   "Companion Weapon": 同伴武器
   "Exalted Weapon": 显赫武器
   # Categories the builder does not hold yet. DE's Public Export compatName
@@ -2697,15 +2704,21 @@ ui:
   "Coda": 终幕
   "Syndicate": 集团
   "Incarnon": 灵化
-  # WEAPON CLASSES — transcribed from DE's Public Export, the `compatName` a mod
-  # card prints for the class ("Swords" -> 剑). Crossbow, Dual Pistols, Dual
-  # Shotguns, Launcher, Shotgun Sidearm and Sentinel Weapon have no compatName
-  # of their own and stay English until a source names them.
+  # WEAPON CLASSES — mod `compatName` strings from DE's Public Export plus
+  # sub-classes that share a mod pool (`Dual Pistols`, `Launcher`, etc.).
   "Rifle": 步枪
   "Shotgun": 霰弹枪
   "Sniper": 狙击枪
   "Bow": 弓箭
+  "Crossbow": 弩
+  "Launcher": 发射器
   "Pistol": 手枪
+  "Dual Pistols": 双持手枪
+  "Dual Shotguns": 双持霰弹枪
+  "Shotgun Sidearm": 霰弹手枪
+  "Sentinel Weapon": 守护武器
+  "Beast Claws": 野兽利爪
+  "Bayonet": 刺刀
   "Assault Saw": 突击锯
   "Blade And Whip": 剑鞭
   "Claws": 利爪

@@ -15,6 +15,17 @@ let hotFilter = slotFilterNew();
 let hotAll = false;
 const HOT_SHOWN = 9;
 
+const HOT_COMPANION_KIND = {
+  sentinel: "Sentinel",
+  kavat: "Kavat",
+  kubrow: "Kubrow",
+  vulpaphyla: "Vulpaphyla",
+  predasite: "Predasite",
+  hound: "Hound",
+  moa: "MOA",
+  helminth: "Helminth Charger",
+};
+
 const HOT_FOCUS_SCHOOLS = [
   { id: "madurai", name: "Madurai", pol: "Madurai_Pol.svg" },
   { id: "naramon", name: "Naramon", pol: "Naramon_Pol.svg" },
@@ -91,7 +102,7 @@ function hotBuildEntries() {
         name: tr(c.name),
         href: companionPath(c),
         img: null,
-        tags: [tr(c.kind || "Companion")],
+        tags: [tr(HOT_COMPANION_KIND[c.kind] || c.kind || "Companion")],
         score: Number(cScores[c.id]) || 0,
       });
     }
@@ -189,7 +200,7 @@ function renderHomeHot() {
           ${hotArtHtml(e, "hart")}
           <div class="hmain">
             <div class="hname">${escHtml(e.name)}</div>
-            <div class="hmeta">${pct ? `<span class="hbar" aria-hidden="true"><i style="width:${pct}%"></i></span>` : ""}<span class="hsub">${escHtml(e.tags.join(" · "))}</span></div>
+            <div class="hmeta">${pct ? `<span class="hot-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>` : ""}<span class="hsub">${escHtml(e.tags.join(" · "))}</span></div>
           </div>
           <span class="hkind">${escHtml(e.kind)}</span>
         </a>`;
@@ -197,7 +208,7 @@ function renderHomeHot() {
     : "";
 
   box.innerHTML = `<div class="hot-top">
-      <h2 class="home-h">${escHtml(tr("Popular"))} <span class="muted">${ranked} / ${rows.length}</span></h2>
+      <h2 class="home-h">${escHtml(tr("Popular"))}</h2>
       <div class="hot-tabs">${tabsHtml}</div>
     </div>
     ${filterHtml}

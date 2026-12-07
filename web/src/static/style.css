@@ -1425,8 +1425,8 @@ body.on-home #home-nav .slotf-search{display:none}
 .hname{font-size:13.8px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hmeta{display:flex;align-items:center;gap:6px;margin-top:3px;min-width:0}
 .hsub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hbar{width:54px;height:3px;border-radius:999px;background:color-mix(in srgb,var(--text) 8%,transparent);overflow:hidden;flex:0 0 auto}
-.hbar i{display:block;height:100%;background:var(--accent);opacity:.68;border-radius:999px}
+.hot-bar{width:54px;height:3px;border-radius:999px;background:color-mix(in srgb,var(--text) 8%,transparent);overflow:hidden;flex:0 0 auto}
+.hot-bar i{display:block;height:100%;background:var(--accent);opacity:.68;border-radius:999px}
 .hkind{font-size:10.5px;color:var(--text-2);border:1px solid var(--line);background:var(--surface);padding:2px 7px;border-radius:999px;white-space:nowrap}
 .hot-foot{margin-top:10px;display:flex;justify-content:flex-end}
 @media(max-width:820px){
