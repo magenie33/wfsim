@@ -226,6 +226,10 @@ async function route() {
   // four pages below are the ones a document carries only when it IS one of
   // them (`11-page-bodies.js`), and the route runs again once the file lands —
   // `ensurePageBodies` answers null the second time, so it cannot loop.
+  if (w || wfHit || opRoute || compHit || stub) {
+    const cardsAsk = ensureI18nCards();
+    if (cardsAsk) cardsAsk.then(() => { if (routeGen === gen) route(); });
+  }
   const away = dl ? "download-page" : support ? "support-page"
     : bench ? "bench-page" : null;
   if (away) {

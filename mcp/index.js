@@ -6,7 +6,8 @@
 // It holds no state between requests (Streamable HTTP without sessions). It
 // offers the headless queries, and — to a key its person claimed — that
 // person's saved builds (docs/AGENT.md §"The MCP server").
-import { wasm_bindgen, module, ENGINE_DIGEST, ENGINE_PACKS } from "./engine.js";
+import * as engineMod from "./engine.js";
+const { wasm_bindgen, module, ENGINE_DIGEST, ENGINE_PACKS } = engineMod;
 import { HEADLESS_ABOUT, HEADLESS_QUERIES, HEADLESS_RETIRED, headlessCheckArgs, headlessNo, headlessSchema, headlessToolName,
   headlessUnknown, publishedBoardReader } from "./headless.js";
 import { ACCOUNT_TOOLS, callAccount } from "./account.js";
@@ -80,7 +81,7 @@ const host = (env) => {
   });
   return {
     meta: () => meta ??= api("/api/meta"),
-    names: () => names ??= Object.values(api("/api/i18n")),
+    names: () => names ??= Object.values(engineMod.I18N_NAMES || api("/api/i18n/names")),
     board: (id, ruler) => reader.weapon(meta ??= api("/api/meta"), id, ruler).catch(() => null),
     api: async (path, body) => api(path, body),
     tr: (s) => s,

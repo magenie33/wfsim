@@ -232,7 +232,7 @@ const HEADLESS_PAGE_HOST = {
 /// is what the door can say that a caller with no page cannot use.
 const HEADLESS_DOOR_ACTIONS = HEADLESS_QUERIES.map((q) => ({
   id: q.id, query: true, what: q.page ? `${q.what} ${q.page}` : q.what, anchor: q.anchor, args: q.args,
-  run: (args) => q.run(args, HEADLESS_PAGE_HOST),
+  run: async (args) => { await ensureAltNames(); return q.run(args, HEADLESS_PAGE_HOST); },
 }));
 
 /// THE LAST RUN, without the arrays that exist to draw a chart or a replay —

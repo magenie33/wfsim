@@ -186,7 +186,7 @@ async function ocrRead(blob) {
   ocrNote = { state: "reading", first: !ocrWorker };
   renderRivenOcr();
   try {
-    const lines = await ocrLines(blob);
+    const [lines] = await Promise.all([ocrLines(blob), ensureAltNames()]);
     const pool = (META.riven_stats || {})[w.riven_class] || [];
     const res = rivenFromOcr(pool, [I18N].concat(ALT_NAMES || []).filter(Boolean), lines.map((l) => l.text));
     const at = (x) => ({ id: x.id, roll: 1, value: x.value });

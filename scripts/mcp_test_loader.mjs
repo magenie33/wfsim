@@ -8,7 +8,7 @@ export async function load(url, context, next) {
   source = source.replace(/^import module from "([^"\n]+)";$/m, (_, p) =>
     'import {readFileSync as readPackFile} from "node:fs";\nconst module=new WebAssembly.Module(readPackFile(new URL('
     + JSON.stringify(new URL(p, url).href) + ')));');
-  source = source.replace(/^import (pack\d+) from "([^"\n]+)";$/gm, (_, name, p) =>
+  source = source.replace(/^import (pack\d+|I18N_NAMES) from "([^"\n]+)";$/gm, (_, name, p) =>
     'const ' + name + '=JSON.parse(readPackFile(new URL(' + JSON.stringify(new URL(p, url).href) + '),"utf8"));');
   return { format: 'module', source, shortCircuit: true };
 }
