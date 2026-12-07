@@ -10,9 +10,7 @@
 //      堕落重型机枪手, and a wiki URL built from that lands on nothing. The
 //      link must come from the English name in EVERY language, which is why
 //      the whole check runs twice.
-//   3. A silent modelling gap. An Acolyte carries damage attenuation whose
-//      constants DE has never published, so the number this app gives against
-//      one is too HIGH — and a caveat nobody can see is a wrong number.
+//   3. The target card must disclose the selected unit’s outstanding mechanics.
 //   4. A vulnerability column that never arrives. The Thrax's Void x1.5 rides
 //      a FactionDamageOverride, which spent this whole project being parsed
 //      and dropped; the column is now what decides which elements a build
@@ -139,7 +137,8 @@ for (const lang of ["en", "zh"]) {
     check(`${tag} ${who}: the wiki link is the ENGLISH page`,
       card.href === `https://wiki.warframe.com/w/${want}`, card.href);
   }
-  check(`${tag} the acolyte states what is not modeled`, /⚠/.test(r.acolyte.gap), r.acolyte.gap);
+  check(`${tag} the Demolisher states what is not modeled`, /⚠/.test(r.demolisher.gap), r.demolisher.gap);
+  check(`${tag} Acolyte attenuation is available`, !/attenuation|伤害衰减/i.test(r.acolyte.gap), r.acolyte.gap);
   // The column, end to end: data file -> override resolution -> api -> card.
   const thrax = r.roster.find((e) => e.id === "thrax_centurion");
   check(`${tag} the Thrax's OVERRIDE column arrives (Void ×1.5)`,

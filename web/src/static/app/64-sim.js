@@ -894,10 +894,7 @@ const enemyImg = (en, cls) => {
   return src ? `<img class="${cls}" src="${src}" alt="" onerror="this.style.display='none'"/>` : "";
 };
 
-// What a run against this unit does not account for (`unmodeled` in its data
-// file). An Acolyte carries damage attenuation whose constants DE has never
-// published, so the number this app reports against one is too HIGH — that is
-// a thing to say on the card, not a thing to leave the reader to discover.
+// Target cards display the limitations declared by the selected enemy.
 const enemyCaveat = (en) => {
   const gaps = (en && en.unmodeled) || [];
   return gaps.length

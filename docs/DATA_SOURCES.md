@@ -1091,33 +1091,35 @@ the object the game spawns — and the other one is explainable:
   the same revision that carried the U40 changes (rev 2731762, health
   550→2500, shield 200→1500), i.e. after seeing both.
 
-Unresolved until measured in-game. Recorded so a measurement can settle it.
+The Acolyte client records also give 2500 health and 1500 shields. A head
+hit combines 1.5 × 0.666 for a net 0.999 multiplier and uses the ordinary
+weapon critical multiplier. The
+controller has no explicit armour override. The catalog retains the wiki
+base armour of 50 pending a spawned-target armour measurement.
 
 **Status limits.** The Acolyte damage controller binds the VIP injury handlers for Heat,
 Electricity, Toxin, Gas and Slash. These handlers allow four stacks of each
 damaging status. Impact and Puncture each cap at three. Heat uses one record
 per hit with a separate duration. At capacity the next hit evicts the oldest
-live contribution. Tests for ordinary Heat's shared refresh cannot establish
-which weapon supplies the elemental multiplier after a VIP Heat record leaves.
+live contribution, including when its replacement has insufficient duration to
+deal damage. VIP Heat groups independently by attacker, weapon and behavior.
+A second weapon uses its own Heat modifier. Electricity and Gas damage from
+a neighbouring host consumes no status slots on the recipient. On host death,
+Gas keeps its phase for the mean remaining record duration and Electricity ends.
 
-**Damage attenuation.** All six use the `DPS_TONEMAP_FIXED` controller mode. The Acolyte
-controller declares lower and upper peak-health factors of 10, DPS-health
-factors of 1 and 0.3, upper scaling level 100, and post-critical scaling.
-Misery overrides the resistance curve. The simulator's fixed one-second
-budget cannot represent this controller. Its target cards flag attenuation
-until the response to an isolated hit, repeated hits, and grouped status
-damage is calibrated. [DE hotfix 40.0.2](https://www.warframe.com/en/patch-notes/pc/40-0-2)
-
-**Calibration controls.** Use a fixed target level, hit location and critical
-tier. Measure one low-damage hit, an isolated heavy hit, and a burst of the
-same raw total, then repeat at a second level and on Misery. For status, keep
-damage below the attenuation range established by the low-damage control.
-Apply a strong first stack and four distinguishable weaker stacks, then stop
-firing. Record each tick and expiry. Repeat Heat with two distinct Heat
-bonuses in both orders, including a shorter-lived first source. For
-Electricity and Gas, repeat with a second nearby host and record damage on
-both targets. Nearby radial ticks can hit an Acolyte without occupying a
-slot on it. Isolate the Acolyte for the four-stack control.
+**Damage attenuation.** All six targets apply fixed post-critical attenuation.
+The peak knee is ten times maximum health, with a minimum of 1000, divided by
+fire rate (minimum one). Native multi-pellet firearms multiply the denominator
+by 0.25. Melee and status ticks use a denominator of one. A hit of size D
+at knee K becomes K × (D/K) / (1 + D/K) before DPS scaling. The DPS reference
+falls linearly from 100% of maximum health at level zero to 30% at level 100,
+with a minimum of 1000. Each attacker maintains separate shield and health
+histories, with 64 buckets per second, pending damage in the current frame,
+and a two-second smoothed response. Overguard bypasses both histories.
+Misery uses the same calculation; its tier table is inactive in this mode.
+Status records keep the incoming seed and undergo attenuation when they tick.
+The client controls A2, A5, A8, A9 and S1–S3 provide the regression values.
+[DE hotfix 40.0.2](https://www.warframe.com/en/patch-notes/pc/40-0-2)
 
 ## The faction vulnerability column, checked cell by cell
 

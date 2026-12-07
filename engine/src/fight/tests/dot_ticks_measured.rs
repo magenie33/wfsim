@@ -239,7 +239,7 @@ fn a_burn_nullified_by_negative_duration_strips_nothing() {
     // Status duration -110%: the proc's expiry is before its own instant.
     let sd = -0.1;
     let mut d = DebuffState::default();
-    d.apply_heat(1.0, 3.0, 1.0 + 6.0 * sd, None, HeatOrigin { proc_base: 0.0, bracket: 1.0, depth: 0, unit: 0.0 });
+    d.apply_heat(1.0, 3.0, 1.0 + 6.0 * sd, None, HeatOrigin { source: None, proc_base: 0.0, bracket: 1.0, depth: 0, unit: 0.0 });
     assert!(d.heat.is_none());
     for now in [1.5, 5.0, 60.0] {
         d.prune(now, sd);
@@ -277,7 +277,7 @@ fn heat_cap_keeps_the_most_recent_contributions_fifo() {
     // Uncapped: every contribution folds into the consolidated tick.
     let mut d = DebuffState::default();
     for c in [1.0, 2.0, 3.0, 4.0, 5.0] {
-        d.apply_heat(0.0, c, 6.0, None, HeatOrigin { proc_base: 0.0, bracket: 1.0, depth: 0, unit: 0.0 });
+        d.apply_heat(0.0, c, 6.0, None, HeatOrigin { source: None, proc_base: 0.0, bracket: 1.0, depth: 0, unit: 0.0 });
     }
     assert_eq!(d.heat.as_ref().unwrap().value, 15.0);
 
@@ -286,7 +286,7 @@ fn heat_cap_keeps_the_most_recent_contributions_fifo() {
     // ignore-new model would have frozen it at 1+2+3=6).
     let mut d = DebuffState::default();
     for c in [1.0, 2.0, 3.0, 4.0, 5.0] {
-        d.apply_heat(0.0, c, 6.0, Some(3), HeatOrigin { proc_base: 0.0, bracket: 1.0, depth: 0, unit: 0.0 });
+        d.apply_heat(0.0, c, 6.0, Some(3), HeatOrigin { source: None, proc_base: 0.0, bracket: 1.0, depth: 0, unit: 0.0 });
     }
     let h = d.heat.as_ref().unwrap();
     assert_eq!(h.recent.iter().map(|entry| entry.value).collect::<Vec<_>>(), [3.0, 4.0, 5.0]);
@@ -298,7 +298,7 @@ fn capped_heat_expires_each_hit_even_when_a_later_hit_lasts_longer() {
     let mut state = DebuffState::default();
     for (at, value, expiry) in [(0.0, 8.0, 6.0), (1.0, 2.0, 3.0), (2.0, 4.0, 8.0)] {
         state.apply_heat(at, value, expiry, Some(4),
-            HeatOrigin { proc_base: value * 2.0, bracket: 1.0, depth: 0, unit: 0.0 });
+            HeatOrigin { source: None, proc_base: value * 2.0, bracket: 1.0, depth: 0, unit: 0.0 });
     }
     for (at, expected, count) in [(3.0, 14.0, 3), (3.1, 12.0, 2), (6.1, 4.0, 1)] {
         state.prune(at, 1.0);
@@ -343,7 +343,7 @@ fn a_heat_pile_reports_its_depth_and_not_just_that_it_is_burning() {
     let ignite = DEBUFF_ROSTER.iter().position(|(k, _)| *k == "ignite").expect("ignite");
     let mut d = DebuffState::default();
     for _ in 0..7 {
-        d.apply_heat(0.0, 3.0, 6.0, None, HeatOrigin { proc_base: 0.0, bracket: 1.0, depth: 0, unit: 0.0 });
+        d.apply_heat(0.0, 3.0, 6.0, None, HeatOrigin { source: None, proc_base: 0.0, bracket: 1.0, depth: 0, unit: 0.0 });
     }
     assert_eq!(d.sample(1.0)[ignite].0, 7, "seven procs, seven stacks");
     // The DAMAGE was always right — this is the number that was thrown away.
@@ -352,7 +352,7 @@ fn a_heat_pile_reports_its_depth_and_not_just_that_it_is_burning() {
     // dropped as the new one lands.
     let mut c = DebuffState::default();
     for _ in 0..7 {
-        c.apply_heat(0.0, 3.0, 6.0, Some(3), HeatOrigin { proc_base: 0.0, bracket: 1.0, depth: 0, unit: 0.0 });
+        c.apply_heat(0.0, 3.0, 6.0, Some(3), HeatOrigin { source: None, proc_base: 0.0, bracket: 1.0, depth: 0, unit: 0.0 });
     }
     assert_eq!(c.sample(1.0)[ignite].0, 3);
     // …and an expired burn is no stacks at all rather than a stale count.
@@ -363,7 +363,7 @@ fn a_heat_pile_reports_its_depth_and_not_just_that_it_is_burning() {
 #[test]
 fn independent_dots_cap_per_type_fifo() {
     let dot = |v: f64, ty| Dot {
-        proc_base: 0.0, native_part: None,
+        vip_slot: 0, expiry: f64::INFINITY, proc_base: 0.0, native_part: None,
         native_group: None,
         owner: Seat::WIELDER,
         cause: u32::MAX,
@@ -404,7 +404,7 @@ fn independent_dots_cap_per_type_fifo() {
 
 fn tagged_dot(tag: u32, dtype: DamageType) -> Dot {
     Dot {
-        proc_base: 0.0, native_part: None,
+        vip_slot: 0, expiry: f64::INFINITY, proc_base: 0.0, native_part: None,
         native_group: None,
         owner: Seat::WIELDER, cause: tag, next_tick: 0.0, ticks_left: 6,
         retained: crate::model::StoredStatusSeed::supplied(f64::from(tag)), landing: ProcLanding::default(), bracket: 1.0,
@@ -501,10 +501,11 @@ fn death_clears_shared_clock_even_when_gas_survives() {
     state.push_dot(tagged_dot(2, DamageType::Gas));
     assert!(state.dots_share_clock);
     let foe = frail_target(TargetMode::InstantRespawn, 0.0, 0.0);
-    state.on_death(Seat::WIELDER, None, &foe);
+    state.on_death(0.0, Seat::WIELDER, None, &foe);
     assert!(!state.dots_share_clock);
-    assert_eq!(state.dots.len(), 2);
-    assert_eq!(state.distinct_statuses(), 1);
+    assert!(state.dots.is_empty());
+    assert_eq!(state.distinct_statuses(), 0);
+    assert_eq!(state.corpse_clouds.len(), 1);
 }
 
 #[test]
@@ -627,7 +628,7 @@ fn inactive_tick_pass_preserves_strict_cutoff_and_inclusive_heat_expiry() {
     let mut state = DebuffState::default();
     assert!(!state.tick_pass_needed(2.0));
     state.push_dot(Dot { next_tick: 3.0, ..tagged_dot(1, DamageType::Slash) });
-    state.apply_heat(1.0, 3.0, 2.0, None, HeatOrigin { proc_base: 0.0, bracket: 1.0, depth: 2, unit: 0.5 });
+    state.apply_heat(1.0, 3.0, 2.0, None, HeatOrigin { source: None, proc_base: 0.0, bracket: 1.0, depth: 2, unit: 0.5 });
     state.blast.push(BlastStack {
         charges_gauge: false, fuse: 2.5, value: 7.0, xh_bracket: 1.0, seed: u32::MAX,
     });
@@ -1012,5 +1013,90 @@ fn zero_or_negative_status_duration_boosts_same_batch_pellets_only_with_zero_dot
                 assert!((d.raw - 200.0).abs() < 1e-6, "merged beam tick stays unboosted at sd={sd}: {}", d.raw);
             }
         }
+    }
+}
+
+#[test]
+fn fixed_controller_pool_routing_matches_a5_and_a8() {
+    let unit = crate::data::enemies::all().into_iter().find(|u| u.id == "misery").unwrap();
+    let profile = unit.target_params(100, false, false, TargetMode::InstantRespawn).unwrap().attenuation;
+    let foe = Foe { base_health: 10000., base_shield: 1500., level: 100, base_level: 100,
+        attenuation: profile, ..frail_target(TargetMode::InstantRespawn, 0., 0.) };
+    let pos = crate::rules::space::Vec2::new(0., 0.);
+    let mit = DebuffState::default().mitigation(0., 1., 0., 1.);
+    for (ty, rate, raw, shield, expected_health, kill) in [
+        (DamageType::Impact, 2., 20000., 1500., 12786., true),
+        (DamageType::Toxin, 2., 20000., 1500., 14286., true),
+        (DamageType::Cinematic, 2., 20000., 1500., 14286., true),
+        (DamageType::Impact, 8., 39900., 0., 9518., false),
+        (DamageType::Impact, 8., 50000., 0., 10000., true),
+        (DamageType::Impact, 10., 10000000., 0., 9990., false),
+    ] {
+        let mut state = TargetState::spawn(&foe, pos);
+        state.shield = shield;
+        let rules = WeaponDamageRules { rate, ..1.0.into() };
+        let hit = state.apply(raw, TypeShares::single(ty), false, 0., &foe, false, &mit, rules, None);
+        assert_eq!((hit.health, hit.killed), (expected_health, kill), "{ty:?} at {rate}");
+    }
+}
+
+#[test]
+fn vip_heat_issues_separate_packets_and_a_short_hit_evicts_the_oldest_source() {
+    let p = bare(DamageType::Heat);
+    let mut a = DebuffState::default();
+    let delay = super::super::procs::vip_dot_delay(&p);
+    let add = |db: &mut DebuffState, seat: Seat, at: f64, expiry: f64, value: f64, bracket: f64| {
+        db.apply_heat(at, value, expiry, Some(4), HeatOrigin {
+            proc_base: value, bracket, depth: 0, unit: 0.5,
+            source: Some(super::super::dot::HeatSource {
+                group: radial_group_key(seat, &p), owner: seat, panel: &p as *const FightParams as usize,
+                faction: 1., first_delay: delay,
+            }),
+        });
+    };
+    add(&mut a, Seat(0), 0., 6., 100., 2.5);
+    for _ in 0..3 { add(&mut a, Seat(1), 0., 6., 10., 1.3); }
+    let mut body = Body { state: TargetState::spawn(&p.foe, p.target_at), debuffs: a, fallen: false, irradiate: Default::default() };
+    let mut record = crate::record::Record::window(0., 8., 1000, 0);
+    let mut result = RunResult::default();
+    process_ticks(&mut windows_for(&p), &mut body, &mut GalStacks::default(), &mut ArcRuntime::init(&p),
+        1.1, &p, &p, &mut result, &mut record, &mut Rng::new(1), &p.foe, 0);
+    let hits: Vec<_> = record.events().iter().filter_map(|e| match &e.kind {
+        crate::record::Kind::Damage(d) => Some((d.combatant, d.base)), _ => None,
+    }).collect();
+    assert_eq!(hits.len(), 2);
+    assert_eq!(hits[0].0, Seat(0));
+    assert_eq!(hits[1].0, Seat(1));
+    assert!((hits[0].1 - 251.25).abs() < 1e-6);
+    assert!((hits[1].1 - 39.65).abs() < 1e-6);
+    add(&mut body.debuffs, Seat(1), 1.1, 1.5, 1., 1.3);
+    body.debuffs.prune(1.51, 1.);
+    let h = body.debuffs.heat.as_ref().unwrap();
+    assert_eq!((h.stacks, h.value), (3, 30.));
+}
+
+#[test]
+fn detached_gas_retains_mean_lifetime_and_phase() {
+    let mut db = DebuffState::default();
+    for (seed, expiry) in [(100, 6.), (150, 4.)] {
+        db.push_dot(Dot { next_tick: 2., expiry, unit: 0.5, ..tagged_dot(seed, DamageType::Gas) });
+    }
+    db.on_death(1.25, Seat::WIELDER, None, &Foe::training_dummy());
+    let (pulse, end) = db.corpse_clouds[0];
+    assert_eq!((pulse.at, end - 1.25, pulse.radius_m, pulse.base_damage), (2., 3.75, 3.6, 250.5));
+    assert_eq!(db.distinct_statuses(), 0);
+}
+
+
+#[test]
+fn vip_frame_clocks_separate_final_damage_from_slot_expiry() {
+    let p = FightParams { duration_seconds: 10., ..bare(DamageType::Heat) };
+    let mut db = DebuffState::default();
+    let delay = super::super::procs::vip_dot_delay(&p);
+    assert!((delay - 61. / 60.).abs() < 1e-12);
+    for (duration, frames, ticks) in [(6.0, 360, 5), (2.0, 121, 2)] {
+        let lifetime = db.vip_lifetime(duration, &p);
+        assert_eq!((lifetime * 60.).round() as u32, frames);
+        assert_eq!(((lifetime - delay + 1e-12).floor() + 1.) as u32, ticks);
     }
 }

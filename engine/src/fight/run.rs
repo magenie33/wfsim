@@ -899,7 +899,7 @@ pub fn run_once_traced(
                 &mut me.windows, &mut bodies[0], &mut me.gal, &mut me.arc, arrival_t + 1e-9,
                 me.params, active, &mut r, rec, &mut me.d.status, &me.params.foe, 0,
             );
-            let mut area_pending = bodies[0].debuffs.has_area_pending();
+            let mut area_pending = bodies[0].debuffs.has_area_pending(arrival_t);
             let spatial_body = match &l {
                 Arrival::Shot(_) => None,
                 Arrival::Spatial(arrival) => Some(arrival.spatial.impact.body),
@@ -910,7 +910,7 @@ pub fn run_once_traced(
                         &mut me.windows, &mut bodies[b], &mut me.gal, &mut me.arc, arrival_t + 1e-9,
                         me.params, active, &mut r, rec, &mut me.d.status, spec.params, b,
                     );
-                    area_pending |= bodies[b].debuffs.has_area_pending();
+                    area_pending |= bodies[b].debuffs.has_area_pending(arrival_t);
                 }
             }
             if bodies.len() > 1 && area_pending {
@@ -1273,7 +1273,7 @@ pub fn run_once_traced(
             }
             process_ticks(&mut me.windows, &mut bodies[0], &mut me.gal, &mut me.arc, t + 1e-9,
                 me.params, active, &mut r, rec, &mut d.status, &me.params.foe, 0);
-            if bodies.len() > 1 && bodies[0].debuffs.has_area_pending() {
+            if bodies.len() > 1 && bodies[0].debuffs.has_area_pending(t) {
                 drain_area_procs(
                     &mut me.windows, &mut bodies, me.params, active, &mut area_procs,
                     &mut me.gal, &mut me.arc, &mut r, rec, t,
@@ -1498,7 +1498,7 @@ pub fn run_once_traced(
             &me.params.foe,
             0,
         );
-        if bodies.len() > 1 && bodies[0].debuffs.has_area_pending() {
+        if bodies.len() > 1 && bodies[0].debuffs.has_area_pending(t) {
             drain_area_procs(
                 &mut me.windows,
                 &mut bodies,
@@ -1613,7 +1613,7 @@ pub fn run_once_traced(
                     let falloff = rad.falloff_at(dist);
                     let mit = body.debuffs.amps(burst_at, me.fixed.status_damage, active.armor_strip_per_puncture, me.params.squad.enemy_armor_multiplier);
                     let col = body.state.incoming_column(spec.params);
-                    let settled = body.state.apply(total * falloff, shares, false, burst_at, spec.params, false, &mit, me.params.overguard_multiplier(), None);
+                    let settled = body.state.apply(total * falloff, shares, false, burst_at, spec.params, false, &mit, WeaponDamageRules { owner: me.seat, strip_armor: 0., ..me.params.weapon_damage_rules() }, None);
                     r.sources.radial += settled.effective;
                     add_by_type(&mut r.sources.radial_by_type, shares, settled.effective, &col);
                     r.note_kills(settled.killed as u32, burst_at, me.params.drop_is_in_reach(body.state.at));
@@ -2237,7 +2237,7 @@ pub fn run_once_traced(
             &mut me.windows, &mut bodies, &mut me.gal, &mut me.arc, end,
             params, me.fixed.field_active, &mut r, rec, &mut me.d.status,
         );
-        if bodies.len() < 2 || !bodies.iter().any(|b| b.debuffs.has_area_pending()) {
+        if bodies.len() < 2 || !bodies.iter().any(|b| b.debuffs.has_area_pending(end)) {
             break;
         }
         drain_area_procs(

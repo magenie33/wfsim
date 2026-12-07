@@ -347,7 +347,7 @@ pub(super) fn resolve_shard(
         }
         if killed {
             body.debuffs
-                .on_death(hit.owner, source.acid_shells, spec.params);
+                .on_death(hit.at, hit.owner, source.acid_shells, spec.params);
         } else if hit.impale_seconds > 0.0 && body.state.overguard <= 0.0 {
             body.debuffs.impaled_until = hit.at + hit.impale_seconds;
         }

@@ -100,7 +100,7 @@ pub(super) fn duplicate_status(
         foe,
         false,
         &mit,
-        params.weapon_damage_rules(),
+        WeaponDamageRules { owner, ..params.weapon_damage_rules() },
         breakdown.as_mut(),
     );
     r.sources.arcane_on_status += settled.effective;
@@ -127,7 +127,7 @@ pub(super) fn duplicate_status(
         r.note_kills(1, t, params.drop_is_in_reach(body.state.at));
         gal.bump_on_kill(params, t);
         arc.body_kill(owner, params, active, t, index, body.state.at);
-        body.debuffs.on_death(owner, params.acid_shells, foe);
+        body.debuffs.on_death(t, owner, params.acid_shells, foe);
         return true;
     }
     if let Some(pool) = settled.broken {

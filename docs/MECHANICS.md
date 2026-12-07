@@ -4166,8 +4166,9 @@ own debuff list. That keeps three rules exact at once:
 1. **Host-bound Electricity lifetime vs. lingering Gas clouds:** when a host
    dies, `DebuffState::on_death` clears its Electricity DoTs immediately so
    neighbours receive no further arcs (and a same-instant lethal Magnetic break
-   leaks zero ticks), while Gas DoTs remain on the host's slot and keep pulsing
-   to neighbours for their remaining duration.
+   leaks zero ticks), while each Gas source group leaves a world cloud with the same
+   tick phase and radius for the mean remaining duration of its stacks. A new
+   target in the slot starts with zero Gas stacks.
 2. **No phantom Condition Overload statuses:** a neighbour damaged only by a
    host's Electricity arc or Gas cloud does not gain `Electricity` or `Gas` in
    its own active status set.

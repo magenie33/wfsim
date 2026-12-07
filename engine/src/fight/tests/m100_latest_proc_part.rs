@@ -23,7 +23,7 @@ fn applications(dtype: DamageType, hits: &[(bool, bool)], lethal: bool, dense: b
     if dense {
         for _ in 0..40 {
             body.debuffs.push_dot(Dot {
-        proc_base: 0.0, native_part: None,
+        vip_slot: 0, expiry: f64::INFINITY, proc_base: 0.0, native_part: None,
         native_group: None,
                 owner: Seat::WIELDER, next_tick: 5.0, ticks_left: 6, cause: u32::MAX,
                 retained: crate::model::StoredStatusSeed::supplied(0.0), landing: ProcLanding::default(), bracket: 1.0,
@@ -87,7 +87,7 @@ fn m100_precision_flags_do_not_depend_on_the_damage_multiplier() {
             let part = BodyPart { name: "weak point".into(), multiplier: 1.0,
                 aim_weight: 1.0, is_head: head, is_weak_point: true, crit_bonus: false };
             body.debuffs.push_dot(Dot {
-        proc_base: 0.0, native_part: None,
+        vip_slot: 0, expiry: f64::INFINITY, proc_base: 0.0, native_part: None,
         native_group: None,
                 owner: Seat::WIELDER, next_tick: 0.0, ticks_left: 1, cause: u32::MAX,
                 retained: crate::model::StoredStatusSeed::supplied(10.0), landing: ProcLanding::at(1.0, &part), bracket: 1.0,

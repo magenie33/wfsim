@@ -198,6 +198,7 @@ pub(super) fn settle_area_radial(
         big_crit |= outcome.crit_tier >= 2;
         if outcome.killed {
             bodies[b].debuffs.on_death(
+                at,
                 seat,
                 if b == 0 { params.acid_shells } else { None },
                 spec.params,
@@ -282,6 +283,7 @@ fn settle_area_field_tick(
         );
         if outcome.killed {
             bodies[b].debuffs.on_death(
+                at,
                 seat,
                 if b == 0 { params.acid_shells } else { None },
                 spec.params,

@@ -426,7 +426,7 @@ pub(super) fn settle_reload_return(
                     &params.foe,
                     false,
                     &mit,
-                    params.weapon_damage_rules(),
+                    WeaponDamageRules { owner, ..params.weapon_damage_rules() },
                     None,
                 );
                 r.pellets += 1;
@@ -439,7 +439,7 @@ pub(super) fn settle_reload_return(
                 if settled.killed {
                     gal.bump_on_kill(params, at);
                     arc.body_kill(owner, params, params, at, 0, bodies[0].state.at);
-                    bodies[0].debuffs.on_death(owner, params.acid_shells, &params.foe);
+                    bodies[0].debuffs.on_death(at, owner, params.acid_shells, &params.foe);
                 } else {
                     let received_sc = bodies[0].debuffs.received_proc_chance(params.status_chance, at);
                     let procs = crate::rules::status::procs_for_hit(
@@ -537,7 +537,7 @@ pub(super) fn settle_reload_return(
                         spec.params,
                         false,
                         &mit,
-                        params.weapon_damage_rules(),
+                        WeaponDamageRules { owner, ..params.weapon_damage_rules() },
                         None,
                     );
                     r.sources.radial += settled.effective;
@@ -546,7 +546,7 @@ pub(super) fn settle_reload_return(
                     if settled.killed {
                         gal.bump_on_kill(params, at);
                         arc.body_kill(owner, params, params, at, bi, body.state.at);
-                        body.debuffs.on_death(owner, if bi == 0 { params.acid_shells } else { None }, spec.params);
+                        body.debuffs.on_death(at, owner, if bi == 0 { params.acid_shells } else { None }, spec.params);
                     } else {
                         let received_sc = body.debuffs.received_proc_chance(explosion.status_chance, at);
                         let procs = crate::rules::status::procs_for_hit(

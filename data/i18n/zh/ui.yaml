@@ -1768,7 +1768,6 @@ ui:
   "current": 当前
   "cycle": 循环
   "damage attenuation": 伤害衰减
-  "mixed-source Heat inheritance": 不同来源的火焰异常继承
   "damage on its own multiplier — applied once, to the hit and to the status alike": 独立乘区的伤害加成——只吃一次，直伤和异常都是一次
   "damage reduction": 伤害减免
   dealt: 打出

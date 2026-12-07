@@ -129,10 +129,11 @@ fn main() {
         scenario.arena.target.max_health(),
         scenario.arena.target.armor(),
         match scenario.arena.target.attenuation {
-            Some(a) => format!(
+            Some(wfsim_engine::target::Attenuation::Fixed { .. }) => " | post-crit damage attenuation".into(),
+            Some(wfsim_engine::target::Attenuation::Budget { instance_fraction, dps_fraction }) => format!(
                 " | attenuation: instance {:.0}% / dps {:.0}% of max HP (ESTIMATES)",
-                a.instance_fraction * 100.0,
-                a.dps_fraction * 100.0
+                instance_fraction * 100.0,
+                dps_fraction * 100.0
             ),
             None => String::new(),
         }

@@ -36,6 +36,7 @@ mod arcane;
 mod irradiate;
 mod params;
 mod pools;
+mod attenuation;
 mod target_state;
 mod shield_recharge;
 mod dot;

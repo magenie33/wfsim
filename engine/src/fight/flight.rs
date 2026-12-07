@@ -833,7 +833,7 @@ pub(super) fn land_the_shot(
                             None,
                             false,
                         ) {
-                            g.bodies[index].debuffs.on_death(me.seat, active.acid_shells, foe);
+                            g.bodies[index].debuffs.on_death(t, me.seat, active.acid_shells, foe);
                         }
                     }
                 }

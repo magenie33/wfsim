@@ -21,16 +21,14 @@ stats:
   overguard: 0
   affinity: 750
 
+attenuation:
+  fixed_post_crit: { peak_fraction: 10, dps_low: 1, dps_high: 0.3, upper_level: 100, native_pellet_factor: 0.25 }
 status_stack_caps:
   general: 4
   impact: 3
   puncture: 3
 
-# Multis "Head: 1.0x": a headshot deals no extra damage, and a 1x location is
-# not crit-headshot eligible either (wiki Critical_Hit §Critical Headshots
-# doubles crit damage only above 1x). `is_head` still holds — a mod that gates
-# on a headshot reads the LOCATION, not its multiplier.
-
+# The head proxy combines a 1.5 part multiplier with 0.666 attenuation.
 hit_proxies:
   - {"weakness": 0.0, "damage_multiplier": 0.666}
   - {"weakness": 0.0}
@@ -49,13 +47,9 @@ body_parts:
     is_head: false
     crit_bonus: false
   - name: head
-    multiplier: 1.0
+    multiplier: 0.999
     is_head: true
     crit_bonus: false
-
-# What this target's numbers do NOT account for. Shown on the target card:
-# a caveat the reader never sees is a wrong number, not a known limitation.
-unmodeled: [damage attenuation, mixed-source Heat inheritance]
 
 # Raw wiki text, not yet modeled in the engine.
 mechanics:

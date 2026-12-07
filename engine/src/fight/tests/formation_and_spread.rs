@@ -942,7 +942,7 @@ fn a_blast_is_one_hit_per_moment_however_many_stacks_share_it() {
 #[test]
 fn a_gas_cloud_survives_the_death_and_nothing_else_does() {
     let dot = |dtype| Dot {
-        proc_base: 0.0, native_part: None,
+        vip_slot: 0, expiry: f64::INFINITY, proc_base: 0.0, native_part: None,
         native_group: None,
         owner: Seat::WIELDER,
         cause: u32::MAX,
@@ -956,13 +956,11 @@ fn a_gas_cloud_survives_the_death_and_nothing_else_does() {
     d.blast.push(BlastStack { charges_gauge: false, fuse: 9.0, value: 30.0, xh_bracket: 1.0, seed: u32::MAX });
     d.microwave = true;
 
-    d.on_death(Seat::WIELDER, None, &frail_target(TargetMode::InstantRespawn, 0.0, 0.0));
+    d.on_death(0.0, Seat::WIELDER, None, &frail_target(TargetMode::InstantRespawn, 0.0, 0.0));
 
-    assert_eq!(d.dots.len(), 1, "only the cloud stays: {:?}", d.dots);
-    assert_eq!(d.dots[0].dtype, DamageType::Gas);
-    assert_eq!(d.dots[0].ticks_left, 4, "…with its own remaining duration");
-    assert!(!d.has_only_native_radial_seeds(DamageType::Gas));
-    assert!(d.has_only_native_radial_seeds(DamageType::Electricity));
+    assert!(d.dots.is_empty());
+    assert_eq!(d.corpse_clouds.len(), 1);
+    assert_eq!(d.corpse_clouds[0].1, 4.0);
     assert!(d.blast.is_empty(), "the stacks detonated on the way out");
     assert!(!d.microwave, "everything else was the dead individual's");
     // …AND THE DETONATION IS OWED TO THE NEIGHBOURS: 300% a stack against
@@ -2060,7 +2058,7 @@ fn magnetic_break_electricity_dies_with_host_and_never_leaks_on_lethal_break() {
             &mut gal, &mut arc, &mut r, &mut rec, 0.01, &mut rng_s,
         );
         if kill_at_half {
-            bodies[0].debuffs.on_death(Seat::WIELDER, None, &p.foe);
+            bodies[0].debuffs.on_death(0.0, Seat::WIELDER, None, &p.foe);
         }
         // Settle remaining window through t = 6.0 and drain.
         process_ticks(

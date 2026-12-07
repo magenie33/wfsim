@@ -19,6 +19,8 @@ stats:
   overguard: 0
   affinity: 750
 
+attenuation:
+  fixed_post_crit: { peak_fraction: 10, dps_low: 1, dps_high: 0.3, upper_level: 100, native_pellet_factor: 0.25 }
 status_stack_caps:
   general: 4
   impact: 3
@@ -43,11 +45,10 @@ body_parts:
     is_head: false
     crit_bonus: false
   - name: head
-    multiplier: 1.0
+    multiplier: 0.999
     is_head: true
     crit_bonus: false
 
-unmodeled: [damage attenuation, mixed-source Heat inheritance]
 
 source:
   url: https://wiki.warframe.com/w/Module:Enemies/data/stalker

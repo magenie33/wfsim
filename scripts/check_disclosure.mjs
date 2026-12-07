@@ -204,8 +204,7 @@ for (const lang of ["en", "zh"]) {
       closePopovers();
     } catch (e) { out.arcErr = String(e).slice(0, 90); }
 
-    // 5. THE ENEMY CAVEAT — an Acolyte carries damage attenuation nobody has
-    //    the constants for, so our number against one is too high.
+    // Target-specific limitations appear on the enemy card.
     out.enemyGap = [...document.querySelectorAll('.en-gap')].map(e => e.textContent.trim());
 
     // 6. MOD CARDS, on a weapon whose POOL has something to admit. The Stug's

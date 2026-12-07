@@ -57,14 +57,26 @@ impl ScalingFaction {
     }
 }
 
-/// Boss-type damage attenuation parameters from the data file. The wiki
-/// documents the STRUCTURE (per-instance and per-second caps proportional
-/// to Max Health, per player) but not the constants - data files record
-/// current-belief estimates.
+/// Pool attenuation selected by the target's damage controller.
 #[derive(Debug, Clone, Copy, Deserialize)]
-pub struct AttenuationSpec {
-    pub max_instance_fraction_of_health: f64,
-    pub max_dps_fraction_of_health: f64,
+#[serde(untagged)]
+pub enum AttenuationSpec {
+    Budget {
+        #[serde(rename = "max_instance_fraction_of_health")]
+        instance_fraction: f64,
+        #[serde(rename = "max_dps_fraction_of_health")]
+        dps_fraction: f64,
+    },
+    Fixed { fixed_post_crit: FixedAttenuation },
+}
+
+#[derive(Debug, Clone, Copy, Deserialize)]
+pub struct FixedAttenuation {
+    pub peak_fraction: f32,
+    pub dps_low: f32,
+    pub dps_high: f32,
+    pub upper_level: u32,
+    pub native_pellet_factor: f32,
 }
 
 /// Per-unit status stack caps (Acolytes: general 4, Impact and Puncture 3).
@@ -701,14 +713,13 @@ body_parts: [{ name: body, multiplier: 1.0 }]
             // VIP injury handlers supply the per-type ceilings.
             let caps = a.status_stack_caps.unwrap_or_else(|| panic!("{}", a.id));
             assert_eq!((caps.general, caps.impact, caps.puncture), (4, 3, Some(3)), "{}", a.id);
-            // Multis "Head: 1.0x" — no headshot damage, so no crit headshot.
+            // HeadNoCrit combines its part and proxy multipliers.
             let head = a.body_parts.iter().find(|p| p.is_head).unwrap();
-            assert_eq!(head.multiplier, 1.0, "{}", a.id);
+            assert_eq!(head.multiplier, 0.999, "{}", a.id);
             assert!(!head.crit_bonus, "{}", a.id);
             assert!(!a.can_be_eximus && !a.mercy_eligible, "{}", a.id);
-            // The target card identifies the uncalibrated attenuation curve.
-            assert!(a.attenuation.is_none(), "{}", a.id);
-            assert!(!a.unmodeled.is_empty(), "{}", a.id);
+            assert!(matches!(a.attenuation, Some(AttenuationSpec::Fixed { .. })), "{}", a.id);
+            assert!(!a.unmodeled.iter().any(|gap| gap == "damage attenuation"));
         }
     }
 
@@ -776,7 +787,7 @@ body_parts: [ { name: body, multiplier: 1.0 } ]
         assert_eq!(t.base_shield, 50.0);
         assert!((t.max_shield() - 50.0).abs() < 1e-9);
         let a = t.attenuation.unwrap();
-        assert!((a.instance_fraction - 0.05).abs() < 1e-12);
+        assert!(matches!(a, AttenuationSpec::Budget { instance_fraction: 0.05, .. }));
         let c = t.stack_caps.unwrap();
         assert_eq!((c.general, c.impact), (4, 3));
     }

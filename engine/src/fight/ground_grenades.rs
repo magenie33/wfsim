@@ -207,7 +207,7 @@ pub(super) fn shock(
         spec.params,
         false,
         &mit,
-        1.,
+        WeaponDamageRules { owner: trap.owner, ..1.0.into() },
         bd.as_mut(),
     );
     ledger::settle(
@@ -233,7 +233,7 @@ pub(super) fn shock(
     if hit.killed {
         r.note_kills(1, trap.at, turn.params.drop_is_in_reach(actor.state.at));
         actor.debuffs.trap_mark = None;
-        actor.debuffs.on_death(trap.owner, None, spec.params);
+        actor.debuffs.on_death(trap.at, trap.owner, None, spec.params);
     } else if !spec.params.status_immunities.contains(&DamageType::Electricity) {
         let scale = InstanceScale {
             extra_proc_seconds: 0.,

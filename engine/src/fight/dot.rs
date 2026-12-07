@@ -31,6 +31,8 @@ impl ProcLanding {
 /// landed on — a gas cloud is ONE entity and its neighbours take its number.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Dot {
+    pub(super) vip_slot: u32,
+    pub(super) expiry: f64,
     /// WHO APPLIED IT. A status pile is the BODY's and its ticks pay out long
     /// after the shot that seeded them, so without this the damage is credited
     /// to whoever is firing WHEN IT TICKS — which with one seat is always
@@ -235,17 +237,10 @@ impl Dot {
     }
 }
 
-/// The Heat singleton accumulator (data/debuffs/ignite.yaml): ONE entity
-/// per target; each proc adds its contribution to the tick value and
-/// refreshes the shared expiry; ticks stay anchored to the FIRST proc.
-/// THE SOURCE-SIDE FACTS A HEAT ENTITY IS BORN WITH, taken from its first proc.
-///
-/// One type because they are set together, read together and never
-/// individually: Heat is one entity per target with one clock, so the first
-/// proc decides all three and every later contribution on this target is the
-/// same weapon in the same fight.
+/// Source multipliers for a Heat record. Capped handlers retain one origin per hit.
 #[derive(Clone, Copy)]
 pub(super) struct HeatOrigin {
+    pub(super) source: Option<HeatSource>,
     pub(super) proc_base: f64,
     /// The mod-side element bracket, as [`Dot::bracket`].
     pub(super) bracket: f64,
@@ -256,7 +251,19 @@ pub(super) struct HeatOrigin {
     pub(super) unit: f64,
 }
 
+#[derive(Clone, Copy)]
+pub(super) struct HeatSource {
+    pub(super) group: crate::rules::status::radial::GroupKey,
+    pub(super) owner: Seat,
+    pub(super) panel: usize,
+    pub(super) faction: f64,
+    pub(super) first_delay: f64,
+}
+
+#[derive(Clone, Copy)]
 pub(super) struct HeatContribution {
+    pub(super) origin: HeatOrigin,
+    pub(super) next_tick: f64,
     pub(super) value: f64,
     pub(super) proc_base: f64,
     pub(super) expiry: f64,
@@ -301,6 +308,19 @@ pub(super) struct HeatEntity {
     /// ramp while kept refreshed"*. Under a per-unit cap it holds at the cap,
     /// since the oldest contribution is dropped as the new one lands.
     pub(super) stacks: u32,
+}
+
+#[wfsim_gas_macro::metered]
+impl HeatSource {
+    pub(super) fn live(self, p: &FightParams, foe: &Foe, now: f64, w: &CardWindows) -> (f64, f64) {
+        if self.panel == p as *const FightParams as usize {
+            (p.element_at(DamageType::Heat, now, w), p.faction_at_time_for(now, foe))
+        } else if let Some(source) = p.also_acting.iter().find(|s| self.panel == *s as *const FightParams as usize) {
+            (source.scheduled_element_at(DamageType::Heat, now), source.faction_at_time_for(now, foe))
+        } else {
+            (0., self.faction)
+        }
+    }
 }
 
 /// A Blast (Detonate) stack: the fuse fires a single-target hit; the 10th

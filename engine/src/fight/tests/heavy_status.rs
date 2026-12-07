@@ -2,7 +2,7 @@ use super::*;
 
 fn stored_dot(dtype: DamageType, ticks_left: u32, frozen: f64) -> Dot {
     Dot {
-        proc_base: 0.0, native_part: None,
+        vip_slot: 0, expiry: f64::INFINITY, proc_base: 0.0, native_part: None,
         native_group: None,
         owner: Seat::WIELDER, cause: u32::MAX, seed: u32::MAX,
         next_tick: 1.0, ticks_left, retained: crate::model::StoredStatusSeed::supplied(frozen), landing: ProcLanding::default(), bracket: 1.0,
@@ -90,7 +90,7 @@ fn typed_cashout_accounting_preserves_pool_and_attenuation_totals() {
         p.foe.base_health = 1000.0;
         p.foe.base_overguard = overguard;
         p.foe.base_shield = shield;
-        if capped { p.foe.attenuation = Some(crate::target::Attenuation { instance_fraction: 0.1, dps_fraction: 1.0 }); }
+        if capped { p.foe.attenuation = Some(crate::target::Attenuation::Budget { instance_fraction: 0.1, dps_fraction: 1.0 }); }
         let mut plain = TargetState::spawn(&p.foe, p.target_at);
         let mut typed = plain.clone();
         let mitigation = DebuffState::default().mitigation(0.0, 1.0, 0.0, 0.0);

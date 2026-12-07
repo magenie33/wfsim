@@ -15,15 +15,6 @@ the page is for a player deciding whether to trust a number.
 
 ---
 
-## Acolyte attenuation and Heat inheritance
-
-Acolyte fights omit damage attenuation. Direct hits, single-target ticks and
-radial ticks need calibration against the same target at the same level.
-The engine tracks individual capped Heat contributions and their expiries.
-It still uses the initial burn's Heat bracket while the burn remains active.
-The damage multiplier after its original source expires or is evicted needs
-a two-source control. See the [Acolyte calibration controls](DATA_SOURCES.md#the-acolytes).
-
 ## Warframe ability execution
 
 The Warframe panel resolves the four equipped slots, their declared input
