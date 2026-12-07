@@ -181,6 +181,7 @@ async function checkSignals() {
   assert.equal(job.status.sims_planned, 0, "an unknown final total stays unknown");
   workers[0].emit({ kind: "progress", payload: { phase: "running", rounds: 0, jobs: 2, sims_done: 3 } });
   assert.equal(job.status.sims_done, 15);
+  assert.equal(job.status.final_sims_done, 3, "final progress excludes the twelve search fights");
   now = 4000;
   workers[0].emit({ kind: "alive", source: "engine" });
   assert.equal(job.status.activity, "final_simulation");
@@ -238,6 +239,7 @@ async function checkSignals() {
   assert.deepEqual(messages.filter(m => m.kind === "verify_final").map(m => [m.index, m.replay]), [[2,"c"],[0,"a"]]);
   other.emit({kind:"progress", payload:{sims_done:500}});
   assert.equal(finals.status.sims_done, 500);
+  assert.equal(finals.status.final_sims_done, 500);
   other.emit({kind:"result", payload:{ok:true,receipt:"first"}});
   await drain();
   assert.equal(finals.status.sims_done, 1000);

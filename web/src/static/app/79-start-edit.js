@@ -302,7 +302,17 @@ function renderOptFinal() {
 
 let optCompatibility = null, optCompatibilityTimer = null, optCompatibilityPending = "";
 const optCompatibilityKey = () => JSON.stringify(nameableOptimizeBody(optimizeBody()));
-const optCompatibilityBlocked = () => optCompatibility?.key === optCompatibilityKey() && !optCompatibility.result?.compatible;
+const optCompatibilityBlocked = () => optCompatibility?.key === optCompatibilityKey() && optCompatibility.result?.compatible === false;
+async function checkOptimizationRequest(body) {
+  const retry = tr("Compatibility check failed. Run again to retry.");
+  try {
+    const result = await api("/api/optimize/check", body);
+    if (result?.ok && typeof result.compatible === "boolean") return result;
+    return { ok: false, error: [retry, result?.error].filter(Boolean).join(" ") };
+  } catch (error) {
+    return { ok: false, error: retry + " " + (error?.message || String(error)) };
+  }
+}
 function renderOptCompatibility() {
   const box = $("opt-compatibility");
   if (!box || !META) return;
@@ -311,7 +321,7 @@ function renderOptCompatibility() {
     escHtml(s.compatible ? tr("compatible with final requirements") : tf(s.error || tr("The search conditions are incompatible.")))}</div>`).join("")
     : `<span class="sim-hint">${escHtml(tr("Checking compatibility…"))}</span>`;
   if (current?.error && !(current.starts || []).some(s => !s.compatible)) box.innerHTML += `<div class="opt-start-clash">${escHtml(tf(current.error))}</div>`;
-  if ($("run-opt") && current && !current.compatible) $("run-opt").disabled = true;
+  if ($("run-opt") && current?.compatible === false) $("run-opt").disabled = true;
 }
 function scheduleOptCompatibility() {
   if (!META || !opt.limits || startEdit) return;
@@ -321,17 +331,12 @@ function scheduleOptCompatibility() {
   optCompatibilityPending = key;
   renderOptCompatibility();
   optCompatibilityTimer = setTimeout(async () => {
-    let result;
-    try {
-      result = await api("/api/optimize/check", JSON.parse(key));
-      if (!result || result.ok === false) result = {compatible:false,starts:[{start:0,compatible:false,error:result?.error || tr("The search conditions are incompatible.")}]};
-    }
-    catch (e) { result = { compatible: false, starts: [{start: 0, compatible: false, error: String(e.message || e)}] }; }
+    const result = await checkOptimizationRequest(JSON.parse(key));
     if (optCompatibilityPending !== key) return;
     optCompatibilityPending = "";
     optCompatibility = { key, result };
     if (optCompatibilityKey() !== key) return;
     renderOptCompatibility();
-    $("run-opt").disabled = !!optimizationTaskForPage() || !!startsBlocked();
+    setOptimizationRunButton(optimizationTaskForPage(), startsBlocked());
   }, 250);
 }

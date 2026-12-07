@@ -89,6 +89,11 @@ try {
       out.progressFinalizing = !!document.querySelector('#opt-results .opt-bar.indeterminate')
         && !!progressRow('#user-tasks-panel', probe.id)?.querySelector('.task-progress.indeterminate')
         && optProgressOf({ phase: 'done' }) === 1;
+      heldSearch.emit(workStatus({ phase: 'running', activity: 'final_simulation', sims_done: 180,
+        final_sims_done: 20, sims_planned: 100, jobs: 2 }));
+      await pause(150);
+      out.finalCount = document.querySelector('#opt-results .opt-bar')?.getAttribute('aria-valuenow') === '20'
+        && document.querySelector('#opt-results').textContent.includes('20 / 100');
       userTaskPanelOpen = false; renderUserTasks();
       history.pushState(null, '', '/weapons/Torid/builder'); await route(); await pause(1250);
       out.progressNavigation = typeof optimizationClockTimer !== 'undefined' && optimizationClockTimer == null;
@@ -106,6 +111,13 @@ try {
       if (probe) await userTasks.remove(probe.id);
     }
     const beforeValidationApi = api;
+    try {
+      api = (path, ...args) => path === '/api/optimize/check'
+        ? Promise.resolve({ ok: false, error: 'worker stopped answering' }) : beforeValidationApi(path, ...args);
+      const refused = await runOptimize();
+      out.retryValidation = refused.ok === false && !$('run-opt').disabled
+        && $('opt-compatibility').textContent.includes('worker stopped answering');
+    } finally { api = beforeValidationApi; }
     let releaseValidation, validationHeld = false, task, editor;
     const validationGate = new Promise(resolve => { releaseValidation = resolve; });
     api = (path, body, ...rest) => {
@@ -118,6 +130,8 @@ try {
     try {
       const pending = runOptimize();
       await until(() => validationHeld);
+      updateOptEstimate();
+      out.submitting = $('run-opt').disabled && $('run-opt').textContent === tr('Preparing compute') && runOptimize() === pending;
       history.pushState(null, '', '/weapons/Phenmor/rivens'); await route(); await pause(400);
       editor = JSON.stringify(snapshotState());
       releaseValidation(); task = await pending;
@@ -266,6 +280,9 @@ try {
     return out;
   })()`, { userGesture: true });
   for (const [key, label] of Object.entries({
+    finalCount: "final verification counts only finalist fights in its fraction",
+    retryValidation: "a temporary compatibility failure allows retry with unchanged inputs",
+    submitting: "pending validation disables the run control and repeated submissions join it",
     progressUnknown: "a search with no known work total remains indeterminate",
     progressCounts: "optimizer and task center show completed work while the descent percentage stays zero",
     progressDetails: "expanded task details retain their fixed inputs without a stale duplicate work count",
