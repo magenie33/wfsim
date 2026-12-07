@@ -19,7 +19,9 @@ const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`${k}=`)
 /// check failed on that build.
 const CEILING_MB = 22;
 
-const engine = loadEngine({ pkg: arg("pkg", "") });
+// A browser compute lane installs only `pack.data` (never `pack.text` or
+// `pack.site`, `build_site_app.py` `page_packs`), so measure the same lane.
+const engine = loadEngine({ pkg: arg("pkg", ""), onlyData: true });
 const rows = JSON.parse(fs.readFileSync(path.join(ROOT, "tests/gas/rows.json"), "utf8"));
 let failures = 0;
 for (const row of rows) {

@@ -228,7 +228,16 @@ async function route() {
   // `ensurePageBodies` answers null the second time, so it cannot loop.
   if (w || wfHit || opRoute || compHit || stub) {
     const cardsAsk = ensureI18nCards();
-    if (cardsAsk) cardsAsk.then(() => { if (routeGen === gen) route(); });
+    if (cardsAsk) {
+      cardsAsk.then(() => {
+        if (routeGen !== gen) return;
+        if (w) { renderMods(); renderArcanes(); renderEvo(); }
+        else if (wfHit) renderWarframe();
+        else if (opRoute) renderOperator();
+        else if (compHit) renderCompanion();
+        else if (stub) renderPlaceholder(stub);
+      });
+    }
   }
   const away = dl ? "download-page" : support ? "support-page"
     : bench ? "bench-page" : null;
