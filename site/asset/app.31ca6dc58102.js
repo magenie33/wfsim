@@ -69,18 +69,18 @@ addEventListener("message", (e) => {
 // and anything volatile in it rewrites every one of them on every build: a
 // clock did it once per run, a commit sha does it once per commit, and both
 // bury the diffs that matter under 386 identical one-line changes.
-const BUILD_ID = "0fc72617";
+const BUILD_ID = "92e7fc75";
 // …AND WHICH COMMIT, for a human reading the footer. It is NOT part of the
 // guard and never goes into the HTML: it changes on every commit, including the
 // ones that touch nothing this page serves. Drawn at boot instead.
-const BUILD_SHA = "0d905b85+";
+const BUILD_SHA = "3548e4d7+";
 /// …AND WHICH RELEASE — the one identifier that is comparable ACROSS SHELLS.
 ///
 /// `BUILD_ID` covers this file and the markup; a release covers the engine
 /// module too, which is where two clients disagreeing about a NUMBER actually
 /// differ. When a reader says "the desktop gives me something else", this is
 /// the string that answers it, so every shell prints it — docs/DISTRIBUTION.md.
-const RELEASE_ID = "d3ac6eee0927";
+const RELEASE_ID = "796905ec0938";
 /// …AND WHICH ENGINE: a digest of the code and data a number is computed from
 /// (`engine_id` in the site build), which two results must share to be compared
 /// run by run. Translations are not in it. The dev server's is `dev`.
@@ -1208,7 +1208,7 @@ const ENGINE_WASM_BYTES = 15541256;
 /// THE ANSWERS THE BUILD ALREADY KNOWS, path to file (scripts/engine_views.mjs):
 /// a page reads its catalog from these and draws before the engine has
 /// downloaded, which then only has to be there by the first computation.
-const ENGINE_VIEWS = {"/api/meta": "/pkg/meta.c8b5bc550402.json", "/api/i18n": "/pkg/i18n.a352e6921e48.json", "/api/warframe/catalog": "/pkg/warframes.ab88d769a28d.json", "/api/catalogue": "/pkg/catalogue.ff7684a050b5.json"};
+const ENGINE_VIEWS = {"/api/meta": "/pkg/meta.c8b5bc550402.json", "/api/i18n": "/pkg/i18n.3df64506f0a2.json", "/api/warframe/catalog": "/pkg/warframes.ab88d769a28d.json", "/api/catalogue": "/pkg/catalogue.ff7684a050b5.json"};
 /// A DOWNLOAD THAT RECEIVES NOTHING FOR THIS LONG IS CUT, so a stalled line ends
 /// in a failure the lanes can report rather than in lanes that wait for ever.
 const ENGINE_STALL_MS = 60_000;
@@ -2359,10 +2359,12 @@ function quickFleet(body, n, pace = async () => {}, { keep = false, rest = () =>
   let round = emptyRound();
   const show = () => {
     const cur = live.filter(Boolean);
+    const liveFights = cur.reduce((a, s) => a + (s.sims_done || 0), 0);
     job.status = { phase: "searching", round: 0, rounds: 0, round_jobs: 0, round_runs: 0, sims_planned: 0, notes: [], ...finalStatus,
       workers: job.workers.length, starts,
       enumerated: done.builds + round.builds + cur.reduce((a, s) => a + (s.enumerated || 0), 0),
-      sims_done: done.fights + round.fights + cur.reduce((a, s) => a + (s.sims_done || 0), 0) + (finalStatus?.sims_done || 0),
+      sims_done: done.fights + round.fights + liveFights + (finalStatus?.sims_done || 0),
+      ...(finalStatus ? { final_sims_done: (finalStatus.sims_done || 0) + liveFights } : {}),
       batches_completed: done.steps, batch_builds_done: round.builds, batch_builds_total: round.total,
       batch_slices_done: round.slices_done, batch_slices_total: round.slices_total,
       ...signals.read(activity) };
@@ -24723,13 +24725,13 @@ function renderOptimizationTask(redraw = false) {
   optLastStatus = task?.progress?.status || null;
   if (task) {
     optimizationShown = task.id;
-    button.disabled = true; button.textContent = tr(task.state === "queued" ? "Waiting" : "Optimizing…");
+    setOptimizationRunButton(task, false);
     if (optLastStatus) renderOptProgress(optLastStatus);
     else box.innerHTML = `<div class="placeholder">${escHtml(tr("Waiting"))}</div>`;
   } else if (optimizationShown) {
     const ended = userTasks?.rows.find((row) => row.id === optimizationShown);
     optimizationShown = null;
-    button.textContent = tr("Run Optimizer"); updateOptEstimate();
+    updateOptEstimate();
     if (ended?.state === "succeeded" && redraw) {
       const weapon = $("weapon").value, request = editorOptimizationRequest(), key = optimizationKey(request);
       const inputKey = computationCanon(computationInput("optimize_report", request));
@@ -37492,7 +37494,17 @@ function renderOptFinal() {
 
 let optCompatibility = null, optCompatibilityTimer = null, optCompatibilityPending = "";
 const optCompatibilityKey = () => JSON.stringify(nameableOptimizeBody(optimizeBody()));
-const optCompatibilityBlocked = () => optCompatibility?.key === optCompatibilityKey() && !optCompatibility.result?.compatible;
+const optCompatibilityBlocked = () => optCompatibility?.key === optCompatibilityKey() && optCompatibility.result?.compatible === false;
+async function checkOptimizationRequest(body) {
+  const retry = tr("Compatibility check failed. Run again to retry.");
+  try {
+    const result = await api("/api/optimize/check", body);
+    if (result?.ok && typeof result.compatible === "boolean") return result;
+    return { ok: false, error: [retry, result?.error].filter(Boolean).join(" ") };
+  } catch (error) {
+    return { ok: false, error: retry + " " + (error?.message || String(error)) };
+  }
+}
 function renderOptCompatibility() {
   const box = $("opt-compatibility");
   if (!box || !META) return;
@@ -37501,7 +37513,7 @@ function renderOptCompatibility() {
     escHtml(s.compatible ? tr("compatible with final requirements") : tf(s.error || tr("The search conditions are incompatible.")))}</div>`).join("")
     : `<span class="sim-hint">${escHtml(tr("Checking compatibility…"))}</span>`;
   if (current?.error && !(current.starts || []).some(s => !s.compatible)) box.innerHTML += `<div class="opt-start-clash">${escHtml(tf(current.error))}</div>`;
-  if ($("run-opt") && current && !current.compatible) $("run-opt").disabled = true;
+  if ($("run-opt") && current?.compatible === false) $("run-opt").disabled = true;
 }
 function scheduleOptCompatibility() {
   if (!META || !opt.limits || startEdit) return;
@@ -37511,18 +37523,13 @@ function scheduleOptCompatibility() {
   optCompatibilityPending = key;
   renderOptCompatibility();
   optCompatibilityTimer = setTimeout(async () => {
-    let result;
-    try {
-      result = await api("/api/optimize/check", JSON.parse(key));
-      if (!result || result.ok === false) result = {compatible:false,starts:[{start:0,compatible:false,error:result?.error || tr("The search conditions are incompatible.")}]};
-    }
-    catch (e) { result = { compatible: false, starts: [{start: 0, compatible: false, error: String(e.message || e)}] }; }
+    const result = await checkOptimizationRequest(JSON.parse(key));
     if (optCompatibilityPending !== key) return;
     optCompatibilityPending = "";
     optCompatibility = { key, result };
     if (optCompatibilityKey() !== key) return;
     renderOptCompatibility();
-    $("run-opt").disabled = !!optimizationTaskForPage() || !!startsBlocked();
+    setOptimizationRunButton(optimizationTaskForPage(), startsBlocked());
   }, 250);
 }
 // ---- The optimizer preset — ONE document per weapon
@@ -37748,7 +37755,7 @@ function updateOptEstimate() {
     $("opt-estimate").innerHTML += ` · <span class="warn">${escHtml(why.join(" · ") || tr("The search conditions are incompatible."))}</span>`;
   }
   // Never re-enable while a background job is still running.
-  $("run-opt").disabled = !!optimizationTaskForPage() || !!blocked;
+  setOptimizationRunButton(optimizationTaskForPage(), blocked);
   lockBuiltinSearch();
   scheduleOptCompatibility();
   if (!presetApplying && !optimizationReport && !builtinSearchActive()) savePresetEdit(optBarCfg(), snapshotOpt());
@@ -37785,10 +37792,30 @@ function optimizeBody() {
   };
 }
 
+const pendingOptimizerRuns = new Map();
+function setOptimizationRunButton(task, blocked) {
+  const button = $("run-opt"), pending = pendingOptimizerRuns.has(presetWeapon());
+  const label = task ? (task.state === "queued" ? "Waiting" : "Optimizing…") : pending ? "Preparing compute" : "Run Optimizer";
+  button.disabled = !!(task || pending || blocked);
+  if (button.textContent !== tr(label)) button.textContent = tr(label);
+}
+
 /// The search this page's controls state. It takes no argument: it is a click
 /// listener, and the event it is handed is not a request.
 function runOptimize() {
-  return runSearch(optimizeBody).catch(e => { presetToast(e.message || String(e)); return {ok:false,error:e.message || String(e)}; });
+  const weapon = presetWeapon();
+  if (pendingOptimizerRuns.has(weapon)) return pendingOptimizerRuns.get(weapon);
+  const pending = runSearch(optimizeBody).catch(e => {
+    const error = e?.message || String(e);
+    presetToast(error);
+    return { ok: false, error };
+  }).finally(() => {
+    pendingOptimizerRuns.delete(weapon);
+    if (presetWeapon() === weapon) setOptimizationRunButton(optimizationTaskForPage(), startsBlocked());
+  });
+  pendingOptimizerRuns.set(weapon, pending);
+  setOptimizationRunButton(null, false);
+  return pending;
 }
 
 /// `request()` builds the whole request: a riven gain's, the one search every
@@ -37799,10 +37826,13 @@ async function runSearch(request, options = {}) {
   const origin = captureOptimizationOrigin();
   origin.build = frozenTaskBuild(origin.build, body);
   origin.appraisal = options.appraisal ? taskClone(options.appraisal) : null;
-  const checked = await api("/api/optimize/check", body);
-  if (!checked || checked.ok === false || !checked.compatible) {
-    optCompatibility = { key: JSON.stringify(body), result: checked };
+  const checked = await checkOptimizationRequest(body);
+  const key = JSON.stringify(body);
+  if (body.weapon === presetWeapon() && key === optCompatibilityKey()) {
+    optCompatibility = { key, result: checked };
     renderOptCompatibility();
+  }
+  if (!checked.compatible) {
     throw new Error((checked?.starts || []).filter(s => !s.compatible).map(s => `${tr("Start")} ${s.start + 1}: ${tf(s.error)}`).join(" · ") || checked?.error || tr("The search conditions are incompatible."));
   }
   const queue = await initUserTasks();
@@ -37834,7 +37864,7 @@ function optStartLabel(s, fallback = 0) {
 /// found by taking them, so the only totals are the starts and their descents.
 function optProgressOf(st) {
   if (st.phase === "done") return 1;
-  if (optimizationFinalStage(st)) return st.sims_planned ? Math.min(1, st.sims_done / st.sims_planned) : null;
+  if (optimizationFinalStage(st)) return st.sims_planned ? Math.min(1, (st.final_sims_done ?? st.sims_done) / st.sims_planned) : null;
   const lanes = st.starts || [];
   if (!st.rounds && lanes.length) {
     const of = (s) => Math.max(1, s.passes || 1);
@@ -37860,7 +37890,7 @@ function renderOptProgress(st) {
     ? `<div class="opt-prog-sub">${escHtml(tr(branched ? "{d} of {n} branches settled" : "{d} of {n} starts settled").replace("{d}", lanes.filter((s) => s.settled).length).replace("{n}", lanes.length || "…"))}</div>${lanes.map(lane).join("")}`
     : st.phase === "enumerating" || !st.sims_planned
     ? ""
-    : `<div class="opt-prog-sub">${pct.toFixed(1)}% · ${st.sims_done.toLocaleString()} / ${st.sims_planned.toLocaleString()} sims${st.jobs ? ` · ${st.jobs.toLocaleString()} candidate builds` : ""}</div>`;
+    : `<div class="opt-prog-sub">${pct.toFixed(1)}% · ${(st.final_sims_done ?? st.sims_done).toLocaleString()} / ${st.sims_planned.toLocaleString()} sims${st.jobs ? ` · ${st.jobs.toLocaleString()} candidate builds` : ""}</div>`;
   const focused = document.activeElement?.id === "opt-cancel";
   $("opt-results").innerHTML = `<div class="opt-progress">
     <div class="opt-prog-head"><span>${escHtml(view.phase)}</span></div>
