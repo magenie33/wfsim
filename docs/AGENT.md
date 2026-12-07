@@ -573,7 +573,7 @@ serves it:
 | `/.well-known/ai-catalog.json` | ARD's catalog (ai-catalog 1.0) lists the MCP server card, A2A card and skill by URL. The page links to it with `<link rel="ai-catalog">` |
 | `/auth.md` | how an agent registers, claims a key for its person and uses it — drawn by the worker (`worker/agents.js`) |
 | `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server` | RFC 9728 and RFC 8414, the second with auth.md's `agent_auth` block, from the same constants as `/auth.md` |
-| `/robots.txt` | search and on-demand AI retrieval allowed, training reserved; named training and corpus tokens receive `Disallow: /` |
+| `/robots.txt` | search, AI retrieval and AI model indexing allowed on public pages and markdown twins; dynamic `/api/` endpoints outside `/api/board/pages` disallowed |
 | `/reuse` | the English creator grant, citation instructions, crawler preferences and commercial licensing contact |
 | `/.well-known/http-message-signatures-directory` | the Web Bot Auth key directory (§"Web Bot Auth"), drawn by `worker/bot_auth.js` |
 

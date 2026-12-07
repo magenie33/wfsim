@@ -22,8 +22,11 @@
     "not_found_handling": "single-page-application",
     "html_handling": "drop-trailing-slash",
     "run_worker_first": ["/api/*", "/asset/*", "/pkg/*", "/", "/weapons", "/weapons/*",
-                         "/index.md", "/weapons.md", "/method", "/method/*", "/method.md",
+                         "/index.md", "/weapons.md", "/warframes.md", "/companions.md",
+                         "/method", "/method/*", "/method.md",
                          "/mechanics", "/mechanics/*", "/mechanics.md",
+                         "/zh", "/zh/*", "/tc", "/tc/*", "/ja", "/ja/*", "/ko", "/ko/*",
+                         "/pt", "/pt/*", "/es", "/es/*", "/ru", "/ru/*",
                          "/.well-known/*", "/og/s/*", "/auth.md", "/privacy", "/terms", "/refunds",
                          "/board/*", "/board.meta.json"]
   }

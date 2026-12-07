@@ -83,6 +83,7 @@ server {
     error_page 418 = @backend;
 
     location ~ ^/(api/|\.well-known/|board/|og/s/) { include /etc/nginx/wfsim-backend.conf; }
+    location ~ ^/(zh|tc|ja|ko|pt|es|ru)(/|$) { include /etc/nginx/wfsim-backend.conf; }
     location ~ ^/weapons/[^/]+/s/ { include /etc/nginx/wfsim-backend.conf; }
     location ~ ^/(board\.meta\.json|privacy|terms|refunds|auth\.md)$ { include /etc/nginx/wfsim-backend.conf; }
     location ~ ^/(asset|pkg|ocr|lib)/ {

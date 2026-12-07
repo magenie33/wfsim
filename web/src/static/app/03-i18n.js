@@ -16,6 +16,19 @@
 const LOCALES = ["en", "zh", "tc", "pt", "es", "ja", "ko", "ru"];
 const LOCALE_BCP47 = { en: "en-US", zh: "zh-CN", tc: "zh-TW", pt: "pt-BR", es: "es-ES", ja: "ja-JP", ko: "ko-KR", ru: "ru-RU" };
 const LOCALE_HTML_LANG = { en: "en", zh: "zh-Hans", tc: "zh-Hant", pt: "pt-BR", es: "es", ja: "ja", ko: "ko", ru: "ru" };
+const URL_LOCALE_RE = /^\/(zh|tc|pt|es|ja|ko|ru)(?=\/|$)/;
+function urlLocaleOf(path = location.pathname) {
+  const m = String(path || "").match(URL_LOCALE_RE);
+  return m ? m[1] : "";
+}
+function urlLocalePrefix(path = location.pathname) {
+  const l = urlLocaleOf(path);
+  return l ? "/" + l : "";
+}
+function stripLocalePrefix(path = location.pathname) {
+  const s = String(path || "").replace(URL_LOCALE_RE, "");
+  return s || "/";
+}
 function detectLang() {
   const want = navigator.languages && navigator.languages.length
     ? navigator.languages : [navigator.language || "en"];
@@ -29,7 +42,9 @@ function detectLang() {
   }
   return "en";
 }
-let LANG = localStorage.getItem("wfsim-lang") || detectLang();
+const ROUTE_LANG = (typeof window !== "undefined" && LOCALES.includes(window.__wfsimRouteLang) && window.__wfsimRouteLang !== "en")
+  ? window.__wfsimRouteLang : urlLocaleOf();
+let LANG = ROUTE_LANG || localStorage.getItem("wfsim-lang") || detectLang();
 let I18N = null; // active locale's core overlay, fetched in init()
 // EVERY OTHER LOCALE'S NAMES, for SEARCH ONLY — never for display.
 // Loaded lazily via `/api/i18n/names` (names + riven_words only, never UI or

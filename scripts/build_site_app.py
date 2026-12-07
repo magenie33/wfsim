@@ -1419,19 +1419,259 @@ def measured_record(row) -> str:
 
 
 
-def page_ld(name: str, desc: str, url: str, cn: str | None = None) -> dict:
-    """One page's structured data: what it is, and where it sits.
+# Edge-localized SEO routes (`/<lang>/...` served by `worker/pages.js`).
+SEO_LOCALES = (
+    ("zh", "zh-Hans", "zh-Hans"),
+    ("tc", "zh-Hant", "zh-Hant"),
+    ("ja", "ja", "ja"),
+    ("ko", "ko", "ko"),
+    ("pt", "pt-BR", "pt"),
+    ("es", "es", "es"),
+    ("ru", "ru", "ru"),
+)
 
-    A WebPage rather than a second WebApplication, because a weapon page is a
-    page ABOUT something inside one app — `isPartOf` is what says the 389 URLs
-    are one product without claiming each is a separate one.
+SEO_TEMPLATES = {
+    "zh": {
+        "html_lang": "zh-Hans",
+        "hreflang": "zh-Hans",
+        "home_title": "WFSim (WF模拟) — 星际战甲配卡计算器、3D 战斗模拟与配卡优化",
+        "home_desc": "免费开源的星际战甲（Warframe）配卡计算器、3D 战斗模拟器与配卡优化器。对比武器 DPS、KPM、灵化进化、裂罅紫卡、战甲与同伴，所有公式均对照游戏内实测校准。",
+        "weapon_title": "{name} 最佳配卡、DPS 模拟与紫卡计算 | WFSim (WF模拟)",
+        "weapon_desc": "{name} 星际战甲配卡与 3D DPS 模拟计算器。对比无紫卡榜单配卡，优化 MOD、赋能、进化与裂罅词条，实测级 KPM/DPS 模拟。",
+        "weapon_modules": {
+            "builder": "{name} 配卡编辑器与面板计算 | WFSim (WF模拟)",
+            "simulator": "{name} 3D 战斗模拟与 DPS 测试 | WFSim (WF模拟)",
+            "optimizer": "{name} 自动寻优配卡器 | WFSim (WF模拟)",
+            "rivens": "{name} 裂罅紫卡收益模拟 | WFSim (WF模拟)",
+            "riven-analyst": "{name} 裂罅紫卡词条分析与洗卡收益 | WFSim (WF模拟)",
+        },
+        "warframe_title": "{name} 战甲配卡、赋能、源力石与大嘴技能 | WFSim (WF模拟)",
+        "warframe_desc": "{name} 星际战甲配卡计算器：MOD、光环、特殊功能槽、赋能、执刑官源力石与 Helminth 移植技能，实时结算战甲属性与技能效果。",
+        "companion_title": "{name} 同伴配卡与属性计算 | WFSim (WF模拟)",
+        "companion_desc": "{name} 星际战甲同伴配卡计算器：机身属性、模块化部件、适配武器与 MOD 配置。",
+        "pages": {
+            "/weapons": ["全部 {n} 把星际战甲武器配卡与 DPS | WFSim (WF模拟)", "浏览 WFSim 建模的全部星际战甲武器：主武器、副武器、近战、显赫、灵化与同伴武器，支持浏览器直接模拟与优化。"],
+            "/benchmark": ["星际战甲武器基准排行榜 | WFSim (WF模拟)", "同一战斗标尺下的全武器强度排行：每把星际战甲武器的最佳实测配卡与 KPM/DPS 成绩。"],
+            "/operator": ["指挥官专精学派与增幅配置 | WFSim (WF模拟)", "配置战甲关联的指挥官专精学派与生效节点，精准联动武器与战甲战斗模拟。"],
+            "/utility/fissures": ["虚空裂缝实时监控（钢铁之路与九重天） | WFSim (WF模拟)", "实时查看当前开放的所有星际战甲虚空裂缝、钢铁之路与虚空风暴，支持筛选与开图提醒。"],
+            "/utility/arbitrations": ["仲裁任务实时与未来 14 天排班 | WFSim (WF模拟)", "查看当前及未来两周每小时的星际战甲仲裁任务、节点与派系，支持偏好筛选与提醒。"],
+            "/utility/dictionary": ["星际战甲 15 语言官方词典 | WFSim (WF模拟)", "跨 15 种语言查询 Warframe 官方中英文译名，或粘贴聊天记录自动识别其中物品与术语。"],
+            "/download": ["下载 WFSim 桌面端（Windows / Mac / Linux） | WFSim (WF模拟)", "下载免费开源的 WFSim 桌面应用，与网页版同源引擎，离线可用、本地算力更快。"],
+            "/support": ["支持 WFSim · 关于与开源说明 | WFSim (WF模拟)", "了解 WFSim 的计算原理、实测校准方法与 AGPL-3.0 开源说明。"],
+            "/compute": ["社区协同计算 | WFSim (WF模拟)", "志愿者设备共同计算 WFSim 的公开排行榜与裂罅收益，全部功能对所有玩家免费开放。"],
+            "/contributors": ["社区贡献者 | WFSim (WF模拟)", "致谢参与 WFSim 协同计算与实测校准的社区志愿者。"],
+            "/community/projects": ["社区生态项目 | WFSim (WF模拟)", "探索围绕 WFSim 构建的独立社区工具与开源项目。"],
+        },
+    },
+    "tc": {
+        "html_lang": "zh-Hant",
+        "hreflang": "zh-Hant",
+        "home_title": "WFSim — Warframe 配卡計算器、3D 戰鬥模擬與配卡最佳化",
+        "home_desc": "免費開源的 Warframe 配卡計算器、3D 戰鬥模擬器與最佳化工具。比較武器 DPS、KPM、應感進化、裂罅紫卡、戰甲與同伴，所有公式皆經遊戲內實測校準。",
+        "weapon_title": "{name} 最佳配卡、DPS 模擬與裂罅計算 | WFSim",
+        "weapon_desc": "{name} Warframe 配卡與 3D DPS 模擬計算器。比較無裂罅榜單配卡，最佳化 MOD、賦能、應感進化與裂罅詞條。",
+        "weapon_modules": {
+            "builder": "{name} 配卡編輯器與面板計算 | WFSim",
+            "simulator": "{name} 3D 戰鬥模擬與 DPS 測試 | WFSim",
+            "optimizer": "{name} 自動尋優配卡器 | WFSim",
+            "rivens": "{name} 裂罅紫卡收益模擬 | WFSim",
+            "riven-analyst": "{name} 裂罅紫卡詞條分析與洗卡收益 | WFSim",
+        },
+        "warframe_title": "{name} 戰甲配卡、賦能、執政官靈石與 Helminth | WFSim",
+        "warframe_desc": "{name} Warframe 戰甲配卡計算器：MOD、光環、賦能、執政官靈石與 Helminth 移植技能即時結算。",
+        "companion_title": "{name} 同伴配卡與屬性計算 | WFSim",
+        "companion_desc": "{name} Warframe 同伴配卡計算器：基礎屬性、模組化部件、相容武器與 MOD 配置。",
+        "pages": {
+            "/weapons": ["全部 {n} 把 Warframe 武器配卡與 DPS | WFSim", "瀏覽 WFSim 建模的全部 Warframe 武器，支援瀏覽器內直接模擬與最佳化配卡。"],
+            "/benchmark": ["Warframe 武器基準排行榜 | WFSim", "同一戰鬥標尺下的全武器強度排行，每筆成績皆由 WFSim 引擎計算。"],
+            "/operator": ["指揮官專精學派配置 | WFSim", "配置戰甲連結的指揮官專精學派與節點，精準連動戰鬥模擬。"],
+            "/utility/fissures": ["虛空裂縫即時監控（鋼鐵之路與虛空風暴） | WFSim", "即時查看當前開放的 Warframe 虛空裂縫、鋼鐵之路與銳捷號虛空風暴。"],
+            "/utility/arbitrations": ["仲裁任務即時與未來 14 天排程 | WFSim", "查看當前與未來兩週每小時的 Warframe 仲裁任務、節點與派系。"],
+            "/utility/dictionary": ["Warframe 15 語言官方譯名詞典 | WFSim", "跨 15 種語言查詢 Warframe 官方名稱，或貼上聊天內容自動辨識物品。"],
+            "/download": ["下載 WFSim 桌面版（Windows / Mac / Linux） | WFSim", "下載免費開源的 WFSim 桌面應用程式，離線可用且運算更快。"],
+            "/support": ["支持 WFSim · 關於與開源說明 | WFSim", "了解 WFSim 計算原理、實測校準方式與 AGPL-3.0 開源授權。"],
+            "/compute": ["社群協同運算 | WFSim", "志工裝置共同運算 WFSim 公開排行榜與裂罅分析，永久免費開放。"],
+            "/contributors": ["社群貢獻者 | WFSim", "感謝參與 WFSim 協同運算與實測校準的社群志工。"],
+            "/community/projects": ["社群專案 | WFSim", "探索圍繞 WFSim 打造的獨立社群工具與開源專案。"],
+        },
+    },
+    "ja": {
+        "html_lang": "ja",
+        "hreflang": "ja",
+        "home_title": "WFSim — Warframe ビルド計算機・3D DPS シミュレーター・MOD 最適化",
+        "home_desc": "無料・オープンソースの Warframe ビルド計算機、3D 戦闘シミュレーター＆MOD 最適化ツール。武器の DPS・KPM・インカーノン進化・Riven・Warframe・コンパニオンを実測準拠エンジンで解析。",
+        "weapon_title": "{name} 最適ビルド・DPS 計算・MOD 最適化 | WFSim",
+        "weapon_desc": "{name} の Warframe ビルド計算＆3D DPS シミュレーター。Riven なし上位ビルド比較、MOD・アルケイン・進化・Riven 最適化をブラウザで実行。",
+        "weapon_modules": {
+            "builder": "{name} ビルド構成＆ステータス計算 | WFSim",
+            "simulator": "{name} 3D 戦闘＆DPS シミュレーター | WFSim",
+            "optimizer": "{name} MOD 自動最適化 | WFSim",
+            "rivens": "{name} Riven MOD シミュレーター | WFSim",
+            "riven-analyst": "{name} Riven 性能分析＆ロール評価 | WFSim",
+        },
+        "warframe_title": "{name} Warframe ビルド・MOD・アルケイン・アルコンの欠片 | WFSim",
+        "warframe_desc": "{name} の Warframe ビルド計算機：MOD・オーラ・アルケイン・アルコンの欠片・Helminth 移植アビリティを正確に計算。",
+        "companion_title": "{name} コンパニオンビルド＆MOD 計算機 | WFSim",
+        "companion_desc": "{name} の Warframe コンパニオンビルド計算機：基礎ステータス・パーツ構成・対応武器・MOD 構成。",
+        "pages": {
+            "/weapons": ["全 {n} 種の Warframe 武器ビルド＆DPS 一覧 | WFSim", "WFSim が対応する全 Warframe 武器のビルド計算・3D シミュレーション・MOD 最適化一覧。"],
+            "/benchmark": ["Warframe 武器ベンチマークランキング | WFSim", "同一基準で全 Warframe 武器の最強ビルドを比較する実測準拠ランキング。"],
+            "/operator": ["オペレーター＆フォーカス道ビルド | WFSim", "Warframe ビルドに連携するフォーカス道とノードを設定。"],
+            "/utility/fissures": ["Void 亀裂リアルタイム情報（鋼の道のり・Void 嵐対応） | WFSim", "現在開催中の Warframe Void 亀裂・鋼の道のり・レールジャック Void 嵐をリアルタイム表示。"],
+            "/utility/arbitrations": ["仲裁ミッション予定表（今後 14 日間） | WFSim", "現在および今後 14 日間の Warframe 仲裁ミッション・ノード・勢力スケジュール。"],
+            "/utility/dictionary": ["Warframe 15 言語公式用語辞典 | WFSim", "15 言語の Warframe 公式アイテム名を横断検索。"],
+            "/download": ["WFSim デスクトップ版ダウンロード（Windows / Mac / Linux） | WFSim", "オフライン動作・高速計算対応の無料オープンソース WFSim デスクトップアプリ。"],
+            "/support": ["WFSim を支援・計算仕様について | WFSim", "WFSim の計算仕様、実測検証と AGPL-3.0 オープンソースについて。"],
+            "/compute": ["コミュニティ分散計算 | WFSim", "ボランティアの計算力でランキングと Riven 解析を支える無料プロジェクト。"],
+            "/contributors": ["貢献者一覧 | WFSim", "WFSim の分散計算と検証に貢献するコミュニティメンバー。"],
+            "/community/projects": ["コミュニティプロジェクト | WFSim", "WFSim を活用した独立系コミュニティツール一覧。"],
+        },
+    },
+    "ko": {
+        "html_lang": "ko",
+        "hreflang": "ko",
+        "home_title": "WFSim — 워프레임 모딩 계산기 · 3D DPS 시뮬레이터 · 빌드 최적화",
+        "home_desc": "무료 오픈소스 워프레임(Warframe) 모딩 계산기, 3D 전투 시뮬레이터 및 빌드 최적화 도구. 무기 DPS, KPM, 인카논 진화, 리벤, 워프레임, 동반자를 인게임 실측 기반 엔진으로 시뮬레이션하세요.",
+        "weapon_title": "{name} 추천 모딩 · DPS 계산 · 리벤 시뮬레이터 | WFSim",
+        "weapon_desc": "{name} 워프레임 모딩 계산기 및 3D DPS 시뮬레이터. 노리벤 상위 빌드 비교, 모드·아케인·진화·리벤 최적화를 브라우저에서 바로 실행하세요.",
+        "weapon_modules": {
+            "builder": "{name} 모딩 빌더 및 스탯 계산 | WFSim",
+            "simulator": "{name} 3D 전투 및 DPS 시뮬레이터 | WFSim",
+            "optimizer": "{name} 자동 빌드 최적화 | WFSim",
+            "rivens": "{name} 리벤 모드 시뮬레이터 | WFSim",
+            "riven-analyst": "{name} 리벤 옵션 분석기 | WFSim",
+        },
+        "warframe_title": "{name} 워프레임 모딩 · 아케인 · 집정관 샤드 · 헬민스 | WFSim",
+        "warframe_desc": "{name} 워프레임 빌드 계산기: 모드, 오라, 아케인, 집정관 샤드, 헬민스 주입 어빌리티 스탯을 정확하게 계산합니다.",
+        "companion_title": "{name} 동반자 모딩 및 스탯 계산기 | WFSim",
+        "companion_desc": "{name} 워프레임 동반자 빌드 계산기: 기본 스탯, 조립 부품, 호환 무기 및 모드 구성.",
+        "pages": {
+            "/weapons": ["전체 {n}종 워프레임 무기 모딩 및 DPS 목록 | WFSim", "WFSim에서 지원하는 모든 워프레임 무기의 모딩, 3D 시뮬레이션 및 최적화 목록."],
+            "/benchmark": ["워프레임 무기 벤치마크 티어 랭킹 | WFSim", "동일한 전투 기준으로 측정한 모든 워프레임 무기의 최고 빌드 순위."],
+            "/operator": ["오퍼레이터 및 포커스 유파 설정 | WFSim", "워프레임 빌드와 연동되는 포커스 유파 및 노드 구성."],
+            "/utility/fissures": ["실시간 보이드 균열 현황 (강철의 길 · 보이드 폭풍) | WFSim", "현재 열려 있는 모든 워프레임 보이드 균열, 강철의 길, 레일잭 보이드 폭풍 실시간 확인."],
+            "/utility/arbitrations": ["중재 미션 실시간 및 14일 일정표 | WFSim", "현재 및 향후 2주간 워프레임 중재 미션, 노드, 팩션 일정과 알림."],
+            "/utility/dictionary": ["워프레임 15개 언어 공식 용어 사전 | WFSim", "15개 언어의 공식 워프레임 아이템 이름을 한 번에 검색하세요."],
+            "/download": ["WFSim 데스크톱 다운로드 (Windows / Mac / Linux) | WFSim", "오프라인 실행 및 더 빠른 연산을 지원하는 무료 오픈소스 WFSim 앱."],
+            "/support": ["WFSim 후원 및 소개 | WFSim", "WFSim의 계산 방식, 인게임 실측 검증 및 AGPL-3.0 오픈소스 안내."],
+            "/compute": ["커뮤니티 분산 연산 | WFSim", "자원봉사자 기기로 무료 랭킹과 리벤 분석을 함께 계산합니다."],
+            "/contributors": ["기여자 목록 | WFSim", "WFSim 분산 연산과 검증에 참여하는 커뮤니티 기여자."],
+            "/community/projects": ["커뮤니티 프로젝트 | WFSim", "WFSim을 기반으로 만들어진 커뮤니티 도구를 만나보세요."],
+        },
+    },
+    "pt": {
+        "html_lang": "pt-BR",
+        "hreflang": "pt",
+        "home_title": "WFSim — Calculadora de Builds, Simulador 3D de DPS e Otimizador de Warframe",
+        "home_desc": "Calculadora de builds de Warframe gratuita e open-source com simulador de combate 3D e otimizador de mods. Compare DPS, KPM, evoluções Incarnon, Rivens, Warframes e companheiros com fórmulas calibradas no jogo.",
+        "weapon_title": "{name} — Melhor Build, Calculadora de DPS e Mods (Warframe) | WFSim",
+        "weapon_desc": "Calculadora de build e simulador 3D de DPS para {name} no Warframe. Compare builds sem Riven, otimize mods, arcanos, evoluções e Rivens com simulação real de KPM/DPS.",
+        "weapon_modules": {
+            "builder": "{name} — Editor de Build e Status (Warframe) | WFSim",
+            "simulator": "{name} — Simulador 3D de Combate e DPS | WFSim",
+            "optimizer": "{name} — Otimizador Automático de Mods | WFSim",
+            "rivens": "{name} — Simulador de Riven | WFSim",
+            "riven-analyst": "{name} — Analisador de Riven e Rolls | WFSim",
+        },
+        "warframe_title": "{name} — Build de Warframe, Mods, Arcanos e Fragmentos | WFSim",
+        "warframe_desc": "Calculadora de build de {name} no Warframe: mods, aura, arcanos, fragmentos de Arconte e habilidade Helminth com status reais.",
+        "companion_title": "{name} — Build de Companheiro e Mods (Warframe) | WFSim",
+        "companion_desc": "Calculadora de build para o companheiro {name} no Warframe: status base, peças modulares, armas compatíveis e mods.",
+        "pages": {
+            "/weapons": ["Todas as {n} Armas de Warframe — Builds e DPS | WFSim", "Explore todas as armas de Warframe modeladas no WFSim com simulação 3D e otimização de mods."],
+            "/benchmark": ["Ranking Benchmark de Armas de Warframe | WFSim", "Ranking de todas as armas de Warframe sob o mesmo cenário de combate, calculado pelo motor WFSim."],
+            "/operator": ["Operador e Escolas de Foco (Warframe) | WFSim", "Configure a escola de Foco e nós do Operador vinculados à sua build de Warframe."],
+            "/utility/fissures": ["Fendas do Void ao Vivo (Percurso de Aço e Tempestades) | WFSim", "Acompanhe todas as Fendas do Void, Percurso de Aço e Tempestades do Void abertas agora no Warframe."],
+            "/utility/arbitrations": ["Arbitragens ao Vivo e Agenda de 14 Dias | WFSim", "Veja a Arbitragem atual e as próximas duas semanas de missões no Warframe com alertas."],
+            "/utility/dictionary": ["Dicionário Oficial de Warframe (15 Idiomas) | WFSim", "Consulte nomes oficiais de itens do Warframe em 15 idiomas."],
+            "/download": ["Baixar WFSim para Windows, Mac e Linux | WFSim", "Aplicativo desktop gratuito e open-source do WFSim com execução offline e mais velocidade."],
+            "/support": ["Apoie o WFSim — Sobre e Código Aberto | WFSim", "Como o WFSim simula o combate no Warframe e detalhes da licença AGPL-3.0."],
+            "/compute": ["Computação Comunitária | WFSim", "Voluntários calculam juntos o ranking público e análises de Riven do WFSim gratuitamente."],
+            "/contributors": ["Contribuidores | WFSim", "Voluntários que contribuem com poder de computação e medições para o WFSim."],
+            "/community/projects": ["Projetos da Comunidade | WFSim", "Descubra projetos independentes criados em torno do WFSim."],
+        },
+    },
+    "es": {
+        "html_lang": "es",
+        "hreflang": "es",
+        "home_title": "WFSim — Calculadora de Builds, Simulador 3D de DPS y Optimizador de Warframe",
+        "home_desc": "Calculadora gratuita y de código abierto para Warframe con simulador de combate 3D y optimizador de mods. Compara DPS, KPM, evoluciones Incarnon, Rivens, Warframes y compañeros con fórmulas calibradas en el juego.",
+        "weapon_title": "{name} — Mejor Build, Calculadora de DPS y Mods (Warframe) | WFSim",
+        "weapon_desc": "Calculadora de build y simulador 3D de DPS para {name} en Warframe. Compara builds sin Riven, optimiza mods, arcanos, evoluciones y Rivens con simulación real de KPM/DPS.",
+        "weapon_modules": {
+            "builder": "{name} — Editor de Build y Estadísticas (Warframe) | WFSim",
+            "simulator": "{name} — Simulador 3D de Combate y DPS | WFSim",
+            "optimizer": "{name} — Optimizador Automático de Mods | WFSim",
+            "rivens": "{name} — Simulador de Agrietados (Rivens) | WFSim",
+            "riven-analyst": "{name} — Analizador de Agrietados (Rivens) | WFSim",
+        },
+        "warframe_title": "{name} — Build de Warframe, Mods, Arcanos y Fragmentos | WFSim",
+        "warframe_desc": "Calculadora de build de {name} en Warframe: mods, aura, arcanos, fragmentos de Arconte y habilidad Helminth con estadísticas reales.",
+        "companion_title": "{name} — Build de Compañero y Mods (Warframe) | WFSim",
+        "companion_desc": "Calculadora de build para el compañero {name} en Warframe: estadísticas base, piezas modulares, armas compatibles y mods.",
+        "pages": {
+            "/weapons": ["Todas las {n} Armas de Warframe — Builds y DPS | WFSim", "Explora todas las armas de Warframe modeladas en WFSim con simulación 3D y optimización de mods."],
+            "/benchmark": ["Ranking Benchmark de Armas de Warframe | WFSim", "Ranking de todas las armas de Warframe bajo el mismo escenario de combate, calculado por WFSim."],
+            "/operator": ["Operador y Escuelas de Enfoque (Warframe) | WFSim", "Configura la escuela de Enfoque y nodos del Operador vinculados a tu build de Warframe."],
+            "/utility/fissures": ["Fisuras del Vacío en Vivo (Camino de Acero y Tormentas) | WFSim", "Consulta todas las Fisuras del Vacío, Camino de Acero y Tormentas del Vacío abiertas ahora en Warframe."],
+            "/utility/arbitrations": ["Arbitramentos en Vivo y Horario de 14 Días | WFSim", "Consulta el Arbitramento actual y las próximas dos semanas en Warframe con alertas."],
+            "/utility/dictionary": ["Diccionario Oficial de Warframe (15 Idiomas) | WFSim", "Busca nombres oficiales de objetos de Warframe en 15 idiomas."],
+            "/download": ["Descargar WFSim para Windows, Mac y Linux | WFSim", "Aplicación de escritorio gratuita y de código abierto de WFSim, más rápida y sin conexión."],
+            "/support": ["Apoya a WFSim — Acerca de y Código Abierto | WFSim", "Cómo funciona WFSim, calibración en juego y licencia AGPL-3.0."],
+            "/compute": ["Cómputo Comunitario | WFSim", "Voluntarios calculan juntos los rankings públicos y análisis de Rivens de WFSim gratis."],
+            "/contributors": ["Colaboradores | WFSim", "Voluntarios que aportan cómputo y mediciones a WFSim."],
+            "/community/projects": ["Proyectos de la Comunidad | WFSim", "Descubre proyectos independientes creados alrededor de WFSim."],
+        },
+    },
+    "ru": {
+        "html_lang": "ru",
+        "hreflang": "ru",
+        "home_title": "WFSim — Калькулятор билдов Warframe, 3D симулятор DPS и оптимизатор модов",
+        "home_desc": "Бесплатный калькулятор билдов Warframe с открытым исходным кодом, 3D симулятором боя и оптимизатором модов. Сравнивайте DPS, KPM, эволюции Инкарнон, моды разлома, варфреймы и компаньонов.",
+        "weapon_title": "{name} — Лучшие билды, расчёт DPS и модов (Warframe) | WFSim",
+        "weapon_desc": "Калькулятор билдов и 3D симулятор DPS для {name} в Warframe. Сравнивайте топ-билды без МР, подбирайте моды, мистификаторы, эволюции и моды разлома.",
+        "weapon_modules": {
+            "builder": "{name} — Конструктор билда и характеристики | WFSim",
+            "simulator": "{name} — 3D симулятор боя и DPS | WFSim",
+            "optimizer": "{name} — Автоподбор и оптимизация билда | WFSim",
+            "rivens": "{name} — Симулятор модов разлома (МР) | WFSim",
+            "riven-analyst": "{name} — Анализ характеристик мода разлома | WFSim",
+        },
+        "warframe_title": "{name} — Билд варфрейма, моды, мистификаторы и осколки | WFSim",
+        "warframe_desc": "Калькулятор билда {name} в Warframe: моды, аура, мистификаторы, осколки Архонта и прививка Гельминта.",
+        "companion_title": "{name} — Билд компаньона и моды (Warframe) | WFSim",
+        "companion_desc": "Калькулятор билда компаньона {name} в Warframe: базовые характеристики, модульные части, совместимое оружие и моды.",
+        "pages": {
+            "/weapons": ["Всё оружие Warframe ({n}) — билды и DPS | WFSim", "Полный список оружия Warframe в WFSim с 3D симуляцией и оптимизацией билдов."],
+            "/benchmark": ["Рейтинг оружия Warframe (Бенчмарк) | WFSim", "Сравнение лучших билдов всего оружия Warframe в едином тестовом бою."],
+            "/operator": ["Оператор и школы Фокуса (Warframe) | WFSim", "Настройка активной школы Фокуса и узлов Оператора для билда варфрейма."],
+            "/utility/fissures": ["Разрывы Бездны онлайн (Стальной Путь и Бури Бездны) | WFSim", "Актуальный список всех Разрывов Бездны, Стального Пути и Бурь Бездны в Warframe."],
+            "/utility/arbitrations": ["Арбитраж онлайн и расписание на 14 дней | WFSim", "Текущий Арбитраж и расписание на две недели вперёд с уведомлениями."],
+            "/utility/dictionary": ["Официальный словарь Warframe (15 языков) | WFSim", "Поиск официальных названий предметов Warframe на 15 языках."],
+            "/download": ["Скачать WFSim для Windows, Mac и Linux | WFSim", "Бесплатное десктопное приложение WFSim с открытым исходным кодом и офлайн-режимом."],
+            "/support": ["Поддержать WFSim — О проекте | WFSim", "Как работает симуляция WFSim, калибровка по игре и лицензия AGPL-3.0."],
+            "/compute": ["Совместные вычисления | WFSim", "Добровольцы вместе рассчитывают публичный рейтинг и анализ МР для всех игроков бесплатно."],
+            "/contributors": ["Участники проекта | WFSim", "Добровольцы, помогающие WFSim вычислениями и игровыми замерами."],
+            "/community/projects": ["Проекты сообщества | WFSim", "Независимые инструменты и проекты сообщества вокруг WFSim."],
+        },
+    },
+}
 
-    `about` NAMES THE SUBJECT SEPARATELY FROM THE PAGE. "A page called Braton
-    Prime" and "a page about the thing called Braton Prime" are different
-    claims, and only the second lets a reader that never renders HTML answer a
-    question about the weapon with this page. `dateModified` is what keeps a
-    quoted number honest once it has left the site.
-    """
+
+def hreflang_links(path: str) -> str:
+    """Nine-way hreflang cluster (`en`, 7 edge-localized prefixes, `x-default`)."""
+    clean = path if path.startswith("/") else "/" + path
+    en_url = SITE + ("/" if clean == "/" else clean)
+    out = [f'  <link rel="alternate" hreflang="en" href="{en_url}" />']
+    for code, _html_lang, hreflang in SEO_LOCALES:
+        loc_url = SITE + f"/{code}" + ("" if clean == "/" else clean)
+        out.append(f'  <link rel="alternate" hreflang="{hreflang}" href="{loc_url}" />')
+    out.append(f'  <link rel="alternate" hreflang="x-default" href="{en_url}" />')
+    return "\n".join(out)
+
+
+def page_ld(name: str, desc: str, url: str, alt_names: list[str] | str | None = None) -> dict:
+    """One page's structured data: what it is, where it sits, and all official localized names."""
     ld: dict = {
         "@context": "https://schema.org",
         "@type": "WebPage",
@@ -1447,8 +1687,14 @@ def page_ld(name: str, desc: str, url: str, cn: str | None = None) -> dict:
     }
     if board_asof():
         ld["dateModified"] = board_asof()
-    if cn:
-        ld["about"] = {"@type": "Thing", "name": name, "alternateName": cn}
+    alts = [alt_names] if isinstance(alt_names, str) else list(alt_names or ())
+    alts = list(dict.fromkeys(a for a in alts if a and a != name))
+    if alts:
+        ld["about"] = {
+            "@type": "Thing",
+            "name": name,
+            "alternateName": alts[0] if len(alts) == 1 else alts,
+        }
     return ld
 
 
@@ -1480,19 +1726,14 @@ def strip_comments(html: str) -> str:
 
 def shell(flagged: str, title: str, desc: str, url: str, og_img: str, seo: str,
           keep_h1: str | None = None, name: str | None = None,
-          cn: str | None = None) -> str:
+          alt_names: list[str] | str | None = None) -> str:
     """The app shell carrying ONE page's head and its crawler-visible body.
 
     Shared by every prerendered page so a new one cannot get half the
-    treatment: each page has its own title, OG metadata and visible content.
-    The weapon summary remains until current board data replaces it.
-
-    `keep_h1` names the route hero this page is about; a weapon page passes
-    none, because its heading is the weapon and the shell has no hero for it.
+    treatment: each page has its own title, OG metadata, hreflang links and
+    visible content. The weapon summary remains until current board data
+    replaces it.
     """
-    # ITS OWN BODY FIRST, because everything below reads the page's markup —
-    # `one_h1` looks for a heading that lives inside it. Every other document
-    # leaves those four `<main>`s empty and the app fetches them.
     flagged = put_page_body(flagged, url)
     page = flagged.replace(
         "<title>WFSim — Warframe Calculator</title>",
@@ -1516,18 +1757,13 @@ def shell(flagged: str, title: str, desc: str, url: str, og_img: str, seo: str,
             page,
             count=1,
         )
-    # REPLACED, NOT ADDED. The shell declares one so that the SPA fallback — the
-    # answer to every unmatched path — has one; inserting a second here would
-    # give every real page two canonicals, which is the same as having none.
+    rel_path = url[len(SITE):] or "/"
     canoned = re.sub(r'<link rel="canonical" href="[^"]*" />',
-                     f'<link rel="canonical" href="{url}" />', page, count=1)
+                     f'<link rel="canonical" href="{url}" />\n{hreflang_links(rel_path)}',
+                     page, count=1)
     if canoned == page:
         sys.exit("index.html: canonical link not found — per-page canonical not set")
-    # THE SHELL'S BLOCK DESCRIBES THE APP, which is true of the home page and of
-    # no other. Repeated unchanged it tells an answer engine that all 389 URLs
-    # are the same application, which is the machine-readable half of the very
-    # sameness the per-page title and canonical exist to break.
-    ld = json.dumps(page_ld(name or title, desc, url, cn),
+    ld = json.dumps(page_ld(name or title, desc, url, alt_names),
                     ensure_ascii=False, separators=(",", ":"))
     lded = re.sub(r'<script type="application/ld\+json">.*?</script>',
                   '<script type="application/ld+json">' + ld + "</script>",
@@ -1634,35 +1870,51 @@ def zh_ui(english: str) -> str:
 
 
 def titled_page(subject: str, what: str | None = None, zh: str | None = None) -> str:
-    """ONE SHAPE for every served title: "<subject> — <what> · <中文> | WFSim".
-    English leads, as the page is English; the Chinese half is what most of
-    its readers search with. docs/UI.md §Page titles."""
+    """ONE SHAPE for every served English title: "<subject> — <what> | WFSim".
+    Localized pages get their own native titles at `/<lang>/...` (docs/UI.md §Page titles)."""
     tail = " · ".join(x for x in (what, zh) if x)
     return f"{subject}{' — ' + tail if tail else ''} | WFSim"
 
 
+@functools.cache
+def all_locale_names() -> dict[str, dict]:
+    """Load `data/i18n/<lang>/names.yaml` for every edge-localized SEO locale."""
+    out = {}
+    for code, _html_lang, _hreflang in SEO_LOCALES:
+        p = ROOT / "data" / "i18n" / code / "names.yaml"
+        if p.exists():
+            out[code] = yload(p.read_text(encoding="utf-8")) or {}
+    return out
+
+
+def localized_weapon_names(spec: dict) -> dict[str, str]:
+    """Locale -> official localized weapon name (only entries differing from English)."""
+    wid, name = spec["id"], spec["name"]
+    inh = spec.get("inherits")
+    tg = spec.get("transform_group")
+    out = {}
+    for code, tbl in all_locale_names().items():
+        wmap = tbl.get("weapons") or {}
+        val = wmap.get(wid) or (wmap.get(inh) if inh else None) or (wmap.get(tg) if tg else None)
+        if val and val != name:
+            out[code] = str(val)
+    return out
+
+
+def localized_companion_names(cid: str, name: str) -> dict[str, str]:
+    """Locale -> official localized companion name (only entries differing from English)."""
+    out = {}
+    for code, tbl in all_locale_names().items():
+        val = (tbl.get("companions") or {}).get(cid)
+        if val and val != name:
+            out[code] = str(val)
+    return out
+
+
 def prerender(flagged: str, catalog: Path) -> None:
-    """Write a real HTML file per weapon, plus robots.txt and sitemap.xml.
-
-    WHY, in one line: before this, every URL returned the identical 16 KB app
-    shell — `/weapons/Torid`, `/robots.txt` and `/sitemap.xml` all served the
-    same bytes, so a crawler saw one contentless page for the whole site and a
-    pasted link had nothing to preview.
-
-    Two things fix that, and they are different problems:
-
-      1. **Per-page HEAD** — title, description, canonical, OG. This is what a
-         QQ group or a forum renders when the link is pasted, and it is read
-         without running any JavaScript.
-      2. **Per-page BODY** — the weapon's actual numbers as text. Google runs
-         JS and would eventually see the app render; **Baidu largely does
-         not**, and the audience here is Chinese players. So each page states
-         its weapon in visible HTML. The app replaces the archived summary
-         with the current board when it arrives.
-    """
+    """Write prerendered English root HTML pages, markdown twins, edge SEO data,
+    robots.txt and multilingual sitemaps."""
     assets = yload((ROOT / "data" / "assets.yaml").read_text(encoding="utf-8"))
-    zh = yload((ROOT / "data" / "i18n" / "zh" / "names.yaml").read_text(encoding="utf-8"))
-    zh_names = zh.get("weapons", {})
     eh_reads = yload((ROOT / "docs" / "mechanics" / "extra_hit_reads.yaml").read_text(encoding="utf-8"))
     eh_wids = {e["weapon_id"] for e in (eh_reads.get("entries") or []) if isinstance(e, dict) and e.get("weapon_id")}
 
@@ -1673,19 +1925,18 @@ def prerender(flagged: str, catalog: Path) -> None:
     )
     summary_docs = json.loads(summaries.stdout)
     archived_at = board_asof()
+    seo_weapons: dict[str, dict[str, str]] = {}
     for spec in roster():
         wid, name = spec["id"], spec["name"]
-        cn = (
-            zh_names.get(wid)
-            or zh_names.get(spec.get("inherits"))
-            or zh_names.get(spec.get("transform_group"))
-        )
+        loc_names = localized_weapon_names(spec)
+        cn = loc_names.get("zh")
+        alt_list = list(dict.fromkeys(loc_names.values()))
+        slug = url_slug(spec)
+        seo_weapons[slug] = {"en": name, **loc_names}
         atk = spec["attack"]
         dmg = atk["damage"]
         total = sum(dmg.values())
         ms = atk.get("multishot", 1.0)
-        # The same sentence a player would write about the weapon: what it is,
-        # then the numbers they came to compare.
         facts = weapon_facts(spec)
         stats = (
             f"{total:g} base damage"
@@ -1694,21 +1945,13 @@ def prerender(flagged: str, catalog: Path) -> None:
             f"{atk['crit_chance'] * 100:g}% crit chance, {atk['crit_multiplier']:g}x crit "
             f"multiplier, {atk['status_chance'] * 100:g}% status chance"
         )
-        # THE CHINESE NAME BESIDE THE ENGLISH: it is what a Chinese search types.
-        title = titled_page(f"{name} {cn}" if cn and cn != name else name,
-                            "Warframe build & DPS", zh_ui("Warframe build & DPS"))
-        # A preview can quote a score under its named fight and archive date.
+        title = f"{name} Best Builds, DPS & Mod Calculator | WFSim"
         best = board_best().get(wid, ())
-        answer = ""
-        if best and archived_at:
-            rn, row = best[0]
-            score = row.get("shown") or f"{row['score']:.4g}"
-            answer = f" Archived board {archived_at}: best riven-free score {score} under {rn}."
         desc = (
-            f"{name}{f' ({cn})' if cn else ''} — {facts}. {stats}."
-            + (answer or " Build it, simulate the fight, and optimize the mods.")
+            f"{name} Warframe build calculator & 3D DPS simulator ({facts}). "
+            f"{stats}. Compare top riven-free builds, optimize mods, arcanes, evolutions and Rivens."
         )
-        card = f"og/{url_slug(spec)}.png"
+        card = f"og/{slug}.png"
         drew = og_card(APP / card, name, cn, facts, stats)
         og_img = SITE + url_path("/" + card) if drew else f"{SITE}/logo.svg"
         url = SITE + wiki_path(spec)
@@ -1735,13 +1978,21 @@ def prerender(flagged: str, catalog: Path) -> None:
         if wid in eh_wids:
             mech_links.append('<a href="/mechanics/extra-hits">Extra Hits &amp; hidden IPS mechanics</a>')
         mech_html = (" · " + " · ".join(mech_links)) if mech_links else ""
-        seo = f'<p><a href="{live_url}">Current WFSim board data</a>{mech_html}</p>'
+        alt_html = (
+            f" <span class=\"doc-alts\">({' · '.join(html_mod.escape(a) for a in alt_list)})</span>"
+            if alt_list else ""
+        )
+        seo = (
+            f"<p><strong>{html_mod.escape(name)}</strong>{alt_html} — "
+            f"{html_mod.escape(facts)}. {html_mod.escape(stats)}.</p>"
+            f'<p><a href="{live_url}">Current WFSim board data</a>{mech_html}</p>'
+        )
         if archived_at and (APP / "board" / f"{wid}.json").exists():
             seo += (f'<div aria-label="Archived WFSim board, {archived_at}">'
                     f'<p>Archived WFSim board · {archived_at}</p>{summary_docs[wid]}</div>')
-        out = APP / "weapons" / url_slug(spec) / "index.html"
+        out = APP / "weapons" / slug / "index.html"
         out.parent.mkdir(parents=True, exist_ok=True)
-        page = shell(flagged, title, desc, url, og_img, seo, "w-name", name, cn)
+        page = shell(flagged, title, desc, url, og_img, seo, "w-name", name, alt_list)
         image = assets.get("weapons", {}).get(wid)
         if image:
             src = html_mod.escape("/img/" + image + ".webp", quote=True)
@@ -1749,30 +2000,15 @@ def prerender(flagged: str, catalog: Path) -> None:
         past_the_scanner(lambda: put(out, page))
         alias = legacy_url_slug(spec)
         if alias:
+            seo_weapons[alias] = seo_weapons[slug]
             old = APP / "weapons" / alias / "index.html"
             old.parent.mkdir(parents=True, exist_ok=True)
             past_the_scanner(lambda: put(old, page))
-        markdown = weapon_md(spec, name, cn, facts, stats, board_rows, caveats)
-        put(APP / "weapons" / (url_slug(spec) + ".md"), markdown)
+        markdown = weapon_md(spec, name, loc_names, facts, stats, board_rows, caveats)
+        put(APP / "weapons" / (slug + ".md"), markdown)
         if alias:
             put(APP / "weapons" / (alias + ".md"), markdown)
 
-    # /weapons — THE ADDRESS OF THE ROSTER, and the only page that links to it.
-    #
-    # Every weapon URL was reachable from the sitemap and from nothing else. A
-    # sitemap says a URL exists; a LINK says it is worth reading and what sits
-    # near it, and an answer engine asked what this site covers had to fetch 387
-    # pages to find out. Now the roster links down and every weapon links back.
-    #
-    # PLURAL, BECAUSE THE WIKI IS PLURAL — `wiki.warframe.com/w/Weapons`, and
-    # `Warframes` and `Mods` beside it. URLs mirror wiki page names (AGENTS.md),
-    # so the roster that comes after this one already has its address.
-    #
-    # THE ROUTER ALREADY SERVES IT: an unmatched path takes `on-home`, and the
-    # home view IS the weapon grid, so the visitor lands on the list this page
-    # describes. The block below is that grid in HTML, for whoever runs no JS.
-    # BY EQUIPMENT SLOT, in the order and under the names
-    # data/equipment_slots.yaml declares — the table the home grid reads too.
     by_slot: dict = {}
     for s in roster():
         by_slot.setdefault(s["slot"], []).append(s)
@@ -1787,14 +2023,12 @@ def prerender(flagged: str, catalog: Path) -> None:
                  f"({len(ws)})</h2>\n    <p>{links}</p>\n")
     wl_desc = (
         f"Every Warframe weapon WFSim models: {len(roster())} across "
-        f"{len(by_slot)} slots. Each one can be built, simulated and optimized "
-        "in the browser, on an engine checked against in-game measurements."
+        f"{len(by_slot)} slots. Build, 3D simulate and optimize every weapon in the browser."
     )
     (APP / "weapons").mkdir(parents=True, exist_ok=True)
     put(APP / "weapons" / "index.html", shell(
         flagged,
-        titled_page(f"All {len(roster())} Warframe weapons", None,
-                    zh_ui("All {n} Warframe weapons").replace("{n}", str(len(roster())))),
+        titled_page(f"All {len(roster())} Warframe Weapons", "Builds & DPS Calculator"),
         wl_desc,
         SITE + "/weapons",
         f"{SITE}/logo.svg",
@@ -1803,77 +2037,66 @@ def prerender(flagged: str, catalog: Path) -> None:
         "Weapons",
     ))
 
-    # THE SHELL PAGES, AND THIS LIST IS THE ONLY PLACE THEY ARE NAMED.
-    #
-    # Each is a URL people paste, so each needs its own title, description and
-    # canonical: a link that previews as one page and opens on another is the
-    # kind of mismatch that reads as a scam.
-    #
-    # THE SITEMAP READS THE SAME LIST. Written out page by page, a fourth one
-    # got a file and no sitemap row — which is a page no crawler is ever told
-    # exists, and nothing anywhere would have said so.
     shell_pages = [
         (
-            "support", f"Support WFSim · {zh_ui('Support WFSim')}", "h-support", "Support",
+            "support", "Support WFSim — Open-Source Warframe Calculator", "h-support", "Support",
             "How WFSim works, why its numbers can be checked, and what it counts. "
             "WFSim is a free, open-source Warframe calculator, AGPL-3.0.",
         ),
         (
-            "download", f"Download WFSim for Windows, Mac and Linux · {zh_ui('Download WFSim for Windows, Mac and Linux')}",
+            "download", "Download WFSim for Windows, Mac and Linux",
             "h-download", "Download",
             "WFSim as a Windows, Mac and Linux app: the same calculator and the same engine as "
             "the site, on your own machine. It opens instantly, works offline and "
             "updates itself. Free and open source, AGPL-3.0.",
         ),
         (
-            "utility/fissures", titled_page(f"Void Fissures {zh_ui('Void Fissures')}",
-                                            "live, with Steel Path and Void Storms"), "h-utility", "Utility",
+            "utility/fissures", titled_page("Warframe Void Fissures",
+                                            "Live Steel Path & Void Storms"), "h-utility", "Utility",
             "Every Void Fissure open in Warframe now: the star chart, the Steel Path and "
             "Railjack's Void Storms, with each one's mission, node and time left, and "
             "reminders when the one you want opens.",
         ),
         (
-            "utility/arbitrations", titled_page(f"Arbitrations {zh_ui('Arbitrations')}",
-                                                "this hour and the next two weeks"), "h-utility", "Utility",
+            "utility/arbitrations", titled_page("Warframe Arbitrations",
+                                                "Live & Next 14-Day Schedule"), "h-utility", "Utility",
             "Warframe's Arbitration this hour and every hour of the next fourteen days: "
             "mission, node and faction, filtered to the ones you play, with reminders "
             "when the one you want opens.",
         ),
         (
-            "utility/dictionary", titled_page(f"Warframe Dictionary · {zh_ui('Dictionary')}",
-                                              "Official game names"), "h-utility", "Utility",
-            "Look up Warframe names across 15 languages, including Simplified Chinese, "
-            "or paste a chat message to find the items and terms it mentions.",
+            "utility/dictionary", titled_page("Warframe Dictionary",
+                                              "Official Item Names in 15 Languages"), "h-utility", "Utility",
+            "Look up Warframe names across 15 languages, including Chinese, Japanese, Korean, "
+            "Portuguese, Spanish and Russian, or paste chat text to identify linked items.",
         ),
         (
-            "operator", titled_page(f"Operator {zh_ui('Operator')}", "Focus school for a Warframe build"),
+            "operator", titled_page("Operator Focus Schools", "Warframe Build Calculator"),
             "op-name", "Operator",
             "The Operator a Warframe build refers to: the active Focus school, and which "
-            "of its nodes that need an Operator action to count as running. Every node "
-            "that reaches the Warframe, quoted from the wiki.",
+            "of its nodes that need an Operator action to count as running.",
         ),
         (
-            "benchmark", titled_page(f"Benchmark {zh_ui('Benchmark')}", "every Warframe weapon under one ruler"),
+            "benchmark", titled_page("Warframe Weapon Benchmark Leaderboard", "Best Builds Ranked"),
             "h-benchmark", "Benchmark",
             "One ruler, every weapon: each Warframe weapon's best build, ranked under the "
-            "same fight, every score computed by the WFSim engine.",
+            "same fight, every score computed by the WFSim 3D combat engine.",
         ),
-        # NO ROUTE HEADING: these two draw theirs in the app, so the shell keeps none.
         (
-            "compute", titled_page(f"Compute together {zh_ui('Compute together')}",
-                                   "volunteers computing WFSim"), None, "Compute together",
+            "compute", titled_page("Compute Together",
+                                   "Community Distributed Warframe Simulation"), None, "Compute together",
             "The volunteers' devices compute WFSim's free features together. Everything "
             "they compute is free for every player, and WFSim never makes money from it.",
         ),
         (
-            "contributors", titled_page(f"Contributors {zh_ui('Contributors')}",
-                                        "the volunteers computing WFSim"), None, "Contributors",
+            "contributors", titled_page("Contributors",
+                                        "Community Compute & Calibration"), None, "Contributors",
             "The volunteers whose devices compute WFSim's free features together. Everything "
             "they compute is free for every player, and WFSim never makes money from it.",
         ),
         (
-            "community/projects", titled_page(f"Community Projects {zh_ui('Community Projects')}",
-                                             "independent projects built around WFSim"),
+            "community/projects", titled_page("Community Projects",
+                                             "Independent Tools Built Around WFSim"),
             None, "Community Projects",
             "Discover independent projects built around WFSim and verified by WFSim.",
         ),
@@ -1896,74 +2119,126 @@ def prerender(flagged: str, catalog: Path) -> None:
             newline="\n",
         )
 
-    # THE WARFRAME BUILDER'S PAGES, one per `data/warframes/` file, at the wiki's
-    # own name — the same rule a weapon's address follows.
     frame_urls = []
-    # THE PROTOTYPE LAST, as the engine orders every roster: it is the floor.
+    frame_specs = []
+    seo_warframes: dict[str, dict[str, str]] = {}
     last = lambda f: (f.stem.startswith("prototype"), f.name)
     for f in sorted((ROOT / "data" / "warframes").glob("*.yaml"), key=last):
         spec = yload(f.read_text(encoding="utf-8"))
         name = spec["name"]
-        file = "warframes/" + wiki_slug(name)
+        slug = wiki_slug(name)
+        seo_warframes[slug] = {"en": name}
+        file = "warframes/" + slug
         path = url_path("/" + file)
-        desc = (f"{name} — Warframe build: mods, aura, exilus, arcanes, archon shards "
-                "and a Helminth infusion, with the stats and abilities they resolve to.")
+        stat_bits = [f"{k.title()} {spec[k]:g}" for k in ("health", "shield", "armor", "energy", "sprint") if spec.get(k) is not None]
+        abilities = [str(a).replace("_", " ").title() for a in (spec.get("abilities") or ())]
+        passive = str(spec.get("passive") or "").replace("\n", " ").strip()
+        desc = (f"{name} Warframe build calculator: optimize mods, aura, exilus, arcanes, "
+                "Archon shards and Helminth infusion." + (f" Base stats: {', '.join(stat_bits)}." if stat_bits else ""))
+        seo_bits = [f"    <p>{html_mod.escape(desc)}</p>\n"]
+        if abilities:
+            seo_bits.append(f"    <p>Abilities: {html_mod.escape(', '.join(abilities))}.</p>\n")
+        if passive:
+            seo_bits.append(f"    <p>Passive: {html_mod.escape(passive)}</p>\n")
         out = APP / file / "index.html"
         out.parent.mkdir(parents=True, exist_ok=True)
-        put(out, shell(flagged, titled_page(name, "Warframe build", zh_ui("Warframe build")),
+        put(out, shell(flagged, f"{name} Best Build, Mods, Arcanes & Shards | WFSim",
                        desc, SITE + path,
-                       f"{SITE}/logo.svg", f"    <p>{html_mod.escape(desc)}</p>\n",
+                       f"{SITE}/logo.svg", "".join(seo_bits),
                        "wf-name", name))
         frame_urls.append(SITE + path)
+        frame_specs.append((name, path, stat_bits, abilities))
 
-    # THE COMPANION HOSTS' PAGES, one per `data/companions/` file, at its own
-    # name: what carries a robotic weapon, between the weapon and the Warframe.
     companion_urls = []
+    companion_specs = []
+    seo_companions: dict[str, dict[str, str]] = {}
     for f in sorted((ROOT / "data" / "companions").glob("*.yaml"), key=last):
         spec = yload(f.read_text(encoding="utf-8"))
-        name = spec["name"]
-        file = "companions/" + wiki_slug(name)
+        cid, name = spec.get("id", f.stem), spec["name"]
+        slug = wiki_slug(name)
+        loc_c = localized_companion_names(cid, name)
+        alt_c = list(dict.fromkeys(loc_c.values()))
+        seo_companions[slug] = {"en": name, **loc_c}
+        file = "companions/" + slug
         path = url_path("/" + file)
-        desc = f"{name} — companion body stats, modular parts, compatible weapons and Mod builds."
+        cstats = spec.get("stats") or {}
+        stat_bits = [f"{k.title()} {cstats[k]:g}" for k in ("health", "shield", "armor") if cstats.get(k) is not None]
+        kind = str(spec.get("kind") or "companion").replace("_", " ").title()
+        desc = (f"{name} ({kind}) Warframe companion build calculator: modular parts, compatible "
+                "weapons and Mod builds." + (f" Base stats: {', '.join(stat_bits)}." if stat_bits else ""))
+        seo_c = f"    <p>{html_mod.escape(desc)}</p>\n"
+        if alt_c:
+            seo_c += f"    <p>Localized names: {html_mod.escape(' · '.join(alt_c))}</p>\n"
         out = APP / file / "index.html"
         out.parent.mkdir(parents=True, exist_ok=True)
-        put(out, shell(flagged, titled_page(name, "companion", zh_ui("Companion")),
+        put(out, shell(flagged, f"{name} Companion Build & Mod Calculator | WFSim",
                        desc, SITE + path,
-                       f"{SITE}/logo.svg", f"    <p>{html_mod.escape(desc)}</p>\n",
-                       "comp-name", name))
+                       f"{SITE}/logo.svg", seo_c,
+                       "comp-name", name, alt_c))
         companion_urls.append(SITE + path)
+        companion_specs.append((name, path, kind, stat_bits, loc_c))
+
+    # Compact edge SEO localization dictionary read once per Worker isolate.
+    weapon_count = len(roster())
+    locales_out = {}
+    for code, _hl, _hfl in SEO_LOCALES:
+        t = dict(SEO_TEMPLATES[code])
+        t["pages"] = {
+            p: [pair[0].replace("{n}", str(weapon_count)), pair[1]]
+            for p, pair in t["pages"].items()
+        }
+        locales_out[code] = t
+    put(APP / "seo-i18n.json", json.dumps(
+        {"locales": locales_out, "weapons": seo_weapons, "warframes": seo_warframes, "companions": seo_companions},
+        ensure_ascii=False, separators=(",", ":"),
+    ))
 
     method_urls = ship_method(flagged)
     style_href = re.search(r'href="(/asset/style\.[^"]+\.css)"', flagged).group(1)
     mechanics_urls, mechanics_entries = mechanics_site.ship_mechanics(
         ROOT, APP, SITE, style_href, roster(), wiki_path, put, og_card_fn=og_card
     )
-    urls = ([SITE + "/", SITE + "/weapons"]
-            + [f"{SITE}/{path}" for path, *_ in shell_pages] + method_urls + mechanics_urls
-            + [SITE + wiki_path(s) for s in roster()]
-            + frame_urls + companion_urls)
-    sitemap = ('<?xml version="1.0" encoding="UTF-8"?>\n'
-               '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-               + "".join(f"  <url><loc>{html_mod.escape(u)}</loc></url>\n" for u in urls)
-               + "</urlset>\n")
-    # A SITEMAP THAT DOES NOT PARSE IS REJECTED WHOLE, and only Search Console
-    # says so: one raw `&` in one weapon's name dropped every row of it.
-    xml_tree.fromstring(sitemap.encode("utf-8"))
-    put(APP / "sitemap.xml", sitemap)
-    # Without this file the SPA fallback answered /robots.txt with HTML and a
-    # 200, which is a soft 404 for every crawler that asks.
+    localized_paths = (["/", "/weapons"]
+                       + [f"/{path}" for path, *_ in shell_pages]
+                       + [wiki_path(s) for s in roster()]
+                       + [u[len(SITE):] for u in frame_urls]
+                       + [u[len(SITE):] for u in companion_urls])
+    en_urls = [SITE + p for p in localized_paths] + method_urls + mechanics_urls
+    lastmod_tag = f"<lastmod>{archived_at}</lastmod>" if archived_at else ""
+
+    def write_urlset(filename: str, page_urls: list[str]) -> str:
+        body = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+                '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                + "".join(f"  <url><loc>{html_mod.escape(u)}</loc>{lastmod_tag}</url>\n" for u in page_urls)
+                + "</urlset>\n")
+        xml_tree.fromstring(body.encode("utf-8"))
+        put(APP / filename, body)
+        return f"{SITE}/{filename}"
+
+    sitemap_locs = [write_urlset("sitemap-en.xml", en_urls)]
+    for code, _hl, _hfl in SEO_LOCALES:
+        loc_urls = [SITE + f"/{code}" + ("" if p == "/" else p) for p in localized_paths]
+        sitemap_locs.append(write_urlset(f"sitemap-{code}.xml", loc_urls))
+    sitemap_index = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+                     '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+                     + "".join(f"  <sitemap><loc>{html_mod.escape(u)}</loc>{lastmod_tag}</sitemap>\n" for u in sitemap_locs)
+                     + "</sitemapindex>\n")
+    xml_tree.fromstring(sitemap_index.encode("utf-8"))
+    put(APP / "sitemap.xml", sitemap_index)
     put(APP / "robots.txt", robots_txt())
-    ship_agent_files(by_slot, mechanics_entries)
+    ship_agent_files(by_slot, mechanics_entries, frame_specs, companion_specs)
     ship_privacy(flagged)
     named = ", ".join("/" + path for path, *_ in shell_pages)
-    print(f"prerendered {len(urls) - 2 - len(shell_pages) - len(method_urls) - len(mechanics_urls) - len(frame_urls) - len(companion_urls)} weapon pages + "
+    print(f"prerendered {weapon_count} weapon pages + "
           f"{len(frame_urls)} Warframe pages + {len(companion_urls)} companion pages + /weapons + "
-          f"{named} + {len(method_urls)} method pages + {len(mechanics_urls)} mechanics pages + sitemap.xml + robots.txt — "
+          f"{named} + {len(method_urls)} method pages + {len(mechanics_urls)} mechanics pages + "
+          f"{len(sitemap_locs)} sitemaps + robots.txt + seo-i18n.json — "
           f"{WROTE[0]} written, {WROTE[1]} already current")
 
 
-# Search and on-demand retrieval stay open. Google bundles Gemini grounding
-# with training under Google-Extended; ordinary Google Search uses Googlebot.
+# All major search, retrieval, grounding and AI model crawlers are welcome on
+# public pages and markdown twins; dynamic `/api/` endpoints stay disallowed
+# except the public read-only published board catalog (`/api/board/pages`).
 DISCOVERY_CRAWLERS = (
     "OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User",
     "Amzn-SearchBot", "Amzn-User", "PerplexityBot", "Perplexity-User",
@@ -1998,12 +2273,10 @@ def agent_summary() -> str:
 
 
 def robots_txt() -> str:
-    discovery = "".join(f"User-agent: {a}\n" for a in DISCOVERY_CRAWLERS)
-    training = "".join(f"User-agent: {a}\n" for a in TRAINING_AND_CORPUS_CRAWLERS)
+    all_ai = "".join(f"User-agent: {a}\n" for a in (*DISCOVERY_CRAWLERS, *TRAINING_AND_CORPUS_CRAWLERS))
     return (f"# Creator and crawler policy: {SITE}/reuse\n\n"
-            "User-agent: *\nAllow: /\n\n"
-            f"{discovery}Allow: /\n\n"
-            f"{training}Disallow: /\n\n"
+            "User-agent: *\nAllow: /\nAllow: /api/board/pages\nDisallow: /api/\n\n"
+            f"{all_ai}Allow: /\nAllow: /api/board/pages\nDisallow: /api/\n\n"
             f"Sitemap: {SITE}/sitemap.xml\n")
 
 
@@ -2011,13 +2284,16 @@ def md_cell(text: str) -> str:
     return str(text).replace("|", "\\|").replace("\n", " ")
 
 
-def weapon_md(spec, name, cn, facts, stats, board_rows, caveats) -> str:
+def weapon_md(spec, name, loc_names, facts, stats, board_rows, caveats) -> str:
     """The weapon page as markdown — the same published facts as the page's
     description state, from the same values, for a reader that runs no script."""
     url = SITE + wiki_path(spec)
     out = f"# {name}\n\n"
-    if cn:
-        out += f"Chinese name: {cn}\n\n"
+    if isinstance(loc_names, dict) and loc_names:
+        pairs = " · ".join(f"{code}: {val}" for code, val in loc_names.items())
+        out += f"Localized names: {pairs}\n\n"
+    elif isinstance(loc_names, str) and loc_names:
+        out += f"Chinese name: {loc_names}\n\n"
     out += f"{facts}. {stats}.\n\n"
     out += f"Current published rankings and revisions: {board_catalog_url(spec['id'])}\n\n"
     if board_rows and board_asof():
@@ -2488,10 +2764,10 @@ def ship_method(flagged: str) -> list[str]:
     return [SITE + at(c) for c in tongues]
 
 
-def ship_agent_files(by_slot: dict, mechanics_entries: list[dict] = ()) -> None:
-    """The site as an agent reads it: markdown twins of the home page and the
-    roster, `/llms.txt`, and the `/.well-known/` documents that point at them.
-    `worker/index.js` serves a twin for `Accept: text/markdown`."""
+def ship_agent_files(by_slot: dict, mechanics_entries: list[dict] = (),
+                     frame_specs: list = (), companion_specs: list = ()) -> None:
+    """The site as an agent reads it: markdown twins of the home page, weapons,
+    warframes and companions, `/llms.txt`, and `/.well-known/` discovery files."""
     def entry(s):
         return f"- [{s['name']}]({SITE}{wiki_path(s)}.md): {weapon_facts(s)}\n"
 
@@ -2500,25 +2776,54 @@ def ship_agent_files(by_slot: dict, mechanics_entries: list[dict] = ()) -> None:
                         for slot in sorted(by_slot))
     put(APP / "weapons.md", f"# All {len(roster())} Warframe weapons in WFSim\n\n"
         f"Each links to its page as markdown; drop `.md` for the calculator.\n{roster_md}")
+    if frame_specs:
+        wf_lines = "".join(
+            f"- [{n}]({SITE}{p}): {', '.join(st)}"
+            + (f" · Abilities: {', '.join(ab)}" if ab else "") + "\n"
+            for n, p, st, ab in frame_specs
+        )
+        put(APP / "warframes.md", f"# All {len(frame_specs)} Warframes in WFSim\n\n{wf_lines}")
+    if companion_specs:
+        comp_lines = "".join(
+            f"- [{n}]({SITE}{p}): {k}"
+            + (f" · {', '.join(st)}" if st else "")
+            + (f" ({' · '.join(dict.fromkeys(lc.values()))})" if lc else "") + "\n"
+            for n, p, k, st, lc in companion_specs
+        )
+        put(APP / "companions.md", f"# All {len(companion_specs)} Companions in WFSim\n\n{comp_lines}")
     mech_md = "".join(
         f"- [{m['title']}]({m['md_url']}): {m['description']}\n"
         for m in mechanics_entries
     )
     mech_zh = f"- [中文机制参考目录 (Chinese Mechanics Reference)]({SITE}/mechanics/zh.md): Warframe 射线、磁力/电击异常与额外打击段计算机制中文参考文档\n" if mechanics_entries else ""
     mech_section = f"\n## Mechanics\n\n{mech_md}{mech_zh}" if mech_md else ""
+    lang_section = (
+        "\n## Languages\n\n"
+        "WFSim serves native localized pages in 8 languages (official DE game terminology): "
+        + ", ".join([f"[English]({SITE}/)"] + [f"[{LOCALE_NAMES[c]}]({SITE}/{c})" for c, _, _ in SEO_LOCALES])
+        + ".\n"
+    )
+    why_section = (
+        "\n## How WFSim differs from static DPS calculators\n\n"
+        "- Full 3D spatial combat simulation (time-stepped projectiles, beams, melee swings, AoE, armor/shield/overguard strips, status DoT stacks, galvanized/arcane ramp-up and enemy death/respawn) instead of static paper-DPS formulas.\n"
+        "- Every combat formula cites its source and golden tests are calibrated against real in-game measurements.\n"
+        "- Built-in browser WASM optimizer searches mods, arcanes, Incarnon evolutions, valence elements and Rivens under exact benchmark fights.\n"
+    )
     links = (f"- [Mechanics reference]({SITE}/mechanics.md): calibrated Warframe damage, status, and weapon mechanics\n"
              f"- [Method]({SITE}/method.md): how WFSim judges a build, and the in-game readings behind each rule\n"
              f"- [MCP server]({MCP_URL}): these lookups as tools, read-only, no sign-in\n"
              f"- [All weapons]({SITE}/weapons.md): every weapon WFSim models, by slot\n"
-             f"- [Using and citing WFSim]({SITE}/reuse): creator quotations, AI retrieval and licensing\n"
+             f"- [All Warframes]({SITE}/warframes.md): every Warframe builder page ({len(frame_specs)} frames)\n"
+             f"- [All companions]({SITE}/companions.md): every companion host builder page ({len(companion_specs)} companions)\n"
+             f"- [Using and citing WFSim]({SITE}/reuse): creator quotations, AI indexing and licensing\n"
              f"- [Weapon lookup skill]({SITE}/.well-known/agent-skills/{SKILL_NAME}/SKILL.md): "
              "how to read a weapon's page and the board\n"
              f"- [Published board catalog]({BOARD_CATALOG}): ranks and revisions by weapon and ruler\n"
              "- [Source code](https://github.com/magenie33/wfsim): the engine, the game "
              "data and the measurements behind the golden tests\n")
-    put(APP / "index.md", f"# WFSim\n\n{agent_summary()}\n\nCalculator: {SITE}/\n\n{links}{mech_section}")
+    put(APP / "index.md", f"# WFSim\n\n{agent_summary()}\n\nCalculator: {SITE}/\n\n{links}{why_section}{lang_section}{mech_section}")
     put(APP / "llms.txt", f"# WFSim\n\n> {agent_summary()}\n\n## Start here\n\n{links}"
-        f"{mech_section}\n## Weapons\n\n" + "".join(entry(s) for s in roster()))
+        f"{why_section}{lang_section}{mech_section}\n## Weapons\n\n" + "".join(entry(s) for s in roster()))
 
     wk = APP / ".well-known"
     skill = skill_md()
@@ -2994,7 +3299,7 @@ def main() -> None:
     engine = [line, *[line.replace(f"/pkg/{pkg['wasm']}", f"/pkg/{n}") for n in page_packs(pkg)]]
     flagged = flagged.replace(line, "\n".join([*views, '<template id="engine-preloads">', *engine, '</template>',
         r"""<script>
-          window.__wfsimDeferEngine = /^\/(?:weapons|warframes|companions)\/[^/]+(?:\/(?:build-library|benchmark))?\/?$/.test(location.pathname);
+          window.__wfsimDeferEngine = /^(?:\/(?:zh|tc|ja|ko|pt|es|ru))?\/(?:weapons|warframes|companions)\/[^/]+(?:\/(?:build-library|benchmark))?\/?$/.test(location.pathname);
           const preloads = document.getElementById("engine-preloads");
           if (!window.__wfsimDeferEngine) document.head.append(preloads.content);
           preloads.remove();
@@ -3008,14 +3313,26 @@ def main() -> None:
     # one-<h1> rule: `Benchmark` is a section of this page, not its subject.
     # Its TITLE is set here: the brand in both scripts — WF模拟 is what Chinese
     # players search for — and the Chinese search terms.
-    home_title = html_mod.escape(f"WFSim (WF模拟) — Warframe Calculator · {zh_ui('Warframe Calculator')}")
+    home_title = html_mod.escape("WFSim — Warframe Build Calculator, 3D DPS Simulator & Optimizer")
+    home_desc = html_mod.escape(
+        "Free, open-source Warframe build calculator, 3D combat simulator and mod optimizer. "
+        "Compare weapon DPS, KPM, Incarnon evolutions, Rivens, Warframes and companions with "
+        "formulas calibrated against in-game measurements.",
+        quote=True,
+    )
     home = flagged
     for old, new in (("<title>WFSim — Warframe Calculator</title>", f"<title>{home_title}</title>"),
                      ('<meta property="og:title" content="WFSim — Warframe Calculator" />',
-                      f'<meta property="og:title" content="{home_title}" />')):
+                      f'<meta property="og:title" content="{home_title}" />'),
+                     ('<link rel="canonical" href="https://wfsim.app/" />',
+                      f'<link rel="canonical" href="https://wfsim.app/" />\n{hreflang_links("/")}')):
         if old not in home:
-            sys.exit(f"index.html: {old} not found — the home page would keep the English-only title")
+            sys.exit(f"index.html: {old} not found — the home page head was not updated")
         home = home.replace(old, new, 1)
+    home = re.sub(r'<meta name="description" content="[^"]*" />',
+                  f'<meta name="description" content="{home_desc}" />', home, count=1)
+    home = re.sub(r'<meta property="og:description" content="[^"]*" />',
+                  f'<meta property="og:description" content="{home_desc}" />', home, count=1)
     (APP / "index.html").write_text(one_h1(home, "h-home"),
                                     encoding="utf-8", newline="\n")
     ship_edge_config()

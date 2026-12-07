@@ -6,7 +6,8 @@ const LIBRARY_SORTS = ["score", "score-asc", "recent", "drain", "heat"];
 const libraryDefaultBenchmark = () => (benchList().find((b) => b.primary) || benchList()[0] || {}).id;
 
 function normalizeLibraryAddress() {
-  const m = location.pathname.match(/^\/weapons\/([^/]+?)(?:\/(builder|build-library|benchmark))?\/?$/);
+  const lp = urlLocalePrefix(location.pathname);
+  const m = stripLocalePrefix(location.pathname).match(/^\/weapons\/([^/]+?)(?:\/(builder|build-library|benchmark))?\/?$/);
   if (!m) return;
   const q = new URLSearchParams(location.search), alias = ["build-library", "benchmark"].includes(m[2]);
   let module = m[2] === "builder" ? "builder" : "";
@@ -17,12 +18,12 @@ function normalizeLibraryAddress() {
     else if (!alias && q.get("view") !== "library" && ["bench", "mode", "riven"].some((k) => q.has(k))) module = "builder";
   }
   if (alias && !module && ["bench", "mode", "riven"].some((k) => q.has(k))) q.set("view", "library");
-  const path = "/weapons/" + m[1] + (module ? "/" + module : "");
+  const path = lp + "/weapons/" + m[1] + (module ? "/" + module : "");
   const next = path + (q.size ? "?" + q : "") + location.hash;
   if (location.pathname + location.search + location.hash !== next) history.replaceState(history.state, "", next);
 }
 function libraryModuleSuffix() {
-  const m = location.pathname.match(/^\/weapons\/[^/]+(?:\/([^/]+))?\/?$/);
+  const m = stripLocalePrefix(location.pathname).match(/^\/weapons\/[^/]+(?:\/([^/]+))?\/?$/);
   if (!m) return "";
   const module = m[1] || "build-library";
   return module === "builder" ? "" : module === "benchmark" ? "build-library" : module;

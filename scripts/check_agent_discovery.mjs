@@ -43,13 +43,29 @@ const groups = robots.split(/\n\s*\n/).filter((group) => /^User-agent:/m.test(gr
 const accessRules = (name) => groups
   .filter((group) => group.split("\n").includes("User-agent: " + name))
   .flatMap((group) => group.match(/^(?:Allow|Disallow): .*$/gm) || []).join("\n");
-check("search and user-directed fetches can read public pages",
+const expectedRules = "Allow: /\nAllow: /api/board/pages\nDisallow: /api/";
+check("search, AI retrieval and AI model crawlers can read public pages while /api/ stays protected",
   ["*", "OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User", "Amzn-SearchBot", "Amzn-User",
-    "PerplexityBot", "Perplexity-User", "meta-externalfetcher"].every((name) => accessRules(name) === "Allow: /")
-    && ["", "Allow: /"].includes(accessRules("Googlebot")));
-check("model training and corpus collection tokens opt out",
-  ["GPTBot", "ClaudeBot", "Applebot-Extended", "Google-Extended", "Amazonbot", "meta-externalagent", "Bytespider", "CCBot"]
-    .every((name) => accessRules(name) === "Disallow: /"));
+    "PerplexityBot", "Perplexity-User", "meta-externalfetcher",
+    "GPTBot", "ClaudeBot", "Applebot-Extended", "Google-Extended", "Amazonbot",
+    "meta-externalagent", "Bytespider", "CCBot"].every((name) => accessRules(name) === expectedRules)
+    && ["", expectedRules].includes(accessRules("Googlebot")),
+  accessRules("*"));
+const sitemapIndex = read("sitemap.xml");
+const seoLocales = ["en", "zh", "tc", "ja", "ko", "pt", "es", "ru"];
+check("sitemap.xml indexes all 8 language sitemaps and every file exists",
+  sitemapIndex.includes("<sitemapindex") &&
+  seoLocales.every((l) => sitemapIndex.includes(`${SITE}/sitemap-${l}.xml`) && existsSync(resolve(ROOT, "site", `sitemap-${l}.xml`))),
+  sitemapIndex.slice(0, 200));
+check("llms.txt links to warframes.md, companions.md, and all 8 languages",
+  existsSync(resolve(ROOT, "site/warframes.md")) &&
+  existsSync(resolve(ROOT, "site/companions.md")) &&
+  existsSync(resolve(ROOT, "site/seo-i18n.json")) &&
+  read("llms.txt").includes(`${SITE}/warframes.md`) &&
+  read("llms.txt").includes(`${SITE}/companions.md`) &&
+  ["zh", "tc", "ja", "ko", "pt", "es", "ru"].every((l) => read("llms.txt").includes(`${SITE}/${l}`)));
+check("weapon markdown twins carry official localized names across languages",
+  read("weapons/Torid.md").includes("托里德") && read("weapons/Torid.md").includes("Торид"));
 check("creator and crawler permissions are published and discoverable",
   served(SITE + "/reuse/index.html") &&
   read("reuse/index.html").includes(readFileSync(resolve(ROOT, "docs/creator-use.html"), "utf8").trim()) &&

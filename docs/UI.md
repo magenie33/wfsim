@@ -1420,24 +1420,25 @@ See `docs/DESKTOP.md`.
 
 ## Page titles
 
-**EVERY TITLE HAS ONE SHAPE**: `<subject> — <what it is> | WFSim`. The brand
-ends every one, so a reader learns one mark from every tab and result; a page
-whose subject already names it (/support, /download) does not repeat it.
+**EVERY TITLE HAS ONE SHAPE**: `<subject> — <what it is> | WFSim` (or
+`<subject> <what it is> | WFSim`). The brand ends every one, so a reader learns
+one mark from every tab and result; a page whose subject already names it
+(`/support`, `/download`) does not repeat it.
 
-**THE SERVED TITLE IS BILINGUAL.** A page ships in English, while most of its
-readers search in Chinese, and Baidu reads only what is served. So the site
-build (`build_site_app.py`, `titled_page`) writes the English, then the
-Chinese a search types: a weapon's Chinese name from `names.yaml`, and 配卡
-(the players' word for a build) and 星际战甲 from `ui.yaml` — a missing
-overlay fails the build. The home page carries the brand in both scripts,
-`WFSim (WF模拟)`.
+**EVERY LANGUAGE HAS ITS OWN URL AND `hreflang` CLUSTER.** English lives at the
+canonical root (`/`, `/weapons/Torid`, `/warframes/Lavos`, etc.) with clean
+English titles and descriptions; the seven localized prefixes (`/zh`, `/tc`,
+`/ja`, `/ko`, `/pt`, `/es`, `/ru`) are edge-rewritten by `worker/pages.js` from
+`site/seo-i18n.json` with native `<html lang>`, `<title>`, `<meta description>`,
+`og:*`, `<link rel="canonical">`, `JSON-LD`, and a shared 9-way `hreflang`
+cluster (`en`, `zh-Hans`, `zh-Hant`, `ja`, `ko`, `pt`, `es`, `ru`, `x-default`).
 
-**THE APP KEEPS THE SERVED TITLE ON THE PAGE IT WAS SERVED FOR**
-(`servedTitleKept`): Google indexes the title it rendered, so replacing it on
-boot would hand the crawler a one-language title. Every page reached inside
-the app takes the same shape in the reader's language. A URL meant to be found
-or pasted gets its own served file (`shell_pages`): a path left to the SPA
-fallback previews and indexes as the home page.
+**THE APP KEEPS THE SERVED TITLE WHEN THE ACTIVE LANGUAGE MATCHES THE SERVED
+PAGE** (`servedTitleKept`): Googlebot sees the exact served title on every
+language route, while human visitors whose chosen language differs from the
+landed URL — or who navigate inside the app — see the tab title in their active
+language. A URL meant to be found or pasted gets its own served file
+(`shell_pages`).
 
 ## Utility
 

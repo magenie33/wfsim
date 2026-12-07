@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { edgeServe } from "../worker/pages.js";
+import { edgeServe, localizeHtml } from "../worker/pages.js";
 import edge from "../worker/edge.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -124,6 +124,62 @@ const before = asked.length;
 await edge.fetch(get("/pkg/live.wasm"), env);
 await edge.fetch(get("/weapons/Braton"), env);
 check("the page and the engine never do", asked.length === before, asked.slice(before).join(" "));
+
+const localeRoutes = ["/zh", "/zh/*", "/tc", "/tc/*", "/ja", "/ja/*", "/ko", "/ko/*", "/pt", "/pt/*", "/es", "/es/*", "/ru", "/ru/*"];
+check("edge routes all 7 localized SEO prefixes through the worker first",
+  localeRoutes.every((r) => (front.assets.run_worker_first || []).includes(r)),
+  JSON.stringify(front.assets.run_worker_first));
+
+const seoFixture = {
+  locales: {
+    zh: { html_lang: "zh-Hans", home_title: "WFSim (WF模拟) — 首页", home_desc: "中文描述",
+      weapon_title: "{name} 最佳配卡 | WFSim (WF模拟)", weapon_desc: "{name} 配卡计算",
+      weapon_modules: { "riven-analyst": "{name} 紫卡分析 | WFSim (WF模拟)" }, pages: {} },
+    ja: { html_lang: "ja", home_title: "WFSim — ホーム", home_desc: "日本語説明",
+      weapon_title: "{name} ビルド | WFSim", weapon_desc: "{name} 計算",
+      weapon_modules: { "riven-analyst": "{name} Riven分析 | WFSim" }, pages: {} },
+  },
+  weapons: { Torid: { en: "Torid", zh: "托里德", ja: "トリード" } },
+  warframes: {},
+  companions: {},
+};
+const sampleHtml = '<!doctype html><html lang="en"><head><title>Torid Best Builds | WFSim</title>'
+  + '<meta name="description" content="en desc" /><link rel="canonical" href="https://wfsim.app/weapons/Torid" />'
+  + '<meta property="og:title" content="Torid Best Builds | WFSim" /><meta property="og:description" content="en desc" />'
+  + '<meta property="og:url" content="https://wfsim.app/weapons/Torid" />'
+  + '<script type="application/ld+json">{"@type":"WebPage","inLanguage":"en","url":"https://wfsim.app/weapons/Torid"}</script>'
+  + '</head><body></body></html>';
+const seoEnv = {
+  ASSETS: {
+    async fetch(req) {
+      const p = new URL(req.url).pathname;
+      if (p === "/seo-i18n.json") return new Response(JSON.stringify(seoFixture), { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(sampleHtml, { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
+    },
+  },
+  BACKEND: env.BACKEND,
+};
+const zhTorid = await edgeServe(get("/zh/weapons/Torid"), seoEnv);
+const zhBody = zhTorid && await zhTorid.text();
+check("edge /zh/weapons/Torid serves zh-Hans title, canonical, JSON-LD and routeLang",
+  zhTorid?.status === 200 && zhBody.includes('<html lang="zh-Hans">') &&
+  zhBody.includes("<title>托里德 (Torid) 最佳配卡 | WFSim (WF模拟)</title>") &&
+  zhBody.includes('<link rel="canonical" href="https://wfsim.app/zh/weapons/Torid" />') &&
+  zhBody.includes('"inLanguage":"zh-Hans"') &&
+  zhBody.includes('window.__wfsimRouteLang="zh"'),
+  zhBody?.slice(0, 260));
+const jaRiven = await edgeServe(get("/ja/weapons/Torid/riven-analyst"), seoEnv);
+const jaBody = jaRiven && await jaRiven.text();
+check("edge /ja/weapons/Torid/riven-analyst serves ja module title and canonical",
+  jaRiven?.status === 200 && jaBody.includes("<title>トリード (Torid) Riven分析 | WFSim</title>") &&
+  jaBody.includes('<link rel="canonical" href="https://wfsim.app/ja/weapons/Torid/riven-analyst" />'),
+  jaBody?.slice(0, 260));
+const enRiven = await edgeServe(get("/weapons/Torid/riven-analyst"), seoEnv);
+const enBody = enRiven && await enRiven.text();
+check("edge /weapons/Torid/riven-analyst upgrades English module title and canonical",
+  enRiven?.status === 200 && enBody.includes("<title>Torid Riven Analyst &amp; Roll Calculator | WFSim</title>") &&
+  enBody.includes('<link rel="canonical" href="https://wfsim.app/weapons/Torid/riven-analyst" />'),
+  enBody?.slice(0, 260));
 
 console.log(failed ? `\n${failed} failed` : "\nthe edge serves the site, and the placed worker everything else");
 process.exit(failed ? 1 : 0);

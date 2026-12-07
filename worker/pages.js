@@ -25,6 +25,8 @@ function markdownTwin(path) {
 function twinOf(path) {
   if (path === "/index.md") return "/";
   if (path === "/weapons.md") return "/weapons";
+  if (path === "/warframes.md") return "/";
+  if (path === "/companions.md") return "/";
   if (/^\/method(\/[a-z]{2,3})?\.md$/.test(path)) return path.slice(0, -3);
   if (/^\/mechanics(?:\/zh)?(?:\/[a-z0-9-]+)?\.md$/.test(path)) return path.slice(0, -3);
   const m = path.match(/^\/weapons\/([^/.]+)\.md$/);
@@ -87,13 +89,148 @@ async function agentPage(request, env, twin) {
 const HASHED = ["/asset/", "/pkg/", "/ocr/"];
 
 // A module opens at its own address with the weapon's document and canonical.
-const WEAPON_MODULE = /^(\/weapons\/[^/]+)\/(?:builder|build-library|simulator|optimizer|rivens|riven-analyst|enemies|benchmark|card)\/?$/;
+const WEAPON_MODULE = /^(\/weapons\/[^/]+)\/(builder|build-library|simulator|optimizer|rivens|riven-analyst|enemies|benchmark|card)\/?$/;
+const SEO_LOCALE = /^\/(zh|tc|ja|ko|pt|es|ru)(?:\/(.*))?$/;
+const EN_MODULE_TITLES = {
+  builder: "{name} Build Editor & Stats Calculator | WFSim",
+  simulator: "{name} 3D Combat & DPS Simulator | WFSim",
+  optimizer: "{name} Best Build & Mod Optimizer | WFSim",
+  rivens: "{name} Riven Mod Simulator | WFSim",
+  "riven-analyst": "{name} Riven Analyst & Roll Calculator | WFSim",
+};
+const CJK_CYR = new Set(["zh", "tc", "ja", "ko", "ru"]);
+const SITE_ORIGIN = "https://wfsim.app";
+
+let seoI18nCache = null;
+async function loadSeoI18n(env, origin) {
+  if (seoI18nCache) return seoI18nCache;
+  try {
+    const r = await env.ASSETS.fetch(new Request(`${origin}/seo-i18n.json`));
+    if (r.ok && (r.headers.get("content-type") || "").includes("json")) {
+      seoI18nCache = await r.json();
+      return seoI18nCache;
+    }
+  } catch (_) {}
+  return null;
+}
+
+const escAttr = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const escText = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+function decodeSlug(raw) {
+  try { return decodeURIComponent(raw); } catch (_) { return raw; }
+}
+
+function localizedLabel(table, rawSlug, lang) {
+  const slug = decodeSlug(rawSlug);
+  const entry = (table && (table[slug] || table[rawSlug])) || null;
+  const en = (entry && entry.en) || slug.replace(/_/g, " ");
+  if (!lang || lang === "en" || !entry || !entry[lang] || entry[lang] === en) return en;
+  return CJK_CYR.has(lang) ? `${entry[lang]} (${en})` : entry[lang];
+}
+
+function rewriteHead(html, { htmlLang, title, desc, canonical, routeLang }) {
+  let out = html;
+  if (htmlLang) {
+    out = out.replace(/<html lang="[^"]*"/, `<html lang="${escAttr(htmlLang)}"`);
+  }
+  if (title) {
+    out = out.replace(/<title>[^<]*<\/title>/, `<title>${escText(title)}</title>`);
+    out = out.replace(/<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${escAttr(title)}" />`);
+  }
+  if (desc) {
+    out = out.replace(/<meta name="description" content="[^"]*" \/>/, `<meta name="description" content="${escAttr(desc)}" />`);
+    out = out.replace(/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${escAttr(desc)}" />`);
+  }
+  if (canonical) {
+    out = out.replace(/<link rel="canonical" href="[^"]*" \/>/, `<link rel="canonical" href="${escAttr(canonical)}" />`);
+    out = out.replace(/<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${escAttr(canonical)}" />`);
+  }
+  if (htmlLang || canonical) {
+    out = out.replace(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/, (whole, body) => {
+      try {
+        const ld = JSON.parse(body);
+        if (htmlLang) ld.inLanguage = htmlLang;
+        if (canonical) ld.url = canonical;
+        return `<script type="application/ld+json">${JSON.stringify(ld)}</script>`;
+      } catch (_) {
+        return whole;
+      }
+    });
+  }
+  if (routeLang) {
+    out = out.replace("</head>", `<script>window.__wfsimRouteLang=${JSON.stringify(routeLang)};</script>\n</head>`);
+  }
+  return out;
+}
+
+export function localizeHtml(html, lang, basePath, modName, seo) {
+  if (!html || !html.includes("<title>")) return html;
+  const canonical = SITE_ORIGIN + (lang && lang !== "en" ? `/${lang}${basePath === "/" ? "" : basePath}` : basePath)
+    + (modName && modName !== "build-library" ? `/${modName}` : "");
+  if (!lang || lang === "en") {
+    const wm = basePath.match(/^\/weapons\/([^/]+)$/);
+    const tpl = wm && modName && EN_MODULE_TITLES[modName];
+    if (!tpl) return html;
+    const label = localizedLabel(seo && seo.weapons, wm[1], "en");
+    return rewriteHead(html, { title: tpl.replace("{name}", label), canonical });
+  }
+  const loc = seo && seo.locales && seo.locales[lang];
+  if (!loc) return rewriteHead(html, { canonical, routeLang: lang });
+  let title = null, desc = null;
+  const wm = basePath.match(/^\/weapons\/([^/]+)$/);
+  const wfm = !wm && basePath.match(/^\/warframes\/([^/]+)$/);
+  const cm = !wm && !wfm && basePath.match(/^\/companions\/([^/]+)$/);
+  if (basePath === "/") {
+    title = loc.home_title;
+    desc = loc.home_desc;
+  } else if (wm) {
+    const label = localizedLabel(seo.weapons, wm[1], lang);
+    const mt = modName && loc.weapon_modules && loc.weapon_modules[modName];
+    title = (mt || loc.weapon_title).replace("{name}", label);
+    desc = loc.weapon_desc.replace("{name}", label);
+  } else if (wfm) {
+    const label = localizedLabel(seo.warframes, wfm[1], lang);
+    title = loc.warframe_title.replace("{name}", label);
+    desc = loc.warframe_desc.replace("{name}", label);
+  } else if (cm) {
+    const label = localizedLabel(seo.companions, cm[1], lang);
+    title = loc.companion_title.replace("{name}", label);
+    desc = loc.companion_desc.replace("{name}", label);
+  } else if (loc.pages && loc.pages[basePath]) {
+    [title, desc] = loc.pages[basePath];
+  }
+  return rewriteHead(html, { htmlLang: loc.html_lang, title, desc, canonical, routeLang: lang });
+}
 
 /// The response for a request the site's files answer alone, or null for one
 /// that needs the worker's databases.
 export async function edgeServe(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
+  const locMatch = (request.method === "GET" || request.method === "HEAD") ? SEO_LOCALE.exec(path) : null;
+  if (locMatch) {
+    const lang = locMatch[1];
+    let rest = "/" + (locMatch[2] || "");
+    if (rest.length > 1 && rest.endsWith("/")) rest = rest.slice(0, -1);
+    if (rest.startsWith("/api/") || HASHED.some((p) => rest.startsWith(p))) return null;
+    const wm = WEAPON_MODULE.exec(rest);
+    const basePath = wm ? wm[1] : rest;
+    const modName = wm ? wm[2] : null;
+    const target = new URL(url.toString());
+    target.pathname = basePath;
+    const [asset, seo] = await Promise.all([
+      env.ASSETS.fetch(new Request(target.toString(), request)),
+      loadSeoI18n(env, url.origin),
+    ]);
+    if (!asset.ok || !(asset.headers.get("content-type") || "").includes("text/html")) return asset;
+    const headers = new Headers(asset.headers);
+    headers.set("content-type", "text/html; charset=utf-8");
+    headers.set("cache-control", "no-cache");
+    if (request.method === "HEAD") return new Response(null, { status: asset.status, headers });
+    const body = localizeHtml(await asset.text(), lang, basePath, modName, seo);
+    return new Response(body, { status: asset.status, headers });
+  }
   const twin = markdownTwin(path);
   if (twin) return agentPage(request, env, twin);
   const page = twinOf(path);
@@ -101,7 +238,19 @@ export async function edgeServe(request, env) {
   const weapon = WEAPON_MODULE.exec(path);
   if (weapon && (request.method === "GET" || request.method === "HEAD")) {
     url.pathname = weapon[1];
-    return env.ASSETS.fetch(new Request(url.toString(), request));
+    const [asset, seo] = await Promise.all([
+      env.ASSETS.fetch(new Request(url.toString(), request)),
+      loadSeoI18n(env, url.origin),
+    ]);
+    if (!asset.ok || !(asset.headers.get("content-type") || "").includes("text/html") || request.method === "HEAD") {
+      return asset;
+    }
+    const raw = await asset.text();
+    const rewritten = localizeHtml(raw, "en", weapon[1], weapon[2], seo);
+    if (rewritten === raw) return new Response(raw, { status: asset.status, headers: asset.headers });
+    const headers = new Headers(asset.headers);
+    headers.set("content-type", "text/html; charset=utf-8");
+    return new Response(rewritten, { status: asset.status, headers });
   }
   if (!HASHED.some((p) => path.startsWith(p))) return null;
   // A HASHED FILE THAT IS GONE IS A 404, AND NOT THE APP.

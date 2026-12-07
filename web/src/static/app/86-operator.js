@@ -372,13 +372,14 @@ async function showWarframe(id) {
 
 
 function normalizeWarframeLibraryAddress() {
-  const hit = location.pathname.match(/^\/warframes\/([^/]+?)(?:\/(builder|build-library|exalted|simulator))?\/?$/);
+  const lp = urlLocalePrefix(location.pathname);
+  const hit = stripLocalePrefix(location.pathname).match(/^\/warframes\/([^/]+?)(?:\/(builder|build-library|exalted|simulator))?\/?$/);
   if (!hit) return;
   const q = new URLSearchParams(location.search);
   const sub = hit[2];
-  const next = sub === "exalted" || sub === "simulator"
+  const next = lp + (sub === "exalted" || sub === "simulator"
     ? "/warframes/" + hit[1] + "/" + sub + location.search + location.hash
-    : "/warframes/" + hit[1] + (sub === "builder" || q.has("embed") || q.has("build") ? "/builder" : "") + location.search + location.hash;
+    : "/warframes/" + hit[1] + (sub === "builder" || q.has("embed") || q.has("build") ? "/builder" : "") + location.search + location.hash);
   if (location.pathname + location.search + location.hash !== next) history.replaceState(history.state, "", next);
 }
 function wfTabOf(frameId) {

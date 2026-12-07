@@ -48,9 +48,10 @@ function nav(path) {
 const SERVED_PATH = (() => {
   try { return new URL(document.querySelector('link[rel="canonical"]').href).pathname; } catch (_) { return null; }
 })();
+const SERVED_LANG = urlLocaleOf(SERVED_PATH || "") || "en";
 let servedTitleLeft = false;
 function servedTitleKept() {
-  if (!servedTitleLeft && location.pathname === SERVED_PATH) return true;
+  if (!servedTitleLeft && LANG === SERVED_LANG && location.pathname === SERVED_PATH) return true;
   servedTitleLeft = true;
   return false;
 }
@@ -131,44 +132,39 @@ async function route() {
   // `/support` is a page of the SHELL, not a fourth module and not a weapon's
   // tab: it belongs to no weapon, so it sits beside the home grid rather than
   // under /weapons/<name>.
-  const support = /^\/support\/?$/.test(location.pathname);
-  const bench = /^\/benchmark\/?$/.test(location.pathname);
-  const dl = /^\/download\/?$/.test(location.pathname);
+  const lp = urlLocalePrefix(location.pathname);
+  const appPath = stripLocalePrefix(location.pathname);
+  const support = /^\/support\/?$/.test(appPath);
+  const bench = /^\/benchmark\/?$/.test(appPath);
+  const dl = /^\/download\/?$/.test(appPath);
   // `/utility/<tab>` — live state, reminders and the game dictionary.
   // Bare `/utility` is its first tab.
-  const utilRoute = location.pathname.match(/^\/utility(?:\/([a-z]+))?\/?$/);
+  const utilRoute = appPath.match(/^\/utility(?:\/([a-z]+))?\/?$/);
   const util = utilRoute && UTILITY_TABS.some(([t]) => t === (utilRoute[1] || UTILITY_TABS[0][0]))
     ? (utilRoute[1] || UTILITY_TABS[0][0]) : null;
-  if (util && !utilRoute[1]) history.replaceState(history.state, "", `/utility/${util}`);
+  if (util && !utilRoute[1]) history.replaceState(history.state, "", `${lp}/utility/${util}`);
   // `/login`, `/signup`, `/reset`, `/account` — the account's pages, which
   // belong to no weapon (`17-account.js`) — and any page an extension mounts.
-  const authKind = authKindOf(location.pathname);
+  const authKind = authKindOf(appPath);
   // `/warframes/<Wiki_Name>` — the Warframe builder, a page of its own that
   // belongs to no weapon. Matched by id or by the wiki name, like a weapon.
-  const wfRoute = location.pathname.match(/^\/warframes\/([^/]+?)(?:\/(?:builder|build-library|exalted|simulator))?\/?$/);
+  const wfRoute = appPath.match(/^\/warframes\/([^/]+?)(?:\/(?:builder|build-library|exalted|simulator))?\/?$/);
   const wfSlug = wfRoute && decodeURIComponent(wfRoute[1]).trim().toLowerCase().replace(/[\s-]+/g, "_");
   const wfHit = wfSlug && wfFrames().find((f) =>
     f.id === wfSlug || f.name.toLowerCase().replace(/[\s-]+/g, "_") === wfSlug) || null;
-  const opRoute = /^\/operator\/?$/.test(location.pathname);
+  const opRoute = /^\/operator\/?$/.test(appPath);
   // `/companions/<Name>` — a companion host, the layer between a robotic weapon
   // and the Warframe that owns it.
-  const compRoute = location.pathname.match(/^\/companions\/([^/]+?)(?:\/builder)?\/?$/);
+  const compRoute = appPath.match(/^\/companions\/([^/]+?)(?:\/builder)?\/?$/);
   const compSlug = compRoute && decodeURIComponent(compRoute[1]).trim().toLowerCase().replace(/[\s-]+/g, "_");
   const compHit = compSlug && compHosts().find((c) =>
     c.id === companionId(compSlug) || (c.name_en || c.name).toLowerCase().replace(/[\s-]+/g, "_") === compSlug
       || c.name.toLowerCase().replace(/[\s-]+/g, "_") === compSlug) || null;
   if (compHit && compSlug === COMP_LEGACY_ID) history.replaceState(history.state, "",
-    companionPath(compHit) + (/\/builder\/?$/.test(location.pathname) ? "/builder" : "") + location.search + location.hash);
+    lp + companionPath(compHit) + (/\/builder\/?$/.test(appPath) ? "/builder" : "") + location.search + location.hash);
   // `/<name>` — a category the builder does not hold yet (`holds: placeholder`).
-  const stub = placeholderSlots().find((sl) => location.pathname.replace(/\/$/, "").toLowerCase() === placeholderPath(sl)) || null;
-  const m = (support || bench || dl || util || wfHit || opRoute || compHit || stub || authKind) ? null : location.pathname.match(/^\/weapons\/([^/]+?)(\/builder|\/build-library|\/simulator|\/optimizer|\/rivens|\/riven-analyst|\/enemies|\/benchmark|\/card)?\/?$/);
-  // A hand-typed URL is not the canonical slug. Fold case and treat spaces
-  // (and their %20) as underscores, so "/weapons/Dual Toxocyst" reaches the
-  // same weapon as "/weapons/Dual_Toxocyst" instead of silently falling back
-  // to the home grid — which reads as "the site sent me somewhere else".
-  // AN ID ANSWERS FIRST. `/weapons/tombfinger_secondary` is that weapon's own
-  // address; matching the wiki slug first would hand it to the entry that owns
-  // the shared name and the second slot would be unreachable again.
+  const stub = placeholderSlots().find((sl) => appPath.replace(/\/$/, "").toLowerCase() === placeholderPath(sl)) || null;
+  const m = (support || bench || dl || util || wfHit || opRoute || compHit || stub || authKind) ? null : appPath.match(/^\/weapons\/([^/]+?)(\/builder|\/build-library|\/simulator|\/optimizer|\/rivens|\/riven-analyst|\/enemies|\/benchmark|\/card)?\/?$/);
   const w = m && headlessWeaponAt(META.weapons || [], m[1]);
   // The active module: "" = builder, "simulator", "optimizer".
   const mod = w ? (m[2] === "/builder" ? "" : m[2] ? m[2].slice(1) : "build-library") : "";
@@ -176,7 +172,7 @@ async function route() {
   beginPageTiming();
   releaseBoardCache(w ? w.id : null);
   if (w) {
-    const path = weaponPath(w.id) + (mod === "build-library" ? "" : "/" + (mod || "builder"));
+    const path = lp + weaponPath(w.id) + (mod === "build-library" ? "" : "/" + (mod || "builder"));
     if (location.pathname !== path) history.replaceState(history.state, "", path + location.search + location.hash);
   }
   // WHICH PAGE, as a kind and never an address: one point per kind per load.
