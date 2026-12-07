@@ -36,7 +36,10 @@ for (const p of packs) {
 const api = (path, body) => JSON.parse(engine.api(path, JSON.stringify(body ?? {})));
 
 const meta = api("/api/meta");
-const names = Object.values(api("/api/i18n"));
+const namesMatch = src.match(/^import I18N_NAMES from "([^"]+)";$/m);
+const names = Object.values(namesMatch
+  ? JSON.parse(readFileSync(resolve(ROOT, "mcp", namesMatch[1]), "utf8"))
+  : api("/api/i18n/names"));
 const host = {
   meta: () => meta,
   names: () => names,

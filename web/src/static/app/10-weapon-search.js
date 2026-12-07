@@ -135,7 +135,10 @@ function initWeaponSearch() {
     if (!input.value.trim()) return shut();
     panel.hidden = false; document.body.classList.add("wsearch-open"); renderList();
   };
-  input.addEventListener("focus", open);
+  input.addEventListener("focus", () => {
+    ensureAltNames().then(() => { if (!panel.hidden) renderList(); });
+    open();
+  });
   input.addEventListener("input", () => {
     clearTimeout(timer);
     if (!input.value.trim()) return shut();
@@ -366,21 +369,16 @@ async function init() {
   // from the build's files (`ENGINE_VIEWS`), so the page draws while the module
   // compiles, and the first computation is what waits for it.
   if (WASM && !window.__wfsimDeferEngine) engineLoad().catch(() => {});
-  const names = api("/api/i18n").catch(() => null);
+  const names = LANG === "en" ? Promise.resolve(null) : api(`/api/i18n/${LANG}`).catch(() => null);
   META = await bootMeta();
   META.benchmarks = benchHierarchyFirst(META.benchmarks || []);
   // …AND THE FLOOR THE ARENA DRAWS ON IS THE ENGINE'S, before anything is drawn.
   adoptBodyRadius(META);
   {
-    let all = null;
-    all = await names;
-    I18N = (LANG !== "en" && all && all[LANG]) || null;
-    // Keep the OTHER locales' name tables for the search blob. English is not
-    // among them — it is already on every entity as `name` or `name_en`.
-    ALT_NAMES = all
-      ? Object.entries(all).filter(([l]) => l !== LANG).map(([, v]) => v)
-      : null;
+    const overlay = await names;
+    I18N = (LANG !== "en" && overlay && !overlay.error) ? overlay : null;
     applyNameOverlay();
+    setTimeout(() => { ensureAltNames(); }, 1200);
   }
   // THE BOARD NEEDS NEITHER WASM NOR i18n, so it is in flight while both
   // finish rather than queued behind the whole engine boot.

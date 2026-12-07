@@ -28,7 +28,7 @@ const PROBE = (lang) => `(async () => {
   // LANG is read once at module load, so setting the key alone changes nothing
   // in an already-booted page — switch the live pair the way the picker does.
   LANG = ${JSON.stringify(lang)};
-  I18N = LANG === 'en' ? null : ((await api('/api/i18n'))[LANG] || null);
+  I18N = LANG === 'en' ? null : (await api('/api/i18n/' + LANG));
   history.pushState({},'','/weapons/Boar_Prime/builder'); route(); await sleep(4500);
   const out = { lang: ${JSON.stringify(lang)} };
 

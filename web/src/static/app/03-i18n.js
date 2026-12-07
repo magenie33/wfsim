@@ -26,17 +26,64 @@ function detectLang() {
   return "en";
 }
 let LANG = localStorage.getItem("wfsim-lang") || detectLang();
-let I18N = null; // active locale's name overlay, fetched in init()
+let I18N = null; // active locale's core overlay, fetched in init()
 // EVERY OTHER LOCALE'S NAMES, for SEARCH ONLY — never for display.
-//
-// The English page had no Chinese in it at all, so a player typing 私法 got "no
-// matches" while the mod sat in the list one row down (group report,
-// 2026-08-12). The reverse already worked, because a localized overlay keeps
-// `name_en` beside the translated name; only English lacked the other side.
-//
-// `/api/i18n` already returns every locale in one response, so this costs one
-// request on the English page and nothing anywhere else.
+// Loaded lazily via `/api/i18n/names` (names + riven_words only, never UI or
+// card text) so English and home-page visitors never block on unused locales.
 let ALT_NAMES = null;
+let altNamesPromise = null;
+let i18nCardsPromise = null;
+let i18nCardsLang = null;
+
+function clearSearchBlobs() {
+  if (!META) return;
+  const drop = (list) => { if (Array.isArray(list)) for (const x of list) if (x && x._search) delete x._search; };
+  drop(META.weapons);
+  drop(META.arcanes);
+  drop(META.auras);
+  drop(META.companions);
+  drop(META.companion_mods);
+  drop(META.warframe_mods);
+  drop(META.warframe_arcanes);
+  for (const list of Object.values(META.mod_pools || {})) drop(list);
+}
+
+/// Load the active locale's per-rank card descriptions on demand (skipped on
+/// English and home/info pages). Returns null when already ready.
+function ensureI18nCards() {
+  if (LANG === "en" || !I18N) return null;
+  if (i18nCardsLang === LANG && I18N.mod_descriptions) return null;
+  if (i18nCardsPromise && i18nCardsLang === LANG) return i18nCardsPromise;
+  const targetLang = LANG;
+  i18nCardsLang = targetLang;
+  i18nCardsPromise = api(`/api/i18n/${targetLang}/cards`)
+    .then((cards) => {
+      if (cards && !cards.error && I18N && LANG === targetLang) {
+        Object.assign(I18N, cards);
+        clearSearchBlobs();
+      }
+      return I18N;
+    }, () => I18N)
+    .finally(() => { i18nCardsPromise = null; });
+  return i18nCardsPromise;
+}
+
+/// Load cross-locale entity names and riven words on demand for search, OCR,
+/// typed riven import, and headless queries.
+function ensureAltNames() {
+  if (ALT_NAMES !== null) return Promise.resolve(ALT_NAMES);
+  if (altNamesPromise) return altNamesPromise;
+  altNamesPromise = api("/api/i18n/names")
+    .then((all) => {
+      ALT_NAMES = all && !all.error
+        ? Object.entries(all).filter(([l]) => l !== LANG).map(([, v]) => v)
+        : [];
+      clearSearchBlobs();
+      return ALT_NAMES;
+    }, () => { ALT_NAMES = []; return ALT_NAMES; })
+    .finally(() => { altNamesPromise = null; });
+  return altNamesPromise;
+}
 // UI strings and effect phrases live in data/i18n/<locale>.yaml (served at
 // /api/i18n) — nothing hardcoded here. English needs no catalog: the source
 // string is the fallback.

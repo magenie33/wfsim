@@ -146,7 +146,7 @@ try {
   const localized = await app.evaluate(`(async () => {
     const language = LANG, overlay = I18N;
     try {
-      const all = await api('/api/i18n'); LANG = 'zh'; I18N = all.zh;
+      LANG = 'zh'; I18N = await api('/api/i18n/zh');
       computeDemand = ${JSON.stringify({ ...demand, goal: null })};
       const box = document.createElement('div'); box.innerHTML = computeDemandHtml();
       return { text: box.textContent, note: box.querySelector('.bh .set-note')?.textContent,

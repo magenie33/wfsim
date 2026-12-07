@@ -6,11 +6,12 @@ import { boardFixture } from './board_fixture_publication.mjs';
 
 register(new URL('./mcp_test_loader.mjs', import.meta.url));
 const { default: worker } = await import('../mcp/index.js');
-const { wasm_bindgen: engine } = await import('../mcp/engine.js');
+const engineMod = await import('../mcp/engine.js');
+const { wasm_bindgen: engine } = engineMod;
 const { HEADLESS_QUERIES, headlessToolName } = await import('../mcp/headless.js');
 let meta, names;
 const api = (p, b) => JSON.parse(engine.api(p, JSON.stringify(b ?? {})));
-const host = { meta: () => meta ??= api('/api/meta'), names: () => names ??= Object.values(api('/api/i18n')),
+const host = { meta: () => meta ??= api('/api/meta'), names: () => names ??= Object.values(engineMod.I18N_NAMES || api('/api/i18n/names')),
   api: async (p, b) => api(p, b), tr: s => s, origin: 'https://wfsim.app', screen_build: () => null, screen_weapon: () => null };
 const cases = [
   ['builder.stats.read', { build: { weapon: 'kuva_bramma', mods: ['magazine_warp'] } }],

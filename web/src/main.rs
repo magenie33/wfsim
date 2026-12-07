@@ -353,7 +353,7 @@ fn cli_release_response(stream: &mut TcpStream) -> std::io::Result<()> {
 }
 
 fn endpoint_method(path: &str) -> &'static str {
-    if GET_ENDPOINTS.contains(&path) {
+    if GET_ENDPOINTS.contains(&path) || path.starts_with("/api/i18n/") {
         "GET"
     } else {
         "POST"
@@ -426,7 +426,7 @@ fn handle(mut stream: TcpStream) -> std::io::Result<()> {
             board_response(&mut stream, p)
         }
         (_, p) if p.starts_with("/api/") => {
-            let known = wfsim_webapi::ROUTES.iter().any(|(route, _)| *route == p)
+            let known = wfsim_webapi::route_known(p)
                 || matches!(p, "/api/optimize" | "/api/optimize/status" | "/api/optimize/cancel");
             if known {
                 respond(&mut stream, "405 Method Not Allowed", "application/json", br#"{"ok":false,"error":"method"}"#)

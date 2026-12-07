@@ -669,7 +669,7 @@ function woptCancel() {
 async function api(path, body, onProgress, opts) {
   if (!WASM) {
     // GET endpoints (the rest are POST-with-body):
-    if (path === "/api/meta" || path === "/api/i18n") return (await fetch(path)).json();
+    if (path === "/api/meta" || path === "/api/i18n" || path.startsWith("/api/i18n/")) return (await fetch(path)).json();
     return (await fetch(path, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}), signal: opts && opts.signal,
     })).json();

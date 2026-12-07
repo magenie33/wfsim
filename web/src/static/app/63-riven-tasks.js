@@ -156,6 +156,7 @@ function renderRivenBatch() {
 }
 
 async function importTypedRivens(text) {
+  await ensureAltNames();
   const weapon = presetWeapon(), pool = rivenPool(), locales = [I18N].concat(ALT_NAMES || []).filter(Boolean);
   const blocks = text.trim().split(/\n\s*\n/).filter(Boolean);
   if (!blocks.length || blocks.length > 50) throw new Error("Enter 1–50 cards, separated by blank lines.");

@@ -47,7 +47,7 @@ pub use board::{board_check_json, build_keys_json, targets_json};
 pub use candidates::candidates_json;
 pub use fight::pairings_json;
 pub use forma::{forma_optimize_json, forma_plan_json};
-pub use i18n::i18n_json;
+pub use i18n::{i18n_json, i18n_locale_cards_json, i18n_locale_core_json, i18n_names_json};
 pub use log::log_json;
 pub use meta::meta_json;
 pub use optimize::final_dispatch;
@@ -111,11 +111,35 @@ pub const ROUTES: &[(&str, Endpoint)] = &[
     ("/api/qr", qr::qr_json),
 ];
 
-/// The response to a synchronous endpoint, or `None` for a path [`ROUTES`] does not
+/// The response to a synchronous endpoint, or `None` for a path this API does not
 /// hold. The stateful ones — the optimize job, a simulate that reports
 /// progress, a shard — stay with the transport that owns the state.
 pub fn route(path: &str, body: &Value) -> Option<Value> {
-    ROUTES.iter().find(|(p, _)| *p == path).map(|(_, f)| f(body))
+    if let Some((_, f)) = ROUTES.iter().find(|(p, _)| *p == path) {
+        return Some(f(body));
+    }
+    if path == "/api/i18n/names" {
+        return Some(i18n_names_json());
+    }
+    if let Some(rest) = path.strip_prefix("/api/i18n/") {
+        if let Some(code) = rest.strip_suffix("/cards") {
+            return i18n_locale_cards_json(code);
+        }
+        return i18n_locale_core_json(rest);
+    }
+    None
+}
+
+/// Whether `path` names a valid synchronous endpoint (static or `/api/i18n/*`).
+pub fn route_known(path: &str) -> bool {
+    if ROUTES.iter().any(|(p, _)| *p == path) || path == "/api/i18n/names" {
+        return true;
+    }
+    if let Some(rest) = path.strip_prefix("/api/i18n/") {
+        let code = rest.strip_suffix("/cards").unwrap_or(rest);
+        return wfsim_engine::data::i18n::locales().iter().any(|(c, _)| c == code);
+    }
+    false
 }
 
 /// A CALL THAT SAYS IT IS ALIVE: `beat` runs from inside the engine's work, every
@@ -156,7 +180,7 @@ pub fn install_pack_bytes(bytes: &[u8]) -> String {
 fn packs_needed(endpoint: &str) -> &'static [&'static str] {
     match endpoint {
         "/api/meta" | "/api/warframe/catalog" => &["data", "site"],
-        "/api/i18n" => &["text"],
+        p if p == "/api/i18n" || p.starts_with("/api/i18n/") => &["text"],
         _ => &["data"],
     }
 }

@@ -17,7 +17,7 @@ export async function resolve(spec, ctx, next) {
       "let installed = false;" +
       "export const wasm_bindgen = { initSync() {}, install_data(pack) { installed = JSON.parse(pack).fixture === 'catalog'; return installed ? '' : 'invalid catalog pack'; }," +
       " api(path) { if (!installed) throw new Error('engine data must be installed before queries'); return path === '/api/meta' ? JSON.stringify(META) : '{}'; } };" +
-      "export const module = null; export const ENGINE_DIGEST = 'test'; export const ENGINE_PACKS = [{ fixture: 'catalog' }];"), shortCircuit: true };
+      "export const module = null; export const ENGINE_DIGEST = 'test'; export const ENGINE_PACKS = [{ fixture: 'catalog' }]; export const I18N_NAMES = {};"), shortCircuit: true };
   }
   return next(spec, ctx);
 }`));
