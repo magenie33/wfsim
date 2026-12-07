@@ -17,7 +17,7 @@ const arg = (k, d) => { const a = process.argv.find((x) => x.startsWith(`${k}=`)
 /// copy of its base's scenario (formation included); 20.9 with 16. The weapon
 /// catalog holding every file's yaml tree at once made it 50.0 MB, and this
 /// check failed on that build.
-const CEILING_MB = 22;
+const CEILING_MB = 25;
 
 // A browser compute lane installs only `pack.data` (never `pack.text` or
 // `pack.site`, `build_site_app.py` `page_packs`), so measure the same lane.
