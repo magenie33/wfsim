@@ -126,7 +126,7 @@ Weapon page kinds replace route hyphens with underscores, including
 | `engine.fail_lane` | beside an `engine.fail` of a lane, where it was lost | `<pool>_<sight>_<call>`: pool `reader` (the reader's own lanes) or `board` (the community's, 69-board-work.js), sight `shown` or `hidden` — a hidden tab is throttled or frozen by the browser — and the call the lane was running: the endpoint without `/api/` (`simulate`, `meta`, …), a message kind (`shard`, `merge`, `rest`), `load` before the lane ever answered, `idle` with none | minutes the page had been out of sight, 0 when shown |
 | `builder.weapon` | the weapon panel computed a build with ≥1 mod | weapon id | — |
 | `builder.warframe` | the Warframe panel computed a build with anything set — a mod, arcane, shard or Helminth ability | frame id | — |
-| `builder.operator` | the Operator page answered with a Focus school chosen or an Artifact card seated | — | — |
+| `builder.operator` | the Operator page answered with a Focus school chosen or an Artifact card seated | focus school id (empty if none chosen) | — |
 | `builder.riven` | a custom riven was edited and saved | — | — |
 | `builder.companion` | a card was seated on a companion build | companion id | — |
 | `builder.enemy` | a custom target was edited and saved | — | — |
@@ -325,11 +325,13 @@ that stops part way is redone, and a missed run is made up by the next.
 **THE POPULARITY RANKING** on the home page (`15-home-hot.js`), from
 `/api/popularity` (`worker/popularity.js`): per weapon, its `tested` rows —
 the visitors who finished a simulation OR a search on it that day, each once
-whichever they ran — summed over the last 30 days `usage_days` has finished,
-all markets together. A hundred runs in an afternoon add one; a count of runs
-would rank the most persistent reader, not the most tested
-weapon. The page shows each weapon's PLACE, not the count. Totals the cron already keeps, cached an hour at each edge; `/support`
-says it is shown. Nothing new is collected for it.
+whichever they ran — and per Warframe, Companion and Operator Focus school, its
+builder rows (`builder.warframe`, `builder.companion`, `builder.operator`),
+summed over the last 30 days `usage_days` has finished, all markets together.
+A hundred runs in an afternoon add one; a count of runs would rank the most
+persistent reader, not the most used item. The page shows each item's PLACE and
+relative heat bar, not the count. Totals the cron already keeps, cached an hour
+at each edge; `/support` says it is shown. Nothing new is collected for it.
 
 ## Not collected
 

@@ -139,7 +139,7 @@ async function refreshOpArtifact() {
   if (seq !== opPanelSeq || !r || !r.ok) return;
   opPanel = Object.fromEntries(r.mods.map((m) => [m.id, m]));
   // A SCHOOL CHOSEN is the page used; a card seated is too.
-  if (op.school || r.mods.length) track("builder.operator");
+  if (op.school || r.mods.length) track("builder.operator", op.school || "");
   renderOpArtifact();
 }
 

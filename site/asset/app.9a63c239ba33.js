@@ -69,18 +69,18 @@ addEventListener("message", (e) => {
 // and anything volatile in it rewrites every one of them on every build: a
 // clock did it once per run, a commit sha does it once per commit, and both
 // bury the diffs that matter under 386 identical one-line changes.
-const BUILD_ID = "de864ca9";
+const BUILD_ID = "0fc72617";
 // …AND WHICH COMMIT, for a human reading the footer. It is NOT part of the
 // guard and never goes into the HTML: it changes on every commit, including the
 // ones that touch nothing this page serves. Drawn at boot instead.
-const BUILD_SHA = "506e2b16+";
+const BUILD_SHA = "0d905b85+";
 /// …AND WHICH RELEASE — the one identifier that is comparable ACROSS SHELLS.
 ///
 /// `BUILD_ID` covers this file and the markup; a release covers the engine
 /// module too, which is where two clients disagreeing about a NUMBER actually
 /// differ. When a reader says "the desktop gives me something else", this is
 /// the string that answers it, so every shell prints it — docs/DISTRIBUTION.md.
-const RELEASE_ID = "c81867379b61";
+const RELEASE_ID = "d3ac6eee0927";
 /// …AND WHICH ENGINE: a digest of the code and data a number is computed from
 /// (`engine_id` in the site build), which two results must share to be compared
 /// run by run. Translations are not in it. The dev server's is `dev`.
@@ -472,6 +472,7 @@ function applyI18n() {
     if (!el.dataset.i18nHrefEn) el.dataset.i18nHrefEn = el.getAttribute("href");
     el.setAttribute("href", LANG === "zh" ? el.dataset.i18nHref : el.dataset.i18nHrefEn);
   });
+  if (typeof renderPartners === "function") renderPartners();
 }
 // META's names in the reader's language, once (`headlessApplyNames`); the
 // English stays as `name_en`, which URLs and wiki links are built from.
@@ -1207,7 +1208,7 @@ const ENGINE_WASM_BYTES = 15541256;
 /// THE ANSWERS THE BUILD ALREADY KNOWS, path to file (scripts/engine_views.mjs):
 /// a page reads its catalog from these and draws before the engine has
 /// downloaded, which then only has to be there by the first computation.
-const ENGINE_VIEWS = {"/api/meta": "/pkg/meta.c8b5bc550402.json", "/api/i18n": "/pkg/i18n.99ac0d72af37.json", "/api/warframe/catalog": "/pkg/warframes.ab88d769a28d.json", "/api/catalogue": "/pkg/catalogue.ff7684a050b5.json"};
+const ENGINE_VIEWS = {"/api/meta": "/pkg/meta.c8b5bc550402.json", "/api/i18n": "/pkg/i18n.a352e6921e48.json", "/api/warframe/catalog": "/pkg/warframes.ab88d769a28d.json", "/api/catalogue": "/pkg/catalogue.ff7684a050b5.json"};
 /// A DOWNLOAD THAT RECEIVES NOTHING FOR THIS LONG IS CUT, so a stalled line ends
 /// in a failure the lanes can report rather than in lanes that wait for ever.
 const ENGINE_STALL_MS = 60_000;
@@ -3499,7 +3500,7 @@ async function init() {
 
 /// Replaced by the build with the hashed file's own name; the literal is what
 /// the dev server serves, where there is nothing to fetch.
-const PAGE_BODIES_URL = "/asset/pages.a7889948a7dc.json";
+const PAGE_BODIES_URL = "/asset/pages.70c207d8addc.json";
 
 let pageBodiesAsk = null;
 let pageBodiesSettled = false;
@@ -4109,6 +4110,7 @@ document.addEventListener("keydown", (event) => {
 
 function renderHome() {
   renderHomeFacts();
+  renderPartners();
   renderHomeHot();
   const box = $("home-sections");
   if (!box) return;
@@ -4732,13 +4734,14 @@ const benchRowHtml = (cur, { w, mode, row }, i) => `
             + (headlessMeasuredRecord(pageSay(), row, false) ? `<small class="bwhen" title="${escHtml(measuredNote())}">${headlessMeasuredRecord(pageSay(), row, false)}</small>` : "")
           : `<span class="bnone">${escHtml(tr("not measured"))}</span>`}</span>
       </a><div class="brow-credits">${computationBadge(w.id, row)}</div></div>`;
-// ---- Popularity: every weapon, ranked by how many people test it ---------
+// ---- Popularity: every buildable item, ranked by recent usage ------------
 //
-// docs/ANALYTICS.md §"Shown publicly". ONE ranking of every weapon, by the
-// people-days that ran a simulation or a search on it in the last 30 finished
-// days (`/api/popularity`); the board page's own filters narrow it to a kind,
-// and its rows draw it. The PLACE is shown, never the count behind it. Ten
-// show; the rest is one click away.
+// docs/ANALYTICS.md §"Shown publicly". Weapons rank by finished simulations or
+// searches (`scores`); Warframes, Companions and Focus schools rank by builder
+// usage (`warframes`, `companions`, `operators`) over the last 30 finished
+// days (`/api/popularity`). The PLACE and relative bar are shown, never the
+// count behind them. Top 9 show (3 podium + 6 two-column rows); the rest is
+// one click away.
 
 /// `/api/popularity`'s answer; null while unasked, false where it is not offered.
 let hotScores = null;
@@ -4746,7 +4749,15 @@ let hotAsk = null;
 let hotSlot = "all";
 let hotFilter = slotFilterNew();
 let hotAll = false;
-const HOT_SHOWN = 10;
+const HOT_SHOWN = 9;
+
+const HOT_FOCUS_SCHOOLS = [
+  { id: "madurai", name: "Madurai", pol: "Madurai_Pol.svg" },
+  { id: "naramon", name: "Naramon", pol: "Naramon_Pol.svg" },
+  { id: "vazarin", name: "Vazarin", pol: "Vazarin_Pol.svg" },
+  { id: "zenurik", name: "Zenurik", pol: "Zenurik_Pol.svg" },
+  { id: "unairu", name: "Unairu", pol: "Unairu_Pol.svg" },
+];
 
 function loadHot() {
   if (hotScores !== null || hotAsk) return;
@@ -4756,41 +4767,182 @@ function loadHot() {
     .finally(() => { hotAsk = null; renderHomeHot(); });
 }
 
+function hotSlotLabel(slotId) {
+  const sl = ((META && META.equipment_slots) || []).find((x) => x.id === slotId);
+  return sl ? tr(sl.name) : tr(slotId);
+}
+
+function hotWeaponTags(w) {
+  const cls = tr(weaponClassKey(w));
+  const out = [cls];
+  for (const t of w.tags || []) {
+    if (t === "prime") continue;
+    const lab = weaponTagLabel(t);
+    if (lab && !out.includes(lab)) out.push(lab);
+    if (out.length >= 2) break;
+  }
+  return out;
+}
+
+function hotBuildEntries() {
+  const wScores = (hotScores && hotScores.scores) || {};
+  const fScores = (hotScores && hotScores.warframes) || {};
+  const cScores = (hotScores && hotScores.companions) || {};
+  const oScores = (hotScores && hotScores.operators) || {};
+  const entries = [];
+  for (const w of (META && META.weapons) || []) {
+    entries.push({
+      slot: w.slot,
+      kind: hotSlotLabel(w.slot),
+      name: weaponEntryName(w),
+      href: weaponPath(w.id),
+      img: IMG(w.image),
+      tags: hotWeaponTags(w),
+      score: Number(wScores[w.id]) || 0,
+      weapon: w,
+    });
+  }
+  const wfSlot = ((META && META.equipment_slots) || []).find((x) => x.holds === "warframe");
+  if (wfSlot) {
+    for (const f of wfFrames()) {
+      if (f.id === "prototype") continue;
+      entries.push({
+        slot: wfSlot.id,
+        kind: tr(wfSlot.name),
+        name: f.name,
+        href: warframePath(f),
+        img: IMG(f.image),
+        tags: [tr("Builder")],
+        score: Number(fScores[f.id]) || 0,
+      });
+    }
+  }
+  const compSlot = ((META && META.equipment_slots) || []).find((x) => x.holds === "companion");
+  if (compSlot) {
+    for (const c of compHosts()) {
+      if (c.prototype_scope) continue;
+      entries.push({
+        slot: compSlot.id,
+        kind: tr(compSlot.name),
+        name: tr(c.name),
+        href: companionPath(c),
+        img: null,
+        tags: [tr(c.kind || "Companion")],
+        score: Number(cScores[c.id]) || 0,
+      });
+    }
+  }
+  const opSlot = ((META && META.equipment_slots) || []).find((x) => x.holds === "operator");
+  if (opSlot && Object.values(oScores).some((n) => Number(n) > 0)) {
+    for (const s of HOT_FOCUS_SCHOOLS) {
+      entries.push({
+        slot: opSlot.id,
+        kind: tr("Focus school"),
+        name: tr(s.name),
+        href: "/operator",
+        img: `/pol/${s.pol}`,
+        isPol: true,
+        tags: [tr("Operator")],
+        score: Number(oScores[s.id]) || 0,
+      });
+    }
+  }
+  return entries;
+}
+
+function hotArtHtml(item, cls) {
+  if (item.img) {
+    return `<span class="${cls}${item.isPol ? " is-pol" : ""}">${imgTag(item.img, "")}</span>`;
+  }
+  const mark = (item.kind || "?").slice(0, 2);
+  return `<span class="${cls} is-empty">${escHtml(mark)}</span>`;
+}
+
 function renderHomeHot() {
   const box = $("home-hot");
   if (!box || !META) return;
   loadHot();
   box.hidden = !hotScores;
   if (!hotScores) { box.innerHTML = ""; return; }
-  const score = (w) => hotScores.scores[w.id] || 0;
-  const slots = ((META && META.equipment_slots) || []).filter((sl) => sl.holds === "weapon");
-  const pool = (META.weapons || []).filter((w) => hotSlot === "all" || w.slot === hotSlot);
-  // A WEAPON NOBODY TESTED HAS NO RANK: a zero is not a low score, and it
-  // sorts after every weapon that has one, the way the board's unmeasured do.
-  const rows = pool.filter((w) => slotFilterMatch(hotFilter, w))
-    .sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name));
-  const ranked = rows.filter((w) => score(w) > 0).length;
+
+  const allEntries = hotBuildEntries();
+  const slots = ((META && META.equipment_slots) || []).filter((sl) =>
+    allEntries.some((e) => e.slot === sl.id));
+  if (hotSlot !== "all" && !slots.some((sl) => sl.id === hotSlot)) hotSlot = "all";
+
+  const activeSlot = slots.find((sl) => sl.id === hotSlot) || null;
+  const isWeaponSlot = !!(activeSlot && activeSlot.holds === "weapon");
+  const pool = allEntries.filter((e) => hotSlot === "all" || e.slot === hotSlot);
+  const filtered = isWeaponSlot
+    ? pool.filter((e) => e.weapon && slotFilterMatch(hotFilter, e.weapon))
+    : pool;
+  // AN ITEM NOBODY USED HAS NO RANK: a zero sorts after every ranked item.
+  const rows = filtered.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+  const ranked = rows.filter((e) => e.score > 0).length;
+  const maxScore = rows.length && rows[0].score > 0 ? rows[0].score : 0;
+  const heatPct = (s) => (maxScore > 0 && s > 0 ? Math.max(8, Math.round((s / maxScore) * 100)) : 0);
   const shown = hotAll ? rows : rows.slice(0, HOT_SHOWN);
-  const active = (hotSlot !== "all") + !!hotFilter.type + !!hotFilter.cls + hotFilter.tags.length;
+  const podium = shown.slice(0, Math.min(3, ranked));
+  const rest = shown.slice(podium.length);
+
+  const activeFilters = isWeaponSlot ? (!!hotFilter.type + !!hotFilter.cls + hotFilter.tags.length) : 0;
   const open = box.querySelector("details") ? box.querySelector("details").open : false;
-  box.innerHTML = `<h2 class="home-h">${escHtml(tr("Popular"))} <span class="muted">${ranked} / ${rows.length}</span></h2>
-    <details class="slotf-box"${open ? " open" : ""}><summary>${escHtml(tr("Filters"))}${
-      active ? ` <span class="bcnt">${active}</span>` : ""}</summary>
-      <div class="slotf-row"><span class="slotf-lab">${escHtml(tr("Equipment slot"))}</span>${
-        filterChip(tr("All"), hotSlot === "all", `data-hslot="all"`)}${
-        slots.map((sl) => filterChip(tr(sl.name), hotSlot === sl.id, `data-hslot="${escHtml(sl.id)}"`,
-          (META.weapons || []).filter((w) => w.slot === sl.id).length)).join("")}</div>
-      ${hotSlot === "all" ? "" : slotFilterRows(pool, hotFilter)}
-    </details>
-    ${rows.length ? `<div class="bench-rows">${shown.map((w, i) => `<a class="brow${score(w) ? "" : " none"}" href="${weaponPath(w.id)}">
-        <span class="brank">${score(w) ? `#${i + 1}` : "—"}</span>
-        ${imgTag(IMG(w.image), "bimg")}
-        <span class="bname">${escHtml(w.name)}</span></a>`).join("")}</div>`
-      : `<div class="sim-empty">${escHtml(tr("No weapon matches these filters."))}</div>`}
-    ${rows.length > HOT_SHOWN ? `<button type="button" class="ghost-btn small hot-more">${escHtml(hotAll
-      ? tr("Show the top 10") : trF("Show all {n}", { n: rows.length }))}</button>` : ""}`;
+  const tabsHtml = `<button type="button" class="htab${hotSlot === "all" ? " on" : ""}" data-hslot="all">${escHtml(tr("All"))}<span class="hcnt">${allEntries.filter((e) => e.score > 0).length}</span></button>`
+    + slots.map((sl) => {
+      const cnt = allEntries.filter((e) => e.slot === sl.id && e.score > 0).length;
+      return `<button type="button" class="htab${hotSlot === sl.id ? " on" : ""}" data-hslot="${escHtml(sl.id)}">${escHtml(tr(sl.name))}<span class="hcnt">${cnt}</span></button>`;
+    }).join("");
+
+  const filterHtml = isWeaponSlot
+    ? `<details class="slotf-box hot-filters"${open ? " open" : ""}><summary>${escHtml(tr("Filters"))}${
+        activeFilters ? ` <span class="bcnt">${activeFilters}</span>` : ""}</summary>${
+        slotFilterRows(pool.map((e) => e.weapon), hotFilter)}</details>`
+    : "";
+
+  const podiumHtml = podium.length
+    ? `<div class="hot-podium">${podium.map((e, i) => `<a class="pod-card r${i + 1}" href="${escHtml(e.href)}">
+        <div class="pod-head">
+          <span class="pod-rank">#0${i + 1}</span>
+          <span class="pod-kind">${escHtml(e.kind)}</span>
+        </div>
+        <div class="pod-body">
+          ${hotArtHtml(e, "pod-art")}
+          <div class="pod-info">
+            <div class="pod-name">${escHtml(e.name)}</div>
+            <div class="pod-tags">${e.tags.map((t) => `<span>${escHtml(t)}</span>`).join("")}</div>
+          </div>
+        </div>
+        <div class="heat-track" aria-hidden="true"><div class="heat-fill" style="width:${heatPct(e.score)}%"></div></div>
+      </a>`).join("")}</div>`
+    : "";
+
+  const restHtml = rest.length
+    ? `<div class="hot-list">${rest.map((e, i) => {
+        const idx = podium.length + i + 1;
+        const pct = heatPct(e.score);
+        return `<a class="hrow${e.score ? "" : " none"}" href="${escHtml(e.href)}">
+          <span class="hrank">${e.score ? String(idx).padStart(2, "0") : "—"}</span>
+          ${hotArtHtml(e, "hart")}
+          <div class="hmain">
+            <div class="hname">${escHtml(e.name)}</div>
+            <div class="hmeta">${pct ? `<span class="hbar" aria-hidden="true"><i style="width:${pct}%"></i></span>` : ""}<span class="hsub">${escHtml(e.tags.join(" · "))}</span></div>
+          </div>
+          <span class="hkind">${escHtml(e.kind)}</span>
+        </a>`;
+      }).join("")}</div>`
+    : "";
+
+  box.innerHTML = `<div class="hot-top">
+      <h2 class="home-h">${escHtml(tr("Popular"))} <span class="muted">${ranked} / ${rows.length}</span></h2>
+      <div class="hot-tabs">${tabsHtml}</div>
+    </div>
+    ${filterHtml}
+    ${rows.length ? `${podiumHtml}${restHtml}` : `<div class="sim-empty">${escHtml(tr("No item matches these filters."))}</div>`}
+    ${rows.length > HOT_SHOWN ? `<div class="hot-foot"><button type="button" class="ghost-btn small hot-more">${escHtml(hotAll
+      ? tr("Show the top 9") : trF("Show all {n}", { n: rows.length }))}</button></div>` : ""}`;
+
   box.querySelectorAll("[data-hslot]").forEach((el) => {
-    el.onclick = () => { hotSlot = el.dataset.hslot; hotFilter = slotFilterNew(); renderHomeHot(); };
+    el.onclick = () => { hotSlot = el.dataset.hslot; hotFilter = slotFilterNew(); hotAll = false; renderHomeHot(); };
   });
   box.querySelectorAll("[data-sf]").forEach((el) => {
     el.onclick = () => { slotFilterClick(hotFilter, el); renderHomeHot(); };
@@ -5060,9 +5212,105 @@ function identityLines() {
   draw();
 }
 
+// Language-scoped partner placements shared across home, support and footer.
+const PARTNERS = [
+  {
+    id: "biubiu",
+    langs: ["zh"],
+    tier: "featured",
+    badge: "官方合作 · 网络加速",
+    name: "biubiu 加速器",
+    desc: "WF周末免费加速，电竞世界冠军都在用 biubiu 加速器 · 3天全平台会员，口令激活7天内开通年卡免费加送180天",
+    code: "wfsim",
+    url: "https://www.biubiu001.com/",
+    cta: "前往下载 ↗",
+    logo: "/partners/biubiu.png",
+  },
+];
+
+let partnersBizOpen = false;
+
+function partnerCardHtml(p, featured) {
+  const codeBtn = p.code
+    ? `<button type="button" class="partner-code" data-partner-copy="${escHtml(p.code)}"><span>口令</span><code>${escHtml(p.code)}</code><span class="partner-copy-hint">复制 ⧉</span></button>`
+    : "";
+  return `<article class="${featured ? "pcard" : "pcard-sm"}">
+    <div class="pcard-main">
+      <span class="pcard-logo"><img src="${escHtml(p.logo)}" alt="${escHtml(p.name)}" loading="lazy" decoding="async" /></span>
+      <div class="pcard-copy">
+        <div class="pcard-top">
+          <span class="pcard-name">${escHtml(p.name)}</span>
+          ${p.badge ? `<span class="pcard-tag">${escHtml(p.badge)}</span>` : ""}
+        </div>
+        <div class="pcard-desc">${escHtml(p.desc)}</div>
+      </div>
+    </div>
+    <div class="pcard-acts">
+      ${codeBtn}
+      <a class="partner-cta" href="${escHtml(p.url)}" target="_blank" rel="noopener sponsored">${escHtml(p.cta)}</a>
+    </div>
+  </article>`;
+}
+
+function bindPartnerCopy(root) {
+  root.querySelectorAll("[data-partner-copy]").forEach((btn) => {
+    btn.onclick = () => {
+      const code = btn.dataset.partnerCopy || "";
+      if (navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
+      btn.classList.add("copied");
+      const hint = btn.querySelector(".partner-copy-hint");
+      if (hint) hint.textContent = "已复制 ✓";
+      else btn.textContent = "✓";
+      setTimeout(() => {
+        btn.classList.remove("copied");
+        if (hint) hint.textContent = "复制 ⧉";
+        else btn.textContent = "⧉";
+      }, 1500);
+    };
+  });
+}
+
+function renderPartnerSection(el, title) {
+  if (!el) return;
+  const list = PARTNERS.filter((p) => p.langs.includes(LANG));
+  el.hidden = !list.length;
+  if (!list.length) { el.innerHTML = ""; return; }
+  const featured = list.filter((p) => p.tier === "featured");
+  const standard = list.filter((p) => p.tier !== "featured");
+  el.innerHTML = `<div class="partners-head">
+      <span class="partners-title"><span class="partners-dot" aria-hidden="true"></span>${escHtml(title)}</span>
+      <button type="button" class="partners-biz-btn" data-partner-biz>${partnersBizOpen ? "收起说明" : "商务合作 ↗"}</button>
+    </div>
+    <div class="partners-biz-note"${partnersBizOpen ? "" : " hidden"}>
+      <span>面向 Warframe 国际服核心玩家的垂直工具站 · 开放首页与支持页合作席位</span>
+      <span>联系邮箱：<b>magenie33@moginlabs.com</b></span>
+    </div>
+    ${featured.length ? `<div class="partners-featured${featured.length > 1 ? " is-multi" : ""}">${featured.map((p) => partnerCardHtml(p, true)).join("")}</div>` : ""}
+    ${standard.length ? `<div class="partners-grid">${standard.map((p) => partnerCardHtml(p, false)).join("")}</div>` : ""}`;
+  const biz = el.querySelector("[data-partner-biz]");
+  if (biz) biz.onclick = () => { partnersBizOpen = !partnersBizOpen; renderPartners(); };
+  bindPartnerCopy(el);
+}
+
+function renderPartners() {
+  renderPartnerSection($("home-partners"), "合作伙伴 · 福利与支持");
+  renderPartnerSection($("support-partners"), "零成本合作支持");
+  const foot = $("footer-partners");
+  if (!foot) return;
+  const list = PARTNERS.filter((p) => p.langs.includes(LANG));
+  foot.hidden = !list.length;
+  if (!list.length) { foot.innerHTML = ""; return; }
+  const p = list[0];
+  foot.innerHTML = `<span class="foot-partner">合作加速：<a href="${escHtml(p.url)}" target="_blank" rel="noopener sponsored">${escHtml(p.name)}</a>${
+    p.code ? `（口令 <b>${escHtml(p.code)}</b><button type="button" class="qq-copy-btn" data-partner-copy="${escHtml(p.code)}" title="复制口令">⧉</button>）` : ""
+  }</span> · `;
+  bindPartnerCopy(foot);
+}
+
 function renderSupport() {
   if (!META) return;
   renderUsageNote();
+  renderPartners();
   // WHAT AN EXTENSION ADDS to this page, drawn into its one slot.
   const slot = $("ext-support");
   if (slot) { slot.innerHTML = ""; extHook("support", slot); }
@@ -41271,7 +41519,7 @@ async function refreshOpArtifact() {
   if (seq !== opPanelSeq || !r || !r.ok) return;
   opPanel = Object.fromEntries(r.mods.map((m) => [m.id, m]));
   // A SCHOOL CHOSEN is the page used; a card seated is too.
-  if (op.school || r.mods.length) track("builder.operator");
+  if (op.school || r.mods.length) track("builder.operator", op.school || "");
   renderOpArtifact();
 }
 
