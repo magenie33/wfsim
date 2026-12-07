@@ -20,6 +20,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 40
     env:
+      RCS_COS_FALLBACK: "1"
       LIVE_QUEUE: ${{ github.ref == 'refs/heads/main' && github.event_name != 'push' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
