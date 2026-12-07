@@ -2373,7 +2373,7 @@ pub(super) fn settle_pellet(
         }
         if head_direct && settled.health > 0.0 {
             if let Some(spec) = active.bespoke.as_ref().filter(|b| b.headshot_health_steal > 0.0) {
-                r.incoming.headshot_health_restored += arc.wielder_at(&params.tenno, t).heal(settled.health * spec.headshot_health_steal);
+                r.incoming.headshot_health_restored += arc.wielder_at(&params.tenno, t).life_steal(settled.health, spec.headshot_health_steal, &mut r.incoming);
             }
         }
         if active.base_armor_strip_on_impact > 0.0 && !fixed_stage && !killed && effective > 0.0
@@ -3490,7 +3490,7 @@ pub(super) fn settle_pellet(
             bespoke.status_heal_hits += 1;
             if bespoke.status_heal_hits >= hits {
                 bespoke.status_heal_hits = 0;
-                r.incoming.status_health_restored += arc.wielder_at(&params.tenno, t).heal(health);
+                r.incoming.status_health_restored += arc.wielder_at(&params.tenno, t).heal(health, &mut r.incoming);
             }
         }
     }

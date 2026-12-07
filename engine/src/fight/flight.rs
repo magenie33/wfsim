@@ -1066,7 +1066,7 @@ pub(super) fn land_the_shot(
         g.r.incoming.melee_health_restored += me
             .arc
             .wielder_at(&active.tenno, t)
-            .heal(damage.max(0.) * active.tenno.carried_life_steal);
+            .life_steal(damage, active.tenno.carried_life_steal, &mut g.r.incoming);
     }
     let landed_heads = (g.r.headshots + g.r.headshots_on_others).saturating_sub(rifle_heads_before);
     if let Some(rule) = active.bespoke.as_ref().filter(|b| b.burst_head_critical > 0.) {

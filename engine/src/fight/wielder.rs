@@ -122,8 +122,18 @@ impl Wielder {
         amount
     }
 
-    pub(super) fn heal(&mut self, by: f64) -> f64 {
-        let amount = by.min((self.capacity(Attribute::Health) - self.health).max(0.0));
+    pub(super) fn missing_health(&self) -> f64 {
+        (self.capacity(Attribute::Health) - self.health).max(0.0)
+    }
+
+    pub(super) fn life_steal(&mut self, damage: f64, fraction: f64, totals: &mut IncomingDamage) -> f64 {
+        self.heal(damage * fraction, totals)
+    }
+
+    pub(super) fn heal(&mut self, by: f64, totals: &mut IncomingDamage) -> f64 {
+        let by = by.max(0.0);
+        let amount = by.min(self.missing_health());
+        totals.overhealing += by - amount;
         self.health += amount;
         amount
     }
@@ -148,7 +158,7 @@ impl Wielder {
         ));
         match effect.restore {
             Attribute::Health => {
-                totals.syndicate_health += self.heal(self.capacity(Attribute::Health) * effect.restore_fraction)
+                totals.syndicate_health += self.heal(self.capacity(Attribute::Health) * effect.restore_fraction, totals)
             }
             Attribute::Shield => {
                 let cap = self.capacity(Attribute::Shield);
@@ -229,6 +239,7 @@ mod tests {
         let mut totals = IncomingDamage::default();
         wielder.surge(*syndicates::get("purity").unwrap(), 0., &mut totals);
         assert_eq!(totals.syndicate_health, 250.);
+        assert_eq!(totals.overhealing, 62.5);
         wielder.expire(30.);
         assert_eq!(wielder.health, 1000.);
         wielder.take_damage(50.);

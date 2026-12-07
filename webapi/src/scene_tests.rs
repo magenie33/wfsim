@@ -2997,10 +2997,16 @@ fn furis_life_steal_uses_weapon_hits_and_missing_health_in_both_forms() {
         }
     }
     request["incoming_hits"] = json!([]);
-    assert_eq!(run(&request).incoming.weapon_health_restored, 0.);
+    let full = run(&request);
+    assert_eq!(full.incoming.weapon_health_restored, 0.);
+    let rate = params(&request).weapon_life_steal;
+    assert!(full.incoming.overhealing > 0.);
+    assert!((full.incoming.overhealing - full.sources.direct * rate).abs() < 1e-6);
     request["incoming_hits"] = json!([{"at":0.,"damage":1.,"blocking":false}]);
     let capped = run(&request);
     assert!(capped.incoming.weapon_health_restored > 0.);
+    assert!((capped.incoming.overhealing + capped.incoming.weapon_health_restored
+        - capped.sources.direct * rate).abs() < 1e-6);
     assert!((capped.incoming.weapon_health_restored - capped.incoming.health_damage).abs() < 1e-8);
     request["mods"] = json!([]);
     assert_eq!(run(&request).incoming.weapon_health_restored, 0.);
@@ -3758,6 +3764,13 @@ fn shooting_one_orb_restores_its_value_once_even_across_multiple_pellets() {
     p.multishot = 3.;
     let out = fight::run_once(&p, &mut wfsim_engine::rules::rng::Rng::new(7));
     assert!((out.incoming.orb_health - 105.).abs() < 1e-6);
+    assert_eq!(out.incoming.overhealing, 0.);
+    v["incoming_hits"] = json!([]);
+    let mut full = params(&v);
+    full.spread = None;
+    let out = fight::run_once(&full, &mut wfsim_engine::rules::rng::Rng::new(7));
+    assert_eq!(out.incoming.orb_health, 0.);
+    assert_eq!(out.incoming.overhealing, 0.);
 }
 
 #[test]

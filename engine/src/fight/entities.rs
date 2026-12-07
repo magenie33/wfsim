@@ -361,10 +361,10 @@ pub(super) fn process_entities(
             Entity::HealthOrb { index, at, health, .. } => {
                 entities.remove(i);
                 if !turn.arc.picked_health_orbs.contains(&index) {
-                    let restored = turn.arc.wielder_at(&turn.params.tenno, at).heal(health);
-                    if restored > 0. {
+                    let wielder = turn.arc.wielder_at(&turn.params.tenno, at);
+                    if health > 0. && wielder.missing_health() > 0. {
+                        r.incoming.orb_health += wielder.heal(health, &mut r.incoming);
                         turn.arc.picked_health_orbs.insert(index);
-                        r.incoming.orb_health += restored;
                     }
                 }
                 Flow::Go

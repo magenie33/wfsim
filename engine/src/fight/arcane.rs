@@ -106,7 +106,7 @@ impl ArcRuntime {
     pub(super) fn heal_weapon_hit(&mut self, active: &FightParams, t: f64, damage: f64, r: &mut RunResult) {
         if active.weapon_life_steal > 0.0 && damage > 0.0 {
             r.incoming.weapon_health_restored += self.wielder_at(&active.tenno, t)
-                .heal(damage * active.weapon_life_steal);
+                .life_steal(damage, active.weapon_life_steal, &mut r.incoming);
         }
     }
 

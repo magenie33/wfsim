@@ -307,6 +307,8 @@ The eight selectable evolutions apply to their declared form and trigger.
 Haven Foray reads the wielder's overshields. Both forms exclude its flat
 damage from the Galvanized Shot base (M101). Winds of Purity heals the
 wielder from effective weapon hits, separately from the Purity surge.
+Each source reports the health it restored. Healing above the current health
+capacity contributes to the shared overhealing total.
 
 The Furis Incarnon beam sweeps a 0.24 m radius. Against a body proxy, the
 contact threshold includes the proxy radius. The MK1 uses a zero-radius

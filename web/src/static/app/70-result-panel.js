@@ -722,6 +722,7 @@ function speedMarkup(r) {
     ${cell("Per shot", n(r.damage_per_shot), `${n(r.damage_per_pellet)} ${tr("per pellet")}`)}
     ${r.dismembered_corpses ? cell("Dismembered corpses", n(r.dismembered_corpses)) : ""}
     ${r.incoming_damage?.weapon_health_restored ? cell("Weapon life steal", n(r.incoming_damage.weapon_health_restored)) : ""}
+    ${r.incoming_damage?.overhealing ? cell("Overhealing", n(r.incoming_damage.overhealing)) : ""}
     ${r.incoming_damage?.blocked ? cell("Blocked damage", n(r.incoming_damage.blocked)) : ""}
     ${r.incoming_damage?.wielder ? cell("Incoming damage to wielder", n(r.incoming_damage.wielder)) : ""}
     ${r.incoming_damage?.ally ? cell("Incoming damage to allies", n(r.incoming_damage.ally)) : ""}
