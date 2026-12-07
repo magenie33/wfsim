@@ -11,6 +11,17 @@
 use serde_json::{json, Map, Value};
 use wfsim_engine::data::i18n::LocaleSpec;
 
+const SEARCH_UI_KEYS: &[&str] = &[
+    "Primary",
+    "Secondary",
+    "Melee",
+    "Arch-Gun",
+    "Exalted Weapon",
+    "Companion Weapon",
+    "Warframe",
+    "Companion",
+];
+
 fn names_map(l: &LocaleSpec) -> Map<String, Value> {
     let mut m = Map::new();
     m.insert("weapons".into(), json!(l.weapons));
@@ -32,8 +43,16 @@ fn names_map(l: &LocaleSpec) -> Map<String, Value> {
     m.insert("companions".into(), json!(l.companions));
     m.insert("companion_parts".into(), json!(l.companion_parts));
     m.insert("catalogue".into(), json!(l.catalogue));
+    m.insert("effect_phrases".into(), json!(l.effect_phrases));
     m.insert("riven_words".into(), json!(l.riven_words));
     m.insert("riven_query_words".into(), json!(l.riven_query_words));
+    let ui_subset: Map<String, Value> = SEARCH_UI_KEYS
+        .iter()
+        .filter_map(|k| l.ui.get(*k).map(|v| ((*k).to_string(), json!(v))))
+        .collect();
+    if !ui_subset.is_empty() {
+        m.insert("ui".into(), Value::Object(ui_subset));
+    }
     m
 }
 
@@ -41,7 +60,6 @@ fn core_map(l: &LocaleSpec) -> Map<String, Value> {
     let mut m = names_map(l);
     m.insert("evolutions".into(), json!(l.evolutions));
     m.insert("ui".into(), json!(l.ui));
-    m.insert("effect_phrases".into(), json!(l.effect_phrases));
     m
 }
 
@@ -130,7 +148,9 @@ mod tests {
         assert!(zh.contains_key("weapons"));
         assert!(zh.contains_key("mods"));
         assert!(zh.contains_key("riven_words"));
-        assert!(!zh.contains_key("ui"));
+        assert!(zh.contains_key("effect_phrases"));
+        let ui = zh.get("ui").and_then(Value::as_object).expect("slot qualifiers");
+        assert!(ui.len() <= SEARCH_UI_KEYS.len());
         assert!(!zh.contains_key("mod_descriptions"));
         assert!(!zh.contains_key("warframe_mod_descriptions"));
     }

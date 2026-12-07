@@ -124,7 +124,8 @@ def bot_files() -> list:
     roots = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "bot").glob("*.mjs"))
     reached = imported(roots + ["mcp/headless.js"])
     src = ENGINE.read_text(encoding="utf-8")
-    names = re.findall(r'^import (?:module|pack[0-9]+) from "\.\./site/pkg/([^"]+)";$', src, re.M)
+    names = re.findall(r'^import (?:module|pack[0-9]+|I18N_NAMES) from "\.\./site/pkg/([^"]+)";$', src, re.M)
+    names += re.findall(r'^export const BOT_TEXT_PACK = "\.\./site/pkg/([^"]+)";$', src, re.M)
     if not names:
         raise ValueError("bot engine names no wasm or packs")
     index = (ROOT / "site/index.html").read_text(encoding="utf-8")
