@@ -21,7 +21,7 @@ const HREFLANGS = ["en", "zh-Hans", "zh-Hant", "ja", "ko", "pt", "es", "ru", "x-
 // The pages a search finds or a reader pastes, and the <h1> count each owes:
 // /compute and /contributors draw theirs in the app.
 const SERVED = { "index.html": 1, "weapons/index.html": 1, "weapons/Torid/index.html": 1,
-  "warframes/Valkyr/index.html": 1, "companions/Prototype_Companion/index.html": 1,
+  "warframes/Valkyr/index.html": 1, "companions/Diriga/index.html": 1,
   "support/index.html": 1, "download/index.html": 1, "operator/index.html": 1,
   "utility/fissures/index.html": 1, "utility/arbitrations/index.html": 1,
   "utility/dictionary/index.html": 1, "benchmark/index.html": 1, "compute/index.html": 0, "contributors/index.html": 0 };
