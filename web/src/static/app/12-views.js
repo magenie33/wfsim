@@ -231,11 +231,19 @@ async function route() {
     if (cardsAsk) {
       cardsAsk.then(() => {
         if (routeGen !== gen) return;
-        if (w) { renderMods(); renderArcanes(); renderEvo(); }
-        else if (wfHit) renderWarframe();
-        else if (opRoute) renderOperator();
-        else if (compHit) renderCompanion();
-        else if (stub) renderPlaceholder(stub);
+        if (w) {
+          if (mod !== "build-library" && weaponEditorReady && $("weapon").value === w.id) {
+            renderMods(); renderArcanes(); renderEvo();
+          }
+        } else if (wfHit) {
+          if (WFCAT && wf && wf.frame === wfHit.id) renderWarframe();
+        } else if (opRoute) {
+          if (WFCAT && op) renderOperator();
+        } else if (compHit) {
+          if (WFCAT && comp && comp.companion === compHit.id) renderCompanion();
+        } else if (stub) {
+          renderPlaceholder(stub);
+        }
       });
     }
   }
