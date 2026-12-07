@@ -172,7 +172,7 @@ function initWeaponSearch() {
   // What the DOCUMENT says it is, so a screen reader picks the right voice
   // and a crawler indexes the page under the language it is actually in.
   // The tag ships as `en` and the page may be zh from the first paint.
-  document.documentElement.lang = LANG;
+  document.documentElement.lang = LOCALE_HTML_LANG[LANG] || LANG;
   const host = $("lang-select");
   if (!host) return;
   // The topbar's language control is a dropdown like every other, so it is
@@ -191,7 +191,11 @@ function initWeaponSearch() {
     el.outerHTML = ddButton("lang-select", {
       value: LANG,
       title: "Language / 语言",
-      items: [{ value: "en", label: "English" }, { value: "zh", label: "中文" }],
+      items: [
+        { value: "en", label: "English" },
+        { value: "zh", label: "简体中文" },
+        { value: "tc", label: "繁體中文" },
+      ],
       onPick: (v) => {
         localStorage.setItem("wfsim-lang", v);
         flushPresetSaves();

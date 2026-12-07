@@ -13,13 +13,17 @@
 // fixes it is remembered, and one who never touches it follows their
 // browser if they later switch systems. Writing the guess would make those
 // two states the same and freeze the guess forever.
-const LOCALES = ["en", "zh"];
+const LOCALES = ["en", "zh", "tc"];
+const LOCALE_BCP47 = { en: "en-US", zh: "zh-CN", tc: "zh-TW", pt: "pt-BR", es: "es-ES", ja: "ja-JP", ko: "ko-KR", ru: "ru-RU" };
+const LOCALE_HTML_LANG = { en: "en", zh: "zh-Hans", tc: "zh-Hant", pt: "pt-BR", es: "es", ja: "ja", ko: "ko", ru: "ru" };
 function detectLang() {
   const want = navigator.languages && navigator.languages.length
     ? navigator.languages : [navigator.language || "en"];
   for (const raw of want) {
     const tag = String(raw).toLowerCase();
-    const hit = LOCALES.find((l) => l !== "en" && (tag === l || tag.startsWith(l + "-")));
+    if (LOCALES.includes("tc") && (tag === "tc" || /^zh-(?:hant|tw|hk|mo)(?:-|$)/.test(tag))) return "tc";
+    if (tag === "zh" || tag.startsWith("zh-")) return "zh";
+    const hit = LOCALES.find((l) => l !== "en" && l !== "zh" && l !== "tc" && (tag === l || tag.startsWith(l + "-")));
     if (hit) return hit;
     if (tag === "en" || tag.startsWith("en-")) return "en";
   }
