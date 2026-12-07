@@ -257,13 +257,13 @@ function renderOptimizationTask(redraw = false) {
   optLastStatus = task?.progress?.status || null;
   if (task) {
     optimizationShown = task.id;
-    button.disabled = true; button.textContent = tr(task.state === "queued" ? "Waiting" : "Optimizing…");
+    setOptimizationRunButton(task, false);
     if (optLastStatus) renderOptProgress(optLastStatus);
     else box.innerHTML = `<div class="placeholder">${escHtml(tr("Waiting"))}</div>`;
   } else if (optimizationShown) {
     const ended = userTasks?.rows.find((row) => row.id === optimizationShown);
     optimizationShown = null;
-    button.textContent = tr("Run Optimizer"); updateOptEstimate();
+    updateOptEstimate();
     if (ended?.state === "succeeded" && redraw) {
       const weapon = $("weapon").value, request = editorOptimizationRequest(), key = optimizationKey(request);
       const inputKey = computationCanon(computationInput("optimize_report", request));

@@ -221,7 +221,7 @@ function updateOptEstimate() {
     $("opt-estimate").innerHTML += ` · <span class="warn">${escHtml(why.join(" · ") || tr("The search conditions are incompatible."))}</span>`;
   }
   // Never re-enable while a background job is still running.
-  $("run-opt").disabled = !!optimizationTaskForPage() || !!blocked;
+  setOptimizationRunButton(optimizationTaskForPage(), blocked);
   lockBuiltinSearch();
   scheduleOptCompatibility();
   if (!presetApplying && !optimizationReport && !builtinSearchActive()) savePresetEdit(optBarCfg(), snapshotOpt());
@@ -258,10 +258,30 @@ function optimizeBody() {
   };
 }
 
+const pendingOptimizerRuns = new Map();
+function setOptimizationRunButton(task, blocked) {
+  const button = $("run-opt"), pending = pendingOptimizerRuns.has(presetWeapon());
+  const label = task ? (task.state === "queued" ? "Waiting" : "Optimizing…") : pending ? "Preparing compute" : "Run Optimizer";
+  button.disabled = !!(task || pending || blocked);
+  if (button.textContent !== tr(label)) button.textContent = tr(label);
+}
+
 /// The search this page's controls state. It takes no argument: it is a click
 /// listener, and the event it is handed is not a request.
 function runOptimize() {
-  return runSearch(optimizeBody).catch(e => { presetToast(e.message || String(e)); return {ok:false,error:e.message || String(e)}; });
+  const weapon = presetWeapon();
+  if (pendingOptimizerRuns.has(weapon)) return pendingOptimizerRuns.get(weapon);
+  const pending = runSearch(optimizeBody).catch(e => {
+    const error = e?.message || String(e);
+    presetToast(error);
+    return { ok: false, error };
+  }).finally(() => {
+    pendingOptimizerRuns.delete(weapon);
+    if (presetWeapon() === weapon) setOptimizationRunButton(optimizationTaskForPage(), startsBlocked());
+  });
+  pendingOptimizerRuns.set(weapon, pending);
+  setOptimizationRunButton(null, false);
+  return pending;
 }
 
 /// `request()` builds the whole request: a riven gain's, the one search every
@@ -272,10 +292,13 @@ async function runSearch(request, options = {}) {
   const origin = captureOptimizationOrigin();
   origin.build = frozenTaskBuild(origin.build, body);
   origin.appraisal = options.appraisal ? taskClone(options.appraisal) : null;
-  const checked = await api("/api/optimize/check", body);
-  if (!checked || checked.ok === false || !checked.compatible) {
-    optCompatibility = { key: JSON.stringify(body), result: checked };
+  const checked = await checkOptimizationRequest(body);
+  const key = JSON.stringify(body);
+  if (body.weapon === presetWeapon() && key === optCompatibilityKey()) {
+    optCompatibility = { key, result: checked };
     renderOptCompatibility();
+  }
+  if (!checked.compatible) {
     throw new Error((checked?.starts || []).filter(s => !s.compatible).map(s => `${tr("Start")} ${s.start + 1}: ${tf(s.error)}`).join(" · ") || checked?.error || tr("The search conditions are incompatible."));
   }
   const queue = await initUserTasks();
@@ -307,7 +330,7 @@ function optStartLabel(s, fallback = 0) {
 /// found by taking them, so the only totals are the starts and their descents.
 function optProgressOf(st) {
   if (st.phase === "done") return 1;
-  if (optimizationFinalStage(st)) return st.sims_planned ? Math.min(1, st.sims_done / st.sims_planned) : null;
+  if (optimizationFinalStage(st)) return st.sims_planned ? Math.min(1, (st.final_sims_done ?? st.sims_done) / st.sims_planned) : null;
   const lanes = st.starts || [];
   if (!st.rounds && lanes.length) {
     const of = (s) => Math.max(1, s.passes || 1);
@@ -333,7 +356,7 @@ function renderOptProgress(st) {
     ? `<div class="opt-prog-sub">${escHtml(tr(branched ? "{d} of {n} branches settled" : "{d} of {n} starts settled").replace("{d}", lanes.filter((s) => s.settled).length).replace("{n}", lanes.length || "…"))}</div>${lanes.map(lane).join("")}`
     : st.phase === "enumerating" || !st.sims_planned
     ? ""
-    : `<div class="opt-prog-sub">${pct.toFixed(1)}% · ${st.sims_done.toLocaleString()} / ${st.sims_planned.toLocaleString()} sims${st.jobs ? ` · ${st.jobs.toLocaleString()} candidate builds` : ""}</div>`;
+    : `<div class="opt-prog-sub">${pct.toFixed(1)}% · ${(st.final_sims_done ?? st.sims_done).toLocaleString()} / ${st.sims_planned.toLocaleString()} sims${st.jobs ? ` · ${st.jobs.toLocaleString()} candidate builds` : ""}</div>`;
   const focused = document.activeElement?.id === "opt-cancel";
   $("opt-results").innerHTML = `<div class="opt-progress">
     <div class="opt-prog-head"><span>${escHtml(view.phase)}</span></div>

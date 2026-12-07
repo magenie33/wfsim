@@ -281,10 +281,12 @@ function quickFleet(body, n, pace = async () => {}, { keep = false, rest = () =>
   let round = emptyRound();
   const show = () => {
     const cur = live.filter(Boolean);
+    const liveFights = cur.reduce((a, s) => a + (s.sims_done || 0), 0);
     job.status = { phase: "searching", round: 0, rounds: 0, round_jobs: 0, round_runs: 0, sims_planned: 0, notes: [], ...finalStatus,
       workers: job.workers.length, starts,
       enumerated: done.builds + round.builds + cur.reduce((a, s) => a + (s.enumerated || 0), 0),
-      sims_done: done.fights + round.fights + cur.reduce((a, s) => a + (s.sims_done || 0), 0) + (finalStatus?.sims_done || 0),
+      sims_done: done.fights + round.fights + liveFights + (finalStatus?.sims_done || 0),
+      ...(finalStatus ? { final_sims_done: (finalStatus.sims_done || 0) + liveFights } : {}),
       batches_completed: done.steps, batch_builds_done: round.builds, batch_builds_total: round.total,
       batch_slices_done: round.slices_done, batch_slices_total: round.slices_total,
       ...signals.read(activity) };

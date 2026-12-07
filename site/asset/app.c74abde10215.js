@@ -69,18 +69,18 @@ addEventListener("message", (e) => {
 // and anything volatile in it rewrites every one of them on every build: a
 // clock did it once per run, a commit sha does it once per commit, and both
 // bury the diffs that matter under 386 identical one-line changes.
-const BUILD_ID = "1eb0cc6c";
+const BUILD_ID = "92e7fc75";
 // …AND WHICH COMMIT, for a human reading the footer. It is NOT part of the
 // guard and never goes into the HTML: it changes on every commit, including the
 // ones that touch nothing this page serves. Drawn at boot instead.
-const BUILD_SHA = "53eeaae2+";
+const BUILD_SHA = "a2d54be0+";
 /// …AND WHICH RELEASE — the one identifier that is comparable ACROSS SHELLS.
 ///
 /// `BUILD_ID` covers this file and the markup; a release covers the engine
 /// module too, which is where two clients disagreeing about a NUMBER actually
 /// differ. When a reader says "the desktop gives me something else", this is
 /// the string that answers it, so every shell prints it — docs/DISTRIBUTION.md.
-const RELEASE_ID = "ab65cf6f106c";
+const RELEASE_ID = "796905ec0938";
 /// …AND WHICH ENGINE: a digest of the code and data a number is computed from
 /// (`engine_id` in the site build), which two results must share to be compared
 /// run by run. Translations are not in it. The dev server's is `dev`.
@@ -1208,7 +1208,7 @@ const ENGINE_WASM_BYTES = 15541256;
 /// THE ANSWERS THE BUILD ALREADY KNOWS, path to file (scripts/engine_views.mjs):
 /// a page reads its catalog from these and draws before the engine has
 /// downloaded, which then only has to be there by the first computation.
-const ENGINE_VIEWS = {"/api/meta": "/pkg/meta.c8b5bc550402.json", "/api/i18n": "/pkg/i18n.99ac0d72af37.json", "/api/warframe/catalog": "/pkg/warframes.ab88d769a28d.json", "/api/catalogue": "/pkg/catalogue.ff7684a050b5.json"};
+const ENGINE_VIEWS = {"/api/meta": "/pkg/meta.c8b5bc550402.json", "/api/i18n": "/pkg/i18n.3df64506f0a2.json", "/api/warframe/catalog": "/pkg/warframes.ab88d769a28d.json", "/api/catalogue": "/pkg/catalogue.ff7684a050b5.json"};
 /// A DOWNLOAD THAT RECEIVES NOTHING FOR THIS LONG IS CUT, so a stalled line ends
 /// in a failure the lanes can report rather than in lanes that wait for ever.
 const ENGINE_STALL_MS = 60_000;
@@ -2359,10 +2359,12 @@ function quickFleet(body, n, pace = async () => {}, { keep = false, rest = () =>
   let round = emptyRound();
   const show = () => {
     const cur = live.filter(Boolean);
+    const liveFights = cur.reduce((a, s) => a + (s.sims_done || 0), 0);
     job.status = { phase: "searching", round: 0, rounds: 0, round_jobs: 0, round_runs: 0, sims_planned: 0, notes: [], ...finalStatus,
       workers: job.workers.length, starts,
       enumerated: done.builds + round.builds + cur.reduce((a, s) => a + (s.enumerated || 0), 0),
-      sims_done: done.fights + round.fights + cur.reduce((a, s) => a + (s.sims_done || 0), 0) + (finalStatus?.sims_done || 0),
+      sims_done: done.fights + round.fights + liveFights + (finalStatus?.sims_done || 0),
+      ...(finalStatus ? { final_sims_done: (finalStatus.sims_done || 0) + liveFights } : {}),
       batches_completed: done.steps, batch_builds_done: round.builds, batch_builds_total: round.total,
       batch_slices_done: round.slices_done, batch_slices_total: round.slices_total,
       ...signals.read(activity) };
@@ -4734,13 +4736,14 @@ const benchRowHtml = (cur, { w, mode, row }, i) => `
             + (headlessMeasuredRecord(pageSay(), row, false) ? `<small class="bwhen" title="${escHtml(measuredNote())}">${headlessMeasuredRecord(pageSay(), row, false)}</small>` : "")
           : `<span class="bnone">${escHtml(tr("not measured"))}</span>`}</span>
       </a><div class="brow-credits">${computationBadge(w.id, row)}</div></div>`;
-// ---- Popularity: every weapon, ranked by how many people test it ---------
+// ---- Popularity: every buildable item, ranked by recent usage ------------
 //
-// docs/ANALYTICS.md §"Shown publicly". ONE ranking of every weapon, by the
-// people-days that ran a simulation or a search on it in the last 30 finished
-// days (`/api/popularity`); the board page's own filters narrow it to a kind,
-// and its rows draw it. The PLACE is shown, never the count behind it. Ten
-// show; the rest is one click away.
+// docs/ANALYTICS.md §"Shown publicly". Weapons rank by finished simulations or
+// searches (`scores`); Warframes, Companions and Focus schools rank by builder
+// usage (`warframes`, `companions`, `operators`) over the last 30 finished
+// days (`/api/popularity`). The PLACE and relative bar are shown, never the
+// count behind them. Top 9 show (3 podium + 6 two-column rows); the rest is
+// one click away.
 
 /// `/api/popularity`'s answer; null while unasked, false where it is not offered.
 let hotScores = null;
@@ -4748,7 +4751,15 @@ let hotAsk = null;
 let hotSlot = "all";
 let hotFilter = slotFilterNew();
 let hotAll = false;
-const HOT_SHOWN = 10;
+const HOT_SHOWN = 9;
+
+const HOT_FOCUS_SCHOOLS = [
+  { id: "madurai", name: "Madurai", pol: "Madurai_Pol.svg" },
+  { id: "naramon", name: "Naramon", pol: "Naramon_Pol.svg" },
+  { id: "vazarin", name: "Vazarin", pol: "Vazarin_Pol.svg" },
+  { id: "zenurik", name: "Zenurik", pol: "Zenurik_Pol.svg" },
+  { id: "unairu", name: "Unairu", pol: "Unairu_Pol.svg" },
+];
 
 function loadHot() {
   if (hotScores !== null || hotAsk) return;
@@ -4758,41 +4769,182 @@ function loadHot() {
     .finally(() => { hotAsk = null; renderHomeHot(); });
 }
 
+function hotSlotLabel(slotId) {
+  const sl = ((META && META.equipment_slots) || []).find((x) => x.id === slotId);
+  return sl ? tr(sl.name) : tr(slotId);
+}
+
+function hotWeaponTags(w) {
+  const cls = tr(weaponClassKey(w));
+  const out = [cls];
+  for (const t of w.tags || []) {
+    if (t === "prime") continue;
+    const lab = weaponTagLabel(t);
+    if (lab && !out.includes(lab)) out.push(lab);
+    if (out.length >= 2) break;
+  }
+  return out;
+}
+
+function hotBuildEntries() {
+  const wScores = (hotScores && hotScores.scores) || {};
+  const fScores = (hotScores && hotScores.warframes) || {};
+  const cScores = (hotScores && hotScores.companions) || {};
+  const oScores = (hotScores && hotScores.operators) || {};
+  const entries = [];
+  for (const w of (META && META.weapons) || []) {
+    entries.push({
+      slot: w.slot,
+      kind: hotSlotLabel(w.slot),
+      name: weaponEntryName(w),
+      href: weaponPath(w.id),
+      img: IMG(w.image),
+      tags: hotWeaponTags(w),
+      score: Number(wScores[w.id]) || 0,
+      weapon: w,
+    });
+  }
+  const wfSlot = ((META && META.equipment_slots) || []).find((x) => x.holds === "warframe");
+  if (wfSlot) {
+    for (const f of wfFrames()) {
+      if (f.id === "prototype") continue;
+      entries.push({
+        slot: wfSlot.id,
+        kind: tr(wfSlot.name),
+        name: f.name,
+        href: warframePath(f),
+        img: IMG(f.image),
+        tags: [tr("Builder")],
+        score: Number(fScores[f.id]) || 0,
+      });
+    }
+  }
+  const compSlot = ((META && META.equipment_slots) || []).find((x) => x.holds === "companion");
+  if (compSlot) {
+    for (const c of compHosts()) {
+      if (c.prototype_scope) continue;
+      entries.push({
+        slot: compSlot.id,
+        kind: tr(compSlot.name),
+        name: tr(c.name),
+        href: companionPath(c),
+        img: null,
+        tags: [tr(c.kind || "Companion")],
+        score: Number(cScores[c.id]) || 0,
+      });
+    }
+  }
+  const opSlot = ((META && META.equipment_slots) || []).find((x) => x.holds === "operator");
+  if (opSlot && Object.values(oScores).some((n) => Number(n) > 0)) {
+    for (const s of HOT_FOCUS_SCHOOLS) {
+      entries.push({
+        slot: opSlot.id,
+        kind: tr("Focus school"),
+        name: tr(s.name),
+        href: "/operator",
+        img: `/pol/${s.pol}`,
+        isPol: true,
+        tags: [tr("Operator")],
+        score: Number(oScores[s.id]) || 0,
+      });
+    }
+  }
+  return entries;
+}
+
+function hotArtHtml(item, cls) {
+  if (item.img) {
+    return `<span class="${cls}${item.isPol ? " is-pol" : ""}">${imgTag(item.img, "")}</span>`;
+  }
+  const mark = (item.kind || "?").slice(0, 2);
+  return `<span class="${cls} is-empty">${escHtml(mark)}</span>`;
+}
+
 function renderHomeHot() {
   const box = $("home-hot");
   if (!box || !META) return;
   loadHot();
   box.hidden = !hotScores;
   if (!hotScores) { box.innerHTML = ""; return; }
-  const score = (w) => hotScores.scores[w.id] || 0;
-  const slots = ((META && META.equipment_slots) || []).filter((sl) => sl.holds === "weapon");
-  const pool = (META.weapons || []).filter((w) => hotSlot === "all" || w.slot === hotSlot);
-  // A WEAPON NOBODY TESTED HAS NO RANK: a zero is not a low score, and it
-  // sorts after every weapon that has one, the way the board's unmeasured do.
-  const rows = pool.filter((w) => slotFilterMatch(hotFilter, w))
-    .sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name));
-  const ranked = rows.filter((w) => score(w) > 0).length;
+
+  const allEntries = hotBuildEntries();
+  const slots = ((META && META.equipment_slots) || []).filter((sl) =>
+    allEntries.some((e) => e.slot === sl.id));
+  if (hotSlot !== "all" && !slots.some((sl) => sl.id === hotSlot)) hotSlot = "all";
+
+  const activeSlot = slots.find((sl) => sl.id === hotSlot) || null;
+  const isWeaponSlot = !!(activeSlot && activeSlot.holds === "weapon");
+  const pool = allEntries.filter((e) => hotSlot === "all" || e.slot === hotSlot);
+  const filtered = isWeaponSlot
+    ? pool.filter((e) => e.weapon && slotFilterMatch(hotFilter, e.weapon))
+    : pool;
+  // AN ITEM NOBODY USED HAS NO RANK: a zero sorts after every ranked item.
+  const rows = filtered.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
+  const ranked = rows.filter((e) => e.score > 0).length;
+  const maxScore = rows.length && rows[0].score > 0 ? rows[0].score : 0;
+  const heatPct = (s) => (maxScore > 0 && s > 0 ? Math.max(8, Math.round((s / maxScore) * 100)) : 0);
   const shown = hotAll ? rows : rows.slice(0, HOT_SHOWN);
-  const active = (hotSlot !== "all") + !!hotFilter.type + !!hotFilter.cls + hotFilter.tags.length;
+  const podium = shown.slice(0, Math.min(3, ranked));
+  const rest = shown.slice(podium.length);
+
+  const activeFilters = isWeaponSlot ? (!!hotFilter.type + !!hotFilter.cls + hotFilter.tags.length) : 0;
   const open = box.querySelector("details") ? box.querySelector("details").open : false;
-  box.innerHTML = `<h2 class="home-h">${escHtml(tr("Popular"))} <span class="muted">${ranked} / ${rows.length}</span></h2>
-    <details class="slotf-box"${open ? " open" : ""}><summary>${escHtml(tr("Filters"))}${
-      active ? ` <span class="bcnt">${active}</span>` : ""}</summary>
-      <div class="slotf-row"><span class="slotf-lab">${escHtml(tr("Equipment slot"))}</span>${
-        filterChip(tr("All"), hotSlot === "all", `data-hslot="all"`)}${
-        slots.map((sl) => filterChip(tr(sl.name), hotSlot === sl.id, `data-hslot="${escHtml(sl.id)}"`,
-          (META.weapons || []).filter((w) => w.slot === sl.id).length)).join("")}</div>
-      ${hotSlot === "all" ? "" : slotFilterRows(pool, hotFilter)}
-    </details>
-    ${rows.length ? `<div class="bench-rows">${shown.map((w, i) => `<a class="brow${score(w) ? "" : " none"}" href="${weaponPath(w.id)}">
-        <span class="brank">${score(w) ? `#${i + 1}` : "—"}</span>
-        ${imgTag(IMG(w.image), "bimg")}
-        <span class="bname">${escHtml(w.name)}</span></a>`).join("")}</div>`
-      : `<div class="sim-empty">${escHtml(tr("No weapon matches these filters."))}</div>`}
-    ${rows.length > HOT_SHOWN ? `<button type="button" class="ghost-btn small hot-more">${escHtml(hotAll
-      ? tr("Show the top 10") : trF("Show all {n}", { n: rows.length }))}</button>` : ""}`;
+  const tabsHtml = `<button type="button" class="htab${hotSlot === "all" ? " on" : ""}" data-hslot="all">${escHtml(tr("All"))}<span class="hcnt">${allEntries.filter((e) => e.score > 0).length}</span></button>`
+    + slots.map((sl) => {
+      const cnt = allEntries.filter((e) => e.slot === sl.id && e.score > 0).length;
+      return `<button type="button" class="htab${hotSlot === sl.id ? " on" : ""}" data-hslot="${escHtml(sl.id)}">${escHtml(tr(sl.name))}<span class="hcnt">${cnt}</span></button>`;
+    }).join("");
+
+  const filterHtml = isWeaponSlot
+    ? `<details class="slotf-box hot-filters"${open ? " open" : ""}><summary>${escHtml(tr("Filters"))}${
+        activeFilters ? ` <span class="bcnt">${activeFilters}</span>` : ""}</summary>${
+        slotFilterRows(pool.map((e) => e.weapon), hotFilter)}</details>`
+    : "";
+
+  const podiumHtml = podium.length
+    ? `<div class="hot-podium">${podium.map((e, i) => `<a class="pod-card r${i + 1}" href="${escHtml(e.href)}">
+        <div class="pod-head">
+          <span class="pod-rank">#0${i + 1}</span>
+          <span class="pod-kind">${escHtml(e.kind)}</span>
+        </div>
+        <div class="pod-body">
+          ${hotArtHtml(e, "pod-art")}
+          <div class="pod-info">
+            <div class="pod-name">${escHtml(e.name)}</div>
+            <div class="pod-tags">${e.tags.map((t) => `<span>${escHtml(t)}</span>`).join("")}</div>
+          </div>
+        </div>
+        <div class="heat-track" aria-hidden="true"><div class="heat-fill" style="width:${heatPct(e.score)}%"></div></div>
+      </a>`).join("")}</div>`
+    : "";
+
+  const restHtml = rest.length
+    ? `<div class="hot-list">${rest.map((e, i) => {
+        const idx = podium.length + i + 1;
+        const pct = heatPct(e.score);
+        return `<a class="hrow${e.score ? "" : " none"}" href="${escHtml(e.href)}">
+          <span class="hrank">${e.score ? String(idx).padStart(2, "0") : "—"}</span>
+          ${hotArtHtml(e, "hart")}
+          <div class="hmain">
+            <div class="hname">${escHtml(e.name)}</div>
+            <div class="hmeta">${pct ? `<span class="hbar" aria-hidden="true"><i style="width:${pct}%"></i></span>` : ""}<span class="hsub">${escHtml(e.tags.join(" · "))}</span></div>
+          </div>
+          <span class="hkind">${escHtml(e.kind)}</span>
+        </a>`;
+      }).join("")}</div>`
+    : "";
+
+  box.innerHTML = `<div class="hot-top">
+      <h2 class="home-h">${escHtml(tr("Popular"))} <span class="muted">${ranked} / ${rows.length}</span></h2>
+      <div class="hot-tabs">${tabsHtml}</div>
+    </div>
+    ${filterHtml}
+    ${rows.length ? `${podiumHtml}${restHtml}` : `<div class="sim-empty">${escHtml(tr("No item matches these filters."))}</div>`}
+    ${rows.length > HOT_SHOWN ? `<div class="hot-foot"><button type="button" class="ghost-btn small hot-more">${escHtml(hotAll
+      ? tr("Show the top 9") : trF("Show all {n}", { n: rows.length }))}</button></div>` : ""}`;
+
   box.querySelectorAll("[data-hslot]").forEach((el) => {
-    el.onclick = () => { hotSlot = el.dataset.hslot; hotFilter = slotFilterNew(); renderHomeHot(); };
+    el.onclick = () => { hotSlot = el.dataset.hslot; hotFilter = slotFilterNew(); hotAll = false; renderHomeHot(); };
   });
   box.querySelectorAll("[data-sf]").forEach((el) => {
     el.onclick = () => { slotFilterClick(hotFilter, el); renderHomeHot(); };
@@ -24573,13 +24725,13 @@ function renderOptimizationTask(redraw = false) {
   optLastStatus = task?.progress?.status || null;
   if (task) {
     optimizationShown = task.id;
-    button.disabled = true; button.textContent = tr(task.state === "queued" ? "Waiting" : "Optimizing…");
+    setOptimizationRunButton(task, false);
     if (optLastStatus) renderOptProgress(optLastStatus);
     else box.innerHTML = `<div class="placeholder">${escHtml(tr("Waiting"))}</div>`;
   } else if (optimizationShown) {
     const ended = userTasks?.rows.find((row) => row.id === optimizationShown);
     optimizationShown = null;
-    button.textContent = tr("Run Optimizer"); updateOptEstimate();
+    updateOptEstimate();
     if (ended?.state === "succeeded" && redraw) {
       const weapon = $("weapon").value, request = editorOptimizationRequest(), key = optimizationKey(request);
       const inputKey = computationCanon(computationInput("optimize_report", request));
@@ -37342,7 +37494,17 @@ function renderOptFinal() {
 
 let optCompatibility = null, optCompatibilityTimer = null, optCompatibilityPending = "";
 const optCompatibilityKey = () => JSON.stringify(nameableOptimizeBody(optimizeBody()));
-const optCompatibilityBlocked = () => optCompatibility?.key === optCompatibilityKey() && !optCompatibility.result?.compatible;
+const optCompatibilityBlocked = () => optCompatibility?.key === optCompatibilityKey() && optCompatibility.result?.compatible === false;
+async function checkOptimizationRequest(body) {
+  const retry = tr("Compatibility check failed. Run again to retry.");
+  try {
+    const result = await api("/api/optimize/check", body);
+    if (result?.ok && typeof result.compatible === "boolean") return result;
+    return { ok: false, error: [retry, result?.error].filter(Boolean).join(" ") };
+  } catch (error) {
+    return { ok: false, error: retry + " " + (error?.message || String(error)) };
+  }
+}
 function renderOptCompatibility() {
   const box = $("opt-compatibility");
   if (!box || !META) return;
@@ -37351,7 +37513,7 @@ function renderOptCompatibility() {
     escHtml(s.compatible ? tr("compatible with final requirements") : tf(s.error || tr("The search conditions are incompatible.")))}</div>`).join("")
     : `<span class="sim-hint">${escHtml(tr("Checking compatibility…"))}</span>`;
   if (current?.error && !(current.starts || []).some(s => !s.compatible)) box.innerHTML += `<div class="opt-start-clash">${escHtml(tf(current.error))}</div>`;
-  if ($("run-opt") && current && !current.compatible) $("run-opt").disabled = true;
+  if ($("run-opt") && current?.compatible === false) $("run-opt").disabled = true;
 }
 function scheduleOptCompatibility() {
   if (!META || !opt.limits || startEdit) return;
@@ -37361,18 +37523,13 @@ function scheduleOptCompatibility() {
   optCompatibilityPending = key;
   renderOptCompatibility();
   optCompatibilityTimer = setTimeout(async () => {
-    let result;
-    try {
-      result = await api("/api/optimize/check", JSON.parse(key));
-      if (!result || result.ok === false) result = {compatible:false,starts:[{start:0,compatible:false,error:result?.error || tr("The search conditions are incompatible.")}]};
-    }
-    catch (e) { result = { compatible: false, starts: [{start: 0, compatible: false, error: String(e.message || e)}] }; }
+    const result = await checkOptimizationRequest(JSON.parse(key));
     if (optCompatibilityPending !== key) return;
     optCompatibilityPending = "";
     optCompatibility = { key, result };
     if (optCompatibilityKey() !== key) return;
     renderOptCompatibility();
-    $("run-opt").disabled = !!optimizationTaskForPage() || !!startsBlocked();
+    setOptimizationRunButton(optimizationTaskForPage(), startsBlocked());
   }, 250);
 }
 // ---- The optimizer preset — ONE document per weapon
@@ -37598,7 +37755,7 @@ function updateOptEstimate() {
     $("opt-estimate").innerHTML += ` · <span class="warn">${escHtml(why.join(" · ") || tr("The search conditions are incompatible."))}</span>`;
   }
   // Never re-enable while a background job is still running.
-  $("run-opt").disabled = !!optimizationTaskForPage() || !!blocked;
+  setOptimizationRunButton(optimizationTaskForPage(), blocked);
   lockBuiltinSearch();
   scheduleOptCompatibility();
   if (!presetApplying && !optimizationReport && !builtinSearchActive()) savePresetEdit(optBarCfg(), snapshotOpt());
@@ -37635,10 +37792,30 @@ function optimizeBody() {
   };
 }
 
+const pendingOptimizerRuns = new Map();
+function setOptimizationRunButton(task, blocked) {
+  const button = $("run-opt"), pending = pendingOptimizerRuns.has(presetWeapon());
+  const label = task ? (task.state === "queued" ? "Waiting" : "Optimizing…") : pending ? "Preparing compute" : "Run Optimizer";
+  button.disabled = !!(task || pending || blocked);
+  if (button.textContent !== tr(label)) button.textContent = tr(label);
+}
+
 /// The search this page's controls state. It takes no argument: it is a click
 /// listener, and the event it is handed is not a request.
 function runOptimize() {
-  return runSearch(optimizeBody).catch(e => { presetToast(e.message || String(e)); return {ok:false,error:e.message || String(e)}; });
+  const weapon = presetWeapon();
+  if (pendingOptimizerRuns.has(weapon)) return pendingOptimizerRuns.get(weapon);
+  const pending = runSearch(optimizeBody).catch(e => {
+    const error = e?.message || String(e);
+    presetToast(error);
+    return { ok: false, error };
+  }).finally(() => {
+    pendingOptimizerRuns.delete(weapon);
+    if (presetWeapon() === weapon) setOptimizationRunButton(optimizationTaskForPage(), startsBlocked());
+  });
+  pendingOptimizerRuns.set(weapon, pending);
+  setOptimizationRunButton(null, false);
+  return pending;
 }
 
 /// `request()` builds the whole request: a riven gain's, the one search every
@@ -37649,10 +37826,13 @@ async function runSearch(request, options = {}) {
   const origin = captureOptimizationOrigin();
   origin.build = frozenTaskBuild(origin.build, body);
   origin.appraisal = options.appraisal ? taskClone(options.appraisal) : null;
-  const checked = await api("/api/optimize/check", body);
-  if (!checked || checked.ok === false || !checked.compatible) {
-    optCompatibility = { key: JSON.stringify(body), result: checked };
+  const checked = await checkOptimizationRequest(body);
+  const key = JSON.stringify(body);
+  if (body.weapon === presetWeapon() && key === optCompatibilityKey()) {
+    optCompatibility = { key, result: checked };
     renderOptCompatibility();
+  }
+  if (!checked.compatible) {
     throw new Error((checked?.starts || []).filter(s => !s.compatible).map(s => `${tr("Start")} ${s.start + 1}: ${tf(s.error)}`).join(" · ") || checked?.error || tr("The search conditions are incompatible."));
   }
   const queue = await initUserTasks();
@@ -37684,7 +37864,7 @@ function optStartLabel(s, fallback = 0) {
 /// found by taking them, so the only totals are the starts and their descents.
 function optProgressOf(st) {
   if (st.phase === "done") return 1;
-  if (optimizationFinalStage(st)) return st.sims_planned ? Math.min(1, st.sims_done / st.sims_planned) : null;
+  if (optimizationFinalStage(st)) return st.sims_planned ? Math.min(1, (st.final_sims_done ?? st.sims_done) / st.sims_planned) : null;
   const lanes = st.starts || [];
   if (!st.rounds && lanes.length) {
     const of = (s) => Math.max(1, s.passes || 1);
@@ -37710,7 +37890,7 @@ function renderOptProgress(st) {
     ? `<div class="opt-prog-sub">${escHtml(tr(branched ? "{d} of {n} branches settled" : "{d} of {n} starts settled").replace("{d}", lanes.filter((s) => s.settled).length).replace("{n}", lanes.length || "…"))}</div>${lanes.map(lane).join("")}`
     : st.phase === "enumerating" || !st.sims_planned
     ? ""
-    : `<div class="opt-prog-sub">${pct.toFixed(1)}% · ${st.sims_done.toLocaleString()} / ${st.sims_planned.toLocaleString()} sims${st.jobs ? ` · ${st.jobs.toLocaleString()} candidate builds` : ""}</div>`;
+    : `<div class="opt-prog-sub">${pct.toFixed(1)}% · ${(st.final_sims_done ?? st.sims_done).toLocaleString()} / ${st.sims_planned.toLocaleString()} sims${st.jobs ? ` · ${st.jobs.toLocaleString()} candidate builds` : ""}</div>`;
   const focused = document.activeElement?.id === "opt-cancel";
   $("opt-results").innerHTML = `<div class="opt-progress">
     <div class="opt-prog-head"><span>${escHtml(view.phase)}</span></div>
@@ -41369,7 +41549,7 @@ async function refreshOpArtifact() {
   if (seq !== opPanelSeq || !r || !r.ok) return;
   opPanel = Object.fromEntries(r.mods.map((m) => [m.id, m]));
   // A SCHOOL CHOSEN is the page used; a card seated is too.
-  if (op.school || r.mods.length) track("builder.operator");
+  if (op.school || r.mods.length) track("builder.operator", op.school || "");
   renderOpArtifact();
 }
 
