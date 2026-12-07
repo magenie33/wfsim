@@ -217,7 +217,7 @@ const authStart = (p, intent, back) =>
 const accountName = (a) => (a && ((!a.display_name_hidden && a.display_name) || a.username)) || "WFSim";
 const accountInitial = (a) => (accountName(a).replace(/[^\p{L}\p{N}]/gu, "")[0] || "W").toUpperCase();
 const aT = (s) => escHtml(tr(s));
-const accountLocale = () => (LANG === "zh" ? "zh-CN" : "en-US");
+const accountLocale = () => LOCALE_BCP47[LANG] || "en-US";
 /// What each extension page needs before it is drawn — one kind's, or all.
 const extLoads = (kind) => Object.entries(EXT.pages)
   .filter(([k, p]) => p.load && (!kind || k === kind)).map(([, p]) => p.load().catch(() => {}));

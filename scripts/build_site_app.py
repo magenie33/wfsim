@@ -2373,7 +2373,7 @@ def ship_privacy(flagged: str) -> None:
 # /method, each locale that translates it at /method/<code>, each with its
 # markdown twin. A locale's name as its own readers write it, as the app's
 # language menu lists it (`10-weapon-search.js`).
-LOCALE_NAMES = {"en": "English", "zh": "中文"}
+LOCALE_NAMES = {"en": "English", "zh": "简体中文", "tc": "繁體中文", "pt": "Português", "es": "Español", "ja": "日本語", "ko": "한국어", "ru": "Русский"}
 SOURCE = "https://github.com/magenie33/wfsim/blob/main/"
 
 

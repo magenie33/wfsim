@@ -371,7 +371,7 @@ function utilityAgo(ms) {
 }
 
 /// A MOMENT AHEAD, in the reader's own time zone: weekday, date and time.
-const utilityWhen = (ms) => new Date(ms).toLocaleString(LANG === "zh" ? "zh-CN" : "en-GB",
+const utilityWhen = (ms) => new Date(ms).toLocaleString(LANG === "en" ? "en-GB" : (LOCALE_BCP47[LANG] || "en-GB"),
   { weekday: "short", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
 // ---- A REMINDER FROM A ROW --------------------------------------------------
@@ -473,7 +473,7 @@ function renderReminderHistory(rs) {
   }
   const h = reminderHistory;
   if (rules.length && !h.loading && !h.failed && !h.older && Date.now() - h.at >= WORLD_ON_PAGE_MS) loadReminderHistory(h, null);
-  const local = new Intl.DateTimeFormat(LANG === "zh" ? "zh-CN" : "en-GB", { dateStyle: "short", timeStyle: "short" });
+  const local = new Intl.DateTimeFormat(LANG === "en" ? "en-GB" : (LOCALE_BCP47[LANG] || "en-GB"), { dateStyle: "short", timeStyle: "short" });
   const rows = h.items.map((item) => `<div class="brow frow"><span class="bname">
       ${escHtml(UTILITY_KINDS[item.kind].describe(item))}
       <span class="fnode">${escHtml(local.formatRange(item.started_at_ms, item.ends_at_ms))}</span>

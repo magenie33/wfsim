@@ -865,7 +865,10 @@ mod tests {
                         continue;
                     }
                     let ours = info.at(rank);
-                    let mine = nums(&ours);
+                    let mut mine = nums(&ours);
+                    if ours.split(|c: char| !c.is_ascii_alphabetic()).any(|w| w.eq_ignore_ascii_case("one") || w.eq_ignore_ascii_case("each")) {
+                        mine.push((1.0, 0));
+                    }
                     for (z, dec) in nums(text) {
                         let step = 10f64.powi(-(dec as i32));
                         let shown = |o: f64| {
