@@ -208,6 +208,18 @@ pub(super) struct BespokeState {
 
 #[wfsim_gas_macro::metered]
 impl BespokeState {
+    pub(super) fn deployed_range(&mut self, active: &FightParams, now: f64, rate: f64) -> f64 {
+        let Some((extend, retract, _)) = active.bespoke.as_ref().and_then(|b| b.extending_beam) else {
+            return active.range_m;
+        };
+        let fraction = self.beam_extension.map_or(0.0, |(last, interval, fraction)| {
+            let dt = (now - last).max(0.0);
+            ((fraction + dt.min(interval) / extend).min(1.0) - (dt - interval).max(0.0) / retract).max(0.0)
+        });
+        self.beam_extension = Some((now, 1.0 / rate.max(1e-6), fraction));
+        active.range_m * fraction
+    }
+
     pub(super) fn advance_guard(&mut self, params: &FightParams, incarnon: &mut IncarnonState, now: f64) {
         let Some(cycle) = params.cycle.as_ref() else { return };
         let Some(guard) = cycle.base_form.bespoke.as_ref().and_then(|b| b.aimed_guard) else { return };

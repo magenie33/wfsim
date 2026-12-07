@@ -722,6 +722,7 @@ pub struct FightParams {
     /// A syndicate augment's radial (Gilded Truth grants Truth) — armed by
     /// AFFINITY this weapon earns, fired on its own cooldown.
     pub syndicate_radial: Option<crate::data::syndicates::SyndicateDef>,
+    pub weapon_life_steal: f64,
     /// Where a continuous weapon's damage ramp starts, as a fraction of full.
     pub beam_ramp_floor: f64,
     /// Native client beam attenuation timing and per-target selector.

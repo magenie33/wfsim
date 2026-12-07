@@ -34,6 +34,7 @@ pub(super) struct Melee3dStrike {
 pub(super) struct Strike<'a> {
     pub(super) paid_ammo: f64,
     pub(super) falloff_scale: f64,
+    pub(super) trace_range: f64,
     pub(super) spread: Option<crate::model::Spread>,
     pub(super) body_index: usize,
     pub(super) spatial: Option<&'a super::spatial::SpatialLanding>,
@@ -331,6 +332,7 @@ pub(super) fn settle_pellet(
         params,
         paid_ammo,
         falloff_scale,
+        trace_range,
     } = *shot;
     let r = &mut *live.r;
     let rec = &mut *live.rec;
@@ -1033,7 +1035,7 @@ pub(super) fn settle_pellet(
                 && !active.range_m.is_finite()
         })
         .and_then(|b| active.projectile_speed_mps.map(|v| v * f64::from(b.max_life_seconds)))
-        .unwrap_or(active.range_m)
+        .unwrap_or(trace_range)
         + if tennokai && active.follow_through.is_some() { active.tennokai.range_m } else { 0.0 };
     let in_range = m3d_sweep.is_some() || contact || gap_m <= effective_range_m;
     let pellet_lands = if let Some(m) = m3d_sweep {
@@ -2865,6 +2867,9 @@ pub(super) fn settle_pellet(
         let redirected = spatial.is_some_and(|s| s.redirected);
         let indirect_spatial = indirect_beam || redirected || spatial.is_some_and(|s| s.lightning);
         if direct {
+            if !indirect_spatial && !mercy {
+                arc.heal_weapon_hit(active, t, effective, r);
+            }
             if combo_counts && !indirect_spatial {
                 sniper_combo.count = combo_now;
                 sniper_combo.last_hit = t;

@@ -190,6 +190,7 @@ fn dual_toxocyst_baseline() -> FightParams {
         beam_ramp_floor: 0.20,
         beam_ramp: None,
         syndicate_radial: None,
+        weapon_life_steal: 0.0,
         pellet_damage: Vec::new(),
         multishot_adds_damage: false,
         sniper_combo: None,

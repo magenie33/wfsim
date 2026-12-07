@@ -48,24 +48,11 @@ gauge_form:
 pseudo_reload:
   magazine: 280
 
-# CONDITION OVERLOAD — and THIS is the entry the catalog's Furis row is about.
-# Verbatim:
-#
-# see notes: furis_incarnon_mode_projectile
-#
-# Two facts. The class is Adding, which is this engine's
-# `additive_with_base_damage`. And the CO base EXCLUDES Evolution II's flat
-# damage — 100 of the evolved 128 — which is `co_base_excludes_this_evolution`
-# on the tier-2 perks rather than a field here, because the catalog names the
-# PERK and not the weapon (the Dual Toxocyst row taught that: keying it off the
-# weapon would dock a tier-mate that is not discrepant).
-#
-# NOT SET on the tier-2 perks yet: both of this weapon's tier-2 options grant
-# the same +28, so the row is silent about which one it means, and "Evolution
-# II" names the tier. Reading it as covering both is the natural reading, and
-# it is left unwritten rather than guessed — the difference is 100/128 = 78% of
-# the CO term, which the row itself prints.
+# M101: the beam uses its own 100 Heat for Condition Overload.
 co_behavior: additive_with_base_damage
+
+bespoke:
+  extending_beam: [0.05, 0.01, 0.0]
 
 beam_ramp_floor: 1
 
@@ -100,7 +87,7 @@ attack:
   status_chance: 0.24
   punch_through_m: 0.0
   # see notes: furis_incarnon_beam_width
-  projectile_width_m: 2.0
+  projectile_width_m: 0.47999998927116394
   # PURE HEAT — five times the base form's 20, and it arrives as one element
   # rather than an IPS split, so elemental mods combine with it (MECHANICS §3
   # rule 2: the innate takes what the mods leave).
@@ -113,11 +100,6 @@ attack:
   # wiki, Incarnon Form: "Range: 16.0 m"
   range_m: 16.0
   damage: { heat: 100.0 }
-  # THE WIKI DISAGREES WITH ITSELF on the falloff: the Genesis page gives both
-  # Furis weapons "linear Damage Falloff from 100% to 80% from 10m to 16m", and
-  # each weapon's own module states its own Reduction — 0.48 here, 0.2167 on
-  # the MK1. `falloff:` carries this weapon's module; a measurement settles it.
-
 # incarnon_evolutions: see data/evolutions/furis_*.yaml (four tiers)
 
 source:

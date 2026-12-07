@@ -757,6 +757,7 @@ pub enum ModEffect {
     /// ...and that refill: a fraction of the magazine back on every kill,
     /// drawn from the reserve ("This mod does not generate ammo").
     MagazineRefillOnKill(f64),
+    WeaponLifeSteal(f64),
     /// A SYNDICATE AUGMENT's radial (Gilded Truth grants Truth). The payload
     /// belongs to the SYNDICATE and is looked up by id — six effects shared by
     /// dozens of cards, so the card names one rather than restating it.

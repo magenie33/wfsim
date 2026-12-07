@@ -710,6 +710,7 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
         "buckshot_exchange" => ModEffect::BuckshotExchange(max("rankMax"), n(v, "refund")?),
         "airborne_kill_trap" => ModEffect::AirborneKillTrap(max("rankMax")),
         "destroy_shield_projector" => ModEffect::DestroyShieldProjector(max("rankMax")),
+        "life_steal_on_own_damage" => ModEffect::WeaponLifeSteal(max("rankMax")),
         "shoot_health_orb" => ModEffect::ShootHealthOrb(max("rankMax")),
         "weakpoint_kill_energy" if v.get("trigger")?.as_str()? == "headshot_kill" => {
             ModEffect::WeakpointKillEnergy(max("rankMax"))
@@ -867,11 +868,16 @@ pub(super) fn native_upgrade(e: &Value) -> Option<crate::model::RankedUpgrade> {
         "multishot_bonus" => U::WEAPON_FIRE_ITERATIONS,
         "reload_speed_bonus" => U::WEAPON_RELOAD_SPEED,
         "projectile_speed_bonus" => U::WEAPON_PROJECTILE_SPEED,
+        "life_steal_on_own_damage" => U::WEAPON_LIFE_STEAL,
+        "syndicate_radial" => U::WEAPON_SYNDICATE_POWER,
         _ => panic!("native rank consumer is not bound for {kind}"),
     };
     assert_eq!(spec.entry.UpgradeType, expected, "native mod stat binding for {kind}");
-    assert_eq!(spec.entry.OperationType, OperationType::STACKING_MULTIPLY,
-        "this consumer supplies a relative-mod bucket");
+    let operation = match expected {
+        U::WEAPON_LIFE_STEAL | U::WEAPON_SYNDICATE_POWER => OperationType::ADD,
+        _ => OperationType::STACKING_MULTIPLY,
+    };
+    assert_eq!(spec.entry.OperationType, operation, "native mod operation for {kind}");
     Some(spec)
 }
 

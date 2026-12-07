@@ -1,6 +1,22 @@
 use crate::model::*;
 use crate::rules::capacity::Polarity;
 
+#[test]
+fn nonpositive_projectile_speed_puts_furis_beam_hits_at_the_damage_floor() {
+    let base = WeaponBase::from_data("furis_incarnon", false, &[]);
+    let pool = crate::data::mods::pool_for_weapon("furis_incarnon");
+    let mut speed = pool.iter().find(|m| m.id == "lethal_momentum").unwrap().clone();
+    for bonus in [-1.0, -1.25] {
+        speed.effects = vec![ModEffect::Indirect(IndirectStat::ProjectileSpeed, bonus)];
+        let panel = super::resolve(&base, &[&speed], StackPolicy::Emergent);
+        let curve = panel.falloff.unwrap();
+        assert_eq!(panel.range_m, 16.);
+        for distance in [0., 1., 10., 16.] {
+            assert_eq!(curve.factor(distance), 0.52);
+        }
+    }
+}
+
 /// NIGHTWATCH NAPALM leaves a field on a weapon that has none, and the
 /// field obeys THREE rules the rest of the app does not.
 ///

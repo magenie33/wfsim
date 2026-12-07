@@ -345,6 +345,7 @@ impl Default for FightParams {
             applies_microwave: false,
             independent_procs: &[],
             syndicate_radial: None,
+            weapon_life_steal: 0.0,
             pellet_damage: Vec::new(),
             multishot_adds_damage: false,
             sniper_combo: None,

@@ -19,8 +19,7 @@ grip_type: PISTOL
 mastery_rank: 1
 max_rank: 30
 
-# Weapon-level metadata: wiki `Module:Weapons/data/secondary` (Mastery 2,
-# attacks[0] Damage Impact 3 / Puncture 14 / Slash 3).
+# Weapon-level metadata: wiki `Module:Weapons/data/secondary` (base attack: Impact 3, Puncture 14, Slash 3).
 accuracy: 22.22              # "Very High"; module Accuracy 22.2
 disposition: 1.2
 polarities: [naramon]
@@ -38,22 +37,7 @@ ammo_pickup: 40
 magazine: 35
 reload_seconds: 1.4
 
-# CONDITION OVERLOAD — the catalog HAS a Furis row, and it is not about this
-# entry. Verbatim:
-#
-# see notes: furis_incarnon_mode_projectile
-#
-# That row is the INCARNON FORM's, which this roster does not carry yet (see
-# the note at the bottom). The base form has no row, and absence in that
-# catalog means normal — the ordinary Additive class at the full base. Reading
-# the family's one row as though it covered every entry is exactly the
-# generalisation the catalog forbids: it lists discrepant ATTACKS, one at a
-# time.
-#
-# Recorded for whoever builds the Genesis: that row is `co_base_fraction`
-# 100/128, i.e. Evolution II's flat damage is excluded from the CO base, which
-# in this engine is `co_base_excludes_this_evolution` on that perk — the same
-# shape as Dual Toxocyst's Carnage Reign.
+# M101: the base form uses its own 20 damage for Condition Overload.
 co_behavior: additive_with_base_damage
 
 attack:
@@ -82,25 +66,6 @@ attack:
   # wiki: "Range: 300.0 m", Hit-Scan (the Incarnon form is 16 m and is its own entry)
   range_m: 300.0
   damage: { impact: 3.0, puncture: 14.0, slash: 3.0 }
-
-# NOT MODELLED, and neither is a gap in the fight:
-#  - "low recoil and very high accuracy, even at medium-far ranges" is the
-#    page's advantage line. Recoil and accuracy decide where a shot LANDS, and
-#    this arena hits what it aims at by construction (`headshot_pct`), so a
-#    weapon that is easy to aim is not paid for it here. It is real, and it is
-#    why the accuracy figure above is recorded rather than dropped.
-#
-# incarnon_genesis: see data/weapons/secondary/furis_incarnon.yaml and
-# data/evolutions/furis_*.yaml (the Genesis covers the Furis, the MK1-Furis
-# and the Afuris).
-#
-# NOT BUILT YET, deliberately:
-#  - WINDS OF PURITY, the family's exclusive augment (New Loka, rank Pure,
-#    25,000 standing): +20% Life Steal and +1 Purity at rank 3, equippable on
-#    the Furis and the MK1-Furis and nothing else. Its syndicate half is
-#    already modelled (`data/syndicates/purity.yaml`) and the equip gate is the
-#    `exclusive_to:` one Gilded Truth uses, so it is one file — the LIFE STEAL
-#    half heals the Tenno and changes no damage number in this arena.
 
 source:
   url: https://wiki.warframe.com/w/Furis

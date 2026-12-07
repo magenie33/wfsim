@@ -98,6 +98,7 @@ fn fixed_tail_effect(e: &ModEffect) -> bool {
         | ModEffect::AddedSpread { degrees: v, .. }
         | ModEffect::OverguardDamage(v)
         | ModEffect::NonCritDamage(v)
+        | ModEffect::WeaponLifeSteal(v)
         | ModEffect::MagazineRefillOnKill(v)
         | ModEffect::ComboDuration(v)
         | ModEffect::LingeringAreaFraction(v)

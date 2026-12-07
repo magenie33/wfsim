@@ -289,6 +289,7 @@ pub fn resolve_for(
         .and_then(crate::data::syndicates::get).copied();
     // Blast RANGE bucket (Firestorm / Fulmination): + the sum, of base radius.
     let mut br = 0.0;
+    let mut weapon_life_steal = 0.0;
     let mut base_damage_if_no_enemy_within = Vec::new();
     let mut base_damage_beyond_target_range = Vec::new();
     let mut flat_base_magazine = 0.0;
@@ -686,6 +687,7 @@ pub fn resolve_for(
                         cc += v;
                     }
                 }
+                ModEffect::WeaponLifeSteal(v) => weapon_life_steal = stacking_add(weapon_life_steal, v),
                 ModEffect::MagazineRefillOnKill(v) => mag_refill += v,
                 // The card names one of six; the payload is the syndicate's.
                 ModEffect::SyndicateRadial { syndicate, amount } => {
@@ -2980,6 +2982,7 @@ pub fn resolve_for(
         sc_per_tendril: per_tendril_sc,
         magazine_refill_on_kill: mag_refill,
         syndicate_radial,
+        weapon_life_steal,
         // A BY-ROUND RELOAD IS PAID PER SHELL, so it grows with the modded
         // magazine. `mag_size` is the same number the magazine field above
         // reports, which is what keeps the two from disagreeing.

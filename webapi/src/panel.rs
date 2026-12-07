@@ -640,7 +640,7 @@ fn mod_sources(
                 // The refill buys uptime, not damage, so it has no bucket to
                 // join — it is the reason the bonuses above survive, and it is
                 // listed on the card rather than attributed to a stat.
-                MagazineRefillOnKill(..) => {}
+                MagazineRefillOnKill(..) | WeaponLifeSteal(..) => {}
                 // A SYNDICATE RADIAL is not a stat bucket — it is a flat
                 // explosion on its own clock, so there is no percentage to
                 // attribute to a damage source. The card states it in full

@@ -545,6 +545,11 @@ pub(super) fn land_the_shot(
         let shot = Strike {
             paid_ammo: l.spend_this_shot,
             falloff_scale: l.falloff_scale,
+            trace_range: if firing_params.scene_3d.is_none() {
+                me.bespoke.deployed_range(active, t, l.live_rate)
+            } else {
+                active.range_m
+            },
             spread: l.spread,
             body_index: recipient,
             spatial,
@@ -749,6 +754,7 @@ pub(super) fn land_the_shot(
                 let mut extra_proc_draw = crate::rules::status::SceneProcDraw::new(&qvec);
                 let extra = Strike {
                     active: additional,
+                    trace_range: additional.range_m,
                     qvec: &qvec,
                     shot_damage: Some(&damage_summary),
                     direct_pre_snap: &damage,

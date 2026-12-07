@@ -75,11 +75,6 @@ pub(crate) fn effect_spoken_at(e: &Value, hay: &str) -> Option<usize> {
 /// kinds say so on purpose (`unmodeled`, `out_of_scope`) and the ModDef carries
 /// a flag for each; this covers the third case, a mod that is PARTLY modelled.
 ///
-/// Winds of Purity is the one today: its Purity radial lands 1,000 damage a
-/// blast and its life steal heals a Tenno this arena does not have. Flagging
-/// the whole mod `unmodeled` would say the card does nothing, which is worse
-/// than saying nothing — so the disclosure has to be per effect.
-///
 /// DERIVED, never listed: it re-asks `effect()` the same question the loader
 /// asked, so a mod that starts dropping an effect discloses it without anyone
 /// noticing they should come back here (memory: derive triggers, don't list

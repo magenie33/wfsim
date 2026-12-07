@@ -300,7 +300,7 @@ DoT Tick = Single-Beam Base Damage × M × Current Ramp Mult × Crit Mult × Par
 * **Traits**: Single main beam, no terminal sphere, no chains, no auto-lock beams (some have wide sweep volumes or infinite body pierce).
 * **Representative Weapons**:
   * **Primary**: Synapse / Coda Synapse, Flux Rifle, Glaxion (base), Enkaus
-  * **Secondary**: **Furis / MK1-Furis (Incarnon)** (2 m wide beam + 10–16 m falloff, **no ramp-up**), **Athodai / Athodai Prime (Alt-Fire)** (1.6 m / 4.0 m wide mag-dump + 2 m terrain PT + infinite body pierce, 1× headshot), Gammacor / Synoid Gammacor, Spectra / Spectra Vandal, Cycron (base, battery), Nukor (base)
+  * **Secondary**: **Furis / MK1-Furis (Incarnon)** (0.48 m sweep diameter on Furis, ray on MK1 + 10–16 m falloff, **no ramp-up**), **Athodai / Athodai Prime (Alt-Fire)** (1.6 m / 4.0 m wide mag-dump + 2 m terrain PT + infinite body pierce, 1× headshot), Gammacor / Synoid Gammacor, Spectra / Spectra Vandal, Cycron (base, battery), Nukor (base)
   * **Sentinel / Archgun**: Verglas / Verglas Prime, Artax, Cortege (innate infinite body pierce)
 
 ---
@@ -446,7 +446,7 @@ In that 4-origin, 24-instance scenario at **3× multishot**:
 | **Larkspur Prime** | 4A. Geo Chain | 12 | 0.5 | 20% → **31.1%** | Ground 3 hops / 6 m / 80% geo (50 m range) | Yes | Archgun (30 m chain in Archwing); supports PT multi-origin |
 | **Ignis Wraith** | 3. Terminal Sphere | 8 | 0.5 | 20% → **36.7%** | 3.0 m sphere + infinite body pierce | **No** | Separate body-pierce flag; radius mods work; Primary Compression 0% |
 | **Catabolyst / Coda** | 3. Terminal Sphere | 12 | 0.5 | 20% → **31.1%** | 0.7 m sphere + 9–19 m falloff + reload grenade | **No** | 0.7 m radius clamps PT depth to 0 |
-| **Furis (Incarnon)** | 1. Direct (Wide) | 12 | 1.0 (charge) | **100% (No Ramp)** | 2 m wide beam (no sphere/chain, 10–16 m falloff) | Yes | 100% damage on Tick 1; additive GunCO excludes Evo II base |
+| **Furis (Incarnon)** | 1. Direct (Wide) | 12 | 1.0 (charge) | **100% (No Ramp)** | 0.48 m sweep diameter (no sphere/chain, 10–16 m falloff) | Yes | 100% damage on Tick 1; additive GunCO excludes Evo II base |
 | **Athodai Prime (Alt)** | 1. Direct (Wide) | 12 | 1.0 | 20% → **31.1%** | 4.0 m wide beam + infinite body pierce (16 m) | Yes (2 m innate) | Mag-dump; headshot multiplier locked at 1× |
 | **Vermisplicer (Pri/Sec)** | 4C Fork / 2A Multi | 12 | 0.5 | Pri 20%→31.1% / Sec **100%** | Pri: 3 × 70% forks (6 m); Sec: 5 tendrils | Yes (Sec 1 m) | Secondary has no ramp-up; 5 tendrils split base status budget |
 | **Verglas Prime (Sent.)** | 1. Direct | 12 | **1.0** | 20% → **31.1%** | None | Yes | 1.0 ammo/tick; aims continuously with 0 headshots |

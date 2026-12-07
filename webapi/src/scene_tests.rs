@@ -2975,6 +2975,144 @@ fn amalgam_arrow_recovery_requires_a_reachable_used_arrow() {
 }
 
 #[test]
+fn furis_life_steal_uses_weapon_hits_and_missing_health_in_both_forms() {
+    let mut request = json!({"weapon":"furis","mode":"base","mods":["winds_of_purity"],
+        "evolutions":["furis_evo1_incarnon_form"],"enemy":"corrupted_heavy_gunner",
+        "level":200,"duration":6.0,"headshot_pct":100,"wf_health":100000.0,
+        "wf_shield":0.0,"wf_armor":0.0,"target_at":[0.,2.],
+        "incoming_hits":[{"at":0.,"damage":50000.,"blocking":false}]});
+    let run = |v: &Value| fight::run_once(&params(v), &mut wfsim_engine::rules::rng::Rng::new(7));
+    for mode in ["base", "cycle"] {
+        request["mode"] = json!(mode);
+        for rank in 0..=3 {
+            request["mods"] = json!([wfsim_engine::data::mods::ranked_id("winds_of_purity", rank, 3)]);
+            let rate = f64::from(((rank + 1) as f32) * 0.05_f32);
+            let r = run(&request);
+            assert!(r.sources.direct > 0.);
+            if mode == "cycle" {
+                assert!(r.transforms > 0);
+            }
+            assert!((r.incoming.weapon_health_restored - r.sources.direct * rate).abs()
+                < 1e-5 * r.sources.direct, "{mode} rank {rank}");
+        }
+    }
+    request["incoming_hits"] = json!([]);
+    assert_eq!(run(&request).incoming.weapon_health_restored, 0.);
+    request["incoming_hits"] = json!([{"at":0.,"damage":1.,"blocking":false}]);
+    let capped = run(&request);
+    assert!(capped.incoming.weapon_health_restored > 0.);
+    assert!((capped.incoming.weapon_health_restored - capped.incoming.health_damage).abs() < 1e-8);
+    request["mods"] = json!([]);
+    assert_eq!(run(&request).incoming.weapon_health_restored, 0.);
+}
+
+#[test]
+fn furis_purity_surge_heals_separately_from_weapon_hits() {
+    let mut p = params(&json!({"weapon":"furis","mode":"base","mods":["winds_of_purity"],
+        "enemy":"corrupted_heavy_gunner","level":1,"duration":6.0,"distance":0.,
+        "wf_health":100000.,"wf_shield":0.,"wf_armor":0.,
+        "incoming_hits":[{"at":0.,"damage":80000.,"blocking":false}]}));
+    p.foe.base_affinity = 10000.;
+    p.foe.base_health = 1.;
+    let r = fight::run_once(&p, &mut wfsim_engine::rules::rng::Rng::new(7));
+    assert!(r.sources.syndicate > 0.);
+    assert!(r.incoming.syndicate_health > 0.);
+    assert!((r.incoming.weapon_health_restored - p.weapon_life_steal * r.sources.direct).abs() < 1e-6);
+}
+
+#[test]
+fn furis_incarnon_sweep_and_falloff_use_the_firing_profile() {
+    for (id, width, floor) in [("furis", 2. * f64::from(0.24_f32), 0.52),
+        ("mk1_furis", 0., 47. / 60.)] {
+        let p = params(&json!({"weapon":id, "form":"incarnon"}));
+        assert_eq!(p.projectile_width_m, width);
+        assert_eq!(p.range_m, 16.);
+        let curve = p.falloff.unwrap();
+        assert_eq!(curve.factor(10.), 1.);
+        assert!((curve.factor(11.) - (5_f64 / 6.).max(floor)).abs() < 1e-9);
+        assert!((curve.factor(16.) - floor).abs() < 1e-9);
+    }
+}
+
+#[test]
+fn furis_beam_deploys_before_a_distant_contact_in_both_arenas() {
+    let mut request = json!({"weapon":"furis","form":"incarnon","duration":2.0,
+        "enemy":"corrupted_heavy_gunner","level":9999,"distance":10.});
+    for spatial in [false, true] {
+        if spatial {
+            request["scene_3d"] = json!({"preset":"source_standard",
+                "placement":{"kind":"center_distance","distance":10.0}});
+        }
+        let mut p = params(&request);
+        p.spread = None;
+        let rec = record(&p);
+        let fired = rec.events().iter().find(|e| matches!(e.kind, Kind::Strike { .. })).unwrap();
+        let hit = rec.events().iter().find(|e| matches!(&e.kind, Kind::Damage(d) if d.pellet.is_some())).unwrap();
+        assert!(hit.t > fired.t);
+    }
+}
+
+#[test]
+fn furis_projectile_speed_moves_falloff_and_keeps_the_beam_reach() {
+    let request = json!({"weapon":"furis","form":"incarnon","evolutions":["furis_evo1_incarnon_form"],
+        "duration":1.0,"distance":12.0,"headshot_pct":0.0,"enemy":"corrupted_heavy_gunner","level":9999});
+    let beam = |mods: Value| {
+        let mut v = request.clone();
+        v["mods"] = mods;
+        v["rivens"] = json!([{"name":"slow","spec":{"bonuses":[
+            {"id":"magazine_capacity","roll":1.0},{"id":"ammo_maximum","roll":1.0}],
+            "malus":{"id":"projectile_speed","roll":1.0},"rank":8}}]);
+        let mut p = params(&v);
+        p.spread = None;
+        p
+    };
+    let bare = beam(json!([]));
+    let fast = beam(json!(["lethal_momentum"]));
+    let slow = beam(json!(["riven:slow"]));
+    let damage = |p: &fight::FightParams| fight::run_once(p, &mut wfsim_engine::rules::rng::Rng::new(7)).sources.direct;
+    let close = |a: f64, b: f64| assert!((a-b).abs() < 1e-5 * b.abs().max(1.), "{a} versus {b}");
+    let base_hit = damage(&fast);
+    assert!(base_hit > 0.);
+    close(fast.falloff.unwrap().start_m, 14.);
+    close(fast.falloff.unwrap().end_m, 22.4);
+    assert!(slow.falloff.unwrap().start_m < 10.);
+    close(damage(&bare), base_hit * (1. - 2. / 6.));
+    close(damage(&slow), base_hit * 0.52);
+    for mut p in [bare, fast, slow] {
+        assert_eq!(p.range_m, 16.);
+        p.target_at.y += 5.;
+        assert_eq!(damage(&p), 0.);
+    }
+}
+
+#[test]
+fn furis_spatial_hits_apply_falloff_at_the_actual_contact_distance() {
+    use wfsim_engine::record::{Factor, Layer};
+    for mods in [json!([]), json!(["lethal_momentum"])] {
+        let mut p = params(&json!({"weapon":"furis","form":"incarnon","mods":mods,
+            "enemy":"corrupted_heavy_gunner","level":9999,"duration":1.,
+            "scene_3d":{"preset":"source_standard","placement":{"kind":"center_distance","distance":13.0}}}));
+        p.spread = None;
+        let rec = record(&p);
+        let travel = rec.spatial_flights().iter()
+            .find_map(|f| f.flight.impacts.first().map(|hit| hit.travel)).unwrap();
+        assert!(travel > 10. && travel < 14., "contact at {travel}");
+        let hit = rec.events().iter().find_map(|e| match &e.kind {
+            Kind::Damage(d) if d.pellet.is_some() => Some(d), _ => None,
+        }).unwrap();
+        let applied = hit.layers.iter().find_map(|l| match l {
+            Layer::Mul { factor: Factor::DamageFalloff, value, .. } => Some(*value), _ => None,
+        }).unwrap_or(1.);
+        let expected = if mods.as_array().unwrap().is_empty() {
+            (1. - (travel - 10.) / 6.).max(0.52)
+        } else {
+            1.
+        };
+        assert!((applied - expected).abs() < 1e-6, "{travel} m: applied {applied}, expected {expected}");
+    }
+}
+
+#[test]
 fn a_carried_bow_grants_life_steal_to_one_handed_nikanas() {
     let mut v = json!({"weapon":"nikana","carried_primary":{"weapon":"daikyu_prime",
         "mods":["amalgam_daikyu_target_acquired@0"]},"target_at":[0.,1.5],"duration":8.,

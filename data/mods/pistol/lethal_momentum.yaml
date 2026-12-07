@@ -8,8 +8,7 @@ exilus: true
 internal_name: /Lotus/Upgrades/Mods/Pistol/WeaponProjectileSpeedMod
 description: "+X% Projectile Speed"
 
-# +40% Projectile Speed (non-hitscan weapons only). The sim treats all shots
-# as instant-hit at a fixed range, so flight time is unmodeled.
+# Projectile speed scales direct-hit falloff distances on beams and bullets.
 effects:
   - kind: projectile_speed_bonus
     UpgradeType: 380

@@ -14,6 +14,7 @@ ui:
   "Add incoming hit": "添加受击事件"
   "Incoming damage to wielder": "持有者所受伤害"
   "Incoming damage to allies": "队友所受伤害"
+  "Weapon life steal": "武器吸血"
   "Blocked damage": "格挡伤害"
   "Dismembered corpses": "被肢解的尸体数"
   "Use ground finishers on prone enemies": "对倒地敌人使用地面处决"

@@ -266,7 +266,7 @@ What the drops still do not model:
 A scenario can supply incoming attacks. The wielder has health, shields,
 Overguard and energy. Bhisaj-Bal restores health after status contacts, and
 petrification interrupts the affected enemy. Unscheduled enemy AI attacks,
-Secondary Fortifier's defensive gain, Winds of Purity life steal and the
+Secondary Fortifier's defensive gain and the
 Dizzying Rounds finisher window still have separate coverage limits.
 
 ### 7. WARFRAME ABILITIES, BEYOND THE BUFFS

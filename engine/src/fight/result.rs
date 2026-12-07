@@ -373,6 +373,8 @@ pub struct IncomingDamage {
     #[serde(default)]
     pub melee_health_restored: f64,
     #[serde(default)]
+    pub weapon_health_restored: f64,
+    #[serde(default)]
     pub status_health_restored: f64,
     #[serde(default)]
     pub syndicate_health: f64,
@@ -405,6 +407,7 @@ impl IncomingDamage {
         self.health_damage += other.health_damage;
         self.reload_health_paid += other.reload_health_paid;
         self.status_health_restored += other.status_health_restored;
+        self.weapon_health_restored += other.weapon_health_restored;
         self.melee_health_restored += other.melee_health_restored;
         self.headshot_health_restored += other.headshot_health_restored;
     }
@@ -414,6 +417,7 @@ impl IncomingDamage {
         Self { blocked: self.blocked / n, wielder: self.wielder / n, ally: self.ally / n,
             syndicate_health: self.syndicate_health / n, syndicate_shield: self.syndicate_shield / n,
             orb_energy: self.orb_energy / n, orb_health:self.orb_health/n, weakpoint_energy:self.weakpoint_energy/n, syndicate_energy: self.syndicate_energy / n, health_damage: self.health_damage / n,
+            weapon_health_restored: self.weapon_health_restored / n,
             status_health_restored: self.status_health_restored / n, melee_health_restored: self.melee_health_restored / n,
             reload_health_paid: self.reload_health_paid / n, headshot_health_restored: self.headshot_health_restored / n }
     }

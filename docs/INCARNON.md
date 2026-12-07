@@ -204,7 +204,7 @@ size the data declares. It was verified to fail with any one gate removed.
 | adapter | variants | base trigger | Incarnon form | rounds/hit → max | new perks | needs |
 | --- | --- | --- | --- | --- | --- | --- |
 | Dual Toxocyst | Dual Toxocyst (MR11)\* | Semi-Auto | auto hit-scan | 30 → 270 | 0 | **done** |
-| Furis | Furis (MR2)\*, Mk1 (MR0)\* | Auto | held beam | 14 → 280 | 0 | **done** |
+| Furis | Furis (MR1)\*, Mk1 (MR0)\* | Auto | held beam | 14 → 280 | 0 | **done** |
 | Vasto | Vasto (MR4), Prime (MR10) | Semi-Auto | burst hit-scan | 3 → 24 | 2 | — |
 | Angstrum | Angstrum (MR4), Prisma (MR8) | Charge | auto projectile | 40 → 120 | 3 | charges on DIRECT hits |
 | Ballistica | Ballistica (MR2), Prime (MR14), Rakta (MR6) | Burst/Charge | charged projectile, 0.4 s | 1.5 → — | 3 | — |
@@ -303,9 +303,20 @@ reach. All three are `out_of_scope` here, the arena running on infinite ammo.
 
 ### The Furis Genesis
 
-Five of its eight perks, each written under a kind this loader does not know.
-What the remaining one needs: **Haven Foray** wants a Tenno with overshields,
-which `TennoCondition` has no room for.
+The eight selectable evolutions apply to their declared form and trigger.
+Haven Foray reads the wielder's overshields. Both forms exclude its flat
+damage from the Galvanized Shot base (M101). Winds of Purity heals the
+wielder from effective weapon hits, separately from the Purity surge.
+
+The Furis Incarnon beam sweeps a 0.24 m radius. Against a body proxy, the
+contact threshold includes the proxy radius. The MK1 uses a zero-radius
+trace. Both beams extend over 0.05 s and retract over 0.01 s. Their damage
+starts at full strength on contact. Both require punch through to reach a body behind the first.
+For Furis, the 100-point beam has a 52-point floor over the 10–16 m
+falloff interval. With no projectile-speed modifier it reaches the floor
+at 12.88 m and stops at 16 m. Projectile speed scales both falloff
+distances. Lethal Momentum at +40% moves them to 14 m and 22.4 m, with
+the same 16 m reach. At −100% speed or below, every contact uses the floor.
 
 ### The Phenmor
 

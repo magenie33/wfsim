@@ -231,6 +231,7 @@ impl ModEffect {
                 pct(c.max_bonus),
                 c.max_stacks()
             ),
+            WeaponLifeSteal(v) => format!("{} life steal on weapon hits", pct(v)),
             MagazineRefillOnKill(v) => format!("on kill, {} of the magazine back", pct(v)),
             SyndicateRadial { syndicate, amount } => {
                 let d = crate::data::syndicates::get(syndicate);

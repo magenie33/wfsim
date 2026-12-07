@@ -102,6 +102,14 @@ pub(super) struct ArcRuntime {
 
 #[wfsim_gas_macro::metered]
 impl ArcRuntime {
+    #[inline]
+    pub(super) fn heal_weapon_hit(&mut self, active: &FightParams, t: f64, damage: f64, r: &mut RunResult) {
+        if active.weapon_life_steal > 0.0 && damage > 0.0 {
+            r.incoming.weapon_health_restored += self.wielder_at(&active.tenno, t)
+                .heal(damage * active.weapon_life_steal);
+        }
+    }
+
     /// A melee bleed retains its owner's combo credit when another seat advances its ticks.
     /// Source: https://wiki.warframe.com/w/Relentless_Combination
     pub(super) fn bleed_combo_point(&self, owner: Seat, at: f64, rng: &mut Rng) {

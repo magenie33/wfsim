@@ -638,6 +638,9 @@ pub(super) fn spread_hit(
     // the radial attack part nine times, not a tenth kind of damage — the
     // meter answers "what hurt them", and a per-body split is the ROLL CALL's
     // question, which has its own panel.
+    if by.is_the_shot_itself() {
+        arc.heal_weapon_hit(active, t, eff, r);
+    }
     let by_type = if by.meter_row() {
         r.sources.radial += eff;
         &mut r.sources.radial_by_type

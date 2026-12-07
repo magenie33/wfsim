@@ -568,6 +568,7 @@ pub struct BespokeSpec {
     pub corpse_speed_fraction: f64,
     pub corpse_head_rebound: bool,
     pub corpse_conduction_seconds: f64,
+    /// Seconds to extend and retract, then the optional acquisition cone in degrees.
     pub extending_beam: Option<(f64, f64, f64)>,
     pub gas_on_direct_kill: bool,
     pub reload_chamber: Option<(f64, f64)>,

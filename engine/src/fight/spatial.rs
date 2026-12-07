@@ -15,7 +15,7 @@ pub(super) use straight_flights::StraightFlights;
 fn acquire_extending_beam(scene: &crate::scene::Scene, active: &FightParams, path: &mut crate::scene::Flight,
     range: f64, eligible: &[bool]) {
     let Some((_, _, cone)) = active.bespoke.as_ref().and_then(|b| b.extending_beam) else { return };
-    if !path.impacts.is_empty() || range <= 0.0 { return; }
+    if cone <= 0.0 || !path.impacts.is_empty() || range <= 0.0 { return; }
     let Some(line) = path.aim_target.minus(path.camera).normalized() else { return };
     let Some(target) = scene.beam_acquire(path.muzzle, path.camera, line, cone, range, eligible).into_iter().next() else { return };
     let Some(direction) = target.point.minus(path.muzzle).normalized() else { return };
@@ -553,14 +553,7 @@ pub(super) fn launch<'p>(
         .sum();
     let all: f64 = parts.iter().map(|p| p.aim_weight).sum();
     let extension = active.bespoke.as_ref().and_then(|b| b.extending_beam);
-    let range = if let Some((extend, retract, _)) = extension {
-        let fraction = me.bespoke.beam_extension.map_or(0.0, |(last, interval, fraction)| {
-            let dt = (l.t - last).max(0.0);
-            ((fraction + dt.min(interval) / extend).min(1.0) - (dt - interval).max(0.0) / retract).max(0.0)
-        });
-        me.bespoke.beam_extension = Some((l.t, 1.0 / l.live_rate.max(1e-6), fraction));
-        active.range_m * fraction
-    } else { active.range_m };
+    let range = me.bespoke.deployed_range(active, l.t, l.live_rate);
     let groups = l.rounds.groups(l.n_pellets);
     let misses = (scene.miss_chance > 0.).then(|| {
         groups.iter().map(|&copies| copies > 0 && me.d.aim.chance(scene.miss_chance)).collect::<Vec<_>>()
@@ -883,7 +876,7 @@ pub(super) fn launch<'p>(
                 && projectile_speed_mps.is_none() && homing.is_none()
                 && wave.is_none() && !active.projectile_reverse_query
                 && active.rebound_blast.is_none() && active.lock_on.is_none()
-                && extension.is_none() && active.ricochet.is_none() && active.attractor_seconds.is_none()
+                && extension.is_none_or(|(_, _, cone)| cone <= 0.) && active.ricochet.is_none() && active.attractor_seconds.is_none()
                 && !rec.is_on() && !rec.native_trace_is_on()
             {
                 straight_flights::Key::new(
@@ -1521,7 +1514,8 @@ fn launch_forked_beam<'p>(
         eligible, head_attractors, fire_origin,
         head, ray_count, trace_width, pierce,
     );
-    let extending = active.bespoke.as_ref().is_some_and(|b| b.extending_beam.is_some());
+    let extending = range != active.range_m || active.bespoke.as_ref()
+        .and_then(|b| b.extending_beam).is_some_and(|(_, _, cone)| cone > 0.);
     let shoot_orbs =
         !scene.input().health_orbs.is_empty() && active.bespoke.as_ref().is_some_and(|b| b.orb_shot_bonus > 0.);
     let key = key.filter(|_| !extending && !shoot_orbs);

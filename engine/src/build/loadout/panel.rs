@@ -869,6 +869,7 @@ pub struct ResolvedPanel {
     pub magazine_refill_on_kill: f64,
     /// The syndicate radial this build's augment grants, if any.
     pub syndicate_radial: Option<crate::data::syndicates::SyndicateDef>,
+    pub weapon_life_steal: f64,
     pub reload_seconds: f64,
     /// Σ reload-speed bonuses — transitions (Incarnon transmute/revert)
     /// scale by the same formula: time = base / (1 + this).

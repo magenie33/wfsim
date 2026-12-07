@@ -60,16 +60,6 @@ fn a_mod_that_drops_an_effect_says_so_and_the_list_is_argued() {
             // carries exactly one weapon (the Dual Toxocyst's Frenzy).
             "synth_charge :: the alt fire and reload mechanics that inherit the last rounds bonus",
             "synth_charge :: whether the bonus reaches a status payload is unmeasured",
-            // ONE TARGET, so "3 or more enemies with a single projectile"
-            // is unreachable — but the crit damage half is modelled and
-            // pays to an invisible Tenno, which is why only this line is
-            // here and not the whole mod.
-            // Its Purity radial lands 1,000 damage a blast and its life
-            // steal heals a Tenno this arena does not have — so the
-            // disclosure has to be per effect. Flagging the whole mod
-            // would say the card does nothing, which is worse than saying
-            // nothing at all.
-            "winds_of_purity :: life steal on own damage",
         ],
         "the partly-modelled mod list moved"
     );

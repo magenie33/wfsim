@@ -1845,6 +1845,7 @@ impl FightParams {
             applies_microwave: panel.applies_microwave,
             independent_procs: panel.independent_procs,
             syndicate_radial: panel.syndicate_radial,
+            weapon_life_steal: panel.weapon_life_steal,
             forced_procs: panel.forced_procs.clone(),
             pins_corpses: panel.pins_corpses,
             glass_cast: panel.glass_cast,
