@@ -802,7 +802,15 @@ mod tests {
                     }
                     let ours = info.at(rank);
                     let mut mine = nums(&ours);
-                    if ours.split(|c: char| !c.is_ascii_alphabetic()).any(|w| w.eq_ignore_ascii_case("one") || w.eq_ignore_ascii_case("each")) {
+                    if ours
+                        .split(|c: char| !c.is_ascii_alphabetic())
+                        .any(|w| {
+                            w.eq_ignore_ascii_case("one")
+                                || w.eq_ignore_ascii_case("each")
+                                || w.eq_ignore_ascii_case("single")
+                                || w.eq_ignore_ascii_case("per")
+                        })
+                    {
                         mine.push((1.0, 0));
                     }
                     for (z, dec) in nums(text) {

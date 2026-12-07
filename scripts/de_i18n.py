@@ -187,6 +187,11 @@ def export_descriptions(export: dict, locale: str, section: str) -> tuple[dict, 
             body = card_text(r.get("stats", []))
             card = f"{prefix}\n{body}" if prefix and not _already_said(prefix, body) else body
             cards.append(_errata(idv, locale, card))
+        # Drop cards whose DE export carries a broken "-0%" placeholder (e.g.
+        # brain_storm / skull_shots in pt/es/ru) so the UI falls back to English.
+        if any("-0%" in c or "-0 %" in c for c in cards):
+            missing.append(idv)
+            continue
         hits[idv] = cards
     return hits, missing
 

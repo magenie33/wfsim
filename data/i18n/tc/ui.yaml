@@ -3254,6 +3254,18 @@ ui:
   "No matching unmodelled items.": "沒有匹配的待實現條目。"
   "on a weak-point kill": "弱點選殺時"
 
+  # Partner placement controls.
+  "Partners & Perks": "合作夥伴 · 福利與支持"
+  "Zero-cost support": "零成本合作支持"
+  "Business inquiries ↗": "商務合作 ↗"
+  "Hide details": "收起說明"
+  "Code": "口令"
+  "Copy ⧉": "複製 ⧉"
+  "Copied ✓": "已複製 ✓"
+  "Partner:": "合作加速："
+  "Contact": "聯絡信箱"
+  "Warframe build calculator & simulator · Home and support sponsorships available": "面向 Warframe 國際服核心玩家的垂直工具站 · 開放首頁與支持頁合作席位"
+
 effect_phrases:
   - ["^slot ([0-9]+) is fixed to different mods in the start and final requirements$", "起點與最終要求在第 $1 槽固定了不同的 MOD"]
   - ["^arcane seat ([0-9]+) conflicts with the final requirements$", "第 $1 個賦能槽位的 pin 與最終要求衝突"]

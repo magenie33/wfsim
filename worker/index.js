@@ -912,6 +912,14 @@ async function serve(request, env, ctx) {
     }
     if (path === "/api/ocr/sample") return ocrSample(request, env);
     if (path === "/api/popularity") return popularity(request, env, ctx);
+    if (path === "/api/region") {
+      if (request.method !== "GET") return bad("GET only", 405);
+      const raw = String(request.cf?.country || request.headers.get("cf-ipcountry") || "").toUpperCase();
+      const country = /^[A-Z]{2}$/.test(raw) && raw !== "XX" && raw !== "T1" ? raw : null;
+      return new Response(JSON.stringify({ ok: true, country }), {
+        headers: { "content-type": "application/json; charset=utf-8", "cache-control": "private, no-store" },
+      });
+    }
     if (path === "/api/board/pending") {
       return request.method === "GET" ? pending(env) : bad("GET only", 405);
     }

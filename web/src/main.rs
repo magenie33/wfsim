@@ -388,6 +388,15 @@ fn handle(mut stream: TcpStream) -> std::io::Result<()> {
     match (req.method.as_str(), path) {
         ("GET", "/api/cli/latest") => cli_release_response(&mut stream),
         (_, "/api/cli/latest") => respond(&mut stream, "405 Method Not Allowed", "application/json", b"{\"ok\":false,\"error\":\"method\"}"),
+        ("GET", "/api/region") => {
+            let country = std::env::var("WFSIM_COUNTRY")
+                .ok()
+                .map(|s| s.trim().to_ascii_uppercase())
+                .filter(|s| s.len() == 2 && s.bytes().all(|b| b.is_ascii_uppercase()));
+            let body = serde_json::json!({ "ok": true, "country": country });
+            respond_json(&mut stream, &body)
+        }
+        (_, "/api/region") => respond(&mut stream, "405 Method Not Allowed", "application/json", b"{\"ok\":false,\"error\":\"method\"}"),
         ("GET", "/") => respond(&mut stream, "200 OK", "text/html; charset=utf-8", INDEX_HTML.as_bytes()),
         ("GET", "/app.js") => respond(
             &mut stream,

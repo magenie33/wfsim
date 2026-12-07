@@ -13,7 +13,7 @@
 // fixes it is remembered, and one who never touches it follows their
 // browser if they later switch systems. Writing the guess would make those
 // two states the same and freeze the guess forever.
-const LOCALES = ["en", "zh", "tc"];
+const LOCALES = ["en", "zh", "tc", "pt", "es", "ja", "ko", "ru"];
 const LOCALE_BCP47 = { en: "en-US", zh: "zh-CN", tc: "zh-TW", pt: "pt-BR", es: "es-ES", ja: "ja-JP", ko: "ko-KR", ru: "ru-RU" };
 const LOCALE_HTML_LANG = { en: "en", zh: "zh-Hans", tc: "zh-Hant", pt: "pt-BR", es: "es", ja: "ja", ko: "ko", ru: "ru" };
 function detectLang() {

@@ -260,7 +260,9 @@ function identityLines() {
   draw();
 }
 
-// Language-scoped partner placements shared across home, support and footer.
+// Language- and region-scoped partner placements shared across home, support
+// and footer. Each entry may set `langs`, `countries`, `exclude_countries`,
+// and `require_country` (matched against Cloudflare's `/api/region` ISO code).
 const PARTNERS = [
   {
     id: "biubiu",
@@ -278,10 +280,37 @@ const PARTNERS = [
 
 let partnersBizOpen = false;
 const partnerSubject = (id, slot) => `${String(id || "").toLowerCase().replace(/[^a-z0-9_]+/g, "_")}_${slot}`.slice(0, 64);
+let visitorCountry = null;
+let visitorRegionAsked = false;
+
+function loadVisitorRegion() {
+  if (visitorRegionAsked) return;
+  visitorRegionAsked = true;
+  fetch("/api/region", { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => {
+      const code = j && typeof j.country === "string" && /^[A-Z]{2}$/.test(j.country) ? j.country : null;
+      if (code !== visitorCountry) {
+        visitorCountry = code;
+        renderPartners();
+      }
+    }, () => {});
+}
+
+function partnerVisible(p) {
+  if (p.langs && !p.langs.includes(LANG)) return false;
+  if (visitorCountry) {
+    if (p.countries && !p.countries.includes(visitorCountry)) return false;
+    if (p.exclude_countries && p.exclude_countries.includes(visitorCountry)) return false;
+  } else if (p.require_country) {
+    return false;
+  }
+  return true;
+}
 
 function partnerCardHtml(p, featured) {
   const codeBtn = p.code
-    ? `<button type="button" class="partner-code" data-partner-id="${escHtml(p.id)}" data-partner-copy="${escHtml(p.code)}"><span>口令</span><code>${escHtml(p.code)}</code><span class="partner-copy-hint">复制 ⧉</span></button>`
+    ? `<button type="button" class="partner-code" data-partner-id="${escHtml(p.id)}" data-partner-copy="${escHtml(p.code)}"><span>${escHtml(tr("Code"))}</span><code>${escHtml(p.code)}</code><span class="partner-copy-hint">${escHtml(tr("Copy ⧉"))}</span></button>`
     : "";
   return `<article class="${featured ? "pcard" : "pcard-sm"}">
     <div class="pcard-main">
@@ -309,11 +338,11 @@ function bindPartnerActions(root, slot) {
       if (navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
       btn.classList.add("copied");
       const hint = btn.querySelector(".partner-copy-hint");
-      if (hint) hint.textContent = "已复制 ✓";
+      if (hint) hint.textContent = tr("Copied ✓");
       else btn.textContent = "✓";
       setTimeout(() => {
         btn.classList.remove("copied");
-        if (hint) hint.textContent = "复制 ⧉";
+        if (hint) hint.textContent = tr("Copy ⧉");
         else btn.textContent = "⧉";
       }, 1500);
     };
@@ -329,18 +358,18 @@ function bindPartnerActions(root, slot) {
 
 function renderPartnerSection(el, title, slot) {
   if (!el) return;
-  const list = PARTNERS.filter((p) => p.langs.includes(LANG));
+  const list = PARTNERS.filter(partnerVisible);
   el.hidden = !list.length;
   if (!list.length) { el.innerHTML = ""; return; }
   const featured = list.filter((p) => p.tier === "featured");
   const standard = list.filter((p) => p.tier !== "featured");
   el.innerHTML = `<div class="partners-head">
       <span class="partners-title"><span class="partners-dot" aria-hidden="true"></span>${escHtml(title)}</span>
-      <button type="button" class="partners-biz-btn" data-partner-biz>${partnersBizOpen ? "收起说明" : "商务合作 ↗"}</button>
+      <button type="button" class="partners-biz-btn" data-partner-biz>${escHtml(tr(partnersBizOpen ? "Hide details" : "Business inquiries ↗"))}</button>
     </div>
     <div class="partners-biz-note"${partnersBizOpen ? "" : " hidden"}>
-      <span>面向 Warframe 国际服核心玩家的垂直工具站 · 开放首页与支持页合作席位</span>
-      <span>联系邮箱：<b>magenie33@moginlabs.com</b></span>
+      <span>${escHtml(tr("Warframe build calculator & simulator · Home and support sponsorships available"))}</span>
+      <span>${escHtml(tr("Contact"))}: <b>magenie33@moginlabs.com</b></span>
     </div>
     ${featured.length ? `<div class="partners-featured${featured.length > 1 ? " is-multi" : ""}">${featured.map((p) => partnerCardHtml(p, true)).join("")}</div>` : ""}
     ${standard.length ? `<div class="partners-grid">${standard.map((p) => partnerCardHtml(p, false)).join("")}</div>` : ""}`;
@@ -355,16 +384,17 @@ function renderPartnerSection(el, title, slot) {
 }
 
 function renderPartners() {
-  renderPartnerSection($("home-partners"), "合作伙伴 · 福利与支持", "home");
-  renderPartnerSection($("support-partners"), "零成本合作支持", "support");
+  loadVisitorRegion();
+  renderPartnerSection($("home-partners"), tr("Partners & Perks"), "home");
+  renderPartnerSection($("support-partners"), tr("Zero-cost support"), "support");
   const foot = $("footer-partners");
   if (!foot) return;
-  const list = PARTNERS.filter((p) => p.langs.includes(LANG));
+  const list = PARTNERS.filter(partnerVisible);
   foot.hidden = !list.length;
   if (!list.length) { foot.innerHTML = ""; return; }
   const p = list[0];
-  foot.innerHTML = `<span class="foot-partner">合作加速：<a data-partner-link="${escHtml(p.id)}" href="${escHtml(p.url)}" target="_blank" rel="noopener sponsored">${escHtml(p.name)}</a>${
-    p.code ? `（口令 <b>${escHtml(p.code)}</b><button type="button" class="qq-copy-btn" data-partner-id="${escHtml(p.id)}" data-partner-copy="${escHtml(p.code)}" title="复制口令">⧉</button>）` : ""
+  foot.innerHTML = `<span class="foot-partner">${escHtml(tr("Partner:"))} <a data-partner-link="${escHtml(p.id)}" href="${escHtml(p.url)}" target="_blank" rel="noopener sponsored">${escHtml(p.name)}</a>${
+    p.code ? ` (${escHtml(tr("Code"))} <b>${escHtml(p.code)}</b><button type="button" class="qq-copy-btn" data-partner-id="${escHtml(p.id)}" data-partner-copy="${escHtml(p.code)}" title="${escHtml(tr("Copy"))}">⧉</button>)` : ""
   }</span> · `;
   bindPartnerActions(foot, "footer");
   if (!foot.closest("[hidden]")) track("partner.view", partnerSubject(p.id, "footer"));

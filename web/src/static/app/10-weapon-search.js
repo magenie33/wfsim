@@ -195,6 +195,11 @@ function initWeaponSearch() {
         { value: "en", label: "English" },
         { value: "zh", label: "简体中文" },
         { value: "tc", label: "繁體中文" },
+        { value: "pt", label: "Português" },
+        { value: "es", label: "Español" },
+        { value: "ja", label: "日本語" },
+        { value: "ko", label: "한국어" },
+        { value: "ru", label: "Русский" },
       ],
       onPick: (v) => {
         localStorage.setItem("wfsim-lang", v);

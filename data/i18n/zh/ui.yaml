@@ -3455,6 +3455,18 @@ ui:
   "Its nullifying pulse is not applied. The wiki describes it dispelling every Warframe ability within 6.5 m every five seconds; it does not do so in game today, and this simulation matches the game rather than the card — so Roar, Eclipse and Nourish are up here.": "它的无效化脉冲不生效。维基说它每五秒驱散 6.5 米内的所有战甲技能；但目前游戏里它并不会这样做，而本模拟以游戏为准，不以说明为准——所以战吼、黯然失色和消化滋养在这里都是开着的。"
   "The reserve is not spent: every entry fires as if it were being resupplied, so nothing here ranks ammo economy. An entry that cannot be resupplied at all runs on its own reserve.": "备弹不消耗：每个条目开火时都当作一直有人补给，所以这里不比弹药经济。完全无法补给的条目只能靠自己的备弹。"
 
+  # Partner placement controls.
+  "Partners & Perks": "合作伙伴 · 福利与支持"
+  "Zero-cost support": "零成本合作支持"
+  "Business inquiries ↗": "商务合作 ↗"
+  "Hide details": "收起说明"
+  "Code": "口令"
+  "Copy ⧉": "复制 ⧉"
+  "Copied ✓": "已复制 ✓"
+  "Partner:": "合作加速："
+  "Contact": "联系邮箱"
+  "Warframe build calculator & simulator · Home and support sponsorships available": "面向 Warframe 国际服核心玩家的垂直工具站 · 开放首页与支持页合作席位"
+
 effect_phrases:
   - ['^slot ([0-9]+) is fixed to different mods in the start and final requirements$', '起点与最终要求在第 $1 槽固定了不同的 MOD']
   - ['^arcane seat ([0-9]+) conflicts with the final requirements$', '第 $1 个赋能槽位的 pin 与最终要求冲突']
