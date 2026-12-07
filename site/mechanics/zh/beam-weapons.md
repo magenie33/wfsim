@@ -302,7 +302,7 @@ flowchart LR
 * **机制特征**：单条主射线，无末端伤害球体、无连锁、无额外自瞄光束（部分自带宽扫描体积或无限身体穿透）。
 * **代表武器**：
   * **主武器**：[突触生化枪](https://wfsim.app/weapons/Synapse) / [终幕·突触生化枪](https://wfsim.app/weapons/Coda_Synapse)、[通量步枪](https://wfsim.app/weapons/Flux_Rifle)、[冷冻光束步枪](https://wfsim.app/weapons/Glaxion)（基础版）、恩考斯
-  * **副武器**：**[盗贼](https://wfsim.app/weapons/Furis) / [MK1-盗贼](https://wfsim.app/weapons/MK1-Furis)（灵化形态）**（2 米宽光束 + 10–16 米衰减，**无预热**）、**[阿索代](https://wfsim.app/weapons/Athodai) / [阿索代 Prime](https://wfsim.app/weapons/Athodai_Prime)（次要开火）**（1.6 米 / 4.0 米宽光束倾泻整匣 + 2 米地形穿透 + 无限身体穿透，爆头 1x）、[咖玛腕甲枪](https://wfsim.app/weapons/Gammacor) / [枢议·咖玛腕甲枪](https://wfsim.app/weapons/Synoid_Gammacor)、[光谱切割器](https://wfsim.app/weapons/Spectra) / 破坏者、[循环离子枪](https://wfsim.app/weapons/Cycron)（基础版，电池充能）、[努寇微波枪](https://wfsim.app/weapons/Nukor)（基础版）
+  * **副武器**：**[盗贼](https://wfsim.app/weapons/Furis) / [MK1-盗贼](https://wfsim.app/weapons/MK1-Furis)（灵化形态）**（[盗贼](https://wfsim.app/weapons/Furis)扫掠直径 0.48 米，MK1 为射线，10–16 米衰减，**无预热**）、**[阿索代](https://wfsim.app/weapons/Athodai) / [阿索代 Prime](https://wfsim.app/weapons/Athodai_Prime)（次要开火）**（1.6 米 / 4.0 米宽光束倾泻整匣 + 2 米地形穿透 + 无限身体穿透，爆头 1x）、[咖玛腕甲枪](https://wfsim.app/weapons/Gammacor) / [枢议·咖玛腕甲枪](https://wfsim.app/weapons/Synoid_Gammacor)、[光谱切割器](https://wfsim.app/weapons/Spectra) / 破坏者、[循环离子枪](https://wfsim.app/weapons/Cycron)（基础版，电池充能）、[努寇微波枪](https://wfsim.app/weapons/Nukor)（基础版）
   * **守护 / 空战重武器**：[冰凇](https://wfsim.app/weapons/Verglas) / [冰凇 Prime](https://wfsim.app/weapons/Verglas_Prime)、[阿塔克斯](https://wfsim.app/weapons/Artax)、[送葬者](https://wfsim.app/weapons/Cortege)（天生无限身体穿透）
 
 ---
@@ -448,7 +448,7 @@ flowchart LR
 | **[翠雀 Prime](https://wfsim.app/weapons/Larkspur_Prime)** | 4A. 累乘连锁 | 12 | 0.5 | 20% → **31.1%** | 地面 3 跳 / 6 米 / 80% 累乘 (50 米主射程) | 有效 | 空战重武器（空战链距 30 米）；支持穿透多起点 |
 | **[伊格尼斯·亡魂](https://wfsim.app/weapons/Ignis_Wraith)** | 3. 末端球体 | 8 | 0.5 | 20% → **36.7%** | 3.0 米球 + 天生无限身体穿透 | **无效** | 靠独立开关无限穿怪；球体吃半径加成，不吃主要·压缩 |
 | **[异化者](https://wfsim.app/weapons/Catabolyst) / 终幕** | 3. 末端球体 | 12 | 0.5 | 20% → **31.1%** | 0.7 米球 + 9–19 米衰减 + 换弹手雷 | **无效** | 受 0.7 米半径门控，穿透深度底层归零 |
-| **[盗贼](https://wfsim.app/weapons/Furis)（灵化）** | 1. 纯单体 (宽束) | 12 | 1.0 (充能) | **100%（无预热）** | 2 米宽光束（无球无链，10–16 米衰减） | 有效 | 第 1 跳即满伤；灵化加法异况不计进化二基伤 |
+| **[盗贼](https://wfsim.app/weapons/Furis)（灵化）** | 1. 纯单体 (宽束) | 12 | 1.0 (充能) | **100%（无预热）** | 扫掠直径 0.48 米（无球无链，10–16 米衰减） | 有效 | 第 1 跳即满伤；灵化加法异况不计进化二基伤 |
 | **[阿索代 Prime](https://wfsim.app/weapons/Athodai_Prime)（次要）** | 1. 纯单体 (宽束) | 12 | 1.0 | 20% → **31.1%** | 4.0 米宽光束 + 无限身体穿透 (16 米) | 有效 (自带2米) | 倾泻整匣；爆头倍率固定 1x |
 | **[虫置](https://wfsim.app/weapons/vermisplicer_primary)（主 / 副）** | 4C 扇形 / 2A 多触须 | 12 | 0.5 | 主 20%→31.1% / 副 **100%** | 主手 6 米分叉 3 条 70%；副手 5 触须 | 有效 (副自带1米) | 副手无预热衰减，5 触须均分基础触发预算 |
 | **[冰凇 Prime](https://wfsim.app/weapons/Verglas_Prime)（守护）** | 1. 纯单体 | 12 | **1.0** | 20% → **31.1%** | 无 | 有效 | 每跳耗 1 发；默认全程瞄准但 0 爆头 |
