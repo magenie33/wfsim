@@ -18,9 +18,15 @@ export function loadWasm() {
   const glue = src.split("\n").filter((l) => !/^(import|export) /.test(l)).join("\n");
   const engine = new Function(`${glue}\nreturn wasm_bindgen;`)();
   engine.initSync({ module: new WebAssembly.Module(readFileSync(wasmPath)) });
-  // …AND ITS DATA, the packs `engine.js` imports beside the module.
+  // …AND ITS DATA, the packs `engine.js` imports beside the module, plus the
+  // optional text pack path the Node bot needs for full card localization.
   for (const [, p] of src.matchAll(/^import pack\d+ from "([^"]+)";$/gm)) {
     const err = engine.install_data(readFileSync(resolve(ROOT, "mcp", p), "utf8"));
+    if (err) throw new Error(err);
+  }
+  const textMatch = src.match(/^export const BOT_TEXT_PACK = "([^"]+)";$/m);
+  if (textMatch) {
+    const err = engine.install_data(readFileSync(resolve(ROOT, "mcp", textMatch[1]), "utf8"));
     if (err) throw new Error(err);
   }
   return engine;

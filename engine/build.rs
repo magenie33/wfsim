@@ -106,17 +106,15 @@ fn strip_comments(text: &str) -> String {
 const PACK_FORMAT: u32 = 1;
 
 /// WHICH PACK A FILE TRAVELS IN, by how often it moves and whether a number
-/// reads it: `data` is what the engine computes from; `text` the locales and
-/// the method (`concepts.yaml`);
-/// `site` the board's bookkeeping, the image map and the market's names, which
-/// move with every rescore. None is a file only native code reads.
+/// reads it: `data` is what the engine computes from; `text` holds only the
+/// locales (`i18n/`); `site` holds the board's bookkeeping, the image map,
+/// the market's names and `concepts.yaml` (all read by `/api/meta`).
+/// None is a file only native code reads.
 fn pack_of(rel: &str) -> Option<&'static str> {
     if rel.starts_with("i18n/") {
         Some("text")
-    } else if matches!(rel, "board_state.yaml" | "assets.yaml" | "market.yaml") {
+    } else if matches!(rel, "board_state.yaml" | "assets.yaml" | "market.yaml" | "concepts.yaml") {
         Some("site")
-    } else if rel == "concepts.yaml" {
-        Some("text")
     } else if rel == "notes.yaml" || rel.starts_with("surveys/") {
         None
     } else {
