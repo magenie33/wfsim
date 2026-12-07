@@ -18,7 +18,7 @@ import vm from "node:vm";
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, "$1")), "..");
 
 /// ONE ENGINE INSTANCE: its own memory, as one of the page's lanes is.
-export function loadEngine({ pkg = "", files = null } = {}) {
+export function loadEngine({ pkg = "", files = null, onlyData = false } = {}) {
   let js, wasm, packs, release = {};
   if (files) {
     // THE BUILD'S OWN, by path, before any release.json names them.
@@ -27,12 +27,16 @@ export function loadEngine({ pkg = "", files = null } = {}) {
     js = path.join(pkg, "wfsim_wasm.js");
     wasm = path.join(pkg, "wfsim_wasm_bg.wasm");
     // `scripts/data_packs.py <pkg>` writes them there.
-    packs = fs.readdirSync(pkg).filter((f) => /^pack\..+\.json$/.test(f)).sort().map((f) => path.join(pkg, f));
+    packs = fs.readdirSync(pkg)
+      .filter((f) => (onlyData ? /^pack\.data(?:\..+)?\.json$/ : /^pack\..+\.json$/).test(f))
+      .sort().map((f) => path.join(pkg, f));
   } else {
     release = JSON.parse(fs.readFileSync(path.join(ROOT, "site/release.json"), "utf8"));
     js = path.join(ROOT, `site/pkg/wfsim_wasm.${release.wasm}.js`);
     wasm = path.join(ROOT, `site/pkg/wfsim_wasm_bg.${release.wasm}.wasm`);
-    packs = (release.packs || []).map((f) => path.join(ROOT, "site/pkg", f));
+    packs = (release.packs || [])
+      .filter((f) => !onlyData || f.startsWith("pack.data."))
+      .map((f) => path.join(ROOT, "site/pkg", f));
   }
   const ctx = vm.createContext({ console, TextEncoder, TextDecoder, WebAssembly });
   vm.runInContext(fs.readFileSync(js, "utf8") + "\nthis.wasm_bindgen = wasm_bindgen;", ctx);
