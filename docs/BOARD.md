@@ -836,10 +836,12 @@ weapon files. Its hourly full-store refresh runs beside intake. The
 `publish_step` command yields between complete files; `publish` drains the
 whole current round and later changes.
 
-The hourly board-age check reads the Torid standard single-target catalog entry
-and its first revision-bound page from the public site. An unreadable page or
-a publication outside the four-hour window fails the check. This monitors one
-active partition; historical partitions keep their own publication times.
+The hourly board-age check verifies that the public Torid standard single-target
+catalog entry and its revision-bound first page agree. Any selected ranking
+published in the last four hours establishes publication activity. When the
+sample is older, the check follows catalog cursors across the live benchmark
+scenes until it finds a recent revision or exhausts the catalog. An unchanged
+partition retains its publication timestamp.
 
 **A STARVED FLEET IS ASKED ABOUT EVERY HALF HOUR** the same way
 (`dispatch.yml`, `scripts/check_dispatch.py`): it fails on `demand.json`'s
