@@ -69,18 +69,18 @@ addEventListener("message", (e) => {
 // and anything volatile in it rewrites every one of them on every build: a
 // clock did it once per run, a commit sha does it once per commit, and both
 // bury the diffs that matter under 386 identical one-line changes.
-const BUILD_ID = "92e7fc75";
+const BUILD_ID = "6f93820d";
 // …AND WHICH COMMIT, for a human reading the footer. It is NOT part of the
 // guard and never goes into the HTML: it changes on every commit, including the
 // ones that touch nothing this page serves. Drawn at boot instead.
-const BUILD_SHA = "3548e4d7+";
+const BUILD_SHA = "86ea0700+";
 /// …AND WHICH RELEASE — the one identifier that is comparable ACROSS SHELLS.
 ///
 /// `BUILD_ID` covers this file and the markup; a release covers the engine
 /// module too, which is where two clients disagreeing about a NUMBER actually
 /// differ. When a reader says "the desktop gives me something else", this is
 /// the string that answers it, so every shell prints it — docs/DISTRIBUTION.md.
-const RELEASE_ID = "796905ec0938";
+const RELEASE_ID = "112a358847ef";
 /// …AND WHICH ENGINE: a digest of the code and data a number is computed from
 /// (`engine_id` in the site build), which two results must share to be compared
 /// run by run. Translations are not in it. The dev server's is `dev`.
@@ -1208,7 +1208,7 @@ const ENGINE_WASM_BYTES = 15541256;
 /// THE ANSWERS THE BUILD ALREADY KNOWS, path to file (scripts/engine_views.mjs):
 /// a page reads its catalog from these and draws before the engine has
 /// downloaded, which then only has to be there by the first computation.
-const ENGINE_VIEWS = {"/api/meta": "/pkg/meta.c8b5bc550402.json", "/api/i18n": "/pkg/i18n.3df64506f0a2.json", "/api/warframe/catalog": "/pkg/warframes.ab88d769a28d.json", "/api/catalogue": "/pkg/catalogue.ff7684a050b5.json"};
+const ENGINE_VIEWS = {"/api/meta": "/pkg/meta.c8b5bc550402.json", "/api/i18n": "/pkg/i18n.ac93869536a6.json", "/api/warframe/catalog": "/pkg/warframes.ab88d769a28d.json", "/api/catalogue": "/pkg/catalogue.ff7684a050b5.json"};
 /// A DOWNLOAD THAT RECEIVES NOTHING FOR THIS LONG IS CUT, so a stalled line ends
 /// in a failure the lanes can report rather than in lanes that wait for ever.
 const ENGINE_STALL_MS = 60_000;
@@ -3502,7 +3502,7 @@ async function init() {
 
 /// Replaced by the build with the hashed file's own name; the literal is what
 /// the dev server serves, where there is nothing to fetch.
-const PAGE_BODIES_URL = "/asset/pages.70c207d8addc.json";
+const PAGE_BODIES_URL = "/asset/pages.ea98dd3cc70d.json";
 
 let pageBodiesAsk = null;
 let pageBodiesSettled = false;
@@ -4753,6 +4753,17 @@ let hotFilter = slotFilterNew();
 let hotAll = false;
 const HOT_SHOWN = 9;
 
+const HOT_COMPANION_KIND = {
+  sentinel: "Sentinel",
+  kavat: "Kavat",
+  kubrow: "Kubrow",
+  vulpaphyla: "Vulpaphyla",
+  predasite: "Predasite",
+  hound: "Hound",
+  moa: "MOA",
+  helminth: "Helminth Charger",
+};
+
 const HOT_FOCUS_SCHOOLS = [
   { id: "madurai", name: "Madurai", pol: "Madurai_Pol.svg" },
   { id: "naramon", name: "Naramon", pol: "Naramon_Pol.svg" },
@@ -4829,7 +4840,7 @@ function hotBuildEntries() {
         name: tr(c.name),
         href: companionPath(c),
         img: null,
-        tags: [tr(c.kind || "Companion")],
+        tags: [tr(HOT_COMPANION_KIND[c.kind] || c.kind || "Companion")],
         score: Number(cScores[c.id]) || 0,
       });
     }
@@ -4927,7 +4938,7 @@ function renderHomeHot() {
           ${hotArtHtml(e, "hart")}
           <div class="hmain">
             <div class="hname">${escHtml(e.name)}</div>
-            <div class="hmeta">${pct ? `<span class="hbar" aria-hidden="true"><i style="width:${pct}%"></i></span>` : ""}<span class="hsub">${escHtml(e.tags.join(" · "))}</span></div>
+            <div class="hmeta">${pct ? `<span class="hot-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>` : ""}<span class="hsub">${escHtml(e.tags.join(" · "))}</span></div>
           </div>
           <span class="hkind">${escHtml(e.kind)}</span>
         </a>`;
@@ -4935,7 +4946,7 @@ function renderHomeHot() {
     : "";
 
   box.innerHTML = `<div class="hot-top">
-      <h2 class="home-h">${escHtml(tr("Popular"))} <span class="muted">${ranked} / ${rows.length}</span></h2>
+      <h2 class="home-h">${escHtml(tr("Popular"))}</h2>
       <div class="hot-tabs">${tabsHtml}</div>
     </div>
     ${filterHtml}
@@ -5231,10 +5242,11 @@ const PARTNERS = [
 ];
 
 let partnersBizOpen = false;
+const partnerSubject = (id, slot) => `${String(id || "").toLowerCase().replace(/[^a-z0-9_]+/g, "_")}_${slot}`.slice(0, 64);
 
 function partnerCardHtml(p, featured) {
   const codeBtn = p.code
-    ? `<button type="button" class="partner-code" data-partner-copy="${escHtml(p.code)}"><span>口令</span><code>${escHtml(p.code)}</code><span class="partner-copy-hint">复制 ⧉</span></button>`
+    ? `<button type="button" class="partner-code" data-partner-id="${escHtml(p.id)}" data-partner-copy="${escHtml(p.code)}"><span>口令</span><code>${escHtml(p.code)}</code><span class="partner-copy-hint">复制 ⧉</span></button>`
     : "";
   return `<article class="${featured ? "pcard" : "pcard-sm"}">
     <div class="pcard-main">
@@ -5249,15 +5261,16 @@ function partnerCardHtml(p, featured) {
     </div>
     <div class="pcard-acts">
       ${codeBtn}
-      <a class="partner-cta" href="${escHtml(p.url)}" target="_blank" rel="noopener sponsored">${escHtml(p.cta)}</a>
+      <a class="partner-cta" data-partner-link="${escHtml(p.id)}" href="${escHtml(p.url)}" target="_blank" rel="noopener sponsored">${escHtml(p.cta)}</a>
     </div>
   </article>`;
 }
 
-function bindPartnerCopy(root) {
+function bindPartnerActions(root, slot) {
   root.querySelectorAll("[data-partner-copy]").forEach((btn) => {
     btn.onclick = () => {
       const code = btn.dataset.partnerCopy || "";
+      if (btn.dataset.partnerId) track("partner.copy", partnerSubject(btn.dataset.partnerId, slot));
       if (navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {});
       btn.classList.add("copied");
       const hint = btn.querySelector(".partner-copy-hint");
@@ -5270,9 +5283,16 @@ function bindPartnerCopy(root) {
       }, 1500);
     };
   });
+  root.querySelectorAll("[data-partner-link]").forEach((a) => {
+    const onClick = () => {
+      if (a.dataset.partnerLink) track("partner.click", partnerSubject(a.dataset.partnerLink, slot));
+    };
+    a.onclick = onClick;
+    a.onauxclick = (e) => { if (e.button === 1) onClick(); };
+  });
 }
 
-function renderPartnerSection(el, title) {
+function renderPartnerSection(el, title, slot) {
   if (!el) return;
   const list = PARTNERS.filter((p) => p.langs.includes(LANG));
   el.hidden = !list.length;
@@ -5290,23 +5310,29 @@ function renderPartnerSection(el, title) {
     ${featured.length ? `<div class="partners-featured${featured.length > 1 ? " is-multi" : ""}">${featured.map((p) => partnerCardHtml(p, true)).join("")}</div>` : ""}
     ${standard.length ? `<div class="partners-grid">${standard.map((p) => partnerCardHtml(p, false)).join("")}</div>` : ""}`;
   const biz = el.querySelector("[data-partner-biz]");
-  if (biz) biz.onclick = () => { partnersBizOpen = !partnersBizOpen; renderPartners(); };
-  bindPartnerCopy(el);
+  if (biz) biz.onclick = () => {
+    partnersBizOpen = !partnersBizOpen;
+    if (partnersBizOpen) track("partner.inquiry", slot);
+    renderPartners();
+  };
+  bindPartnerActions(el, slot);
+  if (!el.closest("[hidden]")) list.forEach((p) => track("partner.view", partnerSubject(p.id, slot)));
 }
 
 function renderPartners() {
-  renderPartnerSection($("home-partners"), "合作伙伴 · 福利与支持");
-  renderPartnerSection($("support-partners"), "零成本合作支持");
+  renderPartnerSection($("home-partners"), "合作伙伴 · 福利与支持", "home");
+  renderPartnerSection($("support-partners"), "零成本合作支持", "support");
   const foot = $("footer-partners");
   if (!foot) return;
   const list = PARTNERS.filter((p) => p.langs.includes(LANG));
   foot.hidden = !list.length;
   if (!list.length) { foot.innerHTML = ""; return; }
   const p = list[0];
-  foot.innerHTML = `<span class="foot-partner">合作加速：<a href="${escHtml(p.url)}" target="_blank" rel="noopener sponsored">${escHtml(p.name)}</a>${
-    p.code ? `（口令 <b>${escHtml(p.code)}</b><button type="button" class="qq-copy-btn" data-partner-copy="${escHtml(p.code)}" title="复制口令">⧉</button>）` : ""
+  foot.innerHTML = `<span class="foot-partner">合作加速：<a data-partner-link="${escHtml(p.id)}" href="${escHtml(p.url)}" target="_blank" rel="noopener sponsored">${escHtml(p.name)}</a>${
+    p.code ? `（口令 <b>${escHtml(p.code)}</b><button type="button" class="qq-copy-btn" data-partner-id="${escHtml(p.id)}" data-partner-copy="${escHtml(p.code)}" title="复制口令">⧉</button>）` : ""
   }</span> · `;
-  bindPartnerCopy(foot);
+  bindPartnerActions(foot, "footer");
+  if (!foot.closest("[hidden]")) track("partner.view", partnerSubject(p.id, "footer"));
 }
 
 function renderSupport() {
