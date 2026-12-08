@@ -399,12 +399,7 @@ pub(super) fn open<'a>(
     // mechanism reads back, rather than two lists that agree by convention.
     let bodies: Vec<Body> = (0..params.body_count())
         .filter_map(|i| params.body(i))
-        .map(|b| Body {
-            irradiate: irradiate::SceneListener::default(),
-            state: TargetState::spawn(b.params, b.at),
-            debuffs: DebuffState::default(),
-            fallen: false,
-        })
+        .map(|b| super::starting_conditions::spawn(b.params, b.at))
         .collect();
     // NO PROMOTION, AND NONE IS NEEDED: `TargetState::apply` respawns a body
     // instantly where it stood, so no body is ever left dead for the aim policy

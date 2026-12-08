@@ -4,6 +4,9 @@ use super::*;
 /// vector can produce (data/debuffs/*.yaml; simplifications noted inline).
 #[derive(Default)]
 pub(super) struct DebuffState {
+    pub(super) external: Vec<super::starting_conditions::ExternalProc>,
+    pub(super) fixed_types: Option<u8>,
+    pub(super) extra_types: u8,
     pub(super) vip_slots: Vec<(DamageType, u32, f64)>,
     pub(super) vip_serial: u32,
     pub(super) vip_duration_cache: Option<(f64, f64, f64)>,
@@ -87,6 +90,7 @@ pub(super) struct DebuffState {
     /// explain, and a sim that counted the vector alone was one type short for
     /// the whole engagement.
     pub(super) microwave: bool,
+    pub(super) external_microwave: Option<f64>,
     pub(super) slow_fields: Vec<(Seat, u64, f64, f64)>,
     pub(super) last_interrupt: Option<f64>,
     pub(super) shard_proxies: Vec<melee_shards::AttachedProxy>,
@@ -738,7 +742,7 @@ impl DebuffState {
             (live.len() as u16, next)
         };
         let one = |on: bool, e: f64| (u16::from(on), if on { e } else { unknown });
-        vec![
+        let mut rows = vec![
             live(&self.virus),
             live(&self.corrosion),
             live(&self.disrupt),
@@ -763,7 +767,7 @@ impl DebuffState {
                 self.heat.as_ref().map_or(unknown, |h| h.expiry),
             ),
 
-            (u16::from(self.microwave), f64::INFINITY),
+            if self.microwave { (1, f64::INFINITY) } else { one(self.external_microwave.is_some_and(|t| t > now), self.external_microwave.unwrap_or(unknown)) },
             one(self.lifted.is_some_and(|e| e > now), self.lifted.unwrap_or(f64::NAN)),
             // POSITIONALLY MATCHING `DEBUFF_ROSTER`, which is why these two sit
             // at the END rather than beside the other DoTs: the series are
@@ -776,7 +780,18 @@ impl DebuffState {
             one(self.stunned_until > now, self.stunned_until),
             one(self.impaled_until > now, self.impaled_until),
             one(self.slow_fields.iter().any(|f| f.2 > now), self.slow_fields.iter().map(|f| f.2).fold(0.0, f64::max)),
-        ]
+        ];
+        for proc in self.external.iter().filter(|p| p.expiry > now) {
+            let index = match proc.ty {
+                DamageType::Blast => 4, DamageType::Slash => 10, DamageType::Toxin => 11,
+                DamageType::Heat => 12, DamageType::Electricity => 15, DamageType::Gas => 16,
+                _ => continue,
+            };
+            let (count, expiry) = &mut rows[index];
+            *count = count.saturating_add(proc.stacks as u16);
+            *expiry = expiry.min(proc.expiry);
+        }
+        rows
     }
 }
 
@@ -948,7 +963,7 @@ impl DebuffState {
     /// ruler, while the shot reaches thirteen.
     #[inline]
     pub(super) fn idle(&self) -> bool {
-        self.dots.is_empty() && self.heat.is_none() && self.blast.is_empty()
+        self.dots.is_empty() && self.heat.is_none() && self.blast.is_empty() && self.external.is_empty()
     }
 
     #[inline]
@@ -1107,7 +1122,7 @@ impl DebuffState {
             });
         }
         let affinity_award = self.affinity_award;
-        *self = DebuffState::default();
+        *self = DebuffState { fixed_types: self.fixed_types, extra_types: self.extra_types, ..Default::default() };
         self.affinity_award = affinity_award;
         self.tick_q = tick_q;
         self.dots_gen = next_dots_gen;
@@ -2186,7 +2201,7 @@ impl DebuffState {
     /// Total Heat armor strip: the live entity's ramp-up, or the dead
     /// entity's ramp-down tail (whichever strips more if both exist).
     pub(super) fn heat_strip(&self, now: f64, status_damage: f64) -> f64 {
-        let up = self.heat_ramp_up(now, status_damage);
+        let up = self.heat_ramp_up(now, status_damage).max(self.external_heat_strip(now));
         let down = match self.heat_decay {
             Some((t0, s0)) if now >= t0 => {
                 let steps = heat_strip_steps(now - t0, HEAT_STRIP_DECAY_INTERVAL * status_damage) as usize;
@@ -2292,7 +2307,7 @@ impl DebuffState {
     pub(super) fn distinct_statuses(&self) -> usize {
         let mut n = 0;
         // MICROWAVE counts, and counting is the whole of what it does.
-        n += usize::from(self.microwave);
+        n += usize::from(self.microwave || self.external_microwave.is_some_and(|t| t > self.pruned_at.unwrap_or(0.)));
         // ...and so does LIFTED, for the same reason and with an end.
         n += usize::from(self.lifted.is_some());
         // ...and KNOCKDOWN, which the same wiki row names in the same sentence.
@@ -2336,6 +2351,13 @@ impl DebuffState {
             }
         }
         for slot in &self.vip_slots { dot_types |= 1 << slot.0 as u32; }
-        n + dot_types.count_ones() as usize
+        for s in &self.external {
+            if s.expiry > self.pruned_at.unwrap_or(0.) && !matches!(s.ty, DamageType::Heat | DamageType::Blast) {
+                dot_types |= 1 << s.ty as u32;
+            }
+        }
+        n += usize::from(self.heat.is_none() && self.subtick_heat_until.is_none() && self.external_stacks(DamageType::Heat) > 0);
+        n += usize::from(self.blast.is_empty() && self.external_stacks(DamageType::Blast) > 0);
+        self.fixed_types.map_or(n + dot_types.count_ones() as usize + usize::from(self.extra_types), usize::from)
     }
 }

@@ -271,6 +271,7 @@ pub const SCENARIO_AXES: &[ScenarioAxis] = &[
     // shape: one takes damage off, this one adds a bar.
     ScenarioAxis { id: "ancient_protector_aura", kind: AxisKind::Flag, group: Group::Target, requires: FREE },
     ScenarioAxis { id: "custom_enemies", kind: AxisKind::Structured, group: Group::Target, requires: FREE },
+    ScenarioAxis { id: "starting_conditions", kind: AxisKind::Structured, group: Group::Target, requires: FREE },
     ScenarioAxis { id: "formation", kind: AxisKind::Structured, group: Group::Target, requires: FREE },
     ScenarioAxis { id: "player_at", kind: AxisKind::Structured, group: Group::Target, requires: FREE },
     ScenarioAxis { id: "target_at", kind: AxisKind::Structured, group: Group::Target, requires: FREE },

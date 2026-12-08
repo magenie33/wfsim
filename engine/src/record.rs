@@ -592,6 +592,7 @@ impl Seat {
     /// THE BUILD THIS PANEL IS ABOUT, and index 0 for the same reason body 0
     /// is the aimed one: every fight has it, so it needs no lookup.
     pub const WIELDER: Seat = Seat(0);
+    pub const EXTERNAL: Seat = Seat(crate::formation::MAX_COMBATANTS);
 }
 
 /// ONE NUMBER THE GAME POPPED, and everything behind it.

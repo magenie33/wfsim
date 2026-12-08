@@ -714,7 +714,7 @@ function actorSheet(who) {
   // one thing a single-dummy simulator cannot answer at all).
   const bucket = new Map();
   for (const e of mine) {
-    const k = ally ? (e.origin || "?") : String(e.combatant || 0);
+    const k = ally ? (e.origin || "?") : (e.external ? "external" : String(e.combatant || 0));
     const b = bucket.get(k) || { k, sum: 0, n: 0, top: 0, crit: 0, crits: 0 };
     b.sum += e.effective || 0;
     b.n += 1;
@@ -730,7 +730,7 @@ function actorSheet(who) {
   // second spelling of one word, and the row already has one.
   const label = (k) => (ally
     ? tr(String(k).replace(/_/g, " "))
-    : combatantName((seats[Number(k)] || {}).id || k, seats[Number(k)]));
+    : k === "external" ? tr("External status") : combatantName((seats[Number(k)] || {}).id || k, seats[Number(k)]));
   const head = ally ? tr("what it came from") : tr("who dealt it");
   return `<div class="ac-sheet">
     <div class="ac-h">
@@ -848,11 +848,11 @@ function recordRow(e, rosters) {
   // per seat, because two seats are two builds — labelling this row's counts
   // with the wielder's cards would name a buff the dealer never carried.
   const myBuffs = ((rosters.buffs || [])[(e.combatant || 0)]) || [];
-  const who = seat.id || "";
+  const who = e.external ? "external" : seat.id || "";
   // THE COLUMN IS ALWAYS THERE — see the rule on `foeChips`. A ledger that
   // names its dealer only when a reader might care is one nobody can audit,
   // and the header beside it is drawn unconditionally for the same reason.
-  const whoCell = `<td class="rec-who"${L("who dealt it")}>${escHtml(combatantName(who, seat))}</td>`;
+  const whoCell = `<td class="rec-who"${L("who dealt it")}>${escHtml(e.external ? tr("External status") : combatantName(who, seat))}</td>`;
   return `<tr class="rec-dmg rec-${escHtml(e.pool)}" data-recevent="${e.id}" data-combatant="${escHtml(who)}">
     <td class="rec-t"${L("time")}>${e.t.toFixed(3)}${e.cause != null ? `<span class="rec-cause">#${e.cause}</span>` : ""}</td>
     ${whoCell}

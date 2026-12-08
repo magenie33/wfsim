@@ -128,3 +128,91 @@ function renderScenarioEditorView() {
   }
   bar.querySelector(".scenario-search-count").textContent = query ? trF("{n} matching settings",{n:matches}) : "";
 }
+
+const startingStatusNames = ["impact","puncture","slash","cold","electricity","heat","toxin","blast",
+  "corrosive","gas","magnetic","radiation","viral","void","tau","lifted","knockdown","microwave","stunned","sleep","impaled","frozen","slowed"];
+const externalDamageStatuses = new Set(["slash","heat","toxin","electricity","gas","blast"]);
+let startingStatusName = "viral", conditionTargets = null, conditionScenario = null;
+
+function renderEnemyConditions() {
+  const host = $("sim-enemy-conditions");
+  if (!host) return;
+  if (conditionScenario !== activeScenario) { conditionTargets = null; conditionScenario = activeScenario; }
+  const targets = [sim, ...(sim.formation || [])];
+  const ids = targets.map((t,i) => i ? t.id || "e" + (i+1) : sim.target_id || "e1");
+  const selected = targets.filter((_,i) => !conditionTargets || conditionTargets.has(ids[i]));
+  const read = (t) => t.starting_conditions || {};
+  const common = (fn) => selected.length && selected.every(t => fn(read(t)) === fn(read(selected[0])))
+    ? fn(read(selected[0])) : "";
+  const label = s => escHtml(tr(s));
+  const mode = c => c.fixed_types != null ? "fixed" : c.extra_types != null ? "extra" : "auto";
+  const count = c => c.fixed_types ?? c.extra_types ?? 0;
+  const row = c => c.statuses?.[startingStatusName] || {};
+  const seconds = ({blast:1.5,puncture:10,corrosive:8,tau:8,void:3})[startingStatusName] || 6;
+  const num = (title,key,value,max,step=1,min=0) => `<label>${label(title)}<input type="number" data-condition="${key}" min="${min}" max="${max}" step="${step}" value="${value}" placeholder="${label("Mixed")}"></label>`;
+  const options = (values, chosen) => values.map(([v,title]) => `<option value="${v}"${chosen === v ? " selected" : ""}>${label(title)}</option>`).join("");
+  const units = new Map(allEnemies().map(enemy => [enemy.id, enemy.name]));
+  const targetName = i => {
+    const unit = unitAt(sim,i);
+    return escHtml(ids[i]) + " · " + escHtml(tf(units.get(unit) || prettify(unit)));
+  };
+  const stateOptions = startingStatusNames.map(name => {
+    const title = DT_TYPES.has(name) ? DT(name) : tr(prettify(name));
+    const amount = common(c => c.statuses?.[name]?.stacks || 0);
+    const suffix = amount === "" ? " · " + tr("Mixed") : amount ? " ×" + amount : "";
+    return `<option value="${name}" ${name === startingStatusName ? "selected" : ""}>${escHtml(title + suffix)}</option>`;
+  }).join("");
+  const dot = externalDamageStatuses.has(startingStatusName);
+  const stacks = common(c => row(c).stacks || 0);
+  const total = common(c => (row(c).stacks || 0) * (row(c).damage_per_tick || 0));
+  const currentMode = common(mode);
+  host.innerHTML = `<details class="condition-targets"><summary>${label("Choose enemies")} · ${selected.length}/${targets.length}</summary>
+    <button type="button" data-select-all data-view-only class="ghost-btn small">${label("Select all")}</button>
+    <button type="button" data-select-none data-view-only class="ghost-btn small">${label("Clear selection")}</button>
+    <div class="condition-target-list">${targets.map((t,i) => `<label><input type="checkbox" data-target="${i}" data-view-only ${!conditionTargets || conditionTargets.has(ids[i]) ? "checked" : ""}>${targetName(i)}</label>`).join("")}</div></details>
+    <fieldset class="field-grid" ${selected.length ? "" : "disabled"}>
+    ${num("Starting armor strip (%)","armor_strip_pct",common(c=>c.armor_strip_pct || 0),100,"any")}
+    ${num("Starting shield strip (%)","shield_strip_pct",common(c=>c.shield_strip_pct || 0),100,"any")}
+    <label>${label("Status type count")}<select data-condition="mode">${options([...(currentMode ? [] : [["","Mixed"]]),["auto","Automatic"],["fixed","Fixed count"],["extra","Additional types"]],currentMode)}</select></label>
+    ${currentMode === "fixed" || currentMode === "extra" ? num("Number of types","count",common(count),255) : ""}
+    <label>${label("Starting status")}<select data-status-name data-view-only>${stateOptions}</select></label>
+    ${num("Starting stacks","stacks",stacks,1000)}
+    ${num("Remaining seconds","seconds",common(c=>row(c).seconds ?? seconds),600,"any",0.01)}
+    ${startingStatusName === "slowed" ? num("Action speed reduction (%)","slow_pct",common(c=>row(c).slow_pct ?? 50),100,"any") : ""}
+    ${dot ? num("Base damage per stack per tick","damage_per_tick",common(c=>row(c).damage_per_tick || 0),1e12,"any") : ""}
+    </fieldset>${dot ? `<p class="sim-hint">${label("Combined base damage per tick")} · ${total === "" ? label("Mixed") : total}</p>` : ""}`;
+  const expand = () => { renderEnemyConditions(); host.querySelector("details").open = true; lockOfficialScenario(); };
+  host.querySelector("[data-select-all]").onclick = () => { conditionTargets = null; expand(); };
+  host.querySelector("[data-select-none]").onclick = () => { conditionTargets = new Set(); expand(); };
+  host.querySelectorAll("[data-target]").forEach(el => { el.onchange = () => {
+    conditionTargets ??= new Set(ids);
+    const id = ids[Number(el.dataset.target)];
+    if (el.checked) conditionTargets.add(id); else conditionTargets.delete(id);
+    expand();
+  }; });
+  host.querySelector("[data-status-name]").onchange = e => { startingStatusName = e.target.value; renderEnemyConditions(); lockOfficialScenario(); };
+  host.querySelectorAll("[data-condition]").forEach(el => { el.onchange = () => {
+    if (officialScenarioActive() || !el.value || !el.checkValidity()) return;
+    const key = el.dataset.condition, value = Number(el.value);
+    for (const target of selected) {
+      const c = { ...read(target) };
+      if (key === "mode") {
+        const n = count(c);
+        delete c.fixed_types; delete c.extra_types;
+        if (el.value === "fixed") c.fixed_types = n;
+        if (el.value === "extra") c.extra_types = n || 1;
+      } else if (key === "count") {
+        if (mode(c) === "fixed") c.fixed_types = value; else c.extra_types = value;
+      } else if (key === "armor_strip_pct" || key === "shield_strip_pct") {
+        if (value) c[key] = value; else delete c[key];
+      } else {
+        const s = { stacks:1, seconds, ...(startingStatusName === "slowed" ? {slow_pct:50} : {}), ...row(c), [key]:value };
+        c.statuses = { ...c.statuses };
+        if (s.stacks) c.statuses[startingStatusName] = s; else delete c.statuses[startingStatusName];
+        if (!Object.keys(c.statuses).length) delete c.statuses;
+      }
+      if (Object.keys(c).length) target.starting_conditions = c; else delete target.starting_conditions;
+    }
+    markScenarioDirty(); renderSim();
+  }; });
+}

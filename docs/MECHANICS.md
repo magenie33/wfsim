@@ -4589,3 +4589,17 @@ Mending Shot can collect a supplied `scene_3d.health_orbs` pickup by
 intersecting it with a shot after its spawn time. The orb carries its healing
 amount and world position. Each wielder can receive it once. The pickup
 radius used for the projectile query is an estimated 0.25 m.
+
+### Enemy starting conditions in custom scenarios
+
+Each body opens with its configured armor reduction, remaining shield pool and
+timed statuses. Shields can recharge. A fresh individual clears the opening
+effects. A fixed count overrides the type count read by conditional bonuses,
+and an additional count adds to distinct live types. Neither creates a proc.
+
+External status damage is a scenario input per selected target, per stack and
+per tick, before target mitigation. Its source has no weapon mods, affinity
+seat or weapon on-kill triggers. Zero strength seeds the condition alone.
+Slash uses Cinematic damage, Toxin retains shield bypass, and each tick enters
+the common damage ledger. The configured external payload remains local to
+its selected targets and retains its own expiry.

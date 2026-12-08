@@ -4659,3 +4659,8 @@ body:has(.config-page[data-route-pending]:not([hidden])) #booting{display:none}
 .analysis-card-row .analysis-card-choice{flex:1;min-width:0}
 #compute-devices .device-bulk-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}
 #compute-devices .device-bulk-actions input{max-width:100%;min-width:0}
+
+.condition-targets{margin:.5rem 0 1rem}
+.condition-targets summary{cursor:pointer;margin-bottom:.5rem}
+.condition-target-list{display:flex;flex-wrap:wrap;gap:.5rem 1rem;max-height:12rem;overflow:auto}
+#sim-enemy-conditions fieldset{min-width:0;border:0;padding:0;margin:0}

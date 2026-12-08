@@ -892,6 +892,7 @@ fn simulate_report(v: &Value, ready: Ready, s: Summary, series: RunSeries) -> Va
     let mut sources: Vec<(String, f64, Option<Value>)> = vec![
         ("magnetic break".to_string(), status_damage.magnetic_break,
             Some(json!([{ "type": "Electricity", "dmg": status_damage.magnetic_break }]))),
+        ("External status".to_string(), status_damage.external, None),
         ("direct".to_string(), status_damage.direct, by_type(&status_damage.direct_by_type)),
         ("radial".to_string(), status_damage.radial, by_type(&status_damage.radial_by_type)),
         // The lingering FIELD is its own bucket — on the Torid it is most of the
@@ -1027,6 +1028,7 @@ fn simulate_report(v: &Value, ready: Ready, s: Summary, series: RunSeries) -> Va
         let last = rep.frames.last().cloned().unwrap_or_default();
         let pick = |f: &wfsim_engine::fight::Frame, k: &str| -> (f64, [f64; wfsim_engine::rules::damage::DamageType::ALL.len()]) {
             match k {
+                "External status" => (f.sources.external, [0.; wfsim_engine::rules::damage::DamageType::ALL.len()]),
                 "direct" => (f.sources.direct, f.sources.direct_by_type),
                 "radial" => (f.sources.radial, f.sources.radial_by_type),
                 "field" => (f.sources.field, f.sources.field_by_type),

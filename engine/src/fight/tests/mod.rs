@@ -753,7 +753,7 @@ fn frail_target(mode: TargetMode, armor: f64, overguard: f64) -> Foe {
         magnetic_break_proxy: None,
         name: "test target".into(),
         spectral: None,
-        guardian_aura: false,
+        guardian_aura: false, starting_conditions: None,
         ancient_protector_aura: false,
         base_level: 1,
         level: 1,
