@@ -443,7 +443,8 @@ async function recommendationCall(path, body) {
     }
   }
 }
-async function loadRecommendationPoints() {
+async function loadRecommendationPoints(kind) {
+  if (kind === "sync") return;
   const account = recommendationOwner();
   if (!account) return;
   try {

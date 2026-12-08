@@ -139,12 +139,6 @@ async function accountCall(method, path, body, timeoutMs = 0) {
   }
 }
 
-function settingsLoads(kind) {
-  const loads = [loadAgents(), loadDevices(), ...extLoads()];
-  if (kind !== "sync") loads.push(loadRecommendationPoints());
-  return loads;
-}
-
 function loadAccount() {
   accountLoading = (async () => {
     if (!extSettled) await extReady;
@@ -173,7 +167,7 @@ function loadAccount() {
     const at = authKindOf(location.pathname);
     // EVERY SETTINGS PAGE ASKS EVERY EXTENSION PAGE: the navigation shows a
     // page only once it says it is available.
-    if (accountState.account && isSettings(at)) await Promise.all(settingsLoads(at));
+    if (accountState.account && isSettings(at)) await Promise.all([loadAgents(), loadDevices(), loadRecommendationPoints(at), ...extLoads()]);
     else if ((EXT.pages[at] || {}).open) await Promise.all(extLoads(at));
     await extHook("accountLoaded", accountState.account);
     authArrival = { kind: at, ready: true };
@@ -963,7 +957,7 @@ function renderAuthPage(kind) {
   }
   if (authArrival.kind !== kind) {
     authArrival = { kind, ready: false };
-    const loads = account && isSettings(kind) ? settingsLoads(kind)
+    const loads = account && isSettings(kind) ? [loadAgents(), loadDevices(), loadRecommendationPoints(kind), ...extLoads()]
       : ext && ext.open ? extLoads(kind) : [];
     if (!loads.length) authArrival.ready = true;
     else Promise.all(loads).finally(() => {
