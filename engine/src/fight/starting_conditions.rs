@@ -11,6 +11,7 @@ pub(super) struct ExternalProc {
     pub per_stack: f64,
 }
 
+#[wfsim_gas_macro::metered]
 impl ExternalProc {
     pub(super) fn due(&self, until: f64) -> bool {
         let live = match self.ty {
@@ -21,6 +22,7 @@ impl ExternalProc {
     }
 }
 
+#[wfsim_gas_macro::metered]
 pub(super) fn spawn(foe: &Foe, at: crate::rules::space::Vec2) -> Body {
     let mut b = Body {
         irradiate: irradiate::SceneListener::default(), state: TargetState::spawn(foe, at),
@@ -93,6 +95,7 @@ pub(super) fn spawn(foe: &Foe, at: crate::rules::space::Vec2) -> Body {
     b
 }
 
+#[wfsim_gas_macro::metered]
 impl DebuffState {
     pub(super) fn external_stacks(&self, ty: DamageType) -> usize {
         self.external.iter().find(|s| s.ty == ty && s.expiry > self.pruned_at.unwrap_or(0.)).map_or(0, |s| s.stacks)
