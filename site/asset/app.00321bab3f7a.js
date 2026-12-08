@@ -69,18 +69,18 @@ addEventListener("message", (e) => {
 // and anything volatile in it rewrites every one of them on every build: a
 // clock did it once per run, a commit sha does it once per commit, and both
 // bury the diffs that matter under 386 identical one-line changes.
-const BUILD_ID = "ed7b684b";
+const BUILD_ID = "41130def";
 // …AND WHICH COMMIT, for a human reading the footer. It is NOT part of the
 // guard and never goes into the HTML: it changes on every commit, including the
 // ones that touch nothing this page serves. Drawn at boot instead.
-const BUILD_SHA = "5c05320f+";
+const BUILD_SHA = "9eba1b2d+";
 /// …AND WHICH RELEASE — the one identifier that is comparable ACROSS SHELLS.
 ///
 /// `BUILD_ID` covers this file and the markup; a release covers the engine
 /// module too, which is where two clients disagreeing about a NUMBER actually
 /// differ. When a reader says "the desktop gives me something else", this is
 /// the string that answers it, so every shell prints it — docs/DISTRIBUTION.md.
-const RELEASE_ID = "05c68b0dd982";
+const RELEASE_ID = "fd8b1762cf36";
 /// …AND WHICH ENGINE: a digest of the code and data a number is computed from
 /// (`engine_id` in the site build), which two results must share to be compared
 /// run by run. Translations are not in it. The dev server's is `dev`.
@@ -1274,7 +1274,7 @@ const ENGINE_WASM_BYTES = 15550848;
 /// THE ANSWERS THE BUILD ALREADY KNOWS, path to file (scripts/engine_views.mjs):
 /// a page reads its catalog from these and draws before the engine has
 /// downloaded, which then only has to be there by the first computation.
-const ENGINE_VIEWS = {"/api/meta": "/pkg/meta.c8b5bc550402.json", "/api/i18n/names": "/pkg/i18n.names.33069b55d1e2.json", "/api/i18n/es": "/pkg/i18n.es.f27b3ad6ea78.json", "/api/i18n/es/cards": "/pkg/i18n.es.cards.d06169a2d59d.json", "/api/i18n/ja": "/pkg/i18n.ja.5f2d74d6b4a1.json", "/api/i18n/ja/cards": "/pkg/i18n.ja.cards.1c04ea599178.json", "/api/i18n/ko": "/pkg/i18n.ko.ca64d4a28c99.json", "/api/i18n/ko/cards": "/pkg/i18n.ko.cards.b5e1e12f76e4.json", "/api/i18n/pt": "/pkg/i18n.pt.4d87375f8e2d.json", "/api/i18n/pt/cards": "/pkg/i18n.pt.cards.d69decc6b6ce.json", "/api/i18n/ru": "/pkg/i18n.ru.ee03c9e04027.json", "/api/i18n/ru/cards": "/pkg/i18n.ru.cards.c05a52c1747d.json", "/api/i18n/tc": "/pkg/i18n.tc.5f69f48375b8.json", "/api/i18n/tc/cards": "/pkg/i18n.tc.cards.21afee6ac358.json", "/api/i18n/zh": "/pkg/i18n.zh.26d6044b90cd.json", "/api/i18n/zh/cards": "/pkg/i18n.zh.cards.68c68fabda8c.json", "/api/warframe/catalog": "/pkg/warframes.ab88d769a28d.json", "/api/catalogue": "/pkg/catalogue.ff7684a050b5.json"};
+const ENGINE_VIEWS = {"/api/meta": "/pkg/meta.c8b5bc550402.json", "/api/i18n/names": "/pkg/i18n.names.33069b55d1e2.json", "/api/i18n/es": "/pkg/i18n.es.f27b3ad6ea78.json", "/api/i18n/es/cards": "/pkg/i18n.es.cards.d06169a2d59d.json", "/api/i18n/ja": "/pkg/i18n.ja.5f2d74d6b4a1.json", "/api/i18n/ja/cards": "/pkg/i18n.ja.cards.1c04ea599178.json", "/api/i18n/ko": "/pkg/i18n.ko.ca64d4a28c99.json", "/api/i18n/ko/cards": "/pkg/i18n.ko.cards.b5e1e12f76e4.json", "/api/i18n/pt": "/pkg/i18n.pt.4d87375f8e2d.json", "/api/i18n/pt/cards": "/pkg/i18n.pt.cards.d69decc6b6ce.json", "/api/i18n/ru": "/pkg/i18n.ru.ee03c9e04027.json", "/api/i18n/ru/cards": "/pkg/i18n.ru.cards.c05a52c1747d.json", "/api/i18n/tc": "/pkg/i18n.tc.fe00da4e6d2f.json", "/api/i18n/tc/cards": "/pkg/i18n.tc.cards.21afee6ac358.json", "/api/i18n/zh": "/pkg/i18n.zh.610505c9d8f6.json", "/api/i18n/zh/cards": "/pkg/i18n.zh.cards.68c68fabda8c.json", "/api/warframe/catalog": "/pkg/warframes.ab88d769a28d.json", "/api/catalogue": "/pkg/catalogue.ff7684a050b5.json"};
 /// A DOWNLOAD THAT RECEIVES NOTHING FOR THIS LONG IS CUT, so a stalled line ends
 /// in a failure the lanes can report rather than in lanes that wait for ever.
 const ENGINE_STALL_MS = 60_000;

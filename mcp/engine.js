@@ -534,5 +534,5 @@ let wasm_bindgen = (function(exports) {
 
 export const ENGINE_DIGEST = "6e5bed58e206";
 export const ENGINE_PACKS = [pack0, pack1];
-export const BOT_TEXT_PACK = "../site/pkg/pack.text.38acfa36dc47.json";
+export const BOT_TEXT_PACK = "../site/pkg/pack.text.1232c26382ab.json";
 export { wasm_bindgen, module, I18N_NAMES };
