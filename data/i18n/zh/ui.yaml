@@ -6,6 +6,9 @@
 # localized strings in descriptions.yaml, whole sentences at a time.
 
 ui:
+  "The last beam tick and an empty reload grenade apply the bonus to hit damage and status damage.": "光束最后一跳和空仓换弹手雷的命中伤害及异常伤害均享受加成。"
+  "Applies to hit damage and status damage when a magazine shot leaves the clip empty. Incarnon charge pools bypass this bonus.": "射击后弹匣清空时，命中伤害和异常伤害均享受加成。使用灵化充能时不触发。"
+  "On the next simulation tick after the first grenade detonates in a fire group, fewer than three distinct enemies hit by explosions costs one stack.": "同一组首枚手雷引爆后，在下一次模拟更新时统计爆炸命中的不同敌人。少于三个扣一层，达到三个保留。"
   "Warframe Builder, Simulator & Optimizer": "星际战甲配装器、模拟器与优化器"
   "Build. Simulate. Optimize.": "配装、模拟、寻优。"
   "Saved on this device · sync needs attention": "已保存在此设备，请查看同步状态"

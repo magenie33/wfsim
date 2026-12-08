@@ -815,6 +815,9 @@ impl Scene {
         if input.guided_updates.len() > 10_000 {
             return Err("scene_3d supports up to 10,000 supplied projectile updates".into());
         }
+        if input.player.reload_throw_bone.is_some_and(|bone| bone >= input.player.bones.len()) {
+            return Err("scene_3d reload throw bone is outside the supplied pose".into());
+        }
         if input.player.bones.is_empty()
             || input.player.bones.len() > 4096
             || !input.reference_point.0.iter().all(|v| v.is_finite())
@@ -1746,6 +1749,17 @@ impl Scene {
         let phase = if yaw_deg.is_sign_negative() { 0.5 } else { 0. };
         if speed_mps > 0.0 {
             let mut flight = self.launch_flight(head, yaw_deg.abs(), phase, eligible, None);
+            let player = &self.input.player;
+            if let Some(index) = player.reload_throw_bone {
+                let hand = player.world.compose(player.bones[index]).point(Vec3([0.; 3]));
+                if let Some(forward) = flight.aim_target.minus(hand).normalized() {
+                    let (s, c) = libm::sincos(yaw_deg.to_radians());
+                    let [x, y, z] = forward.0;
+                    flight.direction = Vec3([x * c + z * s, y, z * c - x * s]);
+                }
+                flight.muzzle = hand;
+                flight.basis_origin = hand;
+            }
             let model = crate::model::ReboundBlast {
                 reflections: 0,
                 lifetime_seconds: self.input.maximum_flight_seconds,

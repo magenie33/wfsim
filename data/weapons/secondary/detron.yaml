@@ -21,6 +21,7 @@ exilus_polarity: madurai
 riven_family: Detron
 traits: [corpus, baro]
 introduced: "11.5.5"
+compatibility_tags: [singleshot]
 internal_name: /Lotus/Weapons/Corpus/Pistols/CorpusHandShotgun/CorpusHandCannon
 weakness_bonus: 0.2
 noise: alarming

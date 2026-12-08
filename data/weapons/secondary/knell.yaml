@@ -21,6 +21,7 @@ exilus_polarity: madurai
 riven_family: Knell
 traits: [tenno]
 introduced: "21.0"
+compatibility_tags: [singleshot]
 internal_name: /Lotus/Weapons/Tenno/Pistols/TnPriestPistolScope/TnPriestPistolWeapon
 weakness_bonus: 0.5
 noise: alarming

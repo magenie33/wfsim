@@ -3035,15 +3035,8 @@ pub fn resolve_for(
         consecutive_hit_damage: consecutive_hit.or(base.consecutive_hit_damage),
         consecutive_hit_radial_only: base.consecutive_hit_radial_only,
         consecutive_throw_damage,
-        // OFF ON A CONTINUOUS WEAPON AND ON AN INCARNON FORM, both the mod's
-        // own words. `base.form` is the entry being resolved, so an Incarnon
-        // half of a cycle drops it while the base half keeps it — which is
-        // exactly what "does not have an effect on any Incarnon fire modes,
-        // whether on the last shot in their magazine or if activated with one
-        // bullet left in the primary mode's magazine" describes.
-        last_round_damage: if base.continuous
-            || base.form == crate::model::FormKind::Incarnon
-        {
+        // Charge pools bypass the magazine's last-shot query.
+        last_round_damage: if base.form == crate::model::FormKind::Incarnon {
             0.0
         } else {
             last_round_damage

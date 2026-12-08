@@ -3884,3 +3884,32 @@ fn a_discharge_piercing_three_targets_can_fund_the_next_discharge() {
         ordinary.transforms
     );
 }
+
+#[test]
+fn coda_reload_throws_from_the_hand_in_three_directions() {
+    let mut req = request("coda_catabolyst", 1, false);
+    req["duration"] = json!(10.);
+    req["mods"] = json!(["synth_charge", "critical_mutation"]);
+    req["scene_3d"] = json!({"preset":"source_default","placement":{"kind":"center_distance","distance":8.}});
+    let p = params(&req);
+    let scene = p.scene_3d.as_ref().unwrap();
+    let player = &scene.input().player;
+    let hand = player.world.compose(player.bones[player.reload_throw_bone.unwrap()]).point(Vec3([0.; 3]));
+    let rec = record(&p);
+    let throws: Vec<_> = rec.spatial_flights().iter()
+        .filter(|trace| trace.flight.entity == Some("reload_grenade")).collect();
+    assert!(throws.len() >= 3);
+    for trace in &throws[..3] {
+        assert_eq!(trace.time, throws[0].time);
+        assert_eq!(trace.flight.muzzle, hand);
+        assert!(!trace.flight.detonations.is_empty());
+    }
+    let facing = |i: usize| {
+        let [x, _, z] = throws[i].flight.direction.0;
+        x.atan2_portable(z).to_degrees()
+    };
+    for i in [0, 2] {
+        let offset = (facing(i) - facing(1) + 180.).rem_euclid(360.) - 180.;
+        assert!((offset.abs() - 15.).abs() < 1e-6);
+    }
+}

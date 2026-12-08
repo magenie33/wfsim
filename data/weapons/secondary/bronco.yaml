@@ -22,6 +22,7 @@ exilus_polarity: madurai
 riven_family: Bronco
 traits: [incarnon, tenno]
 introduced: "Vanilla"
+compatibility_tags: [singleshot]
 internal_name: /Lotus/Weapons/Tenno/Pistol/HandShotGun
 weakness_bonus: 0.2
 noise: alarming

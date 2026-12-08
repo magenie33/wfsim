@@ -1963,6 +1963,7 @@ pub(super) fn settle_pellet(
                     Some(r) => r.modified_base,
                 }
                 * cc_mult
+                * sc_mult
                 * ms_damage
                 * ric_spatial_scale
         };
@@ -3025,7 +3026,7 @@ pub(super) fn settle_pellet(
                     t,
                     head_direct,
                     bodies[body_index].state.generation,
-                    pm_mult * cc_mult * combo_multiplier,
+                    pm_mult * cc_mult * sc_mult * combo_multiplier,
                     landing.factor,
                     co_mult.types as u32,
                 )));

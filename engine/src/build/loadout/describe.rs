@@ -37,7 +37,7 @@ impl ModEffect {
                 pct(cap)
             ),
             LastRoundDamage(v) => format!(
-                "{} damage on the magazine's LAST round — its own multiplier, not the                  base-damage bucket (nothing on a continuous weapon or an Incarnon form)",
+                "{} damage on the last round, including the resulting status damage",
                 pct(v)
             ),
             CritPerKill(v, cap) => format!(

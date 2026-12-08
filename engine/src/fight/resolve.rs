@@ -286,8 +286,7 @@ pub(super) fn resolve_the_shot(
             round_cost = rounds_used.max(round_cost);
         }
         bespoke.vendetta_spent_this_shot = false;
-        // THE LAST-ROUND GATE (Final Fusillade, Forceful Finality, Synth
-        // Charge), read BEFORE the round is spent: this pull is in the magazine's
+        // THE FINAL BURST (Final Fusillade and Forceful Finality), read BEFORE the round is spent: this pull is in the magazine's
         // last BURST if the rest of its burst EMPTIES the magazine, at what each
         // round really costs. Measured (M116): every round of a Burston's final
         // burst pays, two of them when only two are left — and under ammo
@@ -637,10 +636,10 @@ pub(super) fn resolve_the_shot(
         // Every pellet reaching the one target IS a hit here ("additional hits
         // caused by punch through or Multishot will allow each bullet to
         // trigger multiple stacks"), so the pull's hits are its pellets.
-        // SYNTH CHARGE's window, read off the SAME gate Final Fusillade uses —
-        // so a burst weapon's "last round" is its last BURST, and a cycle's
-        // window is whichever magazine is actually being fired.
-        let sc_mult = if last_round { 1.0 + active.last_round_damage } else { 1.0 };
+        // Synth Charge reads the clip after consumption, once per emission.
+        let sc_mult = if !active.uses_reserve_arrows() && mag_left - round_cost <= 1e-9 {
+            1.0 + active.last_round_damage
+        } else { 1.0 };
         // THE CHAMBERS' multiplier, on the magazine's FIRST round only. The two
         // cards are already summed into one number by `resolve` — "stacks
         // additively … for up to 140% bonus damage" — so this is one factor

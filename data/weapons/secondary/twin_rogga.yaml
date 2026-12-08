@@ -20,6 +20,7 @@ exilus_polarity: madurai
 riven_family: Twin Rogga
 traits: [grineer]
 introduced: "19.0"
+compatibility_tags: [singleshot]
 internal_name: /Lotus/Weapons/Grineer/Pistols/GrnQueenGuardDualPistol/GrnQueenGuardDualPistols
 weakness_bonus: 0.2
 noise: alarming

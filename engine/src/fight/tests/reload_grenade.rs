@@ -374,36 +374,137 @@ fn reload_grenade_3d_ballistic_arc_staggers_outer_fan_impacts() {
     assert!(outer_pt.0[1] < center_pt.0[1], "outer grenade drops onto the floor: {outer_pt:?} vs {center_pt:?}");
 }
 
-/// Critical Mutation schedules one Sleep(0) check per volley group, deduplicates
-/// radial hits within that window, clears residuals <= 0.001, and ignores later
-/// detonations from the same group.
 #[test]
-fn critical_mutation_group_schedules_once_and_ignores_late_group_hits() {
+fn critical_mutation_counts_unique_avatars_at_resume_and_charges_one_step() {
     let mut m = crate::fight::grenades::Mutation::default();
-    m.on_kill(0.3, 3.0);
-    m.on_kill(0.3, 3.0);
-    let g1 = m.next_group();
-    m.record_radial_hit(g1, 0);
-    m.record_radial_hit(g1, 1);
-    m.record_radial_hit(g1, 1);
-    m.record_radial_hit(g1, 2);
-    assert!(m.should_schedule_check(g1));
-    assert!(!m.should_schedule_check(g1), "same group schedules only once");
-    m.settle_check(g1, 0.3);
-    assert!((m.bonus - 0.6).abs() < 1e-9, "3 unique radial hits keep the pile");
+    for _ in 0..10 { m.on_kill(0.3, 3.0); }
+    m.on_fire();
+    m.record_radial_hit(0, 0);
+    assert!(m.should_schedule_check());
+    m.record_radial_hit(0, 0);
+    m.record_radial_hit(0, 0);
+    assert!(!m.should_schedule_check());
+    m.settle_check(0.3);
+    assert!((m.bonus - 2.7).abs() < 1e-9);
 
-    let g2 = m.next_group();
-    m.record_radial_hit(g2, 0);
-    assert!(m.should_schedule_check(g2));
-    m.settle_check(g2, 0.3);
-    assert!((m.bonus - 0.3).abs() < 1e-9, "fewer than 3 hits deducts one step");
-    // A late grenade from g2 neither re-schedules nor leaks into g3.
-    m.record_radial_hit(g2, 1);
-    m.record_radial_hit(g2, 2);
-    assert!(!m.should_schedule_check(g2));
+    // A late radial hit cannot repeat the previous check. The per-owner list
+    // starts accumulating again as soon as the previous check clears it.
+    m.record_radial_hit(0, 0);
+    assert!(!m.should_schedule_check());
+    m.on_fire();
+    assert!(m.should_schedule_check());
+    m.record_radial_hit(1, 0);
+    m.record_radial_hit(2, 0);
+    m.settle_check(0.3);
+    assert!((m.bonus - 2.7).abs() < 1e-9);
+}
 
-    let g3 = m.next_group();
-    assert!(m.should_schedule_check(g3));
-    m.settle_check(g3, 0.2995);
-    assert_eq!(m.bonus, 0.0, "remainder <= 0.001 clears to zero");
+/// R65 beam and reload controls. Remove random crits and force a grenade proc so the
+/// recorded base can be inspected independently of status selection and armour.
+#[test]
+fn coda_synth_charge_reaches_only_tick_74_and_empty_grenade_status_seeds() {
+    use crate::data::apl::{Action, Apl, Rule, When};
+    use crate::record::{Kind, Origin};
+
+    for early in [false, true] {
+        let run = |synth: bool| {
+            let mut base = crate::model::WeaponBase::from_data("coda_catabolyst", false, &[]);
+            crate::data::weapons::apply_valence(&mut base, "coda_catabolyst", "impact", 0.60);
+            let pool = crate::data::mods::pool_for_weapon("coda_catabolyst");
+            let mut ids = vec!["heated_charge"];
+            if synth { ids.push("synth_charge"); }
+            let mods: Vec<_> = ids.iter().map(|id| pool.iter().find(|m| m.id == *id).unwrap()).collect();
+            let panel = crate::build::loadout::resolve(&base, &mods, crate::model::StackPolicy::Emergent);
+            let mut p = FightParams::from_panel(&panel, &crate::arena::Arena::training(10.), &ArcaneFx::none());
+            p.body_parts = mono_body(1.);
+            p.foe.base_health = 1e12;
+            p.base_crit_chance = 0.;
+            p.critical_inputs = None;
+            p.status_chance = 0.;
+            p.base_status_chance = 0.;
+            let g = p.reload_grenade.as_mut().unwrap();
+            assert_eq!(g.count, 3);
+            assert!((g.from_empty.blast.modified_base - 1052.8).abs() < 1e-3);
+            assert!((g.partial.blast.modified_base - 118.4).abs() < 1e-3);
+            for throw in [&mut g.from_empty, &mut g.partial] {
+                for part in [&mut throw.contact, &mut throw.blast] {
+                    part.critical_inputs = None;
+                    part.crit_chance = 0.;
+                    part.status_chance = 0.;
+                }
+                throw.blast.forced_procs = crate::rules::damage::ForcedProcs::from_types([DamageType::Toxin]);
+            }
+            if early {
+                p.apl_inserted = Apl(vec![Rule { action: Action::Reload, when: When::MagazineAtMost { pct: 0.5 } }]);
+            }
+            let rec = record(&p, 7, 0., 10., 10000, 0);
+            let mut beam = Vec::new();
+            let mut grenade = Vec::new();
+            let mut toxin = Vec::new();
+            for event in rec.events() {
+                if let Kind::Damage(dmg) = &event.kind {
+                    match dmg.origin {
+                        Origin::Own if !dmg.radial => beam.push(dmg.raw),
+                        Origin::ReloadGrenade => grenade.push(dmg.raw),
+                        Origin::Status if dmg.dtype == DamageType::Toxin => toxin.push(dmg.raw),
+                        _ => {}
+                    }
+                }
+            }
+            let expected_seed = if early { 118.4 } else if synth { 3158.4 } else { 1052.8 };
+            assert!((0..).map_while(|id| rec.seed_at(id)).any(|s| (s.base - expected_seed).abs() < 0.001),
+                "recorded grenade status base {expected_seed}");
+            (beam, grenade, toxin)
+        };
+        let (bare, grenades, ticks) = run(false);
+        let (modded, boosted, proc_ticks) = run(true);
+        let factor = if early { 1. } else { 3. };
+        assert!(!grenades.is_empty() && !ticks.is_empty());
+        assert_eq!(grenades.len(), boosted.len());
+        for (off, on) in grenades.iter().zip(boosted) {
+            assert!((on - off * factor).abs() < 0.01, "early={early}, grenade {off} -> {on}");
+        }
+        assert_eq!(ticks.len(), proc_ticks.len());
+        for (off, on) in ticks.iter().zip(proc_ticks) {
+            // The independent tick accumulator contributes 0.5 once per tick.
+            assert!(((on - 0.5) - (off - 0.5) * factor).abs() < 0.01, "early={early}, tick {off} -> {on}");
+        }
+        if early { assert_eq!(bare, modded); } else {
+            assert!(bare.len() >= 74);
+            assert_eq!(bare[..73], modded[..73]);
+            assert!((modded[73] - 3. * bare[73]).abs() < 0.01);
+        }
+    }
+}
+
+#[test]
+fn mutation_check_is_due_at_the_next_frame_after_detonation() {
+    let mut grenade_spec = grenade(3, 30., 1000., 5.);
+    grenade_spec.crit_per_kill = Some((0.3, 3., 0.3));
+    let p = thrower(grenade_spec, 10.);
+    let mut gal = GalStacks::default();
+    gal.mutation.on_kill(0.3, 3.);
+    let mut entities = Vec::new();
+    let mut bodies = [Body { state: TargetState::spawn(&p.foe, p.target_at),
+        debuffs: DebuffState::default(), fallen: false, irradiate: Default::default() }];
+    let mut w = windows_for(&p);
+    let mut arc = ArcRuntime::init(&p);
+    let mut rec = crate::record::Record::off();
+    let mut result = RunResult::default();
+    let mut draws = crate::rules::rng::Draws::new(3);
+    // Two grenade deaths in frame 6 (60 Hz), both missing every body.
+    for at in [0.102, 0.115] {
+        super::super::grenades::impact_reload_grenade(
+            super::super::grenades::ReloadGrenadeImpact {
+                owner: Seat::WIELDER, at, from_empty: true, contact_body: None,
+                center_3d: None, center_2d: crate::rules::space::Vec2::new(50., 50.),
+            }, &mut w, &FieldCtx::default(), &mut gal, &mut arc, &p, &p, &mut result,
+            &mut rec, &mut draws, &mut bodies, &mut entities,
+        );
+    }
+    assert_eq!(gal.mutation.bonus, 0.3, "detonation itself leaves the stack intact");
+    let [Entity::MutationCheck(check)] = &entities[..] else { panic!("expected one deferred check") };
+    assert!((check.at - 7. / 60.).abs() < 1e-12);
+    gal.mutation.settle_check(check.loss);
+    assert_eq!(gal.mutation.bonus, 0.);
 }

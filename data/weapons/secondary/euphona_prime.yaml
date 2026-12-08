@@ -21,6 +21,7 @@ exilus_polarity: madurai
 riven_family: Euphona Prime
 traits: [prime, vaulted]
 introduced: "19.11.5"
+compatibility_tags: [singleshot]
 internal_name: /Lotus/Weapons/Tenno/Pistols/AllNew1hSG/AllNew1hSG
 weakness_bonus: 0.2
 noise: alarming

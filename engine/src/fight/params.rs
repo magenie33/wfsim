@@ -511,7 +511,7 @@ pub struct FightParams {
     pub consecutive_hit_radial_only: bool,
     /// See [`crate::model::ModEffect::ConsecutiveThrowDamage`].
     pub consecutive_throw_damage: Option<(f64, u32)>,
-    /// SYNTH CHARGE — see [`crate::model::ModEffect::LastRoundDamage`].
+    /// Magazine-ending hit and proc-base bonus; charge-pool attacks bypass this gate.
     pub last_round_damage: f64,
     /// THE CHAMBERS — see [`crate::model::ModEffect::FirstRoundDamage`].
     pub first_round_damage: f64,

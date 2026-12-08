@@ -337,7 +337,7 @@ pub(super) fn process_entities(
                     _ => turn.active,
                 };
                 launch_reload_grenades(
-                    v.owner, v.at, v.from_empty, turn.gal, turn.params, active, rec, turn.d, bodies,
+                    v.owner, v.at, v.from_empty, turn.params, active, rec, turn.d, bodies,
                     entities,
                 );
                 Flow::Go
@@ -356,7 +356,7 @@ pub(super) fn process_entities(
             }
             Entity::MutationCheck(_) => {
                 let Entity::MutationCheck(check) = entities.remove(i) else { unreachable!() };
-                turn.gal.mutation.settle_check(check.group, check.loss);
+                turn.gal.mutation.settle_check(check.loss);
                 Flow::Go
             }
             Entity::Rapier(_) => {

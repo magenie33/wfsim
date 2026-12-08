@@ -361,6 +361,7 @@ fn autonomous_carrier(
         controller: profile.controller,
         bones: vec![Affine::IDENTITY],
         muzzle: Mount { bone: 0, local: profile.muzzle_local },
+        reload_throw_bone: None,
         equipped_fire: None,
     };
     let camera = Mount {

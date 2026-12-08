@@ -127,6 +127,9 @@ pub struct PlayerModel {
     pub controller: Controller,
     pub bones: Vec<Affine>,
     pub muzzle: Mount,
+    /// Hand bone used by scripted reload throws, in the supplied pose.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reload_throw_bone: Option<usize>,
     /// Installed weapon attachment poses and the supplied round order.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub equipped_fire: Option<EquippedFire>,
