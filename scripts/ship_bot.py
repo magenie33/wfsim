@@ -33,15 +33,17 @@ import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-TARGET = ROOT / "private" / "qq" / "bot.json"
+TARGET = ROOT / "private" / "secrets" / "hosts" / "hk" / "bot.json"
+LEGACY_TARGET = ROOT / "private" / "qq" / "bot.json"
 ENGINE = ROOT / "mcp" / "engine.js"
 
 
 def target() -> dict:
-    if not TARGET.exists():
+    path = TARGET if TARGET.exists() else LEGACY_TARGET
+    if not path.exists():
         sys.exit(f"ship: no bot target ({TARGET.relative_to(ROOT)}) — the QQ bot cannot be "
                  "shipped from this tree; pass --no-bot to ship without it")
-    t = json.loads(TARGET.read_text(encoding="utf-8"))
+    t = json.loads(path.read_text(encoding="utf-8"))
     for k in ("key", "known_hosts"):
         t[k] = str(ROOT / t[k])
     return t

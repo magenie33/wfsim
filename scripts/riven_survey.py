@@ -34,7 +34,9 @@ CODE_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 
 def ssh_env():
-    path = os.path.join(ROOT, "private", "hetzner", "ssh.env")
+    path = os.path.join(ROOT, "private", "secrets", "hosts", "netcup", "ssh.env")
+    if not os.path.exists(path):
+        path = os.path.join(ROOT, "private", "hetzner", "ssh.env")
     env = {}
     with open(path, encoding="utf-8") as f:
         for line in f:

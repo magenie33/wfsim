@@ -9,7 +9,7 @@
 // The bot's token is BOT_RELAY_TOKEN, or private/qq/relay.token. `--dry`
 // prints each frozen search instead of storing it.
 import { loadEngine } from "../bot/engine.mjs";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const SITE = process.env.WFSIM_SITE || "https://wfsim.app";
 const args = process.argv.slice(2).filter((a) => a !== "--dry");
@@ -17,8 +17,11 @@ const dry = process.argv.includes("--dry");
 const codes = readFileSync(args[0], "utf8").split(/\s+/).filter(Boolean);
 /// Reads and stores in flight at once: each is one small request to the worker.
 const calls = Math.max(1, Number(args[1] || 16));
+const relayTokenPath = [new URL("../private/secrets/hosts/hk/relay.token", import.meta.url),
+  new URL("../private/qq/relay.token", import.meta.url)].find((u) => existsSync(u))
+  || new URL("../private/secrets/hosts/hk/relay.token", import.meta.url);
 const token = dry ? "" : (process.env.BOT_RELAY_TOKEN
-  || readFileSync(new URL("../private/qq/relay.token", import.meta.url), "utf8")).trim();
+  || readFileSync(relayTokenPath, "utf8")).trim();
 const { engine } = JSON.parse(readFileSync(new URL("../site/release.json", import.meta.url), "utf8"));
 const { meta, headless, api } = await loadEngine();
 
