@@ -12,10 +12,15 @@ const transport = read("app/06-transport.js");
 const watch = transport.slice(transport.indexOf("function watchSilence("), transport.indexOf("/// WHERE A WORKER"));
 {
   let at = 0, tick, failures = 0;
-  const clock = { Date: { now: () => at }, engineGot: 0, LANE_WATCHDOG: { tick: 10, loading: 50, stall: 30 },
+  const clock = { Date: { now: () => at }, engineGot: 0, enginePendingHeaders: 1, LANE_WATCHDOG: { tick: 10, loading: 50, stall: 30 },
     setInterval: fn => { tick = fn; return 1; }, clearInterval: () => { tick = null; } };
   const wd = runInNewContext(watch + "\nwatchSilence", clock)(() => { failures++; });
   wd.start();
+  for (let i = 0; i < 12; i++) {
+    at += 10; wd.heard({ kind: "alive", source: "loading" }); tick();
+  }
+  assert.equal(failures, 0, "the fetch deadline owns the wait for response headers");
+  clock.enginePendingHeaders = 0;
   for (let i = 0; i < 12; i++) {
     at += 10; clock.engineGot++; wd.heard({ kind: "alive", source: "loading" }); tick();
   }
@@ -66,7 +71,7 @@ const page = `
   let woptNextId = 1;
   const LANE_WATCHDOG = { loading: 1000, stall: 1000, tick: 50 };
   const computeRun = (_, work, live) => live() ? work() : { cancelled: true };
-  const engineGot = 0;
+  const engineGot = 0, enginePendingHeaders = 0;
   const WASM = true, ENGINE_VIEWS = {}, poolSize = () => 1, pool = [];
   const track = () => {}, releaseAfterLaneFailed = () => {};
   let readerInFlight = 0, workerCount = 0;

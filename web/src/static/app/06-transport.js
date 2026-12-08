@@ -214,7 +214,7 @@ let readerInFlight = 0;
 /// `stall` is 30 s, fifteen of the engine's beats (`wfsim_engine::alive`, one in
 /// 2 s at most): silence that long is a worker the browser reclaimed.
 const LANE_WATCHDOG = { loading: 90000, stall: 30000, tick: 5000 };
-let engineGot = 0;
+let engineGot = 0, enginePendingHeaders = 0;
 
 /// A WORKER THAT NEITHER ANSWERS NOR FAILS, watched — ONE implementation, used
 /// by both fleets.
@@ -255,7 +255,7 @@ function watchSilence(giveUp) {
     clear,
     heard(message) {
       if (message?.kind === "alive" && message.source === "loading") {
-        if (lastLoadBytes !== engineGot) quiet = 0;
+        if (enginePendingHeaders || lastLoadBytes !== engineGot) quiet = 0;
         lastLoadBytes = engineGot;
         return;
       }
@@ -340,11 +340,13 @@ async function engineFetch(url) {
   const ctl = new AbortController();
   const late = setTimeout(() => ctl.abort(), ENGINE_STALL_MS);
   let r;
+  enginePendingHeaders++;
   try {
     r = await fetch(url, { signal: ctl.signal });
   } catch (err) {
     throw engineFailed("network", err);
   } finally {
+    enginePendingHeaders--;
     clearTimeout(late);
   }
   if (!r.ok) throw engineFailed("http", new Error(`${url} ${r.status}`));

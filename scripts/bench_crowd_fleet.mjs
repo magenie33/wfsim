@@ -21,7 +21,7 @@ const assets = new Map([
   ['/worker.js',['text/javascript',source('web/src/static/worker.js')]],
   ['/pkg/wfsim_wasm.js',['text/javascript',readFileSync(join(pkg,'wfsim_wasm.js'))]],
   ['/engine.wasm',['application/wasm',readFileSync(join(pkg,'wfsim_wasm_bg.wasm'))]],
-  ['/harness.js',['text/javascript', `let wopt=null,woptNextId=1; const engineGot=0, LANE_WATCHDOG={loading:90000,stall:30000,tick:5000};
+  ['/harness.js',['text/javascript', `let wopt=null,woptNextId=1; const engineGot=0, enginePendingHeaders=0, LANE_WATCHDOG={loading:90000,stall:30000,tick:5000};
     const computeRun=async(_,run,live)=>live()?run():{cancelled:true};
     const engine=WebAssembly.compileStreaming(fetch('/engine.wasm'));
     function spawnEngine(){const w=new Worker('/worker.js');engine.then(module=>w.postMessage({kind:'engine',module,packs:[]}));return w;}
