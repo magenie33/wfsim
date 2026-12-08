@@ -313,6 +313,8 @@ pub struct EnemySpec {
     /// by construction rather than by remembering to pass a 1.
     #[serde(default)]
     pub squad_health_bonus: Vec<f64>,
+    #[serde(default)]
+    pub steel_path_persistent_spawn: bool,
     /// A DEMOLISHER'S NULLIFYING PULSE. VERBATIM (wiki, Disruption):
     /// *"Demolysts and Demolishers will pulse out a red aura every 5 seconds
     /// with a radius of 6.5 meters, immediately dispelling and disabling all
@@ -415,6 +417,11 @@ impl EnemySpec {
         let i = (squad.max(1) as usize - 1).min(self.squad_health_bonus.len() - 1);
         1.0 + self.squad_health_bonus[i]
     }
+
+    pub fn steel_path_extra_immunities(&self) -> &'static [crate::rules::damage::DamageType] {
+        if self.steel_path_persistent_spawn { &[crate::rules::damage::DamageType::Viral] } else { &[] }
+    }
+
 
 }
 
@@ -745,6 +752,19 @@ body_parts: [{ name: body, multiplier: 1.0 }]
         }
         assert_eq!(used, catalog.controllers.keys().collect());
         assert!(serde_norway::from_str::<super::AttenuationSpec>("fixed_post_crit: Legacyte").is_err());
+    }
+
+    #[test]
+    fn persistent_spawn_uses_human_squad_size_and_viral_immunity_on_steel_path() {
+        let unit = all().into_iter().find(|e| e.id == "misery").unwrap();
+        for (level, squad, health) in [(1, 1, 4687.), (30, 1, 63820.), (101, 1, 507805.), (101, 4, 2031225.), (145, 4, 2433720.), (9999, 1, 5035545.)] {
+            let foe = unit.target_params_in_squad(level, true, false, TargetMode::InstantRespawn, squad).unwrap();
+            assert_eq!(foe.max_health(), health, "level {level}, squad {squad}");
+            assert!(foe.status_immunities.contains(&crate::rules::damage::DamageType::Viral));
+        }
+        let normal = unit.target_params(1, false, false, TargetMode::InstantRespawn).unwrap();
+        assert_eq!(normal.max_health(), 2500.);
+        assert!(!normal.status_immunities.contains(&crate::rules::damage::DamageType::Viral));
     }
 
     /// The six Acolytes are ONE unit six times over as far as a build is

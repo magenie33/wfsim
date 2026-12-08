@@ -38,6 +38,7 @@ pub const ALL: &[(&str, &str)] = &[
     ("electricity_status", "status"),
     ("toxin_status", "status"),
     ("cold_status", "status"),
+    ("equip", "equip"),
     ("reload_complete", "reload"),
     ("reload_from_empty", "reload"),
     ("firing", "firing"),
@@ -89,6 +90,7 @@ pub fn of_builtin(id: &str) -> Option<Option<&'static str>> {
         | "on_empty_reload_crit_damage" => "reload_from_empty",
         "on_firing_fire_rate" | "on_firing_damage" | "on_firing_multishot" => "firing",
         "on_puncture_status_chance" => "puncture_status",
+        "on_equip_fire_rate" => "equip",
         "on_final_neutral_hit_fire_rate" => "final_neutral_hit",
         "on_airborne_kill_damage" => "airborne_kill",
         "on_cold_kill_initial_combo" => "cold_kill",
@@ -137,6 +139,7 @@ mod tests {
             BuffTrigger::Headshot, BuffTrigger::HeadshotKill, BuffTrigger::ConsecutiveHeadshot,
             BuffTrigger::ReelTarget, BuffTrigger::FiveHeadPellets, BuffTrigger::PunchThrough, BuffTrigger::PierceThreeTargets, BuffTrigger::StatusApplied,
             BuffTrigger::HitEnemyWithStatus(crate::rules::damage::DamageType::Heat),
+            BuffTrigger::Equip,
             BuffTrigger::ReloadComplete, BuffTrigger::ReloadFromEmpty,
             BuffTrigger::FullBurst, BuffTrigger::Firing,
         ] {
@@ -165,7 +168,7 @@ mod tests {
     fn every_group_is_contiguous_and_holds_a_switch() {
         let mut groups: Vec<&str> = ALL.iter().map(|(_, g)| *g).collect();
         groups.dedup();
-        assert_eq!(groups, ["kill", "hit", "status", "reload", "firing"]);
+        assert_eq!(groups, ["kill", "hit", "status", "equip", "reload", "firing"]);
     }
 
     /// A BUILTIN NAMES A TRIGGER THE LIST KNOWS, so the card the page greys and

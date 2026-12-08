@@ -101,6 +101,7 @@ pub enum GatedGrant {
 /// that fires on an event already listed here costs no engine code at all.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BuffTrigger {
+    Equip,
     /// Overwhelming Attrition: a hit that neither crits nor applies a status.
     PlainHit,
     /// Lethal Rearmament, Headcracker: any weak-point hit.
@@ -450,6 +451,7 @@ impl BuffTrigger {
             BuffTrigger::PunchThrough => "on a punch-through hit",
             BuffTrigger::HitEnemyWithStatus(_) => "on hitting a target already carrying the status",
             BuffTrigger::ReloadComplete => "on a completed reload",
+            BuffTrigger::Equip => "when equipping the weapon",
             BuffTrigger::ReloadFromEmpty => "on a reload from empty",
             BuffTrigger::FullBurst => "on a completed burst",
             BuffTrigger::AbilityCast => "on an ability cast",
@@ -700,6 +702,7 @@ impl BuffTrigger {
             // hands out none of any type.
             BuffTrigger::HitEnemyWithStatus(_) => "hit_enemy_with_status",
             BuffTrigger::ReloadComplete => "reload_complete",
+            BuffTrigger::Equip => "equip",
             BuffTrigger::ReloadFromEmpty => "reload_from_empty",
             BuffTrigger::FullBurst => "full_burst",
             BuffTrigger::AbilityCast => "ability_cast",
@@ -712,7 +715,7 @@ impl BuffTrigger {
     /// nothing to shoot at and neither does casting, and every other trigger
     /// is a hit, a kill or a burst on a target.
     pub fn is_precombat(self) -> bool {
-        matches!(self, BuffTrigger::ReloadComplete | BuffTrigger::ReloadFromEmpty | BuffTrigger::AbilityCast)
+        matches!(self, BuffTrigger::Equip | BuffTrigger::ReloadComplete | BuffTrigger::ReloadFromEmpty | BuffTrigger::AbilityCast)
     }
 
     /// The trigger a data file names. An event carrying a payload
@@ -722,7 +725,7 @@ impl BuffTrigger {
         [
             T::Kill, T::Hit, T::DirectHit, T::Crit, T::PlainHit, T::Headshot, T::HeadshotKill, T::ConsecutiveHeadshot, T::BurstHeadshot, T::PunchThrough, T::PierceThreeTargets, T::ReelTarget, T::FiveHeadPellets,
             T::PunctureStatus, T::FinalNeutralHit, T::AirborneKill, T::ColdKill,
-            T::StatusApplied, T::ReloadComplete, T::ReloadFromEmpty, T::FullBurst, T::AbilityCast, T::Firing,
+            T::StatusApplied, T::Equip, T::ReloadComplete, T::ReloadFromEmpty, T::FullBurst, T::AbilityCast, T::Firing,
         ]
         .into_iter()
         .find(|t| t.id() == id)

@@ -285,6 +285,8 @@ pub struct CoBase {
 /// the test suite instead of shipping a silently wrong denominator.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CoStage {
+    /// A non-thrown melee slam evaluates CO on the folded victim-side packet.
+    MeleeSlam,
     /// The bullet.
     Direct,
     /// The explosion, which carries its own base — an evolution can raise what

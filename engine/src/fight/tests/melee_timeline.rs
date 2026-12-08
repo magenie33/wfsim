@@ -84,11 +84,12 @@ fn bare_ground_inputs_play_their_default_combos_without_errors() {
 }
 
 #[test]
-fn source_index_overrides_stay_with_their_hand_when_events_are_sorted() {
+fn sweep_overrides_follow_chronological_start_events() {
     let p = fixture("neutral", &[]);
     let events = p.combo_script.iter().filter(|h| h.event_timing.unwrap().input == 1).collect::<Vec<_>>();
-    assert_eq!(events.iter().map(|h| h.multiplier).collect::<Vec<_>>(), [1.0, 0.5, 1.0, 1.0, 0.5]);
-    assert_eq!(events[2].forced_procs, ["slash"]);
+    assert_eq!(events.iter().map(|h| h.multiplier).collect::<Vec<_>>(), [1.0, 0.5, 0.5, 1.0, 1.0]);
+    assert!(events[2].forced_procs.is_empty());
+    assert_eq!(events[3].forced_procs, ["slash"]);
     assert!(events[4].forced_procs.is_empty());
     let p = fixture("block_forward", &[]);
     assert_eq!(p.combo_script.iter().find(|h| h.event_timing.unwrap().input == 2).unwrap().slash_multiplier, 1.25);

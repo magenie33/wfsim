@@ -19,9 +19,9 @@ effects:
     value: 3.0
   - kind: base_damage_bonus
     value: 1.0
-  - kind: out_of_scope
-    clause: "+20% Sprint Speed, +20% to Parkour Velocity"
-    reason: no_movement
+  - kind: incarnon_mobility
+    sprint: 0.20
+    parkour: 0.20
 
 source:
   url: https://wiki.warframe.com/w/Nami_Solo_Incarnon_Genesis

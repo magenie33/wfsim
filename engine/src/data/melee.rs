@@ -187,4 +187,18 @@ mod tests {
         assert_eq!(b.attack.combo_script[0].multiplier, expected);
         assert_eq!(crate::model::WeaponBase::from_data("magistar", true, &[]).combo_script[0].multiplier, expected);
     }
+
+    #[test]
+    fn machete_heavy_uses_the_three_live_sweep_overrides_and_nominal_rate() {
+        let c = super::catalog();
+        let id = "/Lotus/Weapons/Tenno/Melee/Attacks/MacheteMelee30ChargeB";
+        let i = c.actions.binary_search_by_key(&id, |&(key, _)| key).unwrap();
+        let action = &c.actions[i].1;
+        assert!((action.duration_seconds - 0.9333333).abs() < 1e-6);
+        assert_eq!(action.events.len(), 3);
+        for (event, at) in action.events.iter().zip([0.2691453, 0.4760093, 0.7062281]) {
+            assert!((event.at_seconds - at).abs() < 1e-6);
+            assert_eq!((event.multiplier, event.co_multiplier), (1.25, Some(1.5)));
+        }
+    }
 }

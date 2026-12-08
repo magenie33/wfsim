@@ -735,6 +735,9 @@ pub(super) fn open<'a>(
     };
 
 
+    if let Some((sprint, parkour)) = params.melee_perks.incarnon_mobility.filter(|_| incarnon.incarnon_until > 0.) {
+        arc.wielder_at(&params.tenno, 0.).start_incarnon_motion(sprint, parkour, incarnon.incarnon_until);
+    }
     let ghost_pile = Ghosts {
         standing: Vec::new(),
         kill_mark: 0u32,
@@ -941,6 +944,7 @@ fn precombat(params: &FightParams, stacks: &mut [LiveStacks], ammo: &mut Ammo) -
                 break;
             }
             match line.action {
+                PreAction::Equip => run::bump_on_trigger(params, stacks, T::Equip, 0.0, &mut rng),
                 PreAction::Cast => run::bump_on_trigger(params, stacks, T::AbilityCast, 0.0, &mut rng),
                 PreAction::Reload | PreAction::ReloadFromEmpty => {
                     run::bump_shells(params, stacks, ammo.cap.round().max(0.0) as u32, 0.0, &mut rng);

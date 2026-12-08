@@ -325,11 +325,29 @@ reading it as the set bonus is what left the pair paying each other nothing.
 
 ### Condition Overload (melee)
 
-`Total = Base x [1 + Damage Mods + (CO x n)] x (1 + Elemental Mods)`, +80% per
-type at rank 5, additive with Pressure Point — which is `co_behavior`'s existing
-`additive_with_base_damage`, unchanged. Two of its own rules are **not modelled
-yet** and are declared on the entries: it does not apply to slams or radial
-attacks, and the status a hit applies does not amplify that same hit.
+Each direct contact reads the number of distinct statuses already on that
+recipient. Its own new proc can benefit the following contact. On an additive
+weapon, the damage bonus joins the base-damage bracket alongside Pressure
+Point. The attack event supplies the direct damage multiplier. An event with
+an authored `co_multiplier` uses that separate multiplier for the CO term.
+The direct-hit multiplier, heavy combo bonus and critical multiplier keep
+their own roles. See [Condition Overload](https://wiki.warframe.com/w/Condition_Overload).
+
+For a plain sweep with no other bonuses, let B be its unswung base, S its
+contact multiplier, R its CO reference multiplier and n its pre-hit status
+count. Direct damage before mitigation is B × (S + R × CO × n). The
+shared action catalog declares R on sweep events where the observed stance
+results support the input's attack-level `BaseDamageAtten` in place of the
+per-swing override. Other contacts retain their existing calculation.
+
+The third neutral input of Cyclone Kraken has S = 1, 2, 4 and R = 1 on
+all three contacts. Sundering Weave's first heavy action has 1.25x sweep
+events with R = 1.5. Percentages in the wiki's stance summary describe
+whole combos. Individual hit controls are in the linked workbook, including
+the Machete Wraith measurements underlying the machete rows.
+[Stance summary](https://wiki.warframe.com/w/Condition_Overload_%28Mechanic%29#Stances)
+· [Per-hit controls, Melee Stances sheet v2](https://docs.google.com/spreadsheets/d/1FJ_RIEG2mlFGBQ__szeGoFM6azj23n0CqelBFO_MGGw/).
+
 
 ---
 
@@ -723,6 +741,36 @@ buckets), and what the form MAKES, a gated clause or a finisher is an
 `unmodelled_*` effect the tile names. Where a page says a plain slam also arms
 the form, the weapon says the engine arms it on a heavy only
 (`melee_incarnon_slam_arms_unmodelled`).
+
+### Nami Solo combat windows
+
+Brigand's Frenzy earns one four-second attack-speed window on the opening
+draw. Setting its opening stack to zero represents a weapon already held.
+Stance contacts and the heavy attack that activates Incarnon preserve the
+original expiry. The scenario can supply `melee_holsters` as pairs of holster and draw times
+in seconds. Drawing after at least one frame away opens a fresh window. The
+dedicated melee equipment flag controls Lone Blade independently.
+
+Master's Flourish grants a ten-second recovery window on a lethal direct
+ground finisher or a successful Mercy. The upgrade grants 20 health per
+second for ten seconds. The description displays 40. Healing accrues over
+the window; its individual tick and repeat-kill refresh still lack an HP trace.
+[Nami Solo Incarnon Genesis](https://wiki.warframe.com/w/Nami_Solo_Incarnon_Genesis)
+
+In a moving 3D scene, `player_travel.sprinting` or `player_travel.parkour`
+applies the corresponding 20% movement bonus during the active Incarnon
+window. Parkour takes precedence when both flags are set.
+
+For both tier-two options, the weapon upgrade adds 80 to the 172 direct
+base. On a stance contact with multiplier S, the modeled direct base is
+172 × S + 80. The additive CO term reads 172 times the action's fallback scalar, including
+while Incarnon is active. The heavy combo counter and follow-through scale
+both terms. Physical weights affect the damage channels independently of the
+bleed seed. A non-thrown melee slam explosion evaluates CO against the
+recipient on its folded radial packet. The first machete heavy spin has three
+contact starts at 0.269145, 0.476009 and 0.706228 seconds into the action.
+Its duration is 0.933333 seconds. The action's four overrides supply the
+first three contacts. See the R67 melee stance controls in the research archive.
 
 ### …and the Okina's, which also MAKES something
 

@@ -518,7 +518,7 @@ pub(super) fn spread_hit(
             half_hp,
             co_base,
             co_base.stage(),
-            active.co_behavior,
+            if co_base.stage() == crate::model::CoStage::MeleeSlam { crate::model::CoBehavior::Independent } else { active.co_behavior },
             None,
         )
     } else {

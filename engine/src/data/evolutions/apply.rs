@@ -145,6 +145,8 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                 EvoEffect::DamageField(field) => base.melee_perks.field = Some(*field),
                 EvoEffect::FinisherStunRadius(radius) => base.melee_perks.finisher_stun_radius = *radius,
                 EvoEffect::NeutralStunChance(v) => base.melee_perks.neutral_stun_chance = *v,
+                EvoEffect::FinisherKillRegen { rate, seconds } => base.melee_perks.finisher_kill_regen = Some((*rate, *seconds)),
+                EvoEffect::IncarnonMobility { sprint, parkour } => base.melee_perks.incarnon_mobility = Some((*sprint, *parkour)),
                 EvoEffect::FinisherRadius(radius) => base.melee_perks.finisher_radius = *radius,
                 EvoEffect::ShardEcho(share, lifetime) => base.melee_perks.shard_echo = Some((*share, *lifetime)),
                 EvoEffect::ComboOnShard(v) => base.melee_perks.combo_on_shard = *v,

@@ -19,6 +19,7 @@ stats:
   overguard: 0
   affinity: 750
 
+steel_path_persistent_spawn: true
 attenuation:
   fixed_post_crit: /Lotus/Types/Enemies/Acolytes/ControlAcolyteAvatar
 status_stack_caps:
