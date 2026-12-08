@@ -159,7 +159,7 @@ impl TargetState {
         let max_overguard = p.overguard();
         let max_shield = p.max_shield();
         let max_health = p.max_health();
-        let scaled_armor = p.armor();
+        let scaled_armor = p.armor_with_base(p.base_armor);
         let proc_handlers = p.proc_handlers();
         Self {
             at,
@@ -280,7 +280,7 @@ impl TargetState {
             overguard: self.overguard,
             shield: self.shield_at(p, now),
             health: self.health,
-            armor: self.scaled_armor * mit.armor_multiplier,
+            armor: p.queried_armor(self.scaled_armor * mit.armor_multiplier),
             shield_gate_until: (self.gate_until > now).then_some(self.gate_until),
         }
     }
@@ -470,7 +470,7 @@ impl TargetState {
                 if self.pool_histories.len() <= rules.owner.0 {
                     self.pool_histories.resize_with(rules.owner.0 + 1, Default::default);
                 }
-                self.pool_histories[rules.owner.0][channel].damage(amount, now, rules, profile, p.level, self.max_health)
+                self.pool_histories[rules.owner.0][channel].damage(if p.persistent_spawn_squad.is_some() { 0.25 * amount } else { amount }, now, rules, profile, p.level, self.max_health)
             } else { amount }
         };
         let mut shield_factor = 1.;
@@ -633,7 +633,7 @@ impl TargetState {
                 let dr = if ignores_armor {
                     0.0
                 } else {
-                    scaling::armor_damage_reduction(self.scaled_armor * mit.armor_multiplier)
+                    scaling::armor_damage_reduction(p.queried_armor(self.scaled_armor * mit.armor_multiplier))
                 };
                 let boosted = health_part * mit.virus_amp;
                 // Cinematic damage bypasses armour within a mixed instance too.
@@ -669,7 +669,7 @@ impl TargetState {
                     // is the same for both halves of `health_part`, so applying
                     // it to the leak's share is exact rather than proportional.
                     led_health_scale = if before > 0.0 { mitigated.max(1.0) / before } else { 1.0 };
-                    led_armor_effective = self.scaled_armor * mit.armor_multiplier;
+                    led_armor_effective = p.queried_armor(self.scaled_armor * mit.armor_multiplier);
                     led_hp_armor = if cinematic > 0.0 && boosted > 0.0 { mitigated / boosted } else { 1.0 - dr };
                     led_hp_floor = if mitigated > 0.0 { mitigated.max(1.0) / mitigated } else { 1.0 };
                     led_hp_floored = mitigated < 1.0;
@@ -979,7 +979,7 @@ impl TargetState {
                 return out;
             }
             if self.removed_base_armor > 0.0 {
-                self.scaled_armor = p.armor();
+                self.scaled_armor = p.armor_with_base(p.base_armor);
                 self.removed_base_armor = 0.0;
             }
             self.projector = Default::default();

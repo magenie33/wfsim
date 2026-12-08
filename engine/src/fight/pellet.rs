@@ -629,7 +629,7 @@ pub(super) fn settle_pellet(
     let co_mult_radial = match &active.radial {
         // AN EXPLOSION carries no half-health term either — a
         // DIRECT-hit bonus, like the CO it rides beside.
-        Some(r) if r.takes_condition_overload => gunco_bucket(
+        Some(r) if r.takes_condition_overload && r.co_base.stage() != crate::model::CoStage::MeleeSlam => gunco_bucket(
             params, active, &mut bodies[body_index].debuffs, &mut *gal, t, base_damage, arcane_base_damage, arc_ratio, 0.0,
             r.co_base, crate::model::CoStage::Radial, active.co_behavior, None,
         ),
@@ -1305,12 +1305,14 @@ pub(super) fn settle_pellet(
         None => None,
     };
     let attack_radial = match (swing_slam_mult, active.slam) {
-        (Some(k), Some(slam)) => Some(crate::build::loadout::ResolvedRadial {
-            damage: slam.damage.scale(k),
-            modified_base: slam.modified_base * k,
-            ..slam
-        }),
-        // …AND THE EXPLOSION CARRIES A COMPANION'S PILE as the hit does.
+        (Some(k), Some(slam)) => {
+            let scale = k + (1. - k) * active.melee_perks.stance_slam_flat_fraction;
+            Some(crate::build::loadout::ResolvedRadial {
+                damage: slam.damage.scale(scale),
+                modified_base: slam.modified_base * scale,
+                ..slam
+            })
+        }
         _ => match active.radial {
             Some(r) => Some(active.piled_radial(r, windows, t)),
             None => None,
@@ -1944,6 +1946,10 @@ pub(super) fn settle_pellet(
         let gunco = match &rad {
             None if replay || spatial.is_some_and(|s| s.lightning) => Gunco { bucket: arc_ratio, ..Default::default() },
             None => co_mult,
+            Some(r) if !replay && r.co_base.stage() == crate::model::CoStage::MeleeSlam => gunco_bucket(
+                params, active, &mut bodies[body_index].debuffs, &mut *gal, t, base_damage,
+                arcane_base_damage, arc_ratio, 0., r.co_base, r.co_base.stage(), crate::model::CoBehavior::Independent, None,
+            ),
             Some(r) if r.fixed_damage => Gunco { bucket: 1.0, ..Default::default() },
             Some(_) if is_bomblet_contact => co_mult_bomblet_contact,
             // …or the explosion's own bracket: Killing Blow's term on a
@@ -2381,6 +2387,9 @@ pub(super) fn settle_pellet(
             bodies[body_index].state.strip_base_armor(&params.foe, active.base_armor_strip_on_impact);
         }
 
+        if let Some((rate, seconds)) = active.melee_perks.finisher_kill_regen.filter(|_| direct && settled.killed && (ground_finisher || mercy)) {
+            arc.wielder_at(&params.tenno, t).start_finisher_regen(rate, t + seconds);
+        }
         if ground_finisher && active.melee_perks.finisher_radius > 0.0 {
             finisher_radial(seat, body_index, raw, active.melee_perks.finisher_radius, arena, active, t,
                 bodies, r, rec, gal, arc, &mut d.status);

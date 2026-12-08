@@ -310,7 +310,8 @@ pub fn resolve_for(
     let gate = |g: GatedGrant| -> f64 {
         base.gated
             .iter()
-            .filter(|t| t.grant == g && t.gate.holds(tenno))
+            .filter(|t| t.grant == g && (t.gate.holds(tenno) ||
+                (matches!(t.gate, crate::model::TennoCondition::MeleeEquipped) && base.slot == "melee" && tenno.state.solo_weapon)))
             .map(|t| t.value)
             .sum()
     };
@@ -1627,6 +1628,7 @@ pub fn resolve_for(
         // IS the explosion on this weapon, and the direct hit is the smaller
         // half of it.
         let (rd, rmb) = build_in(&r.base_vector.scale(charge_scale), None, base_damage, true, None);
+        let melee_slam = r.blast_kind == crate::model::BlastKind::Slam && base.slot == "melee" && base.class != "glaive";
         ResolvedRadial {
             critical_inputs: Some(CriticalInputs::selected(r.base_crit_chance, quantize_base_crit_damage(r.base_crit_damage),
                 cc + if r.blast_kind == crate::model::BlastKind::InFlight { cc_heavy_again } else { 0.0 }, cd,
@@ -1669,13 +1671,13 @@ pub fn resolve_for(
             falloff_start_m: r.falloff_start_m
                 * if r.takes_blast_radius_mods { 1.0 + br } else { 1.0 },
             falloff_reduction: r.falloff_reduction,
-            takes_condition_overload: r.takes_condition_overload,
+            takes_condition_overload: melee_slam || r.takes_condition_overload,
             co_from_direct_hit: r.co_from_direct_hit,
             takes_multishot: r.takes_multishot,
             on_direct_hit: r.on_direct_hit,
             combo_scales: r.combo_scales,
             fixed_damage: false,
-            co_base: r.co_base_pair(),
+            co_base: if melee_slam { CoBase::new(rmb, rmb, CoStage::MeleeSlam) } else { r.co_base_pair() },
             extra_hit_reads_shift: reads_shift(r.extra_hit_reads),
         }
     };
@@ -2533,7 +2535,7 @@ pub fn resolve_for(
                 } else {
                     f
                 };
-                (f + gate(GatedGrant::FlatFollowThrough)) * (1.0 + base.evo_follow_through_bonus)
+                ((f + gate(GatedGrant::FlatFollowThrough)) * (1.0 + base.evo_follow_through_bonus)).clamp(0., 1.)
             }),
         target_preference,
         overguard_damage_bonus,
@@ -2621,7 +2623,12 @@ pub fn resolve_for(
                 first_tick_delay_seconds: field.first_tick, ..Default::default()
             }
         }),
-        melee_perks: crate::model::MeleePerks { block_combo_chance: gate(GatedGrant::BlockComboChance), ..base.melee_perks },
+        melee_perks: crate::model::MeleePerks {
+            block_combo_chance: gate(GatedGrant::BlockComboChance),
+            stance_slam_flat_fraction: base.slam.as_ref().filter(|r| r.base_vector.total() > 0.)
+                .map_or(0., |r| (base.unswung_base / r.base_vector.total()).clamp(0., 1.)),
+            ..base.melee_perks
+        },
         unmodded_puncture: base.base_vector.get(DamageType::Puncture) * (1.0 + base_damage),
         windup_bonus: windup_speed + base.evo_heavy_windup_speed,
         ground_finisher_damage,

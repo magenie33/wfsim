@@ -956,6 +956,7 @@ const BUFF_TRIGGER_NAME = {
   electricity_status: "an Electricity status landing",
   toxin_status: "a Toxin status landing",
   cold_status: "a Cold status landing",
+  equip: "drawing the weapon",
   reload_complete: "a completed reload",
   reload_from_empty: "reloads from empty",
   firing: "a round leaving the barrel",
@@ -963,7 +964,7 @@ const BUFF_TRIGGER_NAME = {
 };
 const BUFF_GROUP_NAME = {
   kill: "killing", hit: "hitting", status: "status effects",
-  reload: "reloading", firing: "firing",
+  equip: "equipping", reload: "reloading", firing: "firing",
 };
 
 /// The groups, in the order `/api/meta.buff_triggers` lists them.

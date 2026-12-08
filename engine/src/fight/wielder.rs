@@ -14,6 +14,11 @@ pub(super) struct Wielder {
     unmodded: [f64; 4],
     rank_zero_energy: f64,
     updated_at: f64,
+    regen: Option<(f64, f64)>,
+    regen_restored: f64,
+    regen_overheal: f64,
+    incarnon_motion: Option<(f64, f64, f64)>,
+    sprint_extra: f64,
     movement_extra: f64,
     parkour_extra: f64,
     health: f64,
@@ -36,6 +41,11 @@ impl ArcRuntime {
                         [f.health, f.shield, f.energy, f.armor]
                     }),
                 updated_at: 0.,
+                regen: None,
+                regen_restored: 0.,
+                regen_overheal: 0.,
+                incarnon_motion: None,
+                sprint_extra: 0.,
                 movement_extra: 0.,
                 parkour_extra: 0.,
                 rank_zero_energy: roster.map_or(tenno.energy, |f| f.rank_zero_energy),
@@ -69,6 +79,20 @@ impl Wielder {
     }
 
     pub(super) fn expire(&mut self, at: f64) {
+        if let Some((rate, until)) = self.regen {
+            let available = (at.min(until) - self.updated_at).max(0.) * rate;
+            let applied = available.min(self.missing_health());
+            self.health += applied;
+            self.regen_restored += applied;
+            self.regen_overheal += available - applied;
+            if at >= until { self.regen = None; }
+        }
+        if let Some((sprint, parkour, until)) = self.incarnon_motion {
+            let elapsed = (at.min(until) - self.updated_at).max(0.);
+            self.sprint_extra += elapsed * sprint;
+            self.parkour_extra += elapsed * parkour;
+            if at >= until { self.incarnon_motion = None; }
+        }
         if let Some((attribute, fraction, until)) = self.bonus {
             let extra = (at.min(until) - self.updated_at).max(0.) * fraction;
             match attribute {
@@ -91,9 +115,22 @@ impl Wielder {
             + if travel.parkour {
                 self.parkour_extra
             } else {
-                self.movement_extra
+                self.movement_extra + if travel.sprinting { self.sprint_extra } else { 0. }
             };
         crate::rules::geometry::Vec3(travel.velocity_mps.0.map(|v| v * elapsed))
+    }
+
+    pub(super) fn start_finisher_regen(&mut self, rate: f64, until: f64) {
+        self.regen = Some((rate, until));
+    }
+
+    pub(super) fn start_incarnon_motion(&mut self, sprint: f64, parkour: f64, until: f64) {
+        self.incarnon_motion = Some((sprint, parkour, until));
+    }
+
+    pub(super) fn settle_regen(&mut self, totals: &mut IncomingDamage) {
+        totals.melee_health_restored += std::mem::take(&mut self.regen_restored);
+        totals.overhealing += std::mem::take(&mut self.regen_overheal);
     }
 
     pub(super) fn energy_fraction(&self) -> f64 {
@@ -184,6 +221,37 @@ mod tests {
     use crate::model::TennoStat;
 
     #[test]
+    fn finisher_regen_earns_health_only_during_the_window() {
+        let mut runtime = ArcRuntime::default();
+        let state = runtime.wielder_at(default_tenno(), 2.);
+        let mut totals = IncomingDamage::default();
+        state.start_finisher_regen(40., 12.);
+        state.expire(4.);
+        let cost = state.pay_health(0.8);
+        state.expire(5.);
+        assert!((state.missing_health() - (cost - 40.).max(0.)).abs() < 1e-9);
+        state.start_finisher_regen(40., 15.);
+        state.expire(25.);
+        state.settle_regen(&mut totals);
+        assert_eq!(totals.melee_health_restored, cost.min(440.));
+        assert_eq!(totals.overhealing, 520. - cost.min(440.));
+    }
+
+    #[test]
+    fn incarnon_travel_integrates_sprint_and_parkour_only_while_armed() {
+        use crate::{model::PlayerTravel, rules::geometry::Vec3};
+        let mut runtime = ArcRuntime::default();
+        let state = runtime.wielder_at(default_tenno(), 10.);
+        state.start_incarnon_motion(0.2, 0.2, 190.);
+        state.expire(200.);
+        for (sprinting, parkour, expected) in [(false, false, 200.), (true, false, 236.),
+            (false, true, 236.), (true, true, 236.)] {
+            let travel = PlayerTravel { velocity_mps: Vec3([1., 0., 0.]), sprinting, parkour };
+            assert_eq!(state.travel_offset(travel).0[0], expected);
+        }
+    }
+
+    #[test]
     fn entropy_restores_rank_zero_energy_and_adds_unmodded_capacity() {
         let mut frame = default_tenno().clone();
         frame.id = "volt_prime".into();
@@ -209,6 +277,7 @@ mod tests {
             let frame = default_tenno();
             let mut totals = IncomingDamage::default();
             let travel = PlayerTravel {
+                sprinting: false,
                 velocity_mps: Vec3([1., 0., 0.]),
                 parkour,
             };

@@ -83,6 +83,8 @@ pub struct SceneCover {
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PlayerTravel {
+    #[serde(default)]
+    pub sprinting: bool,
     pub velocity_mps: Vec3,
     #[serde(default)]
     pub parkour: bool,

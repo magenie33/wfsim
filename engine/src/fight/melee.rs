@@ -756,6 +756,9 @@ pub(super) fn after_swing(
                 {
                     incarnon.in_base_form = false;
                     incarnon.incarnon_until = t + window;
+                    if let Some((sprint, parkour)) = params.melee_perks.incarnon_mobility {
+                        arc.wielder_at(&params.tenno, t).start_incarnon_motion(sprint, parkour, t + window);
+                    }
                     stun_radius = params.melee_perks.finisher_stun_radius;
                     record_weapon(params, rec, ammo, incarnon);
                 }
@@ -1375,60 +1378,39 @@ pub(super) fn swing_this_shot(
         });
     let physical_bonus = physical_bonus.into_iter().chain(extra_bonus);
     let any_physical = physical_bonus.clone().any(|(_, b)| (b - 1.0).abs() > 1e-12);
-    // THE FLAT ADD RIDES BESIDE THE SWING, NEVER INSIDE IT (MEASUREMENTS
-    // M79). A stance's multiplier, a slam's and a heavy's are the WEAPON's,
-    // so the packet an Incarnon perk added keeps its size while the
-    // weapon's own base is multiplied: `mods x (base x swing + flat)`.
-    // Its IMPACT multiplier is treated the same way — the attack's own
-    // shape, on the attack's own base — which is a generalisation and not
-    // one of M79's four readings.
+    // A contact scales weapon base before ADD_BASE; the heavy combo scales both.
+    // R67 melee packet controls separate the channel weights from the status base.
     let unswung = active.unswung_fraction.clamp(0.0, 1.0);
+    let flat_scale = if active.combo_damage_applies && (tennokai_heavy || active.spends_combo) {
+        combo_multiplier
+    } else {
+        1.0
+    };
+    let swing_eff = (1.0 - unswung) * swing_mult + unswung * flat_scale;
+    let mut direct_pre_snap = pre_quantization.scale(swing_eff);
     let swung;
-    // The ledger retains the swung, unquantized vector.
-    let mut direct_pre_snap = *pre_quantization;
-    // What the fold did to the whole base, and to the WEAPON's half of it.
-    // The two differ exactly when a flat add is present, and the GunCO
-    // bracket needs the second: it reads the weapon's base and takes the
-    // swing with it, where the flat packet takes neither.
-    let (mut swing_eff, mut swing_on_weapon) = (1.0, 1.0);
-    let (qvec, modded_base) = if (swing_mult - 1.0).abs() > 1e-12 || any_physical {
-        let flat = qvec.scale(unswung);
-        let mut v = qvec.scale((1.0 - unswung) * swing_mult);
-        direct_pre_snap = pre_quantization.scale((1.0 - unswung) * swing_mult);
-        for (ty, bonus) in physical_bonus {
-            if (bonus - 1.0).abs() > 1e-12 {
-                let extra = v.get(ty) * (bonus - 1.0);
-                v.add(ty, extra);
-                let pre_snap_extra = direct_pre_snap.get(ty) * (bonus - 1.0);
-                direct_pre_snap.add(ty, pre_snap_extra);
-            }
+    let (qvec, modded_base) = if swing_eff != 1.0 || any_physical {
+        let mut vector = qvec.scale(swing_eff);
+        for (ty, scale) in physical_bonus {
+            vector.add(ty, vector.get(ty) * (scale - 1.0));
+            direct_pre_snap.add(ty, direct_pre_snap.get(ty) * (scale - 1.0));
         }
-        // The ModifiedBase grows by the same share the vector did, so
-        // the quantization grid stays proportional to what is on it.
-        let before = qvec.total() * (1.0 - unswung) * swing_mult;
-        let shape = if before > 0.0 { v.total() / before } else { 1.0 };
-        swing_on_weapon = swing_mult * shape;
-        swing_eff = (1.0 - unswung) * swing_on_weapon + unswung;
-        let mb = modded_base * swing_eff;
-        for (ty, amount) in flat.iter_nonzero() {
-            v.add(ty, amount);
-        }
-        for (ty, amount) in pre_quantization.scale(unswung).iter_nonzero() {
-            direct_pre_snap.add(ty, amount);
-        }
-        swung = v;
-        (&swung, mb)
+        swung = vector;
+        (&swung, modded_base * swing_eff)
     } else {
         (qvec, modded_base)
     };
-    // …AND THE CO BRACKET FOLLOWS THE WEAPON'S HALF. `active`'s fraction is
-    // read against the UNSWUNG base; once the swing has landed on one half
-    // only, the share the term reads is a different number.
-    let co_base = if swing_eff > 0.0 {
-        active.co_base.against(active.co_base.of() * swing_eff / swing_on_weapon)
+    let co_base = if swing_eff > 0.0 && swing_mult > 0.0 {
+        active.co_base.against(active.co_base.of() * swing_eff / swing_mult)
     } else {
         active.co_base
     };
+    // Apply the contact's measured ratio after the weapon and evolution base split.
+    // A 1.25x contact can read a 1.5x reference, so the result can exceed unity.
+    let co_scale = swing.as_ref().and_then(|h| h.event_timing).map_or(1.0, |e| e.additive_co_scale);
+    let co_base = if co_scale != 1.0 && active.co_behavior == crate::model::CoBehavior::AdditiveWithBaseDamage {
+        crate::model::CoBase::unclamped(co_base.of() * co_base.fraction() * co_scale, co_base.of(), co_base.stage())
+    } else { co_base };
     Swung {
         swing,
         initial_now,

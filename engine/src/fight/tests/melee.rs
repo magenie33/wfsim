@@ -538,23 +538,9 @@ fn maiming_strike_pays_the_slide_and_no_other_swing() {
 
 /// **CONDITION OVERLOAD IS UNCONDITIONAL, AND IT SKIPS A SLAM.**
 ///
-/// Two facts, one card, and this engine had the first one wrong for a day:
-/// melee's Condition Overload was routed through the Galvanized family's
-/// path, which EARNS the same payload on a kill and therefore opens at zero
-/// stacks — so the most important mod in the melee pool paid exactly
-/// nothing, in all seven modes. `starts_full` is the fix and this is what
-/// pins it.
-///
-/// THE SECOND FACT WAS ALREADY RIGHT and is asserted so it stays that way:
-/// *"This damage does not apply to Slams, Heavy Slams, or Radial Attack
-/// explosions"* — which falls out of `takes_condition_overload` defaulting
-/// to false on an explosion, rather than being arranged.
-///
-/// THE THREE MODES ARE THREE DIFFERENT ANSWERS and that is the point: a
-/// light combo lands four swings a cycle into a target carrying statuses,
-/// a heavy lands fewer, and a slam is a radial that takes none of it.
+/// R67 direct blade and non-thrown slam packet controls.
 #[test]
-fn condition_overload_pays_a_swing_and_never_a_slam() {
+fn condition_overload_pays_direct_melee_and_non_thrown_slams() {
     let gain = |form: &str| {
         let with = magistar(
             form, &["primed_fever_strike", "volcanic_edge", "condition_overload"], 60.0, None,
@@ -568,10 +554,10 @@ fn condition_overload_pays_a_swing_and_never_a_slam() {
     let slam = gain("magistar_heavy_slam");
     assert!(light > 1.5, "Condition Overload bought a combo build x{light:.4}");
     assert!(heavy > 1.1, "Condition Overload bought a heavy build x{heavy:.4}");
-    assert!(
-        (slam - 1.0).abs() < 1e-9,
-        "Condition Overload paid a SLAM x{slam:.6} — the card says it does not",
-    );
+    assert!(slam > 1.5, "slam gain {slam}");
+    let glaive = crate::model::WeaponBase::from_data("glaive_prime_heavy_slam", false, &[]);
+    let glaive = crate::build::loadout::resolve(&glaive, &[], crate::model::StackPolicy::Emergent);
+    assert!(!glaive.radial.unwrap().takes_condition_overload);
 }
 
 
@@ -2452,4 +2438,158 @@ fn chill_slows_an_incoming_attack_only_until_each_stack_expires() {
     let mut attacks = vec![incoming::IncomingAttack::new(0, hit)];
     let (_, fired) = incoming::next(&mut attacks, &[body], 4., 4.).unwrap();
     assert!((fired.at - 3.05).abs() < 1e-9);
+}
+
+#[test]
+fn nami_solo_multihit_stances_read_their_measured_co_references() {
+    use crate::model::{StackPolicy, WeaponBase};
+    use crate::record::{Kind, Origin};
+
+    let hits = |form: &str, stance: &str, with_co: bool, evos: &[&str]| {
+        let base = WeaponBase::from_data(form, false, evos);
+        let pool = crate::data::mods::pool_for_weapon("nami_solo");
+        let mut ids = vec![stance];
+        if with_co { ids.push("condition_overload"); }
+        let cards = named_combo_mods(&pool, &ids, &base);
+        let panel = crate::build::loadout::resolve(&base, &cards, StackPolicy::Emergent);
+        let mut p = FightParams::from_panel(&panel, &crate::arena::Arena::training(9.), &ArcaneFx::none());
+        p.foe.base_health = 1e12;
+        p.critical_inputs = None;
+        p.base_crit_chance = 0.;
+        p.forced_procs = vec![DamageType::Impact];
+        p.status_chance = 0.;
+        p.base_status_chance = 0.;
+        p.body_parts = mono_body(1.);
+        let rec = record(&p, 7, 0., 9., 10000, 0);
+        rec.events().iter().filter_map(|e| match &e.kind {
+            Kind::Damage(d) if d.origin == Origin::Own && !d.radial => Some((e.t, d.raw)),
+            _ => None,
+        }).collect::<Vec<_>>()
+    };
+    let bare = hits("nami_solo", "cyclone_kraken", false, &[]);
+    let co = hits("nami_solo", "cyclone_kraken", true, &[]);
+    assert!(bare.len() >= 6 && co.len() >= 6, "{bare:?}, {co:?}");
+    // First contact supplies Impact. Inputs two and three keep that one type.
+    assert_eq!(co[0], bare[0]);
+    for (i, direct_multiplier) in [(1, 2.), (2, 1.), (3, 1.), (4, 2.), (5, 4.)] {
+        assert_eq!(co[i].0, bare[i].0);
+        let expected = bare[i].1 * (1. + 0.7998 / direct_multiplier);
+        assert!((co[i].1 - expected).abs() < 0.01, "hit {i}: {:?}, {:?}, expected {expected}", bare[i], co[i]);
+    }
+
+    let evo = ["nami_solo_masters_flourish"];
+    let evolved = hits("nami_solo", "cyclone_kraken", false, &evo);
+    let evolved_co = hits("nami_solo", "cyclone_kraken", true, &evo);
+    for (i, swing) in [(3, 1.), (4, 2.), (5, 4.)] {
+        let expected = 1. + 80. / (172. * swing);
+        assert!((evolved[i].1 / bare[i].1 - expected).abs() < 1e-6, "hit {i}: {:?} / {:?}", evolved[i], bare[i]);
+        assert!((evolved[i].1 - (172. * swing + 80.)).abs() < 0.01);
+        let observed_bonus = evolved_co[i].1 - evolved[i].1;
+        assert!((observed_bonus - 137.56561).abs() < 0.01);
+        assert!((observed_bonus - (co[i].1 - bare[i].1)).abs() < 0.01);
+    }
+
+    let drawn = hits("nami_solo", "cyclone_kraken", false, &["nami_solo_brigands_frenzy"]);
+    assert!(drawn[0].0 < evolved[0].0 && evolved[0].0 < 4.);
+    assert!(drawn[1].0 > 4.);
+    for i in 2..6 {
+        assert_eq!(drawn[i].1, evolved[i].1);
+        let drawn_interval = drawn[i].0 - drawn[i - 1].0;
+        let held_interval = evolved[i].0 - evolved[i - 1].0;
+        assert!((drawn_interval - held_interval).abs() < 1e-9);
+    }
+
+    // A 1.25x machete heavy contact reads a 1.5x CO reference.
+    let bare = hits("nami_solo_heavy", "sundering_weave", false, &[]);
+    let co = hits("nami_solo_heavy", "sundering_weave", true, &[]);
+    assert_eq!(bare[0], co[0]);
+    assert!((co[1].1 - bare[1].1 * (1. + 0.7998 * 1.5 / 1.25)).abs() < 0.01,
+        "heavy second contact: {:?}, {:?}", bare[1], co[1]);
+
+}
+
+#[test]
+fn nami_solo_evolution_choices_apply_to_their_own_events() {
+    use crate::data::apl::PreAction;
+    use crate::model::{BuffGrant, BuffTrigger, StackPolicy, WeaponBase};
+    let panel = |perk| {
+        let base = WeaponBase::from_data("nami_solo", true, &["nami_solo_evo1_incarnon_form", perk]);
+        crate::build::loadout::resolve(&base, &[], StackPolicy::Emergent)
+    };
+    let draw = panel("nami_solo_brigands_frenzy");
+    let mut params = FightParams::from_panel(&draw, &crate::arena::Arena::training(10.), &ArcaneFx::none());
+    let buff = params.stacking_buffs.iter().find(|b| b.trigger == BuffTrigger::Equip).unwrap();
+    assert_eq!((buff.grant, buff.duration, buff.max_stacks), (BuffGrant::FireRate, 4., 1));
+    assert!((buff.per_stack - params.unmodded_fire_rate * 0.3).abs() < 1e-9);
+    assert!(params.precombat().iter().any(|a| a.action == PreAction::Equip));
+    params.stacking_buffs.iter_mut().for_each(|b| b.initial_stacks = 0);
+    assert!(!params.precombat().iter().any(|a| a.action == PreAction::Equip));
+    assert!(params.melee_perks.finisher_kill_regen.is_none());
+    let heal = panel("nami_solo_masters_flourish");
+    assert_eq!(heal.melee_perks.finisher_kill_regen, Some((40., 10.)));
+    assert_eq!(heal.melee_perks.incarnon_mobility, Some((0.2, 0.2)));
+    let blade = WeaponBase::from_data("nami_solo", false, &["nami_solo_lone_blade"]);
+    for (manual, solo, expected) in [(false, false, 0.7), (true, false, 1.), (false, true, 1.)] {
+        let mut frame = crate::data::tenno::default_tenno().clone();
+        frame.state.melee_equipped = manual;
+        frame.state.solo_weapon = solo;
+        let panel = crate::build::loadout::resolve_for(&blade, &[], StackPolicy::Emergent, &frame);
+        assert_eq!(panel.follow_through, Some(expected));
+    }
+}
+
+#[test]
+fn lethal_ground_finisher_opens_the_wielders_healing_window() {
+    use crate::{build::loadout, data::tenno::IncomingHit, model::{StackPolicy, WeaponBase}};
+    let base = WeaponBase::from_data("nami_solo", false, &["nami_solo_masters_flourish"]);
+    let pool = crate::data::mods::pool_for_weapon("nami_solo");
+    let mods = named_combo_mods(&pool, &["cyclone_kraken"], &base);
+    let panel = loadout::resolve(&base, &mods, StackPolicy::Emergent);
+    let mut arena = crate::arena::Arena::training(14.);
+    arena.tenno.shield = 0.;
+    arena.tenno.incoming_hits.push(IncomingHit {
+        at: 0., damage: 90., projectile: false, source_body: None, windup_seconds: 0.,
+        blocking: false, ally_distance_m: None,
+    });
+    let mut p = FightParams::from_panel(&panel, &arena, &ArcaneFx::none());
+    p.foe.level = p.foe.base_level;
+    p.foe.mode = TargetMode::InstantRespawn;
+    p.foe.base_health = 750.;
+    p.foe.base_armor = 0.;
+    p.foe.base_shield = 0.;
+    p.foe.base_overguard = 0.;
+    p.independent_procs = &["knockdown"];
+    p.tenno.state.ground_finishers = true;
+    let outcome = run_once(&p, &mut Rng::new(17));
+    assert!(!p.downed_script.is_empty());
+    let incoming = outcome.incoming;
+    assert!(incoming.health_damage > 0.);
+    assert!(incoming.melee_health_restored > 0. && incoming.melee_health_restored <= incoming.health_damage + 1e-9, "kills {}, finisher damage {}, incoming {incoming:?}", outcome.kills, outcome.sources.direct_by_type[DamageType::True as usize]);
+    p.tenno.state.ground_finishers = false;
+    assert_eq!(run_once(&p, &mut Rng::new(17)).incoming.melee_health_restored, 0.);
+}
+
+#[test]
+fn redrawing_after_a_holster_restarts_the_four_second_window() {
+    use crate::model::{StackPolicy, WeaponBase};
+    let base = WeaponBase::from_data("nami_solo", false, &["nami_solo_brigands_frenzy"]);
+    let mods = crate::data::mods::pool_for_weapon("nami_solo");
+    let stance = named_combo_mods(&mods, &["cyclone_kraken"], &base);
+    let panel = crate::build::loadout::resolve(&base, &stance, StackPolicy::Emergent);
+    let mut p = FightParams::from_panel(&panel, &crate::arena::Arena::training(18.), &ArcaneFx::none());
+    p.tenno.melee_holsters = vec![[0., 5.], [8., 11.]];
+    let contacts = |p: &FightParams| {
+        let rec = record(p, 7, 0., 18., 10000, 0);
+        rec.events().iter().filter_map(|e| match &e.kind {
+            crate::record::Kind::Damage(d) if d.origin == crate::record::Origin::Own && !d.radial => Some(e.t),
+            _ => None,
+        }).collect::<Vec<_>>()
+    };
+    let times = contacts(&p);
+    assert!(times.iter().all(|&t| (5.0..8.).contains(&t) || t >= 11.));
+    let first = times[0] - 5.;
+    let redrawn = times.iter().copied().find(|&t| t >= 11.).unwrap() - 11.;
+    assert!((first - redrawn).abs() < 1e-8);
+    p.stacking_buffs.clear();
+    assert!(contacts(&p)[0] - 5. > first);
 }

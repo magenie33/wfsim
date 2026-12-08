@@ -103,7 +103,7 @@ impl PoolHistory {
                 scale = scale.min(dps / (self.sum + prev));
             }
         }
-        f64::from(peak * scale)
+        f64::from((raw as f32 * (peak / raw as f32)) * scale)
     }
 }
 
@@ -159,17 +159,17 @@ mod tests {
             (
                 "/Lotus/Types/Enemies/Acolytes/StrikerAcolyteAvatar",
                 14985.,
-                [10714., 2000., 1825.],
+                [10714., 2000., 1825., 1215.],
             ),
             (
                 "/Lotus/Types/Enemies/Corpus/Lawyers/LawyerAscensionAvatarA",
                 90000.,
-                [10714., 10714., 47368.],
+                [10553., 10553., 44366., 10067.],
             ),
             (
                 "/Lotus/Types/Enemies/NewWar/Archons/ArchonAmarAvatarPNW",
                 90000.,
-                [2069., 1667., 1470.],
+                [2069., 1667., 1470., 726.],
             ),
         ] {
             let binding = serde_norway::from_str(&format!("fixed_post_crit: {path}")).unwrap();
@@ -193,7 +193,15 @@ mod tests {
                     .damage(raw, frame as f64 / 60., rules, profile, 100, 20000.)
                     .round();
             }
-            assert_eq!([hits[0], hits[3], hits[4]], expected, "{path}");
+            let shotgun = super::super::WeaponDamageRules {
+                rate: 4.,
+                native_multishot: true,
+                ..rules
+            };
+            let fourth = history
+                .damage(12000., 5. / 60., shotgun, profile, 100, 20000.)
+                .round();
+            assert_eq!([hits[0], hits[3], hits[4], fourth], expected, "{path}");
         }
     }
 
@@ -231,5 +239,41 @@ mod tests {
         let predicted = raw / (1. + raw / knee);
         let actual = PoolHistory::default().damage(raw, 0., shotgun, profile, 65, 7500.);
         assert_eq!(actual.round(), predicted.round());
+    }
+    #[test]
+    fn rate_ten_boundary_with_ten_thousand_exposed_health() {
+        let rules = super::super::WeaponDamageRules {
+            rate: 10.,
+            ..1.0.into()
+        };
+        for (raw, expected) in [(199837712., 9999.), (199837728., 10000.)] {
+            let hit = PoolHistory::default().damage(raw, 0., rules, profile(), 100, 10000.);
+            assert_eq!(hit.round(), expected);
+        }
+    }
+
+    #[test]
+    fn ascension_sister_uses_absolute_peak_floor() {
+        use crate::data::enemies::AttenuationSpec;
+        let binding = serde_norway::from_str(
+            "fixed_post_crit: /Lotus/Types/Enemies/Corpus/Lawyers/LawyerAscensionAvatarA",
+        )
+        .unwrap();
+        let AttenuationSpec::Fixed {
+            fixed_post_crit: profile,
+        } = binding
+        else {
+            panic!()
+        };
+        let rules = super::super::WeaponDamageRules {
+            rate: 2.,
+            ..1.0.into()
+        };
+        assert_eq!(
+            PoolHistory::default()
+                .damage(25000., 0., rules, profile, 55, 250000.)
+                .round(),
+            19444.
+        );
     }
 }

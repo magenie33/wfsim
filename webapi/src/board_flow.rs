@@ -170,7 +170,7 @@ pub fn observation(record: &Value, raw: Option<&Value>) -> Value {
                 "strategy","search_strategy","candidate_runs","finalists","final_runs","max_evals","max_jobs",
                 "build_min","build_size","every_rank","screen_ratio","keep_ratio","shard","shards","threads",
                 "quick_fleet","arcanes","modes","valence","exilus","stance","assemblies"] {object.remove(field);}
-            for field in ["custom_enemies","also_acting","incoming_hits"] {
+            for field in ["custom_enemies","also_acting","incoming_hits","melee_holsters"] {
                 if object.get(field).is_some_and(|v|v.as_array().is_some_and(Vec::is_empty)) {object.remove(field);}
             }
             for field in ["carried_melee", "carried_primary"] {
