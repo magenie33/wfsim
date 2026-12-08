@@ -971,7 +971,7 @@ fn simulate_report(v: &Value, ready: Ready, s: Summary, series: RunSeries) -> Va
             (half(0) << 32) | (half(1) & 0xffff_ffff)
         });
         let state = pinned.unwrap_or(m.rng_state);
-        let rep = if want.is_empty() {
+        let rep = if want.is_empty() && !params.others.is_empty() {
             wfsim_engine::fight::replay(&params, state, wfsim_engine::fight::REPLAY_FRAMES)
         } else {
             wfsim_engine::fight::replay_following(
