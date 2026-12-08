@@ -212,8 +212,10 @@ statement, preserving one snapshot without sorting the whole window at once.
 
 Countries `XX`, `ZZ`, empty or invalid are `unknown`, never `overseas`.
 A browser observed in multiple markets is also unknown for the window;
-its total visitor count remains one. The direct website proxy supplies `XX`,
-so country-based comparisons do not establish a change in audience geography.
+its total visitor count remains one. A direct website proxy without edge
+geography supplies `XX`, while a verified CDN edge behind it may forward its
+two-letter country code; treat routing changes as a boundary when comparing
+audience geography.
 The log report classifies its source points; already kept daily totals retain
 the classification used when they were written.
 

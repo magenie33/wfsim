@@ -29,6 +29,16 @@ assert.equal(clientIp(restored, env), "203.0.113.9");
 assert.equal(restored.cf.country, "XX");
 assert.equal(restored.headers.get("cf-ipcountry"), "XX");
 assert(!restored.headers.has("x-wfsim-website"));
+assert(!restored.headers.has("x-wfsim-website-country"));
+const withCountry = websiteRequest(request({ "x-wfsim-website-country": "cn" }), env);
+assert.equal(withCountry.cf.country, "CN");
+assert.equal(withCountry.headers.get("cf-ipcountry"), "CN");
+assert(!withCountry.headers.has("x-wfsim-website-country"));
+for (const bad of ["", "ZZ", "INVALID", "C1"]) {
+  const fallback = websiteRequest(request({ "x-wfsim-website-country": bad }), env);
+  assert.equal(fallback.cf.country, "XX");
+  assert.equal(fallback.headers.get("cf-ipcountry"), "XX");
+}
 const relay = websiteRequest(request({ "x-wfsim-relay": env.RELAY_SECRET,
   "x-wfsim-client-ip": "192.0.2.8", "x-wfsim-website-ip": "2001:db8::9" }), env);
 assert.equal(clientIp(relay, env), "2001:db8::9");

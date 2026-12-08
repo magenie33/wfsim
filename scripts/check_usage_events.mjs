@@ -187,6 +187,22 @@ check("a preflight is answered", r.status === 204 && r.headers.get("access-contr
   const rows = await points();
   check("a trusted website proxy writes its usage point with unknown reader country",
     r.status === 204 && rows.length === before + 1 && rows.some((p) => p.country === "XX"));
+  const proxiedGeo = Object.assign(new Request("https://backend.invalid/api/e", {
+    method: "POST", body: JSON.stringify(good),
+    headers: { "x-wfsim-website": "usage-check", "x-wfsim-website-ip": "192.0.2.1", "x-wfsim-website-country": "CN" },
+  }), { cf: { country: "US" } });
+  r = await worker.fetch(proxiedGeo, { ...env, WEBSITE_PROXY_SECRET: "usage-check" }, CTX);
+  const rowsGeo = await points();
+  check("a trusted website proxy with verified edge country preserves that country",
+    r.status === 204 && rowsGeo.length === before + 2 && rowsGeo[rowsGeo.length - 1].country === "CN");
+  const regionReq = Object.assign(new Request("https://backend.invalid/api/region", {
+    method: "GET",
+    headers: { "x-wfsim-website": "usage-check", "x-wfsim-website-ip": "192.0.2.1", "x-wfsim-website-country": "CN" },
+  }), { cf: { country: "US" } });
+  const regionRes = await worker.fetch(regionReq, { ...env, WEBSITE_PROXY_SECRET: "usage-check" }, CTX);
+  const regionJson = await regionRes.json();
+  check("a trusted website proxy with verified edge country answers /api/region with that country",
+    regionRes.status === 200 && regionJson.country === "CN", JSON.stringify(regionJson));
 }
 
 // THE KEPT DAYS (worker/usage_days.js): one definition of a result, totals
