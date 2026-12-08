@@ -1114,3 +1114,22 @@ fn persistent_spawn_scales_stripped_health_damage_before_attenuation() {
     assert_eq!(hit.health, 100.);
     assert_eq!(state.health, 507705.);
 }
+
+#[test]
+fn spawned_acolyte_neutral_pool_replays_armor_and_complete_strip() {
+    let unit = crate::data::enemies::all().into_iter().find(|u| u.id == "angst").unwrap();
+    for (level, armor, input, armored, stripped) in [(101, 682., 400., 55., 100.), (676, 2698., 1000., 25., 250.)] {
+        let foe = unit.target_params(level, true, false, TargetMode::InstantRespawn).unwrap();
+        assert_eq!(foe.armor(), armor);
+        for ty in [DamageType::Impact, DamageType::Heat] {
+            for (armor_multiplier, expected) in [(1., armored), (0., stripped)] {
+                let mut state = TargetState::spawn(&foe, crate::rules::space::Vec2::new(0., 0.));
+                state.shield = 0.;
+                let mut mit = DebuffState::default().mitigation(0., 1., 0., 1.);
+                mit.armor_multiplier = armor_multiplier;
+                let hit = state.apply(input, TypeShares::single(ty), false, 0., &foe, false, &mit, 1., None);
+                assert_eq!(hit.health, expected, "level {level}, {ty:?}");
+            }
+        }
+    }
+}

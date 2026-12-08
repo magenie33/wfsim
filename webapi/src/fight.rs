@@ -562,6 +562,14 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
         get_f64(v, "headshot_pct", default_headshot_pct(info)),
     );
     let mut tenno = tenno_from(v, info);
+    if let Some(intervals) = v.get("melee_holsters").filter(|x| !x.is_null()) {
+        tenno.melee_holsters = serde_json::from_value(intervals.clone())
+            .map_err(|_| err_json("melee_holsters requires pairs of holster and draw times"))?;
+        if tenno.melee_holsters.iter().any(|&[start, end]| start < 0. || end - start < 1. / 60. - 1e-9)
+            || tenno.melee_holsters.windows(2).any(|w| w[1][0] <= w[0][1]) {
+            return Err(err_json("melee_holsters needs ordered, separate intervals of at least one frame"));
+        }
+    }
     if let Some(hits) = v.get("incoming_hits").filter(|x| !x.is_null()) {
         tenno.incoming_hits = serde_json::from_value(hits.clone())
             .map_err(|_| err_json("incoming_hits requires at, damage, blocking and optional ally_distance_m"))?;

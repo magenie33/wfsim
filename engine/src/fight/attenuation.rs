@@ -162,6 +162,11 @@ mod tests {
                 [10714., 2000., 1825., 1215.],
             ),
             (
+                "/Lotus/Types/Enemies/Corpus/Lawyers/LawyerAscensionAvatarA",
+                90000.,
+                [10553., 10553., 44366., 10067.],
+            ),
+            (
                 "/Lotus/Types/Enemies/NewWar/Archons/ArchonAmarAvatarPNW",
                 90000.,
                 [2069., 1667., 1470., 726.],

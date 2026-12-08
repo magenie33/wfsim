@@ -99,14 +99,16 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
-          "combo_points": 2.0
+          "combo_points": 2.0,
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 0.237240791954,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
-          "combo_points": 2.0
+          "combo_points": 2.0,
+          "co_multiplier": 1.0
         }
       ]
     },
@@ -124,7 +126,8 @@
           "forced_procs": [
             "impact",
             "slash"
-          ]
+          ],
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 0.173046363777,
@@ -135,7 +138,8 @@
           "forced_procs": [
             "impact",
             "slash"
-          ]
+          ],
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 0.843601090065,
@@ -170,27 +174,30 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/ArchonTridentPlayerAttackA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/ArchonTridentPlayerAttackA",
       "animation": "/Lotus/Animations/Tenno/Melee/PoleArm/LightningSlamGround_anim.fbx",
-      "duration_seconds": 3.266667,
+      "duration_seconds": 4.083333689154,
       "events": [
         {
-          "at_seconds": 1.0208334375,
+          "at_seconds": 1.27604177786,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
           "combo_points": 2.0,
           "forced_procs": [
             "electricity"
-          ]
+          ],
+          "co_multiplier": 1.0
         },
         {
-          "at_seconds": 2.315191468911,
+          "at_seconds": 2.893989293015,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
           "combo_points": 3.0,
           "forced_procs": [
-            "slash"
-          ]
+            "slash",
+            "ragdoll"
+          ],
+          "co_multiplier": 1.0
         }
       ]
     },
@@ -348,10 +355,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/AxeBranchThreeAA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/AxeBranchThreeAA",
       "animation": "/Lotus/Animations/Tenno/Melee/Axe/GreatSwordBranchComboA1_anim.fbx",
-      "duration_seconds": 1.166667,
+      "duration_seconds": 0.9333336,
       "events": [
         {
-          "at_seconds": 0.5833335,
+          "at_seconds": 0.4666668,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
@@ -366,10 +373,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/AxeBranchThreeAB": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/AxeBranchThreeAB",
       "animation": "/Lotus/Animations/Tenno/Melee/Axe/GreatSwordBranchComboA2_anim.fbx",
-      "duration_seconds": 1.133333,
+      "duration_seconds": 0.9066664,
       "events": [
         {
-          "at_seconds": 0.607721510592,
+          "at_seconds": 0.486177208474,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -381,10 +388,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/AxeBranchThreeAC": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/AxeBranchThreeAC",
       "animation": "/Lotus/Animations/Tenno/Melee/Axe/GreatSwordBranchComboA3_anim.fbx",
-      "duration_seconds": 1.5,
+      "duration_seconds": 1.2,
       "events": [
         {
-          "at_seconds": 0.1754025,
+          "at_seconds": 0.140322,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -392,7 +399,7 @@
           "combo_points": 2.0
         },
         {
-          "at_seconds": 1.070565015,
+          "at_seconds": 0.856452012,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 5.0,
@@ -403,7 +410,7 @@
           ]
         },
         {
-          "at_seconds": 1.170363045,
+          "at_seconds": 0.936290436,
           "kind": "slam",
           "multiplier": 1.0,
           "combo_points": 1
@@ -452,10 +459,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/AxeBranchThreeBC": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/AxeBranchThreeBC",
       "animation": "/Lotus/Animations/Tenno/Melee/Axe/GreatSwordBranchComboB3_anim.fbx",
-      "duration_seconds": 1.466667,
+      "duration_seconds": 1.275362635137,
       "events": [
         {
-          "at_seconds": 0.20533338,
+          "at_seconds": 0.178550768919,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -463,7 +470,7 @@
           "combo_points": 2.0
         },
         {
-          "at_seconds": 0.64533348,
+          "at_seconds": 0.56115955946,
           "kind": "sweep",
           "hand": 3,
           "multiplier": 1.0,
@@ -473,7 +480,7 @@
           ]
         },
         {
-          "at_seconds": 1.056000284,
+          "at_seconds": 0.918261135559,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
@@ -802,17 +809,17 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/AxeQuickThreeA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/AxeQuickThreeA",
       "animation": "/Lotus/Animations/Tenno/Melee/Axe/GreatSwordCombo1A_anim.fbx",
-      "duration_seconds": 1.133333,
+      "duration_seconds": 0.9066664,
       "events": [
         {
-          "at_seconds": 0.067999978867,
+          "at_seconds": 0.054399983094,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
           "combo_points": 1.0
         },
         {
-          "at_seconds": 0.721162443227,
+          "at_seconds": 0.576929954582,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
@@ -938,14 +945,16 @@
           "forced_procs": [
             "puncture"
           ],
-          "status_multiplier": 3.0
+          "status_multiplier": 3.0,
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 0.798933057333,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
-          "combo_points": 3.0
+          "combo_points": 3.0,
+          "co_multiplier": 1.0
         }
       ]
     },
@@ -959,17 +968,17 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
-          "combo_points": 1.0,
-          "forced_procs": [
-            "puncture"
-          ]
+          "combo_points": 1.0
         },
         {
           "at_seconds": 0.468666426333,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
-          "combo_points": 1.0
+          "combo_points": 1.0,
+          "forced_procs": [
+            "puncture"
+          ]
         }
       ]
     },
@@ -996,7 +1005,8 @@
           "combo_points": 3.0,
           "forced_procs": [
             "puncture"
-          ]
+          ],
+          "co_multiplier": 1.0
         }
       ]
     },
@@ -1068,7 +1078,8 @@
           "combo_points": 0,
           "forced_procs": [
             "puncture"
-          ]
+          ],
+          "co_multiplier": 1.0
         }
       ]
     },
@@ -1103,7 +1114,8 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
-          "combo_points": 2.0
+          "combo_points": 2.0,
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 0.736666427333,
@@ -1133,10 +1145,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/BayonetSlideA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/BayonetSlideA",
       "animation": "/Lotus/Animations/Tenno/Melee/Bayonet/SlideSlash_anim.fbx",
-      "duration_seconds": 0.933333,
+      "duration_seconds": 0.622222,
       "events": [
         {
-          "at_seconds": 0.279999909333,
+          "at_seconds": 0.186666606222,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -1192,7 +1204,7 @@
           "forced_procs": [
             "knockdown"
           ],
-          "slash_multiplier": 2
+          "slash_multiplier": 2.0
         }
       ]
     },
@@ -1577,7 +1589,10 @@
           "hand": 0,
           "multiplier": 4.0,
           "co_multiplier": 1.0,
-          "combo_points": 4.0
+          "combo_points": 4.0,
+          "forced_procs": [
+            "big_stagger"
+          ]
         }
       ]
     },
@@ -1883,8 +1898,9 @@
           "at_seconds": 0.418176141347,
           "kind": "sweep",
           "hand": 1,
-          "multiplier": 1.0,
-          "combo_points": 1.0
+          "multiplier": 0.5,
+          "combo_points": 1.0,
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 0.482999606937,
@@ -1898,8 +1914,7 @@
           "at_seconds": 0.617731414374,
           "kind": "sweep",
           "hand": 1,
-          "multiplier": 0.5,
-          "co_multiplier": 1.0,
+          "multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -2180,17 +2195,17 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/DaggerBranchAD": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/DaggerBranchAD",
       "animation": "/Lotus/Animations/Tenno/Melee/Dagger/BranchComboA4_anim.fbx",
-      "duration_seconds": 0.966667,
+      "duration_seconds": 0.69047644033,
       "events": [
         {
-          "at_seconds": 0.312162874309,
+          "at_seconds": 0.222973485447,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
           "combo_points": 1.0
         },
         {
-          "at_seconds": 0.551756133261,
+          "at_seconds": 0.39411153047,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
@@ -2240,10 +2255,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/DaggerChargeComboAA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/DaggerChargeComboAA",
       "animation": "/Lotus/Animations/Tenno/Melee/Dagger/PointedWindA_anim.fbx",
-      "duration_seconds": 0.4,
+      "duration_seconds": 0.266666666667,
       "events": [
         {
-          "at_seconds": 0.0324117988,
+          "at_seconds": 0.021607865867,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -2279,10 +2294,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/DaggerChargeComboAD": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/DaggerChargeComboAD",
       "animation": "/Lotus/Animations/Tenno/Melee/Dagger/PointedWindD_anim.fbx",
-      "duration_seconds": 0.566667,
+      "duration_seconds": 0.377778,
       "events": [
         {
-          "at_seconds": 0.02903562098,
+          "at_seconds": 0.019357080653,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
@@ -2290,7 +2305,7 @@
           "combo_points": 3.0
         },
         {
-          "at_seconds": 0.301835171883,
+          "at_seconds": 0.201223447922,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
@@ -2313,7 +2328,7 @@
           "hand": 0,
           "multiplier": 2.0,
           "combo_points": 2.0,
-          "slash_multiplier": 1.1
+          "slash_multiplier": 1.100000023841858
         }
       ]
     },
@@ -2569,7 +2584,10 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
-          "combo_points": 2.0
+          "combo_points": 2.0,
+          "forced_procs": [
+            "big_stagger"
+          ]
         }
       ]
     },
@@ -2658,7 +2676,8 @@
           "forced_procs": [
             "impact",
             "slash"
-          ]
+          ],
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 0.369041866101,
@@ -2668,7 +2687,8 @@
           "combo_points": 0,
           "forced_procs": [
             "knockdown"
-          ]
+          ],
+          "co_multiplier": 1.0
         }
       ]
     },
@@ -2690,54 +2710,56 @@
           "forced_procs": [
             "impact",
             "slash"
-          ]
+          ],
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 0.289044954204,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.5,
-          "combo_points": 0
+          "combo_points": 0,
+          "co_multiplier": 1.0
         }
       ]
     },
     "/Lotus/Weapons/Tenno/Melee/Attacks/DaggerQuickA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/DaggerQuickA",
       "animation": "/Lotus/Animations/Tenno/Melee/Dagger/Combo1A_anim.fbx",
-      "duration_seconds": 0.333333,
+      "duration_seconds": 0.222222,
       "events": [
         {
-          "at_seconds": 0.13584352749,
+          "at_seconds": 0.09056235166,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
           "combo_points": 1.0,
-          "puncture_multiplier": 2
+          "puncture_multiplier": 2.0
         }
       ]
     },
     "/Lotus/Weapons/Tenno/Melee/Attacks/DaggerQuickB": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/DaggerQuickB",
       "animation": "/Lotus/Animations/Tenno/Melee/Dagger/Combo1B_anim.fbx",
-      "duration_seconds": 0.433333,
+      "duration_seconds": 0.288888666667,
       "events": [
         {
-          "at_seconds": 0.234429257336,
+          "at_seconds": 0.156286171557,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
           "combo_points": 3.0,
-          "slash_multiplier": 2
+          "slash_multiplier": 2.0
         }
       ]
     },
     "/Lotus/Weapons/Tenno/Melee/Attacks/DaggerQuickC": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/DaggerQuickC",
       "animation": "/Lotus/Animations/Tenno/Melee/Dagger/Combo1C_anim.fbx",
-      "duration_seconds": 0.4,
+      "duration_seconds": 0.266666666667,
       "events": [
         {
-          "at_seconds": 0.0791228,
+          "at_seconds": 0.052748533333,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
@@ -2749,10 +2771,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/DaggerQuickCUnequipped": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/DaggerQuickCUnequipped",
       "animation": "/Lotus/Animations/Tenno/Melee/Dagger/Combo1C_anim.fbx",
-      "duration_seconds": 0.4,
+      "duration_seconds": 0.266666666667,
       "events": [
         {
-          "at_seconds": 0.0791228,
+          "at_seconds": 0.052748533333,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
@@ -2781,10 +2803,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/DaggerSlideA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/DaggerSlideA",
       "animation": "/Lotus/Animations/Tenno/Melee/Sword/SlideDaggerSlash_anim.fbx",
-      "duration_seconds": 0.933333,
+      "duration_seconds": 0.414814666667,
       "events": [
         {
-          "at_seconds": 0.266482447494,
+          "at_seconds": 0.118436643331,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -2915,7 +2937,7 @@
           "forced_procs": [
             "impact"
           ],
-          "slash_multiplier": 2
+          "slash_multiplier": 2.0
         },
         {
           "at_seconds": 0.635633819184,
@@ -2926,7 +2948,7 @@
           "forced_procs": [
             "impact"
           ],
-          "slash_multiplier": 2
+          "slash_multiplier": 2.0
         }
       ]
     },
@@ -3301,7 +3323,8 @@
           "forced_procs": [
             "slash",
             "knockdown"
-          ]
+          ],
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 0.249444131389,
@@ -3312,7 +3335,8 @@
           "forced_procs": [
             "slash",
             "knockdown"
-          ]
+          ],
+          "co_multiplier": 1.0
         }
       ]
     },
@@ -3334,7 +3358,8 @@
           "forced_procs": [
             "slash",
             "knockdown"
-          ]
+          ],
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 0.301716006,
@@ -3345,7 +3370,8 @@
           "forced_procs": [
             "slash",
             "knockdown"
-          ]
+          ],
+          "co_multiplier": 1.0
         }
       ]
     },
@@ -3493,10 +3519,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/DualDaggerSlideA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/DualDaggerSlideA",
       "animation": "/Lotus/Animations/Tenno/Melee/Sword/SlideSlash_anim.fbx",
-      "duration_seconds": 0.933333,
+      "duration_seconds": 0.622222,
       "events": [
         {
-          "at_seconds": 0.266482447494,
+          "at_seconds": 0.177654964996,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -3507,17 +3533,17 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/DualKatanaBlockForwardA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/DualKatanaBlockForwardA",
       "animation": "/Lotus/Animations/Tenno/Melee/DualSword/SunAndMoon/Attack1A_anim.fbx",
-      "duration_seconds": 0.833333,
+      "duration_seconds": 0.694444139072,
       "events": [
         {
-          "at_seconds": 0.192785756219,
+          "at_seconds": 0.160654790465,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
           "combo_points": 2.0
         },
         {
-          "at_seconds": 0.452736485572,
+          "at_seconds": 0.377280389652,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -3528,17 +3554,17 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/DualKatanaBlockForwardB": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/DualKatanaBlockForwardB",
       "animation": "/Lotus/Animations/Tenno/Melee/DualSword/SunAndMoon/Attack1B_anim.fbx",
-      "duration_seconds": 0.4,
+      "duration_seconds": 0.333333320088,
       "events": [
         {
-          "at_seconds": 0.008,
+          "at_seconds": 0.006666666402,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
           "combo_points": 2.0
         },
         {
-          "at_seconds": 0.161791204,
+          "at_seconds": 0.134825997976,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -3570,17 +3596,17 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/DualKatanaBlockForwardD": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/DualKatanaBlockForwardD",
       "animation": "/Lotus/Animations/Tenno/Melee/DualSword/SunAndMoon/Attack1D_anim.fbx",
-      "duration_seconds": 0.8,
+      "duration_seconds": 0.666666640176,
       "events": [
         {
-          "at_seconds": 0.470448016,
+          "at_seconds": 0.392039997755,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
           "combo_points": 2.0
         },
         {
-          "at_seconds": 0.698507216,
+          "at_seconds": 0.582089323537,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
@@ -3710,7 +3736,7 @@
           "co_multiplier": 6.0,
           "combo_points": 0,
           "forced_procs": [
-            "slash"
+            "impact"
           ]
         },
         {
@@ -3721,7 +3747,7 @@
           "co_multiplier": 6.0,
           "combo_points": 0,
           "forced_procs": [
-            "impact"
+            "slash"
           ]
         },
         {
@@ -3893,7 +3919,10 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
-          "combo_points": 1.0
+          "combo_points": 1.0,
+          "forced_procs": [
+            "big_stagger"
+          ]
         },
         {
           "at_seconds": 0.591039184,
@@ -4096,17 +4125,17 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 1.0,
-          "combo_points": 1.0
+          "combo_points": 1.0,
+          "forced_procs": [
+            "lifted"
+          ]
         },
         {
           "at_seconds": 0.056720573848,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
-          "combo_points": 1.0,
-          "forced_procs": [
-            "lifted"
-          ]
+          "combo_points": 1.0
         }
       ]
     },
@@ -4203,24 +4232,24 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/DualSwordChargeComboAB": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/DualSwordChargeComboAB",
       "animation": "/Lotus/Animations/Tenno/Melee/DualSword/ChargeAttackB_anim.fbx",
-      "duration_seconds": 1.6,
+      "duration_seconds": 1.454545423019,
       "events": [
         {
-          "at_seconds": 0.07054336,
+          "at_seconds": 0.064130325883,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 1.0,
           "combo_points": 1.0
         },
         {
-          "at_seconds": 0.1620592,
+          "at_seconds": 0.147326542261,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
           "combo_points": 1.0
         },
         {
-          "at_seconds": 0.751192,
+          "at_seconds": 0.68290180338,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
@@ -4228,7 +4257,7 @@
           "combo_points": 2.0
         },
         {
-          "at_seconds": 0.856052784,
+          "at_seconds": 0.778229786769,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -4707,10 +4736,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/DualSwordQuickA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/DualSwordQuickA",
       "animation": "/Lotus/Animations/Tenno/Melee/DualSword/Combo2A_anim.fbx",
-      "duration_seconds": 0.533333,
+      "duration_seconds": 0.355555333333,
       "events": [
         {
-          "at_seconds": 0.07466662,
+          "at_seconds": 0.049777746667,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
@@ -4721,10 +4750,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/DualSwordQuickAB": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/DualSwordQuickAB",
       "animation": "/Lotus/Animations/Tenno/Melee/DualSword/Combo2A_anim.fbx",
-      "duration_seconds": 0.533333,
+      "duration_seconds": 0.355555333333,
       "events": [
         {
-          "at_seconds": 0.07466662,
+          "at_seconds": 0.049777746667,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -4735,10 +4764,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/DualSwordQuickB": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/DualSwordQuickB",
       "animation": "/Lotus/Animations/Tenno/Melee/DualSword/Combo2B_anim.fbx",
-      "duration_seconds": 0.4,
+      "duration_seconds": 0.333333320088,
       "events": [
         {
-          "at_seconds": 0.072000004,
+          "at_seconds": 0.060000000949,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 1.0,
@@ -4749,10 +4778,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/DualSwordQuickBB": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/DualSwordQuickBB",
       "animation": "/Lotus/Animations/Tenno/Melee/DualSword/Combo2B_anim.fbx",
-      "duration_seconds": 0.4,
+      "duration_seconds": 0.333333320088,
       "events": [
         {
-          "at_seconds": 0.072000004,
+          "at_seconds": 0.060000000949,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
@@ -4763,10 +4792,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/DualSwordQuickC": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/DualSwordQuickC",
       "animation": "/Lotus/Animations/Tenno/Melee/DualSword/Combo1A_anim.fbx",
-      "duration_seconds": 0.533333,
+      "duration_seconds": 0.444444149006,
       "events": [
         {
-          "at_seconds": 0.13333325,
+          "at_seconds": 0.111111037252,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -4778,10 +4807,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/DualSwordQuickCB": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/DualSwordQuickCB",
       "animation": "/Lotus/Animations/Tenno/Melee/DualSword/Combo1A_anim.fbx",
-      "duration_seconds": 0.533333,
+      "duration_seconds": 0.444444149006,
       "events": [
         {
-          "at_seconds": 0.13333325,
+          "at_seconds": 0.111111037252,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
@@ -4842,17 +4871,17 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/DualSwordQuickE": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/DualSwordQuickE",
       "animation": "/Lotus/Animations/Tenno/Melee/DualSword/Combo1C_anim.fbx",
-      "duration_seconds": 0.6,
+      "duration_seconds": 0.499999980132,
       "events": [
         {
-          "at_seconds": 0.414,
+          "at_seconds": 0.344999986291,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
           "combo_points": 2.0
         },
         {
-          "at_seconds": 0.414,
+          "at_seconds": 0.344999986291,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
@@ -4863,10 +4892,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/DualSwordSlideA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/DualSwordSlideA",
       "animation": "/Lotus/Animations/Tenno/Melee/Sword/SlideSlash_anim.fbx",
-      "duration_seconds": 0.933333,
+      "duration_seconds": 0.622222,
       "events": [
         {
-          "at_seconds": 0.266482447494,
+          "at_seconds": 0.177654964996,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -4979,10 +5008,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/FistBranchAD": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/FistBranchAD",
       "animation": "/Lotus/Animations/Tenno/Melee/Gauntlets/BranchComboA4_anim.fbx",
-      "duration_seconds": 1.933333,
+      "duration_seconds": 1.5466664,
       "events": [
         {
-          "at_seconds": 0.338656122278,
+          "at_seconds": 0.270924897822,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -4990,28 +5019,28 @@
           "combo_points": 2.0
         },
         {
-          "at_seconds": 0.437718171865,
+          "at_seconds": 0.350174537492,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 1.0,
           "combo_points": 1.0
         },
         {
-          "at_seconds": 0.571338587493,
+          "at_seconds": 0.457070869994,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
           "combo_points": 1.0
         },
         {
-          "at_seconds": 0.709564124995,
+          "at_seconds": 0.567651299996,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 1.0,
           "combo_points": 1.0
         },
         {
-          "at_seconds": 1.40300239677,
+          "at_seconds": 1.122401917416,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
@@ -5313,7 +5342,7 @@
           "hand": 0,
           "multiplier": 4.0,
           "combo_points": 4.0,
-          "slash_multiplier": 2
+          "slash_multiplier": 2.0
         }
       ]
     },
@@ -5331,7 +5360,7 @@
           "forced_procs": [
             "impact"
           ],
-          "slash_multiplier": 2,
+          "slash_multiplier": 2.0,
           "status_multiplier": 2.0
         },
         {
@@ -5343,7 +5372,7 @@
           "forced_procs": [
             "impact"
           ],
-          "slash_multiplier": 2,
+          "slash_multiplier": 2.0,
           "status_multiplier": 2.0
         }
       ]
@@ -5359,7 +5388,7 @@
           "hand": 0,
           "multiplier": 2.5,
           "combo_points": 2.0,
-          "slash_multiplier": 2
+          "slash_multiplier": 2.0
         },
         {
           "at_seconds": 0.456916384404,
@@ -5367,7 +5396,7 @@
           "hand": 1,
           "multiplier": 2.5,
           "combo_points": 2.0,
-          "slash_multiplier": 2
+          "slash_multiplier": 2.0
         },
         {
           "at_seconds": 0.515873105746,
@@ -5510,7 +5539,7 @@
           "forced_procs": [
             "impact"
           ],
-          "slash_multiplier": 2
+          "slash_multiplier": 2.0
         }
       ]
     },
@@ -5525,7 +5554,7 @@
           "hand": 0,
           "multiplier": 5.0,
           "combo_points": 5.0,
-          "slash_multiplier": 2,
+          "slash_multiplier": 2.0,
           "forced_procs": [
             "ragdoll"
           ]
@@ -5549,7 +5578,7 @@
           "hand": 0,
           "multiplier": 1.0,
           "combo_points": 1.0,
-          "slash_multiplier": 2
+          "slash_multiplier": 2.0
         }
       ]
     },
@@ -5564,7 +5593,7 @@
           "hand": 0,
           "multiplier": 2.0,
           "combo_points": 2.0,
-          "slash_multiplier": 2
+          "slash_multiplier": 2.0
         }
       ]
     },
@@ -5582,7 +5611,7 @@
           "forced_procs": [
             "impact"
           ],
-          "slash_multiplier": 2,
+          "slash_multiplier": 2.0,
           "status_multiplier": 2.0
         }
       ]
@@ -5601,7 +5630,7 @@
           "forced_procs": [
             "knockdown"
           ],
-          "slash_multiplier": 2
+          "slash_multiplier": 2.0
         }
       ]
     },
@@ -5650,10 +5679,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/FistQuickA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/FistQuickA",
       "animation": "/Lotus/Animations/Tenno/Melee/Gauntlets/Combo1A_anim.fbx",
-      "duration_seconds": 0.666667,
+      "duration_seconds": 0.444444666667,
       "events": [
         {
-          "at_seconds": 0.339212149606,
+          "at_seconds": 0.226141433071,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
@@ -5664,10 +5693,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/FistQuickAB": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/FistQuickAB",
       "animation": "/Lotus/Animations/Tenno/Melee/Gauntlets/Combo1A_anim.fbx",
-      "duration_seconds": 0.666667,
+      "duration_seconds": 0.444444666667,
       "events": [
         {
-          "at_seconds": 0.339212149606,
+          "at_seconds": 0.226141433071,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
@@ -5678,10 +5707,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/FistQuickB": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/FistQuickB",
       "animation": "/Lotus/Animations/Tenno/Melee/Gauntlets/Combo1B_anim.fbx",
-      "duration_seconds": 0.766667,
+      "duration_seconds": 0.438095428571,
       "events": [
         {
-          "at_seconds": 0.3833335,
+          "at_seconds": 0.219047714286,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 1.0,
@@ -5692,10 +5721,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/FistQuickBB": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/FistQuickBB",
       "animation": "/Lotus/Animations/Tenno/Melee/Gauntlets/Combo1B_anim.fbx",
-      "duration_seconds": 0.766667,
+      "duration_seconds": 0.438095428571,
       "events": [
         {
-          "at_seconds": 0.3833335,
+          "at_seconds": 0.219047714286,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 1.0,
@@ -5706,10 +5735,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/FistQuickC": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/FistQuickC",
       "animation": "/Lotus/Animations/Tenno/Melee/Gauntlets/Combo1C_anim.fbx",
-      "duration_seconds": 1.133333,
+      "duration_seconds": 0.647618857143,
       "events": [
         {
-          "at_seconds": 0.70495694866,
+          "at_seconds": 0.402832542091,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -5723,10 +5752,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/FistQuickD": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/FistQuickD",
       "animation": "/Lotus/Animations/Tenno/Melee/Gauntlets/Combo1D_anim.fbx",
-      "duration_seconds": 0.933333,
+      "duration_seconds": 0.622222,
       "events": [
         {
-          "at_seconds": 0.438195176835,
+          "at_seconds": 0.29213011789,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
@@ -5740,10 +5769,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/FistQuickDB": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/FistQuickDB",
       "animation": "/Lotus/Animations/Tenno/Melee/Gauntlets/Combo1D_anim.fbx",
-      "duration_seconds": 0.933333,
+      "duration_seconds": 0.622222,
       "events": [
         {
-          "at_seconds": 0.438195176835,
+          "at_seconds": 0.29213011789,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 1.0,
@@ -5754,10 +5783,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/FistSlideA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/FistSlideA",
       "animation": "/Lotus/Animations/Tenno/Melee/Gauntlets/SlideAttack_anim.fbx",
-      "duration_seconds": 0.9,
+      "duration_seconds": 0.6,
       "events": [
         {
-          "at_seconds": 0.534857418,
+          "at_seconds": 0.356571612,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
@@ -5837,24 +5866,24 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/FistThreeBranchAE": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/FistThreeBranchAE",
       "animation": "/Lotus/Animations/Tenno/Melee/Gauntlets/Stance01/BranchA5_anim.fbx",
-      "duration_seconds": 2.1,
+      "duration_seconds": 1.05,
       "events": [
         {
-          "at_seconds": 0.9033612,
+          "at_seconds": 0.4516806,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
           "combo_points": 1.0
         },
         {
-          "at_seconds": 0.9033612,
+          "at_seconds": 0.4516806,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 1.0,
           "combo_points": 1.0
         },
         {
-          "at_seconds": 1.201147479,
+          "at_seconds": 0.6005737395,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -5865,7 +5894,7 @@
           ]
         },
         {
-          "at_seconds": 1.201147479,
+          "at_seconds": 0.6005737395,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
@@ -6733,9 +6762,9 @@
           "forced_procs": [
             "lifted"
           ],
-          "impact_multiplier": 1.1,
-          "puncture_multiplier": 1.1,
-          "slash_multiplier": 1.1
+          "impact_multiplier": 1.100000023841858,
+          "puncture_multiplier": 1.100000023841858,
+          "slash_multiplier": 1.100000023841858
         }
       ]
     },
@@ -6756,10 +6785,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/GlaiveSlideA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/GlaiveSlideA",
       "animation": "/Lotus/Animations/Tenno/Melee/Sword/SlideSlash_anim.fbx",
-      "duration_seconds": 0.933333,
+      "duration_seconds": 0.622222,
       "events": [
         {
-          "at_seconds": 0.266482447494,
+          "at_seconds": 0.177654964996,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -6840,10 +6869,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/GunbladeSlideA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/GunbladeSlideA",
       "animation": "/Lotus/Animations/Tenno/Melee/GunBlade/SlideSlash_anim.fbx",
-      "duration_seconds": 0.933333,
+      "duration_seconds": 0.4666665,
       "events": [
         {
-          "at_seconds": 0.461550901827,
+          "at_seconds": 0.230775450913,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -7101,17 +7130,17 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/HammerBranchTwoCC": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/HammerBranchTwoCC",
       "animation": "/Lotus/Animations/Tenno/Melee/Hammer/HammerF3_anim.fbx",
-      "duration_seconds": 0.666667,
+      "duration_seconds": 0.95238144479,
       "events": [
         {
-          "at_seconds": 0.185096752548,
+          "at_seconds": 0.264423936715,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
           "combo_points": 1.0
         },
         {
-          "at_seconds": 0.332856839762,
+          "at_seconds": 0.475509779186,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
@@ -7490,10 +7519,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 1.0,
-          "combo_points": 0,
-          "forced_procs": [
-            "slash"
-          ]
+          "combo_points": 0
         },
         {
           "at_seconds": 0.356402153594,
@@ -7517,28 +7543,32 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
-          "combo_points": 0
+          "combo_points": 0,
+          "forced_procs": [
+            "slash"
+          ]
         },
         {
           "at_seconds": 0.849883726955,
           "kind": "sweep",
           "hand": 1,
-          "multiplier": 3.0,
+          "multiplier": 1.0,
           "combo_points": 0,
           "forced_procs": [
-            "slash",
-            "lifted"
+            "slash"
           ]
         },
         {
           "at_seconds": 0.983534165553,
           "kind": "sweep",
           "hand": 0,
-          "multiplier": 1.0,
+          "multiplier": 3.0,
           "combo_points": 0,
           "forced_procs": [
-            "slash"
-          ]
+            "slash",
+            "lifted"
+          ],
+          "co_multiplier": 1.0
         }
       ]
     },
@@ -7594,7 +7624,7 @@
           "hand": 0,
           "multiplier": 1.0,
           "combo_points": 1.0,
-          "slash_multiplier": 2
+          "slash_multiplier": 2.0
         },
         {
           "at_seconds": 0.608913,
@@ -7670,7 +7700,8 @@
           "multiplier": 1.0,
           "combo_points": 1.0,
           "forced_procs": [
-            "slash"
+            "slash",
+            "big_stagger"
           ],
           "puncture_multiplier": 1.5,
           "status_multiplier": 1.25
@@ -7759,7 +7790,7 @@
           "forced_procs": [
             "impact"
           ],
-          "slash_multiplier": 1.2
+          "slash_multiplier": 1.2000000476837158
         }
       ]
     },
@@ -7804,7 +7835,7 @@
           "forced_procs": [
             "knockdown"
           ],
-          "slash_multiplier": 2,
+          "slash_multiplier": 2.0,
           "status_multiplier": 2.0
         }
       ]
@@ -7812,38 +7843,38 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/KatanaBranchThreeAA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/KatanaBranchThreeAA",
       "animation": "/Lotus/Animations/Tenno/Melee/Katana/BranchComboZato1A_anim.fbx",
-      "duration_seconds": 1.0,
+      "duration_seconds": 0.666666666667,
       "events": [
         {
-          "at_seconds": 0.083412804,
+          "at_seconds": 0.055608536,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
           "combo_points": 1.0
         },
         {
-          "at_seconds": 0.197807,
+          "at_seconds": 0.131871333333,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
           "combo_points": 1.0
         },
         {
-          "at_seconds": 0.37416601,
+          "at_seconds": 0.249444006667,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
           "combo_points": 1.0
         },
         {
-          "at_seconds": 0.56124902,
+          "at_seconds": 0.374166013333,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
           "combo_points": 1.0
         },
         {
-          "at_seconds": 0.73164898,
+          "at_seconds": 0.487765986667,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
@@ -7914,7 +7945,7 @@
           "hand": 0,
           "multiplier": 4.0,
           "combo_points": 4.0,
-          "slash_multiplier": 2,
+          "slash_multiplier": 2.0,
           "forced_procs": [
             "ragdoll"
           ]
@@ -7935,7 +7966,7 @@
           "forced_procs": [
             "impact"
           ],
-          "slash_multiplier": 2
+          "slash_multiplier": 2.0
         }
       ]
     },
@@ -7950,7 +7981,7 @@
           "hand": 0,
           "multiplier": 2.0,
           "combo_points": 2.0,
-          "slash_multiplier": 2
+          "slash_multiplier": 2.0
         }
       ]
     },
@@ -7980,10 +8011,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/KatanaBranchThreeBD": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/KatanaBranchThreeBD",
       "animation": "/Lotus/Animations/Tenno/Melee/Katana/BranchComboZato2D_anim.fbx",
-      "duration_seconds": 0.4,
+      "duration_seconds": 0.57142858116,
       "events": [
         {
-          "at_seconds": 0.139999996,
+          "at_seconds": 0.199999997692,
           "kind": "sweep",
           "hand": 3,
           "multiplier": 3.0,
@@ -7991,17 +8022,17 @@
           "forced_procs": [
             "impact"
           ],
-          "slash_multiplier": 2
+          "slash_multiplier": 2.0
         }
       ]
     },
     "/Lotus/Weapons/Tenno/Melee/Attacks/KatanaBranchThreeBE": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/KatanaBranchThreeBE",
       "animation": "/Lotus/Animations/Tenno/Melee/Katana/BranchComboZato2E_anim.fbx",
-      "duration_seconds": 0.8,
+      "duration_seconds": 1.066666666667,
       "events": [
         {
-          "at_seconds": 0.080076,
+          "at_seconds": 0.106768,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -8009,7 +8040,7 @@
           "combo_points": 2.0
         },
         {
-          "at_seconds": 0.206864,
+          "at_seconds": 0.275818666667,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
@@ -8020,7 +8051,7 @@
           ]
         },
         {
-          "at_seconds": 0.270734408,
+          "at_seconds": 0.360979210667,
           "kind": "slam",
           "multiplier": 1.0,
           "combo_points": 1
@@ -8030,24 +8061,26 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/KatanaBranchThreeBEPvP": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/KatanaBranchThreeBEPvP",
       "animation": "/Lotus/Animations/Tenno/Melee/Katana/BranchComboZato2EPvPanim",
-      "duration_seconds": 0.8,
+      "duration_seconds": 1.066666666667,
       "events": [
         {
-          "at_seconds": 0.080076,
+          "at_seconds": 0.106768,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
-          "combo_points": 1.0
+          "combo_points": 1.0,
+          "co_multiplier": 2.0
         },
         {
-          "at_seconds": 0.206864,
+          "at_seconds": 0.275818666667,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
-          "combo_points": 1.0
+          "combo_points": 1.0,
+          "co_multiplier": 2.0
         },
         {
-          "at_seconds": 0.270734408,
+          "at_seconds": 0.360979210667,
           "kind": "slam",
           "multiplier": 1.0,
           "combo_points": 1
@@ -8057,17 +8090,17 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/KatanaBranchThreeCC": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/KatanaBranchThreeCC",
       "animation": "/Lotus/Animations/Tenno/Melee/Katana/BranchComboZato3C_anim.fbx",
-      "duration_seconds": 0.733333,
+      "duration_seconds": 0.488888666667,
       "events": [
         {
-          "at_seconds": 0.175999912667,
+          "at_seconds": 0.117333275111,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
           "combo_points": 1.0
         },
         {
-          "at_seconds": 0.476666435333,
+          "at_seconds": 0.317777623555,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -8079,17 +8112,17 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/KatanaBranchThreeCD": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/KatanaBranchThreeCD",
       "animation": "/Lotus/Animations/Tenno/Melee/Katana/BranchComboZato3D_anim.fbx",
-      "duration_seconds": 0.633333,
+      "duration_seconds": 0.422222,
       "events": [
         {
-          "at_seconds": 0.170999916333,
+          "at_seconds": 0.113999944222,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
           "combo_points": 1.0
         },
         {
-          "at_seconds": 0.310333176333,
+          "at_seconds": 0.206888784222,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -8097,7 +8130,7 @@
           "combo_points": 2.0
         },
         {
-          "at_seconds": 0.449666417333,
+          "at_seconds": 0.299777611555,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -8147,15 +8180,15 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/KatanaBranchTwoAA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/KatanaBranchTwoAA",
       "animation": "/Lotus/Animations/Tenno/Melee/Katana/BranchCombo2D_anim.fbx",
-      "duration_seconds": 0.433333,
+      "duration_seconds": 0.541666241929,
       "events": [
         {
-          "at_seconds": 0.35099973,
+          "at_seconds": 0.438749655962,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
           "combo_points": 4.0,
-          "slash_multiplier": 2,
+          "slash_multiplier": 2.0,
           "status_multiplier": 2.0
         }
       ]
@@ -8487,10 +8520,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/KatanaSlideA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/KatanaSlideA",
       "animation": "/Lotus/Animations/Tenno/Melee/Katana/SlideSlash_anim.fbx",
-      "duration_seconds": 0.933333,
+      "duration_seconds": 0.622222,
       "events": [
         {
-          "at_seconds": 0.266666304762,
+          "at_seconds": 0.177777536508,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -8713,7 +8746,8 @@
           "forced_procs": [
             "impact",
             "slash"
-          ]
+          ],
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 0.369195799998,
@@ -8724,7 +8758,8 @@
           "forced_procs": [
             "slash",
             "knockdown"
-          ]
+          ],
+          "co_multiplier": 1.0
         }
       ]
     },
@@ -8795,10 +8830,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/LongKatanaSlideA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/LongKatanaSlideA",
       "animation": "/Lotus/Animations/Tenno/Melee/LongKatana/SlideSlash_anim.fbx",
-      "duration_seconds": 0.933333,
+      "duration_seconds": 0.777777469094,
       "events": [
         {
-          "at_seconds": 0.479307580819,
+          "at_seconds": 0.399422968144,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -8809,21 +8844,24 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/MacheteChargeComboAA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/MacheteChargeComboAA",
       "animation": "/Lotus/Animations/Tenno/Melee/Machete/ChargeComboA_anim.fbx",
-      "duration_seconds": 1.633333,
+      "duration_seconds": 1.256410046085,
       "charge": {
         "animation": null,
         "weapon_heavy": true
       },
       "events": [
         {
-          "at_seconds": 1.177510544025,
+          "at_seconds": 0.905777374781,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 5.0,
           "combo_points": 0,
           "impact_multiplier": 1.5,
           "puncture_multiplier": 1.5,
-          "slash_multiplier": 1.5
+          "slash_multiplier": 1.5,
+          "forced_procs": [
+            "ragdoll"
+          ]
         }
       ]
     },
@@ -8963,14 +9001,14 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/MacheteMelee30ChargeB": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/MacheteMelee30ChargeB",
       "animation": "/Lotus/Animations/Tenno/Melee/Machete/PvPBranchComboB3anim",
-      "duration_seconds": 1.4,
+      "duration_seconds": 0.933333333333,
       "charge": {
         "animation": "/Lotus/Animations/Tenno/Melee/Machete/ChargeAttack/Charge02Charge",
         "weapon_heavy": true
       },
       "events": [
         {
-          "at_seconds": 0.403718014,
+          "at_seconds": 0.269145342667,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.25,
@@ -8978,7 +9016,7 @@
           "combo_points": 0
         },
         {
-          "at_seconds": 0.714014,
+          "at_seconds": 0.476009333333,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.25,
@@ -8986,7 +9024,7 @@
           "combo_points": 0
         },
         {
-          "at_seconds": 1.059342172,
+          "at_seconds": 0.706228114667,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.25,
@@ -9060,10 +9098,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/MacheteSlideA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/MacheteSlideA",
       "animation": "/Lotus/Animations/Tenno/Melee/Sword/SlideSlash_anim.fbx",
-      "duration_seconds": 0.933333,
+      "duration_seconds": 0.622222,
       "events": [
         {
-          "at_seconds": 0.266482447494,
+          "at_seconds": 0.177654964996,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -9074,14 +9112,14 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/MacheteStanceBComboAB": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/MacheteStanceBComboAB",
       "animation": "/Lotus/Animations/Tenno/Melee/Machete/Stance01/BranchCombo1B_anim.fbx",
-      "duration_seconds": 0.333333,
+      "duration_seconds": 0.476190008109,
       "charge": {
         "animation": null,
         "weapon_heavy": true
       },
       "events": [
         {
-          "at_seconds": 0.106450560216,
+          "at_seconds": 0.15207223147,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
@@ -9658,50 +9696,47 @@
           "at_seconds": 0.46,
           "kind": "sweep",
           "hand": 2,
-          "multiplier": 1.0,
-          "combo_points": 1.0
+          "multiplier": 0.5,
+          "combo_points": 1.0,
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 0.577299977,
           "kind": "sweep",
           "hand": 2,
-          "multiplier": 1.5,
+          "multiplier": 0.5,
           "co_multiplier": 1.0,
+          "combo_points": 1.0
+        },
+        {
+          "at_seconds": 0.646299977,
+          "kind": "sweep",
+          "hand": 0,
+          "multiplier": 1.0,
           "combo_points": 1.0,
           "forced_procs": [
             "impact"
           ]
         },
         {
-          "at_seconds": 0.646299977,
-          "kind": "sweep",
-          "hand": 0,
-          "multiplier": 0.5,
-          "co_multiplier": 1.0,
-          "combo_points": 1.0
-        },
-        {
           "at_seconds": 0.715299977,
           "kind": "sweep",
           "hand": 2,
-          "multiplier": 1.5,
-          "co_multiplier": 1.0,
+          "multiplier": 1.0,
           "combo_points": 1.0
         },
         {
           "at_seconds": 0.807300023,
           "kind": "sweep",
           "hand": 0,
-          "multiplier": 0.5,
-          "co_multiplier": 1.0,
+          "multiplier": 1.0,
           "combo_points": 1.0
         },
         {
           "at_seconds": 0.8993,
           "kind": "sweep",
           "hand": 2,
-          "multiplier": 1.5,
-          "co_multiplier": 1.0,
+          "multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -9709,10 +9744,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
-          "combo_points": 1.0,
-          "forced_procs": [
-            "impact"
-          ]
+          "combo_points": 1.0
         },
         {
           "at_seconds": 1.014300023,
@@ -9720,28 +9752,34 @@
           "hand": 2,
           "multiplier": 1.5,
           "co_multiplier": 1.0,
-          "combo_points": 1.0
+          "combo_points": 1.0,
+          "forced_procs": [
+            "impact"
+          ]
         },
         {
           "at_seconds": 1.106300023,
           "kind": "sweep",
           "hand": 0,
-          "multiplier": 1.0,
-          "combo_points": 1.0
+          "multiplier": 1.5,
+          "combo_points": 1.0,
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 1.2673,
           "kind": "sweep",
           "hand": 0,
-          "multiplier": 1.0,
-          "combo_points": 1.0
+          "multiplier": 1.5,
+          "combo_points": 1.0,
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 1.354699977,
           "kind": "sweep",
           "hand": 0,
-          "multiplier": 1.0,
-          "combo_points": 1.0
+          "multiplier": 1.5,
+          "combo_points": 1.0,
+          "co_multiplier": 1.0
         }
       ]
     },
@@ -10081,10 +10119,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/PVPStaffSlideA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/PVPStaffSlideA",
       "animation": "/Lotus/Animations/Tenno/Melee/Sword/PVPSlideSlash",
-      "duration_seconds": 0.933333,
+      "duration_seconds": 0.622222,
       "events": [
         {
-          "at_seconds": 0.266482447494,
+          "at_seconds": 0.177654964996,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
@@ -10095,10 +10133,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/PVPXmasScytheSlideA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/PVPXmasScytheSlideA",
       "animation": "/Lotus/Animations/Tenno/Melee/Axe/PVPXmasScytheSlideAttack",
-      "duration_seconds": 1.3,
+      "duration_seconds": 0.866666666667,
       "events": [
         {
-          "at_seconds": 0.301599987,
+          "at_seconds": 0.201066658,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -10251,10 +10289,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/PolearmChargeComboAC": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/PolearmChargeComboAC",
       "animation": "/Lotus/Animations/Tenno/Melee/PoleArm/ChargedAttackC_anim.fbx",
-      "duration_seconds": 0.933333,
+      "duration_seconds": 0.848484527064,
       "events": [
         {
-          "at_seconds": 0.022243378723,
+          "at_seconds": 0.020221252946,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -10262,14 +10300,14 @@
           "combo_points": 2.0
         },
         {
-          "at_seconds": 0.175723261242,
+          "at_seconds": 0.159748415848,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 1.0,
           "combo_points": 1.0
         },
         {
-          "at_seconds": 0.298666550667,
+          "at_seconds": 0.271515040176,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
@@ -10365,11 +10403,12 @@
           "at_seconds": 1.218718970543,
           "kind": "sweep",
           "hand": 0,
-          "multiplier": 1.0,
-          "combo_points": 1.0,
+          "multiplier": 4.0,
+          "combo_points": 4.0,
           "forced_procs": [
             "ragdoll"
-          ]
+          ],
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 1.314666459333,
@@ -10382,9 +10421,8 @@
           "at_seconds": 1.598823915674,
           "kind": "sweep",
           "hand": 0,
-          "multiplier": 4.0,
-          "co_multiplier": 1.0,
-          "combo_points": 4.0
+          "multiplier": 1.0,
+          "combo_points": 1.0
         }
       ]
     },
@@ -10649,10 +10687,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/PolearmSlideA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/PolearmSlideA",
       "animation": "/Lotus/Animations/Tenno/Melee/PoleArm/SlideSlash_anim.fbx",
-      "duration_seconds": 0.933333,
+      "duration_seconds": 0.7466664,
       "events": [
         {
-          "at_seconds": 0.266482447494,
+          "at_seconds": 0.213185957995,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -10753,10 +10791,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/PunchKickBranchAC": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/PunchKickBranchAC",
       "animation": "/Lotus/Animations/Tenno/Melee/LightGauntlets/BranchCombo1C_anim.fbx",
-      "duration_seconds": 1.8,
+      "duration_seconds": 1.44,
       "events": [
         {
-          "at_seconds": 0.1823166,
+          "at_seconds": 0.14585328,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
@@ -10764,14 +10802,14 @@
           "combo_points": 2.0
         },
         {
-          "at_seconds": 0.6756426,
+          "at_seconds": 0.54051408,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
           "combo_points": 1.0
         },
         {
-          "at_seconds": 0.795758418,
+          "at_seconds": 0.6366067344,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
@@ -10797,48 +10835,51 @@
           "forced_procs": [
             "impact"
           ],
-          "impact_multiplier": 3
+          "impact_multiplier": 3.0
         }
       ]
     },
     "/Lotus/Weapons/Tenno/Melee/Attacks/PunchKickChargeComboAB": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/PunchKickChargeComboAB",
       "animation": "/Lotus/Animations/Tenno/Melee/LightGauntlets/ChargeComboB_anim.fbx",
-      "duration_seconds": 1.233333,
+      "duration_seconds": 0.9866664,
       "events": [
         {
-          "at_seconds": 0.20966661,
+          "at_seconds": 0.167733288,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
-          "combo_points": 1.0
+          "combo_points": 1.0,
+          "co_multiplier": 3.0
         },
         {
-          "at_seconds": 0.20966661,
+          "at_seconds": 0.167733288,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 1.0,
-          "combo_points": 1.0
+          "combo_points": 1.0,
+          "co_multiplier": 3.0
         },
         {
-          "at_seconds": 0.54266652,
+          "at_seconds": 0.434133216,
           "kind": "sweep",
           "hand": 3,
           "multiplier": 2.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact"
-          ]
+          ],
+          "co_multiplier": 3.0
         }
       ]
     },
     "/Lotus/Weapons/Tenno/Melee/Attacks/PunchKickChargeComboAD": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/PunchKickChargeComboAD",
       "animation": "/Lotus/Animations/Tenno/Melee/LightGauntlets/ChargeComboD_anim.fbx",
-      "duration_seconds": 0.6,
+      "duration_seconds": 0.48,
       "events": [
         {
-          "at_seconds": 0.336034188,
+          "at_seconds": 0.2688273504,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -10849,7 +10890,7 @@
           ]
         },
         {
-          "at_seconds": 0.336034188,
+          "at_seconds": 0.2688273504,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
@@ -10878,14 +10919,16 @@
           "combo_points": 0,
           "forced_procs": [
             "slash"
-          ]
+          ],
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 0.437000182333,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
-          "combo_points": 0
+          "combo_points": 0,
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 0.513666905333,
@@ -10895,21 +10938,24 @@
           "combo_points": 0,
           "forced_procs": [
             "slash"
-          ]
+          ],
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 0.582666912333,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
-          "combo_points": 0
+          "combo_points": 0,
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 0.659333627667,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
-          "combo_points": 0
+          "combo_points": 0,
+          "co_multiplier": 1.0
         }
       ]
     },
@@ -10931,7 +10977,7 @@
           "forced_procs": [
             "knockdown"
           ],
-          "impact_multiplier": 3
+          "impact_multiplier": 3.0
         }
       ]
     },
@@ -10956,17 +11002,17 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/PunchKickQuickB": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/PunchKickQuickB",
       "animation": "/Lotus/Animations/Tenno/Melee/LightGauntlets/Combo1B_anim.fbx",
-      "duration_seconds": 0.3,
+      "duration_seconds": 0.374999994412,
       "events": [
         {
-          "at_seconds": 0.0239999994,
+          "at_seconds": 0.029999998803,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 1.0,
           "combo_points": 1.0
         },
         {
-          "at_seconds": 0.168,
+          "at_seconds": 0.209999996871,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
@@ -10977,10 +11023,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/PunchKickQuickC": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/PunchKickQuickC",
       "animation": "/Lotus/Animations/Tenno/Melee/LightGauntlets/Combo1C_anim.fbx",
-      "duration_seconds": 0.233333,
+      "duration_seconds": 0.291666245654,
       "events": [
         {
-          "at_seconds": 0.07233323,
+          "at_seconds": 0.090416536153,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
@@ -10999,7 +11045,7 @@
           "hand": 0,
           "multiplier": 2.0,
           "combo_points": 2.0,
-          "impact_multiplier": 1.2
+          "impact_multiplier": 1.2000000476837158
         },
         {
           "at_seconds": 0.419333585667,
@@ -11007,7 +11053,7 @@
           "hand": 1,
           "multiplier": 2.0,
           "combo_points": 2.0,
-          "impact_multiplier": 1.2
+          "impact_multiplier": 1.2000000476837158
         }
       ]
     },
@@ -11080,42 +11126,47 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/PvPKatanaBranchThreeAA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/PvPKatanaBranchThreeAA",
       "animation": "/Lotus/Animations/Tenno/Melee/Katana/BranchComboZato1APvPanim",
-      "duration_seconds": 0.5,
+      "duration_seconds": 0.333333333333,
       "events": [
         {
-          "at_seconds": 0.041706402,
+          "at_seconds": 0.027804268,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
-          "combo_points": 1.0
+          "combo_points": 1.0,
+          "co_multiplier": 1.100000023841858
         },
         {
-          "at_seconds": 0.0989035,
+          "at_seconds": 0.065935666667,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
-          "combo_points": 1.0
+          "combo_points": 1.0,
+          "co_multiplier": 1.100000023841858
         },
         {
-          "at_seconds": 0.187083005,
+          "at_seconds": 0.124722003333,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
-          "combo_points": 1.0
+          "combo_points": 1.0,
+          "co_multiplier": 1.100000023841858
         },
         {
-          "at_seconds": 0.28062451,
+          "at_seconds": 0.187083006667,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
-          "combo_points": 1.0
+          "combo_points": 1.0,
+          "co_multiplier": 1.100000023841858
         },
         {
-          "at_seconds": 0.36582449,
+          "at_seconds": 0.243882993333,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
-          "combo_points": 1.0
+          "combo_points": 1.0,
+          "co_multiplier": 1.100000023841858
         }
       ]
     },
@@ -11133,7 +11184,7 @@
           "forced_procs": [
             "impact"
           ],
-          "slash_multiplier": 1.1
+          "slash_multiplier": 1.100000023841858
         }
       ]
     },
@@ -11264,10 +11315,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/RapierBranchBC": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/RapierBranchBC",
       "animation": "/Lotus/Animations/Tenno/Melee/Rapier/BrachCombo2C_anim.fbx",
-      "duration_seconds": 0.8,
+      "duration_seconds": 0.499999992549,
       "events": [
         {
-          "at_seconds": 0.536000016,
+          "at_seconds": 0.335000005008,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
@@ -11415,14 +11466,14 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/RapierMelee30ChargeA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/RapierMelee30ChargeA",
       "animation": "/Lotus/Animations/Tenno/Melee/Rapier/ChargeAttack/Charge01Strike",
-      "duration_seconds": 0.7,
+      "duration_seconds": 0.466666666667,
       "charge": {
         "animation": "/Lotus/Animations/Tenno/Melee/Rapier/ChargeAttack/Charge01Charge",
         "weapon_heavy": true
       },
       "events": [
         {
-          "at_seconds": 0.241379607,
+          "at_seconds": 0.160919738,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.5,
@@ -11437,14 +11488,14 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/RapierMelee30ChargeB": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/RapierMelee30ChargeB",
       "animation": "/Lotus/Animations/Tenno/Melee/Rapier/ChargeAttack/Charge02Strike",
-      "duration_seconds": 0.966667,
+      "duration_seconds": 0.644444666667,
       "charge": {
         "animation": "/Lotus/Animations/Tenno/Melee/Rapier/ChargeAttack/Charge02Charge",
         "weapon_heavy": true
       },
       "events": [
         {
-          "at_seconds": 0.400000037931,
+          "at_seconds": 0.266666691954,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.5,
@@ -11497,10 +11548,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/RegorSwordShieldBaseComboA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/RegorSwordShieldBaseComboA",
       "animation": "/Lotus/Animations/Tenno/Melee/SwordandBoard/RegorAxeShield/BaseCombo01_anim.fbx",
-      "duration_seconds": 0.3,
+      "duration_seconds": 0.42857143587,
       "events": [
         {
-          "at_seconds": 0.0862872,
+          "at_seconds": 0.123267430671,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
@@ -11571,17 +11622,17 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/RegorSwordShieldBaseComboE": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/RegorSwordShieldBaseComboE",
       "animation": "/Lotus/Animations/Tenno/Melee/SwordandBoard/RegorAxeShield/BaseCombo05_anim.fbx",
-      "duration_seconds": 0.9,
+      "duration_seconds": 1.124999983236,
       "events": [
         {
-          "at_seconds": 0.00857960127,
+          "at_seconds": 0.010724501428,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
           "combo_points": 2.0
         },
         {
-          "at_seconds": 0.2048382,
+          "at_seconds": 0.256047746185,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -11745,17 +11796,17 @@
           "kind": "sweep",
           "hand": 3,
           "multiplier": 1.0,
-          "combo_points": 1.0,
-          "forced_procs": [
-            "impact"
-          ]
+          "combo_points": 1.0
         },
         {
           "at_seconds": 0.676596423668,
           "kind": "sweep",
           "hand": 3,
           "multiplier": 1.0,
-          "combo_points": 1.0
+          "combo_points": 1.0,
+          "forced_procs": [
+            "impact"
+          ]
         },
         {
           "at_seconds": 0.804893107933,
@@ -11769,14 +11820,17 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/RegorSwordShieldBranchBE": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/RegorSwordShieldBranchBE",
       "animation": "/Lotus/Animations/Tenno/Melee/SwordandBoard/RegorAxeShield/BranchComboB05_anim.fbx",
-      "duration_seconds": 0.633333,
+      "duration_seconds": 0.791666238203,
       "events": [
         {
-          "at_seconds": 0.00981089817,
+          "at_seconds": 0.01226362253,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 5.0,
-          "combo_points": 5.0
+          "combo_points": 5.0,
+          "forced_procs": [
+            "ragdoll"
+          ]
         }
       ]
     },
@@ -11987,18 +12041,21 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/SawBladeMelee30ChargeA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/SawBladeMelee30ChargeA",
       "animation": "/Lotus/Animations/Tenno/Melee/BladeSaw/ChargeAttack_anim.fbx",
-      "duration_seconds": 1.0,
+      "duration_seconds": 1.249999981374,
       "charge": {
         "animation": "/Lotus/Animations/Tenno/Melee/BladeSaw/ChargeAttackOneWindUpAnim",
         "weapon_heavy": true
       },
       "events": [
         {
-          "at_seconds": 0.60935199,
+          "at_seconds": 0.76168997615,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 6.0,
-          "combo_points": 0
+          "combo_points": 0,
+          "forced_procs": [
+            "ragdoll"
+          ]
         }
       ]
     },
@@ -12417,7 +12474,7 @@
           "forced_procs": [
             "impact"
           ],
-          "slash_multiplier": 1.1
+          "slash_multiplier": 1.100000023841858
         }
       ]
     },
@@ -12440,7 +12497,10 @@
           "hand": 0,
           "multiplier": 2.0,
           "co_multiplier": 1.0,
-          "combo_points": 2.0
+          "combo_points": 2.0,
+          "forced_procs": [
+            "big_stagger"
+          ]
         }
       ]
     },
@@ -12581,8 +12641,8 @@
           "hand": 0,
           "multiplier": 3.0,
           "combo_points": 3.0,
-          "impact_multiplier": 1.1,
-          "slash_multiplier": 1.1
+          "impact_multiplier": 1.100000023841858,
+          "slash_multiplier": 1.100000023841858
         }
       ]
     },
@@ -12861,10 +12921,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/StaffBranchDA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/StaffBranchDA",
       "animation": "/Lotus/Animations/Tenno/Melee/Staff/BranchCombo2C_anim.fbx",
-      "duration_seconds": 0.866667,
+      "duration_seconds": 1.083333733857,
       "events": [
         {
-          "at_seconds": 0.424666838667,
+          "at_seconds": 0.530833540424,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
@@ -12872,7 +12932,7 @@
           "combo_points": 3.0
         },
         {
-          "at_seconds": 0.728000254,
+          "at_seconds": 0.91000030394,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
@@ -12883,7 +12943,7 @@
           ]
         },
         {
-          "at_seconds": 0.745333628667,
+          "at_seconds": 0.931667021951,
           "kind": "slam",
           "multiplier": 1.0,
           "combo_points": 1
@@ -12910,10 +12970,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/StaffQuickA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/StaffQuickA",
       "animation": "/Lotus/Animations/Tenno/Melee/Staff/Combo2A_anim.fbx",
-      "duration_seconds": 0.7,
+      "duration_seconds": 0.56,
       "events": [
         {
-          "at_seconds": 0.1999998,
+          "at_seconds": 0.15999984,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 1.0,
@@ -12924,10 +12984,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/StaffQuickB": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/StaffQuickB",
       "animation": "/Lotus/Animations/Tenno/Melee/Staff/Combo2B_anim.fbx",
-      "duration_seconds": 0.666667,
+      "duration_seconds": 0.5333336,
       "events": [
         {
-          "at_seconds": 0.16666675,
+          "at_seconds": 0.1333334,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
@@ -12938,10 +12998,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/StaffSlideA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/StaffSlideA",
       "animation": "/Lotus/Animations/Tenno/Melee/Sword/SlideSlash_anim.fbx",
-      "duration_seconds": 0.933333,
+      "duration_seconds": 0.622222,
       "events": [
         {
-          "at_seconds": 0.266482447494,
+          "at_seconds": 0.177654964996,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
@@ -13043,7 +13103,10 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
-          "combo_points": 1.0
+          "combo_points": 1.0,
+          "forced_procs": [
+            "big_stagger"
+          ]
         }
       ]
     },
@@ -13260,19 +13323,19 @@
           "at_seconds": 0.0639999984,
           "kind": "sweep",
           "hand": 0,
-          "multiplier": 3.0,
-          "co_multiplier": 1.0,
-          "combo_points": 3.0,
-          "forced_procs": [
-            "impact"
-          ]
+          "multiplier": 1.0,
+          "combo_points": 1.0
         },
         {
           "at_seconds": 0.448,
           "kind": "sweep",
           "hand": 0,
-          "multiplier": 1.0,
-          "combo_points": 1.0
+          "multiplier": 3.0,
+          "combo_points": 3.0,
+          "forced_procs": [
+            "impact"
+          ],
+          "co_multiplier": 1.0
         }
       ]
     },
@@ -13716,15 +13779,15 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/SwordQuickC": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/SwordQuickC",
       "animation": "/Lotus/Animations/Tenno/Melee/Sword/SlashCombo1A_anim.fbx",
-      "duration_seconds": 0.4,
+      "duration_seconds": 0.266666666667,
       "events": [
         {
-          "at_seconds": 0.160000004,
+          "at_seconds": 0.106666669333,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
           "combo_points": 1.0,
-          "slash_multiplier": 1.1
+          "slash_multiplier": 1.100000023841858
         }
       ]
     },
@@ -13743,8 +13806,8 @@
             "impact",
             "slash"
           ],
-          "impact_multiplier": 0.1,
-          "slash_multiplier": 0.1,
+          "impact_multiplier": 0.10000000149011612,
+          "slash_multiplier": 0.10000000149011612,
           "status_multiplier": 2.0
         }
       ]
@@ -13852,7 +13915,7 @@
           "forced_procs": [
             "impact"
           ],
-          "impact_multiplier": 2
+          "impact_multiplier": 2.0
         }
       ]
     },
@@ -13941,10 +14004,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/SwordShieldBranchCD": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/SwordShieldBranchCD",
       "animation": "/Lotus/Animations/Tenno/Melee/SwordandBoard/BranchCombo3D_anim.fbx",
-      "duration_seconds": 1.633333,
+      "duration_seconds": 1.088888666667,
       "events": [
         {
-          "at_seconds": 0.39899058524,
+          "at_seconds": 0.265993723493,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
@@ -13952,14 +14015,14 @@
           "combo_points": 2.0
         },
         {
-          "at_seconds": 0.50603761306,
+          "at_seconds": 0.337358408707,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 1.0,
           "combo_points": 1.0
         },
         {
-          "at_seconds": 0.803820319622,
+          "at_seconds": 0.535880213081,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 1.0,
@@ -14040,10 +14103,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/SwordSlideA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/SwordSlideA",
       "animation": "/Lotus/Animations/Tenno/Melee/Sword/SlideSlash_anim.fbx",
-      "duration_seconds": 0.933333,
+      "duration_seconds": 0.622222,
       "events": [
         {
-          "at_seconds": 0.266482447494,
+          "at_seconds": 0.177654964996,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
@@ -14692,10 +14755,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/TonfaBBranchBA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/TonfaBBranchBA",
       "animation": "/Lotus/Animations/Tenno/Melee/Tonfa/Stance01/Stance1Branch2A_anim.fbx",
-      "duration_seconds": 0.533333,
+      "duration_seconds": 0.666666240066,
       "events": [
         {
-          "at_seconds": 0.238321984382,
+          "at_seconds": 0.297902476038,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -14703,12 +14766,15 @@
           "combo_points": 2.0
         },
         {
-          "at_seconds": 0.35525897263,
+          "at_seconds": 0.44407370917,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
           "co_multiplier": 1.0,
-          "combo_points": 3.0
+          "combo_points": 3.0,
+          "forced_procs": [
+            "ragdoll"
+          ]
         }
       ]
     },
@@ -15158,6 +15224,14 @@
           "at_seconds": 0.470686470059,
           "kind": "sweep",
           "hand": 0,
+          "multiplier": 0.5,
+          "combo_points": 1.0,
+          "co_multiplier": 1.0
+        },
+        {
+          "at_seconds": 0.612686429925,
+          "kind": "sweep",
+          "hand": 0,
           "multiplier": 1.0,
           "combo_points": 1.0,
           "forced_procs": [
@@ -15165,18 +15239,10 @@
           ]
         },
         {
-          "at_seconds": 0.612686429925,
-          "kind": "sweep",
-          "hand": 0,
-          "multiplier": 1.0,
-          "combo_points": 1.0
-        },
-        {
           "at_seconds": 0.627581423967,
           "kind": "sweep",
           "hand": 1,
-          "multiplier": 0.5,
-          "co_multiplier": 1.0,
+          "multiplier": 1.0,
           "combo_points": 1.0
         }
       ]
@@ -15198,8 +15264,9 @@
           "at_seconds": 0.459643598404,
           "kind": "sweep",
           "hand": 1,
-          "multiplier": 1.0,
-          "combo_points": 1.0
+          "multiplier": 0.5,
+          "combo_points": 1.0,
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 0.48848117063,
@@ -15220,8 +15287,7 @@
           "at_seconds": 0.603828592199,
           "kind": "sweep",
           "hand": 0,
-          "multiplier": 0.5,
-          "co_multiplier": 1.0,
+          "multiplier": 1.0,
           "combo_points": 1.0
         }
       ]
@@ -15378,10 +15444,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/TonfaQuickB": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/TonfaQuickB",
       "animation": "/Lotus/Animations/Tenno/Melee/Tonfa/Combo1B_anim.fbx",
-      "duration_seconds": 0.366667,
+      "duration_seconds": 0.244444666667,
       "events": [
         {
-          "at_seconds": 0.164283682682,
+          "at_seconds": 0.109522455121,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 1.0,
@@ -15392,10 +15458,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/TonfaQuickBB": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/TonfaQuickBB",
       "animation": "/Lotus/Animations/Tenno/Melee/Tonfa/Combo1B_anim.fbx",
-      "duration_seconds": 0.366667,
+      "duration_seconds": 0.244444666667,
       "events": [
         {
-          "at_seconds": 0.164283682682,
+          "at_seconds": 0.109522455121,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 1.0,
@@ -15473,17 +15539,17 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/TonfaSlideA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/TonfaSlideA",
       "animation": "/Lotus/Animations/Tenno/Melee/Tonfa/SlideSlash_anim.fbx",
-      "duration_seconds": 0.933333,
+      "duration_seconds": 0.622222,
       "events": [
         {
-          "at_seconds": 0.266666304762,
+          "at_seconds": 0.177777536508,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
           "combo_points": 2.0
         },
         {
-          "at_seconds": 0.4666665,
+          "at_seconds": 0.311111,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
@@ -15599,10 +15665,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 1.0,
-          "combo_points": 1.0,
-          "forced_procs": [
-            "slash"
-          ]
+          "combo_points": 1.0
         },
         {
           "at_seconds": 0.506195982,
@@ -15619,7 +15682,10 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
-          "combo_points": 1.0
+          "combo_points": 1.0,
+          "forced_procs": [
+            "slash"
+          ]
         }
       ]
     },
@@ -15875,7 +15941,10 @@
           "hand": 0,
           "multiplier": 2.0,
           "co_multiplier": 1.0,
-          "combo_points": 2.0
+          "combo_points": 2.0,
+          "forced_procs": [
+            "big_stagger"
+          ]
         }
       ]
     },
@@ -15918,7 +15987,10 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 1.0,
-          "combo_points": 1.0
+          "combo_points": 1.0,
+          "forced_procs": [
+            "big_stagger"
+          ]
         },
         {
           "at_seconds": 0.476428976095,
@@ -15980,16 +16052,16 @@
           "at_seconds": 0.237378778689,
           "kind": "sweep",
           "hand": 1,
-          "multiplier": 2.0,
-          "co_multiplier": 1.0,
-          "combo_points": 2.0
+          "multiplier": 1.0,
+          "combo_points": 1.0
         },
         {
           "at_seconds": 0.357740185537,
           "kind": "sweep",
           "hand": 0,
-          "multiplier": 1.0,
-          "combo_points": 1.0
+          "multiplier": 2.0,
+          "combo_points": 2.0,
+          "co_multiplier": 1.0
         }
       ]
     },
@@ -16310,10 +16382,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/WhipChargeComboA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/WhipChargeComboA",
       "animation": "/Lotus/Animations/Tenno/Melee/Whip/ChargeComboA_anim.fbx",
-      "duration_seconds": 1.333333,
+      "duration_seconds": 0.6666665,
       "events": [
         {
-          "at_seconds": 0.37333324,
+          "at_seconds": 0.18666662,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
@@ -16322,7 +16394,7 @@
             "electricity": 1.25,
             "toxin": 1.25
           },
-          "impact_multiplier": 1.1
+          "impact_multiplier": 1.100000023841858
         }
       ]
     },
@@ -16505,10 +16577,10 @@
     "/Lotus/Weapons/Tenno/Melee/Attacks/WhipSlideA": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/WhipSlideA",
       "animation": "/Lotus/Animations/Tenno/Melee/Sword/SlideSlash_anim.fbx",
-      "duration_seconds": 0.933333,
+      "duration_seconds": 0.622222,
       "events": [
         {
-          "at_seconds": 0.266482447494,
+          "at_seconds": 0.177654964996,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
@@ -16629,35 +16701,40 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.5,
-          "combo_points": 2
+          "combo_points": 2,
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 0.7922621369361877,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.5,
-          "combo_points": 2
+          "combo_points": 2,
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 0.9723211526870728,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.5,
-          "combo_points": 2
+          "combo_points": 2,
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 1.0983628034591675,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.5,
-          "combo_points": 2
+          "combo_points": 2,
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 1.242411494255066,
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.5,
-          "combo_points": 2
+          "combo_points": 2,
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 1.332440972328186,
@@ -17506,14 +17583,16 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
-          "combo_points": 2
+          "combo_points": 2,
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 0.2025739997625351,
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
-          "combo_points": 2
+          "combo_points": 2,
+          "co_multiplier": 1.0
         }
       ]
     },
@@ -17544,7 +17623,8 @@
           "combo_points": 2,
           "forced_procs": [
             "knockdown"
-          ]
+          ],
+          "co_multiplier": 1.0
         },
         {
           "at_seconds": 0.5983871817588806,
@@ -17554,7 +17634,8 @@
           "combo_points": 2,
           "forced_procs": [
             "knockdown"
-          ]
+          ],
+          "co_multiplier": 1.0
         }
       ]
     },

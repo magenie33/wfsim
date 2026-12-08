@@ -632,6 +632,14 @@ pub fn run_once_traced(
     // only ever one seat to be due. It ends when every seat has parked.
     let mut incoming: Vec<_> = seats.iter().enumerate().flat_map(|(seat, s)|
         s.params.tenno.incoming_hits.iter().copied().map(move |hit| incoming::IncomingAttack::new(seat, hit))).collect();
+    let mut draws = Vec::new();
+    for (seat, actor) in seats.iter().enumerate().filter(|(_, a)| a.params.form.is_melee()) {
+        for &[start, end] in &actor.params.tenno.melee_holsters {
+            draws.extend([(start, seat, Some(end)), (end, seat, None)]);
+        }
+    }
+    draws.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut draws = draws.into_iter().peekable();
     let mut ink_hits = params.scene_3d.as_ref().into_iter().flat_map(|scene| &scene.input().inkblot_hits).peekable();
     let mut turns_until_beat = 128u8;
     let solo_counters_before = (!track_counter_turns).then(|| SeatCounters::of(&r));
@@ -733,6 +741,7 @@ pub fn run_once_traced(
         if !incoming.is_empty() {
             let before = entity_due.map_or(next_action, |(_, at)| at);
             let before = ink_hits.peek().map_or(before, |hit| before.min(hit.at));
+            let before = draws.peek().map_or(before, |draw| before.min(draw.0));
             if let Some((seat, hit)) = incoming::next(&mut incoming, &bodies, before, params.duration_seconds) {
                 if hit.source_body.and_then(|index| bodies.get(index)).is_some_and(|source|
                     source.state.phase != Phase::Physical || source.state.glass.as_ref().is_some_and(|g| g.expires > hit.at) || source.debuffs.sleep_until > hit.at || source.debuffs.stunned_until > hit.at
@@ -783,6 +792,35 @@ pub fn run_once_traced(
                         r.incoming.health_damage += me.arc.wielder_at(&me.params.tenno, hit.at).take_damage(hit.damage);
                         r.incoming.wielder += hit.damage;
                     }
+                }
+                continue;
+            }
+        }
+        if let Some(&(at, seat, away_until)) = draws.peek() {
+            if at < params.duration_seconds && at <= entity_due.map_or(next_action, |(_, due)| due)
+                && ink_hits.peek().is_none_or(|hit| at <= hit.at) {
+                draws.next();
+                if trace.is_some() {
+                    sample_frames_up_to(at, params, &mut trace, &mut next_frame, frame_seconds, &mut seats, &r, &bodies);
+                }
+                let actor = &mut seats[seat];
+                if let Some(end) = away_until {
+                    actor.melee.input = None;
+                    actor.melee.downed_idx = None;
+                    actor.melee.swing_idx = 0;
+                    actor.melee.heavy_idx = 0;
+                    actor.melee.tennokai_input_landed = false;
+                    actor.melee.animosity_input_landed = false;
+                    actor.next_t = end;
+                    for (buff, stack) in actor.params.stacking_buffs.iter().zip(&mut actor.buff_stacks) {
+                        if buff.trigger == crate::model::BuffTrigger::Equip {
+                            stack.stacks = 0;
+                            stack.each.clear();
+                            stack.expiry = at;
+                        }
+                    }
+                } else {
+                    bump_on_trigger(actor.params, &mut actor.buff_stacks, crate::model::BuffTrigger::Equip, at, &mut actor.d.spine);
                 }
                 continue;
             }

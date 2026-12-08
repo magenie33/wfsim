@@ -253,6 +253,7 @@ pub struct MeleePerks {
     pub finisher_kill_regen: Option<(f64, f64)>,
     pub incarnon_mobility: Option<(f64, f64)>,
     pub finisher_radius: f64,
+    pub stance_slam_flat_fraction: f64,
     pub neutral_stun_chance: f64,
     pub finisher_stun_radius: f64,
     pub field: Option<MeleeDamageField>,

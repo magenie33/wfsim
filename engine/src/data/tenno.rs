@@ -53,6 +53,9 @@ pub struct Tenno {
     pub overguard: f64,
     #[serde(default)]
     pub incoming_hits: Vec<IncomingHit>,
+    /// Intervals during which the scenario holds another weapon.
+    #[serde(default)]
+    pub melee_holsters: Vec<[f64; 2]>,
     #[serde(default)]
     pub carried_gore_chance: f64,
     #[serde(default)]

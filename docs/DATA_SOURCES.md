@@ -1159,7 +1159,9 @@ to 0.10 (minimum 935,000), three-second smoothing and a 0.70 pellet factor.
 Its clone resolves to another controller. Regression controls cover cold
 body hits, sustained hits and critical head hits on the Acolyte, Ascension
 Sister and Hunt Amar. The corrected shotgun sequence gives 1215 for the Acolyte and 726 for Hunt
-Amar. The Ascension Sister sequence still needs its aligned final shot.
+Amar and 10067 for the Ascension Sister. Against exposed Acolyte health,
+neutral Impact and Heat pay 55 at level 101 (400 input, 682 armor) and 25 at
+level 676 (1000 input, 2698 armor); full strip gives 100 and 250.
 
 ## The faction vulnerability column, checked cell by cell
 

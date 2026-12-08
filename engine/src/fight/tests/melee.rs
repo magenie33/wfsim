@@ -538,23 +538,9 @@ fn maiming_strike_pays_the_slide_and_no_other_swing() {
 
 /// **CONDITION OVERLOAD IS UNCONDITIONAL, AND IT SKIPS A SLAM.**
 ///
-/// Two facts, one card, and this engine had the first one wrong for a day:
-/// melee's Condition Overload was routed through the Galvanized family's
-/// path, which EARNS the same payload on a kill and therefore opens at zero
-/// stacks — so the most important mod in the melee pool paid exactly
-/// nothing, in all seven modes. `starts_full` is the fix and this is what
-/// pins it.
-///
-/// THE SECOND FACT WAS ALREADY RIGHT and is asserted so it stays that way:
-/// *"This damage does not apply to Slams, Heavy Slams, or Radial Attack
-/// explosions"* — which falls out of `takes_condition_overload` defaulting
-/// to false on an explosion, rather than being arranged.
-///
-/// THE THREE MODES ARE THREE DIFFERENT ANSWERS and that is the point: a
-/// light combo lands four swings a cycle into a target carrying statuses,
-/// a heavy lands fewer, and a slam is a radial that takes none of it.
+/// R67 direct blade and non-thrown slam packet controls.
 #[test]
-fn condition_overload_pays_a_swing_and_never_a_slam() {
+fn condition_overload_pays_direct_melee_and_non_thrown_slams() {
     let gain = |form: &str| {
         let with = magistar(
             form, &["primed_fever_strike", "volcanic_edge", "condition_overload"], 60.0, None,
@@ -568,10 +554,10 @@ fn condition_overload_pays_a_swing_and_never_a_slam() {
     let slam = gain("magistar_heavy_slam");
     assert!(light > 1.5, "Condition Overload bought a combo build x{light:.4}");
     assert!(heavy > 1.1, "Condition Overload bought a heavy build x{heavy:.4}");
-    assert!(
-        (slam - 1.0).abs() < 1e-9,
-        "Condition Overload paid a SLAM x{slam:.6} — the card says it does not",
-    );
+    assert!(slam > 1.5, "slam gain {slam}");
+    let glaive = crate::model::WeaponBase::from_data("glaive_prime_heavy_slam", false, &[]);
+    let glaive = crate::build::loadout::resolve(&glaive, &[], crate::model::StackPolicy::Emergent);
+    assert!(!glaive.radial.unwrap().takes_condition_overload);
 }
 
 
@@ -2497,7 +2483,9 @@ fn nami_solo_multihit_stances_read_their_measured_co_references() {
     for (i, swing) in [(3, 1.), (4, 2.), (5, 4.)] {
         let expected = 1. + 80. / (172. * swing);
         assert!((evolved[i].1 / bare[i].1 - expected).abs() < 1e-6, "hit {i}: {:?} / {:?}", evolved[i], bare[i]);
+        assert!((evolved[i].1 - (172. * swing + 80.)).abs() < 0.01);
         let observed_bonus = evolved_co[i].1 - evolved[i].1;
+        assert!((observed_bonus - 137.56561).abs() < 0.01);
         assert!((observed_bonus - (co[i].1 - bare[i].1)).abs() < 0.01);
     }
 
@@ -2538,8 +2526,16 @@ fn nami_solo_evolution_choices_apply_to_their_own_events() {
     assert!(!params.precombat().iter().any(|a| a.action == PreAction::Equip));
     assert!(params.melee_perks.finisher_kill_regen.is_none());
     let heal = panel("nami_solo_masters_flourish");
-    assert_eq!(heal.melee_perks.finisher_kill_regen, Some((40., 10.)));
+    assert_eq!(heal.melee_perks.finisher_kill_regen, Some((20., 10.)));
     assert_eq!(heal.melee_perks.incarnon_mobility, Some((0.2, 0.2)));
+    let blade = WeaponBase::from_data("nami_solo", false, &["nami_solo_lone_blade"]);
+    for (manual, solo, expected) in [(false, false, 0.7), (true, false, 1.), (false, true, 1.)] {
+        let mut frame = crate::data::tenno::default_tenno().clone();
+        frame.state.melee_equipped = manual;
+        frame.state.solo_weapon = solo;
+        let panel = crate::build::loadout::resolve_for(&blade, &[], StackPolicy::Emergent, &frame);
+        assert_eq!(panel.follow_through, Some(expected));
+    }
 }
 
 #[test]
@@ -2571,4 +2567,29 @@ fn lethal_ground_finisher_opens_the_wielders_healing_window() {
     assert!(incoming.melee_health_restored > 0. && incoming.melee_health_restored <= incoming.health_damage + 1e-9, "kills {}, finisher damage {}, incoming {incoming:?}", outcome.kills, outcome.sources.direct_by_type[DamageType::True as usize]);
     p.tenno.state.ground_finishers = false;
     assert_eq!(run_once(&p, &mut Rng::new(17)).incoming.melee_health_restored, 0.);
+}
+
+#[test]
+fn redrawing_after_a_holster_restarts_the_four_second_window() {
+    use crate::model::{StackPolicy, WeaponBase};
+    let base = WeaponBase::from_data("nami_solo", false, &["nami_solo_brigands_frenzy"]);
+    let mods = crate::data::mods::pool_for_weapon("nami_solo");
+    let stance = named_combo_mods(&mods, &["cyclone_kraken"], &base);
+    let panel = crate::build::loadout::resolve(&base, &stance, StackPolicy::Emergent);
+    let mut p = FightParams::from_panel(&panel, &crate::arena::Arena::training(18.), &ArcaneFx::none());
+    p.tenno.melee_holsters = vec![[0., 5.], [8., 11.]];
+    let contacts = |p: &FightParams| {
+        let rec = record(p, 7, 0., 18., 10000, 0);
+        rec.events().iter().filter_map(|e| match &e.kind {
+            crate::record::Kind::Damage(d) if d.origin == crate::record::Origin::Own && !d.radial => Some(e.t),
+            _ => None,
+        }).collect::<Vec<_>>()
+    };
+    let times = contacts(&p);
+    assert!(times.iter().all(|&t| (5.0..8.).contains(&t) || t >= 11.));
+    let first = times[0] - 5.;
+    let redrawn = times.iter().copied().find(|&t| t >= 11.).unwrap() - 11.;
+    assert!((first - redrawn).abs() < 1e-8);
+    p.stacking_buffs.clear();
+    assert!(contacts(&p)[0] - 5. > first);
 }

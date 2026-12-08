@@ -1721,7 +1721,7 @@ fn form_section(
     // §6), so the note has to be built from the weapon rather than
     // asserted. It was a hardcoded "direct hits only", which the Burston
     // Incarnon makes false: its explosion takes CO.
-    let radial_co = base.radial.as_ref().is_some_and(|r| r.takes_condition_overload);
+    let radial_co = panel.radial.as_ref().is_some_and(|r| r.takes_condition_overload);
     let field_co = base.lingering.as_ref().is_some_and(|f| f.takes_condition_overload);
     // A FIXED FORMAT, NOT A SENTENCE. The rule is
     // three slots — BEHAVIOUR, the BASE the term reads, and which PARTS
@@ -2174,7 +2174,13 @@ fn form_section(
             // rather than paragraphs. This part has
             // its own base and its own eligibility, so both are printed
             // here rather than inherited from the row above.
-            let (value, rule, note) = if rr.takes_condition_overload {
+            let (value, rule, note) = if rr.co_base.stage() == wfsim_engine::model::CoStage::MeleeSlam {
+                (
+                    format!("{} per status type on target", fpct(panel.co_per_type)),
+                    "multiplying · base = full slam packet".to_string(),
+                    "Each body hit by the slam supplies its own active status count.".to_string(),
+                )
+            } else if rr.takes_condition_overload {
                 let orig = rb.base_vector.total() * rr.co_base_fraction();
                 let cut = (rr.co_base_fraction() - 1.0).abs() > 1e-9;
                 (
