@@ -14,12 +14,13 @@ const ui=JSON.parse(execFileSync(process.env.PYTHON || "python3",["-c",
 const published=JSON.parse(readFileSync("site/board/torid.json","utf8"));
 const requested=[];
 const fixtures=new Map();
-let failedRevision=false, checks=0;
-const publication=boardFixture((scene,id)=>({[id]:fixtures.get(scene) || []}));
+let failedRevision=false, failedCatalog=false, checks=0;
+const publication=boardFixture((scene,id)=>id && id!=="torid" ? {} : {torid:fixtures.get(scene) || []});
 const server=createServer(async(req,res)=>{
   const url=new URL(req.url,"http://127.0.0.1");
   requested.push(url);
-  const body=failedRevision && url.pathname==="/api/board/pages" ? null : await publication(url);
+  const unavailable=(failedRevision && url.pathname==="/api/board/pages") || (failedCatalog && url.pathname==="/api/board/pages/catalog");
+  const body=unavailable ? null : await publication(url);
   res.writeHead(body?.ok ? 200 : 503,{"content-type":"application/json"});res.end(JSON.stringify(body));
 });
 await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
@@ -90,6 +91,18 @@ try {
     assert.equal(new URL(result.card).searchParams.get("ruler"),target,JSON.stringify(result));
     const doc=await cardDocument(engine,result.card,{css:""});assert.ok(doc.html.includes(guides[0].complex.name));
     assert.equal(await engine.host.board("torid","missing"),null);
+  });
+  await check("Keratinos distinguishes an empty published catalog from an unavailable one",async()=>{
+    const real=makeAnswer(engine);
+    for(const cmd of ["zk","pz"]) {
+      const before=requested.length;
+      assert.deepEqual(await real(cmd+" 卡提努之爪"),{text:ui["There are no published results for this weapon under that ruler yet. (・_・;)"]});
+      assert.equal(requested.length,before+1);
+      assert.equal(requested[before].searchParams.get("weapon"),"keratinos");
+      failedCatalog=true;
+      try {assert.deepEqual(await real(cmd+" 卡提努之爪"),{text:ui["The board could not be reached."]});}
+      finally {failedCatalog=false;}
+    }
   });
   await check("help ships an image with copyable complex commands and a complete ruler index fallback",async()=>{
     for(const topic of [""," 标尺"]) {
