@@ -289,7 +289,7 @@ server, the A2A agent, the bots and Nona — so a rule changes in one edit.
 
 - **English is the source.** A locale overlays every string through
   `data/i18n/<code>/concepts.yaml`, keyed by the English, and gets its page at
-  `/method/<code>`. It translates the method whole or not at all, the rulers'
+  `/<code>/method`. It translates the method whole or not at all, the rulers'
   names and standards included: the build and
   `a_locale_that_translates_the_method_translates_all_of_it` refuse a locale
   that leaves one out.
@@ -564,7 +564,7 @@ serves it:
 | path | what it is |
 | --- | --- |
 | `/index.md`, `/weapons.md`, `/weapons/<Wiki_Name>.md` | a page's markdown twin, from the same values as its html |
-| `/method`, `/method/<locale>`, each with its `.md` twin | how WFSim judges a build (§"The method"), a plain page outside the app |
+| `/method`, `/<locale>/method`, each with its `.md` twin | how WFSim judges a build (§"The method"), a plain page outside the app |
 | `/llms.txt` | llmstxt.org index: what WFSim is, its method and every weapon's twin |
 | `/.well-known/agent-skills/index.json` | one skill: look a weapon up, read the board, quote a score |
 | `/.well-known/api-catalog` | RFC 9727: MCP, A2A and the current board catalog |

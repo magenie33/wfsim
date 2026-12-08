@@ -8,7 +8,7 @@ import json
 import re
 from pathlib import Path
 from typing import Callable
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import yaml
 
@@ -1939,14 +1939,14 @@ def page_shell(
     e = html_mod.escape
     html_lang = HTML_LANG_MAP.get(lang, "en")
     t = lambda k: ui_t(lang, k)
-    routes_map = {code: "/mechanics" + u.split("/mechanics", 1)[1] for code, u in alt_urls.items()}
+    routes_map = {code: urlsplit(u).path for code, u in alt_urls.items()}
     en_path = routes_map["en"]
     other_code = "en" if lang != "en" else "zh"
     other_href = routes_map.get(other_code, en_path)
     other_lbl = "English" if other_code == "en" else "中文"
     other_lang = HTML_LANG_MAP[other_code]
-    mech_home = "/mechanics" if lang == "en" else f"/mechanics/{lang}"
-    method_home = "/method/zh" if lang == "zh" else "/method"
+    mech_home = mechanics_path(lang)
+    method_home = "/zh/method" if lang == "zh" else "/method"
     lang_options = "".join(
         f'<option value="{code}"{" selected" if code == lang else ""}>{label}</option>'
         for code, label in (
@@ -2528,6 +2528,10 @@ def build_extra_hit_catalog(
     return html, "\n".join(md_lines) + "\n"
 
 
+def mechanics_path(lang: str) -> str:
+    return "/mechanics" if lang == "en" else f"/{lang}/mechanics"
+
+
 def ship_mechanics(
     root: Path,
     app_dir: Path,
@@ -2538,7 +2542,7 @@ def ship_mechanics(
     put_fn: Callable[[Path, str], None],
     og_card_fn: Callable[[Path, str, str | None, str, str], bool] | None = None,
 ) -> tuple[list[str], list[dict]]:
-    """Build /mechanics and /mechanics/<lang> index + article pages and .md twins."""
+    """Build /mechanics and /<lang>/mechanics index + article pages and .md twins."""
     cat = load_catalog(root)
     locale_metas = load_locale_metas(root)
     locale_weapons = load_locale_weapon_names(root)
@@ -2577,7 +2581,7 @@ def ship_mechanics(
     }
 
     for lang in LANG_CODES:
-        prefix = "/mechanics" if lang == "en" else f"/mechanics/{lang}"
+        prefix = mechanics_path(lang)
         idx_meta = cat["index"].get(lang) or cat["index"]["en"]
         w_names = locale_weapons.get(lang, {})
         t = lambda k: ui_t(lang, k)
@@ -2597,7 +2601,7 @@ def ship_mechanics(
             canonical_url = en_art_url if is_fallback else art_url
             md_twin_path = f"{art_path}.md"
             art_alt_urls = {
-                code: f"{site_url}/mechanics/{slug}" if code == "en" else f"{site_url}/mechanics/{code}/{slug}"
+                code: f"{site_url}{mechanics_path(code)}/{slug}"
                 for code in LANG_CODES
                 if code == "en" or not resolved[(slug, code)][2]
             }
@@ -2617,7 +2621,7 @@ def ship_mechanics(
                 cat_html, cat_md = build_extra_hit_catalog(
                     root, roster_specs, wiki_path_fn, weapon_icons, w_names, lang, site_url
                 )
-            alt_art_url = f"{site_url}/mechanics/zh/{slug}" if lang == "en" else en_art_url
+            alt_art_url = f"{site_url}{mechanics_path('zh')}/{slug}" if lang == "en" else en_art_url
             calc_anchors = {
                 "beam-ramp": "#beam-calculator",
                 "magnetic-break": "#magnetic-calculator",
@@ -2975,7 +2979,7 @@ def ship_mechanics(
         drew_idx = bool(og_card_fn and og_card_fn(app_dir / idx_card_rel, idx_card_main, idx_card_sub, idx_card_facts, idx_card_stats))
         idx_og_img = f"{site_url}/{idx_card_rel}" if drew_idx else f"{site_url}/logo.svg"
         idx_alt_urls = {
-            code: f"{site_url}/mechanics" if code == "en" else f"{site_url}/mechanics/{code}"
+            code: f"{site_url}{mechanics_path(code)}"
             for code in LANG_CODES
         }
         idx_html = page_shell(

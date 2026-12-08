@@ -54,7 +54,7 @@ const langs = [
 ];
 const routes = [];
 for (const l of langs) {
-  const pref = l.code === "en" ? "/mechanics" : `/mechanics/${l.code}`;
+  const pref = l.code === "en" ? "/mechanics" : `/${l.code}/mechanics`;
   routes.push({ route: pref, lang: l, slug: null });
   for (const s of slugs) routes.push({ route: `${pref}/${s}`, lang: l, slug: s });
 }
@@ -78,11 +78,16 @@ for (const { route, lang, slug } of routes) {
 
   const enAlt = slug ? `/mechanics/${slug}` : "/mechanics";
   const allHreflang = langs.every((al) => {
-    const p = al.code === "en" ? enAlt : (slug ? `/mechanics/${al.code}/${slug}` : `/mechanics/${al.code}`);
+    const p = al.code === "en" ? enAlt : (slug ? `/${al.code}/mechanics/${slug}` : `/${al.code}/mechanics`);
     return html.includes(`hreflang="${al.hreflang}" href="${SITE}${p}"`);
   }) && html.includes(`hreflang="x-default" href="${SITE}${enAlt}"`);
   check(`${route}: 9-way hreflang cluster (8 langs + x-default)`, allHreflang);
 
+  const switchRoutes = JSON.parse(html.match(/var routes=(\{[^;]+\});/)?.[1] || "{}");
+  check(`${route}: switching language keeps the same article`, langs.every(l => {
+    const prefix = l.code === "en" ? "" : "/" + l.code;
+    return switchRoutes[l.code] === prefix + "/mechanics" + (slug ? "/" + slug : "");
+  }));
   check(`${route}: unified site topbar, community/settings menus, and 8-lang switcher`,
     html.includes('id="menu-toggle"') &&
     html.includes('id="topmenu"') &&
@@ -145,11 +150,11 @@ for (const { route, lang, slug } of routes) {
 
 // Confirm key weapons & slot-specific kitguns are linked on both EN and ZH articles.
 const beamEn = readFileSync(resolve(OUT, "mechanics/beam-weapons/index.html"), "utf8");
-const beamZh = readFileSync(resolve(OUT, "mechanics/zh/beam-weapons/index.html"), "utf8");
+const beamZh = readFileSync(resolve(OUT, "zh/mechanics/beam-weapons/index.html"), "utf8");
 const magEn = readFileSync(resolve(OUT, "mechanics/magnetic-electricity/index.html"), "utf8");
-const magZh = readFileSync(resolve(OUT, "mechanics/zh/magnetic-electricity/index.html"), "utf8");
+const magZh = readFileSync(resolve(OUT, "zh/mechanics/magnetic-electricity/index.html"), "utf8");
 const ehEn = readFileSync(resolve(OUT, "mechanics/extra-hits/index.html"), "utf8");
-const ehZh = readFileSync(resolve(OUT, "mechanics/zh/extra-hits/index.html"), "utf8");
+const ehZh = readFileSync(resolve(OUT, "zh/mechanics/extra-hits/index.html"), "utf8");
 
 for (const [label, doc, expected] of [
   ["EN beam weapons", beamEn, ["/weapons/Torid", "/weapons/Phantasma_Prime", "/weapons/Kuva_Nukor", "/weapons/gaze_primary", "/weapons/gaze_secondary", "/weapons/vermisplicer_primary", "/weapons/vermisplicer_secondary"]],
@@ -165,14 +170,14 @@ for (const [label, doc, expected] of [
 
 check("all 3 articles embed interactive calculators across all 8 languages",
   langs.every((l) => {
-    const p = l.code === "en" ? "mechanics" : `mechanics/${l.code}`;
+    const p = l.code === "en" ? "mechanics" : `${l.code}/mechanics`;
     return readFileSync(resolve(OUT, p, "beam-weapons/index.html"), "utf8").includes('id="beam-calculator"') &&
       readFileSync(resolve(OUT, p, "magnetic-electricity/index.html"), "utf8").includes('id="magnetic-calculator"') &&
       readFileSync(resolve(OUT, p, "extra-hits/index.html"), "utf8").includes('id="extra-hit-calculator"');
   }));
 check("all 24 article pages expose one-click Copy for AI with attribution",
   langs.every((l) => slugs.every((s) => {
-    const p = l.code === "en" ? `mechanics/${s}/index.html` : `mechanics/${l.code}/${s}/index.html`;
+    const p = l.code === "en" ? `mechanics/${s}/index.html` : `${l.code}/mechanics/${s}/index.html`;
     return readFileSync(resolve(OUT, p), "utf8").includes("data-copy-ai");
   })));
 check("all ZH article titles are pure Chinese without English parentheticals",
@@ -184,25 +189,25 @@ check("mobile layout disables sticky floating sidebar",
   [beamEn, beamZh, magEn, magZh, ehEn, ehZh].every((doc) => doc.includes("@media(max-width:880px){.mech-layout{grid-template-columns:1fr}.mech-aside{position:static;top:auto;order:0}}")));
 check("beam-weapons uses identical permanent semantic anchors across all 8 languages",
   langs.every((l) => {
-    const p = l.code === "en" ? "mechanics/beam-weapons/index.html" : `mechanics/${l.code}/beam-weapons/index.html`;
+    const p = l.code === "en" ? "mechanics/beam-weapons/index.html" : `${l.code}/mechanics/beam-weapons/index.html`;
     const doc = readFileSync(resolve(OUT, p), "utf8");
     return ["key-formulas", "ramp-up", "first-tick", "dot-snapshot", "multishot", "formulas", "torid-incarnon"].every((id) => doc.includes(`id="${id}"`));
   }));
 check("magnetic-electricity uses identical permanent semantic anchors across all 8 languages",
   langs.every((l) => {
-    const p = l.code === "en" ? "mechanics/magnetic-electricity/index.html" : `mechanics/${l.code}/magnetic-electricity/index.html`;
+    const p = l.code === "en" ? "mechanics/magnetic-electricity/index.html" : `${l.code}/mechanics/magnetic-electricity/index.html`;
     const doc = readFileSync(resolve(OUT, p), "utf8");
     return ["key-formulas", "electricity-formula", "headshot-anchor", "gas-vs-electricity", "magnetic-break", "weakpoint-tiers"].every((id) => doc.includes(`id="${id}"`));
   }));
 check("extra-hits uses identical permanent semantic anchors across all 8 languages",
   langs.every((l) => {
-    const p = l.code === "en" ? "mechanics/extra-hits/index.html" : `mechanics/${l.code}/extra-hits/index.html`;
+    const p = l.code === "en" ? "mechanics/extra-hits/index.html" : `${l.code}/mechanics/extra-hits/index.html`;
     const doc = readFileSync(resolve(OUT, p), "utf8");
     return ["key-formulas", "overview", "faction-ladder", "status-base", "members", "hidden-ips", "mode-flips", "xatas-whisper", "elemental-ammo", "primary-debilitate", "melee-arcanes", "summary"].every((id) => doc.includes(`id="${id}"`));
   }));
 check("markdown twins across all 8 languages open with source metadata and strip {#id} and ::: directives",
   langs.every((l) => slugs.every((s) => {
-    const p = l.code === "en" ? `mechanics/${s}.md` : `mechanics/${l.code}/${s}.md`;
+    const p = l.code === "en" ? `mechanics/${s}.md` : `${l.code}/mechanics/${s}.md`;
     const md = readFileSync(resolve(OUT, p), "utf8");
     return (md.startsWith("> Source: WFSim") || md.startsWith("> 出处：WFSim")) && !md.includes("{#") && !md.includes(":::");
   })));
@@ -236,8 +241,8 @@ const fallbackOk = execFileSync(
     "m.load_catalog = lambda _r: cat; " +
     "out = pathlib.Path(tempfile.mkdtemp(prefix='wfsim-fb-')); " +
     "urls, _ = m.ship_mechanics(pathlib.Path('.'), out, 'https://wfsim.app', '/style.css', b.roster(), b.wiki_path, lambda p, t: (p.parent.mkdir(parents=True, exist_ok=True), p.write_text(t, encoding='utf-8'))); " +
-    "zh_html = (out / 'mechanics/zh/beam-weapons-fallback-test/index.html').read_text(encoding='utf-8'); " +
-    "ok = ('class=\"mech-fallback\"' in zh_html) and ('<link rel=\"canonical\" href=\"https://wfsim.app/mechanics/beam-weapons-fallback-test\">' in zh_html) and ('https://wfsim.app/mechanics/zh/beam-weapons-fallback-test' not in urls) and ('https://wfsim.app/mechanics/beam-weapons-fallback-test' in urls); " +
+    "zh_html = (out / 'zh/mechanics/beam-weapons-fallback-test/index.html').read_text(encoding='utf-8'); " +
+    "ok = ('class=\"mech-fallback\"' in zh_html) and ('<link rel=\"canonical\" href=\"https://wfsim.app/mechanics/beam-weapons-fallback-test\">' in zh_html) and ('https://wfsim.app/zh/mechanics/beam-weapons-fallback-test' not in urls) and ('https://wfsim.app/mechanics/beam-weapons-fallback-test' in urls); " +
     "import shutil; shutil.rmtree(out, ignore_errors=True); " +
     "print('OK' if ok else 'FAIL')"],
   { cwd: ROOT, encoding: "utf8" },

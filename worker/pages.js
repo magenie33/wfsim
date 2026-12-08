@@ -9,14 +9,13 @@
 // the twin to `Accept: text/markdown`, and names it and the discovery documents
 // in a `Link` header either way — docs/AGENT.md §Machine-readable.
 
+const ARTICLE_PAGE = /^(?:\/(?:zh|tc|ja|ko|pt|es|ru))?\/(?:method|mechanics(?:\/[a-z0-9-]+)?)$/;
+
 /// The twin of a page that has one, or null.
 function markdownTwin(path) {
   if (path === "/") return "/index.md";
   if (path === "/weapons") return "/weapons.md";
-  // THE METHOD, at `/method` and `/method/<locale>` (`ship_method`).
-  if (/^\/method(\/[a-z]{2,3})?$/.test(path)) return `${path}.md`;
-  // MECHANICS reference pages at `/mechanics`, `/mechanics/<locale>`, and article slugs.
-  if (/^\/mechanics(?:\/(?:zh|tc|ja|ko|pt|es|ru))?(?:\/[a-z0-9-]+)?$/.test(path)) return `${path}.md`;
+  if (ARTICLE_PAGE.test(path)) return `${path}.md`;
   const m = path.match(/^\/weapons\/([^/.]+)$/);
   return m ? `/weapons/${m[1]}.md` : null;
 }
@@ -27,8 +26,7 @@ function twinOf(path) {
   if (path === "/weapons.md") return "/weapons";
   if (path === "/warframes.md") return "/";
   if (path === "/companions.md") return "/";
-  if (/^\/method(\/[a-z]{2,3})?\.md$/.test(path)) return path.slice(0, -3);
-  if (/^\/mechanics(?:\/(?:zh|tc|ja|ko|pt|es|ru))?(?:\/[a-z0-9-]+)?\.md$/.test(path)) return path.slice(0, -3);
+  if (path.endsWith(".md") && ARTICLE_PAGE.test(path.slice(0, -3))) return path.slice(0, -3);
   const m = path.match(/^\/weapons\/([^/.]+)\.md$/);
   return m ? `/weapons/${m[1]}` : null;
 }
@@ -208,11 +206,25 @@ export function localizeHtml(html, lang, basePath, modName, seo) {
 export async function edgeServe(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
-  const locMatch = (request.method === "GET" || request.method === "HEAD") ? SEO_LOCALE.exec(path) : null;
+  const read = request.method === "GET" || request.method === "HEAD";
+  const legacy = read && /^\/(mechanics|method)\/(zh|tc|ja|ko|pt|es|ru)((?:\/[a-z0-9-]+)?(?:\.md)?)(?:\/index\.html|\/)?$/.exec(path);
+  if (legacy) {
+    url.pathname = `/${legacy[2]}/${legacy[1]}${legacy[3]}`;
+    return Response.redirect(url.toString(), 308);
+  }
+  const twin = markdownTwin(path);
+  if (twin) return agentPage(request, env, twin);
+  const page = twinOf(path);
+  if (page) return twinFile(request, env, page);
+  const locMatch = read ? SEO_LOCALE.exec(path) : null;
   if (locMatch) {
     const lang = locMatch[1];
     let rest = "/" + (locMatch[2] || "");
     if (rest.length > 1 && rest.endsWith("/")) rest = rest.slice(0, -1);
+    if (path.endsWith("/") && markdownTwin("/" + lang + rest)) {
+      url.pathname = path.slice(0, -1);
+      return Response.redirect(url.toString(), 308);
+    }
     if (rest.startsWith("/api/") || HASHED.some((p) => rest.startsWith(p))) return null;
     const wm = WEAPON_MODULE.exec(rest);
     const basePath = wm ? wm[1] : rest;
@@ -231,10 +243,6 @@ export async function edgeServe(request, env) {
     const body = localizeHtml(await asset.text(), lang, basePath, modName, seo);
     return new Response(body, { status: asset.status, headers });
   }
-  const twin = markdownTwin(path);
-  if (twin) return agentPage(request, env, twin);
-  const page = twinOf(path);
-  if (page) return twinFile(request, env, page);
   const weapon = WEAPON_MODULE.exec(path);
   if (weapon && (request.method === "GET" || request.method === "HEAD")) {
     url.pathname = weapon[1];

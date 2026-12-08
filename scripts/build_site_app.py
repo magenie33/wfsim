@@ -2208,17 +2208,12 @@ def prerender(flagged: str, catalog: Path) -> None:
                        + [wiki_path(s) for s in roster()]
                        + [u[len(SITE):] for u in frame_urls]
                        + [u[len(SITE):] for u in companion_urls])
-    mech_by_lang: dict[str, list[str]] = {"en": []}
-    for code, _hl, _hfl in SEO_LOCALES:
-        mech_by_lang[code] = []
-    for u in mechanics_urls:
-        matched_code = None
-        for code, _hl, _hfl in SEO_LOCALES:
-            if u == f"{SITE}/mechanics/{code}" or u.startswith(f"{SITE}/mechanics/{code}/"):
-                matched_code = code
-                break
-        mech_by_lang[matched_code or "en"].append(u)
-    en_urls = [SITE + p for p in localized_paths] + method_urls + mech_by_lang["en"]
+    articles_by_lang = {code: [] for code, _, _ in SEO_LOCALES}
+    articles_by_lang["en"] = []
+    for url in method_urls + mechanics_urls:
+        prefix = url.removeprefix(SITE + "/").split("/", 1)[0]
+        articles_by_lang[prefix if prefix in articles_by_lang else "en"].append(url)
+    en_urls = [SITE + p for p in localized_paths] + articles_by_lang["en"]
     lastmod_tag = f"<lastmod>{archived_at}</lastmod>" if archived_at else ""
 
     def write_urlset(filename: str, page_urls: list[str]) -> str:
@@ -2232,7 +2227,7 @@ def prerender(flagged: str, catalog: Path) -> None:
 
     sitemap_locs = [write_urlset("sitemap-en.xml", en_urls)]
     for code, _hl, _hfl in SEO_LOCALES:
-        loc_urls = [SITE + f"/{code}" + ("" if p == "/" else p) for p in localized_paths] + mech_by_lang[code]
+        loc_urls = [SITE + f"/{code}" + ("" if p == "/" else p) for p in localized_paths] + articles_by_lang[code]
         sitemap_locs.append(write_urlset(f"sitemap-{code}.xml", loc_urls))
     sitemap_index = ('<?xml version="1.0" encoding="UTF-8"?>\n'
                      '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
@@ -2661,7 +2656,7 @@ def ship_privacy(flagged: str) -> None:
     ship_legal(flagged, "refunds", "Refunds", "The refund policy of WFSim.", '<div data-ext="refunds"></div>')
 
 # THE METHOD (`data/concepts.yaml`, docs/AGENT.md §"The method"): English at
-# /method, each locale that translates it at /method/<code>, each with its
+# /method, each locale that translates it at /<code>/method, each with its
 # markdown twin. A locale's name as its own readers write it, as the app's
 # language menu lists it (`10-weapon-search.js`).
 LOCALE_NAMES = {"en": "English", "zh": "简体中文", "tc": "繁體中文", "pt": "Português", "es": "Español", "ja": "日本語", "ko": "한국어", "ru": "Русский"}
@@ -2750,7 +2745,7 @@ def ship_method(flagged: str) -> list[str]:
     m = yload((ROOT / "data" / "concepts.yaml").read_text(encoding="utf-8"))
     style = re.search(r'href="(/asset/style\.[^"]+\.css)"', flagged).group(1)
     tongues = method_locales(m)
-    at = lambda code: "/method" if code == "en" else f"/method/{code}"
+    at = lambda code: "/method" if code == "en" else f"/{code}/method"
     alternates = "".join(f'<link rel="alternate" hreflang="{c}" href="{SITE}{at(c)}">\n' for c in tongues)
     for code, tr in tongues.items():
         others = " · ".join(f'<a href="{at(c)}" lang="{c}">{LOCALE_NAMES[c]}</a>' for c in tongues if c != code)
@@ -2812,7 +2807,7 @@ def ship_agent_files(by_slot: dict, mechanics_entries: list[dict] = (),
     )
     mech_locs = (
         "- Localized mechanics indexes (same calibrated formulas, interactive simulators & `.md` twins): "
-        + ", ".join(f"[{LOCALE_NAMES[c]}]({SITE}/mechanics/{c}.md)" for c, _, _ in SEO_LOCALES)
+        + ", ".join(f"[{LOCALE_NAMES[c]}]({SITE}/{c}/mechanics.md)" for c, _, _ in SEO_LOCALES)
         + "\n"
         if mechanics_entries
         else ""

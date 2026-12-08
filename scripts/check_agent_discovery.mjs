@@ -81,21 +81,22 @@ check("the A2A card the build wrote is the one the server serves, versioned by a
 
 // THE METHOD (docs/AGENT.md §"The method"): each language's page and twin is
 // served, every page names every other, and the index and the skill point at it.
-const methodDir = resolve(ROOT, "site/method");
-const tongues = ["/method", ...(existsSync(methodDir) ? readdirSync(methodDir, { withFileTypes: true }) : [])
-  .filter((d) => d.isDirectory()).map((d) => `/method/${d.name}`)];
+const localeDir = resolve(ROOT, "data/i18n");
+const tongues = ["/method", ...readdirSync(localeDir, { withFileTypes: true })
+  .filter(d => d.isDirectory() && existsSync(resolve(ROOT, "site", d.name, "method/index.html")))
+  .map(d => `/${d.name}/method`)];
 const page = (t) => (existsSync(resolve(ROOT, `site${t}/index.html`)) ? read(`${t.slice(1)}/index.html`) : "");
 check("the method is served in English and each language it is translated into",
   tongues.length > 1 && tongues.every((t) => page(t) && existsSync(resolve(ROOT, `site${t}.md`))), tongues);
 check("...and each of its pages names every language's", tongues.every((t) =>
-  tongues.every((u) => page(t).includes(`hreflang="${u === "/method" ? "en" : u.split("/")[2]}" href="${SITE}${u}"`))));
+  tongues.every((u) => page(t).includes(`hreflang="${u === "/method" ? "en" : u.split("/")[1]}" href="${SITE}${u}"`))));
 check("llms.txt and the skill point at the method", read("llms.txt").includes(`${SITE}/method.md`)
   && read(".well-known/agent-skills/wfsim-weapon-builds/SKILL.md").includes(`${SITE}/method#ruler`));
 check("mechanics reference is served in English and Chinese with markdown twins and llms.txt entry",
   existsSync(resolve(ROOT, "site/mechanics/index.html")) &&
   existsSync(resolve(ROOT, "site/mechanics.md")) &&
-  existsSync(resolve(ROOT, "site/mechanics/zh/index.html")) &&
-  existsSync(resolve(ROOT, "site/mechanics/zh.md")) &&
+  existsSync(resolve(ROOT, "site/zh/mechanics/index.html")) &&
+  existsSync(resolve(ROOT, "site/zh/mechanics.md")) &&
   read("llms.txt").includes(`${SITE}/mechanics.md`));
 
 const boardCatalog = `${SITE}/api/board/pages/catalog`;

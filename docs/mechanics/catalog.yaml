@@ -1,4 +1,4 @@
-# Mechanics reference articles published at /mechanics and /mechanics/<lang>.
+# Mechanics reference articles published at /mechanics and /<lang>/mechanics.
 # English (/mechanics/<slug>) is the canonical source of truth and automatic
 # fallback for any locale missing a translated markdown file.
 

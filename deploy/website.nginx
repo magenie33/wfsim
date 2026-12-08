@@ -12,7 +12,8 @@ map $wfsim_path $wfsim_twin {
     default "";
     / /index.md;
     /weapons /weapons.md;
-    "~^/method(/[a-z]{2,3})?$" $wfsim_path.md;
+    /method /method.md;
+    "~^/mechanics(?:/[a-z0-9-]+)?$" $wfsim_path.md;
     "~^/weapons/[^/.]+$" $wfsim_path.md;
 }
 
@@ -25,7 +26,7 @@ map $wfsim_path $wfsim_md_page {
     default "";
     /index.md /;
     /weapons.md /weapons;
-    "~^(?<wfsim_md_canonical_path>/weapons/[^/.]+|/method(?:/[a-z]{2,3})?)\\.md$" $wfsim_md_canonical_path;
+    "~^(?<wfsim_md_canonical_path>/weapons/[^/.]+|/method|/mechanics(?:/[a-z0-9-]+)?)\\.md$" $wfsim_md_canonical_path;
 }
 
 map $wfsim_md_page $wfsim_canonical_link {
@@ -83,6 +84,9 @@ server {
     error_page 418 = @backend;
 
     location ~ ^/(api/|\.well-known/|board/|og/s/) { include /etc/nginx/wfsim-backend.conf; }
+    location ~ ^/(?<legacy_section>mechanics|method)/(?<legacy_lang>zh|tc|ja|ko|pt|es|ru)(?<legacy_tail>(?:/[a-z0-9-]+)?(?:\.md)?)(?:/index\.html|/)?$ {
+        return 308 /$legacy_lang/$legacy_section$legacy_tail$is_args$args;
+    }
     location ~ ^/(zh|tc|ja|ko|pt|es|ru)(/|$) { include /etc/nginx/wfsim-backend.conf; }
     location ~ ^/weapons/[^/]+/s/ { include /etc/nginx/wfsim-backend.conf; }
     location ~ ^/(board\.meta\.json|privacy|terms|refunds|auth\.md)$ { include /etc/nginx/wfsim-backend.conf; }

@@ -55,16 +55,17 @@ check("the two agree on the runtime", front.compatibility_date === back.compatib
 // A FAKE ASSET LAYER: a known file is itself, anything else is the SPA's html.
 const FILES = {
   "/index.md": "text/markdown",
+  "/zh/method.md": "text/markdown",
   "/mechanics.md": "text/markdown",
-  "/mechanics/zh/beam-weapons.md": "text/markdown",
-  "/mechanics/ja/beam-weapons.md": "text/markdown",
-  "/mechanics/tc/beam-weapons.md": "text/markdown",
+  "/zh/mechanics/beam-weapons.md": "text/markdown",
+  "/ja/mechanics/beam-weapons.md": "text/markdown",
+  "/tc/mechanics/beam-weapons.md": "text/markdown",
   "/pkg/live.wasm": "application/wasm",
   "/": "text/html",
   "/mechanics": "text/html",
-  "/mechanics/zh/beam-weapons": "text/html",
-  "/mechanics/ja/beam-weapons": "text/html",
-  "/mechanics/tc/beam-weapons": "text/html",
+  "/zh/mechanics/beam-weapons": "text/html",
+  "/ja/mechanics/beam-weapons": "text/html",
+  "/tc/mechanics/beam-weapons": "text/html",
 };
 const assets = {
   async fetch(req) {
@@ -87,24 +88,46 @@ const mechHtml = await edgeServe(get("/mechanics"), env);
 check("mechanics index is served at the edge with its markdown twin named",
   mechHtml && mechHtml.status === 200 && (mechHtml.headers.get("link") || "").includes("/mechanics.md"),
   mechHtml && mechHtml.headers.get("link"));
-const mechZhMd = await edgeServe(get("/mechanics/zh/beam-weapons", { accept: "text/markdown" }), env);
+const mechZhMd = await edgeServe(get("/zh/mechanics/beam-weapons", { accept: "text/markdown" }), env);
 check("mechanics article serves its markdown twin on Accept: text/markdown",
   mechZhMd && (mechZhMd.headers.get("content-type") || "").startsWith("text/markdown"),
   mechZhMd && mechZhMd.headers.get("content-type"));
-const mechCanon = await edgeServe(get("/mechanics/zh/beam-weapons.md"), env);
+const mechCanon = await edgeServe(get("/zh/mechanics/beam-weapons.md"), env);
 check("direct mechanics .md twin declares UTF-8 and names the HTML page as canonical",
   mechCanon
     && (mechCanon.headers.get("content-type") || "").toLowerCase().includes("charset=utf-8")
-    && (mechCanon.headers.get("link") || "").includes("https://wfsim.app/mechanics/zh/beam-weapons"),
+    && (mechCanon.headers.get("link") || "").includes("https://wfsim.app/zh/mechanics/beam-weapons"),
   `${mechCanon && mechCanon.headers.get("content-type")} | ${mechCanon && mechCanon.headers.get("link")}`);
-const mechJaMd = await edgeServe(get("/mechanics/ja/beam-weapons", { accept: "text/markdown" }), env);
-check("localized /mechanics/ja article serves its markdown twin on Accept: text/markdown",
+const mechJaMd = await edgeServe(get("/ja/mechanics/beam-weapons", { accept: "text/markdown" }), env);
+check("localized /ja/mechanics article serves its markdown twin on Accept: text/markdown",
   mechJaMd && (mechJaMd.headers.get("content-type") || "").startsWith("text/markdown"),
   mechJaMd && mechJaMd.headers.get("content-type"));
-const mechTcCanon = await edgeServe(get("/mechanics/tc/beam-weapons.md"), env);
-check("direct /mechanics/tc .md twin names the HTML page as canonical",
-  mechTcCanon && (mechTcCanon.headers.get("link") || "").includes("https://wfsim.app/mechanics/tc/beam-weapons"),
+const mechTcCanon = await edgeServe(get("/tc/mechanics/beam-weapons.md"), env);
+check("direct /tc/mechanics .md twin names the HTML page as canonical",
+  mechTcCanon && (mechTcCanon.headers.get("link") || "").includes("https://wfsim.app/tc/mechanics/beam-weapons"),
   mechTcCanon && mechTcCanon.headers.get("link"));
+for (const lang of ["zh", "tc", "ja", "ko", "pt", "es", "ru"]) {
+  for (const suffix of ["", ".md", "/beam-weapons", "/beam-weapons.md"]) {
+    const dst = "/" + lang + "/mechanics" + suffix;
+    const response = await edgeServe(get("/mechanics/" + lang + suffix + "?from=wiki"), env);
+    check("legacy mechanics URL redirects to " + dst, response?.status === 308 &&
+      response.headers.get("location") === "https://wfsim.app" + dst + "?from=wiki");
+  }
+  const route = "/" + lang + "/mechanics/beam-weapons";
+  const legacyHead = await edgeServe(new Request("https://wfsim.app/mechanics/" + lang + "/beam-weapons/index.html?src=old", { method: "HEAD" }), env);
+  check("legacy index.html HEAD keeps its language and query", legacyHead.status === 308 &&
+    legacyHead.headers.get("location") === "https://wfsim.app" + route + "?src=old");
+  const slash = await edgeServe(get(route + "/"), env);
+  check("localized article trailing slash points to its canonical URL", slash.status === 308 &&
+    slash.headers.get("location") === "https://wfsim.app" + route);
+  const html = await edgeServe(get(route), env);
+  check("localized mechanics serves its own HTML file at " + route, html && await html.text() === route);
+}
+const methodRedirect = await edgeServe(get("/method/zh.md?from=docs"), env);
+check("the old method twin redirects to its prefixed URL", methodRedirect.status === 308 &&
+  methodRedirect.headers.get("location") === "https://wfsim.app/zh/method.md?from=docs");
+const methodPage = await edgeServe(get("/zh/method", { accept: "text/markdown" }), env);
+check("the translated method serves its own twin", await methodPage.text() === "/zh/method.md");
 const wasm = await edgeServe(get("/pkg/live.wasm"), env);
 check("a hashed file is the edge's", wasm && wasm.status === 200, wasm && wasm.status);
 const gone = await edgeServe(get("/pkg/gone.wasm"), env);
