@@ -541,31 +541,42 @@ async function prepareBoardRow(t) {
 }
 
 /// Unsent results retain their lease alongside unfinished work until submitted.
-function heldRows(id, sent) {
-  const out = new Map(), submitted = new Set(sent.map(r => r.question));
+function heldRows(id, named) {
+  const out = new Map();
   const add = (lease, question) => {
+    if (named.has(lease + "/" + question)) return;
     if (!out.has(lease)) out.set(lease, new Set());
     out.get(lease).add(question);
   };
   for (const p of [heldPack, ...packQueue]) {
     if (!p || p.proto !== 8) continue;
     for (const { question } of p.tasks) {
-      if (!p.done.has(question) && !lostRows.has(question) && !submitted.has(question)) add(p.lease, question);
+      if (!p.done.has(question) && !lostRows.has(question)) add(p.lease, question);
     }
   }
-  for (const r of refusedPending.slice(50)) add(r.lease, r.question);
+  for (const r of refusedPending) add(r.lease, r.question);
   for (const r of resultsMem) {
-    if (r.verifier === id && r.engine === ENGINE_ID && !submitted.has(r.question)) add(r.lease, r.question);
+    if (r.verifier === id && r.engine === ENGINE_ID) add(r.lease, r.question);
   }
   return [...out].map(([lease, rows]) => ({ lease, rows: [...rows] }));
 }
 function boardSyncBody(id, { want, keep = null, results }) {
   const c = computeConsent(), idle = idleLoad();
+  const named = new Set();
+  const nameOnce = r => {
+    const key = r.lease + "/" + r.question;
+    if (named.has(key)) return false;
+    named.add(key);
+    return true;
+  };
+  results = results.filter(nameOnce);
+  const refused = refusedPending.slice(0, 50).filter(nameOnce);
+  if (keep && !nameOnce(keep)) keep = null;
   return { verifier: id, engine: ENGINE_ID, protocol: 8, capabilities: ["calculation-reports-v1","fixed-board-input-v1","queued-pack-v1","two-spares-v1"], ...(c ? { consent: { v: c.v, at: c.at } } : {}),
     lanes: communityLanes(), ...(boardPaceMs ? { pace_ms: Math.min(syncDials.sync_lease_ms, Math.max(100, Math.round(boardPaceMs))) } : {}),
-    want_ms: c && c.on && !computeHeld() ? Math.max(0, Math.round(want)) : 0, held: heldRows(id, results),
+    want_ms: c && c.on && !computeHeld() ? Math.max(0, Math.round(want)) : 0, held: heldRows(id, named),
     results: results.map(({ verifier: _v, engine: _e, at: _a, key: _k, ...r }) => r),
-    ...(keep ? { keep } : {}), ...(refusedPending.length ? { refused: refusedPending.slice(0, 50) } : {}),
+    ...(keep ? { keep } : {}), ...(refused.length ? { refused } : {}),
     ...(Object.keys(idle).length ? { idle: Object.entries(idle).map(([hour, x]) => ({ hour, ...x })) } : {}),
     states: pendingMem.slice().sort((a, b) => a.at - b.at).slice(0, 100).map((r) => r.question), since: pointsSince() };
 }
@@ -583,7 +594,7 @@ async function boardSync(id, { want = null, keep = null } = {}) {
     const ask = early || kept.length > results.length ? 0 : want ?? syncDials.pack8_ms;
     const body = boardSyncBody(id, { want: ask, keep, results }), sentAt = Date.now(), idle = body.idle ? idleLoad() : {};
     const asking = body.want_ms > 0;
-    const refusedSent = (body.refused || []).map((r) => r.question);
+    const refusedSent = new Set(body.refused);
     const r = await postBoardWork("/api/board/sync", body);
     lastSyncAt = Date.now();
     if (!r || !r.ok) {
@@ -606,7 +617,7 @@ async function boardSync(id, { want = null, keep = null } = {}) {
     if (r.kept) idleKept(idle);
     if (asking && !r.work && !r.pack?.tasks?.length && (r.empty || r.next_ms > 0) && !r.early && !r.busy && !r.stale && !r.banned)
       idleCount(sentAt, true, false, body.lanes, "");
-    if (r.kept) refusedPending = refusedPending.filter((x) => !refusedSent.includes(x.question));
+    if (r.kept) refusedPending = refusedPending.filter((x) => !refusedSent.has(x));
     await takeSynced(r, results, sentAt, body.held);
     noteHandOut(r);
     if (r.work) syncWork = r.work;

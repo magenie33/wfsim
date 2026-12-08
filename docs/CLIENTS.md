@@ -372,6 +372,11 @@ worker/sync.js). A client syncs to refill its work, when results have waited
   it came with. `≤ 1000` rows. Each is renewed `sync_lease_ms` from now.
   **A LIVE LEASE THE SYNC DOES NOT NAME IS GIVEN BACK** — a row in `results`,
   `refused` or `keep` counts as named.
+  Build the entire request from the same snapshot of owned work. For each
+  (lease, question) being retained, put it in one of `results`, `refused`,
+  `keep` or `held`. Apply count and byte limits before computing `held`, so
+  every report deferred to a later batch stays under its original lease.
+  This rule also applies when closing a page or resuming after sign-in.
 - `results`: `≤ sync_results_max`, shaped as protocol 7's answers, each with
   the `lease` its row came under. Kept by the client until a reply lists the
   question in `taken` or `dropped`, so a result is never lost to a lost reply.

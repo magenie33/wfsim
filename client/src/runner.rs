@@ -692,17 +692,17 @@ fn run_device<E: Send + Sync + 'static>(
                     if send_engine.is_empty() {
                         return Ok(());
                     }
-                    let rows: Vec<Value> = out
-                        .iter()
-                        .filter(|p| p.engine == send_engine && p.path == "/api/board/sync")
-                        .take(100)
-                        .map(|p| p.body.clone())
-                        .collect();
                     let mut held_rows: Vec<Value> = queue
                         .iter()
                         .map(|(lease, t)| json!({"lease":lease,"rows":[t["question"]]}))
                         .collect();
-                    hold_unsent(&out, &send_engine, &rows, &mut held_rows);
+                    let rows = report_batch(
+                        out.iter()
+                            .filter(|p| p.engine == send_engine && p.path == "/api/board/sync")
+                            .map(|p| &p.body),
+                        100,
+                        &mut held_rows,
+                    );
                     if let Some(job) = &active {
                         if !releasing
                             && !job.search
@@ -727,7 +727,7 @@ fn run_device<E: Send + Sync + 'static>(
                         }
                     }
                     if protocol == 8 {
-                        let report = refusal_batch(&refused, &mut held_rows);
+                        let report = report_batch(refused.iter(), 50, &mut held_rows);
                         let refused_count = report.len();
                         let asked = needs_work && send_engine == engine_id;
                         let request = json!({"verifier":id,"engine":send_engine,"protocol":8,"capabilities":["fixed-board-input-v1","queued-pack-v1","two-spares-v1"],
@@ -974,23 +974,21 @@ fn lost_rows(reply: &Value) -> usize {
     held + dropped
 }
 
-fn refusal_batch<'a>(refused: &'a [Value], held: &mut Vec<Value>) -> &'a [Value] {
-    let (report, later) = refused.split_at(refused.len().min(50));
-    for row in later {
-        held.push(json!({"lease":row["lease"],"rows":[row["question"]]}));
-    }
-    report
-}
-
-fn hold_unsent(out: &[Pending], engine: &str, sent: &[Value], held: &mut Vec<Value>) {
-    for p in out
-        .iter()
-        .filter(|p| p.engine == engine && p.path == "/api/board/sync")
-    {
-        if !sent.iter().any(|s| s["question"] == p.body["question"]) {
-            held.push(json!({"lease":p.body["lease"],"rows":[p.body["question"]]}));
+/// Each report goes into this request or keeps its lease for the next request.
+fn report_batch<'a>(
+    rows: impl Iterator<Item = &'a Value>,
+    limit: usize,
+    held: &mut Vec<Value>,
+) -> Vec<Value> {
+    let mut batch = Vec::new();
+    for row in rows {
+        if batch.len() < limit {
+            batch.push(row.clone());
+        } else {
+            held.push(json!({"lease":row["lease"],"rows":[row["question"]]}));
         }
     }
+    batch
 }
 
 fn random_below(max: u64) -> Result<u64> {
@@ -1068,33 +1066,24 @@ mod tests {
         assert_eq!(rows[1].body["question"], "c");
     }
     #[test]
-    fn excess_refusals_keep_their_leases_for_the_next_report() {
-        let refused: Vec<_> = (0..72)
-            .map(|q| json!({"question":q, "lease":"a"}))
-            .collect();
-        let mut held = Vec::new();
-        assert_eq!(refusal_batch(&refused, &mut held), &refused[..50]);
-        assert_eq!(held.len(), 22);
-        for (row, refusal) in held.iter().zip(&refused[50..]) {
-            assert_eq!(row["rows"][0], refusal["question"]);
-            assert_eq!(row["lease"], refusal["lease"]);
-        }
-    }
-    #[test]
-    fn a_partial_outbox_batch_keeps_every_unsent_completed_row_leased() {
-        let out: Vec<Pending> = (0..200)
-            .map(|q| Pending {
-                engine: "engine".into(),
-                path: "/api/board/sync".into(),
-                body: json!({"question":q,"lease":"lease"}),
-            })
-            .collect();
-        let sent: Vec<Value> = out.iter().take(100).map(|p| p.body.clone()).collect();
-        let mut held = Vec::new();
-        hold_unsent(&out, "engine", &sent, &mut held);
-        assert_eq!(held.len(), 100);
-        for q in 100..200 {
-            assert!(held.iter().any(|h| h["rows"][0] == q));
+    fn every_report_is_sent_or_retains_its_original_lease_at_any_batch_boundary() {
+        for size in [0, 1, 49, 50, 51, 99, 100, 101, 399, 400, 401, 500, 1000] {
+            let rows: Vec<_> = (0..size)
+                .map(|q| json!({"question":q,"lease":q % 3}))
+                .collect();
+            for limit in [0, 1, 50, 100, 400] {
+                let mut held = Vec::new();
+                let sent = report_batch(rows.iter(), limit, &mut held);
+                let split = rows.len().min(limit);
+                assert_eq!(sent, rows[..split]);
+                assert_eq!(held.len(), rows.len() - split);
+                for (row, report) in held.iter().zip(&rows[split..]) {
+                    assert_eq!(
+                        *row,
+                        json!({"lease":report["lease"],"rows":[report["question"]]})
+                    );
+                }
+            }
         }
     }
 }

@@ -430,6 +430,51 @@ const source = clientSource('scripts/check_board_sync.mjs');
   check("a pagehide beacon keeps every completed row outside its byte budget",
     beacon?.results.length > 0 && beacon.results.length < 400 && Buffer.byteLength(JSON.stringify(beacon)) <= fixture.BEACON_BYTES
     && new Set([...beacon.results.map(r => r.question), ...beacon.held.flatMap(p => p.rows)]).size === 500);
+  const violations = [];
+  for (const size of [1, 49, 50, 51, 99, 100, 101, 399, 400, 401, 500, 1000]) {
+    const rows = Array.from({ length: size }, (_, i) => ({ verifier: A, engine: "e1",
+      lease: Math.floor(i / 2) % 2 ? "x" : "y", question: String(i) }));
+    const completed = fixture.resultsMem = rows.filter((_, i) => i % 3 === 0);
+    fixture.refusedPending = rows.filter((_, i) => i % 3 === 1);
+    fixture.packQueue = ["x", "y"].map(lease => ({ proto: 8, lease, done: new Set(), tasks: rows.filter(r => r.lease === lease) }));
+    const keep = rows.find((_, i) => i % 3 === 2);
+    const key = r => r.lease + "/" + r.question;
+    const expected = rows.map(key).sort().join();
+    for (const cap of [0, 1, 49, 100, 400]) {
+      const body = browser.boardSyncBody(A, { want: 0, keep, results: completed.slice(0, cap) });
+      const named = [...body.results, ...(body.refused || []), ...(body.keep ? [body.keep] : [])].map(key);
+      for (const group of body.held) for (const question of group.rows) named.push(key({ lease: group.lease, question }));
+      if (named.sort().join() !== expected) violations.push([size, cap]);
+    }
+  }
+  check("every owned lease and question appears exactly once across all wire fields", !violations.length, JSON.stringify(violations.slice(0, 4)));
+  const uploader = "9".repeat(24);
+  await free();
+  await L.run("UPDATE entity_compute_devices SET asked_at = NULL");
+  const batchIds = Array.from({ length: 500 }, (_, i) => "upload" + i);
+  for (const id of batchIds) await build(id);
+  await queue(batch, ...batchIds);
+  let admitted = 0;
+  for (let i = 0; i < batchIds.length; i += 50) admitted += (await ask(batch, ...batchIds.slice(i, i + 50))).asked;
+  await setDial(env, "settle_async", 1, "fixture");
+  const grant = await sync(uploader, { pace_ms: 100, capabilities: ["queued-pack-v1"] });
+  check("the upload fixture starts with a full live pack", admitted === 500 && grant.pack?.tasks.length === 500, JSON.stringify({ admitted, granted: grant.pack?.tasks.length }));
+  if (grant.pack) {
+    fixture.packQueue = []; fixture.refusedPending = [];
+    fixture.resultsMem = grant.pack.tasks.map(t => ({ ...result(grant.pack.lease, t.question), engine: "e1", verifier: uploader }));
+    for (const size of [400, 100]) {
+      const request = browser.boardSyncBody(uploader, { want: 0, results: fixture.resultsMem.slice(0, size) });
+      const ack = await sync(uploader, request);
+      const replay = await sync(uploader, request);
+      check("a real partial upload and replay accept the same " + size + " results",
+        ack.taken?.length === size && ack.dropped?.length === 0 && ack.held?.length === fixture.resultsMem.length - size
+        && ack.held.every(h => h.held) && JSON.stringify(ack.taken) === JSON.stringify(replay.taken));
+      const accepted = new Set(replay.taken);
+      fixture.resultsMem = fixture.resultsMem.filter(r => !accepted.has(r.question));
+    }
+    const recorded = await L.get("SELECT count(*) AS n FROM record_candidate_answers WHERE device = ?", uploader);
+    check("the two browser batches leave exactly 500 recorded answers", recorded.n === 500 && !fixture.resultsMem.length);
+  }
   const holder = { proto: 8, lease: fullPack.lease, until: 42 };
   const leasePage = { heldPack: holder, packQueue: [], syncDials: { sync_lease_ms: 500 }, lostRows: new Set() };
   const receipt = runInNewContext(source.slice(source.indexOf("async function takeSynced("), source.indexOf("/// A REPLY'S WORD")) + "\ntakeSynced", leasePage);
@@ -564,6 +609,15 @@ check("a maintenance reply leaves refusal reports queued", page.refusedPending.l
 page.postBoardWork = async () => ({ ok: true, kept: true, held: [], next_ms: 5000 });
 await send("device", { want: 0 });
 check("a processed sync retires the refusal report", page.refusedPending.length === 0);
+page.refusedPending = [{ lease: "a", question: "reissued" }];
+page.postBoardWork = async () => {
+  page.refusedPending = [...page.refusedPending, { lease: "b", question: "reissued" }];
+  return { ok: true, kept: true };
+};
+await send("device", { want: 0 });
+check("a delayed receipt clears only refusal reports included in its request",
+  page.refusedPending.length === 1 && page.refusedPending[0].lease === "b");
+page.refusedPending = [];
 page.lostRows.add("returned");
 page.postBoardWork = async () => ({ ok: true, pack: { lease: "new", lease_ms: 25000, tasks: [{ question: "returned" }] } });
 await send("device", { want: 0 });
