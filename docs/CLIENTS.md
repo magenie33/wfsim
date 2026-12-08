@@ -36,7 +36,7 @@ protocol: 8
 pack_protocol: 7
 protocols_served: 8, 7, 6
 sync_body: 262144
-sync_results_max: 400
+sync_results_max: 500
 recognised_client_id: ^[0-9a-f]{24}$
 verifier_id_shape: ^[a-z0-9]{16,40}$
 engine_id_shape: ^[A-Za-z0-9._-]{1,40}$
@@ -368,7 +368,7 @@ worker/sync.js). A client syncs to refill its work, when results have waited
 - `lanes` 1–256 (else 1), the cores free now; `pace_ms` 100–`sync_lease_ms`, the
   smoothed wall time of a row; `want_ms` 0–`pack8_ms`, how much work to be
   handed (0: renew and hand in only).
-- `held`: EVERY row the client still holds and has not answered, under the lease
+- `held`: EVERY row the client still holds, including completed results awaiting upload in a later batch, under the lease
   it came with. `≤ 1000` rows. Each is renewed `sync_lease_ms` from now.
   **A LIVE LEASE THE SYNC DOES NOT NAME IS GIVEN BACK** — a row in `results`,
   `refused` or `keep` counts as named.

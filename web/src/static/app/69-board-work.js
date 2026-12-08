@@ -211,13 +211,21 @@ function boardVerifiedCount() {
 /// THE CLAIM IS SENT ONCE A PAGE AND ACCOUNT, and the server's answer is the only
 /// record of it: a mark kept here said "claimed" for a device the server had
 /// never joined — one removed, one whose id changed — and no page claimed it again.
-let claimedFor = null;
+let claimedFor = null, claimRetry = null;
+function deviceClaimDue(id) {
+  const account = accountState.account?.id, key = `${account}:${id}`;
+  return account && claimedFor !== key && (claimRetry?.key !== key || Date.now() >= claimRetry.at);
+}
 async function claimDevice(id) {
+  if (!deviceClaimDue(id)) return;
   const account = accountState.account && accountState.account.id;
-  if (!account || claimedFor === `${account}:${id}`) return;
+  const key = `${account}:${id}`;
   const label = await Promise.race([deviceGuessReady(), new Promise((ok) => setTimeout(() => ok(computeDeviceGuess()), 3000))]);
-  const r = await accountCall("POST", "/api/account/devices/claim", { verifier: id, label });
-  if (r && r.ok) { claimedFor = `${account}:${id}`; devicePointsAt = 0; }
+  if (accountState.account?.id !== account) return;
+  const r = await accountCall("POST", "/api/account/devices/claim", { verifier: id, label }, BOARD_ASK_MS);
+  if (accountState.account?.id !== account) return;
+  if (r?.ok) { claimedFor = key; claimRetry = null; devicePointsAt = 0; }
+  else claimRetry = { key, at: Date.now() + BOARD_ASK_MS };
 }
 
 /// WHAT THIS BROWSER HAS EARNED — `{ points, recent, claimed }`, asked by its
@@ -239,11 +247,14 @@ async function loadDevicePoints() {
 function pointsSince() {
   return new Date().toISOString().slice(0, 10) + "T00";
 }
-async function takeDevicePoints(r) {
+let pointsDevicesLoad = null;
+function takeDevicePoints(r) {
   devicePoints = r;
-  // WHETHER THE RANKING MAY NAME THEM is asked here, where they see their points.
-  if (accountState.account && !devicesState) await loadDevices();
   renderBoardConsent();
+  if (accountState.account && !devicesState && !pointsDevicesLoad) {
+    pointsDevicesLoad = loadDevices(BOARD_ASK_MS).then(renderBoardConsent)
+      .catch(() => {}).finally(() => { pointsDevicesLoad = null; });
+  }
 }
 
 /// EVERY ASK HAS A CLOCK: one call that never answers — a laptop waking on a
@@ -529,22 +540,29 @@ async function prepareBoardRow(t) {
   return api("/api/board/order", { record: t.record, ruler: t.ruler, mode: t.mode }, null, { community: true });
 }
 
-/// EVERY ROW THIS PAGE HOLDS and has not answered, by lease — named in full in
-/// every sync, since a live lease a sync leaves out is given back.
-function heldRows() {
-  const out = new Map();
+/// Unsent results retain their lease alongside unfinished work until submitted.
+function heldRows(id, sent) {
+  const out = new Map(), submitted = new Set(sent.map(r => r.question));
+  const add = (lease, question) => {
+    if (!out.has(lease)) out.set(lease, new Set());
+    out.get(lease).add(question);
+  };
   for (const p of [heldPack, ...packQueue]) {
     if (!p || p.proto !== 8) continue;
-    const rows = p.tasks.filter((t) => !p.done.has(t.question) && !lostRows.has(t.question)).map((t) => t.question);
-    if (rows.length) out.set(p.lease, [...(out.get(p.lease) || []), ...rows]);
+    for (const { question } of p.tasks) {
+      if (!p.done.has(question) && !lostRows.has(question) && !submitted.has(question)) add(p.lease, question);
+    }
   }
-  return [...out].map(([lease, rows]) => ({ lease, rows }));
+  for (const r of resultsMem) {
+    if (r.verifier === id && r.engine === ENGINE_ID && !submitted.has(r.question)) add(r.lease, r.question);
+  }
+  return [...out].map(([lease, rows]) => ({ lease, rows: [...rows] }));
 }
 function boardSyncBody(id, { want, keep = null, results }) {
   const c = computeConsent(), idle = idleLoad();
   return { verifier: id, engine: ENGINE_ID, protocol: 8, capabilities: ["calculation-reports-v1","fixed-board-input-v1","queued-pack-v1","two-spares-v1"], ...(c ? { consent: { v: c.v, at: c.at } } : {}),
     lanes: communityLanes(), ...(boardPaceMs ? { pace_ms: Math.min(syncDials.sync_lease_ms, Math.max(100, Math.round(boardPaceMs))) } : {}),
-    want_ms: c && c.on && !computeHeld() ? Math.max(0, Math.round(want)) : 0, held: heldRows(),
+    want_ms: c && c.on && !computeHeld() ? Math.max(0, Math.round(want)) : 0, held: heldRows(id, results),
     results: results.map(({ verifier: _v, engine: _e, at: _a, key: _k, ...r }) => r),
     ...(keep ? { keep } : {}), ...(refusedPending.length ? { refused: refusedPending.slice(0, 50) } : {}),
     ...(Object.keys(idle).length ? { idle: Object.entries(idle).map(([hour, x]) => ({ hour, ...x })) } : {}),
@@ -554,14 +572,15 @@ function boardSyncBody(id, { want, keep = null, results }) {
 /// ONE SYNC, its reply heard: results the server took leave the queue for the
 /// pending list, a new pack waits its turn, and `next_ms` is when this browser
 /// may next be handed work. By default this asks for a full pack.
-async function boardSync(id, { want = null } = {}) {
+async function boardSync(id, { want = null, keep = null } = {}) {
   if (syncInFlight) return syncInFlight;
   if (syncFailures && Date.now() < syncNotBefore) return null;
   syncInFlight = (async () => {
-    const results = (await keptResults(id)).slice(0, 400);
+    const kept = await keptResults(id);
+    const results = kept.slice(0, 400);
     const early = Date.now() < syncNotBefore;
-    const ask = early ? 0 : want ?? syncDials.pack8_ms;
-    const body = boardSyncBody(id, { want: ask, results }), sentAt = Date.now(), idle = body.idle ? idleLoad() : {};
+    const ask = early || kept.length > results.length ? 0 : want ?? syncDials.pack8_ms;
+    const body = boardSyncBody(id, { want: ask, keep, results }), sentAt = Date.now(), idle = body.idle ? idleLoad() : {};
     const asking = body.want_ms > 0;
     const refusedSent = (body.refused || []).map((r) => r.question);
     const r = await postBoardWork("/api/board/sync", body);
@@ -638,9 +657,8 @@ function noteHandOut(ask) {
   }
 }
 
-/// THE WAY OUT: one sync naming nothing held — so every lease goes back — but the
-/// row to resume (`keep`), carrying the kept results, by beacon on a page that is
-/// going. The results stay kept until a later reply lists them.
+/// Give back unstarted work and retain the checkpoint and unsent results.
+/// Beacon results stay in the outbox until a later sync acknowledges them.
 function giveBack8(p, beacon) {
   const id = verifierId();
   const keep = p && keptCut(p) ? { lease: p.lease, question: p.row } : null;
@@ -655,9 +673,17 @@ function giveBack8(p, beacon) {
     if (bytes > BEACON_BYTES || results.length >= 400) break;
     results.push(r);
   }
-  const body = boardSyncBody(id, { want: 0, keep, results });
-  body.held = [];
-  if (beacon && navigator.sendBeacon) { navigator.sendBeacon("/api/board/sync", JSON.stringify(body)); return; }
+  let body = boardSyncBody(id, { want: 0, keep, results });
+  if (beacon && navigator.sendBeacon) {
+    let wire = JSON.stringify(body);
+    while (new Blob([wire]).size > BEACON_BYTES && results.length) {
+      results.length = Math.floor(results.length / 2);
+      body = boardSyncBody(id, { want: 0, keep, results });
+      wire = JSON.stringify(body);
+    }
+    if (new Blob([wire]).size <= BEACON_BYTES) navigator.sendBeacon("/api/board/sync", wire);
+    return;
+  }
   syncNotBefore = Math.max(syncNotBefore, Date.now() + SYNC_FALLBACK_MS);
   postBoardWork("/api/board/sync", body).then((r) => {
     if (!r || !r.ok || r.fallback) return;
@@ -732,7 +758,7 @@ function refill8(id) {
   if (syncInFlight || !boardVerifyOn() || computeHeld() || computeFrozen) return;
   const now = Date.now(), oldest = resultsMem.length ? resultsMem.reduce((at, r) => Math.min(at, r.at), Infinity) : now;
   const refill = heldPack?.proto === 8 && 1 + packQueue.length < (syncDials.pack_slots ?? Math.min(2, syncDials.packs_held)) && !syncWork && now >= Math.max(syncNotBefore, spareNotBefore);
-  if (refill || now - oldest >= syncDials.flush_ms) boardSync(id, refill ? {} : { want: 0 });
+  if (refill || resultsMem.length >= 100 || now - oldest >= syncDials.flush_ms) boardSync(id, refill ? {} : { want: 0 });
 }
 /// …AND A ROW STILL RUNNING AS ITS LEASE NEARS ITS END is renewed by a sync that
 /// asks for nothing, the row named held.
@@ -969,9 +995,14 @@ async function workOnce() {
   if (!boardVerifyOn() || computeHeld()) { giveBack(); giveBackAhead(); return false; }
   const id = verifierId();
   if (!id) return false;
-  await flushCommunityReports();
-  await claimDevice(id);
   if (!boardProtocol) boardProtocol = (await openResults()) ? 8 : 7;
+  if (boardProtocol === 8 && resultsMem.length && deviceClaimDue(id)) {
+    const cut = !heldPack && loadCut(id);
+    const keep = cut ? { lease: cut.lease, question: cut.task.question } : null;
+    await boardSync(id, { want: 0, keep });
+  }
+  await claimDevice(id);
+  await flushCommunityReports();
   if (boardProtocol === 8) return workOnce8(id);
   const cut = !heldPack && loadCut(id);
   if (cut) {

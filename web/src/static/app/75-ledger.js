@@ -162,13 +162,13 @@ async function ledgerAct(el, what) {
 
 // Account devices and their batch actions on /compute.
 let deviceRequestSeq = 0;
-async function loadDevices() {
+async function loadDevices(timeoutMs = 0) {
   const owner = accountState.account?.id, seq = ++deviceRequestSeq;
   const current = () => accountState.account?.id === owner && seq === deviceRequestSeq;
-  const r = await accountCall("GET", "/api/account/devices");
+  const r = await accountCall("GET", "/api/account/devices", null, timeoutMs);
   if (!current()) return;
   if (r?.ok) devicesState = r;
-  const m = await accountCall("GET", "/api/account/merit");
+  const m = await accountCall("GET", "/api/account/merit", null, timeoutMs);
   if (current()) meritState = m && m.ok && m.on ? m : null;
 }
 

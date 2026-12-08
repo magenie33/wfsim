@@ -67,6 +67,10 @@ check("another protocol at /sync is told it is stale", (await sync(A, { protocol
 const heldOf = (n) => [{ lease: "e".repeat(32), rows: Array.from({ length: n }, (_, i) => i.toString(16).padStart(32, "0")) }];
 check("a many-core client may name two full packs of held rows", (await sync(A, { want_ms: 0, held: heldOf(HELD_MAX) })).ok === true
   && (await sync(A, { want_ms: 0, held: heldOf(HELD_MAX + 1) })).error === "bad request" && HELD_MAX >= 2 * DIALS.pack8_max.default);
+const fullPack = heldOf(500)[0];
+const fullResults = fullPack.rows.map(q => result(fullPack.lease, q));
+check("one full pack fits a single result upload", (await as(A, { want_ms: 0, results: fullResults })).dropped?.length === 500
+  && (await as(A, { want_ms: 0, results: [...fullResults, fullResults[0]] })).error === "bad request");
 await comeBack(A);
 check("no yes, no work", !(await as(A, { consent: null })).pack);
 await comeBack(A);
@@ -400,6 +404,44 @@ console.log("\ngrace engines skip head scans when priority rows pin the served e
 
 console.log("\nthe official page and desktop refill loop");
 const source = clientSource('scripts/check_board_sync.mjs');
+{
+  const outbox = fullResults.map((r, at) => ({ ...r, engine: "e1", verifier: A, at }));
+  let beacon;
+  const fixture = {
+    resultsMem: outbox, heldPack: null, packQueue: [], lostRows: new Set(), ENGINE_ID: "e1",
+    verifierId: () => A, boardPaceMs: 0, computeConsent: () => null, idleLoad: () => ({}),
+    communityLanes: () => 1, pendingMem: [], refusedPending: [], pointsSince: () => "",
+    BEACON_BYTES: 60000, Blob, navigator: { sendBeacon: (_, body) => { beacon = JSON.parse(body); } },
+  };
+  const browser = runInNewContext(source.slice(source.indexOf("function heldRows("), source.indexOf("/// ONE SYNC, its reply"))
+    + source.slice(source.indexOf("function giveBack8("), source.indexOf("/// THE WORK SIGNAL"))
+    + "\n({ boardSyncBody, giveBack8 });", fixture);
+  const body = browser.boardSyncBody(A, { want: 0, results: outbox.slice(0, 400) });
+  check("a restored outbox retains the 100 completed rows beyond its upload batch",
+    JSON.stringify(body.held) === JSON.stringify([{ lease: fullPack.lease, rows: fullPack.rows.slice(400) }]));
+  browser.giveBack8(null, true);
+  check("a pagehide beacon keeps every completed row outside its byte budget",
+    beacon?.results.length > 0 && beacon.results.length < 400 && Buffer.byteLength(JSON.stringify(beacon)) <= fixture.BEACON_BYTES
+    && new Set([...beacon.results.map(r => r.question), ...beacon.held.flatMap(p => p.rows)]).size === 500);
+  const calls = [];
+  const signedIn = {
+    boardVerifyOn: () => true, computeHeld: () => false, verifierId: () => A,
+    boardProtocol: 0, openResults: async () => true, resultsMem: outbox, deviceClaimDue: () => true,
+    heldPack: null, loadCut: () => ({ lease: fullPack.lease, task: { question: "cut" } }),
+    boardSync: async (_, opts) => { calls.push(opts.keep.question); },
+    claimDevice: async () => { calls.push("claim"); }, flushCommunityReports: async () => {}, workOnce8: () => true,
+  };
+  const cycle = runInNewContext(source.slice(source.indexOf("async function workOnce()"), source.indexOf("async function packRowOnce(")) + "\nworkOnce", signedIn);
+  await cycle();
+  check("login flushes the outbox and preserves the checkpoint before awaiting a claim", calls.join() === "cut,claim");
+  let loads = 0;
+  const ledger = { accountState: { account: { id: "owner" } }, devicesState: null, BOARD_ASK_MS: 30000,
+    loadDevices: () => { loads++; return new Promise(() => {}); }, renderBoardConsent() {} };
+  const takePoints = runInNewContext(source.slice(source.indexOf("let pointsDevicesLoad"), source.indexOf("/// EVERY ASK HAS A CLOCK")) + "\ntakeDevicePoints", ledger);
+  takePoints({ points: 1 });
+  check("ongoing account reads leave subsequent device point receipts free to finish",
+    takePoints({ points: 2 }) === undefined && ledger.devicePoints.points === 2 && loads === 1);
+}
 let monotonic = 0;
 const page = {
   Date: class extends Date { static now() { return 100_000; } },

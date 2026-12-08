@@ -9,7 +9,7 @@ import { iso } from "./instant.js";
 
 // Protocol 8 transport bounds apply to one request across all outstanding leases.
 export const SYNC_BODY = 262_144;
-export const SYNC_RESULTS_MAX = 400;
+export const SYNC_RESULTS_MAX = 500;
 export const HELD_MAX = 1000;
 export const STATES_MAX = 100;
 export const REFUSED_MAX = 50;
