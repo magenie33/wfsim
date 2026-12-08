@@ -14,6 +14,7 @@
 // A LOAD THAT FAILS SAYS WHERE before it throws: `{ kind: "load_failed", cause }`,
 // one of `LOAD_CAUSES` in 06-transport.js. The throw stays, because the
 // optimizer's fleets rely on `onerror` for load failures.
+globalThis.onmessageerror = () => { throw new Error("Could not read a calculation worker request"); };
 const loadFailed = (cause) => postMessage({ kind: "load_failed", cause });
 try {
   importScripts("pkg/wfsim_wasm.js");

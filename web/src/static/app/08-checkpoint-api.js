@@ -322,7 +322,7 @@ function quickFleet(body, n, pace = async () => {}, { keep = false, rest = () =>
     w.onmessage = (e) => {
       if (finished) return;
       try {
-        wd.heard();
+        wd.heard(e.data);
         signals.heard(i, e.data);
         if (e.data.kind === "progress" && onProgress) onProgress(e.data.payload);
         if (e.data.kind === "builds") {
@@ -568,7 +568,7 @@ function woptStart(body, checkpoint, onCheckpoint, onBuilds = builds => keepOpti
     budgetReleases.push(releaseBudget);
     let deliveries = null;
     w.onmessage = (e) => {
-      wd.heard();
+      wd.heard(e.data);
       signals.heard(i, e.data);
       if (e.data.kind === "progress") job.statuses[i] = e.data.payload;
       if (e.data.kind === "board") { job.boards[i] = e.data.payload; job.board = woptMerge(job.boards.filter(Boolean), body); }
