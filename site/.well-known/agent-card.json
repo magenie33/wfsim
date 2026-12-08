@@ -1,7 +1,7 @@
 {
   "name": "WFSim",
-  "description": "WFSim is a Warframe weapon calculator. It builds a loadout, simulates the fight against a named enemy, and searches for the best mods. Every formula cites its source, and every golden test is calibrated against a real in-game run. A board score belongs to its ruler, the named benchmark fight: compare scores only under one ruler, quote the ruler with the number, and give the reader the row's link, which opens the build in the calculator. How it judges a build, and the in-game readings behind each rule, is its method: https://wfsim.app/method.",
-  "version": "d7ab182a3d38",
+  "description": "WFSim is a Warframe weapon calculator. It builds a loadout, simulates the fight against a named enemy, and searches for the best mods. Every formula cites its source, and every golden test is calibrated against a real in-game run. A board score belongs to its ruler, the named benchmark fight: compare scores only under one ruler, quote the ruler with the number, and give the reader the row's link, which opens the build in the calculator. When proposing or editing a build, or checking a reader's riven, call builder_build_link and give the reader the returned URL so they can open it in the calculator to simulate, optimize locally, or save it to a WFSim account. How it judges a build, and the in-game readings behind each rule, is its method: https://wfsim.app/method.",
+  "version": "0a776b7e5987",
   "provider": {
     "organization": "WFSim",
     "url": "https://wfsim.app"
@@ -40,7 +40,7 @@
     {
       "id": "builder.weapons.find",
       "name": "builder_weapons_find",
-      "description": "Find weapons by name, in any language WFSim speaks. Send a data part {\"skill\": \"builder.weapons.find\", \"args\": {...}}; args: {\"query\":{\"type\":\"string\",\"description\":\"name words, in any language WFSim speaks\"},\"limit\":{\"type\":\"number\",\"description\":\"rows to return, default 12\"}}.",
+      "description": "Find weapons by name, in any language WFSim speaks. Send a data part {\"skill\": \"builder.weapons.find\", \"args\": {...}}; args: {\"query\":{\"type\":\"string\",\"description\":\"name words, in any language WFSim speaks\"},\"limit\":{\"type\":\"number\",\"description\":\"default 12\"}}.",
       "tags": [
         "warframe",
         "builder",
@@ -61,7 +61,7 @@
     {
       "id": "builder.board.read",
       "name": "builder_board_read",
-      "description": "Read a weapon's leaderboard: the measured best builds per ruler (the benchmark fight), mode, and with or without a riven, ranked. Each row carries the link that opens it, and a riven-free row its `build`, which the stats read takes. Send a data part {\"skill\": \"builder.board.read\", \"args\": {...}}; args: {\"weapon\":{\"type\":\"string\",\"description\":\"weapon id; on the page, the one open when omitted\"},\"ruler\":{\"type\":\"string\",\"description\":\"only this exact benchmark cell id\"},\"riven\":{\"type\":\"string\",\"description\":\"\\\"without\\\" (default), \\\"with\\\" or \\\"any\\\"\",\"enum\":[\"without\",\"with\",\"any\"]},\"mode\":{\"type\":\"string\",\"description\":\"only this mode id\"},\"limit\":{\"type\":\"number\",\"description\":\"rows per group, default 3\"},\"distinct\":{\"type\":\"boolean\",\"description\":\"one row per place, its preferred build; `limit` counts places\"},\"pooled\":{\"type\":\"boolean\",\"description\":\"rank a ruler's modes together\"}}.",
+      "description": "Rank measured builds by ruler, mode and riven. Rows include links. Riven-free rows include builds for builder.stats.read. Send a data part {\"skill\": \"builder.board.read\", \"args\": {...}}; args: {\"weapon\":{\"type\":\"string\",\"description\":\"weapon id; on the page, the one open when omitted\"},\"ruler\":{\"type\":\"string\",\"description\":\"only this exact benchmark cell id\"},\"riven\":{\"type\":\"string\",\"description\":\"\\\"without\\\" (default), \\\"with\\\" or \\\"any\\\"\",\"enum\":[\"without\",\"with\",\"any\"]},\"mode\":{\"type\":\"string\",\"description\":\"only this mode id\"},\"limit\":{\"type\":\"number\",\"description\":\"rows per group, default 3\"},\"distinct\":{\"type\":\"boolean\",\"description\":\"one row per place, its preferred build; `limit` counts places\"},\"pooled\":{\"type\":\"boolean\",\"description\":\"rank a ruler's modes together\"}}.",
       "tags": [
         "warframe",
         "builder",
@@ -78,7 +78,7 @@
     {
       "id": "builder.stats.read",
       "name": "builder_stats_read",
-      "description": "Read the stats panel for a build: every stat per form and part, base and final, with the mod each change came from, and what the weapon's model does not cover. Send a data part {\"skill\": \"builder.stats.read\", \"args\": {...}}; args: {\"build\":{\"type\":\"object\",\"description\":\"the build: {weapon, mods: [mod ids], arcane: [arcane ids], evolutions: [ids], mode} — a board row's `build` is one; on the page, the one on screen when omitted\"}}.",
+      "description": "Read base and final stats by form and part, the mods behind each change, and model limitations. Send a data part {\"skill\": \"builder.stats.read\", \"args\": {...}}; args: {\"build\":{\"type\":\"object\",\"description\":\"the build: {weapon, mods: [mod ids], arcane: [arcane ids], evolutions: [ids], mode} — a board row's `build` is one; on the page, the one on screen when omitted\"}}.",
       "tags": [
         "warframe",
         "builder",
@@ -95,11 +95,96 @@
     {
       "id": "builder.rivens.read",
       "name": "builder_rivens_read",
-      "description": "The Riven Analyst: each riven the board measured for a weapon, its best score against the #1 riven-free build of the same ruler and mode — what the riven is worth. Only submitted rivens appear. Send a data part {\"skill\": \"builder.rivens.read\", \"args\": {...}}; args: {\"weapon\":{\"type\":\"string\",\"description\":\"weapon id; on the page, the one open when omitted\"},\"ruler\":{\"type\":\"string\",\"description\":\"only this benchmark id\"},\"mode\":{\"type\":\"string\",\"description\":\"only this mode id\"},\"bonuses\":{\"type\":\"array\",\"description\":\"stat ids each riven has as bonuses\",\"items\":{\"type\":\"object\"}},\"malus\":{\"type\":\"string\",\"description\":\"the malus: a stat id, \\\"any\\\" or \\\"none\\\"\"},\"pooled\":{\"type\":\"boolean\",\"description\":\"a ruler's modes as one ranking\"}}.",
+      "description": "Compare submitted rivens to the best riven-free build under the same ruler and mode. Send a data part {\"skill\": \"builder.rivens.read\", \"args\": {...}}; args: {\"weapon\":{\"type\":\"string\",\"description\":\"weapon id; on the page, the one open when omitted\"},\"ruler\":{\"type\":\"string\",\"description\":\"only this benchmark id\"},\"mode\":{\"type\":\"string\",\"description\":\"only this mode id\"},\"bonuses\":{\"type\":\"array\",\"description\":\"stat ids each riven has as bonuses\",\"items\":{\"type\":\"object\"}},\"malus\":{\"type\":\"string\",\"description\":\"the malus: a stat id, \\\"any\\\" or \\\"none\\\"\"},\"pooled\":{\"type\":\"boolean\",\"description\":\"a ruler's modes as one ranking\"}}.",
       "tags": [
         "warframe",
         "builder",
         "rivens"
+      ],
+      "examples": [],
+      "inputModes": [
+        "application/json"
+      ],
+      "outputModes": [
+        "application/json"
+      ]
+    },
+    {
+      "id": "builder.mods.find",
+      "name": "builder_mods_find",
+      "description": "Find compatible mods by name or effect, optionally restricted by slot. Send a data part {\"skill\": \"builder.mods.find\", \"args\": {...}}; args: {\"weapon\":{\"type\":\"string\",\"description\":\"weapon id; on the page, the one open when omitted\"},\"query\":{\"type\":\"string\",\"description\":\"localized name or effect\"},\"slot\":{\"type\":[\"string\",\"integer\"],\"description\":\"0-7, or \\\"exilus\\\" / \\\"stance\\\"\"},\"limit\":{\"type\":\"number\",\"description\":\"default 12\"}}.",
+      "tags": [
+        "warframe",
+        "builder",
+        "mods"
+      ],
+      "examples": [],
+      "inputModes": [
+        "application/json"
+      ],
+      "outputModes": [
+        "application/json"
+      ]
+    },
+    {
+      "id": "builder.arcanes.find",
+      "name": "builder_arcanes_find",
+      "description": "Find compatible arcanes by name or effect. Send a data part {\"skill\": \"builder.arcanes.find\", \"args\": {...}}; args: {\"weapon\":{\"type\":\"string\",\"description\":\"weapon id; on the page, the one open when omitted\"},\"query\":{\"type\":\"string\",\"description\":\"localized name or effect\"},\"seat\":{\"type\":\"number\",\"description\":\"arcane seat, default 0\"},\"limit\":{\"type\":\"number\",\"description\":\"default 12\"}}.",
+      "tags": [
+        "warframe",
+        "builder",
+        "arcanes"
+      ],
+      "examples": [],
+      "inputModes": [
+        "application/json"
+      ],
+      "outputModes": [
+        "application/json"
+      ]
+    },
+    {
+      "id": "builder.evolutions.list",
+      "name": "builder_evolutions_list",
+      "description": "List Incarnon tiers, option IDs and on-page selections. Send a data part {\"skill\": \"builder.evolutions.list\", \"args\": {...}}; args: {\"weapon\":{\"type\":\"string\",\"description\":\"weapon id; on the page, the one open when omitted\"}}.",
+      "tags": [
+        "warframe",
+        "builder",
+        "evolutions"
+      ],
+      "examples": [],
+      "inputModes": [
+        "application/json"
+      ],
+      "outputModes": [
+        "application/json"
+      ]
+    },
+    {
+      "id": "builder.modes.list",
+      "name": "builder_modes_list",
+      "description": "List firing modes, valence elements and modular parts. Send a data part {\"skill\": \"builder.modes.list\", \"args\": {...}}; args: {\"weapon\":{\"type\":\"string\",\"description\":\"weapon id; on the page, the one open when omitted\"}}.",
+      "tags": [
+        "warframe",
+        "builder",
+        "modes"
+      ],
+      "examples": [],
+      "inputModes": [
+        "application/json"
+      ],
+      "outputModes": [
+        "application/json"
+      ]
+    },
+    {
+      "id": "builder.build.link",
+      "name": "builder_build_link",
+      "description": "Validate a build and optional riven. Give the returned URL to the reader to simulate, optimize or save it. Opening it needs no account. Send a data part {\"skill\": \"builder.build.link\", \"args\": {...}}; args: {\"build\":{\"type\":\"object\",\"description\":\"weapon, mods[], arcane[], evolutions[], mode, valence_element, valence_bonus, assembly. Defaults to the open build\"},\"exilus\":{\"type\":\"string\",\"description\":\"which id in build.mods sits in the exilus slot\"},\"riven\":{\"type\":\"string\",\"description\":\"typed riven stats with signed values, e.g. +150% Critical Chance (validated and embedded)\"}}.",
+      "tags": [
+        "warframe",
+        "builder",
+        "build"
       ],
       "examples": [],
       "inputModes": [

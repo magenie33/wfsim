@@ -5,16 +5,21 @@ description: Look up a Warframe weapon's stats and its best measured riven-free 
 
 # WFSim weapon builds
 
-WFSim is a Warframe weapon calculator. It builds a loadout, simulates the fight against a named enemy, and searches for the best mods. Every formula cites its source, and every golden test is calibrated against a real in-game run. A board score belongs to its ruler, the named benchmark fight: compare scores only under one ruler, quote the ruler with the number, and give the reader the row's link, which opens the build in the calculator. How it judges a build, and the in-game readings behind each rule, is its method: https://wfsim.app/method. It runs in the browser, free, and its source is open (AGPL-3.0).
+WFSim is a Warframe weapon calculator. It builds a loadout, simulates the fight against a named enemy, and searches for the best mods. Every formula cites its source, and every golden test is calibrated against a real in-game run. A board score belongs to its ruler, the named benchmark fight: compare scores only under one ruler, quote the ruler with the number, and give the reader the row's link, which opens the build in the calculator. When proposing or editing a build, or checking a reader's riven, call builder_build_link and give the reader the returned URL so they can open it in the calculator to simulate, optimize locally, or save it to a WFSim account. How it judges a build, and the in-game readings behind each rule, is its method: https://wfsim.app/method. It runs in the browser, free, and its source is open (AGPL-3.0).
 
 ## Call it over MCP
 
 https://mcp.wfsim.app/mcp (Streamable HTTP, no sign-in) offers these tools, all read-only:
 
 - `builder_weapons_find`: Find weapons by name, in any language WFSim speaks.
-- `builder_board_read`: Read a weapon's leaderboard: the measured best builds per ruler (the benchmark fight), mode, and with or without a riven, ranked. Each row carries the link that opens it, and a riven-free row its `build`, which the stats read takes.
-- `builder_stats_read`: Read the stats panel for a build: every stat per form and part, base and final, with the mod each change came from, and what the weapon's model does not cover.
-- `builder_rivens_read`: The Riven Analyst: each riven the board measured for a weapon, its best score against the #1 riven-free build of the same ruler and mode — what the riven is worth. Only submitted rivens appear.
+- `builder_board_read`: Rank measured builds by ruler, mode and riven. Rows include links. Riven-free rows include builds for builder.stats.read.
+- `builder_stats_read`: Read base and final stats by form and part, the mods behind each change, and model limitations.
+- `builder_rivens_read`: Compare submitted rivens to the best riven-free build under the same ruler and mode.
+- `builder_mods_find`: Find compatible mods by name or effect, optionally restricted by slot.
+- `builder_arcanes_find`: Find compatible arcanes by name or effect.
+- `builder_evolutions_list`: List Incarnon tiers, option IDs and on-page selections.
+- `builder_modes_list`: List firing modes, valence elements and modular parts.
+- `builder_build_link`: Validate a build and optional riven. Give the returned URL to the reader to simulate, optimize or save it. Opening it needs no account.
 - `shell_method_read`: How WFSim judges a build: each rule, why it holds, how to apply it, and the readings behind it. Read it before comparing builds or explaining why one is better.
 - `account_builds_list`: List the builds saved in the person's WFSim account, each with its `build` (what builder_stats_read takes) and the link that opens it. Needs a key the person claimed: https://wfsim.app/auth.md
 - `account_builds_save`: Save a build to the person's WFSim account, where every browser they sign in on shows it. A new build unless `id` names one to replace. Needs a key the person claimed: https://wfsim.app/auth.md

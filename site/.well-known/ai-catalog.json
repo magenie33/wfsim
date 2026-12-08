@@ -12,8 +12,9 @@
       "url": "https://wfsim.app/.well-known/mcp/server-card.json",
       "representativeQueries": [
         "best measured build for Soma Prime without a riven",
+        "find mods, arcanes, evolutions and modes for Torid",
+        "validate a Warframe build or riven and get a WFSim calculator link",
         "stats panel for a Warframe weapon build",
-        "find a Warframe weapon by its Chinese name",
         "save this build to my WFSim account"
       ]
     },
