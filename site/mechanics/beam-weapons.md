@@ -1,478 +1,419 @@
-> Source: WFSim Mechanics Reference | Canonical: https://wfsim.app/mechanics/beam-weapons | Updated: 2026-11-27 | 中文: https://wfsim.app/mechanics/zh/beam-weapons | Reuse: https://wfsim.app/reuse
+> Source: WFSim Mechanics Reference | Canonical: https://wfsim.app/mechanics/beam-weapons | Simulator: https://wfsim.app/mechanics/beam-weapons#beam-calculator | Updated: 2026-12-08 | 中文: https://wfsim.app/zh/mechanics/beam-weapons | Reuse: https://wfsim.app/reuse
 
-# [Warframe] Beam Weapons (Continuous) Mechanics & Damage Calculation Guide
+# Beam Weapons
 
-> **Author & Attribution**: WFSim | [wfsim.app](https://wfsim.app)  
-> **Scope**: Damage resolution, ramp-up timing, merged multishot, and spread mechanics of Warframe continuous (beam) weapons.
+- **Trigger Type**: `Held` (Continuous) — 1 damage tick every `1 ÷ Fire Rate` s
+- **Ammo Economy**: **0.5 ammo/tick** standard · **1.0/tick** on Incarnon charge bars & select beams
+- **Ramp-Up Curve**: Starts at weapon floor (usually **20%**), climbs over **0.6 s**, holds **0.8 s** on cease-fire, decays over **1.2 s**
+- **Multishot Rule**: Beams merge into **1 tick**: Direct `× M`, Status `× M`, Crit **1×** → **DoTs scale as `M²`**
+- **Punch Through**: Any terminal damage sphere (`radius > 0`) clamps Punch Through depth to **0**
+- **Headshots**: Main-beam direct & Punch-Through hits only (spheres, chains, tendrils lock to body)
 
----
 
-## Key Formulas & Constants
+> [!TLDR] At a Glance — 5 Rules That Change How You Build Beams
+> * **Multishot squares your DoTs (`M²`)**: Extra multishot hits merge into one tick — multiplying both status proc rate (`× M`) and base damage per proc (`× M`). For Heat, Toxin, Electricity, Gas, and Slash, **3× multishot yields 9× DoT DPS** (three times what a rifle gets).
+> * **Tick 1 is NOT a fixed 20%**: The ramp clock advances by `1 ÷ Fire Rate` *before* Tick 1 fires, so faster fire rates open at a lower single-tick % simply because Tick 1 lands sooner — and every DoT stack applied during ramp-up permanently snapshots that lower damage.
+> * **Short reloads never lose ramp**: Stopping fire preserves 100% ramp for **0.8 s** per target. **[Phantasma Prime](https://wfsim.app/weapons/Phantasma_Prime)** (0.5 s reload) stays at 100%; **[Tenet Glaxion](https://wfsim.app/weapons/Tenet_Glaxion)** (2.0 s reload) resets completely cold.
+> * **Punch Through is dead on sphere beams**: Any beam with a terminal damage radius (`radius > 0`) — including **[Torid](https://wfsim.app/weapons/Torid) (Incarnon)**, **[Ignis Wraith](https://wfsim.app/weapons/Ignis_Wraith)**, and **[Catabolyst](https://wfsim.app/weapons/Catabolyst)** — hard-clamps Punch Through to **0**. Save PT mods for `radius == 0` chainers (**[Amprex](https://wfsim.app/weapons/Amprex)**, **[Kuva Nukor](https://wfsim.app/weapons/Kuva_Nukor)**, **[Tenet Glaxion](https://wfsim.app/weapons/Tenet_Glaxion)**, **[Tenet Cycron](https://wfsim.app/weapons/Tenet_Cycron)**, **[Larkspur](https://wfsim.app/weapons/Larkspur)**).
+> * **Beam length ≠ chain range**: **Sinister Reach** / **Ruinous Extension** extend main beam (and **[Ocucor](https://wfsim.app/weapons/Ocucor)** tendril) length only; **Firestorm** enlarges terminal spheres only. Neither extends chain hop distance.
 
-| Quantity | Formula / Constant | Scope |
+## Key Formulas
+
+| Mechanic | Formula / Constant | Scope & Exceptions |
 | --- | --- | --- |
-| **Tick Rate & Ammo** | `Ticks/sec = Fire Rate`; typical ammo cost `0.5 / tick` (`1.0 / tick` on select beams) | All `Held` continuous weapons |
-| **First-Tick Ramp Share** | `R(1) = Floor + (1 - Floor) × min(1, 1 / (Fire Rate × T_rise))` (`Floor` typically `0.20`, `T_rise = 0.6 s`) | Pre-advance before Tick 1; `Floor = 1.0` skips ramp |
-| **Cooldown Hold & Decay** | Hold `0.8 s` after ceasing fire, then decay linearly to `Floor` over `2.0 s` | Warm restart resumes from current level |
-| **Merged Multishot** | Direct hit `× M`, status procs/tick `× M`, crit roll `1×` → **DoT DPS scales as `M²`** | Outer-only scaling on multi-beam shotguns (`1 + (B - 1) × (1 + MS)`) |
-| **Punch Through Gate** | Any beam with terminal impact radius `radius > 0` clamps Punch Through depth to `0` | Applies to [Ignis Wraith](https://wfsim.app/weapons/Ignis_Wraith), [Torid](https://wfsim.app/weapons/Torid) Incarnon, [Gaze](https://wfsim.app/weapons/gaze_secondary), etc. |
+| **Tick Rate & Ammo** | `Ticks/s = Fire Rate` · `0.5 ammo/tick` | `1.0/tick` on all Incarnon bars, base **[Ignis](https://wfsim.app/weapons/Ignis)**, **[Atomos](https://wfsim.app/weapons/Atomos)**, base **[Nukor](https://wfsim.app/weapons/Nukor)**, **[Verglas](https://wfsim.app/weapons/Verglas)**, **[Basmu](https://wfsim.app/weapons/Basmu)** / **[Athodai](https://wfsim.app/weapons/Athodai)** Alt |
+| **Tick `k` Ramp Share** | `R(k) = Floor + (1 - Floor) × min(1, k ÷ (FR × T_rise))` | Default `Floor = 0.20`, `T_rise = 0.6 s`; `Floor = 1.0` skips ramp (**[Furis](https://wfsim.app/weapons/Furis) Incarnon**, **[Vermisplicer](https://wfsim.app/weapons/vermisplicer_secondary) Secondary**, **[Onos](https://wfsim.app/weapons/Onos) Incarnon**) |
+| **Hold & Decay** | Hold `0.8 s` after idle → linear decay to `0` over `1.2 s` (`2.0 s` total) | Independent clock per enemy; mid-decay fire triggers warm restart |
+| **Merged Multishot** | Direct `× M` · Status `× M` · Crit `1×` → **DoT `× M²`** | Outer-only on **[Phantasma](https://wfsim.app/weapons/Phantasma)** / **[Phage](https://wfsim.app/weapons/Phage)**: `1 + (B - 1) × (1 + MS)` |
+| **Punch Through Gate** | `radius > 0` ⇒ Punch Through depth clamped to `0` | Infinite body pierce (**[Ignis](https://wfsim.app/weapons/Ignis)**, **[Phantasma](https://wfsim.app/weapons/Phantasma)**, **[Cortege](https://wfsim.app/weapons/Cortege)**, **[Onos](https://wfsim.app/weapons/Onos)**, **[Athodai](https://wfsim.app/weapons/Athodai) Alt**) is a separate flag |
 
 ---
 
-## 1. What Is a "Beam Weapon"?
+## 1. How a Beam Tick Works
 
-In Warframe, **beam weapons** are firearms whose trigger type is **Held (Continuous)**.
-
-Unlike standard rifles or pistols that fire discrete projectiles per trigger pull, beam weapons resolve damage ticks at fixed intervals while the trigger is held. Under the hood, beam weapons differ from standard hitscan/projectile weapons in **6 fundamental ways**:
-
-1. **Fire Rate equals damage ticks per second**, and most beams consume only **0.5 ammo per tick**.
-2. **Full Damage Ramp-Up Lifecycle**: **First-tick pre-advance (scales with Fire Rate) → linear ramp-up → grace-period hold on cease-fire → linear cooldown decay → per-target independent timers & death reset**, and the ramp-up multiplier **also scales the base damage of damage-over-time (DoT) status procs**.
-3. **Merged Multishot Resolution**: Multiple beams hitting the same target merge into a single damage tick — direct damage scales by `M` and status chance scales by `M`, while **critical chance remains 1×** (one crit roll for the merged tick). Consequently, DoT statuses (**Heat, Toxin, Electricity, Gas, Slash**) scale **quadratically (`M²`)** with multishot.
-4. **Center-Beam Exception**: Innately multi-beam shotguns (**[Phantasma](https://wfsim.app/weapons/Phantasma)**, **[Phage](https://wfsim.app/weapons/Phage)**) only apply multishot bonuses to their **outer beams**, leaving the 1 center beam unscaled.
-5. **Hard Range Cutoff & Punch Through Gate**: Most beams drop immediately to 0 damage beyond max range, and any beam with a terminal damage radius (`radius > 0`) has its Punch Through depth hard-clamped to `0` by the game.
-6. **Distinct Area-Spread Archetypes**: Terminal damage spheres, geometric chains, fixed-ratio chains, fan-fork chains, auto-targeting multi-beams, and kill-spawned tendrils — each responds differently to **multishot, headshots, Punch Through, and blast radius mods**.
-
-```mermaid
-flowchart LR
-    A["Hold Trigger (Fire Rate = Ticks / sec)"] --> B["Tick Interval 1/FR, Ammo Cost (usually 0.5, Incarnon charge 1.0)"]
-    B --> C["Update Target Ramp Clock (hold/decay/advance 1/FR), Roll Integer Multishot M"]
-    C --> D["M Beams Merge into 1 Damage Tick"]
-    D --> E1["Direct Tick Damage × M × Current Ramp Mult"]
-    D --> E2["Tick Status Chance × M (>100% triggers multiple procs/tick)"]
-    D --> E3["Tick Critical Chance stays 1× (single crit roll per tick)"]
-    D --> E4["Status DoT Base Damage × M × Current Ramp Mult"]
-    E2 --> F["Expected DoT Output = Procs (×M) × Damage/Proc (×M) = M²"]
-    E4 --> F
-```
-
----
-
-## 2. Damage Ramp-Up Lifecycle & Multi-Enemy Resolution
-
-Damage ramp-up is the single most overlooked — and most frequently miscalculated — beam mechanic. It is not simply "starts at 20% and climbs to 100%": it is a **5-stage state machine running independently on every enemy**.
-
-```mermaid
-flowchart LR
-    S0["Cold State (progress = 0)"] -->|"First Hit: Pre-advance 1/(FR × RampTime)"| S1["Stage 1: First Tick (scales with Fire Rate)"]
-    S1 -->|"Sustained Hits: +1/(FR × RampTime) per tick"| S2["Stage 2: Linear Climb to 100% (scales DoT base too)"]
-    S2 -->|"Idle ≤ Grace Delay (usually 0.8s)"| S3["Stage 3: Cease-Fire Hold (0 decay, e.g. fast reload)"]
-    S3 -->|"Resume Fire"| S2
-    S3 -->|"Idle > Grace Delay"| S4["Stage 4: Linear Decay Back to 0 over Cooldown Duration"]
-    S4 -->|"Resume Fire (Warm Restart)"| S2
-    S2 -->|"Target Dies / New Spawn"| S0
-```
-
-### Stage 1: Initial Contact & Why the First Tick Scales with Fire Rate (Pre-Advance)
-
-When a beam touches a fresh target, the game initializes the first-tick countdown to **`1 ÷ Fire Rate`** and **advances the ramp clock by `1 ÷ Fire Rate` seconds before reading the multiplier for Tick 1**.
-
-Therefore, on consecutive tick `k` (`k = 1, 2, 3, ...`), the exact ramp-up multiplier is:
-```text
-Tick k Ramp Progress   = min(1, k ÷ (Fire Rate × Ramp Duration))
-Tick k Ramp Multiplier = Base Floor + (1 - Base Floor) × min(1, k ÷ (Fire Rate × Ramp Duration))
-```
-
-Plugging in `k = 1` gives the **Fire-Rate-dependent First-Tick Multiplier**:
-```text
-First-Tick Multiplier = Base Floor + (1 - Base Floor) × min(1, 1 ÷ (Fire Rate × Ramp Duration))
-```
-
-#### Example A: Same Weapon, Different Fire Rates (Torid Incarnon Form)
-Take **[Torid](https://wfsim.app/weapons/Torid) (Incarnon Form)** (base ramp floor **20%**, ramp duration **0.6 s**):
-
-* **Low Fire Rate `6.4 ticks/s`** (interval `0.156 s`):  
-  First-tick progress `1 ÷ (6.4 × 0.6) = 26.04%` → **Tick 1 = `20% + 80% × 26.04% =` 40.8%**
-* **Base Fire Rate `8.0 ticks/s`** (interval `0.125 s`):
-  * Tick 1 (`0.125 s`): progress `20.83%` → **36.7%**
-  * Tick 2 (`0.250 s`): progress `41.67%` → **53.3%**
-  * Tick 3 (`0.375 s`): progress `62.50%` → **70.0%**
-  * Tick 4 (`0.500 s`): progress `83.33%` → **86.7%**
-  * Tick 5 (`0.625 s` onward): progress `100%` → **100.0%** full damage
-* **High Fire Rate `15.2 ticks/s`** (+90% Fire Rate, interval `0.0658 s`):  
-  First-tick progress `1 ÷ (15.2 × 0.6) = 10.96%` → **Tick 1 = `20% + 80% × 10.96% =` 28.8%** (hits 100% on Tick 10 at `0.658 s`)
-
-> **Intuition**: Raising Fire Rate lowers the *percentage* on Tick 1 simply because **Tick 1 lands earlier** (`0.0658 s` vs `0.156 s`). Over the full 0.6 s ramp window, higher Fire Rate still delivers far more ticks and far more total damage.
-
-#### Example B: Phantasma Prime's 2% Base Floor and 15.6% First Tick
-* **[Phantasma](https://wfsim.app/weapons/Phantasma) / [Phantasma Prime](https://wfsim.app/weapons/Phantasma_Prime)** actually has a base ramp floor of **`2%`** (`0.02`) and a `0.6 s` ramp duration.
-* At its base Fire Rate of **`12 ticks/s`**, Tick 1 advances `1 ÷ (12 × 0.6) = 13.89%`:  
-  `Tick 1 = 2% + 98% × 13.89% =` **15.61%** — which explains why base-fire-rate play commonly shows a ~15% opening tick.
-* Double its Fire Rate to **`24 ticks/s`**, and Tick 1 advances only `6.94%`:  
-  `Tick 1 = 2% + 98% × 6.94% =` **8.81%**.
-
----
-
-### Stage 2: Linear Climb & Permanent Status DoT Snapshotting
-
-On each sustained tick, ramp progress rises by `(1 ÷ Fire Rate) ÷ Ramp Duration`, capped at `1.0` (100%).
-
-**Status DoT snapshotting**: The ramp multiplier does not just scale direct hits — it **multiplies straight into the base damage of any DoT status (Heat / Toxin / Electricity / Gas / Slash) procced on that tick**, and **each status stack permanently snapshots the ramp multiplier of the tick that created it**. Old stacks applied during ramp-up are never upgraded once the beam reaches 100%.
-
-> **Example C ([Phantasma Prime](https://wfsim.app/weapons/Phantasma_Prime) stacking Heat across the ramp window — base 12 FR, 2% floor, 90 total base damage, +90% Heat)**:
-> * Tick 1 (`0.083 s`): **15.6%** → Heat stack base `90 × 15.6% = 14.05`
-> * Tick 2 (`0.167 s`): **29.2%** → Heat stack base `26.30`
-> * Tick 3 (`0.250 s`): **42.8%** → Heat stack base `38.55`
-> * Tick 4 (`0.333 s`): **56.4%** → Heat stack base `50.80`
-> * Tick 5 (`0.417 s`): **70.1%** → Heat stack base `63.05`
-> * Tick 6 (`0.500 s`): **83.7%** → Heat stack base `75.30`
-> * Tick 7 (`0.583 s`): **97.3%** → Heat stack base `87.55`
-> * Tick 8+ (`0.667 s`): **100.0%** → Heat stack base `90.00`
->
-> Because Ticks 1–7 permanently lock their low ramped bases, the first 10 Heat stacks applied from cold deal only **669–690** per tick (far below the fully-ramped 10-stack value of `855`), whereas the *next* 10 Heat stacks applied at 100% ramp add **+855** (`687 → 1,542`) to the DoT.
-
----
-
-### Stages 3 & 4: Grace-Period Hold, Linear Cooldown Decay, and "Warm Restart"
-
-When a beam leaves a target or stops firing (repositioning, dodging, reloading), ramp progress does **not** instantly reset. Instead it evaluates the **idle gap `idle`**:
+A **beam weapon** (`Held` trigger) does not fire discrete bullets. While you hold fire, it resolves one damage tick every `1 ÷ Fire Rate` seconds and merges all rolled multishot beams hitting the same target into a single tick.
 
 ```text
-idle = Current Hit Time - Last Hit Time - Tick Interval (1 ÷ Fire Rate)
-
-Case 1 (Grace Period): if idle ≤ Decay Delay (typically 0.8 s)
-    decayed_progress = previous_progress   (100% preserved, zero decay)
-
-Case 2 (Linear Cooldown Decay): if idle > Decay Delay
-    decay_duration = Ramp Duration × Decay Divisor (typically 0.6 × 2 = 1.2 s; 2.0 s total to fully reset including the 0.8 s delay)
-    decayed_progress = max(0, previous_progress - (idle - Decay Delay) ÷ decay_duration)
-
-When the beam hits again, advance one tick before reading:
-    new_progress   = min(1, decayed_progress + 1 ÷ (Fire Rate × Ramp Duration))
-    new_multiplier = Base Floor + (1 - Base Floor) × new_progress
+Hold Trigger (1 tick every 1/FR s)
+  -> Advance target ramp clock (+1/FR s), roll integer multishot M
+  -> Merge M beams into 1 tick:
+       * Direct damage  x M x Ramp
+       * Status chance  x M  (can proc >1 stack/tick)
+       * Crit chance    x 1  (single crit roll for the tick)
+       * DoT base       x M x Ramp  --> Expected DoT scales as M^2
 ```
 
-#### Example D: Reload Time vs. the 0.8 s Decay Delay
-* **[Phantasma Prime](https://wfsim.app/weapons/Phantasma_Prime) (`0.5 s` reload)**: Empty an 11-round mag into a tough elite (~1.83 s, progress = `1.0`) → reload for **0.5 s** → resume firing at the same target. Because `idle ≈ 0.5 s ≤ 0.8 s`, **Tick 1 after reload continues seamlessly at 100% full ramp**.
-* **[Tenet Glaxion](https://wfsim.app/weapons/Tenet_Glaxion) (`2.0 s` reload)**: `idle ≈ 2.0 s > 0.8 s`, exceeding the grace window by `1.2 s` (exhausting the entire `1.2 s` decay duration) → progress drops all the way from `1.0` to `0`, forcing Tick 1 after reload to restart cold at **31.1%**.
+### Fire Rate & Ammo Economy
+
+* **Ticks per second** equal modded **Fire Rate**.
+* **Ticks per magazine** = `Magazine Size ÷ Ammo per Tick` (`0.5` on most beams; `1.0` on exceptions).
+* **Secondary hits are free**: chains, terminal spheres, and auto-lock beams consume **0 extra ammo**.
+* **1.0 ammo/tick exceptions**: Base **[Ignis](https://wfsim.app/weapons/Ignis)** (**[Ignis Wraith](https://wfsim.app/weapons/Ignis_Wraith)** is `0.5`), **[Atomos](https://wfsim.app/weapons/Atomos)**, base **[Nukor](https://wfsim.app/weapons/Nukor)**, **[Basmu](https://wfsim.app/weapons/Basmu)** (Alt-Fire), **[Athodai](https://wfsim.app/weapons/Athodai) / [Athodai Prime](https://wfsim.app/weapons/Athodai_Prime)** (Alt-Fire), Sentinel **[Verglas](https://wfsim.app/weapons/Verglas) / [Verglas Prime](https://wfsim.app/weapons/Verglas_Prime)**, and **all Incarnon beam charge bars**.
+
+#### Worked Example: Magazine & Incarnon Charge Duration
+
+* **[Tenet Glaxion](https://wfsim.app/weapons/Tenet_Glaxion)** (`0.5` ammo/tick): `90` mag ÷ `0.5` = `180` ticks ÷ `12` FR = **`15.0 s`** continuous fire.
+* **[Verglas Prime](https://wfsim.app/weapons/Verglas_Prime)** (`1.0` ammo/tick): `80` mag ÷ `12` FR = **`6.67 s`** (not `13.33 s`).
+* **[Torid](https://wfsim.app/weapons/Torid) (Incarnon)** (`1.0` charge/tick): `170` charge ÷ `8` FR = **`21.25 s`**. Incarnon charge bars ignore Magazine Capacity and Ammo Efficiency (e.g., the ammo efficiency half of Primary Crux does not apply, though its status bonus still does).
+
+
+### Merged Multishot & Quadratic (`M²`) Status DoTs
+
+On a standard rifle, `3.0` multishot fires 3 separate bullets that roll crit and status independently. On a beam hitting one target, the rolled integer multishot `M` (for example, `2.8` rolls `M = 2` 20% of the time and `M = 3` 80% of the time) **merges into one tick**:
+
+| Stat on Target | Standard Rifle (`M` pellets) | Beam Weapon (1 merged tick) |
+| --- | :---: | :---: |
+| **Direct Damage** | `M` hits × `1×` damage = **`M×`** | `1` hit × `M×` damage = **`M×`** |
+| **Status Procs / Trigger** | `M` rolls × `SC` = **`M×`** | `1` tick × `(M × SC)` = **`M×`** (`>100%` multi-procs) |
+| **Base Damage per DoT Stack** | `1×` single-pellet base | **`M×` merged base** |
+| **Expected DoT DPS (Heat/Toxin/Elec/Gas/Slash)** | **`M×`** | **`M²`** (`×M` procs × `×M` base) |
+| **Critical Rolls** | `M` independent rolls | **1 roll** for the entire tick (same mean, higher variance) |
+
+**Two critical multishot exceptions:**
+1. **Center-beam shotguns (**[Phantasma](https://wfsim.app/weapons/Phantasma) / [Phantasma Prime](https://wfsim.app/weapons/Phantasma_Prime)**, **[Phage](https://wfsim.app/weapons/Phage)**)**: Multishot scales **only the outer beams**, leaving the 1 center beam fixed:
+   ```text
+   Actual Beams = (Base Beams - 1) × (1 + Multishot Bonus) + 1
+   ```
+2. **Sphere-edge hits ignore multishot**: Main-beam direct hits, Punch-Through hits, chains from direct hits, **[Boar](https://wfsim.app/weapons/Boar) Incarnon** auto-lock beams & chains, and **[Ocucor](https://wfsim.app/weapons/Ocucor)** tendrils all scale with multishot. Non-direct targets caught inside a terminal **damage sphere (`radius > 0`)** — and any chains spawned from them — do **not** scale with multishot (`1×` only).
+
+> [!BUILD]
+> Multishot is the single highest-value stat on any DoT beam weapon because it squares status DPS (`M²`). Even on **[Phantasma Prime](https://wfsim.app/weapons/Phantasma_Prime)**, `+120%` multishot jumps from `6` to `12` beams (`2×`) — which still **quadruples (`4×`)** full-ramp Heat DPS.
+
+#### Worked Proofs: M² Heat Scaling, Hunter Munitions & Center-Beam Math
+
+**1. Rifle vs. Beam Heat DoT (`100` base, `+100% Heat`, `30%` status, `M = 3`)**
+* **Rifle**: `3 × 30% = 0.9` procs × `100` tick damage (`100 × 0.5 × 2.0`) = **`90`** expected Heat tick (`3×`).
+* **Beam**: `90%` merged status (`0.9` procs) × `300` tick damage (`300 × 0.5 × 2.0`) = **`270`** expected Heat tick (**`9×` — 3× higher than the rifle**).
+
+**2. Forced-proc mods (Hunter Munitions, Internal Bleeding) at 100% crit, `M = 3`, `30%` Slash**
+* **Rifle**: `3` rolls × `30%` = `0.9` stacks × `100` base = **`90`**.
+* **Beam**: `1` merged roll × `30%` = `0.3` stacks × `300` merged base = **`90`**.
+* Expected DPS is **identical** — beams simply produce fewer, 3× larger Slash procs.
+
+**3. Outer-only center beam at `+120%` Multishot (`2.2×`)**
+* **[Phantasma Prime](https://wfsim.app/weapons/Phantasma_Prime)** (5 outer + 1 center): `5 × 2.2 + 1 =` **`12.0` beams** (not `13.2`).
+* **[Phage](https://wfsim.app/weapons/Phage)** (6 outer + 1 center): `6 × 2.2 + 1 =` **`14.2` beams** (not `15.4`).
+
+
+### Exact Single-Tick Direct & DoT Formulas
+
+```text
+Direct Tick = Single-Beam Modded Damage × M × Ramp × Crit × Part × Faction × Final × Armor/Res
+
+DoT Tick    = Single-Beam Base Damage × M × Ramp × Crit × Part × Faction
+            × StatusCoeff × (1 + MatchingElement%) × Faction × (1 + StatusDamage%)
+```
+
+| Term | Meaning |
+| --- | --- |
+| `Single-Beam Base Damage` | Base weapon damage × base damage mods only (no elemental mods) |
+| `M` | Rolled integer multishot for that tick |
+| `Ramp` | Target's current ramp multiplier (`Floor` to `1.0`), **snapshotted permanently** by every DoT stack |
+| `Crit` | `1 + CritTier × (CritDamage - 1)` (headshot crits double crit damage: `1 + k × (2×CD - 1)`) |
+| `StatusCoeff` | `0.35` for Slash · `0.50` for Heat, Toxin, Electricity, and Gas (`MatchingElement% = 0` for Slash) |
+| `Faction` | `1 + FactionMod + Roar` — enters **twice (`F²`)** on DoT ticks |
 
 ---
 
-### Stage 5: Per-Target Timers, Multi-Chain Deduplication & Full Multi-Enemy Timeline
+## 2. Damage Ramp-Up Lifecycle
 
-In real combat with multiple enemies, beam ramp-up enforces **4 strict rules**:
-1. **One clock per enemy**: Almost every beam tracks ramp progress independently on each enemy (rare exceptions such as **[Tazicor](https://wfsim.app/weapons/Tazicor)** and **[Panthera](https://wfsim.app/weapons/Panthera) Alt-Fire** share one beam-wide clock).
-2. **Main beam, terminal sphere, Punch Through, and chains all share that enemy's clock**: Any part of the weapon hitting Enemy X advances Enemy X's single ramp timer.
-3. **Simultaneous chain hits in the same tick advance the clock once**: Even if 3 chains from different origins strike Enemy B on the same tick, Enemy B's ramp advances by only one `1 ÷ Fire Rate` step — never 3×.
-4. **Enemy death destroys the clock**: Newly spawned enemies always start cold at `progress = 0`.
+Damage ramp-up is not a simple "20% → 100%" bar. It is a **5-stage state machine tracked independently on every enemy**:
 
-#### Multi-Enemy Combat Timeline (4 Targets: Enemy A, B, C, D)
+```text
+Ramp Multiplier (e.g. Torid Incarnon: 20% floor, 8 FR, 0.6s rise, 0.8s hold, 1.2s decay)
+100% |                .--------- (0.8s grace hold) -------.
+     |             .*                                      \
+     |          .*                                          \  warm restart if
+ 37% |        *  <-- Tick 1 pre-advances 1/FR                \ fire resumes
+ 20% | . . . . . . . . . . . . . . . . . . . . . . . . . . . .\ . . floor
+  0% +--------+-------+---------------------------------------+-----> Time
+     0s    0.125s   0.625s (full)                        +0.8s  +2.0s (cold)
+```
 
-* **Setup**: **[Torid](https://wfsim.app/weapons/Torid) (Incarnon Form)** at base Fire Rate `8 ticks/s` (interval `0.125 s`, progress `+20.83%/tick`), `20%` floor, `0.6 s` ramp, `0.8 s` decay delay, `1.2 s` decay duration.
-* **Positions**:
-  * **Enemy A**: Main beam direct target (gets multishot).
-  * **Enemy B**: 2 m from A, inside the 2.3 m terminal sphere (acts as a 2nd chain origin and is also struck by A's 1st-hop 75% chain on the same tick).
-  * **Enemy C**: 5 m from A, hit only by B's 1st-hop 75% chain.
-  * **Enemy D**: Starts 12 m away (unhit), then walks into chain range at `t = 0.750 s` (hit as B's 2nd-hop 56.25% chain target).
 
-| Timestamp & Event | Enemy A (Main Direct) | Enemy B (Sphere + Chain) | Enemy C (75% Chain) | Enemy D (Late Arrival) |
+### Stage 1: Why Tick 1 Scales with Fire Rate (Pre-Advance)
+
+When a beam touches a fresh target, the first tick waits `1 ÷ Fire Rate` seconds — and the engine **advances the ramp clock by `1 ÷ Fire Rate` before resolving Tick 1**:
+
+```text
+Tick k Ramp Progress   = min(1, k ÷ (Fire Rate × T_rise))
+Tick k Ramp Multiplier = Floor + (1 - Floor) × min(1, k ÷ (Fire Rate × T_rise))
+```
+
+Raising Fire Rate lowers the *percentage* on Tick 1 only because Tick 1 lands earlier (`0.066 s` vs `0.156 s`). Over the full `0.6 s` ramp window, higher Fire Rate still lands more ticks and deals more total damage.
+
+#### Worked Examples: Torid Incarnon & Phantasma Prime First Tick
+
+**[Torid](https://wfsim.app/weapons/Torid) (Incarnon)** (`Floor = 20%`, `T_rise = 0.6 s`):
+* **`6.4` FR** (interval `0.156 s`): `1 ÷ (6.4 × 0.6) = 26.04%` progress → Tick 1 = **`40.8%`**.
+* **`8.0` FR** (base, `0.125 s`): Tick 1 **`36.7%`** → Tick 2 **`53.3%`** → Tick 3 **`70.0%`** → Tick 4 **`86.7%`** → Tick 5 (`0.625 s`) **`100.0%`**.
+* **`15.2` FR** (`+90%` FR, `0.066 s`): `1 ÷ (15.2 × 0.6) = 10.96%` progress → Tick 1 = **`28.8%`** (full on Tick 10 at `0.658 s`).
+
+**[Phantasma](https://wfsim.app/weapons/Phantasma) / [Phantasma Prime](https://wfsim.app/weapons/Phantasma_Prime)** (`Floor = 2%`, `T_rise = 0.6 s`):
+* Base **`12` FR**: `1 ÷ 7.2 = 13.89%` → Tick 1 = `2% + 98% × 13.89% =` **`15.61%`** (explaining the commonly cited "~15% opening tick").
+* Modded **`24` FR**: `1 ÷ 14.4 = 6.94%` → Tick 1 = **`8.81%`**.
+
+
+### Stage 2: Status DoT Snapshotting
+
+Every Heat, Toxin, Electricity, Gas, or Slash proc applied while ramping **permanently locks that tick's ramp multiplier** into its base damage. Reaching 100% ramp later never upgrades earlier stacks.
+
+#### Worked Example: Phantasma Prime Stacking Heat Across the Ramp Window
+
+Base `12` FR, `2%` floor, `90` total base damage, `+90%` Heat:
+* Tick 1 (`0.083 s`, **`15.6%`**) → stack base `14.05`
+* Tick 2 (`0.167 s`, **`29.2%`**) → stack base `26.30`
+* Tick 4 (`0.333 s`, **`56.4%`**) → stack base `50.80`
+* Tick 7 (`0.583 s`, **`97.3%`**) → stack base `87.55`
+* Tick 8+ (`0.667 s`, **`100.0%`**) → stack base `90.00`
+
+Result: the first 10 Heat stacks applied from cold tick for **`669–690`** total (far below the fully ramped `855`), while the *next* 10 stacks applied at 100% ramp add the full **`+855`** (`687 → 1,542`).
+
+
+### Stages 3 & 4: Grace Hold, Decay & Warm Restart
+
+When fire stops (reloading, dodging, switching aim), the target's clock checks the **idle gap**:
+
+```text
+idle = Current Hit Time - Last Hit Time - (1 ÷ Fire Rate)
+
+If idle ≤ Grace Delay (default 0.8 s):
+    progress unchanged  → 100% preserved (zero decay)
+
+If idle > Grace Delay:
+    decay_duration = T_rise × Decay Divisor  (default 0.6 × 2 = 1.2 s; 2.0 s total with delay)
+    progress = max(0, prev_progress - (idle - Grace Delay) ÷ decay_duration)
+```
+
+Resuming fire mid-decay triggers a **warm restart** from the remaining progress (plus one `1 ÷ FR` pre-advance):
+* **[Phantasma Prime](https://wfsim.app/weapons/Phantasma_Prime) (`0.5 s` reload)**: `idle ≈ 0.5 s ≤ 0.8 s` → resumes at **100% ramp with zero loss**.
+* **[Tenet Glaxion](https://wfsim.app/weapons/Tenet_Glaxion) (`2.0 s` reload)**: `idle ≈ 2.0 s` exhausts both `0.8 s` delay and `1.2 s` decay → resets cold to **`31.1%`**.
+
+### Stage 5: Per-Target Clocks in Crowds
+
+1. **One clock per enemy**: Every enemy keeps its own ramp timer (rare exceptions **[Tazicor](https://wfsim.app/weapons/Tazicor)** and **[Panthera](https://wfsim.app/weapons/Panthera) Alt-Fire** share one beam-wide clock).
+2. **All hit parts share that enemy's clock**: Main beam, terminal sphere, Punch Through, and chains all advance the same timer on Enemy X.
+3. **Simultaneous chains advance the clock only once**: Even if 3 chain origins strike Enemy B on the same tick, Enemy B advances by one `1 ÷ FR` step — never 3×.
+4. **Death destroys the clock**: Fresh spawns always start cold at `progress = 0`.
+
+#### Worked Timeline: 4-Enemy Torid Incarnon Fight (Warm Restart vs. Cold Reset)
+
+**Setup**: **[Torid](https://wfsim.app/weapons/Torid) (Incarnon)** at `8` FR (`0.125 s/tick`, `+20.83%` progress/tick), `20%` floor, `0.6 s` rise, `0.8 s` delay, `1.2 s` decay.
+**Targets**: **A** (main direct) · **B** (`2 m` away, inside `2.3 m` sphere + struck by A's `75%` chain) · **C** (`5 m`, hit by B's `75%` chain) · **D** (`12 m`, walks into B's `56.25%` 2nd-hop range at `t = 0.750 s`).
+
+| Time & Event | Enemy A (Direct) | Enemy B (Sphere + Chain) | Enemy C (75% Chain) | Enemy D (Late Arrival) |
 | --- | --- | --- | --- | --- |
-| **`t = 0.125s` (Tick 1)**<br>Begin firing on A | Advances once<br>prog `20.8%` → **36.7%** | Hit by sphere & chain simultaneously; **advances once**<br>prog `20.8%` → **36.7%**<br>(chain yields `75% × 36.7% = 27.5%`) | Advances once<br>prog `20.8%` → **36.7%**<br>(yields `75% × 36.7% = 27.5%`) | Unhit<br>(no clock) |
-| **`t = 0.375s` (Tick 3)**<br>Sustained fire | 3 consecutive ticks<br>prog `62.5%` → **70.0%** | 3 consecutive ticks<br>prog `62.5%` → **70.0%** | 3 consecutive ticks<br>prog `62.5%` → **70.0%** | Unhit |
-| **`t = 0.625s` (Tick 5)**<br>Sustained fire | Full ramp reached<br>prog `100%` → **100.0%** | Full ramp reached<br>prog `100%` → **100.0%** | Full ramp reached<br>prog `100%` → **100.0%** | Unhit |
-| **`t = 0.750s` (Tick 6)**<br>**A dies, aim shifts to B; D enters range** | **Dead**<br>(new spawn A' starts cold) | Now main direct target;<br>**retains 100.0% ramp** | Still on 75% chain<br>maintains **100.0%** ramp<br>(yields `75.0%`) | **First hit (56.25% chain)**<br>Starts own cold clock → **36.7%**<br>(yields `56.25% × 36.7% = 20.6%`) |
-| **`t = 1.250s` (0.500s pause)**<br>`idle = 0.375s ≤ 0.8s` | — | **Zero decay**, stays **100.0%** | **Zero decay**, stays **100.0%** | **Zero decay**; Advances `20.8% → 41.7%` → **53.3%** |
-| **`t = 2.750s` (1.500s pause)**<br>`idle = 1.375s > 0.8s`; `0.575s` over delay → `-47.92%` progress | — | `100% - 47.92% = 52.08%`<br>`+20.83% → 72.92%`<br>**Warm restart: 78.3%** | Same as B<br>**Warm restart: 78.3%** | `41.67% - 47.92%` → bottoms at **`0%`**<br>`+20.83%` → **Cold restart: 36.7%** |
+| **`0.125 s` (Tick 1)** Start firing on A | `20.8%` prog → **36.7%** | Double-hit advances **once** → **36.7%** (chain `27.5%`) | `20.8%` prog → **36.7%** (`27.5%`) | Unhit |
+| **`0.625 s` (Tick 5)** Sustained fire | **100.0%** | **100.0%** | **100.0%** | Unhit |
+| **`0.750 s` (Tick 6)** A dies; aim moves to B; D enters | **Dead** (new spawn starts cold) | Becomes main target; **keeps 100.0%** | Keeps **100.0%** (`75.0%`) | Cold start → **36.7%** (`20.6%`) |
+| **`1.250 s` (`0.5 s` pause)** `idle = 0.375 s ≤ 0.8 s` | — | **Zero decay → 100.0%** | **Zero decay → 100.0%** | Zero decay → `41.7%` prog → **53.3%** |
+| **`2.750 s` (`1.5 s` pause)** `-47.9%` prog decay | — | `52.1% + 20.8%` → **Warm 78.3%** | **Warm 78.3%** | `0% + 20.8%` → **Cold 36.7%** |
 
-> Notice the divergence in the final row: after the exact same `1.5 s` pause, fully ramped Enemies B and C only dip to a **78.3% warm restart** (back to 100% in 2 ticks), while Enemy D (which only had 2 ticks of progress) bottoms out completely back to a **36.7% cold restart**.
+After the exact same `1.5 s` pause, fully ramped Enemies B & C recover at **78.3%** (back to 100% in 2 ticks), while Enemy D (which only had 2 ticks) bottoms out back to **36.7%**.
+
 
 ### Ramp-Up Floors Across Beam Weapons
 
-| Base Floor | Representative Weapons | Special Curve Parameters (Default: 0.6s ramp / 0.8s delay / 1.2s decay) |
+| Base Floor | Representative Weapons | Special Curve Parameters (Default: `0.6 s` rise / `0.8 s` hold / `1.2 s` decay) |
 | :---: | --- | --- |
 | **100% (No Ramp)** | **[Furis](https://wfsim.app/weapons/Furis) / [MK1-Furis](https://wfsim.app/weapons/MK1-Furis) (Incarnon)**, **[Vermisplicer (Secondary)](https://wfsim.app/weapons/vermisplicer_secondary)**, **[Onos](https://wfsim.app/weapons/Onos) (Incarnon)** | Full 100% damage starting on Tick 1 |
-| **2%** | **[Phantasma](https://wfsim.app/weapons/Phantasma) / [Phantasma Prime](https://wfsim.app/weapons/Phantasma_Prime)** | Base 12 FR → **15.6%** Tick 1; 24 FR → **8.8%** Tick 1 |
-| **10%** | **[Panthera](https://wfsim.app/weapons/Panthera) / [Panthera Prime](https://wfsim.app/weapons/Panthera_Prime) (Alt-Fire Saw)** | 0.8s ramp, 0s decay delay, shared beam-wide timer |
-| **20%** | **[Torid](https://wfsim.app/weapons/Torid) (Incarnon)**, **[Boar](https://wfsim.app/weapons/Boar) (Incarnon)**, **[Amprex](https://wfsim.app/weapons/Amprex)**, **[Kuva Nukor](https://wfsim.app/weapons/Kuva_Nukor)**, **[Nukor](https://wfsim.app/weapons/Nukor)**, **[Spectra](https://wfsim.app/weapons/Spectra) / Vandal**, **[Tenet Glaxion](https://wfsim.app/weapons/Tenet_Glaxion)**, **[Tenet Cycron](https://wfsim.app/weapons/Tenet_Cycron)**, **[Ignis](https://wfsim.app/weapons/Ignis) / Wraith**, **[Ocucor](https://wfsim.app/weapons/Ocucor)**, **[Athodai](https://wfsim.app/weapons/Athodai) / Prime (Alt-Fire)**, **[Larkspur](https://wfsim.app/weapons/Larkspur) / Prime**, **[Verglas](https://wfsim.app/weapons/Verglas) / Prime**, and most standard beams | [Basmu](https://wfsim.app/weapons/Basmu) Alt-Fire uses **0.5s** ramp (1.0s decay); [Tazicor](https://wfsim.app/weapons/Tazicor) uses a shared beam-wide timer |
-| **30%** | **[Embolist](https://wfsim.app/weapons/Embolist)** | Standard 0.6s curve |
-| **40%** | **[Enkaus](https://wfsim.app/weapons/Enkaus)** | Standard 0.6s curve |
-| **50%** | **[Tenet Quanta](https://wfsim.app/weapons/Tenet_Quanta)** | **1.0s ramp**, **2.0s decay delay**, **2.0s decay** |
-| **60% / 80%** | **[Convectrix](https://wfsim.app/weapons/Convectrix) (Primary 60% / Alt-Fire 80%)** | Standard 0.6s curve |
-| **70%** | **[Phage](https://wfsim.app/weapons/Phage)** | Highest floor among beams that still have ramp-up |
+| **2%** | **[Phantasma](https://wfsim.app/weapons/Phantasma) / [Phantasma Prime](https://wfsim.app/weapons/Phantasma_Prime)** | Base `12` FR → **15.6%** Tick 1 · `24` FR → **8.8%** Tick 1 |
+| **10%** | **[Panthera](https://wfsim.app/weapons/Panthera) / [Panthera Prime](https://wfsim.app/weapons/Panthera_Prime) (Alt-Fire)** | `0.8 s` rise, `0 s` delay, shared beam-wide clock |
+| **20%** | **[Torid](https://wfsim.app/weapons/Torid) (Incarnon)**, **[Boar](https://wfsim.app/weapons/Boar) (Incarnon)**, **[Amprex](https://wfsim.app/weapons/Amprex)**, **[Kuva Nukor](https://wfsim.app/weapons/Kuva_Nukor)**, **[Nukor](https://wfsim.app/weapons/Nukor)**, **[Spectra](https://wfsim.app/weapons/Spectra) / Vandal**, **[Tenet Glaxion](https://wfsim.app/weapons/Tenet_Glaxion)**, **[Tenet Cycron](https://wfsim.app/weapons/Tenet_Cycron)**, **[Ignis](https://wfsim.app/weapons/Ignis) / Wraith**, **[Ocucor](https://wfsim.app/weapons/Ocucor)**, **[Athodai](https://wfsim.app/weapons/Athodai) / Prime (Alt-Fire)**, **[Larkspur](https://wfsim.app/weapons/Larkspur) / Prime**, **[Verglas](https://wfsim.app/weapons/Verglas) / Prime** | **[Basmu](https://wfsim.app/weapons/Basmu)** Alt-Fire uses `0.5 s` rise (`1.0 s` decay); **[Tazicor](https://wfsim.app/weapons/Tazicor)** uses a shared beam-wide clock |
+| **30%** | **[Embolist](https://wfsim.app/weapons/Embolist)** | Standard `0.6 s` curve |
+| **40%** | **[Enkaus](https://wfsim.app/weapons/Enkaus)** | Standard `0.6 s` curve |
+| **50%** | **[Tenet Quanta](https://wfsim.app/weapons/Tenet_Quanta)** | **`1.0 s` rise**, **`2.0 s` grace hold**, **`2.0 s` decay** |
+| **60% / 80%** | **[Convectrix](https://wfsim.app/weapons/Convectrix)** (Primary `60%` / Alt-Fire `80%`) | Standard `0.6 s` curve |
+| **70%** | **[Phage](https://wfsim.app/weapons/Phage)** | Highest floor among beams that still ramp |
+
+> [!BUILD]
+> Against swarms that die in 1–2 ticks, low-floor beams spend most of their time below 100% — which makes **[Furis](https://wfsim.app/weapons/Furis) (Incarnon)** (`100%` floor) and fast-reloading **[Phantasma Prime](https://wfsim.app/weapons/Phantasma_Prime)** (`0.5 s ≤ 0.8 s` grace hold) dramatically punch above paper DPS.
 
 ---
 
-## 3. The Other 5 Core Beam Rules (with Worked Math)
+## 3. Range, Punch Through & Chain Targeting
 
-### Rule 1: Fire Rate = Ticks/sec, Ammo Cost Usually 0.5/Tick
+### Hard Range Cutoff & Rare Falloff
+* Nearly every beam deals **100% damage** up to max range and drops immediately to **0** past it.
+* **Rare distance falloff beams**: **[Furis](https://wfsim.app/weapons/Furis) (Incarnon)** (linear falloff `10–16 m`), **[Catabolyst](https://wfsim.app/weapons/Catabolyst) / [Coda Catabolyst](https://wfsim.app/weapons/Coda_Catabolyst)** (`9–19 m` down to ~`2%`).
+* **Sinister Reach / Ruinous Extension** extend main beam length (and **[Ocucor](https://wfsim.app/weapons/Ocucor)** tendrils) only — **never chain hop distance**.
 
-* **Core Relations**:
-  * `Ticks per second = Modded Fire Rate`
-  * `Ticks per magazine = Magazine Size ÷ Ammo per Tick`
-  * `Continuous fire duration = Ticks per magazine ÷ Modded Fire Rate`
-* **Ammo Cost Rules**:
-  * **Most standard beams**: **0.5 ammo per tick**.
-  * **Common 1.0 ammo/tick exceptions**: Base **[Ignis](https://wfsim.app/weapons/Ignis)** (note: **[Ignis Wraith](https://wfsim.app/weapons/Ignis_Wraith)** is 0.5), **[Atomos](https://wfsim.app/weapons/Atomos)**, base **[Nukor](https://wfsim.app/weapons/Nukor)**, **[Basmu](https://wfsim.app/weapons/Basmu)** (Alt-Fire), **[Athodai](https://wfsim.app/weapons/Athodai) / [Athodai Prime](https://wfsim.app/weapons/Athodai_Prime)** (Alt-Fire), Sentinel **[Verglas](https://wfsim.app/weapons/Verglas) / [Verglas Prime](https://wfsim.app/weapons/Verglas_Prime)**, and **all Incarnon beam charge bars**.
-  * **Secondary beams & chains**: Extra hits from chains, terminal spheres, or auto-lock beams **consume zero extra ammo**.
+### The Two Separate Punch Through Rules
 
-> **Worked Examples**:
-> * **[Tenet Glaxion](https://wfsim.app/weapons/Tenet_Glaxion) (0.5 ammo/tick)**: 90 mag, 12 FR → `90 ÷ 0.5 = 180` ticks → `180 ÷ 12 = 15.0 s`.
-> * **[Verglas Prime](https://wfsim.app/weapons/Verglas_Prime) (1.0 ammo/tick)**: 80 mag, 12 FR → `80 ÷ 12 ≈ 6.67 s` (not 13.33 s).
-> * **[Torid](https://wfsim.app/weapons/Torid) Incarnon (1.0 charge/tick)**: 170 charge, 8 FR → `170 ÷ 8 = 21.25 s`. Incarnon charge bars are separate from ammo: **Magazine Capacity and Ammo Efficiency (e.g., the ammo efficiency portion of Primary Crux) do not apply to Incarnon charge** (Primary Crux's status chance bonus still applies).
+| Mechanism | How It Works | Weapons Affected |
+| --- | --- | --- |
+| **Terminal-Radius Gate (`radius > 0`)** | Hard-clamps Punch Through depth to **`0`** — overriding both innate and modded PT. | **[Torid](https://wfsim.app/weapons/Torid) (Incarnon)**, **[Ignis](https://wfsim.app/weapons/Ignis) / Wraith**, **[Glaxion Vandal](https://wfsim.app/weapons/Glaxion_Vandal)**, **[Gaze (Primary)](https://wfsim.app/weapons/gaze_primary)**, **[Catabolyst](https://wfsim.app/weapons/Catabolyst) / Coda**, **[Embolist](https://wfsim.app/weapons/Embolist)**, **[Cortege](https://wfsim.app/weapons/Cortege)**. (**[Boar](https://wfsim.app/weapons/Boar) Incarnon** also disables PT.) |
+| **Innate Infinite Body Pierce** | Separate collision-ignore flag that pierces unlimited bodies without using PT depth (still stops at walls unless `radius == 0` with terrain PT). | **[Ignis](https://wfsim.app/weapons/Ignis) / Wraith**, **[Cortege](https://wfsim.app/weapons/Cortege)**, **[Phantasma](https://wfsim.app/weapons/Phantasma) / Prime**, **[Onos](https://wfsim.app/weapons/Onos) (Incarnon)**, **[Athodai](https://wfsim.app/weapons/Athodai) / Prime (Alt-Fire)** (`+2 m` terrain PT). |
+| **Multi-Origin PT Chaining (`radius == 0`)** | Humanoid torsos are ~`0.5 m` thick. Every pierced enemy counts as a **direct hit** (gets multishot, can headshot) and **spawns its own full chain set**. | **[Amprex](https://wfsim.app/weapons/Amprex)**, **[Tenet Glaxion](https://wfsim.app/weapons/Tenet_Glaxion)**, **[Tenet Cycron](https://wfsim.app/weapons/Tenet_Cycron)**, **[Kuva Nukor](https://wfsim.app/weapons/Kuva_Nukor)**, **[Larkspur](https://wfsim.app/weapons/Larkspur) / Prime**. |
 
----
+### Headshot Boundary
+**Only main-beam direct hits (including Punch Through) can headshot** (**[Athodai](https://wfsim.app/weapons/Athodai) / Prime Alt-Fire** is locked to `1×`). Terminal spheres, chains, auto-lock secondary beams, and kill tendrils always lock to body.
 
-### Rule 2: Merged Multishot Mechanics
+### Chain Pathfinding Rules
+1. **Ignores terrain & line-of-sight**: checks 3D enemy-to-enemy distance against hop range only.
+2. **Fresh targets first, then nearest**: when multiple origins chain on the same tick, each chain prefers enemies not yet struck by any chain that tick (closest first); only if none remain in range may it re-hit an already-struck enemy.
+3. **One chain never doubles back**: repeat hits on the same target can only come from **different origins**.
+4. **Static positions are deterministic**.
 
-* **Standard weapons**: `3.0` multishot fires 3 separate pellets that each roll crit and status independently.
-* **Beam weapons (on the same target)**: Extra beams merge into a single damage tick. Given integer multishot `M` rolled from the fractional multishot (e.g. `2.8` rolls `M = 2` 20% of the time and `M = 3` 80% of the time):
-  * **Merged Direct Tick Damage** = `Single-Beam Damage × M`
-  * **Merged Tick Status Chance** = `Single-Beam Status Chance × M` (>100% triggers multiple stacks in one tick)
-  * **Tick Critical Chance** = **Unchanged (1×)** (not multiplied by `M`; one crit roll applies to the whole tick)
-  * **Status DoT Base Damage** = `Single-Beam Base Damage × M`
-
-#### Example A: Quadratic (`M²`) Scaling of DoT Statuses
-Compare a standard rifle and a beam weapon, both with `100` base damage, `+100% Heat` (`2.0×` Heat multiplier), `30%` status chance, and **`3.0` multishot (`M = 3`)** (ignoring crits):
-* **Standard Rifle**: 3 bullets average `3 × 30% = 0.9` Heat stacks, each ticking for `100 × 0.5 × 2.0 = 100` → expected Heat tick `0.9 × 100 =` **90** (**3×** of 1× multishot).
-* **Beam Weapon**: Merged status chance `3 × 30% = 90%` (same `0.9` expected stacks), but merged base is `100 × 3 = 300`, so each stack ticks for `300 × 0.5 × 2.0 = 300` → expected Heat tick `0.9 × 300 =` **270** (**9×** of 1× multishot — **3×** the rifle).
-
-For damaging DoT statuses (**Heat, Toxin, Electricity, Gas, Slash**), beam multishot amplifies both **proc count (`×M`)** and **damage per proc (`×M`)**, yielding **`M²`** scaling.
-
-#### Example B: Forced-Proc Triggers (Hunter Munitions, Internal Bleeding) on Beams
-Bonus proc triggers roll **after** merging — only **once per tick**. At 100% crit chance, `100` base damage, **`M = 3`**, and 30% Slash chance:
-* **Standard Rifle**: 3 bullets roll 30% each → `0.9` expected stacks × `100` base = **90**.
-* **Beam Weapon**: 1 merged tick rolls 30% once → `0.3` expected stacks × `300` merged base = **90**.  
-Long-run expected DPS is **identical**; beams simply produce fewer, larger, higher-variance Slash procs.
-
-#### Example C: Center-Beam Multishot Formula
-**[Phantasma](https://wfsim.app/weapons/Phantasma) / [Phantasma Prime](https://wfsim.app/weapons/Phantasma_Prime)** and **[Phage](https://wfsim.app/weapons/Phage)** consist of 1 fixed center beam plus outer beams; multishot bonuses **scale only the outer beams**:
-```text
-Actual Beam Count = (Base Beams - 1) × (1 + Multishot Bonus) + 1
-```
-* **[Phantasma Prime](https://wfsim.app/weapons/Phantasma_Prime) (5 outer + 1 center)** at `+120%` multishot: `5 × 2.2 + 1 =` **12.0 beams** (not `13.2`).
-* **[Phage](https://wfsim.app/weapons/Phage) (6 outer + 1 center)** at `+120%` multishot: `6 × 2.2 + 1 =` **14.2 beams** (not `15.4`).
-
-#### Example D: Which Secondary Hits Scale with Multishot?
-* **Scales with multishot**: Main-beam direct hits, Punch-Through direct hits, chains originating from direct hits, **[Boar](https://wfsim.app/weapons/Boar) Incarnon's auto-lock beams & their chains**, and **[Ocucor](https://wfsim.app/weapons/Ocucor)'s active tendrils**.
-* **Does NOT scale with multishot**: Non-direct targets caught inside a terminal **damage sphere (`radius > 0`)**, and **any chains spawned from those sphere-edge targets**.
+> [!BUILD]
+> Never slot Punch Through on **[Torid](https://wfsim.app/weapons/Torid) (Incarnon)**, **[Boar](https://wfsim.app/weapons/Boar) (Incarnon)**, or **[Ignis Wraith](https://wfsim.app/weapons/Ignis_Wraith)** — it adds zero chain origins. Conversely, **+2.2 m Punch Through** on **[Amprex](https://wfsim.app/weapons/Amprex)**, **[Tenet Glaxion](https://wfsim.app/weapons/Tenet_Glaxion)**, **[Tenet Cycron](https://wfsim.app/weapons/Tenet_Cycron)**, or **[Kuva Nukor](https://wfsim.app/weapons/Kuva_Nukor)** can triple total crowd output by creating 3 independent direct-hit chain origins through lined-up enemies.
 
 ---
 
-### Rule 3: Complete Single-Tick Direct & Status DoT Formulas
+## 4. The 6 Beam Archetypes
 
-#### (1) Merged Direct Tick Damage
-```text
-Direct Tick = Single-Beam Panel Damage (base + elements)
-            × M (rolled integer multishot)
-            × Current Ramp Multiplier
-            × Crit Multiplier [1 + Crit Tier × (Crit Damage - 1)]
-            × Body-Part Multiplier (standard head 3×; headshot crit doubles crit damage: 1 + k × (2×CD - 1))
-            × Faction Multiplier (1 + Faction Mods + Roar, etc.)
-            × Final Multiplier (e.g. Eclipse)
-            × Target Armor & Resistances
-```
+| Type | Spread Mechanic | Secondary Multishot? | Headshots? | PT Mods? | Representative Weapons |
+| --- | --- | :---: | :---: | :---: | --- |
+| **1. Direct / Wide** | Single beam (some wide sweep or body pierce) | Main only | Main only | Yes | **[Furis](https://wfsim.app/weapons/Furis) (Incarnon)**, **[Synapse](https://wfsim.app/weapons/Synapse)**, **[Verglas Prime](https://wfsim.app/weapons/Verglas_Prime)**, **[Athodai Prime](https://wfsim.app/weapons/Athodai_Prime) (Alt)** |
+| **2. Innate Multi-Beam** | `2–7` beams merge on one target | Full (2A) / Outer-only (2B) | Main only | Yes | **[Phantasma Prime](https://wfsim.app/weapons/Phantasma_Prime)**, **[Phage](https://wfsim.app/weapons/Phage)**, **[Convectrix](https://wfsim.app/weapons/Convectrix)**, **[Tenet Quanta](https://wfsim.app/weapons/Tenet_Quanta)**, **[Vermisplicer (Secondary)](https://wfsim.app/weapons/vermisplicer_secondary)** |
+| **3. Terminal Sphere** | `radius > 0` sphere at contact point | **No** (sphere edge `1×`) | Main only | **No** (`0`) | **[Ignis Wraith](https://wfsim.app/weapons/Ignis_Wraith)**, **[Glaxion Vandal](https://wfsim.app/weapons/Glaxion_Vandal)**, **[Gaze (Primary)](https://wfsim.app/weapons/gaze_primary)**, **[Catabolyst](https://wfsim.app/weapons/Catabolyst)**, **[Embolist](https://wfsim.app/weapons/Embolist)** |
+| **4. Chaining** | Geometric (4A), Fixed (4B), or Fan-Fork (4C) | **Yes** (from direct origins) | Main only | **Yes** | **[Amprex](https://wfsim.app/weapons/Amprex)**, **[Tenet Glaxion](https://wfsim.app/weapons/Tenet_Glaxion)**, **[Kuva Nukor](https://wfsim.app/weapons/Kuva_Nukor)**, **[Tenet Cycron](https://wfsim.app/weapons/Tenet_Cycron)**, **[Larkspur Prime](https://wfsim.app/weapons/Larkspur_Prime)**, **[Vermisplicer (Primary)](https://wfsim.app/weapons/vermisplicer_primary)** |
+| **5. Hybrid Multi-Origin** | Sphere + Chains (5A) or Auto-Lock + Chains (5B) | Direct/Lock: **Yes** · Sphere edge: **No** | Reticle only | **No** | **[Torid](https://wfsim.app/weapons/Torid) (Incarnon)**, **[Boar Prime](https://wfsim.app/weapons/Boar_Prime) (Incarnon)** |
+| **6. Kill Tendrils** | Kills spawn independent 100% beams | **Yes** | Main only | Yes | **[Ocucor](https://wfsim.app/weapons/Ocucor)** |
 
-#### (2) Single-Stack DoT Damage (Heat / Toxin / Electricity / Gas / Slash)
-```text
-DoT Tick = Single-Beam Base Damage × M × Current Ramp Mult × Crit Mult × Part Mult × Faction Mult
-         × Status Coefficient
-         × (1 + Matching Element %)    ← Slash ignores element mods (factor = 1)
-         × Faction Multiplier          ← Faction double-dips here
-         × (1 + Status Damage %)
-```
-* **Status Coefficient**: **0.35** for Slash; **0.50** for Heat, Toxin, Electricity, and Gas.
-* **Base Damage** includes base damage and base-damage modifiers only (no elemental mod damage).
-
----
-
-### Rule 4: Range, Falloff, Punch Through Gates & Headshots
-
-* **Hard Range Wall**: Almost all beams deal 100% damage up to max range and 0 beyond it.
-  * **Rare beams with distance falloff**: **[Furis](https://wfsim.app/weapons/Furis) (Incarnon Form)** (linear falloff across 10–16 m), **[Catabolyst](https://wfsim.app/weapons/Catabolyst) / [Coda Catabolyst](https://wfsim.app/weapons/Coda_Catabolyst)** (9–19 m falloff down to ~2%).
-  * **Beam Length mods (Sinister Reach / Ruinous Extension)**: Extend main beam length (and [Ocucor](https://wfsim.app/weapons/Ocucor) tendril length) only — **never chain hop range**.
-* **Two Separate Punch Through Mechanisms**:
-  1. **Any beam with a terminal damage radius (`radius > 0`) clamps Punch Through depth to `0`**: Whenever `radius > 0`, Punch Through is clamped to `0`, overriding both innate and modded Punch Through — this covers **[Torid](https://wfsim.app/weapons/Torid) (Incarnon), [Catabolyst](https://wfsim.app/weapons/Catabolyst) / [Coda Catabolyst](https://wfsim.app/weapons/Coda_Catabolyst), [Glaxion Vandal](https://wfsim.app/weapons/Glaxion_Vandal), [Embolist](https://wfsim.app/weapons/Embolist), [Gaze (Primary)](https://wfsim.app/weapons/gaze_primary), [Ignis](https://wfsim.app/weapons/Ignis) / Wraith, and [Cortege](https://wfsim.app/weapons/Cortege)**. Additionally, **[Boar](https://wfsim.app/weapons/Boar) / [Boar Prime](https://wfsim.app/weapons/Boar_Prime) (Incarnon)** ignores Punch Through.
-  2. **"Infinite Body Punch Through" is a separate mechanic**: **[Ignis](https://wfsim.app/weapons/Ignis) / Wraith, [Cortege](https://wfsim.app/weapons/Cortege), [Phantasma](https://wfsim.app/weapons/Phantasma) / Prime, [Onos](https://wfsim.app/weapons/Onos) (Incarnon), and [Athodai](https://wfsim.app/weapons/Athodai) / Prime (Alt-Fire)** pierce unlimited enemies natively without consuming Punch Through depth, still stopping at walls (unless `radius == 0` with innate terrain Punch Through, like [Athodai](https://wfsim.app/weapons/Athodai) Alt-Fire's 2 m).
-  3. **Multi-Origin Stacking on Punch-Through Chains**: Humanoid torsos are ~**0.5 m** thick. On **[Amprex](https://wfsim.app/weapons/Amprex), [Tenet Glaxion](https://wfsim.app/weapons/Tenet_Glaxion), [Tenet Cycron](https://wfsim.app/weapons/Tenet_Cycron), [Kuva Nukor](https://wfsim.app/weapons/Kuva_Nukor), and [Larkspur](https://wfsim.app/weapons/Larkspur) / Prime**, every enemy pierced by the main beam counts as a **direct hit (gets multishot, can headshot)** and **spawns its own independent chain set**.
-* **Headshot Boundary**: **Only main-beam direct hits (including Punch Through) can headshot** (**[Athodai](https://wfsim.app/weapons/Athodai) / Prime Alt-Fire** is locked to 1×); terminal spheres, chains, auto-lock secondary beams, and tendrils all lock to body.
-
----
-
-### Rule 5: Chain Pathfinding Rules
-
-1. **Ignores terrain and line-of-sight**: Only checks 3D distance between enemies against chain hop range.
-2. **"Fresh target" first, then "nearest"**: When multiple origins chain on the same tick, each chain prioritizes enemies not yet hit by any chain that tick (closest first); only if no fresh target is in range may it re-hit an already-struck enemy.
-3. **A single chain never doubles back**: Repeat hits on the same enemy can only come from **different origins**.
-4. **Static positions produce deterministic paths**.
-
----
-
-## 4. Complete Taxonomy of Beam Weapons (6 Mechanical Types)
-
-### Type 1: Pure Single-Target Direct Beams (Including Wide Beams)
-* **Traits**: Single main beam, no terminal sphere, no chains, no auto-lock beams (some have wide sweep volumes or infinite body pierce).
-* **Representative Weapons**:
-  * **Primary**: [Synapse](https://wfsim.app/weapons/Synapse) / [Coda Synapse](https://wfsim.app/weapons/Coda_Synapse), [Flux Rifle](https://wfsim.app/weapons/Flux_Rifle), [Glaxion](https://wfsim.app/weapons/Glaxion) (base), [Enkaus](https://wfsim.app/weapons/Enkaus)
-  * **Secondary**: **[Furis](https://wfsim.app/weapons/Furis) / [MK1-Furis](https://wfsim.app/weapons/MK1-Furis) (Incarnon)** (0.48 m sweep diameter on [Furis](https://wfsim.app/weapons/Furis), ray on MK1 + 10–16 m falloff, **no ramp-up**), **[Athodai](https://wfsim.app/weapons/Athodai) / [Athodai Prime](https://wfsim.app/weapons/Athodai_Prime) (Alt-Fire)** (1.6 m / 4.0 m wide mag-dump + 2 m terrain PT + infinite body pierce, 1× headshot), [Gammacor](https://wfsim.app/weapons/Gammacor) / [Synoid Gammacor](https://wfsim.app/weapons/Synoid_Gammacor), [Spectra](https://wfsim.app/weapons/Spectra) / [Spectra Vandal](https://wfsim.app/weapons/Spectra_Vandal), [Cycron](https://wfsim.app/weapons/Cycron) (base, battery), [Nukor](https://wfsim.app/weapons/Nukor) (base)
-  * **Sentinel / Archgun**: [Verglas](https://wfsim.app/weapons/Verglas) / [Verglas Prime](https://wfsim.app/weapons/Verglas_Prime), [Artax](https://wfsim.app/weapons/Artax), [Cortege](https://wfsim.app/weapons/Cortege) (innate infinite body pierce)
-
----
+### Type 1: Direct & Wide Beams
+* **Primary**: **[Synapse](https://wfsim.app/weapons/Synapse) / [Coda Synapse](https://wfsim.app/weapons/Coda_Synapse)**, **[Flux Rifle](https://wfsim.app/weapons/Flux_Rifle)**, base **[Glaxion](https://wfsim.app/weapons/Glaxion)**, **[Enkaus](https://wfsim.app/weapons/Enkaus)**
+* **Secondary**: **[Furis](https://wfsim.app/weapons/Furis) / [MK1-Furis](https://wfsim.app/weapons/MK1-Furis) (Incarnon)** (`0.48 m` sweep on [Furis](https://wfsim.app/weapons/Furis), ray on MK1, `10–16 m` falloff, **no ramp**), **[Athodai](https://wfsim.app/weapons/Athodai) / [Athodai Prime](https://wfsim.app/weapons/Athodai_Prime) (Alt-Fire)** (`1.6 m` / `4.0 m` wide mag-dump, `2 m` terrain PT + infinite body pierce, `1×` head), **[Gammacor](https://wfsim.app/weapons/Gammacor) / [Synoid Gammacor](https://wfsim.app/weapons/Synoid_Gammacor)**, **[Spectra](https://wfsim.app/weapons/Spectra) / Vandal**, base **[Cycron](https://wfsim.app/weapons/Cycron)** (battery), base **[Nukor](https://wfsim.app/weapons/Nukor)**
+* **Sentinel / Archgun**: **[Verglas](https://wfsim.app/weapons/Verglas) / [Verglas Prime](https://wfsim.app/weapons/Verglas_Prime)**, **[Artax](https://wfsim.app/weapons/Artax)**, **[Cortege](https://wfsim.app/weapons/Cortege)** (infinite body pierce)
 
 ### Type 2: Innate Multi-Beam Merged Weapons
-* **Traits**: Innately fire `2–7` beams that merge when aimed at one target:
-  * **2A. Full-Beam Scaling**:
-    * **[Quanta](https://wfsim.app/weapons/Quanta) / [Quanta Vandal](https://wfsim.app/weapons/Quanta_Vandal) / [Tenet Quanta](https://wfsim.app/weapons/Tenet_Quanta)**: 2 base beams, 50 m (longest standard beam range).
-    * **[Convectrix](https://wfsim.app/weapons/Convectrix)**: 2 Slash-heavy converging beams, 60% / 80% ramp floor, 45% base status.
-    * **[Vermisplicer (Secondary Kitgun)](https://wfsim.app/weapons/vermisplicer_secondary)**: 5 innate auto-seeking tendrils, innate 1 m PT, **no ramp-up (100% floor)**; **the 5 tendrils split the base status budget evenly** (e.g. 39% total → 7.8% per tendril; added multishot does not dilute per-tendril status).
-  * **2B. Center-Beam Exception (Multishot Scales Outer Beams Only)**:
-    * **[Phantasma](https://wfsim.app/weapons/Phantasma) / [Phantasma Prime](https://wfsim.app/weapons/Phantasma_Prime)**: 5 outer + 1 center = **6 beams**, innate infinite body pierce, `2%` base floor (15.6% Tick 1 at 12 FR).
-    * **[Phage](https://wfsim.app/weapons/Phage)**: 6 outer + 1 center = **7 beams**, innate Viral, `70%` floor.
-
----
+* **2A · Full-Beam Scaling**: **[Quanta](https://wfsim.app/weapons/Quanta) / Vandal / [Tenet Quanta](https://wfsim.app/weapons/Tenet_Quanta)** (`2` beams, `50 m` range), **[Convectrix](https://wfsim.app/weapons/Convectrix)** (`2` Slash beams, `60% / 80%` floor, `45%` status), **[Vermisplicer (Secondary Kitgun)](https://wfsim.app/weapons/vermisplicer_secondary)** (`5` auto-seeking tendrils, `1 m` PT, **no ramp**; splits base status budget across the 5 tendrils — e.g. `39% → 7.8%` each; added multishot does not dilute per-tendril status).
+* **2B · Outer-Only Center-Beam Exception**: **[Phantasma](https://wfsim.app/weapons/Phantasma) / [Phantasma Prime](https://wfsim.app/weapons/Phantasma_Prime)** (`5` outer + `1` center = `6`, infinite body pierce, `2%` floor), **[Phage](https://wfsim.app/weapons/Phage)** (`6` outer + `1` center = `7`, innate Viral, `70%` floor).
 
 ### Type 3: Terminal Damage-Sphere Beams
-* **Traits**: Generates a spherical damage zone (`radius > 0`) at the contact point (or max range).
-  1. Not a separate explosion, no radial falloff, direct target is hit only once;
-  2. Sphere-edge targets do not get multishot and cannot headshot;
-  3. Punch Through depth is hard-clamped to `0` ([Ignis](https://wfsim.app/weapons/Ignis) / Wraith pierces bodies via the separate collision-ignore flag);
-  4. Scales with blast radius mods (Firestorm / Primed Firestorm), but **Primary Compression has 0% effect**.
-* **Representative Weapons**: **[Ignis](https://wfsim.app/weapons/Ignis) / [Ignis Wraith](https://wfsim.app/weapons/Ignis_Wraith)** (3.0 m sphere + infinite body pierce), **[Glaxion Vandal](https://wfsim.app/weapons/Glaxion_Vandal)** (2.0 m sphere), **[Gaze (Primary)](https://wfsim.app/weapons/gaze_primary)** (3.0 m sphere), **[Catabolyst](https://wfsim.app/weapons/Catabolyst) / [Coda Catabolyst](https://wfsim.app/weapons/Coda_Catabolyst)** (0.7 m sphere + steep falloff + reload grenade), **[Embolist](https://wfsim.app/weapons/Embolist)** (1.0 m sphere, 30% floor).
-
----
+Generates a spherical zone (`radius > 0`) at impact or max range: not a separate explosion, no radial falloff, direct target hit once, sphere-edge targets get **no multishot and no headshots**, Punch Through clamped to **`0`**, scales with **Firestorm / Primed Firestorm**, and **Primary Compression has 0% effect**.
+* **Weapons**: **[Ignis](https://wfsim.app/weapons/Ignis) / [Ignis Wraith](https://wfsim.app/weapons/Ignis_Wraith)** (`3.0 m` sphere + infinite body pierce), **[Glaxion Vandal](https://wfsim.app/weapons/Glaxion_Vandal)** (`2.0 m`), **[Gaze (Primary)](https://wfsim.app/weapons/gaze_primary)** (`3.0 m`), **[Catabolyst](https://wfsim.app/weapons/Catabolyst) / [Coda Catabolyst](https://wfsim.app/weapons/Coda_Catabolyst)** (`0.7 m` + steep falloff + reload grenade), **[Embolist](https://wfsim.app/weapons/Embolist)** (`1.0 m`, `30%` floor).
 
 ### Type 4: Chaining Beams
 
-| Subtype | Decay & Chaining Rule | Representative Weapons & Parameters |
+| Subtype | Chain Rule | Weapons & Exact Parameters |
 | --- | --- | --- |
-| **4A. Geometric-Decay Serial Chain** | Relay hops; hop `k` deals `decay^k` of the origin hit | **[Amprex](https://wfsim.app/weapons/Amprex)**: 3 hops / 10 m / 50% geometric (50% → 25% → 12.5%)<br>**[Tenet Glaxion](https://wfsim.app/weapons/Tenet_Glaxion)**: 3 hops / 8 m / 50% geometric<br>**[Atomos](https://wfsim.app/weapons/Atomos)**: 3 hops / 7 m / 75% geometric (75% → 56.25% → 42.19%)<br>**[Larkspur](https://wfsim.app/weapons/Larkspur) / Prime**: Ground 3 hops / 6 m / 80% geometric (40 m / Prime 50 m range; 30 m chain in Archwing)<br>**[Gaze (Secondary)](https://wfsim.app/weapons/gaze_secondary)**: 2 hops / 5 m / 20% geometric (20% → 4%, innate 1 m PT)<br>**[Basmu](https://wfsim.app/weapons/Basmu) (Alt-Fire)**: 2 base beams + 5 hops / 7 m / 50% geometric<br>**[Tazicor](https://wfsim.app/weapons/Tazicor) (Sentinel)**: 3 hops / 5 m |
-| **4B. Fixed-Ratio Serial Chain** | Relay hops, but **every hop deals a fixed % of the main beam (non-compounding)** | **[Kuva Nukor](https://wfsim.app/weapons/Kuva_Nukor)**: 2 hops / 9 m / fixed **50%** each hop (50%, 50%)<br>**[Tenet Cycron](https://wfsim.app/weapons/Tenet_Cycron)**: 2 hops / 8 m / fixed **60%** each hop (60%, 60%, innate 1 m PT + battery) |
-| **4C. Fan-Fork Chain** | Does not relay; **forks simultaneously** from the primary target | **[Vermisplicer (Primary Kitgun)](https://wfsim.app/weapons/vermisplicer_primary)**: Forks up to **3 beams** within 6 m of primary target, each fixed at **70%** (non-compounding) |
+| **4A · Geometric Serial** | Hop `k` deals `decay^k` of origin | **[Amprex](https://wfsim.app/weapons/Amprex)** (`3` hops / `10 m` / `50%`: `50→25→12.5%`) · **[Tenet Glaxion](https://wfsim.app/weapons/Tenet_Glaxion)** (`3` / `8 m` / `50%`) · **[Atomos](https://wfsim.app/weapons/Atomos)** (`3` / `7 m` / `75%`) · **[Larkspur](https://wfsim.app/weapons/Larkspur) / Prime** (`3` / `6 m` / `80%`; `30 m` Archwing) · **[Gaze (Secondary)](https://wfsim.app/weapons/gaze_secondary)** (`2` / `5 m` / `20%`, `1 m` PT) · **[Basmu](https://wfsim.app/weapons/Basmu) Alt** (`2` beams + `5` / `7 m` / `50%`) · **[Tazicor](https://wfsim.app/weapons/Tazicor)** (`3` / `5 m`) |
+| **4B · Fixed-Ratio Serial** | Every hop deals a **fixed %** (non-compounding) | **[Kuva Nukor](https://wfsim.app/weapons/Kuva_Nukor)** (`2` hops / `9 m` / fixed **`50%`** each) · **[Tenet Cycron](https://wfsim.app/weapons/Tenet_Cycron)** (`2` hops / `8 m` / fixed **`60%`** each, `1 m` innate PT + battery) |
+| **4C · Fan-Fork** | Forks simultaneously from primary target | **[Vermisplicer (Primary Kitgun)](https://wfsim.app/weapons/vermisplicer_primary)** (`3` simultaneous forks within `6 m`, each fixed **`70%`**) |
+
+### Type 5: Hybrid Multi-Origin Chaining
+* **5A · Sphere + Chains**: **[Torid](https://wfsim.app/weapons/Torid) (Incarnon)** — every enemy inside the `2.3 m` terminal sphere spawns its own independent 5-hop chain.
+* **5B · Auto-Lock + Chains**: **[Boar](https://wfsim.app/weapons/Boar) / [Boar Prime](https://wfsim.app/weapons/Boar_Prime) (Incarnon)** — locks up to **3 targets** within `10°`, each chaining **2 hops** (`10 m`, `80%` geometric) for up to **9 targets/tick**.
+
+### Type 6: Kill-Spawned Independent Beams
+* **[Ocucor](https://wfsim.app/weapons/Ocucor)**: Each qualifying kill spawns a **100% independent energy tendril** (up to `4`, `40°` acquire / `60°` hold, `20 m` range, scales with **Ruinous Extension** and multishot, cannot headshot; cleared on reload or empty mag). Against a single target, curving tendrils are purely visual (**0 extra damage, 0 extra status**).
+
+> [!NOTE] Atypical Continuous-Trigger Weapons
+> **[Onos](https://wfsim.app/weapons/Onos) (Incarnon)** continuously fires physical projectiles (`5 m` PT + infinite body pierce, no ramp). **[Panthera](https://wfsim.app/weapons/Panthera) / [Panthera Prime](https://wfsim.app/weapons/Panthera_Prime) Alt-Fire** projects a hovering sawblade (`10%` floor, `0.8 s` rise, shared beam clock). Neither follows standard beam chain or sphere rules.
 
 ---
 
-### Type 5: Hybrid Multi-Origin Chaining Beams
-* **5A. Terminal Sphere Multi-Origin + Chain**: **[Torid](https://wfsim.app/weapons/Torid) (Incarnon Form)** — every enemy inside the 2.3 m sphere becomes an independent 5-hop chain origin.
-* **5B. Auto-Lock Multi-Beam + Chain**: **[Boar](https://wfsim.app/weapons/Boar) / [Boar Prime](https://wfsim.app/weapons/Boar_Prime) (Incarnon Form)** — auto-locks up to **3 distinct targets** within 10° of the reticle, each chaining **2 hops** (10 m, 80% geometric), covering up to **9 enemies** per tick.
+## 5. Flagship Weapon Breakdowns
 
----
+### Torid (Incarnon) — Sphere × Chain Geometry & Opposite GunCO
 
-### Type 6: Kill-Spawned Independent Secondary-Beam Weapons
-* **Traits**: Kills spawn extra auto-seeking energy tendrils; each tendril is a **full 100% independent beam instance** (independent crit & status rolls, **scales with weapon multishot, cannot headshot**), cleared on reload or empty magazine.
-* **Representative Weapon**: **[Ocucor](https://wfsim.app/weapons/Ocucor)** — up to 4 tendrils (40° acquire / 60° hold, 20 m range, scales with Ruinous Extension); against a single target, tendrils curving onto the main target are purely visual with 0 extra damage or status.
+* **Base Form (Grenade + Cloud)**: `100` Toxin direct hit + `3 m` cloud (`40` Toxin/s × `10 s`); multiple grenades **stack independent clouds**. **5 direct hits** fill the `170` Incarnon bar (`34`/hit; multishot pellets count; clouds don't; no headshots needed).
+* **Incarnon Form (Beam)**: `51` Toxin · `29%` CC · `3.1×` CD · `39%` SC · `8` FR · `1.0` charge/tick (`21.25 s` bar) · `37 m` range · `20%` floor (**`36.7%`** Tick 1 at `8` FR) · PT **disabled**.
+* **Five Key Quirks**:
+  1. **Opposite GunCO rules**: Base Form (grenade + cloud) is **multiplicative** and **includes Evo II flat base**. Incarnon beam is **additive** and **excludes Evo II flat base** (halving GunCO's % gain on the post-Evo panel).
+  2. **Evo II Plentiful Mayhem**: Scales bonus multishot by `1.6×` (`3.3` panel MS → `1 + 2.3 × 1.6 = 4.68` effective MS; ~`2.01×` DoT), while consuming ~`3.3` charge/tick (~`6.4 s` bar).
+  3. **Punch Through clamped to `0`** by the `2.3 m` sphere gate.
+  4. **Mod exclusions**: Cannot equip **Sinister Reach / Combustion Beam**; **Primary Compression** works `100%` on Base clouds and **`0%`** in Incarnon beam mode.
+  5. **Magazine perks**: Evo II Final Fusillade last-shot `+3` MS and Evo III Extended Volley `+9` mag apply to Base Form only.
 
-> **Note (Atypical Continuous-Trigger Weapons)**: **[Onos](https://wfsim.app/weapons/Onos) (Incarnon Form)** (continuously fires physical projectiles with 5 m PT + infinite body pierce, no ramp-up) and **[Panthera](https://wfsim.app/weapons/Panthera) / [Panthera Prime](https://wfsim.app/weapons/Panthera_Prime) Alt-Fire** (hovering sawblade, 10% floor, 0.8 s ramp, shared beam clock) do not follow standard beam chain/sphere rules.
+#### Worked Geometry & GunCO Math for Torid (Incarnon)
 
----
+**1. `2.3 m` Sphere × Independent 5-Hop Chains (`7 m`, `75%` geometric)**
+One full 5-hop origin totals `1 + 0.75 + 0.75² + 0.75³ + 0.75⁴ + 0.75⁵ =` **`3.288×`** (6 hits). Using `0.25 m` enemy torso radius (`reach = sphere + 0.25 m`):
+* **Single target**: always `1` hit (**`1.00×`**); blast radius mods do nothing.
+* **`3×3` grid at `3.0 m` spacing (no radius mod)**: reach `2.55 m < 3.0 m` → **`1` origin** (`6` hits, **`3.29×`**).
+* **Same grid with Firestorm (`+24%`) / Primed Firestorm (`+44%`)**: reach `3.10 m` / `3.56 m > 3.0 m` → captures **`4` origins** (`24` hits, **`13.15×`** — exact **`4.00×`** gain). At `2.34 m` spacing, `+44%` hits **`6` origins** (`36` hits, **`19.73×`**).
+* **Multishot split at `3×` MS**: Only the 1 direct-hit origin + its 5 chains (`6` hits) get `3×` multishot (`9×` DoT); the 3 sphere-edge origins + their 15 chains (`18` hits) stay at **`1×`**.
 
-## 5. Comprehensive Worked Weapon Examples
+**2. Additive GunCO excluding Evo II Final Fusillade (`+51` base)**
+Panel reads `102` (`51 + 51`); naked crit (`3.1×`) = `316`. With 1 stack (`+40%`) and 1 status type, hit reads **`380`** = `(102 + 51 × 0.4) × 3.1` (not `443` from scaling `102`).
 
-### Example 1 (Deep Dive): Torid — Both Forms in Full Detail
 
-#### 1. Dual-Form Base Stats & Charging Rules
-* **Base Form (Grenade Launcher)**: 100 pure Toxin direct hit; sticks and spawns a 3 m Toxin cloud (40 Toxin/s for 10 s = 10 ticks). Multiple grenades on the same target **stack independently** (3 shots = 3 clouds ticking simultaneously), rather than refreshing.
-* **Incarnon Charging**: **5 direct hits in Base Form fill the bar completely** (no headshots required; each multishot pellet counts as 1 hit; clouds do not charge), granting 34 charge/hit up to **170 max charge**. Transform in: 1.4 s; transform out: 0.6 s (scales with Reload Speed).
-* **Incarnon Form (Continuous Beam)**: Base damage **51 Toxin** | Crit Chance **29%** | Crit Damage **3.1×** | Status **39%** | Fire Rate **8 ticks/s** | Cost **1 charge/tick** (21.25 s full bar) | Range **37 m** | Ramp floor **20%** (**36.7%** Tick 1 at base 8 FR, 100% on Tick 5) | Punch Through **disabled**.
+### Phantasma Prime — 2% Floor, Warm Reload & Center Beam
+* `6` innate beams (`5` outer + `1` center), `15` dmg/beam (`90` total), `22.2%` SC/beam, `12` FR, `0.5` ammo/tick (`11` mag = `1.83 s`), **`0.5 s` reload**, infinite body pierce, **`2%` floor**.
+* Because `0.5 s ≤ 0.8 s` grace delay, reloading against the same target preserves **100% ramp**; ramp only drops to `15.6%` on a fresh enemy.
 
-#### 2. Geometry Math: "2.3 m Sphere × Independent 5-Hop Chains"
-1. Contact creates a **2.3 m damage sphere** (not a separate blast, no falloff, direct target hit once).
-2. **Every enemy inside the sphere spawns its own independent 5-hop serial chain** (7 m hop range, **75% geometric decay**). One full 5-hop path totals:
-   ```text
-   1 + 0.75 + 0.75² + 0.75³ + 0.75⁴ + 0.75⁵ = 3.288× (6 damage instances)
-   ```
-3. Taking enemy torso radius as `0.25 m` (sphere reach `= sphere radius + 0.25 m`):
-   * **Single target**: Always 1 instance (**1.00×**); blast radius mods give 0 benefit.
-   * **3×3 grid at 3.0 m spacing (no radius mod)**: Sphere `2.30 m`, reach `2.55 m < 3.0 m` → **1 origin** → 6 instances, total **3.29×**.
-   * **3×3 grid at 3.0 m spacing (+24% Firestorm / +44% Primed Firestorm)**: Reach `3.10 m` / `3.56 m > 3.0 m` → captures front-center, left, right, and back-center = **4 origins** → 24 instances, total `4 × 3.288 =` **13.15×** (exact **4.00×** gain). At ~**2.34 m** spacing, +44% radius reaches **6 origins** → 36 instances, total **19.73×** (**6.00×** gain).
+#### Worked Walkthrough: Phantasma Prime +120% Multishot (Hell's Chamber)
 
-#### 3. Torid Incarnon Multishot & Headshot Split
-In that 4-origin, 24-instance scenario at **3× multishot**:
-* **The 1 direct-hit origin + its 5-hop primary chain (6 instances)**: Receive **3× merged multishot** (direct ×3, status ×3, DoT ×9), and the main target can headshot.
-* **The other 3 sphere-edge origins + their 15 chain hops (18 instances)**: **Do NOT get multishot (1× only)**, and all lock to body.
+1. **Tick 1 at `12` FR**: `2% + 98% × (1 ÷ 7.2) =` **`15.61%`** → with `+90%` Heat, Tick 1 Heat proc ticks for **`13`** vs **`85.5`** at full ramp.
+2. **Adding `+120%` Multishot**: outer-only scaling yields `5 × 2.2 + 1 =` **`12.0` beams** (exact `2×`). Tick status doubles to `266.4%`, full-ramp Heat/stack doubles to `171.0`, and full-ramp Heat DPS jumps **`4.0×`**.
 
-#### 4. Five Specific Torid Quirks
-1. **Gun Condition Overload (e.g. Galvanized Aptitude) behaves oppositely in the two forms**:
-   * **Base Form (Grenade + Cloud)**: **Multiplicative** GunCO, applies to the cloud too, and **includes Evolution II flat base damage**.
-   * **Incarnon Form (Beam)**: **Additive** GunCO, and **excludes Evolution II flat base damage**.
-   * **Example**: With Evo II **Final Fusillade (+51 base)**, Incarnon panel reads `102`, naked crit (`3.1×`) = `316`. With 1 stack (+40%) and 1 status type, damage reads **`380`**, matching `(102 + 51 × 0.4) × 3.1 = 379.44 → 380` (not `443` from including Evo II base) — effectively halving GunCO's percentage gain against the post-Evo panel.
-2. **Evo II "Plentiful Mayhem (+31 base, multishot consumes charge & +60% damage per extra multishot)"**: In Incarnon beam mode, the bonus multishot portion scales by `1.6×`. Example: at `3.3` panel multishot (`+2.3` bonus), effective merged multishot becomes `1 + 2.3 × 1.6 =` **4.68** (~×1.42 direct/status, ~×2.01 expected DoT), while each tick consumes ~`3.3` charge — emptying 170 charge in ~`51` ticks (~`6.4 s`).
-3. **Punch Through disabled**: Locked to `0` by the `radius > 0` gate; cannot add chain origins via Punch Through.
-4. **Mod/Arcane exclusions**: Cannot equip **Sinister Reach / Combustion Beam**; **Primary Compression** works at 100% effectiveness on Base Form clouds (up to +240%), and **0%** in Incarnon beam mode.
-5. **Incarnon charge ignores magazine perks**: Evo II Final Fusillade's last-shot `+3` multishot and Evo III **Extended Volley**'s `+9` magazine apply to Base Form only.
 
----
+### Kuva Nukor vs. Amprex — Fixed vs. Geometric Chains & Punch Through
+* **[Kuva Nukor](https://wfsim.app/weapons/Kuva_Nukor) (Fixed Chain)**: `2` hops / `9 m` / fixed **`50%`** each → 3-target total `100% + 50% + 50% =` **`200%`** (Hop 2 never drops to `25%`), plus `5.0×` CD, `50%` SC, and hidden permanent **Microwave** status (counts for GunCO).
+* **[Amprex](https://wfsim.app/weapons/Amprex) (Geometric + PT Stacking)**: `3` hops / `10 m` / `50%` geometric → single-origin total `100% + 50% + 25% + 12.5% =` **`187.5%`**. With **`+2.2 m` Punch Through** piercing 3 lined-up humanoids (`0.5 m` each), all 3 become direct-hit chain origins → **`562.5%`** total (**[Tenet Glaxion](https://wfsim.app/weapons/Tenet_Glaxion)**, **[Tenet Cycron](https://wfsim.app/weapons/Tenet_Cycron)**, and **[Larkspur](https://wfsim.app/weapons/Larkspur) / Prime** follow the exact same rule).
 
-### Example 2: Phantasma Prime — 2% Floor, 0.5 s Warm-Reload & Center Beam
+### Boar Prime (Incarnon) vs. Ocucor — Auto-Lock vs. Kill Tendrils
 
-* **Stats**: Innate **6 beams** (**5 outer + 1 center**), 15 damage/beam (90 total), **22.2% status/beam**, **12 ticks/s**, 0.5 ammo/tick (11 mag = 22 ticks ≈ 1.83 s, **0.5 s reload**), infinite body pierce, **2% base ramp floor**.
-* **Worked Walkthrough**:
-  1. **Fire-rate Tick 1**: At 12 FR, Tick 1 advances `1 ÷ 7.2 = 13.89%` → **15.61%**. With +90% Heat, Tick 1 Heat proc ticks for `90 × 0.1561 × 0.5 × 1.9 = 13.35 →` **13** (versus **+85.5/stack** at full ramp).
-  2. **Adding +120% Multishot (Hell's Chamber)**: Center beam does not scale → `5 × 2.2 + 1 =` **12 beams** (exact ×2). Tick status doubles to `266.4%` (×2), full-ramp Heat per stack doubles to `+171.0` (×2), and total full-ramp Heat DPS becomes **4.0×**.
-  3. **Seamless 0.5 s Reload**: Emptying a mag into an elite and reloading takes `0.5 s ≤ 0.8 s` grace delay, so **Tick 1 after reload continues at 100% ramp**. Ramp resets to `15.6%` only when switching to a fresh enemy.
-
----
-
-### Example 3: Kuva Nukor vs. Amprex — Fixed vs. Geometric Chains & Punch Through
-
-* **[Kuva Nukor](https://wfsim.app/weapons/Kuva_Nukor) (Fixed-Ratio Chain)**: 2 hops / 9 m / fixed **50%** per hop → 3-target total `100% + 50% + 50% =` **200%** (Hop 2 does *not* drop to 25%); paired with 5.0× crit damage, 50% status, and hidden permanent **Microwave** status (counts for GunCO).
-* **[Amprex](https://wfsim.app/weapons/Amprex) (Geometric Chain + Punch-Through Stacking)**: 3 hops / 10 m / **50% geometric** → single-origin 4-target total `100% + 50% + 25% + 12.5% =` **187.5%**. With **+2.2 m Punch Through** against 3 lined-up humanoids (0.5 m thick each), the main beam pierces all 3, each counting as a direct hit and spawning its own 3-hop chain → total multiplier jumps to `3 × 187.5% =` **562.5%** (**[Tenet Glaxion](https://wfsim.app/weapons/Tenet_Glaxion), [Tenet Cycron](https://wfsim.app/weapons/Tenet_Cycron), and [Larkspur](https://wfsim.app/weapons/Larkspur) / Prime** follow the same rule).
-
----
-
-### Example 4: Boar Prime (Incarnon) vs. Ocucor — Auto-Lock Multi-Beams vs. Kill Tendrils
-
-| Dimension | [Boar Prime](https://wfsim.app/weapons/Boar_Prime) (Incarnon Form) | [Ocucor](https://wfsim.app/weapons/Ocucor) |
+| Dimension | [Boar Prime](https://wfsim.app/weapons/Boar_Prime) (Incarnon) | [Ocucor](https://wfsim.app/weapons/Ocucor) |
 | --- | --- | --- |
-| **Activation** | Immediate on firing; zero kill ramp required | Starts with 1 main beam; each qualifying kill spawns 1 tendril (max 4), cleared on reload or empty mag |
-| **Single Target** | 1 main beam only (auto-lock does not multiply single-target damage) | 1 main beam only (tendrils bending onto the primary target are purely visual — **0 extra damage, 0 extra status**) |
-| **Multi-Target** | Auto-locks up to 3 targets within 10°, each chaining 2 hops (10 m, 80% geometric) → up to **9 targets**, peak total `3 × (1 + 0.8 + 0.64) = 7.32×` | At 4 tendrils, hits **5 targets** within 40° simultaneously; each tendril is a **100% independent beam instance** (no chains) |
-| **Multishot & Headshots** | All 3 lock-on beams and their chains **scale with multishot**; **only the reticle target can headshot** | All 4 tendrils roll crit/status independently, **scale with weapon multishot, cannot headshot**; tendril direct kills do not spawn new tendrils, while main-beam or any status kills do |
-| **Punch Through** | **Disabled** | Works normally on the main beam |
+| **Activation** | Immediate; zero kills required | `1` tendril per qualifying kill (max `4`); clears on reload / empty mag |
+| **Single Target** | `1` main beam only | `1` main beam only (curving tendrils are visual — **`0` extra damage/status**) |
+| **Multi-Target** | Locks `3` targets (`10°`), each chains `2` hops (`10 m`, `80%` geo) → up to **`9` targets** (`7.32×` peak) | `4` tendrils hit **`5` targets** (`40°`) at `100%` each (no chains) |
+| **Multishot & Headshots** | All `3` beams & chains scale with MS; **reticle target only** headshots | All `4` tendrils scale with MS, **no headshots**; main-beam & any status kills spawn tendrils (direct tendril kills don't) |
+| **Punch Through** | **Disabled** | Works on main beam |
+
+### Ignis Wraith vs. Vermisplicer (Primary / Secondary)
+* **[Ignis Wraith](https://wfsim.app/weapons/Ignis_Wraith)**: Infinite body pierce across `27 m` (pierced bodies get multishot) + `3.0 m` falloff-free terminal sphere (`30 m` reach; edge ignores MS & headshots); PT depth clamped to **`0`** by the `3 m` radius gate (no wall-pierce, PT mods do nothing).
+* **[Vermisplicer (Primary)](https://wfsim.app/weapons/vermisplicer_primary)** (Type 4C): `20%` floor (`0.6 s` rise); forks up to `3` beams at fixed `70%` within `6 m`.
+* **[Vermisplicer (Secondary)](https://wfsim.app/weapons/vermisplicer_secondary)** (Type 2A): **No ramp (`100%` floor)**, `5` auto-seeking tendrils + `1 m` PT; splits base status budget across the 5 tendrils (`39% → 7.8%` each; modded multishot does not dilute per-tendril status).
 
 ---
 
-### Example 5: Ignis Wraith vs. Vermisplicer (Primary / Secondary)
+## 6. Mainstream Beams at a Glance
 
-* **[Ignis Wraith](https://wfsim.app/weapons/Ignis_Wraith)**: Infinite body pierce across its 27 m beam (all pierced targets receive multishot) plus a 3 m falloff-free terminal sphere (reaching 30 m); sphere-edge targets ignore multishot and headshots; Punch Through depth is clamped to `0` by the 3 m radius gate (no wall-piercing, no benefit from PT mods).
-* **[Vermisplicer](https://wfsim.app/weapons/vermisplicer_secondary) (Primary vs. Secondary)**:
-  * **Primary (Type 4C Fan-Fork)**: 20% ramp floor (0.6 s ramp); forks up to 3 beams at fixed 70% within 6 m of the primary target.
-  * **Secondary (Type 2A Innate Multi-Beam)**: **No ramp-up (100% floor)**, 5 auto-seeking tendrils + 1 m PT; the 5 tendrils **split the base status budget evenly** (e.g. 39% total → 7.8% per tendril; added multishot does not dilute per-tendril status).
+> [!NOTE]
+> **Base Tick 1** uses `Floor + (1 - Floor) × min(1, 1 ÷ (Base FR × T_rise))` and shifts dynamically with modded Fire Rate.
 
----
-
-## 6. Mainstream Beam Weapons Quick-Reference Table
-
-> Note: "Base Tick 1" uses `Floor + (1 - Floor) × min(1, 1 ÷ (Base FR × Ramp Time))` and shifts dynamically with modded Fire Rate.
-
-| Weapon | Type | Base FR (ticks/s) | Ammo / Tick | Floor → Base Tick 1 | Area Spread Mechanic | PT Mods Work? | Key Quirk |
+| Weapon | Type | Base FR | Ammo/Tick | Floor → Base Tick 1 | Area Spread | PT Mods? | Key Quirk |
 | --- | --- | :---: | :---: | :---: | --- | :---: | --- |
-| **[Torid](https://wfsim.app/weapons/Torid) (Incarnon)** | 5A. Sphere+Chain | 8 | 1.0 (charge) | 20% → **36.7%** | 2.3 m sphere; each enemy chains 5 hops (7 m, 75% geo) | **No** | Sphere scales with radius mods; additive GunCO excludes Evo II base |
-| **[Boar Prime](https://wfsim.app/weapons/Boar_Prime) (Incarnon)** | 5B. Lock+Chain | 8 | 1.0 (charge) | 20% → **36.7%** | 10° auto-lock 3 targets, each chains 2 hops (10 m, 80% geo) | **No** | All 3 beams & chains get multishot; reticle target only headshots |
-| **[Ocucor](https://wfsim.app/weapons/Ocucor)** | 6. Kill Tendrils | 12 | 0.5 | 20% → **31.1%** | Up to 4 × 100% kill tendrils (40°, 20 m) | Yes | Tendrils scale with multishot, no headshots; clears on reload/empty |
-| **[Phantasma Prime](https://wfsim.app/weapons/Phantasma_Prime)** | 2B. Center-Beam | 12 | 0.5 | **2%** → **15.6%** | Innate infinite body pierce | Yes (walls) | 5 outer + 1 center = 6 beams; 0.5 s reload ≤ 0.8 s delay keeps 100% ramp |
-| **[Phage](https://wfsim.app/weapons/Phage)** | 2B. Center-Beam | 12 | 0.5 | **70%** → **74.2%** | Converging beams on aim | Yes | 6 outer + 1 center = 7 beams; innate Viral; highest ramp floor |
-| **[Convectrix](https://wfsim.app/weapons/Convectrix)** | 2A. Multi-Beam | 12 / 16 | 0.5 | **60%/80%** → **65.6%/82.1%** | None (innate 0.6 m PT) | Yes | 2 Slash-heavy beams, 45% base status |
-| **[Tenet Quanta](https://wfsim.app/weapons/Tenet_Quanta)** | 2A. Multi-Beam | 10 | 0.5 | **50%** → **55.0%** | None (50 m longest standard range) | Yes | 2 beams; 1.0 s ramp, 2.0 s grace delay before decay |
-| **[Kuva Nukor](https://wfsim.app/weapons/Kuva_Nukor)** | 4B. Fixed Chain | 10 | 0.5 | 20% → **33.3%** | 2 hops / 9 m / fixed **50%** (non-compounding) | Yes | 5.0× crit damage; hidden Microwave status counts for GunCO |
-| **[Tenet Cycron](https://wfsim.app/weapons/Tenet_Cycron)** | 4B. Fixed Chain | 12 | 0.5 | 20% → **31.1%** | 2 hops / 8 m / fixed **60%** (non-compounding) | Yes (1 m innate) | Rechargeable battery; supports PT multi-origin chaining |
-| **[Amprex](https://wfsim.app/weapons/Amprex)** | 4A. Geo Chain | 12 | 0.5 | 20% → **31.1%** | 3 hops / 10 m / 50% geometric | Yes | Supports PT multi-origin chaining |
-| **[Tenet Glaxion](https://wfsim.app/weapons/Tenet_Glaxion)** | 4A. Geo Chain | 12 | 0.5 | 20% → **31.1%** | 3 hops / 8 m / 50% geometric | Yes | Supports PT multi-origin chaining; 2.0 s reload drains full ramp |
-| **[Larkspur Prime](https://wfsim.app/weapons/Larkspur_Prime)** | 4A. Geo Chain | 12 | 0.5 | 20% → **31.1%** | Ground 3 hops / 6 m / 80% geo (50 m range) | Yes | Archgun (30 m chain in Archwing); supports PT multi-origin |
-| **[Ignis Wraith](https://wfsim.app/weapons/Ignis_Wraith)** | 3. Terminal Sphere | 8 | 0.5 | 20% → **36.7%** | 3.0 m sphere + infinite body pierce | **No** | Separate body-pierce flag; radius mods work; Primary Compression 0% |
-| **[Catabolyst](https://wfsim.app/weapons/Catabolyst) / Coda** | 3. Terminal Sphere | 12 | 0.5 | 20% → **31.1%** | 0.7 m sphere + 9–19 m falloff + reload grenade | **No** | 0.7 m radius clamps PT depth to 0 |
-| **[Furis](https://wfsim.app/weapons/Furis) (Incarnon)** | 1. Direct (Wide) | 12 | 1.0 (charge) | **100% (No Ramp)** | 0.48 m sweep diameter (no sphere/chain, 10–16 m falloff) | Yes | 100% damage on Tick 1; additive GunCO excludes Evo II base |
-| **[Athodai Prime](https://wfsim.app/weapons/Athodai_Prime) (Alt)** | 1. Direct (Wide) | 12 | 1.0 | 20% → **31.1%** | 4.0 m wide beam + infinite body pierce (16 m) | Yes (2 m innate) | Mag-dump; headshot multiplier locked at 1× |
-| **[Vermisplicer](https://wfsim.app/weapons/vermisplicer_secondary) (Pri/Sec)** | 4C Fork / 2A Multi | 12 | 0.5 | Pri 20%→31.1% / Sec **100%** | Pri: 3 × 70% forks (6 m); Sec: 5 tendrils | Yes (Sec 1 m) | Secondary has no ramp-up; 5 tendrils split base status budget |
-| **[Verglas Prime](https://wfsim.app/weapons/Verglas_Prime) (Sent.)** | 1. Direct | 12 | **1.0** | 20% → **31.1%** | None | Yes | 1.0 ammo/tick; aims continuously with 0 headshots |
+| **[Torid](https://wfsim.app/weapons/Torid) (Incarnon)** | 5A | 8 | 1.0 (bar) | 20% → **36.7%** | `2.3 m` sphere; each enemy chains 5 hops (`7 m`, 75%) | **No** | Sphere scales with Firestorm; additive GunCO excludes Evo II |
+| **[Boar Prime](https://wfsim.app/weapons/Boar_Prime) (Incarnon)** | 5B | 8 | 1.0 (bar) | 20% → **36.7%** | `10°` auto-lock 3, each chains 2 hops (`10 m`, 80%) | **No** | All 3 beams & chains get MS; reticle target only headshots |
+| **[Ocucor](https://wfsim.app/weapons/Ocucor)** | 6 | 12 | 0.5 | 20% → **31.1%** | Up to 4 × 100% kill tendrils (`40°`, `20 m`) | Yes | Tendrils get MS, no headshots; clears on reload/empty |
+| **[Phantasma Prime](https://wfsim.app/weapons/Phantasma_Prime)** | 2B | 12 | 0.5 | **2%** → **15.6%** | Innate infinite body pierce | Yes (walls) | 5 outer + 1 center = 6 beams; `0.5 s` reload keeps 100% ramp |
+| **[Phage](https://wfsim.app/weapons/Phage)** | 2B | 12 | 0.5 | **70%** → **74.2%** | Converging beams on aim | Yes | 6 outer + 1 center = 7 beams; innate Viral; highest floor |
+| **[Convectrix](https://wfsim.app/weapons/Convectrix)** | 2A | 12 / 16 | 0.5 | **60%/80%** → **65.6%/82.1%** | None (`0.6 m` innate PT) | Yes | 2 Slash-heavy beams, `45%` base status |
+| **[Tenet Quanta](https://wfsim.app/weapons/Tenet_Quanta)** | 2A | 10 | 0.5 | **50%** → **55.0%** | None (`50 m` longest standard range) | Yes | 2 beams; `1.0 s` rise, `2.0 s` grace hold |
+| **[Kuva Nukor](https://wfsim.app/weapons/Kuva_Nukor)** | 4B | 10 | 0.5 | 20% → **33.3%** | 2 hops / `9 m` / fixed **50%** | Yes | `5.0×` CD; hidden Microwave counts for GunCO |
+| **[Tenet Cycron](https://wfsim.app/weapons/Tenet_Cycron)** | 4B | 12 | 0.5 | 20% → **31.1%** | 2 hops / `8 m` / fixed **60%** | Yes (`1 m`) | Rechargeable battery; PT multi-origin chaining |
+| **[Amprex](https://wfsim.app/weapons/Amprex)** | 4A | 12 | 0.5 | 20% → **31.1%** | 3 hops / `10 m` / 50% geo | Yes | PT multi-origin chaining |
+| **[Tenet Glaxion](https://wfsim.app/weapons/Tenet_Glaxion)** | 4A | 12 | 0.5 | 20% → **31.1%** | 3 hops / `8 m` / 50% geo | Yes | PT multi-origin chaining; `2.0 s` reload drains full ramp |
+| **[Larkspur Prime](https://wfsim.app/weapons/Larkspur_Prime)** | 4A | 12 | 0.5 | 20% → **31.1%** | 3 hops / `6 m` / 80% geo (`50 m`) | Yes | Archgun (`30 m` chain in Archwing); PT multi-origin |
+| **[Ignis Wraith](https://wfsim.app/weapons/Ignis_Wraith)** | 3 | 8 | 0.5 | 20% → **36.7%** | `3.0 m` sphere + infinite body pierce | **No** | Separate body-pierce flag; Firestorm works; Compression 0% |
+| **[Catabolyst](https://wfsim.app/weapons/Catabolyst) / Coda** | 3 | 12 | 0.5 | 20% → **31.1%** | `0.7 m` sphere + `9–19 m` falloff + grenade | **No** | `0.7 m` radius clamps PT depth to `0` |
+| **[Furis](https://wfsim.app/weapons/Furis) (Incarnon)** | 1 | 12 | 1.0 (bar) | **100% (No Ramp)** | `0.48 m` wide sweep (`10–16 m` falloff) | Yes | 100% damage on Tick 1; additive GunCO excludes Evo II |
+| **[Athodai Prime](https://wfsim.app/weapons/Athodai_Prime) (Alt)** | 1 | 12 | 1.0 | 20% → **31.1%** | `4.0 m` wide + infinite body pierce (`16 m`) | Yes (`2 m`) | Mag-dump; headshot multiplier locked at `1×` |
+| **[Vermisplicer](https://wfsim.app/weapons/vermisplicer_secondary) (Pri/Sec)** | 4C / 2A | 12 | 0.5 | Pri 20%→31.1% / Sec **100%** | Pri: 3 × 70% forks (`6 m`); Sec: 5 tendrils | Yes (Sec `1 m`) | Secondary has no ramp; 5 tendrils split base status |
+| **[Verglas Prime](https://wfsim.app/weapons/Verglas_Prime)** | 1 | 12 | **1.0** | 20% → **31.1%** | None | Yes | `1.0` ammo/tick; Sentinel aims body (`0` headshots) |
 
 ---
 
-## 7. Common Misconceptions
+## 7. Common Myths vs. Reality
 
-1. **Myth: "Tick 1 is always a fixed 20% (or 15% on [Phantasma](https://wfsim.app/weapons/Phantasma)), and stopping fire resets ramp instantly."**  
-   → **Reality**: The ramp clock pre-advances by `1 ÷ Fire Rate` before Tick 1 resolves, so **Tick 1 scales dynamically with Fire Rate** ([Phantasma](https://wfsim.app/weapons/Phantasma)'s true floor is `2%`, yielding `15.6%` only at 12 FR). Ceasing fire preserves 100% ramp during the `0.8 s` grace delay before decaying linearly, independently per target.
-2. **Myth: "Multishot scales beams linearly like normal rifles."**  
-   → **Reality**: Direct hits and status chance scale linearly, but merged multishot boosts both proc frequency and per-proc base damage, causing DoT statuses (Heat/Toxin/Electricity/Gas/Slash) to scale **quadratically (`M²`)**. Note that [Phantasma](https://wfsim.app/weapons/Phantasma)/[Phage](https://wfsim.app/weapons/Phage)'s center beam and terminal-sphere edge targets (plus their chains) do not scale with multishot.
-3. **Myth: "Hunter Munitions is weaker on beams because it only rolls once per tick."**  
-   → **Reality**: Each tick rolls 30% once, but any Slash proc inherits the merged `M×` base damage — giving identical long-run expected DPS to standard weapons.
-4. **Myth: "Beam length or blast radius mods extend chain hop distance."**  
-   → **Reality**: Sinister Reach / Ruinous Extension only extend main beam (and [Ocucor](https://wfsim.app/weapons/Ocucor) tendril) length; Firestorm only enlarges terminal damage spheres. **Neither extends chain hop range.**
-5. **Myth: "Adding Punch Through lets any beam pierce multiple enemies to multiply chain origins."**  
-   → **Reality**: Any beam with a terminal damage radius (`radius > 0`) hard-clamps Punch Through depth to `0` (overriding innate and modded PT — including [Torid](https://wfsim.app/weapons/Torid) Incarnon, [Catabolyst](https://wfsim.app/weapons/Catabolyst), [Ignis](https://wfsim.app/weapons/Ignis)), and [Boar](https://wfsim.app/weapons/Boar) Incarnon also ignores PT. Only `radius == 0` chaining beams ([Amprex](https://wfsim.app/weapons/Amprex), [Tenet Glaxion](https://wfsim.app/weapons/Tenet_Glaxion), [Tenet Cycron](https://wfsim.app/weapons/Tenet_Cycron), [Kuva Nukor](https://wfsim.app/weapons/Kuva_Nukor), [Larkspur](https://wfsim.app/weapons/Larkspur)) gain extra chain origins via Punch Through.
-6. **Myth: "[Torid](https://wfsim.app/weapons/Torid)'s Base Form and Incarnon Form use the same Condition Overload rule."**  
-   → **Reality**: They are exact opposites: Base Form (grenade + cloud) is **multiplicative** and includes Evo II flat base damage, whereas Incarnon Form (beam) is **additive** and excludes Evo II flat base damage.
+> [!MYTH]
+> **Myth**: Tick 1 is always a fixed 20% (or 15% on [Phantasma](https://wfsim.app/weapons/Phantasma)), and letting go of fire resets ramp instantly.
+> **Reality**: The ramp clock pre-advances by `1 ÷ Fire Rate` before Tick 1 resolves, so Tick 1 scales dynamically with Fire Rate (**[Phantasma](https://wfsim.app/weapons/Phantasma)**'s true floor is `2%`, giving `15.6%` only at `12` FR). Stopping fire holds 100% ramp for `0.8 s` per target before decaying linearly.
 
----
+> [!MYTH]
+> **Myth**: Multishot scales beams linearly just like rifles.
+> **Reality**: Direct hits and proc count scale linearly (`M`), but merged multishot also multiplies per-proc base damage by `M`, making DoTs (Heat/Toxin/Electricity/Gas/Slash) scale **quadratically (`M²`)**. Exceptions: **[Phantasma](https://wfsim.app/weapons/Phantasma)**/**[Phage](https://wfsim.app/weapons/Phage)** center beam and terminal-sphere edge hits do not scale.
 
-*Published by **WFSim** — feel free to share with attribution intact. Explore exact weapon mechanics and damage simulation at [wfsim.app](https://wfsim.app).*
+> [!MYTH]
+> **Myth**: Hunter Munitions is weaker on beams because it only rolls once per tick.
+> **Reality**: Each merged tick rolls 30% once, but any Slash proc inherits the merged `M×` base damage — delivering identical long-run expected DPS to standard weapons.
+
+> [!MYTH]
+> **Myth**: Beam length or blast radius mods extend chain hop distance.
+> **Reality**: **Sinister Reach / Ruinous Extension** extend main beam (and **[Ocucor](https://wfsim.app/weapons/Ocucor)** tendril) length only; **Firestorm** enlarges terminal damage spheres only. Neither extends chain hop range.
+
+> [!MYTH]
+> **Myth**: Punch Through lets any chaining beam pierce enemies for extra chain origins.
+> **Reality**: Any beam with `radius > 0` hard-clamps Punch Through to `0` (including **[Torid](https://wfsim.app/weapons/Torid) Incarnon**, **[Catabolyst](https://wfsim.app/weapons/Catabolyst)**, **[Ignis](https://wfsim.app/weapons/Ignis)**), and **[Boar](https://wfsim.app/weapons/Boar) Incarnon** also disables PT. Only `radius == 0` chainers (**[Amprex](https://wfsim.app/weapons/Amprex)**, **[Tenet Glaxion](https://wfsim.app/weapons/Tenet_Glaxion)**, **[Tenet Cycron](https://wfsim.app/weapons/Tenet_Cycron)**, **[Kuva Nukor](https://wfsim.app/weapons/Kuva_Nukor)**, **[Larkspur](https://wfsim.app/weapons/Larkspur)**) gain extra chain origins via PT.
+
+> [!MYTH]
+> **Myth**: [Torid](https://wfsim.app/weapons/Torid)'s Base Form and Incarnon Form use the same Condition Overload rule.
+> **Reality**: They are exact opposites: Base Form (grenade + cloud) is **multiplicative** and includes Evo II flat base damage; Incarnon Form (beam) is **additive** and excludes Evo II flat base damage.
 
 ## Appendix: Complete Continuous Beam Weapon Index
 

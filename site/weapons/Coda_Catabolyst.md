@@ -19,15 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 10.1540 | Frostbite, Pistol Pestilence, Primed Heated Charge, Galvanized Diffusion, Hornet Strike, Primed Target Cracker, Lethal Torrent, Pistol Elementalist, Secondary Enervate | 2026-10-24 03:49 UTC · 5c64c380e5f2 |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 40.3662 | Frostbite, Pistol Pestilence, Primed Heated Charge, Galvanized Diffusion, Galvanized Shot, Lethal Torrent, Pistol Elementalist, Critical Mutation, Secondary Enervate | 2026-10-24 03:47 UTC · db272037fe1d |
 
-## Not modelled here
-
-- Reload grenade profiles, count and fan use the configured values. Release, flight and impact clocks and Critical Mutation group ordering remain unmodelled; the declared mid-reload impact approximation remains in use.
-- Unmeasured: when in the reload the grenade lands. The page says it is thrown mid-reload without a time, so it lands halfway through; the throw itself takes no time.
-- The explosion's self-stagger, which costs the wielder time when the target stands inside the blast, is not modelled.
-- Galvanized Shot's bug on the grenade's direct hit (multiplicative with base damage; the Bugs section of the wiki's Catabolyst page) is not modelled.
-- Interrupting the reload to throw again without reloading, the exploit the page describes, is not modelled.
-- This weapon never reloads on its own; the sim reloads it, so forgetting to costs nothing here.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Coda_Catabolyst

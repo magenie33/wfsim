@@ -27,10 +27,10 @@ WFSim serves native localized pages in 8 languages (official DE game terminology
 
 ## Mechanics
 
-- [Beam Weapons (Continuous) Mechanics & Damage Calculation](https://wfsim.app/mechanics/beam-weapons.md): Fire-rate-dependent first-tick pre-advance, 5-stage per-target ramp-up lifecycle, quadratic M² status DoT multishot scaling, center-beam exceptions, terminal-radius Punch Through gate, and Torid Incarnon math.
-- [Magnetic & Electricity Status Mechanics & Calculation (incl. Gas)](https://wfsim.app/mechanics/magnetic-electricity.md): Two-stage Magnetic break formula (0.5%/stack, 2/(1+W) native weakpoint normalization, S² status damage double-dip), all 5 weapon W tiers, and the Electricity/Gas latest-application headshot landing layer L.
-- [Extra Hits Mechanics & Damage Calculation](https://wfsim.app/mechanics/extra-hits.md): Complete Extra Hit guide covering Toxic Lash (271 hidden IPS modes, 1x thrown glaives), Xata's Whisper (projectile direct branch, 5m Blast AoE F³), all 6 Elemental Ammo buffs (Silken Stride, Resupply, Demonium Rune, Sangodae, Gastroparesis, Reconifex) & priority/Incarnon gates, Acid Shells chains, Primary Debilitate, Melee Duplicate (0% CO), and Melee Influence.
-- [中文机制参考目录 (Chinese Mechanics Reference)](https://wfsim.app/mechanics/zh.md): Warframe 射线、磁力/电击异常与额外打击段计算机制中文参考文档
+- [Beam Weapons](https://wfsim.app/mechanics/beam-weapons.md): How Warframe beam (continuous) weapons calculate damage: Fire-Rate-scaled first tick, 5-stage per-target ramp-up, quadratic M² status DoTs, Punch Through gates, and Torid Incarnon chains.
+- [Magnetic & Electricity Status](https://wfsim.app/mechanics/magnetic-electricity.md): Two-stage Magnetic break formula (0.5%/stack, 2/(1+W) native weakpoint normalization, S² status damage double-dip), all 5 weapon W tiers, and the Electricity/Gas latest-application headshot landing layer L.
+- [Extra Hits & Hidden IPS](https://wfsim.app/mechanics/extra-hits.md): Complete Extra Hit guide covering Toxic Lash (271 hidden IPS modes, 1x thrown glaives), Xata's Whisper (projectile direct branch, 5m Blast AoE F³), all 6 Elemental Ammo buffs (Silken Stride, Resupply, Demonium Rune, Sangodae, Gastroparesis, Reconifex) & priority/Incarnon gates, Acid Shells chains, Primary Debilitate, Melee Duplicate (0% CO), and Melee Influence.
+- Localized mechanics indexes (same calibrated formulas, interactive simulators & `.md` twins): [简体中文](https://wfsim.app/zh/mechanics.md), [繁體中文](https://wfsim.app/tc/mechanics.md), [日本語](https://wfsim.app/ja/mechanics.md), [한국어](https://wfsim.app/ko/mechanics.md), [Português](https://wfsim.app/pt/mechanics.md), [Español](https://wfsim.app/es/mechanics.md), [Русский](https://wfsim.app/ru/mechanics.md)
 
 ## Weapons
 
