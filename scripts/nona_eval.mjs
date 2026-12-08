@@ -23,8 +23,9 @@ import { execSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { openApp } from "./cdp.mjs";
 
-const ENV_FILE = join(dirname(execSync("git rev-parse --path-format=absolute --git-common-dir", { encoding: "utf8" }).trim()),
-  "private", "nona.env");
+const MAIN_ROOT = dirname(execSync("git rev-parse --path-format=absolute --git-common-dir", { encoding: "utf8" }).trim());
+const ENV_FILE = [join(MAIN_ROOT, "private", "secrets", "api", "nona.env"), join(MAIN_ROOT, "private", "nona.env")].find((p) => existsSync(p))
+  || join(MAIN_ROOT, "private", "secrets", "api", "nona.env");
 const file = existsSync(ENV_FILE) ? Object.fromEntries(readFileSync(ENV_FILE, "utf8").split(/\r?\n/)
   .map((l) => l.match(/^\s*(NONA_[A-Z]+)\s*=\s*(.*?)\s*$/)).filter(Boolean).map((m) => [m[1], m[2]])) : {};
 const env = (k) => process.env[k] || file[k];

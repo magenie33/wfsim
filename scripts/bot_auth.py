@@ -22,7 +22,10 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
-KEY = Path(__file__).resolve().parent.parent / "private" / "web-bot-auth.jwk"
+_ROOT = Path(__file__).resolve().parent.parent
+KEY = _ROOT / "private" / "secrets" / "signing" / "web-bot-auth.jwk"
+if not KEY.exists():
+    KEY = _ROOT / "private" / "web-bot-auth.jwk"
 AGENT = '"https://wfsim.app"'
 SIGNATURE_SECONDS = 300
 

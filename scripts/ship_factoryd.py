@@ -34,8 +34,12 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-TARGET = ROOT / "private" / "hetzner" / "ssh.env"
-R2_TOKEN = ROOT / "private" / "hetzner" / "r2-public.env"
+TARGET = ROOT / "private" / "secrets" / "hosts" / "netcup" / "ssh.env"
+if not TARGET.exists():
+    TARGET = ROOT / "private" / "hetzner" / "ssh.env"
+R2_TOKEN = ROOT / "private" / "secrets" / "api" / "r2-public.env"
+if not R2_TOKEN.exists():
+    R2_TOKEN = ROOT / "private" / "hetzner" / "r2-public.env"
 R2_KEYS = ("R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_ENDPOINT", "R2_BUCKET")
 SIGNAL_URL = "https://cdn.wfsim.app/work.json"
 # WRITTEN EVERY TEN SECONDS AND KEPT FIVE AT THE EDGE; older than this, the signal is down.

@@ -22,7 +22,9 @@ import urllib.parse
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-CREDS = ROOT / "private" / "cos.json"
+CREDS = ROOT / "private" / "secrets" / "api" / "cos.json"
+if not CREDS.exists():
+    CREDS = ROOT / "private" / "cos.json"
 
 
 # THE SAME FOUR VALUES FROM THE ENVIRONMENT, for a runner that has no `private/`

@@ -65,7 +65,8 @@ def updatekit(*args: str) -> None:
                                                 "--example", "updatekit", "--", *args]
     environment = dict(os.environ)
     if prepared:
-        environment["WFSIM_UPDATE_KEY_PATH"] = str(ROOT / "private/wfsim_update_key")
+        key_path = ROOT / "private/secrets/signing/wfsim_update_key"
+        environment["WFSIM_UPDATE_KEY_PATH"] = str(key_path if key_path.exists() else ROOT / "private/wfsim_update_key")
     r = subprocess.run(
         command, env=environment,
         capture_output=True, text=True, encoding="utf-8", errors="replace",
