@@ -291,7 +291,7 @@ function publishedBoardReader(read) {
     if (ruler && !selected) return null;
     const entries = await catalog(selected?.cell_dir || "", id, signal);
     const partitions = ruler ? entries.filter(entry => entry.ruler === ruler) : entries;
-    return partitions.length ? rows(partitions, signal) : null;
+    return rows(partitions, signal);
   }
 
   return { catalog, rows, weapon };
