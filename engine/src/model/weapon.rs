@@ -1501,7 +1501,7 @@ pub struct WeaponBase {
     /// The bomblets this attack's explosion throws out — see [`ClusterBase`].
     pub cluster: Option<ClusterBase>,
     /// The grenades a reload from empty throws — see [`ReloadGrenadeBase`].
-    pub reload_grenade: Option<ReloadGrenadeBase>,
+    pub reload_grenade: Option<Box<ReloadGrenadeBase>>,
     /// Reload-start Cold wave: metres of radius per round spent, one Cold proc per round.
     pub reload_cold_radius_per_round_m: Option<f64>,
     /// A Cold trail along the projectile path, independent of radius mods.

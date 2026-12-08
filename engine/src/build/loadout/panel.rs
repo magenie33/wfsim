@@ -512,7 +512,7 @@ pub struct ResolvedPanel {
     /// The resolved bomblets, when the weapon's explosion throws any.
     pub cluster: Option<ResolvedCluster>,
     /// The resolved reload grenades, when a reload from empty throws any.
-    pub reload_grenade: Option<ResolvedReloadGrenade>,
+    pub reload_grenade: Option<Box<ResolvedReloadGrenade>>,
     /// Reload-start Cold wave: metres of radius per round spent, one Cold proc per round.
     pub reload_cold_radius_per_round_m: Option<f64>,
     /// A Cold trail along the projectile path, independent of radius mods.

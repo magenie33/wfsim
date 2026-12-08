@@ -1416,7 +1416,7 @@ impl FightParams {
             radial: compressed_radial,
             additional_projectile,
             cluster: panel.cluster,
-            reload_grenade: panel.reload_grenade,
+            reload_grenade: panel.reload_grenade.clone(),
             reload_cold_radius_per_round_m: panel.reload_cold_radius_per_round_m,
             cold_trail: panel.cold_trail,
             blob: panel.blob,

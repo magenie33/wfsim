@@ -1865,7 +1865,7 @@ pub fn resolve_for(
     });
     // THE RELOAD GRENADES, the same buckets again — a Serration the beam reads
     // is a Serration the throw reads.
-    let reload_grenade = base.reload_grenade.as_ref().map(|g| ResolvedReloadGrenade {
+    let reload_grenade = base.reload_grenade.as_ref().map(|g| Box::new(ResolvedReloadGrenade {
         count: g.count,
         fan_deg: g.fan_deg,
         from_empty_release_share: g.from_empty_release_share,
@@ -1883,7 +1883,7 @@ pub fn resolve_for(
         contact_co: g.contact_co,
         last_round_factor: 1.0 + last_round_damage,
         crit_per_kill: grenade_crit_per_kill.map(|(v, cap)| (v, cap, grenade_crit_loss)),
-    });
+    }));
     // THE BLOB, the same buckets. Its stacks are the fight's: a multishot buff
     // that arrives mid-fight lays more of them (`fight::resolve`).
     let blob = base.blob.as_ref().map(|b| {

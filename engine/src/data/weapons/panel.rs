@@ -453,7 +453,7 @@ fn panel_for_spec(
         }),
         blast: a_radial(&RadialSpec { takes_multishot: false, ..t.radial.clone() }),
     };
-    let reload_grenade = s.attack.reload_grenade.as_ref().map(|g| crate::model::ReloadGrenadeBase {
+    let reload_grenade = s.attack.reload_grenade.as_ref().map(|g| Box::new(crate::model::ReloadGrenadeBase {
         count: g.count,
         fan_deg: g.fan_deg,
         from_empty_release_share: g.from_empty_release_share,
@@ -465,7 +465,7 @@ fn panel_for_spec(
         contact_co: g.contact_co_behavior.as_deref().map(|id| {
             CoBehavior::from_id(id).unwrap_or_else(|| panic!("weapon {}: contact_co_behavior {id:?}", s.id))
         }),
-    });
+    }));
 
     // THE SPECTRAL DAGGER, both halves through the bomblet's builder. Its
     // strike is a DIRECT hit — Condition Overload reaches it and not the

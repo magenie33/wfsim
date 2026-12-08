@@ -45,7 +45,7 @@ fn thrower(g: crate::build::loadout::ResolvedReloadGrenade, gap_m: f64) -> Fight
         magazine_size: 3.0,
         reload_seconds: 1.0,
         target_at: crate::rules::space::Vec2::new(gap_m, 0.0),
-        reload_grenade: Some(g),
+        reload_grenade: Some(Box::new(g)),
         ..FightParams::default()
     };
     p.foe.base_health = 1e15;

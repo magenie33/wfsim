@@ -154,7 +154,7 @@ impl GalStacks {
         if let Some(spec) = &params.multishot_stack {
             self.multishot.on_kill(now, spec);
         }
-        if let Some((per_kill, cap, _)) = params.reload_grenade.and_then(|g| g.crit_per_kill) {
+        if let Some((per_kill, cap, _)) = params.reload_grenade.as_ref().and_then(|g| g.crit_per_kill) {
             self.mutation.on_kill(per_kill, cap);
         }
     }

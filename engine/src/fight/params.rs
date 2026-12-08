@@ -270,7 +270,7 @@ pub struct FightParams {
     pub cluster: Option<crate::build::loadout::ResolvedCluster>,
     /// THE GRENADES A RELOAD FROM EMPTY THROWS — see
     /// [`crate::build::loadout::ResolvedReloadGrenade`] and `fight::grenades`.
-    pub reload_grenade: Option<crate::build::loadout::ResolvedReloadGrenade>,
+    pub reload_grenade: Option<Box<crate::build::loadout::ResolvedReloadGrenade>>,
     /// Reload-start Cold wave: metres of radius per round spent, one Cold proc per round.
     pub reload_cold_radius_per_round_m: Option<f64>,
     /// A Cold trail along the projectile path, independent of radius mods.

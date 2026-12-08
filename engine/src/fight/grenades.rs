@@ -125,7 +125,7 @@ pub(super) fn launch_reload_grenades(
     bodies: &[Body],
     entities: &mut Vec<Entity>,
 ) {
-    let Some(g) = active.reload_grenade else { return };
+    let Some(g) = &active.reload_grenade else { return };
     let group = gal.mutation.next_group();
     let body_at = params.body_positions();
     let aim = params.aim_point();
@@ -198,7 +198,7 @@ pub(super) fn impact_reload_grenade(
     bodies: &mut [Body],
     entities: &mut Vec<Entity>,
 ) {
-    let Some(g) = active.reload_grenade else { return };
+    let Some(g) = &active.reload_grenade else { return };
     process_ticks(
         w,
         &mut bodies[0], gal, arc, impact.at + 1e-9, params, active, r, rec, &mut d.status,

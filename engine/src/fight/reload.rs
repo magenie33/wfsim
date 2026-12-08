@@ -131,7 +131,7 @@ pub(super) fn schedule_reload_effects(
     seconds: f64,
     from_empty: bool,
 ) {
-    if let Some(g) = form.reload_grenade {
+    if let Some(g) = &form.reload_grenade {
         let share = if from_empty { g.from_empty_release_share } else { g.partial_release_share };
         ammo.grenade_thrown_at = Some((at + seconds * share, from_empty));
     }
