@@ -6,8 +6,8 @@
 # localized strings in descriptions.yaml, whole sentences at a time.
 
 ui:
-  "Warframe Builder, Simulator & Optimizer": "星际战甲配卡器、模拟器与优化器"
-  "Build. Simulate. Optimize.": "配卡、模拟、寻优。"
+  "Warframe Builder, Simulator & Optimizer": "星际战甲配装器、模拟器与优化器"
+  "Build. Simulate. Optimize.": "配装、模拟、寻优。"
   "Saved on this device · sync needs attention": "已保存在此设备，请查看同步状态"
   "Apply to {name}": "应用到「{name}」"
   "account sync enabled - click to keep it on this browser only": "已启用账户同步，点击改为仅保存在此设备"
@@ -1328,11 +1328,11 @@ ui:
   "Submit": 提交
   "Support WFSim": 支持 WFSim
   "Support": 支持
-  # PAGE TITLES: what a Chinese search types. 配卡 is the players' word for a
-  # build, and 星际战甲 the game's Chinese name; the site build reads these too.
-  "Warframe Calculator": "星际战甲配卡器、模拟器与优化器"
-  "Warframe build & DPS": 星际战甲配卡与 DPS
-  "Warframe build": 星际战甲配卡
+  # PAGE TITLES: 配装 is WFSim's unified Chinese term for a build, and 星际战甲
+  # the game's Chinese name; the site build reads these too.
+  "Warframe Calculator": "星际战甲配装器、模拟器与优化器"
+  "Warframe build & DPS": 星际战甲配装与 DPS
+  "Warframe build": 星际战甲配装
   "All {n} Warframe weapons": 星际战甲全部 {n} 把武器
   "Download WFSim for Windows, Mac and Linux": 下载 WFSim 桌面版（Windows / Mac / Linux）
   "Sustained DPS": 持续 DPS
@@ -2165,7 +2165,7 @@ ui:
   "Scales with ability strength — ranked on its own": "随技能强度变化 —— 单独排名"
   "Does not scale with ability strength": "不随技能强度变化"
   "Exalted weapons that scale with ability strength are ranked on their own, under Exalted Weapon.": "随技能强度变化的显赫武器不进总榜，在「显赫武器」里单独排名。"
-  "This ranking shows results in this benchmark's scenario, a starting point for a build. Adjust it to how you actually play.": "排行榜是该场景下的结果，可作为配卡的起点，请根据实战自行调整。"
+  "This ranking shows results in this benchmark's scenario, a starting point for a build. Adjust it to how you actually play.": "排行榜是该场景下的结果，可作为配装的起点，请根据实战自行调整。"
   "{n} of {t} shown · scroll for more": "已显示 {n} / {t} · 继续下滑加载更多"
   # WEAPON TAGS — the prefixes DE's own Chinese names carry (布莱顿·破坏者,
   # 赤毒·希尔德, 终幕·脓痘, 棱晶·空刃, 斯特朗·亡魂), "集团" as DE's syndicate
@@ -2740,7 +2740,7 @@ ui:
   "Adjusts within your range using page responsiveness. CPU usage is approximate; combined targets above 100% share in proportion.": "在区间内根据页面响应情况自动调节。CPU 用量为近似值；两边目标合计超过 100% 时按比例分配。"
   "Solo and Together each default to a 0–50% range of this device's processing power. Set either end from 0% to 100% in the compute menu, by dragging or typing. It adjusts within that range to keep the page responsive; CPU usage is approximate. Combined targets above 100% share in proportion. Together runs only while a WFSim page is open, pauses on battery unless you allow it, and uses power and produces heat. One click stops it.": "自己算和一起算默认都在这台设备 0–50% 的处理能力范围内运行。可在计算菜单拖动或输入，将上下限分别设为 0% 到 100%。它在区间内自动调节以保持页面响应，CPU 用量为近似值；两边目标合计超过 100% 时按比例分配。一起算只在 WFSim 页面开着时运行，使用电池时默认暂停，可自行允许；运行会耗电、发热，一键就能停止。"
   "on": "开"
-  "When you press Run, it computes your own builds": "你按下运行时，计算你自己的配卡"
+  "When you press Run, it computes your own builds": "你按下运行时，计算你自己的配装"
   "With the volunteers, it runs simulation and optimization tasks for every player": "和志愿者们一起，为所有玩家运行模拟类和优化类任务"
   "Also compute together on battery": "使用电池时也一起算"
   "Road": "线路"
