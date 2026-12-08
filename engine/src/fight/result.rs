@@ -143,6 +143,8 @@ impl Default for CombatantDamage {
 /// keyed by the proc's type), and the on-status arcane instance.
 #[derive(Debug, Clone, Copy, Default, serde::Serialize, serde::Deserialize)]
 pub struct SourceDamage {
+    #[serde(default)]
+    pub external: f64,
     pub direct: f64,
     /// The radial (AoE) attack part — MECHANICS §7.
     pub radial: f64,

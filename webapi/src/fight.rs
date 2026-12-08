@@ -15,6 +15,29 @@ use crate::tenno::tenno_from;
 pub(crate) const DEFAULT_SEED: u64 = 0xC0FFEE;
 pub(crate) const DEFAULT_RUNS: u32 = 1000;
 
+fn starting_conditions(v: &Value) -> Result<Option<Box<wfsim_engine::target::StartingConditions>>, Value> {
+    use wfsim_engine::rules::damage::DamageType;
+    let Some(raw) = v.get("starting_conditions").filter(|v| !v.is_null()) else { return Ok(None) };
+    let c: wfsim_engine::target::StartingConditions = serde_json::from_value(raw.clone())
+        .map_err(|e| err_json(format!("invalid enemy starting conditions: {e}")))?;
+    if !(0.0..=100.).contains(&c.armor_strip_pct) || !(0.0..=100.).contains(&c.shield_strip_pct)
+        || c.fixed_types.is_some() && c.extra_types != 0 {
+        return Err(err_json("invalid strip percentage or conflicting status count modes"));
+    }
+    for (name, s) in &c.statuses {
+        let ty = DamageType::from_name(name);
+        let independent = matches!(name.as_str(), "lifted" | "knockdown" | "microwave" | "stunned" | "sleep" | "impaled" | "frozen" | "slowed");
+        if !independent && matches!(ty, None | Some(DamageType::True | DamageType::Cinematic))
+            || s.stacks == 0 || s.stacks > 1000 || !(0.01..=600.).contains(&s.seconds)
+            || !(0.0..=100.).contains(&s.slow_pct) || s.slow_pct != 0. && name != "slowed"
+            || !(0.0..=1e12).contains(&s.damage_per_tick)
+            || s.damage_per_tick > 0. && !matches!(ty, Some(DamageType::Slash | DamageType::Heat | DamageType::Electricity | DamageType::Gas | DamageType::Toxin | DamageType::Blast)) {
+            return Err(err_json(format!("invalid starting status: {name}")));
+        }
+    }
+    Ok(Some(Box::new(c)))
+}
+
 /// **WHAT THIS FIGHT SAYS ABOUT THE CLASS THIS WEAPON IS IN.**
 ///
 /// `class_rules` is `{ "<slot>": { "<axis>": value } }` on the wire — a fight
@@ -734,6 +757,7 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
     // is what every number this app has published assumes. It is a fact about
     // the FIGHT rather than about the unit — the wiki names no radius, so a
     // reader says who is in one rather than the engine inventing a distance.
+    target.starting_conditions = starting_conditions(v)?;
     target.guardian_aura = get_bool(v, "guardian_aura", false);
     // …AND WHETHER AN ANCIENT PROTECTOR IS HOLDING A BAR IN FRONT OF IT. Set
     // before anything reads the pools, because it IS one of them.
@@ -1231,6 +1255,7 @@ fn formation_from(
             };
             // THE MISSION'S, so every body in it carries it.
             tp.empowered = empowered;
+            tp.starting_conditions = starting_conditions(e)?;
             let at = e
                 .get("at")
                 .and_then(Value::as_array)

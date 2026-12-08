@@ -1611,3 +1611,34 @@ fn an_adding_condition_overload_escapes_every_omitted_multiplier_at_once() {
     let wiki = (1.0 + serration) * compression * falloff * sharpshot + gunco;
     assert!((got - wiki).abs() < 1e-9, "{got} vs {wiki}");
 }
+
+#[test]
+fn starting_conditions_seed_each_target_and_do_not_credit_the_weapon() {
+    let mut p = no_status();
+    p.duration_seconds = 4.;
+    let settings = serde_json::json!({"armor_strip_pct":70, "shield_strip_pct":50, "extra_types":2,
+        "statuses":{"slash":{"stacks":2,"seconds":2,"damage_per_tick":50}}});
+    p.foe.starting_conditions = Some(Box::new(serde_json::from_value(settings).unwrap()));
+    let mut shielded = p.foe.clone();
+    shielded.base_shield = 100.;
+    let b = super::super::starting_conditions::spawn(&shielded, p.target_at);
+    assert!(b.state.max_shield > 0.);
+    assert_eq!(b.debuffs.distinct_statuses(), 3);
+    assert_eq!(b.debuffs.canticle_strip(), 0.7);
+    assert_eq!(b.state.shield, b.state.max_shield * 0.5);
+    let s = monte_carlo(&p, 1, 5);
+    assert!((s.source_damage.external - 200.).abs() < 1e-8, "{:?}", s.source_damage);
+    assert!((s.mean_damage - s.mean_damage_by_combatant.0[0] - 200.).abs() < 1e-8);
+}
+
+#[test]
+fn starting_conditions_fixed_zero_survives_weapon_procs() {
+    let mut p = bare(DamageType::Impact);
+    p.co_per_type = 1.;
+    p.foe.starting_conditions = Some(Box::new(crate::target::StartingConditions {
+        fixed_types: Some(0), ..Default::default()
+    }));
+    let fixed = monte_carlo(&p, 1, 5);
+    p.co_per_type = 0.;
+    assert_eq!(fixed.mean_damage, monte_carlo(&p, 1, 5).mean_damage);
+}

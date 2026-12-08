@@ -574,6 +574,7 @@ impl Shard {
 /// One run's contribution, in one place — so the shard loop and nothing else
 /// knows how a `RunResult` becomes a total.
 pub(super) fn add_sources(acc: &mut SourceDamage, r: &SourceDamage) {
+    acc.external += r.external;
     acc.direct += r.direct;
     acc.radial += r.radial;
     acc.field += r.field;
@@ -877,6 +878,7 @@ impl Shard {
         damage_per_pellet: effective / total_pellets,
         source_damage: {
             let mut s = sources;
+            s.external /= n;
             s.direct /= n;
             s.magnetic_break /= n;
             s.radial /= n;

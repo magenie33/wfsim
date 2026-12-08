@@ -43,6 +43,7 @@ mod dot;
 mod bumps;
 mod cycle;
 mod debuffs;
+mod starting_conditions;
 mod melee;
 mod melee_shards;
 mod rapiers;

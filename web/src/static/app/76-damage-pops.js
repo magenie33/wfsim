@@ -584,7 +584,7 @@ function renderResults(r, testedAt, build, context) {
   const SRC_LABEL = { direct: "Direct hits", radial: "Radial (AoE)",
     field: "Lingering field", arcane: "Arcane (on status)",
     syndicate: "Syndicate radial", "extra hit": "Extra hit (ability)",
-    "magnetic break": "Magnetic break" };
+    "External status": "External status", "magnetic break": "Magnetic break" };
   const srcLabel = (k) => (SRC_LABEL[k] ? tr(SRC_LABEL[k]) : DT(k));
   // A WEAPON-damage row EXPANDS into the damage types it was dealt as — a
   // status row already IS one type, which is what a proc is. Both levels use

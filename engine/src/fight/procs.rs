@@ -111,9 +111,9 @@ pub(super) fn combined_stacks(debuffs: &DebuffState, t: DamageType) -> usize {
         DamageType::Corrosive => debuffs.corrosion.len(),
         DamageType::Magnetic => debuffs.disrupt.len(),
         DamageType::Radiation => debuffs.confusion.len(),
-        DamageType::Blast => debuffs.blast.len(),
+        DamageType::Blast => debuffs.blast.len() + debuffs.external_stacks(t),
         // Gas lives in the DoT list rather than a stack vector.
-        DamageType::Gas => debuffs.live_dot_count(t).max(debuffs.vip_status_count(t)),
+        DamageType::Gas => debuffs.live_dot_count(t).max(debuffs.vip_status_count(t)) + debuffs.external_stacks(t),
         _ => 0,
     }
 }
@@ -127,7 +127,7 @@ pub(super) fn combined_stacks(debuffs: &DebuffState, t: DamageType) -> usize {
 /// a DoT).
 #[wfsim_gas_macro::metered]
 pub(super) fn has_status(debuffs: &DebuffState, t: DamageType) -> bool {
-    if combined_stacks(debuffs, t) > 0 {
+    if combined_stacks(debuffs, t) > 0 || debuffs.external_stacks(t) > 0 {
         return true;
     }
     // …AND THE PILES THAT ARE NOT COMBINED ELEMENTS. `combined_stacks` answers

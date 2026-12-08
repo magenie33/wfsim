@@ -1671,3 +1671,8 @@ item-specific note. It reads `/api/meta` directly to display live clean/total
 counts for weapons, mods, arcanes and Incarnon perks, states global simulation
 boundaries once, and provides a searchable category register linking each
 remaining item-specific disclosure to its editor or reference page.
+
+Enemy starting conditions follow Starting buffs in the global scenario editor.
+Select one or more bodies to change a field. A mixed value is blank until edited.
+The primary body and each formation entry carry their own `starting_conditions`.
+A preset retains these settings when used by the simulator or optimizer.

@@ -199,6 +199,7 @@ fn event_json(e: &wfsim_engine::record::Event, carry: &mut Carry) -> Value {
             // ledger, and a ledger that names the dealer only when it is
             // interesting is one a reader cannot audit.
             m.insert("combatant".into(), json!(d.combatant.0));
+            if d.combatant == wfsim_engine::record::Seat::EXTERNAL { m.insert("external".into(), json!(true)); }
             m.insert("origin".into(), json!(d.origin.name()));
             // WHICH PELLET, and which half of its attack. A pellet with an
             // explosion is TWO rows and one pellet.

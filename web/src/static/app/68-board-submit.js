@@ -760,7 +760,7 @@ function lockOfficialScenario() {
   // lock exists to stop. An escape hatch is a place to LOOK at the whole
   // document, not a second editor that outranks the rule.
   const boxes = ["sim-target", "sim-technique", "sim-wfbuffs", "sim-limits", "sim-run",
-                 "sim-buffs", "sim-roster", "sim-extra", "sim-squad", "sim-whole-fight-body"]
+                 "sim-buffs", "sim-enemy-conditions", "sim-roster", "sim-extra", "sim-squad", "sim-whole-fight-body"]
     .map((id) => $(id)).filter(Boolean);
   // The ARENA's bodies are SVG circles that no control sweep reaches,
   // so the scene is marked as well and refuses a drag itself.

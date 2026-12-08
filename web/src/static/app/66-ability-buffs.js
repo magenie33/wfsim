@@ -458,6 +458,7 @@ function renderSim() {
   renderOptFight();
   $("sim-sub").textContent = "current build vs the enemy";
   renderSimBuffs();
+  renderEnemyConditions();
   renderScenarioEditorView();
   lockOfficialScenario();
   renderBoardConsent();

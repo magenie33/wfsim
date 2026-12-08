@@ -79,7 +79,7 @@ impl DebuffState {
             Some(due) => due >= until,
             None => self.dots.is_empty() && self.live_dot_types == 0,
         };
-        !dots_not_due
+        self.external.iter().any(|s| s.due(until)) || !dots_not_due
             || matches!(&self.heat, Some(h) if h.next_tick <= h.expiry && h.next_tick < until)
             || self.blast.iter().any(|b| b.fuse < until)
     }
@@ -707,13 +707,35 @@ fn process_due_ticks(
     // or the engagement's primary view has a different formation.
     let emit_radial = !params.others.is_empty();
     loop {
-        let k = if use_queue {
-            let Some(std::cmp::Reverse(k)) = q.pop() else { break };
-            k
-        } else {
-            let Some(k) = debuffs.scan_next(until) else { break };
-            k
-        };
+        let native = if use_queue { q.peek().map(|k| k.0) } else { debuffs.scan_next(until) };
+        let external = debuffs.external.iter().enumerate()
+            .filter(|(_, s)| s.due(until))
+            .min_by(|(_, a), (_, b)| a.next.total_cmp(&b.next));
+        if let Some((i, &s)) = external.filter(|(_, s)| native.is_none_or(|k| s.next <= k.t)) {
+            debuffs.external[i].next += 1.;
+            let mit = debuffs.mitigation(s.next, status_damage, params.armor_strip_per_puncture, params.squad.enemy_armor_multiplier);
+            let bleed = s.ty == DamageType::Slash;
+            let shares = TypeShares::single(if bleed { DamageType::Cinematic } else { s.ty });
+            let mut breakdown = watching(rec);
+            let rules = WeaponDamageRules { owner: Seat::EXTERNAL, ..1.0.into() };
+            let settled = target.apply(s.per_stack * s.stacks as f64, shares, false, s.next, p, bleed, &mit, rules, breakdown.as_mut());
+            r.sources.external += settled.effective;
+            let cause = rec.attribute_to(None);
+            ledger::settle(r, rec, s.next, Seat::EXTERNAL, body_index, || s.ty, PopKind::Status,
+                breakdown.as_ref(), settled, Some(debuffs), ledger::Clock::Dot,
+                || Instance { origin: crate::record::Origin::Status, base: settled.raw, ..Instance::default() });
+            rec.attribute_to(cause);
+            r.dot_ticks += 1;
+            if settled.killed {
+                r.note_kills(1, s.next, params.drop_is_in_reach(target.at));
+                debuffs.on_death(s.next, Seat::EXTERNAL, None, p);
+                if !matches!(p.mode, TargetMode::InstantRespawn) { break; }
+                if use_queue { unqueued_due = debuffs.refill_tick_queue(&mut q, until); }
+            }
+            continue;
+        }
+        let Some(k) = native else { break };
+        if use_queue { q.pop(); }
         // A STALE KEY. A consolidated family advances EVERY one of its live
         // instances when the first of them fires, so the queue still holds
         // entries for ticks that have already been paid. The scan path never

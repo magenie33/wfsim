@@ -11,6 +11,27 @@ use crate::rules::damage::{DamageType, DamageVector};
 use crate::rules::math::{ComponentMath, Portable};
 use crate::rules::scaling;
 
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct StartingConditions {
+    pub armor_strip_pct: f64,
+    pub shield_strip_pct: f64,
+    pub fixed_types: Option<u8>,
+    pub extra_types: u8,
+    pub statuses: std::collections::BTreeMap<String, StartingStatus>,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StartingStatus {
+    pub stacks: u16,
+    pub seconds: f64,
+    #[serde(default)]
+    pub damage_per_tick: f64,
+    #[serde(default)]
+    pub slow_pct: f64,
+}
+
 /// WHAT A GUARDIAN EXIMUS'S AURA TAKES OFF.
 ///
 /// wiki `Eximus` §Guardian, of the three rotating shields: they *"provide
@@ -127,6 +148,7 @@ pub struct Foe {
     /// engine inventing a distance. It does not stack, so a boolean says all
     /// there is — see [`GUARDIAN_AURA_DR`].
     pub guardian_aura: bool,
+    pub starting_conditions: Option<Box<StartingConditions>>,
     /// IS THIS BODY STANDING IN AN ANCIENT PROTECTOR'S AURA?
     ///
     /// The second member of the class `guardian_aura` opened, and a different
@@ -477,7 +499,7 @@ impl Foe {
             tether_immune: false,
             flying: false,
             nullifier_radius_m: 0.,
-            guardian_aura: false,
+            guardian_aura: false, starting_conditions: None,
             ancient_protector_aura: false,
             status_immunities: Vec::new(),
             faction: crate::model::Faction::Unknown,
@@ -858,7 +880,7 @@ impl crate::data::enemies::EnemySpec {
             // OFF UNLESS THE FIGHT ASKS, the same way `spectral` is: whether a
             // body stands in a Guardian's aura is a fact about the FIGHT, not
             // about the unit, so the scenario fills it and the spec cannot.
-            guardian_aura: false,
+            guardian_aura: false, starting_conditions: None,
             ancient_protector_aura: false,
             type_mods,
             damage_column: if self.damage_modifiers.is_some() { "custom" } else { self.damage_column_key() }.to_string(),
