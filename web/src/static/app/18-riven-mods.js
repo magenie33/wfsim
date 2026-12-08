@@ -177,7 +177,7 @@ const buildPool = () => {
 /// The exilus slot takes what `exilusPool()` says, the question the optimizer's
 /// exilus scope asks. The stance rule runs BOTH ways: a stance is legal in the
 /// stance slot and nowhere else, where an exilus mod may also sit in a main one.
-const modFitsSlot = (m, i) => (i !== EXILUS || !!m.exilus) && ((i === STANCE) === !!m.stance);
+const modFitsSlot = (m, i) => headlessModFits(m, i);
 /// What may go in the EXILUS slot. Both modules ask this one function: the
 /// builder used `poolWithRivens()` and the optimizer `currentPool`, which
 /// agreed only because no riven is exilus-eligible — a coincidence, not a

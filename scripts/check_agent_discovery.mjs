@@ -57,6 +57,12 @@ check("sitemap.xml indexes all 8 language sitemaps and every file exists",
   sitemapIndex.includes("<sitemapindex") &&
   seoLocales.every((l) => sitemapIndex.includes(`${SITE}/sitemap-${l}.xml`) && existsSync(resolve(ROOT, "site", `sitemap-${l}.xml`))),
   sitemapIndex.slice(0, 200));
+const indexNowMatch = /INDEXNOW_KEY\s*=\s*"([0-9a-f]{32})"/.exec(readFileSync(resolve(ROOT, "scripts/ping_indexnow.py"), "utf8"));
+const indexNowKey = indexNowMatch && indexNowMatch[1];
+check("IndexNow verification key file is published at site root",
+  !!indexNowKey && existsSync(resolve(ROOT, "site", `${indexNowKey}.txt`))
+  && read(`${indexNowKey}.txt`).trim() === indexNowKey,
+  indexNowKey || "missing INDEXNOW_KEY");
 check("llms.txt links to warframes.md, companions.md, and all 8 languages",
   existsSync(resolve(ROOT, "site/warframes.md")) &&
   existsSync(resolve(ROOT, "site/companions.md")) &&

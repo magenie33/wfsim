@@ -17,6 +17,8 @@ const cases = [
   ['builder.stats.read', { build: { weapon: 'kuva_bramma', mods: ['magazine_warp'] } }],
   ['builder.stats.read', { build: { weapon: 'venato', mods: ['sentient_incision'] } }],
   ['builder.weapons.find', { query: '月神' }],
+  ['builder.mods.find', { weapon: 'torid', query: '膛线' }],
+  ['builder.build.link', { build: { weapon: 'torid', mods: ['serration'] } }],
 ];
 for (const [id, args] of cases) {
   const q = HEADLESS_QUERIES.find(q => q.id === id);
@@ -28,7 +30,9 @@ for (const [id, args] of cases) {
   const actual = (await response.json()).result?.structuredContent;
   assert.equal(actual?.ok, true, JSON.stringify(actual));
   if (id === 'builder.stats.read') assert(actual.forms?.length > 0, 'a real panel needs installed game data');
-  else assert(actual.rows?.some(w => w.id === 'soma'), 'the Chinese lookup needs the text pack');
+  else if (id === 'builder.weapons.find') assert(actual.rows?.some(w => w.id === 'soma'), 'the Chinese lookup needs the text pack');
+  else if (id === 'builder.mods.find') assert(actual.rows?.some(m => m.id === 'serration'), 'mod lookup needs localized names');
+  else if (id === 'builder.build.link') assert(actual.url?.startsWith('https://wfsim.app/weapons/Torid?b='), 'build link needs share encoding');
   assert.deepEqual(actual, { ok: true, ...await q.run(args, host) });
   console.log(`  ok  real MCP entry: ${id} ${JSON.stringify(args)}`);
 }

@@ -43,10 +43,15 @@ const boardRivenName = (riven) => HOST.rivenName(riven);
   {
     // The headless queries: the MCP server answers from the table the door
     // reads (docs/AGENT.md §"Headless queries"). A query is handed its host.
-    // Its drawings are a part of their own, joined before it.
-    part: ["web/src/static/app/83-headless-card.js", "web/src/static/app/92-riven-input.js", "web/src/static/app/87-headless.js"],
+    // Its share codec and drawings are parts of their own, joined before it.
+    part: ["web/src/static/app/29-share-codec.js", "web/src/static/app/83-headless-card.js", "web/src/static/app/92-riven-input.js", "web/src/static/app/87-headless.js"],
     out: "mcp/headless.js",
-    head: "",
+    head: `let HEADLESS_SHARE_HOST = null;
+function useHeadlessShareHost(host) { HEADLESS_SHARE_HOST = host; }
+const shareIndex = () => HEADLESS_SHARE_HOST.index;
+const evoPrefixFor = (weapon) => HEADLESS_SHARE_HOST.evoPrefixFor(weapon);
+const boardRivenName = (riven) => HEADLESS_SHARE_HOST.rivenName(riven);
+`,
     tail: "export { HEADLESS_ABOUT, HEADLESS_QUERIES, HEADLESS_RETIRED, headlessCheckArgs, headlessSchema, headlessNo, headlessToolName, headlessUnknown,\n  headlessSeat, headlessStateAxes, headlessWeapon, headlessWeaponPath, headlessWeaponAt, headlessWeaponEntryName, headlessWeaponAliases, rivenStatNames, rivenStatNameEn, ocrFold, rivenQuery, readRivenLines, boardMeasuredAt, measuredText, distinctTop, pooledRanking, pooledRivens,\n  placed, placeAmong, tieGroups, boardRowParts, rankBoard, boardHeads, BOARD_HEADS_PLACES, headlessRivenGainRequest,\n  headlessBoardFile, publishedBoardReader, publishedBoardRevisionOf, headlessBenchmarkName, headlessNonaHelpRequest, headlessNonaHelp, headlessNonaHelpText, headlessNonaHelpCard, headlessSpeaker, headlessContributorText, headlessWitnessesText, headlessWitnessesHtml, headlessBoardRecord, headlessMeasurementWitnesses, headlessUnavailableBoardCard, headlessCardBoard, headlessCardAsk, headlessLongCard, headlessRivenAnswer, headlessAppraisalReplay, headlessVerdictRecord, headlessLibraryFacts, headlessLibrarySummary };\n",
   },
 ];

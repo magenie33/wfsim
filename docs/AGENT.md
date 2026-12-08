@@ -267,6 +267,11 @@ The rules the table keeps:
   and the page's are one computation, not two that agree today.
 - **NO ACTIONS.** A headless caller has no reader watching (§"Who is on the
   other side"); what it wants from a build it cannot see is a link to the page.
+  `builder.mods.find`, `builder.arcanes.find`, `builder.evolutions.list` and
+  `builder.modes.list` expose every legal part of a weapon across locales, and
+  `builder.build.link` validates a proposed build (plus an optional typed riven
+  checked against `/api/riven`) and returns a stateless `?b=` share link that
+  opens directly in the browser calculator without sign-in.
 - **WFSIM DECIDES ITS NAMES; A CALLER ADAPTS.** A query may be renamed or
   retired whenever WFSim moves on. What is owed to a caller is a readable
   answer, not a frozen name: a retired id stays in `HEADLESS_RETIRED` with the
@@ -574,6 +579,7 @@ serves it:
 | `/auth.md` | how an agent registers, claims a key for its person and uses it — drawn by the worker (`worker/agents.js`) |
 | `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server` | RFC 9728 and RFC 8414, the second with auth.md's `agent_auth` block, from the same constants as `/auth.md` |
 | `/robots.txt` | search, AI retrieval and AI model indexing allowed on public pages and markdown twins; dynamic `/api/` endpoints outside `/api/board/pages` disallowed |
+| `/<INDEXNOW_KEY>.txt` | IndexNow host verification key (`scripts/ping_indexnow.py` submits updated sitemap URLs on release) |
 | `/reuse` | the English creator grant, citation instructions, crawler preferences and commercial licensing contact |
 | `/.well-known/http-message-signatures-directory` | the Web Bot Auth key directory (§"Web Bot Auth"), drawn by `worker/bot_auth.js` |
 
