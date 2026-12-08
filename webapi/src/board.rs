@@ -192,7 +192,7 @@ pub fn targets_json(v: &Value) -> Value {
             } else {
                 e.can_be_eximus
             };
-            match e.target_params(level, steel_path, eximus, TargetMode::InstantRespawn) {
+            match e.target_params_in_squad(level, steel_path, eximus, TargetMode::InstantRespawn, squad_size) {
                 Ok(mut t) => {
                     t.base_health *= e.squad_health_multiplier(squad_size);
                     t.empowered = empowered;

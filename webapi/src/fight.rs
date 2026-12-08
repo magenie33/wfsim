@@ -708,13 +708,10 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
     // be — and an explicit `true` on a unit that cannot still fails, which is
     // the rigor being kept rather than worked around.
     let eximus = get_bool(v, "eximus", spec.can_be_eximus);
-    let mut target = match spec.target_params(level, steel_path, eximus, TargetMode::InstantRespawn) {
+    let mut target = match spec.target_params_in_squad(level, steel_path, eximus, TargetMode::InstantRespawn, squad_size) {
         Ok(t) => t,
         Err(e) => return Err(err_json(e)),
     };
-    // …AND THE SQUAD'S SHARE OF IT, applied to the BASE so the level curve
-    // carries it exactly as it carries the unit's own health. A unit with no
-    // ladder multiplies by 1 and this line is not a special case for it.
     target.base_health *= spec.squad_health_multiplier(squad_size);
     target.empowered = empowered;
     // THE SECOND HALF OF A THRAX'S DEATH, and the fight's own switch. OFF by
@@ -752,7 +749,7 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
         Vec::new()
     };
 
-    let formation = formation_from(v, &specs, enemy_id, level, steel_path, empowered, headshot_pct)?;
+    let formation = formation_from(v, &specs, enemy_id, level, steel_path, empowered, squad_size, headshot_pct)?;
     let body_count = formation.len() + 1;
     simulation_budget(duration, body_count, runs)?;
     if let Some(source) = tenno.incoming_hits.iter().filter_map(|hit| hit.source_body).find(|&i| i >= body_count) {
@@ -1173,6 +1170,7 @@ fn formation_enemy<'a>(entry: &'a Value, enemy_id: &'a str) -> &'a str {
     entry.get("enemy").and_then(Value::as_str).filter(|s| !s.is_empty()).unwrap_or(enemy_id)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn formation_from(
     v: &Value,
     specs: &[EnemySpec],
@@ -1180,6 +1178,7 @@ fn formation_from(
     level: u32,
     steel_path: bool,
     empowered: Option<(wfsim_engine::rules::scaling::Empowered, u32)>,
+    squad_size: u32,
     headshot_pct: f64,
 ) -> Result<Vec<wfsim_engine::formation::FoeSpec>, Value> {
     let mut formation: Vec<wfsim_engine::formation::FoeSpec> = Vec::new();
@@ -1218,7 +1217,7 @@ fn formation_from(
                 .get("eximus")
                 .and_then(Value::as_bool)
                 .unwrap_or(es.can_be_eximus);
-            let mut tp = match es.target_params(lv, steel_path, ex, TargetMode::InstantRespawn) {
+            let mut tp = match es.target_params_in_squad(lv, steel_path, ex, TargetMode::InstantRespawn, squad_size) {
                 Ok(t) => t,
                 Err(err) => return Err(err_json(format!("enemy {}: {err}", i + 1))),
             };
