@@ -2,10 +2,10 @@
 //! THE RELOAD GRENADES — the Catabolyst family throws its magazine when it
 //! reloads, and a reload from empty throws the big one (docs/MECHANICS.md §7.2).
 //!
-//! Each grenade is a CONTACT HIT on whatever it lands on and an EXPLOSION
-//! around where it landed, both settled through `field_tick` — the arithmetic of
-//! one damage instance on its own clock, which an orb's detonation already
-//! shares. What is the grenade's own is where it lands and Critical Mutation.
+//! Each grenade leaves at its reload animation marker, flies along its kinematic
+//! arc, and settles a CONTACT HIT and an EXPLOSION through `field_tick` when it
+//! lands. Critical Mutation deduplicates radial hits per throw group and settles
+//! one frame (`Sleep(0)`) after the first grenade in the group detonates.
 
 use crate::rules::math::Portable;
 use super::*;
@@ -14,10 +14,26 @@ use super::*;
 /// the weapon rolls reads it, the beam's and the grenade's alike (M107). The
 /// bonus is held as the fraction it grants rather than as a count, because the
 /// cap is a fraction ("up to 300%") that holds at every rank.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct Mutation {
     pub bonus: f64,
+    next_group: u32,
+    scheduled_group: Option<u32>,
+    settled_group: Option<u32>,
+    pending_hits: Vec<usize>,
 }
+
+/// Minimum remaining Critical Mutation bonus reinstalled after a reduction.
+const MUTATION_FLOOR: f64 = 0.001;
+
+/// Fewer than this many enemies struck by a throw's explosions costs Critical
+/// Mutation one step — DE's card: "Reduce by 30% when fewer than 3 enemies are
+/// struck by the grenade explosion."
+const MUTATION_CROWD: usize = 3;
+
+/// Default frame step when settling Critical Mutation's `Sleep(0)` check without
+/// a 3D scene clock.
+const DEFAULT_FRAME_SECONDS: f64 = 1.0 / 60.0;
 
 #[wfsim_gas_macro::metered]
 impl Mutation {
@@ -31,68 +47,86 @@ impl Mutation {
     /// card's own 30% at max rank (M107).
     pub fn charge(&mut self, struck: usize, loss: f64) {
         if struck < MUTATION_CROWD {
-            self.bonus = (self.bonus - loss).max(0.0);
+            let next = (self.bonus - loss).max(0.0);
+            self.bonus = if next > MUTATION_FLOOR { next } else { 0.0 };
         }
+    }
+
+    /// Assign a monotonically increasing group id to a newly released volley.
+    pub(super) fn next_group(&mut self) -> u32 {
+        self.next_group = self.next_group.wrapping_add(1);
+        self.pending_hits.clear();
+        self.next_group
+    }
+
+    /// Record a unique radial explosion target for an unsettled group.
+    pub(super) fn record_radial_hit(&mut self, group: u32, body: usize) {
+        if self.settled_group == Some(group) {
+            return;
+        }
+        if !self.pending_hits.contains(&body) {
+            self.pending_hits.push(body);
+        }
+    }
+
+    /// Return `true` on the first grenade detonation of `group` so one
+    /// `Sleep(0)` hit-count check is scheduled per volley.
+    pub(super) fn should_schedule_check(&mut self, group: u32) -> bool {
+        if self.scheduled_group == Some(group) {
+            return false;
+        }
+        self.scheduled_group = Some(group);
+        true
+    }
+
+    /// Settle the scheduled `Sleep(0)` check for `group` and clear collected hits.
+    pub(super) fn settle_check(&mut self, group: u32, loss: f64) {
+        let struck = self.pending_hits.len();
+        self.pending_hits.clear();
+        self.settled_group = Some(group);
+        self.charge(struck, loss);
     }
 }
 
-/// WHERE IN THE RELOAD THE GRENADE LEAVES, as a share of the reload's time. A
-/// PLACEHOLDER: the page says "thrown mid-reload" and times nothing, and the throw
-/// costs no time of its own — it rides the reload — so the number moves only
-/// when its damage lands. The share follows reload speed, as "the grenade
-/// throwing animation speed is affected by reload speed" says it does.
-pub(super) const THROW_AT_RELOAD_SHARE_UNMEASURED: f64 = 0.5;
+/// A single reload-thrown grenade scheduled to land and detonate at `at`.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct ReloadGrenadeImpact {
+    pub(super) owner: Seat,
+    pub(super) at: f64,
+    pub(super) from_empty: bool,
+    pub(super) group: u32,
+    pub(super) contact_body: Option<usize>,
+    pub(super) center_3d: Option<crate::rules::geometry::Vec3>,
+    pub(super) center_2d: crate::rules::space::Vec2,
+}
 
-/// Fewer than this many enemies struck by a throw's explosions costs Critical
-/// Mutation one step — DE's card: "Reduce by 30% when fewer than 3 enemies are
-/// struck by the grenade explosion."
-const MUTATION_CROWD: usize = 3;
+/// Deferred Critical Mutation hit-count check (`Sleep(0)` after first grenade death).
+#[derive(Debug, Clone, Copy)]
+pub(super) struct MutationCheck {
+    pub(super) owner: Seat,
+    pub(super) at: f64,
+    pub(super) group: u32,
+    pub(super) loss: f64,
+}
 
-/// THROW THE MAGAZINE at `at`: every grenade the reload releases, landed and
-/// settled, and Critical Mutation's pile charged for it.
-///
-/// WHERE THEY LAND. At the reticle's distance, fanned `fan_deg` edge to edge
-/// about the aim — the Coda's page: "Reload throws 3 grenades at a 45 degree
-/// angle towards the reticle". The middle one lands on the aimed point; the
-/// outer two land beside it, and whether their explosions reach the aimed body
-/// is the geometry's answer.
+/// LAUNCH THE MAGAZINE at `at`: release every grenade in the fan along its
+/// trajectory and queue each projectile's landing clock in `entities`.
 #[allow(clippy::too_many_arguments)]
 #[wfsim_gas_macro::metered]
-pub(super) fn throw_reload_grenades(
-    w: &mut CardWindows,
+pub(super) fn launch_reload_grenades(
     owner: Seat,
     at: f64,
-    // WHICH THROW: the big one follows a reload from empty, any other reload
-    // throws the partial one.
     from_empty: bool,
-    ctx: &FieldCtx,
     gal: &mut GalStacks,
-    arc: &mut ArcRuntime,
     params: &FightParams,
     active: &FightParams,
-    r: &mut RunResult,
     rec: &mut crate::record::Record,
     d: &mut crate::rules::rng::Draws,
-    bodies: &mut [Body],
+    bodies: &[Body],
+    entities: &mut Vec<Entity>,
 ) {
     let Some(g) = active.reload_grenade else { return };
-    // Status events strictly before the throw land first, exactly as they do
-    // before an orb's detonation.
-    process_ticks(
-        w,
-        &mut bodies[0], gal, arc, at + 1e-9, params, active, r, rec, &mut d.status,
-        &params.foe, 0,
-    );
-
-    let throw = if from_empty { g.from_empty } else { g.partial };
-    // THE CONTACT takes Condition Overload under its own class where the catalog
-    // gives it one; the explosion never does. Critical Mutation's pile is read
-    // where every timed part's crit is, at the moment each lands.
-    let contact = lingering_of(&throw.contact, g.contact_co);
-    let blast = lingering_of(&throw.blast, None);
-    // Synth Charge rides the throw that follows the magazine's LAST round.
-    let last_round_factor = if from_empty { g.last_round_factor } else { 1.0 };
-
+    let group = gal.mutation.next_group();
     let body_at = params.body_positions();
     let aim = params.aim_point();
     let muzzle = crate::rules::space::muzzle(params.player_at, aim);
@@ -105,7 +139,6 @@ pub(super) fn throw_reload_grenades(
         (scene, eligible, head / total.max(1e-20))
     });
     let head = posed.as_ref().is_some_and(|(_, _, fraction)| d.aim.chance(*fraction));
-    let mut struck: Vec<usize> = Vec::new();
     for i in 0..g.count {
         let spread = if g.count > 1 {
             g.fan_deg * (f64::from(i) / f64::from(g.count - 1) - 0.5)
@@ -114,54 +147,123 @@ pub(super) fn throw_reload_grenades(
         };
         let a = heading + spread.to_radians();
         let land = crate::rules::space::Vec2::new(muzzle.x + reach * a.cos_portable(), muzzle.y + reach * a.sin_portable());
-        let (hit, distances) = if let Some((scene, eligible, _)) = &posed {
-            let (mut flight, center) = scene.reload_throw(head, spread, eligible);
-            let hit = flight.impacts.first().map(|impact| impact.body);
+        if let Some((scene, eligible, _)) = &posed {
+            let (mut flight, center, flight_seconds) = scene.reload_throw(
+                head, spread, g.speed_mps, g.gravity_multiplier, eligible,
+            );
+            let contact_body = flight.impacts.first().map(|impact| impact.body);
             flight.blast_center = Some(center);
             rec.trace_spatial(at, None, i, flight);
-            let distances = eligible.iter().enumerate()
-                .filter(|(_, present)| **present)
-                .map(|(b, _)| (b, scene.distance_to_body(center, b)))
-                .filter(|&(_, gap)| gap <= blast.radius_m)
-                .collect();
-            (hit, distances)
+            entities.push(Entity::ReloadGrenade(ReloadGrenadeImpact {
+                owner,
+                at: at + flight_seconds,
+                from_empty,
+                group,
+                contact_body,
+                center_3d: Some(center),
+                center_2d: land,
+            }));
         } else {
-            let hit = (0..body_at.len()).find(|&b| body_at[b].distance(land) <= crate::rules::space::BODY_RADIUS_M + 1e-9);
-            let distances = body_at.iter().enumerate().filter_map(|(b, pos)| {
-                let distance = pos.distance(land);
-                crate::rules::space::caught_by_blast(distance, blast.radius_m)
-                    .then(|| (b, crate::rules::space::blast_reach(distance)))
-            }).collect::<Vec<_>>();
-            (hit, distances)
-        };
-        if let Some(b) = hit {
-            if settle(w, owner, &contact, last_round_factor, at, ctx, b, gal, arc, params, active, r, rec, d, bodies) && b == 0 {
-                bodies[0].debuffs.on_death(at, owner, params.acid_shells, &params.foe);
-                return;
-            }
-        }
-        // THE EXPLOSION, falling off from where it landed rather than from a
-        // body — "Explosion has linear Damage Falloff from 100% to 50% from
-        // central impact".
-        let mut aimed_died = false;
-        for (b, dist) in distances {
-            if !struck.contains(&b) {
-                struck.push(b);
-            }
-            let multiplier = last_round_factor * blast.falloff_at(dist);
-            aimed_died |= settle(w, owner, &blast, multiplier, at, ctx, b, gal, arc, params, active, r, rec, d, bodies) && b == 0;
-        }
-        if aimed_died {
-            bodies[0].debuffs.on_death(at, owner, params.acid_shells, &params.foe);
-            break;
+            let flight_seconds = if g.speed_mps > 0.0 { reach / g.speed_mps } else { 0.0 };
+            let contact_body = (0..body_at.len())
+                .find(|&b| body_at[b].distance(land) <= crate::rules::space::BODY_RADIUS_M + 1e-9);
+            entities.push(Entity::ReloadGrenade(ReloadGrenadeImpact {
+                owner,
+                at: at + flight_seconds,
+                from_empty,
+                group,
+                contact_body,
+                center_3d: None,
+                center_2d: land,
+            }));
         }
     }
-    // …AND CHARGED FOR A THROW THAT MISSED THE CROWD. Per THROW: the card speaks
-    // of "the grenade explosion" as one event, and the Coda's three grenades are
-    // one reload.
-    if let Some((_, _, loss)) = g.crit_per_kill {
-        gal.mutation.charge(struck.len(), loss);
+}
+
+/// SETTLE ONE LANDED GRENADE at `impact.at`: contact hit, radial explosion,
+/// and Critical Mutation `OnGrenadeProjectileDeath` group scheduling.
+#[allow(clippy::too_many_arguments)]
+#[wfsim_gas_macro::metered]
+pub(super) fn impact_reload_grenade(
+    impact: ReloadGrenadeImpact,
+    w: &mut CardWindows,
+    ctx: &FieldCtx,
+    gal: &mut GalStacks,
+    arc: &mut ArcRuntime,
+    params: &FightParams,
+    active: &FightParams,
+    r: &mut RunResult,
+    rec: &mut crate::record::Record,
+    d: &mut crate::rules::rng::Draws,
+    bodies: &mut [Body],
+    entities: &mut Vec<Entity>,
+) {
+    let Some(g) = active.reload_grenade else { return };
+    process_ticks(
+        w,
+        &mut bodies[0], gal, arc, impact.at + 1e-9, params, active, r, rec, &mut d.status,
+        &params.foe, 0,
+    );
+
+    let throw = if impact.from_empty { g.from_empty } else { g.partial };
+    let contact = lingering_of(&throw.contact, g.contact_co);
+    let blast = lingering_of(&throw.blast, None);
+    let last_round_factor = if impact.from_empty { g.last_round_factor } else { 1.0 };
+
+    let schedule_check = |gal: &mut GalStacks, entities: &mut Vec<Entity>| {
+        if let Some((_, _, loss)) = g.crit_per_kill {
+            if gal.mutation.should_schedule_check(impact.group) {
+                let frame_dt = params.scene_3d.as_ref().map_or(DEFAULT_FRAME_SECONDS, |s| s.input().frame_seconds);
+                entities.push(Entity::MutationCheck(MutationCheck {
+                    owner: impact.owner,
+                    at: impact.at + frame_dt,
+                    group: impact.group,
+                    loss,
+                }));
+            }
+        }
+    };
+
+    if let Some(b) = impact.contact_body {
+        if bodies.get(b).is_some_and(|body| body.state.phase == Phase::Physical)
+            && settle(w, impact.owner, &contact, last_round_factor, impact.at, ctx, b, gal, arc, params, active, r, rec, d, bodies)
+            && b == 0
+        {
+            bodies[0].debuffs.on_death(impact.at, impact.owner, params.acid_shells, &params.foe);
+            schedule_check(gal, entities);
+            return;
+        }
     }
+
+    let distances: Vec<(usize, f64)> = if let (Some(scene), Some(center)) = (&params.scene_3d, impact.center_3d) {
+        let eligible: Vec<_> = bodies.iter().map(|b| b.state.phase == Phase::Physical).collect();
+        scene.radial_distances(center, blast.radius_m, &eligible)
+            .filter(|&(_, gap)| gap <= blast.radius_m)
+            .collect()
+    } else {
+        let body_at = params.body_positions();
+        body_at.iter().enumerate().filter_map(|(b, pos)| {
+            if !bodies.get(b).is_some_and(|body| body.state.phase == Phase::Physical) {
+                return None;
+            }
+            let distance = pos.distance(impact.center_2d);
+            crate::rules::space::caught_by_blast(distance, blast.radius_m)
+                .then(|| (b, crate::rules::space::blast_reach(distance)))
+        }).collect()
+    };
+
+    let mut aimed_died = false;
+    for (b, dist) in distances {
+        if g.crit_per_kill.is_some() {
+            gal.mutation.record_radial_hit(impact.group, b);
+        }
+        let multiplier = last_round_factor * blast.falloff_at(dist);
+        aimed_died |= settle(w, impact.owner, &blast, multiplier, impact.at, ctx, b, gal, arc, params, active, r, rec, d, bodies) && b == 0;
+    }
+    if aimed_died {
+        bodies[0].debuffs.on_death(impact.at, impact.owner, params.acid_shells, &params.foe);
+    }
+    schedule_check(gal, entities);
 }
 
 /// One grenade part on body `b` — the orb's settlement with the body chosen.
