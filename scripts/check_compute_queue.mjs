@@ -96,11 +96,31 @@ const one = JSON.parse(await evaluate(`(async () => {
       tasks: [{ question: "c".repeat(32), identity: "q-row", record: { weapon: "braton_prime" }, ruler: "standard_single_target", mode: "base" }] }) });
   await kick();
   out.protocol = boardProtocol;
+  if (navigator.locks) {
+    const frame = document.body.appendChild(document.createElement("iframe"));
+    try {
+      out.singleHolder = await frame.contentWindow.navigator.locks.request("wfsim-community-compute",
+        { ifAvailable: true }, lock => lock === null);
+    } finally { frame.remove(); }
+  }
   out.kept = await wait(async () => (await idbResults()).some((r) => r.question === "c".repeat(32)), 20000);
   // …AND WITH ONE TAKEN, NOT YET CONFIRMED, BESIDE IT: both count.
   pendingMem.push({ question: "d".repeat(32), verifier: "a1".repeat(12), engine: ENGINE_ID, work: 3.2e9, at: Date.now() });
   out.pending = pendingPoints();
   pendingMem = pendingMem.filter((x) => x.question !== "d".repeat(32));
+  const saved = resultsMem.find(r => r.question === "c".repeat(32));
+  if (saved) {
+    const db = await openResults(), transaction = db.transaction;
+    db.transaction = function(stores, ...args) {
+      const tx = transaction.call(this, stores, ...args);
+      if (tx.objectStoreNames.contains("state_compute_credit_pending")) queueMicrotask(() => tx.abort());
+      return tx;
+    };
+    try { await takeSynced({ taken: [saved.question] }, [saved], Date.now(), []); }
+    finally { delete db.transaction; }
+    out.replay = resultsMem.includes(saved) && !pendingMem.some(r => r.question === saved.question)
+      && (await idbResults()).some(r => r.question === saved.question);
+  }
   // THE WAY OUT carries it by beacon, holding nothing.
   window.__syncReply = (body, def) => ({ ...def, taken: [], next_ms: 600000 });
   await idle();
@@ -113,8 +133,10 @@ const one = JSON.parse(await evaluate(`(async () => {
   return JSON.stringify(out);
 })()`));
 check("protocol 8 is spoken where IndexedDB opens", !one.wasm || one.protocol === 8, JSON.stringify(one));
+check("another same-origin page cannot take the active compute lock", !one.wasm || one.singleHolder, JSON.stringify(one));
 check("a measured row's result is kept in IndexedDB until a reply takes it", !one.wasm || one.kept, JSON.stringify(one));
 check("the way out sends the kept results by beacon, holding nothing, and keeps them", !one.wasm || (one.beacon && one.stillKept), JSON.stringify(one));
+check("an interrupted receipt transaction leaves the answer available for replay", !one.wasm || one.replay, JSON.stringify(one));
 check("pending points are the unconfirmed results' work over 1e9", !one.wasm || one.pending === 10, JSON.stringify(one));
 
 // 2. …AND A RELOAD KEEPS IT: the next load sends it within its first moments.
@@ -243,6 +265,13 @@ const four = JSON.parse(await evaluate(`(async () => {
   if (window.__break !== "noidb") Object.defineProperty(window, "indexedDB", { value: undefined, configurable: true });
   await kick();
   out.protocol = boardProtocol;
+  if (navigator.locks) {
+    const frame = document.body.appendChild(document.createElement("iframe"));
+    try {
+      out.singleHolder = await frame.contentWindow.navigator.locks.request("wfsim-community-compute",
+        { ifAvailable: true }, lock => lock === null);
+    } finally { frame.remove(); }
+  }
   out.askedWork = await wait(() => window.__calls.some((c) => c.kind === "work"), 4000);
   out.synced = syncs().length;
   return JSON.stringify(out);

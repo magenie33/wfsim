@@ -410,7 +410,9 @@ fn run_device<E: Send + Sync + 'static>(
                     }
                     releasing = release_again;
                     give_back.drain(..flight.returned_count);
-                    refused.drain(..flight.refused_count);
+                    if response["kept"] == true {
+                        refused.drain(..flight.refused_count);
+                    }
                     let mut renew_after = millis(&dials, "sync_lease_ms", 1_500_000) / 2;
                     if !flight.sent.is_empty() {
                         next_flush = Instant::now()
@@ -725,12 +727,14 @@ fn run_device<E: Send + Sync + 'static>(
                         }
                     }
                     if protocol == 8 {
+                        let report = refusal_batch(&refused, &mut held_rows);
+                        let refused_count = report.len();
                         let asked = needs_work && send_engine == engine_id;
                         let request = json!({"verifier":id,"engine":send_engine,"protocol":8,"capabilities":["fixed-board-input-v1","queued-pack-v1","two-spares-v1"],
                             "consent":config.consent,"lanes":((cores as f64*previous/100.0).ceil() as usize).clamp(1,256),
                             "pace_ms":pace_ms.round() as u64,
                             "want_ms":if asked {millis(&dials,"pack8_ms",600_000)}else{0},
-                            "held":held_rows,"results":rows,"refused":refused});
+                            "held":held_rows,"results":rows,"refused":report});
                         let reply = send_sync(net.clone(), request)?;
                         sync_flight = Some(SyncFlight {
                             reply,
@@ -741,7 +745,7 @@ fn run_device<E: Send + Sync + 'static>(
                             releasing: std::mem::take(&mut releasing),
                             returned_count: give_back.len(),
                             return_grant: false,
-                            refused_count: refused.len(),
+                            refused_count,
                         });
                         return Ok(());
                     } else {
@@ -970,6 +974,14 @@ fn lost_rows(reply: &Value) -> usize {
     held + dropped
 }
 
+fn refusal_batch<'a>(refused: &'a [Value], held: &mut Vec<Value>) -> &'a [Value] {
+    let (report, later) = refused.split_at(refused.len().min(50));
+    for row in later {
+        held.push(json!({"lease":row["lease"],"rows":[row["question"]]}));
+    }
+    report
+}
+
 fn hold_unsent(out: &[Pending], engine: &str, sent: &[Value], held: &mut Vec<Value>) {
     for p in out
         .iter()
@@ -1054,6 +1066,19 @@ mod tests {
         assert_eq!(rows.len(), 2);
         assert_eq!(rows[0].engine, "old");
         assert_eq!(rows[1].body["question"], "c");
+    }
+    #[test]
+    fn excess_refusals_keep_their_leases_for_the_next_report() {
+        let refused: Vec<_> = (0..72)
+            .map(|q| json!({"question":q, "lease":"a"}))
+            .collect();
+        let mut held = Vec::new();
+        assert_eq!(refusal_batch(&refused, &mut held), &refused[..50]);
+        assert_eq!(held.len(), 22);
+        for (row, refusal) in held.iter().zip(&refused[50..]) {
+            assert_eq!(row["rows"][0], refusal["question"]);
+            assert_eq!(row["lease"], refusal["lease"]);
+        }
     }
     #[test]
     fn a_partial_outbox_batch_keeps_every_unsent_completed_row_leased() {

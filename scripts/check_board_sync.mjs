@@ -419,10 +419,24 @@ const source = clientSource('scripts/check_board_sync.mjs');
   const body = browser.boardSyncBody(A, { want: 0, results: outbox.slice(0, 400) });
   check("a restored outbox retains the 100 completed rows beyond its upload batch",
     JSON.stringify(body.held) === JSON.stringify([{ lease: fullPack.lease, rows: fullPack.rows.slice(400) }]));
+  fixture.refusedPending = outbox.slice(0, 72);
+  fixture.resultsMem = [];
+  const refused = browser.boardSyncBody(A, { want: 0, results: [] });
+  check("refusals beyond the first fifty retain their leases until reported", refused.refused.length === 50
+    && JSON.stringify(refused.held[0].rows) === JSON.stringify(fullPack.rows.slice(50, 72)));
+  fixture.resultsMem = outbox;
+  fixture.refusedPending = [];
   browser.giveBack8(null, true);
   check("a pagehide beacon keeps every completed row outside its byte budget",
     beacon?.results.length > 0 && beacon.results.length < 400 && Buffer.byteLength(JSON.stringify(beacon)) <= fixture.BEACON_BYTES
     && new Set([...beacon.results.map(r => r.question), ...beacon.held.flatMap(p => p.rows)]).size === 500);
+  const holder = { proto: 8, lease: fullPack.lease, until: 42 };
+  const leasePage = { heldPack: holder, packQueue: [], syncDials: { sync_lease_ms: 500 }, lostRows: new Set() };
+  const receipt = runInNewContext(source.slice(source.indexOf("async function takeSynced("), source.indexOf("/// A REPLY'S WORD")) + "\ntakeSynced", leasePage);
+  await receipt({ paused: true, held: [] }, [], 100, [fullPack]);
+  check("maintenance leaves the local lease deadline intact", holder.until === 42);
+  await receipt({ held: [{ question: fullPack.rows[0], held: true }] }, [], 100, [fullPack]);
+  check("an acknowledged renewal advances the local deadline", holder.until === 600);
   const calls = [];
   const signedIn = {
     boardVerifyOn: () => true, computeHeld: () => false, verifierId: () => A,
@@ -507,6 +521,7 @@ page.refusedPending = []; page.syncFailures = 0;
 page.boardSyncBody = () => ({ held: [], results: [] });
 page.takeSynced = async () => {};
 page.noteHandOut = () => {};
+page.idleKept = () => {};
 page.postBoardWork = async () => ({ ok: true, next_ms: 60_000, work: { kind: "user_calculation" } });
 const send = runInNewContext(source.slice(source.indexOf("async function boardSync("), source.indexOf("async function takeSynced(")) + "\nboardSync;", page);
 await send("device");
@@ -540,6 +555,21 @@ for (const [reply, want] of [[null, 1000], [healthyEmpty, 1000], [{ ...healthyEm
 check("protocol 8 reports lost and empty attempts without counting renewals or dispatch gates",
   JSON.stringify(idleReports) === JSON.stringify([[true, true, 4], [true, false, 4], [true, false, 4]]), JSON.stringify(idleReports));
 page.boardSyncBody = initialBody; page.idleCount = initialIdleCount;
+
+page.refusedPending = [{ question: "refused" }];
+page.boardSyncBody = () => ({ held: [], results: [], refused: page.refusedPending });
+page.postBoardWork = async () => ({ ok: true, paused: true, held: [], next_ms: 5000 });
+await send("device", { want: 0 });
+check("a maintenance reply leaves refusal reports queued", page.refusedPending.length === 1);
+page.postBoardWork = async () => ({ ok: true, kept: true, held: [], next_ms: 5000 });
+await send("device", { want: 0 });
+check("a processed sync retires the refusal report", page.refusedPending.length === 0);
+page.lostRows.add("returned");
+page.postBoardWork = async () => ({ ok: true, pack: { lease: "new", lease_ms: 25000, tasks: [{ question: "returned" }] } });
+await send("device", { want: 0 });
+check("a fresh grant can resume a question whose earlier lease was lost", !page.lostRows.has("returned"));
+page.packQueue = [];
+page.boardSyncBody = initialBody;
 
 page.syncNotBefore = 0;
 page.postBoardWork = async () => ({ ok: true, busy: true, spare_deferred: true, next_ms: 5000 });

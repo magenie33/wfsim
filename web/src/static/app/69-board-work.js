@@ -553,6 +553,7 @@ function heldRows(id, sent) {
       if (!p.done.has(question) && !lostRows.has(question) && !submitted.has(question)) add(p.lease, question);
     }
   }
+  for (const r of refusedPending.slice(50)) add(r.lease, r.question);
   for (const r of resultsMem) {
     if (r.verifier === id && r.engine === ENGINE_ID && !submitted.has(r.question)) add(r.lease, r.question);
   }
@@ -605,11 +606,12 @@ async function boardSync(id, { want = null, keep = null } = {}) {
     if (r.kept) idleKept(idle);
     if (asking && !r.work && !r.pack?.tasks?.length && (r.empty || r.next_ms > 0) && !r.early && !r.busy && !r.stale && !r.banned)
       idleCount(sentAt, true, false, body.lanes, "");
-    refusedPending = refusedPending.filter((x) => !refusedSent.includes(x.question));
+    if (r.kept) refusedPending = refusedPending.filter((x) => !refusedSent.includes(x.question));
     await takeSynced(r, results, sentAt, body.held);
     noteHandOut(r);
     if (r.work) syncWork = r.work;
     if (r.pack && r.pack.tasks && r.pack.tasks.length) {
+      for (const task of r.pack.tasks) lostRows.delete(task.question);
       packQueue.push({ proto: 8, lease: r.pack.lease, verifier: id, tasks: r.pack.tasks, next: 0, done: new Set(),
         until: sentAt + r.pack.lease_ms });
     }
@@ -627,18 +629,25 @@ async function takeSynced(r, sent, sentAt, held) {
   const taken = (r.taken || []).filter((q) => byQ.has(q)), dropped = (r.dropped || []).map((d) => d.question).filter((q) => byQ.has(q));
   const gone = new Set([...taken, ...dropped]);
   if (gone.size) {
-    resultsMem = resultsMem.filter((x) => !gone.has(x.question));
     const moved = taken.map((q) => { const x = byQ.get(q); return { question: q, verifier: x.verifier, engine: x.engine, work: x.work, at: Date.now() }; });
-    pendingMem = [...pendingMem.filter((x) => !gone.has(x.question)), ...moved];
-    await idbWrite("entity_client_compute_results", [], [...gone]).catch(() => {});
-    await idbWrite("state_compute_credit_pending", moved, []).catch(() => {});
-    computeSent([...gone].map((q) => byQ.get(q).key).filter(Boolean));
+    try {
+      const db = await openResults();
+      const tx = db.transaction(["entity_client_compute_results", "state_compute_credit_pending"], "readwrite");
+      const done = idbDone(tx);
+      for (const q of gone) tx.objectStore("entity_client_compute_results").delete(q);
+      for (const row of moved) tx.objectStore("state_compute_credit_pending").put(row);
+      await done;
+      resultsMem = resultsMem.filter((x) => !gone.has(x.question));
+      pendingMem = [...pendingMem.filter((x) => !gone.has(x.question)), ...moved];
+      computeSent([...gone].map((q) => byQ.get(q).key).filter(Boolean));
+    } catch (_) { /* Replay the durable outbox on the next sync. */ }
   }
   for (const h of r.held || []) {
     if (h.held === false) { lostRows.add(h.question); if (heldPack && heldPack.row === h.question) heldPack.lost = h.question; }
   }
-  // RENEWED: every pack this sync named runs `sync_lease_ms` from when it was sent.
-  const named = new Set(held.map((h) => h.lease));
+  // Extend the local deadline only for a lease the server renewed.
+  const renewed = new Set((r.held || []).filter((h) => h.held).map((h) => h.question));
+  const named = new Set(held.filter((h) => h.rows.some((q) => renewed.has(q))).map((h) => h.lease));
   for (const p of [heldPack, ...packQueue]) if (p && p.proto === 8 && named.has(p.lease)) p.until = sentAt + syncDials.sync_lease_ms;
   const settled = new Set((r.states || []).filter((s) => s.state === "confirmed" || s.state === "gone").map((s) => s.question));
   if (settled.size) {
