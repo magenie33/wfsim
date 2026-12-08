@@ -1862,7 +1862,7 @@ pub fn run_once_traced(
             (interactive_orbs::OrbCentre::Planar(me.params.aim_point()), None)
         };
         me.bespoke.paired_swap_pending = false;
-        if active.reload_grenade.is_some_and(|g| g.crit_per_kill.is_some()) {
+        if active.reload_grenade.as_ref().is_some_and(|g| g.crit_per_kill.is_some()) {
             me.gal.mutation.on_fire();
         }
         r.shots += 1;
