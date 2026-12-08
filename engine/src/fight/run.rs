@@ -2277,6 +2277,13 @@ pub fn run_once_traced(
         &mut seats, &r, &bodies,
     );
 
+    for me in &mut *seats {
+        if let Some(state) = &mut me.arc.wielder {
+            state.expire(params.duration_seconds);
+            state.settle_regen(&mut r.incoming);
+        }
+    }
+
     // Partial credit: the fraction of the current individual's TOTAL bar
     // already depleted — overguard + shield + health: the
     // whole bar counts, so shield damage earns progress and shield REGEN

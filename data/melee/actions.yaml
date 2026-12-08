@@ -234,6 +234,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -241,6 +242,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0
         },
         {
@@ -261,6 +263,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "knockdown"
@@ -271,6 +274,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 5.0,
+          "co_multiplier": 1.0,
           "combo_points": 5.0,
           "forced_procs": [
             "ragdoll"
@@ -294,6 +298,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         },
         {
@@ -301,6 +306,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "impact"
@@ -331,6 +337,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "impact"
@@ -381,6 +388,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -388,6 +396,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 5.0,
+          "co_multiplier": 1.0,
           "combo_points": 5.0,
           "forced_procs": [
             "knockdown"
@@ -450,6 +459,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -467,6 +477,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0,
           "forced_procs": [
             "knockdown"
@@ -499,6 +510,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -513,6 +525,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         },
         {
@@ -533,6 +546,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -546,6 +560,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0,
           "forced_procs": [
             "lifted"
@@ -1153,6 +1168,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -1160,6 +1176,7 @@
           "kind": "sweep",
           "hand": 2,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact"
@@ -1170,6 +1187,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0,
           "forced_procs": [
             "knockdown"
@@ -1188,6 +1206,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -1220,6 +1239,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact"
@@ -1244,6 +1264,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -1258,6 +1279,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "lifted"
@@ -1317,6 +1339,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "impact",
@@ -1342,6 +1365,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -1349,6 +1373,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact",
@@ -1367,6 +1392,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         },
         {
@@ -1374,6 +1400,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact",
@@ -1419,6 +1446,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -1426,6 +1454,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0,
           "forced_procs": [
             "knockdown"
@@ -1443,6 +1472,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "knockdown"
@@ -1466,6 +1496,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -1501,6 +1532,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -1536,6 +1568,7 @@
           "kind": "sweep",
           "hand": 3,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -1543,6 +1576,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0
         }
       ]
@@ -1557,6 +1591,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "knockdown"
@@ -1567,6 +1602,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "knockdown"
@@ -1622,6 +1658,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         }
       ]
@@ -1684,6 +1721,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "knockdown"
@@ -1694,6 +1732,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "knockdown"
@@ -1717,6 +1756,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -1724,6 +1764,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -1731,6 +1772,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -1738,6 +1780,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -1745,6 +1788,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -1752,6 +1796,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -1759,6 +1804,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -1766,6 +1812,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -1773,6 +1820,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact"
@@ -1814,6 +1862,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -1842,6 +1891,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -1849,6 +1899,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -1856,6 +1907,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -1993,6 +2045,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -2000,6 +2053,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -2014,6 +2068,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         },
         {
@@ -2028,6 +2083,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0,
           "forced_procs": [
             "slash",
@@ -2046,6 +2102,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -2053,6 +2110,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact",
@@ -2064,6 +2122,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0,
           "forced_procs": [
             "knockdown"
@@ -2081,6 +2140,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -2095,6 +2155,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "impact"
@@ -2168,6 +2229,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "lifted"
@@ -2209,6 +2271,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         }
       ]
@@ -2223,6 +2286,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         },
         {
@@ -2230,6 +2294,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "impact"
@@ -2276,6 +2341,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -2283,6 +2349,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "slash"
@@ -2300,6 +2367,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         },
         {
@@ -2307,6 +2375,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -2348,6 +2417,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "slash"
@@ -2358,6 +2428,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -2379,6 +2450,7 @@
           "kind": "sweep",
           "hand": 3,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -2386,6 +2458,7 @@
           "kind": "sweep",
           "hand": 2,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "impact"
@@ -2437,6 +2510,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         },
         {
@@ -2461,6 +2535,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -2468,6 +2543,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -2475,6 +2551,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "slash"
@@ -2513,6 +2590,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -2557,6 +2635,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -2723,6 +2802,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact"
@@ -2733,6 +2813,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact"
@@ -2764,6 +2845,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "slash",
@@ -2806,6 +2888,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         },
         {
@@ -2813,6 +2896,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -2885,6 +2969,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "slash"
@@ -2895,6 +2980,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "slash",
@@ -2906,6 +2992,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0,
           "forced_procs": [
             "knockdown"
@@ -2923,6 +3010,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         },
         {
@@ -2930,6 +3018,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         }
       ]
@@ -2951,6 +3040,7 @@
           "kind": "sweep",
           "hand": 2,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -2958,6 +3048,7 @@
           "kind": "sweep",
           "hand": 3,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0,
           "forced_procs": [
             "ragdoll"
@@ -3047,6 +3138,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -3393,6 +3485,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -3614,6 +3707,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 6.0,
           "combo_points": 0,
           "forced_procs": [
             "slash"
@@ -3624,6 +3718,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 6.0,
           "combo_points": 0,
           "forced_procs": [
             "impact"
@@ -3634,6 +3729,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 6.0,
           "combo_points": 0,
           "forced_procs": [
             "knockdown"
@@ -3662,6 +3758,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 1.0,
+          "co_multiplier": 6.0,
           "combo_points": 0,
           "forced_procs": [
             "lifted"
@@ -3672,6 +3769,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 6.0,
           "combo_points": 0,
           "forced_procs": [
             "slash"
@@ -3682,6 +3780,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
+          "co_multiplier": 6.0,
           "combo_points": 0
         }
       ]
@@ -3832,6 +3931,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -3839,6 +3939,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -3916,6 +4017,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "lifted"
@@ -3954,6 +4056,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -3961,6 +4064,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -4036,6 +4140,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -4043,6 +4148,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "ragdoll"
@@ -4060,6 +4166,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -4067,6 +4174,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -4116,6 +4224,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -4123,6 +4232,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact"
@@ -4147,6 +4257,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "knockdown"
@@ -4164,6 +4275,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -4171,6 +4283,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -4233,6 +4346,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -4240,6 +4354,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "slash"
@@ -4275,6 +4390,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -4438,6 +4554,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -4445,6 +4562,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -4459,6 +4577,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact"
@@ -4469,6 +4588,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact"
@@ -4532,6 +4652,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.5,
+          "co_multiplier": 3.0,
           "combo_points": 0,
           "forced_procs": [
             "knockdown"
@@ -4542,6 +4663,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.5,
+          "co_multiplier": 3.0,
           "combo_points": 0,
           "forced_procs": [
             "knockdown"
@@ -4563,6 +4685,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.5,
+          "co_multiplier": 2.0,
           "combo_points": 0,
           "forced_procs": [
             "knockdown"
@@ -4573,6 +4696,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.5,
+          "co_multiplier": 2.0,
           "combo_points": 0,
           "forced_procs": [
             "knockdown"
@@ -4696,6 +4820,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 3.0,
           "combo_points": 2.0,
           "forced_procs": [
             "slash"
@@ -4706,6 +4831,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 3.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact"
@@ -4797,6 +4923,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "impact"
@@ -4807,6 +4934,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 5.0,
+          "co_multiplier": 1.0,
           "combo_points": 5.0,
           "forced_procs": [
             "knockdown"
@@ -4858,6 +4986,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -4886,6 +5015,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "impact"
@@ -4904,6 +5034,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -4911,6 +5042,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         }
       ]
@@ -4976,6 +5108,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -4983,6 +5116,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -4997,6 +5131,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "ragdoll"
@@ -5007,6 +5142,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "ragdoll"
@@ -5058,6 +5194,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 2.0,
           "combo_points": 3.0,
           "forced_procs": [
             "knockdown"
@@ -5068,6 +5205,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
+          "co_multiplier": 2.0,
           "combo_points": 3.0,
           "forced_procs": [
             "knockdown"
@@ -5096,6 +5234,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 0,
           "forced_procs": [
             "lifted"
@@ -5106,6 +5245,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 0
         }
       ]
@@ -5268,6 +5408,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         },
         {
@@ -5275,6 +5416,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact"
@@ -5292,6 +5434,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 3.0,
           "combo_points": 2.0
         },
         {
@@ -5317,6 +5460,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -5714,6 +5858,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact"
@@ -5724,6 +5869,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact"
@@ -5769,6 +5915,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -5776,6 +5923,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "slash"
@@ -5803,6 +5951,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0,
           "forced_procs": [
             "knockdown"
@@ -5919,6 +6068,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0,
           "forced_procs": [
             "ragdoll"
@@ -5929,6 +6079,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0,
           "forced_procs": [
             "ragdoll"
@@ -5963,6 +6114,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         },
         {
@@ -5970,6 +6122,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         }
       ]
@@ -5998,6 +6151,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -6012,6 +6166,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -6033,6 +6188,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "slash"
@@ -6050,6 +6206,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -6057,6 +6214,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -6071,6 +6229,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -6078,6 +6237,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -6120,6 +6280,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -6127,6 +6288,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact"
@@ -6200,6 +6362,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact"
@@ -6210,6 +6373,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "lifted"
@@ -6220,6 +6384,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "slash"
@@ -6244,6 +6409,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -6251,6 +6417,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "slash"
@@ -6288,6 +6455,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         },
         {
@@ -6295,6 +6463,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact"
@@ -6370,6 +6539,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -6384,6 +6554,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "knockdown"
@@ -6690,6 +6861,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         },
         {
@@ -6697,6 +6869,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -6732,6 +6905,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.25,
           "combo_points": 3.0
         },
         {
@@ -6739,6 +6913,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.25,
           "combo_points": 3.0,
           "forced_procs": [
             "lifted"
@@ -6813,6 +6988,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -6820,6 +6996,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 5.0,
+          "co_multiplier": 1.0,
           "combo_points": 5.0,
           "forced_procs": [
             "knockdown"
@@ -6843,6 +7020,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0
         },
         {
@@ -6850,6 +7028,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -6882,6 +7061,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -6889,6 +7069,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         }
       ]
@@ -6948,6 +7129,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         },
         {
@@ -6955,6 +7137,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -6962,6 +7145,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0,
           "forced_procs": [
             "ragdoll"
@@ -7115,6 +7299,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -7129,6 +7314,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         }
       ]
@@ -7143,6 +7329,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact"
@@ -7163,6 +7350,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -7364,6 +7552,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         },
         {
@@ -7371,6 +7560,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -7378,6 +7568,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0,
           "forced_procs": [
             "impact"
@@ -7410,6 +7601,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -7424,6 +7616,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         },
         {
@@ -7431,6 +7624,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -7438,6 +7632,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0,
           "forced_procs": [
             "impact"
@@ -7455,6 +7650,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "puncture_multiplier": 1.5
         },
@@ -7513,6 +7709,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         }
       ]
@@ -7664,6 +7861,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -7671,6 +7869,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -7685,6 +7884,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "slash"
@@ -7695,6 +7895,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0,
           "forced_procs": [
             "knockdown"
@@ -7763,6 +7964,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -7770,6 +7972,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -7802,6 +8005,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -7809,6 +8013,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0,
           "forced_procs": [
             "knockdown"
@@ -7866,6 +8071,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -7887,6 +8093,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -7894,6 +8101,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact",
@@ -7919,6 +8127,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -7926,6 +8135,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "lifted"
@@ -7968,6 +8178,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -7975,6 +8186,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "impact"
@@ -8211,6 +8423,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -8378,6 +8591,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -8385,6 +8599,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "slash"
@@ -8396,6 +8611,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0,
           "forced_procs": [
             "knockdown"
@@ -8445,6 +8661,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -8452,6 +8669,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact"
@@ -8462,6 +8680,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "slash",
@@ -8680,6 +8899,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 0,
           "forced_procs": [
             "slash"
@@ -8754,6 +8974,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.25,
+          "co_multiplier": 1.5,
           "combo_points": 0
         },
         {
@@ -8761,6 +8982,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.25,
+          "co_multiplier": 1.5,
           "combo_points": 0
         },
         {
@@ -8768,6 +8990,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.25,
+          "co_multiplier": 1.5,
           "combo_points": 0,
           "forced_procs": [
             "slash"
@@ -8912,6 +9135,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 0
         },
         {
@@ -8940,6 +9164,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -8947,6 +9172,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0
         }
       ]
@@ -8990,6 +9216,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 0
         },
         {
@@ -8997,6 +9224,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 0,
           "forced_procs": [
             "impact"
@@ -9124,6 +9352,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 0
         }
       ]
@@ -9149,6 +9378,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 0,
           "forced_procs": [
             "slash"
@@ -9159,6 +9389,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 0,
           "forced_procs": [
             "knockdown"
@@ -9412,6 +9643,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -9419,6 +9651,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -9433,6 +9666,7 @@
           "kind": "sweep",
           "hand": 2,
           "multiplier": 1.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0,
           "forced_procs": [
             "impact"
@@ -9443,6 +9677,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -9450,6 +9685,7 @@
           "kind": "sweep",
           "hand": 2,
           "multiplier": 1.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -9457,6 +9693,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -9464,6 +9701,7 @@
           "kind": "sweep",
           "hand": 2,
           "multiplier": 1.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -9481,6 +9719,7 @@
           "kind": "sweep",
           "hand": 2,
           "multiplier": 1.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -9656,6 +9895,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "ragdoll"
@@ -9921,6 +10161,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -9928,6 +10169,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "slash"
@@ -9998,6 +10240,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "impact"
@@ -10015,6 +10258,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -10043,6 +10287,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "slash"
@@ -10053,6 +10298,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0,
           "forced_procs": [
             "knockdown"
@@ -10084,6 +10330,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -10136,6 +10383,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0
         }
       ]
@@ -10150,6 +10398,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         },
         {
@@ -10157,6 +10406,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "lifted"
@@ -10174,6 +10424,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -10202,6 +10453,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         },
         {
@@ -10209,6 +10461,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "slash"
@@ -10254,6 +10507,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -10350,6 +10604,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -10364,6 +10619,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -10371,6 +10627,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -10413,6 +10670,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         },
         {
@@ -10420,6 +10678,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         }
       ]
@@ -10461,6 +10720,7 @@
           "kind": "sweep",
           "hand": 2,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         },
         {
@@ -10482,6 +10742,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "impact"
@@ -10499,6 +10760,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -10513,6 +10775,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "knockdown"
@@ -10579,6 +10842,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact"
@@ -10589,6 +10853,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact"
@@ -10756,6 +11021,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact"
@@ -10881,6 +11147,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -10888,6 +11155,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         }
       ]
@@ -10916,6 +11184,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         },
         {
@@ -11065,6 +11334,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -11072,6 +11342,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         }
       ]
@@ -11093,6 +11364,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -11107,6 +11379,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -11114,6 +11387,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "lifted"
@@ -11244,6 +11518,7 @@
           "kind": "sweep",
           "hand": 3,
           "multiplier": 1.0,
+          "co_multiplier": 4.0,
           "combo_points": 1.0
         },
         {
@@ -11251,6 +11526,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
+          "co_multiplier": 4.0,
           "combo_points": 1.0
         },
         {
@@ -11275,6 +11551,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -11282,6 +11559,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact",
@@ -11342,6 +11620,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -11393,6 +11672,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -11400,6 +11680,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         }
       ]
@@ -11414,6 +11695,7 @@
           "kind": "sweep",
           "hand": 3,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "lifted"
@@ -11455,6 +11737,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -11507,6 +11790,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -11514,6 +11798,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -11521,6 +11806,7 @@
           "kind": "sweep",
           "hand": 3,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -11528,6 +11814,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -11608,6 +11895,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "impact"
@@ -11671,6 +11959,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "knockdown"
@@ -11681,6 +11970,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "knockdown"
@@ -11842,6 +12132,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -11849,6 +12140,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -11863,6 +12155,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "slash"
@@ -11883,6 +12176,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "slash"
@@ -11893,6 +12187,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0,
           "forced_procs": [
             "ragdoll"
@@ -11997,6 +12292,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -12004,6 +12300,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -12011,6 +12308,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "slash"
@@ -12042,6 +12340,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0,
           "forced_procs": [
             "lifted"
@@ -12052,6 +12351,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -12066,6 +12366,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.25,
           "combo_points": 3.0
         },
         {
@@ -12073,6 +12374,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.25,
           "combo_points": 2.0,
           "forced_procs": [
             "slash"
@@ -12129,6 +12431,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         },
         {
@@ -12136,6 +12439,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -12150,6 +12454,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact"
@@ -12160,6 +12465,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         }
       ]
@@ -12174,6 +12480,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -12181,6 +12488,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -12188,6 +12496,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -12355,6 +12664,7 @@
           "kind": "sweep",
           "hand": 2,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "impact"
@@ -12365,6 +12675,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -12379,6 +12690,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -12386,6 +12698,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0,
           "forced_procs": [
             "knockdown"
@@ -12403,6 +12716,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -12410,6 +12724,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0
         }
       ]
@@ -12448,6 +12763,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -12520,6 +12836,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         }
       ]
@@ -12551,6 +12868,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         },
         {
@@ -12558,6 +12876,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "knockdown"
@@ -12716,6 +13035,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0
         },
         {
@@ -12785,6 +13105,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "impact"
@@ -12802,6 +13123,7 @@
           "kind": "sweep",
           "hand": 2,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -12809,6 +13131,7 @@
           "kind": "sweep",
           "hand": 3,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -12816,6 +13139,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         }
       ]
@@ -12937,6 +13261,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "impact"
@@ -13031,6 +13356,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 0
         }
       ]
@@ -13129,6 +13455,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         }
       ]
@@ -13187,6 +13514,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         }
       ]
@@ -13201,6 +13529,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         },
         {
@@ -13208,6 +13537,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "knockdown"
@@ -13472,6 +13802,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "lifted"
@@ -13482,6 +13813,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "slash"
@@ -13616,6 +13948,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -13749,6 +14082,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -13780,6 +14114,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -13804,6 +14139,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -13839,6 +14175,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "slash"
@@ -13863,6 +14200,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "slash"
@@ -13925,6 +14263,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -13939,6 +14278,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "slash",
@@ -14061,6 +14401,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -14075,6 +14416,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -14268,6 +14610,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -14275,6 +14618,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -14282,6 +14626,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "impact"
@@ -14299,6 +14644,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -14306,6 +14652,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -14313,6 +14660,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -14320,6 +14668,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -14327,6 +14676,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -14334,6 +14684,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         }
       ]
@@ -14348,6 +14699,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -14355,6 +14707,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         }
       ]
@@ -14635,6 +14988,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         },
         {
@@ -14649,6 +15003,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -14673,6 +15028,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
+          "co_multiplier": 1.25,
           "combo_points": 1.0
         },
         {
@@ -14680,6 +15036,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
+          "co_multiplier": 1.25,
           "combo_points": 1.0
         },
         {
@@ -14687,6 +15044,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 1.0,
+          "co_multiplier": 1.25,
           "combo_points": 1.0,
           "forced_procs": [
             "impact"
@@ -14697,6 +15055,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 1.0,
+          "co_multiplier": 1.25,
           "combo_points": 1.0,
           "forced_procs": [
             "impact"
@@ -14714,6 +15073,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -14721,6 +15081,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -14748,6 +15109,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "knockdown"
@@ -14758,6 +15120,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "knockdown"
@@ -14788,6 +15151,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -14812,6 +15176,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         }
       ]
@@ -14826,6 +15191,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -14840,6 +15206,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -14854,6 +15221,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         }
       ]
@@ -14889,6 +15257,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "impact"
@@ -14899,6 +15268,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "slash",
@@ -14921,6 +15291,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.5,
+          "co_multiplier": 2.0,
           "combo_points": 0,
           "forced_procs": [
             "slash",
@@ -14932,6 +15303,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.5,
+          "co_multiplier": 2.0,
           "combo_points": 0,
           "forced_procs": [
             "slash",
@@ -14954,6 +15326,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.5,
+          "co_multiplier": 3.25,
           "combo_points": 0,
           "forced_procs": [
             "slash",
@@ -14965,6 +15338,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.5,
+          "co_multiplier": 3.25,
           "combo_points": 0,
           "forced_procs": [
             "slash",
@@ -15067,6 +15441,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -15074,6 +15449,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -15081,6 +15457,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -15088,6 +15465,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 0.5,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         }
       ]
@@ -15255,6 +15633,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "impact"
@@ -15265,6 +15644,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 4.0,
+          "co_multiplier": 1.0,
           "combo_points": 4.0,
           "forced_procs": [
             "lifted"
@@ -15448,6 +15828,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "slash"
@@ -15493,6 +15874,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -15514,6 +15896,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -15542,6 +15925,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         },
         {
@@ -15549,6 +15933,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0,
           "forced_procs": [
             "slash",
@@ -15567,6 +15952,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -15595,6 +15981,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -15616,6 +16003,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -15630,6 +16018,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 3.0,
+          "co_multiplier": 1.0,
           "combo_points": 3.0
         }
       ]
@@ -15671,6 +16060,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 1.0
         },
         {
@@ -15678,6 +16068,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -15737,6 +16128,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -15744,6 +16136,7 @@
           "kind": "sweep",
           "hand": 1,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "lifted"
@@ -15859,6 +16252,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         },
         {
@@ -15866,6 +16260,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0,
           "forced_procs": [
             "lifted"
@@ -15907,6 +16302,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 2.0,
+          "co_multiplier": 1.0,
           "combo_points": 2.0
         }
       ]
@@ -16001,6 +16397,7 @@
           "kind": "sweep",
           "hand": 0,
           "multiplier": 1.0,
+          "co_multiplier": 4.0,
           "combo_points": 1.0,
           "forced_procs": [
             "impact"

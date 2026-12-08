@@ -15,9 +15,7 @@ effects:
   # damage — which base, which attack parts — is the WEAPON's `co_behavior`.
   #
   # `+80% Melee Damage per Status Type affecting the target` (wiki, rank 5).
-  # Two of its own rules are NOT modelled yet and are declared on the weapon:
-  # it does not apply to slams, heavy slams or radial attacks, and the status
-  # that a hit APPLIES does not amplify that same hit.
+  # A direct contact reads the statuses already active on its recipient.
   - kind: condition_overload
     rank0: 0.1333
     rankMax: 0.7998   # see notes: package_rank_value

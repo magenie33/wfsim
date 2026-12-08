@@ -561,6 +561,7 @@ pub struct Precombat {
 /// One thing a player does before the fight.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PreAction {
+    Equip,
     /// Put the weapon in the form the fight is played in, by its Alternate
     /// Fire toggle.
     SwitchMode { form: &'static str },
@@ -577,6 +578,7 @@ impl Precombat {
     pub fn to_simc(&self) -> String {
         let act = match &self.action {
             PreAction::SwitchMode { form } => format!("switch_mode,form={form}"),
+            PreAction::Equip => "equip".into(),
             PreAction::Cast => "cast".into(),
             PreAction::ReloadFromEmpty => "reload_from_empty".into(),
             PreAction::Reload => "reload".into(),
@@ -591,6 +593,7 @@ impl Precombat {
     pub fn earning(trigger: crate::model::BuffTrigger) -> Option<PreAction> {
         use crate::model::BuffTrigger as T;
         match trigger {
+            T::Equip => Some(PreAction::Equip),
             T::ReloadFromEmpty => Some(PreAction::ReloadFromEmpty),
             T::ReloadComplete => Some(PreAction::Reload),
             T::AbilityCast => Some(PreAction::Cast),

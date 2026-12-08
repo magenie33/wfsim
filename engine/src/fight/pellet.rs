@@ -2381,6 +2381,9 @@ pub(super) fn settle_pellet(
             bodies[body_index].state.strip_base_armor(&params.foe, active.base_armor_strip_on_impact);
         }
 
+        if let Some((rate, seconds)) = active.melee_perks.finisher_kill_regen.filter(|_| direct && settled.killed && (ground_finisher || mercy)) {
+            arc.wielder_at(&params.tenno, t).start_finisher_regen(rate, t + seconds);
+        }
         if ground_finisher && active.melee_perks.finisher_radius > 0.0 {
             finisher_radial(seat, body_index, raw, active.melee_perks.finisher_radius, arena, active, t,
                 bodies, r, rec, gal, arc, &mut d.status);
