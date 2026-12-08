@@ -341,11 +341,14 @@ carrying six megabytes of wasm would start every page load colder.
   compiled at upload. The engine starts on the first call that needs it.
 - The board comes from the site's worker over the `SITE` service binding, so it
   is as current as the site; everything else is the bundled engine's.
-- A key is optional. A tool call without one spends the address's allowance,
-  with one the key's (`ADDRESS_LIMIT`, `KEY_LIMIT` in `mcp/wrangler.jsonc`, stated
-  as `MCP_LIMITS` in `worker/agents.js`); the handshake and the list spend
-  nothing. The key is asked about over `SITE` once a minute per isolate, and a
-  key that is not one is a 401 rather than read as none.
+- A key is optional. A tool call without one spends the address's allowance
+  and a shared IPv4 `/24` or IPv6 `/48` subnet cap, while a key spends its own
+  (`ADDRESS_LIMIT`, `SUBNET_LIMIT`, `KEY_LIMIT` in `mcp/wrangler.jsonc`, with
+  per-address and per-key limits stated as `MCP_LIMITS` in `worker/agents.js`).
+  The handshake and list methods spend none of the tool allowance and carry a
+  separate unauthenticated flood cap (`HANDSHAKE_LIMIT`). The key is asked
+  about over `SITE` once a minute per isolate, and a key that is not one is a
+  401 rather than read as none.
 - Two tools are the MCP server's own, not the headless table's, because a page
   holds its builds in its own storage: `account_builds_list` and
   `account_builds_save` read and write a claimed key's person's synced builds

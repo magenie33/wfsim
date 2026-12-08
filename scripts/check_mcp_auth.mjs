@@ -163,5 +163,33 @@ check("a message spends the same allowance as a tool call",
   (await mcp.fetch(new Request("https://mcp.wfsim.app/a2a", { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "8.8.8.8" },
     body: JSON.stringify({ jsonrpc: "2.0", id: ++n, method: "SendMessage", params: msg([{ text: "tor" }]) }) }), env)).status === 429);
 
+// Unauthenticated subnet cap and handshake flood cap.
+env.ADDRESS_LIMIT = limiter(10);
+env.SUBNET_LIMIT = limiter(2);
+env.HANDSHAKE_LIMIT = limiter(2);
+const v4Subnet = [
+  (await rpc("tools/call", { ip: "198.51.100.10" })).status,
+  (await rpc("tools/call", { ip: "198.51.100.20" })).status,
+  (await rpc("tools/call", { ip: "198.51.100.30" })).status,
+];
+check("unauthenticated callers in one IPv4 /24 share SUBNET_LIMIT",
+  JSON.stringify(v4Subnet) === "[200,200,429]", JSON.stringify(v4Subnet));
+check("...while a keyed caller in the same /24 uses KEY_LIMIT",
+  (await rpc("tools/call", { ip: "198.51.100.40", key: "wfa_good" })).status === 200);
+const v6Subnet = [
+  (await rpc("tools/call", { ip: "2001:db8:abcd:1::1" })).status,
+  (await rpc("tools/call", { ip: "2001:db8:abcd:2::2" })).status,
+  (await rpc("tools/call", { ip: "2001:db8:abcd:3::3" })).status,
+];
+check("unauthenticated callers in one IPv6 /48 share SUBNET_LIMIT",
+  JSON.stringify(v6Subnet) === "[200,200,429]", JSON.stringify(v6Subnet));
+const hs = [
+  (await rpc("initialize", { ip: "203.0.113.5" })).status,
+  (await rpc("tools/list", { ip: "203.0.113.5" })).status,
+  (await rpc("initialize", { ip: "203.0.113.5" })).status,
+];
+check("unauthenticated handshake/list floods are capped by HANDSHAKE_LIMIT",
+  JSON.stringify(hs) === "[200,200,429]", JSON.stringify(hs));
+
 console.log(failed ? `\n${failed} failed` : "\nthe MCP server knows who calls, and how often");
 process.exit(failed ? 1 : 0);

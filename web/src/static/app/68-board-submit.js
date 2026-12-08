@@ -790,7 +790,7 @@ function lockOfficialScenario() {
 }
 
 // Global buff values use the current source's metadata for defaults and effective caps.
-const buffViewConfig = (b, cfg) => ({ stacks: b.default_stacks, locked: b.default_locked, ...cfg[b.id] });
+const buffViewConfig = (b, cfg) => ({ stacks: b.default_stacks, locked: b.default_locked, ...((cfg || {})[b.id]) });
 
 // Shared buff-card renderer (Sim panel + Optimizer scope). `list` = the buff
 // metadata; `cfg` = the global configuration map.
@@ -825,6 +825,7 @@ function buffCardName(name) {
 
 function renderBuffCards(box, list, cfg, have, opts = {}) {
   if (!box) return;
+  cfg = cfg || {};
   if (!list.length) {
     box.innerHTML = `<div class="sim-empty">no configurable buffs here.</div>`;
     return;
@@ -911,7 +912,9 @@ function renderBuffCards(box, list, cfg, have, opts = {}) {
   box.querySelectorAll("[data-b]").forEach((el) => {
     el.addEventListener("change", () => {
       const id = el.dataset.b, f = el.dataset.f;
-      const c = {...buffViewConfig(byId.get(id),cfg)};
+      const buff = byId.get(id);
+      if (!buff) return;
+      const c = {...buffViewConfig(buff,cfg)};
       if (f === "locked") c.locked = el.checked;
       else if (el.type === "checkbox") c.stacks = el.checked ? 1 : 0;
       else c.stacks = Math.max(0,Number(el.value) || 0);

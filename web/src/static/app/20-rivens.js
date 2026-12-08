@@ -388,14 +388,16 @@ function renderRivenStats() {
       <span class="rv-unit" data-slot="${slot}"></span>
     </div>`;
   };
+  const box = $("riven-stats");
+  if (!box) return;
   const displayed = riven.bonuses.map((s, i) => ({ slot: String(i), stat: s }))
     .concat(riven.malus ? [{ slot: "malus", stat: riven.malus }] : []);
-  $("riven-stats").innerHTML = displayed.map((s) => row(s.slot, s.stat, s.slot === "malus")).join("");
+  box.innerHTML = displayed.map((s) => row(s.slot, s.stat, s.slot === "malus")).join("");
 
   const at = (slot) => (slot === "malus" ? riven.malus : riven.bonuses[Number(slot)]);
-  $("riven-stats").querySelectorAll(".rv-pick").forEach((el) =>
+  box.querySelectorAll(".rv-pick").forEach((el) =>
     el.onclick = () => openRivenPicker(el, el.dataset.slot));
-  $("riven-stats").querySelectorAll(".rv-roll").forEach((el) => el.oninput = () => {
+  box.querySelectorAll(".rv-roll").forEach((el) => el.oninput = () => {
     at(el.dataset.slot).roll = Number(el.value);
     markRivenDirty();
     resolveRiven();
@@ -403,7 +405,7 @@ function renderRivenStats() {
   // The number box takes the VALUE, not the roll — the number printed on a
   // riven you own. Out of range snaps to the nearest legal end rather than
   // being refused, so typing is never a dead end.
-  $("riven-stats").querySelectorAll(".rv-num").forEach((el) => el.onchange = () => {
+  box.querySelectorAll(".rv-num").forEach((el) => el.onchange = () => {
     if (!at(el.dataset.slot).id || el.value === "") { renderRivenCard(); return; }
     markRivenDirty();
     pendingRivenValue = resolveRiven({ slot: el.dataset.slot, value: Number(el.value) });
@@ -583,6 +585,7 @@ function renderRivenAll() {
 function renderRivenCard() {
   const r = rivenResolved;
   const box = $("riven-stats");
+  if (!box) return;
   // Blank every row first, so a slot that lost its stat does not keep an old
   // number sitting next to it.
   box.querySelectorAll(".rv-num").forEach((el) => { el.value = ""; el.disabled = true; });

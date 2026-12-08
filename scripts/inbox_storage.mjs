@@ -25,7 +25,7 @@ export function inboxCapacity(path) {
 const RETIRE_FLOOR_BYTES=268435456n;
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const lockBusy=error=>error?.code==='55P03'||/could not obtain lock|lock timeout/i.test(error?.message||'');
-async function gate(capacity,{retiring=false}={}) {
+async function gate(capacity,{retiring=false,io=true}={}) {
   const [{location}]=await query(`SELECT CASE WHEN t.spcname='pg_default' THEN current_setting('data_directory')
     ELSE pg_tablespace_location(t.oid) END AS location FROM state_build_inbox_storage s JOIN pg_tablespace t ON t.oid=s.tablespace WHERE s.id=1`);
   if(statSync(realpathSync(location)).dev!==statSync(capacity.work).dev)throw Error('run maintenance beside the actual PostgreSQL data mount');
@@ -34,7 +34,7 @@ async function gate(capacity,{retiring=false}={}) {
   const dataFloor=retiring?RETIRE_FLOOR_BYTES:BigInt(capacity.data_reserve_bytes)+16777216n;
   if(available('/')<rootFloor||available(capacity.work)<dataFloor)
     throw Error('inbox maintenance paused at the approved filesystem reserve');
-  if(!retiring&&process.platform==='linux') {
+  if(!retiring&&io&&process.platform==='linux') {
     const full=readFileSync('/proc/pressure/io','utf8').split('\n').find(line=>line.startsWith('full '));
     const avg=name=>Number(full?.match(new RegExp(name+'=([0-9.]+)'))?.[1]);
     if(!(avg('avg10')<=4&&avg('avg60')<=6))throw Error('inbox maintenance paused by whole-host I/O pressure');
@@ -66,25 +66,31 @@ export async function inboxStorageAction(action,options={}) {
   const before=await status();
   if(action==='tick'&&(!before.enabled||!before.automatic))return {paused:'automatic maintenance is disabled'};
   const end=Date.now()+capacity.seconds*1000,receipts=[];
-  const perform=async(sql,params=[],retiring=false,waitMs=2000)=>{
+  const perform=async(sql,params=[],retiring=false,waitMs=2000,io=true)=>{
     const deadline=Math.min(end,Date.now()+waitMs);
     for(;;) {
       if(Date.now()>=end)throw Error('bounded inbox maintenance window ended');
-      await gate(capacity,{retiring});
+      await gate(capacity,{retiring,io});
       try {return await change(sql,params,Math.max(1,Math.min(8000,end-Date.now())));}
-      catch(error) {if(action!=='tick'||!lockBusy(error)||Date.now()+50>=deadline)throw error;await sleep(50);}
+      catch(error) {if(action!=='tick'||!lockBusy(error)||Date.now()+150>=deadline)throw error;await sleep(150);}
     }
   };
-  let reserveHeld=false;
-  try{await gate(capacity);}catch(e){if(action!=='tick')throw e;reserveHeld=true;}
+  let spaceHeld=false,reserveHeld=false;
+  try{await gate(capacity,{io:false});}catch(e){if(action!=='tick')throw e;spaceHeld=true;reserveHeld=true;}
+  if(!reserveHeld)try{await gate(capacity);}catch(e){if(action!=='tick')throw e;reserveHeld=true;}
   const current=Number(before.current);
-  if(!reserveHeld)for(const generation of [current-1,current,current+1])if(generation>=Number(before.closed_before)) {
-    try{await perform('SELECT build_inbox_prepare(?::bigint)',[generation]);}
+  const prepared=new Set((before.generations||[]).filter(g=>g.original).map(g=>Number(g.generation)));
+  // Creating empty generation partitions checks filesystem reserve but does not
+  // yield to whole-host I/O pressure, so live submissions keep an open window.
+  if(!spaceHeld)for(const generation of [current-1,current,current+1,current+2])if(generation>=Number(before.closed_before)&&!prepared.has(generation)) {
+    try{await perform('SELECT build_inbox_prepare(?::bigint)',[generation],false,4000,false);}
     catch(e){if(action!=='tick'||!lockBusy(e))throw e;}
   }
   if(action==='prepare')return status();
-  try{await perform('SELECT build_inbox_close_generations()',[],true,1500);}
-  catch(e){if(!lockBusy(e))throw e;}
+  if(Number(before.closed_before)<current-1) {
+    try{await perform('SELECT build_inbox_close_generations()',[],true,1500);}
+    catch(e){if(!lockBusy(e))throw e;}
+  }
   const nextSql=reserveHeld?NEXT_INBOX_GENERATION_SQL.replace('ORDER BY',
     'AND (g.original IS NULL OR NOT EXISTS(SELECT FROM state_build_inbox_positions p WHERE p.generation=g.generation AND p.payload_generation=g.generation)) ORDER BY'):NEXT_INBOX_GENERATION_SQL;
   for(let step=0;step<16&&Date.now()+500<end;step++) {
