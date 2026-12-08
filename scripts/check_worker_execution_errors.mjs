@@ -2,6 +2,7 @@
 // The real browser worker and page watchdog with a tiny local WASM trap.
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { runInNewContext } from "node:vm";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { openApp } from "./cdp.mjs";
@@ -9,6 +10,21 @@ import { openApp } from "./cdp.mjs";
 const read = path => readFileSync(new URL(`../web/src/static/${path}`, import.meta.url), "utf8");
 const transport = read("app/06-transport.js");
 const watch = transport.slice(transport.indexOf("function watchSilence("), transport.indexOf("/// WHERE A WORKER"));
+{
+  let at = 0, tick, failures = 0;
+  const clock = { Date: { now: () => at }, engineGot: 0, LANE_WATCHDOG: { tick: 10, loading: 50, stall: 30 },
+    setInterval: fn => { tick = fn; return 1; }, clearInterval: () => { tick = null; } };
+  const wd = runInNewContext(watch + "\nwatchSilence", clock)(() => { failures++; });
+  wd.start();
+  for (let i = 0; i < 12; i++) {
+    at += 10; clock.engineGot++; wd.heard({ kind: "alive", source: "loading" }); tick();
+  }
+  assert.equal(failures, 0, "a progressing download stays live");
+  for (let i = 0; i < 12 && tick; i++) {
+    at += 10; wd.start(); wd.heard({ kind: "alive", source: "loading" }); tick();
+  }
+  assert.equal(failures, 1, "queued work and idle loading messages cannot mask a stalled engine handoff");
+}
 const lanes = transport.slice(transport.indexOf("/// WHERE A LANE WAS LOST"), transport.indexOf("/// ONE CALL ON A LANE THAT MAY DIE UNDER IT."));
 const worker = `
   const probe = new BroadcastChannel("worker-rejections");
@@ -50,6 +66,7 @@ const page = `
   let woptNextId = 1;
   const LANE_WATCHDOG = { loading: 1000, stall: 1000, tick: 50 };
   const computeRun = (_, work, live) => live() ? work() : { cancelled: true };
+  const engineGot = 0;
   const WASM = true, ENGINE_VIEWS = {}, poolSize = () => 1, pool = [];
   const track = () => {}, releaseAfterLaneFailed = () => {};
   let readerInFlight = 0, workerCount = 0;
@@ -68,6 +85,12 @@ const page = `
   ${watch}
   ${lanes}
   ${read("app/08-checkpoint-api.js")}
+  const transportWorker = (() => {
+    const ENGINE_WASM = "/fallback.wasm";
+    const engineLoad = async () => ({ module: 1, packs: [] });
+    ${transport.slice(transport.indexOf("function spawnEngine("), transport.indexOf("/// WHERE A LANE WAS LOST"))}
+    return spawnEngine;
+  })();
   window.__wfsimReady = true;
 `;
 
@@ -171,6 +194,33 @@ await once(server, "listening");
 let app;
 try {
   app = await openApp({ base: `http://127.0.0.1:${server.address().port}` });
+  const startup = await app.evaluate(`(async () => {
+    const original = spawnEngine;
+    const workers = [];
+    let rejectFallback = true;
+    spawnEngine = () => {
+      const worker = transportWorker(), post = worker.postMessage.bind(worker);
+      workers.push(worker);
+      worker.postMessage = (msg, ...args) => {
+        if (msg.kind === "engine" && (msg.module || rejectFallback)) throw new DOMException("engine handoff failed", "DataCloneError");
+        return post(msg, ...args);
+      };
+      return worker;
+    };
+    const lane = makeLane(), job = quickFleet({ strategy: "quick" }, 1);
+    try {
+      const call = lane.sendNow({ kind: "rest", ms: 0 });
+      const deadline = performance.now() + 500;
+      while ((!lane.dead || !job.result) && performance.now() < deadline) await new Promise(r => setTimeout(r, 10));
+      rejectFallback = false;
+      const retry = makeLane();
+      const response = await retry.sendNow({kind:"api",path:"/instance",body:{}});
+      return { lane: lane.dead && (await call).worker_dead, search: job.result?.worker_dead || false, fallback:response.instance };
+    } finally {
+      job.cancel(); lane.abandon(); workers.forEach(w => w.terminate()); spawnEngine = original;
+    }
+  })()`);
+  assert.deepEqual(startup, { lane: true, search: true, fallback: "/fallback.wasm" }, "a failed engine handoff settles both the shared lane and the optimizer");
   const trap = await app.evaluate(`(${quickTrap})()`);
   console.log("Quick WASM trap:", JSON.stringify(trap));
   assert.equal(trap.result?.ok, false);

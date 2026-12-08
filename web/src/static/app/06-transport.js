@@ -214,6 +214,7 @@ let readerInFlight = 0;
 /// `stall` is 30 s, fifteen of the engine's beats (`wfsim_engine::alive`, one in
 /// 2 s at most): silence that long is a worker the browser reclaimed.
 const LANE_WATCHDOG = { loading: 90000, stall: 30000, tick: 5000 };
+let engineGot = 0;
 
 /// A WORKER THAT NEITHER ANSWERS NOR FAILS, watched — ONE implementation, used
 /// by both fleets.
@@ -247,16 +248,25 @@ function watchSilence(giveUp) {
   // machine stops the worker with it, and the wall clock read on waking would
   // kill every lane of a machine left computing; a look adds at most two ticks.
   let owed = 0, quiet = 0, looked = 0, dog = null, spoke = false;
+  let lastLoadBytes = -1;
   const disarm = () => { if (dog) { clearInterval(dog); dog = null; } };
   const clear = () => { owed = 0; disarm(); };
   return {
     clear,
-    heard() { spoke = true; quiet = 0; },
+    heard(message) {
+      if (message?.kind === "alive" && message.source === "loading") {
+        if (lastLoadBytes !== engineGot) quiet = 0;
+        lastLoadBytes = engineGot;
+        return;
+      }
+      spoke = true;
+      quiet = 0;
+    },
     done() { owed = Math.max(0, owed - 1); quiet = 0; if (!owed) disarm(); },
     start() {
       owed += 1;
-      quiet = 0;
       if (dog) return;
+      quiet = 0;
       looked = Date.now();
       dog = setInterval(() => {
         const now = Date.now();
@@ -317,7 +327,7 @@ const engineCauseOf = (err) => (err instanceof WebAssembly.CompileError ? "compi
 const engineFailed = (cause, err) => Object.assign(err || new Error(`engine ${cause}`), { loadCause: cause });
 /// THE DOWNLOAD IS COUNTED for the boot screen (index.html), module and packs
 /// together, so a slow line reads as progress rather than as a hang.
-let engineGot = 0, engineSaid = 0;
+let engineSaid = 0;
 const engineSay = () => {
   engineSaid = Date.now();
   if (window.__wfsimBootProgress) window.__wfsimBootProgress(engineGot, ENGINE_WASM_BYTES);
@@ -402,13 +412,18 @@ async function enginePack(url) {
 /// always travel as bytes.
 function spawnEngine() {
   const w = new Worker("/worker.js");
+  const failed = err => {
+    w.terminate();
+    w.dispatchEvent(new ErrorEvent("error", { message: String(err?.message || err), cancelable: true }));
+  };
+  w.onmessageerror = () => failed("Could not read a calculation worker reply");
   engineLoad().then(({ module, packs }) => {
     try {
       w.postMessage({ kind: "engine", module, packs });
     } catch (_) {
       w.postMessage({ kind: "engine", url: ENGINE_WASM, packs });
     }
-  }, (err) => w.postMessage({ kind: "engine", cause: err.loadCause }));
+  }, (err) => w.postMessage({ kind: "engine", cause: err.loadCause })).catch(failed);
   return w;
 }
 
@@ -456,6 +471,7 @@ function makeLane(pool = "reader") {
   const settleReaders = () => { readerInFlight = Math.max(0, readerInFlight - readerIds.size); readerIds.clear(); };
   const perish = (why) => {
     dead = true; workerFailed = true;
+    w.terminate();
     pending.forEach((res) => res({ ok: false, error: why, worker_dead: true }));
     pending.clear(); progress.clear(); calls.clear(); wd.clear(); busy = 0; settleReaders();
   };
@@ -483,7 +499,6 @@ function makeLane(pool = "reader") {
   // left to reach the page's error handler.
   w.onerror = (e) => {
     if (e && e.preventDefault) e.preventDefault();
-    dead = true;
     perish(String((e && e.message) || "worker failed to load"));
     laneLost(pool, "load");
     releaseAfterLaneFailed(Math.round(performance.now()), () => loadCause);
@@ -491,7 +506,7 @@ function makeLane(pool = "reader") {
   w.onmessage = (e) => {
     // ANY word from the worker is proof of life, including one about a request
     // whose progress nobody asked to see.
-    wd.heard();
+    wd.heard(e.data);
     if (e.data.kind === "load_failed") {
       loadCause = LOAD_CAUSES.includes(e.data.cause) ? e.data.cause : null;
       return;
@@ -559,7 +574,7 @@ function makeLane(pool = "reader") {
         busy += 1;
         if (!community) { readerIds.add(id); readerInFlight += 1; }
         if (onProgress) progress.set(id, onProgress);
-        w.postMessage({ ...msg, id });
+        try { w.postMessage({ ...msg, id }); } catch (err) { perish(String(err?.message || err)); }
       });
     },
     /// An ENDPOINT on this lane. Progress is asked for explicitly because only
