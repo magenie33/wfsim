@@ -972,160 +972,6 @@ function rivenGroups(meta, w, rows) {
   }));
 }
 
-const headlessSeatIndex = (v) =>
-  v === "exilus" ? HEADLESS_EXILUS : v === "stance" ? HEADLESS_STANCE
-    : (Number.isInteger(v) && v >= 0 && v < 10) ? v : -1;
-
-function headlessModFits(m, i) {
-  return (i !== HEADLESS_EXILUS || !!m.exilus) && ((i === HEADLESS_STANCE) === !!m.stance);
-}
-
-const headlessArcaneSeats = (a) => (Array.isArray(a.seats) && a.seats.length ? a.seats : (a.slot ? [a.slot] : []));
-
-const headlessArcaneEffects = (a, r) => {
-  const rk = (a && a.ranks) || [];
-  if (!rk.length) return [];
-  return rk[Math.max(0, Math.min(rk.length - 1, r))] || [];
-};
-
-let headlessShareIxMemo = null;
-function headlessShareIndex(meta) {
-  if (!headlessShareIxMemo || headlessShareIxMemo.meta !== meta) {
-    const to = new Map(), from = new Map();
-    const take = (x) => { if (x && x.si != null) { to.set(x.id, x.si); from.set(x.si, x.id); } };
-    (meta.weapons || []).forEach((w) => {
-      take(w);
-      (w.evolutions || []).forEach((t) => (t.options || []).forEach(take));
-    });
-    Object.values(meta.mod_pools || {}).forEach((list) => (list || []).forEach(take));
-    (meta.arcanes || []).forEach(take);
-    Object.values(meta.riven_stats || {}).forEach((list) => (list || []).forEach(take));
-    headlessShareIxMemo = { meta, index: { to, from } };
-  }
-  return headlessShareIxMemo.index;
-}
-
-function headlessItemAliases(kind, item, locales) {
-  const out = [item.id, item.name];
-  if (item.name_en) out.push(item.name_en);
-  for (const l of locales || []) {
-    const t = l && l[kind] && l[kind][item.id];
-    if (t) out.push(t);
-  }
-  for (const e of item.effects || []) out.push(e);
-  for (const d of item.desc_ranks || []) out.push(d);
-  return out;
-}
-
-async function headlessResolveRivenText(meta, w, text, host) {
-  if (w.no_riven) return headlessNo("no_riven", { because: "this weapon cannot equip a riven" });
-  const pool = (meta.riven_stats || {})[w.riven_class] || [];
-  const read = readRivenLines(text, pool, host.names());
-  if (read.error) return headlessNo(`riven_${read.error}`, { word: read.word });
-  const bonuses = read.lines.filter((x) => !x.malus);
-  const maluses = read.lines.filter((x) => x.malus);
-  if (bonuses.length < 2 || bonuses.length > 3 || maluses.length > 1) {
-    return headlessNo("riven_shape", { because: "a riven needs 2 or 3 bonuses and at most 1 malus" });
-  }
-  const rank = (meta.riven_rules || {}).max_rank ?? 8;
-  const base = await host.api("/api/riven", { weapon: w.id, rank, polarity: "madurai",
-    bonuses: bonuses.map((b) => ({ id: b.id, roll: 1 })), malus: maluses[0] ? { id: maluses[0].id, roll: 1 } : null });
-  if (!base || base.ok === false) return headlessNo("riven_failed", { because: (base && base.error) || "no answer" });
-  if ((base.illegal || []).length) return headlessNo("riven_illegal", { illegal: base.illegal });
-  const slots = bonuses.map((b, i) => ({ ...b, slot: String(i) })).concat(maluses.map((m) => ({ ...m, slot: "malus" })));
-  const values = [];
-  for (const sl of slots) {
-    const st = (base.stats || []).find((x) => x.slot === sl.slot);
-    if (!st) return headlessNo("riven_unread", { word: sl.word });
-    const value = st.unit === "x" ? sl.value : Math.sign(Number(st.shown)) * sl.value;
-    const slack = 0.5 * 10 ** -(st.decimals ?? 1) + 1e-9;
-    const [min, max] = [Number(st.min), Number(st.max)].sort((a, b) => a - b);
-    if (value < min - slack || value > max + slack) {
-      return headlessNo("riven_out_of_range", { stat: sl.id, value: sl.value, min: Number(st.min), max: Number(st.max) });
-    }
-    values.push({ id: sl.id, value, malus: sl.slot === "malus" });
-  }
-  const malusVal = values.find((s) => s.malus);
-  const resolved = await host.api("/api/riven", { weapon: w.id, rank, polarity: "madurai",
-    bonuses: values.filter((s) => !s.malus).map(({ id, value }) => ({ id, value })),
-    malus: malusVal ? { id: malusVal.id, value: malusVal.value } : null });
-  if (!resolved || resolved.ok === false) return headlessNo("riven_failed", { because: (resolved && resolved.error) || "no answer" });
-  const rolled = slots.map((sl) => ({ id: sl.id, roll: (resolved.stats || []).find((s) => s.slot === sl.slot)?.roll,
-    malus: sl.slot === "malus" }));
-  if (rolled.some((s) => !Number.isFinite(s.roll))) return headlessNo("riven_failed", { because: "could not resolve riven rolls" });
-  const spec = headlessWithDrafts(meta, {
-    bonuses: rolled.filter((x) => !x.malus).map(({ id, roll }) => ({ id, roll })),
-    malus: rolled.filter((x) => x.malus).map(({ id, roll }) => ({ id, roll }))[0] || null,
-    rank, polarity: "madurai",
-  });
-  const say = headlessSpeaker({}, {}, "en");
-  const name = headlessBoardRivenName(say, { bonuses: spec.bonuses.map((x) => x.id), malus: spec.malus ? spec.malus.id : null });
-  return {
-    ok: true, name, spec,
-    summary: {
-      name: resolved.name || name, shape: spec.shape, rank,
-      lines: slots.map((sl) => (resolved.stats || []).find((s) => s.slot === sl.slot)?.text).filter(Boolean),
-      bonuses: spec.bonuses.map((b) => ({ id: b.id, roll: Math.round(b.roll * 1000) / 1000 })),
-      malus: spec.malus ? { id: spec.malus.id, roll: Math.round(spec.malus.roll * 1000) / 1000 } : null,
-    },
-  };
-}
-
-function headlessShareCode(meta, w, axes, rivenEntry) {
-  if (typeof useHeadlessShareHost === "function") {
-    const say = headlessSpeaker({}, {}, "en");
-    useHeadlessShareHost({
-      index: headlessShareIndex(meta),
-      evoPrefixFor: (wid) => {
-        const x = headlessWeaponOf(meta, wid);
-        const first = (((x && x.evolutions) || [])[0]?.options || [])[0];
-        return first && first.id.startsWith(wid + "_") ? wid + "_" : "";
-      },
-      rivenName: (rv) => headlessBoardRivenName(say, rv),
-    });
-  }
-  const card = headlessModOf(meta);
-  const arcanesById = new Map((meta.arcanes || []).map((a) => [a.id, a]));
-  const slots = (axes.slots || []).map((s) => {
-    if (!s || !s.mod) return 0;
-    if (s.mod === "riven:link") return "~0";
-    const m = card(s.mod);
-    return (m && s.rank != null && s.rank !== m.max_rank) ? [s.mod, "", s.rank] : s.mod;
-  });
-  const arcs = (axes.arcane || []).filter((a) => a && a !== "none").map((a, i) => {
-    const def = arcanesById.get(a);
-    const rank = (axes.arcaneRank || [])[i];
-    return (def && rank != null && rank !== def.max_rank) ? [a, rank] : a;
-  });
-  const firstEvo = (((w && w.evolutions) || [])[0]?.options || [])[0];
-  const pre = firstEvo && firstEvo.id.startsWith(w.id + "_") ? w.id + "_" : "";
-  const evos = (w.evolutions || []).map((t) => {
-    const id = (axes.evoSel || {})[t.tier];
-    return id ? (pre && id.startsWith(pre) ? id.slice(pre.length) : id) : "";
-  });
-  while (evos.length && !evos[evos.length - 1]) evos.pop();
-  const rivens = rivenEntry ? [[
-    rivenEntry.name, rivenEntry.spec.shape, rivenEntry.spec.rank ?? 8, "M",
-    rivenEntry.spec.bonuses.map((b) => [b.id, r3(b.roll)]),
-    rivenEntry.spec.malus ? [rivenEntry.spec.malus.id, r3(rivenEntry.spec.malus.roll)] : 0,
-  ]] : [];
-  const dv = headlessDefaultValence(meta, w.id, null);
-  const md = axes.mode && axes.mode !== headlessDefaultMode(meta, w.id, null) ? axes.mode : 0;
-  const val = axes.valence && (axes.valence.element !== dv.element || axes.valence.bonus !== dv.bonus)
-    ? [axes.valence.element, r3(axes.valence.bonus)] : 0;
-  const da = headlessDefaultAssembly(meta, w.id, null);
-  const asm = axes.assembly && da
-    && (axes.assembly.grip !== da.grip || axes.assembly.loader !== da.loader || axes.assembly.link !== da.link)
-    ? (axes.assembly.link ? [axes.assembly.grip, axes.assembly.link, "link"] : [axes.assembly.grip, axes.assembly.loader]) : 0;
-  const payload = [2, w.id, 0, slots, arcs, evos, rivens, 0, 0, md, val, asm];
-  while (payload.length > 9 && !payload[payload.length - 1]) payload.pop();
-  const forms = [[SHARE_V_B62, packV4(payload)], [SHARE_V_B62_WIDE, packV5(payload)], [SHARE_V_TEXT, packV3(payload)]]
-    .filter(([, t]) => t != null)
-    .map(([v, t]) => v + t);
-  if (forms.length) return forms.sort((a, b) => a.length - b.length)[0];
-  return SHARE_V_PLAIN + b64urlEnc(new TextEncoder().encode(JSON.stringify(payload)));
-}
-
 const HEADLESS_QUERIES = [
   {
     id: "builder.weapons.find",
@@ -1291,30 +1137,7 @@ const HEADLESS_QUERIES = [
       slot: { kind: "seat", what: "0-7, or \"exilus\" / \"stance\"" },
       limit: { kind: "number", min: 1, max: 40, what: "rows to return, default 12" },
     },
-    run({ weapon, query = "", slot, limit = 12 }, host) {
-      const w = headlessWeapon(host, weapon);
-      if (w.ok === false) return w;
-      const meta = host.meta();
-      const card = headlessModOf(meta);
-      const onScreen = host.screen_weapon() === w.id;
-      const pool = onScreen && host.screen_mods ? host.screen_mods() : (w.mods || []).map(card).filter(Boolean);
-      const i = slot == null ? null : headlessSeatIndex(slot);
-      const locales = host.names();
-      const q = String(query || "").normalize("NFKC");
-      const hits = pool.filter((m) => (i == null || headlessModFits(m, i))
-        && (!q || headlessHit(headlessItemAliases("mods", m, locales).map((s) => String(s).normalize("NFKC")), q)));
-      return {
-        weapon: w.id,
-        found: hits.length,
-        rows: hits.slice(0, limit).map((m) => ({
-          id: m.id, name: m.name, polarity: m.polarity, max_rank: m.max_rank,
-          drain: onScreen && host.screen_mod_drain ? host.screen_mod_drain(m) : m.drain,
-          ...(m.exilus ? { exilus: true } : {}), ...(m.stance ? { stance: true } : {}),
-          effects: (m.effects || []).slice(0, 4),
-        })),
-        ...(hits.length > limit ? { more: hits.length - limit } : {}),
-      };
-    },
+    run(args, host) { return headlessFindMods(args, host); },
   },
   {
     id: "builder.arcanes.find",
@@ -1326,30 +1149,7 @@ const HEADLESS_QUERIES = [
       seat: { kind: "number", min: 0, max: 1, what: "arcane seat, default 0" },
       limit: { kind: "number", min: 1, max: 40, what: "rows to return, default 12" },
     },
-    run({ weapon, query = "", seat = 0, limit = 12 }, host) {
-      const w = headlessWeapon(host, weapon);
-      if (w.ok === false) return w;
-      const meta = host.meta();
-      const poolName = (w.arcane_pools || [])[seat];
-      const allowed = w.arcanes;
-      const pool = !poolName ? [] : (meta.arcanes || []).filter((a) =>
-        a.id !== "none" && headlessArcaneSeats(a).includes(poolName)
-        && (allowed ? allowed.includes(a.id) : !(a.equip_classes || []).length || a.equip_classes.includes(w.class)));
-      const locales = host.names();
-      const q = String(query || "").normalize("NFKC");
-      const hits = pool.filter((a) => !q || headlessHit(
-        headlessItemAliases("arcanes", a, locales).concat(headlessArcaneEffects(a, a.max_rank))
-          .map((s) => String(s).normalize("NFKC")), q));
-      return {
-        weapon: w.id, seat,
-        found: hits.length,
-        rows: hits.slice(0, limit).map((a) => ({
-          id: a.id, name: a.name, max_rank: a.max_rank,
-          effects: headlessArcaneEffects(a, a.max_rank).slice(0, 4),
-        })),
-        ...(hits.length > limit ? { more: hits.length - limit } : {}),
-      };
-    },
+    run(args, host) { return headlessFindArcanes(args, host); },
   },
   {
     id: "builder.evolutions.list",
@@ -1409,53 +1209,7 @@ const HEADLESS_QUERIES = [
       exilus: { kind: "string", what: "which id in build.mods sits in the exilus slot" },
       riven: { kind: "string", what: "optional typed riven stats (e.g. '+150% Critical Chance +120% Critical Damage -30% Zoom'); range-checked and embedded in the link" },
     },
-    async run({ build, exilus, riven }, host) {
-      const b = build || host.screen_build();
-      if (!b) return headlessNo("missing_argument", { argument: "build", wants: "object" });
-      const w = headlessWeapon(host, b.weapon);
-      if (w.ok === false) return w;
-      const meta = host.meta();
-      let rivenEntry = null;
-      const cleanMods = (b.mods || []).filter((x) => x && x !== BOARD_RIVEN_SLOT);
-      const hadPlaceholder = (b.mods || []).includes(BOARD_RIVEN_SLOT);
-      if (riven) {
-        const res = await headlessResolveRivenText(meta, w, riven, host);
-        if (res.ok === false) return res;
-        rivenEntry = res;
-      }
-      let axes;
-      try {
-        axes = headlessStateAxes(meta, { ...b, mods: cleanMods }, w.id, exilus);
-      } catch (e) {
-        return headlessNo("invalid_build", { because: String((e && e.message) || e) });
-      }
-      if (rivenEntry) {
-        const empty = axes.slots.slice(0, 8).findIndex((s) => !s.mod);
-        if (empty < 0) {
-          return headlessNo("slots_full", {
-            because: hadPlaceholder ? "too many mods alongside the riven placeholder"
-              : "all 8 main mod slots are occupied; remove one mod to seat the riven",
-          });
-        }
-        axes.slots[empty] = { mod: "riven:link", pol: null, rank: rivenEntry.spec.rank };
-      }
-      const wire = {
-        ...headlessSeat(meta, { weapon: w.id, ...axes }),
-        ...(rivenEntry ? { rivens: [{ id: "link", name: rivenEntry.name, spec: rivenEntry.spec }] } : {}),
-      };
-      const panel = await host.api("/api/panel", wire);
-      if (!panel || panel.ok === false) {
-        return headlessNo("invalid_build", { because: panel ? panel.error : "no answer" });
-      }
-      const code = headlessShareCode(meta, w, axes, rivenEntry);
-      const url = `${host.origin}${headlessWeaponPath(meta.weapons || [], w.id)}?b=${code}`;
-      return {
-        weapon: w.id,
-        url,
-        ...(rivenEntry ? { riven: rivenEntry.summary } : {}),
-        note: "Open this link in WFSim to simulate the fight, optimize locally in the browser, or save the build to a WFSim account.",
-      };
-    },
+    run(args, host) { return headlessBuildLink(args, host); },
   },
   {
     id: "shell.method.read",
