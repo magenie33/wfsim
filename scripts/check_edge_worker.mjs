@@ -57,10 +57,14 @@ const FILES = {
   "/index.md": "text/markdown",
   "/mechanics.md": "text/markdown",
   "/mechanics/zh/beam-weapons.md": "text/markdown",
+  "/mechanics/ja/beam-weapons.md": "text/markdown",
+  "/mechanics/tc/beam-weapons.md": "text/markdown",
   "/pkg/live.wasm": "application/wasm",
   "/": "text/html",
   "/mechanics": "text/html",
   "/mechanics/zh/beam-weapons": "text/html",
+  "/mechanics/ja/beam-weapons": "text/html",
+  "/mechanics/tc/beam-weapons": "text/html",
 };
 const assets = {
   async fetch(req) {
@@ -93,6 +97,14 @@ check("direct mechanics .md twin declares UTF-8 and names the HTML page as canon
     && (mechCanon.headers.get("content-type") || "").toLowerCase().includes("charset=utf-8")
     && (mechCanon.headers.get("link") || "").includes("https://wfsim.app/mechanics/zh/beam-weapons"),
   `${mechCanon && mechCanon.headers.get("content-type")} | ${mechCanon && mechCanon.headers.get("link")}`);
+const mechJaMd = await edgeServe(get("/mechanics/ja/beam-weapons", { accept: "text/markdown" }), env);
+check("localized /mechanics/ja article serves its markdown twin on Accept: text/markdown",
+  mechJaMd && (mechJaMd.headers.get("content-type") || "").startsWith("text/markdown"),
+  mechJaMd && mechJaMd.headers.get("content-type"));
+const mechTcCanon = await edgeServe(get("/mechanics/tc/beam-weapons.md"), env);
+check("direct /mechanics/tc .md twin names the HTML page as canonical",
+  mechTcCanon && (mechTcCanon.headers.get("link") || "").includes("https://wfsim.app/mechanics/tc/beam-weapons"),
+  mechTcCanon && mechTcCanon.headers.get("link"));
 const wasm = await edgeServe(get("/pkg/live.wasm"), env);
 check("a hashed file is the edge's", wasm && wasm.status === 200, wasm && wasm.status);
 const gone = await edgeServe(get("/pkg/gone.wasm"), env);

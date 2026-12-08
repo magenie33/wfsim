@@ -1,0 +1,131 @@
+beam-weapons:
+  title: Armas de Feixe
+  seo_title: "Armas de Feixe no Warframe: Curva de Aquecimento, Tiro Múltiplo M² e Cadeias | WFSim"
+  short_title: Armas de Feixe
+  subtitle: >-
+    Como armas de disparo Contínuo calculam taxa de tiques, aquecimento por alvo,
+    DoTs de status quadráticos (M²), travas de Penetração e cadeias em área.
+  card_stats: >-
+    1º tique escala com Cadência · aquecimento em 5 estágios · DoT M² · 53 modos contínuos
+  description: >-
+    Guia completo de armas de feixe (contínuas) no Warframe: primeiro tique escalado
+    pela Cadência de Tiro, máquina de aquecimento de 5 estágios por alvo, DoTs M²
+    com Tiro Múltiplo fundido, trava de Penetração e cadeias da Torid Encarnado.
+  faq:
+    - q: O primeiro tique de uma arma de feixe no Warframe sempre causa 20% de dano fixo?
+      a: >-
+        Não. O relógio de aquecimento pré-avança 1 ÷ Cadência de Tiro antes do Tique 1
+        ser resolvido, então o Tique 1 vale Floor + (1 - Floor) × min(1, 1 ÷ (Cadência × T_rise)).
+        A Phantasma Prime tem piso base de 2%, resultando em 15.6% no Tique 1 a 12 de Cadência
+        e 8.8% a 24 de Cadência.
+    - q: Por que Tiro Múltiplo escala DoTs de armas de feixe ao quadrado (M²)?
+      a: >-
+        Em um mesmo alvo, M feixes se fundem em um único tique cuja Chance de Status
+        multiplica por M e cujo dano base por proc também multiplica por M. Para Ígneo,
+        Tóxico, Elétrico, Gasoso e Cortante, mais procs (×M) vezes base maior (×M) gera
+        escala quadrática M².
+    - q: Penetração adiciona origens extras de cadeia na Torid Encarnado ou Ignis Quimérica?
+      a: >-
+        Não. Qualquer feixe com esfera de dano terminal (radius > 0) trava a profundidade
+        de Penetração em 0, anulando tanto Penetração inata quanto de mods. Apenas feixes
+        de cadeia com radius == 0 (Amprex, Glaxion Tenet, Cycron Tenet, Nukor Kuva e
+        Larkspur) ganham origens extras de cadeia via Penetração.
+    - q: Recarregar faz a arma de feixe perder todo o aquecimento imediatamente?
+      a: >-
+        Não. Ao parar de atirar, cada alvo retém 100% do aquecimento por 0.8 s antes de
+        decair linearmente em 1.2 s. Armas de recarga rápida como a Phantasma Prime (0.5 s)
+        mantêm 100% do aquecimento no mesmo alvo, enquanto a Glaxion Tenet (2.0 s) reseta a frio.
+    - q: Mods como Sinister Reach, Ruinous Extension ou Firestorm aumentam o alcance das cadeias?
+      a: >-
+        Não. Sinister Reach e Ruinous Extension aumentam apenas o comprimento do feixe
+        principal (e dos tentáculos da Ocucor), enquanto Firestorm amplia apenas esferas
+        de dano terminais (como a esfera de 2.3 m da Torid Encarnado). Nenhum deles estende
+        a distância dos saltos da cadeia.
+
+magnetic-electricity:
+  title: Status Magnético e Elétrico
+  seo_title: "Status Magnético e Elétrico no Warframe: Quebra 2/(1+W), S² e Âncora de Cabeça | WFSim"
+  short_title: Magnético e Elétrico
+  subtitle: >-
+    Matemática de quebra Magnética em dois estágios (0.5%/acúmulo, ponto fraco inato W
+    inverso, dupla aplicação S² de Dano de Status) e a piscina compartilhada de Elétrico/Gasoso.
+  card_stats: >-
+    0.5%/acúmulo · norm. 2/(1+W) · Dano de Status S² · 630 armas indexadas
+  description: >-
+    Fórmula exata de quebra Magnética em dois estágios no Warframe (0.5%/acúmulo,
+    normalização inversa 2/(1+W), dupla aplicação S² em Dano de Status), todas as 5 faixas
+    W de armas e a regra da âncora de cabeça L do último acúmulo em Elétrico e Gasoso.
+  faq:
+    - q: Por que armas diferentes causam danos de quebra Magnética diferentes no mesmo escudo?
+      a: >-
+        A quebra Magnética parte de MaxPool × 0.5% × Acúmulos, divide por 1 + max(W, 0) × V
+        usando o bônus inato de ponto fraco W da arma quebradora e multiplica pelo fator A do alvo.
+        Em humanoides padrão (V = 1, A = 2), o fator líquido é 2 ÷ (1 + W): armas W = 0 (todas as
+        Corpo a Corpo, Nukor Kuva, Amprex) causam exatamente 2× o dano de quebra de armas W = 1.0
+        (Lanka, Rubico Prime, Nataruk).
+    - q: Dano de Status aplica duas vezes (S²) no DoT Elétrico da quebra Magnética?
+      a: >-
+        Sim. O multiplicador de Dano de Status S escala o pacote único de quebra do Estágio 1
+        uma vez, e o proc Elétrico forçado do Estágio 2 herda essa fonte já escalada e multiplica
+        por S novamente, produzindo escala quadrática S² (+90% Dano de Status gera 3.61× nos tiques).
+    - q: Equipar Precisão Letal ou mods de Acerto na Cabeça reduz o dano da quebra Magnética?
+      a: >-
+        Não. W é uma propriedade inata fixa da arma e nunca muda com mods, arcanos ou evoluções.
+        Além disso, acertar 1 proc Elétrico comum na cabeça após a quebra ancora toda a piscina
+        em L = 1 + AcertoNaCabeça%, amplificando inclusive a semente da quebra Magnética.
+    - q: A quebra Magnética escala com +Magnético% ou com os mods da arma preparadora?
+      a: >-
+        Não. Todos os modificadores vêm exclusivamente da arma que quebra o Escudo ou a Guarda
+        Reforçada. O Estágio 2 ignora +Magnético% e escala com +Elétrico%, Dano de Status (S²),
+        Duração de Status e Dano de Facção (F²) da arma quebradora.
+    - q: Como funciona o bônus de cabeça L quando misturo tiros na cabeça e no corpo com Elétrico ou Gasoso?
+      a: >-
+        Sementes antigas preservam seu dano fixado, mas a parte do corpo do acúmulo mais recente
+        define imediatamente L = 1 + AcertoNaCabeça% e o crédito de abate na cabeça para toda a
+        piscina. Um único proc final no corpo derruba toda a piscina para L = 1.0, enquanto um
+        proc final na cabeça eleva todos os acúmulos ativos para L = 1 + AcertoNaCabeça%.
+
+extra-hits:
+  title: Golpes Extras e IPS Oculto
+  seo_title: "Golpes Extras no Warframe: Laceração Tóxica, Sussurro de Xata, Munição Elemental e F³ | WFSim"
+  short_title: Golpes Extras
+  subtitle: >-
+    Como Laceração Tóxica (271 modos de IPS oculto), Sussurro de Xata (Explosivo F³),
+    todos os 6 bônus de Munição Elemental, Acid Shells, Debilitação, Duplicação e Influência funcionam.
+  card_stats: >-
+    Facção F³ · todos os 6 Munição Elemental · cadeias Acid Shells · 271 modos IPS oculto
+  description: >-
+    Guia completo de Golpes Extras no Warframe: Laceração Tóxica (271 modos com IPS oculto,
+    glaives arremessadas 1×), Sussurro de Xata (ramo direto de projétil e Explosivo 5 m F³),
+    todos os 6 bônus de Munição Elemental e prioridades, Acid Shells, Debilitação, Duplicação e Influência.
+  faq:
+    - q: Por que a Laceração Tóxica lê uma divisão Colisivo/Perfurante/Cortante diferente do cartão da arma?
+      a: >-
+        Armas de projétil guardam o cartão e o dano na entidade do projétil, enquanto o
+        comportamento de impacto da arma mantém um padrão de terços iguais (33.3/33.3/33.3)
+        ou herdado. A Laceração Tóxica sempre lê esse painel oculto da arma para mods físicos —
+        por isso +120% Perfurante na Akarius Prime (oculta 10/80/10) aumenta a Laceração em +34.3%.
+    - q: Como Golpes Extras aplicam Dano de Facção três vezes (F³)?
+      a: >-
+        O acerto gatilho da arma já carrega F¹, o Golpe Extra multiplica esse acerto por F
+        novamente (F²), e qualquer DoT gerado por um Golpe Extra com dano substitui a Base
+        Modificada pelo próprio Golpe Extra (com todos os mods elementais inclusos) e aplica F
+        uma terceira vez (F³).
+    - q: Por que apenas Sussurro de Xata dispara a partir de detonações Explosivas?
+      a: >-
+        Laceração Tóxica e Munição Elemental rejeitam dano originado de procs, enquanto Sussurro
+        de Xata constrói um pacote vinculado à arma sem esse bloqueio — disparando tanto nas
+        expirações de 1.5 s quanto em cada vizinho sobrevivente em 5 m a F³ com o parêntese
+        elemental restaurado da arma.
+    - q: Os 6 bônus de Munição Elemental acumulam entre si ou funcionam em Formas Encarnadas?
+      a: >-
+        Não. Caminho da Seda (Max), Municiamento / Runa Daemonium / Sangodae / Gastroparesia
+        (Medium) e a recarga da Reconifex (Low) disputam 1 único espaço por arma e ficam
+        suprimidos em Formas Encarnadas — apenas a Cadência de Tiro (+30% × Força) da Runa
+        Daemonium permanece ativa em ambos os casos.
+    - q: Por que Duplicação (Armas Brancas) e Influência (Armas Brancas) escalam builds tão diferentes?
+      a: >-
+        Duplicação (Armas Brancas) repete o snapshot Pré-CO apenas em críticos amarelos exatos
+        de Tier 1 (0% Condition Overload, acerto F¹, sem acionar Laceração/Xata/Influência),
+        enquanto Influência (Armas Brancas) propaga o snapshot Pós-CO em 20 m com acerto F² e
+        DoT F³ de base completa até em procs forçados de postura com 0% de fatia.

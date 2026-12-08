@@ -1,46 +1,114 @@
-# Mechanics reference articles published at /mechanics and /mechanics/zh.
-# Each entry names one slug served as static HTML and as a markdown twin (.md),
-# with weapon mentions auto-linked to /weapons/<Wiki_Name>.
+# Mechanics reference articles published at /mechanics and /mechanics/<lang>.
+# English (/mechanics/<slug>) is the canonical source of truth and automatic
+# fallback for any locale missing a translated markdown file.
 
 index:
   en:
     title: Warframe Mechanics Reference
+    seo_title: Warframe Mechanics Reference — Damage, Status & Weapon Formulas
     card_title: WFSim Mechanics
     card_stats: >-
-      Warframe damage & status formulas · clickable weapon links · plain Markdown twins
+      Calibrated damage & status formulas · interactive simulators · Markdown twins
     description: >-
-      Warframe damage, status, and weapon mechanics reference with formulas,
-      worked examples, and clickable links to each weapon in WFSim.
+      In-game calibrated Warframe damage, status, and weapon mechanics encyclopedia
+      with interactive simulators, clickable weapon links, and Markdown twins.
   zh:
-    title: Warframe 机制参考
-    card_title: WFSim 机制参考
+    title: 星际战甲机制百科
+    seo_title: 星际战甲机制百科 — 伤害、异常与武器结算公式
+    card_title: WFSim 机制百科
     card_stats: >-
-      Warframe 伤害与异常公式 · 全武器图标直链 · 纯静态页面与 Markdown 孪生
+      实测校准伤害与异常公式 · 在线试算器 · 全武器图标直链与 Markdown 孪生
     description: >-
-      Warframe 伤害、异常与武器结算机制参考手册，含完整公式与算例，
-      文中提及的具体武器均可直接点击进入 WFSim 对应武器页。
+      经游戏内实测校准的星际战甲伤害、异常与武器结算机制百科，含交互试算器、
+      可验证手算例、全武器直链与 Markdown 孪生页面。
+  tc:
+    title: Warframe 機制百科
+    seo_title: Warframe 機制百科 — 傷害、異常與武器結算公式
+    card_title: WFSim 機制百科
+    card_stats: >-
+      實測校準傷害與異常公式 · 線上試算器 · 全武器圖示直連與 Markdown 孿生
+    description: >-
+      經遊戲內實測校準的 Warframe 傷害、異常與武器結算機制百科，附互動試算器、
+      完整算例、全武器直連與 Markdown 孿生頁面。
+  ja:
+    title: Warframe メカニクス事典
+    seo_title: Warframe メカニクス事典 — ダメージ・状態異常・武器計算式
+    card_title: WFSim メカニクス
+    card_stats: >-
+      実測準拠の計算式 · インタラクティブ試算 · 武器リンクと Markdown ツイン
+    description: >-
+      ゲーム内実測で検証済みの Warframe ダメージ・状態異常・武器メカニクス事典。
+      インタラクティブ試算器、武器リンク、Markdown ツインを完備。
+  ko:
+    title: Warframe 메커니즘 백과
+    seo_title: Warframe 메커니즘 백과 — 피해·상태이상·무기 계산식
+    card_title: WFSim 메커니즘
+    card_stats: >-
+      실측 검증 계산식 · 인터랙티브 시뮬레이터 · 무기 링크 및 Markdown 트윈
+    description: >-
+      인게임 실측으로 검증된 Warframe 피해·상태이상·무기 메커니즘 백과사전.
+      인터랙티브 시뮬레이터, 무기 직링크, Markdown 트윈 제공.
+  pt:
+    title: Referência de Mecânicas do Warframe
+    seo_title: Mecânicas do Warframe — Fórmulas de Dano, Status e Armas
+    card_title: WFSim Mecânicas
+    card_stats: >-
+      Fórmulas calibradas em jogo · simuladores interativos · versões Markdown
+    description: >-
+      Enciclopédia calibrada em jogo sobre mecânicas de dano, status e armas de
+      Warframe com simuladores interativos, links de armas e gêmeos em Markdown.
+  es:
+    title: Referencia de Mecánicas de Warframe
+    seo_title: Mecánicas de Warframe — Fórmulas de Daño, Estado y Armas
+    card_title: WFSim Mecánicas
+    card_stats: >-
+      Fórmulas calibradas en juego · simuladores interactivos · versiones Markdown
+    description: >-
+      Enciclopedia calibrada en juego de mecánicas de daño, estado y armas de
+      Warframe con simuladores interactivos, enlaces de armas y copias en Markdown.
+  ru:
+    title: Справочник механик Warframe
+    seo_title: Механики Warframe — формулы урона, статуса и оружия
+    card_title: WFSim Механики
+    card_stats: >-
+      Калиброванные формулы · интерактивные симуляторы · Markdown-версии
+    description: >-
+      Калиброванная по игре энциклопедия механик урона, статуса и оружия Warframe
+      с интерактивными симуляторами, ссылками на оружие и Markdown-копиями.
 
 articles:
   - slug: beam-weapons
-    updated: "2026-11-27"
+    updated: "2026-12-08"
     catalog: beam-roster
+    widget: beam-ramp
     category:
       en: Weapon Archetypes
       zh: 武器机制
+      tc: 武器機制
+      ja: 武器アーキタイプ
+      ko: 무기 유형
+      pt: Arquétipos de Armas
+      es: Arquetipos de Armas
+      ru: Типы оружия
     en:
-      title: Beam Weapons (Continuous) Mechanics & Damage Calculation
+      title: Beam Weapons
+      seo_title: Warframe Beam Weapons Mechanics — Ramp-Up, M² DoT & Chains
       short_title: Beam Weapons
+      subtitle: >-
+        How Held (Continuous) weapons calculate tick rate, per-target ramp-up,
+        quadratic M² status DoTs, Punch Through gates, and area chains.
       card_stats: >-
         First tick scales with Fire Rate · 5-stage ramp-up · M² status DoT · 53 continuous modes
       description: >-
-        Fire-rate-dependent first-tick pre-advance, 5-stage per-target ramp-up
-        lifecycle, quadratic M² status DoT multishot scaling, center-beam
-        exceptions, terminal-radius Punch Through gate, and Torid Incarnon math.
+        How Warframe beam (continuous) weapons calculate damage: Fire-Rate-scaled
+        first tick, 5-stage per-target ramp-up, quadratic M² status DoTs, Punch
+        Through gates, and Torid Incarnon chains.
       source: en/beam-weapons.md
       queries:
         - how do Warframe beam weapons calculate ramp-up and first tick
         - Warframe beam multishot status DoT scaling
         - Torid Incarnon sphere and chain mechanics
+        - does Punch Through work on Torid Incarnon or Ignis Wraith
       faq:
         - q: Does a beam weapon's first tick always deal a fixed 20% damage in Warframe?
           a: >-
@@ -60,9 +128,24 @@ articles:
             depth to 0, overriding both innate and modded Punch Through. Only radius == 0
             chaining beams such as Amprex, Tenet Glaxion, Tenet Cycron, Kuva Nukor, and
             Larkspur gain extra chain origins via Punch Through.
+        - q: Why does Primed Firestorm boost Torid Incarnon crowd damage so much?
+          a: >-
+            Every enemy inside Torid Incarnon's terminal damage sphere spawns its own
+            independent 5-hop chain (3.288x total per origin). Enlarging the 2.3 m sphere
+            with Primed Firestorm (+44%) captures 4 to 6 origins in tight grids, multiplying
+            total crowd hits by 4x to 6x, though sphere-edge origins do not receive multishot.
+        - q: Does reloading reset a beam weapon's damage ramp-up?
+          a: >-
+            Only if the idle gap exceeds the 0.8 s grace delay per target. Phantasma Prime's
+            0.5 s reload stays inside the 0.8 s grace window and resumes at 100% ramp, whereas
+            Tenet Glaxion's 2.0 s reload exhausts both the 0.8 s delay and 1.2 s decay and
+            resets cold.
     zh:
-      title: 射线武器（持续型武器）计算机制全解析
-      short_title: 射线武器机制
+      title: 射线武器
+      seo_title: 星际战甲射线武器机制 — 预热曲线、M² 异常与连锁计算
+      short_title: 射线武器
+      subtitle: >-
+        持续型射线武器的跳频弹耗、5 阶段单目标预热曲线、多重平方 M² 持续异常、穿透门控与群体连锁完整规则。
       card_stats: >-
         首跳随射速变化 · 5 阶段预热曲线 · 多重平方 M² 异常 · 53 个射线形态索引
       description: >-
@@ -83,17 +166,36 @@ articles:
           a: >-
             不行。凡是带有末端伤害半径（半径 > 0）的射线，穿透深度均会被锁死为 0；只有半径为 0 的常规连锁射线
             （如安培克斯、信条·冷冻光束步枪、信条·循环离子枪、赤毒·努寇微波枪、翠雀）支持穿透多起点。
+        - q: 为什么烈焰风暴 Prime 能让托里德灵化群伤翻 4 到 6 倍？
+          a: >-
+            托里德灵化 2.3 米末端球体内的每一名敌人都会独立发射一整套 5 跳连锁（每起点合计 3.288×）。
+            烈焰风暴 Prime（+44%）扩大球体触达范围后可一次框入 4–6 个起点，使总群体段数放大 4–6 倍（球缘起点不吃多重）。
+        - q: 换弹一定会让射线武器的预热清零吗？
+          a: >-
+            不一定。每个目标停火后拥有 0.8 秒零衰减保持期：幻离子 Prime（0.5 秒换弹）续火无缝保持 100% 满预热，
+            而信条·冷冻光束步枪（2.0 秒换弹）会耗尽 0.8 秒保持与 1.2 秒衰减，彻底跌回冷态。
 
   - slug: magnetic-electricity
-    updated: "2026-11-27"
+    updated: "2026-12-08"
     catalog: weakness-tiers
     category:
       en: Status Effects
       zh: 异常状态
+      tc: 異常狀態
+      ja: 状態異常
+      ko: 상태이상
+      pt: Efeitos de Status
+      es: Estados Alterados
+      ru: Эффекты статуса
     widget: magnetic-break
     en:
-      title: Magnetic & Electricity Status Mechanics & Calculation (incl. Gas)
+      title: Magnetic & Electricity Status
+      seo_title: Warframe Magnetic & Electricity Mechanics — Break Damage & Headshot Pools
       short_title: Magnetic & Electricity
+      subtitle: >-
+        Two-stage Magnetic break math (0.5%/stack, inverse innate weakpoint W,
+        S² Status Damage double-dip) and the shared Electricity/Gas latest-stack
+        headshot pool.
       card_stats: >-
         0.5%/stack · 2/(1+W) weakpoint norm · S² status damage · 630 weapons indexed
       description: >-
@@ -105,6 +207,7 @@ articles:
         - how does Warframe Magnetic break damage work
         - why do different weapons deal different Magnetic break damage in Warframe
         - Warframe Electricity and Gas headshot double dip latest stack rule
+        - does Status Damage double dip on Magnetic break in Warframe
       faq:
         - q: Why do different weapons deal different Magnetic break damage against the same shield?
           a: >-
@@ -125,9 +228,23 @@ articles:
             headshot-kill classification. A later body proc drops the whole pool to L = 1.0;
             a later headshot proc pulls every living seed (including Magnetic break seeds)
             onto head landing.
+        - q: Does +Magnetic damage or Deadhead increase or reduce Magnetic break damage?
+          a: >-
+            +Magnetic% does nothing to Magnetic break damage (Stage 2 scales with the
+            breaking weapon's +Electricity% instead). Deadhead and headshot mods never
+            alter innate W, and can actually amplify the break DoT once a post-break
+            headshot Electricity proc pulls the pool onto head landing L.
+        - q: Does Electricity refresh duration or stun like Heat?
+          a: >-
+            No. Electricity merges active stacks into one tick per second, but every stack
+            expires on its own independent 6 s timer without refreshing, and its ~3 s host
+            stun cannot refresh while active.
     zh:
-      title: 磁力与电击异常计算机制全解析（含毒气对照）
+      title: 磁力与电击异常
+      seo_title: 星际战甲磁力与电击异常机制 — 破防电公式、W 分档与爆头落点
       short_title: 磁力与电击异常
+      subtitle: >-
+        磁力破防双阶段精确公式（0.5%/层、原生弱点 W 反向归一化、异常伤双吃 S²）与电击/毒气最新层爆头落点池。
       card_stats: >-
         0.5%/层 · 原生弱点 W 反向归一化 · 异常伤双吃 S² · 630 把武器全档索引
       description: >-
@@ -148,17 +265,35 @@ articles:
           a: >-
             每层旧种子原封不动保留，但整个合并池的落点倍率 L = 1 + 爆头伤害% 与爆头击杀归属完全由最新挂上去的那一层决定。
             破防后补一枪爆头电，甚至可以把磁力破防电的大种子一并拉上头部落点。
+        - q: 堆磁力元素或装死首赋能会影响磁力破防电伤害吗？
+          a: >-
+            磁力破防完全无视 +磁力%（第二段吃击破武器的 +电击%）；死首与爆头卡绝不改变武器原生 W，
+            反而在破防后补一枪爆头电时，能把破防电大种子一并拉上 L = 1 + 爆头伤%。
+        - q: 电击异常会像火焰一样刷新持续时间和硬直吗？
+          a: >-
+            不会。电击虽合并成 1 个数字每秒跳一次，但每层各自独立 6 秒过期不刷新，且约 3 秒硬直在持续期间无法刷新。
 
   - slug: extra-hits
-    updated: "2026-11-30"
+    updated: "2026-12-08"
     catalog: extra-hit-reads
     category:
       en: Damage Pipeline
       zh: 伤害结算
+      tc: 傷害結算
+      ja: ダメージ計算
+      ko: 피해 파이프라인
+      pt: Pipeline de Dano
+      es: Cálculo de Daño
+      ru: Конвейер урона
     widget: extra-hit
     en:
-      title: Extra Hits Mechanics & Damage Calculation
+      title: Extra Hits & Hidden IPS
+      seo_title: Warframe Extra Hits Mechanics — Toxic Lash, Xata's Whisper & Elemental Ammo
       short_title: Extra Hits
+      subtitle: >-
+        How Toxic Lash (271 hidden IPS modes), Xata's Whisper (Blast F³),
+        all 6 Elemental Ammo buffs, Acid Shells, Primary Debilitate, Melee
+        Duplicate, and Melee Influence resolve secondary damage instances.
       card_stats: >-
         F³ triple-dip · all 6 Elemental Ammo buffs · Acid Shells chains · 271 hidden IPS modes
       description: >-
@@ -172,6 +307,7 @@ articles:
         - how do Warframe Extra Hits calculate Toxic Lash and Xata's Whisper
         - why do physical mods behave weirdly with Toxic Lash on projectile weapons
         - Warframe Extra Hit faction triple dip and hidden IPS split
+        - do Silken Stride or Resupply work on Incarnon forms
       faq:
         - q: Why does Toxic Lash read a different Impact/Puncture/Slash split than the weapon card?
           a: >-
@@ -193,9 +329,24 @@ articles:
             F again (F²), and any status DoT created by the Extra Hit applies F a third
             time (F³) while using the Extra Hit itself (with all elemental mods baked
             in) as its Modded Base Damage.
+        - q: Do Silken Stride, Resupply, or Demonium Rune stack or work in Incarnon Forms?
+          a: >-
+            No. All 6 Elemental Ammo buffs compete for one slot per firearm
+            (Silken Stride Max > Resupply / Demonium Rune / Sangodae / Gastroparesis
+            Medium > Reconifex Low) and stop in Incarnon Forms — though Demonium Rune's
+            +30% x Strength Fire Rate stays active in both cases.
+        - q: Why do Xata's Whisper or Resupply headshot kills fail to stack Primary Deadhead?
+          a: >-
+            Script-created Extra Hit packets carry no weakpoint hit proxy. Standard
+            weapon kills (Primary Merciless, Galvanized Chamber) and plain head-part
+            checks (Pax Bolt, Perigale) still trigger, while hit-proxy weakpoint kills
+            (Primary/Secondary Deadhead, Galvanized Scope/Crosshairs, Cyte-09 Evade) do not.
     zh:
-      title: 额外打击段计算机制与隐藏物理面板全解析
-      short_title: 额外打击段机制
+      title: 额外打击段与隐藏物理面板
+      seo_title: 星际战甲额外打击段机制 — 剧毒鞭笞隐藏面板、真理密语与六大元素弹药
+      short_title: 额外打击段
+      subtitle: >-
+        剧毒鞭笞（271 个隐藏物理错位形态）、真理密语（爆炸 F³）、全 6 个元素弹药优先级、酸性弹药、主要·衰弱与双快照近战赋能。
       card_stats: >-
         六大元素弹药全覆盖 · 歧视三吃 F³ · 酸性弹药链式爆尸 · 271 个隐藏错位形态
       description: >-
@@ -214,7 +365,15 @@ articles:
             真理密语在命中回调里现场构造一份绑定原武器实体的伤害包：保留原命中的弱点部位（唯一双吃爆头），
             投射物武器走投射物自身面板（不踩剧毒鞭笞的隐藏面板坑），且不像剧毒鞭笞那样拦截异常来源伤害——
             因此爆炸引爆能触发真理密语，直接打出 F³ 虚空直伤并补回全武器元素括号。
-        - q: 额外打击段为什么能实现派系歧视三吃（F³）？
+        - q: 额外打击段为什么能让派系歧视三吃（F³）？
           a: >-
-            武器直伤已乘过 1 次歧视（F¹），额外打击段在直伤外再乘 1 次（F²），而有伤害额外段挂出的持续异常
-            直接以额外段伤害本身作为基底并乘第 3 次歧视（F³），同时把全部元素卡一并带入 DoT 基底。
+            武器直伤已含 F¹，额外段直伤再乘一次（F²），而有伤额外段挂出的强制 DoT 以额外段自身替换修正基伤并再乘第三次歧视（F³），
+            同时把武器上全部元素卡一并滚进 DoT 基底。
+        - q: 蛛丝步法、补给、烙魔符文能叠加吗？灵化形态能触发吗？
+          a: >-
+            都不能。全部 6 个元素弹药共享每把枪唯一 1 个槽位（蛛丝步法最高 > 补给/烙魔符文/霜花/胃无力中 > 侦察者低），
+            且进入灵化形态时全部停用——唯独烙魔符文的 +30% × 强度 射速增益在灵化和被覆盖时依然生效。
+        - q: 为什么真理密语或补给爆头补刀经常不叠死首？
+          a: >-
+            脚本新建的额外段伤害包没有弱点碰撞代理。常规击杀（无情、镀层分裂）和仅查头部标记（和平电闪、月面狂风）正常计层，
+            但校验弱点碰撞代理的死首、镀层瞄具/准心与 Cyte-09 闪避续时不会计层。
