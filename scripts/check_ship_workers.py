@@ -111,6 +111,8 @@ def exercise(script, failure=False, readiness_failure=False, mirror_only=False):
                 "publish the staged native library after the channel and before the edge"
             website = next(c for c in calls if any(a.endswith("ship_website.py") for a in c.get("args", [])))
             assert calls.index(deploys[1]) < calls.index(website) < calls.index(deploys[2]), calls
+            indexnow = next(c for c in calls if any(a.endswith("ping_indexnow.py") for a in c.get("args", [])))
+            assert calls.index(deploys[2]) < calls.index(indexnow) < len(calls) - 2, calls
             assert [c["kind"] for c in calls[-2:]] == ["bot", "verify"], calls[-2:]
             assert calls[-1]["bot"], "the full publication must verify the bot"
         builds = [c for c in calls if "build_site_app.py" in " ".join(c.get("args", []))]
@@ -125,6 +127,7 @@ def main():
     exercise(args.ship_script, failure=True)
     exercise(args.ship_script, readiness_failure=True)
     exercise(args.ship_script, mirror_only=True)
+    subprocess.run([sys.executable, str(Path(__file__).with_name("check_indexnow.py"))], check=True)
     print("publication checks passed: one build, backend before channel and edge, backend failure stops release")
 
 

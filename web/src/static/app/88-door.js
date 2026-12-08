@@ -226,6 +226,14 @@ const HEADLESS_PAGE_HOST = {
   origin: LIVE_ORIGIN,
   screen_weapon: () => (weaponInfo($("weapon").value) || {}).id || null,
   screen_build: () => (weaponInfo($("weapon").value) ? buildPayload() : null),
+  screen_mods: () => buildPool(),
+  screen_mod_drain: (m) => modDrain(m, m.max_rank),
+  screen_evos: () => evoSel,
+  screen_evo_lines: (o) => evoLines(o),
+  screen_modes: (w) => ({
+    current: mode,
+    modes: modeOpts(w).map(([id, label, off]) => ({ id, label, ...(off ? { unavailable: off } : {}) })),
+  }),
 };
 
 /// THE HEADLESS QUERIES ON THE DOOR, run with the page as their host. `page`

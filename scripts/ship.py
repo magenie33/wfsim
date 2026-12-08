@@ -241,6 +241,12 @@ def main() -> None:
     # THE MCP SERVER AFTER THE PUSH, from the same tree: its engine is the one
     # just published, and a server deployed ahead of the site answers with it.
     run(shutil.which("npx") or "npx", "--yes", WRANGLER, "deploy", "-c", str(ROOT / "mcp" / "wrangler.jsonc"))
+    # Notify IndexNow-participating search engines once the live site and key
+    # file are deployed. Non-fatal so a transient ping error never blocks ship.
+    ping_cmd = [sys.executable, str(ROOT / "scripts" / "ping_indexnow.py")]
+    if os.environ.get("WFSIM_RELEASE_BASE"):
+        ping_cmd += ["--base", os.environ["WFSIM_RELEASE_BASE"]]
+    subprocess.run(ping_cmd, cwd=ROOT)
     # …AND THE BOT, the same engine on a server nothing else deploys to.
     if not args.no_bot:
         import ship_bot  # noqa: E402

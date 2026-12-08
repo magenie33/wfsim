@@ -12,6 +12,8 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const { HEADLESS_QUERIES, HEADLESS_RETIRED, headlessCheckArgs, headlessSchema, headlessToolName, headlessUnknown,
   headlessSeat, headlessStateAxes } =
   await import(pathToFileURL(resolve(ROOT, "mcp/headless.js")));
+const { decodeShare, useShareHost } =
+  await import(pathToFileURL(resolve(ROOT, "worker/share_codec.js")));
 
 let failed = 0;
 const check = (name, ok, detail = "") => {
@@ -105,6 +107,73 @@ check("...and its cards by name, not id", top && top.mods.every((m) => !/^[a-z0-
 const stats = top && await run("builder.stats.read", { build: top.build });
 check("a row's build reads the stats panel", !!stats && Array.isArray(stats.forms) && stats.forms.length > 0,
   JSON.stringify(stats).slice(0, 300));
+
+const zhMods = await run("builder.mods.find", { weapon: "torid", query: "膛线" });
+check("mods are found by Chinese name with no page", zhMods.found > 0 && zhMods.rows.some((r) => r.id === "serration"),
+  JSON.stringify(zhMods).slice(0, 300));
+const exMods = await run("builder.mods.find", { weapon: "torid", slot: "exilus", limit: 40 });
+check("exilus slot filter returns only exilus mods", exMods.found > 0 && exMods.rows.every((r) => r.exilus) && !exMods.rows.some((r) => r.id === "serration"),
+  JSON.stringify(exMods).slice(0, 300));
+const zhArc = await run("builder.arcanes.find", { weapon: "torid", query: "主要·无情" });
+check("arcanes are found by Chinese name with no page", zhArc.found > 0 && zhArc.rows.some((r) => r.id === "primary_merciless"),
+  JSON.stringify(zhArc).slice(0, 300));
+const evos = await run("builder.evolutions.list", { weapon: "torid" });
+check("evolutions list returns Incarnon tiers with no page", (evos.tiers || []).length >= 4 && evos.tiers[0].options.length > 0,
+  JSON.stringify(evos).slice(0, 300));
+const modes = await run("builder.modes.list", { weapon: "torid" });
+const valModes = await run("builder.modes.list", { weapon: "kuva_bramma" });
+const kitModes = await run("builder.modes.list", { weapon: "catchmoon_primary" });
+check("modes list exposes modes, valence, and modular assembly",
+  (modes.modes || []).some((m) => m.id === "cycle") && !!valModes.valence && !!kitModes.assembly,
+  JSON.stringify({ modes, val: valModes.valence, asm: kitModes.assembly }).slice(0, 300));
+
+const linkRes = top && await run("builder.build.link", { build: top.build });
+const shareTo = new Map(), shareFrom = new Map();
+const takeSi = (x) => { if (x && x.si != null) { shareTo.set(x.id, x.si); shareFrom.set(x.si, x.id); } };
+meta.weapons.forEach((w) => { takeSi(w); (w.evolutions || []).forEach((t) => (t.options || []).forEach(takeSi)); });
+Object.values(meta.mod_pools || {}).forEach((xs) => xs.forEach(takeSi));
+(meta.arcanes || []).forEach(takeSi);
+Object.values(meta.riven_stats || {}).forEach((xs) => xs.forEach(takeSi));
+useShareHost({
+  index: { to: shareTo, from: shareFrom },
+  evoPrefixFor: (wid) => {
+    const w = meta.weapons.find((x) => x.id === wid);
+    const first = (((w && w.evolutions) || [])[0]?.options || [])[0];
+    return first && first.id.startsWith(wid + "_") ? wid + "_" : "";
+  },
+  rivenName: (rv) => (rv.bonuses || []).join("/"),
+});
+const linkCode = linkRes && new URL(linkRes.url).searchParams.get("b");
+const linkDec = linkCode && await decodeShare(linkCode);
+check("builder.build.link produces a share link that decodes back to the build",
+  !!linkDec && linkDec.w === top.build.weapon
+  && top.build.mods.every((m) => linkDec.slots.some((s) => s.mod === m.split("@")[0])),
+  JSON.stringify({ url: linkRes?.url, dec: linkDec }).slice(0, 300));
+
+const sampleRiven = api("/api/riven", {
+  weapon: "torid", rank: 8, polarity: "madurai",
+  bonuses: [{ id: "critical_chance", roll: 1 }, { id: "critical_damage", roll: 1 }],
+  malus: { id: "zoom", roll: 1 },
+});
+const rivenLine = (sampleRiven.stats || []).map((s) => s.text).join(" ");
+const rivenLink = await run("builder.build.link", { build: { weapon: "torid", mods: ["serration"] }, riven: rivenLine });
+const rivenCode = rivenLink?.url && new URL(rivenLink.url).searchParams.get("b");
+const rivenDec = rivenCode && await decodeShare(rivenCode);
+check("builder.build.link parses a riven card and embeds it in the share link",
+  !!rivenDec && rivenDec.w === "torid" && rivenDec.rivens.length === 1
+  && rivenDec.rivens[0].s.bonuses.length === 2 && rivenDec.rivens[0].s.malus?.id === "zoom",
+  JSON.stringify({ rivenLine, rivenLink, rivenDec }).slice(0, 300));
+
+const badRiven = await run("builder.build.link", { build: { weapon: "torid", mods: ["serration"] }, riven: "+999% Critical Chance +120% Critical Damage" });
+check("builder.build.link refuses an out-of-range riven value",
+  badRiven.ok === false && badRiven.reason === "riven_out_of_range", JSON.stringify(badRiven));
+const badBuild = await run("builder.build.link", { build: { weapon: "torid", mods: ["not_a_real_mod"] } });
+check("builder.build.link refuses an invalid build",
+  badBuild.ok === false && badBuild.reason === "invalid_build", JSON.stringify(badBuild));
+const fullMods = (meta.weapons.find((w) => w.id === "torid").mods || []).slice(0, 8);
+const fullSlots = await run("builder.build.link", { build: { weapon: "torid", mods: fullMods }, riven: rivenLine });
+check("builder.build.link refuses seating a riven when all 8 main slots are full",
+  fullSlots.ok === false && fullSlots.reason === "slots_full", JSON.stringify(fullSlots));
 
 // THE RIVEN ANALYST WITH NO PAGE: published rows against the riven-free #1.
 const rvBoard = (await host.board("acceltra_prime")) || [];

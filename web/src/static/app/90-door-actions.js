@@ -879,63 +879,6 @@ const AGENT_ACTIONS = [
     run() { return agentRunSummary() || agentNo("nothing_measured", { try: "simulator.run.start" }); },
   },
   {
-    id: "builder.mods.find",
-    query: true,
-    what: "Find mods this weapon can seat, by name or effect; with a slot, only the ones that slot takes.",
-    anchor: "#mod-slots",
-    needs_weapon: true,
-    args: { ...agentFind, slot: { kind: "seat", what: "0-7, or \"exilus\" / \"stance\"" } },
-    run({ query = "", limit = 12, slot }) {
-      const q = query.trim().toLowerCase();
-      const i = slot == null ? null : agentSeat(slot);
-      return agentFound(buildPool().filter((m) => (i == null || modFitsSlot(m, i)) && searchHit(m, q)), limit,
-        (m) => ({ id: m.id, name: m.name, polarity: m.polarity, max_rank: m.max_rank,
-          drain: modDrain(m, m.max_rank), effects: (m.effects || []).slice(0, 4) }));
-    },
-  },
-  {
-    id: "builder.arcanes.find",
-    query: true,
-    what: "Find the arcanes a seat of this weapon takes.",
-    anchor: "#arcane-slots",
-    needs_weapon: true,
-    args: { ...agentFind, seat: { kind: "number", min: 0, max: 1, what: "arcane seat, default 0" } },
-    run({ query = "", limit = 12, seat = 0 }) {
-      const q = query.trim().toLowerCase();
-      return agentFound(arcanePool(seat).filter((a) => searchHit(a, q)), limit,
-        (a) => ({ id: a.id, name: a.name, max_rank: a.max_rank, effects: effectsAt(a, a.max_rank).slice(0, 4) }));
-    },
-  },
-  {
-    id: "builder.evolutions.list",
-    query: true,
-    what: "List Incarnon tiers, options and current selections.",
-    anchor: "#evo-rows",
-    needs_weapon: true,
-    args: {},
-    run() {
-      return {
-        tiers: weaponEvos().map((t) => ({
-          tier: t.tier, installed: evoSel[t.tier] || null,
-          options: (t.options || []).map((x) => ({ id: x.id, name: x.name, lines: evoLines(x),
-            ...(x.broken ? { broken: "does not work in game; simulated as no effect" } : {}) })),
-        })),
-      };
-    },
-  },
-  {
-    id: "builder.modes.list",
-    query: true,
-    what: "List how this weapon can be played, and why a mode is unavailable where it is.",
-    anchor: "#mode-row",
-    needs_weapon: true,
-    args: {},
-    run() {
-      return { current: mode, modes: modeOpts(weaponInfo($("weapon").value) || {})
-        .map(([id, label, off]) => ({ id, label, ...(off ? { unavailable: off } : {}) })) };
-    },
-  },
-  {
     id: "simulator.enemies.find",
     query: true,
     what: "Find targets for the fight by name, in any language the page speaks.",

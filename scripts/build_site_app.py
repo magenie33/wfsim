@@ -64,6 +64,7 @@ def yload(text: str):
 from fetch_images import is_image
 import data_packs
 import mechanics_site
+from ping_indexnow import INDEXNOW_KEY, sitemap_lastmod
 import rust_tokens
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -2214,7 +2215,8 @@ def prerender(flagged: str, catalog: Path) -> None:
         prefix = url.removeprefix(SITE + "/").split("/", 1)[0]
         articles_by_lang[prefix if prefix in articles_by_lang else "en"].append(url)
     en_urls = [SITE + p for p in localized_paths] + articles_by_lang["en"]
-    lastmod_tag = f"<lastmod>{archived_at}</lastmod>" if archived_at else ""
+    lastmod = sitemap_lastmod(archived_at)
+    lastmod_tag = f"<lastmod>{lastmod}</lastmod>" if lastmod else ""
 
     def write_urlset(filename: str, page_urls: list[str]) -> str:
         body = ('<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -2236,6 +2238,7 @@ def prerender(flagged: str, catalog: Path) -> None:
     xml_tree.fromstring(sitemap_index.encode("utf-8"))
     put(APP / "sitemap.xml", sitemap_index)
     put(APP / "robots.txt", robots_txt())
+    put(APP / f"{INDEXNOW_KEY}.txt", f"{INDEXNOW_KEY}\n")
     ship_agent_files(by_slot, mechanics_entries, frame_specs, companion_specs)
     ship_privacy(flagged)
     named = ", ".join("/" + path for path, *_ in shell_pages)
@@ -2889,8 +2892,9 @@ def ship_agent_files(by_slot: dict, mechanics_entries: list[dict] = (),
             {"identifier": f"urn:air:{host}:mcp:wfsim", "displayName": "WFSim MCP server",
              "type": "application/mcp-server-card+json", "url": card,
              "representativeQueries": ["best measured build for Soma Prime without a riven",
+                                       "find mods, arcanes, evolutions and modes for Torid",
+                                       "validate a Warframe build or riven and get a WFSim calculator link",
                                        "stats panel for a Warframe weapon build",
-                                       "find a Warframe weapon by its Chinese name",
                                        "save this build to my WFSim account"]},
             {"identifier": f"urn:air:{host}:a2a:wfsim", "displayName": "WFSim A2A agent",
              "type": "application/a2a-agent-card+json", "url": f"{SITE}/.well-known/agent-card.json",
