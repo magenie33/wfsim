@@ -1,8 +1,8 @@
-> 出处：WF模拟（WFSim）机制参考 | 原文：https://wfsim.app/mechanics/zh/magnetic-electricity | 更新：2026-11-27 | English：https://wfsim.app/mechanics/magnetic-electricity | 引用说明：https://wfsim.app/reuse
+> 出处：WFSim 机制参考 | 原文：https://wfsim.app/mechanics/zh/magnetic-electricity | 更新：2026-11-27 | English：https://wfsim.app/mechanics/magnetic-electricity | 引用说明：https://wfsim.app/reuse
 
 # 【Warframe｜星际战甲】磁力与电击异常计算机制全解析
 
-> **整理与署名**：WFSim（WF模拟）｜[wfsim.app](https://wfsim.app)  
+> **整理与署名**：WFSim｜[wfsim.app](https://wfsim.app)  
 > **范围**：Warframe 中**磁力**与**电击**异常（及底层同源的**毒气**异常）的伤害结算规则、全武器基础弱点分档与完整算例。
 
 ---
@@ -370,7 +370,7 @@ flowchart LR
 
 ---
 
-*本文由 **WFSim（WF模拟）** 整理发布，欢迎在保留署名的前提下自由转发。更多武器底层机制与精确伤害计算请访问：[wfsim.app](https://wfsim.app)*
+*本文由 **WFSim** 整理发布，欢迎在保留署名的前提下自由转发。更多武器底层机制与精确伤害计算请访问：[wfsim.app](https://wfsim.app)*
 
 ## 附录：全站武器原生弱点加成 W 完整索引
 

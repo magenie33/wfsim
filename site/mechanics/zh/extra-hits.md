@@ -1,8 +1,8 @@
-> 出处：WF模拟（WFSim）机制参考 | 原文：https://wfsim.app/mechanics/zh/extra-hits | 更新：2026-11-30 | English：https://wfsim.app/mechanics/extra-hits | 引用说明：https://wfsim.app/reuse
+> 出处：WFSim 机制参考 | 原文：https://wfsim.app/mechanics/zh/extra-hits | 更新：2026-11-30 | English：https://wfsim.app/mechanics/extra-hits | 引用说明：https://wfsim.app/reuse
 
 # 【Warframe｜星际战甲】额外打击段计算机制与隐藏物理面板全解析
 
-> **整理与署名**：WFSim（WF模拟）｜[wfsim.app](https://wfsim.app)  
+> **整理与署名**：WFSim｜[wfsim.app](https://wfsim.app)  
 > **范围**：Warframe 全游戏额外打击段家族完整结算规则——**剧毒鞭笞**（含 271 个隐藏物理面板错位形态）、**真理密语**（投射物直击分支与 5 米爆炸邻近 `F³` 联动）、共享底层路径的**元素弹药家族全 6 成员**（**蛛丝步法**、**补给**、**烙魔符文**、**霜花**、**胃无力**、**[侦察者](https://wfsim.app/weapons/Reconifex)**）、**酸性弹药**爆尸联动、**主要·衰弱**（对比**次要·妨害**），以及双快照近战赋能（**近战·刃影**与**近战·侵染**）。
 
 ---
@@ -372,7 +372,7 @@ flowchart TD
 
 ---
 
-*本文由 **WFSim（WF模拟）** 整理发布，欢迎在保留署名的前提下自由转发。更多武器底层机制与精确伤害计算请访问：[wfsim.app](https://wfsim.app)*
+*本文由 **WFSim** 整理发布，欢迎在保留署名的前提下自由转发。更多武器底层机制与精确伤害计算请访问：[wfsim.app](https://wfsim.app)*
 
 ## 附录：全武器隐藏物理面板错位完整索引
 
