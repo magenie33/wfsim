@@ -290,7 +290,7 @@ function renderRivenAnalysisReport(record) {
   const box = $("riven-analysis-report"), v = record.result.verdict, w = weaponInfo(record.request.weapon);
   const state = analysisFrozenState(record);
   const notes = headlessRivenGradeNotes(pageSay(), v);
-  box.innerHTML = `<article class="analysis-report"><div class="analysis-heading"><div><h3>${escHtml(record.origin.riven_name || tr("Riven"))}</h3><p class="sim-hint">${escHtml(benchmarkName(record.origin.ruler))}</p></div><div class="analysis-grade"><b>${v.grade}<small>/100</small></b><span>${escHtml(tr("Riven grade"))}</span></div></div>`
+  box.innerHTML = `<article class="analysis-report"><div class="analysis-heading"><div><h3>${escHtml(record.origin.riven_name || tr("Riven"))}</h3><p class="sim-hint">${escHtml(benchmarkName(record.origin.ruler))}</p></div><div class="analysis-heading-side"><div class="analysis-grade"><b>${v.grade}<small>/100</small></b><span>${escHtml(tr("Riven grade"))}</span></div>${SHARE_ENABLED ? `<button type="button" class="ghost-btn small" data-analysis-share-top>${escHtml(tr("Share analysis"))}</button>` : ""}</div></div>`
     + `<div class="analysis-metrics"><div><span>${escHtml(tr("Score"))} · ${escHtml(tr((META.metrics || []).find(metric => metric.id === v.metric)?.label || v.metric))}</span><b>${escHtml(v.shown)}</b></div><div><span>${escHtml(tr("vs the best riven-free build"))}</span><b>${v.gain == null ? "—" : escHtml(gainPct(v.gain))}</b></div><div><span>${escHtml(tr("The board's best riven-free build"))}</span><b>${v.top == null ? "—" : escHtml(v.top)}</b></div></div>`
     + `<p class="sim-hint">${escHtml(new Date(v.at).toLocaleString())} · ${escHtml(tr("Engine"))}: ${escHtml(record.engine)}${record.engine !== ENGINE_ID ? ` · ${escHtml(tr("Measured with a different engine version."))}` : ""}</p>`
     + deliveryRecordHtml(record.result.delivery)
@@ -299,7 +299,14 @@ function renderRivenAnalysisReport(record) {
     + `<div class="analysis-actions"><a class="ghost-btn" href="${analysisOptimizerLink(record)}">${escHtml(tr("Optimizer record"))}</a><button class="cu-btn" data-analysis-share>${escHtml(tr("Share analysis"))}</button></div>`
     + `<div class="analysis-share" hidden></div></article>`;
   wireAnalysisBuild(box, record);
-  box.querySelector("[data-analysis-share]").onclick = () => openAnalysisShare(record, state, box.querySelector(".analysis-share")).catch(userTaskFailed);
+  const shareHost = box.querySelector(".analysis-share");
+  const openShare = () => openAnalysisShare(record, state, shareHost).catch(userTaskFailed);
+  box.querySelector("[data-analysis-share]").onclick = openShare;
+  const topShare = box.querySelector("[data-analysis-share-top]");
+  if (topShare) topShare.onclick = () => {
+    openShare();
+    shareHost.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  };
 }
 async function openAnalysisBuild(record) {
   if (presetWeapon() !== record.request.weapon) throw new Error("This result belongs to another weapon.");
@@ -311,18 +318,55 @@ async function openAnalysisBuild(record) {
 }
 async function openAnalysisShare(record, state, host) {
   if (!host.hidden) { host.hidden = true; return; }
-  host.hidden = false; host.textContent = tr("loading…");
-  const url = await shareUrl(null, null, { state });
-  if (!host.isConnected || presetWeapon() !== record.request.weapon) return;
+  host.hidden = false;
+  const weapon = record.request.weapon;
+  const prepared = prepareShare({ state });
+  let url = prepared.plainUrl || inlineShareUrl(weapon, prepared.inline);
   const v = record.result.verdict;
-  const text = [`${weaponEntryName(weaponInfo(record.request.weapon))} · ${tr("Riven Analyst")} — WFSim`, benchmarkName(record.origin.ruler),
+  const lines = await shareText({ state });
+  if (!host.isConnected || presetWeapon() !== weapon) return;
+  const formatText = (link) => [`${weaponEntryName(weaponInfo(weapon))} · ${tr("Riven Analyst")} — WFSim`, benchmarkName(record.origin.ruler),
     `${tr("Riven grade")}: ${v.grade}/100 · ${tr("Score")}: ${v.shown}`,
     `${tr("vs the best riven-free build")}: ${v.gain == null ? "—" : gainPct(v.gain)}`,
-    ...await shareText({ state }), ...headlessRivenGradeNotes(pageSay(), v), `${tr("Engine")}: ${record.engine}`, url].join("\n");
-  host.innerHTML = `<p class="sim-hint">${escHtml(tr("Share the analysis text with its build link. The link opens the build; the dated score stays in the text."))}</p><textarea rows="7" readonly aria-label="${escHtml(tr("Share analysis"))}"></textarea><button class="ghost-btn" data-analysis-copy>${escHtml(tr("copy as text"))}</button><span role="status"></span>`;
-  host.querySelector("textarea").value = text;
-  host.querySelector("[data-analysis-copy]").onclick = async () => {
-    try { await navigator.clipboard.writeText(text); host.querySelector('[role="status"]').textContent = tr("text copied"); }
-    catch (_) { host.querySelector("textarea").select(); host.querySelector('[role="status"]').textContent = tr("press Ctrl+C to copy the selected link"); }
+    ...lines, ...headlessRivenGradeNotes(pageSay(), v), `${tr("Engine")}: ${record.engine}`, link].join("\n");
+  const native = typeof navigator.share === "function";
+  host.innerHTML = `<p class="sim-hint">${escHtml(tr("Share the analysis text with its build link. The link opens the build; the dated score stays in the text."))}</p>`
+    + `<div class="sh-row"><input class="sh-url" type="text" readonly value="${escHtml(url)}">`
+    + `<button type="button" class="cu-btn sh-primary" data-analysis-link>${escHtml(tr("copy link"))}</button>`
+    + `<button type="button" class="cu-btn" data-analysis-copy>${escHtml(tr("copy as text"))}</button>`
+    + (native ? `<button type="button" class="cu-btn" data-analysis-native>${escHtml(tr("share…"))}</button>` : "")
+    + `</div><textarea rows="7" readonly aria-label="${escHtml(tr("Share analysis"))}"></textarea><span role="status"></span>`;
+  const urlInput = host.querySelector(".sh-url");
+  const area = host.querySelector("textarea");
+  const status = host.querySelector('[role="status"]');
+  const syncUrl = (next) => {
+    url = next;
+    urlInput.value = url;
+    area.value = formatText(url);
   };
+  syncUrl(url);
+  urlInput.onclick = () => urlInput.select();
+  host.querySelector("[data-analysis-link]").onclick = async () => {
+    track("share.create", weapon, 1);
+    track("share.entry", "riven_analyst");
+    try { await navigator.clipboard.writeText(url); status.textContent = tr("link copied"); presetToast(tr("link copied")); }
+    catch (_) { urlInput.select(); status.textContent = tr("press Ctrl+C to copy the selected link"); }
+  };
+  host.querySelector("[data-analysis-copy]").onclick = async () => {
+    track("share.create", weapon, 2);
+    track("share.entry", "riven_analyst");
+    try { await navigator.clipboard.writeText(area.value); status.textContent = tr("text copied"); }
+    catch (_) { area.select(); status.textContent = tr("press Ctrl+C to copy the selected link"); }
+  };
+  const nat = host.querySelector("[data-analysis-native]");
+  if (nat) nat.onclick = async () => {
+    track("share.create", weapon, 3);
+    track("share.entry", "riven_analyst");
+    try { await navigator.share({ title: `${weaponEntryName(weaponInfo(weapon))} · ${tr("Riven Analyst")} — WFSim`, text: area.value, url }); }
+    catch (_) { /* closed */ }
+  };
+  prepared.code.then(code => storedShareUrl(weapon, code)).then(shortUrl => {
+    if (shortUrl && shortUrl.includes("/s/")) prepared.plainUrl = shortUrl;
+    if (shortUrl && shortUrl !== url && host.isConnected && !host.hidden && presetWeapon() === weapon) syncUrl(shortUrl);
+  }).catch(() => {});
 }

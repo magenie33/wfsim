@@ -943,12 +943,17 @@ function buildBarCfg() {
     noun: BUILD_NOUN,
     // Sharing belongs to the BUILD bar: what travels is the open build, plus
     // everything needed to reproduce its number.
-    extra: SHARE_ENABLED ? `<button class="pchip share">${escHtml(tr("share"))}</button>` : "",
+    extra: SHARE_ENABLED
+      ? `<button class="pchip share">${escHtml(tr("share"))}</button>`
+        + (SHARE_CARD_ENABLED ? `<button class="pchip share-card">${escHtml(tr("Generate build image"))}</button>` : "")
+      : "",
     share: SHARE_ENABLED ? (p, host) => openBuildShare("preset", host,
       {state:{...p.state, weapon:p.scope || p.state.weapon || presetWeapon()}, board:p.builtin ? p.board : null}) : null,
     onExtra: (bar) => {
       const b = bar.querySelector(".share");
       if (b) b.onclick = (e) => { e.stopPropagation(); openSharePanel(bar); };
+      const c = bar.querySelector(".share-card");
+      if (c) c.onclick = (e) => { e.stopPropagation(); openSharePanel(bar, "bar", null, { autoCard: true }); };
     },
     load: () => loadPresetList(BUILDS),
     store: (ps) => storePresetList(BUILDS, ps),

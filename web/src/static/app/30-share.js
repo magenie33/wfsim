@@ -585,7 +585,7 @@ let incomingShare = null;
 /// one panel, opened for that build. The caller makes it the open build first,
 /// so the bar names what is shared, and the panel opens under the bar — or,
 /// for a `build` that is not opened (a finalist), under `host`.
-function openBuildShare(from, host, build) {
+function openBuildShare(from, host, build, opts = {}) {
   const bar = $("preset-bar-builder-builds");
   const at = host || bar;
   if (!at) return;
@@ -593,7 +593,7 @@ function openBuildShare(from, host, build) {
   const panel = at.querySelector(".pshare");
   if (!panel) return;
   panel.hidden = true;
-  openSharePanel(at, from, build);
+  openSharePanel(at, from, build, opts);
   at.scrollIntoView({ block: "nearest", behavior: "smooth" });
 }
 
@@ -603,10 +603,10 @@ document.addEventListener("click", (e) => { if (e.target.closest("#sim-share")) 
 // The share panel: the link, as a link, as text, or through the system's share
 // sheet — with the sharer's result beside it when they ask for that.
 /// The optional simulation and card both describe the open editor build.
-async function openSharePanel(bar, from = "bar", build = null) {
+async function openSharePanel(bar, from = "bar", build = null, opts = {}) {
   const slot = bar.querySelector(".pshare");
   if (!slot) return;
-  if (!slot.hidden) { slot.hidden = true; return; }
+  if (!slot.hidden && !opts.autoCard) { slot.hidden = true; return; }
   slot.hidden = false;
   // Each opening owns its async render; a slow link for a previous row cannot replace this one.
   const panel = document.createElement("div");
@@ -619,6 +619,7 @@ async function openSharePanel(bar, from = "bar", build = null) {
   const openBuild = !build || (from === "finder" && current && sameBoardRef(boardRef(build), ref));
   const weapon = linkedBuild?.state.weapon || presetWeapon();
   const prepared = prepareShare(linkedBuild);
+  const openIdentity = openBuild ? cardBuildIdentity() : null;
   const original = openBuild && incomingShare && incomingShare.preset === activePreset && incomingShare.key === prepared.key ? incomingShare.url : "";
   let signer, signing = false, measured = null, run = null, revision = 0;
   let bUrl = prepared.plainUrl || inlineShareUrl(weapon, prepared.inline);
@@ -629,6 +630,13 @@ async function openSharePanel(bar, from = "bar", build = null) {
     if (url.includes("/s/")) prepared.plainUrl = url;
     return url;
   });
+  // Pre-warm card assets and showcase standing while the user reads the panel.
+  const cardImagesReady = SHARE_CARD_ENABLED && openBuild && typeof cardImages === "function"
+    ? cardImages(weaponInfo(weapon)).catch(() => null)
+    : null;
+  const standingReady = SHARE_CARD_ENABLED && openBuild && accountState.account && showcasePick({ ranks: {} }).on
+    ? showcaseStanding().catch(() => null)
+    : null;
   const active = () => panel.isConnected && !slot.hidden && slot.firstChild === panel;
   const draw = () => {
     const native = typeof navigator.share === "function";
@@ -778,18 +786,18 @@ async function openSharePanel(bar, from = "bar", build = null) {
     };
     const full = panel.querySelector(".sh-full");
     if (full) full.onclick = async () => {
-      if (prepareShare().key !== prepared.key) {
+      if (cardBuildIdentity() !== openIdentity) {
         panel.querySelector(".sh-progress").textContent = tr("Build changed");
         return;
       }
-      let cardUrl = bUrl;
-      if (!measured && !cardUrl.includes("/s/")) {
-        try {
-          const shortUrl = await Promise.race([plainReady, new Promise((r) => setTimeout(() => r(null), 1500))]);
-          if (shortUrl && shortUrl.includes("/s/")) cardUrl = bUrl = shortUrl;
-        } catch (_) { /* keep inline url */ }
-      }
-      openShareClaim(panel, cardUrl, measured, weapon, from).catch(() => {
+      const urlReady = !measured && !bUrl.includes("/s/")
+        ? Promise.race([plainReady, new Promise((r) => setTimeout(() => r(null), 500))])
+            .then((shortUrl) => shortUrl && shortUrl.includes("/s/") ? (bUrl = shortUrl) : bUrl)
+            .catch(() => bUrl)
+        : Promise.resolve(bUrl);
+      openShareClaim(panel, bUrl, measured, weapon, from, {
+        images: cardImagesReady, urlReady, standing: standingReady,
+      }).catch(() => {
         const note = panel.querySelector(".sh-more .sh-note");
         if (note) note.textContent = tr("Image unavailable");
       });
@@ -827,6 +835,11 @@ async function openSharePanel(bar, from = "bar", build = null) {
     actions.forEach(button => { button.disabled = false; });
   };
   draw();
+  const triggerAutoCard = () => {
+    if (!opts.autoCard || !SHARE_CARD_ENABLED || !openBuild || !active()) return;
+    const full = panel.querySelector(".sh-full");
+    if (full && !full.disabled) full.click();
+  };
   signer = await signerReady;
   if (!active()) return;
   if (signer) {
@@ -834,7 +847,9 @@ async function openSharePanel(bar, from = "bar", build = null) {
     if (signer.locked) track("door.seen", "share");
     showSigner();
   }
+  if (opts.autoCard && !signing) triggerAutoCard();
   await refreshLink();
+  if (opts.autoCard && signing) triggerAutoCard();
 }
 
 /// WHAT A SHARER MAY SHOW OF THEMSELVES on the card (`cardShowcase`): name,
@@ -843,14 +858,23 @@ async function openSharePanel(bar, from = "bar", build = null) {
 /// same consent the ranking asks. Which figures is remembered in this browser.
 const SHOWCASE_PICK = "wfsim-card-showcase";
 const SHOWCASE_ITEMS = [["rank", "Contributor rank"], ["points", "Points"], ["week", "Weekly ranking"], ["recent", "Monthly ranking"], ["all", "All-time ranking"]];
+let showcaseCache = null;
 async function showcaseStanding() {
   if (!accountState.account) return null;
   const account = accountState.account;
-  const d = await accountCall("GET", "/api/account/devices");
-  if (account !== accountState.account) return null;
-  return d && d.named && d.points > 0
-    ? { name: accountName(accountState.account), points: d.points, ranks: d.ranks || {},
-      contributor_rank: d.contributor_rank || null } : null;
+  if (showcaseCache && showcaseCache.account === account && Date.now() - showcaseCache.at < 60000) {
+    return showcaseCache.ready;
+  }
+  const ready = (async () => {
+    const d = await accountCall("GET", "/api/account/devices");
+    if (account !== accountState.account) return null;
+    return d && d.named && d.points > 0
+      ? { name: accountName(accountState.account), points: d.points, ranks: d.ranks || {},
+        contributor_rank: d.contributor_rank || null } : null;
+  })();
+  showcaseCache = { account, at: Date.now(), ready };
+  ready.catch(() => { if (showcaseCache?.ready === ready) showcaseCache = null; });
+  return ready;
 }
 /// THE SHARER'S PICK, or the default: their rank, their points and their best
 /// place. A pick kept from before the rank was offered gains it once (`ranked`).
@@ -879,8 +903,18 @@ function showcaseOf(st, pick, mark) {
 /// sharer's result when the panel is sending one, their name when the link is
 /// signed, drawn from the paid half's answer for that link and nothing else,
 /// and the showcase the sharer chose.
+function cardBuildIdentity() {
+  const p = sharePayload();
+  // Auto-planned Forma polarities settle asynchronously after opening a board
+  // build; compare the build's equipped choices rather than slot polarities.
+  const modsOnly = (p[3] || []).map((s) => (Array.isArray(s) ? [s[0], s.length > 2 ? s[2] : null] : [s, null]));
+  return JSON.stringify([activePreset, p[1], modsOnly, p[4], p[5], p[6], p[9], p[10], p[11], p[12]]);
+}
+
+const SHARE_CARD_CACHE = new Map();
+const SHARE_CARD_CACHE_MAX = 4;
 let lastShareCard;
-async function openShareClaim(panel, url, measured, weapon = $("weapon").value, from = "bar") {
+async function openShareClaim(panel, url, measured, weapon = $("weapon").value, from = "bar", prewarm = null) {
   const more = panel.querySelector(".sh-more");
   if (!more) return;
   const content = document.createElement("div");
@@ -893,30 +927,41 @@ async function openShareClaim(panel, url, measured, weapon = $("weapon").value, 
   const status = content.querySelector(".sh-note");
   const copy = content.querySelector(".sh-img"), download = content.querySelector(".sh-dl");
   status.textContent = tr("Preparing image assets…");
-  const signed = url.match(/\/s\/([0-9A-Za-z]{10})\/([^/?#]+)$/);
   const w = weaponInfo($("weapon").value);
+  const identity = cardBuildIdentity();
   const buildKey = () => JSON.stringify([prepareShare().key, snapshotState(), LANG, weaponEntryName(w),
     builderCap(), slots.filter(s => isRivenId(s.mod)).map(s => modById(s.mod)?.name),
     wielderList(buildWielder.frame).find(p => p.id === wielderIdOf(buildWielder))?.name,
     builderSteps().filter(b => !b.hidden).map(b => b.id)]);
-  const build = buildKey();
   let pick = showcasePick({ ranks: {} });
-  const [images, by, standing] = await Promise.all([
-    cardImages(w), signed && extHook("shareWho", signed[1], signed[2]), pick.on && showcaseStanding(),
+  const [resolvedUrl, prewarmedImages, standing] = await Promise.all([
+    prewarm?.urlReady || Promise.resolve(url),
+    prewarm?.images || cardImages(w),
+    prewarm?.standing != null ? prewarm.standing : (pick.on ? showcaseStanding() : null),
   ]);
+  const cardUrl = resolvedUrl || url;
+  const needsPolarityArt = prewarmedImages && slots.some((s) => s?.pol && !prewarmedImages.has(POL(polCap(s.pol))));
+  const images = (prewarmedImages && !needsPolarityArt) ? prewarmedImages : await cardImages(w);
+  const signed = cardUrl.match(/\/s\/([0-9A-Za-z]{10})\/([^/?#]+)$/);
+  const by = signed ? await extHook("shareWho", signed[1], signed[2]) : null;
   if (!content.isConnected) return;
   if (standing) pick = showcasePick(standing);
   let blob, revision = 0;
   const draw = async () => {
     const version = ++revision;
     copy.disabled = download.disabled = true;
-    if (build !== buildKey()) { status.textContent = tr("Build changed"); return; }
+    if (cardBuildIdentity() !== identity) { status.textContent = tr("Build changed"); return; }
+    const currentBuild = buildKey();
     const opts = { measured: measured?.card, by: by && { name: by.name, mark: by.mark || "" },
       theme: by?.theme || "", showcase: standing && showcaseOf(standing, pick, by?.mark) };
-    const key = JSON.stringify([build, url, opts, [...images].filter(([, image]) => !image).map(([src]) => src)]);
-    let card = lastShareCard;
-    if (card?.key !== key) {
-      await drawShareCard(canvas, url, opts, images);
+    const key = JSON.stringify([currentBuild, cardUrl, opts, [...images].filter(([, image]) => !image).map(([src]) => src)]);
+    let card = SHARE_CARD_CACHE.get(key);
+    if (card) {
+      SHARE_CARD_CACHE.delete(key);
+      SHARE_CARD_CACHE.set(key, card);
+      lastShareCard = card;
+    } else {
+      await drawShareCard(canvas, cardUrl, opts, images);
       shown.hidden = true;
       canvas.hidden = false;
       canvas.className = "sh-canvas";
@@ -924,8 +969,15 @@ async function openShareClaim(panel, url, measured, weapon = $("weapon").value, 
       const png = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
       if (version !== revision || !content.isConnected) return;
       if (!png) { status.textContent = tr("Image unavailable"); return; }
-      if (lastShareCard) URL.revokeObjectURL(lastShareCard.src);
-      lastShareCard = card = { key, blob: png, src: URL.createObjectURL(png) };
+      card = { key, blob: png, src: URL.createObjectURL(png) };
+      if (SHARE_CARD_CACHE.size >= SHARE_CARD_CACHE_MAX) {
+        const oldestKey = SHARE_CARD_CACHE.keys().next().value;
+        const oldest = SHARE_CARD_CACHE.get(oldestKey);
+        if (oldest) URL.revokeObjectURL(oldest.src);
+        SHARE_CARD_CACHE.delete(oldestKey);
+      }
+      SHARE_CARD_CACHE.set(key, card);
+      lastShareCard = card;
     }
     blob = card.blob;
     copy.disabled = download.disabled = false;
@@ -954,7 +1006,7 @@ async function openShareClaim(panel, url, measured, weapon = $("weapon").value, 
       if (k === "on") pick = { ...pick, on: e.target.checked };
       else pick = { ...pick, items: e.target.checked ? [...pick.items, k] : pick.items.filter((x) => x !== k) };
       try { localStorage.setItem(SHOWCASE_PICK, JSON.stringify(pick)); } catch (_) { /* this page only */ }
-      if (pick.on && !standing) return openShareClaim(panel, url, measured, weapon, from);
+      if (pick.on && !standing) return openShareClaim(panel, cardUrl, measured, weapon, from, { images: Promise.resolve(images) });
       paint();
       await draw();
     };

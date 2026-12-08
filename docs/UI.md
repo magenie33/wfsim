@@ -801,14 +801,18 @@ An optional player simulation is labelled separately. The build link carries
 the build; the citation travels in the text.
 
 **THE PANEL IS ONE, AND IT OPENS WHERE A BUILD IS FOUND.** Besides the build
-bar's own button, a share sits beside a build wherever one is arrived at — an
-opened finder row, a search's finalist, the simulator's result — and opens the
-same panel (`openBuildShare`); a second panel would be a second answer to what
-a link carries. A board row or the result is made the open build first, so the
-bar names what leaves. A FINALIST IS NOT OPENED — opening any build resets the
-search — so the panel opens under its row and encodes that row's build
-(`sharePayload(build)`), without the reader's result and the card, which are
-both drawn from the open build and would describe another.
+bar's own share and build-image buttons, a share sits beside a build wherever
+one is arrived at — an opened finder row (share and build image), a search's
+finalist (row and top-result header), the simulator's result (header, hero and
+next exits) — and opens the same panel (`openBuildShare`); a second panel would
+be a second answer to what a link carries. A board row or the result is made the
+open build first, so the bar names what leaves. A FINALIST IS NOT OPENED —
+opening any build resets the search — so the panel opens under its row and
+encodes that row's build (`sharePayload(build)`), without the reader's result
+and the card, which are both drawn from the open build and would describe
+another. Riven Analyst reports carry top and bottom share triggers that open the
+report's dated text and build link immediately while resolving the short link in
+the background, recording `share.entry` as `riven_analyst`.
 
 ## The share card
 
@@ -818,7 +822,11 @@ block per builder step, keyed by the step's id in `CARD_BLOCKS` and ordered by
 `builderSteps()`, so a step moved on the page moves on the card and a step
 with no block fails `check_share_card`. A block with nothing to say for this
 build draws nothing; small blocks (arcane, valence, parts, wielder) pair on a
-row. The canvas previews the card during PNG export. Copy and download use the same PNG, which the panel keeps for repeat exports of the same card.
+row. Opening the share panel pre-warms card art and account showcase standing;
+per-URL decoded images, tinted polarity masks, weapon keyword counts and recent
+exported PNGs are cached across draws. The canvas previews the card during PNG
+export. Copy and download use the same PNG, and direct build-image triggers open
+the panel and start card export in one click.
 
 **THE HEAD IS A POSTER.** The backdrop is one word of the weapon's ENGLISH name
 in outlined capitals, in every locale: the word the fewest roster names share

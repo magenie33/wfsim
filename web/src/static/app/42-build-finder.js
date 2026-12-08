@@ -337,7 +337,7 @@ function renderBuildFinder() {
       `${escHtml(benchmarkName(p.benchmark))} · ${escHtml(p.modeName || "")}</div></div>` +
       `<div class="fd-ans-score"><b>${escHtml(shown(p))}</b>${unit ? `<small>${escHtml(unit)}</small>` : ""}</div>` +
       `<button type="button" class="fd-refbtn${isRef ? " on" : ""}" data-fref="${escHtml(presetId(p))}">${escHtml(tr(isRef ? "Stop comparing" : "Compare others with this"))}</button>` +
-      `${openBtn(p)}${SHARE_ENABLED ? `<button type="button" class="fd-share" data-fshare="${escHtml(presetId(p))}">${escHtml(tr("share"))}</button>` : ""}</div>` +
+      `${openBtn(p)}${SHARE_ENABLED ? `<button type="button" class="fd-share" data-fshare="${escHtml(presetId(p))}">${escHtml(tr("share"))}</button>` : ""}${SHARE_ENABLED && SHARE_CARD_ENABLED ? `<button type="button" class="fd-share fd-card" data-fcard="${escHtml(presetId(p))}">${escHtml(tr("Generate build image"))}</button>` : ""}</div>` +
       card(p, null, true) +
       (ref && !isRef ? `<div class="fd-dt">${escHtml(trF("Against the reference, #{r}", { r: ref.rank }))} · <b class="${sgn(gap(p, ref))}">${escHtml(pct(gap(p, ref)))}</b></div>` +
         `<div class="fd-diff">${diffHtml(p, ref)}</div>` : "") +
@@ -604,12 +604,12 @@ function renderBuildFinder() {
       return openLibraryBuild(p);
     }
     // SHARE IS OPEN, THEN THE BAR'S PANEL: what leaves is the open build.
-    if ((el = g("[data-fshare], [data-fshare-row]"))) {
+    if ((el = g("[data-fshare], [data-fshare-row], [data-fcard]"))) {
       e.stopPropagation();
-      const p = byId(el.dataset.fshare || el.dataset.fshareRow);
+      const p = byId(el.dataset.fshare || el.dataset.fshareRow || el.dataset.fcard);
       if (!p) return;
       if (!await openLibraryBuild(p)) return;
-      return openBuildShare("finder", null, p);
+      return openBuildShare("finder", null, p, { autoCard: Boolean(el.dataset.fcard) });
     }
     if (g("tr.fdet")) return;
     if ((el = g("tr.fr[data-frow]"))) { finder.open = finder.open === el.dataset.frow ? null : el.dataset.frow; return rerender(); }

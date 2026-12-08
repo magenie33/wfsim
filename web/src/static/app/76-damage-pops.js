@@ -732,7 +732,7 @@ function renderResults(r, testedAt, build, context) {
       <div class="sim-viewing" id="sim-result-context" role="status" hidden></div>
       ${calculationRecordHtml(context.id ? context : { at: testedAt, engine: r.computation?.engine, computation: r.computation })}
       ${zone(1, tr("The result"), tr("this build's output in this fight"), `
-        <div class="hero"><div><div class="hero-label">${escHtml(trF("Average of {runs} runs", { runs: n0(r.runs) }))}</div><div class="hero-num">${heroNum}<span class="hero-unit">${heroUnit}</span></div><div class="hero-sub">${heroSub}</div>${testedAt ? `<div class="hero-tested">${tr("last tested")} ${new Date(testedAt).toLocaleString()}</div>` : ""}</div></div>
+        <div class="hero"><div><div class="hero-label">${escHtml(trF("Average of {runs} runs", { runs: n0(r.runs) }))}</div><div class="hero-num">${heroNum}<span class="hero-unit">${heroUnit}</span></div><div class="hero-sub">${heroSub}</div>${testedAt ? `<div class="hero-tested">${tr("last tested")} ${new Date(testedAt).toLocaleString()}</div>` : ""}</div>${SHARE_ENABLED ? `<div class="hero-actions"><button type="button" id="sim-hero-share" class="ghost-btn small">${escHtml(tr("share"))}</button>${SHARE_CARD_ENABLED ? `<button type="button" id="sim-hero-card" class="ghost-btn small">${escHtml(tr("Generate build image"))}</button>` : ""}</div>` : ""}</div>
         <div class="row-label">${escHtml(trF("averaged over {runs} fights", { runs: n0(r.runs) }))} <span class="who-tag">${escHtml(tr("whole fight"))}</span></div>
         <div class="kpi-row">${kpis}</div>
         ${speedMarkup(r)}`)}
@@ -782,16 +782,13 @@ function renderResults(r, testedAt, build, context) {
     if (!build) toOpt.title = tr("this result was stored without its build — run it again to send it");
     toOpt.onclick = () => startFromResult();
   }
+  const heroShare = $("sim-hero-share");
+  if (heroShare) heroShare.onclick = () => openBuildShare("simulator");
+  const heroCard = $("sim-hero-card");
+  if (heroCard) heroCard.onclick = () => openBuildShare("simulator", null, null, { autoCard: true });
   const toShare = $("exit-share");
   if (toShare) {
-    toShare.onclick = async () => {
-      const url = await shareUrl();
-      track("share.create", $("weapon").value, 1);
-      // NO DIALOG. `prompt`/`alert`/`confirm` are blocked in this project, so a
-      // clipboard that refuses says so in the toast the page already has.
-      try { await navigator.clipboard.writeText(url); presetToast(tr("link copied")); }
-      catch (_) { presetToast(tr("could not reach the clipboard — the link is in the preset bar's share panel")); }
-    };
+    toShare.onclick = () => openBuildShare("simulator");
   }
   // Meter rows that carry a per-type split toggle theirs. The choice is kept
   // across runs — a player who opened Direct hits wants it open on the next
