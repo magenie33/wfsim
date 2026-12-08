@@ -1041,6 +1041,18 @@ pub struct ReloadGrenadeSpec {
     /// The fan they leave in, degrees edge to edge, centred on the reticle.
     #[serde(default)]
     pub fan_deg: f64,
+    /// Normalized animation marker where the grenade leaves on a reload from empty.
+    #[serde(default = "default_release_share")]
+    pub from_empty_release_share: f64,
+    /// Normalized animation marker where the grenade leaves on a partial reload.
+    #[serde(default = "default_release_share")]
+    pub partial_release_share: f64,
+    /// Kinematic flight speed (m/s). Zero falls back to instantaneous reticle placement.
+    #[serde(default)]
+    pub speed_mps: f64,
+    /// Kinematic gravity multiplier (`1.0` = `-9.8 m/s²` downward acceleration).
+    #[serde(default)]
+    pub gravity_multiplier: f32,
     pub from_empty: GrenadeThrowSpec,
     pub partial: GrenadeThrowSpec,
     /// THE CONTACT HIT'S CONDITION OVERLOAD CLASS, where the catalog gives the
@@ -1049,6 +1061,8 @@ pub struct ReloadGrenadeSpec {
     #[serde(default)]
     pub contact_co_behavior: Option<String>,
 }
+
+fn default_release_share() -> f64 { 0.5 }
 
 /// THE STUG'S BLOB ECONOMY — docs/MECHANICS.md §7.3. Every shot embeds in
 /// what it hits and adds to the pile there; the pile detonates when it reaches

@@ -456,6 +456,10 @@ fn panel_for_spec(
     let reload_grenade = s.attack.reload_grenade.as_ref().map(|g| crate::model::ReloadGrenadeBase {
         count: g.count,
         fan_deg: g.fan_deg,
+        from_empty_release_share: g.from_empty_release_share,
+        partial_release_share: g.partial_release_share,
+        speed_mps: g.speed_mps,
+        gravity_multiplier: g.gravity_multiplier,
         from_empty: a_throw(&g.from_empty),
         partial: a_throw(&g.partial),
         contact_co: g.contact_co_behavior.as_deref().map(|id| {

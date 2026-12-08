@@ -537,9 +537,6 @@ a secondary entry:
 - `secondary_blob`: attached and explosive components are modelled
   separately; unspecified base status, tick initialization, overflow and child
   bounce rules retain declared measured or approximated rules.
-- `secondary_reload_grenade`: reload grenade profiles, count and fan are
-  configured; release, flight, impact and Critical Mutation group ordering
-  remain open.
 - `secondary_toggle_reload`: Scyotid magazine reload uses ordinary-fire
   timing; toggle recovery and snare timing remain open.
 - `secondary_other_behavior`: alternative firing modes (deployed

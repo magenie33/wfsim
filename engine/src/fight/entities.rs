@@ -25,6 +25,8 @@ pub(super) enum Entity {
     Dagger(DaggerState),
     ToxinBurst(ToxinBurstState),
     Volley(Volley),
+    ReloadGrenade(ReloadGrenadeImpact),
+    MutationCheck(MutationCheck),
     ReloadCold(ReloadCold),
     ColdTrail(ColdTrailTick),
     Mite(MiteTick),
@@ -134,6 +136,8 @@ impl Entity {
             Entity::Dagger(g) => g.owner,
             Entity::ToxinBurst(b) => b.owner,
             Entity::Volley(v) => v.owner,
+            Entity::ReloadGrenade(g) => g.owner,
+            Entity::MutationCheck(c) => c.owner,
             Entity::ReloadCold(v) => v.owner,
             Entity::ColdTrail(v) => v.owner,
             Entity::Mite(v) => v.owner,
@@ -162,6 +166,8 @@ impl Entity {
             Entity::Dagger(g) => Some(g.strikes_at),
             Entity::ToxinBurst(b) => Some(b.strikes_at),
             Entity::Volley(v) => Some(v.at),
+            Entity::ReloadGrenade(g) => Some(g.at),
+            Entity::MutationCheck(c) => Some(c.at),
             Entity::ReloadCold(v) => Some(v.at),
             Entity::ColdTrail(v) => Some(v.at),
             Entity::Mite(v) => Some(v.at),
@@ -330,10 +336,27 @@ pub(super) fn process_entities(
                     Some(cy) if turn.active.reload_grenade.is_none() => &cy.base_form,
                     _ => turn.active,
                 };
-                throw_reload_grenades(
-                    turn.w, v.owner, v.at, v.from_empty, turn.ctx, turn.gal, turn.arc, turn.params,
-                    active, r, rec, turn.d, bodies,
+                launch_reload_grenades(
+                    v.owner, v.at, v.from_empty, turn.gal, turn.params, active, rec, turn.d, bodies,
+                    entities,
                 );
+                Flow::Go
+            }
+            Entity::ReloadGrenade(_) => {
+                let Entity::ReloadGrenade(impact) = entities.remove(i) else { unreachable!() };
+                let active = match &turn.params.cycle {
+                    Some(cy) if turn.active.reload_grenade.is_none() => &cy.base_form,
+                    _ => turn.active,
+                };
+                impact_reload_grenade(
+                    impact, turn.w, turn.ctx, turn.gal, turn.arc, turn.params, active, r, rec,
+                    turn.d, bodies, entities,
+                );
+                Flow::Go
+            }
+            Entity::MutationCheck(_) => {
+                let Entity::MutationCheck(check) = entities.remove(i) else { unreachable!() };
+                turn.gal.mutation.settle_check(check.group, check.loss);
                 Flow::Go
             }
             Entity::Rapier(_) => {

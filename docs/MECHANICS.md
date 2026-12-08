@@ -1720,7 +1720,7 @@ beam (`ResolvedReloadGrenade`), and landed by `fight::grenades`.
 | --- | --- | --- | --- | --- |
 | Catabolyst | 1 | from empty | 11 Impact, 31% crit, 59% status | 1,997 Corrosive, 7 m |
 | | | partial | 11 Impact, 11% crit, 43% status | 203 Corrosive, 5 m |
-| Coda Catabolyst | 3, a 45° fan | from empty | 11 Impact, 31% crit, 59% status | 658 Corrosive, 5 m |
+| Coda Catabolyst | 3, a 30° fan | from empty | 11 Impact, 31% crit, 59% status | 658 Corrosive, 5 m |
 | | | partial | 11 Impact, 11% crit, 43% status | 74 Corrosive, 3 m |
 
 Every explosion falls off 100% to 50% from where it landed.
@@ -1735,18 +1735,16 @@ Every explosion falls off 100% to 50% from where it landed.
    are all from empty; `reload,if=magazine.pct<=N` inserted above it reloads
    early and throws the partial grenade. A full magazine cannot be reloaded,
    so a reload rule is passed over while it is.
-2. **IT IS FREE, AND IT LANDS HALFWAY THROUGH THE RELOAD.** The throw rides the
-   reload and costs no time of its own, so its timing moves only when its
-   damage lands; the page says "thrown mid-reload" and times nothing, so the
-   share is a placeholder (`THROW_AT_RELOAD_SHARE_UNMEASURED`, 0.5 of the
-   reload's own time, which reload speed already scales). It is queued on the
-   magazine (`Ammo::grenade_thrown_at`) and settled before the next shot — or
-   at the end, if it left before the clock ran out.
-3. **WHERE IT LANDS IS GEOMETRY.** Each grenade flies the reticle's distance;
-   the Coda's three are fanned 45° edge to edge, so the outer two land a chord
-   away from the aimed body and reach it only where their blast does. The blast
-   falls off from where it landed, takes no headshot, and ignores Fulmination.
-   The contact hits a body only if the grenade came down on it.
+2. **SEPARATE RELEASE AND FLIGHT CLOCKS.** The throw rides the reload animation
+   and releases at the normalized marker (`from_empty_release_share = 0.50275803`,
+   `partial_release_share = 0.34999999`), scaled by reload speed. Each released
+   grenade flies at `33 m/s` under `KinematicGravity = 1` (`-9.8 m/s²`) and
+   queues its own landing event (`Entity::ReloadGrenade`) on its arrival clock.
+3. **WHERE IT LANDS IS GEOMETRY.** The Coda's three grenades fan `30°` edge to
+   edge (`-15°`, `0°`, `+15°`) about the aim direction. Each grenade traces its
+   ballistic arc until hitting a body or surface; its blast falls off from the
+   detonation point, takes no headshot, and ignores Fulmination. The contact
+   hits a body only on direct collision.
 4. **MULTISHOT DOES NOT RAISE THE COUNT** — *"Multishot does not affect the
    reload grenade"* is on the page's Bugs list, which is to say it is the game.
 5. **SYNTH CHARGE REACHES THE FROM-EMPTY THROW** (*"Synth Charge increases the
@@ -1765,11 +1763,13 @@ table, is the ordinary Adding. The Coda carries the family's rows.
 **CRITICAL MUTATION IS A GLOBAL BUFF** (M107): the beam takes it as well as the
 grenade. Each kill — the beam's or a grenade's — adds +30% crit chance and crit
 damage at once, relative and in the crit mods' buckets, capped at 300%; every
-crit roll the weapon makes reads the pile as it stands. The grenade only decides
-whether it lasts: each THROW whose explosions strike fewer than three enemies
-takes one step back, per throw rather than per grenade because the card speaks of
-"the grenade explosion" as one event. Against a lone target, kills faster than
-reloads keep the pile up.
+crit roll the weapon makes reads the pile as it stands. Radial explosion hits
+are deduplicated per volley group; the first grenade detonation in a group
+schedules one `Sleep(0)` check (`Entity::MutationCheck`, one frame later) that
+clears the collected targets and deducts one step when fewer than three unique
+enemies were struck (clearing any remainder `<= 0.001`). Later detonations in
+the same group do not schedule a second reduction. Against a lone target, kills
+faster than reloads keep the pile up.
 
 ### Blobs — the Stug's pile (§7.3)
 
