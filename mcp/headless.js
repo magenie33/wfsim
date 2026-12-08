@@ -2964,7 +2964,7 @@ const HEADLESS_QUERIES = [
     anchor: "#weapon",
     args: {
       query: { kind: "string", required: true, what: "name words, in any language WFSim speaks" },
-      limit: { kind: "number", min: 1, max: 40, what: "rows to return, default 12" },
+      limit: { kind: "number", min: 1, max: 40, what: "default 12" },
     },
     run({ query, limit = 12 }, host) {
       const locales = host.names();
@@ -2983,7 +2983,7 @@ const HEADLESS_QUERIES = [
   },
   {
     id: "builder.board.read",
-    what: "Read a weapon's leaderboard: the measured best builds per ruler (the benchmark fight), mode, and with or without a riven, ranked. Each row carries the link that opens it, and a riven-free row its `build`, which the stats read takes.",
+    what: "Rank measured builds by ruler, mode and riven. Rows include links. Riven-free rows include builds for builder.stats.read.",
     page: "A row's key opens it with shell.preset.open (bar \"build\").",
     anchor: "#build-finder",
     args: {
@@ -3033,7 +3033,7 @@ const HEADLESS_QUERIES = [
   },
   {
     id: "builder.stats.read",
-    what: "Read the stats panel for a build: every stat per form and part, base and final, with the mod each change came from, and what the weapon's model does not cover.",
+    what: "Read base and final stats by form and part, the mods behind each change, and model limitations.",
     anchor: "#stats-rows",
     args: {
       build: { kind: "object", what: "the build: {weapon, mods: [mod ids], arcane: [arcane ids], evolutions: [ids], mode} — a board row's `build` is one; on the page, the one on screen when omitted" },
@@ -3067,7 +3067,7 @@ const HEADLESS_QUERIES = [
   },
   {
     id: "builder.rivens.read",
-    what: "The Riven Analyst: each riven the board measured for a weapon, its best score against the #1 riven-free build of the same ruler and mode — what the riven is worth. Only submitted rivens appear.",
+    what: "Compare submitted rivens to the best riven-free build under the same ruler and mode.",
     anchor: "#riven-analyst",
     args: {
       weapon: HEADLESS_WEAPON_ARG,
@@ -3114,31 +3114,31 @@ const HEADLESS_QUERIES = [
   },
   {
     id: "builder.mods.find",
-    what: "Find mods a weapon can equip, by name or effect in any language WFSim speaks; with a slot, only the ones that slot takes.",
+    what: "Find compatible mods by name or effect, optionally restricted by slot.",
     anchor: "#mod-slots",
     args: {
       weapon: HEADLESS_WEAPON_ARG,
-      query: { kind: "string", what: "name or effect words, in any language WFSim speaks" },
+      query: { kind: "string", what: "localized name or effect" },
       slot: { kind: "seat", what: "0-7, or \"exilus\" / \"stance\"" },
-      limit: { kind: "number", min: 1, max: 40, what: "rows to return, default 12" },
+      limit: { kind: "number", min: 1, max: 40, what: "default 12" },
     },
     run(args, host) { return headlessFindMods(args, host); },
   },
   {
     id: "builder.arcanes.find",
-    what: "Find arcanes a weapon's seat can equip, by name or effect in any language WFSim speaks.",
+    what: "Find compatible arcanes by name or effect.",
     anchor: "#arcane-slots",
     args: {
       weapon: HEADLESS_WEAPON_ARG,
-      query: { kind: "string", what: "name or effect words, in any language WFSim speaks" },
+      query: { kind: "string", what: "localized name or effect" },
       seat: { kind: "number", min: 0, max: 1, what: "arcane seat, default 0" },
-      limit: { kind: "number", min: 1, max: 40, what: "rows to return, default 12" },
+      limit: { kind: "number", min: 1, max: 40, what: "default 12" },
     },
     run(args, host) { return headlessFindArcanes(args, host); },
   },
   {
     id: "builder.evolutions.list",
-    what: "List a weapon's Incarnon evolution tiers and option ids (and current selections on the page).",
+    what: "List Incarnon tiers, option IDs and on-page selections.",
     anchor: "#evo-rows",
     args: {
       weapon: HEADLESS_WEAPON_ARG,
@@ -3164,7 +3164,7 @@ const HEADLESS_QUERIES = [
   },
   {
     id: "builder.modes.list",
-    what: "List a weapon's firing modes, valence elements and modular parts.",
+    what: "List firing modes, valence elements and modular parts.",
     anchor: "#mode-row",
     args: {
       weapon: HEADLESS_WEAPON_ARG,
@@ -3187,12 +3187,12 @@ const HEADLESS_QUERIES = [
   },
   {
     id: "builder.build.link",
-    what: "Validate a build (and optional typed riven card) and return a direct WFSim calculator link that opens it in the browser with no sign-in required. Give the returned url to the reader so they can simulate, optimize locally, or save it to a WFSim account.",
+    what: "Validate a build and optional riven. Give the returned URL to the reader to simulate, optimize or save it. Opening it needs no account.",
     anchor: "#mod-slots",
     args: {
-      build: { kind: "object", what: "the build: {weapon, mods: [mod ids], arcane: [arcane ids], evolutions: [ids], mode, valence_element, valence_bonus, assembly} — on the page, the one on screen when omitted" },
+      build: { kind: "object", what: "weapon, mods[], arcane[], evolutions[], mode, valence_element, valence_bonus, assembly. Defaults to the open build" },
       exilus: { kind: "string", what: "which id in build.mods sits in the exilus slot" },
-      riven: { kind: "string", what: "optional typed riven stats (e.g. '+150% Critical Chance +120% Critical Damage -30% Zoom'); range-checked and embedded in the link" },
+      riven: { kind: "string", what: "typed riven stats with signed values, e.g. +150% Critical Chance (validated and embedded)" },
     },
     run(args, host) { return headlessBuildLink(args, host); },
   },

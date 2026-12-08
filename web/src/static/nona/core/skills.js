@@ -16,11 +16,14 @@ const typeOf = (p) => (p.type ? [].concat(p.type).join("|") : "any");
 
 /// One argument as a line: its name (starred when required), its type or its
 /// values, and what it is.
-function argLine(name, p, required) {
+function argLine(name, p, required, described) {
   const values = p.enum
     ? (p.enum.length <= ENUM_MAX ? `one of ${p.enum.map((v) => JSON.stringify(v)).join("|")}` : `one of ${p.enum.length} values`)
     : typeOf(p);
-  return `    ${name}${required ? "*" : ""}: ${values}${p.description ? ` — ${p.description}` : ""}`;
+  const key = JSON.stringify([name, values, p.description]);
+  const explain = p.description && !described.has(key);
+  described.add(key);
+  return `  ${name}${required ? "*" : ""}: ${values}${explain ? ` — ${p.description}` : ""}`;
 }
 
 /// A SKILL'S DOCUMENT: each of its actions as a signature, what it does, and
@@ -28,13 +31,14 @@ function argLine(name, p, required) {
 /// the record as it was, so a request that carries it repeats the same bytes.
 export function skillDoc(skill, tools) {
   const lines = [`<skill ${skill.id}>`, `${skill.what}. Call an action with act(id, args); * marks a required argument.`];
+  const described = new Set();
   for (const id of skill.actions) {
     const t = tools.find((x) => x.name === id);
     if (!t) continue;
     const props = (t.input_schema && t.input_schema.properties) || {};
     const req = new Set((t.input_schema && t.input_schema.required) || []);
     lines.push(`${id} — ${t.description}`);
-    for (const [k, p] of Object.entries(props)) lines.push(argLine(k, p, req.has(k)));
+    for (const [k, p] of Object.entries(props)) lines.push(argLine(k, p, req.has(k), described));
   }
   lines.push(`</skill>`);
   return lines.join("\n");
