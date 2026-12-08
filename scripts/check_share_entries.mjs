@@ -53,7 +53,8 @@ const r = await evaluate(`(async () => {
   const rows = Array.from(document.querySelectorAll('#build-finder tr.fr[data-frow]')).map((t) => t.dataset.frow);
   finder.open = rows[1]; renderBuildFinder(); await sleep(200);
   const fs = document.querySelector('#build-finder [data-fshare]');
-  out.finderButton = !!fs;
+  const fc = document.querySelector('#build-finder [data-fcard]');
+  out.finderButton = !!fs && !!fc;
   if (fs) fs.click();
   await sleep(300);
   out.finderActive = activePreset === rows[1];
@@ -149,8 +150,9 @@ const r = await evaluate(`(async () => {
   const n0 = loadPresetList(BUILDS).length, open0 = activePreset;
   const rows0 = document.querySelectorAll('#opt-results .opt-row').length;
   const os = () => document.querySelector('#opt-results .opt-share');
-  out.optButton = !!os();
-  if (os()) os().click();
+  const osLead = () => document.querySelector('#opt-results .opt-share-lead');
+  out.optButton = !!os() && !!osLead();
+  if (osLead()) osLead().click();
   await sleep(800);
   host = () => os().closest('.opt-row');
   out.optUntouched = [loadPresetList(BUILDS).length === n0, activePreset === open0,

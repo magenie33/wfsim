@@ -52,6 +52,16 @@ const r = await evaluate(`(async () => {
     full.click();
     for (let i = 0; i < 120 && !bar.querySelector("img.sh-canvas"); i++) await sleep(50);
     out.reused = exports === 1 && bar.querySelector("img.sh-canvas")?.src === first;
+    // Per-asset image cache is populated and direct one-click card trigger draws automatically.
+    out.imgCache = CARD_IMG_CACHE.size > 0;
+    bar.querySelector(".pshare").hidden = true;
+    const directCard = bar.querySelector(".pchip.share-card");
+    out.directCardBtn = !!directCard;
+    if (directCard) {
+      directCard.click();
+      for (let i = 0; i < 120 && !bar.querySelector("img.sh-canvas"); i++) await sleep(50);
+      out.directCardShown = bar.querySelector("img.sh-canvas")?.src === first && exports === 1;
+    }
   } finally { HTMLCanvasElement.prototype.toBlob = exportPng; }
   return out;
 })()`);
@@ -68,6 +78,8 @@ check("the card is drawn, 1080 wide at twice the pixels, as tall as its blocks",
 // AN <img>, NOT THE CANVAS: a phone saves a picture by long-pressing it.
 check("the build image is visible while its PNG is being encoded", r.preview);
 check("opening the same card reuses its PNG", r.reused);
+check("card assets stay cached per image URL and the bar's direct build-image trigger opens the card in one click",
+  r.imgCache && r.directCardBtn && r.directCardShown, JSON.stringify([r.imgCache, r.directCardBtn, r.directCardShown]));
 check("the share panel shows it as a picture a phone can long-press", !!r.panel && r.panel[0] === "IMG" && r.panel[1] === 2160,
   JSON.stringify(r.panel));
 await app.finish("the share card is the builder's steps, in the builder's order");

@@ -28,14 +28,34 @@ const CARD_THEMES = {
 };
 const cardThemeRegister = (id, tokens) => { CARD_THEMES[id] = { ...CARD_THEMES.default, ...tokens }; };
 
-const loadImg = (src) => new Promise((res) => {
-  if (!src) return res(null);
-  const im = new Image();
-  im.crossOrigin = "anonymous";
-  im.onload = () => res(im);
-  im.onerror = () => res(null);      // same-origin art, but never block on it
-  im.src = src;
-});
+const CARD_IMG_CACHE = new Map();
+const CARD_IMG_CACHE_MAX = 256;
+const loadImg = (src) => {
+  if (!src) return Promise.resolve(null);
+  const cached = CARD_IMG_CACHE.get(src);
+  if (cached) {
+    CARD_IMG_CACHE.delete(src);
+    CARD_IMG_CACHE.set(src, cached);
+    return cached;
+  }
+  const pending = new Promise((res) => {
+    const im = new Image();
+    im.crossOrigin = "anonymous";
+    im.onload = () => {
+      const done = () => res(im);
+      if (typeof im.decode === "function") im.decode().then(done, done);
+      else done();
+    };
+    im.onerror = () => {
+      if (CARD_IMG_CACHE.get(src) === pending) CARD_IMG_CACHE.delete(src);
+      res(null);      // same-origin art, never block on it
+    };
+    im.src = src;
+  });
+  if (CARD_IMG_CACHE.size >= CARD_IMG_CACHE_MAX) CARD_IMG_CACHE.delete(CARD_IMG_CACHE.keys().next().value);
+  CARD_IMG_CACHE.set(src, pending);
+  return pending;
+};
 
 // Draw `im` to fit a box, centred, aspect kept.
 function drawFit(g, im, x, y, w, h) {
@@ -81,11 +101,18 @@ function wrapText(g, s, max, lines) {
 /// fewest names in the roster share — "Prime", "Kuva" and "Dual" are in dozens,
 /// "Plasmor" in two — the longest on a tie. Counted from the roster, so a new
 /// prefix DE adds needs no list kept.
+let cardKeywordWeapons = null, cardKeywordCounts = null;
 function cardKeyword(nameEn) {
   const words = String(nameEn || "").toUpperCase().split(/\s+/).filter(Boolean);
   if (words.length < 2) return { before: "", key: words[0] || "", after: "" };
-  const names = new Set((META.weapons || []).map((w) => String(w.name_en || w.name).toUpperCase()));
-  const count = (word) => [...names].filter((n) => n.split(/\s+/).includes(word)).length;
+  if (cardKeywordWeapons !== META.weapons) {
+    cardKeywordWeapons = META.weapons;
+    cardKeywordCounts = new Map();
+    const names = new Set((META.weapons || []).map((w) => String(w.name_en || w.name).toUpperCase()));
+    names.forEach((n) => new Set(n.split(/\s+/).filter(Boolean)).forEach((wd) =>
+      cardKeywordCounts.set(wd, (cardKeywordCounts.get(wd) || 0) + 1)));
+  }
+  const count = (word) => cardKeywordCounts.get(word) || 0;
   let k = 0;
   words.forEach((wd, i) => {
     const a = count(wd), b = count(words[k]);
@@ -203,15 +230,21 @@ function cardMods(c) {
   };
 }
 
+const CARD_POL_CACHE = new Map();
 function drawPol(g, im, x, y, s) {
   // The polarity art is black line work; a light card needs it as it is and a
   // dark one needs it inverted, so it is drawn as a mask in the text colour.
-  const off = document.createElement("canvas");
-  off.width = off.height = s * 2;
-  const o = off.getContext("2d");
-  drawFit(o, im, 0, 0, s * 2, s * 2);
-  o.globalCompositeOperation = "source-in";
-  o.fillStyle = "#f2f4f8"; o.fillRect(0, 0, s * 2, s * 2);
+  const key = `${im.currentSrc || im.src || ""}|${s}`;
+  let off = CARD_POL_CACHE.get(key);
+  if (!off) {
+    off = document.createElement("canvas");
+    off.width = off.height = s * 2;
+    const o = off.getContext("2d");
+    drawFit(o, im, 0, 0, s * 2, s * 2);
+    o.globalCompositeOperation = "source-in";
+    o.fillStyle = "#f2f4f8"; o.fillRect(0, 0, s * 2, s * 2);
+    if (im.currentSrc || im.src) CARD_POL_CACHE.set(key, off);
+  }
   g.drawImage(off, x, y, s, s);
 }
 
@@ -409,6 +442,14 @@ function cardImages(w) {
   });
   const f = (META.warframes || []).find((x) => x.id === buildWielder.frame);
   if (f && f.image) want.add(IMG(f.image));
+  const asm = assemblySpec(w.id);
+  if (asm && assembly) {
+    const grip = (asm.grips || []).find((x) => x.id === assembly.grip);
+    const comp = asm.component || "loader";
+    const loader = (asm[comp + "s"] || []).find((x) => x.id === assembly[comp]);
+    if (grip?.image) want.add(IMG(grip.image));
+    if (loader?.image) want.add(IMG(loader.image));
+  }
   const list = [...want].filter(Boolean);
   const key = JSON.stringify(list);
   if (lastCardImages?.key === key) return lastCardImages.ready;
