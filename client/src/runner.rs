@@ -124,6 +124,7 @@ fn run_device<E: Send + Sync + 'static>(
     let cores = std::thread::available_parallelism()?.get().min(256);
     let shared_budget = Arc::new(Budget::new(cores));
     let mut out = pending(dir)?;
+    out.sort_by(|a, b| pending_order(a).cmp(pending_order(b)));
     let mut engine: Option<Arc<E>> = None;
     let mut engine_id = String::new();
     let mut next_engine = Instant::now();
@@ -206,11 +207,17 @@ fn run_device<E: Send + Sync + 'static>(
                             answer["lease"] = json!(job.lease);
                             "/api/board/sync".into()
                         };
-                        out.push(Pending {
+                        let urgent = job.task["zone"] == 0 && !job.search;
+                        let pending = Pending {
+                            urgent,
+                            dispatch_order: job.task["dispatch_order"].as_str().map(str::to_owned),
                             engine: engine_id.clone(),
                             path,
                             body: answer,
-                        });
+                        };
+                        let order = pending_order(&pending);
+                        let index = out.partition_point(|row| pending_order(row) <= order);
+                        out.insert(index, pending);
                         save(dir, &out)?;
                         completed += 1;
                         if protocol == 8
@@ -337,8 +344,10 @@ fn run_device<E: Send + Sync + 'static>(
 
         // The next held row starts before any network round, so a slow or lost
         // request on a lossy link never leaves the cores waiting.
-        if active.is_none() && !paused && !stopping && (protocol == 8 || out.len() < 300) {
-            if let (Some(loaded), Some((lease, task))) = (&engine, queue.pop_front()) {
+        let can_start =
+            active.is_none() && !paused && !stopping && (protocol == 8 || out.len() < 300);
+        if let Some(loaded) = engine.as_ref().filter(|_| can_start) {
+            if let Some((lease, task)) = next_board_task(&mut queue) {
                 let b = Arc::clone(&shared_budget);
                 b.cancelled.store(false, Ordering::Relaxed);
                 let e = Arc::clone(loaded);
@@ -660,7 +669,7 @@ fn run_device<E: Send + Sync + 'static>(
                 let has_results = !cooling
                     && !out.is_empty()
                     && now >= result_gate
-                    && (draining || now >= next_flush);
+                    && (draining || out[0].urgent || now >= next_flush);
                 let spare_wanted = protocol == 8
                     && now >= next_spare
                     && !active.as_ref().is_some_and(|j| j.search)
@@ -950,6 +959,21 @@ fn acknowledge(out: &mut Vec<Pending>, engine: &str, reply: &Value, sent: &[Valu
 
 const IDENTITY_CLASH: &str = "Rows this device held keep going to another holder. If this device directory was copied to another machine, give each machine its own --data-dir; two machines with one identity take each other's work.";
 
+fn order_or_legacy(order: Option<&str>, urgent: bool) -> &str {
+    order.unwrap_or(if urgent { "00:~" } else { "99:~" })
+}
+
+fn pending_order(row: &Pending) -> &str {
+    order_or_legacy(row.dispatch_order.as_deref(), row.urgent)
+}
+
+fn next_board_task(queue: &mut VecDeque<(String, Value)>) -> Option<(String, Value)> {
+    let (index, _) = queue.iter().enumerate().min_by_key(|(_, (_, task))| {
+        order_or_legacy(task["dispatch_order"].as_str(), task["zone"] == 0)
+    })?;
+    queue.remove(index)
+}
+
 fn held_leases(queue: &VecDeque<(String, Value)>, active: Option<&str>) -> usize {
     let mut leases: Vec<&str> = queue.iter().map(|(lease, _)| lease.as_str()).collect();
     leases.extend(active);
@@ -1029,6 +1053,42 @@ fn lower_priority() {
 mod tests {
     use super::*;
     #[test]
+    fn priority_rows_run_first_across_leases_in_arrival_order() {
+        let mut queue = VecDeque::from([
+            ("old".into(), json!({"question":"a"})),
+            ("old".into(), json!({"question":"b","zone":0})),
+            ("new".into(), json!({"question":"c","zone":0})),
+            ("new".into(), json!({"question":"d"})),
+        ]);
+        for question in ["b", "c", "a", "d"] {
+            assert_eq!(next_board_task(&mut queue).unwrap().1["question"], question);
+        }
+    }
+    #[test]
+    fn cross_pack_order_uses_the_server_phase_and_fifo_position() {
+        let mut queue = VecDeque::from([
+            (
+                "old".into(),
+                json!({"question":"bulk","dispatch_order":"03:1:5"}),
+            ),
+            (
+                "old".into(),
+                json!({"question":"first","dispatch_order":"01:1:1"}),
+            ),
+            (
+                "old".into(),
+                json!({"question":"later","dispatch_order":"01:0:9"}),
+            ),
+            (
+                "new".into(),
+                json!({"question":"review","dispatch_order":"01:0:2"}),
+            ),
+        ]);
+        for question in ["review", "later", "first", "bulk"] {
+            assert_eq!(next_board_task(&mut queue).unwrap().1["question"], question);
+        }
+    }
+    #[test]
     fn a_spare_pack_is_wanted_until_two_leases_are_held() {
         let mut queue = VecDeque::new();
         assert_eq!(held_leases(&queue, None), 0);
@@ -1047,6 +1107,8 @@ mod tests {
     #[test]
     fn lost_replies_and_engine_changes_do_not_erase_unacknowledged_results() {
         let p = |engine: &str, q: &str| Pending {
+            urgent: false,
+            dispatch_order: None,
             engine: engine.into(),
             path: "/api/board/sync".into(),
             body: json!({"question":q}),

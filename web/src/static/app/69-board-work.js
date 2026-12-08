@@ -408,8 +408,9 @@ async function sendAgain(body) {
 /// A SEND WITH RESULTS ASKS FOR THIS BROWSER'S POINTS IN THE SAME REPLY
 /// (`points_since`); a worker that does not carry them is asked apart, as before.
 function sendAnswers(p, done, beacon = false, keep = null) {
+  p.unsent.sort(compareBoardDispatch);
   const keys = p.unsent.map((a) => a.key);
-  const body = { lease: p.lease, verifier: p.verifier, engine: ENGINE_ID, done, answers: p.unsent.map(({ key: _k, ...a }) => a),
+  const body = { lease: p.lease, verifier: p.verifier, engine: ENGINE_ID, done, answers: p.unsent.map(({ key: _k, zone: _z, dispatch_order: _order, ...a }) => a),
     ...(keep ? { keep } : {}), ...(keys.length ? { points_since: pointsSince() } : {}) };
   p.unsent = [];
   p.sentAt = Date.now();
@@ -523,14 +524,21 @@ async function idbWrite(store, put = [], del = []) {
     }
   }
 }
-/// …THIS ID'S AND ENGINE'S, oldest first; the rest dropped where they are found.
+function boardDispatchOrder(task) {
+  return task?.dispatch_order ?? (task?.zone === 0 ? "00:~" : "99:~");
+}
+function compareBoardDispatch(a, b) {
+  const left = boardDispatchOrder(a), right = boardDispatchOrder(b);
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+/// This device's current-engine results, ordered by priority and age.
 async function keptResults(id) {
   const now = Date.now(), mine = (r) => r.verifier === id && r.engine === ENGINE_ID;
   const goneR = new Set(resultsMem.filter((r) => !mine(r) || now - r.at > RESULT_KEEP_MS).map((r) => r.question));
   const goneP = new Set(pendingMem.filter((r) => r.verifier !== id || now - r.at > PENDING_KEEP_MS).map((r) => r.question));
   if (goneR.size) { resultsMem = resultsMem.filter((r) => !goneR.has(r.question)); await idbWrite("entity_client_compute_results", [], [...goneR]).catch(() => {}); }
   if (goneP.size) { pendingMem = pendingMem.filter((r) => !goneP.has(r.question)); await idbWrite("state_compute_credit_pending", [], [...goneP]).catch(() => {}); }
-  return resultsMem.slice().sort((a, b) => a.at - b.at);
+  return resultsMem.slice().sort((a, b) => compareBoardDispatch(a, b) || a.at - b.at);
 }
 /// POINTS NOT YET CONFIRMED: every kept or taken result's work, as points.
 function pendingPoints() { return Math.floor([...resultsMem, ...pendingMem].reduce((t, r) => t + (Number(r.work) || 0), 0) / 1e9); }
@@ -575,7 +583,7 @@ function boardSyncBody(id, { want, keep = null, results }) {
   return { verifier: id, engine: ENGINE_ID, protocol: 8, capabilities: ["calculation-reports-v1","fixed-board-input-v1","queued-pack-v1","two-spares-v1"], ...(c ? { consent: { v: c.v, at: c.at } } : {}),
     lanes: communityLanes(), ...(boardPaceMs ? { pace_ms: Math.min(syncDials.sync_lease_ms, Math.max(100, Math.round(boardPaceMs))) } : {}),
     want_ms: c && c.on && !computeHeld() ? Math.max(0, Math.round(want)) : 0, held: heldRows(id, named),
-    results: results.map(({ verifier: _v, engine: _e, at: _a, key: _k, ...r }) => r),
+    results: results.map(({ verifier: _v, engine: _e, at: _a, key: _k, zone: _z, dispatch_order: _order, ...r }) => r),
     ...(keep ? { keep } : {}), ...(refused.length ? { refused } : {}),
     ...(Object.keys(idle).length ? { idle: Object.entries(idle).map(([hour, x]) => ({ hour, ...x })) } : {}),
     states: pendingMem.slice().sort((a, b) => a.at - b.at).slice(0, 100).map((r) => r.question), since: pointsSince() };
@@ -623,7 +631,7 @@ async function boardSync(id, { want = null, keep = null } = {}) {
     if (r.work) syncWork = r.work;
     if (r.pack && r.pack.tasks && r.pack.tasks.length) {
       for (const task of r.pack.tasks) lostRows.delete(task.question);
-      packQueue.push({ proto: 8, lease: r.pack.lease, verifier: id, tasks: r.pack.tasks, next: 0, done: new Set(),
+      packQueue.push({ proto: 8, receivedAt: sentAt, lease: r.pack.lease, verifier: id, tasks: r.pack.tasks, next: 0, done: new Set(),
         until: sentAt + r.pack.lease_ms });
     }
     if (r.pack?.tasks?.length && heldPack && boardVerifyOn() && !computeHeld() && !computeFrozen) {
@@ -688,7 +696,7 @@ function giveBack8(p, beacon) {
   if (!id) return;
   const results = [];
   let bytes = 0;
-  for (const r of resultsMem.filter((x) => x.verifier === id && x.engine === ENGINE_ID).sort((a, b) => a.at - b.at)) {
+  for (const r of resultsMem.filter((x) => x.verifier === id && x.engine === ENGINE_ID).sort((a, b) => compareBoardDispatch(a, b) || a.at - b.at)) {
     bytes += JSON.stringify(r).length;
     if (bytes > BEACON_BYTES || results.length >= 400) break;
     results.push(r);
@@ -733,6 +741,14 @@ async function readSignal() {
 const idleWaitMs = () => (boardProtocol === 8
   ? Math.min(jittered(syncDials.poll_ms), syncNotBefore > Date.now() ? syncNotBefore - Date.now() : Infinity) : ASK_EVERY_MS);
 
+function selectBoardPack() {
+  if (!packQueue.length) return;
+  if (heldPack) packQueue.unshift(heldPack);
+  packQueue.sort((a, b) => compareBoardDispatch(a.tasks[a.next], b.tasks[b.next])
+    || (a.receivedAt || 0) - (b.receivedAt || 0));
+  heldPack = packQueue.shift();
+}
+
 /// ONE STEP OF PROTOCOL 8 — `true` when a row or a riven gain ran. A row comes
 /// from the pack held or the next one queued; with none, the kept results go in
 /// when due, and work is asked for only when the signal says there is some (or,
@@ -747,13 +763,14 @@ async function workOnce8(id) {
   const cut = !heldPack && loadCut(id);
   if (cut) heldPack = { proto: 8, lease: cut.lease, verifier: id, tasks: [cut.task], next: 0, done: new Set(), until: 0, from: cut.cut };
   if (heldPack && heldPack.next >= heldPack.tasks.length) heldPack = null;
-  if (!heldPack && packQueue.length) heldPack = packQueue.shift();
+  if (!cut) selectBoardPack();
   // A ROW TO RESUME IS RENEWED BEFORE IT RUNS: the sync names it held.
   if (heldPack && cut) { await boardSync(id, { want: 0 }); if (!heldPack || lostRows.has(cut.task.question)) { dropCut(); return true; } }
   if (heldPack) return packRowOnce(id, heldPack);
-  const due = kept.length && (now >= bootSyncAt && lastSyncAt < bootSyncAt || now - kept[0].at >= syncDials.flush_ms);
+  const due = kept.length && (kept[0].zone === 0 || now >= bootSyncAt && lastSyncAt < bootSyncAt || kept.some(r => now - r.at >= syncDials.flush_ms));
   let r = syncWork ? { work: syncWork } : null;
-  if (!r && now >= syncNotBefore) {
+  if (!r && kept[0]?.zone === 0) r = await boardSync(id, { want: 0 });
+  else if (!r && now >= syncNotBefore) {
     const s = await readSignal();
     if (s) {
       const wait = s.urgent > 0 ? syncDials.urgent_jitter_ms : s.open > 0 ? syncDials.jitter_ms : -1;
@@ -769,7 +786,8 @@ async function workOnce8(id) {
   if (r?.work) syncWork = null;
   if (r?.work?.kind === "user_calculation") return userCalculationOnce(r.work, id);
   if (r && r.work && r.work.kind === "riven_gain") return rivenGainOnce(r.work, id);
-  if (!heldPack && packQueue.length) { heldPack = packQueue.shift(); return packRowOnce(id, heldPack); }
+  selectBoardPack();
+  if (heldPack) return packRowOnce(id, heldPack);
   return false;
 }
 /// Keep the negotiated number of spares while the current pack runs. Flush kept results even
@@ -778,7 +796,7 @@ function refill8(id) {
   if (syncInFlight || !boardVerifyOn() || computeHeld() || computeFrozen) return;
   const now = Date.now(), oldest = resultsMem.length ? resultsMem.reduce((at, r) => Math.min(at, r.at), Infinity) : now;
   const refill = heldPack?.proto === 8 && 1 + packQueue.length < (syncDials.pack_slots ?? Math.min(2, syncDials.packs_held)) && !syncWork && now >= Math.max(syncNotBefore, spareNotBefore);
-  if (refill || resultsMem.length >= 100 || now - oldest >= syncDials.flush_ms) boardSync(id, refill ? {} : { want: 0 });
+  if (refill || resultsMem.some(r => r.zone === 0) || resultsMem.length >= 100 || now - oldest >= syncDials.flush_ms) boardSync(id, refill ? {} : { want: 0 });
 }
 /// …AND A ROW STILL RUNNING AS ITS LEASE NEARS ITS END is renewed by a sync that
 /// asks for nothing, the row named held.
@@ -846,18 +864,35 @@ let aheadAsk = null, aheadHeld = null;
 function askAhead(id) {
   if (boardProtocol === 8) { refill8(id); return; }
   if (aheadAsk || !boardVerifyOn() || computeHeld()) return;
-  aheadAsk = askWork(id, true).then((r) => {
-    aheadHeld = r && r.pack ? { lease: r.pack.lease, verifier: id }
-      : r && r.work ? { code: r.work.kind === "riven_gain" ? r.work.code : null, lease: r.work.lease, verifier: id } : null;
-    return r;
+  const request = askWork(id, true).then((r) => {
+    const held = r?.pack ? legacyBoardPack(r, id)
+      : r?.work ? { code: r.work.kind === "riven_gain" ? r.work.code : null, lease: r.work.lease, verifier: id } : null;
+    if (aheadAsk !== request) { if (held) releaseLease(held); return null; }
+    aheadHeld = held;
+    return r?.pack ? { bufferedPack: held } : r;
   });
+  aheadAsk = request;
+}
+function legacyBoardPack(ask, id) {
+  return { lease: ask.pack.lease, verifier: id, tasks: ask.pack.tasks, next: 0, unsent: [], sentAt: Date.now(),
+    receivedAt: ask.asked_at, until: ask.asked_at + ask.pack.lease_ms };
+}
+function selectLegacyBoardPack() {
+  if (!aheadHeld?.tasks || !heldPack || heldPack.next >= heldPack.tasks.length) return;
+  const order = compareBoardDispatch(aheadHeld.tasks[aheadHeld.next], heldPack.tasks[heldPack.next]);
+  if (order > 0 || (order === 0 && aheadHeld.receivedAt >= heldPack.receivedAt)) return;
+  const previous = heldPack;
+  heldPack = aheadHeld;
+  aheadHeld = previous;
+  aheadAsk = Promise.resolve({ bufferedPack: previous });
 }
 /// …GIVEN BACK on every way out that does not start it.
 function giveBackAhead(beacon = false) {
   const h = aheadHeld;
   aheadAsk = null;
   aheadHeld = null;
-  if (h) releaseLease(h, beacon);
+  if (h?.unsent?.length) sendAnswers(h, true, beacon);
+  else if (h) releaseLease(h, beacon);
 }
 /// THE ASKS THAT BROUGHT NOTHING, by the UTC hour — `{ hour: { asks, failed,
 /// lanes } }`, kept across reloads and sent with every ask until a reply says
@@ -1032,14 +1067,13 @@ async function workOnce() {
     await endPack();
     let ask = null;
     if (aheadAsk) { ask = await aheadAsk; aheadAsk = null; aheadHeld = null; }
-    if (!(ask && (ask.pack || ask.work))) ask = await askWork(id);
+    if (!(ask && (ask.bufferedPack || ask.pack || ask.work))) ask = await askWork(id);
     maybeReloadForRelease();
     if (ask?.work?.kind === "user_calculation") return userCalculationOnce(ask.work, id);
     if (ask && ask.work && ask.work.kind === "riven_gain") return rivenGainOnce(ask.work, id);
-    if (!(ask && ask.pack)) return false;
-    heldPack = { lease: ask.pack.lease, verifier: id, tasks: ask.pack.tasks, next: 0, unsent: [], sentAt: Date.now(),
-      until: ask.asked_at + ask.pack.lease_ms };
-  }
+    if (!ask?.bufferedPack && !ask?.pack) return false;
+    heldPack = ask.bufferedPack || legacyBoardPack(ask, id);
+  } else selectLegacyBoardPack();
   return packRowOnce(id, heldPack);
 }
 async function packRowOnce(id, p) {
@@ -1106,23 +1140,24 @@ async function packRowOnce(id, p) {
   const answer = { question: t.question, score: s.score, metric: s.metric, work: s.work, compute_ms: s.compute_ms, counts: s.counts, lanes: s.lanes };
   if (p8) {
     // KEPT BEFORE ANYTHING ELSE HAPPENS: a result in IndexedDB survives the page.
-    const kept = { ...answer, lease: p.lease, verifier: id, engine: ENGINE_ID, at: Date.now(), key: taskKey(t) };
+    const kept = { ...answer, zone: t.zone, dispatch_order: t.dispatch_order, lease: p.lease, verifier: id, engine: ENGINE_ID, at: Date.now(), key: taskKey(t) };
     resultsMem = [...resultsMem.filter((x) => x.question !== t.question), kept];
     await idbWrite("entity_client_compute_results", [kept], []).catch(() => {});
     p.done.add(t.question);
-  } else p.unsent.push({ key: taskKey(t), ...answer });
+  } else p.unsent.push({ key: taskKey(t), zone: t.zone, dispatch_order: t.dispatch_order, ...answer });
   computeFinished += 1;
   computeEnd({ ms, cpu_ms: s.compute_ms, work: s.work, score: s.score, metric: s.metric, unsent: true });
   try { localStorage.setItem(VERIFIED_KEY, String(boardVerifiedCount() + 1)); } catch (_) { /* private mode */ }
   renderBoardConsent();
   if (p8) {
     if (p.next >= p.tasks.length && heldPack === p) heldPack = null;
+    if (t.zone === 0 && syncInFlight) syncInFlight.then(() => refill8(id));
     refill();
     return true;
   }
   refill();
   if (p.next >= p.tasks.length) await endPack();
-  else if (Date.now() - p.sentAt >= ANSWER_EVERY_MS) await sendAnswers(p, false);
+  else if (t.zone === 0 || Date.now() - p.sentAt >= ANSWER_EVERY_MS) await sendAnswers(p, false);
   return true;
 }
 

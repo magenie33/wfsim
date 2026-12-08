@@ -19,6 +19,7 @@
 
 import { witnessOf, newLease, OFFICIAL_STATES, PRODUCER_MEAN_SHARE } from "./tasks.js";
 import { MAX_COMPUTE_LANES, MIN_PACE_MS, dialsOf, clientDials, SYNC_CLIENT_DIALS, SYNC_BODY, SYNC_RESULTS_MAX, HELD_MAX, STATES_MAX, REFUSED_MAX, packSlots, readRcsPilot } from "./dials.js";
+import { dispatchOrder } from "./task_dispatch.js";
 import { facts, workOf, packTaskOf, notePause } from "./factory.js";
 import { iso } from "./instant.js";
 import { fairTable, throttled, accountOf } from "./fair.js";
@@ -418,7 +419,7 @@ async function viaProcedure(x, given) {
     case "busy": return idle({ busy: true });
     case "alone": return alone(x, base, () => idle({}, false));
     case "pack": return packed(x, base, () => idle({}, false), r.lease, r.short ? d.pack_lease_ms : d.sync_lease_ms,
-      r.questions.map((q) => ({ question: q.question, review: q.review, verb: q.verb, request: JSON.parse(q.request), due_at: q.due_at,
+      r.questions.map((q) => ({ question: q.question, zone: q.zone, dispatch_order: dispatchOrder(q.zone, q.review, q.zone_position, q.question), review: q.review, verb: q.verb, request: JSON.parse(q.request), due_at: q.due_at,
         demands: q.demands.map((m) => ({ producer: m.producer, ref: m.ref, payload: JSON.parse(m.payload) })) })), true);
     default: return idle();
   }

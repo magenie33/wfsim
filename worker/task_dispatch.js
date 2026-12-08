@@ -4,6 +4,16 @@ import { iso } from "./instant.js";
 import { dialsOf, DIAL_DEFAULTS } from "./dials.js";
 import { OFFICIAL_STATES, CLAIM_SPARE, ceilingS, SUPERSEDE, PICK_ROUNDS, newLease, inIdOrder } from "./task_contract.js";
 
+// The fixed-width prefix follows PostgreSQL signed bigint order under bytewise comparison.
+export function dispatchOrder(zone, review, position, question) {
+  const ordinal = (BigInt(position) + (1n << 63n)).toString().padStart(20, "0");
+  return String(zone).padStart(2, "0") + ":" + (review ? "0" : "1") + ":" + ordinal + ":" + question;
+}
+
+function compareDispatch(a, b) {
+  return a.dispatch_order < b.dispatch_order ? -1 : a.dispatch_order > b.dispatch_order ? 1 : 0;
+}
+
 export function createDispatch({ verbs, onLease, liveDemands, sift, restate, restateAll, charge } = {}) {
   const listOf = (db, p) => `(SELECT value FROM jsonb_array_elements_text((${p}::text)::jsonb))`;
   const PACKABLE = JSON.stringify(Object.keys(verbs).filter((v) => verbs[v].pack));
@@ -31,12 +41,12 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
       // THE RACE IS THE DATABASE'S, and so is the cap on what one witness holds.
       const took = await db.prepare(`UPDATE state_compute_work SET ${SUPERSEDE}, lease = ?2::text, lease_until = ?3::text, leased_to = ?4::text, leased_at = ?1::text
           WHERE id = ?5::text AND state = ?6::text AND factory_takeable(lease_until, leased_at, ?1::text, ?8::bigint)
-            AND (SELECT count(*) FROM state_compute_work h WHERE h.leased_to = ?4::text AND h.lease_until > ?1::text) < ?7::bigint`)
-        .bind(at, lease, iso(now + verbs[q.verb].lease_ms), w.device, q.id, q.state, most, ceilingS(d.row_ceiling_ms)).run();
-      if (took.meta.changes) {
+            AND (SELECT count(*) FROM state_compute_work h WHERE h.leased_to = ?4::text AND h.lease_until > ?1::text) < ?7::bigint RETURNING zone,zone_position::text AS position`)
+        .bind(at, lease, iso(now + verbs[q.verb].lease_ms), w.device, q.id, q.state, most, ceilingS(d.row_ceiling_ms)).first();
+      if (took) {
         if (!w.official) await charge(db, q);
         for (const d of wanted) await onLease(env, { ...d, payload: JSON.parse(d.payload) }, now);
-        return { lease, question: q.id, review: q.review, verb: q.verb, request: JSON.parse(q.request), due_at: q.due_at,
+        return { lease, question: q.id, zone: took.zone, dispatch_order: dispatchOrder(took.zone, q.review, took.position, q.id), review: q.review, verb: q.verb, request: JSON.parse(q.request), due_at: q.due_at,
           demands: wanted.map((d) => ({ producer: d.producer, ref: d.ref, payload: JSON.parse(d.payload) })) };
       }
       const held = await db.prepare("SELECT count(*) AS n FROM state_compute_work WHERE leased_to = ? AND lease_until > ?").bind(w.device, at).first();
@@ -74,8 +84,8 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
       const review = join ? "true" : "factory_current_review(picked.id,?3::text)";
       const select = heldRowLimit
         ? `WITH room AS MATERIALIZED (SELECT factory_pack_room(?17::text,?1::text,?14::bigint,?${rcs ? 20 : 19}::bigint) AS n)
-          SELECT picked.*,${review} AS review FROM room CROSS JOIN LATERAL`
-        : `SELECT picked.*,${review} AS review FROM`;
+          SELECT picked.*,picked.zone_position::text AS position,${review} AS review FROM room CROSS JOIN LATERAL`
+        : `SELECT picked.*,picked.zone_position::text AS position,${review} AS review FROM`;
       const statements = [
         db.prepare(`${select} ${picker}(?1::text, ?2::bigint, ?3::text, ?4::text, ?5::text, ?6::text, ?7::text, ?8::bigint, ?9::bigint,
             ?10::text, ?11::text, ?12::text, ?13::text, ${heldRowLimit ? "room.n" : "?14::bigint"}, ?15::text, ?16::text, ?17::text, ?18::bigint${rcs ? ", ?19::text" : ""}) picked${heldRowLimit ? " WHERE room.n > 0" : ""}`)
@@ -118,9 +128,9 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
       demands.get(question).push({ producer, ref, payload });
     }
     const questions = kept
-      .sort((a, b) => a.zone-b.zone || Number(b.review)-Number(a.review) || a.zone_position-b.zone_position || a.id.localeCompare(b.id))
-      .map((q) => ({ question: q.id, review: q.review, verb: q.verb, request: JSON.parse(q.request), due_at: q.due_at,
-        demands: demands.get(q.id) || [] }));
+      .map((q) => ({ question: q.id, zone: q.zone, dispatch_order: dispatchOrder(q.zone, q.review, q.position, q.id), review: q.review, verb: q.verb, request: JSON.parse(q.request), due_at: q.due_at,
+        demands: demands.get(q.id) || [] }))
+      .sort(compareDispatch);
     return questions.length ? { lease, lease_ms, questions } : null;
   }
 
@@ -273,7 +283,7 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
           SELECT q.id,q.zone,q.zone_position FROM state_compute_work q WHERE q.id=candidate.id
             AND (${wanted.map((state) => `(${stateOf(state)})`).join(" OR ")}) AND ${takeable}
             FOR UPDATE OF q SKIP LOCKED) q ORDER BY q.zone,q.zone_position,q.id LIMIT ${n})
-        RETURNING id, task_id, verb, request, state, lease, waits, due_at, zone, zone_position`)
+        RETURNING id, task_id, verb, request, state, lease, waits, due_at, zone, zone_position::text AS position`)
         .bind(iso(now + lease_ms), w.device, at, engine, JSON.stringify(blocked)).all();
     };
     // AN OPEN ROW NOBODY OWES ANY MORE is withdrawn where it is found and the
@@ -297,7 +307,8 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
     }
     if (!results.length) return [];
     // IN THE ORDER IT WAS CHOSEN: an UPDATE returns its rows in none.
-    results.sort((a, b) => a.zone-b.zone || a.zone_position-b.zone_position || a.id.localeCompare(b.id));
+    for (const q of results) q.dispatch_order = dispatchOrder(q.zone, false, q.position, q.id);
+    results.sort(compareDispatch);
     // A SPOT NOBODY ASKS FOR ANY MORE still owes its volunteers a verdict, so it
     // comes with its withdrawn demands: without one it is claimed, skipped and
     // released forever, ahead of every question behind it.
