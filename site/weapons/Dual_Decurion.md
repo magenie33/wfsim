@@ -1,6 +1,6 @@
 # Dual Decurion
 
-Chinese name: 什长双枪
+Localized names: zh: 什长双枪 · tc: 什長雙槍 · ko: 듀얼 데큐리온 · pt: Decurions Duplas · es: Decuriones Dobles · ru: Парные Декурионы
 
 Archgun · Archgun · Mastery Rank 1. 190 base damage (impact 85.5, puncture 52.25, slash 52.25), 28% crit chance, 2.2x crit multiplier, 14% status chance.
 

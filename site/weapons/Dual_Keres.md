@@ -1,6 +1,6 @@
 # Dual Keres
 
-Chinese name: 凯瑞斯双刀
+Localized names: zh: 凯瑞斯双刀 · tc: 凱瑞斯雙刀 · ko: 듀얼 케레스 · pt: Keres Duplas · es: Keres Dobles · ru: Парные Кересы
 
 Dual Swords · Melee · Mastery Rank 7. 115 base damage (impact 13.8, puncture 34.5, slash 66.7), 28% crit chance, 2.6x crit multiplier, 14% status chance.
 

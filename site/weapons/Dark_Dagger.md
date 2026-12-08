@@ -1,6 +1,6 @@
 # Dark Dagger
 
-Chinese name: 暗黑匕首
+Localized names: zh: 暗黑匕首 · tc: 暗黑匕首 · ko: 다크 대거 · pt: Adaga Soturna · es: Daga Oscura · ru: Тёмный кинжал
 
 Dagger · Melee · Mastery Rank 2. 154 base damage (puncture 58, radiation 60, slash 36), 8% crit chance, 1.5x crit multiplier, 22% status chance.
 

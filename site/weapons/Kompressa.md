@@ -1,6 +1,6 @@
 # Kompressa
 
-Chinese name: 卡帕压力枪
+Localized names: zh: 卡帕压力枪 · tc: 漮浦薩 · ko: 콤프렛사 · ru: Компресса
 
 Pistol · Secondary · Mastery Rank 8. 2 base damage x4 multishot (viral 2), 6% crit chance, 1.8x crit multiplier, 30% status chance.
 

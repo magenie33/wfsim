@@ -1,6 +1,6 @@
 # Dual Raza
 
-Chinese name: 锋月双斧
+Localized names: zh: 锋月双斧 · tc: 鋒月雙斧 · ko: 듀얼 라자 · pt: Razas Duplas · es: Raza Dobles · ru: Парные Разы
 
 Dual Swords · Melee · Mastery Rank 6. 110 base damage (impact 11, puncture 33, slash 66), 25% crit chance, 3x crit multiplier, 10% status chance.
 

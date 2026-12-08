@@ -1,6 +1,6 @@
 # Dual Coda Torxica
 
-Chinese name: 终幕·孢蚀双枪
+Localized names: zh: 终幕·孢蚀双枪 · tc: 勾瘩 冰孢雙槍 · ko: 듀얼 코다 톡시카 · pt: Tórxicas Duplas Coda · es: Torxicas Dobles Coda · ru: Парные Торксики Кода
 
 Dual Pistols · Secondary · Mastery Rank 17. 50 base damage (puncture 17.5, slash 32.5), 25% crit chance, 2.4x crit multiplier, 28% status chance.
 

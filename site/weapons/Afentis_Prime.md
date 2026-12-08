@@ -1,6 +1,6 @@
 # Afentis Prime
 
-Chinese name: 圣英 Prime
+Localized names: zh: 圣英 Prime · tc: 阿凡提 Prime · ko: 아펜티스 프라임 · ru: Афентис Прайм
 
 Rifle · Primary · Mastery Rank 13. 200 base damage (impact 40, puncture 120, slash 40), 26% crit chance, 2.6x crit multiplier, 30% status chance.
 

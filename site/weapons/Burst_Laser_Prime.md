@@ -1,6 +1,6 @@
 # Burst Laser Prime
 
-Chinese name: 激光点发 Prime
+Localized names: zh: 激光点发 Prime · tc: 雷射點發 Prime · ko: 버스트 레이저 프라임 · pt: Rajada a Laser Prime · es: Láser de Ráfagas Prime · ru: Лазерный Пистолет Прайм
 
 Sentinel Weapon · Sentinel · Mastery Rank 0. 25 base damage (impact 2.5, puncture 21.25, slash 1.25), 20% crit chance, 2.3x crit multiplier, 15% status chance.
 

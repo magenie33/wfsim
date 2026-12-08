@@ -1,6 +1,6 @@
 # Corvas Prime
 
-Chinese name: 黑鸦 Prime
+Localized names: zh: 黑鸦 Prime · tc: 黑鴉 Prime · ko: 코르바스 프라임 · ru: Корвас Прайм
 
 Archgun · Archgun · Mastery Rank 14. 960 base damage (heat 530, impact 430), 56% crit chance, 3x crit multiplier, 20% status chance.
 

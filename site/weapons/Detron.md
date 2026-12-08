@@ -1,6 +1,6 @@
 # Detron
 
-Chinese name: 德特昂
+Localized names: zh: 德特昂 · tc: 德特昂 · ko: 데트론 · ru: Детрон
 
 Shotgun Sidearm · Secondary · Mastery Rank 6. 40 base damage x7 multishot (radiation 40), 4% crit chance, 1.5x crit multiplier, 12.8571% status chance.
 

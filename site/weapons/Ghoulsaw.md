@@ -1,6 +1,6 @@
 # Ghoulsaw
 
-Chinese name: 尸鬼电锯
+Localized names: zh: 尸鬼电锯 · tc: 屍鬼輪鋸 · ko: 구울소우 · pt: Serra Carniçal · ru: Пила Упыря
 
 Assault Saw · Melee · Mastery Rank 7. 197 base damage (impact 37.43, puncture 45.31, slash 114.26), 15% crit chance, 1.9x crit multiplier, 27% status chance.
 

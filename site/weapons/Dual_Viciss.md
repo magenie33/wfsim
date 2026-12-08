@@ -1,6 +1,6 @@
 # Dual Viciss
 
-Chinese name: 双子恶行
+Localized names: zh: 双子恶行 · tc: 危邪雙鐮 · ko: 듀얼 비시스 · pt: Viciss Duplas · es: Viciss Dobles · ru: Парные клинки: Викисс
 
 Dual Swords · Melee · Mastery Rank 14. 255 base damage (gas 153, puncture 51, slash 51), 23% crit chance, 2.1x crit multiplier, 29% status chance.
 

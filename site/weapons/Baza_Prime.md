@@ -1,6 +1,6 @@
 # Baza Prime
 
-Chinese name: 苍鹰 Prime
+Localized names: zh: 苍鹰 Prime · tc: 蒼鷹 Prime · ko: 바자 프라임 · ru: База Прайм
 
 Rifle · Primary · Mastery Rank 10. 16 base damage (impact 5.76, puncture 6.72, slash 3.52), 28% crit chance, 3x crit multiplier, 14% status chance.
 

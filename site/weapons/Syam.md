@@ -1,6 +1,6 @@
 # Syam
 
-Chinese name: 业珀
+Localized names: zh: 业珀 · tc: 噬暗 · ko: 시암 · ru: Сиам
 
 Nikana · Melee · Mastery Rank 0. 270 base damage (impact 54, puncture 108, slash 108), 22% crit chance, 2x crit multiplier, 34% status chance.
 

@@ -1,6 +1,6 @@
 # Mire
 
-Chinese name: 米尔
+Localized names: zh: 米尔 · tc: 米爾 · ko: 마이어 · ru: Майр
 
 Sword · Melee · Mastery Rank 5. 158 base damage (impact 23, puncture 23, slash 47, toxin 65), 9% crit chance, 1.5x crit multiplier, 31% status chance.
 

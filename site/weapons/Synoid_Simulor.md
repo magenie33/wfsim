@@ -1,6 +1,6 @@
 # Synoid Simulor
 
-Chinese name: 枢议·重力奇点拟成枪
+Localized names: zh: 枢议·重力奇点拟成枪 · tc: 樞議 重力奇點擬成槍 · ko: 사이노이드 시뮬러 · pt: Simulor Synoid · es: Simulor Synoid · ru: Синоидальный Симулор
 
 Rifle · Primary · Mastery Rank 12. 0 base damage (impact 0), 14% crit chance, 2x crit multiplier, 35% status chance.
 

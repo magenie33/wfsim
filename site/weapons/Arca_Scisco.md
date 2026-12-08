@@ -1,6 +1,6 @@
 # Arca Scisco
 
-Chinese name: 弧电探知者
+Localized names: zh: 弧电探知者 · tc: 弧電探知者 · ko: 아르카 시스코 · es: Scisco Arca · ru: Арка Скиско
 
 Pistol · Secondary · Mastery Rank 10. 60 base damage (puncture 36, slash 24), 18% crit chance, 1.6x crit multiplier, 26% status chance.
 

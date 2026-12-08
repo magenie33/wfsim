@@ -1,6 +1,6 @@
 # Vaykor Marelok
 
-Chinese name: 勇气·玛瑞火枪
+Localized names: zh: 勇气·玛瑞火枪 · tc: 勇氣 瑪瑞火槍 · ko: 베이코어 메어락 · pt: Marelok Vaykor · es: Marelok Vaykor · ru: Вэйкор Мэрлок
 
 Pistol · Secondary · Mastery Rank 10. 160 base damage (impact 96, puncture 16, slash 48), 20% crit chance, 1.5x crit multiplier, 35% status chance.
 

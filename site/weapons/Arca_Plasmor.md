@@ -1,6 +1,6 @@
 # Arca Plasmor
 
-Chinese name: 弧电离子枪
+Localized names: zh: 弧电离子枪 · tc: 弧電離子槍 · ko: 아르카 플라즈모어 · es: Plasmor Arca · ru: Арка Плазмор
 
 Shotgun · Primary · Mastery Rank 10. 600 base damage (radiation 600), 22% crit chance, 1.6x crit multiplier, 28% status chance.
 

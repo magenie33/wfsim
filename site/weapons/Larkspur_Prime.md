@@ -1,6 +1,6 @@
 # Larkspur Prime
 
-Chinese name: 翠雀 Prime
+Localized names: zh: 翠雀 Prime · tc: 翠雀 Prime · ko: 라크스퍼 프라임 · ru: Ларкспур Прайм
 
 Archgun · Archgun · Mastery Rank 8. 180 base damage (impact 20, radiation 160), 14% crit chance, 1.6x crit multiplier, 50% status chance.
 

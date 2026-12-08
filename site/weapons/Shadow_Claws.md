@@ -1,6 +1,6 @@
 # Shadow Claws
 
-Chinese name: 幽影之爪
+Localized names: zh: 幽影之爪 · tc: 幻影之爪 · ko: 섀도우 클로 · pt: Garras Sombrias · es: Garras de sombra · ru: Когти Тени
 
 Claws · Exalted · Mastery Rank 0. 250 base damage (impact 75, puncture 50, slash 125), 30% crit chance, 2.5x crit multiplier, 25% status chance.
 

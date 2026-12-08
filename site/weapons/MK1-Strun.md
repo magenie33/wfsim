@@ -1,6 +1,6 @@
 # MK1-Strun
 
-Chinese name: MK1-斯特朗
+Localized names: zh: MK1-斯特朗 · tc: MK1-斯特朗 · ko: MK1 스트런 · pt: Strun-MK1 · ru: MK1-Стран
 
 Shotgun · Primary · Mastery Rank 0. 18 base damage x10 multishot (impact 9.9, puncture 2.7, slash 5.4), 7.5% crit chance, 2x crit multiplier, 6% status chance.
 

@@ -1,6 +1,6 @@
 # Braton Prime
 
-Chinese name: 布莱顿 Prime
+Localized names: zh: 布莱顿 Prime · tc: 布萊頓 Prime · ko: 브래튼 프라임 · ru: Брэйтон Прайм
 
 Rifle · Primary · Mastery Rank 8. 35 base damage (impact 1.75, puncture 12.25, slash 21), 12% crit chance, 2x crit multiplier, 26% status chance.
 

@@ -1,6 +1,6 @@
 # Hespar
 
-Chinese name: 暮斩
+Localized names: zh: 暮斩 · tc: 夕憶 · ko: 헤스파르 · ru: Геспар
 
 Heavy Scythe · Melee · Mastery Rank 12. 280 base damage (impact 112, puncture 33.6, slash 134.4), 24% crit chance, 2.2x crit multiplier, 28% status chance.
 

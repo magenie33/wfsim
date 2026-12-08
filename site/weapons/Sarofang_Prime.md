@@ -1,6 +1,6 @@
 # Sarofang Prime
 
-Chinese name: 沙罗之牙 Prime
+Localized names: zh: 沙罗之牙 Prime · tc: 闇牙 Prime · ko: 사로팡 프라임 · ru: Сарофанг Прайм
 
 Heavy Blade · Melee · Mastery Rank 16. 220 base damage (impact 66, puncture 8.8, slash 145.2), 30% crit chance, 3x crit multiplier, 30% status chance.
 

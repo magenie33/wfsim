@@ -1,6 +1,6 @@
 # Rattleguts
 
-Chinese name: 响胆
+Localized names: zh: 响胆 · tc: 響膽 · ko: 래틀것 · ru: Раттлгатс
 
 Pistol · Secondary · Mastery Rank 0. 27 base damage (impact 0.5, puncture 8.5, radiation 11.5, slash 6.5), 19% crit chance, 2x crit multiplier, 19% status chance.
 

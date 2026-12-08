@@ -1,6 +1,6 @@
 # Vesper 77
 
-Chinese name: 夜语者 77
+Localized names: zh: 夜语者 77 · tc: 威斯珀 77 · ko: 베스퍼 77 · ru: Веспер 77
 
 Pistol · Secondary · Mastery Rank 14. 180 base damage (impact 72, puncture 108), 24% crit chance, 2.6x crit multiplier, 26% status chance.
 

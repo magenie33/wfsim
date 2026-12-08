@@ -1,6 +1,6 @@
 # Braton
 
-Chinese name: 布莱顿
+Localized names: zh: 布莱顿 · tc: 布萊頓 · ko: 브래튼 · ru: Брэйтон
 
 Rifle · Primary · Mastery Rank 0. 24 base damage (impact 7.92, puncture 7.92, slash 8.16), 12% crit chance, 1.6x crit multiplier, 6% status chance.
 

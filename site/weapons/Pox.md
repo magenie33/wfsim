@@ -1,6 +1,6 @@
 # Pox
 
-Chinese name: 脓痘
+Localized names: zh: 脓痘 · tc: 膿痘 · ko: 폭스 · ru: Покс
 
 Pistol · Secondary · Mastery Rank 9. 50 base damage (toxin 50), 1% crit chance, 2x crit multiplier, 35% status chance.
 

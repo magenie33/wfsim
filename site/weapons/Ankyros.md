@@ -1,6 +1,6 @@
 # Ankyros
 
-Chinese name: 甲龙双拳
+Localized names: zh: 甲龙双拳 · tc: 甲龍雙拳 · ko: 앤카이로스 · ru: Анкирос
 
 Fist · Melee · Mastery Rank 2. 90 base damage (impact 63, puncture 13.5, slash 13.5), 20% crit chance, 2x crit multiplier, 10% status chance.
 

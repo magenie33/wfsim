@@ -1,6 +1,6 @@
 # Carmine Penta
 
-Chinese name: 嫣红·潘塔
+Localized names: zh: 嫣红·潘塔 · tc: 嫣紅 潘塔 · ko: 카민 펜타 · pt: Penta Carmesim · es: Penta Carmín · ru: Пента Кармин
 
 Launcher · Primary · Mastery Rank 6. 75 base damage (impact 75), 10% crit chance, 2x crit multiplier, 10% status chance.
 

@@ -1,6 +1,6 @@
 # Coda Pox
 
-Chinese name: 终幕·脓痘
+Localized names: zh: 终幕·脓痘 · tc: 勾瘩 膿痘 · ko: 코다 폭스 · pt: Pox Coda · es: Pox Coda · ru: Покс Кода
 
 Pistol · Secondary · Mastery Rank 17. 55 base damage (toxin 55), 10% crit chance, 2.2x crit multiplier, 45% status chance.
 

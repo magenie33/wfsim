@@ -1,6 +1,6 @@
 # Machete
 
-Chinese name: 马谢特砍刀
+Localized names: zh: 马谢特砍刀 · tc: 馬謝特 · ko: 마체테 · pt: Facão · ru: Мачете
 
 Machete · Melee · Mastery Rank 1. 120 base damage (impact 18, puncture 18, slash 84), 10% crit chance, 1.5x crit multiplier, 15% status chance.
 

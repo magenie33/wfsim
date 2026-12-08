@@ -3,15 +3,24 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>WFSim (WF模拟) — Warframe Calculator · 星际战甲配卡与 DPS 计算器</title>
-  <meta name="description" content="A Warframe calculator that simulates the fight instead of estimating it — builder, simulator, optimizer. Every formula cites its source, and the golden tests are calibrated against real in-game runs." />
+  <title>WFSim — Warframe Build Calculator, 3D DPS Simulator &amp; Optimizer</title>
+  <meta name="description" content="Free, open-source Warframe build calculator, 3D combat simulator and mod optimizer. Compare weapon DPS, KPM, Incarnon evolutions, Rivens, Warframes and companions with formulas calibrated against in-game measurements." />
   
   <meta property="og:type" content="website" />
   
   <link rel="canonical" href="https://wfsim.app/" />
+  <link rel="alternate" hreflang="en" href="https://wfsim.app/" />
+  <link rel="alternate" hreflang="zh-Hans" href="https://wfsim.app/zh" />
+  <link rel="alternate" hreflang="zh-Hant" href="https://wfsim.app/tc" />
+  <link rel="alternate" hreflang="ja" href="https://wfsim.app/ja" />
+  <link rel="alternate" hreflang="ko" href="https://wfsim.app/ko" />
+  <link rel="alternate" hreflang="pt" href="https://wfsim.app/pt" />
+  <link rel="alternate" hreflang="es" href="https://wfsim.app/es" />
+  <link rel="alternate" hreflang="ru" href="https://wfsim.app/ru" />
+  <link rel="alternate" hreflang="x-default" href="https://wfsim.app/" />
   <meta property="og:site_name" content="WFSim" />
-  <meta property="og:title" content="WFSim (WF模拟) — Warframe Calculator · 星际战甲配卡与 DPS 计算器" />
-  <meta property="og:description" content="Builder, simulator, optimizer. A Warframe calculator that simulates the fight instead of estimating it — every formula cites its source." />
+  <meta property="og:title" content="WFSim — Warframe Build Calculator, 3D DPS Simulator &amp; Optimizer" />
+  <meta property="og:description" content="Free, open-source Warframe build calculator, 3D combat simulator and mod optimizer. Compare weapon DPS, KPM, Incarnon evolutions, Rivens, Warframes and companions with formulas calibrated against in-game measurements." />
   <meta property="og:url" content="https://wfsim.app/" />
   <meta property="og:image" content="https://wfsim.app/logo.svg" />
   
@@ -26,7 +35,7 @@
   <link rel="preload" href="/pkg/pack.data.2a5801699966.json" as="fetch" crossorigin />
 </template>
 <script>
-          window.__wfsimDeferEngine = /^\/(?:weapons|warframes|companions)\/[^/]+(?:\/(?:build-library|benchmark))?\/?$/.test(location.pathname);
+          window.__wfsimDeferEngine = /^(?:\/(?:zh|tc|ja|ko|pt|es|ru))?\/(?:weapons|warframes|companions)\/[^/]+(?:\/(?:build-library|benchmark))?\/?$/.test(location.pathname);
           const preloads = document.getElementById("engine-preloads");
           if (!window.__wfsimDeferEngine) document.head.append(preloads.content);
           preloads.remove();
@@ -853,7 +862,7 @@
     <a href="/mechanics" data-native data-i18n data-i18n-href="/mechanics/zh">Mechanics</a> ·
     <a href="/method" data-native data-i18n>Method</a>
     
-    · <span class="build-stamp" id="build-stamp" title="which build this page is">7b89fdcb</span>
+    · <span class="build-stamp" id="build-stamp" title="which build this page is">3b47a3dc</span>
     </div>
   </footer>
 
@@ -868,7 +877,7 @@
   </div>
 </div>
   <script>window.WFSIM_WASM = true;</script>
-  <script src="/asset/app.315c0ffe9784.js"></script>
+  <script src="/asset/app.0189ccf0d678.js"></script>
   <script type="module" src="/asset/nona.b40b3fff76a5/index.js"></script>
 </body>
 </html>

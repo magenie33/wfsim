@@ -1,6 +1,6 @@
 # Kuva Hek
 
-Chinese name: 赤毒·海克
+Localized names: zh: 赤毒·海克 · tc: 赤毒 海克 · ko: 쿠바 헥 · pt: Hek Kuva · es: Hek Kuva · ru: Хек Кува
 
 Shotgun · Primary · Mastery Rank 15. 87 base damage x7 multishot (impact 13.05, puncture 56.55, slash 17.4), 23% crit chance, 2.1x crit multiplier, 13.2857% status chance.
 

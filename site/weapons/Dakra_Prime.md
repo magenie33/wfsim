@@ -1,6 +1,6 @@
 # Dakra Prime
 
-Chinese name: 达克拉 Prime
+Localized names: zh: 达克拉 Prime · tc: 達克拉 Prime · ko: 다크라 프라임 · ru: Дакра Прайм
 
 Sword · Melee · Mastery Rank 10. 170 base damage (impact 17, puncture 17, slash 136), 36% crit chance, 2.4x crit multiplier, 18% status chance.
 

@@ -1,6 +1,6 @@
 # Jaw Sword
 
-Chinese name: 蛇颚刀
+Localized names: zh: 蛇颚刀 · tc: 蛇顎刀 · ko: 조우 소드 · pt: Espada Maxilar · es: Espada Mandíbula · ru: Меч-челюсть
 
 Sword · Melee · Mastery Rank 0. 120 base damage (impact 6, puncture 24, slash 90), 8% crit chance, 1.5x crit multiplier, 16% status chance.
 

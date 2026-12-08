@@ -1,6 +1,6 @@
 # Hikou Prime
 
-Chinese name: 飞扬 Prime
+Localized names: zh: 飞扬 Prime · tc: 飛揚 Prime · ko: 히코우 프라임 · ru: Хико Прайм
 
 Pistol · Secondary · Mastery Rank 4. 36 base damage (impact 3.6, puncture 30.6, slash 1.8), 6% crit chance, 1.8x crit multiplier, 28% status chance.
 

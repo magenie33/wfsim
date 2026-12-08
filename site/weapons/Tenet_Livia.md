@@ -1,6 +1,6 @@
 # Tenet Livia
 
-Chinese name: 信条·莉薇娅
+Localized names: zh: 信条·莉薇娅 · tc: 教條 莉薇婭 · ko: 테넷 리비아 · pt: Livia Tenet · es: Livia Tenet · ru: Ливиа Догмат
 
 Two Handed Nikana · Melee · Mastery Rank 14. 198 base damage (impact 9.9, puncture 9.9, slash 178.2), 28% crit chance, 2.2x crit multiplier, 28% status chance.
 

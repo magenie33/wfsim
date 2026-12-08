@@ -1,6 +1,6 @@
 # Deconstructor Prime
 
-Chinese name: 分离 Prime
+Localized names: zh: 分离 Prime · tc: 分離 Prime · ko: 디컨스트럭터 프라임 · pt: Desconstrutora Prime · es: Desarmador Prime · ru: Деконструктор Прайм
 
 Sentinel Weapon · Sentinel · Mastery Rank 0. 160 base damage (impact 53.3333, puncture 53.3333, slash 53.3333), 0% crit chance, 1x crit multiplier, 25% status chance.
 

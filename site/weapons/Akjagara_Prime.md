@@ -1,6 +1,6 @@
 # Akjagara Prime
 
-Chinese name: 觉醒双枪 Prime
+Localized names: zh: 觉醒双枪 Prime · tc: 覺醒雙槍 Prime · ko: 아크자가라 프라임 · ru: Акджагара Прайм
 
 Dual Pistols · Secondary · Mastery Rank 12. 38 base damage (impact 3.8, puncture 3.8, slash 30.4), 18% crit chance, 2.2x crit multiplier, 32% status chance.
 

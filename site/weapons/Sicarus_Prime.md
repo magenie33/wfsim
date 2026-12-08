@@ -1,6 +1,6 @@
 # Sicarus Prime
 
-Chinese name: 暗杀者 Prime
+Localized names: zh: 暗杀者 Prime · tc: 暗殺者 Prime · ko: 시카루스 프라임 · ru: Сикарус Прайм
 
 Pistol · Secondary · Mastery Rank 14. 50 base damage (impact 20, puncture 15, slash 15), 25% crit chance, 2x crit multiplier, 20% status chance.
 

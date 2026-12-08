@@ -1,6 +1,6 @@
 # Catchmoon
 
-Chinese name: 捕月
+Localized names: zh: 捕月 · tc: 捕月 · ko: 캐치문 · ru: Катчмун
 
 Shotgun · Primary · Mastery Rank 0. 216 base damage (heat 126, impact 90), 21% crit chance, 2x crit multiplier, 21% status chance.
 

@@ -1,6 +1,6 @@
 # Snipetron
 
-Chinese name: 狙击特昂
+Localized names: zh: 狙击特昂 · tc: 狙擊特昂 · ko: 스나이프트론 · ru: Снайптрон
 
 Sniper · Primary · Mastery Rank 0. 180 base damage (impact 18, puncture 144, slash 18), 30% crit chance, 1.5x crit multiplier, 12% status chance.
 

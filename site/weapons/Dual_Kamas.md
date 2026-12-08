@@ -1,6 +1,6 @@
 # Dual Kamas
 
-Chinese name: 双短柄战镰
+Localized names: zh: 双短柄战镰 · tc: 雙短柄戰鐮 · ko: 듀얼 카마스 · pt: Kamas Duplas · es: Kamas Dobles · ru: Парные Камы
 
 Dual Swords · Melee · Mastery Rank 1. 96 base damage (impact 4.8, puncture 9.6, slash 81.6), 10% crit chance, 1.5x crit multiplier, 15% status chance.
 

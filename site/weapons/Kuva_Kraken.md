@@ -1,6 +1,6 @@
 # Kuva Kraken
 
-Chinese name: 赤毒·北海巨妖
+Localized names: zh: 赤毒·北海巨妖 · tc: 赤毒 北海巨妖 · ko: 쿠바 크라켄 · pt: Kraken Kuva · es: Kraken Kuva · ru: Кракен Кува
 
 Pistol · Secondary · Mastery Rank 15. 43 base damage (impact 32.25, puncture 5.375, slash 5.375), 21% crit chance, 2.3x crit multiplier, 29% status chance.
 

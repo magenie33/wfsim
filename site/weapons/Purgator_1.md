@@ -1,6 +1,6 @@
 # Purgator 1
 
-Chinese name: 净化者 1
+Localized names: zh: 净化者 1 · tc: 淨罪者－1 · ko: 퍼게이터 1 · ru: Чистильщик-1
 
 Launcher · Primary · Mastery Rank 14. 781 base damage (impact 351.45, puncture 429.55), 31% crit chance, 2.3x crit multiplier, 19% status chance.
 

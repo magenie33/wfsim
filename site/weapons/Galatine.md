@@ -1,6 +1,6 @@
 # Galatine
 
-Chinese name: 迦伦提恩
+Localized names: zh: 迦伦提恩 · tc: 迦倫提恩 · ko: 갈라틴 · ru: Галатин
 
 Heavy Blade · Melee · Mastery Rank 3. 182 base damage (impact 4.55, puncture 4.55, slash 172.9), 10% crit chance, 2x crit multiplier, 20% status chance.
 

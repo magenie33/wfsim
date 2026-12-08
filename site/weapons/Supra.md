@@ -1,6 +1,6 @@
 # Supra
 
-Chinese name: 苏普拉
+Localized names: zh: 苏普拉 · tc: 蘇普拉 · ko: 수프라 · ru: Супра
 
 Rifle · Primary · Mastery Rank 12. 40 base damage (impact 4, puncture 30, slash 6), 12% crit chance, 1.8x crit multiplier, 30% status chance.
 

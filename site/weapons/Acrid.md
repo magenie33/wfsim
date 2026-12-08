@@ -1,6 +1,6 @@
 # Acrid
 
-Chinese name: 阿克里德
+Localized names: zh: 阿克里德 · tc: 阿克里德 · ko: 아크리드 · ru: Акрид
 
 Pistol · Secondary · Mastery Rank 7. 43 base damage (toxin 43), 5% crit chance, 2x crit multiplier, 10% status chance.
 

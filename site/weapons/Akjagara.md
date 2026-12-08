@@ -1,6 +1,6 @@
 # Akjagara
 
-Chinese name: 觉醒双枪
+Localized names: zh: 觉醒双枪 · tc: 覺醒雙槍 · ko: 아크자가라 · ru: Акджагара
 
 Dual Pistols · Secondary · Mastery Rank 8. 36 base damage (impact 5.4, puncture 5.4, slash 25.2), 6% crit chance, 2x crit multiplier, 28% status chance.
 

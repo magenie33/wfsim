@@ -1,6 +1,6 @@
 # Morgha
 
-Chinese name: 置灵者
+Localized names: zh: 置灵者 · tc: 葬棺者 · ko: 모르가 · ru: Морга
 
 Archgun · Archgun · Mastery Rank 15. 64 base damage (impact 64), 30% crit chance, 2.2x crit multiplier, 28% status chance.
 

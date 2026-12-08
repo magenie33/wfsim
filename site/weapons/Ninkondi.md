@@ -1,6 +1,6 @@
 # Ninkondi
 
-Chinese name: 降灵追猎者
+Localized names: zh: 降灵追猎者 · tc: 降靈追獵者 · ko: 닌콘디 · ru: Нинконди
 
 Nunchaku · Melee · Mastery Rank 8. 190 base damage (electricity 100, impact 90), 10% crit chance, 2x crit multiplier, 35% status chance.
 

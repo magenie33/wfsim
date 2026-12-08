@@ -1,6 +1,6 @@
 # Helstrum
 
-Chinese name: 赫尔斯壮
+Localized names: zh: 赫尔斯壮 · tc: 海爾斯壯 · ko: 헬스트럼 · ru: Хэлструм
 
 Sentinel Weapon · Sentinel · Mastery Rank 0. 9 base damage (impact 4.95, puncture 4.05), 5% crit chance, 1.5x crit multiplier, 30% status chance.
 

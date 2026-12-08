@@ -1,6 +1,6 @@
 # Kuva Chakkhurr
 
-Chinese name: 赤毒·邪眼
+Localized names: zh: 赤毒·邪眼 · tc: 赤毒 查庫爾 · ko: 쿠바 차쿠르 · pt: Chakkhurr Kuva · es: Chakkhurr Kuva · ru: Чаккхарр Кува
 
 Rifle · Primary · Mastery Rank 15. 260 base damage (impact 260), 50% crit chance, 2.3x crit multiplier, 27% status chance.
 

@@ -1,6 +1,6 @@
 # Coda Bubonico
 
-Chinese name: 终幕·横痃重炮
+Localized names: zh: 终幕·横痃重炮 · tc: 勾瘩 疫囊毒砲 · ko: 코다 뷰보니코 · pt: Bubônico Coda · es: Bubonico Coda · ru: Бубонико Кода
 
 Shotgun · Primary · Mastery Rank 17. 41 base damage x7 multishot (impact 2, puncture 13, slash 19, toxin 7), 27% crit chance, 2.3x crit multiplier, 10.1429% status chance.
 

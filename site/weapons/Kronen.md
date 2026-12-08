@@ -1,6 +1,6 @@
 # Kronen
 
-Chinese name: 皇家拐刃
+Localized names: zh: 皇家拐刃 · tc: 皇家拐刃 · ko: 크로넨 · ru: Кронен
 
 Tonfa · Melee · Mastery Rank 3. 130 base damage (impact 13, puncture 13, slash 104), 10% crit chance, 1.5x crit multiplier, 20% status chance.
 

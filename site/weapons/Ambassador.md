@@ -1,6 +1,6 @@
 # Ambassador
 
-Chinese name: 使节
+Localized names: zh: 使节 · tc: 大使 · ko: 앰배서더 · ru: Амбассадор
 
 Rifle · Primary · Mastery Rank 10. 29 base damage (electricity 29), 14% crit chance, 2.8x crit multiplier, 26% status chance.
 

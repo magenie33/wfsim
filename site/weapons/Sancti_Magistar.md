@@ -1,6 +1,6 @@
 # Sancti Magistar
 
-Chinese name: 圣洁·执法者
+Localized names: zh: 圣洁·执法者 · tc: 聖潔 執法者 · ko: 생티 마기스타 · pt: Magistar Sancti · es: Magistar Sancti · ru: Санкти Магистр
 
 Hammer · Melee · Mastery Rank 8. 240 base damage (impact 192, puncture 36, slash 12), 30% crit chance, 2x crit multiplier, 20% status chance.
 

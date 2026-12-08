@@ -1,6 +1,6 @@
 # Cryotra
 
-Chinese name: 急冻喷枪
+Localized names: zh: 急冻喷枪 · tc: 急凍噴槍 · ko: 크라이오트라 · ru: Криотра
 
 Sentinel Weapon · Sentinel · Mastery Rank 0. 10 base damage (impact 10), 10% crit chance, 1.75x crit multiplier, 10% status chance.
 

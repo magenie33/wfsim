@@ -1,6 +1,6 @@
 # Tenora
 
-Chinese name: 双簧管
+Localized names: zh: 双簧管 · tc: 雙簧管 · ko: 테노라 · ru: Тенора
 
 Rifle · Primary · Mastery Rank 10. 24 base damage (impact 7.2, puncture 9.6, slash 7.2), 28% crit chance, 2x crit multiplier, 16% status chance.
 

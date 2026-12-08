@@ -1,6 +1,6 @@
 # Valkyr Talons
 
-Chinese name: Valkyr 的利爪
+Localized names: zh: Valkyr 的利爪 · tc: Valkyr 的利爪 · ko: 발키르 탈론즈 · pt: Garras da Valkyr · es: Garras de Valkyr · ru: Когти Валькирии
 
 Claws · Exalted · Mastery Rank 0. 250 base damage (puncture 62.5, slash 187.5), 50% crit chance, 2x crit multiplier, 10% status chance.
 

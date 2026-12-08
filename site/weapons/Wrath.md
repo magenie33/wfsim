@@ -1,6 +1,6 @@
 # Wrath
 
-Chinese name: 愤怒
+Localized names: zh: 愤怒 · tc: 憤怒 · ko: 라스 · pt: Ira · ru: Гнев
 
 Heavy Scythe · Melee · Mastery Rank 14. 220 base damage (puncture 44, slash 176), 30% crit chance, 2x crit multiplier, 15% status chance.
 

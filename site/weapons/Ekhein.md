@@ -1,6 +1,6 @@
 # Ekhein
 
-Chinese name: 映声战锤
+Localized names: zh: 映声战锤 · tc: 迴盪 · ko: 에카인 · ru: Экхайн
 
 Hammer · Melee · Mastery Rank 10. 340 base damage (impact 340), 30% crit chance, 2.4x crit multiplier, 15% status chance.
 

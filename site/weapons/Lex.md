@@ -1,6 +1,6 @@
 # Lex
 
-Chinese name: 雷克斯
+Localized names: zh: 雷克斯 · tc: 雷克斯 · ko: 렉스 · ru: Лекс
 
 Pistol · Secondary · Mastery Rank 3. 130 base damage (impact 13, puncture 104, slash 13), 20% crit chance, 2x crit multiplier, 10% status chance.
 

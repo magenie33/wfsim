@@ -1,6 +1,6 @@
 # MK1-Braton
 
-Chinese name: MK1-布莱顿
+Localized names: zh: MK1-布莱顿 · tc: MK1-布萊頓 · ko: MK1-브래튼 · pt: Braton-MK1 · ru: MK1-Брэйтон
 
 Rifle · Primary · Mastery Rank 0. 18 base damage (impact 4.5, puncture 4.5, slash 9), 8% crit chance, 1.5x crit multiplier, 5% status chance.
 

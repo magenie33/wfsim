@@ -1,6 +1,6 @@
 # Zylok Prime
 
-Chinese name: 席尔火枪 Prime
+Localized names: zh: 席尔火枪 Prime · tc: 賽爾火槍 Prime · ko: 자일락 프라임 · ru: Зайлок Прайм
 
 Pistol · Secondary · Mastery Rank 13. 210 base damage (impact 63, puncture 21, slash 126), 12% crit chance, 2.4x crit multiplier, 36% status chance.
 

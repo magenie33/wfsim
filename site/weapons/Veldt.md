@@ -1,6 +1,6 @@
 # Veldt
 
-Chinese name: 草原猎手
+Localized names: zh: 草原猎手 · tc: 草原獵手 · ko: 베르트 · ru: Вельд
 
 Rifle · Primary · Mastery Rank 8. 90 base damage (impact 23.4, puncture 23.4, slash 43.2), 22% crit chance, 2.2x crit multiplier, 22% status chance.
 

@@ -1,6 +1,6 @@
 # Prisma Skana
 
-Chinese name: 棱晶·空刃
+Localized names: zh: 棱晶·空刃 · tc: 棱晶 空刃 · ko: 프리즈마 스카나 · pt: Skana Prisma · es: Skana Prisma · ru: Скана Призма
 
 Sword · Melee · Mastery Rank 8. 170 base damage (impact 25.5, puncture 25.5, slash 119), 28% crit chance, 2.2x crit multiplier, 16% status chance.
 

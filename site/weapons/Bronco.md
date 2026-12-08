@@ -1,6 +1,6 @@
 # Bronco
 
-Chinese name: 野马
+Localized names: zh: 野马 · tc: 野馬 · ko: 브롱코 · ru: Бронко
 
 Pistol · Secondary · Mastery Rank 0. 42 base damage x7 multishot (impact 33.6, puncture 4.2, slash 4.2), 6% crit chance, 2x crit multiplier, 9.42857% status chance.
 

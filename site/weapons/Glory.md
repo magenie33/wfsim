@@ -1,6 +1,6 @@
 # Glory
 
-Chinese name: 荣耀
+Localized names: zh: 荣耀 · tc: 光榮 · ko: 글로리 · pt: Glória · es: Gloria · ru: Слава
 
 Pistol · Exalted · Mastery Rank 0. 100 base damage (heat 100), 15% crit chance, 2x crit multiplier, 25% status chance.
 

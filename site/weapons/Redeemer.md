@@ -1,6 +1,6 @@
 # Redeemer
 
-Chinese name: 救赎者
+Localized names: zh: 救赎者 · tc: 救贖者 · ko: 리디머 · ru: Избавитель
 
 Gunblade · Melee · Mastery Rank 4. 180 base damage (impact 18, puncture 36, slash 126), 10% crit chance, 1.8x crit multiplier, 22% status chance.
 

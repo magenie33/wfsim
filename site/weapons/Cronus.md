@@ -1,6 +1,6 @@
 # Cronus
 
-Chinese name: 克洛诺斯
+Localized names: zh: 克洛诺斯 · tc: 克洛諾斯 · ko: 크로노스 · ru: Кронус
 
 Sword · Melee · Mastery Rank 0. 106 base damage (impact 31.8, puncture 15.9, slash 58.3), 6% crit chance, 1.5x crit multiplier, 18% status chance.
 

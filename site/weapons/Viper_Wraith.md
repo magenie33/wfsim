@@ -1,6 +1,6 @@
 # Viper Wraith
 
-Chinese name: 蝰蛇·亡魂
+Localized names: zh: 蝰蛇·亡魂 · tc: 蝰蛇 亡魂 · ko: 바이퍼 레이스 · pt: Viper Quimérica · es: Viper Fantasma · ru: Гадюка Призрак
 
 Pistol · Secondary · Mastery Rank 4. 18 base damage (impact 14.4, puncture 1.8, slash 1.8), 19% crit chance, 2x crit multiplier, 9% status chance.
 

@@ -1,6 +1,6 @@
 # Kuva Seer
 
-Chinese name: 赤毒·预言者
+Localized names: zh: 赤毒·预言者 · tc: 赤毒 預言者 · ko: 쿠바 시어 · pt: Seer Kuva · es: Seer Kuva · ru: Пророк Кува
 
 Pistol · Secondary · Mastery Rank 15. 131 base damage (impact 26.2, puncture 68.12, slash 36.68), 21% crit chance, 1.9x crit multiplier, 33% status chance.
 

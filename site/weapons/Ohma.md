@@ -1,6 +1,6 @@
 # Ohma
 
-Chinese name: 欧玛
+Localized names: zh: 欧玛 · tc: 歐瑪 · ko: 오마 · ru: Ома
 
 Tonfa · Melee · Mastery Rank 8. 224 base damage (electricity 110, impact 76, slash 38), 15% crit chance, 2x crit multiplier, 30% status chance.
 

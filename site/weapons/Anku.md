@@ -1,6 +1,6 @@
 # Anku
 
-Chinese name: 夺魂死神
+Localized names: zh: 夺魂死神 · tc: 奪魂死神 · ko: 안쿠 · ru: Анку
 
 Scythe · Melee · Mastery Rank 3. 170 base damage (impact 25.5, puncture 136, slash 8.5), 20% crit chance, 2x crit multiplier, 10% status chance.
 

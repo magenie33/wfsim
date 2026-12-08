@@ -1,6 +1,6 @@
 # Dex Furis
 
-Chinese name: Dex 盗贼双枪
+Localized names: zh: Dex 盗贼双枪 · tc: Dex 盜賊雙槍 · ko: 덱스 퓨리스 · pt: Furis Dex · ru: Декс Фурис
 
 Dual Pistols · Secondary · Mastery Rank 10. 16 base damage (impact 2.4, puncture 11.2, slash 2.4), 14% crit chance, 2x crit multiplier, 28% status chance.
 

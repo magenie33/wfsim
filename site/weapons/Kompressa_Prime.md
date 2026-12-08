@@ -1,6 +1,6 @@
 # Kompressa Prime
 
-Chinese name: 卡帕压力枪 Prime
+Localized names: zh: 卡帕压力枪 Prime · tc: 漮浦薩 Prime · ko: 콤프렛사 프라임 · ru: Компресса Прайм
 
 Pistol · Secondary · Mastery Rank 13. 2 base damage x4 multishot (viral 2), 16% crit chance, 1.8x crit multiplier, 36% status chance.
 

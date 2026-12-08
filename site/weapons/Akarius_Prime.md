@@ -1,6 +1,6 @@
 # Akarius Prime
 
-Chinese name: 阿利乌双枪 Prime
+Localized names: zh: 阿利乌双枪 Prime · tc: 阿利烏雙槍 Prime · ko: 아카리우스 프라임 · ru: Акариус Прайм
 
 Dual Pistols · Secondary · Mastery Rank 14. 68 base damage (impact 68), 18% crit chance, 2x crit multiplier, 34% status chance.
 

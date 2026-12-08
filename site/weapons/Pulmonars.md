@@ -1,6 +1,6 @@
 # Pulmonars
 
-Chinese name: 感染连枷
+Localized names: zh: 感染连枷 · tc: 伏魔之息 · ko: 펄모나스 · pt: Pulmonares · ru: Пульмонары
 
 Nunchaku · Melee · Mastery Rank 11. 290 base damage (impact 193, viral 97), 19% crit chance, 2.3x crit multiplier, 33% status chance.
 

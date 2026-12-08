@@ -1,6 +1,6 @@
 # Aklex Prime
 
-Chinese name: 雷克斯双枪 Prime
+Localized names: zh: 雷克斯双枪 Prime · tc: 雷克斯雙槍 Prime · ko: 아클렉스 프라임 · ru: Аклекс Прайм
 
 Dual Pistols · Secondary · Mastery Rank 15. 150 base damage (impact 15, puncture 120, slash 15), 25% crit chance, 2x crit multiplier, 25% status chance.
 

@@ -1,6 +1,6 @@
 # Laser Rifle
 
-Chinese name: 激光步枪
+Localized names: zh: 激光步枪 · tc: 雷射步槍 · ko: 레이저 라이플 · pt: Rifle a Laser · es: Rifle láser · ru: Лазерная винтовка
 
 Sentinel Weapon · Sentinel · Mastery Rank 0. 45 base damage (impact 4.5, puncture 36, slash 4.5), 17% crit chance, 1.75x crit multiplier, 7.5% status chance.
 

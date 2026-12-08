@@ -1,6 +1,6 @@
 # Boar Prime
 
-Chinese name: 野猪 Prime
+Localized names: zh: 野猪 Prime · tc: 野豬 Prime · ko: 보어 프라임 · ru: Вепрь Прайм
 
 Shotgun · Primary · Mastery Rank 11. 40 base damage x8 multishot (impact 26, puncture 6, slash 8), 15% crit chance, 2x crit multiplier, 11.25% status chance.
 

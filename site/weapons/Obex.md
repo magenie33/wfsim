@@ -1,6 +1,6 @@
 # Obex
 
-Chinese name: 奥比克斯
+Localized names: zh: 奥比克斯 · tc: 奧比克斯 · ko: 오벡스 · ru: Обекс
 
 Sparring · Melee · Mastery Rank 4. 120 base damage (impact 84, puncture 18, slash 18), 25% crit chance, 2x crit multiplier, 10% status chance.
 

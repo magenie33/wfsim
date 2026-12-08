@@ -1,6 +1,6 @@
 # Sibear
 
-Chinese name: 西伯利亚冰锤
+Localized names: zh: 西伯利亚冰锤 · tc: 西伯利亞冰鎚 · ko: 시비어 · ru: Сибирь
 
 Hammer · Melee · Mastery Rank 6. 270 base damage (cold 130, impact 70, puncture 20, slash 50), 15% crit chance, 2x crit multiplier, 30% status chance.
 

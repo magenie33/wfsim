@@ -1,6 +1,6 @@
 # Coda Catabolyst
 
-Chinese name: 终幕·异化者
+Localized names: zh: 终幕·异化者 · tc: 勾瘩 異化者 · ko: 코다 카타볼리스트 · pt: Catabolista Coda · es: Catabolyst Coda · ru: Катаболист Кода
 
 Pistol · Secondary · Mastery Rank 17. 56 base damage (corrosive 56), 11% crit chance, 2.9x crit multiplier, 50% status chance.
 

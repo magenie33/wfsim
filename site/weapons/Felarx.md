@@ -1,6 +1,6 @@
 # Felarx
 
-Chinese name: 逐枭
+Localized names: zh: 逐枭 · tc: 斐獵 · ko: 펠락스 · ru: Феларкс
 
 Shotgun · Primary · Mastery Rank 14. 190 base damage x4 multishot (impact 38, puncture 68.4, slash 83.6), 20% crit chance, 2x crit multiplier, 5.5% status chance.
 

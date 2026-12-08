@@ -1,6 +1,6 @@
 # Nami Solo
 
-Chinese name: 海波单剑
+Localized names: zh: 海波单剑 · tc: 海波單劍 · ko: 나미 솔로 · ru: Нами Соло
 
 Machete · Melee · Mastery Rank 6. 172 base damage (impact 25.8, puncture 25.8, slash 120.4), 15% crit chance, 2x crit multiplier, 25% status chance.
 

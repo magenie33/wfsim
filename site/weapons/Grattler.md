@@ -1,6 +1,6 @@
 # Grattler
 
-Chinese name: 葛拉特勒
+Localized names: zh: 葛拉特勒 · tc: 葛拉特勒 · ko: 그라틀러 · ru: Грэттлер
 
 Archgun · Archgun · Mastery Rank 4. 225 base damage (impact 22.5, puncture 180, slash 22.5), 25% crit chance, 2x crit multiplier, 25% status chance.
 

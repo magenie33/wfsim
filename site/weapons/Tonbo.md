@@ -1,6 +1,6 @@
 # Tonbo
 
-Chinese name: 蜻蛉薙
+Localized names: zh: 蜻蛉薙 · tc: 蜻蛉薙 · ko: 톤보 · ru: Тонбо
 
 Polearm · Melee · Mastery Rank 3. 184 base damage (impact 18.4, puncture 27.6, slash 138), 5% crit chance, 2x crit multiplier, 25% status chance.
 

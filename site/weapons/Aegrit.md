@@ -1,6 +1,6 @@
 # Aegrit
 
-Chinese name: 骇敌榴弹
+Localized names: zh: 骇敌榴弹 · tc: 威膽 · ko: 아에그리트 · ru: Эгрит
 
 Pistol · Secondary · Mastery Rank 11. 9 base damage (impact 4.5, puncture 1.8, slash 2.7), 37% crit chance, 1.9x crit multiplier, 19% status chance.
 

@@ -1,6 +1,6 @@
 # Xoris
 
-Chinese name: 驱魔之刃
+Localized names: zh: 驱魔之刃 · tc: 索瑞絲 · ko: 조리스 · ru: Зорис
 
 Glaive · Melee · Mastery Rank 4. 120 base damage (impact 24, puncture 40.8, slash 55.2), 20% crit chance, 2.4x crit multiplier, 18% status chance.
 

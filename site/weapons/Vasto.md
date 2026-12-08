@@ -1,6 +1,6 @@
 # Vasto
 
-Chinese name: 瓦斯托
+Localized names: zh: 瓦斯托 · tc: 瓦斯托 · ko: 바스토 · ru: Васто
 
 Pistol · Secondary · Mastery Rank 4. 90 base damage (impact 22.5, puncture 22.5, slash 45), 20% crit chance, 1.8x crit multiplier, 8% status chance.
 

@@ -1,6 +1,6 @@
 # Garuda Prime Talons
 
-Chinese name: Garuda Prime 之爪
+Localized names: zh: Garuda Prime 之爪 · tc: Garuda Prime 利爪 · ko: 가루다 프라임 탈론즈 · pt: Garras da Garuda Prime · es: Garras de Garuda Prime · ru: Когти Гаруды Прайм
 
 Claws · Exalted · Mastery Rank 1. 280 base damage (impact 14, puncture 28, slash 238), 35% crit chance, 2x crit multiplier, 36% status chance.
 

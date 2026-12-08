@@ -1,6 +1,6 @@
 # Torid
 
-Chinese name: 托里德
+Localized names: zh: 托里德 · tc: 托里德 · ko: 토리드 · ru: Торид
 
 Launcher · Primary · Mastery Rank 4. 100 base damage (toxin 100), 15% crit chance, 2x crit multiplier, 23% status chance.
 

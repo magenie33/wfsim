@@ -1,6 +1,6 @@
 # MK1-Paris
 
-Chinese name: MK1-帕里斯
+Localized names: zh: MK1-帕里斯 · tc: MK1-帕里斯 · ko: MK1 패리스 · pt: Paris-MK1 · ru: MK1-Парис
 
 Bow · Primary · Mastery Rank 0. 230 base damage (impact 11.5, puncture 184, slash 34.5), 30% crit chance, 2x crit multiplier, 15% status chance.
 

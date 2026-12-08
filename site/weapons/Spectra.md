@@ -1,6 +1,6 @@
 # Spectra
 
-Chinese name: 光谱切割器
+Localized names: zh: 光谱切割器 · tc: 光譜切割器 · ko: 스펙트라 · ru: Спектра
 
 Pistol · Secondary · Mastery Rank 4. 18 base damage (puncture 7.56, slash 10.44), 14% crit chance, 2x crit multiplier, 22% status chance.
 

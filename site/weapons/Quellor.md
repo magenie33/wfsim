@@ -1,6 +1,6 @@
 # Quellor
 
-Chinese name: 压制者
+Localized names: zh: 压制者 · tc: 鎮壓者 · ko: 퀠러 · ru: Кэллор
 
 Rifle · Primary · Mastery Rank 12. 58 base damage (cold 16, impact 8, puncture 22, slash 12), 12% crit chance, 1.6x crit multiplier, 38% status chance.
 

@@ -1,6 +1,6 @@
 # Glaxion
 
-Chinese name: 冷冻光束步枪
+Localized names: zh: 冷冻光束步枪 · tc: 冷凍光束步槍 · ko: 글랙시온 · ru: Глаксион
 
 Rifle · Primary · Mastery Rank 8. 26 base damage (cold 26), 8% crit chance, 2x crit multiplier, 34% status chance.
 

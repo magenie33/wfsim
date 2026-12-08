@@ -1,6 +1,6 @@
 # Prisma Tetra
 
-Chinese name: 棱晶·特拉
+Localized names: zh: 棱晶·特拉 · tc: 棱晶 特拉 · ko: 프리즈마 테트라 · pt: Tetra Prisma · es: Tetra Prisma · ru: Тетра Призма
 
 Rifle · Primary · Mastery Rank 4. 38 base damage (impact 7.6, puncture 30.4), 10% crit chance, 2x crit multiplier, 24% status chance.
 

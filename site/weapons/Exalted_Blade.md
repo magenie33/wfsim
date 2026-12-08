@@ -1,6 +1,6 @@
 # Exalted Blade
 
-Chinese name: 显赫刀剑
+Localized names: zh: 显赫刀剑 · tc: 顯赫刀劍 · ko: 익절티드 블레이드 · pt: Lâmina Exaltada · es: Espada exaltada · ru: Величественный Клинок
 
 Sword · Exalted · Mastery Rank 0. 250 base damage (impact 37.5, puncture 37.5, slash 175), 15% crit chance, 2x crit multiplier, 15% status chance.
 

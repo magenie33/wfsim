@@ -1,6 +1,6 @@
 # Gotva Prime
 
-Chinese name: 骨葬 Prime
+Localized names: zh: 骨葬 Prime · tc: 戈伐 Prime · ko: 고트바 프라임 · ru: Готва Прайм
 
 Rifle · Primary · Mastery Rank 14. 25 base damage (puncture 25), 23% crit chance, 2.5x crit multiplier, 27% status chance.
 

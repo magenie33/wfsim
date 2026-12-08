@@ -1,6 +1,6 @@
 # Perigale Prime
 
-Chinese name: 月面狂风 Prime
+Localized names: zh: 月面狂风 Prime · tc: 肆飆 Prime · ko: 페리게일 프라임 · ru: Перигаль Прайм
 
 Sniper · Primary · Mastery Rank 14. 184 base damage (impact 22.08, puncture 103.04, slash 58.88), 32% crit chance, 2.6x crit multiplier, 20% status chance.
 

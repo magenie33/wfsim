@@ -1,6 +1,6 @@
 # Spira
 
-Chinese name: 旋刃飞刀
+Localized names: zh: 旋刃飞刀 · tc: 旋刃飛刀 · ko: 스피라 · ru: Спира
 
 Pistol · Secondary · Mastery Rank 8. 82 base damage (impact 8.2, puncture 49.2, slash 24.6), 30% crit chance, 2x crit multiplier, 8% status chance.
 

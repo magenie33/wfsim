@@ -1,6 +1,6 @@
 # Strun Prime
 
-Chinese name: 斯特朗 Prime
+Localized names: zh: 斯特朗 Prime · tc: 斯特朗 Prime · ko: 스트런 프라임 · ru: Стран Прайм
 
 Shotgun · Primary · Mastery Rank 14. 54 base damage x12 multishot (impact 24.3, puncture 8.1, slash 21.6), 24% crit chance, 2.2x crit multiplier, 6.66667% status chance.
 

@@ -1,6 +1,6 @@
 # Kuva Tonkor
 
-Chinese name: 赤毒·征服榴炮
+Localized names: zh: 赤毒·征服榴炮 · tc: 赤毒 征服榴炮 · ko: 쿠바 톤코어 · pt: Tonkor Kuva · es: Tonkor Kuva · ru: Тонкор Кува
 
 Launcher · Primary · Mastery Rank 13. 59 base damage (puncture 59), 30% crit chance, 2.5x crit multiplier, 17% status chance.
 

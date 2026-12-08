@@ -1,6 +1,6 @@
 # Rubico Prime
 
-Chinese name: 绝路 Prime
+Localized names: zh: 绝路 Prime · tc: 絕路 Prime · ko: 루비코 프라임 · ru: Рубико Прайм
 
 Sniper · Primary · Mastery Rank 12. 187 base damage (impact 149.6, puncture 28.05, slash 9.34999), 38% crit chance, 3x crit multiplier, 16% status chance.
 

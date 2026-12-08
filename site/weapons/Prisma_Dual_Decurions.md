@@ -1,6 +1,6 @@
 # Prisma Dual Decurions
 
-Chinese name: 棱晶·什长双枪
+Localized names: zh: 棱晶·什长双枪 · tc: 棱晶 什長雙槍 · ko: 프리즈마 듀얼 데큐리온 · pt: Decurions Duplas Prisma · es: Decuriones Dobles Prisma · ru: Парные Декурионы Призма
 
 Archgun · Archgun · Mastery Rank 1. 220 base damage (impact 99, puncture 60.5, slash 60.5), 30% crit chance, 2.2x crit multiplier, 24% status chance.
 

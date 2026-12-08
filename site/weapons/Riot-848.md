@@ -1,6 +1,6 @@
 # Riot-848
 
-Chinese name: 暴乱-848
+Localized names: zh: 暴乱-848 · tc: 暴動－848 · ko: 라이엇-848 · ru: Мятеж-848
 
 Pistol · Secondary · Mastery Rank 14. 12 base damage (puncture 12), 26% crit chance, 2.2x crit multiplier, 26% status chance.
 

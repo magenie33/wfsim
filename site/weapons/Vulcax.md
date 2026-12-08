@@ -1,6 +1,6 @@
 # Vulcax
 
-Chinese name: 金工火舌
+Localized names: zh: 金工火舌 · tc: 金工火舌 · ko: 불칵스 · ru: Вулкакс
 
 Sentinel Weapon · Sentinel · Mastery Rank 14. 500 base damage (heat 500), 20% crit chance, 2.5x crit multiplier, 10% status chance.
 

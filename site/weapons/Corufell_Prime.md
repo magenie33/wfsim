@@ -1,6 +1,6 @@
 # Corufell Prime
 
-Chinese name: 闪劫 Prime
+Localized names: zh: 闪劫 Prime · tc: 輝伐 Prime · ko: 코루펠 프라임 · ru: Коруфелл Прайм
 
 Heavy Scythe · Melee · Mastery Rank 16. 225 base damage (impact 108, puncture 76.5, slash 40.5), 30% crit chance, 2.5x crit multiplier, 20% status chance.
 

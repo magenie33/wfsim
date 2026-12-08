@@ -1,6 +1,6 @@
 # Komorex
 
-Chinese name: 猛毒
+Localized names: zh: 猛毒 · tc: 猛毒 · ko: 코모렉스 · ru: Коморекс
 
 Sniper · Primary · Mastery Rank 8. 97 base damage (impact 9.7, puncture 40.74, slash 46.56), 16% crit chance, 2.1x crit multiplier, 35% status chance.
 

@@ -1,6 +1,6 @@
 # EFV-8 Mars
 
-Chinese name: 艾弗旺-8 火星
+Localized names: zh: 艾弗旺-8 火星 · tc: 惡沸患－8 火星 · ko: EFV-8 마스 · pt: EFV-8 Marte · ru: ЭФВ-8 Марс
 
 Pistol · Secondary · Mastery Rank 14. 75 base damage (impact 20, puncture 55), 27% crit chance, 2.1x crit multiplier, 17% status chance.
 

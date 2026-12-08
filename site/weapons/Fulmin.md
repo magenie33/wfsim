@@ -1,6 +1,6 @@
 # Fulmin
 
-Chinese name: 雷霆
+Localized names: zh: 雷霆 · tc: 雷霆 · ko: 펄민 · ru: Фульмин
 
 Rifle · Primary · Mastery Rank 8. 33 base damage (electricity 25, puncture 8), 28% crit chance, 2.4x crit multiplier, 10% status chance.
 

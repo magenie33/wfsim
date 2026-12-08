@@ -1,6 +1,6 @@
 # Twin Vipers Wraith
 
-Chinese name: 双子蝰蛇·亡魂
+Localized names: zh: 双子蝰蛇·亡魂 · tc: 雙子蝰蛇 亡魂 · ko: 트윈 바이퍼즈 레이스 · pt: Vipers Gêmeas Quiméricas · es: Vipers gemelas Fantasma · ru: Парные Гадюки Призрак
 
 Dual Pistols · Secondary · Mastery Rank 7. 18 base damage (impact 14.4, puncture 1.8, slash 1.8), 19% crit chance, 2x crit multiplier, 9% status chance.
 

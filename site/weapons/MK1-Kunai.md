@@ -1,6 +1,6 @@
 # MK1-Kunai
 
-Chinese name: MK1-苦无
+Localized names: zh: MK1-苦无 · tc: MK1-苦無 · ko: MK1 쿠나이 · pt: Kunai-MK1 · ru: MK1-Кунаи
 
 Pistol · Secondary · Mastery Rank 0. 40 base damage (impact 4, puncture 30, slash 6), 5% crit chance, 2x crit multiplier, 2.5% status chance.
 

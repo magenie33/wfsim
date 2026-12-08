@@ -1,6 +1,6 @@
 # Karyst
 
-Chinese name: 凯洛斯特
+Localized names: zh: 凯洛斯特 · tc: 凱洛斯特 · ko: 캐리스트 · ru: Карист
 
 Dagger · Melee · Mastery Rank 6. 273 base damage (impact 30, puncture 84, slash 72, toxin 87), 10% crit chance, 2x crit multiplier, 26% status chance.
 

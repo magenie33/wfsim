@@ -1,6 +1,6 @@
 # Tenet Cycron
 
-Chinese name: 信条·循环离子枪
+Localized names: zh: 信条·循环离子枪 · tc: 教條 循環離子槍 · ko: 테넷 사이크론 · pt: Cycron Tenet · es: Cycron Tenet · ru: Сикрон Догмат
 
 Pistol · Secondary · Mastery Rank 14. 22 base damage (heat 22), 20% crit chance, 1.8x crit multiplier, 40% status chance.
 

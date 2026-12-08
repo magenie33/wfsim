@@ -1,6 +1,6 @@
 # Shattered Lash
 
-Chinese name: 琉璃碎击
+Localized names: zh: 琉璃碎击 · tc: 琉璃碎擊 · ko: 섀터드 래쉬 · pt: Sabre Estilhaçado · es: Latigazo quebrantado · ru: Дробленая Плеть
 
 Exalted Weapon · Exalted · Mastery Rank 0. 800 base damage (puncture 800), 20% crit chance, 2x crit multiplier, 30% status chance.
 

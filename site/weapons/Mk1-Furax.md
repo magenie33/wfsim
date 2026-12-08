@@ -1,6 +1,6 @@
 # Mk1-Furax
 
-Chinese name: MK1-弗拉克斯
+Localized names: zh: MK1-弗拉克斯 · tc: MK1-弗拉克斯 · ja: MK1-Furax · ko: MK1 퓨랙스 · pt: Furax-MK1 · es: MK1-Furax · ru: MK1-Фуракс
 
 Fist · Melee · Mastery Rank 0. 90 base damage (impact 63, puncture 13.5, slash 13.5), 20% crit chance, 2x crit multiplier, 10% status chance.
 

@@ -1,6 +1,6 @@
 # Spectra Vandal
 
-Chinese name: 光谱切割器·破坏者
+Localized names: zh: 光谱切割器·破坏者 · tc: 光譜切割器 破壞者 · ko: 스펙트라 반달 · pt: Spectra Vandalizada · es: Spectra Vándalo · ru: Спектра Вандал
 
 Pistol · Secondary · Mastery Rank 10. 22 base damage (puncture 9.24, slash 12.76), 20% crit chance, 2x crit multiplier, 28% status chance.
 

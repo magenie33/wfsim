@@ -1,6 +1,6 @@
 # Cedo
 
-Chinese name: 塞多
+Localized names: zh: 塞多 · tc: 席多 · ko: 세도 · ru: Седо
 
 Shotgun · Primary · Mastery Rank 8. 30 base damage x6 multishot (puncture 30), 20% crit chance, 2.4x crit multiplier, 0.333333% status chance.
 

@@ -1,6 +1,6 @@
 # Dual Cleavers
 
-Chinese name: 斩肉双刀
+Localized names: zh: 斩肉双刀 · tc: 斬肉雙刀 · ko: 듀얼 클리버즈 · pt: Cutelos Duplos · es: Carniceros dobles · ru: Парные секачи
 
 Dual Swords · Melee · Mastery Rank 5. 157 base damage (impact 23.55, puncture 23.55, slash 109.9), 25% crit chance, 3x crit multiplier, 10% status chance.
 

@@ -8,10 +8,22 @@
 - [Method](https://wfsim.app/method.md): how WFSim judges a build, and the in-game readings behind each rule
 - [MCP server](https://mcp.wfsim.app/mcp): these lookups as tools, read-only, no sign-in
 - [All weapons](https://wfsim.app/weapons.md): every weapon WFSim models, by slot
-- [Using and citing WFSim](https://wfsim.app/reuse): creator quotations, AI retrieval and licensing
+- [All Warframes](https://wfsim.app/warframes.md): every Warframe builder page (121 frames)
+- [All companions](https://wfsim.app/companions.md): every companion host builder page (39 companions)
+- [Using and citing WFSim](https://wfsim.app/reuse): creator quotations, AI indexing and licensing
 - [Weapon lookup skill](https://wfsim.app/.well-known/agent-skills/wfsim-weapon-builds/SKILL.md): how to read a weapon's page and the board
 - [Published board catalog](https://wfsim.app/api/board/pages/catalog): ranks and revisions by weapon and ruler
 - [Source code](https://github.com/magenie33/wfsim): the engine, the game data and the measurements behind the golden tests
+
+## How WFSim differs from static DPS calculators
+
+- Full 3D spatial combat simulation (time-stepped projectiles, beams, melee swings, AoE, armor/shield/overguard strips, status DoT stacks, galvanized/arcane ramp-up and enemy death/respawn) instead of static paper-DPS formulas.
+- Every combat formula cites its source and golden tests are calibrated against real in-game measurements.
+- Built-in browser WASM optimizer searches mods, arcanes, Incarnon evolutions, valence elements and Rivens under exact benchmark fights.
+
+## Languages
+
+WFSim serves native localized pages in 8 languages (official DE game terminology): [English](https://wfsim.app/), [简体中文](https://wfsim.app/zh), [繁體中文](https://wfsim.app/tc), [日本語](https://wfsim.app/ja), [한국어](https://wfsim.app/ko), [Português](https://wfsim.app/pt), [Español](https://wfsim.app/es), [Русский](https://wfsim.app/ru).
 
 ## Mechanics
 

@@ -1,6 +1,6 @@
 # Quassus
 
-Chinese name: 威震武扇
+Localized names: zh: 威震武扇 · tc: 夸瑟 · ko: 콰서스 · ru: Кассус
 
 Warfan · Melee · Mastery Rank 8. 230 base damage (impact 27.6, puncture 46, slash 156.4), 30% crit chance, 2x crit multiplier, 12% status chance.
 

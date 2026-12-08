@@ -1,6 +1,6 @@
 # Rumblejack
 
-Chinese name: 电匕怪杰
+Localized names: zh: 电匕怪杰 · tc: 亂棒俠客 · ko: 럼블잭 · ru: Рамблджек
 
 Dagger · Melee · Mastery Rank 8. 300 base damage (electricity 180, impact 120), 14% crit chance, 1.8x crit multiplier, 40% status chance.
 

@@ -1,6 +1,6 @@
 # Akstiletto Prime
 
-Chinese name: 史提托双枪 Prime
+Localized names: zh: 史提托双枪 Prime · tc: 史提托雙槍 Prime · ko: 아크스틸레토 프라임 · ru: Акстилетто Прайм
 
 Dual Pistols · Secondary · Mastery Rank 10. 36 base damage (impact 21.6, puncture 3.6, slash 10.8), 15% crit chance, 2x crit multiplier, 30% status chance.
 

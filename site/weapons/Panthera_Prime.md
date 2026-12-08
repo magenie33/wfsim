@@ -1,6 +1,6 @@
 # Panthera Prime
 
-Chinese name: 猎豹 Prime
+Localized names: zh: 猎豹 Prime · tc: 獵豹 Prime · ko: 팬서라 프라임 · ru: Пантера Прайм
 
 Rifle · Primary · Mastery Rank 14. 100 base damage (impact 20, puncture 10, slash 70), 18% crit chance, 2x crit multiplier, 30% status chance.
 

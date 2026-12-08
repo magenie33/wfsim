@@ -1,6 +1,6 @@
 # Hema
 
-Chinese name: 血肢
+Localized names: zh: 血肢 · tc: 血肢 · ko: 헤마 · ru: Гема
 
 Rifle · Primary · Mastery Rank 7. 47 base damage (viral 47), 11% crit chance, 2x crit multiplier, 25% status chance.
 

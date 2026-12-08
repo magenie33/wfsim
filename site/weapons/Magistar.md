@@ -1,6 +1,6 @@
 # Magistar
 
-Chinese name: 执法者
+Localized names: zh: 执法者 · tc: 執法者 · ko: 마기스타 · ru: Магистр
 
 Hammer · Melee · Mastery Rank 1. 210 base damage (impact 168, puncture 31.5, slash 10.5), 20% crit chance, 2x crit multiplier, 10% status chance.
 

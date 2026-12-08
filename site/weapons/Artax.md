@@ -1,6 +1,6 @@
 # Artax
 
-Chinese name: 阿塔克斯
+Localized names: zh: 阿塔克斯 · tc: 阿塔克斯 · ko: 아르탁스 · ru: Артакс
 
 Sentinel Weapon · Sentinel · Mastery Rank 0. 5 base damage (cold 5), 2% crit chance, 1.5x crit multiplier, 35% status chance.
 

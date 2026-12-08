@@ -1,6 +1,6 @@
 # Shaku
 
-Chinese name: 双节尺棍
+Localized names: zh: 双节尺棍 · tc: 雙節尺棍 · ko: 샤쿠 · ru: Шаку
 
 Nunchaku · Melee · Mastery Rank 10. 180 base damage (impact 180), 18% crit chance, 2x crit multiplier, 34% status chance.
 

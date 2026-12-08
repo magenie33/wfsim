@@ -1,6 +1,6 @@
 # Bronco Prime
 
-Chinese name: 野马 Prime
+Localized names: zh: 野马 Prime · tc: 野馬 Prime · ko: 브롱코 프라임 · ru: Бронко Прайм
 
 Pistol · Secondary · Mastery Rank 4. 50 base damage x7 multishot (impact 40, puncture 5, slash 5), 6% crit chance, 2x crit multiplier, 12.8571% status chance.
 

@@ -1,6 +1,6 @@
 # Grakata
 
-Chinese name: 葛拉卡达
+Localized names: zh: 葛拉卡达 · tc: 葛拉卡達 · ko: 그라카타 · ru: Граката
 
 Rifle · Primary · Mastery Rank 5. 11 base damage (impact 4.4, puncture 3.66666, slash 2.93334), 25% crit chance, 2x crit multiplier, 20% status chance.
 

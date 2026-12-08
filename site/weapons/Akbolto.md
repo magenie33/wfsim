@@ -1,6 +1,6 @@
 # Akbolto
 
-Chinese name: 螺钉双枪
+Localized names: zh: 螺钉双枪 · tc: 螺釘雙槍 · ko: 아크볼토 · ru: Акболто
 
 Dual Pistols · Secondary · Mastery Rank 8. 64 base damage (impact 6.4, puncture 57.6), 16% crit chance, 2.4x crit multiplier, 2.2% status chance.
 

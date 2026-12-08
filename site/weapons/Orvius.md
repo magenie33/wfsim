@@ -1,6 +1,6 @@
 # Orvius
 
-Chinese name: 灵枢
+Localized names: zh: 灵枢 · tc: 靈樞 · ko: 오르비우스 · ru: Орвис
 
 Glaive · Melee · Mastery Rank 5. 195 base damage (impact 39, puncture 9.75, slash 146.25), 18% crit chance, 2x crit multiplier, 18% status chance.
 

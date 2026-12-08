@@ -1,6 +1,6 @@
 # Secura Dual Cestra
 
-Chinese name: 保障·锡斯特双枪
+Localized names: zh: 保障·锡斯特双枪 · tc: 保障 錫斯特雙槍 · ko: 세큐라 듀얼 세스트라 · pt: Cestras Duplas Secura · es: Cestras Dobles Secura · ru: Парные Цестры Секура
 
 Dual Pistols · Secondary · Mastery Rank 10. 28 base damage (impact 5.6, puncture 22.4), 16% crit chance, 1.6x crit multiplier, 28% status chance.
 

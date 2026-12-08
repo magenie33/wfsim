@@ -1,6 +1,6 @@
 # Whipclaw
 
-Chinese name: 长鞭利爪
+Localized names: zh: 长鞭利爪 · tc: 長鞭利爪 · ko: 윕클로 · pt: Chicote Afiado · es: Látigo garra · ru: Когтехлыст
 
 Exalted Weapon · Exalted · Mastery Rank 0. 0 base damage (impact 0), 25% crit chance, 2x crit multiplier, 20% status chance.
 

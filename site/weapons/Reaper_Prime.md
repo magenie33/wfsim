@@ -1,6 +1,6 @@
 # Reaper Prime
 
-Chinese name: 收割者 Prime
+Localized names: zh: 收割者 Prime · tc: 收割者 Prime · ko: 리퍼 프라임 · pt: Ceifadora Prime · ru: Жнец Прайм
 
 Scythe · Melee · Mastery Rank 10. 200 base damage (impact 30, puncture 30, slash 140), 35% crit chance, 2.5x crit multiplier, 25% status chance.
 

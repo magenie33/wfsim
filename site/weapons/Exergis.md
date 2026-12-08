@@ -1,6 +1,6 @@
 # Exergis
 
-Chinese name: 晶能放射器
+Localized names: zh: 晶能放射器 · tc: 晶能放射器 · ko: 엑설지스 · ru: Эксергис
 
 Shotgun · Primary · Mastery Rank 8. 540 base damage x3 multishot (impact 20, puncture 120, radiation 140, slash 260), 8% crit chance, 1.4x crit multiplier, 36% status chance.
 

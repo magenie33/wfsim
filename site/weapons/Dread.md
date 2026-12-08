@@ -1,6 +1,6 @@
 # Dread
 
-Chinese name: 恐惧
+Localized names: zh: 恐惧 · tc: 恐懼 · ko: 드레드 · pt: Pavor · ru: Страх
 
 Bow · Primary · Mastery Rank 5. 336 base damage (impact 16.8, puncture 16.8, slash 302.4), 50% crit chance, 2x crit multiplier, 20% status chance.
 

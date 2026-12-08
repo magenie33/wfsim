@@ -1,6 +1,6 @@
 # Furax
 
-Chinese name: 弗拉克斯
+Localized names: zh: 弗拉克斯 · tc: 弗拉克斯 · ko: 퓨랙스 · ru: Фуракс
 
 Fist · Melee · Mastery Rank 5. 135 base damage (impact 94.5, puncture 20.25, slash 20.25), 25% crit chance, 2.3x crit multiplier, 11% status chance.
 

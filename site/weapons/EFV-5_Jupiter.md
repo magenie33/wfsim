@@ -1,6 +1,6 @@
 # EFV-5 Jupiter
 
-Chinese name: 艾弗旺-5 木星
+Localized names: zh: 艾弗旺-5 木星 · tc: 惡沸患－5 木星 · ko: EFV-5 주피터 · pt: EFV-5 Júpiter · es: EFV-5 Júpiter · ru: ЕФВ-5 Юпитер
 
 Rifle · Primary · Mastery Rank 14. 61 base damage (corrosive 7, puncture 31, slash 23), 21% crit chance, 2.3x crit multiplier, 25% status chance.
 

@@ -1,6 +1,6 @@
 # Nagantaka Prime
 
-Chinese name: 噬蛇弩 Prime
+Localized names: zh: 噬蛇弩 Prime · tc: 噬蛇弩 Prime · ko: 나간타카 프라임 · ru: Нагантака Прайм
 
 Crossbow · Primary · Mastery Rank 12. 173 base damage (impact 1.73, puncture 15.57, slash 155.7), 25% crit chance, 2.3x crit multiplier, 39% status chance.
 

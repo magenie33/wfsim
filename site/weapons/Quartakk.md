@@ -1,6 +1,6 @@
 # Quartakk
 
-Chinese name: 夸塔克
+Localized names: zh: 夸塔克 · tc: 夸塔克 · ko: 쿼르탁 · ru: Куартакк
 
 Rifle · Primary · Mastery Rank 10. 49 base damage (impact 18.13, puncture 14.21, slash 16.66), 19% crit chance, 2.3x crit multiplier, 27% status chance.
 

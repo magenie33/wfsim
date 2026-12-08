@@ -1,6 +1,6 @@
 # Dera
 
-Chinese name: 德拉
+Localized names: zh: 德拉 · tc: 德拉 · ko: 데라 · ru: Дера
 
 Rifle · Primary · Mastery Rank 4. 30 base damage (impact 6, puncture 22.5, slash 1.5), 8% crit chance, 1.6x crit multiplier, 22% status chance.
 

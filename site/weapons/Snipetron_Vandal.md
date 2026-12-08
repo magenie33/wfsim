@@ -1,6 +1,6 @@
 # Snipetron Vandal
 
-Chinese name: 狙击特昂·破坏者
+Localized names: zh: 狙击特昂·破坏者 · tc: 狙擊特昂 破壞者 · ko: 스나이프트론 반달 · pt: Snipetron Vandalizada · es: Snipetron Vándalo · ru: Снайптрон Вандал
 
 Sniper · Primary · Mastery Rank 5. 200 base damage (impact 10, puncture 180, slash 10), 28% crit chance, 2x crit multiplier, 16% status chance.
 

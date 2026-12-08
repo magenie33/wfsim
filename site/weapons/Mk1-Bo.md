@@ -1,6 +1,6 @@
 # Mk1-Bo
 
-Chinese name: MK1-玻之武杖
+Localized names: zh: MK1-玻之武杖 · tc: MK1-玻之武杖 · ja: MK1-Bo · ko: MK1 보 · pt: Bo-MK1 · es: MK1-Bo · ru: MK1-Бо
 
 Staff · Melee · Mastery Rank 0. 90 base damage (impact 81, puncture 9), 10% crit chance, 2x crit multiplier, 10% status chance.
 

@@ -1,6 +1,6 @@
 # Knell
 
-Chinese name: 丧钟
+Localized names: zh: 丧钟 · tc: 喪鐘 · ko: 넬 · ru: Предвестник
 
 Pistol · Secondary · Mastery Rank 10. 150 base damage (impact 63, puncture 69, slash 18), 20% crit chance, 1.5x crit multiplier, 5% status chance.
 

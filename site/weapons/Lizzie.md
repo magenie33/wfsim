@@ -1,6 +1,6 @@
 # Lizzie
 
-Chinese name: 丽兹
+Localized names: zh: 丽兹
 
 Rifle · Exalted · Mastery Rank 0. 35 base damage (heat 35), 31% crit chance, 2.3x crit multiplier, 37% status chance.
 

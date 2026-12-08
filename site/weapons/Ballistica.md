@@ -1,6 +1,6 @@
 # Ballistica
 
-Chinese name: 布里斯提卡
+Localized names: zh: 布里斯提卡 · tc: 布里斯提卡 · ko: 발리스티카 · ru: Баллистика
 
 Pistol · Secondary · Mastery Rank 2. 100 base damage (impact 10, puncture 80, slash 10), 15% crit chance, 1.5x crit multiplier, 10% status chance.
 

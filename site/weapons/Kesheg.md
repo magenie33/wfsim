@@ -1,6 +1,6 @@
 # Kesheg
 
-Chinese name: 怯薛
+Localized names: zh: 怯薛 · tc: 怯薛 · ko: 케쉐그 · ru: Кешег
 
 Polearm · Melee · Mastery Rank 7. 241 base damage (impact 96.4, puncture 24.1, slash 120.5), 19% crit chance, 2.5x crit multiplier, 23% status chance.
 

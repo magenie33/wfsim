@@ -1,6 +1,6 @@
 # Vaykor Sydon
 
-Chinese name: 勇气·恶龙
+Localized names: zh: 勇气·恶龙 · tc: 勇氣 惡龍 · ko: 베이코어 사이돈 · pt: Sydon Vaykor · es: Sydon Vaykor · ru: Вэйкор Сидон
 
 Polearm · Melee · Mastery Rank 11. 213 base damage (impact 10.65, puncture 202.35), 21% crit chance, 2.5x crit multiplier, 33% status chance.
 

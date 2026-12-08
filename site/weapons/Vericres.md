@@ -1,6 +1,6 @@
 # Vericres
 
-Chinese name: 真月武扇
+Localized names: zh: 真月武扇 · tc: 展月 · ko: 베리크레스 · ru: Верикрес
 
 Warfan · Melee · Mastery Rank 8. 180 base damage (impact 21.6, puncture 28.8, slash 129.6), 22% crit chance, 2x crit multiplier, 20% status chance.
 

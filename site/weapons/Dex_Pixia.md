@@ -1,6 +1,6 @@
 # Dex Pixia
 
-Chinese name: Dex 妖精
+Localized names: zh: Dex 妖精 · tc: Dex 妖精 · ko: 덱스 픽시아 · pt: Pixia Dex · ru: Декс Пиксия
 
 Dual Pistols · Exalted · Mastery Rank 0. 160 base damage (impact 16, puncture 16, slash 128), 10% crit chance, 2x crit multiplier, 25% status chance.
 

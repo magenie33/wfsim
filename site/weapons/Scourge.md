@@ -1,6 +1,6 @@
 # Scourge
 
-Chinese name: 祸根
+Localized names: zh: 祸根 · tc: 禍根 · ko: 스커지 · ru: Кара
 
 Rifle · Primary · Mastery Rank 6. 70 base damage (corrosive 70), 2% crit chance, 1.5x crit multiplier, 30% status chance.
 

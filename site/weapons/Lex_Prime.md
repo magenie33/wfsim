@@ -1,6 +1,6 @@
 # Lex Prime
 
-Chinese name: 雷克斯 Prime
+Localized names: zh: 雷克斯 Prime · tc: 雷克斯 Prime · ko: 렉스 프라임 · ru: Лекс Прайм
 
 Pistol · Secondary · Mastery Rank 8. 180 base damage (impact 18, puncture 144, slash 18), 25% crit chance, 2x crit multiplier, 25% status chance.
 

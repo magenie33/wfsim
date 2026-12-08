@@ -1,6 +1,6 @@
 # Coda Pathocyst
 
-Chinese name: 终幕·病囊飞刃
+Localized names: zh: 终幕·病囊飞刃 · tc: 勾瘩 病囊飛刃 · ko: 코다 패소시스트 · pt: Pathocista Coda · es: Pathocyst Coda · ru: Патоцист Кода
 
 Glaive · Melee · Mastery Rank 17. 270 base damage (impact 58, puncture 55, slash 65, viral 92), 20% crit chance, 2.3x crit multiplier, 35% status chance.
 

@@ -1,6 +1,6 @@
 # Twin Gremlins
 
-Chinese name: 双子小精灵
+Localized names: zh: 双子小精灵 · tc: 雙子小精靈 · ko: 트윈 그렘린즈 · pt: Gremlins Gêmeas · es: Gremlins gemelas · ru: Парные гремлины
 
 Dual Pistols · Secondary · Mastery Rank 5. 36.99 base damage (impact 12.33, puncture 12.33, slash 12.33), 15% crit chance, 1.5x crit multiplier, 15% status chance.
 

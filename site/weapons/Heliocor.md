@@ -1,6 +1,6 @@
 # Heliocor
 
-Chinese name: 赫利俄光锤
+Localized names: zh: 赫利俄光锤 · tc: 赫利俄光鎚 · ko: 헬리오코어 · ru: Гелиокор
 
 Hammer · Melee · Mastery Rank 9. 280 base damage (impact 238, puncture 28, slash 14), 38% crit chance, 2x crit multiplier, 12% status chance.
 

@@ -1,6 +1,6 @@
 # Vulkar
 
-Chinese name: 金工火神
+Localized names: zh: 金工火神 · tc: 金工火神 · ko: 불카 · ru: Вулкар
 
 Sniper · Primary · Mastery Rank 3. 225 base damage (impact 180, puncture 33.75, slash 11.25), 20% crit chance, 2x crit multiplier, 25% status chance.
 

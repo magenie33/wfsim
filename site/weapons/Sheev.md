@@ -1,6 +1,6 @@
 # Sheev
 
-Chinese name: 希芙
+Localized names: zh: 希芙 · tc: 希芙 · ko: 쉬브 · ru: Шиив
 
 Dagger · Melee · Mastery Rank 5. 270 base damage (impact 13.5, puncture 13.5, slash 243), 13% crit chance, 2.1x crit multiplier, 25% status chance.
 

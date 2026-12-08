@@ -1,6 +1,6 @@
 # Scyotid
 
-Chinese name: 镰刃刺
+Localized names: zh: 镰刃刺 · tc: 螯鏢 · ko: 사이오티드 · ru: Сайотид
 
 Pistol · Secondary · Mastery Rank 12. 40 base damage x4 multishot (puncture 8, toxin 32), 24% crit chance, 2.4x crit multiplier, 18% status chance.
 

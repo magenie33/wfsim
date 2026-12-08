@@ -1,6 +1,6 @@
 # Prisma Gorgon
 
-Chinese name: 棱晶·蛇发女妖
+Localized names: zh: 棱晶·蛇发女妖 · tc: 棱晶 蛇髮女妖 · ko: 프리즈마 고르곤 · pt: Gorgon Prisma · es: Gorgon Prisma · ru: Горгона Призма
 
 Rifle · Primary · Mastery Rank 11. 23 base damage (impact 17.25, puncture 3.45, slash 2.3), 30% crit chance, 2.3x crit multiplier, 15% status chance.
 

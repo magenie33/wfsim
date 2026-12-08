@@ -1,6 +1,6 @@
 # Halikar
 
-Chinese name: 哈利卡
+Localized names: zh: 哈利卡 · tc: 哈利卡 · ko: 할리카르 · ru: Халикар
 
 Glaive · Melee · Mastery Rank 7. 149 base damage (impact 14.9, puncture 119.2, slash 14.9), 17% crit chance, 2x crit multiplier, 29% status chance.
 

@@ -1,6 +1,6 @@
 # Coda Tysis
 
-Chinese name: 终幕·啐沫者
+Localized names: zh: 终幕·啐沫者 · tc: 勾瘩 啐沫者 · ko: 코다 타이시스 · pt: Tysis Coda · es: Tysis Coda · ru: Тайсис Кода
 
 Pistol · Secondary · Mastery Rank 17. 76 base damage (impact 18, puncture 32, slash 26), 13% crit chance, 2x crit multiplier, 50% status chance.
 

@@ -1,6 +1,6 @@
 # Glaive Prime
 
-Chinese name: 战刃 Prime
+Localized names: zh: 战刃 Prime · tc: 戰刃 Prime · ko: 글레이브 프라임 · ru: Глефа Прайм
 
 Glaive · Melee · Mastery Rank 10. 164 base damage (impact 24.6, puncture 24.6, slash 114.8), 22% crit chance, 2x crit multiplier, 30% status chance.
 

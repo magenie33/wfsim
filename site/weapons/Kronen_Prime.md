@@ -1,6 +1,6 @@
 # Kronen Prime
 
-Chinese name: 皇家拐刃 Prime
+Localized names: zh: 皇家拐刃 Prime · tc: 皇家拐刃 Prime · ko: 크로넨 프라임 · ru: Кронен Прайм
 
 Tonfa · Melee · Mastery Rank 13. 212 base damage (impact 21.2, puncture 21.2, slash 169.6), 22% crit chance, 2x crit multiplier, 34% status chance.
 

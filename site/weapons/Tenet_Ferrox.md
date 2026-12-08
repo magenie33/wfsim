@@ -1,6 +1,6 @@
 # Tenet Ferrox
 
-Chinese name: 信条·铁晶磁轨炮
+Localized names: zh: 信条·铁晶磁轨炮 · tc: 教條 鐵晶磁軌炮 · ko: 테넷 페록스 · pt: Ferrox Tenet · es: Ferrox Tenet · ru: Феррокс Догмат
 
 Rifle · Primary · Mastery Rank 16. 200 base damage (impact 20, puncture 140, slash 40), 34% crit chance, 3x crit multiplier, 26% status chance.
 

@@ -1,6 +1,6 @@
 # Tenet Quanta
 
-Chinese name: 信条·量子切割器
+Localized names: zh: 信条·量子切割器 · tc: 教條 量子切割器 · ko: 테넷 콴타 · pt: Quanta Tenet · es: Quanta Tenet · ru: Кванта Догмат
 
 Rifle · Primary · Mastery Rank 16. 18 base damage x2 multishot (electricity 18), 31% crit chance, 2.5x crit multiplier, 26% status chance.
 

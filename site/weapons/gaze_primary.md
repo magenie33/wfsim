@@ -1,6 +1,6 @@
 # Gaze
 
-Chinese name: 凝目
+Localized names: zh: 凝目 · tc: 凝目 · ko: 게이즈 · ru: Гейз
 
 Rifle · Primary · Mastery Rank 0. 29 base damage (radiation 29), 25% crit chance, 2x crit multiplier, 25% status chance.
 

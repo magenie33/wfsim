@@ -1,6 +1,6 @@
 # Venato Prime
 
-Chinese name: 脉纹 Prime
+Localized names: zh: 脉纹 Prime · tc: 威拿托 Prime · ko: 베나토 프라임 · ru: Венато Прайм
 
 Scythe · Melee · Mastery Rank 14. 245 base damage (impact 36.75, puncture 122.5, slash 85.75), 34% crit chance, 2.3x crit multiplier, 32% status chance.
 

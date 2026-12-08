@@ -1,6 +1,6 @@
 # Arum Spinosa
 
-Chinese name: 疆南星刺
+Localized names: zh: 疆南星刺 · tc: 蘭膜星 · ko: 아룸 스피노사 · ru: Арум Спиноза
 
 Warfan · Melee · Mastery Rank 11. 297 base damage (impact 35.64, puncture 59.4, slash 201.96), 9% crit chance, 1.9x crit multiplier, 37% status chance.
 

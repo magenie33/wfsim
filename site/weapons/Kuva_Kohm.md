@@ -1,6 +1,6 @@
 # Kuva Kohm
 
-Chinese name: 赤毒·寇恩热能枪
+Localized names: zh: 赤毒·寇恩热能枪 · tc: 赤毒 寇恩熱能槍 · ko: 쿠바 콤 · pt: Kohm Kuva · es: Kohm Kuva · ru: Комм Кува
 
 Shotgun · Primary · Mastery Rank 13. 20 base damage x12 multishot (impact 4, puncture 4, slash 12), 19% crit chance, 2.3x crit multiplier, 7.5% status chance.
 

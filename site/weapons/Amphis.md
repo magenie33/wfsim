@@ -1,6 +1,6 @@
 # Amphis
 
-Chinese name: 双头蛇
+Localized names: zh: 双头蛇 · tc: 雙頭蛇 · ko: 앰피스 · ru: Амфис
 
 Staff · Melee · Mastery Rank 5. 130 base damage (impact 91, puncture 19.5, slash 19.5), 13% crit chance, 1.7x crit multiplier, 21% status chance.
 

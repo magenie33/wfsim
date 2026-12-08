@@ -1,6 +1,6 @@
 # War Prime
 
-Chinese name: 战争之剑 Prime
+Localized names: zh: 战争之剑 Prime · tc: 戰爭之劍 Prime · ko: 워 프라임 · ru: Война Прайм
 
 Heavy Blade · Melee · Mastery Rank 15. 270 base damage (impact 194.4, puncture 32.4, slash 43.2), 26% crit chance, 3.2x crit multiplier, 32% status chance.
 

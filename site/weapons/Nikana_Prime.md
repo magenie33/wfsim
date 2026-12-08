@@ -1,6 +1,6 @@
 # Nikana Prime
 
-Chinese name: 侍刃 Prime
+Localized names: zh: 侍刃 Prime · tc: 侍刃 Prime · ko: 니카나 프라임 · ru: Никана Прайм
 
 Nikana · Melee · Mastery Rank 12. 198 base damage (impact 9.9, puncture 9.9, slash 178.2), 28% crit chance, 2.4x crit multiplier, 28% status chance.
 

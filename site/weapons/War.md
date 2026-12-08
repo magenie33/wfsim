@@ -1,6 +1,6 @@
 # War
 
-Chinese name: 战争之剑
+Localized names: zh: 战争之剑 · tc: 戰爭之劍 · ko: 워 · ru: Война
 
 Heavy Blade · Melee · Mastery Rank 10. 250 base damage (impact 120, puncture 60, slash 70), 26% crit chance, 2.6x crit multiplier, 26% status chance.
 

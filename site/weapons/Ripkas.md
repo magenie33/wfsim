@@ -1,6 +1,6 @@
 # Ripkas
 
-Chinese name: 锐卡斯
+Localized names: zh: 锐卡斯 · tc: 銳卡斯 · ko: 립카스 · ru: Рипкас
 
 Claws · Melee · Mastery Rank 5. 173 base damage (impact 8.65, puncture 17.3, slash 147.05), 20% crit chance, 2x crit multiplier, 15% status chance.
 

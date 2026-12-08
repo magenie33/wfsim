@@ -1,6 +1,6 @@
 # Velox
 
-Chinese name: 逐电
+Localized names: zh: 逐电 · tc: 迅敏屠夫 · ko: 벨록스 · ru: Велокс
 
 Pistol · Secondary · Mastery Rank 8. 24 base damage (impact 4.32, puncture 8.16, slash 11.52), 14% crit chance, 1.8x crit multiplier, 22% status chance.
 

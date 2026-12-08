@@ -1,6 +1,6 @@
 # Drakgoon
 
-Chinese name: 龙骑兵
+Localized names: zh: 龙骑兵 · tc: 龍騎兵 · ko: 드락군 · ru: Дракгун
 
 Shotgun · Primary · Mastery Rank 5. 70 base damage x10 multishot (impact 7, puncture 7, slash 56), 7.5% crit chance, 2x crit multiplier, 6.9% status chance.
 

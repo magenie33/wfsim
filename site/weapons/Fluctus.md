@@ -1,6 +1,6 @@
 # Fluctus
 
-Chinese name: 巨浪
+Localized names: zh: 巨浪 · tc: 巨浪 · ko: 플럭투스 · ru: Флактус
 
 Archgun · Archgun · Mastery Rank 2. 500 base damage (impact 100, puncture 50, slash 350), 22% crit chance, 2x crit multiplier, 16% status chance.
 

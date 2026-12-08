@@ -1,6 +1,6 @@
 # Cobra & Crane
 
-Chinese name: 眼镜蛇 & 鹤
+Localized names: zh: 眼镜蛇 & 鹤 · tc: 眼鏡蛇 & 鶴 · ko: 코브라 & 크레인 · ru: Кобра И Журавль
 
 Sword And Shield · Melee · Mastery Rank 10. 296 base damage (impact 207.2, puncture 88.8), 15% crit chance, 1.5x crit multiplier, 36% status chance.
 

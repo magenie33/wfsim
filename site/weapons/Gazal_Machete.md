@@ -1,6 +1,6 @@
 # Gazal Machete
 
-Chinese name: 加扎勒反曲刀
+Localized names: zh: 加扎勒反曲刀 · tc: 加扎勒反曲刀 · ko: 가잘 마체테 · pt: Facão Gazal · es: Machete Gazal · ru: Газаль Мачете
 
 Machete · Melee · Mastery Rank 5. 178 base damage (impact 17.8, puncture 26.7, slash 133.5), 10% crit chance, 2x crit multiplier, 30% status chance.
 

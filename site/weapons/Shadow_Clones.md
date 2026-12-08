@@ -1,6 +1,6 @@
 # Shadow Clones
 
-Chinese name: 影分身
+Localized names: zh: 影分身 · tc: 影分身 · ko: 섀도우 클론 · pt: Clones das Sombras · es: Clones de sombra · ru: Теневые Клоны
 
 Exalted Weapon · Exalted · Mastery Rank 0. 2000 base damage (true 2000), 25% crit chance, 2x crit multiplier, 5% status chance.
 

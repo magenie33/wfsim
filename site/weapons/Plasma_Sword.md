@@ -1,6 +1,6 @@
 # Plasma Sword
 
-Chinese name: 等离子长剑
+Localized names: zh: 等离子长剑 · tc: 電漿長劍 · ko: 플라즈마 소드 · pt: Espada de Plasma · es: Espada de plasma · ru: Плазменный меч
 
 Sword · Melee · Mastery Rank 4. 200 base damage (electricity 66, impact 34, puncture 12, slash 88), 18% crit chance, 2x crit multiplier, 18% status chance.
 

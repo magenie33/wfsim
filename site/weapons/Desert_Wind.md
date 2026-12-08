@@ -1,6 +1,6 @@
 # Desert Wind
 
-Chinese name: 沙漠之风
+Localized names: zh: 沙漠之风 · tc: 沙漠之風 · ko: 데저트 윈드 · pt: Vendaval Desértico · es: Viento Desértico · ru: Пустынный Ветер
 
 Sparring · Exalted · Mastery Rank 0. 250 base damage (impact 83.3333, puncture 83.3333, slash 83.3333), 50% crit chance, 2x crit multiplier, 15% status chance.
 

@@ -1,6 +1,6 @@
 # Cinta
 
-Chinese name: 遂心
+Localized names: zh: 遂心 · tc: 如意 · ko: 신타 · ru: Синта
 
 Bow · Primary · Mastery Rank 6. 450 base damage (puncture 360, slash 90), 20% crit chance, 2x crit multiplier, 30% status chance.
 

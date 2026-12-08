@@ -1,6 +1,6 @@
 # Ether Sword
 
-Chinese name: 苍穹之剑
+Localized names: zh: 苍穹之剑 · tc: 蒼穹之劍 · ko: 에테르 소드 · pt: Espada Etérea · es: Espada Éter · ru: Эфирный клинок
 
 Sword · Melee · Mastery Rank 7. 192 base damage (impact 28.8, puncture 28.8, slash 134.4), 10% crit chance, 1.5x crit multiplier, 34% status chance.
 

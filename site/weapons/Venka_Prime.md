@@ -1,6 +1,6 @@
 # Venka Prime
 
-Chinese name: 凯旋之爪 Prime
+Localized names: zh: 凯旋之爪 Prime · tc: 凱旋之爪 Prime · ko: 벤카 프라임 · ru: Венка Прайм
 
 Claws · Melee · Mastery Rank 14. 188 base damage (impact 9.4, puncture 37.6, slash 141), 32% crit chance, 2.6x crit multiplier, 24% status chance.
 

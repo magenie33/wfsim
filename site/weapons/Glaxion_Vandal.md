@@ -1,6 +1,6 @@
 # Glaxion Vandal
 
-Chinese name: 冷冻光束步枪·破坏者
+Localized names: zh: 冷冻光束步枪·破坏者 · tc: 冷凍光束步槍 破壞者 · ko: 글랙시온 반달 · pt: Glaxion Vandalizada · es: Glaxion Vándalo · ru: Глаксион Вандал
 
 Rifle · Primary · Mastery Rank 12. 29 base damage (cold 29), 14% crit chance, 2x crit multiplier, 38% status chance.
 

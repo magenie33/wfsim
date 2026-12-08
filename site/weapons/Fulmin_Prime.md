@@ -1,6 +1,6 @@
 # Fulmin Prime
 
-Chinese name: 雷霆 Prime
+Localized names: zh: 雷霆 Prime · tc: 雷霆 Prime · ko: 펄민 프라임 · ru: Фульмин Прайм
 
 Rifle · Primary · Mastery Rank 12. 33 base damage (electricity 25, puncture 8), 34% crit chance, 2.4x crit multiplier, 10% status chance.
 

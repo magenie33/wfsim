@@ -1,6 +1,6 @@
 # Sagek Prime
 
-Chinese name: 杀格 Prime
+Localized names: zh: 杀格 Prime · tc: 殺刻 Prime · ko: 사게크 프라임 · ru: Сагек Прайм
 
 Pistol · Secondary · Mastery Rank 14. 26.8 base damage (impact 6.3, puncture 8.5, slash 12), 30% crit chance, 2.2x crit multiplier, 1% status chance.
 

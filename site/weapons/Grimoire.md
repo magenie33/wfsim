@@ -1,6 +1,6 @@
 # Grimoire
 
-Chinese name: 魔典
+Localized names: zh: 魔典 · tc: 魔典 · ko: 그리모어 · pt: Grimório · es: Grimorio · ru: Гримуар
 
 Pistol · Secondary · Mastery Rank 10. 100 base damage (electricity 100), 20% crit chance, 2x crit multiplier, 26% status chance.
 

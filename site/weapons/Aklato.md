@@ -1,6 +1,6 @@
 # Aklato
 
-Chinese name: 拉托双枪
+Localized names: zh: 拉托双枪 · tc: 拉托雙槍 · ko: 아클라토 · ru: Аклато
 
 Dual Pistols · Secondary · Mastery Rank 3. 40 base damage (impact 6, puncture 10, slash 24), 10% crit chance, 1.8x crit multiplier, 6% status chance.
 

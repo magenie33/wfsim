@@ -1,6 +1,6 @@
 # Sweeper
 
-Chinese name: 扫除者
+Localized names: zh: 扫除者 · tc: 掃除者 · ko: 스위퍼 · pt: Varredora · es: Barredora · ru: Чистильщик
 
 Sentinel Weapon · Sentinel · Mastery Rank 0. 35 base damage x6 multishot (impact 29.75, puncture 1.75, slash 3.5), 10% crit chance, 1.75x crit multiplier, 4.5% status chance.
 

@@ -1,6 +1,6 @@
 # Onos
 
-Chinese name: 赘骨
+Localized names: zh: 赘骨 · tc: 荷骨 · ko: 오노스 · ru: Онос
 
 Pistol · Secondary · Mastery Rank 14. 220 base damage (puncture 220), 26% crit chance, 2.4x crit multiplier, 22% status chance.
 

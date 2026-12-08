@@ -1,6 +1,6 @@
 # Okina
 
-Chinese name: 翁
+Localized names: zh: 翁 · tc: 翁 · ko: 오키나 · ru: Окина
 
 Dual Daggers · Melee · Mastery Rank 5. 140 base damage (impact 7, puncture 63, slash 70), 16% crit chance, 2x crit multiplier, 20% status chance.
 

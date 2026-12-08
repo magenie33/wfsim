@@ -1,6 +1,6 @@
 # Daikyu Prime
 
-Chinese name: 大久和弓 Prime
+Localized names: zh: 大久和弓 Prime · tc: 大久和弓 Prime · ko: 다이큐 프라임 · ru: Дайкю Прайм
 
 Bow · Primary · Mastery Rank 15. 750 base damage (impact 225, puncture 300, slash 225), 40% crit chance, 2.4x crit multiplier, 50% status chance.
 

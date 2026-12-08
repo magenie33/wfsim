@@ -1,6 +1,6 @@
 # Kuva Shildeg
 
-Chinese name: 赤毒·希尔德
+Localized names: zh: 赤毒·希尔德 · tc: 赤毒 什爾德 · ko: 쿠바 쉴데그 · pt: Shildeg Kuva · es: Shildeg Kuva · ru: Шилдег Кува
 
 Hammer · Melee · Mastery Rank 13. 205 base damage (impact 75.85, puncture 100.45, slash 28.7), 31% crit chance, 2.7x crit multiplier, 27% status chance.
 

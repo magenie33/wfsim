@@ -1,6 +1,6 @@
 # Lacera
 
-Chinese name: 悲痛之刃
+Localized names: zh: 悲痛之刃 · tc: 悲痛之刃 · ko: 라세라 · ru: Лацера
 
 Blade And Whip · Melee · Mastery Rank 7. 216 base damage (electricity 100, impact 12, puncture 38, slash 66), 5% crit chance, 2x crit multiplier, 45% status chance.
 

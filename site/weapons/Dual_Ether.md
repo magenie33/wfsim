@@ -1,6 +1,6 @@
 # Dual Ether
 
-Chinese name: 苍穹双剑
+Localized names: zh: 苍穹双剑 · tc: 蒼穹雙劍 · ko: 듀얼 에테르 · pt: Espadas Etéreas Duplas · es: Éter dobles · ru: Эфирные клинки
 
 Dual Swords · Melee · Mastery Rank 8. 180 base damage (impact 27, puncture 27, slash 126), 20% crit chance, 2x crit multiplier, 28% status chance.
 

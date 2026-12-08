@@ -1,6 +1,6 @@
 # Tombfinger
 
-Chinese name: 墓指
+Localized names: zh: 墓指 · tc: 墓指 · ko: 툼핑거 · ru: Томбфингер
 
 Rifle · Primary · Mastery Rank 0. 48 base damage (impact 35, radiation 13), 24% crit chance, 2x crit multiplier, 24% status chance.
 

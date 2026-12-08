@@ -1,6 +1,6 @@
 # Twin Rogga
 
-Chinese name: 双子罗格
+Localized names: zh: 双子罗格 · tc: 雙子羅格 · ko: 트윈 로가 · pt: Roggas Gêmeas · es: Rogga Gemelas · ru: Парная Рогга
 
 Dual Shotguns · Secondary · Mastery Rank 9. 47 base damage x15 multishot (impact 18.8, puncture 23.5, slash 4.7), 10% crit chance, 2x crit multiplier, 6.6% status chance.
 

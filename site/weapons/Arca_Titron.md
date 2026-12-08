@@ -1,6 +1,6 @@
 # Arca Titron
 
-Chinese name: 弧电振子锤
+Localized names: zh: 弧电振子锤 · tc: 弧電振子鎚 · ko: 아르카 티트론 · es: Titron Arca · ru: Арка Титрон
 
 Hammer · Melee · Mastery Rank 10. 360 base damage (impact 234, slash 126), 24% crit chance, 2x crit multiplier, 38% status chance.
 

@@ -1,6 +1,6 @@
 # Orthos Prime
 
-Chinese name: 欧特鲁斯 Prime
+Localized names: zh: 欧特鲁斯 Prime · tc: 歐特魯斯 Prime · ko: 오르도스 프라임 · ru: Ортос Прайм
 
 Polearm · Melee · Mastery Rank 12. 234 base damage (impact 35.1, puncture 35.1, slash 163.8), 24% crit chance, 2.2x crit multiplier, 36% status chance.
 

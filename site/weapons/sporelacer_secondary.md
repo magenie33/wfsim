@@ -1,6 +1,6 @@
 # Sporelacer
 
-Chinese name: 孢射
+Localized names: zh: 孢射 · tc: 攙孢 · ko: 스포어레이서 · ru: Споромет
 
 Pistol · Secondary · Mastery Rank 0. 0 base damage (), 21% crit chance, 3x crit multiplier, 21% status chance.
 

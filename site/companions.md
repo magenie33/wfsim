@@ -1,0 +1,41 @@
+# All 39 Companions in WFSim
+
+- [Adarza Kavat](https://wfsim.app/companions/Adarza_Kavat): Kavat · Health 310, Shield 270, Armor 300 (鏡像型庫娃 · Adarza キャバット · 아다르자 카밧 · Kavat Adarza · Кават: Адарза)
+- [Carrier](https://wfsim.app/companions/Carrier): Sentinel · Health 560, Shield 250, Armor 80 (搬運者 · 캐리어 · Носитель)
+- [Carrier Prime](https://wfsim.app/companions/Carrier_Prime): Sentinel · Health 650, Shield 300, Armor 150 (搬運者 Prime · 캐리어 프라임 · Носитель Прайм)
+- [Chesa Kubrow](https://wfsim.app/companions/Chesa_Kubrow): Kubrow · Health 940, Shield 290, Armor 300 (尋獵型庫狛 · Chesa クブロウ · 체사 쿠브로 · Kubrow Chesa · Чеса кубрау)
+- [Crescent Vulpaphyla](https://wfsim.app/companions/Crescent_Vulpaphyla): Vulpaphyla · Health 680, Shield 370, Armor 300 (月牙擬狐獸 · クレセント バルパファイラ · 크레센트 불파파일라 · Vulpaphyla Crescente · Vulpafila Medialuna · Серповидная Вульпафила)
+- [Dethcube](https://wfsim.app/companions/Dethcube): Sentinel · Health 560, Shield 250, Armor 80 (死亡魔方 · 데스큐브 · Куб смерти)
+- [Dethcube Prime](https://wfsim.app/companions/Dethcube_Prime): Sentinel · Health 600, Shield 300, Armor 150 (死亡魔方 Prime · 데스큐브 프라임 · Куб Смерти Прайм)
+- [Diriga](https://wfsim.app/companions/Diriga): Sentinel · Health 700, Shield 150, Armor 80 (電氣浮囊 · 디리가 · Дирига)
+- [Djinn](https://wfsim.app/companions/Djinn): Sentinel · Health 560, Shield 250, Armor 80 (引靈 · 진 · Джинн)
+- [Helios](https://wfsim.app/companions/Helios): Sentinel · Health 560, Shield 250, Armor 80 (赫利俄斯 · 헬리오스 · Гелиос)
+- [Helios Prime](https://wfsim.app/companions/Helios_Prime): Sentinel · Health 700, Shield 300, Armor 100 (赫利俄斯 Prime · 헬리오스 프라임 · Гелиос Прайм)
+- [Helminth Charger](https://wfsim.app/companions/Helminth_Charger): Helminth · Health 710, Shield 330, Armor 300 (Helminth 疾衝者 · Helminth チャージャー · 헬민스 차저 · Bandoleiro do Helminte · Cargador Helminto · Гельминтов инфестоид)
+- [Hound](https://wfsim.app/companions/Hound): Hound
+- [Huras Kubrow](https://wfsim.app/companions/Huras_Kubrow): Kubrow · Health 560, Shield 490, Armor 300 (匿蹤型庫狛 · Huras クブロウ · 휴라스 쿠브로 · Kubrow Huras · Хурас кубрау)
+- [Medjay Predasite](https://wfsim.app/companions/Medjay_Predasite): Predasite · Health 710, Shield 350, Armor 300 (維安孤生獸 · メジャイ プレデサイト · 메자이 프레데사이트 · Predasite Medjai · Predásito Medjay · Придазит-Меджай)
+- [Moa](https://wfsim.app/companions/Moa): Moa · Health 350, Shield 350, Armor 350
+- [Nautilus](https://wfsim.app/companions/Nautilus): Sentinel · Health 560, Shield 250, Armor 80 (鸚鵡螺 · 노틸러스 · Наутилус)
+- [Nautilus Prime](https://wfsim.app/companions/Nautilus_Prime): Sentinel · Health 560, Shield 350, Armor 175 (鸚鵡螺 Prime · 노틸러스 프라임 · Наутилус Прайм)
+- [Oxylus](https://wfsim.app/companions/Oxylus): Sentinel · Health 560, Shield 250, Armor 80 (奧克緒羅斯 · 옥실러스 · Оксилус)
+- [Panzer Vulpaphyla](https://wfsim.app/companions/Panzer_Vulpaphyla): Vulpaphyla · Health 680, Shield 370, Armor 300 (猛甲擬狐獸 · パンザー バルパファイラ · 팬저 불파파일라 · Vulpaphyla Panzer · Vulpafila Panzer · Панцирная Вульпафила)
+- [Pharaoh Predasite](https://wfsim.app/companions/Pharaoh_Predasite): Predasite · Health 710, Shield 350, Armor 300 (法老孤生獸 · ファラオ プレデサイト · 파라오 프레데사이트 · Predasite Faraó · Predásito Faraón · Придазит-Фараон)
+- [Prisma Shade](https://wfsim.app/companions/Prisma_Shade): Sentinel · Health 700, Shield 300, Armor 80 (棱晶 陰影 · 프리즈마 셰이드 · Shade Prisma · Шейд Призма)
+- [Raksa Kubrow](https://wfsim.app/companions/Raksa_Kubrow): Kubrow · Health 750, Shield 390, Armor 300 (防護型庫狛 · Raksa クブロウ · 락사 쿠브로 · Kubrow Raksa · Ракса кубрау)
+- [Sahasa Kubrow](https://wfsim.app/companions/Sahasa_Kubrow): Kubrow · Health 940, Shield 290, Armor 300 (突擊型庫狛 · Sahasa クブロウ · 사하사 쿠브로 · Kubrow Sahasa · Сахаса кубрау)
+- [Sentinel](https://wfsim.app/companions/Sentinel): Sentinel
+- [Shade](https://wfsim.app/companions/Shade): Sentinel · Health 600, Shield 130, Armor 80 (陰影 · 셰이드 · Шейд)
+- [Shade Prime](https://wfsim.app/companions/Shade_Prime): Sentinel · Health 700, Shield 300, Armor 100 (陰影 Prime · 셰이드 프라임 · Шейд Прайм)
+- [Sly Vulpaphyla](https://wfsim.app/companions/Sly_Vulpaphyla): Vulpaphyla · Health 680, Shield 370, Armor 300 (狡猾擬狐獸 · スライ バルパファイラ · 슬라이 불파파일라 · Vulpaphyla Astuto · Vulpafila Taimada · Пронырливая Вульпафила)
+- [Smeeta Kavat](https://wfsim.app/companions/Smeeta_Kavat): Kavat · Health 390, Shield 230, Armor 300 (笑面型庫娃 · Smeeta キャバット · 스미타 카밧 · Kavat Smeeta · Кават: Смита)
+- [Sunika Kubrow](https://wfsim.app/companions/Sunika_Kubrow): Kubrow · Health 830, Shield 350, Armor 300 (獵殺型庫狛 · Sunika クブロウ · 수니카 쿠브로 · Kubrow Sunika · Суника кубрау)
+- [Taxon](https://wfsim.app/companions/Taxon): Sentinel · Health 560, Shield 250, Armor 80 (塔克桑 · 탁손 · Таксон)
+- [Vasca Kavat](https://wfsim.app/companions/Vasca_Kavat): Kavat · Health 310, Shield 270, Armor 300 (噬血型庫娃 · Vasca キャバット · 바스카 카밧 · Kavat Vasca · Васка Кават)
+- [Venari](https://wfsim.app/companions/Venari): Kavat · Health 900, Shield 0, Armor 350 (薇娜麗 · 베나리 · Венари)
+- [Venari Prime](https://wfsim.app/companions/Venari_Prime): Kavat · Health 1050, Shield 0, Armor 450 (薇娜麗 Prime · 베나리 프라임 · Венари Прайм)
+- [Vizier Predasite](https://wfsim.app/companions/Vizier_Predasite): Predasite · Health 710, Shield 350, Armor 300 (臣官孤生獸 · ワズィール プレデサイト · 비지어 프레데사이트 · Predasite Vizir · Predásito Visir · Придазит-Визирь)
+- [Wyrm](https://wfsim.app/companions/Wyrm): Sentinel · Health 560, Shield 250, Armor 80 (蛟龍 · 웜 · Вирм)
+- [Wyrm Prime](https://wfsim.app/companions/Wyrm_Prime): Sentinel · Health 450, Shield 600, Armor 150 (蛟龍 Prime · 웜 프라임 · Вирм Прайм)
+- [Prototype Hound](https://wfsim.app/companions/Prototype_Hound): Hound
+- [Prototype MOA](https://wfsim.app/companions/Prototype_MOA): Moa

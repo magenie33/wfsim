@@ -1,6 +1,6 @@
 # Phantasma
 
-Chinese name: 幻离子
+Localized names: zh: 幻离子 · tc: 幻離子 · ko: 판타즈마 · ru: Фантазма
 
 Shotgun · Primary · Mastery Rank 9. 15 base damage x6 multishot (impact 5, radiation 10), 3% crit chance, 1.5x crit multiplier, 22.2% status chance.
 

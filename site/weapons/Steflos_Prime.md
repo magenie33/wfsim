@@ -1,6 +1,6 @@
 # Steflos Prime
 
-Chinese name: 石晶之花 Prime
+Localized names: zh: 石晶之花 Prime · tc: 奇葩 Prime · ko: 스테플로스 프라임 · ru: Стефлос Прайм
 
 Shotgun · Primary · Mastery Rank 15. 480 base damage (heat 285, impact 195), 18% crit chance, 2.2x crit multiplier, 28% status chance.
 

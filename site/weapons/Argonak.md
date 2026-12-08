@@ -1,6 +1,6 @@
 # Argonak
 
-Chinese name: 氩格纳克
+Localized names: zh: 氩格纳克 · tc: 氬格納克 · ko: 아르고나크 · ru: Аргонак
 
 Rifle · Primary · Mastery Rank 7. 57 base damage (impact 24.51, puncture 6.27, slash 26.22), 27% crit chance, 2.3x crit multiplier, 19% status chance.
 

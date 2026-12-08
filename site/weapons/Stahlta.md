@@ -1,6 +1,6 @@
 # Stahlta
 
-Chinese name: 钢刃步枪
+Localized names: zh: 钢刃步枪 · tc: 鋼砲步槍 · ko: 스탈타 · ru: Стальта
 
 Rifle · Primary · Mastery Rank 10. 52 base damage (impact 7.28, puncture 16.64, slash 28.08), 24% crit chance, 1.8x crit multiplier, 22% status chance.
 

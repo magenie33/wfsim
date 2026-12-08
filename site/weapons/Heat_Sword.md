@@ -1,6 +1,6 @@
 # Heat Sword
 
-Chinese name: 烈焰长剑
+Localized names: zh: 烈焰长剑 · tc: 烈焰長劍 · ko: 히트 소드 · pt: Espada Ígnea · es: Espada de calor · ru: Пылающий меч
 
 Sword · Melee · Mastery Rank 3. 147 base damage (impact 14.7, puncture 14.7, slash 117.6), 5% crit chance, 1.5x crit multiplier, 20% status chance.
 

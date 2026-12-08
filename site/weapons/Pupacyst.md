@@ -1,6 +1,6 @@
 # Pupacyst
 
-Chinese name: 毒囊骨茧
+Localized names: zh: 毒囊骨茧 · tc: 毒囊骨繭 · ko: 퓨파시스트 · ru: Пупацист
 
 Polearm · Melee · Mastery Rank 7. 284 base damage (impact 139, viral 145), 13% crit chance, 1.5x crit multiplier, 27% status chance.
 

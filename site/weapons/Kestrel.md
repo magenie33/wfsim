@@ -1,6 +1,6 @@
 # Kestrel
 
-Chinese name: 红隼
+Localized names: zh: 红隼 · tc: 紅隼 · ko: 케스트렐 · ru: Кестрел
 
 Glaive · Melee · Mastery Rank 0. 84 base damage (impact 58.8, puncture 12.6, slash 12.6), 10% crit chance, 2x crit multiplier, 10% status chance.
 

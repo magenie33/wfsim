@@ -1,5 +1,7 @@
 # Balla (Staff)
 
+Localized names: tc: 寶拉 · ja: Balla · ko: 발라 · pt: Balla · es: Balla · ru: Балла
+
 Staff · Melee · Mastery Rank 0. 220 base damage (impact 11, puncture 132, slash 77), 18% crit chance, 2x crit multiplier, 18% status chance.
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=balla_two_handed

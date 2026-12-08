@@ -1,6 +1,6 @@
 # Kunai
 
-Chinese name: 苦无
+Localized names: zh: 苦无 · tc: 苦無 · ko: 쿠나이 · ru: Кунаи
 
 Pistol · Secondary · Mastery Rank 0. 46 base damage (impact 4.6, puncture 34.5, slash 6.9), 8% crit chance, 1.6x crit multiplier, 8% status chance.
 

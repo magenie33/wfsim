@@ -1,6 +1,6 @@
 # Fusilai
 
-Chinese name: 齐射玻刃
+Localized names: zh: 齐射玻刃 · tc: 齊射玻刃 · ko: 푸실라이 · ru: Фусилай
 
 Pistol · Secondary · Mastery Rank 7. 77 base damage (puncture 30.8, slash 46.2), 23% crit chance, 1.7x crit multiplier, 29% status chance.
 

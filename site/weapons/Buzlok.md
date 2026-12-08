@@ -1,6 +1,6 @@
 # Buzlok
 
-Chinese name: 巴兹火枪
+Localized names: zh: 巴兹火枪 · tc: 巴茲火槍 · ko: 버즐락 · ru: Бузлок
 
 Rifle · Primary · Mastery Rank 11. 60 base damage (impact 30, puncture 24, slash 6), 23% crit chance, 2.5x crit multiplier, 21% status chance.
 

@@ -1,6 +1,6 @@
 # Tazicor
 
-Chinese name: 泰瑟步枪
+Localized names: zh: 泰瑟步枪 · tc: 泰瑟步槍 · ko: 타지코어 · ru: Тазикор
 
 Sentinel Weapon · Sentinel · Mastery Rank 3. 5 base damage (electricity 5), 5% crit chance, 1.5x crit multiplier, 25% status chance.
 

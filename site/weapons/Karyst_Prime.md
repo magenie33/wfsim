@@ -1,6 +1,6 @@
 # Karyst Prime
 
-Chinese name: 凯洛斯特 Prime
+Localized names: zh: 凯洛斯特 Prime · tc: 凱洛斯特 Prime · ko: 캐리스트 프라임 · ru: Карист Прайм
 
 Dagger · Melee · Mastery Rank 12. 344 base damage (impact 50, puncture 96, slash 102, toxin 96), 24% crit chance, 2.2x crit multiplier, 30% status chance.
 

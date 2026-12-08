@@ -1,6 +1,6 @@
 # Fang
 
-Chinese name: 狼牙
+Localized names: zh: 狼牙 · tc: 狼牙 · ko: 팽 · ru: Клыки
 
 Dual Daggers · Melee · Mastery Rank 0. 108 base damage (impact 16.2, puncture 75.6, slash 16.2), 8% crit chance, 1.5x crit multiplier, 16% status chance.
 

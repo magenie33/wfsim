@@ -1,6 +1,6 @@
 # Astilla Prime
 
-Chinese name: 碎裂者 Prime
+Localized names: zh: 碎裂者 Prime · tc: 碎裂者 Prime · ko: 아스틸라 프라임 · ru: Астилла Прайм
 
 Shotgun · Primary · Mastery Rank 14. 100 base damage (impact 100), 21% crit chance, 1.9x crit multiplier, 37% status chance.
 

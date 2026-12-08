@@ -1,6 +1,6 @@
 # Pennant
 
-Chinese name: 尖幡
+Localized names: zh: 尖幡 · tc: 三角旗 · ko: 페넌트 · ru: Флюгер
 
 Two Handed Nikana · Melee · Mastery Rank 7. 200 base damage (impact 20, puncture 140, slash 40), 32% crit chance, 2.4x crit multiplier, 10% status chance.
 

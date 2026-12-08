@@ -1,6 +1,6 @@
 # Burston Prime
 
-Chinese name: 伯斯顿 Prime
+Localized names: zh: 伯斯顿 Prime · tc: 伯斯頓 Prime · ko: 버스튼 프라임 · ru: Бёрстон Прайм
 
 Rifle · Primary · Mastery Rank 12. 46 base damage (impact 13.8, puncture 13.8, slash 18.4), 18% crit chance, 1.8x crit multiplier, 30% status chance.
 

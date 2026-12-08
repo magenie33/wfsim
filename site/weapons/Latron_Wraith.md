@@ -1,6 +1,6 @@
 # Latron Wraith
 
-Chinese name: 拉特昂·亡魂
+Localized names: zh: 拉特昂·亡魂 · tc: 拉特昂 亡魂 · ko: 래트론 레이스 · pt: Latron Quimérica · es: Latron Fantasma · ru: Латрон Призрак
 
 Rifle · Primary · Mastery Rank 7. 62 base damage (impact 15.5, puncture 43.4, slash 3.1), 26% crit chance, 2.8x crit multiplier, 14% status chance.
 

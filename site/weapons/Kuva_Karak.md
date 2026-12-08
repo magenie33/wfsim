@@ -1,6 +1,6 @@
 # Kuva Karak
 
-Chinese name: 赤毒·卡拉克
+Localized names: zh: 赤毒·卡拉克 · tc: 赤毒 卡拉克 · ko: 쿠바 카락 · pt: Karak Kuva · es: Karak Kuva · ru: Карак Кува
 
 Rifle · Primary · Mastery Rank 13. 23 base damage (impact 7.13, puncture 6.21, slash 9.66), 23% crit chance, 2.1x crit multiplier, 31% status chance.
 

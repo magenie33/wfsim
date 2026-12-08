@@ -1,6 +1,6 @@
 # Kuva Ogris
 
-Chinese name: 赤毒·食人女魔
+Localized names: zh: 赤毒·食人女魔 · tc: 赤毒 食人女魔 · ko: 쿠바 오그리스 · pt: Ogris Kuva · es: Ogris Kuva · ru: Огрис Кува
 
 Launcher · Primary · Mastery Rank 15. 27 base damage (impact 18.9, puncture 8.1), 9% crit chance, 2x crit multiplier, 47% status chance.
 

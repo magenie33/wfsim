@@ -1,6 +1,6 @@
 # Basmu
 
-Chinese name: 巴什穆
+Localized names: zh: 巴什穆 · tc: 雙角蛇 · ko: 바스무 · ru: Басму
 
 Rifle · Primary · Mastery Rank 11. 39 base damage (electricity 39), 15% crit chance, 2x crit multiplier, 29% status chance.
 

@@ -1,6 +1,6 @@
 # Kuva Grattler
 
-Chinese name: 赤毒·葛拉特勒
+Localized names: zh: 赤毒·葛拉特勒 · tc: 赤毒 葛拉特勒 · ko: 쿠바 그라틀러 · pt: Grattler Kuva · es: Grattler Kuva · ru: Грэттлер Кува
 
 Archgun · Archgun · Mastery Rank 15. 140 base damage (impact 14, puncture 112, slash 14), 27% crit chance, 2x crit multiplier, 27% status chance.
 

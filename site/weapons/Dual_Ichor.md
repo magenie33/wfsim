@@ -1,6 +1,6 @@
 # Dual Ichor
 
-Chinese name: 恶脓双斧
+Localized names: zh: 恶脓双斧 · tc: 惡膿雙斧 · ko: 듀얼 이코르 · pt: Ichors Duplas · es: Ichor Dobles · ru: Парные Ихоры
 
 Dual Swords · Melee · Mastery Rank 6. 122 base damage (impact 19, puncture 11, slash 45, toxin 47), 25% crit chance, 3x crit multiplier, 15% status chance.
 

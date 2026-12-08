@@ -1,6 +1,6 @@
 # Paris
 
-Chinese name: 帕里斯
+Localized names: zh: 帕里斯 · tc: 帕里斯 · ko: 패리스 · ru: Парис
 
 Bow · Primary · Mastery Rank 0. 320 base damage (impact 16, puncture 256, slash 48), 30% crit chance, 2x crit multiplier, 10% status chance.
 

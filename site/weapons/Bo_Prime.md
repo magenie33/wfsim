@@ -1,6 +1,6 @@
 # Bo Prime
 
-Chinese name: 玻之武杖 Prime
+Localized names: zh: 玻之武杖 Prime · tc: 玻之武杖 Prime · ko: 보 프라임 · ru: Бо Прайм
 
 Staff · Melee · Mastery Rank 5. 176 base damage (impact 158.4, puncture 17.6), 24% crit chance, 2.6x crit multiplier, 32% status chance.
 

@@ -1,6 +1,6 @@
 # Pandero
 
-Chinese name: 手鼓
+Localized names: zh: 手鼓 · tc: 手鼓 · ko: 판데로 · ru: Пандеро
 
 Pistol · Secondary · Mastery Rank 8. 72 base damage (impact 18, puncture 18, slash 36), 30% crit chance, 2.8x crit multiplier, 10% status chance.
 

@@ -1,6 +1,6 @@
 # Hystrix Prime
 
-Chinese name: 豪猪 Prime
+Localized names: zh: 豪猪 Prime · tc: 豪豬 Prime · ko: 히스트릭스 프라임 · ru: Хистрикс Прайм
 
 Pistol · Secondary · Mastery Rank 12. 46 base damage (impact 2.76, puncture 39.56, slash 3.68), 28% crit chance, 2.2x crit multiplier, 20% status chance.
 

@@ -1,6 +1,6 @@
 # Silva & Aegis
 
-Chinese name: 席瓦 & 神盾
+Localized names: zh: 席瓦 & 神盾 · tc: 席瓦 & 神盾 · ko: 실바 & 이지스 · ru: Сильва и Эгида
 
 Sword And Shield · Melee · Mastery Rank 0. 98 base damage (heat 98), 5% crit chance, 1.5x crit multiplier, 20% status chance.
 

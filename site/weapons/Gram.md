@@ -1,6 +1,6 @@
 # Gram
 
-Chinese name: 格拉姆
+Localized names: zh: 格拉姆 · tc: 格拉姆 · ko: 그람 · ru: Грэм
 
 Heavy Blade · Melee · Mastery Rank 2. 160 base damage (impact 24, puncture 24, slash 112), 15% crit chance, 2x crit multiplier, 15% status chance.
 

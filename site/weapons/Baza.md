@@ -1,6 +1,6 @@
 # Baza
 
-Chinese name: 苍鹰
+Localized names: zh: 苍鹰 · tc: 蒼鷹 · ko: 바자 · ru: База
 
 Rifle · Primary · Mastery Rank 7. 16 base damage (impact 5.76, puncture 6.72, slash 3.52), 26% crit chance, 3x crit multiplier, 10% status chance.
 

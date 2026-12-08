@@ -1,6 +1,6 @@
 # Despair
 
-Chinese name: 绝望
+Localized names: zh: 绝望 · tc: 絕望 · ko: 디스페어 · pt: Desespero · ru: Отчаяние
 
 Pistol · Secondary · Mastery Rank 4. 58 base damage (impact 2.9, puncture 46.4, slash 8.7), 16% crit chance, 1.6x crit multiplier, 16% status chance.
 

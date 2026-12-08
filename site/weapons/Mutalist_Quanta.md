@@ -1,6 +1,6 @@
 # Mutalist Quanta
 
-Chinese name: 异融量子枪
+Localized names: zh: 异融量子枪 · tc: 異融量子槍 · ko: 뮤탈리스트 콴타 · pt: Quanta Mutalista · es: Quanta Mutalítica · ru: Муталист Кванта
 
 Rifle · Primary · Mastery Rank 2. 25 base damage (impact 2.5, puncture 15, slash 7.5), 2.5% crit chance, 1.5x crit multiplier, 15% status chance.
 

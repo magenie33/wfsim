@@ -1,6 +1,6 @@
 # Tenet Diplos
 
-Chinese name: 信条·纵横双枪
+Localized names: zh: 信条·纵横双枪 · tc: 教條 敵對 · ko: 테넷 디플로스 · pt: Diplos Tenet · es: Diplos Tenet · ru: Диплос Догмат
 
 Dual Pistols · Secondary · Mastery Rank 16. 28 base damage (impact 11.2, puncture 8.96, slash 7.84), 36% crit chance, 2.2x crit multiplier, 14% status chance.
 

@@ -1,6 +1,6 @@
 # Okina Prime
 
-Chinese name: 翁 Prime
+Localized names: zh: 翁 Prime · tc: 翁 Prime · ko: 오키나 프라임 · ru: Окина Прайм
 
 Dual Daggers · Melee · Mastery Rank 12. 184 base damage (impact 9.2, puncture 64.4, slash 110.4), 30% crit chance, 2.6x crit multiplier, 24% status chance.
 

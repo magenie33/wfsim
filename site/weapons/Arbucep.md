@@ -1,6 +1,6 @@
 # Arbucep
 
-Chinese name: 蕈菇
+Localized names: zh: 蕈菇 · tc: 栮蓬 · ko: 아르뷰셉 · ru: Арбуцеп
 
 Archgun · Archgun · Mastery Rank 0. 32 base damage x6 multishot (blast 32), 10% crit chance, 2.9x crit multiplier, 34.9% status chance.
 

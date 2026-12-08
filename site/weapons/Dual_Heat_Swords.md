@@ -1,6 +1,6 @@
 # Dual Heat Swords
 
-Chinese name: 烈焰双剑
+Localized names: zh: 烈焰双剑 · tc: 烈焰雙劍 · ko: 듀얼 히트 소드 · pt: Espadas Ígneas Duplas · es: Espadas de calor dobles · ru: Парные Пылающие мечи
 
 Dual Swords · Melee · Mastery Rank 3. 147 base damage (impact 22.05, puncture 22.05, slash 102.9), 5% crit chance, 1.5x crit multiplier, 20% status chance.
 

@@ -1,6 +1,6 @@
 # Venato
 
-Chinese name: 脉纹
+Localized names: zh: 脉纹 · tc: 威拿托 · ko: 베나토 · ru: Венато
 
 Scythe · Melee · Mastery Rank 9. 220 base damage (impact 33, puncture 110, slash 77), 27% crit chance, 2.1x crit multiplier, 24% status chance.
 

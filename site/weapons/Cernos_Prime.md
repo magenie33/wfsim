@@ -1,6 +1,6 @@
 # Cernos Prime
 
-Chinese name: 西诺斯 Prime
+Localized names: zh: 西诺斯 Prime · tc: 西諾斯 Prime · ko: 세르노스 프라임 · ru: Кернунн Прайм
 
 Bow · Primary · Mastery Rank 12. 184 base damage x3 multishot (impact 165.6, puncture 9.2, slash 9.2), 35% crit chance, 2x crit multiplier, 30% status chance.
 

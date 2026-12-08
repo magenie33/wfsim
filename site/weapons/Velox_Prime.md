@@ -1,6 +1,6 @@
 # Velox Prime
 
-Chinese name: 逐电 Prime
+Localized names: zh: 逐电 Prime · tc: 迅敏屠夫 Prime · ko: 벨록스 프라임 · ru: Велокс Прайм
 
 Pistol · Secondary · Mastery Rank 13. 27 base damage (impact 6.48, puncture 7.56, slash 12.96), 14% crit chance, 2x crit multiplier, 32% status chance.
 

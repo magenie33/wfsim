@@ -1,6 +1,6 @@
 # Masseter Prime
 
-Chinese name: 咀嚼金杖 Prime
+Localized names: zh: 咀嚼金杖 Prime · tc: 咀嚼金棒 Prime · ko: 매시터 프라임 · ru: Массетер Прайм
 
 Heavy Blade · Melee · Mastery Rank 14. 260 base damage (impact 145.6, slash 114.4), 26% crit chance, 2.2x crit multiplier, 36% status chance.
 

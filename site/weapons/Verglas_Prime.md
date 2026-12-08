@@ -1,6 +1,7 @@
 # Verglas Prime
 
-Chinese name: 冰凇 Prime
+Localized names: zh: 冰凇 Prime · tc: 雨淞 Prime · ko: 베르글라 프라임 · ru: Верглас Прайм
+
 
 Sentinel Weapon · Sentinel · Mastery Rank 0. 32 base damage (cold 32), 14% crit chance, 2.2x crit multiplier, 36% status chance.
 

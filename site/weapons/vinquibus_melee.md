@@ -1,6 +1,6 @@
 # Vinquibus (Melee)
 
-Chinese name: 制胜者（近战）
+Localized names: zh: 制胜者（近战）
 
 Bayonet · Melee · Mastery Rank 14. 260 base damage (puncture 182, slash 78), 40% crit chance, 3.2x crit multiplier, 20% status chance.
 

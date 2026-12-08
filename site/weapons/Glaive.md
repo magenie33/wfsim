@@ -1,6 +1,6 @@
 # Glaive
 
-Chinese name: 战刃
+Localized names: zh: 战刃 · tc: 戰刃 · ko: 글레이브 · ru: Глефа
 
 Glaive · Melee · Mastery Rank 1. 105 base damage (impact 15.75, puncture 15.75, slash 73.5), 12% crit chance, 2x crit multiplier, 12% status chance.
 

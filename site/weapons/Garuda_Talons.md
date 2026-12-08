@@ -1,6 +1,6 @@
 # Garuda Talons
 
-Chinese name: Garuda 之爪
+Localized names: zh: Garuda 之爪 · tc: Garuda 利爪 · ko: 가루다 탈론즈 · pt: Garras da Garuda · es: Garras de Garuda · ru: Когти Гаруды
 
 Claws · Exalted · Mastery Rank 1. 248 base damage (impact 19.84, puncture 54.56, slash 173.6), 20% crit chance, 2x crit multiplier, 36% status chance.
 

@@ -1,6 +1,6 @@
 # Embolist
 
-Chinese name: 安柏勒斯
+Localized names: zh: 安柏勒斯 · tc: 安柏勒斯 · ko: 엠볼리스트 · pt: Embolista · ru: Эмболист
 
 Pistol · Secondary · Mastery Rank 9. 35 base damage (toxin 35), 3% crit chance, 1.5x crit multiplier, 41% status chance.
 

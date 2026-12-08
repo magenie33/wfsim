@@ -1,6 +1,6 @@
 # Prisma Grinlok
 
-Chinese name: 棱晶·葛恩火枪
+Localized names: zh: 棱晶·葛恩火枪 · tc: 棱晶 葛恩火槍 · ko: 프리즈마 그린락 · pt: Grinlok Prisma · es: Grinlok Prisma · ru: Гринлок Призма
 
 Rifle · Primary · Mastery Rank 11. 187 base damage (impact 74.8, puncture 18.7, slash 93.5), 21% crit chance, 2.9x crit multiplier, 37% status chance.
 

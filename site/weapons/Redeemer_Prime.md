@@ -1,6 +1,6 @@
 # Redeemer Prime
 
-Chinese name: 救赎者 Prime
+Localized names: zh: 救赎者 Prime · tc: 救贖者 Prime · ko: 리디머 프라임 · ru: Избавитель Прайм
 
 Gunblade · Melee · Mastery Rank 10. 212 base damage (impact 21.2, puncture 42.4, slash 148.4), 24% crit chance, 2.2x crit multiplier, 30% status chance.
 

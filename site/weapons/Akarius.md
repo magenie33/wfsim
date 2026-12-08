@@ -1,6 +1,6 @@
 # Akarius
 
-Chinese name: 阿利乌双枪
+Localized names: zh: 阿利乌双枪 · tc: 阿利烏雙槍 · ko: 아카리우스 · ru: Акариус
 
 Dual Pistols · Secondary · Mastery Rank 8. 68 base damage (impact 68), 6% crit chance, 1.8x crit multiplier, 28% status chance.
 

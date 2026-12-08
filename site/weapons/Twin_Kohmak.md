@@ -1,6 +1,6 @@
 # Twin Kohmak
 
-Chinese name: 双子寇恩霰机枪
+Localized names: zh: 双子寇恩霰机枪 · tc: 雙子寇恩霰機槍 · ko: 트윈 코막 · pt: Kohmaks Gêmeas · es: Kohmak Gemelas · ru: Парный Коммак
 
 Dual Shotguns · Secondary · Mastery Rank 10. 30 base damage x5 multishot (impact 6, puncture 6, slash 18), 11% crit chance, 2x crit multiplier, 13.8% status chance.
 

@@ -1,6 +1,6 @@
 # Vulklok
 
-Chinese name: 金工火枪
+Localized names: zh: 金工火枪 · tc: 金工火槍 · ko: 불클락 · ru: Вулклок
 
 Sentinel Weapon · Sentinel · Mastery Rank 0. 175 base damage (electricity 175), 35% crit chance, 2.5x crit multiplier, 25% status chance.
 

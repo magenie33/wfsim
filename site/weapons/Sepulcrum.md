@@ -1,6 +1,6 @@
 # Sepulcrum
 
-Chinese name: 追击者
+Localized names: zh: 追击者 · tc: 鑿墓者 · ko: 세펄크럼 · ru: Сепулькрум
 
 Pistol · Secondary · Mastery Rank 14. 48 base damage (impact 9.6, puncture 26.88, slash 11.52), 30% crit chance, 2.2x crit multiplier, 14% status chance.
 

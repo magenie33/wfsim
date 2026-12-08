@@ -1,6 +1,6 @@
 # Tatsu Prime
 
-Chinese name: 龙辰 Prime
+Localized names: zh: 龙辰 Prime · tc: 龍辰 Prime · ko: 타츠 프라임 · ru: Татсу Прайм
 
 Two Handed Nikana · Melee · Mastery Rank 14. 230 base damage (impact 20, puncture 54, radiation 80, slash 76), 22% crit chance, 2.4x crit multiplier, 30% status chance.
 

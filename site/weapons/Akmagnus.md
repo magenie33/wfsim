@@ -1,6 +1,6 @@
 # Akmagnus
 
-Chinese name: 麦格努斯双枪
+Localized names: zh: 麦格努斯双枪 · tc: 麥格努斯雙槍 · ko: 아크매그너스 · ru: Акмагнус
 
 Dual Pistols · Secondary · Mastery Rank 12. 98 base damage (impact 44.1, puncture 26.95, slash 26.95), 22% crit chance, 2x crit multiplier, 22% status chance.
 

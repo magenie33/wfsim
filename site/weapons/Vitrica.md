@@ -1,6 +1,6 @@
 # Vitrica
 
-Chinese name: 金璃剑
+Localized names: zh: 金璃剑 · tc: 碎璃之劍 · ko: 비트리카 · ru: Витрика
 
 Heavy Blade · Melee · Mastery Rank 13. 333 base damage (impact 99.9, puncture 99.9, slash 133.2), 23% crit chance, 2.3x crit multiplier, 33% status chance.
 

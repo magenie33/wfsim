@@ -1,6 +1,6 @@
 # Rauta
 
-Chinese name: 锐铁
+Localized names: zh: 锐铁 · tc: 牢銕 · ko: 라우타 · ru: Раута
 
 Shotgun · Primary · Mastery Rank 8. 130 base damage x8 multishot (impact 26, puncture 26, slash 78), 6% crit chance, 2x crit multiplier, 12% status chance.
 

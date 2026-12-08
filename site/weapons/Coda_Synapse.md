@@ -1,6 +1,6 @@
 # Coda Synapse
 
-Chinese name: 终幕·突触生化枪
+Localized names: zh: 终幕·突触生化枪 · tc: 勾瘩 突觸生化槍 · ko: 코다 시냅스 · pt: Synapse Coda · es: Synapse Coda · ru: Синапс Кода
 
 Rifle · Primary · Mastery Rank 17. 26 base damage (corrosive 26), 40% crit chance, 2.7x crit multiplier, 15% status chance.
 

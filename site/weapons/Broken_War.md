@@ -1,6 +1,6 @@
 # Broken War
 
-Chinese name: 破碎的战争之剑
+Localized names: zh: 破碎的战争之剑 · tc: 破碎的戰爭之劍 · ko: 브로큰 워 · pt: War Fragmentada · ru: Осколок Войны
 
 Sword · Melee · Mastery Rank 10. 187 base damage (impact 18.7, puncture 18.7, slash 149.6), 35% crit chance, 2.2x crit multiplier, 20% status chance.
 

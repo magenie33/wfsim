@@ -1,6 +1,6 @@
 # Zhuge
 
-Chinese name: 诸葛连弩
+Localized names: zh: 诸葛连弩 · tc: 諸葛連弩 · ko: 제갈 · ru: Чжугэ
 
 Crossbow · Primary · Mastery Rank 10. 100 base damage (impact 5, puncture 75, slash 20), 20% crit chance, 2x crit multiplier, 35% status chance.
 

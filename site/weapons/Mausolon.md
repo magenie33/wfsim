@@ -1,6 +1,6 @@
 # Mausolon
 
-Chinese name: 惩戒者
+Localized names: zh: 惩戒者 · tc: 造陵者 · ko: 머솔론 · ru: Мосолон
 
 Archgun · Archgun · Mastery Rank 14. 180 base damage (heat 75, impact 35, puncture 70), 30% crit chance, 2.2x crit multiplier, 26% status chance.
 

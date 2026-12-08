@@ -1,6 +1,6 @@
 # Jat Kusar
 
-Chinese name: 喷射锁镰
+Localized names: zh: 喷射锁镰 · tc: 噴射鎖鐮 · ko: 젯 쿠사르 · ru: Джат Кусар
 
 Blade And Whip · Melee · Mastery Rank 11. 218 base damage (heat 81, impact 79, puncture 13, slash 45), 35% crit chance, 2.5x crit multiplier, 19% status chance.
 

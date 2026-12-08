@@ -1,6 +1,6 @@
 # Sancti Tigris
 
-Chinese name: 圣洁·猛虎
+Localized names: zh: 圣洁·猛虎 · tc: 聖潔 猛虎 · ko: 생티 티그리스 · pt: Tigris Sancti · es: Tigris Sancti · ru: Санкти Тигрис
 
 Shotgun · Primary · Mastery Rank 12. 210 base damage x6 multishot (impact 21, puncture 21, slash 168), 15% crit chance, 1.5x crit multiplier, 14% status chance.
 

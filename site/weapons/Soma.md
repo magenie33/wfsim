@@ -1,6 +1,6 @@
 # Soma
 
-Chinese name: 月神
+Localized names: zh: 月神 · tc: 月神 · ko: 소마 · ru: Сома
 
 Rifle · Primary · Mastery Rank 6. 12 base damage (impact 1.2, puncture 4.8, slash 6), 30% crit chance, 3x crit multiplier, 7% status chance.
 

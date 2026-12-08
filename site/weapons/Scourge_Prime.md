@@ -1,6 +1,6 @@
 # Scourge Prime
 
-Chinese name: 祸根 Prime
+Localized names: zh: 祸根 Prime · tc: 禍根 Prime · ko: 스커지 프라임 · ru: Кара Прайм
 
 Rifle · Primary · Mastery Rank 14. 80 base damage (corrosive 80), 10% crit chance, 2x crit multiplier, 30% status chance.
 

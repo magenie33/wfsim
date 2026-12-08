@@ -1,6 +1,6 @@
 # Kogake
 
-Chinese name: 科加基
+Localized names: zh: 科加基 · tc: 科加基 · ko: 코가케 · ru: Когаке
 
 Sparring · Melee · Mastery Rank 2. 120 base damage (impact 84, puncture 18, slash 18), 20% crit chance, 2x crit multiplier, 10% status chance.
 

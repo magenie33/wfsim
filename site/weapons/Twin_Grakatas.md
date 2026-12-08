@@ -1,6 +1,6 @@
 # Twin Grakatas
 
-Chinese name: 双子葛拉卡达
+Localized names: zh: 双子葛拉卡达 · tc: 雙子葛拉卡達 · ko: 트윈 그라카타 · pt: Grakatas Gêmeas · es: Grakatas Gemelas · ru: Парные Гракаты
 
 Dual Pistols · Secondary · Mastery Rank 9. 10 base damage x2 multishot (impact 4, puncture 3.33333, slash 2.66667), 25% crit chance, 2.7x crit multiplier, 16.5% status chance.
 

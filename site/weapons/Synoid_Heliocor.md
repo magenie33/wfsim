@@ -1,6 +1,6 @@
 # Synoid Heliocor
 
-Chinese name: 枢议·赫利俄光锤
+Localized names: zh: 枢议·赫利俄光锤 · tc: 樞議 赫利俄光鎚 · ko: 사이노이드 헬리오코어 · pt: Heliocor Synoid · es: Heliocor Synoid · ru: Синоидальный Гелиокор
 
 Hammer · Melee · Mastery Rank 11. 280 base damage (impact 238, puncture 28, slash 14), 16% crit chance, 2x crit multiplier, 40% status chance.
 

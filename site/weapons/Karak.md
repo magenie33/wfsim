@@ -1,6 +1,6 @@
 # Karak
 
-Chinese name: 卡拉克
+Localized names: zh: 卡拉克 · tc: 卡拉克 · ko: 카락 · ru: Карак
 
 Rifle · Primary · Mastery Rank 1. 29 base damage (impact 13.05, puncture 8.7, slash 7.25), 9% crit chance, 1.5x crit multiplier, 15% status chance.
 

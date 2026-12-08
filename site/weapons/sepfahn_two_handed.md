@@ -1,5 +1,7 @@
 # Sepfahn (Staff)
 
+Localized names: tc: 瑟普梵 · ja: Sepfahn · ko: 셉판 · pt: Sepfahn · es: Sepfahn · ru: Сепфан
+
 Staff · Melee · Mastery Rank 0. 222 base damage (impact 22.2, puncture 55.5, slash 144.3), 20% crit chance, 2x crit multiplier, 20% status chance.
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=sepfahn_two_handed

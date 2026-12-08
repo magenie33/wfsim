@@ -1,6 +1,6 @@
 # Paris Prime
 
-Chinese name: 帕里斯 Prime
+Localized names: zh: 帕里斯 Prime · tc: 帕里斯 Prime · ko: 패리스 프라임 · ru: Парис Прайм
 
 Bow · Primary · Mastery Rank 8. 360 base damage (impact 9, puncture 288, slash 63), 45% crit chance, 2x crit multiplier, 20% status chance.
 

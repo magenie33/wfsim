@@ -1,6 +1,6 @@
 # Paracyst
 
-Chinese name: 附肢寄生者
+Localized names: zh: 附肢寄生者 · tc: 附肢寄生者 · ko: 파라시스트 · ru: Парацист
 
 Rifle · Primary · Mastery Rank 7. 33 base damage (toxin 33), 10% crit chance, 2x crit multiplier, 30% status chance.
 

@@ -1,6 +1,6 @@
 # Prisma Machete
 
-Chinese name: 棱晶·马谢特砍刀
+Localized names: zh: 棱晶·马谢特砍刀 · tc: 棱晶 馬謝特 · ko: 프리즈마 마체테 · pt: Facão Prisma · es: Machete Prisma · ru: Мачете Призма
 
 Machete · Melee · Mastery Rank 7. 193 base damage (impact 28.95, puncture 28.95, slash 135.1), 15% crit chance, 1.9x crit multiplier, 31% status chance.
 

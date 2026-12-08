@@ -1,6 +1,6 @@
 # Ignis Wraith
 
-Chinese name: 伊格尼斯·亡魂
+Localized names: zh: 伊格尼斯·亡魂 · tc: 伊格尼斯 亡魂 · ko: 이그니스 레이스 · pt: Ignis Quimérica · es: Ignis Fantasma · ru: Игнис Призрак
 
 Rifle · Primary · Mastery Rank 9. 35 base damage (heat 35), 17% crit chance, 2.5x crit multiplier, 29% status chance.
 

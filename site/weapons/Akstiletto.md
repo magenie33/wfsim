@@ -1,6 +1,6 @@
 # Akstiletto
 
-Chinese name: 史提托双枪
+Localized names: zh: 史提托双枪 · tc: 史提托雙槍 · ko: 아크스틸레토 · ru: Акстилетто
 
 Dual Pistols · Secondary · Mastery Rank 8. 28 base damage (impact 16.8, puncture 2.8, slash 8.4), 18% crit chance, 1.8x crit multiplier, 18% status chance.
 

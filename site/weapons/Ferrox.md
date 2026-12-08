@@ -1,6 +1,6 @@
 # Ferrox
 
-Chinese name: 铁晶磁轨炮
+Localized names: zh: 铁晶磁轨炮 · tc: 鐵晶磁軌炮 · ko: 페록스 · ru: Феррокс
 
 Rifle · Primary · Mastery Rank 14. 350 base damage (impact 35, puncture 245, slash 70), 32% crit chance, 2.8x crit multiplier, 10% status chance.
 

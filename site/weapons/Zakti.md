@@ -1,6 +1,6 @@
 # Zakti
 
-Chinese name: 毒芽
+Localized names: zh: 毒芽 · tc: 毒芽 · ko: 자크티 · ru: Закти
 
 Pistol · Secondary · Mastery Rank 10. 30 base damage (impact 12, puncture 18), 2% crit chance, 1.5x crit multiplier, 20% status chance.
 

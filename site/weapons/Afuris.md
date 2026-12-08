@@ -1,6 +1,6 @@
 # Afuris
 
-Chinese name: 盗贼双枪
+Localized names: zh: 盗贼双枪 · tc: 盜賊雙槍 · ko: 아퓨리스 · ru: Афурис
 
 Dual Pistols · Secondary · Mastery Rank 4. 20 base damage (impact 3, puncture 14, slash 3), 5% crit chance, 2x crit multiplier, 12% status chance.
 

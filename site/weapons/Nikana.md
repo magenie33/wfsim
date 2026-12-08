@@ -1,6 +1,6 @@
 # Nikana
 
-Chinese name: 侍刃
+Localized names: zh: 侍刃 · tc: 侍刃 · ko: 니카나 · ru: Никана
 
 Nikana · Melee · Mastery Rank 4. 142 base damage (impact 7.1, puncture 14.2, slash 120.7), 16% crit chance, 2x crit multiplier, 16% status chance.
 

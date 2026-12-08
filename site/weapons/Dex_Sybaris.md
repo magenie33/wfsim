@@ -1,6 +1,6 @@
 # Dex Sybaris
 
-Chinese name: Dex 席芭莉丝
+Localized names: zh: Dex 席芭莉丝 · tc: Dex 席芭莉絲 · ko: 덱스 시바리스 · pt: Sybaris Dex · ru: Декс Сибарис
 
 Rifle · Primary · Mastery Rank 7. 75 base damage (impact 22.5, puncture 18.75, slash 33.75), 35% crit chance, 2x crit multiplier, 10% status chance.
 

@@ -1,6 +1,6 @@
 # Cassowar
 
-Chinese name: 鹤鸵长戟
+Localized names: zh: 鹤鸵长戟 · tc: 鶴鴕 · ko: 카소워 · ru: Казуар
 
 Polearm · Melee · Mastery Rank 5. 188 base damage (impact 41.36, puncture 63.92, slash 82.72), 6% crit chance, 1.4x crit multiplier, 28% status chance.
 

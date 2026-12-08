@@ -1,6 +1,6 @@
 # Azothane
 
-Chinese name: 溶灵尊
+Localized names: zh: 溶灵尊 · tc: 靈擘 · ko: 아조세인 · ru: Азотан
 
 Two Handed Nikana · Melee · Mastery Rank 0. 170 base damage (impact 51, puncture 34, slash 85), 34% crit chance, 3x crit multiplier, 22% status chance.
 

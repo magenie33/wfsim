@@ -1,6 +1,6 @@
 # Coda Sporothrix
 
-Chinese name: 终幕·孢丝感染枪
+Localized names: zh: 终幕·孢丝感染枪 · tc: 勾瘩 毒孢步槍 · ko: 코다 스포로트릭스 · pt: Sporothrix Coda · es: Sporothrix Coda · ru: Споротрикс Кода
 
 Sniper · Primary · Mastery Rank 17. 376 base damage (impact 101.52, puncture 116.56, slash 157.92), 5% crit chance, 3x crit multiplier, 55% status chance.
 

@@ -1,6 +1,6 @@
 # Panthera
 
-Chinese name: 猎豹
+Localized names: zh: 猎豹 · tc: 獵豹 · ko: 팬서라 · ru: Пантера
 
 Rifle · Primary · Mastery Rank 7. 100 base damage (impact 20, puncture 10, slash 70), 12% crit chance, 2x crit multiplier, 24% status chance.
 

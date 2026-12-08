@@ -1,6 +1,6 @@
 # Marelok
 
-Chinese name: 玛瑞火枪
+Localized names: zh: 玛瑞火枪 · tc: 瑪瑞火槍 · ko: 메어락 · ru: Мэрлок
 
 Pistol · Secondary · Mastery Rank 7. 160 base damage (impact 80, puncture 16, slash 64), 15% crit chance, 1.5x crit multiplier, 30% status chance.
 

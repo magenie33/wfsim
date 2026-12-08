@@ -1,6 +1,6 @@
 # Iron Staff
 
-Chinese name: 定海神针
+Localized names: zh: 定海神针 · tc: 金箍鐵棒 · ko: 아이언 스태프 · pt: Bastão de Ferro · es: Bastón de Hierro · ru: Железный посох
 
 Staff · Exalted · Mastery Rank 0. 250 base damage (impact 170, slash 80), 25% crit chance, 2x crit multiplier, 30% status chance.
 

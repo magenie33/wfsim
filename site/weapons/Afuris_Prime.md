@@ -1,6 +1,6 @@
 # Afuris Prime
 
-Chinese name: 盗贼双枪 Prime
+Localized names: zh: 盗贼双枪 Prime · tc: 盜賊雙槍 Prime · ko: 아퓨리스 프라임 · ru: Афурис Прайм
 
 Dual Pistols · Secondary · Mastery Rank 12. 26 base damage (impact 3.9, puncture 18.2, slash 3.9), 16% crit chance, 2x crit multiplier, 30% status chance.
 

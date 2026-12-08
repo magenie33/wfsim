@@ -1,6 +1,6 @@
 # Coda Hirudo
 
-Chinese name: 终幕·蚂蟥
+Localized names: zh: 终幕·蚂蟥 · tc: 勾瘩 螞蟥 · ko: 코다 히루도 · pt: Hirudo Coda · es: Hirudo Coda · ru: Хирудо Кода
 
 Sparring · Melee · Mastery Rank 17. 175 base damage (impact 26.25, puncture 140, slash 8.75), 34% crit chance, 3.1x crit multiplier, 18% status chance.
 

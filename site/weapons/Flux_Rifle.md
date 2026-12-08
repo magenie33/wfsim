@@ -1,6 +1,6 @@
 # Flux Rifle
 
-Chinese name: 通量步枪
+Localized names: zh: 通量步枪 · tc: 通量步槍 · ko: 플럭스 라이플 · pt: Rifle de Fluxo · es: Rifle de Flujo · ru: Потоковая Винтовка
 
 Rifle · Primary · Mastery Rank 6. 22 base damage (puncture 4.84, slash 17.16), 10% crit chance, 2x crit multiplier, 24% status chance.
 

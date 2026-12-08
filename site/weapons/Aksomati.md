@@ -1,6 +1,6 @@
 # Aksomati
 
-Chinese name: 轻灵月神双枪
+Localized names: zh: 轻灵月神双枪 · tc: 輕靈月神雙槍 · ko: 아크소마티 · ru: Аксомати
 
 Dual Pistols · Secondary · Mastery Rank 9. 18 base damage (impact 1.8, puncture 7.2, slash 9), 24% crit chance, 3x crit multiplier, 8% status chance.
 

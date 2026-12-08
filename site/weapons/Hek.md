@@ -1,6 +1,6 @@
 # Hek
 
-Chinese name: 海克
+Localized names: zh: 海克 · tc: 海克 · ko: 헥 · ru: Хек
 
 Shotgun · Primary · Mastery Rank 4. 75 base damage x7 multishot (impact 11.25, puncture 48.75, slash 15), 10% crit chance, 2x crit multiplier, 10.7143% status chance.
 

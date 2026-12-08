@@ -1,6 +1,6 @@
 # Vaykor Hek
 
-Chinese name: 勇气·海克
+Localized names: zh: 勇气·海克 · tc: 勇氣 海克 · ko: 베이코어 헥 · pt: Hek Vaykor · es: Hek Vaykor · ru: Вэйкор Хек
 
 Shotgun · Primary · Mastery Rank 12. 75 base damage x7 multishot (impact 11.25, puncture 48.75, slash 15), 25% crit chance, 2x crit multiplier, 10.7143% status chance.
 

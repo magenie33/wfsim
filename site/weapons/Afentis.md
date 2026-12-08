@@ -1,6 +1,6 @@
 # Afentis
 
-Chinese name: 圣英
+Localized names: zh: 圣英 · tc: 阿凡提 · ko: 아펜티스 · ru: Афентис
 
 Rifle · Primary · Mastery Rank 8. 100 base damage (impact 20, puncture 60, slash 20), 26% crit chance, 2.2x crit multiplier, 24% status chance.
 

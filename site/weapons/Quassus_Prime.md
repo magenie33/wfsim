@@ -1,6 +1,6 @@
 # Quassus Prime
 
-Chinese name: 威震武扇 Prime
+Localized names: zh: 威震武扇 Prime · tc: 夸瑟 Prime · ko: 콰서스 프라임 · ru: Кассус Прайм
 
 Warfan · Melee · Mastery Rank 13. 260 base damage (impact 26, puncture 52, slash 182), 35% crit chance, 2.5x crit multiplier, 18% status chance.
 

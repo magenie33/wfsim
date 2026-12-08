@@ -1,6 +1,6 @@
 # Kuva Drakgoon
 
-Chinese name: 赤毒·龙骑兵
+Localized names: zh: 赤毒·龙骑兵 · tc: 赤毒 龍騎兵 · ko: 쿠바 드락군 · pt: Drakgoon Kuva · es: Drakgoon Kuva · ru: Дракгун Кува
 
 Shotgun · Primary · Mastery Rank 13. 46 base damage x10 multishot (impact 4.6, puncture 4.6, slash 36.8), 21% crit chance, 2.5x crit multiplier, 9% status chance.
 

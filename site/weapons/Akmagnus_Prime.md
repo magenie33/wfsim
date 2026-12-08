@@ -1,6 +1,6 @@
 # Akmagnus Prime
 
-Chinese name: 麦格努斯双枪 Prime
+Localized names: zh: 麦格努斯双枪 Prime · tc: 麥格努斯雙槍 Prime · ko: 아크매그너스 프라임 · ru: Акмагнус Прайм
 
 Dual Pistols · Secondary · Mastery Rank 15. 98 base damage (impact 44.1, puncture 26.95, slash 26.95), 28% crit chance, 2.8x crit multiplier, 28% status chance.
 

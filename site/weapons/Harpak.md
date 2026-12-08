@@ -1,6 +1,6 @@
 # Harpak
 
-Chinese name: 哈帕克
+Localized names: zh: 哈帕克 · tc: 哈帕克 · ko: 하르팍 · ru: Харпак
 
 Rifle · Primary · Mastery Rank 7. 50 base damage (impact 5, puncture 37.5, slash 7.5), 20% crit chance, 2.3x crit multiplier, 17% status chance.
 

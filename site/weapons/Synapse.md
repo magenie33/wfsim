@@ -1,6 +1,6 @@
 # Synapse
 
-Chinese name: 突触生化枪
+Localized names: zh: 突触生化枪 · tc: 突觸生化槍 · ko: 시냅스 · ru: Синапс
 
 Rifle · Primary · Mastery Rank 11. 20 base damage (corrosive 20), 39% crit chance, 2.7x crit multiplier, 13% status chance.
 

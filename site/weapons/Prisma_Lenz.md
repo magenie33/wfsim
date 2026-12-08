@@ -1,6 +1,6 @@
 # Prisma Lenz
 
-Chinese name: 棱晶·楞次弓
+Localized names: zh: 棱晶·楞次弓 · tc: 棱晶 冷次弓 · ko: 프리즈마 렌즈 · pt: Lenz Prisma · es: Lenz Prisma · ru: Ленц Призма
 
 Bow · Primary · Mastery Rank 12. 56 base damage (impact 56), 50% crit chance, 2.8x crit multiplier, 16% status chance.
 

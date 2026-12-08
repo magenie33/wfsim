@@ -1,6 +1,6 @@
 # Trumna Prime
 
-Chinese name: 灭杀者 Prime
+Localized names: zh: 灭杀者 Prime · tc: 創痍者 Prime · ko: 트럼나 프라임 · ru: Трумна Прайм
 
 Rifle · Primary · Mastery Rank 15. 85 base damage (heat 53, impact 32), 24% crit chance, 2.4x crit multiplier, 34% status chance.
 

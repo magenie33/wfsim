@@ -1,6 +1,6 @@
 # Kuva Hind
 
-Chinese name: 赤毒·雌鹿
+Localized names: zh: 赤毒·雌鹿 · tc: 赤毒 雌鹿 · ko: 쿠바 하인드 · pt: Hind Kuva · es: Hind Kuva · ru: Лань Кува
 
 Rifle · Primary · Mastery Rank 15. 30 base damage (impact 7.5, puncture 7.5, slash 15), 25% crit chance, 2.1x crit multiplier, 33% status chance.
 

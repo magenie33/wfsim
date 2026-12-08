@@ -1,0 +1,123 @@
+# All 121 Warframes in WFSim
+
+- [Ash](https://wfsim.app/warframes/Ash): Health 555, Shield 370 · Abilities: Shuriken, Smoke Screen, Teleport, Blade Storm
+- [Ash Prime](https://wfsim.app/warframes/Ash_Prime): Health 555, Shield 465 · Abilities: Shuriken, Smoke Screen, Teleport, Blade Storm
+- [Atlas](https://wfsim.app/warframes/Atlas): Health 370, Shield 370 · Abilities: Landslide, Tectonics, Petrify, Rumblers
+- [Atlas Prime](https://wfsim.app/warframes/Atlas_Prime): Health 650, Shield 555 · Abilities: Landslide, Tectonics, Petrify, Rumblers
+- [Banshee](https://wfsim.app/warframes/Banshee): Health 370, Shield 370 · Abilities: Sonic Boom, Sonar, Silence, Sound Quake
+- [Banshee Prime](https://wfsim.app/warframes/Banshee_Prime): Health 370, Shield 370 · Abilities: Sonic Boom, Sonar, Silence, Sound Quake
+- [Baruuk](https://wfsim.app/warframes/Baruuk): Health 280, Shield 370 · Abilities: Elude, Lull, Desolate Hands, Serene Storm
+- [Baruuk Prime](https://wfsim.app/warframes/Baruuk_Prime): Health 280, Shield 465 · Abilities: Elude, Lull, Desolate Hands, Serene Storm
+- [Caliban](https://wfsim.app/warframes/Caliban): Health 370, Shield 650 · Abilities: Razor Gyre, Sentient Wrath, Lethal Progeny, Fusion Strike
+- [Caliban Prime](https://wfsim.app/warframes/Caliban_Prime): Health 370, Shield 740 · Abilities: Razor Gyre, Sentient Wrath, Lethal Progeny, Fusion Strike
+- [Chroma](https://wfsim.app/warframes/Chroma): Health 370, Shield 370 · Abilities: Spectral Scream, Elemental Ward, Vex Armor, Effigy
+- [Chroma Prime](https://wfsim.app/warframes/Chroma_Prime): Health 370, Shield 370 · Abilities: Spectral Scream, Elemental Ward, Vex Armor, Effigy
+- [Citrine](https://wfsim.app/warframes/Citrine): Health 500, Shield 370 · Abilities: Fractured Blast, Preserving Shell, Prismatic Gem, Crystallize
+- [Citrine Prime](https://wfsim.app/warframes/Citrine_Prime): Health 500, Shield 370 · Abilities: Fractured Blast, Preserving Shell, Prismatic Gem, Crystallize
+- [Cyte-09](https://wfsim.app/warframes/Cyte-09): Health 325, Shield 235 · Abilities: Seek, Resupply, Evade, Neutralize
+- [Dagath](https://wfsim.app/warframes/Dagath): Health 666, Shield 250 · Abilities: Wyrd Scythes, Doom, Grave Spirit, Rakhalis Cavalry
+- [Dante](https://wfsim.app/warframes/Dante): Health 390, Shield 240 · Abilities: Noctua, Light Verse, Dark Verse, Final Verse
+- [Ember](https://wfsim.app/warframes/Ember): Health 370, Shield 370 · Abilities: Fireball, Immolation, Fire Blast, Inferno
+- [Ember Prime](https://wfsim.app/warframes/Ember_Prime): Health 370, Shield 465 · Abilities: Fireball, Immolation, Fire Blast, Inferno
+- [Equinox](https://wfsim.app/warframes/Equinox): Health 370, Shield 370 · Abilities: Metamorphosis, Rest Rage, Pacify Provoke, Mend Maim
+- [Equinox Prime](https://wfsim.app/warframes/Equinox_Prime): Health 465, Shield 370 · Abilities: Metamorphosis, Rest Rage, Pacify Provoke, Mend Maim
+- [Excalibur](https://wfsim.app/warframes/Excalibur): Health 370, Shield 370 · Abilities: Slash Dash, Radial Blind, Radial Javelin, Exalted Blade
+- [Excalibur Prime](https://wfsim.app/warframes/Excalibur_Prime): Health 370, Shield 370 · Abilities: Slash Dash, Radial Blind, Radial Javelin, Exalted Blade
+- [Excalibur Umbra](https://wfsim.app/warframes/Excalibur_Umbra): Health 370, Shield 370 · Abilities: Slash Dash, Radial Howl, Radial Javelin, Exalted Blade
+- [Follie](https://wfsim.app/warframes/Follie): Health 585, Shield 325 · Abilities: Forced Perspective, Shadowgraph, Self Portrait, Plein Air
+- [Frost](https://wfsim.app/warframes/Frost): Health 370, Shield 555 · Abilities: Freeze, Ice Wave, Snow Globe, Avalanche
+- [Frost Prime](https://wfsim.app/warframes/Frost_Prime): Health 370, Shield 650 · Abilities: Freeze, Ice Wave, Snow Globe, Avalanche
+- [Gara](https://wfsim.app/warframes/Gara): Health 370, Shield 370 · Abilities: Shattered Lash, Splinter Storm, Spectrorage, Mass Vitrify
+- [Gara Prime](https://wfsim.app/warframes/Gara_Prime): Health 445, Shield 370 · Abilities: Shattered Lash, Splinter Storm, Spectrorage, Mass Vitrify
+- [Garuda](https://wfsim.app/warframes/Garuda): Health 370, Shield 370 · Abilities: Dread Mirror, Blood Altar, Bloodletting, Seeking Talons
+- [Garuda Prime](https://wfsim.app/warframes/Garuda_Prime): Health 370, Shield 370 · Abilities: Dread Mirror, Blood Altar, Bloodletting, Seeking Talons
+- [Gauss](https://wfsim.app/warframes/Gauss): Health 370, Shield 555 · Abilities: Mach Rush, Kinetic Plating, Thermal Sunder, Redline
+- [Gauss Prime](https://wfsim.app/warframes/Gauss_Prime): Health 370, Shield 650 · Abilities: Mach Rush, Kinetic Plating, Thermal Sunder, Redline
+- [Grendel](https://wfsim.app/warframes/Grendel): Health 1295, Shield 95 · Abilities: Feast, Nourish, Pulverize, Regurgitate
+- [Grendel Prime](https://wfsim.app/warframes/Grendel_Prime): Health 1295, Shield 95 · Abilities: Feast, Nourish, Pulverize, Regurgitate
+- [Gyre](https://wfsim.app/warframes/Gyre): Health 370, Shield 650 · Abilities: Arcsphere, Coil Horizon, Cathode Grace, Rotorswell
+- [Gyre Prime](https://wfsim.app/warframes/Gyre_Prime): Health 445, Shield 740 · Abilities: Arcsphere, Coil Horizon, Cathode Grace, Rotorswell
+- [Harrow](https://wfsim.app/warframes/Harrow): Health 370, Shield 555 · Abilities: Condemn, Penance, Thurible, Covenant
+- [Harrow Prime](https://wfsim.app/warframes/Harrow_Prime): Health 370, Shield 740 · Abilities: Condemn, Penance, Thurible, Covenant
+- [Hildryn](https://wfsim.app/warframes/Hildryn): Health 280, Shield 1780 · Abilities: Balefire, Pillage, Haven, Aegis Storm
+- [Hildryn Prime](https://wfsim.app/warframes/Hildryn_Prime): Health 370, Shield 1880 · Abilities: Balefire, Pillage, Haven, Aegis Storm
+- [Hydroid](https://wfsim.app/warframes/Hydroid): Health 465, Shield 370 · Abilities: Tempest Barrage, Tidal Surge, Plunder, Tentacle Swarm
+- [Hydroid Prime](https://wfsim.app/warframes/Hydroid_Prime): Health 650, Shield 370 · Abilities: Tempest Barrage, Tidal Surge, Plunder, Tentacle Swarm
+- [Inaros](https://wfsim.app/warframes/Inaros): Health 2310, Shield 0 · Abilities: Desiccation, Sandstorm, Scarab Shell, Scarab Swarm
+- [Inaros Prime](https://wfsim.app/warframes/Inaros_Prime): Health 2415, Shield 0 · Abilities: Desiccation, Sandstorm, Scarab Shell, Scarab Swarm
+- [Ivara](https://wfsim.app/warframes/Ivara): Health 280, Shield 370 · Abilities: Quiver, Navigator, Prowl, Artemis Bow
+- [Ivara Prime](https://wfsim.app/warframes/Ivara_Prime): Health 280, Shield 555 · Abilities: Quiver, Navigator, Prowl, Artemis Bow
+- [Jade](https://wfsim.app/warframes/Jade): Health 465, Shield 550 · Abilities: Lights Judgment, Symphony Of Mercy, Ophanim Eyes, Glory On High
+- [Khora](https://wfsim.app/warframes/Khora): Health 465, Shield 370 · Abilities: Whipclaw, Ensnare, Venari, Strangledome
+- [Khora Prime](https://wfsim.app/warframes/Khora_Prime): Health 465, Shield 465 · Abilities: Whipclaw, Ensnare, Venari, Strangledome
+- [Koumei](https://wfsim.app/warframes/Koumei): Health 444, Shield 222 · Abilities: Kumihimo, Omikuji, Omamori, Bunraku
+- [Kullervo](https://wfsim.app/warframes/Kullervo): Health 1205, Shield 0 · Abilities: Wrathful Advance, Recompense, Collective Curse, Storm Of Ukko
+- [Lavos](https://wfsim.app/warframes/Lavos): Health 740, Shield 370 · Abilities: Ophidian Bite, Vial Rush, Transmutation Probe, Catalyze
+- [Lavos Prime](https://wfsim.app/warframes/Lavos_Prime): Health 800, Shield 410 · Abilities: Ophidian Bite, Vial Rush, Transmutation Probe, Catalyze
+- [Limbo](https://wfsim.app/warframes/Limbo): Health 370, Shield 280 · Abilities: Banish, Stasis, Rift Surge, Cataclysm
+- [Limbo Prime](https://wfsim.app/warframes/Limbo_Prime): Health 370, Shield 370 · Abilities: Banish, Stasis, Rift Surge, Cataclysm
+- [Loki](https://wfsim.app/warframes/Loki): Health 280, Shield 280 · Abilities: Decoy, Invisibility, Switch Teleport, Radial Disarm
+- [Loki Prime](https://wfsim.app/warframes/Loki_Prime): Health 280, Shield 280 · Abilities: Decoy, Invisibility, Switch Teleport, Radial Disarm
+- [Mag](https://wfsim.app/warframes/Mag): Health 280, Shield 555 · Abilities: Pull, Magnetize, Polarize, Crush
+- [Mag Prime](https://wfsim.app/warframes/Mag_Prime): Health 370, Shield 555 · Abilities: Pull, Magnetize, Polarize, Crush
+- [Mesa](https://wfsim.app/warframes/Mesa): Health 465, Shield 280 · Abilities: Ballistic Battery, Shooting Gallery, Shatter Shield, Peacemaker
+- [Mesa Prime](https://wfsim.app/warframes/Mesa_Prime): Health 500, Shield 280 · Abilities: Ballistic Battery, Shooting Gallery, Shatter Shield, Peacemaker
+- [Mirage](https://wfsim.app/warframes/Mirage): Health 300, Shield 300 · Abilities: Hall Of Mirrors, Sleight Of Hand, Eclipse, Prism
+- [Mirage Prime](https://wfsim.app/warframes/Mirage_Prime): Health 300, Shield 410 · Abilities: Hall Of Mirrors, Sleight Of Hand, Eclipse, Prism
+- [Narin](https://wfsim.app/warframes/Narin): Health 370, Shield 650 · Abilities: Neote, Naraemagi, Hakchum, Nurinarim
+- [Nekros](https://wfsim.app/warframes/Nekros): Health 370, Shield 335 · Abilities: Soul Punch, Terrify, Desecrate, Shadows Of The Dead
+- [Nekros Prime](https://wfsim.app/warframes/Nekros_Prime): Health 370, Shield 555 · Abilities: Soul Punch, Terrify, Desecrate, Shadows Of The Dead
+- [Nezha](https://wfsim.app/warframes/Nezha): Health 465, Shield 185 · Abilities: Fire Walker, Blazing Chakram, Warding Halo, Divine Spears
+- [Nezha Prime](https://wfsim.app/warframes/Nezha_Prime): Health 465, Shield 185 · Abilities: Fire Walker, Blazing Chakram, Warding Halo, Divine Spears
+- [Nidus](https://wfsim.app/warframes/Nidus): Health 775, Shield 0 · Abilities: Virulence, Larva, Parasitic Link, Ravenous
+- [Nidus Prime](https://wfsim.app/warframes/Nidus_Prime): Health 925, Shield 0 · Abilities: Virulence, Larva, Parasitic Link, Ravenous
+- [Nokko](https://wfsim.app/warframes/Nokko): Health 250, Shield 400 · Abilities: Stinkbrain, Brightbonnet, Reroot, Sporespring
+- [Nova](https://wfsim.app/warframes/Nova): Health 370, Shield 280 · Abilities: Null Star, Antimatter Drop, Wormhole, Molecular Prime
+- [Nova Prime](https://wfsim.app/warframes/Nova_Prime): Health 370, Shield 370 · Abilities: Null Star, Antimatter Drop, Wormhole, Molecular Prime
+- [Nyx](https://wfsim.app/warframes/Nyx): Health 370, Shield 370 · Abilities: Mind Control, Psychic Bolts, Chaos, Absorb
+- [Nyx Prime](https://wfsim.app/warframes/Nyx_Prime): Health 370, Shield 465 · Abilities: Mind Control, Psychic Bolts, Chaos, Absorb
+- [Oberon](https://wfsim.app/warframes/Oberon): Health 465, Shield 370 · Abilities: Smite, Hallowed Ground, Renewal, Reckoning
+- [Oberon Prime](https://wfsim.app/warframes/Oberon_Prime): Health 465, Shield 370 · Abilities: Smite, Hallowed Ground, Renewal, Reckoning
+- [Octavia](https://wfsim.app/warframes/Octavia): Health 370, Shield 280 · Abilities: Mallet, Resonator, Metronome, Amp
+- [Octavia Prime](https://wfsim.app/warframes/Octavia_Prime): Health 370, Shield 370 · Abilities: Mallet, Resonator, Metronome, Amp
+- [Oraxia](https://wfsim.app/warframes/Oraxia): Health 675, Shield 225 · Abilities: Mercys Kiss, Webbed Embrace, Widows Brood, Silken Stride
+- [Orion](https://wfsim.app/warframes/Orion): Health 450, Shield 370 · Abilities: Gravitic Slash, Astral Shell, Event Horizon, Celestial Clash
+- [Protea](https://wfsim.app/warframes/Protea): Health 370, Shield 555 · Abilities: Grenade Fan, Blaze Artillery, Dispensary, Temporal Anchor
+- [Protea Prime](https://wfsim.app/warframes/Protea_Prime): Health 370, Shield 555 · Abilities: Grenade Fan, Blaze Artillery, Dispensary, Temporal Anchor
+- [Qorvex](https://wfsim.app/warframes/Qorvex): Health 700, Shield 300 · Abilities: Chyrinka Pillar, Containment Wall, Disometric Guard, Crucible Blast
+- [Revenant](https://wfsim.app/warframes/Revenant): Health 370, Shield 735 · Abilities: Enthrall, Mesmer Skin, Reave, Danse Macabre
+- [Revenant Prime](https://wfsim.app/warframes/Revenant_Prime): Health 370, Shield 925 · Abilities: Enthrall, Mesmer Skin, Reave, Danse Macabre
+- [Rhino](https://wfsim.app/warframes/Rhino): Health 370, Shield 555 · Abilities: Rhino Charge, Iron Skin, Roar, Rhino Stomp
+- [Rhino Prime](https://wfsim.app/warframes/Rhino_Prime): Health 370, Shield 555 · Abilities: Rhino Charge, Iron Skin, Roar, Rhino Stomp
+- [Saryn](https://wfsim.app/warframes/Saryn): Health 465, Shield 370 · Abilities: Spores, Molt, Toxic Lash, Miasma
+- [Saryn Prime](https://wfsim.app/warframes/Saryn_Prime): Health 465, Shield 370 · Abilities: Spores, Molt, Toxic Lash, Miasma
+- [Sevagoth](https://wfsim.app/warframes/Sevagoth): Health 370, Shield 335 · Abilities: Reap, Sow, Gloom, Exalted Shadow
+- [Sevagoth Prime](https://wfsim.app/warframes/Sevagoth_Prime): Health 370, Shield 370 · Abilities: Reap, Sow, Gloom, Exalted Shadow
+- [Sirius](https://wfsim.app/warframes/Sirius): Health 575, Shield 455 · Abilities: Coronal Ejection, Jade Stars, Lights Sanctuary, Celestial Clash
+- [Styanax](https://wfsim.app/warframes/Styanax): Health 370, Shield 925 · Abilities: Axios Javelin, Tharros Strike, Rally Point, Final Stand
+- [Styanax Prime](https://wfsim.app/warframes/Styanax_Prime): Health 370, Shield 1025 · Abilities: Axios Javelin, Tharros Strike, Rally Point, Final Stand
+- [Temple](https://wfsim.app/warframes/Temple): Health 505, Shield 325 · Abilities: Pyrotechnics, Overdrive, Rippers Wail, Exalted Solo
+- [Titania](https://wfsim.app/warframes/Titania): Health 370, Shield 370 · Abilities: Spellbind, Tribute, Lantern, Razorwing
+- [Titania Prime](https://wfsim.app/warframes/Titania_Prime): Health 465, Shield 370 · Abilities: Spellbind, Tribute, Lantern, Razorwing
+- [Trinity](https://wfsim.app/warframes/Trinity): Health 370, Shield 370 · Abilities: Well Of Life, Energy Vampire, Link, Blessing
+- [Trinity Prime](https://wfsim.app/warframes/Trinity_Prime): Health 370, Shield 555 · Abilities: Well Of Life, Energy Vampire, Link, Blessing
+- [Uriel](https://wfsim.app/warframes/Uriel): Health 666, Shield 666 · Abilities: Infernalis, Remedium, Demonium, Brimstone
+- [Valkyr](https://wfsim.app/warframes/Valkyr): Health 750, Shield 185 · Abilities: Rip Line, Warcry, Paralysis, Hysteria
+- [Valkyr Prime](https://wfsim.app/warframes/Valkyr_Prime): Health 750, Shield 185 · Abilities: Rip Line, Warcry, Paralysis, Hysteria
+- [Vauban](https://wfsim.app/warframes/Vauban): Health 370, Shield 280 · Abilities: Tesla Nervos, Minelayer, Photon Strike, Bastille
+- [Vauban Prime](https://wfsim.app/warframes/Vauban_Prime): Health 370, Shield 370 · Abilities: Tesla Nervos, Minelayer, Photon Strike, Bastille
+- [Volt](https://wfsim.app/warframes/Volt): Health 370, Shield 555 · Abilities: Shock, Speed, Electric Shield, Discharge
+- [Volt Prime](https://wfsim.app/warframes/Volt_Prime): Health 370, Shield 555 · Abilities: Shock, Speed, Electric Shield, Discharge
+- [Voruna](https://wfsim.app/warframes/Voruna): Health 555, Shield 370 · Abilities: Shroud Of Dynar, Fangs Of Raksh, Lycaths Hunt, Ulfruns Descent
+- [Voruna Prime](https://wfsim.app/warframes/Voruna_Prime): Health 555, Shield 370 · Abilities: Shroud Of Dynar, Fangs Of Raksh, Lycaths Hunt, Ulfruns Descent
+- [Wisp](https://wfsim.app/warframes/Wisp): Health 370, Shield 280 · Abilities: Reservoirs, Wil O Wisp, Breach Surge, Sol Gate
+- [Wisp Prime](https://wfsim.app/warframes/Wisp_Prime): Health 370, Shield 370 · Abilities: Reservoirs, Wil O Wisp, Breach Surge, Sol Gate
+- [Wukong](https://wfsim.app/warframes/Wukong): Health 555, Shield 370 · Abilities: Celestial Twin, Cloud Walker, Defy, Primal Fury
+- [Wukong Prime](https://wfsim.app/warframes/Wukong_Prime): Health 555, Shield 445 · Abilities: Celestial Twin, Cloud Walker, Defy, Primal Fury
+- [Xaku](https://wfsim.app/warframes/Xaku): Health 359, Shield 329 · Abilities: Xatas Whisper, Grasp Of Lohk, The Lost, The Vast Untime
+- [Xaku Prime](https://wfsim.app/warframes/Xaku_Prime): Health 359, Shield 353 · Abilities: Xatas Whisper, Grasp Of Lohk, The Lost, The Vast Untime
+- [Yareli](https://wfsim.app/warframes/Yareli): Health 370, Shield 555 · Abilities: Sea Snares, Merulina, Aquablades, Riptide
+- [Yareli Prime](https://wfsim.app/warframes/Yareli_Prime): Health 370, Shield 650 · Abilities: Sea Snares, Merulina, Aquablades, Riptide
+- [Zephyr](https://wfsim.app/warframes/Zephyr): Health 555, Shield 555 · Abilities: Tail Wind, Airburst, Turbulence, Tornado
+- [Zephyr Prime](https://wfsim.app/warframes/Zephyr_Prime): Health 555, Shield 555 · Abilities: Tail Wind, Airburst, Turbulence, Tornado
+- [Prototype](https://wfsim.app/warframes/Prototype): 

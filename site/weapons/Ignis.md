@@ -1,6 +1,6 @@
 # Ignis
 
-Chinese name: 伊格尼斯
+Localized names: zh: 伊格尼斯 · tc: 伊格尼斯 · ko: 이그니스 · ru: Игнис
 
 Rifle · Primary · Mastery Rank 5. 33 base damage (heat 33), 11% crit chance, 2x crit multiplier, 27% status chance.
 

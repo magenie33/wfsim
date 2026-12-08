@@ -1,6 +1,6 @@
 # Prisma Burst Laser
 
-Chinese name: 棱晶 激光点发
+Localized names: zh: 棱晶 激光点发 · tc: 棱晶 雷射點發 · ko: 프리즈마 버스트 레이저 · pt: Rajada a Laser Prisma · es: Láser de ráfagas Prisma · ru: Лазерный пистолет Призма
 
 Sentinel Weapon · Sentinel · Mastery Rank 0. 22 base damage (impact 2.2, puncture 18.7, slash 1.1), 18% crit chance, 2.15x crit multiplier, 10% status chance.
 

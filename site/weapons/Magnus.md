@@ -1,6 +1,6 @@
 # Magnus
 
-Chinese name: 麦格努斯
+Localized names: zh: 麦格努斯 · tc: 麥格努斯 · ko: 매그너스 · ru: Магнус
 
 Pistol · Secondary · Mastery Rank 10. 98 base damage (impact 44.1, puncture 26.95, slash 26.95), 22% crit chance, 2x crit multiplier, 22% status chance.
 

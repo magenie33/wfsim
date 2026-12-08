@@ -1,6 +1,6 @@
 # Halikar Wraith
 
-Chinese name: 哈利卡·亡魂
+Localized names: zh: 哈利卡·亡魂 · tc: 哈利卡 亡魂 · ko: 할리카르 레이스 · pt: Halikar Quimérica · es: Halikar Fantasma · ru: Халикар Призрак
 
 Glaive · Melee · Mastery Rank 13. 225 base damage (impact 22.5, puncture 180, slash 22.5), 19% crit chance, 2.3x crit multiplier, 35% status chance.
 

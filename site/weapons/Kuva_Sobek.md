@@ -1,6 +1,6 @@
 # Kuva Sobek
 
-Chinese name: 赤毒·鳄神
+Localized names: zh: 赤毒·鳄神 · tc: 赤毒 鱷神 · ko: 쿠바 소벡 · pt: Sobek Kuva · es: Sobek Kuva · ru: Собек Кува
 
 Shotgun · Primary · Mastery Rank 15. 77 base damage x5 multishot (impact 57.75, puncture 9.625, slash 9.625), 21% crit chance, 2.3x crit multiplier, 21% status chance.
 

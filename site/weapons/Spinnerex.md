@@ -1,6 +1,6 @@
 # Spinnerex
 
-Chinese name: 丝蛛皇
+Localized names: zh: 丝蛛皇 · tc: 旋織者 · ko: 스피너렉스 · ru: Спиннерекс
 
 Whip · Melee · Mastery Rank 12. 168 base damage (toxin 168), 16% crit chance, 2.4x crit multiplier, 40% status chance.
 

@@ -1,6 +1,6 @@
 # Pandero Prime
 
-Chinese name: 手鼓 Prime
+Localized names: zh: 手鼓 Prime · tc: 手鼓 Prime · ko: 판데로 프라임 · ru: Пандеро Прайм
 
 Pistol · Secondary · Mastery Rank 14. 104 base damage (impact 26, puncture 26, slash 52), 30% crit chance, 2.8x crit multiplier, 24% status chance.
 

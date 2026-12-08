@@ -1,6 +1,6 @@
 # Zymos
 
-Chinese name: 邪莫斯
+Localized names: zh: 邪莫斯 · tc: 宰魔 · ko: 자이모스 · ru: Зимос
 
 Pistol · Secondary · Mastery Rank 11. 23 base damage (impact 9.2, puncture 13.8), 5% crit chance, 2.3x crit multiplier, 30% status chance.
 

@@ -1,6 +1,6 @@
 # Prisma Angstrum
 
-Chinese name: 棱晶·安格斯壮
+Localized names: zh: 棱晶·安格斯壮 · tc: 棱晶 安格斯壯 · ko: 프리즈마 앙스트럼 · pt: Angstrum Prisma · es: Angstrum Prisma · ru: Ангстрем Призма
 
 Pistol · Secondary · Mastery Rank 8. 200 base damage (blast 200), 18% crit chance, 2.2x crit multiplier, 26% status chance.
 

@@ -1,6 +1,6 @@
 # Epitaph
 
-Chinese name: 葬铭
+Localized names: zh: 葬铭 · tc: 墓悼者 · ko: 에피타프 · ru: Эпитаф
 
 Pistol · Secondary · Mastery Rank 8. 300 base damage (impact 120, puncture 45, slash 135), 48% crit chance, 2.6x crit multiplier, 4% status chance.
 

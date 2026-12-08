@@ -1,6 +1,6 @@
 # Tenet Envoy
 
-Chinese name: 信条·典客
+Localized names: zh: 信条·典客 · tc: 教條 使節 · ko: 테넷 엔보이 · pt: Envoy Tenet · es: Envoy Tenet · ru: Посланник Догмат
 
 Launcher · Primary · Mastery Rank 16. 100 base damage (impact 100), 28% crit chance, 2.6x crit multiplier, 24% status chance.
 

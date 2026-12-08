@@ -1,6 +1,6 @@
 # Amanata
 
-Chinese name: 天薙刀
+Localized names: zh: 天薙刀 · tc: 天薙刀 · ko: 아마나타 · ru: Аманата
 
 Polearm · Melee · Mastery Rank 2. 126 base damage (puncture 37.8, slash 88.2), 24% crit chance, 2x crit multiplier, 24% status chance.
 

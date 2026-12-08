@@ -1,6 +1,6 @@
 # Gorgon Wraith
 
-Chinese name: 蛇发女妖·亡魂
+Localized names: zh: 蛇发女妖·亡魂 · tc: 蛇髮女妖 亡魂 · ko: 고르곤 레이스 · pt: Gorgon Quimérica · es: Gorgon Fantasma · ru: Горгона Призрак
 
 Rifle · Primary · Mastery Rank 7. 27 base damage (impact 22.95, puncture 2.7, slash 1.35), 15% crit chance, 1.9x crit multiplier, 21% status chance.
 

@@ -1,6 +1,6 @@
 # Kraken
 
-Chinese name: 北海巨妖
+Localized names: zh: 北海巨妖 · tc: 北海巨妖 · ko: 크라켄 · ru: Кракен
 
 Pistol · Secondary · Mastery Rank 0. 49 base damage (impact 36.75, puncture 6.125, slash 6.125), 5% crit chance, 2x crit multiplier, 13% status chance.
 

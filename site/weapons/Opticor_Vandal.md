@@ -1,6 +1,6 @@
 # Opticor Vandal
 
-Chinese name: 奥堤克光子枪·破坏者
+Localized names: zh: 奥堤克光子枪·破坏者 · tc: 奧堤克光子槍 破壞者 · ko: 옵티코어 반달 · pt: Opticor Vandalizada · es: Opticor Vándalo · ru: Оптикор Вандал
 
 Rifle · Primary · Mastery Rank 14. 400 base damage (impact 40, puncture 280, slash 80), 24% crit chance, 2.6x crit multiplier, 30% status chance.
 

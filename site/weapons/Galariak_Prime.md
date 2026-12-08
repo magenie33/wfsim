@@ -1,6 +1,6 @@
 # Galariak Prime
 
-Chinese name: 加拉亚 Prime
+Localized names: zh: 加拉亚 Prime · tc: 戈獵 Prime · ko: 갈라리아크 프라임 · ru: Галариак Прайм
 
 Scythe · Melee · Mastery Rank 14. 235.5 base damage (impact 30.5, puncture 191.7, slash 13.3), 19% crit chance, 2.5x crit multiplier, 32% status chance.
 

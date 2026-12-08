@@ -1,6 +1,6 @@
 # Nunchasa
 
-Chinese name: 霜冥差
+Localized names: zh: 霜冥差 · tc: 朔風 · ko: 눈차사 · ru: Нунчаса
 
 Bow · Primary · Mastery Rank 14. 400 base damage (cold 200, puncture 200), 32% crit chance, 2.4x crit multiplier, 32% status chance.
 

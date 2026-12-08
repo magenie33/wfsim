@@ -1,6 +1,6 @@
 # Praedos
 
-Chinese name: 双雄
+Localized names: zh: 双雄 · tc: 剝奪 · ko: 프레이도스 · ru: Прадос
 
 Tonfa · Melee · Mastery Rank 14. 200 base damage (impact 20, puncture 20, slash 160), 20% crit chance, 2x crit multiplier, 20% status chance.
 

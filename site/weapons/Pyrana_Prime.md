@@ -1,6 +1,6 @@
 # Pyrana Prime
 
-Chinese name: 食人鱼 Prime
+Localized names: zh: 食人鱼 Prime · tc: 食人魚 Prime · ko: 파이라나 프라임 · ru: Пирана Прайм
 
 Shotgun Sidearm · Secondary · Mastery Rank 13. 24 base damage x10 multishot (impact 1.92, puncture 1.92, slash 20.16), 24% crit chance, 2.2x crit multiplier, 3.6% status chance.
 

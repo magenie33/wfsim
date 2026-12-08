@@ -1,6 +1,6 @@
 # Akvasto
 
-Chinese name: 瓦斯托双枪
+Localized names: zh: 瓦斯托双枪 · tc: 瓦斯托雙槍 · ko: 아크바스토 · ru: Аквасто
 
 Dual Pistols · Secondary · Mastery Rank 8. 90 base damage (impact 22.5, puncture 22.5, slash 45), 16% crit chance, 1.8x crit multiplier, 12% status chance.
 

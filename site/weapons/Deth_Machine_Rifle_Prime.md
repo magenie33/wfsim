@@ -1,6 +1,6 @@
 # Deth Machine Rifle Prime
 
-Chinese name: 死亡机枪 Prime
+Localized names: zh: 死亡机枪 Prime · tc: 死亡機槍 Prime · ko: 데스 머신 라이플 프라임 · pt: Rifle Deth Prime · es: Rifle Deth Machine Prime · ru: Пулемёт Смерти Прайм
 
 Sentinel Weapon · Sentinel · Mastery Rank 0. 20 base damage (impact 2, puncture 1, slash 17), 10% crit chance, 2x crit multiplier, 4% status chance.
 

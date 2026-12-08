@@ -1,6 +1,6 @@
 # Lecta
 
-Chinese name: 勒克塔
+Localized names: zh: 勒克塔 · tc: 勒克塔 · ko: 렉타 · ru: Лекта
 
 Whip · Melee · Mastery Rank 0. 101 base damage (electricity 56, puncture 20, slash 25), 5% crit chance, 1.5x crit multiplier, 25% status chance.
 

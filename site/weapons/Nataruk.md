@@ -1,6 +1,6 @@
 # Nataruk
 
-Chinese name: 太始弓
+Localized names: zh: 太始弓 · tc: 元滅 · ko: 나타루크 · ru: Натарук
 
 Bow · Primary · Mastery Rank 0. 900 base damage (puncture 648, slash 252), 60% crit chance, 2.4x crit multiplier, 50% status chance.
 

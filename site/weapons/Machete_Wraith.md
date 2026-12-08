@@ -1,6 +1,6 @@
 # Machete Wraith
 
-Chinese name: 马谢特砍刀·亡魂
+Localized names: zh: 马谢特砍刀·亡魂 · tc: 馬謝特 亡魂 · ko: 마체테 레이스 · pt: Facão Quimérico · es: Machete Fantasma · ru: Мачете Призрак
 
 Machete · Melee · Mastery Rank 11. 211 base damage (impact 31.65, puncture 31.65, slash 147.7), 19% crit chance, 2.1x crit multiplier, 33% status chance.
 

@@ -1,6 +1,6 @@
 # Coda Hema
 
-Chinese name: 终幕·血肢
+Localized names: zh: 终幕·血肢 · tc: 勾瘩 血肢 · ko: 코다 헤마 · pt: Hema Coda · es: Hema Coda · ru: Гема Кода
 
 Rifle · Primary · Mastery Rank 17. 52 base damage (viral 52), 20% crit chance, 2.3x crit multiplier, 30% status chance.
 

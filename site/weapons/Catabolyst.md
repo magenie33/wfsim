@@ -1,6 +1,6 @@
 # Catabolyst
 
-Chinese name: 异化者
+Localized names: zh: 异化者 · tc: 異化者 · ko: 카타볼리스트 · pt: Catabolista · ru: Катаболист
 
 Pistol · Secondary · Mastery Rank 11. 53 base damage (corrosive 53), 11% crit chance, 2.9x crit multiplier, 43% status chance.
 

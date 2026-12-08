@@ -1,6 +1,6 @@
 # Twin Vipers
 
-Chinese name: 双子蝰蛇
+Localized names: zh: 双子蝰蛇 · tc: 雙子蝰蛇 · ko: 트윈 바이퍼즈 · pt: Vipers Gêmeas · es: Vipers gemelas · ru: Парные гадюки
 
 Dual Pistols · Secondary · Mastery Rank 5. 17 base damage (impact 10.2, puncture 1.7, slash 5.1), 15% crit chance, 1.5x crit multiplier, 11% status chance.
 

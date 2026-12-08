@@ -1,6 +1,6 @@
 # Tenet Arca Plasmor
 
-Chinese name: 信条·弧电离子枪
+Localized names: zh: 信条·弧电离子枪 · tc: 教條 弧電離子槍 · ko: 테넷 아르카 플라즈모어 · pt: Arca Plasmor Tenet · es: Plasmor Arca Tenet · ru: Арка Плазмор Догмат
 
 Shotgun · Primary · Mastery Rank 16. 760 base damage (radiation 760), 22% crit chance, 2x crit multiplier, 34% status chance.
 

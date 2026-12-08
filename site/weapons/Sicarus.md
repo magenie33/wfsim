@@ -1,6 +1,6 @@
 # Sicarus
 
-Chinese name: 暗杀者
+Localized names: zh: 暗杀者 · tc: 暗殺者 · ko: 시카루스 · ru: Сикарус
 
 Pistol · Secondary · Mastery Rank 3. 30 base damage (impact 21, puncture 4.5, slash 4.5), 16% crit chance, 2x crit multiplier, 6% status chance.
 

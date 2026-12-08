@@ -1,6 +1,6 @@
 # Acceltra Prime
 
-Chinese name: 迅发电浆炮 Prime
+Localized names: zh: 迅发电浆炮 Prime · tc: 迅發電漿炮 Prime · ko: 액셀트라 프라임 · ru: Акцельтра Прайм
 
 Rifle · Primary · Mastery Rank 14. 44 base damage (impact 44), 34% crit chance, 3x crit multiplier, 18% status chance.
 

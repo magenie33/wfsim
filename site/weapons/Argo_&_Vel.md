@@ -1,6 +1,6 @@
 # Argo & Vel
 
-Chinese name: 星舟 & 帆
+Localized names: zh: 星舟 & 帆 · tc: 南船 & 船帆 · ko: 아르고 & 벨 · ru: Арго и Вел
 
 Sword And Shield · Melee · Mastery Rank 0. 300 base damage (impact 60, slash 240), 32% crit chance, 2.4x crit multiplier, 24% status chance.
 

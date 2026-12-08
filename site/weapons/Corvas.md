@@ -1,6 +1,6 @@
 # Corvas
 
-Chinese name: 黑鸦
+Localized names: zh: 黑鸦 · tc: 黑鴉 · ko: 코르바스 · ru: Корвас
 
 Archgun · Archgun · Mastery Rank 1. 160 base damage x11 multishot (impact 128, puncture 16, slash 16), 40% crit chance, 3x crit multiplier, 1.3% status chance.
 

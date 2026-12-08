@@ -1,6 +1,6 @@
 # Vulkar Wraith
 
-Chinese name: 金工火神·亡魂
+Localized names: zh: 金工火神·亡魂 · tc: 金工火神 亡魂 · ko: 불카 레이스 · pt: Vulkar Quimérica · es: Vulkar Fantasma · ru: Вулкар Призрак
 
 Sniper · Primary · Mastery Rank 7. 273 base damage (impact 245.7, puncture 27.3), 20% crit chance, 2x crit multiplier, 25% status chance.
 

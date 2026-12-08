@@ -1,6 +1,6 @@
 # Prisma Obex
 
-Chinese name: 棱晶·奥比克斯
+Localized names: zh: 棱晶·奥比克斯 · tc: 棱晶 奧比克斯 · ko: 프리즈마 오벡스 · pt: Obex Prisma · es: Obex Prisma · ru: Обекс Призма
 
 Sparring · Melee · Mastery Rank 10. 150 base damage (impact 105, puncture 22.5, slash 22.5), 25% crit chance, 2x crit multiplier, 30% status chance.
 

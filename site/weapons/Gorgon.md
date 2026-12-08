@@ -1,6 +1,6 @@
 # Gorgon
 
-Chinese name: 蛇发女妖
+Localized names: zh: 蛇发女妖 · tc: 蛇髮女妖 · ko: 고르곤 · ru: Горгона
 
 Rifle · Primary · Mastery Rank 3. 25 base damage (impact 18.75, puncture 3.75, slash 2.5), 17% crit chance, 1.5x crit multiplier, 9% status chance.
 

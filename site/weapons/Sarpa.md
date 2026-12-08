@@ -1,6 +1,6 @@
 # Sarpa
 
-Chinese name: 蛇刃
+Localized names: zh: 蛇刃 · tc: 蛇刃 · ko: 사르파 · ru: Сарпа
 
 Gunblade · Melee · Mastery Rank 8. 160 base damage (impact 16, puncture 32, slash 112), 14% crit chance, 2x crit multiplier, 28% status chance.
 

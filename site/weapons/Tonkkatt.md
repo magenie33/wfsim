@@ -1,6 +1,6 @@
 # Tonkkatt
 
-Chinese name: 通卡拐刃
+Localized names: zh: 通卡拐刃 · tc: 燙拐 · ko: 톤캇 · ru: Тонккатт
 
 Tonfa · Melee · Mastery Rank 9. 165 base damage (puncture 33, slash 132), 23% crit chance, 2.1x crit multiplier, 21% status chance.
 

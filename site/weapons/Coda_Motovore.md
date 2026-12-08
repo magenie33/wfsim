@@ -1,6 +1,6 @@
 # Coda Motovore
 
-Chinese name: 终幕·噬轮
+Localized names: zh: 终幕·噬轮 · tc: 勾瘩 鋸獸 · ko: 코다 모토보어 · pt: Motovore Coda · es: Motovore Coda · ru: Мотовор Кода
 
 Hammer · Melee · Mastery Rank 17. 250 base damage (impact 83.325, puncture 83.325, slash 83.35), 25% crit chance, 2.3x crit multiplier, 30% status chance.
 

@@ -1,6 +1,6 @@
 # Prisma Twin Gremlins
 
-Chinese name: 棱晶·双子小精灵
+Localized names: zh: 棱晶·双子小精灵 · tc: 棱晶 雙子小精靈 · ko: 프리즈마 트윈 그렘린즈 · pt: Gremlins Gêmeas Prisma · es: Gremlins Gemelas Prisma · ru: Парные Гремлины Призма
 
 Dual Pistols · Secondary · Mastery Rank 11. 27 base damage (impact 2.97, puncture 12.69, slash 11.34), 23% crit chance, 1.9x crit multiplier, 23% status chance.
 

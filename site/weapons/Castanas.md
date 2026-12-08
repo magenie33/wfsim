@@ -1,6 +1,6 @@
 # Castanas
 
-Chinese name: 雷爆信镖
+Localized names: zh: 雷爆信镖 · tc: 雷爆信鏢 · ko: 캐스타나스 · ru: Кастанас
 
 Pistol · Secondary · Mastery Rank 3. 0 base damage (impact 0), 8% crit chance, 1.5x crit multiplier, 22% status chance.
 

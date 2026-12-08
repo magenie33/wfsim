@@ -1,6 +1,6 @@
 # Lanka
 
-Chinese name: 兰卡
+Localized names: zh: 兰卡 · tc: 蘭卡 · ko: 란카 · ru: Ланка
 
 Sniper · Primary · Mastery Rank 10. 525 base damage (electricity 525), 25% crit chance, 2x crit multiplier, 25% status chance.
 

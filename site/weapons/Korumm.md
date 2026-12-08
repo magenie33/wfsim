@@ -1,6 +1,6 @@
 # Korumm
 
-Chinese name: 雷霆暴君
+Localized names: zh: 雷霆暴君 · tc: 掣雷戟 · ko: 코룸 · ru: Корумм
 
 Polearm · Melee · Mastery Rank 13. 260 base damage (impact 52, puncture 104, slash 104), 24% crit chance, 2.2x crit multiplier, 30% status chance.
 

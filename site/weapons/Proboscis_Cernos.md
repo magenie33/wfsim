@@ -1,6 +1,6 @@
 # Proboscis Cernos
 
-Chinese name: 刺吸西诺斯
+Localized names: zh: 刺吸西诺斯 · tc: 攀吻西諾斯 · ko: 프로보시스 세르노스 · pt: Cernos Probóscide · es: Cernos Proboscis · ru: Пробоск Кернунн
 
 Bow · Primary · Mastery Rank 15. 279 base damage (impact 103.23, puncture 30.69, slash 145.08), 7% crit chance, 1.9x crit multiplier, 43% status chance.
 

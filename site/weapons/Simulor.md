@@ -1,6 +1,6 @@
 # Simulor
 
-Chinese name: 重力奇点拟成枪
+Localized names: zh: 重力奇点拟成枪 · tc: 重力奇點擬成槍 · ko: 시뮬러 · ru: Симулор
 
 Rifle · Primary · Mastery Rank 5. 0 base damage (impact 0), 12% crit chance, 2x crit multiplier, 30% status chance.
 

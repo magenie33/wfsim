@@ -1,6 +1,6 @@
 # Kuva Quartakk
 
-Chinese name: 赤毒·夸塔克
+Localized names: zh: 赤毒·夸塔克 · tc: 赤毒 夸塔克 · ko: 쿠바 쿼르탁 · pt: Quartakk Kuva · es: Quartakk Kuva · ru: Куартакк Кува
 
 Rifle · Primary · Mastery Rank 13. 54 base damage (impact 19.98, puncture 15.66, slash 18.36), 31% crit chance, 2.3x crit multiplier, 27% status chance.
 

@@ -1,6 +1,6 @@
 # Hind
 
-Chinese name: 雌鹿
+Localized names: zh: 雌鹿 · tc: 雌鹿 · ko: 하인드 · ru: Лань
 
 Rifle · Primary · Mastery Rank 0. 30 base damage (impact 7.5, puncture 7.5, slash 15), 7% crit chance, 1.5x crit multiplier, 15% status chance.
 

@@ -1,6 +1,6 @@
 # Coda Caustacyst
 
-Chinese name: 终幕·灼蚀变体镰
+Localized names: zh: 终幕·灼蚀变体镰 · tc: 勾瘩 灼蝕變體鐮 · ko: 코다 커스타시스트 · pt: Caustacista Coda · es: Caustacyst Coda · ru: Костацист Кода
 
 Scythe · Melee · Mastery Rank 17. 285 base damage (corrosive 120, impact 20, puncture 75, slash 70), 19% crit chance, 2.3x crit multiplier, 41% status chance.
 

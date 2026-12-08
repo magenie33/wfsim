@@ -1,6 +1,6 @@
 # Thalys
 
-Chinese name: 大力士
+Localized names: zh: 大力士 · tc: 泰力 · ko: 탈리스 · ru: Талис
 
 Heavy Scythe · Melee · Mastery Rank 12. 300 base damage (puncture 90, slash 210), 30% crit chance, 2.2x crit multiplier, 24% status chance.
 

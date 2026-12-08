@@ -1,6 +1,6 @@
 # Zhuge Prime
 
-Chinese name: 诸葛连弩 Prime
+Localized names: zh: 诸葛连弩 Prime · tc: 諸葛連弩 Prime · ko: 제갈 프라임 · ru: Чжугэ Прайм
 
 Crossbow · Primary · Mastery Rank 14. 50 base damage (impact 10, puncture 22.5, slash 17.5), 26% crit chance, 2x crit multiplier, 30% status chance.
 

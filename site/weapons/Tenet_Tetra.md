@@ -1,6 +1,6 @@
 # Tenet Tetra
 
-Chinese name: 信条·特拉
+Localized names: zh: 信条·特拉 · tc: 教條 特拉 · ko: 테넷 테트라 · pt: Tetra Tenet · es: Tetra Tenet · ru: Тетра Догмат
 
 Rifle · Primary · Mastery Rank 16. 60 base damage (impact 13.2, puncture 33.6, slash 13.2), 28% crit chance, 2.2x crit multiplier, 30% status chance.
 

@@ -1,6 +1,6 @@
 # Phantasma Prime
 
-Chinese name: 幻离子 Prime
+Localized names: zh: 幻离子 Prime · tc: 幻離子 Prime · ko: 판타즈마 프라임 · ru: Фантазма Прайм
 
 Shotgun · Primary · Mastery Rank 14. 15 base damage x6 multishot (impact 5, radiation 10), 11% crit chance, 1.9x crit multiplier, 22.2% status chance.
 

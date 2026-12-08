@@ -1,6 +1,6 @@
 # Dorrclave
 
-Chinese name: 怒斩
+Localized names: zh: 怒斩 · tc: 剁劊 · ko: 도르클라베 · ru: Доррклав
 
 Blade And Whip · Melee · Mastery Rank 8. 222 base damage (slash 222), 26% crit chance, 2.2x crit multiplier, 24% status chance.
 

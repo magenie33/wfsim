@@ -1,6 +1,6 @@
 # Sybaris Prime
 
-Chinese name: 席芭莉丝 Prime
+Localized names: zh: 席芭莉丝 Prime · tc: 席芭莉絲 Prime · ko: 시바리스 프라임 · ru: Сибарис Прайм
 
 Rifle · Primary · Mastery Rank 12. 88 base damage (impact 29.04, puncture 29.04, slash 29.92), 30% crit chance, 2x crit multiplier, 25% status chance.
 

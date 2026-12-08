@@ -1,5 +1,7 @@
 # Rabvee (Hammer)
 
+Localized names: tc: 拉比威 · ja: Rabvee · ko: 랍비 · pt: Rabvee · es: Rabvee · ru: Рабви
+
 Hammer · Melee · Mastery Rank 0. 248.4 base damage (impact 149.04, puncture 12.42, slash 86.94), 18% crit chance, 2x crit multiplier, 18% status chance.
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=rabvee_two_handed

@@ -1,6 +1,6 @@
 # Thornbak
 
-Chinese name: 棘背
+Localized names: zh: 棘背 · tc: 刺棘 · ko: 쏜바크 · ru: Торнбак
 
 Rifle · Primary · Mastery Rank 0. 28 base damage (impact 9.3324, puncture 9.3324, slash 9.3352), 6% crit chance, 1.4x crit multiplier, 36% status chance.
 

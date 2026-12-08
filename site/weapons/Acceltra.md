@@ -1,6 +1,6 @@
 # Acceltra
 
-Chinese name: 迅发电浆炮
+Localized names: zh: 迅发电浆炮 · tc: 迅發電漿炮 · ko: 액셀트라 · ru: Акцельтра
 
 Rifle · Primary · Mastery Rank 8. 26 base damage (impact 26), 32% crit chance, 2.8x crit multiplier, 6% status chance.
 

@@ -1,6 +1,6 @@
 # Rubico
 
-Chinese name: 绝路
+Localized names: zh: 绝路 · tc: 絕路 · ko: 루비코 · ru: Рубико
 
 Sniper · Primary · Mastery Rank 6. 180 base damage (impact 144, puncture 27, slash 9), 30% crit chance, 3x crit multiplier, 12% status chance.
 

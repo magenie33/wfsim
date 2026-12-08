@@ -1,6 +1,6 @@
 # Cyngas
 
-Chinese name: 合成燃气炮
+Localized names: zh: 合成燃气炮 · tc: 合成燃氣砲 · ko: 싱가스 · ru: Цингас
 
 Archgun · Archgun · Mastery Rank 4. 240 base damage (impact 80, puncture 80, slash 80), 20% crit chance, 2.2x crit multiplier, 30% status chance.
 

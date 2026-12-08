@@ -1,6 +1,6 @@
 # Hirudo
 
-Chinese name: 蚂蟥
+Localized names: zh: 蚂蟥 · tc: 螞蟥 · ko: 히루도 · ru: Хирудо
 
 Sparring · Melee · Mastery Rank 7. 130 base damage (impact 19.5, puncture 104, slash 6.5), 30% crit chance, 3x crit multiplier, 11% status chance.
 

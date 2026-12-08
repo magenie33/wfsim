@@ -1,6 +1,6 @@
 # Laetum
 
-Chinese name: 奏凯
+Localized names: zh: 奏凯 · tc: 樂銃 · ko: 레이텀 · ru: Летум
 
 Pistol · Secondary · Mastery Rank 14. 160 base damage (impact 64, slash 96), 22% crit chance, 2.2x crit multiplier, 22% status chance.
 

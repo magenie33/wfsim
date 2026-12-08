@@ -1,6 +1,6 @@
 # Stradavar
 
-Chinese name: 斯特拉迪瓦
+Localized names: zh: 斯特拉迪瓦 · tc: 斯特拉迪瓦 · ko: 스트라다바 · ru: Страдавар
 
 Rifle · Primary · Mastery Rank 8. 28 base damage (impact 9.8, puncture 9.8, slash 8.4), 24% crit chance, 2x crit multiplier, 12% status chance.
 

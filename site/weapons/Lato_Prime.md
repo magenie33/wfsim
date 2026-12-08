@@ -1,6 +1,6 @@
 # Lato Prime
 
-Chinese name: 拉托 Prime
+Localized names: zh: 拉托 Prime · tc: 拉托 Prime · ko: 라토 프라임 · ru: Лато Прайм
 
 Pistol · Secondary · Mastery Rank 14. 60 base damage (impact 6, puncture 12, slash 42), 30% crit chance, 2.6x crit multiplier, 20% status chance.
 

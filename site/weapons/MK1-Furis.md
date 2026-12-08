@@ -1,6 +1,6 @@
 # MK1-Furis
 
-Chinese name: MK1-盗贼
+Localized names: zh: MK1-盗贼 · tc: MK1-盜賊 · ko: MK1 퓨리스 · pt: Furis-MK1 · ru: MK1-Фурис
 
 Pistol · Secondary · Mastery Rank 0. 13 base damage (impact 1.95, puncture 9.1, slash 1.95), 5% crit chance, 2x crit multiplier, 1% status chance.
 

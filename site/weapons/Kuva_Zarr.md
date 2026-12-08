@@ -1,6 +1,6 @@
 # Kuva Zarr
 
-Chinese name: 赤毒·沙皇
+Localized names: zh: 赤毒·沙皇 · tc: 赤毒 沙皇 · ko: 쿠바 자르 · pt: Zarr Kuva · es: Zarr Kuva · ru: Зарр Кува
 
 Launcher · Primary · Mastery Rank 15. 50 base damage (impact 50), 25% crit chance, 2.5x crit multiplier, 31% status chance.
 

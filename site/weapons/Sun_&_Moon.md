@@ -1,6 +1,6 @@
 # Sun & Moon
 
-Chinese name: 赤阳 & 幽月
+Localized names: zh: 赤阳 & 幽月 · tc: 日月 · ko: 태양과 달 · pt: Sol & Lua · es: Sol & Luna · ru: Солнце и луна
 
 Dual Nikanas · Melee · Mastery Rank 0. 190 base damage (impact 38, puncture 45.6, slash 106.4), 20% crit chance, 2.4x crit multiplier, 22% status chance.
 

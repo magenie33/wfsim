@@ -1,6 +1,6 @@
 # Gunsen Prime
 
-Chinese name: 军扇 Prime
+Localized names: zh: 军扇 Prime · tc: 軍扇 Prime · ko: 군센 프라임 · ru: Гансен Прайм
 
 Warfan · Melee · Mastery Rank 12. 225 base damage (impact 9, puncture 13.5, slash 202.5), 20% crit chance, 2x crit multiplier, 34% status chance.
 

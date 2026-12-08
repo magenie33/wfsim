@@ -1,6 +1,6 @@
 # Vadarya Prime
 
-Chinese name: 瓦德雅 Prime
+Localized names: zh: 瓦德雅 Prime · tc: 瓦達雅 Prime · ko: 바다르야 프라임 · ru: Вадария Прайм
 
 Sniper · Primary · Mastery Rank 15. 400 base damage (electricity 400), 40% crit chance, 2.8x crit multiplier, 18% status chance.
 

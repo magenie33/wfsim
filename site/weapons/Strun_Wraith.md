@@ -1,6 +1,6 @@
 # Strun Wraith
 
-Chinese name: 斯特朗·亡魂
+Localized names: zh: 斯特朗·亡魂 · tc: 斯特朗 亡魂 · ko: 스트런 레이스 · pt: Strun Quimérica · es: Strun Fantasma · ru: Стран Призрак
 
 Shotgun · Primary · Mastery Rank 10. 40 base damage x10 multishot (impact 26, puncture 6, slash 8), 18% crit chance, 2.2x crit multiplier, 12% status chance.
 

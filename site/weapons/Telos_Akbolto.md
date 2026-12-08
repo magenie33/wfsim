@@ -1,6 +1,6 @@
 # Telos Akbolto
 
-Chinese name: 终极·螺钉双枪
+Localized names: zh: 终极·螺钉双枪 · tc: 終極 螺釘雙槍 · ko: 텔로스 아크볼토 · pt: Akbolto Telos · es: Akbolto Telos · ru: Телос Акболто
 
 Dual Pistols · Secondary · Mastery Rank 11. 70 base damage (impact 7, puncture 63), 13% crit chance, 2x crit multiplier, 29% status chance.
 

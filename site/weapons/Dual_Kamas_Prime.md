@@ -1,6 +1,6 @@
 # Dual Kamas Prime
 
-Chinese name: 双短柄战镰 Prime
+Localized names: zh: 双短柄战镰 Prime · tc: 雙短柄戰鐮 Prime · ko: 듀얼 카마스 프라임 · pt: Kamas Duplas Prime · es: Kamas Dobles Prime · ru: Парные Камы Прайм
 
 Dual Swords · Melee · Mastery Rank 8. 160 base damage (impact 8, puncture 32, slash 120), 20% crit chance, 2x crit multiplier, 25% status chance.
 

@@ -1,6 +1,6 @@
 # Tenet Flux Rifle
 
-Chinese name: 信条·通量步枪
+Localized names: zh: 信条·通量步枪 · tc: 教條 通量步槍 · ko: 테넷 플럭스 라이플 · pt: Rifle de Fluxo Tenet · es: Rifle de flujo Tenet · ru: Потоковая Винтовка Догмат
 
 Rifle · Primary · Mastery Rank 16. 22 base damage (puncture 4.84, slash 17.16), 20% crit chance, 1.8x crit multiplier, 26% status chance.
 

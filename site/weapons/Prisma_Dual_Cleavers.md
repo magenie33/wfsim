@@ -1,6 +1,6 @@
 # Prisma Dual Cleavers
 
-Chinese name: 棱晶·斩肉双刀
+Localized names: zh: 棱晶·斩肉双刀 · tc: 棱晶 斬肉雙刀 · ko: 프리즈마 듀얼 클리버즈 · pt: Cutelos Duplos Prisma · es: Carniceros Dobles Prisma · ru: Парные секачи Призма
 
 Dual Swords · Melee · Mastery Rank 9. 133 base damage (impact 13.3, puncture 13.3, slash 106.4), 25% crit chance, 3x crit multiplier, 25% status chance.
 

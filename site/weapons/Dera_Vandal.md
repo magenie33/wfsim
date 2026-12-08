@@ -1,6 +1,6 @@
 # Dera Vandal
 
-Chinese name: 德拉·破坏者
+Localized names: zh: 德拉·破坏者 · tc: 德拉 破壞者 · ko: 데라 반달 · pt: Dera Vandalizada · es: Dera Vándalo · ru: Дера Вандал
 
 Rifle · Primary · Mastery Rank 7. 32 base damage (impact 6.4, puncture 24, slash 1.6), 8% crit chance, 2x crit multiplier, 30% status chance.
 

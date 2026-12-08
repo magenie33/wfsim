@@ -1,6 +1,6 @@
 # Hystrix
 
-Chinese name: 豪猪
+Localized names: zh: 豪猪 · tc: 豪豬 · ko: 히스트릭스 · ru: Хистрикс
 
 Pistol · Secondary · Mastery Rank 7. 36 base damage (impact 2.16, puncture 30.96, slash 2.88), 24% crit chance, 2.2x crit multiplier, 10% status chance.
 

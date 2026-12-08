@@ -1,6 +1,6 @@
 # Tak & Lug
 
-Chinese name: 塔克 & 卢格
+Localized names: zh: 塔克 & 卢格 · tc: 撻 & 櫓 · ko: 탁 & 러그 · ru: Так и Лаг
 
 Sword And Shield · Melee · Mastery Rank 9. 197 base damage (impact 39.4, slash 157.6), 21% crit chance, 1.9x crit multiplier, 31% status chance.
 

@@ -1,6 +1,6 @@
 # Scoliac
 
-Chinese name: 脊椎节鞭
+Localized names: zh: 脊椎节鞭 · tc: 脊椎節鞭 · ko: 스콜리악 · ru: Сколиак
 
 Whip · Melee · Mastery Rank 6. 150 base damage (impact 22.5, puncture 22.5, slash 105), 13% crit chance, 1.5x crit multiplier, 29% status chance.
 

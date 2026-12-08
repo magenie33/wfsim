@@ -1,6 +1,6 @@
 # Masseter
 
-Chinese name: 咀嚼金杖
+Localized names: zh: 咀嚼金杖 · tc: 咀嚼金棒 · ko: 매시터 · ru: Массетер
 
 Heavy Blade · Melee · Mastery Rank 8. 241 base damage (impact 134.96, slash 106.04), 24% crit chance, 2x crit multiplier, 28% status chance.
 

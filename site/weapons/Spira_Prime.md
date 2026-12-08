@@ -1,6 +1,6 @@
 # Spira Prime
 
-Chinese name: 旋刃飞刀 Prime
+Localized names: zh: 旋刃飞刀 Prime · tc: 旋刃飛刀 Prime · ko: 스피라 프라임 · ru: Спира Прайм
 
 Pistol · Secondary · Mastery Rank 10. 60 base damage (impact 6, puncture 48, slash 6), 30% crit chance, 3x crit multiplier, 14% status chance.
 

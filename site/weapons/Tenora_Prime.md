@@ -1,6 +1,6 @@
 # Tenora Prime
 
-Chinese name: 双簧管 Prime
+Localized names: zh: 双簧管 Prime · tc: 雙簧管 Prime · ko: 테노라 프라임 · ru: Тенора Прайм
 
 Rifle · Primary · Mastery Rank 14. 28 base damage (impact 8.4, puncture 11.2, slash 8.4), 30% crit chance, 2.2x crit multiplier, 24% status chance.
 

@@ -1,6 +1,6 @@
 # Deth Machine Rifle
 
-Chinese name: 死亡机枪
+Localized names: zh: 死亡机枪 · tc: 死亡機槍 · ko: 데스 머신 라이플 · pt: Rifle Deth · es: Rifle Deth Machine · ru: Пулемёт смерти
 
 Sentinel Weapon · Sentinel · Mastery Rank 0. 15 base damage (impact 1.5, puncture 0.75, slash 12.75), 5% crit chance, 2x crit multiplier, 1% status chance.
 

@@ -1,6 +1,6 @@
 # Tenet Plinx
 
-Chinese name: 信条·漫射者
+Localized names: zh: 信条·漫射者 · tc: 教條 漫射者 · ko: 테넷 플링크스 · pt: Plinx Tenet · es: Plinx Tenet · ru: Плинкс Догмат
 
 Pistol · Secondary · Mastery Rank 6. 70 base damage (heat 30, puncture 40), 44% crit chance, 3x crit multiplier, 12% status chance.
 

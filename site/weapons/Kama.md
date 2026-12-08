@@ -1,6 +1,6 @@
 # Kama
 
-Chinese name: 短柄战镰
+Localized names: zh: 短柄战镰 · tc: 短柄戰鐮 · ko: 카마 · ru: Кама
 
 Machete · Melee · Mastery Rank 1. 90 base damage (impact 13.5, puncture 13.5, slash 63), 12% crit chance, 1.8x crit multiplier, 10% status chance.
 

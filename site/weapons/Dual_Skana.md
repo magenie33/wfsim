@@ -1,6 +1,6 @@
 # Dual Skana
 
-Chinese name: 空刃双刀
+Localized names: zh: 空刃双刀 · tc: 空刃雙刀 · ko: 듀얼 스카나 · pt: Skanas Duplas · es: Skanas dobles · ru: Парная скана
 
 Dual Swords · Melee · Mastery Rank 0. 120 base damage (impact 18, puncture 18, slash 84), 5% crit chance, 1.5x crit multiplier, 16% status chance.
 

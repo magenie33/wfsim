@@ -1,6 +1,6 @@
 # Supra Vandal
 
-Chinese name: 苏普拉·破坏者
+Localized names: zh: 苏普拉·破坏者 · tc: 蘇普拉 破壞者 · ko: 수프라 반달 · pt: Supra Vandalizada · es: Supra Vándalo · ru: Супра Вандал
 
 Rifle · Primary · Mastery Rank 14. 40 base damage (impact 4, puncture 30, slash 6), 16% crit chance, 2x crit multiplier, 30% status chance.
 

@@ -1,6 +1,6 @@
 # Quanta
 
-Chinese name: 量子切割器
+Localized names: zh: 量子切割器 · tc: 量子切割器 · ko: 콴타 · ru: Кванта
 
 Rifle · Primary · Mastery Rank 4. 10 base damage x2 multishot (electricity 10), 16% crit chance, 2.2x crit multiplier, 24% status chance.
 

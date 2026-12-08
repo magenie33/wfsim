@@ -1,6 +1,6 @@
 # Kreska
 
-Chinese name: 直镐
+Localized names: zh: 直镐 · tc: 克雷斯卡 · ko: 크레스카 · ru: Креска
 
 Machete · Melee · Mastery Rank 6. 190 base damage (heat 100, impact 30, puncture 15, slash 45), 14% crit chance, 2x crit multiplier, 22% status chance.
 

@@ -1,6 +1,6 @@
 # Lesion
 
-Chinese name: 病变
+Localized names: zh: 病变 · tc: 病變 · ko: 리션 · ru: Лесион
 
 Polearm · Melee · Mastery Rank 9. 237 base damage (impact 47.4, puncture 11.85, slash 177.75), 15% crit chance, 2x crit multiplier, 37% status chance.
 

@@ -1,6 +1,6 @@
 # Kogake Prime
 
-Chinese name: 科加基 Prime
+Localized names: zh: 科加基 Prime · tc: 科加基 Prime · ko: 코가케 프라임 · ru: Когаке Прайм
 
 Sparring · Melee · Mastery Rank 10. 242 base damage (impact 169.4, puncture 36.3, slash 36.3), 16% crit chance, 1.8x crit multiplier, 38% status chance.
 

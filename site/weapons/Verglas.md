@@ -1,6 +1,6 @@
 # Verglas
 
-Chinese name: 冰凇
+Localized names: zh: 冰凇 · tc: 雨淞 · ko: 베르글라 · ru: Верглас
 
 Sentinel Weapon · Sentinel · Mastery Rank 0. 26 base damage (cold 26), 8% crit chance, 2x crit multiplier, 34% status chance.
 

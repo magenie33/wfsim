@@ -1,6 +1,6 @@
 # Tipedo
 
-Chinese name: 提佩多
+Localized names: zh: 提佩多 · tc: 提佩多 · ko: 티페도 · ru: Типедо
 
 Staff · Melee · Mastery Rank 3. 124 base damage (impact 12.4, puncture 12.4, slash 99.2), 20% crit chance, 2x crit multiplier, 20% status chance.
 

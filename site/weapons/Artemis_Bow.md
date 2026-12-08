@@ -1,6 +1,6 @@
 # Artemis Bow
 
-Chinese name: 月神狩弓
+Localized names: zh: 月神狩弓 · tc: 月神狩弓 · ko: 아르테미스 보우 · pt: Arco de Ártemis · es: Arco de Artemisa · ru: Лук Артемиды
 
 Bow · Exalted · Mastery Rank 0. 240 base damage x7 multishot (impact 33.6, puncture 192, slash 14.4), 25% crit chance, 2x crit multiplier, 20% status chance.
 

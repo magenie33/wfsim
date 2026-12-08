@@ -1,6 +1,6 @@
 # Atomos
 
-Chinese name: 原子矿融炮
+Localized names: zh: 原子矿融炮 · tc: 原子礦融砲 · ko: 아토모스 · ru: Атомос
 
 Pistol · Secondary · Mastery Rank 5. 29 base damage (heat 29), 15% crit chance, 1.7x crit multiplier, 21% status chance.
 

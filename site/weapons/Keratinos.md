@@ -1,6 +1,6 @@
 # Keratinos
 
-Chinese name: 卡提努之爪
+Localized names: zh: 卡提努之爪 · tc: 鋒角之爪 · ko: 케라티노스 · ru: Кератинос
 
 Claws · Melee · Mastery Rank 9. 244 base damage (impact 79, puncture 45, slash 87, viral 33), 13% crit chance, 2.1x crit multiplier, 29% status chance.
 

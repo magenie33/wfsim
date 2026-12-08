@@ -1,6 +1,6 @@
 # Mara Detron
 
-Chinese name: 苦痛·德特昂
+Localized names: zh: 苦痛·德特昂 · tc: 苦痛 德特昂 · ko: 마라 데트론 · pt: Detron Mara · es: Detron Mara · ru: Мара Детрон
 
 Shotgun Sidearm · Secondary · Mastery Rank 9. 40 base damage x7 multishot (radiation 40), 8% crit chance, 1.5x crit multiplier, 13.7143% status chance.
 

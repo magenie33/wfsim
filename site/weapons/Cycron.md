@@ -1,6 +1,6 @@
 # Cycron
 
-Chinese name: 循环离子枪
+Localized names: zh: 循环离子枪 · tc: 循環離子槍 · ko: 사이크론 · ru: Сикрон
 
 Pistol · Secondary · Mastery Rank 8. 23 base damage (puncture 8, radiation 10, slash 5), 12% crit chance, 1.8x crit multiplier, 30% status chance.
 

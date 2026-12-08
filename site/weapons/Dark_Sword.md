@@ -1,6 +1,6 @@
 # Dark Sword
 
-Chinese name: 暗黑长剑
+Localized names: zh: 暗黑长剑 · tc: 暗黑長劍 · ko: 다크 소드 · pt: Espada Soturna · es: Espada Oscura · ru: Тёмный меч
 
 Sword · Melee · Mastery Rank 8. 260 base damage (puncture 120, radiation 80, slash 60), 5% crit chance, 1.5x crit multiplier, 40% status chance.
 

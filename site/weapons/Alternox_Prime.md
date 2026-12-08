@@ -1,6 +1,6 @@
 # Alternox Prime
 
-Chinese name: 电幻步枪 Prime
+Localized names: zh: 电幻步枪 Prime · tc: 交電步槍 Prime · ko: 알터녹스 프라임 · ru: Альтернокс Прайм
 
 Rifle · Primary · Mastery Rank 13. 75 base damage (electricity 75), 20% crit chance, 2.2x crit multiplier, 40% status chance.
 

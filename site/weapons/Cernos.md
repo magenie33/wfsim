@@ -1,6 +1,6 @@
 # Cernos
 
-Chinese name: 西诺斯
+Localized names: zh: 西诺斯 · tc: 西諾斯 · ko: 세르노스 · ru: Кернунн
 
 Bow · Primary · Mastery Rank 6. 380 base damage (impact 342, puncture 19, slash 19), 36% crit chance, 2x crit multiplier, 18% status chance.
 

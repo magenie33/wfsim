@@ -1,6 +1,6 @@
 # Prime Laser Rifle
 
-Chinese name: 激光步枪 Prime
+Localized names: zh: 激光步枪 Prime · tc: 雷射步槍 Prime · ja: Laser Rifle Prime · ko: 프라임 레이저 라이플 · pt: Rifle a Laser Prime · es: Rifle láser Prime · ru: Лазерная винтовка Прайм
 
 Sentinel Weapon · Sentinel · Mastery Rank 0. 55 base damage (impact 5.5, puncture 38.5, slash 11), 20% crit chance, 2x crit multiplier, 10% status chance.
 
