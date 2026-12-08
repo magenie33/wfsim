@@ -70,6 +70,9 @@ pub struct MeleeEvent {
     #[serde(default)]
     pub hand: Option<u32>,
     pub multiplier: f64,
+    /// Additive CO reference on this contact, in units of unswung weapon damage.
+    #[serde(default)]
+    pub co_multiplier: Option<f64>,
     pub combo_points: f64,
     #[serde(default = "one_instance")]
     pub hits: u32,
@@ -92,6 +95,7 @@ pub struct MeleeEvent {
 /// Derived execution metadata; the authored timeline is the source.
 #[derive(Debug, Clone, Copy)]
 pub struct MeleeEventTiming {
+    pub additive_co_scale: f64,
     pub ground_finisher: bool,
     pub input: usize,
     pub action: usize,
@@ -140,6 +144,7 @@ impl MeleeTimeline {
                 });
                 let mut previous = 0.0;
                 let idle = MeleeEvent {
+                    co_multiplier: None,
                     profile: None,
                     incarnon_only: false,
                     at_seconds: a.duration_seconds, kind: MeleeEventKind::Idle,
@@ -156,6 +161,11 @@ impl MeleeTimeline {
                         "melee events must be ordered inside their animation");
                     assert!(e.multiplier.is_finite() && e.multiplier >= 0.0 && e.combo_points.is_finite() && e.combo_points >= 0.0,
                         "invalid melee event damage or combo points");
+                    let additive_co_scale = e.co_multiplier.map_or(1.0, |reference| {
+                        assert!(matches!(e.kind, MeleeEventKind::Sweep) && e.multiplier > 0.0
+                            && reference.is_finite() && reference >= 0.0, "invalid melee CO reference");
+                        reference / e.multiplier
+                    });
                     let delta = at - previous;
                     let ends_action = event + 1 == events.len();
                     let recovery = if ends_action { a.duration_seconds - at } else { 0.0 };
@@ -187,6 +197,7 @@ impl MeleeTimeline {
                         combo_points_base: e.combo_points,
                         sends_shockwave: false,
                         event_timing: Some(MeleeEventTiming {
+                            additive_co_scale,
                             ground_finisher: false,
                             input, action, starts_input: script.len() == first, ends_action, kind: e.kind,
                             sweep_ordinal: current_sweep, sweep_3d: None,

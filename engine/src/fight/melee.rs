@@ -1429,6 +1429,12 @@ pub(super) fn swing_this_shot(
     } else {
         active.co_base
     };
+    // Apply the contact's measured ratio after the weapon and evolution base split.
+    // A 1.25x contact can read a 1.5x reference, so the result can exceed unity.
+    let co_scale = swing.as_ref().and_then(|h| h.event_timing).map_or(1.0, |e| e.additive_co_scale);
+    let co_base = if co_scale != 1.0 && active.co_behavior == crate::model::CoBehavior::AdditiveWithBaseDamage {
+        crate::model::CoBase::unclamped(co_base.of() * co_base.fraction() * co_scale, co_base.of(), co_base.stage())
+    } else { co_base };
     Swung {
         swing,
         initial_now,

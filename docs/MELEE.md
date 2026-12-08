@@ -325,11 +325,29 @@ reading it as the set bonus is what left the pair paying each other nothing.
 
 ### Condition Overload (melee)
 
-`Total = Base x [1 + Damage Mods + (CO x n)] x (1 + Elemental Mods)`, +80% per
-type at rank 5, additive with Pressure Point — which is `co_behavior`'s existing
-`additive_with_base_damage`, unchanged. Two of its own rules are **not modelled
-yet** and are declared on the entries: it does not apply to slams or radial
-attacks, and the status a hit applies does not amplify that same hit.
+Each direct contact reads the number of distinct statuses already on that
+recipient. Its own new proc can benefit the following contact. On an additive
+weapon, the damage bonus joins the base-damage bracket alongside Pressure
+Point. The attack event supplies the direct damage multiplier. An event with
+an authored `co_multiplier` uses that separate multiplier for the CO term.
+The direct-hit multiplier, heavy combo bonus and critical multiplier keep
+their own roles. See [Condition Overload](https://wiki.warframe.com/w/Condition_Overload).
+
+For a plain sweep with no other bonuses, let B be its unswung base, S its
+contact multiplier, R its CO reference multiplier and n its pre-hit status
+count. Direct damage before mitigation is B × (S + R × CO × n). The
+shared action catalog declares R on sweep events where the observed stance
+results support the input's attack-level `BaseDamageAtten` in place of the
+per-swing override. Other contacts retain their existing calculation.
+
+The third neutral input of Cyclone Kraken has S = 1, 2, 4 and R = 1 on
+all three contacts. Sundering Weave's first heavy action has 1.25x sweep
+events with R = 1.5. Percentages in the wiki's stance summary describe
+whole combos. Individual hit controls are in the linked workbook, including
+the Machete Wraith measurements underlying the machete rows.
+[Stance summary](https://wiki.warframe.com/w/Condition_Overload_%28Mechanic%29#Stances)
+· [Per-hit controls, Melee Stances sheet v2](https://docs.google.com/spreadsheets/d/1FJ_RIEG2mlFGBQ__szeGoFM6azj23n0CqelBFO_MGGw/).
+
 
 ---
 

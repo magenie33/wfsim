@@ -2453,3 +2453,49 @@ fn chill_slows_an_incoming_attack_only_until_each_stack_expires() {
     let (_, fired) = incoming::next(&mut attacks, &[body], 4., 4.).unwrap();
     assert!((fired.at - 3.05).abs() < 1e-9);
 }
+
+#[test]
+fn nami_solo_multihit_stances_read_their_measured_co_references() {
+    use crate::model::{StackPolicy, WeaponBase};
+    use crate::record::{Kind, Origin};
+
+    let hits = |form: &str, stance: &str, with_co: bool| {
+        let base = WeaponBase::from_data(form, false, &[]);
+        let pool = crate::data::mods::pool_for_weapon("nami_solo");
+        let mut ids = vec![stance];
+        if with_co { ids.push("condition_overload"); }
+        let cards = named_combo_mods(&pool, &ids, &base);
+        let panel = crate::build::loadout::resolve(&base, &cards, StackPolicy::Emergent);
+        let mut p = FightParams::from_panel(&panel, &crate::arena::Arena::training(9.), &ArcaneFx::none());
+        p.foe.base_health = 1e12;
+        p.critical_inputs = None;
+        p.base_crit_chance = 0.;
+        p.forced_procs = vec![DamageType::Impact];
+        p.status_chance = 0.;
+        p.base_status_chance = 0.;
+        p.body_parts = mono_body(1.);
+        let rec = record(&p, 7, 0., 9., 10000, 0);
+        rec.events().iter().filter_map(|e| match &e.kind {
+            Kind::Damage(d) if d.origin == Origin::Own && !d.radial => Some((e.t, d.raw)),
+            _ => None,
+        }).collect::<Vec<_>>()
+    };
+    let bare = hits("nami_solo", "cyclone_kraken", false);
+    let co = hits("nami_solo", "cyclone_kraken", true);
+    assert!(bare.len() >= 6 && co.len() >= 6, "{bare:?}, {co:?}");
+    // First contact supplies Impact. Inputs two and three keep that one type.
+    assert_eq!(co[0], bare[0]);
+    for (i, direct_multiplier) in [(1, 2.), (2, 1.), (3, 1.), (4, 2.), (5, 4.)] {
+        assert_eq!(co[i].0, bare[i].0);
+        let expected = bare[i].1 * (1. + 0.7998 / direct_multiplier);
+        assert!((co[i].1 - expected).abs() < 0.01, "hit {i}: {:?}, {:?}, expected {expected}", bare[i], co[i]);
+    }
+
+    // A 1.25x machete heavy contact reads a 1.5x CO reference.
+    let bare = hits("nami_solo_heavy", "sundering_weave", false);
+    let co = hits("nami_solo_heavy", "sundering_weave", true);
+    assert_eq!(bare[0], co[0]);
+    assert!((co[1].1 - bare[1].1 * (1. + 0.7998 * 1.5 / 1.25)).abs() < 0.01,
+        "heavy second contact: {:?}, {:?}", bare[1], co[1]);
+
+}
