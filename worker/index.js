@@ -320,8 +320,14 @@ async function submit(request, env) {
 ///
 /// A COUNT, AND NOTHING ELSE. No build, no weapon, no day: the library holds
 /// nothing about a submitter, and this hands back less than it holds.
-async function pending(env) {
+async function pending(request, env, ctx) {
   if (!env.LIBRARY) return bad("the library is not configured", 503);
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  const cacheKey = cache ? new Request(new URL("/api/board/pending", request.url).toString()) : null;
+  if (cacheKey) {
+    const hit = await cache.match(cacheKey);
+    if (hit) return hit;
+  }
   let count = null;
   let owed = null;
   try {
@@ -360,7 +366,7 @@ async function pending(env) {
     console.log("queue count failed:", (e && e.message) || String(e));
     owed = null;
   }
-  return new Response(JSON.stringify({ ok: true, count, owed, capped: false }), {
+  const res = new Response(JSON.stringify({ ok: true, count, owed, capped: false }), {
     headers: {
       "content-type": "application/json",
       // A MINUTE. The board moves in hours, so a count up to a minute old is
@@ -368,6 +374,12 @@ async function pending(env) {
       "cache-control": "public, max-age=60",
     },
   });
+  if (cacheKey && count !== null) {
+    const store = cache.put(cacheKey, res.clone());
+    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(store);
+    else await store;
+  }
+  return res;
 }
 
 // ---- SHORT SHARE LINKS -----------------------------------------------------
@@ -921,7 +933,7 @@ async function serve(request, env, ctx) {
       });
     }
     if (path === "/api/board/pending") {
-      return request.method === "GET" ? pending(env) : bad("GET only", 405);
+      return request.method === "GET" ? pending(request, env, ctx) : bad("GET only", 405);
     }
     if (["/api/equipment/submit", "/api/equipment/library"].includes(path)) return equipmentLibraryRoute(request, env, path);
     if (path === "/api/board/submit") {

@@ -79,15 +79,18 @@ export async function inboxStorageAction(action,options={}) {
   try{await gate(capacity,{io:false});}catch(e){if(action!=='tick')throw e;spaceHeld=true;reserveHeld=true;}
   if(!reserveHeld)try{await gate(capacity);}catch(e){if(action!=='tick')throw e;reserveHeld=true;}
   const current=Number(before.current);
+  const prepared=new Set((before.generations||[]).filter(g=>g.original).map(g=>Number(g.generation)));
   // Creating empty generation partitions checks filesystem reserve but does not
   // yield to whole-host I/O pressure, so live submissions keep an open window.
-  if(!spaceHeld)for(const generation of [current-1,current,current+1])if(generation>=Number(before.closed_before)) {
+  if(!spaceHeld)for(const generation of [current-1,current,current+1,current+2])if(generation>=Number(before.closed_before)&&!prepared.has(generation)) {
     try{await perform('SELECT build_inbox_prepare(?::bigint)',[generation],false,4000,false);}
     catch(e){if(action!=='tick'||!lockBusy(e))throw e;}
   }
   if(action==='prepare')return status();
-  try{await perform('SELECT build_inbox_close_generations()',[],true,1500);}
-  catch(e){if(!lockBusy(e))throw e;}
+  if(Number(before.closed_before)<current-1) {
+    try{await perform('SELECT build_inbox_close_generations()',[],true,1500);}
+    catch(e){if(!lockBusy(e))throw e;}
+  }
   const nextSql=reserveHeld?NEXT_INBOX_GENERATION_SQL.replace('ORDER BY',
     'AND (g.original IS NULL OR NOT EXISTS(SELECT FROM state_build_inbox_positions p WHERE p.generation=g.generation AND p.payload_generation=g.generation)) ORDER BY'):NEXT_INBOX_GENERATION_SQL;
   for(let step=0;step<16&&Date.now()+500<end;step++) {

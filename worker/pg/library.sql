@@ -552,6 +552,13 @@ BEGIN
       autovacuum_vacuum_insert_scale_factor = 0.01,
       autovacuum_vacuum_insert_threshold = 50000)', relation);
   END LOOP;
+  -- Keep scores_pace index-only scans on state_board_measurement_selection clean
+  -- by vacuuming visibility maps and refreshing planner stats on smaller batches.
+  ALTER TABLE state_board_measurement_selection SET (
+    autovacuum_vacuum_scale_factor = 0.002,
+    autovacuum_vacuum_threshold = 20000,
+    autovacuum_analyze_scale_factor = 0.005,
+    autovacuum_analyze_threshold = 20000);
 END $$;
 
 -- Queue ownership remains physical; effective membership follows the captured computation round.
