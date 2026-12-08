@@ -1100,3 +1100,17 @@ fn vip_frame_clocks_separate_final_damage_from_slot_expiry() {
         assert_eq!(((lifetime - delay + 1e-12).floor() + 1.) as u32, ticks);
     }
 }
+
+#[test]
+fn persistent_spawn_scales_stripped_health_damage_before_attenuation() {
+    let unit = crate::data::enemies::all().into_iter().find(|u| u.id == "angst").unwrap();
+    let foe = unit.target_params(101, true, false, TargetMode::InstantRespawn).unwrap();
+    assert_eq!(foe.armor(), 682.);
+    let mut state = TargetState::spawn(&foe, crate::rules::space::Vec2::new(0., 0.));
+    state.shield = 0.;
+    let mut mit = DebuffState::default().mitigation(0., 1., 0., 1.);
+    mit.armor_multiplier = 0.;
+    let hit = state.apply(400., TypeShares::single(DamageType::Impact), false, 0., &foe, false, &mit, 1., None);
+    assert_eq!(hit.health, 100.);
+    assert_eq!(state.health, 507705.);
+}

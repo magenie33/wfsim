@@ -99,6 +99,8 @@ pub struct Foe {
     /// Steel Path: health ×2.5 (armor and overguard untouched). The +100 level
     /// shift is a mission-spawn effect — pick `level` accordingly.
     pub steel_path: bool,
+    /// Human squad size for the persistent-enemy spawn script, when active.
+    pub persistent_spawn_squad: Option<u32>,
     /// A mission's Empowered Enemies and the squad size it reads
     /// ([`scaling::Empowered`]). Overguard is untouched: no source says the
     /// modifier reaches it.
@@ -467,6 +469,7 @@ impl Foe {
             stack_caps: None,
             cannot_be_frozen: false,
             steel_path: false,
+            persistent_spawn_squad: None,
             empowered: None,
             eximus: false,
             can_be_eximus: false,
@@ -495,9 +498,12 @@ impl Foe {
             ));
         }
         if let Some(Attenuation::Fixed { fixed_post_crit: f }) = self.attenuation {
-            if f.upper_level == 0 || [f.peak_floor, f.dps_floor].iter().any(|x| !x.is_finite() || *x < 0.)
-                || [f.peak_fraction, f.peak_high.unwrap_or(f.peak_fraction), f.recovery_seconds, f.dps_low, f.dps_high, f.native_pellet_factor]
-                .iter().any(|x| !x.is_finite() || *x <= 0.) {
+            let high = f.peak_high.unwrap_or(f.peak_fraction);
+            let values = [f.peak_floor, f.dps_floor, f.peak_fraction, high, f.dps_low, f.dps_high];
+            if f.upper_level == 0 || values.iter().any(|x| !x.is_finite() || *x < 0.)
+                || (f.peak_floor == 0. && f.peak_fraction.min(high) == 0.)
+                || (f.dps_floor == 0. && f.dps_low.min(f.dps_high) == 0.)
+                || [f.recovery_seconds, f.native_pellet_factor].iter().any(|x| !x.is_finite() || *x <= 0.) {
                 return Err(format!("{} requires positive attenuation parameters", self.name));
             }
         }
@@ -536,6 +542,14 @@ impl Foe {
         } else {
             1.0
         };
+        if let Some(squad) = self.persistent_spawn_squad {
+            // SetupPersistentEnemy inverts the first integer maximum-health writeback.
+            let scaled = (self.base_health as f32 * self.health_curve.multiplier_f32(delta)).round();
+            let query = |base: f64| f64::from((base as f32 * sp as f32).trunc());
+            if scaled <= 0. { return 0.; }
+            let desired = query(f64::from(scaled)) * [0.75, 1.25, 2., 3.][squad.clamp(1, 4) as usize - 1];
+            return query((desired * desired / query(desired.trunc())).trunc()) * self.empowered_mults().0;
+        }
         self.effective_base_health() * self.health_curve.multiplier(delta) * sp * self.empowered_mults().0
     }
 
@@ -552,7 +566,11 @@ impl Foe {
     /// armor since U36). The Icebind's multiplier lands on the scaled value and
     /// the cap still holds: no source lets an enemy's armor exceed 2,700.
     pub fn armor(&self) -> f64 {
-        self.armor_with_base(self.base_armor)
+        self.queried_armor(self.armor_with_base(self.base_armor))
+    }
+
+    pub(crate) fn queried_armor(&self, scaled: f64) -> f64 {
+        if self.persistent_spawn_squad.is_some() { scaled.trunc() } else { scaled }
     }
 
     pub(crate) fn armor_with_base(&self, base: f64) -> f64 {
@@ -752,6 +770,12 @@ impl crate::data::enemies::EnemySpec {
         eximus: bool,
         mode: TargetMode,
     ) -> Result<Foe, String> {
+        self.target_params_in_squad(level, steel_path, eximus, mode, 1)
+    }
+
+    pub fn target_params_in_squad(&self, level: u32, steel_path: bool, eximus: bool,
+        mode: TargetMode, squad: u32) -> Result<Foe, String> {
+        let persistent = steel_path && self.steel_path_persistent_spawn;
         if eximus && !self.can_be_eximus {
             return Err(format!(
                 "{} cannot be an Eximus: no such unit exists in-game \
@@ -822,6 +846,7 @@ impl crate::data::enemies::EnemySpec {
             // filled by the caller rather than read off the spec.
             spectral: None,
             steel_path,
+            persistent_spawn_squad: persistent.then_some(squad.clamp(1, 4)),
             // OFF UNLESS THE FIGHT ASKS: a property of the mission, not the unit.
             empowered: None,
             eximus,
@@ -844,7 +869,8 @@ impl crate::data::enemies::EnemySpec {
                     crate::rules::damage::DamageType::from_name(k)
                         .ok_or_else(|| format!("{}: no damage type named '{k}'", self.name))
                 })
-                .collect::<Result<Vec<_>, _>>()?,
+                .collect::<Result<Vec<_>, _>>()?.into_iter()
+                .chain(self.steel_path_extra_immunities().iter().copied().filter(|_| steel_path)).collect(),
             faction: self
                 .combat_faction
                 .as_deref()

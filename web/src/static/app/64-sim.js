@@ -928,7 +928,7 @@ const enemyVuln = (en) => {
 // reader who saw only "Heat ×0" would conclude the Heat procs stopped too, and
 // they did not.
 const enemyStatusImmune = (en) => {
-  const im = (en && en.status_immunities) || [];
+  const im = [...new Set([...(en?.status_immunities || []), ...(sim.steel_path ? en?.steel_path_extra_immunities || [] : [])])];
   return im.length
     ? `<span class="en-vuln" title="${escHtml(tr("these procs cannot land on this unit — the other damage types take over their share of the status roll"))}">${
         im.map((k) => `<span class="dn">${escHtml(DT(k))} ⃠</span>`).join("")}</span>`

@@ -1093,9 +1093,13 @@ the object the game spawns — and the other one is explainable:
 
 The Acolyte client records also give 2500 health and 1500 shields. A head
 hit combines 1.5 × 0.666 for a net 0.999 multiplier and uses the ordinary
-weapon critical multiplier. The
-controller has no explicit armour override. The catalog retains the wiki
-base armour of 50 pending a spawned-target armour measurement.
+weapon critical multiplier. Equipping the suit supplies 50 base armour.
+The Steel Path persistent spawn scales maximum health by human squad size
+(0.75, 1.25, 2, 3), applies a 0.25 incoming damage multiplier at the pool
+before attenuation and grants Viral status immunity. The Viral damage type
+still lands. At level 101 the solo spawn has 507805 maximum health. The
+armoured control's recorded pool damage and its reported armour DR disagree;
+the ordinary NPC armour curve remains in use pending reconciliation.
 
 **Status limits.** The Acolyte damage controller binds the VIP injury handlers for Heat,
 Electricity, Toxin, Gas and Slash. These handlers allow four stacks of each
@@ -1142,6 +1146,11 @@ Sources: [Update 40](https://www.warframe.com/en/patch-notes/pc/40-0-0),
 [40.0.2 removals](https://www.warframe.com/en/patch-notes/pc/40-0-2),
 [40.0.3 per-instance adjustments](https://www.warframe.com/en/patch-notes/pc/40-0-3).
 
+The Disruption Charger keeps a conditional tier curve for melee and radial
+packets. In the 20,000 control it pays 7,950, while trace, projectile and
+DoT packets pay 20,000. The five Gas City Amalgam Demolysts declare default
+tier curves. These stateless paths are separate from Acolyte attenuation.
+
 Each fixed controller interpolates both peak and sustained health fractions
 over its own level range, applies a separate absolute minimum to each, and
 supplies a recovery time and native multi-pellet adjustment. Legacyte uses
@@ -1149,8 +1158,8 @@ level 300, peak fractions 0.30 to 0.05 (minimum 460,000), DPS fractions 0.20
 to 0.10 (minimum 935,000), three-second smoothing and a 0.70 pellet factor.
 Its clone resolves to another controller. Regression controls cover cold
 body hits, sustained hits and critical head hits on the Acolyte, Ascension
-Sister and Hunt Amar. Cross-target shotgun replay for the 0.70 factor awaits
-a fixture with the coefficient written at its aligned location.
+Sister and Hunt Amar. The corrected shotgun sequence gives 1215 for the Acolyte and 726 for Hunt
+Amar. The Ascension Sister sequence still needs its aligned final shot.
 
 ## The faction vulnerability column, checked cell by cell
 

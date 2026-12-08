@@ -825,6 +825,7 @@ pub fn meta_json() -> Value {
                 // What cannot be PROC'd on it — a different question from the
                 // column below, and it moves the whole status distribution.
                 "status_immunities": e.status_immunities,
+                "steel_path_extra_immunities": e.steel_path_extra_immunities().iter().map(|ty| ty.name()).collect::<Vec<_>>(),
                 // …and whether it takes the PLAYER's buffs away. A Demolisher
                 // pulses every 5 s and dispels every Warframe ability in range,
                 // so the ability section has to say so rather than let a player
