@@ -1733,22 +1733,50 @@ impl Scene {
         }
     }
 
-    /// The reload fan uses the modeled throw clock and reticle reach. Live
-    /// installed release pose and grenade gravity are separate inputs.
+    /// Trace a reload-thrown grenade along its kinematic arc when speed is
+    /// configured, or instantaneously to reticle reach when speed is zero.
     pub(crate) fn reload_throw(
-        &self, head: bool, yaw_deg: f64, eligible: &[bool],
-    ) -> (Flight, Vec3) {
+        &self,
+        head: bool,
+        yaw_deg: f64,
+        speed_mps: f64,
+        gravity_multiplier: f32,
+        eligible: &[bool],
+    ) -> (Flight, Vec3, f64) {
+        let phase = if yaw_deg.is_sign_negative() { 0.5 } else { 0. };
+        if speed_mps > 0.0 {
+            let mut flight = self.launch_flight(head, yaw_deg.abs(), phase, eligible, None);
+            let model = crate::model::ReboundBlast {
+                reflections: 0,
+                lifetime_seconds: self.input.maximum_flight_seconds,
+                restitution: 0.0,
+                start_life_on_impact: false,
+            };
+            let profile = crate::rules::geometry::ballistics::BallisticsRuntime {
+                initial_speed_mps: speed_mps as f32,
+                min_speed_mps: speed_mps as f32,
+                max_speed_mps: speed_mps as f32,
+                gravity_multiplier,
+                explode_on_impact: true,
+                explode_on_expiry: true,
+                ..Default::default()
+            };
+            self.trace_ballistic_bursts(&mut flight, model, &profile, speed_mps, 0.0, None, None, true, eligible);
+            let det = flight.detonations.first().copied();
+            let endpoint = det.map(|d| d.point).or(flight.stopped_at).unwrap_or(flight.aim_target);
+            let seconds = det.map_or(0.0, |d| d.seconds);
+            return (flight, endpoint, seconds);
+        }
         let reticle = &self.reticles[usize::from(head)];
         let aim = reticle.hits.iter()
             .find(|(body, _)| eligible.get(*body) == Some(&true))
             .map_or(&reticle.fallback, |(_, aim)| aim);
         let target = Vec3(aim.target.map(f64::from));
         let reach = target.minus(self.muzzle).length() + 1e-6;
-        let phase = if yaw_deg.is_sign_negative() { 0.5 } else { 0. };
         let flight = self.trace(head, yaw_deg.abs(), phase, None, None, 0., false, false, 0., reach, eligible, None);
         let line = flight.direction.normalized().unwrap_or(reticle.direction);
         let endpoint = flight.stopped_at.unwrap_or_else(|| flight.muzzle.along(line, reach));
-        (flight, endpoint)
+        (flight, endpoint, 0.0)
     }
 
     pub(crate) fn launch_flight(

@@ -25,6 +25,10 @@ fn grenade(count: u32, fan_deg: f64, blast: f64, radius_m: f64) -> crate::build:
     crate::build::loadout::ResolvedReloadGrenade {
         count,
         fan_deg,
+        from_empty_release_share: 0.5,
+        partial_release_share: 0.5,
+        speed_mps: 0.0,
+        gravity_multiplier: 0.0,
         from_empty: throw(11.0, blast, radius_m),
         partial: throw(1.0, blast / 10.0, radius_m),
         contact_co: None,
@@ -158,6 +162,11 @@ fn the_catabolyst_family_resolves_its_throw_and_its_augment() {
     let three = resolved("coda_catabolyst", &["critical_mutation"]);
     let g = three.reload_grenade.expect("the Coda throws");
     assert_eq!((g.count, g.fan_deg), (3, 30.0));
+    assert!((g.from_empty_release_share - 0.50275803).abs() < 1e-8);
+    assert!((g.partial_release_share - 0.34999999).abs() < 1e-8);
+    assert!((g.speed_mps - 33.0).abs() < 1e-9 && (g.gravity_multiplier - 1.0).abs() < 1e-6);
+    assert!(crate::data::weapons::spec("catabolyst").unwrap().unmodeled.is_empty());
+    assert!(crate::data::weapons::spec("coda_catabolyst").unwrap().unmodeled.is_empty());
     assert!(crate::rules::upgrades::near_f32(g.from_empty.blast.damage.total(), 658.0) && crate::rules::upgrades::near_f32(g.from_empty.blast.radius_m, 5.0));
     assert!(crate::rules::upgrades::near_f32(g.partial.blast.damage.total(), 74.0) && crate::rules::upgrades::near_f32(g.partial.blast.radius_m, 3.0));
     assert_eq!(g.crit_per_kill, Some((0.3, 3.0, 0.3)));
@@ -331,4 +340,70 @@ fn condition_overload_reaches_the_grenades_contact_and_not_its_blast() {
     assert!((throw_sum(None) - 1011.0).abs() < 1e-6, "no class, no CO: {}", throw_sum(None));
     let multiplying = throw_sum(Some(crate::model::CoBehavior::Independent));
     assert!((multiplying - (1000.0 + 11.0 * 2.0)).abs() < 1e-6, "the contact doubles: {multiplying}");
+}
+
+/// Separate release marker and kinematic flight clocks: a grenade leaves at its
+/// reload marker and arrives only after flying the distance at 33 m/s.
+#[test]
+fn reload_grenade_waits_for_release_marker_and_flight_clock() {
+    let mut g = grenade(1, 0.0, 1000.0, 7.0);
+    g.from_empty_release_share = 0.50275803;
+    g.speed_mps = 33.0;
+    g.gravity_multiplier = 1.0;
+    // Reload begins at 3.0 s, releases at ~3.5028 s, and flies 16.5 m (~0.5 s)
+    // to land at ~4.003 s.
+    let gap_m = 16.5 + crate::rules::space::BODY_RADIUS_M;
+    let p = thrower(g, gap_m);
+    let mid_flight = run_once(&FightParams { duration_seconds: 3.75, ..p.clone() }, &mut crate::rules::rng::Rng::new(3));
+    assert_eq!(mid_flight.sources.radial, 0.0, "still in flight at 3.75 s");
+    let landed = run_once(&FightParams { duration_seconds: 4.10, ..p }, &mut crate::rules::rng::Rng::new(3));
+    assert!((landed.sources.radial - 1011.0).abs() < 1e-6, "landed by 4.10 s: {}", landed.sources.radial);
+}
+
+/// 3D ballistic throw: the center grenade hits a lone target earlier than the
+/// outer fanned grenades drop under gravity onto the floor.
+#[test]
+fn reload_grenade_3d_ballistic_arc_staggers_outer_fan_impacts() {
+    let input: crate::model::Scene3d =
+        serde_json::from_value(crate::scene::fixture::scene(1, 1, false, false, false)).unwrap();
+    let scene = crate::scene::Scene::new_standing(input, 1).expect("3D scene");
+    let (_, center_pt, center_t) = scene.reload_throw(false, 0.0, 33.0, 1.0, &[true]);
+    let (_, outer_pt, outer_t) = scene.reload_throw(false, 15.0, 33.0, 1.0, &[true]);
+    assert!(center_t > 0.05 && center_t < 0.6, "center hit at 33 m/s: {center_t}");
+    assert!(outer_t > center_t + 0.05, "outer grenade misses body and arcs to floor later: {outer_t} vs {center_t}");
+    assert!(outer_pt.0[1] < center_pt.0[1], "outer grenade drops onto the floor: {outer_pt:?} vs {center_pt:?}");
+}
+
+/// Critical Mutation schedules one Sleep(0) check per volley group, deduplicates
+/// radial hits within that window, clears residuals <= 0.001, and ignores later
+/// detonations from the same group.
+#[test]
+fn critical_mutation_group_schedules_once_and_ignores_late_group_hits() {
+    let mut m = crate::fight::grenades::Mutation::default();
+    m.on_kill(0.3, 3.0);
+    m.on_kill(0.3, 3.0);
+    let g1 = m.next_group();
+    m.record_radial_hit(g1, 0);
+    m.record_radial_hit(g1, 1);
+    m.record_radial_hit(g1, 1);
+    m.record_radial_hit(g1, 2);
+    assert!(m.should_schedule_check(g1));
+    assert!(!m.should_schedule_check(g1), "same group schedules only once");
+    m.settle_check(g1, 0.3);
+    assert!((m.bonus - 0.6).abs() < 1e-9, "3 unique radial hits keep the pile");
+
+    let g2 = m.next_group();
+    m.record_radial_hit(g2, 0);
+    assert!(m.should_schedule_check(g2));
+    m.settle_check(g2, 0.3);
+    assert!((m.bonus - 0.3).abs() < 1e-9, "fewer than 3 hits deducts one step");
+    // A late grenade from g2 neither re-schedules nor leaks into g3.
+    m.record_radial_hit(g2, 1);
+    m.record_radial_hit(g2, 2);
+    assert!(!m.should_schedule_check(g2));
+
+    let g3 = m.next_group();
+    assert!(m.should_schedule_check(g3));
+    m.settle_check(g3, 0.2995);
+    assert_eq!(m.bonus, 0.0, "remainder <= 0.001 clears to zero");
 }

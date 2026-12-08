@@ -31,8 +31,6 @@ reasons:
     text: "Orb strikes and the final explosion retain their measured damage. Launch scaling, chain attenuation, target selection, meter and animation timing remain unverified and do not replace the deployed orb sequence."
   secondary_blob:
     text: "Attached damage, fuse and explosion use separate component profiles. Unspecified base status, tick initialization, stack overflow and bounce rules retain the declared measured or approximated conventions."
-  secondary_reload_grenade:
-    text: "Reload grenade profiles, count and fan use the configured values. Release, flight and impact clocks and Critical Mutation group ordering remain unmodelled; the declared mid-reload impact approximation remains in use."
   secondary_toggle_reload:
     text: "The alternate-fire state's short timer belongs to its toggle action; magazine reload uses the primary-fire reload time. Toggle recovery and snare timing remain unmodelled."
   forced_reload:

@@ -56,12 +56,10 @@ effects:
   # a bleed from the final round settles it.
   - kind: whether_the_bonus_reaches_a_status_payload_is_unmeasured
 
-  # The alt-fire and reload-mechanic exceptions the page lists. The Dual
-  # Toxocyst is the one in this roster: its Frenzy passive, triggered on the
-  # last shot, is supposed to buff every subsequent free shot until Frenzy
-  # expires — here the bonus ends with the round that earned it. The rest
-  # (Fusilai, Catabolyst, Cantare, Akmagnus Prime) are weapons this app has no
-  # entry for.
+  # The alt-fire and reload-mechanic exceptions the page lists. Catabolyst and
+  # Coda Catabolyst apply this factor to their from-empty reload grenades; the
+  # Dual Toxocyst Frenzy carry-over and other alt-fire/reload exceptions
+  # (Fusilai, Cantare, Akmagnus Prime) are not modelled here.
   - kind: the_alt_fire_and_reload_mechanics_that_inherit_the_last_rounds_bonus
 
 source:

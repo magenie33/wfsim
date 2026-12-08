@@ -1868,6 +1868,10 @@ pub fn resolve_for(
     let reload_grenade = base.reload_grenade.as_ref().map(|g| ResolvedReloadGrenade {
         count: g.count,
         fan_deg: g.fan_deg,
+        from_empty_release_share: g.from_empty_release_share,
+        partial_release_share: g.partial_release_share,
+        speed_mps: g.speed_mps,
+        gravity_multiplier: g.gravity_multiplier,
         from_empty: crate::build::loadout::ResolvedGrenadeThrow {
             contact: a_resolved(&g.from_empty.contact),
             blast: a_resolved(&g.from_empty.blast),

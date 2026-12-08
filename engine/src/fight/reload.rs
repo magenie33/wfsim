@@ -131,8 +131,9 @@ pub(super) fn schedule_reload_effects(
     seconds: f64,
     from_empty: bool,
 ) {
-    if form.reload_grenade.is_some() {
-        ammo.grenade_thrown_at = Some((at + seconds * THROW_AT_RELOAD_SHARE_UNMEASURED, from_empty));
+    if let Some(g) = form.reload_grenade {
+        let share = if from_empty { g.from_empty_release_share } else { g.partial_release_share };
+        ammo.grenade_thrown_at = Some((at + seconds * share, from_empty));
     }
     if let Some(radius) = form.reload_cold_radius_per_round_m {
         let rounds = reload_draw(capacity, loaded).max(0.0) as u32;

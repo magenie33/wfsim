@@ -216,6 +216,10 @@ pub struct SpectralDaggerRules {
 pub struct ReloadGrenadeBase {
     pub count: u32,
     pub fan_deg: f64,
+    pub from_empty_release_share: f64,
+    pub partial_release_share: f64,
+    pub speed_mps: f64,
+    pub gravity_multiplier: f32,
     pub from_empty: GrenadeThrowBase,
     pub partial: GrenadeThrowBase,
     /// The contact's own Condition Overload class, `None` when it takes none.
