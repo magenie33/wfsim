@@ -69,18 +69,18 @@ addEventListener("message", (e) => {
 // and anything volatile in it rewrites every one of them on every build: a
 // clock did it once per run, a commit sha does it once per commit, and both
 // bury the diffs that matter under 386 identical one-line changes.
-const BUILD_ID = "7b89fdcb";
+const BUILD_ID = "e11c882b";
 // …AND WHICH COMMIT, for a human reading the footer. It is NOT part of the
 // guard and never goes into the HTML: it changes on every commit, including the
 // ones that touch nothing this page serves. Drawn at boot instead.
-const BUILD_SHA = "882e0ff3+";
+const BUILD_SHA = "c0a3cfa6+";
 /// …AND WHICH RELEASE — the one identifier that is comparable ACROSS SHELLS.
 ///
 /// `BUILD_ID` covers this file and the markup; a release covers the engine
 /// module too, which is where two clients disagreeing about a NUMBER actually
 /// differ. When a reader says "the desktop gives me something else", this is
 /// the string that answers it, so every shell prints it — docs/DISTRIBUTION.md.
-const RELEASE_ID = "3839c9fe164c";
+const RELEASE_ID = "e95086943b3a";
 /// …AND WHICH ENGINE: a digest of the code and data a number is computed from
 /// (`engine_id` in the site build), which two results must share to be compared
 /// run by run. Translations are not in it. The dev server's is `dev`.
@@ -278,6 +278,19 @@ function presetToast(msg) {
 const LOCALES = ["en", "zh", "tc", "pt", "es", "ja", "ko", "ru"];
 const LOCALE_BCP47 = { en: "en-US", zh: "zh-CN", tc: "zh-TW", pt: "pt-BR", es: "es-ES", ja: "ja-JP", ko: "ko-KR", ru: "ru-RU" };
 const LOCALE_HTML_LANG = { en: "en", zh: "zh-Hans", tc: "zh-Hant", pt: "pt-BR", es: "es", ja: "ja", ko: "ko", ru: "ru" };
+const URL_LOCALE_RE = /^\/(zh|tc|pt|es|ja|ko|ru)(?=\/|$)/;
+function urlLocaleOf(path = location.pathname) {
+  const m = String(path || "").match(URL_LOCALE_RE);
+  return m ? m[1] : "";
+}
+function urlLocalePrefix(path = location.pathname) {
+  const l = urlLocaleOf(path);
+  return l ? "/" + l : "";
+}
+function stripLocalePrefix(path = location.pathname) {
+  const s = String(path || "").replace(URL_LOCALE_RE, "");
+  return s || "/";
+}
 function detectLang() {
   const want = navigator.languages && navigator.languages.length
     ? navigator.languages : [navigator.language || "en"];
@@ -291,7 +304,9 @@ function detectLang() {
   }
   return "en";
 }
-let LANG = localStorage.getItem("wfsim-lang") || detectLang();
+const ROUTE_LANG = (typeof window !== "undefined" && LOCALES.includes(window.__wfsimRouteLang) && window.__wfsimRouteLang !== "en")
+  ? window.__wfsimRouteLang : urlLocaleOf();
+let LANG = ROUTE_LANG || localStorage.getItem("wfsim-lang") || detectLang();
 let I18N = null; // active locale's core overlay, fetched in init()
 // EVERY OTHER LOCALE'S NAMES, for SEARCH ONLY — never for display.
 // Loaded lazily via `/api/i18n/names` (names + riven_words only, never UI or
@@ -3253,6 +3268,12 @@ function initWeaponSearch() {
         localStorage.setItem("wfsim-lang", v);
         flushPresetSaves();
         stashForReload();
+        if (urlLocaleOf()) {
+          const base = stripLocalePrefix();
+          const next = (v === "en" ? base : "/" + v + (base === "/" ? "" : base)) + location.search + location.hash;
+          location.assign(next);
+          return;
+        }
         location.reload();
       },
     });
@@ -3648,9 +3669,10 @@ function nav(path) {
 const SERVED_PATH = (() => {
   try { return new URL(document.querySelector('link[rel="canonical"]').href).pathname; } catch (_) { return null; }
 })();
+const SERVED_LANG = urlLocaleOf(SERVED_PATH || "") || "en";
 let servedTitleLeft = false;
 function servedTitleKept() {
-  if (!servedTitleLeft && location.pathname === SERVED_PATH) return true;
+  if (!servedTitleLeft && LANG === SERVED_LANG && location.pathname === SERVED_PATH) return true;
   servedTitleLeft = true;
   return false;
 }
@@ -3731,44 +3753,39 @@ async function route() {
   // `/support` is a page of the SHELL, not a fourth module and not a weapon's
   // tab: it belongs to no weapon, so it sits beside the home grid rather than
   // under /weapons/<name>.
-  const support = /^\/support\/?$/.test(location.pathname);
-  const bench = /^\/benchmark\/?$/.test(location.pathname);
-  const dl = /^\/download\/?$/.test(location.pathname);
+  const lp = urlLocalePrefix(location.pathname);
+  const appPath = stripLocalePrefix(location.pathname);
+  const support = /^\/support\/?$/.test(appPath);
+  const bench = /^\/benchmark\/?$/.test(appPath);
+  const dl = /^\/download\/?$/.test(appPath);
   // `/utility/<tab>` — live state, reminders and the game dictionary.
   // Bare `/utility` is its first tab.
-  const utilRoute = location.pathname.match(/^\/utility(?:\/([a-z]+))?\/?$/);
+  const utilRoute = appPath.match(/^\/utility(?:\/([a-z]+))?\/?$/);
   const util = utilRoute && UTILITY_TABS.some(([t]) => t === (utilRoute[1] || UTILITY_TABS[0][0]))
     ? (utilRoute[1] || UTILITY_TABS[0][0]) : null;
-  if (util && !utilRoute[1]) history.replaceState(history.state, "", `/utility/${util}`);
+  if (util && !utilRoute[1]) history.replaceState(history.state, "", `${lp}/utility/${util}`);
   // `/login`, `/signup`, `/reset`, `/account` — the account's pages, which
   // belong to no weapon (`17-account.js`) — and any page an extension mounts.
-  const authKind = authKindOf(location.pathname);
+  const authKind = authKindOf(appPath);
   // `/warframes/<Wiki_Name>` — the Warframe builder, a page of its own that
   // belongs to no weapon. Matched by id or by the wiki name, like a weapon.
-  const wfRoute = location.pathname.match(/^\/warframes\/([^/]+?)(?:\/(?:builder|build-library|exalted|simulator))?\/?$/);
+  const wfRoute = appPath.match(/^\/warframes\/([^/]+?)(?:\/(?:builder|build-library|exalted|simulator))?\/?$/);
   const wfSlug = wfRoute && decodeURIComponent(wfRoute[1]).trim().toLowerCase().replace(/[\s-]+/g, "_");
   const wfHit = wfSlug && wfFrames().find((f) =>
     f.id === wfSlug || f.name.toLowerCase().replace(/[\s-]+/g, "_") === wfSlug) || null;
-  const opRoute = /^\/operator\/?$/.test(location.pathname);
+  const opRoute = /^\/operator\/?$/.test(appPath);
   // `/companions/<Name>` — a companion host, the layer between a robotic weapon
   // and the Warframe that owns it.
-  const compRoute = location.pathname.match(/^\/companions\/([^/]+?)(?:\/builder)?\/?$/);
+  const compRoute = appPath.match(/^\/companions\/([^/]+?)(?:\/builder)?\/?$/);
   const compSlug = compRoute && decodeURIComponent(compRoute[1]).trim().toLowerCase().replace(/[\s-]+/g, "_");
   const compHit = compSlug && compHosts().find((c) =>
     c.id === companionId(compSlug) || (c.name_en || c.name).toLowerCase().replace(/[\s-]+/g, "_") === compSlug
       || c.name.toLowerCase().replace(/[\s-]+/g, "_") === compSlug) || null;
   if (compHit && compSlug === COMP_LEGACY_ID) history.replaceState(history.state, "",
-    companionPath(compHit) + (/\/builder\/?$/.test(location.pathname) ? "/builder" : "") + location.search + location.hash);
+    lp + companionPath(compHit) + (/\/builder\/?$/.test(appPath) ? "/builder" : "") + location.search + location.hash);
   // `/<name>` — a category the builder does not hold yet (`holds: placeholder`).
-  const stub = placeholderSlots().find((sl) => location.pathname.replace(/\/$/, "").toLowerCase() === placeholderPath(sl)) || null;
-  const m = (support || bench || dl || util || wfHit || opRoute || compHit || stub || authKind) ? null : location.pathname.match(/^\/weapons\/([^/]+?)(\/builder|\/build-library|\/simulator|\/optimizer|\/rivens|\/riven-analyst|\/enemies|\/benchmark|\/card)?\/?$/);
-  // A hand-typed URL is not the canonical slug. Fold case and treat spaces
-  // (and their %20) as underscores, so "/weapons/Dual Toxocyst" reaches the
-  // same weapon as "/weapons/Dual_Toxocyst" instead of silently falling back
-  // to the home grid — which reads as "the site sent me somewhere else".
-  // AN ID ANSWERS FIRST. `/weapons/tombfinger_secondary` is that weapon's own
-  // address; matching the wiki slug first would hand it to the entry that owns
-  // the shared name and the second slot would be unreachable again.
+  const stub = placeholderSlots().find((sl) => appPath.replace(/\/$/, "").toLowerCase() === placeholderPath(sl)) || null;
+  const m = (support || bench || dl || util || wfHit || opRoute || compHit || stub || authKind) ? null : appPath.match(/^\/weapons\/([^/]+?)(\/builder|\/build-library|\/simulator|\/optimizer|\/rivens|\/riven-analyst|\/enemies|\/benchmark|\/card)?\/?$/);
   const w = m && headlessWeaponAt(META.weapons || [], m[1]);
   // The active module: "" = builder, "simulator", "optimizer".
   const mod = w ? (m[2] === "/builder" ? "" : m[2] ? m[2].slice(1) : "build-library") : "";
@@ -3776,7 +3793,7 @@ async function route() {
   beginPageTiming();
   releaseBoardCache(w ? w.id : null);
   if (w) {
-    const path = weaponPath(w.id) + (mod === "build-library" ? "" : "/" + (mod || "builder"));
+    const path = lp + weaponPath(w.id) + (mod === "build-library" ? "" : "/" + (mod || "builder"));
     if (location.pathname !== path) history.replaceState(history.state, "", path + location.search + location.hash);
   }
   // WHICH PAGE, as a kind and never an address: one point per kind per load.
@@ -41918,13 +41935,14 @@ async function showWarframe(id) {
 
 
 function normalizeWarframeLibraryAddress() {
-  const hit = location.pathname.match(/^\/warframes\/([^/]+?)(?:\/(builder|build-library|exalted|simulator))?\/?$/);
+  const lp = urlLocalePrefix(location.pathname);
+  const hit = stripLocalePrefix(location.pathname).match(/^\/warframes\/([^/]+?)(?:\/(builder|build-library|exalted|simulator))?\/?$/);
   if (!hit) return;
   const q = new URLSearchParams(location.search);
   const sub = hit[2];
-  const next = sub === "exalted" || sub === "simulator"
+  const next = lp + (sub === "exalted" || sub === "simulator"
     ? "/warframes/" + hit[1] + "/" + sub + location.search + location.hash
-    : "/warframes/" + hit[1] + (sub === "builder" || q.has("embed") || q.has("build") ? "/builder" : "") + location.search + location.hash;
+    : "/warframes/" + hit[1] + (sub === "builder" || q.has("embed") || q.has("build") ? "/builder" : "") + location.search + location.hash);
   if (location.pathname + location.search + location.hash !== next) history.replaceState(history.state, "", next);
 }
 function wfTabOf(frameId) {
@@ -46384,7 +46402,8 @@ const LIBRARY_SORTS = ["score", "score-asc", "recent", "drain", "heat"];
 const libraryDefaultBenchmark = () => (benchList().find((b) => b.primary) || benchList()[0] || {}).id;
 
 function normalizeLibraryAddress() {
-  const m = location.pathname.match(/^\/weapons\/([^/]+?)(?:\/(builder|build-library|benchmark))?\/?$/);
+  const lp = urlLocalePrefix(location.pathname);
+  const m = stripLocalePrefix(location.pathname).match(/^\/weapons\/([^/]+?)(?:\/(builder|build-library|benchmark))?\/?$/);
   if (!m) return;
   const q = new URLSearchParams(location.search), alias = ["build-library", "benchmark"].includes(m[2]);
   let module = m[2] === "builder" ? "builder" : "";
@@ -46395,12 +46414,12 @@ function normalizeLibraryAddress() {
     else if (!alias && q.get("view") !== "library" && ["bench", "mode", "riven"].some((k) => q.has(k))) module = "builder";
   }
   if (alias && !module && ["bench", "mode", "riven"].some((k) => q.has(k))) q.set("view", "library");
-  const path = "/weapons/" + m[1] + (module ? "/" + module : "");
+  const path = lp + "/weapons/" + m[1] + (module ? "/" + module : "");
   const next = path + (q.size ? "?" + q : "") + location.hash;
   if (location.pathname + location.search + location.hash !== next) history.replaceState(history.state, "", next);
 }
 function libraryModuleSuffix() {
-  const m = location.pathname.match(/^\/weapons\/[^/]+(?:\/([^/]+))?\/?$/);
+  const m = stripLocalePrefix(location.pathname).match(/^\/weapons\/[^/]+(?:\/([^/]+))?\/?$/);
   if (!m) return "";
   const module = m[1] || "build-library";
   return module === "builder" ? "" : module === "benchmark" ? "build-library" : module;
