@@ -397,10 +397,14 @@ unrecognised id `403`)
   "next_ms": 420000, "dials": { "pack8_ms": 600000, "...": "every key of SYNC_CLIENT_DIALS" } }
 ```
 
-A packed task with `zone: 0` runs at the next row boundary ahead of ordinary
-rows in held packs. Its completed answer is eligible for immediate upload,
-including while the next work request is gated. A missing zone uses ordinary
-batching. Clients retain the lease and retry unacknowledged answers.
+Packed rows carry their numeric `zone` and an opaque ASCII `dispatch_order`.
+At a row boundary, clients choose the smallest key across their held packs.
+The key preserves zone, verification before first computation within the zone,
+FIFO position and question ID. Compare it bytewise. Pending board answers use
+the same order within an upload. A zone 00 result prompts an immediate upload
+even while new grants are gated. An older row without a key retains arrival
+order among unkeyed rows of its priority class. In-flight work finishes normally.
+Deploy the matching `board_sync` procedure to carry 64-bit positions losslessly.
 
 - `taken`: recorded — including a result recorded before and sent again.
   `dropped`: never recorded, with `why`: `not_held` (another client took the row

@@ -1359,7 +1359,7 @@ BEGIN
       PERFORM factory_restate(g.id) FROM (SELECT DISTINCT jsonb_array_elements_text(v_gone) AS id ORDER BY 1) g;
     END IF;
     v_have := v_have || COALESCE((SELECT jsonb_agg(jsonb_build_object('question', t ->> 'id', 'verb', t ->> 'verb', 'request', t ->> 'request',
-        'due_at', t ->> 'due_at', 'zone',(t->>'zone')::bigint,'zone_position',(t->>'zone_position')::bigint,'review',(p #>> '{grace,join}') IS NOT NULL OR factory_current_review(t->>'id',v_engine),'demands', (SELECT COALESCE(jsonb_agg(jsonb_build_object('producer', e ->> 'producer', 'ref', e ->> 'ref',
+        'due_at', t ->> 'due_at', 'zone',(t->>'zone')::bigint,'zone_position',t->>'zone_position','review',(p #>> '{grace,join}') IS NOT NULL OR factory_current_review(t->>'id',v_engine),'demands', (SELECT COALESCE(jsonb_agg(jsonb_build_object('producer', e ->> 'producer', 'ref', e ->> 'ref',
           'payload', e ->> 'payload') ORDER BY (e ->> 'k')::bigint), '[]'::jsonb) FROM jsonb_array_elements(v_wanted) e WHERE e ->> 'question' = t ->> 'id')))
       FROM jsonb_array_elements(v_got) t WHERE NOT v_gone ? (t ->> 'id')), '[]'::jsonb);
     EXIT WHEN jsonb_array_length(v_gone) = 0 OR (v_rcs IS NOT NULL AND jsonb_array_length(v_have) > 0);

@@ -404,6 +404,7 @@ console.log("\ngrace engines skip head scans when priority rows pin the served e
 
 console.log("\nthe official page and desktop refill loop");
 const source = clientSource('scripts/check_board_sync.mjs');
+const orderSource = source.slice(source.indexOf("function boardDispatchOrder("), source.indexOf("async function keptResults("));
 {
   const outbox = fullResults.map((r, at) => ({ ...r, engine: "e1", verifier: A, at }));
   let beacon;
@@ -413,9 +414,10 @@ const source = clientSource('scripts/check_board_sync.mjs');
     communityLanes: () => 1, pendingMem: [], refusedPending: [], pointsSince: () => "",
     BEACON_BYTES: 60000, Blob, navigator: { sendBeacon: (_, body) => { beacon = JSON.parse(body); } },
   };
-  const browser = runInNewContext(source.slice(source.indexOf("function heldRows("), source.indexOf("/// ONE SYNC, its reply"))
+  const browser = runInNewContext(orderSource + source.slice(source.indexOf("function heldRows("), source.indexOf("/// ONE SYNC, its reply"))
     + source.slice(source.indexOf("function giveBack8("), source.indexOf("/// THE WORK SIGNAL"))
     + "\n({ boardSyncBody, giveBack8 });", fixture);
+  outbox.at(-1).dispatch_order = "01:1:000010";
   const body = browser.boardSyncBody(A, { want: 0, results: outbox.slice(0, 400) });
   check("a restored outbox retains the 100 completed rows beyond its upload batch",
     JSON.stringify(body.held) === JSON.stringify([{ lease: fullPack.lease, rows: fullPack.rows.slice(400) }]));
@@ -423,6 +425,15 @@ const source = clientSource('scripts/check_board_sync.mjs');
   check("a pagehide beacon keeps every completed row outside its byte budget",
     beacon?.results.length > 0 && beacon.results.length < 400 && Buffer.byteLength(JSON.stringify(beacon)) <= fixture.BEACON_BYTES
     && new Set([...beacon.results.map(r => r.question), ...beacon.held.flatMap(p => p.rows)]).size === 500);
+  check("the pagehide byte limit retains the earliest dispatch key in the upload",
+    beacon.results[0]?.question === outbox.at(-1).question && !("dispatch_order" in beacon.results[0]));
+  const restored = runInNewContext(source.slice(source.indexOf("function boardDispatchOrder("),
+    source.indexOf("/// POINTS NOT YET CONFIRMED")) + "\nkeptResults", {
+    resultsMem: structuredClone(outbox), pendingMem: [], ENGINE_ID: "e1", RESULT_KEEP_MS: Infinity, PENDING_KEEP_MS: Infinity,
+  });
+  const retry = await restored(A);
+  check("a restored partial upload retries in dispatch order and keeps legacy results FIFO",
+    retry[0].question === outbox.at(-1).question && retry[1].question === outbox[0].question);
   const calls = [];
   const signedIn = {
     boardVerifyOn: () => true, computeHeld: () => false, verifierId: () => A,
@@ -458,7 +469,7 @@ page.giveBack = () => { page.returned++; page.heldPack = null; page.packQueue = 
 page.readSignal = async () => { page.reads++; return { open: 0, urgent: 0 }; };
 page.packRowOnce = async () => { page.measured++; return true; };
 page.boardSync = async () => { page.asked++; return null; };
-const client = runInNewContext(source.slice(source.indexOf("async function prepareBoardRow("), source.indexOf("function boardSyncBody(")) +
+const client = runInNewContext(orderSource + source.slice(source.indexOf("async function prepareBoardRow("), source.indexOf("function boardSyncBody(")) +
   source.slice(source.indexOf("const idleWaitMs ="), source.indexOf("function keepRow8(")) +
   "\n({ workOnce8, refill8, idleWaitMs });", page);
 const pack = (lease) => ({ proto: 8, lease, next: 0, tasks: [{ question: lease }], done: new Set() });
@@ -474,6 +485,16 @@ const pack = (lease) => ({ proto: 8, lease, next: 0, tasks: [{ question: lease }
   spare.next++;
   await client.workOnce8("device");
   check("ordinary work resumes in grant order after a priority row", page.heldPack === older && page.packQueue[0] === spare);
+  older.tasks[older.next] = { question: "bulk", zone: 3, dispatch_order: "03:1:000003" };
+  spare.tasks[spare.next] = { question: "requested", zone: 1, dispatch_order: "01:1:000010" };
+  await client.workOnce8("device");
+  check("zone 01 crosses a held zone 03 pack", page.heldPack === spare);
+  older.tasks[older.next] = { question: "review", zone: 1, dispatch_order: "01:0:000011" };
+  await client.workOnce8("device");
+  check("same-zone verification keeps the server dispatch order", page.heldPack === older);
+  spare.tasks[spare.next] = { question: "earlier", zone: 1, dispatch_order: "01:0:000002" };
+  await client.workOnce8("device");
+  check("an earlier FIFO position wins even in a later grant", page.heldPack === spare);
   page.resultsMem = [{ question: "human", zone: 0, at: page.Date.now() }];
   page.syncNotBefore = page.Date.now() + 600000;
   client.refill8("device");
@@ -481,6 +502,18 @@ const pack = (lease) => ({ proto: 8, lease, next: 0, tasks: [{ question: lease }
   page.measured = page.asked = page.syncNotBefore = 0;
   page.resultsMem = [];
   page.packQueue = [];
+}
+{
+  const legacy = { heldPack: pack("older"), aheadHeld: pack("newer"), aheadAsk: null };
+  legacy.heldPack.unsent = [{question:"finished"}];
+  legacy.heldPack.tasks[0].dispatch_order = "03:1:000001";
+  legacy.aheadHeld.tasks[0].dispatch_order = "01:1:000002";
+  const select = runInNewContext(orderSource + source.slice(source.indexOf("function selectLegacyBoardPack("),
+    source.indexOf("/// …GIVEN BACK on every way out")) + "\nselectLegacyBoardPack", legacy);
+  const old = legacy.heldPack;
+  select();
+  check("a protocol 7 prefetch keeps the deferred pack and its unsent results",
+    legacy.heldPack.lease === "newer" && (await legacy.aheadAsk).bufferedPack === old && old.unsent[0].question === "finished");
 }
 let finishSync;
 page.heldPack = { ...pack("old"), next: 1, done: new Set(["old"]) };
@@ -788,6 +821,8 @@ await pricedDb.run("UPDATE state_compute_work SET lease_until=NULL,leased_to=NUL
 await pricedDb.run(`INSERT INTO record_candidate_answers(question,engine,device,owner,net,canon,result,work,at)
   SELECT id,'e1','prior-campus-device',?,'','ok','{}',1,? FROM state_compute_work WHERE state='open'`,pilotDevice,new Date().toISOString());
 await pricedDb.run("UPDATE state_compute_scheduling SET zone=0 WHERE id=(SELECT question FROM relation_task_consumers WHERE ref LIKE 'rcs-a|%' LIMIT 1)");
+await pricedDb.run(`UPDATE state_compute_scheduling s SET zone=1,zone_position=CASE WHEN d.ref LIKE 'rcs-b|%' THEN 9007199254740993 ELSE 9007199254740992 END
+  FROM relation_task_consumers d WHERE d.question=s.id AND (d.ref LIKE 'rcs-b|%' OR d.ref LIKE 'rcs-oversized|%')`);
 for (const proc of [0,1]) {
   await setDial(pricedEnv,"sync_proc",proc,"fixture");
   await pricedDb.run("UPDATE entity_compute_devices SET next_at=NULL WHERE id=?",pilotDevice);
@@ -796,7 +831,11 @@ for (const proc of [0,1]) {
     waiting.empty && waiting.wait_reason==="independent_witness" && !waiting.pack);
   const peer=await pilotSync({verifier:"7".repeat(24)});
   check("the client sees zone 00 only on the priority row on path "+proc,
-    peer.pack?.tasks[0].identity==="rcs-a" && peer.pack.tasks[0].zone===0 && peer.pack.tasks.slice(1).every(t=>t.zone==null));
+    peer.pack?.tasks[0].identity==="rcs-a" && peer.pack.tasks[0].zone===0 && peer.pack.tasks.slice(1).every(t=>t.zone>0 && typeof t.dispatch_order==="string"));
+  const exact = peer.pack.tasks.filter(t => t.zone === 1);
+  check("adjacent 64-bit FIFO positions survive dispatch on path "+proc, exact.length === 2 &&
+    exact[0].identity === "rcs-oversized" && exact[1].identity === "rcs-b" &&
+    exact[1].dispatch_order === "01:0:" + (9007199254740993n + (1n << 63n)).toString().padStart(20,"0") + ":" + exact[1].question);
   check("an independent device receives labelled verification work on path "+proc,
     peer.pack?.tasks.length && peer.pack.tasks.every(t=>t.dispatch_phase==="verification"));
   await pricedDb.run("UPDATE entity_compute_devices SET next_at=NULL WHERE id=?","7".repeat(24));

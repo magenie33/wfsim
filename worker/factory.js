@@ -68,7 +68,10 @@ export function packTaskOf(q) {
   const p = q.demands[0] && q.demands[0].producer;
   const task = p === 'build_workflow' ? workflowWork(q)
     : p === 'board_order' || BOARD_PRODUCERS[p] ? boardPackTask(q) : null;
-  if (task && (q.zone === 0 || q.zone === '0')) task.zone = 0;
+  if (task && q.zone != null) {
+    task.zone = Number(q.zone);
+    task.dispatch_order = q.dispatch_order;
+  }
   return task;
 }
 

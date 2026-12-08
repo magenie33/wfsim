@@ -237,6 +237,8 @@ pub fn timestamp() -> String {
 pub struct Pending {
     #[serde(default)]
     pub urgent: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dispatch_order: Option<String>,
     pub engine: String,
     pub path: String,
     pub body: Value,
@@ -264,6 +266,7 @@ mod tests {
             &dir.join("pending.json"),
             &vec![Pending {
                 urgent: false,
+                dispatch_order: None,
                 engine: "engine".into(),
                 path: "/sync".into(),
                 body: serde_json::json!({"score":1.2345678901234567}),
