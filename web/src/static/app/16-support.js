@@ -421,7 +421,10 @@ function renderSupport() {
   }
   renderSupportCounts();
   loadHomeTally();
-  if (["#method", "#usage"].includes(location.hash)) $(location.hash.slice(1)).open = true;
+  if (["#method", "#usage"].includes(location.hash)) {
+    const target = $(location.hash.slice(1));
+    if (target) target.open = true;
+  }
 }
 
 /// Only measured targets change. Animation stops at the fetched value.

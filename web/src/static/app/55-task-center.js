@@ -49,7 +49,7 @@ function retryUserTaskDelivery() {
   }, 10_000);
 }
 function userTaskFailed(error) {
-  userTaskError = String(error.message || error);
+  userTaskError = String((error && error.message) || error || "");
   scheduleUserTasks();
 }
 function scheduleUserTasks(kind) {

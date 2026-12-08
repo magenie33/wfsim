@@ -412,17 +412,36 @@ function recommendationOwner() {
   return id;
 }
 async function recommendationCall(path, body) {
-  const response = await fetch(path, { method: body ? "POST" : "GET", credentials: "same-origin", cache: "no-cache",
-    headers: body ? { "content-type": "application/json" } : {}, ...(body ? { body: JSON.stringify(body) } : {}), signal: timeoutSignal(15000) });
-  const value = await response.json();
-  if (value.reason === "day_changed") {
-    recommendationPeriod(value); recommendationAccount.known.clear(); recommendationAccount.pending.clear();
-    if (recommendationLibrary) recommendationLibrary.heat = null;
+  const retryable = !body || path === "/api/recommendations/state";
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const response = await fetch(path, { method: body ? "POST" : "GET", credentials: "same-origin", cache: "no-cache",
+        headers: body ? { "content-type": "application/json" } : {}, ...(body ? { body: JSON.stringify(body) } : {}), signal: timeoutSignal(15000) });
+      let value = null;
+      try { value = await response.json(); } catch (_) { value = null; }
+      if (!value || typeof value !== "object") {
+        if (retryable && attempt === 0 && response.status >= 500) {
+          await new Promise(resolve => setTimeout(resolve, 800));
+          continue;
+        }
+        throw new Error("Recommendations are unavailable. Try again.");
+      }
+      if (value.reason === "day_changed") {
+        recommendationPeriod(value); recommendationAccount.known.clear(); recommendationAccount.pending.clear();
+        if (recommendationLibrary) recommendationLibrary.heat = null;
+      }
+      if (!response.ok || !value.ok) throw Object.assign(new Error(value.reason === "rate_limited" ? "Too many requests. Try again shortly."
+        : value.reason === "day_changed" ? "The UTC day changed. Try again."
+        : value.reason === "not_signed_in" ? "Sign in first." : "Recommendations are unavailable. Try again."), { code: value.reason });
+      return value;
+    } catch (error) {
+      if (retryable && attempt === 0 && !error?.code) {
+        await new Promise(resolve => setTimeout(resolve, 800));
+        continue;
+      }
+      throw error;
+    }
   }
-  if (!response.ok || !value.ok) throw Object.assign(new Error(value.reason === "rate_limited" ? "Too many requests. Try again shortly."
-    : value.reason === "day_changed" ? "The UTC day changed. Try again."
-    : value.reason === "not_signed_in" ? "Sign in first." : "Recommendations are unavailable. Try again."), { code: value.reason });
-  return value;
 }
 async function loadRecommendationPoints() {
   const account = recommendationOwner();
@@ -569,7 +588,8 @@ async function loadLibraryRecommendations(w, all) {
       }
     }
   } catch (error) {
-    data.error = String(error.message || error);
+    if (recommendationLibrary !== data || presetWeapon() !== w.id) return;
+    data.error = String((error && error.message) || error || "");
     for (const surface of new Set(nodes.map(node => node.dataset.recommendSurface))) recommendationFailure(error, surface, stage);
   }
   finally {
