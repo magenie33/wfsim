@@ -2526,7 +2526,7 @@ fn nami_solo_evolution_choices_apply_to_their_own_events() {
     assert!(!params.precombat().iter().any(|a| a.action == PreAction::Equip));
     assert!(params.melee_perks.finisher_kill_regen.is_none());
     let heal = panel("nami_solo_masters_flourish");
-    assert_eq!(heal.melee_perks.finisher_kill_regen, Some((20., 10.)));
+    assert_eq!(heal.melee_perks.finisher_kill_regen, Some((40., 10.)));
     assert_eq!(heal.melee_perks.incarnon_mobility, Some((0.2, 0.2)));
     let blade = WeaponBase::from_data("nami_solo", false, &["nami_solo_lone_blade"]);
     for (manual, solo, expected) in [(false, false, 0.7), (true, false, 1.), (false, true, 1.)] {

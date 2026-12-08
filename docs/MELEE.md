@@ -752,8 +752,8 @@ in seconds. Drawing after at least one frame away opens a fresh window. The
 dedicated melee equipment flag controls Lone Blade independently.
 
 Master's Flourish grants a ten-second recovery window on a lethal direct
-ground finisher or a successful Mercy. The upgrade grants 20 health per
-second for ten seconds. The description displays 40. Healing accrues over
+ground finisher or a successful Mercy. The effective rate is 40 health per second for ten seconds, as confirmed
+in the [Jade Shadows patch notes](https://www.warframe.com/patch-notes/pc/36-0-0). Healing accrues over
 the window; its individual tick and repeat-kill refresh still lack an HP trace.
 [Nami Solo Incarnon Genesis](https://wiki.warframe.com/w/Nami_Solo_Incarnon_Genesis)
 
