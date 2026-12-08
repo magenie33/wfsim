@@ -397,6 +397,11 @@ unrecognised id `403`)
   "next_ms": 420000, "dials": { "pack8_ms": 600000, "...": "every key of SYNC_CLIENT_DIALS" } }
 ```
 
+A packed task with `zone: 0` runs at the next row boundary ahead of ordinary
+rows in held packs. Its completed answer is eligible for immediate upload,
+including while the next work request is gated. A missing zone uses ordinary
+batching. Clients retain the lease and retry unacknowledged answers.
+
 - `taken`: recorded — including a result recorded before and sent again.
   `dropped`: never recorded, with `why`: `not_held` (another client took the row
   since) or `stale_engine`. Either way the client deletes the result.

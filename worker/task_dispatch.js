@@ -31,12 +31,12 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
       // THE RACE IS THE DATABASE'S, and so is the cap on what one witness holds.
       const took = await db.prepare(`UPDATE state_compute_work SET ${SUPERSEDE}, lease = ?2::text, lease_until = ?3::text, leased_to = ?4::text, leased_at = ?1::text
           WHERE id = ?5::text AND state = ?6::text AND factory_takeable(lease_until, leased_at, ?1::text, ?8::bigint)
-            AND (SELECT count(*) FROM state_compute_work h WHERE h.leased_to = ?4::text AND h.lease_until > ?1::text) < ?7::bigint`)
-        .bind(at, lease, iso(now + verbs[q.verb].lease_ms), w.device, q.id, q.state, most, ceilingS(d.row_ceiling_ms)).run();
-      if (took.meta.changes) {
+            AND (SELECT count(*) FROM state_compute_work h WHERE h.leased_to = ?4::text AND h.lease_until > ?1::text) < ?7::bigint RETURNING zone`)
+        .bind(at, lease, iso(now + verbs[q.verb].lease_ms), w.device, q.id, q.state, most, ceilingS(d.row_ceiling_ms)).first();
+      if (took) {
         if (!w.official) await charge(db, q);
         for (const d of wanted) await onLease(env, { ...d, payload: JSON.parse(d.payload) }, now);
-        return { lease, question: q.id, review: q.review, verb: q.verb, request: JSON.parse(q.request), due_at: q.due_at,
+        return { lease, question: q.id, zone: took.zone, review: q.review, verb: q.verb, request: JSON.parse(q.request), due_at: q.due_at,
           demands: wanted.map((d) => ({ producer: d.producer, ref: d.ref, payload: JSON.parse(d.payload) })) };
       }
       const held = await db.prepare("SELECT count(*) AS n FROM state_compute_work WHERE leased_to = ? AND lease_until > ?").bind(w.device, at).first();
@@ -119,7 +119,7 @@ export function createDispatch({ verbs, onLease, liveDemands, sift, restate, res
     }
     const questions = kept
       .sort((a, b) => a.zone-b.zone || Number(b.review)-Number(a.review) || a.zone_position-b.zone_position || a.id.localeCompare(b.id))
-      .map((q) => ({ question: q.id, review: q.review, verb: q.verb, request: JSON.parse(q.request), due_at: q.due_at,
+      .map((q) => ({ question: q.id, zone: q.zone, review: q.review, verb: q.verb, request: JSON.parse(q.request), due_at: q.due_at,
         demands: demands.get(q.id) || [] }));
     return questions.length ? { lease, lease_ms, questions } : null;
   }

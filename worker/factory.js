@@ -66,9 +66,10 @@ export function workOf(leased) {
 /// …AND ONE QUESTION OF A PACK (`nextPack`); only a board row is packed today.
 export function packTaskOf(q) {
   const p = q.demands[0] && q.demands[0].producer;
-  if(p==='build_workflow') return workflowWork(q);
-  if(p==='board_order') return boardPackTask(q);
-  return BOARD_PRODUCERS[p] ? boardPackTask(q) : null;
+  const task = p === 'build_workflow' ? workflowWork(q)
+    : p === 'board_order' || BOARD_PRODUCERS[p] ? boardPackTask(q) : null;
+  if (task && (q.zone === 0 || q.zone === '0')) task.zone = 0;
+  return task;
 }
 
 /// WHAT A LEASED QUESTION IS, for a device list: its kind and its public facts.

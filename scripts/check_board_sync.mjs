@@ -462,6 +462,26 @@ const client = runInNewContext(source.slice(source.indexOf("async function prepa
   source.slice(source.indexOf("const idleWaitMs ="), source.indexOf("function keepRow8(")) +
   "\n({ workOnce8, refill8, idleWaitMs });", page);
 const pack = (lease) => ({ proto: 8, lease, next: 0, tasks: [{ question: lease }], done: new Set() });
+{
+  const older = pack("older"), spare = pack("spare");
+  older.receivedAt = 1;
+  spare.receivedAt = 2;
+  spare.tasks = [{ question: "human", zone: 0 }, { question: "background" }];
+  page.heldPack = older;
+  page.packQueue = [spare];
+  await client.workOnce8("device");
+  check("a zone 00 spare runs at the next row boundary", page.heldPack === spare && page.packQueue[0] === older);
+  spare.next++;
+  await client.workOnce8("device");
+  check("ordinary work resumes in grant order after a priority row", page.heldPack === older && page.packQueue[0] === spare);
+  page.resultsMem = [{ question: "human", zone: 0, at: page.Date.now() }];
+  page.syncNotBefore = page.Date.now() + 600000;
+  client.refill8("device");
+  check("one fresh zone 00 result flushes while refill is gated", page.asked === 1);
+  page.measured = page.asked = page.syncNotBefore = 0;
+  page.resultsMem = [];
+  page.packQueue = [];
+}
 let finishSync;
 page.heldPack = { ...pack("old"), next: 1, done: new Set(["old"]) };
 page.syncInFlight = new Promise((ok) => { finishSync = ok; }).then(() => { page.packQueue.push(pack("next")); page.syncInFlight = null; });
@@ -670,6 +690,25 @@ page.measureRow = async () => {
 await client.workOnce8("device");
 page.syncInFlight = null;
 
+{
+  const priority = pack("priority");
+  priority.tasks[0] = { question: "priority", zone: 0, record: { weapon: "lex" } };
+  page.heldPack = priority;
+  page.resultsMem = [];
+  let finish;
+  const busy = new Promise(resolve => { finish = resolve; });
+  page.syncInFlight = busy.finally(() => { page.syncInFlight = null; });
+  page.measureRow = async () => ({ score: 1 });
+  const uploads = [];
+  page.boardSync = async (_, opts) => { uploads.push([opts.want, page.resultsMem[0]?.question]); };
+  await measure("device", priority);
+  check("an urgent answer is retained while another sync is in flight", page.resultsMem[0]?.zone === 0 && !uploads.length);
+  finish();
+  await busy;
+  await new Promise(resolve => setImmediate(resolve));
+  check("the urgent answer uploads as soon as the in-flight sync finishes", JSON.stringify(uploads) === '[[0,"priority"]]');
+}
+
 console.log("\nreference core-second pilot");
 const pricedDb = await testDb("library");
 const model = "a".repeat(64), policy = { engine: "e1", model, percent: 10, target_rcs_ms: 600_000, max_rcs_ms: 720_000,
@@ -748,6 +787,7 @@ check("an expired pilot returns even enrolled clients to normal packs", grantIds
 await pricedDb.run("UPDATE state_compute_work SET lease_until=NULL,leased_to=NULL,lease=NULL");
 await pricedDb.run(`INSERT INTO record_candidate_answers(question,engine,device,owner,net,canon,result,work,at)
   SELECT id,'e1','prior-campus-device',?,'','ok','{}',1,? FROM state_compute_work WHERE state='open'`,pilotDevice,new Date().toISOString());
+await pricedDb.run("UPDATE state_compute_scheduling SET zone=0 WHERE id=(SELECT question FROM relation_task_consumers WHERE ref LIKE 'rcs-a|%' LIMIT 1)");
 for (const proc of [0,1]) {
   await setDial(pricedEnv,"sync_proc",proc,"fixture");
   await pricedDb.run("UPDATE entity_compute_devices SET next_at=NULL WHERE id=?",pilotDevice);
@@ -755,6 +795,8 @@ for (const proc of [0,1]) {
   check("an exhausted witness gets the independent-verification reason on path "+proc,
     waiting.empty && waiting.wait_reason==="independent_witness" && !waiting.pack);
   const peer=await pilotSync({verifier:"7".repeat(24)});
+  check("the client sees zone 00 only on the priority row on path "+proc,
+    peer.pack?.tasks[0].identity==="rcs-a" && peer.pack.tasks[0].zone===0 && peer.pack.tasks.slice(1).every(t=>t.zone==null));
   check("an independent device receives labelled verification work on path "+proc,
     peer.pack?.tasks.length && peer.pack.tasks.every(t=>t.dispatch_phase==="verification"));
   await pricedDb.run("UPDATE entity_compute_devices SET next_at=NULL WHERE id=?","7".repeat(24));

@@ -418,7 +418,7 @@ async function viaProcedure(x, given) {
     case "busy": return idle({ busy: true });
     case "alone": return alone(x, base, () => idle({}, false));
     case "pack": return packed(x, base, () => idle({}, false), r.lease, r.short ? d.pack_lease_ms : d.sync_lease_ms,
-      r.questions.map((q) => ({ question: q.question, review: q.review, verb: q.verb, request: JSON.parse(q.request), due_at: q.due_at,
+      r.questions.map((q) => ({ question: q.question, zone: q.zone, review: q.review, verb: q.verb, request: JSON.parse(q.request), due_at: q.due_at,
         demands: q.demands.map((m) => ({ producer: m.producer, ref: m.ref, payload: JSON.parse(m.payload) })) })), true);
     default: return idle();
   }
