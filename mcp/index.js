@@ -46,13 +46,40 @@ async function agentKey(env, request) {
   return agent;
 }
 
-/// THE ALLOWANCE (worker/agents.js MCP_LIMITS): per address without a key, per
-/// key with one. Only a tool call counts; the handshake and the list are free.
+/// Coarse unauthenticated subnet bucket: IPv4 /24 or IPv6 /48.
+function subnetOf(ip) {
+  if (!ip) return "unknown";
+  const v4 = ip.match(/^(\d+\.\d+\.\d+)\.\d+$/);
+  if (v4) return `${v4[1]}.0/24`;
+  if (ip.includes(":")) {
+    const parts = ip.toLowerCase().split(":");
+    return `${parts.slice(0, 3).join(":")}::/48`;
+  }
+  return ip;
+}
+
+/// THE ALLOWANCE (worker/agents.js MCP_LIMITS): per address and subnet without
+/// a key, per key with one. Only tool calls spend the tool allowance; handshake
+/// and list methods have their own flood cap (`HANDSHAKE_LIMIT`).
 async function overLimit(env, request, agent) {
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
   const limiter = agent ? env.KEY_LIMIT : env.ADDRESS_LIMIT;
-  if (!limiter) return false;
-  const key = agent ? `key:${agent.id}` : `ip:${request.headers.get("cf-connecting-ip") || "unknown"}`;
-  const { success } = await limiter.limit({ key });
+  if (limiter) {
+    const key = agent ? `key:${agent.id}` : `ip:${ip}`;
+    const { success } = await limiter.limit({ key });
+    if (!success) return true;
+  }
+  if (!agent && env.SUBNET_LIMIT) {
+    const { success } = await env.SUBNET_LIMIT.limit({ key: `net:${subnetOf(ip)}` });
+    if (!success) return true;
+  }
+  return false;
+}
+
+async function overHandshakeLimit(env, request, agent) {
+  if (agent || !env.HANDSHAKE_LIMIT) return false;
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  const { success } = await env.HANDSHAKE_LIMIT.limit({ key: `hs:${ip}` });
   return !success;
 }
 
@@ -210,7 +237,10 @@ export default {
       return new Response(JSON.stringify({ jsonrpc: "2.0", id: msg.id, error: { code: -32001, message: "bad_key: register again at " + SITE + "/auth.md" } }),
         { status: 401, headers: { "content-type": "application/json", "www-authenticate": `Bearer resource_metadata="https://mcp.wfsim.app${METADATA}"`, ...CORS } });
     }
-    if (msg.method === "tools/call" && await overLimit(env, request, agent)) {
+    const limited = msg.method === "tools/call"
+      ? await overLimit(env, request, agent)
+      : await overHandshakeLimit(env, request, agent);
+    if (limited) {
       return new Response(JSON.stringify({ jsonrpc: "2.0", id: msg.id, error: { code: -32029, message: `rate_limited: see ${SITE}/auth.md` } }),
         { status: 429, headers: { "content-type": "application/json", "retry-after": "60", ...CORS } });
     }

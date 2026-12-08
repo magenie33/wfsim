@@ -17,7 +17,7 @@ export const SCOPES_BEFORE_CLAIM = ["read"];
 export const SCOPES_CLAIMED = ["read", "builds"];
 /// THE MCP SERVER'S ALLOWANCE, per minute — enforced by `mcp/wrangler.jsonc`'s
 /// limiters and stated from here; `check_agents` holds the two equal.
-export const MCP_LIMITS = { per_address: 30, per_key: 120 };
+export const MCP_LIMITS = { per_address: 10, per_key: 120 };
 const NAME_MAX = 64;
 const CLAIM_SECONDS = 600;
 const CLAIM_RESEND_SECONDS = 60;
