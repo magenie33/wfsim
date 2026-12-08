@@ -18,6 +18,8 @@ pub enum EvoEffect {
     ShardGrowth(usize, f64, f64),
     ComboOnShard(f64),
     ShardEcho(f64, f64),
+    FinisherKillRegen { rate: f64, seconds: f64 },
+    IncarnonMobility { sprint: f64, parkour: f64 },
     FinisherRadius(f64),
     NeutralStunChance(f64),
     FinisherStunRadius(f64),

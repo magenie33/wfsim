@@ -83,6 +83,8 @@ impl EvolutionDef {
                 | EvoEffect::DamageField(..)
                 | EvoEffect::FinisherStunRadius(..)
                 | EvoEffect::NeutralStunChance(..)
+                | EvoEffect::FinisherKillRegen { .. }
+                | EvoEffect::IncarnonMobility { .. }
                 | EvoEffect::FinisherRadius(..)
                 | EvoEffect::ShardEcho(..)
                 | EvoEffect::ComboOnShard(..)
@@ -264,6 +266,7 @@ pub(super) fn stacking_card_id(
     use crate::model::BuffGrant as G;
     use crate::model::BuffTrigger as T;
     match (trigger, grant) {
+        (T::Equip, G::FireRate) => "on_equip_fire_rate",
         (T::Firing, G::FireRate) => "on_firing_fire_rate",
         (T::Firing, G::BaseDamage) => "on_firing_damage",
         (T::Firing, G::Multishot) => "on_firing_multishot",

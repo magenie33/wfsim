@@ -742,6 +742,32 @@ buckets), and what the form MAKES, a gated clause or a finisher is an
 the form, the weapon says the engine arms it on a heavy only
 (`melee_incarnon_slam_arms_unmodelled`).
 
+### Nami Solo combat windows
+
+Brigand's Frenzy earns one four-second attack-speed window on the opening
+draw. Setting its opening stack to zero represents a weapon already held.
+Stance contacts and the heavy attack that activates Incarnon preserve the
+original expiry. The single-weapon rotation has no mid-fight holster action.
+
+Master's Flourish grants a ten-second recovery window on a lethal direct
+ground finisher or a successful Mercy. The simulator accrues 40 health per
+second and restarts the window on another qualifying kill. The client
+description supplies the effective rate. The underlying upgrade stores 20;
+the individual healing tick and the repeat-kill behavior still need a
+health-bar trace. [Nami Solo Incarnon Genesis](https://wiki.warframe.com/w/Nami_Solo_Incarnon_Genesis)
+
+In a moving 3D scene, `player_travel.sprinting` or `player_travel.parkour`
+applies the corresponding 20% movement bonus during the active Incarnon
+window. Parkour takes precedence when both flags are set.
+
+For both tier-two options, the weapon upgrade adds 80 to the 172 direct
+base. On a stance contact with multiplier S, the modeled direct base is
+172 × S + 80. The additive CO term reads the original base. This follows the
+[Magistar flat-damage measurements](measurements/M79-flat-base-add-and-eclipse.md).
+A Nami Solo damage readback with the same pre-hit status count can distinguish
+the two bases. With a single status and rank-five Condition Overload the
+difference is about 64 damage per 1x CO reference before mitigation.
+
 ### …and the Okina's, which also MAKES something
 
 The Okina's Incarnon Form turns every kill into a SPECTRAL DAGGER

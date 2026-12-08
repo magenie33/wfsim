@@ -115,6 +115,8 @@ pub(super) fn effect(v: &Value) -> Option<EvoEffect> {
         }),
         "stun_radius_on_transform_or_finisher" => EvoEffect::FinisherStunRadius(f(v, "value")?),
         "stun_on_neutral_contact" => EvoEffect::NeutralStunChance(f(v, "value")?),
+        "finisher_kill_regen" => EvoEffect::FinisherKillRegen { rate: f(v, "health_per_second")?, seconds: f(v, "seconds")? },
+        "incarnon_mobility" => EvoEffect::IncarnonMobility { sprint: f(v, "sprint")?, parkour: f(v, "parkour")? },
         "radial_on_finisher" => EvoEffect::FinisherRadius(f(v, "radius_m")?),
         "shard_echo" => EvoEffect::ShardEcho(f(v,"value")?, f(v,"duration")?),
         "combo_on_shard" => EvoEffect::ComboOnShard(f(v,"value")?),

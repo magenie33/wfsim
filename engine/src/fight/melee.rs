@@ -756,6 +756,9 @@ pub(super) fn after_swing(
                 {
                     incarnon.in_base_form = false;
                     incarnon.incarnon_until = t + window;
+                    if let Some((sprint, parkour)) = params.melee_perks.incarnon_mobility {
+                        arc.wielder_at(&params.tenno, t).start_incarnon_motion(sprint, parkour, t + window);
+                    }
                     stun_radius = params.melee_perks.finisher_stun_radius;
                     record_weapon(params, rec, ammo, incarnon);
                 }

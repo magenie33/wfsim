@@ -250,6 +250,8 @@ pub struct MeleePerks {
     pub shard_growth: Option<(usize, f64, f64)>,
     pub combo_on_shard: f64,
     pub shard_echo: Option<(f64, f64)>,
+    pub finisher_kill_regen: Option<(f64, f64)>,
+    pub incarnon_mobility: Option<(f64, f64)>,
     pub finisher_radius: f64,
     pub neutral_stun_chance: f64,
     pub finisher_stun_radius: f64,
