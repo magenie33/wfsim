@@ -30,13 +30,13 @@
        `shell` REPLACES it per page, so a weapon page describes the weapon. -->
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"WFSim","url":"https://wfsim.app/","applicationCategory":"GameApplication","operatingSystem":"Any","browserRequirements":"Requires WebAssembly","description":"A Warframe calculator that simulates the fight instead of estimating it - builder, simulator, optimizer. Every formula cites its source.","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"license":"https://www.gnu.org/licenses/agpl-3.0.html","codeRepository":"https://github.com/magenie33/wfsim"}</script>
   <meta name="twitter:card" content="summary" />
+  <!-- THE ENGINE IS ASKED FOR WITH THE PAGE, before the stylesheet so the
+       deferred-preload script runs without waiting on style.css and overlaps
+       app.js's download. `crossorigin` matches `engineCompile`'s fetch. -->
+  <link rel="preload" href="/pkg/wfsim_wasm_bg.wasm" as="fetch" crossorigin />
   <!-- Absolute asset paths: with real-path routing the document can sit at
        /weapons/<Wiki_Name>, so relative URLs would resolve wrong. -->
   <link rel="stylesheet" href="/style.css" />
-  <!-- THE ENGINE IS ASKED FOR WITH THE PAGE, so its download overlaps app.js's
-       instead of queueing behind it. `engineCompile`'s fetch takes this response
-       only while the two requests match: `crossorigin` is what makes them. -->
-  <link rel="preload" href="/pkg/wfsim_wasm_bg.wasm" as="fetch" crossorigin />
   <link rel="icon" type="image/svg+xml" href="/logo.svg" />
   <link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/json" />
   <!-- A BLANK PAGE MUST NEVER BE SILENT.
