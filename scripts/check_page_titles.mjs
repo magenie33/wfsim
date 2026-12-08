@@ -49,8 +49,8 @@ for (const [lang, htmlLang, expect] of [
   ["tc", "zh-Hant", "托里德 (Torid)"],
   ["ja", "ja", "ビルド"],
   ["ko", "ko", "모딩"],
-  ["pt", "pt-BR", "Melhor Build"],
-  ["es", "es", "Mejor Build"],
+  ["pt", "pt-BR", "Builds Simulados"],
+  ["es", "es", "Builds Simulados"],
   ["ru", "ru", "Торид (Torid)"],
 ]) {
   const loc = localizeHtml(toridHtml, lang, "/weapons/Torid", null, seo);

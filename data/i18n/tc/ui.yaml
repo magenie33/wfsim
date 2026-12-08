@@ -3,6 +3,8 @@
 # Generated from zh core UI via OpenCC (s2twp) locked to DE official tc
 # Warframe terminology; community PRs welcome for native phrasing polish.
 ui:
+  "Warframe Builder, Simulator & Optimizer": "Warframe 配卡器、模擬器與最佳化器"
+  "Build. Simulate. Optimize.": "配卡、模擬、最佳化。"
   "Saved on this device · sync needs attention": "已儲存在此裝置，請檢視同步狀態"
   "Apply to {name}": "應用到「{name}」"
   "account sync enabled - click to keep it on this browser only": "已啟用賬戶同步，點選改為僅儲存在此裝置"
@@ -936,7 +938,7 @@ ui:
   "Environment": "環境"
   "Erase": "擦除"
   "Expand all": "全部展開"
-  "Every formula cites its source, and every golden test is calibrated against a real in-game run.": "每一條公式都註明出處，每一個 golden test 都對著一次真實的遊戲內實測校準。"
+  "Every formula cites its source, and every golden test is calibrated against a real in-game run.": "每一條公式都註明出處，每一項校準測試皆對照遊戲內實測核驗。"
   "In-game measurement records and how WFSim uses Warframe Wiki references": "遊戲內實測記錄與 Warframe Wiki 參考說明"
   "Every hit, sorted": "每一次命中，分類"
   "Evolution presets": "進化預設"
@@ -1302,7 +1304,7 @@ ui:
   "Submit": "提交"
   "Support WFSim": "支援 WFSim"
   "Support": "支援"
-  "Warframe Calculator": "星際戰甲配卡與 DPS 計算器"
+  "Warframe Calculator": "Warframe 配卡器、模擬器與最佳化器"
   "Warframe build & DPS": "星際戰甲配卡與 DPS"
   "Warframe build": "星際戰甲配卡"
   "All {n} Warframe weapons": "星際戰甲全部 {n} 把武器"

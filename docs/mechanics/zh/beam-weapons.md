@@ -1,6 +1,6 @@
 # 【Warframe｜星际战甲】射线武器（持续型武器）计算机制全解析
 
-> **整理与署名**：WFSim（WF模拟）｜[wfsim.app](https://wfsim.app)  
+> **整理与署名**：WFSim｜[wfsim.app](https://wfsim.app)  
 > **范围**：Warframe 持续型（射线）武器的伤害结算、预热曲线、多重合并与扩散机制。
 
 ---
@@ -470,4 +470,4 @@ flowchart LR
 
 ---
 
-*本文由 **WFSim（WF模拟）** 整理发布，欢迎在保留署名的前提下自由转发。更多武器底层机制与精确伤害计算请访问：[wfsim.app](https://wfsim.app)*
+*本文由 **WFSim** 整理发布，欢迎在保留署名的前提下自由转发。更多武器底层机制与精确伤害计算请访问：[wfsim.app](https://wfsim.app)*

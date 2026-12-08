@@ -906,9 +906,9 @@ def page_shell(
     lbl_language = "语言" if zh else "Language"
     lbl_theme_row = "主题" if zh else "Theme"
     lbl_support = "支持" if zh else "Support"
-    lbl_support_title = "支持 WF模拟" if zh else "Support WFSim"
+    lbl_support_title = "支持 WFSim" if zh else "Support WFSim"
     lbl_theme = "切换浅色/深色主题" if zh else "Toggle light / dark"
-    lbl_compute = "为 WF模拟 贡献算力" if zh else "Help compute WFSim"
+    lbl_compute = "为 WFSim 贡献算力" if zh else "Help compute WFSim"
     lbl_contrib = "贡献者" if zh else "Contributors"
     lbl_projects = "社区项目" if zh else "Community Projects"
     lbl_qq = "QQ 群" if zh else "QQ group"
@@ -1044,7 +1044,7 @@ def page_shell(
 </main>
 <footer class="footer">
   <div class="footer-inner">
-    <span>{"WF模拟 是非官方粉丝项目，与 Digital Extremes 无关。" if zh else "WFSim is an unofficial fan project, not affiliated with or endorsed by Digital Extremes."}</span>
+    <span>{"WFSim 是非官方粉丝项目，与 Digital Extremes 无关。" if zh else "WFSim is an unofficial fan project, not affiliated with or endorsed by Digital Extremes."}</span>
     · <a href="/weapons">{nav_arsenal}</a> · <a href="{mech_home}">{nav_mech}</a> · <a href="{method_home}">{nav_method}</a> · <a href="{e(other_href)}" lang="{other_lang}" data-set-lang="{other_code}">{other_lbl}</a> · <a href="{e(md_path)}">Markdown</a>
   </div>
 </footer>
@@ -1502,7 +1502,7 @@ def ship_mechanics(
                 )
             alt_art_url = zh_art_url if lang == "en" else en_art_url
             md_meta_hdr = (
-                f"> 出处：WF模拟（WFSim）机制参考 | 原文：{art_url} | 更新：{art['updated']} | English：{alt_art_url} | 引用说明：{site_url}/reuse\n\n"
+                f"> 出处：WFSim 机制参考 | 原文：{art_url} | 更新：{art['updated']} | English：{alt_art_url} | 引用说明：{site_url}/reuse\n\n"
                 if lang == "zh"
                 else f"> Source: WFSim Mechanics Reference | Canonical: {art_url} | Updated: {art['updated']} | 中文: {alt_art_url} | Reuse: {site_url}/reuse\n\n"
             )
@@ -1550,7 +1550,7 @@ def ship_mechanics(
             lbl_copy_ref = "Wiki 引用" if lang == "zh" else "Wiki <ref>"
             lbl_copied = "已复制" if lang == "zh" else "Copied"
             ai_hdr = (
-                f"出处：WF模拟（WFSim）机制参考 · {art_url} · 更新 {art['updated']}\n\n"
+                f"出处：WFSim 机制参考 · {art_url} · 更新 {art['updated']}\n\n"
                 if lang == "zh"
                 else f"Source: WFSim Mechanics Reference · {art_url} · Updated {art['updated']}\n\n"
             )

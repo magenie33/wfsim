@@ -132,9 +132,9 @@ check("edge routes all 7 localized SEO prefixes through the worker first",
 
 const seoFixture = {
   locales: {
-    zh: { html_lang: "zh-Hans", home_title: "WFSim (WF模拟) — 首页", home_desc: "中文描述",
-      weapon_title: "{name} 最佳配卡 | WFSim (WF模拟)", weapon_desc: "{name} 配卡计算",
-      weapon_modules: { "riven-analyst": "{name} 紫卡分析 | WFSim (WF模拟)" }, pages: {} },
+    zh: { html_lang: "zh-Hans", home_title: "WFSim — 首页", home_desc: "中文描述",
+      weapon_title: "{name} 最佳配卡 | WFSim", weapon_desc: "{name} 配卡计算",
+      weapon_modules: { "riven-analyst": "{name} 紫卡分析 | WFSim" }, pages: {} },
     ja: { html_lang: "ja", home_title: "WFSim — ホーム", home_desc: "日本語説明",
       weapon_title: "{name} ビルド | WFSim", weapon_desc: "{name} 計算",
       weapon_modules: { "riven-analyst": "{name} Riven分析 | WFSim" }, pages: {} },
@@ -163,7 +163,7 @@ const zhTorid = await edgeServe(get("/zh/weapons/Torid"), seoEnv);
 const zhBody = zhTorid && await zhTorid.text();
 check("edge /zh/weapons/Torid serves zh-Hans title, canonical, JSON-LD and routeLang",
   zhTorid?.status === 200 && zhBody.includes('<html lang="zh-Hans">') &&
-  zhBody.includes("<title>托里德 (Torid) 最佳配卡 | WFSim (WF模拟)</title>") &&
+  zhBody.includes("<title>托里德 (Torid) 最佳配卡 | WFSim</title>") &&
   zhBody.includes('<link rel="canonical" href="https://wfsim.app/zh/weapons/Torid" />') &&
   zhBody.includes('"inLanguage":"zh-Hans"') &&
   zhBody.includes('window.__wfsimRouteLang="zh"'),

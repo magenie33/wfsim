@@ -1,6 +1,13 @@
 # ja — core UI overlay locked to DE official client terminology.
 # Missing strings fall back cleanly to English; community PRs welcome.
 ui:
+  "Warframe Builder, Simulator & Optimizer": "Warframe ビルド作成・シミュレーター・最適化"
+  "Warframe Calculator": "Warframe ビルド作成・シミュレーター・最適化"
+  "The real Simulacrum Prime.": "真のシミュラクラム Prime。"
+  "Build. Simulate. Optimize.": "ビルド・シミュレート・最適化。"
+  "Every hit counts.": "一撃一撃を、正確に。"
+  "The first build leaderboard computed by its players.": "プレイヤーの計算力で築く初のビルドランキング。"
+  "Every formula cites its source, and every golden test is calibrated against a real in-game run.": "すべての計算式に出典を明記し、すべての検証テストを実戦計測で校正しています。"
   "Arsenal": "アーセナル"
   "Benchmark": "ベンチマーク"
   "Mechanics": "仕様解説"

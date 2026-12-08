@@ -6,6 +6,8 @@
 # localized strings in descriptions.yaml, whole sentences at a time.
 
 ui:
+  "Warframe Builder, Simulator & Optimizer": "星际战甲配卡器、模拟器与优化器"
+  "Build. Simulate. Optimize.": "配卡、模拟、寻优。"
   "Saved on this device · sync needs attention": "已保存在此设备，请查看同步状态"
   "Apply to {name}": "应用到「{name}」"
   "account sync enabled - click to keep it on this browser only": "已启用账户同步，点击改为仅保存在此设备"
@@ -300,7 +302,7 @@ ui:
   "Exporting PNG…": 正在导出高清图…
   "Image unavailable": 未能生成图片
   "drawing the card…": 正在生成卡片…
-  "Every number here is the WFSim engine's — open the link to run it yourself.": "这里的每个数字都来自 WF模拟 引擎——打开链接，自己跑一遍。"
+  "Every number here is the WFSim engine's — open the link to run it yourself.": "这里的每个数字都来自 WFSim 引擎——打开链接，自己跑一遍。"
   "Scan to open build": "扫码打开配装"
   "Stance": 架式
   "Back it ↗": "支持一下 ↗"
@@ -813,7 +815,7 @@ ui:
   "Reminder saved": 提醒已保存
   "{what} is open — {left} left": "{what} 已开启，剩余 {left}"
   "{n} reminders fired": "{n} 条提醒已触发"
-  "Reminders live in this browser and fire while WFSim is open in it, on any page.": 提醒保存在这个浏览器里，只要在这个浏览器里开着 WF模拟（任何页面都行）就会触发。
+  "Reminders live in this browser and fire while WFSim is open in it, on any page.": 提醒保存在这个浏览器里，只要在这个浏览器里开着 WFSim（任何页面都行）就会触发。
   "Your reminders": 我的提醒
   "{n} open now": "当前开启 {n} 个"
   "No reminders yet. Make one above, or with the bell on a row of a list.": 还没有提醒。在上面新建，或者点列表里某一行的铃铛。
@@ -950,8 +952,7 @@ ui:
   "Environment": 环境
   "Erase": "擦除"
   "Expand all": 全部展开
-  "Every formula cites its source, and every golden test is calibrated against a real in-game run.":
-    每一条公式都注明出处，每一个 golden test 都对着一次真实的游戏内实测校准。
+  "Every formula cites its source, and every golden test is calibrated against a real in-game run.": "每一条公式都注明出处，每一项校准测试均对照游戏内实测核验。"
   "In-game measurement records and how WFSim uses Warframe Wiki references": "游戏内实测记录与 Warframe Wiki 参考说明"
   "Every hit, sorted": 每一次命中，分类
   "Evolution presets": 进化预设
@@ -1195,7 +1196,7 @@ ui:
   "One ruler, every weapon.": 一把尺子，量全部武器。
   "A score is this engine's measurement of a build under the benchmark's fixed terms. Nobody submits a number.": "分数是本引擎在该基准的固定条件下测出的。没有人提交数字。"
   "Only builds scoring at least {share}% of their group's leader are listed.": "只列出分数达到所在分组榜首 {share}% 以上的配装。"
-  "This device computes WFSim together with the volunteers, in the background ({n} so far).": "这台设备正在后台和志愿者们一起算 WF模拟（已完成 {n} 个）。"
+  "This device computes WFSim together with the volunteers, in the background ({n} so far).": "这台设备正在后台和志愿者们一起算 WFSim（已完成 {n} 个）。"
   "Your browser does not compute the board's scores.": "你的浏览器不帮榜单计算分数。"
   "stop computing": "停止计算"
   "start computing": "开始计算"
@@ -1329,7 +1330,7 @@ ui:
   "Support": 支持
   # PAGE TITLES: what a Chinese search types. 配卡 is the players' word for a
   # build, and 星际战甲 the game's Chinese name; the site build reads these too.
-  "Warframe Calculator": 星际战甲配卡与 DPS 计算器
+  "Warframe Calculator": "星际战甲配卡器、模拟器与优化器"
   "Warframe build & DPS": 星际战甲配卡与 DPS
   "Warframe build": 星际战甲配卡
   "All {n} Warframe weapons": 星际战甲全部 {n} 把武器
@@ -1356,7 +1357,7 @@ ui:
   "Valence bonus": 效价加成幅度
   "Valence": 效价加成
   "WF Sprint": 战甲冲刺速度
-  "WFSim is an unofficial fan project, not affiliated with or endorsed by Digital Extremes. Warframe is a trademark of Digital Extremes Ltd.": WF模拟 是非官方粉丝项目，与 Digital Extremes 无从属关系，也未获其认可。Warframe 是 Digital Extremes Ltd. 的商标。
+  "WFSim is an unofficial fan project, not affiliated with or endorsed by Digital Extremes. Warframe is a trademark of Digital Extremes Ltd.": WFSim 是非官方粉丝项目，与 Digital Extremes 无从属关系，也未获其认可。Warframe 是 Digital Extremes Ltd. 的商标。
   "Warframe ability": 战甲技能
   "Warframe buffs": 战甲增益
   "Warframe": 战甲
@@ -1452,8 +1453,8 @@ ui:
   "text copied": 文字已复制
   "share…": 分享…
   "What is counted": 统计了什么
-  "WFSim counts what gets used — which pages open, whether a build was computed, a simulation or a search started and finished, whether Nona was opened, asked something or set to concise mode (never what was asked), whether the page itself failed (the kind of failure and where in WFSim's own code, never its text), a board build opened, a link shared and from which part of the page, how many presets and customs are saved, whether you are signed in (never which account) — under a random id this browser keeps. The count records no IP address and sets no cookie, and the id is not linked to anything that identifies you. With Global Privacy Control or Do Not Track on, nothing is sent. Per weapon, how many people ran a simulation or a search each day is added up and shown on the home page as its popularity ranking — totals only.": WF模拟会统计功能的使用情况——打开了哪些页面、是否算出了配装、模拟或搜索是否开始和跑完、是否打开了九九、向她提问或切到精简模式（从不记录问了什么）、页面本身是否出错（只记出错的类别和在 WF模拟 自己代码里的位置，不记错误内容）、是否打开了排行榜上的配装、是否分享了链接以及从页面哪个位置分享、保存了多少预设和自定义项、是否已登录（从不记录是哪个账号）——记在这个浏览器保存的一个随机编号下。统计不记录 IP 地址，也不设置 cookie，这个编号不与任何能识别你身份的信息关联。浏览器开启了“全局隐私控制”或“请勿追踪”时，不发送任何数据。每把武器每天有多少人跑过模拟或优化，会累加后作为首页的热度排行公开显示——只有总数。
-  "It also counts what kind of device opens it, in broad classes only — touch or mouse, a narrow or wide screen, how many processor cores in a few steps, whether it is inside WeChat or QQ — never the model or the browser, whether computing for the board carries on with the page out of sight, and, once a day, how long a small public file takes to load directly and through WFSim's Hong Kong relay.": "另外还会统计打开它的设备属于哪一大类——触屏还是鼠标、窄屏还是宽屏、处理器核数分几档、是否在微信或 QQ 里打开——从不记录型号或浏览器；页面不在眼前时，为排行榜的计算是否还在继续；以及每天一次，一个公开的小文件直连和经 WF模拟香港中转各要多久才加载完。"
+  "WFSim counts what gets used — which pages open, whether a build was computed, a simulation or a search started and finished, whether Nona was opened, asked something or set to concise mode (never what was asked), whether the page itself failed (the kind of failure and where in WFSim's own code, never its text), a board build opened, a link shared and from which part of the page, how many presets and customs are saved, whether you are signed in (never which account) — under a random id this browser keeps. The count records no IP address and sets no cookie, and the id is not linked to anything that identifies you. With Global Privacy Control or Do Not Track on, nothing is sent. Per weapon, how many people ran a simulation or a search each day is added up and shown on the home page as its popularity ranking — totals only.": WFSim会统计功能的使用情况——打开了哪些页面、是否算出了配装、模拟或搜索是否开始和跑完、是否打开了九九、向她提问或切到精简模式（从不记录问了什么）、页面本身是否出错（只记出错的类别和在 WFSim 自己代码里的位置，不记错误内容）、是否打开了排行榜上的配装、是否分享了链接以及从页面哪个位置分享、保存了多少预设和自定义项、是否已登录（从不记录是哪个账号）——记在这个浏览器保存的一个随机编号下。统计不记录 IP 地址，也不设置 cookie，这个编号不与任何能识别你身份的信息关联。浏览器开启了“全局隐私控制”或“请勿追踪”时，不发送任何数据。每把武器每天有多少人跑过模拟或优化，会累加后作为首页的热度排行公开显示——只有总数。
+  "It also counts what kind of device opens it, in broad classes only — touch or mouse, a narrow or wide screen, how many processor cores in a few steps, whether it is inside WeChat or QQ — never the model or the browser, whether computing for the board carries on with the page out of sight, and, once a day, how long a small public file takes to load directly and through WFSim's Hong Kong relay.": "另外还会统计打开它的设备属于哪一大类——触屏还是鼠标、窄屏还是宽屏、处理器核数分几档、是否在微信或 QQ 里打开——从不记录型号或浏览器；页面不在眼前时，为排行榜的计算是否还在继续；以及每天一次，一个公开的小文件直连和经 WFSim香港中转各要多久才加载完。"
   "This browser's id:": 这个浏览器的编号：
   "Recommendation usage counts entry points, visible and ready controls, clicks, sign-in handoffs and failure categories. These points contain no account or build identifiers.": 推荐功能会统计入口、按钮曝光和可用状态、点击、登录往返及失败类别。这些统计不包含账号或配装标识。
   "Partner placements count visible placements, code copies, link clicks and partnership-note opens by placement and partner id.": 合作展示位会按位置与合作方标识统计可见曝光、口令复制、外链点击和商务合作说明展开。
@@ -1461,8 +1462,8 @@ ui:
   "count this browser again": 恢复统计这个浏览器
   "Each count is kept under this id for 90 days; after that only daily totals that name no one remain. The id is replaced after 13 months.": 每条统计在这个编号下保存 90 天，之后只留下不指向任何人的每日总数。编号满 13 个月会自动更换。
   "delete what is counted under this id": 删除这个编号下的统计记录
-  "Deleted {n} records from WFSim's database. This browser has a new id.": 已从 WF模拟 数据库删除 {n} 条记录，这个浏览器换了新编号。
-  "Could not reach WFSim — nothing was deleted. Try again later.": 连不上 WF模拟，什么都没有删除。请稍后再试。
+  "Deleted {n} records from WFSim's database. This browser has a new id.": 已从 WFSim 数据库删除 {n} 条记录，这个浏览器换了新编号。
+  "Could not reach WFSim — nothing was deleted. Try again later.": 连不上 WFSim，什么都没有删除。请稍后再试。
   "Usage statistics": 使用统计
   "include my result in this scenario": 附上我在当前场景下的结果
   "the link still opens the build alone; your result travels beside it, shown as yours": 链接打开后仍然只导入配装；你的结果随链接一起显示，并注明是你测得的
@@ -2041,7 +2042,7 @@ ui:
   "Riven gain": "裂罅收益"
   "Site": "网站"
   "Help": "帮助"
-  "WFSim, the site": "WF模拟"
+  "WFSim, the site": "WFSim"
   "A riven gain link, opened from a chat with Nona, runs the search in your browser and sends its builds to the board without asking — that is what the link is for. It keeps the build it found and, only if you type one, a name, which Nona posts in the chat to thank you; both are deleted a day later.": "从九九的聊天里打开的裂罅收益链接，会在你的浏览器里运行搜索，并且不经询问就把搜出的配装提交到榜单——这正是这个链接的用途。它只保存搜出的配装，以及你主动填写的名字（九九会在群里用它来感谢你）；两者都在一天后删除。"
   "a kind someone in the chat": "一位热心群友"
   "Against the board": "和榜单比"
@@ -2078,7 +2079,7 @@ ui:
   "measured {t}": "测于 {t}"
   "engine": "引擎"
   "Record": "记录"
-  "This score comes from a WFSim simulation. Re-running the build on the current engine may yield a different score.": "此分数由 WF模拟 的引擎计算得出。用当前引擎重跑同一配装，分数可能会变化。"
+  "This score comes from a WFSim simulation. Re-running the build on the current engine may yield a different score.": "此分数由 WFSim 的引擎计算得出。用当前引擎重跑同一配装，分数可能会变化。"
   "Measured": "测量记录"
   "ruler": "基准"
   "Nothing measured for this weapon yet.": "这把武器还没有测过。"
@@ -2089,7 +2090,7 @@ ui:
   "No item matches these filters.": "没有符合筛选条件的项目。"
   "What the screenshot reads as": "识别结果"
   "Correct anything misread, then press OK.": "把认错的地方改对，再点确定。"
-  "Send this read and your corrections to WFSim, with the rectangle around the card's stats, to make reading better": "把这次识别和修正提交给 WF模拟，用来改进识别（会发送卡上词条区域的截图）"
+  "Send this read and your corrections to WFSim, with the rectangle around the card's stats, to make reading better": "把这次识别和修正提交给 WFSim，用来改进识别（会发送卡上词条区域的截图）"
   "correction sent — thank you": "修正已提交，谢谢"
   "OK": "确定"
   "read a screenshot": "识别截图"
@@ -2554,7 +2555,7 @@ ui:
   'Windows shows a blue notice, "Windows protected your PC". Click "More info", then "Run anyway".': "Windows 会弹出蓝色提示「Windows 已保护你的电脑」。点「更多信息」→「仍要运行」即可。"
   "The program is not code-signed, which is also why an antivirus may warn about it.": "这是因为程序没有代码签名，杀毒软件报警也是同一原因。"
   "The SHA-256 and the command to verify it are in the notes beside the download.": "下载旁的说明里有 SHA-256 和校验命令。"
-  'macOS refuses the first launch. Open WFSim once and close the notice, then choose "Open Anyway" in System Settings → Privacy & Security.': "macOS 第一次会拒绝打开。先打开一次 WF模拟 并关掉提示，再到「系统设置」→「隐私与安全性」里点「仍要打开」。"
+  'macOS refuses the first launch. Open WFSim once and close the notice, then choose "Open Anyway" in System Settings → Privacy & Security.': "macOS 第一次会拒绝打开。先打开一次 WFSim 并关掉提示，再到「系统设置」→「隐私与安全性」里点「仍要打开」。"
   'On macOS 14 and earlier, right-click the app and choose "Open" instead.': "macOS 14 及更早的版本：右键点程序，选「打开」即可。"
   "The app is not notarised by Apple, which is why macOS asks.": "这是因为程序没有经过 Apple 公证。"
   "Make it executable first: right-click WFSim.AppImage → Properties → allow running it as a program, or chmod +x WFSim.AppImage.": "先给它运行权限：右键 WFSim.AppImage →「属性」→ 勾选「允许作为程序执行」，或者运行 chmod +x WFSim.AppImage。"
@@ -2567,34 +2568,34 @@ ui:
   "No installer: it needs no administrator rights, and writes to the registry only if you turn on starting with Windows.": "无需安装：不需要管理员权限；只有打开「开机自动启动」时才写注册表。"
   "It runs the same wasm engine as the site, so every number matches.": "它和网页版运行同一个 wasm 引擎，数字完全一致。"
   "To uninstall, use Uninstall in the program's own settings: it removes the file and everything it kept in %LOCALAPPDATA%\\WFSim.": "卸载：在程序自己的设置里点「卸载」，程序文件和它在 %LOCALAPPDATA%\\WFSim 保存的一切都会删除。"
-  "Open the disk image and drag WFSim into Applications. The one download runs on Apple Silicon and Intel Macs alike.": "打开磁盘映像，把 WF模拟 拖进「应用程序」。同一个下载在 Apple 芯片和 Intel 的 Mac 上都能用。"
-  "To uninstall, move WFSim from Applications to the Trash. What it kept is in ~/Library/Application Support/WFSim.": "卸载：把 WF模拟 从「应用程序」拖到废纸篓。它保存的内容在 ~/Library/Application Support/WFSim。"
+  "Open the disk image and drag WFSim into Applications. The one download runs on Apple Silicon and Intel Macs alike.": "打开磁盘映像，把 WFSim 拖进「应用程序」。同一个下载在 Apple 芯片和 Intel 的 Mac 上都能用。"
+  "To uninstall, move WFSim from Applications to the Trash. What it kept is in ~/Library/Application Support/WFSim.": "卸载：把 WFSim 从「应用程序」拖到废纸篓。它保存的内容在 ~/Library/Application Support/WFSim。"
   "One file that carries everything it needs, the Steam Deck's desktop mode included; no packages to install.": "一个文件，自带全部依赖，Steam Deck 的桌面模式也能用；不需要另装软件包。"
   "To uninstall, delete WFSim.AppImage. What it kept is in ~/.local/share/wfsim.": "卸载：删掉 WFSim.AppImage 即可。它保存的内容在 ~/.local/share/wfsim。"
   "Start with Windows": "开机自动启动"
-  "Opens WFSim when you sign in to Windows.": "登录 Windows 后自动打开 WF模拟。"
+  "Opens WFSim when you sign in to Windows.": "登录 Windows 后自动打开 WFSim。"
   "Start in the tray": "开机启动时最小化到托盘"
   "When Windows starts it, stay in the tray instead of opening a window.": "由开机启动打开时，不弹出窗口，留在托盘里。"
   "Close to the tray": "关闭窗口时最小化到托盘"
-  "The close button keeps WFSim running in the tray, and computing together goes on. Quit from the tray icon's menu.": "点关闭后 WF模拟 留在托盘里继续运行，一起算也不会停。要退出，在托盘图标的菜单里选「退出」。"
+  "The close button keeps WFSim running in the tray, and computing together goes on. Quit from the tray icon's menu.": "点关闭后 WFSim 留在托盘里继续运行，一起算也不会停。要退出，在托盘图标的菜单里选「退出」。"
   "Open at login": "登录时自动打开"
   "Start at login": "登录时自动启动"
-  "Opens WFSim when you log in.": "登录后自动打开 WF模拟。"
+  "Opens WFSim when you log in.": "登录后自动打开 WFSim。"
   "When it starts at login, stay in the tray instead of opening a window.": "由登录启动打开时，不弹出窗口，留在托盘里。"
-  "Turn off Start at login, quit WFSim and delete WFSim.AppImage. Its data folder, which the button above opens, can go too; builds not exported or synced to an account go with it.": "先关掉「登录时自动启动」，退出 WF模拟，再删掉 WFSim.AppImage。上面的按钮能打开它的数据目录，也可以一起删掉；没有导出或同步到账号的配装会随之丢失。"
-  "Opens WFSim when you log in to your Mac.": "登录 Mac 后自动打开 WF模拟。"
+  "Turn off Start at login, quit WFSim and delete WFSim.AppImage. Its data folder, which the button above opens, can go too; builds not exported or synced to an account go with it.": "先关掉「登录时自动启动」，退出 WFSim，再删掉 WFSim.AppImage。上面的按钮能打开它的数据目录，也可以一起删掉；没有导出或同步到账号的配装会随之丢失。"
+  "Opens WFSim when you log in to your Mac.": "登录 Mac 后自动打开 WFSim。"
   "Start in the menu bar": "登录启动时留在菜单栏"
   "When it opens at login, stay in the menu bar instead of opening a window.": "由登录启动打开时，不弹出窗口，留在菜单栏里。"
   "Close to the menu bar": "关闭窗口时留在菜单栏"
-  "The close button keeps WFSim running in the menu bar, and computing together goes on. Quit from its menu bar icon.": "点关闭后 WF模拟 留在菜单栏里继续运行，一起算也不会停。要退出，在菜单栏图标的菜单里选「退出」。"
-  "Turn off Open at login, quit WFSim and move it from Applications to the Trash. Its data folder, which the button above opens, can go too; builds not exported or synced to an account go with it.": "先关掉「登录时自动打开」，退出 WF模拟，再把它从「应用程序」拖到废纸篓。上面的按钮能打开它的数据目录，也可以一起删掉；没有导出或同步到账号的配装会随之丢失。"
+  "The close button keeps WFSim running in the menu bar, and computing together goes on. Quit from its menu bar icon.": "点关闭后 WFSim 留在菜单栏里继续运行，一起算也不会停。要退出，在菜单栏图标的菜单里选「退出」。"
+  "Turn off Open at login, quit WFSim and move it from Applications to the Trash. Its data folder, which the button above opens, can go too; builds not exported or synced to an account go with it.": "先关掉「登录时自动打开」，退出 WFSim，再把它从「应用程序」拖到废纸篓。上面的按钮能打开它的数据目录，也可以一起删掉；没有导出或同步到账号的配装会随之丢失。"
   "Open the data folder": "打开数据目录"
   "Uninstall": "卸载"
   "Removes this program and everything it keeps on this computer.": "删除本程序，以及它在这台电脑上保存的全部内容。"
   "This turns off starting with Windows and deletes the program, its data and everything saved in it. Builds, scenarios and rivens not synced to an account are lost: to keep them, export them first from Saved items in the settings menu.": "这会关闭开机自动启动，并删除本程序、它的数据和里面保存的一切。没有同步到账号的配装、场景和裂罅都会丢失：想保留的话，先在设置菜单的「保存的内容」里导出。"
   "Uninstall for good": "确认卸载"
   "These settings need the new version of the program.": "这些设置需要新版程序。"
-  "Open WFSim": "打开 WF模拟"
+  "Open WFSim": "打开 WFSim"
   "Desktop settings": "桌面版设置"
   "Quit": "退出"
   "The source": "源码"
@@ -2737,7 +2738,7 @@ ui:
   "Up to {sum}% combined": "合计最高 {sum}%"
   "Up to {sum}% requested · shared in proportion above 100%": "合计目标最高 {sum}% · 超过 100% 时按比例分配"
   "Adjusts within your range using page responsiveness. CPU usage is approximate; combined targets above 100% share in proportion.": "在区间内根据页面响应情况自动调节。CPU 用量为近似值；两边目标合计超过 100% 时按比例分配。"
-  "Solo and Together each default to a 0–50% range of this device's processing power. Set either end from 0% to 100% in the compute menu, by dragging or typing. It adjusts within that range to keep the page responsive; CPU usage is approximate. Combined targets above 100% share in proportion. Together runs only while a WFSim page is open, pauses on battery unless you allow it, and uses power and produces heat. One click stops it.": "自己算和一起算默认都在这台设备 0–50% 的处理能力范围内运行。可在计算菜单拖动或输入，将上下限分别设为 0% 到 100%。它在区间内自动调节以保持页面响应，CPU 用量为近似值；两边目标合计超过 100% 时按比例分配。一起算只在 WF模拟 页面开着时运行，使用电池时默认暂停，可自行允许；运行会耗电、发热，一键就能停止。"
+  "Solo and Together each default to a 0–50% range of this device's processing power. Set either end from 0% to 100% in the compute menu, by dragging or typing. It adjusts within that range to keep the page responsive; CPU usage is approximate. Combined targets above 100% share in proportion. Together runs only while a WFSim page is open, pauses on battery unless you allow it, and uses power and produces heat. One click stops it.": "自己算和一起算默认都在这台设备 0–50% 的处理能力范围内运行。可在计算菜单拖动或输入，将上下限分别设为 0% 到 100%。它在区间内自动调节以保持页面响应，CPU 用量为近似值；两边目标合计超过 100% 时按比例分配。一起算只在 WFSim 页面开着时运行，使用电池时默认暂停，可自行允许；运行会耗电、发热，一键就能停止。"
   "on": "开"
   "When you press Run, it computes your own builds": "你按下运行时，计算你自己的配卡"
   "With the volunteers, it runs simulation and optimization tasks for every player": "和志愿者们一起，为所有玩家运行模拟类和优化类任务"
@@ -2749,12 +2750,12 @@ ui:
   "{sum}% in all · the two never touch": "合计 {sum}% · 两边互不影响"
   "{sum}% in all · while both run, they share in proportion": "合计 {sum}% · 同时运行时按比例分配"
   "Computing together with the volunteers, with {pct}% of this device's processing power.": "正在和志愿者们一起算，使用这台设备 {pct}% 的处理能力。"
-  "Compute WFSim together?": "一起算出 WF模拟 吗？"
+  "Compute WFSim together?": "一起算出 WFSim 吗？"
   "Join": "加入一起算"
-  "Turned on, this device joins the other volunteers in running WFSim's simulation and optimization tasks for every player. A result counts only when two volunteers compute it separately and get exactly the same answer, and your device is one of them.": "打开后，这台设备会和其他志愿者一起，为所有玩家运行 WF模拟 的模拟类任务和优化类任务。每一个结果都要两位志愿者各自算出、完全一致才算数，你的设备就是其中一位。"
-  "It is a voluntary contribution: everything it computes is free for every player, WFSim never makes money from it, and it is unpaid. Your contribution is counted to this browser, and, if you like, under your name on the contributors' ranking.": "这是自愿的公益贡献：算出的一切都免费给所有玩家，WF模拟 不会拿它赚钱，参与也没有报酬。你的贡献会记在这个浏览器上，你愿意的话，也会以你的名字出现在贡献榜上。"
-  "The volunteers' devices compute WFSim's free features together. Everything they compute is free for every player, and WFSim never makes money from it.": "志愿者们的设备一起算出了 WF模拟 给所有人的免费功能。算出的一切免费给所有玩家，WF模拟 不会拿它赚钱。"
-  "The volunteers whose devices compute WFSim's free features together. Everything they compute is free for every player, and WFSim never makes money from it.": "这些志愿者的设备一起算出了 WF模拟 给所有人的免费功能。算出的一切免费给所有玩家，WF模拟 不会拿它赚钱。"
+  "Turned on, this device joins the other volunteers in running WFSim's simulation and optimization tasks for every player. A result counts only when two volunteers compute it separately and get exactly the same answer, and your device is one of them.": "打开后，这台设备会和其他志愿者一起，为所有玩家运行 WFSim 的模拟类任务和优化类任务。每一个结果都要两位志愿者各自算出、完全一致才算数，你的设备就是其中一位。"
+  "It is a voluntary contribution: everything it computes is free for every player, WFSim never makes money from it, and it is unpaid. Your contribution is counted to this browser, and, if you like, under your name on the contributors' ranking.": "这是自愿的公益贡献：算出的一切都免费给所有玩家，WFSim 不会拿它赚钱，参与也没有报酬。你的贡献会记在这个浏览器上，你愿意的话，也会以你的名字出现在贡献榜上。"
+  "The volunteers' devices compute WFSim's free features together. Everything they compute is free for every player, and WFSim never makes money from it.": "志愿者们的设备一起算出了 WFSim 给所有人的免费功能。算出的一切免费给所有玩家，WFSim 不会拿它赚钱。"
+  "The volunteers whose devices compute WFSim's free features together. Everything they compute is free for every player, and WFSim never makes money from it.": "这些志愿者的设备一起算出了 WFSim 给所有人的免费功能。算出的一切免费给所有玩家，WFSim 不会拿它赚钱。"
   "{t} of core time": "各核心合计 {t}"
   "time computing today": 今天在线计算时长
   "Today starts over every day at {time} ({zone}), for everyone at once.": "“今天”每天 {time}（{zone}）所有人同时重新计算。"
@@ -2867,7 +2868,7 @@ ui:
   "Contributor rank {n}": "贡献段位 {n}"
   "{x} / {y} experience to rank {n}": "{x} / {y} 经验，升到 {n} 段"
   "The badge is the contributor rank: ten points are one experience, and the ranks climb as Mastery Rank does.": "名字前的徽章是贡献段位：10 积分算 1 经验，升段方式和游戏的段位一样。"
-  "{n} devices are computing WFSim together right now": "此刻有 {n} 台设备在一起算 WF模拟"
+  "{n} devices are computing WFSim together right now": "此刻有 {n} 台设备在一起算 WFSim"
   "Nobody on the ranking shows that name.": 排行榜上没有叫这个名字的人。
   "Not on this ranking yet.": 暂未上榜。
   "Contribution": 贡献
@@ -2896,7 +2897,7 @@ ui:
   "{n} min ago": "{n} 分钟前"
   "{n} h ago": "{n} 小时前"
   "{n} s": "{n} 秒"
-  "This copy of WFSim does not compute; the site at wfsim.app does.": "这个版本的 WF模拟 不参与计算，wfsim.app 网站版才会。"
+  "This copy of WFSim does not compute; the site at wfsim.app does.": "这个版本的 WFSim 不参与计算，wfsim.app 网站版才会。"
   "Computing is off in this browser.": 这个浏览器已关闭计算。
   "Computing now.": 正在计算。
   "Waiting for independent verification. No first computation available.": 等待独立验算，暂无可领首算。
@@ -2944,7 +2945,7 @@ ui:
   "Kept for this browser until you sign in here; the first account to sign in takes them all.": "在你登录之前先记在这个浏览器上；第一个在这里登录的账号会一次性拿走全部。"
   "{n} removed devices, their {p} points still counted": "已移除 {n} 台设备，它们的 {p} 积分仍计入总分"
   "All together": 合计
-  "No device yet: leave WFSim open on a device while you are signed in.": "还没有设备：登录后在设备上开着 WF模拟 就行。"
+  "No device yet: leave WFSim open on a device while you are signed in.": "还没有设备：登录后在设备上开着 WFSim 就行。"
   "Recent tasks on this browser": 这个浏览器最近的任务
   "That name cannot be used.": 这个名字不能用。
   "Your display name is hidden, so others see your username. Reason: {why}. Changing your display name shows it again.": "你的显示名已被隐藏，其他人现在看到的是你的用户名。原因：{why}。修改显示名后即恢复显示。"
@@ -2952,7 +2953,7 @@ ui:
   "it contains contact details (a group number, QQ, WeChat or a phone number)": 名字里有联系方式（群号、QQ、微信、手机号）
   "it contains a link or a web address": 名字里有链接或网址
   "it offers trading or boosting": 名字里有买卖或代练
-  "it claims to be WFSim or someone else": 名字冒充 WF模拟 官方或他人
+  "it claims to be WFSim or someone else": 名字冒充 WFSim 官方或他人
   "it contains offensive words": 名字含不雅或攻击性的词
   "it advertises something elsewhere": 名字在为别处做宣传
   hidden: 已隐藏
@@ -2968,7 +2969,7 @@ ui:
   "Learn more": 了解更多
   # The top bar's groups, and the settings menu's pause.
   "Community": 社区
-  "{n} devices computing WFSim together now": "{n} 台设备正在一起算 WF模拟"
+  "{n} devices computing WFSim together now": "{n} 台设备正在一起算 WFSim"
   "Language": 语言
   "Theme": 主题
   "This browser is given no work until {t}: a result it sent differed from the server's own.": "{t} 之前不再给这个浏览器分配任务：它交回的一个结果与服务器自己算出的不一致。"
@@ -3051,8 +3052,8 @@ ui:
   "Import": "导入"
   "Nothing is saved on this browser yet.": "这个浏览器上还没有保存任何内容。"
   "{n} saved items exported": "已导出 {n} 项保存的内容"
-  "That file is not a WFSim export.": "这个文件不是 WF模拟 导出的文件。"
-  "That file was written by a newer WFSim. Reload the page and try again.": "这个文件由更新版本的 WF模拟 导出，请刷新页面后再试。"
+  "That file is not a WFSim export.": "这个文件不是 WFSim 导出的文件。"
+  "That file was written by a newer WFSim. Reload the page and try again.": "这个文件由更新版本的 WFSim 导出，请刷新页面后再试。"
   "{name} (imported)": "{name}（导入副本）"
   "Imported: {added} added, {copied} added as copies beside a changed one here, {same} already here.": "导入完成：新增 {added} 项；{copied} 项与这里已有的版本不同，作为副本另存；{same} 项这里已有。"
   "That file could not be read.": "无法读取这个文件。"

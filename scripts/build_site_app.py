@@ -1434,62 +1434,62 @@ SEO_TEMPLATES = {
     "zh": {
         "html_lang": "zh-Hans",
         "hreflang": "zh-Hans",
-        "home_title": "WFSim (WF模拟) — 星际战甲配卡计算器、3D 战斗模拟与配卡优化",
-        "home_desc": "免费开源的星际战甲（Warframe）配卡计算器、3D 战斗模拟器与配卡优化器。对比武器 DPS、KPM、灵化进化、裂罅紫卡、战甲与同伴，所有公式均对照游戏内实测校准。",
-        "weapon_title": "{name} 最佳配卡、DPS 模拟与紫卡计算 | WFSim (WF模拟)",
-        "weapon_desc": "{name} 星际战甲配卡与 3D DPS 模拟计算器。对比无紫卡榜单配卡，优化 MOD、赋能、进化与裂罅词条，实测级 KPM/DPS 模拟。",
+        "home_title": "WFSim — 星际战甲配卡器、模拟器与优化器",
+        "home_desc": "每一击都算数。对照真实敌人模拟星际战甲配卡——对比实战 KPM 与 DPS，自动寻优配装，数据经游戏内实测校准。",
+        "weapon_title": "{name} 实战配卡与 DPS 模拟 | WFSim",
+        "weapon_desc": "{name} 实战模拟配卡，不看纸面 DPS。对比高分 KPM 与 DPS 方案，寻优每一格配装，实测校准。",
         "weapon_modules": {
-            "builder": "{name} 配卡编辑器与面板计算 | WFSim (WF模拟)",
-            "simulator": "{name} 3D 战斗模拟与 DPS 测试 | WFSim (WF模拟)",
-            "optimizer": "{name} 自动寻优配卡器 | WFSim (WF模拟)",
-            "rivens": "{name} 裂罅紫卡收益模拟 | WFSim (WF模拟)",
-            "riven-analyst": "{name} 裂罅紫卡词条分析与洗卡收益 | WFSim (WF模拟)",
+            "builder": "{name} 配卡编辑器与面板结算 | WFSim",
+            "simulator": "{name} 实战战斗模拟与 DPS 测试 | WFSim",
+            "optimizer": "{name} 自动寻优配卡器 | WFSim",
+            "rivens": "{name} 裂罅紫卡收益模拟 | WFSim",
+            "riven-analyst": "{name} 裂罅紫卡词条分析与洗卡收益 | WFSim",
         },
-        "warframe_title": "{name} 战甲配卡、赋能、源力石与大嘴技能 | WFSim (WF模拟)",
-        "warframe_desc": "{name} 星际战甲配卡计算器：MOD、光环、特殊功能槽、赋能、执刑官源力石与 Helminth 移植技能，实时结算战甲属性与技能效果。",
-        "companion_title": "{name} 同伴配卡与属性计算 | WFSim (WF模拟)",
-        "companion_desc": "{name} 星际战甲同伴配卡计算器：机身属性、模块化部件、适配武器与 MOD 配置。",
+        "warframe_title": "{name} 战甲配卡与属性结算 | WFSim",
+        "warframe_desc": "{name} 战甲配卡与属性技能实时结算，在 WFSim 中配置并验证完整战甲方案。",
+        "companion_title": "{name} 同伴配卡与属性结算 | WFSim",
+        "companion_desc": "{name} 同伴配卡、属性结算与适配武器配置。",
         "pages": {
-            "/weapons": ["全部 {n} 把星际战甲武器配卡与 DPS | WFSim (WF模拟)", "浏览 WFSim 建模的全部星际战甲武器：主武器、副武器、近战、显赫、灵化与同伴武器，支持浏览器直接模拟与优化。"],
-            "/benchmark": ["星际战甲武器基准排行榜 | WFSim (WF模拟)", "同一战斗标尺下的全武器强度排行：每把星际战甲武器的最佳实测配卡与 KPM/DPS 成绩。"],
-            "/operator": ["指挥官专精学派与增幅配置 | WFSim (WF模拟)", "配置战甲关联的指挥官专精学派与生效节点，精准联动武器与战甲战斗模拟。"],
-            "/utility/fissures": ["虚空裂缝实时监控（钢铁之路与九重天） | WFSim (WF模拟)", "实时查看当前开放的所有星际战甲虚空裂缝、钢铁之路与虚空风暴，支持筛选与开图提醒。"],
-            "/utility/arbitrations": ["仲裁任务实时与未来 14 天排班 | WFSim (WF模拟)", "查看当前及未来两周每小时的星际战甲仲裁任务、节点与派系，支持偏好筛选与提醒。"],
-            "/utility/dictionary": ["星际战甲 15 语言官方词典 | WFSim (WF模拟)", "跨 15 种语言查询 Warframe 官方中英文译名，或粘贴聊天记录自动识别其中物品与术语。"],
-            "/download": ["下载 WFSim 桌面端（Windows / Mac / Linux） | WFSim (WF模拟)", "下载免费开源的 WFSim 桌面应用，与网页版同源引擎，离线可用、本地算力更快。"],
-            "/support": ["支持 WFSim · 关于与开源说明 | WFSim (WF模拟)", "了解 WFSim 的计算原理、实测校准方法与 AGPL-3.0 开源说明。"],
-            "/compute": ["社区协同计算 | WFSim (WF模拟)", "志愿者设备共同计算 WFSim 的公开排行榜与裂罅收益，全部功能对所有玩家免费开放。"],
-            "/contributors": ["社区贡献者 | WFSim (WF模拟)", "致谢参与 WFSim 协同计算与实测校准的社区志愿者。"],
-            "/community/projects": ["社区生态项目 | WFSim (WF模拟)", "探索围绕 WFSim 构建的独立社区工具与开源项目。"],
+            "/weapons": ["全部 {n} 把星际战甲武器配卡与模拟 | WFSim", "浏览 WFSim 收录的全部星际战甲武器，实测校准模拟实战 KPM 与 DPS 并自动寻优配卡。"],
+            "/benchmark": ["星际战甲武器基准排行榜 | WFSim", "同一战斗标尺下的全武器强度排行：每把星际战甲武器的实战模拟 KPM 与 DPS 成绩。"],
+            "/operator": ["指挥官专精学派配置 | WFSim", "配置战甲关联的指挥官专精学派与生效节点，联动武器与战甲战斗模拟。"],
+            "/utility/fissures": ["虚空裂缝实时监控 | WFSim", "实时查看当前开放的所有星际战甲虚空裂缝、钢铁之路与虚空风暴，支持筛选与提醒。"],
+            "/utility/arbitrations": ["仲裁任务实时与未来 14 天排班 | WFSim", "查看当前及未来两周每小时的星际战甲仲裁任务、节点与派系，支持偏好筛选与提醒。"],
+            "/utility/dictionary": ["星际战甲 15 语言官方词典 | WFSim", "跨 15 种语言查询 Warframe 官方译名，或粘贴聊天记录自动识别其中物品与术语。"],
+            "/download": ["下载 WFSim 桌面端（Windows / Mac / Linux） | WFSim", "下载 WFSim 桌面应用，与网页版同源引擎，离线可用、本地算力更快。"],
+            "/support": ["支持 WFSim · 计算原理与说明 | WFSim", "了解 WFSim 的计算原理、实测校准方法与开源许可说明。"],
+            "/compute": ["社区协同计算 | WFSim", "志愿者设备共同计算 WFSim 的公开排行榜与裂罅收益，全部结果对所有玩家免费开放。"],
+            "/contributors": ["社区贡献者 | WFSim", "致谢参与 WFSim 协同计算与实测校准的社区志愿者。"],
+            "/community/projects": ["社区生态项目 | WFSim", "探索围绕 WFSim 构建的独立社区工具与开源项目。"],
         },
     },
     "tc": {
         "html_lang": "zh-Hant",
         "hreflang": "zh-Hant",
-        "home_title": "WFSim — Warframe 配卡計算器、3D 戰鬥模擬與配卡最佳化",
-        "home_desc": "免費開源的 Warframe 配卡計算器、3D 戰鬥模擬器與最佳化工具。比較武器 DPS、KPM、應感進化、裂罅紫卡、戰甲與同伴，所有公式皆經遊戲內實測校準。",
-        "weapon_title": "{name} 最佳配卡、DPS 模擬與裂罅計算 | WFSim",
-        "weapon_desc": "{name} Warframe 配卡與 3D DPS 模擬計算器。比較無裂罅榜單配卡，最佳化 MOD、賦能、應感進化與裂罅詞條。",
+        "home_title": "WFSim — Warframe 配卡器、模擬器與最佳化器",
+        "home_desc": "每一擊都算數。對照真實敵人模擬 Warframe 配卡——比較實戰 KPM 與 DPS，自動最佳化配裝，數據經遊戲內實測校準。",
+        "weapon_title": "{name} 實戰配卡與 DPS 模擬 | WFSim",
+        "weapon_desc": "{name} 實戰模擬配卡，不看紙面 DPS。比較高分 KPM 與 DPS 方案，最佳化每一格配裝，實測校準。",
         "weapon_modules": {
-            "builder": "{name} 配卡編輯器與面板計算 | WFSim",
-            "simulator": "{name} 3D 戰鬥模擬與 DPS 測試 | WFSim",
+            "builder": "{name} 配卡編輯器與面板結算 | WFSim",
+            "simulator": "{name} 實戰戰鬥模擬與 DPS 測試 | WFSim",
             "optimizer": "{name} 自動尋優配卡器 | WFSim",
             "rivens": "{name} 裂罅紫卡收益模擬 | WFSim",
             "riven-analyst": "{name} 裂罅紫卡詞條分析與洗卡收益 | WFSim",
         },
-        "warframe_title": "{name} 戰甲配卡、賦能、執政官靈石與 Helminth | WFSim",
-        "warframe_desc": "{name} Warframe 戰甲配卡計算器：MOD、光環、賦能、執政官靈石與 Helminth 移植技能即時結算。",
-        "companion_title": "{name} 同伴配卡與屬性計算 | WFSim",
-        "companion_desc": "{name} Warframe 同伴配卡計算器：基礎屬性、模組化部件、相容武器與 MOD 配置。",
+        "warframe_title": "{name} 戰甲配卡與屬性結算 | WFSim",
+        "warframe_desc": "{name} 戰甲配卡與屬性技能即時結算，在 WFSim 中配置並驗證完整戰甲方案。",
+        "companion_title": "{name} 同伴配卡與屬性結算 | WFSim",
+        "companion_desc": "{name} 同伴配卡、屬性結算與相容武器配置。",
         "pages": {
-            "/weapons": ["全部 {n} 把 Warframe 武器配卡與 DPS | WFSim", "瀏覽 WFSim 建模的全部 Warframe 武器，支援瀏覽器內直接模擬與最佳化配卡。"],
+            "/weapons": ["全部 {n} 把 Warframe 武器配卡與模擬 | WFSim", "瀏覽 WFSim 收錄的全部 Warframe 武器，實測校準模擬實戰 KPM 與 DPS 並自動最佳化配卡。"],
             "/benchmark": ["Warframe 武器基準排行榜 | WFSim", "同一戰鬥標尺下的全武器強度排行，每筆成績皆由 WFSim 引擎計算。"],
-            "/operator": ["指揮官專精學派配置 | WFSim", "配置戰甲連結的指揮官專精學派與節點，精準連動戰鬥模擬。"],
-            "/utility/fissures": ["虛空裂縫即時監控（鋼鐵之路與虛空風暴） | WFSim", "即時查看當前開放的 Warframe 虛空裂縫、鋼鐵之路與銳捷號虛空風暴。"],
+            "/operator": ["指揮官專精學派配置 | WFSim", "配置戰甲連結的指揮官專精學派與節點，連動戰鬥模擬。"],
+            "/utility/fissures": ["虛空裂縫即時監控 | WFSim", "即時查看當前開放的 Warframe 虛空裂縫、鋼鐵之路與虛空風暴。"],
             "/utility/arbitrations": ["仲裁任務即時與未來 14 天排程 | WFSim", "查看當前與未來兩週每小時的 Warframe 仲裁任務、節點與派系。"],
             "/utility/dictionary": ["Warframe 15 語言官方譯名詞典 | WFSim", "跨 15 種語言查詢 Warframe 官方名稱，或貼上聊天內容自動辨識物品。"],
-            "/download": ["下載 WFSim 桌面版（Windows / Mac / Linux） | WFSim", "下載免費開源的 WFSim 桌面應用程式，離線可用且運算更快。"],
-            "/support": ["支持 WFSim · 關於與開源說明 | WFSim", "了解 WFSim 計算原理、實測校準方式與 AGPL-3.0 開源授權。"],
+            "/download": ["下載 WFSim 桌面版（Windows / Mac / Linux） | WFSim", "下載 WFSim 桌面應用程式，離線可用且運算更快。"],
+            "/support": ["支持 WFSim · 計算原理與說明 | WFSim", "了解 WFSim 計算原理、實測校準方式與開源授權。"],
             "/compute": ["社群協同運算 | WFSim", "志工裝置共同運算 WFSim 公開排行榜與裂罅分析，永久免費開放。"],
             "/contributors": ["社群貢獻者 | WFSim", "感謝參與 WFSim 協同運算與實測校準的社群志工。"],
             "/community/projects": ["社群專案 | WFSim", "探索圍繞 WFSim 打造的獨立社群工具與開源專案。"],
@@ -1498,30 +1498,30 @@ SEO_TEMPLATES = {
     "ja": {
         "html_lang": "ja",
         "hreflang": "ja",
-        "home_title": "WFSim — Warframe ビルド計算機・3D DPS シミュレーター・MOD 最適化",
-        "home_desc": "無料・オープンソースの Warframe ビルド計算機、3D 戦闘シミュレーター＆MOD 最適化ツール。武器の DPS・KPM・インカーノン進化・Riven・Warframe・コンパニオンを実測準拠エンジンで解析。",
-        "weapon_title": "{name} 最適ビルド・DPS 計算・MOD 最適化 | WFSim",
-        "weapon_desc": "{name} の Warframe ビルド計算＆3D DPS シミュレーター。Riven なし上位ビルド比較、MOD・アルケイン・進化・Riven 最適化をブラウザで実行。",
+        "home_title": "WFSim — Warframe ビルド作成・シミュレーター・最適化",
+        "home_desc": "一撃一撃を、正確に。実戦の敵で Warframe ビルドをシミュレーション——実測準拠の KPM・DPS を比較し、構成を最適化。",
+        "weapon_title": "{name} 実戦ビルド・DPS シミュレーター | WFSim",
+        "weapon_desc": "{name} の実戦シミュレーションビルド。机上 DPS ではなく実戦の KPM・DPS を比較し、全スロットを実測準拠で最適化。",
         "weapon_modules": {
             "builder": "{name} ビルド構成＆ステータス計算 | WFSim",
-            "simulator": "{name} 3D 戦闘＆DPS シミュレーター | WFSim",
-            "optimizer": "{name} MOD 自動最適化 | WFSim",
-            "rivens": "{name} Riven MOD シミュレーター | WFSim",
+            "simulator": "{name} 実戦戦闘＆DPS シミュレーター | WFSim",
+            "optimizer": "{name} ビルド自動最適化 | WFSim",
+            "rivens": "{name} Riven シミュレーター | WFSim",
             "riven-analyst": "{name} Riven 性能分析＆ロール評価 | WFSim",
         },
-        "warframe_title": "{name} Warframe ビルド・MOD・アルケイン・アルコンの欠片 | WFSim",
-        "warframe_desc": "{name} の Warframe ビルド計算機：MOD・オーラ・アルケイン・アルコンの欠片・Helminth 移植アビリティを正確に計算。",
-        "companion_title": "{name} コンパニオンビルド＆MOD 計算機 | WFSim",
-        "companion_desc": "{name} の Warframe コンパニオンビルド計算機：基礎ステータス・パーツ構成・対応武器・MOD 構成。",
+        "warframe_title": "{name} Warframe ビルド＆ステータス計算 | WFSim",
+        "warframe_desc": "{name} の Warframe ビルドとアビリティ・ステータスを正確に計算。完全な構成を WFSim で検証。",
+        "companion_title": "{name} コンパニオンビルド＆ステータス計算 | WFSim",
+        "companion_desc": "{name} のコンパニオンビルド、ステータス計算と対応武器構成。",
         "pages": {
-            "/weapons": ["全 {n} 種の Warframe 武器ビルド＆DPS 一覧 | WFSim", "WFSim が対応する全 Warframe 武器のビルド計算・3D シミュレーション・MOD 最適化一覧。"],
-            "/benchmark": ["Warframe 武器ベンチマークランキング | WFSim", "同一基準で全 Warframe 武器の最強ビルドを比較する実測準拠ランキング。"],
+            "/weapons": ["全 {n} 種の Warframe 武器ビルド＆シミュレーション | WFSim", "WFSim が対応する全 Warframe 武器の実戦シミュレーションとビルド最適化一覧。"],
+            "/benchmark": ["Warframe 武器ベンチマークランキング | WFSim", "同一基準で全 Warframe 武器の実戦ビルドを比較する実測準拠ランキング。"],
             "/operator": ["オペレーター＆フォーカス道ビルド | WFSim", "Warframe ビルドに連携するフォーカス道とノードを設定。"],
-            "/utility/fissures": ["Void 亀裂リアルタイム情報（鋼の道のり・Void 嵐対応） | WFSim", "現在開催中の Warframe Void 亀裂・鋼の道のり・レールジャック Void 嵐をリアルタイム表示。"],
+            "/utility/fissures": ["Void 亀裂リアルタイム情報 | WFSim", "現在開催中の Warframe Void 亀裂・鋼の道のり・Void 嵐をリアルタイム表示。"],
             "/utility/arbitrations": ["仲裁ミッション予定表（今後 14 日間） | WFSim", "現在および今後 14 日間の Warframe 仲裁ミッション・ノード・勢力スケジュール。"],
             "/utility/dictionary": ["Warframe 15 言語公式用語辞典 | WFSim", "15 言語の Warframe 公式アイテム名を横断検索。"],
-            "/download": ["WFSim デスクトップ版ダウンロード（Windows / Mac / Linux） | WFSim", "オフライン動作・高速計算対応の無料オープンソース WFSim デスクトップアプリ。"],
-            "/support": ["WFSim を支援・計算仕様について | WFSim", "WFSim の計算仕様、実測検証と AGPL-3.0 オープンソースについて。"],
+            "/download": ["WFSim デスクトップ版ダウンロード（Windows / Mac / Linux） | WFSim", "オフライン動作・高速計算対応の WFSim デスクトップアプリ。"],
+            "/support": ["WFSim を支援・計算仕様について | WFSim", "WFSim の計算仕様、実測検証とオープンソースライセンスについて。"],
             "/compute": ["コミュニティ分散計算 | WFSim", "ボランティアの計算力でランキングと Riven 解析を支える無料プロジェクト。"],
             "/contributors": ["貢献者一覧 | WFSim", "WFSim の分散計算と検証に貢献するコミュニティメンバー。"],
             "/community/projects": ["コミュニティプロジェクト | WFSim", "WFSim を活用した独立系コミュニティツール一覧。"],
@@ -1530,30 +1530,30 @@ SEO_TEMPLATES = {
     "ko": {
         "html_lang": "ko",
         "hreflang": "ko",
-        "home_title": "WFSim — 워프레임 모딩 계산기 · 3D DPS 시뮬레이터 · 빌드 최적화",
-        "home_desc": "무료 오픈소스 워프레임(Warframe) 모딩 계산기, 3D 전투 시뮬레이터 및 빌드 최적화 도구. 무기 DPS, KPM, 인카논 진화, 리벤, 워프레임, 동반자를 인게임 실측 기반 엔진으로 시뮬레이션하세요.",
-        "weapon_title": "{name} 추천 모딩 · DPS 계산 · 리벤 시뮬레이터 | WFSim",
-        "weapon_desc": "{name} 워프레임 모딩 계산기 및 3D DPS 시뮬레이터. 노리벤 상위 빌드 비교, 모드·아케인·진화·리벤 최적화를 브라우저에서 바로 실행하세요.",
+        "home_title": "WFSim — 워프레임 빌더 · 시뮬레이터 · 최적화",
+        "home_desc": "모든 일격이 계산된다. 실제 적을 상대로 워프레임 빌드를 시뮬레이션하고, 인게임 실측 기준으로 KPM·DPS 비교 및 최적화를 실행합니다.",
+        "weapon_title": "{name} 실전 모딩 · DPS 시뮬레이터 | WFSim",
+        "weapon_desc": "{name} 실전 전투 시뮬레이션 모딩. 단순 표기 DPS가 아닌 실제 KPM·DPS를 비교하고 모든 슬롯을 실측 기준으로 최적화합니다.",
         "weapon_modules": {
             "builder": "{name} 모딩 빌더 및 스탯 계산 | WFSim",
-            "simulator": "{name} 3D 전투 및 DPS 시뮬레이터 | WFSim",
+            "simulator": "{name} 실전 전투 및 DPS 시뮬레이터 | WFSim",
             "optimizer": "{name} 자동 빌드 최적화 | WFSim",
-            "rivens": "{name} 리벤 모드 시뮬레이터 | WFSim",
+            "rivens": "{name} 리벤 시뮬레이터 | WFSim",
             "riven-analyst": "{name} 리벤 옵션 분석기 | WFSim",
         },
-        "warframe_title": "{name} 워프레임 모딩 · 아케인 · 집정관 샤드 · 헬민스 | WFSim",
-        "warframe_desc": "{name} 워프레임 빌드 계산기: 모드, 오라, 아케인, 집정관 샤드, 헬민스 주입 어빌리티 스탯을 정확하게 계산합니다.",
-        "companion_title": "{name} 동반자 모딩 및 스탯 계산기 | WFSim",
-        "companion_desc": "{name} 워프레임 동반자 빌드 계산기: 기본 스탯, 조립 부품, 호환 무기 및 모드 구성.",
+        "warframe_title": "{name} 워프레임 빌드 및 스탯 계산 | WFSim",
+        "warframe_desc": "{name} 워프레임 빌드와 어빌리티·스탯을 정확히 계산하고 WFSim에서 완성된 구성을 검증합니다.",
+        "companion_title": "{name} 동반자 빌드 및 스탯 계산 | WFSim",
+        "companion_desc": "{name} 동반자 빌드, 스탯 계산 및 호환 무기 구성.",
         "pages": {
-            "/weapons": ["전체 {n}종 워프레임 무기 모딩 및 DPS 목록 | WFSim", "WFSim에서 지원하는 모든 워프레임 무기의 모딩, 3D 시뮬레이션 및 최적화 목록."],
-            "/benchmark": ["워프레임 무기 벤치마크 티어 랭킹 | WFSim", "동일한 전투 기준으로 측정한 모든 워프레임 무기의 최고 빌드 순위."],
+            "/weapons": ["전체 {n}종 워프레임 무기 빌드 및 시뮬레이션 | WFSim", "WFSim에서 지원하는 모든 워프레임 무기의 실전 시뮬레이션 및 빌드 최적화 목록."],
+            "/benchmark": ["워프레임 무기 벤치마크 랭킹 | WFSim", "동일한 전투 기준으로 측정한 모든 워프레임 무기의 최고 빌드 순위."],
             "/operator": ["오퍼레이터 및 포커스 유파 설정 | WFSim", "워프레임 빌드와 연동되는 포커스 유파 및 노드 구성."],
-            "/utility/fissures": ["실시간 보이드 균열 현황 (강철의 길 · 보이드 폭풍) | WFSim", "현재 열려 있는 모든 워프레임 보이드 균열, 강철의 길, 레일잭 보이드 폭풍 실시간 확인."],
+            "/utility/fissures": ["실시간 보이드 균열 현황 | WFSim", "현재 열려 있는 모든 워프레임 보이드 균열, 강철의 길, 보이드 폭풍 실시간 확인."],
             "/utility/arbitrations": ["중재 미션 실시간 및 14일 일정표 | WFSim", "현재 및 향후 2주간 워프레임 중재 미션, 노드, 팩션 일정과 알림."],
             "/utility/dictionary": ["워프레임 15개 언어 공식 용어 사전 | WFSim", "15개 언어의 공식 워프레임 아이템 이름을 한 번에 검색하세요."],
-            "/download": ["WFSim 데스크톱 다운로드 (Windows / Mac / Linux) | WFSim", "오프라인 실행 및 더 빠른 연산을 지원하는 무료 오픈소스 WFSim 앱."],
-            "/support": ["WFSim 후원 및 소개 | WFSim", "WFSim의 계산 방식, 인게임 실측 검증 및 AGPL-3.0 오픈소스 안내."],
+            "/download": ["WFSim 데스크톱 다운로드 (Windows / Mac / Linux) | WFSim", "오프라인 실행 및 더 빠른 연산을 지원하는 WFSim 데스크톱 앱."],
+            "/support": ["WFSim 후원 및 소개 | WFSim", "WFSim의 계산 방식, 인게임 실측 검증 및 오픈소스 안내."],
             "/compute": ["커뮤니티 분산 연산 | WFSim", "자원봉사자 기기로 무료 랭킹과 리벤 분석을 함께 계산합니다."],
             "/contributors": ["기여자 목록 | WFSim", "WFSim 분산 연산과 검증에 참여하는 커뮤니티 기여자."],
             "/community/projects": ["커뮤니티 프로젝트 | WFSim", "WFSim을 기반으로 만들어진 커뮤니티 도구를 만나보세요."],
@@ -1562,29 +1562,29 @@ SEO_TEMPLATES = {
     "pt": {
         "html_lang": "pt-BR",
         "hreflang": "pt",
-        "home_title": "WFSim — Calculadora de Builds, Simulador 3D de DPS e Otimizador de Warframe",
-        "home_desc": "Calculadora de builds de Warframe gratuita e open-source com simulador de combate 3D e otimizador de mods. Compare DPS, KPM, evoluções Incarnon, Rivens, Warframes e companheiros com fórmulas calibradas no jogo.",
-        "weapon_title": "{name} — Melhor Build, Calculadora de DPS e Mods (Warframe) | WFSim",
-        "weapon_desc": "Calculadora de build e simulador 3D de DPS para {name} no Warframe. Compare builds sem Riven, otimize mods, arcanos, evoluções e Rivens com simulação real de KPM/DPS.",
+        "home_title": "WFSim — Construtor, Simulador e Otimizador de Warframe",
+        "home_desc": "Cada golpe conta. Simule builds de Warframe contra inimigos reais — compare KPM e DPS reais e otimize equipamentos, calibrado no jogo.",
+        "weapon_title": "{name} — Builds Simulados e DPS (Warframe) | WFSim",
+        "weapon_desc": "Builds de {name} simulados contra inimigos reais — não DPS de papel. Compare KPM e DPS reais e otimize cada slot, calibrado no jogo.",
         "weapon_modules": {
             "builder": "{name} — Editor de Build e Status (Warframe) | WFSim",
-            "simulator": "{name} — Simulador 3D de Combate e DPS | WFSim",
-            "optimizer": "{name} — Otimizador Automático de Mods | WFSim",
+            "simulator": "{name} — Simulador de Combate e DPS | WFSim",
+            "optimizer": "{name} — Otimizador Automático de Build | WFSim",
             "rivens": "{name} — Simulador de Riven | WFSim",
             "riven-analyst": "{name} — Analisador de Riven e Rolls | WFSim",
         },
-        "warframe_title": "{name} — Build de Warframe, Mods, Arcanos e Fragmentos | WFSim",
-        "warframe_desc": "Calculadora de build de {name} no Warframe: mods, aura, arcanos, fragmentos de Arconte e habilidade Helminth com status reais.",
-        "companion_title": "{name} — Build de Companheiro e Mods (Warframe) | WFSim",
-        "companion_desc": "Calculadora de build para o companheiro {name} no Warframe: status base, peças modulares, armas compatíveis e mods.",
+        "warframe_title": "{name} — Build de Warframe e Status | WFSim",
+        "warframe_desc": "Builds de {name} com status e habilidades resolvidos. Monte e teste configurações completas de Warframe no WFSim.",
+        "companion_title": "{name} — Build de Companheiro e Status | WFSim",
+        "companion_desc": "Builds do companheiro {name} com status resolvidos e armas compatíveis no WFSim.",
         "pages": {
-            "/weapons": ["Todas as {n} Armas de Warframe — Builds e DPS | WFSim", "Explore todas as armas de Warframe modeladas no WFSim com simulação 3D e otimização de mods."],
-            "/benchmark": ["Ranking Benchmark de Armas de Warframe | WFSim", "Ranking de todas as armas de Warframe sob o mesmo cenário de combate, calculado pelo motor WFSim."],
+            "/weapons": ["Todas as {n} Armas de Warframe — Builds e Simulação | WFSim", "Explore todas as armas de Warframe modeladas no WFSim com simulação de combate e otimização."],
+            "/benchmark": ["Ranking Benchmark de Armas de Warframe | WFSim", "Ranking de todas as armas de Warframe sob o mesmo cenário de combate, calculado pelo WFSim."],
             "/operator": ["Operador e Escolas de Foco (Warframe) | WFSim", "Configure a escola de Foco e nós do Operador vinculados à sua build de Warframe."],
-            "/utility/fissures": ["Fendas do Void ao Vivo (Percurso de Aço e Tempestades) | WFSim", "Acompanhe todas as Fendas do Void, Percurso de Aço e Tempestades do Void abertas agora no Warframe."],
+            "/utility/fissures": ["Fendas do Void ao Vivo | WFSim", "Acompanhe todas as Fendas do Void, Percurso de Aço e Tempestades do Void abertas agora no Warframe."],
             "/utility/arbitrations": ["Arbitragens ao Vivo e Agenda de 14 Dias | WFSim", "Veja a Arbitragem atual e as próximas duas semanas de missões no Warframe com alertas."],
             "/utility/dictionary": ["Dicionário Oficial de Warframe (15 Idiomas) | WFSim", "Consulte nomes oficiais de itens do Warframe em 15 idiomas."],
-            "/download": ["Baixar WFSim para Windows, Mac e Linux | WFSim", "Aplicativo desktop gratuito e open-source do WFSim com execução offline e mais velocidade."],
+            "/download": ["Baixar WFSim para Windows, Mac e Linux | WFSim", "Aplicativo desktop do WFSim com execução offline e mais velocidade."],
             "/support": ["Apoie o WFSim — Sobre e Código Aberto | WFSim", "Como o WFSim simula o combate no Warframe e detalhes da licença AGPL-3.0."],
             "/compute": ["Computação Comunitária | WFSim", "Voluntários calculam juntos o ranking público e análises de Riven do WFSim gratuitamente."],
             "/contributors": ["Contribuidores | WFSim", "Voluntários que contribuem com poder de computação e medições para o WFSim."],
@@ -1594,29 +1594,29 @@ SEO_TEMPLATES = {
     "es": {
         "html_lang": "es",
         "hreflang": "es",
-        "home_title": "WFSim — Calculadora de Builds, Simulador 3D de DPS y Optimizador de Warframe",
-        "home_desc": "Calculadora gratuita y de código abierto para Warframe con simulador de combate 3D y optimizador de mods. Compara DPS, KPM, evoluciones Incarnon, Rivens, Warframes y compañeros con fórmulas calibradas en el juego.",
-        "weapon_title": "{name} — Mejor Build, Calculadora de DPS y Mods (Warframe) | WFSim",
-        "weapon_desc": "Calculadora de build y simulador 3D de DPS para {name} en Warframe. Compara builds sin Riven, optimiza mods, arcanos, evoluciones y Rivens con simulación real de KPM/DPS.",
+        "home_title": "WFSim — Constructor, Simulador y Optimizador de Warframe",
+        "home_desc": "Cada golpe cuenta. Simula builds de Warframe contra enemigos reales — compara KPM y DPS reales y optimiza equipamientos, calibrado en el juego.",
+        "weapon_title": "{name} — Builds Simulados y DPS (Warframe) | WFSim",
+        "weapon_desc": "Builds de {name} simulados contra enemigos reales — no DPS en papel. Compara KPM y DPS reales y optimiza cada ranura, calibrado en el juego.",
         "weapon_modules": {
             "builder": "{name} — Editor de Build y Estadísticas (Warframe) | WFSim",
-            "simulator": "{name} — Simulador 3D de Combate y DPS | WFSim",
-            "optimizer": "{name} — Optimizador Automático de Mods | WFSim",
+            "simulator": "{name} — Simulador de Combate y DPS | WFSim",
+            "optimizer": "{name} — Optimizador Automático de Build | WFSim",
             "rivens": "{name} — Simulador de Agrietados (Rivens) | WFSim",
             "riven-analyst": "{name} — Analizador de Agrietados (Rivens) | WFSim",
         },
-        "warframe_title": "{name} — Build de Warframe, Mods, Arcanos y Fragmentos | WFSim",
-        "warframe_desc": "Calculadora de build de {name} en Warframe: mods, aura, arcanos, fragmentos de Arconte y habilidad Helminth con estadísticas reales.",
-        "companion_title": "{name} — Build de Compañero y Mods (Warframe) | WFSim",
-        "companion_desc": "Calculadora de build para el compañero {name} en Warframe: estadísticas base, piezas modulares, armas compatibles y mods.",
+        "warframe_title": "{name} — Build de Warframe y Estadísticas | WFSim",
+        "warframe_desc": "Builds de {name} con estadísticas y habilidades resueltas. Configura y prueba equipamientos completos de Warframe en WFSim.",
+        "companion_title": "{name} — Build de Compañero y Estadísticas | WFSim",
+        "companion_desc": "Builds del compañero {name} con estadísticas resueltas y armas compatibles en WFSim.",
         "pages": {
-            "/weapons": ["Todas las {n} Armas de Warframe — Builds y DPS | WFSim", "Explora todas las armas de Warframe modeladas en WFSim con simulación 3D y optimización de mods."],
+            "/weapons": ["Todas las {n} Armas de Warframe — Builds y Simulación | WFSim", "Explora todas las armas de Warframe modeladas en WFSim con simulación de combate y optimización."],
             "/benchmark": ["Ranking Benchmark de Armas de Warframe | WFSim", "Ranking de todas las armas de Warframe bajo el mismo escenario de combate, calculado por WFSim."],
             "/operator": ["Operador y Escuelas de Enfoque (Warframe) | WFSim", "Configura la escuela de Enfoque y nodos del Operador vinculados a tu build de Warframe."],
-            "/utility/fissures": ["Fisuras del Vacío en Vivo (Camino de Acero y Tormentas) | WFSim", "Consulta todas las Fisuras del Vacío, Camino de Acero y Tormentas del Vacío abiertas ahora en Warframe."],
+            "/utility/fissures": ["Fisuras del Vacío en Vivo | WFSim", "Consulta todas las Fisuras del Vacío, Camino de Acero y Tormentas del Vacío abiertas ahora en Warframe."],
             "/utility/arbitrations": ["Arbitramentos en Vivo y Horario de 14 Días | WFSim", "Consulta el Arbitramento actual y las próximas dos semanas en Warframe con alertas."],
             "/utility/dictionary": ["Diccionario Oficial de Warframe (15 Idiomas) | WFSim", "Busca nombres oficiales de objetos de Warframe en 15 idiomas."],
-            "/download": ["Descargar WFSim para Windows, Mac y Linux | WFSim", "Aplicación de escritorio gratuita y de código abierto de WFSim, más rápida y sin conexión."],
+            "/download": ["Descargar WFSim para Windows, Mac y Linux | WFSim", "Aplicación de escritorio de WFSim, más rápida y sin conexión."],
             "/support": ["Apoya a WFSim — Acerca de y Código Abierto | WFSim", "Cómo funciona WFSim, calibración en juego y licencia AGPL-3.0."],
             "/compute": ["Cómputo Comunitario | WFSim", "Voluntarios calculan juntos los rankings públicos y análisis de Rivens de WFSim gratis."],
             "/contributors": ["Colaboradores | WFSim", "Voluntarios que aportan cómputo y mediciones a WFSim."],
@@ -1626,29 +1626,29 @@ SEO_TEMPLATES = {
     "ru": {
         "html_lang": "ru",
         "hreflang": "ru",
-        "home_title": "WFSim — Калькулятор билдов Warframe, 3D симулятор DPS и оптимизатор модов",
-        "home_desc": "Бесплатный калькулятор билдов Warframe с открытым исходным кодом, 3D симулятором боя и оптимизатором модов. Сравнивайте DPS, KPM, эволюции Инкарнон, моды разлома, варфреймы и компаньонов.",
-        "weapon_title": "{name} — Лучшие билды, расчёт DPS и модов (Warframe) | WFSim",
-        "weapon_desc": "Калькулятор билдов и 3D симулятор DPS для {name} в Warframe. Сравнивайте топ-билды без МР, подбирайте моды, мистификаторы, эволюции и моды разлома.",
+        "home_title": "WFSim — Конструктор, симулятор и оптимизатор Warframe",
+        "home_desc": "Важен каждый удар. Симулируйте билды Warframe против реальных врагов — сравнивайте KPM и DPS и оптимизируйте сборки с игровой калибровкой.",
+        "weapon_title": "{name} — Симулированные билды и DPS (Warframe) | WFSim",
+        "weapon_desc": "Билды для {name}, проверенные на реальных врагах — а не бумажный DPS. Сравнивайте KPM и DPS и оптимизируйте каждый слот с игровой калибровкой.",
         "weapon_modules": {
             "builder": "{name} — Конструктор билда и характеристики | WFSim",
-            "simulator": "{name} — 3D симулятор боя и DPS | WFSim",
+            "simulator": "{name} — Симулятор боя и DPS | WFSim",
             "optimizer": "{name} — Автоподбор и оптимизация билда | WFSim",
             "rivens": "{name} — Симулятор модов разлома (МР) | WFSim",
             "riven-analyst": "{name} — Анализ характеристик мода разлома | WFSim",
         },
-        "warframe_title": "{name} — Билд варфрейма, моды, мистификаторы и осколки | WFSim",
-        "warframe_desc": "Калькулятор билда {name} в Warframe: моды, аура, мистификаторы, осколки Архонта и прививка Гельминта.",
-        "companion_title": "{name} — Билд компаньона и моды (Warframe) | WFSim",
-        "companion_desc": "Калькулятор билда компаньона {name} в Warframe: базовые характеристики, модульные части, совместимое оружие и моды.",
+        "warframe_title": "{name} — Билд варфрейма и характеристики | WFSim",
+        "warframe_desc": "Билды {name} с расчётом характеристик и способностей. Собирайте и проверяйте полные конфигурации варфрейма в WFSim.",
+        "companion_title": "{name} — Билд компаньона и характеристики | WFSim",
+        "companion_desc": "Билды компаньона {name} с расчётом характеристик и совместимым оружием в WFSim.",
         "pages": {
-            "/weapons": ["Всё оружие Warframe ({n}) — билды и DPS | WFSim", "Полный список оружия Warframe в WFSim с 3D симуляцией и оптимизацией билдов."],
+            "/weapons": ["Всё оружие Warframe ({n}) — билды и симуляция | WFSim", "Полный список оружия Warframe в WFSim с симуляцией боя и оптимизацией билдов."],
             "/benchmark": ["Рейтинг оружия Warframe (Бенчмарк) | WFSim", "Сравнение лучших билдов всего оружия Warframe в едином тестовом бою."],
             "/operator": ["Оператор и школы Фокуса (Warframe) | WFSim", "Настройка активной школы Фокуса и узлов Оператора для билда варфрейма."],
-            "/utility/fissures": ["Разрывы Бездны онлайн (Стальной Путь и Бури Бездны) | WFSim", "Актуальный список всех Разрывов Бездны, Стального Пути и Бурь Бездны в Warframe."],
+            "/utility/fissures": ["Разрывы Бездны онлайн | WFSim", "Актуальный список всех Разрывов Бездны, Стального Пути и Бурь Бездны в Warframe."],
             "/utility/arbitrations": ["Арбитраж онлайн и расписание на 14 дней | WFSim", "Текущий Арбитраж и расписание на две недели вперёд с уведомлениями."],
             "/utility/dictionary": ["Официальный словарь Warframe (15 языков) | WFSim", "Поиск официальных названий предметов Warframe на 15 языках."],
-            "/download": ["Скачать WFSim для Windows, Mac и Linux | WFSim", "Бесплатное десктопное приложение WFSim с открытым исходным кодом и офлайн-режимом."],
+            "/download": ["Скачать WFSim для Windows, Mac и Linux | WFSim", "Десктопное приложение WFSim с офлайн-режимом и ускоренными расчётами."],
             "/support": ["Поддержать WFSim — О проекте | WFSim", "Как работает симуляция WFSim, калибровка по игре и лицензия AGPL-3.0."],
             "/compute": ["Совместные вычисления | WFSim", "Добровольцы вместе рассчитывают публичный рейтинг и анализ МР для всех игроков бесплатно."],
             "/contributors": ["Участники проекта | WFSim", "Добровольцы, помогающие WFSim вычислениями и игровыми замерами."],
@@ -1735,9 +1735,11 @@ def shell(flagged: str, title: str, desc: str, url: str, og_img: str, seo: str,
     replaces it.
     """
     flagged = put_page_body(flagged, url)
-    page = flagged.replace(
-        "<title>WFSim — Warframe Calculator</title>",
+    page = re.sub(
+        r"<title>[^<]*</title>",
         f"<title>{html_mod.escape(title)}</title>",
+        flagged,
+        count=1,
     )
     page = re.sub(
         r'<meta name="description" content="[^"]*" />',
@@ -1945,11 +1947,11 @@ def prerender(flagged: str, catalog: Path) -> None:
             f"{atk['crit_chance'] * 100:g}% crit chance, {atk['crit_multiplier']:g}x crit "
             f"multiplier, {atk['status_chance'] * 100:g}% status chance"
         )
-        title = f"{name} Best Builds, DPS & Mod Calculator | WFSim"
+        title = f"{name} Simulated Builds & DPS | WFSim"
         best = board_best().get(wid, ())
         desc = (
-            f"{name} Warframe build calculator & 3D DPS simulator ({facts}). "
-            f"{stats}. Compare top riven-free builds, optimize mods, arcanes, evolutions and Rivens."
+            f"{name} builds simulated against real enemies — not paper DPS. "
+            "Compare top KPM & DPS loadouts and optimize every slot, calibrated in-game."
         )
         card = f"og/{slug}.png"
         drew = og_card(APP / card, name, cn, facts, stats)
@@ -2133,16 +2135,18 @@ def prerender(flagged: str, catalog: Path) -> None:
         stat_bits = [f"{k.title()} {spec[k]:g}" for k in ("health", "shield", "armor", "energy", "sprint") if spec.get(k) is not None]
         abilities = [str(a).replace("_", " ").title() for a in (spec.get("abilities") or ())]
         passive = str(spec.get("passive") or "").replace("\n", " ").strip()
-        desc = (f"{name} Warframe build calculator: optimize mods, aura, exilus, arcanes, "
-                "Archon shards and Helminth infusion." + (f" Base stats: {', '.join(stat_bits)}." if stat_bits else ""))
-        seo_bits = [f"    <p>{html_mod.escape(desc)}</p>\n"]
+        desc = (f"{name} builds with resolved stats and abilities. "
+                "Build and test full Warframe loadouts in WFSim.")
+        seo_bits = [f"    <p>{html_mod.escape(desc)}"
+                    + (f" Base stats: {html_mod.escape(', '.join(stat_bits))}." if stat_bits else "")
+                    + "</p>\n"]
         if abilities:
             seo_bits.append(f"    <p>Abilities: {html_mod.escape(', '.join(abilities))}.</p>\n")
         if passive:
             seo_bits.append(f"    <p>Passive: {html_mod.escape(passive)}</p>\n")
         out = APP / file / "index.html"
         out.parent.mkdir(parents=True, exist_ok=True)
-        put(out, shell(flagged, f"{name} Best Build, Mods, Arcanes & Shards | WFSim",
+        put(out, shell(flagged, f"{name} Warframe Builds & Stats | WFSim",
                        desc, SITE + path,
                        f"{SITE}/logo.svg", "".join(seo_bits),
                        "wf-name", name))
@@ -2164,14 +2168,15 @@ def prerender(flagged: str, catalog: Path) -> None:
         cstats = spec.get("stats") or {}
         stat_bits = [f"{k.title()} {cstats[k]:g}" for k in ("health", "shield", "armor") if cstats.get(k) is not None]
         kind = str(spec.get("kind") or "companion").replace("_", " ").title()
-        desc = (f"{name} ({kind}) Warframe companion build calculator: modular parts, compatible "
-                "weapons and Mod builds." + (f" Base stats: {', '.join(stat_bits)}." if stat_bits else ""))
-        seo_c = f"    <p>{html_mod.escape(desc)}</p>\n"
+        desc = f"{name} companion builds with resolved stats and compatible weapons in WFSim."
+        seo_c = (f"    <p>{html_mod.escape(desc)} {html_mod.escape(kind)}."
+                 + (f" Base stats: {html_mod.escape(', '.join(stat_bits))}." if stat_bits else "")
+                 + "</p>\n")
         if alt_c:
             seo_c += f"    <p>Localized names: {html_mod.escape(' · '.join(alt_c))}</p>\n"
         out = APP / file / "index.html"
         out.parent.mkdir(parents=True, exist_ok=True)
-        put(out, shell(flagged, f"{name} Companion Build & Mod Calculator | WFSim",
+        put(out, shell(flagged, f"{name} Companion Builds & Stats | WFSim",
                        desc, SITE + path,
                        f"{SITE}/logo.svg", seo_c,
                        "comp-name", name, alt_c))
@@ -2585,20 +2590,20 @@ point-in-time history for up to 30 days, after which no copy remains.</li>
 <p>WFSim 是免费的 Warframe 计算器，配装、模拟、求解和浏览配装库不需要账号；推荐配装需要注册并登录。</p>
 <p>推荐会保存你的账号、配装的公开标识及推荐的 UTC 日期。当天待结算的推荐可在 UTC 0 点前撤销；已结算的推荐及永久推荐积分保留到你删除账号，包括热度归零后的记录。推荐历史只有你能查看，并包含在账号数据导出中；公开热度只有合计，不包含推荐者的身份。</p>
 <ul>
-<li><b>不登录时：</b>配装、场景、裂罅只保存在你自己的浏览器里。使用统计记在浏览器保存的一个随机编号下，不设置 cookie，只用于了解 WF模拟 自身的使用情况，从不共享、出售或与其他信息合并；不保存 IP 地址，只在统计到达时由连接判断所在国家或地区，与统计一起保存。每条统计以编号的哈希（而不是编号本身）保存 90 天，之后只留下不指向任何人的每日总数；Cloudflare 的统计服务另存一份三个月，其中单个浏览器的记录无法删除。编号满 13 个月会自动更换。浏览器开启「请勿追踪」或「全球隐私控制」时完全不统计；在
-<a href="/support#usage">支持页面</a>可以查看统计内容、关闭统计，或删除 WF模拟 数据库里这个编号下的统计记录。提交到排行榜的只有配装本身。</li>
-<li><b>帮忙计算：</b>默认关闭，你在页面右下角或「我的计算」里开启后才会运行；只在电脑上开着 WF模拟 时计算排行榜和裂罅收益；你在用电脑时只占一个核心、使用计算器时立刻让路，电脑空闲时最多使用 30% 的核心（可在顶部计算菜单调整），用电池时暂停，手机上从不运行，随时可在顶部菜单或「我的计算」关闭。开启后浏览器会保存一个它自己生成的随机编号、你同意的说明版本和时间、按天的积分和最后完成时间；不发送电脑的其他任何信息，也不与你关联，除非你登录并认领这台设备。</li>
-<li><b>九九：</b>九九使用你自己选择的 AI 服务和你提供的密钥。你的提问和她为回答而读取的页面内容由你的浏览器直接发给该服务（其中有中国大陆的服务，也有境外的），适用该服务自己的条款，WF模拟 看不到。密钥只保存在这个浏览器里；对话和她记住的内容也只在这个浏览器里。WF模拟 只统计九九被打开和提问的次数，从不记录内容。她的回答由 AI 生成，并会标明。</li>
-<li><b>QQ 机器人：</b>在 QQ 群或私聊里提到 WF模拟 的机器人时，QQ 会把这条消息连同发送者和群的 openid 发给 WF模拟；每条只保存一天用于回复，然后删除。你询问的裂罅收益也会把裂罅词条和回复位置保存一天。机器人运行在腾讯云广州的服务器上。</li>
+<li><b>不登录时：</b>配装、场景、裂罅只保存在你自己的浏览器里。使用统计记在浏览器保存的一个随机编号下，不设置 cookie，只用于了解 WFSim 自身的使用情况，从不共享、出售或与其他信息合并；不保存 IP 地址，只在统计到达时由连接判断所在国家或地区，与统计一起保存。每条统计以编号的哈希（而不是编号本身）保存 90 天，之后只留下不指向任何人的每日总数；Cloudflare 的统计服务另存一份三个月，其中单个浏览器的记录无法删除。编号满 13 个月会自动更换。浏览器开启「请勿追踪」或「全球隐私控制」时完全不统计；在
+<a href="/support#usage">支持页面</a>可以查看统计内容、关闭统计，或删除 WFSim 数据库里这个编号下的统计记录。提交到排行榜的只有配装本身。</li>
+<li><b>帮忙计算：</b>默认关闭，你在页面右下角或「我的计算」里开启后才会运行；只在电脑上开着 WFSim 时计算排行榜和裂罅收益；你在用电脑时只占一个核心、使用计算器时立刻让路，电脑空闲时最多使用 30% 的核心（可在顶部计算菜单调整），用电池时暂停，手机上从不运行，随时可在顶部菜单或「我的计算」关闭。开启后浏览器会保存一个它自己生成的随机编号、你同意的说明版本和时间、按天的积分和最后完成时间；不发送电脑的其他任何信息，也不与你关联，除非你登录并认领这台设备。</li>
+<li><b>九九：</b>九九使用你自己选择的 AI 服务和你提供的密钥。你的提问和她为回答而读取的页面内容由你的浏览器直接发给该服务（其中有中国大陆的服务，也有境外的），适用该服务自己的条款，WFSim 看不到。密钥只保存在这个浏览器里；对话和她记住的内容也只在这个浏览器里。WFSim 只统计九九被打开和提问的次数，从不记录内容。她的回答由 AI 生成，并会标明。</li>
+<li><b>QQ 机器人：</b>在 QQ 群或私聊里提到 WFSim 的机器人时，QQ 会把这条消息连同发送者和群的 openid 发给 WFSim；每条只保存一天用于回复，然后删除。你询问的裂罅收益也会把裂罅词条和回复位置保存一天。机器人运行在腾讯云广州的服务器上。</li>
 <li><b>存储位置：</b>网站、排行榜和账号数据由 Cloudflare 存储在中国大陆以外；注册账号即单独同意这一点。桌面客户端的更新文件由腾讯云上海提供，QQ 机器人运行在广州；除上面写明的内容外，它们不保存关于你的任何信息。</li>
 <li><b>未成年人：</b>使用计算器不需要账号，也不收集能识别你的信息。账号面向 14 周岁及以上的用户；未满 14 周岁的，请在父母或监护人同意后再注册。</li>
 <li><b>联系：</b><a href="mailto:magenie33@moginlabs.com">magenie33@moginlabs.com</a></li>
-<li><b>识别裂罅截图：</b>在「裂罅」页读取的截图只在你的浏览器里识别，不会发出。只有你在识别结果窗口里勾选「把这次识别和修正提交给 WF模拟」并点了确定，WF模拟 才会收到卡上词条区域的截图、识别出的文字、最初的识别结果和你确认后的结果，用来改进识别，最多保存 365 天。这个选择会在本浏览器记住，随时可以在识别窗口里取消。它不带账号、IP 或任何编号，因此无法追溯到你，发出后也无法撤回。</li>
+<li><b>识别裂罅截图：</b>在「裂罅」页读取的截图只在你的浏览器里识别，不会发出。只有你在识别结果窗口里勾选「把这次识别和修正提交给 WFSim」并点了确定，WFSim 才会收到卡上词条区域的截图、识别出的文字、最初的识别结果和你确认后的结果，用来改进识别，最多保存 365 天。这个选择会在本浏览器记住，随时可以在识别窗口里取消。它不带账号、IP 或任何编号，因此无法追溯到你，发出后也无法撤回。</li>
 <li><b>登录后：</b>账号是一个随机编号，最多可绑定 Google、Discord、GitHub、邮箱四种登录方式。每种方式保存：是哪个服务、该服务给你的用户编号、账号页上显示给你看的名字（Google 邮箱、Discord 或 GitHub 用户名、你的邮箱），以及绑定时间。使用邮箱时你会设置一个密码，WFSim 只保存它加盐的慢哈希，无法还原成密码。邮件只在需要验证邮箱时发送（注册、绑定、找回密码），其中的验证码以哈希保存 10 分钟。登录状态以随机令牌的哈希保存（cookie <code>wfsim_session</code>，90 天）。不保存 IP 地址，也不保存第三方返回的访问令牌。WFSim 从不合并两个账号。如果 Discord 是你的登录方式之一，WFSim 会在 WFSim Discord 服务器里给你的 Discord 账号对应的身份组（Verified，以及持有时的 WFSim Member 或 WFSim Patron）；移除 Discord 或删除账号后一天内收回。</li>
 <li><b>配装同步：</b>登录后，你保存的配装、场景、搜索方案、裂罅、自定义敌人、战甲、同伴和指挥官配装，以及提醒会随账号保存，每个登录的浏览器看到的都一样。每一项按浏览器保存的样子存放，不含测量结果，并记录最后修改时间。你删除的条目保留 30 天，可在「云同步」页面恢复；之后只留一个删除标记，让每个浏览器都移除它。这些都在你的数据下载里，删除账号时会随账号一起删除；你的浏览器始终保留自己的那份。</li>
 <li><b>登录后提交到排行榜：</b>这套配装的计算任务会附上一个由你的账号生成的编号，只有你的账号能对上它，用来保证一个人的配装不会占用超过公平份额的社区算力。配装算完或撤回后这个编号即删除，也不会出现在公开的排行榜和它的备份里。不登录提交的配装不附带任何关于你的信息。</li>
-<li><b>功勋：</b>你名下的贡献积分会铸成功勋。WF模拟 保存你的功勋余额，以及每一次铸造和使用的记录，只有你自己能看到；公开的只有所有人的合计。</li>
-<li><b>通知：</b>WF模拟 发给你账号的通知（WF模拟 写给你的消息、会员即将到期等）保存 180 天，同时保存你最后一次打开通知的时间；只有你能看到，包含在你的数据下载里，删除账号时一起删除。发给所有人的公告保存到它过期为止。关于账号当前状态的提示（例如某台设备暂停领取计算任务）在你查看时实时得出，不保存。</li>
+<li><b>功勋：</b>你名下的贡献积分会铸成功勋。WFSim 保存你的功勋余额，以及每一次铸造和使用的记录，只有你自己能看到；公开的只有所有人的合计。</li>
+<li><b>通知：</b>WFSim 发给你账号的通知（WFSim 写给你的消息、会员即将到期等）保存 180 天，同时保存你最后一次打开通知的时间；只有你能看到，包含在你的数据下载里，删除账号时一起删除。发给所有人的公告保存到它过期为止。关于账号当前状态的提示（例如某台设备暂停领取计算任务）在你查看时实时得出，不保存。</li>
 <li data-ext="privacy-buying-zh"></li>
 <li><b>第三方：</b>Cloudflare 提供托管、数据库和验证邮件投递，其投递日志会保留收件地址最多 30 天；Google、Discord、GitHub 仅在你选择用它们登录时参与。不出售任何数据，不用于广告。</li>
 <li><b>安全措施：</b>全站 HTTPS；密码、登录令牌和邮件验证码只以哈希保存，密码哈希还用一个不在数据库里的密钥加固，单拿到数据库也无法验证任何猜测；<span data-ext="privacy-card-zh"></span>账号数据放在独立的数据库，与排行榜公开备份的那个分开，只有 WFSim 的运营方能访问；登录接口有频率限制，使用登录 cookie 修改数据时只接受本站的 JSON 请求；已认领的第三方凭据可通过文档列出的接口代表你的账号操作。</li>
@@ -3311,24 +3316,23 @@ def main() -> None:
     # THE HOME PAGE IS ITS OWN ROUTE and does not go through `shell` — it keeps
     # the shell's description and canonical as written. It still owes the
     # one-<h1> rule: `Benchmark` is a section of this page, not its subject.
-    # Its TITLE is set here: the brand in both scripts — WF模拟 is what Chinese
-    # players search for — and the Chinese search terms.
-    home_title = html_mod.escape("WFSim — Warframe Build Calculator, 3D DPS Simulator & Optimizer")
+    home_title = html_mod.escape("WFSim — Warframe Builder, Simulator & Optimizer")
     home_desc = html_mod.escape(
-        "Free, open-source Warframe build calculator, 3D combat simulator and mod optimizer. "
-        "Compare weapon DPS, KPM, Incarnon evolutions, Rivens, Warframes and companions with "
-        "formulas calibrated against in-game measurements.",
+        "Every hit counts. Simulate Warframe builds against real enemies — "
+        "compare real KPM & DPS and optimize loadouts, calibrated in-game.",
         quote=True,
     )
     home = flagged
-    for old, new in (("<title>WFSim — Warframe Calculator</title>", f"<title>{home_title}</title>"),
-                     ('<meta property="og:title" content="WFSim — Warframe Calculator" />',
-                      f'<meta property="og:title" content="{home_title}" />'),
-                     ('<link rel="canonical" href="https://wfsim.app/" />',
-                      f'<link rel="canonical" href="https://wfsim.app/" />\n{hreflang_links("/")}')):
-        if old not in home:
-            sys.exit(f"index.html: {old} not found — the home page head was not updated")
-        home = home.replace(old, new, 1)
+    if '<link rel="canonical" href="https://wfsim.app/" />' not in home:
+        sys.exit("index.html: canonical link not found — the home page head was not updated")
+    home = home.replace(
+        '<link rel="canonical" href="https://wfsim.app/" />',
+        f'<link rel="canonical" href="https://wfsim.app/" />\n{hreflang_links("/")}',
+        1,
+    )
+    home = re.sub(r"<title>[^<]*</title>", f"<title>{home_title}</title>", home, count=1)
+    home = re.sub(r'<meta property="og:title" content="[^"]*" />',
+                  f'<meta property="og:title" content="{home_title}" />', home, count=1)
     home = re.sub(r'<meta name="description" content="[^"]*" />',
                   f'<meta name="description" content="{home_desc}" />', home, count=1)
     home = re.sub(r'<meta property="og:description" content="[^"]*" />',

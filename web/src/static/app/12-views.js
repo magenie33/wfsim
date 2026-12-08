@@ -288,7 +288,7 @@ async function route() {
     : compHit ? `${compHit.name} — ${what.comp} | WFSim`
     : opRoute ? `${tr("Operator")} | WFSim`
     : stub ? `${tr(stub.name)} | WFSim`
-    : w ? `${weaponEntryName(w)}${modTitle} — ${what.w} | WFSim` : `WFSim — ${tr("Warframe Calculator")}`;
+    : w ? `${weaponEntryName(w)}${modTitle} — ${what.w} | WFSim` : `WFSim — ${tr("Warframe Builder, Simulator & Optimizer")}`;
   if (!servedTitleKept()) document.title = title;
   trailPush();
   // A REMINDER IS WATCHED FROM EVERY PAGE, not only from /utility.

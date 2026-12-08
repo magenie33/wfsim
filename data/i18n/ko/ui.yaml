@@ -1,6 +1,13 @@
 # ko — core UI overlay locked to DE official client terminology.
 # Missing strings fall back cleanly to English; community PRs welcome.
 ui:
+  "Warframe Builder, Simulator & Optimizer": "워프레임 빌더 · 시뮬레이터 · 최적화"
+  "Warframe Calculator": "워프레임 빌더 · 시뮬레이터 · 최적화"
+  "The real Simulacrum Prime.": "진짜 시뮬라크럼 Prime."
+  "Build. Simulate. Optimize.": "모딩. 시뮬레이션. 최적화."
+  "Every hit counts.": "모든 일격이 계산된다."
+  "The first build leaderboard computed by its players.": "플레이어가 함께 계산해 만드는 최초의 빌드 리더보드."
+  "Every formula cites its source, and every golden test is calibrated against a real in-game run.": "모든 공식에 출처를 명시하고, 모든 검증 테스트를 인게임 실측으로 교정했습니다."
   "Arsenal": "무기고"
   "Benchmark": "벤치마크"
   "Mechanics": "메커니즘"

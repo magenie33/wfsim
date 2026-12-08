@@ -168,7 +168,7 @@ check("markdown twins open with canonical source metadata and strip {#id} marker
     "mechanics/extra-hits.md", "mechanics/zh/extra-hits.md",
   ].every((p) => {
     const md = readFileSync(resolve(OUT, p), "utf8");
-    return (md.startsWith("> Source: WFSim") || md.startsWith("> 出处：WF模拟")) && !md.includes("{#");
+    return (md.startsWith("> Source: WFSim") || md.startsWith("> 出处：WFSim")) && !md.includes("{#");
   }));
 check("beam-weapons embeds collapsible full beam index",
   beamEn.includes('id="full-beam-index"') && beamZh.includes('id="full-beam-index"'));

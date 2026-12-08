@@ -109,8 +109,8 @@ Read the owning doc before editing its subsystem.
 - **Language, wire & brand:** English is the source; transcribe official client
   strings for i18n (leave missing ones empty, never guess); wiki URLs use
   English names. Wire names in presets, share links and board records stay
-  frozen (`naming::FROZEN`). Brand is **WFSim** (Chinese prose: **WF模拟**; no
-  community nicknames).
+  frozen (`naming::FROZEN`). Brand is **WFSim** across all languages (no
+  localized brand aliases or community nicknames).
 - **Prose & comments:** state the current rule only — no history, attributions,
   dates (`docs/MEASUREMENTS.md` and `docs/measurements/` excepted) or marketing
   copy outside the home hero (`check_comment_style.mjs`). Shared data notes go

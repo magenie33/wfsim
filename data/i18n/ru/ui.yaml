@@ -1,6 +1,13 @@
 # ru — core UI overlay locked to DE official client terminology.
 # Missing strings fall back cleanly to English; community PRs welcome.
 ui:
+  "Warframe Builder, Simulator & Optimizer": "Конструктор, симулятор и оптимизатор Warframe"
+  "Warframe Calculator": "Конструктор, симулятор и оптимизатор Warframe"
+  "The real Simulacrum Prime.": "Настоящий Симулякрум Prime."
+  "Build. Simulate. Optimize.": "Собирай. Симулируй. Оптимизируй."
+  "Every hit counts.": "Важен каждый удар."
+  "The first build leaderboard computed by its players.": "Первый рейтинг билдов, рассчитанный самими игроками."
+  "Every formula cites its source, and every golden test is calibrated against a real in-game run.": "Для каждой формулы указан источник, а каждый калибровочный тест проверен по реальным игровым замерам."
   "Arsenal": "Арсенал"
   "Benchmark": "Бенчмарк"
   "Mechanics": "Механики"
