@@ -1740,17 +1740,20 @@ Every explosion falls off 100% to 50% from where it landed.
    `partial_release_share = 0.34999999`), scaled by reload speed. Each released
    grenade flies at `33 m/s` under `KinematicGravity = 1` (`-9.8 m/s²`) and
    queues its own landing event (`Entity::ReloadGrenade`) on its arrival clock.
+   At base reload speed the empty grenade releases at 1.06836 s, the refill
+   marker is at 2.01875 s, and uninterrupted firing resumes at 2.125 s. The
+   partial throw releases at 0.595 s in a 1.7 s reload.
 3. **WHERE IT LANDS IS GEOMETRY.** The Coda's three grenades fan `30°` edge to
-   edge (`-15°`, `0°`, `+15°`) about the aim direction. Each grenade traces its
+   edge (`-15°`, `0°`, `+15°`) about the aim direction. In the standing 3D pose the fan starts at the hand and aims at the reticle endpoint. Each grenade traces its
    ballistic arc until hitting a body or surface; its blast falls off from the
    detonation point, takes no headshot, and ignores Fulmination. The contact
    hits a body only on direct collision.
 4. **MULTISHOT DOES NOT RAISE THE COUNT** — *"Multishot does not affect the
    reload grenade"* is on the page's Bugs list, which is to say it is the game.
-5. **SYNTH CHARGE REACHES THE FROM-EMPTY THROW** (*"Synth Charge increases the
-   grenade damage"*) though the beam, being continuous, takes none of the card,
-   and a partial reload fired no last round to carry it: the throw
-   follows the magazine's last round.
+5. **Synth Charge** scales ModifiedBase on the beam tick that empties the
+   magazine (tick 74 on a 37-round Coda at 0.5 ammo/tick), the empty grenade's
+   contact and blast, and the statuses those hits apply. The partial grenade
+   uses its ordinary base. Progenitor damage applies separately to each part.
 
 **CONDITION OVERLOAD REACHES THE CONTACT, MULTIPLYING, AND NOTHING ELSE OF THE
 THROW.** The catalog names exactly the contact — *"Catabolyst | Partial Reload
@@ -1763,13 +1766,12 @@ table, is the ordinary Adding. The Coda carries the family's rows.
 **CRITICAL MUTATION IS A GLOBAL BUFF** (M107): the beam takes it as well as the
 grenade. Each kill — the beam's or a grenade's — adds +30% crit chance and crit
 damage at once, relative and in the crit mods' buckets, capped at 300%; every
-crit roll the weapon makes reads the pile as it stands. Radial explosion hits
-are deduplicated per volley group; the first grenade detonation in a group
-schedules one `Sleep(0)` check (`Entity::MutationCheck`, one frame later) that
-clears the collected targets and deducts one step when fewer than three unique
-enemies were struck (clearing any remainder `<= 0.001`). Later detonations in
-the same group do not schedule a second reduction. Against a lone target, kills
-faster than reloads keep the pile up.
+crit roll the weapon makes reads the pile as it stands. The first grenade death to observe a new weapon fire-group byte schedules
+one check for the next simulation update. At that update the script counts
+different enemy avatars hit by explosions and clears the shooter's list.
+Fewer than three costs one stack, 30 percentage points at max rank. Three or
+more preserve the current bonus. Later explosions cannot change a completed
+check. The byte advances on weapon fire and wraps after 256 emissions.
 
 ### Blobs — the Stug's pile (§7.3)
 
@@ -2055,13 +2057,11 @@ rather than on a weapon id — `engine::data::evolutions::apply` drops it there.
 Two mod families read a magazine COUNTER rather than a stat, and they are not
 mirror images.
 
-**SYNTH CHARGE — the LAST round.** *"bonus damage to the final shot in the
-Magazine"*, and the window is read BEFORE the round is paid for: this pull is
-the last if firing it EMPTIES the magazine. On a burst weapon that is the
-last BURST (Forceful Finality's *"final magazine burst"*, three rounds on a
-Burston, fewer when fewer are left), so the gate is `mag_left ≤ rounds left in
-this burst × the round's cost` — the cost after ammo efficiency, because a
-round that does not force the reload is not the last one (M116).
+**Synth Charge** reads the ammunition remaining after the shot's cost.
+A clip-fed beam can empty its magazine on a half-ammo tick. A burst that
+pays one round per bullet activates the bonus on the bullet that empties
+the clip. Charge-pool Incarnon fire bypasses the last-shot query.
+Final Fusillade and Forceful Finality use the final burst (M116).
 
 **THE CHAMBER FAMILY — the FIRST round, read AFTER.** Charged Chamber and Primed
 Chamber both print *"+X% Damage on first shot in Magazine"*, and both pages
@@ -2090,9 +2090,7 @@ can be equipped alongside it."*
 
 **AND IT REACHES STATUS DAMAGE** — *"The damage bonus applies to all Multishot
 hits and to Status Damage"* — so the factor multiplies `mb_live` as well as the
-instance. That one sentence is the whole difference from Synth Charge, whose
-page never says either way and which therefore leaves the status base alone
-(recorded as an open question on its card).
+instance. Synth Charge likewise scales the last shot’s ModifiedBase.
 
 **A charge that eats the MAGAZINE — the Phantasma's alt fire.** Three of the
 weapon's numbers are derived from one another rather than stated, and the field

@@ -53,13 +53,7 @@ fn a_mod_that_drops_an_effect_says_so_and_the_list_is_argued() {
             // crowd control against a target that never acts.
             "dizzying_rounds :: a stun that opens finishers no distance and no \
                  finishers here",
-            // TWO THINGS THE PAGE STATES AND THE MODEL CANNOT. One is an
-            // open question — whether the bonus reaches a status payload —
-            // and the other is a family of alt-fire and reload mechanics
-            // that inherit the last round's bonus, of which this roster
-            // carries exactly one weapon (the Dual Toxocyst's Frenzy).
             "synth_charge :: the alt fire and reload mechanics that inherit the last rounds bonus",
-            "synth_charge :: whether the bonus reaches a status payload is unmeasured",
         ],
         "the partly-modelled mod list moved"
     );

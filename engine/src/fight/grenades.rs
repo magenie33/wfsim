@@ -4,8 +4,8 @@
 //!
 //! Each grenade leaves at its reload animation marker, flies along its kinematic
 //! arc, and settles a CONTACT HIT and an EXPLOSION through `field_tick` when it
-//! lands. Critical Mutation deduplicates radial hits per throw group and settles
-//! one frame (`Sleep(0)`) after the first grenade in the group detonates.
+//! lands. Critical Mutation counts unique enemies in the shooter’s explosion-hit
+//! list on the simulation update after a new fire group first detonates.
 
 use crate::rules::math::Portable;
 use super::*;
@@ -17,10 +17,9 @@ use super::*;
 #[derive(Debug, Clone, Default)]
 pub struct Mutation {
     pub bonus: f64,
-    next_group: u32,
-    scheduled_group: Option<u32>,
-    settled_group: Option<u32>,
-    pending_hits: Vec<usize>,
+    fire_group: u8,
+    scheduled_group: Option<u8>,
+    pending_hits: Vec<(usize, u32)>,
 }
 
 /// Minimum remaining Critical Mutation bonus reinstalled after a reduction.
@@ -52,38 +51,29 @@ impl Mutation {
         }
     }
 
-    /// Assign a monotonically increasing group id to a newly released volley.
-    pub(super) fn next_group(&mut self) -> u32 {
-        self.next_group = self.next_group.wrapping_add(1);
-        self.pending_hits.clear();
-        self.next_group
+    /// Weapon fire advances the byte read by the grenade-death callback.
+    pub(super) fn on_fire(&mut self) {
+        self.fire_group = self.fire_group.wrapping_add(1);
     }
 
-    /// Record a unique radial explosion target for an unsettled group.
-    pub(super) fn record_radial_hit(&mut self, group: u32, body: usize) {
-        if self.settled_group == Some(group) {
-            return;
-        }
-        if !self.pending_hits.contains(&body) {
-            self.pending_hits.push(body);
+    pub(super) fn record_radial_hit(&mut self, body: usize, generation: u32) {
+        if !self.pending_hits.contains(&(body, generation)) {
+            self.pending_hits.push((body, generation));
         }
     }
 
-    /// Return `true` on the first grenade detonation of `group` so one
-    /// `Sleep(0)` hit-count check is scheduled per volley.
-    pub(super) fn should_schedule_check(&mut self, group: u32) -> bool {
-        if self.scheduled_group == Some(group) {
+    pub(super) fn should_schedule_check(&mut self) -> bool {
+        if self.scheduled_group == Some(self.fire_group) {
             return false;
         }
-        self.scheduled_group = Some(group);
+        self.scheduled_group = Some(self.fire_group);
         true
     }
 
-    /// Settle the scheduled `Sleep(0)` check for `group` and clear collected hits.
-    pub(super) fn settle_check(&mut self, group: u32, loss: f64) {
+    /// The resumed script consumes the shooter's distinct avatar list.
+    pub(super) fn settle_check(&mut self, loss: f64) {
         let struck = self.pending_hits.len();
         self.pending_hits.clear();
-        self.settled_group = Some(group);
         self.charge(struck, loss);
     }
 }
@@ -94,7 +84,6 @@ pub(super) struct ReloadGrenadeImpact {
     pub(super) owner: Seat,
     pub(super) at: f64,
     pub(super) from_empty: bool,
-    pub(super) group: u32,
     pub(super) contact_body: Option<usize>,
     pub(super) center_3d: Option<crate::rules::geometry::Vec3>,
     pub(super) center_2d: crate::rules::space::Vec2,
@@ -105,7 +94,6 @@ pub(super) struct ReloadGrenadeImpact {
 pub(super) struct MutationCheck {
     pub(super) owner: Seat,
     pub(super) at: f64,
-    pub(super) group: u32,
     pub(super) loss: f64,
 }
 
@@ -117,7 +105,6 @@ pub(super) fn launch_reload_grenades(
     owner: Seat,
     at: f64,
     from_empty: bool,
-    gal: &mut GalStacks,
     params: &FightParams,
     active: &FightParams,
     rec: &mut crate::record::Record,
@@ -126,7 +113,6 @@ pub(super) fn launch_reload_grenades(
     entities: &mut Vec<Entity>,
 ) {
     let Some(g) = &active.reload_grenade else { return };
-    let group = gal.mutation.next_group();
     let body_at = params.body_positions();
     let aim = params.aim_point();
     let muzzle = crate::rules::space::muzzle(params.player_at, aim);
@@ -152,13 +138,13 @@ pub(super) fn launch_reload_grenades(
                 head, spread, g.speed_mps, g.gravity_multiplier, eligible,
             );
             let contact_body = flight.impacts.first().map(|impact| impact.body);
+            flight.entity = Some("reload_grenade");
             flight.blast_center = Some(center);
             rec.trace_spatial(at, None, i, flight);
             entities.push(Entity::ReloadGrenade(ReloadGrenadeImpact {
                 owner,
                 at: at + flight_seconds,
                 from_empty,
-                group,
                 contact_body,
                 center_3d: Some(center),
                 center_2d: land,
@@ -171,7 +157,6 @@ pub(super) fn launch_reload_grenades(
                 owner,
                 at: at + flight_seconds,
                 from_empty,
-                group,
                 contact_body,
                 center_3d: None,
                 center_2d: land,
@@ -206,32 +191,36 @@ pub(super) fn impact_reload_grenade(
     );
 
     let throw = if impact.from_empty { g.from_empty } else { g.partial };
-    let contact = lingering_of(&throw.contact, g.contact_co);
-    let blast = lingering_of(&throw.blast, None);
-    let last_round_factor = if impact.from_empty { g.last_round_factor } else { 1.0 };
+    let factor = if impact.from_empty { g.last_round_factor } else { 1.0 };
+    let grenade_part = |part: &crate::build::loadout::ResolvedRadial, co| {
+        let mut part = lingering_of(part, co);
+        part.damage = part.damage.scale(factor);
+        part.modified_base *= factor;
+        part
+    };
+    let contact = grenade_part(&throw.contact, g.contact_co);
+    let blast = grenade_part(&throw.blast, None);
 
     let schedule_check = |gal: &mut GalStacks, entities: &mut Vec<Entity>| {
         if let Some((_, _, loss)) = g.crit_per_kill {
-            if gal.mutation.should_schedule_check(impact.group) {
+            if gal.mutation.should_schedule_check() {
                 let frame_dt = params.scene_3d.as_ref().map_or(DEFAULT_FRAME_SECONDS, |s| s.input().frame_seconds);
                 entities.push(Entity::MutationCheck(MutationCheck {
                     owner: impact.owner,
-                    at: impact.at + frame_dt,
-                    group: impact.group,
+                    at: ((impact.at / frame_dt + 1e-9).floor() + 1.) * frame_dt,
                     loss,
                 }));
             }
         }
     };
 
-    if let Some(b) = impact.contact_body {
-        if bodies.get(b).is_some_and(|body| body.state.phase == Phase::Physical)
-            && settle(w, impact.owner, &contact, last_round_factor, impact.at, ctx, b, gal, arc, params, active, r, rec, d, bodies)
-            && b == 0
-        {
-            bodies[0].debuffs.on_death(impact.at, impact.owner, params.acid_shells, &params.foe);
-            schedule_check(gal, entities);
-            return;
+    let killed_on_contact = impact.contact_body.filter(|&b| {
+        bodies.get(b).is_some_and(|body| body.state.phase == Phase::Physical)
+            && settle(w, impact.owner, &contact, 1., impact.at, ctx, b, gal, arc, params, active, r, rec, d, bodies)
+    });
+    if let Some(b) = killed_on_contact {
+        if let Some(spec) = params.body(b) {
+            bodies[b].debuffs.on_death(impact.at, impact.owner, params.acid_shells, spec.params);
         }
     }
 
@@ -252,16 +241,16 @@ pub(super) fn impact_reload_grenade(
         }).collect()
     };
 
-    let mut aimed_died = false;
     for (b, dist) in distances {
+        if Some(b) == killed_on_contact { continue; }
         if g.crit_per_kill.is_some() {
-            gal.mutation.record_radial_hit(impact.group, b);
+            gal.mutation.record_radial_hit(b, bodies[b].state.generation);
         }
-        let multiplier = last_round_factor * blast.falloff_at(dist);
-        aimed_died |= settle(w, impact.owner, &blast, multiplier, impact.at, ctx, b, gal, arc, params, active, r, rec, d, bodies) && b == 0;
-    }
-    if aimed_died {
-        bodies[0].debuffs.on_death(impact.at, impact.owner, params.acid_shells, &params.foe);
+        if settle(w, impact.owner, &blast, blast.falloff_at(dist), impact.at, ctx, b, gal, arc, params, active, r, rec, d, bodies) {
+            if let Some(spec) = params.body(b) {
+                bodies[b].debuffs.on_death(impact.at, impact.owner, params.acid_shells, spec.params);
+            }
+        }
     }
     schedule_check(gal, entities);
 }

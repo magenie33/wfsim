@@ -496,11 +496,9 @@ fn mod_sources(
                         "desc": e.describe(),
                         "active": x > 0.0,
                         "why": if throws {
-                            "the RELOAD GRENADE, which follows the magazine's last round: \"Synth Charge increases the grenade damage\" (wiki), though the beam itself takes none of it".to_string()
-                        } else if x > 0.0 {
-                            "the magazine's LAST round only, and multiplicative with Hornet Strike rather than additive with it".to_string()
+                            "The last beam tick and an empty reload grenade apply the bonus to hit damage and status damage.".to_string()
                         } else {
-                            "nothing here: the mod has no effect on a continuous weapon or on an Incarnon fire mode, whatever its magazine".to_string()
+                            "Applies to hit damage and status damage when a magazine shot leaves the clip empty. Incarnon charge pools bypass this bonus.".to_string()
                         },
                     }));
                 }
@@ -519,7 +517,7 @@ fn mod_sources(
                         "mod": name,
                         "desc": e.describe(),
                         "active": true,
-                        "why": "one step per throw that strikes fewer than 3 enemies — against a lone target, kills faster than reloads keep the pile up".to_string(),
+                        "why": "On the next simulation tick after the first grenade detonates in a fire group, fewer than three distinct enemies hit by explosions costs one stack."
                     }));
                 }
                 // THE CHAMBER FAMILY, the same shape from the other end of the

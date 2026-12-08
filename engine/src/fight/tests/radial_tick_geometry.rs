@@ -69,6 +69,7 @@ fn supplied_scene() -> Scene3d {
             controller,
             bones: vec![Affine::IDENTITY],
             muzzle: mount.clone(),
+            reload_throw_bone: None,
             equipped_fire: None,
         },
         enemies,

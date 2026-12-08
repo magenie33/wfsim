@@ -16,27 +16,22 @@ fn synth_charge_is_the_last_round_only_and_only_where_it_can_be() {
         sc.effects
     );
 
-    // THE MAGAZINE GATE reads the BASE magazine, so it is an equip rule.
-    // The Bronco (2) and the Angstrum (1) are turned away; the Lex sits
-    // exactly on 6 and keeps it.
+    // Native incompatibility tags control the low-capacity pistol cases.
     let has = |w: &str| crate::data::mods::pool_for_weapon(w).iter().any(|m| m.id == "synth_charge");
-    for w in ["lex", "vasto", "vasto_prime", "lato", "laetum"] {
-        assert!(has(w), "{w}: base magazine is 6 or more");
+    for w in ["lex", "vasto", "vasto_prime", "lato", "laetum", "kulstar", "aegrit"] {
+        assert!(has(w), "{w} accepts the mod");
     }
     for w in ["bronco", "bronco_prime", "angstrum", "prisma_angstrum"] {
-        assert!(!has(w), "{w}: base magazine is under 6");
+        assert!(!has(w), "{w} has the SINGLESHOT exclusion");
     }
 
-    // …AND WHERE IT IS EQUIPPABLE IT IS STILL WORTH NOTHING on a continuous
-    // weapon or an Incarnon form, both the mod's own words. The Kuva Nukor
-    // has a 77-round magazine and is a beam: it may hold the mod and gets
-    // nothing from it.
+    // A clip-fed beam and an Incarnon charge pool use different last-shot gates.
     let val = |w: &str| {
         let base = WeaponBase::from_data(w, true, &[]);
         resolve(&base, &[sc], StackPolicy::Emergent).last_round_damage
     };
     assert!((val("lex") - 2.0).abs() < 1e-9, "an ordinary pistol pays it");
     assert!(has("kuva_nukor"), "77 rounds, so it EQUIPS");
-    assert_eq!(val("kuva_nukor"), 0.0, "…and a continuous weapon gets nothing");
+    assert_eq!(val("kuva_nukor"), 2.0, "a clip-fed beam applies the final tick bonus");
     assert_eq!(val("lex_incarnon"), 0.0, "…and neither does an Incarnon fire mode");
 }

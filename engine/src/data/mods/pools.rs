@@ -417,17 +417,6 @@ fn build_pool(weapon_id: &str, evolutions: &[&str]) -> Vec<&'static ModDef> {
             None => true,
             Some("continuous") => continuous,
             Some("semi_auto") => semi_auto,
-            // SYNTH CHARGE's magazine gate, and it reads the BASE magazine
-            // rather than the modded one — the wiki says so in both directions:
-            // "If the magazine is increased above 6 on a weapon that has below
-            // 6, it will still not be usable on that gun. However, if a gun has
-            // a magazine above 6 and it is reduced below that, the mod will
-            // still function." So it is an equip rule and not a live check:
-            // no mod can buy it and no mod can lose it.
-            //
-            // `magazine` on the spec IS the base magazine — the mod layer never
-            // writes it — which is what makes this the right number to read.
-            Some("magazine_6") => weapon.magazine.is_some_and(|m| m >= 6.0),
             // An unknown requirement hides the mod rather than ignoring the
             // restriction — a mod offered where it cannot go is the worse bug.
             Some(_) => false,
