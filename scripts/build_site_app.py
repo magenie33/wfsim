@@ -2208,7 +2208,17 @@ def prerender(flagged: str, catalog: Path) -> None:
                        + [wiki_path(s) for s in roster()]
                        + [u[len(SITE):] for u in frame_urls]
                        + [u[len(SITE):] for u in companion_urls])
-    en_urls = [SITE + p for p in localized_paths] + method_urls + mechanics_urls
+    mech_by_lang: dict[str, list[str]] = {"en": []}
+    for code, _hl, _hfl in SEO_LOCALES:
+        mech_by_lang[code] = []
+    for u in mechanics_urls:
+        matched_code = None
+        for code, _hl, _hfl in SEO_LOCALES:
+            if u == f"{SITE}/mechanics/{code}" or u.startswith(f"{SITE}/mechanics/{code}/"):
+                matched_code = code
+                break
+        mech_by_lang[matched_code or "en"].append(u)
+    en_urls = [SITE + p for p in localized_paths] + method_urls + mech_by_lang["en"]
     lastmod_tag = f"<lastmod>{archived_at}</lastmod>" if archived_at else ""
 
     def write_urlset(filename: str, page_urls: list[str]) -> str:
@@ -2222,7 +2232,7 @@ def prerender(flagged: str, catalog: Path) -> None:
 
     sitemap_locs = [write_urlset("sitemap-en.xml", en_urls)]
     for code, _hl, _hfl in SEO_LOCALES:
-        loc_urls = [SITE + f"/{code}" + ("" if p == "/" else p) for p in localized_paths]
+        loc_urls = [SITE + f"/{code}" + ("" if p == "/" else p) for p in localized_paths] + mech_by_lang[code]
         sitemap_locs.append(write_urlset(f"sitemap-{code}.xml", loc_urls))
     sitemap_index = ('<?xml version="1.0" encoding="UTF-8"?>\n'
                      '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
@@ -2800,8 +2810,14 @@ def ship_agent_files(by_slot: dict, mechanics_entries: list[dict] = (),
         f"- [{m['title']}]({m['md_url']}): {m['description']}\n"
         for m in mechanics_entries
     )
-    mech_zh = f"- [中文机制参考目录 (Chinese Mechanics Reference)]({SITE}/mechanics/zh.md): Warframe 射线、磁力/电击异常与额外打击段计算机制中文参考文档\n" if mechanics_entries else ""
-    mech_section = f"\n## Mechanics\n\n{mech_md}{mech_zh}" if mech_md else ""
+    mech_locs = (
+        "- Localized mechanics indexes (same calibrated formulas, interactive simulators & `.md` twins): "
+        + ", ".join(f"[{LOCALE_NAMES[c]}]({SITE}/mechanics/{c}.md)" for c, _, _ in SEO_LOCALES)
+        + "\n"
+        if mechanics_entries
+        else ""
+    )
+    mech_section = f"\n## Mechanics\n\n{mech_md}{mech_locs}" if mech_md else ""
     lang_section = (
         "\n## Languages\n\n"
         "WFSim serves native localized pages in 8 languages (official DE game terminology): "

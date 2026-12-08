@@ -274,7 +274,11 @@ function applyI18n() {
   });
   document.querySelectorAll("[data-i18n-href]").forEach((el) => {
     if (!el.dataset.i18nHrefEn) el.dataset.i18nHrefEn = el.getAttribute("href");
-    el.setAttribute("href", LANG === "zh" ? el.dataset.i18nHref : el.dataset.i18nHrefEn);
+    const tmpl = el.dataset.i18nHref;
+    const localized = tmpl.includes("{lang}")
+      ? (LANG && LANG !== "en" ? tmpl.replace("{lang}", LANG) : el.dataset.i18nHrefEn)
+      : (LANG === "zh" ? tmpl : el.dataset.i18nHrefEn);
+    el.setAttribute("href", localized);
   });
   if (typeof renderPartners === "function") renderPartners();
 }

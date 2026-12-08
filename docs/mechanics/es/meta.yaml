@@ -1,0 +1,149 @@
+beam-weapons:
+  title: Armas de rayo
+  seo_title: "Armas de rayo en Warframe: rampa, multidisparo M² y Atravesar | WFSim"
+  short_title: Armas de rayo
+  subtitle: >-
+    Cómo las armas de disparo Sostenido (Continuo) calculan la tasa de pulsos,
+    la rampa de daño por objetivo, los DoT de estado cuadráticos M², las
+    compuertas de Atravesar y el encadenamiento en área.
+  card_stats: >-
+    Pulso 1 escala con Cadencia de fuego · Rampa en 5 etapas · DoT M² · 53 modos continuos
+  description: >-
+    Guía completa de armas de rayo (continuas) en Warframe: primer pulso según
+    Cadencia de fuego, rampa de daño independiente por enemigo, escalado
+    cuadrático M² de multidisparo en DoT, compuertas de Atravesar y geometría
+    de cadenas de Torid Incarnon en WFSim.
+  faq:
+    - q: ¿El primer pulso de un arma de rayo en Warframe inflige siempre un 20% fijo?
+      a: >-
+        No. El reloj de rampa preavanza 1 ÷ Cadencia de fuego segundos antes de
+        resolver el pulso 1, por lo que el pulso 1 equivale a Mínimo + (1 - Mínimo) ×
+        min(1, 1 ÷ (Cadencia de fuego × T_subida)). Phantasma Prime tiene un mínimo
+        base del 2%, lo que produce un 15.6% en el pulso 1 a 12 CF y un 8.8% a 24 CF.
+    - q: ¿Por qué el multidisparo escala de forma cuadrática (M²) los DoT en armas de rayo?
+      a: >-
+        Sobre un mismo objetivo, M rayos se fusionan en un único pulso cuya
+        probabilidad de estado se multiplica por M y cuyo daño base también se
+        multiplica por M. Para Calor, Toxina, Electricidad, Gas y Cortante, multiplicar
+        frecuencia de efectos (×M) por base por efecto (×M) produce un escalado M².
+    - q: ¿Sirve equipar Atravesar en Torid Incarnon, Boar Incarnon o Ignis Fantasma?
+      a: >-
+        No. Cualquier arma de rayo con esfera de daño terminal (radio > 0) fija la
+        profundidad de Atravesar a 0, anulando tanto el Atravesar innato como el de
+        mods, y Boar Incarnon también lo desactiva. Solo los encadenadores con
+        radio == 0 como Amprex, Glaxion Tenet, Cycron Tenet, Nukor Kuva y Larkspur
+        ganan orígenes de cadena adicionales con Atravesar.
+    - q: ¿Alcance siniestro o Tormenta de fuego aumentan la distancia de salto de las cadenas?
+      a: >-
+        No. Alcance siniestro y Extensión ruinosa solo alargan el rayo principal (y
+        los zarcillos de Ocucor), mientras que Tormenta de fuego y Tormenta de fuego
+        Prime solo amplían las esferas de daño terminal. Ninguno aumenta la distancia
+        de salto entre enemigos encadenados.
+    - q: ¿Por qué Phantasma Prime conserva el 100% de rampa al recargar y Glaxion Tenet no?
+      a: >-
+        Al dejar de disparar, cada enemigo retiene el 100% de su rampa durante 0.8 s
+        de gracia antes de decaer linealmente durante 1.2 s (2.0 s totales). Como la
+        recarga de Phantasma Prime dura 0.5 s (≤ 0.8 s), reanuda al 100%, mientras que
+        la recarga de 2.0 s de Glaxion Tenet agota toda la ventana y reinicia en frío.
+
+magnetic-electricity:
+  title: Estados Magnético y Electricidad
+  seo_title: "Estados Magnético y Electricidad en Warframe: ruptura S², W y Gas | WFSim"
+  short_title: Magnético y Electricidad
+  subtitle: >-
+    Matemática de ruptura Magnética en dos fases (0.5%/acumulación, bono innato
+    inverso de punto débil W, doble aplicación S² de Daño de estado) y el ancla
+    de última acumulación a la cabeza compartido por Electricidad y Gas.
+  card_stats: >-
+    0.5%/acum. · Norm. punto débil 2÷(1+W) · Daño de estado S² · 630 armas indexadas
+  description: >-
+    Fórmula exacta de ruptura Magnética en dos fases (0.5%/acumulación,
+    normalización 2÷(1+W) de punto débil innato, escalado cuadrático S² de Daño
+    de estado), los 5 niveles W de armas y la regla de ancla a la cabeza L para
+    Electricidad y Gas en WFSim.
+  faq:
+    - q: ¿Por qué distintas armas infligen distinto daño de ruptura Magnética al mismo escudo?
+      a: >-
+        La ruptura Magnética parte de ReservaMáx × 0.5% × Acumulaciones, divide por
+        1 + max(W, 0) × V según el bono innato de punto débil W del arma que rompe y
+        multiplica por el factor A del objetivo. En humanoides estándar (V=1, A=2), el
+        factor neto es 2 ÷ (1 + W): las armas con W = 0 (todas las cuerpo a cuerpo y
+        Nukor Kuva) infligen exactamente el doble que las de W = 1.0 (Lanka, Rubico Prime).
+    - q: ¿El Daño de estado se aplica dos veces (S²) en los DoT de Electricidad por ruptura Magnética?
+      a: >-
+        Sí. El multiplicador de Daño de estado S escala una vez el paquete único de
+        ruptura de la Fase 1, y el efecto forzado de Electricidad de la Fase 2 hereda
+        esa fuente y vuelve a multiplicarse por S, logrando un escalado cuadrático S²
+        (+90% Daño de estado multiplica los pulsos DoT por 3.61×).
+    - q: ¿Los mods de +Magnético% o los del arma preparadora aumentan el daño de ruptura Magnética?
+      a: >-
+        No. Todos los modificadores de la ruptura pertenecen exclusivamente al arma
+        que rompe el Escudo o la Sobreguardia. La Fase 2 ignora +Magnético% y escala
+        con +Electricidad%, Daño de estado (S²), Duración de estado y daño de Facción
+        (F²) del arma que rompe.
+    - q: ¿Cómo funciona el multiplicador a la cabeza L en las bolsas de Electricidad y Gas?
+      a: >-
+        Las semillas antiguas conservan su daño capturado intacto, pero la parte del
+        cuerpo de la acumulación aplicada más recientemente determina el segundo
+        multiplicador de aterrizaje L = 1 + DañoCabeza% y el crédito de baja a la
+        cabeza de toda la bolsa. Un efecto posterior al cuerpo baja toda la bolsa a
+        L = 1.0; uno posterior a la cabeza eleva incluso la semilla de ruptura Magnética.
+    - q: ¿Equipar Cortacabezas Primaria, Precisión Secundaria o mods de disparo a la cabeza reduce el daño de ruptura Magnética?
+      a: >-
+        No. El valor W es una estadística innata fija del perfil del arma que ningún
+        mod, arcano ni evolución modifica. El daño por disparo a la cabeza nunca
+        empeora la ruptura Magnética y, de hecho, la multiplica si aplicas un efecto
+        de Electricidad a la cabeza tras romper para anclar la bolsa a L.
+
+extra-hits:
+  title: Impactos adicionales e IPS oculto
+  seo_title: "Impactos adicionales e IPS oculto en Warframe: Azote, Xata y Munición | WFSim"
+  short_title: Impactos adicionales
+  subtitle: >-
+    Cómo resuelven instancias secundarias de daño Azote tóxico (271 modos con
+    IPS oculto), Susurro de Xata (Explosión F³), las 6 mejoras de Munición
+    elemental, Cartuchos ácidos, Debilitación primaria, Duplicado e Influencia
+    cuerpo a cuerpo.
+  card_stats: >-
+    Triple Facción F³ · 6 mejoras Munición elemental · Cartuchos ácidos · 271 modos IPS oculto
+  description: >-
+    Guía completa de Impactos adicionales en Warframe: Azote tóxico (271 modos
+    con IPS oculto y glaives lanzados 1×), Susurro de Xata (proyectiles y
+    Explosión en 5 m a F³), las 6 fuentes de Munición elemental y sus prioridades,
+    Cartuchos ácidos, Debilitación primaria, Duplicado e Influencia cuerpo a cuerpo en WFSim.
+  faq:
+    - q: ¿Por qué Azote tóxico lee un reparto de Impacto/Perforación/Cortante distinto al de la tarjeta?
+      a: >-
+        Las armas de proyectil almacenan su tarjeta y su daño en la entidad del
+        proyectil, mientras que el comportamiento de impacto a nivel de arma conserva
+        una plantilla por defecto en tercios iguales (33.3/33.3/33.3) o un reparto
+        heredado. Azote tóxico siempre consulta ese comportamiento oculto (271 modos):
+        en Akarius Prime lee 10/80/10 en lugar de 100% Impacto.
+    - q: ¿Cómo logran los Impactos adicionales aplicar el daño de Facción tres veces (F³)?
+      a: >-
+        El impacto disparador del arma ya aplica Facción una vez (F¹), el Impacto
+        adicional multiplica ese impacto por Facción una segunda vez (F²) y el DoT
+        forzado que genera toma el propio Impacto adicional como base modificada y
+        aplica Facción una tercera vez (F³), incorporando además todos los mods
+        elementales del arma en la base del DoT.
+    - q: ¿Por qué Susurro de Xata es el único Impacto adicional que se activa con detonaciones de Explosión?
+      a: >-
+        Azote tóxico y Munición elemental bloquean el daño originado por efectos de
+        estado, pero Susurro de Xata construye un paquete vinculado al arma que sí
+        acepta detonaciones de Explosión. Así, cada caducidad de 1.5 s y cada vecino
+        superviviente a 5 m reciben un golpe de Vacío a F³ con todo el paréntesis
+        elemental del arma restaurado.
+    - q: ¿Se acumulan las 6 mejoras de Munición elemental o funcionan en Formas Incarnon?
+      a: >-
+        No. Zancada de seda (Máxima), Suministro / Runa de Demonium / Sangodae /
+        Gastroparesia (Media) y la recarga de Reconifex (Baja) compiten por una única
+        ranura por arma de fuego y quedan suspendidas en Formas Incarnon. La única
+        excepción parcial es la Cadencia de fuego de Runa de Demonium, que es una
+        mejora aparte y sigue activa en ambos casos.
+    - q: ¿Por qué las bajas a la cabeza de Susurro de Xata o Suministro no activan Cortacabezas Primaria ni Evasión?
+      a: >-
+        Los Impactos adicionales creados por script carecen de proxy de impacto en
+        punto débil. Las bajas estándar de arma (Crueldad Primaria, Cámara Galvanizada)
+        y las comprobaciones simples de parte cabeza (Pax Bolt, Perigale) funcionan,
+        pero las bajas en punto débil con proxy (Cortacabezas Primaria, Precisión
+        Secundaria, Mira Galvanizada y Evasión de Cyte-09) no reciben crédito.
