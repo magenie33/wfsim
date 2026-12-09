@@ -238,9 +238,18 @@ const partnerEvents = await evaluate(`(async () => {
     if (String(e).startsWith("partner.")) seen.push([e, subject]);
     return origTrack(e, subject, n);
   };
+  const waitFrame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 80))));
   try {
     partnersBizOpen = false;
+    window.scrollTo(0, 0);
     renderPartners();
+    await waitFrame();
+    const supportBox = document.querySelector("#support-partners");
+    const footerBox = document.querySelector("#footer-partners");
+    supportBox?.scrollIntoView({ block: "center" });
+    await waitFrame();
+    footerBox?.scrollIntoView({ block: "center" });
+    await waitFrame();
     const supportViews = seen.slice();
     seen.length = 0;
     document.querySelector("#support-partners [data-partner-copy]")?.click();
@@ -253,16 +262,23 @@ const partnerEvents = await evaluate(`(async () => {
     seen.length = 0;
     history.pushState({}, "", "/");
     route();
-    await new Promise((r) => setTimeout(r, 200));
+    window.scrollTo(0, 0);
+    await waitFrame();
+    const homeBox = document.querySelector("#home-partners");
+    const homeOffscreen = !!homeBox && homeBox.getBoundingClientRect().top >= window.innerHeight;
+    const homeViewsBeforeScroll = seen.slice();
+    homeBox?.scrollIntoView({ block: "center" });
+    await waitFrame();
     const homeViews = seen.slice();
     seen.length = 0;
     const prevLang = LANG;
     LANG = "en";
     renderPartners();
+    await waitFrame();
     const enViews = seen.slice();
     LANG = prevLang;
     renderPartners();
-    return { supportViews, supportActions, homeViews, enViews };
+    return { supportViews, supportActions, homeOffscreen, homeViewsBeforeScroll, homeViews, enViews };
   } finally {
     track = origTrack;
     document.removeEventListener("click", stopLink, true);
@@ -281,10 +297,11 @@ check(`${tag} zh partner copy, click and inquiry open fire with placement subjec
     && hasEvt(partnerEvents.supportActions, "partner.click", "biubiu_footer")
     && partnerEvents.supportActions.filter(([e, s]) => e === "partner.inquiry" && s === "support").length === 1,
   JSON.stringify(partnerEvents.supportActions));
-check(`${tag} zh home partner view fires on home and not for hidden support`,
-  hasEvt(partnerEvents.homeViews, "partner.view", "biubiu_home")
+check(`${tag} zh home partner view waits for viewport intersection and ignores hidden support`,
+  (!partnerEvents.homeOffscreen || !hasEvt(partnerEvents.homeViewsBeforeScroll, "partner.view", "biubiu_home"))
+    && hasEvt(partnerEvents.homeViews, "partner.view", "biubiu_home")
     && !hasEvt(partnerEvents.homeViews, "partner.view", "biubiu_support"),
-  JSON.stringify(partnerEvents.homeViews));
+  JSON.stringify({ offscreen: partnerEvents.homeOffscreen, before: partnerEvents.homeViewsBeforeScroll, after: partnerEvents.homeViews }));
 check(`${tag} en emits no partner placement views`,
   partnerEvents.enViews.length === 0, JSON.stringify(partnerEvents.enViews));
 
