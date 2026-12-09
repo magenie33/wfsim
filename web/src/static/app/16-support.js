@@ -356,11 +356,41 @@ function bindPartnerActions(root, slot) {
   });
 }
 
+let partnerViewObserver = null;
+const partnerViewTargets = new WeakMap();
+
+function observePartnerView(el, subjects) {
+  if (!el) return;
+  if (!subjects.length || el.closest("[hidden]")) {
+    partnerViewTargets.delete(el);
+    partnerViewObserver?.unobserve(el);
+    return;
+  }
+  if (typeof IntersectionObserver === "undefined") {
+    subjects.forEach((s) => track("partner.view", s));
+    return;
+  }
+  if (!partnerViewObserver) {
+    partnerViewObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting || entry.intersectionRatio < 0.5) continue;
+        if (entry.target.closest("[hidden]")) continue;
+        const list = partnerViewTargets.get(entry.target);
+        if (list) list.forEach((s) => track("partner.view", s));
+        partnerViewObserver.unobserve(entry.target);
+      }
+    }, { threshold: 0.5 });
+  }
+  partnerViewTargets.set(el, subjects);
+  partnerViewObserver.unobserve(el);
+  partnerViewObserver.observe(el);
+}
+
 function renderPartnerSection(el, title, slot) {
   if (!el) return;
   const list = PARTNERS.filter(partnerVisible);
   el.hidden = !list.length;
-  if (!list.length) { el.innerHTML = ""; return; }
+  if (!list.length) { el.innerHTML = ""; observePartnerView(el, []); return; }
   const featured = list.filter((p) => p.tier === "featured");
   const standard = list.filter((p) => p.tier !== "featured");
   el.innerHTML = `<div class="partners-head">
@@ -380,7 +410,7 @@ function renderPartnerSection(el, title, slot) {
     renderPartners();
   };
   bindPartnerActions(el, slot);
-  if (!el.closest("[hidden]")) list.forEach((p) => track("partner.view", partnerSubject(p.id, slot)));
+  observePartnerView(el, list.map((p) => partnerSubject(p.id, slot)));
 }
 
 function renderPartners() {
@@ -391,13 +421,13 @@ function renderPartners() {
   if (!foot) return;
   const list = PARTNERS.filter(partnerVisible);
   foot.hidden = !list.length;
-  if (!list.length) { foot.innerHTML = ""; return; }
+  if (!list.length) { foot.innerHTML = ""; observePartnerView(foot, []); return; }
   const p = list[0];
   foot.innerHTML = `<span class="foot-partner">${escHtml(tr("Partner:"))} <a data-partner-link="${escHtml(p.id)}" href="${escHtml(p.url)}" target="_blank" rel="noopener sponsored">${escHtml(p.name)}</a>${
     p.code ? ` (${escHtml(tr("Code"))} <b>${escHtml(p.code)}</b><button type="button" class="qq-copy-btn" data-partner-id="${escHtml(p.id)}" data-partner-copy="${escHtml(p.code)}" title="${escHtml(tr("Copy"))}">⧉</button>)` : ""
   }</span> · `;
   bindPartnerActions(foot, "footer");
-  if (!foot.closest("[hidden]")) track("partner.view", partnerSubject(p.id, "footer"));
+  observePartnerView(foot, [partnerSubject(p.id, "footer")]);
 }
 
 function renderSupport() {
