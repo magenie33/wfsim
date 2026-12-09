@@ -1462,7 +1462,7 @@ pub fn resolve_for(
     // of it: the Okina's spectral dagger is "not affected by melee damage
     // bonuses", and on a melee weapon that bucket is exactly those.
     let shard_elements = tenno.shard_elements(base.slot);
-    let build_in =|base_vector: &DamageVector,
+    let build_channels =|weights: Option<&std::collections::BTreeMap<String, f64>>, base_vector: &DamageVector,
                      elem_bonus: Option<&mut Vec<(DamageType, f64)>>,
                      base_damage: f64,
                      inject: bool,
@@ -1485,6 +1485,8 @@ pub fn resolve_for(
         let mut physical = DamageVector::new();
         let mut input = ElementalInput::default();
         for (t, v) in base_vector.iter_nonzero() {
+            let v = v * weights.and_then(|w| w.get(t.name())).copied().unwrap_or(1.0);
+            if v == 0. { continue; }
             if Some(t) == base.separate_innate_element {
                 physical.add(t, v * scale);
             } else if t.is_primary_element() {
@@ -1584,6 +1586,9 @@ pub fn resolve_for(
             damage.add(t, modified_base * v);
         }
         (damage, modified_base)
+    };
+    let build_in = |vec: &DamageVector, bonuses: Option<&mut Vec<(DamageType, f64)>>, bd, inject, pile| {
+        build_channels(None, vec, bonuses, bd, inject, pile)
     };
     let build = |base_vector: &DamageVector, elem_bonus: Option<&mut Vec<(DamageType, f64)>>| {
         build_in(base_vector, elem_bonus, base_damage, true, None)
@@ -2507,6 +2512,11 @@ pub fn resolve_for(
                 .iter()
                 .enumerate()
                 .map(|(i, h)| crate::model::ComboHit {
+                    innate_channel_weights: Default::default(),
+                    channel_damage: (!h.innate_channel_weights.is_empty()).then(|| {
+                        let (v, _) = build_channels(Some(&h.innate_channel_weights), &base.base_vector.scale(charge_scale), None, base_damage, true, None);
+                        std::sync::Arc::new(if v.total() > 0. { v } else { DamageVector::new() })
+                    }),
                     windup_seconds: (if h.event_timing.is_some_and(|e| e.throw_charge) {
                         base.throw_charge_seconds.expect("timed throw needs its weapon charge")
                     } else if h.event_timing.is_some_and(|e| e.weapon_charge) {

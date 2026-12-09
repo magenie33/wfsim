@@ -751,11 +751,12 @@ original expiry. The scenario can supply `melee_holsters` as pairs of holster an
 in seconds. Drawing after at least one frame away opens a fresh window. The
 dedicated melee equipment flag controls Lone Blade independently.
 
-Master's Flourish grants a ten-second recovery window on a lethal direct
-ground finisher or a successful Mercy. The effective rate is 40 health per second for ten seconds, as confirmed
-in the [Jade Shadows patch notes](https://www.warframe.com/patch-notes/pc/36-0-0). Healing accrues over
-the window; its individual tick and repeat-kill refresh still lack an HP trace.
-[Nami Solo Incarnon Genesis](https://wiki.warframe.com/w/Nami_Solo_Incarnon_Genesis)
+Master's Flourish has two finisher conditions. Each supplies 20 HP/s and
+refreshes its own ten-second timer. At each simulation frame the accumulated
+fraction commits whole HP while the wielder is missing health. At 60 Hz the
+first three frame deltas are 0, 1 and 1 HP. A second kill at 4.5 seconds
+extends the combined window to 14.5 seconds for a total of 580 HP.
+[Jade Shadows](https://www.warframe.com/patch-notes/pc/36-0-0)
 
 In a moving 3D scene, `player_travel.sprinting` or `player_travel.parkour`
 applies the corresponding 20% movement bonus during the active Incarnon
@@ -769,8 +770,19 @@ both terms. Physical weights affect the damage channels independently of the
 bleed seed. A non-thrown melee slam explosion evaluates CO against the
 recipient on its folded radial packet. The first machete heavy spin has three
 contact starts at 0.269145, 0.476009 and 0.706228 seconds into the action.
-Its duration is 0.933333 seconds. The action's four overrides supply the
-first three contacts. See the R67 melee stance controls in the research archive.
+Its duration is 0.933333 seconds. Charge02Charge releases this spin at its
+MeleeChargeFinished event, 0.699301 seconds after unmodified heavy input.
+The first window thus opens at 0.968446 seconds. The first accepted collision
+depends on the scene frame grid, target pose and distance.
+
+### Swirling Tiger innate channel overrides
+
+The third sweep of DualSwordBranchAB applies its signed channel weights to
+the weapon's innate damage before elemental upgrades. In the neutral-body
+controls, ordinary Dual Skana deals zero damage on that sweep. Dual Viciss
+keeps only the modded elements here: 459 with +90% Heat or 918 with +180%
+combined Blast. Neighboring sweeps retain their own attack properties.
+The nominal scalar and CO reference remain available to the damage calculation.
 
 ### …and the Okina's, which also MAKES something
 

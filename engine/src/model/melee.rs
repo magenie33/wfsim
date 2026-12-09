@@ -33,6 +33,8 @@ pub struct MeleeInput {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MeleeAction {
+    #[serde(default)]
+    pub stationary_frame_sweep: bool,
     pub source: String,
     pub animation: String,
     pub duration_seconds: f64,
@@ -61,6 +63,8 @@ pub enum MeleeEventKind { Sweep, Slam, Ranged, Throw, Idle }
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MeleeEvent {
+    #[serde(default)]
+    pub innate_channel_weights: std::collections::BTreeMap<String, f64>,
     #[serde(default)]
     pub profile: Option<String>,
     #[serde(default)]
@@ -95,6 +99,8 @@ pub struct MeleeEvent {
 /// Derived execution metadata; the authored timeline is the source.
 #[derive(Debug, Clone, Copy)]
 pub struct MeleeEventTiming {
+    /// Local window start and clip duration for frame-sampled stationary sweeps.
+    pub stationary_clock: Option<(f64, f64)>,
     pub additive_co_scale: f64,
     pub ground_finisher: bool,
     pub input: usize,
@@ -144,6 +150,7 @@ impl MeleeTimeline {
                 });
                 let mut previous = 0.0;
                 let idle = MeleeEvent {
+                    innate_channel_weights: Default::default(),
                     co_multiplier: None,
                     profile: None,
                     incarnon_only: false,
@@ -175,6 +182,8 @@ impl MeleeTimeline {
                         sweep_ordinal = sweep_ordinal.saturating_add(1);
                     }
                     script.push(ComboHit {
+                        innate_channel_weights: e.innate_channel_weights.clone(),
+                        channel_damage: None,
                         profile: e.profile.clone(),
                         incarnon_only: e.incarnon_only,
                         multiplier: if slam { 0.0 } else { e.multiplier },
@@ -197,6 +206,7 @@ impl MeleeTimeline {
                         combo_points_base: e.combo_points,
                         sends_shockwave: false,
                         event_timing: Some(MeleeEventTiming {
+                            stationary_clock: a.stationary_frame_sweep.then_some((at, a.duration_seconds)),
                             additive_co_scale,
                             ground_finisher: false,
                             input, action, starts_input: script.len() == first, ends_action, kind: e.kind,
