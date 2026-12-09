@@ -207,6 +207,13 @@ export async function edgeServe(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
   const read = request.method === "GET" || request.method === "HEAD";
+  const enPrefix = read && /^\/en(?:\/(.*))?$/.exec(path);
+  if (enPrefix) {
+    let dst = enPrefix[1] ? `/${enPrefix[1]}` : "/";
+    if (dst.length > 1 && dst.endsWith("/")) dst = dst.slice(0, -1);
+    url.pathname = dst;
+    return Response.redirect(url.toString(), 308);
+  }
   const legacy = read && /^\/(mechanics|method|reuse)\/(zh|tc|ja|ko|pt|es|ru)((?:\/[a-z0-9-]+)?(?:\.md)?)(?:\/index\.html|\/)?$/.exec(path);
   if (legacy) {
     url.pathname = `/${legacy[2]}/${legacy[1]}${legacy[3]}`;

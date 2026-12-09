@@ -88,6 +88,9 @@ server {
     location ~ ^/(?<legacy_section>mechanics|method|reuse)/(?<legacy_lang>zh|tc|ja|ko|pt|es|ru)(?<legacy_tail>(?:/[a-z0-9-]+)?(?:\.md)?)(?:/index\.html|/)?$ {
         return 308 /$legacy_lang/$legacy_section$legacy_tail$is_args$args;
     }
+    location = /en { return 308 /$is_args$args; }
+    location = /en/ { return 308 /$is_args$args; }
+    location ~ ^/en(?<en_tail>/.+?)/?$ { return 308 $en_tail$is_args$args; }
     location ~ ^/(zh|tc|ja|ko|pt|es|ru)(/|$) { include /etc/nginx/wfsim-backend.conf; }
     location ~ ^/weapons/[^/]+/s/ { include /etc/nginx/wfsim-backend.conf; }
     location ~ ^/(board\.meta\.json|privacy|terms|refunds|auth\.md)$ { include /etc/nginx/wfsim-backend.conf; }

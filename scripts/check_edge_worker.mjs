@@ -156,6 +156,17 @@ for (const doc of ["/privacy", "/terms", "/refunds"]) {
   check("localized legal route /zh" + doc + " redirects 308 to canonical " + doc,
     locLegal?.status === 308 && locLegal.headers.get("location") === "https://wfsim.app" + doc + "?ref=app");
 }
+for (const [src, dst] of [
+  ["/en", "/"],
+  ["/en/", "/"],
+  ["/en/reuse?ref=doc", "/reuse?ref=doc"],
+  ["/en/weapons/Torid/", "/weapons/Torid"],
+]) {
+  const r = await edgeServe(get(src), env);
+  check("English prefix " + src + " redirects 308 to root " + dst,
+    r?.status === 308 && r.headers.get("location") === "https://wfsim.app" + dst);
+}
+check("/enemies is never mistaken for the /en prefix", (await edgeServe(get("/enemies"), env)) === null);
 const wasm = await edgeServe(get("/pkg/live.wasm"), env);
 check("a hashed file is the edge's", wasm && wasm.status === 200, wasm && wasm.status);
 const gone = await edgeServe(get("/pkg/gone.wasm"), env);
@@ -188,8 +199,8 @@ await edge.fetch(get("/pkg/live.wasm"), env);
 await edge.fetch(get("/weapons/Braton"), env);
 check("the page and the engine never do", asked.length === before, asked.slice(before).join(" "));
 
-const localeRoutes = ["/zh", "/zh/*", "/tc", "/tc/*", "/ja", "/ja/*", "/ko", "/ko/*", "/pt", "/pt/*", "/es", "/es/*", "/ru", "/ru/*"];
-check("edge routes all 7 localized SEO prefixes through the worker first",
+const localeRoutes = ["/en", "/en/*", "/zh", "/zh/*", "/tc", "/tc/*", "/ja", "/ja/*", "/ko", "/ko/*", "/pt", "/pt/*", "/es", "/es/*", "/ru", "/ru/*"];
+check("edge routes /en redirect and all 7 localized SEO prefixes through the worker first",
   localeRoutes.every((r) => (front.assets.run_worker_first || []).includes(r)),
   JSON.stringify(front.assets.run_worker_first));
 
