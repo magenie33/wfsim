@@ -355,6 +355,7 @@ const AGENT_EXEMPT = [
   { sel: "#board-no,[data-opt-board-consent]", kind: "pref", why: "whether this browser sends builds to the library" },
   { sel: "#board-verify-flip", kind: "pref", why: "whether this browser computes the board's orders" },
   { sel: "#compute-ask", kind: "reader", why: "computing together is the reader's own yes, never an agent's" },
+  { sel: '#w-actions [data-wact="share"]', kind: "outward", why: "the reader chooses whether to share the build or copy its link" },
   { sel: "#w-name a", kind: "outward", why: "links to the wiki and the market" },
   { sel: "#qq-copy-foot", kind: "outward", why: "copies the community group number" },
   { sel: "#clan-copy", kind: "outward", why: "copies the in-game clan's name" },
