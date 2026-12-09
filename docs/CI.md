@@ -159,7 +159,7 @@ gh workflow run ci.yml --ref <branch> -f fast=true -f reason="<maintenance relea
 Fast maintenance also covers the seven localized UI dictionaries, partner styles,
 the partner-placement section of the support page, its route refresh and shell
 slots, and the client-side locale path helpers. Presentation changes add
-support, mobile layout, agent-control coverage and IME checks on the built
+support and phone-size sponsor layout, agent-control coverage and IME checks on the built
 site, plus the page-rest suites. UI dictionaries also run MCP and bot checks.
 Translated mechanics articles, their catalog, renderer and locale metadata, and
 creator-use HTML run the article-generation check and page-rest suites.

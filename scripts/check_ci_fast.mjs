@@ -96,7 +96,7 @@ const sponsorJobs = fastJobs(sponsor);
 assert.deepEqual(sponsorJobs, [...FAST_JOBS, 'page-rest', 'mcp', 'bot']);
 for (const skipped of ['page-rest', 'mcp', 'bot'])
   assert.throws(() => checkFastProof({scope: 'fast', fast: sponsorScope, jobs: sponsorJobs.filter(j => j !== skipped)}, sponsor));
-assert.deepEqual(fastPageChecks(sponsor), ['check_compute_orders', 'check_compute_ui', 'check_support', 'check_mobile', 'check_agent_coverage', 'check_ime_search']);
+assert.deepEqual(fastPageChecks(sponsor), ['check_compute_orders', 'check_compute_ui', 'check_support', 'check_agent_coverage', 'check_ime_search']);
 assert.deepEqual(fastPageChecks(paths), ['check_compute_orders', 'check_compute_ui']);
 assert.throws(() => fastPageChecks([]));
 const guard = (path, before, after) => checkFastChanges(fastScope([path], options), 'head', fixture(before, after));

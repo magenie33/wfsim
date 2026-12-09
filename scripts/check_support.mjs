@@ -328,5 +328,18 @@ check(`${tag} zh benchmark header sponsor fires biubiu_benchmark_head and hides 
     && partnerEvents.benchHiddenInEn === true,
   JSON.stringify({ benchViews: partnerEvents.benchViews, benchHiddenInEn: partnerEvents.benchHiddenInEn }));
 
+await app.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 800, deviceScaleFactor: 2, mobile: true });
+await app.load("/zh/support", 1500);
+const mobilePlacement = await evaluate(`(() => {
+  const placement = $("support-partners");
+  const controls = [...placement.querySelectorAll("[data-partner-copy],[data-partner-link],[data-partner-biz]")];
+  const fits = el => {
+    const rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.left >= 0 && rect.right <= document.documentElement.clientWidth + 1;
+  };
+  return { count: controls.length, fits: fits(placement) && controls.every(fits) };
+})()`);
+check("the sponsor card and its controls fit a 360px viewport", mobilePlacement.count > 0 && mobilePlacement.fits, JSON.stringify(mobilePlacement));
+
 await sleep(200);
 await finish("the support page counts what it claims, and keeps what is the reader's");

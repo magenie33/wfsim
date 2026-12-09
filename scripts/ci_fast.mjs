@@ -27,7 +27,7 @@ export function fastJobs(paths = []) {
 export function fastPageChecks(paths) {
   if (!Array.isArray(paths) || !paths.length) throw new Error('Fast page checks require changed paths');
   const checks = ['check_compute_orders', 'check_compute_ui'];
-  if (webPresentation(paths)) checks.push('check_support', 'check_mobile', 'check_agent_coverage', 'check_ime_search');
+  if (webPresentation(paths)) checks.push('check_support', 'check_agent_coverage', 'check_ime_search');
   return checks;
 }
 
