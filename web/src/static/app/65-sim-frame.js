@@ -1,11 +1,10 @@
 // ---- WHAT THE FRAME DOES ------------------------------------------------
 //
 // docs/BUFFS.md §"Cast, or assumed up" and §"The Operator's actions". Under the
-// simulator's build card: every conditional source the wielder's build carries,
-// each OFF, ASSUMED up, or SIMULATED by the fight — and the rules the fight's
-// action list plans for the frame. Each state is stored where its fact lives —
-// a tick on the Operator build, an action in the scenario's list — so this
-// block holds no state of its own.
+// simulator's build card: the linked Operator's action-triggered Focus nodes
+// (each OFF or SIMULATED by the fight's action list) and the rules the fight's
+// action list plans for the frame. Each state is stored in the scenario's list,
+// so this block holds no state of its own.
 
 const aplRules = () => (Array.isArray(sim.apl) ? sim.apl : (sim.apl = []));
 const aplIsOp = (a) => (a || {}).do === "operator";
@@ -28,24 +27,8 @@ function simOperator() {
   return { preset, state, school: focusSchool(state.school) };
 }
 
-/// A TICK IS THE OPERATOR BUILD'S, so it is written there — every Warframe
-/// build linking that Operator reads the same answer.
-function setOperatorTick(preset, node, on) {
-  const ps = opList();
-  const i = ps.findIndex((p) => p.id === preset.id);
-  if (i < 0) return;
-  const st = opNormalize(ps[i].state);
-  st.assumed = on ? [...new Set([...st.assumed, node])] : st.assumed.filter((x) => x !== node);
-  ps[i] = { ...ps[i], savedAt: Date.now(), state: st };
-  storePresetList(OPS, ps);
-  // THE WIELDER MOVED, so the panel that reports it is asked again.
-  if (typeof refreshPanel === "function") refreshPanel();
-}
-
-/// A NODE'S STATE: simulated when the list performs its action, else the tick.
-const nodeState = (o, n) =>
-  (n.trigger === "operator_sling" && aplHas(aplIsSling)) ? "sim"
-    : o.state.assumed.includes(n.id) ? "on" : "off";
+/// A NODE'S STATE: simulated when the list performs its action, else off.
+const nodeState = (o, n) => (n.trigger === "operator_sling" && aplHas(aplIsSling)) ? "sim" : "off";
 
 /// ONE OPERATOR TRIP: a Chained Sling and/or the school's ability. A sling is
 /// done ONCE before an Exalted weapon's summon — the claws keep the snapshot,
@@ -79,19 +62,8 @@ function operatorNodes() {
 }
 
 /// SIMULATED IS THE FIGHT'S: the list performs the node's action, or stops.
-/// The tick is left alone — the list replaces it rather than adding to it
-/// (`the_claws_are_the_strength_their_summoning_read`).
 function simulateNode(on) {
   setOpPart("sling", on);
-  markScenarioDirty();
-  renderSim();
-}
-
-/// A TICK IS THE OPERATOR BUILD'S, and a node the list performs shows as
-/// simulated whatever its tick, so ticking takes it out of the list.
-function tickNode(o, n, on) {
-  if (n.trigger) setOpPart("sling", false);
-  setOperatorTick(o.preset, n.id, on);
   markScenarioDirty();
   renderSim();
 }
@@ -212,16 +184,16 @@ async function renderSimFrame(host) {
   const seg = (id, s, now, label, off) =>
     `<span class="seg${s === now ? " on" : ""}${off ? " dis" : ""}" data-node="${escHtml(id)}" data-s="${s}">${escHtml(label)}</span>`;
 
-  // THE BUILD'S CONDITIONAL SOURCES — the linked Operator's nodes that are not
-  // always on. OFF and ASSUMED are the Operator build's tick; SIMULATED is the
-  // fight's list performing the action, offered only where the fight can.
+  // THE OPERATOR'S ACTION-TRIGGERED NODES: always-on passives apply automatically;
+  // conditional nodes are earned only when the fight's action list performs them.
   const { nodes } = operatorNodes();
   const nodeRows = nodes.map((n) => {
     const now = nodeState(o, n);
+    const ctl = n.trigger
+      ? `<span class="oseg">${seg(n.id, "off", now, tr("off"))}${seg(n.id, "sim", now, tr("simulated"))}</span>`
+      : `<span class="sb-empty" data-node="${escHtml(n.id)}">${escHtml(tr("not yet simulated"))}</span>`;
     return `<div class="sf-row"><div class="sf-name"><b>${escHtml(n.name)}</b>
-        <span class="sb-empty">${escHtml(n.text)}</span></div>
-      <span class="oseg">${seg(n.id, "off", now, tr("off"), !o.preset)}${seg(n.id, "on", now, tr("assumed up"), !o.preset)}${
-        n.trigger ? seg(n.id, "sim", now, tr("simulated")) : ""}</span></div>`;
+        <span class="sb-empty">${escHtml(n.text)}</span></div>${ctl}</div>`;
   }).join("");
 
   // THE LIST'S PLANNED RULES, in the order the fight scans them.
@@ -254,11 +226,11 @@ async function renderSimFrame(host) {
 
   host.innerHTML = `<div class="sb-h">${escHtml(tr("What the frame does"))}</div>`
     + (o ? (o.school
-      ? `<div class="sb-empty">${escHtml(o.school.name)}${o.preset ? ` · ${escHtml(o.preset.name)}` : ` · ${escHtml(tr("no linked Operator — link one on the Warframe page to tick its nodes"))}`}</div>${nodeRows}`
+      ? `<div class="sb-empty">${escHtml(o.school.name)}${o.preset ? ` · ${escHtml(o.preset.name)}` : ""}</div>${nodeRows}`
       : "") : `<div class="sb-empty">${escHtml(tr("no Warframe holds this weapon"))}</div>`)
     + arcaneRows()
     + `<div class="sf-plan"><div class="sb-h">${escHtml(tr("Planned actions"))}</div>`
-    + (ruleRows || `<div class="sb-empty">${escHtml(tr("none — every ticked source is assumed up and nobody paid for it"))}</div>`)
+    + (ruleRows || `<div class="sb-empty">${escHtml(tr("none — only always-on passives apply"))}</div>`)
     + (adds.length
       ? `<div class="sf-add">${adds.map((c) => `<button class="ghost-btn small" data-apl-add="${escHtml(c.key)}">+ ${escHtml(c.label)}</button>`).join(" ")}</div>`
       : "") + "</div>"
@@ -266,27 +238,23 @@ async function renderSimFrame(host) {
         frame.summon_strength != null ? ` · ${escHtml(tr("summoned at"))} ${pct(frame.summon_strength)}` : ""}</div>` : "");
 
   // THE PLANNED ACTIONS ARE THE SCENARIO'S, so an official one makes them a
-  // read-only region; the node ticks above are the Operator build's and stay live.
+  // read-only region.
   if (locked) {
     lockReadOnly(host.querySelector(".sf-plan"), true, scenarioBarCfg);
-    host.querySelectorAll("[data-node][data-s=sim], [data-arc-vigor]").forEach((el) => lockReadOnly(el, true, scenarioBarCfg));
+    host.querySelectorAll("[data-node][data-s], [data-arc-vigor]").forEach((el) => lockReadOnly(el, true, scenarioBarCfg));
   }
   const redraw = () => { markScenarioDirty(); renderSim(); };
   // THROUGH THE DOOR: which state may be set, and by whom, is decided there.
-  host.querySelectorAll("[data-node]").forEach((el) => el.addEventListener("click", () => {
+  host.querySelectorAll("[data-node][data-s]").forEach((el) => el.addEventListener("click", () => {
     const n = nodes.find((x) => x.id === el.dataset.node);
     if (!n || el.classList.contains("dis") || nodeState(o, n) === el.dataset.s) return;
-    if (el.dataset.s === "sim") wfsim.do("simulator.node.simulate", { node: n.id, simulated: true });
-    else wfsim.do("simulator.node.tick", { node: n.id, on: el.dataset.s === "on" }, { hand: true });
+    wfsim.do("simulator.node.simulate", { node: n.id, simulated: el.dataset.s === "sim" });
   }));
   host.querySelectorAll("[data-apl-add]").forEach((el) => el.addEventListener("click", () => {
     const c = adds.find((x) => x.key === el.dataset.aplAdd);
     if (!c) return;
     // THE OPERATOR ACTS FIRST, so the casts after it snapshot what it earned.
     sim.apl = c.key === "sling" ? [c.rule, ...aplRules()] : [...aplRules(), c.rule];
-    if (c.key === "sling" && o && o.preset) {
-      nodes.filter((n) => n.trigger === "operator_sling").forEach((n) => setOperatorTick(o.preset, n.id, false));
-    }
     redraw();
   }));
   host.querySelectorAll("[data-apl-del]").forEach((el) => el.addEventListener("click", () => {

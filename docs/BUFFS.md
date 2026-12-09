@@ -817,8 +817,8 @@ timed by three unmeasured constants in `data::casting`. A node with a `trigger`
 Madurai's Sling Strength, +40% for 20 s, from the switch back. Earning it again
 refreshes it; it never stacks. Default for every other conditional node is off.
 
-- A node the list earns is NOT also assumed: the Operator build's tick for it is
-  dropped for that fight (`webapi::tenno::wielder_from`), so it is paid once.
+- All nodes of the active school and all ten Waybounds across every school are
+  unlocked at max rank; there are no static assumed-up ticks on Operator builds.
 - A trip that earns nothing still costs its time, once.
 
 ### The wielder's arcanes

@@ -239,9 +239,8 @@ fn wielder_key(w: &crate::data::warframes::Build) -> String {
     );
     let op = w.operator.as_ref().map_or(String::new(), |o| {
         format!(
-            "{}:{}:{}{}",
+            "{}::{}{}",
             o.school,
-            sorted(o.assumed.clone()),
             sorted(o.artifact.mods.clone()),
             o.artifact.arcane.as_ref().map_or(String::new(), |a| format!("+{a}"))
         )

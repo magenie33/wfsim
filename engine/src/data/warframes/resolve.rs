@@ -33,14 +33,15 @@ pub struct HelminthPick {
 /// nothing.) The artifact stays EMPTY, which is what an unearned one is.
 pub const FLOOR_SCHOOL: &str = "vazarin";
 
-/// THE OPERATOR a Warframe build links: the active Focus school, which of its
-/// conditional nodes to count as running, and the school's artifact. A node's
-/// condition is the Operator's own action, so it is ASSUMED when ticked and
-/// never simulated.
+/// THE OPERATOR a Warframe build links: the active Focus school (all nodes and
+/// all ten Waybounds across every school are assumed unlocked at max rank) and
+/// the school's artifact. Always-on passives apply automatically; conditional
+/// nodes are earned by Operator actions in the simulator's action list.
 #[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq)]
 pub struct OperatorPick {
     pub school: String,
-    #[serde(default)]
+    /// Legacy wire field kept for deserialization compatibility; ignored on resolve.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub assumed: Vec<String>,
     #[serde(default)]
     pub artifact: ArtifactPick,
@@ -524,8 +525,9 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
         }
     }
 
-    // THE OPERATOR'S FOCUS: an always-on node counts, a conditional one only
-    // when the Operator build assumes it.
+    // THE OPERATOR'S FOCUS: all nodes of the active school and all ten Waybounds
+    // are unlocked at max rank. Always-on passives count here; action-triggered
+    // nodes are earned in the fight's action list (`data::casting`).
     // NO LINK IS THE FLOOR, NOT NOTHING: see `FLOOR_SCHOOL`. It is resolved here
     // rather than at each surface that builds a request, so the page, the board
     // and the search cannot disagree about what a weapon's least is.
@@ -541,8 +543,8 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
     if let Some((_, o)) = school {
         refused.extend(artifact_refusals(&o.artifact));
     }
-    if let Some((s, o)) = school {
-        for n in s.nodes.iter().filter(|n| n.always || o.assumed.contains(&n.id)) {
+    if let Some((s, _)) = school {
+        for n in s.nodes.iter().filter(|n| n.always) {
             let from = format!("focus:{}:{}", s.id, n.id);
             for e in &n.effects {
                 match e {

@@ -434,9 +434,10 @@ ui:
   "Operator builds": 指挥官配装
   "Focus school": 专精流派
   "What reaches the Warframe": 影响战甲的节点
-  "Only the active school's nodes apply. A node that needs an Operator action counts only when you say it is running.": 只有当前流派的节点生效。需要指挥官先做动作才触发的节点，只有你勾选"视为已触发"时才计入。
+  "The active school's nodes and all ten Waybounds from every school are unlocked at max rank. Action-triggered nodes are earned in the simulator's action list.": 默认当前专精流派的全部节点与其余流派的 10 个跨流派通用被动均已满级；需要指挥官动作触发的节点在模拟器行动列表中实际触发。
   "always on": 常驻
-  "count it as running": 视为已触发
+  "not yet simulated": 暂未模拟
+  "none — only always-on passives apply": 无，仅常驻被动生效
   "What the frame does": 战甲与指挥官
   "Planned actions": 行动列表
   "off": 关

@@ -240,10 +240,11 @@ fn an_infused_ability_carries_the_infused_versions_tags() {
     assert!(w.when.contains("120 s"), "{}", w.when);
 }
 
-/// An always-on node counts, a conditional one only when assumed, and the
-/// active school's tags count either way.
+/// Always-on passives and school tags count whenever their school is active;
+/// legacy `assumed` entries are ignored on resolve (conditional nodes are earned
+/// by APL actions in `data::casting`).
 #[test]
-fn the_operator_counts_what_is_always_on_and_what_is_assumed() {
+fn the_operator_counts_only_always_on_nodes() {
     let mut b = build(&[]);
     b.operator = Some(OperatorPick { school: "unairu".into(), assumed: vec![], ..Default::default() });
     let r = resolve(&b).unwrap();
@@ -256,7 +257,7 @@ fn the_operator_counts_what_is_always_on_and_what_is_assumed() {
         assumed: vec!["sling_strength".into()],
         ..Default::default()
     });
-    assert!(close(resolve(&b).unwrap().stat(FrameStat::AbilityStrength).value, 1.4));
+    assert!(close(resolve(&b).unwrap().stat(FrameStat::AbilityStrength).value, 1.0));
 }
 
 /// **THE FLOOR IS A REAL CHOICE THAT GRANTS NOTHING.**

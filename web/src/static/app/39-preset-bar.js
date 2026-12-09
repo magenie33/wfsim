@@ -549,7 +549,6 @@ function operatorPresetInfo(state) {
   const st = opNormalize(state), school = focusSchool(st.school);
   const card = (id, fn) => { const m = fn(id); return m ? {label:m.name, img:IMG(m.image)} : null; };
   return presetInfoSection("Focus", [school?.name])
-    + presetInfoSection("assumed up", (st.assumed || []).map(id => school?.nodes.find(n => n.id === id)?.name || id))
     + buildCardHtml({mods:st.artifact.mods.map(id => card(id, opAMod)).filter(Boolean), arcanes:[card(st.artifact.arcane, opAArcane)].filter(Boolean)});
 }
 function weaponPresetInfo(p, weapon = p.scope || p.state.weapon || presetWeapon()) {
