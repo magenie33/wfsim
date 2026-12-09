@@ -3961,7 +3961,24 @@
           "hand": 0,
           "multiplier": 2.0,
           "co_multiplier": 1.0,
-          "combo_points": 2.0
+          "combo_points": 2.0,
+          "innate_channel_weights": {
+            "impact": -17477.001953125,
+            "puncture": 0,
+            "slash": 0,
+            "cold": 0,
+            "heat": 0,
+            "electricity": 0,
+            "toxin": 0,
+            "blast": 1040187392,
+            "radiation": -17477.001953125,
+            "gas": 0,
+            "magnetic": 0,
+            "viral": -107479040,
+            "corrosive": 0,
+            "cinematic": -4.253529586511731e+37,
+            "true": 0
+          }
         },
         {
           "at_seconds": 0.600572016,
@@ -8982,7 +8999,7 @@
       "duration_seconds": 0.666667,
       "charge": {
         "animation": "/Lotus/Animations/Tenno/Melee/Machete/ChargeAttack/Charge01Charge",
-        "weapon_heavy": true
+        "duration_seconds": 0.6993007063865662
       },
       "events": [
         {
@@ -9000,11 +9017,12 @@
     },
     "/Lotus/Weapons/Tenno/Melee/Attacks/MacheteMelee30ChargeB": {
       "source": "/Lotus/Weapons/Tenno/Melee/Attacks/MacheteMelee30ChargeB",
+      "stationary_frame_sweep": true,
       "animation": "/Lotus/Animations/Tenno/Melee/Machete/PvPBranchComboB3anim",
       "duration_seconds": 0.933333333333,
       "charge": {
         "animation": "/Lotus/Animations/Tenno/Melee/Machete/ChargeAttack/Charge02Charge",
-        "weapon_heavy": true
+        "duration_seconds": 0.6993007063865662
       },
       "events": [
         {

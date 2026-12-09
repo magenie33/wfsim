@@ -2593,3 +2593,45 @@ fn redrawing_after_a_holster_restarts_the_four_second_window() {
     p.stacking_buffs.clear();
     assert!(contacts(&p)[0] - 5. > first);
 }
+
+#[test]
+fn dual_sword_override_filters_innate_channels_before_mod_elements() {
+    use crate::{build::loadout, model::{StackPolicy, WeaponBase}};
+    for (weapon, mods, expected) in [
+        ("dual_skana", vec!["swirling_tiger"], 0.),
+        ("dual_skana", vec!["swirling_tiger","molten_impact","north_wind"], 0.),
+        ("dual_viciss", vec!["swirling_tiger"], 0.),
+        ("dual_viciss", vec!["swirling_tiger","molten_impact"], 459.),
+        ("dual_viciss", vec!["swirling_tiger","molten_impact","north_wind"], 918.),
+    ] {
+        let base = WeaponBase::from_data(&format!("{weapon}_block_forward"), false, &[]);
+        let pool = crate::data::mods::pool_for_weapon(weapon);
+        let cards = named_combo_mods(&pool, &mods, &base);
+        let panel = loadout::resolve(&base, &cards, StackPolicy::Emergent);
+        let hits: Vec<_> = panel.combo_script.iter().filter(|h| h.channel_damage.is_some()).collect();
+        assert_eq!(hits.len(), 1);
+        let h = hits[0];
+        let damage = h.channel_damage.as_ref().unwrap().total() * h.multiplier;
+        assert!((damage - expected).abs() < 0.01, "{weapon} {mods:?}: {damage}");
+        let mut probe = FightParams::from_panel(&panel, &crate::arena::Arena::training(0.1), &ArcaneFx::none());
+        let mut hit = h.clone();
+        hit.hit_delay_seconds = Some(0.);
+        hit.windup_seconds = 0.;
+        hit.delay_seconds = 1.;
+        hit.next_swing_index = Some(0);
+        hit.input_end = Some(true);
+        let timing = hit.event_timing.as_mut().unwrap();
+        timing.starts_input = true;
+        timing.ends_action = true;
+        timing.ground_finisher = false;
+        probe.combo_script = vec![hit];
+        probe.critical_inputs = None;
+        probe.base_crit_chance = 0.;
+        probe.body_parts = mono_body(1.);
+        let rec = record(&probe, 7, 0., 0.1, 200, 0);
+        let direct: f64 = rec.events().iter().filter_map(|e| match &e.kind {
+            crate::record::Kind::Damage(d) if !d.radial => Some(d.raw), _ => None,
+        }).sum();
+        assert!((direct - expected).abs() < 0.01, "{weapon} {mods:?}: recorded {direct}");
+    }
+}

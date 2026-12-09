@@ -1387,7 +1387,9 @@ pub(super) fn swing_this_shot(
         1.0
     };
     let swing_eff = (1.0 - unswung) * swing_mult + unswung * flat_scale;
-    let mut direct_pre_snap = pre_quantization.scale(swing_eff);
+    let channels = swing.as_ref().and_then(|h| h.channel_damage.as_deref());
+    let qvec = channels.unwrap_or(qvec);
+    let mut direct_pre_snap = channels.unwrap_or(pre_quantization).scale(swing_eff);
     let swung;
     let (qvec, modded_base) = if swing_eff != 1.0 || any_physical {
         let mut vector = qvec.scale(swing_eff);
@@ -1411,6 +1413,7 @@ pub(super) fn swing_this_shot(
     let co_base = if co_scale != 1.0 && active.co_behavior == crate::model::CoBehavior::AdditiveWithBaseDamage {
         crate::model::CoBase::unclamped(co_base.of() * co_base.fraction() * co_scale, co_base.of(), co_base.stage())
     } else { co_base };
+    let qvec = *qvec;
     Swung {
         swing,
         initial_now,
@@ -1424,7 +1427,7 @@ pub(super) fn swing_this_shot(
         melee_struck,
         swing_forced_types,
         swing_forced_independent,
-        qvec: *qvec,
+        qvec,
         modded_base,
         direct_pre_snap,
         co_base,

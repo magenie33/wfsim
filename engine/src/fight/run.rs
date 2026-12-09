@@ -1944,7 +1944,8 @@ pub fn run_once_traced(
             Some((_, pierce)) => (1.0, pierce),
             None => (1.0, 0.0),
         };
-        let landing = Landing {
+        let mut landing = Landing {
+            sampled_sweep: None,
             falloff_scale,
             spread,
             radial_only: false,
@@ -2066,13 +2067,36 @@ pub fn run_once_traced(
         if spatial && active.attractor_seconds.is_some() {
             entities.retain(|e| !matches!(e, Entity::Attractor(f) if f.owner == me.seat));
         }
+        let sampled_delay = match (&me.params.scene_3d, active.melee_sweep, &landing.swing) {
+            (Some(scene), Some(profile), Some(hit)) if hit.event_timing.is_some_and(|e| e.stationary_clock.is_some()) => {
+                let timing = hit.event_timing.unwrap();
+                let (at, duration) = timing.stationary_clock.unwrap();
+                let rate = live_rate.max(1e-9);
+                let start = t - at / rate;
+                let eligible = bodies.iter().map(|b| b.state.phase == Phase::Physical).collect::<Vec<_>>();
+                let poses = bodies.iter().map(|b| {
+                    if b.debuffs.lifted.is_some_and(|end| t < end) { 1 }
+                    else if b.debuffs.knockdown.is_some_and(|end| t < end) { 2 } else { 0 }
+                }).collect::<Vec<_>>();
+                let loc = me.melee.locomotion_3d.get_or_insert_with(|| scene.init_melee_locomotion());
+                let outcome = scene.sweep_melee_event_with_poses(profile, timing.sweep_3d, false,
+                    active.range_m + if tennokai { active.tennokai.range_m } else { 0. }, hit.all_around,
+                    &eligible, Some(&poses), Some((start, duration / rate)), true, loc);
+                let delay = outcome.hits.first().map_or(0., |h| {
+                    (f64::from(h.time_norm) * duration / rate + start - t).max(0.)
+                });
+                landing.sampled_sweep = Some(Box::new(outcome));
+                delay
+            }
+            _ => 0.,
+        };
         let arrival_delay = if spatial {
             0.0
         } else if let Some(dt) = drag_flight_t {
             dt
         } else {
             active.flight_seconds(me.params.gap()) / flight_speed_multiplier
-                + swing_contact_delay(active, landing.swing.as_ref(), live_rate, tennokai, tennokai_heavy)
+                + sampled_delay + swing_contact_delay(active, landing.swing.as_ref(), live_rate, tennokai, tennokai_heavy)
         };
         if spatial || arrival_delay > 0.0 {
             let swing = landing.swing.clone();

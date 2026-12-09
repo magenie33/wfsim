@@ -16,6 +16,7 @@ use super::*;
 /// read when it lands, which is when the game reads it.
 #[derive(Clone)]
 pub(super) struct Landing {
+    pub(super) sampled_sweep: Option<Box<crate::scene::Melee3dOutcome>>,
     pub(super) falloff_scale: f64,
     pub(super) spread: Option<crate::model::Spread>,
     /// The collision already settled; only its delayed explosion remains.
@@ -431,7 +432,7 @@ pub(super) fn land_the_shot(
                 .melee
                 .locomotion_3d
                 .get_or_insert_with(|| scene.init_melee_locomotion());
-            let mut outcome = scene.sweep_melee_event_with_poses(
+            let mut outcome = l.sampled_sweep.as_deref().cloned().unwrap_or_else(|| scene.sweep_melee_event_with_poses(
                 profile,
                 swing.event_timing.and_then(|e| e.sweep_3d),
                 is_projectile,
@@ -439,9 +440,10 @@ pub(super) fn land_the_shot(
                 swing.all_around,
                 &eligible,
                 reaction_poses.as_deref(),
+                None,
                 false,
                 loc,
-            );
+            ));
             if swing.event_timing.is_some_and(|e| e.ground_finisher) {
                 outcome.hits.retain(|hit| hit.body == 0);
             }

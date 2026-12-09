@@ -2231,6 +2231,7 @@ impl Scene {
             all_around,
             eligible,
             None,
+            None,
             pinned,
             locomotion,
         )
@@ -2247,6 +2248,7 @@ impl Scene {
         all_around: bool,
         eligible: &[bool],
         reaction_poses: Option<&[u8]>,
+        clip_clock: Option<(f64, f64)>,
         pinned: bool,
         locomotion: &mut Melee3dLocomotion,
     ) -> Melee3dOutcome {
@@ -2428,7 +2430,18 @@ impl Scene {
                         }
                     } else {
                         let mut times = Vec::new();
-                        atlas.window_sample_times(b.clip_id, t0, t1, &mut times);
+                        if let Some((start, duration)) = clip_clock {
+                            let dt = self.input.frame_seconds;
+                            times.push(t0);
+                            let first = ((start + f64::from(t0) * duration) / dt).floor() as i64 + 1;
+                            let last = ((start + f64::from(t1) * duration) / dt).floor() as i64;
+                            for frame in first..=last {
+                                times.push(((frame as f64 * dt - start) / duration) as f32);
+                            }
+                            times.push(t1);
+                        } else {
+                            atlas.window_sample_times(b.clip_id, t0, t1, &mut times);
+                        }
                         let (mut prx, mut prz) = atlas.interp_root_xz(b.clip_id, t0);
                         let mut prev_ep = sample_channel_endpoints(
                             &atlas,
