@@ -306,7 +306,8 @@ function renderTools() {
     `<button id="pk-dir" class="ghost-btn small" title="direction">${pickerPrefs.dir === "asc" ? "▲" : "▼"}</button>` +
     `<span class="pk-pols"><span class="pk-pol ${!pickerPrefs.pol ? "sel" : ""}" data-p="">all</span>` +
     pols.map((p) => `<span class="pk-pol ${pickerPrefs.pol === p ? "sel" : ""}" data-p="${p}" title="${p}">${imgTag(POL(p), "pol")}</span>`).join("") +
-    `</span>`;
+    `</span>` + gainPauseButton();
+  bindGainPause(t);
   // redraw() re-renders these tools via innerHTML, which DETACHES the clicked
   // node; without stopPropagation the click would bubble to the document
   // outside-click handler, whose closest(".popover") now fails on the detached

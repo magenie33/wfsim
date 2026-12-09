@@ -1,6 +1,8 @@
 # ru — core UI overlay locked to DE official client terminology.
 # Missing strings fall back cleanly to English; community PRs welcome.
 ui:
+  "Pause quick calc": "Приостановить быстрый расчёт"
+  "Resume quick calc": "Возобновить быстрый расчёт"
   "Warframe Builder, Simulator & Optimizer": "Конструктор, симулятор и оптимизатор Warframe"
   "Warframe Calculator": "Конструктор, симулятор и оптимизатор Warframe"
   "The real Simulacrum Prime.": "Настоящий Симулякрум Prime."

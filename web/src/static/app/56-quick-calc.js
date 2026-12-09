@@ -81,7 +81,7 @@ let gainPending = null;
 /// THE FIGHT THIS SCAN IS ABOUT — the one it answered, or the one it is
 /// answering. Two states, because the key is now stamped on COMPLETION: a scan
 /// in flight has only a `want`, and a scan that died has neither.
-const gainAbout = () => gainScan.key || (gainScan.running ? gainScan.want : null);
+const gainAbout = () => gainScan.key || ((gainScan.running || gainScan.paused) ? gainScan.want : null);
 
 /// END A SCAN AND SAY WHY, which is the whole of what was missing. Every exit
 /// dropped `running` and left the reader with a frozen counter and no reason —

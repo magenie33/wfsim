@@ -1,6 +1,8 @@
 # pt — core UI overlay locked to DE official client terminology.
 # Missing strings fall back cleanly to English; community PRs welcome.
 ui:
+  "Pause quick calc": "Pausar cálculo rápido"
+  "Resume quick calc": "Retomar cálculo rápido"
   "Warframe Builder, Simulator & Optimizer": "Construtor, Simulador e Otimizador de Warframe"
   "Warframe Calculator": "Construtor, Simulador e Otimizador de Warframe"
   "The real Simulacrum Prime.": "O verdadeiro Simulacrum Prime."

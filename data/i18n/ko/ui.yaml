@@ -1,6 +1,8 @@
 # ko — core UI overlay locked to DE official client terminology.
 # Missing strings fall back cleanly to English; community PRs welcome.
 ui:
+  "Pause quick calc": "빠른 계산 일시 정지"
+  "Resume quick calc": "빠른 계산 재개"
   "Warframe Builder, Simulator & Optimizer": "워프레임 빌더 · 시뮬레이터 · 최적화"
   "Warframe Calculator": "워프레임 빌더 · 시뮬레이터 · 최적화"
   "The real Simulacrum Prime.": "진짜 시뮬라크럼 Prime."

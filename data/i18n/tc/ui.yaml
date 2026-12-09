@@ -3,6 +3,8 @@
 # Generated from zh core UI via OpenCC (s2twp) locked to DE official tc
 # Warframe terminology; community PRs welcome for native phrasing polish.
 ui:
+  "Pause quick calc": "暫停快速計算"
+  "Resume quick calc": "繼續快速計算"
   "Action speed reduction (%)": "行動速度降低（%）"
   "Impaled": "穿刺固定"
   "Stunned": "暈眩"

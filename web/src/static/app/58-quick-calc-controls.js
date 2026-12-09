@@ -160,6 +160,33 @@ function openCalculationScenario() {
   nav(weaponPath(presetWeapon()) + "/simulator");
 }
 
+function gainPauseButton() {
+  if (gainPrefs.on === false) return "";
+  const label = gainPrefs.paused ? tr("Resume quick calc") : tr("Pause quick calc");
+  return `<button type="button" class="ghost-btn small" data-gain-pause>${escHtml(label)}</button>`;
+}
+
+function bindGainPause(container) {
+  const button = container.querySelector("[data-gain-pause]");
+  if (!button) return;
+  button.onclick = (event) => {
+    event.stopPropagation();
+    gainPrefs.paused = !gainPrefs.paused;
+    saveGainPrefs();
+    if (gainPrefs.paused) {
+      gainGen++;
+      gainPending = null;
+      if (gainScan.running) {
+        gainScan.running = false;
+        gainScan.paused = true;
+      }
+      calcDirty();
+    }
+    refreshGains();
+    if (!$("mod-popover").hidden) renderMenu(pickerSlot, $("mod-search").value);
+  };
+}
+
 /// Builder preferences read the global fight; scenario editing stays in its module.
 function renderQuickCalc() {
   const box = $("quick-calc");
@@ -175,7 +202,7 @@ function renderQuickCalc() {
     `<button type="button" class="ghost-btn small" data-calculation-edit>${escHtml(tr("Edit scenario"))} →</button></div></div>` +
     `<div class="calculation-quick"><div class="calculation-switch"><label class="pc-h" title="${escHtml(tr("rank a slot's options by what they would change — off, nothing is simulated"))}">` +
     `<input type="checkbox" id="gp-on"${on ? " checked" : ""}> ⚡ ${escHtml(tr("Quick calc"))}</label>` +
-    `<span class="calculation-help">${escHtml(tr("Open a slot to compare its options"))}</span></div>` +
+    gainPauseButton() + `<span class="calculation-help">${escHtml(tr("Open a slot to compare its options"))}</span></div>` +
     `<label class="pc-runs" title="${escHtml(tr("how many simulations each option is averaged over — 10 is the floor, and more costs proportionally more time"))}">` +
     `<span>${escHtml(tr("Per option"))}</span>` +
     `<input type="number" id="gp-runs" min="${GAIN_RUNS_MIN}" max="${GAIN_RUNS_MAX}" step="10" value="${gainRuns()}">` +
@@ -184,13 +211,14 @@ function renderQuickCalc() {
     `<span class="calculation-label">${escHtml(tr("Mods"))} ${list.mods.length} · ${escHtml(tr("Arcanes"))} ${list.arcanes.length}</span></button>` +
     (everyRankOpen ? `<div class="calculation-ranks"><p>${escHtml(tr("All weapons share this list. Selected cards are compared at each rank; other candidates use max rank."))}</p>${everyRankPanel()}</div>` : "");
   if ($("calculation-scenario-context")) $("calculation-scenario-context").textContent = trF("View for {name}", { name: weaponInfo(presetWeapon()).name });
+  bindGainPause(box);
   box.querySelector("[data-calculation-edit]").onclick = openCalculationScenario;
   // Every click stays inside: a redraw detaches these nodes, and the document
   // outside-click handler closes on a target whose `.popover` ancestor is gone.
   box.onclick = (e) => e.stopPropagation();
   $("gp-on").onchange = (e) => {
     e.stopPropagation();
-    gainPrefs = { ...gainPrefs, on: $("gp-on").checked };
+    gainPrefs = { ...gainPrefs, on: $("gp-on").checked, paused: false };
     // A stale ranking must not outlive the switch, and "提升" must not stay
     // selected with nothing behind it.
     if (!gainPrefs.on) {
@@ -434,7 +462,7 @@ function ensureGains(axis, repaint, user) {
   // opened, so on a cold load they can fire before `initPresets` has seeded
   // the scenario library — and a scan with no named scenario is one nobody
   // can reproduce or compare against (it labelled itself "—").
-  if (gainPrefs.on === false) return;
+  if (gainPrefs.on === false || gainPrefs.paused) return;
   if (!scenarioList().length) return;
   gainAxis = axis;                       // so the key describes what we want
   const want = gainKey();

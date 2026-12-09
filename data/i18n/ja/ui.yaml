@@ -1,6 +1,8 @@
 # ja — core UI overlay locked to DE official client terminology.
 # Missing strings fall back cleanly to English; community PRs welcome.
 ui:
+  "Pause quick calc": "クイック計算を一時停止"
+  "Resume quick calc": "クイック計算を再開"
   "Warframe Builder, Simulator & Optimizer": "Warframe ビルド作成・シミュレーター・最適化"
   "Warframe Calculator": "Warframe ビルド作成・シミュレーター・最適化"
   "The real Simulacrum Prime.": "真のシミュラクラム Prime。"
