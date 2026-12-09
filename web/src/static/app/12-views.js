@@ -269,6 +269,7 @@ async function route() {
   const workspace = document.querySelector(".config-page");
   workspace.hidden = !w;
   if (!w) workspace.removeAttribute("data-route-pending");
+  if (typeof renderPartners === "function") renderPartners();
   const modName = { "build-library": "Build Library", simulator: "Simulator", optimizer: "Optimizer", rivens: "Rivens", "riven-analyst": "Riven Analyst", enemies: "Enemies", benchmark: "Benchmark" }[mod];
   const modTitle = modName ? ` · ${tr(modName)}` : "";
   // A TITLE CARRIES THE SEARCH TERMS, not the headline: nobody looks for

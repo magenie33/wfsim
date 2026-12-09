@@ -206,6 +206,11 @@ ui:
   "Copy ⧉": "Copiar ⧉"
   "Copied ✓": "Copiado ✓"
   "Partner:": "Parceiro:"
+  "Sponsor": "Patrocinar"
+  "Sponsor WFSim": "Patrocinar o WFSim"
+  "Brand sponsorships": "Patrocínio de marcas"
+  "Sponsorship & reuse policy": "Política de patrocínio e reuso"
+  "Language-scoped exclusive placements across Home, Weapon, Benchmark and Support · First-party viewable reporting": "Espaços exclusivos por idioma (Início, Armas, Benchmark e Apoio) · Relatórios próprios de visibilidade"
 
 effect_phrases:
   - ["\\bCritical Chance\\b", "Chance Crítica"]

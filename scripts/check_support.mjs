@@ -276,9 +276,15 @@ const partnerEvents = await evaluate(`(async () => {
     renderPartners();
     await waitFrame();
     const enViews = seen.slice();
+    const enOpenCall = !document.querySelector("#support-partners")?.hidden
+      && !!document.querySelector("#support-partners [data-partner-email-copy]")
+      && !!document.querySelector('#support-partners a[href="/reuse"]');
+    const enHomeHidden = !!document.querySelector("#home-partners")?.hidden
+      && !!document.querySelector("#weapon-partners")?.hidden
+      && !!document.querySelector("#bench-partners")?.hidden;
     LANG = prevLang;
     renderPartners();
-    return { supportViews, supportActions, homeOffscreen, homeViewsBeforeScroll, homeViews, enViews };
+    return { supportViews, supportActions, homeOffscreen, homeViewsBeforeScroll, homeViews, enViews, enOpenCall, enHomeHidden };
   } finally {
     track = origTrack;
     document.removeEventListener("click", stopLink, true);
@@ -288,7 +294,9 @@ const hasEvt = (list, e, s) => list.some(([ev, sub]) => ev === e && sub === s);
 check(`${tag} zh partner views count visible support and footer placements only`,
   hasEvt(partnerEvents.supportViews, "partner.view", "biubiu_support")
     && hasEvt(partnerEvents.supportViews, "partner.view", "biubiu_footer")
-    && !hasEvt(partnerEvents.supportViews, "partner.view", "biubiu_home"),
+    && !hasEvt(partnerEvents.supportViews, "partner.view", "biubiu_home")
+    && !hasEvt(partnerEvents.supportViews, "partner.view", "biubiu_weapon")
+    && !hasEvt(partnerEvents.supportViews, "partner.view", "biubiu_benchmark"),
   JSON.stringify(partnerEvents.supportViews));
 check(`${tag} zh partner copy, click and inquiry open fire with placement subjects`,
   hasEvt(partnerEvents.supportActions, "partner.copy", "biubiu_support")
@@ -302,8 +310,9 @@ check(`${tag} zh home partner view waits for viewport intersection and ignores h
     && hasEvt(partnerEvents.homeViews, "partner.view", "biubiu_home")
     && !hasEvt(partnerEvents.homeViews, "partner.view", "biubiu_support"),
   JSON.stringify({ offscreen: partnerEvents.homeOffscreen, before: partnerEvents.homeViewsBeforeScroll, after: partnerEvents.homeViews }));
-check(`${tag} en emits no partner placement views`,
-  partnerEvents.enViews.length === 0, JSON.stringify(partnerEvents.enViews));
+check(`${tag} en shows open sponsorship card on support only and emits zero partner views`,
+  partnerEvents.enViews.length === 0 && partnerEvents.enOpenCall && partnerEvents.enHomeHidden,
+  JSON.stringify({ views: partnerEvents.enViews, openCall: partnerEvents.enOpenCall, homeHidden: partnerEvents.enHomeHidden }));
 
 await sleep(200);
 await finish("the support page counts what it claims, and keeps what is the reader's");

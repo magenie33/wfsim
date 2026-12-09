@@ -1330,8 +1330,13 @@ body.on-home #home-nav .slotf-search{display:none}
 .wc-tags .tag{font-size:10px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
 .topbar .brand{text-decoration:none;color:var(--text)}
 
-/* Partners: language-scoped cards shared by home, support and footer. */
+/* Partners: language-scoped cards shared by home, weapon, benchmark, support and footer. */
 .partners-sec{margin:4px 0 22px}
+.partners-inline{clear:both;margin:22px 0 6px}
+.partners-inline .pcard{padding:11px 16px;gap:14px}
+.partners-inline .pcard-logo{width:38px;height:38px;border-radius:9px}
+.partners-inline .pcard-name{font-size:14px}
+.partners-inline .pcard-desc{font-size:12.4px}
 .support-partners{max-width:780px;margin:20px 0 22px}
 .partners-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
 .partners-title{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
@@ -1340,6 +1345,9 @@ body.on-home #home-nav .slotf-search{display:none}
 .partners-biz-btn:hover{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 .partners-biz-note{margin-bottom:10px;padding:10px 14px;border-radius:10px;border:1px solid color-mix(in srgb,var(--gold) 32%,var(--line));background:color-mix(in srgb,var(--gold) 5%,var(--surface));font-size:12.5px;color:var(--text-2);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .partners-biz-note b{color:var(--text)}
+.partners-biz-meta{display:inline-flex;align-items:center;gap:12px;flex-wrap:wrap}
+.partners-biz-meta a{color:var(--accent);text-decoration:none;font-weight:600}
+.partners-biz-meta a:hover{text-decoration:underline;text-underline-offset:3px}
 .partners-featured{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:12px}
 .pcard{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 18px;border-radius:12px;border:1px solid color-mix(in srgb,var(--gold) 30%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 5.5%,var(--surface)),var(--surface) 58%);transition:border-color .15s,box-shadow .15s}
 .pcard:hover{border-color:color-mix(in srgb,var(--gold) 65%,var(--line));box-shadow:0 6px 20px rgba(0,0,0,.14)}

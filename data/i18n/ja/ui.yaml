@@ -206,6 +206,11 @@ ui:
   "Copy ⧉": "コピー ⧉"
   "Copied ✓": "コピー済 ✓"
   "Partner:": "パートナー:"
+  "Sponsor": "スポンサー"
+  "Sponsor WFSim": "WFSim を支援・スポンサー"
+  "Brand sponsorships": "ブランドスポンサー募集"
+  "Sponsorship & reuse policy": "提携・利用方針"
+  "Language-scoped exclusive placements across Home, Weapon, Benchmark and Support · First-party viewable reporting": "言語別 100% 独占掲載枠（ホーム / 武器 / ランキング / 支援ページ）· ファーストパーティ視認計測レポート"
 
 effect_phrases:
   - ["\\bCritical Chance\\b", "クリティカル率"]

@@ -260,15 +260,15 @@ function identityLines() {
   draw();
 }
 
-// Language- and region-scoped partner placements shared across home, support
-// and footer. Each entry may set `langs`, `countries`, `exclude_countries`,
-// and `require_country` (matched against Cloudflare's `/api/region` ISO code).
+// Language- and region-scoped partner placements shared across home, weapon,
+// benchmark, support and footer. Each entry may set `langs`, `countries`,
+// `exclude_countries`, and `require_country` (matched against `/api/region`).
 const PARTNERS = [
   {
     id: "biubiu",
     langs: ["zh"],
     tier: "featured",
-    badge: "官方合作 · 网络加速",
+    badge: "赞助伙伴 · 网络加速",
     name: "biubiu 加速器",
     desc: "WF周末免费加速，电竞世界冠军都在用 biubiu 加速器 · 3天全平台会员，口令激活7天内开通年卡免费加送180天",
     code: "wfsim",
@@ -277,6 +277,9 @@ const PARTNERS = [
     logo: "/partners/biubiu.png",
   },
 ];
+
+const PARTNER_CONTACT_EMAIL = "magenie33@moginlabs.com";
+const reusePolicyHref = () => (LANG && LANG !== "en" ? `/${LANG}/reuse` : "/reuse");
 
 let partnersBizOpen = false;
 const partnerSubject = (id, slot) => `${String(id || "").toLowerCase().replace(/[^a-z0-9_]+/g, "_")}_${slot}`.slice(0, 64);
@@ -347,6 +350,15 @@ function bindPartnerActions(root, slot) {
       }, 1500);
     };
   });
+  root.querySelectorAll("[data-partner-email-copy]").forEach((btn) => {
+    btn.onclick = () => {
+      if (navigator.clipboard) navigator.clipboard.writeText(PARTNER_CONTACT_EMAIL).catch(() => {});
+      track("partner.inquiry", slot);
+      btn.classList.add("copied");
+      btn.textContent = "✓";
+      setTimeout(() => { btn.classList.remove("copied"); btn.textContent = "⧉"; }, 1500);
+    };
+  });
   root.querySelectorAll("[data-partner-link]").forEach((a) => {
     const onClick = () => {
       if (a.dataset.partnerLink) track("partner.click", partnerSubject(a.dataset.partnerLink, slot));
@@ -386,23 +398,38 @@ function observePartnerView(el, subjects) {
   partnerViewObserver.observe(el);
 }
 
-function renderPartnerSection(el, title, slot) {
+function partnerBizNoteHtml(visible) {
+  return `<div class="partners-biz-note"${visible ? "" : " hidden"}>
+      <span>${escHtml(tr("Language-scoped exclusive placements across Home, Weapon, Benchmark and Support · First-party viewable reporting"))}</span>
+      <span class="partners-biz-meta"><span>${escHtml(tr("Contact"))}: <b>${PARTNER_CONTACT_EMAIL}</b><button type="button" class="qq-copy-btn" data-partner-email-copy title="${escHtml(tr("Copy"))}">⧉</button></span><a data-native href="${reusePolicyHref()}">${escHtml(tr("Sponsorship & reuse policy"))} →</a></span>
+    </div>`;
+}
+
+function renderPartnerSection(el, title, slot, opts = {}) {
   if (!el) return;
   const list = PARTNERS.filter(partnerVisible);
-  el.hidden = !list.length;
-  if (!list.length) { el.innerHTML = ""; observePartnerView(el, []); return; }
+  if (!list.length) {
+    observePartnerView(el, []);
+    if (!opts.openCall) { el.hidden = true; el.innerHTML = ""; return; }
+    el.hidden = false;
+    el.innerHTML = `<div class="partners-head">
+        <span class="partners-title"><span class="partners-dot" aria-hidden="true"></span>${escHtml(tr("Brand sponsorships"))}</span>
+      </div>${partnerBizNoteHtml(true)}`;
+    bindPartnerActions(el, slot);
+    return;
+  }
+  el.hidden = false;
   const featured = list.filter((p) => p.tier === "featured");
   const standard = list.filter((p) => p.tier !== "featured");
+  const cards = opts.compact
+    ? `<div class="partners-featured">${list.slice(0, 1).map((p) => partnerCardHtml(p, true)).join("")}</div>`
+    : `${featured.length ? `<div class="partners-featured${featured.length > 1 ? " is-multi" : ""}">${featured.map((p) => partnerCardHtml(p, true)).join("")}</div>` : ""}${standard.length ? `<div class="partners-grid">${standard.map((p) => partnerCardHtml(p, false)).join("")}</div>` : ""}`;
   el.innerHTML = `<div class="partners-head">
       <span class="partners-title"><span class="partners-dot" aria-hidden="true"></span>${escHtml(title)}</span>
       <button type="button" class="partners-biz-btn" data-partner-biz>${escHtml(tr(partnersBizOpen ? "Hide details" : "Business inquiries ↗"))}</button>
     </div>
-    <div class="partners-biz-note"${partnersBizOpen ? "" : " hidden"}>
-      <span>${escHtml(tr("Warframe build calculator & simulator · Home and support sponsorships available"))}</span>
-      <span>${escHtml(tr("Contact"))}: <b>magenie33@moginlabs.com</b></span>
-    </div>
-    ${featured.length ? `<div class="partners-featured${featured.length > 1 ? " is-multi" : ""}">${featured.map((p) => partnerCardHtml(p, true)).join("")}</div>` : ""}
-    ${standard.length ? `<div class="partners-grid">${standard.map((p) => partnerCardHtml(p, false)).join("")}</div>` : ""}`;
+    ${partnerBizNoteHtml(partnersBizOpen)}
+    ${cards}`;
   const biz = el.querySelector("[data-partner-biz]");
   if (biz) biz.onclick = () => {
     partnersBizOpen = !partnersBizOpen;
@@ -410,13 +437,15 @@ function renderPartnerSection(el, title, slot) {
     renderPartners();
   };
   bindPartnerActions(el, slot);
-  observePartnerView(el, list.map((p) => partnerSubject(p.id, slot)));
+  observePartnerView(el, (opts.compact ? list.slice(0, 1) : list).map((p) => partnerSubject(p.id, slot)));
 }
 
 function renderPartners() {
   loadVisitorRegion();
   renderPartnerSection($("home-partners"), tr("Partners & Perks"), "home");
-  renderPartnerSection($("support-partners"), tr("Zero-cost support"), "support");
+  renderPartnerSection($("weapon-partners"), tr("Partners & Perks"), "weapon", { compact: true });
+  renderPartnerSection($("bench-partners"), tr("Partners & Perks"), "benchmark", { compact: true });
+  renderPartnerSection($("support-partners"), tr("Zero-cost support"), "support", { openCall: true });
   const foot = $("footer-partners");
   if (!foot) return;
   const list = PARTNERS.filter(partnerVisible);
