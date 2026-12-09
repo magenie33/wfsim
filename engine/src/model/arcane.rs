@@ -158,6 +158,15 @@ pub enum ArcEffect {
     /// affected by mods or abilities. Recharge rate depends on the chamber
     /// part". A weapon with no rate of its own gets nothing.
     RechargeableMagazine { scale: Scale },
+    /// Secondary Dauntless: flat `ADD_BASE` weapon base damage while Wielder Overguard >= `cost`,
+    /// draining `cost` Overguard per non-DoT enemy hit.
+    Dauntless { cost: Scale, flat_damage: Scale },
+    /// Primary Darkshot: relative critical chance on damaging enemy Overguard while invisible.
+    Darkshot { crit_chance: Scale, duration: f64 },
+    /// Shotgun Chipflip: cross-buffing weakpoint and non-weakpoint pellet multi-hit thresholds.
+    ShotgunChipflip { threshold: Scale, bonus: f64, duration: f64 },
+    /// Melee Scourge: chance on melee hit below 5x combo to apply distinct random 0-damage statuses.
+    MeleeScourge { chance: f64, count: Scale },
     Unmodeled { scale: Scale },
     OutOfScope { scale: Scale },
     /// No single-target sim payload and NO description number of its own

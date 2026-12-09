@@ -31,6 +31,8 @@ pub enum AuraEffect {
     /// The Amp family and Dead Eye — a base-damage bonus for ONE weapon class,
     /// which is why `requires` is not optional on them.
     WeaponDamage(f64),
+    /// Elemental Focus — additive weapon status-chance bonus across the squad.
+    WeaponStatusChance(f64),
     /// Coaction Drift: it multiplies the OTHER auras and does nothing itself.
     AuraStrength(f64),
     /// NOTHING A FIGHT READS: every effect is `out_of_scope`. The Warframe
@@ -139,6 +141,7 @@ fn parse_effect(e: &RawEffect) -> AuraEffect {
         "enemy_armor_multiplier" => AuraEffect::EnemyArmor(e.rank_max),
         "enemy_shield_multiplier" => AuraEffect::EnemyShield(e.rank_max),
         "weapon_damage_bonus" => AuraEffect::WeaponDamage(e.rank_max),
+        "weapon_status_chance_bonus" => AuraEffect::WeaponStatusChance(e.rank_max),
         "aura_strength_bonus" => AuraEffect::AuraStrength(e.rank_max),
         "out_of_scope" => AuraEffect::None,
         // A WARFRAME effect the builder's shield-gate card reads; no fight does.

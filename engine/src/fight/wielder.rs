@@ -221,6 +221,15 @@ impl Wielder {
         amount
     }
 
+    pub(super) fn try_consume_overguard(&mut self, cost: f64) -> bool {
+        if cost > 0.0 && self.overguard + 1e-9 >= cost {
+            self.overguard = (self.overguard - cost).max(0.0);
+            true
+        } else {
+            false
+        }
+    }
+
     pub(super) fn surge(&mut self, effect: SyndicateDef, at: f64, totals: &mut IncomingDamage) {
         self.bonus = Some((
             effect.enhancement,

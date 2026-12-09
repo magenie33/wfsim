@@ -533,6 +533,13 @@ warframe_mod_descriptions:
     - "Улучшение способности «Метаморфоза»: вторая половина Эквинокс высвобождается на 8 c, нанося 150% урона оружием."
     - "Улучшение способности «Метаморфоза»: вторая половина Эквинокс высвобождается на 9 c, нанося 200% урона оружием."
     - "Улучшение способности «Метаморфоза»: вторая половина Эквинокс высвобождается на 10 c, нанося 300% урона оружием."
+  elemental_focus:
+    - "Squad Receives +2% Status Chance"
+    - "Squad Receives +4% Status Chance"
+    - "Squad Receives +6% Status Chance"
+    - "Squad Receives +8% Status Chance"
+    - "Squad Receives +10% Status Chance"
+    - "Squad Receives +12% Status Chance"
   elemental_sandstorm:
     - "Улучшение способности «Песчаная буря»: буря получает 20% к зоне поражения и шанс 25% наложить на цель эффект статуса, основывающийся на типах урона и модах оружия ближнего боя."
     - "Улучшение способности «Песчаная буря»: буря получает 30% к зоне поражения и шанс 50% наложить на цель эффект статуса, основывающийся на типах урона и модах оружия ближнего боя."
@@ -2442,6 +2449,13 @@ warframe_arcane_descriptions:
     - "При критическом попадании:\n60% шанс +120% урона в ближнем бою для оружия ближнего боя в течение 18c.\n+1 Мистическое Воскрешение"
     - "При критическом попадании:\n60% шанс +150% урона в ближнем бою для оружия ближнего боя в течение 18c.\n+1 Мистическое Воскрешение"
     - "При критическом попадании:\n60% шанс +180% урона в ближнем бою для оружия ближнего боя в течение 18c.\n+1 Мистическое Воскрешение"
+  arcane_glacier:
+    - "On Ability Cold Status:\n+10% Ability Damage on targets affected by Cold Status. в течение 7с"
+    - "On Ability Cold Status:\n+20% Ability Damage on targets affected by Cold Status. в течение 7с"
+    - "On Ability Cold Status:\n+30% Ability Damage on targets affected by Cold Status. в течение 7с"
+    - "On Ability Cold Status:\n+40% Ability Damage on targets affected by Cold Status. в течение 7с\n+1 Мистическое Воскрешение"
+    - "On Ability Cold Status:\n+50% Ability Damage on targets affected by Cold Status. в течение 7с\n+1 Мистическое Воскрешение"
+    - "On Ability Cold Status:\n+60% Ability Damage on targets affected by Cold Status. в течение 7с\n+1 Мистическое Воскрешение"
   arcane_grace:
     - "На Урон Здоровью:\n9% шанс +1% здоровья/с в течение 9c."
     - "На Урон Здоровью:\n9% шанс +2% здоровья/с в течение 9c."
@@ -2575,6 +2589,13 @@ warframe_arcane_descriptions:
     - "При попадании в голову:\n15% шанс +120% урона для основного оружия в течение 24c.\n+1 Мистическое Воскрешение"
     - "При попадании в голову:\n15% шанс +150% урона для основного оружия в течение 24c.\n+1 Мистическое Воскрешение"
     - "При попадании в голову:\n15% шанс +180% урона для основного оружия в течение 24c.\n+1 Мистическое Воскрешение"
+  arcane_rapport:
+    - "On Ability Blast Damage: Companion Weapon damage increased by 50% for 5s."
+    - "On Ability Blast Damage: Companion Weapon damage increased by 100% for 5s."
+    - "On Ability Blast Damage: Companion Weapon damage increased by 150% for 5s."
+    - "On Ability Blast Damage: Companion Weapon damage increased by 200% for 5s.\n+1 Мистическое Воскрешение"
+    - "On Ability Blast Damage: Companion Weapon damage increased by 250% for 5s.\n+1 Мистическое Воскрешение"
+    - "On Ability Blast Damage: Companion Weapon damage increased by 300% for 5s.\n+1 Мистическое Воскрешение"
   arcane_reaper:
     - "При убийстве в ближнем бою:\n+4 к регенерации здоровья/с и +110 к броне в течение 10 с."
     - "При убийстве в ближнем бою:\n+8 к регенерации здоровья/с и +220 к броне в течение 10 с."
@@ -3646,6 +3667,13 @@ companion_mod_descriptions:
     - "Враги взрываются после смерти, нанося 400 взрывного урона в радиусе 12 м и сбивая с ног ближайших врагов."
     - "Враги взрываются после смерти, нанося 500 взрывного урона в радиусе 15 м и сбивая с ног ближайших врагов."
     - "Враги взрываются после смерти, нанося 600 взрывного урона в радиусе 18 м и сбивая с ног ближайших врагов."
+  sensate_claws:
+    - "+15% Tau Damage"
+    - "+30% Tau Damage"
+    - "+45% Tau Damage"
+    - "+60% Tau Damage"
+    - "+75% Tau Damage"
+    - "+90% Tau Damage"
   sepsis_claws:
     - "+30% урона токсином\n+30% к шансу статуса\nПреобразует весь элементальный урон этих когтей в урон токсинами"
     - "+60% урона токсином\n+60% к шансу статуса\nПреобразует весь элементальный урон этих когтей в урон токсинами"

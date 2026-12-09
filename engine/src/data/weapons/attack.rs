@@ -409,6 +409,8 @@ pub struct AttackSpec {
     pub forced_impact_range: Option<crate::model::ImpactProcRange>,
     #[serde(default)]
     pub separate_innate_element: Option<String>,
+    #[serde(default)]
+    pub conversion_sets_element_priority: bool,
     /// Seconds of BULLET ATTRACTOR this attack plants on what it hits — the
     /// spearguns' throw, and the one attack in the roster that applies the
     /// Void field without dealing Void (the field IS the

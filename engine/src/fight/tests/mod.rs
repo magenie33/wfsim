@@ -29,6 +29,7 @@ mod elements_arcanes_weakpoints;
 mod every_form_runs;
 mod fired_up;
 mod contagious_bond;
+mod mods_20261208;
 mod formation_and_spread;
 mod glaive;
 mod timed_melee;
@@ -240,6 +241,10 @@ impl Default for FightParams {
             reload_bonus: 0.0,
             reload_from_empty_speed: 0.0,
             weakpoint_damage: 0.0,
+            mercy_weakpoint_damage: 0.0,
+            puncture_max_stacks_bonus: 0,
+            weakpoint_void_proc_seconds: 0.0,
+            status_spread_chance: 0.0,
             headshot_multiplier: None,
             crit_tier_upgrade_chance: 0.0,
             slash_on_crit: 0.0,

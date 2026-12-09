@@ -1,0 +1,554 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+//! Unit tests for Tau-physical coalescing, composite Tau status effects,
+//! Event Puncture stack cap bonuses, Mercy weak-point mods, Point Attraction,
+//! Shivering Contagion, Elemental Focus aura, and the Tau offensive arcanes.
+
+use super::*;
+use crate::build::loadout::{resolve, resolve_for};
+use crate::data::abilities::{self, AbilityPick, Caster};
+use crate::data::auras::AuraPick;
+use crate::data::tenno::{default_tenno, IncomingHit};
+use crate::formation::FoeSpec;
+use crate::model::{StackPolicy, WeaponBase};
+use crate::rules::damage::DamageType::{
+    self, Cold, Impact, Puncture, Slash, Tau, TauImpact, TauPuncture, TauSlash,
+};
+use crate::rules::space::Vec2;
+use crate::target::{StartingConditions, StartingStatus};
+
+fn dummy_foe(hp: f64) -> Foe {
+    let mut f = Foe::training_dummy();
+    f.base_health = hp;
+    f.base_armor = 0.0;
+    f.base_shield = 0.0;
+    f.mode = TargetMode::InstantRespawn;
+    f
+}
+
+fn run_seed(p: &FightParams, seed: u64) -> RunResult {
+    run_once(p, &mut Rng::new(seed))
+}
+
+#[test]
+fn tau_physical_coalescing_obeys_first_ips_slot_priority_and_venari_conversion() {
+    let braton = WeaponBase::from_data("braton_prime", false, &[]);
+    let pool = crate::data::mods::pool_for_weapon("braton_prime");
+    let m = |id: &str| pool.iter().find(|x| x.id == id).unwrap_or_else(|| panic!("{id}"));
+
+    // 1. No equipped IPS mod -> Sensate Rounds stays pure Tau alongside innate IPS.
+    let bare = resolve(&braton, &[], StackPolicy::Emergent);
+    let pure_tau = resolve(&braton, &[m("sensate_rounds")], StackPolicy::Emergent);
+    assert!(pure_tau.damage.get(Tau) > 0.0);
+    assert_eq!(pure_tau.damage.get(TauImpact), 0.0);
+    assert_eq!(pure_tau.damage.get(TauPuncture), 0.0);
+    assert_eq!(pure_tau.damage.get(TauSlash), 0.0);
+    assert!((pure_tau.damage.get(Slash) - bare.damage.get(Slash)).abs() < 1e-6);
+
+    // 2. Equipped Fanged Fusillade (+160% Slash) + Sensate Rounds (+90% Tau):
+    // coalesces Slash + Tau into TauSlash, invariant to Sensate slot order.
+    let slash_then_tau = resolve(&braton, &[m("fanged_fusillade"), m("sensate_rounds")], StackPolicy::Emergent);
+    let tau_then_slash = resolve(&braton, &[m("sensate_rounds"), m("fanged_fusillade")], StackPolicy::Emergent);
+    assert!((slash_then_tau.damage.get(TauSlash) - tau_then_slash.damage.get(TauSlash)).abs() < 1e-6);
+    assert_eq!(slash_then_tau.damage.get(Slash), 0.0);
+    assert_eq!(slash_then_tau.damage.get(Tau), 0.0);
+    let slash_only = resolve(&braton, &[m("fanged_fusillade")], StackPolicy::Emergent);
+    let expected_tau_slash = slash_only.damage.get(Slash) + pure_tau.damage.get(Tau);
+    assert!(
+        (slash_then_tau.damage.get(TauSlash) - expected_tau_slash).abs() <= 2.0,
+        "got {} vs expected ~{}",
+        slash_then_tau.damage.get(TauSlash),
+        expected_tau_slash
+    );
+
+    // 3. Two equipped IPS mods: FIRST equipped IPS mod in slot order absorbs Tau; second stays pure physical.
+    let imp_first = resolve(
+        &braton,
+        &[m("crash_course"), m("piercing_caliber"), m("sensate_rounds")],
+        StackPolicy::Emergent,
+    );
+    let punc_first = resolve(
+        &braton,
+        &[m("piercing_caliber"), m("crash_course"), m("sensate_rounds")],
+        StackPolicy::Emergent,
+    );
+    assert!(imp_first.damage.get(TauImpact) > 0.0);
+    assert_eq!(imp_first.damage.get(Impact), 0.0);
+    assert!(imp_first.damage.get(Puncture) > 0.0);
+    assert_eq!(imp_first.damage.get(TauPuncture), 0.0);
+
+    assert!(punc_first.damage.get(TauPuncture) > 0.0);
+    assert_eq!(punc_first.damage.get(Puncture), 0.0);
+    assert!(punc_first.damage.get(Impact) > 0.0);
+    assert_eq!(punc_first.damage.get(TauImpact), 0.0);
+
+    // 4. 0-IPS weapon (Ignis Wraith) + Fanged Fusillade + Sensate Rounds:
+    // Slash packet is 0, so Sensate Rounds stays pure Tau rather than coalescing.
+    let ignis = WeaponBase::from_data("ignis_wraith", false, &[]);
+    let ipool = crate::data::mods::pool_for_weapon("ignis_wraith");
+    let im = |id: &str| ipool.iter().find(|x| x.id == id).unwrap_or_else(|| panic!("{id}"));
+    let ignis_res = resolve(&ignis, &[im("fanged_fusillade"), im("sensate_rounds")], StackPolicy::Emergent);
+    assert!(ignis_res.damage.get(Tau) > 0.0);
+    assert_eq!(ignis_res.damage.get(TauSlash), 0.0);
+
+    // 5. Venari Claws sets conversion_sets_element_priority = true, so Brute Conditioning
+    // coalesces Sensate Claws into TauImpact, whereas Adarza Claws keeps pure Impact + pure Tau.
+    let venari = WeaponBase::from_data("venari_claws", false, &[]);
+    let vpool = crate::data::mods::pool_for_weapon("venari_claws");
+    let vm = |id: &str| vpool.iter().find(|x| x.id == id).unwrap_or_else(|| panic!("{id}"));
+    let venari_res = resolve(&venari, &[vm("brute_conditioning"), vm("sensate_claws")], StackPolicy::Emergent);
+    assert!(venari_res.damage.get(TauImpact) > 0.0);
+    assert_eq!(venari_res.damage.get(Impact), 0.0);
+    assert_eq!(venari_res.damage.get(Tau), 0.0);
+
+    let adarza = WeaponBase::from_data("adarza_claws", false, &[]);
+    let apool = crate::data::mods::pool_for_weapon("adarza_claws");
+    let am = |id: &str| apool.iter().find(|x| x.id == id).unwrap_or_else(|| panic!("{id}"));
+    let adarza_res = resolve(&adarza, &[am("brute_conditioning"), am("sensate_claws")], StackPolicy::Emergent);
+    assert!(adarza_res.damage.get(Impact) > 0.0);
+    assert!(adarza_res.damage.get(Tau) > 0.0);
+    assert_eq!(adarza_res.damage.get(TauImpact), 0.0);
+}
+
+#[test]
+fn tau_composites_have_neutral_resistances_four_co_types_and_damage_link_redirection() {
+    // 1. All faction vulnerability columns treat TauImpact, TauPuncture, and TauSlash as 1.0x neutral.
+    for key in [
+        "grineer",
+        "corpus",
+        "infested",
+        "orokin",
+        "sentient",
+        "narmer",
+        "murmur",
+        "scaldra",
+        "techrot",
+        "kuva_grineer",
+        "corpus_amalgam",
+        "infested_deimos",
+        "zariman",
+    ] {
+        let col = crate::data::factions::column(key);
+        for dt in [TauImpact, TauPuncture, TauSlash] {
+            assert_eq!(col.get(dt), 1.0, "{key} {dt:?} must be 1.0x neutral");
+        }
+    }
+
+    // 2. Pure Tau + the 3 Tau composites count as 4 distinct Condition Overload status types.
+    let mut d = crate::fight::debuffs::DebuffState::default();
+    d.tau.push(8.0);
+    d.tau_impact.push(8.0);
+    d.tau_puncture.push(8.0);
+    d.tau_slash.push(8.0);
+    assert_eq!(d.distinct_statuses(), 4);
+
+    // 3. TauPuncture DamageLink redirects 15% + 5%*(s-1) per linked enemy (capped at 80% total).
+    let foe_with_link = |stacks: u16| -> Foe {
+        let mut f = dummy_foe(100_000.0);
+        if stacks > 0 {
+            let mut statuses = std::collections::BTreeMap::new();
+            statuses.insert(
+                "tau_puncture".into(),
+                StartingStatus { stacks, seconds: 8.0, damage_per_tick: 0.0, slow_pct: 0.0 },
+            );
+            f.starting_conditions = Some(Box::new(StartingConditions {
+                armor_strip_pct: 0.0,
+                shield_strip_pct: 0.0,
+                fixed_types: None,
+                extra_types: 0,
+                statuses,
+            }));
+        }
+        f
+    };
+
+    let run_link = |stacks_a: u16, stacks_b: Option<u16>| -> (f64, f64) {
+        let mut tenno = default_tenno().clone();
+        tenno.health = 10_000.0;
+        tenno.shield = 0.0;
+        tenno.armor = 0.0;
+        tenno.incoming_hits = vec![IncomingHit {
+            projectile: false,
+            at: 0.5,
+            damage: 1000.0,
+            blocking: false,
+            ally_distance_m: None,
+            source_body: None,
+            windup_seconds: 0.0,
+        }];
+        let mut others = Vec::new();
+        if let Some(sb) = stacks_b {
+            others.push(FoeSpec {
+                id: "b1".into(),
+                params: foe_with_link(sb),
+                at: Vec2::new(2.0, 0.0),
+                body_parts: BodyPart::humanoid(),
+            });
+        }
+        let p = FightParams {
+            damage: DamageVector::new().with(Impact, 1.0),
+            fire_rate: 0.1,
+            multishot: 1.0,
+            base_crit_chance: 0.0,
+            status_chance: 0.0,
+            duration_seconds: 1.0,
+            foe: foe_with_link(stacks_a),
+            others,
+            tenno,
+            ..FightParams::default()
+        };
+        let res = run_seed(&p, 42);
+        (res.incoming.wielder, res.sources.extra_hit)
+    };
+
+    // 1 linked enemy with 1 stack -> 15% redirected (150 enemy, 850 player).
+    let (player_1, enemy_1) = run_link(1, None);
+    assert!((player_1 - 850.0).abs() < 1e-6, "player_1={player_1}");
+    assert!((enemy_1 - 150.0).abs() < 1e-6, "enemy_1={enemy_1}");
+
+    // 1 linked enemy with 8 stacks -> 50% redirected (500 enemy, 500 player).
+    let (player_8, enemy_8) = run_link(8, None);
+    assert!((player_8 - 500.0).abs() < 1e-6, "player_8={player_8}");
+    assert!((enemy_8 - 500.0).abs() < 1e-6, "enemy_8={enemy_8}");
+
+    // 2 linked enemies with 8 stacks each (50% + 50% = 100% -> clamped to 80% total = 400 + 400 = 800 enemy, 200 player).
+    let (player_cap, enemy_cap) = run_link(8, Some(8));
+    assert!((player_cap - 200.0).abs() < 1e-6, "player_cap={player_cap}");
+    assert!((enemy_cap - 800.0).abs() < 1e-6, "enemy_cap={enemy_cap}");
+}
+
+#[test]
+fn puncture_stack_cap_mercy_weakpoint_point_attraction_and_shivering_contagion() {
+    // 1. Piercing Caliber adds +1 max Puncture stack (5 -> 6 normal; 3 -> 4 VIP).
+    let braton = WeaponBase::from_data("braton_prime", false, &[]);
+    let rpool = crate::data::mods::pool_for_weapon("braton_prime");
+    let rm = |id: &str| rpool.iter().find(|x| x.id == id).unwrap_or_else(|| panic!("{id}"));
+    let pc_panel = resolve(&braton, &[rm("piercing_caliber")], StackPolicy::Emergent);
+    assert_eq!(pc_panel.puncture_max_stacks_bonus, 1);
+
+    let max_punc_stacks = |bonus: usize, vip: bool| -> usize {
+        let mut foe = dummy_foe(100_000.0);
+        if vip {
+            foe.stack_caps = Some(crate::target::StackCaps { general: 4, impact: 4, puncture: 3 });
+        }
+        let p = FightParams {
+            damage: DamageVector::new().with(Puncture, 10.0),
+            status_chance: 1.0,
+            fire_rate: 20.0,
+            multishot: 1.0,
+            base_crit_chance: 0.0,
+            puncture_max_stacks_bonus: bonus,
+            duration_seconds: 1.0,
+            foe,
+            ..FightParams::default()
+        };
+        let rep = crate::fight::replay(&p, 7, 60);
+        let punc_idx = DEBUFF_ROSTER.iter().position(|(id, _)| *id == "weakened").unwrap();
+        rep.frames.iter().map(|fr| fr.debuffs[0][punc_idx] as usize).max().unwrap_or(0)
+    };
+    assert_eq!(max_punc_stacks(0, false), 5);
+    assert_eq!(max_punc_stacks(1, false), 6);
+    assert_eq!(max_punc_stacks(0, true), 3);
+    assert_eq!(max_punc_stacks(1, true), 4);
+
+    // 2. Exploitation (+300% Weak Point Damage on Mercy-eligible targets):
+    // Shot 1 on a 1,000 HP heavy unit (level 50, mercy_eligible) deals 200 * 3.0 = 600, leaving 400/1000 = 40% (<= 40% Mercy threshold!).
+    // Shot 2 at t = 0.5 s hits an eligible target: without Exploitation it deals 400 (capped by remaining HP unless we use 2000 HP & 3 shots);
+    // with 2,500 HP: Shot 1 deals 500*3 = 1,500 (leaving 1,000/2,500 = 40%!), Shot 2 deals 100*3 = 300 without Exploitation vs 100*(3 + 1.5*3) = 750 with Exploitation!
+    let exp_panel = resolve(&braton, &[rm("exploitation")], StackPolicy::Emergent);
+    assert!((exp_panel.mercy_weakpoint_damage - 3.0).abs() < 1e-6);
+
+    let run_mercy_wp = |mercy_wp: f64| -> f64 {
+        let p = FightParams {
+            damage: DamageVector::new().with(Impact, 200.0),
+            fire_rate: 1.0,
+            multishot: 1.0,
+            base_crit_chance: 0.0,
+            status_chance: 0.0,
+            mercy_weakpoint_damage: mercy_wp,
+            duration_seconds: 2.5, // 3 shots at t = 0.0, 1.0, 2.0
+            foe: {
+                let mut f = dummy_foe(2000.0);
+                f.mercy_eligible = true;
+                f
+            },
+            body_parts: vec![crate::target::BodyPart {
+                name: "head".into(),
+                multiplier: 3.0,
+                is_head: true,
+                is_weak_point: true,
+                crit_bonus: true,
+                aim_weight: 1.0,
+            }],
+            ..FightParams::default()
+        };
+        // With 160 base & 3.0x head:
+        // Shot 1 (1600/1600 = 100% > 40%): 480 dmg -> 1120 HP left (70% > 40%)
+        // Shot 2 (1120/1600 = 70% > 40%):  480 dmg -> 640 HP left (40% <= 40% -> Mercy eligible!)
+        // Shot 3 (640/1600 = 40% <= 40%):
+        //   without Exploitation: 160 * 3.0 = 480 -> total = 1440 (target survives with 160 HP!)
+        //   with Exploitation (+3.0): 160 * (3.0 + 1.5 * 3.0) = 1200, clamped to remaining 640 HP -> total = 1600!
+        run_seed(&p, 1).tally.raw()
+    };
+    // Shot 1 (100% > 40%): 600 -> 1400 left; Shot 2 (70% > 40%): 600 -> 800/2000 = 40% left;
+    // Shot 3 (40% <= 40%): 600 without Exploitation (1800) vs 200 * (3.0 + 1.5 * 3.0) = 1500 with Exploitation (2700)!
+    assert!((run_mercy_wp(0.0) - 1800.0).abs() < 1e-6);
+    assert!((run_mercy_wp(3.0) - 2700.0).abs() < 1e-6);
+
+    // 3. Point Attraction: weakpoint hit applies unscaled 2.0 s Void status even under 0.5x status duration.
+    let sg_pool = crate::data::mods::pool_for_weapon("boar_prime");
+    let sm = |id: &str| sg_pool.iter().find(|x| x.id == id).unwrap_or_else(|| panic!("{id}"));
+    let boar = WeaponBase::from_data("boar_prime", false, &[]);
+    let pa_panel = resolve(&boar, &[sm("point_attraction")], StackPolicy::Emergent);
+    assert!((pa_panel.weakpoint_void_proc_seconds - 2.0).abs() < 1e-6);
+
+    let p_void = FightParams {
+        damage: DamageVector::new().with(Impact, 10.0),
+        fire_rate: 0.2,
+        multishot: 1.0,
+        base_crit_chance: 0.0,
+        status_chance: 0.0,
+        status_duration_multiplier: 0.5,
+        weakpoint_void_proc_seconds: 2.0,
+        duration_seconds: 2.5,
+        foe: dummy_foe(100_000.0),
+        body_parts: vec![crate::target::BodyPart {
+            name: "head".into(),
+            multiplier: 3.0,
+            is_head: true,
+            is_weak_point: true,
+            crit_bonus: true,
+            aim_weight: 1.0,
+        }],
+        ..FightParams::default()
+    };
+    let rep_void = crate::fight::replay(&p_void, 3, 50);
+    let void_idx = DEBUFF_ROSTER.iter().position(|(id, _)| *id == "attractor").unwrap();
+    // Shot at t=0 applies 2.0 s unscaled Void (would expire at 1.0 s if scaled by 0.5): still 1 at t ~ 1.5 s!
+    let frame_1_5s = rep_void.frames.iter().find(|fr| fr.t >= 1.5 && fr.t < 1.8).expect("frame near 1.5s");
+    assert_eq!(frame_1_5s.debuffs[0][void_idx], 1, "Point Attraction Void proc must stay unscaled at 2.0s");
+
+    // 4. Shivering Contagion: spreads Cold up to source target's Cold stack count within 6 m (skipping > 6 m).
+    let sc_panel = resolve(&braton, &[rm("shivering_contagion")], StackPolicy::Emergent);
+    assert!(sc_panel.indirect.iter().any(|&(st, v)| st == crate::model::IndirectStat::StatusSpread && (v - 1.00).abs() < 1e-6));
+
+    let body_spec = |id: &str, x: f64| FoeSpec {
+        id: id.into(),
+        params: dummy_foe(100_000.0),
+        at: Vec2::new(x, 0.0),
+        body_parts: BodyPart::humanoid(),
+    };
+    let p_cold = FightParams {
+        damage: DamageVector::new().with(Cold, 10.0),
+        status_chance: 1.0,
+        status_spread_chance: 1.0,
+        fire_rate: 4.0,
+        multishot: 1.0,
+        base_crit_chance: 0.0,
+        duration_seconds: 1.0,
+        foe: dummy_foe(100_000.0),
+        // Neighbour 1 at 4.0 m (inside 6 m), Neighbour 2 at 9.0 m (outside 6 m).
+        others: vec![body_spec("near", 4.0), body_spec("far", 9.0)],
+        ..FightParams::default()
+    };
+    let rep_cold = crate::fight::replay_following(&p_cold, 11, 40, &[0, 1, 2]);
+    let freeze_idx = DEBUFF_ROSTER.iter().position(|(id, _)| *id == "freeze").unwrap();
+    let max_cold = |enemy_i: usize| -> u16 {
+        rep_cold.frames.iter().map(|fr| fr.debuffs[enemy_i][freeze_idx]).max().unwrap_or(0)
+    };
+    assert!(max_cold(0) >= 3);
+    assert_eq!(max_cold(1), max_cold(0), "neighbour at 4 m receives equalized Cold stack count");
+    assert_eq!(max_cold(2), 0, "neighbour at 9 m is outside Shivering Contagion's 6 m radius");
+}
+
+#[test]
+fn elemental_focus_aura_and_six_new_arcanes_execute_exact_mechanics() {
+    // 1. Elemental Focus Aura: +12% status chance x squad count (1..4) x Coaction Drift (1.15).
+    let braton = WeaponBase::from_data("braton_prime", false, &[]);
+    let mut t1 = default_tenno().clone();
+    t1.auras = vec![AuraPick { id: "elemental_focus".into(), count: 1 }];
+    let mut t4 = default_tenno().clone();
+    t4.auras = vec![
+        AuraPick { id: "elemental_focus".into(), count: 4 },
+        AuraPick { id: "coaction_drift".into(), count: 1 },
+    ];
+    let bare = resolve_for(&braton, &[], StackPolicy::Emergent, default_tenno());
+    let p1 = resolve_for(&braton, &[], StackPolicy::Emergent, &t1);
+    let p4 = resolve_for(&braton, &[], StackPolicy::Emergent, &t4);
+    assert!((p1.status_chance - bare.status_chance * 1.12).abs() < 1e-6);
+    assert!((p4.status_chance - bare.status_chance * (1.0 + 0.48 * 1.15)).abs() < 1e-6);
+
+    // 2. Secondary Dauntless: +36 flat ADD_BASE damage while Wielder.overguard >= 18, draining 18 per hit.
+    let dauntless = crate::data::arcanes::for_slot("secondary", "secondary_dauntless")
+        .expect("secondary_dauntless")
+        .fx(5, StackPolicy::Emergent, &[], default_tenno());
+    assert_eq!(dauntless.dauntless_overguard_cost, 18.0);
+    assert_eq!(dauntless.dauntless_flat_base_damage, 36.0);
+
+    let run_dauntless = |start_og: f64| -> f64 {
+        let mut tenno = default_tenno().clone();
+        tenno.overguard = start_og;
+        let p = FightParams {
+            damage: DamageVector::new().with(Impact, 100.0),
+            dot_modified_base: Some(100.0),
+            fire_rate: 2.0, // 2 shots in 0.8 s (at t = 0.0 and t = 0.5)
+            multishot: 1.0,
+            base_crit_chance: 0.0,
+            status_chance: 0.0,
+            arcane: dauntless.clone(),
+            duration_seconds: 0.8,
+            foe: dummy_foe(100_000.0),
+            tenno,
+            body_parts: vec![crate::target::BodyPart {
+                name: "body".into(),
+                multiplier: 1.0,
+                is_head: false,
+                is_weak_point: false,
+                crit_bonus: false,
+                aim_weight: 1.0,
+            }],
+            ..FightParams::default()
+        };
+        run_seed(&p, 1).tally.effective()
+    };
+    assert!((run_dauntless(0.0) - 200.0).abs() < 1e-6);
+    assert!((run_dauntless(20.0) - 236.0).abs() < 1e-6);
+    assert!((run_dauntless(36.0) - 272.0).abs() < 1e-6);
+
+    // 3. Primary Darkshot: damaging enemy Overguard while invisible grants +300% relative CC for 4.0 s.
+    let mut invis_tenno = default_tenno().clone();
+    invis_tenno.state.invisible = true;
+    let darkshot = crate::data::arcanes::for_slot("primary", "primary_darkshot")
+        .expect("primary_darkshot")
+        .fx(5, StackPolicy::Emergent, &[], &invis_tenno);
+    assert!((darkshot.darkshot_crit_chance - 3.0).abs() < 1e-6);
+    assert!((darkshot.darkshot_duration - 4.0).abs() < 1e-6);
+
+    let run_darkshot = |invisible: bool, enemy_og: f64| -> f64 {
+        let mut tenno = default_tenno().clone();
+        tenno.state.invisible = invisible;
+        let mut foe = dummy_foe(100_000.0);
+        foe.base_overguard = enemy_og;
+        let p = FightParams {
+            damage: DamageVector::new().with(Impact, 100.0),
+            unmodded_crit_chance: 0.25,
+            base_crit_chance: 0.25,
+            unmodded_crit_damage: 2.0,
+            crit_multiplier: 2.0,
+            fire_rate: 10.0,
+            multishot: 1.0,
+            status_chance: 0.0,
+            arcane: darkshot.clone(),
+            duration_seconds: 2.0,
+            foe,
+            tenno,
+            body_parts: vec![crate::target::BodyPart {
+                name: "body".into(),
+                multiplier: 1.0,
+                is_head: false,
+                is_weak_point: false,
+                crit_bonus: false,
+                aim_weight: 1.0,
+            }],
+            ..FightParams::default()
+        };
+        run_seed(&p, 5).tally.effective()
+    };
+    let dmg_visible = run_darkshot(false, 500.0);
+    let dmg_no_og = run_darkshot(true, 0.0);
+    let dmg_invis_og = run_darkshot(true, 500.0);
+    assert!((dmg_visible - dmg_no_og).abs() < 1e-6, "without invisibility or Overguard, Darkshot never arms");
+    assert!(dmg_invis_og > dmg_visible * 1.3, "invisible Overguard hit arms +300% relative CC: {dmg_invis_og} vs {dmg_visible}");
+
+    // 4. Shotgun Chipflip: shotgun-only equip rule; two-stage N=3 threshold at R5 arms cross-buffs.
+    assert!(crate::data::arcanes::pool_for_weapon("boar_prime", "primary").iter().any(|a| a.id == "shotgun_chipflip"));
+    assert!(!crate::data::arcanes::pool_for_weapon("braton_prime", "primary").iter().any(|a| a.id == "shotgun_chipflip"));
+    let chipflip = crate::data::arcanes::for_slot("primary", "shotgun_chipflip")
+        .expect("shotgun_chipflip")
+        .fx(5, StackPolicy::Emergent, &[], default_tenno());
+    assert_eq!(chipflip.chipflip_threshold, 3);
+    assert!((chipflip.chipflip_bonus - 2.0).abs() < 1e-6);
+
+    let mut rt = crate::fight::arcane::ArcRuntime::init(&FightParams { arcane: chipflip.clone(), ..FightParams::default() });
+    let fp_cf = FightParams { arcane: chipflip, ..FightParams::default() };
+    for _ in 0..2 {
+        rt.note_chipflip_pellet(&fp_cf, 1, false, 0.5);
+        assert_eq!(rt.chipflip_wp_dmg_until, 0.0);
+    }
+    for i in 0..3 {
+        rt.note_chipflip_pellet(&fp_cf, 1, false, 0.5);
+        if i < 2 {
+            assert_eq!(rt.chipflip_wp_dmg_until, 0.0);
+        } else {
+            assert!((rt.chipflip_wp_dmg_until - 4.5).abs() < 1e-6);
+        }
+    }
+
+    // 5. Melee Scourge: below 5x combo, inflicts 7 distinct 0-damage statuses; >= 5x combo inflicts 0.
+    let mut scourge = crate::data::arcanes::for_slot("melee", "melee_scourge")
+        .expect("melee_scourge")
+        .fx(5, StackPolicy::Emergent, &[], default_tenno());
+    assert_eq!(scourge.scourge_count, 7);
+    assert!((scourge.scourge_chance - 0.15).abs() < 1e-6);
+    scourge.scourge_chance = 1.0;
+    let fp_sc = FightParams { arcane: scourge, ..FightParams::default() };
+    let mut rng = crate::rules::rng::Rng::new(99);
+    let mut buf = crate::rules::status::ORDINARY_DAMAGE_TYPES;
+    assert_eq!(crate::fight::arcane::ArcRuntime::sample_scourge_procs(&fp_sc, 5.0, &mut rng, &mut buf), 0);
+    let n = crate::fight::arcane::ArcRuntime::sample_scourge_procs(&fp_sc, 4.0, &mut rng, &mut buf);
+    assert_eq!(n, 7);
+    let unique: std::collections::HashSet<DamageType> = buf[..n].iter().copied().collect();
+    assert_eq!(unique.len(), 7, "sampled without replacement");
+
+    // 6. Arcane Glacier (+60% weapon CO on Cold targets) & Arcane Rapport (+300% companion weapon base damage).
+    let glacier_picks = [AbilityPick { id: "arcane_glacier", duration_seconds: Some(7.0), ..Default::default() }];
+    let glacier_active = abilities::resolve(&glacier_picks, &Caster::default(), "rifle", "primary");
+    assert_eq!(abilities::cold_victim_co_at(&glacier_active, 1.0), 0.60);
+    assert_eq!(abilities::cold_victim_co_at(&glacier_active, 8.0), 0.0);
+
+    let run_glacier = |with_cold: bool| -> f64 {
+        let mut foe = dummy_foe(100_000.0);
+        if with_cold {
+            let mut statuses = std::collections::BTreeMap::new();
+            statuses.insert("cold".into(), StartingStatus { stacks: 1, seconds: 6.0, damage_per_tick: 0.0, slow_pct: 0.0 });
+            foe.starting_conditions = Some(Box::new(StartingConditions {
+                armor_strip_pct: 0.0,
+                shield_strip_pct: 0.0,
+                fixed_types: None,
+                extra_types: 0,
+                statuses,
+            }));
+        }
+        let p = FightParams {
+            damage: DamageVector::new().with(Impact, 100.0),
+            fire_rate: 1.0,
+            multishot: 1.0,
+            base_crit_chance: 0.0,
+            status_chance: 0.0,
+            co_behavior: crate::model::CoBehavior::Independent,
+            abilities: glacier_active.clone(),
+            duration_seconds: 0.5,
+            foe,
+            body_parts: vec![crate::target::BodyPart {
+                name: "body".into(),
+                multiplier: 1.0,
+                is_head: false,
+                is_weak_point: false,
+                crit_bonus: false,
+                aim_weight: 1.0,
+            }],
+            ..FightParams::default()
+        };
+        run_seed(&p, 1).tally.effective()
+    };
+    assert!((run_glacier(false) - 100.0).abs() < 1e-6);
+    assert!((run_glacier(true) - 160.0).abs() < 1e-6);
+
+    let rapport_picks = [AbilityPick { id: "arcane_rapport", duration_seconds: Some(5.0), ..Default::default() }];
+    let on_rifle = abilities::resolve(&rapport_picks, &Caster::default(), "rifle", "primary");
+    let on_sentinel = abilities::resolve(&rapport_picks, &Caster::default(), "rifle", "sentinel");
+    let on_claws = abilities::resolve(&rapport_picks, &Caster::default(), "beast_claws", "melee");
+    assert!(on_rifle.is_empty(), "Arcane Rapport must not buff Warframe weapons");
+    assert!((abilities::base_damage_at(&on_sentinel, 1.0) - 3.0).abs() < 1e-6);
+    assert!((abilities::base_damage_at(&on_claws, 1.0) - 3.0).abs() < 1e-6);
+    assert_eq!(abilities::base_damage_at(&on_sentinel, 6.0), 0.0);
+}

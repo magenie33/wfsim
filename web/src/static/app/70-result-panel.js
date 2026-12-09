@@ -290,6 +290,7 @@ const DEBUFF_TYPE = {
   virus: "viral", corrosion: "corrosive", disrupt: "magnetic",
   confusion: "radiation", blast: "blast", freeze: "cold", frozen: "cold",
   stagger: "impact", weakened: "puncture", attractor: "void", tau: "tau",
+  tau_impact: "tau_impact", tau_puncture: "tau_puncture", tau_slash: "tau_slash",
   bleed: "slash", poison: "toxin", ignite: "heat",
 };
 // MICROWAVE is not a damage type, so it has no `DT` name to borrow — it is

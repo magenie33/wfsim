@@ -955,6 +955,11 @@ fn mod_sources(
                 ProcConversion { .. } => conditionals.push(json!({
                     "mod": name, "desc": e.describe(), "active": true,
                     "why": "rolled per damage instance in the sim"})),
+                PunctureMaxStacks(_) | MercyWeakpointDamage(_) | WeakpointVoidProcSeconds(_) => {
+                    conditionals.push(json!({
+                        "mod": name, "desc": e.describe(), "active": true,
+                        "why": "evaluated per hit against the struck target's live state in the sim"}))
+                }
                 HealEveryStatusHits(..) | PetrifyHits(..) | DischargeRandomStatus | ReloadCriticalPerStep(_)
                 | BurstHeadCritical(_) | FluxStatus(..) | ProjectileBounces(_) | GrantedFieldHeatSeconds(_) | GrenadePayload(_) | WeakpointElementWindow(_) | DisarmOnHit(_) | EnergyOrbPerCold(_) | ConcealOnThreeHits(_) | MagazineBurst(..) | DischargeRecharge(_) | BuckshotExchange(..) | AirborneKillTrap(_) | DestroyShieldProjector(_) | ShootHealthOrb(_) | WeakpointKillEnergy(_) | AmmoOnlyOnHit | StickyGrenade(_) | ImpactExplosion { .. } => conditionals.push(json!({
                     "mod": name, "desc": e.describe(), "active": true,

@@ -1,0 +1,16 @@
+id: death_sender
+name: Death Sender
+rarity: rare
+polarity: naramon
+base_drain: 6
+max_rank: 3
+internal_name: /Lotus/Upgrades/Mods/Shotgun/WeaponWeakpointMercyKillShotgunMod
+description: "+X% Weakpoint Damage to enemies open to Mercy Kills"
+
+effects:
+  - kind: mercy_weakpoint_damage
+    rank0: 1.5
+    rankMax: 3.0
+
+source:
+  url: https://wiki.warframe.com/w/Death_Sender

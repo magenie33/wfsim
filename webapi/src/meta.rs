@@ -1134,6 +1134,7 @@ pub fn meta_json() -> Value {
                     AE::ComboCountChance(v) => ("combo_count_chance", v, None),
                     AE::AdditiveAmmoEfficiency(v) => ("additive_ammo_efficiency", v, None),
                     AE::MarkedHeadshotMultiplier(v) => ("marked_headshot_multiplier", v, None),
+                    AE::ColdVictimConditionOverload(v) => ("cold_victim_condition_overload", v, None),
                     AE::ExtraHit {
                         element,
                         fraction,

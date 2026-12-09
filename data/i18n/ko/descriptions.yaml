@@ -824,6 +824,11 @@ mod_descriptions:
     - "+100% 치명타 확률\n+0.5 '시퀀스'"
     - "+150% 치명타 확률\n+0.8 '시퀀스'"
     - "+200% 치명타 확률\n+1 '시퀀스'"
+  death_sender:
+    - "자비의 일격 가능 대상이 된 적에게 +150% 약점 피해"
+    - "자비의 일격 가능 대상이 된 적에게 +200% 약점 피해"
+    - "자비의 일격 가능 대상이 된 적에게 +250% 약점 피해"
+    - "자비의 일격 가능 대상이 된 적에게 +300% 약점 피해"
   deep_freeze:
     - "+15% 냉기"
     - "+30% 냉기"
@@ -1057,6 +1062,11 @@ mod_descriptions:
     - "속삭임에 대한 피해 x1.2"
     - "속삭임에 대한 피해 x1.25"
     - "속삭임에 대한 피해 x1.3"
+  exploitation:
+    - "자비의 일격 가능 대상이 된 적에게 +150% 약점 피해"
+    - "자비의 일격 가능 대상이 된 적에게 +200% 약점 피해"
+    - "자비의 일격 가능 대상이 된 적에게 +250% 약점 피해"
+    - "자비의 일격 가능 대상이 된 적에게 +300% 약점 피해"
   exposing_harpoon:
     - "적을 끌어올 시 15초 동안 치명타 확률이 +100% 증가합니다."
     - "적을 끌어올 시 15초 동안 치명타 확률이 +130% 증가합니다."
@@ -1095,6 +1105,11 @@ mod_descriptions:
     - "+60% 독성"
     - "+75% 독성"
     - "+90% 독성"
+  final_mercy:
+    - "자비의 일격 가능 대상이 된 적에게 +150% 약점 피해"
+    - "자비의 일격 가능 대상이 된 적에게 +200% 약점 피해"
+    - "자비의 일격 가능 대상이 된 적에게 +250% 약점 피해"
+    - "자비의 일격 가능 대상이 된 적에게 +300% 약점 피해"
   finishing_touch:
     - "+15% 마무리 일격 피해"
     - "+30% 마무리 일격 피해"
@@ -2141,6 +2156,11 @@ mod_descriptions:
     - "+30% 독성\n+30% 상태 이상 확률"
     - "+45% 독성\n+45% 상태 이상 확률"
     - "+60% 독성\n+60% 상태 이상 확률"
+  point_attraction:
+    - "약점 명중 시 0.5초 동안 보이드 상태 이상 효과 적용."
+    - "약점 명중 시 1초 동안 보이드 상태 이상 효과 적용."
+    - "약점 명중 시 1.5초 동안 보이드 상태 이상 효과 적용."
+    - "약점 명중 시 2초 동안 보이드 상태 이상 효과 적용."
   point_blank:
     - "+15% 피해"
     - "+30% 피해"
@@ -3207,6 +3227,48 @@ mod_descriptions:
     - "반자동 발사에만 호환됩니다. 발사 속도를 조정할 수 없습니다.\n+160% 피해\n+1 두께 꿰뚫기"
     - "반자동 발사에만 호환됩니다. 발사 속도를 조정할 수 없습니다.\n+200% 피해\n+1.25 두께 꿰뚫기"
     - "반자동 발사에만 호환됩니다. 발사 속도를 조정할 수 없습니다.\n+240% 피해\n+1.5 두께 꿰뚫기"
+  sensate_barrel:
+    - "+20%  타우 피해"
+    - "+40%  타우 피해"
+    - "+60%  타우 피해"
+    - "+80%  타우 피해"
+    - "+100%  타우 피해"
+    - "+120%  타우 피해"
+  sensate_claws:
+    - "+15%  타우 피해"
+    - "+30%  타우 피해"
+    - "+45%  타우 피해"
+    - "+60%  타우 피해"
+    - "+75%  타우 피해"
+    - "+90%  타우 피해"
+  sensate_rounds:
+    - "+15%  타우 피해"
+    - "+30%  타우 피해"
+    - "+45%  타우 피해"
+    - "+60%  타우 피해"
+    - "+75%  타우 피해"
+    - "+90%  타우 피해"
+  sensate_shell:
+    - "+15%  타우 피해"
+    - "+30%  타우 피해"
+    - "+45%  타우 피해"
+    - "+60%  타우 피해"
+    - "+75%  타우 피해"
+    - "+90%  타우 피해"
+  sensate_shot:
+    - "+15%  타우 피해"
+    - "+30%  타우 피해"
+    - "+45%  타우 피해"
+    - "+60%  타우 피해"
+    - "+75%  타우 피해"
+    - "+90%  타우 피해"
+  sensate_strike:
+    - "+15%  타우 피해"
+    - "+30%  타우 피해"
+    - "+45%  타우 피해"
+    - "+60%  타우 피해"
+    - "+75%  타우 피해"
+    - "+90%  타우 피해"
   sentient_barrage:
     - "보조 발사로 인한 방출이 무한정의 두께 꿰뚫기로 몸체를 뚫고 지나가게 되나, 더 이상 접촉 시 폭발하지 않습니다. 명중하는 적 1체마다 충전 횟수가 1회 복구되며, 완전 충전에 도달할 시 다음 방출의 치명타 확률 및 치명타 피해가 50%씩 증가합니다."
     - "보조 발사로 인한 방출이 무한정의 두께 꿰뚫기로 몸체를 뚫고 지나가게 되나, 더 이상 접촉 시 폭발하지 않습니다. 명중하는 적 1체마다 충전 횟수가 1회 복구되며, 완전 충전에 도달할 시 다음 방출의 치명타 확률 및 치명타 피해가 100%씩 증가합니다."
@@ -4115,6 +4177,13 @@ arcane_descriptions:
     - "현재 남은 실드량 중 매 200마다 20%의 근접 피해를 획득하며, 최대 420%까지 중첩됩니다. 오버실드의 경우 보너스가 절반으로 감소합니다."
     - "현재 남은 실드량 중 매 200마다 25%의 근접 피해를 획득하며, 최대 420%까지 중첩됩니다. 오버실드의 경우 보너스가 절반으로 감소합니다."
     - "현재 남은 실드량 중 매 200마다 30%의 근접 피해를 획득하며, 최대 420%까지 중첩됩니다. 오버실드의 경우 보너스가 절반으로 감소합니다."
+  melee_scourge:
+    - "On Melee Hit: 15% chance to apply 2 random Status Effects as long as Combo Count is less than 5x"
+    - "On Melee Hit: 15% chance to apply 3 random Status Effects as long as Combo Count is less than 5x"
+    - "On Melee Hit: 15% chance to apply 4 random Status Effects as long as Combo Count is less than 5x"
+    - "On Melee Hit: 15% chance to apply 5 random Status Effects as long as Combo Count is less than 5x"
+    - "On Melee Hit: 15% chance to apply 6 random Status Effects as long as Combo Count is less than 5x"
+    - "On Melee Hit: 15% chance to apply 7 random Status Effects as long as Combo Count is less than 5x"
   melee_vortex:
     - "자성 상태 이상 효과에 영향을 받는 적을 처치 시 20%의 확률로 18m 범위 내의 적들을 끌어당깁니다."
     - "자성 상태 이상 효과에 영향을 받는 적을 처치 시 25%의 확률로 18m 범위 내의 적들을 끌어당깁니다."
@@ -4150,6 +4219,13 @@ arcane_descriptions:
     - "약점 명중 시: 10초 동안 +20%의 상태 이상 확률 및 +4%의 탄약 효율 획득. 최대 10회 중첩."
     - "약점 명중 시: 10초 동안 +25%의 상태 이상 확률 및 +5%의 탄약 효율 획득. 최대 10회 중첩."
     - "약점 명중 시: 10초 동안 +30%의 상태 이상 확률 및 +6%의 탄약 효율 획득. 최대 10회 중첩."
+  primary_darkshot:
+    - "On Player Invisible 및 오버가드에 피해를 입힐 시: 4초 간 +50% 치명타 확률"
+    - "On Player Invisible 및 오버가드에 피해를 입힐 시: 8초 간 +100% 치명타 확률"
+    - "On Player Invisible 및 오버가드에 피해를 입힐 시: 12초 간 +150% 치명타 확률"
+    - "On Player Invisible 및 오버가드에 피해를 입힐 시: 16초 간 +200% 치명타 확률"
+    - "On Player Invisible 및 오버가드에 피해를 입힐 시: 20초 간 +250% 치명타 확률"
+    - "On Player Invisible 및 오버가드에 피해를 입힐 시: 24초 간 +300% 치명타 확률"
   primary_deadhead:
     - "약점 명중으로 처치 시:\n24초 동안 +20% 피해, 최대 3회 중첩"
     - "약점 명중으로 처치 시:\n24초 동안 +40% 피해, 최대 3회 중첩"
@@ -4220,6 +4296,13 @@ arcane_descriptions:
     - "관통 시: 반경 13m 내 목표물에 2의  냉기 상태 이상 중첩이 적용됩니다."
     - "관통 시: 반경 14m 내 목표물에 3의  냉기 상태 이상 중첩이 적용됩니다."
     - "관통 시: 반경 15m 내 목표물에 3의  냉기 상태 이상 중첩이 적용됩니다."
+  secondary_dauntless:
+    - "Consume 3 Overguard per hit to increase weapon's base damage by 200% of consumed Overguard."
+    - "Consume 6 Overguard per hit to increase weapon's base damage by 200% of consumed Overguard."
+    - "Consume 9 Overguard per hit to increase weapon's base damage by 200% of consumed Overguard."
+    - "Consume 12 Overguard per hit to increase weapon's base damage by 200% of consumed Overguard."
+    - "Consume 15 Overguard per hit to increase weapon's base damage by 200% of consumed Overguard."
+    - "Consume 18 Overguard per hit to increase weapon's base damage by 200% of consumed Overguard."
   secondary_deadhead:
     - "약점 명중으로 처치 시:\n24초 동안 +20% 피해, 최대 3회 중첩"
     - "약점 명중으로 처치 시:\n24초 동안 +40% 피해, 최대 3회 중첩"
@@ -4297,6 +4380,13 @@ arcane_descriptions:
     - "어빌리티 시전 시: 다음 발사 시 현재 남은 에너지 중 매 200 마다 피해 배율을 획득합니다. 6배까지 누적됩니다."
     - "어빌리티 시전 시: 다음 발사 시 현재 남은 에너지 중 매 200 마다 피해 배율을 획득합니다. 7배까지 누적됩니다."
     - "어빌리티 시전 시: 다음 발사 시 현재 남은 에너지 중 매 200 마다 피해 배율을 획득합니다. 8배까지 누적됩니다."
+  shotgun_chipflip:
+    - "Weak Point hits with 8 pellets: +200% Non-Weak Point Status Chance for 4s.\nNon-Weak Point hits with 8 pellets: +200% Weak Point Damage for 4s"
+    - "Weak Point hits with 7 pellets: +200% Non-Weak Point Status Chance for 4s.\nNon-Weak Point hits with 7 pellets: +200% Weak Point Damage for 4s"
+    - "Weak Point hits with 6 pellets: +200% Non-Weak Point Status Chance for 4s.\nNon-Weak Point hits with 6 pellets: +200% Weak Point Damage for 4s"
+    - "Weak Point hits with 5 pellets: +200% Non-Weak Point Status Chance for 4s.\nNon-Weak Point hits with 5 pellets: +200% Weak Point Damage for 4s"
+    - "Weak Point hits with 4 pellets: +200% Non-Weak Point Status Chance for 4s.\nNon-Weak Point hits with 4 pellets: +200% Weak Point Damage for 4s"
+    - "Weak Point hits with 3 pellets: +200% Non-Weak Point Status Chance for 4s.\nNon-Weak Point hits with 3 pellets: +200% Weak Point Damage for 4s"
   shotgun_vendetta:
     - "목표물로부터 5m 거리 이내에서 산탄총으로 처치 시:\n15초 동안 +30% 멀티샷 및 +12.5% 재장전 속도."
     - "목표물로부터 5m 거리 이내에서 산탄총으로 처치 시:\n15초 동안 +60% 멀티샷 및 +25% 재장전 속도."

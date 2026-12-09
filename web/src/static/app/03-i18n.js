@@ -167,10 +167,11 @@ const DT = (ty) => headlessDT(I18N, ty);
 // return nothing rather than a wrong one.
 const DT_TYPES = new Set(["impact", "puncture", "slash", "cold", "electricity",
   "heat", "toxin", "blast", "corrosive", "gas", "magnetic", "radiation",
-  "viral", "true", "void", "tau"]);
+  "viral", "true", "void", "tau", "tau_impact", "tau_puncture", "tau_slash"]);
 const dtKey = (ty) => {
   const k = String(ty || "").toLowerCase();
-  return DT_TYPES.has(k) ? k : null;
+  if (!DT_TYPES.has(k)) return null;
+  return k.startsWith("tau_") ? "tau" : k;
 };
 const dtColor = (ty) => (dtKey(ty) ? `var(--dt-${dtKey(ty)})` : null);
 

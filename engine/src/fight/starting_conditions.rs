@@ -67,6 +67,9 @@ pub(super) fn spawn(foe: &Foe, at: crate::rules::space::Vec2) -> Body {
             DamageType::Corrosive => (K::Corrosion, ten),
             DamageType::Void => (K::Attractor, 1),
             DamageType::Tau => (K::Tau, ten),
+            DamageType::TauImpact => (K::TauImpact, ten),
+            DamageType::TauPuncture => (K::TauPuncture, 8.min(general)),
+            DamageType::TauSlash => (K::TauSlash, ten),
             DamageType::Impact => (K::Stagger, foe.stack_caps.map_or(STAGGER_CAP, |c| c.impact.min(STAGGER_CAP))),
             DamageType::Puncture => (K::Weakened, foe.stack_caps.map_or(WEAKENED_CAP, |c| c.puncture.min(WEAKENED_CAP))),
             DamageType::Cold => {

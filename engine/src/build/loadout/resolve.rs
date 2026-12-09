@@ -249,7 +249,7 @@ pub fn resolve_for(
         fb.multishot,
         fb.crit_chance + shards.crit_chance,
         fb.crit_damage + shards.crit_damage,
-        fb.status_chance + shards.status_chance,
+        fb.status_chance + shards.status_chance + tenno.aura_status_chance_bonus(base.class, base.mod_pools),
         // NOT doubled by `fire_rate_mod_multiplier`: the bow x2 is printed on
         // the CARD of a fire-rate mod, and a fight bonus has no card.
         fb.fire_rate,
@@ -446,6 +446,9 @@ pub fn resolve_for(
         ProcConv { from, to, chance, low_rate_threshold: 0.0, low_rate_multiplier: 1.0 }
     });
     let mut elem_bonus: Vec<(DamageType, f64)> = Vec::new();
+    let mut mercy_wp_dmg = 0.0f64;
+    let mut puncture_max_stacks_bonus = 0usize;
+    let mut weakpoint_void_proc_seconds = 0.0f64;
     let mut physical_conversion = None;
     let mut elemental_conversion = None;
     let mut post_coalesce_elements = Vec::new();
@@ -1029,6 +1032,11 @@ pub fn resolve_for(
                 // (Cascadia Accuracy) was already in this bucket, so the mod
                 // was the only thing in the engine claiming otherwise.
                 ModEffect::WeakpointDamage(v) => wp_dmg += v,
+                ModEffect::MercyWeakpointDamage(v) => mercy_wp_dmg += v,
+                ModEffect::PunctureMaxStacks(n) => puncture_max_stacks_bonus += n as usize,
+                ModEffect::WeakpointVoidProcSeconds(s) => {
+                    weakpoint_void_proc_seconds = weakpoint_void_proc_seconds.max(s);
+                }
                 ModEffect::HeadshotDamage(v) => headshot_damage += v,
                 ModEffect::WeakpointCritChance(v) => wp_cc += v,
                 ModEffect::OnKillCritDamage { bonus, duration } => match policy {
@@ -1527,6 +1535,9 @@ pub fn resolve_for(
             for e in &m.effects {
                 match *e {
                     ModEffect::Element(t, v) => own.push((t, modified_base * v)),
+                    ModEffect::DamageConversion { to, physical: true } if base.conversion_sets_element_priority => {
+                        own.push((to, 0.0));
+                    }
                     ModEffect::CombinedElement(t, v) => {
                         input.direct_secondary.push((t, modified_base * v))
                     }
@@ -1573,6 +1584,45 @@ pub fn resolve_for(
             input.injected.push((e, modified_base * bonus));
         }
         let mut damage = elements::combine(&physical, &input);
+        let tau_amt = damage.get(DamageType::Tau);
+        if tau_amt > 0.0 {
+            let mut chosen_ips = None;
+            'outer: for m in mods {
+                if let Some(req) = m.requires {
+                    if !base.traits.contains(&req) {
+                        continue;
+                    }
+                }
+                for e in m.effects.iter().rev() {
+                    let e = match e {
+                        ModEffect::WhileTenno(c, inner) if c.holds(tenno) => inner.as_ref(),
+                        ModEffect::WhileTenno(..) => continue,
+                        other => other,
+                    };
+                    let candidate = match *e {
+                        ModEffect::Physical(ips, _) => Some(ips),
+                        ModEffect::DamageConversion { to, physical: true }
+                            if base.conversion_sets_element_priority && to.tau_composite().is_some() =>
+                        {
+                            Some(to)
+                        }
+                        _ => None,
+                    };
+                    if let Some(ips) = candidate {
+                        if damage.get(ips) > 0.0 {
+                            chosen_ips = Some(ips);
+                            break 'outer;
+                        }
+                    }
+                }
+            }
+            if let Some((ips, comp)) = chosen_ips.and_then(|ips| ips.tau_composite().map(|c| (ips, c))) {
+                let merged = damage.get(ips) + tau_amt;
+                damage.set(ips, 0.0);
+                damage.set(DamageType::Tau, 0.0);
+                damage.add(comp, merged);
+            }
+        }
         if let Some(to) = elemental_conversion {
             let entries: Vec<_> = damage.iter_nonzero().filter(|(t, _)|
                 t.is_primary_element() || t.is_secondary_element()).collect();
@@ -3063,6 +3113,9 @@ pub fn resolve_for(
         indirect,
         faction_damage: faction_bonus,
         weakpoint_damage: wp_dmg,
+        mercy_weakpoint_damage: mercy_wp_dmg,
+        puncture_max_stacks_bonus,
+        weakpoint_void_proc_seconds,
         headshot_multiplier: base.headshot_multiplier,
         // RELATIVE; direct-head only, so the sim uses the direct base.
         weakpoint_crit_chance_relative: wp_cc,

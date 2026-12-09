@@ -316,7 +316,10 @@ pub(super) fn field_tick_seeded(
     // Crit: the field's OWN base stats. Relative bonuses scale its base,
     // absolute ones land flat (MECHANICS §7).
     // Critical Mutation's pile is a global buff, the reload grenade's too (M107).
-    let crit_chance_relative = ctx.crit_chance_relative_mods + params.arcane.crit_chance_relative + gal.mutation.bonus;
+    let crit_chance_relative = ctx.crit_chance_relative_mods
+        + params.arcane.crit_chance_relative
+        + if at < arc.darkshot_until { params.arcane.darkshot_crit_chance } else { 0.0 }
+        + gal.mutation.bonus;
     let relative = crit_chance_relative + if ctx.weakpoint_direct {
         active.weakpoint_crit_chance_relative + params.arcane.weakpoint_crit_chance_relative
     } else { 0.0 };

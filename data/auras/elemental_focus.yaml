@@ -1,0 +1,16 @@
+id: elemental_focus
+name: Elemental Focus
+polarity: madurai
+base_drain: 2
+max_rank: 5
+rarity: uncommon
+internal_name: /Lotus/Upgrades/Mods/Aura/PlayerStatusChanceAuraMod
+description: "Squad receives +12% Status Chance"
+squad_stacking: true
+
+effects:
+  - kind: weapon_status_chance_bonus
+    rankMax: 0.12
+
+source:
+  url: https://wiki.warframe.com/w/Elemental_Focus

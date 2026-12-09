@@ -1266,6 +1266,16 @@ mods:
   kinbound_gunslinger: Kinbound Gunslinger
   kinbound_hornet_strike: Kinbound Hornet Strike
   overkill: Overkill
+  death_sender: Death Sender
+  exploitation: Exploitation
+  final_mercy: Final Mercy
+  point_attraction: Point Attraction
+  sensate_barrel: Sensate Barrel
+  sensate_claws: Sensate Claws
+  sensate_rounds: Sensate Rounds
+  sensate_shell: Sensate Shell
+  sensate_shot: Sensate Shot
+  sensate_strike: Sensate Strike
 
 arcanes:
   akimbo_slip_shot: "Disparo Deslizante (Pistolas Duplas)"
@@ -1322,6 +1332,10 @@ arcanes:
   secondary_shiver: "Calafrio (Armas Secundárias)"
   secondary_surge: "Sobretensão (Armas Secundárias)"
   shotgun_vendetta: "Vendeta de Escopeta"
+  melee_scourge: Maldição Corpo a Corpo
+  primary_darkshot: Disparo das Trevas Primário
+  secondary_dauntless: Destemor (Armas Secundárias)
+  shotgun_chipflip: Escopeta Cara ou Coroa
 
 auras:
   aerodynamic: "Aerodynamic"
@@ -1362,6 +1376,7 @@ auras:
   toxin_resistance: "Toxin Resistance"
   worthy_comradery: "Worthy Comradery"
   sentient_training: Sentient Training
+  elemental_focus: Elemental Focus
 
 warframe_mods:
   abating_link: "Elo Redutivo"
@@ -1760,6 +1775,11 @@ warframe_arcanes:
   theorem_contagion: "Contágio do Teorema"
   theorem_demulcent: "Demulcente do Teorema"
   theorem_infection: "Infecção do Teorema"
+  arcane_excision: Excisão Arcana
+  arcane_glacier: Glaciar Arcano
+  arcane_investment: Investimento Arcano
+  arcane_rapport: Elo Arcano
+  arcane_transposition: Transposição Arcana
 
 artifact_mods:
   da_ren: "Da-Ren"
@@ -1949,6 +1969,7 @@ companion_mods:
   shocking_claws: Shocking Claws
   swipe: Swipe
   venom_teeth: Venom Teeth
+  sensate_claws: Sensate Claws
 
 companions:
   adarza_kavat: "Kavat Adarza"

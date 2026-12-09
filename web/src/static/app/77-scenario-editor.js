@@ -130,7 +130,7 @@ function renderScenarioEditorView() {
 }
 
 const startingStatusNames = ["impact","puncture","slash","cold","electricity","heat","toxin","blast",
-  "corrosive","gas","magnetic","radiation","viral","void","tau","lifted","knockdown","microwave","stunned","sleep","impaled","frozen","slowed"];
+  "corrosive","gas","magnetic","radiation","viral","void","tau","tau_impact","tau_puncture","tau_slash","lifted","knockdown","microwave","stunned","sleep","impaled","frozen","slowed"];
 const externalDamageStatuses = new Set(["slash","heat","toxin","electricity","gas","blast"]);
 let startingStatusName = "viral", conditionTargets = null, conditionScenario = null;
 

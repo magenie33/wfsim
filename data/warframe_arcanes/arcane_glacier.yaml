@@ -1,0 +1,13 @@
+id: arcane_glacier
+name: "Arcane Glacier"
+rarity: rare
+max_rank: 5
+internal_name: /Lotus/Upgrades/CosmeticEnhancers/Offensive/OnColdVulnerabilityAndDamage
+description: "Applying a Cold Status Effect with Abilities increases Weapon and Ability Damage against Cold-Affected targets by +60% for 7s."
+
+effects:
+  - kind: unmodelled
+    text: "Applying a Cold Status Effect with Abilities increases Weapon and Ability Damage against Cold-Affected targets by +60% for 7s."
+
+source:
+  url: https://wiki.warframe.com/w/Arcane_Glacier

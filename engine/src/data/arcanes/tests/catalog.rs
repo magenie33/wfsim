@@ -92,7 +92,7 @@ fn loads_all_26_secondary_arcanes() {
     // four Residual — which are FILED here and SEATED elsewhere. Ids are
     // globally unique across slots, so a directory is a filing decision;
     // `seats` is the equip rule, and theirs is a seat of their own.
-    assert_eq!(pool.len(), 26, "expected the full 26-arcane pool");
+    assert_eq!(pool.len(), 27, "expected the full 27-arcane pool");
     let kit = pool.iter().filter(|a| a.seats == ["kitgun"]).count();
     assert_eq!(kit, 8, "the four Pax and four Residual arcanes");
     // …AND EVERY OTHER ARCANE IS SEATED WHERE IT IS FILED. Asserted over
@@ -112,10 +112,14 @@ fn loads_all_26_secondary_arcanes() {
 #[test]
 fn loads_all_16_primary_arcanes() {
     let pool = slot_pool("primary");
-    assert_eq!(pool.len(), 16, "expected the full 16-arcane primary pool");
-    // The two class-typed ones are an EQUIP rule, so they are gated by
+    assert_eq!(pool.len(), 18, "expected the full 18-arcane primary pool");
+    // The class-typed ones are an EQUIP rule, so they are gated by
     // `equip_classes` and not offered elsewhere at all.
-    for (id, class) in [("shotgun_vendetta", "shotgun"), ("longbow_sharpshot", "bow")] {
+    for (id, class) in [
+        ("shotgun_vendetta", "shotgun"),
+        ("shotgun_chipflip", "shotgun"),
+        ("longbow_sharpshot", "bow"),
+    ] {
         let a = pool.iter().find(|a| a.id == id).expect(id);
         assert_eq!(a.equip_classes, vec![class], "{id} states which class equips it");
     }

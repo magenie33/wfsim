@@ -251,7 +251,16 @@ pub(super) fn open<'a>(
                     .acid_shells
                     .map_or(0.0, |a| a.radius_m + crate::rules::space::BODY_RADIUS_M),
             )
-            .max(params.max_contagious_bond_radius() + crate::rules::space::BODY_RADIUS_M);
+            .max(params.max_contagious_bond_radius() + crate::rules::space::BODY_RADIUS_M)
+            .max(
+                if params.status_spread_chance > 0.0
+                    || params.also_acting.iter().any(|p| p.status_spread_chance > 0.0)
+                {
+                    6.0 + crate::rules::space::BODY_RADIUS_M
+                } else {
+                    0.0
+                },
+            );
         crate::rules::space::Neighbours::build_within(&body_at, reach)
     };
     // WHERE A BOUNCE GOES, precomputed for the same reason the chain's is:

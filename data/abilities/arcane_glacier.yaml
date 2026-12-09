@@ -1,0 +1,20 @@
+id: arcane_glacier
+name: Arcane Glacier
+frame: Arcane
+family: arcane_glacier
+helminth: false
+scales_with: none
+duration_seconds: 7
+value: 0.60
+
+effect:
+  kind: cold_victim_condition_overload
+
+unmodelled:
+  - "Ability Cold status infliction is not simulated: ticking this treats the 7 s window as active while still requiring an active Cold status on the hit target."
+
+live_bugs:
+  - "Evaluated through the weapon Condition Overload bucket against Cold-affected targets and grants +0% to weaponless Warframe abilities despite the card description."
+
+source:
+  url: https://wiki.warframe.com/w/Arcane_Glacier

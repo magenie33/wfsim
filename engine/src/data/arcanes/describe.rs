@@ -64,6 +64,10 @@ impl ArcaneDef {
                 | ArcEffect::DamageVsFrozen(_)
                 | ArcEffect::HeadshotMultiplier { .. }
                 | ArcEffect::ReloadSpeed { .. }
+                | ArcEffect::Dauntless { .. }
+                | ArcEffect::Darkshot { .. }
+                | ArcEffect::ShotgunChipflip { .. }
+                | ArcEffect::MeleeScourge { .. }
                 | ArcEffect::Inert(_) | ArcEffect::Elsewhere(_) => {}
             }
         }

@@ -1266,6 +1266,16 @@ mods:
   kinbound_gunslinger: 킨바운드 건슬링어
   kinbound_hornet_strike: 킨바운드 호넷 스트라이크
   overkill: 오버킬
+  death_sender: 데스 센더
+  exploitation: 익스플로이테이션
+  final_mercy: 파이널 머시
+  point_attraction: 포인트 어트랙션
+  sensate_barrel: 센세이트 배럴
+  sensate_claws: 센세이트 클로
+  sensate_rounds: 센세이트 라운즈
+  sensate_shell: 센세이트 쉘
+  sensate_shot: 센세이트 샷
+  sensate_strike: 센세이트 스트라이크
 
 arcanes:
   akimbo_slip_shot: "아킴보 슬립 샷"
@@ -1322,6 +1332,10 @@ arcanes:
   secondary_shiver: "세컨더리 쉬버"
   secondary_surge: "세컨더리 서지"
   shotgun_vendetta: "샷건 벤데타"
+  melee_scourge: Melee Scourge
+  primary_darkshot: Primary Darkshot
+  secondary_dauntless: Secondary Dauntless
+  shotgun_chipflip: 샷건 칩플립
 
 auras:
   aerodynamic: "에어로다이내믹"
@@ -1362,6 +1376,7 @@ auras:
   toxin_resistance: "톡신 레지스턴스"
   worthy_comradery: "워디 콤래더리"
   sentient_training: 센티언트 트레이닝
+  elemental_focus: 엘리멘탈 포커스
 
 warframe_mods:
   abating_link: "어베이팅 링크"
@@ -1760,6 +1775,11 @@ warframe_arcanes:
   theorem_contagion: "시오럼 컨테이젼"
   theorem_demulcent: "시오럼 디멀센트"
   theorem_infection: "시오럼 인펙션"
+  arcane_excision: Arcane Excision
+  arcane_glacier: Arcane Glacier
+  arcane_investment: Arcane Investment
+  arcane_rapport: Arcane Rapport
+  arcane_transposition: Arcane Transposition
 
 artifact_mods:
   da_ren: "다-렌"
@@ -1949,6 +1969,7 @@ companion_mods:
   shocking_claws: 쇼킹 클로
   swipe: 스와이프
   venom_teeth: 베놈 티스
+  sensate_claws: 센세이트 클로
 
 companions:
   adarza_kavat: "아다르자 카밧"

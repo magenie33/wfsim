@@ -259,6 +259,32 @@ pub(super) fn effect(v: &Value, max_rank: u32) -> Option<ArcEffect> {
             cap: scale(v, max_rank),
         },
         "debilitate" => ArcEffect::Debilitate(scale(v, max_rank)),
+        "dauntless" => {
+            let cost = scale(v, max_rank);
+            let mult = f(v, "flat_per_cost").unwrap_or(2.0);
+            let flat_ranks: Vec<f64> = (0..=max_rank).map(|r| cost.at(r, max_rank) * mult).collect();
+            ArcEffect::Dauntless {
+                cost,
+                flat_damage: Scale {
+                    rank0: Some(flat_ranks[0]),
+                    rank_max: *flat_ranks.last().unwrap_or(&0.0),
+                    ranks: Some(flat_ranks),
+                },
+            }
+        }
+        "darkshot" => ArcEffect::Darkshot {
+            crit_chance: scale(v, max_rank),
+            duration: f(v, "duration").unwrap_or(4.0),
+        },
+        "shotgun_chipflip" => ArcEffect::ShotgunChipflip {
+            threshold: scale(v, max_rank),
+            bonus: f(v, "bonus").unwrap_or(2.0),
+            duration: f(v, "duration").unwrap_or(4.0),
+        },
+        "melee_scourge" => ArcEffect::MeleeScourge {
+            chance: f(v, "chance").unwrap_or(0.15),
+            count: scale(v, max_rank),
+        },
         "unmodelled" => ArcEffect::Unmodeled { scale: scale(v, max_rank) },
         "out_of_scope" => ArcEffect::OutOfScope { scale: scale(v, max_rank) },
         other => return inert(other),

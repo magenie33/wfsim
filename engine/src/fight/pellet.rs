@@ -568,6 +568,9 @@ pub(super) fn settle_pellet(
     // after the status roll below).
     // STATUS DAMAGE A LIVE BUFF IS ADDING, read before this hit bumps any —
     // what the statuses this hit leaves burn at (Synergist Surety).
+    arc.shot_key = shot.t.to_bits().wrapping_add(1);
+    arc.shot_invisible = active.tenno.state.invisible || t < bespoke.invisible_until;
+    arc.shot_combo_multiplier = shot.combo_multiplier;
     let status_damage_live = buff_total(active, crate::model::BuffGrant::StatusDamage, &mut *buff_stacks, t)
         + match active.bespoke.as_deref().and_then(|b| b.dice_roll.as_ref()).map(|dr| (dr, bespoke.dice_face)) {
             Some((dr, 3 | 6)) => dr.status_damage_bonus,
@@ -884,12 +887,20 @@ pub(super) fn settle_pellet(
     let no_headshot_bonus = m3d_sweep.is_some_and(|m| m.ignore_headshot_bonus)
         || (spatial.is_some() && active.wave_ignore_headshot);
     let wp_rate = weak_point_damage_rate(part);
+    let chipflip_wp = if t < arc.chipflip_wp_dmg_until
+        && wp_rate > 0.0
+        && active.headshot_multiplier.is_none()
+    {
+        params.arcane.chipflip_bonus
+    } else {
+        0.0
+    };
     let wp_mult = if no_headshot_bonus {
         1.0
     } else if part.is_head {
-        active.head_value(part.multiplier, wp_rate)
+        active.head_value(part.multiplier, wp_rate) + wp_rate * chipflip_wp
     } else {
-        part.multiplier + wp_rate * active.weakpoint_damage
+        part.multiplier + wp_rate * (active.weakpoint_damage + chipflip_wp)
     };
     let part_factor = if no_headshot_bonus {
         1.0
@@ -2205,8 +2216,33 @@ pub(super) fn settle_pellet(
             bespoke.glass_cast_fired = false;
             arc.shatter_glass(seat, &mut bodies[body_index], body_index, arena, t);
         }
+        let mercy_wp_scale = if direct
+            && active.mercy_weakpoint_damage > 0.0
+            && wp_rate > 0.0
+            && !no_headshot_bonus
+            && active.headshot_multiplier.is_none()
+            && wp_mult > 0.0
+            && bodies[body_index].can_mercy(&params.foe, t)
+        {
+            (wp_mult + wp_rate * active.mercy_weakpoint_damage) / wp_mult
+        } else {
+            1.0
+        };
         let mercy =
             spatial.is_some_and(|impact| impact.mercy) && direct && bodies[body_index].can_mercy(&params.foe, t);
+        let stage_orig_base = if fixed_stage || mercy || params.arcane.dauntless_overguard_cost <= 0.0 {
+            0.0
+        } else {
+            match &rad {
+                None => modded_base / (1.0 + active.base_damage_bonus).max(1e-9),
+                Some(r) => r.modified_base / (1.0 + active.base_damage_bonus).max(1e-9),
+            }
+        };
+        let dauntless_scale = arc.try_consume_dauntless(params, active, t, stage_orig_base);
+        let raw_here = raw * mercy_wp_scale * dauntless_scale;
+        let mb_live = mb_live * dauntless_scale;
+        let part_factor_here = part_factor * mercy_wp_scale;
+        let target_had_overguard = bodies[body_index].state.overguard > 0.0;
         let settled = if mercy {
             let (hit, account) = bodies[body_index]
                 .state
@@ -2225,7 +2261,7 @@ pub(super) fn settle_pellet(
             hit
         } else {
             bodies[body_index].state.apply(
-            raw,
+            raw_here,
             shares,
             head_direct,
             t,
@@ -2290,6 +2326,12 @@ pub(super) fn settle_pellet(
             });
         let (effective, killed, broke) =
             (settled.effective, settled.killed || culling.as_ref().is_some_and(|(hit, _)| hit.killed), settled.broken);
+        if !fixed_stage && !mercy {
+            arc.note_darkshot_hit(params, arc.shot_invisible, target_had_overguard, settled.effective, t);
+            if direct && settled.effective > 0.0 {
+                arc.note_chipflip_pellet(params, arc.shot_key, part.is_weak_point && !no_headshot_bonus, t);
+            }
+        }
         let random_heavy_status = active.heavy_random_status_at_combo > 0.0
             && shot.combo_multiplier >= active.heavy_random_status_at_combo
             && (active.spends_combo || tennokai_heavy) && effective > 0.0 && !bespoke.heavy_status_spent;
@@ -3321,7 +3363,12 @@ pub(super) fn settle_pellet(
                 && !params.foe.status_immunities.contains(&DamageType::Toxin);
             let want_prolif = params.tenno.contagious_bond.is_some();
             if want_toxin_burst || want_prolif {
-                let received_sc = bodies[body_index].debuffs.received_proc_chance(status_chance, t);
+                let chipflip_sc = if direct && !part.is_weak_point && t < arc.chipflip_non_wp_sc_until {
+                    params.arcane.chipflip_bonus
+                } else {
+                    0.0
+                };
+                let received_sc = bodies[body_index].debuffs.received_proc_chance(status_chance + chipflip_sc, t);
                 let handlers = bodies[body_index].state.proc_handlers;
                 let mut killing_procs = if is_plain_direct {
                     direct_proc_draw.hit_procs(forced, received_sc, handlers, &mut d.status)
@@ -3465,7 +3512,12 @@ pub(super) fn settle_pellet(
             }
         }
         // N07A generates counters before final immunity; the scene supplies this instance.
-        let received_sc = bodies[body_index].debuffs.received_proc_chance(status_chance, t);
+        let chipflip_sc = if direct && !part.is_weak_point && t < arc.chipflip_non_wp_sc_until {
+            params.arcane.chipflip_bonus
+        } else {
+            0.0
+        };
+        let received_sc = bodies[body_index].debuffs.received_proc_chance(status_chance + chipflip_sc, t);
         let handlers = bodies[body_index].state.proc_handlers;
         let mut ranged_forced;
         let forced = if direct && active.forced_impact_range.is_some_and(|range| range.contains(gap_m))
@@ -3685,6 +3737,21 @@ pub(super) fn settle_pellet(
         } else {
             Vec::new()
         };
+        if direct
+            && !killed
+            && part.is_weak_point
+            && part.multiplier >= 1.5
+            && active.weakpoint_void_proc_seconds > 0.0
+            && !params.foe.status_immunities.contains(&DamageType::Void)
+        {
+            let target_exp = t + active.weakpoint_void_proc_seconds;
+            super::debuffs::retain_gt(&mut bodies[body_index].debuffs.attractor, t);
+            if bodies[body_index].debuffs.attractor.first().is_none_or(|&e| e <= target_exp) {
+                bodies[body_index].debuffs.attractor.clear();
+                bodies[body_index].debuffs.attractor.push(target_exp);
+                r.procs += 1;
+            }
+        }
         settle_procs(
             &procs,
             seat,
@@ -3704,7 +3771,7 @@ pub(super) fn settle_pellet(
             InstanceScale { extra_proc_seconds: if direct { 0.0 } else { active.bespoke.as_ref().map_or(0.0, |b| b.radial_extra_proc_seconds) }, native_source: None, native_part: None,
                 mb_live,
                 crit_multiplier,
-                part_factor,
+                part_factor: part_factor_here,
                 landing,
                 attrition,
                 // The BASE ATTACK's, so a Blast stack this instance applies
@@ -3726,6 +3793,47 @@ pub(super) fn settle_pellet(
             &params.foe,
             DEPTH_PROC,
         );
+        if direct && !replay && !fixed_stage && bodies[body_index].state.generation == hit_generation {
+            let mut scourge_buf = crate::rules::status::ORDINARY_DAMAGE_TYPES;
+            let scourge_len = ArcRuntime::sample_scourge_procs(
+                params,
+                arc.shot_combo_multiplier,
+                &mut d.extra,
+                &mut scourge_buf,
+            );
+            if scourge_len > 0 {
+                settle_procs(
+                    &scourge_buf[..scourge_len],
+                    seat,
+                    t,
+                    body_index,
+                    InstanceScale {
+                        extra_proc_seconds: 0.0,
+                        native_source: None,
+                        native_part: None,
+                        mb_live: 0.0,
+                        crit_multiplier: 1.0,
+                        part_factor: 1.0,
+                        landing: ProcLanding::default(),
+                        attrition: 1.0,
+                        xh_bracket: 1.0,
+                        status_damage_live: 0.0,
+                    },
+                    &mut bodies[body_index].debuffs,
+                    &mut *gal,
+                    &mut *arc,
+                    &mut bodies[body_index].state,
+                    params,
+                    active,
+                    &mit,
+                    &mut *r,
+                    rec,
+                    &mut d.status,
+                    &params.foe,
+                    DEPTH_PROC,
+                );
+            }
+        }
         if direct && active.melee_perks.shard_echo.is_some() && bodies[body_index].state.generation == hit_generation {
             if active.melee_perks.shard_proxy.is_some() {
                 let proxy = spatial.map(|s| s.impact.proxy).or_else(|| m3d_sweep.and_then(|m| m.hits.first()).map(|h| h.proxy));

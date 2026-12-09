@@ -1,0 +1,18 @@
+id: arcane_rapport
+name: Arcane Rapport
+frame: Arcane
+family: arcane_rapport
+helminth: false
+requires_companion_weapon: true
+scales_with: none
+duration_seconds: 5
+value: 3.00
+
+effect:
+  kind: base_damage
+
+unmodelled:
+  - "Ability Blast damage is not simulated: ticking this treats the 5 s window as active on companion weapons."
+
+source:
+  url: https://wiki.warframe.com/w/Arcane_Rapport

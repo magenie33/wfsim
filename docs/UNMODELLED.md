@@ -990,3 +990,14 @@ queries. Primary Debilitate maps one simulator status submission to one
 callback notification, and Secondary Encumber's conditional timer advances on
 elapsed simulation event time. Remaining notification cadence and lifecycle
 details remain open.
+
+## Tau composite crowd-control and Operator Amp arcanes
+
+`TauImpact`, `TauPuncture`, and `TauSlash` damage channels, neutral resistance
+columns, status stack caps, Condition Overload type counts, and `TauPuncture`
+incoming-damage redirection are simulated. Non-damage crowd-control and drop
+effects of `TauImpact` (root/tether movement restriction) and `TauSlash`
+(extra health-orb drops on kill) do not affect weapon damage calculations without
+enemy locomotion or health-orb consumption rules. Operator Amp arcanes
+(`Magus Phase`) remain outside the weapon arena while Amp firing is not part of
+Operator builds.

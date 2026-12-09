@@ -2161,6 +2161,10 @@ damage_types:
   # (the Zariman units take Void x1.5), so it needs a name like the rest.
   void: 虚空
   true: 真实
+  tau: Tau
+  tau_impact: 束缚
+  tau_puncture: 穿骨
+  tau_slash: 撕裂
 
 # GENERATED SECTIONS. `mods:` and `arcanes:` below are written by
 # `python scripts/de_i18n.py fill --section mods --section arcanes` from
@@ -2771,6 +2775,16 @@ mods:
   shocking_claws: 电击之爪
   swipe: 挥击
   venom_teeth: 牙齿毒液
+  death_sender: 死亡使者
+  exploitation: 乘虚而入
+  final_mercy: 最终怜悯
+  point_attraction: 弱点吸引
+  sensate_barrel: 感知枪管
+  sensate_claws: 感知之爪
+  sensate_rounds: 感知弹壳
+  sensate_shell: 感知弹头
+  sensate_shot: 感知射击
+  sensate_strike: 感知打击
 
 arcanes:
   akimbo_slip_shot: 双枪·滑射
@@ -2820,6 +2834,10 @@ arcanes:
   melee_influence: 近战·侵染
   melee_retaliation: 近战·报复
   melee_vortex: 近战·漩涡
+  melee_scourge: 近战·灾祸
+  primary_darkshot: 主要·影击
+  secondary_dauntless: 次要·英勇
+  shotgun_chipflip: 霰弹枪逆转
 
 # Incarnon evolution names live in evolutions.yaml, beside their card text:
 # both come from the same hand transcription, and neither has an export.
@@ -2847,6 +2865,8 @@ abilities:
   wrathful_advance: 暴怒突进
   wrathful_advance_helminth: 暴怒突进（Helminth）
   arcane_crepuscular: 赋能·影袭
+  arcane_glacier: 赋能·冰川
+  arcane_rapport: 赋能·亲善
   reinforced_bond: 强固连结
   tenacious_bond: 坚韧连结
   eclipse: 黯然失色
@@ -2924,6 +2944,7 @@ auras:
   toxin_resistance: 毒素抵抗
   worthy_comradery: 可靠战友
   sentient_training: Sentient 训练
+  elemental_focus: 元素专精
 
 # ARCHON SHARDS — a colour's name is DE's (ExportResources ArchonCrystal*). A
 # socket's line has NO DE SOURCE: DE's export carries no shard effect text. Each
@@ -3653,6 +3674,11 @@ warframe_arcanes:
   theorem_contagion: 定理·触染
   theorem_demulcent: 定理·缓和
   theorem_infection: 定理·感染
+  arcane_excision: 赋能·剔除
+  arcane_glacier: 赋能·冰川
+  arcane_investment: 赋能·积蓄
+  arcane_rapport: 赋能·亲善
+  arcane_transposition: 赋能·移位
 
 artifact_mods:
   da_ren: 达仁
@@ -3842,4 +3868,5 @@ companion_mods:
   viral_quills: 疫病尖刺
   volatile_parasite: 暴怒寄生
   caustic_furor: 腐蚀狂怒
+  sensate_claws: 感知之爪
 

@@ -824,6 +824,11 @@ mod_descriptions:
     - "+100% de probabilidad crítica\n+0.5 'Secuencia'"
     - "+150% de probabilidad crítica\n+0.8 'Secuencia'"
     - "+200% de probabilidad crítica\n+1 'Secuencia'"
+  death_sender:
+    - "+150 % de daño a puntos débiles de enemigos vulnerables a asesinatos de Misericordia"
+    - "+200 % de daño a puntos débiles de enemigos vulnerables a asesinatos de Misericordia"
+    - "+250 % de daño a puntos débiles de enemigos vulnerables a asesinatos de Misericordia"
+    - "+300 % de daño a puntos débiles de enemigos vulnerables a asesinatos de Misericordia"
   deep_freeze:
     - "+15% de frío"
     - "+30% de frío"
@@ -1057,6 +1062,11 @@ mod_descriptions:
     - "x1.2 de daño a los murmullos"
     - "x1.25 de daño a los murmullos"
     - "x1.3 de daño a los murmullos"
+  exploitation:
+    - "+150 % de daño a puntos débiles de enemigos vulnerables a asesinatos de Misericordia"
+    - "+200 % de daño a puntos débiles de enemigos vulnerables a asesinatos de Misericordia"
+    - "+250 % de daño a puntos débiles de enemigos vulnerables a asesinatos de Misericordia"
+    - "+300 % de daño a puntos débiles de enemigos vulnerables a asesinatos de Misericordia"
   exposing_harpoon:
     - "Jalar a un enemigo te dará +100 % de probabilidad crítica por 15 s."
     - "Jalar a un enemigo te dará +130 % de probabilidad crítica por 15 s."
@@ -1095,6 +1105,11 @@ mod_descriptions:
     - "+60% de toxina"
     - "+75% de toxina"
     - "+90% de toxina"
+  final_mercy:
+    - "+150 % de daño a puntos débiles de enemigos vulnerables a asesinatos de Misericordia"
+    - "+200 % de daño a puntos débiles de enemigos vulnerables a asesinatos de Misericordia"
+    - "+250 % de daño a puntos débiles de enemigos vulnerables a asesinatos de Misericordia"
+    - "+300 % de daño a puntos débiles de enemigos vulnerables a asesinatos de Misericordia"
   finishing_touch:
     - "+15% de daño al rematar"
     - "+30% de daño al rematar"
@@ -2141,6 +2156,11 @@ mod_descriptions:
     - "+30% de toxina\n+30% de probabilidad de estado"
     - "+45% de toxina\n+45% de probabilidad de estado"
     - "+60% de toxina\n+60% de probabilidad de estado"
+  point_attraction:
+    - "Los golpes a puntos débiles aplican el efecto de estado del Vacío con una duración de 0.5 segundos."
+    - "Los golpes a puntos débiles aplican el efecto de estado del Vacío con una duración de 1 segundos."
+    - "Los golpes a puntos débiles aplican el efecto de estado del Vacío con una duración de 1.5 segundos."
+    - "Los golpes a puntos débiles aplican el efecto de estado del Vacío con una duración de 2 segundos."
   point_blank:
     - "+15% de daño"
     - "+30% de daño"
@@ -3207,6 +3227,48 @@ mod_descriptions:
     - "Solo compatible con modo de disparo semiautomático. La velocidad de disparo no se puede modificar.\n+160% de daño\n+1 de atravesar"
     - "Solo compatible con modo de disparo semiautomático. La velocidad de disparo no se puede modificar.\n+200% de daño\n+1.25 de atravesar"
     - "Solo compatible con modo de disparo semiautomático. La velocidad de disparo no se puede modificar.\n+240% de daño\n+1.5 de atravesar"
+  sensate_barrel:
+    - "+20 % de daño Tau"
+    - "+40 % de daño Tau"
+    - "+60 % de daño Tau"
+    - "+80 % de daño Tau"
+    - "+100 % de daño Tau"
+    - "+120 % de daño Tau"
+  sensate_claws:
+    - "+15 % de daño Tau"
+    - "+30 % de daño Tau"
+    - "+45 % de daño Tau"
+    - "+60 % de daño Tau"
+    - "+75 % de daño Tau"
+    - "+90 % de daño Tau"
+  sensate_rounds:
+    - "+15 % de daño Tau"
+    - "+30 % de daño Tau"
+    - "+45 % de daño Tau"
+    - "+60 % de daño Tau"
+    - "+75 % de daño Tau"
+    - "+90 % de daño Tau"
+  sensate_shell:
+    - "+15 % de daño Tau"
+    - "+30 % de daño Tau"
+    - "+45 % de daño Tau"
+    - "+60 % de daño Tau"
+    - "+75 % de daño Tau"
+    - "+90 % de daño Tau"
+  sensate_shot:
+    - "+15 % de daño Tau"
+    - "+30 % de daño Tau"
+    - "+45 % de daño Tau"
+    - "+60 % de daño Tau"
+    - "+75 % de daño Tau"
+    - "+90 % de daño Tau"
+  sensate_strike:
+    - "+15 % de daño Tau"
+    - "+30 % de daño Tau"
+    - "+45 % de daño Tau"
+    - "+60 % de daño Tau"
+    - "+75 % de daño Tau"
+    - "+90 % de daño Tau"
   sentient_barrage:
     - "La descarga del disparo alternativo ahora tiene un atravesar infinito pero ya no explota al contacto. Cada enemigo golpeado recargará una carga y al llegar a una carga completa aumentará la probabilidad crítica y el daño crítico de la siguiente descarga en un 50 %."
     - "La descarga del disparo alternativo ahora tiene un atravesar infinito pero ya no explota al contacto. Cada enemigo golpeado recargará una carga y al llegar a una carga completa aumentará la probabilidad crítica y el daño crítico de la siguiente descarga en un 100 %."
@@ -4115,6 +4177,13 @@ arcane_descriptions:
     - "Gana 20 % de daño cuerpo a cuerpo por cada 200 escudos actuales, hasta un 420 %. Bonificación reducida a la mitad para sobrecarga de escudos."
     - "Gana 25 % de daño cuerpo a cuerpo por cada 200 escudos actuales, hasta un 420 %. Bonificación reducida a la mitad para sobrecarga de escudos."
     - "Gana 30 % de daño cuerpo a cuerpo por cada 200 escudos actuales, hasta un 420 %. Bonificación reducida a la mitad para sobrecarga de escudos."
+  melee_scourge:
+    - "On Melee Hit: 15% chance to apply 2 random Status Effects as long as Combo Count is less than 5x"
+    - "On Melee Hit: 15% chance to apply 3 random Status Effects as long as Combo Count is less than 5x"
+    - "On Melee Hit: 15% chance to apply 4 random Status Effects as long as Combo Count is less than 5x"
+    - "On Melee Hit: 15% chance to apply 5 random Status Effects as long as Combo Count is less than 5x"
+    - "On Melee Hit: 15% chance to apply 6 random Status Effects as long as Combo Count is less than 5x"
+    - "On Melee Hit: 15% chance to apply 7 random Status Effects as long as Combo Count is less than 5x"
   melee_vortex:
     - "Mata a un enemigo afectado por el estado magnético para tener un 20 % de probabilidad de atraer enemigos dentro de un radio 18 m"
     - "Mata a un enemigo afectado por el estado magnético para tener un 25 % de probabilidad de atraer enemigos dentro de un radio 18 m"
@@ -4150,6 +4219,13 @@ arcane_descriptions:
     - "Al impactar en un punto débil: obtienes +20 % de probabilidad de estado y +4 % de eficiencia de munición por 10 s. Se acumula hasta 10 veces."
     - "Al impactar en un punto débil: obtienes +25 % de probabilidad de estado y +5 % de eficiencia de munición por 10 s. Se acumula hasta 10 veces."
     - "Al impactar en un punto débil: obtienes +30 % de probabilidad de estado y +6 % de eficiencia de munición por 10 s. Se acumula hasta 10 veces."
+  primary_darkshot:
+    - "On Player Invisible y daño en la sobreguardia: +50% de probabilidad crítica por 4 segundos"
+    - "On Player Invisible y daño en la sobreguardia: +100% de probabilidad crítica por 8 segundos"
+    - "On Player Invisible y daño en la sobreguardia: +150% de probabilidad crítica por 12 segundos"
+    - "On Player Invisible y daño en la sobreguardia: +200% de probabilidad crítica por 16 segundos"
+    - "On Player Invisible y daño en la sobreguardia: +250% de probabilidad crítica por 20 segundos"
+    - "On Player Invisible y daño en la sobreguardia: +300% de probabilidad crítica por 24 segundos"
   primary_deadhead:
     - "Al matar golpeando un punto débil:\n+20% de daño por 24 s. Se acumula hasta 3 veces."
     - "Al matar golpeando un punto débil:\n+40% de daño por 24 s. Se acumula hasta 3 veces."
@@ -4220,6 +4296,13 @@ arcane_descriptions:
     - "Al  perforar: aplica 2 acumulaciones de  frío a los objetivos dentro de un radio de 13 m."
     - "Al  perforar: aplica 3 acumulaciones de  frío a los objetivos dentro de un radio de 14 m."
     - "Al  perforar: aplica 3 acumulaciones de  frío a los objetivos dentro de un radio de 15 m."
+  secondary_dauntless:
+    - "Consume 3 Overguard per hit to increase weapon's base damage by 200% of consumed Overguard."
+    - "Consume 6 Overguard per hit to increase weapon's base damage by 200% of consumed Overguard."
+    - "Consume 9 Overguard per hit to increase weapon's base damage by 200% of consumed Overguard."
+    - "Consume 12 Overguard per hit to increase weapon's base damage by 200% of consumed Overguard."
+    - "Consume 15 Overguard per hit to increase weapon's base damage by 200% of consumed Overguard."
+    - "Consume 18 Overguard per hit to increase weapon's base damage by 200% of consumed Overguard."
   secondary_deadhead:
     - "Al matar golpeando un punto débil:\n+20% de daño por 24 s. Se acumula hasta 3 veces."
     - "Al matar golpeando un punto débil:\n+40% de daño por 24 s. Se acumula hasta 3 veces."
@@ -4297,6 +4380,13 @@ arcane_descriptions:
     - "Al lanzar habilidad: el siguiente disparo obtiene un multiplicador de daño por cada 200 de energía actual, hasta x6."
     - "Al lanzar habilidad: el siguiente disparo obtiene un multiplicador de daño por cada 200 de energía actual, hasta x7."
     - "Al lanzar habilidad: el siguiente disparo obtiene un multiplicador de daño por cada 200 de energía actual, hasta x8."
+  shotgun_chipflip:
+    - "Weak Point hits with 8 pellets: +200% Non-Weak Point Status Chance for 4s.\nNon-Weak Point hits with 8 pellets: +200% Weak Point Damage for 4s"
+    - "Weak Point hits with 7 pellets: +200% Non-Weak Point Status Chance for 4s.\nNon-Weak Point hits with 7 pellets: +200% Weak Point Damage for 4s"
+    - "Weak Point hits with 6 pellets: +200% Non-Weak Point Status Chance for 4s.\nNon-Weak Point hits with 6 pellets: +200% Weak Point Damage for 4s"
+    - "Weak Point hits with 5 pellets: +200% Non-Weak Point Status Chance for 4s.\nNon-Weak Point hits with 5 pellets: +200% Weak Point Damage for 4s"
+    - "Weak Point hits with 4 pellets: +200% Non-Weak Point Status Chance for 4s.\nNon-Weak Point hits with 4 pellets: +200% Weak Point Damage for 4s"
+    - "Weak Point hits with 3 pellets: +200% Non-Weak Point Status Chance for 4s.\nNon-Weak Point hits with 3 pellets: +200% Weak Point Damage for 4s"
   shotgun_vendetta:
     - "Al matar con una escopeta a menos de 5 m del objetivo:\n+30% de multidisparo y +12.5% de velocidad de recarga por 15 s."
     - "Al matar con una escopeta a menos de 5 m del objetivo:\n+60% de multidisparo y +25% de velocidad de recarga por 15 s."

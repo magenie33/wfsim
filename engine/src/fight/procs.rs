@@ -144,6 +144,9 @@ pub(super) fn has_status(debuffs: &DebuffState, t: DamageType) -> bool {
         DamageType::Heat => debuffs.heat.is_some() || debuffs.subtick_heat_until.is_some(),
         DamageType::Void => !debuffs.attractor.is_empty(),
         DamageType::Tau => !debuffs.tau.is_empty(),
+        DamageType::TauImpact => !debuffs.tau_impact.is_empty(),
+        DamageType::TauPuncture => !debuffs.tau_puncture.is_empty(),
+        DamageType::TauSlash => !debuffs.tau_slash.is_empty(),
         // Slash, Toxin, Electricity and Gas are DoTs and are answered below.
         _ => false,
     };
@@ -541,6 +544,7 @@ pub(super) fn drain_area_procs(
         for f in bodies.iter_mut() {
             f.debuffs.corpse_clouds.clear();
             f.debuffs.pending_proliferations.clear();
+            f.debuffs.pending_cold_spreads.clear();
             if !f.debuffs.radial_ticks.is_empty() {
                 f.debuffs.radial_ticks.clear();
             }
@@ -553,6 +557,7 @@ pub(super) fn drain_area_procs(
     let mut tick_count = 0usize;
     let mut hit_count = 0usize;
     let mut prolif_count = 0usize;
+    let mut cold_spread_count = 0usize;
     for f in bodies.iter_mut() {
         let debuffs = &mut f.debuffs;
         debuffs.corpse_clouds.retain_mut(|(pulse, expiry)| {
@@ -565,8 +570,9 @@ pub(super) fn drain_area_procs(
         tick_count += f.debuffs.radial_ticks.len();
         hit_count += f.debuffs.area_hit.len();
         prolif_count += f.debuffs.pending_proliferations.len();
+        cold_spread_count += f.debuffs.pending_cold_spreads.len();
     }
-    if tick_count == 0 && hit_count == 0 && prolif_count == 0 {
+    if tick_count == 0 && hit_count == 0 && prolif_count == 0 && cold_spread_count == 0 {
         return;
     }
     let mut exploded = vec![false; bodies.len()];
@@ -942,11 +948,48 @@ pub(super) fn drain_area_procs(
             }
         }
 
+        // 4. Shivering Contagion 6 m Cold status spread (non-recursive).
+        let mut cold_spreads: Vec<(usize, (f64, f64, f64, usize))> = Vec::new();
+        for (b, f) in bodies.iter_mut().enumerate() {
+            for cs in f.debuffs.pending_cold_spreads.drain(..) {
+                cold_spreads.push((b, cs));
+            }
+        }
+        if !cold_spreads.is_empty() {
+            did_any = true;
+            let reach_max = 6.0 + crate::rules::space::BODY_RADIUS_M + 1e-9;
+            for (from, (at, dur_mult, extra_secs, target_stacks)) in cold_spreads {
+                for &(centre_gap, nb_u32) in area.near.list_from(from) {
+                    if centre_gap > reach_max {
+                        break;
+                    }
+                    let nb = nb_u32 as usize;
+                    if nb == from {
+                        continue;
+                    }
+                    let Some(spec) = params.body(nb) else { continue; };
+                    if bodies[nb].state.phase != super::target_state::Phase::Physical
+                        || spec.params.status_immunities.contains(&DamageType::Cold)
+                    {
+                        continue;
+                    }
+                    let nb_stacks = bodies[nb].debuffs.freeze.iter().filter(|&&e| e > at).count();
+                    for _ in nb_stacks..target_stacks {
+                        let b = &mut bodies[nb];
+                        if b.debuffs.apply_cold_to_target_extra(&mut b.state, spec.params, at, dur_mult, extra_secs) {
+                            r.procs += 1;
+                        }
+                    }
+                }
+            }
+        }
+
         if !did_any
             || !bodies.iter().any(|f| {
                 !f.debuffs.radial_ticks.is_empty()
                     || !f.debuffs.area_hit.is_empty()
                     || !f.debuffs.pending_proliferations.is_empty()
+                    || !f.debuffs.pending_cold_spreads.is_empty()
             })
         {
             break;
@@ -1212,7 +1255,7 @@ pub(super) fn settle_procs(
     let weakened_cap = match caps {
         Some(c) => WEAKENED_CAP.min(c.puncture),
         None => WEAKENED_CAP,
-    };
+    } + active.puncture_max_stacks_bonus;
     let mut corrosion_cap = None;
     let stagger_cap = match caps {
         Some(c) => STAGGER_CAP.min(c.impact),
@@ -1454,6 +1497,11 @@ pub(super) fn settle_procs(
                 // as it never quite decaying.
                 if debuffs.apply_cold_to_target_extra(target, foe, at, status_damage, extra_proc_seconds) {
                     arc.bump_trigger(&params.arcane.buffs, ArcTrigger::ColdStatus, at);
+                    if active.status_spread_chance > 0.0
+                        && (active.status_spread_chance >= 1.0 || rng.chance(active.status_spread_chance))
+                    {
+                        debuffs.pending_cold_spreads.push((at, status_damage, extra_proc_seconds, debuffs.freeze.len()));
+                    }
                 }
             }
             DamageType::Magnetic => {
@@ -1499,6 +1547,24 @@ pub(super) fn settle_procs(
             ),
             DamageType::Tau => debuffs.push_proc_stack(
                 super::debuffs::ProcStackKind::Tau,
+                at + duration(TAU_DURATION),
+                ten_cap,
+                at,
+            ),
+            DamageType::TauImpact => debuffs.push_proc_stack(
+                super::debuffs::ProcStackKind::TauImpact,
+                at + duration(TAU_DURATION),
+                ten_cap,
+                at,
+            ),
+            DamageType::TauPuncture => debuffs.push_proc_stack(
+                super::debuffs::ProcStackKind::TauPuncture,
+                at + duration(TAU_DURATION),
+                general_cap.map_or(8, |g| g.min(8)),
+                at,
+            ),
+            DamageType::TauSlash => debuffs.push_proc_stack(
+                super::debuffs::ProcStackKind::TauSlash,
                 at + duration(TAU_DURATION),
                 ten_cap,
                 at,
@@ -1780,7 +1846,7 @@ pub(super) fn forced_procs(
     swing_forced_types: &[DamageType],
     ability_forced: &[DamageType],
     pellet_idx: u32,
-    buf: &mut [DamageType; 17],
+    buf: &mut [DamageType; DamageType::ALL.len()],
 ) -> usize {
         let mut n = match (&rad, direct) {
             (None, true) => {

@@ -12,8 +12,8 @@ effects:
     element: puncture
     rank0: 0.3
     rankMax: 1.8
-  - kind: unmodelled
-    clause: puncture status max stacks
+  - kind: puncture_max_stacks
+    value: 1
 
 source:
   url: https://wiki.warframe.com/w/Breach_Loader

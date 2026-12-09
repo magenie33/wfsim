@@ -134,6 +134,9 @@ pub enum AbilityEffect {
     /// Separate multiplicative headshot multiplier applied AFTER modded
     /// headshot multipliers (Zenurik Temporal Shot: +1.0 = x2.00 on headshots).
     MarkedHeadshotMultiplier(f64),
+    /// Arcane Glacier: additive weapon Condition Overload damage bonus against
+    /// targets currently afflicted by Cold status.
+    ColdVictimConditionOverload(f64),
 }
 
 /// One selectable buff, as the data declares it.
@@ -179,6 +182,8 @@ pub struct AbilityDef {
     /// Weapon slots this ability cannot buff (e.g. Elemental Ammo abilities
     /// exclude melee and archgun slots).
     pub excludes_slots: Vec<&'static str>,
+    /// True when the buff applies only to companion weapons (`sentinel` slot or `beast_claws` class).
+    pub requires_companion_weapon: bool,
     /// At max rank and 100% Ability Strength.
     pub value: f64,
     /// At max rank and 100% Ability Duration, in seconds — `None` for a source
@@ -333,6 +338,8 @@ struct AbilityFile {
     #[serde(default)]
     excludes_slots: Vec<String>,
     #[serde(default)]
+    requires_companion_weapon: bool,
+    #[serde(default)]
     helminth: bool,
     value: f64,
     #[serde(default)]
@@ -471,6 +478,8 @@ pub fn all() -> &'static [AbilityDef] {
                         "flat_crit_chance" => AbilityEffect::FlatCritChance(v),
                         "final_crit_damage" => AbilityEffect::FinalCritDamage(v),
                         "fire_rate" => AbilityEffect::FireRate(v),
+                        "base_damage" => AbilityEffect::BaseDamage(v),
+                        "cold_victim_condition_overload" => AbilityEffect::ColdVictimConditionOverload(v),
                         "extra_hit" => {
                             let elemental_ammo = match ef.elemental_ammo_priority.as_deref() {
                                 None => None,
@@ -524,6 +533,7 @@ pub fn all() -> &'static [AbilityDef] {
                 helminth: f.helminth,
                 requires_slot: f.requires_slot.map(leak),
                 excludes_slots: f.excludes_slots.into_iter().map(leak).collect(),
+                requires_companion_weapon: f.requires_companion_weapon,
                 value: f.value,
                 duration_seconds: f.duration_seconds,
                 effects,
@@ -629,6 +639,7 @@ pub fn resolve(
         // skips those slots (e.g. Elemental Ammo excludes melee and archgun).
         if def.requires_slot.is_some_and(|s| s != weapon_slot)
             || def.excludes_slots.contains(&weapon_slot)
+            || (def.requires_companion_weapon && weapon_slot != "sentinel" && weapon_class != "beast_claws")
         {
             continue;
         }
@@ -675,6 +686,7 @@ pub fn resolve(
                 AbilityEffect::ComboCountChance(v) => AbilityEffect::ComboCountChance(scale(v)),
                 AbilityEffect::AdditiveAmmoEfficiency(v) => AbilityEffect::AdditiveAmmoEfficiency(scale(v)),
                 AbilityEffect::MarkedHeadshotMultiplier(v) => AbilityEffect::MarkedHeadshotMultiplier(v),
+                AbilityEffect::ColdVictimConditionOverload(v) => AbilityEffect::ColdVictimConditionOverload(scale(v)),
                 AbilityEffect::ExtraHit {
                     element,
                     fraction,
@@ -1040,6 +1052,18 @@ pub fn marked_headshot_at(list: &[ActiveAbility], t: f64) -> f64 {
             _ => None,
         })
         .product::<f64>()
+}
+
+/// Additive weapon Condition Overload bonus against Cold-afflicted targets (Arcane Glacier).
+pub fn cold_victim_co_at(list: &[ActiveAbility], t: f64) -> f64 {
+    list.iter()
+        .filter(|a| a.live_at(t))
+        .flat_map(|a| a.effects.iter())
+        .filter_map(|e| match *e {
+            AbilityEffect::ColdVictimConditionOverload(v) => Some(v),
+            _ => None,
+        })
+        .sum()
 }
 
 /// One extra hit as the sim needs it: what element, what share of the instance

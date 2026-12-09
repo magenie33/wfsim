@@ -1266,6 +1266,16 @@ mods:
   kinbound_gunslinger: Kinbound Gunslinger
   kinbound_hornet_strike: Kinbound Hornet Strike
   overkill: Overkill
+  death_sender: Death Sender
+  exploitation: Exploitation
+  final_mercy: Final Mercy
+  point_attraction: Point Attraction
+  sensate_barrel: Sensate Barrel
+  sensate_claws: Sensate Claws
+  sensate_rounds: Sensate Rounds
+  sensate_shell: Sensate Shell
+  sensate_shot: Sensate Shot
+  sensate_strike: Sensate Strike
 
 arcanes:
   akimbo_slip_shot: "アキンボ スリップショット"
@@ -1322,6 +1332,10 @@ arcanes:
   secondary_shiver: "セカンダリ シヴァー"
   secondary_surge: "セカンダリ サージ"
   shotgun_vendetta: "ショットガン ベンデッタ"
+  melee_scourge: メレー スカージ
+  primary_darkshot: プライマリ ダークショット
+  secondary_dauntless: セカンダリ ドーントレス
+  shotgun_chipflip: ショットガン チップスフリップ
 
 auras:
   aerodynamic: "Aerodynamic"
@@ -1362,6 +1376,7 @@ auras:
   toxin_resistance: "Toxin Resistance"
   worthy_comradery: "Worthy Comradery"
   sentient_training: Sentient Training
+  elemental_focus: Elemental Focus
 
 warframe_mods:
   abating_link: "Abating Link"
@@ -1760,6 +1775,11 @@ warframe_arcanes:
   theorem_contagion: "セオレム コンテージョン"
   theorem_demulcent: "セオレム デマルセント"
   theorem_infection: "セオレム インフェクション"
+  arcane_excision: アルケイン エクシジョン
+  arcane_glacier: アルケイン グレイシア
+  arcane_investment: アルケイン インベストメント
+  arcane_rapport: アルケイン ラポート
+  arcane_transposition: アルケイン トランスポジション
 
 artifact_mods:
   da_ren: "Da-Ren"
@@ -1949,6 +1969,7 @@ companion_mods:
   shocking_claws: Shocking Claws
   swipe: Swipe
   venom_teeth: Venom Teeth
+  sensate_claws: Sensate Claws
 
 companions:
   adarza_kavat: "Adarza キャバット"

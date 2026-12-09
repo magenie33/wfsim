@@ -532,7 +532,13 @@ pub(super) fn spread_hit(
     } else {
         params.faction_at_time_for(t, spec.params) / params.faction_at_time(t).max(1e-12)
     };
-    let raw = raw_per_bucket * faction_ratio * composition_ratio * bucket.bucket * inst.share * inst.part_factor * careen;
+    let dauntless_scale = if fixed_dmg || params.arcane.dauntless_overguard_cost <= 0.0 {
+        1.0
+    } else {
+        let orig = modded_base / (1.0 + active.base_damage_bonus).max(1e-9);
+        arc.try_consume_dauntless(params, active, t, orig)
+    };
+    let raw = raw_per_bucket * faction_ratio * composition_ratio * bucket.bucket * inst.share * inst.part_factor * careen * dauntless_scale;
     if raw <= 0.0 {
         return Landed::default();
     }
@@ -544,6 +550,7 @@ pub(super) fn spread_hit(
     if active.melee_perks.undamaged_combo > 0.0 && matches!(by, SpreadBy::FollowThrough | SpreadBy::MeleeRadius)
         && target_undamaged(&foe.state, spec.params, t) { arc.extra_combo(seat, t, active.melee_perks.undamaged_combo); }
     let col = foe.state.incoming_column(spec.params);
+    let target_had_overguard = foe.state.overguard > 0.0;
     let mut breakdown = watching(rec);
     let settled = foe.state.apply(
         raw,
@@ -567,6 +574,12 @@ pub(super) fn spread_hit(
         breakdown.as_mut(),
     );
     let (eff, killed, broke) = (settled.effective, settled.killed, settled.broken);
+    if !fixed_dmg {
+        arc.note_darkshot_hit(params, arc.shot_invisible, target_had_overguard, eff, t);
+        if matches!(by, SpreadBy::PunchThrough | SpreadBy::Contact | SpreadBy::Ricochet) && eff > 0.0 {
+            arc.note_chipflip_pellet(params, arc.shot_key, inst.headshot, t);
+        }
+    }
     if active.base_armor_strip_on_impact > 0.0 && !fixed_dmg && !killed && eff > 0.0
         && shares.share(DamageType::Impact) > 0.0 {
         foe.state.strip_base_armor(spec.params, active.base_armor_strip_on_impact);
@@ -702,7 +715,12 @@ pub(super) fn spread_hit(
         // them would detonate a Sobek's corpse once per spread instance. It
         // does not fire them today and this does not start.
         if params.tenno.contagious_bond.is_some() {
-            let received_chance = foe.debuffs.received_proc_chance(status_chance, t);
+            let chipflip_sc = if !inst.headshot && by.is_the_shot_itself() && t < arc.chipflip_non_wp_sc_until {
+                params.arcane.chipflip_bonus
+            } else {
+                0.0
+            };
+            let received_chance = foe.debuffs.received_proc_chance(status_chance + chipflip_sc, t);
             let handlers = foe.state.proc_handlers;
             let ordinary;
             let killing_procs: &[DamageType] = match echo {
@@ -714,7 +732,7 @@ pub(super) fn spread_hit(
                     &ordinary
                 }
             };
-            let mb_here = modded_base * bucket.bucket * inst.share;
+            let mb_here = modded_base * bucket.bucket * inst.share * dauntless_scale;
             foe.debuffs.add_lethal_procs_for_proliferation(
                 killing_procs, seat, t, mb_here, crit_multiplier, inst.status_part_factor,
                 status_damage, params, active, spec.params,
@@ -778,7 +796,12 @@ pub(super) fn spread_hit(
     // rolls the whole status chance — which is why a chain is worth more in
     // procs than it is in damage.
     arc.next_instance();
-    let received_chance = foe.debuffs.received_proc_chance(status_chance, t);
+    let chipflip_sc = if !inst.headshot && by.is_the_shot_itself() && t < arc.chipflip_non_wp_sc_until {
+        params.arcane.chipflip_bonus
+    } else {
+        0.0
+    };
+    let received_chance = foe.debuffs.received_proc_chance(status_chance + chipflip_sc, t);
     let handlers = foe.state.proc_handlers;
     let extra_forced;
     let forced = if matches!(by, SpreadBy::PunchThrough | SpreadBy::FollowThrough | SpreadBy::Contact)
@@ -802,7 +825,7 @@ pub(super) fn spread_hit(
     let applied = if params.arcane.influence_chance > 0.0 && matches!(by, SpreadBy::FollowThrough | SpreadBy::MeleeRadius | SpreadBy::Contact) {
         status::applied_procs(procs, &spec.params.status_immunities).collect()
     } else { Vec::new() };
-    let mb_here = modded_base * bucket.bucket * inst.share;
+    let mb_here = modded_base * bucket.bucket * inst.share * dauntless_scale;
     let duplicate = params.arcane.displacement_stacks > 0 && matches!(by,
         SpreadBy::FollowThrough | SpreadBy::Contact | SpreadBy::Blast | SpreadBy::MeleeRadius)
         && status_vector.displacement.accepted(foe, params.scene_3d.as_deref(), inst.target, t);
@@ -864,6 +887,50 @@ pub(super) fn spread_hit(
         spec.params,
         DEPTH_PROC,
     );
+    if !fixed_dmg
+        && matches!(by, SpreadBy::FollowThrough | SpreadBy::MeleeRadius | SpreadBy::Contact)
+        && foe.state.generation == hit_generation
+    {
+        let mut scourge_buf = crate::rules::status::ORDINARY_DAMAGE_TYPES;
+        let scourge_len = ArcRuntime::sample_scourge_procs(
+            params,
+            arc.shot_combo_multiplier,
+            &mut d.extra,
+            &mut scourge_buf,
+        );
+        if scourge_len > 0 {
+            settle_procs(
+                &scourge_buf[..scourge_len],
+                seat,
+                t,
+                inst.target,
+                InstanceScale {
+                    extra_proc_seconds: 0.0,
+                    native_source: None,
+                    native_part: None,
+                    mb_live: 0.0,
+                    crit_multiplier: 1.0,
+                    part_factor: 1.0,
+                    landing: ProcLanding::default(),
+                    attrition: 1.0,
+                    xh_bracket: 1.0,
+                    status_damage_live: 0.0,
+                },
+                &mut foe.debuffs,
+                gal,
+                arc,
+                &mut foe.state,
+                params,
+                active,
+                &mit,
+                r,
+                rec,
+                &mut d.status,
+                spec.params,
+                DEPTH_PROC,
+            );
+        }
+    }
     if by == SpreadBy::FollowThrough && active.melee_perks.shard_echo.is_some() && foe.state.generation == hit_generation {
         arc.shard_contact(seat, active, inst.target, hit_generation, active.spends_combo || tennokai_heavy, t);
     }
@@ -1016,10 +1083,20 @@ pub(super) fn spread_from_melee(
             } else {
                 let (hb, hi) = if part_n.is_head { (m3d.hb_head, m3d.hi_head) } else { (0.0, 0.0) };
                 let wp_rate = crate::target::weak_point_damage_rate(part_n);
+                let mercy_extra = if active.mercy_weakpoint_damage > 0.0 && wp_rate > 0.0 && bodies[sidx].can_mercy(spec.params, t) {
+                    active.mercy_weakpoint_damage
+                } else {
+                    0.0
+                } + if t < arc.chipflip_wp_dmg_until && wp_rate > 0.0 && active.headshot_multiplier.is_none() {
+                    params.arcane.chipflip_bonus
+                } else {
+                    0.0
+                };
                 let wp_mult = if part_n.is_head {
                     active.head_value(part_n.multiplier, wp_rate)
+                        + if active.headshot_multiplier.is_none() { wp_rate * mercy_extra } else { 0.0 }
                 } else {
-                    part_n.multiplier + wp_rate * active.weakpoint_damage
+                    part_n.multiplier + wp_rate * (active.weakpoint_damage + mercy_extra)
                 };
                 let pf = wp_mult * (1.0 + hb) * (1.0 + hi);
                 let sl = (1.0 + hb) * (1.0 + hi);

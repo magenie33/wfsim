@@ -354,6 +354,11 @@ impl ModEffect {
             }
             StatusDuration(v) => format!("{} Status Duration", pct(v)),
             WeakpointDamage(v) => format!("{} Weak Point Damage", pct(v)),
+            MercyWeakpointDamage(v) => {
+                format!("{} Weak Point Damage against Mercy-eligible targets", pct(v))
+            }
+            WeakpointVoidProcSeconds(v) => format!("On Weak Point Hit: {v}s Void Status"),
+            PunctureMaxStacks(v) => format!("+{v} Max Puncture Status Stacks"),
             HeadshotDamage(v) => format!("{} Headshot Damage", pct(v)),
             WeakpointCritChance(v) => format!("{} Weak Point Crit Chance", pct(v)),
             OnKillCritDamage { bonus, duration } => {

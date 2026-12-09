@@ -1,0 +1,17 @@
+id: sensate_shot
+name: Sensate Shot
+rarity: uncommon
+polarity: naramon
+base_drain: 6
+max_rank: 5
+internal_name: /Lotus/Upgrades/Mods/Pistol/WeaponTauDamageMod
+description: "+X% Tau Damage"
+
+effects:
+  - kind: elemental_damage_bonus
+    element: tau
+    rank0: 0.15
+    rankMax: 0.9
+
+source:
+  url: https://wiki.warframe.com/w/Sensate_Shot

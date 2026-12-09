@@ -1,0 +1,19 @@
+id: sensate_claws
+name: Sensate Claws
+rarity: rare
+polarity: naramon
+base_drain: 4
+max_rank: 5
+internal_name: /Lotus/Upgrades/Mods/Sentinel/Kubrow/KubrowTauMod
+compat: beast_claws
+precept: false
+description: "+X% Tau Damage"
+
+effects:
+  - kind: elemental_damage_bonus
+    element: tau
+    rank0: 0.15
+    rankMax: 0.9
+
+source:
+  url: https://wiki.warframe.com/w/Sensate_Claws

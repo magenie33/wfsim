@@ -16,6 +16,7 @@ internal_name: /Lotus/Types/Friendly/Pets/BeastWeapons/VenariPrimePetWeapon
 weakness_bonus: 0.0
 co_behavior: additive_with_base_damage
 attack:
+  conversion_sets_element_priority: true
   trigger: melee
   shot_type: hit_scan
   fire_rate: 1.0

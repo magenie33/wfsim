@@ -533,6 +533,13 @@ warframe_mod_descriptions:
     - "Ampliação - Metamorfose: a outra metade da Equinox se libertará, causando 150% de dano durante 8s."
     - "Ampliação - Metamorfose: a outra metade da Equinox se libertará, causando 200% de dano durante 9s."
     - "Ampliação - Metamorfose: a outra metade da Equinox se libertará, causando 300% de dano durante 10s."
+  elemental_focus:
+    - "O Esquadrão recebe +2% de Chance de Status."
+    - "O Esquadrão recebe +4% de Chance de Status."
+    - "O Esquadrão recebe +6% de Chance de Status."
+    - "O Esquadrão recebe +8% de Chance de Status."
+    - "O Esquadrão recebe +10% de Chance de Status."
+    - "O Esquadrão recebe +12% de Chance de Status."
   elemental_sandstorm:
     - "Ampliação - Tempestade de Areia: a habilidade receberá 20% de Alcance e concederá 25% de Chance de causar Efeitos de Status com base nos tipos de Dano da Arma Corpo a Corpo equipada."
     - "Ampliação - Tempestade de Areia: a habilidade receberá 30% de Alcance e concederá 50% de Chance de causar Efeitos de Status com base nos tipos de Dano da Arma Corpo a Corpo equipada."
@@ -2442,6 +2449,13 @@ warframe_arcane_descriptions:
     - "No Acerto Crítico:\n60% de chance de +120% de Dano Corpo a Corpo a Armas Brancas durante 18s\n+1 Reanimação Arcana"
     - "No Acerto Crítico:\n60% de chance de +150% de Dano Corpo a Corpo a Armas Brancas durante 18s\n+1 Reanimação Arcana"
     - "No Acerto Crítico:\n60% de chance de +180% de Dano Corpo a Corpo a Armas Brancas durante 18s\n+1 Reanimação Arcana"
+  arcane_glacier:
+    - "Ao infligir o Efeito de Status Glacial com uma habilidade:\nAplicará +10% de Dano da Habilidade em alvos afetados pelo Efeito de Status Glacial. por 7s"
+    - "Ao infligir o Efeito de Status Glacial com uma habilidade:\nAplicará +20% de Dano da Habilidade em alvos afetados pelo Efeito de Status Glacial. por 7s"
+    - "Ao infligir o Efeito de Status Glacial com uma habilidade:\nAplicará +30% de Dano da Habilidade em alvos afetados pelo Efeito de Status Glacial. por 7s"
+    - "Ao infligir o Efeito de Status Glacial com uma habilidade:\nAplicará +40% de Dano da Habilidade em alvos afetados pelo Efeito de Status Glacial. por 7s\n+1 Reanimação Arcana"
+    - "Ao infligir o Efeito de Status Glacial com uma habilidade:\nAplicará +50% de Dano da Habilidade em alvos afetados pelo Efeito de Status Glacial. por 7s\n+1 Reanimação Arcana"
+    - "Ao infligir o Efeito de Status Glacial com uma habilidade:\nAplicará +60% de Dano da Habilidade em alvos afetados pelo Efeito de Status Glacial. por 7s\n+1 Reanimação Arcana"
   arcane_grace:
     - "Ao Receber Dano à Vida:\n9% de chance de +1% de Regeneração de Vida/s durante 9s"
     - "Ao Receber Dano à Vida:\n9% de chance de +2% de Regeneração de Vida/s durante 9s"
@@ -2575,6 +2589,13 @@ warframe_arcane_descriptions:
     - "No Acerto de Precisão:\n15% de chance de +120% de Dano para Armas Primárias durante 24s\n+1 Reanimação Arcana"
     - "No Acerto de Precisão:\n15% de chance de +150% de Dano para Armas Primárias durante 24s\n+1 Reanimação Arcana"
     - "No Acerto de Precisão:\n15% de chance de +180% de Dano para Armas Primárias durante 24s\n+1 Reanimação Arcana"
+  arcane_rapport:
+    - "Ao causar Dano Explosivo com uma habilidade: aumentará o Dano da Arma do Companheiro em 50% por 5s."
+    - "Ao causar Dano Explosivo com uma habilidade: aumentará o Dano da Arma do Companheiro em 100% por 5s."
+    - "Ao causar Dano Explosivo com uma habilidade: aumentará o Dano da Arma do Companheiro em 150% por 5s."
+    - "Ao causar Dano Explosivo com uma habilidade: aumentará o Dano da Arma do Companheiro em 200% por 5s.\n+1 Reanimação Arcana"
+    - "Ao causar Dano Explosivo com uma habilidade: aumentará o Dano da Arma do Companheiro em 250% por 5s.\n+1 Reanimação Arcana"
+    - "Ao causar Dano Explosivo com uma habilidade: aumentará o Dano da Arma do Companheiro em 300% por 5s.\n+1 Reanimação Arcana"
   arcane_reaper:
     - "Ao Eliminar Inimigos no Corpo a corpo:\n+4 de Regeneração de Vida/s e +110 Armadura durante 10s."
     - "Ao Eliminar Inimigos no Corpo a corpo:\n+8 de Regeneração de Vida/s e +220 Armadura durante 10s."
@@ -3646,6 +3667,13 @@ companion_mod_descriptions:
     - "Explodirá quando incapacitado, derrubando inimigos próximos e causando 400 Dano Explosivo em um raio de 12m."
     - "Explodirá quando incapacitado, derrubando inimigos próximos e causando 500 Dano Explosivo em um raio de 15m."
     - "Explodirá quando incapacitado, derrubando inimigos próximos e causando 600 Dano Explosivo em um raio de 18m."
+  sensate_claws:
+    - "+15% de Dano Tau"
+    - "+30% de Dano Tau"
+    - "+45% de Dano Tau"
+    - "+60% de Dano Tau"
+    - "+75% de Dano Tau"
+    - "+90% de Dano Tau"
   sepsis_claws:
     - "+30% de Tóxico\n+30% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Tóxico."
     - "+60% de Tóxico\n+60% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Tóxico."

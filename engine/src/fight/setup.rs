@@ -1718,6 +1718,15 @@ impl FightParams {
             reload_bonus: panel.reload_bonus,
             reload_from_empty_speed: panel.reload_from_empty_speed,
             weakpoint_damage: panel.weakpoint_damage,
+            mercy_weakpoint_damage: panel.mercy_weakpoint_damage,
+            puncture_max_stacks_bonus: panel.puncture_max_stacks_bonus,
+            weakpoint_void_proc_seconds: panel.weakpoint_void_proc_seconds,
+            status_spread_chance: panel
+                .indirect
+                .iter()
+                .filter(|(s, _)| *s == crate::model::IndirectStat::StatusSpread)
+                .map(|(_, v)| *v)
+                .sum(),
             headshot_multiplier: panel.headshot_multiplier,
             crit_tier_upgrade_chance: panel.crit_tier_upgrade_chance,
             slash_on_crit: panel.slash_on_crit,

@@ -533,6 +533,13 @@ warframe_mod_descriptions:
     - "메타모르포시스 개조: 이쿼녹스의 다른 형태가 깨어나 8초 동안 단독으로 행동하며, 150%의 피해를 가합니다."
     - "메타모르포시스 개조: 이쿼녹스의 다른 형태가 깨어나 9초 동안 단독으로 행동하며, 200%의 피해를 가합니다."
     - "메타모르포시스 개조: 이쿼녹스의 다른 형태가 깨어나 10초 동안 단독으로 행동하며, 300%의 피해를 가합니다."
+  elemental_focus:
+    - "Squad Receives +2% Status Chance"
+    - "Squad Receives +4% Status Chance"
+    - "Squad Receives +6% Status Chance"
+    - "Squad Receives +8% Status Chance"
+    - "Squad Receives +10% Status Chance"
+    - "Squad Receives +12% Status Chance"
   elemental_sandstorm:
     - "샌드스톰 개조: 샌드스톰의 어빌리티 거리가 20% 증가하며 25%의 확률로 이나로스가 장비한 근접 무기의 속성에 따른 상태 이상 효과를 가하게 됩니다."
     - "샌드스톰 개조: 샌드스톰의 어빌리티 거리가 30% 증가하며 50%의 확률로 이나로스가 장비한 근접 무기의 속성에 따른 상태 이상 효과를 가하게 됩니다."
@@ -2442,6 +2449,13 @@ warframe_arcane_descriptions:
     - "치명타 발생 시:\n60% 확률로 18초 동안 근접 무기에 +120% 근접 피해\n+1 아케인 부활"
     - "치명타 발생 시:\n60% 확률로 18초 동안 근접 무기에 +150% 근접 피해\n+1 아케인 부활"
     - "치명타 발생 시:\n60% 확률로 18초 동안 근접 무기에 +180% 근접 피해\n+1 아케인 부활"
+  arcane_glacier:
+    - "On Ability Cold Status:\n7초 동안 +10% Ability Damage on targets affected by Cold Status."
+    - "On Ability Cold Status:\n7초 동안 +20% Ability Damage on targets affected by Cold Status."
+    - "On Ability Cold Status:\n7초 동안 +30% Ability Damage on targets affected by Cold Status."
+    - "On Ability Cold Status:\n7초 동안 +40% Ability Damage on targets affected by Cold Status.\n+1 아케인 부활"
+    - "On Ability Cold Status:\n7초 동안 +50% Ability Damage on targets affected by Cold Status.\n+1 아케인 부활"
+    - "On Ability Cold Status:\n7초 동안 +60% Ability Damage on targets affected by Cold Status.\n+1 아케인 부활"
   arcane_grace:
     - "체력에 피해를 입을 시:\n9% 확률로 9초 동안 초당 +1% 체력 재생"
     - "체력에 피해를 입을 시:\n9% 확률로 9초 동안 초당 +2% 체력 재생"
@@ -2575,6 +2589,13 @@ warframe_arcane_descriptions:
     - "헤드샷을 맞출 시:\n15% 확률로 24초 동안 주무기에 +120% 피해\n+1 아케인 부활"
     - "헤드샷을 맞출 시:\n15% 확률로 24초 동안 주무기에 +150% 피해\n+1 아케인 부활"
     - "헤드샷을 맞출 시:\n15% 확률로 24초 동안 주무기에 +180% 피해\n+1 아케인 부활"
+  arcane_rapport:
+    - "On Ability Blast Damage: Companion Weapon damage increased by 50% for 5s."
+    - "On Ability Blast Damage: Companion Weapon damage increased by 100% for 5s."
+    - "On Ability Blast Damage: Companion Weapon damage increased by 150% for 5s."
+    - "On Ability Blast Damage: Companion Weapon damage increased by 200% for 5s.\n+1 아케인 부활"
+    - "On Ability Blast Damage: Companion Weapon damage increased by 250% for 5s.\n+1 아케인 부활"
+    - "On Ability Blast Damage: Companion Weapon damage increased by 300% for 5s.\n+1 아케인 부활"
   arcane_reaper:
     - "근접 처치 시:\n10초 동안 초당 +4 체력 재생 및 +110 방어력."
     - "근접 처치 시:\n10초 동안 초당 +8 체력 재생 및 +220 방어력."
@@ -3646,6 +3667,13 @@ companion_mod_descriptions:
     - "무력화 시 폭발하며, 주변 12m 내의 적에게 400의 폭발 피해를 입히고 쓰러뜨립니다."
     - "무력화 시 폭발하며, 주변 15m 내의 적에게 500의 폭발 피해를 입히고 쓰러뜨립니다."
     - "무력화 시 폭발하며, 주변 18m 내의 적에게 600의 폭발 피해를 입히고 쓰러뜨립니다."
+  sensate_claws:
+    - "+15%  타우 피해"
+    - "+30%  타우 피해"
+    - "+45%  타우 피해"
+    - "+60%  타우 피해"
+    - "+75%  타우 피해"
+    - "+90%  타우 피해"
   sepsis_claws:
     - "+30% 독성\n+30% 상태 이상 확률\n클로의 모든 원소 피해를 독성 피해로 전환"
     - "+60% 독성\n+60% 상태 이상 확률\n클로의 모든 원소 피해를 독성 피해로 전환"

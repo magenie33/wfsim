@@ -1,0 +1,17 @@
+id: sensate_barrel
+name: Sensate Barrel
+rarity: uncommon
+polarity: naramon
+base_drain: 4
+max_rank: 5
+internal_name: /Lotus/Upgrades/Mods/Archwing/Rifle/ArchwingWeaponTauDamageMod
+description: "+X% Tau Damage"
+
+effects:
+  - kind: elemental_damage_bonus
+    element: tau
+    rank0: 0.2
+    rankMax: 1.2
+
+source:
+  url: https://wiki.warframe.com/w/Sensate_Barrel

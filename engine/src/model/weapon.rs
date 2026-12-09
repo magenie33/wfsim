@@ -1163,6 +1163,7 @@ pub struct WeaponBase {
     pub knockdown_on_contact: bool,
     pub forced_impact_range: Option<crate::model::ImpactProcRange>,
     pub separate_innate_element: Option<DamageType>,
+    pub conversion_sets_element_priority: bool,
     /// ONE PULL, ONE ELEMENT EACH — see
     /// `data::weapons::AttackSpec::pellet_elements`. Empty on every weapon
     /// whose projectiles share an element, which is all but one of them.

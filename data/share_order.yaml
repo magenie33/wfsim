@@ -7,8 +7,8 @@
 #
 # Never edit by hand: run the generator, which only ever appends.
 #
-digest: 113f16c2a00d4312
-count: 3999
+digest: 90d894c825426dfa
+count: 4013
 ids:
   - acceltra
   - acceltra_prime
@@ -4009,3 +4009,17 @@ ids:
   - kinbound_gunslinger
   - kinbound_hornet_strike
   - overkill
+  - death_sender
+  - exploitation
+  - final_mercy
+  - point_attraction
+  - sensate_barrel
+  - sensate_claws
+  - sensate_rounds
+  - sensate_shell
+  - sensate_shot
+  - sensate_strike
+  - melee_scourge
+  - primary_darkshot
+  - secondary_dauntless
+  - shotgun_chipflip

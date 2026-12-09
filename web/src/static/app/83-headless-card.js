@@ -92,7 +92,8 @@ function headlessApplyNames(meta, i18n) {
 /// with "Void" off the wire or "void" off a yaml token, and one answer is owed.
 const headlessDT = (i18n, ty) => {
   const k = String(ty).toLowerCase();
-  return headlessLN(i18n, "damage_types", k, k.charAt(0).toUpperCase() + k.slice(1));
+  const fallback = k.split("_").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  return headlessLN(i18n, "damage_types", k, fallback);
 };
 
 /// AN ENGINE-GENERATED LINE in the locale: a string the overlay states whole is

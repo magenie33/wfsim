@@ -458,6 +458,9 @@ pub(crate) fn damage_type(name: &str) -> DamageType {
         // Haalvu is the first player weapon that does. Its STATUS is Status
         // Chance Vulnerability — `fight::debuffs::DebuffState::tau`.
         "tau" => DamageType::Tau,
+        "tau_impact" => DamageType::TauImpact,
+        "tau_puncture" => DamageType::TauPuncture,
+        "tau_slash" => DamageType::TauSlash,
         other => panic!("unknown damage type in weapon data: {other}"),
     }
 }

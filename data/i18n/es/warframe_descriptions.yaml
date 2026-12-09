@@ -533,6 +533,13 @@ warframe_mod_descriptions:
     - "Aumento de Metamorfosis: la otra mitad de Equinox se libera durante 8 s, causando 150 % de daño."
     - "Aumento de Metamorfosis: la otra mitad de Equinox se libera durante 9 s, causando 200 % de daño."
     - "Aumento de Metamorfosis: la otra mitad de Equinox se libera durante 10 s, causando 300 % de daño."
+  elemental_focus:
+    - "Squad Receives +2% Status Chance"
+    - "Squad Receives +4% Status Chance"
+    - "Squad Receives +6% Status Chance"
+    - "Squad Receives +8% Status Chance"
+    - "Squad Receives +10% Status Chance"
+    - "Squad Receives +12% Status Chance"
   elemental_sandstorm:
     - "Aumento de Tormenta de arena: Tormenta de arena gana un 20 % de rango de habilidad y tiene un 25 % de probabilidad de infligir efectos de estado basados en los tipos de daño del arma cuerpo a cuerpo equipada."
     - "Aumento de Tormenta de arena: Tormenta de arena gana un 30 % de rango de habilidad y tiene un 50 % de probabilidad de infligir efectos de estado basados en los tipos de daño del arma cuerpo a cuerpo equipada."
@@ -2442,6 +2449,13 @@ warframe_arcane_descriptions:
     - "Al hacer daño crítico:\n60% de probabilidad de +120 % de daño cuerpo a cuerpo para armas de cuerpo a cuerpo durante 18s\n+1 Revivir Arcano"
     - "Al hacer daño crítico:\n60% de probabilidad de +150 % de daño cuerpo a cuerpo para armas de cuerpo a cuerpo durante 18s\n+1 Revivir Arcano"
     - "Al hacer daño crítico:\n60% de probabilidad de +180 % de daño cuerpo a cuerpo para armas de cuerpo a cuerpo durante 18s\n+1 Revivir Arcano"
+  arcane_glacier:
+    - "On Ability Cold Status:\n+10% Ability Damage on targets affected by Cold Status. por 7s."
+    - "On Ability Cold Status:\n+20% Ability Damage on targets affected by Cold Status. por 7s."
+    - "On Ability Cold Status:\n+30% Ability Damage on targets affected by Cold Status. por 7s."
+    - "On Ability Cold Status:\n+40% Ability Damage on targets affected by Cold Status. por 7s.\n+1 Revivir Arcano"
+    - "On Ability Cold Status:\n+50% Ability Damage on targets affected by Cold Status. por 7s.\n+1 Revivir Arcano"
+    - "On Ability Cold Status:\n+60% Ability Damage on targets affected by Cold Status. por 7s.\n+1 Revivir Arcano"
   arcane_grace:
     - "En daño a salud:\n9% de probabilidad de +1% de regeneración de salud/s durante 9s"
     - "En daño a salud:\n9% de probabilidad de +2% de regeneración de salud/s durante 9s"
@@ -2575,6 +2589,13 @@ warframe_arcane_descriptions:
     - "Al disparar a la cabeza:\n15% de probabilidad de +120% de daño para armas primarias durante 24s\n+1 Revivir Arcano"
     - "Al disparar a la cabeza:\n15% de probabilidad de +150% de daño para armas primarias durante 24s\n+1 Revivir Arcano"
     - "Al disparar a la cabeza:\n15% de probabilidad de +180% de daño para armas primarias durante 24s\n+1 Revivir Arcano"
+  arcane_rapport:
+    - "On Ability Blast Damage: Companion Weapon damage increased by 50% for 5s."
+    - "On Ability Blast Damage: Companion Weapon damage increased by 100% for 5s."
+    - "On Ability Blast Damage: Companion Weapon damage increased by 150% for 5s."
+    - "On Ability Blast Damage: Companion Weapon damage increased by 200% for 5s.\n+1 Revivir Arcano"
+    - "On Ability Blast Damage: Companion Weapon damage increased by 250% for 5s.\n+1 Revivir Arcano"
+    - "On Ability Blast Damage: Companion Weapon damage increased by 300% for 5s.\n+1 Revivir Arcano"
   arcane_reaper:
     - "Al asesinar con cuerpo a cuerpo:\n+4 de regeneración de salud/s y +110 de armadura por 10 s."
     - "Al asesinar con cuerpo a cuerpo:\n+8 de regeneración de salud/s y +220 de armadura por 10 s."
@@ -3646,6 +3667,13 @@ companion_mod_descriptions:
     - "Explota al estar incapacitado, causando 400 de daño de explosión en un radio de 12 m y derribando a los enemigos cercanos."
     - "Explota al estar incapacitado, causando 500 de daño de explosión en un radio de 15 m y derribando a los enemigos cercanos."
     - "Explota al estar incapacitado, causando 600 de daño de explosión en un radio de 18 m y derribando a los enemigos cercanos."
+  sensate_claws:
+    - "+15 % de daño Tau"
+    - "+30 % de daño Tau"
+    - "+45 % de daño Tau"
+    - "+60 % de daño Tau"
+    - "+75 % de daño Tau"
+    - "+90 % de daño Tau"
   sepsis_claws:
     - "+30% de toxina\n+30% de probabilidad de estado\nConvierte todo el daño elemental de estas garras en daño de toxina"
     - "+60% de toxina\n+60% de probabilidad de estado\nConvierte todo el daño elemental de estas garras en daño de toxina"

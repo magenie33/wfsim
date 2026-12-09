@@ -312,6 +312,28 @@ order dependence remains a top calibration target (CORE.md §3).
 
 ---
 
+### Tau-physical coalescing
+
+Added `Tau` elemental mods (`Sensate Rounds` / `Shell` / `Shot` / `Strike` /
+`Claws` / `Barrel`) stay out of the primary elemental hierarchy and sit at the
+tail of the weapon's coalescing order. When at least one physical (`Impact`,
+`Puncture`, `Slash`) mod is equipped (or a damage-conversion mod sets physical
+element priority, as on `Venari Claws` and `Venari Prime Claws`) and that
+physical channel is strictly positive on the weapon, the first such physical
+mod in slot order (`slot 0 -> slot 7`) absorbs the entire `Tau` channel into
+its composite damage and status type (`TauImpact`, `TauPuncture`, or
+`TauSlash`), invariant to where the `Sensate` mod is placed; any second
+equipped physical mod remains pure physical, and without an equipped positive
+physical mod `Tau` remains pure `Tau`.
+
+`TauImpact`, `TauPuncture`, and `TauSlash` have `1.0x` neutral faction
+multipliers across all enemy vulnerability columns and count alongside pure
+`Tau` as four distinct status types (`8.0 s` base duration; `10 / 8 / 10`
+normal stack caps, `4 / 4 / 4` on VIPs) for Condition Overload. `TauPuncture`
+(`DamageLink`) redirects `15% + 5% × (stacks - 1)` per linked enemy (capped at
+`80%` total across all linked enemies, scaled proportionally above `80%`) of
+incoming unblocked player damage onto the linked targets.
+
 ### Target-selected elemental damage
 
 Sentient Incision adds `ModifiedBase × rank bonus` to the finished attack

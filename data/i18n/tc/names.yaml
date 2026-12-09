@@ -1266,6 +1266,16 @@ mods:
   kinbound_gunslinger: 胞絆 神槍手
   kinbound_hornet_strike: 胞絆 黃蜂螫刺
   overkill: 過度殺戮
+  death_sender: 死亡使者
+  exploitation: 趁虛而入
+  final_mercy: 最終慈悲
+  point_attraction: 定點吸引
+  sensate_barrel: 感智槍管
+  sensate_claws: 感智爪子
+  sensate_rounds: 感智彈頭
+  sensate_shell: 感智彈丸
+  sensate_shot: 感智射擊
+  sensate_strike: 感智打擊
 
 arcanes:
   akimbo_slip_shot: "雙槍滑溜射擊"
@@ -1322,6 +1332,10 @@ arcanes:
   secondary_shiver: "次要寒顫"
   secondary_surge: "次要遽湧"
   shotgun_vendetta: "霰彈槍仇殺"
+  melee_scourge: 近戰天譴
+  primary_darkshot: 主要暗射
+  secondary_dauntless: 次要無畏
+  shotgun_chipflip: 霰彈槍擲籌碼
 
 auras:
   aerodynamic: "空氣動力"
@@ -1362,6 +1376,7 @@ auras:
   toxin_resistance: "毒素抵抗"
   worthy_comradery: "信賴情誼"
   sentient_training: Sentient 訓練
+  elemental_focus: 元素聚焦
 
 warframe_mods:
   abating_link: "耗弱連結"
@@ -1760,6 +1775,11 @@ warframe_arcanes:
   theorem_contagion: "定理觸染"
   theorem_demulcent: "定理緩和"
   theorem_infection: "定理感染"
+  arcane_excision: 切除賦能
+  arcane_glacier: 冰川賦能
+  arcane_investment: 投資賦能
+  arcane_rapport: 默契賦能
+  arcane_transposition: 調換賦能
 
 artifact_mods:
   da_ren: "達仁"
@@ -1949,6 +1969,7 @@ companion_mods:
   shocking_claws: 電擊爪子
   swipe: 揮擊
   venom_teeth: 劇毒之牙
+  sensate_claws: 感智爪子
 
 companions:
   adarza_kavat: "鏡像型庫娃"

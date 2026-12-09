@@ -962,6 +962,9 @@ pub struct ResolvedPanel {
     /// Σ LISTED Weak Point damage (Acuity). Sim: +1.5× this on the part
     /// multiplier of true weak points, before the headshot bracket.
     pub weakpoint_damage: f64,
+    pub mercy_weakpoint_damage: f64,
+    pub puncture_max_stacks_bonus: usize,
+    pub weakpoint_void_proc_seconds: f64,
     /// The weapon's own headshot multiplier where it overrules the enemy body
     /// part's — see `data::weapons::WeaponSpec::headshot_multiplier`. `None` on
     /// every weapon whose head is worth what the body part says.

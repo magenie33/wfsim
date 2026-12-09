@@ -90,6 +90,7 @@ pub(super) fn element(name: &str) -> Option<DamageType> {
         "impact" => Impact,
         "puncture" => Puncture,
         "slash" => Slash,
+        "tau" => Tau,
         _ => return None,
     })
 }
@@ -764,6 +765,9 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
         "volatile_variant_instant_barb" => ModEffect::VolatileVariantInstantBarb,
         "flat_blast_radius" => ModEffect::FlatBlastRadius(max("rankMax")),
         "radial_status_chance_bonus" => ModEffect::RadialStatusChanceBonus(max("rankMax")),
+        "puncture_max_stacks" => ModEffect::PunctureMaxStacks(u(v, "value").max(max("rankMax") as u32)),
+        "mercy_weakpoint_damage" => ModEffect::MercyWeakpointDamage(max("rankMax")),
+        "weakpoint_void_proc_seconds" => ModEffect::WeakpointVoidProcSeconds(max("rankMax")),
         // Scoping markers (weapon_scoped) or an effect not yet modeled:
         // load the mod without this effect.
         _ => return None,

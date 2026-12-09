@@ -824,6 +824,11 @@ mod_descriptions:
     - "+100% шанс крит. урона\n+0.5 'Последовательности'"
     - "+150% шанс крит. урона\n+0.8 'Последовательности'"
     - "+200% шанс крит. урона\n+1 'Последовательности'"
+  death_sender:
+    - "+150% Weakpoint Damage to enemies open to Mercy Kills"
+    - "+200% Weakpoint Damage to enemies open to Mercy Kills"
+    - "+250% Weakpoint Damage to enemies open to Mercy Kills"
+    - "+300% Weakpoint Damage to enemies open to Mercy Kills"
   deep_freeze:
     - "+15% урона холодом"
     - "+30% урона холодом"
@@ -1057,6 +1062,11 @@ mod_descriptions:
     - "x1.2 к урону Шёпоту"
     - "x1.25 к урону Шёпоту"
     - "x1.3 к урону Шёпоту"
+  exploitation:
+    - "+150% Weakpoint Damage to enemies open to Mercy Kills"
+    - "+200% Weakpoint Damage to enemies open to Mercy Kills"
+    - "+250% Weakpoint Damage to enemies open to Mercy Kills"
+    - "+300% Weakpoint Damage to enemies open to Mercy Kills"
   exposing_harpoon:
     - "Притягивание врага увеличит шанс критического урона на 100% в течение 15c."
     - "Притягивание врага увеличит шанс критического урона на 130% в течение 15c."
@@ -1095,6 +1105,11 @@ mod_descriptions:
     - "+60% урона токсином"
     - "+75% урона токсином"
     - "+90% урона токсином"
+  final_mercy:
+    - "+150% Weakpoint Damage to enemies open to Mercy Kills"
+    - "+200% Weakpoint Damage to enemies open to Mercy Kills"
+    - "+250% Weakpoint Damage to enemies open to Mercy Kills"
+    - "+300% Weakpoint Damage to enemies open to Mercy Kills"
   finishing_touch:
     - "+15% урона при добивании"
     - "+30% урона при добивании"
@@ -2141,6 +2156,11 @@ mod_descriptions:
     - "+30% урона токсином\n+30% к шансу статуса"
     - "+45% урона токсином\n+45% к шансу статуса"
     - "+60% урона токсином\n+60% к шансу статуса"
+  point_attraction:
+    - "Weak Point hits apply Void Status effect with a duration of 0.5 sec."
+    - "Weak Point hits apply Void Status effect with a duration of 1 sec."
+    - "Weak Point hits apply Void Status effect with a duration of 1.5 sec."
+    - "Weak Point hits apply Void Status effect with a duration of 2 sec."
   point_blank:
     - "+15% урона"
     - "+30% урона"
@@ -3207,6 +3227,48 @@ mod_descriptions:
     - "Совместим только с полуавтоматическим оружием. Скорость стрельбы не может быть изменена.\n+160% урона\n+1 к пронзанию навылет"
     - "Совместим только с полуавтоматическим оружием. Скорость стрельбы не может быть изменена.\n+200% урона\n+1.25 к пронзанию навылет"
     - "Совместим только с полуавтоматическим оружием. Скорость стрельбы не может быть изменена.\n+240% урона\n+1.5 к пронзанию навылет"
+  sensate_barrel:
+    - "+20% Tau Damage"
+    - "+40% Tau Damage"
+    - "+60% Tau Damage"
+    - "+80% Tau Damage"
+    - "+100% Tau Damage"
+    - "+120% Tau Damage"
+  sensate_claws:
+    - "+15% Tau Damage"
+    - "+30% Tau Damage"
+    - "+45% Tau Damage"
+    - "+60% Tau Damage"
+    - "+75% Tau Damage"
+    - "+90% Tau Damage"
+  sensate_rounds:
+    - "+15% Tau Damage"
+    - "+30% Tau Damage"
+    - "+45% Tau Damage"
+    - "+60% Tau Damage"
+    - "+75% Tau Damage"
+    - "+90% Tau Damage"
+  sensate_shell:
+    - "+15% Tau Damage"
+    - "+30% Tau Damage"
+    - "+45% Tau Damage"
+    - "+60% Tau Damage"
+    - "+75% Tau Damage"
+    - "+90% Tau Damage"
+  sensate_shot:
+    - "+15% Tau Damage"
+    - "+30% Tau Damage"
+    - "+45% Tau Damage"
+    - "+60% Tau Damage"
+    - "+75% Tau Damage"
+    - "+90% Tau Damage"
+  sensate_strike:
+    - "+15% Tau Damage"
+    - "+30% Tau Damage"
+    - "+45% Tau Damage"
+    - "+60% Tau Damage"
+    - "+75% Tau Damage"
+    - "+90% Tau Damage"
   sentient_barrage:
     - "Разряд альтернативного огня теперь имеет нескончаемое пронзание навылет, однако не взрывается в случае столкновения. Каждый враг, попавший под выстрел, восстанавливает один заряд, а восстановление до полной зарядки увеличивает вероятность критического урона и сам критический урон следующего разряда на 50%."
     - "Разряд альтернативного огня теперь имеет нескончаемое пронзание навылет, однако не взрывается в случае столкновения. Каждый враг, попавший под выстрел, восстанавливает один заряд, а восстановление до полной зарядки увеличивает вероятность критического урона и сам критический урон следующего разряда на 100%."
@@ -4115,6 +4177,13 @@ arcane_descriptions:
     - "20% к урону в ближнем бою за каждый 200 текущий щит, вплоть до 420%. Бонус для сверхщитов уменьшен вдвое."
     - "25% к урону в ближнем бою за каждый 200 текущий щит, вплоть до 420%. Бонус для сверхщитов уменьшен вдвое."
     - "30% к урону в ближнем бою за каждый 200 текущий щит, вплоть до 420%. Бонус для сверхщитов уменьшен вдвое."
+  melee_scourge:
+    - "On Melee Hit: 15% chance to apply 2 random Status Effects as long as Combo Count is less than 5x"
+    - "On Melee Hit: 15% chance to apply 3 random Status Effects as long as Combo Count is less than 5x"
+    - "On Melee Hit: 15% chance to apply 4 random Status Effects as long as Combo Count is less than 5x"
+    - "On Melee Hit: 15% chance to apply 5 random Status Effects as long as Combo Count is less than 5x"
+    - "On Melee Hit: 15% chance to apply 6 random Status Effects as long as Combo Count is less than 5x"
+    - "On Melee Hit: 15% chance to apply 7 random Status Effects as long as Combo Count is less than 5x"
   melee_vortex:
     - "Убейте врага, находящегося под действием магнитного статуса, и получите 20% шанс притянуть врагов в радиусе 18 м."
     - "Убейте врага, находящегося под действием магнитного статуса, и получите 25% шанс притянуть врагов в радиусе 18 м."
@@ -4150,6 +4219,13 @@ arcane_descriptions:
     - "При попадании по слабой точке: даёт +20% к шансу статуса и +4% к эффективности боеприпасов на 10 с. Складывается до 10 раз."
     - "При попадании по слабой точке: даёт +25% к шансу статуса и +5% к эффективности боеприпасов на 10 с. Складывается до 10 раз."
     - "При попадании по слабой точке: даёт +30% к шансу статуса и +6% к эффективности боеприпасов на 10 с. Складывается до 10 раз."
+  primary_darkshot:
+    - "On Player Invisible upon damaging Overguard: +50% к шансу критического урона for 4 seconds."
+    - "On Player Invisible upon damaging Overguard: +100% к шансу критического урона for 8 seconds."
+    - "On Player Invisible upon damaging Overguard: +150% к шансу критического урона for 12 seconds."
+    - "On Player Invisible upon damaging Overguard: +200% к шансу критического урона for 16 seconds."
+    - "On Player Invisible upon damaging Overguard: +250% к шансу критического урона for 20 seconds."
+    - "On Player Invisible upon damaging Overguard: +300% к шансу критического урона for 24 seconds."
   primary_deadhead:
     - "При убийстве попаданием по слабой точке:\n+20% урона на 24с. Складывается до 3 раз."
     - "При убийстве попаданием по слабой точке:\n+40% урона на 24с. Складывается до 3 раз."
@@ -4220,6 +4296,13 @@ arcane_descriptions:
     - "При  Пронзании: Цели в радиусе 13 м подвергаются действию 2 стаков  Холода."
     - "При  Пронзании: Цели в радиусе 14 м подвергаются действию 3 стаков  Холода."
     - "При  Пронзании: Цели в радиусе 15 м подвергаются действию 3 стаков  Холода."
+  secondary_dauntless:
+    - "Consume 3 Overguard per hit to increase weapon's base damage by 200% of consumed Overguard."
+    - "Consume 6 Overguard per hit to increase weapon's base damage by 200% of consumed Overguard."
+    - "Consume 9 Overguard per hit to increase weapon's base damage by 200% of consumed Overguard."
+    - "Consume 12 Overguard per hit to increase weapon's base damage by 200% of consumed Overguard."
+    - "Consume 15 Overguard per hit to increase weapon's base damage by 200% of consumed Overguard."
+    - "Consume 18 Overguard per hit to increase weapon's base damage by 200% of consumed Overguard."
   secondary_deadhead:
     - "При убийстве попаданием по слабой точке:\n+20% урона на 24с. Складывается до 3 раз."
     - "При убийстве попаданием по слабой точке:\n+40% урона на 24с. Складывается до 3 раз."
@@ -4297,6 +4380,13 @@ arcane_descriptions:
     - "При применении способности добавляет множитель урона к следующему выстрелу за каждые имеющиеся 200 энергии (складывается до 6 раз)."
     - "При применении способности добавляет множитель урона к следующему выстрелу за каждые имеющиеся 200 энергии (складывается до 7 раз)."
     - "При применении способности добавляет множитель урона к следующему выстрелу за каждые имеющиеся 200 энергии (складывается до 8 раз)."
+  shotgun_chipflip:
+    - "Weak Point hits with 8 pellets: +200% Non-Weak Point Status Chance for 4s.\nNon-Weak Point hits with 8 pellets: +200% Weak Point Damage for 4s"
+    - "Weak Point hits with 7 pellets: +200% Non-Weak Point Status Chance for 4s.\nNon-Weak Point hits with 7 pellets: +200% Weak Point Damage for 4s"
+    - "Weak Point hits with 6 pellets: +200% Non-Weak Point Status Chance for 4s.\nNon-Weak Point hits with 6 pellets: +200% Weak Point Damage for 4s"
+    - "Weak Point hits with 5 pellets: +200% Non-Weak Point Status Chance for 4s.\nNon-Weak Point hits with 5 pellets: +200% Weak Point Damage for 4s"
+    - "Weak Point hits with 4 pellets: +200% Non-Weak Point Status Chance for 4s.\nNon-Weak Point hits with 4 pellets: +200% Weak Point Damage for 4s"
+    - "Weak Point hits with 3 pellets: +200% Non-Weak Point Status Chance for 4s.\nNon-Weak Point hits with 3 pellets: +200% Weak Point Damage for 4s"
   shotgun_vendetta:
     - "Убить из дробовика в пределах 5 м от цели:\n+30% мультивыстрел и +12.5% к скорости перезарядки в течение 15 с."
     - "Убить из дробовика в пределах 5 м от цели:\n+60% мультивыстрел и +25% к скорости перезарядки в течение 15 с."

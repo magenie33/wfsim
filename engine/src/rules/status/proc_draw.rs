@@ -86,6 +86,9 @@ impl<'a> SceneProcDraw<'a> {
     #[inline]
     fn ensure_cdf(&mut self, handlers: SceneProcHandlers) {
         let mask = (handlers.ordinary_mask & ProcCounters::ORDINARY_MASK)
+            | (u32::from(handlers.tau_impact) << 27)
+            | (u32::from(handlers.tau_puncture) << 28)
+            | (u32::from(handlers.tau_slash) << 29)
             | (u32::from(handlers.void) << 30)
             | (u32::from(handlers.tau) << 31);
         if self.key != Some(mask) {
@@ -148,6 +151,9 @@ impl<'a> SceneProcDraw<'a> {
                     choice = match dtype {
                         DamageType::Void => Some(30),
                         DamageType::Tau => Some(31),
+                        DamageType::TauImpact => Some(32),
+                        DamageType::TauPuncture => Some(33),
+                        DamageType::TauSlash => Some(34),
                         other => super::ProcType::from_damage_type(other).map(|p| p.id() as usize),
                     };
                     break;

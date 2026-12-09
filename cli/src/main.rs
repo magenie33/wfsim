@@ -23,6 +23,10 @@ use wfsim_engine::rules::scaling;
 
 fn dual_toxocyst_baseline() -> FightParams {
     FightParams {
+        mercy_weakpoint_damage: 0.0,
+        puncture_max_stacks_bonus: 0,
+        weakpoint_void_proc_seconds: 0.0,
+        status_spread_chance: 0.0,
         consume_ammo_only_on_hit: false,
         impact_radial: None,
         max_live_projectiles: None,

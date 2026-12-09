@@ -1,0 +1,13 @@
+id: arcane_rapport
+name: "Arcane Rapport"
+rarity: rare
+max_rank: 5
+internal_name: /Lotus/Upgrades/CosmeticEnhancers/Offensive/CompanionDamageOnAbilityBlast
+description: "On Ability Blast Damage: Companions gain +300% Damage for 5s."
+
+effects:
+  - kind: unmodelled
+    text: "On Ability Blast Damage: Companions gain +300% Damage for 5s."
+
+source:
+  url: https://wiki.warframe.com/w/Arcane_Rapport

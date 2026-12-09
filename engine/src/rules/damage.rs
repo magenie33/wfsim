@@ -31,6 +31,9 @@ pub enum DamageType {
     True,
     Void,
     Tau,
+    TauImpact,
+    TauPuncture,
+    TauSlash,
     /// Hidden type (`DT_CINEMATIC_DAMAGE`, once nicknamed "Finishing
     /// Damage"): no faction modifiers anywhere, damages health/shields/
     /// overguard, bypasses **armor** DR only (not other DR sources), not
@@ -91,7 +94,7 @@ impl ForcedProcs {
 #[wfsim_gas_macro::metered]
 impl DamageType {
     /// Every damage type, in declaration order (indexes match `as usize`).
-    pub const ALL: [DamageType; 17] = [
+    pub const ALL: [DamageType; 20] = [
         DamageType::Impact,
         DamageType::Puncture,
         DamageType::Slash,
@@ -108,6 +111,9 @@ impl DamageType {
         DamageType::True,
         DamageType::Void,
         DamageType::Tau,
+        DamageType::TauImpact,
+        DamageType::TauPuncture,
+        DamageType::TauSlash,
         DamageType::Cinematic,
     ];
 
@@ -133,6 +139,9 @@ impl DamageType {
             "true" => DamageType::True,
             "void" => DamageType::Void,
             "tau" => DamageType::Tau,
+            "tau_impact" => DamageType::TauImpact,
+            "tau_puncture" => DamageType::TauPuncture,
+            "tau_slash" => DamageType::TauSlash,
             "cinematic" => DamageType::Cinematic,
             _ => return None,
         })
@@ -158,6 +167,9 @@ impl DamageType {
             DamageType::True => "true",
             DamageType::Void => "void",
             DamageType::Tau => "tau",
+            DamageType::TauImpact => "tau_impact",
+            DamageType::TauPuncture => "tau_puncture",
+            DamageType::TauSlash => "tau_slash",
             DamageType::Cinematic => "cinematic",
         }
     }
@@ -184,6 +196,16 @@ impl DamageType {
                 | DamageType::Radiation
                 | DamageType::Viral
         )
+    }
+
+    /// Physical + Tau composite formed when an equipped physical mod coalesces with Tau.
+    pub fn tau_composite(self) -> Option<DamageType> {
+        match self {
+            DamageType::Impact => Some(DamageType::TauImpact),
+            DamageType::Puncture => Some(DamageType::TauPuncture),
+            DamageType::Slash => Some(DamageType::TauSlash),
+            _ => None,
+        }
     }
 }
 

@@ -19,11 +19,23 @@ pub struct SceneProcHandlers {
     pub ordinary_mask: u32,
     pub void: bool,
     pub tau: bool,
+    pub tau_impact: bool,
+    pub tau_puncture: bool,
+    pub tau_slash: bool,
 }
 
 #[wfsim_gas_macro::metered]
 impl SceneProcHandlers {
-    pub fn all() -> Self { Self { ordinary_mask: ProcCounters::ORDINARY_MASK, void: true, tau: true } }
+    pub fn all() -> Self {
+        Self {
+            ordinary_mask: ProcCounters::ORDINARY_MASK,
+            void: true,
+            tau: true,
+            tau_impact: true,
+            tau_puncture: true,
+            tau_slash: true,
+        }
+    }
 
     /// Wiki scene eligibility fallback, pending native per-enemy graph bindings.
     pub fn from_scene_immunity(immune: &[DamageType]) -> Self {
@@ -33,6 +45,9 @@ impl SceneProcHandlers {
         }
         handlers.void = !immune.contains(&DamageType::Void);
         handlers.tau = !immune.contains(&DamageType::Tau);
+        handlers.tau_impact = !immune.contains(&DamageType::TauImpact);
+        handlers.tau_puncture = !immune.contains(&DamageType::TauPuncture);
+        handlers.tau_slash = !immune.contains(&DamageType::TauSlash);
         handlers
     }
 }
@@ -91,12 +106,12 @@ pub fn magnetic_break_normalized_source(source: f64, weapon_weakness_bonus: f64,
 }
 
 
-pub(crate) const SCENE_CDF_CAP: usize = 15;
+pub(crate) const SCENE_CDF_CAP: usize = 18;
 
 #[cfg(test)]
 #[wfsim_gas_macro::metered]
-pub(crate) fn scene_weights(vector: &DamageVector, handlers: SceneProcHandlers) -> [f32; 32] {
-    let mut weights = [0.0; 32];
+pub(crate) fn scene_weights(vector: &DamageVector, handlers: SceneProcHandlers) -> [f32; 35] {
+    let mut weights = [0.0; 35];
     for (index, weight) in weights.iter_mut().enumerate().take(13) {
         if handlers.ordinary_mask & (1 << index) == 0 { continue; }
         let kind = ORDINARY_DAMAGE_TYPES[index];
@@ -105,6 +120,9 @@ pub(crate) fn scene_weights(vector: &DamageVector, handlers: SceneProcHandlers) 
     }
     if handlers.void { weights[30] = (vector.get(DamageType::Void) as f32).max(0.0); }
     if handlers.tau { weights[31] = (vector.get(DamageType::Tau) as f32).max(0.0); }
+    if handlers.tau_impact { weights[32] = (vector.get(DamageType::TauImpact) as f32).max(0.0); }
+    if handlers.tau_puncture { weights[33] = (vector.get(DamageType::TauPuncture) as f32).max(0.0); }
+    if handlers.tau_slash { weights[34] = (vector.get(DamageType::TauSlash) as f32).max(0.0); }
     weights
 }
 
@@ -143,6 +161,20 @@ pub(crate) fn build_scene_cdf(
             total += component;
             entries[len] = (DamageType::Tau, total);
             len += 1;
+        }
+    }
+    for (on, ty) in [
+        (handlers.tau_impact, DamageType::TauImpact),
+        (handlers.tau_puncture, DamageType::TauPuncture),
+        (handlers.tau_slash, DamageType::TauSlash),
+    ] {
+        if on {
+            let component = vector.get(ty) as f32;
+            if component > 0.0 {
+                total += component;
+                entries[len] = (ty, total);
+                len += 1;
+            }
         }
     }
     (len, total)

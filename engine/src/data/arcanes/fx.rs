@@ -173,6 +173,19 @@ pub struct ArcaneFx {
     /// attack, and the stack cap. Zero = not equipped.
     pub heavy_crit_per_input: f64,
     pub heavy_crit_max_stacks: u32,
+    /// Secondary Dauntless: Overguard threshold/cost per hit and flat `ADD_BASE` damage bonus.
+    pub dauntless_overguard_cost: f64,
+    pub dauntless_flat_base_damage: f64,
+    /// Primary Darkshot: relative critical chance bonus and duration on Overguard hit while invisible.
+    pub darkshot_crit_chance: f64,
+    pub darkshot_duration: f64,
+    /// Shotgun Chipflip: per-shot and multi-hit threshold `N`, bonus (`2.0`), and duration (`4.0`).
+    pub chipflip_threshold: u32,
+    pub chipflip_bonus: f64,
+    pub chipflip_duration: f64,
+    /// Melee Scourge: trigger chance (`0.15`) and distinct random status count (`2..7`) while combo < 5x.
+    pub scourge_chance: f64,
+    pub scourge_count: u32,
 }
 
 impl Default for ArcaneFx {
@@ -216,6 +229,15 @@ impl Default for ArcaneFx {
             displacement_stacks: 0,
             heavy_crit_per_input: 0.0,
             heavy_crit_max_stacks: 0,
+            dauntless_overguard_cost: 0.0,
+            dauntless_flat_base_damage: 0.0,
+            darkshot_crit_chance: 0.0,
+            darkshot_duration: 0.0,
+            chipflip_threshold: 0,
+            chipflip_bonus: 0.0,
+            chipflip_duration: 0.0,
+            scourge_chance: 0.0,
+            scourge_count: 0,
         }
     }
 }
@@ -327,6 +349,23 @@ impl ArcaneFx {
                     out.displacement_stacks = out.displacement_stacks.max(a.displacement_stacks);
                     out.frozen_multiplier *= a.frozen_multiplier;
                     out.crit_damage_per_puncture_chance += a.crit_damage_per_puncture_chance;
+                    if a.dauntless_overguard_cost > 0.0 {
+                        out.dauntless_overguard_cost = a.dauntless_overguard_cost;
+                        out.dauntless_flat_base_damage = a.dauntless_flat_base_damage;
+                    }
+                    if a.darkshot_crit_chance > 0.0 {
+                        out.darkshot_crit_chance += a.darkshot_crit_chance;
+                        out.darkshot_duration = out.darkshot_duration.max(a.darkshot_duration);
+                    }
+                    if a.chipflip_threshold > 0 {
+                        out.chipflip_threshold = a.chipflip_threshold;
+                        out.chipflip_bonus = a.chipflip_bonus;
+                        out.chipflip_duration = a.chipflip_duration;
+                    }
+                    if a.scourge_count > 0 {
+                        out.scourge_chance = a.scourge_chance;
+                        out.scourge_count = a.scourge_count;
+                    }
                 }
                 out
             }

@@ -285,25 +285,34 @@ pub(super) fn gunco_bucket(
             .co_stack
             .as_ref()
             .map_or(0.0, |s| s.per_stack * gal.co.current(at, s.duration) as f64);
-    let cold = debuffs
-        .cold_status_count(at)
-        .min(params.arcane.cold_cap);
+    let raw_cold = debuffs.cold_status_count(at);
+    let cold = raw_cold.min(params.arcane.cold_cap);
+    let glacier_co = if raw_cold > 0 && params.has_any_abilities() {
+        crate::data::abilities::cold_victim_co_at(&params.abilities_now(), at)
+    } else {
+        0.0
+    };
     // Cold-derived CO can display the count in its ledger term. An embedded
     // round also carries the count forward to its first pulse (M118).
     let types = types.unwrap_or_else(|| {
-        if co_rate != 0.0 || params.arcane.per_cold_base_damage != 0.0 || active.embed.is_some() {
+        if co_rate != 0.0
+            || params.arcane.per_cold_base_damage != 0.0
+            || glacier_co != 0.0
+            || active.embed.is_some()
+        {
             debuffs.distinct_statuses() as u32
         } else {
             0
         }
     });
-    let gunco_total = [
+    let gunco_total = ([
         (co_rate, types),
         (params.arcane.per_cold_base_damage, cold),
     ]
     .iter()
     .map(|(rate, count)| rate * *count as f64)
     .sum::<f64>()
+        + glacier_co)
         * co_base.fraction();
     // THE HALF-HEALTH BONUS SHARES THIS BRACKET, so it shares its base fraction
     // too. The Dread's page spells out all three halves of that: its conditional

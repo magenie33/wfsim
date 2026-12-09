@@ -98,6 +98,19 @@ pub(super) struct ArcRuntime {
     /// THE WIELDER'S RAGE, when the wielder has one. Here because every path
     /// that reads the live base-damage bucket already carries this runtime.
     pub(super) rage: Option<crate::data::rage::Rage>,
+    /// Primary Darkshot active expiry timestamp.
+    pub(super) darkshot_until: f64,
+    /// Shotgun Chipflip per-shot and cumulative multi-hit counters + buff windows.
+    pub(super) chipflip_instance: u64,
+    pub(super) chipflip_shot_wp_hits: u32,
+    pub(super) chipflip_shot_non_wp_hits: u32,
+    pub(super) chipflip_wp_passes: u32,
+    pub(super) chipflip_non_wp_passes: u32,
+    pub(super) chipflip_non_wp_sc_until: f64,
+    pub(super) chipflip_wp_dmg_until: f64,
+    pub(super) shot_key: u64,
+    pub(super) shot_invisible: bool,
+    pub(super) shot_combo_multiplier: f64,
 }
 
 #[wfsim_gas_macro::metered]
@@ -235,6 +248,118 @@ impl ArcRuntime {
                 let (start, held) = params.rage_open.unwrap_or((0.0, false));
                 crate::data::rage::Rage::new(s, start, held)
             }),
+            darkshot_until: if params.arcane.darkshot_duration == crate::model::NO_TIMEOUT {
+                crate::model::NO_TIMEOUT
+            } else {
+                0.0
+            },
+            chipflip_instance: 0,
+            chipflip_shot_wp_hits: 0,
+            chipflip_shot_non_wp_hits: 0,
+            chipflip_wp_passes: 0,
+            chipflip_non_wp_passes: 0,
+            chipflip_non_wp_sc_until: 0.0,
+            chipflip_wp_dmg_until: 0.0,
+            shot_key: 0,
+            shot_invisible: params.tenno.state.invisible,
+            shot_combo_multiplier: 1.0,
+        }
+    }
+
+    pub(super) fn sample_scourge_procs(
+        params: &FightParams,
+        combo_multiplier: f64,
+        rng: &mut crate::rules::rng::Rng,
+        out: &mut [DamageType; 13],
+    ) -> usize {
+        let count = params.arcane.scourge_count;
+        if count == 0
+            || combo_multiplier >= 5.0
+            || !rng.chance(params.arcane.scourge_chance)
+        {
+            return 0;
+        }
+        *out = crate::rules::status::ORDINARY_DAMAGE_TYPES;
+        let k = (count as usize).min(out.len());
+        for i in 0..k {
+            let j = i + rng.index(out.len() - i);
+            out.swap(i, j);
+        }
+        k
+    }
+
+    #[inline]
+    pub(super) fn try_consume_dauntless(
+        &mut self,
+        params: &FightParams,
+        active: &FightParams,
+        t: f64,
+        stage_orig_base: f64,
+    ) -> f64 {
+        let cost = params.arcane.dauntless_overguard_cost;
+        if cost <= 0.0 || stage_orig_base <= 0.0 {
+            return 1.0;
+        }
+        if self.wielder_at(&active.tenno, t).try_consume_overguard(cost) {
+            (stage_orig_base + params.arcane.dauntless_flat_base_damage) / stage_orig_base
+        } else {
+            1.0
+        }
+    }
+
+    #[inline]
+    pub(super) fn note_darkshot_hit(
+        &mut self,
+        params: &FightParams,
+        invisible: bool,
+        target_had_overguard: bool,
+        effective: f64,
+        t: f64,
+    ) {
+        if params.arcane.darkshot_crit_chance > 0.0
+            && invisible
+            && target_had_overguard
+            && effective > 0.0
+        {
+            self.darkshot_until = self.darkshot_until.max(t + params.arcane.darkshot_duration);
+        }
+    }
+
+    #[inline]
+    pub(super) fn note_chipflip_pellet(
+        &mut self,
+        params: &FightParams,
+        shot_instance: u64,
+        is_weak_point: bool,
+        t: f64,
+    ) {
+        let n = params.arcane.chipflip_threshold;
+        if n == 0 {
+            return;
+        }
+        if self.chipflip_instance != shot_instance {
+            self.chipflip_instance = shot_instance;
+            self.chipflip_shot_wp_hits = 0;
+            self.chipflip_shot_non_wp_hits = 0;
+        }
+        if is_weak_point {
+            self.chipflip_shot_wp_hits += 1;
+            if self.chipflip_shot_wp_hits >= n {
+                self.chipflip_wp_passes += 1;
+                if self.chipflip_wp_passes >= n {
+                    self.chipflip_wp_passes = 0;
+                    self.chipflip_non_wp_sc_until = t + params.arcane.chipflip_duration;
+                }
+            }
+        } else {
+            self.chipflip_shot_non_wp_hits += 1;
+            if self.chipflip_shot_non_wp_hits >= n {
+                self.chipflip_non_wp_passes += 1;
+                if self.chipflip_non_wp_passes >= n {
+                    self.chipflip_non_wp_passes = 0;
+                    self.chipflip_wp_dmg_until = t + params.arcane.chipflip_duration;
+                }
+            }
         }
     }
 

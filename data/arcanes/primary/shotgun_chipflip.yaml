@@ -1,0 +1,19 @@
+id: shotgun_chipflip
+name: Shotgun Chipflip
+rarity: rare
+max_rank: 5
+equip_classes: [shotgun]
+internal_name: /Lotus/Upgrades/CosmeticEnhancers/Offensive/ShotgunCrossBuff
+description: "Hitting 3 or more Weak Points in a single shot increases non-Weak Point Status Chance by +200% for 4s. Hitting 3 or more non-Weak Points in a single shot increases Weak Point Damage by +200% for 4s."
+
+live_bugs:
+  - "Requires at least N qualifying pellets within a single shot AND triggers only every N qualifying pellet passes (two-stage multi-hit threshold, where N = 8 - rank)."
+
+effects:
+  - kind: shotgun_chipflip
+    ranks: [8, 7, 6, 5, 4, 3]
+    bonus: 2.0
+    duration: 4.0
+
+source:
+  url: https://wiki.warframe.com/w/Shotgun_Chipflip

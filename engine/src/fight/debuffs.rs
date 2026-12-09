@@ -64,6 +64,7 @@ pub(super) struct DebuffState {
     pub(super) pending_toxin_bursts: Vec<(Seat, f64, u32)>,
     pub(super) contagious_bond_seats: u8,
     pub(super) pending_proliferations: Vec<ProliferationPending>,
+    pub(super) pending_cold_spreads: Vec<(f64, f64, f64, usize)>,
     pub(super) heat_owner: Option<Seat>,
     pub(super) heat_proliferated: f64,
     /// True while settling status procs of an Extra Hit triggered by an Acid
@@ -181,6 +182,9 @@ pub(super) struct DebuffState {
     /// Status Chance Vulnerability (Tau), one expiry a stack — see
     /// [`DebuffState::received_proc_chance`].
     pub(super) tau: Vec<f64>,
+    pub(super) tau_impact: Vec<f64>,
+    pub(super) tau_puncture: Vec<f64>,
+    pub(super) tau_slash: Vec<f64>,
     pub(super) blast: Vec<BlastStack>,
     /// THE SHOT THAT FILLED THE PILE, as `(RunResult::shots, instant)`. A Blast
     /// proc from that same shot after the pile went off is LOST, not the first
@@ -631,7 +635,7 @@ pub(super) fn ten_stack_amp(stacks: usize) -> f64 {
 /// run reached. Four rows changed to it on 2026-08-21: a stated cap the fight
 /// routinely exceeds is worse than no cap, because the chart pins at the
 /// stated one and the reader is told a pile of 22 is a pile of 10.
-pub const DEBUFF_ROSTER: [(&str, Option<u32>); 22] = [
+pub const DEBUFF_ROSTER: [(&str, Option<u32>); 25] = [
     // The 10-stack families, and the three that are not.
     ("virus", Some(TEN_STACK_CAP as u32)),
     ("corrosion", Some(TEN_STACK_CAP as u32)),
@@ -699,6 +703,9 @@ pub const DEBUFF_ROSTER: [(&str, Option<u32>); 22] = [
     ("stunned", Some(1)),
     ("impaled", Some(1)),
     ("slow_field", Some(1)),
+    ("tau_impact", Some(TEN_STACK_CAP as u32)),
+    ("tau_puncture", Some(8)),
+    ("tau_slash", Some(TEN_STACK_CAP as u32)),
 ];
 
 #[wfsim_gas_macro::metered]
@@ -784,6 +791,9 @@ impl DebuffState {
             one(self.stunned_until > now, self.stunned_until),
             one(self.impaled_until > now, self.impaled_until),
             one(self.slow_fields.iter().any(|f| f.2 > now), self.slow_fields.iter().map(|f| f.2).fold(0.0, f64::max)),
+            live(&self.tau_impact),
+            live(&self.tau_puncture),
+            live(&self.tau_slash),
         ];
         for proc in self.external.iter().filter(|p| p.expiry > now) {
             let index = match proc.ty {
@@ -809,6 +819,9 @@ pub(super) enum ProcStackKind {
     Confusion,
     Attractor,
     Tau,
+    TauImpact,
+    TauPuncture,
+    TauSlash,
 }
 
 #[inline]
@@ -853,6 +866,7 @@ impl DebuffState {
         for pile in [
             &mut self.stagger, &mut self.weakened, &mut self.freeze, &mut self.virus,
             &mut self.corrosion, &mut self.confusion, &mut self.tau,
+            &mut self.tau_impact, &mut self.tau_puncture, &mut self.tau_slash,
         ] {
             let mut write = 0;
             for read in 0..pile.len() {
@@ -940,6 +954,9 @@ impl DebuffState {
             ProcStackKind::Confusion => &mut self.confusion,
             ProcStackKind::Attractor => &mut self.attractor,
             ProcStackKind::Tau => &mut self.tau,
+            ProcStackKind::TauImpact => &mut self.tau_impact,
+            ProcStackKind::TauPuncture => &mut self.tau_puncture,
+            ProcStackKind::TauSlash => &mut self.tau_slash,
         };
         Self::push_timed(pile, expiry, cap, now, pruned);
         if tracked && (expiry > now || expiry.is_nan()) {
@@ -975,6 +992,7 @@ impl DebuffState {
         !self.radial_ticks.is_empty()
             || !self.area_hit.is_empty()
             || !self.pending_proliferations.is_empty()
+            || !self.pending_cold_spreads.is_empty()
             || self.corpse_clouds.iter().any(|(p, _)| p.at <= at)
     }
 
@@ -1017,6 +1035,7 @@ impl DebuffState {
         victim: &Foe,
     ) {
         let mut proliferations = std::mem::take(&mut self.pending_proliferations);
+        let cold_spreads = std::mem::take(&mut self.pending_cold_spreads);
         if owner.0 < 8 && (self.contagious_bond_seats & (1u8 << owner.0)) != 0 {
             if let Some(snap) = ProliferationPending::snapshot(self, now, owner) {
                 proliferations.push(snap);
@@ -1154,6 +1173,7 @@ impl DebuffState {
         self.pending_traps = traps;
         self.pending_toxin_bursts = toxin_bursts;
         self.pending_proliferations = proliferations;
+        self.pending_cold_spreads = cold_spreads;
         self.corpse_clouds = clouds;
     }
 
@@ -2350,6 +2370,9 @@ impl DebuffState {
         // in this arena.
         n += usize::from(!self.attractor.is_empty());
         n += usize::from(!self.tau.is_empty());
+        n += usize::from(!self.tau_impact.is_empty());
+        n += usize::from(!self.tau_puncture.is_empty());
+        n += usize::from(!self.tau_slash.is_empty());
         n += usize::from(!self.blast.is_empty());
         n += usize::from(self.heat.is_some() || self.subtick_heat_until.is_some());
         // NO `frozen` LINE. COLD IS ONE STATUS and its stacks are `freeze`,

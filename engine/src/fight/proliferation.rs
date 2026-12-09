@@ -191,7 +191,8 @@ impl DebuffState {
         let general_cap = caps.map(|c| c.general);
         let ten_cap = general_cap.map_or(TEN_STACK_CAP, |g| TEN_STACK_CAP.min(g));
         let stagger_cap = caps.map_or(STAGGER_CAP, |c| STAGGER_CAP.min(c.impact));
-        let weakened_cap = caps.map_or(WEAKENED_CAP, |c| WEAKENED_CAP.min(c.puncture));
+        let weakened_cap = caps.map_or(WEAKENED_CAP, |c| WEAKENED_CAP.min(c.puncture))
+            + active.puncture_max_stacks_bonus;
         let corrosion_cap = {
             let c = TEN_STACK_CAP + params.squad.cap_bonus("corrosion");
             general_cap.map_or(c, |g| c.min(g))
@@ -345,7 +346,8 @@ pub(super) fn deliver_proliferation(
         let general_cap = caps.map(|c| c.general);
         let ten_cap = general_cap.map_or(TEN_STACK_CAP, |g| TEN_STACK_CAP.min(g));
         let stagger_cap = caps.map_or(STAGGER_CAP, |c| STAGGER_CAP.min(c.impact));
-        let weakened_cap = caps.map_or(WEAKENED_CAP, |c| WEAKENED_CAP.min(c.puncture));
+        let weakened_cap = caps.map_or(WEAKENED_CAP, |c| WEAKENED_CAP.min(c.puncture))
+            + active.puncture_max_stacks_bonus;
         let corrosion_cap = {
             let c = TEN_STACK_CAP + params.squad.cap_bonus("corrosion");
             general_cap.map_or(c, |g| c.min(g))

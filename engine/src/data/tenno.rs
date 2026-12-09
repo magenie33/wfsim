@@ -223,7 +223,7 @@ impl Tenno {
             match d.effect {
                 AuraEffect::EnemyArmor(v) => out.enemy_armor_multiplier += v * n * strength,
                 AuraEffect::EnemyShield(v) => out.enemy_shield_multiplier += v * n * strength,
-                AuraEffect::WeaponDamage(_) => {}
+                AuraEffect::WeaponDamage(_) | AuraEffect::WeaponStatusChance(_) => {}
                 AuraEffect::AuraStrength(_) => {}
                 AuraEffect::None => {}
             }
@@ -376,6 +376,33 @@ impl Tenno {
                 // CLASS for Dead Eye, which is narrower than any pool.
                 AuraEffect::WeaponDamage(v) if d.pays(class, pools) => Some(v),
                 _ => None,
+            })
+            .sum::<f64>()
+            * strength
+    }
+
+    /// The relative weapon status-chance bonus granted by squad auras (Elemental Focus).
+    pub fn aura_status_chance_bonus(&self, class: &str, pools: &[&str]) -> f64 {
+        use crate::data::auras::AuraEffect;
+        let strength = 1.0
+            + self
+                .auras
+                .iter()
+                .filter_map(|p| crate::data::auras::by_id(&p.id))
+                .filter_map(|d| match d.effect {
+                    AuraEffect::AuraStrength(v) => Some(v),
+                    _ => None,
+                })
+                .sum::<f64>();
+        self.auras
+            .iter()
+            .filter_map(|p| {
+                let d = crate::data::auras::by_id(&p.id)?;
+                let n = if d.squad_stacking { p.count.clamp(1, 4) as f64 } else { 1.0 };
+                match d.effect {
+                    AuraEffect::WeaponStatusChance(v) if d.pays(class, pools) => Some(v * n),
+                    _ => None,
+                }
             })
             .sum::<f64>()
             * strength

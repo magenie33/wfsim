@@ -824,6 +824,11 @@ mod_descriptions:
     - "+100% de Chance Crítica\n+0.5 \"Sequência\""
     - "+150% de Chance Crítica\n+0.8 \"Sequência\""
     - "+200% de Chance Crítica\n+1 \"Sequência\""
+  death_sender:
+    - "+150% de Dano em Pontos Fracos em inimigos vulneráveis a Finalizações de Misericórdia"
+    - "+200% de Dano em Pontos Fracos em inimigos vulneráveis a Finalizações de Misericórdia"
+    - "+250% de Dano em Pontos Fracos em inimigos vulneráveis a Finalizações de Misericórdia"
+    - "+300% de Dano em Pontos Fracos em inimigos vulneráveis a Finalizações de Misericórdia"
   deep_freeze:
     - "+15% de Glacial"
     - "+30% de Glacial"
@@ -1057,6 +1062,11 @@ mod_descriptions:
     - "x1.2 de Dano contra o Murmúrio"
     - "x1.25 de Dano contra o Murmúrio"
     - "x1.3 de Dano contra o Murmúrio"
+  exploitation:
+    - "+150% de Dano em Pontos Fracos em inimigos vulneráveis a Finalizações de Misericórdia"
+    - "+200% de Dano em Pontos Fracos em inimigos vulneráveis a Finalizações de Misericórdia"
+    - "+250% de Dano em Pontos Fracos em inimigos vulneráveis a Finalizações de Misericórdia"
+    - "+300% de Dano em Pontos Fracos em inimigos vulneráveis a Finalizações de Misericórdia"
   exposing_harpoon:
     - "Puxar um inimigo fornecerá +100% de Chance Crítica durante 15s."
     - "Puxar um inimigo fornecerá +130% de Chance Crítica durante 15s."
@@ -1095,6 +1105,11 @@ mod_descriptions:
     - "+60% de Tóxico"
     - "+75% de Tóxico"
     - "+90% de Tóxico"
+  final_mercy:
+    - "+150% de Dano em Pontos Fracos em inimigos vulneráveis a Finalizações de Misericórdia"
+    - "+200% de Dano em Pontos Fracos em inimigos vulneráveis a Finalizações de Misericórdia"
+    - "+250% de Dano em Pontos Fracos em inimigos vulneráveis a Finalizações de Misericórdia"
+    - "+300% de Dano em Pontos Fracos em inimigos vulneráveis a Finalizações de Misericórdia"
   finishing_touch:
     - "+15% de Dano da Finalização"
     - "+30% de Dano da Finalização"
@@ -2141,6 +2156,11 @@ mod_descriptions:
     - "+30% de Tóxico\n+30% de Chance de Status"
     - "+45% de Tóxico\n+45% de Chance de Status"
     - "+60% de Tóxico\n+60% de Chance de Status"
+  point_attraction:
+    - "Os Acertos em Pontos Fracos aplicarão o Efeito de Status do Void por 0.5 segundos."
+    - "Os Acertos em Pontos Fracos aplicarão o Efeito de Status do Void por 1 segundos."
+    - "Os Acertos em Pontos Fracos aplicarão o Efeito de Status do Void por 1.5 segundos."
+    - "Os Acertos em Pontos Fracos aplicarão o Efeito de Status do Void por 2 segundos."
   point_blank:
     - "+15% de Dano"
     - "+30% de Dano"
@@ -3207,6 +3227,48 @@ mod_descriptions:
     - "Compatível apenas com Armas Semi-Automáticas. A Cadência de Tiro não pode ser modificada.\n+160% de Dano\n+1 de Penetração"
     - "Compatível apenas com Armas Semi-Automáticas. A Cadência de Tiro não pode ser modificada.\n+200% de Dano\n+1.25 de Penetração"
     - "Compatível apenas com Armas Semi-Automáticas. A Cadência de Tiro não pode ser modificada.\n+240% de Dano\n+1.5 de Penetração"
+  sensate_barrel:
+    - "+20% de Dano Tau"
+    - "+40% de Dano Tau"
+    - "+60% de Dano Tau"
+    - "+80% de Dano Tau"
+    - "+100% de Dano Tau"
+    - "+120% de Dano Tau"
+  sensate_claws:
+    - "+15% de Dano Tau"
+    - "+30% de Dano Tau"
+    - "+45% de Dano Tau"
+    - "+60% de Dano Tau"
+    - "+75% de Dano Tau"
+    - "+90% de Dano Tau"
+  sensate_rounds:
+    - "+15% de Dano Tau"
+    - "+30% de Dano Tau"
+    - "+45% de Dano Tau"
+    - "+60% de Dano Tau"
+    - "+75% de Dano Tau"
+    - "+90% de Dano Tau"
+  sensate_shell:
+    - "+15% de Dano Tau"
+    - "+30% de Dano Tau"
+    - "+45% de Dano Tau"
+    - "+60% de Dano Tau"
+    - "+75% de Dano Tau"
+    - "+90% de Dano Tau"
+  sensate_shot:
+    - "+15% de Dano Tau"
+    - "+30% de Dano Tau"
+    - "+45% de Dano Tau"
+    - "+60% de Dano Tau"
+    - "+75% de Dano Tau"
+    - "+90% de Dano Tau"
+  sensate_strike:
+    - "+15% de Dano Tau"
+    - "+30% de Dano Tau"
+    - "+45% de Dano Tau"
+    - "+60% de Dano Tau"
+    - "+75% de Dano Tau"
+    - "+90% de Dano Tau"
   sentient_barrage:
     - "Descargas do Disparo Alternativo possuirão Penetração infinita, mas deixarão de explodir ao contato. Cada inimigo atingido recarregará uma carga, e atingir uma carga completa aumentará a Chance Crítica e o Dano Crítico da próxima descarga em 50%."
     - "Descargas do Disparo Alternativo possuirão Penetração infinita, mas deixarão de explodir ao contato. Cada inimigo atingido recarregará uma carga, e atingir uma carga completa aumentará a Chance Crítica e o Dano Crítico da próxima descarga em 100%."
@@ -4115,6 +4177,13 @@ arcane_descriptions:
     - "Receberá 20% de Dano Corpo a Corpo para cada 200 de Escudos atuais, até um limite de 420%. Bônus reduzido pela metade para Sobre-Escudos."
     - "Receberá 25% de Dano Corpo a Corpo para cada 200 de Escudos atuais, até um limite de 420%. Bônus reduzido pela metade para Sobre-Escudos."
     - "Receberá 30% de Dano Corpo a Corpo para cada 200 de Escudos atuais, até um limite de 420%. Bônus reduzido pela metade para Sobre-Escudos."
+  melee_scourge:
+    - "Ao acertar um ataque Corpo a Corpo: 15% de chance de aplicar 2 Efeitos de Status aleatórios enquanto a Contagem do Combo for menor que 5x."
+    - "Ao acertar um ataque Corpo a Corpo: 15% de chance de aplicar 3 Efeitos de Status aleatórios enquanto a Contagem do Combo for menor que 5x."
+    - "Ao acertar um ataque Corpo a Corpo: 15% de chance de aplicar 4 Efeitos de Status aleatórios enquanto a Contagem do Combo for menor que 5x."
+    - "Ao acertar um ataque Corpo a Corpo: 15% de chance de aplicar 5 Efeitos de Status aleatórios enquanto a Contagem do Combo for menor que 5x."
+    - "Ao acertar um ataque Corpo a Corpo: 15% de chance de aplicar 6 Efeitos de Status aleatórios enquanto a Contagem do Combo for menor que 5x."
+    - "Ao acertar um ataque Corpo a Corpo: 15% de chance de aplicar 7 Efeitos de Status aleatórios enquanto a Contagem do Combo for menor que 5x."
   melee_vortex:
     - "Eliminar um inimigo afetado pelo Status Magnético fornecerá 20% de chance de atrair os inimigos em um raio de 18m."
     - "Eliminar um inimigo afetado pelo Status Magnético fornecerá 25% de chance de atrair os inimigos em um raio de 18m."
@@ -4150,6 +4219,13 @@ arcane_descriptions:
     - "No Acerto em Pontos Fracos: fornecerá +20% de Chance de Status e +4% de Eficiência da Munição por 10s. Acumulará até 10x."
     - "No Acerto em Pontos Fracos: fornecerá +25% de Chance de Status e +5% de Eficiência da Munição por 10s. Acumulará até 10x."
     - "No Acerto em Pontos Fracos: fornecerá +30% de Chance de Status e +6% de Eficiência da Munição por 10s. Acumulará até 10x."
+  primary_darkshot:
+    - "Quando o jogador estiver invisível ao causar dano em Guarda Reforçada: +50% de Chance Crítica por 4 segundos."
+    - "Quando o jogador estiver invisível ao causar dano em Guarda Reforçada: +100% de Chance Crítica por 8 segundos."
+    - "Quando o jogador estiver invisível ao causar dano em Guarda Reforçada: +150% de Chance Crítica por 12 segundos."
+    - "Quando o jogador estiver invisível ao causar dano em Guarda Reforçada: +200% de Chance Crítica por 16 segundos."
+    - "Quando o jogador estiver invisível ao causar dano em Guarda Reforçada: +250% de Chance Crítica por 20 segundos."
+    - "Quando o jogador estiver invisível ao causar dano em Guarda Reforçada: +300% de Chance Crítica por 24 segundos."
   primary_deadhead:
     - "Na Eliminação em Pontos Fracos:\n+20% de Dano durante 24s. Acumulará até 3 vezes."
     - "Na Eliminação em Pontos Fracos:\n+40% de Dano durante 24s. Acumulará até 3 vezes."
@@ -4220,6 +4296,13 @@ arcane_descriptions:
     - "Ao causar Dano  Perfurante: aplicará 2 acúmulos do Efeito de Status  Glacial aos alvos dentro de 13m."
     - "Ao causar Dano  Perfurante: aplicará 3 acúmulos do Efeito de Status  Glacial aos alvos dentro de 14m."
     - "Ao causar Dano  Perfurante: aplicará 3 acúmulos do Efeito de Status  Glacial aos alvos dentro de 15m."
+  secondary_dauntless:
+    - "Consumirá 3 de Guarda Reforçada por acerto para aumentar o dano base da arma em 200% da Guarda Reforçada consumida."
+    - "Consumirá 6 de Guarda Reforçada por acerto para aumentar o dano base da arma em 200% da Guarda Reforçada consumida."
+    - "Consumirá 9 de Guarda Reforçada por acerto para aumentar o dano base da arma em 200% da Guarda Reforçada consumida."
+    - "Consumirá 12 de Guarda Reforçada por acerto para aumentar o dano base da arma em 200% da Guarda Reforçada consumida."
+    - "Consumirá 15 de Guarda Reforçada por acerto para aumentar o dano base da arma em 200% da Guarda Reforçada consumida."
+    - "Consumirá 18 de Guarda Reforçada por acerto para aumentar o dano base da arma em 200% da Guarda Reforçada consumida."
   secondary_deadhead:
     - "Na Eliminação em Pontos Fracos:\n+20% de Dano durante 24s. Acumulará até 3 vezes."
     - "Na Eliminação em Pontos Fracos:\n+40% de Dano durante 24s. Acumulará até 3 vezes."
@@ -4297,6 +4380,13 @@ arcane_descriptions:
     - "Ao Conjurar Habilidades: o próximo disparo ganhará um Multiplicador de Dano para cada 200 de Energia atual, acumulável até x6."
     - "Ao Conjurar Habilidades: o próximo disparo ganhará um Multiplicador de Dano para cada 200 de Energia atual, acumulável até x7."
     - "Ao Conjurar Habilidades: o próximo disparo ganhará um Multiplicador de Dano para cada 200 de Energia atual, acumulável até x8."
+  shotgun_chipflip:
+    - "Acertos em Pontos Fracos com 8 projéteis: +200% de Chance de Status em acertos que não atingirem Pontos Fracos por 4s.\nAcertos que não atingirem Pontos Fracos com 8 projéteis: +200% de Dano em Pontos Fracos por 4s."
+    - "Acertos em Pontos Fracos com 7 projéteis: +200% de Chance de Status em acertos que não atingirem Pontos Fracos por 4s.\nAcertos que não atingirem Pontos Fracos com 7 projéteis: +200% de Dano em Pontos Fracos por 4s."
+    - "Acertos em Pontos Fracos com 6 projéteis: +200% de Chance de Status em acertos que não atingirem Pontos Fracos por 4s.\nAcertos que não atingirem Pontos Fracos com 6 projéteis: +200% de Dano em Pontos Fracos por 4s."
+    - "Acertos em Pontos Fracos com 5 projéteis: +200% de Chance de Status em acertos que não atingirem Pontos Fracos por 4s.\nAcertos que não atingirem Pontos Fracos com 5 projéteis: +200% de Dano em Pontos Fracos por 4s."
+    - "Acertos em Pontos Fracos com 4 projéteis: +200% de Chance de Status em acertos que não atingirem Pontos Fracos por 4s.\nAcertos que não atingirem Pontos Fracos com 4 projéteis: +200% de Dano em Pontos Fracos por 4s."
+    - "Acertos em Pontos Fracos com 3 projéteis: +200% de Chance de Status em acertos que não atingirem Pontos Fracos por 4s.\nAcertos que não atingirem Pontos Fracos com 3 projéteis: +200% de Dano em Pontos Fracos por 4s."
   shotgun_vendetta:
     - "Ao eliminar um alvo dentro de 5m com uma Escopeta:\n+30% de Tiro Múltiplo e +12.5% de Velocidade de Recarga durante 15s."
     - "Ao eliminar um alvo dentro de 5m com uma Escopeta:\n+60% de Tiro Múltiplo e +25% de Velocidade de Recarga durante 15s."

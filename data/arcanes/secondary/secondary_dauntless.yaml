@@ -1,0 +1,14 @@
+id: secondary_dauntless
+name: Secondary Dauntless
+rarity: rare
+max_rank: 5
+internal_name: /Lotus/Upgrades/CosmeticEnhancers/Offensive/ConsumeOGtoIncreaseDamage
+description: "While you have 18 or more Overguard, gain +36 Secondary Base Damage and consume 18 Overguard per hit."
+
+effects:
+  - kind: dauntless
+    ranks: [3, 6, 9, 12, 15, 18]
+    flat_per_cost: 2.0
+
+source:
+  url: https://wiki.warframe.com/w/Secondary_Dauntless

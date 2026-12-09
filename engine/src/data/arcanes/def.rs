@@ -378,6 +378,35 @@ impl ArcaneDef {
                 ArcEffect::CompressionAmmoEfficiency(sc) => {
                     fx.compression_effectiveness_per_m += sc.at(rank, self.max_rank);
                 }
+                ArcEffect::Dauntless { cost, flat_damage } => {
+                    if policy != StackPolicy::BaseOnly {
+                        fx.dauntless_overguard_cost = cost.at(rank, self.max_rank);
+                        fx.dauntless_flat_base_damage = flat_damage.at(rank, self.max_rank);
+                    }
+                }
+                ArcEffect::Darkshot { crit_chance, duration } => {
+                    if policy != StackPolicy::BaseOnly {
+                        fx.darkshot_crit_chance += crit_chance.at(rank, self.max_rank);
+                        fx.darkshot_duration = if assumed && tenno.state.invisible {
+                            crate::model::NO_TIMEOUT
+                        } else {
+                            *duration
+                        };
+                    }
+                }
+                ArcEffect::ShotgunChipflip { threshold, bonus, duration } => {
+                    if policy != StackPolicy::BaseOnly {
+                        fx.chipflip_threshold = threshold.at(rank, self.max_rank).round() as u32;
+                        fx.chipflip_bonus = *bonus;
+                        fx.chipflip_duration = if assumed { crate::model::NO_TIMEOUT } else { *duration };
+                    }
+                }
+                ArcEffect::MeleeScourge { chance, count } => {
+                    if policy != StackPolicy::BaseOnly {
+                        fx.scourge_chance = *chance;
+                        fx.scourge_count = count.at(rank, self.max_rank).round() as u32;
+                    }
+                }
                 ArcEffect::Inert(_) | ArcEffect::Elsewhere(_) => {}
             }
         }
@@ -601,6 +630,29 @@ impl ArcaneDef {
                 ArcEffect::Debilitate(sc) => out.push(format!(
                     "{} chance to split a 10-stack combined status into one of its parts",
                     pct(at(sc))
+                )),
+                ArcEffect::Dauntless { cost, flat_damage } => out.push(format!(
+                    "while Overguard >= {:.0}: +{:.0} flat base damage, consuming {:.0} Overguard per hit",
+                    at(cost),
+                    at(flat_damage),
+                    at(cost)
+                )),
+                ArcEffect::Darkshot { crit_chance, duration } => out.push(format!(
+                    "on damaging enemy Overguard while invisible: {} Critical Chance for {duration:.0} s",
+                    pct(at(crit_chance))
+                )),
+                ArcEffect::ShotgunChipflip { threshold, bonus, duration } => {
+                    let n = at(threshold).round() as u32;
+                    out.push(format!(
+                        "{n}+ weak-point pellets in a shot (every {n} passes): +{} flat non-weak-point Status Chance for {duration:.0} s; {n}+ non-weak-point pellets (every {n} passes): +{} Weak Point Damage for {duration:.0} s",
+                        pct(*bonus),
+                        pct(*bonus),
+                    ));
+                }
+                ArcEffect::MeleeScourge { chance, count } => out.push(format!(
+                    "while Combo Multiplier < 5x: {} chance on melee hit to apply {:.0} distinct random statuses (0 DoT damage)",
+                    pct(*chance),
+                    at(count),
                 )),
                 ArcEffect::Unmodeled { .. } => out.push("not modeled".to_string()),
                 ArcEffect::OutOfScope { .. } => {

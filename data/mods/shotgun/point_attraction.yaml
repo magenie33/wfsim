@@ -1,0 +1,16 @@
+id: point_attraction
+name: Point Attraction
+rarity: rare
+polarity: naramon
+base_drain: 6
+max_rank: 3
+internal_name: /Lotus/Upgrades/Mods/Shotgun/WeaponWeakpointVoidStatusShotgunMod
+description: "Weak Point hits apply Void Status effect with a duration of X sec."
+
+effects:
+  - kind: weakpoint_void_proc_seconds
+    rank0: 0.5
+    rankMax: 2.0
+
+source:
+  url: https://wiki.warframe.com/w/Point_Attraction

@@ -1,0 +1,17 @@
+id: primary_darkshot
+name: Primary Darkshot
+rarity: rare
+max_rank: 5
+internal_name: /Lotus/Upgrades/CosmeticEnhancers/Offensive/DamageOGWhileInvisIncreaseCrit
+description: "Damaging Overguard while invisible increases Primary Critical Chance by +300% for 24s."
+
+live_bugs:
+  - "Card description states a 4s to 24s duration across ranks, but the live game does not scale duration with rank and expires the Critical Chance buff after 4s at all ranks."
+
+effects:
+  - kind: darkshot
+    ranks: [0.5, 1.0, 1.5, 2.0, 2.5, 3.0]
+    duration: 4.0
+
+source:
+  url: https://wiki.warframe.com/w/Primary_Darkshot

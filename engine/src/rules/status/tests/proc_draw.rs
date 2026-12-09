@@ -23,6 +23,9 @@ fn grouped_choices_and_rng_state_match_the_one_hit_sampler() {
         ordinary_mask: 0,
         void: false,
         tau: false,
+        tau_impact: false,
+        tau_puncture: false,
+        tau_slash: false,
     };
     let mask_sequence = [
         all,
@@ -60,6 +63,9 @@ fn grouped_choices_and_rng_state_match_the_one_hit_sampler() {
                         expected.push(match id {
                             30 => DamageType::Void,
                             31 => DamageType::Tau,
+                            32 => DamageType::TauImpact,
+                            33 => DamageType::TauPuncture,
+                            34 => DamageType::TauSlash,
                             other => super::super::ORDINARY_DAMAGE_TYPES[other],
                         });
                     }
@@ -88,11 +94,17 @@ fn grouped_hit_procs_keep_forced_order_and_per_hit_saturation() {
         ordinary_mask: 0,
         void: true,
         tau: false,
+        tau_impact: false,
+        tau_puncture: false,
+        tau_slash: false,
     };
     let tau = SceneProcHandlers {
         ordinary_mask: 0,
         void: false,
         tau: true,
+        tau_impact: false,
+        tau_puncture: false,
+        tau_slash: false,
     };
     let mut forced = vec![DamageType::True, DamageType::Gas];
     forced.extend(std::iter::repeat_n(DamageType::Heat, 254));

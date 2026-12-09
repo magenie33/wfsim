@@ -2537,6 +2537,7 @@ mods:
   deadly_efficiency: ArchwingDamageAfterReloadMod.jpg
   deadly_maneuvers: MagnusNightwaveMod.jpg
   deadly_sequence: Grinlok.jpg
+  death_sender: WeaponWeakpointMercyKillShotgunMod.jpg
   deep_freeze: PistolFreezeDamageMod.jpg
   directed_convergence: SupraAimAccuracy.jpg
   disarming_purity: Panthera.jpg
@@ -2566,6 +2567,7 @@ mods:
   expel_grineer: PistolDamageGrineer.jpg
   expel_infested: PistolDamageInfested.jpg
   expel_orokin: PistolDamageCorrupted.jpg
+  exploitation: WeaponWeakpointMercyKillRifleMod.jpg
   expel_the_murmur: WeaponPistolFactionDamageMurmurs.jpg
   exposing_harpoon: GrnHarpoonGunArbitrationMod.jpg
   fanged_fusillade: EventSlashDamageRifleMod.jpg
@@ -2573,6 +2575,7 @@ mods:
   fast_hands: RifleReloadSpeedMod.jpg
   fatal_acceleration: WeaponProjectileSpeedShotgunMod.jpg
   fever_strike: PoisonDamageMeleeMod.jpg
+  final_mercy: WeaponWeakpointMercyKillPistolMod.jpg
   finishing_touch: MeleeFinishingTouchMod.jpg
   firestorm: FirestormMod.jpg
   flechette: ShotgunPunctureDepthMod.jpg
@@ -2705,6 +2708,7 @@ mods:
   pistol_elementalist: PistolStatusDamageDuoMod.jpg
   pistol_gambit: PistolCritChanceMod.jpg
   pistol_pestilence: PoisonEventPistolMod.jpg
+  point_attraction: WeaponWeakpointVoidStatusShotgunMod.jpg
   point_blank: ShotgunDamageAmountMod.jpg
   point_strike: RifleCritChanceMod.jpg
   polar_magazine: ArchwingWeaponFreezeDamageModRifle.jpg
@@ -2813,6 +2817,12 @@ mods:
   semi_pistol_cannonade: PistolSemiAutoFantasyMod.jpg
   semi_rifle_cannonade: RifleSemiAutoFantasyMod.jpg
   semi_shotgun_cannonade: ShotgunSemiAutoFantasyMod.jpg
+  sensate_barrel: ArchwingWeaponTauDamageModRifle.jpg
+  sensate_claws: WeaponTauDamageMod.jpg
+  sensate_rounds: RifleWeaponTauDamageMod.jpg
+  sensate_shell: ShotgunWeaponTauDamageMod.jpg
+  sensate_shot: PistolWeaponTauDamageMod.jpg
+  sensate_strike: MeleeWeaponTauDamageMod.jpg
   sentient_barrage: NightwaveBattacorAugmentMod.jpg
   sentient_surge: NightwaveOcucorAugmentMod.jpg
   sequence_burn: Spectra.jpg
@@ -3049,6 +3059,7 @@ arcanes:
   melee_fortification: ArcaneProjectionDA.png
   melee_influence: ArcaneProjectionCZ.png
   melee_retaliation: ArcaneProjectionCX.png
+  melee_scourge: ArcaneTauF.png
   melee_vortex: ArcaneProjectionDC.png
   pax_bolt: wiki:PaxBolt.png
   pax_charge: wiki:PaxCharge.png
@@ -3058,6 +3069,7 @@ arcanes:
   primary_bulwark: ArcaneProjectionDU.png
   primary_compression: PrimaryRadialAttack.png
   primary_crux: ArcaneProjectionDK.png
+  primary_darkshot: ArcaneTauH.png
   primary_deadhead: ArcaneProjectionSteelPathPrecisionHeadshotB.png
   primary_debilitate: ArcaneProjectionDW.png
   primary_dexterity: ArcaneProjectionSteelPathMeleeToolsB.png
@@ -3072,6 +3084,7 @@ arcanes:
   residual_shock: wiki:ResidualShock.png
   residual_viremia: wiki:ResidualViremia.png
   secondary_cryogenic: SecondaryCritStrikeColdPunct.png
+  secondary_dauntless: ArcaneTauD.png
   secondary_deadhead: ArcaneProjectionSteelPathPrecisionHeadshotA.png
   secondary_dexterity: ArcaneProjectionSteelPathMeleeToolsA.png
   secondary_encumber: ArcaneProjectionCG.png
@@ -3083,6 +3096,7 @@ arcanes:
   secondary_outburst: ArcaneProjectionCU.png
   secondary_shiver: ArcaneProjectionCP.png
   secondary_surge: ArcaneProjectionDE.png
+  shotgun_chipflip: ArcaneTauJ.png
   shotgun_vendetta: ArcaneProjectionCO.png
 # DAMAGE TYPE ICONS — DE's own, via the wiki.
 #
@@ -3108,6 +3122,9 @@ damage_types:
   true:        "wiki:DmgTrueSmall64.png"
   void:        "wiki:DmgVoidSmall64.png"
   tau:         "wiki:DmgTauSmall64.png"
+  tau_impact:  "wiki:DmgTauSmall64.png"
+  tau_puncture: "wiki:DmgTauSmall64.png"
+  tau_slash:   "wiki:DmgTauSmall64.png"
 
 warframes:
   ash: Ash.png
@@ -3592,6 +3609,7 @@ warframe_arcanes:
   arcane_excision: ArcaneTauE.png
   arcane_expertise: ArcaneProjectionEB.png
   arcane_fury: ArcaneProjectionBC.png
+  arcane_glacier: ArcaneTauC.png
   arcane_grace: wiki:ArcaneGrace.png
   arcane_guardian: ArcaneProjectionAA.png
   arcane_healing: ArcaneProjectionRadiation.png
@@ -3611,6 +3629,7 @@ warframe_arcanes:
   arcane_primary_charger: ArcaneProjectionPrimaryDmgOnMeleeKill.png
   arcane_pulse: ArcaneProjectionAT.png
   arcane_rage: ArcaneProjectionAL.png
+  arcane_rapport: ArcaneTauK.png
   arcane_reaper: ArcaneProjectionCK.png
   arcane_resistance: ArcaneProjectionPoison.png
   arcane_rise: ArcaneProjectionCB.png
@@ -3643,6 +3662,7 @@ auras:
   corrosive_projection: EnemyArmorReductionBuff.jpg
   dead_eye: PlayerSniperDamageBuff.jpg
   dreamers_bond: PlayerEnergyHealthRegenAuraMod.jpg
+  elemental_focus: PlayerStatusChanceAuraMod.jpg
   emp_aura: EnemyRobotPoorAimBuff.jpg
   empowered_blades: FairyQuestShieldsToCritAura.jpg
   enemy_radar: PlayerEnemyRadarBuff.jpg
