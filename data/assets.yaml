@@ -2404,6 +2404,17 @@ weapons:
   zenistar_heavy_slam: Zenistar.png
   zenistar_slide: Zenistar.png
 mods:
+  caustic_ammo_chain: ArchwingEventCorrosiveAmmoMaxRifleMod.jpg
+  caustic_furor: KubrowCorrosiveEventMeleeMod.jpg
+  caustic_ravage: CorrosiveCritDamageShotgunMod.jpg
+  caustic_reach: CorrosiveRangeMeleeMod.jpg
+  caustic_scope: CorrosiveCritChancePistolMod.jpg
+  caustic_trigger: CorrosiveFireRateRifleMod.jpg
+  crack_shot: WeaponPistolWeakpointDamageMod.jpg
+  focus_fire: WeaponRifleWeakpointDamageMod.jpg
+  kinbound_gunslinger: PistolAllianceModB.jpg
+  kinbound_hornet_strike: PistolAllianceModA.jpg
+  overkill: WeaponShotgunWeakpointDamageMod.jpg
   swipe: CatbrowSwipePrecept.jpg
   assassin_posture: BeastVIPStance.jpg
   balanced_posture: BeastNeutralStance.jpg
@@ -3250,6 +3261,7 @@ warframe_mods:
   ballistic_bullseye: MesaBallisticBatteryAugment.jpg
   battering_maneuver: ImpactParkourTwoMod.jpg
   beguiling_lantern: TitaniaLanternAugment.jpg
+  blazing_glory: ChoirEruptAugmentCard.jpg
   blazing_pillage: HildrynPillageAugment.jpg
   blending_talons: GarudaSeekingTalonsAugment.jpg
   blind_rage: CorruptedPowerForEfficiencyMod.jpg
@@ -3309,6 +3321,7 @@ warframe_mods:
   equilibrium_pinnacle_pack: AvatarPickupBonusMod.jpg
   escape_velocity: NovaWormholeAugments.jpg
   eternal_war: ValkyrWarcryAugment.jpg
+  evasive_recovery: AvatarParkourArmorRegenMod.jpg
   everlasting_ward: ChromaLuckAugment1.jpg
   exothermic: EmberInfernoAugment.jpg
   explosive_legerdemain: MirageObjectChangeAugment.jpg
@@ -3436,6 +3449,7 @@ warframe_mods:
   quick_thinking: AvatarQuickThinkingMod.jpg
   radiant_finish: ExcaliburRadialBlindAugment.jpg
   rage: AvatarDamageToEnergyMod.jpg
+  rakhalis_charge: DagathHorseAugmentCard.jpg
   rapid_resilience: AvatarProcTimeMod.jpg
   razor_mortar: SentientWhirlwindAugmentCard.jpg
   razorwing_blitz: TitaniaFlightAugment.jpg
@@ -3444,8 +3458,10 @@ warframe_mods:
   recharge_barrier: VoltShieldPvPAugment.jpg
   recrystalize: CitrineGeodeGrowthsAugment.jpg
   redirection: ShieldMaxMod.jpg
+  redline_barrage: RunnerRedlineAugmentCard.jpg
   reflection: AvatarParryReflectMod.jpg
   reflex_guard: AvatarBlockReflectionMod.jpg
+  regenerating_vitality: AvatarHealthRegenMaxMod.jpg
   regenerative_molt: SarynMoultAugment.jpg
   reinforcing_stomp: RhinoStompAugment.jpg
   rending_turn: SlashParkourTwoMod.jpg
@@ -3521,6 +3537,7 @@ warframe_mods:
   umbral_fiber: WarframeUmbraModB.jpg
   umbral_intensify: WarframeUmbraModC.jpg
   umbral_vitality: WarframeUmbraModA.jpg
+  undying_rampage: SandmanPassiveAugmentCard.jpg
   undying_will: AvatarUndyingWillMod.jpg
   untime_rift: BrokenDestructAugmentCard.jpg
   vampire_leech: TrinityEnergyVampireAugmnet.jpg
@@ -3572,6 +3589,7 @@ warframe_arcanes:
   arcane_energize: ArcaneProjectionBI.png
   arcane_eruption: ArcaneProjectionAU.png
   arcane_escapist: ArcaneProjectionDR.png
+  arcane_excision: ArcaneTauE.png
   arcane_expertise: ArcaneProjectionEB.png
   arcane_fury: ArcaneProjectionBC.png
   arcane_grace: wiki:ArcaneGrace.png
@@ -3582,6 +3600,7 @@ warframe_arcanes:
   arcane_ice_storm: ArcaneProjectionDD.png
   arcane_impetus: ArcaneProjectionDO.png
   arcane_intention: ArcaneProjectionCJ.png
+  arcane_investment: ArcaneTauA.png
   arcane_momentum: ArcaneProjectionBG.png
   arcane_nullifier: ArcaneProjectionMagnetic.png
   arcane_persistence: ArcaneProjectionEC.png
@@ -3600,6 +3619,7 @@ warframe_arcanes:
   arcane_strike: ArcaneProjectionAN.png
   arcane_tanker: ArcaneProjectionArmorOnHeavyGunEquipped.png
   arcane_tempo: ArcaneProjectionBF.png
+  arcane_transposition: ArcaneTauG.png
   arcane_trickery: ArcaneProjectionAQ.png
   arcane_truculence: ArcaneProjectionDN.png
   arcane_ultimatum: ArcaneProjectionBB.png
@@ -3641,6 +3661,7 @@ auras:
   rejuvenation: PlayerHealthRegenBuff.jpg
   rifle_amp: PlayerRifleDamageBuff.jpg
   rifle_scavenger: PlayerRifleAmmoBuff.jpg
+  sentient_training: PlayerOvershieldMaxAuraMod.jpg
   shepherd: WarframeAuraLoyalHerdMod.jpg
   shield_disruption: EnemyShieldReductionBuff.jpg
   shotgun_amp: PlayerShellDamageBuff.jpg

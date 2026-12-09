@@ -32,7 +32,7 @@ polarities: [madurai, madurai, naramon]
 riven_family: Corvas
 traits: [prime]
 internal_name: /Lotus/Weapons/Tenno/Archwing/Primary/PrimeCorvas/PrimeCorvasWeapon
-weakness_bonus: 0.0
+weakness_bonus: 0.2
 noise: alarming
 magazine: 20
 reload_seconds: 2.0

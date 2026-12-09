@@ -150,6 +150,9 @@ pub struct Tenno {
     /// ranks seated — `data::companions::CompanionBuild::element_per_hit`.
     #[serde(skip)]
     pub element_per_hit: Option<crate::model::ElementPerHit>,
+    /// CONTAGIOUS BOND on the companion body (`Proliferation`), at the seated rank.
+    #[serde(skip)]
+    pub contagious_bond: Option<crate::model::ContagiousBond>,
 }
 
 fn full_strength() -> f64 {

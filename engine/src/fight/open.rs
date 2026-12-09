@@ -245,11 +245,13 @@ pub(super) fn open<'a>(
     } else if let Some(scene) = &params.scene_3d {
         scene.build_3d_neighbours()
     } else {
-        let reach = crate::rules::space::AREA_MAX_M.max(
-            params
-                .acid_shells
-                .map_or(0.0, |a| a.radius_m + crate::rules::space::BODY_RADIUS_M),
-        );
+        let reach = crate::rules::space::AREA_MAX_M
+            .max(
+                params
+                    .acid_shells
+                    .map_or(0.0, |a| a.radius_m + crate::rules::space::BODY_RADIUS_M),
+            )
+            .max(params.max_contagious_bond_radius() + crate::rules::space::BODY_RADIUS_M);
         crate::rules::space::Neighbours::build_within(&body_at, reach)
     };
     // WHERE A BOUNCE GOES, precomputed for the same reason the chain's is:
@@ -397,9 +399,14 @@ pub(super) fn open<'a>(
     // EVERY BODY, THE AIMED ONE FIRST — see `Fight::bodies`. Built from
     // `FightParams::body` so the numbering here is the numbering every
     // mechanism reads back, rather than two lists that agree by convention.
+    let cb_mask = params.contagious_bond_seat_mask();
     let bodies: Vec<Body> = (0..params.body_count())
         .filter_map(|i| params.body(i))
-        .map(|b| super::starting_conditions::spawn(b.params, b.at))
+        .map(|b| {
+            let mut body = super::starting_conditions::spawn(b.params, b.at);
+            body.debuffs.contagious_bond_seats = cb_mask;
+            body
+        })
         .collect();
     // NO PROMOTION, AND NONE IS NEEDED: `TargetState::apply` respawns a body
     // instantly where it stood, so no body is ever left dead for the aim policy

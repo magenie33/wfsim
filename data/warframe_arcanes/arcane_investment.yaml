@@ -1,0 +1,13 @@
+id: arcane_investment
+name: "Arcane Investment"
+rarity: rare
+max_rank: 5
+internal_name: /Lotus/Upgrades/CosmeticEnhancers/Utility/EnergyPickupIncreaseMaxEnergy
+description: "On Energy Pickup: increases max Energy by 12, max 600."
+
+effects:
+  - kind: unmodelled
+    text: "On Energy Pickup: increases max Energy by 12, max 600."
+
+source:
+  url: https://wiki.warframe.com/w/Arcane_Investment

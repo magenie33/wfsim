@@ -17,5 +17,7 @@ effects:
     FusionPowerCurve: QC_LINEAR
 
 
+family: hornet_strike
+
 source:
   url: https://wiki.warframe.com/w/Hornet_Strike

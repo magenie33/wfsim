@@ -11,7 +11,7 @@ description: +X% Puncture
 effects:
 - kind: physical_damage_bonus
   element: puncture
-  rank0: 0.15000001
-  rankMax: 0.90000006
+  rank0: 0.25
+  rankMax: 1.5
 source:
   url: "https://wiki.warframe.com/w/No_Return"

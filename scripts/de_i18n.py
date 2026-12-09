@@ -57,8 +57,14 @@ SECTIONS = {
     "warframe_mods": "data/warframe_mods/*.yaml",
     "warframe_arcanes": "data/warframe_arcanes/*.yaml",
     "artifact_mods": "data/artifact_mods/*.yaml",
-    "companion_mods": "data/companion_mods/*.yaml",
+    "companion_mods": ("data/companion_mods/*.yaml", "data/mods/beast_claws/*.yaml"),
 }
+
+
+def section_files(pattern):
+    pats = (pattern,) if isinstance(pattern, str) else pattern
+    for p in pats:
+        yield from ROOT.glob(p)
 
 
 def load_export(locale: str) -> dict:
@@ -67,10 +73,10 @@ def load_export(locale: str) -> dict:
     return {u: {locale: e} for u, e in de_export.items(locale).items()}
 
 
-def our_ids(pattern: str) -> dict[str, str]:
+def our_ids(pattern) -> dict[str, str]:
     """id -> internal_name for every yaml matching the pattern."""
     out = {}
-    for f in ROOT.glob(pattern):
+    for f in section_files(pattern):
         idv = iname = None
         for line in open(f, encoding="utf-8"):
             if m := re.match(r"^id: (\S+)", line):
@@ -443,7 +449,7 @@ def main() -> int:
         for section, table in [("mods", "mod_descriptions"), ("arcanes", "arcane_descriptions")]:
             hits, missing = export_descriptions(export, args.locale, section)
             ranks = {}
-            for x in ROOT.glob(SECTIONS[section]):
+            for x in section_files(SECTIONS[section]):
                 txt = x.read_text(encoding="utf-8")
                 mid = re.search(r"^id: (\S+)", txt, re.M)
                 mr = re.search(r"^max_rank: (\d+)", txt, re.M)
@@ -475,7 +481,7 @@ def main() -> int:
                 # count would show one rank's numbers on another. It falls back to
                 # English, and the report names it.
                 ranks.update({x.stem: int(re.search(r"^max_rank: (\d+)", x.read_text(encoding="utf-8"), re.M).group(1))
-                              for x in ROOT.glob(SECTIONS[section])})
+                              for x in section_files(SECTIONS[section])})
                 # A card with NO numbers (Peculiar Bloom) has no `levelStats`,
                 # only its `description`: the one sentence reads at every rank.
                 for i in list(m):
@@ -558,12 +564,13 @@ def main() -> int:
         m = pat.search(text)
         kept = overlay_section(text, section) if m else {}
         fresh = {i: n for i, n in theirs.items() if i not in kept}
+        fmt = lambda n: json.dumps(n, ensure_ascii=False) if (": " in n or n.startswith(("'", '"', "[", "{", "@", "&", "*"))) else n
         if m:
             body = m.group(2).rstrip("\n")
-            lines = ([body] if body else []) + [f"  {i}: {n}" for i, n in sorted(fresh.items())]
+            lines = ([body] if body else []) + [f"  {i}: {fmt(n)}" for i, n in sorted(fresh.items())]
             text = text[: m.start()] + f"{section}:\n" + "\n".join(lines) + "\n\n" + text[m.end():]
         else:
-            text += f"\n{section}:\n" + "".join(f"  {i}: {n}\n" for i, n in sorted(fresh.items()))
+            text += f"\n{section}:\n" + "".join(f"  {i}: {fmt(n)}\n" for i, n in sorted(fresh.items()))
         differs = sorted(i for i, n in kept.items() if i in theirs and theirs[i] != n)
         print(f"filled {section}: +{len(fresh)} new, {len(kept)} kept"
               + (f" ({len(differs)} of them differ from the export: {differs[:4]} — see `check`)" if differs else "")

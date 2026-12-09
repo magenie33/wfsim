@@ -540,6 +540,7 @@ pub(super) fn drain_area_procs(
     if bodies.len() < 2 {
         for f in bodies.iter_mut() {
             f.debuffs.corpse_clouds.clear();
+            f.debuffs.pending_proliferations.clear();
             if !f.debuffs.radial_ticks.is_empty() {
                 f.debuffs.radial_ticks.clear();
             }
@@ -551,6 +552,7 @@ pub(super) fn drain_area_procs(
     }
     let mut tick_count = 0usize;
     let mut hit_count = 0usize;
+    let mut prolif_count = 0usize;
     for f in bodies.iter_mut() {
         let debuffs = &mut f.debuffs;
         debuffs.corpse_clouds.retain_mut(|(pulse, expiry)| {
@@ -562,13 +564,20 @@ pub(super) fn drain_area_procs(
         });
         tick_count += f.debuffs.radial_ticks.len();
         hit_count += f.debuffs.area_hit.len();
+        prolif_count += f.debuffs.pending_proliferations.len();
     }
-    if tick_count == 0 && hit_count == 0 {
+    if tick_count == 0 && hit_count == 0 && prolif_count == 0 {
         return;
     }
     let mut exploded = vec![false; bodies.len()];
     let status_damage = params.status_duration_multiplier;
     let scene_3d = params.scene_3d.as_ref();
+    let mut blows: Vec<(usize, AreaHit)> = Vec::with_capacity(hit_count);
+    let mut proliferations: Vec<(usize, ProliferationPending)> = Vec::with_capacity(prolif_count);
+
+    loop {
+        let mut did_any = false;
+        tick_count = bodies.iter().map(|f| f.debuffs.radial_ticks.len()).sum();
 
     // 1. Host-emitted Electricity & Gas radial tick pulses, delivered in
     // chronological order to neighbours within radius.
@@ -619,7 +628,7 @@ pub(super) fn drain_area_procs(
                 } else {
                     ProcLanding::default()
                 };
-                let f_recip = params.faction_at_time_for(pulse.at, fp);
+                let f_recip = if pulse.non_weapon { 1.0 } else { params.faction_at_time_for(pulse.at, fp) };
                 let dmg = pulse.base_damage * f_recip * landing.factor;
                 let mit = dbf.mitigation(
                     pulse.at,
@@ -687,9 +696,12 @@ pub(super) fn drain_area_procs(
         }
     }
 
+        if tick_count > 0 {
+            did_any = true;
+        }
+
     // 2. Instant Blast detonations and Acid Shells corpse explosions (including
     // any triggered by radial status kills above or chained across neighbours).
-    let mut blows: Vec<(usize, AreaHit)> = Vec::with_capacity(hit_count);
     loop {
         blows.clear();
         for (b, f) in bodies.iter_mut().enumerate() {
@@ -703,6 +715,7 @@ pub(super) fn drain_area_procs(
         if blows.is_empty() {
             break;
         }
+        did_any = true;
         for (from, hit) in &blows {
             let from = *from;
             let hit = *hit;
@@ -906,6 +919,39 @@ pub(super) fn drain_area_procs(
             }
         }
     }
+
+        // 3. Contagious Bond status proliferation on companion kills (`Proliferation`).
+        proliferations.clear();
+        for (b, f) in bodies.iter_mut().enumerate() {
+            for p in f.debuffs.pending_proliferations.drain(..) {
+                proliferations.push((b, p));
+            }
+        }
+        if !proliferations.is_empty() {
+            did_any = true;
+            if proliferations.len() > 1 {
+                proliferations.sort_by(|a, b| a.1.at.total_cmp(&b.1.at).then(a.0.cmp(&b.0)));
+            }
+            for &(from, burst) in &proliferations {
+                if let Some(cb) = params.seat_contagious_bond(burst.owner) {
+                    deliver_proliferation(
+                        from, burst, cb, w, bodies, params, active, &area.near,
+                        gal, arc, r, rec, status_rng,
+                    );
+                }
+            }
+        }
+
+        if !did_any
+            || !bodies.iter().any(|f| {
+                !f.debuffs.radial_ticks.is_empty()
+                    || !f.debuffs.area_hit.is_empty()
+                    || !f.debuffs.pending_proliferations.is_empty()
+            })
+        {
+            break;
+        }
+    }
 }
 
 /// Gas radius grows from the base by one step per live stack in the emitting group.
@@ -941,7 +987,7 @@ struct ProcDotCtx<'a> {
 
 #[inline]
 #[wfsim_gas_macro::metered]
-fn make_proc_seed(
+pub(super) fn make_proc_seed(
     mb_live: f64,
     coefficient: f64,
     sdm: f64,
@@ -964,7 +1010,7 @@ fn make_proc_seed(
 
 #[inline]
 #[wfsim_gas_macro::metered]
-fn dot_cap_with_unit(dtype: DamageType, general_cap: Option<usize>) -> Option<usize> {
+pub(super) fn dot_cap_with_unit(dtype: DamageType, general_cap: Option<usize>) -> Option<usize> {
     match (dot_family_cap(dtype), general_cap) {
         (Some(a), Some(b)) => Some(a.min(b)),
         (Some(a), None) => Some(a),
@@ -1370,6 +1416,10 @@ pub(super) fn settle_procs(
                     let ecl = ecl();
                     let contrib = DOT_COEFFICIENT * mb_live * sdm * crit_multiplier * part_factor * ecl;
                     let had_live = debuffs.heat.as_ref().is_some_and(|h| h.expiry > at);
+                    if !had_live {
+                        debuffs.heat_owner = Some(owner);
+                        debuffs.heat_proliferated = 0.0;
+                    }
                     debuffs.note_status_corpse_origin(DamageType::Heat, had_live);
                     let lifetime = duration(STATUS_DURATION);
                     let expiry = at + if heat_cap.is_some() { debuffs.vip_lifetime(lifetime, params) } else { lifetime };
@@ -1471,7 +1521,10 @@ pub(super) fn settle_procs(
                 let had_live = debuffs.blast.iter().any(|b| b.fuse > at);
                 debuffs.note_status_corpse_origin(DamageType::Blast, had_live);
                 let fm2 = *blast_faction.get_or_insert_with(|| faction_at(params.faction_at_time_for(at, foe), depth));
+                let blast_proc_base = mb_live * sdm * crit_multiplier * part_factor * ecl() * params.faction_at_time_for(at, foe);
                 debuffs.blast.push(BlastStack {
+                    owner,
+                    proc_base: blast_proc_base,
                     charges_gauge,
                     fuse: at + duration(BLAST_FUSE),
                     value: BLAST_COEFFICIENT

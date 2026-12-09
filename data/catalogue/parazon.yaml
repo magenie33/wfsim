@@ -62,6 +62,14 @@ cards:
   base_drain: 0
   max_rank: 3
   description: Stopping cyber-crime in its tracks
+- id: detonation_injector
+  name: Detonation Injector
+  internal_name: /Lotus/Upgrades/Mods/DataSpike/Assassin/ExplodeOnExecutionMod
+  rarity: common
+  polarity: universal
+  base_drain: 0
+  max_rank: 0
+  description: Enemies dispatched with Mercy Kills explode in a 9m radius for 45% of their remaining health dealing Blast Damage.
 - id: drive_duster
   name: Drive-Duster
   internal_name: /Lotus/Upgrades/Mods/Immortal/AntivirusFiveMod
@@ -70,6 +78,14 @@ cards:
   base_drain: 0
   max_rank: 3
   description: Your digital virus buster
+- id: essence_siphon
+  name: Essence Siphon
+  internal_name: /Lotus/Upgrades/Mods/DataSpike/Assassin/ElementalAmmoOnEximusExecutionMod
+  rarity: common
+  polarity: universal
+  base_drain: 0
+  max_rank: 0
+  description: Eximus Mercy Kills refill Primary and Secondary magazines with randomly selected Elemental Ammo for 10s.
 - id: failsafe
   name: Failsafe
   internal_name: /Lotus/Upgrades/Mods/DataSpike/Cipher/OnFailHackResetMod

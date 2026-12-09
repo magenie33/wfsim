@@ -1364,7 +1364,7 @@ pub fn run_once_traced(
             }
             process_ticks(&mut me.windows, &mut bodies[0], &mut me.gal, &mut me.arc, t + 1e-9,
                 me.params, active, &mut r, rec, &mut d.status, &me.params.foe, 0);
-            if bodies.len() > 1 && bodies[0].debuffs.has_area_pending(t) {
+            if bodies.len() > 1 && bodies.iter().any(|b| b.debuffs.has_area_pending(t)) {
                 drain_area_procs(
                     &mut me.windows, &mut bodies, me.params, active, &mut area_procs,
                     &mut me.gal, &mut me.arc, &mut r, rec, t,
@@ -1590,7 +1590,7 @@ pub fn run_once_traced(
             &me.params.foe,
             0,
         );
-        if bodies.len() > 1 && bodies[0].debuffs.has_area_pending(t) {
+        if bodies.len() > 1 && bodies.iter().any(|b| b.debuffs.has_area_pending(t)) {
             drain_area_procs(
                 &mut me.windows,
                 &mut bodies,

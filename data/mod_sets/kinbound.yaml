@@ -1,0 +1,11 @@
+id: kinbound
+name: Kinbound
+# Self-scaling 2-piece pistol set: equipping both members boosts each member's
+# effects by 25% (+220% -> +275% Damage, +132% -> +165% Fire Rate).
+members: 2
+bonus:
+  kind: enhances_own_mods
+  per_mod: 0.25
+
+source:
+  url: https://wiki.warframe.com/w/Kinbound_Set

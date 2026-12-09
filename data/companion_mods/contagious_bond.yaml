@@ -10,7 +10,10 @@ precept: true
 description: "When your Companion kills an enemy afflicted with a Status Effect, 50% of the Status Effect spreads to other enemies within 9m. Max 100 stacks."
 
 effects:
-  - kind: unmodelled
+  - kind: contagious_bond
+    radius_per_level: 1.5
+    ratio_per_level: 0.083300002
+    max_stacks: 100
     text: "When your Companion kills an enemy afflicted with a Status Effect, 50% of the Status Effect spreads to other enemies within 9m. Max 100 stacks."
 
 source:

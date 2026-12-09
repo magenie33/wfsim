@@ -1,5 +1,7 @@
 use super::*;
 
+pub(super) const DEPTH_NON_WEAPON: u32 = u32::MAX;
+
 /// A status tick's own landing, separate from its applying hit's seed (M100).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(super) struct ProcLanding {
@@ -139,6 +141,9 @@ impl Dot {
     /// `s` is the source read at the tick ([`Source::at`]) — once for every
     /// stack of one type at one instant, not once per stack.
     pub(super) fn live(&self, s: &Source) -> f64 {
+        if self.depth == DEPTH_NON_WEAPON {
+            return self.snapshot_damage() * self.bracket;
+        }
         self.snapshot_damage() * (self.bracket + s.element) * faction_at(s.faction, self.depth)
     }
 
@@ -163,6 +168,9 @@ impl Dot {
         if self.unit == 0.0 {
             return 0.0;
         }
+        if self.depth == DEPTH_NON_WEAPON {
+            return self.unit * self.bracket;
+        }
         self.unit * (self.bracket + s.element) * s.faction
     }
 
@@ -178,6 +186,10 @@ impl Dot {
         w: &CardWindows,
     ) -> (Vec<crate::record::Scale>, Vec<crate::record::Scale>) {
         use crate::record::{Factor, Scale};
+        if self.depth == DEPTH_NON_WEAPON {
+            let v = vec![Scale { factor: Factor::ElementBracket, value: self.bracket }];
+            return (v.clone(), v);
+        }
         let elem = self.bracket + params.element_at(self.dtype, now, w);
         let f = params.faction_bracket_at(now);
         let m = params.foe.faction_bracket_multiplier;
@@ -327,6 +339,8 @@ impl HeatSource {
 /// stack detonates everything early. The radial is ignored — single-target
 /// sim, and the host is excluded from the radial anyway.
 pub(super) struct BlastStack {
+    pub(super) owner: Seat,
+    pub(super) proc_base: f64,
     /// Only primary-fire Blast hits feed a weighted gauge; death bursts never do.
     pub(super) charges_gauge: bool,
     pub(super) fuse: f64,
@@ -424,4 +438,5 @@ pub(super) struct RadialTick {
     /// Acid Shells Extra Hit, so neighbour kills from this pulse do not
     /// recursively trigger another Acid Shells corpse explosion.
     pub(super) no_corpse_explosion: bool,
+    pub(super) non_weapon: bool,
 }

@@ -1,0 +1,25 @@
+id: caustic_furor
+name: Caustic Furor
+rarity: rare
+polarity: madurai
+base_drain: 4
+max_rank: 3
+internal_name: /Lotus/Upgrades/Mods/Sentinel/Kubrow/DualStat/KubrowCorrosiveEventMeleeMod
+compat: beast_claws
+precept: false
+description: "+X% Corrosive\n+X% Attack Speed"
+
+effects:
+  - kind: elemental_damage_bonus
+    element: corrosive
+    rank0: 0.15
+    rankMax: 0.6
+  - kind: fire_rate_bonus
+    UpgradeType: 277
+    OperationType: STACKING_MULTIPLY
+    Value: 0.025
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+
+source:
+  url: https://wiki.warframe.com/w/Caustic_Furor

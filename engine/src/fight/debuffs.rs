@@ -62,6 +62,10 @@ pub(super) struct DebuffState {
     pub(super) area_hit: Vec<AreaHit>,
     pub(super) spinnerex_hit_at: Option<(Seat, f64)>,
     pub(super) pending_toxin_bursts: Vec<(Seat, f64, u32)>,
+    pub(super) contagious_bond_seats: u8,
+    pub(super) pending_proliferations: Vec<ProliferationPending>,
+    pub(super) heat_owner: Option<Seat>,
+    pub(super) heat_proliferated: f64,
     /// True while settling status procs of an Extra Hit triggered by an Acid
     /// Shells corpse explosion, so resulting status kills do not recursively
     /// trigger another corpse explosion (Update 44.1.3).
@@ -836,7 +840,7 @@ impl DebuffState {
     }
 
     #[inline]
-    fn note_proc_pile_expiry(&mut self, expiry: f64) {
+    pub(super) fn note_proc_pile_expiry(&mut self, expiry: f64) {
         // A NaN entry survives insertion but must be removed on the next prune.
         if let Some(due) = &mut self.proc_piles_due {
             *due = if expiry.is_nan() { f64::NEG_INFINITY } else { due.min(expiry) };
@@ -968,7 +972,10 @@ impl DebuffState {
 
     #[inline]
     pub(super) fn has_area_pending(&self, at: f64) -> bool {
-        !self.radial_ticks.is_empty() || !self.area_hit.is_empty() || self.corpse_clouds.iter().any(|(p, _)| p.at <= at)
+        !self.radial_ticks.is_empty()
+            || !self.area_hit.is_empty()
+            || !self.pending_proliferations.is_empty()
+            || self.corpse_clouds.iter().any(|(p, _)| p.at <= at)
     }
 
     #[inline]
@@ -1009,6 +1016,12 @@ impl DebuffState {
         acid: Option<crate::model::AcidShells>,
         victim: &Foe,
     ) {
+        let mut proliferations = std::mem::take(&mut self.pending_proliferations);
+        if owner.0 < 8 && (self.contagious_bond_seats & (1u8 << owner.0)) != 0 {
+            if let Some(snap) = ProliferationPending::snapshot(self, now, owner) {
+                proliferations.push(snap);
+            }
+        }
         let mut traps=std::mem::take(&mut self.pending_traps);
         if let Some(mark)=self.trap_mark.filter(|mark|mark.0==owner){traps.push(mark);}
         let mut orbs = std::mem::take(&mut self.pending_orbs);
@@ -1082,8 +1095,10 @@ impl DebuffState {
                 let mut count = 0u32;
                 let mut total_remaining = 0.;
                 let mut pulse = None;
+                let mut all_non_weapon = true;
                 for d in self.dots.iter().filter(|d| d.dtype == DamageType::Gas && d.owner == seat
                     && d.native_group == group && d.expiry > now) {
+                    all_non_weapon &= d.depth == 0;
                     let remaining = if d.expiry.is_finite() { d.expiry - now } else { f64::from(d.ticks_left) };
                     total_remaining += remaining;
                     count += 1;
@@ -1095,6 +1110,7 @@ impl DebuffState {
                         origin_part: d.native_part.map_or(0, |part| part.0),
                         head_landing: d.landing.factor, cause: d.cause,
                         no_corpse_explosion: !self.allows_corpse_explosion_from_status(DamageType::Gas),
+                        non_weapon: all_non_weapon,
                     });
                 }
                 if let Some(pulse) = pulse {
@@ -1105,14 +1121,13 @@ impl DebuffState {
         if !self.blast.is_empty() {
             let mut single = 0.0;
             let mut xh_sum = 0.0;
+            let blast_owner = self.blast.last().map_or(Seat::WIELDER, |b| b.owner);
             for b in &self.blast {
                 single += b.value;
                 xh_sum += b.value * b.xh_bracket;
             }
             hits.push(AreaHit {
-                // Every stack in one event, so there is no one applier to
-                // name — see the Blast branch of `process_ticks`.
-                owner: Seat::WIELDER,
+                owner: blast_owner,
                 damage: single / BLAST_COEFFICIENT * BLAST_AOE_COEFFICIENT,
                 radius_m: BLAST_AOE_RADIUS_M,
                 shares: TypeShares::single(DamageType::Blast),
@@ -1122,7 +1137,13 @@ impl DebuffState {
             });
         }
         let affinity_award = self.affinity_award;
-        *self = DebuffState { fixed_types: self.fixed_types, extra_types: self.extra_types, ..Default::default() };
+        let cb_seats = self.contagious_bond_seats;
+        *self = DebuffState {
+            contagious_bond_seats: cb_seats,
+            fixed_types: self.fixed_types,
+            extra_types: self.extra_types,
+            ..Default::default()
+        };
         self.affinity_award = affinity_award;
         self.tick_q = tick_q;
         self.dots_gen = next_dots_gen;
@@ -1132,6 +1153,7 @@ impl DebuffState {
         self.pending_orbs = orbs;
         self.pending_traps = traps;
         self.pending_toxin_bursts = toxin_bursts;
+        self.pending_proliferations = proliferations;
         self.corpse_clouds = clouds;
     }
 
@@ -2018,6 +2040,8 @@ impl DebuffState {
                 // entity had reached when it died.
                 self.heat_decay = Some((h.expiry, self.heat_ramp_up(h.expiry, status_damage)));
                 self.heat = None;
+                self.heat_owner = None;
+                self.heat_proliferated = 0.0;
                 self.heat_gen = self.heat_gen.wrapping_add(1);
             }
         }

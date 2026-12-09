@@ -307,6 +307,7 @@ fn shared_dot_clock_matches_full_queue_with_expiry_and_blast() {
             }
             if blast {
                 debuffs.blast.push(BlastStack {
+                    owner: Seat::WIELDER, proc_base: 7.0 / BLAST_COEFFICIENT,
                     charges_gauge: false, fuse: template.next_tick, value: 7.0,
                     xh_bracket: 1.0, seed: u32::MAX,
                 });

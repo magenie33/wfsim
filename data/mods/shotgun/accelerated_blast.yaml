@@ -16,8 +16,8 @@ effects:
     FusionPowerCurve: QC_LINEAR
   - kind: elemental_damage_bonus
     element: puncture
-    rank0: 0.15
-    rankMax: 0.6
+    rank0: 0.225
+    rankMax: 0.9
 
 source:
   url: https://wiki.warframe.com/w/Accelerated_Blast

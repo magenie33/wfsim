@@ -1,0 +1,20 @@
+id: caustic_reach
+name: Caustic Reach
+rarity: rare
+polarity: madurai
+base_drain: 4
+max_rank: 3
+internal_name: /Lotus/Upgrades/Mods/Melee/DualStat/CorrosiveRangeMeleeMod
+description: "+X% <DT_CORROSIVE_COLOR>Corrosive\n+X Range"
+
+effects:
+  - kind: elemental_damage_bonus
+    element: corrosive
+    rank0: 0.15
+    rankMax: 0.6
+  - kind: melee_range_bonus_m
+    rank0: 0.25
+    rankMax: 1.0
+
+source:
+  url: https://wiki.warframe.com/w/Caustic_Reach

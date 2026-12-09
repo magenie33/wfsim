@@ -228,7 +228,7 @@ stats:
   - id: impact
     tag: WeaponImpactDamageMod
     order: 2
-    base: 0.0133
+    base: 0.02
     prefix: "magna"
     suffix: "ton"
     text: "|val|% Impact"
@@ -286,7 +286,7 @@ stats:
   - id: puncture
     tag: WeaponArmorPiercingDamageMod
     order: 1
-    base: 0.0133
+    base: 0.02
     prefix: "insi"
     suffix: "cak"
     text: "|val|% Puncture"
@@ -324,7 +324,7 @@ stats:
   - id: slash
     tag: WeaponSlashDamageMod
     order: 3
-    base: 0.0133
+    base: 0.02
     prefix: "sci"
     suffix: "sus"
     text: "|val|% Slash"

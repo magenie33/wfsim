@@ -245,6 +245,11 @@ warframe_mod_descriptions:
     - "O Frost receberá +150% de Chance Crítica e +50% de Dano Crítico contra inimigos congelados."
     - "O Frost receberá +175% de Chance Crítica e +75% de Dano Crítico contra inimigos congelados."
     - "O Frost receberá +200% de Chance Crítica e +100% de Dano Crítico contra inimigos congelados."
+  blazing_glory:
+    - "Ampliação - Glória Superna: eliminações com a Glória Superna adicionarão 5% de Dano Ígneo Corpo a Corpo por 10s após o término da habilidade, usar ataques Corpo a Corpo encerrará a habilidade imediatamente. Enquanto a Glória Flamejante estiver ativa, eliminações Corpo a Corpo com o efeito ativado aumentarão a Cadência de Tiro da habilidade em 5%."
+    - "Ampliação - Glória Superna: eliminações com a Glória Superna adicionarão 6% de Dano Ígneo Corpo a Corpo por 15s após o término da habilidade, usar ataques Corpo a Corpo encerrará a habilidade imediatamente. Enquanto a Glória Flamejante estiver ativa, eliminações Corpo a Corpo com o efeito ativado aumentarão a Cadência de Tiro da habilidade em 6%."
+    - "Ampliação - Glória Superna: eliminações com a Glória Superna adicionarão 8% de Dano Ígneo Corpo a Corpo por 20s após o término da habilidade, usar ataques Corpo a Corpo encerrará a habilidade imediatamente. Enquanto a Glória Flamejante estiver ativa, eliminações Corpo a Corpo com o efeito ativado aumentarão a Cadência de Tiro da habilidade em 8%."
+    - "Ampliação - Glória Superna: eliminações com a Glória Superna adicionarão 10% de Dano Ígneo Corpo a Corpo por 25s após o término da habilidade, usar ataques Corpo a Corpo encerrará a habilidade imediatamente. Enquanto a Glória Flamejante estiver ativa, eliminações Corpo a Corpo com o efeito ativado aumentarão a Cadência de Tiro da habilidade em 10%."
   blazing_pillage:
     - "Ampliação - Pilhagem: inimigos afetados pela habilidade Reduto serão incendiados, recebendo 50 de Dano Ígneo e restaurando 20 Escudos para a Hildryn."
     - "Ampliação - Pilhagem: inimigos afetados pela habilidade Reduto serão incendiados, recebendo 100 de Dano Ígneo e restaurando 30 Escudos para a Hildryn."
@@ -646,6 +651,13 @@ warframe_mod_descriptions:
     - "Ampliação - Grito de Guerra: enquanto ativa, a duração da habilidade será aumentada em 1.5s para cada eliminação Corpo a Corpo."
     - "Ampliação - Grito de Guerra: enquanto ativa, a duração da habilidade será aumentada em 1.75s para cada eliminação Corpo a Corpo."
     - "Ampliação - Grito de Guerra: enquanto ativa, a duração da habilidade será aumentada em 2s para cada eliminação Corpo a Corpo."
+  evasive_recovery:
+    - "+75 de Armadura e +5 de Vida por 5 segundos após Acrobacias."
+    - "+150 de Armadura e +10 de Vida por 5 segundos após Acrobacias."
+    - "+225 de Armadura e +15 de Vida por 5 segundos após Acrobacias."
+    - "+300 de Armadura e +20 de Vida por 5 segundos após Acrobacias."
+    - "+375 de Armadura e +25 de Vida por 5 segundos após Acrobacias."
+    - "+450 de Armadura e +30 de Vida por 5 segundos após Acrobacias."
   everlasting_ward:
     - "Ampliação - Sentinela Elemental: aliados que deixarem o alcance da habilidade a manterão ativa por 50% da duração restante."
     - "Ampliação - Sentinela Elemental: aliados que deixarem o alcance da habilidade a manterão ativa por 65% da duração restante."
@@ -1468,6 +1480,11 @@ warframe_mod_descriptions:
     - "Ampliação - Ofuscação Radial: inimigos atingidos pela ofuscação receberão 200% de dano extra ao serem Finalizados."
     - "Ampliação - Ofuscação Radial: inimigos atingidos pela ofuscação receberão 250% de dano extra ao serem Finalizados."
     - "Ampliação - Ofuscação Radial: inimigos atingidos pela ofuscação receberão 300% de dano extra ao serem Finalizados."
+  rakhalis_charge:
+    - "Ampliação - Cavalaria de Rakhali: a Dagath monta seu cavalo de guerra, Rakhali. Atropelar inimigos ou realizar eliminações com sua arma Secundária enquanto montada aumentará a Vida Máxima em 10% e adicionará 0.2% de Roubo de Vida para a Dagath e seus aliados por 30s."
+    - "Ampliação - Cavalaria de Rakhali: a Dagath monta seu cavalo de guerra, Rakhali. Atropelar inimigos ou realizar eliminações com sua arma Secundária enquanto montada aumentará a Vida Máxima em 12% e adicionará 0.3% de Roubo de Vida para a Dagath e seus aliados por 30s."
+    - "Ampliação - Cavalaria de Rakhali: a Dagath monta seu cavalo de guerra, Rakhali. Atropelar inimigos ou realizar eliminações com sua arma Secundária enquanto montada aumentará a Vida Máxima em 13% e adicionará 0.4% de Roubo de Vida para a Dagath e seus aliados por 30s."
+    - "Ampliação - Cavalaria de Rakhali: a Dagath monta seu cavalo de guerra, Rakhali. Atropelar inimigos ou realizar eliminações com sua arma Secundária enquanto montada aumentará a Vida Máxima em 15% e adicionará 0.5% de Roubo de Vida para a Dagath e seus aliados por 30s."
   rapid_resilience:
     - "-12.5% de Duração de Status em si"
     - "-25% de Duração de Status em si"
@@ -1524,6 +1541,11 @@ warframe_mod_descriptions:
     - "+82% de Capacidade do Escudo"
     - "+91% de Capacidade do Escudo"
     - "+100% de Capacidade do Escudo"
+  redline_barrage:
+    - "Ampliação - Velocidade Máxima: acumulará até 20 raios de energia, 1 por segundo e 2 por inimigo atropelado. Pressione para lançar um quarto dos raios contra os inimigos. Segure para lançar todos e desativar a habilidade."
+    - "Ampliação - Velocidade Máxima: acumulará até 25 raios de energia, 1 por segundo e 2 por inimigo atropelado. Pressione para lançar um quarto dos raios contra os inimigos. Segure para lançar todos e desativar a habilidade."
+    - "Ampliação - Velocidade Máxima: acumulará até 30 raios de energia, 1 por segundo e 2 por inimigo atropelado. Pressione para lançar um quarto dos raios contra os inimigos. Segure para lançar todos e desativar a habilidade."
+    - "Ampliação - Velocidade Máxima: acumulará até 35 raios de energia, 1 por segundo e 2 por inimigo atropelado. Pressione para lançar um quarto dos raios contra os inimigos. Segure para lançar todos e desativar a habilidade."
   reflection:
     - "+6.7% de Chance de Desestabilização ao Bloquear\n+1.7% de Chance de Atordoamento ao Bloquear"
     - "+13.3% de Chance de Desestabilização ao Bloquear\n+3.3% de Chance de Atordoamento ao Bloquear"
@@ -1543,6 +1565,18 @@ warframe_mod_descriptions:
     - "+81.8% de Chance de Incrementar o Combo durante o Bloqueio"
     - "+90.9% de Chance de Incrementar o Combo durante o Bloqueio"
     - "+100% de Chance de Incrementar o Combo durante o Bloqueio"
+  regenerating_vitality:
+    - "+7% de Vida\n+2.3 de Regeneração de Vida/s"
+    - "+14% de Vida\n+4.5 de Regeneração de Vida/s"
+    - "+20% de Vida\n+6.8 de Regeneração de Vida/s"
+    - "+27% de Vida\n+9.1 de Regeneração de Vida/s"
+    - "+34% de Vida\n+11.4 de Regeneração de Vida/s"
+    - "+41% de Vida\n+13.6 de Regeneração de Vida/s"
+    - "+48% de Vida\n+15.9 de Regeneração de Vida/s"
+    - "+54% de Vida\n+18.2 de Regeneração de Vida/s"
+    - "+61% de Vida\n+20.4 de Regeneração de Vida/s"
+    - "+68% de Vida\n+22.7 de Regeneração de Vida/s"
+    - "+75% de Vida\n+25 de Regeneração de Vida/s"
   regenerative_molt:
     - "Ampliação - Exúvia: conjurar a habilidade regenerará 20 Vida/s da Saryn durante 10s."
     - "Ampliação - Exúvia: conjurar a habilidade regenerará 30 Vida/s da Saryn durante 10s."
@@ -1697,6 +1731,13 @@ warframe_mod_descriptions:
     - "Ampliação - Shuriken: inimigos atingidos pela habilidade terão suas fraquezas reveladas, reduzindo sua Armadura em 45% durante 4s."
     - "Ampliação - Shuriken: inimigos atingidos pela habilidade terão suas fraquezas reveladas, reduzindo sua Armadura em 55% durante 6s."
     - "Ampliação - Shuriken: inimigos atingidos pela habilidade terão suas fraquezas reveladas, reduzindo sua Armadura em 70% durante 8s."
+  sentient_training:
+    - "O Esquadrão recebe +10% de Capacidade de Sobre-Escudos adicional"
+    - "O Esquadrão recebe +20% de Capacidade de Sobre-Escudos adicional"
+    - "O Esquadrão recebe +30% de Capacidade de Sobre-Escudos adicional"
+    - "O Esquadrão recebe +40% de Capacidade de Sobre-Escudos adicional"
+    - "O Esquadrão recebe +50% de Capacidade de Sobre-Escudos adicional"
+    - "O Esquadrão recebe +60% de Capacidade de Sobre-Escudos adicional"
   shadow_haze:
     - "Ampliação - Ceifação: aumentará a Chance Crítica em 35% nos inimigos afetados pela Colheita Mortuária. Uma nova Sombra emergirá destes inimigos ao serem eliminados. Limite de 3 Sombras."
     - "Ampliação - Ceifação: aumentará a Chance Crítica em 40% nos inimigos afetados pela Colheita Mortuária. Uma nova Sombra emergirá destes inimigos ao serem eliminados. Limite de 3 Sombras."
@@ -2088,6 +2129,11 @@ warframe_mod_descriptions:
     - "+82% de Vida\n+9% de Resistência ao Dano Tau"
     - "+91% de Vida\n+10% de Resistência ao Dano Tau"
     - "+100% de Vida\n+11% de Resistência ao Dano Tau"
+  undying_rampage:
+    - "Ampliação - Passiva: ao eliminar um inimigo com um ataque Corpo a Corpo, Inaros sacrificará 2% da Vida Máxima para ganhar 10% de Dano Corpo a Corpo. Ao entrar em sangramento, o Medidor de Ressurreição é recarregado pela quantidade de Vida sacrificada."
+    - "Ampliação - Passiva: ao eliminar um inimigo com um ataque Corpo a Corpo, Inaros sacrificará 2% da Vida Máxima para ganhar 13% de Dano Corpo a Corpo. Ao entrar em sangramento, o Medidor de Ressurreição é recarregado pela quantidade de Vida sacrificada."
+    - "Ampliação - Passiva: ao eliminar um inimigo com um ataque Corpo a Corpo, Inaros sacrificará 2% da Vida Máxima para ganhar 16% de Dano Corpo a Corpo. Ao entrar em sangramento, o Medidor de Ressurreição é recarregado pela quantidade de Vida sacrificada."
+    - "Ampliação - Passiva: ao eliminar um inimigo com um ataque Corpo a Corpo, Inaros sacrificará 2% da Vida Máxima para ganhar 20% de Dano Corpo a Corpo. Ao entrar em sangramento, o Medidor de Ressurreição é recarregado pela quantidade de Vida sacrificada."
   undying_will:
     - "+7% de Redução do Sangramento"
     - "+14% de Redução do Sangramento"
@@ -2375,6 +2421,13 @@ warframe_arcane_descriptions:
     - "Na Eliminação de Misericórdia: fornecerá 1 acúmulo de Escapista, que acumulará até 9x. Ao receber dano fatal, consumirá 3 acúmulos para evitar a morte e fornecerá invulnerabilidade por 8s.\n+1 Reanimação Arcana"
     - "Na Eliminação de Misericórdia: fornecerá 1 acúmulo de Escapista, que acumulará até 9x. Ao receber dano fatal, consumirá 3 acúmulos para evitar a morte e fornecerá invulnerabilidade por 10s.\n+1 Reanimação Arcana"
     - "Na Eliminação de Misericórdia: fornecerá 1 acúmulo de Escapista, que acumulará até 9x. Ao receber dano fatal, consumirá 3 acúmulos para evitar a morte e fornecerá invulnerabilidade por 12s.\n+1 Reanimação Arcana"
+  arcane_excision:
+    - "Ao causar Dano Cortante com uma habilidade: obterá +2% de Regeneração de Vida/s por 6s."
+    - "Ao causar Dano Cortante com uma habilidade: obterá +4% de Regeneração de Vida/s por 6s."
+    - "Ao causar Dano Cortante com uma habilidade: obterá +6% de Regeneração de Vida/s por 6s."
+    - "Ao causar Dano Cortante com uma habilidade: obterá +8% de Regeneração de Vida/s por 6s.\n+1 Reanimação Arcana"
+    - "Ao causar Dano Cortante com uma habilidade: obterá +10% de Regeneração de Vida/s por 6s.\n+1 Reanimação Arcana"
+    - "Ao causar Dano Cortante com uma habilidade: obterá +12% de Regeneração de Vida/s por 6s.\n+1 Reanimação Arcana"
   arcane_expertise:
     - "50% dos modificadores de Força da Habilidade também serão aplicados aos Escudos Máximos."
     - "60% dos modificadores de Força da Habilidade também serão aplicados aos Escudos Máximos."
@@ -2445,6 +2498,13 @@ warframe_arcane_descriptions:
     - "Concederá +160 de Vida Máxima para cada Habilidade canalizada ativa.\n+1 Reanimação Arcana"
     - "Concederá +200 de Vida Máxima para cada Habilidade canalizada ativa.\n+1 Reanimação Arcana"
     - "Concederá +250 de Vida Máxima para cada Habilidade canalizada ativa.\n+1 Reanimação Arcana"
+  arcane_investment:
+    - "Ao Coletar Energia: aumentará a Energia Máxima em 2, com a capacidade máxima de 100."
+    - "Ao Coletar Energia: aumentará a Energia Máxima em 4, com a capacidade máxima de 200."
+    - "Ao Coletar Energia: aumentará a Energia Máxima em 6, com a capacidade máxima de 300."
+    - "Ao Coletar Energia: aumentará a Energia Máxima em 8, com a capacidade máxima de 400.\n+1 Reanimação Arcana"
+    - "Ao Coletar Energia: aumentará a Energia Máxima em 10, com a capacidade máxima de 500.\n+1 Reanimação Arcana"
+    - "Ao Coletar Energia: aumentará a Energia Máxima em 12, com a capacidade máxima de 600.\n+1 Reanimação Arcana"
   arcane_momentum:
     - "No Acerto Crítico:\n60% de chance de +25% de Velocidade de Recarga em Rifles de Precisão durante 12s"
     - "No Acerto Crítico:\n60% de chance de +50% de Velocidade de Recarga em Rifles de Precisão durante 12s"
@@ -2474,12 +2534,12 @@ warframe_arcane_descriptions:
     - "Ao Bloquear:\n45% de chance de +50% de Velocidade durante 18s\n+1 Reanimação Arcana"
     - "Ao Bloquear:\n45% de chance de +60% de Velocidade durante 18s\n+1 Reanimação Arcana"
   arcane_pistoleer:
-    - "Na Eliminação em Pontos Fracos com Pistolas:\n10% de chance de -0% de Eficiência da Munição durante 12s"
-    - "Na Eliminação em Pontos Fracos com Pistolas:\n20% de chance de -0% de Eficiência da Munição durante 12s"
-    - "Na Eliminação em Pontos Fracos com Pistolas:\n30% de chance de -0% de Eficiência da Munição durante 12s"
-    - "Na Eliminação em Pontos Fracos com Pistolas:\n40% de chance de -0% de Eficiência da Munição durante 12s\n+1 Reanimação Arcana"
-    - "Na Eliminação em Pontos Fracos com Pistolas:\n50% de chance de -0% de Eficiência da Munição durante 12s\n+1 Reanimação Arcana"
-    - "Na Eliminação em Pontos Fracos com Pistolas:\n60% de chance de -0% de Eficiência da Munição durante 12s\n+1 Reanimação Arcana"
+    - "Na Eliminação em Pontos Fracos com Pistolas:\n10% de chance de Munição Infinita durante 12s"
+    - "Na Eliminação em Pontos Fracos com Pistolas:\n20% de chance de Munição Infinita durante 12s"
+    - "Na Eliminação em Pontos Fracos com Pistolas:\n30% de chance de Munição Infinita durante 12s"
+    - "Na Eliminação em Pontos Fracos com Pistolas:\n40% de chance de Munição Infinita durante 12s\n+1 Reanimação Arcana"
+    - "Na Eliminação em Pontos Fracos com Pistolas:\n50% de chance de Munição Infinita durante 12s\n+1 Reanimação Arcana"
+    - "Na Eliminação em Pontos Fracos com Pistolas:\n60% de chance de Munição Infinita durante 12s\n+1 Reanimação Arcana"
   arcane_power_ramp:
     - "Ao Conjurar uma Habilidade, a próxima conjurada ganhará +2% de Força da Habilidade, acumulando até o limite de 4. Reiniciará quando a mesma Habilidade for conjurada consecutivamente."
     - "Ao Conjurar uma Habilidade, a próxima conjurada ganhará +3% de Força da Habilidade, acumulando até o limite de 4. Reiniciará quando a mesma Habilidade for conjurada consecutivamente."
@@ -2571,6 +2631,13 @@ warframe_arcane_descriptions:
     - "No Acerto Crítico:\n15% de chance de +60% de Cadência de Tiro em Escopetas durante 12s\n+1 Reanimação Arcana"
     - "No Acerto Crítico:\n15% de chance de +75% de Cadência de Tiro em Escopetas durante 12s\n+1 Reanimação Arcana"
     - "No Acerto Crítico:\n15% de chance de +90% de Cadência de Tiro em Escopetas durante 12s\n+1 Reanimação Arcana"
+  arcane_transposition:
+    - "Quando a Vida estiver acima de 1000: converterá a Vida em Energia a uma taxa de 1/s."
+    - "Quando a Vida estiver acima de 1000: converterá a Vida em Energia a uma taxa de 2/s."
+    - "Quando a Vida estiver acima de 1000: converterá a Vida em Energia a uma taxa de 3/s."
+    - "Quando a Vida estiver acima de 1000: converterá a Vida em Energia a uma taxa de 4/s.\n+1 Reanimação Arcana"
+    - "Quando a Vida estiver acima de 1000: converterá a Vida em Energia a uma taxa de 5/s.\n+1 Reanimação Arcana"
+    - "Quando a Vida estiver acima de 1000: converterá a Vida em Energia a uma taxa de 6/s.\n+1 Reanimação Arcana"
   arcane_trickery:
     - "Na Eliminação por Finalização:\n15% de chance de ficar invisível durante 5s"
     - "Na Eliminação por Finalização:\n15% de chance de ficar invisível durante 10s"
@@ -2738,6 +2805,11 @@ companion_mod_descriptions:
     - "A Sentinela eletrocutará até 5 inimigos dentro de 10m, causando 100 Dano Elétrico com 10% Chance de Status."
     - "A Sentinela eletrocutará até 6 inimigos dentro de 10m, causando 100 Dano Elétrico com 10% Chance de Status."
     - "A Sentinela eletrocutará até 7 inimigos dentro de 10m, causando 100 Dano Elétrico com 10% Chance de Status."
+  assassin_posture:
+    - "O companheiro priorizará atacar Unidades Eximus e inimigos especiais, obtendo +75% de dano contra Guarda Reforçada."
+    - "O companheiro priorizará atacar Unidades Eximus e inimigos especiais, obtendo +150% de dano contra Guarda Reforçada."
+    - "O companheiro priorizará atacar Unidades Eximus e inimigos especiais, obtendo +225% de dano contra Guarda Reforçada."
+    - "O companheiro priorizará atacar Unidades Eximus e inimigos especiais, obtendo +300% de dano contra Guarda Reforçada."
   assault_mode:
     - "A Sentinela atacará o primeiro inimigo visível dentro de 17.5m."
     - "A Sentinela atacará o primeiro inimigo visível dentro de 20m."
@@ -2759,6 +2831,28 @@ companion_mod_descriptions:
     - "Nautilus apresenta 68% de chance de reparar danos à fuselagem da Railjack e de extinguir incêndios. Tempo de Recarga: 20s."
     - "Nautilus apresenta 85% de chance de reparar danos à fuselagem da Railjack e de extinguir incêndios. Tempo de Recarga: 20s."
     - "Nautilus apresenta 100% de chance de reparar danos à fuselagem da Railjack e de extinguir incêndios. Tempo de Recarga: 20s."
+  balanced_posture:
+    - "O companheiro agirá livremente como bem entender e, ao se mover, atordoará os inimigos dentro de um raio de 0.5m."
+    - "O companheiro agirá livremente como bem entender e, ao se mover, atordoará os inimigos dentro de um raio de 1m."
+    - "O companheiro agirá livremente como bem entender e, ao se mover, atordoará os inimigos dentro de um raio de 1.5m."
+    - "O companheiro agirá livremente como bem entender e, ao se mover, atordoará os inimigos dentro de um raio de 2m."
+  bell_ringer:
+    - "Os Ataques Corpo a Corpo derrubarão os inimigos e aplicarão +1 acúmulos do Efeito de Status Colisivo."
+    - "Os Ataques Corpo a Corpo derrubarão os inimigos e aplicarão +2 acúmulos do Efeito de Status Colisivo."
+    - "Os Ataques Corpo a Corpo derrubarão os inimigos e aplicarão +3 acúmulos do Efeito de Status Colisivo."
+    - "Os Ataques Corpo a Corpo derrubarão os inimigos e aplicarão +4 acúmulos do Efeito de Status Colisivo."
+  bite:
+    - "+30% de Chance Crítica\n+20% de Dano Crítico"
+    - "+60% de Chance Crítica\n+40% de Dano Crítico"
+    - "+90% de Chance Crítica\n+60% de Dano Crítico"
+    - "+120% de Chance Crítica\n+80% de Dano Crítico"
+    - "+150% de Chance Crítica\n+100% de Dano Crítico"
+    - "+180% de Chance Crítica\n+120% de Dano Crítico"
+    - "+210% de Chance Crítica\n+140% de Dano Crítico"
+    - "+240% de Chance Crítica\n+160% de Dano Crítico"
+    - "+270% de Chance Crítica\n+180% de Dano Crítico"
+    - "+300% de Chance Crítica\n+200% de Dano Crítico"
+    - "+330% de Chance Crítica\n+220% de Dano Crítico"
   blast_shield:
     - "Limite de Sobre-Escudos aumentados em +500. Avançará com um salto sobre um inimigo em um raio de 5m, causando 5 de Dano  Colisivo, derrubando os demais alvos que estiverem a 2.5m de distância, e restabelecendo Sobre-Escudos durante o processo."
     - "Limite de Sobre-Escudos aumentados em +1000. Avançará com um salto sobre um inimigo em um raio de 6m, causando 10 de Dano  Colisivo, derrubando os demais alvos que estiverem a 3m de distância, e restabelecendo Sobre-Escudos durante o processo."
@@ -2766,6 +2860,11 @@ companion_mod_descriptions:
     - "Limite de Sobre-Escudos aumentados em +2000. Avançará com um salto sobre um inimigo em um raio de 8m, causando 20 de Dano  Colisivo, derrubando os demais alvos que estiverem a 4m de distância, e restabelecendo Sobre-Escudos durante o processo."
     - "Limite de Sobre-Escudos aumentados em +2500. Avançará com um salto sobre um inimigo em um raio de 9m, causando 25 de Dano  Colisivo, derrubando os demais alvos que estiverem a 4.5m de distância, e restabelecendo Sobre-Escudos durante o processo."
     - "Limite de Sobre-Escudos aumentados em +3000. Avançará com um salto sobre um inimigo em um raio de 10m, causando 30 de Dano  Colisivo, derrubando os demais alvos que estiverem a 5m de distância, e restabelecendo Sobre-Escudos durante o processo."
+  bloodthirst:
+    - "Em cada ataque, roubará 25 de Vida para cada acúmulo do Efeito de Status Cortante."
+    - "Em cada ataque, roubará 50 de Vida para cada acúmulo do Efeito de Status Cortante."
+    - "Em cada ataque, roubará 75 de Vida para cada acúmulo do Efeito de Status Cortante."
+    - "Em cada ataque, roubará 100 de Vida para cada acúmulo do Efeito de Status Cortante."
   botanist:
     - "Ao longo de 5.0s, a Sentinela Oxylus coletará automaticamente qualquer planta dentro de 20m."
     - "Ao longo de 4.4s, a Sentinela Oxylus coletará automaticamente qualquer planta dentro de 26m."
@@ -2773,6 +2872,30 @@ companion_mod_descriptions:
     - "Ao longo de 3.2s, a Sentinela Oxylus coletará automaticamente qualquer planta dentro de 38m."
     - "Ao longo de 2.6s, a Sentinela Oxylus coletará automaticamente qualquer planta dentro de 44m."
     - "Ao longo de 2.0s, a Sentinela Oxylus coletará automaticamente qualquer planta dentro de 50m."
+  brute_conditioning:
+    - "+35% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Colisivo."
+    - "+70% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Colisivo."
+    - "+105% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Colisivo."
+    - "+140% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Colisivo."
+    - "+175% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Colisivo."
+    - "+210% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Colisivo."
+    - "+245% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Colisivo."
+    - "+280% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Colisivo."
+    - "+315% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Colisivo."
+    - "+350% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Colisivo."
+    - "+385% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Colisivo."
+  burning_claws:
+    - "+30% de Ígneo\n+30% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Ígneo."
+    - "+60% de Ígneo\n+60% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Ígneo."
+    - "+90% de Ígneo\n+90% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Ígneo."
+    - "+120% de Ígneo\n+120% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Ígneo."
+    - "+150% de Ígneo\n+150% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Ígneo."
+    - "+180% de Ígneo\n+180% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Ígneo."
+    - "+210% de Ígneo\n+210% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Ígneo."
+    - "+240% de Ígneo\n+240% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Ígneo."
+    - "+270% de Ígneo\n+270% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Ígneo."
+    - "+300% de Ígneo\n+300% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Ígneo."
+    - "+330% de Ígneo\n+330% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Ígneo."
   calculated_redirection:
     - "+23% de Capacidade do Escudo"
     - "+45% de Capacidade do Escudo"
@@ -2797,11 +2920,28 @@ companion_mod_descriptions:
     - "O Kavat Adarza garantirá 30% de aumento de Chance Crítica durante 6s para os aliados dentro de 20m de Alcance a cada 40s."
     - "O Kavat Adarza garantirá 45% de aumento de Chance Crítica durante 8s para os aliados dentro de 22m de Alcance a cada 30s."
     - "O Kavat Adarza garantirá 60% de aumento de Chance Crítica durante 10s para os aliados dentro de 25m de Alcance a cada 20s."
+  caustic_furor:
+    - "+15% de Corrosivo\n+2.5% de Velocidade de Ataque"
+    - "+30% de Corrosivo\n+5% de Velocidade de Ataque"
+    - "+45% de Corrosivo\n+7.5% de Velocidade de Ataque"
+    - "+60% de Corrosivo\n+10% de Velocidade de Ataque"
   charm:
     - "A cada intervalo de 30s, o Kavat Smeeta possuirá 10% de chance de trazer sorte ao seu mestre, possibilitando diversas bonificações aleatórias."
     - "A cada intervalo de 29s, o Kavat Smeeta possuirá 20% de chance de trazer sorte ao seu mestre, possibilitando diversas bonificações aleatórias."
     - "A cada intervalo de 28s, o Kavat Smeeta possuirá 30% de chance de trazer sorte ao seu mestre, possibilitando diversas bonificações aleatórias."
     - "A cada intervalo de 27s, o Kavat Smeeta possuirá 40% de chance de trazer sorte ao seu mestre, possibilitando diversas bonificações aleatórias."
+  chilling_claws:
+    - "+30% de Glacial\n+30% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Glacial."
+    - "+60% de Glacial\n+60% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Glacial."
+    - "+90% de Glacial\n+90% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Glacial."
+    - "+120% de Glacial\n+120% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Glacial."
+    - "+150% de Glacial\n+150% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Glacial."
+    - "+180% de Glacial\n+180% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Glacial."
+    - "+210% de Glacial\n+210% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Glacial."
+    - "+240% de Glacial\n+240% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Glacial."
+    - "+270% de Glacial\n+270% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Glacial."
+    - "+300% de Glacial\n+300% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Glacial."
+    - "+330% de Glacial\n+330% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Glacial."
   contagious_bond:
     - "Quando seu Companheiro eliminar um inimigo afetado por um Efeito de Status, 8% deste efeito se espalhará para outros inimigos em um raio de 1.5m. Máximo de 100 acúmulos."
     - "Quando seu Companheiro eliminar um inimigo afetado por um Efeito de Status, 17% deste efeito se espalhará para outros inimigos em um raio de 3m. Máximo de 100 acúmulos."
@@ -2845,6 +2985,13 @@ companion_mod_descriptions:
     - "Causa derrubada em área com raio de Alcance de 8.4m, causando 8.4 de Dano quando múltiplos inimigos estão próximos."
     - "Causa derrubada em área com raio de Alcance de 9.2m, causando 9.2 de Dano quando múltiplos inimigos estão próximos."
     - "Causa derrubada em área com raio de Alcance de 10.0m, causando 10.0 de Dano quando múltiplos inimigos estão próximos."
+  cull_the_weak:
+    - "+10% de Dano para Armas Brancas para cada Tipo de Status afetando o alvo\nAcertos que não forem críticos causarão +40% de dano."
+    - "+20% de Dano para Armas Brancas para cada Tipo de Status afetando o alvo\nAcertos que não forem críticos causarão +80% de dano."
+    - "+30% de Dano para Armas Brancas para cada Tipo de Status afetando o alvo\nAcertos que não forem críticos causarão +120% de dano."
+    - "+40% de Dano para Armas Brancas para cada Tipo de Status afetando o alvo\nAcertos que não forem críticos causarão +160% de dano."
+    - "+50% de Dano para Armas Brancas para cada Tipo de Status afetando o alvo\nAcertos que não forem críticos causarão +200% de dano."
+    - "+60% de Dano para Armas Brancas para cada Tipo de Status afetando o alvo\nAcertos que não forem críticos causarão +240% de dano."
   detect_vulnerability:
     - "Analisar um inimigo por completo fará com que as próximas análises revelem suas fraquezas."
     - "Analisar um inimigo por completo fará com que as próximas análises revelem suas fraquezas."
@@ -2859,6 +3006,18 @@ companion_mod_descriptions:
     - "O kubrow procura por objetos enterrados e os desenterra.\n+180% de Chance de Sucesso"
     - "O kubrow procura por objetos enterrados e os desenterra.\n+225% de Chance de Sucesso"
     - "O kubrow procura por objetos enterrados e os desenterra.\n+270% de Chance de Sucesso"
+  disabling_conditioning:
+    - "+35% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Perfurante."
+    - "+70% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Perfurante."
+    - "+105% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Perfurante."
+    - "+140% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Perfurante."
+    - "+175% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Perfurante."
+    - "+210% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Perfurante."
+    - "+245% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Perfurante."
+    - "+280% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Perfurante."
+    - "+315% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Perfurante."
+    - "+350% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Perfurante."
+    - "+385% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Perfurante."
   diversified_denial:
     - "Fabricará 3 Espectros que lutarão por 5s, cada um causando 35% do dano do Predador. Os Espectros não podem usar Habilidades."
     - "Fabricará 3 Espectros que lutarão por 10s, cada um causando 45% do dano do Predador. Os Espectros não podem usar Habilidades."
@@ -2885,6 +3044,11 @@ companion_mod_descriptions:
     - "A cada 7s, a Sentinela eletrocutará continuamente um inimigo dentro de 15m, mantendo-o atordoado."
     - "A cada 6s, a Sentinela eletrocutará continuamente um inimigo dentro de 15m, mantendo-o atordoado."
     - "A cada 5s, a Sentinela eletrocutará continuamente um inimigo dentro de 15m, mantendo-o atordoado."
+  elusive_posture:
+    - "O companheiro evitará atacar e receberá +12.5% de Evasão."
+    - "O companheiro evitará atacar e receberá +25% de Evasão."
+    - "O companheiro evitará atacar e receberá +37.5% de Evasão."
+    - "O companheiro evitará atacar e receberá +50% de Evasão."
   endoparasitic_vector:
     - "Transmite um endoparasita a um inimigo dentro de 7.5m. Os Tentáculos surgem dele, agarrando-se aos inimigos dentro do raio de 4m, reduzindo suas velocidades de movimento à medida que se afastam do parasita e causando 5 Dano Viral ao longo de 2s."
     - "Transmite um endoparasita a um inimigo dentro de 15m. Os Tentáculos surgem dele, agarrando-se aos inimigos dentro do raio de 6m, reduzindo suas velocidades de movimento à medida que se afastam do parasita e causando 10 Dano Viral ao longo de 3s."
@@ -2956,6 +3120,11 @@ companion_mod_descriptions:
     - "3.4% de Dano Ígneo na arma por acerto. Acumulará até 67%. Reiniciará após 5s sem acertos."
     - "4.2% de Dano Ígneo na arma por acerto. Acumulará até 84%. Reiniciará após 5s sem acertos."
     - "5% de Dano Ígneo na arma por acerto. Acumulará até 100%. Reiniciará após 5s sem acertos."
+  flame_gland:
+    - "+15% de Ígneo\n+15% de Chance de Status"
+    - "+30% de Ígneo\n+30% de Chance de Status"
+    - "+45% de Ígneo\n+45% de Chance de Status"
+    - "+60% de Ígneo\n+60% de Chance de Status"
   focused_prospectus:
     - "Dispara um feixe de energia, causando 150 de Dano Ígneo ao longo de 2s."
     - "Dispara um feixe de energia, causando 300 de Dano Ígneo ao longo de 2.5s."
@@ -2963,6 +3132,16 @@ companion_mod_descriptions:
     - "Dispara um feixe de energia, causando 600 de Dano Ígneo ao longo de 3.5s."
     - "Dispara um feixe de energia, causando 750 de Dano Ígneo ao longo de 4s."
     - "Dispara um feixe de energia, causando 900 de Dano Ígneo ao longo de 4.5s."
+  frenzied_posture:
+    - "O companheiro mudará seu alvo após cada ataque e receberá +20% de Duração do Status."
+    - "O companheiro mudará seu alvo após cada ataque e receberá +40% de Duração do Status."
+    - "O companheiro mudará seu alvo após cada ataque e receberá +60% de Duração do Status."
+    - "O companheiro mudará seu alvo após cada ataque e receberá +80% de Duração do Status."
+  frost_jaw:
+    - "+15% de Glacial\n+15% de Chance de Status"
+    - "+30% de Glacial\n+30% de Chance de Status"
+    - "+45% de Glacial\n+45% de Chance de Status"
+    - "+60% de Glacial\n+60% de Chance de Status"
   ghost:
     - "Camuflará o seu mestre quando os inimigos estão dentro de 14m. A camuflagem será interrompida caso o mestre ataque."
     - "Camuflará o seu mestre quando os inimigos estão dentro de 16m. A camuflagem será interrompida caso o mestre ataque."
@@ -3019,11 +3198,23 @@ companion_mod_descriptions:
     - "O Warframe será curado em +20% do Dano infligido pelo Companheiro"
     - "O Warframe será curado em +25% do Dano infligido pelo Companheiro"
     - "O Warframe será curado em +30% do Dano infligido pelo Companheiro"
+  hunter_synergy:
+    - "+5% de Chance Crítica para Armas Primárias adicionadas ao Companheiro"
+    - "+10% de Chance Crítica para Armas Primárias adicionadas ao Companheiro"
+    - "+15% de Chance Crítica para Armas Primárias adicionadas ao Companheiro"
+    - "+20% de Chance Crítica para Armas Primárias adicionadas ao Companheiro"
+    - "+25% de Chance Crítica para Armas Primárias adicionadas ao Companheiro"
+    - "+30% de Chance Crítica para Armas Primárias adicionadas ao Companheiro"
   iatric_mycelium:
     - "Liberará um rasto de esporos a cada 20s, os quais curarão o companheiro e os seus aliados em 75 de Vida ao longo de 5s."
     - "Liberará um rasto de esporos a cada 16s, os quais curarão o companheiro e os seus aliados em 150 de Vida ao longo de 5s."
     - "Liberará um rasto de esporos a cada 12s, os quais curarão o companheiro e os seus aliados em 225 de Vida ao longo de 5s."
     - "Liberará um rasto de esporos a cada 8s, os quais curarão o companheiro e os seus aliados em 300 de Vida ao longo de 5s."
+  immunity_resistance:
+    - "+12.5% de Dano de Status"
+    - "+25% de Dano de Status"
+    - "+37.5% de Dano de Status"
+    - "+50% de Dano de Status"
   infectious_bite:
     - "Um ataque que causará +50% de Dano de Finalização e infectará o alvo com um Vírus, que criará 1 pústulas voláteis que reagirão e explodirão ao receberem dano."
     - "Um ataque que causará +100% de Dano de Finalização e infectará o alvo com um Vírus, que criará 2 pústulas voláteis que reagirão e explodirão ao receberem dano."
@@ -3093,6 +3284,16 @@ companion_mod_descriptions:
     - "9% de chance de dobrar os Créditos e Recursos coletados"
     - "11% de chance de dobrar os Créditos e Recursos coletados"
     - "13% de chance de dobrar os Créditos e Recursos coletados"
+  magnetic_claws:
+    - "+15% de Magnético\n+10% de Duração de Status"
+    - "+30% de Magnético\n+20% de Duração de Status"
+    - "+45% de Magnético\n+30% de Duração de Status"
+    - "+60% de Magnético\n+40% de Duração de Status"
+  magnetic_strike:
+    - "Infligir um Efeito de Status Colisivo terá 25% de chance de também aplicar um Efeito de Status Magnético."
+    - "Infligir um Efeito de Status Colisivo terá 50% de chance de também aplicar um Efeito de Status Magnético."
+    - "Infligir um Efeito de Status Colisivo terá 75% de chance de também aplicar um Efeito de Status Magnético."
+    - "Infligir um Efeito de Status Colisivo terá 100% de chance de também aplicar um Efeito de Status Magnético."
   manifold_bond:
     - "Os Mods de Preceito de Companheiros aplicarão os Efeitos de Status das armas de Companheiros. Eliminar inimigos com 6 ou mais Efeitos de Status únicos reduzirá o tempo de recarga da habilidade do Companheiro em 0.5s."
     - "Os Mods de Preceito de Companheiros aplicarão os Efeitos de Status das armas de Companheiros. Eliminar inimigos com 5 ou mais Efeitos de Status únicos reduzirá o tempo de recarga da habilidade do Companheiro em 1s."
@@ -3105,6 +3306,18 @@ companion_mod_descriptions:
     - "Drenará e armazenará 10 de Vida dos cadáveres dentro de 15m, até um limite de 20% da sua Vida. Caso sua Vida fique abaixo de 10%, seu Companheiro se sacrificará para curá-lo."
     - "Drenará e armazenará 15 de Vida dos cadáveres dentro de 20m, até um limite de 30% da sua Vida. Caso sua Vida fique abaixo de 10%, seu Companheiro se sacrificará para curá-lo."
     - "Drenará e armazenará 20 de Vida dos cadáveres dentro de 25m, até um limite de 40% da sua Vida. Caso sua Vida fique abaixo de 10%, seu Companheiro se sacrificará para curá-lo."
+  maul:
+    - "+30% de Dano Corpo a Corpo"
+    - "+60% de Dano Corpo a Corpo"
+    - "+90% de Dano Corpo a Corpo"
+    - "+120% de Dano Corpo a Corpo"
+    - "+150% de Dano Corpo a Corpo"
+    - "+180% de Dano Corpo a Corpo"
+    - "+210% de Dano Corpo a Corpo"
+    - "+240% de Dano Corpo a Corpo"
+    - "+270% de Dano Corpo a Corpo"
+    - "+300% de Dano Corpo a Corpo"
+    - "+330% de Dano Corpo a Corpo"
   mecha_overdrive:
     - "+10% de Chance de Status para Armas Primárias adicionadas ao Companheiro\n+15% de Duração de Status"
     - "+20% de Chance de Status para Armas Primárias adicionadas ao Companheiro\n+30% de Duração de Status"
@@ -3214,11 +3427,28 @@ companion_mod_descriptions:
     - "Avançará contra um inimigo dentro de 30m, causando 80 de dano. Esta ação liberará esporos que afetarão inimigos dentro de 15m, tornando-os vulneráveis a Finalizações Corpo a Corpo e reduzindo sua velocidade de movimento em 50% por 10s."
     - "Avançará contra um inimigo dentro de 30m, causando 120 de dano. Esta ação liberará esporos que afetarão inimigos dentro de 15m, tornando-os vulneráveis a Finalizações Corpo a Corpo e reduzindo sua velocidade de movimento em 50% por 10s."
     - "Avançará contra um inimigo dentro de 30m, causando 160 de dano. Esta ação liberará esporos que afetarão inimigos dentro de 15m, tornando-os vulneráveis a Finalizações Corpo a Corpo e reduzindo sua velocidade de movimento em 50% por 10s."
+  persistent_posture:
+    - "O companheiro escolherá um alvo e o atacará incessantemente. Também receberá +10% de Dano Colisivo."
+    - "O companheiro escolherá um alvo e o atacará incessantemente. Também receberá +20% de Dano Colisivo."
+    - "O companheiro escolherá um alvo e o atacará incessantemente. Também receberá +30% de Dano Colisivo."
+    - "O companheiro escolherá um alvo e o atacará incessantemente. Também receberá +40% de Dano Colisivo."
   pounce:
     - "O Kavat se lança em um inimigo, causando 60% de Dano e atordoando eles por um curto período."
     - "O Kavat se lança em um inimigo, causando 70% de Dano e atordoando eles por um curto período."
     - "O Kavat se lança em um inimigo, causando 80% de Dano e atordoando eles por um curto período."
     - "O Kavat se lança em um inimigo, causando 90% de Dano e atordoando eles por um curto período."
+  precision_conditioning:
+    - "+35% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Cortante."
+    - "+70% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Cortante."
+    - "+105% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Cortante."
+    - "+140% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Cortante."
+    - "+175% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Cortante."
+    - "+210% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Cortante."
+    - "+245% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Cortante."
+    - "+280% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Cortante."
+    - "+315% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Cortante."
+    - "+350% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Cortante."
+    - "+385% de Dano Corpo a Corpo\nConverterá todo o Dano Físico base para Dano Cortante."
   primed_animal_instinct:
     - "+5m de Radar de Itens\n+3m de Radar de Inimigos"
     - "+10m de Radar de Itens\n+6m de Radar de Inimigos"
@@ -3274,6 +3504,16 @@ companion_mod_descriptions:
     - "O Kubrow partirá em defesa de seu mestre, restaurando ambos seus Escudos em 20% dos Escudos máximos e adicionando sua taxa de regeneração de Escudo à de seu mestre por 3s."
     - "O Kubrow partirá em defesa de seu mestre, restaurando ambos seus Escudos em 25% dos Escudos máximos e adicionando sua taxa de regeneração de Escudo à de seu mestre por 3s."
     - "O Kubrow partirá em defesa de seu mestre, restaurando ambos seus Escudos em 30% dos Escudos máximos e adicionando sua taxa de regeneração de Escudo à de seu mestre por 3s."
+  protector_posture:
+    - "O companheiro priorizará atacar inimigos em um raio de 15 metros ao redor do Warframe. Seus ataques infligirão +1 acúmulos do Efeito de Status Perfurante."
+    - "O companheiro priorizará atacar inimigos em um raio de 15 metros ao redor do Warframe. Seus ataques infligirão +2 acúmulos do Efeito de Status Perfurante."
+    - "O companheiro priorizará atacar inimigos em um raio de 15 metros ao redor do Warframe. Seus ataques infligirão +3 acúmulos do Efeito de Status Perfurante."
+    - "O companheiro priorizará atacar inimigos em um raio de 15 metros ao redor do Warframe. Seus ataques infligirão +4 acúmulos do Efeito de Status Perfurante."
+  radon_claws:
+    - "+15% de Radioativo\n+20% de Dano Crítico"
+    - "+30% de Radioativo\n+40% de Dano Crítico"
+    - "+45% de Radioativo\n+60% de Dano Crítico"
+    - "+60% de Radioativo\n+80% de Dano Crítico"
   reawaken:
     - "Orbes de Energia reduzirão o tempo de recuperação da Sentinela em 6s. A Djinn se recuperará com 50 de Sobre-Escudos para cada Orbe de Energia coletado. Aumentará o limite de Sobre-Escudos da Djinn em 150."
     - "Orbes de Energia reduzirão o tempo de recuperação da Sentinela em 6s. A Djinn se recuperará com 100 de Sobre-Escudos para cada Orbe de Energia coletado. Aumentará o limite de Sobre-Escudos da Djinn em 300."
@@ -3406,6 +3646,18 @@ companion_mod_descriptions:
     - "Explodirá quando incapacitado, derrubando inimigos próximos e causando 400 Dano Explosivo em um raio de 12m."
     - "Explodirá quando incapacitado, derrubando inimigos próximos e causando 500 Dano Explosivo em um raio de 15m."
     - "Explodirá quando incapacitado, derrubando inimigos próximos e causando 600 Dano Explosivo em um raio de 18m."
+  sepsis_claws:
+    - "+30% de Tóxico\n+30% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Tóxico."
+    - "+60% de Tóxico\n+60% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Tóxico."
+    - "+90% de Tóxico\n+90% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Tóxico."
+    - "+120% de Tóxico\n+120% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Tóxico."
+    - "+150% de Tóxico\n+150% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Tóxico."
+    - "+180% de Tóxico\n+180% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Tóxico."
+    - "+210% de Tóxico\n+210% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Tóxico."
+    - "+240% de Tóxico\n+240% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Tóxico."
+    - "+270% de Tóxico\n+270% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Tóxico."
+    - "+300% de Tóxico\n+300% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Tóxico."
+    - "+330% de Tóxico\n+330% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Tóxico."
   sharpened_claws:
     - "Um ataque brutal que causa 150% Dano, reduz Armadura em 30% e rasga a carne do inimigo."
     - "Um ataque brutal que causa 200% Dano, reduz Armadura em 60% e rasga a carne do inimigo."
@@ -3430,6 +3682,23 @@ companion_mod_descriptions:
     - "Aumentará os Escudos Máximos e a Regeneração dos Escudos do Warframe em 40% durante 8s."
     - "Aumentará os Escudos Máximos e a Regeneração dos Escudos do Warframe em 50% durante 9s."
     - "Aumentará os Escudos Máximos e a Regeneração dos Escudos do Warframe em 60% durante 10s."
+  shock_collar:
+    - "+15% de Elétrico\n+15% de Chance de Status"
+    - "+30% de Elétrico\n+30% de Chance de Status"
+    - "+45% de Elétrico\n+45% de Chance de Status"
+    - "+60% de Elétrico\n+60% de Chance de Status"
+  shocking_claws:
+    - "+30% de Elétrico\n+30% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Elétrico."
+    - "+60% de Elétrico\n+60% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Elétrico."
+    - "+90% de Elétrico\n+90% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Elétrico."
+    - "+120% de Elétrico\n+120% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Elétrico."
+    - "+150% de Elétrico\n+150% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Elétrico."
+    - "+180% de Elétrico\n+180% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Elétrico."
+    - "+210% de Elétrico\n+210% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Elétrico."
+    - "+240% de Elétrico\n+240% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Elétrico."
+    - "+270% de Elétrico\n+270% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Elétrico."
+    - "+300% de Elétrico\n+300% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Elétrico."
+    - "+330% de Elétrico\n+330% de Chance de Status\nConverterá todo o dano elemental destas garras para Dano Elétrico."
   shockwave_actuators:
     - "Disparará uma onda de choque que derrubará aqueles dentro de 12m. A onda de choque recarregará a cada 25s."
     - "Disparará uma onda de choque que derrubará aqueles dentro de 12m. A onda de choque recarregará a cada 20s."
@@ -3476,6 +3745,11 @@ companion_mod_descriptions:
     - "No Salto Bala:\nOs inimigos perderão você de vista por 0.9s. 7s de tempo de recarga."
     - "No Salto Bala:\nOs inimigos perderão você de vista por 1.2s. 6s de tempo de recarga."
     - "No Salto Bala:\nOs inimigos perderão você de vista por 1.5s. 5s de tempo de recarga."
+  swipe:
+    - "Atingirá 1 inimigos adicionais e aumentará o Alcance do ataque em 0.5m."
+    - "Atingirá 2 inimigos adicionais e aumentará o Alcance do ataque em 1m."
+    - "Atingirá 3 inimigos adicionais e aumentará o Alcance do ataque em 1.5m."
+    - "Atingirá 4 inimigos adicionais e aumentará o Alcance do ataque em 2m."
   synergized_prospectus:
     - "Dispara uma faísca que persegue o inimigo mais próximo dentro de 30m, causando 50 de Dano Elétrico em um raio de 1m. A faísca pode ricochetear até 2x, perseguindo o inimigo mais próximo dentro de 5m."
     - "Dispara uma faísca que persegue o inimigo mais próximo dentro de 30m, causando 100 de Dano Elétrico em um raio de 2m. A faísca pode ricochetear até 3x, perseguindo o inimigo mais próximo dentro de 10m."
@@ -3576,6 +3850,11 @@ companion_mod_descriptions:
     - "A cada 10s, a Sentinela atordoará e infligirá 600 de dano a um inimigo dentro de 20m. O dano causado será afetado pelos Mods equipados na Arma da Sentinela."
     - "A cada 10s, a Sentinela atordoará e infligirá 600 de dano a um inimigo dentro de 25m. O dano causado será afetado pelos Mods equipados na Arma da Sentinela."
     - "A cada 10s, a Sentinela atordoará e infligirá 600 de dano a um inimigo dentro de 30m. O dano causado será afetado pelos Mods equipados na Arma da Sentinela."
+  venom_teeth:
+    - "+15% de Tóxico\n+15% de Chance de Status"
+    - "+30% de Tóxico\n+30% de Chance de Status"
+    - "+45% de Tóxico\n+45% de Chance de Status"
+    - "+60% de Tóxico\n+60% de Chance de Status"
   vicious_bond:
     - "Os ataques Corpo a Corpo do Companheiro removerão 2.5% da Armadura inimiga. Os inimigos que recentemente receberam dano por Habilidades espalharão seus efeitos para outros inimigos em um raio de 1.5m."
     - "Os ataques Corpo a Corpo do Companheiro removerão 5% da Armadura inimiga. Os inimigos que recentemente receberam dano por Habilidades espalharão seus efeitos para outros inimigos em um raio de 3m."
@@ -3877,7 +4156,7 @@ warframe_ability_descriptions:
   widows_brood: "A Oraxia lançará uma saraivada de farpas à sua frente, infligindo o Efeito de Status Tóxico. Inimigos envenenados gerarão Rastejadores ao serem eliminados."
   wil_o_wisp: "Conjurará uma imagem espectral da Wisp que confundirá e distrairá os inimigos. Reativar a habilidade fará com que a Wisp viaje na posição da mesma. Segurar a habilidade fará com que a imagem espectral viaje mais rapidamente, teleportando a Wisp na posição da imagem ao liberar a habilidade."
   wormhole: "Criará um portal que possibilitará a viagem instantânea. Segurar o botão da habilidade permitirá visualizar seu posicionamento."
-  wrathful_advance: "(PRESSIONAR) Kullervo carregará um Ataque Pesado e, então, se teletransportará para atacar o seu alvo. Seu foco preenchido por sua fúria aumentará temporariamente sua Chance Crítica em ataques Corpo a Corpo.\n(SEGURAR) Irá teletransportá-lo para qualquer local marcado."
+  wrathful_advance: "(PRESSIONAR) O Kullervo carregará um Ataque Pesado e, então, teletransportar-se-á para atacar o seu alvo. Seu foco, preenchido por sua fúria, aumentará temporariamente sua Chance Crítica em ataques Corpo a Corpo.\n(SEGURAR) Irá teletransportá-lo para qualquer local marcado. Teletransporte-se para perto de um inimigo para atacá-lo com um Ataque Pesado."
   wyrd_scythes: "A habilidade Foices do Destino cercará Dagath com foices que mirarão nos inimigos próximos. Alvos atingidos ficarão lentos e sofrerão Dano Viral, com Efeito de Status garantido. As foices também espalharão a habilidade Maldição e prolongarão sua duração."
   xatas_whisper: "Quando ativada, causará Dano de Void adicional em todos os ataques realizados com as armas equipadas."
 warframe_passives:

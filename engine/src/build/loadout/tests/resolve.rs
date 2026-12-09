@@ -2536,7 +2536,7 @@ fn an_extra_hit_reads_the_akarius_primes_hidden_split() {
     let pummel = pool.iter().find(|m| m.id == "pummel").expect("pummel");
     let base = super::WeaponBase::from_data("akarius_prime", false, &[]);
     let panel = super::resolve(&base, &[pummel], super::StackPolicy::Emergent);
-    let want = (0.1 - 1.0) * 1.2;
+    let want = (0.1 - 1.0) * 1.8;
     assert!((panel.extra_hit_reads_shift - want).abs() < 1e-9, "{}", panel.extra_hit_reads_shift);
     let radial = panel.radial.expect("the rocket explodes");
     assert!((radial.extra_hit_reads_shift - want).abs() < 1e-9, "{}", radial.extra_hit_reads_shift);

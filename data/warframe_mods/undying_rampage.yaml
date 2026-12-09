@@ -1,0 +1,18 @@
+id: undying_rampage
+name: "Undying Rampage"
+rarity: rare
+polarity: zenurik
+base_drain: 6
+max_rank: 3
+internal_name: /Lotus/Powersuits/Sandman/SandmanPassiveAugmentCard
+exclusive_to:
+  - inaros
+  - inaros_prime
+description: "Passive Augment: on Melee Kill, Inaros sacrifices 2% Max Health to gain 20% Melee Damage. On Bleedout, the revive meter is refilled by the amount of Health sacrificed."
+
+effects:
+  - kind: unmodelled
+    text: "Passive Augment: on Melee Kill, Inaros sacrifices 2% Max Health to gain 20% Melee Damage. On Bleedout, the revive meter is refilled by the amount of Health sacrificed."
+
+source:
+  url: https://wiki.warframe.com/w/Undying_Rampage

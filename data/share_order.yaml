@@ -7,8 +7,8 @@
 #
 # Never edit by hand: run the generator, which only ever appends.
 #
-digest: 9291d83ab4ad9a22
-count: 3988
+digest: 113f16c2a00d4312
+count: 3999
 ids:
   - acceltra
   - acceltra_prime
@@ -3998,3 +3998,14 @@ ids:
   - miter_held
   - miter_quick
   - coda_bassocyst_alt
+  - caustic_ammo_chain
+  - caustic_furor
+  - caustic_ravage
+  - caustic_reach
+  - caustic_scope
+  - caustic_trigger
+  - crack_shot
+  - focus_fire
+  - kinbound_gunslinger
+  - kinbound_hornet_strike
+  - overkill

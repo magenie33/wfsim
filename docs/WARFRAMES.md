@@ -347,8 +347,13 @@ A body has ten general mod slots, no Exilus or Arcane slot, and reactor capacity
 under the reader's Forma rules. Model-specific precepts stay with their compatible
 body; MOAs can seat any two MOA precepts. Hounds can seat one Audit, one Denial and
 one Prospectus. Mod variants and each Link/body-stat pair are mutually exclusive.
-Fired Up's per-hit Heat affects the carried weapon; unsupported utility, owner
-links and precept AI are disclosed separately from computed body stats.
+Fired Up's per-hit Heat affects the carried weapon, and Contagious Bond spreads
+active standard statuses (`0..12`) to enemies within `1.5 × (rank + 1)` m on a
+companion kill (transferring `min(100, floor(count × 0.083300002 × (rank + 1) + 0.5))`
+stacks per status type, pooling mean DoT bases across active DoTs, preserving
+Heat Inherit on already-burning recipients, and chaining across multi-hop kills);
+unsupported utility, owner links and precept AI are disclosed separately from
+computed body stats.
 
 The saved weapon link keeps `{frame, preset}`; its request resolves to
 `{companion, assembly, gilded, gild_polarity, mods}`. Even an unmodded concrete

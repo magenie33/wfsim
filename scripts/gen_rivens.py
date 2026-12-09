@@ -262,7 +262,7 @@ def main():
             # `reverseValueSymbol` prints the number with its sign flipped:
             # Ammo Efficiency's base is -0.005 and its card reads "+45%". The
             # stored base is what the card means, so the flip happens here.
-            base = -val["value"] if val.get("reverseValueSymbol") and tag in SPLICED else val["value"]
+            base = abs(val["value"]) if (val.get("reverseValueSymbol") or tag == "WeaponAmmoEfficiency") and tag in SPLICED else val["value"]
             base = WIKI_BASES.get(tag, base)
             kind, arg = CLASS_KIND.get((cls, tag)) or KIND.get(tag, (None, None))
             if kind is None:

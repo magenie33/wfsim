@@ -1041,7 +1041,7 @@ pub(super) fn land_the_shot(
             &me.fixed.spread_geometry, &mut me.gal, &mut me.arc, g.r, g.rec, d, t);
     }
     // Settle non-aimed bodies' due status ticks once per spatial shot before area procs drain.
-    if g.bodies.len() > 1 && spatial.is_some() && finalizes {
+    if g.bodies.len() > 1 && (spatial.is_some() || me.params.has_any_contagious_bond()) && finalizes {
         settle_crowd_ticks(
             &mut me.windows, g.bodies, &mut me.gal, &mut me.arc, t + 1e-9,
             me.params, active, g.r, g.rec, &mut d.status,

@@ -1255,6 +1255,17 @@ mods:
   xata_invocation: "Призыв Ксеты"
   zazvat_kar: "Зазват-Кар"
   zodiac_shred: "Зодиакальное Кромсание"
+  caustic_ammo_chain: Caustic Ammo Chain
+  caustic_furor: Caustic Furor
+  caustic_ravage: Caustic Ravage
+  caustic_reach: Caustic Reach
+  caustic_scope: Caustic Scope
+  caustic_trigger: Caustic Trigger
+  crack_shot: Crack Shot
+  focus_fire: Focus Fire
+  kinbound_gunslinger: Kinbound Gunslinger
+  kinbound_hornet_strike: Kinbound Hornet Strike
+  overkill: Overkill
 
 arcanes:
   akimbo_slip_shot: "Парный скользящий выстрел"
@@ -1350,6 +1361,7 @@ auras:
   swift_momentum: "Проворный Момент"
   toxin_resistance: "Сопротивление токсинам"
   worthy_comradery: "Достойное товарищество"
+  sentient_training: Sentient Training
 
 warframe_mods:
   abating_link: "Ослабляющая Связь"
@@ -1676,6 +1688,12 @@ warframe_mods:
   warriors_rest: "Отдых воина"
   wrath_of_ukko: "Гнев Укко"
   wrecking_wall: "Разрушающая стена"
+  blazing_glory: Blazing Glory
+  evasive_recovery: Evasive Recovery
+  rakhalis_charge: Rakhali's Charge
+  redline_barrage: Redline Barrage
+  regenerating_vitality: Regenerating Vitality
+  undying_rampage: Undying Rampage
 
 warframe_arcanes:
   arcane_acceleration: "Мистическое ускорение"
@@ -1902,6 +1920,35 @@ companion_mods:
   viral_quills: "Вирусные Иглы"
   volatile_parasite: "Летучий Паразит"
   whiplash_mine: "Кнутовая Мина"
+  assassin_posture: "Поведение: Убийца"
+  balanced_posture: "Поведение: Баланс"
+  bell_ringer: Звонарь
+  bite: Укус
+  bloodthirst: Кровожадность
+  brute_conditioning: Тренировка жестокости
+  burning_claws: Пылающие Когти
+  caustic_furor: Caustic Furor
+  chilling_claws: Леденящие Когти
+  cull_the_weak: Естественный отбор
+  disabling_conditioning: Тренировка отключения
+  elusive_posture: "Поведение: Уклонение"
+  flame_gland: Огненная Железа
+  frenzied_posture: "Поведение: Бешенство"
+  frost_jaw: Холодная Пасть
+  hunter_synergy: Синергия Охотника
+  immunity_resistance: Иммунное сопротивление
+  magnetic_claws: Магнитные когти
+  magnetic_strike: Магнитный удар
+  maul: Кувалда
+  persistent_posture: "Поведение: Настойчивость"
+  precision_conditioning: Тренировка Точности
+  protector_posture: "Поведение: Защита"
+  radon_claws: Радоновые Когти
+  sepsis_claws: Отравленные Когти
+  shock_collar: Шоковый Ошейник
+  shocking_claws: Шокирующие Когти
+  swipe: Замах
+  venom_teeth: Ядовитые Клыки
 
 companions:
   adarza_kavat: "Кават: Адарза"

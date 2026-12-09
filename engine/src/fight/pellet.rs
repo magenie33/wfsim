@@ -3317,17 +3317,36 @@ pub(super) fn settle_pellet(
                 );
             }
             let mut killing_toxin = 0u32;
-            if active.bespoke.as_deref().is_some_and(|b| b.toxin_death_burst.is_some())
-                && !params.foe.status_immunities.contains(&DamageType::Toxin)
-            {
+            let want_toxin_burst = active.bespoke.as_deref().is_some_and(|b| b.toxin_death_burst.is_some())
+                && !params.foe.status_immunities.contains(&DamageType::Toxin);
+            let want_prolif = params.tenno.contagious_bond.is_some();
+            if want_toxin_burst || want_prolif {
                 let received_sc = bodies[body_index].debuffs.received_proc_chance(status_chance, t);
                 let handlers = bodies[body_index].state.proc_handlers;
-                let killing_procs = if is_plain_direct {
+                let mut killing_procs = if is_plain_direct {
                     direct_proc_draw.hit_procs(forced, received_sc, handlers, &mut d.status)
                 } else {
                     status::procs_for_hit(forced, received_sc, qvec, handlers, &mut d.status)
                 };
-                killing_toxin = killing_procs.iter().filter(|&&p| p == DamageType::Toxin).count() as u32;
+                if want_prolif
+                    && active.slash_on_crit > 0.0
+                    && tier >= 1
+                    && !params.forced_procs.contains(&DamageType::Slash)
+                    && !params.foe.status_immunities.contains(&DamageType::Slash)
+                    && d.extra.chance(active.slash_on_crit)
+                {
+                    killing_procs.push(DamageType::Slash);
+                }
+                if want_toxin_burst {
+                    killing_toxin = killing_procs.iter().filter(|&&p| p == DamageType::Toxin).count() as u32;
+                }
+                if want_prolif {
+                    let target_foe = params.body(body_index).map_or(&params.foe, |s| s.params);
+                    bodies[body_index].debuffs.add_lethal_procs_for_proliferation(
+                        &killing_procs, seat, t, mb_live, crit_multiplier, part_factor,
+                        status_damage_live, params, active, target_foe,
+                    );
+                }
             }
             // The killing instance's procs die with the old
             // individual; the CLOUDS do not — see the note in

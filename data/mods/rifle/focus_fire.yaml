@@ -1,0 +1,20 @@
+id: focus_fire
+name: Focus Fire
+rarity: rare
+polarity: naramon
+base_drain: 6
+max_rank: 5
+internal_name: /Lotus/Upgrades/Mods/Rifle/WeaponRifleWeakpointDamageMod
+description: "+X% Weak Point Damage\n+X% Electricity"
+
+effects:
+  - kind: weakpoint_damage_bonus
+    rank0: 0.3
+    rankMax: 1.8
+  - kind: elemental_damage_bonus
+    element: electricity
+    rank0: 0.1
+    rankMax: 0.6
+
+source:
+  url: https://wiki.warframe.com/w/Focus_Fire

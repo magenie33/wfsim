@@ -108,6 +108,7 @@ fn pulse(
         head_landing,
         cause,
         no_corpse_explosion: false,
+        non_weapon: false,
     }
 }
 

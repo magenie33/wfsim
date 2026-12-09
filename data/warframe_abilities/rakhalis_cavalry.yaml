@@ -4,6 +4,7 @@ name: "Rakhali's Cavalry"
 frame: dagath
 slot: 4
 energy_cost: 100
+augments: [rakhalis_charge]
 internal_name: /Lotus/Powersuits/Dagath/Abilities/DagathHorseAbility
 icon: RakhalisCavalryIcon(xWhite).png
 description: "Phantom Kaithes charge forth, inflicting Viral Damage upon all in their path. Their attack strips the defenses of Doomed enemies."

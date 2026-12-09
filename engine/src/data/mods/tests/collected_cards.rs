@@ -35,7 +35,7 @@ fn collected_weapon_cards_apply_their_supported_clauses() {
 #[test]
 fn collected_card_package_values_keep_their_actual_precision_and_bucket() {
     assert!(card("no_return").effects.iter().any(|e| matches!(e,
-        ModEffect::Physical(DamageType::Puncture, x) if crate::rules::upgrades::near_f32(*x, 0.90000006))));
+        ModEffect::Physical(DamageType::Puncture, x) if crate::rules::upgrades::near_f32(*x, 1.5))));
     assert!(card("amalgam_ripkas_true_steel").effects.iter().any(|e| matches!(e,
         ModEffect::CritChanceHeavyDoubled(x) if crate::rules::upgrades::near_f32(*x, 1.8696))));
     assert!(card("boreals_contempt").effects.iter().any(|e| matches!(e,

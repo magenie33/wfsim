@@ -1,0 +1,26 @@
+id: kinbound_gunslinger
+name: Kinbound Gunslinger
+rarity: legendary
+polarity: umbra
+base_drain: 6
+max_rank: 10
+internal_name: /Lotus/Upgrades/Mods/Sets/Alliance/PistolAllianceModB
+description: "+X% Fire Rate\nxX Damage to Sentients"
+
+effects:
+  - kind: fire_rate_bonus
+    UpgradeType: 277
+    OperationType: STACKING_MULTIPLY
+    Value: 0.12
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+  - kind: faction_damage_bonus
+    faction: sentient
+    rank0: 0.03
+    rankMax: 0.33
+
+family: gunslinger
+set: kinbound
+
+source:
+  url: https://wiki.warframe.com/w/Kinbound_Gunslinger

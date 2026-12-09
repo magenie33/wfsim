@@ -17,5 +17,7 @@ effects:
     FusionPowerStep: 0.0
     FusionPowerCurve: QC_LINEAR
 
+family: gunslinger
+
 source:
   url: https://wiki.warframe.com/w/Gunslinger

@@ -21,10 +21,17 @@ fn golden_m131_motovore_panel_readings() {
     let prowess = card(measured["status"]["mods"][0].as_str().unwrap());
     let panel = resolve(&base, &[&prowess], StackPolicy::Emergent);
     close(panel.status_chance, measured["status"]["reported_status_chance"].as_f64().unwrap());
-    let physical = card(measured["physical_mod"]["id"].as_str().unwrap());
+    let mut physical = card(measured["physical_mod"]["id"].as_str().unwrap());
+    // M131 recorded Collision Force at its pre-rework +120% Impact stat (+720% on Coda Motovore).
+    physical.effects = vec![ModEffect::Physical(DamageType::Impact, 1.2)];
     let panel = resolve(&base, &[&physical], StackPolicy::Emergent);
     let coefficient = panel.damage.get(DamageType::Impact) / base.base_vector.get(DamageType::Impact) - 1.0;
     close(coefficient, measured["physical_mod"]["reported_card_bonus"].as_f64().unwrap());
+
+    // Current Collision Force carries +180% Impact (x6 = +1080%) and +60% Melee Damage.
+    let current = resolve(&base, &[&card("collision_force")], StackPolicy::Emergent);
+    close(current.modified_base, 250.0 * 1.6);
+    close(current.damage.get(DamageType::Impact), 83.325 * 1.6 * (1.0 + 6.0 * 1.8));
 }
 
 /// Wiki Coda_Motovore, Characteristics and Notes; source regressions, not
@@ -46,7 +53,8 @@ fn motovore_wheel_uses_the_same_stat_buckets_as_equipped_mods() {
         close(puncture.status_chance, 0.3);
         let slash = resolve(&base, &[&card("buzz_kill"), &card("melee_prowess")], policy);
         close(slash.status_chance, 0.87);
-        close(slash.damage.get(DamageType::Slash), 683.47);
+        close(slash.damage.get(DamageType::Slash), 983.53);
+        close(slash.status_duration_multiplier, 1.45);
     }
 }
 
@@ -61,7 +69,7 @@ fn motovore_progenitor_impact_is_base_damage_and_does_not_select_the_wheel() {
     close(bare.fire_rate, 1.0);
     let modded = resolve(&base, &[&card("primed_heavy_trauma"), &card("fever_strike")], StackPolicy::Emergent);
     close(modded.modified_base, 400.0);
-    close(modded.damage.get(DamageType::Impact), 2543.2425);
+    close(modded.damage.get(DamageType::Impact), 4083.1875);
     close(modded.damage.get(DamageType::Toxin), 360.0);
     close(modded.fire_rate, 1.4);
 }
@@ -79,7 +87,7 @@ fn motovore_physical_riven_lines_share_mod_potency_and_cannot_make_negative_dama
     close(panel.status_chance, 0.3);
     let ordinary = WeaponBase::from_data("magistar", true, &[]);
     let panel = resolve(&ordinary, &[&card("primed_heavy_trauma")], StackPolicy::Emergent);
-    close(panel.damage.get(DamageType::Impact), 445.2);
+    close(panel.damage.get(DamageType::Impact), 630.0);
     close(panel.fire_rate, ordinary.base_fire_rate);
 }
 

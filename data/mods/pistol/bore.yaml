@@ -5,13 +5,15 @@ polarity: naramon
 base_drain: 6                 # max drain 11 at rank 5
 max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Pistol/WeaponEventPunctureDamageMod
-description: "+X% Puncture"
+description: "+X% Puncture\nIncrease max stacks of Puncture Status by +1"
 
 effects:
   - kind: physical_damage_bonus
     element: puncture
-    rank0: 0.2
-    rankMax: 1.2
+    rank0: 0.3
+    rankMax: 1.8
+  - kind: unmodelled
+    clause: puncture status max stacks
 
 source:
   url: https://wiki.warframe.com/w/Bore

@@ -1,0 +1,16 @@
+id: rakhalis_charge
+name: "Rakhali's Charge"
+rarity: rare
+polarity: zenurik
+base_drain: 6
+max_rank: 3
+augments: rakhalis_cavalry
+internal_name: /Lotus/Powersuits/Dagath/DagathHorseAugmentCard
+description: "Rakhali's Cavalry Augment: Dagath mounts her warhorse Rakhali. Trampling foes or Secondary kills while mounted increase Max Health by 15% and add 0.5% Life Steal for Dagath and her allies for 30s."
+
+effects:
+  - kind: unmodelled
+    text: "Rakhali's Cavalry Augment: Dagath mounts her warhorse Rakhali. Trampling foes or Secondary kills while mounted increase Max Health by 15% and add 0.5% Life Steal for Dagath and her allies for 30s."
+
+source:
+  url: https://wiki.warframe.com/w/Rakhali%27s_Charge

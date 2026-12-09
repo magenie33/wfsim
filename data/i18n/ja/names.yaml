@@ -1255,6 +1255,17 @@ mods:
   xata_invocation: "Xata Invocation"
   zazvat_kar: "Zazvat-Kar"
   zodiac_shred: "Zodiac Shred"
+  caustic_ammo_chain: Caustic Ammo Chain
+  caustic_furor: Caustic Furor
+  caustic_ravage: Caustic Ravage
+  caustic_reach: Caustic Reach
+  caustic_scope: Caustic Scope
+  caustic_trigger: Caustic Trigger
+  crack_shot: Crack Shot
+  focus_fire: Focus Fire
+  kinbound_gunslinger: Kinbound Gunslinger
+  kinbound_hornet_strike: Kinbound Hornet Strike
+  overkill: Overkill
 
 arcanes:
   akimbo_slip_shot: "アキンボ スリップショット"
@@ -1350,6 +1361,7 @@ auras:
   swift_momentum: "Swift Momentum"
   toxin_resistance: "Toxin Resistance"
   worthy_comradery: "Worthy Comradery"
+  sentient_training: Sentient Training
 
 warframe_mods:
   abating_link: "Abating Link"
@@ -1676,6 +1688,12 @@ warframe_mods:
   warriors_rest: "Warrior's Rest"
   wrath_of_ukko: "Wrath of Ukko"
   wrecking_wall: "Wrecking Wall"
+  blazing_glory: Blazing Glory
+  evasive_recovery: Evasive Recovery
+  rakhalis_charge: Rakhali's Charge
+  redline_barrage: Redline Barrage
+  regenerating_vitality: Regenerating Vitality
+  undying_rampage: Undying Rampage
 
 warframe_arcanes:
   arcane_acceleration: "アルケイン アクセラレーション"
@@ -1902,6 +1920,35 @@ companion_mods:
   viral_quills: "Viral Quills"
   volatile_parasite: "Volatile Parasite"
   whiplash_mine: "Whiplash Mine"
+  assassin_posture: Assassin Posture
+  balanced_posture: Balanced Posture
+  bell_ringer: Bell Ringer
+  bite: Bite
+  bloodthirst: Bloodthirst
+  brute_conditioning: Brute Conditioning
+  burning_claws: Burning Claws
+  caustic_furor: Caustic Furor
+  chilling_claws: Chilling Claws
+  cull_the_weak: Cull the Weak
+  disabling_conditioning: Disabling Conditioning
+  elusive_posture: Elusive Posture
+  flame_gland: Flame Gland
+  frenzied_posture: Frenzied Posture
+  frost_jaw: Frost Jaw
+  hunter_synergy: Hunter Synergy
+  immunity_resistance: Immunity Resistance
+  magnetic_claws: Magnetic Claws
+  magnetic_strike: Magnetic Strike
+  maul: Maul
+  persistent_posture: Persistent Posture
+  precision_conditioning: Precision Conditioning
+  protector_posture: Protector Posture
+  radon_claws: Radon Claws
+  sepsis_claws: Sepsis Claws
+  shock_collar: Shock Collar
+  shocking_claws: Shocking Claws
+  swipe: Swipe
+  venom_teeth: Venom Teeth
 
 companions:
   adarza_kavat: "Adarza キャバット"

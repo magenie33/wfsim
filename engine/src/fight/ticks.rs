@@ -832,7 +832,7 @@ fn process_due_ticks(
                 let mut expired_in_event = 0u32;
                 let mut first_surviving_idx: Option<u32> = None;
                 let mut last_surviving_idx = 0u32;
-                let mut radial_emit: Option<(f64, u32, u8)> = None;
+                let mut radial_emit: Option<(f64, u32, u8, bool)> = None;
                 let value = if native_radial {
                     use crate::rules::status::radial::{RadialGroup, RecordContext};
                     let source = crate::fight::dot::Source::at_for(params, p, dtype, now, w);
@@ -1053,7 +1053,7 @@ fn process_due_ticks(
                     });
                     dot_parts = None;
                     if emit_radial && group.count > 0 {
-                        radial_emit = Some((prepared as f64, group.count, group.part55));
+                        radial_emit = Some((prepared as f64, group.count, group.part55, false));
                     }
                     value
                 } else if is_consolidated {
@@ -1074,6 +1074,7 @@ fn process_due_ticks(
                     let mut sum = 0.0;
                     let mut sum_unlanded = 0.0;
                     let mut active_stacks = 0u32;
+                    let mut all_non_weapon = true;
                     // ONE ACCUMULATOR FOR THE WHOLE GROUP, taken from whichever
                     // seed joined it first — "they are added to the same
                     // accumulator, so its initial value of 1 is included only
@@ -1093,6 +1094,7 @@ fn process_due_ticks(
                         {
                             d.next_tick += 1.0;
                             d.ticks_left -= 1;
+                            all_non_weapon &= d.depth == crate::fight::dot::DEPTH_NON_WEAPON;
                             if emit_radial {
                                 active_stacks = active_stacks.wrapping_add(1);
                             }
@@ -1140,11 +1142,17 @@ fn process_due_ticks(
                         parts.extend(acc_part);
                         parts
                     });
-                    if emit_radial && active_stacks > 0 && source.faction > 0.0 {
+                    if emit_radial && active_stacks > 0 && (all_non_weapon || source.faction > 0.0) {
+                        let base = if all_non_weapon {
+                            sum_unlanded + unit_unlanded
+                        } else {
+                            (sum_unlanded + unit_unlanded) / source.faction
+                        };
                         radial_emit = Some((
-                            (sum_unlanded + unit_unlanded) / source.faction,
+                            base,
                             active_stacks,
                             origin_part,
+                            all_non_weapon,
                         ));
                     }
                     sum + unit
@@ -1194,7 +1202,7 @@ fn process_due_ticks(
                         }
                     }
                 }
-                if let Some((base_damage, active_stacks, origin_part)) = radial_emit {
+                if let Some((base_damage, active_stacks, origin_part, non_weapon)) = radial_emit {
                     let radius_m = match dtype {
                         DamageType::Electricity => TESLA_RADIUS_M,
                         DamageType::Gas => (GAS_RADIUS_M
@@ -1228,6 +1236,7 @@ fn process_due_ticks(
                             head_landing: (1.0 + hb) * (1.0 + hi),
                             cause: seeded_by,
                             no_corpse_explosion: !debuffs.allows_corpse_explosion_from_status(dtype),
+                            non_weapon,
                         });
                     }
                 }
@@ -1248,7 +1257,8 @@ fn process_due_ticks(
                 // name — the same reason `seeded_by` is unset here. Credited
                 // to the wielder rather than to whoever fired last, which
                 // would read as a fact and be an arbitrary pick.
-                dot_owner = Seat::WIELDER;
+                dot_owner = debuffs.heat_owner.unwrap_or(Seat::WIELDER);
+                let proliferated = debuffs.heat_proliferated;
                 let h = debuffs.heat.as_mut().expect("heat event needs entity");
                 let (base, unit, depth, bracket, f) = if let Some(first) = h.recent.iter()
                     .filter(|entry| entry.next_tick <= now)
@@ -1267,12 +1277,15 @@ fn process_due_ticks(
                     }
                     h.next_tick = h.recent.iter().map(|entry| entry.next_tick).fold(f64::INFINITY, f64::min);
                     ((base + origin.unit).max(1.) - origin.unit, origin.unit, DEPTH_HIT, origin.bracket + live_element, faction)
+                } else if h.depth == crate::fight::dot::DEPTH_NON_WEAPON {
+                    h.next_tick += 1.;
+                    (h.value, h.unit, crate::fight::dot::DEPTH_NON_WEAPON, h.bracket, 1.0)
                 } else {
                     h.next_tick += 1.;
                     (h.value, h.unit, h.depth, h.bracket + params.element_at(DamageType::Heat, now, w),
                         params.faction_at_time_for(now, p))
                 };
-                let seeds = base * bracket * faction_at(f, depth);
+                let seeds = base * bracket * faction_at(f, depth) + proliferated * bracket * f;
                 let acc = unit * bracket * f;
                 // THE BURN AND ITS `1`, each over the shooter's bracket and the
                 // target's multiplier at its own depth — `Dot::explain`'s split.
@@ -1295,9 +1308,6 @@ fn process_due_ticks(
             }
             Ev::Blast(i) => {
                 seeded_by = u32::MAX;
-                // Consolidated like Heat, and unattributable for the same
-                // reason.
-                dot_owner = Seat::WIELDER;
                 // ONE MOMENT, HOWEVER MANY STACKS SHARE IT. Two applied by the
                 // same shot carry the same fuse and go off together; an arcane
                 // counting hits sees one, the same way it sees one for a
@@ -1307,6 +1317,7 @@ fn process_due_ticks(
                     r.blast_pops += 1;
                 }
                 let b = debuffs.blast.remove(*i);
+                dot_owner = b.owner;
                 r.blast_gauge_hits += u32::from(b.charges_gauge);
                 dot_parts = rec.is_on().then(|| vec![b.seed_part(rec)]);
                 (

@@ -1,0 +1,16 @@
+id: blazing_glory
+name: "Blazing Glory"
+rarity: rare
+polarity: zenurik
+base_drain: 6
+max_rank: 3
+augments: glory_on_high
+internal_name: /Lotus/Powersuits/Choir/ChoirEruptAugmentCard
+description: "Glory On High Augment: Glory on High kills add 10% Melee Heat Damage for 25s after Glory ends, using Melee ends it immediately. While Blazing Glory is active Melee kills while buffed increase Glory's Fire Rate by 10%."
+
+effects:
+  - kind: unmodelled
+    text: "Glory On High Augment: Glory on High kills add 10% Melee Heat Damage for 25s after Glory ends, using Melee ends it immediately. While Blazing Glory is active Melee kills while buffed increase Glory's Fire Rate by 10%."
+
+source:
+  url: https://wiki.warframe.com/w/Blazing_Glory

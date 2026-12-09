@@ -1550,6 +1550,33 @@ impl ElementPerHit {
     }
 }
 
+/// CONTAGIOUS BOND (`data/companion_mods/contagious_bond.yaml`): on a kill
+/// attributed to the companion, spreads active standard statuses (`0..12`) to
+/// living enemies within `radius_m`, transferring
+/// `min(max_stacks, floor(src_count * spread_ratio + 0.5))` stacks per status
+/// type and pooling mean DoT base damages across active DoTs.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ContagiousBond {
+    pub radius_m: f64,
+    pub spread_ratio: f64,
+    pub max_stacks: u32,
+}
+
+#[wfsim_gas_macro::metered]
+impl ContagiousBond {
+    pub fn transferred(self, src_count: u32) -> u32 {
+        if src_count == 0 {
+            return 0;
+        }
+        let n = (f64::from(src_count) * self.spread_ratio + 0.5).floor();
+        if n <= 0.0 {
+            0
+        } else {
+            (n as u32).min(self.max_stacks)
+        }
+    }
+}
+
 /// A non-stacking timed buff (a single refreshable window) handed to the sim:
 /// Galvanized Crosshairs' on-headshot crit, Sharpened Bullets' on-kill crit
 /// damage, Pressurized Magazine's on-reload fire rate. One shape rather than a

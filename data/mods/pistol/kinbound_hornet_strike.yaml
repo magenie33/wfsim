@@ -1,0 +1,26 @@
+id: kinbound_hornet_strike
+name: Kinbound Hornet Strike
+rarity: legendary
+polarity: umbra
+base_drain: 6
+max_rank: 10
+internal_name: /Lotus/Upgrades/Mods/Sets/Alliance/PistolAllianceModA
+description: "+X% Damage\nxX Damage to Sentients"
+
+effects:
+  - kind: base_damage_bonus
+    UpgradeType: 253
+    OperationType: STACKING_MULTIPLY
+    Value: 0.2
+    FusionPowerStep: 0.0
+    FusionPowerCurve: QC_LINEAR
+  - kind: faction_damage_bonus
+    faction: sentient
+    rank0: 0.03
+    rankMax: 0.33
+
+family: hornet_strike
+set: kinbound
+
+source:
+  url: https://wiki.warframe.com/w/Kinbound_Hornet_Strike

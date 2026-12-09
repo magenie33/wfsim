@@ -1,0 +1,16 @@
+id: redline_barrage
+name: "Redline Barrage"
+rarity: rare
+polarity: zenurik
+base_drain: 6
+max_rank: 3
+augments: redline
+internal_name: /Lotus/Powersuits/Runner/RunnerRedlineAugmentCard
+description: "Redline Augment: Accumulate up to 35 energy bolts, 1/s and 2 per enemy run over. TAP to launch a quarter of bolts at enemies. HOLD to launch them all, ending Redline."
+
+effects:
+  - kind: unmodelled
+    text: "Redline Augment: Accumulate up to 35 energy bolts, 1/s and 2 per enemy run over. TAP to launch a quarter of bolts at enemies. HOLD to launch them all, ending Redline."
+
+source:
+  url: https://wiki.warframe.com/w/Redline_Barrage

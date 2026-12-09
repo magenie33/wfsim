@@ -1,0 +1,20 @@
+id: overkill
+name: Overkill
+rarity: rare
+polarity: naramon
+base_drain: 6
+max_rank: 5
+internal_name: /Lotus/Upgrades/Mods/Shotgun/WeaponShotgunWeakpointDamageMod
+description: "+X% Weak Point Damage\n+X% Toxin"
+
+effects:
+  - kind: weakpoint_damage_bonus
+    rank0: 0.3
+    rankMax: 1.8
+  - kind: elemental_damage_bonus
+    element: toxin
+    rank0: 0.1
+    rankMax: 0.6
+
+source:
+  url: https://wiki.warframe.com/w/Overkill

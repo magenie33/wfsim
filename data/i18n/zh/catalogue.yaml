@@ -17,6 +17,7 @@ catalogue:
   archmelee/astral_slash: 星体切砍
   archmelee/blazing_steel: 炽烈坚刃
   archmelee/bleeding_edge: 血色刃缘
+  archmelee/caustic_edge: 腐蚀刃缘
   archmelee/conductive_blade: 通电刀刃
   archmelee/critical_meltdown: 关键熔毁
   archmelee/cryo_coating: 冷冻包覆
@@ -31,6 +32,7 @@ catalogue:
   archmelee/nebula_bore: 星云钻孔
   archmelee/poisonous_sting: 剧毒螫刺
   archmelee/searing_steel: 炽燃钢铁
+  archmelee/sensate_edge: 感知边缘
   archmelee/sudden_impact: 瞬间冲击
   archmelee/tempered_blade: 强化刀片
   archwing/afterburner: 加力燃烧
@@ -104,7 +106,9 @@ catalogue:
   parazon/blood_for_life: 血易生命
   parazon/byteryte: 字节卫士
   parazon/computer_cop: 电脑巡警
+  parazon/detonation_injector: 爆震喷射器
   parazon/drive_duster: 驱动除尘
+  parazon/essence_siphon: 精华虹吸
   parazon/failsafe: 失效保险
   parazon/firewall: 防火墙
   parazon/hard_reset: 硬重启
@@ -188,9 +192,10 @@ catalogue_descriptions:
   amp/virtuos_tempo: "击杀时：\n60% 几率得到 +60% 射速，持续 8 秒"
   amp/virtuos_trojan: "击中后：\n将 98% 虚空伤害转换成 病毒伤害。"
   archmelee/astral_autopsy: 对一个敌人致死攻击同时也会进行资料库扫描。扫描需要携带一个资料库扫描器且有可用的扫描次数。
-  archmelee/astral_slash: +90% 切割伤害
+  archmelee/astral_slash: +150% 切割伤害
   archmelee/blazing_steel: +120% 火焰伤害
   archmelee/bleeding_edge: +110% 暴击伤害
+  archmelee/caustic_edge: "+60% 腐蚀伤害\n+40% 近战伤害"
   archmelee/conductive_blade: +120% 电击伤害
   archmelee/critical_meltdown: "+60% 辐射伤害\n+60% 暴击几率"
   archmelee/cryo_coating: "+60% 冰冻伤害\n+60% 触发几率"
@@ -201,10 +206,11 @@ catalogue_descriptions:
   archmelee/infectious_injection: "+60% 毒素伤害\n+60% 触发几率"
   archmelee/ion_infusion: "+60% 电击伤害\n+60% 触发几率"
   archmelee/magnetized_core: "+60% 磁力伤害\n+40% 暴击伤害"
-  archmelee/meteor_crash: +90% 冲击伤害
-  archmelee/nebula_bore: +90% 穿刺伤害
+  archmelee/meteor_crash: +150% 冲击伤害
+  archmelee/nebula_bore: +150% 穿刺伤害
   archmelee/poisonous_sting: +120% 毒素伤害
   archmelee/searing_steel: "+60% 火焰伤害\n+60% 触发几率"
+  archmelee/sensate_edge: +120% Tau 伤害
   archmelee/sudden_impact: +60% 触发几率
   archmelee/tempered_blade: +150% 暴击几率
   archwing/afterburner: "核心通气强化:爆炸伤害会将废气点燃 12 秒，穿过其中的敌人会受到 500 火焰伤害。"
@@ -278,7 +284,9 @@ catalogue_descriptions:
   parazon/blood_for_life: 怜悯之击时有 100% 几率掉落生命球
   parazon/byteryte: 保持字节紧凑，确保比特精准
   parazon/computer_cop: 制止网络犯罪
+  parazon/detonation_injector: 被怜悯之击击杀的敌人会在 9 米半径范围内爆炸，造成其剩余生命值 45% 的 爆炸伤害。
   parazon/drive_duster: 你的数字病毒克星
+  parazon/essence_siphon: 卓越者怜悯之击会用随机选择的元素弹药补充主要和次要弹匣，持续 10 秒。
   parazon/failsafe: 入侵失败后有 +50% 的几率重新尝试
   parazon/fass: "我们的世界，沸腾着，呻吟着\n\n在癫狂之中，等待迷失者的只有死亡"
   parazon/firewall: 入侵时，受到的伤害减少 75%

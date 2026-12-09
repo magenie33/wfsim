@@ -28,6 +28,7 @@ mod damage_floor;
 mod elements_arcanes_weakpoints;
 mod every_form_runs;
 mod fired_up;
+mod contagious_bond;
 mod formation_and_spread;
 mod glaive;
 mod timed_melee;

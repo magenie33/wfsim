@@ -1,0 +1,13 @@
+id: arcane_excision
+name: "Arcane Excision"
+rarity: rare
+max_rank: 5
+internal_name: /Lotus/Upgrades/CosmeticEnhancers/Offensive/HealthRegenOnAbilitySlash
+description: "On Ability Slash Damage: Gain +12% Health Regeneration/s for 6s."
+
+effects:
+  - kind: unmodelled
+    text: "On Ability Slash Damage: Gain +12% Health Regeneration/s for 6s."
+
+source:
+  url: https://wiki.warframe.com/w/Arcane_Excision

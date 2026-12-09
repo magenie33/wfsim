@@ -930,7 +930,8 @@ Neote’s casts and status applications, Naraemagi’s absorption and restoratio
 
 Companion health, shield, armor, innate polarities and modular parts resolve in
 the body builder and reach its weapon's wielder. Enhanced Vitality, Calculated
-Redirection and Metal Fiber modify those attributes; Fired Up affects the weapon.
+Redirection and Metal Fiber modify those attributes; Fired Up and Contagious Bond
+affect companion combat.
 Movement, survival events, shield recovery, pickups, precept AI and linked owner
 Warframe events are not simulated. Owner-reading Link mods, Hunter Synergy,
 Mecha Overdrive, Tandem Bond and Gazal Machete's Djinn Fatal Attraction synergy

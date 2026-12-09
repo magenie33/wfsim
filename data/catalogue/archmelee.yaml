@@ -21,7 +21,7 @@ cards:
   polarity: naramon
   base_drain: 2
   max_rank: 5
-  description: +90% Slash
+  description: +150% Slash
 - id: blazing_steel
   name: Blazing Steel
   internal_name: /Lotus/Upgrades/Mods/Archwing/Melee/ArchwingWeaponFireDamageMod
@@ -38,6 +38,14 @@ cards:
   base_drain: 4
   max_rank: 10
   description: +110% Critical Damage
+- id: caustic_edge
+  name: Caustic Edge
+  internal_name: /Lotus/Upgrades/Mods/Archwing/Melee/ArchwingEventCorrosiveMeleeDamageMeleeMod
+  rarity: rare
+  polarity: madurai
+  base_drain: 4
+  max_rank: 3
+  description: "+60% Corrosive\n+40% Melee Damage"
 - id: conductive_blade
   name: Conductive Blade
   internal_name: /Lotus/Upgrades/Mods/Archwing/Melee/ArchwingWeaponElectricityDamageMod
@@ -125,7 +133,7 @@ cards:
   polarity: naramon
   base_drain: 2
   max_rank: 5
-  description: +90% Impact
+  description: +150% Impact
 - id: nebula_bore
   name: Nebula Bore
   internal_name: /Lotus/Upgrades/Mods/Archwing/Melee/ArchwingDualStatPunctureStatusMeleeMod
@@ -133,7 +141,7 @@ cards:
   polarity: naramon
   base_drain: 2
   max_rank: 5
-  description: +90% Puncture
+  description: +150% Puncture
 - id: poisonous_sting
   name: Poisonous Sting
   internal_name: /Lotus/Upgrades/Mods/Archwing/Melee/ArchwingWeaponToxinDamageMod
@@ -150,6 +158,14 @@ cards:
   base_drain: 4
   max_rank: 3
   description: "+60% Heat\n+60% Status Chance"
+- id: sensate_edge
+  name: Sensate Edge
+  internal_name: /Lotus/Upgrades/Mods/Archwing/Melee/ArchwingWeaponTauDamageMod
+  rarity: uncommon
+  polarity: naramon
+  base_drain: 4
+  max_rank: 5
+  description: +120% Tau Damage
 - id: sudden_impact
   name: Sudden Impact
   internal_name: /Lotus/Upgrades/Mods/Archwing/Melee/ArchwingMeleeStatusChanceMod

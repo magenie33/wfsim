@@ -1,0 +1,15 @@
+id: evasive_recovery
+name: "Evasive Recovery"
+rarity: uncommon
+polarity: vazarin
+base_drain: 2
+max_rank: 5
+internal_name: /Lotus/Upgrades/Mods/Warframe/AvatarParkourArmorRegenMod
+description: "+450 Armor and +30 Health Regen for 5s after parkour move"
+
+effects:
+  - kind: unmodelled
+    text: "+450 Armor and +30 Health Regen for 5s after parkour move"
+
+source:
+  url: https://wiki.warframe.com/w/Evasive_Recovery

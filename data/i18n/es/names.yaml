@@ -1255,6 +1255,17 @@ mods:
   xata_invocation: "Invocación Xata"
   zazvat_kar: "Zazvat-Kar"
   zodiac_shred: "Desgarrar el zodíaco"
+  caustic_ammo_chain: Cadena de munición cáustica
+  caustic_furor: Furor cáustico
+  caustic_ravage: Estrago cáustico
+  caustic_reach: Alcance cáustico
+  caustic_scope: Mira cáustica
+  caustic_trigger: Gatillo cáustico
+  crack_shot: Disparo certero
+  focus_fire: Fuego concentrado
+  kinbound_gunslinger: Pistolero vinculado
+  kinbound_hornet_strike: Golpe de avispa vinculado
+  overkill: Exceso
 
 arcanes:
   akimbo_slip_shot: "Disparo deslizante Akimbo"
@@ -1350,6 +1361,7 @@ auras:
   swift_momentum: "Ímpetu rápido"
   toxin_resistance: "Resistencia a las toxinas"
   worthy_comradery: "Camaradería digna"
+  sentient_training: Entrenamiento consciente
 
 warframe_mods:
   abating_link: "Enlace mermador"
@@ -1676,6 +1688,12 @@ warframe_mods:
   warriors_rest: "Descanso del guerrero"
   wrath_of_ukko: "Ira de Ukko"
   wrecking_wall: "Muro demoledor"
+  blazing_glory: Gloria flameante
+  evasive_recovery: Recuperación evasiva
+  rakhalis_charge: Carga de Rakhali
+  redline_barrage: Descarga máxima
+  regenerating_vitality: Vitalidad regeneradora
+  undying_rampage: Furia inmortal
 
 warframe_arcanes:
   arcane_acceleration: "Aceleración Arcana"
@@ -1902,6 +1920,35 @@ companion_mods:
   viral_quills: "Púas virales"
   volatile_parasite: "Parásito volátil"
   whiplash_mine: "Mina de traumatismo"
+  assassin_posture: Postura asesina
+  balanced_posture: Postura equilibrada
+  bell_ringer: Campanero
+  bite: Mordisco
+  bloodthirst: Sed de sangre
+  brute_conditioning: Condicionamiento bruto
+  burning_claws: Garras ardientes
+  caustic_furor: Furor cáustico
+  chilling_claws: Garras heladas
+  cull_the_weak: Sacrifica a los débiles
+  disabling_conditioning: Condicionamiento deshabilitante
+  elusive_posture: Postura elusiva
+  flame_gland: Glandula flamígera
+  frenzied_posture: Postura frenética
+  frost_jaw: Mandíbula congelante
+  hunter_synergy: Sinergia del cazador
+  immunity_resistance: Resistencia inmunitaria
+  magnetic_claws: Garras magnéticas
+  magnetic_strike: Golpe magnético
+  maul: Cercenar
+  persistent_posture: Postura persistente
+  precision_conditioning: Condicionamiento preciso
+  protector_posture: Postura protectora
+  radon_claws: Garras de radón
+  sepsis_claws: Garras sépticas
+  shock_collar: Collar de choque
+  shocking_claws: Garras electrizantes
+  swipe: Rasguño
+  venom_teeth: Colmillo venenoso
 
 companions:
   adarza_kavat: "Kavat Adarza"

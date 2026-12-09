@@ -2732,6 +2732,45 @@ mods:
   thunderbolt: 雷火
   toxic_blight: 毁坏毒素
   vulcan_blitz: 火神闪击
+  assassin_posture: 刺杀姿势
+  balanced_posture: 稳定姿势
+  bell_ringer: 击钟者
+  bite: 咬碎
+  bloodthirst: 嗜血
+  brute_conditioning: 蛮力调控
+  burning_claws: 灼热之爪
+  caustic_ammo_chain: 腐蚀弹链
+  caustic_furor: 腐蚀狂怒
+  caustic_ravage: 腐蚀破灭
+  caustic_reach: 腐蚀剑风
+  caustic_scope: 腐蚀瞄具
+  caustic_trigger: 腐蚀扳机
+  chilling_claws: 寒冰之爪
+  crack_shot: 精准射手
+  cull_the_weak: 优胜劣汰
+  disabling_conditioning: 伤残调控
+  elusive_posture: 诡秘姿势
+  flame_gland: 火焰腺体
+  focus_fire: 集中火力
+  frenzied_posture: 狂暴姿势
+  frost_jaw: 冰冻双颚
+  hunter_synergy: 猎人 协力
+  immunity_resistance: 免疫抵御
+  kinbound_gunslinger: 胞绊 神枪
+  kinbound_hornet_strike: 胞绊 黄蜂螫刺
+  magnetic_claws: 磁化利爪
+  magnetic_strike: 磁力打击
+  maul: 捶击
+  overkill: 致死剂量
+  persistent_posture: 坚韧姿势
+  precision_conditioning: 精准调控
+  protector_posture: 护卫姿势
+  radon_claws: 辐能利爪
+  sepsis_claws: 脓毒之爪
+  shock_collar: 电击项圈
+  shocking_claws: 电击之爪
+  swipe: 挥击
+  venom_teeth: 牙齿毒液
 
 arcanes:
   akimbo_slip_shot: 双枪·滑射
@@ -2884,6 +2923,7 @@ auras:
   swift_momentum: 迅敏动量
   toxin_resistance: 毒素抵抗
   worthy_comradery: 可靠战友
+  sentient_training: Sentient 训练
 
 # ARCHON SHARDS — a colour's name is DE's (ExportResources ArchonCrystal*). A
 # socket's line has NO DE SOURCE: DE's export carries no shard effect text. Each
@@ -3541,6 +3581,12 @@ warframe_mods:
   rubble_heap: 碎石堆叠
   valence_formation: 效价炼成
   warriors_rest: 战士休憩
+  blazing_glory: 炽烈荣耀
+  evasive_recovery: 回避恢复
+  rakhalis_charge: 拉卡里的冲锋
+  redline_barrage: 赤限弹幕
+  regenerating_vitality: 再生生命力
+  undying_rampage: 不朽狂暴
 
 warframe_arcanes:
   arcane_acceleration: 赋能·加速
@@ -3795,3 +3841,5 @@ companion_mods:
   venom_teeth: 牙齿毒液
   viral_quills: 疫病尖刺
   volatile_parasite: 暴怒寄生
+  caustic_furor: 腐蚀狂怒
+

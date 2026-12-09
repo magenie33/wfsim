@@ -40,6 +40,7 @@ pub(crate) fn wielder_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::
         t.energy = 0.0;
         t.sprint = 0.0;
         t.element_per_hit = resolved.element_per_hit;
+        t.contagious_bond = resolved.contagious_bond;
         return t;
     }
     let mut t = if info.sentinel {
@@ -52,10 +53,13 @@ pub(crate) fn wielder_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::
         return t;
     }
     if info.sentinel {
-        t.element_per_hit = v
+        if let Some(cb) = v
             .get("wielder")
             .and_then(|x| serde_json::from_value::<wfsim_engine::data::companions::CompanionBuild>(x.clone()).ok())
-            .and_then(|b| b.element_per_hit());
+        {
+            t.element_per_hit = cb.element_per_hit();
+            t.contagious_bond = cb.contagious_bond();
+        }
     }
     let allowed: &[String] = wfsim_engine::data::weapons::spec(&info.id).map_or(&[], |s| s.wielders.as_slice());
     let asked: Option<wf::Build> = v.get("wielder").and_then(|x| serde_json::from_value(x.clone()).ok());
@@ -415,6 +419,20 @@ mod wielder_tests {
         assert!(simulate_json(&invalid)["error"].as_str().unwrap().contains("cannot seat fired_up"));
         let fired = score(link("sentinel"));
         assert!(fired > floor, "Fired Up bought nothing: {fired} against {floor}");
+    }
+
+    #[test]
+    fn a_companion_seating_contagious_bond_reaches_both_robotic_and_beast_fights() {
+        let verglas = weapon("verglas");
+        let claws = weapon("adarza_claws");
+        let sentinel_cb = json!({"wielder": {"companion": "sentinel", "mods": [{"id": "contagious_bond", "rank": 5}]}});
+        let kavat_cb = json!({"wielder": {"companion": "adarza_kavat", "mods": [{"id": "contagious_bond", "rank": 2}]}});
+
+        let cb5 = tenno_from(&sentinel_cb, verglas).contagious_bond.expect("Sentinel Contagious Bond");
+        assert!((cb5.radius_m - 9.0).abs() < 1e-12 && cb5.max_stacks == 100);
+        let cb2 = tenno_from(&kavat_cb, claws).contagious_bond.expect("Beast Contagious Bond");
+        assert!((cb2.radius_m - 4.5).abs() < 1e-12);
+        assert_eq!(tenno_from(&sentinel_cb, weapon("praedos")).contagious_bond, None);
     }
 
     #[test]

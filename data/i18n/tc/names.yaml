@@ -1255,6 +1255,17 @@ mods:
   xata_invocation: "Xata 祈願"
   zazvat_kar: "永動彈雨"
   zodiac_shred: "黃道碎裂"
+  caustic_ammo_chain: 腐蝕彈鏈
+  caustic_furor: 腐蝕狂怒
+  caustic_ravage: 腐蝕肆虐
+  caustic_reach: 腐蝕劍風
+  caustic_scope: 腐蝕瞄具
+  caustic_trigger: 腐蝕扳機
+  crack_shot: 神準射擊
+  focus_fire: 集中火力
+  kinbound_gunslinger: 胞絆 神槍手
+  kinbound_hornet_strike: 胞絆 黃蜂螫刺
+  overkill: 過度殺戮
 
 arcanes:
   akimbo_slip_shot: "雙槍滑溜射擊"
@@ -1350,6 +1361,7 @@ auras:
   swift_momentum: "迅敏動量"
   toxin_resistance: "毒素抵抗"
   worthy_comradery: "信賴情誼"
+  sentient_training: Sentient 訓練
 
 warframe_mods:
   abating_link: "耗弱連結"
@@ -1676,6 +1688,12 @@ warframe_mods:
   warriors_rest: "戰士之憩"
   wrath_of_ukko: "烏科之怒"
   wrecking_wall: "破壞之牆"
+  blazing_glory: 熾烈榮光
+  evasive_recovery: 閃避恢復
+  rakhalis_charge: Rakhali 的衝鋒
+  redline_barrage: 赤限彈幕
+  regenerating_vitality: 再生生命力
+  undying_rampage: 不死狂暴
 
 warframe_arcanes:
   arcane_acceleration: "加速賦能"
@@ -1902,6 +1920,35 @@ companion_mods:
   viral_quills: "病毒羽刺"
   volatile_parasite: "爆毒寄生"
   whiplash_mine: "牽繩機雷"
+  assassin_posture: 針對天性
+  balanced_posture: 均衡天性
+  bell_ringer: 鳴鐘痛擊
+  bite: 咬碎
+  bloodthirst: 嗜血本性
+  brute_conditioning: 野蠻調控
+  burning_claws: 烈燃爪子
+  caustic_furor: 腐蝕狂怒
+  chilling_claws: 急凍爪子
+  cull_the_weak: 剷弱汰劣
+  disabling_conditioning: 傷殘調控
+  elusive_posture: 避戰天性
+  flame_gland: 火焰腺體
+  frenzied_posture: 暴狂天性
+  frost_jaw: 冰凍雙顎
+  hunter_synergy: 獵者 協力
+  immunity_resistance: 免疫抵抗
+  magnetic_claws: 磁力爪子
+  magnetic_strike: 磁力打擊
+  maul: 捶擊
+  persistent_posture: 執著天性
+  precision_conditioning: 精確調控
+  protector_posture: 保衛天性
+  radon_claws: 氡氣爪子
+  sepsis_claws: 毒化爪子
+  shock_collar: 電擊項圈
+  shocking_claws: 電擊爪子
+  swipe: 揮擊
+  venom_teeth: 劇毒之牙
 
 companions:
   adarza_kavat: "鏡像型庫娃"

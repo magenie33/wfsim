@@ -5,13 +5,16 @@ polarity: naramon
 base_drain: 6                 # max drain 11 at rank 5
 max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Pistol/WeaponEventSlashDamageMod
-description: "+X% Slash"
+description: "+X% Slash\n+X% Status Duration"
 
 effects:
   - kind: physical_damage_bonus
     element: slash
-    rank0: 0.2
-    rankMax: 1.2
+    rank0: 0.3
+    rankMax: 1.8
+  - kind: status_duration_bonus
+    rank0: 0.075
+    rankMax: 0.45
 
 source:
   url: https://wiki.warframe.com/w/Maim

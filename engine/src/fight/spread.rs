@@ -701,6 +701,25 @@ pub(super) fn spread_hit(
         // once-per-corpse guard (`exploded`); this path has none, so passing
         // them would detonate a Sobek's corpse once per spread instance. It
         // does not fire them today and this does not start.
+        if params.tenno.contagious_bond.is_some() {
+            let received_chance = foe.debuffs.received_proc_chance(status_chance, t);
+            let handlers = foe.state.proc_handlers;
+            let ordinary;
+            let killing_procs: &[DamageType] = match echo {
+                Some(e) if e.draw.is_some() => {
+                    e.draw.as_mut().unwrap().procs_for_hit(forced, received_chance, handlers, &mut d.status)
+                }
+                _ => {
+                    ordinary = status::procs_for_hit(forced, received_chance, vector, handlers, &mut d.status);
+                    &ordinary
+                }
+            };
+            let mb_here = modded_base * bucket.bucket * inst.share;
+            foe.debuffs.add_lethal_procs_for_proliferation(
+                killing_procs, seat, t, mb_here, crit_multiplier, inst.status_part_factor,
+                status_damage, params, active, spec.params,
+            );
+        }
         foe.debuffs.on_death(t, seat, None, spec.params);
         // A FRESH INDIVIDUAL TAKES NO STATUS FROM THE HIT THAT KILLED THE LAST
         // ONE — the aimed path returns here for the same reason.

@@ -1,0 +1,18 @@
+id: regenerating_vitality
+name: "Regenerating Vitality"
+rarity: uncommon
+polarity: vazarin
+base_drain: 2
+max_rank: 10
+family: vitality
+internal_name: /Lotus/Upgrades/Mods/Warframe/AvatarHealthRegenMaxMod
+description: "+75% Health\n+25 Health Regen/s"
+
+effects:
+  - kind: health_bonus
+    rankMax: 0.75
+  - kind: unmodelled
+    text: "+25 Health Regen/s"
+
+source:
+  url: https://wiki.warframe.com/w/Regenerating_Vitality

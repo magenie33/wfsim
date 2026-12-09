@@ -1255,6 +1255,17 @@ mods:
   xata_invocation: "자타 인보케이션"
   zazvat_kar: "자즈밧-카르"
   zodiac_shred: "조디악 슈레드"
+  caustic_ammo_chain: 코스틱 애모 체인
+  caustic_furor: 코스틱 퓨러
+  caustic_ravage: 코스틱 래비지
+  caustic_reach: 코스틱 리치
+  caustic_scope: 코스틱 스코프
+  caustic_trigger: 코스틱 트리거
+  crack_shot: 크랙 샷
+  focus_fire: 포커스 파이어
+  kinbound_gunslinger: 킨바운드 건슬링어
+  kinbound_hornet_strike: 킨바운드 호넷 스트라이크
+  overkill: 오버킬
 
 arcanes:
   akimbo_slip_shot: "아킴보 슬립 샷"
@@ -1350,6 +1361,7 @@ auras:
   swift_momentum: "스위프트 모멘텀"
   toxin_resistance: "톡신 레지스턴스"
   worthy_comradery: "워디 콤래더리"
+  sentient_training: 센티언트 트레이닝
 
 warframe_mods:
   abating_link: "어베이팅 링크"
@@ -1676,6 +1688,12 @@ warframe_mods:
   warriors_rest: "워리어즈 레스트"
   wrath_of_ukko: "라스 오브 우코"
   wrecking_wall: "레킹 월"
+  blazing_glory: 블레이징 글로리
+  evasive_recovery: 이베이시브 리커버리
+  rakhalis_charge: 라칼리 차지
+  redline_barrage: 레드라인 배러지
+  regenerating_vitality: 리제네레이팅 바이탈리티
+  undying_rampage: 언다잉 램페이지
 
 warframe_arcanes:
   arcane_acceleration: "아케인 액셀러레이션"
@@ -1902,6 +1920,35 @@ companion_mods:
   viral_quills: "바이럴 퀼스"
   volatile_parasite: "볼래틸 패러사이트"
   whiplash_mine: "윕래쉬 마인"
+  assassin_posture: 어쌔신 포스처
+  balanced_posture: 밸런스드 포스처
+  bell_ringer: 벨 링어
+  bite: 바이트
+  bloodthirst: 블러드써스트
+  brute_conditioning: 브루트 컨디셔닝
+  burning_claws: 버닝 클로
+  caustic_furor: 코스틱 퓨러
+  chilling_claws: 칠링 클로
+  cull_the_weak: 컬 더 위크
+  disabling_conditioning: 디스애이블링 컨디셔닝
+  elusive_posture: 일루시브 포스처
+  flame_gland: 플레임 글랜드
+  frenzied_posture: 프렌지드 포스처
+  frost_jaw: 프로스트 조우
+  hunter_synergy: 헌터 시너지
+  immunity_resistance: 이뮤니티 레지스턴스
+  magnetic_claws: 마그네틱 클로
+  magnetic_strike: 마그네틱 스트라이크
+  maul: 머울
+  persistent_posture: 퍼시스턴트 퍼스처
+  precision_conditioning: 프리시젼 컨디셔닝
+  protector_posture: 프로텍터 포스처
+  radon_claws: 라돈 클로
+  sepsis_claws: 셉시스 클로
+  shock_collar: 쇼크 칼라
+  shocking_claws: 쇼킹 클로
+  swipe: 스와이프
+  venom_teeth: 베놈 티스
 
 companions:
   adarza_kavat: "아다르자 카밧"

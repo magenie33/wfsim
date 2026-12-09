@@ -52,6 +52,8 @@ pub struct CompanionMod {
     pub effects: Vec<String>,
     /// Weapon effect at max rank.
     pub element_per_hit: Option<crate::model::ElementPerHit>,
+    /// Per-level Contagious Bond parameters `(radius_per_level, ratio_per_level_f32, max_stacks)`.
+    pub contagious_bond: Option<(f64, f32, u32)>,
     pub stat_bonuses: Vec<(String, f64)>,
     pub family: Option<String>,
     pub url: Option<String>,
@@ -68,9 +70,18 @@ impl CompanionMod {
     }
     /// Does any line of it pay in a fight?
     pub fn pays(&self) -> bool {
-        self.element_per_hit.is_some()
+        self.element_per_hit.is_some() || self.contagious_bond.is_some()
     }
     pub fn models_body(&self) -> bool { !self.stat_bonuses.is_empty() }
+    pub fn contagious_bond_at(&self, rank: u32) -> Option<crate::model::ContagiousBond> {
+        let (radius_per_level, ratio_per_level, max_stacks) = self.contagious_bond?;
+        let level = f64::from(rank.min(self.max_rank) + 1);
+        Some(crate::model::ContagiousBond {
+            radius_m: radius_per_level * level,
+            spread_ratio: f64::from(ratio_per_level) * level,
+            max_stacks,
+        })
+    }
     /// Its per-hit element at a rank, on the ladder every ranked card climbs
     /// (`data::warframes::at_rank`): rate and ceiling both, so the pile is the
     /// same count of hits at every rank.
@@ -139,6 +150,12 @@ struct RawEffect {
     max_bonus: Option<f64>,
     #[serde(default)]
     reset_seconds: Option<f64>,
+    #[serde(default)]
+    radius_per_level: Option<f64>,
+    #[serde(default)]
+    ratio_per_level: Option<f32>,
+    #[serde(default)]
+    max_stacks: Option<u32>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -175,11 +192,19 @@ pub fn companion_mods() -> &'static [CompanionMod] {
                 };
                 // Body stats, weapon effects and explicitly unsupported lines are distinct.
                 let mut element_per_hit = None;
+                let mut contagious_bond = None;
                 let mut stat_bonuses = Vec::new();
                 for e in &effects {
                     match e.kind.as_str() {
                         "unmodelled" => {}
                         "element_per_hit" => element_per_hit = Some(element_per_hit_of(p, e)),
+                        "contagious_bond" => {
+                            contagious_bond = Some((
+                                e.radius_per_level.unwrap_or_else(|| panic!("{p}: radius_per_level")),
+                                e.ratio_per_level.unwrap_or_else(|| panic!("{p}: ratio_per_level")),
+                                e.max_stacks.unwrap_or_else(|| panic!("{p}: max_stacks")),
+                            ));
+                        }
                         "body_stat" => {
                             let stat = e.stat.as_ref().expect("body stat name");
                             assert!(BODY_STATS.contains(&stat.as_str()), "{p}: invalid body stat {stat}");
@@ -208,6 +233,7 @@ pub fn companion_mods() -> &'static [CompanionMod] {
                     description,
                     effects,
                     element_per_hit,
+                    contagious_bond,
                     stat_bonuses,
                     family: r.family,
                     url: r.source.url,
@@ -263,7 +289,7 @@ mod tests {
         // behaviour rather than a stat.
         assert!(m.iter().filter(|x| x.precept).count() > 40);
         let paying: Vec<&str> = m.iter().filter(|x| x.pays()).map(|x| x.id.as_str()).collect();
-        assert_eq!(paying, ["fired_up"]);
+        assert_eq!(paying, ["contagious_bond", "fired_up"]);
     }
 
     /// A BUILD BRINGS ITS PILE ONLY FROM A HOST THAT SEATS THE CARD, at the

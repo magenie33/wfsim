@@ -448,6 +448,7 @@ fn shared_dot_clock_keeps_the_first_live_slot_and_counts_one_type() {
     state.dots[0].ticks_left = 0;
     state.dots[0].next_tick += 1.0;
     state.blast.push(BlastStack {
+        owner: Seat::WIELDER, proc_base: 1.0 / BLAST_COEFFICIENT,
         charges_gauge: false, fuse: dot.next_tick, value: 1.0, xh_bracket: 1.0, seed: u32::MAX,
     });
     let keys = |state: &DebuffState| {
@@ -630,6 +631,7 @@ fn inactive_tick_pass_preserves_strict_cutoff_and_inclusive_heat_expiry() {
     state.push_dot(Dot { next_tick: 3.0, ..tagged_dot(1, DamageType::Slash) });
     state.apply_heat(1.0, 3.0, 2.0, None, HeatOrigin { source: None, proc_base: 0.0, bracket: 1.0, depth: 2, unit: 0.5 });
     state.blast.push(BlastStack {
+        owner: Seat::WIELDER, proc_base: 7.0 / BLAST_COEFFICIENT,
         charges_gauge: false, fuse: 2.5, value: 7.0, xh_bracket: 1.0, seed: u32::MAX,
     });
     assert!(!state.tick_pass_needed(2.0));

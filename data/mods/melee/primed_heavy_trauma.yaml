@@ -7,12 +7,12 @@ max_rank: 10
 internal_name: /Lotus/Upgrades/Mods/Melee/Expert/WeaponImpactDamageModExpert
 description: "+X% <DT_IMPACT_COLOR>Impact"
 
-# Rank 0: +15% <DT_IMPACT_COLOR>Impact
+# Rank 0: +25% <DT_IMPACT_COLOR>Impact
 effects:
   - kind: physical_damage_bonus
     element: impact
-    rank0: 0.15
-    rankMax: 1.65
+    rank0: 0.25
+    rankMax: 2.75
 
 family: heavy_trauma
 

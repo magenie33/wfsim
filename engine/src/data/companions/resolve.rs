@@ -45,6 +45,8 @@ pub struct ResolvedCompanion {
     pub refused: Vec<String>,
     #[serde(skip)]
     pub element_per_hit: Option<crate::model::ElementPerHit>,
+    #[serde(skip)]
+    pub contagious_bond: Option<crate::model::ContagiousBond>,
 }
 
 /// Gilding grants one ordinary polarity; Umbra and universal require their own Forma.
@@ -54,11 +56,15 @@ impl CompanionBuild {
     pub fn element_per_hit(&self) -> Option<crate::model::ElementPerHit> {
         resolve(self).ok().and_then(|r| r.element_per_hit)
     }
+    pub fn contagious_bond(&self) -> Option<crate::model::ContagiousBond> {
+        resolve(self).ok().and_then(|r| r.contagious_bond)
+    }
 }
 
-fn mod_bonus(build: &CompanionBuild, host: &str, refused: &mut Vec<String>) -> (BodyStats, Option<crate::model::ElementPerHit>) {
+fn mod_bonus(build: &CompanionBuild, host: &str, refused: &mut Vec<String>) -> (BodyStats, Option<crate::model::ElementPerHit>, Option<crate::model::ContagiousBond>) {
     let mut bonus = BodyStats::default();
     let mut pile = None;
+    let mut bond = None;
     let mut seen = std::collections::BTreeSet::new();
     let mut families = std::collections::BTreeSet::new();
     let mut precepts = std::collections::BTreeMap::new();
@@ -84,8 +90,9 @@ fn mod_bonus(build: &CompanionBuild, host: &str, refused: &mut Vec<String>) -> (
             match stat.as_str() { "health" => bonus.health += x, "shield" => bonus.shield += x, "armor" => bonus.armor += x, _ => {} }
         }
         pile = pile.or_else(|| m.element_per_hit_at(rank));
+        bond = bond.or_else(|| m.contagious_bond_at(rank));
     }
-    (bonus, pile)
+    (bonus, pile, bond)
 }
 
 struct PrototypeFloor {
@@ -125,7 +132,7 @@ fn prototype_floor(scope: &CarrierScope) -> Result<PrototypeFloor, String> {
 pub fn resolve(build: &CompanionBuild) -> Result<ResolvedCompanion, String> {
     let host = companion(&build.companion).ok_or_else(|| format!("unknown companion: {}", build.companion))?;
     let mut refused = Vec::new();
-    let (mods, pile) = mod_bonus(build, &host.id, &mut refused);
+    let (mods, pile, bond) = mod_bonus(build, &host.id, &mut refused);
     if let Some(scope) = host.prototype_scope.as_deref().and_then(carrier_scope) {
         if !build.assembly.is_empty() || build.gild_polarity.is_some() { return Err("a prototype has no selectable assembly or gilding polarity".into()); }
         let floor = prototype_floor(scope)?;
@@ -133,7 +140,7 @@ pub fn resolve(build: &CompanionBuild) -> Result<ResolvedCompanion, String> {
             stats: floor.stats.apply(mods), assembly: CompanionAssembly::new(), gild_polarity: None,
             polarities: floor.polarities, floor_sources: floor.sources,
             unmodelled: vec!["Companion movement, survival events, precept AI and owner links are not simulated.".into()],
-            refused, element_per_hit: pile });
+            refused, element_per_hit: pile, contagious_bond: bond });
     }
     let mut body = assemble(host, &build.assembly, build.gilded)?;
     let gild_polarity = if host.assembly.is_some() && build.gilded {
@@ -147,7 +154,7 @@ pub fn resolve(build: &CompanionBuild) -> Result<ResolvedCompanion, String> {
     body.unmodelled.push("Companion movement, survival events, precept AI and owner links are not simulated.".into());
     Ok(ResolvedCompanion { companion: host.id.clone(), name: host.name.clone(), base, stats: body.base.apply(body.bonus),
         assembly: body.assembly, gild_polarity, polarities: body.polarities, floor_sources: Vec::new(), unmodelled: body.unmodelled,
-        refused, element_per_hit: pile })
+        refused, element_per_hit: pile, contagious_bond: bond })
 }
 
 /// Invalid hosts never contribute their mods to a weapon's default carrier.

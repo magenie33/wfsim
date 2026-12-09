@@ -7,6 +7,10 @@ fn weapon_weakness_reaches_resolved_panel_and_shared_fight() {
         ("laetum_incarnon", 0.5),
         ("ocucor", 0.2),
         ("phantasma_prime", 0.2),
+        ("arbucep", 0.2),
+        ("larkspur_prime", 0.2),
+        ("larkspur_prime_charged", 0.2),
+        ("morgha_alt", 0.2),
         ("kuva_nukor", 0.0),
         ("skana", 0.0),
     ] {
