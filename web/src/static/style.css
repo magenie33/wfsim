@@ -80,9 +80,8 @@ html,body{margin:0}
 body{background:var(--plane);color:var(--text);font-family:system-ui,"Segoe UI",sans-serif;font-size:14px;line-height:1.45}
 
 .topbar{border-bottom:1px solid var(--line);background:var(--surface);position:sticky;top:0;z-index:20}
-/* The shell shares ONE content width (the widest page, home's 1060px) so
-   header content aligns with the page below it. */
-.topbar-inner{max-width:1060px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 18px}
+/* Desktop controls can use the available width before wrapping. */
+.topbar-inner{max-width:1440px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 18px}
 .wsearch{position:relative;flex:1 1 auto;max-width:430px}
 .topbar-inner>.wsearch{flex-basis:120px;min-width:120px}
 .wsearch input{width:100%;padding:6px 11px;font:inherit;font-size:13px;background:var(--plane);border:1px solid var(--line);border-radius:8px;color:var(--text)}
