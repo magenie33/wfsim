@@ -159,7 +159,7 @@ function gainInputs(axis, scenario) {
   // JSON escapes embedded newlines, so the wire strings stay unambiguous.
   return { body, list, key: `${gainPrefs.on}\n${body}\n${list}` };
 }
-const gainKey = () => gainInputs(gainAxis, gainScenario().scenario).key;
+const gainKey = (axis = gainAxis) => gainInputs(axis, gainScenario().scenario).key;
 
 /// Every candidate for an axis position, as `{ id, payload }` — the payload
 /// being what to OVERRIDE on `buildPayload()` to try it.

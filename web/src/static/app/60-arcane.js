@@ -263,17 +263,18 @@ function renderArcaneMenu(query) {
   // Same rule as the mod picker, minus a key an arcane does not have: there
   // is no drain on an arcane, so it is effect then name.
   const here = arcaneRankedId(arcaneSlotIdx);
+  const scan = currentGainScan({ kind: "arcane", idx: arcaneSlotIdx });
   const hits = arcanePickPool(arcaneSlotIdx)
     .filter((a) => !q || searchBlob(a).includes(q))
     .flatMap((a) => [a, ...lowerArcaneRanks(a)])
     .sort((a, b) => (a.id === here ? -1 : b.id === here ? 1 : 0)
-      || gainSort(a, b, ["gain", "name"]));
-  menu.innerHTML = scanStrip(gainScan, { kind: "arcane", idx: arcaneSlotIdx }, hits.map((a) => a.id))
+      || gainSort(a, b, ["gain", "name"], scan));
+  menu.innerHTML = scanStrip(scan, hits.map((a) => a.id))
     + (hits.length ? hits.map((a) => {
     const isCur = a.id === here;
     return arcaneRow(a, {
       cls: isCur ? "cur" : "",
-      chips: `${a.card ? ` <span class="rkchip">R${a.rank}</span>` : ""}${isCur ? ' <span class="slotchip cur">equipped</span>' : ""}${gainChipFor(a.id, tr("Arcane"))}`,
+      chips: `${a.card ? ` <span class="rkchip">R${a.rank}</span>` : ""}${isCur ? ' <span class="slotchip cur">equipped</span>' : ""}${gainChipFor(a.id, tr("Arcane"), scan)}`,
       rank: a.card ? a.rank : a.max_rank,
     });
   }).join("") : `<div class="opt dis">no matches</div>`);

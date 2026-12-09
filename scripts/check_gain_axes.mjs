@@ -90,4 +90,28 @@ check("from base, with nothing blocking it, a cycle IS measured",
 check("a mod that takes the Incarnon form off leaves no cycle to measure",
   !m.blocked.some((x) => m.cycles.includes(x)), m.blocked.join(","));
 
+const picker = await evaluate(`(() => {
+  const previousScan = gainScan, previousAxis = gainAxis, inputs = gainInputs;
+  try {
+    gainAxis = { kind: "mods", idx: 0 };
+    gainScan = { key: gainKey(), axis: gainAxis, running: false, by: {
+      serration: { pct: 0.25, se: 0, runs: 10 }
+    } };
+    let validations = 0;
+    gainInputs = (...args) => { validations++; return inputs(...args); };
+    renderMenu(0, "");
+    const menu = $("mod-menu"), rows = menu.querySelectorAll("[data-id]").length;
+    const chip = () => !!menu.querySelector('[data-id="serration"] .gainchip');
+    const matching = chip(), fullListValidations = validations;
+    renderMenu(1, "serration");
+    return { rows, matching, fullListValidations, stale: chip() };
+  } finally {
+    gainInputs = inputs; gainAxis = previousAxis; gainScan = previousScan;
+  }
+})()`);
+check("the full mod list validates its ranking once per render",
+  picker.rows > 1 && picker.fullListValidations === 1, JSON.stringify(picker));
+check("a gain appears only for the slot that was measured",
+  picker.matching && !picker.stale, JSON.stringify(picker));
+
 await app.finish("the gain scan swaps one tier");

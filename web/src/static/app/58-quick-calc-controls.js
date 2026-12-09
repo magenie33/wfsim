@@ -121,8 +121,8 @@ function bindRankedSlots(box, cfgs) {
 /// Descending on every key, the chosen one first, the rest in a fixed order —
 /// and an unscanned option sorts last whichever way the arrow points, because
 /// an absent answer is not a small one.
-function gainSort(a, b, keys) {
-  const ga = gainOf(a.id), gb = gainOf(b.id);
+function gainSort(a, b, keys, scan = currentGainScan()) {
+  const ga = scan?.by[a.id], gb = scan?.by[b.id];
   if (!ga !== !gb) return ga ? -1 : 1;
   // A GAIN IS RANKED BY ITS MEAN, and the band is shown beside it.
   //
@@ -150,8 +150,11 @@ function gainSort(a, b, keys) {
   return 0;
 }
 
-/// The gain for `id`, or null when this axis position has not been scanned.
-const gainOf = (id) => (gainAbout() === gainKey() ? gainScan.by[id] || null : null);
+// A picker validates its scan once per synchronous render, including after edits.
+function currentGainScan(axis = gainAxis) {
+  const key = gainAbout();
+  return key && key === gainKey(axis) ? gainScan : null;
+}
 
 function openCalculationScenario() {
   nav(weaponPath(presetWeapon()) + "/simulator");
@@ -548,6 +551,8 @@ function renderMenu(slotIdx, query) {
   // that says where it is.
   const here = slotModId(slots[slotIdx]);
   const group = (m) => (here === m.id ? 0 : 1);
+  const scan = currentGainScan({ kind: "mods", idx: slotIdx });
+  const keys = [pickerPrefs.sort, ...["gain", "drain", "name"].filter((k) => k !== pickerPrefs.sort)];
   const hits = buildPool()
     .filter((m) => modFitsSlot(m, slotIdx))
     .filter((m) => !pickerPrefs.pol || m.polarity === pickerPrefs.pol)
@@ -574,8 +579,7 @@ function renderMenu(slotIdx, query) {
       // The arrow flips the whole comparison, keys and all — one rule means
       // one direction. What it does not flip is UNSCANNED-LAST: an absent
       // answer is not a small one, so it stays at the bottom either way.
-      return gainSort(a, b, [pickerPrefs.sort,
-        ...["gain", "drain", "name"].filter((k) => k !== pickerPrefs.sort)]);
+      return gainSort(a, b, keys, scan);
     });
   // No cap: every pool mod must be reachable. The popover menu scrolls
   // (`.combo-menu` overflow-y), so the whole sorted/filtered list is browsable.
@@ -604,7 +608,7 @@ function renderMenu(slotIdx, query) {
       : at >= 0 ? `<span class="slotchip">${slotName(at)}</span>` : "";
     // The gain is THIS SLOT's — the same mod is worth something different in
     // another slot, because elements combine by mod order.
-    const gainChip = gainChipFor(m.id, slotName(slotIdx));
+    const gainChip = gainChipFor(m.id, slotName(slotIdx), scan);
     const title = conflict ? `incompatible (${m.family})`
       : exIllegal ? `cannot swap: ${ownMod.name} is not an exilus mod`
       : at >= 0 ? `swap with ${at === EXILUS ? "the exilus slot" : "slot " + (at + 1)}`
@@ -620,7 +624,7 @@ function renderMenu(slotIdx, query) {
       trailing: `<span class="dr">${m.drain}</span>`,
     });
   };
-  menu.innerHTML = scanStrip(gainScan, { kind: "mods", idx: slotIdx }, hits.map((m) => m.id))
+  menu.innerHTML = scanStrip(scan, hits.map((m) => m.id))
     + (hits.length
       ? sectionedRows(hits, (m) => (m.riven ? "Riven" : "Mods"), row)
       : `<div class="opt dis">${escHtml(tr("no matches"))}</div>`);

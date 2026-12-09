@@ -471,12 +471,8 @@ const gainTied = (g) => {
 //
 // It draws NOTHING when nothing is running, so a finished list is a finished
 // list: a bar sitting at 100% would be one more thing to read and dismiss.
-function scanStrip(st, axis, rows) {
+function scanStrip(st, rows) {
   if (!st) return "";
-  // AN AXIS ONLY SHOWS ITS OWN. Two lists can be open at once (a picker over
-  // the evolution rows), and the scan belongs to exactly one of them — showing
-  // it on both would say the other one is being measured when it is waiting.
-  if (axis && JSON.stringify(st.axis) !== JSON.stringify(axis)) return "";
   if (!st.running) {
     // …EXCEPT WHEN EVERY ANSWER WAS ZERO, which is a FINDING and not a bar at
     // 100%. A list of "+0.00%" and a list nobody measured are the same picture,
@@ -506,8 +502,7 @@ function scanStrip(st, axis, rows) {
     ? rows.filter((k) => k && st.ids.has(k)) : null;
   const total = mine ? Math.max(1, mine.length)
     : Math.max(1, st.total || 1);
-  const current = mine && gainAbout() === gainKey();
-  const done = mine ? (current ? mine.filter((k) => st.by?.[k] || st.refused?.[k]).length : 0)
+  const done = mine ? mine.filter((k) => st.by?.[k] || st.refused?.[k]).length
     : Math.min(st.done || 0, total);
   const pct = Math.round((done / total) * 100);
   return `<div class="scan-strip" role="status" aria-live="polite" title="${escHtml(
@@ -516,8 +511,9 @@ function scanStrip(st, axis, rows) {
     `<span class="scan-txt">⚡ ${escHtml(tr("ranking"))} ${done}/${total}</span></div>`;
 }
 
-const gainChipFor = (id, where) => {
-  const g = gainOf(id);
+const gainChipFor = (id, where, scan = currentGainScan()) => {
+  if (!scan) return "";
+  const g = scan.by[id];
   // A HALF-FILLED RANKING HAS TO LOOK LIKE ONE.
   //
   // An option with no answer YET rendered exactly like one that finished with
@@ -528,21 +524,21 @@ const gainChipFor = (id, where) => {
   // (report, 2026-08-13).
   //
   // The scan already counts itself; it just said so nowhere near the list being
-  // read. `gainOf` has checked the key, so this only marks rows on the axis
+  // read. The picker has checked the key, so this only marks rows on the axis
   // actually being measured.
   // REFUSED, AND THE ROW SAYS WHY. A row with no chip reads as one nobody got
   // to; this one was measured and cannot be equipped, which is a different
   // thing and the only one the reader can act on.
-  const no = gainAbout() === gainKey() ? (gainScan.refused || {})[id] : null;
+  const no = scan.refused?.[id];
   if (no) {
     return `<span class="gainchip no" title="${escHtml(no)}">${
       escHtml(tr("cannot equip"))}</span>`;
   }
   if (!g) {
-    return gainScan.running && gainScan.want === gainKey()
+    return scan.running
       ? `<span class="gainchip pend" title="${escHtml(
           tr("still measuring — {a} of {b} options ranked so far, and the order moves until it finishes")
-            .replace("{a}", gainScan.done).replace("{b}", gainScan.total))}">…</span>`
+            .replace("{a}", scan.done).replace("{b}", scan.total))}">…</span>`
       : "";
   }
   // A ONE-RUN number is a SCREEN, not a measurement, and it has to read like
@@ -560,7 +556,7 @@ const gainChipFor = (id, where) => {
   // which procs land, and ten runs narrows that without settling it.
   const why = tr("averaged over {n} runs — this number moves between scans, most of all for status mods")
     .replace("{n}", g.runs);
-  return gainChip(g, `${where} · ${gainScan.metric} · ${gainScan.note} · ${why}`,
+  return gainChip(g, `${where} · ${scan.metric} · ${scan.note} · ${why}`,
     gainTied(g));
 };
 

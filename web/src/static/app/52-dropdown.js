@@ -101,10 +101,11 @@ function ddRender(id, query) {
   // RANKED AT RENDER, so a scan that lands while the list is open re-orders it
   // — the mod picker's own behaviour, and the reason a half-filled ranking
   // marks itself with "…" rather than pretending to be final.
+  const scan = cfg.axis ? currentGainScan(cfg.axis) : null;
   const items = cfg.axis
     ? [...cfg.items]
         .map((i) => ({ ...i, id: i.key, name: i.label }))
-        .sort((a, b) => gainSort(a, b, ["gain", "name"]))
+        .sort((a, b) => gainSort(a, b, ["gain", "name"], scan))
     : cfg.items;
   const hits = items.filter((i) => {
     if (!q) return true;
@@ -136,14 +137,14 @@ function ddRender(id, query) {
   // theirs. `scanStrip` draws nothing unless this axis is the one running, and
   // a dropdown that ranks nothing declares no `axis` and gets none.
   const strip = cfg.axis
-    ? scanStrip(gainScan, cfg.axis, hits.map((i) => i.key)) : "";
+    ? scanStrip(scan, hits.map((i) => i.key)) : "";
   const shown = !q && cfg.limit ? hits.slice(0, cfg.limit) : hits;
   $("dd-menu").innerHTML = strip + (shown.length
     ? shown.map((i) => {
       const head = (i.group && i.group !== group)
         ? `<div class="ddgroup">${escHtml(i.group)}</div>` : "";
       group = i.group || group;
-      const chip = cfg.axis && i.key ? gainChipFor(i.key, cfg.axisLabel || "") : "";
+      const chip = cfg.axis && i.key ? gainChipFor(i.key, cfg.axisLabel || "", scan) : "";
       return head + `<div class="opt${String(i.value) === String(cfg.value) ? " cur" : ""}${
         i.disabled ? " dis" : ""}" data-v="${escHtml(String(i.value))}">
         ${i.image ? imgTag(IMG(i.image), "mod") : ""}<div class="info"><div class="mn">${escHtml(i.label)}${chip}${i.badge || ""}${i.info ? `<button type="button" class="pop pinfo" data-dd-info="${escHtml(String(i.value))}" aria-label="${escHtml(tr("Info") + ": " + i.label)}">ⓘ</button>` : ""}</div>${
