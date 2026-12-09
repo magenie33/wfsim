@@ -64,7 +64,7 @@ function usageSend(event, subject, n, route) {
     const key = `${event}\n${subject}`;
     if (usageSent.has(key)) return;
     usageSent.add(key);
-    const seg = route ?? (stripLocalePrefix(location.pathname).split("/")[1] || "");
+    const seg = route ?? (location.pathname.split("/")[1] || "");
     const point = {
       v: 1, e: event, cid: usageVisitor(), subject: subject || "",
       route: !seg ? "home" : /^[a-z0-9_-]{1,32}$/.test(seg) ? seg : "other",
@@ -239,8 +239,10 @@ window.addEventListener("unhandledrejection", (e) => usageError("promise",
 /// failed point is a point missing, and nothing the reader can see.
 /// A text/plain body is a SIMPLE request: the desktop shell posts cross-origin
 /// without a preflight.
-function track(event, subject = "", n) { usageSend(event, subject, n); }
+function track(event, subject = "", n) {
+  usageSend(event, subject, n, stripLocalePrefix(location.pathname).split("/")[1] || "");
+}
 /// NONA'S POINTS, which reach the counter through the door (`wfsim.usage`):
 /// her own events only, named as literals in `nona/`, where
 /// `check_usage_events` reads them beside the page's.
-function trackNona(event, subject, n) { if (/^nona\.[a-z]+$/.test(event)) usageSend(event, subject, n); }
+function trackNona(event, subject, n) { if (/^nona\.[a-z]+$/.test(event)) track(event, subject, n); }
