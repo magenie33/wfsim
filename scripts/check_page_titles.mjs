@@ -84,4 +84,13 @@ app.check("the served page keeps its served title", got.first === served, got.fi
 app.check("a page reached in the app takes the shape", /^(Torid|托里德) · .+ — .+ \| WFSim$/.test(got.sim), got.sim);
 app.check("an app page is titled, not blank", /^\S.* \| WFSim$/.test(got.compute), got.compute);
 app.check("coming back is a page reached in the app", got.back !== served && got.back.endsWith(" | WFSim"), got.back);
+const localized = await app.evaluate(`(() => {
+  history.pushState({}, "", "/zh/weapons/Torid/builder");
+  nav("/weapons/Torid/simulator?seed=1#view");
+  return [location.pathname + location.search + location.hash,
+    localizedAppPath("/ja/compute"), localizedAppPath("/api/meta"), localizedAppPath("//example.org/path")];
+})()`);
+app.check("SPA navigation retains the language and URL suffix, and leaves explicit locales, API and external URLs intact",
+  JSON.stringify(localized) === JSON.stringify(["/zh/weapons/Torid/simulator?seed=1#view", "/ja/compute", "/api/meta", "//example.org/path"]),
+  JSON.stringify(localized));
 await app.finish("every language URL has its native title and hreflang cluster");

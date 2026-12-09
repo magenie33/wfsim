@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { checkFastChanges, checkFastProof, FAST_JOBS, fastJobs, fastScope } from './ci_fast.mjs';
+import { checkFastChanges, checkFastProof, FAST_JOBS, fastJobs, fastPageChecks, fastScope } from './ci_fast.mjs';
 
 const base = 'a'.repeat(40), options = { base, verifiedBase: true, reason: 'bounded maintenance release' };
 const paths = ['worker/pg/sync.sql', 'web/src/static/app/73-compute.js', 'cli/src/board/run.rs'];
@@ -13,6 +13,13 @@ for (const path of ['engine/src/fight.rs', 'optimizer/src/lib.rs', 'data/weapons
 for (const changed of [{ verifiedBase: false }, { force: true }, { hotfix: true }, { base: '' }, { reason: '' }])
   assert.throws(() => fastScope(paths, { ...options, ...changed }));
 assert.throws(() => fastScope([], options));
+const sponsor = ['web/src/static/app/16-support.js', 'web/src/static/app/12-views.js', 'web/src/static/style.css',
+  'web/src/static/index.html', 'scripts/check_support.mjs', 'data/i18n/es/ui.yaml'];
+assert.deepEqual(fastScope(sponsor, options).paths, [...sponsor].sort());
+assert(fastScope(['docs/reuse/ja.html', 'scripts/mechanics_site.py', 'docs/mechanics/catalog.yaml'], options));
+assert.throws(() => fastScope([...sponsor, 'engine/src/fight/melee.rs'], options));
+assert.throws(() => fastScope(['data/i18n/es/names.yaml'], options));
+assert.throws(() => fastScope(['worker/pages.js'], options));
 const proof = { scope: 'fast', fast: scope, jobs: FAST_JOBS };
 assert.deepEqual(checkFastProof(proof, paths), scope);
 assert.throws(() => checkFastProof(proof, [...paths, 'worker/tasks.js']));
@@ -84,11 +91,37 @@ assert.throws(() => checkFastChanges(parentScope, 'head', parentFixture(oldParen
 assert.throws(() => checkFastChanges(parentScope, 'head', parentFixture(oldParent, fixedParent.replace('d.riven.as_ref()', 'None'))));
 assert.throws(() => checkFastChanges({ ...parentScope, paths: [parent] }, 'head', parentFixture(oldParent, fixedParent)));
 assert.throws(() => checkFastChanges({ ...scope, paths: [parentTests] }, 'head', fixture('existing tests', 'deleted tests')));
+const sponsorScope = fastScope(sponsor, options);
+const sponsorJobs = fastJobs(sponsor);
+assert.deepEqual(sponsorJobs, [...FAST_JOBS, 'page-rest', 'mcp', 'bot']);
+for (const skipped of ['page-rest', 'mcp', 'bot'])
+  assert.throws(() => checkFastProof({scope: 'fast', fast: sponsorScope, jobs: sponsorJobs.filter(j => j !== skipped)}, sponsor));
+assert.deepEqual(fastPageChecks(sponsor), ['check_compute_orders', 'check_compute_ui', 'check_support', 'check_mobile', 'check_agent_coverage', 'check_ime_search']);
+assert.deepEqual(fastPageChecks(paths), ['check_compute_orders', 'check_compute_ui']);
+assert.throws(() => fastPageChecks([]));
+const guard = (path, before, after) => checkFastChanges(fastScope([path], options), 'head', fixture(before, after));
+const view = 'function route() {\n  render();\n}\n';
+guard('web/src/static/app/12-views.js', view, view.replace('  render();', '  render();\n  if (typeof renderPartners === "function") renderPartners();'));
+assert.throws(() => guard('web/src/static/app/12-views.js', view, view.replace('render();', 'loadAccount();')));
+const shell = '<main>\n</main>\n';
+guard('web/src/static/index.html', shell, shell.replace('</main>', '  <section id="bench-partners" class="partners-sec" aria-label="Partners" hidden></section>\n</main>'));
+assert.throws(() => guard('web/src/static/index.html', shell, shell.replace('<main>', '<main><script src="/other.js"></script>')));
+const style = '/* Partners: cards */\n.pcard{display:flex}\n/* Home popularity ranking: tabs */\n.home{display:grid}';
+guard('web/src/static/style.css', style, style.replace('.pcard{display:flex}', '.pcard{display:grid}'));
+assert.throws(() => guard('web/src/static/style.css', style, style.replace('.home{display:grid}', '.home{display:none}')));
+const region = '// Language- and region-scoped partner placements\nfunction renderPartners() {}\nfunction renderSupport() {}\n';
+guard('web/src/static/app/16-support.js', region, region.replace('renderPartners() {}', 'renderPartners() { renderBanner(); }'));
+assert.throws(() => guard('web/src/static/app/16-support.js', region, region.replace('renderSupport() {}', 'renderSupport() { loadAccount(); }')));
+const locale = 'function localizedAppPath(path) {\n  return path;\n}\nfunction other() {}\n';
+guard('web/src/static/app/03-i18n.js', locale, locale.replace('return path;', 'return "/" + path;'));
+assert.throws(() => guard('web/src/static/app/03-i18n.js', locale, locale.replace('other() {}','other() { loadAccount(); }')));
 const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
 assert(workflow.includes("if: needs.plan.outputs.factory == 'true' && needs.plan.outputs.reuse == ''"));
 assert(!workflow.includes('node scripts/check_tasks.mjs'), 'full factory cases are owned by the coverage-checked runner');
 assert(workflow.includes("if: matrix.group == 'fast'"));
-assert(workflow.includes('run: node scripts/ci_fast.mjs page'));
+for (const group of ['articles', 'page']) {
+  assert(workflow.includes('CI_FAST_PATHS: ${{ toJSON(fromJSON(needs.plan.outputs.plan).fast.paths) }}\n        run: node scripts/ci_fast.mjs ' + group));
+}
 assert(workflow.includes('cargo test -p wfsim-cli --lib board::'));
 assert(workflow.includes('cargo test -p wfsim-engine --lib board::'));
 assert(workflow.includes('node scripts/check_default_parent.mjs'));

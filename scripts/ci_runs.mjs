@@ -11,6 +11,7 @@ import { companionJobs } from './full_work.mjs';
 
 export function validProof(proof, sha, policy, full = false, required = [], deep = false) {
   const fast = proof?.scope === 'fast';
+  if (fast && !Array.isArray(proof.fast?.paths)) return false;
   const complete = jobs => Array.isArray(proof?.jobs) && proof.jobs.length === jobs.length
     && jobs.every(j => proof.jobs.includes(j));
   return proof?.version === 1 && proof.scope !== 'hotfix' && (!full || proof.scope !== 'fast')

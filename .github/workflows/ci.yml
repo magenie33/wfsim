@@ -406,6 +406,11 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: ./.github/actions/site-tools
+      - name: Validate changed mechanics articles and translations
+        if: fromJSON(needs.plan.outputs.plan).fast
+        env:
+          CI_FAST_PATHS: ${{ toJSON(fromJSON(needs.plan.outputs.plan).fast.paths) }}
+        run: node scripts/ci_fast.mjs articles
       - name: Build site/
         # UNBUFFERED, so each line is stamped when it was said and the log shows
         # which part of the build the time went to.
@@ -1137,8 +1142,10 @@ jobs:
       - name: The page cache answers a slow road and never a sound one
         if: matrix.group == 'controls'
         run: node scripts/check_page_cache.mjs
-      - name: Complete totals and clearance render on the checked release
+      - name: Focused checks run against the built release
         if: matrix.group == 'fast'
+        env:
+          CI_FAST_PATHS: ${{ toJSON(fromJSON(needs.plan.outputs.plan).fast.paths) }}
         run: node scripts/ci_fast.mjs page
 
   # The builder against every weapon: the slowest sweep, so it is SHARDED, every

@@ -3,8 +3,33 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
 export const FAST_JOBS = ['site', 'checks', 'services', 'pipeline', 'page', 'published-board'];
-export const fastJobs = paths => Array.isArray(paths) && paths.includes('engine/src/board/builds/identity.rs')
-  ? [...FAST_JOBS, 'gas'] : [...FAST_JOBS];
+const uiDictionary = path => /^data\/i18n\/(?:zh|tc|ja|ko|pt|es|ru)\/ui\.yaml$/.test(path);
+const presentation = new Set([
+  'web/src/static/index.html', 'web/src/static/style.css', 'web/src/static/app/03-i18n.js',
+  'web/src/static/app/12-views.js', 'web/src/static/app/16-support.js',
+  'scripts/check_support.mjs', 'scripts/check_page_titles.mjs',
+]);
+const editorial = path => path === 'scripts/mechanics_site.py' || path === 'scripts/check_mechanics_pages.mjs'
+  || path === 'docs/mechanics/catalog.yaml' || path === 'docs/creator-use.html'
+  || /^docs\/reuse\/(?:zh|tc|ja|ko|pt|es|ru)\.html$/.test(path)
+  || /^docs\/mechanics\/(?:en|zh|tc|ja|ko|pt|es|ru)\/(?:[a-z0-9-]+\.md|meta\.yaml)$/.test(path);
+const webPresentation = paths => paths.some(path => presentation.has(path) || uiDictionary(path));
+
+export function fastJobs(paths = []) {
+  if (!Array.isArray(paths)) throw new Error('Invalid fast CI paths');
+  const jobs = [...FAST_JOBS];
+  if (paths.includes('engine/src/board/builds/identity.rs')) jobs.push('gas');
+  if (webPresentation(paths) || paths.some(editorial)) jobs.push('page-rest');
+  if (paths.some(uiDictionary)) jobs.push('mcp', 'bot');
+  return jobs;
+}
+
+export function fastPageChecks(paths) {
+  if (!Array.isArray(paths) || !paths.length) throw new Error('Fast page checks require changed paths');
+  const checks = ['check_compute_orders', 'check_compute_ui'];
+  if (webPresentation(paths)) checks.push('check_support', 'check_mobile', 'check_agent_coverage', 'check_ime_search');
+  return checks;
+}
 
 const PATHS = new Set([
   '.github/workflows/ci.yml', 'scripts/ci_policy.mjs', 'scripts/ci_runs.mjs',
@@ -14,7 +39,7 @@ const PATHS = new Set([
   'engine/src/board/builds/identity.rs', 'engine/src/board/builds/tests/catalog.rs',
   'scripts/check_default_parent.mjs',
   'scripts/capture_compute_inventory.mjs', 'scripts/check_inventory_capture.mjs',
-  'web/src/static/app/73-compute.js', 'data/i18n/zh/ui.yaml',
+  'web/src/static/app/73-compute.js',
   'worker/clearance.js', 'worker/contribution.js', 'worker/usage_days.js',
   'worker/deadlines.js', 'worker/factory.js', 'worker/board_tasks.js', 'worker/task_observation.js',
   'worker/board_reviews.js', 'scripts/check_tasks.mjs',
@@ -33,7 +58,7 @@ export function fastScope(paths, { base, verifiedBase, force = false, hotfix = f
   if (!verifiedBase || !/^[a-f0-9]{40}$/.test(base || '') || force || hotfix || !paths.length || !reason.trim())
     throw new Error('Fast CI requires a verified comparison base, reason and ordinary nonempty diff');
   for (const path of paths) {
-    if (!PATHS.has(path) && !/^docs\/(?!CLIENTS\.md$|measurements\/).*\.md$/.test(path))
+    if (!PATHS.has(path) && !presentation.has(path) && !uiDictionary(path) && !editorial(path) && !/^docs\/(?!CLIENTS\.md$|measurements\/).*\.md$/.test(path))
       throw new Error(`Outside fast maintenance coverage: ${path}`);
   }
   return { base, paths: [...paths].sort(), reason: reason.trim() };
@@ -42,6 +67,23 @@ export function fastScope(paths, { base, verifiedBase, force = false, hotfix = f
 export function checkFastChanges(scope, head = 'HEAD', run = git) {
   const before = path => run(['show', `${scope.base}:${path}`]);
   const after = path => run(['show', `${head}:${path}`]);
+  // Shared entry points admit only their named presentation changes.
+  const sameOutside = (path, strip, label) => {
+    if (scope.paths.includes(path) && strip(before(path)) !== strip(after(path))) {
+      throw new Error('Outside fast ' + label + ' coverage: ' + path);
+    }
+  };
+  sameOutside('web/src/static/style.css', text => text.replace(
+    /^\/\* Partners:[^\n]*\n[\s\S]*?(?=^\/\* Home popularity ranking:)/m, ''), 'partner styles');
+  sameOutside('web/src/static/app/16-support.js', text => text.replace(
+    /^\/\/ Language- and region-scoped partner placements[^\n]*\n[\s\S]*?(?=^function renderSupport\(\))/m, ''), 'sponsorship section');
+  sameOutside('web/src/static/app/12-views.js', text => text.replace(
+    /^  if \(typeof renderPartners === "function"\) renderPartners\(\);\n/gm, ''), 'partner route refresh');
+  sameOutside('web/src/static/app/03-i18n.js', text => text.replace(
+    /^function (?:urlLocaleOf|urlLocalePrefix|stripLocalePrefix|localizedAppPath)\([^\n]*\) \{\n[\s\S]*?^\}\n/gm, ''), 'locale path helper');
+  sameOutside('web/src/static/index.html', text => text.replace(
+    /^[ \t]*<section id="(?:weapon|bench|home|support)-partners" class="[a-z -]+" aria-label="Partners" hidden><\/section>[^\S\n]*\n/gm, '')
+    .replace(/^[ \t]*<a href="\/support#support-partners" title="Sponsor WFSim" data-i18n-title data-i18n>Sponsor<\/a> ·[^\S\n]*\n/gm, ''), 'sponsor placement');
   const installer = '.github/actions/site-tools/install.sh';
   if (scope.paths.includes(installer)) {
     const original = before(installer);
@@ -137,8 +179,12 @@ export function checkFastProof(proof, paths) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  if (process.argv[2] !== 'page') throw new Error('Use page for focused compute checks');
-  for (const name of ['check_compute_orders', 'check_compute_ui']) {
+  const paths = JSON.parse(process.env.CI_FAST_PATHS || 'null');
+  if (!Array.isArray(paths) || !paths.length) throw new Error('Missing fast CI diff');
+  const group = process.argv[2];
+  if (!['articles', 'page'].includes(group)) throw new Error('Unknown fast check group');
+  const checks = group === 'page' ? fastPageChecks(paths) : paths.some(editorial) ? ['check_mechanics_pages'] : [];
+  for (const name of checks) {
     const result = spawnSync(process.execPath, [`scripts/${name}.mjs`], { stdio: 'inherit' });
     if (result.error) throw result.error;
     if (result.status !== 0) process.exit(result.status || 1);

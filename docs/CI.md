@@ -156,6 +156,17 @@ destination; package selection, signature checks and bounded failures remain.
 gh workflow run ci.yml --ref <branch> -f fast=true -f reason="<maintenance release>"
 ```
 
+Fast maintenance also covers the seven localized UI dictionaries, partner styles,
+the partner-placement section of the support page, its route refresh and shell
+slots, and the client-side locale path helpers. Presentation changes add
+support, mobile layout, agent-control coverage and IME checks on the built
+site, plus the page-rest suites. UI dictionaries also run MCP and bot checks.
+Translated mechanics articles, their catalog, renderer and locale metadata, and
+creator-use HTML run the article-generation check and page-rest suites.
+The planner takes the union for a mixed eligible diff. A change outside the
+registered regions, including a Worker routing or battle-formula change,
+requires ordinary CI. The release gate verifies the path set and resulting jobs.
+
 For an incident, manually dispatch CI with `hotfix=true` and a reason. The
 diff must fit the profiles in `scripts/ci_hotfix.mjs`; each profile declares
 its exact paths and required checks. Profiles combine when a diff spans them.
