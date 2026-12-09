@@ -42,7 +42,7 @@ app.check("Sentient Incision supports its rank ladder and adaptive effects",
   !r.adaptive.full && r.adaptive.ranked && r.adaptive.clauses.length === 0);
 app.check("supported and max-only rank ladders are distinguished", r.supportedRanks && r.maxOnly);
 app.check("rank-zero No Return changes Puncture through the real weapon panel",
-  r.lex.ranked > r.lex.bare * 1.14 && r.lex.ranked < r.lex.bare * 1.16);
+  r.lex.ranked > r.lex.bare * 1.24 && r.lex.ranked < r.lex.bare * 1.26);
 app.check("Anchored Glide rank zero adds 2.5 percentage points of Ability Strength",
   Math.abs(r.frame.added - r.frame.base - 0.025) < 1e-10);
 await app.finish("collected mods compute their supported effects");

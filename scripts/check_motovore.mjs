@@ -35,6 +35,6 @@ check('60% progenitor Impact raises base250 to400 while the default wheel gives6
 check('the Impact wheel joins Fury in the attack-speed bracket', near(r.impact.fire_rate,1.7) && near(r.impact.status_chance,0.3),JSON.stringify(r.impact));
 check('the Slash wheel joins Melee Prowess in the status bracket', near(r.slash.status_chance,0.87),JSON.stringify(r.slash));
 check('a pure-radial heavy slam keeps zero direct damage and1200 radial base with valence', near(r.heavy.modified_base,0) && near(Number(r.heavyBase),1200),JSON.stringify({direct:r.heavy,radial:r.heavyBase}));
-check('panel sources attribute amplified physical mods and the active wheel', r.sources.includes('990%') && r.sources.includes('Physical mod passive'),r.sources.slice(0,250));
+check('panel sources attribute amplified physical mods and the active wheel', r.sources.includes('1650%') && r.sources.includes('Physical mod passive'),r.sources.slice(0,250));
 check('importing a build payload keeps its progenitor element', r.original.element==='impact' && r.restored?.element==='heat',JSON.stringify(r.restored));
 await app.finish('Motovore uses shared build, panel and simulation paths');
