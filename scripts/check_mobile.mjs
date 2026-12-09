@@ -356,18 +356,30 @@ for (const lang of ["en", "zh"]) {
       const vw = document.documentElement.clientWidth;
       // THE DEEPEST offenders only — an ancestor is wide because a child is,
       // so listing both says the same thing twice and neither of them is it.
+      const strip = [...document.querySelectorAll(".module-tabs")].find(el => el.clientWidth && el.querySelector(".mtab"));
+      let lastTabFits = !!strip;
+      if (strip && strip.scrollWidth > strip.clientWidth) {
+        const x = strip.scrollLeft;
+        strip.scrollLeft = strip.scrollWidth;
+        const last = [...strip.querySelectorAll(".mtab")].filter(el => el.offsetWidth).pop()?.getBoundingClientRect();
+        lastTabFits = !!last && last.left >= 0 && last.right <= Math.min(vw, strip.getBoundingClientRect().right) + 1;
+        strip.scrollLeft = x;
+      }
       const over = [];
       document.querySelectorAll('body *').forEach((el) => {
         const b = el.getBoundingClientRect();
         if (b.right <= vw + 0.5 || (b.width === 0 && b.height === 0)) return;
+        const tabs = el.closest(".module-tabs");
+        if (tabs && tabs !== el && getComputedStyle(tabs).overflowX === "auto" && tabs.getBoundingClientRect().right <= vw + 0.5) return;
         if ([...el.children].some((c) => c.getBoundingClientRect().right > vw + 0.5)) return;
         over.push(el.tagName.toLowerCase() + '.' + String(el.className || '').split(' ')[0]
           + ' ->' + Math.round(b.right) + ' "' + (el.textContent || '').trim().slice(0, 16) + '"');
       });
-      return { vw, scrollW: document.documentElement.scrollWidth,
+      return { vw, lastTabFits, scrollW: document.documentElement.scrollWidth,
                over: [...new Set(over)].slice(0, 4) };
     })()`);
     const tag = `[${lang} ${w}px]`;
+    check(`${tag} the last module tab is reachable by scrolling its strip`, g.lastTabFits);
     check(`${tag} nothing crosses the right edge`, g.over.length === 0,
       g.over.join(" | "));
     check(`${tag} ...so the page does not scroll sideways`,

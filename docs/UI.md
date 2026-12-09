@@ -424,6 +424,7 @@ Advertising Law forbids superlatives. ONE WORD FOR ONE THING: a setup is 场景
 and a run is 战斗, and a game term is DE's own (裂罅, 异况超量, 超宏防护);
 `our_chinese_uses_one_word_for_each_thing` holds the list.
 
+On phones up to 540px wide, the topbar search takes its own full-width row below the controls.
 The topbar searches weapons, Warframes and companion hosts by name or kind.
 Results show their kind and open that equipment's page. The home search
 uses the same weapon matcher, including localized names, kinds and equipment
