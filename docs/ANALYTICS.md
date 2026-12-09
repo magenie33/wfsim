@@ -24,6 +24,14 @@ filtered out on the free plan:
   (user agent `bastion early hints` / `nginx-ssl early hints`, answered 504)
   share the same counters. Referer and ASN are not queryable on the free plan.
 
+The static mechanics indexes, articles and method pages send an `app.view` when
+the HTML document becomes visible. These pages share the application's browser
+ID, expiry and privacy controls on the same origin. Their routes are `mechanics`
+and `method`; article subjects include the slug with underscores. A view adds
+the browser to the web audience. Calculation-result counts still require a
+result event. Markdown, JavaScript-disabled visits and automatic language
+redirects send no article view. Separate origins have separate browser storage.
+
 The edge is not an audience total: direct-origin requests are absent and
 proxied subdomains can add unrelated traffic. Audience and results come from
 the usage points below, and every count is read from the unsampled log.

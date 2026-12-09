@@ -3,6 +3,8 @@
 // controls, weapon auto-links, and English fallback without a full WASM build.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
+import { runInNewContext } from "node:vm";
+import { webcrypto } from "node:crypto";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -71,6 +73,9 @@ for (const { route, lang, slug } of routes) {
     html.includes(`<link rel="canonical" href="${SITE}${route}">`) &&
     html.includes(`<link rel="alternate" type="text/markdown" href="${route}.md">`));
 
+  check(`${route}: first-party article view uses the page language and a bounded subject`,
+    html.includes(`src="/article-usage.js" data-lang="${lang.code}" data-route="mechanics" data-view="${slug ? "mechanics_" + slug.replaceAll("-", "_") : "mechanics"}"`)
+    && html.includes('href="/support#usage"'));
   const ogm = html.match(/<meta property="og:image" content="https:\/\/wfsim\.app\/(og\/mechanics[^"]*\.png)">/);
   check(`${route}: dedicated 1200x630 OG share card generated`,
     !!ogm && existsSync(resolve(OUT, ogm[1])) && html.includes('<meta name="twitter:card" content="summary_large_image">'),
@@ -249,5 +254,39 @@ const fallbackOk = execFileSync(
 ).trim() === "OK";
 check("untranslated locale article automatically falls back to English with canonical EN link", fallbackOk);
 
+// Execute the generated collector and the app with the same origin storage.
+const collector = readFileSync(resolve(OUT, "article-usage.js"), "utf8");
+const common = readFileSync(resolve(ROOT, "web/src/static/app/07-usage.js"), "utf8").split("// ---- Application instrumentation")[0];
+const store = new Map(), points = [];
+const visit = ({host="wfsim.app", lang="zh", visible=true, prerender=false, redirect=false, navigator={}} = {}) => {
+  const document = Object.assign(new EventTarget(), {
+    currentScript: {dataset:{lang,release:"fixture",route:"mechanics",view:"mechanics_beam_weapons"}},
+    visibilityState:visible ? "visible" : "hidden", prerendering:prerender,
+    documentElement:{hasAttribute:() => redirect},
+  });
+  const env = {document, navigator, window:{}, crypto:webcrypto,
+    location:{hostname:host,origin:"https://"+host,pathname:"/"+lang+"/mechanics/beam-weapons"},
+    localStorage:{getItem:k=>store.get(k) ?? null,setItem:(k,v)=>store.set(k,v)},
+    fetch:(path,init)=>{points.push({path,...JSON.parse(init.body)});return Promise.resolve();}};
+  runInNewContext(collector,env);
+  return {env,document};
+};
+visit({navigator:{globalPrivacyControl:true}});
+visit({navigator:{doNotTrack:"1"}});
+visit({host:"localhost"}); visit({redirect:true});
+store.set("wfsim-usage-off","1"); visit(); store.delete("wfsim-usage-off");
+check("privacy signals, preview hosts and language redirects create no visitor", !points.length && !store.size);
+const delayed = visit({visible:false,prerender:true});
+check("a prerendered article waits for a real view", !points.length && !store.size);
+delayed.document.prerendering=false; delayed.document.dispatchEvent(new Event("prerenderingchange"));
+delayed.document.visibilityState="visible"; delayed.document.dispatchEvent(new Event("visibilitychange"));
+delayed.document.dispatchEvent(new Event("visibilitychange"));
+check("one visible article sends one valid same-origin web view", points.length===1 && points[0].path==="/api/e"
+  && points[0].e==="app.view" && points[0].shell==="web" && points[0].lang==="zh" && points[0].release==="fixture"
+  && points[0].route==="mechanics" && points[0].subject==="mechanics_beam_weapons" && /^[a-f0-9]{32}$/.test(points[0].cid));
+const appEnv=visit({lang:"ja"}).env;
+runInNewContext(common+'\nusageSend("app.boot","direct",100);', {...appEnv,LANG:"ja",RELEASE_ID:"fixture"});
+check("an article, its translation and the calculator share one browser ID",
+  points.length===3 && new Set(points.map(p=>p.cid)).size===1 && points[2].e==="app.boot");
 console.log(failed ? `\n${failed} failed` : "\nmechanics static pages, markdown twins, SEO metadata, and weapon links PASS");
 process.exit(failed ? 1 : 0);

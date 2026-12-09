@@ -43,14 +43,18 @@ check("visitor reports keep calendar windows, browser sets and shells distinct",
         VALUES ($1, $2, $3, $4, 'direct', 'home', 'en', $5, 'r1', 'XX', 100)`,
       [day + "T12:00:00Z", day, shell === "web" ? "a".repeat(32) : "b".repeat(32), event, shell]);
     }
+    for (const browser of ["a", "c"]) {
+      await pg.query(`INSERT INTO record_usage_events (at, day, visitor, event, subject, route, lang, shell, release, country, n)
+        VALUES ('2026-11-05T11:00:00Z', '2026-11-05', $1, 'app.view', 'mechanics_beam_weapons', 'mechanics', 'zh', 'web', 'r1', 'XX', 0)`, [browser.repeat(32)]);
+    }
     await pg.close();
     const python = process.platform === "win32" ? "python" : "python3";
     const args = ["scripts/usage.py", "--before", "2026-11-06", "--days", "14", "--shell", "web"];
     const env = { ...process.env, PG_URL: "pglite:" + dir };
     const result = spawnSync(python, [...args, "--json"], { env, encoding: "utf8" });
     const report = result.status === 0 ? JSON.parse(result.stdout) : {};
-    check("the actual report SQL filters shells and the exclusive end date",
-      result.status === 0 && report.period?.web.visitors === 1 && report.period.web.result === 1
+    check("the web report counts an article-only reader and deduplicates a reader who also calculated",
+      result.status === 0 && report.period?.web.visitors === 2 && report.period.web.result === 1
       && report.latest_point === "2026-11-05T12:00:00Z", result.stderr || result.stdout);
     const full = spawnSync(python, args, { env, encoding: "utf8" });
     check("every detailed report query runs with the same bounds", full.status === 0

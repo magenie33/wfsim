@@ -11,6 +11,75 @@ const LIVE_ORIGIN = "https://wfsim.app";
 const LIVE_HOSTS = ["wfsim.app", "cn.wfsim.app", "wfsim.localhost"];
 const liveSiteBase = () => location.hostname === "cn.wfsim.app" || location.origin === LIVE_ORIGIN ? "" : LIVE_ORIGIN;
 
+/// A random id per browser, and nothing else about the reader. Clearable like
+/// every other `wfsim-*` key; a browser that cannot store one gets one per page.
+/// AN ID LIVES 13 MONTHS (`USAGE_CID_DAYS`), the ceiling audience measurement
+/// may keep one without asking (docs/ANALYTICS.md §Rules): the day it was made
+/// is kept beside it, and an id older than that is replaced.
+const USAGE_CID = "wfsim-cid";
+const USAGE_CID_BORN = "wfsim-cid-born";
+const USAGE_CID_DAYS = 395;
+let usageCid = null;
+function usageVisitor() {
+  if (usageCid) return usageCid;
+  const today = new Date().toISOString().slice(0, 10);
+  let born = null;
+  try { usageCid = localStorage.getItem(USAGE_CID); born = localStorage.getItem(USAGE_CID_BORN); } catch (_) { /* private mode */ }
+  const old = born && Date.parse(today) - Date.parse(born) > USAGE_CID_DAYS * 86400000;
+  if (!/^[0-9a-f]{32}$/.test(usageCid || "") || old) return usageNewVisitor();
+  // AN ID MADE BEFORE ITS DAY WAS KEPT starts its 13 months now.
+  if (!born) { try { localStorage.setItem(USAGE_CID_BORN, today); } catch (_) { /* per page */ } }
+  return usageCid;
+}
+function usageNewVisitor() {
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  usageCid = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  try {
+    localStorage.setItem(USAGE_CID, usageCid);
+    localStorage.setItem(USAGE_CID_BORN, new Date().toISOString().slice(0, 10));
+  } catch (_) { /* per page, then */ }
+  return usageCid;
+}
+
+/// THE READER'S OWN SWITCH, on /support beside what is counted. Browser storage,
+/// so a browser that cannot keep it is counted — and says so by showing the id.
+const USAGE_OFF = "wfsim-usage-off";
+const usageOff = () => { try { return localStorage.getItem(USAGE_OFF) === "1"; } catch (_) { return false; } };
+
+/// ONCE PER (event, subject) PER PAGE LOAD. A point says a reader got this far
+/// with this thing, not how many times: forty edits to one build are one build.
+const usageSent = new Set();
+
+function usageSend(event, subject, n, route) {
+  try {
+    if (!LIVE_HOSTS.includes(location.hostname)) return;
+    // A reader who has asked not to be tracked is not.
+    if (navigator.globalPrivacyControl || navigator.doNotTrack === "1" || usageOff()) return;
+    // A PAGE THE BROWSER RENDERS AHEAD, in case it is opened, is not yet a
+    // visit: the point waits for the reader to actually arrive.
+    if (document.prerendering) {
+      document.addEventListener("prerenderingchange", () => usageSend(event, subject, n, route), { once: true });
+      return;
+    }
+    const key = `${event}\n${subject}`;
+    if (usageSent.has(key)) return;
+    usageSent.add(key);
+    const seg = route ?? (location.pathname.split("/")[1] || "");
+    const point = {
+      v: 1, e: event, cid: usageVisitor(), subject: subject || "",
+      route: !seg ? "home" : /^[a-z0-9_-]{1,32}$/.test(seg) ? seg : "other",
+      lang: typeof LANG === "string" ? LANG : "en",
+      shell: window.__WFSIM_DESKTOP__ ? "desktop" : "web",
+      release: RELEASE_ID,
+      ...(typeof n === "number" ? { n } : {}),
+    };
+    const at = liveSiteBase();
+    fetch(`${at}/api/e`, { method: "POST", body: JSON.stringify(point), keepalive: true })
+      .catch(() => {});
+  } catch (_) { /* never the page's problem */ }
+}
+
+// ---- Application instrumentation ---------------------------------------------
 // Timings carry page kinds and durations only; no target, input or event text.
 let pageTiming = { started: 0, kind: "boot", usable: null, longest: 0, blocking: 0, interaction: 0 };
 let pageTimingTimer = null;
@@ -58,41 +127,6 @@ if (typeof PerformanceObserver === "function") {
 }
 addEventListener("pagehide", flushPageTiming);
 addEventListener("visibilitychange", () => { if (document.hidden) flushPageTiming(); else if (pageTiming.usable === null) markPageUsable(routeGen); });
-
-/// A random id per browser, and nothing else about the reader. Clearable like
-/// every other `wfsim-*` key; a browser that cannot store one gets one per page.
-/// AN ID LIVES 13 MONTHS (`USAGE_CID_DAYS`), the ceiling audience measurement
-/// may keep one without asking (docs/ANALYTICS.md §Rules): the day it was made
-/// is kept beside it, and an id older than that is replaced.
-const USAGE_CID = "wfsim-cid";
-const USAGE_CID_BORN = "wfsim-cid-born";
-const USAGE_CID_DAYS = 395;
-let usageCid = null;
-function usageVisitor() {
-  if (usageCid) return usageCid;
-  const today = new Date().toISOString().slice(0, 10);
-  let born = null;
-  try { usageCid = localStorage.getItem(USAGE_CID); born = localStorage.getItem(USAGE_CID_BORN); } catch (_) { /* private mode */ }
-  const old = born && Date.parse(today) - Date.parse(born) > USAGE_CID_DAYS * 86400000;
-  if (!/^[0-9a-f]{32}$/.test(usageCid || "") || old) return usageNewVisitor();
-  // AN ID MADE BEFORE ITS DAY WAS KEPT starts its 13 months now.
-  if (!born) { try { localStorage.setItem(USAGE_CID_BORN, today); } catch (_) { /* per page */ } }
-  return usageCid;
-}
-function usageNewVisitor() {
-  const b = crypto.getRandomValues(new Uint8Array(16));
-  usageCid = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
-  try {
-    localStorage.setItem(USAGE_CID, usageCid);
-    localStorage.setItem(USAGE_CID_BORN, new Date().toISOString().slice(0, 10));
-  } catch (_) { /* per page, then */ }
-  return usageCid;
-}
-
-/// THE READER'S OWN SWITCH, on /support beside what is counted. Browser storage,
-/// so a browser that cannot keep it is counted — and says so by showing the id.
-const USAGE_OFF = "wfsim-usage-off";
-const usageOff = () => { try { return localStorage.getItem(USAGE_OFF) === "1"; } catch (_) { return false; } };
 
 /// /support's "what is counted": this browser's id, and the switch.
 function renderUsageNote() {
@@ -201,10 +235,6 @@ window.addEventListener("error", (e) => usageError("script",
 window.addEventListener("unhandledrejection", (e) => usageError("promise",
   usagePlace(e && e.reason && e.reason.stack)));
 
-/// ONCE PER (event, subject) PER PAGE LOAD. A point says a reader got this far
-/// with this thing, not how many times: forty edits to one build are one build.
-const usageSent = new Set();
-
 /// Fire and forget. Never awaited, never throws, never delays a render — a
 /// failed point is a point missing, and nothing the reader can see.
 /// A text/plain body is a SIMPLE request: the desktop shell posts cross-origin
@@ -214,31 +244,3 @@ function track(event, subject = "", n) { usageSend(event, subject, n); }
 /// her own events only, named as literals in `nona/`, where
 /// `check_usage_events` reads them beside the page's.
 function trackNona(event, subject, n) { if (/^nona\.[a-z]+$/.test(event)) usageSend(event, subject, n); }
-function usageSend(event, subject, n) {
-  try {
-    if (!LIVE_HOSTS.includes(location.hostname)) return;
-    // A reader who has asked not to be tracked is not.
-    if (navigator.globalPrivacyControl || navigator.doNotTrack === "1" || usageOff()) return;
-    // A PAGE THE BROWSER RENDERS AHEAD, in case it is opened, is not yet a
-    // visit: the point waits for the reader to actually arrive.
-    if (document.prerendering) {
-      document.addEventListener("prerenderingchange", () => usageSend(event, subject, n), { once: true });
-      return;
-    }
-    const key = `${event}\n${subject}`;
-    if (usageSent.has(key)) return;
-    usageSent.add(key);
-    const seg = location.pathname.split("/")[1] || "";
-    const point = {
-      v: 1, e: event, cid: usageVisitor(), subject: subject || "",
-      route: !seg ? "home" : /^[a-z0-9_-]{1,32}$/.test(seg) ? seg : "other",
-      lang: typeof LANG === "string" ? LANG : "en",
-      shell: window.__WFSIM_DESKTOP__ ? "desktop" : "web",
-      release: RELEASE_ID,
-      ...(typeof n === "number" ? { n } : {}),
-    };
-    const at = liveSiteBase();
-    fetch(`${at}/api/e`, { method: "POST", body: JSON.stringify(point), keepalive: true })
-      .catch(() => {});
-  } catch (_) { /* never the page's problem */ }
-}

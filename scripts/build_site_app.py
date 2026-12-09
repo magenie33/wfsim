@@ -1914,7 +1914,7 @@ def localized_companion_names(cid: str, name: str) -> dict[str, str]:
     return out
 
 
-def prerender(flagged: str, catalog: Path) -> None:
+def prerender(flagged: str, catalog: Path, release: str) -> None:
     """Write prerendered English root HTML pages, markdown twins, edge SEO data,
     robots.txt and multilingual sitemaps."""
     assets = yload((ROOT / "data" / "assets.yaml").read_text(encoding="utf-8"))
@@ -2199,10 +2199,10 @@ def prerender(flagged: str, catalog: Path) -> None:
         ensure_ascii=False, separators=(",", ":"),
     ))
 
-    method_urls = ship_method(flagged)
+    method_urls = ship_method(flagged, release)
     style_href = re.search(r'href="(/asset/style\.[^"]+\.css)"', flagged).group(1)
     mechanics_urls, mechanics_entries = mechanics_site.ship_mechanics(
-        ROOT, APP, SITE, style_href, roster(), wiki_path, put, og_card_fn=og_card
+        ROOT, APP, SITE, style_href, roster(), wiki_path, put, og_card_fn=og_card, release=release
     )
     localized_paths = (["/", "/weapons"]
                        + [f"/{path}" for path, *_ in shell_pages]
@@ -2742,7 +2742,7 @@ def method_html(m: dict, tr) -> str:
     return out
 
 
-def ship_method(flagged: str) -> list[str]:
+def ship_method(flagged: str, release: str) -> list[str]:
     """The method's pages and twins, one per language, and their urls — a plain page outside the
     app like `ship_legal`, because the readers it is for run no script."""
     m = yload((ROOT / "data" / "concepts.yaml").read_text(encoding="utf-8"))
@@ -2769,7 +2769,9 @@ def ship_method(flagged: str) -> list[str]:
 <body>
 <main class="legal">
 <p><a href="/">WFSim</a>{' · ' + others if others else ''}</p>
-{method_html(m, tr)}</main>
+{method_html(m, tr)}
+<p><a href="/support#usage">{html_mod.escape(tr("Usage statistics"))}</a></p></main>
+{mechanics_site.article_usage_tag(code, "method", release)}
 </body>
 </html>
 """)
@@ -3359,7 +3361,7 @@ def main() -> None:
     ship_pinned("ocr", "25-riven-ocr.js")
     ship_pinned("lib", "73-compute.js")
     board_files()
-    prerender(flagged, APP / "pkg" / pkg["views"]["/api/meta"])
+    prerender(flagged, APP / "pkg" / pkg["views"]["/api/meta"], release)
     ship_share_names()
 
     # WHAT THIS RELEASE IS, served beside the files it names. A mirror is asked

@@ -119,7 +119,7 @@ LOCALE_UI: dict[str, dict[str, str]] = {
     "en": {
         "arsenal": "Arsenal", "bench": "Benchmark", "mech": "Mechanics", "utility": "Utility",
         "comm": "Community", "method": "Method", "menu": "Menu", "settings": "Settings",
-        "language": "Language", "theme_row": "Theme", "support": "Support", "support_title": "Support WFSim",
+        "language": "Language", "theme_row": "Theme", "support": "Support", "usage": "Usage statistics", "support_title": "Support WFSim",
         "theme": "Toggle light / dark", "compute": "Help compute WFSim", "contrib": "Contributors",
         "projects": "Community Projects", "qq": "QQ group", "clan": "Clan", "copy_clan": "copy the clan name",
         "win_app": "Windows app", "dl_title": "Download the Windows app",
@@ -142,7 +142,7 @@ LOCALE_UI: dict[str, dict[str, str]] = {
     "zh": {
         "arsenal": "军械库", "bench": "基准榜", "mech": "机制", "utility": "工具",
         "comm": "社区", "method": "方法", "menu": "菜单", "settings": "设置",
-        "language": "语言", "theme_row": "主题", "support": "支持", "support_title": "支持 WFSim",
+        "language": "语言", "theme_row": "主题", "support": "支持", "usage": "使用统计", "support_title": "支持 WFSim",
         "theme": "切换浅色/深色主题", "compute": "为 WFSim 贡献算力", "contrib": "贡献者",
         "projects": "社区项目", "qq": "QQ 群", "clan": "氏族", "copy_clan": "复制氏族名",
         "win_app": "Windows 应用", "dl_title": "下载 Windows 应用",
@@ -165,7 +165,7 @@ LOCALE_UI: dict[str, dict[str, str]] = {
     "tc": {
         "arsenal": "軍械庫", "bench": "基準榜", "mech": "機制", "utility": "工具",
         "comm": "社群", "method": "方法", "menu": "選單", "settings": "設定",
-        "language": "語言", "theme_row": "主題", "support": "支持", "support_title": "支持 WFSim",
+        "language": "語言", "theme_row": "主題", "support": "支持", "usage": "使用統計", "support_title": "支持 WFSim",
         "theme": "切換淺色/深色主題", "compute": "為 WFSim 貢獻算力", "contrib": "貢獻者",
         "projects": "社群專案", "qq": "QQ 群", "clan": "氏族", "copy_clan": "複製氏族名",
         "win_app": "Windows 應用程式", "dl_title": "下載 Windows 應用程式",
@@ -1935,6 +1935,7 @@ def page_shell(
     has_og_card: bool,
     ld_blocks: list[dict],
     body_html: str,
+    usage_tag: str,
 ) -> str:
     e = html_mod.escape
     html_lang = HTML_LANG_MAP.get(lang, "en")
@@ -1977,13 +1978,13 @@ def page_shell(
         f'var r={json.dumps(routes_map)};'
         f'var s=localStorage.getItem("wfsim-lang");'
         f'if(s==="en")return;'
-        f'if(s&&r[s]){{location.replace(r[s]+location.hash);return;}}'
+        f'if(s&&r[s]){{document.documentElement.setAttribute("data-language-redirect","");location.replace(r[s]+location.hash);return;}}'
         f'var ws=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||"en"];'
         f'for(var i=0;i<ws.length;i++){{var tag=String(ws[i]).toLowerCase();'
         f'if(tag==="en"||tag.indexOf("en-")===0)return;'
         f'var k=tag.indexOf("zh-tw")===0||tag.indexOf("zh-hk")===0||tag.indexOf("zh-mo")===0||tag.indexOf("zh-hant")===0?"tc"'
         f':(tag==="zh"||tag.indexOf("zh-")===0)?"zh":tag.slice(0,2);'
-        f'if(r[k]&&k!=="en"){{location.replace(r[k]+location.hash);return;}}}}}}catch(e){{}}}})();'
+        f'if(r[k]&&k!=="en"){{document.documentElement.setAttribute("data-language-redirect","");location.replace(r[k]+location.hash);return;}}}}}}catch(e){{}}}})();'
         if lang == "en"
         else ""
     )
@@ -2127,10 +2128,11 @@ def page_shell(
 <footer class="footer">
   <div class="footer-inner">
     <span>{e(t('disclaimer'))}</span>
-    · <a href="/weapons">{e(t('arsenal'))}</a> · <a href="{mech_home}">{e(t('mech'))}</a> · <a href="{method_home}">{e(t('method'))}</a> · <a href="{e(other_href)}" lang="{other_lang}" data-set-lang="{other_code}">{other_lbl}</a> · <a href="{e(md_path)}">Markdown</a>
+    · <a href="/weapons">{e(t('arsenal'))}</a> · <a href="{mech_home}">{e(t('mech'))}</a> · <a href="{method_home}">{e(t('method'))}</a> · <a href="{e(other_href)}" lang="{other_lang}" data-set-lang="{other_code}">{other_lbl}</a> · <a href="{e(md_path)}">Markdown</a> · <a href="/support#usage">{e(t("usage"))}</a>
   </div>
 </footer>
 {chrome_js}
+{usage_tag}
 </body>
 </html>
 """
@@ -2528,6 +2530,34 @@ def build_extra_hit_catalog(
     return html, "\n".join(md_lines) + "\n"
 
 
+def article_usage_tag(lang: str, section: str, release: str, slug: str = "") -> str:
+    subject = re.sub(r"[^a-z0-9_]", "_", f"{section}_{slug}")[:64] if slug else section
+    return (f'<script defer src="/article-usage.js" data-lang="{html_mod.escape(lang, quote=True)}" '
+            f'data-route="{section}" data-view="{html_mod.escape(subject, quote=True)}" '
+            f'data-release="{html_mod.escape(release, quote=True)}"></script>')
+
+
+def article_usage_script(root: Path) -> str:
+    source = (root / "web/src/static/app/07-usage.js").read_text(encoding="utf-8")
+    common, marker, _ = source.partition("// ---- Application instrumentation")
+    if not marker:
+        raise ValueError("missing application instrumentation boundary")
+    return """(() => {
+const {lang: LANG, release: RELEASE_ID, route, view} = document.currentScript.dataset;
+""" + common + """
+function countView() {
+  if (document.prerendering || document.visibilityState !== "visible") return;
+  document.removeEventListener("visibilitychange", countView);
+  document.removeEventListener("prerenderingchange", countView);
+  if (!document.documentElement.hasAttribute("data-language-redirect")) usageSend("app.view", view, undefined, route);
+}
+document.addEventListener("visibilitychange", countView);
+document.addEventListener("prerenderingchange", countView);
+countView();
+})();
+"""
+
+
 def mechanics_path(lang: str) -> str:
     return "/mechanics" if lang == "en" else f"/{lang}/mechanics"
 
@@ -2541,8 +2571,10 @@ def ship_mechanics(
     wiki_path_fn: Callable[[dict], str],
     put_fn: Callable[[Path, str], None],
     og_card_fn: Callable[[Path, str, str | None, str, str], bool] | None = None,
+    release: str = "dev",
 ) -> tuple[list[str], list[dict]]:
     """Build /mechanics and /<lang>/mechanics index + article pages and .md twins."""
+    put_fn(app_dir / "article-usage.js", article_usage_script(root))
     cat = load_catalog(root)
     locale_metas = load_locale_metas(root)
     locale_weapons = load_locale_weapon_names(root)
@@ -2913,6 +2945,7 @@ def ship_mechanics(
                 has_og_card=drew_card,
                 ld_blocks=ld_blocks,
                 body_html=article_body,
+                usage_tag=article_usage_tag(lang, "mechanics", release, slug),
             )
             put_fn(app_dir / art_path.lstrip("/") / "index.html", page_html)
             if not is_fallback:
@@ -2995,6 +3028,7 @@ def ship_mechanics(
             has_og_card=drew_idx,
             ld_blocks=idx_ld,
             body_html=idx_body,
+            usage_tag=article_usage_tag(lang, "mechanics", release),
         )
         put_fn(app_dir / prefix.lstrip("/") / "index.html", idx_html)
         urls.append(idx_url)
