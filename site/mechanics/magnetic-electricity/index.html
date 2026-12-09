@@ -203,7 +203,7 @@
 .mech-lang-sel:hover,.mech-lang-sel:focus{outline:none;border-color:var(--accent)}
 @media(max-width:900px){.mech-page .topbar-inner .menu-toggle{margin-left:auto}}
 </style>
-<script>(function(){try{var t=localStorage.getItem("wfsim-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();(function(){try{if(/[?&]lang=en(?:&|$)/.test(location.search))return;var r={"en": "/mechanics/magnetic-electricity", "zh": "/zh/mechanics/magnetic-electricity", "tc": "/tc/mechanics/magnetic-electricity", "ja": "/ja/mechanics/magnetic-electricity", "ko": "/ko/mechanics/magnetic-electricity", "pt": "/pt/mechanics/magnetic-electricity", "es": "/es/mechanics/magnetic-electricity", "ru": "/ru/mechanics/magnetic-electricity"};var s=localStorage.getItem("wfsim-lang");if(s==="en")return;if(s&&r[s]){location.replace(r[s]+location.hash);return;}var ws=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||"en"];for(var i=0;i<ws.length;i++){var tag=String(ws[i]).toLowerCase();if(tag==="en"||tag.indexOf("en-")===0)return;var k=tag.indexOf("zh-tw")===0||tag.indexOf("zh-hk")===0||tag.indexOf("zh-mo")===0||tag.indexOf("zh-hant")===0?"tc":(tag==="zh"||tag.indexOf("zh-")===0)?"zh":tag.slice(0,2);if(r[k]&&k!=="en"){location.replace(r[k]+location.hash);return;}}}catch(e){}})();</script>
+<script>(function(){try{var t=localStorage.getItem("wfsim-theme");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();(function(){try{if(/[?&]lang=en(?:&|$)/.test(location.search))return;var r={"en": "/mechanics/magnetic-electricity", "zh": "/zh/mechanics/magnetic-electricity", "tc": "/tc/mechanics/magnetic-electricity", "ja": "/ja/mechanics/magnetic-electricity", "ko": "/ko/mechanics/magnetic-electricity", "pt": "/pt/mechanics/magnetic-electricity", "es": "/es/mechanics/magnetic-electricity", "ru": "/ru/mechanics/magnetic-electricity"};var s=localStorage.getItem("wfsim-lang");if(s==="en")return;if(s&&r[s]){document.documentElement.setAttribute("data-language-redirect","");location.replace(r[s]+location.hash);return;}var ws=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||"en"];for(var i=0;i<ws.length;i++){var tag=String(ws[i]).toLowerCase();if(tag==="en"||tag.indexOf("en-")===0)return;var k=tag.indexOf("zh-tw")===0||tag.indexOf("zh-hk")===0||tag.indexOf("zh-mo")===0||tag.indexOf("zh-hant")===0?"tc":(tag==="zh"||tag.indexOf("zh-")===0)?"zh":tag.slice(0,2);if(r[k]&&k!=="en"){document.documentElement.setAttribute("data-language-redirect","");location.replace(r[k]+location.hash);return;}}}catch(e){}})();</script>
 </head>
 <body class="mech-page">
 <header class="topbar" id="topbar">
@@ -607,7 +607,7 @@ Step 4 · Stage 2 Elec Proc: Forced Seed = Break Base Seed × S (2nd → S²) ×
 <footer class="footer">
   <div class="footer-inner">
     <span>WFSim is an unofficial fan project, not affiliated with or endorsed by Digital Extremes.</span>
-    · <a href="/weapons">Arsenal</a> · <a href="/mechanics">Mechanics</a> · <a href="/method">Method</a> · <a href="/zh/mechanics/magnetic-electricity" lang="zh-Hans" data-set-lang="zh">中文</a> · <a href="/mechanics/magnetic-electricity.md">Markdown</a>
+    · <a href="/weapons">Arsenal</a> · <a href="/mechanics">Mechanics</a> · <a href="/method">Method</a> · <a href="/zh/mechanics/magnetic-electricity" lang="zh-Hans" data-set-lang="zh">中文</a> · <a href="/mechanics/magnetic-electricity.md">Markdown</a> · <a href="/support#usage">Usage statistics</a>
   </div>
 </footer>
 <script>(function(){
@@ -676,5 +676,6 @@ Step 4 · Stage 2 Elec Proc: Forced Seed = Break Base Seed × S (2nd → S²) ×
     targets.forEach(function(t){io.observe(t);});
   }
 })();</script>
+<script defer src="/article-usage.js" data-lang="en" data-route="mechanics" data-view="mechanics_magnetic_electricity" data-release="6757245e42f8"></script>
 </body>
 </html>
