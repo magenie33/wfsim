@@ -34,7 +34,7 @@ async function review(name) {
 try {
   await app.load("/people/me?weapon=laetum#profile", 600);
   await until("!!document.querySelector('.profile-heading h2')");
-  check("Legacy and own-profile aliases resolve to the same stable public user address", await app.evaluate("location.pathname === '/user/" + fixture.profileIds.aaa + "' && location.search === '?weapon=laetum' && location.hash === '#profile'"), await app.evaluate("location.href"));
+  check("Legacy and own-profile aliases resolve to the same stable public user address", await app.evaluate("location.pathname === '/zh/user/" + fixture.profileIds.aaa + "' && location.search === '?weapon=laetum' && location.hash === '#profile'"), await app.evaluate("location.href"));
   check("Identity appears while contribution totals are withheld", await app.evaluate("document.querySelector('.profile-heading h2').innerText.includes('aaa') && computationProfile.statsLoading && computationProfile.value.profile.points == null"));
   check("The default profile loads verified builds independently of identity", await app.evaluate("computationProfile.tab === 'board' && computationProfile.recordsLoading") && !requested.get("full"));
   check("Profile loading reuses the site's three-dot animation without hiding identity", await app.evaluate("[...document.querySelectorAll('.profile-status .loading-status')].length === 2 && [...document.querySelectorAll('.profile-status .loading-status')].every(el => el.getAttribute('role') === 'status' && el.querySelectorAll('.bdot').length === 3 && [...el.querySelectorAll('.bdot')].every(dot => getComputedStyle(dot).animationName === 'bootdot'))"));
@@ -57,7 +57,7 @@ try {
   check("Lifetime signatures and points are distinct", await app.evaluate("document.querySelector('.profile-heading').innerText.includes('128') && document.querySelector('.profile-heading').innerText.includes('128,640')"));
   check("Owners see their verification role on actual published calculations", await app.evaluate("document.querySelector('.profile-verification')?.innerText.includes(tr('You verified this calculation')) && !!document.querySelector('.profile-private [data-user-section=presets]')"));
   await until("!!document.querySelector('.profile-owner-section .recommendation-history-build')");
-  check("Recommendation history is embedded in the owner's homepage", await app.evaluate("!!document.querySelector('.profile-owner-section .recommendation-history-build a[href*=recommend_build]') && location.pathname.startsWith('/user/') && document.querySelector('.profile-owner-heading').innerText.includes(tr('Only you'))"));
+  check("Recommendation history is embedded in the owner's homepage", await app.evaluate("!!document.querySelector('.profile-owner-section .recommendation-history-build a[href*=recommend_build]') && location.pathname.startsWith('/zh/user/') && document.querySelector('.profile-owner-heading').innerText.includes(tr('Only you'))"));
   check("Homepage recommendations use the same compact folded card", await app.evaluate("!!document.querySelector('.recommendation-history-build>.home-record:not([open])>summary.rt-card') && document.querySelector('.recommendation-history-build').getBoundingClientRect().height<=150 && !document.querySelector('.recommendation-history-build .fd-card').checkVisibility()"));
   check("Embedded recommendations retain their exact canonical build link", await app.evaluate("document.querySelector('.profile-owner-section .recommendation-history-build a').search.includes('recommend_build=" + fixture.identity + "')"));
   await app.evaluate("document.querySelector('.profile-private [data-auth=open]').click()");
@@ -66,12 +66,12 @@ try {
   check("Background profile/history renders preserve an active inline edit", await app.evaluate("document.activeElement.id === 'auth-display' && document.querySelector('#auth-display').value === 'Home edited name'"));
   await app.evaluate("document.querySelector('.profile-inline-editor [data-auth=profile]').click()");
   await until("document.querySelector('.profile-heading h2')?.innerText.includes('Home edited name') && !document.querySelector('.profile-inline-editor')");
-  check("Inline profile edits save through the real account route without leaving the homepage", await app.evaluate("location.pathname === '/user/" + fixture.profileIds.aaa + "' && accountState.account.display_name === 'Home edited name'"));
+  check("Inline profile edits save through the real account route without leaving the homepage", await app.evaluate("location.pathname === '/zh/user/" + fixture.profileIds.aaa + "' && accountState.account.display_name === 'Home edited name'"));
   await until("!computationProfile.recordsLoading && document.querySelector('.profile-build .computation-credits')?.innerText.includes('Home edited name')");
   check("Saving a profile name also refreshes the existing calculation signatures", await app.evaluate("document.querySelector('.profile-build .computation-credits').innerText.includes('Home edited name')"));
   const publicReads = requested.get("records");
   await app.evaluate("localStorage.setItem(presetListKey('builder-builds'),JSON.stringify([{id:'home-private-test',name:'PRIVATE_ONLY_HOME_PRESET',scope:'laetum',savedAt:1,state:{}}]));document.querySelector('.profile-private [data-user-section=presets]').click()");
-  check("Private presets are searchable inside the same homepage", await app.evaluate("location.pathname === '/user/" + fixture.profileIds.aaa + "' && !!document.querySelector('#cloud-q') && document.querySelector('#cloud-items').innerText.includes('PRIVATE_ONLY_HOME_PRESET')"));
+  check("Private presets are searchable inside the same homepage", await app.evaluate("location.pathname === '/zh/user/" + fixture.profileIds.aaa + "' && !!document.querySelector('#cloud-q') && document.querySelector('#cloud-items').innerText.includes('PRIVATE_ONLY_HOME_PRESET')"));
   check("Changing private sections does not reload public verification records", requested.get("records") === publicReads);
   await app.evaluate("document.querySelector('#cloud-q').value='no such preset';document.querySelector('#cloud-q').dispatchEvent(new Event('input',{bubbles:true}))");
   check("The embedded preset browser uses its real search controls", await app.evaluate("!document.querySelector('#cloud-items tbody').innerText.includes('PRIVATE_ONLY_HOME_PRESET')"));
@@ -161,7 +161,7 @@ try {
   const buildUrl = await app.evaluate("document.querySelector('.profile-build [data-profile-build-link]').getAttribute('href')");
   await app.load(buildUrl, 1800);
   await until("slots.some(s => isRivenId(s.mod))");
-  check("An unpublished verification opens its exact build in Builder", await app.evaluate("document.querySelector('#module-tabs .mtab.sel')?.getAttribute('href') === '/weapons/Laetum/builder' && slots.slice(0,8).filter(s=>s.mod).length === " + fixture.row.mods.length + " && slots[HEADLESS_EXILUS].mod === '" + fixture.row.exilus + "' && !!rivenEntryFor(slots.find(s=>isRivenId(s.mod)).mod)"));
+  check("An unpublished verification opens its exact build in Builder", await app.evaluate("document.querySelector('#module-tabs .mtab.sel')?.getAttribute('href') === '/zh/weapons/Laetum/builder' && slots.slice(0,8).filter(s=>s.mod).length === " + fixture.row.mods.length + " && slots[HEADLESS_EXILUS].mod === '" + fixture.row.exilus + "' && !!rivenEntryFor(slots.find(s=>isRivenId(s.mod)).mod)"));
   await fixture.retireBoard(true);
   await app.load("/user/me?kind=board", 600);
   await until("computationProfile?.value && !computationProfile.recordsLoading && !computationProfile.statsLoading");
@@ -208,8 +208,8 @@ try {
   check("The ranking renderer uses the shared canonical user link", await app.evaluate("(() => { const a=document.querySelector('#profile-ranking-entry-check a'); return a.getAttribute('href') === '/user/" + fixture.profileIds.bbb + "' && a.classList.contains('user-link') && getComputedStyle(a).textDecorationLine === 'none'; })()"));
   await app.evaluate("document.querySelector('.profile-build .computation-credits a[href=\"/user/" + fixture.profileIds.bbb + "\"]').click()");
   await until("document.querySelector('.profile-heading h2')?.innerText.includes('bbb')");
-  check("Another user's identity appears before their record list", await app.evaluate("location.pathname === '/user/" + fixture.profileIds.bbb + "' && computationProfile.statsLoading && computationProfile.recordsLoading && !computationProfile.value.profile.you"));
-  check("Co-verifier links on compact cards open the other player's profile", await app.evaluate("document.querySelector('.profile-heading h2').innerText.includes('bbb') && location.pathname === '/user/" + fixture.profileIds.bbb + "'"));
+  check("Another user's identity appears before their record list", await app.evaluate("location.pathname === '/zh/user/" + fixture.profileIds.bbb + "' && computationProfile.statsLoading && computationProfile.recordsLoading && !computationProfile.value.profile.you"));
+  check("Co-verifier links on compact cards open the other player's profile", await app.evaluate("document.querySelector('.profile-heading h2').innerText.includes('bbb') && location.pathname === '/zh/user/" + fixture.profileIds.bbb + "'"));
   check("Public profiles expose neither personal tools nor the owner's verification label", await app.evaluate("!document.querySelector('.profile-private') && !document.querySelector('.profile-verification')"));
   await release("summary"); await release("records");
   await until("!computationProfile.statsLoading && !computationProfile.recordsLoading");

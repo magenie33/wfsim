@@ -51,7 +51,7 @@ try {
     out.noManualUpload=!document.querySelector('#wf-library [data-equipment-submit],#wf-library [data-upload]');
     const before=presetListWithIds(WF_BUILDS,'volt').length;
     document.querySelector('#wf-library [data-equipment-copy]').click(); await sleep(300);
-    out.copy=location.pathname==='/warframes/Volt/builder' && presetListWithIds(WF_BUILDS,'volt').length===before+1;
+    out.copy=location.pathname==='/zh/warframes/Volt/builder' && presetListWithIds(WF_BUILDS,'volt').length===before+1;
     out.copyTau=wf.shards.every(s=>s.tauforged);
     const timers=window.setTimeout;
     window.setTimeout=(fn,ms,...args)=>timers(fn,ms===15000?25:ms,...args);

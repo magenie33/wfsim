@@ -75,7 +75,7 @@ const r = await evaluate(`(async () => {
     const row = document.querySelector('#wsearch-list .opt[data-kind="' + kind + '"][data-id="' + id + '"]');
     if (!row) return false;
     row.click(); await sleep(700);
-    return location.pathname === path && panel.hidden && input.value === '';
+    return location.pathname === "/zh" + path && panel.hidden && input.value === '';
   };
   out.frameRoute = await visit(frames[0].name, 'warframe', frames[0].id, warframePath(frames[0]));
   out.companionRoute = await visit('Sentinel', 'companion', 'sentinel', companionPath(compHost('sentinel')));

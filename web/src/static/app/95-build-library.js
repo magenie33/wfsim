@@ -100,7 +100,7 @@ function libraryWriteQuery() {
   if (finder.b !== libraryDefaultBenchmark()) q.set("bench", finder.b);
   if (q.size || boardDepth !== BOARD_DEPTH_DEFAULT) q.set("depth", boardDepth);
   if (q.size) q.set("view", "library");
-  const path = weaponPath(finder.weapon) + (q.size ? "?" + q : "");
+  const path = localizedAppPath(weaponPath(finder.weapon)) + (q.size ? "?" + q : "");
   const changed = libraryKey && libraryKey !== path;
   if (location.pathname + location.search !== path) history.replaceState(history.state, "", path + location.hash);
   libraryKey = path; libraryLastUrls.set(finder.weapon, path);

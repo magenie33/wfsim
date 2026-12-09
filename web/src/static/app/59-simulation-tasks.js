@@ -140,12 +140,12 @@ userTaskSources.set("quick", () => {
 let simulationReport = null;
 async function openSimulationReport(weapon, id) {
   if (!id) { simulationReport = null; return; }
-  history.replaceState(null, "", `${weaponPath(weapon.id)}/simulator?measurement=${encodeURIComponent(id)}`);
+  const path = localizedAppPath(`${weaponPath(weapon.id)}/simulator?measurement=${encodeURIComponent(id)}`);
+  history.replaceState(null, "", path);
   await loadResults();
   const record = results.find((row) => row.id === id && row.weapon === weapon.id);
   if (!record) { simulationReport = { id }; renderStoredSimResult(); return; }
   simulationReport = record;
-  const path = `${weaponPath(weapon.id)}/simulator?measurement=${encodeURIComponent(id)}`;
   openBuildPreview(record.build, weapon.id);
   activeScenario = record.scenario;
   sim = taskClone(record.fight);

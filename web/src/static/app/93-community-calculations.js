@@ -261,7 +261,7 @@ function computationPage(main, kind) {
   const status = state.error ? `<p role="status">${aT(state.error)} <button class="ghost-btn small" data-computation-retry>${aT("Retry")}</button></p>`
     : state.loading ? `<p>${loadingHtml(kind === "profile" ? "Loading user profile…" : "Loading calculation records…")}</p>` : "";
   if (!value) {
-    main.innerHTML = `<div class="auth-page"><div class="auth-card">${status}${location.pathname === userProfilePath() && !accountState.account ? `<a href="/login?return=${userProfilePath()}">${aT("Sign in")}</a>` : ""}</div></div>`;
+    main.innerHTML = `<div class="auth-page"><div class="auth-card">${status}${stripLocalePrefix(location.pathname) === userProfilePath() && !accountState.account ? `<a href="/login?return=${userProfilePath()}">${aT("Sign in")}</a>` : ""}</div></div>`;
     return;
   }
   if (kind === "calculation") {
@@ -387,7 +387,7 @@ async function loadComputationProfile(state, kind, more = false) {
     if (state !== computationProfile) return;
     if (kind === "calculation") { state.value = value; return; }
     if (id === "me" && value.profile.you) {
-      history.replaceState(history.state, "", userProfilePath(value.profile.id) + location.search + location.hash);
+      history.replaceState(history.state, "", localizedAppPath(userProfilePath(value.profile.id)) + location.search + location.hash);
       state.key = computationPageKey();
       state.owner = value.profile.id + ":" + (accountState.account?.id || "");
       state.api = "/api/contributors/profile/" + value.profile.id;
