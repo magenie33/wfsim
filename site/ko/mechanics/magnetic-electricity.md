@@ -1,4 +1,4 @@
-> Source: WFSim Mechanics Reference | Canonical: https://wfsim.app/ko/mechanics/magnetic-electricity | Simulator: https://wfsim.app/ko/mechanics/magnetic-electricity#magnetic-calculator | Updated: 2026-12-08 | English: https://wfsim.app/mechanics/magnetic-electricity | Reuse: https://wfsim.app/reuse
+> Source: WFSim Mechanics Reference | Canonical: https://wfsim.app/ko/mechanics/magnetic-electricity | Simulator: https://wfsim.app/ko/mechanics/magnetic-electricity#magnetic-calculator | Updated: 2026-12-08 | English: https://wfsim.app/mechanics/magnetic-electricity | Reuse: https://wfsim.app/ko/reuse
 
 # 자성 및 전기 상태 이상
 

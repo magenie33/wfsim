@@ -69,18 +69,18 @@ addEventListener("message", (e) => {
 // and anything volatile in it rewrites every one of them on every build: a
 // clock did it once per run, a commit sha does it once per commit, and both
 // bury the diffs that matter under 386 identical one-line changes.
-const BUILD_ID = "8832f6f7";
+const BUILD_ID = "c4997e2d";
 // …AND WHICH COMMIT, for a human reading the footer. It is NOT part of the
 // guard and never goes into the HTML: it changes on every commit, including the
 // ones that touch nothing this page serves. Drawn at boot instead.
-const BUILD_SHA = "3e516d2f+";
+const BUILD_SHA = "e0efe7b7+";
 /// …AND WHICH RELEASE — the one identifier that is comparable ACROSS SHELLS.
 ///
 /// `BUILD_ID` covers this file and the markup; a release covers the engine
 /// module too, which is where two clients disagreeing about a NUMBER actually
 /// differ. When a reader says "the desktop gives me something else", this is
 /// the string that answers it, so every shell prints it — docs/DISTRIBUTION.md.
-const RELEASE_ID = "cb353e26c80c";
+const RELEASE_ID = "d9e41cfe4796";
 /// …AND WHICH ENGINE: a digest of the code and data a number is computed from
 /// (`engine_id` in the site build), which two results must share to be compared
 /// run by run. Translations are not in it. The dev server's is `dev`.
@@ -1288,7 +1288,7 @@ const ENGINE_WASM_BYTES = 15629011;
 /// THE ANSWERS THE BUILD ALREADY KNOWS, path to file (scripts/engine_views.mjs):
 /// a page reads its catalog from these and draws before the engine has
 /// downloaded, which then only has to be there by the first computation.
-const ENGINE_VIEWS = {"/api/meta": "/pkg/meta.792f5c4b4f06.json", "/api/i18n/names": "/pkg/i18n.names.33069b55d1e2.json", "/api/i18n/es": "/pkg/i18n.es.f27b3ad6ea78.json", "/api/i18n/es/cards": "/pkg/i18n.es.cards.d06169a2d59d.json", "/api/i18n/ja": "/pkg/i18n.ja.5f2d74d6b4a1.json", "/api/i18n/ja/cards": "/pkg/i18n.ja.cards.1c04ea599178.json", "/api/i18n/ko": "/pkg/i18n.ko.ca64d4a28c99.json", "/api/i18n/ko/cards": "/pkg/i18n.ko.cards.b5e1e12f76e4.json", "/api/i18n/pt": "/pkg/i18n.pt.4d87375f8e2d.json", "/api/i18n/pt/cards": "/pkg/i18n.pt.cards.d69decc6b6ce.json", "/api/i18n/ru": "/pkg/i18n.ru.ee03c9e04027.json", "/api/i18n/ru/cards": "/pkg/i18n.ru.cards.c05a52c1747d.json", "/api/i18n/tc": "/pkg/i18n.tc.f240e2660648.json", "/api/i18n/tc/cards": "/pkg/i18n.tc.cards.21afee6ac358.json", "/api/i18n/zh": "/pkg/i18n.zh.0f7b97cafac8.json", "/api/i18n/zh/cards": "/pkg/i18n.zh.cards.68c68fabda8c.json", "/api/warframe/catalog": "/pkg/warframes.ab88d769a28d.json", "/api/catalogue": "/pkg/catalogue.ff7684a050b5.json"};
+const ENGINE_VIEWS = {"/api/meta": "/pkg/meta.792f5c4b4f06.json", "/api/i18n/names": "/pkg/i18n.names.33069b55d1e2.json", "/api/i18n/es": "/pkg/i18n.es.254fb2573805.json", "/api/i18n/es/cards": "/pkg/i18n.es.cards.d06169a2d59d.json", "/api/i18n/ja": "/pkg/i18n.ja.9daacbfbde20.json", "/api/i18n/ja/cards": "/pkg/i18n.ja.cards.1c04ea599178.json", "/api/i18n/ko": "/pkg/i18n.ko.cf0399c3c632.json", "/api/i18n/ko/cards": "/pkg/i18n.ko.cards.b5e1e12f76e4.json", "/api/i18n/pt": "/pkg/i18n.pt.17ffedfd8de5.json", "/api/i18n/pt/cards": "/pkg/i18n.pt.cards.d69decc6b6ce.json", "/api/i18n/ru": "/pkg/i18n.ru.e51dc61ab710.json", "/api/i18n/ru/cards": "/pkg/i18n.ru.cards.c05a52c1747d.json", "/api/i18n/tc": "/pkg/i18n.tc.4658629c91d8.json", "/api/i18n/tc/cards": "/pkg/i18n.tc.cards.21afee6ac358.json", "/api/i18n/zh": "/pkg/i18n.zh.ebb94cf89c1b.json", "/api/i18n/zh/cards": "/pkg/i18n.zh.cards.68c68fabda8c.json", "/api/warframe/catalog": "/pkg/warframes.ab88d769a28d.json", "/api/catalogue": "/pkg/catalogue.ff7684a050b5.json"};
 /// A DOWNLOAD THAT RECEIVES NOTHING FOR THIS LONG IS CUT, so a stalled line ends
 /// in a failure the lanes can report rather than in lanes that wait for ever.
 const ENGINE_STALL_MS = 60_000;
@@ -1932,6 +1932,75 @@ const LIVE_ORIGIN = "https://wfsim.app";
 const LIVE_HOSTS = ["wfsim.app", "cn.wfsim.app", "wfsim.localhost"];
 const liveSiteBase = () => location.hostname === "cn.wfsim.app" || location.origin === LIVE_ORIGIN ? "" : LIVE_ORIGIN;
 
+/// A random id per browser, and nothing else about the reader. Clearable like
+/// every other `wfsim-*` key; a browser that cannot store one gets one per page.
+/// AN ID LIVES 13 MONTHS (`USAGE_CID_DAYS`), the ceiling audience measurement
+/// may keep one without asking (docs/ANALYTICS.md §Rules): the day it was made
+/// is kept beside it, and an id older than that is replaced.
+const USAGE_CID = "wfsim-cid";
+const USAGE_CID_BORN = "wfsim-cid-born";
+const USAGE_CID_DAYS = 395;
+let usageCid = null;
+function usageVisitor() {
+  if (usageCid) return usageCid;
+  const today = new Date().toISOString().slice(0, 10);
+  let born = null;
+  try { usageCid = localStorage.getItem(USAGE_CID); born = localStorage.getItem(USAGE_CID_BORN); } catch (_) { /* private mode */ }
+  const old = born && Date.parse(today) - Date.parse(born) > USAGE_CID_DAYS * 86400000;
+  if (!/^[0-9a-f]{32}$/.test(usageCid || "") || old) return usageNewVisitor();
+  // AN ID MADE BEFORE ITS DAY WAS KEPT starts its 13 months now.
+  if (!born) { try { localStorage.setItem(USAGE_CID_BORN, today); } catch (_) { /* per page */ } }
+  return usageCid;
+}
+function usageNewVisitor() {
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  usageCid = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  try {
+    localStorage.setItem(USAGE_CID, usageCid);
+    localStorage.setItem(USAGE_CID_BORN, new Date().toISOString().slice(0, 10));
+  } catch (_) { /* per page, then */ }
+  return usageCid;
+}
+
+/// THE READER'S OWN SWITCH, on /support beside what is counted. Browser storage,
+/// so a browser that cannot keep it is counted — and says so by showing the id.
+const USAGE_OFF = "wfsim-usage-off";
+const usageOff = () => { try { return localStorage.getItem(USAGE_OFF) === "1"; } catch (_) { return false; } };
+
+/// ONCE PER (event, subject) PER PAGE LOAD. A point says a reader got this far
+/// with this thing, not how many times: forty edits to one build are one build.
+const usageSent = new Set();
+
+function usageSend(event, subject, n, route) {
+  try {
+    if (!LIVE_HOSTS.includes(location.hostname)) return;
+    // A reader who has asked not to be tracked is not.
+    if (navigator.globalPrivacyControl || navigator.doNotTrack === "1" || usageOff()) return;
+    // A PAGE THE BROWSER RENDERS AHEAD, in case it is opened, is not yet a
+    // visit: the point waits for the reader to actually arrive.
+    if (document.prerendering) {
+      document.addEventListener("prerenderingchange", () => usageSend(event, subject, n, route), { once: true });
+      return;
+    }
+    const key = `${event}\n${subject}`;
+    if (usageSent.has(key)) return;
+    usageSent.add(key);
+    const seg = route ?? (location.pathname.split("/")[1] || "");
+    const point = {
+      v: 1, e: event, cid: usageVisitor(), subject: subject || "",
+      route: !seg ? "home" : /^[a-z0-9_-]{1,32}$/.test(seg) ? seg : "other",
+      lang: typeof LANG === "string" ? LANG : "en",
+      shell: window.__WFSIM_DESKTOP__ ? "desktop" : "web",
+      release: RELEASE_ID,
+      ...(typeof n === "number" ? { n } : {}),
+    };
+    const at = liveSiteBase();
+    fetch(`${at}/api/e`, { method: "POST", body: JSON.stringify(point), keepalive: true })
+      .catch(() => {});
+  } catch (_) { /* never the page's problem */ }
+}
+
+// ---- Application instrumentation ---------------------------------------------
 // Timings carry page kinds and durations only; no target, input or event text.
 let pageTiming = { started: 0, kind: "boot", usable: null, longest: 0, blocking: 0, interaction: 0 };
 let pageTimingTimer = null;
@@ -1979,41 +2048,6 @@ if (typeof PerformanceObserver === "function") {
 }
 addEventListener("pagehide", flushPageTiming);
 addEventListener("visibilitychange", () => { if (document.hidden) flushPageTiming(); else if (pageTiming.usable === null) markPageUsable(routeGen); });
-
-/// A random id per browser, and nothing else about the reader. Clearable like
-/// every other `wfsim-*` key; a browser that cannot store one gets one per page.
-/// AN ID LIVES 13 MONTHS (`USAGE_CID_DAYS`), the ceiling audience measurement
-/// may keep one without asking (docs/ANALYTICS.md §Rules): the day it was made
-/// is kept beside it, and an id older than that is replaced.
-const USAGE_CID = "wfsim-cid";
-const USAGE_CID_BORN = "wfsim-cid-born";
-const USAGE_CID_DAYS = 395;
-let usageCid = null;
-function usageVisitor() {
-  if (usageCid) return usageCid;
-  const today = new Date().toISOString().slice(0, 10);
-  let born = null;
-  try { usageCid = localStorage.getItem(USAGE_CID); born = localStorage.getItem(USAGE_CID_BORN); } catch (_) { /* private mode */ }
-  const old = born && Date.parse(today) - Date.parse(born) > USAGE_CID_DAYS * 86400000;
-  if (!/^[0-9a-f]{32}$/.test(usageCid || "") || old) return usageNewVisitor();
-  // AN ID MADE BEFORE ITS DAY WAS KEPT starts its 13 months now.
-  if (!born) { try { localStorage.setItem(USAGE_CID_BORN, today); } catch (_) { /* per page */ } }
-  return usageCid;
-}
-function usageNewVisitor() {
-  const b = crypto.getRandomValues(new Uint8Array(16));
-  usageCid = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
-  try {
-    localStorage.setItem(USAGE_CID, usageCid);
-    localStorage.setItem(USAGE_CID_BORN, new Date().toISOString().slice(0, 10));
-  } catch (_) { /* per page, then */ }
-  return usageCid;
-}
-
-/// THE READER'S OWN SWITCH, on /support beside what is counted. Browser storage,
-/// so a browser that cannot keep it is counted — and says so by showing the id.
-const USAGE_OFF = "wfsim-usage-off";
-const usageOff = () => { try { return localStorage.getItem(USAGE_OFF) === "1"; } catch (_) { return false; } };
 
 /// /support's "what is counted": this browser's id, and the switch.
 function renderUsageNote() {
@@ -2122,10 +2156,6 @@ window.addEventListener("error", (e) => usageError("script",
 window.addEventListener("unhandledrejection", (e) => usageError("promise",
   usagePlace(e && e.reason && e.reason.stack)));
 
-/// ONCE PER (event, subject) PER PAGE LOAD. A point says a reader got this far
-/// with this thing, not how many times: forty edits to one build are one build.
-const usageSent = new Set();
-
 /// Fire and forget. Never awaited, never throws, never delays a render — a
 /// failed point is a point missing, and nothing the reader can see.
 /// A text/plain body is a SIMPLE request: the desktop shell posts cross-origin
@@ -2135,34 +2165,6 @@ function track(event, subject = "", n) { usageSend(event, subject, n); }
 /// her own events only, named as literals in `nona/`, where
 /// `check_usage_events` reads them beside the page's.
 function trackNona(event, subject, n) { if (/^nona\.[a-z]+$/.test(event)) usageSend(event, subject, n); }
-function usageSend(event, subject, n) {
-  try {
-    if (!LIVE_HOSTS.includes(location.hostname)) return;
-    // A reader who has asked not to be tracked is not.
-    if (navigator.globalPrivacyControl || navigator.doNotTrack === "1" || usageOff()) return;
-    // A PAGE THE BROWSER RENDERS AHEAD, in case it is opened, is not yet a
-    // visit: the point waits for the reader to actually arrive.
-    if (document.prerendering) {
-      document.addEventListener("prerenderingchange", () => usageSend(event, subject, n), { once: true });
-      return;
-    }
-    const key = `${event}\n${subject}`;
-    if (usageSent.has(key)) return;
-    usageSent.add(key);
-    const seg = location.pathname.split("/")[1] || "";
-    const point = {
-      v: 1, e: event, cid: usageVisitor(), subject: subject || "",
-      route: !seg ? "home" : /^[a-z0-9_-]{1,32}$/.test(seg) ? seg : "other",
-      lang: typeof LANG === "string" ? LANG : "en",
-      shell: window.__WFSIM_DESKTOP__ ? "desktop" : "web",
-      release: RELEASE_ID,
-      ...(typeof n === "number" ? { n } : {}),
-    };
-    const at = liveSiteBase();
-    fetch(`${at}/api/e`, { method: "POST", body: JSON.stringify(point), keepalive: true })
-      .catch(() => {});
-  } catch (_) { /* never the page's problem */ }
-}
 // ---- checkpoint / resume -------------------------------------------------
 // A reload KILLS the worker, and there is no browser mechanism that avoids it
 // (measured 2026-07-30: a SharedWorker is terminated too, the moment its last
@@ -5438,11 +5440,41 @@ function bindPartnerActions(root, slot) {
   });
 }
 
+let partnerViewObserver = null;
+const partnerViewTargets = new WeakMap();
+
+function observePartnerView(el, subjects) {
+  if (!el) return;
+  if (!subjects.length || el.closest("[hidden]")) {
+    partnerViewTargets.delete(el);
+    partnerViewObserver?.unobserve(el);
+    return;
+  }
+  if (typeof IntersectionObserver === "undefined") {
+    subjects.forEach((s) => track("partner.view", s));
+    return;
+  }
+  if (!partnerViewObserver) {
+    partnerViewObserver = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting || entry.intersectionRatio < 0.5) continue;
+        if (entry.target.closest("[hidden]")) continue;
+        const list = partnerViewTargets.get(entry.target);
+        if (list) list.forEach((s) => track("partner.view", s));
+        partnerViewObserver.unobserve(entry.target);
+      }
+    }, { threshold: 0.5 });
+  }
+  partnerViewTargets.set(el, subjects);
+  partnerViewObserver.unobserve(el);
+  partnerViewObserver.observe(el);
+}
+
 function renderPartnerSection(el, title, slot) {
   if (!el) return;
   const list = PARTNERS.filter(partnerVisible);
   el.hidden = !list.length;
-  if (!list.length) { el.innerHTML = ""; return; }
+  if (!list.length) { el.innerHTML = ""; observePartnerView(el, []); return; }
   const featured = list.filter((p) => p.tier === "featured");
   const standard = list.filter((p) => p.tier !== "featured");
   el.innerHTML = `<div class="partners-head">
@@ -5462,7 +5494,7 @@ function renderPartnerSection(el, title, slot) {
     renderPartners();
   };
   bindPartnerActions(el, slot);
-  if (!el.closest("[hidden]")) list.forEach((p) => track("partner.view", partnerSubject(p.id, slot)));
+  observePartnerView(el, list.map((p) => partnerSubject(p.id, slot)));
 }
 
 function renderPartners() {
@@ -5473,13 +5505,13 @@ function renderPartners() {
   if (!foot) return;
   const list = PARTNERS.filter(partnerVisible);
   foot.hidden = !list.length;
-  if (!list.length) { foot.innerHTML = ""; return; }
+  if (!list.length) { foot.innerHTML = ""; observePartnerView(foot, []); return; }
   const p = list[0];
   foot.innerHTML = `<span class="foot-partner">${escHtml(tr("Partner:"))} <a data-partner-link="${escHtml(p.id)}" href="${escHtml(p.url)}" target="_blank" rel="noopener sponsored">${escHtml(p.name)}</a>${
     p.code ? ` (${escHtml(tr("Code"))} <b>${escHtml(p.code)}</b><button type="button" class="qq-copy-btn" data-partner-id="${escHtml(p.id)}" data-partner-copy="${escHtml(p.code)}" title="${escHtml(tr("Copy"))}">⧉</button>)` : ""
   }</span> · `;
   bindPartnerActions(foot, "footer");
-  if (!foot.closest("[hidden]")) track("partner.view", partnerSubject(p.id, "footer"));
+  observePartnerView(foot, [partnerSubject(p.id, "footer")]);
 }
 
 function renderSupport() {

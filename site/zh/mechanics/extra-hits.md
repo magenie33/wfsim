@@ -1,4 +1,4 @@
-> 出处：WFSim 机制百科 | 原文：https://wfsim.app/zh/mechanics/extra-hits | Simulator: https://wfsim.app/zh/mechanics/extra-hits#extra-hit-calculator | 更新：2026-12-08 | English：https://wfsim.app/mechanics/extra-hits | 引用说明：https://wfsim.app/reuse
+> 出处：WFSim 机制百科 | 原文：https://wfsim.app/zh/mechanics/extra-hits | Simulator: https://wfsim.app/zh/mechanics/extra-hits#extra-hit-calculator | 更新：2026-12-08 | English：https://wfsim.app/mechanics/extra-hits | 引用说明：https://wfsim.app/zh/reuse
 
 # 额外打击段与隐藏物理面板
 

@@ -1,4 +1,4 @@
-> Source: WFSim Mechanics Reference | Canonical: https://wfsim.app/ko/mechanics/beam-weapons | Simulator: https://wfsim.app/ko/mechanics/beam-weapons#beam-calculator | Updated: 2026-12-08 | English: https://wfsim.app/mechanics/beam-weapons | Reuse: https://wfsim.app/reuse
+> Source: WFSim Mechanics Reference | Canonical: https://wfsim.app/ko/mechanics/beam-weapons | Simulator: https://wfsim.app/ko/mechanics/beam-weapons#beam-calculator | Updated: 2026-12-08 | English: https://wfsim.app/mechanics/beam-weapons | Reuse: https://wfsim.app/ko/reuse
 
 # 빔 무기 (지속형 무기)
 

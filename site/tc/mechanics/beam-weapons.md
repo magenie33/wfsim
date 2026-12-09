@@ -1,4 +1,4 @@
-> Source: WFSim Mechanics Reference | Canonical: https://wfsim.app/tc/mechanics/beam-weapons | Simulator: https://wfsim.app/tc/mechanics/beam-weapons#beam-calculator | Updated: 2026-12-08 | English: https://wfsim.app/mechanics/beam-weapons | Reuse: https://wfsim.app/reuse
+> Source: WFSim Mechanics Reference | Canonical: https://wfsim.app/tc/mechanics/beam-weapons | Simulator: https://wfsim.app/tc/mechanics/beam-weapons#beam-calculator | Updated: 2026-12-08 | English: https://wfsim.app/mechanics/beam-weapons | Reuse: https://wfsim.app/tc/reuse
 
 # 光束武器
 

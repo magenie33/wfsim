@@ -1,4 +1,4 @@
-> 出处：WFSim 机制百科 | 原文：https://wfsim.app/zh/mechanics/magnetic-electricity | Simulator: https://wfsim.app/zh/mechanics/magnetic-electricity#magnetic-calculator | 更新：2026-12-08 | English：https://wfsim.app/mechanics/magnetic-electricity | 引用说明：https://wfsim.app/reuse
+> 出处：WFSim 机制百科 | 原文：https://wfsim.app/zh/mechanics/magnetic-electricity | Simulator: https://wfsim.app/zh/mechanics/magnetic-electricity#magnetic-calculator | 更新：2026-12-08 | English：https://wfsim.app/mechanics/magnetic-electricity | 引用说明：https://wfsim.app/zh/reuse
 
 # 磁力与电击异常
 
