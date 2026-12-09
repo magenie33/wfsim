@@ -14,7 +14,8 @@ pub(super) struct Wielder {
     unmodded: [f64; 4],
     rank_zero_energy: f64,
     updated_at: f64,
-    regen: Option<(f64, f64)>,
+    regen: Option<FinisherRegen>,
+    regen_fraction: f32,
     regen_restored: f64,
     regen_overheal: f64,
     incarnon_motion: Option<(f64, f64, f64)>,
@@ -26,6 +27,13 @@ pub(super) struct Wielder {
     energy: f64,
     overguard: f64,
     bonus: Option<(Attribute, f64, f64)>,
+}
+
+struct FinisherRegen {
+    rate: f32,
+    timers: [f32; 2],
+    frame_seconds: f64,
+    next_frame: u64,
 }
 
 #[wfsim_gas_macro::metered]
@@ -42,6 +50,7 @@ impl ArcRuntime {
                     }),
                 updated_at: 0.,
                 regen: None,
+                regen_fraction: 0.,
                 regen_restored: 0.,
                 regen_overheal: 0.,
                 incarnon_motion: None,
@@ -79,13 +88,34 @@ impl Wielder {
     }
 
     pub(super) fn expire(&mut self, at: f64) {
-        if let Some((rate, until)) = self.regen {
-            let available = (at.min(until) - self.updated_at).max(0.) * rate;
-            let applied = available.min(self.missing_health());
-            self.health += applied;
-            self.regen_restored += applied;
-            self.regen_overheal += available - applied;
-            if at >= until { self.regen = None; }
+        if let Some(mut regen) = self.regen.take() {
+            let last = (at / regen.frame_seconds + 1e-9).floor() as u64;
+            let dt = regen.frame_seconds as f32;
+            while regen.next_frame <= last && regen.timers.iter().any(|&t| t > 0.) {
+                let mut rate = 0.;
+                for timer in &mut regen.timers {
+                    if *timer > 0. {
+                        rate += regen.rate;
+                        *timer -= dt;
+                    }
+                }
+                let missing = self.missing_health();
+                if missing > 0. {
+                    self.regen_fraction += rate * dt;
+                    let whole = self.regen_fraction.floor();
+                    self.regen_fraction -= whole;
+                    let applied = f64::from(whole).min(missing);
+                    self.health += applied;
+                    self.regen_restored += applied;
+                    self.regen_overheal += f64::from(whole) - applied;
+                } else {
+                    self.regen_overheal += f64::from(rate) * regen.frame_seconds;
+                }
+                regen.next_frame += 1;
+            }
+            if regen.timers.iter().any(|&t| t > 0.) {
+                self.regen = Some(regen);
+            }
         }
         if let Some((sprint, parkour, until)) = self.incarnon_motion {
             let elapsed = (at.min(until) - self.updated_at).max(0.);
@@ -120,8 +150,12 @@ impl Wielder {
         crate::rules::geometry::Vec3(travel.velocity_mps.0.map(|v| v * elapsed))
     }
 
-    pub(super) fn start_finisher_regen(&mut self, rate: f64, until: f64) {
-        self.regen = Some((rate, until));
+    pub(super) fn start_finisher_regen(&mut self, rate: f64, duration: f64, dt: f64, condition: usize) {
+        let regen = self.regen.get_or_insert_with(|| FinisherRegen {
+            rate: rate as f32, timers: [0.; 2], frame_seconds: dt,
+            next_frame: (self.updated_at / dt + 1e-9).floor() as u64 + 1,
+        });
+        regen.timers[condition] = duration as f32;
     }
 
     pub(super) fn start_incarnon_motion(&mut self, sprint: f64, parkour: f64, until: f64) {
@@ -221,20 +255,49 @@ mod tests {
     use crate::model::TennoStat;
 
     #[test]
+    fn finisher_regen_frame_thresholds_and_independent_refresh() {
+        for (hz, offset, repeat, expected) in [(60., 0., false, 400.), (40., 0., false, 401.),
+            (60., 0., true, 580.), (60., 0.8, true, 580.)] {
+            let mut runtime = ArcRuntime::default();
+            let state = runtime.wielder_at(default_tenno(), 0.);
+            state.base_health = 1000.;
+            state.health = 100.;
+            let dt = 1. / hz;
+            state.start_finisher_regen(20., 10., dt, 0);
+            state.expire(offset);
+            state.start_finisher_regen(20., 10., dt, 1);
+            if offset == 0. && hz == 60. {
+                state.expire(dt);
+                assert_eq!(state.health, 100.);
+                state.expire(2. * dt);
+                assert_eq!(state.health, 101.);
+            }
+            if repeat {
+                state.expire(4.5);
+                state.start_finisher_regen(20., 10., dt, 0);
+                state.expire(4.5 + offset);
+                state.start_finisher_regen(20., 10., dt, 1);
+            }
+            state.expire(20.);
+            assert_eq!(state.health - 100., expected);
+        }
+    }
+
+    #[test]
     fn finisher_regen_earns_health_only_during_the_window() {
         let mut runtime = ArcRuntime::default();
         let state = runtime.wielder_at(default_tenno(), 2.);
         let mut totals = IncomingDamage::default();
-        state.start_finisher_regen(40., 12.);
+        state.start_finisher_regen(40., 10., 1./60., 0);
         state.expire(4.);
         let cost = state.pay_health(0.8);
         state.expire(5.);
         assert!((state.missing_health() - (cost - 40.).max(0.)).abs() < 1e-9);
-        state.start_finisher_regen(40., 15.);
+        state.start_finisher_regen(40., 10., 1./60., 0);
         state.expire(25.);
         state.settle_regen(&mut totals);
         assert_eq!(totals.melee_health_restored, cost.min(440.));
-        assert_eq!(totals.overhealing, 520. - cost.min(440.));
+        assert!((totals.overhealing - (520. - cost.min(440.))).abs() < 1.);
     }
 
     #[test]

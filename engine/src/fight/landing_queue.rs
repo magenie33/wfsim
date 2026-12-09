@@ -146,6 +146,7 @@ pub(in crate::fight) mod tests {
 
     pub(in crate::fight) fn landing(t: f64, id: u32) -> Landing {
         Landing {
+            sampled_sweep: None,
             falloff_scale: 1.,
             t,
             shot: Some(id),

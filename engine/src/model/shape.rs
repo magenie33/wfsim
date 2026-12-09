@@ -910,6 +910,10 @@ pub enum BlastKind {
 #[derive(Debug, Clone, Deserialize)]
 pub struct ComboHit {
     #[serde(default)]
+    pub innate_channel_weights: std::collections::BTreeMap<String, f64>,
+    #[serde(skip)]
+    pub channel_damage: Option<std::sync::Arc<crate::rules::damage::DamageVector>>,
+    #[serde(default)]
     pub profile: Option<String>,
     #[serde(default)]
     pub incarnon_only: bool,

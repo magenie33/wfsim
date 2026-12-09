@@ -3913,3 +3913,28 @@ fn coda_reload_throws_from_the_hand_in_three_directions() {
         assert!((offset.abs() - 15.).abs() < 1e-6);
     }
 }
+
+#[test]
+fn machete_heavy_charge_and_sweep_share_the_scene_frame_clock() {
+    for (hz, distance, expected) in [(60., 0.7825, 59./60.), (60., 1.5, 1.), (1000., 1.5, 0.996)] {
+        let mut p = params(&json!({"weapon":"nami_solo","mode":"heavy","evolutions":[],
+            "enemy":"corrupted_heavy_gunner","level":200,"duration":2.,"target_at":[0.,distance],
+            "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}}));
+        if let Some(cycle) = p.cycle.take() { p = *cycle.base_form; }
+        p.stacking_buffs.clear();
+        let mut scene = p.scene_3d.as_ref().unwrap().input().clone();
+        scene.frame_seconds = 1./hz;
+        // R69 supplies unit-scale posed target proxies at the stated world Z.
+        let target = &mut scene.enemies[0];
+        for axis in [0, 1, 2, 4, 5, 6, 8, 9, 10] {
+            target.world.0[axis] /= f64::from(target.controller.scale);
+        }
+        target.controller.scale = 1.;
+        p.scene_3d = Some(std::sync::Arc::new(Scene::new(scene, 1).unwrap()));
+        let rec = record(&p);
+        let times: Vec<_> = rec.events().iter().filter_map(|e| match &e.kind {
+            Kind::Damage(d) if !d.radial && d.pellet.is_some() => Some(e.t), _ => None,
+        }).collect();
+        assert!(times.len() >= 3 && (times[0] - expected).abs() < 1e-5, "{hz} Hz, {distance} m: {times:?}");
+    }
+}

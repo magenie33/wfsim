@@ -2389,7 +2389,11 @@ pub(super) fn settle_pellet(
         }
 
         if let Some((rate, seconds)) = active.melee_perks.finisher_kill_regen.filter(|_| direct && settled.killed && (ground_finisher || mercy)) {
-            arc.wielder_at(&params.tenno, t).start_finisher_regen(rate, t + seconds);
+            let dt = params.scene_3d.as_ref().map_or(1. / 60., |scene| scene.input().frame_seconds);
+            let wielder = arc.wielder_at(&params.tenno, t);
+            for condition in 0..2 {
+                wielder.start_finisher_regen(rate * 0.5, seconds, dt, condition);
+            }
         }
         if ground_finisher && active.melee_perks.finisher_radius > 0.0 {
             finisher_radial(seat, body_index, raw, active.melee_perks.finisher_radius, arena, active, t,
