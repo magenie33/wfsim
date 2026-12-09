@@ -27,10 +27,10 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Support","description":"How WFSim works, why its numbers can be checked, and what it counts. WFSim is a free, open-source Warframe calculator, AGPL-3.0.","url":"https://wfsim.app/support","inLanguage":"en","isPartOf":{"@type":"WebApplication","name":"WFSim","url":"https://wfsim.app/"},"breadcrumb":{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"WFSim","item":"https://wfsim.app/"},{"@type":"ListItem","position":2,"name":"Support","item":"https://wfsim.app/support"}]},"dateModified":"2026-11-07"}</script>
   <meta name="twitter:card" content="summary" />
   
-  <link rel="preload" href="/pkg/meta.792f5c4b4f06.json" as="fetch" crossorigin />
+  <link rel="preload" href="/pkg/meta.2480c3ce1b35.json" as="fetch" crossorigin />
 <template id="engine-preloads">
-  <link rel="preload" href="/pkg/wfsim_wasm_bg.0a776b7e5987.wasm" as="fetch" crossorigin />
-  <link rel="preload" href="/pkg/pack.data.8b007faf9cef.json" as="fetch" crossorigin />
+  <link rel="preload" href="/pkg/wfsim_wasm_bg.8dabaccbad12.wasm" as="fetch" crossorigin />
+  <link rel="preload" href="/pkg/pack.data.29cf0aee6331.json" as="fetch" crossorigin />
 </template>
 <script>
           window.__wfsimDeferEngine = /^(?:\/(?:zh|tc|ja|ko|pt|es|ru))?\/(?:weapons|warframes|companions)\/[^/]+(?:\/(?:build-library|benchmark))?\/?$/.test(location.pathname);
@@ -39,7 +39,7 @@
           preloads.remove();
         </script>
   
-  <link rel="stylesheet" href="/asset/style.4e0e67fdab7b.css" />
+  <link rel="stylesheet" href="/asset/style.3da06647ffac.css" />
   <link rel="icon" type="image/svg+xml" href="/logo.svg" />
   <link rel="ai-catalog" href="/.well-known/ai-catalog.json" type="application/json" />
   
@@ -192,16 +192,13 @@
         <div class="tblinks">
           
           <a class="sup-link ghost-btn" href="/support" title="Support WFSim" data-i18n-title aria-label="Support"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 20.35l-1.32-1.2C6.03 14.92 3 12.17 3 8.79 3 6.03 5.16 3.87 7.92 3.87c1.56 0 3.06.72 4.04 1.86l.04.05.04-.05c.98-1.14 2.48-1.86 4.04-1.86C18.84 3.87 21 6.03 21 8.79c0 3.38-3.03 6.13-7.68 10.37l-1.32 1.19z"/></svg><span class="tbl" data-i18n>Support</span></a>
+          <span id="lang-select"></span>
           
           <div class="tbmore" id="tbmore">
             <button id="tbmore-toggle" class="ghost-btn tbmore-btn" aria-expanded="false"
                     aria-controls="tbmore-panel" aria-haspopup="true"
                     title="Settings" data-i18n-title aria-label="Settings"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 7h10m4 0h2M4 17h4m4 0h8M14 4.5v5M8 14.5v5"/></svg></button>
             <div class="tbmore-panel" id="tbmore-panel">
-              <div class="tbmore-row">
-                <span class="tbl" data-i18n>Language</span>
-                <span id="lang-select"></span>
-              </div>
               <div class="tbmore-row">
                 <span class="tbl" data-i18n>Theme</span>
                 <button id="theme-toggle" class="ghost-btn" title="Toggle light / dark" data-i18n-title aria-label="Toggle theme">◐</button>
@@ -320,8 +317,28 @@
         <p id="support-computing" class="sup-note" hidden></p>
       </section>
     </div>
-    <section id="support-partners" class="partners-sec support-partners" aria-label="Partners" hidden></section>
+    <div class="support-pillars">
+      <section class="support-pillar support-pillar-player" aria-labelledby="sup-player-h">
+        <span class="sp-eyebrow" data-i18n>For players</span>
+        <h2 id="sup-player-h" data-i18n>Keep WFSim free and open</h2>
+        <p class="sp-copy" data-i18n>Every build, simulation and search runs free with no paywalled slots. Help sustain infrastructure by contributing idle compute or supporting the project directly.</p>
+        <div class="sp-acts">
+          <a class="sp-btn sp-btn-primary" href="/compute" data-i18n>Help compute WFSim</a>
+          <a class="sp-btn" href="https://github.com/magenie33/wfsim" target="_blank" rel="noopener" data-i18n>Star on GitHub ↗</a>
+        </div>
+      </section>
+      <section class="support-pillar support-pillar-brand" aria-labelledby="sup-brand-h">
+        <span class="sp-eyebrow sp-eyebrow-gold" data-i18n>For brands &amp; creators</span>
+        <h2 id="sup-brand-h" data-i18n>Sponsor WFSim</h2>
+        <p class="sp-copy" data-i18n>Placements on home, benchmark and support pages reach active Warframe players across eight languages. Sponsorships stay clearly labelled and never affect rankings or formulas.</p>
+        <div class="sp-acts">
+          <button type="button" class="sp-btn sp-btn-gold" id="support-copy-email" data-copy-email="magenie33@moginlabs.com"><span data-i18n>Contact</span><code>magenie33@moginlabs.com</code><span class="partner-copy-hint" data-i18n>Copy ⧉</span></button>
+          <a class="sp-btn" href="/reuse" data-native data-i18n data-i18n-href="/{lang}/reuse">Reuse &amp; sponsorship policy ↗</a>
+        </div>
+      </section>
+    </div>
     <div id="ext-support"></div>
+    <section id="support-partners" class="partners-sec support-partners" aria-label="Partners" hidden></section>
     <details id="method" class="support-details">
       <summary data-i18n>How WFSim works, and how to check it</summary>
     <p class="hero-method" data-i18n>It does not score an opening state. It runs the fight — every ramp, every reload, every status that had to land before the damage depending on it — and reports what happened.</p>
@@ -371,12 +388,13 @@
   <main class="config-page" hidden>
     <div class="wstrip">
       <img id="w-img" alt="" />
-      <div>
+      <div class="wstrip-info">
         <h2 id="w-name">—</h2>
         <div id="w-tags" class="tags"></div>
         
         <div id="w-passives" class="wpassives" hidden></div>
       </div>
+      <div id="w-actions" class="wstrip-acts"></div>
     </div>
 
     <nav class="module-tabs" id="module-tabs"></nav>
@@ -656,6 +674,7 @@
         <details class="sect" id="optimizer-history"><summary data-i18n>Optimization history</summary><div id="optimizer-history-rows"></div></details>
       </div>
     </section>
+    <section id="weapon-partners" class="partners-sec partners-inline" aria-label="Partners" hidden></section>
   </main>
 
   <main id="warframe-page" class="config-page" hidden>
@@ -925,6 +944,7 @@
     <a href="https://discord.gg/H4BMqvYFVg" target="_blank" rel="noopener" title="join the Discord" data-i18n-title>Discord</a> ·
     
     <a href="/support" title="Support WFSim" data-i18n-title data-i18n>Support</a> ·
+    <a href="/support#support-partners" title="Sponsor WFSim" data-i18n-title data-i18n>Sponsor</a> ·
     <span id="ext-footer"></span>
     <span id="footer-partners" class="foot-partners" hidden></span>
     <a href="/support#usage" data-i18n>Usage statistics</a> ·
@@ -934,7 +954,7 @@
     <a href="/method" data-native data-i18n data-i18n-href="/zh/method">Method</a> ·
     <a href="/reuse" data-native data-i18n data-i18n-href="/{lang}/reuse">Reuse</a>
     
-    · <span class="build-stamp" id="build-stamp" title="which build this page is">c4997e2d</span>
+    · <span class="build-stamp" id="build-stamp" title="which build this page is">461fbf87</span>
     </div>
   </footer>
 
@@ -949,7 +969,7 @@
   </div>
 </div>
   <script>window.WFSIM_WASM = true;</script>
-  <script src="/asset/app.2a2776a8a239.js"></script>
+  <script src="/asset/app.921ff2ac9adf.js"></script>
   <script type="module" src="/asset/nona.b7f5c9b66f06/index.js"></script>
 </body>
 </html>

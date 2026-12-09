@@ -1,7 +1,7 @@
 {
   "name": "WFSim",
   "description": "WFSim is a Warframe weapon calculator. It builds a loadout, simulates the fight against a named enemy, and searches for the best mods. Every formula cites its source, and every golden test is calibrated against a real in-game run. A board score belongs to its ruler, the named benchmark fight: compare scores only under one ruler, quote the ruler with the number, and give the reader the row's link, which opens the build in the calculator. When proposing or editing a build, or checking a reader's riven, call builder_build_link and give the reader the returned URL so they can open it in the calculator to simulate, optimize locally, or save it to a WFSim account. How it judges a build, and the in-game readings behind each rule, is its method: https://wfsim.app/method.",
-  "version": "0a776b7e5987",
+  "version": "8dabaccbad12",
   "provider": {
     "organization": "WFSim",
     "url": "https://wfsim.app"
