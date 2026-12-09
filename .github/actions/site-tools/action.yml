@@ -90,7 +90,21 @@ runs:
       run: python scripts/build_cache.py public-pull
     - if: inputs.build == 'true'
       shell: bash
-      run: python scripts/build_site_app.py --check-inputs
+      env:
+        COS_SECRET_ID: ${{ inputs.cos_secret_id }}
+        COS_SECRET_KEY: ${{ inputs.cos_secret_key }}
+        COS_BUCKET: ${{ inputs.cos_bucket }}
+        COS_REGION: ${{ inputs.cos_region }}
+      run: |
+        set -euo pipefail
+        if ! python scripts/build_site_app.py --check-inputs; then
+          python scripts/de_export.py fetch --lang en
+          python scripts/fetch_images.py
+          python scripts/build_site_app.py --check-inputs
+          if [ -n "${COS_SECRET_ID:-}" ]; then
+            python scripts/build_cache.py push
+          fi
+        fi
     # THE DERIVED ART (build_site_app.py `ART_KEPT`), named by what it came from,
     # so a build encodes only the art that changed. Saved anew whenever the
     # builder or the cache moves; the newest one is what the next run starts from.
