@@ -222,7 +222,7 @@ const sampleHtml = '<!doctype html><html lang="en"><head><title>Torid Best Build
   + '<meta property="og:title" content="Torid Best Builds | WFSim" /><meta property="og:description" content="en desc" />'
   + '<meta property="og:url" content="https://wfsim.app/weapons/Torid" />'
   + '<script type="application/ld+json">{"@type":"WebPage","inLanguage":"en","url":"https://wfsim.app/weapons/Torid"}</script>'
-  + '</head><body></body></html>';
+  + '</head><body><a href="/mechanics/beam-weapons">Beam weapons mechanics</a></body></html>';
 const seoEnv = {
   ASSETS: {
     async fetch(req) {
@@ -235,12 +235,13 @@ const seoEnv = {
 };
 const zhTorid = await edgeServe(get("/zh/weapons/Torid"), seoEnv);
 const zhBody = zhTorid && await zhTorid.text();
-check("edge /zh/weapons/Torid serves zh-Hans title, canonical, JSON-LD and routeLang",
+check("edge /zh/weapons/Torid serves zh-Hans title, canonical, JSON-LD, routeLang and localized mechanics links",
   zhTorid?.status === 200 && zhBody.includes('<html lang="zh-Hans">') &&
   zhBody.includes("<title>托里德 (Torid) 最佳配装 | WFSim</title>") &&
   zhBody.includes('<link rel="canonical" href="https://wfsim.app/zh/weapons/Torid" />') &&
   zhBody.includes('"inLanguage":"zh-Hans"') &&
-  zhBody.includes('window.__wfsimRouteLang="zh"'),
+  zhBody.includes('window.__wfsimRouteLang="zh"') &&
+  zhBody.includes('href="/zh/mechanics/beam-weapons"'),
   zhBody?.slice(0, 260));
 const jaRiven = await edgeServe(get("/ja/weapons/Torid/riven-analyst"), seoEnv);
 const jaBody = jaRiven && await jaRiven.text();

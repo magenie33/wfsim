@@ -16,6 +16,7 @@ let initialTaskReport = { path: location.pathname, measurement: new URLSearchPar
 const urlSlug = (w) => weaponSlug(META.weapons || [], w);
 const weaponPath = (id) => headlessWeaponPath(META.weapons || [], id);
 function nav(path) {
+  path = localizedAppPath(path);
   const moved = location.pathname + location.search + location.hash !== path;
   if (moved) history.pushState(null, "", path);
   const routed = route();
@@ -479,7 +480,7 @@ async function route() {
       if (gen !== routeGen) return;
     } else optimizationReport = null;
     if (mod === "rivens") renderRivens();
-    if (mod === "riven-analyst") { history.replaceState(history.state, "", weaponPath(w.id) + "/riven-analyst" + analysisQuery); renderRivenAnalyst(); }
+    if (mod === "riven-analyst") { history.replaceState(history.state, "", localizedAppPath(weaponPath(w.id) + "/riven-analyst" + analysisQuery)); renderRivenAnalyst(); }
     else closeRivenAnalysisDialog(false);
     if (mod === "card") renderCardPage(w, cardAsk);
     if (mod === "enemies") renderEnemies();
@@ -502,7 +503,7 @@ async function route() {
 // The current module's path suffix — weapon switches (search, select,
 // preset load) keep the visitor on the tab they are on.
 const modSuffix = () => libraryModuleSuffix();
-const weaponTabPath = (id, module) => weaponPath(id) + (module === "build-library" ? "" : "/" + (module || "builder"));
+const weaponTabPath = (id, module) => localizedAppPath(weaponPath(id) + (module === "build-library" ? "" : "/" + (module || "builder")));
 const weaponModPath = (id) => weaponTabPath(id, modSuffix());
 const WEAPON_TABS = [["build-library", "Build Library"], ["", "Builder"], ["simulator", "Simulator"],
   ["optimizer", "Optimizer"], ["rivens", "Rivens"], ["riven-analyst", "Riven Analyst"], ["enemies", "Enemies"]];

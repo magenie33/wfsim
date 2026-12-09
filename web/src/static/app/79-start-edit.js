@@ -132,7 +132,7 @@ function editStart(i) {
   const w = $("weapon").value;
   startEdit = { idx: i, weapon: w, saved: snapshotBuildDocument(), savedPreset: activePreset, fixed: new Set(s.fixed || []) };
   const build = searchStartBuild(s.build, w);
-  history.pushState({}, "", weaponPath(w) + "/builder");
+  history.pushState({}, "", localizedAppPath(weaponPath(w) + "/builder"));
   route();
   whileApplying(() => restoreState(build, w));
   renderStartEditBanner();
@@ -154,7 +154,7 @@ function finishStartEdit(save, navigate = true) {
   renderStartEditBanner();
   decorateStartPins();
   if (navigate) {
-    history.pushState({}, "", `${weaponPath(w)}/optimizer`);
+    history.pushState({}, "", localizedAppPath(`${weaponPath(w)}/optimizer`));
     route();
   }
   // WRITTEN AFTER THE RESTORE: putting the player's build back re-applies the

@@ -24,8 +24,8 @@ const userProfilePath = (id = "me") => "/user/" + encodeURIComponent(id);
 const userProfileLink = (id, name, cls = "") => id
   ? `<a class="user-link${cls ? " " + escHtml(cls) : ""}" href="${escHtml(userProfilePath(id))}">${escHtml(name)}</a>` : escHtml(name);
 function normalizeUserProfileAddress() {
-  const match = location.pathname.match(/^\/(?:user|people)\/(me|[a-f0-9]{32})\/?$/);
-  if (match && location.pathname !== userProfilePath(match[1])) history.replaceState(history.state, "", userProfilePath(match[1]) + location.search + location.hash);
+  const lp = urlLocalePrefix(), match = stripLocalePrefix().match(/^\/(?:user|people)\/(me|[a-f0-9]{32})\/?$/);
+  if (match && location.pathname !== lp + userProfilePath(match[1])) history.replaceState(history.state, "", lp + userProfilePath(match[1]) + location.search + location.hash);
 }
 const authKindOf = (path) => /^\/(?:user|people)\/(me|[a-f0-9]{32})\/?$/.test(path) ? "profile"
   : /^\/calculations\/[a-f0-9]{32}\/?$/.test(path) ? "calculation"
@@ -953,7 +953,7 @@ function renderAuthPage(kind) {
   const ext = EXT.pages[kind];
   if (account && !isSettings(kind) && !(ext && ext.open)) { nav(authReturn()); return; }
   if (!account && isSettings(kind)) {
-    history.replaceState(null, "", `/login?return=${encodeURIComponent(location.pathname)}`); route(); return;
+    history.replaceState(null, "", localizedAppPath(`/login?return=${encodeURIComponent(location.pathname)}`)); route(); return;
   }
   if (authArrival.kind !== kind) {
     authArrival = { kind, ready: false };
@@ -963,13 +963,13 @@ function renderAuthPage(kind) {
     else Promise.all(loads).finally(() => {
       if (authArrival.kind !== kind) return;
       authArrival.ready = true;
-      if (authKindOf(location.pathname) === kind) renderAuthPage(kind);
+      if (authKindOf(stripLocalePrefix(location.pathname)) === kind) renderAuthPage(kind);
     });
   }
   if (!authArrival.ready) { main.innerHTML = ""; return; }
   // AN EXTENSION PAGE THAT IS NOT AVAILABLE IS NOT A PAGE: the reader is on
   // the account page instead.
-  if (ext && ext.available && !ext.available()) { history.replaceState(null, "", "/account"); route(); return; }
+  if (ext && ext.available && !ext.available()) { history.replaceState(null, "", localizedAppPath("/account")); route(); return; }
   if (ext && ext.open) { main.innerHTML = ext.render(account); if (ext.shown) ext.shown(main); return; }
   if (!account && !providers.length) {
     main.innerHTML = `<div class="auth-page"><div class="auth-card"><h2>${aT("Accounts are not available here")}</h2>
