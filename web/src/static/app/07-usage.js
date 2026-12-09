@@ -239,10 +239,9 @@ window.addEventListener("unhandledrejection", (e) => usageError("promise",
 /// failed point is a point missing, and nothing the reader can see.
 /// A text/plain body is a SIMPLE request: the desktop shell posts cross-origin
 /// without a preflight.
-function track(event, subject = "", n) {
-  usageSend(event, subject, n, stripLocalePrefix(location.pathname).split("/")[1] || "");
-}
+const usageRoute = () => stripLocalePrefix(location.pathname).split("/")[1] || "";
+function track(event, subject = "", n) { usageSend(event, subject, n, usageRoute()); }
 /// NONA'S POINTS, which reach the counter through the door (`wfsim.usage`):
 /// her own events only, named as literals in `nona/`, where
 /// `check_usage_events` reads them beside the page's.
-function trackNona(event, subject, n) { if (/^nona\.[a-z]+$/.test(event)) track(event, subject, n); }
+function trackNona(event, subject, n) { if (/^nona\.[a-z]+$/.test(event)) usageSend(event, subject, n, usageRoute()); }
