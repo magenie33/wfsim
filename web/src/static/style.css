@@ -547,9 +547,25 @@ body:is(.on-enemies,.on-rivens,.on-ranalyst,.on-build-library,.on-optimizer) :is
 
 .config-page{max-width:760px;margin:0 auto;padding:18px}
 
-.wstrip{display:flex;align-items:center;gap:14px;background:linear-gradient(120deg,var(--panel2),var(--surface));border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:14px}
-.wstrip img{width:84px;height:52px;object-fit:contain}
+.wstrip{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:linear-gradient(120deg,var(--panel2),var(--surface));border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin-bottom:14px}
+.wstrip img{width:84px;height:52px;object-fit:contain;flex:none}
+.wstrip-info{flex:1 1 220px;min-width:0}
 .wstrip h1{margin:0;font-size:20px}
+.wstrip-acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;flex:none;margin-left:auto}
+.wact{display:inline-flex;align-items:center;justify-content:center;gap:5px;height:30px;padding:0 11px;border-radius:8px;border:1px solid var(--line);background:var(--plane);color:var(--text-2);font:inherit;font-size:12px;font-weight:500;text-decoration:none;cursor:pointer;white-space:nowrap;transition:border-color .15s,color .15s,background .15s}
+.wact:hover{border-color:var(--accent);color:var(--text)}
+.wact-primary{border-color:color-mix(in srgb,var(--accent) 45%,var(--line));background:color-mix(in srgb,var(--accent) 13%,var(--surface));color:var(--text);font-weight:600}
+.wact-primary:hover{background:color-mix(in srgb,var(--accent) 22%,var(--surface));border-color:var(--accent)}
+.wact.copied{border-color:var(--good);color:var(--good-text)}
+@media(max-width:640px){.wstrip-acts{width:100%;margin-left:0}.wact{flex:1 1 auto}}
+.w-skel{display:grid;gap:12px;margin-top:14px;text-align:left}
+.w-skel-bar{height:38px;border-radius:10px;border:1px solid var(--line);background:linear-gradient(90deg,var(--surface) 25%,var(--panel2) 50%,var(--surface) 75%);background-size:200% 100%;animation:wskel 1.5s ease-in-out infinite}
+.w-skel-card{display:grid;gap:9px;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface)}
+.w-skel-line{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--panel2) 25%,var(--line) 50%,var(--panel2) 75%);background-size:200% 100%;animation:wskel 1.5s ease-in-out infinite}
+.w-skel-h{width:34%;height:15px}
+.w-skel-short{width:62%}
+@keyframes wskel{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.w-skel-bar,.w-skel-line{animation:none}}
 .tags{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
 .tag{display:inline-flex;align-items:center;line-height:1;font-size:11px;color:var(--text-2);border:1px solid var(--line);border-radius:999px;padding:0 8px;height:20px;background:var(--plane)}
 
@@ -730,7 +746,7 @@ img.pol{filter:var(--pol-filter,none)}
    OS. This is a stroked silhouette in the same 1.6 / round-cap line style as the
    select caret, tinted through `mask` so it takes a theme colour like text does.
    ONE definition for all five search bars: it is a rule, not five spans. */
-:root{--ic-search:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='6.8' cy='6.8' r='4.6' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3Cpath d='M10.4 10.4L14 14' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E")}
+:root{--ic-search:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='6.8' cy='6.8' r='4.6' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3Cpath d='M10.4 10.4L14 14' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");--ic-globe:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='none' stroke='%23000' stroke-width='1.4'/%3E%3Cellipse cx='8' cy='8' rx='2.8' ry='6' fill='none' stroke='%23000' stroke-width='1.3'/%3E%3Cpath d='M2.3 6.2h11.4M2.3 9.8h11.4' fill='none' stroke='%23000' stroke-width='1.2'/%3E%3C/svg%3E")}
 .addbar{display:flex;align-items:center;gap:8px;padding:9px 11px;border-bottom:1px solid var(--line)}
 .addbar::before{content:"";width:14px;height:14px;flex:none;background-color:var(--muted);
   -webkit-mask:var(--ic-search) center/contain no-repeat;mask:var(--ic-search) center/contain no-repeat}
@@ -2564,6 +2580,8 @@ a.user-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px;tex
 .topbar-inner>.compute-online{order:4;margin-left:auto}
 .topbar-inner .tblinks>.sup-link{margin-left:auto}
 .topbar-inner:has(>.compute-online:not([hidden])) .tblinks>.sup-link{margin-left:0}
+.topbar-inner .tblinks>#lang-select{margin-left:0;gap:5px;padding:0 8px;flex-shrink:0;max-width:104px}
+.topbar-inner .tblinks>#lang-select::before{content:"";width:13px;height:13px;flex:none;background-color:var(--text-2);-webkit-mask:var(--ic-globe) center/contain no-repeat;mask:var(--ic-globe) center/contain no-repeat}
 /* The count is a quiet link: a dot and a number, a word on hover. */
 .topbar-inner .compute-online{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:2px 8px;border-radius:8px;white-space:nowrap;flex-shrink:0;
   font-size:12px;color:var(--text-2);text-decoration:none}
@@ -2595,6 +2613,7 @@ a.user-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px;tex
 @media (min-width:901px) and (max-width:1080px){
   .topbar-inner .sup-link{width:28px;padding:0;gap:0}
   .topbar-inner .sup-link .tbl{display:none}
+  .topbar-inner .tblinks>#lang-select{padding:0 6px;max-width:74px}
   .tnav{padding:4px 7px}
 }
 @media (max-width:900px){
@@ -2651,7 +2670,22 @@ a.user-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px;tex
 }
 
 /* ---- the board -------------------------------------------------------- */
+.bench-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px 20px;flex-wrap:wrap;margin-bottom:14px}
+.bench-head-main{min-width:0;flex:1 1 260px}
+.bench-head .home-h{margin:0 0 4px}
 .bench-sub{max-width:70ch;margin:0 0 14px;color:var(--text-2);font-size:15px;line-height:1.55}
+.bench-head .bench-sub{margin:0}
+.bench-sponsor{display:flex;flex-direction:column;gap:4px;padding:9px 12px;border-radius:10px;border:1px solid color-mix(in srgb,var(--gold) 28%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--gold) 5%,var(--surface)),var(--surface) 65%);max-width:100%}
+.bspon-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bspon-k{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.bspon-brand{display:inline-flex;align-items:center;gap:6px;color:var(--text);text-decoration:none;font-size:13px}
+.bspon-brand:hover b{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.bspon-brand img{width:22px;height:22px;border-radius:5px;object-fit:cover;border:1px solid var(--line)}
+.bspon-code{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border-radius:6px;border:1px dashed color-mix(in srgb,var(--gold) 55%,var(--line));background:color-mix(in srgb,var(--gold) 8%,var(--panel2));color:var(--text-2);font:inherit;font-size:11.5px;cursor:pointer}
+.bspon-code:hover{border-color:var(--gold);color:var(--text)}
+.bspon-code code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;color:var(--gold)}
+.bspon-code.copied{border-style:solid;border-color:var(--good);color:var(--good-text)}
+.bspon-note{font-size:11px;color:var(--muted);line-height:1.4}
 /* The terms, between the chips and the standard they belong to. */
 .bench-note{max-width:70ch;margin:14px 0 0;color:var(--muted);font-size:12px;line-height:1.6}
 #bench-picker,.bench-axis{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:12px}
@@ -3993,6 +4027,22 @@ iframe.wld-frame{width:100%;height:480px;border:1px solid var(--line);border-rad
 .support-personal .support-count b{color:var(--gold)}.support-count>span{display:block;font-size:11px;color:var(--text-2);margin-top:7px;line-height:1.7}
 .count-accessible{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .support-details{margin:28px 0;max-width:1060px}.support-details>summary{cursor:pointer;font-size:13px;color:var(--text-2);padding:12px 0}.support-details[open]>summary{margin-bottom:12px}
+.support-pillars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px;margin:22px 0 26px;max-width:1060px}
+.support-pillar{display:flex;flex-direction:column;gap:10px;padding:20px 22px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
+.support-pillar-brand{border-color:color-mix(in srgb,var(--gold) 30%,var(--line));background:linear-gradient(150deg,color-mix(in srgb,var(--gold) 5%,var(--surface)),var(--surface) 60%)}
+.sp-eyebrow{display:inline-flex;align-items:center;width:fit-content;font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.sp-eyebrow-gold{color:var(--gold)}
+.support-pillar h2{margin:0;font-size:17px;line-height:1.3;color:var(--text)}
+.sp-copy{margin:0;font-size:13px;line-height:1.58;color:var(--text-2);flex:1 1 auto}
+.sp-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
+.sp-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:6px 13px;border-radius:8px;border:1px solid var(--line);background:var(--plane);color:var(--text);font:inherit;font-size:12.5px;font-weight:500;text-decoration:none;cursor:pointer;transition:border-color .15s,background .15s}
+.sp-btn:hover{border-color:var(--accent)}
+.sp-btn-primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.sp-btn-primary:hover{filter:brightness(1.08)}
+.sp-btn-gold{border:1px dashed color-mix(in srgb,var(--gold) 55%,var(--line));background:color-mix(in srgb,var(--gold) 8%,var(--panel2))}
+.sp-btn-gold:hover{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,var(--panel2))}
+.sp-btn-gold code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;font-size:12.5px;color:var(--gold)}
+.sp-btn-gold.copied{border-style:solid;border-color:var(--good);color:var(--good-text)}
 #ext-footer{display:inline}#ext-footer:empty{display:none}
 @media(max-width:700px){.support-count b{font-size:30px}.support-stories{gap:22px}.support-story+.support-story{border-top:1px solid var(--line);padding-top:22px}}
 

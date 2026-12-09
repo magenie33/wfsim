@@ -271,11 +271,21 @@ const partnerEvents = await evaluate(`(async () => {
     await waitFrame();
     const homeViews = seen.slice();
     seen.length = 0;
+    history.pushState({}, "", "/benchmark");
+    route();
+    window.scrollTo(0, 0);
+    await waitFrame();
+    const benchBox = document.querySelector("#bench-sponsor");
+    benchBox?.scrollIntoView({ block: "center" });
+    await waitFrame();
+    const benchViews = seen.slice();
+    seen.length = 0;
     const prevLang = LANG;
     LANG = "en";
     renderPartners();
     await waitFrame();
     const enViews = seen.slice();
+    const benchHiddenInEn = !!document.querySelector("#bench-sponsor")?.hidden;
     const enOpenCall = !document.querySelector("#support-partners")?.hidden
       && !!document.querySelector("#support-partners [data-partner-email-copy]")
       && !!document.querySelector('#support-partners a[href="/reuse"]');
@@ -284,7 +294,7 @@ const partnerEvents = await evaluate(`(async () => {
       && !!document.querySelector("#bench-partners")?.hidden;
     LANG = prevLang;
     renderPartners();
-    return { supportViews, supportActions, homeOffscreen, homeViewsBeforeScroll, homeViews, enViews, enOpenCall, enHomeHidden };
+    return { supportViews, supportActions, homeOffscreen, homeViewsBeforeScroll, homeViews, enViews, enOpenCall, enHomeHidden, benchViews, benchHiddenInEn };
   } finally {
     track = origTrack;
     document.removeEventListener("click", stopLink, true);
@@ -313,6 +323,10 @@ check(`${tag} zh home partner view waits for viewport intersection and ignores h
 check(`${tag} en shows open sponsorship card on support only and emits zero partner views`,
   partnerEvents.enViews.length === 0 && partnerEvents.enOpenCall && partnerEvents.enHomeHidden,
   JSON.stringify({ views: partnerEvents.enViews, openCall: partnerEvents.enOpenCall, homeHidden: partnerEvents.enHomeHidden }));
+check(`${tag} zh benchmark header sponsor fires biubiu_benchmark_head and hides in en`,
+  hasEvt(partnerEvents.benchViews, "partner.view", "biubiu_benchmark_head")
+    && partnerEvents.benchHiddenInEn === true,
+  JSON.stringify({ benchViews: partnerEvents.benchViews, benchHiddenInEn: partnerEvents.benchHiddenInEn }));
 
 await sleep(200);
 await finish("the support page counts what it claims, and keeps what is the reader's");

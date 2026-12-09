@@ -323,6 +323,7 @@ async function route() {
     // THE ONLY SURFACE THAT RANKS ACROSS WEAPONS, and therefore the only one
     // that needs every weapon's rows. It draws first with whatever is in hand
     // and redraws when the rest lands, so the page is never a spinner.
+    renderPartners();
     showBenchBoard();
   } else if (w) {
     // The destination owns the screen before its board or editor is ready.
@@ -331,11 +332,11 @@ async function route() {
       || boardRequestedRulers(w.id).some(b => !boardHasCell(w.id, b));
     if (pending) {
       workspace.dataset.routePending = w.id;
-      renderWeaponIdentity(w);
+      renderWeaponIdentity(w, mod);
       renderModuleTabs(mod, w.id);
       const doc = $("doc");
       if (decodeURIComponent(doc.dataset.url || "") !== decodeURIComponent(weaponPath(w.id)) || doc.libraryRows) doc.hidden = true;
-      $("weapon-route-status").innerHTML = loadingHtml();
+      $("weapon-route-status").innerHTML = `${loadingHtml()}<div class="w-skel" aria-hidden="true"><div class="w-skel-bar"></div><div class="w-skel-card"><span class="w-skel-line w-skel-h"></span><span class="w-skel-line"></span><span class="w-skel-line w-skel-short"></span></div><div class="w-skel-card"><span class="w-skel-line w-skel-h"></span><span class="w-skel-line"></span></div></div>`;
       $("weapon-route-status").hidden = false;
     }
     if (mod === "build-library") {
@@ -357,7 +358,7 @@ async function route() {
       state.preview = ruler => {
         if (gen === routeGen && libraryActive && finder.b === ruler) refreshLibraryRows();
       };
-      renderWeaponIdentity(w);
+      renderWeaponIdentity(w, mod);
       renderModuleTabs(mod, w.id);
       const board = loadWeaponBoard(w.id);
       renderBuildLibrary();
@@ -463,6 +464,7 @@ async function route() {
         history.replaceState(null, "", `${location.pathname}?${q}`);
       }
     }
+    renderWeaponIdentity(w, mod);
     renderModuleTabs(mod);
     // Arriving on the simulator: refresh its build summary (builder edits
     // don't re-render sim views while they are hidden). The SCENARIO is one

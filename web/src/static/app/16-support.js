@@ -440,12 +440,32 @@ function renderPartnerSection(el, title, slot, opts = {}) {
   observePartnerView(el, (opts.compact ? list.slice(0, 1) : list).map((p) => partnerSubject(p.id, slot)));
 }
 
+function renderBenchSponsor() {
+  const el = $("bench-sponsor");
+  if (!el) return;
+  const p = PARTNERS.filter(partnerVisible)[0];
+  el.hidden = !p;
+  if (!p) { el.innerHTML = ""; observePartnerView(el, []); return; }
+  el.innerHTML = `<div class="bspon-top">
+    <span class="bspon-k"><span class="partners-dot" aria-hidden="true"></span>${escHtml(tr("Sponsored by"))}</span>
+    <a class="bspon-brand" data-partner-link="${escHtml(p.id)}" href="${escHtml(p.url)}" target="_blank" rel="noopener sponsored">
+      <img src="${escHtml(p.logo)}" alt="${escHtml(p.name)}" loading="lazy" decoding="async" />
+      <b>${escHtml(p.name)}</b>
+    </a>
+    ${p.code ? `<button type="button" class="bspon-code" data-partner-id="${escHtml(p.id)}" data-partner-copy="${escHtml(p.code)}"><code>${escHtml(p.code)}</code><span class="partner-copy-hint">${escHtml(tr("Copy ⧉"))}</span></button>` : ""}
+  </div>
+  <div class="bspon-note">${escHtml(tr("Rankings are computed solely by the open-source engine."))}</div>`;
+  bindPartnerActions(el, "benchmark_head");
+  observePartnerView(el, [partnerSubject(p.id, "benchmark_head")]);
+}
+
 function renderPartners() {
   loadVisitorRegion();
   renderPartnerSection($("home-partners"), tr("Partners & Perks"), "home");
   renderPartnerSection($("weapon-partners"), tr("Partners & Perks"), "weapon", { compact: true });
   renderPartnerSection($("bench-partners"), tr("Partners & Perks"), "benchmark", { compact: true });
   renderPartnerSection($("support-partners"), tr("Zero-cost support"), "support", { openCall: true });
+  renderBenchSponsor();
   const foot = $("footer-partners");
   if (!foot) return;
   const list = PARTNERS.filter(partnerVisible);
@@ -463,6 +483,21 @@ function renderSupport() {
   if (!META) return;
   renderUsageNote();
   renderPartners();
+  const copyEmail = $("support-copy-email");
+  if (copyEmail && !copyEmail.dataset.bound) {
+    copyEmail.dataset.bound = "1";
+    copyEmail.onclick = () => {
+      const email = copyEmail.dataset.copyEmail || "magenie33@moginlabs.com";
+      if (navigator.clipboard) navigator.clipboard.writeText(email).catch(() => {});
+      copyEmail.classList.add("copied");
+      const hint = copyEmail.querySelector(".partner-copy-hint");
+      if (hint) hint.textContent = tr("Copied ✓");
+      setTimeout(() => {
+        copyEmail.classList.remove("copied");
+        if (hint) hint.textContent = tr("Copy ⧉");
+      }, 1500);
+    };
+  }
   // WHAT AN EXTENSION ADDS to this page, drawn into its one slot.
   const slot = $("ext-support");
   if (slot) { slot.innerHTML = ""; extHook("support", slot); }

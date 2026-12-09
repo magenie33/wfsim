@@ -211,6 +211,20 @@ ui:
   "Brand sponsorships": "Patrocinios de marca"
   "Sponsorship & reuse policy": "Política de patrocinio y uso"
   "Language-scoped exclusive placements across Home, Weapon, Benchmark and Support · First-party viewable reporting": "Espacios exclusivos por idioma (Inicio, Armas, Benchmark y Apoyo) · Informes propios de visibilidad"
+  "Contact": "Contacto"
+  "Share this build or weapon link": "Compartir esta build o enlace del arma"
+  "Customize": "Personalizar"
+  "Sponsored by": "Patrocinado por"
+  "Rankings are computed solely by the open-source engine.": "Los rankings se calculan únicamente con el motor de código abierto."
+  "For players": "Para jugadores"
+  "Keep WFSim free and open": "Mantén WFSim gratis y abierto"
+  "Every build, simulation and search runs free with no paywalled slots. Help sustain infrastructure by contributing idle compute or supporting the project directly.": "Todas las builds, simulaciones y búsquedas son gratuitas y sin muros de pago. Ayuda a sostener la infraestructura aportando cómputo inactivo o apoyando el proyecto directamente."
+  "Help compute WFSim": "Ayudar a calcular WFSim"
+  "Star on GitHub ↗": "Estrella en GitHub ↗"
+  "For brands & creators": "Para marcas y creadores"
+  "Sponsor WFSim": "Patrocinar WFSim"
+  "Placements on home, benchmark and support pages reach active Warframe players across eight languages. Sponsorships stay clearly labelled and never affect rankings or formulas.": "Los espacios en inicio, benchmark y soporte llegan a jugadores activos de Warframe en ocho idiomas. Los patrocinios se etiquetan con claridad y nunca afectan rankings ni fórmulas."
+  "Reuse & sponsorship policy ↗": "Política de uso y patrocinio ↗"
 
 effect_phrases:
   - ["\\bCritical Chance\\b", "Probabilidad crítica"]

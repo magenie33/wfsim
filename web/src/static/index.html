@@ -237,6 +237,7 @@
                moves, pops up or interrupts a calculation for one who does not.
                It carries its NAME, since a heart alone reads as "favourite". -->
           <a class="sup-link ghost-btn" href="/support" title="Support WFSim" data-i18n-title aria-label="Support"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 20.35l-1.32-1.2C6.03 14.92 3 12.17 3 8.79 3 6.03 5.16 3.87 7.92 3.87c1.56 0 3.06.72 4.04 1.86l.04.05.04-.05c.98-1.14 2.48-1.86 4.04-1.86C18.84 3.87 21 6.03 21 8.79c0 3.38-3.03 6.13-7.68 10.37l-1.32 1.19z"/></svg><span class="tbl" data-i18n>Support</span></a>
+          <span id="lang-select"></span>
           <!-- HOW THIS PAGE BEHAVES, every setting in one place. The compute
                picker is the one entry whose face is a NUMBER (`14/28` — lanes
                over cores), so it is the one that cannot name itself. -->
@@ -245,10 +246,6 @@
                     aria-controls="tbmore-panel" aria-haspopup="true"
                     title="Settings" data-i18n-title aria-label="Settings"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 7h10m4 0h2M4 17h4m4 0h8M14 4.5v5M8 14.5v5"/></svg></button>
             <div class="tbmore-panel" id="tbmore-panel">
-              <div class="tbmore-row">
-                <span class="tbl" data-i18n>Language</span>
-                <span id="lang-select"></span>
-              </div>
               <div class="tbmore-row">
                 <span class="tbl" data-i18n>Theme</span>
                 <button id="theme-toggle" class="ghost-btn" title="Toggle light / dark" data-i18n-title aria-label="Toggle theme">◐</button>
@@ -453,12 +450,17 @@
        live on that weapon's own page, which is also where the deeper ranks are
        computed on demand. -->
   <main id="bench-page" class="home-page" hidden>
-    <h1 id="h-benchmark" class="home-h" data-i18n>Benchmark</h1>
-    <!-- THE CLAIM, THEN THE CONTROLS, THEN THE TERMS. "One ruler, every
-         weapon" is the whole of what this page is; how a score is arrived at
-         is a question a reader has after seeing the ranking, not before, so it
-         sits with the rules it belongs to rather than in front of them. -->
-    <p class="bench-sub" data-i18n>One ruler, every weapon.</p>
+    <div class="bench-head">
+      <div class="bench-head-main">
+        <h1 id="h-benchmark" class="home-h" data-i18n>Benchmark</h1>
+        <!-- THE CLAIM, THEN THE CONTROLS, THEN THE TERMS. "One ruler, every
+             weapon" is the whole of what this page is; how a score is arrived at
+             is a question a reader has after seeing the ranking, not before, so it
+             sits with the rules it belongs to rather than in front of them. -->
+        <p class="bench-sub" data-i18n>One ruler, every weapon.</p>
+      </div>
+      <div id="bench-sponsor" class="bench-sponsor" hidden></div>
+    </div>
     <!-- WHICH SCENE, above the rulers in it: one fight measured at chosen levels and
          modes (docs/BOARD.md §"A ruler's ladder"). Empty while it has one. -->
     <div id="bench-scenes"></div>
@@ -509,8 +511,28 @@
         <p id="support-computing" class="sup-note" hidden></p>
       </section>
     </div>
-    <section id="support-partners" class="partners-sec support-partners" aria-label="Partners" hidden></section>
+    <div class="support-pillars">
+      <section class="support-pillar support-pillar-player" aria-labelledby="sup-player-h">
+        <span class="sp-eyebrow" data-i18n>For players</span>
+        <h2 id="sup-player-h" data-i18n>Keep WFSim free and open</h2>
+        <p class="sp-copy" data-i18n>Every build, simulation and search runs free with no paywalled slots. Help sustain infrastructure by contributing idle compute or supporting the project directly.</p>
+        <div class="sp-acts">
+          <a class="sp-btn sp-btn-primary" href="/compute" data-i18n>Help compute WFSim</a>
+          <a class="sp-btn" href="https://github.com/magenie33/wfsim" target="_blank" rel="noopener" data-i18n>Star on GitHub ↗</a>
+        </div>
+      </section>
+      <section class="support-pillar support-pillar-brand" aria-labelledby="sup-brand-h">
+        <span class="sp-eyebrow sp-eyebrow-gold" data-i18n>For brands &amp; creators</span>
+        <h2 id="sup-brand-h" data-i18n>Sponsor WFSim</h2>
+        <p class="sp-copy" data-i18n>Placements on home, benchmark and support pages reach active Warframe players across eight languages. Sponsorships stay clearly labelled and never affect rankings or formulas.</p>
+        <div class="sp-acts">
+          <button type="button" class="sp-btn sp-btn-gold" id="support-copy-email" data-copy-email="magenie33@moginlabs.com"><span data-i18n>Contact</span><code>magenie33@moginlabs.com</code><span class="partner-copy-hint" data-i18n>Copy ⧉</span></button>
+          <a class="sp-btn" href="/reuse" data-native data-i18n data-i18n-href="/{lang}/reuse">Reuse &amp; sponsorship policy ↗</a>
+        </div>
+      </section>
+    </div>
     <div id="ext-support"></div>
+    <section id="support-partners" class="partners-sec support-partners" aria-label="Partners" hidden></section>
     <details id="method" class="support-details">
       <summary data-i18n>How WFSim works, and how to check it</summary>
     <p class="hero-method" data-i18n>It does not score an opening state. It runs the fight — every ramp, every reload, every status that had to land before the damage depending on it — and reports what happened.</p>
@@ -568,7 +590,7 @@
   <main class="config-page" hidden>
     <div class="wstrip">
       <img id="w-img" alt="" />
-      <div>
+      <div class="wstrip-info">
         <h1 id="w-name">—</h1>
         <div id="w-tags" class="tags"></div>
         <!-- WHAT THIS WEAPON DOES THAT ITS STATS DO NOT SAY. Generated by the
@@ -577,6 +599,7 @@
              IDENTITY, not a detail of the current build. -->
         <div id="w-passives" class="wpassives" hidden></div>
       </div>
+      <div id="w-actions" class="wstrip-acts"></div>
     </div>
 
     <!-- THE PAGE'S OWN ANSWER, AND IT IS NOT A FALLBACK. The prerender fills
