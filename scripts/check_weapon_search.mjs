@@ -6,6 +6,7 @@ import { openApp } from "./cdp.mjs";
 
 const app = await openApp({ boot: 12000, lang: "zh" });
 const { evaluate, check } = app;
+await app.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
 
 const r = await evaluate(`(async () => {
   const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
