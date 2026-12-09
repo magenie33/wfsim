@@ -4035,7 +4035,6 @@ iframe.wld-frame{width:100%;height:480px;border:1px solid var(--line);border-rad
 .sp-btn-gold:hover{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,var(--panel2))}
 .sp-btn-gold code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700;font-size:12.5px;color:var(--gold)}
 .sp-btn-gold.copied{border-style:solid;border-color:var(--good);color:var(--good-text)}
-.support-pillar #ext-support:not(:empty){margin-top:6px;padding-top:12px;border-top:1px solid var(--line)}
 #ext-footer{display:inline}#ext-footer:empty{display:none}
 @media(max-width:700px){.support-count b{font-size:30px}.support-stories{gap:22px}.support-story+.support-story{border-top:1px solid var(--line);padding-top:22px}}
 
