@@ -3285,6 +3285,20 @@ ui:
   "Partner:": "合作加速："
   "Contact": "聯絡信箱"
   "Warframe build calculator & simulator · Home and support sponsorships available": "面向 Warframe 國際服核心玩家的垂直工具站 · 開放首頁與支持頁合作席位"
+  "Share this build or weapon link": "分享目前配裝或武器連結"
+  "Share": "分享"
+  "Customize": "自訂配裝"
+  "Sponsored by": "合作支持"
+  "Rankings are computed solely by the open-source engine.": "排行完全由開源引擎實測得出，與贊助無關。"
+  "For players": "面向玩家"
+  "Keep WFSim free and open": "讓 WFSim 保持免費與開源"
+  "Every build, simulation and search runs free with no paywalled slots. Help sustain infrastructure by contributing idle compute or supporting the project directly.": "配裝、模擬與尋優全部免費開放，不設付費欄位。你可以貢獻閒置算力，或直接支持專案運作。"
+  "Help compute WFSim": "貢獻算力支持 WFSim"
+  "Star on GitHub ↗": "在 GitHub 點星 ↗"
+  "For brands & creators": "面向品牌與創作者"
+  "Sponsor WFSim": "贊助合作"
+  "Placements on home, benchmark and support pages reach active Warframe players across eight languages. Sponsorships stay clearly labelled and never affect rankings or formulas.": "首頁、基準榜與支持頁展示位涵蓋八種語言的活躍 Warframe 玩家。所有贊助皆清楚標註，絕不影響榜單或公式。"
+  "Reuse & sponsorship policy ↗": "引用與贊助政策 ↗"
 
 effect_phrases:
   - ["^slot ([0-9]+) is fixed to different mods in the start and final requirements$", "起點與最終要求在第 $1 槽固定了不同的 MOD"]

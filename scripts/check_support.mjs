@@ -271,14 +271,24 @@ const partnerEvents = await evaluate(`(async () => {
     await waitFrame();
     const homeViews = seen.slice();
     seen.length = 0;
+    history.pushState({}, "", "/benchmark");
+    route();
+    window.scrollTo(0, 0);
+    await waitFrame();
+    const benchBox = document.querySelector("#bench-sponsor");
+    benchBox?.scrollIntoView({ block: "center" });
+    await waitFrame();
+    const benchViews = seen.slice();
+    seen.length = 0;
     const prevLang = LANG;
     LANG = "en";
     renderPartners();
     await waitFrame();
     const enViews = seen.slice();
+    const benchHiddenInEn = !!document.querySelector("#bench-sponsor")?.hidden;
     LANG = prevLang;
     renderPartners();
-    return { supportViews, supportActions, homeOffscreen, homeViewsBeforeScroll, homeViews, enViews };
+    return { supportViews, supportActions, homeOffscreen, homeViewsBeforeScroll, homeViews, benchViews, benchHiddenInEn, enViews };
   } finally {
     track = origTrack;
     document.removeEventListener("click", stopLink, true);
@@ -302,6 +312,10 @@ check(`${tag} zh home partner view waits for viewport intersection and ignores h
     && hasEvt(partnerEvents.homeViews, "partner.view", "biubiu_home")
     && !hasEvt(partnerEvents.homeViews, "partner.view", "biubiu_support"),
   JSON.stringify({ offscreen: partnerEvents.homeOffscreen, before: partnerEvents.homeViewsBeforeScroll, after: partnerEvents.homeViews }));
+check(`${tag} zh benchmark header sponsor fires biubiu_benchmark_head and hides in en`,
+  hasEvt(partnerEvents.benchViews, "partner.view", "biubiu_benchmark_head")
+    && partnerEvents.benchHiddenInEn === true,
+  JSON.stringify({ benchViews: partnerEvents.benchViews, benchHiddenInEn: partnerEvents.benchHiddenInEn }));
 check(`${tag} en emits no partner placement views`,
   partnerEvents.enViews.length === 0, JSON.stringify(partnerEvents.enViews));
 

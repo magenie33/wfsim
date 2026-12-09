@@ -280,16 +280,42 @@ function switchWeapon(id) {
 }
 
 // The strip describes the weapon, independently of the editor's active build.
-function renderWeaponIdentity(w) {
+function renderWeaponIdentity(w, activeMod = modSuffix()) {
   const wimg = IMG(w.image);
   $("w-img").hidden = !wimg;
   if (wimg) $("w-img").src = wimg;
-  $("w-name").innerHTML = wl(weaponEntryName(w), wikiUrl(wikiWeaponName(w)));
+  const display = typeof weaponDisplayName === "function" ? weaponDisplayName(w) : weaponEntryName(w);
+  const market = typeof weaponMarketLink === "function" ? weaponMarketLink(w) : "";
+  $("w-name").innerHTML = wl(display, wikiUrl(wikiWeaponName(w))) + market;
   const lines = w.passives || [];
   $("w-passives").hidden = !lines.length;
   $("w-passives").innerHTML = lines.map(x => `<div>${escHtml(tr(x))}</div>`).join("");
   $("w-tags").innerHTML = [w.subtype, w.uses_evo2 ? "Incarnon" : null, w.sentinel ? "Sentinel" : null]
     .filter(Boolean).map(t => `<span class="tag">${escHtml(t)}</span>`).join("");
+  const acts = $("w-actions");
+  if (!acts) return;
+  const isBuilder = activeMod === "";
+  const nextTab = isBuilder ? "simulator" : "";
+  const nextLabel = isBuilder ? tr("Simulate") : tr("Customize");
+  acts.innerHTML = `<button type="button" class="wact" data-wact="share" title="${escHtml(tr("Share this build or weapon link"))}">${escHtml(tr("Share"))}</button>`
+    + `<a class="wact wact-primary" href="${escHtml(weaponTabPath(w.id, nextTab))}">${escHtml(nextLabel)}</a>`;
+  const shareBtn = acts.querySelector('[data-wact="share"]');
+  if (shareBtn) shareBtn.onclick = () => {
+    const canShareBuild = SHARE_ENABLED && weaponEditorReady && $("weapon")?.value === w.id
+      && !document.body.classList.contains("on-build-library");
+    if (canShareBuild) {
+      openSharePanel($("preset-bar-builder-builds") || acts, "bar");
+      return;
+    }
+    const url = location.href;
+    if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
+    shareBtn.classList.add("copied");
+    shareBtn.textContent = tr("Copied ✓");
+    setTimeout(() => {
+      shareBtn.classList.remove("copied");
+      shareBtn.textContent = tr("Share");
+    }, 1400);
+  };
 }
 
 function applyWeaponInner(id, presetMods, draw) {

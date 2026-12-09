@@ -206,6 +206,20 @@ ui:
   "Copy ⧉": "コピー ⧉"
   "Copied ✓": "コピー済 ✓"
   "Partner:": "パートナー:"
+  "Contact": "連絡先"
+  "Share this build or weapon link": "ビルドまたは武器リンクを共有"
+  "Customize": "ビルド編集"
+  "Sponsored by": "スポンサー"
+  "Rankings are computed solely by the open-source engine.": "ランキングはオープンソースエンジンの計算のみで決まります。"
+  "For players": "プレイヤー向け"
+  "Keep WFSim free and open": "WFSim を無料・オープンに保つ"
+  "Every build, simulation and search runs free with no paywalled slots. Help sustain infrastructure by contributing idle compute or supporting the project directly.": "ビルド、シミュレーション、最適化はすべて無料です。空き計算リソースの提供や直接支援で運営を支えられます。"
+  "Help compute WFSim": "計算に参加して WFSim を支援"
+  "Star on GitHub ↗": "GitHub でスター ↗"
+  "For brands & creators": "ブランド・クリエイター向け"
+  "Sponsor WFSim": "WFSim のスポンサーになる"
+  "Placements on home, benchmark and support pages reach active Warframe players across eight languages. Sponsorships stay clearly labelled and never affect rankings or formulas.": "ホーム・ベンチマーク・サポート各ページの枠で8言語のアクティブな Warframe プレイヤーに届けます。スポンサー表示は明記され、順位や計算式には一切影響しません。"
+  "Reuse & sponsorship policy ↗": "再利用・スポンサー方針 ↗"
 
 effect_phrases:
   - ["\\bCritical Chance\\b", "クリティカル率"]

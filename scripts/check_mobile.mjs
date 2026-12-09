@@ -208,7 +208,7 @@ for (const [label, w, h, mobile] of SCREENS) {
         // other entry is one click away inside a menu. BAR is what is on the
         // desktop bar with nothing opened.
         const BAR = ['.topnav .tnav[data-nav="home"]', '.topnav .tnav[data-nav="benchmark"]',
-                     '#community-toggle', '.sup-link', '#tbmore-toggle'];
+                     '#community-toggle', '.sup-link', '#lang-select', '#tbmore-toggle'];
         // ALL: nothing was DELETED to make the bar fit — every destination and
         // every control is still REACHABLE at every width, which is the claim
         // this check has always existed to make. Only the number of clicks
