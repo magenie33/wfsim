@@ -15,3 +15,9 @@ export const appParts = () => readdirSync(APP_PARTS_DIR).filter((n) => n.endsWit
 /// The whole of `app.js`, as the page receives it.
 export const appSource = () =>
   appParts().map((n) => readFileSync(resolve(APP_PARTS_DIR, n), "utf8")).join("");
+
+/// Locale path helpers for checks that run a single UI component in isolation.
+export function localePathSource() {
+  const source = readFileSync(resolve(APP_PARTS_DIR, "03-i18n.js"), "utf8");
+  return source.slice(source.indexOf("const URL_LOCALE_RE"), source.indexOf("function detectLang"));
+}

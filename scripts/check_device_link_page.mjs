@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import { localePathSource } from './app_source.mjs';
 import { openApp } from './cdp.mjs';
 import { testDb } from './pg/test_db.mjs';
 import { deviceLinkRoute } from '../worker/device_link.js';
@@ -38,7 +39,7 @@ const server=createServer(async(req,res)=>{
       const fetchJson=async url=>(await fetch(url)).json();
       const accountCall=async(method,path,body)=>(await fetch(path,{method,headers:{'content-type':'application/json'},body:JSON.stringify(body)})).json();
       const loadDevices=async()=>{window.deviceLoads=(window.deviceLoads||0)+1;};
-      ${widget}\n${action}
+      ${localePathSource()}\n${widget}\n${action}
       function computeDraw(main){main.innerHTML=computeCliHtml();deviceLinkDraw(main);loadComputeCli(main);}
       document.addEventListener('click',async e=>{const b=e.target.closest('[data-auth]');if(b){e.preventDefault();await computeAct(b,b.dataset.auth);}});
       computeDraw($('auth-page'));window.__wfsimReady=true;`);return;
@@ -54,7 +55,7 @@ try{
     body:JSON.stringify({verifier,label:'My server'})}),env,'/api/account/devices/link/start');
   const code=(await start.json()).user_code;
   app=await openApp({base:origin,boot:200});
-  await app.load(`/compute?device_code=${code}`,200);
+  await app.load(`/zh/compute?device_code=${code}`,200);
   await ready(`!!document.querySelector('#compute-device-link a')`);
   const downloadLinks = "Array.from(document.querySelectorAll('#compute-cli a.ghost-btn'), a => a.href).sort()";
   const expectedLinks = Object.values(manifest.files).map(file => file.urls[0]).sort();

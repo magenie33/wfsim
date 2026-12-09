@@ -1,3 +1,4 @@
+import { localePathSource } from "./app_source.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
@@ -27,8 +28,6 @@ export async function checkHkFrontend() {
   const signal = part("69-board-work").match(/async function readSignal\(\) \{[\s\S]*?\n\}/)[0];
   const nav = part("73-compute").match(/async function navComputing\(\) \{[\s\S]*?\n\}/)[0];
   const stats = part("16-support").match(/async function statsFile\(name, staleMs\) \{[\s\S]*?\n\}/)[0];
-  const locale = part("03-i18n");
-  const routeHelpers = locale.slice(locale.indexOf("const URL_LOCALE_RE"), locale.indexOf("function localizedAppPath"));
   const statsOrigin = part("16-support").match(/const STATS_ORIGIN = [^;]+;/)?.[0] || "";
   for (const hostname of ["cn.wfsim.app", "wfsim.app", "wfsim.localhost"]) {
     const requests = [], el = {};
@@ -47,7 +46,7 @@ export async function checkHkFrontend() {
     const base = hostname === "cn.wfsim.app" ? "" : "https://cdn.wfsim.app";
     await runInNewContext(definitions + signal + "\nreadSignal()", context);
     assert.deepEqual(requests.splice(0), [base + "/work.json"], "idle signal: " + hostname);
-    await runInNewContext(routeHelpers + definitions + nav + "\nnavComputing()", { ...context });
+    await runInNewContext(localePathSource() + definitions + nav + "\nnavComputing()", { ...context });
     assert.deepEqual(requests.splice(0), [base + "/work.json"], "navigation signal: " + hostname);
     await runInNewContext(definitions + stats + '\nstatsFile("tally", 600000)', { ...context });
     assert.deepEqual(requests.splice(0), [base + "/stats/tally.json"], "public statistics: " + hostname);
