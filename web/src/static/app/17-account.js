@@ -27,9 +27,9 @@ function normalizeUserProfileAddress() {
   const lp = urlLocalePrefix(), match = stripLocalePrefix().match(/^\/(?:user|people)\/(me|[a-f0-9]{32})\/?$/);
   if (match && location.pathname !== lp + userProfilePath(match[1])) history.replaceState(history.state, "", lp + userProfilePath(match[1]) + location.search + location.hash);
 }
-const authKindOf = (path) => /^\/(?:user|people)\/(me|[a-f0-9]{32})\/?$/.test(path) ? "profile"
+const authKindOf = (raw) => { const path = stripLocalePrefix(raw); return /^\/(?:user|people)\/(me|[a-f0-9]{32})\/?$/.test(path) ? "profile"
   : /^\/calculations\/[a-f0-9]{32}\/?$/.test(path) ? "calculation"
-  : AUTH_PATHS[path.replace(/\/$/, "")] || extKindOf(path.replace(/\/$/, ""));
+  : AUTH_PATHS[path.replace(/\/$/, "")] || extKindOf(path.replace(/\/$/, "")); };
 /// EACH PAGE ITS OWN `app.view` KIND, so the way in can be read step by step;
 /// the settings pages carry `account_`, since `sync` alone could be any sync.
 const AUTH_VIEWS = { login: "login", signup: "signup", reset: "reset",
@@ -174,7 +174,7 @@ function loadAccount() {
     renderAccountEntry();
     refreshUtilityShortcuts();
     refreshLibraryRecommendations();
-    if (location.pathname.replace(/\/$/, "") === "/support") renderSupport();
+    if (stripLocalePrefix(location.pathname).replace(/\/$/, "") === "/support") renderSupport();
     const kind = authKindOf(location.pathname);
     if (kind) renderAuthPage(kind);
     if (accountState.account) syncSoon(0);

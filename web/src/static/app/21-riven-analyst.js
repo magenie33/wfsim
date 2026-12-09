@@ -314,7 +314,7 @@ async function openAnalysisBuild(record) {
   const state = analysisFrozenState(record);
   const path = weaponPath(weapon) + "/builder";
   await nav(path);
-  if (location.pathname === path && presetWeapon() === weapon) openBuildPreview(state, weapon);
+  if (stripLocalePrefix(location.pathname) === path && presetWeapon() === weapon) openBuildPreview(state, weapon);
 }
 async function openAnalysisShare(record, state, host) {
   if (!host.hidden) { host.hidden = true; return; }

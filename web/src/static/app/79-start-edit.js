@@ -173,7 +173,7 @@ function finishStartEdit(save, navigate = true) {
 /// the player's autosave suspended — wherever they went next.
 function leaveStartEdit() {
   if (!startEdit) return;
-  const here = decodeURIComponent(location.pathname).replace(/\/$/, "");
+  const here = decodeURIComponent(stripLocalePrefix(location.pathname)).replace(/\/$/, "");
   if (here === decodeURIComponent(weaponPath(startEdit.weapon) + "/builder")) return;
   finishStartEdit(true, false);
 }

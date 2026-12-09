@@ -357,7 +357,7 @@ async function fetchJson(url) {
 /// before it can fetch the right board: which weapon is about to be opened.
 /// Uses the router's canonical id and wiki-name resolver.
 function routeWeaponId() {
-  const m = location.pathname.match(/^\/weapons\/([^/]+?)(\/[a-z-]+)?\/?$/);
+  const m = stripLocalePrefix(location.pathname).match(/^\/weapons\/([^/]+?)(\/[a-z-]+)?\/?$/);
   if (!m) return "";
   const w = headlessWeaponAt(META.weapons || [], m[1]);
   return w ? w.id : "";

@@ -48,7 +48,7 @@ async function feedbackAdd(files) {
 /// long share link — self-contained, so nothing is written to the link store.
 async function feedbackWhere() {
   const where = { route: location.pathname + location.search, release: RELEASE_ID, lang: LANG };
-  if (location.pathname.startsWith("/weapons/")) {
+  if (stripLocalePrefix(location.pathname).startsWith("/weapons/")) {
     try {
       const w = weaponInfo($("weapon").value);
       if (w) where.share = `${location.origin}${weaponPath(w.id)}?${SHARE_PARAM}=${await shareCode()}`;

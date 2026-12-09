@@ -250,12 +250,12 @@ function deviceLinkDraw(main) {
       current.loading = false;
       if (r?.ok) current.detail = r;
       else current.error = "This code has expired. Run login in your client again.";
-      if (location.pathname === "/compute") deviceLinkDraw(main);
+      if (stripLocalePrefix(location.pathname) === "/compute") deviceLinkDraw(main);
     }).catch(() => {
       if (deviceLink !== current) return;
       current.loading = false;
       current.error = "The device could not be loaded. Reload to try again.";
-      if (location.pathname === "/compute") deviceLinkDraw(main);
+      if (stripLocalePrefix(location.pathname) === "/compute") deviceLinkDraw(main);
     });
   }
 }
@@ -270,7 +270,7 @@ async function deviceLinkApprove() {
   current.loading = false;
   if (r?.ok) { current.done = true; await loadDevices(); }
   else current.error = "The device could not be claimed. Run login in your client again.";
-  if (location.pathname === "/compute") computeDraw($("auth-page"));
+  if (stripLocalePrefix(location.pathname) === "/compute") computeDraw($("auth-page"));
 }
 
 let computeCliRelease = null, computeCliAsked = false;
@@ -281,7 +281,7 @@ async function loadComputeCli(main) {
   const r = await fetchJson("/api/cli/latest").catch(() => null);
   if (!(r?.v === 1 && /^[0-9A-Za-z.-]+$/.test(r.version || "") && r.files && typeof r.files === "object")) return;
   computeCliRelease = r;
-  if (location.pathname === "/compute") computeDraw(main);
+  if (stripLocalePrefix(location.pathname) === "/compute") computeDraw(main);
 }
 function computeCliHtml() {
   const r = computeCliRelease;
@@ -1081,7 +1081,7 @@ async function navComputing() {
   const el = document.getElementById("compute-count");
   // NOT ON A DEV SERVER: it hands out no work, and the live count is not its own.
   if (!el || document.hidden || !WASM) return;
-  const every = ["/", "/weapons", "/compute", "/support"].includes(location.pathname) ? COMPUTING_EVERY_MS : COMPUTING_AWAY_EVERY_MS;
+  const every = ["/", "/weapons", "/compute", "/support"].includes(stripLocalePrefix(location.pathname)) ? COMPUTING_EVERY_MS : COMPUTING_AWAY_EVERY_MS;
   // A SECOND OF SLACK so the minute's tick is not skipped by its own jitter.
   if (Date.now() - computingAskedAt < every - 1000) return;
   computingAskedAt = Date.now();

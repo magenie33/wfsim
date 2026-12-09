@@ -64,7 +64,7 @@ function usageSend(event, subject, n, route) {
     const key = `${event}\n${subject}`;
     if (usageSent.has(key)) return;
     usageSent.add(key);
-    const seg = route ?? (location.pathname.split("/")[1] || "");
+    const seg = route ?? (stripLocalePrefix(location.pathname).split("/")[1] || "");
     const point = {
       v: 1, e: event, cid: usageVisitor(), subject: subject || "",
       route: !seg ? "home" : /^[a-z0-9_-]{1,32}$/.test(seg) ? seg : "other",
