@@ -1,8 +1,15 @@
 use super::*;
 use crate::data::apl::{Rule, When};
 
-const SLING: f64 = TRANSFERENCE_SECONDS + CHAINED_SLING_SECONDS_UNMEASURED;
-const SLING_TRIP: Action = Action::Operator { sling: true, ability: false };
+const SLING: f64 = TRANSFERENCE_SECONDS + CHAINED_SLING_SECONDS;
+const SLING_TRIP: Action = Action::Operator {
+    sling: true,
+    ability: false,
+    ability2: false,
+    slam: false,
+    finisher: false,
+    tauron: false,
+};
 
 fn rule(action: Action, when: When) -> Rule {
     Rule { action, when }
@@ -160,8 +167,15 @@ fn molt_vigor_is_armed_by_an_operator_ability_and_spent_once() {
             .summon()
             .strength
     };
-    assert!((at(Action::Operator { sling: false, ability: true }) - 1.45).abs() < 1e-9);
-    assert!((at(Action::Operator { sling: true, ability: true }) - 1.85).abs() < 1e-9, "both, one trip");
+    assert!(
+        (at(Action::Operator { sling: false, ability: true, ability2: false, slam: false, finisher: false, tauron: false }) - 1.45).abs()
+            < 1e-9
+    );
+    assert!(
+        (at(Action::Operator { sling: true, ability: true, ability2: false, slam: false, finisher: false, tauron: false }) - 1.85).abs()
+            < 1e-9,
+        "both, one trip"
+    );
     assert!((at(SLING_TRIP) - 1.4).abs() < 1e-9, "a sling arms nothing");
 }
 
@@ -216,6 +230,119 @@ fn the_fight_is_told_each_cast_once() {
     assert_eq!(rt.take_casts() as usize, casts(&w).len());
     assert_eq!(casts(&w).len(), 4);
     assert_eq!(rt.take_casts(), 0, "a cast is paid once");
+}
+
+fn op(sling: bool, ability: bool, ability2: bool, slam: bool, finisher: bool, tauron: bool) -> Action {
+    Action::Operator { sling, ability, ability2, slam, finisher, tauron }
+}
+
+#[test]
+fn madurai_power_transfer_void_strike_cooldown_and_void_fuel() {
+    let f = frame(
+        vec![rule(op(false, true, false, false, false, false), When::Always)],
+        1.0,
+        1.0,
+        "madurai",
+        None,
+        "primary",
+        CastArcanes::NONE,
+        &[],
+    );
+    let (w, _, rt) = drive(&f, 50.0, 0.25, |_| 0);
+    let vs: Vec<&ActiveAbility> = w.iter().filter(|a| a.id == "void_strike").collect();
+    assert_eq!(vs.len(), 2, "Void Strike fires at t=0 and again after its 40 s cooldown");
+    assert!(
+        vs[1].starts_at_seconds - vs[0].starts_at_seconds >= 39.5,
+        "40 s cooldown enforced: {:?} -> {:?}",
+        vs[0].starts_at_seconds,
+        vs[1].starts_at_seconds
+    );
+    let t_live = vs[0].starts_at_seconds + 1.0;
+    assert!((abilities::base_damage_at(&w, t_live) - 10.0).abs() < 1e-9);
+    assert!((abilities::additive_ammo_efficiency_at(&w, t_live) - 0.40).abs() < 1e-9);
+    assert!((abilities::base_damage_at(&w, vs[0].ends_at_seconds + 0.5)).abs() < 1e-9);
+    // Power Transfer grants +50% casting speed bonus for 20 s on return.
+    assert!((rt.casting_speed_now(t_live) - 0.5).abs() < 1e-9);
+}
+
+#[test]
+fn naramon_lethal_levitation_opening_slam_and_killers_rush() {
+    let picks = [];
+    let caster = Caster::default();
+    let apl = Apl(vec![rule(op(false, false, true, true, true, false), When::Once)]);
+    let sp = Arc::new(
+        spec(&apl, &caster, &picks, &[], "naramon", None, "sword", "melee", &CastArcanes::NONE)
+            .with_operator_context(None, 5),
+    );
+    let (w, _, _) = drive(&sp, 10.0, 0.25, |_| 0);
+    let t = 2.0;
+    assert!((abilities::base_damage_at(&w, t) - 2.0).abs() < 1e-9, "capped at 4 stacks = +200%");
+    assert!((abilities::combo_count_chance_at(&w, t) - 1.0).abs() < 1e-9);
+    assert!((abilities::modded_crit_at(&w, t) - 0.5).abs() < 1e-9);
+}
+
+#[test]
+fn zenurik_hardened_wellspring_temporal_shot_and_sequential_spectral_pages() {
+    let picks = [AbilityPick { id: "warcry", duration_seconds: Some(2.0), element: None, strength: None }];
+    let caster = Caster { strength: 1.0, duration: 0.1, ..Default::default() };
+    let assumed = abilities::resolve(&picks, &caster, "claws", "melee");
+    let apl = Apl(vec![
+        rule(op(false, true, true, false, false, true), When::Once),
+        rule(cast("warcry"), When::Always),
+    ]);
+    let sp = Arc::new(spec(&apl, &caster, &picks, &assumed, "zenurik", None, "claws", "melee", &CastArcanes::NONE));
+    let (w, _, _) = drive(&sp, 80.0, 0.2, |_| 0);
+    let t_live = tauron_strike_seconds("zenurik") + 0.5;
+    assert!((abilities::marked_headshot_at(&w, t_live) - 2.0).abs() < 1e-9);
+
+    let c = casts(&w);
+    assert!(c.len() >= 5, "expected at least 5 casts to exhaust 4 Spectral Pages: got {}", c.len());
+    // Casts 1..=4 each consume ONE page (+50% Strength, +50% Duration, +50% Cast Speed),
+    // never stacking multiple pages simultaneously. Cast 5 has no pages left.
+    assert!((c[0].snapshot_strength - 1.70).abs() < 1e-9, "1.0 + 0.20 Wellspring + 0.50 page 1");
+    assert!((c[1].snapshot_strength - 1.70).abs() < 1e-9, "page 2 does not stack with page 1");
+    assert!((c[4].snapshot_strength - 1.0).abs() < 1e-9, "after 4 pages and Wellspring, back to 1.0: {}", c[4].snapshot_strength);
+}
+
+#[test]
+fn zid_an_artifact_arcanes_fire_on_their_verified_triggers() {
+    let run_arcane = |arcane: &str, slot: &'static str, action: Action, enemies: u32| {
+        let apl = Apl(vec![rule(action, When::Once)]);
+        let sp = Arc::new(
+            spec(&apl, &Caster::default(), &[], &[], "madurai", None, "pistol", slot, &CastArcanes::NONE)
+                .with_operator_context(Some(arcane), enemies),
+        );
+        drive(&sp, 15.0, 0.5, |_| 0)
+    };
+
+    // Zid-an Asheir: +6%/hit modded Status Chance up to +300% for 30 s.
+    let (w_ash, _, _) = run_arcane("zid_an_asheir", "secondary", op(false, false, false, false, false, true), 10);
+    assert!((abilities::modded_status_at(&w_ash, 6.0) - 0.60).abs() < 1e-9);
+
+    // Zid-an Haras: +48% additive ammo efficiency starting 5 s AFTER Tauron Strike cast.
+    let (w_har, _, _) = run_arcane("zid_an_haras", "primary", op(false, false, false, false, false, true), 1);
+    assert_eq!(abilities::additive_ammo_efficiency_at(&w_har, 3.0), 0.0, "not active before 5 s delay");
+    assert!((abilities::additive_ammo_efficiency_at(&w_har, 6.0) - 0.48).abs() < 1e-9);
+
+    // Zid-an Osbok: Void Sling emits 30% current Overguard strip.
+    let (_, _, mut rt_osb) = run_arcane("zid_an_osbok", "primary", op(true, false, false, false, false, false), 1);
+    let ev_osb = rt_osb.take_operator_events();
+    assert!(ev_osb.iter().any(|e| matches!(e, OperatorEvent::OverguardStrip { current_fraction } if (*current_fraction - 0.30).abs() < 1e-9)));
+
+    // Zid-an Sek-eel: Tauron Strike emits 30 s Cloak.
+    let (_, _, mut rt_sek) = run_arcane("zid_an_sek_eel", "melee", op(false, false, false, false, false, true), 1);
+    let ev_sek = rt_sek.take_operator_events();
+    assert!(ev_sek.iter().any(|e| matches!(e, OperatorEvent::Cloak { until } if *until > 30.0)));
+
+    // Zid-an Uskos: uncombined Heat on Secondary only.
+    let (w_usk_sec, _, _) = run_arcane("zid_an_uskos", "secondary", op(false, false, false, false, false, true), 10);
+    assert!(
+        w_usk_sec.iter().any(|a| a.id == "zid_an_uskos"
+            && a.effects.iter().any(|e| matches!(e, abilities::AbilityEffect::AddElement(crate::rules::damage::DamageType::Heat, v, false) if (*v - 0.24).abs() < 1e-9))),
+        "10 kills * 2.4% = +24% uncombined Heat on secondary"
+    );
+    let (w_usk_pri, _, _) = run_arcane("zid_an_uskos", "primary", op(false, false, false, false, false, true), 10);
+    assert!(!w_usk_pri.iter().any(|a| a.id == "zid_an_uskos"), "primary receives no Uskos Heat");
 }
 
 #[test]

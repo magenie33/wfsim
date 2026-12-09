@@ -19,18 +19,32 @@ nodes:
     name: Lethal Levitation
     text: "Additional 50% Weapon Damage per Lifted enemy attacked by Operator. Lasts for 60s, stacks up to 4x."
     when: the Operator attacking Lifted enemies, 60 s
+    trigger: operator_ability_2
+    duration_seconds: 60
   # "Initiating a finisher as Operator switches to Warframe, increasing melee Critical
   # Chance by '''20 / 30 / 40 / 50'''% for '''10 / 20 / 30 / 40'''s."
   - id: killers_rush
     name: Killer's Rush
     text: "Initiating a finisher as Operator switches to Warframe, increasing melee Critical Chance by 50% for 40s."
     when: after an Operator finisher, 40 s
-  # "Performing a Slam as Operator switches to Warframe and grants double Combo gain for
-  # '''5 / 10 / 15 / 20'''s."
+    trigger: operator_finisher
+    duration_seconds: 40
+  # "Performing a Slam as Operator switches to Warframe and grants +100% additive
+  # Combo Count Chance for '''5 / 10 / 15 / 20'''s."
   - id: opening_slam
     name: Opening Slam
-    text: "Performing a Slam as Operator switches to Warframe and grants double Combo gain for 20s."
+    text: "Performing a Slam as Operator switches to Warframe and grants +100% additive Combo Count Chance for 20s."
     when: after an Operator slam, 20 s
+    trigger: operator_slam
+    duration_seconds: 20
+  # Vexoric Tauron Strike Warframe-facing sub-nodes (4 spectral swords, 26m range,
+  # 100% double strike chance, copying equipped melee weapon damage & combo gain).
+  - id: spectral_blades
+    name: Spectral Blades
+    text: "Summons 4 spectral swords for 30s that strike enemies within 26m (100% double strike with Hungering Blades), copying equipped melee damage and building melee combo."
+    when: 30 s after a Vexoric Tauron Strike
+    trigger: tauron_strike
+    duration_seconds: 30
 
 # see notes: focus_waybound
 waybound:

@@ -79,6 +79,7 @@ pub fn warframe_catalog_json() -> Value {
             "fight_rules": x.effects.iter().filter_map(|e| match e {
                 wf::FrameEffect::Arcane(r) => Some(match r {
                     wf::ArcaneRule::StrengthPerMaxHealth { .. } => json!({"rule": "per_max_health"}),
+                    wf::ArcaneRule::EnergyPerArmor { .. } => json!({"rule": "energy_per_armor"}),
                     wf::ArcaneRule::StrengthPerKill { max_stacks, .. } => json!({"rule": "per_kill", "max_stacks": max_stacks}),
                     wf::ArcaneRule::StrengthAfterOperatorAbility(_) => json!({"rule": "after_operator_ability"}),
                     wf::ArcaneRule::StrengthPerCastStack { .. } => json!({"rule": "per_cast_stack"}),

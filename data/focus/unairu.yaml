@@ -13,6 +13,8 @@ nodes:
     name: Poise
     text: "Gain immunity to slow, stagger, and knockdown effects for 40s after transferring between Operator or Warframe."
     when: 40 s after Transference
+    trigger: operator_return
+    duration_seconds: 40
   # "Increases {{Stat|Armor}} for Warframe and Operator by '''50 / 100 / 150 / 200'''."
   # Info: "Armor bonus is flat, added after mods and abilities".
   - id: stone_skin
@@ -22,6 +24,22 @@ nodes:
     effects:
       - kind: armor_flat
         value: 200
+  # "First Ability creates an 8m (16m with Magnetic Boost) field for 30s that strips
+  # enemy Shields to 0 while inside (requires Overguard <= 0)."
+  - id: magnetic_flare
+    name: Magnetic Flare
+    text: "First Ability creates a 16m field for 30s that strips enemy Shields to 0 while inside (blocked by active Overguard)."
+    when: an Operator cast, 30 s
+    trigger: operator_ability_1
+    duration_seconds: 30
+  # "Second Ability launches an energy bomb that permanently reduces enemy Armor by
+  # 100% within 8m."
+  - id: caustic_strike
+    name: Caustic Strike
+    text: "Second Ability permanently strips 100% of enemy Armor within 8m."
+    when: an Operator cast, permanent
+    trigger: operator_ability_2
+    duration_seconds: 0
   # "Warframe is invulnerable for '''1 / 2 / 3 / 4'''s after Operator is downed"
   - id: reinforced_return
     name: Reinforced Return
@@ -33,8 +51,10 @@ nodes:
   # "Shockwaves create '''2 / 3 / 4 / 5''' Armor Motes that grant +450 temporary Armor. Max 5."
   - id: tempered_benison
     name: Tempered Benison
-    text: "Shockwaves create 5 Armor Motes that grant +450 temporary Armor. Max 5."
+    text: "Shockwaves create 5 Armor Motes that grant +450 flat Armor each (max +2250, stacks with Stone Skin and Arcane Battery)."
     when: after a Cogron Tauron Strike
+    trigger: tauron_strike
+    duration_seconds: 30
 
 # see notes: focus_waybound
 waybound:

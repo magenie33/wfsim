@@ -13,31 +13,52 @@ nodes:
     text: "Energy pickups grant 50% additional energy over 5s."
     always: true
   # "Allows Abilities to be cast without using Energy or Shields but requires
-  # '''90 / 80 / 70 / 60'''s to recharge."
+  # '''90 / 80 / 70 / 60'''s to recharge." (0 energy spent = 0 Brief Respite / Augur shields.)
   - id: inner_might
     name: Inner Might
-    text: "Allows Abilities to be cast without using Energy or Shields but requires 60s to recharge."
+    text: "Allows an Ability to be cast without Energy or Shields every 60s (0 energy spent restores 0 Brief Respite / Augur shields)."
     when: one cast every 60 s
   # "Allies passing through the well gain '''3 / 4 / 4 / 5''' Energy/s for '''20 / 22 / 25 / 30'''s."
   - id: wellspring
     name: Wellspring
     text: "First Ability creates a well of energy for 8s. Allies passing through the well gain 5 Energy/s for 30s."
     when: after passing through the well, 30 s
-  # "grant '''+12 / +15 / +18 / +20'''% Ability Strength to those inside."
+    trigger: operator_ability_1
+    duration_seconds: 30
+  # "grant '''+12 / +15 / +18 / +20'''% Ability Strength to those inside." (0s linger on exit.)
   - id: hardened_wellspring
     name: Hardened Wellspring
-    text: "Use your first Ability inside a Wellspring to increase its size, boost its duration by 20s, and grant +20% Ability Strength to those inside."
-    when: while inside a hardened Wellspring
+    text: "Re-casting First Ability inside a Wellspring expands it to 8m for 20s and grants +20% Ability Strength while standing inside (0s linger)."
+    when: while inside a Hardened Wellspring, 20 s
+    trigger: operator_ability_1
+    duration_seconds: 20
     effects:
       - kind: ability_strength_bonus
         rankMax: 0.2
-  # "Create '''1 / 2 / 3 / 4 '''spectral pages granting an additional 10% Cast Speed,
-  # Ability Strength, Duration, and 100 bonus Energy per page." Boundless Energy
-  # raises it by 40%, and no page says whether that is points or a multiplier.
+  # "Second Ability slows enemies by 80% for 10s (Temporal Drag); Temporal Shot
+  # grants a separate multiplicative x2.00 Headshot Damage bonus against slowed targets."
+  - id: temporal_shot
+    name: Temporal Shot
+    text: "Second Ability slows enemies by 80% for 10s (Temporal Drag); headshots against slowed enemies gain a separate multiplicative ×2.00 Headshot Damage multiplier."
+    when: on enemies slowed by Temporal Drag, 10 s
+    trigger: operator_ability_2
+    duration_seconds: 10
+  # "Create 4 spectral pages consumed sequentially (1 page per cast cycle, never stacked
+  # simultaneously), granting +10% (+40% additive from Boundless Energy = +50%) Cast
+  # Speed, Ability Strength, Duration, and 100 bonus Energy per page."
   - id: spectral_pages
     name: Spectral Pages
-    text: "Create 4 spectral pages granting an additional 10% Cast Speed, Ability Strength, Duration, and 100 bonus Energy per page."
-    when: after a Lorak Tauron Strike, spent by casting
+    text: "Creates 4 sequential spectral pages granting +50% Cast Speed, Ability Strength, and Duration (+10% base + 40% Boundless Energy) plus 100 free Energy per page."
+    when: after a Lorak Tauron Strike, spent sequentially by casting
+    trigger: tauron_strike
+    duration_seconds: 30
+    effects:
+      - kind: ability_strength_bonus
+        rankMax: 0.5
+      - kind: ability_duration_bonus
+        rankMax: 0.5
+      - kind: casting_speed_bonus
+        rankMax: 0.5
 
 # see notes: focus_waybound
 waybound:

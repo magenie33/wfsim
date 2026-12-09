@@ -1128,6 +1128,12 @@ pub fn meta_json() -> Value {
                     AE::FlatCritChance(v) => ("flat_crit_chance", v, None),
                     AE::FinalCritDamage(v) => ("final_crit_damage", v, None),
                     AE::FireRate(v) => ("fire_rate", v, None),
+                    AE::BaseDamage(v) => ("base_damage", v, None),
+                    AE::ModdedCritChance(v) => ("modded_crit_chance", v, None),
+                    AE::ModdedStatusChance(v) => ("modded_status_chance", v, None),
+                    AE::ComboCountChance(v) => ("combo_count_chance", v, None),
+                    AE::AdditiveAmmoEfficiency(v) => ("additive_ammo_efficiency", v, None),
+                    AE::MarkedHeadshotMultiplier(v) => ("marked_headshot_multiplier", v, None),
                     AE::ExtraHit {
                         element,
                         fraction,

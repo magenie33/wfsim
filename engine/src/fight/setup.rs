@@ -1368,6 +1368,10 @@ impl FightParams {
             panel.class,
             panel.slot,
             &tenno.cast_arcanes,
+        )
+        .with_operator_context(
+            tenno.operator_artifact_arcane.as_deref(),
+            1 + others.len() as u32,
         );
         let (abilities, frame) = if spec.needed() {
             (spec.opening(), Some(std::sync::Arc::new(spec)))
@@ -1804,6 +1808,7 @@ impl FightParams {
             spends_combo: panel.spends_combo,
             combo_multiplies_damage: panel.combo_multiplies_damage,
             combo_duration_seconds: panel.combo_duration_seconds,
+            power_spike_decay: (tenno.operator_school == "naramon").then_some(5.0),
             combo_frozen: panel.combo_frozen,
             initial_combo: panel.initial_combo,
             melee_combo_initial: 0,

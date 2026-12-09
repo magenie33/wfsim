@@ -126,10 +126,13 @@ pub struct Tenno {
     /// CASTING SPEED, as a share: `time / (1 + bonus)`.
     #[serde(default)]
     pub casting_speed_bonus: f64,
-    /// THE LINKED OPERATOR'S ACTIVE FOCUS SCHOOL, whose triggered nodes an
-    /// action list can earn (`data::casting`). Empty reads as no school.
+    /// THE LINKED OPERATOR'S ACTIVE FOCUS SCHOOL, whose passives and triggered
+    /// nodes apply to the Warframe (`data::casting`). Empty reads as no school.
     #[serde(default)]
     pub operator_school: String,
+    /// THE LINKED OPERATOR'S TEKTOLYST ARTIFACT ARCANE (`data/artifact_arcanes/`).
+    #[serde(default)]
+    pub operator_artifact_arcane: Option<String>,
     /// THE STRENGTH AN EXALTED WEAPON WAS SUMMONED AT — the snapshot its cast
     /// took (`data::casting::Summon`). `None` reads [`Self::ability_strength`].
     #[serde(default)]

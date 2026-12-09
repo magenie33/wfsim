@@ -517,3 +517,23 @@ fn replacing_sol_gates_channel_removes_both_drain_rates() {
     assert_eq!(r.abilities[3].drain_per_second, None);
     assert!(r.abilities[3].lines.iter().all(|l| l.stat.scales_with != Scaling::ChannelDrain));
 }
+
+#[test]
+fn arcane_battery_reads_finished_armor_including_unairu_stone_skin() {
+    let mut b_vaz = build(&[]);
+    b_vaz.arcanes = vec![SlotPick { id: "arcane_battery".into(), rank: None, stacks: None }];
+    b_vaz.operator = Some(OperatorPick { school: "vazarin".into(), ..Default::default() });
+    let r_vaz = resolve(&b_vaz).unwrap();
+
+    let mut b_una = b_vaz.clone();
+    b_una.operator = Some(OperatorPick { school: "unairu".into(), ..Default::default() });
+    let r_una = resolve(&b_una).unwrap();
+
+    let armor_vaz = r_vaz.stat(FrameStat::Armor).value;
+    let armor_una = r_una.stat(FrameStat::Armor).value;
+    assert!(close(armor_una - armor_vaz, 200.0), "Stone Skin adds +200 flat Armor");
+
+    let e_vaz = r_vaz.stat(FrameStat::Energy).value;
+    let e_una = r_una.stat(FrameStat::Energy).value;
+    assert!(close(e_una - e_vaz, 60.0), "R5 Arcane Battery adds 0.30 * 200 = +60 Max Energy");
+}

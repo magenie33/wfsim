@@ -97,6 +97,7 @@ fn dual_toxocyst_baseline() -> FightParams {
         spends_combo: false,
         combo_multiplies_damage: false,
         combo_duration_seconds: 0.0,
+        power_spike_decay: None,
         combo_frozen: false,
         initial_combo: 0.0,
         melee_combo_initial: 0,

@@ -853,6 +853,8 @@ pub(super) fn settle_pellet(
             0.0,
         )
     };
+    let marked_head = crate::data::abilities::marked_headshot_at(&params.abilities_now(), t);
+    let hi_head = (1.0 + hi_head) * marked_head - 1.0;
     let (head_bonus, head_innate) =
         if part.is_head { (hb_head, hi_head) } else { (0.0, 0.0) };
     // …and the same arithmetic `part_factor` does below, for a head on

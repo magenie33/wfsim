@@ -104,9 +104,7 @@ pub(super) fn floor_steps_down(active: &FightParams, buff_stacks: &mut [LiveStac
     drops.sort_by(|a, b| a.0.total_cmp(&b.0));
     let mut floor = floor_now + drops.iter().map(|d| d.1).sum::<f64>();
     for (at, fell) in drops {
-        if at > melee.combo_expiry {
-            melee.combo_points = 0.0;
-        }
+        melee.decay_at(active, at);
         let held = melee.points_at(active, floor, at);
         floor -= fell;
         if held > floor {
@@ -366,8 +364,46 @@ impl MeleeState {
         (active.heavy_attack_efficiency + finisher + slide + impale).min(0.9)
     }
 
+    pub(super) fn decay_at(&mut self, active: &FightParams, t: f64) {
+        if active.combo_frozen {
+            self.combo_points = 0.0;
+            self.combo_expiry = f64::NEG_INFINITY;
+            return;
+        }
+        if t <= self.combo_expiry {
+            return;
+        }
+        match active.power_spike_decay {
+            Some(decay) if self.combo_points > 0.0 && active.combo_duration_seconds > 0.0 => {
+                let d = active.combo_duration_seconds;
+                let steps = ((t - self.combo_expiry) / d).floor() + 1.0;
+                self.combo_points = (self.combo_points - decay * steps).max(0.0);
+                self.combo_expiry = if self.combo_points > 0.0 {
+                    self.combo_expiry + steps * d
+                } else {
+                    f64::NEG_INFINITY
+                };
+            }
+            _ => {
+                self.combo_points = 0.0;
+            }
+        }
+    }
+
     pub(super) fn points_at(&self, active: &FightParams, initial: f64, t: f64) -> f64 {
-        let held = if t > self.combo_expiry || active.combo_frozen { 0.0 } else { self.combo_points };
+        let held = if active.combo_frozen {
+            0.0
+        } else if t > self.combo_expiry {
+            match active.power_spike_decay {
+                Some(decay) if self.combo_points > 0.0 && active.combo_duration_seconds > 0.0 => {
+                    let steps = ((t - self.combo_expiry) / active.combo_duration_seconds).floor() + 1.0;
+                    (self.combo_points - decay * steps).max(0.0)
+                }
+                _ => 0.0,
+            }
+        } else {
+            self.combo_points
+        };
         melee_combo_points(held, initial, t - self.combo_spent_t).max(Self::maintained_points(active))
     }
 }
@@ -619,7 +655,9 @@ pub(super) fn after_swing(
                 if let Some((_, duration)) = perks.slide_kill_efficiency { melee.slide_kill_bonus_until = t + duration; }
             }
         }
+        let op_combo_chance = crate::data::abilities::combo_count_chance_at(&params.abilities_now(), t);
         let chance_now = active.combo_count_chance
+            + op_combo_chance
             + perks.finisher_combo_chance.filter(|_| t < melee.finisher_combo_until).map_or(0.0, |(v, _)| v)
             + sig_chance
             + if bodies[0].debuffs.lifted.is_some_and(|e| e > t) {
@@ -839,7 +877,7 @@ pub(super) fn after_swing(
                     if earns_slam_combo {
                         melee.combo_points += active.combo_count_on_slam_hit
                             * f64::from(reached)
-                            * (1.0 + active.combo_count_chance);
+                            * (1.0 + active.combo_count_chance + op_combo_chance);
                         melee.combo_expiry = t + active.combo_duration_seconds;
                     }
                     if let Some(sh) = slam_hit_spec {
@@ -870,7 +908,7 @@ pub(super) fn after_swing(
                     if sw_hits > 0 {
                         melee.combo_points += sw.combo_per_hit
                             * f64::from(sw_hits)
-                            * (1.0 + active.combo_count_chance);
+                            * (1.0 + active.combo_count_chance + op_combo_chance);
                         melee.combo_expiry = t + active.combo_duration_seconds;
                     }
                 }
@@ -1152,13 +1190,7 @@ pub(super) fn swing_this_shot(
     let initial_now =
         active.initial_combo + buff_total(active, crate::model::BuffGrant::InitialCombo, buff_stacks, t);
     floor_steps_down(active, buff_stacks, melee, initial_now);
-    if t > melee.combo_expiry || active.combo_frozen {
-        // *"Melee Combo resets after this time"*. Power Spike's partial
-        // decay is a WARFRAME passive and is not modelled — declared,
-        // because a build running it keeps far more of the counter than
-        // this does and is therefore UNDER-reported here.
-        melee.combo_points = 0.0;
-    }
+    melee.decay_at(active, t);
     let mut combo_now = melee.points_at(active, initial_now, t);
     let input_heavy = active.spends_combo || melee.input.as_ref().is_some_and(|i| i.converted);
     if let Some(i) = melee.input.as_mut().filter(|_| input_heavy) {

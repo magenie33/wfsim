@@ -148,7 +148,7 @@ and a build only decides how long it lasts and whether casting re-opens it.
 ## Operator
 
 **AN OPERATOR BUILD IS MADE ONCE AND LINKED.** `/operator` holds a Focus
-school and which of its conditional nodes count as running; a Warframe build
+school and its Tektolyst Artifact; a Warframe build
 links one by the Operator build's `id` (`operator:` in its state, resolved to
 `OperatorPick` when sent), so a Focus choice made once reaches every frame and a
 rename cuts no link. An `operator:` holding a name becomes that build's id.
@@ -174,7 +174,12 @@ while there is none (docs/UI.md §The default).
   on the wiki: the empty `warframe=` says none reaches the Warframe, which is
   why `WayboundNode` has nowhere to put an effect (`data/notes.yaml`
   `focus_waybound`).
-- `always: true` counts whenever the school is active (Stone Skin). All nodes of
+- `always: true` counts whenever the school is active: Madurai Phoenix Talons
+  (+30% normalized Physical Damage on Warframe weapons with positive IPS,
+  post-coalesce, before quantization, with no effect on status DoTs or
+  Companions), Naramon Power Spike (melee combo decays by 5 hits per full
+  modded combo duration instead of resetting to 0), and Unairu Stone Skin
+  (+200 flat Armor feeding Arcane Battery). All nodes of
   the active school and all ten Waybounds from every school are unlocked at max
   rank with no per-node toggles; action-triggered nodes with a `trigger` are
   earned only when the fight's action list performs the action

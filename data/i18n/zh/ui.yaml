@@ -446,6 +446,12 @@ ui:
   "Operator: Transference and back": 指挥官：切换后切回战甲
   "Chained Sling": 连锁冲刺
   "school ability": 流派技能
+  "Ability 1": 技能 1
+  "Ability 2": 技能 2
+  "Slam": 震地
+  "Finisher": 处决
+  "Tauron Strike": 陶融打击
+  "from the build's Armor": 按配装的护甲值计算
   "full": 满层
   "stacks when the fight opens; kills during it add none yet": 开局层数；战斗中的击杀暂不增加层数
   "save the Warframe build to set its opening stacks": 保存战甲配装后才能设置开局层数

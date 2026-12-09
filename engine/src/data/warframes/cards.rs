@@ -27,6 +27,9 @@ pub enum ArcaneRule {
     /// Arcane Bellicose: `round(Max Health ÷ per × increase)`% and not whole
     /// steps of `per` (W`Arcane_Bellicose`), up to `cap`.
     StrengthPerMaxHealth { per: f64, increase: Vec<f64>, cap: Vec<f64> },
+    /// Arcane Battery: flat Max Energy per point of finished Warframe Armor
+    /// (including flat post-mod additions such as Unairu Stone Skin), up to `cap`.
+    EnergyPerArmor { per_armor: Vec<f64>, cap: Vec<f64> },
     /// Molt Augmented: a stack per kill that "persists until death"
     /// (W`Molt_Augmented`). The build states the stacks it opens with.
     StrengthPerKill { per_stack: Vec<f64>, max_stacks: u32 },
@@ -101,13 +104,17 @@ pub(super) fn effect(path: &str, e: &RawEffect) -> FrameEffect {
                 FrameEffect::ShieldGateSeconds(e.ranks.clone())
             }
         }
-        "ability_strength_per_max_health" | "ability_strength_per_kill" | "ability_strength_after_operator_ability"
-        | "ability_strength_per_cast_stack" => {
+        "ability_strength_per_max_health" | "max_energy_per_armor" | "ability_strength_per_kill"
+        | "ability_strength_after_operator_ability" | "ability_strength_per_cast_stack" => {
             assert!(!e.ranks.is_empty(), "{path}: `{}` carries its `ranks`", e.kind);
             FrameEffect::Arcane(match e.kind.as_str() {
                 "ability_strength_per_max_health" => {
                     assert!(e.per > 0.0 && e.cap.len() == e.ranks.len(), "{path}: `per` and a `cap` per rank");
                     ArcaneRule::StrengthPerMaxHealth { per: e.per, increase: e.ranks.clone(), cap: e.cap.clone() }
+                }
+                "max_energy_per_armor" => {
+                    assert!(e.cap.len() == e.ranks.len(), "{path}: a `cap` per rank");
+                    ArcaneRule::EnergyPerArmor { per_armor: e.ranks.clone(), cap: e.cap.clone() }
                 }
                 "ability_strength_per_kill" | "ability_strength_per_cast_stack" => {
                     assert!(e.max_stacks > 0, "{path}: `{}` carries its `max_stacks`", e.kind);

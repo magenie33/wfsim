@@ -810,16 +810,44 @@ Molt Augmented stack. The shot loop's own scan skips these rules
 ### The Operator's actions
 
 **A FOCUS NODE CONDITIONED ON AN OPERATOR ACTION IS EARNED BY DOING IT.** The
-list's `operator` action is ONE TRIP — Transference out, a Chained Sling
-(`sling`) and/or the school's Operator ability (`ability`), Transference back —
-timed by three unmeasured constants in `data::casting`. A node with a `trigger`
-(`data/focus/<school>.yaml`) names what earns it: a trip with a sling opens
-Madurai's Sling Strength, +40% for 20 s, from the switch back. Earning it again
-refreshes it; it never stacks. Default for every other conditional node is off.
+list's `operator` action is ONE TRIP — Transference out, any combination of
+Chained Sling (`sling`), Ability 1 (`ability`), Ability 2 (`ability2`),
+Operator Slam (`slam`), Operator Finisher (`finisher`), or a Tauron Strike
+(`tauron`), and Transference back — timed by the school's action durations in
+`data::casting`. A node with a `trigger` (`data/focus/<school>.yaml`) names
+what earns it:
+
+- **Operator return:** Madurai Power Transfer (+50% additive Warframe Casting
+  Speed for 20 s).
+- **Void Sling (`sling`):** Madurai Sling Strength (+40% Ability Strength for
+  20 s), and `Zid-an Osbok` (strips 30% of current Overguard directly, without
+  triggering a Magnetic break).
+- **Ability 1 (`ability`):** Madurai Void Strike (+1000% additive weapon damage
+  and Void Fuel +40% additive Ammo Efficiency for 8 s on a 40 s cooldown),
+  Unairu Magnetic Flare (strips current enemy shields within 16 m while
+  Overguard is 0), Zenurik Hardened Wellspring (+20% Ability Strength for
+  20 s), and Molt Vigor (+45% Ability Strength on the next cast).
+- **Ability 2 (`ability2`):** Naramon Lethal Levitation (+50%/stack up to 4
+  stacks = +200% additive weapon damage for 60 s), Unairu Caustic Strike
+  (permanent -100% Armor strip within 8 m), and Zenurik Temporal Shot
+  (separate `×2.00` headshot multiplier for 10 s after modded headshot
+  multipliers, propagating into status DoT base damage).
+- **Slam / Finisher (`slam`, `finisher`):** Naramon Opening Slam (+100%
+  additive combo count chance for 20 s) and Killer's Rush (+50% modded melee
+  Critical Chance for 40 s).
+- **Tauron Strike (`tauron`):** Madurai Overwhelming Power (+50% Ability
+  Strength for 30 s), Zenurik Spectral Pages (4 sequential single-cast pages
+  of +50% Ability Strength, Duration and Casting Speed with Boundless Energy),
+  and Tektolyst Artifact Arcanes (`Zid-an Asheir` +6%/hit modded Status Chance
+  up to +300% for 30 s, `Zid-an Haras` +48% additive Ammo Efficiency for 30 s
+  starting 5 s after cast, `Zid-an Sek-eel` 30 s cloak enabling stealth melee
+  and Arcane Crepuscular, `Zid-an Uskos` permanent uncombined Heat on Secondary
+  weapons scaling Heat DoTs additively with modded Heat).
 
 - All nodes of the active school and all ten Waybounds across every school are
   unlocked at max rank; there are no static assumed-up ticks on Operator builds.
-- A trip that earns nothing still costs its time, once.
+- Earning a timed window again refreshes it; it never stacks. A trip that earns
+  nothing still costs its time, once.
 
 ### The wielder's arcanes
 
@@ -828,6 +856,7 @@ refreshes it; it never stacks. Default for every other conditional node is off.
 | rule | arcane | where it is spent |
 | --- | --- | --- |
 | `ability_strength_per_max_health` | Bellicose | the build's resolve, off the finished Max Health |
+| `energy_per_armor` | Battery | the build's resolve, off the finished Armor (including Unairu Stone Skin), capped at +1000 Max Energy |
 | `ability_strength_per_kill` | Molt Augmented | the resolve, at the stacks the Warframe build opens with (`SlotPick::stacks`, 0 by default); the frame, a stack a kill |
 | `ability_strength_after_operator_ability` | Molt Vigor | the plan: the first cast after a trip with `ability` — Void Sling is not an Operator ability |
 | `ability_strength_per_cast_stack` | Power Ramp | the plan: a stack per cast, spent by the next; the same ability twice running drops it to zero and arms nothing (M105) |

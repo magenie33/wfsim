@@ -369,6 +369,7 @@ pub(super) fn live_base_damage_additions(
         + active.compression_base_damage
         + buff_total(active, crate::model::BuffGrant::BaseDamage, stacks, at)
         + buff_total(active, crate::model::BuffGrant::FlatBaseDamage, stacks, at)
+        + crate::data::abilities::base_damage_at(&params.abilities_now(), at)
         + heavy_attack_base_damage(active, heavy)
         + arc.rage_bonus(at)
 }

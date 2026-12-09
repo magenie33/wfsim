@@ -128,13 +128,21 @@ pub(super) fn before_the_shot(
             // Does the next shot cost anything? Feeds `can_fire` below. Only
             // infinite ammo makes it free; efficiency stops at its cap.
             let contribs = bar.total_contributions();
+            let (abil_add_eff, abil_mult_eff) = {
+                let abils = params.abilities_now();
+                (
+                    crate::data::abilities::additive_ammo_efficiency_at(&abils, t),
+                    crate::data::abilities::ammo_efficiency_at(&abils, t),
+                )
+            };
             let eff = ammo_efficiency(
                 active.ammo_efficiency_applies,
                 contribs.ammo_efficiency
-                    + buff_total(active, crate::model::BuffGrant::AmmoEfficiency, buff_stacks, t),
+                    + buff_total(active, crate::model::BuffGrant::AmmoEfficiency, buff_stacks, t)
+                    + abil_add_eff,
                 params.arcane.ammo_efficiency,
                 arc.total(&params.arcane.buffs, ArcGrant::AmmoEfficiency, t),
-                crate::data::abilities::ammo_efficiency_at(&params.abilities_now(), t),
+                abil_mult_eff,
                 contribs.infinite_ammo
                     || weakpoint_ammo(params.weakpoint_stacks, weakpoint_pile, t)
                     || buff_total(active, crate::model::BuffGrant::InfiniteAmmo, buff_stacks, t) > 0.0

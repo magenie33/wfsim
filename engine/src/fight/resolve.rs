@@ -242,13 +242,21 @@ pub(super) fn resolve_the_shot(
         // two cannot drift apart. INFINITE AMMO beside them: Frenzy on the
         // bar, Death Knell's stacks (on a one-round magazine, the reload not
         // happening), and a card's chance-for-infinite window.
+        let (abil_add_eff, abil_mult_eff) = {
+            let abils = params.abilities_now();
+            (
+                crate::data::abilities::additive_ammo_efficiency_at(&abils, t),
+                crate::data::abilities::ammo_efficiency_at(&abils, t),
+            )
+        };
         let efficiency = ammo_efficiency(
             active.ammo_efficiency_applies,
             contribs.ammo_efficiency
-                + buff_total(active, crate::model::BuffGrant::AmmoEfficiency, buff_stacks, t),
+                + buff_total(active, crate::model::BuffGrant::AmmoEfficiency, buff_stacks, t)
+                + abil_add_eff,
             params.arcane.ammo_efficiency,
             arc.total(&params.arcane.buffs, ArcGrant::AmmoEfficiency, t),
-            crate::data::abilities::ammo_efficiency_at(&params.abilities_now(), t),
+            abil_mult_eff,
             contribs.infinite_ammo
                 || weakpoint_ammo(params.weakpoint_stacks, weakpoint_pile, t)
                 || buff_total(active, crate::model::BuffGrant::InfiniteAmmo, buff_stacks, t) > 0.0
@@ -408,6 +416,7 @@ pub(super) fn resolve_the_shot(
             // heavy ones: there the counter is emptied by the swing that reads
             // it, so it is standing at the floor when the next one starts.
             + active.crit_chance_per_combo * (combo_multiplier - 1.0)
+            + crate::data::abilities::modded_crit_at(&params.abilities_now(), t)
             // …AND EVERY STACKING GRANT OF IT, the bracket Prolific
             // Perforation's card puts itself in by naming Pistol Gambit.
             + buff_total(active, crate::model::BuffGrant::CritChance, buff_stacks, t)
@@ -487,6 +496,7 @@ pub(super) fn resolve_the_shot(
             // …AND AN ON-KILL STATUS BUFF (Galvanized Elementalist), which is
             // relative like every other card in this bracket.
             + buff_total(active, crate::model::BuffGrant::StatusChance, buff_stacks, t)
+            + crate::data::abilities::modded_status_at(&params.abilities_now(), t)
             // …AND LEADED GAS' half of one window, relative like the rest of
             // this bracket. Its other half is an ELEMENT and is added to the
             // vector, not here.
