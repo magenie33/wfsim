@@ -716,9 +716,12 @@ pub(super) fn settle_pellet(
         None
     };
     let m3d_sweep = ranged_m3d_owned.as_ref().or(melee_3d).filter(|m| !m.is_projectile);
+    let sweep = spatial.and_then(|s| s.sweep.as_ref());
+    let sweep_share = sweep.map(|s| s.share);
     let spatial_part = spatial.map(|s| {
         let head = !s.impact.radial
             && !active.wave_ignore_headshot
+            && !(sweep_share.is_some() && active.melee_sweep.is_some_and(|m| m.ignore_headshot_bonus))
             && s.impact.part == 1
             && s.beam.as_ref().is_none_or(|b| b.kind.is_none() || (b.kind == Some(crate::scene::BeamContactKind::Radius)
                 && active.bespoke.as_ref().is_some_and(|spec| spec.beam_radius_hits_nearest_part)));
@@ -814,8 +817,13 @@ pub(super) fn settle_pellet(
         }
         _ => cc_pellet,
     };
-    let tier =
-        upgrade_crit_tier(roll_crit_tier(cc_pellet, &mut d.spine), active.crit_tier_upgrade_chance, &mut d.spine);
+    let tier = if let Some(base) = sweep.and_then(|s| s.crit_tier.get()) {
+        base + shard_cc as u32
+    } else {
+        let rolled = upgrade_crit_tier(roll_crit_tier(cc_pellet, &mut d.spine), active.crit_tier_upgrade_chance, &mut d.spine);
+        if let Some(contact) = sweep { contact.crit_tier.set(Some(rolled.saturating_sub(shard_cc as u32))); }
+        rolled
+    };
     // Headshot bonuses form an additive bracket that MULTIPLIES
     // the base multiplier (Enemy_Body_Parts, verbatim template:
     // 3 × (1 + Deadhead 30% + Target Acquired 75%) = 6.15x). A 1x
@@ -1024,7 +1032,7 @@ pub(super) fn settle_pellet(
     // MEASURED TO THE SURFACE, like every distance a reader is shown:
     // `gap` is what the shot flies and what the arena prints, so "20 m"
     // is the number on the scene. `INFINITY` where none is declared.
-    let contact = active.target_preference.is_some() && m3d_sweep.is_none();
+    let contact = active.target_preference.is_some() && m3d_sweep.is_none() && sweep_share.is_none();
     let effective_range_m = active
         .ballistics
         .filter(|b| {
@@ -1971,7 +1979,7 @@ pub(super) fn settle_pellet(
                 * cc_mult
                 * sc_mult
                 * ms_damage
-                * ric_spatial_scale
+                * ric_spatial_scale * sweep_share.unwrap_or(1.)
         };
         let mb_live = spread_mb * bucket;
         let sc_arc = sc_arc_shot;
@@ -2114,7 +2122,7 @@ pub(super) fn settle_pellet(
                         * beam_ramp
                         * combo_multiplier
                         * ms_damage
-                        * pm_mult
+                        * pm_mult * sweep_share.unwrap_or(1.)
                 }
             };
         }
@@ -2685,7 +2693,7 @@ pub(super) fn settle_pellet(
             // swing has no punch-through budget (nothing in the melee
             // pool grants one and the wiki excludes slams and AoE from
             // Follow Through by name), so the two can never both fire.
-            let melee_ft = if direct {
+            let melee_ft = if direct && sweep_share.is_none() {
                 let vendetta_ft = active
                     .bespoke
                     .as_deref()
@@ -2871,7 +2879,7 @@ pub(super) fn settle_pellet(
                     (crate::record::Factor::SniperCombo, combo_multiplier),
                     (crate::record::Factor::MultishotAsDamage, ms_damage),
                     (crate::record::Factor::MultishotGenerated, pm_mult),
-                    (crate::record::Factor::DamageFalloff, range_falloff * falloff),
+                    (crate::record::Factor::DamageFalloff, range_falloff * falloff * sweep_share.unwrap_or(1.)),
                 ]
             }
         } else {
@@ -3206,6 +3214,8 @@ pub(super) fn settle_pellet(
                         crate::record::Origin::Chain
                     } else if spatial.is_some_and(|s| s.splash) {
                         crate::record::Origin::Splash
+                    } else if sweep.is_some_and(|s| s.ordinal > 0) {
+                        crate::record::Origin::FollowThrough
                     } else if spatial.is_some_and(|s| s.contact > 0) {
                         crate::record::Origin::PunchThrough
                     } else if pellet_idx < ordinary_projectile_count.unwrap_or(1)

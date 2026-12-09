@@ -3914,27 +3914,69 @@ fn coda_reload_throws_from_the_hand_in_three_directions() {
     }
 }
 
-#[test]
-fn machete_heavy_charge_and_sweep_share_the_scene_frame_clock() {
-    for (hz, distance, expected) in [(60., 0.7825, 59./60.), (60., 1.5, 1.), (1000., 1.5, 0.996)] {
-        let mut p = params(&json!({"weapon":"nami_solo","mode":"heavy","evolutions":[],
-            "enemy":"corrupted_heavy_gunner","level":200,"duration":2.,"target_at":[0.,distance],
-            "scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}}));
-        if let Some(cycle) = p.cycle.take() { p = *cycle.base_form; }
-        p.stacking_buffs.clear();
-        let mut scene = p.scene_3d.as_ref().unwrap().input().clone();
-        scene.frame_seconds = 1./hz;
-        // R69 supplies unit-scale posed target proxies at the stated world Z.
-        let target = &mut scene.enemies[0];
+fn machete_sweep_scene(hz: f64, distances: &[f64]) -> fight::FightParams {
+    let extra: Vec<_> = distances[1..].iter().map(|z| json!({"at":[0.,z],"enemy":"corrupted_heavy_gunner","level":200})).collect();
+    let mut p = params(&json!({"weapon":"nami_solo","mode":"heavy","evolutions":[],
+        "enemy":"corrupted_heavy_gunner","level":200,"duration":2.,"target_at":[0.,distances[0]],
+        "formation":extra,"scene_3d":{"preset":"source_standard","placement":{"kind":"supplied"}}}));
+    if let Some(cycle) = p.cycle.take() { p = *cycle.base_form; }
+    p.stacking_buffs.clear();
+    let mut scene = p.scene_3d.as_ref().unwrap().input().clone();
+    scene.frame_seconds = 1./hz;
+    // R69 supplies unit-scale posed target proxies at the stated world Z.
+    for target in &mut scene.enemies {
         for axis in [0, 1, 2, 4, 5, 6, 8, 9, 10] {
             target.world.0[axis] /= f64::from(target.controller.scale);
         }
         target.controller.scale = 1.;
-        p.scene_3d = Some(std::sync::Arc::new(Scene::new(scene, 1).unwrap()));
+    }
+    p.scene_3d = Some(std::sync::Arc::new(Scene::new(scene, distances.len()).unwrap()));
+    p
+}
+
+#[test]
+fn machete_heavy_charge_and_sweep_share_the_scene_frame_clock() {
+    for (hz, distance, expected) in [(60., 0.7825, 59./60.), (60., 1.5, 1.), (1000., 1.5, 0.996)] {
+        let p = machete_sweep_scene(hz, &[distance]);
         let rec = record(&p);
         let times: Vec<_> = rec.events().iter().filter_map(|e| match &e.kind {
             Kind::Damage(d) if !d.radial && d.pellet.is_some() => Some(e.t), _ => None,
         }).collect();
         assert!(times.len() >= 3 && (times[0] - expected).abs() < 1e-5, "{hz} Hz, {distance} m: {times:?}");
+    }
+}
+
+#[test]
+fn machete_contacts_use_each_recipients_frame_and_follow_through() {
+    use wfsim_engine::record::Origin;
+    use wfsim_engine::rules::damage::DamageType;
+    let hits = |zs: &[f64], end| {
+        let mut p = machete_sweep_scene(60., zs);
+        p.duration_seconds = end;
+        p.critical_inputs = None;
+        p.base_crit_chance = 0.;
+        p.follow_through = Some(0.7);
+        p.forced_procs = vec![DamageType::Impact];
+        record(&p).events().iter().filter_map(|e| match (&e.kind, e.subject) {
+            (Kind::Damage(d), Some(body)) if !d.radial && d.pellet.is_some() =>
+                Some((body, e.t, d.raw, d.origin, d.procs.contains(&DamageType::Impact))), _ => None,
+        }).collect::<Vec<_>>()
+    };
+    for zs in [&[1.5, 2.][..], &[2., 1.5], &[1.5, 1.5], &[2., 0.7825, 1.5]] {
+        let got = hits(zs, 1.1);
+        assert_eq!(got.len(), zs.len(), "{got:?}");
+        for (ordinal, &(body, at, raw, origin, applied_impact)) in got.iter().enumerate() {
+            assert!(applied_impact);
+            let solo = hits(&[zs[body as usize]], 1.1);
+            assert_eq!(solo.len(), 1);
+            assert!((at - solo[0].1).abs() < 1e-6);
+            assert!((raw - solo[0].2 * [1., 0.7, 0.49][ordinal]).abs() < 0.01, "{got:?} {solo:?}");
+            assert_eq!(origin, if ordinal == 0 { Origin::Own } else { Origin::FollowThrough });
+        }
+        assert_ne!(got[0].0, got[1].0);
+        if zs[0] != zs[1] {
+            assert!(got[0].1 < got[1].1);
+            assert_eq!(hits(zs, (got[0].1 + got[1].1) / 2.).len(), 1);
+        }
     }
 }

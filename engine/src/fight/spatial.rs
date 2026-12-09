@@ -86,7 +86,15 @@ pub(super) struct ReboundLeg {
     remaining: u32,
 }
 
+pub(super) struct SweepContact {
+    pub share: f64,
+    pub ordinal: usize,
+    pub generation: u32,
+    pub crit_tier: Rc<Cell<Option<u32>>>,
+}
+
 pub(super) struct SpatialLanding {
+    pub sweep: Option<SweepContact>,
     pub impact: crate::scene::Impact,
     pub miss: bool,
     pub first: bool,
@@ -351,6 +359,7 @@ impl SpatialArrival {
 
 /// Per-impact data needed to sort a launch before queueing its contacts.
 struct PendingLanding {
+    sweep: Option<SweepContact>,
     t: f64,
     impact: crate::scene::Impact,
     beam: Option<beam::Seed>,
@@ -378,6 +387,7 @@ struct PendingLanding {
 impl PendingLanding {
     fn new(t: f64, impact: crate::scene::Impact) -> Self {
         Self {
+            sweep: None,
             t,
             impact,
             beam: None,
@@ -423,6 +433,7 @@ impl PendingLanding {
         super::landing_queue::Arrival::Spatial(SpatialArrival {
             t: self.t,
             spatial: SpatialLanding {
+                sweep: self.sweep,
                 impact: self.impact,
                 miss: self.miss,
                 first,
@@ -491,6 +502,24 @@ fn enqueue_contacts(
             event.into_arrival(&shot, i == 0, i == last)
         }),
     );
+}
+
+#[wfsim_gas_macro::metered]
+pub(super) fn enqueue_sweep(queue: &mut super::landing_queue::LandingQueue, shot: Landing,
+    flight: crate::scene::Flight, bodies: &[Body], follow_through: f64, burst: bool, rec: &mut crate::record::Record) {
+    let crit_tier = Rc::new(Cell::new(None));
+    let count = if follow_through == 0. { 1 } else { flight.impacts.len() };
+    let events = flight.impacts.iter().take(count).enumerate().map(|(i, impact)| PendingLanding {
+        sweep: Some(SweepContact {
+            share: f64::from(crate::rules::math::powf_f32(follow_through as f32, i as f32)),
+            ordinal: i, generation: bodies[impact.body].state.generation, crit_tier: Rc::clone(&crit_tier),
+        }),
+        ..PendingLanding::new(shot.t + impact.seconds, *impact)
+    }).collect();
+    if rec.is_on() {
+        rec.trace_spatial(shot.t, shot.shot, 0, flight);
+    }
+    enqueue_landings(queue, events, shot, Some(burst));
 }
 
 #[wfsim_gas_macro::metered]
