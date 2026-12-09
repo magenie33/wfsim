@@ -29,6 +29,13 @@ function stripLocalePrefix(path = location.pathname) {
   const s = String(path || "").replace(URL_LOCALE_RE, "");
   return s || "/";
 }
+function localizedAppPath(path, prefix = urlLocalePrefix()) {
+  if (!prefix || typeof path !== "string" || !path.startsWith("/") || path.startsWith("//")) return path;
+  if (URL_LOCALE_RE.test(path)) return path;
+  if (/^\/(?:api|asset|pkg|ocr|lib|img|pol|og|partners|board|stats|appraise|nona|privacy|terms|refunds|\.well-known)(?:\/|$)/.test(path)) return path;
+  if (path === "/" || path.startsWith("/?") || path.startsWith("/#")) return prefix + (path === "/" ? "" : path.slice(1));
+  return prefix + path;
+}
 function detectLang() {
   const want = navigator.languages && navigator.languages.length
     ? navigator.languages : [navigator.language || "en"];

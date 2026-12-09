@@ -219,7 +219,7 @@ async function startFromResult() {
   const w = weaponInfo($("weapon").value);
   if (!w || !build) return null;
   const start = JSON.parse(JSON.stringify(build));
-  history.pushState({}, "", `${weaponPath(w.id)}/optimizer`);
+  history.pushState({}, "", localizedAppPath(`${weaponPath(w.id)}/optimizer`));
   await route();
   const added = !opt.starts.some((s) => JSON.stringify(s.build) === JSON.stringify(start));
   if (added) addStart(start);
@@ -417,7 +417,7 @@ function renderResults(r, testedAt, build, context) {
         <div class="fs-h">${escHtml(tr("Doing the fighting — assumed"))}</div>
         <div class="fs-card">${seatRows || `<div class="fs-none">${escHtml(tr("one gun"))}</div>`}</div>
         <div class="fs-card"><div class="fc-row">${assumed}</div></div>
-        <p class="fs-n">${escHtml(tr("these are granted, not found: this engine models no movement, no survival and no missed shot you would have missed"))} <a href="/support">${escHtml(tr("what is not modelled ↗"))}</a></p>
+        <p class="fs-n">${escHtml(tr("these are granted, not found: this engine models no movement, no survival and no missed shot you would have missed"))} <a href="/scope">${escHtml(tr("what is not modelled ↗"))}</a></p>
       </div>
       <div class="fight-floor">
         <div class="fs-h fs-h-mid">${escHtml(trF("the floor — {n} on it, as the fight opened", { n: bodies }))}</div>

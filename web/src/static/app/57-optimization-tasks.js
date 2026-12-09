@@ -278,7 +278,7 @@ async function openOptimizationReport(id) {
   if (!id) { optimizationReport = null; return; }
   const weapon = $("weapon").value;
   optimizationReport = { id, unavailable: true };
-  history.replaceState(null, "", `${weaponPath(weapon)}/optimizer?task-result=${encodeURIComponent(id)}`);
+  history.replaceState(null, "", localizedAppPath(`${weaponPath(weapon)}/optimizer?task-result=${encodeURIComponent(id)}`));
   const queue = await initUserTasks();
   const record = await queue.store.value(`artifact:${id}`);
   if (!record || record.request.weapon !== weapon) {
@@ -292,7 +292,7 @@ async function openOptimizationReport(id) {
   if (record.origin.search) {
     activeOptPreset = null; applyOptState(record.origin.search); optSeeded = true; renderOpt();
   }
-  history.replaceState(null, "", `${weaponPath(weapon)}/optimizer?task-result=${encodeURIComponent(id)}`);
+  history.replaceState(null, "", localizedAppPath(`${weaponPath(weapon)}/optimizer?task-result=${encodeURIComponent(id)}`));
   renderOptimizationRecord(record);
 }
 

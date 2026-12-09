@@ -131,7 +131,7 @@ function renderRivenAnalyst() {
   const pending = pendingRivenAnalysis?.weapon === weapon ? pendingRivenAnalysis : null;
   pendingRivenAnalysis = null;
   if (asked || pending) {
-    history.replaceState(history.state, "", rivenAnalysisPath(weapon));
+    history.replaceState(history.state, "", localizedAppPath(rivenAnalysisPath(weapon)));
     openRivenAnalysisDialog(pending?.ids || [asked], pending?.ruler);
   }
 }

@@ -205,13 +205,10 @@ function initWeaponSearch() {
         localStorage.setItem("wfsim-lang", v);
         flushPresetSaves();
         stashForReload();
-        if (urlLocaleOf()) {
-          const base = stripLocalePrefix();
-          const next = (v === "en" ? base : "/" + v + (base === "/" ? "" : base)) + location.search + location.hash;
-          location.assign(next);
-          return;
-        }
-        location.reload();
+        const base = stripLocalePrefix();
+        const next = (v === "en" ? base : "/" + v + (base === "/" ? "" : base)) + location.search + location.hash;
+        if (next !== location.pathname + location.search + location.hash) location.assign(next);
+        else location.reload();
       },
     });
     // …AND THE COMPUTE PICKER BESIDE IT, drawn in the same deferred block and

@@ -198,7 +198,8 @@ export function localizeHtml(html, lang, basePath, modName, seo) {
   } else if (loc.pages && loc.pages[basePath]) {
     [title, desc] = loc.pages[basePath];
   }
-  return rewriteHead(html, { htmlLang: loc.html_lang, title, desc, canonical, routeLang: lang });
+  return rewriteHead(html, { htmlLang: loc.html_lang, title, desc, canonical, routeLang: lang })
+    .replace(/href="\/mechanics\/([a-z0-9-]+)"/g, `href="/${lang}/mechanics/$1"`);
 }
 
 /// The response for a request the site's files answer alone, or null for one
