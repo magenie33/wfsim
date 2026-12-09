@@ -98,8 +98,10 @@ runs:
       run: |
         set -euo pipefail
         if ! python scripts/build_site_app.py --check-inputs; then
-          python scripts/de_export.py fetch --lang en
-          python scripts/fetch_images.py
+          curl -sSfL "https://cdn.wfsim.app/build-cache/art-5c30d6c3bcfd6e92.tar.gz" -o "$RUNNER_TEMP/art.tgz"
+          echo "5c30d6c3bcfd6e92e2e9107788377c0853eeb059456b0200cbde24bc0c431c9c  $RUNNER_TEMP/art.tgz" | sha256sum -c --quiet
+          tar xzf "$RUNNER_TEMP/art.tgz" -C web/cache
+          rm "$RUNNER_TEMP/art.tgz"
           python scripts/build_site_app.py --check-inputs
           if [ -n "${COS_SECRET_ID:-}" ]; then
             python scripts/build_cache.py push
