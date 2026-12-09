@@ -94,4 +94,21 @@ await ime("preset switcher", "/weapons/Rubico_Prime/builder", "#dd-search", `
   window.__imePresetCount = ddReg.get("dd-preset-builder-builds").items.length;`, "绝路", `
   return document.querySelectorAll("#dd-menu .opt[data-v]").length === window.__imePresetCount;`);
 
+await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 800, deviceScaleFactor: 2, mobile: true });
+await app.load("/weapons/Torid/builder");
+const phone = await evaluate(`(() => {
+  accountState = { providers: ["email"], account: null, loaded: true };
+  renderAccountEntry();
+  const search = document.querySelector(".topbar-inner #wsearch-input");
+  const box = search.getBoundingClientRect();
+  search.focus();
+  const visible = ["#account", "#menu-toggle"].every(selector => {
+    const r = document.querySelector(selector).getBoundingClientRect();
+    return r.width > 0 && r.left >= 0 && r.right <= 360.5;
+  });
+  return { width: box.width, focused: document.activeElement === search, visible, page: document.documentElement.scrollWidth };
+})()`);
+check("the phone topbar fits the account, menu and a usable search field",
+  phone.width >= 120 && phone.focused && phone.visible && phone.page <= 360, JSON.stringify(phone));
+
 await app.finish("a search box takes a Chinese input method");
