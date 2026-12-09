@@ -31,7 +31,7 @@ function onTyped(el, fn) {
 /// signature, which names who shared it.
 let SHORT_SHARE_SIG = null;
 let SHORT_SHARE_ID = (() => {
-  const m = location.pathname.match(/^(\/weapons\/[^/]+)\/s\/([0-9A-Za-z]{10})(?:\/([0-9A-Za-z]{8}))?\/?$/);
+  const m = location.pathname.match(/^((?:\/(?:zh|tc|pt|es|ja|ko|ru))?\/weapons\/[^/]+)\/s\/([0-9A-Za-z]{10})(?:\/([0-9A-Za-z]{8}))?\/?$/);
   if (!m) return null;
   history.replaceState(null, "", m[1]);
   SHORT_SHARE_SIG = m[3] || null;

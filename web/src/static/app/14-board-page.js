@@ -175,7 +175,7 @@ function benchWriteUrl() {
   if (benchMeasuredOnly) p.set("measured", "1");
   if (benchQuery) p.set("q", benchQuery);
   const q = p.toString();
-  if (/^\/benchmark\/?$/.test(location.pathname) && location.search !== (q ? "?" + q : "")) {
+  if (/^\/benchmark\/?$/.test(stripLocalePrefix(location.pathname)) && location.search !== (q ? "?" + q : "")) {
     history.replaceState(history.state, "", location.pathname + (q ? "?" + q : ""));
   }
 }

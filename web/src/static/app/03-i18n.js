@@ -32,7 +32,7 @@ function stripLocalePrefix(path = location.pathname) {
 function localizedAppPath(path, prefix = urlLocalePrefix()) {
   if (!prefix || typeof path !== "string" || !path.startsWith("/") || path.startsWith("//")) return path;
   if (URL_LOCALE_RE.test(path)) return path;
-  if (/^\/(?:api|asset|pkg|ocr|lib|img|pol|og|partners|board|stats|appraise|nona|privacy|terms|refunds|\.well-known)(?:\/|$)/.test(path)) return path;
+  if (/^\/(?:api|asset|pkg|ocr|lib|img|pol|og|partners|board|stats|appraise|nona|contributors\/card|privacy|terms|refunds|\.well-known)(?:\/|$)/.test(path)) return path;
   if (path === "/" || path.startsWith("/?") || path.startsWith("/#")) return prefix + (path === "/" ? "" : path.slice(1));
   return prefix + path;
 }
@@ -52,6 +52,16 @@ function detectLang() {
 const ROUTE_LANG = (typeof window !== "undefined" && LOCALES.includes(window.__wfsimRouteLang) && window.__wfsimRouteLang !== "en")
   ? window.__wfsimRouteLang : urlLocaleOf();
 let LANG = ROUTE_LANG || localStorage.getItem("wfsim-lang") || detectLang();
+// Keep the address bar aligned with the active non-English locale on initial
+// entry so non-English sessions always run under `/<lang>...` while English
+// stays at the unprefixed root.
+if (typeof location !== "undefined" && typeof history !== "undefined" && !ROUTE_LANG && LANG && LANG !== "en") {
+  const cur = location.pathname + location.search + location.hash;
+  const synced = localizedAppPath(cur, "/" + LANG);
+  if (synced !== cur) {
+    try { history.replaceState(history.state, "", synced); } catch (_) { /* non-http context */ }
+  }
+}
 let I18N = null; // active locale's core overlay, fetched in init()
 // EVERY OTHER LOCALE'S NAMES, for SEARCH ONLY — never for display.
 // Loaded lazily via `/api/i18n/names` (names + riven_words only, never UI or
