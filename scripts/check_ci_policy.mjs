@@ -47,7 +47,7 @@ for (const extra of ['optimizer/src/search.rs', 'webapi/src/optimize.rs', 'Cargo
   assert.equal(classify([sitePackaging, extra]).deep, true, sitePackaging + ' mixed with ' + extra);
 assert.equal(classify([sitePackaging], true).deep, true);
 assert.equal(classify([sitePackaging], false, false).deep, true);
-for (const path of ['LICENSE-DATA.md', 'docs/creator-use.html']) {
+for (const path of ['LICENSE-DATA.md', 'docs/creator-use.html', 'docs/reuse/zh.html', 'docs/reuse/ja.html']) {
   assert.deepEqual(classify([path]).jobs, PRODUCT_JOBS, path + ' retains every ordinary correctness job');
   assert.equal(classify([path]).deep, false, path + ' states reuse permissions without changing search');
   for (const extra of ['optimizer/src/search.rs', 'webapi/src/optimize.rs', 'Cargo.lock',

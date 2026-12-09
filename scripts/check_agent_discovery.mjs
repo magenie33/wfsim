@@ -72,11 +72,31 @@ check("llms.txt links to warframes.md, companions.md, and all 8 languages",
   ["zh", "tc", "ja", "ko", "pt", "es", "ru"].every((l) => read("llms.txt").includes(`${SITE}/${l}`)));
 check("weapon markdown twins carry official localized names across languages",
   read("weapons/Torid.md").includes("托里德") && read("weapons/Torid.md").includes("Торид"));
-check("creator and crawler permissions are published and discoverable",
+const reuseHreflangs = [
+  ["en", "en", "/reuse"],
+  ["zh", "zh-Hans", "/zh/reuse"],
+  ["tc", "zh-Hant", "/tc/reuse"],
+  ["ja", "ja", "/ja/reuse"],
+  ["ko", "ko", "/ko/reuse"],
+  ["pt", "pt", "/pt/reuse"],
+  ["es", "es", "/es/reuse"],
+  ["ru", "ru", "/ru/reuse"],
+];
+check("creator, integration and sponsorship reuse policy is published in all 8 languages with twins and sitemaps",
   served(SITE + "/reuse/index.html") &&
   read("reuse/index.html").includes(readFileSync(resolve(ROOT, "docs/creator-use.html"), "utf8").trim()) &&
   read("terms/index.html").includes('href="/reuse"') &&
-  [robots, read("llms.txt"), read("weapons/Braton.md")].every((body) => body.includes(SITE + "/reuse")));
+  [robots, read("llms.txt"), read("weapons/Braton.md")].every((body) => body.includes(SITE + "/reuse")) &&
+  reuseHreflangs.every(([code, _hfl, p]) => {
+    const html = read(`${p.slice(1)}/index.html`);
+    const sm = read(`sitemap-${code}.xml`);
+    return existsSync(resolve(ROOT, `site${p}.md`)) &&
+      html.includes(`<link rel="canonical" href="${SITE}${p}">`) &&
+      html.includes(`<link rel="alternate" type="text/markdown" href="${p}.md">`) &&
+      html.includes(`hreflang="x-default" href="${SITE}/reuse"`) &&
+      reuseHreflangs.every(([, ahfl, ap]) => html.includes(`hreflang="${ahfl}" href="${SITE}${ap}"`)) &&
+      sm.includes(`<loc>${SITE}${p}</loc>`);
+  }));
 check("the page's head points at it", /<link rel="ai-catalog" href="\/\.well-known\/ai-catalog\.json"/.test(read("index.html")));
 
 const card = JSON.parse(read(".well-known/agent-card.json"));

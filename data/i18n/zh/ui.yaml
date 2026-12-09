@@ -786,6 +786,7 @@ ui:
   "Arsenal": 军械库
   "Benchmark": 基准榜
   "Mechanics": 机制
+  "Reuse": 引用与合作
   "Before the fight": 战前
   # UTILITY. Game terms are DE's own Chinese (dict.zh.json):
   # Void Fissure 虚空裂缝, Railjack 航道星舰, Arbitration 仲裁.

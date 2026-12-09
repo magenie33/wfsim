@@ -583,7 +583,7 @@ serves it:
 | `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server` | RFC 9728 and RFC 8414, the second with auth.md's `agent_auth` block, from the same constants as `/auth.md` |
 | `/robots.txt` | search, AI retrieval and AI model indexing allowed on public pages and markdown twins; dynamic `/api/` endpoints outside `/api/board/pages` disallowed |
 | `/<INDEXNOW_KEY>.txt` | IndexNow host verification key (`scripts/ping_indexnow.py` submits updated sitemap URLs on release) |
-| `/reuse` | the English creator grant, citation instructions, crawler preferences and commercial licensing contact |
+| `/reuse`, `/<locale>/reuse`, each with its `.md` twin | creator grant, third-party integration rules, crawler preferences, licensing and sponsorship boundaries (8 languages; English controls) |
 | `/.well-known/http-message-signatures-directory` | the Web Bot Auth key directory (§"Web Bot Auth"), drawn by `worker/bot_auth.js` |
 
 A page with a twin (`markdownTwin` in `worker/index.js`) answers

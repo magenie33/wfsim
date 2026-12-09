@@ -2200,6 +2200,7 @@ def prerender(flagged: str, catalog: Path, release: str) -> None:
     ))
 
     method_urls = ship_method(flagged, release)
+    reuse_urls = ship_reuse(flagged)
     style_href = re.search(r'href="(/asset/style\.[^"]+\.css)"', flagged).group(1)
     mechanics_urls, mechanics_entries = mechanics_site.ship_mechanics(
         ROOT, APP, SITE, style_href, roster(), wiki_path, put, og_card_fn=og_card, release=release
@@ -2211,7 +2212,7 @@ def prerender(flagged: str, catalog: Path, release: str) -> None:
                        + [u[len(SITE):] for u in companion_urls])
     articles_by_lang = {code: [] for code, _, _ in SEO_LOCALES}
     articles_by_lang["en"] = []
-    for url in method_urls + mechanics_urls:
+    for url in method_urls + reuse_urls + mechanics_urls:
         prefix = url.removeprefix(SITE + "/").split("/", 1)[0]
         articles_by_lang[prefix if prefix in articles_by_lang else "en"].append(url)
     en_urls = [SITE + p for p in localized_paths] + articles_by_lang["en"]
@@ -2244,7 +2245,7 @@ def prerender(flagged: str, catalog: Path, release: str) -> None:
     named = ", ".join("/" + path for path, *_ in shell_pages)
     print(f"prerendered {weapon_count} weapon pages + "
           f"{len(frame_urls)} Warframe pages + {len(companion_urls)} companion pages + /weapons + "
-          f"{named} + {len(method_urls)} method pages + {len(mechanics_urls)} mechanics pages + "
+          f"{named} + {len(method_urls)} method pages + {len(reuse_urls)} reuse pages + {len(mechanics_urls)} mechanics pages + "
           f"{len(sitemap_locs)} sitemaps + robots.txt + seo-i18n.json — "
           f"{WROTE[0]} written, {WROTE[1]} already current")
 
@@ -2647,10 +2648,99 @@ def ship_legal(flagged: str, slug: str, title: str, description: str, body: str)
 """)
 
 
+REUSE_LOCALES: tuple[tuple[str, str, str, str, str, str], ...] = (
+    ("en", "en", "en", "docs/creator-use.html",
+     "Using, citing and partnering with WFSim",
+     "Permissions for creator quotations, third-party integrations, automated access, licensing and sponsorships."),
+    ("zh", "zh-Hans", "zh-Hans", "docs/reuse/zh.html",
+     "WFSim 使用、引用与合作声明",
+     "WFSim 创作者引用、第三方应用与机器人集成、AI 检索、开源/商业授权与品牌赞助边界说明。"),
+    ("tc", "zh-Hant", "zh-Hant", "docs/reuse/tc.html",
+     "WFSim 使用、引用與合作聲明",
+     "WFSim 創作者引用、第三方 App 與機器人整合、AI 檢索、開源／商業授權與品牌贊助邊界說明。"),
+    ("ja", "ja", "ja", "docs/reuse/ja.html",
+     "WFSim の利用・引用・パートナーシップ方針",
+     "クリエイター引用、サードパーティ連携、検索・AI 利用、ライセンスおよびスポンサーシップ方針。"),
+    ("ko", "ko", "ko", "docs/reuse/ko.html",
+     "WFSim 이용, 인용 및 파트너십 안내",
+     "크리에이터 인용, 서드파티 앱·봇 연동, 검색·AI 접근, 라이선스 및 스폰서십 기준 안내."),
+    ("pt", "pt-BR", "pt", "docs/reuse/pt.html",
+     "Uso, citação e parcerias com o WFSim",
+     "Permissões para criadores, apps de terceiros, bots, indexação por IA, licenciamento e patrocínios."),
+    ("es", "es", "es", "docs/reuse/es.html",
+     "Uso, citación y colaboraciones con WFSim",
+     "Permisos para creadores, apps y bots de terceros, indexación por IA, licencias y patrocinios."),
+    ("ru", "ru", "ru", "docs/reuse/ru.html",
+     "Использование, цитирование и партнёрство с WFSim",
+     "Условия цитирования, интеграции приложений и ботов, ИИ-индексации, лицензирования и спонсорства."),
+)
+
+
+def _reuse_html_to_md(body_html: str) -> str:
+    """Convert the constrained semantic HTML in `docs/creator-use.html` and `docs/reuse/*.html` to clean markdown."""
+    text = body_html.strip()
+    text = re.sub(r'<a\s+href="([^"]+)"[^>]*>(.*?)</a>',
+                  lambda m: f"[{m.group(2)}]({SITE + m.group(1) if m.group(1).startswith('/') else m.group(1)})",
+                  text, flags=re.S)
+    text = re.sub(r"<(?:b|strong)>(.*?)</(?:b|strong)>", r"**\1**", text, flags=re.S)
+    text = re.sub(r"<em>(.*?)</em>", r"*\1*", text, flags=re.S)
+    text = re.sub(r"<code>(.*?)</code>", r"`\1`", text, flags=re.S)
+    text = re.sub(r"<h1>(.*?)</h1>\s*", r"# \1\n\n", text, flags=re.S)
+    text = re.sub(r"<h2>(.*?)</h2>\s*", r"## \1\n\n", text, flags=re.S)
+    text = re.sub(r"<ul>\s*", "", text)
+    text = re.sub(r"\s*</ul>\s*", "\n\n", text)
+    text = re.sub(r"<li>(.*?)</li>\s*", lambda m: "- " + re.sub(r"\s+", " ", m.group(1)).strip() + "\n", text, flags=re.S)
+    text = re.sub(r"<p>(.*?)</p>\s*", lambda m: re.sub(r"\s+", " ", m.group(1)).strip() + "\n\n", text, flags=re.S)
+    text = re.sub(r"<[^>]+>", "", text)
+    return html_mod.unescape(text).strip() + "\n"
+
+
+def ship_reuse(flagged: str) -> list[str]:
+    """The reuse & partnership policy in all 8 languages (`/reuse` and `/<lang>/reuse`) with `.md` twins."""
+    style = re.search(r'href="(/asset/style\.[^"]+\.css)"', flagged).group(1)
+    at = lambda code: "/reuse" if code == "en" else f"/{code}/reuse"
+    alternates = (
+        "".join(f'<link rel="alternate" hreflang="{hfl}" href="{SITE}{at(code)}">\n'
+                for code, _hl, hfl, *_ in REUSE_LOCALES)
+        + f'<link rel="alternate" hreflang="x-default" href="{SITE}/reuse">\n'
+    )
+    urls = []
+    for code, html_lang, _hfl, src_rel, title, desc in REUSE_LOCALES:
+        body = (ROOT / src_rel).read_text(encoding="utf-8").strip()
+        home_href = "/" if code == "en" else f"/{code}"
+        others = " · ".join(
+            f'<a href="{at(c)}" lang="{hl}">{LOCALE_NAMES[c]}</a>'
+            for c, hl, *_ in REUSE_LOCALES if c != code
+        )
+        put(APP / at(code).lstrip("/") / "index.html", f"""<!doctype html>
+<html lang="{html_lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{html_mod.escape(title)} | WFSim</title>
+<meta name="description" content="{html_mod.escape(desc)}">
+<link rel="canonical" href="{SITE}{at(code)}">
+{alternates}<link rel="alternate" type="text/markdown" href="{at(code)}.md">
+<link rel="stylesheet" href="{style}">
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<style>.legal{{max-width:720px;margin:0 auto;padding:32px 16px 64px;line-height:1.6}}
+.legal h1{{margin-top:0}}.legal a{{color:var(--accent)}}.legal .lang-bar{{font-size:.92em;opacity:.88}}</style>
+</head>
+<body>
+<main class="legal">
+<p><a href="{home_href}">WFSim</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="{at(code)}">Using and citing WFSim</a> · <a href="/refunds">Refunds</a></p>
+<p class="lang-bar">{others}</p>
+{body}
+</main>
+</body>
+</html>
+""")
+        put(APP / f"{at(code).lstrip('/')}.md", _reuse_html_to_md(body))
+        urls.append(SITE + at(code))
+    return urls
+
+
 def ship_privacy(flagged: str) -> None:
-    ship_legal(flagged, "reuse", "Using and citing WFSim",
-               "Permissions for creator quotations, automated access and commercial reuse.",
-               (ROOT / "docs/creator-use.html").read_text(encoding="utf-8"))
     ship_legal(flagged, "privacy", "Privacy",
                "What WFSim keeps about a person, with and without an account, and how to remove it.", PRIVACY_BODY)
     # THE BODY IS AN EXTENSION'S, filled in by the site's worker
@@ -2836,7 +2926,8 @@ def ship_agent_files(by_slot: dict, mechanics_entries: list[dict] = (),
              f"- [All weapons]({SITE}/weapons.md): every weapon WFSim models, by slot\n"
              f"- [All Warframes]({SITE}/warframes.md): every Warframe builder page ({len(frame_specs)} frames)\n"
              f"- [All companions]({SITE}/companions.md): every companion host builder page ({len(companion_specs)} companions)\n"
-             f"- [Using and citing WFSim]({SITE}/reuse): creator quotations, AI indexing and licensing\n"
+             f"- [Using and citing WFSim]({SITE}/reuse): creator quotations, third-party integrations, AI indexing, licensing and sponsorships (8 languages: "
+             + ", ".join(f"[{LOCALE_NAMES[c]}]({SITE}/{c}/reuse)" for c, _, _ in SEO_LOCALES) + ")\n"
              f"- [Weapon lookup skill]({SITE}/.well-known/agent-skills/{SKILL_NAME}/SKILL.md): "
              "how to read a weapon's page and the board\n"
              f"- [Published board catalog]({BOARD_CATALOG}): ranks and revisions by weapon and ruler\n"

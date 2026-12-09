@@ -34,6 +34,8 @@ const NON_SEARCH_TOOLS = ['scripts/check_weapon_search.mjs', 'scripts/fetch_inbo
   'scripts/check_cla.mjs', 'scripts/check_cla.test.mjs',
   'scripts/build_site_app.py',
   'LICENSE-DATA.md', 'docs/creator-use.html',
+  'docs/reuse/zh.html', 'docs/reuse/tc.html', 'docs/reuse/ja.html', 'docs/reuse/ko.html',
+  'docs/reuse/pt.html', 'docs/reuse/es.html', 'docs/reuse/ru.html',
   'scripts/check_time_storage.mjs',
   'tests/golden/M132-vermisplicer-secondary-status.json', 'docs/measurements/M132-vermisplicer-secondary-status.md',
   'scripts/engine_compare.py', 'scripts/check_engine_compare.py', 'tests/fixtures/engine-compare/calls.json',

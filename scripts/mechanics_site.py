@@ -2661,10 +2661,11 @@ def ship_mechanics(
             }
             calc_anchor = calc_anchors.get(art.get("widget"), "")
             calc_md_part = f" | Simulator: {art_url}{calc_anchor}" if calc_anchor else ""
+            reuse_path = "/reuse" if lang == "en" else f"/{lang}/reuse"
             md_meta_hdr = (
-                f"> 出处：WFSim 机制百科 | 原文：{art_url}{calc_md_part} | 更新：{art['updated']} | English：{alt_art_url} | 引用说明：{site_url}/reuse\n\n"
+                f"> 出处：WFSim 机制百科 | 原文：{art_url}{calc_md_part} | 更新：{art['updated']} | English：{alt_art_url} | 引用说明：{site_url}{reuse_path}\n\n"
                 if lang == "zh"
-                else f"> Source: WFSim Mechanics Reference | Canonical: {canonical_url}{calc_md_part} | Updated: {art['updated']} | {'中文' if lang == 'en' else 'English'}: {alt_art_url} | Reuse: {site_url}/reuse\n\n"
+                else f"> Source: WFSim Mechanics Reference | Canonical: {canonical_url}{calc_md_part} | Updated: {art['updated']} | {'中文' if lang == 'en' else 'English'}: {alt_art_url} | Reuse: {site_url}{reuse_path}\n\n"
             )
             linked_md = md_meta_hdr + link_markdown_body(raw_md, linkers[render_lang], site_url) + cat_md
             put_fn(app_dir / md_twin_path.lstrip("/"), linked_md)
@@ -2712,7 +2713,7 @@ def ship_mechanics(
             )
             cite_box_html = (
                 f'<section class="mech-cite"><h3>◈ {html_mod.escape(t("cite_title"))}</h3>'
-                f'<p>{html_mod.escape(t("cite_note"))} <a href="/reuse">{html_mod.escape(t("reuse_lbl"))} →</a></p>'
+                f'<p>{html_mod.escape(t("cite_note"))} <a href="{reuse_path}">{html_mod.escape(t("reuse_lbl"))} →</a></p>'
                 f'<div class="mech-cite-acts">'
                 f'<button type="button" class="mech-btn" data-copy="{html_mod.escape(cite_credit, quote=True)}">{html_mod.escape(t("copy_credit"))}</button>'
                 f'<button type="button" class="mech-btn" data-copy="{html_mod.escape(cite_md, quote=True)}">{html_mod.escape(t("copy_md"))}</button>'

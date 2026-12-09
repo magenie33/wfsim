@@ -9,7 +9,7 @@
 // the twin to `Accept: text/markdown`, and names it and the discovery documents
 // in a `Link` header either way — docs/AGENT.md §Machine-readable.
 
-const ARTICLE_PAGE = /^(?:\/(?:zh|tc|ja|ko|pt|es|ru))?\/(?:method|mechanics(?:\/[a-z0-9-]+)?)$/;
+const ARTICLE_PAGE = /^(?:\/(?:zh|tc|ja|ko|pt|es|ru))?\/(?:method|reuse|mechanics(?:\/[a-z0-9-]+)?)$/;
 
 /// The twin of a page that has one, or null.
 function markdownTwin(path) {
@@ -207,7 +207,7 @@ export async function edgeServe(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
   const read = request.method === "GET" || request.method === "HEAD";
-  const legacy = read && /^\/(mechanics|method)\/(zh|tc|ja|ko|pt|es|ru)((?:\/[a-z0-9-]+)?(?:\.md)?)(?:\/index\.html|\/)?$/.exec(path);
+  const legacy = read && /^\/(mechanics|method|reuse)\/(zh|tc|ja|ko|pt|es|ru)((?:\/[a-z0-9-]+)?(?:\.md)?)(?:\/index\.html|\/)?$/.exec(path);
   if (legacy) {
     url.pathname = `/${legacy[2]}/${legacy[1]}${legacy[3]}`;
     return Response.redirect(url.toString(), 308);
@@ -223,6 +223,10 @@ export async function edgeServe(request, env) {
     if (rest.length > 1 && rest.endsWith("/")) rest = rest.slice(0, -1);
     if (path.endsWith("/") && markdownTwin("/" + lang + rest)) {
       url.pathname = path.slice(0, -1);
+      return Response.redirect(url.toString(), 308);
+    }
+    if (rest === "/privacy" || rest === "/terms" || rest === "/refunds") {
+      url.pathname = rest;
       return Response.redirect(url.toString(), 308);
     }
     if (rest.startsWith("/api/") || HASHED.some((p) => rest.startsWith(p))) return null;

@@ -40,8 +40,8 @@ const front = jsonc("wrangler.edge.jsonc");
 check("the edge serves the same assets, routed the same way",
   JSON.stringify(front.assets) === JSON.stringify(back.assets),
   `${JSON.stringify(front.assets)} against ${JSON.stringify(back.assets)}`);
-check("mechanics routes run worker first for Accept: text/markdown and canonical Link headers",
-  ["/mechanics", "/mechanics/*", "/mechanics.md"].every((r) => (front.assets.run_worker_first || []).includes(r)),
+check("mechanics and reuse routes run worker first for Accept: text/markdown and canonical Link headers",
+  ["/mechanics", "/mechanics/*", "/mechanics.md", "/reuse", "/reuse/*", "/reuse.md"].every((r) => (front.assets.run_worker_first || []).includes(r)),
   JSON.stringify(front.assets.run_worker_first));
 check("the edge is not placed", !front.placement, JSON.stringify(front.placement));
 const binding = (front.services || []).find((s) => s.binding === "BACKEND");
@@ -56,12 +56,18 @@ check("the two agree on the runtime", front.compatibility_date === back.compatib
 const FILES = {
   "/index.md": "text/markdown",
   "/zh/method.md": "text/markdown",
+  "/reuse.md": "text/markdown",
+  "/zh/reuse.md": "text/markdown",
+  "/ja/reuse.md": "text/markdown",
   "/mechanics.md": "text/markdown",
   "/zh/mechanics/beam-weapons.md": "text/markdown",
   "/ja/mechanics/beam-weapons.md": "text/markdown",
   "/tc/mechanics/beam-weapons.md": "text/markdown",
   "/pkg/live.wasm": "application/wasm",
   "/": "text/html",
+  "/reuse": "text/html",
+  "/zh/reuse": "text/html",
+  "/ja/reuse": "text/html",
   "/mechanics": "text/html",
   "/zh/mechanics/beam-weapons": "text/html",
   "/ja/mechanics/beam-weapons": "text/html",
@@ -128,6 +134,28 @@ check("the old method twin redirects to its prefixed URL", methodRedirect.status
   methodRedirect.headers.get("location") === "https://wfsim.app/zh/method.md?from=docs");
 const methodPage = await edgeServe(get("/zh/method", { accept: "text/markdown" }), env);
 check("the translated method serves its own twin", await methodPage.text() === "/zh/method.md");
+const reuseHtml = await edgeServe(get("/reuse"), env);
+check("reuse policy is served at the edge with its markdown twin named",
+  reuseHtml && reuseHtml.status === 200 && (reuseHtml.headers.get("link") || "").includes("/reuse.md"),
+  reuseHtml && reuseHtml.headers.get("link"));
+const reuseZhHtml = await edgeServe(get("/zh/reuse"), env);
+check("localized /zh/reuse serves its own pre-rendered HTML instead of falling back to English",
+  reuseZhHtml && reuseZhHtml.status === 200 && await reuseZhHtml.text() === "/zh/reuse");
+const reuseJaMd = await edgeServe(get("/ja/reuse", { accept: "text/markdown" }), env);
+check("localized /ja/reuse serves its markdown twin on Accept: text/markdown",
+  reuseJaMd && (reuseJaMd.headers.get("content-type") || "").startsWith("text/markdown") && await reuseJaMd.text() === "/ja/reuse.md");
+const reuseZhCanon = await edgeServe(get("/zh/reuse.md"), env);
+check("direct /zh/reuse.md twin names /zh/reuse as canonical",
+  reuseZhCanon && (reuseZhCanon.headers.get("link") || "").includes("https://wfsim.app/zh/reuse"),
+  reuseZhCanon && reuseZhCanon.headers.get("link"));
+const reuseRedirect = await edgeServe(get("/reuse/zh?from=partner"), env);
+check("legacy /reuse/zh redirects 308 to /zh/reuse keeping query",
+  reuseRedirect?.status === 308 && reuseRedirect.headers.get("location") === "https://wfsim.app/zh/reuse?from=partner");
+for (const doc of ["/privacy", "/terms", "/refunds"]) {
+  const locLegal = await edgeServe(get("/zh" + doc + "?ref=app"), env);
+  check("localized legal route /zh" + doc + " redirects 308 to canonical " + doc,
+    locLegal?.status === 308 && locLegal.headers.get("location") === "https://wfsim.app" + doc + "?ref=app");
+}
 const wasm = await edgeServe(get("/pkg/live.wasm"), env);
 check("a hashed file is the edge's", wasm && wasm.status === 200, wasm && wasm.status);
 const gone = await edgeServe(get("/pkg/gone.wasm"), env);
