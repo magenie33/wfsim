@@ -31,8 +31,9 @@ function stripLocalePrefix(path = location.pathname) {
 }
 function localizedAppPath(path, prefix = urlLocalePrefix()) {
   if (!prefix || typeof path !== "string" || !path.startsWith("/") || path.startsWith("//")) return path;
-  if (URL_LOCALE_RE.test(path)) return path;
-  if (/^\/(?:api|asset|pkg|ocr|lib|img|pol|og|partners|board|stats|appraise|nona|contributors\/card|privacy|terms|refunds|\.well-known)(?:\/|$)/.test(path)) return path;
+  const pathname = path.split(/[?#]/, 1)[0];
+  if (URL_LOCALE_RE.test(pathname)) return path;
+  if (/^\/(?:api|asset|pkg|ocr|lib|img|pol|og|partners|board|stats|appraise|nona|contributors\/card|privacy|terms|refunds|\.well-known)(?:\/|$)/.test(pathname)) return path;
   if (path === "/" || path.startsWith("/?") || path.startsWith("/#")) return prefix + (path === "/" ? "" : path.slice(1));
   return prefix + path;
 }
