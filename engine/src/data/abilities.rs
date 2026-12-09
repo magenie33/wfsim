@@ -114,15 +114,26 @@ pub enum AbilityEffect {
         excludes_incarnon_form: bool,
         excludes_battery: bool,
     },
-    /// AMMO EFFICIENCY (Energized Munitions). Not a damage bracket at all — it
-    /// divides what a shot costs the magazine, so what it buys is RELOADS not
-    /// taken, which this sim already prices.
-    ///
-    /// It MULTIPLIES with the other sources rather than adding: "Stacks
-    /// multiplicatively with other sources of Ammo Efficiency" (wiki). What
-    /// multiplies is the COST, so two sources compose as `1 - (1-a)(1-b)` —
-    /// see `fight::ammo_efficiency`, the one place that combines them.
+    /// AMMO EFFICIENCY (Energized Munitions). Multiplies cost with other sources.
     AmmoEfficiency(f64),
+    /// Additive weapon base damage (Serration / Pressure Point bucket:
+    /// Madurai Void Strike +1000%, Naramon Lethal Levitation +200%).
+    BaseDamage(f64),
+    /// Additive modded critical chance (True Steel / Blood Rush bucket:
+    /// Naramon Killer's Rush +50% on melee).
+    ModdedCritChance(f64),
+    /// Additive modded status chance (Rifle Aptitude / 60/60 bucket:
+    /// Zid-an Asheir +6%/hit up to +300%).
+    ModdedStatusChance(f64),
+    /// Additive melee combo count chance (Quickening bucket:
+    /// Naramon Opening Slam +100%).
+    ComboCountChance(f64),
+    /// Additive ammo efficiency (same `-consume_rate` bucket as Primary Crux:
+    /// Madurai Void Fuel +40%, Zid-an Haras +48%).
+    AdditiveAmmoEfficiency(f64),
+    /// Separate multiplicative headshot multiplier applied AFTER modded
+    /// headshot multipliers (Zenurik Temporal Shot: +1.0 = x2.00 on headshots).
+    MarkedHeadshotMultiplier(f64),
 }
 
 /// One selectable buff, as the data declares it.
@@ -658,6 +669,12 @@ pub fn resolve(
                 AbilityEffect::FlatCritChance(v) => AbilityEffect::FlatCritChance(scale(v)),
                 AbilityEffect::FinalCritDamage(v) => AbilityEffect::FinalCritDamage(scale(v)),
                 AbilityEffect::FireRate(v) => AbilityEffect::FireRate(scale(v)),
+                AbilityEffect::BaseDamage(v) => AbilityEffect::BaseDamage(scale(v)),
+                AbilityEffect::ModdedCritChance(v) => AbilityEffect::ModdedCritChance(scale(v)),
+                AbilityEffect::ModdedStatusChance(v) => AbilityEffect::ModdedStatusChance(scale(v)),
+                AbilityEffect::ComboCountChance(v) => AbilityEffect::ComboCountChance(scale(v)),
+                AbilityEffect::AdditiveAmmoEfficiency(v) => AbilityEffect::AdditiveAmmoEfficiency(scale(v)),
+                AbilityEffect::MarkedHeadshotMultiplier(v) => AbilityEffect::MarkedHeadshotMultiplier(v),
                 AbilityEffect::ExtraHit {
                     element,
                     fraction,
@@ -951,6 +968,78 @@ pub fn ammo_efficiency_at(list: &[ActiveAbility], t: f64) -> f64 {
         })
         .product();
     1.0 - cost
+}
+
+/// Additive weapon base damage from live buffs (Void Strike, Lethal Levitation).
+pub fn base_damage_at(list: &[ActiveAbility], t: f64) -> f64 {
+    list.iter()
+        .filter(|a| a.live_at(t))
+        .flat_map(|a| a.effects.iter())
+        .filter_map(|e| match *e {
+            AbilityEffect::BaseDamage(v) => Some(v),
+            _ => None,
+        })
+        .sum()
+}
+
+/// Additive modded critical chance from live buffs (Killer's Rush).
+pub fn modded_crit_at(list: &[ActiveAbility], t: f64) -> f64 {
+    list.iter()
+        .filter(|a| a.live_at(t))
+        .flat_map(|a| a.effects.iter())
+        .filter_map(|e| match *e {
+            AbilityEffect::ModdedCritChance(v) => Some(v),
+            _ => None,
+        })
+        .sum()
+}
+
+/// Additive modded status chance from live buffs (Zid-an Asheir).
+pub fn modded_status_at(list: &[ActiveAbility], t: f64) -> f64 {
+    list.iter()
+        .filter(|a| a.live_at(t))
+        .flat_map(|a| a.effects.iter())
+        .filter_map(|e| match *e {
+            AbilityEffect::ModdedStatusChance(v) => Some(v),
+            _ => None,
+        })
+        .sum()
+}
+
+/// Additive melee combo count chance from live buffs (Opening Slam).
+pub fn combo_count_chance_at(list: &[ActiveAbility], t: f64) -> f64 {
+    list.iter()
+        .filter(|a| a.live_at(t))
+        .flat_map(|a| a.effects.iter())
+        .filter_map(|e| match *e {
+            AbilityEffect::ComboCountChance(v) => Some(v),
+            _ => None,
+        })
+        .sum()
+}
+
+/// Additive ammo efficiency from live buffs (Void Fuel, Zid-an Haras).
+pub fn additive_ammo_efficiency_at(list: &[ActiveAbility], t: f64) -> f64 {
+    list.iter()
+        .filter(|a| a.live_at(t))
+        .flat_map(|a| a.effects.iter())
+        .filter_map(|e| match *e {
+            AbilityEffect::AdditiveAmmoEfficiency(v) => Some(v),
+            _ => None,
+        })
+        .sum()
+}
+
+/// Separate multiplicative headshot multiplier (Temporal Shot: 1.0 + bonus).
+pub fn marked_headshot_at(list: &[ActiveAbility], t: f64) -> f64 {
+    list.iter()
+        .filter(|a| a.live_at(t))
+        .flat_map(|a| a.effects.iter())
+        .filter_map(|e| match *e {
+            AbilityEffect::MarkedHeadshotMultiplier(v) => Some(1.0 + v),
+            _ => None,
+        })
+        .product::<f64>()
 }
 
 /// One extra hit as the sim needs it: what element, what share of the instance

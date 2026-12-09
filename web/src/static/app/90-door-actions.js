@@ -340,7 +340,7 @@ const AGENT_ACTIONS = [
         return agentNo("not_simulatable", { argument: "node", because: "the fight cannot perform this node's action",
           alternatives: nodes.filter((x) => x.trigger).map((x) => x.id) });
       }
-      simulateNode(simulated);
+      simulateNode(n, simulated);
       return { node, state: nodeState(operatorNodes().o, n) };
     },
   },

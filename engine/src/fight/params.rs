@@ -610,6 +610,9 @@ pub struct FightParams {
     /// every melee weapon; the wiki names the handful that differ (Guandao
     /// Prime 6, Pulmonars 9, Vitrica 10) and the mods that extend it.
     pub combo_duration_seconds: f64,
+    /// Naramon Power Spike: hits lost per expired combo duration (`Some(5.0)`
+    /// under Naramon, `None` resets the counter to zero).
+    pub power_spike_decay: Option<f64>,
     /// …AND WHETHER IT IS STOPPED ALTOGETHER — see
     /// [`crate::build::loadout::ResolvedWeapon::combo_frozen`].
     pub combo_frozen: bool,

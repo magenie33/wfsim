@@ -133,7 +133,7 @@ impl ArcRuntime {
             events.sort_by(|a,b| a.0.total_cmp(&b.0));
             let due = events.partition_point(|(at, _)| *at <= until);
             for (at, amount) in events.drain(..due) {
-                if at > melee.combo_expiry { melee.combo_points = 0.0; }
+                melee.decay_at(active, at);
                 if !active.combo_frozen {
                     melee.combo_points += amount;
                     melee.combo_expiry = melee.combo_expiry.max(at + active.combo_duration_seconds);

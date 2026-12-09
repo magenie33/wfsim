@@ -113,15 +113,22 @@ pub enum Action {
     /// Cast a Warframe ability (`data/abilities/<id>.yaml`), or the one that
     /// summons this weapon (`summoned_by`). It costs the time it roots the frame.
     Cast { ability: String },
-    /// ONE TRIP TO THE OPERATOR AND BACK — Transference out, a Chained Sling
-    /// and/or the school's Operator ability, Transference back. One action,
-    /// because what it pays is conditioned on the trip ("Switching to Warframe
-    /// after a Chained Sling"; Molt Vigor's "next Warframe Ability Cast").
+    /// ONE TRIP TO THE OPERATOR AND BACK — Transference out, one or more
+    /// Operator actions (Chained Sling, Ability 1/2, Slam, Finisher, or Tauron
+    /// Strike), and Transference back.
     Operator {
         #[serde(default)]
         sling: bool,
         #[serde(default)]
         ability: bool,
+        #[serde(default)]
+        ability2: bool,
+        #[serde(default)]
+        slam: bool,
+        #[serde(default)]
+        finisher: bool,
+        #[serde(default)]
+        tauron: bool,
     },
 }
 
@@ -261,12 +268,20 @@ impl Rule {
     pub fn to_simc(&self) -> String {
         let act = match &self.action {
             Action::Cast { ability } => ability.clone(),
-            Action::Operator { sling, ability } => match (sling, ability) {
-                (true, true) => "operator_sling_ability".into(),
-                (true, false) => "operator_sling".into(),
-                (false, true) => "operator_ability".into(),
-                (false, false) => "operator".into(),
-            },
+            Action::Operator { sling, ability, ability2, slam, finisher, tauron } => {
+                let mut parts: Vec<&str> = Vec::new();
+                if *sling { parts.push("sling"); }
+                if *ability { parts.push("ability"); }
+                if *ability2 { parts.push("ability2"); }
+                if *slam { parts.push("slam"); }
+                if *finisher { parts.push("finisher"); }
+                if *tauron { parts.push("tauron"); }
+                if parts.is_empty() {
+                    "operator".into()
+                } else {
+                    format!("operator_{}", parts.join("_"))
+                }
+            }
             Action::Shoot => "shoot".into(),
             Action::Charged => "charged".into(),
             Action::AltFire => "alt_fire".into(),

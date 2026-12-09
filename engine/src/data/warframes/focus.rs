@@ -11,19 +11,33 @@ pub struct FocusNode {
     pub when: String,
     pub effects: Vec<FrameEffect>,
     pub tags: Vec<TagGrant>,
-    /// **THE OPERATOR ACTION THAT EARNS IT, and for how long** — set only on a
-    /// node the fight can SIMULATE. An action list naming the action earns it
-    /// (`data::casting`); otherwise it is assumed or not, as the Operator build
-    /// says.
+    /// **THE OPERATOR ACTION THAT EARNS IT, and for how long** — set on a
+    /// conditional node the fight can SIMULATE via `data::casting`.
     pub trigger: Option<(NodeTrigger, f64)>,
+    /// Cooldown in seconds between activations (e.g., Void Strike 40 s).
+    pub cooldown_seconds: Option<f64>,
 }
 
 /// An Operator action a Focus node is conditioned on (`data::apl::Action`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum NodeTrigger {
-    /// `Action::OperatorSling`.
+    /// Any Operator trip returning to the Warframe (`Action::Operator`).
+    OperatorReturn,
+    /// `Action::Operator { sling: true, .. }`.
     OperatorSling,
+    /// `Action::Operator { ability: true, .. }`.
+    #[serde(rename = "operator_ability_1")]
+    OperatorAbility1,
+    /// `Action::Operator { ability2: true, .. }`.
+    #[serde(rename = "operator_ability_2")]
+    OperatorAbility2,
+    /// `Action::Operator { slam: true, .. }`.
+    OperatorSlam,
+    /// `Action::Operator { finisher: true, .. }`.
+    OperatorFinisher,
+    /// `Action::Operator { tauron: true, .. }`.
+    TauronStrike,
 }
 
 /// **A WAYBOUND NODE — UNBOUND FROM ITS SCHOOL, AND PERMANENT.**
@@ -85,6 +99,8 @@ pub(super) struct RawNode {
     pub(super) trigger: Option<NodeTrigger>,
     #[serde(default)]
     pub(super) duration_seconds: Option<f64>,
+    #[serde(default)]
+    pub(super) cooldown_seconds: Option<f64>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -132,6 +148,7 @@ pub fn focus_schools() -> &'static [FocusSchool] {
                                     .collect(),
                                 tags: tags_of(p, &n.tags),
                                 trigger: n.trigger.zip(n.duration_seconds),
+                                cooldown_seconds: n.cooldown_seconds,
                             }
                         })
                         .collect(),

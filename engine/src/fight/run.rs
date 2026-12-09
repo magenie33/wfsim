@@ -567,6 +567,49 @@ pub fn run_once_traced(
         for seat in &mut seats { seat.arc.shared_native_random = Some(stream.clone()); }
     }
 
+    fn apply_operator_events(
+        events: Vec<crate::data::casting::OperatorEvent>,
+        bodies: &mut [Body],
+        aim_at: crate::rules::space::Vec2,
+        bespoke: &mut BespokeState,
+    ) {
+        use crate::data::casting::OperatorEvent;
+        for ev in events {
+            match ev {
+                OperatorEvent::ArmorStrip { fraction, radius } => {
+                    for b in bodies.iter_mut().filter(|b| !b.fallen) {
+                        if b.state.at.distance(aim_at) <= radius + 1e-9 {
+                            b.debuffs.canticle_armor_strip =
+                                (1.0 - (1.0 - b.debuffs.canticle_armor_strip) * (1.0 - fraction)).min(1.0);
+                        }
+                    }
+                }
+                OperatorEvent::ShieldStrip { radius } => {
+                    for b in bodies.iter_mut().filter(|b| !b.fallen) {
+                        if b.state.at.distance(aim_at) <= radius + 1e-9 && b.state.overguard <= 0.0 {
+                            b.state.shield = 0.0;
+                        }
+                    }
+                }
+                OperatorEvent::OverguardStrip { current_fraction } => {
+                    if let Some(b) = bodies.iter_mut().find(|b| !b.fallen) {
+                        if b.state.overguard > 0.0 {
+                            b.state.overguard = (b.state.overguard * (1.0 - current_fraction)).max(0.0);
+                        }
+                    }
+                }
+                OperatorEvent::Cloak { until } => {
+                    bespoke.invisible_until = bespoke.invisible_until.max(until);
+                }
+            }
+        }
+    }
+    for seat in &mut seats {
+        if let Some(ev) = seat.spool.frame.as_mut().map(crate::data::casting::FrameRuntime::take_operator_events) {
+            apply_operator_events(ev, &mut bodies, seat.params.aim_point(), &mut seat.bespoke);
+        }
+    }
+
     /// WHO ACTS NEXT — the earliest `next_t`, and a TIE GOES TO THE LOWER
     /// SEAT. Ties are not rare: two weapons on the same cadence share every
     /// instant, and without a stated order the replay would settle them in
@@ -780,9 +823,12 @@ pub fn run_once_traced(
                     None if guard => {
                         r.incoming.blocked += hit.damage;
                         if hit.damage > 0.0 && me.params.form.is_melee() && !me.params.combo_frozen {
-                            let chance = me.params.combo_count_chance + me.params.melee_perks.block_combo_chance + me.params.tenno.carried_block_combo;
+                            let chance = me.params.combo_count_chance
+                                + crate::data::abilities::combo_count_chance_at(&me.params.abilities_now(), hit.at)
+                                + me.params.melee_perks.block_combo_chance
+                                + me.params.tenno.carried_block_combo;
                             let gained = swing_combo_gain(1.0, 1.0, chance, me.params.combo_gain_chance, &mut |p| me.d.spine.chance(p));
-                            if hit.at > me.melee.combo_expiry { me.melee.combo_points = 0.0; }
+                            me.melee.decay_at(me.params, hit.at);
                             me.melee.combo_points += gained;
                             if gained > 0.0 { me.melee.combo_expiry = hit.at + me.params.combo_duration_seconds; }
                         }
@@ -1436,7 +1482,8 @@ pub fn run_once_traced(
         let combo_heat_q;
         let (qvec, pre_quantization) = match &active.combo_tier_heat {
             Some(cth) => {
-                if (t > me.melee.combo_expiry || active.combo_frozen) && me.melee.combo_points > 0.0 {
+                me.melee.decay_at(active, t);
+                if (me.melee.combo_points <= 0.0 || active.combo_frozen) && me.windows.combo_heat_stacks > 0 {
                     me.windows.combo_heat_stacks = 0;
                     me.windows.combo_heat_until = f64::NEG_INFINITY;
                     me.bespoke.last_combo_tier = melee_combo_multiplier_for(active, active.initial_combo).round().max(1.0) as u32;
@@ -1779,7 +1826,8 @@ pub fn run_once_traced(
                 )
             }
         };
-        let shot_head_landing = (1.0 + shot_hb) * (1.0 + shot_hi);
+        let marked_head = crate::data::abilities::marked_headshot_at(&me.params.abilities_now(), t);
+        let shot_head_landing = (1.0 + shot_hb) * (1.0 + shot_hi) * marked_head;
         // Field ticks due before this shot, with the buff state as of now.
         if me.fixed.uses_field_ctx
             || !entities.is_empty()
@@ -2205,6 +2253,9 @@ pub fn run_once_traced(
             for _ in 0..n {
                 bump_on_trigger(me.params, &mut me.buff_stacks, crate::model::BuffTrigger::AbilityCast, t, &mut me.d.spine);
             }
+        }
+        if let Some(ev) = me.spool.frame.as_mut().map(crate::data::casting::FrameRuntime::take_operator_events) {
+            apply_operator_events(ev, &mut bodies, me.params.aim_point(), &mut me.bespoke);
         }
         // WHERE THIS SEAT IS DUE NEXT. `next_shot_due` advanced `t` by this
         // weapon's cadence, which is this seat's clock and nobody else's.

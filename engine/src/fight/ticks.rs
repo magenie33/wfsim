@@ -1216,6 +1216,8 @@ fn process_due_ticks(
                                 0.0,
                             )
                         };
+                        let marked_head = crate::data::abilities::marked_headshot_at(&params.abilities_now(), now);
+                        let hi = (1.0 + hi) * marked_head - 1.0;
                         debuffs.radial_ticks.push(RadialTick {
                             owner: dot_owner,
                             dtype,

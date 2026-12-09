@@ -54,6 +54,7 @@ mod ceramic_dagger;
 mod okina;
 mod orbs_fields_beams;
 mod overguard_status;
+mod operator_focus;
 mod pellet_volley;
 mod perks_and_cards;
 mod precombat_list;
@@ -297,6 +298,7 @@ impl Default for FightParams {
             spends_combo: false,
             combo_multiplies_damage: false,
             combo_duration_seconds: 0.0,
+            power_spike_decay: None,
             combo_frozen: false,
             initial_combo: 0.0,
             melee_combo_initial: 0,

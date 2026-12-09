@@ -696,23 +696,26 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
     // has not attacked yet.
     if let Some(by) = wfsim_engine::data::weapons::spec(&info.id).and_then(|s| s.summoned_by.as_deref()) {
         let seated: Vec<&str> = tenno.augments.iter().map(String::as_str).collect();
-        let spec = std::sync::Arc::new(wfsim_engine::data::casting::spec(
-            &apl,
-            &wfsim_engine::data::abilities::Caster {
-                strength,
-                duration: tenno.ability_duration,
-                efficiency: tenno.ability_efficiency,
-                casting_speed_bonus: tenno.casting_speed_bonus,
-                augments: &seated,
-            },
-            &picks,
-            &abilities,
-            &tenno.operator_school,
-            Some(by),
-            "",
-            "",
-            &tenno.cast_arcanes,
-        ));
+        let spec = std::sync::Arc::new(
+            wfsim_engine::data::casting::spec(
+                &apl,
+                &wfsim_engine::data::abilities::Caster {
+                    strength,
+                    duration: tenno.ability_duration,
+                    efficiency: tenno.ability_efficiency,
+                    casting_speed_bonus: tenno.casting_speed_bonus,
+                    augments: &seated,
+                },
+                &picks,
+                &abilities,
+                &tenno.operator_school,
+                Some(by),
+                "",
+                "",
+                &tenno.cast_arcanes,
+            )
+            .with_operator_context(tenno.operator_artifact_arcane.as_deref(), 1),
+        );
         let summon = spec.summon();
         tenno.summon_strength = Some(summon.strength);
     }

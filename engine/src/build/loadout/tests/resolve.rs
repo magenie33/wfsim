@@ -2850,3 +2850,71 @@ fn innate_weakpoint_crit_and_range_mods_follow_the_firing_form() {
     let reach = p.forced_impact_range.unwrap().within_m.unwrap();
     assert!((reach - 14.0 * 1.4).abs() < 1e-5, "{reach}");
 }
+
+#[test]
+fn madurai_phoenix_talons_scales_positive_ips_weapons_and_skips_pure_element_and_companions() {
+    use crate::rules::damage::DamageType::{Impact, Puncture, Slash};
+    let mut madurai = crate::data::tenno::default_tenno().clone();
+    madurai.operator_school = "madurai".into();
+    let vazarin = crate::data::tenno::default_tenno();
+
+    let ips_sum = |p: &crate::build::loadout::ResolvedPanel| {
+        p.damage.get(Impact) + p.damage.get(Puncture) + p.damage.get(Slash)
+    };
+    let check_ips_control = |weapon_id: &str, mods: &[&crate::model::ModDef], want_total_ratio: f64, want_ips_ratio: f64| {
+        let w = WeaponBase::from_data(weapon_id, false, &[]);
+        let base = resolve_for(&w, mods, StackPolicy::Emergent, vazarin);
+        let mad = resolve_for(&w, mods, StackPolicy::Emergent, &madurai);
+        let total_ratio = mad.damage.total() / base.damage.total();
+        let ips_ratio = if ips_sum(&base) > 0.0 { ips_sum(&mad) / ips_sum(&base) } else { 1.0 };
+        assert!(
+            (total_ratio - want_total_ratio).abs() < 0.005,
+            "{weapon_id}: total ratio {total_ratio:.4} vs {want_total_ratio:.4}"
+        );
+        assert!(
+            (ips_ratio - want_ips_ratio).abs() < 0.005,
+            "{weapon_id}: IPS ratio {ips_ratio:.4} vs {want_ips_ratio:.4}"
+        );
+        assert!(
+            (mad.modified_base - base.modified_base).abs() < 1e-9,
+            "{weapon_id}: Phoenix Talons must not alter modified_base (DoTs)"
+        );
+    };
+
+    // Unmodded pure-IPS, mixed IPS+elemental, and pure-elemental controls.
+    check_ips_control("braton_prime", &[], 1.30, 1.30);
+    check_ips_control("phantasma_prime", &[], 1.30, 1.90);
+    check_ips_control("ocucor", &[], 1.30, 4.30);
+    check_ips_control("laetum", &[], 1.30, 1.30);
+    check_ips_control("laetum_incarnon", &[], 1.30, 1.30);
+    check_ips_control("ignis_wraith", &[], 1.00, 1.00);
+    // Laetum Incarnon radial is pure Radiation (0 IPS) -> Phoenix Talons skips it.
+    let w_li = WeaponBase::from_data("laetum_incarnon", false, &[]);
+    let li_vaz = resolve_for(&w_li, &[], StackPolicy::Emergent, vazarin);
+    let li_mad = resolve_for(&w_li, &[], StackPolicy::Emergent, &madurai);
+    assert!(
+        (li_mad.radial.as_ref().unwrap().damage.total() - li_vaz.radial.as_ref().unwrap().damage.total()).abs() < 1e-9,
+        "pure-elemental radial must be skipped by Phoenix Talons"
+    );
+
+    // Modded Braton Prime controls: +120% Slash and +90% Heat.
+    let rifle_pool = crate::data::mods::pool_for_weapon("braton_prime");
+    let fanged = rifle_pool.iter().find(|m| m.id == "fanged_fusillade").unwrap();
+    let hellfire = rifle_pool.iter().find(|m| m.id == "hellfire").unwrap();
+    let w_braton = WeaponBase::from_data("braton_prime", false, &[]);
+    for m in [fanged, hellfire] {
+        let base = resolve_for(&w_braton, &[m], StackPolicy::Emergent, vazarin);
+        let mad = resolve_for(&w_braton, &[m], StackPolicy::Emergent, &madurai);
+        let want_ips = (ips_sum(&base) + base.modified_base * 0.30) / ips_sum(&base);
+        let want_total = (base.damage.total() + base.modified_base * 0.30) / base.damage.total();
+        assert!((ips_sum(&mad) / ips_sum(&base) - want_ips).abs() < 0.005, "{}", m.id);
+        assert!((mad.damage.total() / base.damage.total() - want_total).abs() < 0.005, "{}", m.id);
+        assert!((mad.modified_base - base.modified_base).abs() < 1e-9, "{}", m.id);
+    }
+
+    // Companion / Sentinel weapons are excluded.
+    let sentinel = WeaponBase::from_data("sweeper_prime", false, &[]);
+    let s_base = resolve_for(&sentinel, &[], StackPolicy::Emergent, vazarin);
+    let s_mad = resolve_for(&sentinel, &[], StackPolicy::Emergent, &madurai);
+    assert!((s_mad.damage.total() - s_base.damage.total()).abs() < 1e-9);
+}

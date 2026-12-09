@@ -1585,6 +1585,24 @@ pub fn resolve_for(
         for &(t, v) in &post_coalesce_elements {
             damage.add(t, modified_base * v);
         }
+        // Madurai Phoenix Talons (+30% normalized Physical Damage): applies to
+        // Warframe weapons (excluding Companions/Sentinels) after elemental and
+        // post-coalesce mods, before 1/16 quantization. Skips completely on
+        // 0-IPS weapons; never alters `modified_base`, so DoTs are unaffected.
+        if tenno.operator_school == "madurai" && !matches!(base.slot, "sentinel" | "companion") {
+            let ips_sum = damage.get(DamageType::Impact)
+                + damage.get(DamageType::Puncture)
+                + damage.get(DamageType::Slash);
+            if ips_sum > 0.0 {
+                let scale = (ips_sum + modified_base * 0.30) / ips_sum;
+                for t in [DamageType::Impact, DamageType::Puncture, DamageType::Slash] {
+                    let cur = damage.get(t);
+                    if cur > 0.0 {
+                        damage.set(t, cur * scale);
+                    }
+                }
+            }
+        }
         (damage, modified_base)
     };
     let build_in = |vec: &DamageVector, bonuses: Option<&mut Vec<(DamageType, f64)>>, bd, inject, pile| {

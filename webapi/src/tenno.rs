@@ -66,6 +66,7 @@ pub(crate) fn wielder_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::
     let Some(build) = build else { return t };
     let school = build.operator.as_ref().map_or(wf::FLOOR_SCHOOL, |o| o.school.as_str()).to_string();
     t.operator_school = school;
+    t.operator_artifact_arcane = build.operator.as_ref().and_then(|o| o.artifact.arcane.clone());
     let Ok(r) = wf::resolve(&build) else { return t };
     // THE WIELDER'S ABILITY STRENGTH COMES WITH THE BUILD, whatever is holding
     // the gun: an EXALTED weapon is summoned by the Warframe behind the

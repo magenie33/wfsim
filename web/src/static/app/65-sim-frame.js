@@ -8,7 +8,23 @@
 
 const aplRules = () => (Array.isArray(sim.apl) ? sim.apl : (sim.apl = []));
 const aplIsOp = (a) => (a || {}).do === "operator";
-const aplIsSling = (a) => aplIsOp(a) && !!a.sling;
+const OP_PARTS = ["sling", "ability", "ability2", "slam", "finisher", "tauron"];
+const TRIGGER_PART = {
+  operator_sling: "sling",
+  operator_ability_1: "ability",
+  operator_ability_2: "ability2",
+  operator_slam: "slam",
+  operator_finisher: "finisher",
+  tauron_strike: "tauron",
+};
+const OP_PART_LABELS = {
+  sling: "Chained Sling",
+  ability: "Ability 1",
+  ability2: "Ability 2",
+  slam: "Slam",
+  finisher: "Finisher",
+  tauron: "Tauron Strike",
+};
 const aplIsCast = (id) => (a) => (a || {}).do === "cast" && a.ability === id;
 const aplHas = (pred) => aplRules().some((r) => pred(r.action));
 const aplDrop = (pred) => { sim.apl = aplRules().filter((r) => !pred(r.action)); };
@@ -28,29 +44,59 @@ function simOperator() {
 }
 
 /// A NODE'S STATE: simulated when the list performs its action, else off.
-const nodeState = (o, n) => (n.trigger === "operator_sling" && aplHas(aplIsSling)) ? "sim" : "off";
+function nodeState(o, n) {
+  if (!n || !n.trigger) return "off";
+  if (n.trigger === "operator_return") return aplHas(aplIsOp) ? "sim" : "off";
+  const part = TRIGGER_PART[n.trigger];
+  return (part && aplHas((a) => aplIsOp(a) && !!a[part])) ? "sim" : "off";
+}
 
-/// ONE OPERATOR TRIP: a Chained Sling and/or the school's ability. A sling is
-/// done ONCE before an Exalted weapon's summon — the claws keep the snapshot,
-/// so re-slinging only stands still — and kept up otherwise.
-const opRule = (sling, ability, node, w) => ({ action: { do: "operator", sling, ability },
-  when: (w && w.summoned_by) || !sling ? { if: "once" } : { if: "buff_remains_under", ability: node, seconds: 0 } });
-const slingNode = () => ((((simOperator() || {}).school) || { nodes: [] }).nodes
-  .find((n) => n.trigger === "operator_sling") || { id: "sling_strength" }).id;
+/// The first timed Focus node this Operator trip earns, if any.
+function opWindowNode(a) {
+  const nodes = (((simOperator() || {}).school) || { nodes: [] }).nodes || [];
+  const timed = nodes.filter((n) => n.trigger && (Number(n.duration_seconds) || 0) > 0);
+  const byPart = timed.find((n) => {
+    const p = TRIGGER_PART[n.trigger];
+    return p && a && !!a[p];
+  });
+  if (byPart) return byPart.id;
+  const ret = timed.find((n) => n.trigger === "operator_return");
+  return ret ? ret.id : null;
+}
+
+/// ONE OPERATOR TRIP: Transference out, chosen Operator actions, and back.
+function opRule(parts, w) {
+  const action = { do: "operator" };
+  for (const k of OP_PARTS) {
+    if (parts && parts[k]) action[k] = true;
+  }
+  const win = opWindowNode(action);
+  const when = (w && w.summoned_by) || !win
+    ? { if: "once" }
+    : { if: "buff_remains_under", ability: win, seconds: 0 };
+  return { action, when };
+}
 /// The list's one Operator trip, if it has one.
 const aplOpRule = () => aplRules().find((r) => aplIsOp(r.action));
-/// TURN ONE PART OF THE TRIP ON OR OFF; a trip with neither part left is dropped.
+/// TURN ONE PART OF THE TRIP ON OR OFF; a trip with no parts left is dropped.
 function setOpPart(part, on) {
   const r = aplOpRule();
   const w = weaponInfo($("weapon").value);
   if (!r) {
     // THE OPERATOR ACTS FIRST: a cast below it reads what it earned.
-    if (on) sim.apl = [opRule(part === "sling", part === "ability", slingNode(), w), ...aplRules()];
+    if (on) sim.apl = [opRule({ [part]: true }, w), ...aplRules()];
     return;
   }
-  r.action[part] = on;
-  if (!r.action.sling && !r.action.ability) aplDrop(aplIsOp);
-  else if (!r.action.sling) r.when = { if: "once" };
+  if (on) r.action[part] = true;
+  else delete r.action[part];
+  const any = OP_PARTS.some((k) => !!r.action[k]);
+  if (!any) {
+    aplDrop(aplIsOp);
+  } else {
+    const win = opWindowNode(r.action);
+    if (!win) r.when = { if: "once" };
+    else if ((r.when || {}).if === "buff_remains_under") r.when.ability = win;
+  }
 }
 const castRule = (id) => ({ action: { do: "cast", ability: id }, when: { if: "always" } });
 
@@ -62,8 +108,16 @@ function operatorNodes() {
 }
 
 /// SIMULATED IS THE FIGHT'S: the list performs the node's action, or stops.
-function simulateNode(on) {
-  setOpPart("sling", on);
+function simulateNode(node, on) {
+  if (!node || !node.trigger) return;
+  if (node.trigger === "operator_return") {
+    const w = weaponInfo($("weapon").value);
+    if (on && !aplOpRule()) sim.apl = [opRule({}, w), ...aplRules()];
+    else if (!on) aplDrop(aplIsOp);
+  } else {
+    const part = TRIGGER_PART[node.trigger];
+    if (part) setOpPart(part, on);
+  }
   markScenarioDirty();
   renderSim();
 }
@@ -81,12 +135,12 @@ function aplRuleLabel(r) {
   return a.do || "?";
 }
 
-/// THE ACTIONS THE LIST COULD ADD: the Operator's sling, the ability that
+/// THE ACTIONS THE LIST COULD ADD: the Operator's trip, the ability that
 /// summons this weapon, and every ticked buff with a stated price.
 function aplCandidates(w) {
   const out = [];
   if (!aplOpRule()) {
-    out.push({ key: "sling", label: tr("Operator: Transference and back"), rule: opRule(true, false, slingNode(), w) });
+    out.push({ key: "sling", label: tr("Operator: Transference and back"), rule: opRule({ sling: true }, w) });
   }
   if (w && w.summoned_by && !aplHas(aplIsCast(w.summoned_by))) {
     out.push({ key: w.summoned_by, label: aplRuleLabel(castRule(w.summoned_by)), rule: castRule(w.summoned_by) });
@@ -110,10 +164,10 @@ const aplLead = (r) => ((r.when || {}).if === "buff_remains_under" ? Number(r.wh
 const aplMode = (r) => ({ once: "once", strength_gain: "gain" })[(r.when || {}).if] || "keep";
 function setAplWhen(r, mode, seconds) {
   const a = r.action || {};
-  const key = aplIsSling(a) ? (((r.when || {}).ability) || slingNode()) : a.ability;
+  const win = aplIsOp(a) ? (opWindowNode(a) || (r.when || {}).ability || "sling_strength") : a.ability;
   r.when = mode === "once" ? { if: "once" }
     : mode === "gain" ? { if: "strength_gain" }
-    : seconds > 0 || aplIsSling(a) ? { if: "buff_remains_under", ability: key, seconds: Math.max(0, seconds) }
+    : seconds > 0 || aplIsOp(a) ? { if: "buff_remains_under", ability: win, seconds: Math.max(0, seconds) }
     : { if: "always" };
 }
 
@@ -167,6 +221,7 @@ function arcaneRows() {
         : tr("needs the Operator's school ability in the action list"))
       : rule.rule === "per_cast_stack" ? tr("each cast in the action list arms the next; the same ability twice running starts over")
       : rule.rule === "per_max_health" ? tr("from the build's Max Health")
+      : rule.rule === "energy_per_armor" ? tr("from the build's Armor")
       : tr("armed by the weapon's own hits in the fight");
     const arm = rule.rule === "after_operator_ability" && !armed
       ? `<button class="ghost-btn small" data-arc-vigor="1">+ ${escHtml(tr("school ability"))}</button>` : "";
@@ -204,16 +259,20 @@ async function renderSimFrame(host) {
     const mode = aplMode(r);
     const once = mode === "once";
     const op = aplIsOp(r.action);
-    // A TRIP WITH NO SLING EARNS NO WINDOW, so it has nothing to keep up.
-    const fixedOnce = summon || (op && !r.action.sling);
+    const hasWin = !op || !!opWindowNode(r.action);
+    const fixedOnce = summon || (op && !hasWin);
     const part = (k, label) => `<span class="seg${r.action[k] ? " on" : ""}" data-apl-part="${k}">${escHtml(label)}</span>`;
+    const opParts = OP_PARTS.filter((k) =>
+      k === "sling" || k === "ability" || k === "ability2" || k === "tauron"
+      || !!r.action[k]
+      || nodes.some((n) => TRIGGER_PART[n.trigger] === k));
     const modeSeg = (m, label) => `<span class="seg${mode === m ? " on" : ""}" data-apl-mode="${i}" data-s="${m}">${escHtml(label)}</span>`;
     return `<div class="sf-row"><div class="sf-name"><code>${escHtml(aplRuleLabel(r))}</code>
         <span class="sb-empty">${escHtml(summon ? tr("once, at its turn — the snapshot holds for the fight")
           : once ? tr("once, at its turn")
           : mode === "gain" ? tr("again when it is down, or when a cast now would be stronger and every stack is full")
           : tr("again when it is down, or this many seconds before"))}</span></div>
-      ${op ? `<span class="oseg">${part("sling", tr("Chained Sling"))}${part("ability", tr("school ability"))}</span>` : ""}
+      ${op ? `<span class="oseg">${opParts.map((k) => part(k, tr(OP_PART_LABELS[k]))).join("")}</span>` : ""}
       ${fixedOnce ? "" : `<span class="oseg">${modeSeg("once", tr("once"))}${modeSeg("keep", tr("keep up"))}${op ? "" : modeSeg("gain", tr("when stronger"))}</span>`}
       ${fixedOnce || mode !== "keep" ? "" : `<input type="number" class="sf-lead" data-apl-lead="${i}" min="0" max="60" step="0.5" value="${lead}">`}
       <button class="ghost-btn small" data-apl-up="${i}"${i === 0 ? " disabled" : ""}>↑</button>
@@ -283,9 +342,6 @@ async function renderSimFrame(host) {
     const r = aplOpRule();
     if (!r || el.classList.contains("dis")) return;
     const k = el.dataset.aplPart;
-    if (k === "sling" && o && o.preset && !r.action.sling) {
-      nodes.filter((n) => n.trigger === "operator_sling").forEach((n) => setOperatorTick(o.preset, n.id, false));
-    }
     setOpPart(k, !r.action[k]);
     redraw();
   }));

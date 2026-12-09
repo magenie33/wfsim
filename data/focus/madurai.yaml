@@ -19,7 +19,9 @@ nodes:
   - id: power_transfer
     name: Power Transfer
     text: "100% Amp Critical Damage for 20s on switching to Operator. 50% Casting Speed on switching to Warframe."
-    when: on switching to the Warframe
+    when: on switching to the Warframe, 20 s
+    trigger: operator_return
+    duration_seconds: 20
     effects:
       - kind: casting_speed_bonus
         rankMax: 0.5
@@ -29,11 +31,17 @@ nodes:
     name: Void Strike
     text: "First Ability consumes all energy to increase damage for 8s. Deal 10% additional damage for every percentage of energy consumed. 40s cooldown."
     when: an Operator cast, 8 s, 40 s cooldown
+    trigger: operator_ability_1
+    duration_seconds: 8
+    cooldown_seconds: 40
   # "'''10 / 20 / 30 / 40'''% Weapon Efficiency for Operator and Warframe while Void Strike is active."
   - id: void_fuel
     name: Void Fuel
     text: "40% Weapon Efficiency for Operator and Warframe while Void Strike is active."
     when: while Void Strike is active
+    trigger: operator_ability_1
+    duration_seconds: 8
+    cooldown_seconds: 40
   # "Switching to Warframe after a Chained Sling adds '''10 / 20 / 30 / 40'''% Ability
   # Strength for '''5 / 10 / 15 / 20'''s." — "additive with similar bonuses like
   # Intensify and Energy Conversion".
@@ -46,18 +54,22 @@ nodes:
     effects:
       - kind: ability_strength_bonus
         rankMax: 0.4
-  # "On dealing damage, fire an arrow at an enemy with a '''0.50 / 0.45 / 0.40 / 0.30'''s
-  # cooldown between arrows. '''30'''s duration."
+  # "On dealing damage, fire an arrow at an enemy with a 0.35s cooldown between
+  # arrows at max rank (0.50 / 0.45 / 0.40 / 0.35s). 30s duration."
   - id: rain_of_arrows
     name: Rain of Arrows
-    text: "On dealing damage, fire an arrow at an enemy with a 0.30s cooldown between arrows. 30s duration."
+    text: "On dealing direct weapon damage, fire an arrow at an enemy with a 0.35s cooldown between arrows. 30s duration."
     when: 30 s after a Tauron Strike
+    trigger: tauron_strike
+    duration_seconds: 30
   # "Gain +'''2 / 3 / 4 / 5'''% Ability Strength for each enemy hit by the initial
   # Tauron Strike for 30s. Max +''' 20 / 30 / 40 / 50'''%."
   - id: overwhelming_power
     name: Overwhelming Power
     text: "Gain +5% Ability Strength for each enemy hit by the initial Tauron Strike for 30s. Max +50%."
     when: 30 s after a Tauron Strike, at the most enemies hit
+    trigger: tauron_strike
+    duration_seconds: 30
     effects:
       - kind: ability_strength_bonus
         rankMax: 0.5

@@ -49,8 +49,17 @@ nodes:
   # "Vortex heals allies for '''100 / 150 / 200 / 250''' health/s"
   - id: deathless_currents
     name: Deathless Currents
-    text: "Vortex heals allies for 250 health/s."
+    text: "Nidri vortex heals allies for 250 health/s (20m radius, up to 40s with Swelling Deluge)."
     when: inside the Nidri Tauron Strike's vortex
+    trigger: tauron_strike
+    duration_seconds: 40
+  # Nidri sub-nodes: Rift Waters (25% max Overguard/s) & Eroding Rapids (+100% status vulnerability).
+  - id: eroding_rapids
+    name: Eroding Rapids
+    text: "Enemies inside the Nidri vortex suffer +100% incoming Status Chance vulnerability and 25% max Overguard/s strip (Rift Waters)."
+    when: inside the Nidri Tauron Strike's vortex
+    trigger: tauron_strike
+    duration_seconds: 40
 
 # see notes: focus_waybound
 waybound:

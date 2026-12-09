@@ -5,9 +5,12 @@ max_rank: 5
 internal_name: /Lotus/Upgrades/CosmeticEnhancers/Offensive/MaxEnergyForArmor
 description: "Gain 0.30 maximum Energy per Armor point, up to 1000 Energy."
 
+# 0.05 / 0.10 / 0.15 / 0.20 / 0.25 / 0.30 Max Energy per Armor point, capped at 1000
+# (reads finished Warframe Armor including flat post-mod additions such as Stone Skin).
 effects:
-  - kind: unmodelled
-    text: "Gain 0.30 maximum Energy per Armor point, up to 1000 Energy."
+  - kind: max_energy_per_armor
+    ranks: [0.05, 0.10, 0.15, 0.20, 0.25, 0.30]
+    cap: [1000, 1000, 1000, 1000, 1000, 1000]
 
 source:
   url: https://wiki.warframe.com/w/Arcane_Battery

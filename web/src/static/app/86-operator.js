@@ -571,7 +571,7 @@ function renderWfSim() {
     const isSummon = a.do === "cast" && a.ability === w.summoned_by;
     const mode = modeOf(r);
     const lead = leadOf(r);
-    const fixedOnce = isOp && !a.sling;
+    const fixedOnce = isOp && !a.sling && !a.ability && !a.ability2 && !a.slam && !a.finisher && !a.tauron;
     const seg = (m, label) => `<span class="seg${mode === m ? " on" : ""}" data-wfs-mode="${i}" data-s="${m}">${escHtml(label)}</span>`;
     const part = (k, label) => `<span class="seg${a[k] ? " on" : ""}" data-wfs-part="${i}" data-k="${k}">${escHtml(label)}</span>`;
     const hint = isSummon
@@ -584,7 +584,7 @@ function renderWfSim() {
         : tr("when not active, or this many seconds before it expires");
     return `<div class="sf-row"><div class="sf-name"><code>${escHtml(wfSimRuleLabel(r, w))}</code>`
       + `<span class="sb-empty">${escHtml(hint)}</span></div>`
-      + (isOp ? `<span class="oseg">${part("sling", tr("Chained Sling"))}${part("ability", tr("school ability"))}</span>` : "")
+      + (isOp ? `<span class="oseg">${part("sling", tr("Chained Sling"))}${part("ability", tr("Ability 1"))}${part("ability2", tr("Ability 2"))}${part("slam", tr("Slam"))}${part("finisher", tr("Finisher"))}${part("tauron", tr("Tauron Strike"))}</span>` : "")
       + (fixedOnce ? "" : `<span class="oseg">${seg("keep", tr("when not active"))}${isSummon ? seg("gain", tr("when stronger")) : seg("once", tr("once")) + (isOp ? "" : seg("gain", tr("when stronger")))}</span>`)
       + (!isSummon && !fixedOnce && mode === "keep" ? `<input type="number" class="sf-lead" data-wfs-lead="${i}" min="0" max="60" step="0.5" value="${lead}" title="${escHtml(tr("recast seconds early"))}">` : "")
       + `<button class="ghost-btn small" data-wfs-up="${i}"${i === 0 ? " disabled" : ""}>↑</button>`
@@ -663,7 +663,9 @@ function renderWfSim() {
     const r = st.rules[i];
     if (!r) return;
     r.action[el.dataset.k] = !r.action[el.dataset.k];
-    if (!r.action.sling && !r.action.ability) st.rules.splice(i, 1);
+    if (!r.action.sling && !r.action.ability && !r.action.ability2 && !r.action.slam && !r.action.finisher && !r.action.tauron) {
+      st.rules.splice(i, 1);
+    }
     renderWfSim();
   }));
   $("wf-sim-mode").addEventListener("change", (e) => { st.mode = e.target.value; });

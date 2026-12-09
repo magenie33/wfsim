@@ -413,6 +413,8 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
     let mut arcane_ids: Vec<&str> = Vec::new();
     // `(from, per, increase, cap)`, spent once Max Health is known.
     let mut per_health: Vec<(String, f64, f64, f64)> = Vec::new();
+    // `(from, per_armor, cap)`, spent once finished Armor is known (Arcane Battery).
+    let mut per_armor: Vec<(String, f64, f64)> = Vec::new();
     let mut cast_arcanes = crate::model::CastArcanes::default();
     let mut weapon_buffs: Vec<crate::model::WielderBuff> = Vec::new();
     for p in b.arcanes.iter().take(2) {
@@ -444,6 +446,9 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
                 }),
                 FrameEffect::Arcane(ArcaneRule::StrengthPerMaxHealth { per, increase, cap }) => {
                     per_health.push((a.id.clone(), *per, by_rank(increase, rank), by_rank(cap, rank)));
+                }
+                FrameEffect::Arcane(ArcaneRule::EnergyPerArmor { per_armor: rate, cap }) => {
+                    per_armor.push((a.id.clone(), by_rank(rate, rank), by_rank(cap, rank)));
                 }
                 FrameEffect::Arcane(ArcaneRule::StrengthPerKill { per_stack, max_stacks }) => {
                     let stacks = p.stacks.unwrap_or(0).min(*max_stacks);
@@ -595,6 +600,17 @@ pub fn resolve(b: &Build) -> Result<Resolved, String> {
             l.bonus += v;
             l.value += l.base * v;
             l.sources.push(Contribution { from, value: v, flat: false, times: false });
+        }
+    }
+    // Flat Max Energy per finished Warframe Armor point (Arcane Battery reads
+    // post-mod Armor including flat Focus passives like Stone Skin).
+    let armor = stats.iter().find(|l| l.stat == FrameStat::Armor).map_or(0.0, |l| l.value);
+    for (from, rate, cap) in per_armor {
+        let v = (armor * rate).min(cap);
+        if let Some(l) = stats.iter_mut().find(|l| l.stat == FrameStat::Energy) {
+            l.flat += v;
+            l.value += v;
+            l.sources.push(Contribution { from, value: v, flat: true, times: false });
         }
     }
     let val = |s: FrameStat| stats.iter().find(|l| l.stat == s).map_or(1.0, |l| l.value);
