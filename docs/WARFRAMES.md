@@ -174,10 +174,11 @@ while there is none (docs/UI.md §The default).
   on the wiki: the empty `warframe=` says none reaches the Warframe, which is
   why `WayboundNode` has nowhere to put an effect (`data/notes.yaml`
   `focus_waybound`).
-- `always: true` counts whenever the school is active (Stone Skin). A node that
-  needs an Operator action counts only when the Operator build ASSUMES it, or —
-  where it has a `trigger` — when the fight's action list performs the action
-  (docs/BUFFS.md §The Operator's actions), which then replaces the tick.
+- `always: true` counts whenever the school is active (Stone Skin). All nodes of
+  the active school and all ten Waybounds from every school are unlocked at max
+  rank with no per-node toggles; action-triggered nodes with a `trigger` are
+  earned only when the fight's action list performs the action
+  (docs/BUFFS.md §The Operator's actions).
 - A node's TAG counts whenever its school is active: the node can be used, and a
   tag says what a build can do rather than what is running.
 
@@ -186,8 +187,8 @@ own between Warframes and Weapons, with the wiki Operator page's portrait: a
 player owns many Warframes and is one Operator.
 
 **THE PLAYER HAS ONE OPERATOR, AND ANY NUMBER OF OPERATOR BUILDS.** An Operator
-build is a school, its assumed nodes and that school's Tektolyst Artifact; the
-Amp is not part of it yet.
+build is a school (all nodes and all ten Waybounds at max rank) and that
+school's Tektolyst Artifact; the Amp is not part of it yet.
 
 - One artifact per school (`artifact:` in `data/focus/<school>.yaml`), with 5
   mod slots and 1 arcane slot (W`Tektolyst_Artifact`). Every card is at max

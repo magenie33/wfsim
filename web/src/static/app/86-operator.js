@@ -1,8 +1,8 @@
 // ---- THE OPERATOR ------------------------------------------------------
 //
-// `/operator`: the active Focus school, and which of its conditional nodes to
-// count as running. A Warframe build LINKS to one by its `id`, so a Focus choice
-// is made once and every frame reads it.
+// `/operator`: the active Focus school (all school nodes and all ten Waybounds
+// unlocked at max rank) and its Tektolyst Artifact. A Warframe build LINKS to
+// one by its `id`, so a Focus choice is made once and every frame reads it.
 const OPS = "operators";
 let op = null;
 let opActive = "";
@@ -36,7 +36,6 @@ function opNormalize(st) {
     .map((id, i, all) => (opAMod(id) && all.indexOf(id) === i ? id : null));
   return {
     school: school ? school.id : null,
-    assumed: school ? (s.assumed || []).filter((id) => school.nodes.some((n) => n.id === id && !n.always)) : [],
     artifact: { mods, arcane: opAArcane(art.arcane) ? art.arcane : null },
   };
 }
@@ -78,13 +77,11 @@ function opMarkDirty() {
   savePresetEdit(cfg, cfg.snapshot());
 }
 
-/// One node, for the Operator page and for the summary a Warframe page shows.
-const opNodeHtml = (s, n, on, toggle) => `<div class="op-node${on ? " on" : ""}">
+/// One Focus node at max rank, shown read-only on the Operator page.
+const opNodeHtml = (s, n) => `<div class="op-node${n.always ? " on" : ""}">
   <div class="mn">${wl(n.name, s.url)}${wfTagChips(n.tags)}</div>
   <div class="me">${escHtml(n.text)}</div>
-  <div class="op-when">${n.always ? escHtml(tr("always on"))
-    : toggle ? `<label><input type="checkbox" data-node="${n.id}"${on ? " checked" : ""}> ${escHtml(tr("count it as running"))} — ${escHtml(n.when)}</label>`
-    : escHtml(n.when)}</div></div>`;
+  <div class="op-when">${n.always ? escHtml(tr("always on")) : escHtml(n.when)}</div></div>`;
 
 /// **THE TEN WAYBOUNDS, SHOWN AND NOT OFFERED.** Two a school, and they apply
 /// whichever school is active: "these can be 'unbound' from the Focus school
@@ -109,19 +106,13 @@ function renderOperator() {
     `<button class="op-school${op.school === s.id ? " sel" : ""}" data-school="${s.id}">${escHtml(s.name)}</button>`).join("");
   $("op-schools").querySelectorAll("[data-school]").forEach((b) => b.addEventListener("click", () => {
     op.school = op.school === b.dataset.school ? null : b.dataset.school;
-    op.assumed = [];
     renderOperator();
     opMarkDirty();
   }));
   const s = focusSchool(op.school);
   $("op-nodes").innerHTML = (s
-    ? s.nodes.map((n) => opNodeHtml(s, n, n.always || op.assumed.includes(n.id), true)).join("")
+    ? s.nodes.map((n) => opNodeHtml(s, n)).join("")
     : `<div class="exhint">${escHtml(tr("pick the active Focus school"))}</div>`) + wayboundHtml();
-  $("op-nodes").querySelectorAll("[data-node]").forEach((c) => c.addEventListener("change", () => {
-    op.assumed = c.checked ? [...op.assumed, c.dataset.node] : op.assumed.filter((x) => x !== c.dataset.node);
-    renderOperator();
-    opMarkDirty();
-  }));
   renderOpArtifact();
   refreshOpArtifact();
 }

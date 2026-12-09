@@ -36,9 +36,8 @@ check("the mod-exchange decision exists once", once("[a.mod, b.mod] = [b.mod, a.
 check("clearing back to innate polarities exists once", once("s.pol = innate[i]") === 1,
   once("s.pol = innate[i]"));
 check("the weapon control goes through the door", src.includes('wfsim.do("builder.weapon.set"'));
-check("an Operator node's switch goes through the door, a tick by the reader's hand",
-  src.includes('wfsim.do("simulator.node.simulate"')
-  && src.includes('wfsim.do("simulator.node.tick", { node: n.id, on: el.dataset.s === "on" }, { hand: true })'));
+check("an Operator node's switch goes through the door",
+  src.includes('wfsim.do("simulator.node.simulate"'));
 check("which slot a mod may sit in is decided once", once("=== !!m.stance") === 1, once("=== !!m.stance"));
 
 // THE HEADLESS PARTS READ NOTHING OF THE PAGE: a surface with no page runs them
@@ -338,7 +337,7 @@ check("...a part that does not exist is refused, and so is a part on a weapon wi
   more.badPart.ok === false && more.noParts.ok === false && more.noParts.reason === "no_parts",
   JSON.stringify([more.badPart, more.noParts]));
 
-// ---- the Operator's nodes: simulated is the fight's, a tick is the reader's ----
+// ---- the Operator's nodes: simulated is the fight's ----
 
 const opn = await evaluate(`(async () => {
   const out = {};
@@ -346,7 +345,6 @@ const opn = await evaluate(`(async () => {
   await new Promise(r => setTimeout(r, 600));
   out.list = await window.wfsim.do("simulator.nodes.list", {});
   const nodes = out.list.nodes || [];
-  out.noHand = await window.wfsim.do("simulator.node.tick", { node: (nodes[0] || { id: "x" }).id, on: true });
   const live = nodes.find(n => n.simulatable);
   const fixed = nodes.find(n => !n.simulatable);
   if (live) {
@@ -360,10 +358,8 @@ const opn = await evaluate(`(async () => {
 })()`, { awaitPromise: true });
 
 check("the Operator's nodes list with their state, or the fight says it has no Operator",
-  (opn.list.ok === true && Array.isArray(opn.list.nodes) && opn.list.nodes.every(n => ["off", "on", "sim"].includes(n.state)))
+  (opn.list.ok === true && Array.isArray(opn.list.nodes) && opn.list.nodes.every(n => ["off", "sim"].includes(n.state)))
   || (opn.list.ok === false && opn.list.reason === "no_operator"), JSON.stringify(opn.list).slice(0, 300));
-check("...a tick is refused without the reader's hand", opn.noHand.ok === false && opn.noHand.reason === "reader_only",
-  JSON.stringify(opn.noHand));
 if (opn.on) {
   check("...a simulatable node is performed by the fight, and stops when asked",
     opn.on.ok === true && opn.on.state === "sim" && opn.off.ok === true && opn.off.state !== "sim", JSON.stringify([opn.on, opn.off]));

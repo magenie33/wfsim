@@ -63,28 +63,8 @@ pub(crate) fn wielder_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::
         Some(b) if allowed.is_empty() || allowed.contains(&b.frame) => Some(b),
         _ => allowed.first().map(|f| wf::Build { frame: f.clone(), ..Default::default() }),
     };
-    let Some(mut build) = build else { return t };
-    // A NODE THE ACTION LIST EARNS IS NOT ALSO ASSUMED: naming its action makes
-    // the fight simulate it (`data::casting`), and counting the tick as well
-    // would pay it twice.
-    let earned: Vec<wf::NodeTrigger> = v
-        .get("apl")
-        .and_then(|a| serde_json::from_value::<wfsim_engine::data::apl::Apl>(a.clone()).ok())
-        .map_or_else(Vec::new, |apl| {
-            apl.planned()
-                .iter()
-                .filter_map(|a| match a {
-                    wfsim_engine::data::apl::Action::Operator { sling: true, .. } => Some(wf::NodeTrigger::OperatorSling),
-                    _ => None,
-                })
-                .collect()
-        });
+    let Some(build) = build else { return t };
     let school = build.operator.as_ref().map_or(wf::FLOOR_SCHOOL, |o| o.school.as_str()).to_string();
-    if let (Some(o), Some(s)) = (build.operator.as_mut(), wf::focus_school(&school)) {
-        o.assumed.retain(|id| {
-            !s.nodes.iter().any(|n| &n.id == id && n.trigger.is_some_and(|(tr, _)| earned.contains(&tr)))
-        });
-    }
     t.operator_school = school;
     let Ok(r) = wf::resolve(&build) else { return t };
     // THE WIELDER'S ABILITY STRENGTH COMES WITH THE BUILD, whatever is holding
@@ -459,8 +439,7 @@ mod wielder_tests {
     /// **THE CLAWS ARE THE STRENGTH THEIR SUMMONING READ.** Sling first and
     /// Hysteria inside Sling Strength's window takes +40% for the whole fight;
     /// Hysteria first takes the frame's own, however often the sling follows.
-    /// A tick on the Operator build is the assumed reading, and naming the
-    /// sling in the list replaces it rather than adding to it.
+    /// Legacy `assumed` entries on the Operator pick are ignored.
     #[test]
     fn the_claws_are_the_strength_their_summoning_read() {
         let summoned = |apl: serde_json::Value, assumed: &[&str]| {
@@ -481,10 +460,10 @@ mod wielder_tests {
         let (_, late) = summoned(json!([hysteria.clone(), sling.clone()]), &[]);
         assert!(near(late, 1.0), "summoned before the sling: {late}");
 
-        // THE TICK IS THE ASSUMED READING: up before the fight, so in the claws.
-        let (ticked, out) = summoned(json!([]), &["sling_strength"]);
-        assert!(near(ticked, 1.4) && near(out, 1.4), "{ticked} {out}");
-        // …AND THE LIST REPLACES IT: the sling is earned, never paid twice.
+        // Legacy `assumed` without a sling action pays nothing.
+        let (legacy, out) = summoned(json!([]), &["sling_strength"]);
+        assert!(near(legacy, 1.0) && near(out, 1.0), "{legacy} {out}");
+        // Naming the sling in the list still earns +40% cleanly once.
         let (both, both_claws) = summoned(json!([sling, hysteria]), &["sling_strength"]);
         assert!(near(both, 1.0) && near(both_claws, 1.4), "{both} {both_claws}");
     }
