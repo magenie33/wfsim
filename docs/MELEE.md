@@ -773,7 +773,9 @@ contact starts at 0.269145, 0.476009 and 0.706228 seconds into the action.
 Its duration is 0.933333 seconds. Charge02Charge releases this spin at its
 MeleeChargeFinished event, 0.699301 seconds after unmodified heavy input.
 The first window thus opens at 0.968446 seconds. The first accepted collision
-depends on the scene frame grid, target pose and distance.
+depends on the scene frame grid, target pose and distance. Each body settles
+at its own collision time. Follow-through uses collision order, including the
+geometry tie order for bodies reached on the same frame.
 
 ### Swirling Tiger innate channel overrides
 

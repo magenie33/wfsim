@@ -989,6 +989,13 @@ pub fn run_once_traced(
                     }
                 }
             }
+            if let Arrival::Spatial(arrival) = &mut l {
+                if let Some(contact) = &arrival.spatial.sweep {
+                    let body = &bodies[arrival.spatial.impact.body];
+                    arrival.spatial.miss |= body.fallen || body.state.phase != Phase::Physical
+                        || body.state.generation != contact.generation;
+                }
+            }
             let (shot, spatial_arrival) = match &mut l {
                 Arrival::Shot(shot) => {
                     shot.pellets_before = r.pellets;
@@ -2067,6 +2074,7 @@ pub fn run_once_traced(
         if spatial && active.attractor_seconds.is_some() {
             entities.retain(|e| !matches!(e, Entity::Attractor(f) if f.owner == me.seat));
         }
+        let mut sampled_flight = None;
         let sampled_delay = match (&me.params.scene_3d, active.melee_sweep, &landing.swing) {
             (Some(scene), Some(profile), Some(hit)) if hit.event_timing.is_some_and(|e| e.stationary_clock.is_some()) => {
                 let timing = hit.event_timing.unwrap();
@@ -2085,7 +2093,15 @@ pub fn run_once_traced(
                 let delay = outcome.hits.first().map_or(0., |h| {
                     (f64::from(h.time_norm) * duration / rate + start - t).max(0.)
                 });
-                landing.sampled_sweep = Some(Box::new(outcome));
+                if outcome.hits.len() > 1 {
+                    let mut flight = outcome.flight;
+                    for impact in &mut flight.impacts {
+                        impact.seconds = (impact.seconds * duration / rate + start - t).max(0.);
+                    }
+                    sampled_flight = Some(flight);
+                } else {
+                    landing.sampled_sweep = Some(Box::new(outcome));
+                }
                 delay
             }
             _ => 0.,
@@ -2098,9 +2114,15 @@ pub fn run_once_traced(
             active.flight_seconds(me.params.gap()) / flight_speed_multiplier
                 + sampled_delay + swing_contact_delay(active, landing.swing.as_ref(), live_rate, tennokai, tennokai_heavy)
         };
-        if spatial || arrival_delay > 0.0 {
+        if spatial || sampled_flight.is_some() || arrival_delay > 0.0 {
             let swing = landing.swing.clone();
-            if spatial {
+            if let Some(flight) = sampled_flight {
+                let burst = me.ammo.rounds_this_mag.is_multiple_of(active.burst.map_or(1, |b| b.count.max(1)));
+                let bonus = active.bespoke.as_deref().and_then(|b| b.vendetta)
+                    .filter(|_| me.bespoke.vendetta_attacks_left > 0).map_or(0., |v| v.follow_through_bonus);
+                let ft = (active.follow_through.unwrap_or(1.) + bonus).clamp(0., 1.);
+                spatial::enqueue_sweep(&mut me.in_flight, landing, flight, &bodies, ft, burst, rec);
+            } else if spatial {
                 spatial::launch(landing, active, me, &bodies, rec, &mut entities);
             } else {
                 let burst_len = active.burst.map_or(1, |b| b.count.max(1));
