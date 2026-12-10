@@ -368,8 +368,12 @@ the shape winners. A reader on a retained Native descriptor epoch uses the
 current `wfsim-board` as its policy binary. Pin its exact file and SHA-256 in
 `WFSIM_BOARD_RIVEN_POLICY_BIN` and `WFSIM_BOARD_RIVEN_POLICY_SHA256`. The
 catalog controller binds the same file and digest in `riven_policy_binary`
-and `riven_policy_sha256`. The existing descriptor epoch retains its Native
-and source digests.
+and `riven_policy_sha256`. To describe builds carrying mods, arcanes or weapons
+added after the retained Native epoch, pin the current `wfsim-board` binary and
+SHA-256 in `WFSIM_BOARD_DESCRIBE_BIN` and `WFSIM_BOARD_DESCRIBE_SHA256` (and
+`describe_binary` and `describe_sha256` on the catalog controller); it is
+consulted only when the retained epoch refuses a build with a null candidate.
+The existing descriptor epoch retains its Native and source digests.
 
 If Native rejects a staged winner, the publication records the exact dirty
 reindex versions and releases its generation lease. Each reindex inherits

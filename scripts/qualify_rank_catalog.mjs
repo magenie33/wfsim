@@ -187,7 +187,7 @@ export async function qualify(capture,archive,q,cache,native,weapon,ruler,second
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  const [capturePath,archivePath,result,binary,weapon,ruler]=process.argv.slice(2);
  const c=new DatabaseSync(capturePath,{readOnly:true}),a=new DatabaseSync(archivePath,{readOnly:true}),q=new DatabaseSync(guardCatalogFile(result));
- const native=await openRankInventoryOperator(binary,{policyBinary:process.env.WFSIM_BOARD_RIVEN_POLICY_BIN,policySha:process.env.WFSIM_BOARD_RIVEN_POLICY_SHA256});
+ const native=await openRankInventoryOperator(binary,{policyBinary:process.env.WFSIM_BOARD_RIVEN_POLICY_BIN,policySha:process.env.WFSIM_BOARD_RIVEN_POLICY_SHA256,describeBinary:process.env.WFSIM_BOARD_DESCRIBE_BIN,describeSha:process.env.WFSIM_BOARD_DESCRIBE_SHA256});
  const cache=new DatabaseSync(guardCatalogFile(join(dirname(capturePath),'descriptors.sqlite')));
  try{limitRankScratch(q);c.exec('BEGIN');a.exec('BEGIN');console.log(JSON.stringify(await qualify(c,a,q,cache,native,weapon,ruler,30)));}
  finally{c.close();a.close();q.close();cache.close();await native.close();}

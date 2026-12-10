@@ -122,7 +122,7 @@ export async function runBatch(config,action,{available,observe=()=>{},pageBudge
   lock=await sql.reserve();
   const [actor]=await lock.unsafe('SELECT pg_try_advisory_lock(hashtextextended($1,0)) owner',[contract.source+'/catalog-batch']);
   assert(actor?.owner,'another catalog adoption driver is active');
-  native=await openRankInventoryOperator(config.native,{policyBinary:config.riven_policy_binary,policySha:config.riven_policy_sha256});
+  native=await openRankInventoryOperator(config.native,{policyBinary:config.riven_policy_binary,policySha:config.riven_policy_sha256,describeBinary:config.describe_binary,describeSha:config.describe_sha256});
   assert.equal(native.adapter,contract.native,'Native digest changed');
   const scenes=new Map(native.contract.rulers.map(r=>[r.id,r.scene]));
   for(const p of priority?[]:config.pins){catalogFile(stage,p.members);catalogFile(stage,p.proof);}

@@ -3,8 +3,10 @@
 import assert from 'node:assert/strict';
 import childProcess from 'node:child_process';
 import {syncBuiltinESMExports} from 'node:module';
-import {readFileSync} from 'node:fs';
-import {resolve} from 'node:path';
+import {createHash} from 'node:crypto';
+import {chmodSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
 
 const pipeline=readFileSync(new URL('./split_board_pipeline.mjs',import.meta.url),'utf8');
 assert.match(pipeline,/import \{openBoardOperator as openInventoryOperator\} from '\.\/board_operator\.mjs'/);
@@ -19,7 +21,7 @@ childProcess.spawn=(...args)=>{
  return child;
 };
 syncBuiltinESMExports();
-const [{openInventoryOperator},{openBoardOperator}]=await Promise.all([import('./inventory_operator.mjs'),import('./board_operator.mjs')]);
+const [{openInventoryOperator},{openBoardOperator,openRankInventoryOperator}]=await Promise.all([import('./inventory_operator.mjs'),import('./board_operator.mjs')]);
 const open=process.argv[2]==='unguarded'?openInventoryOperator:openBoardOperator;
 const binary=resolve(process.env.WFSIM_INVENTORY_BOARD_BIN||'target/debug/wfsim-board');
 const record=JSON.parse(readFileSync(new URL('../tests/gas/rows.json',import.meta.url)))[0].record;
@@ -50,6 +52,42 @@ try {
   console.log(JSON.stringify({killed,bytes:writes.get(native.pid).bytes,elapsed_ms:Date.now()-started,closed:true,code:result.error.code||''}));
   await native.close();native=null;
  }
+ const scratch=mkdtempSync(join(tmpdir(),'wfsim-rank-op-'));
+ try {
+  const shim=(name,body)=>{
+   const p=join(scratch,name);
+   writeFileSync(p,'#!'+process.execPath+'\n'+body+'\n');chmodSync(p,0o755);
+   return {path:p,sha:createHash('sha256').update(readFileSync(p)).digest('hex')};
+  };
+  const oldBin=shim('old.mjs',`
+import {createInterface} from 'node:readline';
+console.log(JSON.stringify({v:1,ready:true,max_items:256,operators:['describe','render','floor'],rulers:[]}));
+for await (const line of createInterface({input:process.stdin})) {
+ const req=JSON.parse(line);
+ const items=req.items.map(it=>it.id==='old'?{id:it.id,candidate:'old-id'}:{id:it.id,candidate:null});
+ console.log(JSON.stringify({ok:true,items}));
+}`);
+  const curBin=shim('cur.mjs',`
+import {createInterface} from 'node:readline';
+console.log(JSON.stringify({v:1,ready:true,max_items:256,operators:['describe','standard_riven','render','floor'],rulers:[]}));
+for await (const line of createInterface({input:process.stdin})) {
+ const req=JSON.parse(line);
+ const items=req.op==='standard_riven'?req.items.map(()=>({eligible:true}))
+  :req.items.map(it=>it.id==='new'?{id:it.id,candidate:'new-id'}:{id:it.id,candidate:null});
+ console.log(JSON.stringify({ok:true,items}));
+}`);
+  await assert.rejects(()=>openRankInventoryOperator(oldBin.path,{policyBinary:curBin.path,policySha:curBin.sha,describeBinary:curBin.path,describeSha:'bad'}),/pin the ranking describe fallback binary/);
+  await assert.rejects(()=>openRankInventoryOperator(oldBin.path,{policyBinary:curBin.path,policySha:curBin.sha,describeBinary:curBin.path,describeSha:'0'.repeat(64)}),/ranking describe fallback native contract changed/);
+  const op=await openRankInventoryOperator(oldBin.path,{policyBinary:curBin.path,policySha:curBin.sha,describeBinary:curBin.path,describeSha:curBin.sha});
+  try {
+   assert.equal(op.adapter,oldBin.sha);
+   assert.equal(op.policyAdapter,curBin.sha);
+   assert.equal(op.describeAdapter,curBin.sha);
+   const merged=await op.call('describe',[{id:'old',record:{}},{id:'new',record:{}},{id:'bad',record:{}}]);
+   assert.deepEqual(merged,[{id:'old',candidate:'old-id'},{id:'new',candidate:'new-id'},{id:'bad',candidate:null}]);
+   assert.deepEqual(await op.call('standard_riven',[{}]),[{eligible:true}]);
+  }finally{await op.close();}
+ }finally{rmSync(scratch,{recursive:true,force:true});}
  console.log('ok: production stages bound the complete native request; stopped pipe and SIGKILL settle, close and retain successful values');
 }finally {
  if(native){try{process.kill(native.pid,'SIGCONT');}catch{}await native.close();}

@@ -13,7 +13,7 @@ import {putRankDirty,putRankDirtyBatch,routeRankInput,reconcileRankBaseline,fini
 import {abandonRankGeneration,BoardRankRivenReindex,deferRankRivenReindex,claimRankPublication,startRankGeneration,floorRankGeneration,uploadRankGeneration,publishRankGeneration,reuseRankGeneration,retryRankPublication,yieldRankPublication} from './board_rank_publication.mjs';
 import {collectRankStorage,collectRankOrphan} from './board_rank_gc.mjs';
 
-export async function openBoardRankFlow({sql,source,engine,binary,work,nativeSha,policyBinary,policySha,requestedPartitions=false,baselineConcurrency=1,dirtyBatchSize=1,publishWindowSeconds=0,fault=async()=>{}}) {
+export async function openBoardRankFlow({sql,source,engine,binary,work,nativeSha,policyBinary,policySha,describeBinary,describeSha,requestedPartitions=false,baselineConcurrency=1,dirtyBatchSize=1,publishWindowSeconds=0,fault=async()=>{}}) {
  if(!Number.isInteger(baselineConcurrency)||baselineConcurrency<1||baselineConcurrency>3)throw Error('invalid ranking baseline concurrency');
  if(!Number.isInteger(dirtyBatchSize)||dirtyBatchSize<1||dirtyBatchSize>64)throw Error('invalid ranking dirty batch size');
  if(!Number.isSafeInteger(publishWindowSeconds)||publishWindowSeconds<0||publishWindowSeconds>86400)throw Error('invalid ranking publish window');
@@ -26,8 +26,8 @@ export async function openBoardRankFlow({sql,source,engine,binary,work,nativeSha
  if(boundary)throw new BoardRankQualificationError('ranking projection recovery boundary changed');
  const [{catalog}]=await sql.unsafe("SELECT to_regprocedure('board_rank_catalog_activate(text,text,text,text)') IS NOT NULL AS catalog");
  const [expectedPolicy]=await sql.unsafe('SELECT digest FROM state_board_rank_riven_policy WHERE id=1');
- const identity=await stat(binary),policyIdentity=policyBinary&&await stat(policyBinary);
- const native=await openRankInventoryOperator(binary,{policyBinary,policySha});
+ const identity=await stat(binary),policyIdentity=policyBinary&&await stat(policyBinary),describeIdentity=describeBinary&&await stat(describeBinary);
+ const native=await openRankInventoryOperator(binary,{policyBinary,policySha,describeBinary,describeSha});
  if(native.adapter!==nativeSha){await native.close();throw new BoardRankQualificationError('board native contract changed');}
  const rivenPolicy=native.policyAdapter??native.adapter;
  if(expectedPolicy&&expectedPolicy.digest!==rivenPolicy){await native.close();throw new BoardRankQualificationError('board riven policy native contract changed');}
@@ -254,6 +254,7 @@ export async function openBoardRankFlow({sql,source,engine,binary,work,nativeSha
   if(closed)throw Error('ranking reader is closed');guardRankSpace(work);
   await sameNative(binary,identity);
   if(policyIdentity)await sameNative(policyBinary,policyIdentity);
+  if(describeIdentity)await sameNative(describeBinary,describeIdentity);
   for(let i=0;i<stages.length;i++){const result=await stages[turn++%stages.length]();if(result)return result;}
   return {status:'idle'};
  },close:async()=>{closed=true;abort.abort();
