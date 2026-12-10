@@ -103,3 +103,33 @@ try{
  await assert.rejects(sampleCapacity(sameVolumeJournal,sql,{...scope,budget:{...scope.budget,non_wal_budget_bytes:3*gib}},available),/invalid capacity/);
  console.log('ok — actual WAL device selection and same-volume reservation without double counting');
 }finally{sameVolumeJournal.close();}
+
+const priorityJournal=new DatabaseSync(':memory:');
+initializeJournal(priorityJournal);
+try{
+ priorityJournal.prepare('INSERT INTO high_water VALUES(1,?,?,?,?,?,100)').run(120*gib,64*gib,50*gib,64*gib,2*gib);
+ const priorityBudget={...capacity.budget,budget_total:40*gib,non_wal_budget_bytes:32*gib,root_required:8*gib,wal_observed:2*gib,
+  wal_on_root:false,priority_budget_total:16*gib,priority_non_wal_budget_bytes:8*gib};
+ const originalReserve=process.env.WFSIM_BOARD_DATA_RESERVE_BYTES;
+ try{
+  process.env.WFSIM_BOARD_DATA_RESERVE_BYTES=String(16*gib);
+  const sessionBaseline={};
+  data=48*gib;root=16*gib;wal=2*gib;
+  const steady=await sampleCapacity(priorityJournal,sql,{...capacity,budget:priorityBudget,continuous:true,sessionBaseline},available);
+  assert.equal(steady.dataRequired,16*gib);
+  assert.equal(steady.used,0);
+  data=32*gib;
+  const atFloor=await sampleCapacity(priorityJournal,sql,{...capacity,budget:priorityBudget,continuous:true,sessionBaseline},available);
+  assert.equal(atFloor.used,16*gib);
+  data=32*gib-1;
+  await assert.rejects(sampleCapacity(priorityJournal,sql,{...capacity,budget:priorityBudget,continuous:true,sessionBaseline},available),
+   /allocation exceeds|insufficient remaining/);
+  data=31*gib;
+  await assert.rejects(sampleCapacity(priorityJournal,sql,{...capacity,budget:priorityBudget,continuous:true,sessionBaseline:{}},available),
+   /insufficient remaining/);
+  console.log('ok — continuous priority publication uses steady-state budget and session baseline without dropping reserve or WAL guards');
+ }finally{
+  if(originalReserve===undefined)delete process.env.WFSIM_BOARD_DATA_RESERVE_BYTES;
+  else process.env.WFSIM_BOARD_DATA_RESERVE_BYTES=originalReserve;
+ }
+}finally{priorityJournal.close();}

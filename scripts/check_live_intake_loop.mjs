@@ -36,9 +36,13 @@ if(name==='inbox_reader.mjs'&&args[0]==='--out') {
   }},emit:line=>writeFileSync(output,line,{flag:'a'})});
  writeFileSync(value('--receipt'),JSON.stringify(receipt));
 }else if(name==='live_intake.mjs') {
+ if(args[0]==='--active') {
+  if(state.mode==='paused')process.exit(75);
+  process.exit(0);
+ }
  state.intakes++;save();
  if(state.mode==='intake-fail')process.exit(23);
- if(state.mode==='paused')process.exit(0);
+ if(state.mode==='paused-mid')process.exit(75);
  const file=args[3],rows=readFileSync(file,'utf8').trim().split('\n').filter(Boolean).map(JSON.parse);
  const done=state.mode==='partial'?rows.slice(0,50):rows;
  state.done.push(...done.map(row=>row.id));save();
@@ -64,12 +68,12 @@ cd "$WORK"
 intake_loop
 `;
 try {
- for(const mode of ['drain','idle','read-fail','intake-fail','partial','paused','partial-read','storage-fail']) {
+ for(const mode of ['drain','idle','read-fail','intake-fail','partial','paused','paused-mid','partial-read','storage-fail']) {
   const work=join(root,mode);mkdirSync(work);
   const count=mode==='idle'?0:mode==='partial-read'?50:200;
   const rows=Array.from({length:count},(_,index)=>({id:'s'+String(index).padStart(4,'0'),at:'2026-01-01',record:'{}'}));
   writeFileSync(join(work,'fixture-state.json'),JSON.stringify({mode,rows,done:[],captures:0,intakes:0}));
-  if(mode==='paused')writeFileSync(join(work,'inbox-new.ndjson.done'),rows.slice(0,100).map(row=>row.id).join('\n')+'\n');
+  if(mode==='paused'||mode==='paused-mid')writeFileSync(join(work,'inbox-new.ndjson.done'),rows.slice(0,100).map(row=>row.id).join('\n')+'\n');
   const env={...process.env,WORK:work,HERE:here,BIN:root,POLL_SECONDS:'20',INCREMENTAL_INVENTORY:'1',
    REAL_NODE:process.execPath,FIXTURE_SHIM:shim};
   for(const key of ['PG_URL','WFSIM_BOARD_WORK_ROOT','WFSIM_BOARD_DATA_MOUNT','WFSIM_BOARD_DATA_UUID','WFSIM_BOARD_STORAGE_REQUIRED'])delete env[key];
@@ -77,10 +81,11 @@ try {
    WFSIM_BOARD_DATA_MOUNT:join(root,'missing'),WFSIM_BOARD_DATA_UUID:'12345678-1234-1234-1234-123456789abc'});
   const result=spawnSync(process.env.WFSIM_BASH||'bash',['-c',script],{env,encoding:'utf8',timeout:20000});
   assert.equal(result.status,0,mode+': '+result.stderr);
+  assert(!result.stderr.includes('ENOENT'),mode+' emitted ENOENT: '+result.stderr);
   const state=JSON.parse(readFileSync(join(work,'fixture-state.json')));
   assert.equal(readFileSync(join(work,'fixture-sleeps'),'utf8'),'20\n',mode+' did not back off exactly once');
-  assert.equal(state.captures,mode==='drain'?3:mode==='storage-fail'?0:1,mode+' capture count');
-  assert.equal(state.intakes,mode==='drain'?2:['idle','read-fail','storage-fail'].includes(mode)?0:1,mode+' intake count');
+  assert.equal(state.captures,mode==='drain'?3:['storage-fail','paused'].includes(mode)?0:1,mode+' capture count');
+  assert.equal(state.intakes,mode==='drain'?2:['idle','read-fail','storage-fail','paused'].includes(mode)?0:1,mode+' intake count');
   assert.equal(state.done.length,mode==='drain'?200:['partial','partial-read'].includes(mode)?50:0,mode+' durable acknowledgements');
   const cursor=join(work,'inbox-cursor.json');
   if(['drain','idle'].includes(mode))assert.equal(JSON.parse(readFileSync(cursor)).after,'');

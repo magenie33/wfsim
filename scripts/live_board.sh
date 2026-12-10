@@ -46,6 +46,7 @@ touch new-builds.ndjson
 # own key.
 intake_arrivals() {
   node "$HERE/board_storage.mjs" "$WORK" >/dev/null || return 1
+  node --max-old-space-size=64 "$HERE/live_intake.mjs" --active "$WORK" >/dev/null 2>&1 || return 1
   # WHO ASKED rides with the record to the rows it owes (docs/BOARD.md §"Who asked").
   node "$HERE/inbox_reader.mjs" --out inbox-new.ndjson --receipt inbox-read.json --cursor inbox-cursor.json \
     --max-rows 100 --max-seconds 15 || { echo "live: inbox read refused" >&2; return 1; }

@@ -17,8 +17,20 @@ export async function liveIntake(file, { work, bin, incremental, run = runIntake
   pipeline.progress('intake',result); return result;
   } finally { pipeline.close(); }
 }
+export function intakePaused(work) {
+  const pipeline = new BoardPipeline(work);
+  try { return pipeline.paused('intake'); } finally { pipeline.close(); }
+}
+
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+  if (process.argv[2] === '--active') {
+    const work = process.argv[3];
+    if (!work) throw Error('usage: live_intake.mjs --active <work>');
+    if (intakePaused(work)) process.exit(75);
+    process.exit(0);
+  }
   const [work, bin, mode, file] = process.argv.slice(2);
   if (!work || !bin || !file) throw Error('usage: live_intake.mjs <work> <bin> <mode> <inbox.ndjson>');
-  await liveIntake(file, { work, bin, incremental: Number(mode), doneFile: file + '.done' });
+  const result = await liveIntake(file, { work, bin, incremental: Number(mode), doneFile: file + '.done' });
+  if (result?.paused) process.exit(75);
 }

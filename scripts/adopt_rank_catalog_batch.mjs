@@ -132,10 +132,11 @@ export async function runBatch(config,action,{available,observe=()=>{},pageBudge
    assert(local?.archive===contract.archive&&local.native===native.adapter&&pin?.archive===contract.archive,'first public inventory changed');
   }else sets=openProtectedSets(config,final,native.adapter);
   const inventory=()=>jsonFile(config.reservations);
+  const sessionBaseline={};
   const checkCapacity=async()=>{
    if(capacityError)throw capacityError;
    if(files&&!files.alive)throw Error('reader file supervisor disconnected');
-   if(!ongoing)ongoing=sampleCapacity(journal,monitor||sql,{work:stage,budget,contract},available).finally(()=>{ongoing=null;});
+   if(!ongoing)ongoing=sampleCapacity(journal,monitor||sql,{work:stage,budget,contract,continuous:priority,sessionBaseline},available).finally(()=>{ongoing=null;});
    return ongoing;
   };
   const owned=files||{stage:async m=>{
