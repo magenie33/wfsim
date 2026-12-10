@@ -9,7 +9,7 @@
 // and `/auth.md` are drawn here from the same constants the endpoints use, so
 // no copy of an endpoint can drift from the endpoint.
 
-import { EMAIL_FROM, emailOf, emailSlot, hmac, json, later, limited, no, now, random, sameSite, sessionAccount, sha256 }
+import { emailFrom, emailOf, emailSlot, hmac, json, later, limited, no, now, random, sameSite, sessionAccount, sha256 }
   from "./accounts.js";
 
 const KEY_PREFIX = "wfa_";
@@ -266,10 +266,10 @@ async function claim(request, env, agent, b) {
   const who = agent.name;
   try {
     await env.EMAIL.send(slot ? {
-      to: email, from: EMAIL_FROM, subject: `${code} connects ${who} to WFSim`,
+      to: email, from: emailFrom(env), subject: `${code} connects ${who} to WFSim`,
       text: `${who} asked to act for your WFSim account. The code is ${code}\n\nGive it to the agent only if you asked it to connect. It works for 10 minutes. You can disconnect the agent at any time from your account page.\n\n${who} 请求代表你的 WFSim 账号操作，验证码是 ${code}。只有在你确实让它连接时才把验证码告诉它，10 分钟内有效。你可以随时在账号页断开这个 agent。\n`,
     } : {
-      to: email, from: EMAIL_FROM, subject: `No WFSim account uses this address`,
+      to: email, from: emailFrom(env), subject: `No WFSim account uses this address`,
       text: `${who} asked to connect to a WFSim account at this address, and none uses it. Sign up at https://wfsim.app/signup first, then ask the agent again. If you did not ask for this, ignore this mail.\n\n${who} 请求连接这个邮箱的 WFSim 账号，但这个邮箱还没有注册。请先到 https://wfsim.app/signup 注册，再让 agent 重试。如果不是你本人操作，请忽略本邮件。\n`,
     });
   } catch (_) {

@@ -60,6 +60,7 @@ const DISCOVERY_LINKS = [
   '</.well-known/agent-skills/index.json>; rel="describedby"; type="application/json"',
   '</.well-known/mcp/server-card.json>; rel="service-desc"; type="application/json"',
 ];
+const HTML_CACHE = "public, max-age=0, s-maxage=3600, stale-while-revalidate=60";
 
 
 async function agentPage(request, env, twin) {
@@ -72,6 +73,7 @@ async function agentPage(request, env, twin) {
     if (md.ok && !(md.headers.get("content-type") || "").includes("text/html")) {
       const headers = new Headers(md.headers);
       headers.set("content-type", "text/markdown; charset=utf-8");
+      headers.set("cache-control", HTML_CACHE);
       headers.set("vary", "Accept");
       headers.set("link", link);
       return new Response(md.body, { status: 200, headers });
@@ -79,6 +81,7 @@ async function agentPage(request, env, twin) {
   }
   const page = await env.ASSETS.fetch(request);
   const headers = new Headers(page.headers);
+  headers.set("cache-control", HTML_CACHE);
   headers.append("vary", "Accept");
   headers.set("link", link);
   return new Response(page.body, { status: page.status, headers });
@@ -250,7 +253,7 @@ export async function edgeServe(request, env) {
     if (!asset.ok || !(asset.headers.get("content-type") || "").includes("text/html")) return asset;
     const headers = new Headers(asset.headers);
     headers.set("content-type", "text/html; charset=utf-8");
-    headers.set("cache-control", "no-cache");
+    headers.set("cache-control", HTML_CACHE);
     if (request.method === "HEAD") return new Response(null, { status: asset.status, headers });
     const body = localizeHtml(await asset.text(), lang, basePath, modName, seo);
     return new Response(body, { status: asset.status, headers });
@@ -262,14 +265,15 @@ export async function edgeServe(request, env) {
       env.ASSETS.fetch(new Request(url.toString(), request)),
       loadSeoI18n(env, url.origin),
     ]);
-    if (!asset.ok || !(asset.headers.get("content-type") || "").includes("text/html") || request.method === "HEAD") {
+    if (!asset.ok || !(asset.headers.get("content-type") || "").includes("text/html")) {
       return asset;
     }
-    const raw = await asset.text();
-    const rewritten = localizeHtml(raw, "en", weapon[1], weapon[2], seo);
-    if (rewritten === raw) return new Response(raw, { status: asset.status, headers: asset.headers });
     const headers = new Headers(asset.headers);
     headers.set("content-type", "text/html; charset=utf-8");
+    headers.set("cache-control", HTML_CACHE);
+    if (request.method === "HEAD") return new Response(null, { status: asset.status, headers });
+    const raw = await asset.text();
+    const rewritten = localizeHtml(raw, "en", weapon[1], weapon[2], seo);
     return new Response(rewritten, { status: asset.status, headers });
   }
   if (!HASHED.some((p) => path.startsWith(p))) return null;

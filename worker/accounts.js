@@ -59,6 +59,7 @@ const CODE_SECONDS = 600;
 const CODE_RESEND_SECONDS = 60;
 const CODE_ATTEMPTS = 5;
 export const EMAIL_FROM = "WFSim <login@wfsim.app>";
+export const emailFrom = (env) => (env && env.EMAIL_FROM) || EMAIL_FROM;
 const PASSWORD_MIN = 8;
 const PASSWORD_MAX = 128;
 const LOGIN_FAILURES = 5;
@@ -365,7 +366,7 @@ async function mailCode(env, email, purpose, { password_hash = null, account = n
   try {
     await env.EMAIL.send({
       to: email,
-      from: EMAIL_FROM,
+      from: emailFrom(env),
       subject: `${code} ${CODE_SUBJECTS[purpose]}`,
       text: `Your WFSim code is ${code}\n\nIt works for 10 minutes. If you did not ask for it, ignore this mail.\n\n你的 WFSim 验证码是 ${code}，10 分钟内有效。如果不是你本人操作，请忽略本邮件。\n`,
     });

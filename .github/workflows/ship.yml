@@ -173,6 +173,9 @@ jobs:
           WEBSITE_MIRROR_TARGET: ${{ secrets.WEBSITE_MIRROR_TARGET }}
           WEBSITE_MIRROR_SSH_KEY: ${{ secrets.WEBSITE_MIRROR_SSH_KEY }}
           WEBSITE_MIRROR_KNOWN_HOSTS: ${{ secrets.WEBSITE_MIRROR_KNOWN_HOSTS }}
+          EDGEONE_ZONE_ID: ${{ secrets.EDGEONE_ZONE_ID }}
+          TENCENTCLOUD_SECRET_ID: ${{ secrets.TENCENTCLOUD_SECRET_ID }}
+          TENCENTCLOUD_SECRET_KEY: ${{ secrets.TENCENTCLOUD_SECRET_KEY }}
           GH_TOKEN: ${{ github.token }}
           DRY_RUN: ${{ inputs.dry_run }}
           WFSIM_VERIFY_GENERATED_CI: "1"

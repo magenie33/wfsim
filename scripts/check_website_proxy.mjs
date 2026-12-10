@@ -59,6 +59,34 @@ for (const extra of [
   { "x-wfsim-website": env.RELAY_SECRET },
   { "x-wfsim-website-host": "cn.wfsim.app:443", "x-wfsim-website": env.RELAY_SECRET },
 ]) assert.equal(websiteRequest(request(extra), env).status, 403);
+
+const eoEnv = { ...env, EDGEONE_ORIGIN_SECRET: "edgeone-test-secret" };
+const eoRequest = (extra = {}) => new Request("https://wfsim-edge.example.workers.dev/api/recommendations?day=1", {
+  method: "POST", body: '{"action":"recommend"}', headers: {
+    "content-type": "application/json", origin: "https://wfsim.app", cookie: "wfsim_session=test",
+    "x-wfsim-edgeone": eoEnv.EDGEONE_ORIGIN_SECRET, "eo-connecting-ip": "203.0.113.19",
+    "eo-client-ipcountry": "cn", "cf-connecting-ip": "198.51.100.2", "cf-ipcountry": "SG", ...extra,
+  },
+});
+assert.equal(websiteRequest(eoRequest(), env).status, 403);
+assert.equal(websiteRequest(eoRequest({ "x-wfsim-edgeone": "forged" }), eoEnv).status, 403);
+assert.equal(websiteRequest(eoRequest({ "x-wfsim-edgeone-host": "evil.example" }), eoEnv).status, 403);
+const eoRestored = websiteRequest(eoRequest(), eoEnv);
+assert.equal(eoRestored.url, "https://wfsim.app/api/recommendations?day=1");
+assert.equal(clientIp(eoRestored, eoEnv), "203.0.113.19");
+assert.equal(eoRestored.cf.country, "CN");
+assert.equal(eoRestored.headers.get("cf-ipcountry"), "CN");
+assert(!eoRestored.headers.has("x-wfsim-edgeone"));
+assert(!eoRestored.headers.has("eo-connecting-ip"));
+assert(!eoRestored.headers.has("eo-client-ipcountry"));
+assert(sameSite(eoRestored));
+const eoXff = websiteRequest(eoRequest({ "eo-connecting-ip": "", "x-forwarded-for": "198.51.100.44, 10.0.0.1", "eo-client-ipcountry": "ZZ" }), eoEnv);
+assert.equal(clientIp(eoXff, eoEnv), "198.51.100.44");
+assert.equal(eoXff.cf.country, "XX");
+const eoWww = websiteRequest(eoRequest({ "x-wfsim-edgeone-host": "www.wfsim.app" }), eoEnv);
+assert.equal(eoWww.status, 308);
+assert.equal(eoWww.headers.get("location"), "https://wfsim.app/api/recommendations?day=1");
+
 const nginx = readFileSync(process.env.WFSIM_WEBSITE_NGINX
   || new URL("../deploy/website.nginx", import.meta.url), "utf8");
 let listeners = 0;

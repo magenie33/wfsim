@@ -256,5 +256,40 @@ check("edge /weapons/Torid/riven-analyst upgrades English module title and canon
   enBody.includes('<link rel="canonical" href="https://wfsim.app/weapons/Torid/riven-analyst" />'),
   enBody?.slice(0, 260));
 
+check("edge HTML responses declare shared edge cache with browser revalidation",
+  (home?.headers.get("cache-control") || "").includes("s-maxage=3600") &&
+  (zhTorid?.headers.get("cache-control") || "").includes("s-maxage=3600") &&
+  (enRiven?.headers.get("cache-control") || "").includes("s-maxage=3600"),
+  `${home?.headers.get("cache-control")} | ${zhTorid?.headers.get("cache-control")} | ${enRiven?.headers.get("cache-control")}`);
+
+const eoBackendHeaders = [];
+const eoEnv = {
+  ASSETS: seoEnv.ASSETS,
+  EDGEONE_ORIGIN_SECRET: "edgeone-edge-secret",
+  BACKEND: {
+    async fetch(req) {
+      eoBackendHeaders.push({ url: req.url, token: req.headers.get("x-wfsim-edgeone"), country: req.headers.get("eo-client-ipcountry") });
+      return new Response("backend");
+    },
+  },
+};
+const eoRedirect = await edge.fetch(new Request("https://wfsim-edge.example.workers.dev/en/weapons/Torid", {
+  headers: { "x-wfsim-edgeone": eoEnv.EDGEONE_ORIGIN_SECRET, "eo-connecting-ip": "203.0.113.5", "eo-client-ipcountry": "CN" },
+}), eoEnv);
+check("edge restores canonical https://wfsim.app host for direct EdgeOne redirects",
+  eoRedirect.status === 308 && eoRedirect.headers.get("location") === "https://wfsim.app/weapons/Torid",
+  `${eoRedirect.status} ${eoRedirect.headers.get("location")}`);
+const eoApi = await edge.fetch(new Request("https://wfsim-edge.example.workers.dev/api/board/ping", {
+  headers: { "x-wfsim-edgeone": eoEnv.EDGEONE_ORIGIN_SECRET, "eo-connecting-ip": "203.0.113.5", "eo-client-ipcountry": "CN" },
+}), eoEnv);
+check("edge forwards original EdgeOne auth headers to BACKEND service binding",
+  eoApi.status === 200 && eoBackendHeaders.length === 1 &&
+  eoBackendHeaders[0].token === eoEnv.EDGEONE_ORIGIN_SECRET && eoBackendHeaders[0].country === "CN",
+  JSON.stringify(eoBackendHeaders));
+const eoForged = await edge.fetch(new Request("https://wfsim-edge.example.workers.dev/", {
+  headers: { "x-wfsim-edgeone": "wrong" },
+}), eoEnv);
+check("edge rejects forged EdgeOne origin secret", eoForged.status === 403, eoForged.status);
+
 console.log(failed ? `\n${failed} failed` : "\nthe edge serves the site, and the placed worker everything else");
 process.exit(failed ? 1 : 0);

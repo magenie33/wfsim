@@ -6,9 +6,12 @@
 // WHOLE script near its Postgres, and with it the page and the engine every
 // reader downloads — docs/WASM.md §"Two workers".
 import { edgeServe } from "./pages.js";
+import { websiteRequest } from "./website_proxy.js";
 
 export default {
   async fetch(request, env) {
-    return (await edgeServe(request, env)) || env.BACKEND.fetch(request);
+    const restored = websiteRequest(request, env);
+    if (restored instanceof Response) return restored;
+    return (await edgeServe(restored, env)) || env.BACKEND.fetch(request);
   },
 };

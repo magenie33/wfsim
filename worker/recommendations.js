@@ -16,7 +16,7 @@ const clock = async db => {
 const result = (body, status = 200) => json(body, status, { "cache-control": "no-store" });
 const limited = async (env, key) => env.RECOMMENDATION_LIMIT && !(await env.RECOMMENDATION_LIMIT.limit({ key })).success;
 const throttled = () => json({ ok: false, reason: "rate_limited" }, 429, { "retry-after": "60", "cache-control": "no-store" });
-const heatMaxAge = time => Math.min(30, Math.max(0, Math.floor((Date.parse(time.next_settlement) - Date.now()) / 1000)));
+const heatMaxAge = time => Math.min(3600, Math.max(0, Math.floor((Date.parse(time.next_settlement) - Date.now()) / 1000)));
 const points = async (db, account, day) => Number((await db.prepare("SELECT count(*) AS n FROM record_recommendation_votes WHERE account = ? AND day < ?::date").bind(account, day).first()).n);
 
 export async function recommendationExport(env, account) {
@@ -51,13 +51,21 @@ async function recommendationRoute(request, env, path, ctx) {
       return new Response(cached.body, { status: cached.status, headers });
     }
     if (await limited(env, "heat:" + (request.headers.get("cf-connecting-ip") || "unknown"))) return throttled();
-    time = await clock(db);
-    const { results } = await db.prepare(`SELECT r.identity, sum(11 - (?::date - r.day)) AS tenths
-      FROM state_recommendation_target_snapshots t JOIN record_recommendation_votes r USING (identity)
-      WHERE t.weapon = ? AND r.day >= ?::date - 10 AND r.day < ?::date GROUP BY r.identity`)
-      .bind(time.day, heat[1], time.day, time.day).all();
+    const { results } = await db.prepare(`WITH d AS (SELECT recommendation_day() AS day)
+      SELECT d.day::text AS day, r.identity, sum(11 - (d.day - r.day)) AS tenths
+      FROM d
+      LEFT JOIN (
+        SELECT r.identity, r.day
+        FROM state_recommendation_target_snapshots t
+        JOIN record_recommendation_votes r USING (identity)
+        WHERE t.weapon = ?1
+      ) r ON r.day >= d.day - 10 AND r.day < d.day
+      GROUP BY d.day, r.identity`)
+      .bind(heat[1]).all();
+    const day = (results[0] && results[0].day) || time.day;
+    time = { day, next_settlement: new Date(Date.parse(day) + 86400000).toISOString() };
     const maxAge = heatMaxAge(time);
-    const response = json({ ok: true, ...time, heat: Object.fromEntries(results.map(row => [row.identity, Number(row.tenths) / 10])) }, 200,
+    const response = json({ ok: true, ...time, heat: Object.fromEntries(results.filter(row => row.identity).map(row => [row.identity, Number(row.tenths) / 10])) }, 200,
       { "cache-control": "public, max-age=" + maxAge });
     if (cache && ctx && maxAge > 0) ctx.waitUntil(cache.put(key, response.clone()));
     return response;
