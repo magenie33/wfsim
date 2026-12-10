@@ -3,6 +3,9 @@
 ui:
   "Pause quick calc": "Приостановить быстрый расчёт"
   "Resume quick calc": "Возобновить быстрый расчёт"
+  "uncapped live AddTimedUpgrade multi-stacking bug (capped at one +200% buff here)": "баг неограниченного стака AddTimedUpgrade в игре (здесь ограничено одним стаком +200%)"
+  "Requires at least N qualifying pellets within a single shot AND triggers only every N qualifying pellet passes (two-stage multi-hit threshold, where N = 8 - rank).": "Требует попадания минимум N подходящих дробинок за один выстрел И срабатывает только на каждое N-е прохождение порога (двухэтапный порог, где N = 8 - ранг)."
+  "Card description states a 4s to 24s duration across ranks, but the live game does not scale duration with rank and expires the Critical Chance buff after 4s at all ranks.": "На карте указана длительность от 4 до 24 с по рангам, но в игре длительность не масштабируется с рангом и бонус шанса крита истекает через 4 с на всех рангах."
   "Warframe Builder, Simulator & Optimizer": "Конструктор, симулятор и оптимизатор Warframe"
   "Warframe Calculator": "Конструктор, симулятор и оптимизатор Warframe"
   "The real Simulacrum Prime.": "Настоящий Симулякрум Prime."

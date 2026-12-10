@@ -14,6 +14,9 @@ effects:
     ranks: [8, 7, 6, 5, 4, 3]
     bonus: 2.0
     duration: 4.0
+  # Live UpgradeOnMultiHitThreshold.lua calls AddTimedUpgrade without a stack cap;
+  # the simulator caps each buff at one +200% stack.
+  - kind: "uncapped live AddTimedUpgrade multi-stacking bug (capped at one +200% buff here)"
 
 source:
   url: https://wiki.warframe.com/w/Shotgun_Chipflip

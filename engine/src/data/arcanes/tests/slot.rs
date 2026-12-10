@@ -51,6 +51,9 @@ fn an_arcane_that_does_nothing_with_an_effect_says_so() {
         "secondary_dexterity :: combo duration bonus",
         // Overguard is Tenno survivability, not weapon damage.
         "secondary_fortifier :: overguard on damage",
+        // Live UpgradeOnMultiHitThreshold.lua stacks AddTimedUpgrade without a cap;
+        // the simulator caps each buff at one +200% stack.
+        "shotgun_chipflip :: uncapped live AddTimedUpgrade multi-stacking bug (capped at one +200% buff here)",
     ];
     let mut expected: Vec<String> = expected.iter().map(|s| s.to_string()).collect();
     expected.sort();
