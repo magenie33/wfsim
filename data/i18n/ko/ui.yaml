@@ -3,6 +3,9 @@
 ui:
   "Pause quick calc": "빠른 계산 일시 정지"
   "Resume quick calc": "빠른 계산 재개"
+  "uncapped live AddTimedUpgrade multi-stacking bug (capped at one +200% buff here)": "인게임 AddTimedUpgrade 무제한 중첩 버그 (여기서는 단일 중첩 +200% 상한으로 계산)"
+  "Requires at least N qualifying pellets within a single shot AND triggers only every N qualifying pellet passes (two-stage multi-hit threshold, where N = 8 - rank).": "단일 사격 내 N발 이상의 조건 충족 펠릿 명중이 필요하며, 조건 통과 N회마다 발동합니다 (2단계 다단 히트 판정, N = 8 - 랭크)."
+  "Card description states a 4s to 24s duration across ranks, but the live game does not scale duration with rank and expires the Critical Chance buff after 4s at all ranks.": "카드 설명은 랭크별 4~24초 지속으로 표기되지만, 실제 인게임에서는 랭크와 무관하게 모든 등급에서 4초 후 치명타 확률 버프가 종료됩니다."
   "Warframe Builder, Simulator & Optimizer": "워프레임 빌더 · 시뮬레이터 · 최적화"
   "Warframe Calculator": "워프레임 빌더 · 시뮬레이터 · 최적화"
   "The real Simulacrum Prime.": "진짜 시뮬라크럼 Prime."

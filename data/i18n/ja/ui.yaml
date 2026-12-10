@@ -3,6 +3,9 @@
 ui:
   "Pause quick calc": "クイック計算を一時停止"
   "Resume quick calc": "クイック計算を再開"
+  "uncapped live AddTimedUpgrade multi-stacking bug (capped at one +200% buff here)": "ゲーム内の AddTimedUpgrade 無制限重複バグ（ここでは 1 スタック +200% を上限として計算）"
+  "Requires at least N qualifying pellets within a single shot AND triggers only every N qualifying pellet passes (two-stage multi-hit threshold, where N = 8 - rank).": "1 射撃あたり N 発以上の条件達成ペレットが必要で、さらに条件通過 N 回ごとにのみ発動します（2 段階マルチヒット判定、N = 8 - ランク）。"
+  "Card description states a 4s to 24s duration across ranks, but the live game does not scale duration with rank and expires the Critical Chance buff after 4s at all ranks.": "カード表記ではランクに応じて 4〜24 秒持続となっていますが、実際のゲーム内では全ランクとも 4 秒でクリティカル率バフが終了します。"
   "Warframe Builder, Simulator & Optimizer": "Warframe ビルド作成・シミュレーター・最適化"
   "Warframe Calculator": "Warframe ビルド作成・シミュレーター・最適化"
   "The real Simulacrum Prime.": "真のシミュラクラム Prime。"

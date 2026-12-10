@@ -5,6 +5,9 @@
 ui:
   "Pause quick calc": "暫停快速計算"
   "Resume quick calc": "繼續快速計算"
+  "uncapped live AddTimedUpgrade multi-stacking bug (capped at one +200% buff here)": "目前遊戲內 AddTimedUpgrade 無上限疊層 Bug（此處按單層 +200% 上限計算）"
+  "Requires at least N qualifying pellets within a single shot AND triggers only every N qualifying pellet passes (two-stage multi-hit threshold, where N = 8 - rank).": "單發內需至少 N 顆達標彈丸命中，且每累計通過 N 次門檻才觸發一次（雙階段多彈丸判定，N = 8 - 等級）。"
+  "Card description states a 4s to 24s duration across ranks, but the live game does not scale duration with rank and expires the Critical Chance buff after 4s at all ranks.": "卡面描述寫為隨等級持續 4 至 24 秒，但目前遊戲內持續時間不隨等級成長，所有等級均在 4 秒後結束暴擊率增益。"
   "Action speed reduction (%)": "行動速度降低（%）"
   "Impaled": "穿刺固定"
   "Stunned": "暈眩"
