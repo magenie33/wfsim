@@ -31,7 +31,7 @@ export async function sampleCapacity(journal,sql,{work,budget,contract,continuou
   min_data=min(min_data,excluded.min_data),min_root=min(min_root,excluded.min_root),max_wal=max(max_wal,excluded.max_wal),samples=samples+1`)
  .run(data,root,data,root,wal);
  let baseline=initial?.first_data??data;
- if(continuous&&sessionBaseline){
+ if(usePriority&&sessionBaseline){
   if(sessionBaseline.first_data===undefined)sessionBaseline.first_data=data;
   baseline=sessionBaseline.first_data;
  }

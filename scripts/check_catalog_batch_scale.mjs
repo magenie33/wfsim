@@ -127,6 +127,9 @@ try{
   data=31*gib;
   await assert.rejects(sampleCapacity(priorityJournal,sql,{...capacity,budget:priorityBudget,continuous:true,sessionBaseline:{}},available),
    /insufficient remaining/);
+  data=90*gib;
+  await assert.rejects(sampleCapacity(priorityJournal,sql,{...capacity,budget:{...capacity.budget,budget_total:24*gib,root_required:8*gib,wal_observed:2*gib},continuous:true,sessionBaseline:{}},available),
+   /allocation exceeds/);
   console.log('ok — continuous priority publication uses steady-state budget and session baseline without dropping reserve or WAL guards');
  }finally{
   if(originalReserve===undefined)delete process.env.WFSIM_BOARD_DATA_RESERVE_BYTES;
