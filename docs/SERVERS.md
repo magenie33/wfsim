@@ -61,6 +61,12 @@ credentials. Shipping promotes the exact source/input/target-verified artifact;
 the legacy path builds only when no prepared artifact exists. An invalid prepared
 artifact stops the release. Compilation never establishes that a remote service
 already loaded its files; the remote byte and process-start proof still applies.
+After deploying or confirming `/opt/wfsim-board/bin/`, `scripts/ship_bot.py`
+stages immutable copies keyed by engine and SHA-256 and atomically rolls the
+pinned `wfsim-intake` (`wfsim-board-requested`) and current-engine `describe`
+fallback (`wfsim-board-read` and `wfsim-board-producer-1120`) when installed on
+that host, restoring the previous pins if a restarted service fails its health
+check.
 
 Board code and binaries stay under the deployment root. Persistent state uses
 `WFSIM_BOARD_WORK_ROOT`, `WFSIM_BOARD_DATA_MOUNT` and `WFSIM_BOARD_DATA_UUID` from

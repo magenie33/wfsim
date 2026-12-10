@@ -69,7 +69,8 @@
                          "/zh", "/zh/*", "/tc", "/tc/*", "/ja", "/ja/*", "/ko", "/ko/*",
                          "/pt", "/pt/*", "/es", "/es/*", "/ru", "/ru/*",
                          "/.well-known/*", "/og/s/*", "/auth.md", "/privacy", "/terms", "/refunds",
-                         "/board/*", "/board.meta.json"]
+                         "/board/*", "/board.meta.json",
+                         "/work.json", "/demand.json", "/stats.json", "/stats/*", "/archives/*"]
   },
   // THE CARD'S FONTS ride in the bundle as bytes: a worker has no system fonts.
   "rules": [{ "type": "Data", "globs": ["**/*.ttf"], "fallthrough": true }],

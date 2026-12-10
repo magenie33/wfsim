@@ -1,7 +1,9 @@
 """Exercise the actual live deployment path with local files and a simulated SSH service."""
 import contextlib
+import hashlib
 import io
 import json
+import os
 import pathlib
 import shlex
 import subprocess
@@ -283,4 +285,150 @@ def self_test(ship):
     else:
         print("FAIL    a failed Linux build attempted live operations")
         failures += 1
+    failures += test_native_pin_sync(ship)
+    return failures
+
+
+def run_pin_sync_fixture(ship, root, payload, *, fail_active=()):
+    """Execute LIVE_NATIVE_PIN_SYNC against temporary filesystem roots and a mocked systemctl."""
+    prefix_map = {
+        "/etc/systemd/system": root / "etc/systemd/system",
+        "/etc": root / "etc",
+        "/opt/wfsim-board-requested": root / "opt/wfsim-board-requested",
+        "/opt/wfsim-board-read": root / "opt/wfsim-board-read",
+    }
+    def map_path(value):
+        s = str(value)
+        for src, dst in prefix_map.items():
+            if s == src or s.startswith(src + "/"):
+                return pathlib.Path(str(dst) + s[len(src):])
+        return pathlib.Path(value)
+    calls = []
+    def fake_sys_run(cmd, **kwargs):
+        assert cmd[0] == "systemctl", cmd
+        calls.append(cmd)
+        if cmd[1] == "is-active":
+            rc = 1 if cmd[-1] in fail_active else 0
+            return subprocess.CompletedProcess(cmd, rc, "", "")
+        if cmd[1] == "show":
+            unit, prop = cmd[2], cmd[3].split("=", 1)[1]
+            dropins = sorted((root / "etc/systemd/system" / f"{unit}.d").glob("*.conf"))
+            if prop == "Environment":
+                vals = []
+                for f in dropins:
+                    for line in f.read_text().splitlines():
+                        k, sep, v = line.strip().partition("=")
+                        if sep and k.strip() == "Environment":
+                            vals.append(v.strip())
+                return subprocess.CompletedProcess(cmd, 0, " ".join(vals) + "\n", "")
+            if prop == "ExecStart":
+                for f in reversed(dropins):
+                    for line in f.read_text().splitlines():
+                        k, sep, v = line.strip().partition("=")
+                        if sep and k.strip() == "ExecStart" and v.strip():
+                            return subprocess.CompletedProcess(cmd, 0, v.strip() + "\n", "")
+                return subprocess.CompletedProcess(cmd, 0, "", "")
+        return subprocess.CompletedProcess(cmd, 0, "", "")
+    out, err = io.StringIO(), io.StringIO()
+    exit_code = 0
+    with patch.dict(sys.modules, {"pathlib": SimpleNamespace(Path=map_path)}), \
+            patch.object(subprocess, "run", fake_sys_run), \
+            patch.object(os, "chown", lambda *a, **k: None), \
+            patch.object(sys, "stdin", io.StringIO(json.dumps({**payload, "settle_seconds": 0}))), \
+            contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        try:
+            exec(ship.LIVE_NATIVE_PIN_SYNC, {})
+        except SystemExit as exc:
+            exit_code = exc.code if isinstance(exc.code, int) else 1
+    return exit_code, out.getvalue(), err.getvalue(), calls
+
+
+def test_native_pin_sync(ship):
+    failures = 0
+    with tempfile.TemporaryDirectory(prefix="wfsim-pin-sync-") as tmp:
+        root = pathlib.Path(tmp).resolve()
+        live = root / "opt/wfsim-board"
+        (live / "bin").mkdir(parents=True)
+        intake1, board1 = b"intake-v1", b"board-v1"
+        (live / "bin/wfsim-intake").write_bytes(intake1)
+        (live / "bin/wfsim-board").write_bytes(board1)
+        (live / "bin/wfsim-intake").chmod(0o755)
+        (live / "bin/wfsim-board").chmod(0o755)
+        sha_i1 = hashlib.sha256(intake1).hexdigest()
+        sha_b1 = hashlib.sha256(board1).hexdigest()
+        # 1. Clean no-op when optional board services are absent.
+        code, out, err, calls = run_pin_sync_fixture(ship, root, {
+            "root": str(live), "engine": "111111111111", "intake_sha256": sha_i1, "board_sha256": sha_b1})
+        ok = code == 0 and json.loads(out)["synced"] == [] and not calls
+        print(f"  {'ok  ' if ok else 'FAIL'}  native pin sync is a clean no-op when services are absent")
+        failures += 0 if ok else 1
+        # Provision all 3 services with old pins.
+        systemd = root / "etc/systemd/system"
+        for unit in ("wfsim-board-requested.service", "wfsim-board-read.service", "wfsim-board-producer-1120.service"):
+            (systemd / f"{unit}.d").mkdir(parents=True, exist_ok=True)
+            (systemd / unit).write_text("[Unit]\n")
+        (root / "opt/wfsim-board-requested").mkdir(parents=True)
+        (root / "opt/wfsim-board-read").mkdir(parents=True)
+        old_pins = root / "etc/wfsim-board-requested-000000000000.pins"
+        old_pins.write_text("WFSIM_REQUESTED_ENGINE=000000000000\nWFSIM_REQUESTED_INTAKE_SHA256=" + "0" * 64 + "\n")
+        req_dropin = systemd / "wfsim-board-requested.service.d/zzzz-current-typed-native.conf"
+        req_dropin.write_text(f"[Service]\nEnvironmentFile={old_pins}\n")
+        read_base_dropin = systemd / "wfsim-board-read.service.d/95-batch-window-1210.conf"
+        read_base_dropin.write_text("[Service]\nEnvironment=WFSIM_BOARD_DESCRIBE_BIN=/old\nEnvironment=WFSIM_BOARD_DESCRIBE_SHA256=" + "0" * 64 + "\n")
+        cfg_path = root / "srv/config.json"
+        cfg_path.parent.mkdir(parents=True)
+        cfg_path.write_text(json.dumps({"describe_binary": "/old", "describe_sha256": "0" * 64, "native": "/keep"}) + "\n")
+        (systemd / "wfsim-board-producer-1120.service.d/98-priority.conf").write_text(
+            f"[Service]\nExecStart=/usr/bin/python3 run.py priority-run {cfg_path}\n")
+        # 2. Initial rollover updates all 3 services and verifies staged binaries.
+        code, out, err, calls = run_pin_sync_fixture(ship, root, {
+            "root": str(live), "engine": "7658629dbf9e", "intake_sha256": sha_i1, "board_sha256": sha_b1})
+        summary = json.loads(out) if code == 0 else {}
+        staged_i1 = root / f"opt/wfsim-board-requested/current-7658629dbf9e-{sha_i1[:12]}/bin/wfsim-intake"
+        staged_b1 = root / f"opt/wfsim-board-read/current-7658629dbf9e-{sha_b1[:12]}/wfsim-board"
+        cfg_after = json.loads(cfg_path.read_text())
+        ok = (code == 0 and summary.get("synced") == ["wfsim-board-requested", "wfsim-board-read", "wfsim-board-producer-1120"]
+              and staged_i1.read_bytes() == intake1 and staged_b1.read_bytes() == board1
+              and sha_b1 in (systemd / "wfsim-board-read.service.d/99-describe-native.conf").read_text()
+              and cfg_after["describe_sha256"] == sha_b1 and cfg_after["native"] == "/keep")
+        print(f"  {'ok  ' if ok else 'FAIL'}  native pin sync rolls all three services atomically on new engine")
+        failures += 0 if ok else 1
+        # 3. Second run with same engine and digests is an idempotent no-op.
+        code, out, err, calls = run_pin_sync_fixture(ship, root, {
+            "root": str(live), "engine": "7658629dbf9e", "intake_sha256": sha_i1, "board_sha256": sha_b1})
+        summary = json.loads(out) if code == 0 else {}
+        restarted = [c for c in calls if c[1] in ("restart", "daemon-reload")]
+        ok = (code == 0 and summary.get("synced") == []
+              and summary.get("unchanged") == ["wfsim-board-requested", "wfsim-board-read", "wfsim-board-producer-1120"]
+              and not restarted)
+        print(f"  {'ok  ' if ok else 'FAIL'}  unchanged engine and digests trigger zero writes and zero restarts")
+        failures += 0 if ok else 1
+        # 4. Same engine with rebuilt binary stages into a distinct directory without touching old inode.
+        board2 = b"board-v2-rebuilt"
+        (live / "bin/wfsim-board").write_bytes(board2)
+        sha_b2 = hashlib.sha256(board2).hexdigest()
+        old_ino = staged_b1.stat().st_ino
+        code, out, err, calls = run_pin_sync_fixture(ship, root, {
+            "root": str(live), "engine": "7658629dbf9e", "intake_sha256": sha_i1, "board_sha256": sha_b2})
+        summary = json.loads(out) if code == 0 else {}
+        staged_b2 = root / f"opt/wfsim-board-read/current-7658629dbf9e-{sha_b2[:12]}/wfsim-board"
+        ok = (code == 0 and summary.get("synced") == ["wfsim-board-read", "wfsim-board-producer-1120"]
+              and summary.get("unchanged") == ["wfsim-board-requested"]
+              and staged_b1.stat().st_ino == old_ino and staged_b2.read_bytes() == board2)
+        print(f"  {'ok  ' if ok else 'FAIL'}  rebuilt binary under same engine stages immutably without overwriting active inode")
+        failures += 0 if ok else 1
+        # 5. Failed post-restart health check restores previous drop-ins and config.json.
+        board3 = b"board-v3-broken"
+        (live / "bin/wfsim-board").write_bytes(board3)
+        sha_b3 = hashlib.sha256(board3).hexdigest()
+        prev_dropin = (systemd / "wfsim-board-read.service.d/99-describe-native.conf").read_text()
+        prev_cfg = cfg_path.read_text()
+        code, out, err, calls = run_pin_sync_fixture(ship, root, {
+            "root": str(live), "engine": "abcdef012345", "intake_sha256": sha_i1, "board_sha256": sha_b3},
+            fail_active=("wfsim-board-read.service",))
+        ok = (code == 1 and "restored previous pins" in err
+              and (systemd / "wfsim-board-read.service.d/99-describe-native.conf").read_text() == prev_dropin
+              and cfg_path.read_text() == prev_cfg)
+        print(f"  {'ok  ' if ok else 'FAIL'}  failed health check automatically rolls back pins and exits non-zero")
+        failures += 0 if ok else 1
     return failures

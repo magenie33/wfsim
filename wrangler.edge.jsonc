@@ -31,6 +31,7 @@
                          "/zh", "/zh/*", "/tc", "/tc/*", "/ja", "/ja/*", "/ko", "/ko/*",
                          "/pt", "/pt/*", "/es", "/es/*", "/ru", "/ru/*",
                          "/.well-known/*", "/og/s/*", "/auth.md", "/privacy", "/terms", "/refunds",
-                         "/board/*", "/board.meta.json"]
+                         "/board/*", "/board.meta.json",
+                         "/work.json", "/demand.json", "/stats.json", "/stats/*", "/archives/*"]
   }
 }

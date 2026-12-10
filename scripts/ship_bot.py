@@ -377,6 +377,204 @@ print(json.dumps({"work": work, **selected}))
 '''
 
 
+LIVE_NATIVE_PIN_SYNC = r'''
+import hashlib, json, os, pathlib, re, shlex, shutil, subprocess, sys, time
+request = json.load(sys.stdin)
+engine = request["engine"]
+intake_sha = request["intake_sha256"]
+board_sha = request["board_sha256"]
+root = pathlib.Path(request["root"])
+settle = float(request.get("settle_seconds", 3))
+assert re.fullmatch(r"[0-9a-f]{12}", engine)
+assert re.fullmatch(r"[0-9a-f]{64}", intake_sha) and re.fullmatch(r"[0-9a-f]{64}", board_sha)
+assert root.is_absolute() and root.resolve(strict=True) == root
+SYSTEMD = pathlib.Path("/etc/systemd/system")
+ETC = pathlib.Path("/etc")
+REQ_ROOT = pathlib.Path("/opt/wfsim-board-requested")
+READ_ROOT = pathlib.Path("/opt/wfsim-board-read")
+def sha256(path):
+    h = hashlib.sha256()
+    with path.open("rb") as src:
+        for chunk in iter(lambda: src.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+def is_active(unit):
+    return subprocess.run(["systemctl", "is-active", "--quiet", unit]).returncode == 0
+def atomic_write(path, data, mode=0o644, uid=None, gid=None):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.parent / f".{path.name}.tmp.{os.getpid()}"
+    with tmp.open("wb") as out:
+        out.write(data)
+        out.flush()
+        os.fsync(out.fileno())
+    os.chmod(tmp, mode)
+    if uid is not None and gid is not None:
+        os.chown(tmp, uid, gid)
+    os.replace(tmp, path)
+def stage_binary(src, dest, expected):
+    if dest.is_file() and (dest.stat().st_mode & 0o111 == 0o111) and sha256(dest) == expected:
+        return dest
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest.parent / f".{dest.name}.tmp.{os.getpid()}"
+    shutil.copyfile(src, tmp)
+    with tmp.open("rb+") as f:
+        os.fsync(f.fileno())
+    os.chmod(tmp, 0o755)
+    os.replace(tmp, dest)
+    assert sha256(dest) == expected
+    return dest
+def prune_old(base, keep_names):
+    if not base.is_dir():
+        return
+    dirs = sorted((p for p in base.iterdir() if p.is_dir() and p.name.startswith("current-")),
+                  key=lambda p: p.stat().st_mtime_ns, reverse=True)
+    for old in dirs[3:]:
+        if old.name not in keep_names:
+            shutil.rmtree(old, ignore_errors=True)
+def parse_env_file(path):
+    values = {}
+    if not path.is_file():
+        return values
+    for line in path.read_text().splitlines():
+        k, sep, v = line.strip().partition("=")
+        if sep and k and not k.startswith("#"):
+            values[k.strip()] = v.strip()
+    return values
+def show_prop(unit, prop):
+    res = subprocess.run(["systemctl", "show", unit, f"--property={prop}", "--value"], capture_output=True, text=True)
+    return res.stdout.strip() if res.returncode == 0 else ""
+src_intake = root / "bin/wfsim-intake"
+src_board = root / "bin/wfsim-board"
+assert src_intake.is_file() and (src_intake.stat().st_mode & 0o111 == 0o111) and sha256(src_intake) == intake_sha
+assert src_board.is_file() and (src_board.stat().st_mode & 0o111 == 0o111) and sha256(src_board) == board_sha
+tag_intake = f"current-{engine}-{intake_sha[:12]}"
+tag_board = f"current-{engine}-{board_sha[:12]}"
+to_restart, unchanged, backups, keep_req, keep_read = [], [], [], set(), set()
+def backup(path):
+    if path.is_file():
+        st = path.stat()
+        backups.append((path, path.read_bytes(), st.st_mode & 0o777, st.st_uid, st.st_gid))
+    else:
+        backups.append((path, None, 0o644, None, None))
+req_unit = "wfsim-board-requested.service"
+if (SYSTEMD / req_unit).is_file() and REQ_ROOT.is_dir():
+    dropin = SYSTEMD / f"{req_unit}.d" / "zzzz-current-typed-native.conf"
+    cur_pins = {}
+    if dropin.is_file():
+        for line in dropin.read_text().splitlines():
+            k, sep, v = line.strip().partition("=")
+            if sep and k.strip() == "EnvironmentFile":
+                cur_pins = parse_env_file(pathlib.Path(v.strip().lstrip("-")))
+    cur_bin = pathlib.Path(cur_pins["WFSIM_REQUESTED_INTAKE_BIN"]) if cur_pins.get("WFSIM_REQUESTED_INTAKE_BIN") else None
+    if (cur_pins.get("WFSIM_REQUESTED_ENGINE") == engine and cur_pins.get("WFSIM_REQUESTED_INTAKE_SHA256") == intake_sha
+            and cur_bin and cur_bin.is_file() and sha256(cur_bin) == intake_sha and is_active(req_unit)):
+        unchanged.append("wfsim-board-requested")
+        if cur_bin.parent.parent.parent == REQ_ROOT:
+            keep_req.add(cur_bin.parent.parent.name)
+    else:
+        staged = stage_binary(src_intake, REQ_ROOT / tag_intake / "bin/wfsim-intake", intake_sha)
+        pins_file = ETC / f"wfsim-board-requested-{engine}-{intake_sha[:12]}.pins"
+        backup(pins_file)
+        backup(dropin)
+        atomic_write(pins_file, f"WFSIM_REQUESTED_INTAKE_BIN={staged}\nWFSIM_REQUESTED_INTAKE_SHA256={intake_sha}\nWFSIM_REQUESTED_ENGINE={engine}\n".encode())
+        atomic_write(dropin, f"[Service]\nEnvironmentFile={pins_file}\n".encode())
+        to_restart.append(req_unit)
+        keep_req.add(tag_intake)
+read_unit = "wfsim-board-read.service"
+if (SYSTEMD / read_unit).is_file() and READ_ROOT.is_dir():
+    dropin_dir = SYSTEMD / f"{read_unit}.d"
+    env_map = {}
+    for token in shlex.split(show_prop(read_unit, "Environment")):
+        k, sep, v = token.partition("=")
+        if sep:
+            env_map[k] = v
+    has_describe = ("WFSIM_BOARD_DESCRIBE_BIN" in env_map
+                    or (dropin_dir.is_dir() and any("WFSIM_BOARD_DESCRIBE_BIN" in f.read_text(errors="ignore")
+                                                    for f in dropin_dir.glob("*.conf"))))
+    if has_describe:
+        cur_bin = pathlib.Path(env_map["WFSIM_BOARD_DESCRIBE_BIN"]) if env_map.get("WFSIM_BOARD_DESCRIBE_BIN") else None
+        if (env_map.get("WFSIM_BOARD_DESCRIBE_SHA256") == board_sha
+                and cur_bin and cur_bin.is_file() and sha256(cur_bin) == board_sha and is_active(read_unit)):
+            unchanged.append("wfsim-board-read")
+            if cur_bin.parent.parent == READ_ROOT:
+                keep_read.add(cur_bin.parent.name)
+        else:
+            staged = stage_binary(src_board, READ_ROOT / tag_board / "wfsim-board", board_sha)
+            dropin = dropin_dir / "99-describe-native.conf"
+            backup(dropin)
+            atomic_write(dropin, f"[Service]\nEnvironment=WFSIM_BOARD_DESCRIBE_BIN={staged}\nEnvironment=WFSIM_BOARD_DESCRIBE_SHA256={board_sha}\n".encode())
+            to_restart.append(read_unit)
+            keep_read.add(tag_board)
+prod_unit = "wfsim-board-producer-1120.service"
+if (SYSTEMD / prod_unit).is_file() and READ_ROOT.is_dir():
+    exec_start = show_prop(prod_unit, "ExecStart")
+    m = re.search(r"(/\S+\.json)\b", exec_start)
+    cfg_path = pathlib.Path(m.group(1)) if m else None
+    if cfg_path and cfg_path.is_file():
+        cfg = json.loads(cfg_path.read_text())
+        if "describe_binary" in cfg or "describe_sha256" in cfg:
+            cur_bin = pathlib.Path(cfg["describe_binary"]) if cfg.get("describe_binary") else None
+            if (cfg.get("describe_sha256") == board_sha and cur_bin and cur_bin.is_file()
+                    and sha256(cur_bin) == board_sha and is_active(prod_unit)):
+                unchanged.append("wfsim-board-producer-1120")
+                if cur_bin.parent.parent == READ_ROOT:
+                    keep_read.add(cur_bin.parent.name)
+            else:
+                staged = stage_binary(src_board, READ_ROOT / tag_board / "wfsim-board", board_sha)
+                st = cfg_path.stat()
+                backup(cfg_path)
+                cfg["describe_binary"] = str(staged)
+                cfg["describe_sha256"] = board_sha
+                atomic_write(cfg_path, (json.dumps(cfg, indent=2, sort_keys=True) + "\n").encode(),
+                             mode=st.st_mode & 0o777, uid=st.st_uid, gid=st.st_gid)
+                to_restart.append(prod_unit)
+                keep_read.add(tag_board)
+if to_restart:
+    subprocess.run(["systemctl", "daemon-reload"], check=True)
+    subprocess.run(["systemctl", "restart", *to_restart], check=True)
+    if settle > 0:
+        time.sleep(settle)
+    failed = [u for u in to_restart if not is_active(u)]
+    if failed:
+        for path, old, mode, uid, gid in reversed(backups):
+            if old is None:
+                path.unlink(missing_ok=True)
+            else:
+                atomic_write(path, old, mode=mode, uid=uid, gid=gid)
+        subprocess.run(["systemctl", "daemon-reload"], check=False)
+        subprocess.run(["systemctl", "restart", *to_restart], check=False)
+        sys.stderr.write(f"native pin rollover failed health check for {failed}; restored previous pins\n")
+        sys.exit(1)
+    prune_old(REQ_ROOT, keep_req)
+    prune_old(READ_ROOT, keep_read)
+print(json.dumps({"synced": [u.removesuffix(".service") for u in to_restart],
+                  "unchanged": unchanged, "engine": engine,
+                  "intake_sha256": intake_sha, "board_sha256": board_sha}))
+'''
+
+
+def sync_board_native_pins(t: dict, out: pathlib.Path, engine: str) -> dict:
+    """Keep requested intake and rank describe pins aligned with the shipped live binaries."""
+    if not re.fullmatch(r"[0-9a-f]{12}", engine):
+        return {"synced": [], "unchanged": []}
+    request = {"pin_sync": True, "root": t["root"], "engine": engine,
+               "intake_sha256": file_sha256(out / "wfsim-intake"),
+               "board_sha256": file_sha256(out / "wfsim-board")}
+    result = subprocess.run(["ssh", *ssh_opts(t), "-o", "ConnectTimeout=10", t["host"],
+                             "sudo -n python3 -B -c " + shlex.quote(LIVE_NATIVE_PIN_SYNC)],
+                            input=json.dumps(request), capture_output=True, text=True, timeout=60)
+    if result.returncode:
+        sys.exit("board native pin sync failed: " + (result.stderr or result.stdout)[-600:])
+    try:
+        summary = json.loads(result.stdout)
+        assert isinstance(summary.get("synced"), list) and isinstance(summary.get("unchanged"), list)
+    except (ValueError, KeyError, TypeError, AssertionError):
+        sys.exit("board native pin sync returned an invalid summary")
+    if summary["synced"]:
+        print(f"board native pins updated to {engine} for {', '.join(summary['synced'])}")
+    return summary
+
+
 def live_storage_preflight(t: dict) -> None:
     request = {"storage_preflight": True, "script": (ROOT / "scripts/board_storage.mjs").read_text(),
                "default_work": str(pathlib.PurePosixPath(t["root"]) / "live")}
@@ -455,6 +653,7 @@ def deploy_live(t: dict) -> None:
     version = live_unchanged(t, files, rel, engine)
     if version:
         print(f"live board runtime unchanged — keeping the running service and actual VERSION {version}")
+        sync_board_native_pins(t, out, engine)
         return
     print("live board runtime not proven identical — deploying normally")
     (out / "VERSION").write_bytes((run(["git", "rev-parse", "HEAD"]).strip() + "\n").encode())
@@ -491,6 +690,7 @@ def deploy_live(t: dict) -> None:
     run(["ssh", *o, host, f"chmod +x {root}/bin/*; "
                           "if systemctl is-enabled --quiet wfsim-live 2>/dev/null; "
                           "then sudo systemctl restart wfsim-live; fi"])
+    sync_board_native_pins(t, out, engine)
 
 
 def verify() -> int:
