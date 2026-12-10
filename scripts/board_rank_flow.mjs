@@ -9,12 +9,14 @@ import {guardRankSpace} from './board_rank_storage.mjs';
 import {enqueueRequestedPartition} from './board_requested_partitions.mjs';
 import {BoardRankConflict,BoardRankQualificationError} from './board_rank_index.mjs';
 import {captureRankBaseline,beginRankBaseline,prepareRankBaselinePage,applyRankBaselinePage} from './board_rank_baseline.mjs';
-import {putRankDirty,putRankDirtyBatch,routeRankInput,reconcileRankBaseline,finishRankBaseline,claimRankDirty,prepareRankIdentity,applyRankDirty,retryRankDirty} from './board_rank_work.mjs';
+import {putRankDirty,putRankDirtyBatch,routeRankInput,reconcileRankBaseline,finishRankBaseline,claimRankDirty,claimRankDirtyBatch,prepareRankIdentity,prepareRankIdentities,applyRankDirty,applyRankDirtyBatch,retryRankDirty,retryRankDirtyBatch} from './board_rank_work.mjs';
 import {abandonRankGeneration,BoardRankRivenReindex,deferRankRivenReindex,claimRankPublication,startRankGeneration,floorRankGeneration,uploadRankGeneration,publishRankGeneration,reuseRankGeneration,retryRankPublication,yieldRankPublication} from './board_rank_publication.mjs';
 import {collectRankStorage,collectRankOrphan} from './board_rank_gc.mjs';
 
-export async function openBoardRankFlow({sql,source,engine,binary,work,nativeSha,policyBinary,policySha,requestedPartitions=false,baselineConcurrency=1,fault=async()=>{}}) {
+export async function openBoardRankFlow({sql,source,engine,binary,work,nativeSha,policyBinary,policySha,requestedPartitions=false,baselineConcurrency=1,dirtyBatchSize=1,publishWindowSeconds=0,fault=async()=>{}}) {
  if(!Number.isInteger(baselineConcurrency)||baselineConcurrency<1||baselineConcurrency>3)throw Error('invalid ranking baseline concurrency');
+ if(!Number.isInteger(dirtyBatchSize)||dirtyBatchSize<1||dirtyBatchSize>64)throw Error('invalid ranking dirty batch size');
+ if(!Number.isSafeInteger(publishWindowSeconds)||publishWindowSeconds<0||publishWindowSeconds>86400)throw Error('invalid ranking publish window');
  work=boardStorage(work);await mkdir(work,{recursive:true});
  const [storage]=await sql.unsafe(`SELECT to_regclass('state_board_rank_descriptions') IS NOT NULL
   AND to_regclass('state_board_rank_input_sets') IS NOT NULL AND to_regclass('state_board_rank_legacy_dependencies') IS NOT NULL
@@ -30,7 +32,7 @@ export async function openBoardRankFlow({sql,source,engine,binary,work,nativeSha
  const rivenPolicy=native.policyAdapter??native.adapter;
  if(expectedPolicy&&expectedPolicy.digest!==rivenPolicy){await native.close();throw new BoardRankQualificationError('board riven policy native contract changed');}
  const mailbox=new BoardInputMailbox(sql,{source}),abort=new AbortController();
- const context={source,engine,native:native.adapter,rivenPolicy,work,catalog,verified:new Map(),prefixes:new Map(),fault};
+ const context={source,engine,native:native.adapter,rivenPolicy,work,catalog,publishWindowSeconds,verified:new Map(),prefixes:new Map(),fault};
  const captures=new Map();let publication=null,turn=0,closed=false,orphanAfter=0;
  const sameNative=async(path,opened)=>{
   const current=await stat(path);
@@ -135,16 +137,30 @@ export async function openBoardRankFlow({sql,source,engine,binary,work,nativeSha
   const failed=settled.find(r=>r.status==='rejected');if(failed)throw failed.reason;
   return {status:'baseline-batch',items:settled.map(r=>r.value)};
  };
+ const [{recent:recentInstalled,discovery}]=await sql.unsafe(`SELECT to_regclass('state_board_rank_recent_inputs') IS NOT NULL AS recent,
+  to_regprocedure('board_rank_discover_scope(uuid,text,text)') IS NOT NULL AS discovery`);
+ let dirtyTurn=0;
  const dirty=async()=>{
-  const claim=await claimRankDirty(sql,{source,native:native.adapter,catalog});if(!claim)return null;
+  const preferRecent=recentInstalled&&dirtyTurn++%4!==3;
+  if(dirtyBatchSize>1){
+   let claims=preferRecent?await claimRankDirtyBatch(sql,{source,native:native.adapter,recent:true,catalog,limit:dirtyBatchSize}):[];
+   if(!claims.length)claims=await claimRankDirtyBatch(sql,{source,native:native.adapter,catalog,limit:dirtyBatchSize});
+   if(!claims.length)return null;
+   try{
+    const [part]=await sql.unsafe('SELECT * FROM state_board_rank_partitions WHERE weapon=$1 AND ruler=$2',[claims[0].weapon,claims[0].ruler]);
+    const prepared=await prepareRankIdentities(sql,native,part,claims.map(c=>c.identity));await fault('after-dirty-native-before-commit');
+    return {...await applyRankDirtyBatch(sql,claims,part,prepared,{publishWindowSeconds}),stage:'indexing'};
+   }catch(error){await retryRankDirtyBatch(sql,claims,error);if(!native.healthy)throw error;return {status:'index_error',error:error.message};}
+  }
+  let claim=preferRecent?await claimRankDirty(sql,{source,native:native.adapter,recent:true,catalog}):null;
+  if(!claim)claim=await claimRankDirty(sql,{source,native:native.adapter,catalog});
+  if(!claim)return null;
   try{
    const [part]=await sql.unsafe('SELECT * FROM state_board_rank_partitions WHERE weapon=$1 AND ruler=$2',[claim.weapon,claim.ruler]);
    const prepared=await prepareRankIdentity(sql,native,part,claim.identity);await fault('after-dirty-native-before-commit');
-   return {...await applyRankDirty(sql,claim,part,prepared),stage:'indexing'};
+   return {...await applyRankDirty(sql,claim,part,prepared,{publishWindowSeconds}),stage:'indexing'};
   }catch(error){await retryRankDirty(sql,claim,error);if(!native.healthy)throw error;return {status:'index_error',error:error.message};}
  };
- const [{recent:recentInstalled,discovery}]=await sql.unsafe(`SELECT to_regclass('state_board_rank_recent_inputs') IS NOT NULL AS recent,
-  to_regprocedure('board_rank_discover_scope(uuid,text,text)') IS NOT NULL AS discovery`);
  let pages=0;
  const finishPublication=(generation,result)=>{
   context.verified.delete(join(generation.directory,'winners.ndjson'));
@@ -157,7 +173,8 @@ export async function openBoardRankFlow({sql,source,engine,binary,work,nativeSha
    await yieldRankPublication(sql,publication);publication=null;
   }
   if(!publication){
-   publication=await claimRankPublication(sql,{source,native:native.adapter,catalog});
+   publication=recentInstalled?await claimRankPublication(sql,{source,native:native.adapter,recent:true,catalog}):null;
+   if(!publication)publication=await claimRankPublication(sql,{source,native:native.adapter,catalog});
    if(!publication)return null;
    pages=0;
   }
@@ -201,22 +218,22 @@ export async function openBoardRankFlow({sql,source,engine,binary,work,nativeSha
   const result=await collectRankStorage(sql,context);if(result)return result;
   if(Date.now()<orphanAfter)return null;orphanAfter=Date.now()+60000;return collectRankOrphan(sql,context);
  };
- const stages=[route,baseline,dirty,publish,collect];
- if(recentInstalled){
-  stages.push(()=>sql.begin(async tx=>{
-   await tx.unsafe('SELECT board_rank_source_lock($1::text)',[source]);
-   const targets=await tx.unsafe(`WITH chosen AS MATERIALIZED (
-    SELECT i.weapon,i.ruler,i.identity FROM state_board_rank_recent_inputs i
-    JOIN state_board_rank_partitions p USING(weapon,ruler) WHERE p.source=$1 AND p.native=$2
-    ORDER BY i.zone,coalesce(i.zone_position,0),i.queued_at,i.weapon,i.ruler,i.identity LIMIT 24 FOR UPDATE OF i SKIP LOCKED)
-    DELETE FROM state_board_rank_recent_inputs i USING chosen c
-    WHERE (i.weapon,i.ruler,i.identity)=(c.weapon,c.ruler,c.identity) RETURNING i.*`,[source,native.adapter]);
-   if(!targets.length)return null;
-   await putRankDirtyBatch(tx,targets,true);
-   const {weapon,ruler,identity}=targets[0];
-   return {status:'recent-measurement',weapon,ruler,identity,count:targets.length};
-  }));
- }
+ const recentStage=recentInstalled?()=>sql.begin(async tx=>{
+  await tx.unsafe('SELECT board_rank_source_lock($1::text)',[source]);
+  const targets=await tx.unsafe(`WITH chosen AS MATERIALIZED (
+   SELECT i.weapon,i.ruler,i.identity FROM state_board_rank_recent_inputs i
+   JOIN state_board_rank_partitions p USING(weapon,ruler) WHERE p.source=$1 AND p.native=$2
+   ORDER BY i.zone,coalesce(i.zone_position,0),i.queued_at,i.weapon,i.ruler,i.identity LIMIT 24 FOR UPDATE OF i SKIP LOCKED)
+   DELETE FROM state_board_rank_recent_inputs i USING chosen c
+   WHERE (i.weapon,i.ruler,i.identity)=(c.weapon,c.ruler,c.identity) RETURNING i.*`,[source,native.adapter]);
+  if(!targets.length)return null;
+  await putRankDirtyBatch(tx,targets,true);
+  const {weapon,ruler,identity}=targets[0];
+  return {status:'recent-measurement',weapon,ruler,identity,count:targets.length};
+ }):null;
+ const stages=dirtyBatchSize>1
+  ?[dirty,publish,...(recentStage?[recentStage]:[]),dirty,publish,baseline,dirty,route,collect]
+  :[route,baseline,dirty,publish,collect,...(recentStage?[recentStage]:[])];
  if(requestedPartitions){
   if(discovery){
    const rulers=JSON.stringify(native.contract.rulers.map(row=>row.id));

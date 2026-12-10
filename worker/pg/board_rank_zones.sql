@@ -18,5 +18,8 @@ CREATE INDEX IF NOT EXISTS board_rank_recent_zone ON state_board_rank_recent_inp
 CREATE INDEX IF NOT EXISTS board_rank_dirty_zone ON state_board_rank_dirty
  (zone,coalesce(zone_position,0),coalesce(queued_at,available_at),weapon,ruler,identity)
  WHERE version>applied_version AND available_at IS NOT NULL;
+CREATE INDEX IF NOT EXISTS board_rank_recent_dirty_zone ON state_board_rank_dirty
+ (zone,coalesce(zone_position,0),coalesce(queued_at,available_at),weapon,ruler,identity)
+ WHERE recent_version>applied_version AND version>applied_version AND available_at IS NOT NULL;
 CREATE INDEX IF NOT EXISTS board_rank_publication_zone ON state_board_rank_publication_ready(zone,coalesce(zone_position,0),coalesce(queued_at,available_at),weapon,ruler)
  WHERE version>applied_version AND available_at IS NOT NULL;

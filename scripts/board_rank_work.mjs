@@ -35,8 +35,23 @@ export async function putRankDirty(tx,target,recent=false) {
  const [row]=await putRankDirtyBatch(tx,[target],recent);return row.version;
 }
 
-export async function putRankPublication(tx,{weapon,ruler,winnersChanged,catalog_phase,zone=null,queued_at=null,zone_position=null},recent=false) {
+export function publicationWindowSql(publishWindowSeconds=0) {
+ if(!Number.isSafeInteger(publishWindowSeconds)||publishWindowSeconds<0||publishWindowSeconds>86400)
+  throw Error('invalid publication window seconds');
+ if(publishWindowSeconds===0)return now;
+ return `board_input_timestamp(to_timestamp((floor(extract(epoch FROM clock_timestamp())/${publishWindowSeconds}::bigint)+1)*${publishWindowSeconds}::bigint))`;
+}
+
+export async function putRankPublication(tx,{weapon,ruler,winnersChanged,catalog_phase,zone=null,queued_at=null,zone_position=null},recent=false,{publishWindowSeconds=0}={}) {
  const unchanged=winnersChanged===false&&catalog_phase!=='frozen'&&catalog_phase!=='replay';
+ const nextWindow=publicationWindowSql(publishWindowSeconds);
+ const adopt=catalog_phase==='frozen'||catalog_phase==='replay';
+ const avail=publishWindowSeconds>0&&!adopt
+  ?`CASE WHEN queued.lease_until>${now} THEN queued.lease_until
+    WHEN queued.delivered_output IS NULL THEN least(queued.available_at,${now})
+    WHEN queued.version>queued.applied_version AND queued.available_at IS NOT NULL THEN least(queued.available_at,${nextWindow})
+    ELSE ${nextWindow} END`
+  :`CASE WHEN queued.lease_until>${now} THEN queued.lease_until ELSE least(queued.available_at,${now}) END`;
  const write=await tx.unsafe(`INSERT INTO state_board_rank_publication_ready AS queued(weapon,ruler,version,recent_version,zone,queued_at,zone_position)
   SELECT $1,$2,seq.v,CASE WHEN $5::boolean THEN seq.v END,least($3::smallint,s.zone),coalesce(least($4::text,s.queued_at),${now}),
    CASE WHEN s.zone<$3 THEN s.zone_position WHEN s.zone=$3 THEN least(s.zone_position,$6::bigint)
@@ -46,7 +61,7 @@ export async function putRankPublication(tx,{weapon,ruler,winnersChanged,catalog
   ON CONFLICT(weapon,ruler) DO UPDATE SET version=nextval('board_rank_generation'),
    recent_version=CASE WHEN $5 THEN greatest(queued.version+1,excluded.version) ELSE queued.recent_version END,
    ${mergeQueue},error=NULL,
-   available_at=CASE WHEN queued.lease_until>${now} THEN queued.lease_until ELSE least(queued.available_at,${now}) END
+   available_at=${avail}
    ${unchanged?'WHERE queued.delivered_output IS NULL OR queued.error IS NOT NULL':''}`,[weapon,ruler,zone??(recent?3:99),queued_at,recent,zone_position]);
  return write.count>0;
 }
@@ -175,7 +190,74 @@ export async function prepareRankIdentity(sql,native,part,identity) {
  throw new BoardRankConflict('canonical source changed during Native description');
 }
 
-export async function applyRankDirty(sql,claim,part,prepared) {
+export async function claimRankDirtyBatch(sql,{source,native,recent=false,catalog=false,limit=32}) {
+ if(!Number.isInteger(limit)||limit<1||limit>64)throw Error('invalid dirty batch limit');
+ const token=randomUUID(),window=Math.min(limit*4,128);
+ return sql.unsafe(`WITH ordered AS MATERIALIZED(SELECT d.weapon,d.ruler,d.identity FROM state_board_rank_dirty d
+  JOIN state_board_rank_partitions p USING(weapon,ruler) WHERE p.source=$1 AND p.native=$2
+   ${catalog?"AND p.catalog_phase IS DISTINCT FROM 'frozen'":''}
+   ${recent?'AND d.recent_version>d.applied_version':''} AND d.version>d.applied_version AND d.available_at IS NOT NULL AND d.available_at<=${now}
+  ORDER BY d.zone,coalesce(d.zone_position,0),coalesce(d.queued_at,d.available_at),d.weapon,d.ruler,d.identity
+  LIMIT $5 FOR UPDATE OF d SKIP LOCKED),
+  head AS (SELECT weapon,ruler FROM ordered LIMIT 1),
+  chosen AS (SELECT o.weapon,o.ruler,o.identity FROM ordered o JOIN head h USING(weapon,ruler) LIMIT $4)
+  UPDATE state_board_rank_dirty d SET lease=$3,lease_until=${until},available_at=${until} FROM chosen c
+  WHERE (d.weapon,d.ruler,d.identity)=(c.weapon,c.ruler,c.identity) RETURNING d.*`,[source,native,token,limit,window]);
+}
+
+export async function prepareRankIdentities(sql,native,part,identities) {
+ if(!identities.length||identities.length>64)throw Error('invalid rank preparation batch');
+ for(let attempt=0;attempt<3;attempt++){
+  const beforeRows=await sql.unsafe(`SELECT id,record FROM entity_weapon_builds WHERE id IN(SELECT jsonb_array_elements_text(($1::text)::jsonb))`,[JSON.stringify(identities)]);
+  const beforeMap=new Map(beforeRows.map(row=>[row.id,JSON.parse(row.record)]));
+  const baseInputs=identities.map(identity=>({identity,record:beforeMap.get(identity)??null,facts:[]}));
+  const cached=await cachedRankInputs(sql,part,baseInputs);
+  const described=await prepareRankSources(native,{weapon:part.weapon,ruler:part.ruler,inputs:baseInputs,cached});
+  const byId=new Map(described.sources.map(src=>[src.identity,src]));
+  const captured=await sql.begin('isolation level repeatable read read only',async tx=>{
+   const buildRows=await tx.unsafe(`SELECT id,record FROM entity_weapon_builds WHERE id IN(SELECT jsonb_array_elements_text(($1::text)::jsonb))`,[JSON.stringify(identities)]);
+   const buildMap=new Map(buildRows.map(row=>[row.id,JSON.parse(row.record)]));
+   const modeSet=new Set();
+   for(const identity of identities){
+    const rec=buildMap.get(identity)??null;
+    if(hash(rec)!==byId.get(identity).record_sha256)return null;
+    if(rec)for(const m of byId.get(identity).descriptor.publication_modes||[])modeSet.add(m.id);
+   }
+   const existingIds=[...buildMap.keys()];
+   const allFacts=existingIds.length&&modeSet.size?await tx.unsafe(`SELECT * FROM board_facts
+    WHERE identity IN(SELECT jsonb_array_elements_text(($1::text)::jsonb)) AND ruler=$2
+     AND mode IN(SELECT jsonb_array_elements_text(($3::text)::jsonb)) ORDER BY identity,mode`,
+    [JSON.stringify(existingIds),part.ruler,JSON.stringify([...modeSet])]):[];
+   const factsById=new Map();
+   for(const f of allFacts){
+    if(!factsById.has(f.identity))factsById.set(f.identity,[]);
+    factsById.get(f.identity).push(f);
+   }
+   const depMap=new Map(),perIdDeps=new Map();
+   for(const identity of identities){
+    const rec=buildMap.get(identity)??null;
+    const modes=byId.get(identity).descriptor.publication_modes||[];
+    const allowed=new Set(modes.map(m=>m.id));
+    const facts=rec?(factsById.get(identity)||[]).filter(f=>allowed.has(f.mode)):[];
+    const deps=[{scope:'build',key:identity},...modes.map(mode=>({scope:'measurement',key:rankMeasurementKey(identity,part.ruler,mode.id)})),
+     ...[...new Set(facts.map(row=>row.review_id).filter(Boolean))].map(key=>({scope:'review',key}))];
+    perIdDeps.set(identity,{record:rec,facts,deps});
+    for(const d of deps)depMap.set(d.scope+'\0'+d.key,d);
+   }
+   const headers=depMap.size?await tx.unsafe(`SELECT scope,key,version FROM state_board_input_mailbox WHERE (scope,key) IN
+    (SELECT x.scope,x.key FROM jsonb_to_recordset(($1::text)::jsonb)x(scope text,key text))`,[JSON.stringify([...depMap.values()])]):[];
+   const headerVer=new Map(headers.map(h=>[h.scope+'\0'+h.key,h.version]));
+   return identities.map(identity=>{
+    const {record,facts,deps}=perIdDeps.get(identity);
+    return {identity,record,facts,dependencies:deps.map(d=>({...d,version:headerVer.get(d.scope+'\0'+d.key)??null}))};
+   });
+  });
+  if(captured)return prepareRankSources(native,{weapon:part.weapon,ruler:part.ruler,inputs:captured,cached:described.sources});
+ }
+ throw new BoardRankConflict('canonical source changed during Native description');
+}
+
+export async function applyRankDirty(sql,claim,part,prepared,{publishWindowSeconds=0}={}) {
  return sql.begin(async tx=>{
   await lockRankInputs(tx,part.source,{identities:[claim.identity],reviews:prepared.sources.flatMap(row=>row.dependencies.filter(d=>d.scope==='review').map(d=>d.key))});
   const [held]=await tx.unsafe(`SELECT * FROM state_board_rank_dirty WHERE weapon=$1 AND ruler=$2 AND identity=$3
@@ -190,10 +272,65 @@ export async function applyRankDirty(sql,claim,part,prepared) {
   await tx.unsafe(`UPDATE state_board_rank_dirty SET applied_version=$4,lease=NULL,lease_until=NULL,available_at=NULL,error=NULL
    WHERE weapon=$1 AND ruler=$2 AND identity=$3`,[claim.weapon,claim.ruler,claim.identity,claim.version]);
   const publication=updated.complete
-   ?await putRankPublication(tx,{...updated,zone:held.zone,queued_at:held.queued_at,zone_position:held.zone_position},held.recent_version!=null&&BigInt(held.recent_version)>BigInt(held.applied_version))
+   ?await putRankPublication(tx,{...updated,zone:held.zone,queued_at:held.queued_at,zone_position:held.zone_position},held.recent_version!=null&&BigInt(held.recent_version)>BigInt(held.applied_version),{publishWindowSeconds})
    :await finishRankBaseline(tx,updated);
   return {status:'indexed',weapon:part.weapon,ruler:part.ruler,identity:claim.identity,winners_changed:updated.winnersChanged,publication_requested:publication};
  });
+}
+
+export async function applyRankDirtyBatch(sql,claims,part,prepared,{publishWindowSeconds=0}={}) {
+ if(!claims.length)return {status:'superseded'};
+ const lease=claims[0].lease,byId=new Map(claims.map(c=>[c.identity,c]));
+ return sql.begin(async tx=>{
+  await lockRankInputs(tx,part.source,{identities:claims.map(c=>c.identity),reviews:prepared.sources.flatMap(row=>row.dependencies.filter(d=>d.scope==='review').map(d=>d.key))});
+  const heldRows=await tx.unsafe(`SELECT * FROM state_board_rank_dirty WHERE weapon=$1 AND ruler=$2
+   AND identity IN(SELECT jsonb_array_elements_text(($3::text)::jsonb))
+   AND lease=$4 AND lease_until>${now} ORDER BY identity FOR UPDATE`,[part.weapon,part.ruler,JSON.stringify(claims.map(c=>c.identity)),lease]);
+  if(!heldRows.length)throw new BoardRankConflict('rank input lease changed');
+  const active=[],superseded=[];
+  for(const held of heldRows){
+   const claim=byId.get(held.identity);
+   if(claim&&String(held.version)===String(claim.version))active.push({claim,held});
+   else superseded.push(held.identity);
+  }
+  if(superseded.length){
+   await tx.unsafe(`UPDATE state_board_rank_dirty SET lease=NULL,lease_until=NULL,available_at=${now}
+    WHERE weapon=$1 AND ruler=$2 AND identity IN(SELECT jsonb_array_elements_text(($3::text)::jsonb)) AND lease=$4`,
+    [part.weapon,part.ruler,JSON.stringify(superseded),lease]);
+  }
+  if(!active.length)return {status:'superseded',count:superseded.length};
+  const activeIds=new Set(active.map(({claim})=>claim.identity));
+  const activePrepared={sources:prepared.sources.filter(s=>activeIds.has(s.identity)),rows:prepared.rows.filter(r=>activeIds.has(r.identity))};
+  const updated=await applyRankSources(tx,part,activePrepared,{live:true});
+  await tx.unsafe(`UPDATE state_board_rank_dirty d SET applied_version=x.version,lease=NULL,lease_until=NULL,available_at=NULL,error=NULL
+   FROM jsonb_to_recordset(($3::text)::jsonb)x(identity text,version bigint)
+   WHERE d.weapon=$1 AND d.ruler=$2 AND d.identity=x.identity AND d.lease=$4`,
+   [part.weapon,part.ruler,JSON.stringify(active.map(({claim})=>({identity:claim.identity,version:claim.version}))),lease]);
+  let minZone=99,minPos=null,minQueued=null,anyRecent=false;
+  for(const {held} of active){
+   const z=Number(held.zone??99);
+   if(z<minZone){minZone=z;minPos=held.zone_position??null;}
+   else if(z===minZone&&held.zone_position!=null&&(minPos===null||BigInt(held.zone_position)<BigInt(minPos)))minPos=held.zone_position;
+   if(held.queued_at!=null&&(minQueued===null||held.queued_at<minQueued))minQueued=held.queued_at;
+   if(held.recent_version!=null&&BigInt(held.recent_version)>BigInt(held.applied_version))anyRecent=true;
+  }
+  const publication=updated.complete
+   ?await putRankPublication(tx,{...updated,zone:minZone,queued_at:minQueued,zone_position:minPos},anyRecent,{publishWindowSeconds})
+   :await finishRankBaseline(tx,updated);
+  return {status:'indexed',weapon:part.weapon,ruler:part.ruler,identity:active[0].claim.identity,count:active.length,
+   winners_changed:updated.winnersChanged,publication_requested:publication};
+ });
+}
+
+export async function retryRankDirtyBatch(sql,claims,error) {
+ if(!claims.length)return;
+ const delay=error instanceof BoardRankQualificationError?null:error instanceof BoardRankConflict?0:5;
+ await sql.unsafe(`UPDATE state_board_rank_dirty d SET lease=NULL,lease_until=NULL,error=$4,
+  available_at=CASE WHEN d.version>x.version THEN ${now} WHEN $5::bigint IS NULL THEN NULL
+   ELSE board_input_timestamp(clock_timestamp()+make_interval(secs=>$5::bigint)) END
+  FROM jsonb_to_recordset(($3::text)::jsonb)x(identity text,version bigint)
+  WHERE d.weapon=$1 AND d.ruler=$2 AND d.identity=x.identity AND d.lease=$6`,
+  [claims[0].weapon,claims[0].ruler,JSON.stringify(claims.map(c=>({identity:c.identity,version:c.version}))),error.message,delay,claims[0].lease]);
 }
 
 export async function retryRankDirty(sql,claim,error) {

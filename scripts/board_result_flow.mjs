@@ -217,7 +217,9 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const options={sql,source,engine,binary:join(bin,'wfsim-board'),work,nativeSha,
    policyBinary:process.env.WFSIM_BOARD_RIVEN_POLICY_BIN,policySha:process.env.WFSIM_BOARD_RIVEN_POLICY_SHA256,
    requestedPartitions:process.env.WFSIM_BOARD_READ_REQUESTED_PARTITIONS==='1',
-   baselineConcurrency:Number(process.env.WFSIM_BOARD_READ_BASELINE_CONCURRENCY??1)};
+   baselineConcurrency:Number(process.env.WFSIM_BOARD_READ_BASELINE_CONCURRENCY??1),
+   dirtyBatchSize:Number(process.env.WFSIM_BOARD_READ_DIRTY_BATCH??32),
+   publishWindowSeconds:Number(process.env.WFSIM_BOARD_PUBLISH_WINDOW_SECONDS??0)};
   flow=process.env.WFSIM_BOARD_READ_INDEXED==='1'
    ?await(await import('./board_rank_flow.mjs')).openBoardRankFlow(options):await openBoardResultFlow(options);
   while(running){

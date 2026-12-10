@@ -8,7 +8,7 @@ import {boardStorage} from './board_storage.mjs';
 import {rankFilePage,syncRankDirectory} from './board_rank_files.mjs';
 import {catalogSelection,catalogPageDigest,replayCatalogCut} from './board_rank_catalog_replay.mjs';
 import {captureRankWinners,BoardRankConflict,BoardRankQualificationError} from './board_rank_index.mjs';
-import {putRankDirtyBatch} from './board_rank_work.mjs';
+import {putRankDirtyBatch,publicationWindowSql} from './board_rank_work.mjs';
 const now="board_input_timestamp(clock_timestamp())";
 const until="board_input_timestamp(clock_timestamp()+interval '3minutes')";
 const hash=value=>createHash('sha256').update(value).digest('hex');
@@ -56,11 +56,12 @@ async function heldPublication(tx,claim) {
  if(!held)throw new BoardRankConflict('ranking publication lease changed');
  return held;
 }
-async function acknowledge(tx,claim,version) {
+async function acknowledge(tx,claim,version,publishWindowSeconds=0) {
  await heldPublication(tx,claim);
+ const nextAvailable=publicationWindowSql(publishWindowSeconds);
  await tx.unsafe(`UPDATE state_board_rank_publication_ready SET applied_version=greatest(applied_version,$5::bigint),
   lease=NULL,lease_version=NULL,lease_until=NULL,error=NULL,
-  available_at=CASE WHEN version>greatest(applied_version,$5::bigint) THEN ${now} ELSE NULL END
+  available_at=CASE WHEN version>greatest(applied_version,$5::bigint) THEN ${nextAvailable} ELSE NULL END
   WHERE weapon=$1 AND ruler=$2 AND lease=$3 AND lease_version=$4`,[claim.weapon,claim.ruler,claim.lease,claim.lease_version,version]);
  await tx.unsafe('DELETE FROM state_board_rank_reindex_dependencies WHERE weapon=$1 AND ruler=$2',[claim.weapon,claim.ruler]);
 }
@@ -224,7 +225,7 @@ export async function uploadRankGeneration(sql,claim,generation,{work,source,nat
 
 export const rankOutputRevision=({source,engine,native,output_sha256})=>hash(JSON.stringify({source,engine,native,rows:output_sha256}));
 
-export async function reuseRankGeneration(sql,claim,generation,{source,engine,native,rivenPolicy=native}) {
+export async function reuseRankGeneration(sql,claim,generation,{source,engine,native,rivenPolicy=native,publishWindowSeconds=0}) {
  const revision=rankOutputRevision({source,engine,native,output_sha256:generation.output_sha256});
  return sql.begin(async tx=>{
   await tx.unsafe('SELECT board_rank_source_lock($1::text)',[source]);
@@ -237,11 +238,11 @@ export async function reuseRankGeneration(sql,claim,generation,{source,engine,na
   if(delivery.delivered_output!==revision||selected?.revision!==revision)return null;
   await tx.unsafe("UPDATE state_board_rank_generations SET phase='abandoned' WHERE token=$1::uuid AND phase='upload'",[generation.token]);
   await tx.unsafe('UPDATE state_board_rank_publication_ready SET delivered_revision=greatest(delivered_revision,$3::bigint) WHERE weapon=$1 AND ruler=$2',[claim.weapon,claim.ruler,generation.index_revision]);
-  await acknowledge(tx,claim,generation.ready_version);return {status:'unchanged',revision};
+  await acknowledge(tx,claim,generation.ready_version,publishWindowSeconds);return {status:'unchanged',revision};
  });
 }
 
-export async function publishRankGeneration(sql,native,claim,generation,{source,engine}) {
+export async function publishRankGeneration(sql,native,claim,generation,{source,engine,publishWindowSeconds=0}) {
  return sql.begin(async tx=>{
   await tx.unsafe('SELECT board_rank_source_lock($1::text)',[source]);
   const [part]=await tx.unsafe('SELECT * FROM state_board_rank_partitions WHERE weapon=$1 AND ruler=$2 FOR SHARE',[claim.weapon,claim.ruler]);
@@ -259,14 +260,14 @@ export async function publishRankGeneration(sql,native,claim,generation,{source,
   if(part.catalog_phase==='frozen'){
    const checked=await catalogPageDigest(tx,current);
    const result=await replayCatalogCut(tx,part,current,checked);
-   await acknowledge(tx,claim,current.ready_version);return result;
+   await acknowledge(tx,claim,current.ready_version,0);return result;
   }
   if(!adopting&&(!selected||(!selected.enabled&&(selected.canonical_sources||selected.revision))))throw new BoardRankQualificationError('ranking partition selection changed');
   const revision=rankOutputRevision({source,engine,native:native.adapter,output_sha256:current.output_sha256});
   const frozenOutput=adopting&&part.catalog_proof.generation===current.token;
   if(BigInt(delivery.delivered_revision)>BigInt(current.index_revision)||(frozenOutput&&String(part.revision)!==String(current.index_revision))){
    await tx.unsafe("UPDATE state_board_rank_generations SET phase='abandoned' WHERE token=$1::uuid",[current.token]);
-   await acknowledge(tx,claim,current.ready_version);return {status:'superseded'};
+   await acknowledge(tx,claim,current.ready_version,adopting?0:publishWindowSeconds);return {status:'superseded'};
   }
   if(adopting){
    const checked=await catalogPageDigest(tx,current);
@@ -282,7 +283,7 @@ export async function publishRankGeneration(sql,native,claim,generation,{source,
   else await tx.unsafe('UPDATE state_board_read_partitions SET revision=$3 WHERE weapon=$1 AND ruler=$2',[claim.weapon,claim.ruler,revision]);
   await tx.unsafe(`UPDATE state_board_rank_generations SET phase='published',published_at=${now} WHERE token=$1::uuid`,[current.token]);
   await tx.unsafe('UPDATE state_board_rank_publication_ready SET delivered_revision=$3,delivered_output=$4 WHERE weapon=$1 AND ruler=$2',[claim.weapon,claim.ruler,current.index_revision,revision]);
-  await acknowledge(tx,claim,frozenOutput?claim.lease_version:current.ready_version);
+  await acknowledge(tx,claim,frozenOutput?claim.lease_version:current.ready_version,adopting?0:publishWindowSeconds);
   return {status:'published',revision,rows:Number(current.output_rows)};
  });
 }
