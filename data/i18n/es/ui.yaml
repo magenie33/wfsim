@@ -268,6 +268,16 @@ ui:
   "Flawless": "Impecable"
   "Exceptional": "Excepcional"
   "Intact": "Intacta"
+  "Resource Booster ×2": "Potenciador de Recursos ×2"
+  "No Resource Booster": "Sin Potenciador de Recursos"
+  "Resource Drop Chance (Steel Path ×4)": "Prob. de Recursos (Camino de Acero ×4)"
+  "No Resource Drop Chance": "Sin Prob. de Recursos"
+  "Mod Drop Chance (Steel Path ×4)": "Prob. de Mods (Camino de Acero ×4)"
+  "Loot Abilities (Nekros / Khora)": "Habilidades de Botín (Nekros / Khora)"
+  "Credit Booster ×2": "Potenciador de Créditos ×2"
+  "Relic refinement only (no drop boosters)": "Solo refinamiento de reliquia (sin potenciadores)"
+  "Mission/reward table only (no drop boosters)": "Solo recompensa de misión (sin potenciadores)"
+  "Pickups and regular enemy drops only; mission rewards and bosses excluded.": "Solo recolecciones y enemigos normales; recompensas de misión y jefes excluidos."
 effect_phrases:
   - ["\\bCritical Chance\\b", "Probabilidad crítica"]
   - ["\\bCritical Damage\\b", "Daño crítico"]

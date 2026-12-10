@@ -268,6 +268,16 @@ ui:
   "Flawless": "무결함"
   "Exceptional": "우수함"
   "Intact": "온전함"
+  "Resource Booster ×2": "자원 부스터 ×2"
+  "No Resource Booster": "자원 부스터 미적용"
+  "Resource Drop Chance (Steel Path ×4)": "자원 드롭 확률 (강철의 길 ×4)"
+  "No Resource Drop Chance": "자원 드롭 확률 미적용"
+  "Mod Drop Chance (Steel Path ×4)": "모드 드롭 확률 (강철의 길 ×4)"
+  "Loot Abilities (Nekros / Khora)": "추가 드롭 어빌리티 (네크로스 / 코라)"
+  "Credit Booster ×2": "크레딧 부스터 ×2"
+  "Relic refinement only (no drop boosters)": "성유물 정제만 적용 (드롭 부스터 미적용)"
+  "Mission/reward table only (no drop boosters)": "미션 보상만 해당 (드롭 부스터 미적용)"
+  "Pickups and regular enemy drops only; mission rewards and bosses excluded.": "픽업 및 일반 적 드롭에만 적용되며 미션 보상과 보스는 제외됩니다."
 effect_phrases:
   - ["\\bCritical Chance\\b", "치명타 확률"]
   - ["\\bCritical Damage\\b", "치명타 피해"]

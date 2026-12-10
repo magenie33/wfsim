@@ -2792,6 +2792,11 @@ a.user-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px;tex
 .drops-badge.active{background:rgba(46,160,67,.16);color:#2ea043}
 .drops-badge.vaulted{background:var(--plane);color:var(--text-2);border:1px solid var(--line)}
 .drops-loc{margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--plane);border:1px solid var(--line);font-size:13.5px}
+.drops-boosters{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+.drops-boost{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:500;line-height:1.45}
+.drops-boost.yes{background:rgba(46,160,67,.14);color:#2ea043}
+.drops-boost.no{background:var(--plane);color:var(--text-2);border:1px solid var(--line)}
+.drops-boost-note{flex-basis:100%;font-size:11.5px;color:var(--text-2);margin-top:2px}
 .drops-sub{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .drops-sub-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
 .drops-sub-h{margin:0;font-size:13px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.03em}

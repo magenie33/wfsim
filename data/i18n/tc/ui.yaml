@@ -3346,6 +3346,16 @@ ui:
   "Flawless": "無瑕"
   "Exceptional": "優良"
   "Intact": "完整"
+  "Resource Booster ×2": "資源數量加成 ×2"
+  "No Resource Booster": "不吃資源數量加成"
+  "Resource Drop Chance (Steel Path ×4)": "資源掉率加成 ×2（鋼鐵×4）"
+  "No Resource Drop Chance": "不吃資源掉率加成"
+  "Mod Drop Chance (Steel Path ×4)": "Mod 掉率加成 ×2（鋼鐵×4）"
+  "Loot Abilities (Nekros / Khora)": "額外掉落技能（Nekros / Khora）"
+  "Credit Booster ×2": "現金數量加成 ×2"
+  "Relic refinement only (no drop boosters)": "僅受遺物精煉影響（不吃掉落加成）"
+  "Mission/reward table only (no drop boosters)": "僅任務/輪次獎勵（不吃掉落加成）"
+  "Pickups and regular enemy drops only; mission rewards and bosses excluded.": "僅拾取與一般敵人掉落生效，任務結算獎勵與 Boss 除外。"
 effect_phrases:
   - ["^slot ([0-9]+) is fixed to different mods in the start and final requirements$", "起點與最終要求在第 $1 槽固定了不同的 MOD"]
   - ["^arcane seat ([0-9]+) conflicts with the final requirements$", "第 $1 個賦能槽位的 pin 與最終要求衝突"]

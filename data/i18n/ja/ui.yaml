@@ -268,6 +268,16 @@ ui:
   "Flawless": "完全"
   "Exceptional": "精巧"
   "Intact": "無傷"
+  "Resource Booster ×2": "リソースブースター ×2"
+  "No Resource Booster": "リソースブースター対象外"
+  "Resource Drop Chance (Steel Path ×4)": "リソースドロップ率（鋼の道のり ×4）"
+  "No Resource Drop Chance": "リソースドロップ率対象外"
+  "Mod Drop Chance (Steel Path ×4)": "Mod ドロップ率（鋼の道のり ×4）"
+  "Loot Abilities (Nekros / Khora)": "ドロップ増加アビリティ（Nekros / Khora）"
+  "Credit Booster ×2": "クレジットブースター ×2"
+  "Relic refinement only (no drop boosters)": "レリック精錬のみ有効（ドロップブースター対象外）"
+  "Mission/reward table only (no drop boosters)": "ミッション報酬のみ（ドロップブースター対象外）"
+  "Pickups and regular enemy drops only; mission rewards and bosses excluded.": "ピックアップおよび通常敵ドロップのみ有効（ミッション報酬・ボス除く）。"
 effect_phrases:
   - ["\\bCritical Chance\\b", "クリティカル率"]
   - ["\\bCritical Damage\\b", "クリティカルダメージ"]

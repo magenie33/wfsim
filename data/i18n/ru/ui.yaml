@@ -268,6 +268,16 @@ ui:
   "Flawless": "Бесподобная"
   "Exceptional": "Необычная"
   "Intact": "Нетронутая"
+  "Resource Booster ×2": "Усилитель ресурсов ×2"
+  "No Resource Booster": "Без усилителя ресурсов"
+  "Resource Drop Chance (Steel Path ×4)": "Шанс ресурсов (Стальной Путь ×4)"
+  "No Resource Drop Chance": "Без шанса ресурсов"
+  "Mod Drop Chance (Steel Path ×4)": "Шанс модов (Стальной Путь ×4)"
+  "Loot Abilities (Nekros / Khora)": "Способности лута (Некрос / Кора)"
+  "Credit Booster ×2": "Усилитель кредитов ×2"
+  "Relic refinement only (no drop boosters)": "Только улучшение реликвий (без усилителей)"
+  "Mission/reward table only (no drop boosters)": "Только награды миссий (без усилителей)"
+  "Pickups and regular enemy drops only; mission rewards and bosses excluded.": "Только подбор и обычные враги; награды миссий и боссы не учитываются."
 effect_phrases:
   - ["\\bCritical Chance\\b", "Шанс крит. урона"]
   - ["\\bCritical Damage\\b", "Крит. урон"]

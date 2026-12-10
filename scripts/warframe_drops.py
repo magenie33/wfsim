@@ -23,10 +23,29 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DROPS_CACHE = ROOT / "vendor" / "droptables" / "droptables.html"
+BOOSTERS_CACHE = ROOT / "vendor" / "droptables" / "wiki_boosters.json"
 PUBLIC_EXPORT = ROOT / "vendor" / "public-export"
 DICT_PATH = ROOT / "web" / "src" / "static" / "warframe-dictionary.json"
 OUT = ROOT / "web" / "src" / "static" / "warframe-drops.json"
 DROPTABLES_URL = "https://www.warframe.com/droptables"
+WIKI_API_URL = "https://wiki.warframe.com/api.php"
+
+WIKI_BOOSTER_CATEGORIES = {
+    "rb_yes": "Resources affected by Resource Booster",
+    "rb_no": "Resources not affected by Resource Booster",
+    "rdc_yes": "Resources affected by Resource Drop Chance Booster",
+    "rdc_no": "Resources not affected by Resource Drop Chance Booster",
+}
+
+# Booster bitmask flags (verified from wiki.warframe.com):
+BOOST_RES_AMT = 1 << 0        # Resource Booster (x2 pickup quantity)
+BOOST_RES_AMT_NO = 1 << 1     # Explicitly unaffected by Resource Booster
+BOOST_RES_CHANCE = 1 << 2     # Resource Drop Chance Booster + Steel Path (+100%, up to x4)
+BOOST_RES_CHANCE_NO = 1 << 3  # Explicitly unaffected by Resource Drop Chance Booster
+BOOST_MOD_CHANCE = 1 << 4     # Mod Drop Chance Booster + Steel Path (+100%, up to x4)
+BOOST_LOOT_FRAME = 1 << 5     # Loot abilities (Nekros/Khora/Hydroid/Atlas/Ivara) on regular enemies
+BOOST_CREDITS = 1 << 6        # Credit Booster (x2)
+BOOST_REWARD_ONLY = 1 << 7    # Mission/bounty/relic reward table only (no drop boosters apply)
 
 LANGS = ("en", "zh", "tc", "ja", "ko", "pt", "es", "ru")
 
@@ -361,6 +380,85 @@ def trim_names(names: list) -> list:
     return out
 
 
+def fetch_wiki_boosters():
+    import urllib.parse
+    import urllib.request
+
+    result = {}
+    for key, cat in WIKI_BOOSTER_CATEGORIES.items():
+        members = []
+        cmcontinue = ""
+        while True:
+            params = {
+                "action": "query", "list": "categorymembers",
+                "cmtitle": f"Category:{cat}", "cmlimit": "500", "format": "json",
+            }
+            if cmcontinue:
+                params["cmcontinue"] = cmcontinue
+            url = f"{WIKI_API_URL}?{urllib.parse.urlencode(params)}"
+            req = urllib.request.Request(url, headers={"User-Agent": "wfsim-data/1.0"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                data = json.loads(r.read().decode("utf-8", errors="replace"))
+            for m in data.get("query", {}).get("categorymembers", []):
+                if m.get("ns") == 0:
+                    members.append(m["title"])
+            cmcontinue = data.get("continue", {}).get("cmcontinue", "")
+            if not cmcontinue:
+                break
+        result[key] = sorted(set(members))
+    BOOSTERS_CACHE.parent.mkdir(parents=True, exist_ok=True)
+    BOOSTERS_CACHE.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"fetched wiki booster categories -> {BOOSTERS_CACHE.relative_to(ROOT)} "
+          f"({', '.join(f'{k}={len(v)}' for k, v in result.items())})")
+
+
+def load_wiki_boosters():
+    if not BOOSTERS_CACHE.exists():
+        return {k: set() for k in WIKI_BOOSTER_CATEGORIES}
+    raw = json.loads(BOOSTERS_CACHE.read_text(encoding="utf-8"))
+    out = {}
+    for k in WIKI_BOOSTER_CATEGORIES:
+        s = set()
+        for title in raw.get(k, []):
+            # Strip wiki disambiguation suffix like "Big Bytes Pizza (Resource)"
+            clean = re.sub(r"\s*\(Resource\)$", "", title).strip()
+            s.add(norm_key(clean))
+            s.add(norm_key(title))
+        out[k] = s
+    return out
+
+
+def compute_booster_mask(en_name: str, kind_code: int, drops: list, rrefs: list, sources: list, wb: dict) -> int:
+    k = norm_key(en_name)
+    mask = 0
+    if k in wb["rb_yes"]:
+        mask |= BOOST_RES_AMT
+    elif k in wb["rb_no"] or k == "endo":
+        mask |= BOOST_RES_AMT_NO
+
+    if k in wb["rdc_yes"]:
+        mask |= BOOST_RES_CHANCE
+    elif k in wb["rdc_no"]:
+        mask |= BOOST_RES_CHANCE_NO
+
+    if k == "credits":
+        mask |= BOOST_CREDITS
+
+    src_types = {sources[dr[0]][0] for dr in drops}
+    has_enemy_drop = bool(src_types & {SRC_ENEMY_MOD, SRC_ENEMY_BP, SRC_ENEMY_RES, SRC_ENEMY_OTHER, SRC_ENEMY_RELIC})
+    if has_enemy_drop:
+        mask |= BOOST_LOOT_FRAME
+    # Mod Drop Chance Booster affects enemy Mod, Endo, and Arcane drops (wiki.warframe.com/w/Mod_Drop_Chance_Booster).
+    if SRC_ENEMY_MOD in src_types or (has_enemy_drop and (k == "endo" or kind_code == KIND_ARCANE)):
+        mask |= BOOST_MOD_CHANCE
+
+    # Items obtained only via mission/bounty/key/dynamic/relic tables and not listed as pickup-boosted resources.
+    if not has_enemy_drop and not (mask & (BOOST_RES_AMT | BOOST_RES_CHANCE | BOOST_MOD_CHANCE | BOOST_CREDITS)):
+        if drops or rrefs:
+            mask |= BOOST_REWARD_ONLY
+    return mask
+
+
 def fetch():
     DROPS_CACHE.parent.mkdir(parents=True, exist_ok=True)
     raw = subprocess.check_output(
@@ -368,6 +466,7 @@ def fetch():
     )
     DROPS_CACHE.write_bytes(raw)
     print(f"fetched {DROPTABLES_URL} ({len(raw):,} bytes)")
+    fetch_wiki_boosters()
 
 
 def build():
@@ -620,6 +719,7 @@ def build():
         refs.sort(key=lambda r: (-relics_out[r[0]][2], -r[4], -r[1], r[0]))
 
     # Build final items array
+    wb = load_wiki_boosters()
     items_out = []
     for i, k in enumerate(all_keys):
         en_name = canonical_en[k]
@@ -632,12 +732,15 @@ def build():
         rrefs = item_relic_refs.get(i, [])
         locs = trim_names(resource_locs[k]) if k in resource_locs else None
         ridx = relic_item_to_relic_idx.get(i, -1)
-        # Compact item tuple: [id, kind, names, drops, relic_refs, locs_or_null, self_relic_idx_or_neg1]
+        bmask = compute_booster_mask(en_name, kind_code, drops, rrefs, sources, wb)
+        # Compact item tuple: [id, kind, names, drops, relic_refs, locs_or_null, self_relic_idx_or_neg1, booster_mask]
         row = [slug, kind_code, names, drops, rrefs]
-        if locs is not None or ridx >= 0:
+        if locs is not None or ridx >= 0 or bmask:
             row.append(locs)
-        if ridx >= 0:
+        if ridx >= 0 or bmask:
             row.append(ridx)
+        if bmask:
+            row.append(bmask)
         items_out.append(row)
 
     payload = {

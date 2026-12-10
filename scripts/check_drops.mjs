@@ -9,6 +9,7 @@ const cardsExpr = `Array.from(document.querySelectorAll("[data-drops-item]"), (c
   title: card.querySelector("h2").textContent,
   loc: card.querySelector(".drops-loc")?.textContent || "",
   badges: Array.from(card.querySelectorAll(".drops-badge"), (el) => el.textContent),
+  boosts: Array.from(card.querySelectorAll(".drops-boost"), (el) => el.textContent),
   rows: Array.from(card.querySelectorAll(".drops-row"), (el) => el.textContent.replace(/\\s+/g, " ").trim()),
 }))`;
 
@@ -42,13 +43,27 @@ check("the Drop Tables route has a Chinese heading", await evaluate(`
     && document.getElementById("h-utility").textContent === "掉落查询"`));
 
 let hits = await lookup("Adaptation");
-check("English mod search renders localized Chinese card and Arbitration drops",
-  hits.length === 1 && hits[0].title.includes("适应") && hits[0].rows.some((r) => r.includes("Arbitrations") && r.includes("2.5%")),
+check("English mod search renders localized Chinese card, Arbitration drops, and reward-only booster hint",
+  hits.length === 1 && hits[0].title.includes("适应")
+    && hits[0].rows.some((r) => r.includes("Arbitrations") && r.includes("2.5%"))
+    && hits[0].boosts.some((b) => b.includes("不吃掉落加成")),
+  JSON.stringify(hits[0]));
+
+hits = await lookup("腐蚀扳机");
+check("enemy mod search shows Mod Drop Chance booster and Loot Abilities hints",
+  hits.length === 1 && hits[0].boosts.some((b) => b.includes("Mod 掉率")) && hits[0].boosts.some((b) => b.includes("摸尸")),
   JSON.stringify(hits[0]));
 
 hits = await lookup("氩结晶");
-check("Chinese resource search shows official DE location and drop sources",
-  hits.length === 1 && hits[0].loc.includes("虚空") && hits[0].rows.length > 0,
+check("Chinese resource search shows official DE location, drop sources, and Resource Booster hints",
+  hits.length === 1 && hits[0].loc.includes("虚空") && hits[0].rows.length > 0
+    && hits[0].boosts.some((b) => b.includes("资源数量")) && hits[0].boosts.some((b) => b.includes("资源掉率")),
+  JSON.stringify(hits[0]));
+
+hits = await lookup("奥席金属");
+check("Oxium shows Resource Booster YES and Resource Drop Chance NO",
+  hits.length === 1 && hits[0].boosts.some((b) => b.includes("✓") && b.includes("资源数量"))
+    && hits[0].boosts.some((b) => b.includes("✕") && b.includes("资源掉率")),
   JSON.stringify(hits[0]));
 
 hits = await lookup("Nikana Prime Blueprint");

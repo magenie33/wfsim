@@ -606,7 +606,10 @@ rewards, keys, dynamic activities, sorties, open-world and hub bounties, and
 enemy mod/blueprint/resource/relic tables) together with official resource
 `Location:` strings from DE's Public Export and localized names from
 `warframe-dictionary.json`. A relic is marked active when it appears in any
-published drop source and vaulted otherwise.
+published drop source and vaulted otherwise. Per-item booster eligibility
+(Resource Booster and Resource Drop Chance Booster) is read from the four
+corresponding categories on `wiki.warframe.com`, combined with the official wiki
+rules for Mod Drop Chance Booster and enemy loot abilities.
 
 `python3 scripts/warframe_drops.py --fetch` refreshes the HTML snapshot and
 rebuilds `web/src/static/warframe-drops.json`. Without `--fetch` it rebuilds

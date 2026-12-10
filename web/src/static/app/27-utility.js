@@ -766,6 +766,26 @@ function showDrops() {
   const pctStr = (v) => `${Number(v.toFixed(2))}%`;
   const rarityClass = (intact) => intact <= 4 ? "rare" : intact <= 15 ? "uncommon" : "common";
 
+  function renderBoosters(mask, hasRelics) {
+    if (!mask) return "";
+    const pills = [];
+    if (mask & 1) pills.push(`<span class="drops-boost yes">✓ ${escHtml(tr("Resource Booster ×2"))}</span>`);
+    if (mask & 2) pills.push(`<span class="drops-boost no">✕ ${escHtml(tr("No Resource Booster"))}</span>`);
+    if (mask & 4) pills.push(`<span class="drops-boost yes">✓ ${escHtml(tr("Resource Drop Chance (Steel Path ×4)"))}</span>`);
+    if (mask & 8) pills.push(`<span class="drops-boost no">✕ ${escHtml(tr("No Resource Drop Chance"))}</span>`);
+    if (mask & 16) pills.push(`<span class="drops-boost yes">✓ ${escHtml(tr("Mod Drop Chance (Steel Path ×4)"))}</span>`);
+    if (mask & 32) pills.push(`<span class="drops-boost yes">✓ ${escHtml(tr("Loot Abilities (Nekros / Khora)"))}</span>`);
+    if (mask & 64) pills.push(`<span class="drops-boost yes">✓ ${escHtml(tr("Credit Booster ×2"))}</span>`);
+    if (mask & 128) {
+      const msg = hasRelics ? "Relic refinement only (no drop boosters)" : "Mission/reward table only (no drop boosters)";
+      pills.push(`<span class="drops-boost no">✕ ${escHtml(tr(msg))}</span>`);
+    }
+    if (!pills.length) return "";
+    const note = (mask & 127)
+      ? `<span class="drops-boost-note">${escHtml(tr("Pickups and regular enemy drops only; mission rewards and bosses excluded."))}</span>` : "";
+    return `<div class="drops-boosters">${pills.join("")}${note}</div>`;
+  }
+
   function openFissuresForEra(eraCode) {
     if (!data || eraCode < 0 || !data.eras[eraCode]) return [];
     const tier = data.eras[eraCode];
@@ -817,7 +837,7 @@ function showDrops() {
   }
 
   function renderCard(item) {
-    const [slug, kind, names, drops, rrefs, locs, selfRelicIdx] = item;
+    const [slug, kind, names, drops, rrefs, locs, selfRelicIdx, bmask] = item;
     const primary = pickName(names);
     const enSub = langIdx > 0 && names[0] && names[0] !== primary ? `<span class="drops-en">${escHtml(names[0])}</span>` : "";
     const badges = [`<span class="dictionary-kind">${escHtml(tr(DROPS_KIND_NAMES[kind] || "Item"))}</span>`];
@@ -846,6 +866,7 @@ function showDrops() {
 
     const locText = locs && ((langIdx > 0 && locs[langIdx]) || locs[0]);
     const locHtml = locText ? `<div class="drops-loc"><strong>${escHtml(tr("Location"))}</strong>: ${escHtml(locText)}</div>` : "";
+    const boostHtml = renderBoosters(bmask || 0, rrefs.length > 0 && !drops.length);
 
     let fromRelicsHtml = "";
     if (rrefs.length) {
@@ -917,7 +938,7 @@ function showDrops() {
         <button type="button" class="ghost-btn small" data-drops-share="${slug}">${escHtml(tr("copy link"))}</button>
       </div>
       <input class="dictionary-share-link" type="url" readonly hidden aria-label="${escHtml(tr("copy link"))}" />
-      ${locHtml}${fissureStripHtml}${relicHtml}${fromRelicsHtml}${dropsHtml}${noneHtml}
+      ${locHtml}${boostHtml}${fissureStripHtml}${relicHtml}${fromRelicsHtml}${dropsHtml}${noneHtml}
     </li>`;
   }
 
