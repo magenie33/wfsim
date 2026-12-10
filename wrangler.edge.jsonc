@@ -16,6 +16,7 @@
   // database, so what it could get wrong is rare and shows in a sample.
   "observability": { "enabled": true, "head_sampling_rate": 0.01 },
   "services": [{ "binding": "BACKEND", "service": "wfsim" }],
+  "r2_buckets": [{ "binding": "PUBLIC", "bucket_name": "wfsim-public" }],
   "assets": {
     "directory": "./site",
     "binding": "ASSETS",

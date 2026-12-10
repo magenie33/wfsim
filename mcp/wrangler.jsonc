@@ -8,7 +8,7 @@
   "name": "wfsim-mcp",
   "main": "index.js",
   "compatibility_date": "2026-07-28",
-  "routes": [{ "pattern": "mcp.wfsim.app", "custom_domain": true }],
+  "routes": [{ "pattern": "mcp.wfsim.app/*", "zone_name": "moginlabs.com" }],
   "services": [{ "binding": "SITE", "service": "wfsim" }],
   // THE ALLOWANCE per minute, stated to agents as worker/agents.js MCP_LIMITS;
   // check_agents holds the two equal.

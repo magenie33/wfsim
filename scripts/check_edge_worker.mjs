@@ -291,5 +291,38 @@ const eoForged = await edge.fetch(new Request("https://wfsim-edge.example.worker
 }), eoEnv);
 check("edge rejects forged EdgeOne origin secret", eoForged.status === 403, eoForged.status);
 
+const wwwRedirect = await edge.fetch(new Request("https://www.wfsim.app/weapons/Torid?tab=sim"), eoEnv);
+check("edge redirects www.wfsim.app to canonical wfsim.app",
+  wwwRedirect.status === 308 && wwwRedirect.headers.get("location") === "https://wfsim.app/weapons/Torid?tab=sim",
+  `${wwwRedirect.status} ${wwwRedirect.headers.get("location")}`);
+
+const cdnObjects = {
+  "board.meta.json": {
+    body: '{"epoch":1}',
+    httpEtag: '"etag-meta-1"',
+    size: 11,
+    writeHttpMetadata(h) { h.set("content-type", "application/json; charset=utf-8"); h.set("cache-control", "public, max-age=30"); },
+  },
+};
+const cdnEnv = {
+  ...eoEnv,
+  PUBLIC: {
+    async get(k) { return cdnObjects[k] || null; },
+    async head(k) { const o = cdnObjects[k]; return o ? { ...o, body: undefined } : null; },
+  },
+};
+const cdnGet = await edge.fetch(new Request("https://cdn.wfsim.app/board.meta.json"), cdnEnv);
+check("edge serves cdn.wfsim.app from PUBLIC R2 with CORS and ETag",
+  cdnGet.status === 200 && await cdnGet.text() === '{"epoch":1}' &&
+  cdnGet.headers.get("access-control-allow-origin") === "*" &&
+  cdnGet.headers.get("etag") === '"etag-meta-1"',
+  `${cdnGet.status} ${cdnGet.headers.get("etag")}`);
+const cdn304 = await edge.fetch(new Request("https://cdn.wfsim.app/board.meta.json", {
+  headers: { "if-none-match": '"etag-meta-1"' },
+}), cdnEnv);
+check("edge answers 304 Not Modified on matching cdn.wfsim.app ETag", cdn304.status === 304, cdn304.status);
+const cdn404 = await edge.fetch(new Request("https://cdn.wfsim.app/missing.json"), cdnEnv);
+check("edge answers 404 for absent cdn.wfsim.app objects", cdn404.status === 404, cdn404.status);
+
 console.log(failed ? `\n${failed} failed` : "\nthe edge serves the site, and the placed worker everything else");
 process.exit(failed ? 1 : 0);
