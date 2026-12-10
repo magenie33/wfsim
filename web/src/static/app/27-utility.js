@@ -5,7 +5,7 @@
 
 /// Each tab is `[path, title]`.
 const UTILITY_TABS = [["fissures", "Void Fissures"], ["arbitrations", "Arbitrations"],
-  ["reminders", "Reminders"], ["dictionary", "Dictionary"]];
+  ["reminders", "Reminders"], ["dictionary", "Dictionary"], ["drops", "Drop Tables"]];
 const utilityTitle = (tab) => (UTILITY_TABS.find(([t]) => t === tab) || UTILITY_TABS[0])[1];
 /// EACH KIND, by the worker's `kind`: `{ tab, render(), describe(item),
 /// nameOf(key, names, value), attributes: [[key]], build(box), next(r),
@@ -135,6 +135,7 @@ function renderUtility() {
   if (tool) { renderUtilityPanel(tool); return; }
   clearUtilityPanel();
   if (utilityTab === "dictionary") showDictionary();
+  else if (utilityTab === "drops") showDrops();
   else if (utilityTab === "reminders") renderReminders();
   else Object.values(UTILITY_KINDS).forEach((k) => { if (k.tab === utilityTab) k.render(); });
 }
@@ -730,6 +731,321 @@ function showDictionary() {
       selection.removeAllRanges();
       selection.addRange(range);
       presetToast(tr("Copy the selected text"));
+    }
+  };
+  load();
+}
+
+// ---- DROP TABLES ------------------------------------------------------------
+
+const DROPS_URL = "/warframe-drops.json";
+const DROPS_PAGE_SIZE = 10;
+const DROPS_ROW_LIMIT = 8;
+const DROPS_KINDS = [
+  ["all", "All"], ["0", "Mod"], ["1", "Relic"],
+  ["2", "Resource"], ["3", "Prime / Blueprint"], ["4", "Arcane"],
+];
+const DROPS_KIND_NAMES = ["Mod", "Relic", "Resource", "Prime / Blueprint", "Arcane", "Item"];
+const DROPS_SRC_NAMES = [
+  "Mission", "Bounty", "Quest / Key", "Activity",
+  "Enemy", "Enemy", "Enemy", "Enemy", "Enemy",
+];
+const DROPS_EXAMPLES = ["Adaptation", "Condition Overload", "Argon Crystal", "Orokin Cell", "Melee Duplicate"];
+let openDropsRoute;
+
+function showDrops() {
+  if (openDropsRoute) { openDropsRoute(); return; }
+  const input = $("drops-search"), filters = $("drops-filters");
+  const status = $("drops-status"), results = $("drops-results");
+  const more = $("drops-more"), retry = $("drops-retry");
+  let data = null, langIdx = 0, kindFilter = "all", openItem = undefined;
+  let matches = [], shown = DROPS_PAGE_SIZE;
+  const expanded = new Set();
+
+  const pickName = (names) => (names && ((langIdx > 0 && names[langIdx]) || names[0])) || "";
+  const pctStr = (v) => `${Number(v.toFixed(2))}%`;
+  const rarityClass = (intact) => intact <= 4 ? "rare" : intact <= 15 ? "uncommon" : "common";
+
+  function openFissuresForEra(eraCode) {
+    if (!data || eraCode < 0 || !data.eras[eraCode]) return [];
+    const tier = data.eras[eraCode];
+    return (worldOf("fissure") || []).filter((f) => f.attributes?.tier === tier);
+  }
+
+  function renderFilters() {
+    filters.innerHTML = `<div class="slotf-row">${DROPS_KINDS.map(([k, label]) =>
+      filterChip(tr(label), kindFilter === k, `data-dkind="${k}"`)).join("")}</div>`;
+    filters.querySelectorAll("[data-dkind]").forEach((el) => {
+      el.onclick = () => {
+        kindFilter = el.dataset.dkind;
+        clearItemParam();
+        renderFilters();
+        search();
+      };
+    });
+  }
+
+  function clearItemParam() {
+    const url = new URL(location.href);
+    if (url.searchParams.has("item")) {
+      url.searchParams.delete("item");
+      history.replaceState(history.state, "", url);
+      openItem = data ? null : undefined;
+    }
+  }
+
+  function openBySlug(slug) {
+    const url = new URL(location.href);
+    url.searchParams.set("item", slug);
+    history.pushState({}, "", url);
+    openItem = undefined;
+    openDropsRoute();
+  }
+
+  function renderFissureStrip(eraCode) {
+    const tier = data.eras[eraCode];
+    const open = openFissuresForEra(eraCode);
+    if (!tier || !open.length) return "";
+    const now = Date.now();
+    const rows = open.slice(0, 3).map((f) => `<a class="drops-fissure-pill" href="/utility/fissures?tier=${tier}">
+      <span>${escHtml(worldName(f.names.tier, tier))} · ${escHtml(worldName(f.names.mission, f.attributes.mission))}</span>
+      <span class="drops-muted">${escHtml(worldName(f.names.node, f.attributes.node))}${f.attributes.list !== "normal" ? ` · ${escHtml(fissureListName(f.attributes.list))}` : ""}</span>
+      <span class="drops-time" data-ends="${f.ends_at_ms}">${utilityLeft(f.ends_at_ms - now)}</span>
+    </a>`).join("");
+    const extra = open.length > 3 ? `<a class="drops-more-link" href="/utility/fissures?tier=${tier}">${escHtml(trF("All {n} open fissures", { n: open.length }))}</a>` : "";
+    return `<div class="drops-sub"><h3 class="drops-sub-h">${escHtml(tr("Open Void Fissures"))}</h3><div class="drops-fissures">${rows}${extra}</div></div>`;
+  }
+
+  function renderCard(item) {
+    const [slug, kind, names, drops, rrefs, locs, selfRelicIdx] = item;
+    const primary = pickName(names);
+    const enSub = langIdx > 0 && names[0] && names[0] !== primary ? `<span class="drops-en">${escHtml(names[0])}</span>` : "";
+    const badges = [`<span class="dictionary-kind">${escHtml(tr(DROPS_KIND_NAMES[kind] || "Item"))}</span>`];
+    let relicHtml = "", fissureStripHtml = "";
+    if (typeof selfRelicIdx === "number" && selfRelicIdx >= 0) {
+      const rel = data.relics[selfRelicIdx];
+      const active = rel[2] === 1;
+      badges.push(`<span class="drops-badge ${active ? "active" : "vaulted"}">${escHtml(tr(active ? "Unvaulted" : "Vaulted"))}</span>`);
+      fissureStripHtml = renderFissureStrip(rel[1]);
+      const rewardRows = rel[3].map(([rewIdx, p0, , , p3]) => {
+        const rew = data.items[rewIdx];
+        const rname = pickName(rew[2]);
+        return `<li class="drops-row">
+          <button type="button" class="drops-jump" data-drops-jump="${rew[0]}">
+            <span class="drops-dot ${rarityClass(p0)}" aria-hidden="true"></span>
+            <span>${escHtml(rname)}</span>
+          </button>
+          <span class="drops-pct">${pctStr(p0)} → ${pctStr(p3)}</span>
+        </li>`;
+      }).join("");
+      relicHtml = `<div class="drops-sub">
+        <div class="drops-sub-head"><h3 class="drops-sub-h">${escHtml(tr("Relic Rewards"))}</h3><span class="drops-muted">${escHtml(tr("Intact → Radiant"))}</span></div>
+        <ul class="drops-list">${rewardRows}</ul>
+      </div>`;
+    }
+
+    const locText = locs && ((langIdx > 0 && locs[langIdx]) || locs[0]);
+    const locHtml = locText ? `<div class="drops-loc"><strong>${escHtml(tr("Location"))}</strong>: ${escHtml(locText)}</div>` : "";
+
+    let fromRelicsHtml = "";
+    if (rrefs.length) {
+      const showAll = expanded.has(`r:${slug}`);
+      const shownRefs = showAll ? rrefs : rrefs.slice(0, DROPS_ROW_LIMIT);
+      const rows = shownRefs.map(([ridx, p0, , , p3]) => {
+        const rel = data.relics[ridx];
+        const rSlug = data.relicSlug.get(ridx);
+        const active = rel[2] === 1;
+        const openCount = active ? openFissuresForEra(rel[1]).length : 0;
+        const tier = data.eras[rel[1]];
+        const fBadge = openCount && tier
+          ? `<a class="drops-fissure-tag" href="/utility/fissures?tier=${tier}">${escHtml(trF("{n} open", { n: openCount }))}</a>` : "";
+        return `<li class="drops-row">
+          <span class="drops-src-main">
+            <span class="drops-dot ${rarityClass(p0)}" aria-hidden="true"></span>
+            <button type="button" class="drops-jump" data-drops-jump="${rSlug}">${escHtml(pickName(rel[0]))}</button>
+            <span class="drops-badge ${active ? "active" : "vaulted"}">${escHtml(tr(active ? "Unvaulted" : "Vaulted"))}</span>
+            ${fBadge}
+          </span>
+          <span class="drops-pct">${pctStr(p0)} → ${pctStr(p3)}</span>
+        </li>`;
+      }).join("");
+      const expBtn = !showAll && rrefs.length > DROPS_ROW_LIMIT
+        ? `<button type="button" class="ghost-btn small drops-expand" data-drops-expand="r:${slug}">${escHtml(trF("Show all {n}", { n: rrefs.length }))}</button>` : "";
+      fromRelicsHtml = `<div class="drops-sub">
+        <div class="drops-sub-head"><h3 class="drops-sub-h">${escHtml(tr("Relics"))} (${rrefs.length})</h3><span class="drops-muted">${escHtml(tr("Intact → Radiant"))}</span></div>
+        <ul class="drops-list">${rows}</ul>${expBtn}
+      </div>`;
+    }
+
+    let dropsHtml = "";
+    if (drops.length) {
+      const showAll = expanded.has(`d:${slug}`);
+      const shownDrops = showAll ? drops : drops.slice(0, DROPS_ROW_LIMIT);
+      const rows = shownDrops.map(([sidx, stage, eff, base, qty]) => {
+        const [stype, snames] = data.sources[sidx];
+        const tags = [];
+        if (stage) tags.push(stage.length === 1 ? trF("Rot {r}", { r: stage }) : stage);
+        if (qty) tags.push(/^\d/.test(qty) ? `×${qty}` : tr(qty));
+        const tagHtml = tags.length ? ` <span class="drops-muted">· ${escHtml(tags.join(" · "))}</span>` : "";
+        const baseHint = base && base !== eff ? ` title="${escHtml(trF("Drop chance {b}%", { b: pctStr(base) }))}"` : "";
+        return `<li class="drops-row">
+          <span class="drops-src-main">
+            <span class="drops-stype">${escHtml(tr(DROPS_SRC_NAMES[stype] || "Mission"))}</span>
+            <span class="drops-sname">${escHtml(pickName(snames))}${tagHtml}</span>
+          </span>
+          <span class="drops-pct"${baseHint}>${pctStr(eff)}</span>
+        </li>`;
+      }).join("");
+      const expBtn = !showAll && drops.length > DROPS_ROW_LIMIT
+        ? `<button type="button" class="ghost-btn small drops-expand" data-drops-expand="d:${slug}">${escHtml(trF("Show all {n}", { n: drops.length }))}</button>` : "";
+      const heading = typeof selfRelicIdx === "number" && selfRelicIdx >= 0 ? tr("Where to Farm This Relic") : tr("Drop Sources");
+      dropsHtml = `<div class="drops-sub">
+        <div class="drops-sub-head"><h3 class="drops-sub-h">${escHtml(heading)} (${drops.length})</h3><span class="drops-muted">${escHtml(tr("Drop chance"))}</span></div>
+        <ul class="drops-list">${rows}</ul>${expBtn}
+      </div>`;
+    }
+
+    const noneHtml = !locHtml && !relicHtml && !fromRelicsHtml && !dropsHtml
+      ? `<p class="drops-muted">${escHtml(tr("No active drop table entry."))}</p>` : "";
+
+    return `<li class="dictionary-card drops-card" data-drops-item="${slug}">
+      <div class="dictionary-card-head">
+        <div>
+          <div class="drops-badges">${badges.join("")}</div>
+          <h2>${escHtml(primary)}${enSub}</h2>
+        </div>
+        <button type="button" class="ghost-btn small" data-drops-share="${slug}">${escHtml(tr("copy link"))}</button>
+      </div>
+      <input class="dictionary-share-link" type="url" readonly hidden aria-label="${escHtml(tr("copy link"))}" />
+      ${locHtml}${fissureStripHtml}${relicHtml}${fromRelicsHtml}${dropsHtml}${noneHtml}
+    </li>`;
+  }
+
+  function renderExamples() {
+    const chips = DROPS_EXAMPLES.map((en) => data.byEn.get(en.toLowerCase())).filter(Boolean).map((it) =>
+      `<button type="button" class="ghost-btn small" data-drops-jump="${it[0]}">${escHtml(pickName(it[2]))}</button>`).join("");
+    results.innerHTML = `<li class="drops-empty">
+      <p>${escHtml(tr("Search any Mod, Relic, Resource, Arcane, or Prime part in your language or English to see where it drops."))}</p>
+      <div class="drops-examples">${chips}</div>
+    </li>`;
+    more.hidden = true;
+  }
+
+  function renderResults() {
+    if (!matches.length && !dictionaryKey(input.value) && kindFilter === "all" && openItem == null) {
+      renderExamples();
+      return;
+    }
+    results.innerHTML = matches.slice(0, shown).map(renderCard).join("");
+    more.hidden = matches.length <= shown;
+  }
+
+  function search() {
+    if (!data) return;
+    const key = dictionaryKey(input.value);
+    const kindCode = kindFilter === "all" ? null : Number(kindFilter);
+    if (!key && kindCode === null) {
+      matches = [];
+      status.textContent = trF("{n} items · {r} relics", { n: data.items.length, r: data.relics.length });
+      renderResults();
+      return;
+    }
+    const pool = kindCode === null ? data.items : data.items.filter((it) => it[1] === kindCode);
+    if (!key) {
+      matches = pool;
+      shown = DROPS_PAGE_SIZE;
+      status.textContent = trF("{n} items", { n: matches.length });
+      renderResults();
+      return;
+    }
+    const compact = /\p{Script=Han}/u.test(key);
+    const needle = compact ? key.replaceAll(" ", "") : key;
+    const exact = [], prefix = [], contains = [];
+    for (const it of pool) {
+      const keys = data.itemKeys.get(it[0]);
+      let rank = 3;
+      for (const k of keys) {
+        const s = compact ? k.replaceAll(" ", "") : k;
+        if (s === needle) { rank = 0; break; }
+        if (s.startsWith(needle)) rank = Math.min(rank, 1);
+        else if (s.includes(needle)) rank = Math.min(rank, 2);
+      }
+      if (rank === 0) exact.push(it);
+      else if (rank === 1) prefix.push(it);
+      else if (rank === 2) contains.push(it);
+    }
+    matches = [...exact, ...prefix, ...contains];
+    shown = DROPS_PAGE_SIZE;
+    status.textContent = matches.length ? trF("{n} drop entries", { n: matches.length }) : tr("No matching items.");
+    renderResults();
+  }
+
+  openDropsRoute = () => {
+    if (!data) return;
+    const wanted = new URLSearchParams(location.search).get("item");
+    if (wanted === openItem) {
+      if (matches.length) renderResults();
+      return;
+    }
+    openItem = wanted;
+    if (wanted === null) { search(); return; }
+    const hit = data.bySlug.get(wanted);
+    input.value = hit ? pickName(hit[2]) : "";
+    matches = hit ? [hit] : [];
+    shown = DROPS_PAGE_SIZE;
+    status.textContent = hit ? "" : tr("This drop entry could not be found.");
+    renderResults();
+  };
+
+  async function load() {
+    retry.hidden = true;
+    status.textContent = tr("Loading…");
+    renderFilters();
+    try {
+      const response = await fetch(DROPS_URL, { signal: timeoutSignal(20000) });
+      if (!response.ok) throw new Error("drops unavailable");
+      const raw = await response.json();
+      const bySlug = new Map(), byEn = new Map(), itemKeys = new Map(), relicSlug = new Map();
+      for (const it of raw.items) {
+        bySlug.set(it[0], it);
+        if (it[2][0]) byEn.set(it[2][0].toLowerCase(), it);
+        const ks = new Set(it[2].filter(Boolean).map(dictionaryKey));
+        ks.delete("");
+        itemKeys.set(it[0], [...ks]);
+        if (typeof it[6] === "number" && it[6] >= 0) relicSlug.set(it[6], it[0]);
+      }
+      data = { ...raw, bySlug, byEn, itemKeys, relicSlug };
+      langIdx = Math.max(0, raw.langs.indexOf(LANG));
+      openDropsRoute();
+    } catch (_) {
+      status.textContent = tr("Drop tables could not be loaded.");
+      retry.hidden = false;
+    }
+  }
+
+  onTyped(input, () => { clearItemParam(); if (data) search(); });
+  retry.onclick = load;
+  more.onclick = () => { shown += DROPS_PAGE_SIZE; renderResults(); };
+  results.onclick = async (event) => {
+    const exp = event.target.closest("[data-drops-expand]");
+    if (exp) { expanded.add(exp.dataset.dropsExpand); renderResults(); return; }
+    const jump = event.target.closest("[data-drops-jump]");
+    if (jump) { openBySlug(jump.dataset.dropsJump); return; }
+    const share = event.target.closest("[data-drops-share]");
+    if (share) {
+      const origin = window.__WFSIM_DESKTOP__ || location.hostname === "wfsim.localhost" ? LIVE_ORIGIN : location.origin;
+      const url = new URL("/utility/drops", origin);
+      url.searchParams.set("item", share.dataset.dropsShare);
+      try {
+        await navigator.clipboard.writeText(url.href);
+        presetToast(tr("link copied"));
+      } catch (_) {
+        const link = share.closest("li").querySelector(".dictionary-share-link");
+        link.value = url.href;
+        link.hidden = false;
+        link.select();
+        presetToast(tr("Copy the selected text"));
+      }
     }
   };
   load();

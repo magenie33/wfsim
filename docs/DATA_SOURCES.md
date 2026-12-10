@@ -598,6 +598,21 @@ Without `--fetch` it rebuilds from the local export files. The checked-in
 index carries names and their categories. The site build serves it as a
 content-addressed asset and requires no upstream request.
 
+### Official drop tables
+
+`/utility/drops` indexes DE's official published drop tables
+(`https://www.warframe.com/droptables` — mission rotations, four-tier relic
+rewards, keys, dynamic activities, sorties, open-world and hub bounties, and
+enemy mod/blueprint/resource/relic tables) together with official resource
+`Location:` strings from DE's Public Export and localized names from
+`warframe-dictionary.json`. A relic is marked active when it appears in any
+published drop source and vaulted otherwise.
+
+`python3 scripts/warframe_drops.py --fetch` refreshes the HTML snapshot and
+rebuilds `web/src/static/warframe-drops.json`. Without `--fetch` it rebuilds
+from `vendor/droptables/droptables.html`. The site build serves the checked-in
+index as a content-addressed asset on demand.
+
 ### RIVEN POOLS: class data and per-family evidence
 
 Which stats a weapon's riven can roll is DE's own per-weapon table. It is in no

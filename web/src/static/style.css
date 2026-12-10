@@ -2784,6 +2784,41 @@ a.user-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px;tex
 .dictionary-share-link{box-sizing:border-box;width:100%;margin-top:12px;padding:6px 8px;border:1px solid var(--line);
   border-radius:6px;background:var(--plane);color:var(--text);font:inherit}
 @media(max-width:680px){.dictionary-card{padding:14px}.dictionary-translations{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+#drops-results{display:grid;gap:12px;list-style:none;margin:8px 0 12px;padding:0}
+#drops-filters{margin-top:10px}
+.drops-badges{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.drops-en{margin-left:8px;font-size:14px;font-weight:400;color:var(--text-2)}
+.drops-badge{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:600;line-height:1.5}
+.drops-badge.active{background:rgba(46,160,67,.16);color:#2ea043}
+.drops-badge.vaulted{background:var(--plane);color:var(--text-2);border:1px solid var(--line)}
+.drops-loc{margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--plane);border:1px solid var(--line);font-size:13.5px}
+.drops-sub{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.drops-sub-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+.drops-sub-h{margin:0;font-size:13px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.03em}
+.drops-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.drops-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:13.5px;line-height:1.45}
+.drops-src-main{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;min-width:0}
+.drops-stype{flex:none;padding:1px 6px;border-radius:4px;background:var(--plane);border:1px solid var(--line);color:var(--text-2);font-size:11px}
+.drops-sname{min-width:0;overflow-wrap:anywhere}
+.drops-pct{flex:none;font-variant-numeric:tabular-nums;font-weight:600;color:var(--text)}
+.drops-muted{color:var(--text-2);font-size:12.5px}
+.drops-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;flex:none}
+.drops-dot.common{background:#b87333}
+.drops-dot.uncommon{background:#a8b2be}
+.drops-dot.rare{background:#d4a017}
+.drops-jump{display:inline-flex;align-items:center;padding:0;border:0;background:none;color:var(--accent);font:inherit;text-align:left;cursor:pointer}
+.drops-jump:hover{text-decoration:underline}
+.drops-expand{margin-top:8px}
+.drops-fissures{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.drops-fissure-pill{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:6px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--plane);color:var(--text);text-decoration:none;font-size:12.5px}
+.drops-fissure-pill:hover{border-color:var(--accent)}
+.drops-fissure-tag{padding:1px 6px;border-radius:999px;background:rgba(46,160,67,.12);color:#2ea043;font-size:11px;text-decoration:none}
+.drops-fissure-tag:hover{text-decoration:underline}
+.drops-time{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+.drops-more-link{align-self:center;font-size:12.5px;color:var(--accent)}
+.drops-empty{padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text-2);font-size:14px}
+.drops-empty p{margin:0 0 12px}
+.drops-examples{display:flex;flex-wrap:wrap;gap:8px}
 /* UNREAD REMINDERS, on the bell and the Reminders tab. */
 .tbadge{display:inline-block;min-width:16px;margin-left:5px;padding:0 4px;border-radius:8px;
   background:var(--accent);color:var(--surface);font-size:10.5px;font-weight:600;line-height:16px;text-align:center}

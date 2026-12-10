@@ -1478,6 +1478,7 @@ for the source and refresh command.
 | Recently fired pages through the last rolling UTC year of server-recorded fissure windows and arbitration schedule hours that opened after each saved reminder was made, even while the browser was closed. A mission appears once, and its start and end are shown in the reader's time zone | `reminderHistoryRoute`, `renderReminderHistory` |
 | what fired is said the way every notification is (§"Notifications"); none in a card while the Reminders tab is open | `reminderCheck` |
 | a reminder set quiet (its Pop up chip off) fires into the bell only: no card, no system notification | `reminderQuiet` |
+| Drop Tables (`/utility/drops`) loads its index on demand, searches mods, relics, resources, arcanes and blueprints across all site languages, shows official planet locations, four-tier Intact-to-Radiant relic odds, active/vaulted status and matching open Void Fissures, and shares individual items via `?item=<id>` | `showDrops`, `check_drops.mjs` |
 
 ## Notifications
 

@@ -39,6 +39,13 @@ function renderFissures() {
   if (wait) { filters.innerHTML = ""; list.innerHTML = wait; return; }
   const now = Date.now();
   const open = worldOf("fissure");
+  const wantedTier = new URLSearchParams(location.search).get("tier");
+  if (wantedTier && FISSURE_TIERS.includes(wantedTier)) {
+    fissureTier = wantedTier;
+    const u = new URL(location.href);
+    u.searchParams.delete("tier");
+    history.replaceState(history.state, "", u);
+  }
   const ofList = open.filter((f) => fissureList === "all" || f.attributes.list === fissureList);
   const tiers = FISSURE_TIERS.filter((t) => ofList.some((f) => f.attributes.tier === t));
   if (fissureTier !== "all" && !tiers.includes(fissureTier)) fissureTier = "all";

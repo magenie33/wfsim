@@ -623,6 +623,9 @@ def publish_hashed(html: str) -> str:
     dictionary = "warframe-dictionary.json"
     shutil.copyfile(STATIC / dictionary, APP / dictionary)
     dictionary_url = place(APP / dictionary, "warframe-dictionary", ".json")
+    drops = "warframe-drops.json"
+    shutil.copyfile(STATIC / drops, APP / drops)
+    drops_url = place(APP / drops, "warframe-drops", ".json")
 
     app_src = (APP / "app.js").read_text(encoding="utf-8")
     wired = app_src.replace('new Worker("/worker.js")', f'new Worker("{worker_url}")')
@@ -635,7 +638,11 @@ def publish_hashed(html: str) -> str:
                                      f'DICTIONARY_URL = "{dictionary_url}"')
     if with_dictionary == voiced:
         sys.exit("app.js: DICTIONARY_URL not found")
-    (APP / "app.js").write_text(with_dictionary, encoding="utf-8", newline=chr(10))
+    with_drops = with_dictionary.replace('DROPS_URL = "/warframe-drops.json"',
+                                         f'DROPS_URL = "{drops_url}"')
+    if with_drops == with_dictionary:
+        sys.exit("app.js: DROPS_URL not found")
+    (APP / "app.js").write_text(with_drops, encoding="utf-8", newline=chr(10))
 
     app_url = place(APP / "app.js", "app", ".js")
     css_url = place(APP / "style.css", "style", ".css")
@@ -975,7 +982,7 @@ def release_id() -> str:
     h = hashlib.sha256()
     h.update((STATIC / "index.html").read_bytes())
     h.update(app_source().encode("utf-8"))
-    for name in ("style.css", "worker.js", "page_cache.js", "warframe-dictionary.json"):
+    for name in ("style.css", "worker.js", "page_cache.js", "warframe-dictionary.json", "warframe-drops.json"):
         h.update((STATIC / name).read_bytes())
     for f in nona_files():
         h.update(f.read_bytes())
@@ -1457,6 +1464,7 @@ SEO_TEMPLATES = {
             "/utility/fissures": ["虚空裂缝实时监控 | WFSim", "实时查看当前开放的所有星际战甲虚空裂缝、钢铁之路与虚空风暴，支持筛选与提醒。"],
             "/utility/arbitrations": ["仲裁任务实时与未来 14 天排班 | WFSim", "查看当前及未来两周每小时的星际战甲仲裁任务、节点与派系，支持偏好筛选与提醒。"],
             "/utility/dictionary": ["星际战甲 15 语言官方词典 | WFSim", "跨 15 种语言查询 Warframe 官方译名，或粘贴聊天记录自动识别其中物品与术语。"],
+            "/utility/drops": ["星际战甲官方掉落表与遗物查询 | WFSim", "查询任意 Mod、遗物（核桃）、资源、赋能与蓝图的官方掉落来源、精炼概率、入库状态与当前虚空裂缝。"],
             "/download": ["下载 WFSim 桌面端（Windows / Mac / Linux） | WFSim", "下载 WFSim 桌面应用，与网页版同源引擎，离线可用、本地算力更快。"],
             "/support": ["支持 WFSim · 计算原理与说明 | WFSim", "了解 WFSim 的计算原理、实测校准方法与开源许可说明。"],
             "/compute": ["社区协同计算 | WFSim", "志愿者设备共同计算 WFSim 的公开排行榜与裂罅收益，全部结果对所有玩家免费开放。"],
@@ -1489,6 +1497,7 @@ SEO_TEMPLATES = {
             "/utility/fissures": ["虛空裂縫即時監控 | WFSim", "即時查看當前開放的 Warframe 虛空裂縫、鋼鐵之路與虛空風暴。"],
             "/utility/arbitrations": ["仲裁任務即時與未來 14 天排程 | WFSim", "查看當前與未來兩週每小時的 Warframe 仲裁任務、節點與派系。"],
             "/utility/dictionary": ["Warframe 15 語言官方譯名詞典 | WFSim", "跨 15 種語言查詢 Warframe 官方名稱，或貼上聊天內容自動辨識物品。"],
+            "/utility/drops": ["Warframe 官方掉落表與遺物查詢 | WFSim", "查詢任意 Mod、遺物、資源、賦能與藍圖的官方掉落來源、精煉機率、入庫狀態與當前虛空裂縫。"],
             "/download": ["下載 WFSim 桌面版（Windows / Mac / Linux） | WFSim", "下載 WFSim 桌面應用程式，離線可用且運算更快。"],
             "/support": ["支持 WFSim · 計算原理與說明 | WFSim", "了解 WFSim 計算原理、實測校準方式與開源授權。"],
             "/compute": ["社群協同運算 | WFSim", "志工裝置共同運算 WFSim 公開排行榜與裂罅分析，永久免費開放。"],
@@ -1521,6 +1530,7 @@ SEO_TEMPLATES = {
             "/utility/fissures": ["Void 亀裂リアルタイム情報 | WFSim", "現在開催中の Warframe Void 亀裂・鋼の道のり・Void 嵐をリアルタイム表示。"],
             "/utility/arbitrations": ["仲裁ミッション予定表（今後 14 日間） | WFSim", "現在および今後 14 日間の Warframe 仲裁ミッション・ノード・勢力スケジュール。"],
             "/utility/dictionary": ["Warframe 15 言語公式用語辞典 | WFSim", "15 言語の Warframe 公式アイテム名を横断検索。"],
+            "/utility/drops": ["Warframe 公式ドロップテーブル・レリック検索 | WFSim", "Mod・レリック・素材・アルケイン・設計図の公式ドロップ確率、格納状態、開催中の Void 亀裂を検索。"],
             "/download": ["WFSim デスクトップ版ダウンロード（Windows / Mac / Linux） | WFSim", "オフライン動作・高速計算対応の WFSim デスクトップアプリ。"],
             "/support": ["WFSim を支援・計算仕様について | WFSim", "WFSim の計算仕様、実測検証とオープンソースライセンスについて。"],
             "/compute": ["コミュニティ分散計算 | WFSim", "ボランティアの計算力でランキングと Riven 解析を支える無料プロジェクト。"],
@@ -1553,6 +1563,7 @@ SEO_TEMPLATES = {
             "/utility/fissures": ["실시간 보이드 균열 현황 | WFSim", "현재 열려 있는 모든 워프레임 보이드 균열, 강철의 길, 보이드 폭풍 실시간 확인."],
             "/utility/arbitrations": ["중재 미션 실시간 및 14일 일정표 | WFSim", "현재 및 향후 2주간 워프레임 중재 미션, 노드, 팩션 일정과 알림."],
             "/utility/dictionary": ["워프레임 15개 언어 공식 용어 사전 | WFSim", "15개 언어의 공식 워프레임 아이템 이름을 한 번에 검색하세요."],
+            "/utility/drops": ["워프레임 공식 드롭 테이블 · 성유물 검색 | WFSim", "모드, 성유물, 자원, 아케인, 설계도의 공식 드롭 확률, 단종 여부 및 현재 보이드 균열을 검색하세요."],
             "/download": ["WFSim 데스크톱 다운로드 (Windows / Mac / Linux) | WFSim", "오프라인 실행 및 더 빠른 연산을 지원하는 WFSim 데스크톱 앱."],
             "/support": ["WFSim 후원 및 소개 | WFSim", "WFSim의 계산 방식, 인게임 실측 검증 및 오픈소스 안내."],
             "/compute": ["커뮤니티 분산 연산 | WFSim", "자원봉사자 기기로 무료 랭킹과 리벤 분석을 함께 계산합니다."],
@@ -1585,6 +1596,7 @@ SEO_TEMPLATES = {
             "/utility/fissures": ["Fendas do Void ao Vivo | WFSim", "Acompanhe todas as Fendas do Void, Percurso de Aço e Tempestades do Void abertas agora no Warframe."],
             "/utility/arbitrations": ["Arbitragens ao Vivo e Agenda de 14 Dias | WFSim", "Veja a Arbitragem atual e as próximas duas semanas de missões no Warframe com alertas."],
             "/utility/dictionary": ["Dicionário Oficial de Warframe (15 Idiomas) | WFSim", "Consulte nomes oficiais de itens do Warframe em 15 idiomas."],
+            "/utility/drops": ["Tabela Oficial de Drops e Relíquias (Warframe) | WFSim", "Pesquise onde encontrar qualquer Mod, Relíquia, Recurso, Arcano ou Diagrama com chances oficiais e Fendas do Void ao vivo."],
             "/download": ["Baixar WFSim para Windows, Mac e Linux | WFSim", "Aplicativo desktop do WFSim com execução offline e mais velocidade."],
             "/support": ["Apoie o WFSim — Sobre e Código Aberto | WFSim", "Como o WFSim simula o combate no Warframe e detalhes da licença AGPL-3.0."],
             "/compute": ["Computação Comunitária | WFSim", "Voluntários calculam juntos o ranking público e análises de Riven do WFSim gratuitamente."],
@@ -1617,6 +1629,7 @@ SEO_TEMPLATES = {
             "/utility/fissures": ["Fisuras del Vacío en Vivo | WFSim", "Consulta todas las Fisuras del Vacío, Camino de Acero y Tormentas del Vacío abiertas ahora en Warframe."],
             "/utility/arbitrations": ["Arbitramentos en Vivo y Horario de 14 Días | WFSim", "Consulta el Arbitramento actual y las próximas dos semanas en Warframe con alertas."],
             "/utility/dictionary": ["Diccionario Oficial de Warframe (15 Idiomas) | WFSim", "Busca nombres oficiales de objetos de Warframe en 15 idiomas."],
+            "/utility/drops": ["Tabla Oficial de Drops y Reliquias (Warframe) | WFSim", "Busca dónde cae cualquier Mod, Reliquia, Recurso, Arcano o Plano con probabilidades oficiales y Fisuras del Vacío en vivo."],
             "/download": ["Descargar WFSim para Windows, Mac y Linux | WFSim", "Aplicación de escritorio de WFSim, más rápida y sin conexión."],
             "/support": ["Apoya a WFSim — Acerca de y Código Abierto | WFSim", "Cómo funciona WFSim, calibración en juego y licencia AGPL-3.0."],
             "/compute": ["Cómputo Comunitario | WFSim", "Voluntarios calculan juntos los rankings públicos y análisis de Rivens de WFSim gratis."],
@@ -1649,6 +1662,7 @@ SEO_TEMPLATES = {
             "/utility/fissures": ["Разрывы Бездны онлайн | WFSim", "Актуальный список всех Разрывов Бездны, Стального Пути и Бурь Бездны в Warframe."],
             "/utility/arbitrations": ["Арбитраж онлайн и расписание на 14 дней | WFSim", "Текущий Арбитраж и расписание на две недели вперёд с уведомлениями."],
             "/utility/dictionary": ["Официальный словарь Warframe (15 языков) | WFSim", "Поиск официальных названий предметов Warframe на 15 языках."],
+            "/utility/drops": ["Официальная таблица дропа и реликвий (Warframe) | WFSim", "Поиск источников выпадения модов, реликвий, ресурсов, мистификаторов и чертежей с официальными шансами и активными Разрывами Бездны."],
             "/download": ["Скачать WFSim для Windows, Mac и Linux | WFSim", "Десктопное приложение WFSim с офлайн-режимом и ускоренными расчётами."],
             "/support": ["Поддержать WFSim — О проекте | WFSim", "Как работает симуляция WFSim, калибровка по игре и лицензия AGPL-3.0."],
             "/compute": ["Совместные вычисления | WFSim", "Добровольцы вместе рассчитывают публичный рейтинг и анализ МР для всех игроков бесплатно."],
@@ -2072,6 +2086,13 @@ def prerender(flagged: str, catalog: Path, release: str) -> None:
                                               "Official Item Names in 15 Languages"), "h-utility", "Utility",
             "Look up Warframe names across 15 languages, including Chinese, Japanese, Korean, "
             "Portuguese, Spanish and Russian, or paste chat text to identify linked items.",
+        ),
+        (
+            "utility/drops", titled_page("Warframe Drop Tables",
+                                         "Official Mod, Relic & Resource Drops"), "h-utility", "Utility",
+            "Look up where any Warframe Mod, Relic, Resource, Arcane, or Blueprint drops: "
+            "official mission rotations, bounty stages, enemy drop chances, relic refinement "
+            "rates, Vaulted status, and open Void Fissures.",
         ),
         (
             "operator", titled_page("Operator Focus Schools", "Warframe Build Calculator"),
