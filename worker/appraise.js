@@ -204,10 +204,15 @@ const rivenProducer = {
         .bind(d.ref, JSON.stringify(fact.result.build), at, fact.result.score, fact.work, canon(fact.result.build), source,
           d.ref, canon(fact.result.build)).run();
     }
-    // …AND THE AGREED BUILD GOES TO THE BOARD, through the reader's own door.
+    // …AND THE AGREED BUILD GOES TO THE BOARD, through the requested intake door.
     if (won.meta.changes && fact.result) {
       // …AS ITS ASKER: a survey is WFSim's own, a chat's ask its bot code.
-      try { await submitRecord(env, fact.result.build, d.producer === "survey" ? "system" : d.initiator || null); } catch (_) { /* the answer stands without it */ }
+      const build = d.payload?.ruler && !fact.result.build?.benchmark
+        ? { ...fact.result.build, benchmark: d.payload.ruler } : fact.result.build;
+      try {
+        await submitRecord(env, build, d.producer === "survey" ? "system" : d.initiator || null,
+          { requested: true, ruler: d.payload?.ruler });
+      } catch (_) { /* the answer stands without it */ }
     }
   },
 };

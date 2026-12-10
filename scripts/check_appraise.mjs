@@ -3,7 +3,7 @@
 // is kept, the first one the bot accepts wins once, and each channel's bot sees
 // only its own.
 //   node scripts/check_appraise.mjs
-import { appraiseRoute } from "../worker/appraise.js";
+import { appraiseRoute, RIVEN_PRODUCERS } from "../worker/appraise.js";
 import { testDb } from "./pg/test_db.mjs";
 
 let failures = 0;
@@ -85,6 +85,42 @@ const again = await toFreeze();
 check("one still unfrozen a minute on is handed back to its bot to freeze", again.includes(lost), JSON.stringify(again));
 check("…never one already frozen", !again.includes(frozenAsk));
 check("…nor to another channel's bot", !(await toFreeze("qq")).includes(lost));
+
+// Agreed appraisal winners route through board_request_submit when enabled, and fall back cleanly when paused.
+const calls = [];
+const mockReqEnv = (enabled) => ({
+  LIBRARY: {
+    prepare(sql) {
+      return {
+        bind(...args) {
+          return {
+            async run() {
+              calls.push({ sql, args });
+              if (sql.includes("UPDATE entity_appraisal_requests SET agreed_at")) return { meta: { changes: 1 } };
+              if (sql.includes("board_request_submit") && !enabled) throw new Error("requested board intake is paused");
+              return { meta: { changes: 1 } };
+            },
+          };
+        },
+      };
+    },
+  },
+});
+const agreedBuild = { weapon: "furis", mode: "cycle", mods: ["crack_shot", "riven"], riven_pos: ["fire_rate", "toxin"], riven_neg: "status_duration" };
+await RIVEN_PRODUCERS.chat.on_fact(mockReqEnv(true),
+  { ref: "JTG5D", producer: "chat", initiator: "bot:test", question: "q1", payload: { weapon: "furis", ruler: "standard_single_target" } },
+  { engine: "7658629dbf9e", result: { build: agreedBuild, score: 262.52 }, work: 100 });
+const reqCall = calls.find(c => c.sql.includes("board_request_submit"));
+check("agreed appraisal winner routes through board_request_submit when enabled",
+  !!reqCall && JSON.parse(reqCall.args[2]).benchmark === "standard_single_target" && reqCall.args[3] === "bot:test",
+  JSON.stringify(reqCall));
+calls.length = 0;
+await RIVEN_PRODUCERS.chat.on_fact(mockReqEnv(false),
+  { ref: "JTG5D", producer: "chat", initiator: "bot:test", question: "q1", payload: { weapon: "furis", ruler: "standard_single_target" } },
+  { engine: "7658629dbf9e", result: { build: agreedBuild, score: 262.52 }, work: 100 });
+check("agreed appraisal winner falls back to build_inbox_submit when requested intake is paused",
+  calls.some(c => c.sql.includes("board_request_submit")) && calls.some(c => c.sql.includes("build_inbox_submit")),
+  JSON.stringify(calls.map(c => c.sql)));
 
 if (failures) { console.log(`\n${failures} failed`); process.exit(1); }
 console.log("\nan appraisal is asked once, answered once");

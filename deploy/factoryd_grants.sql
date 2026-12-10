@@ -40,6 +40,9 @@ DO $inbox$ BEGIN
   GRANT EXECUTE ON FUNCTION build_inbox_submit(text,text,text,text,text,text,bigint),build_inbox_submit_family(text,text,text,text,text),
     build_inbox_family_owned(text) TO wfsim_factoryd;
  END IF;
+ IF to_regprocedure('board_request_submit(text,text,text,text)') IS NOT NULL THEN
+  GRANT EXECUTE ON FUNCTION board_request_submit(text,text,text,text),board_request_submit(text,text,text,text,text) TO wfsim_factoryd;
+ END IF;
 END $inbox$;
 
 GRANT SELECT,INSERT,DELETE ON entity_compute_specs,entity_compute_tasks,entity_compute_results TO wfsim_factoryd;

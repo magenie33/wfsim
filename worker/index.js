@@ -221,6 +221,20 @@ export async function submitRecord(env, build, initiator = null, origin = {}) {
   if(origin.id) {
     await env.LIBRARY.prepare("SELECT build_inbox_submit_family(?::text,?::text,?::text,?::text,?::text)")
       .bind(origin.id,built.rec.at,JSON.stringify(built.rec),initiator,origin.family_source||null).run();
+  } else if (origin.requested) {
+    const ruler = origin.ruler ?? built.rec.benchmark;
+    if (typeof ruler === "string" && ID_PLAIN.test(ruler) && ID_PLAIN.test(built.rec.mode || "base")) {
+      try {
+        const args = [crypto.randomUUID(), built.rec.at, JSON.stringify(built.rec), initiator || "anonymous"];
+        if (ruler !== built.rec.benchmark) args.push(ruler);
+        await env.LIBRARY.prepare("SELECT board_request_submit(" + args.map(() => "?::text").join(",") + ")")
+          .bind(...args).run();
+        return true;
+      } catch (_) { /* fall back to general inbox when requested intake is paused or absent */ }
+    }
+    const source=submissionSource();
+    await env.LIBRARY.prepare("SELECT build_inbox_submit(?::text,?::text,?::text,?::text,NULL,NULL,?::bigint)")
+      .bind(source.id,built.rec.at,JSON.stringify(built.rec),initiator,source.generation).run();
   } else {
     const source=submissionSource();
     await env.LIBRARY.prepare("SELECT build_inbox_submit(?::text,?::text,?::text,?::text,NULL,NULL,?::bigint)")
