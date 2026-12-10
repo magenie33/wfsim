@@ -1,4 +1,29 @@
-import { isIP } from "node:net";
+const IPV4 = /^(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+
+function isIP(raw) {
+  if (typeof raw !== "string" || !raw || raw.length > 45) return false;
+  if (IPV4.test(raw)) return true;
+  if (!raw.includes(":") || raw.includes(":::") || /[^0-9a-fA-F:.]/.test(raw)) return false;
+  const halves = raw.split("::");
+  if (halves.length > 2) return false;
+  const groups = (part) => (part ? part.split(":") : []);
+  const left = groups(halves[0]);
+  const right = halves.length === 2 ? groups(halves[1]) : [];
+  let count = 0;
+  for (const list of [left, right]) {
+    for (let i = 0; i < list.length; i++) {
+      const g = list[i];
+      if (g.includes(".")) {
+        if (list !== (halves.length === 2 ? right : left) || i !== list.length - 1 || !IPV4.test(g)) return false;
+        count += 2;
+      } else {
+        if (!/^[0-9a-fA-F]{1,4}$/.test(g)) return false;
+        count += 1;
+      }
+    }
+  }
+  return halves.length === 2 ? count < 8 : count === 8;
+}
 
 const cleanCountry = (raw) => {
   const value = String(raw || "").trim().toUpperCase();
