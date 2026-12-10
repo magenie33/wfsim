@@ -93,7 +93,8 @@
   // HOW OFTEN ONE ADDRESS MAY ASK FOR A LOGIN CODE — the mail costs money and
   // lands in somebody's inbox. Keyed by the caller's IP, which is not stored.
   // THE LOGIN CODE'S MAIL, through Cloudflare Email Service from the onboarded
-  // `wfsim.app` (docs/ACCOUNTS.md §Setup). Absent, email is not offered.
+  // `moginlabs.com` zone (docs/ACCOUNTS.md §Setup). Absent, email is not offered.
+  "vars": { "EMAIL_FROM": "WFSim <wfsim@moginlabs.com>" },
   "send_email": [{ "name": "EMAIL" }],
   // THE PAID HALF: a private worker, the only way to reach it (worker/cloud.js).
   "services": [{ "binding": "CLOUD", "service": "wfsim-cloud" }],

@@ -8,7 +8,7 @@ name: databases
 description: Postgres through a Cloudflare Access tunnel
 inputs:
   access_client_id:
-    description: secrets.CF_ACCESS_CLIENT_ID — the Access service token pg.wfsim.app admits
+    description: secrets.CF_ACCESS_CLIENT_ID — the Access service token wfsim-pg.moginlabs.com admits
     required: true
   access_client_secret:
     description: secrets.CF_ACCESS_CLIENT_SECRET
@@ -57,7 +57,7 @@ runs:
           mv "$tunnel_dir/$asset" "$tunnel_dir/cloudflared"
         fi
         chmod +x "$tunnel_dir/cloudflared"
-        nohup "$tunnel_dir/cloudflared" access tcp --hostname pg.wfsim.app --url 127.0.0.1:15432 > /tmp/cloudflared.log 2>&1 &
+        nohup "$tunnel_dir/cloudflared" access tcp --hostname wfsim-pg.moginlabs.com --url 127.0.0.1:15432 > /tmp/cloudflared.log 2>&1 &
         for _ in $(seq 1 30); do (exec 3<>/dev/tcp/127.0.0.1/15432) 2>/dev/null && break; sleep 1; done
         (exec 3<>/dev/tcp/127.0.0.1/15432) 2>/dev/null || { cat /tmp/cloudflared.log; echo "::error::the tunnel to Postgres did not open"; exit 1; }
         npm ci --silent --prefix scripts/pg
