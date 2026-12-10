@@ -41,7 +41,7 @@ DO $inbox$ BEGIN
     build_inbox_family_owned(text) TO wfsim_factoryd;
  END IF;
  IF to_regprocedure('board_request_submit(text,text,text,text)') IS NOT NULL THEN
-  GRANT EXECUTE ON FUNCTION board_request_submit(text,text,text,text),board_request_submit(text,text,text,text,text) TO wfsim_factoryd;
+  EXECUTE 'grant execute on function board_request_submit(text,text,text,text),board_request_submit(text,text,text,text,text) to wfsim_factoryd';
  END IF;
 END $inbox$;
 

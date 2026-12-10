@@ -8,7 +8,10 @@ function submitDefinition(httpRole) {
  if(!/^[a-z_][a-z0-9_]{0,62}$/.test(httpRole))throw Error('invalid requested board role');
  return readFileSync(new URL('../worker/pg/raw_inbox_retention.sql',import.meta.url),'utf8')+
   readFileSync(new URL('../worker/pg/board_requested_submit.sql',import.meta.url),'utf8')+
-  'GRANT EXECUTE ON FUNCTION board_request_submit(text,text,text,text),board_request_submit(text,text,text,text,text) TO '+httpRole+';';
+  'GRANT EXECUTE ON FUNCTION board_request_submit(text,text,text,text),board_request_submit(text,text,text,text,text) TO '+httpRole+';\n'+
+  "DO $$ BEGIN IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='wfsim_factoryd') THEN\n"+
+  "  GRANT EXECUTE ON FUNCTION board_request_submit(text,text,text,text),board_request_submit(text,text,text,text,text) TO wfsim_factoryd;\n"+
+  "END IF; END $$;";
 }
 
 export function boardRequestedSubmitUpgrade({httpRole='wfsim'}={}) {
