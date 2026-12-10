@@ -2824,6 +2824,30 @@ a.user-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px;tex
 .drops-empty{padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text-2);font-size:14px}
 .drops-empty p{margin:0 0 12px}
 .drops-examples{display:flex;flex-wrap:wrap;gap:8px}
+.drops-mode-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.drops-mode-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.drops-prof-ctrl,.drops-prof-form{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.drops-prof-select,.drops-prof-input{padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--plane);color:var(--text);font:inherit;font-size:13px}
+.drops-card-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:6px;flex-shrink:0}
+.drops-owned-box{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--text-2)}
+.drops-owned-box input{width:62px;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--plane);color:var(--text);font:inherit;font-variant-numeric:tabular-nums}
+.drops-badge.warn{background:rgba(210,153,34,.18);color:#d29922}
+.drops-pct.ok{color:#2ea043}
+.drops-planets,.drops-bom{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.drops-planet-pill{display:inline-flex;align-items:baseline;gap:4px;padding:2px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--line);font-size:12.5px}
+.drops-bom-chip{padding:2px 8px;border:1px solid var(--line);border-radius:6px;background:var(--plane);color:var(--text);font:inherit;font-size:12px;cursor:pointer}
+.drops-bom-chip:hover{border-color:var(--accent);color:var(--accent)}
+#drops-planner-pane{display:grid;gap:12px}
+.drops-plan-add{position:relative;margin-bottom:10px}
+.drops-plan-add input{box-sizing:border-box;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--plane);color:var(--text);font:inherit}
+.drops-suggest{list-style:none;margin:4px 0 0;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--surface);display:grid;gap:2px}
+.drops-suggest-btn{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border:0;border-radius:6px;background:none;color:var(--text);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.drops-suggest-btn:hover{background:var(--plane)}
+.drops-goal-row{flex-wrap:wrap}
+.drops-goal-ctrls{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}
+.drops-deficit-num{font-variant-numeric:tabular-nums;font-weight:600;color:var(--accent)}
+.drops-ok-msg{margin:0;color:#2ea043;font-weight:600;font-size:14px}
+@media(max-width:680px){.drops-card-actions{justify-content:flex-start}.drops-owned-box input{width:54px}}
 /* UNREAD REMINDERS, on the bell and the Reminders tab. */
 .tbadge{display:inline-block;min-width:16px;margin-left:5px;padding:0 4px;border-radius:8px;
   background:var(--accent);color:var(--surface);font-size:10.5px;font-weight:600;line-height:16px;text-align:center}

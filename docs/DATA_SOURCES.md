@@ -600,21 +600,21 @@ content-addressed asset and requires no upstream request.
 
 ### Official drop tables
 
-`/utility/drops` indexes DE's official published drop tables
+`/utility/drops` builds a unified Acquisition and Crafting Graph keyed by DE
+`uniqueName` from DE's official published drop tables
 (`https://www.warframe.com/droptables` — mission rotations, four-tier relic
 rewards, keys, dynamic activities, sorties, open-world and hub bounties, and
-enemy mod/blueprint/resource/relic tables) together with official resource
-`Location:` strings from DE's Public Export and localized names from
-`warframe-dictionary.json`. A relic is marked active when it appears in any
-published drop source and vaulted otherwise. Per-item booster eligibility
-(Resource Booster and Resource Drop Chance Booster) is read from the four
-corresponding categories on `wiki.warframe.com`, combined with the official wiki
-rules for Mod Drop Chance Booster and enemy loot abilities.
+enemy tables), [Public Export Plus](https://browse.wf/warframe-public-export-plus/)
+(`ExportRecipes`, `ExportDojoRecipes`, `ExportSyndicates`, `ExportVendors`,
+`ExportSystems`, and localized dictionaries), DE's Public Export resource
+`Location:` strings, and the four official booster eligibility categories on
+`wiki.warframe.com`. A relic is marked unvaulted when it appears in any
+published drop source and vaulted otherwise.
 
-`python3 scripts/warframe_drops.py --fetch` refreshes the HTML snapshot and
+`python3 scripts/warframe_drops.py --fetch` refreshes all upstream caches and
 rebuilds `web/src/static/warframe-drops.json`. Without `--fetch` it rebuilds
-from `vendor/droptables/droptables.html`. The site build serves the checked-in
-index as a content-addressed asset on demand.
+from local `vendor/` caches. The site build serves both `warframe-drops.json`
+and its lazy `drops-planner.js` module as content-addressed assets on demand.
 
 ### RIVEN POOLS: class data and per-family evidence
 

@@ -626,6 +626,9 @@ def publish_hashed(html: str) -> str:
     drops = "warframe-drops.json"
     shutil.copyfile(STATIC / drops, APP / drops)
     drops_url = place(APP / drops, "warframe-drops", ".json")
+    drops_planner = "drops-planner.js"
+    shutil.copyfile(STATIC / drops_planner, APP / drops_planner)
+    drops_planner_url = place(APP / drops_planner, "drops-planner", ".js")
 
     app_src = (APP / "app.js").read_text(encoding="utf-8")
     wired = app_src.replace('new Worker("/worker.js")', f'new Worker("{worker_url}")')
@@ -642,7 +645,11 @@ def publish_hashed(html: str) -> str:
                                          f'DROPS_URL = "{drops_url}"')
     if with_drops == with_dictionary:
         sys.exit("app.js: DROPS_URL not found")
-    (APP / "app.js").write_text(with_drops, encoding="utf-8", newline=chr(10))
+    with_drops_planner = with_drops.replace('DROPS_PLANNER_URL = "/drops-planner.js"',
+                                            f'DROPS_PLANNER_URL = "{drops_planner_url}"')
+    if with_drops_planner == with_drops:
+        sys.exit("app.js: DROPS_PLANNER_URL not found")
+    (APP / "app.js").write_text(with_drops_planner, encoding="utf-8", newline=chr(10))
 
     app_url = place(APP / "app.js", "app", ".js")
     css_url = place(APP / "style.css", "style", ".css")
@@ -982,7 +989,7 @@ def release_id() -> str:
     h = hashlib.sha256()
     h.update((STATIC / "index.html").read_bytes())
     h.update(app_source().encode("utf-8"))
-    for name in ("style.css", "worker.js", "page_cache.js", "warframe-dictionary.json", "warframe-drops.json"):
+    for name in ("style.css", "worker.js", "page_cache.js", "warframe-dictionary.json", "warframe-drops.json", "drops-planner.js"):
         h.update((STATIC / name).read_bytes())
     for f in nona_files():
         h.update(f.read_bytes())
