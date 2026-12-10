@@ -46,7 +46,7 @@ impl Expansion {
         identity
     }
 
-    fn add(&mut self, build: &builds::ValidBuild, scope: &Value, observed: Option<(&str, &str)>) -> String {
+    fn add(&mut self, build: &builds::ValidBuild, scope: &Value, observed: Option<(&str, &str)>, all_corners: bool) -> String {
         let identity = self.store(build);
         let mut public_identity = identity.clone();
         if let Some(shape) = &build.riven {
@@ -58,7 +58,7 @@ impl Expansion {
                 } else if index == 0 {
                     public_identity = builds::build_id(&candidate);
                 }
-                if index == 0 || exact {
+                if all_corners || index == 0 || exact {
                     self.measure(&candidate, scope, None);
                 } else {
                     self.store(&candidate);
@@ -108,6 +108,14 @@ impl Expansion {
 /// Scope is captured at acceptance; derived builds reuse their parent's scope.
 pub fn plan(input: &Value, ruler: &str, mode: &str, family: bool, captured: Option<&Value>,
     observed: Option<(&str, &str)>) -> Value {
+    plan_with_corners(input, ruler, mode, family, captured, observed, false)
+}
+
+/// Capture a build expansion, optionally scheduling every standard riven corner
+/// on the root build (used by explicit board requests so ambiguous stats like
+/// a Status Duration malus are measured across all defined corners).
+pub fn plan_with_corners(input: &Value, ruler: &str, mode: &str, family: bool, captured: Option<&Value>,
+    observed: Option<(&str, &str)>, all_corners: bool) -> Value {
     let Ok(build)=crate::board_rows::library_build(input) else { return Value::Null };
     let mut jobs=if family {crate::board_family::transfers(input,ruler,mode)} else {Vec::new()};
     jobs.sort_by(|a,b| a["weapon"].as_str().cmp(&b["weapon"].as_str()));
@@ -128,7 +136,7 @@ pub fn plan(input: &Value, ruler: &str, mode: &str, family: bool, captured: Opti
         json!({"boards":boards,"modes":modes})
     });
     let mut root=Expansion::default();
-    let public_identity=root.add(&build,&scope,observed);
+    let public_identity=root.add(&build,&scope,observed,all_corners);
     let mut siblings=Expansion::default();
     for job in jobs {
         let mut copy=input.clone();copy["weapon"]=job["weapon"].clone();
@@ -142,7 +150,7 @@ pub fn plan(input: &Value, ruler: &str, mode: &str, family: bool, captured: Opti
             source_mods==target_mods && build.evolutions==target.evolutions
                 && build.arcanes==target.arcanes && build.exilus==target.exilus
         });
-        if let Some(target)=valid { siblings.add(&target,&scope,None); }
+        if let Some(target)=valid { siblings.add(&target,&scope,None,false); }
         else { siblings.nodes.push(json!({"kind":"optimize","request":job["request"],"context":job["context"],"weapon":job["weapon"]})); }
     }
     let family_plan=(!siblings.nodes.is_empty() || !siblings.builds.is_empty()).then(||siblings.into_plan(scope.clone()));
@@ -389,6 +397,43 @@ mod tests {
         let p = plan(&submitted_standard, "standard_single_target", "cycle", false, None, None);
         let identity = &p["builds"][0]["id"];
         assert!(p["nodes"].as_array().unwrap().iter().any(|n| &n["identity"] == identity));
+    }
+
+    #[test]
+    fn all_corners_measures_every_duration_roll_for_an_actual_riven() {
+        let ruler = "standard_single_target";
+        let bench = benchmarks::get(ruler).unwrap();
+        let scope = json!({
+            "boards": [{"id": ruler, "scenario": bench.scenario}],
+            "modes": {"furis": ["cycle"]},
+        });
+        let record = json!({
+            "weapon": "furis",
+            "arcanes": ["secondary_deadhead"],
+            "evolutions": ["furis_evo1_incarnon_form", "furis_stormburst",
+                            "furis_practiced_grip", "furis_elemental_balance"],
+            "exilus": "primed_steady_hands",
+            "mods": ["crack_shot", "riven", "galvanized_crosshairs", "galvanized_diffusion",
+                     "galvanized_shot", "lethal_torrent", "magnetic_might", "primed_target_cracker"],
+            "riven_pos": ["fire_rate", "toxin", "weak_point_damage"],
+            "riven_neg": "status_duration",
+            "riven_rolls": [1.0995, 1.1, 1.09985, 1.0501],
+        });
+        let p = plan_with_corners(&record, ruler, "cycle", false, Some(&scope), None, true);
+        let nodes = p["nodes"].as_array().unwrap();
+        assert_eq!(nodes.len(), 5);
+        assert_eq!(nodes[0]["identity"], p["public_identity"]);
+        let measured_rolls: Vec<Value> = nodes.iter().map(|n| {
+            p["builds"].as_array().unwrap().iter()
+                .find(|b| b["id"] == n["identity"]).unwrap()["record"]["riven_rolls"].clone()
+        }).collect();
+        assert_eq!(measured_rolls, vec![
+            json!([1.1, 1.1, 1.1, 0.9]),
+            json!([1.1, 1.1, 1.1, 0.95]),
+            json!([1.1, 1.1, 1.1, 1.0]),
+            json!([1.1, 1.1, 1.1, 1.05]),
+            json!([1.1, 1.1, 1.1, 1.1]),
+        ]);
     }
     #[test]
     fn correction_requires_the_exact_official_environment() {

@@ -49,6 +49,7 @@ fn intake(
     lines: impl Iterator<Item = io::Result<Value>>,
     deadline: Option<std::time::Duration>,
     _orders: Option<&mut Vec<Value>>,
+    all_corners: bool,
 ) -> io::Result<IntakeResult> {
     let started = std::time::Instant::now();
     let mut built: BTreeMap<String, Value> = BTreeMap::new();
@@ -95,7 +96,9 @@ fn intake(
             let observed=observation["ruler"].as_str().zip(observation["mode"].as_str())
                 .filter(|_| observation["valid"] == true);
             let family=!derived && row.get("observation").is_none_or(|value| value.is_null() || value=="null");
-            let mut flow=wfsim_webapi::board_flow::plan(&record,&id(&rec,"benchmark"),&id(&rec,"mode"),family,row.get("workflow_scope"),observed);
+            let mut flow=wfsim_webapi::board_flow::plan_with_corners(
+                &record,&id(&rec,"benchmark"),&id(&rec,"mode"),family,row.get("workflow_scope"),observed,
+                all_corners && !derived && observed.is_none());
             if let Some(plan)=flow.as_object_mut().and_then(|flow|flow.remove("family")) {
                 entry["family_flow"]=plan;
             }
@@ -158,11 +161,13 @@ fn main() -> io::Result<()> {
     let deadline = flag("--deadline")
         .and_then(|s| s.parse::<u64>().ok())
         .map(std::time::Duration::from_secs);
+    let all_corners = wfsim_cli::args::has_flag("--all-riven-corners");
     let (builds, asked, done, seen, refused) =
         intake(
             read_rows(io::stdin().lock().lines()),
             deadline,
             Some(&mut orders),
+            all_corners,
         )?;
 
     let mut out = std::io::BufWriter::new(std::io::stdout().lock());
@@ -213,7 +218,7 @@ mod tests {
         row.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());row
     }
     fn run(rows: Vec<Value>) -> (Vec<Value>,Vec<Value>,Vec<String>,usize,usize) {
-        intake(rows.into_iter().map(Ok),None,None).unwrap()
+        intake(rows.into_iter().map(Ok),None,None,false).unwrap()
     }
     #[test]
     fn canonical_builds_merge_modes_and_equivalent_spellings() {

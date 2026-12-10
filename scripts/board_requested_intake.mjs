@@ -14,23 +14,36 @@ export function requestedPlan(build,request) {
  if(request.kind==='correction'&&build.observation?.valid!==true)throw new RefusedBoardRequest('observation does not match the official calculation');
  if(request.kind==='missing'&&plan&&typeof plan.public_identity!=='string')throw Error('native intake must supply a public measurement identity');
  const identity=request.kind==='missing'?plan?.public_identity:build.id;
- const nodes=plan?.nodes?.filter(node=>node.kind==='measure'&&node.identity===identity&&node.ruler===request.ruler&&node.mode===request.mode);
+ const matched=plan?.nodes?.filter(node=>node.kind==='measure'&&node.ruler===request.ruler&&node.mode===request.mode
+  &&(request.kind==='missing'||node.identity===identity));
+ const primary=matched?.filter(node=>node.identity===identity);
  const boards=plan?.scope?.boards?.filter(board=>board.id===request.ruler);
- const builds=plan?.builds?.filter(row=>row.id===identity||row.id===build.id);
+ if(primary?.length!==1||boards?.length!==1||matched.length>40)throw new RefusedBoardRequest('requested calculation is not admitted by the native board contract');
+ const ordered=[primary[0],...matched.filter(node=>node.identity!==identity)];
+ const nodeIds=new Set(ordered.map(node=>node.identity));
+ if(nodeIds.size!==ordered.length)throw new RefusedBoardRequest('requested calculation is not admitted by the native board contract');
+ const builds=plan?.builds?.filter(row=>nodeIds.has(row.id)||row.id===build.id);
+ const buildIds=new Set(builds?.map(row=>row.id));
  const record=builds?.find(row=>row.id===identity)?.record;
- if(!record||nodes?.length!==1||boards?.length!==1)throw new RefusedBoardRequest('requested calculation is not admitted by the native board contract');
- const node=nodes[0];
+ if(!record||ordered.some(node=>!buildIds.has(node.identity)))throw new RefusedBoardRequest('requested calculation is not admitted by the native board contract');
+ const templates=[],patches=[],templateMap=new Map(),patchMap=new Map();
+ const reindex=(index,source,target,map)=>{
+  if(!map.has(index)){map.set(index,target.length);target.push(source[index]);}
+  return map.get(index);
+ };
+ const nodes=ordered.map(node=>({...node,
+  template:reindex(node.template,plan.templates,templates,templateMap),
+  patch:reindex(node.patch,plan.patches,patches,patchMap)}));
  const {family_flow,...root}=build;
  const family=request.kind==='missing'&&family_flow?{family_flow}:{};
  if(family.family_flow&&build.id!==identity)family.family_root={id:build.id,record:build.record};
- return {...root,...family,id:identity,record,derived:false,flow:{schema:plan.schema,nodes:[{...node,template:0,patch:0}],
-   templates:[plan.templates[node.template]],patches:[plan.patches[node.patch]],
-   builds,scope:{boards,modes:{[weapon]:[request.mode]}}}};
+ return {...root,...family,id:identity,record,derived:false,flow:{schema:plan.schema,nodes,
+   templates,patches,builds,scope:{boards,modes:{[weapon]:[request.mode]}}}};
 }
 
-async function normalize(binary,input) {
+async function normalize(binary,input,extraArgs=[]) {
  const output=await new Promise((resolve,reject)=>{
-  const child=execFile(binary,['--deadline','30'],{timeout:35000,maxBuffer:8*1024*1024,encoding:'utf8'},(error,stdout,stderr)=>
+  const child=execFile(binary,['--deadline','30',...extraArgs],{timeout:35000,maxBuffer:8*1024*1024,encoding:'utf8'},(error,stdout,stderr)=>
    error?reject(Error('native intake failed: '+stderr.slice(-2000))):resolve(stdout));
   child.stdin.on('error',reject);child.stdin.end(JSON.stringify(input)+'\n');
  });
@@ -41,7 +54,7 @@ async function normalize(binary,input) {
 export async function normalizeBoardRequest(binary,request) {
  const input={...request.input,record:typeof request.input.record==='string'?JSON.parse(request.input.record):request.input.record};
  input.record={...input.record,benchmark:request.ruler,mode:request.mode};
- const rows=await normalize(binary,input);
+ const rows=await normalize(binary,input,request.kind==='missing'?['--all-riven-corners']:[]);
  if(rows.length!==1)throw new RefusedBoardRequest('native intake refused the requested build');
  return prepareIntakeBuild(requestedPlan(rows[0],request));
 }

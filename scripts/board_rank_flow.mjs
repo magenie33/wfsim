@@ -246,7 +246,10 @@ export async function openBoardRankFlow({sql,source,engine,binary,work,nativeSha
   if(installed.ready)stages.push(()=>sql.begin(async tx=>{
    const [{target}]=await tx.unsafe('SELECT board_requested_result_take($1::uuid,$2::text) AS target',[source,native.adapter]);
    if(!target)return null;
-   await putRankDirty(tx,target,recentInstalled);
+   const targets=Array.isArray(target.identities)&&target.identities.length
+    ?target.identities.map(identity=>({weapon:target.weapon,ruler:target.ruler,identity}))
+    :[target];
+   await putRankDirtyBatch(tx,targets,recentInstalled);
    return {status:'requested-result',...target};
   }));
  }

@@ -44,6 +44,26 @@ COMMIT;
 `;
 }
 
+export function boardRequestedAdmitUpgrade({runnerRole='wfsim_board_requested'}={}) {
+ if(!/^[a-z_][a-z0-9_]{0,62}$/.test(runnerRole))throw Error('invalid requested board role');
+ const source=readFileSync(new URL('../worker/pg/board_requests.sql',import.meta.url),'utf8');
+ const admit=source.match(/CREATE OR REPLACE FUNCTION board_request_admit\(text,uuid\)[^]*?END \$\$;/)?.[0];
+ if(!admit)throw Error('missing requested admission function');
+ return `BEGIN;
+SET LOCAL lock_timeout='1s';
+SET LOCAL statement_timeout='10s';
+SELECT pg_catalog.set_config('search_path',pg_catalog.quote_ident(pg_catalog.current_schema())||',pg_catalog,pg_temp',true);
+DO $$ BEGIN
+ IF to_regprocedure('board_request_admit(text,uuid)') IS NULL THEN
+  RAISE EXCEPTION 'install the requested intake before upgrading its admission function'; END IF;
+END $$;
+${admit}
+REVOKE ALL ON FUNCTION board_request_admit(text,uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION board_request_admit(text,uuid) TO ${runnerRole};
+COMMIT;
+`;
+}
+
 export function boardRequestedSchema({httpRole='wfsim',runnerRole='wfsim_board_requested',readerRole='wfsim_board_read'}={}) {
  for(const role of [httpRole,runnerRole,readerRole])if(!/^[a-z_][a-z0-9_]{0,62}$/.test(role))throw Error('invalid requested board role');
  const body=readFileSync(new URL('../worker/pg/board_requests.sql',import.meta.url),'utf8');
@@ -80,6 +100,7 @@ COMMIT;
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url) {
  const definition=process.argv.includes('--upgrade-intent')?boardRequestedIntentUpgrade
+  :process.argv.includes('--upgrade-admit')?boardRequestedAdmitUpgrade
   :process.argv.includes('--upgrade-submit')?boardRequestedSubmitUpgrade:boardRequestedSchema;
  process.stdout.write(definition());
 }

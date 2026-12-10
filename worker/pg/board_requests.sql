@@ -43,7 +43,7 @@ BEGIN
   RETURN to_jsonb(held)||(SELECT to_jsonb(r) FROM entity_board_requests r WHERE r.id=held.id);
 END $$;
 
-CREATE FUNCTION board_request_admit(text,uuid) RETURNS jsonb
+CREATE OR REPLACE FUNCTION board_request_admit(text,uuid) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
 DECLARE held state_board_requests%ROWTYPE; at text; work record; flow text; pending boolean; requested_zone bigint;
 BEGIN
@@ -62,9 +62,17 @@ BEGIN
     PERFORM build_admission_run('intake',held.intent,$2::text,1,at);
   END IF;
   SELECT workflow INTO flow FROM record_build_workflow_triggers WHERE id=held.intent;
-  IF flow IS NOT NULL AND ((SELECT count(*) FROM(SELECT 1 FROM state_build_workflow_nodes WHERE workflow=flow LIMIT 2) bounded)<>1
-    OR NOT EXISTS(SELECT 1 FROM state_build_workflow_nodes n JOIN entity_build_intake_intents i ON i.id=held.intent
-      JOIN entity_build_intake_plans p ON p.id=i.plan_id WHERE n.workflow=flow AND n.definition->>'computation'=p.definition#>>'{nodes,0,computation}')) THEN
+  IF flow IS NOT NULL AND EXISTS(
+    SELECT 1 FROM entity_build_intake_intents i JOIN entity_build_intake_plans p ON p.id=i.plan_id
+    WHERE i.id=held.intent AND (
+      (SELECT count(*) FROM state_build_workflow_nodes WHERE workflow=flow) IS DISTINCT FROM jsonb_array_length(p.definition->'nodes')
+      OR EXISTS(SELECT 1 FROM state_build_workflow_nodes n WHERE n.workflow=flow
+        AND NOT EXISTS(SELECT 1 FROM jsonb_array_elements(p.definition->'nodes') d
+          WHERE d->>'kind'=n.definition->>'kind'
+            AND d->>'computation'=n.definition->>'computation'
+            AND d->>'identity'=n.definition->>'identity'))
+    )
+  ) THEN
     RAISE EXCEPTION 'requested workflow includes unrelated computations';END IF;
   SELECT zone INTO STRICT requested_zone FROM entity_board_requests WHERE id=$1;
   UPDATE state_build_workflows SET zone=least(zone,requested_zone) WHERE id=flow;
@@ -76,7 +84,7 @@ BEGIN
     UPDATE state_build_admission_work SET lease=$2::text,lease_until=to_char((clock_timestamp()+interval '2minutes') AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
       WHERE kind=work.kind AND key=work.key AND (lease IS NULL OR lease_until<=at);
     IF NOT FOUND THEN RAISE EXCEPTION 'requested expansion is already leased' USING ERRCODE='40001'; END IF;
-    PERFORM build_admission_run(work.kind,work.key,$2::text,1,at);
+    PERFORM build_admission_run(work.kind,work.key,$2::text,64,at);
   END LOOP;
   SELECT EXISTS(SELECT 1 FROM entity_build_workflow_expansions e JOIN state_build_effective_admission_work w
     ON w.kind='expansion' AND w.key=e.id WHERE e.workflow=flow) INTO pending;

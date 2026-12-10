@@ -2118,7 +2118,10 @@ First intake captures the current boards and family and creates the shared
 workflow described in [COMPUTE_TASKS.md](COMPUTE_TASKS.md). It generates the
 standard riven corners with the submitted mod ranks and other equipment.
 Intake measures the default corner and an explicitly submitted standard
-alternative. Other corners are available to the board's coverage rules.
+alternative; explicit board requests (`missing`) measure every standard riven
+corner for the requested ruler and mode so ambiguous stats (such as a Status
+Duration malus) compete across all defined corners. Other bulk corners remain
+available to the board's coverage rules.
 Each corner has its own identity and reuses any existing measurements for
 that identity, ruler and mode.
 

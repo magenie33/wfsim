@@ -56,11 +56,18 @@ BEGIN
   SELECT * INTO STRICT request FROM entity_board_requests WHERE id=$1;
   IF input->'from' IS DISTINCT FROM jsonb_build_array($1) OR input->>'derived' IS DISTINCT FROM 'false'
     OR input->>'system_source' IS NOT NULL OR input->>'recovery_of' IS NOT NULL
-    OR jsonb_array_length(plan->'nodes') IS DISTINCT FROM 1
-    OR plan#>>'{nodes,0,kind}' IS DISTINCT FROM 'measure'
+    OR jsonb_typeof(plan->'nodes') IS DISTINCT FROM 'array'
+    OR jsonb_array_length(plan->'nodes') < 1
+    OR jsonb_array_length(plan->'nodes') > (CASE WHEN request.kind='correction' THEN 1 ELSE 40 END)
     OR plan#>>'{nodes,0,identity}' IS DISTINCT FROM input->>'id'
-    OR plan#>>'{nodes,0,ruler}' IS DISTINCT FROM request.ruler
-    OR plan#>>'{nodes,0,mode}' IS DISTINCT FROM request.mode
+    OR (SELECT count(DISTINCT n->>'identity') FROM jsonb_array_elements(plan->'nodes') n) IS DISTINCT FROM jsonb_array_length(plan->'nodes')
+    OR EXISTS(SELECT 1 FROM jsonb_array_elements(plan->'nodes') n
+      WHERE n->>'kind' IS DISTINCT FROM 'measure'
+        OR n->>'ruler' IS DISTINCT FROM request.ruler
+        OR n->>'mode' IS DISTINCT FROM request.mode
+        OR NOT EXISTS(SELECT 1 FROM jsonb_array_elements(plan->'builds') b WHERE b->>'id'=n->>'identity'))
+    OR EXISTS(SELECT 1 FROM jsonb_array_elements(plan->'builds') b
+      WHERE (b->'record')-'riven_rolls' IS DISTINCT FROM (input->'record')-'riven_rolls')
     OR jsonb_array_length(plan#>'{scope,boards}') IS DISTINCT FROM 1
     OR plan#>>'{scope,boards,0,id}' IS DISTINCT FROM request.ruler
     OR plan#>'{scope,modes}' IS DISTINCT FROM jsonb_build_object(input#>>'{record,weapon}',jsonb_build_array(request.mode))

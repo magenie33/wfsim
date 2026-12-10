@@ -12,7 +12,8 @@ import {familyBoardPass,normalizeBoardRequest,requestedBoardPass} from './board_
 import {factory,canon} from '../worker/tasks.js';
 import {BUILD_WORKFLOW_PRODUCER} from '../worker/build_workflows.js';
 import {openBoardResultFlow} from './board_result_flow.mjs';
-import {boardRequestedIntentUpgrade,boardRequestedSchema,boardRequestedSubmitUpgrade} from './board_requested_schema.mjs';
+import {boardRequestedAdmitUpgrade,boardRequestedIntentUpgrade,boardRequestedSchema,boardRequestedSubmitUpgrade} from './board_requested_schema.mjs';
+import {boardRequestedResultFunctionUpgrade} from './board_requested_result_schema.mjs';
 import {rawInboxRetentionPage} from './raw_inbox_retention.mjs';
 import {captureInbox,inboxSource} from './inbox_reader.mjs';
 import {calculationId} from '../worker/board_tasks.js';
@@ -57,6 +58,8 @@ try{
   assert.equal((await setup.unsafe("SELECT to_regclass('entity_board_requests') name"))[0].name,null,'late grants roll back source capture and schema');
   await runInstall(install(owner));
   await runInstall(boardRequestedSubmitUpgrade({httpRole:owner}));
+  await runInstall(boardRequestedAdmitUpgrade({runnerRole}));
+  await runInstall(boardRequestedResultFunctionUpgrade({schema,readerRole:owner}));
   const identity=await setup.unsafe("SELECT 'board_requested_partition_capture()'::regprocedure::oid id");
   await runInstall(boardRequestedIntentUpgrade());
   await runInstall(boardRequestedIntentUpgrade());
@@ -358,6 +361,61 @@ try{
  const rivenRows=(await rivenPage.json()).rows;
  assert(rivenRows.some(row=>row.score===88),'the public board gets the independently verified standard measurement');
  assert(!rivenRows.some(row=>row.score===99),'the same projection excludes an accepted legacy actual-roll measurement');
+ const durationRiven={weapon:'furis',benchmark:ruler,mode:'cycle',requested:true,
+  mods:['crack_shot','riven','galvanized_crosshairs','galvanized_diffusion','galvanized_shot','lethal_torrent','magnetic_might','primed_target_cracker'],
+  evolutions:['furis_evo1_incarnon_form','furis_stormburst','furis_practiced_grip','furis_elemental_balance'],
+  arcanes:['secondary_deadhead'],exilus:'primed_steady_hands',
+  riven_pos:['fire_rate','toxin','weak_point_damage'],riven_neg:'status_duration',
+  riven_rolls:[1.0995,1.1,1.09985,1.0501]};
+ const durationResponse=await post('/api/board/submit',durationRiven);
+ assert.equal(durationResponse.status,200,await durationResponse.clone().text());
+ const durationRequest=(await durationResponse.json()).request;
+ const durationClaim=(await runner.unsafe('SELECT board_request_claim($1::uuid) claim',[source]))[0].claim;
+ assert.equal(durationClaim.id,durationRequest);
+ const durationPlan=await normalizeBoardRequest(binary,durationClaim);
+ assert.equal(durationPlan.flow.nodes.length,5,'a status_duration malus request measures all five standard corners');
+ assert.equal(durationPlan.flow.nodes[0].identity,durationPlan.id);
+ const cornerByRoll=new Map(durationPlan.flow.nodes.map(node=>{
+  const row=durationPlan.flow.builds.find(b=>b.id===node.identity);
+  return [row.record.riven_rolls.at(-1),node.identity];
+ }));
+ assert.deepEqual([...cornerByRoll.keys()],[0.9,0.95,1,1.05,1.1]);
+ const tamperedCorner=structuredClone(durationPlan);
+ tamperedCorner.flow.builds.find(b=>b.id===cornerByRoll.get(1.05)).record.mods[0]='hornet_strike';
+ await assert.rejects(runner.unsafe('SELECT board_request_stage($1::text,$2::uuid,$3::text)',
+  [durationRequest,durationClaim.lease,JSON.stringify(tamperedCorner)]),/changed its captured scope/);
+ await runner.unsafe('SELECT board_request_stage($1::text,$2::uuid,$3::text)',
+  [durationRequest,durationClaim.lease,JSON.stringify(durationPlan)]);
+ assert(!(await pass()).pending,'all five riven corners admit in one pass');
+ assert.equal((await requestRow(durationRequest)).phase,'admitted');
+ const durationNodes=await db.all('SELECT definition,computation,state FROM state_build_workflow_nodes WHERE workflow=?',(await requestRow(durationRequest)).workflow);
+ assert.equal(durationNodes.length,5);
+ assert(durationNodes.every(n=>n.state==='queued'));
+ for(const n of durationNodes)assert.equal((await db.get('SELECT zone FROM state_compute_scheduling WHERE id=?',n.computation)).zone,0);
+ const cornerScores=new Map([[cornerByRoll.get(0.9),201],[cornerByRoll.get(0.95),210],[cornerByRoll.get(1),230],[cornerByRoll.get(1.05),262],[cornerByRoll.get(1.1),185]]);
+ for(const tag of ['a','b']){
+  const verifier=tag.repeat(24),headers={'cf-connecting-ip':'192.0.2.'+(tag==='a'?'21':'22')};
+  const seen=new Set();
+  for(let round=0;round<8&&seen.size<5;round++){
+   const got=await post('/api/board/work',{verifier,engine,protocol:7,capabilities:['fixed-board-input-v1'],consent:{v:3,at},lanes:8},headers);
+   assert.equal(got.status,200);
+   const pack=(await got.json()).pack;
+   assert(pack?.tasks?.length,'duration corners must dispatch in zone 00');
+   const answers=pack.tasks.filter(t=>cornerScores.has(t.identity)&&!seen.has(t.identity)).map(t=>{
+    seen.add(t.identity);return {question:t.question,score:cornerScores.get(t.identity),metric:'kpm',work:100};
+   });
+   assert(answers.length>0,'zone 00 duration corners must lead dispatch');
+   const replied=await post('/api/board/answers',{verifier,engine,lease:pack.lease,done:true,answers},headers);
+   assert.equal(replied.status,200);assert((await replied.json()).ok);
+  }
+  assert.equal(seen.size,5,'all five duration corners must be witnessed');
+ }
+ assert.equal((await db.get('SELECT state FROM state_build_workflows WHERE id=?',(await requestRow(durationRequest)).workflow)).state,'succeeded');
+ for(let i=0;i<100;i++){const step=await flow.step();if(step.status==='idle')break;assert(i<99);}
+ const furisPage=await worker.fetch(new Request('https://wfsim.app/api/board/pages?'+new URLSearchParams({weapon:'furis',ruler})),env,{waitUntil(){}});
+ assert.equal(furisPage.status,200);
+ const furisRows=(await furisPage.json()).rows;
+ assert(furisRows.some(row=>row.score===262&&row.riven?.rolls?.at(-1)===1.05),'the 1.05 duration corner wins and publishes on the public board');
  const otherRuler='demolisher';
  await db.run('INSERT INTO entity_weapon_builds(id,at,record) VALUES(?,?,?)','legacy-alias',old,JSON.stringify(normalized.record));
  await db.run(`INSERT INTO state_board_measurement_selection(identity,ruler,mode,score,metric,measured_by,cost_seconds,started_at,finished_at)

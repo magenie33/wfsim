@@ -23,4 +23,26 @@ ${boardRequestedResultDDL(readerRole)}
 COMMIT;
 `;
 }
-if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)process.stdout.write(boardRequestedResultUpgrade());
+export function boardRequestedResultFunctionUpgrade({schema='public',readerRole='wfsim_board_read'}={}) {
+ if(typeof schema!=='string'||!/^[a-z_][a-z0-9_]{0,62}$/.test(schema))throw Error('invalid installation name');
+ if(typeof readerRole!=='string'||!/^[a-z_][a-z0-9_]{0,62}$/.test(readerRole))throw Error('invalid ranking reader role');
+ const source=readFileSync(new URL('../worker/pg/board_requested_results.sql',import.meta.url),'utf8');
+ const take=source.match(/CREATE OR REPLACE FUNCTION board_requested_result_take\(uuid,text\)[^]*?END \$\$;/)?.[0];
+ if(!take)throw Error('missing requested result handoff function');
+ return `BEGIN;
+SET LOCAL lock_timeout='1s';
+SET LOCAL statement_timeout='10s';
+SELECT pg_catalog.set_config('search_path','${schema},pg_catalog,pg_temp',true);
+DO $$ BEGIN
+ IF to_regprocedure('board_requested_result_take(uuid,text)') IS NULL THEN
+  RAISE EXCEPTION 'install requested ranking handoff before upgrading its reader'; END IF;
+END $$;
+${take}
+REVOKE ALL ON FUNCTION board_requested_result_take(uuid,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION board_requested_result_take(uuid,text) TO ${readerRole};
+COMMIT;
+`;
+}
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url) {
+ process.stdout.write(process.argv.includes('--upgrade-function')?boardRequestedResultFunctionUpgrade():boardRequestedResultUpgrade());
+}

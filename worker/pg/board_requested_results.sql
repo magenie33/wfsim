@@ -17,16 +17,16 @@ CREATE TRIGGER board_requested_result_admitted AFTER UPDATE OF phase ON state_bo
   FOR EACH ROW WHEN (NEW.phase='admitted' AND OLD.phase IS DISTINCT FROM NEW.phase)
   EXECUTE FUNCTION board_requested_result_capture();
 
-CREATE FUNCTION board_requested_result_take(uuid,text) RETURNS jsonb
+CREATE OR REPLACE FUNCTION board_requested_result_take(uuid,text) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS $$
-DECLARE chosen text; item record; delay interval; target jsonb;
+DECLARE chosen text; item record; delay interval; target jsonb; corner_ids jsonb;
 BEGIN
   PERFORM board_rank_source_lock($1::text);
   IF NOT EXISTS(SELECT FROM state_board_request_control WHERE id=1 AND enabled) THEN RETURN NULL; END IF;
   SELECT request INTO chosen FROM state_board_requested_results WHERE available_at<=board_input_timestamp(statement_timestamp())
     ORDER BY available_at,request LIMIT 1 FOR UPDATE SKIP LOCKED;
   IF NOT FOUND THEN RETURN NULL; END IF;
-  SELECT s.phase,s.workflow,w.state AS work_state,r.kind,r.ruler,r.mode,i.build_id,b.weapon,
+  SELECT s.phase,s.intent,s.workflow,w.state AS work_state,r.kind,r.ruler,r.mode,i.build_id,b.weapon,
     f.identity AS measured,f.review_id,review.state AS review_state INTO STRICT item
     FROM entity_board_requests r JOIN state_board_requests s USING(id)
     LEFT JOIN entity_build_intake_intents i ON i.id=s.intent LEFT JOIN entity_weapon_builds b ON b.id=i.build_id
@@ -41,7 +41,16 @@ BEGIN
     IF EXISTS(SELECT FROM state_board_rank_partitions p JOIN state_board_read_partitions v USING(weapon,ruler)
       WHERE p.weapon=item.weapon AND p.ruler=item.ruler AND p.complete AND p.source=$1::text AND p.native=$2
         AND v.enabled AND v.canonical_sources AND v.revision IS NOT NULL) THEN
-      target:=jsonb_build_object('weapon',item.weapon,'ruler',item.ruler,'identity',item.build_id);
+      IF to_regclass('entity_build_intake_plans') IS NOT NULL THEN
+        EXECUTE 'SELECT jsonb_agg(DISTINCT n->>''identity'' ORDER BY n->>''identity'')
+          FROM entity_build_intake_intents i JOIN entity_build_intake_plans p ON p.id=i.plan_id,
+          LATERAL jsonb_array_elements(p.definition->''nodes'') n
+          WHERE i.id=$1 AND n->>''kind''=''measure'''
+          INTO corner_ids USING item.intent;
+      END IF;
+      target:=jsonb_build_object('weapon',item.weapon,'ruler',item.ruler,'identity',item.build_id)
+        ||CASE WHEN jsonb_typeof(corner_ids)='array' AND jsonb_array_length(corner_ids)>1
+          THEN jsonb_build_object('identities',corner_ids) ELSE '{}'::jsonb END;
     ELSE
       delay:=interval '5 minutes';
     END IF;
