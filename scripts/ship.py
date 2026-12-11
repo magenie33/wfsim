@@ -29,11 +29,14 @@ later checkout could reproduce it. `--dirty` says so out loud.
 """
 import argparse
 import hashlib
+import http.client
 import json
 import os
 import pathlib
 import re
 import shutil
+import socket
+import ssl
 import subprocess
 import sys
 import urllib.request
@@ -96,6 +99,8 @@ def verify(bot: bool = True) -> int:
             print(f"  {p}")
         return 1
     print("mirror ok — every file the channel names is the file this tree built")
+    if verify_entrances():
+        return 1
     if verify_mcp():
         return 1
     if not bot:
@@ -103,6 +108,74 @@ def verify(bot: bool = True) -> int:
         return 0
     import ship_bot  # noqa: E402
     return ship_bot.verify()
+
+
+def _https_probe(host: str, path: str, *, method: str = "GET", body: bytes | None = None,
+                 ip: str | None = None, timeout: int = 30) -> tuple[int, bytes]:
+    """Send one HTTPS request to `host`, optionally pinned to a specific IP with SNI."""
+    ctx = ssl.create_default_context()
+    headers = {"host": host, "user-agent": "wfsim-ship"}
+    if body is not None:
+        headers["content-type"] = "application/json"
+        headers["origin"] = f"https://{host}"
+    conn = http.client.HTTPSConnection(ip or host, 443, timeout=timeout, context=ctx)
+    if ip:
+        sock = socket.create_connection((ip, 443), timeout=timeout)
+        conn.sock = ctx.wrap_socket(sock, server_hostname=host)
+    try:
+        conn.request(method, path, body=body, headers=headers)
+        resp = conn.getresponse()
+        return resp.status, resp.read(8192)
+    finally:
+        conn.close()
+
+
+def _resolve_alidns_a(host: str, timeout: int = 10) -> str | None:
+    req = urllib.request.Request(
+        f"https://dns.alidns.com/resolve?name={host}&type=A",
+        headers={"user-agent": "wfsim-ship"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            data = json.loads(r.read())
+    except Exception:  # noqa: BLE001 — optional GeoDNS entrance lookup
+        return None
+    for ans in data.get("Answer") or []:
+        if ans.get("type") == 1 and re.fullmatch(r"\d+\.\d+\.\d+\.\d+", ans.get("data", "")):
+            return ans["data"]
+    return None
+
+
+def verify_entrances() -> int:
+    """Confirm each public entrance serves this release and forwards POST bodies cleanly."""
+    rel_file = SITE / "release.json"
+    want = json.loads(rel_file.read_text(encoding="utf-8")).get("release") if rel_file.exists() else None
+    targets: list[tuple[str, str, str | None]] = [("wfsim.app", "wfsim.app", None)]
+    eo_ip = _resolve_alidns_a("wfsim.app")
+    if eo_ip:
+        targets.append((f"wfsim.app@{eo_ip}", "wfsim.app", eo_ip))
+    targets.append(("cn.wfsim.app", "cn.wfsim.app", None))
+    for label, host, ip in targets:
+        try:
+            st, raw = _https_probe(host, "/release.json", ip=ip)
+            got = json.loads(raw).get("release") if st == 200 else None
+        except Exception as e:  # noqa: BLE001 — any failure is not verified
+            print(f"ENTRANCE UNREACHABLE — {label} /release.json: {e}")
+            return 1
+        if st != 200 or (want and got != want):
+            print(f"ENTRANCE STALE — {label} /release.json returned HTTP {st} release={got}, expected {want}")
+            return 1
+        try:
+            pst, pbody = _https_probe(host, "/api/e", method="POST", body=b"{}", ip=ip)
+        except Exception as e:  # noqa: BLE001 — any failure is not verified
+            print(f"ENTRANCE POST FAILED — {label} POST /api/e: {e}")
+            return 1
+        if pst != 400:
+            snippet = pbody.decode("utf-8", errors="replace").strip()[:120]
+            print(f"ENTRANCE POST BROKEN — {label} POST /api/e returned HTTP {pst} ({snippet!r}), expected 400")
+            return 1
+        print(f"entrance ok — {label} release {got} and POST /api/e forwarded (400)")
+    return 0
 
 
 def verify_mcp() -> int:
