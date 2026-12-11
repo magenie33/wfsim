@@ -12,6 +12,7 @@ form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 # see notes: rifle_mods_pool_per
 mod_pools: [primary, rifle]
+compatibility_tags: [beam]
 mastery_rank: 0
 max_rank: 30
 

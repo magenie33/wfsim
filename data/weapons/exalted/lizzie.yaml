@@ -7,7 +7,7 @@ form: base
 default_form: true
 transform_group: lizzie
 mod_pools: [primary, rifle, assault_rifle]
-compatibility_tags: [aoe]
+compatibility_tags: [aoe, beam]
 mastery_rank: 0
 max_rank: 30
 no_riven: true

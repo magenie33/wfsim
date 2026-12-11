@@ -8,41 +8,13 @@ exilus: true
 internal_name: /Lotus/Upgrades/Mods/Rifle/WeaponBeamDistanceMod
 description: "+Xm Beam Range"
 
-# WHICH WEAPONS MAY EQUIP IT — a CATALOG, and DE's own rule is a hidden tag we
-# cannot read: "the mod can only be equipped on weapons with the hidden BEAM
-# compatibility tag". DE's Public Export does not carry it (`compatName`
-# reads `PRIMARY`, which is not the whole rule), so the wiki's list is the
-# source and it is transcribed rather than derived from "is this weapon
-# continuous".
-#
-# THAT PROPERTY TEST WAS WRONG IN BOTH DIRECTIONS, which is why it is gone. The
-# Torid's Incarnon form is a continuous beam and cannot take it (modding is
-# decided on the BASE form, which is a grenade launcher), and
-# the page names the other end of the same error: "Does not currently work with
-# continuous Robotic beam weapons like: Artax, Tazicor, Verglas".
-#
-# LISTED BY GROUP, so an Incarnon form counts as the weapon it belongs to. The
-# per-attack notes on the page — "only affects Amprex's initial beam, does not
-# affect beam chains", "only affects Panthera's Alt-fire", "only affects
-# Phantasma's primary fire" — need no transcription: a chain reads
-# `chain_range_m`, and an attack that states no range keeps INFINITY under any
-# bonus, so the entries those notes exclude are exactly the ones with nothing to
-# extend.
-#
-# NOT IN THE ROSTER YET, from the same list: Lizzie, and primary Gaze kitguns.
-exclusive_to: [amprex, convectrix, flux_rifle, glaxion, glaxion_vandal,
-               tenet_glaxion, ignis, ignis_wraith, phage, quanta, quanta_vandal,
-               tenet_quanta, synapse, coda_synapse, panthera, panthera_prime,
-               phantasma, phantasma_prime]
+# Client metadata gates this card on `ItemCompatibility: LotusLongGun` and
+# `CompatibilityTags: { BEAM }`, evaluated on the base weapon.
+requires_weapon: beam
 
 effects:
-  # THE METRES ARE REAL NOW. Beam range became a WALL on
-  # 2026-08-19 (`gap_m <= ap.range_m`), and this mod moves it. What was missing
-  # was never the metres, it was the BRACKET — and the wiki does state it, on
-  # Galvanized Acceleration's page rather than on this one: "Sinister Reach will
-  # not be affected by this mod as it gives a flat beam length increase AFTER
-  # percent bonuses." So a flat add lands outside the percentage, and
-  # `build::loadout::resolve` computes `range x (1 + percent) + flat`.
+  # Flat beam length bonus applied outside percentage range bonuses
+  # (`range * (1 + percent) + flat` in `build::loadout::resolve`).
   - kind: beam_range_bonus
     rank0: 3.0
     rankMax: 12.0

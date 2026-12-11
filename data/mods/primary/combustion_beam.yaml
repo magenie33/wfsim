@@ -7,9 +7,9 @@ max_rank: 5
 internal_name: /Lotus/Upgrades/Mods/Rifle/WeaponBeamExplodeOnDeath
 description: "Enemies killed explode, dealing X Damage shortly after death."
 
-# CONTINUOUS WEAPONS ONLY, same rule as Sinister Reach - PRIMARY is the compat
-# tag, not the whole restriction, and DE's internal name says Beam.
-requires_weapon: continuous
+# Client metadata gates this card on `ItemCompatibility: LotusLongGun` and
+# `CompatibilityTags: { BEAM }`, evaluated on the base weapon.
+requires_weapon: beam
 
 # NOT MODELED: a corpse explosion only pays against a SECOND target, and the
 # arena has one. Flat damage, not a percentage - stored as the raw number.

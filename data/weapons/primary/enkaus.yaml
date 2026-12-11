@@ -10,6 +10,7 @@ default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 transform_group: enkaus
 mode_switch_seconds: 0.0
 mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags BEAM
+compatibility_tags: [beam]
 mastery_rank: 12
 max_rank: 30
 

@@ -11,6 +11,7 @@ class: rifle
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags BEAM, ASSAULT_AMMO
+compatibility_tags: [beam]
 # ENFORCED, unlike a Kuva or Tenet weapon's — "Unlike Kuva and Tenet weapons
 # directly acquired from a Kuva Lich or Sisters of Parvos, the listed Mastery
 # Rank requirement is enforced." A Coda weapon is BOUGHT from Eleanor, so there

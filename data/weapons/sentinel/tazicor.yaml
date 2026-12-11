@@ -9,6 +9,7 @@ default_form: true
 
 # see notes: rifle_mods_quoted_rather
 mod_pools: [primary, rifle]
+compatibility_tags: [beam]
 mastery_rank: 3
 max_rank: 30
 

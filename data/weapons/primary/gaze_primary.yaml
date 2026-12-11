@@ -18,6 +18,7 @@ default_form: true
 # "Uses Rifle mods" (wiki Gaze §Primary, verbatim). Its only tag is BEAM, so no
 # assault-rifle pool.
 mod_pools: [primary, rifle]
+compatibility_tags: [beam]
 mastery_rank: 0
 max_rank: 30
 

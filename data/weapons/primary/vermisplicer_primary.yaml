@@ -17,6 +17,7 @@ form: base
 default_form: true
 # "Uses Rifle mods" (wiki Vermisplicer §Primary, verbatim).
 mod_pools: [primary, rifle]
+compatibility_tags: [beam]
 mastery_rank: 0
 max_rank: 30
 

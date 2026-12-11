@@ -12,6 +12,7 @@ class: rifle
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags BEAM, ASSAULT_AMMO
+compatibility_tags: [beam]
 mastery_rank: 16
 # RANK 40, NOT 30 — "Polarizing the weapon increases its max rank by 2, capping
 # at rank 40 after 5 polarizations, granting the weapon additional mod
