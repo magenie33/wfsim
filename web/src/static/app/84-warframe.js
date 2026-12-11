@@ -49,6 +49,11 @@ async function readWarframeCatalog() {
   c.abilities.forEach((a) => over(a, "warframe_abilities"));
   c.artifact_mods.forEach((m) => over(m, "artifact_mods"));
   c.artifact_arcanes.forEach((a) => over(a, "artifact_arcanes"));
+  (c.focus || []).forEach((s) => {
+    if (s.artifact) over(s.artifact, "artifacts");
+    (s.nodes || []).forEach((n) => over(n, "focus_nodes"));
+    (s.waybound || []).forEach((w) => over(w, "focus_nodes"));
+  });
   (c.companion_mods || []).forEach((m) => over(m, "companion_mods"));
   (c.companion_parts || []).forEach((p) => over(p, "companion_parts"));
   WFCAT = c;

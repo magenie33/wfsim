@@ -38,7 +38,10 @@ fn names_map(l: &LocaleSpec) -> Map<String, Value> {
     m.insert("warframe_mods".into(), json!(l.warframe_mods));
     m.insert("warframe_arcanes".into(), json!(l.warframe_arcanes));
     m.insert("warframe_abilities".into(), json!(l.warframe_abilities));
+    m.insert("artifacts".into(), json!(l.artifacts));
     m.insert("artifact_mods".into(), json!(l.artifact_mods));
+    m.insert("artifact_arcanes".into(), json!(l.artifact_arcanes));
+    m.insert("focus_nodes".into(), json!(l.focus_nodes));
     m.insert("companion_mods".into(), json!(l.companion_mods));
     m.insert("companions".into(), json!(l.companions));
     m.insert("companion_parts".into(), json!(l.companion_parts));

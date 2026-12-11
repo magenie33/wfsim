@@ -3565,6 +3565,36 @@ ui:
   "Each homing missile turns back after impact to strike a target up to three times; only the initial pass is simulated.": "每枚制导飞弹命中后会折返再次穿刺目标（最多命中 3 次）；当前仅模拟首次穿刺。"
   "With 3 or more enemies within 5 m, gains +150% Finisher Damage and neutral combo hits have a 20% chance to stun targets onto Finisher prompts.": "5 米内存在 3 名及以上敌人时获得 +150% 处决伤害，且中立连段命中有 20% 几率使目标眩晕并开放处决。"
   "Slide attacks launch a 4 s orb (up to 3 active) that knocks enemies down and inflicts 3 Tau status stacks on contact plus 2 Tau status stacks every 0.5 s from sweeping beams within 5 m.": "滑行攻击发射持续 4 秒的能量球（最多同时存在 3 颗），接触时击倒敌人并施加 3 层 Tau 异常状态，同时每 0.5 秒以扫射光束对 5 米内敌人施加 2 层 Tau 异常状态。"
+  Arcroid: 弃脓
+  Bashrack: 狂虐
+  Bellows: 风箱
+  Brash: 急躁
+  Deepbreath: 深息
+  Flutterfire: 激火
+  Gibber: 碎语
+  Haymaker: 重拳
+  Killstream: 连杀
+  Lovetap: 爱击
+  Macro Arcroid: 巨匣 弃脓
+  Macro Thymoid: 巨匣 抑脓
+  Palmaris: 掌筋
+  Ramble: 漫游
+  Ramflare: 猛光
+  Shrewd: 精明
+  Slap: 掌击
+  Slapneedle: 拍针
+  Sparkfire: 花火
+  Splat: 溅击
+  Steadyslam: 稳击
+  Stitch: 穿纫
+  Swiftfire: 颤火
+  Thunderdrum: 雷鼓
+  Thymoid: 抑脓
+  Tremor: 震颤
+  Ulnaris: 尺骨
+  Zip: 速力
+  Zipfire: 速火
+  Zipneedle: 速针
 effect_phrases:
   - ['^slot ([0-9]+) is fixed to different mods in the start and final requirements$', '起点与最终要求在第 $1 槽固定了不同的 MOD']
   - ['^arcane seat ([0-9]+) conflicts with the final requirements$', '第 $1 个赋能槽位的 pin 与最终要求冲突']

@@ -82,6 +82,16 @@ check("first-party DE Public Export supplies newly released terms across languag
   thermo[0]?.title === "赋能·热学" && thermo[0]?.names.includes("Arcane Thermodynamic"),
   JSON.stringify(thermo[0]));
 
+const voidStrike = await lookup("虚空重击");
+check("client localization dictionary supplies official Focus node names",
+  voidStrike[0]?.title === "虚空重击" && voidStrike[0]?.names.includes("Void Strike"),
+  JSON.stringify(voidStrike[0]));
+
+const larunda = await lookup("水神中继站");
+check("client localization dictionary supplies updated hub and location names",
+  larunda[0]?.title === "水神中继站" && larunda[0]?.names.includes("Larunda Relay"),
+  JSON.stringify(larunda[0]));
+
 found = await lookup("qzxvwunmatchedstring");
 check("unknown input has an empty result", !found.length && await evaluate(`
   document.getElementById("dictionary-status").textContent === "没有找到匹配的游戏名称。"`));

@@ -17,6 +17,7 @@ import de_export
 
 ROOT = de_export.ROOT
 CLIENT = ROOT / "vendor" / "export-plus"
+CLIENT_DICT = ROOT / "vendor" / "client-dict"
 OUT = ROOT / "web" / "src" / "static" / "warframe-dictionary.json"
 SOURCE = "https://browse.wf/warframe-public-export-plus/"
 LANGUAGES = {
@@ -55,6 +56,13 @@ PUBLIC_EXPORTS = (
     ("ExportDrones", "ExportDrones", "Item", "uniqueName", "name"),
     ("ExportRegions", "ExportRegions", "Location", "uniqueName", "name"),
     ("ExportSortieRewards", "ExportOther", "Item", "uniqueName", "name"),
+)
+TEKTOLYST_ARTIFACTS = (
+    "/Lotus/Language/Weapons/MaduraiBowName",
+    "/Lotus/Language/Weapons/VazarinStaffName",
+    "/Lotus/Language/Weapons/ZenurikGrimoireName",
+    "/Lotus/Language/Weapons/NaramonBladeName",
+    "/Lotus/Language/Weapons/UnairuHammerName",
 )
 
 
@@ -160,8 +168,38 @@ def load_public_exports():
     return by_id, records, relic_ids, recipe_results
 
 
+def load_client_dicts():
+    dicts = []
+    overrides = []
+    for lang in LANGUAGES:
+        words = dict(de_export._load(CLIENT / f"dict.{lang}.json"))
+        override_path = CLIENT_DICT / f"dict.{lang}.json"
+        if override_path.exists():
+            over = de_export._load(override_path)
+            words.update(over)
+            overrides.append(over)
+        else:
+            overrides.append({})
+        dicts.append(words)
+    return dicts, overrides
+
+
+def prefer_names(live, raw, key=None, client_overrides=None):
+    en_live = display(live[0]) if live else ""
+    out = []
+    for idx, (a, b) in enumerate(zip(live, raw)):
+        da, db = display(a), display(b)
+        if key and client_overrides and key in client_overrides[idx] and db:
+            out.append(b)
+        elif idx > 0 and da == en_live and db and db != en_live:
+            out.append(b)
+        else:
+            out.append(a if da else b)
+    return out
+
+
 def build():
-    dictionaries = [de_export._load(CLIENT / f"dict.{lang}.json") for lang in LANGUAGES]
+    dictionaries, client_overrides = load_client_dicts()
     public_by_id, public_records, relic_ids, public_recipe_results = load_public_exports()
     rows = {}
     item_names = {}
@@ -189,7 +227,7 @@ def build():
     def names_for(key):
         raw = [words.get(key, "") for words in dictionaries]
         live = key_overrides.get(key)
-        return [a if display(a) else b for a, b in zip(live, raw)] if live else raw
+        return prefer_names(live, raw, key, client_overrides) if live else raw
 
     def identity_key(key, uid):
         if isinstance(key, str) and key and "|" not in dictionaries[0].get(key, "|"):
@@ -202,7 +240,7 @@ def build():
         if not live:
             return fallback
         seen_ids.add(uid)
-        return [a if display(a) else b for a, b in zip(live, fallback)]
+        return prefer_names(live, fallback, key, client_overrides)
 
     for export, kind in EXPORTS.items():
         source = de_export._load(CLIENT / f"Export{export}.json")
@@ -232,6 +270,9 @@ def build():
         names = add(kind, uid, public_by_id[uid])
         if uid.startswith("/Lotus/") and names[0]:
             item_names[uid] = names
+
+    for key in TEKTOLYST_ARTIFACTS:
+        add("Weapon", key, names_for(key))
 
     recipes = de_export._load(CLIENT / "ExportRecipes.json")
     blueprint_templates = names_for("/Lotus/Language/Items/BlueprintAndItem")

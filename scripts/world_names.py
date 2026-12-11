@@ -10,11 +10,13 @@ string is DE's own, transcribed from its localization dictionaries through
 dictionary key and never by name.
 
 Usage:
-  python scripts/world_names.py      fetch into vendor/export-plus/, write the table
+  python scripts/world_names.py             fetch into vendor/export-plus/, write the table
+  python scripts/world_names.py --no-fetch  rebuild from vendor/ without downloading
 
 Run it again when DE adds nodes: a node the table lacks shows its id.
 """
 
+import argparse
 import json
 import sys
 import urllib.request
@@ -25,6 +27,7 @@ from bot_auth import bot_headers
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / "vendor" / "export-plus"
+CLIENT_DICT = ROOT / "vendor" / "client-dict"
 OUT = ROOT / "worker" / "world_names.json"
 SOURCE = "https://browse.wf/warframe-public-export-plus/{file}"
 FILES = ("ExportRegions.json", "dict.en.json", "dict.zh.json")
@@ -68,6 +71,10 @@ def fetch() -> dict:
     return got
 
 
+def load_local() -> dict:
+    return {name: json.loads((CACHE / name).read_bytes()) for name in FILES}
+
+
 def display(s: str) -> str:
     """DE's mission names are ALL CAPS in English ("MOBILE DEFENSE"); the page
     shows them as words. A name DE writes in mixed case is kept as written."""
@@ -75,8 +82,14 @@ def display(s: str) -> str:
 
 
 def main() -> None:
-    got = fetch()
-    regions, en, zh = got["ExportRegions.json"], got["dict.en.json"], got["dict.zh.json"]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--no-fetch", action="store_true", help="rebuild from vendor/ without downloading")
+    got = load_local() if parser.parse_args().no_fetch else fetch()
+    regions, en, zh = got["ExportRegions.json"], dict(got["dict.en.json"]), dict(got["dict.zh.json"])
+    for lang, target in (("en", en), ("zh", zh)):
+        override = CLIENT_DICT / f"dict.{lang}.json"
+        if override.exists():
+            target.update(json.loads(override.read_bytes()))
 
     def both(key: str, words=lambda s: s) -> dict | None:
         if key not in en:

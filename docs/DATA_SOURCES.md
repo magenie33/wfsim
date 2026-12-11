@@ -571,10 +571,11 @@ names and keeps it (`worker/world.js`). The file names a
 fissure only by ids (`SolNode232`, `MT_VOID_CASCADE`, `VoidT6`), so
 `scripts/world_names.py` writes `worker/world_names.json` from
 `browse.wf/warframe-public-export-plus` — `ExportRegions.json` joined to DE's
-`dict.en.json` and `dict.zh.json` by the dictionary key. It is the one place
-Railjack nodes and mission names are exported. Rerun it when DE adds nodes; until
-then a new node shows its id. The China servers keep a world state of their own,
-and its source is unknown, so the page does not cover them.
+`dict.en.json` and `dict.zh.json` by the dictionary key, overlaid with any
+fresher first-party client dictionaries in `vendor/client-dict/`. It is the one
+place Railjack nodes and mission names are exported. Rerun it when DE adds nodes;
+until then a new node shows its id. The China servers keep a world state of their
+own, and its source is unknown, so the page does not cover them.
 
 **Arbitrations are not in DE's file.** The game computes the hourly rotation
 ahead, and `browse.wf/arbys.txt` publishes it as `<unix seconds>,<node>` lines
@@ -587,13 +588,15 @@ the one the game's Navigation shows.
 
 `/utility/dictionary` merges [DE's Public Export](https://origin.warframe.com/PublicExport/index_en.txt.lzma)
 across all 15 client languages with the broader localization strings and named
-records from [Public Export Plus](https://browse.wf/warframe-public-export-plus/).
+records from [Public Export Plus](https://browse.wf/warframe-public-export-plus/),
+plus any fresher first-party client dictionaries in `vendor/client-dict/`.
 DE's first-party export supplies live localized names for Warframes, abilities,
 weapons, mods, arcanes, relics, companions, resources, blueprints, cosmetics,
-gear, quests and regions joined by `uniqueName`, while Public Export Plus
-supplies enemies, syndicates, intrinsics, challenges, codex entries and the
-client blueprint template. An unresolved localization is omitted. Share links
-use a source-derived identifier for the entry.
+gear, quests and regions joined by `uniqueName`, while client localization
+dictionaries supply Focus upgrades, Tektolyst Artifacts, enemies, syndicates,
+intrinsics, challenges, codex entries and the client blueprint template. An
+unresolved localization is omitted. Share links use a source-derived identifier
+for the entry.
 
 `python scripts/warframe_dictionary.py --fetch` refreshes both snapshots.
 Without `--fetch` it rebuilds from the local export files. The checked-in

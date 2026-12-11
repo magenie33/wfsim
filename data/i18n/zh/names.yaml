@@ -3896,3 +3896,60 @@ companion_mods:
   caustic_furor: 腐蚀狂怒
   sensate_claws: 感知之爪
 
+artifacts:
+  cogron: 克戎
+  lorak: 落书
+  nidri: 义决
+  thara: 狂勇
+  vexoric: 断命
+
+artifact_arcanes:
+  zid_an_asheir: 齐阿
+  zid_an_haras: 齐哈
+  zid_an_osbok: 齐奥
+  zid_an_sek_eel: 齐塞
+  zid_an_uskos: 齐乌
+
+focus_nodes:
+  caustic_strike: 侵蚀打击
+  deathless_currents: 不朽之流
+  enduring_tides: 经久之潮
+  energy_pulse: 激能脉冲
+  eroding_rapids: 侵蚀急流
+  eternal_gaze: 永恒凝视
+  far_sling: 远程弹射
+  guardian_break: 庇护碎裂
+  guardian_shell: 庇护外壳
+  hardened_wellspring: 淬炼泉源
+  inner_gaze: 内在凝视
+  inner_might: 内在之力
+  killers_rush: 杀手猛突
+  last_gasp: 弥留之际
+  lethal_levitation: 致命悬浮
+  magnetic_flare: 磁耀力场
+  mending_soul: 愈合之魂
+  mending_unity: 愈合团结
+  mind_step: 心灵步伐
+  opening_slam: 旗开得胜
+  overwhelming_power: 压倒性力量
+  phoenix_talons: 不死鸟之爪
+  poise: 不动如山
+  power_spike: 力量激增
+  power_transfer: 力量转移
+  protective_sling: 防护弹射
+  rain_of_arrows: 箭雨
+  reinforced_return: 强化回归
+  rejuvenating_tides: 回春之潮
+  sling_strength: 充能弹射
+  spectral_blades: 幻影之刃
+  spectral_pages: 幻影书页
+  squad_regen: 小队再生
+  stone_skin: 石化外肤
+  tempered_benison: 温和祝福
+  temporal_shot: 时准射击
+  vengeance: 报仇雪恨
+  void_flow: 虚空川流
+  void_fuel: 虚空燃料
+  void_siphon: 虚空虹吸
+  void_strike: 虚空重击
+  wellspring: 能量源泉
