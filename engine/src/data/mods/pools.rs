@@ -417,6 +417,7 @@ fn build_pool(weapon_id: &str, evolutions: &[&str]) -> Vec<&'static ModDef> {
             None => true,
             Some("continuous") => continuous,
             Some("semi_auto") => semi_auto,
+            Some("beam") => weapon.compatibility_tags.iter().any(|t| t == "beam"),
             // An unknown requirement hides the mod rather than ignoring the
             // restriction — a mod offered where it cannot go is the worse bug.
             Some(_) => false,

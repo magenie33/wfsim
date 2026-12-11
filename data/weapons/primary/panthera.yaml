@@ -10,6 +10,7 @@ form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 transform_group: panthera
 mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags PROJECTILE, ASSAULT_AMMO, BEAM
+compatibility_tags: [beam]
 mastery_rank: 7
 max_rank: 30
 

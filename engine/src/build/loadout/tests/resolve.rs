@@ -323,29 +323,30 @@ fn a_range_perk_moves_the_beam_wall_the_way_a_range_mod_does() {
 
 /// …AND WHO MAY EQUIP ONE IS A CATALOG, not a property of the weapon.
 ///
-/// DE gates both flat mods on a hidden `BEAM` compatibility tag the export
-/// does not carry, so the wiki's per-weapon list is the source. The two
-/// halves asserted here are the ones a "is this weapon continuous" test got
-/// wrong in both directions: the Furis's Incarnon form is a beam and cannot
-/// take it — *"Despite its Incarnon form being a beam weapon, Furis cannot
-/// equip this mod"*, the same base-form rule the Torid taught — and the
-/// Ocucor is a beam that is simply not on the list.
+/// Client metadata gates both beam-range mods on `CompatibilityTags: { BEAM }`
+/// evaluated on the base weapon. Base-form non-beam weapons stay excluded even
+/// when their Incarnon form is a beam, while every base weapon carrying `beam`
+/// (including `ocucor`, `onos`, kitgun beam chambers, `tenet_spirex`,
+/// `tenet_flux_rifle`, `enkaus`, `lizzie`, and beam sentinel weapons) receives
+/// the matching pool's beam mods.
 #[test]
 fn a_beam_range_mod_goes_only_where_the_catalog_says() {
     let offered = |weapon: &str, id: &str| {
         crate::data::mods::pool_for_build(weapon, &[]).iter().any(|m| m.id == id)
     };
-    assert!(offered("nukor", "ruinous_extension"), "the Nukor is on the list");
-    assert!(offered("ignis", "sinister_reach"), "and the Ignis is on the other");
-    assert!(!offered("ocucor", "ruinous_extension"), "the Ocucor is not on the list");
+    for secondary in ["nukor", "ocucor", "onos", "gaze_secondary", "vermisplicer_secondary", "tenet_spirex"] {
+        assert!(offered(secondary, "ruinous_extension"), "{secondary} carries the BEAM tag");
+    }
+    for primary in ["ignis", "tenet_flux_rifle", "enkaus", "lizzie", "gaze_primary", "vermisplicer_primary", "verglas_prime"] {
+        assert!(offered(primary, "sinister_reach"), "{primary} carries the BEAM tag");
+        assert!(offered(primary, "combustion_beam"), "{primary} carries the BEAM tag");
+    }
     assert!(!offered("furis_incarnon", "ruinous_extension"),
-        "a beam FORM of a weapon that is not on the list stays off it");
+        "a beam form of a base weapon without the BEAM tag stays excluded");
     assert!(!offered("torid_incarnon", "sinister_reach"),
-        "and so does the Torid's, which is the case that killed the old rule");
-    // …and a weapon that is NOT a beam at all can be on the list: the
-    // page says so in as many words.
-    assert!(offered("tenet_spirex", "ruinous_extension"),
-        "Tenet Spirex carries the BEAM tag despite not being a beam weapon");
+        "a beam form of a base weapon without the BEAM tag stays excluded");
+    assert!(!offered("boar_prime_incarnon", "sinister_reach"),
+        "Boar Prime lacks the BEAM tag on its base weapon");
 }
 
 /// A TERMINAL BLAST TAKES PUNCH THROUGH, AND PAYS FOR IT — the whole of

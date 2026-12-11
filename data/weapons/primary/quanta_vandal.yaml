@@ -9,6 +9,7 @@ class: rifle
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 mod_pools: [primary, rifle, assault_rifle]   # CompatibilityTags PROJECTILE, BEAM, ASSAULT_AMMO
+compatibility_tags: [beam]
 transform_group: quanta_vandal
 mastery_rank: 10
 max_rank: 30

@@ -11,6 +11,7 @@ class: shotgun
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
 mod_pools: [primary, shotgun]
+compatibility_tags: [beam]
 grip_type: ""
 mastery_rank: 9
 max_rank: 30

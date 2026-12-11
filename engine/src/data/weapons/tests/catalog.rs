@@ -1517,17 +1517,15 @@ fn a_beam_only_mod_needs_a_continuous_weapon_to_be_offered_at_all() {
     // The rest of the primary pool still reaches it.
     assert!(torid.iter().any(|m| m.id == "hunter_munitions"));
     assert!(torid.iter().any(|m| m.id == "vigilante_armaments"));
-    // Verglas Prime IS continuous (wiki: Continuous Weapons category) and a
-    // primary-kind weapon, so the gate that refuses the Torid lets Combustion
-    // Beam in. Sinister Reach stays out on its own `exclusive_to` list.
-    assert_eq!(
-        spec("verglas_prime").unwrap().attack.trigger,
-        "held",
-        "continuous, per the wiki category"
+    // Verglas Prime carries the client `BEAM` tag and draws the primary pool,
+    // so both `combustion_beam` and `sinister_reach` reach it.
+    assert!(
+        spec("verglas_prime").unwrap().compatibility_tags.iter().any(|t| t == "beam"),
+        "Verglas Prime declares the client BEAM compatibility tag"
     );
     let verglas = pool_for_weapon("verglas_prime");
     assert!(verglas.iter().any(|m| m.id == "combustion_beam"), "Combustion Beam goes on the Verglas Prime");
-    assert!(!verglas.iter().any(|m| m.id == "sinister_reach"), "not on Sinister Reach's list");
+    assert!(verglas.iter().any(|m| m.id == "sinister_reach"), "Sinister Reach goes on the Verglas Prime");
 }
 
 #[test]
