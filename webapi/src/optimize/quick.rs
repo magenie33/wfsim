@@ -1982,47 +1982,48 @@ mod tests {
             "paracesis",
             &["sacrificial_steel", "sacrificial_pressure", "organ_shatter"],
         );
-        // Exercise the planner's cap with deterministic drains and unique cards.
-        // Two unmatched Umbras pay 32 and the other six pay 42 after Forma.
+        // Exercise the planner's cap with deterministic drains and unique cards:
+        // two Umbra mods at 16 + six at 14 fit at cap 60 via Umbra fallback
+        // (16 + 42 = 58), while eight mods at 16 exceed cap 60 even polarized (64).
         for id in ["test_a", "test_b", "test_c", "test_d", "test_e"] {
             pool.push(ModDef {
                 id,
                 ..pool[2].clone()
             });
         }
-        for (i, m) in pool.iter_mut().enumerate() {
-            (m.base_drain, m.polarity) = if i < 2 {
-                (16, Polarity::Umbra)
-            } else {
-                (14, Polarity::Madurai)
-            };
-        }
         let forms = [WeaponBase::from_data("paracesis_heavy", false, &[])];
         let innate = super::super::innate_slots_for("paracesis");
-        let mut ordinary = innate.clone();
-        ordinary[..6].fill(Some(Polarity::Madurai));
         let mut polarized = innate.clone();
         polarized[..2].fill(Some(Polarity::Umbra));
         let forbids = [vec![false; pool.len()]];
         let scenario = legality_scenario();
         let b = qbuild(&[0, 1, 2, 3, 4, 5, 6, 7]);
-        for (innate, expected) in [(&innate, false), (&ordinary, false), (&polarized, true)] {
-            let ctx = legality_ctx(
-                "paracesis",
-                &pool,
-                &forms,
-                &[],
-                &[],
-                innate,
-                &forbids,
-                &scenario,
-            );
-            assert_eq!(full_order_legality(&ctx, &b), expected);
-            assert_eq!(ctx.legal_now(&b), expected);
-            let cache = ctx.orders_of.lock().unwrap();
-            let key = ctx.key(&b);
-            assert_eq!(cache.legal.get(&key), Some(&expected));
-            assert!(cache.get(&key).is_none());
+        for (other_drain, expected) in [(14, true), (16, false)] {
+            for (i, m) in pool.iter_mut().enumerate() {
+                (m.base_drain, m.polarity) = if i < 2 {
+                    (16, Polarity::Umbra)
+                } else {
+                    (other_drain, Polarity::Madurai)
+                };
+            }
+            for slots in [&innate, &polarized] {
+                let ctx = legality_ctx(
+                    "paracesis",
+                    &pool,
+                    &forms,
+                    &[],
+                    &[],
+                    slots,
+                    &forbids,
+                    &scenario,
+                );
+                assert_eq!(full_order_legality(&ctx, &b), expected);
+                assert_eq!(ctx.legal_now(&b), expected);
+                let cache = ctx.orders_of.lock().unwrap();
+                let key = ctx.key(&b);
+                assert_eq!(cache.legal.get(&key), Some(&expected));
+                assert!(cache.get(&key).is_none());
+            }
         }
     }
 

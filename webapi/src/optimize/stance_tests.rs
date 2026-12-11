@@ -100,12 +100,14 @@ fn quick_calc_keeps_stances_in_their_own_slot() {
 
 #[test]
 fn stance_capacity_is_planned_per_candidate_outside_the_eight_main_slots() {
-    let ids = ["primed_pressure_point", "sacrificial_steel", "primed_fever_strike", "primed_fury",
-        "reach", "smite_grineer", "blood_rush", "condition_overload"];
+    // Even fully polarized (including Umbra Forma), these eight mains + Exilus
+    // need 66 capacity: > 60 (bare) and > 64 (mismatched stance), <= 70 (matched).
+    let ids = ["sacrificial_pressure", "sacrificial_steel", "primed_fever_strike", "lasting_sting",
+        "primed_fury", "primed_reach", "primed_smite_grineer", "condition_overload"];
     let mut request = quick_request();
     request["mods"] = json!(ids.iter().map(|id| ((*id).to_string(), json!("fixed"))).collect::<serde_json::Map<_, _>>());
     request["build_size"] = json!(8);
-    request["exilus"] = json!({"conditions_perfection":"fixed"});
+    request["exilus"] = json!({"masters_edge":"fixed"});
     request["modes"] = json!({"heavy":"fixed"});
     let out = run(&request);
     let rows = out["results"].as_array().unwrap();
