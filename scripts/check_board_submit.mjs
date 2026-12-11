@@ -609,6 +609,38 @@ function harvestFixture(producer = "user_calculation") {
   }
 }
 
+{
+  const db = database();
+  let authHits = 0, boardHits = 0;
+  const env = {
+    AUTH_LIMIT: { limit: async () => { authHits++; return { success: false }; } },
+    BOARD_LIMIT: { limit: async () => { boardHits++; return { success: true }; } },
+  };
+  const custom = { ...PAYLOAD, benchmark: undefined, requested_ruler: "standard_single_target" };
+  const missingRuler = { ...PAYLOAD, benchmark: undefined };
+  const res = await post({ requested: true, builds: [PAYLOAD, custom, missingRuler] }, db, { env });
+  const out = await res.json();
+  const call = db.calls.find(c => c.sql.includes("board_request_submit("));
+  check("explicit batch submits valid items via board_request_submit and returns request UUIDs",
+    res.status === 200 && out.ok === true && out.results?.length === 3
+      && out.results[0].ok === true && /^[0-9a-f-]{36}$/i.test(out.results[0].request || "")
+      && out.results[1].ok === true && /^[0-9a-f-]{36}$/i.test(out.results[1].request || "")
+      && out.results[2].ok === false && out.results[2].retryable === false,
+    JSON.stringify(out));
+  check("explicit batch writes all valid items in one board_request_submit call preserving custom requested_ruler",
+    !!call && call.args.length === 10
+      && call.args[4] === PAYLOAD.benchmark
+      && call.args[9] === "standard_single_target"
+      && !JSON.parse(call.args[7]).benchmark,
+    JSON.stringify(call?.args));
+  check("explicit board requests use BOARD_LIMIT instead of AUTH_LIMIT",
+    boardHits === 1 && authHits === 0, `boardHits=${boardHits} authHits=${authHits}`);
+  const cross = await post({ requested: true, builds: [PAYLOAD] }, database(), {
+    headers: { origin: "https://evil.example" },
+  });
+  check("cross-site explicit batch is refused", cross.status === 400);
+}
+
 // The shape check stops at the first invalid field. A malformed arcane makes
 // the mod limit observable without admitting a build to the inbox.
 const ids = Array.from({ length: MAX_MODS }, (_, i) => `probe_mod_${i}`);

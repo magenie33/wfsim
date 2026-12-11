@@ -84,7 +84,13 @@ async function sendOptimizationBuildBatch(source, builds) {
     body: JSON.stringify(body), signal: timeoutSignal(30_000) });
   let verdict;
   try { verdict = await response.json(); } catch (_) { /* an incomplete response remains queued */ }
-  if (response.ok && verdict?.ok) return verdict.results;
+  if (response.ok && verdict?.ok) {
+    if (source?.requested === true && Array.isArray(verdict.results)) {
+      return verdict.results.map(item => item?.ok && !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(item.request || "")
+        ? { ok: false, error: "The board request was not confirmed.", retryable: true } : item);
+    }
+    return verdict.results;
+  }
   if (response.status >= 400 && response.status < 500 && response.status !== 429)
     return builds.map(() => ({ ok: false, error: verdict?.error || `Upload refused (${response.status}).`, retryable: false }));
   throw new Error(verdict?.error || "The builds could not be uploaded.");
@@ -281,12 +287,24 @@ function boardPayloadFromResult(res, ctx = boardBuildContext()) {
 /// NO CAP ON HOW MANY. The finalist count is the searcher's setting, they are
 /// all real builds, and the store is keyed by identity — so twenty submissions
 /// of which twelve are already held collapse onto twelve rows.
+async function boardRequestedTarget(body) {
+  const boards = benchList(), primary = boards.find(b => b.primary)?.id;
+  const order = [...new Set([body.benchmark, primary, ...boards.map(b => b.id)].filter(Boolean))];
+  for (const id of order) {
+    const v = await api("/api/board/check", { ...body, benchmark: id });
+    if (!v?.ok) return { ok: false };
+    if (v.accepted !== false) return { ok: true, target: id };
+  }
+  return { ok: true, target: null };
+}
+
 async function offerOptBoardSubmit(r, captured = null) {
   const context = captured?.context || boardBuildContext();
   const visible = () => !captured || optimizationShown === captured.task;
   const paint = (html) => { const box = $("opt-board"); if (box && visible()) box.innerHTML = html; };
   const rows = (r.results || []).filter((x) => x && (x.mods || []).length);
-  if (!rows.length) return;
+  const extras = Array.isArray(r.board_candidates) ? r.board_candidates.filter((x) => x && (x.mods || []).length) : [];
+  if (!rows.length && !extras.length) return;
   // AN APPRAISAL'S SEARCH IS SUBMITTED WITHOUT ASKING: the reader opened a
   // link whose whole purpose is to put this riven's best build on the board.
   if (captured?.source?.kind === "disabled" || boardConsent() !== "yes" && !(captured ? captured.appraisal : appraisalActive())) {
@@ -296,14 +314,27 @@ async function offerOptBoardSubmit(r, captured = null) {
   }
   paint(`<span class="ob-run">${escHtml(
     tr("sending {n} finalists to the board…").replace("{n}", rows.length))}</span>`);
-  const builds = [];
+  const requestedBuilds = [], ordinaryBuilds = [];
   for (const row of rows) {
-    const body = boardPayloadFromResult(row, context), verdict = await boardVerdict(body);
+    const body = boardPayloadFromResult(row, context), verdict = await boardVerdict(body, true);
     if (!verdict?.ok) throw new Error("The board could not check this build.");
-    if (verdict.accepted !== false) builds.push(body);
+    if (verdict.accepted === false) continue;
+    if (verdict.target) {
+      requestedBuilds.push({ ...body, ...(verdict.target !== body.benchmark ? { requested_ruler: verdict.target } : {}) });
+    } else ordinaryBuilds.push(body);
   }
-  await keepOptimizationBuilds(builds, captured?.source || { kind: "public", ...(captured?.appraisal ? { explicit: true } : {}) });
-  paint(`<span class="ob-sent">${escHtml(tr("Build uploads queued"))} (${builds.length})</span>`);
+  for (const cand of extras) {
+    const body = { ...cand, ...(context.benchmark ? { benchmark: context.benchmark } : {}) };
+    const picked = await boardRequestedTarget(body);
+    if (!picked?.ok) throw new Error("The board could not check this build.");
+    if (picked.target) {
+      requestedBuilds.push({ ...body, ...(picked.target !== body.benchmark ? { requested_ruler: picked.target } : {}) });
+    }
+  }
+  const baseSource = captured?.source || { kind: "public", ...(captured?.appraisal ? { explicit: true } : {}) };
+  if (requestedBuilds.length) await keepOptimizationBuilds(requestedBuilds, { ...baseSource, requested: true });
+  if (ordinaryBuilds.length) await keepOptimizationBuilds(ordinaryBuilds, baseSource);
+  paint(`<span class="ob-sent">${escHtml(tr("Build uploads queued"))} (${requestedBuilds.length + ordinaryBuilds.length})</span>`);
 }
 
 let boardState = "";   // "" | "sent" | "failed" | "onboard"

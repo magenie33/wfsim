@@ -20,7 +20,11 @@ keeps the player's benchmark when present. The page prefers the selected
 eligible ruler, then the primary eligible ruler, then the first admitted ruler.
 It confirms delivery from the request receipt. Existing installations apply
 `board_requested_schema.mjs --upgrade-submit` before deploying this client.
-Scores are absent. Batch submissions remain ordinary inputs.
+Scores are absent. Ordinary batch submissions remain ordinary inputs; a same-site
+batch with `requested:true` captures per-item missing-measurement requests and
+returns each item's request receipt, used by optimization finalists plus up to
+100 top scored board-eligible candidates at or above the entry share of the
+search leader.
 The page also sends this coverage request when the published board already has
 the build; a published row does not prove database coverage. An absent review
 baseline follows the same missing-measurement entry.

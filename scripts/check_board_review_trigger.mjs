@@ -56,4 +56,22 @@ for(const builtin of ['standard_single_target',null]) {
   });
   assert.equal(runs,builtin?1200:7);
 }
+const matchDef=text.slice(text.indexOf('async function matchingBoardReview('),text.indexOf('async function requestBoardReview('));
+{
+  const loadedRulers=[],boardHave=new Set();
+  const row={benchmark:'standard_single_target__sp200',mode:'cycle',mods:['a','b','c'],exilus:'ex',score:10};
+  const matchFn=runInNewContext(matchDef+'matchingBoardReview',{
+    ENGINE_ID:'e2',META:{},BOARD:{furis:[row]},BOARD_HAVE:boardHave,BOARD_RIVEN_SLOT:'riven',
+    taskClone:structuredClone,isRivenId:id=>String(id).startsWith('riven:'),
+    benchList:()=>[{id:'standard_single_target__sp200',scenario:{runs:1000}}],
+    headlessRulerScenario:(_meta,scenario)=>scenario,
+    loadBoard:async()=>{throw new Error('should load the target ruler explicitly');},
+    loadBoardRulers:async(w,rulers)=>{loadedRulers.push([w,rulers]);boardHave.add(w);},
+    api:async()=>({ok:true,request:{mods:['c','ex','a','b']}}),
+    matchBoardReviewRow:async(_task,r)=>({row:r,identity:'a'.repeat(32),ruler:r.benchmark,mode:r.mode,weapon:'furis'}),
+  });
+  const matched=await matchFn({engine:'e2',request:{weapon:'furis',mode:'cycle',runs:1000},origin:{board:{benchmark:'standard_single_target__sp200'}}});
+  assert.deepEqual(JSON.parse(JSON.stringify(loadedRulers)),[['furis',['standard_single_target__sp200']]]);
+  assert.equal(matched?.ruler,'standard_single_target__sp200','non-canonical mod order and non-base ruler must still match');
+}
 console.log('review triggers: intermediate submit, final completion review, cancellation and official final precision pass');

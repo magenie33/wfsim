@@ -8,6 +8,7 @@ use wfsim_optimizer::Candidate;
 use super::Replay;
 
 const BUILD_BATCH: usize = 128;
+pub(super) const BOARD_CANDIDATES_MAX: usize = 100;
 
 #[derive(Default)]
 struct HeldBuilds {
@@ -84,8 +85,7 @@ impl BuildStream {
 }
 
 impl Replay {
-    /// A candidate's legal library record, independent of board eligibility.
-    fn admitted_build(&self, c: &Candidate, ai: usize) -> Option<(String, Value)> {
+    fn admitted_build_parts(&self, c: &Candidate, ai: usize) -> Option<(String, wfsim_engine::board::builds::ValidBuild, Value)> {
         let mut row = self.build_axes(c, ai);
         let mods: Vec<&str> = c.ordered.iter().map(|&i| self.mods[i]).collect();
         let riven = mods.iter().copied().find(|id| id.starts_with("riven:"));
@@ -115,7 +115,29 @@ impl Replay {
         let mut record = crate::board_rows::canonical_record(&build);
         if !build.riven_rolls.is_empty() { record = crate::board_rows::with_rolls(record, &build.riven_rolls); }
         record["mode"] = row["mode"].clone();
+        Some((key, build, record))
+    }
+
+    /// A candidate's legal library record, independent of board eligibility.
+    fn admitted_build(&self, c: &Candidate, ai: usize) -> Option<(String, Value)> {
+        let (key, _, record) = self.admitted_build_parts(c, ai)?;
         Some((key, record))
+    }
+
+    /// A candidate's canonical board key including mode, for deduplicating finalists against extra candidates.
+    pub(super) fn row_board_key(&self, c: &Candidate, ai: usize) -> Option<String> {
+        let (key, _, record) = self.admitted_build_parts(c, ai)?;
+        Some(format!("{key}|{}", record["mode"].as_str().unwrap_or("base")))
+    }
+
+    /// A candidate's canonical board record when it qualifies for at least one official board ruler.
+    pub(super) fn board_eligible_build(&self, c: &Candidate, ai: usize) -> Option<(String, Value)> {
+        let (key, build, record) = self.admitted_build_parts(c, ai)?;
+        let eligible = wfsim_engine::board::benchmarks::all()
+            .iter()
+            .any(|bm| wfsim_engine::board::builds::admit_for_board(&bm.id, &build.weapon, &build).is_ok());
+        if !eligible { return None; }
+        Some((format!("{key}|{}", record["mode"].as_str().unwrap_or("base")), record))
     }
 
     pub(super) fn encounter(&self, c: &Candidate, ai: usize) -> bool {
@@ -354,6 +376,33 @@ mod tests {
         for card in ["magazine_warp", "fast_hands"] {
             assert!(records.iter().any(|r| r["mods"].as_array().unwrap().iter().any(|id| id == card)), "{card} must survive its equal score");
         }
+    }
+
+    #[test]
+    fn quick_report_emits_top_board_candidates_disjoint_from_finalists() {
+        let mut req = request(&MODS);
+        req["finalists"] = json!(1);
+        req["mods"]["speed_trigger"] = json!("search");
+        req["mods"]["vile_acceleration"] = json!("search");
+        req["mods"]["shred"] = json!("search");
+        req["starts"] = json!([{ "slots": MODS, "fixed": (0..7).map(|i| json!({ "kind": "mods", "idx": i })).collect::<Vec<_>>() }]);
+        let out = run(&req);
+        let finalists = out["results"].as_array().unwrap();
+        assert_eq!(finalists.len(), 1);
+        let extra = out["board_candidates"].as_array().expect("extra top board candidates");
+        assert!(extra.len() >= 2 && extra.len() <= BOARD_CANDIDATES_MAX, "got {}", extra.len());
+        let finalist_mods: Vec<&str> = finalists[0]["mods"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+        for rec in extra {
+            let build = crate::board_rows::library_build(rec).expect("legal build");
+            assert!(wfsim_engine::board::benchmarks::all().iter()
+                .any(|bm| wfsim_engine::board::builds::admit_for_board(&bm.id, &build.weapon, &build).is_ok()));
+            let rec_mods: Vec<&str> = rec["mods"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+            assert_ne!(rec_mods, finalist_mods, "finalist must be deduplicated from board_candidates");
+        }
+        let mut short = request(&MODS[..4]);
+        short["finalists"] = json!(1);
+        let short_out = run(&short);
+        assert!(short_out.get("board_candidates").is_none(), "under-8-mod builds cannot enter board_candidates");
     }
 
     #[test]

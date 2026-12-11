@@ -149,6 +149,8 @@ mod tests {
             report: json!({"ok":true,"finalists":2}),
             rows: (0..2).map(|i| json!({"replay":{"runs":4,"tag":i},"tag":i})).collect(),
             pilot_work: vec![1, 2],
+            row_board_keys: vec![],
+            board_candidates: vec![],
         };
         let out = dispatch(round);
         assert_eq!(out["order"], json!([1, 0]));

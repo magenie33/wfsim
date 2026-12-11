@@ -283,12 +283,19 @@ async function matchingBoardReview(task) {
     && (!task.origin.benchmark || task.origin.benchmark === bench.id))) return null;
   if (task.origin.board_row) return matchBoardReviewRow(task, task.origin.board_row);
   const weapon = task.request.weapon;
-  await loadBoard(weapon);
+  const targetRuler = task.origin.benchmark || task.origin.board?.benchmark || null;
+  if (targetRuler && typeof loadBoardRulers === "function") await loadBoardRulers(weapon, [targetRuler]);
+  else await loadBoard(weapon);
   if (!BOARD_HAVE.has(weapon)) throw new Error("The board is unavailable.");
   const input = await api("/api/computation/input", { kind: "simulation", request: task.request });
   if (!input?.ok) return null;
-  const mods = JSON.stringify((input.request.mods || []).map(id => isRivenId(id) ? BOARD_RIVEN_SLOT : id));
-  const rows = taskClone((BOARD[weapon] || []).filter(row => JSON.stringify((row.mods || []).concat(row.exilus ? [row.exilus] : [])) === mods));
+  const reqKey = JSON.stringify((input.request.mods || []).map(id => isRivenId(id) ? BOARD_RIVEN_SLOT : id).sort());
+  const rows = taskClone((BOARD[weapon] || []).filter(row => {
+    if (targetRuler && row.benchmark !== targetRuler) return false;
+    if ((row.mode || "base") !== (task.request.mode || "base")) return false;
+    const rowMods = (row.mods || []).concat(row.exilus ? [row.exilus] : []).slice().sort();
+    return JSON.stringify(rowMods) === reqKey;
+  }));
   for (const row of rows) {
     const matched = await matchBoardReviewRow(task, row);
     if (matched) return matched;

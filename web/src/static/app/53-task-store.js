@@ -245,7 +245,7 @@ class OptimizationBuildOutbox {
       const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify([this.engine, sourceKey, text])));
       const id = [...new Uint8Array(hash)].map(byte => byte.toString(16).padStart(2, "0")).join("");
       const marker = "optimization-build-seen:" + id;
-      return { key: this.prefix + (source.explicit ? "explicit:" : "consent:") + id, marker,
+      return { key: this.prefix + (source.explicit ? "explicit" : "consent") + (source.requested === true ? "-requested:" : ":") + id, marker,
         value: { marker, build: taskClone(build), source: taskClone(source) } };
     }));
     await this.store.putOnce(entries);
@@ -266,12 +266,12 @@ class OptimizationBuildOutbox {
   }
   async drain() {
     for (;;) {
-      let prefix = this.prefix + (this.consent() ? "" : "explicit:");
+      let prefix = this.prefix + (this.consent() ? "" : "explicit");
       let rows = await this.store.takeValues(prefix, 128);
       if (!rows.length) return;
       if (rows.length < 128) {
         await this.coalesce();
-        prefix = this.prefix + (this.consent() ? "" : "explicit:");
+        prefix = this.prefix + (this.consent() ? "" : "explicit");
         rows = await this.store.takeValues(prefix, 128);
         if (!rows.length) return;
       }
@@ -296,8 +296,11 @@ class OptimizationBuildOutbox {
     }
   }
   envelope(source) {
-    const { kind, explicit, ...credentials } = source;
-    return kind && kind !== "public" ? credentials : {};
+    const { kind, explicit, requested, ...credentials } = source;
+    return {
+      ...(kind && kind !== "public" ? credentials : {}),
+      ...(requested === true ? { requested: true } : {}),
+    };
   }
   async settle(entries) {
     const changes = []; let refusal = null;

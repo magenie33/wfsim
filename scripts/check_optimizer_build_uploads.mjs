@@ -532,6 +532,45 @@ await check("saved-riven batches capture upload consent before asynchronous vali
   assert.equal(captured[0].origin.author_profile, "owner-profile");
 });
 
+await check("requested finalists and top board candidates drain ahead of ordinary candidates with requested envelope", async () => {
+  const f = fixture({ enabled: false });
+  await f.outbox.add([build(1), build(2)], { kind: "public" });
+  await f.outbox.add([build(1), build(3)], { kind: "public", requested: true });
+  f.state.enabled = true; f.outbox.wake(); await idle(f.outbox);
+  assert.equal(f.calls.length, 2, "requested and ordinary sources must remain separate batches");
+  assert.deepEqual(plain(f.outbox.envelope(f.calls[0].source)), { requested: true });
+  assert.equal(f.calls[0].rows.length, 2, "a build already queued as ordinary still sends through requested intake");
+  assert.deepEqual(plain(f.outbox.envelope(f.calls[1].source)), {});
+});
+
+await check("offerOptBoardSubmit routes eligible finalists and board_candidates through requested intake", async () => {
+  const queued = [];
+  const scope = vm.createContext({ console, crypto: webcrypto, TextEncoder, setTimeout, clearTimeout,
+    boardConsent: () => "yes", appraisalActive: () => false, optimizationShown: "t1", $: () => null,
+    escHtml: s => s, tr: s => s, isRivenId: () => false,
+    benchList: () => [{ id: "standard_single_target", primary: true }, { id: "demolisher" }],
+    headlessBoardPayloadFromResult: (row, ctx) => ({ weapon: ctx.weapon, mode: ctx.mode, mods: row.mods, ...(ctx.benchmark ? { benchmark: ctx.benchmark } : {}) }),
+    api: async (_path, input) => ({ ok: true, accepted: input.scope === "library" || (input.mods || []).length >= 8 }),
+    recordQueued: (builds, source) => { queued.push({ builds: plain(builds), source: plain(source) }); },
+  });
+  vm.runInContext(read("app/68-board-submit.js")
+    + "\nkeepOptimizationBuilds = async (builds, source) => recordQueued(builds, source);"
+    + "\nglobalThis.offerOpt = offerOptBoardSubmit;", scope);
+  const full = Array.from({ length: 8 }, (_, i) => `m${i}`);
+  const extra = Array.from({ length: 8 }, (_, i) => `e${i}`);
+  await scope.offerOpt(
+    { results: [{ mods: full }, { mods: ["m0", "m1"] }], board_candidates: [{ weapon: "furis", mode: "cycle", mods: extra }] },
+    { task: "t1", context: { weapon: "furis", mode: "cycle", rivens: {} }, source: { kind: "public" } },
+  );
+  assert.equal(queued.length, 2);
+  assert.equal(queued[0].source.requested, true);
+  assert.equal(queued[0].builds.length, 2);
+  assert.equal(queued[0].builds[0].requested_ruler, "standard_single_target");
+  assert.equal(queued[0].builds[1].requested_ruler, "standard_single_target");
+  assert.equal(queued[1].source.requested, undefined);
+  assert.equal(queued[1].builds.length, 1, "library-only short finalist stays on ordinary intake");
+});
+
 assert.match(read("worker.js"), /payload\.kind === "builds"/);
 assert.match(read("app/93-community-calculations.js"), /communityOptimizationBuildSource\(work, verifier\)/);
 assert.match(read("app/69-board-work.js"), /communityOptimizationBuildSource\(w, id\)/);

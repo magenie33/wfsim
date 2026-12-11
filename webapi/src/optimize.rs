@@ -1501,7 +1501,7 @@ pub fn grade_optimize(
             best_runs: Default::default(),
         };
         let st = ctx.starts(&starts, wfsim_optimizer::descent::seeds(&space, &pool));
-        let (sj, stats, _) = quick::run_quick(&ctx, st, search_evals, None, 0, 1, space.len(), finalists);
+        let (sj, stats, _) = quick::run_quick(&ctx, st, search_evals, None, 0, 1, space.len(), finalists, None);
         (sj, stats)
     } else if !walks_whole(strategy.as_deref()) {
         wfsim_optimizer::descent::descent(
@@ -1929,7 +1929,23 @@ pub fn run_optimize_resumable(
     // What the search covered — `None` on a round resume, which does not search.
     let mut search_stats: Option<wfsim_optimizer::search::SearchStats> = None;
     let mut quick_report: Option<quick::QuickReport> = None;
-    let (cands, last, cancelled, n_jobs) = if let Some((r_round, r_alive, r_jobs_at_start)) = round_resume {
+    let collect_board_candidates = |cands: &[Candidate], items: &[((usize, usize), Summary)], fallback: &[((usize, usize), Summary)]| -> Vec<(String, Value)> {
+        let best = items.first().or_else(|| fallback.first()).map_or(0.0, |(_, s)| scenario.measured(s).0.0);
+        if best <= 0.0 { return Vec::new(); }
+        let floor = best * wfsim_engine::data::boards::KEEP_LEADER_SHARE;
+        let cap = finalists.saturating_add(builds::BOARD_CANDIDATES_MAX);
+        let mut seen = std::collections::HashSet::new();
+        let mut out = Vec::new();
+        for &((ci, ai), ref s) in items.iter().chain(fallback.iter()) {
+            if out.len() >= cap { break; }
+            let primary = scenario.measured(s).0.0;
+            if primary <= 0.0 || primary < floor { continue; }
+            let Some((key, record)) = replay.board_eligible_build(&cands[ci], ai) else { continue };
+            if seen.insert(key.clone()) { out.push((key, record)); }
+        }
+        out
+    };
+    let (cands, last, cancelled, n_jobs, extra_board_candidates) = if let Some((r_round, r_alive, r_jobs_at_start)) = round_resume {
         // ---- RESUME: no walk at all. The checkpoint holds identities, so the
         // candidates are rebuilt with the same plan_forma / resolve_with the
         // enumerator uses and come out bit-identical. Seeds key off the
@@ -2004,7 +2020,8 @@ pub fn run_optimize_resumable(
             rboard.as_ref().map(|f| f as &wfsim_optimizer::RoundBoardFn<'_>),
         );
         let c = state.cancel.load(std::sync::atomic::Ordering::Relaxed);
-        (cands, last, c, n_jobs)
+        let extra = if c { Vec::new() } else { collect_board_candidates(&cands, &last, &[]) };
+        (cands, last, c, n_jobs, extra)
     } else {
         // ---- THE SEARCH ----
         if space.is_empty() {
@@ -2076,7 +2093,7 @@ pub fn run_optimize_resumable(
             }
             let st = ctx.starts(&starts, wfsim_optimizer::descent::seeds(&space, &pool));
             let (sj, stats, report) =
-                quick::run_quick(&ctx, st, max_evals, Some(state), shard, shards, space.len(), finalists);
+                quick::run_quick(&ctx, st, max_evals, Some(state), shard, shards, space.len(), finalists, Some(&replay));
             // THE LEADER'S PAUSE: the builds its starts wait for go back to the page.
             if let Some(p) = ctx.lead.then(quick::QuickCtx::lead_pending).flatten() {
                 return p;
@@ -2139,13 +2156,13 @@ pub fn run_optimize_resumable(
             // Cancelled mid-search: the screen's own ranking (1-run precision)
             // is the best-so-far leaderboard.
             let n = slast.len();
-            (sc, slast, true, n)
+            (sc, slast, true, n, Vec::new())
         } else if strategy.as_deref() == Some("quick") {
             // THE DESCENT'S CONTENDERS GO STRAIGHT TO THE SIMULATOR
             // (`FinalScore::simulate`), which is the final round.
             let n = slast.len();
             on_enumerated(sc.len(), n);
-            (sc, slast, false, n)
+            (sc, slast, false, n, Vec::new())
         } else {
             let jobs: Vec<Job> = slast.iter().map(|(j, _)| *j).collect();
             let n = jobs.len();
@@ -2180,16 +2197,23 @@ pub fn run_optimize_resumable(
                 rboard.as_ref().map(|f| f as &wfsim_optimizer::RoundBoardFn<'_>),
             );
             let c = state.cancel.load(std::sync::atomic::Ordering::Relaxed);
-            (sc, last, c, n)
+            let extra = if c { Vec::new() } else { collect_board_candidates(&sc, &last, &slast) };
+            (sc, last, c, n, extra)
         }
     };
 
     // ---- the finalists leaderboard (on cancel: the last completed
     // round's top slice — intermediate rounds can be huge) ----
     let measure = strategy.as_deref() == Some("quick") && !cancelled;
+    let take_rows = if measure { usize::MAX } else { finalists };
+    let row_board_keys: Vec<Option<String>> = last
+        .iter()
+        .take(take_rows)
+        .map(|((ci, ai), _)| replay.row_board_key(&cands[*ci], *ai))
+        .collect();
     let results: Vec<Value> = last
         .iter()
-        .take(if measure { usize::MAX } else { finalists })
+        .take(take_rows)
         .enumerate()
         .map(|(rank, ((ci, ai), s))| {
             let mut row = entry(rank, &cands[*ci], *ai, s);
@@ -2238,6 +2262,13 @@ pub fn run_optimize_resumable(
         Some(_) => ("walk", 0, false),
         None => ("resume", 0, false),
     };
+    let board_candidates = if cancelled {
+        Vec::new()
+    } else if let Some(ref mut qr) = quick_report {
+        std::mem::take(&mut qr.board_candidates)
+    } else {
+        extra_board_candidates
+    };
     let report = json!({
         "ok": true,
         "candidates": cands.len(),
@@ -2272,7 +2303,14 @@ pub fn run_optimize_resumable(
     } else {
         Vec::new()
     };
-    let round = FinalRound { metric: scenario.metric, report, rows: results, pilot_work };
+    let round = FinalRound {
+        metric: scenario.metric,
+        report,
+        rows: results,
+        pilot_work,
+        row_board_keys,
+        board_candidates,
+    };
     if !measure { return round.report(0); }
     if let Some(dispatch) = dispatch_finals.filter(|_| round.rows.len() > 1) { return dispatch(round); }
     let measure_row = |row: &Value| FinalScore::simulate(&row["replay"], &mut |_, _| {
