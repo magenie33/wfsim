@@ -119,6 +119,44 @@ def exercise(script, failure=False, readiness_failure=False, mirror_only=False):
         assert len(builds) == 1 and builds[0]["args"][-1] == "--board-files", builds
 
 
+def exercise_entrances(script):
+    spec = importlib.util.spec_from_file_location("ship_entrances", script)
+    ship = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ship)
+    with tempfile.TemporaryDirectory(prefix="wfsim-ship-entrances-") as directory:
+        site = Path(directory) / "site"
+        site.mkdir()
+        (site / "release.json").write_text(json.dumps({"release": "rel-1"}))
+        seen = []
+
+        def ok_probe(host, path, *, method="GET", body=None, ip=None, timeout=30):
+            seen.append((host, ip, method, path))
+            if path == "/release.json":
+                return 200, json.dumps({"release": "rel-1"}).encode()
+            return 400, b""
+
+        with patch.object(ship, "SITE", site), \
+                patch.object(ship, "_resolve_alidns_a", return_value="43.159.98.78"), \
+                patch.object(ship, "_https_probe", ok_probe), \
+                contextlib.redirect_stdout(io.StringIO()):
+            assert ship.verify_entrances() == 0
+        assert ("wfsim.app", "43.159.98.78", "POST", "/api/e") in seen, seen
+        assert ("cn.wfsim.app", None, "POST", "/api/e") in seen, seen
+
+        def broken_eo_post(host, path, *, method="GET", body=None, ip=None, timeout=30):
+            if path == "/release.json":
+                return 200, json.dumps({"release": "rel-1"}).encode()
+            if ip == "43.159.98.78" and method == "POST":
+                return 500, b"error code: 1101"
+            return 400, b""
+
+        with patch.object(ship, "SITE", site), \
+                patch.object(ship, "_resolve_alidns_a", return_value="43.159.98.78"), \
+                patch.object(ship, "_https_probe", broken_eo_post), \
+                contextlib.redirect_stdout(io.StringIO()):
+            assert ship.verify_entrances() == 1, "EdgeOne POST 500 must fail verification"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ship-script", type=Path, default=Path(__file__).with_name("ship.py"))
@@ -127,6 +165,7 @@ def main():
     exercise(args.ship_script, failure=True)
     exercise(args.ship_script, readiness_failure=True)
     exercise(args.ship_script, mirror_only=True)
+    exercise_entrances(args.ship_script)
     subprocess.run([sys.executable, str(Path(__file__).with_name("check_indexnow.py"))], check=True)
     print("publication checks passed: one build, backend before channel and edge, backend failure stops release")
 
