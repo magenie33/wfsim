@@ -355,3 +355,41 @@ fn final_zaw_parts_conflict_only_with_pinned_parts() {
     let out = run(&v);
     for row in out["results"].as_array().unwrap() { assert_eq!(row["assembly"]["grip"], "seekalla"); }
 }
+
+#[test]
+fn pinned_high_drain_umbra_build_fits_through_optimizer_and_simulator() {
+    let cards = [
+        "kinbound_gunslinger",
+        "kinbound_hornet_strike",
+        "primed_target_cracker",
+        "primed_pistol_gambit",
+        "primed_heated_charge",
+        "galvanized_diffusion",
+        "galvanized_shot",
+        "lethal_torrent",
+    ];
+    let v = json!({
+        "weapon": "dual_toxocyst",
+        "enemy": "thrax_centurion",
+        "level": 100,
+        "duration": 0.5,
+        "runs": 2,
+        "candidate_runs": 1,
+        "finalists": 1,
+        "strategy": "quick",
+        "mods": cards.iter().map(|id| (id.to_string(), json!("fixed"))).collect::<serde_json::Map<_, _>>(),
+        "build_size": 8,
+        "starts": [{
+            "slots": cards,
+            "fixed": (0..8).map(|idx| json!({"kind": "mods", "idx": idx})).collect::<Vec<_>>(),
+        }],
+    });
+    let out = run(&v);
+    assert!(out["failed_starts"].as_array().unwrap().is_empty(), "{out}");
+    let row = &out["results"][0];
+    assert_eq!(row["mods"].as_array().map(Vec::len), Some(8), "{row}");
+    let sim = crate::simulate::simulate_json(&row["replay"]);
+    assert_eq!(sim["score"], row["kill_progress"], "{row}");
+    assert_eq!(sim["forma"]["legal"], true, "{sim}");
+    assert!(sim["forma"]["umbra"].as_u64().unwrap() >= 1, "{sim}");
+}

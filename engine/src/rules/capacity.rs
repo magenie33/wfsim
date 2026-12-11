@@ -261,13 +261,27 @@ pub struct FormaPlan {
 /// `pool − matched − mod-less slots`, and it goes on the SMALLEST-drain mods.
 /// Planning as though a leftover colour vanished under-reported the drain and
 /// handed back layouts that do not fit at the Forma the plan claims.
+/// Mirrors [`fit`]'s Umbra rule: tries without Umbra Forma first, and retries
+/// with `use_umbra: true` only when a build with an Umbra mod cannot otherwise
+/// fit.
 #[wfsim_gas_macro::metered]
 pub fn plan_forma(
     cap: u32,
     innate_slots: &[Option<Polarity>],
     mods: &[PlannedMod],
 ) -> Result<FormaPlan, String> {
-    plan_forma_with(cap, innate_slots, mods, Investment::default())
+    let inv = Investment::default();
+    if mods.iter().any(|m| m.polarity == Polarity::Umbra) {
+        return plan_forma_with(cap, innate_slots, mods, inv).or_else(|_| {
+            plan_forma_with(
+                cap,
+                innate_slots,
+                mods,
+                Investment { use_umbra: true, ..inv },
+            )
+        });
+    }
+    plan_forma_with(cap, innate_slots, mods, inv)
 }
 
 /// The planner, told which Forma the player is willing to spend.
@@ -1203,6 +1217,38 @@ mod tests {
                 "slot {i} wears a colour its mod does not want: {plan:?}"
             );
         }
+    }
+
+    #[test]
+    fn plan_forma_falls_back_to_umbra_forma_only_when_needed() {
+        let m = |d, p| PlannedMod { base_drain: d, polarity: p };
+        let innate = [None; 8];
+        let easy = [m(16, Polarity::Umbra), m(10, Polarity::Madurai)];
+        let plan = plan_forma(60, &innate, &easy).unwrap();
+        assert_eq!(plan.cost.umbra, 0, "fits without Umbra Forma");
+
+        // 1x16 Umbra + 6x16 Madurai: 16 + 48 = 64 > 60 without Umbra Forma,
+        // 8 + 48 = 56 <= 60 with one Umbra Forma.
+        let mut one_umbra = vec![m(16, Polarity::Umbra)];
+        one_umbra.extend(std::iter::repeat_n(m(16, Polarity::Madurai), 6));
+        let plan = plan_forma(60, &innate, &one_umbra)
+            .expect("plan_forma matches fit when Umbra Forma is required");
+        assert_eq!(plan.cost.umbra, 1);
+        assert_eq!(plan.total_drain, 56);
+
+        // 2x16 Umbra + 6x14 Madurai: 32 + 42 = 74 > 60 without Umbra Forma,
+        // 16 + 42 = 58 <= 60 with Umbra Forma.
+        let mut two_umbra = vec![m(16, Polarity::Umbra), m(16, Polarity::Umbra)];
+        two_umbra.extend(std::iter::repeat_n(m(14, Polarity::Madurai), 6));
+        let plan = plan_forma(60, &innate, &two_umbra)
+            .expect("two-Umbra build fits at cap 60 with Umbra Forma");
+        assert!(plan.cost.umbra >= 1);
+        assert!(plan.total_drain <= 60);
+
+        // 2x16 Umbra + 6x16 Madurai: even fully polarized is 8 x 8 = 64 > 60.
+        let mut impossible = vec![m(16, Polarity::Umbra), m(16, Polarity::Umbra)];
+        impossible.extend(std::iter::repeat_n(m(16, Polarity::Madurai), 6));
+        assert!(plan_forma(60, &innate, &impossible).is_err());
     }
 
     #[test]
