@@ -1,4 +1,4 @@
-# All 39 Companions in WFSim
+# All 40 Companions in WFSim
 
 - [Adarza Kavat](https://wfsim.app/companions/Adarza_Kavat): Kavat · Health 310, Shield 270, Armor 300 (鏡像型庫娃 · Adarza キャバット · 아다르자 카밧 · Kavat Adarza · Кават: Адарза)
 - [Carrier](https://wfsim.app/companions/Carrier): Sentinel · Health 560, Shield 250, Armor 80 (搬運者 · 캐리어 · Носитель)
@@ -14,6 +14,7 @@
 - [Helminth Charger](https://wfsim.app/companions/Helminth_Charger): Helminth · Health 710, Shield 330, Armor 300 (Helminth 疾衝者 · Helminth チャージャー · 헬민스 차저 · Bandoleiro do Helminte · Cargador Helminto · Гельминтов инфестоид)
 - [Hound](https://wfsim.app/companions/Hound): Hound
 - [Huras Kubrow](https://wfsim.app/companions/Huras_Kubrow): Kubrow · Health 560, Shield 490, Armor 300 (匿蹤型庫狛 · Huras クブロウ · 휴라스 쿠브로 · Kubrow Huras · Хурас кубрау)
+- [Laika](https://wfsim.app/companions/Laika): Hound · Health 750, Shield 275, Armor 500 (萊卡 · 라이카 · Лайка)
 - [Medjay Predasite](https://wfsim.app/companions/Medjay_Predasite): Predasite · Health 710, Shield 350, Armor 300 (維安孤生獸 · メジャイ プレデサイト · 메자이 프레데사이트 · Predasite Medjai · Predásito Medjay · Придазит-Меджай)
 - [Moa](https://wfsim.app/companions/Moa): Moa · Health 350, Shield 350, Armor 350
 - [Nautilus](https://wfsim.app/companions/Nautilus): Sentinel · Health 560, Shield 250, Armor 80 (鸚鵡螺 · 노틸러스 · Наутилус)

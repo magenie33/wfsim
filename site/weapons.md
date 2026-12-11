@@ -1,4 +1,4 @@
-# All 682 Warframe weapons in WFSim
+# All 686 Warframe weapons in WFSim
 
 Each links to its page as markdown; drop `.md` for the calculator.
 
@@ -25,10 +25,11 @@ Each links to its page as markdown; drop `.md` for the calculator.
 - [Prisma Dual Decurions](https://wfsim.app/weapons/Prisma_Dual_Decurions.md): Archgun · Archgun · Mastery Rank 1
 - [Velocitus](https://wfsim.app/weapons/Velocitus.md): Archgun · Archgun · Mastery Rank 0
 
-## Exalted (20)
+## Exalted (21)
 
 - [Artemis Bow](https://wfsim.app/weapons/Artemis_Bow.md): Bow · Exalted · Mastery Rank 0
 - [Balefire Charger](https://wfsim.app/weapons/Balefire_Charger.md): Pistol · Exalted · Mastery Rank 0
+- [Corecracker](https://wfsim.app/weapons/Corecracker.md): Pistol · Exalted · Mastery Rank 0
 - [Desert Wind](https://wfsim.app/weapons/Desert_Wind.md): Sparring · Exalted · Mastery Rank 0
 - [Dex Pixia](https://wfsim.app/weapons/Dex_Pixia.md): Dual Pistols · Exalted · Mastery Rank 0
 - [Diwata](https://wfsim.app/weapons/Diwata.md): Sword · Exalted · Mastery Rank 0
@@ -48,7 +49,7 @@ Each links to its page as markdown; drop `.md` for the calculator.
 - [Valkyr Talons](https://wfsim.app/weapons/Valkyr_Talons.md): Claws · Exalted · Mastery Rank 0
 - [Whipclaw](https://wfsim.app/weapons/Whipclaw.md): Exalted Weapon · Exalted · Mastery Rank 0
 
-## Melee (248)
+## Melee (250)
 
 - [Ack & Brunt](https://wfsim.app/weapons/Ack_%26_Brunt.md): Sword And Shield · Melee · Mastery Rank 3
 - [Amanata](https://wfsim.app/weapons/Amanata.md): Polearm · Melee · Mastery Rank 2
@@ -86,6 +87,7 @@ Each links to its page as markdown; drop `.md` for the calculator.
 - [Cronus](https://wfsim.app/weapons/Cronus.md): Sword · Melee · Mastery Rank 0
 - [Cyath (Machete)](https://wfsim.app/weapons/cyath_one_handed.md): Machete · Melee · Mastery Rank 0
 - [Cyath (Polearm)](https://wfsim.app/weapons/cyath_two_handed.md): Polearm · Melee · Mastery Rank 0
+- [Dabormu](https://wfsim.app/weapons/Dabormu.md): Tonfa · Melee · Mastery Rank 14
 - [Dakra Prime](https://wfsim.app/weapons/Dakra_Prime.md): Sword · Melee · Mastery Rank 10
 - [Dark Dagger](https://wfsim.app/weapons/Dark_Dagger.md): Dagger · Melee · Mastery Rank 2
 - [Dark Split-Sword](https://wfsim.app/weapons/Dark_Split-Sword.md): Heavy Blade · Melee · Mastery Rank 5
@@ -228,6 +230,7 @@ Each links to its page as markdown; drop `.md` for the calculator.
 - [Quassus Prime](https://wfsim.app/weapons/Quassus_Prime.md): Warfan · Melee · Mastery Rank 13
 - [Rabvee (Hammer)](https://wfsim.app/weapons/rabvee_two_handed.md): Hammer · Melee · Mastery Rank 0
 - [Rabvee (Machete)](https://wfsim.app/weapons/rabvee_one_handed.md): Machete · Melee · Mastery Rank 0
+- [Rain & Shine](https://wfsim.app/weapons/Rain_%26_Shine.md): Fist · Melee · Mastery Rank 14
 - [Rakta Dark Dagger](https://wfsim.app/weapons/Rakta_Dark_Dagger.md): Dagger · Melee · Mastery Rank 8
 - [Reaper Prime](https://wfsim.app/weapons/Reaper_Prime.md): Scythe · Melee · Mastery Rank 10
 - [Redeemer](https://wfsim.app/weapons/Redeemer.md): Gunblade · Melee · Mastery Rank 4
@@ -299,7 +302,7 @@ Each links to its page as markdown; drop `.md` for the calculator.
 - [Xoris](https://wfsim.app/weapons/Xoris.md): Glaive · Melee · Mastery Rank 4
 - [Zenistar](https://wfsim.app/weapons/Zenistar.md): Heavy Blade · Melee · Mastery Rank 6
 
-## Primary (202)
+## Primary (203)
 
 - [AX-52](https://wfsim.app/weapons/AX-52.md): Rifle · Primary · Mastery Rank 12
 - [Acceltra](https://wfsim.app/weapons/Acceltra.md): Rifle · Primary · Mastery Rank 8
@@ -497,6 +500,7 @@ Each links to its page as markdown; drop `.md` for the calculator.
 - [Veldt](https://wfsim.app/weapons/Veldt.md): Rifle · Primary · Mastery Rank 8
 - [Vermisplicer](https://wfsim.app/weapons/vermisplicer_primary.md): Rifle · Primary · Mastery Rank 0
 - [Vinquibus](https://wfsim.app/weapons/vinquibus.md): Rifle · Primary · Mastery Rank 14
+- [Vondar](https://wfsim.app/weapons/Vondar.md): Shotgun · Primary · Mastery Rank 14
 - [Vulkar](https://wfsim.app/weapons/Vulkar.md): Sniper · Primary · Mastery Rank 3
 - [Vulkar Wraith](https://wfsim.app/weapons/Vulkar_Wraith.md): Sniper · Primary · Mastery Rank 7
 - [Zarr](https://wfsim.app/weapons/Zarr.md): Launcher · Primary · Mastery Rank 7

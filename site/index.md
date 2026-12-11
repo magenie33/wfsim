@@ -8,8 +8,8 @@ Calculator: https://wfsim.app/
 - [Method](https://wfsim.app/method.md): how WFSim judges a build, and the in-game readings behind each rule
 - [MCP server](https://mcp.wfsim.app/mcp): these lookups as tools, read-only, no sign-in
 - [All weapons](https://wfsim.app/weapons.md): every weapon WFSim models, by slot
-- [All Warframes](https://wfsim.app/warframes.md): every Warframe builder page (121 frames)
-- [All companions](https://wfsim.app/companions.md): every companion host builder page (39 companions)
+- [All Warframes](https://wfsim.app/warframes.md): every Warframe builder page (122 frames)
+- [All companions](https://wfsim.app/companions.md): every companion host builder page (40 companions)
 - [Using and citing WFSim](https://wfsim.app/reuse): creator quotations, third-party integrations, AI indexing, licensing and sponsorships (8 languages: [简体中文](https://wfsim.app/zh/reuse), [繁體中文](https://wfsim.app/tc/reuse), [日本語](https://wfsim.app/ja/reuse), [한국어](https://wfsim.app/ko/reuse), [Português](https://wfsim.app/pt/reuse), [Español](https://wfsim.app/es/reuse), [Русский](https://wfsim.app/ru/reuse))
 - [Weapon lookup skill](https://wfsim.app/.well-known/agent-skills/wfsim-weapon-builds/SKILL.md): how to read a weapon's page and the board
 - [Published board catalog](https://wfsim.app/api/board/pages/catalog): ranks and revisions by weapon and ruler

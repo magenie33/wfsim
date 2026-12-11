@@ -8,8 +8,8 @@
 - [Method](https://wfsim.app/method.md): how WFSim judges a build, and the in-game readings behind each rule
 - [MCP server](https://mcp.wfsim.app/mcp): these lookups as tools, read-only, no sign-in
 - [All weapons](https://wfsim.app/weapons.md): every weapon WFSim models, by slot
-- [All Warframes](https://wfsim.app/warframes.md): every Warframe builder page (121 frames)
-- [All companions](https://wfsim.app/companions.md): every companion host builder page (39 companions)
+- [All Warframes](https://wfsim.app/warframes.md): every Warframe builder page (122 frames)
+- [All companions](https://wfsim.app/companions.md): every companion host builder page (40 companions)
 - [Using and citing WFSim](https://wfsim.app/reuse): creator quotations, third-party integrations, AI indexing, licensing and sponsorships (8 languages: [简体中文](https://wfsim.app/zh/reuse), [繁體中文](https://wfsim.app/tc/reuse), [日本語](https://wfsim.app/ja/reuse), [한국어](https://wfsim.app/ko/reuse), [Português](https://wfsim.app/pt/reuse), [Español](https://wfsim.app/es/reuse), [Русский](https://wfsim.app/ru/reuse))
 - [Weapon lookup skill](https://wfsim.app/.well-known/agent-skills/wfsim-weapon-builds/SKILL.md): how to read a weapon's page and the board
 - [Published board catalog](https://wfsim.app/api/board/pages/catalog): ranks and revisions by weapon and ruler
@@ -161,6 +161,7 @@ WFSim serves native localized pages in 8 languages (official DE game terminology
 - [Coda Synapse](https://wfsim.app/weapons/Coda_Synapse.md): Rifle · Primary · Mastery Rank 17
 - [Coda Tysis](https://wfsim.app/weapons/Coda_Tysis.md): Pistol · Secondary · Mastery Rank 17
 - [Convectrix](https://wfsim.app/weapons/Convectrix.md): Shotgun · Primary · Mastery Rank 7
+- [Corecracker](https://wfsim.app/weapons/Corecracker.md): Pistol · Exalted · Mastery Rank 0
 - [Corinth](https://wfsim.app/weapons/Corinth.md): Shotgun · Primary · Mastery Rank 8
 - [Corinth Prime](https://wfsim.app/weapons/Corinth_Prime.md): Shotgun · Primary · Mastery Rank 14
 - [Cortege](https://wfsim.app/weapons/Cortege.md): Archgun · Archgun · Mastery Rank 14
@@ -176,6 +177,7 @@ WFSim serves native localized pages in 8 languages (official DE game terminology
 - [Cyath (Polearm)](https://wfsim.app/weapons/cyath_two_handed.md): Polearm · Melee · Mastery Rank 0
 - [Cycron](https://wfsim.app/weapons/Cycron.md): Pistol · Secondary · Mastery Rank 8
 - [Cyngas](https://wfsim.app/weapons/Cyngas.md): Archgun · Archgun · Mastery Rank 4
+- [Dabormu](https://wfsim.app/weapons/Dabormu.md): Tonfa · Melee · Mastery Rank 14
 - [Daikyu](https://wfsim.app/weapons/Daikyu.md): Bow · Primary · Mastery Rank 10
 - [Daikyu Prime](https://wfsim.app/weapons/Daikyu_Prime.md): Bow · Primary · Mastery Rank 15
 - [Dakra Prime](https://wfsim.app/weapons/Dakra_Prime.md): Sword · Melee · Mastery Rank 10
@@ -505,6 +507,7 @@ WFSim serves native localized pages in 8 languages (official DE game terminology
 - [Quellor](https://wfsim.app/weapons/Quellor.md): Rifle · Primary · Mastery Rank 12
 - [Rabvee (Hammer)](https://wfsim.app/weapons/rabvee_two_handed.md): Hammer · Melee · Mastery Rank 0
 - [Rabvee (Machete)](https://wfsim.app/weapons/rabvee_one_handed.md): Machete · Melee · Mastery Rank 0
+- [Rain & Shine](https://wfsim.app/weapons/Rain_%26_Shine.md): Fist · Melee · Mastery Rank 14
 - [Raksa Claws](https://wfsim.app/weapons/Raksa_Claws.md): Beast Claws · Sentinel · Mastery Rank 0
 - [Rakta Ballistica](https://wfsim.app/weapons/Rakta_Ballistica.md): Pistol · Secondary · Mastery Rank 6
 - [Rakta Cernos](https://wfsim.app/weapons/Rakta_Cernos.md): Bow · Primary · Mastery Rank 12
@@ -696,6 +699,7 @@ WFSim serves native localized pages in 8 languages (official DE game terminology
 - [Vizier Claws](https://wfsim.app/weapons/Vizier_Claws.md): Beast Claws · Sentinel · Mastery Rank 0
 - [Volnus](https://wfsim.app/weapons/Volnus.md): Hammer · Melee · Mastery Rank 9
 - [Volnus Prime](https://wfsim.app/weapons/Volnus_Prime.md): Hammer · Melee · Mastery Rank 14
+- [Vondar](https://wfsim.app/weapons/Vondar.md): Shotgun · Primary · Mastery Rank 14
 - [Vulcax](https://wfsim.app/weapons/Vulcax.md): Sentinel Weapon · Sentinel · Mastery Rank 14
 - [Vulkar](https://wfsim.app/weapons/Vulkar.md): Sniper · Primary · Mastery Rank 3
 - [Vulkar Wraith](https://wfsim.app/weapons/Vulkar_Wraith.md): Sniper · Primary · Mastery Rank 7

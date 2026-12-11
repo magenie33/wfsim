@@ -1,4 +1,4 @@
-# All 121 Warframes in WFSim
+# All 122 Warframes in WFSim
 
 - [Ash](https://wfsim.app/warframes/Ash): Health 555, Shield 370 · Abilities: Shuriken, Smoke Screen, Teleport, Blade Storm
 - [Ash Prime](https://wfsim.app/warframes/Ash_Prime): Health 555, Shield 465 · Abilities: Shuriken, Smoke Screen, Teleport, Blade Storm
@@ -8,6 +8,7 @@
 - [Banshee Prime](https://wfsim.app/warframes/Banshee_Prime): Health 370, Shield 370 · Abilities: Sonic Boom, Sonar, Silence, Sound Quake
 - [Baruuk](https://wfsim.app/warframes/Baruuk): Health 280, Shield 370 · Abilities: Elude, Lull, Desolate Hands, Serene Storm
 - [Baruuk Prime](https://wfsim.app/warframes/Baruuk_Prime): Health 280, Shield 465 · Abilities: Elude, Lull, Desolate Hands, Serene Storm
+- [Brysko](https://wfsim.app/warframes/Brysko): Health 775, Shield 300 · Abilities: Deadmans Hand, Takedown, Blood Gambit, Corecracker
 - [Caliban](https://wfsim.app/warframes/Caliban): Health 370, Shield 650 · Abilities: Razor Gyre, Sentient Wrath, Lethal Progeny, Fusion Strike
 - [Caliban Prime](https://wfsim.app/warframes/Caliban_Prime): Health 370, Shield 740 · Abilities: Razor Gyre, Sentient Wrath, Lethal Progeny, Fusion Strike
 - [Chroma](https://wfsim.app/warframes/Chroma): Health 370, Shield 370 · Abilities: Spectral Scream, Elemental Ward, Vex Armor, Effigy
