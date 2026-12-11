@@ -61,7 +61,27 @@ found = await lookup("WTB arcane energize 20p");
 check("unbracketed chat finds the complete name", found[0]?.title === "赋能·充沛", JSON.stringify(found));
 
 found = await lookup("Apollodorus");
-check("star chart nodes are searchable", found.some((card) => card.title === "Apollodorus"), JSON.stringify(found));
+check("star chart nodes are searchable",
+  found.some((card) => card.title === "阿波罗多罗斯号" && card.names.includes("Apollodorus")),
+  JSON.stringify(found));
+
+const voltPrime = await lookup("volt prime");
+check("exact multi-word query keeps related prefix entries below the exact match",
+  voltPrime.length > 2 && voltPrime[0]?.title === "Volt Prime"
+    && voltPrime.some((card) => card.title.startsWith("Volt Prime ") && card.title.includes("蓝图")),
+  JSON.stringify(voltPrime.map((c) => c.title)));
+
+const volt = await lookup("volt");
+check("exact single-word query ranks primary word-prefix variants ahead of foreign prefixes",
+  volt.length > 2 && volt[0]?.title === "Volt"
+    && volt.slice(1, 5).some((card) => card.title === "Volt Prime"),
+  JSON.stringify(volt.map((c) => c.title)));
+
+const thermo = await lookup("赋能·热学");
+check("first-party DE Public Export supplies newly released terms across languages",
+  thermo[0]?.title === "赋能·热学" && thermo[0]?.names.includes("Arcane Thermodynamic"),
+  JSON.stringify(thermo[0]));
+
 found = await lookup("qzxvwunmatchedstring");
 check("unknown input has an empty result", !found.length && await evaluate(`
   document.getElementById("dictionary-status").textContent === "没有找到匹配的游戏名称。"`));
@@ -71,7 +91,7 @@ await lookup("Corrupted Heavy Gunner");
 check("the full card fits a narrow phone", await evaluate(`
   document.documentElement.scrollWidth <= window.innerWidth
     && document.querySelector("[data-dictionary-share]")?.getBoundingClientRect().right <= window.innerWidth
-    && document.querySelectorAll(".dictionary-translations dt").length === 14`));
+    && document.querySelector(".dictionary-card")?.querySelectorAll(".dictionary-translations dt").length === 14`));
 
 const copied = await evaluate(`(async () => {
   let text;

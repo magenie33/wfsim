@@ -585,15 +585,17 @@ the one the game's Navigation shows.
 
 ### Warframe dictionary
 
-`/utility/dictionary` uses the game's localization strings and named records
-from [Public Export Plus](https://browse.wf/warframe-public-export-plus/).
-Each record identifies its name by a localization key shared across languages.
-Blueprints use the recipe's result id and the client's blueprint-name template.
-Relic names come from [DE's Public Export](https://origin.warframe.com/PublicExport/index_en.txt.lzma)
-and are joined by `uniqueName`. An unresolved localization is omitted. Share
-links use a source-derived identifier for the entry.
+`/utility/dictionary` merges [DE's Public Export](https://origin.warframe.com/PublicExport/index_en.txt.lzma)
+across all 15 client languages with the broader localization strings and named
+records from [Public Export Plus](https://browse.wf/warframe-public-export-plus/).
+DE's first-party export supplies live localized names for Warframes, abilities,
+weapons, mods, arcanes, relics, companions, resources, blueprints, cosmetics,
+gear, quests and regions joined by `uniqueName`, while Public Export Plus
+supplies enemies, syndicates, intrinsics, challenges, codex entries and the
+client blueprint template. An unresolved localization is omitted. Share links
+use a source-derived identifier for the entry.
 
-`python scripts/warframe_dictionary.py --fetch` refreshes the snapshot.
+`python scripts/warframe_dictionary.py --fetch` refreshes both snapshots.
 Without `--fetch` it rebuilds from the local export files. The checked-in
 index carries names and their categories. The site build serves it as a
 content-addressed asset and requires no upstream request.

@@ -37,24 +37,51 @@ EXPORTS = {
     "Systems": "Location", "Upgrades": "Mod", "Warframes": "Warframe",
     "Weapons": "Weapon",
 }
+PUBLIC_EXPORTS = (
+    ("ExportWarframes", "ExportWarframes", "Warframe", "uniqueName", "name"),
+    ("ExportWarframes", "ExportAbilities", "Ability", "abilityUniqueName", "abilityName"),
+    ("ExportWeapons", "ExportWeapons", "Weapon", "uniqueName", "name"),
+    ("ExportWeapons", "ExportRailjackWeapons", "Weapon", "uniqueName", "name"),
+    ("ExportUpgrades", "ExportUpgrades", "Mod", "uniqueName", "name"),
+    ("ExportUpgrades", "ExportAvionics", "Mod", "uniqueName", "name"),
+    ("ExportUpgrades", "ExportFocusUpgrades", "Ability", "uniqueName", "name"),
+    ("ExportRelicArcane", "ExportRelicArcane", "Arcane", "uniqueName", "name"),
+    ("ExportSentinels", "ExportSentinels", "Companion", "uniqueName", "name"),
+    ("ExportResources", "ExportResources", "Resource", "uniqueName", "name"),
+    ("ExportCustoms", "ExportCustoms", "Cosmetic", "uniqueName", "name"),
+    ("ExportFlavour", "ExportFlavour", "Cosmetic", "uniqueName", "name"),
+    ("ExportGear", "ExportGear", "Item", "uniqueName", "name"),
+    ("ExportKeys", "ExportKeys", "Item", "uniqueName", "name"),
+    ("ExportDrones", "ExportDrones", "Item", "uniqueName", "name"),
+    ("ExportRegions", "ExportRegions", "Location", "uniqueName", "name"),
+    ("ExportSortieRewards", "ExportOther", "Item", "uniqueName", "name"),
+)
 
 
 def download(url):
-    return subprocess.check_output(["curl", "-LfsS", "--retry", "2", "--max-time", "60", url])
+    return subprocess.check_output(["curl", "-LfsS", "--retry", "3", "--max-time", "90", url])
 
 
 def fetch_client(file):
     (CLIENT / file).write_bytes(download(SOURCE + file))
 
 
-def fetch_relics(lang):
-    index = de_export._unlzma(download(de_export.ORIGIN.format(lang=lang))).decode()
-    file = f"ExportRelicArcane_{lang}.json"
-    key = next(line for line in index.split() if line.startswith(file + "!"))
-    path = de_export.CACHE / lang / file
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(download(de_export.CONTENT.format(file=key)))
-    path.with_name(file + ".hash").write_text(key)
+def fetch_public(lang):
+    wanted = {f"{stem}_{lang}.json" for stem, *_ in PUBLIC_EXPORTS}
+    if lang == "en":
+        wanted.add("ExportRecipes_en.json")
+    index = de_export._unlzma(download(de_export.ORIGIN.format(lang=lang))).decode("utf-8")
+    out = de_export.CACHE / lang
+    out.mkdir(parents=True, exist_ok=True)
+    for line in index.split():
+        name = line.split("!")[0]
+        if name not in wanted:
+            continue
+        stamp = out / (name + ".hash")
+        if stamp.exists() and stamp.read_text() == line and (out / name).exists():
+            continue
+        (out / name).write_bytes(download(de_export.CONTENT.format(file=line)))
+        stamp.write_text(line)
 
 
 def fetch():
@@ -63,7 +90,7 @@ def fetch():
     files += [f"Export{name}.json" for name in (*EXPORTS, "Recipes")]
     with ThreadPoolExecutor(max_workers=6) as pool:
         list(pool.map(fetch_client, files))
-        list(pool.map(fetch_relics, LANGUAGES))
+        list(pool.map(fetch_public, LANGUAGES))
 
 
 def display(value):
@@ -84,53 +111,137 @@ def entries(source, export):
     return source.items()
 
 
+def load_public_exports():
+    langs = list(LANGUAGES)
+    by_id = {}
+    records = []
+    relic_ids = set()
+    for file_stem, section, default_kind, id_field, name_field in PUBLIC_EXPORTS:
+        per_lang = [
+            de_export._load(de_export.CACHE / lang / f"{file_stem}_{lang}.json").get(section, [])
+            for lang in langs
+        ]
+        maps = []
+        abilities_maps = []
+        for idx, items in enumerate(per_lang):
+            m = {}
+            ab_m = {}
+            for r in items:
+                uid = r.get(id_field)
+                if not uid:
+                    continue
+                m[uid] = r.get(name_field, "")
+                if idx == 0:
+                    if section == "ExportRelicArcane" and "relicRewards" in r:
+                        kind = "Relic"
+                        relic_ids.add(uid)
+                    elif section == "ExportKeys" and "KeyChain" in uid:
+                        kind = "Quest"
+                    else:
+                        kind = default_kind
+                    records.append((kind, uid))
+                if section == "ExportWarframes":
+                    for ab in r.get("abilities", []):
+                        ab_uid = ab.get("abilityUniqueName")
+                        if ab_uid:
+                            ab_m[ab_uid] = ab.get("abilityName", "")
+                            if idx == 0:
+                                records.append(("Ability", ab_uid))
+            maps.append(m)
+            if section == "ExportWarframes":
+                abilities_maps.append(ab_m)
+        for uid in maps[0]:
+            by_id[uid] = [m.get(uid, "") for m in maps]
+        if abilities_maps:
+            for ab_uid in abilities_maps[0]:
+                by_id[ab_uid] = [m.get(ab_uid, "") for m in abilities_maps]
+    recipes_en = de_export._load(de_export.CACHE / "en" / "ExportRecipes_en.json").get("ExportRecipes", [])
+    recipe_results = [r["resultType"] for r in recipes_en if r.get("resultType")]
+    return by_id, records, relic_ids, recipe_results
+
+
 def build():
     dictionaries = [de_export._load(CLIENT / f"dict.{lang}.json") for lang in LANGUAGES]
+    public_by_id, public_records, relic_ids, public_recipe_results = load_public_exports()
     rows = {}
     item_names = {}
+    seen_ids = set()
+    key_overrides = {}
+    for export in EXPORTS:
+        source = de_export._load(CLIENT / f"Export{export}.json")
+        for item_id, record in entries(source, export):
+            key = record.get("name")
+            if isinstance(item_id, str) and item_id in public_by_id and isinstance(key, str) and "|" not in dictionaries[0].get(key, ""):
+                key_overrides[key] = public_by_id[item_id]
+            if export == "Warframes":
+                for ab in record.get("abilities", []):
+                    ab_key, ab_uid = ab.get("name"), ab.get("uniqueName", "")
+                    if ab_uid in public_by_id and isinstance(ab_key, str) and "|" not in dictionaries[0].get(ab_key, ""):
+                        key_overrides[ab_key] = public_by_id[ab_uid]
 
     def add(kind, key, names):
         names = tuple(map(display, names))
         if names[0] and any(names[1:]):
             row = (kind, *names)
             rows[row] = min(key, rows.get(row, key))
+        return names
 
     def names_for(key):
-        return [words.get(key, "") for words in dictionaries]
+        raw = [words.get(key, "") for words in dictionaries]
+        live = key_overrides.get(key)
+        return [a if display(a) else b for a, b in zip(live, raw)] if live else raw
 
-    def add_names(kind, records):
-        for record in records:
-            key = record.get("name")
-            add(kind, key, names_for(key))
+    def identity_key(key, uid):
+        if isinstance(key, str) and key and "|" not in dictionaries[0].get(key, "|"):
+            return key
+        return uid or key
+
+    def merged_names(uid, key):
+        fallback = names_for(key) if key else [""] * len(LANGUAGES)
+        live = public_by_id.get(uid)
+        if not live:
+            return fallback
+        seen_ids.add(uid)
+        return [a if display(a) else b for a, b in zip(live, fallback)]
 
     for export, kind in EXPORTS.items():
         source = de_export._load(CLIENT / f"Export{export}.json")
         for item_id, record in entries(source, export):
             key = record.get("name")
-            names = names_for(key)
-            add("Quest" if export == "Keys" and "chainStages" in record else kind, key, names)
-            if isinstance(item_id, str) and item_id.startswith("/Lotus/") and names[0]:
-                item_names[item_id] = names
+            uid = item_id if isinstance(item_id, str) else ""
+            if uid in relic_ids:
+                continue
+            entry_kind = "Quest" if export == "Keys" and "chainStages" in record else kind
+            names = add(entry_kind, identity_key(key, uid), merged_names(uid, key))
+            if uid.startswith("/Lotus/") and names[0]:
+                item_names[uid] = names
             if export == "Warframes":
-                add_names("Ability", record.get("abilities", []))
+                for ab in record.get("abilities", []):
+                    ab_key = ab.get("name")
+                    ab_uid = ab.get("uniqueName", "")
+                    add("Ability", identity_key(ab_key, ab_uid), merged_names(ab_uid, ab_key))
             if export in ("Intrinsics", "Syndicates"):
-                add_names(kind, record.get("ranks", record.get("titles", [])))
+                for r in record.get("ranks", record.get("titles", [])):
+                    r_key = r.get("name")
+                    add(kind, r_key, names_for(r_key))
+
+    for kind, uid in public_records:
+        if uid in seen_ids:
+            continue
+        seen_ids.add(uid)
+        names = add(kind, uid, public_by_id[uid])
+        if uid.startswith("/Lotus/") and names[0]:
+            item_names[uid] = names
 
     recipes = de_export._load(CLIENT / "ExportRecipes.json")
     blueprint_templates = names_for("/Lotus/Language/Items/BlueprintAndItem")
-    for record in recipes.values():
-        result_id = record.get("resultType")
+    result_ids = {r.get("resultType") for r in recipes.values() if r.get("resultType")}
+    result_ids.update(public_recipe_results)
+    for result_id in sorted(result_ids):
         names = item_names.get(result_id)
         if names:
             add("Blueprint", result_id, (template.replace("|ITEM|", name) if name and "|ITEM|" in template else ""
                               for template, name in zip(blueprint_templates, names)))
-
-    relics = []
-    for lang in LANGUAGES:
-        source = de_export._load(de_export.CACHE / lang / f"ExportRelicArcane_{lang}.json")
-        relics.append({r["uniqueName"]: r["name"] for r in source["ExportRelicArcane"] if "relicRewards" in r})
-    for item_id in relics[0]:
-        add("Relic", item_id, (localized.get(item_id) for localized in relics))
 
     if len(rows) < 10_000:
         raise ValueError("dictionary source lost its name records")

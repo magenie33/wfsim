@@ -540,6 +540,12 @@ function renderReminders() {
 
 const DICTIONARY_URL = "/warframe-dictionary.json";
 const DICTIONARY_PAGE_SIZE = 8;
+const DICTIONARY_KIND_RANK = {
+  Warframe: 0, Weapon: 1, Companion: 2, Mod: 3, Arcane: 4, Ability: 5,
+  Relic: 6, Blueprint: 7, Resource: 8, Quest: 9, Location: 10, Syndicate: 11,
+  Intrinsic: 12, Faction: 13, Wildlife: 14, Mission: 15, Enemy: 16, Item: 17,
+  Cosmetic: 18, Challenge: 19, Codex: 20,
+};
 let openDictionaryRoute;
 
 function dictionaryKey(text) {
@@ -549,39 +555,65 @@ function dictionaryKey(text) {
 }
 
 function dictionaryIndex(rows) {
-  const index = new Map(), byId = new Map();
+  const index = new Map(), byId = new Map(), entries = [];
   let maxWords = 1;
-  for (const row of rows) {
+  for (let i = 0; i < rows.length; i += 1) {
+    const row = rows[i];
     byId.set(row[0], row);
-    const keys = new Set(row.slice(2).filter(Boolean).map(dictionaryKey));
-    keys.delete("");
+    const cols = row.slice(2).map((name) => name ? dictionaryKey(name) : "");
+    entries.push({ row, cols, order: i, kindRank: DICTIONARY_KIND_RANK[row[1]] ?? 99 });
+    const keys = new Set(cols.filter(Boolean));
     for (const key of keys) {
       if (!index.has(key)) index.set(key, []);
       index.get(key).push(row);
       maxWords = Math.max(maxWords, key.split(" ").length);
     }
   }
-  return { index, byId, maxWords };
+  return { index, byId, entries, maxWords };
 }
 
-function dictionaryMatches(text, { index, maxWords }) {
+function dictionaryMatches(text, { index, entries, maxWords }, primaryCols = [0]) {
   const key = dictionaryKey(text);
   if (!key) return [];
-  if (index.has(key)) return index.get(key);
 
   const linked = [...text.matchAll(/[\[［]([^\]］]+)[\]］]/g)]
     .flatMap((match) => index.get(dictionaryKey(match[1])) || []);
   if (linked.length) return [...new Set(linked)];
 
-  const prefixes = new Set(), contains = new Set();
   const compact = /\p{Script=Han}/u.test(key);
   const needle = compact ? key.replaceAll(" ", "") : key;
-  for (const [name, rows] of index) {
-    const searchable = compact ? name.replaceAll(" ", "") : name;
-    const bucket = searchable.startsWith(needle) ? prefixes : searchable.includes(needle) ? contains : null;
-    if (bucket) for (const row of rows) bucket.add(row);
+  const wordPrefix = key + " ";
+  const wordNeedle = " " + key + " ";
+  const primarySet = new Set(primaryCols.filter((c) => c >= 0));
+  const scored = [];
+
+  for (const entry of entries) {
+    let bestTier = 99, bestExtra = 1e9;
+    for (let col = 0; col < entry.cols.length; col += 1) {
+      const name = entry.cols[col];
+      if (!name) continue;
+      const searchable = compact ? name.replaceAll(" ", "") : name;
+      if (!searchable.includes(needle)) continue;
+      const primary = primarySet.has(col);
+      let tier;
+      if (searchable === needle) tier = primary ? 0 : 1;
+      else if (name.startsWith(wordPrefix)) tier = primary ? 2 : 4;
+      else if (searchable.startsWith(needle)) tier = primary ? 3 : 5;
+      else if ((" " + name + " ").includes(wordNeedle)) tier = primary ? 6 : 8;
+      else tier = primary ? 7 : 9;
+      const extra = searchable.length - needle.length;
+      if (tier < bestTier || (tier === bestTier && extra < bestExtra)) {
+        bestTier = tier;
+        bestExtra = extra;
+      }
+    }
+    if (bestTier < 99) scored.push({ entry, tier: bestTier, extra: bestExtra });
   }
-  if (prefixes.size || contains.size) return [...new Set([...prefixes, ...contains])];
+  if (scored.length) {
+    scored.sort((a, b) => a.tier - b.tier || a.entry.kindRank - b.entry.kindRank
+      || a.extra - b.extra || a.entry.order - b.entry.order);
+    return scored.map((item) => item.entry.row);
+  }
 
   // Take the longest nonoverlapping names from pasted chat. Short individual
   // words create false matches in prices, abbreviations and player names.
@@ -596,7 +628,31 @@ function dictionaryMatches(text, { index, maxWords }) {
       break;
     }
   }
-  return [...embedded];
+  if (embedded.size) return [...embedded];
+
+  if (words.length > 1) {
+    const tokens = words.map((w) => compact ? w.replaceAll(" ", "") : w).filter(Boolean);
+    const tokenHits = [];
+    for (const entry of entries) {
+      let bestTier = 99, bestLen = 1e9;
+      for (let col = 0; col < entry.cols.length; col += 1) {
+        const name = entry.cols[col];
+        if (!name) continue;
+        const searchable = compact ? name.replaceAll(" ", "") : name;
+        if (!tokens.every((tok) => searchable.includes(tok))) continue;
+        const tier = primarySet.has(col) ? 0 : 1;
+        if (tier < bestTier || (tier === bestTier && searchable.length < bestLen)) {
+          bestTier = tier;
+          bestLen = searchable.length;
+        }
+      }
+      if (bestTier < 99) tokenHits.push({ entry, tier: bestTier, len: bestLen });
+    }
+    tokenHits.sort((a, b) => a.tier - b.tier || a.entry.kindRank - b.entry.kindRank
+      || a.len - b.len || a.entry.order - b.entry.order);
+    return tokenHits.map((item) => item.entry.row);
+  }
+  return [];
 }
 
 function dictionaryLanguage(code) {
@@ -656,7 +712,7 @@ function showDictionary() {
   }
 
   function search() {
-    const rows = dictionaryMatches(input.value, data);
+    const rows = dictionaryMatches(input.value, data, [english, pageLanguage]);
     showResults(rows, !dictionaryKey(input.value) ? "" : rows.length
       ? trF("{n} dictionary entries", { n: rows.length })
       : tr("No matching game names."));
