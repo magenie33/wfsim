@@ -69,18 +69,18 @@ addEventListener("message", (e) => {
 // and anything volatile in it rewrites every one of them on every build: a
 // clock did it once per run, a commit sha does it once per commit, and both
 // bury the diffs that matter under 386 identical one-line changes.
-const BUILD_ID = "574c165d";
+const BUILD_ID = "1f866c36";
 // …AND WHICH COMMIT, for a human reading the footer. It is NOT part of the
 // guard and never goes into the HTML: it changes on every commit, including the
 // ones that touch nothing this page serves. Drawn at boot instead.
-const BUILD_SHA = "c372319d+";
+const BUILD_SHA = "dc60761f+";
 /// …AND WHICH RELEASE — the one identifier that is comparable ACROSS SHELLS.
 ///
 /// `BUILD_ID` covers this file and the markup; a release covers the engine
 /// module too, which is where two clients disagreeing about a NUMBER actually
 /// differ. When a reader says "the desktop gives me something else", this is
 /// the string that answers it, so every shell prints it — docs/DISTRIBUTION.md.
-const RELEASE_ID = "f10a4848dd6e";
+const RELEASE_ID = "7e22d0ec61a1";
 /// …AND WHICH ENGINE: a digest of the code and data a number is computed from
 /// (`engine_id` in the site build), which two results must share to be compared
 /// run by run. Translations are not in it. The dev server's is `dev`.
@@ -1297,17 +1297,17 @@ const LOAD_CAUSES = ["glue", "network", "http", "cut", "compile", "memory", "dat
 /// THE ENGINE IS DOWNLOADED AND COMPILED ONCE A PAGE, and every worker is handed
 /// the compiled module — docs/WASM.md §"One engine a page". `build_site_app.py`
 /// writes in the hashed names and the size; the dev server serves no workers.
-const ENGINE_WASM = "/pkg/wfsim_wasm_bg.d64b992d9431.wasm";
+const ENGINE_WASM = "/pkg/wfsim_wasm_bg.fc5423096937.wasm";
 /// …AND ITS DATA: the module is code, and these packs are installed into every
 /// instance before its first call (docs/WASM.md §"Code and data"), so a data
 /// edit is a new pack and the module stays cached.
 const ENGINE_PACKS = ["/pkg/pack.data.a63e9814af4a.json"];
 /// The module's and the packs' bytes together, for the boot screen.
-const ENGINE_WASM_BYTES = 15813466;
+const ENGINE_WASM_BYTES = 15816526;
 /// THE ANSWERS THE BUILD ALREADY KNOWS, path to file (scripts/engine_views.mjs):
 /// a page reads its catalog from these and draws before the engine has
 /// downloaded, which then only has to be there by the first computation.
-const ENGINE_VIEWS = {"/api/meta": "/pkg/meta.cdd4dc02e853.json", "/api/i18n/names": "/pkg/i18n.names.2babdddd94d4.json", "/api/i18n/es": "/pkg/i18n.es.5a490fb782d5.json", "/api/i18n/es/cards": "/pkg/i18n.es.cards.7bd39d406b4b.json", "/api/i18n/ja": "/pkg/i18n.ja.a60216108e9d.json", "/api/i18n/ja/cards": "/pkg/i18n.ja.cards.c539e55ff8e2.json", "/api/i18n/ko": "/pkg/i18n.ko.ac0c78eda915.json", "/api/i18n/ko/cards": "/pkg/i18n.ko.cards.8a3d2f96a9d5.json", "/api/i18n/pt": "/pkg/i18n.pt.7be9da6138a9.json", "/api/i18n/pt/cards": "/pkg/i18n.pt.cards.113ccdbe7355.json", "/api/i18n/ru": "/pkg/i18n.ru.46bf3c53a374.json", "/api/i18n/ru/cards": "/pkg/i18n.ru.cards.fb6cfcc98aad.json", "/api/i18n/tc": "/pkg/i18n.tc.53f463ece41d.json", "/api/i18n/tc/cards": "/pkg/i18n.tc.cards.2bbb46ffce1b.json", "/api/i18n/zh": "/pkg/i18n.zh.cac0a3c779a4.json", "/api/i18n/zh/cards": "/pkg/i18n.zh.cards.aa78c754110f.json", "/api/warframe/catalog": "/pkg/warframes.8c95b4133bdd.json", "/api/catalogue": "/pkg/catalogue.ad702e06d824.json"};
+const ENGINE_VIEWS = {"/api/meta": "/pkg/meta.cdd4dc02e853.json", "/api/i18n/names": "/pkg/i18n.names.98d6174c56c9.json", "/api/i18n/es": "/pkg/i18n.es.2df1941eed89.json", "/api/i18n/es/cards": "/pkg/i18n.es.cards.7bd39d406b4b.json", "/api/i18n/ja": "/pkg/i18n.ja.06f75ab74541.json", "/api/i18n/ja/cards": "/pkg/i18n.ja.cards.c539e55ff8e2.json", "/api/i18n/ko": "/pkg/i18n.ko.d28ac276a915.json", "/api/i18n/ko/cards": "/pkg/i18n.ko.cards.8a3d2f96a9d5.json", "/api/i18n/pt": "/pkg/i18n.pt.c526420a5c5b.json", "/api/i18n/pt/cards": "/pkg/i18n.pt.cards.113ccdbe7355.json", "/api/i18n/ru": "/pkg/i18n.ru.860cd071be6c.json", "/api/i18n/ru/cards": "/pkg/i18n.ru.cards.fb6cfcc98aad.json", "/api/i18n/tc": "/pkg/i18n.tc.a7aaa25808bf.json", "/api/i18n/tc/cards": "/pkg/i18n.tc.cards.2bbb46ffce1b.json", "/api/i18n/zh": "/pkg/i18n.zh.b9241879a272.json", "/api/i18n/zh/cards": "/pkg/i18n.zh.cards.aa78c754110f.json", "/api/warframe/catalog": "/pkg/warframes.8c95b4133bdd.json", "/api/catalogue": "/pkg/catalogue.ad702e06d824.json"};
 /// A DOWNLOAD THAT RECEIVES NOTHING FOR THIS LONG IS CUT, so a stalled line ends
 /// in a failure the lanes can report rather than in lanes that wait for ever.
 const ENGINE_STALL_MS = 60_000;
@@ -1420,7 +1420,7 @@ async function enginePack(url) {
 /// is sent as its address instead, and that worker fetches its own; the packs
 /// always travel as bytes.
 function spawnEngine() {
-  const w = new Worker("/asset/worker.a7c812f2e680.js");
+  const w = new Worker("/asset/worker.e7b239624000.js");
   const failed = err => {
     w.terminate();
     w.dispatchEvent(new ErrorEvent("error", { message: String(err?.message || err), cancelable: true }));
@@ -11812,8 +11812,14 @@ function renderReminders() {
 
 // ---- DICTIONARY -------------------------------------------------------------
 
-const DICTIONARY_URL = "/asset/warframe-dictionary.d9ebbdaa513c.json";
+const DICTIONARY_URL = "/asset/warframe-dictionary.68f7fdf868f6.json";
 const DICTIONARY_PAGE_SIZE = 8;
+const DICTIONARY_KIND_RANK = {
+  Warframe: 0, Weapon: 1, Companion: 2, Mod: 3, Arcane: 4, Ability: 5,
+  Relic: 6, Blueprint: 7, Resource: 8, Quest: 9, Location: 10, Syndicate: 11,
+  Intrinsic: 12, Faction: 13, Wildlife: 14, Mission: 15, Enemy: 16, Item: 17,
+  Cosmetic: 18, Challenge: 19, Codex: 20,
+};
 let openDictionaryRoute;
 
 function dictionaryKey(text) {
@@ -11823,39 +11829,65 @@ function dictionaryKey(text) {
 }
 
 function dictionaryIndex(rows) {
-  const index = new Map(), byId = new Map();
+  const index = new Map(), byId = new Map(), entries = [];
   let maxWords = 1;
-  for (const row of rows) {
+  for (let i = 0; i < rows.length; i += 1) {
+    const row = rows[i];
     byId.set(row[0], row);
-    const keys = new Set(row.slice(2).filter(Boolean).map(dictionaryKey));
-    keys.delete("");
+    const cols = row.slice(2).map((name) => name ? dictionaryKey(name) : "");
+    entries.push({ row, cols, order: i, kindRank: DICTIONARY_KIND_RANK[row[1]] ?? 99 });
+    const keys = new Set(cols.filter(Boolean));
     for (const key of keys) {
       if (!index.has(key)) index.set(key, []);
       index.get(key).push(row);
       maxWords = Math.max(maxWords, key.split(" ").length);
     }
   }
-  return { index, byId, maxWords };
+  return { index, byId, entries, maxWords };
 }
 
-function dictionaryMatches(text, { index, maxWords }) {
+function dictionaryMatches(text, { index, entries, maxWords }, primaryCols = [0]) {
   const key = dictionaryKey(text);
   if (!key) return [];
-  if (index.has(key)) return index.get(key);
 
   const linked = [...text.matchAll(/[\[［]([^\]］]+)[\]］]/g)]
     .flatMap((match) => index.get(dictionaryKey(match[1])) || []);
   if (linked.length) return [...new Set(linked)];
 
-  const prefixes = new Set(), contains = new Set();
   const compact = /\p{Script=Han}/u.test(key);
   const needle = compact ? key.replaceAll(" ", "") : key;
-  for (const [name, rows] of index) {
-    const searchable = compact ? name.replaceAll(" ", "") : name;
-    const bucket = searchable.startsWith(needle) ? prefixes : searchable.includes(needle) ? contains : null;
-    if (bucket) for (const row of rows) bucket.add(row);
+  const wordPrefix = key + " ";
+  const wordNeedle = " " + key + " ";
+  const primarySet = new Set(primaryCols.filter((c) => c >= 0));
+  const scored = [];
+
+  for (const entry of entries) {
+    let bestTier = 99, bestExtra = 1e9;
+    for (let col = 0; col < entry.cols.length; col += 1) {
+      const name = entry.cols[col];
+      if (!name) continue;
+      const searchable = compact ? name.replaceAll(" ", "") : name;
+      if (!searchable.includes(needle)) continue;
+      const primary = primarySet.has(col);
+      let tier;
+      if (searchable === needle) tier = primary ? 0 : 1;
+      else if (name.startsWith(wordPrefix)) tier = primary ? 2 : 4;
+      else if (searchable.startsWith(needle)) tier = primary ? 3 : 5;
+      else if ((" " + name + " ").includes(wordNeedle)) tier = primary ? 6 : 8;
+      else tier = primary ? 7 : 9;
+      const extra = searchable.length - needle.length;
+      if (tier < bestTier || (tier === bestTier && extra < bestExtra)) {
+        bestTier = tier;
+        bestExtra = extra;
+      }
+    }
+    if (bestTier < 99) scored.push({ entry, tier: bestTier, extra: bestExtra });
   }
-  if (prefixes.size || contains.size) return [...new Set([...prefixes, ...contains])];
+  if (scored.length) {
+    scored.sort((a, b) => a.tier - b.tier || a.entry.kindRank - b.entry.kindRank
+      || a.extra - b.extra || a.entry.order - b.entry.order);
+    return scored.map((item) => item.entry.row);
+  }
 
   // Take the longest nonoverlapping names from pasted chat. Short individual
   // words create false matches in prices, abbreviations and player names.
@@ -11870,7 +11902,31 @@ function dictionaryMatches(text, { index, maxWords }) {
       break;
     }
   }
-  return [...embedded];
+  if (embedded.size) return [...embedded];
+
+  if (words.length > 1) {
+    const tokens = words.map((w) => compact ? w.replaceAll(" ", "") : w).filter(Boolean);
+    const tokenHits = [];
+    for (const entry of entries) {
+      let bestTier = 99, bestLen = 1e9;
+      for (let col = 0; col < entry.cols.length; col += 1) {
+        const name = entry.cols[col];
+        if (!name) continue;
+        const searchable = compact ? name.replaceAll(" ", "") : name;
+        if (!tokens.every((tok) => searchable.includes(tok))) continue;
+        const tier = primarySet.has(col) ? 0 : 1;
+        if (tier < bestTier || (tier === bestTier && searchable.length < bestLen)) {
+          bestTier = tier;
+          bestLen = searchable.length;
+        }
+      }
+      if (bestTier < 99) tokenHits.push({ entry, tier: bestTier, len: bestLen });
+    }
+    tokenHits.sort((a, b) => a.tier - b.tier || a.entry.kindRank - b.entry.kindRank
+      || a.len - b.len || a.entry.order - b.entry.order);
+    return tokenHits.map((item) => item.entry.row);
+  }
+  return [];
 }
 
 function dictionaryLanguage(code) {
@@ -11930,7 +11986,7 @@ function showDictionary() {
   }
 
   function search() {
-    const rows = dictionaryMatches(input.value, data);
+    const rows = dictionaryMatches(input.value, data, [english, pageLanguage]);
     showResults(rows, !dictionaryKey(input.value) ? "" : rows.length
       ? trF("{n} dictionary entries", { n: rows.length })
       : tr("No matching game names."));
@@ -41150,6 +41206,11 @@ async function readWarframeCatalog() {
   c.abilities.forEach((a) => over(a, "warframe_abilities"));
   c.artifact_mods.forEach((m) => over(m, "artifact_mods"));
   c.artifact_arcanes.forEach((a) => over(a, "artifact_arcanes"));
+  (c.focus || []).forEach((s) => {
+    if (s.artifact) over(s.artifact, "artifacts");
+    (s.nodes || []).forEach((n) => over(n, "focus_nodes"));
+    (s.waybound || []).forEach((w) => over(w, "focus_nodes"));
+  });
   (c.companion_mods || []).forEach((m) => over(m, "companion_mods"));
   (c.companion_parts || []).forEach((p) => over(p, "companion_parts"));
   WFCAT = c;
