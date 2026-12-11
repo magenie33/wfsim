@@ -1,0 +1,46 @@
+id: vondar_alt
+name: Vondar
+inherits: vondar
+form: alt_fire
+transform_group: vondar
+transforms_from: vondar
+co_behavior: additive_with_base_damage
+
+gauge_form:
+  single_shot: true
+  gauge:
+    charge_on: direct_hits
+    charges_to_fill: 18
+    max_rounds: 1
+  transmute_in_seconds: 0.0
+  transmute_out_seconds: 0.0
+
+unmodeled:
+  - "Each homing missile turns back after impact to strike a target up to three times; only the initial pass is simulated."
+
+attack:
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 125.0
+  fire_rate: 1.3333334
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
+  multishot: 6.0
+  multishot_adds_damage: true
+  ammo_cost: 0
+  crit_chance: 0.24
+  crit_multiplier: 2.0
+  status_chance: 0.31
+  punch_through_m: 0.0
+  infinite_body_punch_through: true
+  range_m: 625.0
+  falloff:
+    start_m: 30.0
+    end_m: 50.0
+    reduction: 0.7916667
+  damage: { impact: 192.0, puncture: 48.0 }
+
+source:
+  url: https://wiki.warframe.com/w/Vondar

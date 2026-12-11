@@ -624,6 +624,7 @@ pub struct BespokeSpec {
     pub overdrive_on_weakpoint_kill: Option<OverdriveSpec>,
     pub reload_return: Option<ReloadReturnSpec>,
     pub peacemaker_ramp: Option<PeacemakerRampSpec>,
+    pub exalted_additive_damage_multiplier: Option<f64>,
     pub dice_roll: Option<DiceRollSpec>,
     pub signature: Option<SignatureSpec>,
     pub stacking_buffs: Vec<WeaponStackingBuffSpec>,

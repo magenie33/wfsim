@@ -86,6 +86,21 @@ def export_urls():
             url = de_export.image_url(inames.get(m.group(1), ""))
             if url:
                 urls[m.group(2)] = url
+    for root, _dirs, files in os.walk(os.path.join(ROOT, "data", "warframe_abilities")):
+        for fn in files:
+            if not fn.endswith(".yaml"):
+                continue
+            with open(os.path.join(root, fn), encoding="utf-8") as fh:
+                text = fh.read()
+            icon = re.search(r"^icon:\s*(\S+\.(?:png|jpg|jpeg))", text, re.M)
+            iname = re.search(r"^internal_name:\s*(\S+)", text, re.M)
+            if not (icon and iname) or icon.group(1) in urls:
+                continue
+            tex = de_export.texture(iname.group(1))
+            if tex and tex.split("!")[0].rsplit("/", 1)[-1] == icon.group(1):
+                url = de_export.image_url(iname.group(1))
+                if url:
+                    urls[icon.group(1)] = url
     return urls
 
 
@@ -166,7 +181,8 @@ def main():
     urls = export_urls()
     urls.update({name: source[0] for name, source in EXTRACTED_ART.items()})
     jobs = [(n, urls.get(n)) for n in export_names] + [
-        (n, "https://wiki.warframe.com/w/Special:FilePath/" + n) for n in wiki_names
+        (n, urls.get(n) or ("https://wiki.warframe.com/w/Special:FilePath/" + n))
+        for n in wiki_names
     ]
     have = fetched = 0
     bad = []

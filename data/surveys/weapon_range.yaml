@@ -514,3 +514,7 @@ checked:
   balefire_charger_uncharged: { range: null, type: read, note: 'no Range row; Projectile' }
   glory_on_high: { range: null, type: read, note: 'no Range row; Projectile' }
   noctua: { range: null, type: read, note: 'no Range row; Projectile' }
+  corecracker: { range: null, type: read, note: 'no Range row; Projectile at 5000 m/s' }
+  corecracker_alt: { range: 60.0, type: read, note: 'WaveProjectile 60 m/s x 1.0 s MaxLife; 4.0 m explosion radius' }
+  vondar: { range: 600.0, type: read, note: 'WaveProjectile 150 m/s x 4.0 s MaxLife; falloff 20-30 m' }
+  vondar_alt: { range: 625.0, type: read, note: 'seeking Projectile 125 m/s x 5.0 s MaxLife; falloff 30-50 m' }

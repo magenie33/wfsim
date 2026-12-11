@@ -92,7 +92,7 @@ fn loads_all_26_secondary_arcanes() {
     // four Residual — which are FILED here and SEATED elsewhere. Ids are
     // globally unique across slots, so a directory is a filing decision;
     // `seats` is the equip rule, and theirs is a seat of their own.
-    assert_eq!(pool.len(), 27, "expected the full 27-arcane pool");
+    assert_eq!(pool.len(), 28, "expected the full 28-arcane pool");
     let kit = pool.iter().filter(|a| a.seats == ["kitgun"]).count();
     assert_eq!(kit, 8, "the four Pax and four Residual arcanes");
     // …AND EVERY OTHER ARCANE IS SEATED WHERE IT IS FILED. Asserted over

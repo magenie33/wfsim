@@ -2125,6 +2125,23 @@ weapons:
   zenistar_forward: 天顶之星
   zenistar_heavy_slam: 天顶之星
   zenistar_slide: 天顶之星
+  corecracker: 破核
+  corecracker_alt: 破核
+  dabormu: 达博姆
+  dabormu_block: 达博姆
+  dabormu_block_forward: 达博姆
+  dabormu_forward: 达博姆
+  dabormu_heavy: 达博姆
+  dabormu_heavy_slam: 达博姆
+  dabormu_slide: 达博姆
+  rain_and_shine: 阴晴
+  rain_and_shine_block: 阴晴
+  rain_and_shine_block_forward: 阴晴
+  rain_and_shine_forward: 阴晴
+  rain_and_shine_heavy: 阴晴
+  rain_and_shine_heavy_slam: 阴晴
+  vondar: 万噩
+  vondar_alt: 万噩
 
 enemies:
   demolisher_devourer: 爆破型吞噬者
@@ -2760,7 +2777,7 @@ mods:
   frost_jaw: 冰冻双颚
   hunter_synergy: 猎人 协力
   immunity_resistance: 免疫抵御
-  kinbound_gunslinger: 胞绊 神枪
+  kinbound_gunslinger: 胞绊 神枪手
   kinbound_hornet_strike: 胞绊 黄蜂螫刺
   magnetic_claws: 磁化利爪
   magnetic_strike: 磁力打击
@@ -2838,6 +2855,7 @@ arcanes:
   primary_darkshot: 主要·影击
   secondary_dauntless: 次要·英勇
   shotgun_chipflip: 霰弹枪逆转
+  secondary_targe: 次要·圆盾
 
 # Incarnon evolution names live in evolutions.yaml, beside their card text:
 # both come from the same hand transcription, and neither has an export.
@@ -2867,6 +2885,8 @@ abilities:
   arcane_crepuscular: 赋能·影袭
   arcane_glacier: 赋能·冰川
   arcane_rapport: 赋能·亲善
+  arcane_thermodynamic: 赋能·热学
+  blood_gambit: 血腥赌局
   reinforced_bond: 强固连结
   tenacious_bond: 坚韧连结
   eclipse: 黯然失色
@@ -3276,6 +3296,10 @@ warframe_abilities:
   event_horizon: "事件视界"
   gravitic_slash: "重力斩"
   lights_sanctuary: "光之圣域"
+  deadmans_hand: "死亡之牌"
+  takedown: "围剿"
+  blood_gambit: "血腥赌局"
+  corecracker: "破核"
 
 warframe_mods:
   adaptation: 适应
@@ -3679,6 +3703,8 @@ warframe_arcanes:
   arcane_investment: 赋能·积蓄
   arcane_rapport: 赋能·亲善
   arcane_transposition: 赋能·移位
+  arcane_barricade: 赋能·屏障
+  arcane_thermodynamic: 赋能·热学
 
 artifact_mods:
   da_ren: 达仁

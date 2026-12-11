@@ -1,0 +1,22 @@
+id: arcane_thermodynamic
+name: Arcane Thermodynamic
+frame: Arcane
+family: arcane_thermodynamic
+helminth: false
+scales_with: none
+duration_seconds: 20
+value: 2.40
+
+effects:
+  - kind: add_element
+    element: cold
+    value: 2.40
+  - kind: add_element
+    element: heat
+    value: 2.40
+
+unmodelled:
+  - "Energy and Health Orb pickups are not simulated: ticking this treats both 10-stack (+240% Cold and +240% Heat) 20 s windows as active."
+
+source:
+  url: https://wiki.warframe.com/w/Arcane_Thermodynamic

@@ -278,6 +278,12 @@ ui:
   "Relic refinement only (no drop boosters)": "Только улучшение реликвий (без усилителей)"
   "Mission/reward table only (no drop boosters)": "Только награды миссий (без усилителей)"
   "Pickups and regular enemy drops only; mission rewards and bosses excluded.": "Только подбор и обычные враги; награды миссий и боссы не учитываются."
+  "multishot, in the same sum a multishot mod is in — adds extra projectiles per shot (or damage on fixed-volley firearms), doubled on Corecracker": "мультивыстрел в одной сумме с модами мультивыстрела — добавляет снаряды за выстрел (или урон для оружия с фиксированным залпом), удваивается на Коркракере"
+  "Ability Strength scales a 1.25x damage multiplier inside the additive base-damage bucket.": "Сила способностей масштабирует множитель урона 1.25x внутри аддитивной корзины базового урона."
+  "Kill shots spawn an oversphere that fires three Tau beams dealing 7,500 Tau damage with guaranteed Tau status within 30 m (scaled by Ability Strength, Range, and Corecracker Multishot); oversphere beams are not simulated.": "Убийства создают сверхсферу, выпускающую три луча Тау на 7 500 урона Тау с гарантированным статусом Тау в радиусе 30 м (зависит от силы, зоны поражения и мультивыстрела Коркракера); лучи сверхсферы не симулируются."
+  "Each homing missile turns back after impact to strike a target up to three times; only the initial pass is simulated.": "Каждая самонаводящаяся ракета разворачивается после попадания и поражает цель до трёх раз; симулируется только первый проход."
+  "With 3 or more enemies within 5 m, gains +150% Finisher Damage and neutral combo hits have a 20% chance to stun targets onto Finisher prompts.": "При 3 и более врагах в радиусе 5 м даёт +150% к урону добивания, а удары нейтрального комбо с шансом 20% оглушают врагов для добивания."
+  "Slide attacks launch a 4 s orb (up to 3 active) that knocks enemies down and inflicts 3 Tau status stacks on contact plus 2 Tau status stacks every 0.5 s from sweeping beams within 5 m.": "Атаки в скольжении запускают сферу на 4 с (до 3 активных), опрокидывающую врагов и накладывающую 3 стака статуса Тау при касании и ещё по 2 стака статуса Тау каждые 0.5 с лучами в радиусе 5 м."
 effect_phrases:
   - ["\\bCritical Chance\\b", "Шанс крит. урона"]
   - ["\\bCritical Damage\\b", "Крит. урон"]

@@ -1,0 +1,13 @@
+id: arcane_thermodynamic
+name: "Arcane Thermodynamic"
+rarity: rare
+max_rank: 5
+internal_name: /Lotus/Upgrades/CosmeticEnhancers/Offensive/PickupOrbDmgBuff
+description: "On Energy Pickup:\n+24% Weapon Cold Damage. Stacks up to 10x. for 20s\nOn Health Pickup:\n+24% Weapon Heat Damage. Stacks up to 10x. for 20s"
+
+effects:
+  - kind: unmodelled
+    text: "On Energy Pickup: +24% Weapon Cold Damage (up to 10x for 20s). On Health Pickup: +24% Weapon Heat Damage (up to 10x for 20s)."
+
+source:
+  url: https://wiki.warframe.com/w/Arcane_Thermodynamic

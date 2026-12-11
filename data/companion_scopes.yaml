@@ -191,3 +191,12 @@ scopes:
   weapons:
   - chesa_claws
   default: chesa_kubrow
+- id: laika
+  companions:
+  - laika
+  weapons:
+  - stena_zix
+  default: laika
+  unmodelled_weapons:
+  - id: stena_zix
+    name: Stena-Zix

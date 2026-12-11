@@ -3356,6 +3356,12 @@ ui:
   "Relic refinement only (no drop boosters)": "僅受遺物精煉影響（不吃掉落加成）"
   "Mission/reward table only (no drop boosters)": "僅任務/輪次獎勵（不吃掉落加成）"
   "Pickups and regular enemy drops only; mission rewards and bosses excluded.": "僅拾取與一般敵人掉落生效，任務結算獎勵與 Boss 除外。"
+  "multishot, in the same sum a multishot mod is in — adds extra projectiles per shot (or damage on fixed-volley firearms), doubled on Corecracker": "多重射擊加成，與多重射擊 Mod 同乘區相加——提高每次射擊的彈片數（對固定齊射槍械則轉化為獨立傷害倍率），在破核上效果翻倍"
+  "Ability Strength scales a 1.25x damage multiplier inside the additive base-damage bucket.": "技能強度縮放 1.25x 傷害倍率，並併入基礎傷害加算乘區。"
+  "Kill shots spawn an oversphere that fires three Tau beams dealing 7,500 Tau damage with guaranteed Tau status within 30 m (scaled by Ability Strength, Range, and Corecracker Multishot); oversphere beams are not simulated.": "擊殺生成超光速球，向 30 公尺內敵人發射 3 道造成 7,500 Tau 傷害並必定觸發 Tau 異常的光束（受技能強度、範圍與破核多重射擊加成）；超光速球光束未模擬。"
+  "Each homing missile turns back after impact to strike a target up to three times; only the initial pass is simulated.": "每枚導引飛彈命中後會折返再次穿刺目標（最多命中 3 次）；目前僅模擬首次穿刺。"
+  "With 3 or more enemies within 5 m, gains +150% Finisher Damage and neutral combo hits have a 20% chance to stun targets onto Finisher prompts.": "5 公尺內存在 3 名及以上敵人時獲得 +150% 處決傷害，且中立連段命中有 20% 機率使目標眩暈並開放處決。"
+  "Slide attacks launch a 4 s orb (up to 3 active) that knocks enemies down and inflicts 3 Tau status stacks on contact plus 2 Tau status stacks every 0.5 s from sweeping beams within 5 m.": "滑行攻擊發射持續 4 秒的能量球（最多同時存在 3 顆），接觸時擊倒敵人並施加 3 層 Tau 異常狀態，同時每 0.5 秒以掃射光束對 5 公尺內敵人施加 2 層 Tau 異常狀態。"
 effect_phrases:
   - ["^slot ([0-9]+) is fixed to different mods in the start and final requirements$", "起點與最終要求在第 $1 槽固定了不同的 MOD"]
   - ["^arcane seat ([0-9]+) conflicts with the final requirements$", "第 $1 個賦能槽位的 pin 與最終要求衝突"]

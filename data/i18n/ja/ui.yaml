@@ -278,6 +278,12 @@ ui:
   "Relic refinement only (no drop boosters)": "レリック精錬のみ有効（ドロップブースター対象外）"
   "Mission/reward table only (no drop boosters)": "ミッション報酬のみ（ドロップブースター対象外）"
   "Pickups and regular enemy drops only; mission rewards and bosses excluded.": "ピックアップおよび通常敵ドロップのみ有効（ミッション報酬・ボス除く）。"
+  "multishot, in the same sum a multishot mod is in — adds extra projectiles per shot (or damage on fixed-volley firearms), doubled on Corecracker": "マルチショット MOD と同一加算枠のマルチショットボーナス — 発射弾数を増加（固定斉射銃ではダメージ倍率に変換）、Corecracker では効果2倍"
+  "Ability Strength scales a 1.25x damage multiplier inside the additive base-damage bucket.": "アビリティ威力が 1.25x ダメージ倍率をスケールし、基礎ダメージ加算枠に加算されます。"
+  "Kill shots spawn an oversphere that fires three Tau beams dealing 7,500 Tau damage with guaranteed Tau status within 30 m (scaled by Ability Strength, Range, and Corecracker Multishot); oversphere beams are not simulated.": "キル時にオーバースフィアを生成し、30 m 以内の敵に確定 Tau 状態異常付きの 7,500 Tau ダメージを与えるビームを 3 本発射（アビリティ威力・範囲・Corecracker マルチショットでスケール）；オーバースフィアのビームは未シミュレート。"
+  "Each homing missile turns back after impact to strike a target up to three times; only the initial pass is simulated.": "各ホーミングミサイルは着弾後に反転して同一ターゲットを最大 3 回攻撃します（初回ヒットのみシミュレート）。"
+  "With 3 or more enemies within 5 m, gains +150% Finisher Damage and neutral combo hits have a 20% chance to stun targets onto Finisher prompts.": "5 m 以内に敵が 3 体以上いる場合、フィニッシャーダメージ +150%、通常コンボ命中時に 20% の確率で敵をスタンさせフィニッシャー待機状態にします。"
+  "Slide attacks launch a 4 s orb (up to 3 active) that knocks enemies down and inflicts 3 Tau status stacks on contact plus 2 Tau status stacks every 0.5 s from sweeping beams within 5 m.": "スライディング攻撃で 4 秒間持続するオーブ（最大 3 個）を発射し、接触時にノックダウンと Tau 状態異常 3 スタックを与え、さらに 0.5 秒ごとに半径 5 m 内へビームで Tau 状態異常 2 スタックを付与します。"
 effect_phrases:
   - ["\\bCritical Chance\\b", "クリティカル率"]
   - ["\\bCritical Damage\\b", "クリティカルダメージ"]

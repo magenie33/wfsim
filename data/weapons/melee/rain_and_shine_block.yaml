@@ -1,0 +1,33 @@
+# see notes: melee_shared_package_actions
+id: rain_and_shine_block
+name: "Rain & Shine"
+# see notes: melee_from_the_modules
+inherits: rain_and_shine
+form: block
+transform_group: rain_and_shine
+co_behavior: additive_with_base_damage
+
+attack:
+  trigger: melee
+  shot_type: hit_scan
+  fire_rate: 1.1166667
+  multishot: 1.0
+  ammo_cost: 0
+  no_magazine: true
+  crit_chance: 0.27
+  crit_multiplier: 2.5
+  status_chance: 0.26
+  punch_through_m: 0.0
+  range_m: 1.25
+  follow_through: 0.9
+  heavy:
+    multiplier: 5.0
+    windup_seconds: 0.6
+  damage:
+    impact: 157.5
+    slash: 67.5
+  combo_script:
+    tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/FistMeleeTree
+    context: CC_GROUND
+source:
+  url: https://wiki.warframe.com/w/Rain_%26_Shine

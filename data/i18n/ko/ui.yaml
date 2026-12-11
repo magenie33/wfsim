@@ -278,6 +278,12 @@ ui:
   "Relic refinement only (no drop boosters)": "성유물 정제만 적용 (드롭 부스터 미적용)"
   "Mission/reward table only (no drop boosters)": "미션 보상만 해당 (드롭 부스터 미적용)"
   "Pickups and regular enemy drops only; mission rewards and bosses excluded.": "픽업 및 일반 적 드롭에만 적용되며 미션 보상과 보스는 제외됩니다."
+  "multishot, in the same sum a multishot mod is in — adds extra projectiles per shot (or damage on fixed-volley firearms), doubled on Corecracker": "멀티샷 모드와 같은 합연산 구간에 적용되는 멀티샷 보너스 — 발당 투사체 수를 증가시키며(고정 일제 사격 총기는 피해 배율로 전환), 코어크래커에는 2배로 적용됩니다"
+  "Ability Strength scales a 1.25x damage multiplier inside the additive base-damage bucket.": "어빌리티 위력이 1.25x 피해 배율을 스케일링하여 기본 피해 합연산 구간에 합산됩니다."
+  "Kill shots spawn an oversphere that fires three Tau beams dealing 7,500 Tau damage with guaranteed Tau status within 30 m (scaled by Ability Strength, Range, and Corecracker Multishot); oversphere beams are not simulated.": "처치 시 오버스피어를 생성하여 30 m 내 적에게 확정 타우 상태 이상을 동반한 7,500 타우 피해 광선 3줄기를 발사합니다(어빌리티 위력, 거리, 코어크래커 멀티샷 적용); 오버스피어 광선은 시뮬레이션되지 않습니다."
+  "Each homing missile turns back after impact to strike a target up to three times; only the initial pass is simulated.": "각 유도 미사일은 명중 후 선회하여 대상을 최대 3회 타격하며, 첫 번째 타격만 시뮬레이션됩니다."
+  "With 3 or more enemies within 5 m, gains +150% Finisher Damage and neutral combo hits have a 20% chance to stun targets onto Finisher prompts.": "5 m 내에 적이 3체 이상 있을 때 마무리 일격 피해 +150%를 얻으며 기본 콤보 타격 시 20% 확률로 적을 기절시켜 마무리 일격에 노출시킵니다."
+  "Slide attacks launch a 4 s orb (up to 3 active) that knocks enemies down and inflicts 3 Tau status stacks on contact plus 2 Tau status stacks every 0.5 s from sweeping beams within 5 m.": "슬라이드 공격 시 4초간 유지되는 구체(최대 3개)를 발사하여 접촉 시 적을 넘어뜨리고 타우 상태 이상 3중첩을 가하며, 0.5초마다 5 m 내 회전 광선으로 타우 상태 이상 2중첩을 부여합니다."
 effect_phrases:
   - ["\\bCritical Chance\\b", "치명타 확률"]
   - ["\\bCritical Damage\\b", "치명타 피해"]

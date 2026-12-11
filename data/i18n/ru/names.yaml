@@ -129,6 +129,7 @@ weapons:
   coda_synapse: "Синапс Кода"
   coda_tysis: "Тайсис Кода"
   convectrix: "Конвектрикс"
+  corecracker: "Ядрокол"
   corinth: "Коринф"
   corinth_prime: "Коринф Прайм"
   cortege: "Кортеж"
@@ -143,6 +144,7 @@ weapons:
   cyath_two_handed: "Циат"
   cycron: "Сикрон"
   cyngas: "Цингас"
+  dabormu: "Даборму"
   daikyu: "Дайкю"
   daikyu_prime: "Дайкю Прайм"
   dakra_prime: "Дакра Прайм"
@@ -467,6 +469,7 @@ weapons:
   quellor: "Кэллор"
   rabvee_one_handed: "Рабви"
   rabvee_two_handed: "Рабви"
+  rain_and_shine: "Дождь и Свет"
   rakta_ballistica: "Ракта баллистика"
   rakta_cernos: "Ракта Кернунн"
   rakta_dark_dagger: "Темный кинжал Ракта"
@@ -646,6 +649,7 @@ weapons:
   vitrica: "Витрика"
   volnus: "Вольнус"
   volnus_prime: "Вольнус Прайм"
+  vondar: "Вондар"
   vulcax: "Вулкакс"
   vulkar: "Вулкар"
   vulkar_wraith: "Вулкар Призрак"
@@ -746,6 +750,12 @@ mods:
   carnis_stinger: "Карнис: Жало"
   carving_mantis: "Секущий Богомол"
   catalyzer_link: "Связь с Катализатором"
+  caustic_ammo_chain: "Едкая цепь боеприпасов"
+  caustic_furor: "Едкий фурор"
+  caustic_ravage: "Едкое опустошение"
+  caustic_reach: "Едкий размах"
+  caustic_scope: "Едкий охват"
+  caustic_trigger: "Едкий курок"
   cautious_shot: "Продуманный Выстрел"
   charged_bullets: "Заряженные пули"
   charged_chamber: "Заряженный патронник"
@@ -762,7 +772,6 @@ mods:
   clip_delegation: "Переброска обоймы"
   coiling_viper: "Вьющаяся змея"
   collision_force: "Сбивающий удар"
-  combat_reload: "Боевая Перезарядка"
   combo_fury: "Комбо ярость"
   combo_killer: "Комбо убийца"
   combustion_beam: "Опаляющий Луч"
@@ -780,6 +789,7 @@ mods:
   corrupt_charge: "Разлагающий заряд"
   counterbalance: "Противовес"
   covert_lethality: "Смертоносная скрытность"
+  crack_shot: "Идеальный выстрел"
   crash_course: "Ударное направление"
   creeping_bullseye: "Мерзкое прицеливание"
   crimson_dervish: "Кровавый дервиш"
@@ -797,6 +807,7 @@ mods:
   deadly_efficiency: "Смертельная Эффективность"
   deadly_maneuvers: "Смертельные Манёвры"
   deadly_sequence: "Смертельная Последовательность"
+  death_sender: "Посланник смерти"
   decisive_judgement: "Окончательное решение"
   deep_freeze: "Глубокая заморозка"
   defiled_snapdragon: "Оскверненный Львиный Зев"
@@ -831,12 +842,12 @@ mods:
   entropy_flight: "Полёт Энтропии"
   entropy_spike: "Шип Энтропии"
   eroding_blight: "Энтропийная Гниль"
-  eximus_advantage: "Преимущество Эксимуса"
   expel_corpus: "Изгнание: Корпус"
   expel_grineer: "Изгнание: Гринир"
   expel_infested: "Изгнание: Заражённые"
   expel_orokin: "Изгнание: Орокин"
   expel_the_murmur: "Изгнание: Шёпот"
+  exploitation: "Эксплуатация"
   exposing_harpoon: "Ослабляющий Гарпун"
   fanged_fusillade: "Шквал клыков"
   fass_canticle: "Напев Фэза"
@@ -844,6 +855,7 @@ mods:
   fatal_acceleration: "Фатальное ускорение"
   fever_strike: "Лихорадочный удар"
   final_harbinger: "Предвестник конца"
+  final_mercy: "Последнее милосердие"
   finishing_touch: "Финальный штрих"
   firestorm: "Огненный шторм"
   flailing_branch: "Молотильня"
@@ -851,6 +863,7 @@ mods:
   flechette: "Игольчатые снаряды"
   flux_overdrive: "Потоковая Перегрузка"
   focus_energy: "Фокусировка энергии"
+  focus_fire: "Сфокусированный огонь"
   focus_radon: "Фокус Радон"
   focused_acceleration: "Фокусированное Ускорение"
   focused_defense: "Идеальная оборона"
@@ -932,6 +945,8 @@ mods:
   justice_blades: "Лезвия Справедливости"
   khra_canticle: "Напев Кхра"
   killing_blow: "Смертельный удар"
+  kinbound_gunslinger: "Сородичи: Стрелок"
+  kinbound_hornet_strike: "Сородичи: Удар осы"
   kinetic_ricochet: "Кинетический Рикошет"
   laser_sight: "Лазерный Прицел"
   lasting_purity: "Убежденная Чистота"
@@ -969,7 +984,6 @@ mods:
   mentors_legacy: "Наследие наставника"
   merciless_gunfight: "Беспощадная перестрелка"
   metal_auger: "Металлический бур"
-  metamorphic_magazine: "Метаморфозный Магазин"
   meticulous_aim: "Дотошное Прицеливание"
   modified_munitions: "Модифицированные боеприпасы"
   molten_impact: "Обжигающий удар"
@@ -988,6 +1002,7 @@ mods:
   north_wind: "Северный ветер"
   opportunitys_reach: "Достижение возможности"
   organ_shatter: "Крушитель органов"
+  overkill: "Сверхубийство"
   overpressured_rounds: "Высокоимпульсные Патроны"
   overview: "Обзор"
   pain_points: "Болевые точки"
@@ -1004,6 +1019,7 @@ mods:
   pistol_elementalist: "Элементалист: Пистолет"
   pistol_gambit: "Пистолетный гамбит"
   pistol_pestilence: "Чумной пистолет"
+  point_attraction: "Точечное Привлечение"
   point_blank: "В упор"
   point_strike: "Точечный удар"
   pointed_wind: "Острый ветер"
@@ -1084,7 +1100,6 @@ mods:
   quickening: "Ускоряющий"
   radiated_reload: "Радиационная перезарядка"
   radon_claws: "Радоновые Когти"
-  range_advantage: "Преимущество Дистанции"
   ravage: "Опустошение"
   razor_shot: "Выстрел лезвием"
   reach: "Размах"
@@ -1122,7 +1137,13 @@ mods:
   seismic_wave: "Сейсмическая волна"
   semi_pistol_cannonade: "Канонада: полу-пистолет"
   semi_rifle_cannonade: "Канонада: полувинтовка"
-  semi_shotgun_cannonade: "Канонада: дробовик"
+  semi_shotgun_cannonade: "Канонада: полуавт. дробовик"
+  sensate_barrel: "Сенсорный ствол"
+  sensate_claws: "Сенсорные когти"
+  sensate_rounds: "Сенсорные патроны"
+  sensate_shell: "Сенсорный снаряды"
+  sensate_shot: "Сенсорный выстрел"
+  sensate_strike: "Сенсорные удар"
   sentient_barrage: "Шквал Владеющего Разумом"
   sentient_incision: "Разрез Владеющих Разумом"
   sentient_surge: "Всплеск Владеющего Разумом"
@@ -1255,27 +1276,6 @@ mods:
   xata_invocation: "Призыв Ксеты"
   zazvat_kar: "Зазват-Кар"
   zodiac_shred: "Зодиакальное Кромсание"
-  caustic_ammo_chain: Caustic Ammo Chain
-  caustic_furor: Caustic Furor
-  caustic_ravage: Caustic Ravage
-  caustic_reach: Caustic Reach
-  caustic_scope: Caustic Scope
-  caustic_trigger: Caustic Trigger
-  crack_shot: Crack Shot
-  focus_fire: Focus Fire
-  kinbound_gunslinger: Kinbound Gunslinger
-  kinbound_hornet_strike: Kinbound Hornet Strike
-  overkill: Overkill
-  death_sender: Death Sender
-  exploitation: Exploitation
-  final_mercy: Final Mercy
-  point_attraction: Point Attraction
-  sensate_barrel: Sensate Barrel
-  sensate_claws: Sensate Claws
-  sensate_rounds: Sensate Rounds
-  sensate_shell: Sensate Shell
-  sensate_shot: Sensate Shot
-  sensate_strike: Sensate Strike
 
 arcanes:
   akimbo_slip_shot: "Парный скользящий выстрел"
@@ -1305,11 +1305,13 @@ arcanes:
   melee_fortification: "Укрепление ближнего боя"
   melee_influence: "Влияние ближнего боя"
   melee_retaliation: "Возмездие ближнего боя"
+  melee_scourge: "Бич ближнего боя"
   melee_vortex: "Вихрь ближнего боя"
   primary_blight: "Основная пагубность"
   primary_bulwark: "Основной Бруствер"
   primary_compression: "Первичная Компрессия"
   primary_crux: "Основная точка"
+  primary_darkshot: "Основной выстрел вслепую"
   primary_deadhead: "Основной выстрел в голову"
   primary_debilitate: "Основное Ослабление"
   primary_dexterity: "Основная Ловкость"
@@ -1320,6 +1322,7 @@ arcanes:
   primary_overcharge: "Основной Перезаряд"
   primary_plated_round: "Основная пулевая броня"
   secondary_cryogenic: "Вторичный Криогенез"
+  secondary_dauntless: "Вторичное Бесстрашие"
   secondary_deadhead: "Вторичный выстрел в голову"
   secondary_dexterity: "Вторичная Ловкость"
   secondary_encumber: "Вторичное обременение"
@@ -1331,11 +1334,9 @@ arcanes:
   secondary_outburst: "Вторичный взрыв"
   secondary_shiver: "Вторичная дрожь"
   secondary_surge: "Вторичный всплеск"
+  secondary_targe: "Вторичный щит"
+  shotgun_chipflip: "Орёл или решка для дробовика"
   shotgun_vendetta: "Вендетта дробовика"
-  melee_scourge: Melee Scourge
-  primary_darkshot: Primary Darkshot
-  secondary_dauntless: Secondary Dauntless
-  shotgun_chipflip: Shotgun Chipflip
 
 auras:
   aerodynamic: "Аэродинамика"
@@ -1345,6 +1346,7 @@ auras:
   corrosive_projection: "Коррозийный выброс"
   dead_eye: "Меткий стрелок"
   dreamers_bond: "Связь сновидца"
+  elemental_focus: "Элементальный фокус"
   emp_aura: "ЭМИ Аура"
   empowered_blades: "Запитанные Клинки"
   enemy_radar: "Детектор противника"
@@ -1363,6 +1365,7 @@ auras:
   rejuvenation: "Омоложение"
   rifle_amp: "Усилитель: Винтовка"
   rifle_scavenger: "Добытчик: Винтовки"
+  sentient_training: "Выучка Владеющих Разумом"
   shepherd: "Пастырь"
   shield_disruption: "Разрушение щита"
   shotgun_amp: "Усилитель: Дробовик"
@@ -1375,8 +1378,6 @@ auras:
   swift_momentum: "Проворный Момент"
   toxin_resistance: "Сопротивление токсинам"
   worthy_comradery: "Достойное товарищество"
-  sentient_training: Sentient Training
-  elemental_focus: Elemental Focus
 
 warframe_mods:
   abating_link: "Ослабляющая Связь"
@@ -1411,6 +1412,7 @@ warframe_mods:
   battering_maneuver: "Сбивающий манёвр"
   beguiling_lantern: "Манящий Фонарь"
   biting_frost: "Кусачий Мороз"
+  blazing_glory: "Сияние Славы"
   blazing_pillage: "Пылающий Грабёж"
   blending_talons: "Измельчающие Когти"
   blind_rage: "Слепая ярость"
@@ -1470,6 +1472,7 @@ warframe_mods:
   equilibrium: "Равновесие"
   escape_velocity: "Бегство"
   eternal_war: "Вечная Война"
+  evasive_recovery: "Уклоняющееся восстановление"
   everlasting_ward: "Вечный Страж"
   exothermic: "Экзотермика"
   explosive_legerdemain: "Взрывной Обман"
@@ -1596,6 +1599,7 @@ warframe_mods:
   pyroclastic_flow: "Пирокластерный Поток"
   radiant_finish: "Блестящее Завершение"
   rage: "Гнев"
+  rakhalis_charge: "Галоп Ракхали"
   rapid_resilience: "Стремительная стойкость"
   razor_mortar: "Смертоносный миномёт"
   razorwing_blitz: "Блиц Бритвокрыла"
@@ -1604,8 +1608,10 @@ warframe_mods:
   recharge_barrier: "Барьер Перезарядки"
   recrystalize: "Рекристаллизация"
   redirection: "Перенаправление"
+  redline_barrage: "Шквал Красной Черты"
   reflection: "Отражение"
   reflex_guard: "Защитный рефлекс"
+  regenerating_vitality: "Восстанавливающая живучесть"
   regenerative_molt: "Лечебная Линька"
   reinforcing_stomp: "Укрепляющий Топот"
   rending_turn: "Разрывающий поворот"
@@ -1683,6 +1689,7 @@ warframe_mods:
   umbral_fiber: "Стальное Волокно Умбра"
   umbral_intensify: "Усиление Умбра"
   umbral_vitality: "Живучесть Умбра"
+  undying_rampage: "Неугасающая ярость"
   undying_will: "Неумолимая воля"
   untime_rift: "Вневременной Разлом"
   valence_formation: "Валентный ряд"
@@ -1703,12 +1710,6 @@ warframe_mods:
   warriors_rest: "Отдых воина"
   wrath_of_ukko: "Гнев Укко"
   wrecking_wall: "Разрушающая стена"
-  blazing_glory: Blazing Glory
-  evasive_recovery: Evasive Recovery
-  rakhalis_charge: Rakhali's Charge
-  redline_barrage: Redline Barrage
-  regenerating_vitality: Regenerating Vitality
-  undying_rampage: Undying Rampage
 
 warframe_arcanes:
   arcane_acceleration: "Мистическое ускорение"
@@ -1717,6 +1718,7 @@ warframe_arcanes:
   arcane_arachne: "Мистический арахнид"
   arcane_avenger: "Мистический мститель"
   arcane_awakening: "Мистическое пробуждение"
+  arcane_barricade: "Мистическая баррикада"
   arcane_barrier: "Мистический барьер"
   arcane_battery: "Мистическая батарейка"
   arcane_bellicose: "Мистический воитель"
@@ -1733,8 +1735,10 @@ warframe_arcanes:
   arcane_energize: "Мистическая зарядка"
   arcane_eruption: "Мистический взрыв"
   arcane_escapist: "Мистический уворот"
+  arcane_excision: "Мистическое Изгнание"
   arcane_expertise: "Мистическая экспертиза"
   arcane_fury: "Мистическая ярость"
+  arcane_glacier: "Мистический Ледник"
   arcane_grace: "Мистическая благодать"
   arcane_guardian: "Мистический страж"
   arcane_healing: "Мистическое заживление"
@@ -1743,6 +1747,7 @@ warframe_arcanes:
   arcane_ice_storm: "Мистическая Ледяная Буря"
   arcane_impetus: "Мистический толчок"
   arcane_intention: "Мистическое намерение"
+  arcane_investment: "Мистическая Инвестиция"
   arcane_momentum: "Мистический момент"
   arcane_nullifier: "Мистическое обнуление"
   arcane_persistence: "Мистическая устойчивость"
@@ -1753,6 +1758,7 @@ warframe_arcanes:
   arcane_primary_charger: "Мистический усилитель винтовок"
   arcane_pulse: "Мистический импульс"
   arcane_rage: "Мистический гнев"
+  arcane_rapport: "Мистическое Откровение"
   arcane_reaper: "Мистический жнец"
   arcane_resistance: "Мистическое сопротивление"
   arcane_rise: "Мистический восход"
@@ -1761,6 +1767,8 @@ warframe_arcanes:
   arcane_strike: "Мистический удар"
   arcane_tanker: "Мистический танк"
   arcane_tempo: "Мистический темп"
+  arcane_thermodynamic: "Мистическая Термодинамика"
+  arcane_transposition: "Мистическая транспозиция"
   arcane_trickery: "Мистический обман"
   arcane_truculence: "Мистическая Жестокость"
   arcane_ultimatum: "Мистический ультиматум"
@@ -1775,11 +1783,6 @@ warframe_arcanes:
   theorem_contagion: "Теорема Контагиозности"
   theorem_demulcent: "Теорема Болеутоления"
   theorem_infection: "Теорема Заражения"
-  arcane_excision: Arcane Excision
-  arcane_glacier: Arcane Glacier
-  arcane_investment: Arcane Investment
-  arcane_rapport: Arcane Rapport
-  arcane_transposition: Arcane Transposition
 
 artifact_mods:
   da_ren: "Да-Рен"
@@ -1815,15 +1818,24 @@ companion_mods:
   anti_grav_array: "Антигравитационное Поле"
   anti_grav_grenade: "Антигравитационная Граната"
   arc_coil: "Электрическая дуга"
+  assassin_posture: "Поведение: Убийца"
   assault_mode: "Атакующий режим"
   astral_bond: "Астральная связь"
   auto_omni: "Авто Омни"
+  balanced_posture: "Поведение: Баланс"
+  bell_ringer: "Звонарь"
+  bite: "Укус"
   blast_shield: "Взрывной Щит"
+  bloodthirst: "Кровожадность"
   botanist: "Ботаник"
+  brute_conditioning: "Тренировка жестокости"
+  burning_claws: "Пылающие Когти"
   calculated_redirection: "Просчитанное перенаправление"
   calculated_shot: "Просчитанный выстрел"
   cats_eye: "Кошачий глаз"
+  caustic_furor: "Едкий фурор"
   charm: "Талисман"
+  chilling_claws: "Леденящие Когти"
   contagious_bond: "Заразная связь"
   coolant_leak: "Утечка охлаждения"
   cordon: "Кордон"
@@ -1831,12 +1843,15 @@ companion_mods:
   crescent_charge: "Серповидный Заряд"
   crescent_devolution: "Серповидная Деградация"
   crowd_dispersion: "Рассеивание толпы"
+  cull_the_weak: "Естественный отбор"
   detect_vulnerability: "Обнаружена Уязвимость"
   dig: "Раскоп"
+  disabling_conditioning: "Тренировка отключения"
   diversified_denial: "Диверсифицированное отрицание"
   draining_bite: "Истощающий укус"
   duplex_bond: "Двойная связь"
   electro_pulse: "Электрический импульс"
+  elusive_posture: "Поведение: Уклонение"
   endoparasitic_vector: "Эндопаразитический переносчик"
   energy_generator: "Генератор энергии"
   enhanced_vitality: "Улучшенная живучесть"
@@ -1847,7 +1862,10 @@ companion_mods:
   ferocity: "Свирепость"
   fetch: "Апорт!"
   fired_up: "С огоньком"
+  flame_gland: "Огненная Железа"
   focused_prospectus: "Целевой Проспект"
+  frenzied_posture: "Поведение: Бешенство"
+  frost_jaw: "Холодная Пасть"
   ghost: "Призрак"
   guardian: "Защитник"
   hard_engage: "Грубое Вмешательство"
@@ -1856,7 +1874,9 @@ companion_mods:
   hunt: "Травля"
   hunter_command: "Приказ Охотника"
   hunter_recovery: "Восстановление Охотника"
+  hunter_synergy: "Синергия Охотника"
   iatric_mycelium: "Лечебный Мицелий"
+  immunity_resistance: "Иммунное сопротивление"
   infectious_bite: "Инфицирующий Укус"
   investigator: "Исследователь"
   link_fiber: "Волоконная связь"
@@ -1865,8 +1885,11 @@ companion_mods:
   looter: "Грабитель"
   loyal_companion: "Лояльный спутник"
   loyal_retriever: "Верный искатель"
+  magnetic_claws: "Магнитные когти"
+  magnetic_strike: "Магнитный удар"
   manifold_bond: "Разнородная связь"
   martyr_symbiosis: "Симбиоз Мученика"
+  maul: "Кувалда"
   mecha_overdrive: "Мех-Форсаж"
   mecha_recharge: "Мех-Зарядка"
   medi_pet_kit: "Аптечка для питомца"
@@ -1883,13 +1906,17 @@ companion_mods:
   pack_leader: "Вожак стаи"
   panzer_devolution: "Деградация Панциря"
   paralytic_spores: "Парализующие Споры"
+  persistent_posture: "Поведение: Настойчивость"
   pounce: "Наскок"
+  precision_conditioning: "Тренировка Точности"
   primed_animal_instinct: "Животный Инстинкт Прайм"
   primed_pack_leader: "Вожак стаи Прайм"
   primed_regen: "Регенерация Прайм"
   proboscis: "Хоботок"
   prosperous_retriever: "Процветающая ищейка"
   protect: "Защита"
+  protector_posture: "Поведение: Защита"
+  radon_claws: "Радоновые Когти"
   reawaken: "Пробуждение"
   reflect: "Отражение: Кават"
   reflex_denial: "Рефлекторное Отрицание"
@@ -1909,9 +1936,13 @@ companion_mods:
   security_override: "Подавление Защиты"
   seismic_bond: "Сейсмическая связь"
   self_destruct: "Самоуничтожение"
+  sensate_claws: "Сенсорные когти"
+  sepsis_claws: "Отравленные Когти"
   sharpened_claws: "Наточенные когти"
   shelter: "Приют"
   shield_charger: "Зарядник Щита"
+  shock_collar: "Шоковый Ошейник"
+  shocking_claws: "Шокирующие Когти"
   shockwave_actuators: "Ударные Приводы"
   sly_devolution: "Пронырливая Деградация"
   spare_parts: "Запасные части"
@@ -1920,6 +1951,7 @@ companion_mods:
   strain_eruption: "Штамм Сыпи"
   strain_fever: "Штамм Лихорадки"
   survival_instinct: "Инстинкт Выживания"
+  swipe: "Замах"
   synergized_prospectus: "Синергетический Проспект"
   synth_deconstruct: "Синт-Расщепление"
   synth_fiber: "Синт-Волокно"
@@ -1936,40 +1968,11 @@ companion_mods:
   unleashed: "Отпуск с привязи"
   vacuum: "Вакуум"
   vaporize: "Испаритель"
+  venom_teeth: "Ядовитые Клыки"
   vicious_bond: "Порочная связь"
   viral_quills: "Вирусные Иглы"
   volatile_parasite: "Летучий Паразит"
   whiplash_mine: "Кнутовая Мина"
-  assassin_posture: "Поведение: Убийца"
-  balanced_posture: "Поведение: Баланс"
-  bell_ringer: Звонарь
-  bite: Укус
-  bloodthirst: Кровожадность
-  brute_conditioning: Тренировка жестокости
-  burning_claws: Пылающие Когти
-  caustic_furor: Caustic Furor
-  chilling_claws: Леденящие Когти
-  cull_the_weak: Естественный отбор
-  disabling_conditioning: Тренировка отключения
-  elusive_posture: "Поведение: Уклонение"
-  flame_gland: Огненная Железа
-  frenzied_posture: "Поведение: Бешенство"
-  frost_jaw: Холодная Пасть
-  hunter_synergy: Синергия Охотника
-  immunity_resistance: Иммунное сопротивление
-  magnetic_claws: Магнитные когти
-  magnetic_strike: Магнитный удар
-  maul: Кувалда
-  persistent_posture: "Поведение: Настойчивость"
-  precision_conditioning: Тренировка Точности
-  protector_posture: "Поведение: Защита"
-  radon_claws: Радоновые Когти
-  sepsis_claws: Отравленные Когти
-  shock_collar: Шоковый Ошейник
-  shocking_claws: Шокирующие Когти
-  swipe: Замах
-  venom_teeth: Ядовитые Клыки
-  sensate_claws: Sensate Claws
 
 companions:
   adarza_kavat: "Кават: Адарза"
@@ -1985,6 +1988,7 @@ companions:
   helios_prime: "Гелиос Прайм"
   helminth_charger: "Гельминтов инфестоид"
   huras_kubrow: "Хурас кубрау"
+  laika: "Лайка"
   medjay_predasite: "Придазит-Меджай"
   nautilus: "Наутилус"
   nautilus_prime: "Наутилус Прайм"
@@ -2079,6 +2083,7 @@ warframe_abilities:
   blazing_chakram: "Пылающий Чакрам"
   blessing: "Благословение"
   blood_altar: "Алтарь Крови"
+  blood_gambit: "Кровавый Гамбит"
   bloodletting: "Кровопускание"
   breach_surge: "Всплеск Пробоя"
   brightbonnet: "Живогриб"
@@ -2096,6 +2101,7 @@ warframe_abilities:
   collective_curse: "Проклятие рода"
   condemn: "Порицание"
   containment_wall: "Сдерживающая стена"
+  corecracker: "Ядрокол"
   coronal_ejection: "Корональный выброс"
   covenant: "Завет"
   crucible_blast: "Разрыв горнила"
@@ -2103,6 +2109,7 @@ warframe_abilities:
   crystallize: "Кристаллизация"
   danse_macabre: "Пляска Смерти"
   dark_verse: "Куплет тьмы"
+  deadmans_hand: "Рука Мертвеца"
   decoy: "Приманка"
   defy: "Отрицание"
   demonium: "Демониум"
@@ -2305,6 +2312,7 @@ warframe_abilities:
   switch_teleport: "Транспозиция"
   symphony_of_mercy: "Симфония милосердия"
   tail_wind: "Попутный Ветер"
+  takedown: "Облава"
   tectonics: "Тектоника"
   teleport: "Телепорт"
   tempest_barrage: "Грозовой Шквал"
@@ -2340,21 +2348,3 @@ warframe_abilities:
   wrathful_advance: "Неистовый шаг"
   wyrd_scythes: "Фатальные серпы"
   xatas_whisper: "Шепот Ксеты"
-
-damage_types:
-  impact: "Удар"
-  puncture: "Пронзание"
-  slash: "Разрез"
-  cold: "Холод"
-  electricity: "Электричество"
-  heat: "Огонь"
-  toxin: "Токсин"
-  blast: "Взрыв"
-  corrosive: "Коррозия"
-  gas: "Газ"
-  magnetic: "Магнит"
-  radiation: "Радиация"
-  viral: "Вирус"
-  true: "Истинный"
-  void: "Бездна"
-  tau: "Тау"

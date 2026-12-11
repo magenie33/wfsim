@@ -1,0 +1,31 @@
+# see notes: generated_ability
+id: takedown
+name: "Takedown"
+frame: brysko
+slot: 2
+energy_cost: 25
+internal_name: /Lotus/Powersuits/Brysko/Abilities/BryskoHoundAbility
+icon: BryskoTakedown.png
+description: "Command Brysko's trusty hound Laika to round up nearby enemies, slowly drawing them in. Damage to any ensnared foe is distributed to all those afflicted."
+
+# see notes: warframe_ability_scaling
+stats:
+  - id: range
+    label: Range
+    value: 8
+    unit: m
+    scales_with: range
+  - id: duration
+    label: Duration
+    value: 10
+    unit: seconds
+    scales_with: duration
+  - id: damage_redirection
+    label: Damage Redirection
+    value: 0.5
+    unit: pct
+    scales_with: strength
+    cap: 1.0
+
+source:
+  url: https://wiki.warframe.com/w/Takedown

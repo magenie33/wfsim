@@ -1,0 +1,14 @@
+id: secondary_targe
+name: Secondary Targe
+rarity: rare
+max_rank: 5
+internal_name: /Lotus/Upgrades/CosmeticEnhancers/Defensive/ShieldBreakWeakpointKills
+description: "On Shield Break:\nFor 3s, Weak Point kills restore +X% of max Shields."
+
+effects:
+  - kind: out_of_scope
+    rank0: 0.08
+    rankMax: 0.48
+
+source:
+  url: https://wiki.warframe.com/w/Secondary_Targe

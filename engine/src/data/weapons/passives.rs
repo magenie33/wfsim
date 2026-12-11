@@ -258,6 +258,11 @@ pub fn passive_lines(weapon: &str) -> Vec<String> {
                 pm.max_shots
             ));
         }
+        if let Some(m) = b.exalted_additive_damage_multiplier {
+            out.push(format!(
+                "Ability Strength scales a {m:.2}x damage multiplier inside the additive base-damage bucket.",
+            ));
+        }
         if let Some(pr) = b.perfect_reload {
             out.push(format!(
                 "Active reload at {:.0}% of reload progress finishes the reload early and loads +{:.0}% Heat rounds{} until the next reload.",

@@ -1,0 +1,65 @@
+id: vondar
+name: Vondar
+slot: primary
+weapon_type: primary
+class: shotgun
+form: base
+default_form: true
+transform_group: vondar
+transforms_to: vondar_alt
+mod_pools: [primary, shotgun]
+mastery_rank: 14
+max_rank: 30
+
+accuracy: 100.0
+disposition: 1.2
+polarities: [naramon, madurai]
+riven_family: Vondar
+traits: [sentient, semi_auto]
+internal_name: /Lotus/Weapons/Sentients/SentBryskoShotgun/SentBryskoShotgunPlayer
+weakness_bonus: 0.2
+noise: alarming
+ammo_type: primary
+ammo_max: 60
+ammo_pickup: 3
+magazine: 12
+reload_seconds: 2.5
+
+co_behavior: additive_with_base_damage
+
+modes:
+  - id: cycle
+    name: "Full-charge alt-fire cycle"
+    about: "Fire the primary until 18 direct hits fill the gauge, fire the homing missile barrage once, then repeat."
+    cycle_with: vondar_alt
+    rules:
+      - { action: { do: reload }, when: { if: cannot_fire } }
+      - { action: { do: alt_fire }, when: { if: always } }
+      - { action: { do: shoot }, when: { if: always } }
+
+attack:
+  spread:
+    min_deg: 0.0
+    max_deg: 0.0
+  trigger: semi_auto
+  shot_type: projectile
+  projectile_speed_mps: 150.0
+  fire_rate: 1.3333334
+  refire: {"kind": "semi_automatic", "skip_wait_on_empty": true}
+  multishot: 6.0
+  multishot_adds_damage: true
+  ammo_cost: 1
+  crit_chance: 0.27
+  crit_multiplier: 2.3
+  status_chance: 0.11
+  punch_through_m: 0.0
+  infinite_body_punch_through: true
+  range_m: 600.0
+  falloff:
+    start_m: 20.0
+    end_m: 30.0
+    reduction: 0.84375
+  damage: { impact: 102.4, puncture: 25.6 }
+
+source:
+  url: https://wiki.warframe.com/w/Vondar

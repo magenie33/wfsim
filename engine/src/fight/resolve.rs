@@ -572,7 +572,13 @@ pub(super) fn resolve_the_shot(
             + if ms_locked {
                 0.0
             } else {
-                scaled_ms_base * arc.total(&params.arcane.buffs, ArcGrant::Multishot, t)
+                scaled_ms_base
+                    * (arc.total(&params.arcane.buffs, ArcGrant::Multishot, t)
+                        + crate::data::abilities::multishot_for_weapon_at(
+                            &params.abilities_now(),
+                            t,
+                            active.summoned_by,
+                        ))
             }
             // Final Fusillade: a FLAT add on the magazine's last round. It
             // joins `ms_eff` rather than the multishot BUCKET because the
@@ -590,7 +596,13 @@ pub(super) fn resolve_the_shot(
             // carried a second time so the two copies cannot disagree.
             + if last_round && active.base_multishot_on_last_round > 0.0 && !ms_locked {
                 active.base_multishot_on_last_round
-                    * (ms_bucket_ratio + arc.total(&params.arcane.buffs, ArcGrant::Multishot, t))
+                    * (ms_bucket_ratio
+                        + arc.total(&params.arcane.buffs, ArcGrant::Multishot, t)
+                        + crate::data::abilities::multishot_for_weapon_at(
+                            &params.abilities_now(),
+                            t,
+                            active.summoned_by,
+                        ))
             } else {
                 0.0
             }

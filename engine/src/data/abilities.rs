@@ -137,6 +137,12 @@ pub enum AbilityEffect {
     /// Arcane Glacier: additive weapon Condition Overload damage bonus against
     /// targets currently afflicted by Cold status.
     ColdVictimConditionOverload(f64),
+    /// Additive weapon multishot bonus (`WEAPON_FIRE_ITERATIONS` `STACKING_MULTIPLY`),
+    /// optionally doubled on a named summoned Exalted weapon (Brysko's Blood Gambit on Corecracker).
+    Multishot {
+        bonus: f64,
+        doubled_on_summoned_by: Option<&'static str>,
+    },
 }
 
 /// One selectable buff, as the data declares it.
@@ -306,9 +312,12 @@ struct EffectFile {
     /// True when the buff does not apply while a firearm is in Incarnon Form.
     #[serde(default)]
     excludes_incarnon_form: bool,
-    /// True when battery firearms and zero-ammo-cost Tomes cannot receive this buff (Resupply).
+    /// True when the buff applies to battery firearms and zero-ammo-cost Tomes cannot receive this buff (Resupply).
     #[serde(default)]
     excludes_battery: bool,
+    /// Summoning ability id whose Exalted weapon doubles a multishot grant (Blood Gambit -> `corecracker`).
+    #[serde(default)]
+    doubled_on_summoned_by: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -480,6 +489,10 @@ pub fn all() -> &'static [AbilityDef] {
                         "fire_rate" => AbilityEffect::FireRate(v),
                         "base_damage" => AbilityEffect::BaseDamage(v),
                         "cold_victim_condition_overload" => AbilityEffect::ColdVictimConditionOverload(v),
+                        "multishot" => AbilityEffect::Multishot {
+                            bonus: v,
+                            doubled_on_summoned_by: ef.doubled_on_summoned_by.map(leak),
+                        },
                         "extra_hit" => {
                             let elemental_ammo = match ef.elemental_ammo_priority.as_deref() {
                                 None => None,
@@ -687,6 +700,10 @@ pub fn resolve(
                 AbilityEffect::AdditiveAmmoEfficiency(v) => AbilityEffect::AdditiveAmmoEfficiency(scale(v)),
                 AbilityEffect::MarkedHeadshotMultiplier(v) => AbilityEffect::MarkedHeadshotMultiplier(v),
                 AbilityEffect::ColdVictimConditionOverload(v) => AbilityEffect::ColdVictimConditionOverload(scale(v)),
+                AbilityEffect::Multishot { bonus, doubled_on_summoned_by } => AbilityEffect::Multishot {
+                    bonus: scale(bonus),
+                    doubled_on_summoned_by,
+                },
                 AbilityEffect::ExtraHit {
                     element,
                     fraction,
@@ -989,6 +1006,25 @@ pub fn base_damage_at(list: &[ActiveAbility], t: f64) -> f64 {
         .flat_map(|a| a.effects.iter())
         .filter_map(|e| match *e {
             AbilityEffect::BaseDamage(v) => Some(v),
+            _ => None,
+        })
+        .sum()
+}
+
+/// Additive weapon multishot from live buffs (Blood Gambit, doubled on Corecracker).
+pub fn multishot_for_weapon_at(list: &[ActiveAbility], t: f64, summoned_by: Option<&str>) -> f64 {
+    list.iter()
+        .filter(|a| a.live_at(t))
+        .flat_map(|a| a.effects.iter())
+        .filter_map(|e| match *e {
+            AbilityEffect::Multishot { bonus, doubled_on_summoned_by } => {
+                let mult = if doubled_on_summoned_by.is_some() && doubled_on_summoned_by == summoned_by {
+                    2.0
+                } else {
+                    1.0
+                };
+                Some(bonus * mult)
+            }
             _ => None,
         })
         .sum()

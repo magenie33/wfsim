@@ -1,0 +1,57 @@
+# see notes: generated_ability
+id: blood_gambit
+name: "Blood Gambit"
+frame: brysko
+slot: 3
+energy_cost: 50
+internal_name: /Lotus/Powersuits/Brysko/Abilities/BryskoGritAbility
+icon: BryskoBloodGambit.png
+description: "Finish the fight at any cost. With Blood Gambit active, upfront damage is reduced and the remainder is distributed as Slash Status Effect over time. Ability Attacks gain Life Steal and a large Multishot bonus. Kills have a chance to clear the Slash Status Effect."
+
+# see notes: warframe_ability_scaling
+stats:
+  - id: life_steal
+    label: Life Steal / Attack
+    value: 175
+    unit: flat
+    scales_with: strength
+  - id: multishot
+    label: Multishot
+    value: 0.75
+    unit: pct
+    scales_with: strength
+  - id: corecracker_multishot
+    label: Corecracker Multishot
+    value: 1.5
+    unit: pct
+    scales_with: strength
+  - id: damage_prorated
+    label: Damage Prorated
+    value: 0.5
+    unit: pct
+    scales_with: strength
+    cap: 0.9
+  - id: duration
+    label: Duration
+    value: 30
+    unit: seconds
+    scales_with: duration
+  - id: slash_status_duration
+    label: Slash Status Duration
+    value: 6
+    unit: seconds
+    scales_with: duration
+    min: 1.0
+  - id: clear_chance
+    label: Clear Chance
+    value: 0.1
+    unit: pct
+    scales_with: none
+  - id: eximus_clear_chance
+    label: Eximus Clear Chance
+    value: 1.0
+    unit: pct
+    scales_with: none
+
+source:
+  url: https://wiki.warframe.com/w/Blood_Gambit

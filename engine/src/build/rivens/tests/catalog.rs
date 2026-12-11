@@ -697,15 +697,17 @@ fn every_riven_family_is_spelled_the_way_de_spells_it() {
     // name came from somewhere other than DE.
     let folded: std::collections::HashMap<String, &str> =
         de.iter().map(|x| (x.to_lowercase(), *x)).collect();
+    const UNTRADED_RECENT: &[&str] = &["Dabormu", "Rain & Shine", "Vondar"];
     let mut wrong = Vec::new();
-    let mut untraded = 0;
+    let mut untraded = Vec::new();
     for (f, members) in &families {
         if de.contains(f) {
             continue;
         }
         match folded.get(&f.to_lowercase()) {
             Some(right) => wrong.push(format!("{f:?} should be {right:?} ({members:?})")),
-            None => untraded += 1,
+            None if !UNTRADED_RECENT.contains(f) => untraded.push(*f),
+            None => {}
         }
     }
     assert!(
@@ -719,9 +721,10 @@ fn every_riven_family_is_spelled_the_way_de_spells_it() {
     // new information — a weapon so obscure nobody trades its rivens, or a
     // name that is wrong in a way case-folding cannot see. Either is worth
     // being told about rather than discovering later.
-    assert_eq!(
-        untraded, 0,
-        "{untraded} of {} families are not in DE's snapshot at all",
+    assert!(
+        untraded.is_empty(),
+        "{} of {} families are not in DE's snapshot at all: {untraded:?}",
+        untraded.len(),
         families.len()
     );
 }

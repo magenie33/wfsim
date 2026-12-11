@@ -11,7 +11,7 @@
 # refuse on purpose, and the reason rides beside it. The export answers "does
 # a mod for this weapon exist", which is not "may a player equip it here".
 #
-# 70 of 81 carried, 11 excluded on purpose, 0 still to transcribe.
+# 66 of 77 carried, 11 excluded on purpose, 0 still to transcribe.
 #
 # THE ROSTER THIS WAS JOINED AGAINST, because a survey nobody re-runs
 # reports the question it was asked LAST time. This file sat at 20 rows
@@ -24,7 +24,7 @@
 # stale and RED. Only this script can clear it, and only on a machine
 # with `vendor/` — which is why the guard is a comparison here rather
 # than a regeneration in CI, where the export does not exist.
-roster: 745
+roster: 749
 mods:
   - name: Acid Shells
     compat: Sobek
@@ -86,12 +86,6 @@ mods:
     internal_name: /Lotus/Upgrades/Mods/Nightwave/SobekNightwaveMod
     carried: data/mods/shotgun/clip_delegation.yaml
     reaches: [kuva_sobek, sobek]
-  - name: Combat Reload
-    compat: Tigris
-    kind: PRIMARY
-    internal_name: /Lotus/Upgrades/Mods/Rifle/Event/Nightwave/NightwaveTigrisAugmentMod
-    carried: data/mods/shotgun/combat_reload.yaml
-    reaches: [sancti_tigris, tigris, tigris_prime]
   - name: Critical Mutation
     compat: Catabolyst
     kind: SECONDARY
@@ -182,12 +176,6 @@ mods:
     internal_name: /Lotus/Upgrades/Mods/Syndicate/EmbolistMod
     carried: data/mods/pistol/eroding_blight.yaml
     reaches: [embolist]
-  - name: Eximus Advantage
-    compat: Zylok
-    kind: SECONDARY
-    internal_name: /Lotus/Upgrades/Mods/Rifle/Event/Nightwave/NightwaveZylokAugmentMod
-    carried: data/mods/pistol/eximus_advantage.yaml
-    reaches: [zylok, zylok_incarnon, zylok_prime, zylok_prime_incarnon]
   - name: Exposing Harpoon
     compat: Harpak
     kind: PRIMARY
@@ -272,12 +260,6 @@ mods:
     internal_name: /Lotus/Upgrades/Mods/PvPMods/Rifle/TiberonLowRoFAiming
     carried: excluded
     reason: "PvP: \"Measured Burst is Conclave-exclusive Tiberon mod\"."
-  - name: Metamorphic Magazine
-    compat: Gorgon
-    kind: PRIMARY
-    internal_name: /Lotus/Upgrades/Mods/Rifle/Event/Nightwave/NightwaveGorgonAugmentMod
-    carried: data/mods/rifle/metamorphic_magazine.yaml
-    reaches: [gorgon, gorgon_incarnon, gorgon_wraith, gorgon_wraith_incarnon, prisma_gorgon]
   - name: Meticulous Aim
     compat: Vulkar
     kind: PRIMARY
@@ -301,7 +283,7 @@ mods:
     kind: PRIMARY
     internal_name: /Lotus/Upgrades/Mods/Syndicate/MiterMod
     carried: data/mods/rifle/neutralizing_justice.yaml
-    reaches: [miter, miter_incarnon]
+    reaches: [miter, miter_held, miter_incarnon, miter_quick]
   - name: Nightwatch Napalm
     compat: Ogris
     kind: PRIMARY
@@ -344,12 +326,6 @@ mods:
     internal_name: /Lotus/Upgrades/Mods/Pistol/Event/Nightwave/NightwaveLasGooPistolAugmentMod
     carried: data/mods/pistol/prototype_shock_coils.yaml
     reaches: [efv_8_mars, efv_8_mars_alt]
-  - name: Range Advantage
-    compat: Akjagara
-    kind: SECONDARY
-    internal_name: /Lotus/Upgrades/Mods/Rifle/Event/Nightwave/NightwaveAkjagaraAugmentMod
-    carried: data/mods/pistol/range_advantage.yaml
-    reaches: [akjagara, akjagara_prime]
   - name: Scattered Justice
     compat: Hek
     kind: PRIMARY

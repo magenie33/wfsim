@@ -552,3 +552,127 @@ fn elemental_focus_aura_and_six_new_arcanes_execute_exact_mechanics() {
     assert!((abilities::base_damage_at(&on_claws, 1.0) - 3.0).abs() < 1e-6);
     assert_eq!(abilities::base_damage_at(&on_sentinel, 6.0), 0.0);
 }
+
+#[test]
+fn u45_thermodynamic_corecracker_blood_gambit_and_vondar_mechanics() {
+    use crate::fight::DamageType::{Cold, Electricity, Heat};
+    // 1. Arcane Thermodynamic: +240% Cold & +240% Heat post-coalesce uncombining (unscaled by Strength),
+    // and +240% Heat scales Heat DoT ticks in the elemental Heat bonus sum.
+    let thermo_picks = [AbilityPick { id: "arcane_thermodynamic", duration_seconds: Some(20.0), ..Default::default() }];
+    let hi_str = Caster { strength: 2.5, ..Caster::default() };
+    let thermo = abilities::resolve(&thermo_picks, &hi_str, "rifle", "primary");
+    let added = abilities::added_elements_at(&thermo, 1.0);
+    assert_eq!(added, vec![(Cold, 2.40), (Heat, 2.40)]);
+
+    let body_only = vec![crate::target::BodyPart {
+        name: "body".into(),
+        multiplier: 1.0,
+        is_head: false,
+        is_weak_point: false,
+        crit_bonus: false,
+        aim_weight: 1.0,
+    }];
+    let p_elec = FightParams {
+        damage: DamageVector::new().with(Electricity, 100.0),
+        dot_modified_base: Some(100.0),
+        fire_rate: 1.0,
+        multishot: 1.0,
+        base_crit_chance: 0.0,
+        status_chance: 0.0,
+        arcane: ArcaneFx::none(),
+        abilities: thermo.clone(),
+        duration_seconds: 0.5,
+        foe: dummy_foe(100_000.0),
+        body_parts: body_only.clone(),
+        ..FightParams::default()
+    };
+    // 100 Electricity (32 * 3.125) + quantized 240.625 Cold (77 * 3.125) + quantized 240.625 Heat (77 * 3.125) = 581.25
+    // direct damage across three separate elements (no Blast/Radiation/Magnetic coalescing).
+    let rec_elec = crate::fight::record(&p_elec, 1, 0.0, 0.5, 60, 0);
+    assert!(rec_elec.events().iter().all(|e| match &e.kind {
+        crate::record::Kind::Damage(d) => !d.procs.contains(&DamageType::Blast),
+        _ => true,
+    }));
+    let got_elec = run_seed(&p_elec, 1).tally.effective();
+    assert!((got_elec - 581.25).abs() < 1e-6, "got_elec={got_elec}");
+
+    // Pure Heat single shot at t=0 with forced Heat proc (status_chance=0 so Cold weight does not compete):
+    // Direct hit is 100.0 without Thermodynamic vs 581.25 (100 Heat + 240.625 Cold + 240.625 Heat) with Thermodynamic;
+    // Heat DoT ticks scale by (1.0 + 2.40) = 3.40x over the unbuffed Heat DoT ticks!
+    let run_heat_dot = |with_thermo: bool| -> f64 {
+        let p = FightParams {
+            damage: DamageVector::new().with(Heat, 100.0),
+            dot_modified_base: Some(100.0),
+            fire_rate: 0.2,
+            multishot: 1.0,
+            base_crit_chance: 0.0,
+            status_chance: 0.0,
+            base_status_chance: 0.0,
+            forced_procs: vec![Heat],
+            arcane: ArcaneFx::none(),
+            abilities: if with_thermo { thermo.clone() } else { Vec::new() },
+            duration_seconds: 2.5,
+            foe: dummy_foe(100_000.0),
+            body_parts: body_only.clone(),
+            ..FightParams::default()
+        };
+        run_seed(&p, 1).tally.effective()
+    };
+    let got_base = run_heat_dot(false);
+    let got_heat = run_heat_dot(true);
+    let base_dots = got_base - 100.0;
+    let thermo_dots = got_heat - 581.25;
+    assert!((base_dots - 100.0).abs() <= 2.0, "got_base={got_base}, base_dots={base_dots}");
+    assert!((thermo_dots - 340.0).abs() <= 4.0, "got_heat={got_heat}, thermo_dots={thermo_dots}");
+
+    // 2. Corecracker exalted_additive_damage_multiplier (1.25 * Strength - 1.0 added to Hornet Strike bucket).
+    let cc_base = WeaponBase::from_data("corecracker", false, &[]);
+    let pistol_pool = crate::data::mods::pool_for_weapon("corecracker");
+    let hornet = pistol_pool.iter().find(|m| m.id == "hornet_strike").expect("hornet_strike");
+
+    let mut t100 = default_tenno().clone();
+    t100.ability_strength = 1.0;
+    let cc_100 = resolve_for(&cc_base, &[], StackPolicy::Emergent, &t100);
+    // 550 * (1 + (1.25 * 1.0 - 1.0)) = 550 * 1.25 = 687.5.
+    assert!((cc_100.damage.total() - 687.5).abs() < 1e-6, "got {}", cc_100.damage.total());
+
+    let mut t200 = default_tenno().clone();
+    t200.ability_strength = 2.0;
+    let cc_200_hs = resolve_for(&cc_base, &[hornet], StackPolicy::Emergent, &t200);
+    // 550 * (1 + 2.20 + (1.25 * 2.0 - 1.0)) = 550 * 4.70 = 2585.0 (additive with Hornet Strike, not multiplicative!).
+    assert!((cc_200_hs.damage.total() - 2585.0).abs() < 1e-6, "got {}", cc_200_hs.damage.total());
+
+    // 3. Blood Gambit: +75% Multishot * Strength on guns, excluded on melee, doubled (+150% * Strength) on Corecracker.
+    let bg_picks = [AbilityPick { id: "blood_gambit", duration_seconds: Some(30.0), ..Default::default() }];
+    let c200 = Caster { strength: 2.0, ..Caster::default() };
+    assert!(abilities::resolve(&bg_picks, &c200, "sword", "melee").is_empty());
+    let bg_gun = abilities::resolve(&bg_picks, &c200, "pistol", "exalted");
+    assert!((abilities::multishot_for_weapon_at(&bg_gun, 1.0, None) - 1.50).abs() < 1e-9);
+    assert!((abilities::multishot_for_weapon_at(&bg_gun, 1.0, Some("neutralize")) - 1.50).abs() < 1e-9);
+    assert!((abilities::multishot_for_weapon_at(&bg_gun, 1.0, Some("corecracker")) - 3.00).abs() < 1e-9);
+
+    // 4. Vondar multishot_adds_damage + Blood Gambit (+75% MS at 100% Strength) + Hell's Chamber (+120% MS):
+    // Fixed 6-projectile volley deals 6 * 128 * (1 + 1.20 + 0.75) = 768 * 2.95 = 2265.6 on one pull.
+    let vondar = WeaponBase::from_data("vondar", false, &[]);
+    let sg_pool = crate::data::mods::pool_for_weapon("vondar");
+    let hells = sg_pool.iter().find(|m| m.id == "hells_chamber").expect("hells_chamber");
+    let v_panel = resolve(&vondar, &[hells], StackPolicy::Emergent);
+    assert!(v_panel.multishot_adds_damage);
+    let bg_100 = abilities::resolve(&bg_picks, &Caster::default(), "shotgun", "primary");
+    let p_vondar = FightParams {
+        damage: v_panel.damage,
+        base_multishot: v_panel.base_multishot,
+        multishot: v_panel.multishot,
+        multishot_adds_damage: v_panel.multishot_adds_damage,
+        fire_rate: 1.0,
+        base_crit_chance: 0.0,
+        status_chance: 0.0,
+        arcane: ArcaneFx::none(),
+        abilities: bg_100,
+        duration_seconds: 0.5,
+        foe: dummy_foe(100_000.0),
+        body_parts: body_only,
+        ..FightParams::default()
+    };
+    assert!((run_seed(&p_vondar, 1).tally.effective() - 2265.6).abs() < 1e-4);
+}

@@ -145,6 +145,7 @@ resolved:
   coda_synapse:                  /Lotus/Weapons/Infested/InfestedLich/LongGuns/CodaSynapse
   coda_tysis:                    /Lotus/Weapons/Infested/InfestedLich/Pistols/CodaTysis
   convectrix:                    /Lotus/Weapons/Corpus/LongGuns/CrpSplitLaser/CrpSplitLaser
+  corecracker:                   /Lotus/Powersuits/Brysko/BryskoRevolver
   corinth:                       /Lotus/Weapons/Tenno/LongGuns/TnHeavyShotgun/TnHeavyShotgunGun
   corinth_prime:                 /Lotus/Weapons/Tenno/LongGuns/PrimeCorinth/PrimeCorinth
   cortege:                       /Lotus/Weapons/Tenno/Archwing/Primary/ThanoTechArchGun/ThanoTechArchGun
@@ -160,6 +161,7 @@ resolved:
   cyath_two_handed:              /Lotus/Weapons/Ostron/Melee/ModularMelee01/Tip/TipFour
   cycron:                        /Lotus/Weapons/Corpus/Pistols/CrpChargeGun/CrpChargeGun
   cyngas:                        /Lotus/Weapons/Tenno/Archwing/Primary/ArchBurstGun/ArchBurstGun
+  dabormu:                       /Lotus/Weapons/Sentients/SentEntTonfa/SentEntTonfaWeapon
   daikyu:                        /Lotus/Weapons/Tenno/Bows/AsymetricalBow/AsymetricalBow
   daikyu_prime:                  /Lotus/Weapons/Tenno/Bows/PrimeDaikyu/PrimeDaikyuBow
   dakra_prime:                   /Lotus/Weapons/Tenno/Melee/CronusSword/PrimeCronusLongSword
@@ -490,6 +492,7 @@ resolved:
   quellor:                       /Lotus/Weapons/Tenno/LongGuns/TnRailjackRifle/RailjackRifleGun
   rabvee_one_handed:             /Lotus/Weapons/Ostron/Melee/ModularMelee02/Tip/TipTen
   rabvee_two_handed:             /Lotus/Weapons/Ostron/Melee/ModularMelee02/Tip/TipTen
+  rain_and_shine:                /Lotus/Weapons/Sentients/SentEntBryskoFists/SentEntBryskoFistWeaponPlayer
   raksa_claws:                   /Lotus/Types/Friendly/Pets/BeastWeapons/RaksaPetWeapon
   rakta_ballistica:              /Lotus/Weapons/Syndicates/RedVeil/Pistols/RVBallistica
   rakta_cernos:                  /Lotus/Weapons/Syndicates/RedVeil/Bows/RVCernos
@@ -679,6 +682,7 @@ resolved:
   vizier_claws:                  /Lotus/Types/Friendly/Pets/BeastWeapons/VizierPredasitePetWeapon
   volnus:                        /Lotus/Weapons/Tenno/Melee/Hammer/GlassHammer/GlassHammer
   volnus_prime:                  /Lotus/Weapons/Tenno/Melee/PrimeVolnus/VolnusPrimeWeapon
+  vondar:                        /Lotus/Weapons/Sentients/SentBryskoShotgun/SentBryskoShotgunPlayer
   vulcax:                        /Lotus/Types/Friendly/Pets/MoaPets/MoaPetComponents/ThermocorMoaWeapon
   vulkar:                        /Lotus/Weapons/Grineer/LongGuns/GrineerSniperRifle/GrnSniperRifle
   vulkar_wraith:                 /Lotus/Weapons/Grineer/LongGuns/GrineerSniperRifle/VulkarWraith

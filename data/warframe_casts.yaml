@@ -116,6 +116,20 @@
 /Lotus/Powersuits/BrokenFrame/Abilities/BrokenRotAbility:
   allow_reactivate: true
   allow_during_override: true
+/Lotus/Powersuits/Brysko/Abilities/BryskoCardsAbility:
+  activation_energy: 15
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Brysko/Abilities/BryskoGritAbility:
+  activation_energy: 50
+  allow_reactivate: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Brysko/Abilities/BryskoHoundAbility:
+  allow_reactivate: true
+  allow_on_zip_lines: true
+/Lotus/Powersuits/Brysko/Abilities/BryskoRevolverAbility:
+  activation_energy: 5
+  allow_toggle: true
+  allow_on_zip_lines: true
 /Lotus/Powersuits/Choir/Abilities/ChoirChorusAbility:
   activation_energy: 0
   allow_reactivate: true

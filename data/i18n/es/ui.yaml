@@ -278,6 +278,12 @@ ui:
   "Relic refinement only (no drop boosters)": "Solo refinamiento de reliquia (sin potenciadores)"
   "Mission/reward table only (no drop boosters)": "Solo recompensa de misión (sin potenciadores)"
   "Pickups and regular enemy drops only; mission rewards and bosses excluded.": "Solo recolecciones y enemigos normales; recompensas de misión y jefes excluidos."
+  "multishot, in the same sum a multishot mod is in — adds extra projectiles per shot (or damage on fixed-volley firearms), doubled on Corecracker": "multidisparo, sumado al mismo grupo que los mods de multidisparo — añade proyectiles adicionales por disparo (o daño en armas de salva fija), duplicado en Corecracker"
+  "Ability Strength scales a 1.25x damage multiplier inside the additive base-damage bucket.": "La fuerza de habilidad escala un multiplicador de daño de 1.25x dentro del grupo aditivo de daño base."
+  "Kill shots spawn an oversphere that fires three Tau beams dealing 7,500 Tau damage with guaranteed Tau status within 30 m (scaled by Ability Strength, Range, and Corecracker Multishot); oversphere beams are not simulated.": "Las bajas generan una sobreesfera que dispara tres rayos Tau que infligen 7,500 de daño Tau con estado Tau garantizado en un radio de 30 m (escalado por fuerza, rango y multidisparo de Corecracker); los rayos no se simulan."
+  "Each homing missile turns back after impact to strike a target up to three times; only the initial pass is simulated.": "Cada misil rastreador gira tras el impacto para golpear al objetivo hasta tres veces; solo se simula la primera pasada."
+  "With 3 or more enemies within 5 m, gains +150% Finisher Damage and neutral combo hits have a 20% chance to stun targets onto Finisher prompts.": "Con 3 o más enemigos en un radio de 5 m, otorga +150% de daño de remate y los golpes del combo neutral tienen un 20% de probabilidad de aturdir para remates."
+  "Slide attacks launch a 4 s orb (up to 3 active) that knocks enemies down and inflicts 3 Tau status stacks on contact plus 2 Tau status stacks every 0.5 s from sweeping beams within 5 m.": "Los ataques deslizantes lanzan un orbe de 4 s (hasta 3 activos) que derriba enemigos e inflige 3 acumulaciones de estado Tau al contacto más 2 acumulaciones de estado Tau cada 0.5 s mediante rayos en un radio de 5 m."
 effect_phrases:
   - ["\\bCritical Chance\\b", "Probabilidad crítica"]
   - ["\\bCritical Damage\\b", "Daño crítico"]

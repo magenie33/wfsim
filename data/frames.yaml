@@ -116,6 +116,12 @@ frames:
     armor: 480
     energy: 225
     sprint: 1.1
+  - id: brysko
+    name: Brysko
+    rank_zero_energy: 175
+    armor: 600
+    energy: 225
+    sprint: 1.1
   - id: caliban
     name: Caliban
     rank_zero_energy: 140

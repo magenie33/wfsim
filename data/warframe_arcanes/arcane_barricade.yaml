@@ -1,0 +1,13 @@
+id: arcane_barricade
+name: "Arcane Barricade"
+rarity: rare
+max_rank: 5
+internal_name: /Lotus/Upgrades/CosmeticEnhancers/Defensive/DamageReductionWhileExalted
+description: "While Exalted Weapon is equipped: Set Damage Reduction to 70%. Ignores other sources of Damage Reduction."
+
+effects:
+  - kind: unmodelled
+    text: "While Exalted Weapon is equipped: Set Damage Reduction to 70%. Ignores other sources of Damage Reduction."
+
+source:
+  url: https://wiki.warframe.com/w/Arcane_Barricade

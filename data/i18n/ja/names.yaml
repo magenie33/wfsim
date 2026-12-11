@@ -129,6 +129,7 @@ weapons:
   coda_synapse: "Coda Synapse"
   coda_tysis: "Coda Tysis"
   convectrix: "Convectrix"
+  corecracker: "Corecracker"
   corinth: "Corinth"
   corinth_prime: "Corinth Prime"
   cortege: "Cortege"
@@ -143,6 +144,7 @@ weapons:
   cyath_two_handed: "Cyath"
   cycron: "Cycron"
   cyngas: "Cyngas"
+  dabormu: "Dabormu"
   daikyu: "Daikyu"
   daikyu_prime: "Daikyu Prime"
   dakra_prime: "Dakra Prime"
@@ -467,6 +469,7 @@ weapons:
   quellor: "Quellor"
   rabvee_one_handed: "Rabvee"
   rabvee_two_handed: "Rabvee"
+  rain_and_shine: "Rain & Shine"
   rakta_ballistica: "Rakta Ballistica"
   rakta_cernos: "Rakta Cernos"
   rakta_dark_dagger: "Rakta Dark Dagger"
@@ -646,6 +649,7 @@ weapons:
   vitrica: "Vitrica"
   volnus: "Volnus"
   volnus_prime: "Volnus Prime"
+  vondar: "Vondar"
   vulcax: "Vulcax"
   vulkar: "Vulkar"
   vulkar_wraith: "Vulkar Wraith"
@@ -746,6 +750,12 @@ mods:
   carnis_stinger: "Carnis Stinger"
   carving_mantis: "Carving Mantis"
   catalyzer_link: "Catalyzer Link"
+  caustic_ammo_chain: "Caustic Ammo Chain"
+  caustic_furor: "Caustic Furor"
+  caustic_ravage: "Caustic Ravage"
+  caustic_reach: "Caustic Reach"
+  caustic_scope: "Caustic Scope"
+  caustic_trigger: "Caustic Trigger"
   cautious_shot: "Cautious Shot"
   charged_bullets: "Charged Bullets"
   charged_chamber: "Charged Chamber"
@@ -762,7 +772,6 @@ mods:
   clip_delegation: "Clip Delegation"
   coiling_viper: "Coiling Viper"
   collision_force: "Collision Force"
-  combat_reload: "Combat Reload"
   combo_fury: "Combo Fury"
   combo_killer: "Combo Killer"
   combustion_beam: "Combustion Beam"
@@ -780,6 +789,7 @@ mods:
   corrupt_charge: "Corrupt Charge"
   counterbalance: "Counterbalance"
   covert_lethality: "Covert Lethality"
+  crack_shot: "Crack Shot"
   crash_course: "Crash Course"
   creeping_bullseye: "Creeping Bullseye"
   crimson_dervish: "Crimson Dervish"
@@ -797,6 +807,7 @@ mods:
   deadly_efficiency: "Deadly Efficiency"
   deadly_maneuvers: "Deadly Maneuvers"
   deadly_sequence: "Deadly Sequence"
+  death_sender: "Death Sender"
   decisive_judgement: "Decisive Judgement"
   deep_freeze: "Deep Freeze"
   defiled_snapdragon: "Defiled Snapdragon"
@@ -831,12 +842,12 @@ mods:
   entropy_flight: "Entropy Flight"
   entropy_spike: "Entropy Spike"
   eroding_blight: "Eroding Blight"
-  eximus_advantage: "Eximus Advantage"
   expel_corpus: "Expel Corpus"
   expel_grineer: "Expel Grineer"
   expel_infested: "Expel Infested"
   expel_orokin: "Expel Orokin"
   expel_the_murmur: "Expel The Murmur"
+  exploitation: "Exploitation"
   exposing_harpoon: "Exposing Harpoon"
   fanged_fusillade: "Fanged Fusillade"
   fass_canticle: "Fass Canticle"
@@ -844,6 +855,7 @@ mods:
   fatal_acceleration: "Fatal Acceleration"
   fever_strike: "Fever Strike"
   final_harbinger: "Final Harbinger"
+  final_mercy: "Final Mercy"
   finishing_touch: "Finishing Touch"
   firestorm: "Firestorm"
   flailing_branch: "Flailing Branch"
@@ -851,6 +863,7 @@ mods:
   flechette: "Flechette"
   flux_overdrive: "Flux Overdrive"
   focus_energy: "Focus Energy"
+  focus_fire: "Focus Fire"
   focus_radon: "Focus Radon"
   focused_acceleration: "Focused Acceleration"
   focused_defense: "Focused Defense"
@@ -932,6 +945,8 @@ mods:
   justice_blades: "Justice Blades"
   khra_canticle: "Khra Canticle"
   killing_blow: "Killing Blow"
+  kinbound_gunslinger: "Kinbound Gunslinger"
+  kinbound_hornet_strike: "Kinbound Hornet Strike"
   kinetic_ricochet: "Kinetic Ricochet"
   laser_sight: "Laser Sight"
   lasting_purity: "Lasting Purity"
@@ -969,7 +984,6 @@ mods:
   mentors_legacy: "Mentor's Legacy"
   merciless_gunfight: "Merciless Gunfight"
   metal_auger: "Metal Auger"
-  metamorphic_magazine: "Metamorphic Magazine"
   meticulous_aim: "Meticulous Aim"
   modified_munitions: "Modified Munitions"
   molten_impact: "Molten Impact"
@@ -988,6 +1002,7 @@ mods:
   north_wind: "North Wind"
   opportunitys_reach: "Opportunity's Reach"
   organ_shatter: "Organ Shatter"
+  overkill: "Overkill"
   overpressured_rounds: "Overpressured Rounds"
   overview: "Overview"
   pain_points: "Pain Points"
@@ -1004,6 +1019,7 @@ mods:
   pistol_elementalist: "Pistol Elementalist"
   pistol_gambit: "Pistol Gambit"
   pistol_pestilence: "Pistol Pestilence"
+  point_attraction: "Point Attraction"
   point_blank: "Point Blank"
   point_strike: "Point Strike"
   pointed_wind: "Pointed Wind"
@@ -1084,7 +1100,6 @@ mods:
   quickening: "Quickening"
   radiated_reload: "Radiated Reload"
   radon_claws: "Radon Claws"
-  range_advantage: "Range Advantage"
   ravage: "Ravage"
   razor_shot: "Razor Shot"
   reach: "Reach"
@@ -1123,6 +1138,12 @@ mods:
   semi_pistol_cannonade: "Semi-Pistol Cannonade"
   semi_rifle_cannonade: "Semi-Rifle Cannonade"
   semi_shotgun_cannonade: "Semi-Shotgun Cannonade"
+  sensate_barrel: "Sensate Barrel"
+  sensate_claws: "Sensate Claws"
+  sensate_rounds: "Sensate Rounds"
+  sensate_shell: "Sensate Shell"
+  sensate_shot: "Sensate Shot"
+  sensate_strike: "Sensate Strike"
   sentient_barrage: "Sentient Barrage"
   sentient_incision: "Sentient Incision"
   sentient_surge: "Sentient Surge"
@@ -1255,27 +1276,6 @@ mods:
   xata_invocation: "Xata Invocation"
   zazvat_kar: "Zazvat-Kar"
   zodiac_shred: "Zodiac Shred"
-  caustic_ammo_chain: Caustic Ammo Chain
-  caustic_furor: Caustic Furor
-  caustic_ravage: Caustic Ravage
-  caustic_reach: Caustic Reach
-  caustic_scope: Caustic Scope
-  caustic_trigger: Caustic Trigger
-  crack_shot: Crack Shot
-  focus_fire: Focus Fire
-  kinbound_gunslinger: Kinbound Gunslinger
-  kinbound_hornet_strike: Kinbound Hornet Strike
-  overkill: Overkill
-  death_sender: Death Sender
-  exploitation: Exploitation
-  final_mercy: Final Mercy
-  point_attraction: Point Attraction
-  sensate_barrel: Sensate Barrel
-  sensate_claws: Sensate Claws
-  sensate_rounds: Sensate Rounds
-  sensate_shell: Sensate Shell
-  sensate_shot: Sensate Shot
-  sensate_strike: Sensate Strike
 
 arcanes:
   akimbo_slip_shot: "アキンボ スリップショット"
@@ -1305,11 +1305,13 @@ arcanes:
   melee_fortification: "メレー フォーティフィケーション"
   melee_influence: "メレー インフルエンス"
   melee_retaliation: "メレー リタリエーション"
+  melee_scourge: "メレー スカージ"
   melee_vortex: "メレー ボルテックス"
   primary_blight: "プライマリ ブライト"
   primary_bulwark: "プライマリ ブルワーク"
   primary_compression: "プライマリ コンプレッション"
   primary_crux: "プライマリ クラックス"
+  primary_darkshot: "プライマリ ダークショット"
   primary_deadhead: "プライマリ デッドヘッド"
   primary_debilitate: "プライマリ デビリテート"
   primary_dexterity: "プライマリ デクスタリティ"
@@ -1320,6 +1322,7 @@ arcanes:
   primary_overcharge: "プライマリ オーバーチャージ"
   primary_plated_round: "プライマリ プレートラウンド"
   secondary_cryogenic: "セカンダリ クライオジェニック"
+  secondary_dauntless: "セカンダリ ドーントレス"
   secondary_deadhead: "セカンダリ デッドヘッド"
   secondary_dexterity: "セカンダリ デクスタリティ"
   secondary_encumber: "セカンダリ エンカンバー"
@@ -1331,11 +1334,9 @@ arcanes:
   secondary_outburst: "セカンダリ アウトバースト"
   secondary_shiver: "セカンダリ シヴァー"
   secondary_surge: "セカンダリ サージ"
+  secondary_targe: "セカンダリ タージ"
+  shotgun_chipflip: "ショットガン チップスフリップ"
   shotgun_vendetta: "ショットガン ベンデッタ"
-  melee_scourge: メレー スカージ
-  primary_darkshot: プライマリ ダークショット
-  secondary_dauntless: セカンダリ ドーントレス
-  shotgun_chipflip: ショットガン チップスフリップ
 
 auras:
   aerodynamic: "Aerodynamic"
@@ -1345,6 +1346,7 @@ auras:
   corrosive_projection: "Corrosive Projection"
   dead_eye: "Dead Eye"
   dreamers_bond: "Dreamer's Bond"
+  elemental_focus: "Elemental Focus"
   emp_aura: "EMP Aura"
   empowered_blades: "Empowered Blades"
   enemy_radar: "Enemy Radar"
@@ -1363,6 +1365,7 @@ auras:
   rejuvenation: "Rejuvenation"
   rifle_amp: "Rifle Amp"
   rifle_scavenger: "Rifle Scavenger"
+  sentient_training: "Sentient Training"
   shepherd: "Shepherd"
   shield_disruption: "Shield Disruption"
   shotgun_amp: "Shotgun Amp"
@@ -1375,8 +1378,6 @@ auras:
   swift_momentum: "Swift Momentum"
   toxin_resistance: "Toxin Resistance"
   worthy_comradery: "Worthy Comradery"
-  sentient_training: Sentient Training
-  elemental_focus: Elemental Focus
 
 warframe_mods:
   abating_link: "Abating Link"
@@ -1411,6 +1412,7 @@ warframe_mods:
   battering_maneuver: "Battering Maneuver"
   beguiling_lantern: "Beguiling Lantern"
   biting_frost: "Biting Frost"
+  blazing_glory: "Blazing Glory"
   blazing_pillage: "Blazing Pillage"
   blending_talons: "Blending Talons"
   blind_rage: "Blind Rage"
@@ -1470,6 +1472,7 @@ warframe_mods:
   equilibrium: "Equilibrium"
   escape_velocity: "Escape Velocity"
   eternal_war: "Eternal War"
+  evasive_recovery: "Evasive Recovery"
   everlasting_ward: "Everlasting Ward"
   exothermic: "Exothermic"
   explosive_legerdemain: "Explosive Legerdemain"
@@ -1596,6 +1599,7 @@ warframe_mods:
   pyroclastic_flow: "Pyroclastic Flow"
   radiant_finish: "Radiant Finish"
   rage: "Rage"
+  rakhalis_charge: "Rakhali's Charge"
   rapid_resilience: "Rapid Resilience"
   razor_mortar: "Razor Mortar"
   razorwing_blitz: "Razorwing Blitz"
@@ -1604,8 +1608,10 @@ warframe_mods:
   recharge_barrier: "Recharge Barrier"
   recrystalize: "Recrystalize"
   redirection: "Redirection"
+  redline_barrage: "Redline Barrage"
   reflection: "Reflection"
   reflex_guard: "Reflex Guard"
+  regenerating_vitality: "Regenerating Vitality"
   regenerative_molt: "Regenerative Molt"
   reinforcing_stomp: "Reinforcing Stomp"
   rending_turn: "Rending Turn"
@@ -1683,6 +1689,7 @@ warframe_mods:
   umbral_fiber: "Umbral Fiber"
   umbral_intensify: "Umbral Intensify"
   umbral_vitality: "Umbral Vitality"
+  undying_rampage: "Undying Rampage"
   undying_will: "Undying Will"
   untime_rift: "Untime Rift"
   valence_formation: "Valence Formation"
@@ -1703,12 +1710,6 @@ warframe_mods:
   warriors_rest: "Warrior's Rest"
   wrath_of_ukko: "Wrath of Ukko"
   wrecking_wall: "Wrecking Wall"
-  blazing_glory: Blazing Glory
-  evasive_recovery: Evasive Recovery
-  rakhalis_charge: Rakhali's Charge
-  redline_barrage: Redline Barrage
-  regenerating_vitality: Regenerating Vitality
-  undying_rampage: Undying Rampage
 
 warframe_arcanes:
   arcane_acceleration: "アルケイン アクセラレーション"
@@ -1717,6 +1718,7 @@ warframe_arcanes:
   arcane_arachne: "アルケイン アラクネ"
   arcane_avenger: "アルケイン アベンジャー"
   arcane_awakening: "アルケイン アウェイクニング"
+  arcane_barricade: "アルケイン バリケード"
   arcane_barrier: "アルケイン バリア"
   arcane_battery: "アルケイン バッテリー"
   arcane_bellicose: "アルケイン ベリコーズ"
@@ -1733,8 +1735,10 @@ warframe_arcanes:
   arcane_energize: "アルケイン エナージャイズ"
   arcane_eruption: "アルケイン エラプション"
   arcane_escapist: "アルケイン エスケーピスト"
+  arcane_excision: "アルケイン エクシジョン"
   arcane_expertise: "アルケイン エキスパーティーズ"
   arcane_fury: "アルケイン フューリー"
+  arcane_glacier: "アルケイン グレイシア"
   arcane_grace: "アルケイン グレイス"
   arcane_guardian: "アルケイン ガーディアン"
   arcane_healing: "アルケイン ヒーリング"
@@ -1743,6 +1747,7 @@ warframe_arcanes:
   arcane_ice_storm: "アルケイン アイスストーム"
   arcane_impetus: "アルケイン インペタス "
   arcane_intention: "アルケイン インテンション"
+  arcane_investment: "アルケイン インベストメント"
   arcane_momentum: "アルケイン モーメンタム"
   arcane_nullifier: "アルケイン ナリファイア"
   arcane_persistence: "アルケイン パーシステンス"
@@ -1753,6 +1758,7 @@ warframe_arcanes:
   arcane_primary_charger: "アルケイン プライマリチャージャー"
   arcane_pulse: "アルケイン パルス"
   arcane_rage: "アルケイン レイジ"
+  arcane_rapport: "アルケイン ラポート"
   arcane_reaper: "アルケイン リーパー"
   arcane_resistance: "アルケイン レジスタンス"
   arcane_rise: "アルケイン ライズ"
@@ -1761,6 +1767,8 @@ warframe_arcanes:
   arcane_strike: "アルケイン ストライク"
   arcane_tanker: "アルケイン タンカー"
   arcane_tempo: "アルケイン テンポ"
+  arcane_thermodynamic: "アルケイン サーモダイナミック"
+  arcane_transposition: "アルケイン トランスポジション"
   arcane_trickery: "アルケイン トリッカリー"
   arcane_truculence: "アルケイン トゥルキュレンス"
   arcane_ultimatum: "アルケイン アルティメイタム"
@@ -1775,11 +1783,6 @@ warframe_arcanes:
   theorem_contagion: "セオレム コンテージョン"
   theorem_demulcent: "セオレム デマルセント"
   theorem_infection: "セオレム インフェクション"
-  arcane_excision: アルケイン エクシジョン
-  arcane_glacier: アルケイン グレイシア
-  arcane_investment: アルケイン インベストメント
-  arcane_rapport: アルケイン ラポート
-  arcane_transposition: アルケイン トランスポジション
 
 artifact_mods:
   da_ren: "Da-Ren"
@@ -1815,15 +1818,24 @@ companion_mods:
   anti_grav_array: "Anti-Grav Array"
   anti_grav_grenade: "Anti-Grav Grenade"
   arc_coil: "Arc Coil"
+  assassin_posture: "Assassin Posture"
   assault_mode: "Assault Mode"
   astral_bond: "Astral Bond"
   auto_omni: "Auto Omni"
+  balanced_posture: "Balanced Posture"
+  bell_ringer: "Bell Ringer"
+  bite: "Bite"
   blast_shield: "Blast Shield"
+  bloodthirst: "Bloodthirst"
   botanist: "Botanist"
+  brute_conditioning: "Brute Conditioning"
+  burning_claws: "Burning Claws"
   calculated_redirection: "Calculated Redirection"
   calculated_shot: "Calculated Shot"
   cats_eye: "Cat's Eye"
+  caustic_furor: "Caustic Furor"
   charm: "Charm"
+  chilling_claws: "Chilling Claws"
   contagious_bond: "Contagious Bond"
   coolant_leak: "Coolant Leak"
   cordon: "Cordon"
@@ -1831,12 +1843,15 @@ companion_mods:
   crescent_charge: "Crescent Charge"
   crescent_devolution: "Crescent Devolution"
   crowd_dispersion: "Crowd Dispersion"
+  cull_the_weak: "Cull the Weak"
   detect_vulnerability: "Detect Vulnerability"
   dig: "Dig"
+  disabling_conditioning: "Disabling Conditioning"
   diversified_denial: "Diversified Denial"
   draining_bite: "Draining Bite"
   duplex_bond: "Duplex Bond"
   electro_pulse: "Electro Pulse"
+  elusive_posture: "Elusive Posture"
   endoparasitic_vector: "Endoparasitic Vector"
   energy_generator: "Energy Generator"
   enhanced_vitality: "Enhanced Vitality"
@@ -1847,7 +1862,10 @@ companion_mods:
   ferocity: "Ferocity"
   fetch: "Fetch"
   fired_up: "Fired Up"
+  flame_gland: "Flame Gland"
   focused_prospectus: "Focused Prospectus"
+  frenzied_posture: "Frenzied Posture"
+  frost_jaw: "Frost Jaw"
   ghost: "Ghost"
   guardian: "Guardian"
   hard_engage: "Hard Engage"
@@ -1856,7 +1874,9 @@ companion_mods:
   hunt: "Hunt"
   hunter_command: "Hunter Command"
   hunter_recovery: "Hunter Recovery"
+  hunter_synergy: "Hunter Synergy"
   iatric_mycelium: "Iatric Mycelium"
+  immunity_resistance: "Immunity Resistance"
   infectious_bite: "Infectious Bite"
   investigator: "Investigator"
   link_fiber: "Link Fiber"
@@ -1865,8 +1885,11 @@ companion_mods:
   looter: "Looter"
   loyal_companion: "Loyal Companion"
   loyal_retriever: "Loyal Retriever"
+  magnetic_claws: "Magnetic Claws"
+  magnetic_strike: "Magnetic Strike"
   manifold_bond: "Manifold Bond"
   martyr_symbiosis: "Martyr Symbiosis"
+  maul: "Maul"
   mecha_overdrive: "Mecha Overdrive"
   mecha_recharge: "Mecha Recharge"
   medi_pet_kit: "Medi-Pet Kit"
@@ -1883,13 +1906,17 @@ companion_mods:
   pack_leader: "Pack Leader"
   panzer_devolution: "Panzer Devolution"
   paralytic_spores: "Paralytic Spores"
+  persistent_posture: "Persistent Posture"
   pounce: "Pounce"
+  precision_conditioning: "Precision Conditioning"
   primed_animal_instinct: "Primed Animal Instinct"
   primed_pack_leader: "Primed Pack Leader"
   primed_regen: "Primed Regen"
   proboscis: "Proboscis"
   prosperous_retriever: "Prosperous Retriever"
   protect: "Protect"
+  protector_posture: "Protector Posture"
+  radon_claws: "Radon Claws"
   reawaken: "Reawaken"
   reflect: "Reflect"
   reflex_denial: "Reflex Denial"
@@ -1909,9 +1936,13 @@ companion_mods:
   security_override: "Security Override"
   seismic_bond: "Seismic Bond"
   self_destruct: "Self Destruct"
+  sensate_claws: "Sensate Claws"
+  sepsis_claws: "Sepsis Claws"
   sharpened_claws: "Sharpened Claws"
   shelter: "Shelter"
   shield_charger: "Shield Charger"
+  shock_collar: "Shock Collar"
+  shocking_claws: "Shocking Claws"
   shockwave_actuators: "Shockwave Actuators"
   sly_devolution: "Sly Devolution"
   spare_parts: "Spare Parts"
@@ -1920,6 +1951,7 @@ companion_mods:
   strain_eruption: "Strain Eruption"
   strain_fever: "Strain Fever"
   survival_instinct: "Survival Instinct"
+  swipe: "Swipe"
   synergized_prospectus: "Synergized Prospectus"
   synth_deconstruct: "Synth Deconstruct"
   synth_fiber: "Synth Fiber"
@@ -1936,40 +1968,11 @@ companion_mods:
   unleashed: "Unleashed"
   vacuum: "Vacuum"
   vaporize: "Vaporize"
+  venom_teeth: "Venom Teeth"
   vicious_bond: "Vicious Bond"
   viral_quills: "Viral Quills"
   volatile_parasite: "Volatile Parasite"
   whiplash_mine: "Whiplash Mine"
-  assassin_posture: Assassin Posture
-  balanced_posture: Balanced Posture
-  bell_ringer: Bell Ringer
-  bite: Bite
-  bloodthirst: Bloodthirst
-  brute_conditioning: Brute Conditioning
-  burning_claws: Burning Claws
-  caustic_furor: Caustic Furor
-  chilling_claws: Chilling Claws
-  cull_the_weak: Cull the Weak
-  disabling_conditioning: Disabling Conditioning
-  elusive_posture: Elusive Posture
-  flame_gland: Flame Gland
-  frenzied_posture: Frenzied Posture
-  frost_jaw: Frost Jaw
-  hunter_synergy: Hunter Synergy
-  immunity_resistance: Immunity Resistance
-  magnetic_claws: Magnetic Claws
-  magnetic_strike: Magnetic Strike
-  maul: Maul
-  persistent_posture: Persistent Posture
-  precision_conditioning: Precision Conditioning
-  protector_posture: Protector Posture
-  radon_claws: Radon Claws
-  sepsis_claws: Sepsis Claws
-  shock_collar: Shock Collar
-  shocking_claws: Shocking Claws
-  swipe: Swipe
-  venom_teeth: Venom Teeth
-  sensate_claws: Sensate Claws
 
 companions:
   adarza_kavat: "Adarza キャバット"
@@ -1985,6 +1988,7 @@ companions:
   helios_prime: "Helios Prime"
   helminth_charger: "Helminth チャージャー"
   huras_kubrow: "Huras クブロウ"
+  laika: "Laika"
   medjay_predasite: "メジャイ プレデサイト"
   nautilus: "Nautilus"
   nautilus_prime: "Nautilus Prime"
@@ -2079,6 +2083,7 @@ warframe_abilities:
   blazing_chakram: "Blazing Chakram"
   blessing: "Blessing"
   blood_altar: "Blood Altar"
+  blood_gambit: "Blood Gambit"
   bloodletting: "Bloodletting"
   breach_surge: "Breach Surge"
   brightbonnet: "Brightbonnet"
@@ -2096,6 +2101,7 @@ warframe_abilities:
   collective_curse: "Collective Curse"
   condemn: "Condemn"
   containment_wall: "Containment Wall"
+  corecracker: "Corecracker"
   coronal_ejection: "Coronal Ejection"
   covenant: "Covenant"
   crucible_blast: "Crucible Blast"
@@ -2103,6 +2109,7 @@ warframe_abilities:
   crystallize: "Crystallize"
   danse_macabre: "Danse Macabre"
   dark_verse: "Dark Verse"
+  deadmans_hand: "Deadman’s Hand"
   decoy: "Decoy"
   defy: "Defy"
   demonium: "Demonium"
@@ -2305,6 +2312,7 @@ warframe_abilities:
   switch_teleport: "Switch Teleport"
   symphony_of_mercy: "Symphony of Mercy"
   tail_wind: "Tail Wind"
+  takedown: "Takedown"
   tectonics: "Tectonics"
   teleport: "Teleport"
   tempest_barrage: "Tempest Barrage"
@@ -2340,21 +2348,3 @@ warframe_abilities:
   wrathful_advance: "Wrathful Advance"
   wyrd_scythes: "Wyrd Scythes"
   xatas_whisper: "Xata's Whisper"
-
-damage_types:
-  impact: "衝撃"
-  puncture: "貫通"
-  slash: "切断"
-  cold: "冷気"
-  electricity: "電気"
-  heat: "火炎"
-  toxin: "毒"
-  blast: "爆発"
-  corrosive: "腐食"
-  gas: "ガス"
-  magnetic: "磁気"
-  radiation: "放射線"
-  viral: "感染"
-  true: "トゥルー"
-  void: "Void"
-  tau: "Tau"

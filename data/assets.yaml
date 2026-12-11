@@ -2403,6 +2403,23 @@ weapons:
   zenistar_forward: Zenistar.png
   zenistar_heavy_slam: Zenistar.png
   zenistar_slide: Zenistar.png
+  corecracker: BryskoRevolver.png
+  corecracker_alt: BryskoRevolver.png
+  dabormu: SentEntTonfaWeapon.png
+  dabormu_block: SentEntTonfaWeapon.png
+  dabormu_block_forward: SentEntTonfaWeapon.png
+  dabormu_forward: SentEntTonfaWeapon.png
+  dabormu_heavy: SentEntTonfaWeapon.png
+  dabormu_heavy_slam: SentEntTonfaWeapon.png
+  dabormu_slide: SentEntTonfaWeapon.png
+  rain_and_shine: SentEntBryskoFistWeapon.png
+  rain_and_shine_block: SentEntBryskoFistWeapon.png
+  rain_and_shine_block_forward: SentEntBryskoFistWeapon.png
+  rain_and_shine_forward: SentEntBryskoFistWeapon.png
+  rain_and_shine_heavy: SentEntBryskoFistWeapon.png
+  rain_and_shine_heavy_slam: SentEntBryskoFistWeapon.png
+  vondar: SentBryskoShotgun.png
+  vondar_alt: SentBryskoShotgun.png
 mods:
   caustic_ammo_chain: ArchwingEventCorrosiveAmmoMaxRifleMod.jpg
   caustic_furor: KubrowCorrosiveEventMeleeMod.jpg
@@ -3096,6 +3113,7 @@ arcanes:
   secondary_outburst: ArcaneProjectionCU.png
   secondary_shiver: ArcaneProjectionCP.png
   secondary_surge: ArcaneProjectionDE.png
+  secondary_targe: ArcaneTauB.png
   shotgun_chipflip: ArcaneTauJ.png
   shotgun_vendetta: ArcaneProjectionCO.png
 # DAMAGE TYPE ICONS — DE's own, via the wiki.
@@ -3135,6 +3153,7 @@ warframes:
   banshee_prime: BansheePrime.png
   baruuk: Pacifist.png
   baruuk_prime: BaruukPrime.png
+  brysko: Brysko.png
   caliban: Caliban.png
   caliban_prime: CalibanPrime.png
   chroma: Chroma.png
@@ -3590,6 +3609,7 @@ warframe_arcanes:
   arcane_arachne: ArcaneEnergise.png
   arcane_avenger: ArcaneProjectionAB.png
   arcane_awakening: ArcaneProjectionAS.png
+  arcane_barricade: ArcaneTauL.png
   arcane_barrier: ArcaneProjectionAE.png
   arcane_battery: ArcaneProjectionDF.png
   arcane_bellicose: ArcaneProjectionDI.png
@@ -3638,6 +3658,7 @@ warframe_arcanes:
   arcane_strike: ArcaneProjectionAN.png
   arcane_tanker: ArcaneProjectionArmorOnHeavyGunEquipped.png
   arcane_tempo: ArcaneProjectionBF.png
+  arcane_thermodynamic: ArcaneTauI.png
   arcane_transposition: ArcaneTauG.png
   arcane_trickery: ArcaneProjectionAQ.png
   arcane_truculence: ArcaneProjectionDN.png

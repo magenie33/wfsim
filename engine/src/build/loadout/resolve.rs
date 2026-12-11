@@ -122,7 +122,13 @@ pub fn resolve_for(
     // a property of the WEAPON here rather than a buff on top of it: it scales
     // the base first, and the gated add below lands on the scaled one, which is
     // the order the game states (the page's numbers ARE the ability at 100%).
-    let strength = if base.exalted { tenno.summon_strength.unwrap_or(tenno.ability_strength) } else { 1.0 };
+    let exalted_additive_mult = if base.exalted {
+        base.bespoke.as_deref().and_then(|b| b.exalted_additive_damage_multiplier)
+    } else {
+        None
+    };
+    let summon_strength = tenno.summon_strength.unwrap_or(tenno.ability_strength);
+    let strength = if base.exalted && exalted_additive_mult.is_none() { summon_strength } else { 1.0 };
     // THE FIGHT'S FLAT BASE DAMAGE (the Extra stats grid), in the same order
     // a gated add takes: on the base after strength, each half saying whether
     // the CO base reads it.
@@ -245,7 +251,8 @@ pub fn resolve_for(
         // `+14 Base Damage`, which is added to the weapon's own number.
         universal_base_damage
             + tenno.aura_damage_bonus(base.class, base.mod_pools)
-            + base.evo_base_damage_bonus,
+            + base.evo_base_damage_bonus
+            + exalted_additive_mult.map_or(0.0, |m| m * summon_strength - 1.0),
         fb.multishot,
         fb.crit_chance + shards.crit_chance,
         fb.crit_damage + shards.crit_damage,

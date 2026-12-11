@@ -82,12 +82,12 @@ mod_descriptions:
     - "+62.5% de Multiplicador de Acertos de Precisão\n+2.5% de Roubo de Vida para Nikanas\n50% de chance de pegar flechas usadas."
     - "+75% de Multiplicador de Acertos de Precisão\n+3% de Roubo de Vida para Nikanas\n60% de chance de pegar flechas usadas."
   amalgam_furax_body_count:
-    - "+2.5s de Duração do Combo\n+8% de Cadência de Tiro para Armas Secundárias\nEliminações Corpo a Corpo atordoarão e aplicarão o Efeito Explosivo em inimigos dentro de 15m"
-    - "+5s de Duração do Combo\n+15% de Cadência de Tiro para Armas Secundárias\nEliminações Corpo a Corpo atordoarão e aplicarão o Efeito Explosivo em inimigos dentro de 15m"
-    - "+7.5s de Duração do Combo\n+23% de Cadência de Tiro para Armas Secundárias\nEliminações Corpo a Corpo atordoarão e aplicarão o Efeito Explosivo em inimigos dentro de 15m"
-    - "+10s de Duração do Combo\n+30% de Cadência de Tiro para Armas Secundárias\nEliminações Corpo a Corpo atordoarão e aplicarão o Efeito Explosivo em inimigos dentro de 15m"
-    - "+12.5s de Duração do Combo\n+38% de Cadência de Tiro para Armas Secundárias\nEliminações Corpo a Corpo atordoarão e aplicarão o Efeito Explosivo em inimigos dentro de 15m"
-    - "+15s de Duração do Combo\n+45% de Cadência de Tiro para Armas Secundárias\nEliminações Corpo a Corpo atordoarão e aplicarão o Efeito Explosivo em inimigos dentro de 15m"
+    - "+2.5s de Duração do Combo\n+8% de Cadência de Tiro para Armas Secundárias\nEliminações Corpo a Corpo atordoarão e aplicarão o Efeito de Status Explosivo em inimigos dentro de 15m"
+    - "+5s de Duração do Combo\n+15% de Cadência de Tiro para Armas Secundárias\nEliminações Corpo a Corpo atordoarão e aplicarão o Efeito de Status Explosivo em inimigos dentro de 15m"
+    - "+7.5s de Duração do Combo\n+23% de Cadência de Tiro para Armas Secundárias\nEliminações Corpo a Corpo atordoarão e aplicarão o Efeito de Status Explosivo em inimigos dentro de 15m"
+    - "+10s de Duração do Combo\n+30% de Cadência de Tiro para Armas Secundárias\nEliminações Corpo a Corpo atordoarão e aplicarão o Efeito de Status Explosivo em inimigos dentro de 15m"
+    - "+12.5s de Duração do Combo\n+38% de Cadência de Tiro para Armas Secundárias\nEliminações Corpo a Corpo atordoarão e aplicarão o Efeito de Status Explosivo em inimigos dentro de 15m"
+    - "+15s de Duração do Combo\n+45% de Cadência de Tiro para Armas Secundárias\nEliminações Corpo a Corpo atordoarão e aplicarão o Efeito de Status Explosivo em inimigos dentro de 15m"
   amalgam_javlok_magazine_warp:
     - "+7.5% de Capacidade do Carregador\n+16.7% de Chance de Incrementar o Combo durante o Bloqueio com Escudos"
     - "+15% de Capacidade do Carregador\n+33.3% de Chance de Incrementar o Combo durante o Bloqueio com Escudos"
@@ -4380,6 +4380,13 @@ arcane_descriptions:
     - "Ao Conjurar Habilidades: o próximo disparo ganhará um Multiplicador de Dano para cada 200 de Energia atual, acumulável até x6."
     - "Ao Conjurar Habilidades: o próximo disparo ganhará um Multiplicador de Dano para cada 200 de Energia atual, acumulável até x7."
     - "Ao Conjurar Habilidades: o próximo disparo ganhará um Multiplicador de Dano para cada 200 de Energia atual, acumulável até x8."
+  secondary_targe:
+    - "Ao Quebrar os Escudos:\nDurante 3 segundos, as eliminações em Pontos Fracos restaurarão +8% dos Escudos máximos."
+    - "Ao Quebrar os Escudos:\nDurante 3 segundos, as eliminações em Pontos Fracos restaurarão +16% dos Escudos máximos."
+    - "Ao Quebrar os Escudos:\nDurante 3 segundos, as eliminações em Pontos Fracos restaurarão +24% dos Escudos máximos."
+    - "Ao Quebrar os Escudos:\nDurante 3 segundos, as eliminações em Pontos Fracos restaurarão +32% dos Escudos máximos."
+    - "Ao Quebrar os Escudos:\nDurante 3 segundos, as eliminações em Pontos Fracos restaurarão +40% dos Escudos máximos."
+    - "Ao Quebrar os Escudos:\nDurante 3 segundos, as eliminações em Pontos Fracos restaurarão +48% dos Escudos máximos."
   shotgun_chipflip:
     - "Acertos em Pontos Fracos com 8 projéteis: +200% de Chance de Status em acertos que não atingirem Pontos Fracos por 4s.\nAcertos que não atingirem Pontos Fracos com 8 projéteis: +200% de Dano em Pontos Fracos por 4s."
     - "Acertos em Pontos Fracos com 7 projéteis: +200% de Chance de Status em acertos que não atingirem Pontos Fracos por 4s.\nAcertos que não atingirem Pontos Fracos com 7 projéteis: +200% de Dano em Pontos Fracos por 4s."

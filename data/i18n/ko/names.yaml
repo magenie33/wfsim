@@ -129,6 +129,7 @@ weapons:
   coda_synapse: "코다 시냅스"
   coda_tysis: "코다 타이시스"
   convectrix: "컨벡트릭스"
+  corecracker: "코어크래커"
   corinth: "코린트"
   corinth_prime: "코린트 프라임"
   cortege: "코르테지"
@@ -143,6 +144,7 @@ weapons:
   cyath_two_handed: "시아트"
   cycron: "사이크론"
   cyngas: "싱가스"
+  dabormu: "다보르무"
   daikyu: "다이큐"
   daikyu_prime: "다이큐 프라임"
   dakra_prime: "다크라 프라임"
@@ -467,6 +469,7 @@ weapons:
   quellor: "퀠러"
   rabvee_one_handed: "랍비"
   rabvee_two_handed: "랍비"
+  rain_and_shine: "레인 & 샤인"
   rakta_ballistica: "락타 발리스티카"
   rakta_cernos: "락타 세르노스"
   rakta_dark_dagger: "락타 다크 대거"
@@ -646,6 +649,7 @@ weapons:
   vitrica: "비트리카"
   volnus: "볼누스"
   volnus_prime: "볼누스 프라임"
+  vondar: "본다르"
   vulcax: "불칵스"
   vulkar: "불카"
   vulkar_wraith: "불카 레이스"
@@ -746,6 +750,12 @@ mods:
   carnis_stinger: "카르니스 스팅어"
   carving_mantis: "카빙 맨티스"
   catalyzer_link: "카탈라이저 링크"
+  caustic_ammo_chain: "코스틱 애모 체인"
+  caustic_furor: "코스틱 퓨러"
+  caustic_ravage: "코스틱 래비지"
+  caustic_reach: "코스틱 리치"
+  caustic_scope: "코스틱 스코프"
+  caustic_trigger: "코스틱 트리거"
   cautious_shot: "커셔스 샷"
   charged_bullets: "차지드 불릿"
   charged_chamber: "차지드 체임버"
@@ -762,7 +772,6 @@ mods:
   clip_delegation: "클립 델리게이션"
   coiling_viper: "코일링 바이퍼"
   collision_force: "콜리전 포스"
-  combat_reload: "컴뱃 리로드"
   combo_fury: "콤보 퓨리"
   combo_killer: "콤보 킬러"
   combustion_beam: "컴버스쳔 빔"
@@ -780,6 +789,7 @@ mods:
   corrupt_charge: "커럽트 차지"
   counterbalance: "카운터밸런스"
   covert_lethality: "코버트 리썰리티"
+  crack_shot: "크랙 샷"
   crash_course: "크래쉬 코스"
   creeping_bullseye: "크리핑 불스아이"
   crimson_dervish: "크림슨 더비쉬"
@@ -797,6 +807,7 @@ mods:
   deadly_efficiency: "데들리 이피션시"
   deadly_maneuvers: "데들리 메뉴버스"
   deadly_sequence: "데들리 시퀀스"
+  death_sender: "데스 센더"
   decisive_judgement: "디사이시브 저지먼트"
   deep_freeze: "딥 프리즈"
   defiled_snapdragon: "디파일드 스냅드래곤"
@@ -831,12 +842,12 @@ mods:
   entropy_flight: "엔트로피 플라이트"
   entropy_spike: "엔트로피 스파이크"
   eroding_blight: "이로딩 블라이트"
-  eximus_advantage: "엑시무스 어드밴티지"
   expel_corpus: "익스펠 코퍼스"
   expel_grineer: "익스펠 그리니어"
   expel_infested: "익스펠 인페스티드"
   expel_orokin: "익스펠 오로킨"
   expel_the_murmur: "익스펠 더 머머"
+  exploitation: "익스플로이테이션"
   exposing_harpoon: "익스포징 하푼"
   fanged_fusillade: "팽드 퓨설레이드"
   fass_canticle: "파스 캔티클"
@@ -844,6 +855,7 @@ mods:
   fatal_acceleration: "페이탈 액셀러레이션"
   fever_strike: "피버 스트라이크"
   final_harbinger: "파이널 하빈저"
+  final_mercy: "파이널 머시"
   finishing_touch: "피니싱 터치"
   firestorm: "파이어스톰"
   flailing_branch: "플레일링 브랜치"
@@ -851,6 +863,7 @@ mods:
   flechette: "플레솃"
   flux_overdrive: "플럭스 오버드라이브"
   focus_energy: "포커스 에너지"
+  focus_fire: "포커스 파이어"
   focus_radon: "포커스 라돈"
   focused_acceleration: "포커스드 액셀러레이션"
   focused_defense: "포커스드 디펜스"
@@ -932,6 +945,8 @@ mods:
   justice_blades: "저스티스 블레이드"
   khra_canticle: "크라 캔티클"
   killing_blow: "킬링 블로우"
+  kinbound_gunslinger: "킨바운드 건슬링어"
+  kinbound_hornet_strike: "킨바운드 호넷 스트라이크"
   kinetic_ricochet: "키네틱 리코셰"
   laser_sight: "레이저 사이트"
   lasting_purity: "라스팅 퓨리티"
@@ -969,7 +984,6 @@ mods:
   mentors_legacy: "멘토즈 레거시"
   merciless_gunfight: "머시리스 건파이트"
   metal_auger: "메탈 어거"
-  metamorphic_magazine: "메타모르픽 매거진"
   meticulous_aim: "메티큘러스 에임"
   modified_munitions: "모디파이드 뮤니션즈"
   molten_impact: "몰튼 임팩트"
@@ -988,6 +1002,7 @@ mods:
   north_wind: "노스 윈드"
   opportunitys_reach: "오퍼튜니티즈 리치"
   organ_shatter: "오르건 섀터"
+  overkill: "오버킬"
   overpressured_rounds: "오버프레셔드 라운즈"
   overview: "오버뷰"
   pain_points: "페인 포인트"
@@ -1004,6 +1019,7 @@ mods:
   pistol_elementalist: "피스톨 엘리멘탈리스트"
   pistol_gambit: "피스톨 갬빗"
   pistol_pestilence: "피스톨 페스틸런스"
+  point_attraction: "포인트 어트랙션"
   point_blank: "포인트 블랭크"
   point_strike: "포인트 스트라이크"
   pointed_wind: "포인티드 윈드"
@@ -1084,7 +1100,6 @@ mods:
   quickening: "퀴크닝"
   radiated_reload: "라디에이티드 리로드"
   radon_claws: "라돈 클로"
-  range_advantage: "레인지 어드밴티지"
   ravage: "래비지"
   razor_shot: "레이저 샷"
   reach: "리치"
@@ -1123,6 +1138,12 @@ mods:
   semi_pistol_cannonade: "세미-피스톨 캐노네이드"
   semi_rifle_cannonade: "세미-라이플 캐노네이드"
   semi_shotgun_cannonade: "세미-샷건 캐노네이드"
+  sensate_barrel: "센세이트 배럴"
+  sensate_claws: "센세이트 클로"
+  sensate_rounds: "센세이트 라운즈"
+  sensate_shell: "센세이트 쉘"
+  sensate_shot: "센세이트 샷"
+  sensate_strike: "센세이트 스트라이크"
   sentient_barrage: "센티언트 배러지"
   sentient_incision: "센티언트 인시젼"
   sentient_surge: "센티언트 서지"
@@ -1255,27 +1276,6 @@ mods:
   xata_invocation: "자타 인보케이션"
   zazvat_kar: "자즈밧-카르"
   zodiac_shred: "조디악 슈레드"
-  caustic_ammo_chain: 코스틱 애모 체인
-  caustic_furor: 코스틱 퓨러
-  caustic_ravage: 코스틱 래비지
-  caustic_reach: 코스틱 리치
-  caustic_scope: 코스틱 스코프
-  caustic_trigger: 코스틱 트리거
-  crack_shot: 크랙 샷
-  focus_fire: 포커스 파이어
-  kinbound_gunslinger: 킨바운드 건슬링어
-  kinbound_hornet_strike: 킨바운드 호넷 스트라이크
-  overkill: 오버킬
-  death_sender: 데스 센더
-  exploitation: 익스플로이테이션
-  final_mercy: 파이널 머시
-  point_attraction: 포인트 어트랙션
-  sensate_barrel: 센세이트 배럴
-  sensate_claws: 센세이트 클로
-  sensate_rounds: 센세이트 라운즈
-  sensate_shell: 센세이트 쉘
-  sensate_shot: 센세이트 샷
-  sensate_strike: 센세이트 스트라이크
 
 arcanes:
   akimbo_slip_shot: "아킴보 슬립 샷"
@@ -1305,11 +1305,13 @@ arcanes:
   melee_fortification: "밀리 포티피케이션"
   melee_influence: "밀리 인플루언스"
   melee_retaliation: "밀리 리탈리에이션"
+  melee_scourge: "밀리 스커지"
   melee_vortex: "밀리 볼텍스"
   primary_blight: "프라이머리 블라이트"
   primary_bulwark: "프라이머리 불워크"
   primary_compression: "프라이머리 컴프레션"
   primary_crux: "프라이머리 크럭스"
+  primary_darkshot: "프라이머리 다크샷"
   primary_deadhead: "프라이머리 데드헤드"
   primary_debilitate: "프라이머리 디빌리테이트"
   primary_dexterity: "프라이머리 덱스터리티"
@@ -1320,6 +1322,7 @@ arcanes:
   primary_overcharge: "프라이머리 오버차지"
   primary_plated_round: "프라이머리 플레이티드 라운드"
   secondary_cryogenic: "세컨더리 크라이오제닉"
+  secondary_dauntless: "세컨더리 던틀리스"
   secondary_deadhead: "세컨더리 데드헤드"
   secondary_dexterity: "세컨더리 덱스터리티"
   secondary_encumber: "세컨더리 인컴버"
@@ -1331,11 +1334,9 @@ arcanes:
   secondary_outburst: "세컨더리 아웃버스트"
   secondary_shiver: "세컨더리 쉬버"
   secondary_surge: "세컨더리 서지"
+  secondary_targe: "세컨더리 타지"
+  shotgun_chipflip: "샷건 칩플립"
   shotgun_vendetta: "샷건 벤데타"
-  melee_scourge: Melee Scourge
-  primary_darkshot: Primary Darkshot
-  secondary_dauntless: Secondary Dauntless
-  shotgun_chipflip: 샷건 칩플립
 
 auras:
   aerodynamic: "에어로다이내믹"
@@ -1345,6 +1346,7 @@ auras:
   corrosive_projection: "코로시브 프로젝션"
   dead_eye: "데드 아이"
   dreamers_bond: "드리머즈 본드"
+  elemental_focus: "엘리멘탈 포커스"
   emp_aura: "Emp 오라"
   empowered_blades: "임파워드 블레이드"
   enemy_radar: "에너미 레이더"
@@ -1363,6 +1365,7 @@ auras:
   rejuvenation: "리쥬버네이션"
   rifle_amp: "라이플 앰프"
   rifle_scavenger: "라이플 스캐빈저"
+  sentient_training: "센티언트 트레이닝"
   shepherd: "셰퍼드"
   shield_disruption: "실드 디스럽션"
   shotgun_amp: "샷건 앰프"
@@ -1375,8 +1378,6 @@ auras:
   swift_momentum: "스위프트 모멘텀"
   toxin_resistance: "톡신 레지스턴스"
   worthy_comradery: "워디 콤래더리"
-  sentient_training: 센티언트 트레이닝
-  elemental_focus: 엘리멘탈 포커스
 
 warframe_mods:
   abating_link: "어베이팅 링크"
@@ -1411,6 +1412,7 @@ warframe_mods:
   battering_maneuver: "배터링 메뉴버"
   beguiling_lantern: "비가일링 랜턴"
   biting_frost: "바이팅 프로스트"
+  blazing_glory: "블레이징 글로리"
   blazing_pillage: "블레이징 필리지"
   blending_talons: "블렌딩 탈론즈"
   blind_rage: "블라인드 레이지"
@@ -1470,6 +1472,7 @@ warframe_mods:
   equilibrium: "이퀄리브리엄"
   escape_velocity: "이스케이프 벨로시티"
   eternal_war: "이터널 워"
+  evasive_recovery: "이베이시브 리커버리"
   everlasting_ward: "에버라스팅 와드"
   exothermic: "엑소써믹"
   explosive_legerdemain: "익스플로시브 레저더메인"
@@ -1596,6 +1599,7 @@ warframe_mods:
   pyroclastic_flow: "파이로클라스틱 플로우"
   radiant_finish: "레이디언트 피니쉬"
   rage: "레이지"
+  rakhalis_charge: "라칼리 차지"
   rapid_resilience: "래피드 리질리언스"
   razor_mortar: "레이저 몰타"
   razorwing_blitz: "레이저윙 블릿츠"
@@ -1604,8 +1608,10 @@ warframe_mods:
   recharge_barrier: "리차지 배리어"
   recrystalize: "리크리스탈라이즈"
   redirection: "리다이렉션"
+  redline_barrage: "레드라인 배러지"
   reflection: "리플렉션"
   reflex_guard: "리플렉스 가드"
+  regenerating_vitality: "리제네레이팅 바이탈리티"
   regenerative_molt: "리제네레이티브 몰트"
   reinforcing_stomp: "리인포싱 스톰프"
   rending_turn: "렌딩 턴"
@@ -1683,6 +1689,7 @@ warframe_mods:
   umbral_fiber: "움브랄 파이버"
   umbral_intensify: "움브랄 인텐시파이"
   umbral_vitality: "움브랄 바이탈리티"
+  undying_rampage: "언다잉 램페이지"
   undying_will: "언다잉 윌"
   untime_rift: "언타임 리프트"
   valence_formation: "베일런스 포메이션"
@@ -1703,12 +1710,6 @@ warframe_mods:
   warriors_rest: "워리어즈 레스트"
   wrath_of_ukko: "라스 오브 우코"
   wrecking_wall: "레킹 월"
-  blazing_glory: 블레이징 글로리
-  evasive_recovery: 이베이시브 리커버리
-  rakhalis_charge: 라칼리 차지
-  redline_barrage: 레드라인 배러지
-  regenerating_vitality: 리제네레이팅 바이탈리티
-  undying_rampage: 언다잉 램페이지
 
 warframe_arcanes:
   arcane_acceleration: "아케인 액셀러레이션"
@@ -1717,6 +1718,7 @@ warframe_arcanes:
   arcane_arachne: "아케인 아라크네"
   arcane_avenger: "아케인 어벤저"
   arcane_awakening: "아케인 어웨이크닝"
+  arcane_barricade: "아케인 바리케이드"
   arcane_barrier: "아케인 배리어"
   arcane_battery: "아케인 배터리"
   arcane_bellicose: "아케인 벨리코스"
@@ -1733,8 +1735,10 @@ warframe_arcanes:
   arcane_energize: "아케인 에너자이즈"
   arcane_eruption: "아케인 이럽션"
   arcane_escapist: "아케인 이스케이피스트"
+  arcane_excision: "아케인 익시전"
   arcane_expertise: "아케인 엑스퍼티즈"
   arcane_fury: "아케인 퓨리"
+  arcane_glacier: "아케인 글레이셔"
   arcane_grace: "아케인 그레이스"
   arcane_guardian: "아케인 가디언"
   arcane_healing: "아케인 힐링"
@@ -1743,6 +1747,7 @@ warframe_arcanes:
   arcane_ice_storm: "아케인 아이스 스톰"
   arcane_impetus: "아케인 임페터스"
   arcane_intention: "아케인 인텐션"
+  arcane_investment: "아케인 인베스트먼트"
   arcane_momentum: "아케인 모멘텀"
   arcane_nullifier: "아케인 널리파이어"
   arcane_persistence: "아케인 퍼시스턴스"
@@ -1753,6 +1758,7 @@ warframe_arcanes:
   arcane_primary_charger: "아케인 프라이머리 차저"
   arcane_pulse: "아케인 펄스"
   arcane_rage: "아케인 레이지"
+  arcane_rapport: "아케인 라포르"
   arcane_reaper: "아케인 리퍼"
   arcane_resistance: "아케인 레지스턴스"
   arcane_rise: "아케인 라이즈"
@@ -1761,6 +1767,8 @@ warframe_arcanes:
   arcane_strike: "아케인 스트라이크"
   arcane_tanker: "아케인 탱커"
   arcane_tempo: "아케인 템포"
+  arcane_thermodynamic: "아케인 써모다이나믹"
+  arcane_transposition: "아케인 트랜스포지션"
   arcane_trickery: "아케인 트리커리"
   arcane_truculence: "아케인 트러큘런스"
   arcane_ultimatum: "아케인 얼티메이텀"
@@ -1775,11 +1783,6 @@ warframe_arcanes:
   theorem_contagion: "시오럼 컨테이젼"
   theorem_demulcent: "시오럼 디멀센트"
   theorem_infection: "시오럼 인펙션"
-  arcane_excision: Arcane Excision
-  arcane_glacier: Arcane Glacier
-  arcane_investment: Arcane Investment
-  arcane_rapport: Arcane Rapport
-  arcane_transposition: Arcane Transposition
 
 artifact_mods:
   da_ren: "다-렌"
@@ -1815,15 +1818,24 @@ companion_mods:
   anti_grav_array: "안티-그래브 어레이"
   anti_grav_grenade: "안티-그래브 그레네이드"
   arc_coil: "아크 코일"
+  assassin_posture: "어쌔신 포스처"
   assault_mode: "어썰트 모드"
   astral_bond: "아스트랄 본드"
   auto_omni: "오토 옴니"
+  balanced_posture: "밸런스드 포스처"
+  bell_ringer: "벨 링어"
+  bite: "바이트"
   blast_shield: "블래스트 실드"
+  bloodthirst: "블러드써스트"
   botanist: "보타니스트"
+  brute_conditioning: "브루트 컨디셔닝"
+  burning_claws: "버닝 클로"
   calculated_redirection: "칼큘레이티드 리다이렉션"
   calculated_shot: "칼큘레이티드 샷"
   cats_eye: "캣츠 아이"
+  caustic_furor: "코스틱 퓨러"
   charm: "참"
+  chilling_claws: "칠링 클로"
   contagious_bond: "컨테이저스 본드"
   coolant_leak: "쿨런트 리크"
   cordon: "코르돈"
@@ -1831,12 +1843,15 @@ companion_mods:
   crescent_charge: "크레센트 차지"
   crescent_devolution: "크레센트 디볼루션"
   crowd_dispersion: "크라우드 디스퍼젼"
+  cull_the_weak: "컬 더 위크"
   detect_vulnerability: "디텍트 불너러빌러티"
   dig: "디그"
+  disabling_conditioning: "디스애이블링 컨디셔닝"
   diversified_denial: "다이버시파이드 디나이얼"
   draining_bite: "드레이닝 바이트"
   duplex_bond: "듀플렉스 본드"
   electro_pulse: "일렉트로 펄스"
+  elusive_posture: "일루시브 포스처"
   endoparasitic_vector: "엔도패러시틱 벡터"
   energy_generator: "에너지 제너레이터"
   enhanced_vitality: "인핸스드 바이탈리티"
@@ -1847,7 +1862,10 @@ companion_mods:
   ferocity: "페로시티"
   fetch: "페치"
   fired_up: "파이어드 업"
+  flame_gland: "플레임 글랜드"
   focused_prospectus: "포커스드 프로스펙터스"
+  frenzied_posture: "프렌지드 포스처"
+  frost_jaw: "프로스트 조우"
   ghost: "고스트"
   guardian: "가디언"
   hard_engage: "하드 인게이지"
@@ -1856,7 +1874,9 @@ companion_mods:
   hunt: "헌트"
   hunter_command: "헌터 커맨드"
   hunter_recovery: "헌터 리커버리"
+  hunter_synergy: "헌터 시너지"
   iatric_mycelium: "아이애트릭 마이실리엄"
+  immunity_resistance: "이뮤니티 레지스턴스"
   infectious_bite: "인펙셔스 바이트"
   investigator: "인베스티게이터"
   link_fiber: "링크 파이버"
@@ -1865,8 +1885,11 @@ companion_mods:
   looter: "루터"
   loyal_companion: "로얄 컴패니언"
   loyal_retriever: "로얄 리트리버"
+  magnetic_claws: "마그네틱 클로"
+  magnetic_strike: "마그네틱 스트라이크"
   manifold_bond: "매니폴드 본드"
   martyr_symbiosis: "마르터 심바이오시스"
+  maul: "머울"
   mecha_overdrive: "메카 오버드라이브"
   mecha_recharge: "메카 리차지"
   medi_pet_kit: "메디-펫 킷"
@@ -1883,13 +1906,17 @@ companion_mods:
   pack_leader: "팩 리더"
   panzer_devolution: "팬저 디볼루션"
   paralytic_spores: "패럴리틱 스포어즈"
+  persistent_posture: "퍼시스턴트 퍼스처"
   pounce: "파운스"
+  precision_conditioning: "프리시젼 컨디셔닝"
   primed_animal_instinct: "프라임드 애니멀 인스팅트"
   primed_pack_leader: "프라임드 팩 리더"
   primed_regen: "프라임드 리젠"
   proboscis: "프로보시스"
   prosperous_retriever: "프로스페로스 리트리버"
   protect: "프로텍트"
+  protector_posture: "프로텍터 포스처"
+  radon_claws: "라돈 클로"
   reawaken: "리어웨이큰"
   reflect: "리플렉트"
   reflex_denial: "리플렉스 디나이얼"
@@ -1909,9 +1936,13 @@ companion_mods:
   security_override: "시큐리티 오버라이드"
   seismic_bond: "사이즈믹 본드"
   self_destruct: "셀프 디스트럭트"
+  sensate_claws: "센세이트 클로"
+  sepsis_claws: "셉시스 클로"
   sharpened_claws: "샤픈드 클로"
   shelter: "쉘터"
   shield_charger: "실드 차저"
+  shock_collar: "쇼크 칼라"
+  shocking_claws: "쇼킹 클로"
   shockwave_actuators: "쇼크웨이브 액츄에이터"
   sly_devolution: "슬라이 디볼루션"
   spare_parts: "스페어 파츠"
@@ -1920,6 +1951,7 @@ companion_mods:
   strain_eruption: "스트레인 이럽션"
   strain_fever: "스트레인 피버"
   survival_instinct: "서바이벌 인스팅트"
+  swipe: "스와이프"
   synergized_prospectus: "시너자이즈드 프로스펙터스"
   synth_deconstruct: "신스 디컨스트럭트"
   synth_fiber: "신스 파이버"
@@ -1936,40 +1968,11 @@ companion_mods:
   unleashed: "언리쉬드"
   vacuum: "버큠"
   vaporize: "베이포라이즈"
+  venom_teeth: "베놈 티스"
   vicious_bond: "비셔스 본드"
   viral_quills: "바이럴 퀼스"
   volatile_parasite: "볼래틸 패러사이트"
   whiplash_mine: "윕래쉬 마인"
-  assassin_posture: 어쌔신 포스처
-  balanced_posture: 밸런스드 포스처
-  bell_ringer: 벨 링어
-  bite: 바이트
-  bloodthirst: 블러드써스트
-  brute_conditioning: 브루트 컨디셔닝
-  burning_claws: 버닝 클로
-  caustic_furor: 코스틱 퓨러
-  chilling_claws: 칠링 클로
-  cull_the_weak: 컬 더 위크
-  disabling_conditioning: 디스애이블링 컨디셔닝
-  elusive_posture: 일루시브 포스처
-  flame_gland: 플레임 글랜드
-  frenzied_posture: 프렌지드 포스처
-  frost_jaw: 프로스트 조우
-  hunter_synergy: 헌터 시너지
-  immunity_resistance: 이뮤니티 레지스턴스
-  magnetic_claws: 마그네틱 클로
-  magnetic_strike: 마그네틱 스트라이크
-  maul: 머울
-  persistent_posture: 퍼시스턴트 퍼스처
-  precision_conditioning: 프리시젼 컨디셔닝
-  protector_posture: 프로텍터 포스처
-  radon_claws: 라돈 클로
-  sepsis_claws: 셉시스 클로
-  shock_collar: 쇼크 칼라
-  shocking_claws: 쇼킹 클로
-  swipe: 스와이프
-  venom_teeth: 베놈 티스
-  sensate_claws: 센세이트 클로
 
 companions:
   adarza_kavat: "아다르자 카밧"
@@ -1985,6 +1988,7 @@ companions:
   helios_prime: "헬리오스 프라임"
   helminth_charger: "헬민스 차저"
   huras_kubrow: "휴라스 쿠브로"
+  laika: "라이카"
   medjay_predasite: "메자이 프레데사이트"
   nautilus: "노틸러스"
   nautilus_prime: "노틸러스 프라임"
@@ -2079,6 +2083,7 @@ warframe_abilities:
   blazing_chakram: "블레이징 차크람"
   blessing: "블레싱"
   blood_altar: "블러드 얼터"
+  blood_gambit: "블러드 갬빗"
   bloodletting: "블러드레팅"
   breach_surge: "브리치 서지"
   brightbonnet: "브라이트보닛"
@@ -2096,6 +2101,7 @@ warframe_abilities:
   collective_curse: "콜렉티브 커스"
   condemn: "컨뎀"
   containment_wall: "컨테인먼트 월"
+  corecracker: "코어크래커"
   coronal_ejection: "코로날 이젝션"
   covenant: "코버넌트"
   crucible_blast: "크루시블 블래스트"
@@ -2103,6 +2109,7 @@ warframe_abilities:
   crystallize: "크리스탈라이즈"
   danse_macabre: "단스 마카브르"
   dark_verse: "다크 벌스"
+  deadmans_hand: "데드맨즈 핸드"
   decoy: "디코이"
   defy: "디파이"
   demonium: "데모니움"
@@ -2305,6 +2312,7 @@ warframe_abilities:
   switch_teleport: "스위치 텔레포트"
   symphony_of_mercy: "심포니 오브 머시"
   tail_wind: "테일 윈드"
+  takedown: "테이크다운"
   tectonics: "텍토닉스"
   teleport: "텔레포트"
   tempest_barrage: "템페스트 배러지"
@@ -2340,21 +2348,3 @@ warframe_abilities:
   wrathful_advance: "라스풀 어드밴스"
   wyrd_scythes: "뷔르드 사이즈"
   xatas_whisper: "자타 위스퍼"
-
-damage_types:
-  impact: "충격"
-  puncture: "관통"
-  slash: "베기"
-  cold: "냉기"
-  electricity: "전기"
-  heat: "화염"
-  toxin: "독성"
-  blast: "폭발"
-  corrosive: "부식"
-  gas: "가스"
-  magnetic: "자성"
-  radiation: "방사능"
-  viral: "바이러스"
-  true: "트루"
-  void: "보이드"
-  tau: "타우"

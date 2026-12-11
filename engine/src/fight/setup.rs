@@ -1698,6 +1698,7 @@ impl FightParams {
             damage_loss_per_body: panel.damage_loss_per_body,
             melee_damage_mods_apply: panel.melee_damage_mods_apply,
             universal_damage_mods_apply: panel.universal_damage_mods_apply,
+            summoned_by: panel.summoned_by,
             co_per_type: panel.co_per_type,
             co_behavior: panel.co_behavior,
             co_base: panel.co_base,

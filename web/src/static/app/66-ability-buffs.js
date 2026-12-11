@@ -104,6 +104,7 @@ function wfGrantLabel(g, a, p = null, s = sim) {
     return `+${pct}% ${wfElementName(el)}`;
   }
   if (g.kind === "fire_rate") return `+${pct}% ${tr("Fire Rate")}`;
+  if (g.kind === "multishot") return `+${pct}% ${tr("Multishot")}`;
   return `+${pct}%`;
 }
 
@@ -156,6 +157,9 @@ function wfEffectLine(a) {
   // the percentage reads.
   if (a.kind === "fire_rate") {
     return tr("attack speed, in the same sum a fire-rate mod is in — it buys attacks rather than damage, so what it is worth is whatever more attacks are worth in this fight");
+  }
+  if (a.kind === "multishot") {
+    return tr("multishot, in the same sum a multishot mod is in — adds extra projectiles per shot (or damage on fixed-volley firearms), doubled on Corecracker");
   }
   return tr("added on top and NOT combined with the weapon's own elements");
 }

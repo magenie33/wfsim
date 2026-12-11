@@ -1,0 +1,45 @@
+# see notes: generated_ability
+id: corecracker
+name: "Corecracker"
+frame: brysko
+slot: 4
+energy_cost: 5
+internal_name: /Lotus/Powersuits/Brysko/Abilities/BryskoRevolverAbility
+icon: BryskoCorecracker.png
+description: "Brandish the Corecracker, Brysko's devastating Exalted revolver. Kill shots spawn an oversphere that targets nearby enemies with precision blasts of Tau Damage and Status Effect."
+
+# see notes: warframe_ability_scaling
+stats:
+  - id: drain_per_shot
+    label: Drain / Shot
+    value: 5
+    unit: flat
+    scales_with: channel_drain
+  - id: alt_fire_drain_per_shot
+    label: Alt-Fire Drain / Shot
+    value: 3
+    unit: flat
+    scales_with: channel_drain
+  - id: damage_multiplier
+    label: Damage Multiplier
+    value: 1.25
+    unit: multiplier
+    scales_with: strength
+  - id: beams_per_sphere
+    label: Beams / Sphere
+    value: 3
+    unit: flat
+    scales_with: none
+  - id: beam_damage
+    label: Beam Damage
+    value: 7500
+    unit: flat
+    scales_with: strength
+  - id: beam_range
+    label: Beam Range
+    value: 30
+    unit: m
+    scales_with: range
+
+source:
+  url: https://wiki.warframe.com/w/Corecracker

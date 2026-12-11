@@ -1,0 +1,20 @@
+id: laika
+name: Laika
+kind: hound
+groups:
+- companion
+- robotic
+- hound
+- laika
+stats:
+  health: 750.0
+  shield: 275.0
+  armor: 500.0
+polarities:
+- penjaga
+- omni
+- penjaga
+- penjaga
+internal_name: /Lotus/Powersuits/Brysko/Hound/BryskoHoundSuit
+source:
+  url: https://wiki.warframe.com/w/Laika

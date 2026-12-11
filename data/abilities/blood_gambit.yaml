@@ -1,0 +1,16 @@
+id: blood_gambit
+name: Blood Gambit
+frame: Brysko
+family: blood_gambit
+helminth: false
+excludes_slots: [melee]
+
+value: 0.75
+duration_seconds: 30
+
+effect:
+  kind: multishot
+  doubled_on_summoned_by: corecracker
+
+source:
+  url: https://wiki.warframe.com/w/Blood_Gambit

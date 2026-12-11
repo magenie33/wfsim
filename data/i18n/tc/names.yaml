@@ -129,6 +129,7 @@ weapons:
   coda_synapse: "勾瘩 突觸生化槍"
   coda_tysis: "勾瘩 啐沫者"
   convectrix: "導熱聚焦槍"
+  corecracker: "破核者"
   corinth: "科林斯"
   corinth_prime: "科林斯 Prime"
   cortege: "頌葬者"
@@ -143,6 +144,7 @@ weapons:
   cyath_two_handed: "西亞甚"
   cycron: "循環離子槍"
   cyngas: "合成燃氣砲"
+  dabormu: "達伯穆"
   daikyu: "大久和弓"
   daikyu_prime: "大久和弓 Prime"
   dakra_prime: "達克拉 Prime"
@@ -467,6 +469,7 @@ weapons:
   quellor: "鎮壓者"
   rabvee_one_handed: "拉比威"
   rabvee_two_handed: "拉比威"
+  rain_and_shine: "雨晴"
   rakta_ballistica: "緋紅 布里斯提卡"
   rakta_cernos: "緋紅西諾斯"
   rakta_dark_dagger: "緋紅 暗黑匕首"
@@ -646,6 +649,7 @@ weapons:
   vitrica: "碎璃之劍"
   volnus: "創傷"
   volnus_prime: "創傷 Prime"
+  vondar: "萬達"
   vulcax: "金工火舌"
   vulkar: "金工火神"
   vulkar_wraith: "金工火神 亡魂"
@@ -746,6 +750,12 @@ mods:
   carnis_stinger: "嗜肉者 螫刺"
   carving_mantis: "雕斬螳螂"
   catalyzer_link: "觸媒連動"
+  caustic_ammo_chain: "腐蝕彈鏈"
+  caustic_furor: "腐蝕狂怒"
+  caustic_ravage: "腐蝕肆虐"
+  caustic_reach: "腐蝕劍風"
+  caustic_scope: "腐蝕瞄具"
+  caustic_trigger: "腐蝕扳機"
   cautious_shot: "謹慎射擊"
   charged_bullets: "帶電子彈"
   charged_chamber: "蓄力裝填"
@@ -762,7 +772,6 @@ mods:
   clip_delegation: "彈匣接替"
   coiling_viper: "毒蛇螺旋"
   collision_force: "衝擊巨力"
-  combat_reload: "戰鬥裝填"
   combo_fury: "連擊狂怒"
   combo_killer: "連擊殺手"
   combustion_beam: "灼熱光束"
@@ -780,6 +789,7 @@ mods:
   corrupt_charge: "邪惡蓄力"
   counterbalance: "作用抵減"
   covert_lethality: "致命匿殺"
+  crack_shot: "神準射擊"
   crash_course: "連續衝擊"
   creeping_bullseye: "匍匐靶心"
   crimson_dervish: "赤紅狂舞"
@@ -797,6 +807,7 @@ mods:
   deadly_efficiency: "致命效率"
   deadly_maneuvers: "致命機動"
   deadly_sequence: "致命數列"
+  death_sender: "死亡使者"
   decisive_judgement: "果斷裁決"
   deep_freeze: "深層冷凍"
   defiled_snapdragon: "積穢驍龍"
@@ -831,12 +842,12 @@ mods:
   entropy_flight: "飛逝熵數"
   entropy_spike: "熵數尖釘"
   eroding_blight: "侵蝕毀壞"
-  eximus_advantage: "卓越者優勢"
   expel_corpus: "驅逐 Corpus"
   expel_grineer: "驅逐 Grineer"
   expel_infested: "驅逐 Infested"
   expel_orokin: "驅逐 Orokin"
   expel_the_murmur: "驅逐喃喃者"
+  exploitation: "趁虛而入"
   exposing_harpoon: "暴露魚叉"
   fanged_fusillade: "尖牙連射"
   fass_canticle: "Fass 詠歌"
@@ -844,6 +855,7 @@ mods:
   fatal_acceleration: "致死加速"
   fever_strike: "熱病打擊"
   final_harbinger: "最終先驅"
+  final_mercy: "最終慈悲"
   finishing_touch: "畫龍點睛"
   firestorm: "烈焰風暴"
   flailing_branch: "多流抽擊"
@@ -851,6 +863,7 @@ mods:
   flechette: "箭型彈頭"
   flux_overdrive: "通量射線超載"
   focus_energy: "聚焦能量"
+  focus_fire: "集中火力"
   focus_radon: "聚焦氡氣"
   focused_acceleration: "聚焦加速"
   focused_defense: "重點防禦"
@@ -932,6 +945,8 @@ mods:
   justice_blades: "正義刀鋒"
   khra_canticle: "Khra 詠歌"
   killing_blow: "一擊必殺"
+  kinbound_gunslinger: "胞絆 神槍手"
+  kinbound_hornet_strike: "胞絆 黃蜂螫刺"
   kinetic_ricochet: "動力回彈"
   laser_sight: "雷射瞄具"
   lasting_purity: "永恆純淨"
@@ -969,7 +984,6 @@ mods:
   mentors_legacy: "師尊真傳"
   merciless_gunfight: "冷酷交火"
   metal_auger: "合金鑽頭"
-  metamorphic_magazine: "變質彈匣"
   meticulous_aim: "細心瞄準"
   modified_munitions: "彈藥改良"
   molten_impact: "熔岩衝擊"
@@ -988,6 +1002,7 @@ mods:
   north_wind: "北風"
   opportunitys_reach: "機遇深遠"
   organ_shatter: "肢解"
+  overkill: "過度殺戮"
   overpressured_rounds: "超壓彈頭"
   overview: "綜觀全局"
   pain_points: "痛點"
@@ -1004,6 +1019,7 @@ mods:
   pistol_elementalist: "手槍元素士"
   pistol_gambit: "手槍精通"
   pistol_pestilence: "瘟疫手槍"
+  point_attraction: "定點吸引"
   point_blank: "抵近射擊"
   point_strike: "致命一擊"
   pointed_wind: "尖銳之風"
@@ -1084,7 +1100,6 @@ mods:
   quickening: "加速"
   radiated_reload: "輻射裝填"
   radon_claws: "氡氣爪子"
-  range_advantage: "距離優勢"
   ravage: "破滅"
   razor_shot: "剃刀射擊"
   reach: "劍風"
@@ -1123,6 +1138,12 @@ mods:
   semi_pistol_cannonade: "半自動手槍砲轟"
   semi_rifle_cannonade: "半自動步槍砲轟"
   semi_shotgun_cannonade: "半自動霰彈槍砲轟"
+  sensate_barrel: "感智槍管"
+  sensate_claws: "感智爪子"
+  sensate_rounds: "感智彈頭"
+  sensate_shell: "感智彈丸"
+  sensate_shot: "感智射擊"
+  sensate_strike: "感智打擊"
   sentient_barrage: "Sentient 彈幕"
   sentient_incision: "Sentient 剖切"
   sentient_surge: "Sentient 洶湧"
@@ -1255,27 +1276,6 @@ mods:
   xata_invocation: "Xata 祈願"
   zazvat_kar: "永動彈雨"
   zodiac_shred: "黃道碎裂"
-  caustic_ammo_chain: 腐蝕彈鏈
-  caustic_furor: 腐蝕狂怒
-  caustic_ravage: 腐蝕肆虐
-  caustic_reach: 腐蝕劍風
-  caustic_scope: 腐蝕瞄具
-  caustic_trigger: 腐蝕扳機
-  crack_shot: 神準射擊
-  focus_fire: 集中火力
-  kinbound_gunslinger: 胞絆 神槍手
-  kinbound_hornet_strike: 胞絆 黃蜂螫刺
-  overkill: 過度殺戮
-  death_sender: 死亡使者
-  exploitation: 趁虛而入
-  final_mercy: 最終慈悲
-  point_attraction: 定點吸引
-  sensate_barrel: 感智槍管
-  sensate_claws: 感智爪子
-  sensate_rounds: 感智彈頭
-  sensate_shell: 感智彈丸
-  sensate_shot: 感智射擊
-  sensate_strike: 感智打擊
 
 arcanes:
   akimbo_slip_shot: "雙槍滑溜射擊"
@@ -1305,11 +1305,13 @@ arcanes:
   melee_fortification: "近戰築防"
   melee_influence: "近戰濡染"
   melee_retaliation: "近戰報復"
+  melee_scourge: "近戰天譴"
   melee_vortex: "近戰旋渦"
   primary_blight: "主要枯萎"
   primary_bulwark: "主要壁壘"
   primary_compression: "主要壓縮"
   primary_crux: "主要要害"
+  primary_darkshot: "主要暗射"
   primary_deadhead: "主要摘首"
   primary_debilitate: "主要衰化"
   primary_dexterity: "主要嫻熟"
@@ -1320,6 +1322,7 @@ arcanes:
   primary_overcharge: "主要超充"
   primary_plated_round: "主要鍍彈"
   secondary_cryogenic: "次要冷凍"
+  secondary_dauntless: "次要無畏"
   secondary_deadhead: "次要摘首"
   secondary_dexterity: "次要嫻熟"
   secondary_encumber: "次要阻礙"
@@ -1331,11 +1334,9 @@ arcanes:
   secondary_outburst: "次要狂暴"
   secondary_shiver: "次要寒顫"
   secondary_surge: "次要遽湧"
+  secondary_targe: "次要圓盾"
+  shotgun_chipflip: "霰彈槍擲籌碼"
   shotgun_vendetta: "霰彈槍仇殺"
-  melee_scourge: 近戰天譴
-  primary_darkshot: 主要暗射
-  secondary_dauntless: 次要無畏
-  shotgun_chipflip: 霰彈槍擲籌碼
 
 auras:
   aerodynamic: "空氣動力"
@@ -1345,6 +1346,7 @@ auras:
   corrosive_projection: "腐蝕投射"
   dead_eye: "死亡之眼"
   dreamers_bond: "夢迴牽絆"
+  elemental_focus: "元素聚焦"
   emp_aura: "電磁脈衝場"
   empowered_blades: "強化刀鋒"
   enemy_radar: "偵敵雷達"
@@ -1363,6 +1365,7 @@ auras:
   rejuvenation: "返老還童"
   rifle_amp: "步槍增幅"
   rifle_scavenger: "步槍彈藥蒐集者"
+  sentient_training: "Sentient 訓練"
   shepherd: "牧羊人"
   shield_disruption: "護盾瓦解"
   shotgun_amp: "霰彈槍增幅"
@@ -1375,8 +1378,6 @@ auras:
   swift_momentum: "迅敏動量"
   toxin_resistance: "毒素抵抗"
   worthy_comradery: "信賴情誼"
-  sentient_training: Sentient 訓練
-  elemental_focus: 元素聚焦
 
 warframe_mods:
   abating_link: "耗弱連結"
@@ -1411,6 +1412,7 @@ warframe_mods:
   battering_maneuver: "機動衝撞"
   beguiling_lantern: "欺幻魔燈"
   biting_frost: "削骨寒霜"
+  blazing_glory: "熾烈榮光"
   blazing_pillage: "熾烈掠奪"
   blending_talons: "穿絞利爪"
   blind_rage: "盲怒"
@@ -1470,6 +1472,7 @@ warframe_mods:
   equilibrium: "均衡點"
   escape_velocity: "脫離速度"
   eternal_war: "永恆戰意"
+  evasive_recovery: "閃避恢復"
   everlasting_ward: "永恆之護"
   exothermic: "煉獄烈焱"
   explosive_legerdemain: "爆炸戲法"
@@ -1596,6 +1599,7 @@ warframe_mods:
   pyroclastic_flow: "火成碎流"
   radiant_finish: "終結閃光"
   rage: "狂暴化"
+  rakhalis_charge: "Rakhali 的衝鋒"
   rapid_resilience: "極速復元"
   razor_mortar: "疾鋒砲轟"
   razorwing_blitz: "剃刀之翼的閃擊"
@@ -1604,8 +1608,10 @@ warframe_mods:
   recharge_barrier: "充能電幕"
   recrystalize: "再結晶簇"
   redirection: "蓄能重劃"
+  redline_barrage: "赤限彈幕"
   reflection: "充能反彈"
   reflex_guard: "反射防禦"
+  regenerating_vitality: "再生生命力"
   regenerative_molt: "蛻化再生"
   reinforcing_stomp: "踐踏加固"
   rending_turn: "撕裂翻轉"
@@ -1683,6 +1689,7 @@ warframe_mods:
   umbral_fiber: "暗影 纖維"
   umbral_intensify: "暗影 聚精會神"
   umbral_vitality: "暗影 生命力"
+  undying_rampage: "不死狂暴"
   undying_will: "不朽意志"
   untime_rift: "超脫裂隙"
   valence_formation: "轉價形成"
@@ -1703,12 +1710,6 @@ warframe_mods:
   warriors_rest: "戰士之憩"
   wrath_of_ukko: "烏科之怒"
   wrecking_wall: "破壞之牆"
-  blazing_glory: 熾烈榮光
-  evasive_recovery: 閃避恢復
-  rakhalis_charge: Rakhali 的衝鋒
-  redline_barrage: 赤限彈幕
-  regenerating_vitality: 再生生命力
-  undying_rampage: 不死狂暴
 
 warframe_arcanes:
   arcane_acceleration: "加速賦能"
@@ -1717,6 +1718,7 @@ warframe_arcanes:
   arcane_arachne: "蜘蛛賦能"
   arcane_avenger: "復仇者賦能"
   arcane_awakening: "覺醒賦能"
+  arcane_barricade: "障礙賦能"
   arcane_barrier: "壁壘賦能"
   arcane_battery: "電池賦能"
   arcane_bellicose: "尋釁賦能"
@@ -1733,8 +1735,10 @@ warframe_arcanes:
   arcane_energize: "充沛賦能"
   arcane_eruption: "爆發賦能"
   arcane_escapist: "避劫賦能"
+  arcane_excision: "切除賦能"
   arcane_expertise: "純熟賦能"
   arcane_fury: "狂怒賦能"
+  arcane_glacier: "冰川賦能"
   arcane_grace: "優雅賦能"
   arcane_guardian: "保衛者賦能"
   arcane_healing: "復原賦能"
@@ -1743,6 +1747,7 @@ warframe_arcanes:
   arcane_ice_storm: "冰暴賦能"
   arcane_impetus: "動力賦能"
   arcane_intention: "意圖賦能"
+  arcane_investment: "投資賦能"
   arcane_momentum: "動量賦能"
   arcane_nullifier: "消磁賦能"
   arcane_persistence: "堅毅賦能"
@@ -1753,6 +1758,7 @@ warframe_arcanes:
   arcane_primary_charger: "主武充能賦能"
   arcane_pulse: "生機賦能"
   arcane_rage: "憤怒賦能"
+  arcane_rapport: "默契賦能"
   arcane_reaper: "收割者賦能"
   arcane_resistance: "抗毒賦能"
   arcane_rise: "崛起賦能"
@@ -1761,6 +1767,8 @@ warframe_arcanes:
   arcane_strike: "速攻賦能"
   arcane_tanker: "坦克賦能"
   arcane_tempo: "節奏賦能"
+  arcane_thermodynamic: "熱力學賦能"
+  arcane_transposition: "調換賦能"
   arcane_trickery: "詭計賦能"
   arcane_truculence: "霸道賦能"
   arcane_ultimatum: "通牒賦能"
@@ -1775,11 +1783,6 @@ warframe_arcanes:
   theorem_contagion: "定理觸染"
   theorem_demulcent: "定理緩和"
   theorem_infection: "定理感染"
-  arcane_excision: 切除賦能
-  arcane_glacier: 冰川賦能
-  arcane_investment: 投資賦能
-  arcane_rapport: 默契賦能
-  arcane_transposition: 調換賦能
 
 artifact_mods:
   da_ren: "達仁"
@@ -1815,15 +1818,24 @@ companion_mods:
   anti_grav_array: "反重力陣列"
   anti_grav_grenade: "反重力榴彈"
   arc_coil: "電弧線圈"
+  assassin_posture: "針對天性"
   assault_mode: "突擊模式"
   astral_bond: "星繫鏈結"
   auto_omni: "奧寧自修"
+  balanced_posture: "均衡天性"
+  bell_ringer: "鳴鐘痛擊"
+  bite: "咬碎"
   blast_shield: "爆破護盾"
+  bloodthirst: "嗜血本性"
   botanist: "植物學家"
+  brute_conditioning: "野蠻調控"
+  burning_claws: "烈燃爪子"
   calculated_redirection: "精算蓄能"
   calculated_shot: "精算射擊"
   cats_eye: "貓眼"
+  caustic_furor: "腐蝕狂怒"
   charm: "招福"
+  chilling_claws: "急凍爪子"
   contagious_bond: "傳染鏈結"
   coolant_leak: "冷卻液外泄"
   cordon: "隔斷"
@@ -1831,12 +1843,15 @@ companion_mods:
   crescent_charge: "新月衝鋒"
   crescent_devolution: "新月逆演"
   crowd_dispersion: "人群驅散"
+  cull_the_weak: "剷弱汰劣"
   detect_vulnerability: "弱點偵測"
   dig: "挖掘"
+  disabling_conditioning: "傷殘調控"
   diversified_denial: "多重否決"
   draining_bite: "放血噬咬"
   duplex_bond: "雙重鏈結"
   electro_pulse: "電光脈衝"
+  elusive_posture: "避戰天性"
   endoparasitic_vector: "內寄生媒"
   energy_generator: "能量產生器"
   enhanced_vitality: "構造強化"
@@ -1847,7 +1862,10 @@ companion_mods:
   ferocity: "兇惡終結"
   fetch: "取回"
   fired_up: "過熱射擊"
+  flame_gland: "火焰腺體"
   focused_prospectus: "聚焦展望"
+  frenzied_posture: "暴狂天性"
+  frost_jaw: "冰凍雙顎"
   ghost: "幽靈"
   guardian: "守護者"
   hard_engage: "短兵相接"
@@ -1856,7 +1874,9 @@ companion_mods:
   hunt: "狩獵"
   hunter_command: "獵者 命令"
   hunter_recovery: "獵者 復元"
+  hunter_synergy: "獵者 協力"
   iatric_mycelium: "療效菌絲"
+  immunity_resistance: "免疫抵抗"
   infectious_bite: "感染撕咬"
   investigator: "偵查"
   link_fiber: "連動 纖維"
@@ -1865,8 +1885,11 @@ companion_mods:
   looter: "搜刮者"
   loyal_companion: "忠實搭檔"
   loyal_retriever: "忠實拾獵"
+  magnetic_claws: "磁力爪子"
+  magnetic_strike: "磁力打擊"
   manifold_bond: "多層鏈結"
   martyr_symbiosis: "殉難共生"
+  maul: "捶擊"
   mecha_overdrive: "機甲 超載"
   mecha_recharge: "機甲 充能"
   medi_pet_kit: "寵物治療套件"
@@ -1883,13 +1906,17 @@ companion_mods:
   pack_leader: "領袖"
   panzer_devolution: "猛甲逆演"
   paralytic_spores: "麻痺孢子"
+  persistent_posture: "執著天性"
   pounce: "猛撲"
+  precision_conditioning: "精確調控"
   primed_animal_instinct: "動物本能 Prime"
   primed_pack_leader: "領袖 Prime"
   primed_regen: "重生 Prime"
   proboscis: "長吻"
   prosperous_retriever: "財富拾獵"
   protect: "保護"
+  protector_posture: "保衛天性"
+  radon_claws: "氡氣爪子"
   reawaken: "再啟動"
   reflect: "反射"
   reflex_denial: "反射否決"
@@ -1909,9 +1936,13 @@ companion_mods:
   security_override: "協議覆蓋"
   seismic_bond: "震撼鏈結"
   self_destruct: "自爆"
+  sensate_claws: "感智爪子"
+  sepsis_claws: "毒化爪子"
   sharpened_claws: "磨鋒之爪"
   shelter: "庇護"
   shield_charger: "護盾充能"
+  shock_collar: "電擊項圈"
+  shocking_claws: "電擊爪子"
   shockwave_actuators: "震波驅動器"
   sly_devolution: "狡詐逆演"
   spare_parts: "打撈掃描器"
@@ -1920,6 +1951,7 @@ companion_mods:
   strain_eruption: "菌株 爆裂"
   strain_fever: "菌株 病毒"
   survival_instinct: "生存本能"
+  swipe: "揮擊"
   synergized_prospectus: "協力展望"
   synth_deconstruct: "合成 解構"
   synth_fiber: "合成 纖維"
@@ -1936,40 +1968,11 @@ companion_mods:
   unleashed: "釋放"
   vacuum: "吸取"
   vaporize: "汽化"
+  venom_teeth: "劇毒之牙"
   vicious_bond: "兇惡鏈結"
   viral_quills: "病毒羽刺"
   volatile_parasite: "爆毒寄生"
   whiplash_mine: "牽繩機雷"
-  assassin_posture: 針對天性
-  balanced_posture: 均衡天性
-  bell_ringer: 鳴鐘痛擊
-  bite: 咬碎
-  bloodthirst: 嗜血本性
-  brute_conditioning: 野蠻調控
-  burning_claws: 烈燃爪子
-  caustic_furor: 腐蝕狂怒
-  chilling_claws: 急凍爪子
-  cull_the_weak: 剷弱汰劣
-  disabling_conditioning: 傷殘調控
-  elusive_posture: 避戰天性
-  flame_gland: 火焰腺體
-  frenzied_posture: 暴狂天性
-  frost_jaw: 冰凍雙顎
-  hunter_synergy: 獵者 協力
-  immunity_resistance: 免疫抵抗
-  magnetic_claws: 磁力爪子
-  magnetic_strike: 磁力打擊
-  maul: 捶擊
-  persistent_posture: 執著天性
-  precision_conditioning: 精確調控
-  protector_posture: 保衛天性
-  radon_claws: 氡氣爪子
-  sepsis_claws: 毒化爪子
-  shock_collar: 電擊項圈
-  shocking_claws: 電擊爪子
-  swipe: 揮擊
-  venom_teeth: 劇毒之牙
-  sensate_claws: 感智爪子
 
 companions:
   adarza_kavat: "鏡像型庫娃"
@@ -1985,6 +1988,7 @@ companions:
   helios_prime: "赫利俄斯 Prime"
   helminth_charger: "Helminth 疾衝者"
   huras_kubrow: "匿蹤型庫狛"
+  laika: "萊卡"
   medjay_predasite: "維安孤生獸"
   nautilus: "鸚鵡螺"
   nautilus_prime: "鸚鵡螺 Prime"
@@ -2079,6 +2083,7 @@ warframe_abilities:
   blazing_chakram: "乾坤火圈"
   blessing: "祝福"
   blood_altar: "鮮血祭壇"
+  blood_gambit: "賭命"
   bloodletting: "祭血儀式"
   breach_surge: "裂口湧流"
   brightbonnet: "元氣靈芝"
@@ -2096,6 +2101,7 @@ warframe_abilities:
   collective_curse: "連環集咒"
   condemn: "責難束縛"
   containment_wall: "圍堵之牆"
+  corecracker: "破核者"
   coronal_ejection: "日冕光鐮"
   covenant: "庇佑聖約"
   crucible_blast: "核堝爆破"
@@ -2103,6 +2109,7 @@ warframe_abilities:
   crystallize: "蔓生晶簇"
   danse_macabre: "死亡之舞"
   dark_verse: "暗詩"
+  deadmans_hand: "死人牌"
   decoy: "誘餌"
   defy: "死命頑抗"
   demonium: "魔術"
@@ -2305,6 +2312,7 @@ warframe_abilities:
   switch_teleport: "移形換位"
   symphony_of_mercy: "慈悲合奏"
   tail_wind: "順風"
+  takedown: "圍剿"
   tectonics: "大地構築"
   teleport: "瞬移"
   tempest_barrage: "暴風雨彈幕"
@@ -2340,20 +2348,3 @@ warframe_abilities:
   wrathful_advance: "盛怒進逼"
   wyrd_scythes: "命運釤鐮"
   xatas_whisper: "真理腐咒"
-damage_types:
-  impact: "衝擊"
-  puncture: "穿刺"
-  slash: "切割"
-  cold: "冰凍"
-  electricity: "電擊"
-  heat: "火焰"
-  toxin: "毒素"
-  blast: "爆炸"
-  corrosive: "腐蝕"
-  gas: "毒氣"
-  magnetic: "磁力"
-  radiation: "輻射"
-  viral: "病毒"
-  true: "真實"
-  void: "虛空"
-  tau: "Tau"

@@ -1,0 +1,17 @@
+# see notes: generated_frame
+id: brysko
+name: Brysko
+internal_name: /Lotus/Powersuits/Brysko/Brysko
+
+health: 775
+shield: 300
+
+polarities: [vazarin, vazarin]
+aura_polarity: omni
+
+passive: "CORE RETRIEVER: Upon receiving fatal damage, take control of Laika to collect the sentient cores needed to revive Brysko."
+passive_unmodelled: frame
+abilities: [deadmans_hand, takedown, blood_gambit, corecracker]
+
+source:
+  url: https://wiki.warframe.com/w/Brysko

@@ -1,0 +1,51 @@
+id: corecracker_alt
+name: Corecracker
+inherits: corecracker
+cannot_zoom: true
+form: alt_fire
+transform_group: corecracker
+reload_seconds: 1.0
+co_behavior: additive_with_base_damage
+
+bespoke:
+  burst_empties_magazine: true
+  exalted_additive_damage_multiplier: 1.25
+
+attack:
+  spread:
+    min_deg: 6.5
+    max_deg: 18.0
+    sampling:
+      horizontal_ratio: 0.5
+      uniform: false
+      hip_min_deg: 6.5
+      hip_max_deg: 18.0
+  trigger: burst
+  burst:
+    count: 8
+    delay_seconds: 0.1
+  shot_type: projectile
+  projectile_speed_mps: 60.0
+  fire_rate: 4.1666667
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.20
+  crit_multiplier: 1.8
+  status_chance: 0.40
+  punch_through_m: 0.0
+  infinite_body_punch_through: true
+  range_m: 60.0
+  damage: { impact: 25.0, puncture: 25.0, slash: 25.0 }
+  radial:
+    radius_m: 4.0
+    falloff_start_m: 0.0
+    falloff_reduction: 0.0
+    crit_chance: 0.20
+    crit_multiplier: 1.8
+    status_chance: 0.40
+    takes_multishot: true
+    takes_blast_radius_mods: true
+    damage: { impact: 50.0, puncture: 25.0, slash: 25.0 }
+
+source:
+  url: https://wiki.warframe.com/w/Corecracker

@@ -102,6 +102,7 @@ impl Default for FightParams {
             damage_loss_per_body: 0.0,
             melee_damage_mods_apply: true,
             universal_damage_mods_apply: true,
+            summoned_by: None,
             also_acting: Vec::new(),
             sample_by: crate::rules::metrics::RunStat::KillProgress,
             // A FIXTURE ASSUMES ITS ABILITIES UP, which is the fight's default.

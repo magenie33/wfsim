@@ -1,0 +1,41 @@
+# see notes: generated_ability
+id: deadmans_hand
+name: "Deadman's Hand"
+frame: brysko
+slot: 1
+energy_cost: 15
+subsumable: true
+internal_name: /Lotus/Powersuits/Brysko/Abilities/BryskoCardsAbility
+icon: BryskoDeadmansHand.png
+description: "Throw a volley of kinetic Portau cards, inflicting high Electricity Damage and Status Effect on nearby foes."
+
+# see notes: warframe_ability_scaling
+stats:
+  - id: cards
+    label: Cards
+    value: 7
+    unit: flat
+    scales_with: none
+  - id: range
+    label: Range
+    value: 25
+    unit: m
+    scales_with: range
+  - id: electricity_damage
+    label: Electricity Damage
+    value: 800
+    unit: flat
+    scales_with: strength
+  - id: electricity_status_chance
+    label: Electricity Status Chance
+    value: 2.0
+    unit: pct
+    scales_with: strength
+  - id: explosion_damage
+    label: Explosion Damage
+    value: 1750
+    unit: flat
+    scales_with: strength
+
+source:
+  url: https://wiki.warframe.com/w/Deadman%27s_Hand
