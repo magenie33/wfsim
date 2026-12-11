@@ -66,6 +66,8 @@ pub struct FinalRound {
     pub(super) report: Value,
     pub(super) rows: Vec<Value>,
     pub(super) pilot_work: Vec<u64>,
+    pub(super) row_board_keys: Vec<Option<String>>,
+    pub(super) board_candidates: Vec<(String, Value)>,
 }
 
 impl FinalRound {
@@ -94,7 +96,18 @@ impl FinalRound {
             a.saturating_add(r["work"].as_u64().unwrap_or(0))
         });
         let at = |r: &Value, i: usize| r["rank_pair"][i].as_f64().unwrap_or(f64::NEG_INFINITY);
-        self.rows.sort_by(|a, b| at(b, 0).total_cmp(&at(a, 0)).then(at(b, 1).total_cmp(&at(a, 1))));
+        let mut order: Vec<usize> = (0..self.rows.len()).collect();
+        order.sort_by(|&a, &b| {
+            at(&self.rows[b], 0)
+                .total_cmp(&at(&self.rows[a], 0))
+                .then(at(&self.rows[b], 1).total_cmp(&at(&self.rows[a], 1)))
+        });
+        let mut rows: Vec<Option<Value>> = self.rows.into_iter().map(Some).collect();
+        self.rows = order.iter().map(|&i| rows[i].take().unwrap()).collect();
+        if self.row_board_keys.len() == order.len() {
+            let mut keys: Vec<Option<Option<String>>> = self.row_board_keys.into_iter().map(Some).collect();
+            self.row_board_keys = order.iter().map(|&i| keys[i].take().unwrap()).collect();
+        }
         for (i, row) in self.rows.iter_mut().enumerate() {
             row["rank"] = json!(i + 1);
         }
@@ -116,8 +129,25 @@ impl FinalRound {
                 .map(|(start, row)| json!({"start":start,"result":row}))
                 .collect(),
         );
-        self.rows
-            .truncate(self.report["finalists"].as_u64().expect("plan finalists") as usize);
+        let keep = self.report["finalists"].as_u64().expect("plan finalists") as usize;
+        self.rows.truncate(keep);
+        self.row_board_keys.truncate(keep);
+        let finalist_keys: std::collections::HashSet<&str> = self
+            .row_board_keys
+            .iter()
+            .flatten()
+            .map(String::as_str)
+            .collect();
+        let extra: Vec<Value> = self
+            .board_candidates
+            .into_iter()
+            .filter(|(key, _)| !finalist_keys.contains(key.as_str()))
+            .take(super::builds::BOARD_CANDIDATES_MAX)
+            .map(|(_, record)| record)
+            .collect();
+        if !extra.is_empty() {
+            self.report["board_candidates"] = Value::Array(extra);
+        }
         self.report["results"] = Value::Array(self.rows);
         self.report["final_work"] = json!(work);
         self.report
@@ -167,6 +197,8 @@ mod tests {
                 report: json!({"finalists": 2, "metric": metric.id}),
                 rows: vec![json!({}), json!({})],
                 pilot_work: vec![],
+                row_board_keys: vec![],
+                board_candidates: vec![],
             };
             let result = round.measured(vec![score(1, 1000), score(2, 100)]);
             let rows = result["results"].as_array().unwrap();
@@ -186,6 +218,8 @@ mod tests {
                 json!({"mod":"c"}),
             ],
             pilot_work: vec![2, 5, 5],
+            row_board_keys: vec![],
+            board_candidates: vec![],
         };
         let score = |work| {
             FinalScore::Measured(Box::new([

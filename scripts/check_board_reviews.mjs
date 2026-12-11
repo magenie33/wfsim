@@ -180,7 +180,25 @@ await check('a withdrawn round terminates and can be requested again after coold
  const review=await db.get('SELECT * FROM entity_measurement_reviews WHERE id=?',accepted.id);
  await cancelFlow(review.id);
  assert.equal((await state(accepted.id)).state,'failed');
- await age(); const fresh=await call(target); assert.notEqual(fresh.id,accepted.id);accepted=fresh;
+ await age();
+ const pendingRes=await boardReviewsRoute(new Request('https://wfsim.test/api/board/review',{method:'POST',headers:{'content-type':'application/json'},
+  body:JSON.stringify({request:{record,ruler,mode},observed_score:25,baseline_score:20,metric:'kpm',...target})}),env,'/api/board/review');
+ const pending={status:pendingRes.status,...await pendingRes.json()};
+ assert.equal(pending.status,200);assert.equal(pending.accepted,true);assert.notEqual(pending.id,accepted.id);
+ const polled=await state(pending.id);
+ assert.equal(polled.state,'waiting','status poll before admission must not kill a new review on a previously withdrawn question');
+ assert.equal(polled.phase,'Preparing task');
+ const inbox=await db.get('SELECT * FROM record_build_submissions WHERE id=?','review:'+pending.id);
+ const observation={...JSON.parse(inbox.observation),valid:true};
+ const input=await prepareIntakeBuild({id:identity,at:inbox.at,record,observation,from:[inbox.id],initiator:'anonymous',
+  flow:{schema:1,scope:{boards:[{id:ruler}],modes:{laetum:[mode]}},builds:[],templates:[{record,ruler,mode}],patches:[{set:{},remove:[]}],
+   nodes:[{kind:'measure',identity,ruler,mode,template:0,patch:0}]}});
+ await db.run('SELECT build_intake_batch(?::text)',JSON.stringify([input]));
+ await db.run('SELECT build_ack_submissions(?::text)',JSON.stringify([inbox]));
+ await drainBuildAdmission(db);
+ const admitted=await db.get('SELECT * FROM entity_measurement_reviews WHERE id=?',pending.id);
+ assert.equal(admitted.state,'waiting');assert.ok(admitted.workflow,'admitted review must open a workflow');
+ accepted=pending;
 });
 await check('overdue reviews use the official backstop and the same guarded publication',async()=>{
  await db.run('UPDATE state_compute_work SET due_at=? WHERE id=(SELECT question FROM entity_measurement_reviews WHERE id=?)',old,accepted.id);

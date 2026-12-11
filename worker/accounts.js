@@ -144,9 +144,10 @@ export function sameSite(request) {
 
 /// Over the per-address allowance for sign-in calls; `what` gives a kind of
 /// call a counter of its own.
-export async function limited(env, request, what = "") {
-  if (!env.AUTH_LIMIT) return false;
-  const { success } = await env.AUTH_LIMIT.limit({ key: what + (request.headers.get("cf-connecting-ip") || "unknown") });
+export async function limited(env, request, what = "", binding = "AUTH_LIMIT") {
+  const limiter = env[binding] || env.AUTH_LIMIT;
+  if (!limiter) return false;
+  const { success } = await limiter.limit({ key: what + (request.headers.get("cf-connecting-ip") || "unknown") });
   return !success;
 }
 

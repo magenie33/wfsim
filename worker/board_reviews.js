@@ -98,7 +98,7 @@ export async function boardReviewsRoute(request, env, path, ctx) {
   const served = await servedRelease(env);
   if (!served.engine || served.engine !== body.engine) return json({ ok: false, error: "The engine changed. Run this calculation again from its page." }, 409);
   if (env.FACTORY_PAUSED === "1") return json({ ok: false, error: "Community execution is paused." }, 503);
-  if (await limited(env, request, "board-review")) return json({ ok: false, error: "Too many review requests. Try again later." }, 429);
+  if (await limited(env, request, "board-review", "BOARD_LIMIT")) return json({ ok: false, error: "Too many review requests. Try again later." }, 429);
   return requestReview(env, body);
 }
 async function requestReview(env, body, captured = null, repair = false) {
@@ -236,7 +236,7 @@ async function askReview(env, row, waited = false, observation = null) {
 async function reviewStatus(env, ids) {
   await closeWithdrawn(env);
   const now = iso(Date.now());
-  const { results } = await env.LIBRARY.prepare(`SELECT r.*, q.state AS phase, proof.canon, q.lease_until,
+  const { results } = await env.LIBRARY.prepare(`SELECT r.*, q.state AS phase, q.task_id AS work_task_id, proof.canon, q.lease_until,
       (SELECT count(DISTINCT a.owner) FROM record_candidate_answers a JOIN relation_task_answer_evidence e ON e.answer_id=a.id
         WHERE e.task_id=coalesce(r.task_id,q.task_id) AND a.void = 0) AS witnesses,
       s.score AS current_score, s.metric AS current_metric, s.measured_by AS current_by
@@ -244,17 +244,20 @@ async function reviewStatus(env, ids) {
     LEFT JOIN LATERAL(SELECT canon FROM entity_compute_results WHERE task_id=coalesce(r.task_id,q.task_id) ORDER BY id DESC LIMIT 1) proof ON true
     LEFT JOIN state_board_measurement_selection s ON s.identity = r.identity AND s.ruler = r.ruler AND s.mode = r.mode
     WHERE r.id IN (SELECT value FROM jsonb_array_elements_text((?::text)::jsonb))`).bind(JSON.stringify(ids)).all();
-  return json({ ok: true, next_ms: 10_000, reviews: results.map(row => ({ id: row.id, identity: row.identity, ruler: row.ruler, mode: row.mode,
-    record: JSON.parse(row.record),
-    state: row.state === "waiting" && row.phase === "withdrawn" ? "failed" : row.state,
-    phase: row.task_id==null && row.workflow==null ? "Preparing task" : ["disputed", "nondeterministic", "spot"].includes(row.phase) ? "Checking" : row.lease_until > now ? "Computing and verifying" : "Waiting for community compute",
-    witnesses: Math.min(2, row.witnesses), created_at: row.created_at, completed_at: row.completed_at,
-    engine: row.result_engine || row.engine, score: row.state === "succeeded" && row.canon ? JSON.parse(row.canon).score : null,
-    baseline: row.baseline_score, current_score: row.current_score, metric: row.current_metric, current_by: row.current_by })) });
+  return json({ ok: true, next_ms: 10_000, reviews: results.map(row => {
+    const withdrawn = row.task_id != null && String(row.work_task_id) === String(row.task_id) && row.phase === "withdrawn";
+    return { id: row.id, identity: row.identity, ruler: row.ruler, mode: row.mode,
+      record: JSON.parse(row.record),
+      state: row.state === "waiting" && withdrawn ? "failed" : row.state,
+      phase: row.task_id==null && row.workflow==null ? "Preparing task" : ["disputed", "nondeterministic", "spot"].includes(row.phase) ? "Checking" : row.lease_until > now ? "Computing and verifying" : "Waiting for community compute",
+      witnesses: row.task_id == null && row.workflow == null ? 0 : Math.min(2, row.witnesses), created_at: row.created_at, completed_at: row.completed_at,
+      engine: row.result_engine || row.engine, score: row.state === "succeeded" && row.canon ? JSON.parse(row.canon).score : null,
+      baseline: row.baseline_score, current_score: row.current_score, metric: row.current_metric, current_by: row.current_by };
+  }) });
 }
 async function closeWithdrawn(env, ref = null) {
   await env.LIBRARY.prepare(`UPDATE entity_measurement_reviews r SET state = 'failed', completed_at = ?1::text
-    WHERE state = 'waiting' AND (?2::text IS NULL OR ref = ?2::text)
-      AND EXISTS (SELECT 1 FROM state_compute_work q WHERE q.id = r.question AND q.state = 'withdrawn')`)
+    WHERE state = 'waiting' AND r.task_id IS NOT NULL AND (?2::text IS NULL OR ref = ?2::text)
+      AND EXISTS (SELECT 1 FROM state_compute_work q WHERE q.id = r.question AND q.task_id = r.task_id AND q.state = 'withdrawn')`)
     .bind(iso(Date.now()), ref).run();
 }

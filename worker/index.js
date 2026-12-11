@@ -248,8 +248,9 @@ async function submit(request, env) {
   const { b, err, bytes } = await body(request, BOARD_SUBMIT_BATCH_BYTES, true);
   if (err) return bad(err, err === "payload too large" ? 413 : 400);
   const many = !!b && typeof b === "object" && Object.hasOwn(b, "builds");
-  if (b?.requested === true && (many || !sameSite(request))) return bad("invalid requested board input");
-  if (b?.requested === true && await limited(env, request, "board-request")) return bad("too many board requests", 429);
+  const requested = b?.requested === true;
+  if (requested && !sameSite(request)) return bad("invalid requested board input");
+  if (requested && await limited(env, request, "board-request", "BOARD_LIMIT")) return bad("too many board requests", 429);
   if (many && (!Array.isArray(b.builds) || (!b.builds.length && !b.harvest))) return bad("bad builds");
   if (many && b.builds.length > BOARD_SUBMIT_BATCH_MAX) return bad("too many builds", 413);
   if (!many && bytes > MAX_BYTES) return bad("payload too large");
@@ -260,15 +261,22 @@ async function submit(request, env) {
     if (harvest.response) return harvest.response;
     if (harvest.error) return Response.json({ ok: false, error: harvest.error, retryable: harvest.retryable }, { status: harvest.status });
   }
-  const checked = (many ? b.builds : [b]).map(build =>
-    new TextEncoder().encode(JSON.stringify(build)).byteLength > MAX_BYTES ? { err: "payload too large" }
-      : harvest?.disabled ? { err: "build uploads are disabled for this search" }
-        : harvest && build?.weapon !== harvest.claims.weapon ? { err: "build does not match the harvest weapon" } : record(build));
+  const checked = (many ? b.builds : [b]).map(build => {
+    if (new TextEncoder().encode(JSON.stringify(build)).byteLength > MAX_BYTES) return { err: "payload too large" };
+    if (harvest?.disabled) return { err: "build uploads are disabled for this search" };
+    if (harvest && build?.weapon !== harvest.claims.weapon) return { err: "build does not match the harvest weapon" };
+    const built = record(build);
+    if (built.err || !requested) return built;
+    const ruler = build?.requested_ruler ?? b?.requested_ruler ?? built.rec.benchmark;
+    if (typeof ruler !== "string" || !ID_PLAIN.test(ruler) || !ID_PLAIN.test(built.rec.mode || "base"))
+      return { err: "a requested board calculation requires a ruler and mode" };
+    return { rec: built.rec, ruler, id: crypto.randomUUID() };
+  });
   if (!many && checked[0].err) return bad(checked[0].err);
-  const records = checked.filter(item => !item.err).map(item => item.rec);
+  const valid = checked.filter(item => !item.err);
   const result = many ? { ok: true, ...harvest?.public, results: checked.map(item => item.err
-    ? { ok: false, error: item.err, retryable: false } : { ok: true }) } : { ok: true };
-  if (!records.length) return new Response(JSON.stringify(result), { headers: { "content-type": "application/json" } });
+    ? { ok: false, error: item.err, retryable: false } : requested ? { ok: true, request: item.id } : { ok: true }) } : { ok: true };
+  if (!valid.length) return new Response(JSON.stringify(result), { headers: { "content-type": "application/json" } });
 
   // NOTHING ABOUT THE SUBMITTER IS STORED. Not the IP, not a token, not a
   // timestamp that could order one person's submissions against another's.
@@ -300,21 +308,25 @@ async function submit(request, env) {
   // write, and telling somebody "sent" when it was not is the one answer a
   // submission endpoint may never give.
   try {
-    if (b.requested === true) {
-      const rec = records[0];
-      const ruler = b.requested_ruler ?? rec.benchmark;
-      if (typeof ruler !== "string" || !ID_PLAIN.test(ruler) || !ID_PLAIN.test(rec.mode || "base")) return bad("a requested board calculation requires a ruler and mode");
-      const id = crypto.randomUUID();
-      const args = [id, rec.at, JSON.stringify(rec), initiator];
-      if (ruler !== rec.benchmark) args.push(ruler);
-      await env.LIBRARY.prepare("SELECT board_request_submit(" + args.map(() => "?::text").join(",") + ")")
-        .bind(...args).run();
-      return Response.json({ ok: true, request: id });
+    if (requested) {
+      if (!many) {
+        const item = valid[0];
+        const args = [item.id, item.rec.at, JSON.stringify(item.rec), initiator];
+        if (item.ruler !== item.rec.benchmark) args.push(item.ruler);
+        await env.LIBRARY.prepare("SELECT board_request_submit(" + args.map(() => "?::text").join(",") + ")")
+          .bind(...args).run();
+        return Response.json({ ok: true, request: item.id });
+      }
+      const values = valid.map(() => "(?::text, ?::text, ?::text, ?::text, ?::text)").join(", ");
+      await env.LIBRARY.prepare(
+        `SELECT board_request_submit(i.id,i.at,i.record,i.initiator,i.ruler) FROM (VALUES ${values}) AS i(id,at,record,initiator,ruler)`,
+      ).bind(...valid.flatMap(item => [item.id, item.rec.at, JSON.stringify(item.rec), initiator, item.ruler])).run();
+    } else {
+      const values = valid.map(() => "(?, ?, ?, ?, ?::bigint)").join(", ");
+      await env.LIBRARY.prepare(
+        `SELECT build_inbox_submit(i.id,i.at,i.record,i.initiator,NULL,NULL,i.generation) FROM (VALUES ${values}) AS i(id,at,record,initiator,generation)`,
+      ).bind(...valid.flatMap(item => {const source=submissionSource();return [source.id,item.rec.at,JSON.stringify(item.rec),initiator,source.generation];})).run();
     }
-    const values = records.map(() => "(?, ?, ?, ?, ?::bigint)").join(", ");
-    await env.LIBRARY.prepare(
-      `SELECT build_inbox_submit(i.id,i.at,i.record,i.initiator,NULL,NULL,i.generation) FROM (VALUES ${values}) AS i(id,at,record,initiator,generation)`,
-    ).bind(...records.flatMap(rec => {const source=submissionSource();return [source.id,rec.at,JSON.stringify(rec),initiator,source.generation];})).run();
   } catch (e) {
     console.log("inbox write failed:", (e && e.message) || String(e));
     return bad("the library could not be written", 503);

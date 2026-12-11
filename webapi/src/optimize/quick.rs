@@ -1338,6 +1338,7 @@ pub(crate) struct QuickReport {
     pub(crate) failures: Vec<serde_json::Value>,
     pub(crate) branch_failures: Vec<serde_json::Value>,
     pub(crate) branches: u32,
+    pub(crate) board_candidates: Vec<(String, serde_json::Value)>,
 }
 
 type QuickJobIdentity = (super::JobIdentity, Option<[Option<usize>; 8]>);
@@ -1414,6 +1415,7 @@ pub(crate) fn run_quick(
     shards: u32,
     space: u128,
     finalists: usize,
+    replay: Option<&super::Replay>,
 ) -> (Vec<wfsim_optimizer::ScreenedJob>, wfsim_optimizer::search::SearchStats, QuickReport) {
     let shards = shards.max(1) as usize;
     let global = |j: usize| j * shards + shard as usize % shards;
@@ -1477,6 +1479,22 @@ pub(crate) fn run_quick(
     let mut reported = HashSet::new();
     report.failures.retain(|f| reported.insert(f["start"].clone()));
     let scored: Vec<&(QBuild, Score)> = pool.iter().filter(|(_, s)| s.is_some()).collect();
+    if let Some(replay) = replay {
+        let best = scored.first().and_then(|(_, s)| s.map(|(p, _)| p)).unwrap_or(0.0);
+        let floor = best * wfsim_engine::data::boards::KEEP_LEADER_SHARE;
+        let cap = finalists.saturating_add(super::builds::BOARD_CANDIDATES_MAX);
+        let mut seen = HashSet::new();
+        for &(b, s) in &scored {
+            if report.board_candidates.len() >= cap { break; }
+            let primary = s.map_or(0.0, |(p, _)| p);
+            if primary <= 0.0 || (best > 0.0 && primary < floor) { break; }
+            let Some(c) = ctx.materialize(b) else { continue };
+            let Some((key, record)) = replay.board_eligible_build(&c, b.arcane) else { continue };
+            if seen.insert(key.clone()) {
+                report.board_candidates.push((key, record));
+            }
+        }
+    }
     let field: Vec<(f64, f64)> =
         scored.iter().map(|(b, s)| (s.map_or(0.0, |(kp, _)| kp), ctx.spread_of(b))).collect();
     let keep = wfsim_optimizer::tied_at_the_line(&field, finalists, ctx.runs);
