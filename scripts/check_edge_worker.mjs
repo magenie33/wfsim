@@ -8,6 +8,7 @@ import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { edgeServe, localizeHtml } from "../worker/pages.js";
 import edge from "../worker/edge.js";
+import { websiteRequest } from "../worker/website_proxy.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 execFileSync(process.platform === "win32" ? "python" : "python3", [resolve(ROOT, "scripts/check_ship_workers.py")],
@@ -272,7 +273,22 @@ const eoEnv = {
   EDGEONE_ORIGIN_SECRET: "edgeone-edge-secret",
   BACKEND: {
     async fetch(req) {
-      eoBackendHeaders.push({ url: req.url, token: req.headers.get("x-wfsim-edgeone"), country: req.headers.get("eo-client-ipcountry") });
+      let body = null;
+      let restoredCountry = null;
+      if (req.method === "POST") {
+        const inner = websiteRequest(req, { EDGEONE_ORIGIN_SECRET: "edgeone-edge-secret" });
+        if (inner instanceof Response) return inner;
+        restoredCountry = inner.cf && inner.cf.country;
+        body = await inner.text();
+      }
+      eoBackendHeaders.push({
+        url: req.url,
+        method: req.method,
+        token: req.headers.get("x-wfsim-edgeone"),
+        country: req.headers.get("eo-client-ipcountry"),
+        body,
+        restoredCountry,
+      });
       return new Response("backend");
     },
   },
@@ -290,10 +306,40 @@ check("edge forwards original EdgeOne auth headers to BACKEND service binding",
   eoApi.status === 200 && eoBackendHeaders.length === 1 &&
   eoBackendHeaders[0].token === eoEnv.EDGEONE_ORIGIN_SECRET && eoBackendHeaders[0].country === "CN",
   JSON.stringify(eoBackendHeaders));
+const eoPostPayload = '{"event":"app.boot","subject":"direct"}';
+let eoPostError = null;
+let eoPost = null;
+try {
+  eoPost = await edge.fetch(new Request("https://wfsim-edge.example.workers.dev/api/e", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-wfsim-edgeone": eoEnv.EDGEONE_ORIGIN_SECRET,
+      "eo-connecting-ip": "203.0.113.5",
+      "eo-client-ipcountry": "CN",
+    },
+    body: eoPostPayload,
+  }), eoEnv);
+} catch (err) {
+  eoPostError = err;
+}
+check("edge forwards EdgeOne POST body undisturbed to BACKEND",
+  !eoPostError && eoPost && eoPost.status === 200 && eoBackendHeaders.length === 2 &&
+  eoBackendHeaders[1].method === "POST" && eoBackendHeaders[1].body === eoPostPayload &&
+  eoBackendHeaders[1].token === eoEnv.EDGEONE_ORIGIN_SECRET && eoBackendHeaders[1].restoredCountry === "CN",
+  eoPostError ? String(eoPostError) : JSON.stringify(eoBackendHeaders[1]));
 const eoForged = await edge.fetch(new Request("https://wfsim-edge.example.workers.dev/", {
   headers: { "x-wfsim-edgeone": "wrong" },
 }), eoEnv);
 check("edge rejects forged EdgeOne origin secret", eoForged.status === 403, eoForged.status);
+const eoForgedPost = await edge.fetch(new Request("https://wfsim-edge.example.workers.dev/api/e", {
+  method: "POST",
+  headers: { "x-wfsim-edgeone": "wrong", "content-type": "application/json" },
+  body: eoPostPayload,
+}), eoEnv);
+check("edge rejects forged EdgeOne POST before reaching BACKEND",
+  eoForgedPost.status === 403 && eoBackendHeaders.length === 2,
+  `${eoForgedPost.status} backend=${eoBackendHeaders.length}`);
 
 const wwwRedirect = await edge.fetch(new Request("https://www.wfsim.app/weapons/Torid?tab=sim"), eoEnv);
 check("edge redirects www.wfsim.app to canonical wfsim.app",

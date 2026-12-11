@@ -54,7 +54,11 @@ async function serveCdn(request, env, ctx) {
 
 export default {
   async fetch(request, env, ctx) {
-    const restored = websiteRequest(request, env);
+    // Keep non-read request bodies untouched so BACKEND can read them if edgeServe passes through.
+    const probe = request.method === "GET" || request.method === "HEAD"
+      ? request
+      : new Request(request.url, { method: request.method, headers: request.headers });
+    const restored = websiteRequest(probe, env);
     if (restored instanceof Response) return restored;
     const url = new URL(restored.url);
     if (url.host === "www.wfsim.app") {
