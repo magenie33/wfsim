@@ -12,13 +12,13 @@ effects:
   # from: "Increase Base Damage by +8"
   - kind: flat_base_damage
     value: 8.0
-  # see notes: edge_gap_see_docs
   # see notes: ammo_efficiency_cap
-  - kind: out_of_scope
-    clause: "On Kill: +25% Ammo Efficiency for 5 seconds"
-    reason: infinite_ammo
-  # see notes: modelled_no_rule_clause
-  - kind: unmodelled_stacks_up_to_x
+  - kind: stacking_buff
+    grants: ammo_efficiency
+    per_stack: 0.25
+    max_stacks: 3
+    duration_seconds: 5.0
+    trigger: kill
 
 source:
   url: https://wiki.warframe.com/w/Dera_Incarnon_Genesis

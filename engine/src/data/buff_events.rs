@@ -64,7 +64,8 @@ pub fn of_builtin(id: &str) -> Option<Option<&'static str>> {
         "frenzy" => "headshot",
         // An evolution's CO-shaped multishot counts the statuses ON THE TARGET.
         "on_status_multishot" => "hit_enemy_with_status",
-        "on_kill_multishot" | "on_kill_cd" | "on_kill_damage" | "on_kill_punch_through" | "on_kill_fire_rate" | "tendrils"
+        "on_kill_multishot" | "on_kill_cd" | "on_kill_damage" | "on_kill_punch_through" | "on_kill_fire_rate"
+        | "on_kill_ammo_efficiency" | "tendrils"
         | "kill_streak" | "kill_streak_summon" => "kill",
         "on_headshot_kill_cc" => "headshot_kill",
         "heavy_status_duration" => "melee_kill",
