@@ -17,7 +17,7 @@
 globalThis.onmessageerror = () => { throw new Error("Could not read a calculation worker request"); };
 const loadFailed = (cause) => postMessage({ kind: "load_failed", cause });
 try {
-  importScripts("/pkg/wfsim_wasm.8c1ec0a9dca7.js");
+  importScripts("/pkg/wfsim_wasm.c42cde266959.js");
 } catch (err) {
   loadFailed("glue");
   throw err;
