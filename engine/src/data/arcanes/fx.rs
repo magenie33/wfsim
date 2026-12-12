@@ -1,4 +1,5 @@
 use super::*;
+use crate::rules::math::Portable;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct WielderScaling {
@@ -271,7 +272,7 @@ impl ArcaneFx {
         }
         let ratio = (loaded / max_magazine).clamp(0.0, 1.0);
         let atten = self.plated_round_power_atten.max(1e-9);
-        ratio * self.plated_round_per_stack * (self.plated_round_baseline_clip * max_magazine).powf(1.0 / atten)
+        ratio * self.plated_round_per_stack * (self.plated_round_baseline_clip * max_magazine).powf_portable(1.0 / atten)
     }
 
     /// Drop every buff whose grant a LOCKED stat silences.
