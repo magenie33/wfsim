@@ -36,7 +36,7 @@ attack:
   crit_chance: 0.36
   crit_multiplier: 3.0
   status_chance: 0.32
-  punch_through_m: 0.0
+  punch_through_m: 2.0
   # see notes: no_range_row_attack
   damage: { puncture: 640, slash: 160 }   # total 800
 

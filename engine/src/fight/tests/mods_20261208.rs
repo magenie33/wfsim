@@ -676,3 +676,62 @@ fn u45_thermodynamic_corecracker_blood_gambit_and_vondar_mechanics() {
     };
     assert!((run_seed(&p_vondar, 1).tally.effective() - 2265.6).abs() < 1e-4);
 }
+
+#[test]
+fn primary_plated_round_scales_on_reload_and_clears_on_incarnon() {
+    use crate::fight::DamageType::Impact;
+    use crate::model::StackPolicy;
+
+    let def = crate::data::arcanes::for_slot("primary", "primary_plated_round")
+        .expect("primary_plated_round");
+    assert!(!def.has_unmodeled(), "Primary Plated Round is now modelled");
+    assert!(def.desc_at(0).contains("Lasts for 3s."));
+    assert!(def.desc_at(4).contains("Lasts for 8s."));
+    assert!(def.desc_at(5).contains("Lasts for 10s."));
+
+    let fx = def.fx(5, StackPolicy::Emergent, &[], default_tenno());
+    assert!((fx.plated_round_duration - 10.0).abs() < 1e-9);
+    // Formula: 0.15 * sqrt(5 * max_magazine), scaled by loaded / max_magazine.
+    for (mag, expected) in [
+        (1.0, 0.15 * 5.0_f64.sqrt()),
+        (5.0, 0.15 * 5.0),
+        (20.0, 0.15 * 10.0),
+        (80.0, 0.15 * 20.0),
+        (116.0, 0.15 * (580.0_f64).sqrt()),
+    ] {
+        assert!((fx.plated_round_bonus(mag, mag) - expected).abs() < 1e-9);
+        assert!((fx.plated_round_bonus(mag * 0.5, mag) - expected * 0.5).abs() < 1e-9);
+    }
+
+    // Live fight: 20-round magazine reloads once (1.0 s) and gains +150% additive base damage for 10 s.
+    let body_only = vec![crate::target::BodyPart {
+        name: "body".into(),
+        multiplier: 1.0,
+        is_head: false,
+        is_weak_point: false,
+        crit_bonus: false,
+        aim_weight: 1.0,
+    }];
+    let mk = |with_arcane: bool| FightParams {
+        damage: DamageVector::new().with(Impact, 100.0),
+        magazine_size: 20.0,
+        reload_seconds: 1.0,
+        fire_rate: 20.0,
+        multishot: 1.0,
+        ammo_cost: 1.0,
+        infinite_reserve: true,
+        base_crit_chance: 0.0,
+        status_chance: 0.0,
+        arcane: if with_arcane { fx.clone() } else { ArcaneFx::none() },
+        duration_seconds: 3.0,
+        foe: dummy_foe(1_000_000.0),
+        body_parts: body_only.clone(),
+        ..FightParams::default()
+    };
+    let plain = run_seed(&mk(false), 1).tally.effective();
+    let plated = run_seed(&mk(true), 1).tally.effective();
+    // First 20 shots (0..0.95s): unbuffed (2000). Reload completes at 1.95s.
+    // Next 20 shots (1.95..2.90s): +150% base damage => 250 each (5000). Total = 7000 vs 4000.
+    assert!((plain - 4000.0).abs() < 1e-3, "plain={plain}");
+    assert!((plated - 7000.0).abs() < 1e-1, "plated={plated}");
+}

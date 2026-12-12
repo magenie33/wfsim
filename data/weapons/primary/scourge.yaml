@@ -43,11 +43,8 @@ reload_seconds: 2.5
 #   Scourge       | Throw | Projectile | 150 | 150 | 100% | Multiplying
 #   Scourge Prime | Throw | Projectile | 200 | 200 | 100% | Multiplying
 #
-# The Attack Name cell reads `Throw` on both, so Multiplying belongs to
-# `scourge_thrown` and this entry has no row at all — and absence means
-# ORDINARY, never unknown (docs/CATALOGS.md). Direct hits only, 100%, added
-# into the base-damage bucket.
-co_behavior: additive_with_base_damage
+# Multiplicative Condition Overload on direct hits (wiki Scourge).
+co_behavior: independent
 
 attack:
   # see notes: cone_half_angle_from

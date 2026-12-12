@@ -47,7 +47,8 @@ impl ArcaneDef {
                 | ArcEffect::WeakpointNextShotDamage(scale)
                 // "Deals x8 Extra Damage to Overguard" prints the total too:
                 // measured ×8 (M120).
-                | ArcEffect::OverguardDamage(scale) => vals.push(at(scale)),
+                | ArcEffect::OverguardDamage(scale)
+                | ArcEffect::PlatedRound { duration: scale, .. } => vals.push(at(scale)),
                 ArcEffect::ColdBurst { scale, radius0, radius1 }
                 | ArcEffect::AoeEcho { scale, radius0, radius1, .. } => {
                     vals.push(at(scale));

@@ -302,6 +302,7 @@ fn the_only_condition_overload_anomalies_are_the_ones_the_catalog_names() {
         //     — both name the thrown grenade's contact hit, which the
         //     engine cannot fire because it happens on a RELOAD.
         ("coda_bassocyst", "independent", 1.0),
+        ("coda_bassocyst_alt", "inert", 1.0),
         //   Coda Hema | Normal Attack | Projectile | 52 | 52 | 100% | Multiplying
         ("coda_hema", "independent", 1.0),
         //   Tenet Arca Plasmor | Normal Attack | Projectile | 760 | 760 | 100% | Multiplying
@@ -332,6 +333,8 @@ fn the_only_condition_overload_anomalies_are_the_ones_the_catalog_names() {
         // row and stay ordinary. The Unmodded Damage cells are each throw's
         // own total — 150 and 200 — which is what tells the row apart from
         // the explosion beside it.
+        ("scourge", "independent", 1.0),
+        ("scourge_prime", "independent", 1.0),
         ("scourge_thrown", "independent", 1.0),
         ("scourge_prime_thrown", "independent", 1.0),
         // THE ARCH-GUNS. Four rows in the catalog reach the roster, and
@@ -557,7 +560,8 @@ fn the_only_condition_overload_anomalies_are_the_ones_the_catalog_names() {
         "zylok_incarnon", "zylok_prime_incarnon",
         // Direct-recipient radials that read their projectile damage.
         "ambassador_charged", "ferrox", "tenet_ferrox",
-        "opticor", "opticor_vandal", "trumna",
+        "opticor", "opticor_quick", "opticor_vandal", "opticor_vandal_quick",
+        "trumna", "trumna_prime",
     ];
     let mut radial_co: Vec<&str> = all()
         .iter()

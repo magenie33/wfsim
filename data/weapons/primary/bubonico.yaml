@@ -82,9 +82,8 @@ attack:
   crit_chance: 0.25
   crit_multiplier: 2.3
   status_chance: 0.0928571428571429
-  # NO INNATE PUNCH THROUGH, where the CODA carries 1.9 m — the deepest in that
-  # batch. One of the few places an adversary variant adds a mechanic.
-  punch_through_m: 0.0
+  # 1.9 m innate punch through, shared with Coda Bubonico.
+  punch_through_m: 1.9
   # NO RANGE ROW on this attack — Projectile at 57 m/s, and the page states no
   # reach. Its 7.0 m sits under the Radial Attack block and is a RADIUS. See
   # data/surveys/weapon_range.yaml.

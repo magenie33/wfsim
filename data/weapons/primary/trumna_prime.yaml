@@ -91,6 +91,7 @@ attack:
     takes_multishot: false
     takes_blast_radius_mods: false
     damage: { heat: 50 }   # total 50
+    co_from_direct_hit: true
 
 
 source:

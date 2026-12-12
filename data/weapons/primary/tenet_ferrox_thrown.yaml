@@ -41,7 +41,7 @@ attack:
       hip_max_deg: 18.0
   trigger: semi
   shot_type: projectile
-  projectile_speed_mps: 90
+  projectile_speed_mps: 150
   fire_rate: 1.0
   multishot: 1.0
   # "Throwing the spear consumes no ammo", and "Multishot has no effect on the

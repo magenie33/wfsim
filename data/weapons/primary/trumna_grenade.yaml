@@ -37,7 +37,7 @@ attack:
       hip_min_deg: 12.0
       hip_max_deg: 22.0
   trigger: semi_auto
-  shot_type: hit_scan
+  shot_type: projectile
   fire_rate: 1.33333333333333
   refire: {"kind": "semi_automatic", "skip_wait_on_empty": false}
   multishot: 1.0
@@ -45,6 +45,7 @@ attack:
   crit_chance: 0.38
   crit_multiplier: 2.4
   status_chance: 0.5
+  forced_procs: [impact]
   # AN AoE ATTACK TAKES NO PUNCH THROUGH (MECHANICS §13).
   punch_through_m: 0.0
   projectile_speed_mps: 50
@@ -59,7 +60,7 @@ attack:
     crit_chance: 0.38
     crit_multiplier: 2.4
     status_chance: 0.5
-    takes_multishot: false
+    takes_multishot: true
     takes_blast_radius_mods: true
     damage: { heat: 1000 }   # total 1000
 

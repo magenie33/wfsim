@@ -292,6 +292,9 @@ pub(super) fn charge_magazine_cycle(
                 let loaded = draw_from(&mut ammo.reserve, params.infinite_reserve,
                     reload_draw(cy.base_form.magazine_size, incarnon.base_magazine));
                 incarnon.base_magazine += loaded;
+                if cy.base_form.battery.is_none() {
+                    arc.note_plated_round(&params.arcane, loaded, cy.base_form.magazine_size, *t);
+                }
                 record_weapon(params, rec, ammo, incarnon);
                 rec.push(*t, None, crate::record::Kind::ReloadEnd);
                 // ONE STACK PER SHELL THIS RELOAD LOADED, counted here and not
@@ -410,6 +413,7 @@ pub(super) fn charge_magazine_cycle(
             record_weapon(params, rec, ammo, incarnon);
             rec.push(*t, None, crate::record::Kind::ReloadEnd);
             if is_magazine_reload {
+                arc.note_plated_round(&params.arcane, loaded, ammo.cap, *t);
                 bump_shells(params, buff_stacks, loaded.round().max(0.0) as u32, *t, rng);
                 bump_on_trigger(params, buff_stacks, crate::model::BuffTrigger::ReloadComplete, *t, rng);
                 if from_empty {
@@ -452,6 +456,7 @@ pub(super) fn charge_the_gauge(
     beam: &mut BeamRamp,
     target_ramps: &mut Vec<TargetRamp>,
     bespoke: &mut BespokeState,
+    arc: &mut ArcRuntime,
 ) {
         let fresh_kills = r.kills - incarnon.kill_mark;
         incarnon.kill_mark = r.kills;
@@ -552,6 +557,7 @@ pub(super) fn charge_the_gauge(
                 }
                 r.transforms += 1;
                 incarnon.in_base_form = false;
+                arc.clear_plated_round(&params.arcane);
                 incarnon.frozen_beam.swap(beam, target_ramps, suspend_at, *t);
                 incarnon.power_shot_armed = false;
                 incarnon.power_shot_hit_mark = r.hits;

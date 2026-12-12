@@ -407,6 +407,23 @@ impl ArcaneDef {
                         fx.scourge_count = count.at(rank, self.max_rank).round() as u32;
                     }
                 }
+                ArcEffect::PlatedRound {
+                    damage_per_stack,
+                    baseline_clip,
+                    power_attenuation,
+                    duration,
+                } => {
+                    if policy != StackPolicy::BaseOnly {
+                        fx.plated_round_per_stack = *damage_per_stack;
+                        fx.plated_round_baseline_clip = *baseline_clip;
+                        fx.plated_round_power_atten = *power_attenuation;
+                        fx.plated_round_duration = if assumed {
+                            crate::model::NO_TIMEOUT
+                        } else {
+                            duration.at(rank, self.max_rank)
+                        };
+                    }
+                }
                 ArcEffect::Inert(_) | ArcEffect::Elsewhere(_) => {}
             }
         }
@@ -653,6 +670,10 @@ impl ArcaneDef {
                     "while Combo Multiplier < 5x: {} chance on melee hit to apply {:.0} distinct random statuses (0 DoT damage)",
                     pct(*chance),
                     at(count),
+                )),
+                ArcEffect::PlatedRound { duration, .. } => out.push(format!(
+                    "on reload: increased damage per round loaded based on max magazine size for {:.0} s",
+                    at(duration),
                 )),
                 ArcEffect::Unmodeled { .. } => out.push("not modeled".to_string()),
                 ArcEffect::OutOfScope { .. } => {

@@ -167,6 +167,13 @@ pub enum ArcEffect {
     ShotgunChipflip { threshold: Scale, bonus: f64, duration: f64 },
     /// Melee Scourge: chance on melee hit below 5x combo to apply distinct random 0-damage statuses.
     MeleeScourge { chance: f64, count: Scale },
+    /// Primary Plated Round: additive base damage on magazine reload scaled by loaded fraction and max magazine size.
+    PlatedRound {
+        damage_per_stack: f64,
+        baseline_clip: f64,
+        power_attenuation: f64,
+        duration: Scale,
+    },
     Unmodeled { scale: Scale },
     OutOfScope { scale: Scale },
     /// No single-target sim payload and NO description number of its own

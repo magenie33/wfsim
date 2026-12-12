@@ -55,6 +55,7 @@ attack:
     takes_blast_radius_mods: true
     damage:
       magnetic: 160.0
+    co_from_direct_hit: true
 
   charge_seconds: 0.8
 

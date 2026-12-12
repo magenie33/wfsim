@@ -108,6 +108,8 @@ pub(super) struct ArcRuntime {
     pub(super) chipflip_non_wp_passes: u32,
     pub(super) chipflip_non_wp_sc_until: f64,
     pub(super) chipflip_wp_dmg_until: f64,
+    pub(super) plated_round_bonus: f64,
+    pub(super) plated_round_until: f64,
     pub(super) shot_key: u64,
     pub(super) shot_invisible: bool,
     pub(super) shot_combo_multiplier: f64,
@@ -198,6 +200,24 @@ impl ArcRuntime {
     }
 
     pub(super) fn init(params: &FightParams) -> Self {
+        let (plated_round_bonus, plated_round_until) =
+            if params.arcane.plated_round_duration == crate::model::NO_TIMEOUT {
+                let mag = match params.cycle.as_ref() {
+                    Some(cy) if cy.base_form.battery.is_none() => cy.base_form.magazine_size,
+                    None if params.battery.is_none() && !params.uses_reserve_arrows() => {
+                        params.magazine_size
+                    }
+                    _ => 0.0,
+                };
+                let bonus = params.arcane.plated_round_bonus(mag, mag);
+                if bonus > 0.0 {
+                    (bonus, crate::model::NO_TIMEOUT)
+                } else {
+                    (0.0, 0.0)
+                }
+            } else {
+                (0.0, 0.0)
+            };
         Self {
             picked_health_orbs: Default::default(),
             support: Default::default(),
@@ -260,6 +280,8 @@ impl ArcRuntime {
             chipflip_non_wp_passes: 0,
             chipflip_non_wp_sc_until: 0.0,
             chipflip_wp_dmg_until: 0.0,
+            plated_round_bonus,
+            plated_round_until,
             shot_key: 0,
             shot_invisible: params.tenno.state.invisible,
             shot_combo_multiplier: 1.0,
@@ -399,11 +421,39 @@ impl ArcRuntime {
         0
     }
 
+    #[inline]
+    pub(super) fn note_plated_round(
+        &mut self,
+        fx: &crate::data::arcanes::ArcaneFx,
+        loaded: f64,
+        max_magazine: f64,
+        now: f64,
+    ) {
+        if fx.plated_round_duration > 0.0
+            && fx.plated_round_duration < crate::model::NO_TIMEOUT
+            && loaded > 0.0
+            && max_magazine > 0.0
+        {
+            self.plated_round_bonus = fx.plated_round_bonus(loaded, max_magazine);
+            self.plated_round_until = now + fx.plated_round_duration;
+        }
+    }
+
+    #[inline]
+    pub(super) fn clear_plated_round(&mut self, fx: &crate::data::arcanes::ArcaneFx) {
+        if fx.plated_round_duration < crate::model::NO_TIMEOUT {
+            self.plated_round_bonus = 0.0;
+            self.plated_round_until = 0.0;
+        }
+    }
+
     /// Σ per_stack × live stacks over every buff granting `grant`.
     #[inline]
     pub(super) fn total(&mut self, specs: &[ArcBuffSpec], grant: ArcGrant, now: f64) -> f64 {
         let mut sum = if grant == ArcGrant::ReloadSpeed && now < self.support.until {
             0.5
+        } else if grant == ArcGrant::BaseDamage && now < self.plated_round_until {
+            self.plated_round_bonus
         } else {
             0.
         };

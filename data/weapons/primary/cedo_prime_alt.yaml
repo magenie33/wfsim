@@ -55,7 +55,7 @@ attack:
     crit_chance: 0.1
     crit_multiplier: 2.0
     status_chance: 0.5
-    takes_multishot: false
+    takes_multishot: true
     takes_blast_radius_mods: true
     damage: { blast: 10 }   # total 10
 

@@ -79,7 +79,7 @@ attack:
     crit_chance: 0.21
     crit_multiplier: 1.9
     status_chance: 0.37
-    takes_multishot: false
+    takes_multishot: true
     takes_blast_radius_mods: true
     damage: { puncture: 49, slash: 91 }   # total 140
 

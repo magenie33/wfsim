@@ -580,9 +580,7 @@ The thrown entry keeps one throw per magazine and the wind-up/reload sequence
 (M42/M43). Gravity, speed decay and throw projectile selection remain
 unmodelled (`scourge_throw`). In 3D, Bullet Attractor applies its 14 m
 pulse every 5 s; bullet redirection and floor attachment remain unmodelled
-(`scourge_field`). Primary CO follows the catalog's additive rule, while
-the weapon page's Known Bugs describes multiplicative Galvanized Aptitude
-(`scourge_primary_co`).
+(`scourge_field`).
 
 ### Dual Mode Chamber — OPEN (Felarx)
 

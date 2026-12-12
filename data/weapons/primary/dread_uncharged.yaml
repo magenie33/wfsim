@@ -35,7 +35,7 @@ attack:
   crit_chance: 0.5
   crit_multiplier: 2
   status_chance: 0.2
-  punch_through_m: 0.0
+  punch_through_m: 1.0
   damage: { impact: 16.8, slash: 134.4, puncture: 16.8 }   # total 168.0
 
 source:

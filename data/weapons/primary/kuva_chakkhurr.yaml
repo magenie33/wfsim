@@ -96,7 +96,7 @@ attack:
     crit_multiplier: 2.3
     status_chance: 0.27
     forced_procs: [impact]
-    takes_multishot: false
+    takes_multishot: true
     # "Benefits from Firestorm/Primed Firestorm."
     takes_blast_radius_mods: true
     damage: { puncture: 52.0, slash: 29.0, blast: 25.0 }   # total 106

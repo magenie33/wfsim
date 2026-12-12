@@ -67,7 +67,7 @@ pub(super) fn after_the_landing(
             }) {
                 charge_the_gauge(params,apl,flash,rec,rng,d,cy,charge_on,base_form_at_fire,
                     pellets_before,headshots_before,t,r,ammo,incarnon,double_tap,buff_stacks,rs_armed,opening_closed,
-                    beam,target_ramps,bespoke);
+                    beam,target_ramps,bespoke,arc);
             }
             return;
         }
@@ -233,7 +233,7 @@ pub(super) fn after_the_landing(
             charge_the_gauge(
                 params, apl, flash, rec, rng, d, cy, charge_on, base_form_at_fire, pellets_before, headshots_before,
                 t, r, ammo, incarnon, double_tap, buff_stacks,
-                rs_armed, opening_closed, beam, target_ramps, bespoke,
+                rs_armed, opening_closed, beam, target_ramps, bespoke, arc,
             );
         }
 

@@ -285,6 +285,12 @@ pub(super) fn effect(v: &Value, max_rank: u32) -> Option<ArcEffect> {
             chance: f(v, "chance").unwrap_or(0.15),
             count: scale(v, max_rank),
         },
+        "plated_round" => ArcEffect::PlatedRound {
+            damage_per_stack: f(v, "damage_per_stack").unwrap_or(0.15),
+            baseline_clip: f(v, "baseline_clip").unwrap_or(5.0),
+            power_attenuation: f(v, "power_attenuation").unwrap_or(2.0),
+            duration: scale(v, max_rank),
+        },
         "unmodelled" => ArcEffect::Unmodeled { scale: scale(v, max_rank) },
         "out_of_scope" => ArcEffect::OutOfScope { scale: scale(v, max_rank) },
         other => return inert(other),

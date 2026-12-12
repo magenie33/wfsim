@@ -186,6 +186,11 @@ pub struct ArcaneFx {
     /// Melee Scourge: trigger chance (`0.15`) and distinct random status count (`2..7`) while combo < 5x.
     pub scourge_chance: f64,
     pub scourge_count: u32,
+    /// Primary Plated Round: reload base-damage scaling parameters and window duration (`0.0` = unequipped).
+    pub plated_round_per_stack: f64,
+    pub plated_round_baseline_clip: f64,
+    pub plated_round_power_atten: f64,
+    pub plated_round_duration: f64,
 }
 
 impl Default for ArcaneFx {
@@ -238,6 +243,10 @@ impl Default for ArcaneFx {
             chipflip_duration: 0.0,
             scourge_chance: 0.0,
             scourge_count: 0,
+            plated_round_per_stack: 0.0,
+            plated_round_baseline_clip: 0.0,
+            plated_round_power_atten: 0.0,
+            plated_round_duration: 0.0,
         }
     }
 }
@@ -252,6 +261,17 @@ impl ArcaneFx {
         }
         let tiers = (10.0 * status * puncture / vector.total()).min(50.0);
         tiers * self.crit_damage_per_puncture_chance
+    }
+
+    /// Primary Plated Round additive base-damage bonus for `loaded` rounds into a magazine of capacity `max_magazine`.
+    /// Source: https://wiki.warframe.com/w/Primary_Plated_Round
+    pub fn plated_round_bonus(&self, loaded: f64, max_magazine: f64) -> f64 {
+        if self.plated_round_per_stack <= 0.0 || max_magazine <= 0.0 || loaded <= 0.0 {
+            return 0.0;
+        }
+        let ratio = (loaded / max_magazine).clamp(0.0, 1.0);
+        let atten = self.plated_round_power_atten.max(1e-9);
+        ratio * self.plated_round_per_stack * (self.plated_round_baseline_clip * max_magazine).powf(1.0 / atten)
     }
 
     /// Drop every buff whose grant a LOCKED stat silences.
@@ -365,6 +385,12 @@ impl ArcaneFx {
                     if a.scourge_count > 0 {
                         out.scourge_chance = a.scourge_chance;
                         out.scourge_count = a.scourge_count;
+                    }
+                    if a.plated_round_per_stack > 0.0 {
+                        out.plated_round_per_stack = a.plated_round_per_stack;
+                        out.plated_round_baseline_clip = a.plated_round_baseline_clip;
+                        out.plated_round_power_atten = a.plated_round_power_atten;
+                        out.plated_round_duration = a.plated_round_duration;
                     }
                 }
                 out

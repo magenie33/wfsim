@@ -79,7 +79,7 @@ attack:
     crit_multiplier: 2.8
     status_chance: 0.16
     forced_procs: [cold]
-    takes_multishot: false
+    takes_multishot: true
     takes_blast_radius_mods: true
     damage: { cold: 10 }
   # THE EXPLOSION — rules in MECHANICS §7.
@@ -91,7 +91,7 @@ attack:
     crit_chance: 0.5
     crit_multiplier: 2.8
     status_chance: 0.16
-    takes_multishot: false
+    takes_multishot: true
     takes_blast_radius_mods: true
     damage:
       blast: 740.0

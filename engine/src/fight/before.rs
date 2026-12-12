@@ -364,7 +364,7 @@ pub(super) fn before_the_shot(
                 charge_the_gauge(params, apl, tennokai, rec, rng, d, cy, charge_on, true,
                     r.pellets, r.weakpoint_hits + r.headshots_on_others,
                     t_at, r, ammo, incarnon, double_tap, buff_stacks, rs_armed, opening_closed,
-                    beam, target_ramps, bespoke);
+                    beam, target_ramps, bespoke, arc);
                 if was_base && !incarnon.in_base_form { return Flow::Continue; }
             }
         }

@@ -968,7 +968,7 @@ pub fn run_once_traced(
                             charge_on, true, r.pellets, r.weakpoint_hits + r.headshots_on_others,
                             &mut now, &mut r, &mut me.ammo, &mut me.incarnon, &mut me.double_tap,
                             &mut me.buff_stacks, &mut me.rs_armed, &mut me.opening_closed,
-                            &mut me.beam, &mut me.target_ramps, &mut me.bespoke);
+                            &mut me.beam, &mut me.target_ramps, &mut me.bespoke, &mut me.arc);
                         if !me.incarnon.in_base_form { me.next_t = now; }
                     }
                 }

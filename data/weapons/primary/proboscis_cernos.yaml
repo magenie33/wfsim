@@ -75,7 +75,7 @@ attack:
     crit_chance: 0.07
     crit_multiplier: 1.9
     status_chance: 0.43
-    takes_multishot: false
+    takes_multishot: true
     takes_blast_radius_mods: true
     damage: { viral: 1003 }   # total 1003
 

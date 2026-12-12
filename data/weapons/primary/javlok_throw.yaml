@@ -53,7 +53,7 @@ attack:
     crit_chance: 0.2
     crit_multiplier: 2.0
     status_chance: 0.25
-    takes_multishot: false
+    takes_multishot: true
     takes_blast_radius_mods: true
     forced_procs: [impact]
     damage: { heat: 300 }   # total 300
