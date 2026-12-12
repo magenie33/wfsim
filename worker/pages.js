@@ -130,7 +130,7 @@ function localizedLabel(table, rawSlug, lang) {
   return CJK_CYR.has(lang) ? `${entry[lang]} (${en})` : entry[lang];
 }
 
-function rewriteHead(html, { htmlLang, title, desc, canonical, routeLang }) {
+function rewriteHead(html, { htmlLang, title, desc, canonical, routeLang, basePath, modSuffix, headingId, headingText }) {
   let out = html;
   if (htmlLang) {
     out = out.replace(/<html lang="[^"]*"/, `<html lang="${escAttr(htmlLang)}"`);
@@ -147,6 +147,13 @@ function rewriteHead(html, { htmlLang, title, desc, canonical, routeLang }) {
     out = out.replace(/<link rel="canonical" href="[^"]*" \/>/, `<link rel="canonical" href="${escAttr(canonical)}" />`);
     out = out.replace(/<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="${escAttr(canonical)}" />`);
   }
+  if (modSuffix && basePath) {
+    const baseEsc = basePath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    out = out.replace(
+      new RegExp(`(<link rel="alternate" hreflang="[^"]+" href="${SITE_ORIGIN}(?:/[a-z]{2})?${baseEsc})" \\/>`, "g"),
+      `$1${escAttr(modSuffix)}" />`,
+    );
+  }
   if (htmlLang || canonical) {
     out = out.replace(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/, (whole, body) => {
       try {
@@ -159,6 +166,12 @@ function rewriteHead(html, { htmlLang, title, desc, canonical, routeLang }) {
       }
     });
   }
+  if (headingId && headingText) {
+    out = out.replace(
+      new RegExp(`<h1 id="${headingId}">[^<]*<\\/h1>`),
+      `<h1 id="${headingId}">${escText(headingText)}</h1>`,
+    );
+  }
   if (routeLang) {
     out = out.replace("</head>", `<script>window.__wfsimRouteLang=${JSON.stringify(routeLang)};</script>\n</head>`);
   }
@@ -167,18 +180,18 @@ function rewriteHead(html, { htmlLang, title, desc, canonical, routeLang }) {
 
 export function localizeHtml(html, lang, basePath, modName, seo) {
   if (!html || !html.includes("<title>")) return html;
-  const canonical = SITE_ORIGIN + (lang && lang !== "en" ? `/${lang}${basePath === "/" ? "" : basePath}` : basePath)
-    + (modName && modName !== "build-library" ? `/${modName}` : "");
+  const modSuffix = modName && modName !== "build-library" ? `/${modName}` : "";
+  const canonical = SITE_ORIGIN + (lang && lang !== "en" ? `/${lang}${basePath === "/" ? "" : basePath}` : basePath) + modSuffix;
   if (!lang || lang === "en") {
     const wm = basePath.match(/^\/weapons\/([^/]+)$/);
     const tpl = wm && modName && EN_MODULE_TITLES[modName];
-    if (!tpl) return html;
+    if (!tpl) return modSuffix ? rewriteHead(html, { canonical, basePath, modSuffix }) : html;
     const label = localizedLabel(seo && seo.weapons, wm[1], "en");
-    return rewriteHead(html, { title: tpl.replace("{name}", label), canonical });
+    return rewriteHead(html, { title: tpl.replace("{name}", label), canonical, basePath, modSuffix });
   }
   const loc = seo && seo.locales && seo.locales[lang];
-  if (!loc) return rewriteHead(html, { canonical, routeLang: lang });
-  let title = null, desc = null;
+  if (!loc) return rewriteHead(html, { canonical, routeLang: lang, basePath, modSuffix });
+  let title = null, desc = null, headingId = null, headingText = null;
   const wm = basePath.match(/^\/weapons\/([^/]+)$/);
   const wfm = !wm && basePath.match(/^\/warframes\/([^/]+)$/);
   const cm = !wm && !wfm && basePath.match(/^\/companions\/([^/]+)$/);
@@ -190,19 +203,26 @@ export function localizeHtml(html, lang, basePath, modName, seo) {
     const mt = modName && loc.weapon_modules && loc.weapon_modules[modName];
     title = (mt || loc.weapon_title).replace("{name}", label);
     desc = loc.weapon_desc.replace("{name}", label);
+    headingId = "w-name";
+    headingText = label;
   } else if (wfm) {
     const label = localizedLabel(seo.warframes, wfm[1], lang);
     title = loc.warframe_title.replace("{name}", label);
     desc = loc.warframe_desc.replace("{name}", label);
+    headingId = "wf-name";
+    headingText = label;
   } else if (cm) {
     const label = localizedLabel(seo.companions, cm[1], lang);
     title = loc.companion_title.replace("{name}", label);
     desc = loc.companion_desc.replace("{name}", label);
+    headingId = "comp-name";
+    headingText = label;
   } else if (loc.pages && loc.pages[basePath]) {
     [title, desc] = loc.pages[basePath];
   }
-  return rewriteHead(html, { htmlLang: loc.html_lang, title, desc, canonical, routeLang: lang })
-    .replace(/href="\/mechanics\/([a-z0-9-]+)"/g, `href="/${lang}/mechanics/$1"`);
+  return rewriteHead(html, {
+    htmlLang: loc.html_lang, title, desc, canonical, routeLang: lang, basePath, modSuffix, headingId, headingText,
+  }).replace(/href="\/mechanics\/([a-z0-9-]+)"/g, `href="/${lang}/mechanics/$1"`);
 }
 
 /// The response for a request the site's files answer alone, or null for one
@@ -211,6 +231,9 @@ export async function edgeServe(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
   const read = request.method === "GET" || request.method === "HEAD";
+  if (read && path === "/llms-full.txt") {
+    return Response.redirect(`${SITE_ORIGIN}/llms.txt`, 308);
+  }
   const enPrefix = read && /^\/en(?:\/(.*))?$/.exec(path);
   if (enPrefix) {
     let dst = enPrefix[1] ? `/${enPrefix[1]}` : "/";
@@ -244,6 +267,21 @@ export async function edgeServe(request, env) {
     const wm = WEAPON_MODULE.exec(rest);
     const basePath = wm ? wm[1] : rest;
     const modName = wm ? wm[2] : null;
+    const locTwin = !modName ? markdownTwin(rest) : null;
+    const locLink = locTwin ? [`<${locTwin}>; rel="alternate"; type="text/markdown"`, ...DISCOVERY_LINKS].join(", ") : null;
+    if (locTwin && prefersMarkdown(request)) {
+      const mdUrl = new URL(url.toString());
+      mdUrl.pathname = locTwin;
+      const md = await env.ASSETS.fetch(new Request(mdUrl.toString(), request));
+      if (md.ok && !(md.headers.get("content-type") || "").includes("text/html")) {
+        const mdHeaders = new Headers(md.headers);
+        mdHeaders.set("content-type", "text/markdown; charset=utf-8");
+        mdHeaders.set("cache-control", HTML_CACHE);
+        mdHeaders.set("vary", "Accept");
+        mdHeaders.set("link", locLink);
+        return new Response(md.body, { status: 200, headers: mdHeaders });
+      }
+    }
     const target = new URL(url.toString());
     target.pathname = basePath;
     const [asset, seo] = await Promise.all([
@@ -254,6 +292,10 @@ export async function edgeServe(request, env) {
     const headers = new Headers(asset.headers);
     headers.set("content-type", "text/html; charset=utf-8");
     headers.set("cache-control", HTML_CACHE);
+    if (locLink) {
+      headers.append("vary", "Accept");
+      headers.set("link", locLink);
+    }
     if (request.method === "HEAD") return new Response(null, { status: asset.status, headers });
     const body = localizeHtml(await asset.text(), lang, basePath, modName, seo);
     return new Response(body, { status: asset.status, headers });

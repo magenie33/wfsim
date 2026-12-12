@@ -224,15 +224,19 @@ const seoFixture = {
 };
 const sampleHtml = '<!doctype html><html lang="en"><head><title>Torid Best Builds | WFSim</title>'
   + '<meta name="description" content="en desc" /><link rel="canonical" href="https://wfsim.app/weapons/Torid" />'
+  + '<link rel="alternate" hreflang="en" href="https://wfsim.app/weapons/Torid" />'
+  + '<link rel="alternate" hreflang="ja" href="https://wfsim.app/ja/weapons/Torid" />'
+  + '<link rel="alternate" hreflang="x-default" href="https://wfsim.app/weapons/Torid" />'
   + '<meta property="og:title" content="Torid Best Builds | WFSim" /><meta property="og:description" content="en desc" />'
   + '<meta property="og:url" content="https://wfsim.app/weapons/Torid" />'
   + '<script type="application/ld+json">{"@type":"WebPage","inLanguage":"en","url":"https://wfsim.app/weapons/Torid"}</script>'
-  + '</head><body><a href="/mechanics/beam-weapons">Beam weapons mechanics</a></body></html>';
+  + '</head><body><h1 id="w-name">Torid</h1><a href="/mechanics/beam-weapons">Beam weapons mechanics</a></body></html>';
 const seoEnv = {
   ASSETS: {
     async fetch(req) {
       const p = new URL(req.url).pathname;
       if (p === "/seo-i18n.json") return new Response(JSON.stringify(seoFixture), { status: 200, headers: { "content-type": "application/json" } });
+      if (p === "/weapons/Torid.md") return new Response("# Torid\n", { status: 200, headers: { "content-type": "text/markdown" } });
       return new Response(sampleHtml, { status: 200, headers: { "content-type": "text/html; charset=utf-8" } });
     },
   },
@@ -240,26 +244,44 @@ const seoEnv = {
 };
 const zhTorid = await edgeServe(get("/zh/weapons/Torid"), seoEnv);
 const zhBody = zhTorid && await zhTorid.text();
-check("edge /zh/weapons/Torid serves zh-Hans title, canonical, JSON-LD, routeLang and localized mechanics links",
+check("edge /zh/weapons/Torid serves zh-Hans title, canonical, localized H1, JSON-LD, Link headers and localized mechanics links",
   zhTorid?.status === 200 && zhBody.includes('<html lang="zh-Hans">') &&
   zhBody.includes("<title>托里德 (Torid) 最佳配装 | WFSim</title>") &&
   zhBody.includes('<link rel="canonical" href="https://wfsim.app/zh/weapons/Torid" />') &&
+  zhBody.includes('<h1 id="w-name">托里德 (Torid)</h1>') &&
   zhBody.includes('"inLanguage":"zh-Hans"') &&
   zhBody.includes('window.__wfsimRouteLang="zh"') &&
-  zhBody.includes('href="/zh/mechanics/beam-weapons"'),
-  zhBody?.slice(0, 260));
+  zhBody.includes('href="/zh/mechanics/beam-weapons"') &&
+  (zhTorid.headers.get("link") || "").includes("/weapons/Torid.md") &&
+  (zhTorid.headers.get("vary") || "").includes("Accept"),
+  `${zhTorid?.headers.get("link")} | ${zhBody?.slice(0, 260)}`);
+const zhToridMd = await edgeServe(get("/zh/weapons/Torid", { accept: "text/markdown" }), seoEnv);
+check("edge /zh/weapons/Torid negotiates markdown twin on Accept: text/markdown",
+  zhToridMd?.status === 200 && (zhToridMd.headers.get("content-type") || "").startsWith("text/markdown") &&
+  (await zhToridMd.text()).startsWith("# Torid"),
+  zhToridMd?.headers.get("content-type"));
 const jaRiven = await edgeServe(get("/ja/weapons/Torid/riven-analyst"), seoEnv);
 const jaBody = jaRiven && await jaRiven.text();
-check("edge /ja/weapons/Torid/riven-analyst serves ja module title and canonical",
+check("edge /ja/weapons/Torid/riven-analyst serves ja module title, canonical and matching hreflang alternates",
   jaRiven?.status === 200 && jaBody.includes("<title>トリード (Torid) Riven分析 | WFSim</title>") &&
-  jaBody.includes('<link rel="canonical" href="https://wfsim.app/ja/weapons/Torid/riven-analyst" />'),
-  jaBody?.slice(0, 260));
+  jaBody.includes('<link rel="canonical" href="https://wfsim.app/ja/weapons/Torid/riven-analyst" />') &&
+  jaBody.includes('<link rel="alternate" hreflang="ja" href="https://wfsim.app/ja/weapons/Torid/riven-analyst" />') &&
+  jaBody.includes('<link rel="alternate" hreflang="en" href="https://wfsim.app/weapons/Torid/riven-analyst" />') &&
+  jaBody.includes('<link rel="alternate" hreflang="x-default" href="https://wfsim.app/weapons/Torid/riven-analyst" />'),
+  jaBody?.slice(0, 420));
 const enRiven = await edgeServe(get("/weapons/Torid/riven-analyst"), seoEnv);
 const enBody = enRiven && await enRiven.text();
-check("edge /weapons/Torid/riven-analyst upgrades English module title and canonical",
+check("edge /weapons/Torid/riven-analyst upgrades English module title, canonical and hreflang alternates",
   enRiven?.status === 200 && enBody.includes("<title>Torid Riven Analyst &amp; Roll Calculator | WFSim</title>") &&
-  enBody.includes('<link rel="canonical" href="https://wfsim.app/weapons/Torid/riven-analyst" />'),
-  enBody?.slice(0, 260));
+  enBody.includes('<link rel="canonical" href="https://wfsim.app/weapons/Torid/riven-analyst" />') &&
+  enBody.includes('<link rel="alternate" hreflang="en" href="https://wfsim.app/weapons/Torid/riven-analyst" />') &&
+  enBody.includes('<link rel="alternate" hreflang="ja" href="https://wfsim.app/ja/weapons/Torid/riven-analyst" />'),
+  enBody?.slice(0, 420));
+const llmsFull = await edgeServe(get("/llms-full.txt"), seoEnv);
+check("edge redirects /llms-full.txt 308 to canonical /llms.txt and routes it worker-first",
+  llmsFull?.status === 308 && llmsFull.headers.get("location") === "https://wfsim.app/llms.txt" &&
+  (front.assets.run_worker_first || []).includes("/llms-full.txt"),
+  `${llmsFull?.status} ${llmsFull?.headers.get("location")}`);
 
 check("edge HTML responses declare shared edge cache with browser revalidation",
   (home?.headers.get("cache-control") || "").includes("s-maxage=3600") &&
