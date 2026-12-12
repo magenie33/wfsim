@@ -31,9 +31,10 @@ effects:
     condition: channeling
     grants: flat_base_damage
     value: 34.0
-  - kind: out_of_scope
-    clause: "With Channeled Ability active: +50% Ammo Efficiency"
-    reason: infinite_ammo
+  - kind: gated_by_tenno
+    condition: channeling
+    grants: ammo_efficiency
+    value: 0.50
 
 source:
   url: https://wiki.warframe.com/w/Braton_Incarnon_Genesis

@@ -12,10 +12,10 @@ effects:
   # from: "Increase Base Damage by +77"
   - kind: flat_base_damage
     value: 77.0
-  # see notes: edge_gap_see_docs
-  - kind: out_of_scope
-    clause: "With Channeled Ability active: +70% Fire Rate"
-    reason: warframe_abilities
+  - kind: gated_by_tenno
+    condition: channeling
+    grants: fire_rate
+    value: 0.70
 
 source:
   url: https://wiki.warframe.com/w/Miter_Incarnon_Genesis
