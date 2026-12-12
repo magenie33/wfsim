@@ -2141,10 +2141,15 @@ fn exalted_weapons_and_vinquibus_bayonet_simulate_cleanly_in_3d() {
 #[test]
 fn spatial_bow_pulse_grants_frostbite_before_the_delayed_blast() {
     for weapon in ["lenz", "prisma_lenz"] {
+        check(weapon, 0, &[0, 1]);
+        check(weapon, 1, &[0, 0, 1, 1]);
+    }
+
+    fn check(weapon: &str, multishot: u32, expected: &[u64]) {
         let mut v = json!({
             "weapon":weapon, "enemy":"thrax_centurion", "level":9999, "steel_path":true,
             "arcane":["primary_frostbite"], "headshot_pct":100, "infinite_ammo":true,
-            "extra_stats":{"status_chance":-1,"multishot":1},
+            "extra_stats":{"status_chance":-1,"multishot":multishot},
             "formation":[{"at":[2,5]},{"at":[30,5]}], "target_at":[0,5],
             "scene_3d":{"preset":"source_default","placement":{"kind":"center_distance","distance":5}},
             "run":[0,17], "duration":4
@@ -2160,13 +2165,13 @@ fn spatial_bow_pulse_grants_frostbite_before_the_delayed_blast() {
             bodies.sort();
             bodies
         };
-        assert_eq!(bodies_at(0.0, "cold"), [0,1], "{weapon} impact pulse");
-        assert_eq!(bodies_at(1.3, "blast"), [0,1], "{weapon} delayed blast");
+        assert_eq!(bodies_at(0.0, "cold"), expected, "{weapon} impact pulse");
+        assert_eq!(bodies_at(1.3, "blast"), expected, "{weapon} delayed blast");
         v["duration"] = json!(first + 0.3);
         v["runs"] = json!(1);
         v["replay"] = json!(true);
         let sim = crate::simulate::simulate_json(&v);
-        assert_eq!(sim["replay"]["stacks"][0][0].as_array().unwrap().last().unwrap(), 2);
+        assert_eq!(sim["replay"]["stacks"][0][0].as_array().unwrap().last().unwrap(), expected.len());
     }
 }
 
