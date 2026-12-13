@@ -297,6 +297,22 @@ try {
   check("the phone keeps library controls inside its viewport", await evaluate("document.documentElement.scrollWidth<=innerWidth && document.querySelector('.library-toolbar').getBoundingClientRect().right<=innerWidth"));
   await evaluate("document.querySelector('[data-library-filters]').click()");
   check("detailed conditions collapse and expand on a phone", await evaluate("document.querySelector('.fd-scope').hidden && (document.querySelector('[data-library-filters]').click(), !document.querySelector('.fd-scope').hidden)"));
+  check("the results shortcut opens folded filters and focuses the controls", await evaluate(`(() => {
+    document.querySelector('[data-library-filters]').click();
+    document.querySelector('[data-library-filter-jump]').click();
+    return !$('library-filters').querySelector('.fd-scope').hidden && document.activeElement===$('library-filters')
+      && document.querySelector('[data-library-filters]').getAttribute('aria-expanded')==='true';
+  })()`));
+  check("the filter count follows the selection and opens its results", await evaluate(`(() => {
+    const count=()=>$('library-match-count')?.textContent;
+    const before=count();
+    document.querySelector('[data-fseg="rv"][data-v="plain"]').click();
+    const updated=count()!==before && count()===document.querySelector('.library-result-count').textContent;
+    document.querySelector('[data-library-matches]')?.click();
+    const focused=document.activeElement===$('library-results');
+    document.querySelector('[data-fseg="rv"][data-v="all"]').click();
+    return updated && focused && count()===before;
+  })()`));
   const phone=await evaluate(interactions);
   for(const [key,ok] of Object.entries(phone))check("phone board and Overview interaction: "+key,ok);
   const empty = await evaluate(`(async () => {

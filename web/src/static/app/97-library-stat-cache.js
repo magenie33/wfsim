@@ -22,6 +22,7 @@ function libraryStatStatus(w, scope) {
   box.textContent = failed ? tr("Static attributes could not be calculated.")
     : pending ? trF("Calculating static attributes… {done}/{total}", { done: scope.length - pending, total: scope.length })
       : missing ? trF("{n} builds have unavailable static attributes.", { n: missing }) : "";
+  if (failed || pending) $("library-match-count").textContent = box.textContent;
   if (failed || missing) {
     const retry = document.createElement("button");
     retry.type = "button"; retry.className = "ghost-btn small"; retry.dataset.libraryStatsRetry = ""; retry.textContent = tr("Retry");

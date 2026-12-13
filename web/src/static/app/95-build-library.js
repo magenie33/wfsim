@@ -177,7 +177,8 @@ function libraryFilterHeading() {
   return `<div class="library-panel-heading library-filter-heading"><h2 id="library-filter-title">${escHtml(tr("Filters"))}${n ? ` · ${n}` : ""}</h2><div class="library-panel-actions">`
     + (n ? `<button type="button" class="ghost-btn small" data-library-clear>${escHtml(tr("Clear filters"))}</button>` : "")
     + `<button type="button" class="ghost-btn small" data-library-advanced aria-pressed="${finder.advanced}">${escHtml(tr(finder.advanced ? "Simple filters" : "Advanced filters"))}</button>`
-    + `<button type="button" class="ghost-btn small" data-library-filters aria-expanded="${finder.filters}">${escHtml(tr(finder.filters ? "Hide filters" : "Show filters"))}</button></div></div>`;
+    + `<button type="button" class="ghost-btn small" data-library-filters aria-expanded="${finder.filters}">${escHtml(tr(finder.filters ? "Hide filters" : "Show filters"))}</button></div></div>`
+    + `<button type="button" class="library-matches" data-library-matches aria-controls="library-results"><span id="library-match-count"></span><b>${escHtml(tr("Results"))} ›</b></button>`;
 }
 function libraryToolbar(count) {
   return `<div class="library-toolbar"><div class="library-toolbar-row"><h2>${escHtml(tr("Results"))}</h2>`
@@ -228,10 +229,13 @@ function libraryAfterRender(w, all, list, groups, drawList) {
     delete $("doc").dataset.libraryKey;
   }
   const box = $("build-finder");
+  const matches = $("library-match-count");
+  matches.textContent = box.querySelector(".library-result-count").textContent;
   if (!boardHasCell(w.id, finder.b)) {
     const ruler = finder.b;
     const failed = boardCellUnavailable(w.id, finder.b);
     const count = box.querySelector(".library-result-count");
+    matches.textContent = tr(failed ? "The board could not be reached." : "Loading all builds…");
     count.innerHTML = failed ? escHtml(tr("The board could not be reached.")) : loadingHtml("Loading all builds…");
     if (failed) {
       const retry = document.createElement("button"); retry.className = "ghost-btn small"; retry.textContent = tr("Retry");
@@ -279,17 +283,23 @@ function libraryAfterRender(w, all, list, groups, drawList) {
       finder.advanced = !finder.advanced; finder.filters = true; return renderBuildFinder();
     }
     if (e.target.closest("[data-library-board]")) return $("library-board").scrollIntoView({ block: "start", behavior: "instant" });
-    if (e.target.closest("[data-library-filter-jump]")) return $("library-filters").scrollIntoView({ block: "start", behavior: "instant" });
-    if (e.target.closest("[data-library-sort-jump]")) return $("library-sort").scrollIntoView({ block: "start", behavior: "instant" });
-    if (e.target.closest("[data-library-top]")) return libraryTop();
-    if (e.target.closest("[data-library-filters]")) {
-      finder.filters = !finder.filters; box.querySelector(".fd-scope").hidden = !finder.filters;
-      box.querySelectorAll("[data-library-filters]").forEach((b) => {
-        b.setAttribute("aria-expanded", finder.filters);
-        b.textContent = tr(finder.filters ? "Hide filters" : "Show filters");
-      });
+    const jump = e.target.closest("[data-library-filter-jump]");
+    if (jump || e.target.closest("[data-library-filters]")) {
+      finder.filters = !!jump || !finder.filters;
+      box.querySelector(".fd-scope").hidden = !finder.filters;
+      const toggle = box.querySelector("[data-library-filters]");
+      toggle.setAttribute("aria-expanded", finder.filters);
+      toggle.textContent = tr(finder.filters ? "Hide filters" : "Show filters");
+      if (!jump) return;
+    }
+    if (jump || e.target.closest("[data-library-matches]")) {
+      const panel = $(jump ? "library-filters" : "library-results");
+      panel.scrollIntoView({ block: "start", behavior: "instant" });
+      panel.focus({ preventScroll: true });
       return;
     }
+    if (e.target.closest("[data-library-sort-jump]")) return $("library-sort").scrollIntoView({ block: "start", behavior: "instant" });
+    if (e.target.closest("[data-library-top]")) return libraryTop();
     if (e.target.closest("[data-library-clear]")) {
       finder.req.clear(); finder.exc.clear(); setFinderOff(new Set()); finder.rv = "all";
       finder.mo = FINDER_EVERY_MODE; finder.minScore = finder.maxDrain = null; finder.query.where = { op: "and", children: [] }; finder.queryDraft = null; libraryProjectQuery();

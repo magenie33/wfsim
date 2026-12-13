@@ -543,7 +543,9 @@ remain in browser storage. Folded Overview creates its tiles when expanded.
 Ordinary sort, priority fields and directions use the site's shared dropdown.
 The shared board selector sets the comparison context independently of filter
 editor mode. The results toolbar pins its count, board summary and navigation
-back to the control cards.
+back to the control cards. Its Filters button expands and focuses the filter
+panel. A sticky row in that panel shows the current match count or loading
+status and takes the reader to the results without changing the query.
 
 The library starts on the benchmark marked `primary`: Standard Single Target,
 Steel9999, aimed headshots and Standard conditions. It does not inherit the

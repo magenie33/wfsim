@@ -463,13 +463,13 @@ function renderBuildFinder() {
       }).join("")}</span>`;
     }).join("") + `</div>`;
   };
-  const segBtn = (key, v, text, n, hint) => `<button type="button" data-fseg="${key}" data-v="${escHtml(v)}" class="${finder[key] === v ? "on" : ""}"${n ? "" : " disabled"}${hint ? ` title="${escHtml(hint)}"` : ""}>${escHtml(text)}<em>${n}</em></button>`;
+  const segBtn = (key, v, text, n, hint) => `<button type="button" aria-pressed="${finder[key] === v}" data-fseg="${key}" data-v="${escHtml(v)}" class="${finder[key] === v ? "on" : ""}"${n ? "" : " disabled"}${hint ? ` title="${escHtml(hint)}"` : ""}>${escHtml(text)}<em>${n}</em></button>`;
   const modes = [...new Set(scope.map((p) => p.mode))];
   const inMode = scope.filter(inMo);
 
   box.innerHTML =
     `<div class="library-panel library-board-panel" id="library-board" aria-label="${escHtml(tr("Board conditions"))}"></div>` +
-    `<div class="library-panel library-filter-panel" id="library-filters" aria-labelledby="library-filter-title">` + libraryFilterHeading() +
+    `<div class="library-panel library-filter-panel" id="library-filters" tabindex="-1" aria-labelledby="library-filter-title">` + libraryFilterHeading() +
     libraryRetainedFilters() + `<div class="fd-scope"${finder.filters ? "" : " hidden"}>` +
     `<div class="library-simple-controls"${finder.advanced ? " hidden" : ""}><div class="fd-seg"><span>${escHtml(tr("Mode"))}</span>${segBtn("mo", FINDER_EVERY_MODE, tr("All"), scope.length)}${modes.map((m) => segBtn("mo", m,
       (scope.find((p) => p.mode === m) || {}).modeName || m,
@@ -486,7 +486,7 @@ function renderBuildFinder() {
     `<div class="fd-sugg" id="fd-sugg" hidden></div></div><p class="fd-hint" id="fd-search-hint">` +
     escHtml(tr("what you don't have, or must have — mods, arcanes, evolutions, riven stats")) + `</p></div>` +
     overviewHtml() + `</div>` + librarySortPanel() +
-    `<div class="library-panel library-results-panel" id="library-results" aria-label="${escHtml(tr("Results"))}">` + libraryToolbar(list.length) + `<div class="fd-main">${listHtml()}</div></div>`;
+    `<div class="library-panel library-results-panel" id="library-results" tabindex="-1" aria-label="${escHtml(tr("Results"))}">` + libraryToolbar(list.length) + `<div class="fd-main">${listHtml()}</div></div>`;
 
   // ---- wiring --------------------------------------------------------------
   renderLibraryBoard();

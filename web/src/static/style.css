@@ -4221,6 +4221,14 @@ body.on-build-library #quick-calc,body.on-build-library #share-by,body.on-build-
 .library-panel-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px}
 .library-panel-heading h2{font-size:13px;margin:0}
 .library-panel-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.library-panel[tabindex="-1"]:focus{outline:2px solid var(--accent);outline-offset:2px}
+.library-matches{position:sticky;top:calc(var(--shell-header-height,50px) + var(--page-tabs-height,0px));z-index:17;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:38px;padding:7px 12px;
+  background:color-mix(in srgb,var(--accent) 9%,var(--surface));border:0;border-top:1px solid var(--line);
+  color:var(--text);font:inherit;font-size:13px;font-variant-numeric:tabular-nums;text-align:left;overflow-wrap:anywhere;cursor:pointer}
+.library-matches b{color:var(--accent);flex-shrink:0;max-width:45%}
+.library-matches:hover b{text-decoration:underline}
+.library-filter-panel .fd-seg button.on{background:color-mix(in srgb,var(--accent) 15%,var(--surface))}
 .library-filter-panel>.fd-scope{border-top:1px solid var(--line)}
 .library-filter-panel>.fd-ov{border-bottom:0}
 .library-filter-panel>.library-retained-filter{margin:0 12px 12px;width:auto}
