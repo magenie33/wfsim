@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.004290 | Primed Convulsion, Jolt, Galvanized Diffusion, Primed Target Cracker, Galvanized Crosshairs, Galvanized Shot, Pistol Elementalist, Magnetic Might, Secondary Deadhead | 2026-10-24 05:25 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 0.1084 | Primed Convulsion, Jolt, Galvanized Diffusion, Primed Target Cracker, Galvanized Crosshairs, Galvanized Shot, Pistol Elementalist, Magnetic Might, Secondary Deadhead | 2026-10-24 05:28 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- Target Analysis: each shot grants +4% flat critical and status chance, stacking to 5 for 2 s (wiki). The engine has no shot-counting buff, so a build here fires at 18% / 26% where held fire reaches 38% / 46%. It is most of the weapon; the number reads low.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Arca_Scisco

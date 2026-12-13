@@ -21,7 +21,7 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 
 ## Not modelled here
 
-- The projectiles home on enemies (wiki); shots here already land where aimed, so homing adds nothing.
+- In-flight homing before first impact is not modelled; bounce-seeking after impact is simulated.
 
 ## In WFSim
 

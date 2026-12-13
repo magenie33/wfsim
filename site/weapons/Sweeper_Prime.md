@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 0.0004646 | Blaze, Toxic Barrage, Galvanized Hell, Primed Point Blank, Primed Ravage, Galvanized Savvy, Critical Deceleration, Magnetic Strafe | 2026-10-22 18:53 UTC · 62a82930d1d3 |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 0.03495 | Blaze, Toxic Barrage, Galvanized Hell, Primed Point Blank, Primed Ravage, Galvanized Savvy, Critical Deceleration, Magnetic Strafe | 2026-10-24 05:44 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- The 20-40 degree spread is not modelled; at zero distance all six pellets land.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Sweeper_Prime

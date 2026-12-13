@@ -21,8 +21,8 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 
 ## Not modelled here
 
-- The missiles home, which is not modelled; with one target at zero distance, homing and straight missiles land the same.
-- The explosion's falloff is not published, so it is not modelled; the target stands at the centre and takes the full 30.
+- Missile homing is not modelled; projectiles fly straight along their fan rays.
+- The explosion's falloff is not published, so no radial falloff is applied.
 
 ## In WFSim
 

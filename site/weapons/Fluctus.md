@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | base | 2.0090 | Primed Polar Magazine, Primed Venomous Clip, Primed Combustion Rounds, Primed Dual Rounds, Primed Rubedo-Lined Barrel, Primed Deadly Efficiency, Critical Focus, Primed Ammo Chain, Primary Crux, Secondary Enervate | 2026-10-24 05:11 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | base | 6.5841 | Primed Polar Magazine, Primed Venomous Clip, Primed Combustion Rounds, Primed Dual Rounds, Primed Rubedo-Lined Barrel, Primed Deadly Efficiency, Critical Focus, Primed Ammo Chain, Primary Crux, Secondary Enervate | 2026-10-24 05:18 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- The wave's wide, flat hitbox is not modelled; this fight has no geometry for it.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Fluctus

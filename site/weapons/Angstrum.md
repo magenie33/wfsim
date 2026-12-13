@@ -19,10 +19,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 | Demolisher | one target · Demolisher Devourer Lv 9999 SP · 100% weak-point aim · 4-player health · 180 s · KPM | cycle | 2.4135 | Frostbite, Pistol Pestilence, Primed Heated Charge, Pistol Acuity, Primed Target Cracker, Galvanized Shot, Anemic Agility, Magnetic Might, Primed Steady Hands, Cascadia Flare | 2026-10-24 05:09 UTC · dac6ecbaf97e |
 | Heavy Gunner | one target · Eximus Corrupted Heavy Gunner Lv 9999 SP · 100% weak-point aim · 180 s · KPM | cycle | 13.7747 | Frostbite, Pistol Pestilence, Pistol Acuity, Primed Target Cracker, Galvanized Shot, Anemic Agility, Gunslinger, Magnetic Might, Primed Steady Hands, Cascadia Flare | 2026-10-24 05:07 UTC · dac6ecbaf97e |
 
-## Not modelled here
-
-- The Single Rocket Explosion is not modelled; this entry carries only the Single Rocket Impact.
-
 ## In WFSim
 
 - Build, simulate and optimize it: https://wfsim.app/weapons/Angstrum

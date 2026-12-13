@@ -22,7 +22,6 @@ Each row is measured on its own, and says when and by which WFSim commit; the ga
 ## Not modelled here
 
 - The Archwing version is not offered: in space it fires a single 440-damage Impact/Heat projectile at 13% status, which is a different weapon.
-- The 11-degree spread is not modelled; at zero distance all eleven pellets land.
 
 ## In WFSim
 
