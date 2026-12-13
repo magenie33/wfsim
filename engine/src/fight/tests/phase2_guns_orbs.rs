@@ -121,6 +121,22 @@ fn strip_crit(p: &mut FightParams) {
         mp.expiry.base_crit_damage = 1.0;
         mp.expiry.critical_inputs = None;
     }
+    if let Some(em) = p.embed.as_mut() {
+        for r in [&mut em.hit, &mut em.explosion] {
+            r.crit_chance = 0.0;
+            r.base_crit_chance = 0.0;
+            r.crit_damage = 1.0;
+            r.base_crit_damage = 1.0;
+            r.critical_inputs = None;
+        }
+        if let Some(sp) = em.spores.as_mut() {
+            sp.blast.crit_chance = 0.0;
+            sp.blast.base_crit_chance = 0.0;
+            sp.blast.crit_damage = 1.0;
+            sp.blast.base_crit_damage = 1.0;
+            sp.blast.critical_inputs = None;
+        }
+    }
 }
 
 #[test]
@@ -129,6 +145,7 @@ fn cluster_bomblet_co_applies_unclamped_fraction_on_contact_only() {
         ("zarr", CoBehavior::AdditiveWithBaseDamage, 25.0 / 15.0),
         ("kuva_zarr", CoBehavior::AdditiveWithBaseDamage, 50.0 / 15.0),
         ("kulstar", CoBehavior::AdditiveWithBaseDamage, 200.0 / 75.0),
+        ("sporelacer_secondary", CoBehavior::AdditiveWithBaseDamage, 57.0 / 9.0),
         ("phantasma_charged", CoBehavior::Independent, 1.0),
         ("phantasma_prime_charged", CoBehavior::Independent, 1.0),
     ] {
@@ -646,4 +663,201 @@ fn lenz_cold_pulse_tenet_plinx_mag_scaling_alternox_field_panthera_miss_and_azim
         "Azima turret disc 110 x 20 + 75 Blast = 2275, got {}",
         az_res.effective_damage()
     );
+}
+
+#[test]
+fn tysis_and_coda_tysis_deal_three_embedded_corrosive_ticks_and_scale_with_valence() {
+    for (id, direct, tick, head) in [
+        ("tysis", 49.0, 27.0, false),
+        ("tysis", 49.0, 27.0, true),
+        ("coda_tysis", 76.0, 59.0, false),
+    ] {
+        let mut p = build_weapon_fight(id, &[], &[], 3.0);
+        strip_crit(&mut p);
+        p.magazine_size = 1.0;
+        p.infinite_reserve = false;
+        p.reserve_ammo = 0.0;
+        p.status_chance = 0.0;
+        p.base_status_chance = 0.0;
+        if head {
+            p.body_parts = vec![BodyPart {
+                name: "head".to_string(),
+                aim_weight: 1.0,
+                multiplier: 1.0,
+                is_head: true,
+                is_weak_point: true,
+                crit_bonus: false,
+            }];
+        }
+        if let Some(em) = p.embed.as_mut() {
+            em.hit.status_chance = 0.0;
+            em.hit.base_status_chance = 0.0;
+        }
+        let got = run_once(&p, &mut Rng::new(7)).effective_damage();
+        let want = direct + 3.0 * tick;
+        assert!(
+            (got - want).abs() < 1e-6,
+            "{id} (head={head}): expected {direct} + 3 * {tick} = {want}, got {got}"
+        );
+    }
+
+    // Progenitor valence (+60% Toxin) scales both the 76 dart impact and each 59 embedded tick.
+    let mut base = WeaponBase::from_data("coda_tysis", false, &[]);
+    crate::data::weapons::apply_valence(&mut base, "coda_tysis", "toxin", 0.60);
+    let panel = resolve(&base, &[], StackPolicy::Emergent);
+    let mut p = FightParams::from_panel(&panel, &Arena::training(3.0), &ArcaneFx::none());
+    p.foe = frail_target(TargetMode::InfiniteHealth, 0.0, 0.0);
+    p.body_parts = mono_body(1.0);
+    strip_crit(&mut p);
+    p.magazine_size = 1.0;
+    p.infinite_reserve = false;
+    p.reserve_ammo = 0.0;
+    p.status_chance = 0.0;
+    p.base_status_chance = 0.0;
+    if let Some(em) = p.embed.as_mut() {
+        em.hit.status_chance = 0.0;
+        em.hit.base_status_chance = 0.0;
+    }
+    let got = run_once(&p, &mut Rng::new(7)).effective_damage();
+    let want = 253.0 * 1.60;
+    assert!(
+        (got - want).abs() < 1.5,
+        "Coda Tysis +60% valence: expected ~{want}, got {got}"
+    );
+}
+
+#[test]
+fn zymos_headshots_suppress_contact_blast_burrow_explode_and_compound_spore_crits() {
+    // 1. Body hit: 23 direct + 61 contact Toxin blast = 84.
+    let mut body = build_weapon_fight("zymos", &[], &[], 3.0);
+    strip_crit(&mut body);
+    body.magazine_size = 1.0;
+    body.infinite_reserve = false;
+    body.reserve_ammo = 0.0;
+    body.forced_procs.clear();
+    body.status_chance = 0.0;
+    body.base_status_chance = 0.0;
+    if let Some(r) = body.radial.as_mut() {
+        r.status_chance = 0.0;
+        r.base_status_chance = 0.0;
+    }
+    if let Some(em) = body.embed.as_mut() {
+        em.explosion.status_chance = 0.0;
+        em.explosion.base_status_chance = 0.0;
+        if let Some(sp) = em.spores.as_mut() {
+            sp.blast.status_chance = 0.0;
+            sp.blast.base_status_chance = 0.0;
+        }
+    }
+    let got_body = run_once(&body, &mut Rng::new(7)).effective_damage();
+    assert!((got_body - 84.0).abs() < 0.5, "Zymos body shot: expected 84, got {got_body}");
+
+    // 2. Weak-point hit (1.0x head part so direct stays 23): suppresses 61 contact blast,
+    //    detonates 953 Toxin at 1.1 s, and lands 5 x 333 = 1665 Toxin homing spores -> 2641.
+    let mut head = body.clone();
+    head.body_parts = vec![BodyPart {
+        name: "head".to_string(),
+        aim_weight: 1.0,
+        multiplier: 1.0,
+        is_head: true,
+        is_weak_point: true,
+        crit_bonus: false,
+    }];
+    let got_head = run_once(&head, &mut Rng::new(7)).effective_damage();
+    assert!(
+        (got_head - 2641.0).abs() < 1.0,
+        "Zymos uncritted headshot: expected 23 + 953 + 5*333 = 2641, got {got_head}"
+    );
+
+    // 3. Spore crit compounding: give spores 50% modded CC and 2.5x modded CD;
+    //    compounds_crit doubles CC to 100% (tier 1) and CD to 5.0x -> 1 + 1 * (5.0 - 1) = 5.0x!
+    let mut crit_head = head.clone();
+    if let Some(em) = crit_head.embed.as_mut() {
+        if let Some(sp) = em.spores.as_mut() {
+            sp.blast.crit_chance = 0.50;
+            sp.blast.base_crit_chance = 0.50;
+            sp.blast.crit_damage = 2.5;
+            sp.blast.base_crit_damage = 2.5;
+            sp.blast.critical_inputs = None;
+        }
+    }
+    let got_crit_head = run_once(&crit_head, &mut Rng::new(7)).effective_damage();
+    let want_crit_head = 23.0 + 953.0 + 5.0 * 333.0 * 5.0;
+    assert!(
+        (got_crit_head - want_crit_head).abs() < 2.0,
+        "Zymos compounded spore crits: expected {want_crit_head}, got {got_crit_head}"
+    );
+}
+
+#[test]
+fn arca_scisco_target_analysis_stacks_flat_crit_and_status_chance_on_hits() {
+    let mut p = build_weapon_fight("arca_scisco", &[], &[], 4.0);
+    assert_eq!(p.stacking_buffs.len(), 2, "Arca Scisco carries flat CC and flat SC stacking buffs");
+    p.status_chance = 0.0;
+    p.base_status_chance = 0.0;
+    // Set base crit chance to 80% and crit multiplier to 2.0x: without Target Analysis 20% of shots
+    // are non-crits; once 5 stacks (+20% flat CC) are up, every shot reaches >=100% CC!
+    p.base_crit_chance = 0.80;
+    p.unmodded_crit_chance = 0.80;
+    p.crit_multiplier = 2.0;
+    p.unmodded_crit_damage = 2.0;
+    if let Some(inputs) = p.critical_inputs.as_mut() {
+        inputs.set_supplied_chance(0.80, 0.80);
+        inputs.set_supplied_damage(2.0, 2.0, None);
+    }
+    let mut no_passive = p.clone();
+    no_passive.stacking_buffs.clear();
+
+    let mut sum_with = 0.0;
+    let mut sum_without = 0.0;
+    for seed in 1..=40 {
+        sum_with += run_once(&p, &mut Rng::new(seed)).effective_damage();
+        sum_without += run_once(&no_passive, &mut Rng::new(seed)).effective_damage();
+    }
+    assert!(
+        sum_with > sum_without * 1.07,
+        "Target Analysis +20% flat CC must materially raise damage ({sum_without} -> {sum_with})"
+    );
+}
+
+#[test]
+fn angstrum_rockets_and_ballistica_burst_modes_are_wired() {
+    for id in ["angstrum", "prisma_angstrum"] {
+        let mut p = build_weapon_fight(id, &[], &[], 2.0);
+        strip_crit(&mut p);
+        p.magazine_size = 1.0;
+        p.infinite_reserve = false;
+        p.reserve_ammo = 0.0;
+        p.status_chance = 0.0;
+        p.base_status_chance = 0.0;
+        if let Some(r) = p.radial.as_mut() {
+            r.status_chance = 0.0;
+            r.base_status_chance = 0.0;
+        }
+        let got = run_once(&p, &mut Rng::new(7)).effective_damage();
+        assert!((got - 450.0).abs() < 1.0, "{id}: 200 direct + 250 radial = 450, got {got}");
+    }
+
+    for (base_id, burst_id, burst_total) in [
+        ("ballistica", "ballistica_burst", 100.0),
+        ("rakta_ballistica", "rakta_ballistica_burst", 300.0),
+    ] {
+        let modes = crate::data::weapons::play_modes(base_id);
+        assert!(
+            modes.iter().any(|m| m.id == "alternate_cycle" && m.weapon_id == burst_id),
+            "{base_id} must expose alternate_cycle fed by {burst_id}"
+        );
+        let mut p = build_weapon_fight(burst_id, &[], &[], 0.30);
+        strip_crit(&mut p);
+        p.magazine_size = 4.0;
+        p.infinite_reserve = false;
+        p.reserve_ammo = 0.0;
+        p.status_chance = 0.0;
+        p.base_status_chance = 0.0;
+        let got = run_once(&p, &mut Rng::new(7)).effective_damage();
+        assert!(
+            (got - burst_total).abs() < 1.0,
+            "{burst_id}: 4-bolt burst expected {burst_total}, got {got}"
+        );
+    }
 }

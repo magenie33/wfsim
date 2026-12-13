@@ -34,9 +34,8 @@ weakness_bonus: 0.0
 noise: alarming
 ammo_type: secondary
 ammo_max: 210
-# 20 PER PICKUP, an override DE added in Update 32: "The following weapons now
-# have ammo pickup overrides… 20 Ammo per Pick Up: Kuva Nukor."
-ammo_pickup: 20
+# Per-pickup override on the weapon record.
+ammo_pickup: 30
 magazine: 77
 reload_seconds: 2
 

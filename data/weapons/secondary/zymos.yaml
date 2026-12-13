@@ -2,8 +2,6 @@ id: zymos
 name: Zymos
 slot: secondary
 weapon_type: secondary
-# AN INFESTED PISTOL WHOSE HEADSHOTS SPAWN HOMING SPORES. The shot is a 3.3 m
-# blast; the spores are two further attacks this engine has no shape for.
 class: pistol
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
@@ -24,7 +22,7 @@ weakness_bonus: 0.2
 noise: alarming
 ammo_type: secondary
 ammo_max: 51
-ammo_pickup: 40
+ammo_pickup: 20
 magazine: 17
 reload_seconds: 3.2
 
@@ -67,13 +65,39 @@ attack:
     crit_chance: 0.05
     crit_multiplier: 2.3
     status_chance: 0.3
-    takes_multishot: false
+    takes_multishot: true
     takes_blast_radius_mods: true
     damage: { toxin: 61 }   # total 61
-
-unmodeled:
-- reason: projectile_callbacks
-- A headshot spawns six homing spores that explode in 3.3 m each, plus a further explosion (module). The engine has no hit that spawns projectiles, so none is counted, and in a headshot-heavy fight the number reads several times low.
+  embed:
+    head_only: true
+    head_after_seconds: 1.1
+    head_explosion_hits: 1
+    head_explosion_uses_head_bracket: false
+    detonate_on_host_death: true
+    explosion:
+      extra_hit_reads: { impact: 0.43, slash: 0.47, puncture: 0.1 }   # see notes: extra_hit_reads
+      radius_m: 3.3
+      falloff_start_m: 0.0
+      falloff_reduction: 0.3
+      crit_chance: 0.05
+      crit_multiplier: 2.3
+      status_chance: 0.5
+      takes_blast_radius_mods: true
+      damage: { toxin: 953 }   # total 953
+    spores:
+      count: 5
+      flight_seconds: 0.35
+      compounds_crit: true
+      blast:
+        extra_hit_reads: { impact: 0.43, slash: 0.47, puncture: 0.1 }   # see notes: extra_hit_reads
+        radius_m: 3.0
+        falloff_start_m: 0.0
+        falloff_reduction: 0.0
+        crit_chance: 0.05
+        crit_multiplier: 2.3
+        status_chance: 0.3
+        takes_blast_radius_mods: true
+        damage: { toxin: 333 }   # total 333
 
 source:
   url: https://wiki.warframe.com/w/Zymos

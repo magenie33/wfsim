@@ -1936,6 +1936,7 @@ pub fn run_once_traced(
                 // rather than shared.
                 head_factor: active.head_value(me.fixed.head_part_multiplier, 1.5) * (1.0 + shot_hb) * (1.0 + shot_hi),
                 head_landing: shot_head_landing,
+                compounds_crit: false,
             };
         }
         settle_what_is_in_the_air(

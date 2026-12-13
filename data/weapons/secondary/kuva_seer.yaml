@@ -87,7 +87,7 @@ attack:
     crit_chance: 0.21
     crit_multiplier: 1.9
     status_chance: 0.33
-    takes_multishot: false
+    takes_multishot: true
     # "Can benefit from Fulmination (and Primed Fulmination)."
     takes_blast_radius_mods: true
     damage: { corrosive: 69.0 }

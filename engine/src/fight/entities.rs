@@ -16,6 +16,7 @@ use super::*;
 
 /// ONE ENTITY. Each carries the seat that made it: it outlives the pull, and
 /// what it deals is booked to, and sized by, whoever left it.
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, Copy)]
 pub(super) enum Entity {
     Cloud(FieldState),
@@ -42,6 +43,7 @@ pub(super) enum Entity {
     ShardHit(melee_shards::ShardHit),
     Rapier(rapiers::RapierImpact),
     Embed(EmbedState),
+    EmbedSpores(EmbedSporeState),
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -84,12 +86,22 @@ pub(super) struct EmbedState {
     pub(super) hits_left: u32,
     /// When a head's orb explodes; `None` for one in a body.
     pub(super) explodes_at: Option<f64>,
+    pub(super) spawned_at: f64,
+}
+
+/// Homing spores released when an embedded projectile detonates.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct EmbedSporeState {
+    pub(super) owner: Seat,
+    pub(super) part: crate::build::loadout::ResolvedEmbedSpores,
+    pub(super) body: usize,
+    pub(super) at: f64,
+    pub(super) carried: f64,
 }
 
 #[wfsim_gas_macro::metered]
 impl EmbedState {
-    /// LEFT BY A PROJECTILE LANDING at `t`. It hits at once either way; in a
-    /// body it hits `body_more_hits` more times, in a head it explodes instead.
+    /// LEFT BY A PROJECTILE LANDING at `t`.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn new(
         owner: Seat,
@@ -102,6 +114,19 @@ impl EmbedState {
         head_bracket: f64,
         types_before: u32,
     ) -> Self {
+        let head_explodes = head && part.hover_seconds.is_none() && part.head_explosion_hits > 0;
+        let has_hit = part.hit.modified_base > 0.0;
+        let hits_left = if !has_hit {
+            0
+        } else if head_explodes {
+            1
+        } else {
+            1 + part.body_more_hits
+        };
+        let explodes_at = part
+            .hover_seconds
+            .map(|seconds| t + seconds)
+            .or_else(|| head_explodes.then_some(t + part.head_after_seconds));
         Self {
             owner,
             part,
@@ -111,8 +136,9 @@ impl EmbedState {
             types_before,
             generation,
             next_hit: t + part.hover_seconds.map_or(0.0, |_| part.body_every_seconds),
-            hits_left: if head && part.hover_seconds.is_none() { 1 } else { 1 + part.body_more_hits },
-            explodes_at: part.hover_seconds.map(|seconds| t + seconds).or_else(|| head.then_some(t + part.head_after_seconds)),
+            hits_left,
+            explodes_at,
+            spawned_at: t,
         }
     }
 
@@ -148,6 +174,7 @@ impl Entity {
             Entity::ShardHit(h) => h.owner,
             Entity::HeavyShock(s) => s.owner,
             Entity::Embed(e) => e.owner,
+            Entity::EmbedSpores(s) => s.owner,
         }
     }
 
@@ -178,6 +205,7 @@ impl Entity {
             Entity::ShardHit(h) => Some(h.at),
             Entity::HeavyShock(s) => Some(s.at),
             Entity::Embed(e) => e.due(),
+            Entity::EmbedSpores(s) => Some(s.at),
         }
     }
 }
@@ -257,6 +285,18 @@ pub(super) fn process_entities(
         return;
     }
     loop {
+        for e in entities.iter_mut() {
+            if let Entity::Embed(em) = e {
+                if em.owner == turn.seat
+                    && em.part.detonate_on_host_death
+                    && bodies.get(em.body).is_some_and(|b| b.state.generation != em.generation)
+                {
+                    if let Some(exp) = em.explodes_at.as_mut() {
+                        *exp = (*exp).min((until - 1e-6).max(em.spawned_at));
+                    }
+                }
+            }
+        }
         let mut best: Option<(usize, f64)> = None;
         for (i, e) in entities.iter().enumerate() {
             if e.owner() != turn.seat {
@@ -430,6 +470,11 @@ pub(super) fn process_entities(
                 Flow::Go
             }
             Entity::Embed(_) => embed_event(entities, i, at, turn, r, rec, bodies),
+            Entity::EmbedSpores(_) => {
+                let Entity::EmbedSpores(sp) = entities.remove(i) else { unreachable!() };
+                embed_spores_event(sp, at, turn, r, rec, bodies);
+                Flow::Go
+            }
         };
         if let Flow::Stop = flow {
             return;
@@ -808,6 +853,10 @@ fn embed_event(
         if e.explodes_at.is_some_and(|expiry| expiry > at) { return Flow::Go; }
     }
     let is_hit = e.hits_left > 0 && e.explodes_at.is_none_or(|x| e.next_hit <= x);
+    if is_hit && e.part.hit.radius_m <= 0.0 && bodies[e.body].state.generation != e.generation {
+        entities.remove(i);
+        return Flow::Go;
+    }
     // THE FIRST HIT is the one that lands with the round: none spent yet.
     let first = is_hit && e.hits_left == if e.explodes_at.is_some() { 1 } else { 1 + e.part.body_more_hits };
     let orb = *e;
@@ -820,37 +869,57 @@ fn embed_event(
         // ITS HITS TAKE THE WEAPON'S CO TERM ON THE ROUND'S BASE, and the
         // compression beside it; the explosion takes neither (M118): 788 =
         // 596.25 x 1.12 + 150 x 0.8, a 10391 headshot explosion beside a status.
-        let mut hit = lingering_of(&orb.part.hit, Some(active.co_behavior));
-        hit.co_base = Some(active.co_base.against(orb.part.hit.co_base.of()).borrowed_for(crate::model::CoStage::Field));
-        hit.co_status_types = first.then_some(orb.types_before);
-        hit.takes_compression = true;
+        let mut hit = lingering_of(&orb.part.hit, orb.part.hit_takes_co.then_some(active.co_behavior));
+        if orb.part.hit_takes_co {
+            hit.co_base = Some(active.co_base.against(orb.part.hit.co_base.of()).borrowed_for(crate::model::CoStage::Field));
+            hit.co_status_types = first.then_some(orb.types_before);
+            hit.takes_compression = true;
+        }
         (hit, 1, orb.carried)
     } else {
         entities.remove(i);
-        (lingering_of(&orb.part.explosion, None), orb.part.head_explosion_hits, orb.carried * orb.head_bracket)
+        if let Some(sp) = orb.part.spores {
+            entities.push(Entity::EmbedSpores(EmbedSporeState {
+                owner: orb.owner,
+                part: sp,
+                body: orb.body,
+                at: at + sp.flight_seconds,
+                carried: orb.carried,
+            }));
+        }
+        let head_mult = if orb.part.head_explosion_uses_head_bracket { orb.head_bracket } else { 1.0 };
+        (lingering_of(&orb.part.explosion, None), orb.part.head_explosion_hits, orb.carried * head_mult)
     };
     let body_at = params.body_positions();
     let Some(&centre) = body_at.get(orb.body) else { return Flow::Go };
+    let single_stuck = is_hit && (orb.part.hover_seconds.is_some() || part.radius_m <= 0.0);
+    let mut ctx = *turn.ctx;
+    ctx.flat_crit = turn.bar.total_contributions().flat_crit_chance
+        + crate::data::abilities::flat_crit_at(&params.abilities_now(), at)
+        + buff_total(active, crate::model::BuffGrant::FlatCritChance, turn.buff_stacks, at);
     // TWO HITS OF THE EXPLOSION ARE TWO INSTANCES, each its own crit and its own
     // forced Cold (M117: 5195 beside 1484 off one headshot).
     for _ in 0..hits {
+        let (mut landed_any, mut big_crit) = (false, false);
         for (b, &pos) in body_at.iter().enumerate() {
-            if is_hit && orb.part.hover_seconds.is_some() && b != orb.body { continue; }
+            if single_stuck && b != orb.body { continue; }
             let dist = pos.distance(centre);
-            if !crate::rules::space::caught_by_blast(dist, part.radius_m) {
+            if !single_stuck && !crate::rules::space::caught_by_blast(dist, part.radius_m) {
                 continue;
             }
             let (Some(spec), Some(here)) = (params.body(b), bodies.get_mut(b)) else { continue };
-            let falloff = if is_hit && orb.part.hover_seconds.is_some() { 1.0 } else {
+            let falloff = if single_stuck { 1.0 } else {
                 part.falloff_at(crate::rules::space::blast_reach(dist))
             };
-            let killed = field_tick(
-                turn.w, orb.owner, &part, multiplier * falloff, at, turn.ctx, here, b, turn.gal,
+            let outcome = field_tick_seeded(
+                turn.w, orb.owner, &part, multiplier * falloff, at, &ctx, here, b, turn.gal,
                 turn.arc, params, active, r, rec, turn.d, spec.params, crate::record::Origin::Embed,
-                None, true,
+                None, !single_stuck, None,
             );
+            landed_any = true;
+            big_crit |= outcome.crit_tier >= 2;
             // THE BODY THAT STANDS BACK UP IS A NEW INDIVIDUAL.
-            if killed {
+            if outcome.killed {
                 if b == 0 {
                     bodies[0].debuffs.on_death(at, orb.owner, params.acid_shells, &params.foe);
                 } else {
@@ -858,8 +927,82 @@ fn embed_event(
                 }
             }
         }
+        if landed_any {
+            if let Some(en) = turn.enervate.as_mut() {
+                en.on_event(&Event::Hit(Hit { big_crit, ..Hit::default() }), at, turn.bar);
+            }
+        }
     }
     Flow::Go
+}
+
+#[wfsim_gas_macro::metered]
+fn embed_spores_event(
+    spores: EmbedSporeState,
+    at: f64,
+    turn: &mut Turn,
+    r: &mut RunResult,
+    rec: &mut crate::record::Record,
+    bodies: &mut [Body],
+) {
+    let (params, active) = (turn.params, turn.field_active);
+    process_ticks(
+        turn.w, &mut bodies[0], turn.gal, turn.arc, at + 1e-9, params, active, r, rec,
+        &mut turn.d.status, &params.foe, 0,
+    );
+    let body_at = params.body_positions();
+    let Some(&origin) = body_at.get(spores.body) else { return };
+    let part = lingering_of(&spores.part.blast, None);
+    let candidates: Vec<usize> = body_at
+        .iter()
+        .enumerate()
+        .filter(|&(b, &pos)| {
+            bodies.get(b).is_some_and(|here| !here.fallen && here.state.phase == Phase::Physical)
+                && pos.distance(origin) <= 20.0
+        })
+        .map(|(b, _)| b)
+        .collect();
+    for idx in 0..spores.part.count as usize {
+        let target_body = if candidates.is_empty() {
+            spores.body
+        } else {
+            candidates[idx % candidates.len()]
+        };
+        let Some(&epicentre) = body_at.get(target_body) else { continue };
+        let mut ctx = *turn.ctx;
+        ctx.compounds_crit = spores.part.compounds_crit;
+        ctx.flat_crit = turn.bar.total_contributions().flat_crit_chance
+            + crate::data::abilities::flat_crit_at(&params.abilities_now(), at)
+            + buff_total(active, crate::model::BuffGrant::FlatCritChance, turn.buff_stacks, at);
+        let (mut landed_any, mut big_crit) = (false, false);
+        for (b, &pos) in body_at.iter().enumerate() {
+            let dist = pos.distance(epicentre);
+            if !crate::rules::space::caught_by_blast(dist, part.radius_m) {
+                continue;
+            }
+            let (Some(spec), Some(here)) = (params.body(b), bodies.get_mut(b)) else { continue };
+            let falloff = part.falloff_at(crate::rules::space::blast_reach(dist));
+            let outcome = field_tick_seeded(
+                turn.w, spores.owner, &part, spores.carried * falloff, at, &ctx, here, b, turn.gal,
+                turn.arc, params, active, r, rec, turn.d, spec.params, crate::record::Origin::Embed,
+                None, true, None,
+            );
+            landed_any = true;
+            big_crit |= outcome.crit_tier >= 2;
+            if outcome.killed {
+                if b == 0 {
+                    bodies[0].debuffs.on_death(at, spores.owner, params.acid_shells, &params.foe);
+                } else {
+                    bodies[b].debuffs.on_death(at, spores.owner, None, spec.params);
+                }
+            }
+        }
+        if landed_any {
+            if let Some(en) = turn.enervate.as_mut() {
+                en.on_event(&Event::Hit(Hit { big_crit, ..Hit::default() }), at, turn.bar);
+            }
+        }
+    }
 }
 
 #[wfsim_gas_macro::metered]
@@ -886,6 +1029,7 @@ fn toxin_burst_strike(
         base_damage_add_mods: 0.0,
         head_factor: 1.0,
         head_landing: 1.0,
+        compounds_crit: false,
     };
     let scene_center = params.scene_3d.as_ref().and_then(|s| {
         (burst.body_idx < s.body_count()).then(|| s.root(burst.body_idx))

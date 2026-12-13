@@ -26,7 +26,7 @@ weakness_bonus: 0.0
 noise: alarming
 ammo_type: secondary
 ammo_max: 210
-ammo_pickup: 20
+ammo_pickup: 30
 magazine: 50
 reload_seconds: 2
 

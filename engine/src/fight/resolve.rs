@@ -369,6 +369,7 @@ pub(super) fn resolve_the_shot(
         });
         let flat_crit = contribs.flat_crit_chance
             + crate::data::abilities::flat_crit_at(&params.abilities_now(), t)
+            + buff_total(active, crate::model::BuffGrant::FlatCritChance, buff_stacks, t)
             + bespoke_flat_crit;
         let weakened_cc = WEAKENED_FLAT_CC_PER_STACK * debuffs.weakened_active(t) as f64;
         // Relative, shared by every stage: Crosshairs' on-headshot buff and
@@ -469,7 +470,8 @@ pub(super) fn resolve_the_shot(
             }
             None => (0.0, 0.0),
         };
-        weakpoint_sc += bespoke_flat_sc;
+        weakpoint_sc += bespoke_flat_sc
+            + buff_total(active, crate::model::BuffGrant::FlatStatusChance, buff_stacks, t);
         let flux = active.bespoke.as_ref().and_then(|b| b.flux_status_range).map_or(0., |(low, high)| {
             if t >= bespoke.flux_next_roll {
                 bespoke.flux_multiplier = 1. + d.extra.next_f64() * (high - low);

@@ -14,10 +14,6 @@ max_rank: 30
 transform_group: prisma_angstrum
 transforms_to: prisma_angstrum_incarnon
 
-# see notes: bulk_intake_stats_are_2
-unmodeled:
-- The Single Rocket Explosion is not modelled; this entry carries only the Single Rocket Impact.
-
 accuracy: 26.67
 disposition: 1.2
 polarities: [vazarin]
@@ -68,12 +64,15 @@ attack:
   crit_multiplier: 2.2
   status_chance: 0.26
   punch_through_m: 0.0
-  # LOCKED, though no `radial:` is here to say so: the rocket explodes on
-  # contact, and *"Projectile AoE weapons ... cannot have their Punch Through
-  # stat modified"* (wiki Punch_Through). The explosion is unmodelled, so the
-  # shape rule cannot see it.
-  punch_through_mods: false
   damage: { blast: 200 }   # total 200
+  radial:
+    extra_hit_reads: even   # see notes: extra_hit_reads
+    radius_m: 3.6
+    falloff_start_m: 0.0
+    falloff_reduction: 0.4
+    takes_multishot: true
+    takes_blast_radius_mods: true
+    damage: { blast: 250 }   # total 250
 
 # incarnon_evolutions: definitions live in data/evolutions/prisma_angstrum_*.yaml.
 

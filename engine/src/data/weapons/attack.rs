@@ -1099,22 +1099,54 @@ pub struct BlobSpec {
 /// Every part of it is Area of Effect damage, so Cold's crit damage and
 /// Puncture's crit chance reach none of it. Each landing makes its own orb,
 /// carrying the shot's first-round and shot combo multipliers to every hit.
+fn embed_yes() -> bool { true }
+
+/// Homing spores released when an embedded projectile detonates.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct EmbedSporeSpec {
+    pub count: u32,
+    #[serde(default)]
+    pub flight_seconds: f64,
+    #[serde(default)]
+    pub compounds_crit: bool,
+    pub blast: RadialSpec,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct EmbedSpec {
-    /// What the orb deals each time it hits, at its own small radius.
-    pub hit: RadialSpec,
-    /// In a body: seconds between hits after the first, and how many more.
+    /// What the embedded projectile deals each time it ticks.
+    #[serde(default)]
+    pub hit: Option<RadialSpec>,
+    /// Seconds between ticks after the first, and how many more ticks follow.
+    #[serde(default)]
     pub body_every_seconds: f64,
+    #[serde(default)]
     pub body_more_hits: u32,
     #[serde(default)]
     pub hover_seconds: Option<f64>,
-    /// In a head: seconds until it explodes, and how many hits the explosion
-    /// lands. The explosion takes the additive headshot bracket (the scope,
-    /// Deadhead) and not the head's location multiplier.
+    /// Embeds only on a weak-point hit and suppresses the projectile's contact radial there.
+    #[serde(default)]
+    pub head_only: bool,
+    /// Whether periodic embed ticks take Condition Overload on the round's base.
+    #[serde(default = "embed_yes")]
+    pub hit_takes_co: bool,
+    /// Seconds until a weak-point embed explodes, and how many hits the explosion lands.
+    #[serde(default)]
     pub head_after_seconds: f64,
+    #[serde(default)]
     pub head_explosion_hits: u32,
-    pub explosion: RadialSpec,
+    /// Whether the weak-point explosion multiplies by the additive headshot bracket.
+    #[serde(default = "embed_yes")]
+    pub head_explosion_uses_head_bracket: bool,
+    /// Whether killing the host before the fuse expires detonates the embed early.
+    #[serde(default)]
+    pub detonate_on_host_death: bool,
+    #[serde(default)]
+    pub explosion: Option<RadialSpec>,
+    #[serde(default)]
+    pub spores: Option<EmbedSporeSpec>,
 }
 
 /// ONE THROW'S GRENADE: a contact hit and an explosion, laid out like a bomblet.

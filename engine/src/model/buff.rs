@@ -261,9 +261,13 @@ pub enum BuffGrant {
     /// Prolific Perforation: a RELATIVE crit chance, into the bracket its card
     /// names — "additive to other sources … such as Pistol Gambit".
     CritChance,
+    /// An ABSOLUTE add to final critical chance, after mods.
+    FlatCritChance,
     /// The RELATIVE status-chance bucket. Galvanized Elementalist's on-kill
     /// `+30% Status Chance`.
     StatusChance,
+    /// An ABSOLUTE add to final status chance, after mods.
+    FlatStatusChance,
     /// The refunded share of a round, capped with every other source in
     /// `fight::ammo_efficiency`.
     AmmoEfficiency,
@@ -350,7 +354,9 @@ impl BuffGrant {
             BuffGrant::BaseCritDamage => "base_crit_damage",
             BuffGrant::CritDamage => "crit_damage",
             BuffGrant::CritChance => "crit_chance",
+            BuffGrant::FlatCritChance => "flat_crit_chance",
             BuffGrant::StatusChance => "status_chance",
+            BuffGrant::FlatStatusChance => "flat_status_chance",
             BuffGrant::AmmoEfficiency => "ammo_efficiency",
             BuffGrant::InfiniteAmmo => "infinite_ammo",
             BuffGrant::HeadshotDamage => "headshot_damage",
@@ -367,7 +373,8 @@ impl BuffGrant {
         use BuffGrant as G;
         [
             G::BaseDamage, G::MeleeDamage, G::FlatBaseDamage, G::BaseMultishot, G::Multishot, G::FlatMultishot, G::ReloadSpeed,
-            G::FireRate, G::BaseCritDamage, G::CritDamage, G::CritChance, G::StatusChance, G::AmmoEfficiency, G::InfiniteAmmo, G::HeadshotDamage,
+            G::FireRate, G::BaseCritDamage, G::CritDamage, G::CritChance, G::FlatCritChance,
+            G::StatusChance, G::FlatStatusChance, G::AmmoEfficiency, G::InfiniteAmmo, G::HeadshotDamage,
             G::InitialCombo, G::MeleeRange, G::StatusDamage, G::PunchThrough, G::Accuracy,
         ]
         .into_iter()
@@ -394,8 +401,8 @@ impl BuffGrant {
             BuffGrant::FireRate => "fire_rate",
             BuffGrant::FlatMultishot => "multishot",
             BuffGrant::BaseCritDamage | BuffGrant::CritDamage => "crit_damage",
-            BuffGrant::CritChance => "crit_chance",
-            BuffGrant::StatusChance => "status_chance",
+            BuffGrant::CritChance | BuffGrant::FlatCritChance => "crit_chance",
+            BuffGrant::StatusChance | BuffGrant::FlatStatusChance => "status_chance",
             BuffGrant::AmmoEfficiency | BuffGrant::InfiniteAmmo => "ammo_efficiency",
             BuffGrant::HeadshotDamage => "headshot_damage",
             BuffGrant::InitialCombo => "initial_combo",
@@ -423,7 +430,9 @@ impl BuffGrant {
             BuffGrant::BaseCritDamage => "Base Critical Damage",
             BuffGrant::CritDamage => "Critical Damage",
             BuffGrant::CritChance => "Crit Chance",
+            BuffGrant::FlatCritChance => "flat Crit Chance",
             BuffGrant::StatusChance => "Status Chance",
+            BuffGrant::FlatStatusChance => "flat Status Chance",
             BuffGrant::AmmoEfficiency => "Ammo Efficiency",
             BuffGrant::InfiniteAmmo => "Infinite Ammo",
             BuffGrant::HeadshotDamage => "Headshot Damage",

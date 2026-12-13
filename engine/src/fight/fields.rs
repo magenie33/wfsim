@@ -72,6 +72,8 @@ pub(super) struct FieldCtx {
     pub(super) head_factor: f64,    /// The same brackets over a 1x base: what an Electricity or Gas tick is
     /// worth when the field's hit found a head (`Dot::landing`).
     pub(super) head_landing: f64,
+    /// Compounds final critical chance and critical multiplier from parent to child projectile.
+    pub(super) compounds_crit: bool,
 }
 
 #[wfsim_gas_macro::metered]
@@ -328,6 +330,7 @@ pub(super) fn field_tick_seeded(
         || f.crit_chance + f.base_crit_chance * relative + flat,
         |inputs| inputs.chance(relative, flat),
     );
+    let cc = if ctx.compounds_crit { 2.0 * cc } else { cc };
     let tier = upgrade_crit_tier(roll_crit_tier(cc, &mut d.spine), active.crit_tier_upgrade_chance, &mut d.spine);
     let crit_damage_relative = arc.total(&params.arcane.buffs, ArcGrant::CritDamage, at)
         + arc.cd_bonus(active, at)
@@ -342,6 +345,7 @@ pub(super) fn field_tick_seeded(
         || f.crit_damage + f.base_crit_damage * crit_damage_relative + flat_damage,
         |inputs| inputs.damage(cc, crit_damage_relative, flat_damage),
     );
+    let cd = if ctx.compounds_crit { 2.0 * cd } else { cd };
     // …AND THE CRIT-HEADSHOT FOLD-IN, on a tick that found an eligible head.
     // No exception is invented for it: a strike that can hit a weak point is a
     // hit on a weak point, and `Critical_Hit` §Critical Headshots is the rule

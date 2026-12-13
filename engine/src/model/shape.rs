@@ -240,6 +240,15 @@ pub struct BlobBase {
     pub radius_at_cap_m: f64,
 }
 
+/// Homing spores released by an embedded detonation, unmodded.
+#[derive(Debug, Clone)]
+pub struct EmbedSporeBase {
+    pub count: u32,
+    pub flight_seconds: f64,
+    pub compounds_crit: bool,
+    pub blast: RadialBase,
+}
+
 /// See [`crate::data::weapons::EmbedSpec`].
 #[derive(Debug, Clone)]
 pub struct EmbedBase {
@@ -247,9 +256,14 @@ pub struct EmbedBase {
     pub body_every_seconds: f64,
     pub body_more_hits: u32,
     pub hover_seconds: Option<f64>,
+    pub head_only: bool,
+    pub hit_takes_co: bool,
     pub head_after_seconds: f64,
     pub head_explosion_hits: u32,
+    pub head_explosion_uses_head_bracket: bool,
+    pub detonate_on_host_death: bool,
     pub explosion: RadialBase,
+    pub spores: Option<EmbedSporeBase>,
 }
 
 /// One throw's grenade, the bomblet's shape.

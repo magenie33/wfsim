@@ -168,6 +168,13 @@ pub fn apply_valence(base: &mut WeaponBase, id: &str, element: &str, bonus: f64)
         scale_part(&mut c.contact);
         scale_part(&mut c.blast);
     }
+    if let Some(e) = base.embed.as_mut() {
+        scale_part(&mut e.hit);
+        scale_part(&mut e.explosion);
+        if let Some(sp) = e.spores.as_mut() {
+            scale_part(&mut sp.blast);
+        }
+    }
     // …AND A LINGERING FIELD, on the same argument and still on no weapon in
     // this roster. A field a MOD grants is the case that is real today, and it
     // cannot be reached from here — see `WeaponBase::valence_bonus`, which

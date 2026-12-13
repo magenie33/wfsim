@@ -102,6 +102,7 @@ checked:
   atomos_incarnon:             { range: null, type: read, note: 'Incarnon Form: no Range row; its 7.9 m sits under the Incarnon Radial Attack (AoE) and is a radius' }
   attica:                      { range: null, type: projectile, note: 'the Normal Attack block states no Range; Projectile at 90 m/s' }
   ballistica:                  { range: null, type: read, note: 'burst and charged blocks both state no Range; Projectile' }
+  ballistica_burst:            { range: null, type: read, note: 'the Burst Shot block states no Range; Projectile at 100 m/s' }
   ballistica_incarnon:         { range: 80.0, type: read, note: 'wiki, Incarnon Form: "Range: 80.0 m", Projectile' }
   ballistica_prime:            { range: null, type: projectile, note: 'no Range row; Projectile' }
   ballistica_prime_incarnon:   { range: 80.0, type: read, note: 'wiki, Incarnon Form: "Range: 80.0 m", Projectile' }
@@ -343,6 +344,7 @@ checked:
   purgator_1:                  { range: null, type: projectile, note: 'the Normal Attack block states no Range; Projectile at 200 m/s. Its 1.1 m is PUNCH THROUGH, which reads like a reach and is not one' }
   quellor_alt:                 { range: 26.0, type: read, note: 'The charged wave reaches 26 m including its surface.' }
   rakta_ballistica:            { range: null, type: read, note: 'neither the burst nor the charged block states a Range; Projectile' }
+  rakta_ballistica_burst:      { range: null, type: read, note: 'the Burst Shot block states no Range; Projectile at 100 m/s' }
   rakta_ballistica_incarnon:   { range: 80.0, type: read, note: 'wiki, Incarnon Form: "Range: 80.0 m", Projectile — the whole Ballistica family agrees on 80' }
   rakta_cernos:                { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 100 m/s — the bows state none' }
   rakta_cernos_uncharged:      { range: null, type: projectile, note: 'this form’s own attack block states no Range; Projectile at 70 m/s — the bows state none' }

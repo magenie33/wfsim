@@ -7,8 +7,8 @@
 #
 # Never edit by hand: run the generator, which only ever appends.
 #
-digest: f292d209fd925f7a
-count: 4031
+digest: 2c8961f12b270b46
+count: 4033
 ids:
   - acceltra
   - acceltra_prime
@@ -4041,3 +4041,5 @@ ids:
   - vondar
   - vondar_alt
   - secondary_targe
+  - ballistica_burst
+  - rakta_ballistica_burst

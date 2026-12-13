@@ -78,7 +78,7 @@ pub struct Summary {
     /// what the ammo economy is worth when there is not one.
     pub mean_picked_up_ammo: f64,
     pub mean_ammo_spent: f64,
-    pub mean_recoil_deg_per_s: f64,
+    pub mean_recoil_deg_per_second: f64,
     pub mean_recoil_yaw_deg: f64,
     pub mean_transforms: f64,
     /// GHOSTS — how many a run left standing, and the most at once. Counted,
@@ -866,7 +866,7 @@ impl Shard {
         mean_reloads: reloads as f64 / n,
         mean_picked_up_ammo: picked_up_ammo / n,
         mean_ammo_spent: ammo_spent / n,
-        mean_recoil_deg_per_s: recoil_pitch_deg / n / params.duration_seconds.max(1e-9),
+        mean_recoil_deg_per_second: recoil_pitch_deg / n / params.duration_seconds.max(1e-9),
         mean_recoil_yaw_deg: if recoil_shots > 0 {
             recoil_yaw_sum_deg / recoil_shots as f64
         } else {

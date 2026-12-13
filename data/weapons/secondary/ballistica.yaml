@@ -4,6 +4,7 @@ slot: secondary
 weapon_type: secondary
 class: pistol
 form: charged
+form_name: Charged Shot
 default_form: true
 mod_pools: [pistol]
 mastery_rank: 2
@@ -12,11 +13,6 @@ max_rank: 30
 # see notes: two_weapons_model_base
 transform_group: ballistica
 transforms_to: ballistica_incarnon
-
-# see notes: bulk_intake_stats_are_2
-unmodeled:
-- reason: secondary_other_behavior
-- The Burst Shot is not modelled; this entry carries only the Charged Shot.
 
 accuracy: 4
 disposition: 1.2

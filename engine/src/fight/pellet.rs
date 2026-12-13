@@ -1370,8 +1370,12 @@ pub(super) fn settle_pellet(
         active.impact_explosion.map(|b| b.part)
     } else if dissolved { None } else { attack_radial };
     let struck = if planar_dissolve { &struck[..struck.len().min(1)] } else { struck };
+    let head_embed_suppresses_radial = pellet_lands
+        && part.is_head
+        && !no_headshot_bonus
+        && active.embed.is_some_and(|e| e.head_only);
     let radial_stage = match attack_radial {
-        _ if skip_radial || under_arming || early_impact_dud || spatial.is_some_and(|s| s.impact_pulse) => None,
+        _ if skip_radial || under_arming || early_impact_dud || head_embed_suppresses_radial || spatial.is_some_and(|s| s.impact_pulse) => None,
         Some(r) if pellet_lands && !r.on_direct_hit && spatial.is_none_or(|s| !s.splash) => None,
         Some(r) if !r.takes_multishot && multishot_copy => None,
         // A THROW NOBODY DETONATES explodes not at all.
@@ -2959,6 +2963,15 @@ pub(super) fn settle_pellet(
             add_by_type(&mut r.sources.radial_by_type, shares, effective, &col);
         }
         if killed {
+            for ent in entities.iter_mut() {
+                if let Entity::Embed(em) = ent {
+                    if em.part.detonate_on_host_death && em.body == body_index {
+                        if let Some(exp) = em.explodes_at.as_mut() {
+                            *exp = (*exp).min(t);
+                        }
+                    }
+                }
+            }
             let pickup_in_range = params.drop_is_in_reach(bodies[body_index].state.at);
             if spatial.and_then(|s| s.beam.as_ref()).and_then(|beam| beam.kind)
                 == Some(crate::scene::BeamContactKind::Tendril)
@@ -3083,7 +3096,11 @@ pub(super) fn settle_pellet(
                 }
                 entities.push(Entity::Cloud(fresh));
             }
-            if let Some(e) = active.embed.filter(|e| e.hover_seconds.is_none() || (!detonates && !recalls && !killed)) {
+            if let Some(e) = active.embed.filter(|e| {
+                (!e.head_only || head_direct)
+                    && (e.hover_seconds.is_none() || (!detonates && !recalls && !killed))
+                    && !(e.hit.radius_m <= 0.0 && e.head_explosion_hits == 0 && !e.detonate_on_host_death && killed)
+            }) {
                 if let Some(duration) = e.hover_seconds.filter(|_| bodies[body_index].state.overguard <= 0.0) {
                     bodies[body_index].debuffs.stunned_until = bodies[body_index].debuffs.stunned_until.max(t + duration);
                 }
@@ -3092,17 +3109,28 @@ pub(super) fn settle_pellet(
                     embed.hit = e.hit.with_throw_factor(throw_factor);
                     embed.explosion = e.explosion.with_throw_factor(throw_factor);
                 }
-                entities.push(Entity::Embed(EmbedState::new(
+                let embed_gen = if e.detonate_on_host_death {
+                    hit_generation
+                } else {
+                    bodies[body_index].state.generation
+                };
+                let mut state = EmbedState::new(
                     seat,
                     embed,
                     body_index,
                     t,
                     head_direct,
-                    bodies[body_index].state.generation,
+                    embed_gen,
                     pm_mult * cc_mult * sc_mult * combo_multiplier,
                     landing.factor,
                     co_mult.types as u32,
-                )));
+                );
+                if killed && e.detonate_on_host_death {
+                    if let Some(exp) = state.explodes_at.as_mut() {
+                        *exp = t;
+                    }
+                }
+                entities.push(Entity::Embed(state));
             }
         }
         if direct && !replay {

@@ -1310,7 +1310,7 @@ fn simulate_report(v: &Value, ready: Ready, s: Summary, series: RunSeries) -> Va
             })
         }),
         "recoil": (!is_melee).then(|| json!({
-            "deg_per_s": r1(s.mean_recoil_deg_per_s),
+            "deg_per_s": r1(s.mean_recoil_deg_per_second),
             "yaw_deg": r2(s.mean_recoil_yaw_deg),
         })),
         "attack_range": ({

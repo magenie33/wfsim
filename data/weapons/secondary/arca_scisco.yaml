@@ -2,9 +2,6 @@ id: arca_scisco
 name: Arca Scisco
 slot: secondary
 weapon_type: secondary
-# A SCOPED CORPUS PISTOL WHOSE WHOLE IDENTITY IS A STACKING BUFF THIS ENGINE
-# CANNOT FIRE: every shot adds 4 flat points of critical AND status chance, to
-# five stacks. What is here is the weapon on its first shot, every shot.
 class: pistol
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
@@ -56,8 +53,20 @@ attack:
   range_m: 300.0
   damage: { puncture: 36, slash: 24 }   # total 60
 
-unmodeled:
-- 'Target Analysis: each shot grants +4% flat critical and status chance, stacking to 5 for 2 s (wiki). The engine has no shot-counting buff, so a build here fires at 18% / 26% where held fire reaches 38% / 46%. It is most of the weapon; the number reads low.'
+bespoke:
+  stacking_buffs:
+    - trigger: direct_hit
+      grant: flat_crit_chance
+      per_stack: 0.04
+      max_stacks: 5
+      duration_seconds: 2.0
+      decay: lose_one_and_reset
+    - trigger: direct_hit
+      grant: flat_status_chance
+      per_stack: 0.04
+      max_stacks: 5
+      duration_seconds: 2.0
+      decay: lose_one_and_reset
 
 source:
   url: https://wiki.warframe.com/w/Arca_Scisco

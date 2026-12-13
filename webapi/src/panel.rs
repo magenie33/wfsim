@@ -2348,6 +2348,83 @@ fn form_section(
         }));
     }
 
+    if let (Some(eb), Some(er)) = (base.embed.as_ref(), panel.embed.as_ref()) {
+        let part_rows = |b: &wfsim_engine::model::RadialBase,
+                         r: &wfsim_engine::build::loadout::ResolvedRadial,
+                         compounds: bool| {
+            let mut out = vec![
+                json!({ "key": "base_damage", "label": "Base Damage",
+                    "base": num(b.base_vector.total()), "final": num(r.modified_base),
+                    "sources": sources("base_damage", None) }),
+                json!({ "key": "crit_chance", "label": "Crit Chance",
+                    "base": pc(if compounds { 2.0 * b.base_crit_chance } else { b.base_crit_chance }),
+                    "final": pc(if compounds { 2.0 * r.crit_chance } else { r.crit_chance }),
+                    "sources": radial_cc_sources(b) }),
+                json!({ "key": "crit_damage", "label": "Crit Damage",
+                    "base": format!("×{}", num(if compounds { 2.0 * b.base_crit_damage } else { b.base_crit_damage })),
+                    "final": format!("×{}", num(if compounds { 2.0 * r.crit_damage } else { r.crit_damage })),
+                    "sources": sources("crit_damage", None) }),
+                json!({ "key": "status_chance", "label": "Status Chance",
+                    "base": pc(b.base_status_chance), "final": pc(r.status_chance),
+                    "sources": sources("status_chance", None) }),
+            ];
+            if let Some(reads) = b.extra_hit_reads {
+                out.push(extra_hit_reads_row(reads));
+            }
+            out
+        };
+        if eb.hit.base_vector.total() > 0.0 {
+            let ticks = 1 + er.body_more_hits;
+            let meta = if er.hit.radius_m > 0.0 {
+                format!("×{ticks}, {} m radius", display_number(er.hit.radius_m))
+            } else {
+                format!("×{ticks}, every {} s", display_number(er.body_every_seconds))
+            };
+            parts.push(json!({
+                "id": "embed_hit",
+                "label": "Embedded tick",
+                "meta": meta,
+                "stats": part_rows(&eb.hit, &er.hit, false),
+                "damage": vector_rows(&er.hit.damage),
+                "damage_total": num(er.hit.damage.total()),
+            }));
+        }
+        if eb.head_explosion_hits > 0 && eb.explosion.base_vector.total() > 0.0 {
+            let meta = if er.head_explosion_hits > 1 {
+                format!(
+                    "×{} after {} s, {} m radius",
+                    er.head_explosion_hits,
+                    display_number(er.head_after_seconds),
+                    display_number(er.explosion.radius_m)
+                )
+            } else {
+                format!(
+                    "after {} s, {} m radius",
+                    display_number(er.head_after_seconds),
+                    display_number(er.explosion.radius_m)
+                )
+            };
+            parts.push(json!({
+                "id": "embed_explosion",
+                "label": "Weak-point burrow explosion",
+                "meta": meta,
+                "stats": part_rows(&eb.explosion, &er.explosion, false),
+                "damage": vector_rows(&er.explosion.damage),
+                "damage_total": num(er.explosion.damage.total()),
+            }));
+        }
+        if let (Some(sb), Some(sr)) = (eb.spores.as_ref(), er.spores.as_ref()) {
+            parts.push(json!({
+                "id": "embed_spores",
+                "label": "Homing spore explosion",
+                "meta": format!("×{}, {} m radius", sr.count, display_number(sr.blast.radius_m)),
+                "stats": part_rows(&sb.blast, &sr.blast, sr.compounds_crit),
+                "damage": vector_rows(&sr.blast.damage),
+                "damage_total": num(sr.blast.damage.total()),
+            }));
+        }
+    }
+
     // THE RELOAD GRENADES — two more parts, on the card for the same reason the
     // bomblets are: the fight counts them, so a reader must be able to see
     // them. The meta line says how many a throw is and when it happens.

@@ -2,11 +2,6 @@ id: tysis
 name: Tysis
 slot: secondary
 weapon_type: secondary
-# THE ORIGINAL DoT DART, and the second of the three weapons in the whole game
-# whose module carries a `ShotType: DoT` attack — the other two are its Coda
-# variant and the Synoid Simulor. Most of what it deals is that DoT, and the
-# engine has no shape for one; see the unmodelled list, which is the honest half
-# of this entry.
 class: pistol
 form: base
 default_form: true          # the arsenal's form (module _TooltipAttackDisplay)
@@ -72,9 +67,15 @@ attack:
   # exactly as it does on the Coda. Folding the two together would get the total
   # right and the timing, the crit rolls and the proc draws all wrong.
   damage: { impact: 9, puncture: 23, slash: 17 }   # total 49
-
-unmodeled:
-  - "The innate Corrosive damage over time, 81 of each dart's 130, ticks at 27, per multishot pellet. The engine has no damage-over-time attack, so it is not counted, and against one target the number is about a third of the real one."
+  embed:
+    hit:
+      extra_hit_reads: even   # see notes: extra_hit_reads
+      radius_m: 0.0
+      status_chance: 0.50
+      damage: { corrosive: 27 }   # total 27
+    body_every_seconds: 1.0
+    body_more_hits: 2
+    hit_takes_co: false
 
 source:
   url: https://wiki.warframe.com/w/Tysis

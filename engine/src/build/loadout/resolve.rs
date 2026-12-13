@@ -1995,9 +1995,19 @@ pub fn resolve_for(
         body_every_seconds: e.body_every_seconds,
         body_more_hits: e.body_more_hits,
         hover_seconds: e.hover_seconds,
+        head_only: e.head_only,
+        hit_takes_co: e.hit_takes_co,
         head_after_seconds: e.head_after_seconds,
         head_explosion_hits: e.head_explosion_hits,
+        head_explosion_uses_head_bracket: e.head_explosion_uses_head_bracket,
+        detonate_on_host_death: e.detonate_on_host_death,
         explosion: a_resolved(&e.explosion),
+        spores: e.spores.as_ref().map(|sp| crate::build::loadout::ResolvedEmbedSpores {
+            count: sp.count,
+            flight_seconds: sp.flight_seconds,
+            compounds_crit: sp.compounds_crit,
+            blast: a_resolved(&sp.blast),
+        }),
     });
 
     // The lingering FIELD (Torid's Toxin cloud): its own base vector, crit and

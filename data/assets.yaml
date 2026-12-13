@@ -266,6 +266,7 @@ weapons:
   ax_52: AK47Weapon.png
   azima: Azima.png
   ballistica: Ballistica.png
+  ballistica_burst: Ballistica.png
   ballistica_incarnon: Ballistica.png
   ballistica_prime: BallisticaPrime.png
   ballistica_prime_incarnon: BallisticaPrime.png
@@ -472,6 +473,7 @@ weapons:
   paris_prime_incarnon: ParisPrime.png
   prisma_angstrum_incarnon: PrismaAngstrum.png
   prisma_gorgon_incarnon: PrismaGorgon.png
+  rakta_ballistica_burst: RaktaBallistica.png
   rakta_ballistica_incarnon: RaktaBallistica.png
   soma_incarnon: Soma.png
   soma_prime_incarnon: SomaPrime.png

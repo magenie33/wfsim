@@ -1,0 +1,44 @@
+id: ballistica_burst
+name: Ballistica
+inherits: ballistica
+form: base
+form_name: Burst Shot
+
+transform_group: ballistica
+
+introduced: "Update 10.4"
+
+co_behavior: additive_with_base_damage
+
+attack:
+  pins_corpses: true
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  spread:
+    min_deg: 2.0
+    max_deg: 5.0
+    sampling:
+      horizontal_ratio: 1.0
+      uniform: false
+      hip_min_deg: 2.0
+      hip_max_deg: 5.0
+  trigger: burst
+  burst:
+    count: 4
+    delay_seconds: 0.05
+  shot_type: projectile
+  projectile_speed_mps: 100
+  fire_rate: 6.66666666666667
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.025
+  crit_multiplier: 1.5
+  status_chance: 0.025
+  punch_through_m: 0.0
+  damage: { impact: 6.25, puncture: 12.5, slash: 6.25 }   # total 25
+
+# incarnon_evolutions: see data/weapons/secondary/ballistica.yaml (shared group)
+
+source:
+  url: https://wiki.warframe.com/w/Ballistica
+
+# see notes: secondary_calibration

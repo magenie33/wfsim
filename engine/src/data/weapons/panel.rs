@@ -368,14 +368,51 @@ fn panel_for_spec(
     });
     // THE EMBEDDED ORB, both parts through the same builder. One orb per landed
     // projectile, so neither part takes multishot again.
+    let empty_embed_radial = || RadialSpec {
+        co_from_direct_hit: false,
+        delay_max_seconds: None,
+        delay_seconds: 0.0,
+        damage: BTreeMap::new(),
+        radius_m: 0.0,
+        blast_kind: BlastKind::default(),
+        extra_hit_reads: None,
+        takes_blast_radius_mods: false,
+        crit_chance: None,
+        crit_multiplier: None,
+        status_chance: None,
+        falloff_start_m: None,
+        falloff_reduction: None,
+        forced_procs: Vec::new(),
+        takes_condition_overload: false,
+        takes_multishot: false,
+        on_direct_hit: true,
+        combo_scales: false,
+        takes_melee_damage_mods: false,
+    };
     let embed = s.attack.embed.as_ref().map(|e| crate::model::EmbedBase {
-        hit: a_radial(&RadialSpec { takes_multishot: false, ..e.hit.clone() }),
+        hit: a_radial(&match &e.hit {
+            Some(h) => RadialSpec { takes_multishot: false, ..h.clone() },
+            None => empty_embed_radial(),
+        }),
         body_every_seconds: e.body_every_seconds,
         body_more_hits: e.body_more_hits,
         hover_seconds: e.hover_seconds,
+        head_only: e.head_only,
+        hit_takes_co: e.hit_takes_co,
         head_after_seconds: e.head_after_seconds,
         head_explosion_hits: e.head_explosion_hits,
-        explosion: a_radial(&RadialSpec { takes_multishot: false, ..e.explosion.clone() }),
+        head_explosion_uses_head_bracket: e.head_explosion_uses_head_bracket,
+        detonate_on_host_death: e.detonate_on_host_death,
+        explosion: a_radial(&match &e.explosion {
+            Some(ex) => RadialSpec { takes_multishot: false, ..ex.clone() },
+            None => empty_embed_radial(),
+        }),
+        spores: e.spores.as_ref().map(|sp| crate::model::EmbedSporeBase {
+            count: sp.count,
+            flight_seconds: sp.flight_seconds,
+            compounds_crit: sp.compounds_crit,
+            blast: a_radial(&RadialSpec { takes_multishot: false, ..sp.blast.clone() }),
+        }),
     });
 
     // THE BOMBLETS, both halves through the same builder — see `ClusterSpec`.

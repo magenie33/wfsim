@@ -1,0 +1,44 @@
+id: rakta_ballistica_burst
+name: Rakta Ballistica
+inherits: rakta_ballistica
+form: base
+form_name: Burst Shot
+
+transform_group: rakta_ballistica
+
+introduced: "Update 15.5"
+
+co_behavior: additive_with_base_damage
+
+attack:
+  pins_corpses: true
+  extra_hit_reads: even   # see notes: extra_hit_reads
+  spread:
+    min_deg: 2.0
+    max_deg: 5.0
+    sampling:
+      horizontal_ratio: 1.0
+      uniform: false
+      hip_min_deg: 2.0
+      hip_max_deg: 5.0
+  trigger: burst
+  burst:
+    count: 4
+    delay_seconds: 0.05
+  shot_type: projectile
+  projectile_speed_mps: 100
+  fire_rate: 6.66666666666667
+  multishot: 1.0
+  ammo_cost: 1
+  crit_chance: 0.05
+  crit_multiplier: 1.5
+  status_chance: 0.05
+  punch_through_m: 0.0
+  damage: { impact: 18.75, puncture: 37.5, slash: 18.75 }   # total 75
+
+# incarnon_evolutions: see data/weapons/secondary/rakta_ballistica.yaml (shared group)
+
+source:
+  url: https://wiki.warframe.com/w/Rakta_Ballistica
+
+# see notes: secondary_calibration

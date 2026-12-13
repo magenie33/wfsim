@@ -209,9 +209,20 @@ pub enum WeaponBuffGrant {
     Multishot,
     AmmoEfficiency,
     CritChance,
+    FlatCritChance,
     StatusChance,
+    FlatStatusChance,
     MeleeRange,
     StatusDamage,
+}
+
+/// Stack expiry rule for a weapon-declared stacking combat buff.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WeaponBuffDecay {
+    LoseOneAndReset,
+    PerStackExpiry,
+    AllAtOnce,
 }
 
 /// Weapon-declared stacking combat buff converted into [`StackingBuff`].
@@ -225,6 +236,8 @@ pub struct WeaponStackingBuffSpec {
     pub duration_seconds: f64,
     #[serde(default = "crate::model::one")]
     pub chance: f64,
+    #[serde(default)]
+    pub decay: Option<WeaponBuffDecay>,
 }
 
 #[wfsim_gas_macro::metered]
@@ -263,10 +276,17 @@ impl WeaponStackingBuffSpec {
             (Multishot, "multishot", BuffGrant::Multishot),
             (AmmoEfficiency, "ammo_efficiency", BuffGrant::AmmoEfficiency),
             (CritChance, "crit_chance", BuffGrant::CritChance),
+            (FlatCritChance, "flat_crit_chance", BuffGrant::FlatCritChance),
             (StatusChance, "status_chance", BuffGrant::StatusChance),
+            (FlatStatusChance, "flat_status_chance", BuffGrant::FlatStatusChance),
             (MeleeRange, "melee_range", BuffGrant::MeleeRange),
             (StatusDamage, "status_damage", BuffGrant::StatusDamage),
         );
+        let decay = match self.decay {
+            Some(WeaponBuffDecay::LoseOneAndReset) => BuffDecay::LoseOneAndReset,
+            Some(WeaponBuffDecay::PerStackExpiry) => BuffDecay::PerStackExpiry,
+            Some(WeaponBuffDecay::AllAtOnce) | None => BuffDecay::AllAtOnce,
+        };
         Some(StackingBuff {
             id,
             trigger,
@@ -275,7 +295,7 @@ impl WeaponStackingBuffSpec {
             max_stacks: self.max_stacks,
             duration: self.duration_seconds,
             chance: self.chance,
-            decay: BuffDecay::AllAtOnce,
+            decay,
             initial_stacks: 0,
             stacks_per_trigger: 1,
             per_shell: false,

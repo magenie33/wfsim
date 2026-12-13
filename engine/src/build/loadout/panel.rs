@@ -347,6 +347,15 @@ pub struct ResolvedBlob {
     pub radius_at_cap_m: f64,
 }
 
+/// Homing spores released by an embedded detonation, after mod resolution.
+#[derive(Debug, Clone, Copy)]
+pub struct ResolvedEmbedSpores {
+    pub count: u32,
+    pub flight_seconds: f64,
+    pub compounds_crit: bool,
+    pub blast: ResolvedRadial,
+}
+
 /// See [`crate::data::weapons::EmbedSpec`] — its two parts through the mods.
 #[derive(Debug, Clone, Copy)]
 pub struct ResolvedEmbed {
@@ -354,9 +363,14 @@ pub struct ResolvedEmbed {
     pub body_every_seconds: f64,
     pub body_more_hits: u32,
     pub hover_seconds: Option<f64>,
+    pub head_only: bool,
+    pub hit_takes_co: bool,
     pub head_after_seconds: f64,
     pub head_explosion_hits: u32,
+    pub head_explosion_uses_head_bracket: bool,
+    pub detonate_on_host_death: bool,
     pub explosion: ResolvedRadial,
+    pub spores: Option<ResolvedEmbedSpores>,
 }
 
 impl ResolvedBlob {
