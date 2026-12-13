@@ -170,3 +170,20 @@ fn only_the_held_release_with_sawblade_storm_has_the_rebound_blast() {
         }
     }
 }
+
+#[test]
+fn afentis_and_afentis_prime_radial_status_and_forced_procs() {
+    use crate::data::weapons::DamageType;
+    use crate::model::{StackPolicy, WeaponBase};
+    let afentis = crate::build::loadout::resolve(&WeaponBase::from_data("afentis", true, &[]), &[], StackPolicy::Emergent);
+    let r_base = afentis.radial.expect("afentis radial");
+    assert!((r_base.status_chance - 0.24).abs() < 1e-6);
+
+    let prime = crate::build::loadout::resolve(&WeaponBase::from_data("afentis_prime", true, &[]), &[], StackPolicy::Emergent);
+    let r_prime = prime.radial.expect("afentis_prime radial");
+    assert!((r_prime.status_chance - 0.30).abs() < 1e-6);
+    let mut forced = [DamageType::Impact; DamageType::ALL.len()];
+    let n = r_prime.forced_procs.fill(&mut forced);
+    assert!(forced[..n].contains(&DamageType::Heat));
+    assert!(forced[..n].contains(&DamageType::Impact));
+}
