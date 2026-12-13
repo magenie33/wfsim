@@ -453,6 +453,8 @@ pub struct WeaponSpec {
     pub bespoke: Option<Box<BespokeSpec>>,
     #[serde(default)]
     pub innate_co_per_type: f64,
+    #[serde(skip)]
+    pub innate_recoil: f64,
     /// WEAK-POINT STACKS — the Knell family's "Death Knell".
     #[serde(default)]
     pub weakpoint_stacks: Option<Box<WeakpointStacksSpec>>,

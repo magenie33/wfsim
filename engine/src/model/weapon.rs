@@ -7,6 +7,34 @@ use super::*;
 use crate::rules::damage::{DamageType, DamageVector};
 use serde::Deserialize;
 
+#[derive(Debug, Clone, Copy, Default, Deserialize, serde::Serialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RecoilShot {
+    pub pitch_deg: f64,
+    pub yaw_deg: f64,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct RecoilRuntime {
+    pub modes: [RecoilShot; 2],
+    pub spin_scale: Option<[f64; 2]>,
+}
+
+#[wfsim_gas_macro::metered]
+impl RecoilRuntime {
+    pub fn shot_for(self, aiming: bool, spool_fraction: f64, recoil_modifier: f64) -> RecoilShot {
+        let base = self.modes[usize::from(!aiming)];
+        let spin = self.spin_scale.map_or(1.0, |[start, end]| {
+            start + (end - start) * spool_fraction.clamp(0.0, 1.0)
+        });
+        let scale = (spin * (1.0 + recoil_modifier)).max(0.0);
+        RecoilShot {
+            pitch_deg: base.pitch_deg * scale,
+            yaw_deg: base.yaw_deg * scale,
+        }
+    }
+}
+
 /// A melee hit sphere, placed at the aimed contact under the contact assumption.
 #[derive(Debug, Clone, Copy, Deserialize, serde::Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -1006,6 +1034,7 @@ pub struct WeaponBase {
     /// the panel's `indirect` from this and mods add into the same buckets, so
     /// an evolution's handling stat lands exactly where a mod's does.
     pub indirect: Vec<(IndirectStat, f64)>,
+    pub recoil_runtime: Option<RecoilRuntime>,
     pub base_vector: DamageVector,
     /// See [`crate::data::weapons::ExtraHitReads`] — the direct hit's.
     pub extra_hit_reads: Option<[f64; 3]>,

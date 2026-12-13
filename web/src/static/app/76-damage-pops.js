@@ -485,13 +485,13 @@ function renderResults(r, testedAt, build, context) {
   // invisible until somebody fights a crowd.
     const each = `<div class="seat-table">
       <div class="seat-h">${["", tr("Shots"), tr("Pellets crit"), tr("Orange+"),
-        tr("Crit tier"), tr("Procs"), tr("Reloads"), tr("Finishes")]
+        tr("Crit tier"), tr("Procs"), tr("Reloads"), tr("Ammo spent"), tr("Finishes")]
         .map((h) => `<span>${escHtml(h)}</span>`).join("")}</div>
       ${list.map((x) => `<div class="seat-r" data-combatant="${escHtml(x.id)}">
         <span class="nm">${escHtml(combatantName(x.id, x))}</span>
         <span>${n0(x.shots)}</span><span>${pc(x.crit_rate)}</span><span>${pc(x.big_crit_rate)}</span>
         <span>${(x.crit_tier || 0).toFixed(2)}</span><span>${n0(x.procs)}</span>
-        <span>${n0(x.reloads)}</span><span>${n0(x.finishes)}</span>
+        <span>${n0(x.reloads)}</span><span>${n0(x.ammo_spent)}</span><span>${n0(x.finishes)}</span>
       </div>`).join("")}
       <p class="fs-n">${escHtml(tr("a kill is the fight's and a finish is one seat's — without that split every seat claims them all"))}</p>
     </div>`;
@@ -541,6 +541,28 @@ function renderResults(r, testedAt, build, context) {
   // EFFECTIVE dps — what the target actually lost, armor and on-target
   // amps included; the weapon-side raw number is out (user: in our
   // context every stat accounts for the enemy).
+  const fmtRecoil = (rec) => {
+    if (!rec) return "";
+    const p = Number(rec.deg_per_s || 0);
+    const y = Number(rec.yaw_deg || 0);
+    const pTxt = `${p % 1 ? p.toFixed(1) : p} °/s`;
+    return y > 0.005 ? `${pTxt} ±${y.toFixed(2).replace(/\.?0+$/, "")}°` : pTxt;
+  };
+  const fmtRange = (ar) => {
+    if (!ar) return "";
+    const fmtM = (v) => `${Number(Number(v).toFixed(2))} m`;
+    const parts = [];
+    if (ar.range_m != null) parts.push(fmtM(ar.range_m));
+    else if (ar.falloff) parts.push(`${Number(ar.falloff.start_m)}–${Number(ar.falloff.end_m)} m`);
+    else if (!ar.is_melee) parts.push("∞");
+    if (ar.melee_radius_m > 0) parts.push(`R ${fmtM(ar.melee_radius_m)}`);
+    if (ar.blast_radius_m > 0) parts.push(`R ${fmtM(ar.blast_radius_m)}`);
+    if (ar.chain) parts.push(`${ar.chain.hops}×${Number(ar.chain.range_m)} m`);
+    if (ar.tendrils) parts.push(`+${ar.tendrils.max}×${Number(ar.tendrils.range_m)} m (${Number(ar.tendrils.acquire_deg)}°)`);
+    if (ar.extra_beams) parts.push(`${ar.extra_beams.count}×${Number(ar.extra_beams.range_m)} m (${Number(ar.extra_beams.acquire_deg)}°)`);
+    return parts.join(" · ");
+  };
+  const rangeText = fmtRange(r.attack_range);
   const kpis = [
     kpi("DPS", n0(r.dps), "dps"),
     // The TIER leads, and the rate is renamed to what it actually measures.
@@ -552,6 +574,7 @@ function renderResults(r, testedAt, build, context) {
     kpi("Crit tier", (r.crit_tier ?? 0).toFixed(2), "crit_tier"),
     kpi("Pellets crit", pc(r.crit_rate), "crit_rate"), kpi("Orange+", pc(r.big_crit_rate), "big_crit_rate"),
     kpi("Procs", n0(r.procs), "procs"), kpi("Shots", n0(r.shots), "shots"),
+    r.ammo_spent == null ? "" : kpi("Ammo spent", n0(r.ammo_spent), "ammo_spent"),
     // WHAT THE FIGHT SPENT ON NOTHING. A unit dies once however far past zero
     // it goes, so the excess on a killing blow bought nothing — and a build
     // can deal MORE damage while killing FEWER units by spending the
@@ -567,6 +590,8 @@ function renderResults(r, testedAt, build, context) {
     // nothing, and only this says so.
     r.armor_left == null ? "" : kpi("Armour left", pc(r.armor_left), "armor_left"),
     kpi("Reloads", n0(r.reloads), "reloads"), kpi("Transforms", n0(r.transforms), "transforms"),
+    r.recoil == null ? "" : kpi("Recoil", escHtml(fmtRecoil(r.recoil)), "recoil"),
+    rangeText ? kpi("Attack range", escHtml(rangeText), "attack_range") : "",
     // COUNTED, NOT FOUGHT. The row is drawn only where a weapon leaves
     // something standing, and it says BOTH numbers because neither is the
     // mechanic on its own: how many were left, and how many stood at once.
@@ -678,6 +703,7 @@ function renderResults(r, testedAt, build, context) {
     kpi("Orange+", pc(K("big_crit_rate")), "big_crit_rate", true),
     kpi("Procs", n0(K("procs")), "procs", true),
     kpi("Shots", n0(K("shots")), "shots", true),
+    r.ammo_spent == null ? "" : kpi("Ammo spent", n0(K("ammo_spent")), "ammo_spent", true),
     kpi("Reloads", n0(K("reloads")), "reloads", true),
     kpi("Transforms", n0(K("transforms")), "transforms", true),
   ].join("") : "";

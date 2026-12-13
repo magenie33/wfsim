@@ -2306,17 +2306,17 @@ pub fn resolve_for(
     // longer affect the distance of chains for chainable Beam weapons (like the
     // Amprex). Main Beam distance is still affected by them" (Update 22.14), and
     // `chain_range_m` is a separate field this never touches.
+    let beam_range_flat: f64 = indirect
+        .iter()
+        .filter(|(s, _)| *s == IndirectStat::BeamRange)
+        .map(|(_, v)| *v)
+        .sum();
+    let beam_range_pct: f64 = indirect
+        .iter()
+        .filter(|(s, _)| *s == IndirectStat::BeamRangePercent)
+        .map(|(_, v)| *v)
+        .sum();
     let beam_range_m = {
-        let flat: f64 = indirect
-            .iter()
-            .filter(|(s, _)| *s == IndirectStat::BeamRange)
-            .map(|(_, v)| *v)
-            .sum();
-        let pct: f64 = indirect
-            .iter()
-            .filter(|(s, _)| *s == IndirectStat::BeamRangePercent)
-            .map(|(_, v)| *v)
-            .sum();
         // …AND MELEE REACH, which is the same quantity by another name: a
         // hammer's 2.5 m is the distance a body has to stand within to be hit,
         // exactly as a beam's range is. Reach and Primed Reach add METRES —
@@ -2325,7 +2325,7 @@ pub fn resolve_for(
         let ranged = base.follow_through.is_none() && base.combo_script.iter().any(|h|
             h.event_timing.is_some_and(|e| matches!(e.kind, crate::model::MeleeEventKind::Ranged)));
         let melee_range = if ranged { 0.0 } else { melee_range_add + base.evo_melee_range_m };
-        (base.range_m * (1.0 + pct) + flat + melee_range).max(0.0)
+        (base.range_m * (1.0 + beam_range_pct) + beam_range_flat + melee_range).max(0.0)
     };
 
     // Punch-through depth in metres (`docs/MECHANICS.md` §Punch Through):
@@ -3050,7 +3050,11 @@ pub fn resolve_for(
         attractor_seconds: base.attractor_seconds,
         lock_on: base.lock_on,
         tendril_max: base.tendril_max,
-        tendril_range_m: base.tendril_range_m,
+        tendril_range_m: if base.tendril_max > 0 {
+            (base.tendril_range_m * (1.0 + beam_range_pct) + beam_range_flat).max(0.0)
+        } else {
+            base.tendril_range_m
+        },
         tendril_acquire_deg: base.tendril_acquire_deg,
         // The mod's seconds ride the weapon's own window — see
         // `ModEffect::ComboDuration`. The counter is carried from the hip too:
@@ -3118,6 +3122,7 @@ pub fn resolve_for(
         status_duration_multiplier: 1.0 + sdur,
         elem_dot_bonus: elem_bonus.into_iter().map(|(t, v)| (t, 1.0 + v)).collect(),
         indirect,
+        recoil_runtime: base.recoil_runtime,
         faction_damage: faction_bonus,
         weakpoint_damage: wp_dmg,
         mercy_weakpoint_damage: mercy_wp_dmg,

@@ -1154,6 +1154,9 @@ pub(super) fn land_the_shot(
         } else {
             me.ammo.loaded += l.spend_this_shot;
         }
+        if active.spends_ammo_pool() {
+            g.r.ammo_spent = (g.r.ammo_spent - l.spend_this_shot).max(0.0);
+        }
         me.ammo.rounds_this_mag = me.ammo.rounds_this_mag.saturating_sub(1);
     }
     if finalizes && !radial_only {
@@ -1182,7 +1185,11 @@ pub(super) fn land_the_shot(
         if let Some((_, fraction)) = rule.buckshot_exchange.filter(|_| kills > 0) {
             if active.form == crate::model::FormKind::AltFire {
                 let refund = (me.ammo.cap * fraction).round();
+                let before = me.ammo.loaded;
                 me.ammo.loaded = (me.ammo.loaded + refund * f64::from(kills)).min(me.ammo.cap);
+                if active.spends_ammo_pool() {
+                    g.r.ammo_spent = (g.r.ammo_spent - (me.ammo.loaded - before)).max(0.0);
+                }
             } else {
                 me.bespoke.buckshot_ready = true;
             }
@@ -1193,8 +1200,16 @@ pub(super) fn land_the_shot(
                 me.bespoke.dump_left -= 1;
                 me.bespoke.dump_spent += l.spend_this_shot;
                 if me.bespoke.dump_left == 0 && me.bespoke.dump_kills >= 2 {
-                    me.ammo.reserve =
-                        (me.ammo.reserve + (me.bespoke.dump_spent * refund).round()).min(me.params.reserve_ammo);
+                    let refunded = (me.bespoke.dump_spent * refund).round();
+                    let actual = if me.params.infinite_reserve {
+                        refunded
+                    } else {
+                        (me.ammo.reserve + refunded).min(me.params.reserve_ammo) - me.ammo.reserve
+                    };
+                    me.ammo.reserve = (me.ammo.reserve + refunded).min(me.params.reserve_ammo);
+                    if active.spends_ammo_pool() {
+                        g.r.ammo_spent = (g.r.ammo_spent - actual).max(0.0);
+                    }
                 }
             }
         }

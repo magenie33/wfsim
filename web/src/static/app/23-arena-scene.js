@@ -51,7 +51,7 @@ function arenaDisplayPlacement(s) {
     + arenaControllerRadius(s, 0)) + (META?.scene_3d_source_default?.player_controller_skin_m || 0));
   const defaultDist = s.scene_3d.preset === "source_standard"
     && typeof weaponInfo === "function" && typeof presetWeapon === "function"
-    && weaponInfo(presetWeapon())?.weapon_type !== "melee" ? 5 : contact;
+    && weaponInfo(presetWeapon())?.weapon_type !== "melee" ? 10 : contact;
   const distance = !placement ? defaultDist
     : placement.kind === "center_distance" ? placement.distance
     : placement.kind === "contact" ? contact

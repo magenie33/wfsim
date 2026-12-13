@@ -1003,6 +1003,15 @@ fn mod_sources(
     {
         let arc = arcane_fx_for(v, info, &forms_list[0].2, policy);
         let t = tenno_from(v, info);
+        for (pool, aid, want_rank) in arcane_choices(v, info) {
+            if let Some(def) = wfsim_engine::data::arcanes::for_slot(&pool, &aid) {
+                let rank = want_rank.unwrap_or(def.max_rank).min(def.max_rank);
+                let fx = def.fx(rank, policy, forms_list[0].2.traits, &t);
+                if fx.recoil_bonus != 0.0 {
+                    src.push(("indirect", def.name.clone(), fx.recoil_bonus, Some("Recoil".into())));
+                }
+            }
+        }
         for b in arc.buffs.iter() {
             if b.trigger != wfsim_engine::model::ArcTrigger::Passive {
                 continue;
@@ -1666,6 +1675,28 @@ fn form_section(
             }));
         }
     }
+    if base.tendril_max > 0 {
+        let mut range_srcs: Vec<Value> = Vec::new();
+        for stat in [
+            wfsim_engine::model::IndirectStat::BeamRangePercent,
+            wfsim_engine::model::IndirectStat::BeamRange,
+        ] {
+            let tag = format!("{stat:?}");
+            for (k, name, v, note) in src {
+                if *k == "indirect" && note.as_deref() == Some(tag.as_str()) {
+                    range_srcs.push(json!({ "mod": name, "value": stat.format(*v) }));
+                }
+            }
+        }
+        stats.push(json!({
+            "key": "tendrils",
+            "label": "Tendril Beams",
+            "base": format!("{} ({} m, {}°)", base.tendril_max, display_number(base.tendril_range_m), display_number(base.tendril_acquire_deg)),
+            "final": format!("{} ({} m, {}°)", panel.tendril_max, display_number(panel.tendril_range_m), display_number(panel.tendril_acquire_deg)),
+            "note": "Kills spawn homing energy tendrils up to the cap; beam-range mods extend tendril reach, and reloading or emptying the magazine clears them.",
+            "sources": range_srcs,
+        }));
+    }
     if let (Some(bb), Some(bp)) = (base.melee_radius, panel.melee_radius) {
         for (key, label, before, after, range) in [
             ("melee_radius", "Melee Hit Radius", format!("{} m", num(bb.radius_m)), format!("{} m", num(bp.radius_m)), true),
@@ -1929,6 +1960,13 @@ fn form_section(
     // are METRES, a double-jump refresh is a COUNT, an explosion-on-kill is
     // flat DAMAGE. `IndirectStat::format` owns that, so this table and the
     // effect line on the card cannot drift apart.
+    let recoil_mod_total = panel
+        .indirect
+        .iter()
+        .filter(|(s, _)| *s == wfsim_engine::model::IndirectStat::Recoil)
+        .map(|(_, v)| *v)
+        .sum::<f64>()
+        + inputs.arcane_fx.recoil_bonus;
     for (stat, total) in &panel.indirect {
         // PUNCH THROUGH IS REPORTED RESOLVED, below — this bucket is the
         // raw sum of what the mods GRANT, and since 2026-08-17 that is not
@@ -1936,7 +1974,11 @@ fn form_section(
         // AoE weapons cannot have their Punch Through stat modified"*), so
         // a Primed Shred on a Torid would have posted +2.2 m against an
         // engine that spends 0.
-        if *stat == wfsim_engine::model::IndirectStat::PunchThrough {
+        if matches!(
+            *stat,
+            wfsim_engine::model::IndirectStat::PunchThrough
+                | wfsim_engine::model::IndirectStat::Recoil
+        ) {
             continue;
         }
         if beam_range_shown
@@ -1952,6 +1994,39 @@ fn form_section(
             json!({ "key": "indirect", "label": stat.label(), "base": "—",
         "final": stat.format(*total), "sources": indirect_sources(*stat) }),
         );
+    }
+    if recoil_mod_total.abs() > 1e-9 {
+        let stat = wfsim_engine::model::IndirectStat::Recoil;
+        indirect_rows.push(json!({
+            "key": "indirect",
+            "label": stat.label(),
+            "base": "—",
+            "final": stat.format(recoil_mod_total),
+            "sources": indirect_sources(stat),
+        }));
+    }
+    if let Some(rec_rt) = panel.recoil_runtime {
+        let unmodded = rec_rt.shot_for(inputs.aiming, 0.0, 0.0);
+        let modded = rec_rt.shot_for(inputs.aiming, 0.0, recoil_mod_total);
+        if unmodded.pitch_deg > 1e-4 || unmodded.yaw_deg > 1e-4 || modded.pitch_deg > 1e-4 || modded.yaw_deg > 1e-4 {
+            let fmt_kick = |k: wfsim_engine::model::RecoilShot| {
+                let p = (k.pitch_deg * 100.0).round() / 100.0;
+                let y = (k.yaw_deg * 100.0).round() / 100.0;
+                if y > 0.0 {
+                    format!("{}° ±{}°", display_number(p), display_number(y))
+                } else {
+                    format!("{}°", display_number(p))
+                }
+            };
+            indirect_rows.push(json!({
+                "key": "recoil_kick",
+                "label": "Camera Recoil",
+                "base": fmt_kick(unmodded),
+                "final": fmt_kick(modded),
+                "note": "Per-shot upward camera pitch kick and horizontal random jitter; recoil reductions clamp at 0°.",
+                "sources": indirect_sources(wfsim_engine::model::IndirectStat::Recoil),
+            }));
+        }
     }
     // …AND HERE IT IS, as the number the simulation actually spends: the
     // weapon's own depth plus every grant the attack is allowed to take.

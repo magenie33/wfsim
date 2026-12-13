@@ -77,6 +77,9 @@ pub struct Summary {
     /// MEAN ROUNDS PICKED UP off the bodies — 0 with an infinite reserve, and
     /// what the ammo economy is worth when there is not one.
     pub mean_picked_up_ammo: f64,
+    pub mean_ammo_spent: f64,
+    pub mean_recoil_deg_per_s: f64,
+    pub mean_recoil_yaw_deg: f64,
     pub mean_transforms: f64,
     /// GHOSTS — how many a run left standing, and the most at once. Counted,
     /// and nothing in the fight reads them back.
@@ -295,6 +298,14 @@ pub struct Shard {
     pub(super) reloads: u64,
     /// Rounds picked up off the bodies — see [`RunResult::picked_up_ammo`].
     pub(super) picked_up_ammo: f64,
+    #[serde(default)]
+    pub(super) ammo_spent: f64,
+    #[serde(default)]
+    pub(super) recoil_pitch_deg: f64,
+    #[serde(default)]
+    pub(super) recoil_yaw_sum_deg: f64,
+    #[serde(default)]
+    pub(super) recoil_shots: u64,
     pub(super) transforms: u64,
     pub(super) ghost_kills: u64,
     pub(super) ghosts_peak: u32,
@@ -419,6 +430,10 @@ impl Default for Shard {
             dot_ticks: 0,
             reloads: 0,
             picked_up_ammo: 0.0,
+            ammo_spent: 0.0,
+            recoil_pitch_deg: 0.0,
+            recoil_yaw_sum_deg: 0.0,
+            recoil_shots: 0,
             transforms: 0,
             ghost_kills: 0,
             ghosts_peak: 0,
@@ -532,6 +547,10 @@ impl Shard {
         self.dot_ticks += o.dot_ticks;
         self.reloads += o.reloads;
         self.picked_up_ammo += o.picked_up_ammo;
+        self.ammo_spent += o.ammo_spent;
+        self.recoil_pitch_deg += o.recoil_pitch_deg;
+        self.recoil_yaw_sum_deg += o.recoil_yaw_sum_deg;
+        self.recoil_shots += o.recoil_shots;
         self.transforms += o.transforms;
         self.ghost_kills += o.ghost_kills;
         self.ghosts_peak = self.ghosts_peak.max(o.ghosts_peak);
@@ -697,6 +716,10 @@ pub fn shard_onto(
         a.dot_ticks += u64::from(r.dot_ticks);
         a.reloads += u64::from(r.reloads);
         a.picked_up_ammo += r.picked_up_ammo;
+        a.ammo_spent += r.ammo_spent.max(0.0);
+        a.recoil_pitch_deg += r.recoil_pitch_deg;
+        a.recoil_yaw_sum_deg += r.recoil_yaw_sum_deg;
+        a.recoil_shots += u64::from(r.recoil_shots);
         a.transforms += u64::from(r.transforms);
         a.ghost_kills += u64::from(r.ghost_kills);
         a.ghosts_peak = a.ghosts_peak.max(r.ghosts_peak);
@@ -762,6 +785,10 @@ impl Shard {
         let (procs, field_ticks, reloads, transforms) =
             (self.procs, self.field_ticks, self.reloads, self.transforms);
         let picked_up_ammo = self.picked_up_ammo;
+        let ammo_spent = self.ammo_spent;
+        let recoil_pitch_deg = self.recoil_pitch_deg;
+        let recoil_yaw_sum_deg = self.recoil_yaw_sum_deg;
+        let recoil_shots = self.recoil_shots;
         let (ghost_kills, ghosts_peak) = (self.ghost_kills, self.ghosts_peak);
         let dot_ticks = self.dot_ticks;
         let (kills, kills_sq) = (self.kills, self.kills_sq);
@@ -838,6 +865,13 @@ impl Shard {
         mean_dot_ticks: dot_ticks as f64 / n,
         mean_reloads: reloads as f64 / n,
         mean_picked_up_ammo: picked_up_ammo / n,
+        mean_ammo_spent: ammo_spent / n,
+        mean_recoil_deg_per_s: recoil_pitch_deg / n / params.duration_seconds.max(1e-9),
+        mean_recoil_yaw_deg: if recoil_shots > 0 {
+            recoil_yaw_sum_deg / recoil_shots as f64
+        } else {
+            0.0
+        },
         mean_transforms: transforms as f64 / n,
         mean_ghosts: ghost_kills as f64 / n,
         ghosts_peak,

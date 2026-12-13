@@ -287,6 +287,13 @@ ui:
   "Each homing missile turns back after impact to strike a target up to three times; only the initial pass is simulated.": "Cada misil rastreador gira tras el impacto para golpear al objetivo hasta tres veces; solo se simula la primera pasada."
   "With 3 or more enemies within 5 m, gains +150% Finisher Damage and neutral combo hits have a 20% chance to stun targets onto Finisher prompts.": "Con 3 o más enemigos en un radio de 5 m, otorga +150% de daño de remate y los golpes del combo neutral tienen un 20% de probabilidad de aturdir para remates."
   "Slide attacks launch a 4 s orb (up to 3 active) that knocks enemies down and inflicts 3 Tau status stacks on contact plus 2 Tau status stacks every 0.5 s from sweeping beams within 5 m.": "Los ataques deslizantes lanzan un orbe de 4 s (hasta 3 activos) que derriba enemigos e inflige 3 acumulaciones de estado Tau al contacto más 2 acumulaciones de estado Tau cada 0.5 s mediante rayos en un radio de 5 m."
+  "Combat uses three-dimensional collisions. Ranged weapons begin 10 m from the main target, center to center. Melee weapons begin at controller contact. There are no deliberate misses.": "El combate usa colisiones tridimensionales. Las armas a distancia comienzan a 10 m del objetivo principal, de centro a centro. Las armas cuerpo a cuerpo comienzan en contacto físico. No hay fallos deliberados."
+  "Ammo spent": "Munición gastada"
+  "Attack range": "Alcance de ataque"
+  "Tendril Beams": "Zarcillos de energía"
+  "Camera Recoil": "Retroceso de cámara"
+  "Kills spawn homing energy tendrils up to the cap; beam-range mods extend tendril reach, and reloading or emptying the magazine clears them.": "Las bajas generan zarcillos de energía dirigidos hasta el límite; los mods de alcance de rayo extienden su alcance y recargar o vaciar el cargador los elimina."
+  "Per-shot upward camera pitch kick and horizontal random jitter; recoil reductions clamp at 0°.": "Elevación vertical de cámara por disparo y desviación horizontal aleatoria; la reducción de retroceso tiene límite en 0°."
 effect_phrases:
   - ["\\bCritical Chance\\b", "Probabilidad crítica"]
   - ["\\bCritical Damage\\b", "Daño crítico"]

@@ -64,7 +64,16 @@ pub(super) fn before_the_shot(
     if !bespoke.arrow_pickups.is_empty() {
         let before = bespoke.arrow_pickups.len();
         bespoke.arrow_pickups.retain(|at| *at > t);
-        ammo.reserve = (ammo.reserve + (before - bespoke.arrow_pickups.len()) as f64).min(params.reserve_ammo);
+        let recovered = (before - bespoke.arrow_pickups.len()) as f64;
+        let actual = if params.infinite_reserve {
+            recovered
+        } else {
+            (ammo.reserve + recovered).min(params.reserve_ammo) - ammo.reserve
+        };
+        ammo.reserve = (ammo.reserve + recovered).min(params.reserve_ammo);
+        if params.spends_ammo_pool() {
+            r.ammo_spent = (r.ammo_spent - actual).max(0.0);
+        }
     }
         // THE FRAME FOR THIS INSTANT IS ALREADY DRAWN, by the scan loop just
         // before it chose whose turn this is. It has to be sampled there: a

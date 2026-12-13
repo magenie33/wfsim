@@ -3365,6 +3365,13 @@ ui:
   "Each homing missile turns back after impact to strike a target up to three times; only the initial pass is simulated.": "每枚導引飛彈命中後會折返再次穿刺目標（最多命中 3 次）；目前僅模擬首次穿刺。"
   "With 3 or more enemies within 5 m, gains +150% Finisher Damage and neutral combo hits have a 20% chance to stun targets onto Finisher prompts.": "5 公尺內存在 3 名及以上敵人時獲得 +150% 處決傷害，且中立連段命中有 20% 機率使目標眩暈並開放處決。"
   "Slide attacks launch a 4 s orb (up to 3 active) that knocks enemies down and inflicts 3 Tau status stacks on contact plus 2 Tau status stacks every 0.5 s from sweeping beams within 5 m.": "滑行攻擊發射持續 4 秒的能量球（最多同時存在 3 顆），接觸時擊倒敵人並施加 3 層 Tau 異常狀態，同時每 0.5 秒以掃射光束對 5 公尺內敵人施加 2 層 Tau 異常狀態。"
+  "Combat uses three-dimensional collisions. Ranged weapons begin 10 m from the main target, center to center. Melee weapons begin at controller contact. There are no deliberate misses.": "戰鬥採用三維碰撞。遠程武器從距主目標中心 10 公尺處開打，近戰武器從碰撞體貼身處開打。主動空槍率為 0%。"
+  "Ammo spent": "消耗彈藥"
+  "Attack range": "攻擊範圍"
+  "Tendril Beams": "能量觸鬚"
+  "Camera Recoil": "鏡頭後座力"
+  "Kills spawn homing energy tendrils up to the cap; beam-range mods extend tendril reach, and reloading or emptying the magazine clears them.": "擊殺會生成自動索敵的能量觸鬚直至上限；光束射程 Mod 可延長觸鬚射程，裝填或打空彈匣會清空全部觸鬚。"
+  "Per-shot upward camera pitch kick and horizontal random jitter; recoil reductions clamp at 0°.": "單發鏡頭上跳角度與水平隨機抖動幅度；後座力降低在 0° 處截斷。"
 effect_phrases:
   - ["^slot ([0-9]+) is fixed to different mods in the start and final requirements$", "起點與最終要求在第 $1 槽固定了不同的 MOD"]
   - ["^arcane seat ([0-9]+) conflicts with the final requirements$", "第 $1 個賦能槽位的 pin 與最終要求衝突"]

@@ -35,6 +35,7 @@ mod traits;
 mod panel;
 mod accuracy;
 mod ballistics;
+mod recoil;
 #[cfg(test)]
 mod tests;
 

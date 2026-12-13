@@ -85,6 +85,7 @@ pub enum ArcEffect {
     CondReloadSpeed(Scale),
     HeadshotMultiplier { value: f64, unlocks_at: u32 },
     ReloadSpeed { value: f64, unlocks_at: u32 },
+    Recoil { value: f64, unlocks_at: u32 },
     PerColdDamage { scale: Scale, max_stacks: u32 },
     /// AN ADDED ELEMENT, at every stack it can hold — see
     /// [`ArcaneFx::added_elements`].

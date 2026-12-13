@@ -23,7 +23,7 @@ name: "Standard Multi Target · 5x5 at 3 m · Thrax Centurion {scene} · {shooti
 standard: "Standard means one set of conditions for every build: a crowd of tough, unaffiliated targets, packed as close as every elemental area effect still reaches and no larger than holds them whole, the same fight and the same rules, so a number reproduces on any machine and any two builds compare directly. Your own conditions are set in the simulator."
 
 rules:
-  - "Combat uses three-dimensional collisions. Ranged weapons begin 5 m from the main target, center to center. Melee weapons begin at controller contact. There are no deliberate misses."
+  - "Combat uses three-dimensional collisions. Ranged weapons begin 10 m from the main target, center to center. Melee weapons begin at controller contact. There are no deliberate misses."
   - "The target is a formation of 25 Thrax Centurions {scene}, a 5 by 5 grid spaced 3 metres centre to centre: the smallest odd square that holds every elemental area effect around the aimed body whole, a fully grown 6 m Gas cloud included. The fight lasts 180 seconds."
   - "A weapon's own explosion wider than about 6 m, and punch-through past five bodies, are clipped by the grid on purpose: a deeper column would rank the formation rather than the weapon."
   - "The spacing decides whether splash or single-target damage wins: 3 m is where that ordering matches play, and it is the widest whole metre at which Electricity still reaches a neighbour."
@@ -172,8 +172,8 @@ scene_selection:
 scenes:
   ranged:
     <<: *standard_fight
-    target_at: [0, 5]
-    scene_3d: {preset: source_standard, placement: {kind: center_distance, distance: 5}}
+    target_at: [0, 10]
+    scene_3d: {preset: source_standard, placement: {kind: center_distance, distance: 10}}
   melee:
     <<: *standard_fight
     scene_3d: {preset: source_standard, placement: {kind: contact}}

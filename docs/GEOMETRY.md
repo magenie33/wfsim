@@ -7,13 +7,13 @@ limits described below.
 
 ## Aim and actors
 
-The `source_standard` preset uses 5 m horizontal controller-center distance
+The `source_standard` preset uses 10 m horizontal controller-center distance
 for standing firearms and controller contact for standing melee. Formation
 offsets are preserved. The arena draws the projected controller radii from
 the source profiles.
 
 Official rulers select a ranged or melee scene with explicit placement.
-The arena remains a top-down view. The ranged scene starts at 5 m center
+The arena remains a top-down view. The ranged scene starts at 10 m center
 distance. The melee scene starts at controller contact. A companion without
 a qualified carrier uses the standing reference emitter for the standard
 preset. Its weapon damage and companion rules still apply. Standard geometry

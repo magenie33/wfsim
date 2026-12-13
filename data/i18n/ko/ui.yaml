@@ -287,6 +287,13 @@ ui:
   "Each homing missile turns back after impact to strike a target up to three times; only the initial pass is simulated.": "각 유도 미사일은 명중 후 선회하여 대상을 최대 3회 타격하며, 첫 번째 타격만 시뮬레이션됩니다."
   "With 3 or more enemies within 5 m, gains +150% Finisher Damage and neutral combo hits have a 20% chance to stun targets onto Finisher prompts.": "5 m 내에 적이 3체 이상 있을 때 마무리 일격 피해 +150%를 얻으며 기본 콤보 타격 시 20% 확률로 적을 기절시켜 마무리 일격에 노출시킵니다."
   "Slide attacks launch a 4 s orb (up to 3 active) that knocks enemies down and inflicts 3 Tau status stacks on contact plus 2 Tau status stacks every 0.5 s from sweeping beams within 5 m.": "슬라이드 공격 시 4초간 유지되는 구체(최대 3개)를 발사하여 접촉 시 적을 넘어뜨리고 타우 상태 이상 3중첩을 가하며, 0.5초마다 5 m 내 회전 광선으로 타우 상태 이상 2중첩을 부여합니다."
+  "Combat uses three-dimensional collisions. Ranged weapons begin 10 m from the main target, center to center. Melee weapons begin at controller contact. There are no deliberate misses.": "전투는 3차원 충돌 판정을 사용합니다. 원거리 무기는 주 대상 중심에서 10 m 거리에서 시작하며 근접 무기는 충돌체 접촉 거리에서 시작합니다. 의도적인 빗맞힘은 없습니다."
+  "Ammo spent": "소모 탄약"
+  "Attack range": "공격 범위"
+  "Tendril Beams": "에너지 촉수"
+  "Camera Recoil": "카메라 반동"
+  "Kills spawn homing energy tendrils up to the cap; beam-range mods extend tendril reach, and reloading or emptying the magazine clears them.": "처치 시 상한까지 유도 에너지 촉수를 생성합니다. 광선 사거리 모드가 촉수 사거리를 늘리며, 재장전하거나 탄창을 비우면 모든 촉수가 사라집니다."
+  "Per-shot upward camera pitch kick and horizontal random jitter; recoil reductions clamp at 0°.": "발당 카메라 상향 반동 각도 및 수평 무작위 흔들림 (반동 감소는 0°에서 하한 고정)."
 effect_phrases:
   - ["\\bCritical Chance\\b", "치명타 확률"]
   - ["\\bCritical Damage\\b", "치명타 피해"]

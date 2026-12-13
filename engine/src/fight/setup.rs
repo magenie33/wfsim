@@ -1394,6 +1394,7 @@ impl FightParams {
                 .filter(|(f, _)| *f == target.faction)
                 .map(|(_, v)| v)
                 .sum::<f64>();
+        let recoil_bonus = arcane.recoil_bonus;
         let live_accuracy = panel.stacking_buffs.iter().any(|b| b.grant == crate::model::BuffGrant::Accuracy);
         Self {
             // NOBODY ELSE ACTS UNLESS A CALLER SAYS SO. Another seat is another
@@ -1928,10 +1929,12 @@ impl FightParams {
             // this by the caller — see `parse_fight` — and cannot give ammo
             // back to a weapon that has no way to get any.
             infinite_reserve: !panel.has_reserve || !panel.no_resupply,
+            has_reserve: panel.has_reserve,
+            recoil_runtime: panel.recoil_runtime,
             ammo_cost: panel.ammo_cost,
             reserve_ammo: panel.ammo_reserve,
             unmodded_reserve: panel.unmodded_reserve,
-            recoil_reduction: panel.indirect.iter().filter(|(s,_)|*s==crate::model::IndirectStat::Recoil).map(|(_,v)|v).sum(),
+            recoil_reduction: panel.indirect.iter().filter(|(s,_)|*s==crate::model::IndirectStat::Recoil).map(|(_,v)|v).sum::<f64>() + recoil_bonus,
             bodyshot_damage_bonus: panel.indirect.iter().filter(|(stat, _)| *stat == crate::model::IndirectStat::BodyshotDamage).map(|(_, v)| v).sum(),
             arrow_recovery: panel.indirect.iter().filter(|(stat, _)| *stat == crate::model::IndirectStat::ArrowRecovery).map(|(_, v)| v).sum(),
             holstered_reload_fraction: panel.indirect.iter().filter(|(stat, _)| *stat == crate::model::IndirectStat::HolsteredReload).map(|(_, v)| v).sum(),

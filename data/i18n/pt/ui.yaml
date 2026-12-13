@@ -287,6 +287,13 @@ ui:
   "Each homing missile turns back after impact to strike a target up to three times; only the initial pass is simulated.": "Cada míssil teleguiado retorna após o impacto para atingir o alvo até três vezes; apenas a primeira passagem é simulada."
   "With 3 or more enemies within 5 m, gains +150% Finisher Damage and neutral combo hits have a 20% chance to stun targets onto Finisher prompts.": "Com 3 ou mais inimigos em até 5 m, concede +150% de Dano de Finalização e golpes do combo neutro têm 20% de chance de atordoar alvos para finalização."
   "Slide attacks launch a 4 s orb (up to 3 active) that knocks enemies down and inflicts 3 Tau status stacks on contact plus 2 Tau status stacks every 0.5 s from sweeping beams within 5 m.": "Ataques deslizantes lançam um orbe de 4 s (até 3 ativos) que derruba inimigos e aplica 3 acúmulos de status Tau no contato, além de 2 acúmulos de status Tau a cada 0.5 s com feixes em até 5 m."
+  "Combat uses three-dimensional collisions. Ranged weapons begin 10 m from the main target, center to center. Melee weapons begin at controller contact. There are no deliberate misses.": "O combate usa colisões tridimensionais. Armas de longo alcance começam a 10 m do alvo principal, centro a centro. Armas corpo a corpo começam em contato físico. Não há erros deliberados."
+  "Ammo spent": "Munição gasta"
+  "Attack range": "Alcance de ataque"
+  "Tendril Beams": "Gavinhas de Energia"
+  "Camera Recoil": "Recuo da Câmera"
+  "Kills spawn homing energy tendrils up to the cap; beam-range mods extend tendril reach, and reloading or emptying the magazine clears them.": "Abates geram gavinhas de energia teleguiadas até o limite; mods de alcance de feixe ampliam o alcance das gavinhas, e recarregar ou esvaziar o carregador remove todas."
+  "Per-shot upward camera pitch kick and horizontal random jitter; recoil reductions clamp at 0°.": "Elevação vertical da câmera por disparo e variação horizontal aleatória; reduções de recuo limitam-se a 0°."
 effect_phrases:
   - ["\\bCritical Chance\\b", "Chance Crítica"]
   - ["\\bCritical Damage\\b", "Dano Crítico"]

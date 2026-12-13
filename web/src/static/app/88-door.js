@@ -256,7 +256,9 @@ function agentRunSummary() {
     dps: n(r.dps), dps_se: n(r.dps_se), burst_dps: n(r.burst_dps),
     kills: n(r.kills), kills_min: r.kills_min, kills_max: r.kills_max, ttk: r.ttk,
     crit_rate: n(r.crit_rate), headshot_rate: n(r.headshot_rate), procs: n(r.procs),
-    shots: n(r.shots), reloads: n(r.reloads), max_hit: n(r.max_hit), overkill_rate: n(r.overkill_rate),
+    shots: n(r.shots), ammo_spent: n(r.ammo_spent), ammo_economy: r.ammo_economy, reloads: n(r.reloads),
+    recoil: r.recoil, attack_range: r.attack_range,
+    max_hit: n(r.max_hit), overkill_rate: n(r.overkill_rate),
     target: r.target,
     damage_sources: (r.damage_sources || []).slice().sort((a, b) => b.dmg - a.dmg).slice(0, 10)
       .map((x) => ({ source: x.source, share: `${Math.round((x.dmg / total) * 1000) / 10}%`, by_type: x.by_type })),

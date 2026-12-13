@@ -274,6 +274,7 @@ fn deadhead_and_flare_match_the_historical_hardcoded_specs() {
     assert_eq!((b.max_stacks, b.all_drop), (3, false));
     assert!((b.duration - 24.0).abs() < 1e-9);
     assert!((d.headshot_multiplier_bonus - 0.30).abs() < 1e-9);
+    assert!((d.recoil_bonus - (-0.50)).abs() < 1e-9);
 
     let fl = secondary("cascadia_flare")
         .unwrap()

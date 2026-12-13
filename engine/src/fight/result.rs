@@ -70,6 +70,8 @@ pub struct SeatCounters {
     /// and the finish is one seat's, which is why both are reported: without
     /// the split, n seats each claim the same n kills.
     pub finishes: u32,
+    #[serde(default)]
+    pub ammo_spent_milli: u64,
 }
 
 #[wfsim_gas_macro::metered]
@@ -88,6 +90,7 @@ impl SeatCounters {
             reloads: r.reloads,
             transforms: r.transforms,
             finishes: r.kills,
+            ammo_spent_milli: (r.ammo_spent.max(0.0) * 1000.0).round() as u64,
         }
     }
 
@@ -104,6 +107,7 @@ impl SeatCounters {
             reloads: self.reloads - before.reloads,
             transforms: self.transforms - before.transforms,
             finishes: self.finishes - before.finishes,
+            ammo_spent_milli: self.ammo_spent_milli.saturating_sub(before.ammo_spent_milli),
         }
     }
 
@@ -119,6 +123,7 @@ impl SeatCounters {
         self.reloads += d.reloads;
         self.transforms += d.transforms;
         self.finishes += d.finishes;
+        self.ammo_spent_milli += d.ammo_spent_milli;
     }
 }
 
@@ -505,6 +510,10 @@ pub struct RunResult {
     /// headroom is left). 0 with an infinite reserve, which is what the rulers
     /// are scored under.
     pub picked_up_ammo: f64,
+    pub ammo_spent: f64,
+    pub recoil_pitch_deg: f64,
+    pub recoil_yaw_sum_deg: f64,
+    pub recoil_shots: u32,
     pub transforms: u32, // TRANSMUTES into the Incarnon form (reverts don't count)
     /// KILLS THAT LEFT SOMETHING STANDING — `spawn_on_kill`, one per body.
     pub ghost_kills: u32,

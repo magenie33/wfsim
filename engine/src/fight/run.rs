@@ -1821,6 +1821,7 @@ pub fn run_once_traced(
                 n_pellets = n_pellets.saturating_mul(n);
             }
         }
+        let mut extra_reserve_spent = 0.0;
         if active.multishot_ammo_bonus > 0.0 && rolled > 1 {
             // `ammo_efficiency_applies == false` IS the charge-backed marker —
             // such a magazine is "outside the ammo economy entirely", so it has
@@ -1837,6 +1838,7 @@ pub fn run_once_traced(
                     // which is correct rather than missing.
                     if me.params.infinite_reserve {
                         afforded += 1;
+                        extra_reserve_spent += 1.0;
                         continue;
                     }
                     &mut me.ammo.reserve
@@ -1846,6 +1848,9 @@ pub fn run_once_traced(
                 }
                 *pool -= 1.0;
                 afforded += 1;
+                if !charge_backed {
+                    extra_reserve_spent += 1.0;
+                }
             }
             // A beam merges its multishot into ONE instance, so starvation
             // shows up as a smaller merge multiplier, not as fewer instances.
@@ -1857,6 +1862,23 @@ pub fn run_once_traced(
                 n_pellets = 1 + afforded;
                 rounds.truncate(n_pellets);
             }
+        }
+        if active.spends_ammo_pool() {
+            r.ammo_spent += spend_this_shot + extra_reserve_spent;
+        }
+        if let Some(rec_prof) = active.recoil_runtime {
+            let spool_frac = active.sustained_fire_rate.map_or(0.0, |s| {
+                super::after::spool_after_pause(active, &me.spool, t) / s.display_span().2.max(1.0)
+            });
+            let support = if t < me.windows.support_until { -0.5 } else { 0.0 };
+            let kick = rec_prof.shot_for(
+                active.tenno.state.aiming,
+                spool_frac,
+                active.recoil_reduction + support,
+            );
+            r.recoil_pitch_deg += kick.pitch_deg;
+            r.recoil_yaw_sum_deg += kick.yaw_deg;
+            r.recoil_shots += 1;
         }
         // Fallback beam ramp when a continuous weapon opts out of per-target
         // attenuation; ordinary beams overwrite this per recipient in `flight`.
@@ -2172,7 +2194,7 @@ pub fn run_once_traced(
                     let stagger = 0.04 * f64::from(si_idx);
                     if proj_spatial {
                         sl.t = t + stagger;
-                        spatial::launch(sl, proj, me, &bodies, rec, &mut entities);
+                        spatial::launch(sl, proj, me, &mut r, &bodies, rec, &mut entities);
                     } else {
                         sl.t = t + stagger + proj.flight_seconds(me.params.gap()).max(1e-4);
                         me.in_flight.push_back(sl);
@@ -2235,7 +2257,7 @@ pub fn run_once_traced(
                 let ft = (active.follow_through.unwrap_or(1.) + bonus).clamp(0., 1.);
                 spatial::enqueue_sweep(&mut me.in_flight, landing, flight, &bodies, ft, burst, rec);
             } else if spatial {
-                spatial::launch(landing, active, me, &bodies, rec, &mut entities);
+                spatial::launch(landing, active, me, &mut r, &bodies, rec, &mut entities);
             } else {
                 let burst_len = active.burst.map_or(1, |b| b.count.max(1));
                 me.in_flight.push_back(Landing {

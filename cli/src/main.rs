@@ -258,6 +258,8 @@ fn dual_toxocyst_baseline() -> FightParams {
         magazine_size: 12.0,
         reload_seconds: 2.35,
         infinite_reserve: true,
+        has_reserve: true,
+        recoil_runtime: None,
         // The ammo economy, inert here: an infinite reserve takes no pickups.
         ammo_drops: false,
         ammo_pickup: 0.0,

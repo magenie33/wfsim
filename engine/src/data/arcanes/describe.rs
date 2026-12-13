@@ -64,6 +64,7 @@ impl ArcaneDef {
                 | ArcEffect::DuplicateStatusOnDisplacement(_)
                 | ArcEffect::DamageVsFrozen(_)
                 | ArcEffect::HeadshotMultiplier { .. }
+                | ArcEffect::Recoil { .. }
                 | ArcEffect::ReloadSpeed { .. }
                 | ArcEffect::Dauntless { .. }
                 | ArcEffect::Darkshot { .. }

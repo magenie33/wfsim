@@ -952,6 +952,7 @@ pub struct ResolvedPanel {
     /// (2D recoil/aim, ammo sustain) consumes them. Accuracy and Projectile
     /// Speed are already read: the cone, and the falloff window and flight.
     pub indirect: Vec<(IndirectStat, f64)>,
+    pub recoil_runtime: Option<crate::model::RecoilRuntime>,
     /// (element, 1 + Σ that element's bonuses) — the elemental bracket of
     /// DoT tick formulas (only literal same-element mods count).
     pub elem_dot_bonus: Vec<(DamageType, f64)>,

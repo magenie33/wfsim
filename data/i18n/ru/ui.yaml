@@ -287,6 +287,13 @@ ui:
   "Each homing missile turns back after impact to strike a target up to three times; only the initial pass is simulated.": "Каждая самонаводящаяся ракета разворачивается после попадания и поражает цель до трёх раз; симулируется только первый проход."
   "With 3 or more enemies within 5 m, gains +150% Finisher Damage and neutral combo hits have a 20% chance to stun targets onto Finisher prompts.": "При 3 и более врагах в радиусе 5 м даёт +150% к урону добивания, а удары нейтрального комбо с шансом 20% оглушают врагов для добивания."
   "Slide attacks launch a 4 s orb (up to 3 active) that knocks enemies down and inflicts 3 Tau status stacks on contact plus 2 Tau status stacks every 0.5 s from sweeping beams within 5 m.": "Атаки в скольжении запускают сферу на 4 с (до 3 активных), опрокидывающую врагов и накладывающую 3 стака статуса Тау при касании и ещё по 2 стака статуса Тау каждые 0.5 с лучами в радиусе 5 м."
+  "Combat uses three-dimensional collisions. Ranged weapons begin 10 m from the main target, center to center. Melee weapons begin at controller contact. There are no deliberate misses.": "В бою используются трёхмерные столкновения. Дальнобойное оружие начинает бой в 10 м от главной цели (между центрами). Оружие ближнего боя начинает вплотную. Преднамеренных промахов нет."
+  "Ammo spent": "Потрачено патронов"
+  "Attack range": "Дальность атаки"
+  "Tendril Beams": "Энергетические щупальца"
+  "Camera Recoil": "Отдача камеры"
+  "Kills spawn homing energy tendrils up to the cap; beam-range mods extend tendril reach, and reloading or emptying the magazine clears them.": "Убийства создают самонаводящиеся энергетические щупальца вплоть до лимита; моды на дальность луча увеличивают их досягаемость, а перезарядка или опустошение магазина сбрасывает их."
+  "Per-shot upward camera pitch kick and horizontal random jitter; recoil reductions clamp at 0°.": "Подброс камеры вверх за выстрел и случайный горизонтальный разброс; снижение отдачи ограничено 0°."
 effect_phrases:
   - ["\\bCritical Chance\\b", "Шанс крит. урона"]
   - ["\\bCritical Damage\\b", "Крит. урон"]

@@ -39,7 +39,7 @@ name: "Demolisher · one target · Demolisher Devourer {scene} · {shooting} · 
 standard: "One specific fight players run, measured as it is rather than as a stand-in for most play: a Demolisher a full squad meets, taken apart by one weapon."
 
 rules:
-  - "Combat uses three-dimensional collisions. Ranged weapons begin 5 m from the main target, center to center. Melee weapons begin at controller contact. There are no deliberate misses."
+  - "Combat uses three-dimensional collisions. Ranged weapons begin 10 m from the main target, center to center. Melee weapons begin at controller contact. There are no deliberate misses."
   # MECHANICAL LANGUAGE, AND NO WEAPON IN IT — the standard all three rulers are
   # held to. These lines say what is done to EVERY entry.
   - "The target is one Demolisher Devourer {scene}, carrying the health a four-player squad gives it. The fight lasts 180 seconds."
@@ -136,8 +136,8 @@ scene_selection:
 scenes:
   ranged:
     <<: *standard_fight
-    target_at: [0, 5]
-    scene_3d: {preset: source_standard, placement: {kind: center_distance, distance: 5}}
+    target_at: [0, 10]
+    scene_3d: {preset: source_standard, placement: {kind: center_distance, distance: 10}}
   melee:
     <<: *standard_fight
     scene_3d: {preset: source_standard, placement: {kind: contact}}

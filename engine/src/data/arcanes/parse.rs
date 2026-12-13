@@ -178,6 +178,10 @@ pub(super) fn effect(v: &Value, max_rank: u32) -> Option<ArcEffect> {
             value: f(v, "rankMax").unwrap_or(0.0),
             unlocks_at: u(v, "unlocks_at_rank"),
         },
+        "recoil_reduction" => ArcEffect::Recoil {
+            value: -f(v, "rankMax").unwrap_or(0.0).abs(),
+            unlocks_at: u(v, "unlocks_at_rank"),
+        },
         "per_status_damage_bonus" => ArcEffect::PerColdDamage {
             scale: scale(v, max_rank),
             max_stacks: u(v, "max_stacks"),

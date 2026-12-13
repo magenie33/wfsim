@@ -41,10 +41,6 @@ fn an_arcane_that_does_nothing_with_an_effect_says_so() {
     }
     found.sort();
     let expected = [
-        // Recoil is a stat this arena has no shot placement to spend, and
-        // both Deadheads carry a reduction.
-        "primary_deadhead :: recoil reduction",
-        "secondary_deadhead :: recoil reduction",
         // A MELEE combo counter, on a gun arcane: the bonus is real and it
         // acts on something no weapon in this roster has.
         "primary_dexterity :: combo duration bonus",
@@ -60,6 +56,6 @@ fn an_arcane_that_does_nothing_with_an_effect_says_so() {
     assert_eq!(found, expected, "the inert-arcane list moved");
 
     // …and the disclosure is what a card would show, not an internal name.
-    let dh = secondary("secondary_deadhead").expect("secondary deadhead");
+    let dh = secondary("secondary_dexterity").expect("secondary dexterity");
     assert!(dh.unmodeled_effects().iter().all(|w| !w.contains('_')));
 }

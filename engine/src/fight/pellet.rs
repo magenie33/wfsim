@@ -2308,14 +2308,22 @@ pub(super) fn settle_pellet(
                 }
                 if direct && ink.ink_ammo_hits_per_round > 0 {
                     if bespoke.ink_last_paid_hit != Some(shot.t) {
+                        let before = ammo.loaded;
                         ammo.loaded = (ammo.loaded + paid_ammo).min(ammo.cap);
+                        if active.spends_ammo_pool() {
+                            r.ammo_spent = (r.ammo_spent - (ammo.loaded - before)).max(0.0);
+                        }
                         bespoke.ink_last_paid_hit = Some(shot.t);
                     }
                     bespoke.free_ammo_until = t + 0.2;
                     bespoke.ink_ammo_hits += 1;
                     if bespoke.ink_ammo_hits >= ink.ink_ammo_hits_per_round {
                         bespoke.ink_ammo_hits = 0;
+                        let before = ammo.loaded;
                         ammo.loaded = (ammo.loaded + 1.0).min(ammo.cap);
+                        if active.spends_ammo_pool() {
+                            r.ammo_spent = (r.ammo_spent - (ammo.loaded - before)).max(0.0);
+                        }
                     }
                 }
                 if settled.killed {
@@ -3177,7 +3185,11 @@ pub(super) fn settle_pellet(
                     let hits = spatial.map_or(struck.len().max(1), |_| 1);
                     for _ in 0..hits {
                         if d.extra.chance(chance) {
+                            let before = ammo.reserve;
                             ammo.reserve = (ammo.reserve + (params.reserve_ammo * fraction).ceil()).min(params.reserve_ammo);
+                            if active.spends_ammo_pool() {
+                                r.ammo_spent = (r.ammo_spent - (ammo.reserve - before)).max(0.0);
+                            }
                         }
                     }
                 }

@@ -88,6 +88,8 @@ pub struct ArcaneFx {
     pub headshot_multiplier_bonus: f64,
     /// Static reload-speed bucket addition (Merciless rank 5).
     pub reload_bonus: f64,
+    /// Static recoil bucket addition (Deadhead rank 5; negative = less recoil).
+    pub recoil_bonus: f64,
     /// PAX CHARGE: does the magazine RECHARGE instead of reloading?
     ///
     /// A flag rather than a rate, because the rate is the WEAPON's and the
@@ -208,6 +210,7 @@ impl Default for ArcaneFx {
             echo_needs_radiation_stacks: 0,
             headshot_multiplier_bonus: 0.0,
             reload_bonus: 0.0,
+            recoil_bonus: 0.0,
             rechargeable_magazine: false,
             crit_chance_relative: 0.0,
             crit_damage_relative: 0.0,
@@ -339,6 +342,7 @@ impl ArcaneFx {
                     out.enervate_rank = out.enervate_rank.or(a.enervate_rank);
                     out.headshot_multiplier_bonus += a.headshot_multiplier_bonus;
                     out.reload_bonus += a.reload_bonus;
+                    out.recoil_bonus += a.recoil_bonus;
                     out.crit_chance_relative += a.crit_chance_relative;
                     out.crit_damage_relative += a.crit_damage_relative;
                     out.weakpoint_crit_chance_relative += a.weakpoint_crit_chance_relative;

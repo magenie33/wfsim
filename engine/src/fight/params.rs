@@ -347,6 +347,8 @@ pub struct FightParams {
     /// simulate finite reserves - firing stops when magazine + reserve are
     /// both dry (DoTs keep ticking).
     pub infinite_reserve: bool,
+    pub has_reserve: bool,
+    pub recoil_runtime: Option<crate::model::RecoilRuntime>,
     /// Ammo a shot COSTS (a beam tick included). 1.0 for almost everything;
     /// the wiki states 0.5 per trace for a beam and 10 for the Larkspur
     /// Prime's alt-fire. Multiplies the magazine spend, so it changes how
@@ -999,6 +1001,11 @@ impl FightParams {
     #[inline(always)]
     pub(super) fn has_any_abilities(&self) -> bool {
         !self.abilities.is_empty() || self.abilities_live.is_some()
+    }
+
+    #[inline(always)]
+    pub(super) fn spends_ammo_pool(&self) -> bool {
+        self.has_reserve && self.battery.is_none() && self.ammo_efficiency_applies
     }
 
     #[inline(always)]

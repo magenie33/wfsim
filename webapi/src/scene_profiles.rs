@@ -470,7 +470,7 @@ pub(crate) fn source_default<'a>(
     } else if matches!(preset, Preset::SourceStandard)
         && (standing_gun(&weapon.id) || (weapon.sentinel && source.carriers.contains_key(&weapon.id)))
     {
-        Placement::CenterDistance { distance: 5. }
+        Placement::CenterDistance { distance: 10. }
     } else {
         Placement::Contact
     };

@@ -123,6 +123,7 @@ pub fn spec_assembled<'a>(
     out.reload_seconds = Some(built.reload_seconds);
     out.ammo_max = Some(built.ammo_max);
     out.ammo_pickup = Some(built.ammo_pickup);
+    out.innate_recoil = built.recoil;
     // THE DISPOSITION IS THE ENTRY'S, not the assembly's: restating it from the
     // parts would be the same number written twice.
     Some(std::borrow::Cow::Owned(out))
@@ -534,6 +535,7 @@ fn panel_for_spec(
     });
 
     let accuracy = super::accuracy::profile(id);
+    let recoil_runtime = super::recoil::profile(id);
     let ballistics = super::ballistics::profile(id)
         .filter(|b| s.attack.shot_type == Some(super::ShotType::Projectile) || b.infinite_puncture_depth);
     let mut base = WeaponBase {
@@ -574,10 +576,12 @@ fn panel_for_spec(
         indirect: [
             (crate::model::IndirectStat::AmmoConversion, s.innate_ammo_conversion),
             (crate::model::IndirectStat::HolsteredReload, s.holstered_reload_fraction),
+            (crate::model::IndirectStat::Recoil, s.innate_recoil),
         ]
         .into_iter()
-        .filter(|(_, amount)| *amount > 0.0)
+        .filter(|(_, amount)| *amount != 0.0)
         .collect(),
+        recoil_runtime,
         base_vector: vector,
         extra_hit_reads: s.attack.extra_hit_reads.as_deref().map(|x| x.0),
         base_crit_chance: s.attack.crit_chance,

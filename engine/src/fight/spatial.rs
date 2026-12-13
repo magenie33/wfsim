@@ -527,6 +527,7 @@ pub(super) fn launch<'p>(
     l: Landing,
     active: &'p FightParams,
     me: &mut Combatant<'p>,
+    r: &mut RunResult,
     bodies: &[Body],
     rec: &mut crate::record::Record,
     entities: &mut Vec<Entity>,
@@ -564,7 +565,7 @@ pub(super) fn launch<'p>(
     let scene = if let Some(recoil)=scene.input().recoil {
         let before=me.bespoke.last_recoil.map_or(0.,|(at,kick)| (kick-(l.t-at)*recoil.recovery_deg_per_second).max(0.));
         let support = if l.t < me.windows.support_until {0.5} else {0.};
-        me.bespoke.last_recoil=Some((l.t,(before+recoil.kick_deg*(1.-active.recoil_reduction-support).max(0.)).min(89.)));
+        me.bespoke.last_recoil=Some((l.t,(before+recoil.kick_deg*(1.+active.recoil_reduction-support).max(0.)).min(89.)));
         if before>0. { let mut moved=(*scene).clone(); moved.recoil_pitch_deg=before; std::sync::Arc::new(moved) } else { scene }
     } else {scene};
     if active.beam.is_some_and(|beam| beam.damage_radius_m > 0. || beam.chain_hops > 0) {
@@ -629,7 +630,11 @@ pub(super) fn launch<'p>(
             });
         }
         if events.is_empty() {
+            let before = me.ammo.loaded;
             me.ammo.loaded = (me.ammo.loaded + l.spend_this_shot).min(me.ammo.cap);
+            if active.spends_ammo_pool() {
+                r.ammo_spent = (r.ammo_spent - (me.ammo.loaded - before)).max(0.0);
+            }
         }
         rec.trace_spatial(l.t, l.shot, 0, path);
         enqueue_landings(&mut me.in_flight, events, l, burst_completed);

@@ -859,7 +859,7 @@ fn a_scene_search_winner_replays_under_the_same_models() {
 
 #[test]
 fn standard_placement_matches_the_weapon_class() {
-    for (weapon, expected) in [("laetum", 5.0), ("magistar", 0.7825)] {
+    for (weapon, expected) in [("laetum", 10.0), ("magistar", 0.7825)] {
         let mut input = request(weapon, 1, false);
         input["scene_3d"] = json!({"preset": "source_standard"});
         let fight = crate::fight::parse_fight(&input).unwrap();
@@ -902,7 +902,7 @@ fn official_rulers_resolve_3d_for_every_weapon_class() {
                 .unwrap_or_else(|e| panic!("{} {weapon}: {e}", ruler.id)).arena;
             assert!(arena.scene_3d.is_some());
             let distance = arena.player_at.distance(arena.target_at);
-            assert!(if is_melee { distance < 1. } else { (distance - 5.).abs() < 1e-6 },
+            assert!(if is_melee { distance < 1. } else { (distance - 10.).abs() < 1e-6 },
                 "{} {weapon}: {distance}", ruler.id);
             request["runs"] = json!(1);
             request["duration"] = json!(1);
@@ -3984,4 +3984,72 @@ fn machete_contacts_use_each_recipients_frame_and_follow_through() {
             assert_eq!(hits(zs, (got[0].1 + got[1].1) / 2.).len(), 1);
         }
     }
+}
+
+#[test]
+fn report_tracks_ammo_spent_recoil_clamp_and_ocucor_tendril_range() {
+    let sim = |weapon: &str, mods: &[&str], arcane: Option<&str>| {
+        let mut req = json!({
+            "weapon": weapon,
+            "mods": mods,
+            "enemy": "corrupted_heavy_gunner",
+            "level": 9999,
+            "steel_path": true,
+            "duration": 10.0,
+            "runs": 2,
+            "replay": true,
+            "scene_3d": {"preset": "source_standard"}
+        });
+        if let Some(a) = arcane {
+            req["arcane"] = json!([a]);
+            req["arcane_rank"] = json!([5]);
+        }
+        crate::simulate::simulate_json(&req)
+    };
+
+    let base_grakata = sim("prisma_grakata", &[], None);
+    assert_eq!(base_grakata["ok"], true);
+    let spent = base_grakata["ammo_spent"].as_f64().unwrap();
+    assert!(spent > 50.0, "expected real ammo pool spend, got {spent}");
+    assert_eq!(base_grakata["combatants"][0]["ammo_spent"].as_f64().unwrap(), spent);
+    let kpi_last = base_grakata["replay"]["kpi"]["ammo_spent"][0]
+        .as_array()
+        .unwrap()
+        .last()
+        .unwrap()
+        .as_f64()
+        .unwrap();
+    assert!(kpi_last > 50.0, "expected replay ammo_spent series, got {kpi_last}");
+
+    let base_rec = base_grakata["recoil"]["deg_per_s"].as_f64().unwrap();
+    assert!(base_rec > 10.0, "expected Prisma Grakata pull-down rate > 10 deg/s, got {base_rec}");
+    let dh_grakata = sim("prisma_grakata", &[], Some("primary_deadhead"));
+    let dh_rec = dh_grakata["recoil"]["deg_per_s"].as_f64().unwrap();
+    assert!((dh_rec - base_rec * 0.5).abs() < 0.3, "Deadhead -50% recoil: {base_rec} -> {dh_rec}");
+
+    let clamped = sim("prisma_grakata", &["stabilizer"], Some("primary_deadhead"));
+    assert_eq!(clamped["recoil"]["deg_per_s"].as_f64().unwrap(), 0.0);
+    assert_eq!(clamped["recoil"]["yaw_deg"].as_f64().unwrap(), 0.0);
+    let stab_only = sim("prisma_grakata", &["stabilizer"], None);
+    assert_eq!(stab_only["dps"], base_grakata["dps"], "compensated aim keeps hit rate untouched");
+
+    let fulmin = sim("fulmin_prime", &[], None);
+    assert_eq!(fulmin["ammo_spent"].as_f64().unwrap(), 0.0, "battery weapons spend 0 reserve rounds");
+
+    let melee = sim("magistar", &["killing_blow"], None);
+    assert!(melee["ammo_spent"].is_null() && melee["recoil"].is_null());
+
+    let ocucor_panel = crate::panel::panel_json(&json!({
+        "weapon": "ocucor",
+        "mods": ["ruinous_extension"],
+    }));
+    let rows = ocucor_panel["forms"][0]["stats"].as_array().unwrap();
+    let tendril_row = rows.iter().find(|r| r["key"] == "tendrils").expect("tendrils row on Ocucor");
+    assert_eq!(tendril_row["base"], "4 (20 m, 40°)");
+    assert_eq!(tendril_row["final"], "4 (28 m, 40°)");
+
+    let ocucor_sim = sim("ocucor", &["ruinous_extension"], None);
+    assert_eq!(ocucor_sim["attack_range"]["range_m"], 28.0);
+    assert_eq!(ocucor_sim["attack_range"]["tendrils"]["max"], 4);
+    assert_eq!(ocucor_sim["attack_range"]["tendrils"]["range_m"], 28.0);
 }

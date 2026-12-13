@@ -300,6 +300,11 @@ impl ArcaneDef {
                         fx.reload_bonus += value;
                     }
                 }
+                ArcEffect::Recoil { value, unlocks_at } => {
+                    if rank >= *unlocks_at {
+                        fx.recoil_bonus += value;
+                    }
+                }
                 ArcEffect::PerColdDamage { scale, max_stacks } => {
                     fx.per_cold_base_damage = scale.at(rank, self.max_rank);
                     fx.cold_cap = *max_stacks;
@@ -544,6 +549,11 @@ impl ArcaneDef {
                 ArcEffect::ReloadSpeed { value, unlocks_at } => {
                     if rank >= *unlocks_at {
                         out.push(format!("{} Reload Speed", pct(*value)));
+                    }
+                }
+                ArcEffect::Recoil { value, unlocks_at } => {
+                    if rank >= *unlocks_at {
+                        out.push(format!("{} Weapon Recoil", pct(*value)));
                     }
                 }
                 ArcEffect::PerColdDamage { scale, max_stacks } => out.push(format!(

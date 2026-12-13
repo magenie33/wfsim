@@ -831,8 +831,10 @@ fn simulate_ready(v: &Value, r: Ready, work: Work, on_run: &mut impl FnMut(u32, 
 fn simulate_report(v: &Value, ready: Ready, s: Summary, series: RunSeries) -> Value {
     let Ready { fight, panel: report_panel, params, seat_weapons, forma } = ready;
     let Fight {
-        arena, enemy_name, level, steel_path, eximus, tenno, ..
+        arena, enemy_name, level, steel_path, eximus, tenno, info, ..
     } = fight;
+    let is_melee = info.slot == "melee";
+    let r2 = |x: f64| (x * 100.0).round() / 100.0;
     // Report the resolved fight's pools, including the squad's Shield auras.
     let (og, sh, hp, ar) = (
         params.foe.overguard(),
@@ -1110,6 +1112,7 @@ fn simulate_report(v: &Value, ready: Ready, s: Summary, series: RunSeries) -> Va
                 "procs": by_seat(|c| f64::from(c.procs)),
                 "shots": by_seat(|c| f64::from(c.shots)),
                 "reloads": by_seat(|c| f64::from(c.reloads)),
+                "ammo_spent": by_seat(|c| r1(c.ammo_spent_milli as f64 / 1000.0)),
                 "transforms": by_seat(|c| f64::from(c.transforms)),
                 "crit_tier": (0..seat_n)
                     .map(|si| rep.frames.iter()
@@ -1294,6 +1297,64 @@ fn simulate_report(v: &Value, ready: Ready, s: Summary, series: RunSeries) -> Va
         "ghosts": (s.mean_ghosts > 0.0).then_some(s.mean_ghosts),
         "ghosts_peak": (s.mean_ghosts > 0.0).then_some(s.ghosts_peak),
         "reloads": s.mean_reloads,
+        "ammo_spent": (!is_melee).then_some(r1(s.mean_ammo_spent)),
+        "ammo_economy": (!is_melee).then(|| {
+            let ammo_form = params.cycle.as_ref().map_or(&params, |c| &*c.base_form);
+            json!({
+                "pickup": r1(ammo_form.ammo_pickup),
+                "reserve": r1(ammo_form.reserve_ammo),
+                "magazine": r1(ammo_form.magazine_size),
+                "conversion": r3(ammo_form.ammo_conversion),
+                "battery": ammo_form.battery.is_some(),
+                "has_reserve": ammo_form.has_reserve,
+            })
+        }),
+        "recoil": (!is_melee).then(|| json!({
+            "deg_per_s": r1(s.mean_recoil_deg_per_s),
+            "yaw_deg": r2(s.mean_recoil_yaw_deg),
+        })),
+        "attack_range": ({
+            let range_m = report_panel.range_m.is_finite().then_some(r2(report_panel.range_m));
+            let falloff = report_panel.falloff.map(|fo| json!({
+                "start_m": r1(fo.start_m),
+                "end_m": r1(fo.end_m),
+            }));
+            let blast_radius_m = report_panel
+                .radial
+                .as_ref()
+                .map(|rad| r2(rad.radius_m))
+                .or_else(|| report_panel.beam.and_then(|b| (b.damage_radius_m > 0.0).then_some(r2(b.damage_radius_m))))
+                .or_else(|| report_panel.lingering.as_ref().and_then(|l| l.radius_m.is_finite().then_some(r2(l.radius_m))));
+            let chain = report_panel.beam.and_then(|b| {
+                (b.chain_hops > 0).then(|| json!({ "hops": b.chain_hops, "range_m": r1(b.chain_range_m) }))
+            });
+            let tendrils = (report_panel.tendril_max > 0).then(|| json!({
+                "max": report_panel.tendril_max,
+                "range_m": r1(report_panel.tendril_range_m),
+                "acquire_deg": r1(report_panel.tendril_acquire_deg),
+            }));
+            let extra_beams = report_panel.beam.and_then(|b| {
+                (b.beams_count > 1).then(|| {
+                    let acq = b.beams_range_m + (report_panel.range_m - b.range_m);
+                    json!({
+                        "count": b.beams_count,
+                        "range_m": r1(acq),
+                        "acquire_deg": r1(b.beams_acquire_deg),
+                    })
+                })
+            });
+            let melee_radius_m = report_panel.melee_radius.map(|mr| r2(mr.radius_m));
+            json!({
+                "is_melee": is_melee,
+                "range_m": range_m,
+                "falloff": falloff,
+                "blast_radius_m": blast_radius_m,
+                "chain": chain,
+                "tendrils": tendrils,
+                "extra_beams": extra_beams,
+                "melee_radius_m": melee_radius_m,
+            })
+        }),
         // WHAT THE BODIES RESUPPLIED, in rounds. Absent where nothing was
         // picked up — an infinite reserve takes none — so the page draws the
         // row only for a fight the ammo economy decides something in.
@@ -1353,6 +1414,7 @@ fn simulate_report(v: &Value, ready: Ready, s: Summary, series: RunSeries) -> Va
                     "crit_tier": f64::from(c.crit_tier_sum) / f64::from(c.crits.max(1)),
                     "procs": f64::from(c.procs) / runs,
                     "reloads": f64::from(c.reloads) / runs,
+                    "ammo_spent": r1(c.ammo_spent_milli as f64 / 1000.0 / runs),
                     "transforms": f64::from(c.transforms) / runs,
                     // THE FIGHT'S KILLS ARE THE FIGHT'S; this is what this seat
                     // finished. Without the split every seat claims them all.
