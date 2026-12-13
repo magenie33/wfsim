@@ -14,6 +14,21 @@ const timeoutSignal = (ms) => {
   setTimeout(() => c.abort(), ms);
   return c.signal;
 };
+/// A UNIQUE CLIENT ID (RFC 4122 v4 when Web Crypto is available). Never
+/// `crypto.randomUUID` bare: it requires a secure context and newer WebViews
+/// (Safari 15.4+), and threw in older mobile/embedded browsers.
+function randomId() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    const b = new Uint8Array(16);
+    crypto.getRandomValues(b);
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  }
+  return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2) + "-" + Math.random().toString(36).slice(2);
+}
 /// AN INPUT METHOD IS COMPOSING (pinyin before its characters are picked).
 /// A box that redraws itself must wait for `onTyped`, and an Enter or Esc
 /// during it picks or cancels a candidate — never the page's own action.

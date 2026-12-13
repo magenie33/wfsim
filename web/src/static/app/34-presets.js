@@ -262,9 +262,7 @@ const presetActiveKey = (d, w) =>
 /// EVERY STORED ENTRY CARRIES AN `id`, and the id is what makes it the same
 /// entry on another device: every device has a "preset 1", so a name cannot
 /// be what a sync matches on. Opaque, never shown, never changed by a rename.
-/// `randomUUID` exists only in a secure context; the fallback is as unique here.
-const presetNewId = () => (crypto.randomUUID ? crypto.randomUUID()
-  : Date.now().toString(36) + Math.random().toString(36).slice(2));
+const presetNewId = () => randomId();
 /// Gives each entry that has none, or shares one with an earlier entry, an id
 /// of its own — IN PLACE, because the caller goes on holding these objects.
 /// True when it minted any. RIVENS ARE NOT MINTED HERE: a card's id is what a

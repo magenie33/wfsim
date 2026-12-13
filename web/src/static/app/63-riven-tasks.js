@@ -56,7 +56,7 @@ async function submitSavedAppraisals(ids, ruler, destination = "local", capture 
   const boardUpload = boardConsent() === "yes";
   const saved = taskClone((capture?.cards || loadPresetList(RIVENS, weapon)).filter((card) => ids.includes(card.id)));
   if (!saved.length) throw new Error("Select at least one saved riven.");
-  const batch = crypto.randomUUID(), queue = await initUserTasks();
+  const batch = randomId(), queue = await initUserTasks();
   const entries = [];
   for (const card of saved) {
     const resolved = await api("/api/riven", { weapon, ...card.state });

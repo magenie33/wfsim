@@ -1081,7 +1081,7 @@ async function runSim() {
     preset_name: presetLabel(activeBuild), scenario_name: presetLabel(scenario),
     board: officialBuildActive() ? null : taskClone(boardPayload()) };
   const submitting = simulationContextId(origin.context);
-  const submission = crypto.randomUUID();
+  const submission = randomId();
   simulationSubmitting.set(submitting, submission);
   const accepted = () => { if (simulationSubmitting.get(submitting) === submission) simulationSubmitting.delete(submitting); };
   boardState = ""; boardOnBoard = null;

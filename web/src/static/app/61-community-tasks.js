@@ -80,7 +80,7 @@ USER_TASK_EXECUTORS.set("community", {
     await userTasks.change((state) => {
       const row = state.tasks.find((row) => row.id === task.id);
       if (row?.attempt === task.attempt && row.state === "running") row.remote_command = id;
-      else (state.commands ||= []).push({ id: crypto.randomUUID(), destination: "community", remote: id, action: "cancel", delivered_at: null });
+      else (state.commands ||= []).push({ id: randomId(), destination: "community", remote: id, action: "cancel", delivered_at: null });
     });
     for (;;) {
       if (execution.signal.aborted) { userTasks.deliverCommands(); throw new Error("Cancelled"); }
