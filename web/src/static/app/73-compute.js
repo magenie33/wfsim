@@ -74,7 +74,7 @@ function computeResultHtml(t) {
 
 /// THE QUESTION, asked once on a computer that can compute and has not
 /// answered the current statement (69-board-work.js `computeConsent`): a card
-/// in the corner, never a dialog, never on a card page a bot photographs, and
+/// outside the controls, never on a card page a bot photographs, and
 /// gone once answered either way. Asking for more requires a new consent
 /// version; wording changes and narrower resource use preserve existing consent.
 const computeAskable = () => WASM && computeConsent() === null
@@ -100,14 +100,11 @@ function computeChrome() {
       ask = document.createElement("div");
       ask.id = "compute-ask";
       ask.setAttribute("role", "region");
-      // BOTTOM LEFT: Nona's button holds the bottom right.
-      ask.style.cssText = "position:fixed;left:16px;bottom:16px;z-index:50;max-width:360px;padding:14px 16px;"
-        + "border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:13px;line-height:1.6";
       ask.addEventListener("click", (e) => {
         const b = e.target.closest("[data-compute-ask]");
         if (b) setBoardVerify(b.dataset.computeAsk === "yes");
       });
-      document.body.appendChild(ask);
+      document.querySelector("header.topbar").after(ask);
     }
     ask.innerHTML = computeAskHtml();
   } else if (ask) ask.remove();

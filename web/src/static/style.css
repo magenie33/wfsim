@@ -2693,7 +2693,9 @@ a.user-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px;tex
 /* WHICH BUILDS, under WHICH FIGHT — the second row reads as subordinate to the
    first because it is: a ruler is the standard, this only narrows who is shown
    under it. */
-#bench-view{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 12px}
+#bench-view{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+#bench-view .bchip{min-height:42px;padding:6px;overflow-wrap:anywhere;touch-action:manipulation}
+#bench-view .bchip.sel{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,var(--surface))}
 /* THE SLOT FILTERS (home sections, the board): every row is ONE line that
    scrolls sideways and the chips sit behind a Filters toggle, so on a phone the
    list stays in view under them. */
@@ -4167,6 +4169,11 @@ iframe.wld-frame{width:100%;height:480px;border:1px solid var(--line);border-rad
 body:not(.on-build-library) #doc{display:none}
 body.on-build-library #preset-bar-builder-builds,body.on-build-library #forma-block,
 body.on-build-library #quick-calc,body.on-build-library #share-by,body.on-build-library #jump{display:none}
+#compute-ask{position:fixed;left:16px;bottom:16px;z-index:50;max-width:360px;padding:14px 16px;
+  border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:0 6px 24px rgba(0,0,0,.25);font-size:13px;line-height:1.6}
+@media(max-width:760px),(pointer:coarse){
+  body:is(.on-build-library,.on-benchmark) #compute-ask{position:static;margin:12px auto;width:calc(100% - 32px);max-width:720px;box-shadow:none}
+}
 .library-entry{display:flex;justify-content:flex-end;margin:0 0 10px}
 .library-entry[hidden],.fd-scope[hidden]{display:none}
 .library-toolbar{position:sticky;top:calc(var(--shell-header-height,50px) + var(--page-tabs-height,0px));z-index:18;background:var(--surface);border-radius:12px 12px 0 0;border-bottom:1px solid var(--line);margin-bottom:var(--library-toolbar-gap,0px)}
@@ -4229,6 +4236,10 @@ body.on-build-library #quick-calc,body.on-build-library #share-by,body.on-build-
 .library-matches b{color:var(--accent);flex-shrink:0;max-width:45%}
 .library-matches:hover b{text-decoration:underline}
 .library-filter-panel .fd-seg button.on{background:color-mix(in srgb,var(--accent) 15%,var(--surface))}
+@media(pointer:coarse){
+  .library-filter-panel :is(.fd-seg,.fd-tg,.fd-sg,.library-panel-actions) button{min-height:40px;touch-action:manipulation}
+  .library-filter-panel .fd-tg{gap:6px}
+}
 .library-filter-panel>.fd-scope{border-top:1px solid var(--line)}
 .library-filter-panel>.fd-ov{border-bottom:0}
 .library-filter-panel>.library-retained-filter{margin:0 12px 12px;width:auto}

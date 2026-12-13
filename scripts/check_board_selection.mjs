@@ -123,6 +123,25 @@ try {
     await app.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     await app.load('/benchmark', 8000);
     app.check('the board selector stays within a phone viewport', await app.evaluate(`document.querySelector('#bench-picker .board-selector').getBoundingClientRect().right <= innerWidth && document.documentElement.scrollWidth <= innerWidth`));
+    await app.send('Emulation.setTouchEmulationEnabled', {enabled:true});
+    const point = await app.evaluate(`(async () => {
+      const button = document.querySelector('[data-bview="plain"]');
+      button.scrollIntoView({block:'center',behavior:'instant'});
+      await new Promise(r=>setTimeout(r,250));
+      const rect=button.getBoundingClientRect();
+      return {x:rect.left+rect.width/2,y:rect.top+rect.height/2,height:rect.height};
+    })()`);
+    app.check('the phone exposes No riven without expanding filters',point.height>=40);
+    await app.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:point.x,y:point.y}]});
+    await app.evaluate('renderBenchBoard()');
+    await app.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await app.sleep(300);
+    app.check('one tap across a board refresh selects only riven-free builds',await app.evaluate(`(() => {
+      const button=document.querySelector('[data-bview="plain"]');
+      return button.getAttribute('aria-pressed')==='true' && new URLSearchParams(location.search).get('riven')==='plain'
+        && benchRivenView==='plain' && benchEntries(benchCurrent(),benchPool()).every(e=>!e.row?.riven);
+    })()`));
+    await app.send('Emulation.setTouchEmulationEnabled',{enabled:false});
     const popoverBounds = () => app.evaluate(`(async () => {
       history.pushState(null, '', '/weapons/Torid/simulator'); await route(); renderScenarioBar();
       const anchor = document.querySelector('[data-board-open]'); anchor.click();

@@ -527,6 +527,8 @@ Existing root links carrying a shared build or board build open Builder;
 report parameters retain their Simulator or Optimizer destination. A library
 query carries `view=library`, separating its board conditions from a legacy
 link that opens a board build. The global `/benchmark` compares weapons.
+All builds, No riven and Riven only stay visible outside the folded filters.
+Ranking updates keep the buttons mounted so a touch can finish on its target.
 
 Board conditions, filters, sorting and results occupy four sibling cards in
 that order. Each has its own title, border and spacing. Equipment search,
@@ -546,6 +548,10 @@ editor mode. The results toolbar pins its count, board summary and navigation
 back to the control cards. Its Filters button expands and focuses the filter
 panel. A sticky row in that panel shows the current match count or loading
 status and takes the reader to the results without changing the query.
+Mode and riven choices accept input while the board loads. Their counts appear
+only after all pages arrive. A pending refresh keeps the pressed filter button
+in place until the gesture ends. On narrow or touch screens the compute invitation
+scrolls with the library and global benchmark so it cannot cover filter buttons.
 
 The library starts on the benchmark marked `primary`: Standard Single Target,
 Steel9999, aimed headshots and Standard conditions. It does not inherit the

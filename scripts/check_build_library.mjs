@@ -313,6 +313,38 @@ try {
     document.querySelector('[data-fseg="rv"][data-v="all"]').click();
     return updated && focused && count()===before;
   })()`));
+  await app.send("Emulation.setTouchEmulationEnabled",{enabled:true});
+  const tapFilter = async (selector, refresh=false) => {
+    const point = await evaluate(`(() => {
+      const r=document.querySelector('${selector}').getBoundingClientRect();
+      return {x:r.left+r.width/2,y:r.top+r.height/2};
+    })()`);
+    await app.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[point]});
+    if (refresh) await evaluate("refreshLibraryRows()");
+    await app.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    await sleep(250);
+  };
+  check("partial pages keep mode and riven options selectable without provisional counts", await evaluate(`(() => {
+    const ensure=ensureBoardCell;
+    try {
+      ensureBoardCell=()=>false;
+      renderBuildFinder();
+      const choices=[...document.querySelectorAll('#library-filters [data-fseg]')];
+      return choices.length>=4 && choices.every(b=>!b.disabled && b.querySelector('em').textContent==='…');
+    } finally { ensureBoardCell=ensure; renderBuildFinder(); }
+  })()`));
+  await evaluate("$('library-filters').scrollIntoView({behavior:'instant'})");
+  await sleep(300);
+  await tapFilter('[data-library-number="minScore"]');
+  await app.send("Input.insertText",{text:"1"});
+  await tapFilter('[data-fseg="rv"][data-v="plain"]');
+  check("one tap commits the previous numeric edit and selects the touched filter",
+    await evaluate("finder.minScore===1 && finder.rv==='plain'"));
+  await tapFilter('[data-fseg="rv"][data-v="all"]',true);
+  check("a board refresh between press and release preserves the tap",
+    await evaluate("finder.minScore===1 && finder.rv==='all'"));
+  await evaluate("document.querySelector('[data-library-clear]')?.click()");
+  await app.send("Emulation.setTouchEmulationEnabled",{enabled:false});
   const phone=await evaluate(interactions);
   for(const [key,ok] of Object.entries(phone))check("phone board and Overview interaction: "+key,ok);
   const empty = await evaluate(`(async () => {

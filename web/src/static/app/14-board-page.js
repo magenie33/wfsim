@@ -308,8 +308,25 @@ function renderBenchBoard() {
   }
   if ($("bench-scenes")) $("bench-scenes").replaceChildren();
   if (!cur) { box.innerHTML = ""; return; }
-  // …AND WHICH ENTRANTS AND WHICH BUILDS, one panel above the list: the slot,
-  // that slot's own chips, the riven view, measured-only and a name. Every row
+  // Keep the same touch targets while a board response replaces the rankings.
+  const view = $("bench-view");
+  view.setAttribute("aria-label", tr("Builds"));
+  for (const [value, label] of BENCH_VIEWS) {
+    let button = view.querySelector(`[data-bview="${value}"]`);
+    if (!button) {
+      button = document.createElement("button");
+      button.type = "button";
+      button.className = "bchip";
+      button.dataset.bview = value;
+      button.onclick = () => { benchRivenView = value; benchWriteUrl(); renderBenchBoard(); };
+      view.append(button);
+    }
+    button.textContent = tr(label);
+    button.classList.toggle("sel", benchRivenView === value);
+    button.setAttribute("aria-pressed", benchRivenView === value);
+  }
+  // …AND WHICH ENTRANTS, one panel above the list: the slot,
+  // that slot's own chips, measured-only and a name. Every row
   // of it is one scrolling line, so on a phone the list is not pushed below
   // the fold by filters.
   const filters = $("bench-filters");
@@ -318,7 +335,7 @@ function renderBenchBoard() {
     const inSlot = (id) => (META.weapons || []).filter((w) => w.slot === id).length;
     const sfChips = benchSlot === "all" ? "" : slotFilterRows(benchPool(), benchSlotFilter);
     const active = (benchSlot !== "all") + !!benchSlotFilter.type + !!benchSlotFilter.cls
-      + benchSlotFilter.tags.length + (benchRivenView !== "all") + benchMeasuredOnly;
+      + benchSlotFilter.tags.length + benchMeasuredOnly;
     const q = $("bench-q");
     const typing = q && document.activeElement === q;
     const open = filters.querySelector("details") ? filters.querySelector("details").open
@@ -332,7 +349,6 @@ function renderBenchBoard() {
         slots.map((sl) => filterChip(tr(sl.name), benchSlot === sl.id, `data-bslot="${escHtml(sl.id)}"`, inSlot(sl.id))).join("")}</div>
       ${sfChips}
       <div class="slotf-row"><span class="slotf-lab">${escHtml(tr("Builds"))}</span>${
-        BENCH_VIEWS.map(([v, label]) => filterChip(tr(label), benchRivenView === v, `data-bview="${v}"`)).join("")}${
         filterChip(tr("Hide unmeasured"), benchMeasuredOnly, `data-bmeasured="1"`)}</div>
       </details>`;
     const redraw = () => { benchWriteUrl(); renderBenchBoard(); };
@@ -341,9 +357,6 @@ function renderBenchBoard() {
     });
     filters.querySelectorAll("[data-sf]").forEach((el) => {
       el.onclick = () => { slotFilterClick(benchSlotFilter, el); redraw(); };
-    });
-    filters.querySelectorAll("[data-bview]").forEach((el) => {
-      el.onclick = () => { benchRivenView = el.dataset.bview; redraw(); };
     });
     filters.querySelector("[data-bmeasured]").onclick = () => { benchMeasuredOnly = !benchMeasuredOnly; redraw(); };
     const input = $("bench-q");
