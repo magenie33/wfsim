@@ -294,7 +294,22 @@ ui:
   "Camera Recoil": "Retroceso de cámara"
   "Kills spawn homing energy tendrils up to the cap; beam-range mods extend tendril reach, and reloading or emptying the magazine clears them.": "Las bajas generan zarcillos de energía dirigidos hasta el límite; los mods de alcance de rayo extienden su alcance y recargar o vaciar el cargador los elimina."
   "Per-shot upward camera pitch kick and horizontal random jitter; recoil reductions clamp at 0°.": "Elevación vertical de cámara por disparo y desviación horizontal aleatoria; la reducción de retroceso tiene límite en 0°."
+  "Build-determined multi-target, area-of-effect, and linear punch-through coverage profile.": "Perfil de cobertura multiobjetivo, área de efecto y perforación lineal determinado por la configuración."
+  "Single-target": "Objetivo único"
+  "Body pierce ∞": "Perforación corporal ∞"
 effect_phrases:
+  - ["Up to ([0-9]+) targets", "Hasta $1 objetivos"]
+  - ["([0-9.]+)×([0-9.]+) m tendrils \\(([0-9.]+)°\\)", "$1×$2m zarcillos ($3°)"]
+  - ["([0-9.]+)×([0-9.]+) m auto-beams \\(([0-9.]+)°\\)", "$1×$2m rayos auto ($3°)"]
+  - ["([0-9.]+)×([0-9.]+) m chain", "$1×$2m cadena"]
+  - ["Blast R ([0-9.]+) m", "Explosión R $1 m"]
+  - ["\\+([0-9.]+)×R ([0-9.]+) m bomblets", "+$1×R $2 m submuniciones"]
+  - ["\\+([0-9.]+)×R ([0-9.]+) m spores", "+$1×R $2 m esporas"]
+  - ["Field R ([0-9.]+) m", "Campo R $1 m"]
+  - ["Body pierce ∞", "Perforación corporal ∞"]
+  - ["Pierce ([0-9.]+) m", "Perforación $1 m"]
+  - ["Sweep ([0-9.]+) m", "Barrido $1 m"]
+  - ["\\bSingle-target\\b", "Objetivo único"]
   - ["\\bCritical Chance\\b", "Probabilidad crítica"]
   - ["\\bCritical Damage\\b", "Daño crítico"]
   - ["\\bStatus Chance\\b", "Probabilidad de estado"]

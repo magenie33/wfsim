@@ -1319,10 +1319,20 @@ fn simulate_report(v: &Value, ready: Ready, s: Summary, series: RunSeries) -> Va
                 "start_m": r1(fo.start_m),
                 "end_m": r1(fo.end_m),
             }));
+            let comp_active = params.compression_multiplier > 1.0 + 1e-9;
             let blast_radius_m = report_panel
                 .radial
                 .as_ref()
-                .map(|rad| r2(rad.radius_m))
+                .map(|rad| {
+                    let r = rad.radius_m
+                        * match report_panel.compression {
+                            Some(c) if c.radius_lost_m > 0.0 && comp_active => {
+                                wfsim_engine::build::loadout::COMPRESSION_RADIUS_KEPT
+                            }
+                            _ => 1.0,
+                        };
+                    r2(r)
+                })
                 .or_else(|| report_panel.beam.and_then(|b| (b.damage_radius_m > 0.0).then_some(r2(b.damage_radius_m))))
                 .or_else(|| report_panel.lingering.as_ref().and_then(|l| l.radius_m.is_finite().then_some(r2(l.radius_m))));
             let chain = report_panel.beam.and_then(|b| {
@@ -1344,7 +1354,10 @@ fn simulate_report(v: &Value, ready: Ready, s: Summary, series: RunSeries) -> Va
                 })
             });
             let melee_radius_m = report_panel.melee_radius.map(|mr| r2(mr.radius_m));
+            let punch_through_m = (report_panel.punch_through_m > 1e-4).then_some(r2(report_panel.punch_through_m));
+            let summary = crate::panel::format_attack_coverage(report_panel, is_melee, comp_active);
             json!({
+                "summary": summary,
                 "is_melee": is_melee,
                 "range_m": range_m,
                 "falloff": falloff,
@@ -1353,6 +1366,8 @@ fn simulate_report(v: &Value, ready: Ready, s: Summary, series: RunSeries) -> Va
                 "tendrils": tendrils,
                 "extra_beams": extra_beams,
                 "melee_radius_m": melee_radius_m,
+                "punch_through_m": punch_through_m,
+                "infinite_body_punch_through": report_panel.infinite_body_punch_through,
             })
         }),
         // WHAT THE BODIES RESUPPLIED, in rounds. Absent where nothing was

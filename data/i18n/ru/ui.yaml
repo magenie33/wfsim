@@ -294,7 +294,22 @@ ui:
   "Camera Recoil": "Отдача камеры"
   "Kills spawn homing energy tendrils up to the cap; beam-range mods extend tendril reach, and reloading or emptying the magazine clears them.": "Убийства создают самонаводящиеся энергетические щупальца вплоть до лимита; моды на дальность луча увеличивают их досягаемость, а перезарядка или опустошение магазина сбрасывает их."
   "Per-shot upward camera pitch kick and horizontal random jitter; recoil reductions clamp at 0°.": "Подброс камеры вверх за выстрел и случайный горизонтальный разброс; снижение отдачи ограничено 0°."
+  "Build-determined multi-target, area-of-effect, and linear punch-through coverage profile.": "Определяемый сборкой профиль поражения нескольких целей, взрыва по области и пронзания навылет."
+  "Single-target": "Одиночная цель"
+  "Body pierce ∞": "Пронзание тел ∞"
 effect_phrases:
+  - ["Up to ([0-9]+) targets", "До $1 целей"]
+  - ["([0-9.]+)×([0-9.]+) m tendrils \\(([0-9.]+)°\\)", "$1×$2м щупальца ($3°)"]
+  - ["([0-9.]+)×([0-9.]+) m auto-beams \\(([0-9.]+)°\\)", "$1×$2м авто-лучи ($3°)"]
+  - ["([0-9.]+)×([0-9.]+) m chain", "$1×$2м цепь"]
+  - ["Blast R ([0-9.]+) m", "Взрыв R $1 м"]
+  - ["\\+([0-9.]+)×R ([0-9.]+) m bomblets", "+$1×R $2 м суббоеприпасы"]
+  - ["\\+([0-9.]+)×R ([0-9.]+) m spores", "+$1×R $2 м споры"]
+  - ["Field R ([0-9.]+) m", "Поле R $1 м"]
+  - ["Body pierce ∞", "Пронзание тел ∞"]
+  - ["Pierce ([0-9.]+) m", "Пронзание $1 м"]
+  - ["Sweep ([0-9.]+) m", "Размах $1 м"]
+  - ["\\bSingle-target\\b", "Одиночная цель"]
   - ["\\bCritical Chance\\b", "Шанс крит. урона"]
   - ["\\bCritical Damage\\b", "Крит. урон"]
   - ["\\bStatus Chance\\b", "Шанс статуса"]

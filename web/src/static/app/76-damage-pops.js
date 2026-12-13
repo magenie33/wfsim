@@ -550,6 +550,7 @@ function renderResults(r, testedAt, build, context) {
   };
   const fmtRange = (ar) => {
     if (!ar) return "";
+    if (ar.summary) return tf(ar.summary);
     const fmtM = (v) => `${Number(Number(v).toFixed(2))} m`;
     const parts = [];
     if (ar.range_m != null) parts.push(fmtM(ar.range_m));
@@ -560,6 +561,8 @@ function renderResults(r, testedAt, build, context) {
     if (ar.chain) parts.push(`${ar.chain.hops}×${Number(ar.chain.range_m)} m`);
     if (ar.tendrils) parts.push(`+${ar.tendrils.max}×${Number(ar.tendrils.range_m)} m (${Number(ar.tendrils.acquire_deg)}°)`);
     if (ar.extra_beams) parts.push(`${ar.extra_beams.count}×${Number(ar.extra_beams.range_m)} m (${Number(ar.extra_beams.acquire_deg)}°)`);
+    if (ar.infinite_body_punch_through) parts.push(tf("Body pierce ∞"));
+    else if (ar.punch_through_m > 0) parts.push(tf(`Pierce ${fmtM(ar.punch_through_m)}`));
     return parts.join(" · ");
   };
   const rangeText = fmtRange(r.attack_range);

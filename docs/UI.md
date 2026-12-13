@@ -54,6 +54,15 @@ weapon value as Magnetic source normalization, including alternate and Incarnon
 forms. Equipped headshot bonuses remain separate. When unavailable for a weapon,
 the panel displays an unavailable note rather than zero.
 
+Immediately below the base weak-point row, the panel states the build-determined
+**Attack range** coverage profile (`base -> final` with mod and evolution
+attribution): simultaneous target limits for auto-targeting tendrils, beam
+chains, auto-acquired extra beams, and melee hit caps; radial blast, cluster
+bomblet, homing spore, and lingering field radii; linear punch-through depth;
+and clean `Single-target` classification on pure direct-fire guns (suppressing
+arbitrary 300 m / 1000 m ray ceilings). The Simulator KPI tile renders the same
+coverage summary string from `/api/simulate.attack_range.summary`.
+
 Continuous weapons additionally display their beam mechanics on the weapon
 panel: ramp floor and rise time (noting per-target vs shared clocks), live
 fire-rate-dependent first-tick share, idle delay and cooldown decay duration,

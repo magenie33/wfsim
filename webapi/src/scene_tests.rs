@@ -4044,6 +4044,12 @@ fn report_tracks_ammo_spent_recoil_clamp_and_ocucor_tendril_range() {
         "mods": ["ruinous_extension"],
     }));
     let rows = ocucor_panel["forms"][0]["stats"].as_array().unwrap();
+    assert_eq!(rows[0]["key"], "weakness_bonus");
+    let cov_row = rows.iter().find(|r| r["key"] == "attack_coverage").expect("attack_coverage row on Ocucor");
+    assert_eq!(cov_row["base"], "Up to 5 targets · 20 m + 4×20 m tendrils (40°)");
+    assert_eq!(cov_row["final"], "Up to 5 targets · 28 m + 4×28 m tendrils (40°)");
+    assert_eq!(cov_row["sources"][0]["mod"], "Ruinous Extension");
+    assert_eq!(cov_row["sources"][0]["value"], "+8m");
     let tendril_row = rows.iter().find(|r| r["key"] == "tendrils").expect("tendrils row on Ocucor");
     assert_eq!(tendril_row["base"], "4 (20 m, 40°)");
     assert_eq!(tendril_row["final"], "4 (28 m, 40°)");
@@ -4052,4 +4058,75 @@ fn report_tracks_ammo_spent_recoil_clamp_and_ocucor_tendril_range() {
     assert_eq!(ocucor_sim["attack_range"]["range_m"], 28.0);
     assert_eq!(ocucor_sim["attack_range"]["tendrils"]["max"], 4);
     assert_eq!(ocucor_sim["attack_range"]["tendrils"]["range_m"], 28.0);
+    assert_eq!(
+        ocucor_sim["attack_range"]["summary"],
+        "Up to 5 targets · 28 m + 4×28 m tendrils (40°)"
+    );
+
+    let akarius_panel = crate::panel::panel_json(&json!({
+        "weapon": "akarius_prime",
+        "mods": ["fulmination"],
+    }));
+    let ak_cov = akarius_panel["forms"][0]["stats"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["key"] == "attack_coverage")
+        .unwrap();
+    assert_eq!(ak_cov["base"], "Blast R 7.8 m");
+    assert!(ak_cov["final"].as_str().unwrap().starts_with("Blast R 9."));
+    assert_eq!(ak_cov["sources"][0]["mod"], "Fulmination");
+
+    let braton_panel = crate::panel::panel_json(&json!({
+        "weapon": "braton_prime",
+        "mods": ["primed_shred"],
+    }));
+    let br_cov = braton_panel["forms"][0]["stats"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["key"] == "attack_coverage")
+        .unwrap();
+    assert_eq!(br_cov["base"], "Single-target");
+    assert_eq!(br_cov["final"], "Pierce 2.2 m");
+    assert_eq!(br_cov["sources"][0]["mod"], "Primed Shred");
+
+    let nukor_panel = crate::panel::panel_json(&json!({
+        "weapon": "kuva_nukor",
+        "mods": ["ruinous_extension"],
+    }));
+    let nk_cov = nukor_panel["forms"][0]["stats"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["key"] == "attack_coverage")
+        .unwrap();
+    assert_eq!(nk_cov["base"], "Up to 3 targets · 29 m + 2×9 m chain");
+    assert_eq!(nk_cov["final"], "Up to 3 targets · 37 m + 2×9 m chain");
+
+    let zymos_panel = crate::panel::panel_json(&json!({
+        "weapon": "zymos",
+        "mods": [],
+    }));
+    let zy_cov = zymos_panel["forms"][0]["stats"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["key"] == "attack_coverage")
+        .unwrap();
+    assert_eq!(zy_cov["final"], "Blast R 3.3 m · +5×R 3 m spores");
+
+    let melee_panel = crate::panel::panel_json(&json!({
+        "weapon": "magistar",
+        "mods": ["primed_reach"],
+    }));
+    let ml_cov = melee_panel["forms"][0]["stats"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["key"] == "attack_coverage")
+        .unwrap();
+    assert!(ml_cov["base"].as_str().unwrap().starts_with("Sweep "));
+    assert_ne!(ml_cov["base"], ml_cov["final"]);
+    assert_eq!(ml_cov["sources"][0]["mod"], "Primed Reach");
 }

@@ -165,7 +165,8 @@ pub fn panel_json(v: &Value) -> Value {
     let forms: Vec<Value> = forms_list
         .iter()
         .map(|(label, meta, b)| {
-            form_section(label, meta, b, &resolve_for(b, &refs, policy, &panel_tenno), &inputs)
+            let unmodded = resolve_for(&base_for(v, b.weapon_id, &[]), &[], policy, &panel_tenno);
+            form_section(label, meta, b, &unmodded, &resolve_for(b, &refs, policy, &panel_tenno), &inputs)
         })
         .collect();
 
@@ -1167,6 +1168,39 @@ fn evolution_sources(
                     Some("innate, per status type on target".into()),
                 ));
             }
+            let v = def.gated_blast_radius(panel_tenno);
+            if v > 0.0 {
+                evo_src.push((
+                    "radius",
+                    name.clone(),
+                    fpct(v),
+                    Some("the same bucket the mods feed".into()),
+                ));
+            }
+            let v = def.melee_range_m(wfsim_engine::model::FormKind::Base);
+            if v > 0.0 {
+                evo_src.push((
+                    "melee_range",
+                    name.clone(),
+                    format!("+{} m", display_number(v)),
+                    None,
+                ));
+            }
+            for stat in [
+                wfsim_engine::model::IndirectStat::PunchThrough,
+                wfsim_engine::model::IndirectStat::BeamRange,
+                wfsim_engine::model::IndirectStat::BeamRangePercent,
+            ] {
+                let v = def.indirect_stat(stat);
+                if v != 0.0 {
+                    evo_src.push((
+                        "evo_indirect",
+                        name.clone(),
+                        stat.format(v),
+                        Some(format!("{stat:?}")),
+                    ));
+                }
+            }
         }
     }
 
@@ -1207,12 +1241,140 @@ fn evolution_sources(
     (evo_src, (evo_flat_bd, evo_flat_cc, evo_flat_sc, evo_flat_mag))
 }
 
+/// Human-readable multi-target & AoE coverage profile synthesized from a resolved
+/// weapon panel, shared between `/api/panel` (`base -> final`) and `/api/simulate`.
+pub(crate) fn format_attack_coverage(
+    p: &ResolvedPanel,
+    is_melee: bool,
+    compression_active: bool,
+) -> String {
+    let dm = display_number;
+    let mut parts: Vec<String> = Vec::new();
+    let multi_targets = if p.tendril_max > 0 {
+        Some(1 + p.tendril_max)
+    } else if let Some(b) = p.beam {
+        if b.beams_count > 1 {
+            Some(b.beams_count + b.chain_hops)
+        } else if b.chain_hops > 0 {
+            Some(1 + b.chain_hops)
+        } else {
+            None
+        }
+    } else {
+        None
+    };
+    if let Some(n) = multi_targets {
+        parts.push(format!("Up to {n} targets"));
+    }
+
+    if is_melee {
+        if let Some(mr) = p.melee_radius {
+            if mr.max_targets > 0 {
+                parts.push(format!("Up to {} targets", mr.max_targets));
+            }
+            parts.push(format!("Sweep {} m", dm(mr.radius_m)));
+        } else if p.range_m.is_finite() && p.range_m > 0.0 {
+            if p.follow_through.is_some() {
+                parts.push(format!("Sweep {} m", dm(p.range_m)));
+            } else {
+                parts.push(format!("{} m", dm(p.range_m)));
+            }
+        }
+    } else if p.tendril_max > 0 {
+        let reach = if p.range_m.is_finite() { dm(p.range_m) } else { "∞".into() };
+        parts.push(format!(
+            "{reach} m + {}×{} m tendrils ({}°)",
+            p.tendril_max,
+            dm(p.tendril_range_m),
+            dm(p.tendril_acquire_deg)
+        ));
+    } else if let Some(b) = p.beam.filter(|b| b.beams_count > 1) {
+        let acq = b.beams_range_m + (p.range_m - b.range_m);
+        parts.push(format!(
+            "{}×{} m auto-beams ({}°)",
+            b.beams_count,
+            dm(acq),
+            dm(b.beams_acquire_deg)
+        ));
+        if b.chain_hops > 0 {
+            parts.push(format!("+{}×{} m chain", b.chain_hops, dm(b.chain_range_m)));
+        }
+    } else if let Some(b) = p.beam.filter(|b| b.chain_hops > 0) {
+        let reach = if p.range_m.is_finite() { dm(p.range_m) } else { "∞".into() };
+        parts.push(format!(
+            "{reach} m + {}×{} m chain",
+            b.chain_hops,
+            dm(b.chain_range_m)
+        ));
+    } else if let Some(fo) = p.falloff {
+        parts.push(format!("{}–{} m", dm(fo.start_m), dm(fo.end_m)));
+    } else if p.range_m.is_finite() && (p.continuous || p.range_m <= 150.0) {
+        parts.push(format!("{} m", dm(p.range_m)));
+    }
+
+    let radial_r = p.radial.as_ref().and_then(|rad| {
+        let r = rad.radius_m
+            * match p.compression {
+                Some(c) if c.radius_lost_m > 0.0 && compression_active => {
+                    wfsim_engine::build::loadout::COMPRESSION_RADIUS_KEPT
+                }
+                _ => 1.0,
+            };
+        (r > 0.0).then_some(r)
+    }).or_else(|| p.beam.and_then(|b| (b.damage_radius_m > 0.0).then_some(b.damage_radius_m)));
+    if let Some(r) = radial_r {
+        parts.push(format!("Blast R {} m", dm(r)));
+    }
+    if let Some(cl) = p.cluster.as_ref().filter(|c| c.count > 0.0 && c.blast.radius_m > 0.0) {
+        parts.push(format!("+{}×R {} m bomblets", dm(cl.count), dm(cl.blast.radius_m)));
+    }
+    if let Some(sp) = p
+        .embed
+        .as_ref()
+        .and_then(|e| e.spores.as_ref())
+        .filter(|s| s.count > 0 && s.blast.radius_m > 0.0)
+    {
+        parts.push(format!("+{}×R {} m spores", sp.count, dm(sp.blast.radius_m)));
+    }
+    if let Some(l) = p.lingering.as_ref().filter(|l| l.radius_m.is_finite() && l.radius_m > 0.0) {
+        parts.push(format!("Field R {} m", dm(l.radius_m)));
+    }
+
+    if p.infinite_body_punch_through {
+        parts.push("Body pierce ∞".to_string());
+    } else if p.punch_through_m > 1e-4 {
+        parts.push(format!("Pierce {} m", dm(p.punch_through_m)));
+    }
+
+    let has_aoe = multi_targets.is_some()
+        || radial_r.is_some()
+        || p.cluster.as_ref().is_some_and(|c| c.count > 0.0 && c.blast.radius_m > 0.0)
+        || p.embed
+            .as_ref()
+            .and_then(|e| e.spores.as_ref())
+            .is_some_and(|s| s.count > 0 && s.blast.radius_m > 0.0)
+        || p.lingering.as_ref().is_some_and(|l| l.radius_m.is_finite() && l.radius_m > 0.0)
+        || p.infinite_body_punch_through
+        || p.punch_through_m > 1e-4
+        || is_melee;
+
+    if !has_aoe {
+        if parts.is_empty() {
+            parts.push("Single-target".to_string());
+        } else {
+            parts.insert(0, "Single-target".to_string());
+        }
+    }
+    parts.join(" · ")
+}
+
 /// One stats section per form; its params are `base` / `panel` so every row
 /// reads the ACTIVE form's numbers.
 fn form_section(
     label: &'static str,
     meta: &str,
     base: &WeaponBase,
+    unmodded_panel: &ResolvedPanel,
     panel: &ResolvedPanel,
     inputs: &SectionInputs,
 ) -> Value {
@@ -2176,6 +2338,78 @@ fn form_section(
         } else { "Base weak-point coefficient unavailable for this weapon." },
         "sources": [],
     }));
+    {
+        let is_melee = info.slot == "melee";
+        let comp_active = inputs.arcane_fx.compression_damage_per_m > 0.0;
+        let base_cov = format_attack_coverage(unmodded_panel, is_melee, false);
+        let final_cov = format_attack_coverage(panel, is_melee, comp_active);
+        let mut cov_sources: Vec<Value> = Vec::new();
+        let has_radius_target = panel.radial.is_some()
+            || panel.beam.is_some_and(|b| b.damage_radius_m > 0.0)
+            || panel.lingering.is_some()
+            || panel.cluster.is_some();
+        if has_radius_target {
+            for s in sources("radius", None) {
+                cov_sources.push(json!({ "mod": s["mod"], "value": s["value"], "note": s["note"] }));
+            }
+        }
+        let has_beam_reach = base.continuous || base.tendril_max > 0;
+        if has_beam_reach {
+            for stat in [
+                wfsim_engine::model::IndirectStat::BeamRangePercent,
+                wfsim_engine::model::IndirectStat::BeamRange,
+            ] {
+                let tag = format!("{stat:?}");
+                for (k, name, v, note) in evo_src {
+                    if *k == "evo_indirect" && note.as_deref() == Some(tag.as_str()) {
+                        cov_sources.push(json!({ "mod": name, "value": v }));
+                    }
+                }
+                for s in indirect_sources(stat) {
+                    cov_sources.push(s);
+                }
+            }
+        }
+        if panel.punch_through_m > unmodded_panel.punch_through_m + 1e-6 {
+            let tag = format!("{:?}", wfsim_engine::model::IndirectStat::PunchThrough);
+            for (k, name, v, note) in evo_src {
+                if *k == "evo_indirect" && note.as_deref() == Some(tag.as_str()) {
+                    cov_sources.push(json!({ "mod": name, "value": v }));
+                }
+            }
+            for s in indirect_sources(wfsim_engine::model::IndirectStat::PunchThrough) {
+                cov_sources.push(s);
+            }
+        }
+        if is_melee {
+            for (k, name, v, _) in evo_src {
+                if *k == "melee_range" {
+                    cov_sources.push(json!({ "mod": name, "value": v }));
+                }
+            }
+            for m in refs {
+                for e in &m.effects {
+                    match e {
+                        wfsim_engine::model::ModEffect::MeleeRange(v) => {
+                            cov_sources.push(json!({ "mod": m.name, "value": format!("+{} m", display_number(*v)) }));
+                        }
+                        wfsim_engine::model::ModEffect::AdditionalTargets(v) => {
+                            cov_sources.push(json!({ "mod": m.name, "value": format!("+{v:.0} targets") }));
+                        }
+                        _ => {}
+                    }
+                }
+            }
+        }
+        weapon_rows.insert(1, json!({
+            "key": "attack_coverage",
+            "label": "Attack range",
+            "base": base_cov,
+            "final": final_cov,
+            "note": "Build-determined multi-target, area-of-effect, and linear punch-through coverage profile.",
+            "sources": cov_sources,
+        }));
+    }
 
     // A damage vector as displayed rows: type, amount, share of the total.
     let vector_rows = |v: &wfsim_engine::rules::damage::DamageVector| {

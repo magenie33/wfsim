@@ -3372,7 +3372,22 @@ ui:
   "Camera Recoil": "鏡頭後座力"
   "Kills spawn homing energy tendrils up to the cap; beam-range mods extend tendril reach, and reloading or emptying the magazine clears them.": "擊殺會生成自動索敵的能量觸鬚直至上限；光束射程 Mod 可延長觸鬚射程，裝填或打空彈匣會清空全部觸鬚。"
   "Per-shot upward camera pitch kick and horizontal random jitter; recoil reductions clamp at 0°.": "單發鏡頭上跳角度與水平隨機抖動幅度；後座力降低在 0° 處截斷。"
+  "Build-determined multi-target, area-of-effect, and linear punch-through coverage profile.": "由配裝決定的多目標鎖敵、範圍爆炸/駐留與直線穿透覆蓋規格。"
+  "Single-target": "單點直射"
+  "Body pierce ∞": "無限軀體穿透"
 effect_phrases:
+  - ["Up to ([0-9]+) targets", "最多 $1 目標"]
+  - ["([0-9.]+)×([0-9.]+) m tendrils \\(([0-9.]+)°\\)", "$1×$2m 觸鬚 ($3°)"]
+  - ["([0-9.]+)×([0-9.]+) m auto-beams \\(([0-9.]+)°\\)", "$1×$2m 自動光束 ($3°)"]
+  - ["([0-9.]+)×([0-9.]+) m chain", "$1×$2m 連鎖"]
+  - ["Blast R ([0-9.]+) m", "爆炸 R $1 m"]
+  - ["\\+([0-9.]+)×R ([0-9.]+) m bomblets", "+$1×R $2 m 子母彈"]
+  - ["\\+([0-9.]+)×R ([0-9.]+) m spores", "+$1×R $2 m 追蹤孢子"]
+  - ["Field R ([0-9.]+) m", "駐留場 R $1 m"]
+  - ["Body pierce ∞", "無限軀體穿透"]
+  - ["Pierce ([0-9.]+) m", "穿透 $1 m"]
+  - ["Sweep ([0-9.]+) m", "揮砍 $1 m"]
+  - ["\\bSingle-target\\b", "單點直射"]
   - ["^slot ([0-9]+) is fixed to different mods in the start and final requirements$", "起點與最終要求在第 $1 槽固定了不同的 MOD"]
   - ["^arcane seat ([0-9]+) conflicts with the final requirements$", "第 $1 個賦能槽位的 pin 與最終要求衝突"]
   - ["^no free slot for the mod required by the start at slot ([0-9]+)$", "沒有空餘槽位可容納起點第 $1 槽要求保留的 MOD"]

@@ -3609,7 +3609,22 @@ ui:
   "Missile homing is not modelled; projectiles fly straight along their fan rays.": "导弹自动追踪未建模；弹体沿扇形射线直线飞行。"
   "The explosion's falloff is not published, so no radial falloff is applied.": "爆炸衰减未公开，因此未施加范围衰减。"
   "In-flight homing before first impact is not modelled; bounce-seeking after impact is simulated.": "首次命中前的飞行追踪未建模；命中后的弹跳索敌已模拟。"
+  "Build-determined multi-target, area-of-effect, and linear punch-through coverage profile.": "由配装决定的多目标锁敌、范围爆炸/驻留与直线穿透覆盖规格。"
+  "Single-target": "单点直射"
+  "Body pierce ∞": "无限躯体穿透"
 effect_phrases:
+  - ['Up to ([0-9]+) targets', '最多 $1 目标']
+  - ['([0-9.]+)×([0-9.]+) m tendrils \(([0-9.]+)°\)', '$1×$2m 触须 ($3°)']
+  - ['([0-9.]+)×([0-9.]+) m auto-beams \(([0-9.]+)°\)', '$1×$2m 自动光束 ($3°)']
+  - ['([0-9.]+)×([0-9.]+) m chain', '$1×$2m 连锁']
+  - ['Blast R ([0-9.]+) m', '爆炸 R $1 m']
+  - ['\+([0-9.]+)×R ([0-9.]+) m bomblets', '+$1×R $2 m 子母弹']
+  - ['\+([0-9.]+)×R ([0-9.]+) m spores', '+$1×R $2 m 追踪孢子']
+  - ['Field R ([0-9.]+) m', '驻留场 R $1 m']
+  - ['Body pierce ∞', '无限躯体穿透']
+  - ['Pierce ([0-9.]+) m', '穿透 $1 m']
+  - ['Sweep ([0-9.]+) m', '挥砍 $1 m']
+  - ['\bSingle-target\b', '单点直射']
   - ['^slot ([0-9]+) is fixed to different mods in the start and final requirements$', '起点与最终要求在第 $1 槽固定了不同的 MOD']
   - ['^arcane seat ([0-9]+) conflicts with the final requirements$', '第 $1 个赋能槽位的 pin 与最终要求冲突']
   - ['^no free slot for the mod required by the start at slot ([0-9]+)$', '没有空余槽位可容纳起点第 $1 槽要求保留的 MOD']

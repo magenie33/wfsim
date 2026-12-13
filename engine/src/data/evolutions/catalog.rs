@@ -161,6 +161,41 @@ impl EvolutionDef {
             })
             .sum()
     }
+
+    /// Σ blast-radius bonus this perk grants `tenno` when its gate holds (`Overcharge Blast`).
+    pub fn gated_blast_radius(&self, tenno: &crate::data::tenno::Tenno) -> f64 {
+        self.active_effects()
+            .filter_map(|e| match e {
+                EvoEffect::GatedByTenno { gate, grant, value }
+                    if *grant == crate::model::GatedGrant::BlastRadius && gate.holds(tenno) =>
+                {
+                    Some(*value)
+                }
+                _ => None,
+            })
+            .sum()
+    }
+
+    /// Σ melee-range addition in metres (`+X Range` / `+X Slide Range` on slide forms).
+    pub fn melee_range_m(&self, form: crate::model::FormKind) -> f64 {
+        self.active_effects()
+            .filter_map(|e| match e {
+                EvoEffect::MeleeRange(v) => Some(*v),
+                EvoEffect::SlideRange(v) if form == crate::model::FormKind::Slide => Some(*v),
+                _ => None,
+            })
+            .sum()
+    }
+
+    /// Σ indirect stat bonus (`IndirectStat::PunchThrough`, `BeamRange`, `BeamRangePercent`, etc.).
+    pub fn indirect_stat(&self, want: crate::model::IndirectStat) -> f64 {
+        self.active_effects()
+            .filter_map(|e| match e {
+                EvoEffect::Indirect(stat, v) if *stat == want => Some(*v),
+                _ => None,
+            })
+            .sum()
+    }
 }
 
 /// Every embedded yaml under data/evolutions (cached).

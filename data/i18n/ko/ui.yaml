@@ -294,7 +294,22 @@ ui:
   "Camera Recoil": "카메라 반동"
   "Kills spawn homing energy tendrils up to the cap; beam-range mods extend tendril reach, and reloading or emptying the magazine clears them.": "처치 시 상한까지 유도 에너지 촉수를 생성합니다. 광선 사거리 모드가 촉수 사거리를 늘리며, 재장전하거나 탄창을 비우면 모든 촉수가 사라집니다."
   "Per-shot upward camera pitch kick and horizontal random jitter; recoil reductions clamp at 0°.": "발당 카메라 상향 반동 각도 및 수평 무작위 흔들림 (반동 감소는 0°에서 하한 고정)."
+  "Build-determined multi-target, area-of-effect, and linear punch-through coverage profile.": "빌드에 따라 결정되는 다중 표적 포착, 범위 폭발 및 직선 관통 커버리지 규격."
+  "Single-target": "단일 직사"
+  "Body pierce ∞": "무한 신체 관통"
 effect_phrases:
+  - ["Up to ([0-9]+) targets", "최대 $1 표적"]
+  - ["([0-9.]+)×([0-9.]+) m tendrils \\(([0-9.]+)°\\)", "$1×$2m 촉수 ($3°)"]
+  - ["([0-9.]+)×([0-9.]+) m auto-beams \\(([0-9.]+)°\\)", "$1×$2m 자동 광선 ($3°)"]
+  - ["([0-9.]+)×([0-9.]+) m chain", "$1×$2m 연쇄"]
+  - ["Blast R ([0-9.]+) m", "폭발 R $1 m"]
+  - ["\\+([0-9.]+)×R ([0-9.]+) m bomblets", "+$1×R $2 m 자탄"]
+  - ["\\+([0-9.]+)×R ([0-9.]+) m spores", "+$1×R $2 m 유도 포자"]
+  - ["Field R ([0-9.]+) m", "장판 R $1 m"]
+  - ["Body pierce ∞", "무한 신체 관통"]
+  - ["Pierce ([0-9.]+) m", "관통 $1 m"]
+  - ["Sweep ([0-9.]+) m", "베기 $1 m"]
+  - ["\\bSingle-target\\b", "단일 직사"]
   - ["\\bCritical Chance\\b", "치명타 확률"]
   - ["\\bCritical Damage\\b", "치명타 피해"]
   - ["\\bStatus Chance\\b", "상태 이상 확률"]

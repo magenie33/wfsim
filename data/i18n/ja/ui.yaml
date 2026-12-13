@@ -294,7 +294,22 @@ ui:
   "Camera Recoil": "カメラリコイル"
   "Kills spawn homing energy tendrils up to the cap; beam-range mods extend tendril reach, and reloading or emptying the magazine clears them.": "キル時に自動追尾するエネルギー触手を上限まで生成します。ビーム射程MODで触手の射程が伸び、リロードまたはマガジン消費時にすべて消失します。"
   "Per-shot upward camera pitch kick and horizontal random jitter; recoil reductions clamp at 0°.": "1発ごとのカメラ上方向跳ね上がりと水平方向のランダムブレ（リコイル軽減の下限は 0°）。"
+  "Build-determined multi-target, area-of-effect, and linear punch-through coverage profile.": "ビルドに応じた複数ターゲット自動捕捉・範囲爆発・貫通の攻撃カバープロファイル。"
+  "Single-target": "単体直射"
+  "Body pierce ∞": "敵貫通 ∞"
 effect_phrases:
+  - ["Up to ([0-9]+) targets", "最大 $1 体"]
+  - ["([0-9.]+)×([0-9.]+) m tendrils \\(([0-9.]+)°\\)", "$1×$2m 触手 ($3°)"]
+  - ["([0-9.]+)×([0-9.]+) m auto-beams \\(([0-9.]+)°\\)", "$1×$2m 自動ビーム ($3°)"]
+  - ["([0-9.]+)×([0-9.]+) m chain", "$1×$2m 連鎖"]
+  - ["Blast R ([0-9.]+) m", "爆発 R $1 m"]
+  - ["\\+([0-9.]+)×R ([0-9.]+) m bomblets", "+$1×R $2 m 子弾"]
+  - ["\\+([0-9.]+)×R ([0-9.]+) m spores", "+$1×R $2 m 追尾胞子"]
+  - ["Field R ([0-9.]+) m", "持続領域 R $1 m"]
+  - ["Body pierce ∞", "敵貫通 ∞"]
+  - ["Pierce ([0-9.]+) m", "貫通 $1 m"]
+  - ["Sweep ([0-9.]+) m", "範囲 $1 m"]
+  - ["\\bSingle-target\\b", "単体直射"]
   - ["\\bCritical Chance\\b", "クリティカル率"]
   - ["\\bCritical Damage\\b", "クリティカルダメージ"]
   - ["\\bStatus Chance\\b", "状態異常確率"]
