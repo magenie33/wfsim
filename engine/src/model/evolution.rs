@@ -172,6 +172,7 @@ pub enum EvoEffect {
     /// Capacity to 195") — a set, not an add, so it cannot ride the additive
     /// indirect bucket.
     AmmoMaxSet(f64),
+    FlatBaseAmmoMax(f64),
     /// Adds whole rounds to the BASE magazine, before magazine mods (Torid's
     /// Extended Volley: +9 on a base of 5). Explicitly NOT the Incarnon form's
     /// charge-backed magazine — "Does not apply to Incarnon Form's Magazine" —

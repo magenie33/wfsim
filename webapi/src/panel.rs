@@ -1010,6 +1010,9 @@ fn mod_sources(
                 if fx.recoil_bonus != 0.0 {
                     src.push(("indirect", def.name.clone(), fx.recoil_bonus, Some("Recoil".into())));
                 }
+                if fx.accuracy_bonus != 0.0 {
+                    src.push(("indirect", def.name.clone(), fx.accuracy_bonus, Some("Accuracy".into())));
+                }
             }
         }
         for b in arc.buffs.iter() {
@@ -1967,6 +1970,13 @@ fn form_section(
         .map(|(_, v)| *v)
         .sum::<f64>()
         + inputs.arcane_fx.recoil_bonus;
+    let accuracy_mod_total = panel
+        .indirect
+        .iter()
+        .filter(|(s, _)| *s == wfsim_engine::model::IndirectStat::Accuracy)
+        .map(|(_, v)| *v)
+        .sum::<f64>()
+        + inputs.arcane_fx.accuracy_bonus;
     for (stat, total) in &panel.indirect {
         // PUNCH THROUGH IS REPORTED RESOLVED, below — this bucket is the
         // raw sum of what the mods GRANT, and since 2026-08-17 that is not
@@ -1978,6 +1988,7 @@ fn form_section(
             *stat,
             wfsim_engine::model::IndirectStat::PunchThrough
                 | wfsim_engine::model::IndirectStat::Recoil
+                | wfsim_engine::model::IndirectStat::Accuracy
         ) {
             continue;
         }
@@ -1994,6 +2005,16 @@ fn form_section(
             json!({ "key": "indirect", "label": stat.label(), "base": "—",
         "final": stat.format(*total), "sources": indirect_sources(*stat) }),
         );
+    }
+    if accuracy_mod_total.abs() > 1e-9 {
+        let stat = wfsim_engine::model::IndirectStat::Accuracy;
+        indirect_rows.push(json!({
+            "key": "indirect",
+            "label": stat.label(),
+            "base": "—",
+            "final": stat.format(accuracy_mod_total),
+            "sources": indirect_sources(stat),
+        }));
     }
     if recoil_mod_total.abs() > 1e-9 {
         let stat = wfsim_engine::model::IndirectStat::Recoil;

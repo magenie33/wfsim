@@ -10,16 +10,12 @@ base_form_only: true
 selection: choose_one
 
 effects:
-  # AN EDGE, NOT A GAP — see docs/UNMODELLED.md. VERBATIM (Laetum):
-  #   * On Headshot: '''+40%''' Ammo Efficiency for '''6''' seconds.
-  #   * Does not affect Incarnon Form
-  #
-  # The TRIGGER is fully modelled — headshots are the one thing this arena
-  # measures most carefully — so the only thing out of reach is the payload:
-  # the reserve is infinite, and ammo efficiency buys nothing against it.
-  - kind: out_of_scope
-    clause: "On Headshot: +40% Ammo Efficiency for 6 seconds"
-    reason: infinite_ammo
+  - kind: stacking_buff
+    trigger: headshot
+    grants: ammo_efficiency
+    per_stack: 0.40
+    max_stacks: 1
+    duration_seconds: 6.0
 
 source:
   url: https://wiki.warframe.com/w/Laetum

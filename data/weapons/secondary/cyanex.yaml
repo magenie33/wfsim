@@ -75,7 +75,7 @@ attack:
     damage: { gas: 41 }   # total 41
 
 unmodeled:
-- The projectiles home on enemies (wiki); shots here already land where aimed, so homing adds nothing.
+- In-flight homing before first impact is not modelled; bounce-seeking after impact is simulated.
 
 source:
   url: https://wiki.warframe.com/w/Cyanex

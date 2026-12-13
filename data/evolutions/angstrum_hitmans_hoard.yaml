@@ -10,10 +10,8 @@ base_form_only: true
 selection: choose_one
 
 effects:
-  # see notes: edge_gap_see_docs
-  - kind: out_of_scope
-    clause: "Increase Base Ammo Capacity by +9"
-    reason: infinite_ammo
+  - kind: flat_base_ammo_max
+    value: 9.0
 
 source:
   url: https://wiki.warframe.com/w/Angstrum_Incarnon_Genesis

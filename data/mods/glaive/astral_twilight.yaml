@@ -24,7 +24,6 @@ combos:
   slide:
     tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/GlaiveCmbTwoMeleeTree
     context: CC_SLIDING
-effects:
-- kind: out_of_scope
+effects: []
 source:
   url: https://wiki.warframe.com/w/Astral_Twilight

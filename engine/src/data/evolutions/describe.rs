@@ -275,6 +275,7 @@ impl EvolutionDef {
                     }
                 }
                 EvoEffect::AmmoMaxSet(v) => format!("ammo reserve set to {v:.0}"),
+                EvoEffect::FlatBaseAmmoMax(v) => format!("+{v:.0} base ammo reserve"),
                 EvoEffect::FlatBaseStatusChance(v) => format!(
                     "+{:.0}% BASE status chance (status mods multiply it)",
                     v * 100.0
@@ -392,6 +393,9 @@ impl EvolutionDef {
                         ),
                         G::ProjectileSpeed => {
                             format!("+{:.0}% projectile speed", value * 100.0)
+                        }
+                        G::BlastRadius => {
+                            format!("+{:.0}% blast radius", value * 100.0)
                         }
                     };
                     format!("{what} {}", gate.describe())

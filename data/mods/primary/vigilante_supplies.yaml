@@ -8,11 +8,7 @@ exilus: true
 internal_name: /Lotus/Upgrades/Mods/Sets/Vigilante/PrimaryVigilanteSuppliesMod
 description: "Converts Secondary ammo pickups to X% of Ammo Pick Up."
 
-# A PICKUP conversion, not an ammo-reserve bonus: it changes what a secondary
-# ammo drop is worth to this weapon. The sim has no pickups in it, so the
-# effect is unmodeled and the mod contributes nothing on its own - its whole
-# value here is being a Vigilante member in the exilus slot, where it costs a
-# build nothing to carry.
+# Converts secondary ammo pickups into primary ammo at 5..30% of Ammo Pick Up.
 effects:
   # see notes: 2d_groundwork_real_stat
   - kind: ammo_conversion

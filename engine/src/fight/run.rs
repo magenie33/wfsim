@@ -1874,7 +1874,9 @@ pub fn run_once_traced(
             let kick = rec_prof.shot_for(
                 active.tenno.state.aiming,
                 spool_frac,
-                active.recoil_reduction + support,
+                active.recoil_reduction
+                    + support
+                    + buff_total(active, crate::model::BuffGrant::Recoil, &mut me.buff_stacks, t),
             );
             r.recoil_pitch_deg += kick.pitch_deg;
             r.recoil_yaw_sum_deg += kick.yaw_deg;

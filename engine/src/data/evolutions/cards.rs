@@ -214,6 +214,7 @@ impl EvolutionDef {
 
                 | EvoEffect::Indirect(..)
                 | EvoEffect::AmmoMaxSet(_)
+                | EvoEffect::FlatBaseAmmoMax(_)
                 | EvoEffect::FlatBaseDamage(_)
                 | EvoEffect::FlatBaseCritChance(_)
                 | EvoEffect::FlatBaseMultishot(_)
@@ -279,10 +280,16 @@ pub(super) fn stacking_card_id(
         (T::StatusApplied, G::BaseDamage) => "on_status_damage",
         (T::Headshot, G::FireRate) => "on_headshot_fire_rate",
         (T::Headshot, G::BaseDamage) => "on_headshot_damage",
+        (T::Headshot, G::Accuracy) => "on_headshot_accuracy",
+        (T::Headshot, G::Recoil) => "on_headshot_recoil",
+        (T::Headshot, G::AmmoEfficiency) => "on_headshot_ammo_efficiency",
+        (T::Headshot, G::InfiniteAmmo) => "on_headshot_infinite_ammo",
         (T::ConsecutiveHeadshot, G::FlatBaseDamage) => "on_weakpoint_streak_damage",
         (T::ConsecutiveHeadshot, G::HeadshotDamage) => "on_weakpoint_streak_headshot_damage",
         (T::BurstHeadshot, G::FlatBaseDamage) => "on_burst_headshot_damage",
         (T::Hit, G::FlatBaseDamage) => "on_hit_damage",
+        (T::Hit, G::Accuracy) => "on_hit_accuracy",
+        (T::Hit, G::Recoil) => "on_hit_recoil",
         (T::PlainHit, G::BaseDamage) => "on_plain_hit_damage",
         (T::ReloadComplete, G::BaseDamage) => "on_reload_damage",
         (T::ReloadComplete, G::FireRate) => "on_reload_fire_rate",
@@ -295,6 +302,7 @@ pub(super) fn stacking_card_id(
         (T::PierceThreeTargets, G::AmmoEfficiency) => "on_pierce_three_ammo_efficiency",
         (T::PunchThrough, G::CritChance) => "on_punch_through_crit_chance",
         (T::PunchThrough, G::FireRate) => "on_punch_through_fire_rate",
+        (T::PunchThrough, G::BaseDamage) => "on_punch_through_damage",
         (T::Crit, G::StatusDamage) => "on_crit_status_damage",
         // THE FROZEN ID of Fevered Frenzy's card, the only buff on this pair.
         (T::AbilityCast, G::Multishot) => "evo_multishot",

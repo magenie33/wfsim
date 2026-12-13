@@ -72,19 +72,23 @@ pub fn of_builtin(id: &str) -> Option<Option<&'static str>> {
         // An Eximus weak point is a weak point.
         "on_headshot_cc" | "on_eximus_weakpoint_bd" | "on_headshot_fire_rate"
         | "on_headshot_damage" | "on_headshot_reload_speed" | "on_burst_headshot_damage"
+        | "on_headshot_accuracy" | "on_headshot_recoil" | "on_headshot_ammo_efficiency"
+        | "on_headshot_infinite_ammo"
         // Leaded Gas, whose one window carries an element and a status bonus.
         | "on_weakpoint_element" => "headshot",
         "evo_headshot_streak" | "on_weakpoint_streak_damage"
         | "on_weakpoint_streak_headshot_damage" => "consecutive_headshot",
         // A landing hit, whatever it lands on: the shot combo counter,
         // Hata-Satya's pile, Secondary Enervate's.
-        "sniper_combo" | "crit_per_hit" | "arcane:secondary_enervate" | "on_hit_damage" => "hit",
+        "sniper_combo" | "crit_per_hit" | "arcane:secondary_enervate" | "on_hit_damage"
+        | "on_hit_accuracy" | "on_hit_recoil" => "hit",
         // Valkyr's Rage: melee hits and kills.
         "valkyr_rage" => "hit",
         "on_plain_hit_damage" => "plain_hit",
         "on_crit_status_damage" => "crit",
         "on_pierce_three_ammo_efficiency" => "pierce_three_targets",
-        "on_punch_through_crit_chance" | "on_punch_through_fire_rate" => "punch_through",
+        "on_punch_through_crit_chance" | "on_punch_through_fire_rate"
+        | "on_punch_through_damage" => "punch_through",
         "on_reload_fr" | "on_reload_bd" | "on_reload_damage" | "on_reload_fire_rate"
         | "per_shell_fire_rate" => "reload_complete",
         "evo_reload_damage" | "on_empty_reload_damage"

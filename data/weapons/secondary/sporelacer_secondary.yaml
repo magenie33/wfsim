@@ -90,9 +90,7 @@ attack:
       falloff_reduction: 0.20
 
 unmodeled:
-- 'The Condition Overload catalog prices this weapon''s term on a fixed 57 damage whatever the grip, which cannot be expressed as a share of the direct hit. The direct hit takes the ordinary term on its own Impact instead: none on the default Gibber grip, 261 on Haymaker.'
 - The projectile falls off from 13 m to 26 m to an unpublished amount, so no falloff is applied.
-- The sac arcs heavily, reduced by Projectile Speed; not modelled.
 
 source:
   url: https://wiki.warframe.com/w/Sporelacer

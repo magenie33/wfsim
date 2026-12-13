@@ -24,7 +24,6 @@ combos:
   slide:
     tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/GlaiveCmbOneMeleeTree
     context: CC_SLIDING
-effects:
-- kind: out_of_scope
+effects: []
 source:
   url: https://wiki.warframe.com/w/Gleaming_Talon

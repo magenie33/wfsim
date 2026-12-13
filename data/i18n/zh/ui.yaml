@@ -3604,6 +3604,11 @@ ui:
   "Camera Recoil": "镜头后坐力"
   "Kills spawn homing energy tendrils up to the cap; beam-range mods extend tendril reach, and reloading or emptying the magazine clears them.": "击杀会生成自动索敌的能量触须直至上限；光束射程 Mod 可延长触须射程，装填或打空弹匣会清空全部触须。"
   "Per-shot upward camera pitch kick and horizontal random jitter; recoil reductions clamp at 0°.": "单发镜头上跳角度与水平随机抖动幅度；后坐力降低在 0° 处截断。"
+  "stun and finisher opening within range": "近距离眩晕与处决开启"
+  "Missile homing is not modelled; projectiles fly straight along their spread rays.": "导弹自动追踪未建模；弹体沿各自散射射线直线飞行。"
+  "Missile homing is not modelled; projectiles fly straight along their fan rays.": "导弹自动追踪未建模；弹体沿扇形射线直线飞行。"
+  "The explosion's falloff is not published, so no radial falloff is applied.": "爆炸衰减未公开，因此未施加范围衰减。"
+  "In-flight homing before first impact is not modelled; bounce-seeking after impact is simulated.": "首次命中前的飞行追踪未建模；命中后的弹跳索敌已模拟。"
 effect_phrases:
   - ['^slot ([0-9]+) is fixed to different mods in the start and final requirements$', '起点与最终要求在第 $1 槽固定了不同的 MOD']
   - ['^arcane seat ([0-9]+) conflicts with the final requirements$', '第 $1 个赋能槽位的 pin 与最终要求冲突']

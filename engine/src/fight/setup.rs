@@ -1395,7 +1395,16 @@ impl FightParams {
                 .map(|(_, v)| v)
                 .sum::<f64>();
         let recoil_bonus = arcane.recoil_bonus;
+        let accuracy_bonus = arcane.accuracy_bonus;
         let live_accuracy = panel.stacking_buffs.iter().any(|b| b.grant == crate::model::BuffGrant::Accuracy);
+        let scaled_spread = panel.spread_scaling.map(|mut s| {
+            s.accuracy_bonus += accuracy_bonus;
+            s
+        });
+        let spread = match (panel.spread, scaled_spread) {
+            (Some(_), Some(s)) if accuracy_bonus != 0.0 => Some(s.resolved(0.0)),
+            (sp, _) => sp,
+        };
         Self {
             // NOBODY ELSE ACTS UNLESS A CALLER SAYS SO. Another seat is another
             // BUILD, and this constructor was handed one.
@@ -1427,8 +1436,8 @@ impl FightParams {
             blob: panel.blob,
             embed: panel.embed,
             falloff: panel.falloff,
-            spread: panel.spread,
-            spread_scaling: panel.spread_scaling.filter(|s| {
+            spread,
+            spread_scaling: scaled_spread.filter(|s| {
                 (arena.scene_3d.is_some() && s.runtime != crate::model::SpreadRuntime::default())
                     || s.runtime.charge_attenuation.is_some()
                     || live_accuracy

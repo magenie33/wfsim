@@ -23,7 +23,6 @@ combos:
   slide:
     tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/StaffCmbOneMeleeTree
     context: CC_SLIDING
-effects:
-- kind: out_of_scope
+effects: []
 source:
   url: https://wiki.warframe.com/w/Clashing_Forest

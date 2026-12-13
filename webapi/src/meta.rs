@@ -199,7 +199,9 @@ fn mods_json(p: &[ModDef]) -> Vec<Value> {
                 // it worked and did nothing.
                 "not_modeled": m.unmodeled && m.effects.is_empty(),
                 "lower_ranks_unmodelled": wfsim_engine::data::mods::lower_ranks_unmodelled(m.id),
-                "out_of_scope": m.out_of_scope,
+                "out_of_scope": m.out_of_scope
+                    && m.stance.is_none()
+                    && m.effects.iter().all(|e| matches!(e, ModEffect::Indirect(..))),
                 // ...and the PARTLY modelled case, which neither flag above can
                 // say: Winds of Purity lands its Purity radial and does not
                 // model its life steal, so calling the whole card unmodelled

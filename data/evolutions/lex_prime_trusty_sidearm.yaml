@@ -17,10 +17,10 @@ effects:
   # from: "Increase Base Damage by +20"
   - kind: flat_base_damage
     value: 20.0
-  # see notes: edge_gap_see_docs
-  - kind: out_of_scope
-    clause: "With Channeled Ability active: +60% Ammo Efficiency"
-    reason: infinite_ammo
+  - kind: gated_by_tenno
+    condition: channeling
+    grants: ammo_efficiency
+    value: 0.60
 
 source:
   url: https://wiki.warframe.com/w/Lex_Incarnon_Genesis

@@ -27,7 +27,6 @@ combos:
   heavy:
     tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/ClawCmbThreeMeleeTree
     context: CC_GROUND_HEAVY
-effects:
-- kind: out_of_scope
+effects: []
 source:
   url: https://wiki.warframe.com/w/Four_Riders

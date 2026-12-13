@@ -76,17 +76,11 @@ pub fn arc_condition(v: &Value) -> Option<ArcCondition> {
     Some(match s {
         "target_has_10_radiation_stacks" => ArcCondition::TargetRadiationStacks(10),
         "sliding_or_aim_gliding" => ArcCondition::Tenno(crate::model::TennoCondition::SlidingOrAimGliding),
+        "airborne" => ArcCondition::Tenno(crate::model::TennoCondition::Airborne),
         // The Tenno states still ASSUMED, NAMED rather than matched by shape: a
         // new one has to be added here, which is the whole mechanism.
         "overshields"
-        | "buffing_ally_warframes"
-        // AIRBORNE, which is the same family: a state of the TENNO that this
-        // arena does not model, so the house reading treats it as satisfied. It
-        // costs nothing to be optimistic here because Pax Soar's three grants —
-        // accuracy, recoil and aim glide — all pay zero either way; the gate is
-        // recorded so that the day one of them can be paid, the condition is
-        // already the right kind.
-        | "airborne" => ArcCondition::AssumedTennoState,
+        | "buffing_ally_warframes" => ArcCondition::AssumedTennoState,
         other => ArcCondition::Unknown(other.to_string()),
     })
 }
@@ -179,8 +173,19 @@ pub(super) fn effect(v: &Value, max_rank: u32) -> Option<ArcEffect> {
             unlocks_at: u(v, "unlocks_at_rank"),
         },
         "recoil_reduction" => ArcEffect::Recoil {
-            value: -f(v, "rankMax").unwrap_or(0.0).abs(),
+            scale: scale(v, max_rank),
             unlocks_at: u(v, "unlocks_at_rank"),
+            when: match arc_condition(v) {
+                Some(ArcCondition::Tenno(c)) => Some(c),
+                _ => None,
+            },
+        },
+        "accuracy_bonus" => ArcEffect::Accuracy {
+            scale: scale(v, max_rank),
+            when: match arc_condition(v) {
+                Some(ArcCondition::Tenno(c)) => Some(c),
+                _ => None,
+            },
         },
         "per_status_damage_bonus" => ArcEffect::PerColdDamage {
             scale: scale(v, max_rank),

@@ -565,7 +565,8 @@ pub(super) fn launch<'p>(
     let scene = if let Some(recoil)=scene.input().recoil {
         let before=me.bespoke.last_recoil.map_or(0.,|(at,kick)| (kick-(l.t-at)*recoil.recovery_deg_per_second).max(0.));
         let support = if l.t < me.windows.support_until {0.5} else {0.};
-        me.bespoke.last_recoil=Some((l.t,(before+recoil.kick_deg*(1.+active.recoil_reduction-support).max(0.)).min(89.)));
+        let live_recoil = super::run::buff_total(active, crate::model::BuffGrant::Recoil, &mut me.buff_stacks, l.t);
+        me.bespoke.last_recoil=Some((l.t,(before+recoil.kick_deg*(1.+active.recoil_reduction+live_recoil-support).max(0.)).min(89.)));
         if before>0. { let mut moved=(*scene).clone(); moved.recoil_pitch_deg=before; std::sync::Arc::new(moved) } else { scene }
     } else {scene};
     if active.beam.is_some_and(|beam| beam.damage_radius_m > 0. || beam.chain_hops > 0) {

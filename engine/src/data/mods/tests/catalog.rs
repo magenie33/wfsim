@@ -29,7 +29,7 @@ fn no_mod_loads_with_nothing() {
     let mut empty: Vec<&str> = Vec::new();
     for class in classes() {
         for m in class_pool(class) {
-            if m.effects.is_empty() && !m.unmodeled && !m.out_of_scope {
+            if m.effects.is_empty() && m.stance.is_none() && !m.unmodeled && !m.out_of_scope {
                 empty.push(m.id);
             }
         }

@@ -242,6 +242,7 @@ pub(super) fn effect(v: &Value) -> Option<EvoEffect> {
             metres: f(v, "metres").unwrap_or(0.0),
         },
         "ammo_reserve_set" => EvoEffect::AmmoMaxSet(f(v, "value").unwrap_or(0.0)),
+        "flat_base_ammo_max" => EvoEffect::FlatBaseAmmoMax(f(v, "value").unwrap_or(0.0)),
         "flat_base_magazine" => EvoEffect::FlatBaseMagazine(f(v, "value").unwrap_or(0.0)),
         "field_duration_on_empty_reload" => {
             EvoEffect::FieldDurationOnEmptyReload(f(v, "value").unwrap_or(1.0))
@@ -400,6 +401,7 @@ pub(super) fn effect(v: &Value) -> Option<EvoEffect> {
                 Some("accuracy") => crate::model::GatedGrant::Accuracy,
                 Some("flat_base_damage") => crate::model::GatedGrant::FlatBaseDamage,
                 Some("flat_base_magazine") => crate::model::GatedGrant::FlatBaseMagazine,
+                Some("blast_radius") => crate::model::GatedGrant::BlastRadius,
                 other => {
                     return Some(EvoEffect::Inert(format!(
                         "gated_by_tenno grants {}, which is not a bracket this engine has",

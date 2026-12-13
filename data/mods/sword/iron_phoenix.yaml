@@ -26,7 +26,6 @@ combos:
   slide:
     tree: /Lotus/Weapons/Tenno/Melee/MeleeTrees/IronPhoenixMeleeTree
     context: CC_SLIDING
-effects:
-- kind: out_of_scope
+effects: []
 source:
   url: https://wiki.warframe.com/w/Iron_Phoenix

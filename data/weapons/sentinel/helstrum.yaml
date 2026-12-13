@@ -68,8 +68,8 @@ attack:
       hip_min_deg: 0.0
       hip_max_deg: 0.0
 unmodeled:
-- The missiles home, which is not modelled; with one target at zero distance, homing and straight missiles land the same.
-- The explosion's falloff is not published, so it is not modelled; the target stands at the centre and takes the full 30.
+- Missile homing is not modelled; projectiles fly straight along their fan rays.
+- The explosion's falloff is not published, so no radial falloff is applied.
 
 source:
   url: https://wiki.warframe.com/w/Helstrum

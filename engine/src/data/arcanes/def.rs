@@ -300,9 +300,14 @@ impl ArcaneDef {
                         fx.reload_bonus += value;
                     }
                 }
-                ArcEffect::Recoil { value, unlocks_at } => {
-                    if rank >= *unlocks_at {
-                        fx.recoil_bonus += value;
+                ArcEffect::Recoil { scale, unlocks_at, when } => {
+                    if rank >= *unlocks_at && when.is_none_or(|c| c.holds(tenno)) {
+                        fx.recoil_bonus -= scale.at(rank, self.max_rank).abs();
+                    }
+                }
+                ArcEffect::Accuracy { scale, when } => {
+                    if when.map_or(assumed, |c| c.holds(tenno)) {
+                        fx.accuracy_bonus += scale.at(rank, self.max_rank);
                     }
                 }
                 ArcEffect::PerColdDamage { scale, max_stacks } => {
@@ -551,11 +556,20 @@ impl ArcaneDef {
                         out.push(format!("{} Reload Speed", pct(*value)));
                     }
                 }
-                ArcEffect::Recoil { value, unlocks_at } => {
+                ArcEffect::Recoil { scale, unlocks_at, when } => {
                     if rank >= *unlocks_at {
-                        out.push(format!("{} Weapon Recoil", pct(*value)));
+                        out.push(format!(
+                            "{} Weapon Recoil{}",
+                            pct(-at(scale).abs()),
+                            when.map(|c| format!(" {}", c.describe())).unwrap_or_default()
+                        ));
                     }
                 }
+                ArcEffect::Accuracy { scale, when } => out.push(format!(
+                    "{} Accuracy{}",
+                    pct(at(scale)),
+                    when.map(|c| format!(" {}", c.describe())).unwrap_or_default()
+                )),
                 ArcEffect::PerColdDamage { scale, max_stacks } => out.push(format!(
                     "{} Damage per Cold status on the target (×{max_stacks})",
                     pct(at(scale))

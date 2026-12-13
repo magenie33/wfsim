@@ -269,12 +269,30 @@ for (const lang of ["en", "zh"]) {
         return marked === !!(w && (w.unmodeled || []).length);
       });
 
-    const todoCarrier = META.weapons.find(w => (w.evolutions || []).some(t =>
+    let todoCarrier = META.weapons.find(w => (w.evolutions || []).some(t =>
       t.options.some(o => o.fully_unmodeled && o.unmodeled.length && !o.out_of_scope.length)));
-    if (!todoCarrier) throw new Error('The disclosure check needs a fully unmodelled evolution fixture');
-    out.todoCarrier = todoCarrier.id;
-    history.pushState({}, '', '/weapons/' + urlSlug(todoCarrier) + '/builder'); route(); await sleep(3200);
-    out.todoChips = evoRows('.exchip.unmod').map(e => e.textContent.trim());
+    if (todoCarrier) {
+      out.todoCarrier = todoCarrier.id;
+      history.pushState({}, '', '/weapons/' + urlSlug(todoCarrier) + '/builder'); route(); await sleep(3200);
+      out.todoChips = evoRows('.exchip.unmod').map(e => e.textContent.trim());
+    } else {
+      const stug = META.weapons.find(w => w.id === 'stug');
+      history.pushState({}, '', '/weapons/Stug/builder'); route(); await sleep(3200);
+      const opt = ((stug.evolutions || [])[1] || {}).options?.[0];
+      const prev = { u: opt.unmodeled, f: opt.fully_unmodeled, oos: opt.out_of_scope };
+      opt.unmodeled = ['injected todo clause'];
+      opt.fully_unmodeled = true;
+      opt.out_of_scope = [];
+      renderEvo();
+      await sleep(300);
+      out.todoCarrier = 'stug';
+      out.todoChips = evoRows('.exchip.unmod').map(e => e.textContent.trim());
+      opt.unmodeled = prev.u;
+      opt.fully_unmodeled = prev.f;
+      opt.out_of_scope = prev.oos;
+      renderEvo();
+      await sleep(200);
+    }
 
     // 7b-2. THE FIFTH KIND OF ADMISSION: THE CARD ITSELF IS WRONG.
     //

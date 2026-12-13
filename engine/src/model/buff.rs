@@ -95,6 +95,7 @@ pub enum GatedGrant {
     /// ammo ratio. "Increased Base Magazine Capacity does not affect Incarnon
     /// Form" is the same `incarnon.is_none()` guard `apply` uses.
     FlatBaseMagazine,
+    BlastRadius,
 }
 
 /// WHAT TRIGGERS A STACKING BUFF. One arm per trigger, forever — a new buff
@@ -334,6 +335,7 @@ pub enum BuffGrant {
     /// reaches the bodies behind the target (`FightParams::struck_bodies_with`).
     PunchThrough,
     Accuracy,
+    Recoil,
 }
 
 #[wfsim_gas_macro::metered]
@@ -365,6 +367,7 @@ impl BuffGrant {
             BuffGrant::StatusDamage => "status_damage",
             BuffGrant::PunchThrough => "punch_through",
             BuffGrant::Accuracy => "accuracy",
+            BuffGrant::Recoil => "recoil",
         }
     }
 
@@ -375,7 +378,7 @@ impl BuffGrant {
             G::BaseDamage, G::MeleeDamage, G::FlatBaseDamage, G::BaseMultishot, G::Multishot, G::FlatMultishot, G::ReloadSpeed,
             G::FireRate, G::BaseCritDamage, G::CritDamage, G::CritChance, G::FlatCritChance,
             G::StatusChance, G::FlatStatusChance, G::AmmoEfficiency, G::InfiniteAmmo, G::HeadshotDamage,
-            G::InitialCombo, G::MeleeRange, G::StatusDamage, G::PunchThrough, G::Accuracy,
+            G::InitialCombo, G::MeleeRange, G::StatusDamage, G::PunchThrough, G::Accuracy, G::Recoil,
         ]
         .into_iter()
         .find(|g| g.id() == id)
@@ -410,6 +413,7 @@ impl BuffGrant {
             BuffGrant::StatusDamage => "status_damage",
             BuffGrant::PunchThrough => "punch_through",
             BuffGrant::Accuracy => "accuracy",
+            BuffGrant::Recoil => "recoil",
         }
     }
 
@@ -441,6 +445,7 @@ impl BuffGrant {
             BuffGrant::StatusDamage => "Status Damage",
             BuffGrant::PunchThrough => "Punch Through",
             BuffGrant::Accuracy => "Accuracy",
+            BuffGrant::Recoil => "Recoil",
         }
     }
 }

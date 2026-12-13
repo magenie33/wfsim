@@ -33,6 +33,7 @@ impl ArcaneDef {
                 | ArcEffect::FlatDamageOnStatus(scale)
                 | ArcEffect::EncumberChance { scale, .. }
                 | ArcEffect::AmmoEfficiency { scale, .. }
+                | ArcEffect::Accuracy { scale, .. }
                 | ArcEffect::CompressionDamage(scale)
                 | ArcEffect::CompressionAmmoEfficiency(scale)
                 | ArcEffect::PerAllyCritChance(scale)

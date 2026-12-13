@@ -729,11 +729,12 @@ function collectScopeData() {
         const u = (o.unmodeled || []).map(tr);
         const oos = (o.out_of_scope || []).map((x) => tr(typeof x === "string" ? x : (x.text || x.clause || "")));
         const bugs = (o.live_bugs || []).map(tr);
-        if (!o.fully_unmodeled && !u.length) eClean++;
-        if (o.fully_unmodeled || u.length || oos.length || bugs.length) {
+        const isTodo = u.length > 0 || (o.fully_unmodeled && !oos.length);
+        if (!isTodo) eClean++;
+        if (isTodo || oos.length || bugs.length) {
           const lines = [
             ...u,
-            ...(o.fully_unmodeled && !u.length ? [tr("this perk is not modelled yet")] : []),
+            ...(isTodo && !u.length ? [tr("this perk is not modelled yet")] : []),
             ...oos,
             ...bugs.map((b) => `⚠ ${b}`),
           ].filter(Boolean);
@@ -744,7 +745,7 @@ function collectScopeData() {
             search: `${w.name || ""} ${w.name_en || ""} ${o.name || ""} ${o.name_en || ""}`.toLowerCase(),
             href: `${weaponPath(w.id)}/builder`,
             external: false,
-            kind: (o.fully_unmodeled || u.length) ? "todo" : (bugs.length ? "bug" : "scope"),
+            kind: isTodo ? "todo" : (bugs.length ? "bug" : "scope"),
             lines,
           });
         }

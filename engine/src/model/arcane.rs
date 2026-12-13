@@ -85,7 +85,8 @@ pub enum ArcEffect {
     CondReloadSpeed(Scale),
     HeadshotMultiplier { value: f64, unlocks_at: u32 },
     ReloadSpeed { value: f64, unlocks_at: u32 },
-    Recoil { value: f64, unlocks_at: u32 },
+    Recoil { scale: Scale, unlocks_at: u32, when: Option<crate::model::TennoCondition> },
+    Accuracy { scale: Scale, when: Option<crate::model::TennoCondition> },
     PerColdDamage { scale: Scale, max_stacks: u32 },
     /// AN ADDED ELEMENT, at every stack it can hold — see
     /// [`ArcaneFx::added_elements`].

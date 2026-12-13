@@ -70,6 +70,7 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                     }
                 }
                 EvoEffect::AmmoMaxSet(v) => base.ammo_reserve = *v,
+                EvoEffect::FlatBaseAmmoMax(v) => base.ammo_reserve += *v,
                 // A base-stat evolution is a WEAPON stat change, so it lands
                 // on EVERY attack part, not just the direct hit. That is the
                 // same reading `resolve` already applies to Elemental Excess's

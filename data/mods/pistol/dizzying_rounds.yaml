@@ -22,21 +22,9 @@ exclusive_to: [bronco, bronco_prime]
 family: dizzying_rounds
 
 effects:
-  # NO DISTANCE AND NO FINISHERS — two of UNMODELLED.md's edges at once. The
-  # arena has one target at no range, so "less than 8m" is neither true nor
-  # false here, and a finisher is a melee action this sim does not have. The
-  # stun itself is crowd control, which is worth nothing against a single
-  # target that never acts.
-  #
-  # Transcribed for the day either changes, because the rule is unusually
-  # precise: "Any damage dealt by the weapon using this mod will stun the
-  # target as long as they are within 8m when the damage is dealt. Including
-  # status effects" — and "The distance to the enemy when the status effects is
-  # applied does not matter. Only when the status effect deals damage." Also
-  # "Projectile speed does not affect the distance at which the enemies are
-  # stunned", and it "Applies to the ricochet effect of the Bronco Incarnon
-  # Genesis transformation."
-  - kind: a_stun_that_opens_finishers_no_distance_and_no_finishers_here
+  # Shots within 2..8 m stun targets and open them to melee finishers; stun and
+  # finisher transitions are not simulated.
+  - kind: stun_and_finisher_opening_within_range
     rank0: 2
     rankMax: 8
 

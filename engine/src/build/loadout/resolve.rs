@@ -323,6 +323,7 @@ pub fn resolve_for(
             .sum()
     };
     let mut ammo_efficiency = gate(GatedGrant::AmmoEfficiency);
+    br += gate(GatedGrant::BlastRadius);
     let mut co = base.innate_co_per_type + gate(GatedGrant::ConditionOverload);
     let (mut co_stack, mut multishot_stack): (Option<StackSpec>, Option<StackSpec>) = (None, None);
     let mut crit_chance_on_headshot: Option<TimedBuff> = None;

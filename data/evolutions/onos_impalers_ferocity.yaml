@@ -9,9 +9,12 @@ description: "On Punch Through Hit: +200% Damage for 10 seconds."
 selection: choose_one
 
 effects:
-  # see notes: one_target_is_not_an_edge
-  # from: "On Punch Through Hit: +200% Damage for 10 seconds"
-  - kind: unmodelled_damage_on_a_punch_through_hit
+  - kind: stacking_buff
+    trigger: punch_through
+    grants: base_damage
+    per_stack: 2.0
+    max_stacks: 1
+    duration_seconds: 10.0
 
 source:
   url: https://wiki.warframe.com/w/Onos
