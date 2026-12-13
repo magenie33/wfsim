@@ -375,8 +375,8 @@ class UserTaskQueue {
       if (captured.board) captured.board = computationReferences(captured.board, normalized.aliases);
       if (type.validate) type.validate(frozen);
       const computation = await computationId(taskVerb(kind), taskIdentityInput(kind,frozen,captured));
-      const source = { id: crypto.randomUUID(), origin: captured, created_at: taskInstant() };
-      return { id: crypto.randomUUID(), computation, sources: [source], schema: 1, kind, destination, request: frozen,
+      const source = { id: randomId(), origin: captured, created_at: taskInstant() };
+      return { id: randomId(), computation, sources: [source], schema: 1, kind, destination, request: frozen,
         request_schema: type.schema, origin: captured, engine: this.engine,
         state: "queued", generation: 0, attempt: null, progress: null,
         result_ref: null, error: null, created_at: taskInstant(), updated_at: taskInstant(), completed_at: null };
@@ -413,7 +413,7 @@ class UserTaskQueue {
     await this.lock(`task:${id}`, () => this.change((state) => {
       const task = this.find(state, id);
       if (USER_TASK_TERMINAL.has(task.state)) return;
-      if (task.destination !== "local") (state.commands ||= []).push({ id: crypto.randomUUID(), action: "cancel", destination: task.destination,
+      if (task.destination !== "local") (state.commands ||= []).push({ id: randomId(), action: "cancel", destination: task.destination,
         remote: task.remote_command || task.attempt, delivered_at: null });
       Object.assign(task, { state: "cancelled", generation: task.generation + 1,
         updated_at: taskInstant(), completed_at: taskInstant() });
@@ -429,7 +429,7 @@ class UserTaskQueue {
       if (!type || !this.executors.get(task.destination || "local")?.supports(type) || task.request_schema !== type.schema) throw new Error("This task type cannot run here.");
       const held = state.tasks.find(row => row.id !== id && row.computation === task.computation && (["queued", "running"].includes(row.state) || state.events?.some(event => event.task === row.id && !event.delivered_at)));
       if (held) {
-        (held.sources ||= taskSources(held)).push({ id: crypto.randomUUID(), origin: taskClone(task.origin), created_at: taskInstant() });
+        (held.sources ||= taskSources(held)).push({ id: randomId(), origin: taskClone(task.origin), created_at: taskInstant() });
         return held;
       }
       Object.assign(task, { state: "queued", generation: task.generation + 1, attempt: null,
@@ -519,7 +519,7 @@ class UserTaskQueue {
         Object.assign(task, { state: "interrupted", error: "The request schema changed. Run this calculation again from its page.", updated_at: taskInstant() });
         return { skipped: true };
       }
-      Object.assign(task, { submitted_engine: task.submitted_engine || task.engine, engine: this.engine, state: "running", attempt: crypto.randomUUID(), generation: task.generation + 1, updated_at: taskInstant() });
+      Object.assign(task, { submitted_engine: task.submitted_engine || task.engine, engine: this.engine, state: "running", attempt: randomId(), generation: task.generation + 1, updated_at: taskInstant() });
       return task;
     });
     if (!task) return false;
@@ -576,7 +576,7 @@ class UserTaskQueue {
       if (!executor?.accept || !executor.supports(this.types.get(task.kind))) throw new Error("This task cannot be transferred.");
       if (USER_TASK_TERMINAL.has(task.state)) throw new Error("This task has already finished.");
       if (task.destination === destination) return null;
-      task.handoff ||= { command: crypto.randomUUID(), destination };
+      task.handoff ||= { command: randomId(), destination };
       return task;
     }));
     if (!task) return;
@@ -585,12 +585,12 @@ class UserTaskQueue {
     await this.lock(`task:${id}`, () => this.change((state) => {
       const held = state.tasks.find((row) => row.id === id);
       if (held && !USER_TASK_TERMINAL.has(held.state) && held.handoff?.command === task.handoff.command) {
-        if (held.destination !== "local") (state.commands ||= []).push({ id: crypto.randomUUID(), action: "cancel", destination: held.destination,
+        if (held.destination !== "local") (state.commands ||= []).push({ id: randomId(), action: "cancel", destination: held.destination,
           remote: held.remote_command || held.attempt, delivered_at: null });
         Object.assign(held, { state: "queued", destination, remote_command: accepted.id, attempt: null, generation: held.generation + 1,
           handoff: null, error: null, updated_at: taskInstant() });
         transferred = true;
-      } else (state.commands ||= []).push({ id: crypto.randomUUID(), action: "cancel", destination, remote: accepted.id, delivered_at: null });
+      } else (state.commands ||= []).push({ id: randomId(), action: "cancel", destination, remote: accepted.id, delivered_at: null });
     }));
     if (transferred) this.controllers.get(id)?.abort();
     this.deliverCommands(); this.wake();
