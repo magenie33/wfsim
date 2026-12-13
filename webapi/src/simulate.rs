@@ -1314,61 +1314,10 @@ fn simulate_report(v: &Value, ready: Ready, s: Summary, series: RunSeries) -> Va
             "yaw_deg": r2(s.mean_recoil_yaw_deg),
         })),
         "attack_range": ({
-            let range_m = report_panel.range_m.is_finite().then_some(r2(report_panel.range_m));
-            let falloff = report_panel.falloff.map(|fo| json!({
-                "start_m": r1(fo.start_m),
-                "end_m": r1(fo.end_m),
-            }));
             let comp_active = params.compression_multiplier > 1.0 + 1e-9;
-            let blast_radius_m = report_panel
-                .radial
-                .as_ref()
-                .map(|rad| {
-                    let r = rad.radius_m
-                        * match report_panel.compression {
-                            Some(c) if c.radius_lost_m > 0.0 && comp_active => {
-                                wfsim_engine::build::loadout::COMPRESSION_RADIUS_KEPT
-                            }
-                            _ => 1.0,
-                        };
-                    r2(r)
-                })
-                .or_else(|| report_panel.beam.and_then(|b| (b.damage_radius_m > 0.0).then_some(r2(b.damage_radius_m))))
-                .or_else(|| report_panel.lingering.as_ref().and_then(|l| l.radius_m.is_finite().then_some(r2(l.radius_m))));
-            let chain = report_panel.beam.and_then(|b| {
-                (b.chain_hops > 0).then(|| json!({ "hops": b.chain_hops, "range_m": r1(b.chain_range_m) }))
-            });
-            let tendrils = (report_panel.tendril_max > 0).then(|| json!({
-                "max": report_panel.tendril_max,
-                "range_m": r1(report_panel.tendril_range_m),
-                "acquire_deg": r1(report_panel.tendril_acquire_deg),
-            }));
-            let extra_beams = report_panel.beam.and_then(|b| {
-                (b.beams_count > 1).then(|| {
-                    let acq = b.beams_range_m + (report_panel.range_m - b.range_m);
-                    json!({
-                        "count": b.beams_count,
-                        "range_m": r1(acq),
-                        "acquire_deg": r1(b.beams_acquire_deg),
-                    })
-                })
-            });
-            let melee_radius_m = report_panel.melee_radius.map(|mr| r2(mr.radius_m));
-            let punch_through_m = (report_panel.punch_through_m > 1e-4).then_some(r2(report_panel.punch_through_m));
-            let summary = crate::panel::format_attack_coverage(report_panel, is_melee, comp_active);
-            json!({
-                "summary": summary,
-                "is_melee": is_melee,
-                "range_m": range_m,
-                "falloff": falloff,
-                "blast_radius_m": blast_radius_m,
-                "chain": chain,
-                "tendrils": tendrils,
-                "extra_beams": extra_beams,
-                "melee_radius_m": melee_radius_m,
-                "punch_through_m": punch_through_m,
-                "infinite_body_punch_through": report_panel.infinite_body_punch_through,
-            })
+            let mut geom = crate::panel::attack_coverage_geometry(report_panel, is_melee, comp_active);
+            geom["summary"] = json!(crate::panel::format_attack_coverage(report_panel, is_melee, comp_active));
+            geom
         }),
         // WHAT THE BODIES RESUPPLIED, in rounds. Absent where nothing was
         // picked up — an infinite reserve takes none — so the page draws the

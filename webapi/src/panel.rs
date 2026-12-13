@@ -1241,6 +1241,101 @@ fn evolution_sources(
     (evo_src, (evo_flat_bd, evo_flat_cc, evo_flat_sc, evo_flat_mag))
 }
 
+/// Structured spatial geometry of a resolved weapon form, consumed by the
+/// top-down tactical coverage diagram on `/api/panel` and `/api/simulate`.
+pub(crate) fn attack_coverage_geometry(
+    p: &ResolvedPanel,
+    is_melee: bool,
+    compression_active: bool,
+) -> Value {
+    let r2 = |x: f64| (x * 100.0).round() / 100.0;
+    let r1 = |x: f64| (x * 10.0).round() / 10.0;
+    let range_m = p.range_m.is_finite().then_some(r2(p.range_m));
+    let falloff = p.falloff.map(|fo| {
+        json!({
+            "start_m": r1(fo.start_m),
+            "end_m": r1(fo.end_m),
+        })
+    });
+    let radial_r = p
+        .radial
+        .as_ref()
+        .and_then(|rad| {
+            let r = rad.radius_m
+                * match p.compression {
+                    Some(c) if c.radius_lost_m > 0.0 && compression_active => {
+                        wfsim_engine::build::loadout::COMPRESSION_RADIUS_KEPT
+                    }
+                    _ => 1.0,
+                };
+            (r > 0.0).then_some(r2(r))
+        })
+        .or_else(|| p.beam.and_then(|b| (b.damage_radius_m > 0.0).then_some(r2(b.damage_radius_m))));
+    let field_r = p
+        .lingering
+        .as_ref()
+        .and_then(|l| (l.radius_m.is_finite() && l.radius_m > 0.0).then_some(r2(l.radius_m)));
+    let blast_radius_m = radial_r.or(field_r);
+    let chain = p.beam.and_then(|b| {
+        (b.chain_hops > 0).then(|| json!({ "hops": b.chain_hops, "range_m": r1(b.chain_range_m), "fanout": b.chain_fanout }))
+    });
+    let tendrils = (p.tendril_max > 0).then(|| {
+        json!({
+            "max": p.tendril_max,
+            "range_m": r1(p.tendril_range_m),
+            "acquire_deg": r1(p.tendril_acquire_deg),
+        })
+    });
+    let extra_beams = p.beam.and_then(|b| {
+        (b.beams_count > 1).then(|| {
+            let acq = b.beams_range_m + (p.range_m - b.range_m);
+            json!({
+                "count": b.beams_count,
+                "range_m": r1(acq),
+                "acquire_deg": r1(b.beams_acquire_deg),
+            })
+        })
+    });
+    let bomblets = p
+        .cluster
+        .as_ref()
+        .filter(|c| c.count > 0.0 && c.blast.radius_m > 0.0)
+        .map(|c| json!({ "count": r1(c.count), "radius_m": r2(c.blast.radius_m), "kind": "bomblets" }));
+    let spores = p
+        .embed
+        .as_ref()
+        .and_then(|e| e.spores.as_ref())
+        .filter(|s| s.count > 0 && s.blast.radius_m > 0.0)
+        .map(|s| json!({ "count": s.count, "radius_m": r2(s.blast.radius_m), "kind": "spores" }));
+    let melee_sweep_m = if is_melee {
+        p.melee_radius
+            .map(|mr| r2(mr.radius_m))
+            .or_else(|| (p.follow_through.is_some() && p.range_m.is_finite() && p.range_m > 0.0).then_some(r2(p.range_m)))
+    } else {
+        None
+    };
+    let melee_max_targets = p.melee_radius.and_then(|mr| (mr.max_targets > 0).then_some(mr.max_targets));
+    let punch_through_m = (p.punch_through_m > 1e-4).then_some(r2(p.punch_through_m));
+    json!({
+        "is_melee": is_melee,
+        "continuous": p.continuous,
+        "range_m": range_m,
+        "falloff": falloff,
+        "blast_radius_m": blast_radius_m,
+        "radial_radius_m": radial_r,
+        "field_radius_m": field_r,
+        "chain": chain,
+        "tendrils": tendrils,
+        "extra_beams": extra_beams,
+        "submunitions": bomblets.or(spores),
+        "melee_radius_m": p.melee_radius.map(|mr| r2(mr.radius_m)),
+        "melee_sweep_m": melee_sweep_m,
+        "melee_max_targets": melee_max_targets,
+        "punch_through_m": punch_through_m,
+        "infinite_body_punch_through": p.infinite_body_punch_through,
+    })
+}
+
 /// Human-readable multi-target & AoE coverage profile synthesized from a resolved
 /// weapon panel, shared between `/api/panel` (`base -> final`) and `/api/simulate`.
 pub(crate) fn format_attack_coverage(
@@ -2406,6 +2501,10 @@ fn form_section(
             "label": "Attack range",
             "base": base_cov,
             "final": final_cov,
+            "diagram": {
+                "base": attack_coverage_geometry(unmodded_panel, is_melee, false),
+                "final": attack_coverage_geometry(panel, is_melee, comp_active),
+            },
             "note": "Build-determined multi-target, area-of-effect, and linear punch-through coverage profile.",
             "sources": cov_sources,
         }));

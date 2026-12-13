@@ -4048,6 +4048,8 @@ fn report_tracks_ammo_spent_recoil_clamp_and_ocucor_tendril_range() {
     let cov_row = rows.iter().find(|r| r["key"] == "attack_coverage").expect("attack_coverage row on Ocucor");
     assert_eq!(cov_row["base"], "Up to 5 targets · 20 m + 4×20 m tendrils (40°)");
     assert_eq!(cov_row["final"], "Up to 5 targets · 28 m + 4×28 m tendrils (40°)");
+    assert_eq!(cov_row["diagram"]["base"]["tendrils"]["range_m"], 20.0);
+    assert_eq!(cov_row["diagram"]["final"]["tendrils"]["range_m"], 28.0);
     assert_eq!(cov_row["sources"][0]["mod"], "Ruinous Extension");
     assert_eq!(cov_row["sources"][0]["value"], "+8m");
     let tendril_row = rows.iter().find(|r| r["key"] == "tendrils").expect("tendrils row on Ocucor");

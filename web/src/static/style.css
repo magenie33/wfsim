@@ -1068,6 +1068,32 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .kpi{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px}
 .kpi .kv{font-size:19px;font-weight:800}
 .kpi .kl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.kpi-cov{grid-column:span 2;display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+.kpi-cov .cov-kv{font-size:14px;line-height:1.35}
+.cov-viz{margin:5px 0 3px;border:1px solid var(--line);border-radius:7px;background:var(--surface);overflow:hidden}
+.cov-viz-sm{margin:2px 0;background:color-mix(in srgb,var(--surface) 72%,var(--panel2))}
+.cov-svg{display:block;width:100%;height:auto;max-height:70px}
+.cov-viz-sm .cov-svg{max-height:52px}
+.cov-grid{stroke:var(--line);stroke-width:1;opacity:.4}
+.cov-axis{stroke:var(--line);stroke-width:1;stroke-dasharray:2 3;opacity:.55}
+.cov-you{fill:var(--gold);fill-opacity:.42;stroke:var(--gold);stroke-width:1.6}
+.cov-face{stroke:var(--accent);stroke-width:1.6;stroke-linecap:round}
+.cov-foe{fill:#e2564d;fill-opacity:.32;stroke:#e2564d;stroke-width:1.4}
+.cov-foe-main{fill-opacity:.65;stroke-width:1.8}
+.cov-cone{fill:var(--accent);fill-opacity:.08;stroke:var(--accent);stroke-opacity:.32;stroke-width:1;stroke-dasharray:3 2}
+.cov-sweep{fill:var(--gold);fill-opacity:.14;stroke:var(--gold);stroke-width:1.5}
+.cov-beam{stroke:var(--accent);stroke-width:2.2;stroke-linecap:round}
+.cov-tendril{fill:none;stroke:var(--accent);stroke-width:1.35;stroke-opacity:.85}
+.cov-chain{fill:none;stroke:var(--gold);stroke-width:1.45;stroke-linejoin:round}
+.cov-ray{stroke:var(--muted);stroke-width:1.3;stroke-dasharray:3 2}
+.cov-pierce{stroke:var(--accent);stroke-width:2.1;stroke-linecap:round}
+.cov-stop{stroke:var(--muted);stroke-width:1.3;opacity:.75}
+.cov-aoe{fill:#e2564d;fill-opacity:.16;stroke:#e2564d;stroke-width:1.4}
+.cov-aoe.cov-field{fill:var(--accent);fill-opacity:.15;stroke:var(--accent);stroke-dasharray:3 2}
+.cov-sub{fill:var(--gold);fill-opacity:.2;stroke:var(--gold);stroke-width:1.2}
+.cov-sub-link{stroke:var(--gold);stroke-width:1;stroke-dasharray:2 2;opacity:.65}
+.cov-base{fill:none;stroke:var(--muted);stroke-width:1.15;stroke-dasharray:2.5 2.5;opacity:.75}
+.cov-tag{font-size:9.5px;font-weight:600;fill:var(--muted);text-anchor:end;font-variant-numeric:tabular-nums}
 .dmg-bar{display:flex;height:24px;border-radius:7px;overflow:hidden;gap:2px}
 .dmg-seg{border-radius:3px;min-width:3px}
 .legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}

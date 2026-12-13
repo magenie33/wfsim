@@ -41,6 +41,233 @@ for (const ev of ["click", "change", "input", "keyup"]) {
 
 let panelTimer = null;
 let panelGeneration = 0;
+
+function renderCoverageDiagram(finalGeom, baseGeom, compact) {
+  const g = finalGeom;
+  if (!g || typeof g !== "object") return "";
+  const b = baseGeom && typeof baseGeom === "object" ? baseGeom : null;
+  const W = 280;
+  const H = compact ? 54 : 68;
+  const cy = H / 2;
+  const px = 22;
+  const n1 = (v) => Number(Number(v || 0).toFixed(2));
+  const out = [];
+  const push = (s) => out.push(s);
+
+  for (let gx = 48; gx < W - 12; gx += 36) {
+    push(`<line class="cov-grid" x1="${gx}" y1="4" x2="${gx}" y2="${H - 4}"/>`);
+  }
+  push(`<line class="cov-axis" x1="${px}" y1="${cy}" x2="${W - 10}" y2="${cy}"/>`);
+
+  const playerNode = () =>
+    `<circle class="cov-you" cx="${px}" cy="${cy}" r="4.2"/>` +
+    `<line class="cov-face" x1="${px + 4}" y1="${cy}" x2="${px + 9}" y2="${cy}"/>`;
+  const foeNode = (x, y, primary) =>
+    `<circle class="cov-foe${primary ? " cov-foe-main" : ""}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${primary ? 3.8 : 2.9}"/>`;
+  const wedgePath = (ox, oy, radPx, halfDeg) => {
+    const a = (Math.min(72, Math.max(8, halfDeg)) * Math.PI) / 180;
+    const x1 = ox + radPx * Math.cos(-a);
+    const y1 = oy + radPx * Math.sin(-a);
+    const x2 = ox + radPx * Math.cos(a);
+    const y2 = oy + radPx * Math.sin(a);
+    return `M ${ox.toFixed(1)} ${oy.toFixed(1)} L ${x1.toFixed(1)} ${y1.toFixed(1)} A ${radPx.toFixed(1)} ${radPx.toFixed(1)} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)} Z`;
+  };
+  const arcOnly = (ox, oy, radPx, halfDeg) => {
+    const a = (Math.min(72, Math.max(8, halfDeg)) * Math.PI) / 180;
+    const x1 = ox + radPx * Math.cos(-a);
+    const y1 = oy + radPx * Math.sin(-a);
+    const x2 = ox + radPx * Math.cos(a);
+    const y2 = oy + radPx * Math.sin(a);
+    return `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${radPx.toFixed(1)} ${radPx.toFixed(1)} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+  };
+
+  let scaleText = "";
+  if (g.is_melee && (g.melee_sweep_m > 0 || !g.blast_radius_m)) {
+    const finM = Math.max(0.5, Number(g.melee_sweep_m || g.range_m || 2.5));
+    const baseM = b ? Number(b.melee_sweep_m || b.range_m || finM) : finM;
+    const maxM = Math.max(6, finM * 1.18, baseM * 1.18);
+    const maxPx = Math.min(W - px - 24, (H * 0.44) / Math.sin((52 * Math.PI) / 180) * 1.35);
+    const s = maxPx / maxM;
+    const rFin = Math.max(16, finM * s);
+    if (b && Math.abs(finM - baseM) > 0.05) {
+      const rBase = Math.max(12, baseM * s);
+      push(`<path class="cov-base" d="${arcOnly(px, cy, rBase, 50)}"/>`);
+    }
+    push(`<path class="cov-sweep" d="${wedgePath(px, cy, rFin, 50)}"/>`);
+    const nFoes = Math.min(5, Math.max(2, Number(g.melee_max_targets || 3)));
+    for (let i = 0; i < nFoes; i++) {
+      const frac = nFoes === 1 ? 0 : (i / (nFoes - 1)) * 2 - 1;
+      const ang = (frac * 34 * Math.PI) / 180;
+      const d = rFin * (0.58 + 0.24 * ((i + 1) % 2));
+      push(foeNode(px + d * Math.cos(ang), cy + d * Math.sin(ang), i === Math.floor(nFoes / 2)));
+    }
+    if (g.blast_radius_m > 0) {
+      const br = Math.min(cy - 5, Math.max(8, g.blast_radius_m * s * 0.75));
+      push(`<circle class="cov-aoe" cx="${(px + rFin * 0.72).toFixed(1)}" cy="${cy}" r="${br.toFixed(1)}"/>`);
+    }
+    scaleText = `${n1(finM)} m`;
+  } else if (g.tendrils || g.extra_beams) {
+    const isTendril = !!g.tendrils;
+    const count = isTendril ? Number(g.tendrils.max) : Math.max(1, Number(g.extra_beams.count) - 1);
+    const acqDeg = isTendril ? Number(g.tendrils.acquire_deg || 40) : Number(g.extra_beams.acquire_deg || 15);
+    const mainM = Number(g.range_m || (isTendril ? g.tendrils.range_m : g.extra_beams.range_m) || 20);
+    const subM = Number(isTendril ? g.tendrils.range_m : g.extra_beams.range_m) || mainM;
+    const baseMainM = b ? Number(b.range_m || mainM) : mainM;
+    const baseSubM = b ? Number((isTendril ? b.tendrils?.range_m : b.extra_beams?.range_m) || baseMainM) : subM;
+    const maxM = Math.max(28, mainM * 1.12, subM * 1.12);
+    const spanPx = W - px - 22;
+    const s = spanPx / maxM;
+    const rMain = Math.max(34, mainM * s);
+    const rSub = Math.max(30, subM * s);
+    const halfVis = Math.min(34, Math.max(14, acqDeg * 0.62));
+    push(`<path class="cov-cone" d="${wedgePath(px, cy, rSub, halfVis)}"/>`);
+    if (b && (Math.abs(subM - baseSubM) > 0.1 || Math.abs(mainM - baseMainM) > 0.1)) {
+      push(`<path class="cov-base" d="${arcOnly(px, cy, Math.max(22, baseSubM * s), halfVis)}"/>`);
+    }
+    const tx = px + rMain;
+    const slots = [];
+    const shown = Math.min(6, count);
+    for (let i = 0; i < shown; i++) {
+      const side = i % 2 === 0 ? -1 : 1;
+      const tier = Math.floor(i / 2) + 1;
+      const maxTiers = Math.ceil(shown / 2) || 1;
+      const deg = side * ((tier / maxTiers) * Math.min(30, Math.max(13, halfVis * 0.88)));
+      slots.push(deg);
+    }
+    for (let i = 0; i < slots.length; i++) {
+      const rad = (slots[i] * Math.PI) / 180;
+      const dist = rSub * (0.86 + 0.08 * (i % 2));
+      const fx = px + dist * Math.cos(rad);
+      const fy = cy + dist * Math.sin(rad);
+      const cpx = px + dist * 0.48;
+      const cpy = cy + (fy - cy) * 0.25;
+      push(`<path class="cov-tendril" d="M ${px + 4} ${cy} Q ${cpx.toFixed(1)} ${cpy.toFixed(1)} ${fx.toFixed(1)} ${fy.toFixed(1)}"/>`);
+      push(foeNode(fx, fy, false));
+    }
+    push(`<line class="cov-beam" x1="${px + 4}" y1="${cy}" x2="${tx.toFixed(1)}" y2="${cy}"/>`);
+    push(foeNode(tx, cy, true));
+    scaleText = `${n1(Math.max(mainM, subM))} m`;
+  } else if (g.chain) {
+    const mainM = Math.min(60, Number(g.range_m || 28));
+    const hopM = Number(g.chain.range_m || 8);
+    const hops = Math.min(5, Math.max(1, Number(g.chain.hops || 1)));
+    const baseMainM = b ? Math.min(60, Number(b.range_m || mainM)) : mainM;
+    const maxM = Math.max(36, mainM + hopM * Math.min(2.2, hops * 0.75) + 4);
+    const s = (W - px - 22) / maxM;
+    const tx = px + Math.max(40, mainM * s);
+    if (b && Math.abs(mainM - baseMainM) > 0.1) {
+      const btx = px + Math.max(28, baseMainM * s);
+      push(`<line class="cov-base" x1="${btx.toFixed(1)}" y1="${cy - 10}" x2="${btx.toFixed(1)}" y2="${cy + 10}"/>`);
+    }
+    if (g.blast_radius_m > 0) {
+      const br = Math.min(cy - 5, Math.max(7, g.blast_radius_m * s * 1.4));
+      if (b && b.blast_radius_m > 0 && Math.abs(g.blast_radius_m - b.blast_radius_m) > 0.05) {
+        const bbr = Math.min(cy - 5, Math.max(5, b.blast_radius_m * s * 1.4));
+        push(`<circle class="cov-base" cx="${tx.toFixed(1)}" cy="${cy}" r="${bbr.toFixed(1)}"/>`);
+      }
+      push(`<circle class="cov-aoe" cx="${tx.toFixed(1)}" cy="${cy}" r="${br.toFixed(1)}"/>`);
+    }
+    push(`<line class="cov-beam" x1="${px + 4}" y1="${cy}" x2="${tx.toFixed(1)}" y2="${cy}"/>`);
+    const hopPx = Math.max(20, Math.min(42, hopM * s * 1.25));
+    if (g.chain.fanout) {
+      for (let i = 0; i < hops; i++) {
+        const ang = (((i - (hops - 1) / 2) / Math.max(1, hops - 1)) * 110 * Math.PI) / 180;
+        const hx = Math.min(W - 14, tx + hopPx * Math.cos(ang));
+        const hy = Math.max(8, Math.min(H - 8, cy + hopPx * 0.85 * Math.sin(ang)));
+        push(`<line class="cov-chain" x1="${tx.toFixed(1)}" y1="${cy}" x2="${hx.toFixed(1)}" y2="${hy.toFixed(1)}"/>`);
+        push(foeNode(hx, hy, false));
+      }
+    } else {
+      let cx0 = tx;
+      let cy0 = cy;
+      for (let i = 0; i < hops; i++) {
+        const dir = i % 2 === 0 ? -1 : 1;
+        const nx = Math.min(W - 14, cx0 + hopPx * 0.78);
+        const ny = Math.max(9, Math.min(H - 9, cy + dir * (11 + (i % 3) * 4)));
+        const mx = (cx0 + nx) / 2;
+        const my = (cy0 + ny) / 2 + dir * 4;
+        push(`<polyline class="cov-chain" points="${cx0.toFixed(1)},${cy0.toFixed(1)} ${mx.toFixed(1)},${my.toFixed(1)} ${nx.toFixed(1)},${ny.toFixed(1)}"/>`);
+        push(foeNode(nx, ny, false));
+        cx0 = nx;
+        cy0 = ny;
+      }
+    }
+    push(foeNode(tx, cy, true));
+    scaleText = `${n1(mainM)} m + ${g.chain.hops}×${n1(hopM)} m`;
+  } else if (g.blast_radius_m > 0 || g.submunitions) {
+    const radM = Number(g.blast_radius_m || 0);
+    const baseRadM = b ? Number(b.blast_radius_m || 0) : radM;
+    const sub = g.submunitions;
+    const subM = sub ? Number(sub.radius_m || 0) : 0;
+    const refMaxR = Math.max(8.5, radM * 1.25, baseRadM * 1.25, (radM + subM) * 1.15);
+    const maxRpx = cy - 5;
+    const rScale = maxRpx / refMaxR;
+    const tx = sub ? 156 : 172;
+    const isFieldOnly = !g.radial_radius_m && g.field_radius_m > 0;
+    if (b && baseRadM > 0 && Math.abs(radM - baseRadM) > 0.05) {
+      push(`<circle class="cov-base" cx="${tx}" cy="${cy}" r="${Math.max(4, baseRadM * rScale).toFixed(1)}"/>`);
+    }
+    if (radM > 0) {
+      push(`<circle class="cov-aoe${isFieldOnly ? " cov-field" : ""}" cx="${tx}" cy="${cy}" r="${Math.max(5, radM * rScale).toFixed(1)}"/>`);
+    }
+    if (sub) {
+      const cnt = Math.min(6, Math.max(1, Math.round(Number(sub.count || 3))));
+      const sr = Math.max(4.5, subM * rScale);
+      const orbit = Math.max(11, Math.min(maxRpx - sr + 3, (radM > 0 ? radM * rScale * 0.65 : 8) + sr * 0.75));
+      for (let i = 0; i < cnt; i++) {
+        const ang = -Math.PI / 2 + (i * 2 * Math.PI) / cnt + 0.35;
+        const sx = tx + orbit * Math.cos(ang);
+        const sy = Math.max(sr + 3, Math.min(H - sr - 3, cy + orbit * 0.78 * Math.sin(ang)));
+        push(`<line class="cov-sub-link" x1="${tx}" y1="${cy}" x2="${sx.toFixed(1)}" y2="${sy.toFixed(1)}"/>`);
+        push(`<circle class="cov-sub" cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${sr.toFixed(1)}"/>`);
+      }
+    }
+    push(`<line class="cov-ray" x1="${px + 4}" y1="${cy}" x2="${tx}" y2="${cy}"/>`);
+    push(foeNode(tx, cy, true));
+    scaleText = radM > 0 ? `R ${n1(radM)} m` : `×${sub.count} R ${n1(subM)} m`;
+  } else if (g.infinite_body_punch_through || g.punch_through_m > 0) {
+    const inf = !!g.infinite_body_punch_through;
+    const ptM = inf ? 5 : Number(g.punch_through_m || 0);
+    const basePtM = b ? (b.infinite_body_punch_through ? 5 : Number(b.punch_through_m || 0)) : ptM;
+    const t1 = 112;
+    const maxPtPx = W - t1 - 24;
+    const ptScale = maxPtPx / Math.max(3.5, ptM * 1.15, basePtM * 1.15);
+    const piercePx = inf ? maxPtPx : Math.max(24, ptM * ptScale);
+    if (b && !inf && Math.abs(ptM - basePtM) > 0.05) {
+      const bEnd = t1 + Math.max(0, basePtM * ptScale);
+      push(`<line class="cov-base" x1="${bEnd.toFixed(1)}" y1="${cy - 9}" x2="${bEnd.toFixed(1)}" y2="${cy + 9}"/>`);
+    }
+    push(`<line class="cov-ray" x1="${px + 4}" y1="${cy}" x2="${t1}" y2="${cy}"/>`);
+    push(`<line class="cov-pierce" x1="${t1}" y1="${cy}" x2="${(t1 + piercePx).toFixed(1)}" y2="${cy}"/>`);
+    push(foeNode(t1, cy, true));
+    const extraFoes = inf ? 3 : ptM >= 1.8 ? 2 : 1;
+    for (let i = 1; i <= extraFoes; i++) {
+      const fx = t1 + (piercePx * i) / (extraFoes + 0.35);
+      push(foeNode(fx, cy, false));
+    }
+    scaleText = inf ? "∞" : `+${n1(ptM)} m`;
+  } else {
+    const hasHardCap = g.range_m != null && (g.continuous || g.range_m <= 150);
+    const reachM = hasHardCap ? Number(g.range_m) : g.falloff ? Number(g.falloff.end_m) : null;
+    const baseReachM = b && b.range_m != null && (b.continuous || b.range_m <= 150) ? Number(b.range_m) : reachM;
+    const maxM = reachM ? Math.max(32, reachM * 1.15, (baseReachM || 0) * 1.15) : 1;
+    const tx = reachM ? px + Math.max(44, (W - px - 24) * (reachM / maxM)) : 168;
+    if (b && reachM && baseReachM && Math.abs(reachM - baseReachM) > 0.1) {
+      const btx = px + Math.max(30, (W - px - 24) * (baseReachM / maxM));
+      push(`<line class="cov-base" x1="${btx.toFixed(1)}" y1="${cy - 9}" x2="${btx.toFixed(1)}" y2="${cy + 9}"/>`);
+    }
+    push(`<line class="${g.continuous ? "cov-beam" : "cov-ray"}" x1="${px + 4}" y1="${cy}" x2="${tx.toFixed(1)}" y2="${cy}"/>`);
+    push(`<line class="cov-stop" x1="${(tx + 4).toFixed(1)}" y1="${cy - 6}" x2="${(tx + 4).toFixed(1)}" y2="${cy + 6}"/>`);
+    push(foeNode(tx, cy, true));
+    scaleText = g.falloff ? `${n1(g.falloff.start_m)}–${n1(g.falloff.end_m)} m` : reachM ? `${n1(reachM)} m` : "1×";
+  }
+
+  push(playerNode());
+  if (scaleText) {
+    push(`<text class="cov-tag" x="${W - 8}" y="${H - 6}">${escHtml(scaleText)}</text>`);
+  }
+  return `<div class="cov-viz${compact ? " cov-viz-sm" : ""}" aria-hidden="true"><svg class="cov-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${out.join("")}</svg></div>`;
+}
 function refreshPanel() {
   const generation = ++panelGeneration;
   markPresetDirty(); // every build change funnels through here
@@ -185,6 +412,7 @@ function renderPanel(r) {
     <div class="srow">
       <div class="shead"><span class="sk">${tr(row.label)}</span>
         <span class="sv">${row.base !== "—" && row.base !== row.final ? `<span class="sbase">${panelVal(row, row.base)}</span> → ` : ""}<b>${valHtml(row)}</b></span></div>
+      ${row.diagram ? renderCoverageDiagram(row.diagram.final, row.diagram.base, false) : ""}
       ${row.rule ? `<div class="srowrule" title="${escHtml(tr("the rule this weapon is computed under: how the bonus combines, what base it reads, and which attack parts take it"))}">▸ ${escHtml(row.rule)}</div>` : ""}
       ${row.note ? `<div class="srownote">⚙ ${tr(row.note)}</div>` : ""}
       ${row.locked_by ? `<div class="srownote">🔒 ${escHtml(tr("locked at the weapon's default by"))} ${escHtml(row.locked_by)}</div>` : ""}

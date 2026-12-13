@@ -566,6 +566,9 @@ function renderResults(r, testedAt, build, context) {
     return parts.join(" · ");
   };
   const rangeText = fmtRange(r.attack_range);
+  const rangeViz = typeof renderCoverageDiagram === "function" && r.attack_range
+    ? renderCoverageDiagram(r.attack_range, null, true)
+    : "";
   const kpis = [
     kpi("DPS", n0(r.dps), "dps"),
     // The TIER leads, and the rate is renamed to what it actually measures.
@@ -594,7 +597,7 @@ function renderResults(r, testedAt, build, context) {
     r.armor_left == null ? "" : kpi("Armour left", pc(r.armor_left), "armor_left"),
     kpi("Reloads", n0(r.reloads), "reloads"), kpi("Transforms", n0(r.transforms), "transforms"),
     r.recoil == null ? "" : kpi("Recoil", escHtml(fmtRecoil(r.recoil)), "recoil"),
-    rangeText ? kpi("Attack range", escHtml(rangeText), "attack_range") : "",
+    rangeText ? `<div class="kpi kpi-cov"><div class="kv cov-kv">${escHtml(rangeText)}</div>${rangeViz}<div class="kl">${tr("Attack range")}</div></div>` : "",
     // COUNTED, NOT FOUGHT. The row is drawn only where a weapon leaves
     // something standing, and it says BOTH numbers because neither is the
     // mechanic on its own: how many were left, and how many stood at once.
