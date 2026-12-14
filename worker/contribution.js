@@ -31,6 +31,7 @@
 //        a person is found by the exact name the ranking shows, never an anonymous one.
 //        — `name` (the display name, else the username) is null for an account
 //        that did not agree, and `mark` is the paid half's, for a named one only.
+//   GET  /api/badges                 → { ok, badges: [{ id, name, kind, ranks, stages?, shape, glyph, tone }] } — the catalog `worker/badges.js` grants from
 //
 // `recent` is this calendar month and `week` this calendar week (`periodStarts`),
 // so a newcomer can lead somewhere; `ranks` is the account's place on each of the
@@ -48,6 +49,7 @@ import { noteFactoryCall } from "./factory_calls.js";
 import { meritTotals } from "./merit.js";
 import { dialsOf } from "./dials.js";
 import { BOARD_KINDS } from "./board_kinds.js";
+import { BADGES } from "./badges.js";
 import { readInventoryState } from "./task_inventory.js";
 import { contributorAccounts, contributorMarks, publicContributorIdentity } from "./contributor_identity.js";
 import {currentStatistics,statisticsExpiresAt} from './statistics_clock.js';
@@ -1010,6 +1012,10 @@ export async function contributionRoute(request, env, path) {
     if (name) return person(request, env, name);
     const limit = Math.min(MOST, Math.max(1, parseInt(q.get("limit"), 10) || PAGE));
     return ranking(request, env, q.get("period"), limit, me);
+  }
+  if (path === "/api/badges") {
+    if (request.method !== "GET") return no("method", 405);
+    return json({ ok: true, badges: BADGES });
   }
   if (path === "/api/board/computing") {
     if (request.method !== "GET") return no("method", 405);

@@ -24,14 +24,32 @@ export const BADGE_GRACE_MS = 3_600_000;
 const DAY_MS = 86_400_000, WEEK_MS = 7 * DAY_MS;
 /// Work is counted in billionths of a point (engine/src/fight/gas.rs prices it).
 const WORK_PER_POINT = 1e9;
-/// The ranking badge each rank earns, up to the last one the archive grants; a
-/// rank past it is archived and wins nothing.
-const TIERS = [[1, "champion"], [3, "top3"], [10, "top10"], [20, "top20"]];
-const RANKED = 20;
+/// THE CATALOG: every badge the site grants, and the only place its id, name and
+/// thresholds are written. A ranking badge names the ranks of its period it
+/// covers; the long-term one names the UTC days contributed it marks. `shape`,
+/// `glyph` and `tone` are what a badge draws itself with, and `GET /api/badges`
+/// returns this list as it stands.
+export const BADGES = [
+  { id: "weekly_champion", name: "Weekly Champion", kind: "week", ranks: [1, 1], shape: "circle", glyph: "W", tone: 3 },
+  { id: "weekly_top3", name: "Weekly Top 3", kind: "week", ranks: [2, 3], shape: "circle", glyph: "W", tone: 2 },
+  { id: "weekly_top10", name: "Weekly Top 10", kind: "week", ranks: [4, 10], shape: "circle", glyph: "W", tone: 1 },
+  { id: "weekly_top20", name: "Weekly Top 20", kind: "week", ranks: [11, 20], shape: "circle", glyph: "W", tone: 0 },
+  { id: "monthly_champion", name: "Monthly Champion", kind: "month", ranks: [1, 1], shape: "circle", glyph: "M", tone: 3 },
+  { id: "monthly_top3", name: "Monthly Top 3", kind: "month", ranks: [2, 3], shape: "circle", glyph: "M", tone: 2 },
+  { id: "monthly_top10", name: "Monthly Top 10", kind: "month", ranks: [4, 10], shape: "circle", glyph: "M", tone: 1 },
+  { id: "monthly_top20", name: "Monthly Top 20", kind: "month", ranks: [11, 20], shape: "circle", glyph: "M", tone: 0 },
+  { id: "contribution", name: "Long-Term Contribution", kind: "day", ranks: null, stages: [7, 30, 90, 180, 365], shape: "shield", glyph: "V", tone: 0 },
+];
+/// THE RANKING BADGES, in the order their ranks close: the tier a rank earns is
+/// the first whose last rank it does not pass.
+const RANKING = BADGES.filter((b) => b.ranks);
+const TIERS = RANKING.map((b) => [b.ranks[1], b.id.slice(b.id.indexOf("_") + 1)]);
+/// The last rank the archive grants; one past it is archived and wins nothing.
+const RANK_LIMIT = Math.max(...RANKING.map((b) => b.ranks[1]));
 const PREFIX = { week: "weekly", month: "monthly" };
 /// THE LONG-TERM BADGE'S THRESHOLDS, in UTC days contributed: the first five are
 /// named for their day, and each further whole 365 days adds a star.
-const LONG_TERM = [7, 30, 90, 180, 365];
+const LONG_TERM = BADGES.find((b) => b.kind === "day").stages;
 
 /// THE PERIOD THAT CLOSED BEFORE `now`: the Monday-to-Monday week, or the
 /// 1st-to-1st month, both UTC — `worker/contribution.js` `periodStarts` owns that
@@ -127,7 +145,7 @@ export async function settlePeriod(env, kind, now = Date.now()) {
   if (done && done.settled_at) return { kind, ...window, settled: true, already: true, awards: 0 };
   if (now < Date.parse(window.ends_at) + BADGE_GRACE_MS) return { kind, ...window, settled: false, awards: 0 };
   const rankings = await periodStanding(env, window.starts_at, window.ends_at);
-  const grants = rankings.filter((r) => r.rank <= RANKED)
+  const grants = rankings.filter((r) => r.rank <= RANK_LIMIT)
     .map((r) => ({ a: r.account, b: rankBadge(kind, r.rank), r: r.rank, p: r.points }));
   const at = iso(now);
   // THE PERIOD, ITS GRANTS AND THEIR COUNTS IN ONE STATEMENT: the counts rise
