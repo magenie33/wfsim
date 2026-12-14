@@ -836,21 +836,37 @@ impl FightParams {
                 b.overdrive_on_weakpoint_kill = None;
             }
         }
-        // Weapon-declared bespoke stacking buffs (`bespoke_*`), indexed by the
-        // form's bespoke.stacking_buffs position across every form of `weapon_id`.
+        // Weapon-declared bespoke stacking buffs (`bespoke_*`), deduplicated in
+        // form order across `weapon_id` so canonical `ef:pas:<weapon_id>#<idx>`
+        // (and any legacy form-scoped `ef:pas:<form_id>#<form_idx>`) denies the
+        // matching buff across every stance/form of the weapon.
         let mut form_ids: Vec<&str> = vec![weapon_id];
         for f in crate::data::weapons::forms_of(weapon_id) {
             if !form_ids.contains(&f.weapon_id) {
                 form_ids.push(f.weapon_id);
             }
         }
+        let mut seen_buff_ids: Vec<&'static str> = Vec::new();
         let mut denied_bespoke_ids: Vec<&'static str> = Vec::new();
         for fid in form_ids {
             if let Some(w) = crate::data::weapons::spec(fid).and_then(|s| s.bespoke.as_deref()) {
-                for (idx, sb) in w.stacking_buffs.iter().enumerate() {
+                for (form_idx, sb) in w.stacking_buffs.iter().enumerate() {
                     if let Some(b) = sb.to_stacking_buff() {
-                        let ef_id = format!("ef:pas:{fid}#{idx}");
-                        if is_effect_denied(denied, &ef_id, Some(switch_of_trigger(b.trigger)), b.lifetime()) {
+                        let dedup_idx = match seen_buff_ids.iter().position(|x| *x == b.id) {
+                            Some(i) => i,
+                            None => {
+                                seen_buff_ids.push(b.id);
+                                seen_buff_ids.len() - 1
+                            }
+                        };
+                        let canonical_ef = format!("ef:pas:{weapon_id}#{dedup_idx}");
+                        let form_ef = format!("ef:pas:{fid}#{form_idx}");
+                        let trig = Some(switch_of_trigger(b.trigger));
+                        if !denied_bespoke_ids.contains(&b.id)
+                            && (is_effect_denied(denied, &canonical_ef, trig, b.lifetime())
+                                || (form_ef != canonical_ef
+                                    && is_effect_denied(denied, &form_ef, trig, b.lifetime())))
+                        {
                             denied_bespoke_ids.push(b.id);
                         }
                     }

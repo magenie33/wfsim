@@ -288,29 +288,39 @@ pub(crate) fn enumerate_buffs(
         }
     }
     if let Some(bespoke) = wfsim_engine::data::weapons::spec(&info.id).and_then(|w| w.bespoke.as_deref()) {
-        for (idx, sb) in bespoke.stacking_buffs.iter().enumerate() {
-            if let Some(b) = sb.to_stacking_buff().filter(|b| !locked(b.grant.locked_stat())) {
-                let grants = if matches!(b.grant, wfsim_engine::model::BuffGrant::MeleeRange | wfsim_engine::model::BuffGrant::PunchThrough) {
-                    format!("{:+.1} m {}, {:.0} s", b.per_stack, b.grant.label(), b.duration)
-                } else {
-                    format!("{:+.0}% {}, {:.0} s", b.per_stack * 100.0, b.grant.label(), b.duration)
-                };
-                push(BuffMeta {
-                    id: b.id.into(),
-                    name: format!("{} ({})", info.name, b.grant.label()),
-                    grants,
-                    max_stacks: b.max_stacks,
-                    kind: if b.max_stacks > 1 { "stacking" } else { "toggle" },
-                    default_stacks: b.initial_stacks,
-                    default_locked: false,
-                    permanent: false,
-                    uncapped: false,
-                    trigger: None,
-                    lifetime: b.lifetime(),
-                    duration_seconds: (b.duration < wfsim_engine::model::NO_TIMEOUT).then_some(b.duration),
-                    effect_ids: vec![format!("ef:pas:{}#{idx}", info.id)],
-                });
+        let mut seen_bespoke_ids: Vec<&'static str> = Vec::new();
+        for sb in &bespoke.stacking_buffs {
+            let Some(b) = sb.to_stacking_buff() else { continue };
+            let dedup_idx = match seen_bespoke_ids.iter().position(|x| *x == b.id) {
+                Some(i) => i,
+                None => {
+                    seen_bespoke_ids.push(b.id);
+                    seen_bespoke_ids.len() - 1
+                }
+            };
+            if locked(b.grant.locked_stat()) {
+                continue;
             }
+            let grants = if matches!(b.grant, wfsim_engine::model::BuffGrant::MeleeRange | wfsim_engine::model::BuffGrant::PunchThrough) {
+                format!("{:+.1} m {}, {:.0} s", b.per_stack, b.grant.label(), b.duration)
+            } else {
+                format!("{:+.0}% {}, {:.0} s", b.per_stack * 100.0, b.grant.label(), b.duration)
+            };
+            push(BuffMeta {
+                id: b.id.into(),
+                name: format!("{} ({})", info.name, b.grant.label()),
+                grants,
+                max_stacks: b.max_stacks,
+                kind: if b.max_stacks > 1 { "stacking" } else { "toggle" },
+                default_stacks: b.initial_stacks,
+                default_locked: false,
+                permanent: false,
+                uncapped: false,
+                trigger: None,
+                lifetime: b.lifetime(),
+                duration_seconds: (b.duration < wfsim_engine::model::NO_TIMEOUT).then_some(b.duration),
+                effect_ids: vec![format!("ef:pas:{}#{dedup_idx}", info.id)],
+            });
         }
     }
     // Mod-granted buffs.
@@ -859,6 +869,8 @@ pub(crate) struct TriggeredEffectEntry {
     pub(crate) card_id: Option<String>,
     pub(crate) weapons: Vec<String>,
     pub(crate) slots: Vec<String>,
+    pub(crate) tier: Option<u32>,
+    pub(crate) scope_tag: Option<String>,
 }
 
 /// YAML fallback for `kind: buff` mod clauses whose grant is an [`IndirectStat`]
@@ -971,14 +983,45 @@ pub(crate) fn triggered_effects_catalog() -> &'static [TriggeredEffectEntry] {
         let mut out: Vec<TriggeredEffectEntry> = Vec::new();
 
         // 1. Mods (`ef:mod:<id>#<idx>`)
-        let mut all_mods: BTreeMap<&str, ModDef> = BTreeMap::new();
-        for class in wfsim_engine::data::mods::classes() {
-            for m in wfsim_engine::data::mods::load_class(class) {
-                all_mods.entry(m.id).or_insert(m);
+        let mut mod_weapons: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+        let mut arc_weapons: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        for w in weapons().iter().filter(|w| !w.sentinel) {
+            for m in wfsim_engine::data::mods::pool_for_weapon(&w.id) {
+                let list = mod_weapons.entry(m.id).or_default();
+                if !list.contains(&w.id) {
+                    list.push(w.id.clone());
+                }
+            }
+            for pool in &w.arcane_pools {
+                for a in wfsim_engine::data::arcanes::pool_for_weapon(&w.id, pool) {
+                    let list = arc_weapons.entry(a.id.clone()).or_default();
+                    if !list.contains(&w.id) {
+                        list.push(w.id.clone());
+                    }
+                }
             }
         }
-        for (_, m) in all_mods {
+        let mut all_mods: BTreeMap<&str, (ModDef, &'static str)> = BTreeMap::new();
+        for class in wfsim_engine::data::mods::classes() {
+            for m in wfsim_engine::data::mods::load_class(class) {
+                all_mods
+                    .entry(m.id)
+                    .and_modify(|(_, prev_c)| {
+                        if matches!(*prev_c, "primary" | "secondary") && !matches!(class, "primary" | "secondary") {
+                            *prev_c = class;
+                        }
+                    })
+                    .or_insert((m, class));
+            }
+        }
+        for (_, (m, class)) in all_mods {
             let total = m.effects.len();
+            let compat = mod_weapons.get(m.id).cloned().unwrap_or_default();
+            let exclusive_ws = if !compat.is_empty() && compat.len() <= 4 {
+                compat
+            } else {
+                Vec::new()
+            };
             for (idx, e) in m.effects.iter().enumerate() {
                 let Some(tc) = mod_clause_of(m.id, idx, e) else { continue };
                 out.push(TriggeredEffectEntry {
@@ -993,8 +1036,10 @@ pub(crate) fn triggered_effects_catalog() -> &'static [TriggeredEffectEntry] {
                     lifetime: tc.lifetime,
                     duration_seconds: tc.duration_seconds,
                     card_id: tc.card_id,
-                    weapons: Vec::new(),
+                    weapons: exclusive_ws.clone(),
                     slots: Vec::new(),
+                    tier: None,
+                    scope_tag: Some(class.to_string()),
                 });
             }
         }
@@ -1018,6 +1063,21 @@ pub(crate) fn triggered_effects_catalog() -> &'static [TriggeredEffectEntry] {
                 .filter(|(i, _)| a.describe_effect_at(*i, a.max_rank).is_some())
                 .count()
                 .max(1);
+            let compat = arc_weapons.get(&a.id).cloned().unwrap_or_default();
+            let exclusive_ws = if !compat.is_empty() && compat.len() <= 4 {
+                compat
+            } else {
+                Vec::new()
+            };
+            let arc_scope = if a.equip_traits.iter().any(|t| matches!(*t, "kitgun" | "modular")) {
+                "kitgun"
+            } else if let Some(c) = a.equip_classes.first() {
+                c
+            } else if a.seats.len() == 1 {
+                a.seats[0]
+            } else {
+                "weapon"
+            };
             for (idx, e) in a.effects().iter().enumerate() {
                 let Some(tc) = arc_effect_clause(&a.id, a.max_rank, e) else { continue };
                 let clause = a
@@ -1035,8 +1095,10 @@ pub(crate) fn triggered_effects_catalog() -> &'static [TriggeredEffectEntry] {
                     lifetime: tc.lifetime,
                     duration_seconds: tc.duration_seconds,
                     card_id: tc.card_id,
-                    weapons: Vec::new(),
+                    weapons: exclusive_ws.clone(),
                     slots: Vec::new(),
+                    tier: None,
+                    scope_tag: Some(arc_scope.to_string()),
                 });
             }
         }
@@ -1061,7 +1123,10 @@ pub(crate) fn triggered_effects_catalog() -> &'static [TriggeredEffectEntry] {
             let Some(d) = wfsim_engine::data::evolutions::get(&eid) else { continue };
             let descs = d.describe();
             let total = d.effects().len();
-            let ws = group_weapons.get(&d.weapon).cloned().unwrap_or_default();
+            let ws = group_weapons
+                .get(&d.weapon)
+                .cloned()
+                .unwrap_or_else(|| vec![d.weapon.clone()]);
             for (idx, e) in d.effects().iter().enumerate() {
                 let Some(tc) = evo_effect_clause(e) else { continue };
                 out.push(TriggeredEffectEntry {
@@ -1078,6 +1143,8 @@ pub(crate) fn triggered_effects_catalog() -> &'static [TriggeredEffectEntry] {
                     card_id: tc.card_id,
                     weapons: ws.clone(),
                     slots: Vec::new(),
+                    tier: Some(d.tier),
+                    scope_tag: None,
                 });
             }
         }
@@ -1135,6 +1202,8 @@ pub(crate) fn triggered_effects_catalog() -> &'static [TriggeredEffectEntry] {
                     card_id: Some(a.id.clone()),
                     weapons: Vec::new(),
                     slots,
+                    tier: None,
+                    scope_tag: None,
                 });
             }
         }
@@ -1173,6 +1242,8 @@ pub(crate) fn triggered_effects_catalog() -> &'static [TriggeredEffectEntry] {
                 card_id: Some("frenzy".into()),
                 weapons: frenzy_ws,
                 slots: Vec::new(),
+                tier: None,
+                scope_tag: None,
             });
         }
         let sniper_ws = weapons_with(|s| {
@@ -1194,6 +1265,8 @@ pub(crate) fn triggered_effects_catalog() -> &'static [TriggeredEffectEntry] {
                 card_id: Some("sniper_combo".into()),
                 weapons: sniper_ws,
                 slots: Vec::new(),
+                tier: None,
+                scope_tag: Some("sniper".into()),
             });
         }
         let pyrana_ws = weapons_with(|s| s.kill_streak_summon.is_some());
@@ -1212,6 +1285,8 @@ pub(crate) fn triggered_effects_catalog() -> &'static [TriggeredEffectEntry] {
                 card_id: Some(wfsim_engine::model::KillStreakSummonSpec::BUFF_ID.into()),
                 weapons: pyrana_ws,
                 slots: Vec::new(),
+                tier: None,
+                scope_tag: None,
             });
         }
         let heavy_status_ws = weapons_with(|s| {
@@ -1232,6 +1307,8 @@ pub(crate) fn triggered_effects_catalog() -> &'static [TriggeredEffectEntry] {
                 card_id: Some("heavy_status_duration".into()),
                 weapons: heavy_status_ws,
                 slots: Vec::new(),
+                tier: None,
+                scope_tag: None,
             });
         }
         out.push(TriggeredEffectEntry {
@@ -1248,6 +1325,8 @@ pub(crate) fn triggered_effects_catalog() -> &'static [TriggeredEffectEntry] {
             card_id: Some(wfsim_engine::data::rage::BUFF_ID.into()),
             weapons: Vec::new(),
             slots: vec!["melee".into()],
+            tier: None,
+            scope_tag: Some("valkyr".into()),
         });
 
         type PassiveClauseSpec = (
@@ -1289,12 +1368,14 @@ pub(crate) fn triggered_effects_catalog() -> &'static [TriggeredEffectEntry] {
                     card_id: None,
                     weapons: ws,
                     slots: Vec::new(),
+                    tier: None,
+                    scope_tag: None,
                 });
             }
         }
 
-        // Per-weapon bespoke stacking buffs (`ef:pas:<fid>#<idx>`)
-        let mut seen_bespoke_ef = BTreeSet::new();
+        // Per-weapon bespoke stacking buffs (`ef:pas:<weapon_id>#<idx>`),
+        // deduplicated across forms of the same roster weapon by `b.id`.
         for w in weapons().iter().filter(|w| !w.sentinel) {
             let mut form_ids = vec![w.id.as_str()];
             for f in wfsim_engine::data::weapons::forms_of(&w.id) {
@@ -1302,39 +1383,44 @@ pub(crate) fn triggered_effects_catalog() -> &'static [TriggeredEffectEntry] {
                     form_ids.push(f.weapon_id);
                 }
             }
+            let mut unique_buffs: Vec<wfsim_engine::model::StackingBuff> = Vec::new();
             for fid in form_ids {
                 let Some(bespoke) = wfsim_engine::data::weapons::spec(fid).and_then(|s| s.bespoke.as_deref()) else {
                     continue;
                 };
-                let total = bespoke.stacking_buffs.len();
-                for (idx, sb) in bespoke.stacking_buffs.iter().enumerate() {
+                for sb in &bespoke.stacking_buffs {
                     let Some(b) = sb.to_stacking_buff() else { continue };
-                    let ef_id = format!("ef:pas:{fid}#{idx}");
-                    if !seen_bespoke_ef.insert(ef_id.clone()) {
-                        continue;
+                    if !unique_buffs.iter().any(|x| x.id == b.id) {
+                        unique_buffs.push(b);
                     }
-                    let dur = (b.duration < wfsim_engine::model::NO_TIMEOUT).then_some(b.duration);
-                    let clause = if matches!(b.grant, wfsim_engine::model::BuffGrant::MeleeRange | wfsim_engine::model::BuffGrant::PunchThrough) {
-                        format!("{:+.1} m {} per stack x{}", b.per_stack, b.grant.label(), b.max_stacks)
-                    } else {
-                        format!("{:+.0}% {} per stack x{}", b.per_stack * 100.0, b.grant.label(), b.max_stacks)
-                    };
-                    out.push(TriggeredEffectEntry {
-                        id: ef_id,
-                        kind: "pas",
-                        source_id: w.id.clone(),
-                        source_name: w.name.clone(),
-                        effect_index: idx,
-                        effect_total: total,
-                        clause,
-                        trigger: switch_of_trigger(b.trigger),
-                        lifetime: b.lifetime(),
-                        duration_seconds: dur,
-                        card_id: Some(b.id.to_string()),
-                        weapons: vec![w.id.clone()],
-                        slots: Vec::new(),
-                    });
                 }
+            }
+            let total = unique_buffs.len();
+            for (idx, b) in unique_buffs.into_iter().enumerate() {
+                let ef_id = format!("ef:pas:{}#{idx}", w.id);
+                let dur = (b.duration < wfsim_engine::model::NO_TIMEOUT).then_some(b.duration);
+                let clause = if matches!(b.grant, wfsim_engine::model::BuffGrant::MeleeRange | wfsim_engine::model::BuffGrant::PunchThrough) {
+                    format!("{:+.1} m {} per stack x{}", b.per_stack, b.grant.label(), b.max_stacks)
+                } else {
+                    format!("{:+.0}% {} per stack x{}", b.per_stack * 100.0, b.grant.label(), b.max_stacks)
+                };
+                out.push(TriggeredEffectEntry {
+                    id: ef_id,
+                    kind: "pas",
+                    source_id: w.id.clone(),
+                    source_name: b.grant.label().to_string(),
+                    effect_index: idx,
+                    effect_total: total,
+                    clause,
+                    trigger: switch_of_trigger(b.trigger),
+                    lifetime: b.lifetime(),
+                    duration_seconds: dur,
+                    card_id: Some(b.id.to_string()),
+                    weapons: vec![w.id.clone()],
+                    slots: Vec::new(),
+                    tier: None,
+                    scope_tag: None,
+                });
             }
         }
 
@@ -1371,6 +1457,12 @@ pub(crate) fn triggered_effects_json() -> &'static Value {
                 }
                 if !e.slots.is_empty() {
                     m.insert("slots".into(), json!(e.slots));
+                }
+                if let Some(tier) = e.tier {
+                    m.insert("tier".into(), json!(tier));
+                }
+                if let Some(tag) = &e.scope_tag {
+                    m.insert("scope_tag".into(), json!(tag));
                 }
                 obj
             })

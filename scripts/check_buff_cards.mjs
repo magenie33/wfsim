@@ -364,6 +364,14 @@ const bev = await evaluate(`(async () => {
   if (gd && gd.checked) { gd.click(); await sleep(700); }
   out.afterAllow = (sim.buff_triggers_off || []).slice();
   out.sent = (theFight() || {}).buff_triggers_off;
+  const resetBtn = document.querySelector('#sim-limits [data-bev-freset]');
+  if (resetBtn) resetBtn.click();
+  const allScope = document.querySelector('#sim-limits [data-bev-scope="all"]');
+  if (allScope) allScope.click();
+  await sleep(300);
+  const allRows = [...document.querySelectorAll('#sim-limits .bef-row')];
+  out.everyRowHasOwner = allRows.length > 150 && allRows.every(r => !!r.querySelector('.bef-owner')?.textContent.trim());
+  out.vicissDeduped = [...document.querySelectorAll('#sim-limits [data-bef^="ef:pas:dual_viciss"]')].length === 1;
   return out;
 })()`);
 
@@ -371,8 +379,9 @@ check("Limits draws the weapon's concrete named triggered effects with flat filt
   bev.vocab.length >= 30 && bev.catalogCount > 150 && bev.weaponRows.length > 10
     && bev.flatLifetimes.join() === "timed,magazine,persistent,instant"
     && bev.flatTriggers.includes("kill") && bev.flatTriggers.includes("headshot_kill")
-    && bev.noCoarseGroup === true,
-  JSON.stringify({ vocab: bev.vocab.length, catalog: bev.catalogCount, rows: bev.weaponRows.length, life: bev.flatLifetimes }));
+    && bev.noCoarseGroup === true
+    && bev.everyRowHasOwner === true && bev.vicissDeduped === true,
+  JSON.stringify({ vocab: bev.vocab.length, catalog: bev.catalogCount, rows: bev.weaponRows.length, owner: bev.everyRowHasOwner, viciss: bev.vicissDeduped }));
 check("...the official ruler's copy locks effect checkboxes while filters stay viewable", bev.lockedUnderOfficial === true);
 check("...Sentient Surge's two clauses (#0 refill, #1 tendril crit/status) can be blocked individually",
   bev.hasSentientSurgeClauses && bev.afterAtomic.join() === "ef:mod:sentient_surge#0",
