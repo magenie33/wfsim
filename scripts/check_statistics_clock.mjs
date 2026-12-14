@@ -29,7 +29,7 @@ export async function statisticsClockCases(){
  let time=sampled+85000,redraws=0,next=0,cdn=fresh,fallback=null,apiCalls=0;
  const timers=new Map(),context=createContext({serverNow:()=>time,computingCount:37,computingEpoch:undefined,
   tr:x=>x,aT:x=>x,escHtml:x=>String(x),accountLocale:()=> 'en-US',META:null,IMG:x=>x,BOARD_ORIGIN:'https://fixture.invalid',
-  fetchJson:async()=>cdn,accountCall:async()=>{apiCalls++;return fallback;},computeRedraw:()=>redraws++,
+  fetchJson:async()=>cdn,accountCall:async(method,path)=>{assert.equal(method,"GET");assert.equal(path,"/api/board/demand?format=queue");apiCalls++;return fallback;},computeRedraw:()=>redraws++,
   setTimeout:(fn,ms)=>{const id=++next;timers.set(id,{fn,at:time+ms});return id;},clearTimeout:id=>timers.delete(id)});
  runInContext(source.slice(begin,end),context);
  const evaluate=text=>runInContext(text,context),draw=value=>{context.value=value;return evaluate('computeDemand=value;computeDemandHtml()');};
@@ -59,6 +59,28 @@ export async function statisticsClockCases(){
  const body=JSON.stringify({...fresh,at:liveAt,counts_at:liveAt,expires_at:statisticsExpiresAt(liveAt)});
  env.PUBLIC.get=async()=>({body});response=await route();assert.equal(response.status,200);assert.equal(await response.text(),body,'fallback rewrote sealed bytes');
  assert(Number(response.headers.get('cache-control').match(/max-age=(\d+)/)[1])<=5,'edge cache outlived expiry');
+ // The desktop proxy forwards browser headers without fetch metadata.
+ const proxy = {accept:"*/*","user-agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/146.0.0.0 Safari/537.36 Edg/146.0.0.0"};
+ const request = (suffix="",headers=proxy) => contributionRoute(new Request("https://wfsim.app/api/board/demand"+suffix,{headers}),env,"/api/board/demand");
+ const queue = {...JSON.parse(body),queue:{total:23,zones:[[3,23]]},orders:[{kind:"03",zone:3,total:23}]};
+ const owed = {new_builds:21,rescores:1,sweeps:1,refreshes:0};
+ const desktopCard = payload => {
+   const d=payload?.ok ? payload : null;
+   if(!d)return null;
+   return [d.owed.new_builds+d.owed.rescores+d.owed.sweeps+(d.owed.refreshes||0),d.per_hour.volunteers+d.per_hour.official];
+ };
+ for(const sample of [queue,{...queue,owed,per_hour:null},{...queue,owed:null},{...queue,owed:{},per_hour:{}}]){
+   const bytes=JSON.stringify(sample);
+   env.PUBLIC.get=async()=>({body:bytes});
+   const legacyResponse=await request();
+   assert.equal(desktopCard(await legacyResponse.json()),null);
+   assert.match(legacyResponse.headers.get("cache-control"),/no-store/);
+   assert.equal(await (await request("?format=queue")).text(),bytes);
+   assert.equal(await (await request("",{...proxy,"sec-fetch-site":"same-origin"})).text(),bytes);
+   assert.equal(await (await route()).text(),bytes);
+ }
+ env.PUBLIC.get=async()=>({body:JSON.stringify({...queue,owed})});
+ assert.deepEqual(desktopCard(await (await request()).json()),[23,100]);
  console.log('PASS statistics clock: normal 85s, deadline, old payload, epoch, fallback, failed refresh, monotonic sample, idle expiry, real zero and API byte/cache controls');
 }
 

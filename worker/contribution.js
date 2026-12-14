@@ -20,8 +20,7 @@
 //   POST /api/account/devices/ledger { id, from? }       → the same, for one of the account's devices by its six characters
 //   GET  /api/account/ledger[?from=] → { devices: [{ id, label, removed, refused }], hours: [{ hour, id, points }] } — what came in, device by device
 //   GET  /api/board/computing        → { computing } — the nav's count, cached a minute at the edge
-//   GET  /api/board/demand           → `demandOf`'s body as the settler last wrote it (`DEMAND_KEY`): { v, at, computing, owed: { new_builds, sweeps, rescores, refreshes }, riven_gains,
-//        surveys: [{ weapon, ruler, shapes, agreed, started, clear_hours }] (unfinished), per_hour: { volunteers, official }, clear_hours }
+//   GET  /api/board/demand?format=queue → the sealed demand snapshot, including zones and optional throughput
 //   GET  /api/board/tally            → { totals: { volunteers, official }, per_hour: { volunteers, official }, computing } — the home hero's
 //   GET  /api/contributors[?period=recent|week|last_week][&limit=n] → { period, computing, total, contributors: [{ key, name, points, recent, week, last_week, contributor_rank, mark?, volunteer?, you? }], windows: { week, recent, last_week: { from, until } } }
 //        — `last_week` is the calendar week before this one, closed: the weekly summary's.
@@ -910,14 +909,28 @@ export async function queueDemandOf(env,{fleet=null,detail=null,prices=null,now=
 
 /// THE PAGE'S FALLBACK, where the bucket's own address is not reached: the
 /// daemon's object as it stands, never worked out here.
-async function demand(env) {
+// A proxied WebView without a format marker can only render the complete
+// category and pace breakdown. Queue zones cannot supply those categories.
+function needsCategoryDemand(request) {
+  return new URL(request.url).searchParams.get("format") !== "queue"
+    && !request.headers.has("sec-fetch-site") && /^Mozilla\//i.test(request.headers.get("user-agent") || "");
+}
+function hasCategoryDemand({ owed, per_hour, surveys }) {
+  return [owed?.new_builds, owed?.rescores, owed?.sweeps, owed?.refreshes ?? 0,
+    per_hour?.volunteers, per_hour?.official].every(n => Number.isSafeInteger(n) && n >= 0)
+    && (surveys == null || (Array.isArray(surveys) && surveys.every(g => g && typeof g.weapon === "string")));
+}
+async function demand(request, env) {
   const obj = env.PUBLIC && await env.PUBLIC.get(DEMAND_KEY).catch(() => null);
   if (!obj) return json({ ok: false, error: "no_demand" }, 503);
   const response=new Response(obj.body);
   let value;try{value=await response.clone().json();}catch{return json({ok:false,error:'invalid_demand'},503);}
   if(!currentStatistics(value))return json({ok:false,error:'stale_demand'},503);
+  const vary = "User-Agent, Sec-Fetch-Site";
+  if (needsCategoryDemand(request) && !hasCategoryDemand(value))
+    return json({ ok: false, error: "demand_breakdown_unavailable" }, 200, { vary });
   const seconds=Math.max(0,Math.min(DEMAND_CACHE_SECONDS,Math.floor((Date.parse(value.expires_at)-Date.now())/1000)));
-  return new Response(response.body, { headers: { "content-type": "application/json", "cache-control": `public, max-age=${seconds}` } });
+  return new Response(response.body, { headers: { vary, "content-type": "application/json", "cache-control": `public, max-age=${seconds}` } });
 }
 
 /// THE HOME HERO'S TALLY: every score the board holds, by who computed it, and
@@ -1007,7 +1020,7 @@ export async function contributionRoute(request, env, path) {
   }
   if (path === "/api/board/demand") {
     if (request.method !== "GET") return no("method", 405);
-    return demand(env);
+    return demand(request, env);
   }
   if (path === "/api/board/tally") {
     if (request.method !== "GET") return no("method", 405);

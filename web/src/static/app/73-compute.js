@@ -910,7 +910,7 @@ function scheduleComputeDemandExpiry() {
 }
 async function loadComputeDemand() {
   let r = await fetchJson(`${BOARD_ORIGIN}/demand.json`);
-  if (!currentComputeDemand(r)) r = await accountCall("GET", "/api/board/demand");
+  if (!currentComputeDemand(r)) r = await accountCall("GET", "/api/board/demand?format=queue");
   if (currentComputeDemand(r) && (!currentComputeDemand(computeDemand)
     || Date.parse(r.counts_at) >= Date.parse(computeDemand.counts_at))) computeDemand = r;
   else if (!currentComputeDemand(computeDemand)) computeDemand = null;

@@ -73,6 +73,14 @@ the webview, keeps the site's cookies (`session.rs`, `session.json` beside
 provider's redirect back to `wfsim.app` is caught by `on_navigation` and
 replayed through the proxy, so the session lands in the shell.
 
+The compute page accepts queue snapshots with optional throughput. Its API
+fallback specifies `/api/board/demand?format=queue`. An unmarked WebView
+request forwarded by the shell carries a browser user agent and no
+`Sec-Fetch-Site`. If the snapshot lacks the complete category breakdown
+or hourly rates, that request receives a non-cacheable `ok: false` response.
+The category renderer then omits the demand card and keeps the device
+controls available. These headers select presentation compatibility only.
+
 **THE NATIVE ENGINE IS CONTENT, NOT SHELL.** `wfsim-native` (`native/`, a
 cdylib over `webapi::route_text`, the wasm `api`'s own door) ships in the
 release as `native/wfsim_engine.<hash>.dll` beside its data pack and
