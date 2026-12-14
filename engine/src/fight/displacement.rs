@@ -139,13 +139,12 @@ pub(super) fn posed(
     }
     let offsets: Vec<_> = bodies.iter().map(|b| live_offset(b, at)).collect();
     let poses: Vec<_> = bodies.iter().map(|b| active_pose(b, at)).collect();
-    if let Some(saved) = cache
-        .as_ref()
-        .filter(|s| Arc::ptr_eq(&s.base, &base) && s.offsets == offsets && s.poses == poses)
-    {
+    let previous = cache.as_ref().filter(|s| Arc::ptr_eq(&s.base, &base));
+    if let Some(saved) = previous.filter(|s| s.offsets == offsets && s.poses == poses) {
         return saved.moved.clone();
     }
-    let Some(scene) = base.with_offsets_and_poses(&offsets, &poses) else {
+    let geometry = previous.map(|s| (s.moved.as_ref(), s.offsets.as_slice(), s.poses.as_slice()));
+    let Some(scene) = base.update_pose(&offsets, &poses, geometry) else {
         return base;
     };
     let moved = Arc::new(scene);

@@ -158,6 +158,8 @@ pub(crate) struct RayScreen {
 #[wfsim_gas_macro::metered]
 impl RayScreen {
     pub(crate) fn bind<'a>(slot: &'a mut Option<Box<Self>>, scene: &Arc<Scene>) -> Option<&'a mut Self> {
+        // A moving crowd invalidates the angle index on each pose. Trace its rays directly.
+        if scene.transient_pose { return None; }
         if slot.as_ref().is_none_or(|s| !Arc::ptr_eq(&s.scene, scene)) {
             let enabled = scene.body_count() <= 64 && scene.bodies.iter().all(|b| b.proxies.len() <= 32);
             *slot = Some(Box::new(Self { scene: Arc::clone(scene), enabled, rows: Default::default() }));

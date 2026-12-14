@@ -658,3 +658,26 @@ fn transient_pose_matches_full_rebuild_for_unchanged_and_moved_targets() {
         assert_eq!(moved.bodies[i].high.0, full.bodies[i].high.0);
     }
 }
+
+#[test]
+fn consecutive_poses_keep_only_matching_transforms() {
+    let base = scene(1, 5, false);
+    let mut offsets = [Vec3([0.; 3]); 25];
+    let mut poses = [0; 25];
+    offsets[0] = Vec3([1., 0., -2.]);
+    offsets[1] = Vec3([3., 0., 0.]);
+    poses[2] = 3;
+    let first = base.with_offsets_and_poses(&offsets, &poses).unwrap();
+    let mut next = offsets;
+    next[1] = Vec3([0.; 3]);
+    next[3] = Vec3([-1., 1., 0.]);
+    let second = base.update_pose(&next, &poses, Some((&first, &offsets, &poses))).unwrap();
+    let fresh = base.with_offsets_and_poses(&next, &poses).unwrap();
+    assert_eq!(second.melee_gap, fresh.melee_gap);
+    assert_eq!(second.slam_distance, fresh.slam_distance);
+    for i in 0..base.body_count() {
+        assert_eq!(second.input.enemies[i].world.0, fresh.input.enemies[i].world.0);
+        assert_eq!(second.bodies[i].low.0, fresh.bodies[i].low.0);
+        assert_eq!(second.bodies[i].high.0, fresh.bodies[i].high.0);
+    }
+}

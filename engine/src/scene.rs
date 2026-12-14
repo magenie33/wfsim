@@ -151,6 +151,7 @@ impl SceneSoA {
 
 #[derive(Debug, Clone)]
 pub struct Scene {
+    transient_pose: bool,
     input: Scene3d,
     reference_fallback: bool,
     head_center: bool,
@@ -778,7 +779,7 @@ impl Scene {
         Self::prepare_internal(input, count, head_center, aim, 128, None)
     }
 
-    fn prepare_internal(mut input: Scene3d, count: usize, head_center: bool, aim: Option<FloorAim>, proxy_limit: usize, reuse: Option<(&Self, &[bool])>) -> Result<Self, String> {
+    fn prepare_internal(mut input: Scene3d, count: usize, head_center: bool, aim: Option<FloorAim>, proxy_limit: usize, reuse: Option<&[Option<&Body>]>) -> Result<Self, String> {
         if input.health_orbs.iter().any(|orb| orb.position.0.iter().any(|n| !n.is_finite()) ||
             !orb.at.is_finite() || orb.at<0. || !orb.health.is_finite() || orb.health<=0.) {
             return Err("health_orbs requires finite positions, nonnegative times and positive healing".into());
@@ -939,11 +940,9 @@ impl Scene {
         let player_skin_m = f64::from(input.player.controller.skin);
         let mut bodies = Vec::new();
         for (index, body) in input.enemies.iter().enumerate() {
-            if let Some((base, unchanged)) = reuse {
-                if unchanged[index] {
-                    bodies.push(base.bodies[index].clone());
-                    continue;
-                }
+            if let Some(prepared) = reuse.and_then(|sources| sources[index]) {
+                bodies.push(prepared.clone());
+                continue;
             }
             if !body
                 .candidate_anchor
@@ -1085,6 +1084,7 @@ impl Scene {
             );
         let player_scale = f64::from(input.player.controller.scale);
         let mut scene = Self {
+            transient_pose: reuse.is_some(),
             input,
             reference_fallback: false,
             head_center,
@@ -1222,12 +1222,32 @@ impl Scene {
     }
 
     pub fn with_offsets_and_poses(&self, offsets: &[Vec3], poses: &[u8]) -> Option<Self> {
+        self.update_pose(offsets, poses, None)
+    }
+
+    pub(crate) fn update_pose(
+        &self,
+        offsets: &[Vec3],
+        poses: &[u8],
+        previous: Option<(&Self, &[Vec3], &[u8])>,
+    ) -> Option<Self> {
         let mut input = self.input.clone();
         input.placement = Placement::Supplied;
         let mut unchanged = Vec::with_capacity(input.enemies.len());
         for (bi, body) in input.enemies.iter_mut().enumerate() {
             let st = poses.get(bi).copied().unwrap_or(0);
-            unchanged.push(st == 0 && offsets.get(bi).is_none_or(|v| v.0 == [0.; 3]));
+            if st == 0 && offsets.get(bi).is_none_or(|v| v.0 == [0.; 3]) {
+                unchanged.push(Some(&self.bodies[bi]));
+                continue;
+            }
+            if let Some((prior, shifts, states)) = previous {
+                if shifts.get(bi) == offsets.get(bi) && states.get(bi) == poses.get(bi) {
+                    body.clone_from(&prior.input.enemies[bi]);
+                    unchanged.push(Some(&prior.bodies[bi]));
+                    continue;
+                }
+            }
+            unchanged.push(None);
             if let Some(offset) = offsets.get(bi) {
                 for (axis, delta) in offset.0.into_iter().enumerate() {
                     body.world.0[axis * 4 + 3] += delta;
@@ -1256,9 +1276,9 @@ impl Scene {
         self.rebuild_reusing(input, None)
     }
 
-    fn rebuild_reusing(&self, input: Scene3d, unchanged: Option<&[bool]>) -> Option<Self> {
+    fn rebuild_reusing(&self, input: Scene3d, unchanged: Option<&[Option<&Body>]>) -> Option<Self> {
         let mut scene = Self::prepare_internal(input, self.bodies.len(), self.head_center, self.floor_aim,
-            128 + crate::formation::MAX_COMBATANTS, unchanged.map(|mask| (self, mask))).ok()?;
+            128 + crate::formation::MAX_COMBATANTS, unchanged).ok()?;
         scene.room_origin = self.room_origin;
         scene.reference_fallback = self.reference_fallback;
         scene.weakpoint_aim = self.weakpoint_aim;
@@ -1721,7 +1741,7 @@ impl Scene {
             let solved_target = Vec3(solve(candidate).target.map(f64::from));
             let fire_ok = earliest_hit(fire_pos, solved_target)
                 .is_some_and(|h| h.body == want_body && h.part == want_part);
-            let cam_ok = earliest_hit(camera, candidate)
+            let cam_ok = fire_ok && earliest_hit(camera, candidate)
                 .is_some_and(|h| h.body == want_body && h.part == want_part);
             (fire_ok, cam_ok)
         };
