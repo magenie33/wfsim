@@ -589,6 +589,24 @@ impl Collider {
             }
         }
     }
+
+    fn contains_inset(&self, point: Vec3, inset_world: f64) -> bool {
+        let Vec3([x, y, z]) = self.inverse.point(point);
+        let inset = if self.scale > 1e-9 { inset_world / self.scale } else { 0.0 };
+        match self.shape {
+            Shape::Box { half_extents: [hx, hy, hz] } => {
+                x.abs() <= (hx - inset).max(hx * 0.5)
+                    && y.abs() <= (hy - inset).max(hy * 0.5)
+                    && z.abs() <= (hz - inset).max(hz * 0.5)
+            }
+            _ => {
+                let (radius, half) = self.shape.radius_and_half_height();
+                let eff_r = (radius - inset).max(radius * 0.5);
+                let offset = Vec3([x, y - y.clamp(-half, half), z]);
+                offset.dot(offset) <= eff_r * eff_r
+            }
+        }
+    }
 }
 
 #[wfsim_gas_macro::metered]
@@ -1033,7 +1051,13 @@ impl Scene {
         }
         let bounds = BoundsNode::build(&bodies);
         let soa = SceneSoA::build(&bodies);
-        let (reticles, avatar_up) = Self::prepare_reticles(&input, camera, &bodies, &bounds, Some(&soa), head_center, aim);
+        let fire_pos = equipped_fire
+            .as_ref()
+            .and_then(attachment::PreparedFire::primary_position)
+            .unwrap_or(muzzle);
+        let (reticles, avatar_up) = Self::prepare_reticles(
+            &input, camera, fire_pos, &bodies, &bounds, Some(&soa), head_center, aim, false,
+        );
         let melee_gap = Self::melee_reach(&input, root, &bodies, aim);
         let slam_distance = bodies.iter().map(|body| body.radial_distance(root)).collect();
         let aim_pt = aim.map_or(bodies[0].root, |a| {
@@ -1119,7 +1143,37 @@ impl Scene {
     pub fn with_shooting_policy(mut self, weakpoint_aim: Option<f64>, miss_chance: f64) -> Self {
         self.weakpoint_aim = weakpoint_aim;
         self.miss_chance = miss_chance;
+        if weakpoint_aim.is_some_and(|w| w > 0.0) {
+            self.refresh_weakpoint_reticle();
+        }
         self
+    }
+
+    fn refresh_weakpoint_reticle(&mut self) {
+        let Ok(camera) = (|| -> Result<Affine, String> {
+            let m = &self.input.camera;
+            let bone = self.input.player.bones.get(m.bone).ok_or("missing camera bone")?;
+            Ok(self.input.player.world.compose(*bone).compose(m.local))
+        })() else {
+            return;
+        };
+        let fire_pos = self
+            .equipped_fire
+            .as_ref()
+            .and_then(attachment::PreparedFire::primary_position)
+            .unwrap_or(self.muzzle);
+        let (reticles, _) = Self::prepare_reticles(
+            &self.input,
+            camera,
+            fire_pos,
+            &self.bodies,
+            &self.bounds,
+            Some(&self.soa),
+            self.head_center,
+            self.floor_aim,
+            true,
+        );
+        self.reticles = reticles;
     }
 
     pub(crate) fn with_attached_proxies(&self, extra: impl Iterator<Item = (usize, Proxy)>) -> Option<Self> {
@@ -1195,6 +1249,9 @@ impl Scene {
         scene.miss_chance = self.miss_chance;
         scene.aim_regime_default = self.aim_regime_default;
         scene.aim_regime_by_form.clone_from(&self.aim_regime_by_form);
+        if scene.weakpoint_aim.is_some_and(|w| w > 0.0) {
+            scene.refresh_weakpoint_reticle();
+        }
         Some(scene)
     }
 
@@ -1596,14 +1653,17 @@ impl Scene {
 
     // Poses and ordered camera intersections are fixed. Only actor eligibility
     // and the head/body choice change when a round is fired.
+    #[allow(clippy::too_many_arguments)]
     fn prepare_reticles(
         input: &Scene3d,
         camera: Affine,
+        fire_pos: Vec3,
         bodies: &[Body],
         bounds: &[BoundsNode],
         soa: Option<&SceneSoA>,
         head_center: bool,
         aim: Option<FloorAim>,
+        seek_exposed_weakpoint: bool,
     ) -> ([Reticle; 2], [f32; 4]) {
         let axis = |transform: Affine, direction| {
             transform
@@ -1628,27 +1688,106 @@ impl Scene {
                 avatar_up,
             )
         };
+        let earliest_hit = |origin: Vec3, target: Vec3| -> Option<BodyHit> {
+            let delta = target.minus(origin);
+            let dist = delta.length();
+            let dir = delta.normalized()?;
+            let ray = Ray::plain(origin, dir, dist + 1.0, 0.0);
+            let mut best: Option<BodyHit> = None;
+            Self::visit_hits(bodies, bounds, soa, ray, |_| true, |hit| {
+                if best.as_ref().is_none_or(|cur| hit.cmp_entry(cur).is_lt()) {
+                    best = Some(hit);
+                }
+            });
+            best
+        };
+        let checks_weakpoint = |candidate: Vec3, want_body: usize, want_part: u8| -> (bool, bool) {
+            let solved_target = Vec3(solve(candidate).target.map(f64::from));
+            let fire_ok = earliest_hit(fire_pos, solved_target)
+                .is_some_and(|h| h.body == want_body && h.part == want_part);
+            let cam_ok = earliest_hit(camera, candidate)
+                .is_some_and(|h| h.body == want_body && h.part == want_part);
+            (fire_ok, cam_ok)
+        };
+        let search_exposed_proxy = |want_body: usize, prep: &Prepared| -> Option<Vec3> {
+            let want_part = prep.proxy.part;
+            let (f0, c0) = checks_weakpoint(prep.center, want_body, want_part);
+            if f0 && c0 {
+                return Some(prep.center);
+            }
+            const STEPS: [f64; 7] = [0.50, 0.35, 0.65, 0.20, 0.80, 0.06, 0.94];
+            let low = prep.collider.low.0;
+            let span = prep.collider.high.minus(prep.collider.low).0;
+            let mut best_both: Option<(f64, Vec3)> = None;
+            let mut best_fire: Option<(f64, Vec3)> = f0.then_some((0.0, prep.center));
+            for &ty in &STEPS {
+                let py = low[1] + span[1] * ty;
+                for &tx in &STEPS {
+                    let px = low[0] + span[0] * tx;
+                    for &tz in &STEPS {
+                        let candidate = Vec3([px, py, low[2] + span[2] * tz]);
+                        if !prep.collider.contains_inset(candidate, 0.004) {
+                            continue;
+                        }
+                        let d2 = candidate.minus(prep.center);
+                        let dist2 = d2.dot(d2);
+                        if best_both.is_some_and(|(b, _)| dist2 >= b) {
+                            continue;
+                        }
+                        let (fo, co) = checks_weakpoint(candidate, want_body, want_part);
+                        if fo && co {
+                            best_both = Some((dist2, candidate));
+                        } else if fo && best_fire.is_none_or(|(b, _)| dist2 < b) {
+                            best_fire = Some((dist2, candidate));
+                        }
+                    }
+                }
+            }
+            best_both.or(best_fire).map(|(_, pt)| pt)
+        };
         let reticles = [false, true].map(|head| {
-            let actor = aim.map_or(0, |aim| aim.actor);
+            let mut chosen_actor = aim.map_or(0, |aim| aim.actor);
             let selected = if head {
                 aim.map_or(input.head_proxy, |aim| aim.head_proxy)
             } else {
                 aim.map_or(input.body_proxy, |aim| aim.body_proxy)
             };
-            let anchor = bodies[actor]
+            let selected_prep = bodies[chosen_actor]
                 .proxies
                 .iter()
                 .find(|p| p.proxy.cache_index == selected)
-                .unwrap()
-                .center;
-            let anchor = aim.and_then(|aim| aim.at).map_or(anchor, |at| Vec3([at.x, anchor.0[1], at.y]));
+                .unwrap();
+            let mut anchor = aim
+                .and_then(|aim| aim.at)
+                .map_or(selected_prep.center, |at| Vec3([at.x, selected_prep.center.0[1], at.y]));
+            if seek_exposed_weakpoint && head && aim.and_then(|a| a.at).is_none() {
+                if let Some(exposed) = search_exposed_proxy(chosen_actor, selected_prep) {
+                    anchor = exposed;
+                } else if aim.is_none() {
+                    let solved_default = Vec3(solve(anchor).target.map(f64::from));
+                    if let Some(blocker) = earliest_hit(fire_pos, solved_default)
+                        .map(|h| h.body)
+                        .filter(|&b| b != chosen_actor)
+                    {
+                        if let Some(blocker_wp) = bodies[blocker]
+                            .proxies
+                            .iter()
+                            .find(|p| p.proxy.ray_enabled && p.proxy.part == 1)
+                            .and_then(|prep| search_exposed_proxy(blocker, prep))
+                        {
+                            chosen_actor = blocker;
+                            anchor = blocker_wp;
+                        }
+                    }
+                }
+            }
             let offset = anchor.minus(camera);
             let direction = offset.normalized().unwrap_or(Vec3([0., 0., 1.]));
             let ray = Ray::plain(camera, direction, offset.length() + 1e-6, 0.);
             let hits = if aim.is_some() { Vec::new() } else { Self::hits(bodies, bounds, soa, ray) }
                 .into_iter()
                 .map(|hit| {
-                    let target = if head_center && head && hit.body == 0 && hit.part == 1 {
+                    let target = if head_center && head && hit.body == chosen_actor && hit.part == 1 {
                         anchor
                     } else {
                         camera.along(direction, hit.enter)

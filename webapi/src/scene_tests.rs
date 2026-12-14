@@ -4213,9 +4213,7 @@ fn five_by_five_tau_impact_pull_respawn_melee_vortex_and_weakpoint_pose_tracking
             "{label}: 100% weakpoint aim must track displaced/posed target instead of missing"
         );
         assert_eq!(flight.impacts[0].body, 0, "{label}");
-        if pose_code != 2 {
-            assert_eq!(flight.impacts[0].part, 1, "{label} must hit HEAD weakpoint");
-        }
+        assert_eq!(flight.impacts[0].part, 1, "{label} must hit HEAD weakpoint under 100% weakpoint aim");
     }
 
     // 3. Melee Vortex in official 5x5 3D melee formation: killing Magnetic-afflicted enemies pulls outer 5x5 ranks into melee sweep reach.
@@ -4289,18 +4287,49 @@ fn stagger_panic_poses_radial_blast_impulse_and_player_self_stagger() {
         assert_eq!(flight.impacts[0].part, 1, "{label} un-occluded head shot lands on HEAD");
     }
 
-    // Pose 5 (`StunPanic`, Heat panic / Electricity convulsion): enemy hunches forward and raises forearm in front of face.
-    // Under Option B (`100%` weakpoint aim), a pinpoint frontal shot aimed directly at the live head anchor is physically
-    // intercepted by the raised forearm capsule (`proxy == 3`, `part != 1`), reproducing in-game Heat-panic arm occlusion!
+    // Pose 5 (`StunPanic`, Heat panic / Electricity convulsion): enemy hunches forward and raises forearm across lower-right face.
+    // Under `100%` weakpoint aim, the reticle locks onto the exposed upper-left region of the HEAD capsule so pinpoint shots
+    // still land 100% weakpoint headshots (`part == 1`), while high-spread shotgun cones naturally scatter some pellets onto the
+    // raised forearm (`proxy == 3`)!
     let panic_scene = base_scene.with_offsets_and_poses(&zero_off, &[5]).expect("StunPanic");
-    let blocked = panic_scene.trace(true, 0.0, 0.0, None, None, 0.0, false, false, 0.0, 100.0, &eligible, None);
+    let panic_pinpoint = panic_scene.trace(true, 0.0, 0.0, None, None, 0.0, false, false, 0.0, 100.0, &eligible, None);
     assert!(
-        blocked.head_anchor.minus(standing_flight.head_anchor).length() > 0.05,
-        "StunPanic hunches the head forward/down"
+        panic_pinpoint.head_anchor.minus(standing_flight.head_anchor).length() > 0.05,
+        "StunPanic hunches the head forward/down and selects exposed weakpoint anchor"
     );
-    assert_eq!(blocked.impacts.len(), 1, "frontal shot hits the enemy once");
-    assert_eq!(blocked.impacts[0].proxy, 3, "raised right forearm capsule intercepts center-head ray");
-    assert_ne!(blocked.impacts[0].part, 1, "forearm interception prevents weakpoint headshot on center ray");
+    assert_eq!(panic_pinpoint.impacts.len(), 1, "frontal shot hits the enemy once");
+    assert_eq!(
+        panic_pinpoint.impacts[0].part, 1,
+        "100% weakpoint aim finds exposed HEAD region around raised forearm on StunPanic"
+    );
+
+    // Crowd weakpoint priority: in a 5x5 crowd, when a neighbour is pulled directly in front of Body 0
+    // eclipsing Body 0's head, `100%` weakpoint aim locks onto the frontmost blocker's exposed HEAD weakpoint (`part == 1`)
+    // rather than shooting into the blocker's torso!
+    let mut crowd_req = request("vectis_prime", 5, false);
+    crowd_req["enemy"] = json!("corrupted_heavy_gunner");
+    crowd_req["scene_3d"] = json!({"preset": "source_standard"});
+    crowd_req["weakpoint_aim_pct"] = json!(100);
+    crowd_req["headshot_pct"] = json!(100);
+    let p_crowd = params(&crowd_req);
+    let crowd_base = p_crowd.scene_3d.as_ref().expect("5x5 3d scene");
+    let root0 = crowd_base.root(0);
+    let root1 = crowd_base.root(1);
+    let mut crowd_offsets = vec![wfsim_engine::rules::geometry::Vec3([0.0, 0.0, 0.0]); crowd_base.body_count()];
+    // Place Body 1 directly 0.8 m in front of Body 0 along the camera-to-Body-0 line.
+    crowd_offsets[1] = wfsim_engine::rules::geometry::Vec3([
+        root0.0[0] - root1.0[0],
+        root0.0[1] - root1.0[1],
+        (root0.0[2] - 0.8) - root1.0[2],
+    ]);
+    let crowd_posed = crowd_base.with_offsets_and_poses(&crowd_offsets, &[]).expect("crowd posed");
+    let crowd_elig = vec![true; crowd_base.body_count()];
+    let crowd_flight = crowd_posed.trace(true, 0.0, 0.0, None, None, 0.0, false, false, 0.0, 100.0, &crowd_elig, None);
+    assert!(!crowd_flight.impacts.is_empty(), "crowd shot must hit frontmost target");
+    assert_eq!(
+        crowd_flight.impacts[0].part, 1,
+        "100% weakpoint aim re-aims onto frontmost pulled blocker's HEAD weakpoint instead of body-blocking on torso"
+    );
 
     // 2. Client-parsed `radial_impulse` metadata on AoE launchers:
     let bramma_impulse = wfsim_engine::data::unified_3d::radial_impulse_spec("kuva_bramma").expect("kuva_bramma radial_impulse");
