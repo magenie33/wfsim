@@ -1717,6 +1717,50 @@ ui:
   "Magazine / cycle": 弹匣 / 周期重置
   "Persistent": 无限常驻
   "Instant effect": 瞬时触发
+  "weapon swap consuming melee combo": 切换武器并消耗近战连击
+  "casting an ability": 施放技能
+  "rolling / dodging": 翻滚闪避
+  "landing from a Double or Bullet Jump": 二段跳或旋身飞跃落地
+  "casting": 施放技能
+  "Warframe Arcane": 战甲赋能
+  "Keep": 例外保留
+  "Showing {n} effects ({d} blocked)": 当前显示 {n} 项效果（已禁用 {d} 项）
+  "Block shown ({n})": 禁用当前筛出项 ({n})
+  "Unblock shown": 恢复当前筛出项
+  "Write a portable trigger × retention rule that applies across every weapon": 写入跨武器通用的「触发条件 × 留存类型」整类禁用规则
+  "Block selected trigger × retention rule": 按所选触发×留存整类禁用
+  "No triggered effects match the current filter.": 当前筛选条件下没有匹配的触发效果。
+  "Effect {i} of {n} on this card": 该卡牌的第 {i} / {n} 项效果词条
+  "Effect #{i}": 效果 #{i}
+  "equipped": 已装备
+  "{n} triggered effects blocked ({w} on this weapon)": 已禁用 {n} 项触发效果（当前武器生效 {w} 项）
+  "All triggered buffs and effects are active": 当前未禁用任何触发增益或效果
+  "Clear all blocks": 清空全部禁用
+  "This weapon": 当前武器可用
+  "Equipped": 当前已装
+  "All effects": 全游戏全部
+  "Blocked only": 仅看已禁用
+  "Search card, weapon, or effect clause…": 搜索卡牌、武器或具体效果词条…
+  "Filter triggered effects": 筛选触发效果
+  "Effect scope": 效果范围
+  "Reset filter": 重置筛选
+  "Trigger condition": 触发条件
+  "Refuse all timed triggers": 一键排除限时触发
+  "Restore timed triggers": 恢复限时触发
+  "Ethereal Second Pistol": 灵体副枪召唤
+  "Valkyr · Rage": 瓦尔基里 · 狂怒
+  "Energy Tendrils": 能量触手生成
+  "Weak Point Stacks": 弱点叠层被动
+  "On-Kill Spawn": 击杀生成投射物
+  "On-Kill Spore Burst": 击杀孢子爆裂
+  "Status Frenzy": 异常狂热被动
+  "Vendetta Magazine Buff": 宿怨换弹增益
+  "Heavy Kill Attack Speed": 重击击杀攻速
+  "Slam Capacitor": 震地蓄能被动
+  "Soul Swarm": 灵群蓄能被动
+  "On-Hit Ammo Efficiency": 命中弹药效率
+  "Headshot Ammo Efficiency": 弱点弹药效率
+  "Weak-Point Kill Overdrive": 弱点击杀超载
   "Timed": 限时
   "Magazine-bound": 弹匣留存
   "Instant": 瞬时

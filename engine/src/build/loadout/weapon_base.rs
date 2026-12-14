@@ -207,4 +207,25 @@ impl WeaponBase {
             .apply_evolution_ids(evo_ids)
     }
 
+    /// [`WeaponBase::from_data_assembled`] with per-clause evolution filtering.
+    pub fn from_data_assembled_filtered(
+        id: &str,
+        frenzy_active: bool,
+        evo_ids: &[&str],
+        assembly: Option<&crate::data::weapons::assembly::Assembly>,
+        mut keep_evo_effect: impl FnMut(&str, usize, &crate::model::EvoEffect) -> bool,
+    ) -> Self {
+        let mut base = crate::data::weapons::base_panel_assembled(id, frenzy_active, assembly);
+        let owned: Vec<crate::data::evolutions::EvolutionDef> = evo_ids
+            .iter()
+            .map(|eid| {
+                let def = crate::data::evolutions::get(eid)
+                    .unwrap_or_else(|| panic!("missing evolution yaml: {eid}"));
+                def.with_retained_effects(|idx, e| keep_evo_effect(&def.id, idx, e))
+            })
+            .collect();
+        let refs: Vec<&crate::data::evolutions::EvolutionDef> = owned.iter().collect();
+        crate::data::evolutions::apply(&mut base, &refs);
+        base
+    }
 }

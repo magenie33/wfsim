@@ -529,10 +529,16 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
     // perk. Without this the Laetum inherited Dual Toxocyst's ×2.5 fire rate.
     let has_frenzy = wfsim_engine::data::weapons::has_perk(&info.id, "frenzy")
         || incarnon_id(info).is_some_and(|i| wfsim_engine::data::weapons::has_perk(i, "frenzy"));
+    let frenzy_denied = wfsim_engine::data::buff_events::is_effect_denied(
+        &denied_buff_triggers,
+        "ef:pas:frenzy#0",
+        Some("headshot"),
+        wfsim_engine::data::buff_events::BuffLifetime::Timed,
+    );
     // One value for all three forms: the weapon must OWN the passive, and
     // the request may still switch it off (or configure it via buff_cfg).
     // The cycle reads it too, or its knob is dead.
-    let frenzy_single = frenzy_single && has_frenzy;
+    let frenzy_single = frenzy_single && has_frenzy && !frenzy_denied;
     let PlayedMode { mode_id, evos, cycle_from, single_form, mode_rules } = played_mode(v, info)?;
     let enemy_id = get_str(v, "enemy", "thrax_centurion");
     let level = get_u32(v, "level", 9999).clamp(1, 9999);
@@ -585,6 +591,16 @@ pub(crate) fn parse_fight(v: &Value) -> Result<Fight, Value> {
         get_f64(v, "headshot_pct", default_headshot_pct(info)),
     );
     let mut tenno = tenno_from(v, info);
+    if !denied_buff_triggers.is_empty() {
+        tenno.weapon_buffs.retain(|w| {
+            !wfsim_engine::data::buff_events::is_effect_denied(
+                &denied_buff_triggers,
+                &format!("ef:wfarc:{}#0", w.buff.id),
+                Some(wfsim_engine::data::buff_events::switch_of_trigger(w.buff.trigger)),
+                w.buff.lifetime(),
+            )
+        });
+    }
     if let Some(intervals) = v.get("melee_holsters").filter(|x| !x.is_null()) {
         tenno.melee_holsters = serde_json::from_value(intervals.clone())
             .map_err(|_| err_json("melee_holsters requires pairs of holster and draw times"))?;

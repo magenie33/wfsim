@@ -810,7 +810,7 @@ fn mod_sources(
                 BlastRadius(x) => push("radius", x, None),
                 StatusDuration(x) => push("status_duration", x, None),
                 // Conditional buff, assumed active at max in this static panel.
-                CondBuff(b, x) => {
+                CondBuff { bucket: b, value: x, .. } => {
                     use wfsim_engine::model::CondBucket as B;
                     let key = match b {
                         B::BaseDamage => "base_damage",

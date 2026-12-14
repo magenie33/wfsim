@@ -347,43 +347,74 @@ const AGENT_ACTIONS = [
   {
     id: "simulator.triggers.list",
     query: true,
-    what: "List the buff triggers the fight can switch off (a buff whose trigger is off never fires, though the run still does the action), by group, with which are off.",
-    anchor: "[data-bev], [data-bevg]",
+    what: "List the buff triggers, retention classes, and concrete named triggered effects on the open weapon that the fight can switch off.",
+    anchor: "[data-bef], [data-bev-ftrig]",
     needs_weapon: true,
     args: {},
     run() {
       const off = new Set(sim.buff_triggers_off || []);
+      const w = weaponInfo(presetWeapon());
+      const weaponModSet = new Set((w && w.mods) || []);
+      const weaponArcSet = new Set((w && w.arcanes) || []);
+      const effects = triggeredEffects()
+        .filter((e) => isTriggeredEffectUsableOn(e, w, weaponModSet, weaponArcSet))
+        .map((e) => ({
+          id: e.id,
+          kind: e.kind,
+          source_id: e.source_id,
+          source_name: triggeredEffectDisplayName(e),
+          effect_index: e.effect_index,
+          effect_total: e.effect_total,
+          clause: tf(e.clause),
+          trigger: e.trigger,
+          lifetime: e.lifetime,
+          denied: isEffectIdDenied(off, e),
+        }));
       return {
         lifetimes: buffLifetimes(),
         off: sim.buff_triggers_off || [],
+        triggers: (META.buff_triggers || []).map((t) => ({
+          id: t.id,
+          off: off.has(t.id),
+          off_lifetimes: deniedLifetimesOf(off, t.id),
+        })),
         groups: buffTriggerGroups().map((g) => ({
           id: g.id,
           triggers: g.ids.map((id) => ({ id, off: off.has(id), off_lifetimes: deniedLifetimesOf(off, id) })),
         })),
+        effects,
       };
     },
   },
   {
     id: "simulator.trigger.set",
     writes: "scenario",
-    what: "Switch a buff trigger off (off=true) or back on, or a whole group of them by the group's id. Optional `lifetime` ('timed' | 'magazine' | 'persistent' | 'instant' | 'all') or `<trigger>:<lifetime>` restricts denial to one retention class.",
-    anchor: "[data-bev], [data-bevg]",
+    what: "Block (off=true) or unblock a concrete named effect (`ef:<kind>:<id>#<idx>`), a lifetime-scoped trigger (`<trigger>:<lifetime>`), or an entire trigger (`<trigger>`).",
+    anchor: "[data-bef], [data-bev-ftrig]",
     needs_weapon: true,
     args: {
-      id: { kind: "string", required: true, what: "trigger id, `<trigger>:<lifetime>`, or group id" },
-      off: { kind: "boolean", required: true, what: "true = buffs from it do not fire" },
+      id: { kind: "string", required: true, what: "atomic effect id (`ef:mod:sentient_surge#0`), `<trigger>:<lifetime>`, or trigger id" },
+      off: { kind: "boolean", required: true, what: "true = block this effect or trigger" },
       lifetime: { kind: "string", nullable: true, enum: () => ["all", ...buffLifetimes()], what: "optional retention scope ('all' by default)" },
     },
     run({ id, off, lifetime }) {
+      const raw = String(id);
+      if (raw.startsWith("ef:")) {
+        if (!triggeredEffectById(raw)) {
+          return agentNo("bad_argument", { argument: "id", alternatives: triggeredEffects().slice(0, 20).map((e) => e.id) });
+        }
+        toggleNamedEffect(raw, off);
+        return { off: sim.buff_triggers_off || [] };
+      }
       const groups = buffTriggerGroups();
-      const [head, tail] = String(id).split(":");
+      const [head, tail] = raw.split(":");
       const scope = tail ? tail : (lifetime || "all");
       if (!["all", ...buffLifetimes()].includes(scope)) {
         return agentNo("bad_argument", { argument: "lifetime", alternatives: ["all", ...buffLifetimes()] });
       }
       if (!tail && groups.some((g) => g.id === head)) toggleBuffTriggerGroup(head, off, scope);
       else if ((META.buff_triggers || []).some((t) => t.id === head)) toggleBuffTrigger(head, off, scope);
-      else return agentNo("bad_argument", { argument: "id", alternatives: groups.flatMap((g) => [g.id, ...g.ids]).slice(0, 30) });
+      else return agentNo("bad_argument", { argument: "id", alternatives: (META.buff_triggers || []).map((t) => t.id).slice(0, 32) });
       return { off: sim.buff_triggers_off || [] };
     },
   },

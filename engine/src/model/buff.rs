@@ -761,7 +761,8 @@ impl ArcTrigger {
             ArcTrigger::ElectricityStatus => "electricity_status",
             ArcTrigger::ToxinStatus => "toxin_status",
             ArcTrigger::ColdStatus => "cold_status",
-            ArcTrigger::Passive | ArcTrigger::ComboSwap => return None,
+            ArcTrigger::ComboSwap => "swap_consume_combo",
+            ArcTrigger::Passive => return None,
         })
     }
 

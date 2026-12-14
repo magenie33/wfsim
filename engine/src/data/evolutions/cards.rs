@@ -270,7 +270,7 @@ impl EvolutionDef {
 /// THE BUFF CARD'S ID, derived from what the buff IS rather than carried in the
 /// yaml. It is a durable name — the roster, the saved config and the sampler all
 /// key on it — so it is a finite reviewable table and not a formatted string.
-pub(super) fn stacking_card_id(
+pub(crate) fn stacking_card_id(
     trigger: crate::model::BuffTrigger,
     grant: crate::model::BuffGrant,
 ) -> &'static str {

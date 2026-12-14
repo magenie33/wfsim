@@ -718,6 +718,15 @@ impl FightParams {
             self.rs_on_reload = 0.0;
             self.empty_reload_radial = None;
         }
+        if hit(Some("ability_cast"), BuffLifetime::Timed) {
+            self.arcane.added_elements.clear();
+        }
+        if hit(Some("ability_cast"), BuffLifetime::Magazine) {
+            self.arcane.final_multiplier = 1.0;
+        }
+        if hit(Some("roll"), BuffLifetime::Timed) {
+            self.arcane.weakpoint_crit_chance_relative = 0.0;
+        }
         // …AND THE THREE FAMILIES THAT DECLARE THEIR OWN TRIGGER AND LIFETIME.
         for spec in [&mut self.co_stack, &mut self.multishot_stack, &mut self.crit_chance_stack] {
             if spec.as_ref().is_some_and(|s| hit(s.earned_on, s.lifetime())) {
@@ -745,6 +754,117 @@ impl FightParams {
         }
         if let Some(tg) = self.toggle.as_mut() {
             tg.other.deny_buff_triggers(denied);
+        }
+    }
+
+    /// Deny only weapon- and Warframe-owned triggered passives (`ef:pas:...`),
+    /// used after Mod, Arcane, Evolution, and Wielder-arcane clauses have been
+    /// filtered per effect clause (so `"!ef:mod:..."` allow exceptions survive).
+    pub fn deny_weapon_passives(&mut self, weapon_id: &str, denied: &[String]) {
+        if denied.is_empty() {
+            return;
+        }
+        if let Some(heavy) = self.melee_heavy.as_mut() {
+            heavy.deny_weapon_passives(weapon_id, denied);
+        }
+        for profile in self.melee_profiles.values_mut() {
+            profile.deny_weapon_passives(weapon_id, denied);
+        }
+        use crate::data::buff_events::{is_effect_denied, switch_of_trigger, BuffLifetime};
+        let pas = |key: &str, trig: &'static str, life: BuffLifetime| {
+            is_effect_denied(denied, &format!("ef:pas:{key}#0"), Some(trig), life)
+        };
+        if self.frenzy && pas("frenzy", "headshot", BuffLifetime::Timed) {
+            self.frenzy = false;
+        }
+        if self.sniper_combo.is_some() && pas("sniper_combo", "hit", BuffLifetime::Timed) {
+            self.sniper_combo = None;
+            self.combo_initial = 0;
+        }
+        if self.tendril_max > 0 && pas("tendrils_passive", "kill", BuffLifetime::Magazine) {
+            self.tendril_max = 0;
+            self.tendrils_initial = 0;
+        }
+        if self.kill_streak_summon.is_some() && pas("kill_streak_summon", "kill", BuffLifetime::Timed) {
+            self.kill_streak_summon = None;
+            self.kill_streak_summon_opens_active = false;
+            self.kill_streak_opens_at = 0;
+        }
+        if self.heavy_status.is_some() && pas("heavy_status_duration", "melee_kill", BuffLifetime::Timed) {
+            if let Some(s) = self.heavy_status.as_mut() {
+                s.duration_bonus = 0.0;
+            }
+        }
+        if !self.combo_script.is_empty()
+            && crate::data::warframes::warframe(&self.tenno.id).and_then(|f| f.rage).is_some()
+            && pas("valkyr_rage", "hit", BuffLifetime::Timed)
+        {
+            self.rage_open = Some((-1.0, false));
+        }
+        if self.weakpoint_stacks.is_some() && pas("weakpoint_stacks", "headshot", BuffLifetime::Timed) {
+            self.weakpoint_stacks = None;
+        }
+        if self.spawn_on_kill.is_some() && pas("spawn_on_kill", "kill", BuffLifetime::Timed) {
+            self.spawn_on_kill = None;
+        }
+        if let Some(b) = self.bespoke.as_mut() {
+            if b.spore_on_kill.is_some() && pas("spore_on_kill", "kill", BuffLifetime::Instant) {
+                b.spore_on_kill = None;
+            }
+            if b.status_frenzy.is_some() && pas("status_frenzy", "status_applied", BuffLifetime::Timed) {
+                b.status_frenzy = None;
+            }
+            if b.vendetta.is_some() && pas("vendetta", "kill", BuffLifetime::Magazine) {
+                b.vendetta = None;
+            }
+            if b.heavy_kill_speed.is_some() && pas("heavy_kill_speed", "kill", BuffLifetime::Timed) {
+                b.heavy_kill_speed = None;
+            }
+            if b.slam_capacitor.is_some() && pas("slam_capacitor", "kill", BuffLifetime::Magazine) {
+                b.slam_capacitor = None;
+            }
+            if b.soul_swarm.is_some() && pas("soul_swarm", "kill", BuffLifetime::Magazine) {
+                b.soul_swarm = None;
+            }
+            if b.free_ammo_on_hit.is_some() && pas("free_ammo_on_hit", "hit", BuffLifetime::Timed) {
+                b.free_ammo_on_hit = None;
+            }
+            if b.free_ammo_on_headshots.is_some() && pas("free_ammo_on_headshots", "headshot", BuffLifetime::Timed) {
+                b.free_ammo_on_headshots = None;
+            }
+            if b.overdrive_on_weakpoint_kill.is_some() && pas("overdrive_on_weakpoint_kill", "headshot_kill", BuffLifetime::Timed) {
+                b.overdrive_on_weakpoint_kill = None;
+            }
+        }
+        // Weapon-declared bespoke stacking buffs (`bespoke_*`), indexed by the
+        // form's bespoke.stacking_buffs position across every form of `weapon_id`.
+        let mut form_ids: Vec<&str> = vec![weapon_id];
+        for f in crate::data::weapons::forms_of(weapon_id) {
+            if !form_ids.contains(&f.weapon_id) {
+                form_ids.push(f.weapon_id);
+            }
+        }
+        let mut denied_bespoke_ids: Vec<&'static str> = Vec::new();
+        for fid in form_ids {
+            if let Some(w) = crate::data::weapons::spec(fid).and_then(|s| s.bespoke.as_deref()) {
+                for (idx, sb) in w.stacking_buffs.iter().enumerate() {
+                    if let Some(b) = sb.to_stacking_buff() {
+                        let ef_id = format!("ef:pas:{fid}#{idx}");
+                        if is_effect_denied(denied, &ef_id, Some(switch_of_trigger(b.trigger)), b.lifetime()) {
+                            denied_bespoke_ids.push(b.id);
+                        }
+                    }
+                }
+            }
+        }
+        if !denied_bespoke_ids.is_empty() {
+            self.stacking_buffs.retain(|b| !denied_bespoke_ids.contains(&b.id));
+        }
+        if let Some(cy) = self.cycle.as_mut() {
+            cy.base_form.deny_weapon_passives(weapon_id, denied);
+        }
+        if let Some(tg) = self.toggle.as_mut() {
+            tg.other.deny_weapon_passives(weapon_id, denied);
         }
     }
 

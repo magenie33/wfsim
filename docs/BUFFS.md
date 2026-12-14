@@ -1029,8 +1029,24 @@ four retention classes (`engine::model::BuffLifetime`), derived from its clock
   instant reload, Acid Shells / Combustion Beam corpse blast, Jahu Canticle
   strip, Secondary Cryogenic burst, Galvanic Reload).
 
-`buff_triggers_off` accepts both bare trigger ids (`"kill"`) and
-lifetime-scoped tokens (`"kill:timed"`, `"kill:magazine"`,
-`"kill:persistent"`, `"kill:instant"`). Bare `"kill"` disables all four classes
-under `"kill"`; `"kill:timed"` disables only `timed` kill buffs while leaving
-`persistent`, `magazine`, and `instant` effects active.
+`buff_triggers_off` supports a four-form denial algebra shared identically by
+the Simulator and the Optimizer (`engine::data::buff_events::is_effect_denied`):
+
+1. **Bare trigger** (`"kill"`): disables all four retention classes under `"kill"`.
+2. **Lifetime-scoped trigger** (`"kill:timed"`, `"headshot_kill:timed"`,
+   `"kill:magazine"`, `"kill:persistent"`, `"kill:instant"`): disables only
+   clauses matching both the trigger and the retention class.
+3. **Atomic named effect clause** (`"ef:mod:<id>#<idx>"`, `"ef:arc:<id>#<idx>"`,
+   `"ef:evo:<id>#<idx>"`, `"ef:wfarc:<id>#0"`, `"ef:pas:<key>#<idx>"`): disables
+   one specific effect clause by name and 0-based index while leaving every
+   other clause on the same card active (e.g. `"ef:mod:sentient_surge#0"` blocks
+   20% magazine refill on kill while `"ef:mod:sentient_surge#1"` keeps the
+   per-tendril critical and status bonus).
+4. **Atomic allow exception** (`"!ef:<kind>:<id>#<idx>"`): overrides a broad
+   `<trigger>` or `<trigger>:<lifetime>` rule so a single chosen clause stays
+   active inside a denied bucket.
+
+`/api/meta.triggered_effects` enumerates every triggered effect clause across
+all Mods, Weapon Arcanes, Incarnon Evolutions, Warframe Weapon-Buff Arcanes, and
+Weapon/Warframe Passives, and each buff card in `/api/panel` and `/api/opt-buffs`
+carries `effect_ids` linking the card to the exact atomic clause(s) feeding it.

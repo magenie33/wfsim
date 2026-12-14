@@ -471,3 +471,577 @@ function renderSim() {
   renderStoredSimResult();
 }
 
+// ---- Triggered-effect restriction checklist & flat fast-filter toolbar ----
+
+const BUFF_TRIGGER_NAME = {
+  kill: "any kill",
+  headshot_kill: "weak-point kills",
+  melee_kill: "melee kills",
+  airborne_kill: "airborne kills",
+  cold_kill: "kills on targets with 3+ Cold stacks",
+  hit: "any hit",
+  crit: "critical hits",
+  final_neutral_hit: "final neutral combo hits",
+  plain_hit: "hits that neither crit nor proc",
+  headshot: "weak-point hits",
+  weakpoint_hit: "weak-point hits, counted per pellet",
+  consecutive_headshot: "weak-point hits in a row",
+  punch_through: "punch through into a second body",
+  pierce_three_targets: "piercing three targets",
+  reel_target: "reeling a target",
+  five_head_pellets: "five weak-point pellets in one shot",
+  status_applied: "a status landing",
+  hit_enemy_with_status: "hitting a target that already carries a status",
+  puncture_status: "a Puncture status landing",
+  heat_status: "a Heat status landing",
+  electricity_status: "an Electricity status landing",
+  toxin_status: "a Toxin status landing",
+  cold_status: "a Cold status landing",
+  equip: "drawing the weapon",
+  swap_consume_combo: "weapon swap consuming melee combo",
+  reload_complete: "a completed reload",
+  reload_from_empty: "reloads from empty",
+  firing: "a round leaving the barrel",
+  full_burst: "a burst landing whole",
+  ability_cast: "casting an ability",
+  roll: "rolling / dodging",
+  bullet_jump_land: "landing from a Double or Bullet Jump",
+};
+const BUFF_GROUP_NAME = {
+  kill: "killing", hit: "hitting", status: "status effects",
+  equip: "equipping", reload: "reloading", firing: "firing",
+  cast: "casting", movement: "movement",
+};
+const BUFF_LIFETIME_ORDER = ["timed", "magazine", "persistent", "instant"];
+const BUFF_LIFETIME_NAME = {
+  all: "All buff types",
+  timed: "Timed decay",
+  magazine: "Magazine / cycle",
+  persistent: "Persistent",
+  instant: "Instant effect",
+};
+const BUFF_LIFETIME_SHORT = {
+  timed: "Timed",
+  magazine: "Magazine-bound",
+  persistent: "Persistent",
+  instant: "Instant",
+};
+const BUFF_LIFETIME_HINT = {
+  all: "Switch off every buff and triggered effect from the ticked triggers.",
+  timed: "Finite duration or combo decay — expires during a long traversal without combat.",
+  magazine: "No timer, cleared on reload, empty magazine, next shot, or critical discharge.",
+  persistent: "No timer and survives normal reloads — stays stacked across rooms.",
+  instant: "One-shot payload at the moment of the event (refill, instant reload, corpse blast).",
+};
+const BUFF_EFFECT_KIND_NAME = {
+  mod: "Mod",
+  arc: "Arcane",
+  evo: "Evolution",
+  wfarc: "Warframe Arcane",
+  pas: "Passive",
+};
+
+const buffLifetimes = () => (META && META.buff_lifetimes) || BUFF_LIFETIME_ORDER;
+const triggeredEffects = () => (META && META.triggered_effects) || [];
+
+let triggeredEffectMemo = null;
+function triggeredEffectIndex() {
+  const src = triggeredEffects();
+  if (triggeredEffectMemo && triggeredEffectMemo.src === src && triggeredEffectMemo.i18n === I18N) return triggeredEffectMemo;
+  const byId = new Map();
+  const names = new Map();
+  const modNames = new Map();
+  for (const m of [...(META?.mods || []), ...Object.values(META?.mod_pools || {}).flat()]) {
+    if (m && m.id && !modNames.has(m.id)) modNames.set(m.id, m.name);
+  }
+  const arcNames = new Map((META?.arcanes || []).map((a) => [a.id, a.name]));
+  const evoNames = new Map();
+  for (const w of META?.weapons || []) {
+    for (const tier of w.evolutions || []) {
+      for (const o of tier.options || []) if (o && o.id && !evoNames.has(o.id)) evoNames.set(o.id, o.name);
+    }
+  }
+  const weaponNames = new Map((META?.weapons || []).map((w) => [w.id, w.name]));
+  for (const e of src) {
+    byId.set(e.id, e);
+    let nm = e.source_name;
+    if (e.kind === "mod") nm = modNames.get(e.source_id) || e.source_name;
+    else if (e.kind === "arc") nm = arcNames.get(e.source_id) || e.source_name;
+    else if (e.kind === "evo") nm = evoNames.get(e.source_id) || e.source_name;
+    else if (e.kind === "wfarc") {
+      nm = (typeof wfArcane === "function" && wfArcane(e.source_id)?.name)
+        || (I18N && I18N.warframe_arcanes && I18N.warframe_arcanes[e.source_id])
+        || tr(e.source_name);
+    } else if (e.kind === "pas") {
+      nm = weaponNames.get(e.source_id) || tr(e.source_name);
+    }
+    names.set(e.id, nm);
+  }
+  triggeredEffectMemo = { src, i18n: I18N, byId, names };
+  return triggeredEffectMemo;
+}
+const triggeredEffectById = (id) => triggeredEffectIndex().byId.get(id) || null;
+const triggeredEffectDisplayName = (e) => triggeredEffectIndex().names.get(e.id) || e.source_name;
+
+function buffTriggerGroups() {
+  const out = [];
+  for (const t of (META && META.buff_triggers) || []) {
+    const last = out[out.length - 1];
+    if (last && last.id === t.group) last.ids.push(t.id);
+    else out.push({ id: t.group, ids: [t.id] });
+  }
+  return out;
+}
+
+function deniedLifetimesOf(offSet, id) {
+  const all = buffLifetimes();
+  return offSet.has(id) ? all.slice() : all.filter((l) => offSet.has(`${id}:${l}`));
+}
+function triggerScopeState(offSet, id, scope = "all") {
+  const all = buffLifetimes(), denied = deniedLifetimesOf(offSet, id);
+  if (scope === "all") return { full: offSet.has(id) || denied.length === all.length, some: denied.length > 0 && denied.length < all.length, denied };
+  return { full: denied.includes(scope), some: false, denied };
+}
+
+function isEffectIdDenied(offList, e) {
+  if (!e) return false;
+  const set = offList instanceof Set ? offList : new Set(offList || []);
+  if (e.id && set.has("!" + e.id)) return false;
+  if (e.id && set.has(e.id)) return true;
+  if (!e.trigger) return false;
+  return set.has(e.trigger) || (!!e.lifetime && set.has(`${e.trigger}:${e.lifetime}`));
+}
+
+const buffDenied = (b) => {
+  const off = new Set(sim.buff_triggers_off || []);
+  if (!off.size) return false;
+  if (Array.isArray(b.effect_ids) && b.effect_ids.length) {
+    return b.effect_ids.every((eid) => {
+      const entry = triggeredEffectById(eid) || { id: eid, trigger: b.trigger, lifetime: b.lifetime };
+      return isEffectIdDenied(off, entry);
+    });
+  }
+  if (!b.trigger) return false;
+  return off.has(b.trigger) || (!!b.lifetime && off.has(`${b.trigger}:${b.lifetime}`));
+};
+
+function currentEquippedEffectSources(w) {
+  const modSet = new Set((slots || []).map((s) => (s && s.mod ? splitRank(s.mod)[0] : "")).filter(Boolean));
+  const arcSet = new Set((arcanes || []).filter((a) => a && a !== "none").map((a) => splitRank(a)[0]));
+  const evoSet = new Set(Object.values(evoSel || {}).filter(Boolean));
+  const wfArcSet = new Set();
+  if (typeof wielderBuild === "function" && typeof buildWielder !== "undefined" && buildWielder) {
+    const b = wielderBuild(buildWielder);
+    for (const a of (b && b.state && b.state.arcanes) || []) if (a && a.id) wfArcSet.add(a.id);
+  }
+  return { modSet, arcSet, evoSet, wfArcSet, frame: (typeof buildWielder !== "undefined" && buildWielder && buildWielder.frame) || "" };
+}
+
+function isTriggeredEffectUsableOn(e, w, weaponModSet, weaponArcSet) {
+  if (!w || w.sentinel) return false;
+  if (e.kind === "mod") return weaponModSet.has(e.source_id);
+  if (e.kind === "arc") return weaponArcSet.has(e.source_id);
+  if (e.kind === "evo") return (e.weapons || []).includes(w.id);
+  const wSlot = w.weapon_type || w.slot;
+  if (e.kind === "wfarc") return (e.slots || []).includes(wSlot);
+  if (e.kind === "pas") return (e.weapons || []).includes(w.id) || (e.slots || []).includes(wSlot);
+  return false;
+}
+
+function isTriggeredEffectEquipped(e, w, eq) {
+  if (!w || w.sentinel) return false;
+  if (e.kind === "mod") return eq.modSet.has(e.source_id);
+  if (e.kind === "arc") return eq.arcSet.has(e.source_id);
+  if (e.kind === "evo") return eq.evoSet.has(e.source_id);
+  const wSlot = w.weapon_type || w.slot;
+  if (e.kind === "wfarc") return (e.slots || []).includes(wSlot) && eq.wfArcSet.has(e.source_id);
+  if (e.kind === "pas") {
+    if (e.source_id === "valkyr_rage") return wSlot === "melee" && String(eq.frame).startsWith("valkyr");
+    return (e.weapons || []).includes(w.id);
+  }
+  return false;
+}
+
+function canonicalizeBuffTriggersOff(rawSet) {
+  const set = new Set(rawSet || []);
+  const triggers = ((META && META.buff_triggers) || []).map((t) => t.id);
+  const lifetimes = buffLifetimes();
+  for (const id of triggers) {
+    if (set.has(id)) lifetimes.forEach((l) => set.delete(`${id}:${l}`));
+    else if (lifetimes.length && lifetimes.every((l) => set.has(`${id}:${l}`))) {
+      lifetimes.forEach((l) => set.delete(`${id}:${l}`));
+      set.add(id);
+    }
+  }
+  const hasBroad = (e) => set.has(e.trigger) || set.has(`${e.trigger}:${e.lifetime}`);
+  for (const e of triggeredEffects()) {
+    if (hasBroad(e)) {
+      set.delete(e.id);
+    } else {
+      set.delete("!" + e.id);
+    }
+  }
+  const broadKnown = triggers.flatMap((id) => [id, ...lifetimes.map((l) => `${id}:${l}`)]);
+  const efOrder = triggeredEffects().map((e) => e.id);
+  const allowOrder = efOrder.map((id) => "!" + id);
+  const knownSet = new Set([...broadKnown, ...efOrder, ...allowOrder]);
+  return [
+    ...broadKnown.filter((x) => set.has(x)),
+    ...efOrder.filter((x) => set.has(x)),
+    ...allowOrder.filter((x) => set.has(x)),
+    ...[...set].filter((x) => !knownSet.has(x)),
+  ];
+}
+
+function setBuffTriggersOff(set) {
+  sim.buff_triggers_off = canonicalizeBuffTriggersOff(set);
+  markScenarioDirty();
+  renderSim();
+}
+
+function applyNamedEffectToggle(set, efId, deny) {
+  const e = triggeredEffectById(efId);
+  if (!e) {
+    if (deny) set.add(efId); else set.delete(efId);
+    return;
+  }
+  const broad = set.has(e.trigger) || set.has(`${e.trigger}:${e.lifetime}`);
+  if (broad) {
+    set.delete(efId);
+    if (deny) set.delete("!" + efId);
+    else set.add("!" + efId);
+  } else {
+    set.delete("!" + efId);
+    if (deny) set.add(efId);
+    else set.delete(efId);
+  }
+}
+
+function toggleNamedEffect(efId, deny) {
+  const set = new Set(sim.buff_triggers_off || []);
+  applyNamedEffectToggle(set, efId, deny);
+  setBuffTriggersOff(set);
+}
+
+function applyScopedTriggerToggle(set, id, on, scope = "all") {
+  const lifetimes = buffLifetimes();
+  const clearExceptions = (lifeFilter) => {
+    for (const e of triggeredEffects()) {
+      if (e.trigger === id && (!lifeFilter || e.lifetime === lifeFilter)) {
+        set.delete(e.id);
+        set.delete("!" + e.id);
+      }
+    }
+  };
+  if (scope === "all") {
+    set.delete(id);
+    lifetimes.forEach((l) => set.delete(`${id}:${l}`));
+    clearExceptions(null);
+    if (on) set.add(id);
+    return;
+  }
+  const cur = new Set(deniedLifetimesOf(set, id));
+  if (on) cur.add(scope); else cur.delete(scope);
+  set.delete(id);
+  lifetimes.forEach((l) => set.delete(`${id}:${l}`));
+  clearExceptions(scope);
+  if (cur.size === lifetimes.length) set.add(id);
+  else lifetimes.forEach((l) => { if (cur.has(l)) set.add(`${id}:${l}`); });
+}
+
+function toggleBuffTrigger(id, on, scope = "all") {
+  const set = new Set(sim.buff_triggers_off || []);
+  applyScopedTriggerToggle(set, id, on, scope);
+  setBuffTriggersOff(set);
+}
+
+function toggleBuffTriggerGroup(group, on, scope = "all") {
+  const g = buffTriggerGroups().find((x) => x.id === group);
+  if (!g) return;
+  const set = new Set(sim.buff_triggers_off || []);
+  g.ids.forEach((id) => applyScopedTriggerToggle(set, id, on, scope));
+  setBuffTriggersOff(set);
+}
+
+const buffEffectFilter = {
+  scope: "weapon", // "weapon" | "equipped" | "all" | "denied"
+  q: "",
+  lifetimes: new Set(),
+  triggers: new Set(),
+};
+
+function formatBuffOffToken(tok) {
+  if (tok.startsWith("!ef:") || tok.startsWith("ef:")) {
+    const allow = tok.startsWith("!");
+    const id = allow ? tok.slice(1) : tok;
+    const e = triggeredEffectById(id);
+    if (!e) return tok;
+    const nm = triggeredEffectDisplayName(e);
+    const idx = e.effect_total > 1 ? ` #${e.effect_index + 1}` : "";
+    return allow ? `${tr("Keep")}: ${nm}${idx}` : `${nm}${idx}`;
+  }
+  const [trig, life] = tok.split(":");
+  const tName = tr(BUFF_TRIGGER_NAME[trig] || trig);
+  return life ? `${tName} · ${tr(BUFF_LIFETIME_SHORT[life] || life)}` : tName;
+}
+
+function buffTriggerScopedPool(w, offSet) {
+  const all = triggeredEffects();
+  const weaponModSet = new Set((w && w.mods) || []);
+  const weaponArcSet = new Set((w && w.arcanes) || []);
+  const eq = currentEquippedEffectSources(w);
+  const rows = all.map((e) => ({
+    e,
+    usable: isTriggeredEffectUsableOn(e, w, weaponModSet, weaponArcSet),
+    equipped: isTriggeredEffectEquipped(e, w, eq),
+    denied: isEffectIdDenied(offSet, e),
+  }));
+  const inScope = (r) => {
+    if (buffEffectFilter.scope === "weapon") return r.usable;
+    if (buffEffectFilter.scope === "equipped") return r.equipped;
+    if (buffEffectFilter.scope === "denied") return r.denied;
+    return true;
+  };
+  return { rows, scoped: rows.filter(inScope) };
+}
+
+function buffTriggerFilteredRows(scoped) {
+  const q = buffEffectFilter.q.trim().toLocaleLowerCase();
+  return scoped.filter(({ e }) => {
+    if (buffEffectFilter.lifetimes.size && !buffEffectFilter.lifetimes.has(e.lifetime)) return false;
+    if (buffEffectFilter.triggers.size && !buffEffectFilter.triggers.has(e.trigger)) return false;
+    if (!q) return true;
+    const nm = triggeredEffectDisplayName(e);
+    const clause = tf(e.clause);
+    const tName = tr(BUFF_TRIGGER_NAME[e.trigger] || e.trigger);
+    const lName = tr(BUFF_LIFETIME_SHORT[e.lifetime] || e.lifetime);
+    const hay = `${nm} ${e.source_name} ${e.source_id} ${clause} ${e.clause} ${tName} ${lName}`.toLocaleLowerCase();
+    return hay.includes(q);
+  });
+}
+
+function renderBuffEffectListInner(filtered, offList) {
+  const ro = typeof officialScenarioActive === "function" && officialScenarioActive();
+  const disAttr = ro ? " disabled" : "";
+  const deniedInView = filtered.filter((r) => r.denied).length;
+  const hasFacet = buffEffectFilter.lifetimes.size > 0 || buffEffectFilter.triggers.size > 0;
+  const canBucket = hasFacet && !buffEffectFilter.q.trim();
+  const batchBar = `<div class="bev-batch">`
+    + `<span class="bev-count">${escHtml(trF("Showing {n} effects ({d} blocked)", { n: filtered.length, d: deniedInView }))}</span>`
+    + `<div class="bev-batch-btns">`
+    + `<button type="button" class="ghost-btn small" data-bev-batch="off"${!filtered.length || deniedInView === filtered.length ? " disabled" : disAttr}>${escHtml(trF("Block shown ({n})", { n: filtered.length }))}</button>`
+    + `<button type="button" class="ghost-btn small" data-bev-batch="on"${!deniedInView ? " disabled" : disAttr}>${escHtml(tr("Unblock shown"))}</button>`
+    + (canBucket ? `<button type="button" class="ghost-btn small bev-bucket-btn" data-bev-batch="bucket"${disAttr} title="${escHtml(tr("Write a portable trigger × retention rule that applies across every weapon"))}">${escHtml(tr("Block selected trigger × retention rule"))}</button>` : "")
+    + `</div></div>`;
+  if (!filtered.length) {
+    return batchBar + `<div class="bev-empty">${escHtml(tr("No triggered effects match the current filter."))}</div>`;
+  }
+  const rowsHtml = filtered.map(({ e, equipped, denied }) => {
+    const nm = triggeredEffectDisplayName(e);
+    const clause = tf(e.clause);
+    const kindLabel = tr(BUFF_EFFECT_KIND_NAME[e.kind] || e.kind);
+    const idxBadge = e.effect_total > 1
+      ? `<span class="bef-idx" title="${escHtml(trF("Effect {i} of {n} on this card", { i: e.effect_index + 1, n: e.effect_total }))}">${escHtml(trF("Effect #{i}", { i: e.effect_index + 1 }))}</span>`
+      : "";
+    const eqBadge = equipped ? `<span class="bef-eq">${escHtml(tr("equipped"))}</span>` : "";
+    const trigBadge = `<span class="bef-trig">${escHtml(tr(BUFF_TRIGGER_NAME[e.trigger] || e.trigger))}</span>`;
+    const dur = e.lifetime === "timed" && Number.isFinite(e.duration_seconds) && e.duration_seconds > 0
+      ? ` · ${Number(e.duration_seconds.toFixed(1))}s` : "";
+    const lifeBadge = `<small class="blife blife-${escHtml(e.lifetime)}" title="${escHtml(tr(BUFF_LIFETIME_HINT[e.lifetime] || ""))}">${escHtml(tr(BUFF_LIFETIME_SHORT[e.lifetime] || e.lifetime))}${escHtml(dur)}</small>`;
+    const search = `${nm} ${e.source_name} ${clause} ${tr(BUFF_TRIGGER_NAME[e.trigger] || e.trigger)} ${tr(BUFF_LIFETIME_SHORT[e.lifetime] || e.lifetime)}`;
+    return `<label class="bef-row${denied ? " on" : ""}${equipped ? " eq" : ""}" data-search="${escHtml(search)}">`
+      + `<input type="checkbox" data-bef="${escHtml(e.id)}"${denied ? " checked" : ""}${disAttr}>`
+      + `<span class="bef-main">`
+      + `<span class="bef-top"><span class="bef-title"><small class="bef-kind bef-kind-${escHtml(e.kind)}">${escHtml(kindLabel)}</small><b>${escHtml(nm)}</b>${idxBadge}${eqBadge}</span>`
+      + `<span class="bef-tags">${trigBadge}${lifeBadge}</span></span>`
+      + `<span class="bef-clause">${escHtml(clause)}</span>`
+      + `</span></label>`;
+  }).join("");
+  return batchBar + `<div class="bev-list">${rowsHtml}</div>`;
+}
+
+function buffTriggersField() {
+  if (!META || !(META.buff_triggers || []).length) return "";
+  const w = weaponInfo($("weapon") ? $("weapon").value : presetWeapon());
+  const offList = sim.buff_triggers_off || [];
+  const offSet = new Set(offList);
+  const { rows, scoped } = buffTriggerScopedPool(w, offSet);
+  for (const t of [...buffEffectFilter.triggers]) {
+    if (!(META.buff_triggers || []).some((x) => x.id === t)) buffEffectFilter.triggers.delete(t);
+  }
+  const filtered = buffTriggerFilteredRows(scoped);
+  const totalDenied = rows.filter((r) => r.denied).length;
+  const weaponDenied = rows.filter((r) => r.usable && r.denied).length;
+  const weaponCount = rows.filter((r) => r.usable).length;
+  const equippedCount = rows.filter((r) => r.equipped).length;
+
+  const chips = offList.slice(0, 24).map((tok) =>
+    `<span class="bev-chip${tok.startsWith("!") ? " allow" : ""}"><span>${escHtml(formatBuffOffToken(tok))}</span>`
+    + `<button type="button" data-bev-chip-rm="${escHtml(tok)}" aria-label="${escHtml(tr("remove"))}">×</button></span>`
+  ).join("") + (offList.length > 24 ? `<span class="bev-chip-more">+${offList.length - 24}</span>` : "");
+
+  const activeStrip = `<div class="bev-active">`
+    + `<div class="bev-active-head"><span class="bev-active-sum">${
+      totalDenied
+        ? escHtml(trF("{n} triggered effects blocked ({w} on this weapon)", { n: totalDenied, w: weaponDenied }))
+        : escHtml(tr("All triggered buffs and effects are active"))
+    }</span>`
+    + (offList.length ? `<button type="button" class="ghost-btn small" data-bev-clear>${escHtml(tr("Clear all blocks"))}</button>` : "")
+    + `</div>`
+    + (chips ? `<div class="bev-chips">${chips}</div>` : "")
+    + `</div>`;
+
+  const scopes = [
+    ["weapon", tr("This weapon"), weaponCount],
+    ["equipped", tr("Equipped"), equippedCount],
+    ["all", tr("All effects"), rows.length],
+    ["denied", tr("Blocked only"), totalDenied],
+  ];
+  const scopeHtml = scopes.map(([id, label, cnt]) =>
+    `<button type="button" class="bev-fchip${buffEffectFilter.scope === id ? " on" : ""}" data-view-only data-bev-scope="${id}" aria-pressed="${buffEffectFilter.scope === id}">${escHtml(label)} <em>${cnt}</em></button>`
+  ).join("");
+
+  const lifeCounts = new Map();
+  const trigCounts = new Map();
+  for (const { e } of scoped) {
+    lifeCounts.set(e.lifetime, (lifeCounts.get(e.lifetime) || 0) + 1);
+    trigCounts.set(e.trigger, (trigCounts.get(e.trigger) || 0) + 1);
+  }
+  const lifeHtml = buffLifetimes().map((life) => {
+    const on = buffEffectFilter.lifetimes.has(life);
+    const cnt = lifeCounts.get(life) || 0;
+    return `<button type="button" class="bev-fchip bev-flife-${escHtml(life)}${on ? " on" : ""}" data-view-only data-bev-flife="${escHtml(life)}" aria-pressed="${on}" title="${escHtml(tr(BUFF_LIFETIME_HINT[life] || ""))}">${escHtml(tr(BUFF_LIFETIME_SHORT[life] || life))} <em>${cnt}</em></button>`;
+  }).join("");
+
+  const trigHtml = (META.buff_triggers || [])
+    .filter((t) => (trigCounts.get(t.id) || 0) > 0 || buffEffectFilter.triggers.has(t.id))
+    .map((t) => {
+      const on = buffEffectFilter.triggers.has(t.id);
+      const cnt = trigCounts.get(t.id) || 0;
+      return `<button type="button" class="bev-fchip${on ? " on" : ""}" data-view-only data-bev-ftrig="${escHtml(t.id)}" aria-pressed="${on}">${escHtml(tr(BUFF_TRIGGER_NAME[t.id] || t.id))} <em>${cnt}</em></button>`;
+    }).join("");
+
+  const hasFilter = buffEffectFilter.q.trim() || buffEffectFilter.lifetimes.size || buffEffectFilter.triggers.size;
+  const toolbar = `<div class="bev-toolbar" data-view-only>`
+    + `<div class="bev-frow bev-frow-top">`
+    + `<input type="search" class="bev-q" data-view-only data-bev-q value="${escHtml(buffEffectFilter.q)}" placeholder="${escHtml(tr("Search card, weapon, or effect clause…"))}" aria-label="${escHtml(tr("Filter triggered effects"))}">`
+    + `<div class="bev-scopes" role="group" aria-label="${escHtml(tr("Effect scope"))}">${scopeHtml}</div>`
+    + (hasFilter ? `<button type="button" class="ghost-btn small" data-view-only data-bev-freset>${escHtml(tr("Reset filter"))}</button>` : "")
+    + `</div>`
+    + `<div class="bev-frow"><span class="bev-fk">${escHtml(tr("Retention class"))}</span><div class="bev-fchips">${lifeHtml}</div></div>`
+    + (trigHtml ? `<div class="bev-frow"><span class="bev-fk">${escHtml(tr("Trigger condition"))}</span><div class="bev-fchips">${trigHtml}</div></div>` : "")
+    + `</div>`;
+
+  return `<div class="bev-h">${escHtml(tr("no buff is triggered by"))}</div>`
+    + activeStrip
+    + toolbar
+    + `<div class="bev-list-body">${renderBuffEffectListInner(filtered, offList)}</div>`
+    + `<div class="bev-why">${escHtml(tr(
+      "the run still does all of these and the score still counts them — only the buffs they would trigger are off"))}</div>`;
+}
+
+function wireBuffTriggerControls(box, readonly = false) {
+  if (!box) return;
+  const host = box.querySelector(".scenario-trigger-rules");
+  if (!host) return;
+  const applyReadonly = () => {
+    if (!readonly) return;
+    host.querySelectorAll("[data-bef],[data-bev-batch],[data-bev-clear],[data-bev-chip-rm]").forEach((el) => {
+      el.disabled = true;
+      el.title = tr("edit this in the Simulator");
+    });
+  };
+  const repaintHost = () => {
+    host.innerHTML = buffTriggersField();
+    wireBuffTriggerControls(box, readonly);
+  };
+  applyReadonly();
+
+  const qInput = host.querySelector("[data-bev-q]");
+  if (qInput) {
+    qInput.addEventListener("input", () => {
+      buffEffectFilter.q = qInput.value;
+      const w = weaponInfo($("weapon") ? $("weapon").value : presetWeapon());
+      const offList = sim.buff_triggers_off || [];
+      const { scoped } = buffTriggerScopedPool(w, new Set(offList));
+      const body = host.querySelector(".bev-list-body");
+      if (body) {
+        body.innerHTML = renderBuffEffectListInner(buffTriggerFilteredRows(scoped), offList);
+        applyReadonly();
+      }
+    });
+    qInput.addEventListener("keydown", (e) => {
+      if (imeComposing(e)) return;
+      if (e.key === "Escape" && qInput.value) {
+        qInput.value = "";
+        buffEffectFilter.q = "";
+        repaintHost();
+        const next = host.querySelector("[data-bev-q]");
+        if (next) next.focus();
+      }
+    });
+  }
+
+  host.addEventListener("change", (e) => {
+    const cb = e.target.closest && e.target.closest("[data-bef]");
+    if (!cb || readonly) return;
+    toggleNamedEffect(cb.dataset.bef, cb.checked);
+  });
+
+  host.addEventListener("click", (e) => {
+    const g = (sel) => e.target.closest && e.target.closest(sel);
+    let el;
+    if ((el = g("[data-bev-scope]"))) {
+      buffEffectFilter.scope = el.dataset.bevScope;
+      return repaintHost();
+    }
+    if ((el = g("[data-bev-flife]"))) {
+      const l = el.dataset.bevFlife;
+      if (!buffEffectFilter.lifetimes.delete(l)) buffEffectFilter.lifetimes.add(l);
+      return repaintHost();
+    }
+    if ((el = g("[data-bev-ftrig]"))) {
+      const t = el.dataset.bevFtrig;
+      if (!buffEffectFilter.triggers.delete(t)) buffEffectFilter.triggers.add(t);
+      return repaintHost();
+    }
+    if (g("[data-bev-freset]")) {
+      buffEffectFilter.q = "";
+      buffEffectFilter.lifetimes.clear();
+      buffEffectFilter.triggers.clear();
+      return repaintHost();
+    }
+    if (readonly) return;
+    if (g("[data-bev-clear]")) {
+      return setBuffTriggersOff(new Set());
+    }
+    if ((el = g("[data-bev-chip-rm]"))) {
+      const tok = el.dataset.bevChipRm;
+      const set = new Set(sim.buff_triggers_off || []);
+      set.delete(tok);
+      return setBuffTriggersOff(set);
+    }
+    if ((el = g("[data-bev-batch]"))) {
+      const action = el.dataset.bevBatch;
+      const set = new Set(sim.buff_triggers_off || []);
+      if (action === "bucket") {
+        const trigs = buffEffectFilter.triggers.size
+          ? [...buffEffectFilter.triggers]
+          : (META.buff_triggers || []).map((t) => t.id);
+        const lives = buffEffectFilter.lifetimes.size ? [...buffEffectFilter.lifetimes] : ["all"];
+        for (const t of trigs) {
+          for (const l of lives) applyScopedTriggerToggle(set, t, true, l);
+        }
+      } else {
+        const deny = action === "off";
+        const w = weaponInfo($("weapon") ? $("weapon").value : presetWeapon());
+        const { scoped } = buffTriggerScopedPool(w, set);
+        for (const { e: entry } of buffTriggerFilteredRows(scoped)) {
+          applyNamedEffectToggle(set, entry.id, deny);
+        }
+      }
+      return setBuffTriggersOff(set);
+    }
+  });
+}
+
