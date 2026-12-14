@@ -1707,6 +1707,12 @@ ui:
   "Effect scope": 效果范围
   "Reset filter": 重置筛选
   "Trigger condition": 触发条件
+  "Source type": 来源类型
+  "Evo {r}": 进化 {r}
+  "{w} exclusive": "{w} 专属"
+  "Sniper Rifles ({n})": "狙击枪通用 ({n} 把)"
+  "Valkyr → Melee": "瓦尔基里 → 近战"
+  "Warframe → {s}": "战甲 → {s}"
   "Refuse all timed triggers": 一键排除限时触发
   "Restore timed triggers": 恢复限时触发
   "Ethereal Second Pistol": 灵体副枪召唤
