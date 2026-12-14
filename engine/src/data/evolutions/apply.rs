@@ -145,6 +145,7 @@ pub fn apply(base: &mut WeaponBase, evos: &[&EvolutionDef]) {
                 EvoEffect::SlideSlash(range, duration) => base.melee_perks.slide_slash = Some((*range, *duration)),
                 EvoEffect::DamageField(field) => base.melee_perks.field = Some(*field),
                 EvoEffect::FinisherStunRadius(radius) => base.melee_perks.finisher_stun_radius = *radius,
+                EvoEffect::FinisherKnockdownRadius(radius) => base.melee_perks.finisher_knockdown_radius_m = *radius,
                 EvoEffect::NeutralStunChance(v) => base.melee_perks.neutral_stun_chance = *v,
                 EvoEffect::FinisherKillRegen { rate, seconds } => base.melee_perks.finisher_kill_regen = Some((*rate, *seconds)),
                 EvoEffect::IncarnonMobility { sprint, parkour } => base.melee_perks.incarnon_mobility = Some((*sprint, *parkour)),

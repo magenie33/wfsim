@@ -8,8 +8,8 @@ internal_name: /Lotus/Upgrades/Mods/Warframe/DualStat/FortitudeMod
 description: "+40% Chance to Resist Knockdown\n+100% Shield Recharge"
 
 effects:
-  - kind: unmodelled
-    text: "+40% Chance to Resist Knockdown"
+  - kind: knockdown_resistance
+    rankMax: 0.40
   - kind: unmodelled
     text: "+100% Shield Recharge"
 

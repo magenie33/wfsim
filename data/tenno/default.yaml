@@ -105,6 +105,12 @@ energy: 0
 # look deliberate and wrong in the same direction as guessing.
 sprint: 0.9
 
+# The Prototype seats Primed Sure Footed (+100% knockdown resistance) in its
+# default Exilus slot so pure-weapon benchmarks and unlinked weapon builds do
+# not suffer radial self-stagger; linking a concrete Warframe build replaces
+# this with the build's own seated resistance cards.
+knockdown_resistance: 1.0
+
 # WHAT THE PLAYER IS DOING. A mod card gates on these in words ("while aiming",
 # "while Invisible", "while Airborne"), and they are ONE SET OF CONDITIONS the
 # engine asks here — not a bool for aim beside a state for the rest, and never

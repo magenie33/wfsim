@@ -86,7 +86,11 @@ fn passive_augments_follow_the_frame_and_admit_their_unmodelled_effects() {
         let r = resolve(&b).unwrap();
         assert_eq!(!r.refused.is_empty(), refused, "{frame}");
         if !refused {
-            assert!(!r.admissions.is_empty(), "Biting Frost is not simulated");
+            assert_eq!(r.biting_frost, Some((2.0, 1.0)));
+            assert!(
+                !r.admissions.iter().any(|a| a.from == "biting_frost" && a.kind == AdmissionKind::Unmodelled),
+                "Biting Frost is simulated against frozen targets"
+            );
         }
     }
 }

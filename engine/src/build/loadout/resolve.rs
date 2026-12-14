@@ -381,6 +381,8 @@ pub fn resolve_for(
     let mut target_preference = None;
     let mut overguard_damage_bonus = 0.0;
     let mut extra_forced_procs = Vec::new();
+    let mut mod_knockdown_on_contact = false;
+    let mut slam_pull_radius_m = 0.0f64;
     let mut slam_damage = 0.0f64;
     let mut heavy_damage = 0.0f64;
     let mut combo_count_chance = base.evo_combo_count_chance + gate(GatedGrant::ComboCountChance);
@@ -631,6 +633,8 @@ pub fn resolve_for(
                 ModEffect::TargetPreference(p) => target_preference = Some(p),
                 ModEffect::OverguardDamage(v) => overguard_damage_bonus += v,
                 ModEffect::AdditionalForcedProcs(ty, n) => extra_forced_procs.extend(std::iter::repeat_n(ty, n as usize)),
+                ModEffect::KnockdownOnContact => mod_knockdown_on_contact = true,
+                ModEffect::SlamPullRadius(v) => slam_pull_radius_m = slam_pull_radius_m.max(v),
                 ModEffect::SlamDamage(v) => slam_damage += v,
                 ModEffect::HeavyAttackDamage(v) => heavy_damage += v,
                 ModEffect::ComboCountChance(v) => combo_count_chance += v,
@@ -2520,6 +2524,14 @@ pub fn resolve_for(
         glaive_3d: base.glaive_3d,
         ranged_melee_3d: base.ranged_melee_3d,
         beast_melee_3d: base.beast_melee_3d,
+        radial_impulse: crate::data::unified_3d::radial_impulse_spec(base.weapon_id)
+            .or_else(|| crate::data::unified_3d::radial_impulse_spec(base.group_id)),
+        self_stagger_reduction: indirect
+            .iter()
+            .filter(|(stat, _)| *stat == IndirectStat::SelfStagger)
+            .map(|(_, value)| value)
+            .sum::<f64>()
+            .clamp(0.0, 1.0),
         wave_ignore_headshot: base.wave_ignore_headshot,
         thrown_bounce,
         unaimed_headshot_chance: base.unaimed_headshot_chance,
@@ -2746,6 +2758,7 @@ pub fn resolve_for(
         status_chance_on_lifted,
         heavy_attack_damage: heavy_damage,
         slam_damage,
+        slam_pull_radius_m,
         no_magazine: base.no_magazine,
         is_battery_or_tome: base.is_battery_or_tome,
         // THE ORB'S GEOMETRY, MODDED — and one of the three distances is NOT.
@@ -3037,7 +3050,7 @@ pub fn resolve_for(
         pins_corpses: base.pins_corpses,
             glass_cast: base.glass_cast,
             stun_on_contact_seconds: base.stun_on_contact_seconds,
-            knockdown_on_contact: base.knockdown_on_contact,
+            knockdown_on_contact: base.knockdown_on_contact || mod_knockdown_on_contact,
             forced_impact_range: base.forced_impact_range.map(|mut r| {
                 if r.scales_with_projectile_speed {
                     r.within_m = r.within_m.map(|m| m * projectile_range_scale);

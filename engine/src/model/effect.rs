@@ -235,6 +235,10 @@ pub enum ModEffect {
     OverguardDamage(f64),
     /// Extra forced statuses on a surviving direct-hit recipient.
     AdditionalForcedProcs(DamageType, u32),
+    /// Melee contact hits force knockdown on surviving targets.
+    KnockdownOnContact,
+    /// Melee slam attacks pull enemies within `radius_m` (Tek Gravity).
+    SlamPullRadius(f64),
     /// DOUBLE TAP: `(per stack, max stacks, seconds)` — a damage bonus that
     /// climbs with CONSECUTIVE HITS and stands on its own multiplier.
     ///

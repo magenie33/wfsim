@@ -688,6 +688,7 @@ pub struct FightParams {
     /// `+X%` on a SLAM alone (Seismic Wave). Read only where the form's
     /// explosion is `BlastKind::Slam`, which is what "slam" means here.
     pub slam_damage: f64,
+    pub slam_pull_radius_m: f64,
     /// The stacks Hata-Satya's card OPENS with, and whether an event may take
     /// them — the same two knobs the tendrils carry, and for the same reason:
     /// a pile that costs hits is unmeasurable against a target that dies before
@@ -895,6 +896,8 @@ pub struct FightParams {
     pub melee_sweep: Option<&'static crate::rules::geometry::MeleeSweepProfile>,
     pub glaive_3d: Option<crate::rules::geometry::GlaiveProj3d>,
     pub ranged_melee_3d: Option<crate::rules::geometry::RangedMelee3d>,
+    pub radial_impulse: Option<&'static crate::data::unified_3d::RadialImpulse3d>,
+    pub self_stagger_reduction: f64,
     pub beast_melee_3d: Option<&'static crate::rules::geometry::BeastMelee3d>,
     pub wave_ignore_headshot: bool,
     pub faction_damage: Vec<(crate::model::Faction, f64)>,

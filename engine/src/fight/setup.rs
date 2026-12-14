@@ -1467,6 +1467,8 @@ impl FightParams {
             },
             glaive_3d: panel.glaive_3d,
             ranged_melee_3d: panel.ranged_melee_3d,
+            radial_impulse: panel.radial_impulse,
+            self_stagger_reduction: panel.self_stagger_reduction,
             beast_melee_3d: panel.beast_melee_3d,
             wave_ignore_headshot: panel.wave_ignore_headshot,
             faction_damage: panel.faction_damage.clone(),
@@ -1857,6 +1859,7 @@ impl FightParams {
             status_chance_on_lifted: panel.status_chance_on_lifted,
             heavy_attack_damage: panel.heavy_attack_damage,
             slam_damage: panel.slam_damage,
+            slam_pull_radius_m: panel.slam_pull_radius_m,
             // A fight in contact has not built a pile; the card moves it.
             crit_chance_per_hit_initial_stacks: 0,
             crit_chance_per_hit_held: false,

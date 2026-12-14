@@ -382,7 +382,11 @@ fn mod_sources(
                 other => (other, None),
             };
             match *e {
-                TargetPreference(_) | AdditionalForcedProcs(_, _) | OverguardDamage(_) => {
+                TargetPreference(_)
+                | AdditionalForcedProcs(_, _)
+                | KnockdownOnContact
+                | SlamPullRadius(_)
+                | OverguardDamage(_) => {
                     conditionals.push(json!({"mod":name, "desc":e.describe(), "active":true,
                         "why":"Applied per target in the fight; target intent uses the documented contact model."}));
                 }

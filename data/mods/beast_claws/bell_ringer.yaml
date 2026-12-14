@@ -9,11 +9,15 @@ compat: beast_claws
 precept: false
 description: Melee attacks knock down enemies and apply +X Impact Status Effects
 effects:
-- kind: unmodelled
-  text: Melee attacks knock down enemies and apply +4 Impact Status Effects
+- kind: knockdown_on_contact
+- kind: additional_forced_procs
   rank0: 1.0
   rankMax: 4.0
-- kind: unmodelled
-  text: Melee attacks knock down enemies and apply +4 Impact Status Effects
+  rank_values:
+  - 1.0
+  - 2.0
+  - 3.0
+  - 4.0
+  element: impact
 source:
   url: https://wiki.warframe.com/w/Bell_Ringer

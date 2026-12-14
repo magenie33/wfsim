@@ -672,7 +672,15 @@ function wfAnnounceBuild() {
   window.parent.postMessage({ wfsim: "wielder-build", frame: wf.frame, id: p ? p.id : DEFAULT_PRESET_ID }, location.origin);
 }
 
-const wfDefaultPreset = () => ({ builtin: DEFAULT_PRESET_ID, name: tr("Default"), scope: wf.frame, state: wfBlank(wf.frame) });
+function wfDefaultState(id) {
+  const b = wfBlank(id);
+  if (id === "prototype" && wfMod("primed_sure_footed")) {
+    b.slots[WF_EXILUS].mod = "primed_sure_footed";
+  }
+  return b;
+}
+
+const wfDefaultPreset = () => ({ builtin: DEFAULT_PRESET_ID, name: tr("Default"), scope: wf.frame, state: wfDefaultState(wf.frame) });
 
 function wfBarCfg() {
   return {

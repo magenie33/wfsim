@@ -82,6 +82,7 @@ impl EvolutionDef {
                 | EvoEffect::SlideSlash(..)
                 | EvoEffect::DamageField(..)
                 | EvoEffect::FinisherStunRadius(..)
+                | EvoEffect::FinisherKnockdownRadius(..)
                 | EvoEffect::NeutralStunChance(..)
                 | EvoEffect::FinisherKillRegen { .. }
                 | EvoEffect::IncarnonMobility { .. }

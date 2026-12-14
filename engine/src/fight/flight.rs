@@ -394,6 +394,22 @@ pub(super) fn land_the_shot(
                 })
                 .collect();
             g.rec.trace_spatial(t, l.shot, 0, flight);
+            if l.detonates && blast_r > 0.0 {
+                let player_pos = loc.pos;
+                if let Some(tiers) = active.radial_impulse.map(|c| c.self_tiers.as_ref()).filter(|t| !t.is_empty()) {
+                    super::displacement::eval_player_self_stagger_parts(
+                        &mut me.arc,
+                        &mut me.bespoke,
+                        d,
+                        active,
+                        player_pos,
+                        best_blast,
+                        blast_r,
+                        tiers,
+                        t,
+                    );
+                }
+            }
             if hits.is_empty() && !l.detonates && g.rec.is_on() {
                 g.rec.push(
                     t,

@@ -6,12 +6,13 @@ base_drain: 6
 max_rank: 3
 internal_name: /Lotus/Upgrades/Mods/Sets/Tek/MeleeTekGravityMod
 excludes_weapon: [sentinel_weapon]
-description: "Slam Attacks in the Marked Zone pull all enemies within 20m."
+description: "Slam Attacks in the Marked Zone pull all enemies within Xm."
 
 # Rank 0: Slam Attacks in the Marked Zone pull all enemies within 5m.
 effects:
-  # slams pull enemies in - this arena has no movement
-  - kind: out_of_scope
+  - kind: slam_pull_radius
+    rank0: 5.0
+    rankMax: 20.0
 
 set: tek
 

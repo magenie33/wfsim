@@ -166,6 +166,7 @@ impl EvolutionDef {
                     if field.heavy_slam {"heavy slam"} else {"kill"}, field.radius_m, field.damage,
                     if field.heavy_slam {"Heat"} else {"Toxin"}, field.seconds),
                 EvoEffect::FinisherStunRadius(radius) => format!("stuns enemies within {radius} m on transformation or finisher"),
+                EvoEffect::FinisherKnockdownRadius(radius) => format!("ground finishers knock down enemies within {radius} m"),
                 EvoEffect::NeutralStunChance(v) => format!("{}% chance for a neutral combo to open a finisher", v * 100.0),
                 EvoEffect::FinisherKillRegen { rate, seconds } => format!("finisher kills restore {rate} health per second for {seconds} s"),
                 EvoEffect::IncarnonMobility { sprint, parkour } => format!("Incarnon sprint +{:.0}%, parkour +{:.0}%", sprint * 100., parkour * 100.),

@@ -726,9 +726,15 @@ pub(super) fn launch<'p>(
                     }
                     if let Some(hit) = path.impacts.first() {
                         events.push(PendingLanding::new(start, *hit));
-                        if det.point.minus(scene.player_origin()).length() < 3. {
-                            me.bespoke.stagger_events.push((start, 0.5));
-                        }
+                        super::displacement::eval_player_self_stagger_with_tiers(
+                            me,
+                            active,
+                            scene.player_origin(),
+                            det.point,
+                            3.0,
+                            &[1],
+                            start,
+                        );
                     } else {
                         fields.push(super::support_spear::Field {
                             center: det.point,
@@ -960,17 +966,15 @@ pub(super) fn launch<'p>(
             let direct = path.impacts.first().copied().filter(|h| surface.is_none_or(|(_, d, _)| h.travel <= d));
             let stop = direct.map(|h| (h.point, h.travel, h.seconds)).or(surface);
             if let Some((point, travel, seconds)) = stop.filter(|_| me.d.extra.chance(chance)) {
-                let distance = point.minus(scene.player_origin()).length();
-                if distance < blast.radius_m {
-                    let knockdown = distance < blast.radius_m * 0.25;
-                    let reduce = me.d.extra.chance(explosion.self_stagger_reduction);
-                    let recovery = match (knockdown, reduce) {
-                        (true, false) => super::debuffs::KNOCKDOWN_SECONDS,
-                        (true, true) | (false, false) => 0.5,
-                        (false, true) => 0.0,
-                    };
-                    if recovery > 0.0 { me.bespoke.stagger_events.push((l.t + seconds, recovery)); }
-                }
+                super::displacement::eval_player_self_stagger_with_tiers(
+                    me,
+                    active,
+                    scene.player_origin(),
+                    point,
+                    blast.radius_m,
+                    &[1, 1, 1, 3],
+                    l.t + seconds,
+                );
                 path.impacts.clear();
                 path.radial_impacts.clear();
                 path.stopped_at = Some(point);
@@ -1009,6 +1013,14 @@ pub(super) fn launch<'p>(
         if let Some((rule, speed, blast)) = active.bespoke.as_ref().filter(|b| b.intercept_radius_m > 0.0)
             .zip(projectile_speed_mps).zip(active.radial).map(|((b, speed), blast)| (b, speed, blast)) {
             if let Some((point, travel, seconds)) = scene.intercepted(&path, l.t, speed, range, rule.intercept_radius_m) {
+                super::displacement::eval_player_self_stagger(
+                    me,
+                    active,
+                    scene.player_origin(),
+                    point,
+                    blast.radius_m,
+                    l.t + seconds,
+                );
                 path.impacts.clear();
                 path.radial_impacts.clear();
                 path.stopped_at = Some(point);
@@ -1097,6 +1109,14 @@ pub(super) fn launch<'p>(
                     })
                 }).collect();
                 path.radial_impacts.extend_from_slice(&hits);
+                super::displacement::eval_player_self_stagger(
+                    me,
+                    active,
+                    scene.player_origin(),
+                    det.point,
+                    radial.radius_m,
+                    l.t + det.seconds + radial.delay_seconds,
+                );
                 if det.body.is_some() {
                     contact_blasts.push(hits);
                 } else {
@@ -1108,6 +1128,15 @@ pub(super) fn launch<'p>(
                 && hit.travel >= arming_m
                 && expiry_only_fuse_m.is_none_or(|fuse_m| hit.travel + 1e-6 >= fuse_m)
             {
+                let det_center = path.blast_center.unwrap_or(hit.point);
+                super::displacement::eval_player_self_stagger(
+                    me,
+                    active,
+                    scene.player_origin(),
+                    det_center,
+                    radial.radius_m,
+                    l.t + hit.seconds + if sticky_delay > 0.0 { sticky_delay } else { radial.delay_seconds },
+                );
                 if let Some(center) = path.blast_center {
                     path.radial_impacts = scene.blast_hits(hit, center, f64::from(radial.radius_m as f32), &eligible);
                 } else if active.homing.is_none() {
@@ -1127,6 +1156,14 @@ pub(super) fn launch<'p>(
                     if let Some(line) = path.direction.normalized() {
                         let point = path.muzzle.along(line, fuse_m);
                         let seconds = projectile_speed_mps.map_or(0., |v| fuse_m / v);
+                        super::displacement::eval_player_self_stagger(
+                            me,
+                            active,
+                            scene.player_origin(),
+                            point,
+                            radial.radius_m,
+                            l.t + seconds + radial.delay_seconds,
+                        );
                         path.detonations.push(crate::scene::DetonationTrace {
                             point, seconds, travel: fuse_m, body: None, expired: true,
                         });
@@ -1143,6 +1180,14 @@ pub(super) fn launch<'p>(
                     }
                 }
             } else if let Some((point, travel, seconds)) = floor_hit.filter(|&(_, travel, _)| travel >= arming_m) {
+                super::displacement::eval_player_self_stagger(
+                    me,
+                    active,
+                    scene.player_origin(),
+                    point,
+                    radial.radius_m,
+                    l.t + seconds + if sticky_delay > 0.0 { sticky_delay } else { radial.delay_seconds },
+                );
                 path.detonations.push(crate::scene::DetonationTrace {
                     point, seconds, travel, body: None, expired: false,
                 });

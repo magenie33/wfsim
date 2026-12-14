@@ -10,6 +10,8 @@ impl ModEffect {
             TargetPreference(p) => p.label().to_string(),
             OverguardDamage(v) => format!("+{} damage to Overguard", pct(v)),
             AdditionalForcedProcs(t, n) => format!("+{n} forced {} statuses per surviving direct-hit target", t.name()),
+            KnockdownOnContact => "melee attacks knock down enemies on contact".to_string(),
+            SlamPullRadius(r) => format!("slam attacks pull enemies within {r:.0} m"),
             // The gate is stated as a suffix so the inner line reads normally.
             WhileTenno(c, ref inner) => format!("{} ({})", inner.describe(), c.describe()),
             // WHAT THE MODEL ACTUALLY COMPUTES, which is the armour half of the

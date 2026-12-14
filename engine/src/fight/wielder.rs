@@ -230,6 +230,11 @@ impl Wielder {
         }
     }
 
+    #[inline]
+    pub(super) fn overguard(&self) -> f64 {
+        self.overguard
+    }
+
     pub(super) fn surge(&mut self, effect: SyndicateDef, at: f64, totals: &mut IncomingDamage) {
         self.bonus = Some((
             effect.enhancement,

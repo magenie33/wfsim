@@ -8,9 +8,8 @@ description: "Ground Finishers knock enemies down in 6m radius"
 selection: choose_one
 
 effects:
-  - kind: out_of_scope
-    clause: "Ground Finishers knock enemies down in 6m radius"
-    reason: nobody_shoots_back
+  - kind: finisher_knockdown_radius
+    radius_m: 6.0
 
 source:
   url: https://wiki.warframe.com/w/Thalys

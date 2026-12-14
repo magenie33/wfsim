@@ -76,6 +76,8 @@ pub enum OperatorEvent {
     OverguardStrip { current_fraction: f64 },
     /// Zid-an Sek-eel: grants Warframe invisibility until `until` seconds.
     Cloak { until: f64 },
+    /// Unairu Poise: grants stagger and knockdown immunity until `until` seconds.
+    Poise { until: f64 },
 }
 
 /// A stretch of time Ability Strength is raised, and what raised it.
@@ -483,6 +485,9 @@ impl FrameRuntime {
                 // (Madurai Power Transfer: +50% Warframe Casting Speed for 20 s).
                 for (from, s, bonus) in earned_stat_by(&school, NodeTrigger::OperatorReturn, FrameStat::CastingSpeed) {
                     self.casting_speed.push(StrengthWindow { from, starts_at_seconds: back, ends_at_seconds: back + s, bonus });
+                }
+                if school == "unairu" {
+                    self.op_events.push(OperatorEvent::Poise { until: back + 40.0 });
                 }
                 if ability || ability2 {
                     self.vigor = self.spec.arcanes.after_operator_ability;

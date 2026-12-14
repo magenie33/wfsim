@@ -81,6 +81,10 @@ pub(crate) fn wielder_from(v: &Value, info: &WeaponInfo) -> wfsim_engine::data::
     t.cast_arcanes = r.cast_arcanes.clone();
     t.weapon_buffs = r.weapon_buffs.clone();
     t.mod_sets = r.mod_sets.clone();
+    t.knockdown_resistance = r.knockdown_resistance;
+    t.knockdown_recovery_bonus = r.knockdown_recovery_bonus;
+    t.stagger_recovery_bonus = r.stagger_recovery_bonus;
+    t.biting_frost = r.biting_frost;
     t.ability_efficiency = r.stat(wf::FrameStat::AbilityEfficiency).value;
     t.casting_speed_bonus = r.stat(wf::FrameStat::CastingSpeed).value - 1.0;
     if !info.sentinel {

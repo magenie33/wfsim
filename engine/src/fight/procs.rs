@@ -24,13 +24,25 @@ pub(super) fn apply_independent_forced(
             body.debuffs.lift_bounces = 0;
         }
     }
-    if forced.independent("knockdown") && !og_blocks && scene_3d.is_none_or(|s| s.can_apply_knockdown(body_index)) {
+    if (forced.independent("knockdown") || forced.independent("ragdoll"))
+        && !og_blocks
+        && scene_3d.is_none_or(|s| s.can_apply_knockdown(body_index))
+    {
         let until = t + super::debuffs::proc_duration(KNOCKDOWN_SECONDS, duration);
         body.debuffs.knockdown = Some(body.debuffs.knockdown.map_or(until, |e| e.max(until)));
         if scene_3d.is_some() {
             body.debuffs.lifted = None;
             body.debuffs.last_interrupt = Some(t);
         }
+    }
+    if forced.independent("big_stagger")
+        && !og_blocks
+        && !body.debuffs.knockdown.is_some_and(|e| e > t)
+        && scene_3d.is_some_and(|s| s.can_apply_knockdown(body_index))
+    {
+        body.debuffs.last_interrupt = Some(t);
+        body.debuffs.big_stagger_until = body.debuffs.big_stagger_until.max(t + 1.2);
+        body.debuffs.stagger_until = body.debuffs.stagger_until.max(t + 1.2);
     }
     if forced.independent("stagger")
         && !og_blocks
@@ -1095,7 +1107,13 @@ pub(super) fn drain_area_procs(
                         status_rng,
                     );
                 }
-                if !killed && eff > 0. && !hit.corpse_explosion && dtype == DamageType::Blast && bodies[j].state.overguard <= 0. {
+                if !killed
+                    && eff > 0.
+                    && !hit.corpse_explosion
+                    && dtype == DamageType::Blast
+                    && bodies[j].state.overguard <= 0.
+                    && scene_3d.is_none_or(|s| s.can_apply_knockdown(j))
+                {
                     bodies[j].debuffs.last_interrupt = Some(at_now);
                     bodies[j].debuffs.stagger_until = bodies[j].debuffs.stagger_until.max(at_now + 0.8);
                     if let Some(scene) = scene_3d {
@@ -1555,9 +1573,26 @@ pub(super) fn settle_procs(
                     && !debuffs.knockdown.is_some_and(|e| e > at)
                     && params.scene_3d.as_ref().is_some_and(|s| s.can_apply_knockdown(body_index))
                 {
-                    let flinch = if debuffs.stagger.len() >= 5 { 1.2 } else { 0.8 };
+                    let heavy = debuffs.stagger.len() >= 5;
+                    let flinch = if heavy { 1.2 } else { 0.8 };
                     debuffs.last_interrupt = Some(at);
                     debuffs.stagger_until = debuffs.stagger_until.max(at + flinch);
+                    if heavy {
+                        debuffs.big_stagger_until = debuffs.big_stagger_until.max(at + flinch);
+                    }
+                    if let Some(scene) = params.scene_3d.as_deref() {
+                        let origin = scene.player_origin();
+                        super::displacement::flinch_debuffs_from(
+                            debuffs,
+                            target.overguard,
+                            scene,
+                            body_index,
+                            origin,
+                            if heavy { 0.35 } else { 0.12 },
+                            if heavy { 0.35 } else { 0.18 },
+                            at,
+                        );
+                    }
                 }
             }
             DamageType::Puncture => {
@@ -1635,6 +1670,16 @@ pub(super) fn settle_procs(
                     immediate_ticks(),
                     false,
                 );
+                if target.overguard <= 0.0
+                    && !debuffs.knockdown.is_some_and(|e| e > at)
+                    && params.scene_3d.as_ref().is_some_and(|s| s.can_apply_knockdown(body_index))
+                {
+                    let stun_dur = duration(STATUS_DURATION).min(3.0);
+                    if stun_dur > 0.0 {
+                        debuffs.last_interrupt = Some(at);
+                        debuffs.stun_panic_until = debuffs.stun_panic_until.max(at + stun_dur);
+                    }
+                }
             }
             DamageType::Gas => {
                 // Gas cloud ticks are emitted live from the host (or lingering
@@ -1701,6 +1746,18 @@ pub(super) fn settle_procs(
                             unit: if heat_cap.is_some() { DOT_COEFFICIENT } else { DOT_COEFFICIENT * sdm * ecl },
                         },
                     );
+                    if target.overguard <= 0.0
+                        && !debuffs.knockdown.is_some_and(|e| e > at)
+                        && params.scene_3d.as_ref().is_some_and(|s| s.can_apply_knockdown(body_index))
+                        && debuffs.heat_panic_window.is_none_or(|(_, end)| end <= at)
+                    {
+                        let panic_start = at + 0.5;
+                        let panic_end = (at + 4.0).min(expiry);
+                        if panic_end > panic_start {
+                            debuffs.last_interrupt = Some(panic_start);
+                            debuffs.heat_panic_window = Some((panic_start, panic_end));
+                        }
+                    }
                 }
             }
             DamageType::Cold => {

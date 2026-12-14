@@ -1167,9 +1167,13 @@ impl Scene {
                 }
             }
             let st = poses.get(bi).copied().unwrap_or(0);
-            if st == 1 || st == 2 {
+            if matches!(st, 1..=5) {
                 if let Some(pidx) = self.bodies.get(bi).and_then(|b| b.pose_idx) {
-                    if let Some(locals) = crate::data::unified_3d::enemy_pose_proxies(pidx, st == 1) {
+                    if let Some(locals) = crate::data::unified_3d::enemy_reaction_pose_proxies(
+                        pidx,
+                        st,
+                        &self.input.enemies[bi].proxies,
+                    ) {
                         if locals.len() == body.proxies.len() {
                             for (proxy, local_mat) in body.proxies.iter_mut().zip(locals) {
                                 proxy.world = local_mat;
@@ -2627,18 +2631,22 @@ impl Scene {
         };
 
         let active_cc_poses: Option<Vec<Option<CcPoseGeometry>>> = reaction_poses
-            .filter(|rp| rp.iter().any(|&v| v == 1 || v == 2))
+            .filter(|rp| rp.iter().any(|&v| matches!(v, 1..=5)))
             .map(|rp| {
                 self.bodies
                     .iter()
                     .enumerate()
                     .map(|(bi, body)| {
                         let st = rp.get(bi).copied().unwrap_or(0);
-                        if st != 1 && st != 2 {
+                        if !matches!(st, 1..=5) {
                             return None;
                         }
                         let pidx = body.pose_idx?;
-                        let locals = crate::data::unified_3d::enemy_pose_proxies(pidx, st == 1)?;
+                        let locals = crate::data::unified_3d::enemy_reaction_pose_proxies(
+                            pidx,
+                            st,
+                            self.input.enemies.get(bi)?.proxies.as_slice(),
+                        )?;
                         if locals.len() != body.proxies.len() {
                             return None;
                         }

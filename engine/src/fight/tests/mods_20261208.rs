@@ -861,3 +861,174 @@ fn tau_impact_death_tether_melee_vortex_exodia_hunt_and_spawn_slot_respawn() {
     let live_b3 = crate::fight::displacement::live_floor_at(&bodies[3], Vec2::new(12.0, 0.0), 2.75);
     assert!((live_b3.x - 1.0).abs() < 1e-6, "b3 pulled to 0.5 m from b1's death point (0.5 + 0.5 = 1.0): {live_b3:?}");
 }
+
+#[test]
+fn biting_frost_bell_ringer_tek_gravity_and_devastating_mercy_cc_ecosystem() {
+    // 1. Biting Frost: +200% CC and +100% CD on Frost against Frozen (10 Cold stacks) enemies.
+    let bf_card = crate::data::warframes::mod_by_id("biting_frost").expect("biting_frost card");
+    assert!(
+        !bf_card.effects.iter().any(|e| matches!(e, crate::data::warframes::FrameEffect::Unmodelled(_))),
+        "Biting Frost is fully modelled"
+    );
+
+    let frost_resolved = crate::data::warframes::resolve(&crate::data::warframes::Build {
+        frame: "frost".into(),
+        mods: vec![crate::data::warframes::SlotPick {
+            id: "biting_frost".into(),
+            ..Default::default()
+        }],
+        ..Default::default()
+    })
+    .expect("frost resolve");
+    assert_eq!(frost_resolved.biting_frost, Some((2.0, 1.0)));
+
+    let excal_resolved = crate::data::warframes::resolve(&crate::data::warframes::Build {
+        frame: "excalibur".into(),
+        mods: vec![crate::data::warframes::SlotPick {
+            id: "biting_frost".into(),
+            ..Default::default()
+        }],
+        ..Default::default()
+    })
+    .expect("excalibur resolve");
+    assert_eq!(excal_resolved.biting_frost, None);
+
+    let body_only = vec![BodyPart {
+        name: "body".into(),
+        multiplier: 1.0,
+        is_head: false,
+        crit_bonus: false,
+        is_weak_point: false,
+        aim_weight: 1.0,
+    }];
+    let mk_frost_fight = |with_bf: bool, freeze_target: bool| {
+        let mut tenno = crate::data::tenno::default_tenno().clone();
+        tenno.id = "frost".into();
+        if with_bf {
+            tenno.biting_frost = Some((2.0, 1.0));
+        }
+        let mut p = FightParams {
+            tenno,
+            damage: DamageVector::new().with(DamageType::Cold, 100.0),
+            fire_rate: 10.0,
+            unmodded_fire_rate: 10.0,
+            magazine_size: 200.0,
+            reload_seconds: 1.0,
+            multishot: 1.0,
+            ammo_cost: 1.0,
+            infinite_reserve: true,
+            base_crit_chance: 0.50,
+            unmodded_crit_chance: 0.50,
+            crit_multiplier: 2.0,
+            unmodded_crit_damage: 2.0,
+            status_chance: if freeze_target { 2.0 } else { 0.0 },
+            base_status_chance: if freeze_target { 2.0 } else { 0.0 },
+            duration_seconds: 3.0,
+            foe: dummy_foe(1_000_000.0),
+            body_parts: body_only.clone(),
+            ..FightParams::default()
+        };
+        if !freeze_target {
+            p.foe.status_immunities.push(DamageType::Cold);
+        }
+        run_seed(&p, 11).tally.effective()
+    };
+    let frozen_no_bf = mk_frost_fight(false, true);
+    let frozen_with_bf = mk_frost_fight(true, true);
+    let unfrozen_no_bf = mk_frost_fight(false, false);
+    let unfrozen_with_bf = mk_frost_fight(true, false);
+    assert!(
+        (unfrozen_with_bf - unfrozen_no_bf).abs() < 1e-6,
+        "Biting Frost must pay nothing against an unfrozen target: {unfrozen_with_bf} vs {unfrozen_no_bf}"
+    );
+    assert!(
+        frozen_with_bf > frozen_no_bf * 2.2,
+        "Biting Frost must grant +200% CC & +100% CD against a Frozen target: with={frozen_with_bf} vs without={frozen_no_bf}"
+    );
+
+    // 2. Bell Ringer (beast_claws): forces knockdown on contact + +1..+4 Impact procs.
+    let beast_pool = crate::data::mods::load_class("beast_claws");
+    let bell = beast_pool.iter().find(|m| m.id == "bell_ringer").expect("bell_ringer in beast_claws");
+    assert!(!bell.unmodeled && !bell.out_of_scope, "Bell Ringer is fully modelled");
+    assert!(bell.effects.contains(&crate::model::ModEffect::KnockdownOnContact));
+    assert!(bell.effects.contains(&crate::model::ModEffect::AdditionalForcedProcs(DamageType::Impact, 4)));
+    let bell_desc = crate::data::mods::desc_info("bell_ringer").expect("bell_ringer desc");
+    assert!(bell_desc.at(0).contains("+1 Impact"));
+    assert!(bell_desc.at(3).contains("+4 Impact"));
+
+    // 3. Tek Gravity (melee): ranked 5m..20m description and 20 m slam pull.
+    let melee_pool = crate::data::mods::load_class("melee");
+    let tek = melee_pool.iter().find(|m| m.id == "tek_gravity").expect("tek_gravity in melee");
+    assert!(!tek.unmodeled && !tek.out_of_scope, "Tek Gravity is fully modelled");
+    assert!(tek.effects.contains(&crate::model::ModEffect::SlamPullRadius(20.0)));
+    let tek_desc = crate::data::mods::desc_info("tek_gravity").expect("tek_gravity desc");
+    assert!(tek_desc.at(0).contains("5m."));
+    assert!(tek_desc.at(3).contains("20m."));
+
+    // 4. Thalys Devastating Mercy: 6 m radial knockdown around ground-finished target.
+    let thalys_evos = crate::data::evolutions::for_weapon("thalys");
+    let mercy_evo = thalys_evos
+        .iter()
+        .find(|e| e.id == "thalys_devastating_mercy")
+        .expect("thalys_devastating_mercy");
+    assert!(mercy_evo.unmodeled_effects().is_empty() && mercy_evo.out_of_scope_effects().is_empty());
+
+    let foe_no_og = dummy_foe(10_000.0);
+    let mut foe_og = dummy_foe(10_000.0);
+    foe_og.base_overguard = 5_000.0;
+    let p_kd = FightParams {
+        target_at: Vec2::new(0.0, 0.0),
+        foe: foe_no_og.clone(),
+        others: vec![
+            FoeSpec {
+                id: "near".into(),
+                params: foe_no_og.clone(),
+                at: Vec2::new(4.5, 0.0),
+                body_parts: BodyPart::humanoid(),
+            },
+            FoeSpec {
+                id: "near_og".into(),
+                params: foe_og.clone(),
+                at: Vec2::new(0.0, 4.5),
+                body_parts: BodyPart::humanoid(),
+            },
+            FoeSpec {
+                id: "far".into(),
+                params: foe_no_og.clone(),
+                at: Vec2::new(9.0, 0.0),
+                body_parts: BodyPart::humanoid(),
+            },
+        ],
+        ..FightParams::default()
+    };
+    let mut kd_bodies = vec![
+        Body {
+            state: TargetState::spawn(&foe_no_og, Vec2::new(0.0, 0.0)),
+            debuffs: DebuffState::default(),
+            fallen: false,
+            irradiate: Default::default(),
+        },
+        Body {
+            state: TargetState::spawn(&foe_no_og, Vec2::new(4.5, 0.0)),
+            debuffs: DebuffState::default(),
+            fallen: false,
+            irradiate: Default::default(),
+        },
+        Body {
+            state: TargetState::spawn(&foe_og, Vec2::new(0.0, 4.5)),
+            debuffs: DebuffState::default(),
+            fallen: false,
+            irradiate: Default::default(),
+        },
+        Body {
+            state: TargetState::spawn(&foe_no_og, Vec2::new(9.0, 0.0)),
+            debuffs: DebuffState::default(),
+            fallen: false,
+            irradiate: Default::default(),
+        },
+    ];
+    crate::fight::heavy_status::finisher_knockdown(0, 6.0, &p_kd, 1.0, &mut kd_bodies);
+    assert!(kd_bodies[1].debuffs.knockdown.is_some_and(|e| e > 1.0), "4.5 m un-OG neighbour knocked down");
+    assert!(kd_bodies[2].debuffs.knockdown.is_none(), "Overguard blocks Devastating Mercy knockdown");
+    assert!(kd_bodies[3].debuffs.knockdown.is_none(), "9.0 m neighbour outside 6 m radius");
+}
