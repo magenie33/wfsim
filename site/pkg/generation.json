@@ -1,27 +1,27 @@
 {
  "names": [
   "catalogue.ad702e06d824.json",
-  "i18n.es.33da5d7d7114.json",
+  "i18n.es.754350246a1d.json",
   "i18n.es.cards.7bd39d406b4b.json",
-  "i18n.ja.941eb7c30990.json",
+  "i18n.ja.783791438138.json",
   "i18n.ja.cards.c539e55ff8e2.json",
+  "i18n.ko.a36093b1c505.json",
   "i18n.ko.cards.8a3d2f96a9d5.json",
-  "i18n.ko.f8dc8a1b2ba1.json",
-  "i18n.names.98d6174c56c9.json",
-  "i18n.pt.9a7e80e04f29.json",
+  "i18n.names.34d5c4604af4.json",
+  "i18n.pt.30738149c69c.json",
   "i18n.pt.cards.113ccdbe7355.json",
-  "i18n.ru.02de1c05755a.json",
+  "i18n.ru.5f014b9863f0.json",
   "i18n.ru.cards.fb6cfcc98aad.json",
-  "i18n.tc.39f2806ddd1a.json",
+  "i18n.tc.2eca9a4146bd.json",
   "i18n.tc.cards.2bbb46ffce1b.json",
-  "i18n.zh.33d43fc56ba7.json",
   "i18n.zh.cards.aa78c754110f.json",
+  "i18n.zh.fb733a464a6d.json",
   "meta.9c78554261b2.json",
   "pack.data.16af97aa8721.json",
   "pack.site.7749548169b5.json",
-  "pack.text.793b8d1547cd.json",
+  "pack.text.efb6da12727a.json",
   "warframes.8c95b4133bdd.json",
-  "wfsim_wasm.a3c12bf4e0c8.js",
-  "wfsim_wasm_bg.a3c12bf4e0c8.wasm"
+  "wfsim_wasm.640aa2236d6c.js",
+  "wfsim_wasm_bg.640aa2236d6c.wasm"
  ]
 }
