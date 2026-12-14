@@ -4420,6 +4420,15 @@ planar path in §11 is a debugging control. A projectile with an impact pulse
 queries recipients at its 3D contact point when it lands. Its delayed blast
 uses its own radius and clock.
 
+### Melee starting distance
+
+The 3D editor specifies the initial horizontal centre distance. Repeated
+swings can close it through animation displacement. A turn toward the active
+target occurs at the start of an action. The sweep, controller contacts and
+any explicit teleport determine where the next action starts. Simulator and
+optimizer use the same movement rules in [MELEE](MELEE.md). The planar
+control has no animation displacement.
+
 ### Gun-specific 3D projectile and status rules
 
 - Zakti and Zakti Prime darts detonate one second after contact.

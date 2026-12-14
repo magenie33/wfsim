@@ -123,6 +123,10 @@ impl BuffSeries {
 /// times `runs` — 20,000 of them at the cap.
 #[derive(Debug, Clone, Default)]
 pub struct Replay {
+    /// Primary melee seat on the floor: player X/Z, heading X/Z, primary target X/Z.
+    /// Empty for fights without a three-dimensional melee sweep.
+    pub melee_poses: Vec<[f64; 6]>,
+    pub first_primary_hit: Option<f64>,
     /// WHOSE DEBUFFS THE FRAMES CARRY, by `formation::FoeSpec::id`, in the
     /// order `Frame::debuffs` holds them. `tracked[0]` is always the aimed
     /// body.

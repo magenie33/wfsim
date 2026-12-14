@@ -61,6 +61,9 @@ pub(super) fn after_the_landing(
     target_ramps: &mut Vec<TargetRamp>,
     windows: &mut CardWindows,
     bespoke: &mut BespokeState,) {
+        if let (Seat::WIELDER, Some(motion), Some(loc)) = (arc.owner_seat, &mut rec.melee_motion, &melee.locomotion_3d) {
+            motion.landed(*t, loc, bodies[0].state.at);
+        }
         if !finalizes {
             if let Some((cy,charge_on))=params.cycle.as_ref().and_then(|cy|match cy.arms {
                 Arms::Gauge{charge_on,..}=>Some((cy,charge_on)),_=>None,

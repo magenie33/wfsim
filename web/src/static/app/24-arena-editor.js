@@ -428,7 +428,7 @@ function mountArenaCanvas(host, s, en, opts) {
           + `${empowermentLabel(s.steel_path, s.empowered) ? " · " + escHtml(empowermentLabel(s.steel_path, s.empowered)) : ""}</span>`
           + `<span>${escHtml(enemyMeta(en))}</span></div></div>`
           + row(tr("at"), `${b[0].toFixed(1)}, ${b[1].toFixed(1)}`)
-          + row(tr("from you"), gapTo(b))
+          + row(tr(s.scene_3d ? "Initial distance" : "from you"), gapTo(b))
           + row(tr("on the shot line"), i === struck ? tr("yes") : tr("no"));
         return;
       }
@@ -457,7 +457,7 @@ function mountArenaCanvas(host, s, en, opts) {
       + `<span>${escHtml(tr("Level"))} ${escHtml(String(level))}`
       + `${empowermentLabel(s.steel_path, s.empowered) ? " · " + escHtml(empowermentLabel(s.steel_path, s.empowered)) : ""}</span></div></div>`
       + row(tr("enemy count"), bodies.length)
-      + row(tr("range"), gapTo(bodies[Math.max(struck, 0)] || s.target_at))
+      + row(tr(s.scene_3d ? "Initial distance" : "range"), gapTo(bodies[Math.max(struck, 0)] || s.target_at))
       + row(tr("aim"), s.aim_at ? tr("a place of its own") : tr("on the target"))
       + `<p class="ai-hint">${escHtml(tr("click a body to inspect it"))}</p>`;
   }
@@ -465,7 +465,7 @@ function mountArenaCanvas(host, s, en, opts) {
   function paintReadout() {
     const n = arenaBodies(s).length;
     readout.textContent =
-      `${n} ${n === 1 ? tr("enemy") : tr("enemies")}  ·  ${(s.scene_3d ? arenaSpan(s) : arenaDistance(s)).toFixed(2)} m` +
+      `${n} ${n === 1 ? tr("enemy") : tr("enemies")}  ·  ${s.scene_3d ? tr("Initial distance") + " " : ""}${(s.scene_3d ? arenaSpan(s) : arenaDistance(s)).toFixed(2)} m` +
       (sel.size ? `  ·  ${sel.size} ${tr("selected")}` : "");
   }
 
@@ -949,7 +949,10 @@ function mountArena(host, s, en, opts) {
   // the controls of one have no business in the other.
   const analysis = !!opts.heat;
   const paint = () => {
-    host.innerHTML = arenaSvg(s, en, opts.heat, opts.selected)
+    const poses = opts.motion?.poses || [];
+    const points = poses.flatMap(p => [[p[0],p[1]], [p[4],p[5]]]);
+    const geometry = arenaGeom(ARENA_VW, ARENA_VH, s.player_at, ...arenaBodies(s), arenaAim(s), ...points);
+    host.innerHTML = arenaSvg(s, en, opts.heat, opts.selected, geometry)
       + (analysis ? "" : chips());
     // TOUCH-ACTION FOLLOWS THE MODE, because it is what the browser reads to
     // decide whether a gesture on this element is a scroll. `pan-y` keeps the
@@ -962,7 +965,7 @@ function mountArena(host, s, en, opts) {
     // in the SVG's viewBox, which is what `arenaSvg` draws in; a caller that
     // wants pixels converts through the svg's own client rect.
     host.__arena = {
-      vb: arenaGeom(ARENA_VW, ARENA_VH, s.player_at, ...arenaBodies(s), arenaAim(s)).px,
+      vb: geometry.px,
       vw: ARENA_VW,
       vh: ARENA_VH,
     };

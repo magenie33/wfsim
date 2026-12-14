@@ -1553,6 +1553,13 @@ ui:
   "fit": "适应"
   "frame everything": "把所有东西框进视野"
   "from the faction": 来自派系
+  "Current distance": "当前距离"
+  "Initial distance": "初始距离"
+  "First hit on primary target": "首次命中主目标"
+  "Net displacement": "净位移"
+  "Final distance": "最终距离"
+  "No hit": "未命中"
+  "Floor distances are measured between centres. Each new melee attack faces the primary target when available. The animation controls movement during the attack.": "距离按地面中心距计算。每次近战动作开始时优先朝向主目标，动作期间按动画位移。"
   "from you": "离你"
   frozen: 冻结
   "full at": 满层于

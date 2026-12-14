@@ -976,6 +976,15 @@ the ordinary Glaive's charged throw. Charge uses wind-up speed, motion uses
 attack speed, and flight uses projectile speed. A timed throw starts flying
 at its release event while its remaining animation continues.
 
+A 3D melee fight starts at the configured positions. At the start of an
+action the wielder turns toward the primary target if eligible, otherwise
+toward the nearest eligible body. The clip keeps that heading through its
+sweep windows. A lunge that carries the wielder around a body can therefore
+leave the target behind until the next action. Living controllers constrain
+translation, including glancing movement along their sides. Attack speed can
+change the time to first contact without changing reach. There is no separate
+walk toward the enemy between attacks.
+
 In three-dimensional scenes (`scene_3d`), each melee sweep window evaluates its
 root-removed animation clip (`engine/src/data/melee_3d_atlas.bin` and
 `data/geometry/melee-3d-runtime.yaml`) while advancing the wielder's horizontal

@@ -1694,6 +1694,12 @@ body.on-home #home-nav .slotf-search{display:none}
    block is read-only and lives in the result panel, while the scenario's canvas
    keeps the dragging and the +1/+8. */
 .rp-scene{margin:0 0 10px}
+.rp-motion{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;padding:10px;background:var(--panel2);border-radius:10px}
+.rp-motion span{display:block;color:var(--text-2);font-size:12px}
+.rp-motion b{font-variant-numeric:tabular-nums}
+.rp-motion-arrow{fill:var(--accent);pointer-events:none}
+.rp-scene .ar-dist{fill:var(--text)}
+.rp-motion-path{fill:none;stroke:var(--gold);stroke-width:1.8;stroke-dasharray:3 2;pointer-events:none}
 .rp-scene .ar-heat{fill:var(--critical)}
 .rp-scene .ar-sel{stroke:var(--accent);stroke-width:2.5}
 .rp-roll{width:100%;border-collapse:collapse;font-size:12px}

@@ -9,8 +9,8 @@
 //     the arrow that says which way they face, and a distance label.
 //   · DRAGGING MOVES THE FIGHT — the label, the scenario state and a real
 //     `/api/simulate` in the shipping wasm build all follow the finger.
-//   · BODIES DO NOT PASS THROUGH EACH OTHER, and CONTACT READS ZERO: their
-//     CENTRES stop two radii apart and the number on screen is the GAP.
+//   · BODIES DO NOT PASS THROUGH EACH OTHER. In 3D the label measures
+//     the initial centre distance, including at contact.
 //   · …AND AT CONTACT NOTHING MISSES, since the shot leaves the muzzle one
 //     radius forward and its closest approach is `r·sin(θ) ≤ r` for every θ.
 //   · AN OFFICIAL RULER'S FIGHT DOES NOT MOVE, and the scene has to refuse the
@@ -78,17 +78,16 @@ const r = await evaluate(`(async () => {
     const m = t && t.textContent.match(/([0-9.]+) m/);
     return m ? parseFloat(m[1]) : null;
   };
-  // The model holds CENTRES; the page shows the GAP. Both, so the check can
-  // say which one an assertion is about.
+  // A 3D drag edits the centre distance.
   const state = () => Math.hypot(sim.target_at[0] - sim.player_at[0],
                                  sim.target_at[1] - sim.player_at[1]);
   // CONTACT IS THE ENGINE'S NUMBER, read off the page rather than written
   // here: a THIRD copy of a body's radius is the defect this check exists to
   // catch, not one to commit.
   const CONTACT = CONTACT_M;
-  const gap = () => Math.max(0, state() - CONTACT);
 
-  // 1. IT DRAWS, and it starts at contact.
+
+  // 1. The editable fight starts at the ranged distance.
   // WHO YOU PICKED, in the top right. The id e3 is what the roll call, the heat
   // map and the debuff table call this body, so the header says it too or they
   // are about different enemies — but a name is not an IDENTITY, and a reader
@@ -122,7 +121,7 @@ const r = await evaluate(`(async () => {
   out.youInk = ink(...atPoint(sim.player_at));
   out.startLabel = dist();
   out.startState = state();
-  out.startGap = gap();
+
   // THE MUZZLE IS DRAWN, and it sits on the shooter's own circumference.
   // THE MUZZLE IS ON THE SHOOTER'S OWN CIRCUMFERENCE, facing the aim, and both
   // halves are read off the picture: ink one body radius along the aim line
@@ -162,7 +161,7 @@ const r = await evaluate(`(async () => {
   out.oneDrag = oneDrag;
   out.afterDrag = state();
   out.afterDragLabel = dist();
-  out.afterDragGap = gap();
+  out.initialLabel = document.querySelector("#sim-target-arena .arc-read").textContent.includes(tr("Initial distance"));
 
   // …and the fight that gets RUN is the one on screen. The wasm build is the
   // one shipped, so this is the real path.
@@ -180,8 +179,11 @@ const r = await evaluate(`(async () => {
     { ...buildPayload(), ...theFight(), runs: 6, seed: 7, duration: 8 });
   out.farHitRate = farRun.pellets / Math.max(farRun.shots, 1);
   out.farLabel = dist();
+  const distant = await api('/api/simulate', {...buildPayload(), ...theFight(),
+    target_at:[0,100], runs:6, seed:7, duration:8});
+  out.distantRate = distant.pellets / Math.max(distant.shots,1);
 
-  // 3. TWO BODIES DO NOT OVERLAP, AND CONTACT IS ZERO. Drag the enemy right
+  // 3. TWO BODIES DO NOT OVERLAP, AND CONTACT STILL HAS A CENTRE DISTANCE. Drag the enemy right
   //    onto the player.
   {
     const c = cvEl();
@@ -234,7 +236,8 @@ const r = await evaluate(`(async () => {
   // The official rulers are BUILTINS and are not in the user's preset list —
   // they are addressed by their own id, which is the benchmark's.
   pickPreset(scenarioBarCfg(), 'standard_single_target'); await sleep(1800);
-  out.officialDistance = gap();
+  out.officialDistance = state();
+  out.officialLabel = dist();
   // WHAT THE PAGE THINKS A BODY IS, and where it got it: the engine serves it
   // at /api/meta.body_radius_m and the arena adopts it. A page that kept its
   // own copy drew a contact-range ruler 0.1 m apart.
@@ -266,25 +269,25 @@ check("...and both are INK on the floor, where the scene says it put them",
   r.bodyInk === true && r.youInk === true, `enemy ${r.bodyInk}, you ${r.youInk}`);
 check("...and a MUZZLE on the shooter's own circumference, with its facing",
   r.muzzle === true && r.facing === true, `muzzle ${r.muzzle} facing ${r.facing}`);
-check("...and the fight starts at CONTACT — centres two radii apart, and it READS 0 m",
-  Math.abs(r.startState - r.contact) < 1e-6 && Math.abs(r.startLabel) < 0.01,
+check("...and the ranged fight starts at 10 m between centres",
+  r.initialLabel && Math.abs(r.startState - 10) < 1e-6 && Math.abs(r.startLabel - r.startState) < 0.01,
   `centres ${r.startState}, label ${r.startLabel}`);
 check("dragging the enemy moves it away", r.oneDrag > r.startState + 0.3,
   `${r.startState} -> ${r.oneDrag} m`);
 check("...and it is still draggable after the repaint", r.afterDrag > r.oneDrag + 0.3,
   `a second drag went ${r.oneDrag} -> ${r.afterDrag} m`);
-check("...and the label follows the finger, one contact behind the centres",
-  Math.abs(r.afterDragLabel - r.afterDragGap) < 0.02,
-  `label ${r.afterDragLabel} vs gap ${r.afterDragGap} (centres ${r.afterDrag})`);
+check("...and the initial distance follows the drag",
+  Math.abs(r.afterDragLabel - r.afterDrag) < 0.02,
+  `label ${r.afterDragLabel} vs centres ${r.afterDrag}`);
 check("...and what is dragged is EXACTLY what gets sent", r.sentMatches === true,
   `player ${JSON.stringify(r.sentPlayer)} target ${JSON.stringify(r.sentTarget)}`);
-check("...and out there the shipping build MISSES", r.farHitRate < 0.9,
-  `${(r.farHitRate * 100).toFixed(0)}% of pellets landed at ${r.farLabel} m`);
+check("...and out there the shipping build MISSES", r.farLabel === 50 && r.farHitRate < 1 && r.distantRate < 0.9 && r.distantRate < r.farHitRate,
+  `${(r.farHitRate * 100).toFixed(0)}% of pellets landed at ${r.farLabel} m, ${r.distantRate} at 100 m`);
 check("two bodies cannot pass through each other",
   Math.abs(r.overlapped - r.contact) < 1e-6,
   `dragged onto the player and landed at ${r.overlapped} m`);
-check("...and the label says ZERO, because that is what point blank means",
-  Math.abs(r.overlapLabel) < 0.01, `${r.overlapLabel} m`);
+check("...and the label retains the centre distance at contact",
+  Math.abs(r.overlapLabel - r.overlapped) < 0.01, `${r.overlapLabel} m`);
 check("...and at contact nothing misses", r.nearHitRate > 0.99,
   `${(r.nearHitRate * 100).toFixed(0)}%`);
 check("there is no second control for a position — the canvas is the only one",
@@ -303,8 +306,8 @@ check("the arena measures a body the way the ENGINE does, not with a copy of its
   && Math.abs(r.contact - 2 * r.metaRadius) < 1e-9,
   `page ${r.bodyRadius}, /api/meta ${r.metaRadius}, contact ${r.contact}`);
 check("an official ruler is the active scenario for this part", r.official === true);
-check("...and it opens at the distance the ruler pins — contact, a zero gap",
-  Math.abs(r.officialDistance) < 1e-6, `${r.officialDistance} m`);
+check("...and the ranged ruler pins the 10 m starting distance",
+  Math.abs(r.officialDistance - 10) < 1e-6 && r.officialLabel === 10, `${r.officialDistance} m`);
 check("...and its fight cannot be dragged", r.officialMoved === false);
 check("...and the scene says so rather than silently ignoring the finger",
   r.officialLooksLocked === true);

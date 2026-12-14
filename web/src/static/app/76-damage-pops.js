@@ -127,7 +127,7 @@ function popsDraw(rp, i, live) {
     const amount = e.effective;
     const dtype = e.type;
     const kind = e.pop_kind || "direct";
-    const at = popBodyAt(body);
+    const at = body === 0 && ar.primaryAt ? ar.primaryAt : popBodyAt(body);
     if (!at) continue;
     const [x, y] = map(at);
     const seen = perBody.get(body) || 0;

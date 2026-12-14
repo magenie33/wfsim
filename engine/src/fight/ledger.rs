@@ -207,6 +207,12 @@ pub(in crate::fight) fn settle(
     // call site the gate is a second thing a new site has to remember; as a
     // closure, forgetting it is not something the language allows.
         r.tally.book(settled.raw, settled.effective, clock);
+    if let Some(motion) = &mut rec.melee_motion {
+        if who == Seat::WIELDER && body == 0 && settled.effective > 0.0
+            && motion.first_hit.is_none_or(|at| t < at) {
+            motion.first_hit = Some(t);
+        }
+    }
     if settled.killed {
         if let Some(award) = debuffs.map(|d| d.affinity_award).filter(|v| *v > 0.) {
             for (i, account) in r.syndicate_accounts.iter_mut().enumerate() {

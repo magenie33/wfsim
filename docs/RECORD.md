@@ -17,6 +17,17 @@ Group keys remain null where the scene's measured grouping supplies the context.
 These diagnostics cover the named stages; they do not certify an entire native
 fight or fill unrecovered producers. Ordinary simulation allocates no trace.
 
+## Melee motion
+
+When requested, a 3D melee replay includes `melee_motion`. Each entry of
+`poses` aligns with one replay frame and contains player X/Z, heading X/Z and
+primary target X/Z. Positions are in metres. The initial frame uses the resolved
+scene. Subsequent frames hold the latest pose observed at attack settlement,
+including misses. The last frame includes the final settled pose. The trail
+connects these samples and does not reconstruct the intervening animation.
+`first_hit_s` comes from the damage ledger on the same run, independent of the
+sample interval or log window. It is null when no qualifying hit lands.
+
 ## A fight pops numbers, they are events, and there is one list of them
 
 **A FIGHT POPS NUMBERS, THEY ARE EVENTS, AND THERE IS ONE LIST OF THEM.**

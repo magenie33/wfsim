@@ -63,6 +63,8 @@ pub fn replay_following(
 
     let frames = frames.max(1);
     let mut rep = Replay {
+        melee_poses: Vec::new(),
+        first_primary_hit: None,
         tracked: follow
             .iter()
             .map(|&i| params.body(i).map_or_else(String::new, |b| b.id.to_string()))
@@ -80,12 +82,22 @@ pub fn replay_following(
             .collect(),
         frames: Vec::with_capacity(frames),
     };
-    run_once_traced(
-        params,
-        &mut Rng::new(rng_state),
-        Some(&mut rep),
-        &mut crate::record::Record::off(),
-    );
+    let mut rec = crate::record::Record::off();
+    if let Some(scene) = params.scene_3d.as_ref().filter(|_| params.uses_melee_volume()) {
+        let player = scene.player_origin();
+        let target = scene.root(0);
+        let (fx, fz) = scene.player_forward_xz();
+        let start = [player.0[0], player.0[2], fx, fz, target.0[0], target.0[2]];
+        rec.melee_motion = Some(Box::new(crate::record::MeleeMotion {
+            first_hit: None, poses: vec![start], current: start, step: rep.frame_seconds, limit: frames,
+        }));
+    }
+    run_once_traced(params, &mut Rng::new(rng_state), Some(&mut rep), &mut rec);
+    if let Some(mut motion) = rec.melee_motion {
+        motion.poses.resize(rep.frames.len(), motion.current);
+        rep.melee_poses = motion.poses;
+        rep.first_primary_hit = motion.first_hit;
+    }
     rep
 }
 

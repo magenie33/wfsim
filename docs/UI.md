@@ -118,6 +118,14 @@ and collision decisions belong to the engine and are shared with the optimizer.
 
 ## Replay
 
+A 3D melee replay places the path and heading beside the scrubber. The
+scenario editor and fight conditions retain the initial layout. The map
+reports the current horizontal centre distance to the primary target.
+The four summary values describe the single replayed engagement. Its first
+hit is the wielder's first positive effective damage on the primary target.
+Net displacement measures the straight line between starting and ending
+positions. A miss can move the player.
+
 **THE RESULT IS TWO BLOCKS.** The top one is the MEAN over every run — the
 headline and its KPI row — and nothing moves it: it is what ranks, the same
 figure the board, the optimizer and the quick calc read. The block under it is
