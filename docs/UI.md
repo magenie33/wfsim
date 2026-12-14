@@ -485,6 +485,15 @@ and image titles. Kitgun suffixes use Primary/Secondary (主要武器/次要武�
 Zaws retain the class suffix declared on their entry. Input aliases do not
 replace these display labels.
 
+## My explorations
+
+The simulator submission notice offers separate opt-ins for private history
+and linked-device preference. The account owner's Personal center opens
+My explorations. Copying a record uses the captured build, excludes account
+and receipt identifiers and includes the selected historical facts. Each
+entry has a separate inline deletion confirmation. Score verification labels
+describe the measured result. Public builds have no submitter field.
+
 ## Build Library
 
 Each exact board build has a recommendation control in the Library, beside its

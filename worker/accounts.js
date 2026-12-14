@@ -15,6 +15,7 @@
 // provider's secrets are absent, and `/api/account` says which are configured,
 // so the page offers only the ways in that work.
 
+import { explorationKey, explorationHistory, explorationExport } from "./explorations.js";
 import { nameReason, hiddenWhy } from "./names.js";
 import { cloudEnd, cloudExport, cloudIdentity } from "./cloud.js";
 import { contributorAccounts } from "./contributor_identity.js";
@@ -606,6 +607,8 @@ export async function purgeDeleted(env) {
     if (!(await cloudEnd(env, id))) continue;
     await holdOnDelete(env, id);
     await feedbackPurge(env, id);
+    if (env.LIBRARY) await env.LIBRARY.prepare("DELETE FROM record_private_explorations WHERE holder=?")
+      .bind(await explorationKey(env,id)).run();
     // ITS POINTS GO TO THE OFFICIAL POOL (`points_pool`): what its devices
     // earned in its spans, read before the spans lose their holder.
     const { results: spans } = await env.ACCOUNTS.prepare("SELECT verifier, from_hour, until_hour FROM record_compute_device_ownership_intervals WHERE account = ?1").bind(id).all();
@@ -687,7 +690,7 @@ export async function accountRoute(request, env, path) {
   }
   const post = ["/api/auth/email/register", "/api/auth/email/verify", "/api/auth/email/login",
     "/api/auth/email/reset", "/api/auth/email/link", "/api/auth/logout",
-    "/api/account/password", "/api/account/unlink", "/api/account/delete", "/api/account/delete/cancel", "/api/account/export", "/api/account/profile"];
+    "/api/account/password", "/api/account/unlink", "/api/account/delete", "/api/account/delete/cancel", "/api/account/export", "/api/account/explorations", "/api/account/profile"];
   if (!post.includes(path)) return null;
   if (request.method !== "POST") return no("method", 405);
   if (!sameSite(request)) return no("cross_site", 403);
@@ -713,6 +716,7 @@ export async function accountRoute(request, env, path) {
   }
   const account = await sessionAccount(env, request);
   if (!account) return no("not_signed_in", 401);
+  if (path === "/api/account/explorations") return explorationHistory(env,account,b);
   if (path === "/api/account/unlink") return unlink(request, env, account, b);
   if (path === "/api/account/password") return passwordChange(request, env, account, b);
   if (path === "/api/account/profile") return profile(env, account, b);
@@ -734,6 +738,7 @@ export async function accountRoute(request, env, path) {
   return json({ ok: true, account: await accountView(env, account), agents: await agentsOf(env, account), devices,
     developer_honors: developerHonors.map(row => row.honor), community_projects: communityProjects.map(row => row.project),
     contribution_choice: choice || null, display_name_hold: await heldName(env.ACCOUNTS, account), merit: merit || null, merit_ledger: meritLedger,
+    ...(await explorationExport(env, account)),
     ...(await noticesExport(env, account)),
     ...(await feedbackExport(env, account)),
     ...(await recommendationExport(env, account)),

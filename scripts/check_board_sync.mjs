@@ -6,6 +6,7 @@
 // nobody took the row; a row the client's engine refused is not handed to it
 // again, and is withdrawn once enough owners refused it.
 //   node scripts/check_board_sync.mjs
+import { explorationKey } from "../worker/explorations.js";
 import { PROTOCOL, PACK_PROTOCOL, PROTOCOLS_SERVED, verifyRoute } from "../worker/verify.js";
 import { noteFactoryCall } from "../worker/factory_calls.js";
 import { syncRoute, forgetWitnesses, HELD_MAX } from "../worker/sync.js";
@@ -861,6 +862,45 @@ const pilotSync = (extra = {}) => pricedPost(syncRoute, "/api/board/sync", {
   want_ms: 600_000, pace_ms: 20_000, capabilities: ["fixed-board-input-v1", "queued-pack-v1"], ...extra,
 });
 const grantIds = (reply) => reply.pack?.tasks.map(task => task.identity);
+// A personal preference affects only a linked volunteer's own eligible pack.
+{
+  const player="exploration-owner", linked="a1".repeat(12), stranger="b1".repeat(12);
+  const now=new Date().toISOString();
+  pricedEnv.AUTH_SECRET="private-test";
+  await ACCOUNTS.run("INSERT INTO entity_accounts(id,created_at) VALUES(?,?)",player,now);
+  await ACCOUNTS.run("INSERT INTO relation_account_compute_devices(account,verifier,claimed_at) VALUES(?,?,?)",player,linked,now);
+  const prefer=await explorationKey(pricedEnv,player);
+  const clear=async()=>{
+    await pricedDb.run("UPDATE state_compute_work SET lease_until=NULL,leased_to=NULL,lease=NULL");
+    await pricedDb.run("UPDATE entity_compute_devices SET next_at=NULL");
+    forgetWitnesses();
+  };
+  await pricedDb.run(`INSERT INTO record_private_explorations
+    (request_id,holder,submitted_at,weapon,ruler,mode,prefer,build,question,task_id)
+    SELECT 'test',?,?,'braton_prime','standard_single_target','base',true,'{}',s.id,s.task_id FROM state_compute_scheduling s
+    JOIN relation_task_consumers d ON d.question=s.id WHERE d.ref LIKE 'rcs-f|%'`,prefer,now);
+  for(const proc of [0,1]){
+    await clear();await setDial(pricedEnv,"sync_proc",proc,"fixture");
+    const mine=await pilotSync({verifier:linked});
+    check("linked volunteer receives an eligible own task first on path "+proc, grantIds(mine)?.[0]==="rcs-f",JSON.stringify(grantIds(mine)));
+    const other=await pilotSync({verifier:stranger,prefer:true,holder:prefer});
+    check("another device cannot steal a held task or claim a preference on path "+proc,
+      grantIds(other)?.[0]==="rcs-a" && !grantIds(other).includes("rcs-f"));
+    await clear();
+    const publicGrant=await pilotSync({verifier:stranger,holder:prefer});
+    check("a preference never reserves work from the public on path "+proc,
+      grantIds(publicGrant)?.[0]==="rcs-a" && grantIds(publicGrant).includes("rcs-f"));
+    const after=await pilotSync({verifier:linked});
+    check("preference cannot take another volunteer's lease on path "+proc,!grantIds(after)?.includes("rcs-f"));
+    await clear();
+    await pricedDb.run("UPDATE record_private_explorations SET submitted_at='2000-01-01T00:00:00.000Z'");
+    check("an expired preference does not change order on path "+proc,grantIds(await pilotSync({verifier:linked}))?.[0]==="rcs-a");
+    await pricedDb.run("UPDATE record_private_explorations SET submitted_at=?",now);
+  }
+  await clear();
+  await pricedDb.run("DELETE FROM record_private_explorations");
+  delete pricedEnv.AUTH_SECRET;
+}
 const defaultPolicy = { ...policy };
 delete defaultPolicy.target_rcs_ms;
 delete defaultPolicy.max_rcs_ms;

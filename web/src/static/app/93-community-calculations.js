@@ -199,7 +199,7 @@ async function refreshComputationNames() {
     for (const item of items) {
       const found = value.rows.find(row => row.identity === item.identity && row.ruler === item.row.benchmark && row.mode === (item.row.mode || "base")
         && computationMinute(row.measured_at) === computationMinute(item.row.measured_at));
-      item.html = found ? ` · ${computationWitnessHtml(found.witnesses)}` : attributionRetry();
+      item.html = found ? ` · ${aT("Score verification")} · ${computationWitnessHtml(found.witnesses)}` : attributionRetry();
       item.at = Date.now();
     }
   } catch (_) {
@@ -319,6 +319,10 @@ function computationPage(main, kind) {
       ${p.you ? `<a href="${escHtml(href("recent"))}" ${tab === "recent" ? 'aria-current="page"' : ""}>${aT("My credits · 30 days")}</a>` : ""}</nav>
     ${tab === "board" ? `<p class="credit-note">${aT("Each build shows who calculated and verified its latest result. Recalculation keeps your points and lifetime counts.")}</p>` : ""}
     ${body}${userHomePrivateHtml(p)}</div>`;
+  if (location.hash === "#explorations" && $("explorations") && !state.explorationLocated && !state.explorations?.loading) {
+    state.explorationLocated = true;
+    $("explorations").scrollIntoView({block:"start"});
+  }
 }
 const homeRecordOpen = new Set();
 function homeRecordHtml(key, card, body) {
@@ -550,20 +554,22 @@ function userHomeControlsHtml(profile) {
     <button class="ghost-btn small" data-auth="open" data-open="profile">${aT(authFlow.open === "profile" ? "Close" : "Edit profile")}</button>
     <a class="ghost-btn small" data-user-section="presets" href="${escHtml(userHomeSectionPath("presets"))}">${aT("My presets")}</a>
     <a class="ghost-btn small" data-user-section="recommendations" href="${escHtml(userHomeSectionPath("recommendations"))}">${aT("My recommendations")}</a>
+    <a class="ghost-btn small" data-user-section="explorations" href="${escHtml(userHomeSectionPath("explorations"))}">${aT("My explorations")}</a>
     ${contributionNameButton(profile)}</nav>
     <p class="fine">${aT(profile.named ? "Your name is public on calculations and the ranking." : "You are anonymous. Your calculation credit is kept.")}</p>
     ${authFlow.open === "profile" ? `<div class="profile-inline-editor">${accountProfileBlock(accountState.account)}</div>` : ""}`;
 }
 function userHomePrivateHtml(profile) {
   if (!profile.you || !userHomeOwner()) return "";
-  const section = new URLSearchParams(location.search).get("section") === "presets" ? "presets" : "recommendations";
+  const selected = new URLSearchParams(location.search).get("section");
+  const section = ["presets","explorations"].includes(selected) ? selected : "recommendations";
   let content;
   if (section === "presets") {
     cloudForget(accountState.account.id);
     content = `<div class="block" id="cloud-items">${cloudListHtml()}</div><a class="ghost-btn small" href="/account/sync">${aT("Cloud sync")}</a>`;
-  } else content = recommendationsPage(accountState.account, true);
+  } else content = section === "explorations" ? explorationHistoryHtml() : recommendationsPage(accountState.account, true);
   return `<section class="profile-owner-section" aria-labelledby="profile-owner-title"><header class="profile-owner-heading"><h2 id="profile-owner-title">${aT("Personal center")}</h2><span class="tag muted">${aT("Only you")}</span></header>
-    <nav class="profile-tabs" aria-label="${aT("Personal center")}">${[["recommendations", "My recommendations"], ["presets", "My presets"]].map(([id, label]) => `<a data-user-section="${id}" href="${escHtml(userHomeSectionPath(id))}"${section === id ? ' aria-current="page"' : ""}>${aT(label)}</a>`).join("")}</nav>${content}</section>`;
+    <nav class="profile-tabs" aria-label="${aT("Personal center")}">${[["recommendations", "My recommendations"], ["presets", "My presets"], ["explorations", "My explorations"]].map(([id, label]) => `<a data-user-section="${id}" href="${escHtml(userHomeSectionPath(id))}"${section === id ? ' aria-current="page"' : ""}>${aT(label)}</a>`).join("")}</nav>${content}</section>`;
 }
 document.addEventListener("click", event => {
   const link = event.target.closest("[data-user-section]");
@@ -659,3 +665,132 @@ async function communityProjectsPage(main) {
   if (!result?.ok) { list.textContent = tr("Could not load community projects."); return; }
   list.innerHTML = result.projects.map(communityProjectCard).join("");
 }
+// Personal history is an opt-in on this browser for this account. The task
+// captures that choice so a later login cannot claim another person's build.
+const explorationPreferenceKey = profile => "wfsim-explore:" + profile;
+function explorationChoice() {
+  const profile = accountState.account?.profile_id;
+  if (!profile || boardConsent() !== "yes") return null;
+  try {
+    const setting = localStorage.getItem(explorationPreferenceKey(profile));
+    return ["keep","prefer"].includes(setting) ? { profile, prefer: setting === "prefer" } : null;
+  } catch { return null; }
+}
+function explorationOptions() {
+  if (!accountState.account?.profile_id || boardConsent() !== "yes") return "";
+  const choice = explorationChoice();
+  return `<div class="explore-options">
+    <label><input type="checkbox" data-explore-save${choice ? " checked" : ""}> ${aT("Keep my simulator submissions in private history")}</label>
+    <span class="fine">${aT("Saves future simulator submissions from this browser to your account. Public builds stay anonymous.")} <a href="${userProfilePath()}?section=explorations#explorations">${aT("My explorations")}</a></span>
+    <label><input type="checkbox" data-explore-prefer${choice?.prefer ? " checked" : ""}${choice ? "" : " disabled"}> ${aT("Prefer my submissions on my linked devices")}</label>
+    <span class="fine">${aT("For 24 hours, linked devices that already compute may take these tasks first. No reservation or extra points.")}</span>
+    <span role="status"></span></div>`;
+}
+document.addEventListener("change", event => {
+  const box = event.target.closest?.(".explore-options"), profile = accountState.account?.profile_id;
+  if (!box || !profile) return;
+  const keep = box.querySelector("[data-explore-save]"), prefer = box.querySelector("[data-explore-prefer]");
+  if (!keep.checked) prefer.checked = false;
+  prefer.disabled = !keep.checked;
+  try {
+    localStorage.setItem(explorationPreferenceKey(profile), keep.checked ? prefer.checked ? "prefer" : "keep" : "off");
+    renderBoardConsent();
+    renderBoardOutcome();
+    $("board-consent")?.querySelector(keep === event.target ? "[data-explore-save]" : "[data-explore-prefer]")?.focus({preventScroll:true});
+  } catch {
+    keep.checked = prefer.checked = false; prefer.disabled = true;
+    box.querySelector('[role="status"]').textContent = tr("Could not save this setting.");
+  }
+});
+
+async function loadExplorations(state, page, action = {}) {
+  if (state.loading || !userHomeOwner("explorations")) return;
+  state.loading = true; state.error = false;
+  const owner = accountState.account.id;
+  const answer = await accountCall("POST", "/api/account/explorations", {before: state.cursors[page], ...action}, 20000);
+  if (computationProfile?.explorations !== state || owner !== accountState.account?.id) return;
+  state.loading = false;
+  if (answer?.ok && Array.isArray(answer.rows)) {
+    state.rows = answer.rows; state.page = page; state.cursors.length = page+1;
+    if (answer.next) state.cursors.push(answer.next);
+  } else if (answer?.ok && (action.stop || action.remove)) {
+    return loadExplorations(state, action.remove && state.rows.length === 1 ? Math.max(0,page-1) : page);
+  } else state.error = true;
+  if (userHomeOwner("explorations")) renderComputationState(computationProfile);
+}
+function explorationSummary(row) {
+  const w = weaponInfo(row.weapon);
+  const title = w ? weaponEntryName(w) : row.weapon;
+  const lines = [title + " · " + (row.ruler ? benchmarkName(row.ruler) : tr("Build Library")) + " · " + (w ? modeLabel(w,row.mode) : row.mode),
+    tr("Submitted") + " · " + new Date(row.submitted_at).toLocaleString(accountLocale())];
+  if (row.phase === "rejected" || row.phase === "cancelled") lines.push(tr("Not admitted"));
+  else if (row.first_entry == null) lines.push(tr(row.phase === "admitted" ? "Added to the library" : "Awaiting intake"));
+  else {
+    lines.push(tr(row.first_entry ? "First added to the library" : "Already in the library"));
+    if (row.ruler) lines.push(row.score == null ? tr("Awaiting measurement") :
+      [tr("Recorded score"),fmtScore(row.score) + " " + (row.metric || "").toUpperCase(),
+        measuredText(row.measured_at,pageSay().zone),row.measured_by?.replace(/^verified:/,"")].filter(Boolean).join(" · "));
+    if (row.best_place) lines.push([tr("Best published group rank") + " #" + row.best_place,fmtScore(row.ranked_score),measuredText(row.ranked_at,pageSay().zone),row.ranked_engine].filter(Boolean).join(" · "));
+    if (row.record_score != null) lines.push(tr("Group record improved") + " · " + fmtScore(row.previous_best) + " → " + fmtScore(row.record_score) +
+      (row.previous_best > 0 ? " (+" + ((row.record_score/row.previous_best-1)*100).toFixed(2) + "%)" : ""));
+  }
+  return lines;
+}
+function explorationCard(row,i) {
+  const [title, ...lines] = explorationSummary(row);
+  const button = (action,label) => `<button type="button" class="ghost-btn small" data-explore-action="${action}" data-row="${i}">${aT(label)}</button>`;
+  const active = row.prefer && row.score == null && !["cancelled","rejected"].includes(row.phase) &&
+    Date.now() - Date.parse(row.submitted_at) < 86400000;
+  let card = "";
+  if (row.first_entry != null) {
+    try { card = recommendationHistoryCard({...row,record:row.build}); } catch { /* Keep the captured axes readable. */ }
+  }
+  if (!card) card = `<code>${escHtml(JSON.stringify(row.build))}</code>`;
+  return `<article class="explore-entry"><details><summary><b>${escHtml(title)}</b>
+    ${lines.map(line=>`<span>${escHtml(line)}</span>`).join("")}</summary>
+    ${card}</details>
+    <div class="explore-actions">${button("copy","Copy submission record")}${active ? button("stop","Stop preferring this task") : ""}
+    ${button("remove","Delete private record")}</div><div role="status"></div></article>`;
+}
+function explorationHistoryHtml() {
+  let state = computationProfile.explorations;
+  if (!state) {
+    state = computationProfile.explorations = {rows:[], page:0, cursors:[null]};
+    loadExplorations(state,0);
+  }
+  const note = aT("These records show submissions to WFSim. They do not establish authorship or ownership.")
+    + " " + aT("Scores use board rules, including standardized riven rolls. Ranks update after publication.");
+  const nav = (n,label) => `<button class="ghost-btn small" data-explore-page="${n}">${aT(label)}</button>`;
+  return `<div id="explorations"><p class="fine">${note}</p>${state.loading ? loadingHtml() :
+    (state.error ? aT("Could not load records.") : state.rows.map(explorationCard).join("") || aT("No saved submissions yet.")) +
+    `<div class="explore-actions">${nav(0,"Refresh")}${state.page ? nav(state.page-1,"Previous") : ""}
+    ${state.cursors[state.page+1] ? nav(state.page+1,"Next") : ""}</div>`}</div>`;
+}
+document.addEventListener("click", async event => {
+  const b = event.target.closest?.("[data-explore-action],[data-explore-page]");
+  if (!b || !userHomeOwner("explorations")) return;
+  const state = computationProfile.explorations;
+  if (!state || state.loading) return;
+  if (b.dataset.explorePage != null) return loadExplorations(state,Number(b.dataset.explorePage));
+  const row = state.rows[Number(b.dataset.row)], status = b.closest("article").querySelector(':scope > [role="status"]');
+  if (b.dataset.exploreAction === "copy") {
+    let share = JSON.stringify(row.build);
+    if (row.first_entry != null && weaponInfo(row.weapon)) {
+      try {
+        const build = computationBuild({...row,record:row.build});
+        share = inlineShareUrl(row.weapon,prepareShare(build).inline);
+      } catch { /* An unavailable item keeps its submitted data. */ }
+    }
+    const text = ["WFSim",...explorationSummary(row),share,
+      tr("These records show submissions to WFSim. They do not establish authorship or ownership.")].join("\n");
+    try { await navigator.clipboard.writeText(text); status.textContent = tr("text copied"); }
+    catch { const field=document.createElement("textarea");field.readOnly=true;field.value=text;status.replaceChildren(field);field.select(); }
+    return;
+  }
+  if (b.dataset.exploreAction === "remove" && !b.dataset.confirmed) {
+    b.dataset.confirmed="1"; b.textContent=tr("Confirm deletion");
+    b.onblur=()=>{delete b.dataset.confirmed; b.textContent=tr("Delete private record");};
+    return;
+  }
+  return loadExplorations(state,state.page,{[b.dataset.exploreAction]:row.request_id});
+});

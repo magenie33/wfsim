@@ -4817,3 +4817,17 @@ body:has(.config-page[data-route-pending]:not([hidden])) #booting{display:none}
 .condition-targets summary{cursor:pointer;margin-bottom:.5rem}
 .condition-target-list{display:flex;flex-wrap:wrap;gap:.5rem 1rem;max-height:12rem;overflow:auto}
 #sim-enemy-conditions fieldset{min-width:0;border:0;padding:0;margin:0}
+.explore-options,.explore-entry{display:grid;gap:7px;margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);overflow-wrap:anywhere}
+#board-consent .explore-options label{display:flex;flex-direction:row;gap:8px;align-items:center;justify-content:start;cursor:pointer;color:var(--text);font-size:13px;text-align:left}
+#board-consent .explore-options input{flex:none;width:16px;height:16px;margin:0;accent-color:var(--accent)}
+.explore-options a{white-space:nowrap}
+.explore-options .fine{color:var(--text-2);font-size:12px;text-align:left}
+.explore-options [role=status]:empty,.explore-entry [role=status]:empty{display:none}
+.explore-entry summary{cursor:pointer;line-height:1.6}
+.explore-entry summary span{display:block;font-size:12px;color:var(--text-2)}
+.explore-entry summary span:last-child{color:var(--text)}
+.explore-entry .fd-card{margin-top:10px}
+.explore-actions{display:flex;gap:8px;flex-wrap:wrap}
+.explore-entry [data-confirmed]{color:var(--critical)}
+.explore-entry textarea{width:100%;min-height:110px}
+#explorations{scroll-margin-top:110px}

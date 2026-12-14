@@ -1429,6 +1429,31 @@ them all, and more than `initiator_floor_rows`, is passed over until it holds
 less; the rest is handed out as before. `system` and `anonymous` are never
 passed over. Leases are counted as rows, not compute. Off while the share is 0.
 
+### Personal exploration receipts
+
+An opted-in simulator submission writes a private receipt in the same library
+transaction. The requested intake intent supplies its canonical identity and
+`admission_new` decision. Library-only inputs use their final inbox acknowledgement.
+Ambiguous grouped arrivals receive no first-entry claim. The receipt retains
+the original submitted axes, including actual rolls. Scores belong to the
+canonical board target, which may standardize those rolls.
+
+The first observed valid measurement and best observed published place are
+separate. Publication only enqueues a revision. The watchdog cron reads up
+to 32 immutable pages per pass through `board_read_page`. The reader compares
+the complete public axes with the canonical record and carries dense ties
+across pages by mode and riven group. A withdrawn or expired snapshot supplies
+no new evidence. An improvement requires a first entry, a published first
+place and a strictly higher result than the prior group leader on the same
+engine. Missing evidence stays empty. These private tables are never part of
+public exports, attribution, points or the build hash.
+
+Install `node scripts/exploration_schema.mjs` output transactionally as the
+library owner after the rolling inbox, requested intake, public heads and
+compute queue schemas, before deploying the Worker. The migration replaces
+the shared candidate picker and installs private tables and triggers. Use
+the ordinary SQL readiness receipt. No rescore or historical backfill.
+
 ### Merit
 
 **WHAT VERIFIED COMPUTE BUYS BACK FROM THE COMMUNITY'S COMPUTE, AND NOTHING
@@ -3055,7 +3080,7 @@ rule to keep the two apart.
 - **A current rank has one published revision.** Readers take the revision
   from the catalog built on the verified library and read only its pages.
   The across-weapon view reads leaders for its selected ruler from that catalog.
-- **The store keeps nothing about submitters.** No IP, no token, no time finer
+- **The public build and its snapshots keep nothing about submitters.** No IP, no token, no time finer
   than the day. A working client's id is never joined to a submission
   (§"Compute orders", §"Contribution"). The one thing beside a submission is
   who asked (§"Who asked"): a signed-in account's code on the rows it owes,

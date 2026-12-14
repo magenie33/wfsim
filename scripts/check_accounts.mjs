@@ -10,6 +10,7 @@ import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 import { appSource } from "./app_source.mjs";
+import { explorationKey } from "../worker/explorations.js";
 import { accountRoute, purgeDeleted } from "../worker/accounts.js";
 import { cloudRoute, cloudPath } from "../worker/cloud.js";
 import { agentRoute, MCP_LIMITS } from "../worker/agents.js";
@@ -607,7 +608,18 @@ env.LIBRARY = await testDb("library");
 const dev = "a".repeat(24);
 await env.ACCOUNTS.run("INSERT INTO record_compute_device_ownership_intervals (verifier, account, from_hour) VALUES (?, ?, '2026-10-01T00')", dev, ownerMe.id);
 await env.LIBRARY.run("INSERT INTO record_hourly_compute_totals (verifier, hour, work) VALUES (?, '2026-09-30T00', 7), (?, '2026-10-02T00', 500), (?, '2026-10-03T05', 250)", dev, dev, dev);
+const privateKey = await explorationKey(env,ownerMe.id);
+await env.LIBRARY.run(`INSERT INTO record_private_explorations(request_id,holder,submitted_at,weapon,ruler,mode,build)
+  SELECT lpad(to_hex(n),36,'0'),?,?,'laetum','r','base','{}' FROM generate_series(1,21) n`,privateKey,new Date().toISOString());
+const explore = async (client, body={}) => (await client.post("/api/account/explorations",body)).json();
+const firstReceipts=await explore(owner),lastReceipts=await explore(owner,{before:firstReceipts.next});
+check("a tied submission clock pages by receipt without repeating rows",firstReceipts.rows.length===20 &&
+  lastReceipts.rows.length===1 && !lastReceipts.next && !firstReceipts.rows.some(r=>r.request_id===lastReceipts.rows[0].request_id));
+check("a cursor cannot grant access to a different account",!(await explore(stranger,{before:firstReceipts.next})).rows.length);
+const myExport=await (await owner.post("/api/account/export",{})).json();
+check("private records are in the account export without the dispatch key",myExport.explorations?.length===21 && !JSON.stringify(myExport).includes(privateKey));
 await deleteNow(owner, ownerMe.id);
+check("account deletion purges private exploration records",!(await env.LIBRARY.get("SELECT 1 FROM record_private_explorations LIMIT 1")));
 const pooled = await env.LIBRARY.all("SELECT source, SUM(work) w FROM record_unowned_credit_transfers GROUP BY source");
 check("a deleted account's points go to the official pool, and only what its spans held",
   pooled.length === 1 && pooled[0].source === "deleted_account" && pooled[0].w === 750, JSON.stringify(pooled));

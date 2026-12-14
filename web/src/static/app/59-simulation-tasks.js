@@ -49,7 +49,7 @@ USER_TASK_TYPES.set("simulation", {
       && (entry.id === record.id || entry.id === task.result_ref));
     resultMem.set(resultMemKey(task.origin.context.weapon, task.origin.context.preset),
       measured ? { ...record, r: measured.r } : record);
-    if (task.origin.board) await offerBoardSubmit({ body: task.origin.board, context: task.origin.context });
+    if (task.origin.board) await offerBoardSubmit({ body: task.origin.board, exploration: task.origin.exploration, context: task.origin.context });
     if (boardReviewEnabled()) await requestBoardReview(task, record.r, record);
   },
   async recover(task) {
