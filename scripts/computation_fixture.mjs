@@ -1,4 +1,5 @@
 // Local account and publication fixture; every API uses the production route and schema.
+import { boardFixture } from "./board_fixture_publication.mjs";
 import { createServer } from "node:http";
 import { Readable } from "node:stream";
 import { pathToFileURL } from "node:url";
@@ -50,6 +51,7 @@ export async function computationFixture(upstream, port = 0, controls = false) {
   for (const [i, name] of ["aaa", "bbb"].entries()) await env.LIBRARY.run("INSERT INTO relation_computation_witnesses (question,owner,device,official,completed_at,credited_at,position) VALUES (?,?,?,0,?,?,?)",
     question, "local-" + name, String(i + 1).repeat(24), at, at, i);
   let greeted = false, hidden = false;
+  const boardPage = boardFixture(() => ({ laetum: hidden ? publication.filter(item => item !== row) : publication }));
   const server = createServer(async (incoming, outgoing) => {
     try {
       const url = new URL(incoming.url, "http://" + incoming.headers.host), headers = new Headers();
@@ -64,6 +66,7 @@ export async function computationFixture(upstream, port = 0, controls = false) {
         if (action === "board") hidden = !hidden;
         response = new Response(null, { status: 302, headers: { location: request.headers.get("referer") || "/people/me" } });
       } else if (url.pathname === "/board/laetum.json") response = Response.json(hidden ? publication.filter(item => item !== row) : publication);
+      else if (url.pathname === "/api/board/pages" || url.pathname === "/api/board/pages/catalog") response = Response.json(await boardPage(url));
       else if (url.pathname.startsWith("/api/contributors/profile/") || url.pathname.startsWith("/api/computations/") || url.pathname === "/api/account/contribution-profile") response = await contributorProfilesRoute(request, env, url.pathname);
       else if (url.pathname === "/api/contributors" || url.pathname.startsWith("/api/account/devices") || url.pathname === "/api/account/contribution") response = await contributionRoute(request, env, url.pathname);
       else if (url.pathname.startsWith("/api/recommendations/") || url.pathname.startsWith("/api/account/recommendations")) response = await recommendationsRoute(request, env, url.pathname);
@@ -71,6 +74,7 @@ export async function computationFixture(upstream, port = 0, controls = false) {
       else if (url.pathname === "/api/account/agents") response = Response.json({ ok: true, agents: [] });
       if (!response) {
         const proxyHeaders = new Headers(headers); proxyHeaders.delete("host");
+        if (proxyHeaders.get("origin") === url.origin) proxyHeaders.set("origin", new URL(upstream).origin);
         response = await fetch(new URL(incoming.url, upstream), { method: incoming.method, headers: proxyHeaders,
           ...(!["GET", "HEAD"].includes(incoming.method) ? { body: request.body, duplex: "half" } : {}), redirect: "manual" });
       }

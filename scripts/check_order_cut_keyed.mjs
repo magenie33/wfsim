@@ -49,20 +49,20 @@ export async function boardFactWriteKeyCases(db,{effectiveKey,cancelledKey,recei
   const observations=[],timeout=(await db.get('SHOW statement_timeout')).statement_timeout;
   const credit=()=>db.get('SELECT (SELECT coalesce(sum(work),0) FROM entity_compute_devices) device_work,(SELECT count(*) FROM record_candidate_answers) answers,(SELECT coalesce(sum(credit_work),0) FROM record_candidate_answers) credited');
   const beforeCredit=await credit();
-  const witness={owner:'keyed-fact-owner',device:'keyed-fact-device',official:0,completed_at:'2026-11-16T00:00:01.000Z',credited_at:'2026-11-16T00:00:02.000Z',position:1};
+  const witness={owner:'keyed-fact-owner',device:'keyed-fact-device',official:0,completed_at:'2026-11-16T00:00:01.000Z',credited_at:'2026-11-16T00:00:02.000Z',position:0};
   try {
     await db.exec("SET statement_timeout='5s'");
     for(const [kind,key,wanted,newer] of [['effective',effectiveKey,true,false],['cancelled',cancelledKey,false,false],['newer-score',effectiveKey,true,true]]) {
       const task=await db.get('SELECT task_id FROM state_compute_scheduling WHERE id=?',key);
       const writes=BOARD_PRODUCERS.sweep.on_fact_writes({LIBRARY:db},{payload:{identity:key,ruler:'r',mode:'base'}},
         {engine:'111111111111',at:'2026-11-16T00:00:01.000Z',task_id:task.task_id,result:{score:7,metric:'kpm'},witnesses:[witness]});
-      assert.equal(writes.length,4,'real producer score, witness and pending delivery plan');
+      assert.equal(writes.length,3,'real producer score, witness and pending delivery plan');
       assert(writes[0].sql.includes(newGate),'real producer must use the bounded canonical key predicate');
       const states=[];
       for(const label of ['old','new']) {
         const statement=label==='old'?writes[0].sql.replace(newGate,oldGate):writes[0].sql;
         assert(label==='new'||statement!==writes[0].sql,'negative must restore the actual old pending-view predicate');
-        await db.exec('PREPARE fact_write(text,text,text,text,double precision,text,text,text,text,text,bigint) AS '+placeholders(statement));
+        await db.exec('PREPARE fact_write(text,text,text,text,double precision,text,text,text,text,text,bigint,smallint,text) AS '+placeholders(statement));
         for(const mode of ['force_generic_plan','force_custom_plan']) {
           await db.exec('BEGIN;SET LOCAL plan_cache_mode='+mode);
           try {

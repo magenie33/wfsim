@@ -109,21 +109,21 @@ let computationSequence = 0, computationTimer = null, computationBusy = false;
 let computationProfile = null;
 let profileWeaponPicker = null;
 const computationMinute = value => String(value || "").slice(0, 16);
-const computationWitnessHtml = (witnesses, roles = false) => witnesses.map((w, i) => {
+const computationWitnessHtml = (witnesses, roles = true) => !witnesses?.length ? aT("Contributor not recorded") : witnesses.map((w, i) => {
   const name = w.official ? `<span>${aT("Official compute")}${w.name ? ` · ${escHtml(w.name)}` : ""}</span>`
     : publicIdentityName(w);
-  return roles ? `<span class="computation-witness"><span class="muted">${aT(i ? "Verified by" : "Calculated by")}</span> ${name}</span>` : name;
+  return roles ? `<span class="computation-witness"><span class="muted">${aT((w.role ? w.role === "verifier" : i > 0) ? "Verified by" : "Calculated by")}</span> ${name}</span>` : name;
 }).join(`<span aria-hidden="true"> · </span>`);
 function deliveryRecordHtml(source) {
   const known = /^[a-f0-9]{32}$/.test(source || "");
-  return `<p class="calculation-record fine">${aT("Delivered by")} <span${known ? ` data-delivery-source="${source}"` : ""}>${known ? loadingHtml() : aT("Anonymous contributor")}</span></p>`;
+  return `<p class="calculation-record fine">${aT("Delivered by")} <span${known ? ` data-delivery-source="${source}"` : ""}>${known ? loadingHtml() : aT("Contributor not recorded")}</span></p>`;
 }
 function calculationRecordHtml(record) {
   if (!record) return "";
   const computation = record.computation || record.r?.computation;
   const at = computation?.completed_at || record.at;
   return `<div class="calculation-record fine">${at ? escHtml(new Date(at).toLocaleString(accountLocale())) + " · " : ""}${record.engine ? `${aT("engine")} ${escHtml(record.engine)} · ` : ""}${computation?.question
-    ? `<a href="/calculations/${escHtml(computation.question)}">${aT("Computed and verified by")}</a><span data-calculation-names="${escHtml(computation.question)}"></span>`
+    ? `<a href="/calculations/${escHtml(computation.question)}">${aT("Computed and verified by")}</a><span data-calculation-names="${escHtml(computation.question)}">${loadingHtml()}</span>`
     : aT(computation?.local ? "This device" : "Contributor not recorded")}</div>`;
 }
 const calculationNameRequests = new Map();
@@ -132,7 +132,7 @@ async function refreshCalculationNames() {
     if (!node.getClientRects().length) continue;
     const id = node.dataset.calculationNames;
     if (!calculationNameRequests.has(id)) calculationNameRequests.set(id, computationCall("/api/computations/" + id)
-      .then(value => computationWitnessHtml(value.record.witnesses, value.record.kind === "optimization")).catch(() => ""));
+      .then(value => computationWitnessHtml(value.record.witnesses)).catch(() => attributionRetry()));
     const html = await calculationNameRequests.get(id), wanted = html ? " · " + html : "";
     if (node.isConnected && node.innerHTML !== wanted) node.innerHTML = wanted;
   }
@@ -140,8 +140,8 @@ async function refreshCalculationNames() {
     if (!node.getClientRects().length) continue;
     const id = node.dataset.deliverySource, key = "delivery:" + id;
     if (!calculationNameRequests.has(key)) calculationNameRequests.set(key, computationCall("/api/computations/" + id)
-      .then(value => value.record.kind === "delivery" ? computationWitnessHtml(value.record.witnesses.slice(0, 1)) : aT("Anonymous contributor"))
-      .catch(() => aT("Anonymous contributor")));
+      .then(value => value.record.kind === "delivery" ? computationWitnessHtml(value.record.witnesses.slice(0, 1), false) : aT("Contributor not recorded"))
+      .catch(() => attributionRetry()));
     const html = await calculationNameRequests.get(key);
     if (node.isConnected && node.innerHTML !== html) node.innerHTML = html;
   }
@@ -154,7 +154,7 @@ function computationBadge(weapon, row) {
   let token = byWeapon.get(weapon);
   if (!token) {
     token = String(++computationSequence); byWeapon.set(weapon, token);
-    computationRows.set(token, { weapon, row, at: 0, html: "", identity: null });
+    computationRows.set(token, { weapon, row, at: 0, html: loadingHtml(), identity: null });
   }
   const item = computationRows.get(token);
   return `<span class="computation-names" data-computation="${token}">${item.html}</span>`;
@@ -177,7 +177,7 @@ async function refreshComputationNames() {
     const library = recommendationLibrary?.weapon === item.weapon ? recommendationLibrary : null;
     if (library?.ids.has(item.row)) {
       item.identity = library.ids.get(item.row);
-      if (!item.identity) { item.at = Date.now(); item.html = ""; return false; }
+      if (!item.identity) { item.at = Date.now(); item.html = attributionRetry(); return false; }
     } else if (library?.loading) return false;
     return true;
   });
@@ -199,11 +199,11 @@ async function refreshComputationNames() {
     for (const item of items) {
       const found = value.rows.find(row => row.identity === item.identity && row.ruler === item.row.benchmark && row.mode === (item.row.mode || "base")
         && computationMinute(row.measured_at) === computationMinute(item.row.measured_at));
-      item.html = found?.witnesses?.length ? ` · ${computationWitnessHtml(found.witnesses)}` : "";
+      item.html = found ? ` · ${computationWitnessHtml(found.witnesses)}` : attributionRetry();
       item.at = Date.now();
     }
   } catch (_) {
-    for (const item of items) { item.html = ""; item.at = Date.now(); }
+    for (const item of items) { item.html = attributionRetry(); item.at = Date.now(); }
   } finally {
     computationBusy = false;
     for (const node of document.querySelectorAll("[data-computation]")) {
@@ -212,6 +212,15 @@ async function refreshComputationNames() {
     }
   }
 }
+const attributionRetry = () => `<button class="ghost-btn small" data-retry-attribution>${aT("Attribution is unavailable.")} ${aT("Retry")}</button>`;
+document.addEventListener("click", event => {
+  const button = event.target.closest("[data-retry-attribution]");
+  if (!button) return;
+  const row = button.closest("[data-computation]");
+  if (!row) { calculationNameRequests.clear(); queueComputationNames(); return; }
+  const item = computationRows.get(row.dataset.computation);
+  if (item) { item.at = 0; item.html = loadingHtml(); queueComputationNames(); }
+});
 function queueComputationNames() {
   if (computationTimer != null) return;
   computationTimer = setTimeout(() => { computationTimer = null; refreshComputationNames(); refreshCalculationNames(); }, 80);
@@ -252,7 +261,7 @@ function computationPage(main, kind) {
     const owner = location.pathname.split("/").filter(Boolean).at(-1) + ":" + (accountState.account?.id || "");
     const prior = kind === "profile" && computationProfile?.owner === owner ? computationProfile.value : null;
     const selected = new URLSearchParams(location.search).get("kind");
-    const tab = selected === "optimization" ? selected : "board";
+    const tab = ["optimization", "recent"].includes(selected) ? selected : "board";
     computationProfile = { key, owner, tab, loading: true, statsLoading: false, recordsLoading: false, rows: [],
       value: prior ? { ...prior, kind: tab } : null, error: "", statsError: "", recordsError: "", next: null, recordPage: 0, recordCursors: [null], closed: false };
     loadComputationProfile(computationProfile, kind);
@@ -268,11 +277,13 @@ function computationPage(main, kind) {
     const r = value.record, w = weaponInfo(r.weapon);
     main.innerHTML = `<div class="auth-page"><article class="auth-card computation-record"><h2>${aT(r.kind === "delivery" ? "Riven analysis" : r.kind === "simulation" ? "Simulation" : "Optimization")}${w ? ` · ${escHtml(weaponEntryName(w))}` : ""}</h2>
       <p>${escHtml(measuredText(r.completed_at, pageSay().zone))} · ${aT("engine")} ${escHtml(r.engine)}</p>
-      <p class="computation-credits">${computationWitnessHtml(r.witnesses, r.kind === "optimization")}</p><p class="fine">${aT("Calculation records are shown for 14 days. Lifetime signatures are kept.")}</p>${status}</article></div>`;
+      <p class="computation-credits">${computationWitnessHtml(r.witnesses)}</p><p class="fine">${aT("Calculation records are shown for 14 days. Lifetime signatures are kept.")}</p>${status}</article></div>`;
     return;
   }
   const p = value.profile, query = new URLSearchParams(location.search), tab = state.tab;
-  const href = selected => { const q = new URLSearchParams(query); q.delete("before");
+  const href = (selected, role = "") => { const q = new URLSearchParams(query); q.delete("before");
+    if (role) q.set("role", role); else q.delete("role");
+    if (selected === "recent") q.delete("weapon");
     q.set("kind", selected);
     return location.pathname + (q.size ? "?" + q : ""); };
   const total = field => p[field] == null ? "…" : Number(p[field]).toLocaleString(accountLocale());
@@ -281,22 +292,33 @@ function computationPage(main, kind) {
   const records = state.recordsError ? `<p role="status">${aT(state.recordsError)} <button class="ghost-btn small" data-computation-retry="records">${aT("Retry")}</button></p>`
     : state.recordsLoading ? `<p class="profile-status">${loadingHtml("Loading calculation records…")}</p>` : "";
   const weapon = (META.weapons || []).find(item => item.id === query.get("weapon"));
-  const body = `<div class="profile-tools"><button class="profile-search" data-computation-weapon aria-haspopup="dialog" aria-expanded="${!!profileWeaponPicker}">
+  const roleLink = (role, text) => `<a href="${escHtml(href("board", role))}" ${(query.get("role") || "") === role ? 'aria-current="page"' : ""}>${aT(text)}</a>`;
+  const split = [];
+  if (p.calculations || p.verifications) split.push(aT("Calculated by") + " × " + total("calculations"), aT("Verified by") + " × " + total("verifications"));
+  const unknown = p.signatures - p.calculations - p.verifications;
+  if (unknown > 0) split.push(aT("Role not recorded") + " × " + unknown.toLocaleString(accountLocale()));
+  const body = `<div class="profile-tools" ${tab === "recent" ? "hidden" : ""}><button class="profile-search" data-computation-weapon aria-haspopup="dialog" aria-expanded="${!!profileWeaponPicker}">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
       <span>${escHtml(weapon ? weaponEntryName(weapon) : tr("Search weapons…"))}</span><span class="muted">${aT("Weapon")}</span></button>
       <button class="ghost-btn small" data-computation-retry="records">${aT("Refresh")}</button><span class="muted">${escHtml(trF("Showing {n}", { n: state.rows.length }))}</span></div>
-    ${weapon ? `<button class="ghost-btn small profile-filter" data-profile-weapon="" aria-label="${aT("All weapons")}">${escHtml(weaponEntryName(weapon))} <span aria-hidden="true">×</span></button>` : ""}
-    <div class="profile-builds home-record-list scroll-thin" aria-busy="${state.recordsLoading}">${state.rows.map(entry => tab === "board" ? computationBuildHtml(entry, p.you) : computationOptimizationHtml(entry, p.you)).join("")}</div>
+    ${tab === "board" ? `<nav class="credit-roles">${roleLink("", "All")}${roleLink("calculator", "Calculated by")}${roleLink("verifier", "Verified by")}
+      <button class="ghost-btn small" data-signature-count>${aT("Current signatures")}${state.signatureCount == null ? "" : " · " + escHtml(state.signatureCount)}</button></nav>` : ""}
+    ${weapon && tab !== "recent" ? `<button class="ghost-btn small profile-filter" data-profile-weapon="" aria-label="${aT("All weapons")}">${escHtml(weaponEntryName(weapon))} <span aria-hidden="true">×</span></button>` : ""}
+    <div class="profile-builds home-record-list scroll-thin" aria-busy="${state.recordsLoading}">${state.rows.map(entry => tab === "recent" ? recentCreditHtml(entry) : tab === "board" ? computationBuildHtml(entry, p.you) : computationOptimizationHtml(entry, p.you)).join("")}</div>
     ${!state.recordsLoading && !state.rows.length && !state.recordsError && !state.next ? `<p class="muted">${aT("No calculation records here yet.")}</p>` : ""}${records}
     ${computePagerHtml({ page: state.recordPage, hasNext: !!state.next, loading: state.recordsLoading }, page => `data-profile-page="${page}"`)}`;
   main.innerHTML = `<div class="contributor-profile"><header class="profile-heading"><span class="avatar">${escHtml((p.name || "?").slice(0, 1).toUpperCase())}</span>
     <div><span class="profile-eyebrow">${aT(p.you ? "My profile" : "User profile")}</span><h2>${publicIdentityName(p, false)} ${p.contributor_rank == null ? "" : contributorRankBadge(p.contributor_rank)}</h2><span class="muted">@${escHtml(p.username || "")}</span></div>
     <div class="profile-totals"><b>${total("signatures")}</b><span>${aT("Lifetime signatures")}</span></div>
     <div class="profile-totals"><b>${total("points")}</b><span>${aT("Contribution points")}</span></div></header>
+    ${split.length ? `<p class="fine">${split.join(" · ")}</p>` : ""}
     ${userHomeControlsHtml(p)}${stats}
     <h2 class="profile-section-title">${aT("Verified calculations")}</h2>
     <nav class="profile-tabs" aria-label="${aT("Verified calculations")}"><a href="${escHtml(href("board"))}" ${tab === "board" ? 'aria-current="page"' : ""}>${aT("Verified builds")}</a>
-      <a href="${escHtml(href("optimization"))}" ${tab === "optimization" ? 'aria-current="page"' : ""}>${aT("Optimizations · last 14 days")}</a></nav>${body}${userHomePrivateHtml(p)}</div>`;
+      <a href="${escHtml(href("optimization"))}" ${tab === "optimization" ? 'aria-current="page"' : ""}>${aT("Optimizations · last 14 days")}</a>
+      ${p.you ? `<a href="${escHtml(href("recent"))}" ${tab === "recent" ? 'aria-current="page"' : ""}>${aT("My credits · 30 days")}</a>` : ""}</nav>
+    ${tab === "board" ? `<p class="credit-note">${aT("Each build shows who calculated and verified its latest result. Recalculation keeps your points and lifetime counts.")}</p>` : ""}
+    ${body}${userHomePrivateHtml(p)}</div>`;
 }
 const homeRecordOpen = new Set();
 function homeRecordHtml(key, card, body) {
@@ -308,19 +330,40 @@ document.addEventListener("toggle", event => {
   if (!details.isConnected || !details.matches("details[data-home-record]")) return;
   if (details.open) homeRecordOpen.add(details.dataset.homeRecord); else homeRecordOpen.delete(details.dataset.homeRecord);
 }, true);
-const profileVerificationHtml = own => own ? `<span class="rt-pill rt-ok profile-verification"><svg class="rt-tick" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5 5 9.2 10 3"/></svg>${aT("You verified this calculation")}</span>` : "";
+function recentCreditHtml(entry) {
+  const labels = { simulate: "Simulation", simulate_report: "Simulation", optimize: "Optimization", optimize_report: "Optimization" };
+  const kinds = [...new Set(entry.kinds.flat().map(kind => labels[kind] || "Task"))];
+  return `<p class="credit-recent"><time>${escHtml(new Date(entry.credited_at).toLocaleString(accountLocale()))}</time>
+    <span>${kinds.map(k => aT(k)).join(" · ")}</span>
+    <span>${[entry.calculations && aT("Calculated by") + " × " + entry.calculations,
+      entry.verifications && aT("Verified by") + " × " + entry.verifications].filter(Boolean).join(" · ")}</span></p>`;
+}
+document.addEventListener("click", async event => {
+  const button = event.target.closest("[data-signature-count]");
+  if (!button) return;
+  const state = computationProfile;
+  button.disabled = true;
+  button.textContent = tr("Loading…");
+  try {
+    const value = await computationCall(state.api + "?view=count");
+    state.signatureCount = value.count.toLocaleString(accountLocale());
+    button.textContent = tr("Current signatures") + " · " + state.signatureCount;
+  } catch (_) { button.textContent = tr("Retry"); }
+  finally { button.disabled = false; }
+});
+const profileVerificationHtml = (own, entry) => own && entry.my_role ? `<span class="rt-pill rt-ok profile-verification"><svg class="rt-tick" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5 5 9.2 10 3"/></svg>${aT(entry.my_role === "calculator" ? "You calculated this result" : "You verified this calculation")}</span>` : "";
 function computationBuildHtml(entry, own = false) {
   const w = weaponInfo(entry.weapon);
   if (!w) return "";
   const context = escHtml(benchLabelOr(entry.ruler, entry.ruler)) + " · " + escHtml(modeLabel(w, entry.mode));
-  const body = `<p class="fine">${context}</p>${recommendationHistoryCard(entry)}<p class="fine">${escHtml(measuredText(entry.finished_at, pageSay().zone))} · ${aT("engine")} ${escHtml(entry.measured_by.replace(/^verified:/, ""))}</p>
+  const body = `<p class="fine">${context}</p>${entry.witnesses.map(w => `<p class="fine">${computationWitnessHtml([w])} · ${escHtml(new Date(w.completed_at).toLocaleString(accountLocale()))}</p>`).join("")}${recommendationHistoryCard(entry)}<p class="fine">${escHtml(measuredText(entry.finished_at, pageSay().zone))} · ${aT("engine")} ${escHtml(entry.measured_by.replace(/^verified:/, ""))}</p>
     <div class="rt-acts"><a class="ghost-btn small" data-profile-build-link href="${escHtml(computationBuildLink(entry))}">${aT("View build")}</a>
     <button class="ghost-btn small" data-profile-share="${escHtml(entry.identity)}" data-ruler="${escHtml(entry.ruler)}" data-mode="${escHtml(entry.mode)}">${aT("share")}</button></div>`;
   return `<article class="profile-build">${homeRecordHtml(["verified", entry.identity, entry.ruler, entry.mode].join(":"), {
     image: w.image ? IMG(w.image) : "", name: escHtml(weaponEntryName(w)),
     sub: context,
     result: `<span class="computation-credits">${computationWitnessHtml(entry.witnesses)}</span>`,
-    side: `<span class="rt-result">${escHtml(fmtScore(entry.score))} ${escHtml(rulerUnit(tr(benchList().find(bench => bench.id === entry.ruler)?.name || "")))}</span>${profileVerificationHtml(own)}`,
+    side: `<span class="rt-result">${escHtml(fmtScore(entry.score))} ${escHtml(rulerUnit(tr(benchList().find(bench => bench.id === entry.ruler)?.name || "")))}</span>${profileVerificationHtml(own, entry)}`,
   }, body)}</article>`;
 }
 const computationBuildLink = entry => entry.buildLink;
@@ -335,7 +378,7 @@ function computationOptimizationHtml(entry, own = false) {
   return `<article class="profile-build">${homeRecordHtml("optimization:" + entry.question, {
     image: w?.image ? IMG(w.image) : "", name: `${aT("Optimization")}${w ? ` · ${escHtml(weaponEntryName(w))}` : ""}`,
     sub: escHtml(measuredText(entry.completed_at, pageSay().zone)),
-    result: `<span class="computation-credits">${computationWitnessHtml(entry.witnesses, true)}</span>`, side: profileVerificationHtml(own),
+    result: `<span class="computation-credits">${computationWitnessHtml(entry.witnesses, true)}</span>`, side: profileVerificationHtml(own, entry),
   }, `<p class="fine">${aT("engine")} ${escHtml(entry.engine)}</p><a class="ghost-btn small" href="/calculations/${entry.question}">${aT("Calculation details")}</a>`)}</article>`;
 }
 function renderComputationState(state, kind = "profile") {

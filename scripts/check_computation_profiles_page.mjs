@@ -55,7 +55,10 @@ try {
   await app.evaluate("renderComputationState(computationProfile)");
   check("Passive refresh preserves an expanded build", await app.evaluate("document.querySelector('.profile-build .home-record').open && document.querySelector('.profile-build .fd-card').getClientRects().length>0"));
   check("Lifetime signatures and points are distinct", await app.evaluate("document.querySelector('.profile-heading').innerText.includes('128') && document.querySelector('.profile-heading').innerText.includes('128,640')"));
-  check("Owners see their verification role on actual published calculations", await app.evaluate("document.querySelector('.profile-verification')?.innerText.includes(tr('You verified this calculation')) && !!document.querySelector('.profile-private [data-user-section=presets]')"));
+  check("The current roster explains that recalculation keeps credit", await app.evaluate("document.querySelector('.credit-note').innerText.includes('积分和累计次数都会保留')"));
+  await app.evaluate("document.querySelector('[data-signature-count]').click()");
+  await until("computationProfile.signatureCount === '1'");
+  check("Owners see their calculation role on actual published calculations", await app.evaluate("document.querySelector('.profile-verification')?.innerText.includes(tr('You calculated this result')) && !!document.querySelector('.profile-private [data-user-section=presets]')"));
   await until("!!document.querySelector('.profile-owner-section .recommendation-history-build')");
   check("Recommendation history is embedded in the owner's homepage", await app.evaluate("!!document.querySelector('.profile-owner-section .recommendation-history-build a[href*=recommend_build]') && location.pathname.startsWith('/zh/user/') && document.querySelector('.profile-owner-heading').innerText.includes(tr('Only you'))"));
   check("Homepage recommendations use the same compact folded card", await app.evaluate("!!document.querySelector('.recommendation-history-build>.home-record:not([open])>summary.rt-card') && document.querySelector('.recommendation-history-build').getBoundingClientRect().height<=150 && !document.querySelector('.recommendation-history-build .fd-card').checkVisibility()"));
@@ -175,6 +178,10 @@ try {
   check("A stored record cannot borrow a different build's verification identity", await app.evaluate("!document.querySelector('.profile-build') && !computationProfile.recordsError"));
   await fixture.env.LIBRARY.run("UPDATE entity_weapon_builds SET record=? WHERE id=?", originalRecord, fixture.identity);
   fixture.hideBoard(false);
+  await fixture.env.LIBRARY.run("INSERT INTO record_recent_compute_credits VALUES (1,?,?,0,100,'simulate')", "1".repeat(24), new Date().toISOString());
+  await app.load("/user/me?kind=recent", 600);
+  await until("!!document.querySelector('.credit-recent')");
+  check("Recent settlements identify the role and task type", await app.evaluate("document.querySelector('.credit-recent').innerText.includes('计算 × 1') && document.querySelector('.credit-recent').innerText.includes('模拟')"));
   await fixture.env.ACCOUNTS.run("UPDATE state_account_public_attribution SET named=0 WHERE account=?", fixture.account);
   await app.load("/user/me?kind=board", 600);
   await until("computationProfile?.value && !computationProfile.loading && !computationProfile.statsLoading && !computationProfile.recordsLoading");

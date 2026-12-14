@@ -6,6 +6,8 @@ import { GRACE_SHARE, sansWork, sameAs, newLease, independent, acceptedWitnesses
 
 export function createVerification({ verbs, producers, producerOf, threshold, spot, recheck, random, on_disproved, on_fact_writes, refusing, learnCost, answerCosts, prepareCredit, credit, deliver, deliverPlan, flush, commit, readyFact, release } = {}) {
   const listOf = (db, p) => `(SELECT value FROM jsonb_array_elements_text((${p}::text)::jsonb))`;
+  const withPositions = (answers, witnesses) => answers.map(a => ({ ...a,
+    credit_position: witnesses.find(w => w.device === a.device && w.completed_at === a.at)?.position }));
   const factWrites = (env, q, witnesses, engine, at) => on_fact_writes ? on_fact_writes(env, q, { witnesses, engine, at }) : [];
   const acceptResult = (db, q, state, answer, engine, at, odd, witnesses) => db.prepare(
     "SELECT compute_accept_result(?1::text,?2::bigint,?3::text,?4::text,?5::text,?6::text,?7::text,?8::bigint,?9::text)")
@@ -288,7 +290,7 @@ export function createVerification({ verbs, producers, producerOf, threshold, sp
       writes.push(acceptResult(db,q,state,lead.canon,engine,formed,0,witnesses));
       writes.push(readyFact(db, q.id, lead.canon, engine, formed));
       writes.push(...factWrites(env, { ...q, canon: lead.canon }, witnesses, engine, formed));
-      credits.push(...accepted);
+      credits.push(...withPositions(accepted, witnesses));
       deliverPlan(env, { ...q, canon: lead.canon, fact_at: formed, fact_engine: engine, witnesses }, now, lead, demands, writes, later);
       return;
     }
@@ -369,7 +371,7 @@ export function createVerification({ verbs, producers, producerOf, threshold, sp
     await db.batch([
       acceptResult(db,q,"fact",officialSays.canon,engine,iso(now),odd ? 1 : 0,witnesses),
       readyFact(db, id, officialSays.canon, engine, iso(now)),
-      prepareCredit(db, agree, now),
+      prepareCredit(db, withPositions(agree, witnesses), now),
       ...factWrites(env, { ...q, canon: officialSays.canon }, witnesses, engine, iso(now)),
     ]);
     const errors = [];

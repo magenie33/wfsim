@@ -58,7 +58,12 @@ async function cancelFlow(reviewId) {
   for(const d of demands)await facts().withdraw(env,'build_workflow',d.ref);
  } else await facts().withdraw(env,'board_review',r.ref);
 }
+const proof = () => {
+ const at=new Date().toISOString();
+ return {at,witnesses:[0,1].map(position=>({position,device:'device'+position,owner:'owner'+position,official:0,completed_at:at,credited_at:at}))};
+};
 async function publishReview(demand,fact) {
+ Object.assign(fact,proof());
  const row=await db.get('SELECT workflow FROM entity_measurement_reviews WHERE id=?',demand.payload.review);
  if(!row.workflow)return db.batch(BOARD_REVIEW_PRODUCER.on_fact_writes(env,demand,fact));
  const d=await db.get("SELECT * FROM relation_task_consumers WHERE producer='build_workflow' AND payload::jsonb->>'review'=?",demand.payload.review);
@@ -202,6 +207,9 @@ await check('a withdrawn round terminates and can be requested again after coold
 });
 await check('overdue reviews use the official backstop and the same guarded publication',async()=>{
  await db.run('UPDATE state_compute_work SET due_at=? WHERE id=(SELECT question FROM entity_measurement_reviews WHERE id=?)',old,accepted.id);
+ await db.run(`INSERT INTO relation_measurement_witnesses
+   SELECT identity,ruler,mode,finished_at,measured_by,'official:baseline','official:baseline',1,finished_at,finished_at,0
+   FROM state_board_measurement_selection WHERE identity=?`,identity);
  const who={device:'official:review',capabilities:['fixed-board-input-v1']},[job]=await facts().claim(env,who,{states:['open'],producers:['build_workflow'],max:1},engine);
  assert.ok(job?.question);
  await facts().answerOfficial(env,who,{question:job.question,engine,result:{score:21,metric:'kpm'},work:100});
@@ -215,6 +223,7 @@ await check('retraction skips invalid older review proofs and leaves newer proof
  const retract=row=>BOARD_REVIEW_PRODUCER.on_retract(env,{ref:row.ref,question:row.question,payload:{review:row.id}});
  await retract(first);assert.equal((await score()).score,22);assert.equal((await score()).review_id,second.id);
  await retract(second);assert.equal((await score()).score,20);assert.equal((await score()).review_id,null);
+ assert.equal((await db.get('SELECT device FROM relation_measurement_witnesses WHERE identity=?',identity)).device,'official:baseline');
 });
 await check('the deployed daemon role can deliver a review with its proof atomically',async()=>{
  await age();accepted=await call(target);
@@ -365,7 +374,7 @@ await check('confirmed incorrect scores retire through a trusted independent rev
  assert.ok((await db.get('SELECT retired_at FROM board_facts WHERE identity=?',id)).retired_at,'superseded review cannot revive a score');
  const fresh=await db.get('SELECT * FROM entity_measurement_reviews WHERE id=?',currentId);
  await db.batch(BOARD_REVIEW_PRODUCER.on_fact_writes(env,{ref:fresh.ref,question:fresh.question,payload:{review:fresh.id}},
-  {engine,task_id:fresh.task_id,result:{score:25,metric:'kpm'}}));
+  {...proof(),engine,task_id:fresh.task_id,result:{score:25,metric:'kpm'}}));
  const final=await db.get('SELECT * FROM board_facts WHERE identity=?',id);
  assert.equal(final.retired_at,null);assert.equal(final.score,25);
 });

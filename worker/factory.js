@@ -4,7 +4,7 @@
 // producer here and in its own file; worker/tasks.js does not change.
 import { USER_TASK_PRODUCERS, userCalculationWork, reportCanon, purgeUserCalculations } from "./user_tasks.js";
 import { factory, canon, nearAnswer, inIdOrder } from "./tasks.js";
-import { computationWrites } from "./computation_records.js";
+import { attributionAudit, computationWrites } from "./computation_records.js";
 import { RIVEN_PRODUCERS, rivenWork } from "./appraise.js";
 import { BOARD_REVIEW_PRODUCER } from "./board_reviews.js";
 import { FAMILY_PRODUCERS, askFamilyTransfers } from "./board_family.js";
@@ -254,6 +254,7 @@ export async function watchdog(env, now = Date.now()) {
     return release;
   }, {});
   found.push(...await observe("audit", () => facts().audit(env, now, engine), []));
+  found.push(...await observe("measurement_attribution", () => attributionAudit(db), []));
   const starved = await observe("starved", () => starvedFinding(env));
   if (starved) found.push(starved);
   // THE SETTLER'S FAIR TABLE AGAINST THIS WORKER'S, while it runs in shadow

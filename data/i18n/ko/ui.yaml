@@ -1,6 +1,11 @@
 # ko — core UI overlay locked to DE official client terminology.
 # Missing strings fall back cleanly to English; community PRs welcome.
 ui:
+  "Current signatures": "현재 유효한 서명"
+  "Role not recorded": "역할 미기록"
+  "My credits \u00b7 30 days": "내 기여 · 최근 30일"
+  "You calculated this result": "직접 계산한 결과입니다"
+  "Each build shows who calculated and verified its latest result. Recalculation keeps your points and lifetime counts.": "각 빌드에는 최신 유효 결과의 계산자와 검증자가 표시됩니다. 재계산으로 이름이 바뀌어도 획득한 포인트와 누적 횟수는 유지됩니다."
   "Pause quick calc": "빠른 계산 일시 정지"
   "Resume quick calc": "빠른 계산 재개"
   "uncapped live AddTimedUpgrade multi-stacking bug (capped at one +200% buff here)": "인게임 AddTimedUpgrade 무제한 중첩 버그 (여기서는 단일 중첩 +200% 상한으로 계산)"

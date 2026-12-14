@@ -8,9 +8,9 @@ export function createCredit() {
   /// The verifier records its exact payment decision with the fact. Recovery
   /// never reconstructs adjusted work or witness selection from a later state.
   function prepareCredit(db, answers, now) {
-    const owed = answers.filter(a => !a.official && !a.credited).map(a => ({ id: Number(a.id), work: a.work }));
-    return db.prepare(`UPDATE record_candidate_answers a SET credit_work=x.work,credit_at=?2::text
-      FROM jsonb_to_recordset((?1::text)::jsonb) AS x(id bigint,work bigint)
+    const owed = answers.filter(a => !a.official && !a.credited).map(a => ({ id: Number(a.id), work: a.work, pos: a.credit_position }));
+    return db.prepare(`UPDATE record_candidate_answers a SET credit_work=x.work,credit_position=x.pos,credit_at=?2::text
+      FROM jsonb_to_recordset((?1::text)::jsonb) AS x(id bigint,work bigint,pos bigint)
       WHERE a.id=x.id AND a.credited=0 AND a.credit_work IS NULL`).bind(JSON.stringify(owed), iso(now));
   }
   /// ONLY A FACT SCORES, once per answer: its work to its device, in its hour,
@@ -32,15 +32,20 @@ export function createCredit() {
               COALESCE(a.credit_at,?3::text) AS at
             FROM jsonb_array_elements((?1::text)::jsonb) e JOIN record_candidate_answers a ON a.id=(e->>'id')::bigint),
           paid AS (UPDATE record_candidate_answers a SET credited = 1,credit_work=NULL,credit_at=NULL FROM owed
-            WHERE a.id = owed.id AND a.credited = 0 AND a.void=0 RETURNING owed.device, owed.work, owed.at),
-          sums AS (SELECT device, sum(work)::bigint AS work, count(*)::bigint AS n FROM paid GROUP BY device),
+            WHERE a.id = owed.id AND a.credited = 0 AND a.void=0 RETURNING a.id,a.question,a.credit_position,owed.device,owed.work,owed.at),
+          recent AS (INSERT INTO record_recent_compute_credits(answer_id,verifier,credited_at,position,work,kind)
+            SELECT p.id,p.device,p.at,p.credit_position,p.work,s.verb FROM paid p JOIN entity_compute_specs s ON s.id=p.question
+            WHERE p.credit_position IS NOT NULL ON CONFLICT DO NOTHING),
+          sums AS (SELECT device, sum(work)::bigint AS work, count(*)::bigint AS n, count(*) FILTER (WHERE credit_position=0) AS calc, count(*) FILTER (WHERE credit_position>0) AS verify FROM paid GROUP BY device),
           v AS (UPDATE entity_compute_devices SET work = entity_compute_devices.work + sums.work, agreed = agreed + sums.n, signatures = signatures + sums.n,
+              calculations = entity_compute_devices.calculations + sums.calc, verifications = entity_compute_devices.verifications + sums.verify,
               refusals = CASE WHEN refusals > 0 AND clean + sums.n >= refusals * ?2::bigint THEN refusals - 1 ELSE refusals END,
               clean = CASE WHEN refusals = 0 OR clean + sums.n >= refusals * ?2::bigint THEN 0 ELSE clean + sums.n END
             FROM sums WHERE entity_compute_devices.id = sums.device RETURNING 1)
-        INSERT INTO record_hourly_compute_totals AS h (verifier, hour, work, signatures)
-          SELECT device,left(at,13),sum(work)::bigint,count(*)::bigint FROM paid GROUP BY device,left(at,13)
-          ON CONFLICT (verifier, hour) DO UPDATE SET work = h.work + excluded.work, signatures = h.signatures + excluded.signatures`)
+        INSERT INTO record_hourly_compute_totals AS h (verifier, hour, work, signatures, calculations, verifications)
+          SELECT device,left(at,13),sum(work)::bigint,count(*)::bigint,count(*) FILTER (WHERE credit_position=0),count(*) FILTER (WHERE credit_position>0) FROM paid GROUP BY device,left(at,13)
+          ON CONFLICT (verifier, hour) DO UPDATE SET work = h.work + excluded.work, signatures = h.signatures + excluded.signatures,
+            calculations=h.calculations+excluded.calculations, verifications=h.verifications+excluded.verifications`)
         .bind(JSON.stringify(owed), FACTS_PER_REFUSAL_FORGIVEN, iso(now)),
       // …AND WHAT NO WITNESS RULE CAN EVER PAY, marked covered (worker/pg/sync.sql `factory_cover`).
       db.prepare("SELECT factory_cover(?::text) AS n").bind(questions),

@@ -583,6 +583,21 @@ CREATE TABLE IF NOT EXISTS record_candidate_answers (
   lanes      BIGINT
 );
 ALTER TABLE record_candidate_answers ADD COLUMN IF NOT EXISTS credit_work BIGINT;
+ALTER TABLE record_candidate_answers ADD COLUMN IF NOT EXISTS credit_position BIGINT;
+ALTER TABLE entity_compute_devices ADD COLUMN IF NOT EXISTS calculations BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE entity_compute_devices ADD COLUMN IF NOT EXISTS verifications BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE record_hourly_compute_totals ADD COLUMN IF NOT EXISTS calculations BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE record_hourly_compute_totals ADD COLUMN IF NOT EXISTS verifications BIGINT NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS record_recent_compute_credits (
+  answer_id BIGINT PRIMARY KEY,
+  verifier TEXT COLLATE "C" NOT NULL,
+  credited_at TEXT COLLATE "C" NOT NULL,
+  position BIGINT NOT NULL,
+  work BIGINT NOT NULL,
+  kind TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS recent_credits_device ON record_recent_compute_credits(verifier,credited_at DESC,answer_id DESC);
+CREATE INDEX IF NOT EXISTS recent_credits_expiry ON record_recent_compute_credits(credited_at);
 ALTER TABLE record_candidate_answers ADD COLUMN IF NOT EXISTS credit_at TEXT COLLATE "C";
 CREATE INDEX IF NOT EXISTS answers_credit_pending ON record_candidate_answers (credit_at, id)
   WHERE credit_work IS NOT NULL AND credited = 0 AND void = 0 AND official = 0;

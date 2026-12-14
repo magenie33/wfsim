@@ -3,6 +3,11 @@
 # Generated from zh core UI via OpenCC (s2twp) locked to DE official tc
 # Warframe terminology; community PRs welcome for native phrasing polish.
 ui:
+  "Current signatures": "目前有效署名"
+  "Role not recorded": "未區分角色的歷史署名"
+  "My credits \u00b7 30 days": "我的貢獻 · 近 30 天"
+  "You calculated this result": "這次計算由你完成"
+  "Each build shows who calculated and verified its latest result. Recalculation keeps your points and lifetime counts.": "配裝顯示最近一次有效成績的計算者和驗算者。重新計算後，署名會隨成績更新，你已獲得的積分和累計次數都會保留。"
   "Pause quick calc": "暫停快速計算"
   "Resume quick calc": "繼續快速計算"
   "uncapped live AddTimedUpgrade multi-stacking bug (capped at one +200% buff here)": "目前遊戲內 AddTimedUpgrade 無上限疊層 Bug（此處按單層 +200% 上限計算）"
@@ -166,10 +171,10 @@ ui:
   "Page {page}": "第 {page} 頁"
   "Only you": "僅自己可見"
   "Personal center": "個人中心"
-  "Verified calculations": "參與驗證的計算"
-  "Verified builds": "驗證過的配裝"
+  "Verified calculations": "計算記錄"
+  "Verified builds": "目前配裝署名"
   "You verified this calculation": "你參與驗證了這次計算"
-  "Search verified calculations": "查詢參與驗證的計算"
+  "Search verified calculations": "查詢計算記錄"
   "Search weapons…": "搜尋武器名稱或型別…"
   "Calculation details": "計算詳情"
   "Edit profile": "編輯資料"

@@ -6,6 +6,11 @@
 # localized strings in descriptions.yaml, whole sentences at a time.
 
 ui:
+  "Current signatures": "当前有效署名"
+  "Role not recorded": "未区分角色的历史署名"
+  "My credits \u00b7 30 days": "我的贡献 · 近 30 天"
+  "You calculated this result": "这次计算由你完成"
+  "Each build shows who calculated and verified its latest result. Recalculation keeps your points and lifetime counts.": "配装展示最近一次有效成绩的计算者和验算者。重新计算后，署名会随成绩更新，你已获得的积分和累计次数都会保留。"
   "Pause quick calc": "暂停快速计算"
   "Resume quick calc": "继续快速计算"
   "uncapped live AddTimedUpgrade multi-stacking bug (capped at one +200% buff here)": "当前游戏内 AddTimedUpgrade 无上限叠层 Bug（此处按单层 +200% 上限计算）"
@@ -173,10 +178,10 @@ ui:
   "Page {page}": "第 {page} 页"
   "Only you": "仅自己可见"
   "Personal center": "个人中心"
-  "Verified calculations": "参与验证的计算"
-  "Verified builds": "验证过的配装"
-  "You verified this calculation": "你参与验证了这次计算"
-  "Search verified calculations": "查找参与验证的计算"
+  "Verified calculations": "计算记录"
+  "Verified builds": "当前配装署名"
+  "You verified this calculation": "这次验算由你完成"
+  "Search verified calculations": "查找计算记录"
   "Search weapons…": "搜索武器名称或类型…"
   "Calculation details": "计算详情"
   "Edit profile": "编辑资料"

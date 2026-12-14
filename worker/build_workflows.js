@@ -2,7 +2,7 @@
 // Delivery advances a captured workflow; derived output does not start another fanout.
 import { iso } from './instant.js';
 import { BOARD_REVIEW_PRODUCER } from './board_reviews.js';
-import { scoreWitnessWrites } from './computation_records.js';
+import { measurementId, scoreWitnessWrites } from './computation_records.js';
 import { headlessBoardPayloadFromResult } from './board_payload.js';
 import { userCalculationWork } from './user_tasks.js';
 
@@ -47,18 +47,18 @@ export const BUILD_WORKFLOW_PRODUCER={
     } else {
       if(p.review) writes.push(...BOARD_REVIEW_PRODUCER.on_fact_writes(env,linkedReview(d),fact));
       else {
-        writes.push(db.prepare(`INSERT INTO state_board_measurement_selection(identity,ruler,mode,measured_by,score,metric,cost_seconds,started_at,finished_at,publication_zone)
-          VALUES(?1::text,?2::text,?3::text,?4::text,?5::double precision,?6::text,0,?7::text,?7::text,?8::smallint)
+        writes.push(db.prepare(`INSERT INTO state_board_measurement_selection(identity,ruler,mode,measured_by,score,metric,cost_seconds,started_at,finished_at,publication_zone,measurement_id)
+          VALUES(?1::text,?2::text,?3::text,?4::text,?5::double precision,?6::text,0,?7::text,?7::text,?8::smallint,?9::text)
           ON CONFLICT(identity,ruler,mode) DO UPDATE SET measured_by=excluded.measured_by,score=excluded.score,metric=excluded.metric,
-            cost_seconds=0,started_at=excluded.started_at,finished_at=excluded.finished_at,review_id=NULL,publication_zone=excluded.publication_zone
+            cost_seconds=0,started_at=excluded.started_at,finished_at=excluded.finished_at,review_id=NULL,publication_zone=excluded.publication_zone,measurement_id=excluded.measurement_id
           WHERE state_board_measurement_selection.finished_at<=excluded.finished_at AND NOT EXISTS(
             SELECT 1 FROM entity_measurement_reviews r WHERE r.id=state_board_measurement_selection.review_id
               AND r.invalidated_at IS NOT NULL AND r.state<>'succeeded')`)
-          .bind(p.identity,p.ruler,p.mode,'verified:'+fact.engine,fact.result.score,fact.result.metric,at,fact.zone ?? 3));
-        writes.push(...scoreWitnessWrites(db,p.identity,p.ruler,p.mode,at,fact));
+          .bind(p.identity,p.ruler,p.mode,'verified:'+fact.engine,fact.result.score,fact.result.metric,fact.at || at,fact.zone ?? 3,measurementId(fact)));
+        writes.push(...scoreWitnessWrites(db,p.identity,p.ruler,p.mode,fact.at || at,fact));
       }
       writes.push(db.prepare("UPDATE state_build_workflow_nodes SET state='succeeded',result_id=?,delivered_at=? WHERE workflow=? AND id=? AND state='queued' AND task_id=?")
-        .bind(fact.result_id||null,at,p.workflow,p.node,fact.task_id));
+        .bind(fact.result_id||null,p.review ? at : fact.at || at,p.workflow,p.node,fact.task_id));
     }
     writes.push(db.prepare('SELECT build_workflow_finish(?::text,?::text)').bind(p.workflow,at));
     return writes;

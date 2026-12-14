@@ -175,8 +175,8 @@ including its riven, without saving either merely by viewing or sharing history.
 Their loading or failure does not hide the user card. Weapon filtering opens a
 separate search panel with the site's shared localized equipment matcher;
 typing filters local equipment and selecting requests that weapon's records.
-The owner sees private shortcuts and a verification label on their own accepted
-records. Visitors see neither. Public visibility is resolved on every
+The owner sees private shortcuts and their calculation or verification role on
+each accepted record. Visitors see neither. Public visibility is resolved on every
 request; a registered anonymous owner still sees their own profile.
 The owner edits their name and attribution visibility in place. Below the shared
 public records, a private personal section embeds recommendation history and the
@@ -196,7 +196,15 @@ The existing `contribution_choice.named` governs all public attribution.
 Changing it never removes work or cumulative signatures; every read resolves
 the current name and visibility. Anonymous public records contain no profile id.
 
-Accepted independent witnesses are ordered by completion time. Names on a
+A build has no public author. Attribution belongs to a specific measured
+result. Accepted independent answers are ordered by completion time and then
+by answer id. Position zero is the calculator. Other positions are verifiers.
+Each public witness carries its role even when its name is hidden. Only the
+owner receives `my_role`, resolved from ownership at the credit hour.
+A lookup failure shows an unavailable state with a retry action. Missing
+historical evidence has its own label.
+
+Names on a
 published Library row require its exact latest score clock, engine and score.
 The page verifies canonical build ids through `/api/build/keys`. Profile history
 uses accepted witnesses for the exact current score independently of publication.
@@ -205,16 +213,27 @@ pages. Native replacement
 measurements clear the old witnesses; legacy community measurements without a
 witness record show no invented names. Bare native engines show official compute.
 
-`verifiers.signatures` and `verifier_hours.signatures` increment with the
-existing idempotent answer-credit transaction. Account ownership follows the
-same device spans as points, including first claims and transfers. These
-counters survive board replacement, anonymity and detail cleanup. They count
-recorded accepted answers; no historical witness list is reconstructed.
+The answer-credit transaction increments `signatures` and the known role
+counter (`calculations` or `verifications`) once per paid answer in
+`entity_compute_devices` and `record_hourly_compute_totals`. Ownership follows
+the same device spans as points, including first claims and transfers.
+The profile shows any unclassified remainder separately. All counters survive
+score replacement, anonymity and detail cleanup. Current signatures change
+as new results replace older ones. The profile explains that distinction
+above the list.
+
+The owner can request `kind=recent` for private settlements grouped by credit
+time across their devices, with task types and counts by role. The service
+returns a rolling 30 days and purges expired entries in bounded batches.
+Public optimization details have a separate 14-day window.
 
 `GET /api/account/contribution-profile` returns the owner's profile;
 `GET /api/contributors/profile/<id>` requires public visibility or the owner.
 Both accept `kind=board|optimization`, optional `weapon` and an exclusive
-`before` cursor. `POST /api/computations/names` resolves up to 200 current score
+`before` cursor. Board pages support `role=calculator|verifier`. Each device
+supplies a bounded page ordered by measurement time before the combined
+page loads build records. `view=count` requests the current signature total
+separately on demand. `POST /api/computations/names` resolves up to 200 current score
 tuples; `GET /api/computations/<question>` returns safe, unexpired computation
 metadata. Public responses omit account ids, device ids, networks, request
 inputs and private reports. Apply all three PostgreSQL schemas and daemon

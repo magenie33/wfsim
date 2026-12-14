@@ -616,11 +616,30 @@ node scripts/computation_schema.mjs accounts > computation-accounts.sql
 psql -d wfsim_accounts -X -v ON_ERROR_STOP=1 -f computation-accounts.sql
 ```
 
+The library upgrade adds `measurement_id` and private review snapshots.
+The task id and acceptance time identify a measurement across deliveries.
+Each producer supplies the exact selected finish time to the witness write,
+including the native clock for an official measurement. A selected task
+result and its ordered witnesses commit in one transaction. An empty set
+or gaps in witness positions abort the write. A review can restore the
+witnesses captured for its own baseline. The watchdog samples the latest
+200 selections and reports missing or invalid attribution on tagged
+community measurements.
+
 The library upgrade also installs computation records, witness snapshots,
 signature counters, score replacement cleanup and optimization retention. Apply
 the account upgrade as its database owner and then the daemon grants. Existing
 details are shortened only for optimization and appraisal. Public names must
 not be enabled before both database upgrades have succeeded.
+
+The verification stage stores `credit_position` with the pending credit so
+asynchronous retries preserve the role. The optional owner-run
+`scripts/backfill_compute_roles.sql` takes a last scanned answer id (initially
+zero) and a bounded page size as PostgreSQL bind parameters. Run one batch
+at a time and continue from `through` until it is null. A paid answer needs
+exactly one matching proof and room in the unclassified device and hourly
+totals. This pass classifies signatures only. It never awards points, creates
+recent settlements or publishes a name.
 
 The output installs the captured-workflow tables, inbox view, bounded admission
 functions and grants, and adds nullable zone/capability columns. It also adds

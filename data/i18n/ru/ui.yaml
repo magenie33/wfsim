@@ -1,6 +1,11 @@
 # ru — core UI overlay locked to DE official client terminology.
 # Missing strings fall back cleanly to English; community PRs welcome.
 ui:
+  "Current signatures": "Текущие подписи"
+  "Role not recorded": "Роль не записана"
+  "My credits \u00b7 30 days": "Мой вклад за 30 дней"
+  "You calculated this result": "Вы выполнили этот расчёт"
+  "Each build shows who calculated and verified its latest result. Recalculation keeps your points and lifetime counts.": "Для каждой сборки указано, кто рассчитал и проверил последний действительный результат. При пересчёте ваши очки и общие счётчики сохраняются."
   "Pause quick calc": "Приостановить быстрый расчёт"
   "Resume quick calc": "Возобновить быстрый расчёт"
   "uncapped live AddTimedUpgrade multi-stacking bug (capped at one +200% buff here)": "баг неограниченного стака AddTimedUpgrade в игре (здесь ограничено одним стаком +200%)"

@@ -53,6 +53,10 @@ export async function taskPipelineCases(db,{brokenInline=false}={}) {
   assert.equal((await db.get('SELECT sum(work) n FROM entity_compute_devices')).n,20);
   assert.equal((await db.get('SELECT count(*) n FROM stage_received')).n,0);
   assert.equal((await f.runStage(env,'contribution',now)).processed,0);
+  for (const table of ['entity_compute_devices','record_hourly_compute_totals']) {
+    assert.deepEqual(await db.get(`SELECT sum(calculations) c,sum(verifications) v,sum(signatures) n FROM ${table}`),{c:1,v:1,n:2});
+  }
+  assert.equal((await db.get('SELECT count(*) n FROM record_recent_compute_credits')).n,2);
   const later=now+60001;brokenDelivery=false;
   await f.controlStage(env,'delivery',{paused:true,by:'check'},later);
   assert((await f.runStage(env,'delivery',later)).paused);

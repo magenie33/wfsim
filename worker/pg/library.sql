@@ -141,6 +141,8 @@ CREATE INDEX IF NOT EXISTS scores_ruler ON state_board_measurement_selection (ru
 CREATE INDEX IF NOT EXISTS scores_pace ON state_board_measurement_selection (finished_at) INCLUDE (measured_by);
 DROP INDEX IF EXISTS scores_oldest;
 
+ALTER TABLE state_board_measurement_selection ADD COLUMN IF NOT EXISTS measurement_id TEXT;
+
 -- One current measurement's witnesses; a newer score clock makes older attribution unavailable.
 CREATE TABLE IF NOT EXISTS relation_measurement_witnesses (
   identity TEXT COLLATE "C" NOT NULL,
@@ -165,8 +167,8 @@ BEGIN
   RETURN NEW;
 END $$;
 DROP TRIGGER IF EXISTS scores_replace_witnesses ON state_board_measurement_selection;
-CREATE TRIGGER scores_replace_witnesses AFTER UPDATE OF finished_at ON state_board_measurement_selection
-  FOR EACH ROW WHEN (OLD.finished_at IS DISTINCT FROM NEW.finished_at) EXECUTE FUNCTION score_witnesses_replaced();
+CREATE TRIGGER scores_replace_witnesses AFTER UPDATE OF finished_at,measurement_id ON state_board_measurement_selection
+  FOR EACH ROW WHEN (OLD.finished_at IS DISTINCT FROM NEW.finished_at OR OLD.measurement_id IS DISTINCT FROM NEW.measurement_id) EXECUTE FUNCTION score_witnesses_replaced();
 
 -- WHAT SOMEBODY ASKED TO BE COMPUTED, AND HOW FAR IT GOT. The queue may only
 -- ever CAUSE work: it may not prevent work and it may not decide a number, so
@@ -510,6 +512,29 @@ ALTER TABLE entity_measurement_reviews ADD COLUMN IF NOT EXISTS invalidated_at T
 ALTER TABLE entity_measurement_reviews ADD COLUMN IF NOT EXISTS invalidation_reason TEXT COLLATE "C";
 CREATE INDEX IF NOT EXISTS scores_review ON state_board_measurement_selection (review_id) WHERE review_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS board_reviews_invalidated ON entity_measurement_reviews (invalidated_at) WHERE invalidated_at IS NOT NULL;
+
+-- A review can restore only the witnesses of its own captured baseline.
+CREATE TABLE IF NOT EXISTS record_review_attribution (
+  review_id TEXT COLLATE "C" PRIMARY KEY REFERENCES entity_measurement_reviews(id) ON DELETE CASCADE,
+  measurement_id TEXT,
+  witnesses JSONB NOT NULL
+);
+
+CREATE OR REPLACE FUNCTION apply_measurement_witnesses(
+  build text, benchmark text, form text, finished text, measurement text, engine_id text, people jsonb
+) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE n integer;
+BEGIN
+  IF NOT EXISTS (SELECT FROM state_board_measurement_selection s
+      WHERE (s.identity,s.ruler,s.mode,s.finished_at,s.measurement_id)=(build,benchmark,form,finished,measurement)) THEN RETURN; END IF;
+  IF EXISTS (SELECT FROM relation_measurement_witnesses w WHERE (w.identity,w.ruler,w.mode)=(build,benchmark,form)) THEN RETURN; END IF;
+  INSERT INTO relation_measurement_witnesses(identity,ruler,mode,measured_at,engine,owner,device,official,completed_at,credited_at,position)
+    SELECT build,benchmark,form,finished,engine_id,x.owner,x.device,x.official,x.completed_at,x.credited_at,x.position
+    FROM jsonb_to_recordset(people) x(owner text,device text,official bigint,completed_at text,credited_at text,position bigint);
+  SELECT count(DISTINCT w.position) INTO n FROM relation_measurement_witnesses w
+    WHERE (w.identity,w.ruler,w.mode)=(build,benchmark,form) AND w.position>=0 AND w.position<jsonb_array_length(people);
+  IF n=0 OR n<>jsonb_array_length(people) THEN RAISE EXCEPTION 'invalid measurement witnesses'; END IF;
+END $$;
 
 -- A retired measurement remains auditable and travels as a removal event.
 CREATE OR REPLACE VIEW board_facts AS

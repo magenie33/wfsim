@@ -1,6 +1,11 @@
 # ja — core UI overlay locked to DE official client terminology.
 # Missing strings fall back cleanly to English; community PRs welcome.
 ui:
+  "Current signatures": "現在の署名数"
+  "Role not recorded": "役割の記録なし"
+  "My credits \u00b7 30 days": "自分の貢献 · 過去30日間"
+  "You calculated this result": "あなたが計算しました"
+  "Each build shows who calculated and verified its latest result. Recalculation keeps your points and lifetime counts.": "各ビルドには最新の有効な結果の計算者と検証者が表示されます。再計算で表示が変わっても、獲得ポイントと累計回数は残ります。"
   "Pause quick calc": "クイック計算を一時停止"
   "Resume quick calc": "クイック計算を再開"
   "uncapped live AddTimedUpgrade multi-stacking bug (capped at one +200% buff here)": "ゲーム内の AddTimedUpgrade 無制限重複バグ（ここでは 1 スタック +200% を上限として計算）"

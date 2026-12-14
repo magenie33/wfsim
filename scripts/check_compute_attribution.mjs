@@ -11,7 +11,7 @@ import { contributionRoute } from '../worker/contribution.js';
 import { witnessNames } from '../worker/contributor_identity.js';
 import { acceptedWitnesses } from '../worker/task_contract.js';
 import { purgeDeleted, sha256 } from '../worker/accounts.js';
-import { computationWrites, purgeComputationRecords, COMPUTATION_KEEP_MS } from '../worker/computation_records.js';
+import { attributionAudit, computationWrites, purgeComputationRecords, COMPUTATION_KEEP_MS } from '../worker/computation_records.js';
 
 const library = await testDb('library'), accounts = await testDb('accounts');
 const engine = '123456789abc', identity = '1'.repeat(32);
@@ -92,16 +92,41 @@ await check('public record lookups reject malformed rows and excessive batches',
 await check('anonymous work is credited and retained under the same stable account', async () => {
   const own = await mine('ann');
   assert.equal(own.profile.signatures, 1);
+  assert.equal(own.profile.calculations, 1);
+  assert.equal((await mine('bob')).profile.verifications, 1);
+  assert.equal(own.candidates[0].my_role, 'calculator');
+  assert.equal((await mine('bob')).candidates[0].my_role, 'verifier');
   assert.equal(own.candidates.length, 1);
   assert.equal(own.profile.named, false);
   assert.equal((await call('/api/contributors/profile/' + own.profile.id)).status, 404);
   assert.ok((await computationNames(env, ask))[0].witnesses.every(w => w.name === null && w.profile === null));
+});
+await check('the bounded audit distinguishes missing or malformed attribution from anonymous names', async () => {
+  assert.deepEqual(await attributionAudit(library), []);
+  await library.run('UPDATE relation_measurement_witnesses SET position=3 WHERE position=0');
+  assert.equal((await attributionAudit(library))[0].invalid, 1);
+  await library.run('UPDATE relation_measurement_witnesses SET position=0 WHERE position=3');
+  await assert.rejects(library.batch([library.prepare('DELETE FROM relation_measurement_witnesses'),
+    library.prepare("SELECT apply_measurement_witnesses(identity,ruler,mode,finished_at,measurement_id,measured_by,'[]') FROM state_board_measurement_selection")]), /invalid measurement witnesses/);
+  assert.deepEqual(await attributionAudit(library), []);
+});
+await check('role backfill uses exact paid proofs once and never mints credit', async () => {
+  const sql = readFileSync(new URL('./backfill_compute_roles.sql', import.meta.url), 'utf8').replace(/\$([12])/g, '?$1');
+  const totals = () => library.get('SELECT sum(signatures) n,sum(calculations) c,sum(verifications) v,sum(work) w FROM entity_compute_devices');
+  const original = await totals();
+  await library.exec(`UPDATE record_candidate_answers SET credit_position=NULL;
+    UPDATE entity_compute_devices SET calculations=0,verifications=0;
+    UPDATE record_hourly_compute_totals SET calculations=0,verifications=0;`);
+  assert.equal((await library.get(sql, 0, 100)).classified, 2);
+  assert.equal((await library.get(sql, 0, 100)).classified, 0);
+  assert.deepEqual(await totals(), original);
 });
 await choose('ann', true); await choose('bob', true);
 if (process.argv.includes('--negative-control')) await library.run('UPDATE relation_measurement_witnesses SET position=-position');
 await check('public names follow actual completion order and expose no private identifiers', async () => {
   const result = (await computationNames(env, ask))[0];
   assert.deepEqual(result.witnesses.map(w => w.name), ['ANN', 'BOB']);
+  assert.deepEqual(result.witnesses.map(w => w.role), ['calculator', 'verifier']);
   assert.ok(result.witnesses.every(w => /^[a-f0-9]{32}$/.test(w.profile) && !('device' in w) && !('owner' in w)));
 });
 const publicId = (await mine('ann')).profile.id;
@@ -160,11 +185,35 @@ await check('a later calculation replaces the displayed cohort without removing 
   assert.equal((await mine('ann')).candidates.length, 0);
   assert.equal((await mine('ann')).profile.signatures, 1);
   assert.equal((await mine('cy')).candidates.length, 1);
+  const recent = await call('/api/account/contribution-profile?kind=recent', 'wfsim_session=ann');
+  assert.equal(recent.candidates[0].calculations, 1);
+  assert.equal((await call('/api/contributors/profile/' + publicId + '?kind=recent')).status, 404);
+  assert.equal((await call('/api/account/contribution-profile?role=verifier', 'wfsim_session=cy')).candidates.length, 0);
+  assert.equal((await call('/api/account/contribution-profile?view=count', 'wfsim_session=dan')).count, 1);
 });
 await check('a changed score within the same published minute cannot inherit another result’s names', async () => {
   await library.run('UPDATE state_board_measurement_selection SET score=44 WHERE identity=?', identity);
   assert.equal((await computationNames(env, ask)).length, 0);
   await library.run('UPDATE state_board_measurement_selection SET score=43 WHERE identity=?', identity);
+});
+await check('a native finish time owns its full cohort even at equal score, with atomic retry and stale guards', async () => {
+  const at = new Date(Date.now() + 5000).toISOString(), finished = new Date(Date.now() + 1000).toISOString();
+  const deliver = (task_id, clock, witnesses) => library.batch(BOARD_PRODUCERS.new_build.on_fact_writes(env,
+    { payload: { identity, ruler: measured.ruler, mode: measured.mode } },
+    { task_id, at, official: true, engine, witnesses, result: { score: 43, metric: 'kpm',
+      measurement: { started_at: clock, finished_at: clock, measured_by: engine, cost_seconds: 1 } } }));
+  const cohort = ['ann', 'bob', 'cy'].map((person, position) => ({ device: devices[person], owner: person,
+    official: 0, position, completed_at: finished, credited_at: at }));
+  await deliver(500, finished, cohort);
+  await deliver(500, finished, cohort);
+  await deliver(499, measured.finished_at, cohort.slice(0, 1));
+  await assert.rejects(deliver(501, at, []), /invalid measurement witnesses/);
+  const row = await library.get('SELECT * FROM state_board_measurement_selection WHERE identity=?', identity);
+  assert.equal(row.finished_at, finished);
+  assert.equal(row.measurement_id, '500:' + at);
+  const names = await computationNames(env, [{ ...ask[0], measured_at: finished }]);
+  assert.deepEqual(names[0].witnesses.map(w => w.role), ['calculator', 'verifier', 'verifier']);
+  assert.equal((await mine('ann')).profile.signatures, 1);
 });
 await check('a newer unrecorded official measurement never inherits old volunteer names', async () => {
   await library.run('UPDATE state_board_measurement_selection SET finished_at=?,measured_by=? WHERE identity=?', new Date(Date.now() + 60000).toISOString(), engine, identity);
@@ -209,6 +258,13 @@ await check('detail cleanup and current-board removal retain permanent aggregate
   await library.run('DELETE FROM state_board_measurement_selection WHERE identity=?', identity);
   assert.equal((await mine('ann')).profile.signatures, 2);
   assert.equal((await mine('ann')).candidates.length, 0);
+});
+await check('private settlements expire independently of lifetime contribution', async () => {
+  const before = (await mine('ann')).profile;
+  await purgeComputationRecords(env, Date.now() + 31 * 86400000);
+  assert.equal((await library.get('SELECT count(*) n FROM record_recent_compute_credits')).n, 0);
+  const after = (await mine('ann')).profile;
+  assert.deepEqual([after.points, after.calculations, after.verifications], [before.points, before.calculations, before.verifications]);
 });
 await check('official and volunteer witnesses settle under the deployed daemon permissions', async () => {
   const schema = (await library.get('SELECT current_schema() AS name')).name;

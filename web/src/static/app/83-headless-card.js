@@ -139,7 +139,7 @@ function headlessContributorText(say, person) {
 function headlessWitnessesText(say, witnesses) {
   if (!Array.isArray(witnesses)) return say.t("Attribution is unavailable.");
   if (!witnesses.length) return say.t("Contributor not recorded");
-  return witnesses.map((person, i) => `${say.t(i ? "Verified by" : "Calculated by")}: ${headlessContributorText(say, person)}`).join(" · ");
+  return witnesses.map((person, i) => `${say.t((person.role ? person.role === "verifier" : i > 0) ? "Verified by" : "Calculated by")}: ${headlessContributorText(say, person)}`).join(" · ");
 }
 function headlessWitnessesHtml(say, witnesses, origin) {
   if (!Array.isArray(witnesses) || !witnesses.length) return headlessEsc(headlessWitnessesText(say, witnesses));
@@ -147,7 +147,7 @@ function headlessWitnessesHtml(say, witnesses, origin) {
     const text = headlessEsc(headlessContributorText(say, person));
     const who = person.name && /^[a-f0-9]{32}$/.test(person.profile || "")
       ? `<a class="user-link" href="${headlessEsc(origin)}/user/${person.profile}">${text}</a>` : text;
-    return `${headlessEsc(say.t(i ? "Verified by" : "Calculated by"))}: ${who}`;
+    return `${headlessEsc(say.t((person.role ? person.role === "verifier" : i > 0) ? "Verified by" : "Calculated by"))}: ${who}`;
   }).join(" · ");
 }
 function headlessNonaHelpRequest(meta) {

@@ -6,7 +6,7 @@ import { questionId } from "./tasks.js";
 import { sameSite, limited } from "./accounts.js";
 import { json, servedRelease, ENGINE_ID } from "./verify.js";
 import { iso } from "./instant.js";
-import { scoreWitnessWrites } from "./computation_records.js";
+import { measurementId, scoreWitnessWrites } from "./computation_records.js";
 
 export const BOARD_REVIEW_COOLDOWN_MS = 3_600_000;
 const ID = /^[a-f0-9]{32}$/, SLUG = /^[a-z0-9_]{1,128}$/, UUID = /^[a-f0-9-]{36}$/;
@@ -21,11 +21,19 @@ export const BOARD_REVIEW_PRODUCER = {
   on_fact_writes(env, demand, fact) {
     if (!fact.result) return [];
     const at = iso(Date.now()), db = env.LIBRARY;
-    return [db.prepare(`UPDATE entity_measurement_reviews SET result_engine=?1::text WHERE id=?2::text
-      AND state='waiting' AND (task_id IS NULL OR task_id=?3::bigint)`).bind(fact.engine,demand.payload.review,fact.task_id),
+    return [db.prepare(`WITH held AS (
+        UPDATE entity_measurement_reviews SET result_engine=?1::text
+        WHERE id=?2::text AND state='waiting' AND (task_id IS NULL OR task_id=?3::bigint)
+        RETURNING id,identity,ruler,mode,baseline_finished_at)
+      INSERT INTO record_review_attribution(review_id,measurement_id,witnesses)
+      SELECT r.id,s.measurement_id,jsonb_agg(to_jsonb(w)) FROM held r
+      JOIN state_board_measurement_selection s USING(identity,ruler,mode)
+      JOIN relation_measurement_witnesses w USING(identity,ruler,mode)
+      WHERE s.finished_at=r.baseline_finished_at AND w.measured_at=r.baseline_finished_at
+      GROUP BY r.id,s.measurement_id ON CONFLICT DO NOTHING`).bind(fact.engine,demand.payload.review,fact.task_id),
       db.prepare(`WITH applied AS (
       UPDATE state_board_measurement_selection s SET score = ?1::double precision, metric = ?2::text, measured_by = ?3::text,
-        started_at = ?4::text, finished_at = ?4::text, cost_seconds = 0, review_id = r.id, publication_zone = coalesce(?10::smallint,factory_default_zone('board_review')::smallint)
+        started_at = ?4::text, finished_at = ?4::text, cost_seconds = 0, review_id = r.id, measurement_id=?11::text, publication_zone = coalesce(?10::smallint,factory_default_zone('board_review')::smallint)
       FROM entity_measurement_reviews r WHERE r.ref = ?5::text AND r.id = ?6::text AND r.question = ?7::text AND r.state = 'waiting' AND (r.task_id IS NULL OR r.task_id=?9::bigint)
         AND s.identity = r.identity AND s.ruler = r.ruler AND s.mode = r.mode
         AND s.score = r.baseline_score AND s.measured_by = r.baseline_by AND s.finished_at = r.baseline_finished_at
@@ -33,7 +41,7 @@ export const BOARD_REVIEW_PRODUCER = {
       RETURNING s.identity)
       UPDATE entity_measurement_reviews SET state = CASE WHEN EXISTS (SELECT 1 FROM applied) THEN 'succeeded' ELSE 'superseded' END,
         completed_at = ?4::text, result_engine=?8::text,task_id=coalesce(task_id,?9::bigint) WHERE ref = ?5::text AND id = ?6::text AND question = ?7::text AND state = 'waiting' AND (task_id IS NULL OR task_id=?9::bigint)`)
-      .bind(fact.result.score, fact.result.metric, `verified:${fact.engine}`, at, demand.ref, demand.payload.review, demand.question, fact.engine, fact.task_id, fact.zone ?? null),
+      .bind(fact.result.score, fact.result.metric, `verified:${fact.engine}`, at, demand.ref, demand.payload.review, demand.question, fact.engine, fact.task_id, fact.zone ?? null, measurementId(fact)),
       ...scoreWitnessWrites(db, demand.payload.identity, demand.payload.ruler, demand.payload.mode, at, fact),
       db.prepare(`DELETE FROM state_board_pending_work q USING entity_measurement_reviews r WHERE r.id = ? AND r.state = 'succeeded'
         AND q.build_id = r.identity AND q.ruler = r.ruler AND q.mode = r.mode`).bind(demand.payload.review)];
@@ -48,9 +56,20 @@ export const BOARD_REVIEW_PRODUCER = {
         ((p.baseline_review_id IS NULL AND p.baseline_by NOT LIKE 'verified:%')
         OR EXISTS (SELECT 1 FROM entity_measurement_reviews proof WHERE proof.id = p.baseline_review_id AND proof.state = 'succeeded')))
         UPDATE state_board_measurement_selection s SET score = r.baseline_score, metric = r.baseline_metric, measured_by = r.baseline_by,
-        started_at = r.baseline_started_at, finished_at = r.baseline_finished_at, cost_seconds = r.baseline_cost_seconds, review_id = r.baseline_review_id
+        started_at = r.baseline_started_at, finished_at = r.baseline_finished_at, cost_seconds = r.baseline_cost_seconds, review_id = r.baseline_review_id, measurement_id=(SELECT measurement_id FROM record_review_attribution WHERE review_id=r.id)
         FROM restored r WHERE s.review_id = ?3::text
           AND s.identity = r.identity AND s.ruler = r.ruler AND s.mode = r.mode`).bind(demand.ref, demand.question, demand.payload.review),
+      env.LIBRARY.prepare(`WITH RECURSIVE prior AS (
+        SELECT * FROM entity_measurement_reviews WHERE id=?1::text AND ref=?2::text AND question=?3::text
+        UNION ALL SELECT older.* FROM prior p JOIN entity_measurement_reviews older ON older.id=p.baseline_review_id
+          WHERE older.state<>'succeeded')
+        INSERT INTO relation_measurement_witnesses
+        SELECT w.* FROM prior r JOIN record_review_attribution a ON a.review_id=r.id JOIN state_board_measurement_selection s
+          ON (s.identity,s.ruler,s.mode,s.finished_at)=(r.identity,r.ruler,r.mode,r.baseline_finished_at)
+          AND s.measurement_id IS NOT DISTINCT FROM a.measurement_id
+          AND s.review_id IS NOT DISTINCT FROM r.baseline_review_id AND s.score=r.baseline_score AND s.measured_by=r.baseline_by
+        CROSS JOIN LATERAL jsonb_populate_recordset(NULL::relation_measurement_witnesses,a.witnesses) w
+        ON CONFLICT DO NOTHING`).bind(demand.payload.review,demand.ref,demand.question),
       env.LIBRARY.prepare(`INSERT INTO entity_compute_batches (id, at, why, total)
         SELECT 'review-repair:' || r.id, ?1::text, 'replace an invalidated board review', 1 FROM entity_measurement_reviews r
         WHERE r.ref = ?2::text AND r.question = ?3::text AND r.id=?4::text AND NOT EXISTS

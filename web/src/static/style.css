@@ -2291,6 +2291,12 @@ a.user-link:focus-visible{outline:2px solid var(--accent);outline-offset:3px;tex
 .profile-owner-section{margin-top:36px;padding-top:24px;border-top:1px solid var(--line);scroll-margin-top:115px}
 .profile-owner-heading{display:flex;align-items:center;gap:12px}
 .profile-owner-heading h2{font-size:19px;margin:0}
+.credit-note{padding:10px 14px;border-inline-start:3px solid var(--accent);color:var(--text-2);line-height:1.6}
+.credit-roles,.credit-recent{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin:12px 0}
+.credit-roles a{color:var(--text-2);text-decoration:none}
+.credit-roles a[aria-current],.credit-roles a:hover{color:var(--accent);text-decoration:underline}
+.credit-recent{justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px;font-variant-numeric:tabular-nums}
+.profile-tools[hidden]{display:none}
 .profile-owner-section .profile-tabs{margin-top:12px}
 .profile-owner-section #cloud-items{overflow:hidden}
 .profile-owner-section .recommendation-pages{justify-content:flex-start}

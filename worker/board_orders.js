@@ -6,7 +6,7 @@ import { facts, DEADLINE_MS, factoryAuthed } from "./factory.js";
 import { servedRelease } from "./verify.js";
 import { dialsOf } from "./dials.js";
 import { readQueueCounts, zoneTotalsSql } from "./queue_counts.js";
-import { scoreWitnessWrites } from "./computation_records.js";
+import { measurementId, scoreWitnessWrites } from "./computation_records.js";
 import { BOARD_KINDS } from "./board_kinds.js";
 import { BOARD_ORDER_CATALOG } from "./board_order_catalog.js";
 import { catalogSummary, planBoardOrder } from "./board_order_planner.js";
@@ -63,15 +63,15 @@ export const BOARD_ORDER_PRODUCER = {
          WHERE identity = ?3::text AND ruler = ?4::text AND mode = ?5::text AND state = 'waiting'`
       ).bind(fact.engine, finishedAt, identity, ruler, mode),
       db.prepare(
-        `INSERT INTO state_board_measurement_selection (identity, ruler, mode, measured_by, score, metric, cost_seconds, started_at, finished_at, publication_zone)
-         VALUES (?1::text, ?2::text, ?3::text, ?4::text, ?5::double precision, ?6::text, ?7::double precision, ?8::text, ?9::text, ?10::smallint)
+        `INSERT INTO state_board_measurement_selection (identity, ruler, mode, measured_by, score, metric, cost_seconds, started_at, finished_at, publication_zone, measurement_id)
+         VALUES (?1::text, ?2::text, ?3::text, ?4::text, ?5::double precision, ?6::text, ?7::double precision, ?8::text, ?9::text, ?10::smallint,?11::text)
          ON CONFLICT (identity, ruler, mode) DO UPDATE SET
            measured_by = excluded.measured_by, score = excluded.score, metric = excluded.metric,
            cost_seconds = excluded.cost_seconds, started_at = excluded.started_at, finished_at = excluded.finished_at,
-           review_id = NULL, publication_zone = excluded.publication_zone
+           review_id = NULL, publication_zone = excluded.publication_zone, measurement_id=excluded.measurement_id
          WHERE state_board_measurement_selection.finished_at <= excluded.finished_at`
-      ).bind(identity, ruler, mode, measuredBy, fact.result.score, fact.result.metric, costSeconds, startedAt, finishedAt, fact.zone ?? 0),
-      ...scoreWitnessWrites(db, identity, ruler, mode, at, fact),
+      ).bind(identity, ruler, mode, measuredBy, fact.result.score, fact.result.metric, costSeconds, startedAt, finishedAt, fact.zone ?? 0, measurementId(fact)),
+      ...scoreWitnessWrites(db, identity, ruler, mode, finishedAt, fact),
       db.prepare("DELETE FROM state_board_pending_work WHERE build_id = ?1::text AND ruler = ?2::text AND mode = ?3::text")
         .bind(identity, ruler, mode),
       db.prepare(

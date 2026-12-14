@@ -126,13 +126,13 @@ async function workOf(env, ids) {
   const { month: from, week, last_week } = periodStarts();
   // ONE STATEMENT for every id: the ranking asks for all of them, and ninety
   // at a time was a round trip each while a page waited.
-  const { results } = await db.prepare(`SELECT v.id, v.work, v.consent_at, v.signatures,
+  const { results } = await db.prepare(`SELECT v.id, v.work, v.consent_at, v.signatures, v.calculations, v.verifications,
       (SELECT SUM(d.work) FROM record_hourly_compute_totals d WHERE d.verifier = v.id AND d.hour >= ?1::text) AS recent,
       (SELECT SUM(d.work) FROM record_hourly_compute_totals d WHERE d.verifier = v.id AND d.hour >= ?2::text) AS week,
       (SELECT SUM(d.work) FROM record_hourly_compute_totals d WHERE d.verifier = v.id AND d.hour >= ?4::text AND d.hour < ?2::text) AS last_week
     FROM entity_compute_devices v WHERE v.banned = 0 AND v.id IN (SELECT jsonb_array_elements_text((?3::text)::jsonb))`)
     .bind(from, week, JSON.stringify(ids), last_week).all();
-  for (const r of results) out.set(r.id, { work: r.work || 0, signatures: r.signatures || 0, recent: r.recent || 0, week: r.week || 0, last_week: r.last_week || 0, consent_at: r.consent_at || null });
+  for (const r of results) out.set(r.id, { work: r.work || 0, signatures: r.signatures || 0, calculations: r.calculations || 0, verifications: r.verifications || 0, recent: r.recent || 0, week: r.week || 0, last_week: r.last_week || 0, consent_at: r.consent_at || null });
   return out;
 }
 const NONE = { work: 0, signatures: 0, recent: 0, week: 0, last_week: 0, consent_at: null };
@@ -141,7 +141,7 @@ export async function contributionOf(env, account) {
   const { results } = await env.ACCOUNTS.prepare("SELECT verifier,from_hour,until_hour FROM record_compute_device_ownership_intervals WHERE account=?").bind(account).all();
   const shares = await spanWork(env, results);
   const total = key => shares.reduce((sum, item) => sum + (item[key] || 0), 0);
-  return { points: points(total("work")), signatures: total("signatures"), contributor_rank: contributorRank(points(total("work"))) };
+  return { points: points(total("work")), signatures: total("signatures"), calculations: total("calculations"), verifications: total("verifications"), contributor_rank: contributorRank(points(total("work"))) };
 }
 
 // ---- Spans ---------------------------------------------------------------------
@@ -168,7 +168,7 @@ async function spanWork(env, spans) {
   if (!db || !cut.length) return out;
   const { month: from, week, last_week } = periodStarts();
   const list = cut.map(([sp], k) => ({ k, v: sp.verifier, f: sp.from_hour, u: sp.until_hour }));
-  const { results } = await db.prepare(`SELECT s.k, SUM(h.work) AS work, SUM(h.signatures) AS signatures, SUM(CASE WHEN h.hour >= ?1::text THEN h.work ELSE 0 END) AS recent,
+  const { results } = await db.prepare(`SELECT s.k, SUM(h.work) AS work, SUM(h.signatures) AS signatures, SUM(h.calculations) AS calculations, SUM(h.verifications) AS verifications, SUM(CASE WHEN h.hour >= ?1::text THEN h.work ELSE 0 END) AS recent,
       SUM(CASE WHEN h.hour >= ?2::text THEN h.work ELSE 0 END) AS week,
       SUM(CASE WHEN h.hour >= ?4::text AND h.hour < ?2::text THEN h.work ELSE 0 END) AS last_week
     FROM jsonb_to_recordset((?3::text)::jsonb) AS s(k bigint, v text, f text, u text)
@@ -177,7 +177,7 @@ async function spanWork(env, spans) {
   for (const r of results) {
     const [sp, k] = cut[r.k];
     // A REFUSED CLIENT counts for nothing, as `workOf` says by leaving it out.
-    out[k] = whole.has(sp.verifier) ? { ...out[k], work: r.work || 0, signatures: r.signatures || 0, recent: r.recent || 0, week: r.week || 0, last_week: r.last_week || 0 } : { ...NONE };
+    out[k] = whole.has(sp.verifier) ? { ...out[k], work: r.work || 0, signatures: r.signatures || 0, calculations: r.calculations || 0, verifications: r.verifications || 0, recent: r.recent || 0, week: r.week || 0, last_week: r.last_week || 0 } : { ...NONE };
   }
   return out;
 }

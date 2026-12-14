@@ -24,6 +24,9 @@ export function computationSchemaSql(kind = "library") {
     statements.push(find(table === "relation_measurement_witnesses" ? library : schema, new RegExp(`CREATE TABLE IF NOT EXISTS ${table} \\([^]*?\\n\\);`)));
   }
   statements.push(...[...(schema + library).matchAll(/CREATE INDEX IF NOT EXISTS (?:computation_records|computation_witnesses|score_witnesses)_[^;]+;/g)].map(match => match[0]));
+  statements.push(find(schema, /ALTER TABLE record_candidate_answers ADD COLUMN IF NOT EXISTS credit_position[^]*?recent_credits_expiry[^;]+;/));
+  statements.push(find(library, /ALTER TABLE state_board_measurement_selection ADD COLUMN IF NOT EXISTS measurement_id[^;]+;/));
+  statements.push(find(library, /CREATE TABLE IF NOT EXISTS record_review_attribution[^]*?END \$\$;/));
   statements.push(find(library, /CREATE OR REPLACE FUNCTION score_witnesses_replaced\([^]*?EXECUTE FUNCTION score_witnesses_replaced\(\);/));
   statements.push(find(schema, /UPDATE entity_user_calculation_requests SET expires_at=[^;]+;/));
   statements.push(readFileSync(new URL("../deploy/computation_grants.sql", import.meta.url), "utf8"));

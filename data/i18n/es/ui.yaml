@@ -1,6 +1,11 @@
 # es — core UI overlay locked to DE official client terminology.
 # Missing strings fall back cleanly to English; community PRs welcome.
 ui:
+  "Current signatures": "Firmas actuales"
+  "Role not recorded": "Rol sin registrar"
+  "My credits \u00b7 30 days": "Mis contribuciones · 30 días"
+  "You calculated this result": "Calculaste este resultado"
+  "Each build shows who calculated and verified its latest result. Recalculation keeps your points and lifetime counts.": "Cada configuración muestra quién calculó y verificó el último resultado válido. Al recalcularlo, conservas tus puntos y recuentos acumulados."
   "Pause quick calc": "Pausar cálculo rápido"
   "Resume quick calc": "Reanudar cálculo rápido"
   "uncapped live AddTimedUpgrade multi-stacking bug (capped at one +200% buff here)": "error de acumulación sin límite de AddTimedUpgrade en el juego actual (limitado aquí a 1 acumulación de +200%)"
