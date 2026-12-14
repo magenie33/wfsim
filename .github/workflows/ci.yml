@@ -504,7 +504,7 @@ jobs:
           - { arch: aarch64, runner: macos-latest }
           - { arch: x86_64, runner: macos-15-intel }
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    timeout-minutes: 120
     continue-on-error: true
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
