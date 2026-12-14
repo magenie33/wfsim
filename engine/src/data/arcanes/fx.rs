@@ -174,6 +174,12 @@ pub struct ArcaneFx {
     /// Zero = not equipped. `fight::pellet`'s replay slot is the mechanism.
     pub duplicate_chance: f64,
     pub displacement_stacks: usize,
+    pub melee_vortex_chance: f64,
+    pub melee_vortex_radius_m: f64,
+    pub melee_vortex_duration_seconds: f64,
+    pub slam_pull_chance: f64,
+    pub slam_pull_radius_m: f64,
+    pub slam_pull_duration_seconds: f64,
     /// MELEE ANIMOSITY — relative crit chance per stack on the next heavy
     /// attack, and the stack cap. Zero = not equipped.
     pub heavy_crit_per_input: f64,
@@ -239,6 +245,12 @@ impl Default for ArcaneFx {
             influence_seconds: 0.0,
             duplicate_chance: 0.0,
             displacement_stacks: 0,
+            melee_vortex_chance: 0.0,
+            melee_vortex_radius_m: 0.0,
+            melee_vortex_duration_seconds: 0.0,
+            slam_pull_chance: 0.0,
+            slam_pull_radius_m: 0.0,
+            slam_pull_duration_seconds: 0.0,
             heavy_crit_per_input: 0.0,
             heavy_crit_max_stacks: 0,
             dauntless_overguard_cost: 0.0,
@@ -376,6 +388,16 @@ impl ArcaneFx {
                     out.debilitate_chance = out.debilitate_chance.max(a.debilitate_chance);
                     out.overguard_multiplier *= a.overguard_multiplier;
                     out.displacement_stacks = out.displacement_stacks.max(a.displacement_stacks);
+                    if a.melee_vortex_chance > 0.0 {
+                        out.melee_vortex_chance = out.melee_vortex_chance.max(a.melee_vortex_chance);
+                        out.melee_vortex_radius_m = out.melee_vortex_radius_m.max(a.melee_vortex_radius_m);
+                        out.melee_vortex_duration_seconds = out.melee_vortex_duration_seconds.max(a.melee_vortex_duration_seconds);
+                    }
+                    if a.slam_pull_radius_m > 0.0 {
+                        out.slam_pull_chance = out.slam_pull_chance.max(a.slam_pull_chance);
+                        out.slam_pull_radius_m = out.slam_pull_radius_m.max(a.slam_pull_radius_m);
+                        out.slam_pull_duration_seconds = out.slam_pull_duration_seconds.max(a.slam_pull_duration_seconds);
+                    }
                     out.frozen_multiplier *= a.frozen_multiplier;
                     out.crit_damage_per_puncture_chance += a.crit_damage_per_puncture_chance;
                     if a.dauntless_overguard_cost > 0.0 {

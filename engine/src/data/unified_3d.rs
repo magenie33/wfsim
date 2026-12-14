@@ -75,6 +75,8 @@ pub struct EnemyDynamic3d {
     pub elem_cap_og0: u32,
     pub ips_cap_og0: u32,
     pub pose_idx: Option<u8>,
+    #[serde(default)]
+    pub resist_push_pull: bool,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize)]

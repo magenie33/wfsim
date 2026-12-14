@@ -1088,14 +1088,12 @@ pub fn run_once_traced(
                 &mut me.d,
                 &mut bodies,
             );
-            if active.bespoke.as_ref().is_some_and(|b| b.attraction_field.is_some()) {
-                if let Arrival::Spatial(arrival) = &mut l {
-                    if arrival.radial_only {
-                        let h = &mut arrival.spatial.impact;
-                        if let Some(scene) = me.params.scene_3d.as_deref() {
-                            h.radial_distance =
-                                super::displacement::distance(&bodies[h.body], scene, h.body, h.point, arrival_t);
-                        }
+            if let Arrival::Spatial(arrival) = &mut l {
+                if arrival.radial_only && bodies[arrival.spatial.impact.body].debuffs.displacement.is_some() {
+                    let h = &mut arrival.spatial.impact;
+                    if let Some(scene) = me.params.scene_3d.as_deref() {
+                        h.radial_distance =
+                            super::displacement::distance(&bodies[h.body], scene, h.body, h.point, arrival_t);
                     }
                 }
             }
@@ -2214,15 +2212,13 @@ pub fn run_once_traced(
         let mut sampled_flight = None;
         let sampled_delay = match (&me.params.scene_3d, active.melee_sweep, &landing.swing) {
             (Some(scene), Some(profile), Some(hit)) if hit.event_timing.is_some_and(|e| e.stationary_clock.is_some()) => {
+                let scene = super::displacement::posed(scene.clone(), &bodies, t, &mut me.bespoke.moved_scene);
                 let timing = hit.event_timing.unwrap();
                 let (at, duration) = timing.stationary_clock.unwrap();
                 let rate = live_rate.max(1e-9);
                 let start = t - at / rate;
                 let eligible = bodies.iter().map(|b| b.state.phase == Phase::Physical).collect::<Vec<_>>();
-                let poses = bodies.iter().map(|b| {
-                    if b.debuffs.lifted.is_some_and(|end| t < end) { 1 }
-                    else if b.debuffs.knockdown.is_some_and(|end| t < end) { 2 } else { 0 }
-                }).collect::<Vec<_>>();
+                let poses = bodies.iter().map(|b| super::displacement::active_pose(b, t)).collect::<Vec<_>>();
                 let loc = me.melee.locomotion_3d.get_or_insert_with(|| scene.init_melee_locomotion());
                 let outcome = scene.sweep_melee_event_with_poses(profile, timing.sweep_3d, false,
                     active.range_m + if tennokai { active.tennokai.range_m } else { 0. }, hit.all_around,
@@ -2560,7 +2556,15 @@ fn apply_stormpath_slide(
     let origin = melee.locomotion_3d.as_ref().map_or(params.player_at, |loc| {
         crate::rules::space::Vec2::new(loc.pos.0[0], loc.pos.0[2])
     });
-    let det = crate::rules::space::Detonation { at: origin, height_m: 0.0 };
+    let origin_3d = melee.locomotion_3d.as_ref().map_or_else(
+        || {
+            params.scene_3d.as_ref().map_or(
+                crate::rules::geometry::Vec3([origin.x, 0.0, origin.y]),
+                |s| s.player_origin(),
+            )
+        },
+        |loc| loc.pos,
+    );
     if bespoke.stormpath_stage == 1 && t <= bespoke.stormpath_until {
         for (bi, body) in bodies.iter_mut().enumerate() {
             if body.state.health <= 0.0 || body.state.phase != Phase::Physical {
@@ -2568,8 +2572,8 @@ fn apply_stormpath_slide(
             }
             let Some(spec) = params.body(bi) else { continue };
             let in_r = params.scene_3d.as_ref().map_or_else(
-                || crate::rules::space::caught_by_blast(origin.distance(spec.at), sp.radius_m),
-                |scene| crate::rules::space::within(scene.melee_blast_distance(det, bi), sp.radius_m),
+                || crate::rules::space::caught_by_blast(origin.distance(super::displacement::live_floor_at(body, spec.at, t)), sp.radius_m),
+                |scene| crate::rules::space::within(super::displacement::radial_distance(body, scene, bi, origin_3d, t), sp.radius_m),
             );
             if !in_r {
                 continue;
@@ -2578,6 +2582,10 @@ fn apply_stormpath_slide(
             if !og_blocks && params.scene_3d.as_ref().is_none_or(|s| s.can_apply_lifted(bi)) {
                 let until = t + super::debuffs::proc_duration(LIFTED_SECONDS, active.status_duration_multiplier);
                 body.debuffs.lifted = Some(body.debuffs.lifted.map_or(until, |e| e.max(until)));
+                body.debuffs.lift_bounces = 0;
+                if let Some(scene) = params.scene_3d.as_deref() {
+                    super::displacement::flinch_from(body, scene, bi, origin_3d, 2.5, 0.5, t);
+                }
             }
         }
         bespoke.stormpath_stage = 2;
@@ -2587,17 +2595,22 @@ fn apply_stormpath_slide(
         || (bespoke.stormpath_stage == 1 && t > bespoke.stormpath_until)
     {
         let mut mask = 0u64;
-        for (bi, body) in bodies.iter().enumerate().skip(1).take(63) {
+        for (bi, body) in bodies.iter_mut().enumerate() {
             if body.state.health <= 0.0 || body.state.phase != Phase::Physical {
                 continue;
             }
             let Some(spec) = params.body(bi) else { continue };
             let in_r = params.scene_3d.as_ref().map_or_else(
-                || crate::rules::space::caught_by_blast(origin.distance(spec.at), sp.radius_m),
-                |scene| crate::rules::space::within(scene.melee_blast_distance(det, bi), sp.radius_m),
+                || crate::rules::space::caught_by_blast(origin.distance(super::displacement::live_floor_at(body, spec.at, t)), sp.radius_m),
+                |scene| crate::rules::space::within(super::displacement::radial_distance(body, scene, bi, origin_3d, t), sp.radius_m),
             );
             if in_r {
-                mask |= 1u64 << bi;
+                if bi > 0 && bi < 64 {
+                    mask |= 1u64 << bi;
+                }
+                if let Some(scene) = params.scene_3d.as_deref() {
+                    super::displacement::apply_stormpath_pull(body, scene, bi, origin_3d, t);
+                }
             }
         }
         bespoke.pulled_bodies_mask |= mask;

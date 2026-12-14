@@ -7,10 +7,11 @@ description: "Kill an enemy affected by <DT_MAGNETIC_COLOR>Magnetic Status for a
 
 # Rank 0: Kill an enemy affected by <DT_MAGNETIC_COLOR>Magnetic Status for a 20% chance to pull in enemies within 18m radius
 effects:
-  # A 45% chance to PULL enemies in on killing a Magnetic-afflicted one.
-  # Movement, which this arena has none of — and a formation that moved
-  # would be a fight nobody set up.
-  - kind: out_of_scope
+  - kind: melee_vortex
+    rank0: 0.20
+    rankMax: 0.45
+    radius_m: 18
+    duration: 1.5
 
 source:
   url: https://wiki.warframe.com/w/Melee_Vortex

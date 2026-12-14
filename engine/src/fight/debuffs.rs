@@ -12,6 +12,12 @@ pub(super) struct DebuffState {
     pub(super) vip_duration_cache: Option<(f64, f64, f64)>,
     pub(super) affinity_award: f64,
     pub(super) displacement: Option<super::displacement::Motion>,
+    pub(super) pending_pulls: Vec<super::displacement::PendingPull>,
+    pub(super) magnetic_wielder_kill_offset: Option<crate::rules::geometry::Vec3>,
+    pub(super) frozen_at: Option<f64>,
+    pub(super) frozen_pose: u8,
+    pub(super) stagger_until: f64,
+    pub(super) lift_bounces: u8,
     pub(super) petrify_hits: [u32; crate::formation::MAX_COMBATANTS],
     pub(super) inkblot_until: f64,
     pub(super) trap_mark: Option<(Seat, f64)>,
@@ -993,6 +999,8 @@ impl DebuffState {
             || !self.area_hit.is_empty()
             || !self.pending_proliferations.is_empty()
             || !self.pending_cold_spreads.is_empty()
+            || !self.pending_pulls.is_empty()
+            || self.magnetic_wielder_kill_offset.is_some()
             || self.corpse_clouds.iter().any(|(p, _)| p.at <= at)
     }
 
@@ -1036,6 +1044,25 @@ impl DebuffState {
     ) {
         let mut proliferations = std::mem::take(&mut self.pending_proliferations);
         let cold_spreads = std::mem::take(&mut self.pending_cold_spreads);
+        let mut pulls = std::mem::take(&mut self.pending_pulls);
+        let death_clock = super::displacement::effective_clock(self, now);
+        let death_offset = self
+            .displacement
+            .map_or(crate::rules::geometry::Vec3([0.; 3]), |m| m.offset(death_clock));
+        let tau_impact_stacks = self.tau_impact.iter().filter(|&&exp| exp > now).count();
+        if tau_impact_stacks > 0 {
+            let cap = victim.stack_caps.map_or(10usize, |c| c.general);
+            pulls.push(super::displacement::PendingPull {
+                origin_offset: death_offset,
+                kind: super::displacement::PullKind::TauImpactTether {
+                    stacks: tau_impact_stacks.min(cap).min(12) as u8,
+                },
+            });
+        }
+        let prev_mag = self.magnetic_wielder_kill_offset.take();
+        let mag_kill_off = (owner == Seat::WIELDER && self.disrupt.iter().any(|&exp| exp > now))
+            .then_some(death_offset)
+            .or(prev_mag);
         if owner.0 < 8 && (self.contagious_bond_seats & (1u8 << owner.0)) != 0 {
             if let Some(snap) = ProliferationPending::snapshot(self, now, owner) {
                 proliferations.push(snap);
@@ -1097,6 +1124,7 @@ impl DebuffState {
                     linear_falloff: true,
                     blast_xh_bracket: 0.0,
                     corpse_explosion: true,
+                    origin_offset: death_offset,
                 });
             }
         }
@@ -1130,6 +1158,7 @@ impl DebuffState {
                         head_landing: d.landing.factor, cause: d.cause,
                         no_corpse_explosion: !self.allows_corpse_explosion_from_status(DamageType::Gas),
                         non_weapon: all_non_weapon,
+                        origin_offset: Some(death_offset),
                     });
                 }
                 if let Some(pulse) = pulse {
@@ -1153,6 +1182,7 @@ impl DebuffState {
                 linear_falloff: false,
                 blast_xh_bracket: if single > 0.0 { xh_sum / single } else { 0.0 },
                 blast_and_stagger: false, corpse_explosion: false,
+                origin_offset: death_offset,
             });
         }
         let affinity_award = self.affinity_award;
@@ -1174,6 +1204,8 @@ impl DebuffState {
         self.pending_toxin_bursts = toxin_bursts;
         self.pending_proliferations = proliferations;
         self.pending_cold_spreads = cold_spreads;
+        self.pending_pulls = pulls;
+        self.magnetic_wielder_kill_offset = mag_kill_off;
         self.corpse_clouds = clouds;
     }
 
@@ -2043,6 +2075,11 @@ impl DebuffState {
                 // pile consumed at the tenth proc and three issued on the way
                 // out — so this is a rule either way and is written down as
                 // one rather than made to look like a consequence.
+                if let (Some(t_freeze), Some(m)) = (self.frozen_at.take(), self.displacement) {
+                    let held = m.offset(t_freeze.min(f));
+                    self.displacement = Some(super::displacement::Motion::stationary(held, f));
+                }
+                self.frozen_pose = 0;
                 self.frozen_until = None;
                 let reset_exp = f + STATUS_DURATION * status_damage;
                 self.freeze.clear();
@@ -2224,6 +2261,14 @@ impl DebuffState {
         // by arithmetic, and a unit that is simply immune says so once.
         if !no_frozen && self.freeze.len() >= TEN_STACK_CAP {
             self.frozen_until = Some(t + proc_duration(FROZEN_DURATION, status_damage));
+            self.frozen_at = Some(t);
+            self.frozen_pose = if self.lifted.is_some_and(|e| e > t) {
+                1
+            } else if self.knockdown.is_some_and(|e| e > t) {
+                2
+            } else {
+                0
+            };
         }
         true
     }

@@ -49,6 +49,7 @@ impl ArcaneDef {
                 // "Deals x8 Extra Damage to Overguard" prints the total too:
                 // measured ×8 (M120).
                 | ArcEffect::OverguardDamage(scale)
+                | ArcEffect::SlamPull { radius: scale, .. }
                 | ArcEffect::PlatedRound { duration: scale, .. } => vals.push(at(scale)),
                 ArcEffect::ColdBurst { scale, radius0, radius1 }
                 | ArcEffect::AoeEcho { scale, radius0, radius1, .. } => {
@@ -63,6 +64,7 @@ impl ArcaneDef {
                 | ArcEffect::ShieldStepDamage { .. }
                 | ArcEffect::CritDamagePerPunctureChance(_)
                 | ArcEffect::DuplicateStatusOnDisplacement(_)
+                | ArcEffect::MeleeVortex { .. }
                 | ArcEffect::DamageVsFrozen(_)
                 | ArcEffect::HeadshotMultiplier { .. }
                 | ArcEffect::Recoil { .. }

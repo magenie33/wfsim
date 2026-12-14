@@ -368,6 +368,20 @@ impl ArcaneDef {
                 }
                 ArcEffect::CritDamagePerPunctureChance(sc) => fx.crit_damage_per_puncture_chance = sc.at(rank, self.max_rank),
                 ArcEffect::DuplicateStatusOnDisplacement(sc) => fx.displacement_stacks = sc.at(rank, self.max_rank) as usize,
+                ArcEffect::MeleeVortex { chance, radius_m, duration_seconds } => {
+                    if policy != StackPolicy::BaseOnly {
+                        fx.melee_vortex_chance = chance.at(rank, self.max_rank);
+                        fx.melee_vortex_radius_m = *radius_m;
+                        fx.melee_vortex_duration_seconds = *duration_seconds;
+                    }
+                }
+                ArcEffect::SlamPull { chance, radius, duration_seconds } => {
+                    if policy != StackPolicy::BaseOnly {
+                        fx.slam_pull_chance = *chance;
+                        fx.slam_pull_radius_m = radius.at(rank, self.max_rank);
+                        fx.slam_pull_duration_seconds = *duration_seconds;
+                    }
+                }
                 ArcEffect::DamageVsFrozen(sc) => fx.frozen_multiplier = sc.at(rank, self.max_rank),
                 ArcEffect::OverguardDamage(sc) => {
                     fx.overguard_multiplier = 1.0 + sc.at(rank, self.max_rank);
@@ -639,6 +653,15 @@ impl ArcaneDef {
                 )),
                 ArcEffect::DuplicateStatusOnDisplacement(sc) => out.push(format!(
                     "{} additional stacks of active statuses on melee displacement", at(sc)
+                )),
+                ArcEffect::MeleeVortex { chance, radius_m, duration_seconds } => out.push(format!(
+                    "on melee kill of a Magnetic-afflicted enemy: {} chance to pull enemies within {radius_m:.0}m for {duration_seconds:.1}s",
+                    pct(at(chance))
+                )),
+                ArcEffect::SlamPull { chance, radius, duration_seconds } => out.push(format!(
+                    "on Ground Slam: {} chance to pull enemies within {:.0}m for {duration_seconds:.1}s",
+                    pct(*chance),
+                    at(radius)
                 )),
                 ArcEffect::DamageVsFrozen(sc) => out.push(format!(
                     "x{:.2} damage to a target at ten Cold stacks — every melee hit and every spectral dagger",

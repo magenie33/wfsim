@@ -4132,3 +4132,134 @@ fn report_tracks_ammo_spent_recoil_clamp_and_ocucor_tendril_range() {
     assert_ne!(ml_cov["base"], ml_cov["final"]);
     assert_eq!(ml_cov["sources"][0]["mod"], "Primed Reach");
 }
+
+#[test]
+fn five_by_five_tau_impact_pull_respawn_melee_vortex_and_weakpoint_pose_tracking() {
+    use wfsim_engine::board::benchmarks;
+
+    let ruler = benchmarks::all()
+        .iter()
+        .find(|r| r.id == "standard_multi_target")
+        .expect("standard_multi_target");
+    let ruler_scenario = serde_json::to_value(&ruler.scenario).unwrap();
+
+    // 1. Official 5x5 (3 m spacing, 10 m ranged distance) formation with Corrupted Heavy Gunners:
+    // Compare Braton Prime + Gas (`infected_clip` + `hellfire`) + `sensate_rounds` + `crash_course` (`TauImpact`)
+    // against `sensate_rounds` + `piercing_caliber` (`TauPuncture`, identical neutral 1.0x resistance).
+    // Killing Body 0 with `TauImpact` pulls up to 8 surrounding 5x5 enemies (6..15 m) onto the 0.5 m shell
+    // right into the Gas cloud & punch-through line, then respawns dead enemies back at their original 5x5 slots.
+    let make_5x5_gun = |ips_mod: &str, enemy: &str| -> serde_json::Value {
+        let mut req = benchmarks::scenario_for(&ruler_scenario, "braton_prime");
+        req["weapon"] = json!("braton_prime");
+        req["mods"] = json!([
+            "serration",
+            "split_chamber",
+            "sensate_rounds",
+            ips_mod,
+            "infected_clip",
+            "hellfire",
+            "rifle_aptitude",
+            "primed_shred"
+        ]);
+        req["enemy"] = json!(enemy);
+        req["eximus"] = json!(false);
+        if let Some(arr) = req["formation"].as_array_mut() {
+            for entry in arr {
+                entry["eximus"] = json!(false);
+            }
+        }
+        req["level"] = json!(60);
+        req["steel_path"] = json!(false);
+        req["duration"] = json!(18.0);
+        req["runs"] = json!(8);
+        req["seed"] = json!(42);
+        req
+    };
+    let tau_imp_chg = crate::simulate::simulate_json(&make_5x5_gun("crash_course", "corrupted_heavy_gunner"));
+    let tau_punc_chg = crate::simulate::simulate_json(&make_5x5_gun("piercing_caliber", "corrupted_heavy_gunner"));
+    assert_eq!(tau_imp_chg["ok"], true, "{tau_imp_chg}");
+    assert_eq!(tau_punc_chg["ok"], true, "{tau_punc_chg}");
+    let kpm_imp = tau_imp_chg["score"].as_f64().unwrap();
+    let kpm_punc = tau_punc_chg["score"].as_f64().unwrap();
+    assert!(
+        kpm_imp > kpm_punc * 1.15,
+        "TauImpact death pull must cluster 5x5 Heavy Gunners into Gas/pierce for higher KPM: TauImpact={kpm_imp:.2} vs TauPuncture={kpm_punc:.2}"
+    );
+
+    // 2. Option B (`100%` weakpoint aim tracks the live displaced & CC-posed weakpoint):
+    // Verify `Scene::with_offsets_and_poses` tracks a target displaced sideways by +4.0 m AND shifted into
+    // Lifted (`pose = 1`) and KnockdownProne (`pose = 2`), landing weakpoint hits with a pinpoint ray.
+    let mut single = request("vectis_prime", 1, false);
+    single["enemy"] = json!("corrupted_heavy_gunner");
+    single["scene_3d"] = json!({"preset": "source_standard"});
+    single["weakpoint_aim_pct"] = json!(100);
+    single["headshot_pct"] = json!(100);
+    let p_single = params(&single);
+    let base_scene = p_single.scene_3d.as_ref().expect("3d scene");
+    let eligible = [true];
+
+    for (offset_x, pose_code, label) in [
+        (0.0, 0u8, "standing"),
+        (4.0, 0u8, "displaced +4m"),
+        (3.0, 1u8, "displaced +3m & Lifted"),
+        (-2.5, 2u8, "displaced -2.5m & KnockdownProne"),
+    ] {
+        let moved = base_scene
+            .with_offsets_and_poses(&[wfsim_engine::rules::geometry::Vec3([offset_x, 0.0, 0.0])], &[pose_code])
+            .expect(label);
+        let flight = moved.trace(true, 0.0, 0.0, None, None, 0.0, false, false, 0.0, 100.0, &eligible, None);
+        assert!(
+            !flight.impacts.is_empty(),
+            "{label}: 100% weakpoint aim must track displaced/posed target instead of missing"
+        );
+        assert_eq!(flight.impacts[0].body, 0, "{label}");
+        if pose_code != 2 {
+            assert_eq!(flight.impacts[0].part, 1, "{label} must hit HEAD weakpoint");
+        }
+    }
+
+    // 3. Melee Vortex in official 5x5 3D melee formation: killing Magnetic-afflicted enemies pulls outer 5x5 ranks into melee sweep reach.
+    let mut mv_req = benchmarks::scenario_for(&ruler_scenario, "furax_wraith");
+    mv_req["weapon"] = json!("furax_wraith");
+    mv_req["mode"] = json!("slide");
+    mv_req["mods"] = json!([
+        "seismic_palm",
+        "primed_pressure_point",
+        "magnetic_rush",
+        "voltaic_strike",
+        "vicious_frost",
+        "weeping_wounds",
+        "primed_fury"
+    ]);
+    mv_req["arcane"] = json!(["melee_vortex"]);
+    mv_req["enemy"] = json!("corrupted_heavy_gunner");
+    mv_req["eximus"] = json!(false);
+    if let Some(arr) = mv_req["formation"].as_array_mut() {
+        for entry in arr {
+            entry["eximus"] = json!(false);
+        }
+    }
+    mv_req["level"] = json!(25);
+    mv_req["steel_path"] = json!(false);
+    mv_req["duration"] = json!(20.0);
+    mv_req["runs"] = json!(8);
+    mv_req["seed"] = json!(19);
+
+    let mut none_req = mv_req.clone();
+    none_req["arcane"] = json!(["none"]);
+    let mv_out = crate::simulate::simulate_json(&mv_req);
+    let none_out = crate::simulate::simulate_json(&none_req);
+    assert_eq!(mv_out["ok"], true, "{mv_out}");
+    assert_eq!(none_out["ok"], true, "{none_out}");
+    let mv_kpm = mv_out["score"].as_f64().unwrap();
+    let none_kpm = none_out["score"].as_f64().unwrap();
+    assert!(
+        mv_kpm > none_kpm * 3.0,
+        "Melee Vortex must pull 5x5 enemies into 3D melee sweep reach: vortex={mv_kpm:.2} vs none={none_kpm:.2}"
+    );
+    assert!(!base_scene.resists_push_pull(0));
+    let mut thrax_single = request("vectis_prime", 1, false);
+    thrax_single["enemy"] = json!("thrax_centurion");
+    thrax_single["scene_3d"] = json!({"preset": "source_standard"});
+    assert!(params(&thrax_single).scene_3d.as_ref().unwrap().resists_push_pull(0));
+}

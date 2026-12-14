@@ -735,3 +735,129 @@ fn primary_plated_round_scales_on_reload_and_clears_on_incarnon() {
     assert!((plain - 4000.0).abs() < 1e-3, "plain={plain}");
     assert!((plated - 7000.0).abs() < 1e-1, "plated={plated}");
 }
+
+#[test]
+fn tau_impact_death_tether_melee_vortex_exodia_hunt_and_spawn_slot_respawn() {
+    use crate::fight::procs::{drain_area_procs, AreaProcs};
+
+    // 1. Melee Vortex and Exodia Hunt arcane definitions resolve cleanly without unmodelled/out_of_scope flags.
+    let vortex_def = crate::data::arcanes::for_slot("melee", "melee_vortex").expect("melee_vortex");
+    assert!(!vortex_def.has_out_of_scope(), "Melee Vortex is now modelled");
+    assert!(!vortex_def.has_unmodeled());
+    let vortex_fx = vortex_def.fx(5, StackPolicy::Emergent, &[], default_tenno());
+    assert!((vortex_fx.melee_vortex_chance - 0.45).abs() < 1e-9);
+    assert!((vortex_fx.melee_vortex_radius_m - 18.0).abs() < 1e-9);
+    assert!((vortex_fx.melee_vortex_duration_seconds - 1.5).abs() < 1e-9);
+
+    let hunt_def = crate::data::arcanes::for_slot("zaw", "exodia_hunt").expect("exodia_hunt");
+    assert!(!hunt_def.has_unmodeled(), "Exodia Hunt is now modelled");
+    assert!(hunt_def.desc_at(0).contains("6m"));
+    assert!(hunt_def.desc_at(3).contains("12m"));
+    let hunt_fx = hunt_def.fx(3, StackPolicy::Emergent, &["zaw"], default_tenno());
+    assert!((hunt_fx.slam_pull_chance - 0.50).abs() < 1e-9);
+    assert!((hunt_fx.slam_pull_radius_m - 12.0).abs() < 1e-9);
+
+    // 2. TauImpact on-death tether in a multi-target formation:
+    // Body 0 at (0, 0) dies with 5 TauImpact stacks -> radius = 5 + 5 = 10 m.
+    // Body 1 at (6, 0) (no Overguard) is pulled to 0.5 m equilibrium over 0.75 s.
+    // Body 2 at (0, 6) WITH Overguard ignores the pull.
+    // Body 3 at (12, 0) outside 10 m is untouched.
+    let foe_no_og = dummy_foe(10_000.0);
+    let mut foe_og = dummy_foe(10_000.0);
+    foe_og.base_overguard = 5_000.0;
+
+    let p = FightParams {
+        target_at: Vec2::new(0.0, 0.0),
+        foe: foe_no_og.clone(),
+        others: vec![
+            FoeSpec {
+                id: "b1".into(),
+                params: foe_no_og.clone(),
+                at: Vec2::new(6.0, 0.0),
+                body_parts: BodyPart::humanoid(),
+            },
+            FoeSpec {
+                id: "b2_og".into(),
+                params: foe_og.clone(),
+                at: Vec2::new(0.0, 6.0),
+                body_parts: BodyPart::humanoid(),
+            },
+            FoeSpec {
+                id: "b3_far".into(),
+                params: foe_no_og.clone(),
+                at: Vec2::new(12.0, 0.0),
+                body_parts: BodyPart::humanoid(),
+            },
+        ],
+        ..FightParams::default()
+    };
+
+    let mut bodies = vec![
+        Body {
+            state: TargetState::spawn(&foe_no_og, Vec2::new(0.0, 0.0)),
+            debuffs: DebuffState::default(),
+            fallen: false,
+            irradiate: Default::default(),
+        },
+        Body {
+            state: TargetState::spawn(&foe_no_og, Vec2::new(6.0, 0.0)),
+            debuffs: DebuffState::default(),
+            fallen: false,
+            irradiate: Default::default(),
+        },
+        Body {
+            state: TargetState::spawn(&foe_og, Vec2::new(0.0, 6.0)),
+            debuffs: DebuffState::default(),
+            fallen: false,
+            irradiate: Default::default(),
+        },
+        Body {
+            state: TargetState::spawn(&foe_no_og, Vec2::new(12.0, 0.0)),
+            debuffs: DebuffState::default(),
+            fallen: false,
+            irradiate: Default::default(),
+        },
+    ];
+    for _ in 0..5 {
+        bodies[0].debuffs.tau_impact.push(8.0);
+    }
+    bodies[0].debuffs.on_death(1.0, Seat::WIELDER, None, &foe_no_og);
+    // Body 0 itself immediately respawns at its spawn slot (displacement == None).
+    assert!(bodies[0].debuffs.displacement.is_none());
+
+    let mut area = AreaProcs::new(crate::rules::space::Neighbours::build(&p.body_positions()));
+    let mut w = windows_for(&p);
+    let mut gal = GalStacks::default();
+    let mut arc = ArcRuntime::init(&p);
+    let mut r = RunResult::default();
+    let mut rec = crate::record::Record::off();
+    let mut rng = Rng::new(7);
+    drain_area_procs(
+        &mut w, &mut bodies, &p, &p, &mut area, &mut gal, &mut arc, &mut r, &mut rec, 1.0, &mut rng,
+    );
+
+    // Body 1 was pulled inward (-5.5 m along X to x = +0.5 m at t = 1.75 s); Body 2 (Overguard) and Body 3 (12 m > 10 m) stayed put.
+    assert!(bodies[1].debuffs.displacement.is_some(), "b1 within 10 m without OG must be pulled");
+    assert!(bodies[2].debuffs.displacement.is_none(), "b2 with Overguard must ignore pull");
+    assert!(bodies[3].debuffs.displacement.is_none(), "b3 at 12 m must be outside 10 m tether");
+
+    let live_b1 = crate::fight::displacement::live_floor_at(&bodies[1], Vec2::new(6.0, 0.0), 1.75);
+    assert!((live_b1.x - 0.5).abs() < 1e-6 && live_b1.y.abs() < 1e-6, "b1 settled at 0.5 m shell: {live_b1:?}");
+
+    // 3. Spawn-slot respawn ("原地复活"): when pulled Body 1 dies at t = 2.0 s carrying 10 TauImpact stacks
+    // (radius = 15 m, centered at its pulled death coordinate x = 0.5 m -> reaches Body 3 at x = 12.0 m, dist = 11.5 m <= 15 m!),
+    // Body 1's replacement immediately respawns back at its original grid slot (6.0, 0.0), while Body 3 gets pulled!
+    for _ in 0..10 {
+        bodies[1].debuffs.tau_impact.push(10.0);
+    }
+    bodies[1].debuffs.on_death(2.0, Seat::WIELDER, None, &foe_no_og);
+    let respawned_b1 = crate::fight::displacement::live_floor_at(&bodies[1], Vec2::new(6.0, 0.0), 2.0);
+    assert!((respawned_b1.x - 6.0).abs() < 1e-9 && respawned_b1.y.abs() < 1e-9, "respawned b1 must return to original grid slot (6, 0)");
+
+    drain_area_procs(
+        &mut w, &mut bodies, &p, &p, &mut area, &mut gal, &mut arc, &mut r, &mut rec, 2.0, &mut rng,
+    );
+    assert!(bodies[3].debuffs.displacement.is_some(), "b3 (11.5 m from b1's pulled death point) must be caught by 15 m death tether");
+    let live_b3 = crate::fight::displacement::live_floor_at(&bodies[3], Vec2::new(12.0, 0.0), 2.75);
+    assert!((live_b3.x - 1.0).abs() < 1e-6, "b3 pulled to 0.5 m from b1's death point (0.5 + 0.5 = 1.0): {live_b3:?}");
+}

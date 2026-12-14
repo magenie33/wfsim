@@ -240,6 +240,16 @@ pub(super) fn effect(v: &Value, max_rank: u32) -> Option<ArcEffect> {
         },
         "crit_damage_per_puncture_chance" => ArcEffect::CritDamagePerPunctureChance(scale(v, max_rank)),
         "duplicate_status_on_displacement" => ArcEffect::DuplicateStatusOnDisplacement(scale(v, max_rank)),
+        "melee_vortex" => ArcEffect::MeleeVortex {
+            chance: scale(v, max_rank),
+            radius_m: f(v, "radius_m").unwrap_or(18.0),
+            duration_seconds: f(v, "duration").unwrap_or(1.5),
+        },
+        "slam_pull" => ArcEffect::SlamPull {
+            chance: f(v, "chance").unwrap_or(0.5),
+            radius: scale(v, max_rank),
+            duration_seconds: f(v, "duration").unwrap_or(1.5),
+        },
         "damage_vs_frozen" => ArcEffect::DamageVsFrozen(scale(v, max_rank)),
         "ammo_efficiency" => ArcEffect::AmmoEfficiency {
             scale: scale(v, max_rank),
