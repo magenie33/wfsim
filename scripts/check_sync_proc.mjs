@@ -168,6 +168,7 @@ async function run(seed, settle, steps) {
     const body = { verifier: v, engine: rand() < 0.08 ? pick(["e0", "eg", "ej"]) : "e1", protocol: 8,
       consent: rand() < 0.95 ? { v: 1, at: "2026-10-08T08:00:00.000Z" } : null, lanes: 1 + Math.floor(rand() * 8),
       want_ms: rand() < 0.05 ? 0 : 60_000 + Math.floor(rand() * 600_000), ...(rand() < 0.7 ? { pace_ms: 500 + Math.floor(rand() * 4000) } : {}),
+      ...(step % 2 ? { capabilities: ["queued-pack-v1"] } : {}),
       results: [], held: [], refused: [] };
     for (const [lease, rows] of me.packs) {
       const keep = [];

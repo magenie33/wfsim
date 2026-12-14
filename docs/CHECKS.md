@@ -1286,6 +1286,10 @@ force. `CLIENTS_PER_FACT` is not a dial.
 
 ## `check_board_sync`
 
+Both dispatch paths exercise cold starts, measured delivery, a slower client
+with live leases, returned capacity and an oversized priced spare. The
+full upload fixture supplies receipt history before requesting a large pack.
+
 Plain node on PGlite: protocol 8's one door (`worker/sync.js`). An id the site
 does not make, a malformed body or another protocol is refused whole; no yes, no
 work. A sync is handed a pack with every dial a protocol 8 client reads and the

@@ -940,7 +940,7 @@ device or engine.
   deep in a ten-minute pack asks only as it ends.
 - **PROTOCOL 8** (`/api/board/sync`, worker/sync.js; docs/CLIENTS.md) hands out
   by the same `headOf`, `nextPack`, fair table and pack cap as protocol 7, in
-  packs of `pack8_ms` leased `sync_lease_ms` (`pack_lease_ms` while work is
+  packs bounded by `pack8_ms` and leased `sync_lease_ms` (`pack_lease_ms` while work is
   short), and holds each client to its `next_ms` (`verifiers.next_at`). A
   question its engine refused (`engine_refusals`) is not handed to that device
   again; refused by `refusals_to_withdraw` owners on the served engine it is
@@ -1025,7 +1025,7 @@ storage never invents an input or a consensus to attach them to.
 `factory_head` (the head of its order, fair between producers),
 `factory_take`, `factory_take_pack`, `factory_charge` and `factory_lease_pack`
 (a pack picked, leased and charged),
-`factory_asking`, `factory_open`, `factory_restate`, `factory_takeable`,
+`factory_asking`, `factory_open`, `factory_refill`, `factory_restate`, `factory_takeable`,
 `factory_supersede` and the board's `board_owed`. Every caller in
 `worker/tasks.js`, `worker/verify.js` and `worker/sync.js` calls them, so no
 path can hand out by a rule of its own. They are SQL functions the planner

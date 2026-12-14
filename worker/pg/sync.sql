@@ -514,6 +514,7 @@ RETURNS TABLE (id text, verb text, request text, due_at text, producer text, zon
       first_value(price.rcs_ms) OVER queue_order AS first_price,
       (policy.body->>'target_rcs_ms')::bigint AS target_ms,
       (policy.body->>'max_rcs_ms')::bigint AS max_ms,
+      (policy.body->>'remaining_rcs_ms')::bigint AS remaining_ms,
       (policy.body->>'fallback_rows')::bigint AS fallback_rows
     FROM factory_candidates($1,0,$2,$3,$4,$5,$6,$7,$8,$9,'["open"]',$10,$14,$11,$12,$13,true) WITH ORDINALITY q
     CROSS JOIN policy
@@ -525,7 +526,7 @@ RETURNS TABLE (id text, verb text, request text, due_at text, producer text, zon
     lease = $15, lease_until = $16, leased_to = $17, leased_at = $1
   WHERE q.id IN (SELECT c.id FROM candidates c WHERE
     (c.position <= c.fallback_rows AND c.first_price IS NULL)
-    OR (c.position = 1 AND c.first_price IS NOT NULL)
+    OR (c.position = 1 AND c.first_price IS NOT NULL AND (c.remaining_ms IS NULL OR c.first_price<=c.remaining_ms))
     OR (c.barriers = 0 AND c.previous_ms < c.target_ms AND c.previous_ms + c.rcs_ms <= c.max_ms))
     AND factory_takeable(q.lease_until,q.leased_at,$1,$9)
     AND (SELECT count(DISTINCT h.lease) FROM state_compute_work h WHERE h.leased_to = $17 AND h.lease_until > $1 AND h.lease <> $15) < $18
@@ -707,6 +708,98 @@ BEGIN
       LIMIT GREATEST(1, (SELECT n FROM a)) * $4) o), (SELECT n FROM a);
 END;
 $$;
+
+-- A device's delivered work per wall millisecond. Both sync paths call this
+-- after accepting answers and returning unnamed leases. No per-device timer.
+CREATE OR REPLACE FUNCTION factory_refill(text, text, text, jsonb)
+RETURNS TABLE(demand bigint, row_cap bigint, price jsonb, pick_cap bigint)
+LANGUAGE plpgsql STABLE ROWS 1 AS $$
+DECLARE
+  dev ALIAS FOR $1;
+  eng ALIAS FOR $2;
+  stamp ALIAS FOR $3;
+  cfg ALIAS FOR $4;
+  horizon bigint := (cfg->>'horizon')::bigint;
+  low_ms bigint := (cfg->>'low')::bigint;
+  slots bigint := (cfg->>'slots')::bigint;
+  want_ms bigint := (cfg->>'want')::bigint;
+  hint bigint := (cfg->>'pace')::bigint;
+  boot bigint := (cfg->>'first')::bigint;
+  sample record;
+  held record;
+  buffer_ms double precision;
+  grant_ms double precision;
+  row_ms double precision;
+  rate double precision;
+  remaining bigint;
+  budget bigint;
+BEGIN
+  demand := (cfg->>'rows')::bigint;
+  pick_cap := (cfg->>'max')::bigint;
+  price := cfg->'rcs';
+  row_cap := greatest(1,least(demand,pick_cap));
+  IF horizon IS NULL THEN RETURN NEXT; RETURN; END IF;
+
+  -- The device/time index bounds the read to one maximum upload plus a
+  -- baseline. The oldest batch may be partial and only anchors the clock.
+  WITH recent AS MATERIALIZED (
+    SELECT a.at,a.question,a.engine,a.void,a.official,a.origin FROM record_candidate_answers a
+    WHERE a.device=dev AND a.at<=stamp AND a.at>=(cfg->>'since')
+    ORDER BY a.at DESC LIMIT coalesce((cfg->>'sample_limit')::integer,1)
+  ), observed AS MATERIALIZED (
+    SELECT a.at,CASE WHEN price IS NOT NULL THEN (SELECT p.rcs_ms FROM state_compute_rcs_prices p
+      WHERE p.engine=eng AND p.model=price->>'model' AND p.computation=a.question) END AS cost
+    FROM recent a WHERE a.engine=eng AND a.void=0 AND a.official=0 AND a.origin='native'
+      AND pg_input_is_valid(a.at,'timestamptz')
+  ), batches AS (
+    SELECT at,count(*) AS n,CASE WHEN count(cost)=count(*) THEN sum(cost) END AS cost
+    FROM observed GROUP BY at
+  ), spans AS (
+    SELECT n,cost,1000*extract(epoch FROM at::timestamptz-lag(at::timestamptz) OVER (ORDER BY at)) AS ms,
+      exp(-1000.0*extract(epoch FROM stamp::timestamptz-at::timestamptz)::float8/low_ms) AS weight
+    FROM batches
+  )
+  SELECT sum(ms*weight)/sum(n*weight) AS pace,
+    sum(cost*weight)/(sum(ms*weight) FILTER (WHERE cost IS NOT NULL)) AS speed,
+    avg(ms)+stddev_pop(ms) AS cadence
+  INTO sample FROM spans WHERE ms>0;
+
+  IF sample.pace IS NULL THEN
+    pick_cap := least(pick_cap,boot);
+    row_cap := least(pick_cap,greatest(1,demand));
+    IF hint>0 THEN row_cap := least(row_cap,greatest(1,horizon/slots/hint)); END IF;
+    RETURN NEXT; RETURN;
+  END IF;
+
+  -- A slower local measurement can shorten the buffer immediately. A fast
+  -- claim alone cannot raise observed throughput.
+  row_ms := greatest(sample.pace,hint);
+  buffer_ms := least(horizon,greatest(low_ms,slots*sample.cadence));
+  grant_ms := least(want_ms,buffer_ms/slots);
+  demand := least((cfg->>'row_max')::bigint,greatest(1,floor(want_ms/row_ms)));
+  WITH live AS MATERIALIZED (
+    SELECT CASE WHEN sample.speed IS NOT NULL THEN (SELECT p.rcs_ms FROM state_compute_rcs_prices p
+      WHERE p.engine=eng AND p.model=price->>'model' AND p.computation=s.id) END AS cost
+    FROM state_compute_scheduling s WHERE s.leased_to=dev AND s.lease_until>stamp
+  )
+  SELECT count(*) AS n,count(cost) AS priced,coalesce(sum(cost),0) AS cost INTO held FROM live;
+  row_cap := least(demand,greatest(1,floor(grant_ms/row_ms)),
+    greatest(0,greatest(1,floor(buffer_ms/row_ms))-held.n));
+  IF price IS NOT NULL AND sample.speed IS NOT NULL AND held.n=held.priced THEN
+    rate := sample.speed*sample.pace/row_ms;
+    remaining := greatest(1,floor(buffer_ms*rate))-held.cost;
+    budget := least((price->>'target_rcs_ms')::bigint,greatest(1,floor(grant_ms*rate)),remaining);
+    IF budget<=0 THEN pick_cap := 0;
+    ELSE
+      price := price || jsonb_build_object('target_rcs_ms',budget,
+        'max_rcs_ms',least((price->>'max_rcs_ms')::bigint,remaining),
+        'remaining_rcs_ms',CASE WHEN held.n>0 THEN remaining END);
+    END IF;
+  ELSE
+    price := NULL;
+  END IF;
+  RETURN NEXT;
+END $$;
 
 -- Current source intent owns zone; explicit positions retain order, while unpositioned zone promotions join the destination tail.
 CREATE OR REPLACE FUNCTION factory_restate(text) RETURNS void LANGUAGE sql AS $$
@@ -1173,8 +1266,9 @@ DECLARE
   v_holds record;
   v_head record;
   v_fair record;
+  v_budget record;
   v_short boolean;
-  v_rcs text := p #>> '{pack,rcs}';
+  v_rcs text;
   v_size bigint;
   v_next text;
   v_got jsonb;
@@ -1309,7 +1403,11 @@ BEGIN
       RETURN;
     END IF;
   END IF;
-  SELECT * INTO v_fair FROM factory_open(v_at, NULL, p #>> '{fair,asking_since}', (p #>> '{fair,per}')::bigint);
+  SELECT * INTO v_budget FROM factory_refill(v_dev,v_engine,v_at,coalesce(p->'budget',
+    jsonb_strip_nulls(jsonb_build_object('rows',p #> '{pack,by_pace}','max',p #> '{pack,max}','rcs',p #> '{pack,rcs}'))));
+  v_rcs := v_budget.price::text;
+  SELECT * INTO v_fair FROM factory_open(v_at, NULL, p #>> '{fair,asking_since}',
+    greatest((p #>> '{fair,per}')::bigint,v_budget.demand));
   IF (p #>> '{fair,cap}')::bigint <> 0 AND v_fair.asking > (p #>> '{fair,cap}')::bigint
       AND NOT (v_me.last_at IS NOT NULL AND v_me.last_at > p #>> '{fair,cap_since}') THEN
     UPDATE entity_compute_devices SET next_at = p ->> 'idle_at' WHERE id = v_dev;
@@ -1325,7 +1423,7 @@ BEGIN
     RETURN;
   END IF;
   -- WHILE WORK IS SHORT an account past its fair share (the dice are JS's) is handed nothing.
-  v_short := v_fair.open / GREATEST(1, v_fair.asking) < (p #>> '{fair,short_rows}')::bigint;
+  v_short := v_fair.open / GREATEST(1, v_fair.asking) < greatest((p #>> '{fair,short_rows}')::bigint,v_budget.demand);
   IF (v_holds.packs>0 AND v_fair.open<v_fair.asking) OR (v_short AND ((p #>> '{fair,throttle}')::boolean OR ((p ->> 'two_spares')::boolean AND v_holds.packs >= 2))) THEN
     UPDATE entity_compute_devices SET next_at = p ->> 'idle_at' WHERE id = v_dev;
     r := r || jsonb_build_object('outcome', 'idle');
@@ -1339,15 +1437,18 @@ BEGIN
       RETURN;
     END;
   END IF;
-  v_size := GREATEST(1, LEAST((p #>> '{pack,max}')::bigint, (p #>> '{pack,by_pace}')::bigint, v_fair.open / GREATEST(1, v_fair.asking)));
+  v_size := least(v_budget.row_cap,greatest(1,v_fair.open / greatest(1,v_fair.asking)));
   IF v_rcs IS NOT NULL AND NOT v_short AND NOT v_grace THEN
     v_rcs := (v_rcs::jsonb || jsonb_build_object('fallback_rows',v_size))::text;
-    v_size := LEAST((p #>> '{pack,max}')::bigint, v_fair.open / GREATEST(1, v_fair.asking));
+    v_size := least(v_budget.pick_cap,v_fair.open / greatest(1,v_fair.asking));
   ELSE
     v_rcs := NULL;
   END IF;
   IF p ? 'held_row_limit' THEN v_size := least(v_size,greatest(0,(p->>'held_row_limit')::bigint-v_holds.questions)); END IF;
-  IF v_size=0 THEN r := r || jsonb_build_object('outcome','full'); RETURN; END IF;
+  IF v_size=0 THEN
+    r := r || jsonb_build_object('outcome',CASE WHEN v_holds.questions>0 THEN 'defer_spare' ELSE 'full' END);
+    RETURN;
+  END IF;
   -- A PICK THAT WAS DEAD IS PICKED AGAIN, under the same lease, as
   -- worker/tasks.js `nextPack` does (`PICK_ROUNDS`): until the pack is full, a
   -- pick finds nothing dead, or PICK_ROUNDS picks. A row of the pick no longer owed
@@ -1407,6 +1508,10 @@ BEGIN
   r := jsonb_set(r, '{use,charge}', v_charges);
   v_got := COALESCE((SELECT jsonb_agg(t ORDER BY (t ->> 'zone')::bigint,(t ->> 'review')::boolean DESC,(t ->> 'zone_position')::bigint,t ->> 'question' COLLATE "C") FROM jsonb_array_elements(v_have) t), '[]'::jsonb);
   IF jsonb_array_length(v_got) = 0 THEN
+    IF v_holds.questions>0 AND v_rcs::jsonb->>'remaining_rcs_ms' IS NOT NULL THEN
+      r := r || jsonb_build_object('outcome','defer_spare');
+      RETURN;
+    END IF;
     UPDATE entity_compute_devices SET next_at = p ->> 'idle_at' WHERE id = v_dev;
     r := r || jsonb_build_object('outcome', CASE WHEN NOT v_grace AND factory_only_own_reviews(v_engine,v_owner,v_net) THEN 'independent' ELSE 'idle' END);
     RETURN;

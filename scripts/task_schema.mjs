@@ -79,6 +79,7 @@ export function taskSchemaSql() {
     sync.match(/CREATE OR REPLACE FUNCTION factory_moot_checks\([^]*?\$\$;/)?.[0],
     library.match(/CREATE TABLE IF NOT EXISTS entity_board_orders[^]*?END \$board_orders_grants\$;/)?.[0],
     sync.match(/CREATE OR REPLACE FUNCTION board_order_wanted\([^]*?\$\$;/)?.[0],
+    sync.match(/CREATE OR REPLACE FUNCTION factory_refill\([^]*?END \$\$;/)?.[0],
     sync.match(/CREATE OR REPLACE PROCEDURE board_sync_steps\([^]*?\$\$;/)?.[0],
     sync.match(/CREATE OR REPLACE PROCEDURE board_sync\([^]*?END \$\$;/)?.[0],
     sync.match(/CREATE OR REPLACE FUNCTION factory_restate\([^]*?\$\$;/)?.[0],

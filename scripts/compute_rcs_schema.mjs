@@ -11,6 +11,7 @@ const statements = [
     sync.match(new RegExp(`CREATE OR REPLACE FUNCTION ${name}\\([^]*?\\$\\$;`))?.[0]),
   sync.match(/CREATE OR REPLACE FUNCTION factory_pack_room\([^]*?END \$\$;/)?.[0],
   sync.match(/CREATE OR REPLACE FUNCTION factory_admit_spare\([^]*?END \$\$;/)?.[0],
+  sync.match(/CREATE OR REPLACE FUNCTION factory_refill\([^]*?END \$\$;/)?.[0],
   sync.match(/CREATE OR REPLACE PROCEDURE board_sync_steps\([^]*?\$\$;/)?.[0],
 ];
 if (statements.some(statement => !statement)) throw new Error("incomplete RCS dispatch contract");

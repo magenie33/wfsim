@@ -46,6 +46,13 @@ const queue = async (batch, ...ids) => {
 };
 const qOf = async (id) => (await L.get("SELECT q.id FROM state_compute_work q JOIN relation_task_consumers d ON d.question = q.id WHERE d.ref = ?", `${id}|standard_single_target|base`)).id;
 const answersOf = (q, v) => L.get("SELECT count(*) AS n FROM record_candidate_answers WHERE question = ? AND device = ?", q, v).then((r) => r.n);
+// Two server receipt times anchor a known device. Each answer is one real row of work.
+const deliveries = async (db, device, gap, now = Date.now()) => {
+  for (const [i, age] of [gap, 0].entries()) {
+    await db.run(`INSERT INTO record_candidate_answers(question,engine,device,owner,canon,result,work,at)
+      VALUES (?,'e1',?,?,'ok','{}',1,?)`, "sample-" + i, device, device, new Date(now-age).toISOString());
+  }
+};
 const comeBack = (v) => L.run("UPDATE entity_compute_devices SET next_at = NULL WHERE id = ?", v);
 const free = () => L.run("UPDATE state_compute_work SET lease = NULL, lease_until = NULL, leased_to = NULL, lease_prev = NULL, leased_to_prev = NULL, lease_prev_until = NULL");
 const A = "a".repeat(24), B = "b".repeat(24), C = "c".repeat(24), D = "d".repeat(24), E = "e".repeat(24);
@@ -307,6 +314,26 @@ await free(); await comeBack(E);
 await snap(1_000_000, new Date().toISOString());
 const initialSyncProc = (await dialsOf(env)).sync_proc;
 for (const proc of [0, 1]) {
+  await setDial(env, "sync_proc", proc, "fixture");
+  await free();
+  const probe = (proc ? "46" : "45").repeat(12);
+  const request = { capabilities: ["queued-pack-v1"], pace_ms: 100 };
+  const cold = await sync(probe, request);
+  check("a fast claim alone earns only a bootstrap pack on path " + proc,
+    cold.pack?.tasks.length === DIALS.pack_first.default);
+  await deliveries(L, probe, 5000);
+  const warm = await sync(probe, request);
+  check("five seconds per delivered row yields a minute of work per slot on path " + proc,
+    warm.pack?.tasks.length === 12, String(warm.pack?.tasks.length));
+  const slower = await sync(probe, { ...request, pace_ms: 20000, held: [namedPack(warm.pack)] });
+  check("a full buffer after slowdown defers only the spare on path " + proc,
+    !slower.pack && slower.spare_deferred && slower.held.length === 12 && slower.held.every(r => r.held));
+  const drained = await sync(probe, { ...request, pace_ms: 20000 });
+  check("returned leases immediately free the smaller budget on path " + proc,
+    drained.pack?.tasks.length === 3);
+  await free();
+}
+for (const proc of [0, 1]) {
   await setDial(env, 'sync_proc', proc, 'fixture');
   await free(); await comeBack(E);
   const slow = await as(E, { ...trial, pace_ms: 100000, want_ms: 600000 });
@@ -482,6 +509,7 @@ const orderSource = source.slice(source.indexOf("function boardDispatchOrder("),
   let admitted = 0;
   for (let i = 0; i < batchIds.length; i += 50) admitted += (await ask(batch, ...batchIds.slice(i, i + 50))).asked;
   await setDial(env, "settle_async", 1, "fixture");
+  await deliveries(L, uploader, 100);
   const grant = await sync(uploader, { pace_ms: 100, capabilities: ["queued-pack-v1"] });
   check("the upload fixture starts with a full live pack", admitted === 500 && grant.pack?.tasks.length === 500, JSON.stringify({ admitted, granted: grant.pack?.tasks.length }));
   if (grant.pack) {
@@ -497,7 +525,7 @@ const orderSource = source.slice(source.indexOf("function boardDispatchOrder("),
       const accepted = new Set(replay.taken);
       fixture.resultsMem = fixture.resultsMem.filter(r => !accepted.has(r.question));
     }
-    const recorded = await L.get("SELECT count(*) AS n FROM record_candidate_answers WHERE device = ?", uploader);
+    const recorded = await L.get("SELECT count(*) AS n FROM record_candidate_answers WHERE device = ? AND question NOT LIKE 'sample-%'", uploader);
     check("the two browser batches leave exactly 500 recorded answers", recorded.n === 500 && !fixture.resultsMem.length);
   }
   const holder = { proto: 8, lease: fullPack.lease, until: 42 };
@@ -883,6 +911,7 @@ const grantIds = (reply) => reply.pack?.tasks.map(task => task.identity);
   await ACCOUNTS.run("INSERT INTO entity_accounts(id,created_at) VALUES(?,?)",player,now);
   await ACCOUNTS.run("INSERT INTO relation_account_compute_devices(account,verifier,claimed_at) VALUES(?,?,?)",player,linked,now);
   const prefer=await explorationKey(pricedEnv,player);
+  await deliveries(pricedDb, stranger, 5000);
   const clear=async()=>{
     await pricedDb.run("UPDATE state_compute_work SET lease_until=NULL,leased_to=NULL,lease=NULL");
     await pricedDb.run("UPDATE entity_compute_devices SET next_at=NULL");
@@ -900,7 +929,7 @@ const grantIds = (reply) => reply.pack?.tasks.map(task => task.identity);
     check("another device cannot steal a held task or claim a preference on path "+proc,
       grantIds(other)?.[0]==="rcs-a" && !grantIds(other).includes("rcs-f"));
     await clear();
-    const publicGrant=await pilotSync({verifier:stranger,holder:prefer});
+    const publicGrant=await pilotSync({verifier:stranger,holder:prefer,pace_ms:5000});
     check("a preference never reserves work from the public on path "+proc,
       grantIds(publicGrant)?.[0]==="rcs-a" && grantIds(publicGrant).includes("rcs-f"));
     const after=await pilotSync({verifier:linked});
@@ -952,7 +981,7 @@ check("an unpriced FIFO head falls back to legacy rows without skipping it",
 pricedEnv.WFSIM_RCS_PACK_PILOT = JSON.stringify({ ...policy, expires_at: new Date(Date.now() - 1000).toISOString() });
 await pricedDb.run("UPDATE entity_compute_devices SET next_at = NULL WHERE id = ?", pilotDevice);
 await pricedDb.run("UPDATE state_compute_work SET lease_until = NULL, leased_to = NULL, lease = NULL");
-check("an expired pilot returns even enrolled clients to normal packs", grantIds(await pilotSync())?.length === pricedIds.length);
+check("an expired pilot returns an unmeasured device to a bootstrap pack", grantIds(await pilotSync())?.length === DIALS.pack_first.default);
 
 await pricedDb.run("UPDATE state_compute_work SET lease_until=NULL,leased_to=NULL,lease=NULL");
 await pricedDb.run(`INSERT INTO record_candidate_answers(question,engine,device,owner,net,canon,result,work,at)
@@ -976,6 +1005,28 @@ for (const proc of [0,1]) {
   check("an independent device receives labelled verification work on path "+proc,
     peer.pack?.tasks.length && peer.pack.tasks.every(t=>t.dispatch_phase==="verification"));
   await pricedDb.run("UPDATE entity_compute_devices SET next_at=NULL WHERE id=?","7".repeat(24));
+  await pricedDb.run("UPDATE state_compute_work SET lease_until=NULL,leased_to=NULL,lease=NULL");
+}
+
+// At 300 RCS every 45 seconds a two-minute buffer holds 800 RCS.
+// One retained 300 RCS lease leaves 500 RCS. Never skip an oversized head.
+pricedEnv.WFSIM_RCS_PACK_PILOT = JSON.stringify({ ...policy, percent: 100, expires_at: new Date(Date.now()+60000).toISOString() });
+forgetDials();
+for (const proc of [0, 1]) {
+  await setDial(pricedEnv, "sync_proc", proc, "fixture");
+  const verifier = (proc ? "82" : "81").repeat(12);
+  const clock = Date.now();
+  for (const [id, age] of [["rcs-e", 45000], ["rcs-f", 0]]) {
+    await pricedDb.run(`INSERT INTO record_candidate_answers(question,engine,device,owner,canon,result,work,at)
+      SELECT question,'e1',?,?,'ok','{}',1,? FROM relation_task_consumers WHERE ref=?`,
+      verifier, verifier, new Date(clock-age).toISOString(), id+"|standard_single_target|base");
+  }
+  const first = await pilotSync({ verifier });
+  check("measured RCS throughput bounds the first grant on path " + proc,
+    JSON.stringify(grantIds(first)) === '["rcs-a"]', JSON.stringify(grantIds(first)));
+  const spare = await pilotSync({ verifier, held: [namedPack(first.pack)] });
+  check("an oversized spare waits for the live buffer to drain on path " + proc,
+    !spare.pack && spare.spare_deferred && spare.held[0].held, JSON.stringify(grantIds(spare)));
   await pricedDb.run("UPDATE state_compute_work SET lease_until=NULL,leased_to=NULL,lease=NULL");
 }
 

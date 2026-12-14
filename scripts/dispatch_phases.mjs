@@ -19,6 +19,7 @@ async function main([command, engine]) {
       sync.match(/CREATE OR REPLACE FUNCTION factory_phase_candidates\([^]*?END \$\$;/)?.[0],
       sync.match(/CREATE OR REPLACE FUNCTION factory_candidates\([^]*?END \$function\$;/)?.[0],
       sync.match(/CREATE OR REPLACE FUNCTION factory_take_pack_rcs\([^]*?\$\$;/)?.[0],
+      sync.match(/CREATE OR REPLACE FUNCTION factory_refill\([^]*?END \$\$;/)?.[0],
       sync.match(/CREATE OR REPLACE PROCEDURE board_sync_steps\([^]*?END \$\$;/)?.[0],
     ];
     if (definitions.some(value => !value)) throw Error("incomplete dispatch phase procedures");

@@ -109,12 +109,14 @@ Run `python3 scripts/check_compute_rcs.py` for the scoped checks.
 ## Production pilot
 
 The opt-in Worker path uses the same zone ordering, eligibility and leases
-as ordinary protocol 8. It applies the RCS target to already packable tasks.
+as ordinary protocol 8. The RCS target bounds the adaptive budget in
+`docs/COMPUTE_TASKS.md`. An indivisible oversized head can start on an empty
+device. A measured spare must fit the remaining buffer.
 Whole optimization requests continue down the existing standalone dispatch
 path. Clients identify support with `queued-pack-v1`. Clients that omit it,
 including older clients, follow their existing row sizing. The pilot also
 uses row sizing during scarcity and engine grace. A missing price at the
-head uses the original row count. A missing price later in a priced pack
+head uses the row budget. A missing price later in a priced pack
 ends that pack before the missing task.
 
 Install the additive database contract emitted by

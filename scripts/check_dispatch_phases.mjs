@@ -5,6 +5,24 @@ export async function checkDispatchPhases(sql) {
   const complete = new Error("rollback dispatch fixture");
   await assert.rejects(sql.begin(async tx => {
     const at = "2026-11-01T12:00:00.000Z", until = "2026-11-01T13:00:00.000Z";
+    const sample = { rows: 500, max: 500, horizon: 600000, low: 120000, slots: 2, want: 600000,
+      pace: 100, first: 3, row_max: 500, sample_limit: 501, since: "2026-11-01T11:50:00.000Z" };
+    const budget = async (overrides = {}) => (await tx`SELECT * FROM factory_refill('speed-probe','fleet-engine',
+      ${at}::text,${JSON.stringify({...sample,...overrides})}::text::jsonb)`)[0];
+    const deliver = async (name, when, count) => tx`INSERT INTO record_candidate_answers
+      (question,engine,device,owner,canon,result,work,at)
+      SELECT ${name}::text||i,'fleet-engine','speed-probe','speed-probe','ok','{}',1,${when}
+      FROM generate_series(1,${count}::int) i`;
+    assert.equal((await budget({pace:null,rows:3})).row_cap,3);
+    await deliver("anchor","2026-11-01T11:59:00.000Z",1);
+    assert.equal((await budget()).row_cap,3,"one timestamp is only a baseline");
+    await deliver("burst","2026-11-01T11:59:10.000Z",10);
+    assert.equal((await budget()).row_cap,60,"one batch counts its ten rows over the receipt interval");
+    await deliver("slow",at,1);
+    const slower = await budget();
+    assert(slower.row_cap>1 && slower.row_cap<11,"recent slow work outweighs an earlier burst");
+    assert.equal((await budget({since:"2026-11-01T11:59:30.000Z"})).row_cap,3,"expired history cannot boost a new session");
+    await tx`DELETE FROM record_candidate_answers WHERE device='speed-probe'`;
     await tx.unsafe(`INSERT INTO entity_compute_specs(id,verb,request)
       SELECT 'fleet-'||i,'simulate','{}' FROM generate_series(1,1085)i;
       INSERT INTO entity_compute_tasks(computation,generation,created_at,reason)

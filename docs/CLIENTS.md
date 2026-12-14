@@ -434,10 +434,13 @@ The CLI keeps one protocol 8 sync in flight while it runs buffered work.
 It saves each result as it finishes. A reply can acknowledge only its
 submitted batch. Work granted during a pause is returned on the next sync.
 
-A queued client with measured pace shares the server's pack time horizon
-across its negotiated slots. Each ordinary grant is limited to at least one
-row when eligible work and room exist. The server keeps the original request
-for scarcity decisions. Priced packs keep their separate RCS budget.
+A queued client starts with at most `pack_first` rows per pack. Two distinct
+server receipt times on the same engine give the first throughput sample.
+The server shares a time budget across negotiated slots and subtracts the
+device's live leases. A slower `pace_ms` can shrink a grant immediately.
+A faster estimate needs delivered work. A full time budget can return
+`spare_deferred` while the device continues with its current pack.
+See `docs/COMPUTE_TASKS.md` for the estimator and price fallback.
 
 Successful grants have no cooldown. During scarcity the server defers
 the third grant. The `spares` dispatch control sets the negotiated depth. Existing leases drain normally. Empty grants and
@@ -465,7 +468,7 @@ Renewals and results are acknowledged, and no server-side first-pack gate is set
 | `withdrawn: [question]` | rows the clients' engine refused, withdrawn now | nothing |
 
 A pack beside an older accepted engine carries `engine`, `accepted_until` and
-`join` as in §"The engine". **Sizing**: `round(want_ms / pace_ms)` rows
+`join` as in §"The engine". For clients without queued packs, `round(want_ms / pace_ms)` rows
 (`pack_first` without a pace) governs row-based grants up to `pack8_max`. Priced
 grants use the RCS target. Both paths use the remaining room across all
 leases (1,000 held rows total). Each grant fits the available open rows

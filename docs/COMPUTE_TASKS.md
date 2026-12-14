@@ -1113,6 +1113,37 @@ queue counts remain authoritative. Restoring a full inventory report requires
 separate qualification of its captured cut membership.
 
 
+## Device throughput and refill
+
+Both protocol 8 paths call `factory_refill` when a queued client has room
+and requests work. Install the SQL from `node scripts/compute_rcs_schema.mjs`
+before the Worker. An older Worker can continue using its pack parameters.
+
+The device/time index supplies at most one full upload plus one answer
+within the shorter of the lease and pack horizons. Only native, non-void
+volunteer answers from this engine count. The oldest timestamp anchors the
+clock. Each later receipt contributes its batch size and elapsed wall time
+since the preceding receipt. Weight both by `exp(-age_ms / sync_low_ms)`.
+This measures delivered throughput including transport and idle time.
+One timestamp or expired history gives a bootstrap grant. A repeated receipt
+adds no answers. The estimate has no separate storage or effect on credit.
+
+For row sizing use the greater of measured milliseconds per row and the
+valid client estimate. Buffer time covers the mean receipt interval plus
+one population standard deviation per slot, with a floor of `sync_low_ms`
+and a ceiling of `pack8_ms`. A grant can fill one slot's share up to the
+requested time and the remaining capacity after live leases. An empty
+device can take one indivisible row. Returning unnamed leases immediately
+frees room. Spare deferral leaves the first-pack gate open.
+
+An active RCS pilot uses the weighted cost and elapsed time of completely
+priced intervals. A slower local estimate scales throughput down by the
+ratio of measured to local row time. Subtract the full reference cost of
+live leases. Unpriced leases or missing calibration use row sizing.
+The original demand and measured demand both participate in scarcity
+checks. Task order, account fairness and independent witnesses apply
+before any work is granted.
+
 ## Independent witnesses and credit
 
 Dispatch uses the current device holder and devices linked directly through a
