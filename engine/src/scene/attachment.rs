@@ -124,6 +124,12 @@ impl PreparedFire {
             round_order_by_form: equipped.round_order_by_form.clone(),
         })
     }
+
+    pub(super) fn primary_position(&self) -> Option<Vec3> {
+        let round = *self.round_order.first()?;
+        let att = self.attachments.get(round.attachment)?;
+        Some(att.read(att.profile(round.mode), att.initial_cursor).point(Vec3([0.; 3])))
+    }
 }
 
 #[wfsim_gas_macro::metered]
