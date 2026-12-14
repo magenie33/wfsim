@@ -674,6 +674,18 @@ try{
  assert.equal((await history()).rows.length,beforeOrdinary+1);
  await db.run("UPDATE record_build_inbox_payloads SET state='refused' WHERE id=?",only.request_id);
  assert.equal((await history()).rows[0].phase,'rejected');
+ // Public submission stays available even when the requested personal preference is unauthorized.
+ await db.run("INSERT INTO state_login_sessions(token_hash,account,expires_at) VALUES(?,'explorer','2000')",await sha256('expired'));
+ const privateCount=await count('record_private_explorations');
+ for(const [label,headers] of [['anonymous',{}],['expired',{cookie:'wfsim_session=expired'}],
+   ['different account',{cookie:'wfsim_session=other'}]]){
+  const attempt=await post('/api/board/submit',{...body,exploration:{profile,prefer:true}},headers);
+  assert.equal(attempt.status,200,label);
+  const result=await attempt.json();
+  assert(result.ok && result.request && !result.remembered,label);
+  assert.equal(await count('record_private_explorations'),privateCount,label+' cannot create a dispatch preference');
+  assert.equal((await requestRow(result.request)).input.record.exploration,undefined);
+ }
  console.log(JSON.stringify({ok:true,source_kinds:2,canonical_identity:normalized.id,community_witnesses:8,standard_riven:standardized.id,
   published_score:13,old_inbox_retained:true,bulk_admission_paused:true,active_cut_preserved:true,public_work_and_answers:true,
   automatic_partition:true,legacy_unadmitted_replaced:true,cancelled_execution_preserved:true,unqualified_static_retained:true,namespace_isolation:true,
