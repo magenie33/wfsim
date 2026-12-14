@@ -1833,8 +1833,9 @@ and compiler recipe match; raw paid work stays inside the fitting job.
 formats it from a complete sealed statistics sample (`demandOf`,
 worker/contribution.js), and publishes it each minute or after a new seal as
 `demand.json` to the public bucket beside the signal, kept 30 s at the edge;
-the page reads it from `cdn.wfsim.app`, and `/api/board/demand` serves the
-same object from the bucket, never working it out. Worked out per request,
+the page reads it from `cdn.wfsim.app`, and `/api/board/demand?format=queue` serves
+the same object from the bucket. See `docs/DESKTOP.md` for category-only
+readers. Worked out per request,
 each isolate and each edge would keep its own minute, and two readers would
 see two. Its `at` and `counts_at` retain the actual sealed sampling time when
 the same object is published again. `expires_at` is 120 seconds after `counts_at`;
