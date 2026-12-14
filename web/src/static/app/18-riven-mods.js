@@ -263,23 +263,25 @@ const guardianField = () =>
 const protectorField = () =>
   `<label class="check" title="${escHtml(tr("an Ancient Protector nearby covers its allies in Overguard worth 800% of their maximum health. A body with Overguard of its own is excluded by name, so this does nothing to an Eximus"))}"><input type="checkbox" data-k="ancient_protector_aura"${sim.ancient_protector_aura ? " checked" : ""}> ${escHtml(tr("Ancient Protector aura"))}</label>`;
 
-/// HOW MANY PEOPLE THE TARGET WAS BROUGHT FOR — offered only where the unit's
-/// health reads it, which today is a Demolisher and nothing else.
-///
-/// ONE PLAYER STILL FIRES. This is a HARDER TARGET, not three more guns: the
-/// arena has one shooter and always has, so what four means here is the
-/// Demolisher a full squad walks into, measured against your weapon alone. The
-/// title says so, because a control called "squad" invites the other reading.
-///
-/// THE LADDER IS THE UNIT'S. `squad_health_bonus` comes off `/api/meta` rather
-/// than being written here — a second copy of +0/+50/+100/+200 would be a
-/// second answer the day DE changes it — and it is also what decides whether
-/// this control exists at all — beside a mission's Empowered Enemies, which
-/// the squad sizes too: up to four, and the Icebind's six.
+// Squad size belongs to the shared scenario. Only a deliberate mode switch
+// chooses a fresh default. Restoring a scenario preserves a legal selection.
+const squadLimit = s => s.empowered === "icebind" ? META.squad_limits.icebind : META.squad_limits.standard;
+function normalizeSquad(s, reset = false) {
+  const limit = squadLimit(s);
+  const value = reset ? (s.empowered === "icebind" || s.empowered === "archimedea" ? limit : 1)
+    : Number(s.squad_size);
+  s.squad_size = Number.isInteger(value) ? Math.max(1, Math.min(limit, value)) : 1;
+}
 const squadField = (en) => {
-  const ladder = (en && en.squad_health_bonus) || [];
-  const most = Math.max(ladder.length, sim.empowered === "icebind" ? 6 : sim.empowered === "archimedea" ? 4 : 0);
-  if (most < 2) return "";
+  const ladder = en?.squad_health_bonus || [];
+  const mission = sim.empowered === "icebind" || sim.empowered === "archimedea";
+  const affected = unit => unit?.squad_health_bonus?.length > 1 ||
+    (empowermentOf(sim) === "steel_path" && unit?.steel_path_persistent_spawn);
+  if (!mission && !affected(en)) {
+    const other = new Set((sim.formation || []).map(f => f.enemy));
+    if (!other.size || !allEnemies().some(unit => other.has(unit.id) && affected(unit))) return "";
+  }
+  const most = squadLimit(sim);
   const opts = Array.from({ length: most }, (_, i) => ladder.length ? ladder[Math.min(i, ladder.length - 1)] : 0)
     .map((bonus, i) => {
       const n = i + 1;
@@ -290,7 +292,7 @@ const squadField = (en) => {
     })
     .join("");
   return `<label title="${escHtml(tr("the target a squad of this size meets — it is a fatter enemy, not more guns: one weapon still fires, and what is ranked is how much of it yours takes off"))}">${
-    escHtml(tr("Squad"))} <select data-k="squad_size" data-num>${opts}</select></label>`;
+    escHtml(tr("Squad"))} <select data-k="squad_size" data-num="1">${opts}</select></label>`;
 };
 /// SOLO UNLESS SAID, which is what every fight in this app has always been.
 const squadOf = () => Number(sim.squad_size) || 1;

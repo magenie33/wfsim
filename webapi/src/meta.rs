@@ -809,6 +809,7 @@ pub fn meta_json() -> Value {
                 // Eximus box only where an Eximus exists: a control that cannot
                 // change the answer is a claim that it can.
                 "squad_health_bonus": e.squad_health_bonus,
+                "steel_path_persistent_spawn": e.steel_path_persistent_spawn,
                 // What the TARGET PICKER searches and shows. A name alone is
                 // not enough to pick between units that differ in the two
                 // things a build cares about — who they belong to and what
@@ -960,6 +961,10 @@ pub fn meta_json() -> Value {
             .map(|c| (c.to_string(), json!(mods_json(&wfsim_engine::data::mods::class_pool(c)))))
             .collect::<serde_json::Map<String, Value>>(),
         "enemies": enemies,
+        "squad_limits": {
+            "standard": crate::fight::STANDARD_SQUAD_MAX,
+            "icebind": crate::fight::ICEBIND_SQUAD_MAX,
+        },
         // OUR RIVEN STAT ID → THE SLUG AN AUCTION SEARCH FILTERS ON. The page
         // sends the stats a riven actually rolled, so the link lands on the
         // rivens that compete with the one on screen instead of on every

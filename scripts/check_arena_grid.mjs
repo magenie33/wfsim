@@ -251,6 +251,58 @@ for (const p of r.probes) {
     near(p.other, 2, 0) && near(p.blockedOther, p.blocked[0] + 1, p.blocked[1]) && Math.abs(Math.hypot(p.blockedOther[0] - 12, p.blockedOther[1] - 2) - .5) < .01, JSON.stringify(p));
 }
 
+const squad = await evaluate(`(async () => {
+  const field = key => document.querySelector('#sim-target [data-k="'+key+'"]');
+  const change = async (key,value) => {
+    const el = field(key);
+    if (!el) return;
+    el.value = value;
+    el.dispatchEvent(new Event('change',{bubbles:true}));
+    await loadTargetStats();
+    await new Promise(resolve=>setTimeout(resolve,80));
+  };
+  writeScenarioFields({enemy:'angst',level:1000,steel_path:false,empowered:'icebind',squad_size:1,
+    formation:[],player_at:[0,0],target_at:[0,5]});
+  renderSim(); await loadTargetStats();
+  const card = () => $('sim-target-pick').textContent;
+  const inspect = () => document.querySelector('#sim-target-arena .ai-who')?.textContent;
+  const cv = document.querySelector('#sim-target-arena .arc-cv');
+  cv.setPointerCapture=()=>{};
+  const rect=cv.getBoundingClientRect(),[x,y]=$('sim-target-arena').__arena.px(sim.target_at);
+  for(const type of ['pointerdown','pointerup']) cv.dispatchEvent(new PointerEvent(type,{
+    clientX:rect.left+x,clientY:rect.top+y,pointerId:1,button:0,bubbles:true,cancelable:true}));
+  const before = [card(),inspect(),targetStats.by.angst.health];
+  await change('squad_size','6');
+  const req=currentSimulationRequest({runs:1,duration:1});
+  const fight=await api('/api/simulate',req);
+  const meta=enemyMeta(enemyCard('angst'));
+  const out={number:sim.squad_size===6 && req.squad_size===6 && snapshotScenario().squad_size===6,
+    updated:card()!==before[0] && inspect()!==before[1] && card().includes(meta) && inspect()?.includes(meta),
+    matches:fight.target?.empowered?.squad_size===6 && fight.target.health===targetStats.by.angst.health && fight.target.health>before[2]};
+  await change('empowered','steel_path');
+  out.steel=sim.squad_size===1 && field('squad_size')?.options.length===4 && field('squad_size').value==='1';
+  const solo=targetStats.by.angst.health;
+  await change('squad_size','4');
+  out.scaled=sim.squad_size===4 && targetStats.by.angst.health>solo;
+  await change('empowered','icebind');
+  out.ice=sim.squad_size===6 && field('squad_size').value==='6';
+  await change('empowered','archimedea');
+  out.arch=sim.squad_size===4 && field('squad_size').value==='4';
+  const full = targetStats.by.angst.shield;
+  await change('squad_size','1');
+  out.archSolo=targetStats.by.angst.shield<full && card().includes(enemyMeta(enemyCard('angst')));
+  await change('empowered','none');
+  out.none=sim.squad_size===1 && !field('squad_size');
+  writeScenarioFields({enemy:'crewman',steel_path:true,formation:[{at:[1,5],enemy:'angst'}],squad_size:2});
+  renderSim();
+  out.formation=field('squad_size')?.value==='2';
+  applyScenario({...snapshotScenario(),empowered:'icebind',steel_path:false,squad_size:'3'});
+  out.legacy=sim.squad_size===3 && theFight().squad_size===3;
+  return out;
+})()`);
+for (const key of ['number','updated','matches','steel','scaled','ice','arch','archSolo','none','formation','legacy'])
+  check('squad control: '+key,squad[key]===true,JSON.stringify(squad));
+
 const readouts = await evaluate(`(async () => {
   const savedSim = sim, savedApi = api;
   const calls = [];

@@ -141,8 +141,12 @@ function setScenarioFields(patch) {
 /// the panel resolving against the old player. A null DELETES the key: an
 /// absent key is what the server reads as "unset", a null is not.
 function writeScenarioFields(patch) {
+  const previousMode = empowermentOf(sim);
   for (const [k, v] of Object.entries(patch)) {
     if (v === null) delete sim[k]; else sim[k] = v;
+  }
+  if ("squad_size" in patch || previousMode !== empowermentOf(sim)) {
+    normalizeSquad(sim, !("squad_size" in patch));
   }
   // An explicit "yes, Eximus" cannot follow you onto a unit that has no Eximus
   // variant — the fight would be refused. Dropping it back to null hands the

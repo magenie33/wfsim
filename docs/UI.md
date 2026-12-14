@@ -7,6 +7,12 @@ Data-loading placeholders use `loadingHtml` and the boot screen's three-dot
 animation. Each section keeps its loaded content visible while another request
 finishes. Reduced motion disables the dots' animation.
 
+The simulator and optimizer share a numeric squad size. A saved decimal
+count in a string is restored as a number within the mission limit. The Squad
+selector appears for empowered missions, enemy health ladders and Steel Path
+persistent spawns, including units in the formation. Changing the count
+refreshes the target card and arena inspector from the same target response.
+
 ## Every scenario has ONE core metric, and nothing on the page names it
 
 What a run is judged by is a term of the SCENARIO. The metrics are declared
