@@ -2,7 +2,7 @@
 
 Localized names: zh: 长鞭利爪 · tc: 長鞭利爪 · ko: 윕클로 · pt: Chicote Afiado · es: Látigo garra · ru: Когтехлыст
 
-Exalted Weapon · Exalted · Mastery Rank 0. 0 base damage (impact 0), 25% crit chance, 2x crit multiplier, 20% status chance.
+Exalted Weapon · Exalted · Mastery Rank 0. 0 base damage (impact 0), 25% crit chance, 2x crit multiplier, 25% status chance.
 
 Current published rankings and revisions: https://wfsim.app/api/board/pages/catalog?weapon=whipclaw
 

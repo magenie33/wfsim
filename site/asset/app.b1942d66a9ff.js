@@ -69,22 +69,22 @@ addEventListener("message", (e) => {
 // and anything volatile in it rewrites every one of them on every build: a
 // clock did it once per run, a commit sha does it once per commit, and both
 // bury the diffs that matter under 386 identical one-line changes.
-const BUILD_ID = "5fd841d2";
+const BUILD_ID = "b044d3c6";
 // …AND WHICH COMMIT, for a human reading the footer. It is NOT part of the
 // guard and never goes into the HTML: it changes on every commit, including the
 // ones that touch nothing this page serves. Drawn at boot instead.
-const BUILD_SHA = "ae944cde+";
+const BUILD_SHA = "2f9c2b04+";
 /// …AND WHICH RELEASE — the one identifier that is comparable ACROSS SHELLS.
 ///
 /// `BUILD_ID` covers this file and the markup; a release covers the engine
 /// module too, which is where two clients disagreeing about a NUMBER actually
 /// differ. When a reader says "the desktop gives me something else", this is
 /// the string that answers it, so every shell prints it — docs/DISTRIBUTION.md.
-const RELEASE_ID = "2d5f7ed156b6";
+const RELEASE_ID = "a69ff4a4df15";
 /// …AND WHICH ENGINE: a digest of the code and data a number is computed from
 /// (`engine_id` in the site build), which two results must share to be compared
 /// run by run. Translations are not in it. The dev server's is `dev`.
-const ENGINE_ID = "7e4f2fd1dd66";
+const ENGINE_ID = "2e8629d51625";
 
 /// WHAT THIS REPOSITORY HOLDS, COUNTED BY THE BUILD.
 ///
@@ -1297,17 +1297,17 @@ const LOAD_CAUSES = ["glue", "network", "http", "cut", "compile", "memory", "dat
 /// THE ENGINE IS DOWNLOADED AND COMPILED ONCE A PAGE, and every worker is handed
 /// the compiled module — docs/WASM.md §"One engine a page". `build_site_app.py`
 /// writes in the hashed names and the size; the dev server serves no workers.
-const ENGINE_WASM = "/pkg/wfsim_wasm_bg.640aa2236d6c.wasm";
+const ENGINE_WASM = "/pkg/wfsim_wasm_bg.0ab6b36e3328.wasm";
 /// …AND ITS DATA: the module is code, and these packs are installed into every
 /// instance before its first call (docs/WASM.md §"Code and data"), so a data
 /// edit is a new pack and the module stays cached.
-const ENGINE_PACKS = ["/pkg/pack.data.16af97aa8721.json"];
+const ENGINE_PACKS = ["/pkg/pack.data.360ede3ea567.json"];
 /// The module's and the packs' bytes together, for the boot screen.
-const ENGINE_WASM_BYTES = 15956894;
+const ENGINE_WASM_BYTES = 15957970;
 /// THE ANSWERS THE BUILD ALREADY KNOWS, path to file (scripts/engine_views.mjs):
 /// a page reads its catalog from these and draws before the engine has
 /// downloaded, which then only has to be there by the first computation.
-const ENGINE_VIEWS = {"/api/meta": "/pkg/meta.9c78554261b2.json", "/api/i18n/names": "/pkg/i18n.names.34d5c4604af4.json", "/api/i18n/es": "/pkg/i18n.es.754350246a1d.json", "/api/i18n/es/cards": "/pkg/i18n.es.cards.7bd39d406b4b.json", "/api/i18n/ja": "/pkg/i18n.ja.783791438138.json", "/api/i18n/ja/cards": "/pkg/i18n.ja.cards.c539e55ff8e2.json", "/api/i18n/ko": "/pkg/i18n.ko.a36093b1c505.json", "/api/i18n/ko/cards": "/pkg/i18n.ko.cards.8a3d2f96a9d5.json", "/api/i18n/pt": "/pkg/i18n.pt.30738149c69c.json", "/api/i18n/pt/cards": "/pkg/i18n.pt.cards.113ccdbe7355.json", "/api/i18n/ru": "/pkg/i18n.ru.5f014b9863f0.json", "/api/i18n/ru/cards": "/pkg/i18n.ru.cards.fb6cfcc98aad.json", "/api/i18n/tc": "/pkg/i18n.tc.2eca9a4146bd.json", "/api/i18n/tc/cards": "/pkg/i18n.tc.cards.2bbb46ffce1b.json", "/api/i18n/zh": "/pkg/i18n.zh.fb733a464a6d.json", "/api/i18n/zh/cards": "/pkg/i18n.zh.cards.aa78c754110f.json", "/api/warframe/catalog": "/pkg/warframes.8c95b4133bdd.json", "/api/catalogue": "/pkg/catalogue.ad702e06d824.json"};
+const ENGINE_VIEWS = {"/api/meta": "/pkg/meta.604d324b901a.json", "/api/i18n/names": "/pkg/i18n.names.34d5c4604af4.json", "/api/i18n/es": "/pkg/i18n.es.754350246a1d.json", "/api/i18n/es/cards": "/pkg/i18n.es.cards.7bd39d406b4b.json", "/api/i18n/ja": "/pkg/i18n.ja.783791438138.json", "/api/i18n/ja/cards": "/pkg/i18n.ja.cards.c539e55ff8e2.json", "/api/i18n/ko": "/pkg/i18n.ko.a36093b1c505.json", "/api/i18n/ko/cards": "/pkg/i18n.ko.cards.8a3d2f96a9d5.json", "/api/i18n/pt": "/pkg/i18n.pt.30738149c69c.json", "/api/i18n/pt/cards": "/pkg/i18n.pt.cards.113ccdbe7355.json", "/api/i18n/ru": "/pkg/i18n.ru.5f014b9863f0.json", "/api/i18n/ru/cards": "/pkg/i18n.ru.cards.fb6cfcc98aad.json", "/api/i18n/tc": "/pkg/i18n.tc.2eca9a4146bd.json", "/api/i18n/tc/cards": "/pkg/i18n.tc.cards.2bbb46ffce1b.json", "/api/i18n/zh": "/pkg/i18n.zh.fb733a464a6d.json", "/api/i18n/zh/cards": "/pkg/i18n.zh.cards.aa78c754110f.json", "/api/warframe/catalog": "/pkg/warframes.8c95b4133bdd.json", "/api/catalogue": "/pkg/catalogue.ad702e06d824.json"};
 /// A DOWNLOAD THAT RECEIVES NOTHING FOR THIS LONG IS CUT, so a stalled line ends
 /// in a failure the lanes can report rather than in lanes that wait for ever.
 const ENGINE_STALL_MS = 60_000;
@@ -1420,7 +1420,7 @@ async function enginePack(url) {
 /// is sent as its address instead, and that worker fetches its own; the packs
 /// always travel as bytes.
 function spawnEngine() {
-  const w = new Worker("/asset/worker.5a7245d25557.js");
+  const w = new Worker("/asset/worker.67b39a47e66c.js");
   const failed = err => {
     w.terminate();
     w.dispatchEvent(new ErrorEvent("error", { message: String(err?.message || err), cancelable: true }));
@@ -15443,9 +15443,7 @@ const presetActiveKey = (d, w) =>
 /// EVERY STORED ENTRY CARRIES AN `id`, and the id is what makes it the same
 /// entry on another device: every device has a "preset 1", so a name cannot
 /// be what a sync matches on. Opaque, never shown, never changed by a rename.
-/// `randomUUID` exists only in a secure context; the fallback is as unique here.
-const presetNewId = () => (crypto.randomUUID ? crypto.randomUUID()
-  : Date.now().toString(36) + Math.random().toString(36).slice(2));
+const presetNewId = () => randomId();
 /// Gives each entry that has none, or shares one with an earlier entry, an id
 /// of its own — IN PLACE, because the caller goes on holding these objects.
 /// True when it minted any. RIVENS ARE NOT MINTED HERE: a card's id is what a
@@ -23935,6 +23933,19 @@ const USER_TASK_EXECUTORS = new Map([["local", {
   run: (task, type, execution) => type.execute(task, execution),
 }]]);
 const USER_TASK_TERMINAL = new Set(["succeeded", "failed", "cancelled"]);
+// Client IDs use UUID v4 when Web Crypto is available.
+function randomId() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+    const b = new Uint8Array(16);
+    crypto.getRandomValues(b);
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  }
+  return Date.now().toString(36) + "-" + Math.random().toString(36).slice(2) + "-" + Math.random().toString(36).slice(2);
+}
 const taskClone = (value) => JSON.parse(JSON.stringify(value));
 const taskInstant = () => new Date().toISOString();
 const taskSources = task => task.sources?.length ? task.sources : [{ id: task.id, origin: task.origin, created_at: task.created_at }];
@@ -24276,8 +24287,8 @@ class UserTaskQueue {
       if (captured.board) captured.board = computationReferences(captured.board, normalized.aliases);
       if (type.validate) type.validate(frozen);
       const computation = await computationId(taskVerb(kind), taskIdentityInput(kind,frozen,captured));
-      const source = { id: crypto.randomUUID(), origin: captured, created_at: taskInstant() };
-      return { id: crypto.randomUUID(), computation, sources: [source], schema: 1, kind, destination, request: frozen,
+      const source = { id: randomId(), origin: captured, created_at: taskInstant() };
+      return { id: randomId(), computation, sources: [source], schema: 1, kind, destination, request: frozen,
         request_schema: type.schema, origin: captured, engine: this.engine,
         state: "queued", generation: 0, attempt: null, progress: null,
         result_ref: null, error: null, created_at: taskInstant(), updated_at: taskInstant(), completed_at: null };
@@ -24314,7 +24325,7 @@ class UserTaskQueue {
     await this.lock(`task:${id}`, () => this.change((state) => {
       const task = this.find(state, id);
       if (USER_TASK_TERMINAL.has(task.state)) return;
-      if (task.destination !== "local") (state.commands ||= []).push({ id: crypto.randomUUID(), action: "cancel", destination: task.destination,
+      if (task.destination !== "local") (state.commands ||= []).push({ id: randomId(), action: "cancel", destination: task.destination,
         remote: task.remote_command || task.attempt, delivered_at: null });
       Object.assign(task, { state: "cancelled", generation: task.generation + 1,
         updated_at: taskInstant(), completed_at: taskInstant() });
@@ -24330,7 +24341,7 @@ class UserTaskQueue {
       if (!type || !this.executors.get(task.destination || "local")?.supports(type) || task.request_schema !== type.schema) throw new Error("This task type cannot run here.");
       const held = state.tasks.find(row => row.id !== id && row.computation === task.computation && (["queued", "running"].includes(row.state) || state.events?.some(event => event.task === row.id && !event.delivered_at)));
       if (held) {
-        (held.sources ||= taskSources(held)).push({ id: crypto.randomUUID(), origin: taskClone(task.origin), created_at: taskInstant() });
+        (held.sources ||= taskSources(held)).push({ id: randomId(), origin: taskClone(task.origin), created_at: taskInstant() });
         return held;
       }
       Object.assign(task, { state: "queued", generation: task.generation + 1, attempt: null,
@@ -24420,7 +24431,7 @@ class UserTaskQueue {
         Object.assign(task, { state: "interrupted", error: "The request schema changed. Run this calculation again from its page.", updated_at: taskInstant() });
         return { skipped: true };
       }
-      Object.assign(task, { submitted_engine: task.submitted_engine || task.engine, engine: this.engine, state: "running", attempt: crypto.randomUUID(), generation: task.generation + 1, updated_at: taskInstant() });
+      Object.assign(task, { submitted_engine: task.submitted_engine || task.engine, engine: this.engine, state: "running", attempt: randomId(), generation: task.generation + 1, updated_at: taskInstant() });
       return task;
     });
     if (!task) return false;
@@ -24477,7 +24488,7 @@ class UserTaskQueue {
       if (!executor?.accept || !executor.supports(this.types.get(task.kind))) throw new Error("This task cannot be transferred.");
       if (USER_TASK_TERMINAL.has(task.state)) throw new Error("This task has already finished.");
       if (task.destination === destination) return null;
-      task.handoff ||= { command: crypto.randomUUID(), destination };
+      task.handoff ||= { command: randomId(), destination };
       return task;
     }));
     if (!task) return;
@@ -24486,12 +24497,12 @@ class UserTaskQueue {
     await this.lock(`task:${id}`, () => this.change((state) => {
       const held = state.tasks.find((row) => row.id === id);
       if (held && !USER_TASK_TERMINAL.has(held.state) && held.handoff?.command === task.handoff.command) {
-        if (held.destination !== "local") (state.commands ||= []).push({ id: crypto.randomUUID(), action: "cancel", destination: held.destination,
+        if (held.destination !== "local") (state.commands ||= []).push({ id: randomId(), action: "cancel", destination: held.destination,
           remote: held.remote_command || held.attempt, delivered_at: null });
         Object.assign(held, { state: "queued", destination, remote_command: accepted.id, attempt: null, generation: held.generation + 1,
           handoff: null, error: null, updated_at: taskInstant() });
         transferred = true;
-      } else (state.commands ||= []).push({ id: crypto.randomUUID(), action: "cancel", destination, remote: accepted.id, delivered_at: null });
+      } else (state.commands ||= []).push({ id: randomId(), action: "cancel", destination, remote: accepted.id, delivered_at: null });
     }));
     if (transferred) this.controllers.get(id)?.abort();
     this.deliverCommands(); this.wake();
@@ -27426,7 +27437,7 @@ USER_TASK_EXECUTORS.set("community", {
     await userTasks.change((state) => {
       const row = state.tasks.find((row) => row.id === task.id);
       if (row?.attempt === task.attempt && row.state === "running") row.remote_command = id;
-      else (state.commands ||= []).push({ id: crypto.randomUUID(), destination: "community", remote: id, action: "cancel", delivered_at: null });
+      else (state.commands ||= []).push({ id: randomId(), destination: "community", remote: id, action: "cancel", delivered_at: null });
     });
     for (;;) {
       if (execution.signal.aborted) { userTasks.deliverCommands(); throw new Error("Cancelled"); }
@@ -28190,7 +28201,7 @@ async function submitSavedAppraisals(ids, ruler, destination = "local", capture 
   const boardUpload = boardConsent() === "yes";
   const saved = taskClone((capture?.cards || loadPresetList(RIVENS, weapon)).filter((card) => ids.includes(card.id)));
   if (!saved.length) throw new Error("Select at least one saved riven.");
-  const batch = crypto.randomUUID(), queue = await initUserTasks();
+  const batch = randomId(), queue = await initUserTasks();
   const entries = [];
   for (const card of saved) {
     const resolved = await api("/api/riven", { weapon, ...card.state });
@@ -31588,7 +31599,7 @@ async function runSim() {
     preset_name: presetLabel(activeBuild), scenario_name: presetLabel(scenario),
     board: officialBuildActive() ? null : taskClone(boardPayload()) };
   const submitting = simulationContextId(origin.context);
-  const submission = crypto.randomUUID();
+  const submission = randomId();
   simulationSubmitting.set(submitting, submission);
   const accepted = () => { if (simulationSubmitting.get(submitting) === submission) simulationSubmitting.delete(submitting); };
   boardState = ""; boardOnBoard = null;
