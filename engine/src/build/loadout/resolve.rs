@@ -1106,7 +1106,7 @@ pub fn resolve_for(
                 }
                 // Conditional buff at its assumed-max total — applied only under
                 // AssumedMax (panel/optimizer); emergent leaves it to the sim.
-                ModEffect::CondBuff(bucket, v) => {
+                ModEffect::CondBuff { bucket, value: v, .. } => {
                     if policy == StackPolicy::AssumedMax {
                         match bucket {
                             CondBucket::BaseDamage => base_damage += v,

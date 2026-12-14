@@ -466,6 +466,12 @@ const fight = await evaluate(`(async () => {
   out.off = await window.wfsim.do("simulator.trigger.set", { id: g.triggers[0].id, off: true });
   out.offSeen = (sim.buff_triggers_off || []).includes(g.triggers[0].id);
   out.on = await window.wfsim.do("simulator.trigger.set", { id: g.triggers[0].id, off: false });
+  const ef0 = (out.triggers.effects || [])[0];
+  if (ef0) {
+    await window.wfsim.do("simulator.trigger.set", { id: ef0.id, off: true });
+    out.atomicSeen = (sim.buff_triggers_off || []).includes(ef0.id);
+    await window.wfsim.do("simulator.trigger.set", { id: ef0.id, off: false });
+  }
   out.extra = await window.wfsim.do("simulator.extra.set", { stat: "crit_chance", percent: 30 });
   out.extraSeen = (sim.extra_stats || {}).crit_chance === 0.3;
   out.extraOff = await window.wfsim.do("simulator.extra.set", { stat: "crit_chance", percent: null });

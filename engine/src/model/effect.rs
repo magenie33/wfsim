@@ -451,7 +451,12 @@ pub enum ModEffect {
     /// `StackPolicy::AssumedMax` (the panel/optimizer's optimistic view); the
     /// emergent sim leaves it to the timeline. For triggered-buff mods whose
     /// trigger isn't event-modeled (on_ability_cast / on_reload / on_hit / …).
-    CondBuff(CondBucket, f64),
+    CondBuff {
+        bucket: CondBucket,
+        value: f64,
+        trigger: &'static str,
+        duration: f64,
+    },
     /// Galvanized Diffusion's on-kill multishot stacks.
     OnKillMultishot {
         per_stack: f64,

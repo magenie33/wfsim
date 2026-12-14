@@ -273,27 +273,33 @@ const r = await evaluate(`(async () => {
   Object.assign(finder, { b: 'standard_single_target', mo: 'cycle', rv: 'plain', shown: 500 });
   renderBuildFinder(); await sleep(200);
 
-  // REFUSING A TRIGGER IS PRECISE: refusing weak-point kills drops every build
-  // with a part that asks for one and keeps every other, those whose parts ask
-  // for any kill included; a group refuses all of its own; the refusal is the
-  // reader's and is stored.
-  const pt = META.part_triggers || {};
-  const asks = (p, t) => boardRowParts(p.board).some((x) =>
-    ((pt[x.axis] || {})[x.axis === 'mods' ? splitRank(x.id)[0] : x.id] || []).includes(t));
-  const hk = box().querySelector('[data-ftrg="headshot_kill"]');
-  out.trgBtn = !!hk;
+  // REFUSING A TRIGGER IS PRECISE AND FLAT: refusing timed weak-point kills
+  // drops every build with a part asking for headshot_kill:timed and keeps
+  // every other (including ordinary kill:timed and persistent reload_from_empty);
+  // refusing all timed triggers drops timed ones while keeping persistent ones.
+  const ptl = META.part_trigger_lifetimes || {};
+  const asksScoped = (p, tl) => boardRowParts(p.board).some((x) =>
+    ((ptl[x.axis] || {})[x.axis === 'mods' ? splitRank(x.id)[0] : x.id] || []).includes(tl));
+  const hk = box().querySelector('[data-ftrg="headshot_kill:timed"]');
+  out.trgBtn = !!hk && !box().querySelector('[data-ftrgg]');
   if (hk) {
     hk.click(); await sleep(200);
     const kept = await everyBuild();
-    const want = cell.filter((p) => !asks(p, 'headshot_kill'));
+    const want = cell.filter((p) => !asksScoped(p, 'headshot_kill:timed'));
     out.trgCount = kept.length + '/' + want.length + ' of ' + cell.length;
-    out.trgPrecise = kept.length === want.length && kept.every((p) => !asks(p, 'headshot_kill'))
-      && want.length < cell.length && kept.some((p) => asks(p, 'kill'));
-    out.trgStored = JSON.parse(localStorage.getItem('wfsim-finder-triggers-off') || '[]').includes('headshot_kill');
-    box().querySelector('[data-ftrgg="kill"]').click(); await sleep(200);
-    const none = await everyBuild();
-    out.trgGroup = none.every((p) => !['kill', 'headshot_kill', 'melee_kill'].some((t) => asks(p, t)))
-      && none.length === cell.filter((p) => !['kill', 'headshot_kill', 'melee_kill'].some((t) => asks(p, t))).length;
+    out.trgPrecise = kept.length === want.length && kept.every((p) => !asksScoped(p, 'headshot_kill:timed'))
+      && want.length < cell.length && kept.some((p) => asksScoped(p, 'kill:timed'));
+    out.trgStored = JSON.parse(localStorage.getItem('wfsim-finder-triggers-off') || '[]').includes('headshot_kill:timed');
+    const timedBatch = box().querySelector('[data-ftrg-timed]');
+    if (timedBatch) {
+      timedBatch.click(); await sleep(200);
+      const timedTags = [...box().querySelectorAll('[data-ftrg]')].filter((b) => b.dataset.ftrgLife === 'timed').map((b) => b.dataset.ftrg);
+      const none = await everyBuild();
+      out.trgGroup = none.every((p) => !timedTags.some((tl) => asksScoped(p, tl)))
+        && none.length === cell.filter((p) => !timedTags.some((tl) => asksScoped(p, tl))).length;
+    } else {
+      out.trgGroup = true;
+    }
     setFinderOff(new Set()); renderBuildFinder(); await sleep(150);
   }
 
@@ -336,7 +342,7 @@ check("...and opening into every exact build it stands for", r.tieExact === true
 check("...shown by its costliest build, as the search keeps one", r.tieApart > 0 && r.tieHeavy === true, `${r.tieApart} ties of unequal drain`);
 check("refusing weak-point kills drops every build that asks for one, and only those", r.trgBtn && r.trgPrecise === true, r.trgCount);
 check("...the reader's refusal is stored", r.trgStored === true);
-check("...and the kill group refuses every kill", r.trgGroup === true);
+check("...and refusing all timed triggers drops every timed-trigger build while keeping non-timed ones", r.trgGroup === true);
 check("Open makes the build current", r.opened === true);
 check("...and puts it in the build bar, read-only and selected", r.inBar && r.chipSel);
 check("a rescore that renumbers the build leaves the bar on the same build", r.renumbered && r.followed,

@@ -420,8 +420,23 @@ pub(crate) fn mod_not_here(id: &str, weapon: &WeaponInfo, evos: &[&str]) -> Stri
 /// not a second weapon. Absent or unknown leaves the
 /// weapon on its own column, which is the one its fields state.
 pub(crate) fn base_for(v: &Value, id: &str, evos: &[&str]) -> WeaponBase {
+    base_for_denied(v, id, evos, &[])
+}
+
+pub(crate) fn base_for_denied(
+    v: &Value,
+    id: &str,
+    evos: &[&str],
+    denied: &[String],
+) -> WeaponBase {
     let asm = assembly_of(v, id);
-    let mut b = WeaponBase::from_data_assembled(id, true, evos, asm.as_ref());
+    let mut b = if denied.is_empty() {
+        WeaponBase::from_data_assembled(id, true, evos, asm.as_ref())
+    } else {
+        WeaponBase::from_data_assembled_filtered(id, true, evos, asm.as_ref(), |eid, idx, e| {
+            crate::buffs::keep_evo_clause(denied, eid, idx, e)
+        })
+    };
     let dep = get_str(v, "deployment", "");
     if !dep.is_empty() {
         wfsim_engine::data::weapons::apply_deployment(&mut b, id, dep);

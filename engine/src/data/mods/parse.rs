@@ -579,7 +579,17 @@ pub(super) fn effect(id: &str, v: &Value) -> Option<ModEffect> {
                             return Some(wrap(ModEffect::Indirect(stat, v)));
                         }
                     };
-                    ModEffect::CondBuff(bucket, per * stacks.max(1) as f64)
+                    let trig = crate::data::buff_events::ALL
+                        .iter()
+                        .map(|(t, _)| *t)
+                        .find(|t| *t == trigger)
+                        .unwrap_or("ability_cast");
+                    ModEffect::CondBuff {
+                        bucket,
+                        value: per * stacks.max(1) as f64,
+                        trigger: trig,
+                        duration: dur,
+                    }
                 }
             })
         }

@@ -65,6 +65,44 @@ pub struct ArcaneDef {
 }
 
 impl ArcaneDef {
+    /// Parsed effect clauses in YAML declaration order.
+    pub fn effects(&self) -> &[ArcEffect] {
+        &self.effects
+    }
+
+    /// Resolve this arcane at `rank` after filtering individual effect clauses.
+    pub fn fx_filtered(
+        &self,
+        rank: u32,
+        policy: StackPolicy,
+        traits: &[&str],
+        tenno: &crate::data::tenno::Tenno,
+        mut keep: impl FnMut(usize, &ArcEffect) -> bool,
+    ) -> ArcaneFx {
+        if self.effects.iter().enumerate().all(|(i, e)| keep(i, e)) {
+            return self.fx(rank, policy, traits, tenno);
+        }
+        let mut filtered = self.clone();
+        let mut enervate_kept = true;
+        filtered.effects = self
+            .effects
+            .iter()
+            .enumerate()
+            .filter(|(i, e)| {
+                let ok = keep(*i, e);
+                if matches!(e, ArcEffect::Elsewhere(t) if t == "on_hit") && !ok {
+                    enervate_kept = false;
+                }
+                ok
+            })
+            .map(|(_, e)| e.clone())
+            .collect();
+        if !enervate_kept {
+            filtered.perk = None;
+        }
+        filtered.fx(rank, policy, traits, tenno)
+    }
+
     /// Does this arcane have an effect the sim knowingly does NOT model?
     ///
     /// `describe_at` already emitted "not modeled", but the card prefers DE's
@@ -440,6 +478,22 @@ impl ArcaneDef {
         fx
     }
 
+    /// Display line for a single effect clause `idx` at `rank`.
+    pub fn describe_effect_at(&self, idx: usize, rank: u32) -> Option<String> {
+        let rank = rank.min(self.max_rank);
+        let e = self.effects.get(idx)?;
+        if self.perk.as_deref() == Some("secondary_enervate")
+            && matches!(e, ArcEffect::Elsewhere(t) if t == "on_hit")
+        {
+            return Some(format!(
+                "On Hit: +10% flat Crit Chance per stack (resets after {} big crit{})",
+                rank + 1,
+                if rank == 0 { "" } else { "s" }
+            ));
+        }
+        self.format_one_effect(e, rank)
+    }
+
     /// Display lines at a rank — OUR statement of what the model computes
     /// (mirrors [`crate::model::ModEffect::describe`]).
     pub fn describe_at(&self, rank: u32) -> Vec<String> {
@@ -454,8 +508,17 @@ impl ArcaneDef {
             ));
         }
         for e in &self.effects {
-            let at = |sc: &Scale| sc.at(rank, self.max_rank);
-            match e {
+            if let Some(line) = self.format_one_effect(e, rank) {
+                out.push(line);
+            }
+        }
+        out
+    }
+
+    fn format_one_effect(&self, e: &ArcEffect, rank: u32) -> Option<String> {
+        let at = |sc: &Scale| sc.at(rank, self.max_rank);
+        let mut out = Vec::with_capacity(1);
+        match e {
                 ArcEffect::ComboCountChance(sc) => out.push(format!("{} additional Combo Count Chance", pct(at(sc)))),
                 ArcEffect::ComboCountChanceOnLifted(sc) => out.push(format!("{} additional Combo Count Chance against Lifted enemies", pct(at(sc)))),
                 ArcEffect::Buff {
@@ -705,7 +768,6 @@ impl ArcaneDef {
                 }
                 ArcEffect::Inert(_) | ArcEffect::Elsewhere(_) => {}
             }
-        }
-        out
+        out.into_iter().next()
     }
 }

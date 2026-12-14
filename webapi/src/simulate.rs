@@ -8,9 +8,9 @@ use wfsim_engine::fight::{FightParams, RunSeries, Shard, Summary};
 use wfsim_engine::build::loadout::{resolve_for, ResolvedPanel};
 use wfsim_engine::model::{ModDef, WeaponBase};
 use wfsim_engine::rules::capacity::PlannedMod;
-use crate::buffs::{arcane_base, arcane_choices, arcane_fx_for};
+use crate::buffs::{arcane_base, arcane_choices, arcane_fx_for_denied, filter_mod_pool_denied};
 use crate::fight::{Fight, parse_fight};
-use crate::registry::{WeaponInfo, base_for, incarnon_id, innate_slots_for, mod_not_here, wspec};
+use crate::registry::{WeaponInfo, base_for_denied, incarnon_id, innate_slots_for, mod_not_here, wspec};
 use crate::request::{err_json, get_bool, r1, r3};
 use crate::rivens::{named_pool_with_rivens, riven_stat_ids_ok};
 
@@ -230,19 +230,24 @@ impl Entrant {
         }
         // THE ARCANE IS RESOLVED BEFORE THE PARAMS, because params are built
         // with it rather than assigned it afterwards (`FightParams::for_entrant`).
-        let arcane_fx = arcane_fx_for(v, info, &arcane_base(info), fight.policy);
+        let denied = &fight.denied_buff_triggers;
+        let arcane_fx = arcane_fx_for_denied(v, info, &arcane_base(info), fight.policy, denied);
         // A CYCLE fires the Incarnon form and returns to `cycle_from`; a single
         // form may state a melee Incarnon window, whose other half is this
         // weapon without the tiers that say so (`states_incarnon_window`).
         let (fire, from, unarmed) = match fight.cycle_from {
-            Some(cf) => (base_for(v, incarnon_id(info).unwrap_or(&info.id), &evo_refs), Some(base_for(v, cf, &evo_refs)), None),
+            Some(cf) => (
+                base_for_denied(v, incarnon_id(info).unwrap_or(&info.id), &evo_refs, denied),
+                Some(base_for_denied(v, cf, &evo_refs, denied)),
+                None,
+            ),
             None => (
-                base_for(v, fight.single_form, &evo_refs),
+                base_for_denied(v, fight.single_form, &evo_refs, denied),
                 None,
                 evo_refs
                     .iter()
                     .any(|e| wfsim_engine::data::evolutions::states_incarnon_window(e))
-                    .then(|| base_for(v, fight.single_form, &without_window(&evo_refs))),
+                    .then(|| base_for_denied(v, fight.single_form, &without_window(&evo_refs), denied)),
             ),
         };
         // A LIST THAT SWITCHES MODES names the form it goes to; that form is
@@ -256,7 +261,7 @@ impl Entrant {
             wfsim_engine::data::weapons::forms_of(&info.id)
                 .iter()
                 .find(|f| f.kind.id() == form && f.weapon_id != fight.single_form)
-                .map(|f| base_for(v, f.weapon_id, &evo_refs))
+                .map(|f| base_for_denied(v, f.weapon_id, &evo_refs, denied))
         });
         let mut paired = None;
         if let Some(id) = wfsim_engine::data::weapons::spec(&info.id).and_then(|s| s.paired_melee.as_deref()) {
@@ -273,7 +278,7 @@ impl Entrant {
                     .unwrap_or_else(|| serde_json::json!({"weapon":id}));
                 blade["form"] = serde_json::json!(form.kind.id());
                 blade["apl"] = serde_json::json!([]);
-                for key in ["wielder", "wf_health", "wf_energy", "wf_shield", "wf_armor"] {
+                for key in ["wielder", "wf_health", "wf_energy", "wf_shield", "wf_armor", "buff_triggers_off"] {
                     if let Some(value) = v.get(key) {
                         blade[key] = value.clone();
                     }
@@ -285,6 +290,7 @@ impl Entrant {
                     .map_or_else(Vec::new, mod_ids);
                 let seated = blade.seat(&ids)?;
                 let (_, mut blade_params) = blade.bare(&seated, &fight.arena)?;
+                blade_params.deny_weapon_passives(&blade.fight.info.id, &blade.fight.denied_buff_triggers);
                 blade_params.apl_inserted = fight.arena.apl.clone();
                 paired = Some(Box::new(blade_params));
             }
@@ -294,7 +300,8 @@ impl Entrant {
         // no seat can quietly be fighting a different enemy.
         let (roster, seat_weapons) =
             if seat { (Vec::new(), vec![info.id.to_string()]) } else { seats_beside(v, &fight.arena, info)? };
-        let pool = named_pool_with_rivens(v, info, &evo_refs);
+        let mut pool = named_pool_with_rivens(v, info, &evo_refs);
+        filter_mod_pool_denied(&mut pool, &fight.denied_buff_triggers);
         Ok(Self {
             terms: fight.entrant_terms(),
             pool,
@@ -402,9 +409,10 @@ impl Entrant {
         let (panel, mut params) = self.bare(refs, &self.fight.arena)?;
         params.sample_by = self.fight.metric.run;
         params.also_acting.extend(self.roster.iter().cloned());
-        // First drop what the fight refuses to hand out while every spec still
-        // carries its natural clock, then apply per-buff card overrides.
-        params.deny_buff_triggers(&self.fight.denied_buff_triggers);
+        // Mod, arcane, evolution, and wielder-arcane clauses are filtered per
+        // effect before resolution; drop weapon/Warframe triggered passives
+        // here before applying per-buff card overrides.
+        params.deny_weapon_passives(&self.fight.info.id, &self.fight.denied_buff_triggers);
         if let Some(cfg) = &self.fight.buff_cfg {
             params.apply_buff_config(cfg);
         }
@@ -478,7 +486,9 @@ pub(crate) fn seat_from(v: &Value, arena: &wfsim_engine::arena::Arena) -> Result
             std::sync::Arc::new(scene.reference_wielder())
         });
     }
-    Ok(e.bare(&refs, &seat_arena)?.1)
+    let mut seat_params = e.bare(&refs, &seat_arena)?.1;
+    seat_params.deny_weapon_passives(&e.fight.info.id, &e.fight.denied_buff_triggers);
+    Ok(seat_params)
 }
 
 /// WHAT THE BUILD COSTS IN CAPACITY AND FORMA — a report about the build, and

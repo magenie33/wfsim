@@ -1307,6 +1307,7 @@ pub fn meta_json() -> Value {
         // refuse every card a reader will not play around by the same words.
         "part_triggers": crate::buffs::part_triggers(),
         "part_trigger_lifetimes": crate::buffs::part_trigger_lifetimes(),
+        "triggered_effects": crate::buffs::triggered_effects_json(),
         // WHAT A RUN CAN BE JUDGED BY, from the one table that declares it
         // (`engine::metrics`). A vocabulary rather than a list on the page:
         // the Measure control, the headline's unit and the gain scan's label

@@ -447,41 +447,34 @@ function renderBuildFinder() {
     }).join("");
     return wrap(body + `<p class="fd-hint">${escHtml(tr("click: must have · again: I don't have · again: clear"))}</p>`);
   };
-  // ---- REFUSE A TRIGGER --------------------------------------------------------
-  // Every trigger a build here asks for, grouped as the fight's own switches are;
-  // a group refuses its members. Each says how many builds here carry it, and
-  // names the parts that do.
+  // ---- REFUSE A TRIGGER (flat, separated per trigger × retention) -----------
   const inScopeAll = scope.filter(inScope);
-  const fScope = finder.trigLife || "all";
-  const fKey = (id, s = fScope) => s === "all" ? id : `${id}:${s}`;
   const trigHtml = () => {
-    const groups = buffTriggerGroups().map((g) => ({
-      ...g,
-      shown: g.ids.filter((id) => {
-        const st = triggerScopeState(off, id, fScope);
-        return st.full || st.some || inScopeAll.some((p) => trigs.get(p).has(fKey(id)));
-      }),
-    })).filter((g) => g.shown.length);
-    if (!groups.length && !off.size) return "";
-    const scopePills = ["all", ...buffLifetimes()].map((life) =>
-      `<button type="button" class="ftrg-life${fScope === life ? " on" : ""}" data-ftrg-life="${escHtml(life)}" aria-pressed="${fScope === life}" title="${escHtml(tr(BUFF_LIFETIME_HINT[life] || ""))}">${escHtml(tr(BUFF_LIFETIME_NAME[life] || life))}</button>`
-    ).join("");
+    const orderedPairs = [];
+    for (const t of META.buff_triggers || []) {
+      for (const life of buffLifetimes()) {
+        const key = `${t.id}:${life}`;
+        const active = off.has(t.id) || off.has(key);
+        const carriers = inScopeAll.filter((p) => trigs.get(p).has(key));
+        if (active || carriers.length) orderedPairs.push({ trig: t.id, life, key, active, carriers });
+      }
+    }
+    if (!orderedPairs.length && !off.size) return "";
+    const timedPairs = orderedPairs.filter((x) => x.life === "timed");
+    const allTimedOff = timedPairs.length > 0 && timedPairs.every((x) => x.active);
+    const batchTimed = timedPairs.length > 1
+      ? `<button type="button" class="ftrg-batch${allTimedOff ? " on" : ""}" data-ftrg-timed aria-pressed="${allTimedOff}" title="${escHtml(tr(BUFF_LIFETIME_HINT.timed))}">${escHtml(tr(allTimedOff ? "Restore timed triggers" : "Refuse all timed triggers"))}</button>`
+      : "";
+    const clearBtn = off.size
+      ? `<button type="button" class="ftrg-clear" data-ftrg-clear>${escHtml(tr("Clear"))}</button>`
+      : "";
     return `<div class="fd-trig"><span class="h">${escHtml(tr("refuse builds with a part triggered by"))}</span>`
-      + `<span class="fd-trig-life">${scopePills}</span>`
-      + groups.map((g) => {
-        const states = g.ids.map((id) => triggerScopeState(off, id, fScope));
-        const full = states.filter((s) => s.full).length;
-        const any = states.filter((s) => s.full || s.some).length;
-        return `<span class="fd-tg"><button type="button" class="g${full === g.ids.length ? " on" : any ? " some" : ""}" data-ftrgg="${escHtml(g.id)}" aria-pressed="${full === g.ids.length}">${
-          escHtml(tr(BUFF_GROUP_NAME[g.id] || g.id))}</button>${g.shown.map((id) => {
-          const key = fKey(id), st = triggerScopeState(off, id, fScope);
-          const carriers = inScopeAll.filter((p) => trigs.get(p).has(key));
-          const names = [...new Set(carriers.flatMap((p) => trigs.get(p).get(key) || []))];
-          const sub = fScope === "all" && st.some ? ` <small>${escHtml(st.denied.map((l) => tr(BUFF_LIFETIME_SHORT[l] || l)).join("+"))}</small>` : "";
-          return `<button type="button" class="${st.full ? "on" : st.some ? "some" : ""}" data-ftrg="${escHtml(id)}" aria-pressed="${st.full}" title="${escHtml(names.join(" · "))}">${
-            escHtml(tr(BUFF_TRIGGER_NAME[id] || id))}${sub}<em>${carriers.length}</em></button>`;
-        }).join("")}</span>`;
-      }).join("") + `</div>`;
+      + batchTimed + clearBtn
+      + `<span class="fd-tg">${orderedPairs.map(({ trig, life, key, active, carriers }) => {
+        const names = [...new Set(carriers.flatMap((p) => trigs.get(p).get(key) || []))];
+        return `<button type="button" class="${active ? "on" : ""}" data-ftrg="${escHtml(key)}" data-ftrg-trig="${escHtml(trig)}" data-ftrg-life="${escHtml(life)}" aria-pressed="${active}" title="${escHtml(names.join(" · "))}">${
+          escHtml(tr(BUFF_TRIGGER_NAME[trig] || trig))} <small class="ftrg-ltag ftrg-ltag-${escHtml(life)}">${escHtml(tr(BUFF_LIFETIME_SHORT[life] || life))}</small><em>${carriers.length}</em></button>`;
+      }).join("")}</span></div>`;
   };
   const segBtn = (key, v, text, n, hint) => `<button type="button" aria-pressed="${finder[key] === v}" data-fseg="${key}" data-v="${escHtml(v)}" class="${finder[key] === v ? "on" : ""}"${ready && !n && finder[key] !== v ? " disabled" : ""}${hint ? ` title="${escHtml(hint)}"` : ""}>${escHtml(text)}<em>${ready ? n : "…"}</em></button>`;
   const modes = ready ? [...new Set(scope.map((p) => p.mode))] : w.modes;
@@ -598,20 +591,21 @@ function renderBuildFinder() {
       if (!finder.ties.delete(el.dataset.ftie)) finder.ties.add(el.dataset.ftie);
       return rerender();
     }
-    if ((el = g("[data-ftrg-life]"))) {
-      finder.trigLife = el.dataset.ftrgLife;
+    if ((el = g("[data-ftrg-clear]"))) {
+      setFinderOff(new Set()); finder.shown = FINDER_FIRST;
       return rerender();
     }
-    if ((el = g("[data-ftrg]"))) {
-      const st = triggerScopeState(off, el.dataset.ftrg, fScope);
-      applyScopedTriggerToggle(off, el.dataset.ftrg, !st.full, fScope);
+    if ((el = g("[data-ftrg-timed]"))) {
+      const trigs = [...box.querySelectorAll("[data-ftrg]")].filter((b) => b.dataset.ftrgLife === "timed").map((b) => b.dataset.ftrgTrig);
+      const allOn = trigs.every((id) => triggerScopeState(off, id, "timed").full);
+      trigs.forEach((id) => applyScopedTriggerToggle(off, id, !allOn, "timed"));
       setFinderOff(off); finder.shown = FINDER_FIRST;
       return rerender();
     }
-    if ((el = g("[data-ftrgg]"))) {
-      const ids = (buffTriggerGroups().find((x) => x.id === el.dataset.ftrgg) || { ids: [] }).ids;
-      const full = ids.every((id) => triggerScopeState(off, id, fScope).full);
-      ids.forEach((id) => applyScopedTriggerToggle(off, id, !full, fScope));
+    if ((el = g("[data-ftrg]"))) {
+      const trig = el.dataset.ftrgTrig, life = el.dataset.ftrgLife || "all";
+      const st = triggerScopeState(off, trig, life);
+      applyScopedTriggerToggle(off, trig, !st.full, life);
       setFinderOff(off); finder.shown = FINDER_FIRST;
       return rerender();
     }

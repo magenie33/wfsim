@@ -260,8 +260,12 @@ impl ModEffect {
             CombinedElement(t, v) => format!("{} {t:?}", pct(v)),
             AdaptiveElement(ref spec) => format!("{} adaptive elemental damage on non-slam hits", pct(spec.bonus)),
             Physical(t, v) => format!("{} {t:?}", pct(v)),
-            CondBuff(b, v) => {
-                format!("{} {} (conditional, assumed active)", pct(v), b.label())
+            CondBuff { bucket: b, value: v, duration, .. } => {
+                if duration > 0.0 {
+                    format!("{} {} for {duration}s (conditional, assumed active)", pct(v), b.label())
+                } else {
+                    format!("{} {} (conditional, assumed active)", pct(v), b.label())
+                }
             }
             OnKillMultishot { per_stack, max_stacks, duration } => {
                 format!("On Kill: {} Multishot per stack ×{max_stacks}, {duration}s", pct(per_stack))
