@@ -321,9 +321,12 @@ impl BoundsNode {
         if body.is_none() {
             let span = high.minus(low);
             let axis = (0..3).max_by(|&a, &b| span.0[a].total_cmp(&span.0[b])).unwrap();
-            indices.sort_unstable_by(|&a, &b| {
-                let center = |i: usize| bodies[i].low.0[axis] * 0.5 + bodies[i].high.0[axis] * 0.5;
-                center(a).total_cmp(&center(b)).then(a.cmp(&b))
+            // Meter one key per body. The standard sort's comparison count varies by target.
+            indices.sort_by_cached_key(|&i| {
+                let center = bodies[i].low.0[axis] * 0.5 + bodies[i].high.0[axis] * 0.5;
+                // Signed key with the same ordering as f64::total_cmp.
+                let bits = center.to_bits() as i64;
+                (bits ^ (((bits >> 63) as u64 >> 1) as i64), i)
             });
             let (left, right) = indices.split_at_mut(indices.len() / 2);
             Self::append(nodes, left, bodies);
@@ -632,7 +635,7 @@ impl Scene {
             });
             (index, gap, in_arc)
         }).collect();
-        reach[1..].sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
+        reach[1..].sort_by_cached_key(|&(i, gap, _)| (gap.to_bits(), i));
         reach
     }
 
@@ -772,10 +775,10 @@ impl Scene {
     }
 
     fn prepare(input: Scene3d, count: usize, head_center: bool, aim: Option<FloorAim>) -> Result<Self, String> {
-        Self::prepare_internal(input, count, head_center, aim, 128)
+        Self::prepare_internal(input, count, head_center, aim, 128, None)
     }
 
-    fn prepare_internal(mut input: Scene3d, count: usize, head_center: bool, aim: Option<FloorAim>, proxy_limit: usize) -> Result<Self, String> {
+    fn prepare_internal(mut input: Scene3d, count: usize, head_center: bool, aim: Option<FloorAim>, proxy_limit: usize, reuse: Option<(&Self, &[bool])>) -> Result<Self, String> {
         if input.health_orbs.iter().any(|orb| orb.position.0.iter().any(|n| !n.is_finite()) ||
             !orb.at.is_finite() || orb.at<0. || !orb.health.is_finite() || orb.health<=0.) {
             return Err("health_orbs requires finite positions, nonnegative times and positive healing".into());
@@ -935,7 +938,13 @@ impl Scene {
         let player_radius_m = f64::from(controller_radius(input.player.controller));
         let player_skin_m = f64::from(input.player.controller.skin);
         let mut bodies = Vec::new();
-        for body in &input.enemies {
+        for (index, body) in input.enemies.iter().enumerate() {
+            if let Some((base, unchanged)) = reuse {
+                if unchanged[index] {
+                    bodies.push(base.bodies[index].clone());
+                    continue;
+                }
+            }
             if !body
                 .candidate_anchor
                 .0
@@ -1102,7 +1111,8 @@ impl Scene {
             aim_regime_by_form: std::collections::BTreeMap::new(),
         };
         // The table depends only on the prepared pose. Bound retained rows for large explicit scenes.
-        if (2..=64).contains(&count) {
+        // Transient poses use live distances. A caller needing the table can build it on demand.
+        if reuse.is_none() && (2..=64).contains(&count) {
             scene.radial_neighbours = Some(scene.compute_3d_neighbours());
         }
         Ok(scene)
@@ -1214,13 +1224,15 @@ impl Scene {
     pub fn with_offsets_and_poses(&self, offsets: &[Vec3], poses: &[u8]) -> Option<Self> {
         let mut input = self.input.clone();
         input.placement = Placement::Supplied;
+        let mut unchanged = Vec::with_capacity(input.enemies.len());
         for (bi, body) in input.enemies.iter_mut().enumerate() {
+            let st = poses.get(bi).copied().unwrap_or(0);
+            unchanged.push(st == 0 && offsets.get(bi).is_none_or(|v| v.0 == [0.; 3]));
             if let Some(offset) = offsets.get(bi) {
                 for (axis, delta) in offset.0.into_iter().enumerate() {
                     body.world.0[axis * 4 + 3] += delta;
                 }
             }
-            let st = poses.get(bi).copied().unwrap_or(0);
             if matches!(st, 1..=5) {
                 if let Some(pidx) = self.bodies.get(bi).and_then(|b| b.pose_idx) {
                     if let Some(locals) = crate::data::unified_3d::enemy_reaction_pose_proxies(
@@ -1237,12 +1249,16 @@ impl Scene {
                 }
             }
         }
-        self.rebuild_pose(input)
+        self.rebuild_reusing(input, Some(&unchanged))
     }
 
     fn rebuild_pose(&self, input: Scene3d) -> Option<Self> {
+        self.rebuild_reusing(input, None)
+    }
+
+    fn rebuild_reusing(&self, input: Scene3d, unchanged: Option<&[bool]>) -> Option<Self> {
         let mut scene = Self::prepare_internal(input, self.bodies.len(), self.head_center, self.floor_aim,
-            128 + crate::formation::MAX_COMBATANTS).ok()?;
+            128 + crate::formation::MAX_COMBATANTS, unchanged.map(|mask| (self, mask))).ok()?;
         scene.room_origin = self.room_origin;
         scene.reference_fallback = self.reference_fallback;
         scene.weakpoint_aim = self.weakpoint_aim;

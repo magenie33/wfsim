@@ -640,3 +640,21 @@ fn an_attached_hit_proxy_enters_the_same_ray_query_as_its_host() {
     assert!(decorated.impacts[0].travel < contact.travel);
     assert_ne!(shoot(&plain).impacts[0].proxy, 500);
 }
+
+#[test]
+fn transient_pose_matches_full_rebuild_for_unchanged_and_moved_targets() {
+    let base = scene(1, 5, false);
+    let moved = base.with_offsets_and_poses(&[Vec3([0.; 3]), Vec3([-2., 0., 3.])], &[0, 0, 3]).unwrap();
+    let full = base.rebuild_pose(moved.input.clone()).unwrap();
+    assert!(moved.radial_neighbours.is_none());
+    assert_ne!(moved.bodies[1].root.0, base.bodies[1].root.0);
+    assert_eq!(moved.melee_gap, full.melee_gap);
+    assert_eq!(moved.slam_distance, full.slam_distance);
+    let actual = moved.build_3d_neighbours();
+    let expected = full.build_3d_neighbours();
+    for i in 0..base.body_count() {
+        assert_eq!(actual.list_from(i), expected.list_from(i));
+        assert_eq!(moved.bodies[i].low.0, full.bodies[i].low.0);
+        assert_eq!(moved.bodies[i].high.0, full.bodies[i].high.0);
+    }
+}
