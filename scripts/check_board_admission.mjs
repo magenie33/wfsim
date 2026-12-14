@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { pgDb, placeholders, postgresClient } from "../worker/db.js";
+import { acceptedWitnesses } from "../worker/task_contract.js";
 import { factory, canon } from "../worker/tasks.js";
 import { BOARD_PRODUCERS, rowAsk, recoverBoardTasks, boardTasksRoute } from "../worker/board_tasks.js";
 import { forgetDials, setDial, DIAL_DEFAULTS } from "../worker/dials.js";
@@ -151,11 +152,15 @@ try {
   const canonical = canon({ score: 7, metric: "kpm", work: 7 });
   await db.run("SELECT factory_answer(?::text,'e','official:fixture','official:fixture','',1,?::text,?::text,7,NULL,NULL,1,?::text,?::bigint)",
     cached, canonical, JSON.stringify({ score: 7, metric: "kpm" }), at, prior.task_id);
-  await db.run("SELECT compute_accept_result(?::text,?::bigint,'open','fact',?::text,'e',?::text,0,'[]')", cached, prior.task_id, canonical, at);
+  const witnesses = acceptedWitnesses([{ device: "official:fixture", official: true, at }], at);
+  await db.run("SELECT compute_accept_result(?::text,?::bigint,'open','fact',?::text,'e',?::text,0,?::text)",
+    cached, prior.task_id, canonical, at, JSON.stringify(witnesses));
   const tasksBefore = await count("entity_compute_tasks");await advance();
   check("an accepted result awaiting delivery is reused without another execution round", await count("entity_compute_tasks") === tasksBefore
     && (await db.get("SELECT score FROM state_board_measurement_selection WHERE identity='cached'")).score === 7
     && !(await db.get("SELECT 1 FROM state_board_pending_work WHERE build_id='cached'")));
+  check("the cached measurement retains its official calculator", !!await db.get(
+    "SELECT 1 FROM relation_measurement_witnesses WHERE identity='cached' AND device='official:fixture' AND official=1 AND position=0"));
 
   await db.run("ALTER TABLE state_board_pending_work DISABLE TRIGGER board_admission_changed");
   for (const id of ["legacy-a", "legacy-b", "legacy-c", "legacy-d", "legacy-e"]) await queue(id, "rescore-old");
