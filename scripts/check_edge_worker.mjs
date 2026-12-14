@@ -260,6 +260,11 @@ check("edge /zh/weapons/Torid negotiates markdown twin on Accept: text/markdown"
   zhToridMd?.status === 200 && (zhToridMd.headers.get("content-type") || "").startsWith("text/markdown") &&
   (await zhToridMd.text()).startsWith("# Torid"),
   zhToridMd?.headers.get("content-type"));
+const zhShortShare = await edgeServe(get("/zh/weapons/Torid/s/AAAAAAAAAA"), seoEnv);
+const jaSignedShare = await edgeServe(get("/ja/weapons/Torid/s/AAAAAAAAAA/AbCd1234"), seoEnv);
+check("edge delegates localized short share URLs to BACKEND instead of SPA fallback",
+  zhShortShare === null && jaSignedShare === null,
+  `${zhShortShare?.status} ${jaSignedShare?.status}`);
 const jaRiven = await edgeServe(get("/ja/weapons/Torid/riven-analyst"), seoEnv);
 const jaBody = jaRiven && await jaRiven.text();
 check("edge /ja/weapons/Torid/riven-analyst serves ja module title, canonical and matching hreflang alternates",

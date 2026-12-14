@@ -58,7 +58,7 @@ import { recommendationsRoute } from "./recommendations.js";
 import { noticesRoute, purgeNotices } from "./notices.js";
 import { liveKey, serveLive, pushLive } from "./live_board.js";
 import { withDatabases } from "./db.js";
-import { edgeServe } from "./pages.js";
+import { edgeServe, loadSeoI18n, localizeHtml, SHORT_SHARE_PATH } from "./pages.js";
 import { websiteRequest } from "./website_proxy.js";
 import { authorizeHarvest } from "./board_harvest.js";
 import { databaseMaintenance, maintenanceResponse } from "./maintenance.js";
@@ -913,20 +913,29 @@ async function serve(request, env, ctx) {
     // A SHORT LINK OPENS THE WEAPON'S OWN PAGE — its prerendered title and
     // preview, which is what a chat shows when the link is pasted. The page
     // itself reads the id and asks `/api/s/<id>` for the build.
-    const short = path.match(/^\/weapons\/([^/]+)\/s\/([0-9A-Za-z]{10})(?:\/[0-9A-Za-z]{8})?\/?$/);
+    const short = SHORT_SHARE_PATH.exec(path);
     if (short) {
+      const [, lang, weapon, id] = short;
       const page = new URL(request.url);
-      page.pathname = `/weapons/${short[1]}`;
+      page.pathname = `/weapons/${weapon}`;
       const res = await env.ASSETS.fetch(new Request(page.toString(), request));
-      const preview = res.ok && await sharePreviewFor(short[2], env, request.url);
-      if (!preview) return new Response(res.body, { status: res.status, headers: res.headers });
+      const preview = res.ok && await sharePreviewFor(id, env, request.url);
+      if (!preview && !lang) return new Response(res.body, { status: res.status, headers: res.headers });
       const headers = new Headers(res.headers);
       headers.delete("etag");
       headers.delete("content-length");
       const own = new URL(request.url);
-      const image = `${own.origin}/og/s/${short[2]}.png?v=${SHARE_CARD_V}`;
-      return new Response(rewriteShareHead(await res.text(), preview, own.origin + own.pathname, image),
-        { status: res.status, headers });
+      let html = await res.text();
+      if (lang) {
+        const seo = await loadSeoI18n(env, own.origin);
+        html = localizeHtml(html, lang, `/weapons/${weapon}`, null, seo);
+        headers.set("content-type", "text/html; charset=utf-8");
+      }
+      if (preview) {
+        const image = `${own.origin}/og/s/${id}.png?v=${SHARE_CARD_V}`;
+        html = rewriteShareHead(html, preview, own.origin + own.pathname, image);
+      }
+      return new Response(html, { status: res.status, headers });
     }
     if (path === "/api/qq" || path.startsWith("/api/qq/")) return qqRoute(request, env, path);
     if (path === "/api/world" || path.startsWith("/api/world/")) return worldRoute(request, env, ctx, path);
