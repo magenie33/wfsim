@@ -93,7 +93,7 @@ function accountsOf(env) {
 }
 
 const links = `SELECT verifier,account FROM relation_account_compute_devices
-  UNION ALL SELECT verifier,account FROM state_recent_witness_links WHERE expires_at>?2::timestamptz`;
+  UNION ALL SELECT verifier,account FROM state_recent_witness_links WHERE expires_at>?2::text`;
 
 // One account read per settlement batch, including claims made during the lease.
 export async function resolveWitnesses(env, answers, now) {

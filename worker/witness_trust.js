@@ -73,9 +73,9 @@ export async function reviewClaims(env, now = Date.now(), repair = null) {
   const accounts = env.ACCOUNTS, db = env.LIBRARY;
   if (!accounts || !db) return 0;
   const at = iso(now);
-  await accounts.prepare("DELETE FROM state_recent_witness_links WHERE expires_at<=?::timestamptz").bind(at).run();
+  await accounts.prepare("DELETE FROM state_recent_witness_links WHERE expires_at<=?::text").bind(at).run();
   const { results: jobs } = await accounts.prepare(`SELECT verifier,generation,cursor_at,cursor_id,board_cursor
-    FROM state_witness_claim_audits WHERE due_at<=?::timestamptz ORDER BY due_at,verifier LIMIT 8`).bind(at).all();
+    FROM state_witness_claim_audits WHERE due_at<=?::text ORDER BY due_at,verifier LIMIT 8`).bind(at).all();
   if (!jobs.length) return 0;
   if (!repair) throw new Error("a board review handler is required");
   const board = await reviewBoardClaims(env, jobs, now, repair);

@@ -543,13 +543,13 @@ CREATE INDEX IF NOT EXISTS feedback_by_account ON entity_feedback (account, crea
 CREATE TABLE IF NOT EXISTS state_recent_witness_links (
   verifier text COLLATE "C" NOT NULL,
   account text COLLATE "C" NOT NULL REFERENCES entity_accounts(id) ON DELETE CASCADE,
-  expires_at timestamptz NOT NULL,
+  expires_at TEXT COLLATE "C" NOT NULL,
   PRIMARY KEY(verifier,account)
 );
 CREATE INDEX IF NOT EXISTS recent_witness_by_account ON state_recent_witness_links(account,verifier);
 -- Seed unexpired associations from closed hour spans, including on repeat upgrades.
 INSERT INTO state_recent_witness_links(verifier,account,expires_at)
-  SELECT verifier,account,max((until_hour||':00:00Z')::timestamptz) + interval '30 days'
+  SELECT verifier,account,to_char((max((until_hour||':00:00Z')::timestamptz) + interval '30 days') AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
   FROM record_compute_device_ownership_intervals
   WHERE account IS NOT NULL AND until_hour > to_char(now() AT TIME ZONE 'UTC' - interval '30 days','YYYY-MM-DD"T"HH24')
     AND pg_input_is_valid(until_hour||':00:00Z','timestamptz')
@@ -558,7 +558,7 @@ INSERT INTO state_recent_witness_links(verifier,account,expires_at)
 CREATE TABLE IF NOT EXISTS state_witness_claim_audits (
   verifier text COLLATE "C" PRIMARY KEY,
   generation bigint GENERATED ALWAYS AS IDENTITY,
-  due_at timestamptz NOT NULL,
+  due_at TEXT COLLATE "C" NOT NULL,
   cursor_at text COLLATE "C" NOT NULL,
   board_cursor text DEFAULT '["9999","~","~","~"]',
   cursor_id bigint NOT NULL
@@ -570,12 +570,12 @@ BEGIN
   IF TG_OP='UPDATE' AND OLD.account=NEW.account THEN RETURN NULL; END IF;
   IF TG_OP<>'INSERT' THEN
     INSERT INTO state_recent_witness_links(verifier,account,expires_at)
-      SELECT OLD.verifier,OLD.account,now()+interval '30 days' WHERE EXISTS(SELECT FROM entity_accounts WHERE id=OLD.account)
+      SELECT OLD.verifier,OLD.account,to_char((now()+interval '30 days') AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') WHERE EXISTS(SELECT FROM entity_accounts WHERE id=OLD.account)
       ON CONFLICT(verifier,account) DO UPDATE SET expires_at=excluded.expires_at;
   END IF;
   IF TG_OP<>'DELETE' THEN
     INSERT INTO state_witness_claim_audits(verifier,due_at,cursor_at,cursor_id)
-      VALUES(NEW.verifier,now()+interval '2 minutes','9999',0)
+      VALUES(NEW.verifier,to_char((now()+interval '2 minutes') AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),'9999',0)
       ON CONFLICT(verifier) DO UPDATE SET generation=DEFAULT,due_at=excluded.due_at,cursor_at='9999',cursor_id=0,board_cursor=DEFAULT;
   END IF;
   RETURN NULL;
